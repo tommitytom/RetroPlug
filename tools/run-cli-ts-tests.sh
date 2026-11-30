@@ -46,7 +46,7 @@ if [ "$PACKS_MODE" = 1 ]; then
 		PACK_ARCHIVES+=("$archive")
 	done
 fi
-# packpath <path>: a case's own pack path, after the mode's packs (the mode's alone for an empty one).
+# packpath <path>: a case's own pack path (the pack mode's packs are installed, not on the path).
 packpath() { printf '%s' "${BASE_PACKS:+$BASE_PACKS${1:+$PSEP}}$1"; }
 
 if [ ! -x "$CLI" ]; then
@@ -923,17 +923,17 @@ check "consoles: bliptoaster-rom info exits 0" 0 $?
 contains "consoles: ...it reads the ROM's themes" "$TMP/blip-info.out" "themes: 16"
 contains "consoles: ...and its kit banks" "$TMP/blip-info.out" "kits: 16 populated / 16 banks"
 if [ "$PACKS_MODE" = 1 ]; then
-	# The tool above is the pack's: with no pack on the path the binary has no BlipToaster command at all.
+	# The tool above is the pack's: with no pack installed or on the path the binary has no BlipToaster command at all.
 	RETROPLUG_PACKS_DIR="$TMP/no-packs" RETROPLUG_PACK_PATH="" "$CLI" --help >"$TMP/nopack-help.out" 2>&1
 	check "pack mode: --help with no pack exits 0" 0 $?
 	absent "pack mode: the binary links no bliptoaster-rom" "$TMP/nopack-help.out" "bliptoaster-rom"
-	contains "pack mode: ...and lists it with the packs on the path" "$TMP/packs-help.out" "bliptoaster-rom"
+	contains "pack mode: ...and lists it with the packs installed" "$TMP/packs-help.out" "bliptoaster-rom"
 fi
 
-# 10. Installing packs (docs/downloadable-packs-m4a-plan.md): the TS fixture pack's archive installed into a scratch data
-#     root and loaded, a second version waiting for the next launch, a remove, a refused archive leaving nothing, and
-#     --pack loading a development folder, standing in for an installed one and reaching a session child. The archives
-#     are made here with retroplug_pack()'s own script, at the versions the cases need.
+# 10. Installing packs (docs/downloadable-packs-m4a-plan.md): the TS fixture pack's archive installed into a scratch
+#     data root and loaded, a second version waiting for the next launch, a remove, a refused archive leaving nothing,
+#     and --pack loading a development folder, standing in for an installed one and reaching a session child. The
+#     archives are made here with retroplug_pack()'s own script, at the versions the cases need.
 AR="$TMP/archives"
 mkdir -p "$AR"
 mkpack() { cmake -DDIR="$1" -DOUT="$2" -P "$REPO/cmake/pack-archive.cmake" >/dev/null; } # mkpack <folder> <file>
@@ -981,7 +981,8 @@ pk pack remove tsfix >"$TMP/pk-rm.out" 2>&1
 check "pack remove exits 0" 0 $?
 contains_line "pack remove: ...at the next launch" "$TMP/pk-rm.out" "tsfix is removed at the next launch"
 pk pack list --json >"$TMP/pk-list-3.json" 2>/dev/null
-absent "pack list: the next launch has no tsfix" "$TMP/pk-list-3.json" '"tsfix"'
+check "pack list: the listing after the remove exits 0" 0 $?
+contains_line "pack list: the next launch has no tsfix" "$TMP/pk-list-3.json" "[]"
 [ ! -e "$PK/tsfix" ] && echo "ok   - pack remove: the next launch deleted its folder" ||
 	{ echo "FAIL - pack remove: $PK/tsfix is still there"; fails=$((fails + 1)); }
 pk pack remove tsfix >/dev/null 2>"$TMP/pk-rm-again.err"
@@ -991,14 +992,17 @@ contains "pack remove: ...saying so" "$TMP/pk-rm-again.err" "pack tsfix is not i
 mkdir -p "$TMP/nopackjson"
 cp -R "$PACKS/tsfix/1.0.0/js" "$TMP/nopackjson/"
 (cd "$TMP/nopackjson" && cmake -E tar cf "$AR/bad.rppack" --format=zip js)
+(cd "$PK" && find . | sort) >"$TMP/pk-before.txt"
 pk pack install "$AR/bad.rppack" >/dev/null 2>"$TMP/pk-bad.err"
 check "pack install: an archive with no pack.json exits 1" 1 $?
 contains "pack install: ...naming what is missing" "$TMP/pk-bad.err" "has no pack.json at its root"
-if compgen -G "$PK/*/.install-*" >/dev/null; then
-	echo "FAIL - pack install: a refused archive left a staging folder"
+(cd "$PK" && find . | sort) >"$TMP/pk-after.txt"
+if compgen -G "$PK/*/.install-*" >/dev/null || ! cmp -s "$TMP/pk-before.txt" "$TMP/pk-after.txt"; then
+	echo "FAIL - pack install: a refused archive changed the data root"
+	diff "$TMP/pk-before.txt" "$TMP/pk-after.txt" >&2
 	fails=$((fails + 1))
 else
-	echo "ok   - pack install: a refused archive left nothing behind"
+	echo "ok   - pack install: a refused archive left the data root as it was"
 fi
 
 PD="$TMP/pd"
