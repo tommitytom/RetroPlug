@@ -111,11 +111,85 @@ TEST_CASE("a zip bomb is refused by its directory, and an entry that inflates pa
 
     auto stated = zipOf(entries);
     stateSize(stated, "big.bin", 0xFFFFFFF0u);
-    CHECK_THAT(refusalOf(stated), ContainsSubstring("over the limit of"));
+    CHECK_THAT(refusalOf(stated), ContainsSubstring("unpacks to"));
 
     auto lying = zipOf(entries);
     stateSize(lying, "big.bin", 16);
     CHECK_THAT(refusalOf(lying), ContainsSubstring("big.bin does not inflate to the size its directory states"));
+
+    // An entry the directory states as empty that holds data is inflated and refused too.
+    auto empty = zipOf(entries);
+    stateSize(empty, "big.bin", 0);
+    CHECK_THAT(refusalOf(empty), ContainsSubstring("big.bin does not inflate to the size its directory states"));
+}
+
+TEST_CASE("a zip64 size near 2^64 is refused by the limit, not wrapped past it", "[packs-install]") {
+    const auto manifest = manifestJson("instfix", "1.0.0");
+    const std::vector<RawEntry> entries = {{"pack.json", manifest}, {"js/app.js", "export default {};\n"},
+                                           {"big.bin", "x", 0, 0xFFFFFFFFFFFFFFF0ull}};
+    CHECK_THAT(refusalOf(rawZip(entries)), ContainsSubstring("unpacks to"));
+}
+
+TEST_CASE("an entry whose flags, method, type or names are not a plain file is refused", "[packs-install]") {
+    const auto make = [](const std::string& extra) {
+        auto entries = packEntries("instfix", "1.0.0");
+        entries.push_back({extra, "x"});
+        return zipOf(entries);
+    };
+    auto encrypted = make("js/e.js");
+    putFlags(encrypted, "js/e.js", 1);
+    INFO("encrypted: " << refusalOf(encrypted));
+    CHECK_THAT(refusalOf(encrypted), ContainsSubstring("is encrypted"));
+
+    auto method = make("js/m.js");
+    putMethod(method, "js/m.js", 12);
+    INFO("method: " << refusalOf(method));
+    CHECK_THAT(refusalOf(method), ContainsSubstring("uses a method this RetroPlug cannot read"));
+
+    auto fifo = make("js/f.js");
+    putAttrs(fifo, "js/f.js", 0010644u << 16);
+    CHECK_THAT(refusalOf(fifo), ContainsSubstring("is not a file or a folder"));
+
+    auto dosDir = make("js/d.js");
+    put32(dosDir, centralRecord(dosDir, "js/d.js") + 38, 0x10);  // the DOS directory bit, on a file's name
+    CHECK_THAT(refusalOf(dosDir), ContainsSubstring("is a folder and a file at once"));
+
+    auto sized = packEntries("instfix", "1.0.0");
+    sized.push_back({"js/dir/", ""});
+    auto sizedZip = zipOf(sized);
+    stateSize(sizedZip, "js/dir/", 5);
+    // miniz's own open refuses a folder that states a size, so this never reaches the entry check.
+    CHECK_THAT(refusalOf(sizedZip), ContainsSubstring("is not a zip archive"));
+
+    auto control = make("jsXx.js");
+    renameEntry(control, "jsXx.js", "js\x01x.js");
+    CHECK_THAT(refusalOf(control), ContainsSubstring("has a control character"));
+
+    auto space = make("js/a.js_");
+    renameEntry(space, "js/a.js_", "js/a.js ");
+    CHECK_THAT(refusalOf(space), ContainsSubstring("is a name Windows reserves"));
+
+    auto utf8 = make("js_a.js");
+    renameEntry(utf8, "js_a.js", "js\xff" "a.js");
+    CHECK_THAT(refusalOf(utf8), ContainsSubstring("is not UTF-8"));
+
+    auto sup = make("js/comXX.js");
+    renameEntry(sup, "js/comXX.js", "js/com\xc2\xb9.js");
+    CHECK_THAT(refusalOf(sup), ContainsSubstring("is a name Windows reserves"));
+
+    auto conin = make("js/conin_.js");
+    renameEntry(conin, "js/conin_.js", "js/conin$.js");
+    CHECK_THAT(refusalOf(conin), ContainsSubstring("is a name Windows reserves"));
+}
+
+TEST_CASE("a pack with a native half opens when the archive holds its platform's library", "[packs-install]") {
+    if (currentPlatform().empty()) SKIP("this platform has no pack folder");
+    auto entries = packEntries("instfix", "1.0.0");
+    entries[0].data = manifestJson("instfix", "1.0.0", RP_API_LEVEL, R"({"app":"js/app.js","native":"rp-instfix"})");
+    const std::string none = R"("nodeTypes":[])";
+    entries[0].data.replace(entries[0].data.find(none), none.size(), R"("nodeTypes":["rp.demo.tone"])");
+    entries.push_back({"native/" + std::string(currentPlatform()) + "/" + libraryFileName("rp-instfix"), "lib"});
+    CHECK(refusalOf(zipOf(entries)) == "<opened>");
 }
 
 TEST_CASE("the limits: the archive's size, its entries' count and their total", "[packs-install]") {

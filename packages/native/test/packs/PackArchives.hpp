@@ -83,6 +83,70 @@ inline void stateSize(std::vector<std::uint8_t>& zip, const std::string& name, s
     put32(zip, centralRecord(zip, name) + 24, size);
 }
 
+// A stored entry for rawZip: its central record may state a size other than its data's, or carry a zip64 extra.
+struct RawEntry {
+    std::string name;
+    std::string data;
+    std::uint32_t statedSize = 0xFFFFFFFFu;  // the central directory's uncompressed size; the data's when left
+    std::uint64_t zip64Size = 0;  // when non-zero, the central record states 0xFFFFFFFF, and this in a zip64 extra
+};
+
+// `entries` zipped by hand, stored, so a central record can carry what MinizWriter never writes.
+inline std::vector<std::uint8_t> rawZip(const std::vector<RawEntry>& entries) {
+    std::vector<std::uint8_t> local, central;
+    const auto le = [](std::vector<std::uint8_t>& v, std::uint64_t x, int bytes) {
+        for (int k = 0; k < bytes; ++k) v.push_back(static_cast<std::uint8_t>((x >> (8 * k)) & 0xff));
+    };
+    const auto bytesOf = [](std::vector<std::uint8_t>& v, const std::string& s) {
+        v.insert(v.end(), s.begin(), s.end());
+    };
+    for (const RawEntry& e : entries) {
+        const auto crc = static_cast<std::uint32_t>(
+            mz_crc32(MZ_CRC32_INIT, reinterpret_cast<const unsigned char*>(e.data.data()), e.data.size()));
+        const auto offset = static_cast<std::uint32_t>(local.size());
+        const auto size = static_cast<std::uint32_t>(e.data.size());
+        le(local, 0x04034b50, 4); le(local, 20, 2); le(local, 0, 2); le(local, 0, 2); le(local, 0, 4);
+        le(local, crc, 4); le(local, size, 4); le(local, size, 4); le(local, e.name.size(), 2); le(local, 0, 2);
+        bytesOf(local, e.name);
+        bytesOf(local, e.data);
+        std::vector<std::uint8_t> extra;
+        std::uint32_t stated = e.statedSize == 0xFFFFFFFFu ? size : e.statedSize;
+        if (e.zip64Size != 0) {
+            stated = 0xFFFFFFFFu;
+            le(extra, 1, 2); le(extra, 8, 2); le(extra, e.zip64Size, 8);
+        }
+        le(central, 0x02014b50, 4); le(central, 0x031e, 2); le(central, 20, 2); le(central, 0, 2); le(central, 0, 2);
+        le(central, 0, 4); le(central, crc, 4); le(central, size, 4); le(central, stated, 4);
+        le(central, e.name.size(), 2); le(central, extra.size(), 2); le(central, 0, 2); le(central, 0, 2);
+        le(central, 0, 2); le(central, 0100644u << 16, 4); le(central, offset, 4);
+        bytesOf(central, e.name);
+        central.insert(central.end(), extra.begin(), extra.end());
+    }
+    std::vector<std::uint8_t> zip = local;
+    zip.insert(zip.end(), central.begin(), central.end());
+    le(zip, 0x06054b50, 4); le(zip, 0, 2); le(zip, 0, 2); le(zip, entries.size(), 2); le(zip, entries.size(), 2);
+    le(zip, central.size(), 4); le(zip, local.size(), 4); le(zip, 0, 2);
+    return zip;
+}
+
+// `name`'s general-purpose flags and method, and its external attributes, as the central directory states them.
+inline void putFlags(std::vector<std::uint8_t>& zip, const std::string& name, std::uint16_t flags) {
+    const std::size_t at = centralRecord(zip, name) + 8;
+    zip[at] = static_cast<std::uint8_t>(flags & 0xff);
+    zip[at + 1] = static_cast<std::uint8_t>(flags >> 8);
+}
+inline void putMethod(std::vector<std::uint8_t>& zip, const std::string& name, std::uint16_t method) {
+    const std::size_t at = centralRecord(zip, name) + 10;
+    zip[at] = static_cast<std::uint8_t>(method & 0xff);
+    zip[at + 1] = static_cast<std::uint8_t>(method >> 8);
+}
+// `name` made by a Unix host with `externalAttr`.
+inline void putAttrs(std::vector<std::uint8_t>& zip, const std::string& name, std::uint32_t externalAttr) {
+    const std::size_t at = centralRecord(zip, name);
+    zip[at + 5] = 3;
+    put32(zip, at + 38, externalAttr);
+}
+
 inline std::filesystem::path writeArchive(const std::filesystem::path& file, const std::vector<std::uint8_t>& bytes) {
     std::filesystem::create_directories(file.parent_path());
     std::ofstream(file, std::ios::binary).write(reinterpret_cast<const char*>(bytes.data()),

@@ -210,12 +210,11 @@ public:
 
     // Entry `index` inflated into `out`, sized first to the size the central directory states: miniz fails a stream
     // that yields more or fewer bytes than that, or whose CRC-32 differs, so an entry is held to its stated size. A
-    // zero-byte entry succeeds with `out` empty.
+    // zero-byte entry is inflated too, so one the directory states as empty that holds data fails.
     bool extract(std::size_t index, std::vector<std::uint8_t>& out) const {
         mz_zip_archive_file_stat st{};
         if (!stat(index, st)) return false;
         out.assign(static_cast<std::size_t>(st.m_uncomp_size), 0);
-        if (out.empty()) return true;
         return mz_zip_reader_extract_to_mem(const_cast<mz_zip_archive*>(&zip_), static_cast<mz_uint>(index),
                                             out.data(), out.size(), 0) != 0;
     }

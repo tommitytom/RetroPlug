@@ -36,8 +36,43 @@ bool windowsAlias(std::string_view c) {
     const std::string stem = lowered(c.substr(0, c.find('.')));
     static const std::set<std::string> devices = {"con",  "prn",  "aux",  "nul",  "com1", "com2", "com3", "com4",
                                                   "com5", "com6", "com7", "com8", "com9", "lpt1", "lpt2", "lpt3",
-                                                  "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9"};
+                                                  "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9", "com0", "lpt0",
+                                                  "conin$", "conout$",
+                                                  // the superscript digits, in UTF-8
+                                                  "com\xc2\xb9", "com\xc2\xb2", "com\xc2\xb3", "lpt\xc2\xb9",
+                                                  "lpt\xc2\xb2", "lpt\xc2\xb3"};
     return devices.count(stem) > 0;
+}
+
+// Whether `s` is well-formed UTF-8: no overlong form, no surrogate, nothing above U+10FFFF, no truncated sequence.
+bool validUtf8(std::string_view s) {
+    for (std::size_t i = 0; i < s.size();) {
+        const auto b = [&](std::size_t k) { return static_cast<unsigned char>(s[i + k]); };
+        const unsigned char lead = b(0);
+        std::size_t len = 1;
+        unsigned char lo = 0x80, hi = 0xBF;  // the range of the second byte
+        if (lead < 0x80) {
+            ++i;
+            continue;
+        } else if (lead >= 0xC2 && lead <= 0xDF) {
+            len = 2;
+        } else if (lead >= 0xE0 && lead <= 0xEF) {
+            len = 3;
+            if (lead == 0xE0) lo = 0xA0;
+            if (lead == 0xED) hi = 0x9F;
+        } else if (lead >= 0xF0 && lead <= 0xF4) {
+            len = 4;
+            if (lead == 0xF0) lo = 0x90;
+            if (lead == 0xF4) hi = 0x8F;
+        } else {
+            return false;
+        }
+        if (i + len > s.size() || b(1) < lo || b(1) > hi) return false;
+        for (std::size_t k = 2; k < len; ++k)
+            if (b(k) < 0x80 || b(k) > 0xBF) return false;
+        i += len;
+    }
+    return true;
 }
 
 // Why `name` cannot be a path inside a version folder, or empty when it can.
@@ -48,6 +83,7 @@ std::string badName(const std::string& name) {
     for (const char ch : name)
         if (static_cast<unsigned char>(ch) < 0x20 || ch == 0x7f)
             return "the entry " + shown + " has a control character in its name";
+    if (!validUtf8(name)) return "the entry " + name + " is not UTF-8";
     if (name.find('\\') != std::string::npos) return "the entry " + name + " uses a backslash";
     if (name.find(':') != std::string::npos) return "the entry " + name + " names a drive or a stream (':')";
     if (name.front() == '/') return "the entry " + name + " is an absolute path";
@@ -96,6 +132,7 @@ std::optional<PackArchive> PackArchive::open(const fs::path& file, const Install
     // The names, the types and the sizes, from the central directory alone.
     std::map<std::string, std::string> folded;  // lowercased path -> the entry's own
     std::set<std::string>              files;   // lowercased paths of the file entries
+    std::set<std::string>              exactFiles;  // the file entries' paths as written
     std::uint64_t                      total = 0;
     std::string                        manifestJson;
     bool                               hasManifest = false;
@@ -122,12 +159,15 @@ std::optional<PackArchive> PackArchive::open(const fs::path& file, const Install
             return refuse(why, "the entries " + it->second + " and " + path +
                                    " are one path on a disk that ignores case"),
                    std::nullopt;
-        if (!directory) files.insert(key);
-        total += st.m_uncomp_size;
-        if (total > limits.unpackedBytes)
-            return refuse(why, shown + " unpacks to " + std::to_string(total) + " bytes or more, over the limit of " +
-                                   std::to_string(limits.unpackedBytes)),
+        if (!directory) {
+            files.insert(key);
+            exactFiles.insert(path);
+        }
+        if (st.m_uncomp_size > limits.unpackedBytes - total)
+            return refuse(why, shown + " unpacks to more than " + std::to_string(limits.unpackedBytes) +
+                                   " bytes, over the limit of " + std::to_string(limits.unpackedBytes)),
                    std::nullopt;
+        total += st.m_uncomp_size;
         if (path == "pack.json" && !directory) hasManifest = true;
         else if (!directory && path.size() > 10 && path.compare(path.size() - 10, 10, "/pack.json") == 0)
             nested = path;
@@ -165,12 +205,12 @@ std::optional<PackArchive> PackArchive::open(const fs::path& file, const Install
     const std::string label = "pack " + manifest->id;
     for (const auto& [kind, rel] : manifest->halves) {
         if (kind == "native") continue;
-        if (!files.count(lowered(rel)))
+        if (!exactFiles.count(rel))
             return refuse(why, label + "'s pack.json names " + rel + " for its " + kind +
                                    " half, which the archive does not hold"),
                    std::nullopt;
     }
-    if (manifest->script && !files.count(lowered(manifest->script->runtime)))
+    if (manifest->script && !exactFiles.count(manifest->script->runtime))
         return refuse(why, label + "'s pack.json names " + manifest->script->runtime +
                                " for its script runtime, which the archive does not hold"),
                std::nullopt;
@@ -179,7 +219,7 @@ std::optional<PackArchive> PackArchive::open(const fs::path& file, const Install
         if (platform.empty())
             return refuse(why, label + " has a native half, and this platform has none"), std::nullopt;
         const std::string rel = "native/" + std::string(platform) + "/" + libraryFileName(stem);
-        if (!files.count(lowered(rel)))
+        if (!exactFiles.count(rel))
             return refuse(why, label + " has no library for " + std::string(platform) + " (" + rel + ")"),
                    std::nullopt;
     }
