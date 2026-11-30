@@ -1,0 +1,242 @@
+// The installer (docs/downloadable-packs-m4a-design.md section 2): an archive unpacked beside the versions, moved into
+// place and recorded in one exclusive hold of state.lock; active when this process has not loaded the pack, pending
+// when it has; a refusal leaves the data root as it was; a remove waits for the next launch.
+//
+// Run via `build/bin/retroplug-packs-test "[packs-install]"`.
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <string>
+
+#include "PackArchives.hpp"
+#include "PackTestSupport.hpp"
+#include "graph/Packages.hpp"
+#include "host/packs/FileLock.hpp"
+#include "host/packs/PackInstall.hpp"
+#include "host/packs/PackState.hpp"
+#include "host/packs/PackTable.hpp"
+
+namespace fs = std::filesystem;
+using Catch::Matchers::ContainsSubstring;
+using namespace rp::host::packs;
+using namespace rp::host::packs::test;
+
+namespace {
+
+std::string readText(const fs::path& file) {
+    std::ifstream in(file, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in), {});
+}
+
+// Every path under `root` with its bytes ("<dir>" for a folder): the data root byte for byte.
+std::map<std::string, std::string> snapshot(const fs::path& root) {
+    std::map<std::string, std::string> out;
+    std::error_code ec;
+    if (!fs::exists(root, ec)) return out;
+    for (auto it = fs::recursive_directory_iterator(root, ec); !ec && it != fs::recursive_directory_iterator();
+         it.increment(ec))
+        out[fs::relative(it->path(), root).generic_string()] = it->is_directory() ? "<dir>" : readText(it->path());
+    return out;
+}
+
+fs::path archiveOf(const TempDir& tmp, const std::string& id, const std::string& version) {
+    return writeArchive(tmp.path() / "in" / (id + "-" + version + ".rppack"), zipOf(packEntries(id, version)));
+}
+
+std::optional<InstalledPack> entryOf(const fs::path& root, const std::string& id) {
+    std::string why;
+    const auto state = readPackState(root, &why);
+    REQUIRE(state);
+    const InstalledPack* e = state->find(id);
+    return e ? std::optional<InstalledPack>(*e) : std::nullopt;
+}
+
+}  // namespace
+
+TEST_CASE("a fresh install is active, takes effect now, and its folder is the archive's", "[packs-install]") {
+    TempDir tmp;
+    PackTable table({}, tmp.roots().data);
+    std::string why;
+    const auto r = installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), table, &why);
+    INFO(why);
+    REQUIRE(r);
+    CHECK(r->id == "instfix");
+    CHECK(r->version == "1.0.0");
+    CHECK(r->effect == InstallResult::Effect::Now);
+    CHECK(r->dir == tmp.roots().data / "instfix" / "1.0.0");
+    CHECK(readText(r->dir / "js" / "app.js") == "export default {};\n");
+    const auto e = entryOf(tmp.roots().data, "instfix");
+    REQUIRE(e);
+    CHECK(e->active == "1.0.0");
+    CHECK(e->pending.empty());
+    // Nothing of the staging is left: no .install- folder or lock file.
+    for (const auto& [path, bytes] : snapshot(tmp.roots().data)) CHECK(path.find(".install-") == std::string::npos);
+
+    // Loaded now, as an installed pack.
+    const PackLoad load = loadInstalledNow(table, *r);
+    INFO(load.error);
+    REQUIRE(load);
+    CHECK(load.pack->origin == PackOrigin::Installed);
+}
+
+TEST_CASE("a refused archive, or a version installed already, leaves the data root byte for byte", "[packs-install]") {
+    TempDir tmp;
+    PackTable table({}, tmp.roots().data);
+    std::string why;
+    REQUIRE(installPack(tmp.roots(), archiveOf(tmp, "keep", "1.0.0"), table, &why));
+    const auto before = snapshot(tmp.roots().data);
+
+    auto symlinked = packEntries("instfix", "1.0.0");
+    symlinked.push_back({"js/link.js", "/etc/passwd"});
+    auto link = zipOf(symlinked);
+    markSymlink(link, "js/link.js");
+    auto bomb = zipOf(packEntries("instfix", "1.0.0"));
+    stateSize(bomb, "js/app.js", 4);
+    const std::vector<std::vector<std::uint8_t>> refused = {link, bomb, zipOf({{"js/app.js", "x"}})};
+    for (std::size_t i = 0; i < refused.size(); ++i) {
+        INFO("archive " << i);
+        CHECK_FALSE(installPack(tmp.roots(), writeArchive(tmp.path() / "bad.rppack", refused[i]), table, &why));
+        CHECK(snapshot(tmp.roots().data) == before);
+    }
+    CHECK_FALSE(installPack(tmp.roots(), archiveOf(tmp, "keep", "1.0.0"), table, &why));
+    CHECK_THAT(why, ContainsSubstring("pack keep 1.0.0 is installed already: a fix ships as a new version"));
+    CHECK(snapshot(tmp.roots().data) == before);
+}
+
+TEST_CASE("an install over a loaded pack is pending until the next launch, and a later one replaces it",
+          "[packs-install]") {
+    TempDir tmp;
+    PackTable table({}, tmp.roots().data);
+    std::string why;
+    const auto first = installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), table, &why);
+    REQUIRE(first);
+    REQUIRE(loadInstalledNow(table, *first));
+
+    const auto second = installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.1"), table, &why);
+    INFO(why);
+    REQUIRE(second);
+    CHECK(second->effect == InstallResult::Effect::Restart);
+    CHECK(second->loadedVersion == "1.0.0");
+    CHECK(entryOf(tmp.roots().data, "instfix")->pending == "1.0.1");
+
+    const auto third = installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.2"), table, &why);
+    REQUIRE(third);
+    CHECK(third->effect == InstallResult::Effect::Restart);
+    const auto e = entryOf(tmp.roots().data, "instfix");
+    CHECK(e->active == "1.0.0");
+    CHECK(e->pending == "1.0.2");
+
+    // The next launch's settle switches to it and deletes 1.0.1, which no entry names and nobody holds.
+    REQUIRE(settlePackState(tmp.roots().data, &why));
+    CHECK(entryOf(tmp.roots().data, "instfix")->active == "1.0.2");
+    CHECK_FALSE(fs::exists(tmp.roots().data / "instfix" / "1.0.1"));
+}
+
+TEST_CASE("an install over a pack this process never loaded is active now, replacing it", "[packs-install]") {
+    TempDir tmp;
+    std::string why;
+    {
+        PackTable other({}, tmp.roots().data);  // another process's install
+        REQUIRE(installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), other, &why));
+    }
+    PackTable table({}, tmp.roots().data);
+    const auto r = installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.1"), table, &why);
+    REQUIRE(r);
+    CHECK(r->effect == InstallResult::Effect::Now);
+    const auto e = entryOf(tmp.roots().data, "instfix");
+    CHECK(e->active == "1.0.1");
+    CHECK(e->pending.empty());
+}
+
+TEST_CASE("an install over a pack whose library opened and was refused waits for the next launch", "[packs-install]") {
+    TempDir tmp;
+    PackTable table(rp::graph::productPackages(), tmp.roots().data);
+    REQUIRE_FALSE(table.load(fixture("packfixture-undeclared")));
+    std::string why;
+    const auto r = installPack(tmp.roots(), archiveOf(tmp, "packfixture-undeclared", "2.0.0"), table, &why);
+    INFO(why);
+    REQUIRE(r);
+    CHECK(r->effect == InstallResult::Effect::Restart);
+    CHECK(r->loadedVersion.empty());
+}
+
+TEST_CASE("an emptied version folder in the way is cleared, and one a process holds refuses the install",
+          "[packs-install]") {
+    TempDir tmp;
+    PackTable table({}, tmp.roots().data);
+    std::string why;
+    const fs::path emptied = tmp.roots().data / "instfix" / "1.0.0";
+    fs::create_directories(emptied);
+    std::ofstream(emptied / "pack.lock").close();
+    REQUIRE(installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), table, &why));
+    CHECK(fs::exists(emptied / "pack.json"));
+
+    const fs::path held = tmp.roots().data / "instfix" / "1.0.1";
+    fs::create_directories(held);
+    std::ofstream(held / "pack.json").close();
+    auto hold = holdVersion(held, &why);
+    REQUIRE(hold);
+    CHECK_FALSE(installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.1"), table, &why));
+    CHECK_THAT(why, ContainsSubstring("is in use by a running RetroPlug"));
+    CHECK(entryOf(tmp.roots().data, "instfix")->pending.empty());
+}
+
+TEST_CASE("a staging folder a crashed install left is swept by the next install", "[packs-install]") {
+    TempDir tmp;
+    PackTable table({}, tmp.roots().data);
+    const fs::path stale = tmp.roots().data / "instfix" / ".install-999999-0";
+    fs::create_directories(stale / "js");
+    std::ofstream(tmp.roots().data / "instfix" / ".install-999999-0.lock").close();
+    std::string why;
+    REQUIRE(installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), table, &why));
+    CHECK_FALSE(fs::exists(stale));
+    CHECK_FALSE(fs::exists(tmp.roots().data / "instfix" / ".install-999999-0.lock"));
+}
+
+TEST_CASE("a remove waits for the next launch, and an id that is not installed is refused", "[packs-install]") {
+    TempDir tmp;
+    PackTable table(rp::graph::productPackages(), tmp.roots().data);
+    std::string why;
+    const auto first = installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), table, &why);
+    REQUIRE(first);
+    REQUIRE(loadInstalledNow(table, *first));
+    REQUIRE(installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.1"), table, &why));
+
+    REQUIRE(removePack(tmp.roots(), "instfix", table, &why));
+    const auto e = entryOf(tmp.roots().data, "instfix");
+    CHECK(e->remove);
+    CHECK(e->pending.empty());
+
+    CHECK_FALSE(removePack(tmp.roots(), "nothere", table, &why));
+    CHECK(why == "pack nothere is not installed");
+    REQUIRE(table.load(fixture("packfixture")));
+    CHECK_FALSE(removePack(tmp.roots(), "packfixture", table, &why));
+    CHECK_THAT(why, ContainsSubstring("is a development pack"));
+    CHECK_THAT(why, ContainsSubstring("--pack or RETROPLUG_PACK_PATH"));
+}
+
+TEST_CASE("a removed pack's folder goes at the next launch once nobody holds it", "[packs-install]") {
+    TempDir tmp;
+    std::string why;
+    {
+        PackTable table({}, tmp.roots().data);
+        REQUIRE(installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), table, &why));
+        REQUIRE(removePack(tmp.roots(), "instfix", table, &why));
+    }
+    REQUIRE(settlePackState(tmp.roots().data, &why));
+    CHECK_FALSE(entryOf(tmp.roots().data, "instfix"));
+    CHECK_FALSE(fs::exists(tmp.roots().data / "instfix"));
+}
+
+TEST_CASE("a root with no data folder refuses an install", "[packs-install]") {
+    TempDir tmp;
+    PackTable table;
+    std::string why;
+    CHECK_FALSE(installPack(PackRoots{}, archiveOf(tmp, "instfix", "1.0.0"), table, &why));
+    CHECK_THAT(why, ContainsSubstring("there is no packs folder to install into"));
+}

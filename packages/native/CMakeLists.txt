@@ -94,6 +94,8 @@ add_library(retroplug-packs STATIC
     src/host/packs/PackState.cpp
     # a .rppack read and held to the archive rules (docs/downloadable-packs-m4a-plan.md)
     src/host/packs/PackArchive.cpp
+    # installing and removing a pack: the move and the record in one state.lock hold
+    src/host/packs/PackInstall.cpp
     src/host/packs/FileLock.cpp
     src/host/packs/NativeLibrary.cpp
     src/host/packs/PackTable.cpp
