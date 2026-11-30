@@ -29,6 +29,7 @@
 #include "dpfjs/host/TjsHostRuntime.hpp"  // shared txiki/QuickJS host (+ tjs.h/quickjs.h)
 
 #include "PluginShared.hpp"     // SharedDSP handoff to the editor
+#include "LatencyReport.hpp"  // the latency in frames, reported only when it moved
 #include "LastGoodState.hpp"   // keeps a failed project serialization from reporting "empty"
 #include "LifecycleHandoff.hpp" // the lifecycle policy: a foreign size/rate change parks instead of racing here
 
@@ -144,6 +145,7 @@ class PluginDSP : public Plugin, private rp::plugin::HandoffHost {
     // lane and the ROM disagree until the user happens to touch it.
     std::atomic<bool>                             ccResendAll_{false};
     std::string                                   ccMapJson_;  // last map seen, so a poll is a no-op
+    rp::plugin::LatencyReport                     latency_;    // last latency reported to the host
 
 public:
     // In-process handoff to the editor: exposes host_ so a DPF UI can attach its LVGL display to the
@@ -519,6 +521,7 @@ private:
         // Publish the host so an editor can attach its LVGL display to this same context.
         shared_.host = &host_;
         shared_.pollParameterMap = [this] { updateParameterMap(); };
+        shared_.pollLatency      = [this] { updateLatency(); };
         // The editor's per-frame hand-back, through the one idle seam both hosts call (the SDL standalone's loop is the
         // other). The probe rides it so a host that stops calling it goes red in its own smoke.
         shared_.reclaimReleased  = [this] {
@@ -570,14 +573,15 @@ private:
         return jsCallGlobal(g, name, arg);
     }
 
-    // Report the loaded project's compensable latency to the host (PDC). LSDj in a host-clocked sync mode
-    // locks a fixed distance behind the DAW clock; the control plane returns that latency in ms, which we
-    // convert to frames at the live sample rate. Called after each load + on activate (hosts read latency
-    // around activation); a change re-runs setLatency, which DPF forwards to the host where supported.
+    // Report the loaded project's compensable latency to the host (PDC). LSDj in a host-clocked sync mode locks a fixed
+    // distance behind the DAW clock; the control plane returns that latency in ms, converted to frames at the live
+    // sample rate. Called after each load, on activate (hosts read latency around activation) and from the editor's
+    // idle poll (a live load from the editor reaches neither); setLatency runs only when the frames moved
+    // (LatencyReport), and DPF forwards a change to the host where supported.
     void updateLatency() {
-        const std::string ms = callGlobal("__rp_syncLatencyMs", nullptr);
-        const double latMs = ms.empty() ? 0.0 : std::atof(ms.c_str());
-        setLatency(static_cast<uint32_t>(latMs * getSampleRate() / 1000.0 + 0.5));
+        const std::uint32_t frames =
+            rp::plugin::latencyFrames(callGlobal("__rp_syncLatencyMs", nullptr), getSampleRate());
+        if (const auto change = latency_.next(frames)) setLatency(*change);
     }
 
 public:

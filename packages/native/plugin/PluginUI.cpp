@@ -425,12 +425,14 @@ protected:
                 JS_FreeValue(ctx, fn);
                 JS_FreeValue(ctx, global);
             }
-            // Per-ROM DAW parameter names. A ROM loaded through the UI changes what the plugin's CC
-            // slots mean without ever passing through DPF's setState, so the editor is the only place
-            // that notices. Same low cadence as the watcher: re-labelling is a human-speed event, and
-            // the poll is a no-op unless the map's JSON actually moved.
-            if ((++paramMapTick_ % 15) == 0 && sharedDsp_ != nullptr && sharedDsp_->pollParameterMap)
-                sharedDsp_->pollParameterMap();
+            // Per-ROM DAW parameter names, and the sync latency beside them: a ROM loaded through the UI, or a pack
+            // loaded live from the editor, changes what the plugin's CC slots mean and the latency it compensates
+            // without ever passing through DPF's setState, so the editor is the only place that notices. Same low
+            // cadence as the watcher: both polls are a no-op unless what they read moved.
+            if ((++paramMapTick_ % 15) == 0 && sharedDsp_ != nullptr) {
+                if (sharedDsp_->pollParameterMap) sharedDsp_->pollParameterMap();
+                if (sharedDsp_->pollLatency) sharedDsp_->pollLatency();
+            }
         }
         // The plans the audio thread has handed back since the last idle, freed here rather than at the next graph
         // publish, so a node an edit removed while the DAW plays (a cart node and the notes it holds on the cart, a
