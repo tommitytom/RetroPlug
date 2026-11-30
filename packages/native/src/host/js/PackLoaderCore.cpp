@@ -14,6 +14,9 @@
 #include <string_view>
 #include <vector>
 
+#include "host/packs/PackDirs.hpp"
+#include "host/packs/PackInstall.hpp"
+#include "host/packs/PackState.hpp"
 #include "host/packs/PackTable.hpp"
 
 namespace rp::host {
@@ -222,6 +225,98 @@ JSValue packLoadNow(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) 
     return JS_NewStringLen(ctx, out.data(), out.size());
 }
 
+// The C string `arg` as a path, which every hook takes as UTF-8.
+std::filesystem::path utf8Path(const char* arg) {
+    return std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(arg)));
+}
+
+// A hook's body run with every C++ exception answered as a refusal: none may unwind through QuickJS's C frames.
+template <class Body>
+JSValue answer(JSContext* ctx, const char* arg, const char* what, Body&& body) {
+    std::string out;
+    try {
+        out = body();
+    } catch (const std::exception& e) {
+        out = "{\"refused\":" + jsonString(std::string(what) + " failed: " + e.what()) + "}";
+    } catch (...) {
+        out = "{\"refused\":" + jsonString(std::string(what) + " failed") + "}";
+    }
+    if (arg) JS_FreeCString(ctx, arg);
+    return JS_NewStringLen(ctx, out.data(), out.size());
+}
+
+// docs/downloadable-packs-m4a-design.md section 3: the archive `file` installed into this process's data root
+// (host/packs/PackInstall), and on a Now install loaded into the table as an installed pack; answered as JSON,
+// {"id","version","dir","takesEffect":"now","load":{"loaded":id}|{"refused":reason}},
+// {"id","version","dir","takesEffect":"restart","loadedVersion"?} or {"refused": reason}.
+JSValue packInstall(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+    packs::PackTable* table = g_table.load();
+    if (!table || argc < 1) return JS_ThrowTypeError(ctx, "__rp_packInstall(file) takes a .rppack file");
+    const char* file = JS_ToCString(ctx, argv[0]);
+    if (!file) return JS_EXCEPTION;
+    return answer(ctx, file, "the install", [&]() -> std::string {
+        std::string why;
+        const auto result = packs::installPack(packs::defaultPackRoots(), utf8Path(file), *table, &why);
+        if (!result) return "{\"refused\":" + jsonString(why) + "}";
+        std::string out = "{\"id\":" + jsonString(result->id) + ",\"version\":" + jsonString(result->version) +
+                          ",\"dir\":" + jsonString(packs::displayPath(result->dir));
+        if (result->effect == packs::InstallResult::Effect::Now) {
+            const packs::PackLoad load = packs::loadInstalledNow(*table, *result);
+            if (!load) std::fprintf(stderr, "[packs] %s\n", load.error.c_str());
+            out += ",\"takesEffect\":\"now\",\"load\":" +
+                   (load ? "{\"loaded\":" + jsonString(result->id) + "}"
+                         : "{\"refused\":" + jsonString(load.error) + "}");
+        } else {
+            out += ",\"takesEffect\":\"restart\"";
+            if (!result->loadedVersion.empty()) out += ",\"loadedVersion\":" + jsonString(result->loadedVersion);
+        }
+        return out + "}";
+    });
+}
+
+// `id` removed at the next launch: {"removed": id} or {"refused": reason}.
+JSValue packRemove(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+    packs::PackTable* table = g_table.load();
+    if (!table || argc < 1) return JS_ThrowTypeError(ctx, "__rp_packRemove(id) takes a pack id");
+    const char* id = JS_ToCString(ctx, argv[0]);
+    if (!id) return JS_EXCEPTION;
+    return answer(ctx, id, "the remove", [&]() -> std::string {
+        std::string why;
+        if (!packs::removePack(packs::defaultPackRoots(), id, *table, &why))
+            return "{\"refused\":" + jsonString(why) + "}";
+        return "{\"removed\":" + jsonString(id) + "}";
+    });
+}
+
+// What Settings > Packs and `pack list` read: state.json's entries ("installed"), every pack the table loaded
+// ("loaded", native-only ones included, which __rp_packList leaves out), and a state.json that does not read
+// ("refused").
+JSValue packState(JSContext* ctx, JSValueConst, int, JSValueConst*) {
+    packs::PackTable* table = g_table.load();
+    return answer(ctx, nullptr, "reading the pack state", [&]() -> std::string {
+        std::string installed, loaded, refused;
+        std::string why;
+        if (const auto state = packs::readPackState(packs::defaultPackRoots().data, &why)) {
+            for (const packs::InstalledPack& p : state->packs)
+                installed += std::string(installed.empty() ? "" : ",") + "{\"id\":" + jsonString(p.id) +
+                             ",\"active\":" + jsonString(p.active) +
+                             (p.pending.empty() ? "" : ",\"pending\":" + jsonString(p.pending)) +
+                             (p.remove ? ",\"remove\":true" : "") + "}";
+        } else {
+            refused = ",\"refused\":" + jsonString(why);
+        }
+        if (table)
+            for (const packs::LoadedPack* p : table->loadedFrom(0))
+                loaded += std::string(loaded.empty() ? "" : ",") + "{\"id\":" + jsonString(p->manifest.id) +
+                          ",\"name\":" + jsonString(p->manifest.name) + ",\"version\":" +
+                          jsonString(p->manifest.version) + ",\"dir\":" + jsonString(packs::displayPath(p->dir)) +
+                          ",\"origin\":\"" +
+                          (p->origin == packs::PackOrigin::Installed ? "installed" : "development") +
+                          "\",\"overridesInstalled\":" + (p->overridesInstalled ? "true" : "false") + "}";
+        return "{\"installed\":[" + installed + "],\"loaded\":[" + loaded + "]" + refused + "}";
+    });
+}
+
 JSValue packRefused(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
     packs::PackTable* table = g_table.load();
     if (!table || argc < 2) return JS_UNDEFINED;
@@ -242,7 +337,7 @@ JSValue packRefused(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) 
 }
 
 // The frozen contracts object and the globals, once per context; `refusals` adds __rp_packRefused,
-// __rp_packRefusals and __rp_packLoadNow (txiki's hosts).
+// __rp_packRefusals, __rp_packLoadNow, __rp_packInstall, __rp_packRemove and __rp_packState (txiki's hosts).
 void installGlobals(JSContext* ctx, const rp_js_module* contracts, std::size_t count, bool refusals) {
     JSValue global = JS_GetGlobalObject(ctx);
     JSValue mark = JS_GetPropertyStr(ctx, global, kContracts);
@@ -263,6 +358,12 @@ void installGlobals(JSContext* ctx, const rp_js_module* contracts, std::size_t c
                                       JS_NewCFunction(ctx, packRefusals, "__rp_packRefusals", 0), 0);
             JS_DefinePropertyValueStr(ctx, global, "__rp_packLoadNow",
                                       JS_NewCFunction(ctx, packLoadNow, "__rp_packLoadNow", 1), 0);
+            JS_DefinePropertyValueStr(ctx, global, "__rp_packInstall",
+                                      JS_NewCFunction(ctx, packInstall, "__rp_packInstall", 1), 0);
+            JS_DefinePropertyValueStr(ctx, global, "__rp_packRemove",
+                                      JS_NewCFunction(ctx, packRemove, "__rp_packRemove", 1), 0);
+            JS_DefinePropertyValueStr(ctx, global, "__rp_packState",
+                                      JS_NewCFunction(ctx, packState, "__rp_packState", 0), 0);
         }
     }
     JS_FreeValue(ctx, global);

@@ -14,9 +14,11 @@
 #include <map>
 #include <string>
 
+#include "BareRuntime.hpp"
 #include "PackArchives.hpp"
 #include "PackTestSupport.hpp"
 #include "graph/Packages.hpp"
+#include "host/js/PackLoaderCore.hpp"
 #include "host/packs/FileLock.hpp"
 #include "host/packs/PackDirs.hpp"
 #include "host/packs/PackInstall.hpp"
@@ -326,4 +328,41 @@ TEST_CASE("the .rppack retroplug_pack() writes installs as its folder, and the M
     CHECK(load.pack->origin == PackOrigin::Installed);
     const auto& platforms = load.pack->manifest.providesPlatforms;
     CHECK(std::find(platforms.begin(), platforms.end(), "nes") != platforms.end());
+}
+
+TEST_CASE("the install, remove and state hooks answer JSON over this process's table", "[packs-install]") {
+    TempDir tmp;
+    ScopedEnv data("RETROPLUG_PACKS_DIR", tmp.roots().data.string());
+    ScopedEnv cache("RETROPLUG_PACKS_CACHE_DIR", tmp.roots().cache.string());
+    PackTable table({}, tmp.roots().data);
+    BareRuntime rt;
+    rp::host::installPackGlobals(rt.ctx, table, nullptr, 0, true);
+    const auto call = [&](const std::string& expr) {
+        return rt.eval("globalThis.__pt = " + expr + ";", JS_EVAL_TYPE_GLOBAL);
+    };
+    const std::string first = archiveOf(tmp, "instfix", "1.0.0").generic_string();
+    // The answer spells dir as displayPath does, JSON-escaped (a Windows path carries backslashes).
+    std::string dir;
+    for (const char c : displayPath(tmp.roots().data / "instfix" / "1.0.0")) {
+        if (c == '\\' || c == '"') dir += '\\';
+        dir += c;
+    }
+
+    CHECK(call("__rp_packInstall('" + first + "')") ==
+          R"({"id":"instfix","version":"1.0.0","dir":")" + dir +
+              R"(","takesEffect":"now","load":{"loaded":"instfix"}})");
+    CHECK(table.find("instfix") != nullptr);
+    const std::string second = archiveOf(tmp, "instfix", "1.0.1").generic_string();
+    CHECK_THAT(call("__rp_packInstall('" + second + "')"),
+               ContainsSubstring(R"("takesEffect":"restart","loadedVersion":"1.0.0"})"));
+    CHECK_THAT(call("__rp_packInstall('" + second + "')"), ContainsSubstring(R"({"refused":"pack instfix 1.0.1 is)"));
+
+    const std::string state = call("__rp_packState()");
+    CHECK_THAT(state, ContainsSubstring(R"("installed":[{"id":"instfix","active":"1.0.0","pending":"1.0.1"}])"));
+    CHECK_THAT(state, ContainsSubstring(R"("loaded":[{"id":"instfix","name":"instfix","version":"1.0.0","dir":")"));
+    CHECK_THAT(state, ContainsSubstring(R"("origin":"installed","overridesInstalled":false})"));
+
+    CHECK(call("__rp_packRemove('instfix')") == R"({"removed":"instfix"})");
+    CHECK(call("__rp_packRemove('nothere')") == R"({"refused":"pack nothere is not installed"})");
+    CHECK_THAT(call("__rp_packState()"), ContainsSubstring(R"({"id":"instfix","active":"1.0.0","remove":true})"));
 }
