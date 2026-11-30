@@ -270,6 +270,7 @@ build/bin/retroplug-cli render song.gbc        # LSDj: auto-length stereo mix ->
 |---|---|
 | `test` / `run` | Strip and run a directory of TypeScript tests, or a single session file |
 | `render` | Render a ROM/SAV to a WAV (full mix or per-channel stems) |
+| `pack` | Install a `.rppack`, list the packs, remove one (`--pack <dir>` before any command loads a development pack) |
 | `analyze-capture` / `grab-frame` | Measure a hardware audio capture; grab a NES video frame off a capture card |
 | `launchpad-probe` | Drive a real Launchpad and report what it sends back |
 | `lsdj-rom` | Inspect, extract and patch an LSDj cart's kits, palettes and fonts |

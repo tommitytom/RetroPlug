@@ -55,8 +55,9 @@ TS session at build time; the binary runs the JS). See the CLI scaffold in
   [src/packs/loadPackNow.ts](../packages/retroplug/src/packs/loadPackNow.ts)) loads one development pack folder
   into the session now, and answers `{ loaded: id }` once the host and the session's loader both took it, or
   `{ refused: why }`; it never rejects. The next system the session boots sees what the pack provides, and an open
-  project's placeholders it provides come alive. The Node addon's SDK loads no pack and answers a
-  refusal ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)). `renderAudioPerSystem` returns one
+  project's placeholders it provides come alive. An installed pack loads the same TS half
+  ([`installPack`](../packages/retroplug/src/packs/installPack.ts), [below](#the-pack-command-and---pack)). The Node
+  addon's SDK loads no pack and answers a refusal ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)). `renderAudioPerSystem` returns one
   buffer per project slot, an empty slot's silent.
 - **The real N8**: `connectN8()` opens an Everdrive N8 Pro for a session script: its card's files, a ROM booted at the
   menu, the live sniffer region and raw FIFO bytes, synchronous calls over the n8 pack's facet
@@ -131,6 +132,40 @@ branch and a session file both register, a session then registering the SDK, the
 launch packs' TS halves with a top-level `loadAppPacks()`); [cli/main.cpp](../packages/native/cli/main.cpp) evals that
 dispatcher for a command (it prints the top-level help + routes `<cmd> --help`), or a `<session.js>` file by
 path as the dev fallback. Smoke: `pnpm cli:render-smoke`.
+
+### The `pack` command and `--pack`
+
+`retroplug-cli pack` ([cli/sessions/pack.ts](../packages/retroplug/cli/sessions/pack.ts), a shell `CliTool`: the
+shell's sixth) installs, lists and removes packs
+([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)):
+
+```
+retroplug-cli pack install <file.rppack>
+retroplug-cli pack list [--json]
+retroplug-cli pack remove <id>
+```
+
+- **`install`** checks the archive whole, unpacks it into the packs folder (`RETROPLUG_PACKS_DIR` when set) and records
+  it. It prints `<id> <version> installed`, then `loaded` when it loaded the pack now (the same TS half a `loadPackNow`
+  loads, so an installed pack and a development one reach a session alike), or `takes effect at the next launch`, adding
+  `(<version> is loaded)` when the process holds another version of the id. The same version again is refused: a fix
+  ships as a new version.
+- **`list`** is one row per pack id: id, version, origin (`installed`, or `development` for a `--pack` or
+  `RETROPLUG_PACK_PATH` folder), status (`loaded`, `refused` or `not loaded`) and a note (the refusal's reason,
+  `overrides the installed one`, `<version> at the next launch`, `removed at the next launch`). `--json` prints the rows
+  as JSON (`[]` for none), and a `state.json` that does not read is a `warning:` line (on stderr beside `--json`).
+- **`remove`** prints `<id> is removed at the next launch`; the next launch's settle deletes the folder. An id that is
+  not installed, or is a development pack, is refused.
+
+Exit codes: a usage error or a refusal is 1 (`pack install: ...` on stderr); an archive that installed and whose load
+was then refused is also 1, with the pack left installed and the line `<id> <version> installed` printed first. `pack
+list` exits 0 beside a refused pack. The tool runs in the dispatcher's own process after its launch load, and boots a
+session to do so, which a list alone does not need.
+
+`--pack <dir>` is a leading pair: any number of them, before the command or session file and nowhere else, so a tool's
+own `--pack` is never read as one. Each folder is made absolute, put at the front of `RETROPLUG_PACK_PATH` before the
+runtime starts (so the children a session starts inherit it) and passed to `ensureLaunchPacks` as a development folder,
+which overrides an installed pack of its id. `--pack` with no folder exits 2.
 
 ## 3. The gap: the observe/assert half
 

@@ -3174,8 +3174,70 @@ What the jobs exercise:
 
 ## After the reviews
 
-(Filled in by Task 11.)
+What each task's review changed, and where the code differs from this text. The commits are in parentheses.
+
+- Task 1 (cc3f195df, 5596000c8): MinizReader's four new members first landed in MinizWriter, which compiled against the
+  writer's own fields; Task 2's build caught it and moved them. A comment over 120 columns.
+- Task 2 (859e373e2, 28e14ce46, e0feabd9d): the plan's test of a native half without its library had no
+  provides.nodeTypes, which the manifest refuses first; fixed in the test. Review found, reproduced with crafted
+  archives: the running total could wrap through a zip64 size near 2^64 and crash in extract (now checked before the
+  add); an entry stated as 0 bytes skipped the inflate and the CRC (extract now always inflates); a name that is not
+  UTF-8 would throw in MSVC's path conversion (badName refuses it); the Windows device list lacked com0, lpt0, the
+  superscript com/lpt forms, conin$ and conout$; the halves, runtime and library lookups folded case (now exact). New
+  cases for encrypted, method, FIFO, DOS-bit, control-character and trailing-space entries and a native pack that opens.
+  A folder entry that states a size with no compressed bytes is refused by miniz itself; one whose record holds bytes
+  reaches our own refusal, which has its own case.
+- Task 3 (93293e356, f3c638c83): the staging name's serial starts at 0 in every process, so a crashed install's folder
+  with a reused pid was merged into a later install; the installer now clears the name once it holds its lock. A refused
+  remove created the data root and state.lock; it now updates only when state.json exists. Tests: a refused in-hold
+  install leaves the root byte for byte, and the sweep spares a staging folder whose lock is held.
+- Task 4 (e128607b0, a5cccd128): the archive test named its file by scanning, which a version bump on a dev box (old
+  archives are never deleted) would break; it names <id>-<version>.rppack. Comments reflowed.
+- Task 5 (df43a984e, 9d1e9b9ec): explicit std::string returns in the hooks; the test's expected dir is displayPath,
+  escaped, so it holds on Windows. Header comments reflowed.
+- Task 6 (b828bf9d6, 41da5faef): the listing's pack-id filter hid a development folder refused under its folder name;
+  only state.json's pseudo-refusal is skipped now. Lookups read own keys (a pack named constructor read as refused). The
+  as-casts are gone. New cases: packListing with a native refusal, and a hook that throws or answers non-JSON.
+- Task 7 (312376d89, 13cd897c8): the generator still wrote "the shell's own five" into cli/generated/tools.ts; the
+  shell-count tests (cli.test.ts, cli-live.test.ts) needed the sixth name, which the plan did not list.
+- Task 8 (185705a39, 2a66a837a): prependPackPath's comment now says a working directory outside the ANSI code page fails
+  the run with an error (absolute() adds it).
+- Task 9 (abc362773, 75fdab52c): the listing after a remove must exit 0 and print exactly []; a refused archive's check
+  compares the data root's listing before and after (the plan's staging check could not fail for that archive); the pack
+  mode's labels say installed. A review run deleted the tracked tools/fixtures/.rp-test-build files, which were
+  restored; a harness run leaves that folder as tracked content.
+- Task 10 (97a4c2dd5, 9440d6d13): comments wrapped. The latency matches the old code at every caller; DPF's setLatency
+  only stores the value and each wrapper diffs it, so skipping an equal store changes nothing a host reads.
+- The implementers of Tasks 2, 7 and 10 wrote the tests and the code in one step, so those red steps were not seen; the
+  reviews judged each test by reading it, and Task 2's and Task 3's follow-up tests were run against the old code.
 
 ## Design questions this plan found
 
-(Filled in by Task 11.)
+The plan's own questions, each confirmed against the code:
+
+- **Case folding is ASCII.** Two names a disk folds by Unicode rules (macOS, NTFS) are not caught.
+- **Concurrent installs (M5d).** The unpack runs before the `state.lock` hold, so another process's settle could remove
+  an empty `<id>` folder between this install's mkdir and its staging folder. That install then fails cleanly.
+- **File modes are not restored**, so a pack shipping a helper executable would need its mode back.
+- **A `Now` install replaces `active` under another running process** that loaded the old version (this process loaded
+  none of the id; the CLI's own process loads every installed pack, so only a second process can be that other). That
+  process keeps its hold, and its next launch loads the new version.
+- **The CLI's `pack` boots a session** for a list, which a lighter route could skip.
+- **A load refused after an install exits 1** while the pack stays installed. Should `pack install` offer `--no-load`?
+- **The pack mode's install order** follows the TS platform requirement (Mesen first). Should a live load wait for a
+  platform's pack, as a launch's ordering does?
+
+Found by the reviews, beyond the plan's list:
+
+- A development folder whose pack.json does not read is refused under its folder's last segment (often a version,
+  "1.0.0"), so its listing row is named that; PackTable::refuse names a version folder by its parent. M4b's Development
+  packs list wants the pack's id.
+- A development pack overriding an installed one and refused natively shows on the installed row with the development
+  folder's reason (NativeRefusal carries no folder).
+- On Windows the module's PDB (and in Debug .ilk, .exp, .lib) likely sit beside the DLL and so go into the .rppack.
+- removePack on a root whose state.json cannot be looked for answers "not installed" rather than the read error.
+- If loadInstalledNow threw after a successful install, the hook would answer refused for an installed pack.
+- finishLiveLoad's status.loaded[id] lookup reads inherited keys (M3 code), as the listing's did.
+- A latency answer of "inf" or one huge enough overflows the frames cast (the old code did too).
+
+The milestone's open items are in [spec/07](../spec/07-remaining-work.md#downloadable-packs) under "Open from M4a".

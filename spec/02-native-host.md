@@ -1479,9 +1479,68 @@ again, its refusal forgotten first. The limits that stay are the host's: QuickJS
 context's life, a half whose body threw is cached with its rejection, `pack.json` is never re-read for a folder the
 table already holds, and a pack refused for running past the load budget stays out of `__rp_packList` for the process.
 Only a half that failed to compile, or whose import the contract guard refused, picks up new code on a retry; a fixed
-pack otherwise takes a restart. A plugin's `__rp_loadPackNow` is fire and forget and the DAW is not told that the
-parameter map or the sync latency moved: the C++ caller M4 adds must re-read both
-([07](07-remaining-work.md#downloadable-packs)).
+pack otherwise takes a restart. A plugin's `__rp_loadPackNow` is fire and forget; the editor's idle poll
+re-reads the parameter map and the sync latency, so the DAW is told when either moved
+([12](12-dynamic-parameters.md)). An install over a loaded pack says it takes effect at the next launch.
+
+**The `.rppack`, and the installer.** A `.rppack`
+([downloadable-packs-m4a-design.md](../docs/downloadable-packs-m4a-design.md) sections 1 and 2) is a zip of one version
+folder, `pack.json` at its root beside `native/`, `js/`, `assets/` and `LICENSE` as the folder has them; the
+`retroplug-<package>-pack-archive` targets write it ([06](06-build-test.md#the-pack-archive)). `PackArchive::open`
+([PackArchive.hpp](../packages/native/src/host/packs/PackArchive.hpp)) reads the file whole and holds it to every rule
+before the installer writes a byte: each entry name is a relative path in `/` with no empty, `.` or `..` component, no
+`:`, backslash, NUL or control character, and no component Windows reads as another name (a device such as `nul` or
+`com1`, or a name ending in `.` or a space), and a name that is not UTF-8 is refused; no two names are one path once
+ASCII case is folded (a disk that folds by Unicode rules is not caught), and no path is a file in one entry and a folder
+in another; an entry is a file or a folder, never a symlink, device or FIFO, is not encrypted and is in a method miniz
+reads; every file entry inflates to exactly the size and CRC its central directory states (inflated once at `open` and
+dropped, a stated size of 0 included, and the running total is checked before each add, so a zip64 size near 2^64 cannot
+wrap it); `InstallLimits` caps the archive at 256 MiB, the entries at 20000 and their uncompressed total at 1 GiB;
+`pack.json` is at the root and is a manifest at this build's API level; and each half's file, a script half's runtime
+and, for a native half, the library for this platform are in the archive, found by exact name. `unpackTo` writes the
+entries under a directory and flushes each file. File modes are not restored, so a pack shipping a helper executable
+would need its mode set back.
+
+`installPack` ([PackInstall.hpp](../packages/native/src/host/packs/PackInstall.hpp)) checks the archive, then unpacks it
+into `packs/<id>/.install-<pid>-<n>/`, a `.`-prefixed folder a settle leaves alone, held by `.install-<pid>-<n>.lock`
+beside it (the serial restarts at 0 in every process and a pid can be reused, so the installer clears the folder once it
+holds the lock, and a later install sweeps a staging folder whose lock it can take, a crashed install's). Then, in one
+exclusive hold of `state.lock`: the sweep, `state.json` is read again and the version checked again (the same version,
+active or pending, is refused: a running process may hold its folder, so a fix ships as a new version), a folder already
+at `packs/<id>/<version>` is deleted unless a process holds it (else the install says so and refuses), the staging
+folder is renamed to the version folder and `state.json` records it. Any failure removes what the install made (the data
+root is left byte for byte as it was) and leaves `state.json` as it was. Two processes installing at once are M5d's: the
+unpack runs before the hold, so another process's settle could remove an empty `<id>` folder between this install's
+`mkdir` and its staging folder, which fails that install cleanly.
+
+An install takes effect **Now** or at a **Restart**. Now is for an id this process has not loaded and has opened no
+library of (native code is never unloaded and a JS context caches a pack's halves by name): `state.json` records the
+version active and `loadInstalledNow` loads it into the table as an installed pack. Restart is for an id the process
+loaded, or whose library it opened (a refused one included): `state.json` records the version pending (active when it
+had no entry for the id), the process keeps its hold on the old folder, and its next launch settles and loads the new
+one. A Now install replaces `active` under any other running process that loaded the old version (this process loaded
+none of the id; the CLI's own process always loaded every installed pack, so only a second process can be that other):
+that process keeps its hold, and its next launch loads the new version. `removePack` marks an id removed at the next
+launch and clears its pending version; the folder stays until a settle deletes it. An id `state.json` does not name is
+refused (with no `state.json`, nothing is created), and for a development pack the table loaded the refusal says where
+it came from.
+
+**The hooks.** A txiki host (the plugin's control plane, the CLI, the pack hosts; not the bare render runtime) defines
+`__rp_packInstall(file)`, `__rp_packRemove(id)` and `__rp_packState()` beside the hooks above
+([PackLoaderCore.cpp](../packages/native/src/host/js/PackLoaderCore.cpp)); each answers a JSON string and turns any C++
+exception into `{"refused": ...}`, so none unwinds through QuickJS. `__rp_packInstall` answers `{ id, version, dir,
+takesEffect: "now", load: { loaded } | { refused } }`, `{ id, version, dir, takesEffect: "restart", loadedVersion? }` or
+`{ refused }`; a Now install loads into the table inside the hook and TS then loads the halves (`installPack`,
+`src/packs/installPack.ts`, through `finishLiveLoad`). `__rp_packRemove` answers `{ removed }` or `{ refused }`.
+`__rp_packState` answers `state.json`'s entries (`installed`), every pack the table loaded, native-only ones included
+(`loaded`: id, name, version, folder, origin, `overridesInstalled`) and, when `state.json` does not read, `refused`;
+`packListing` (`src/packs/packListing.ts`) joins it with the native, TS and Engine refusals into one row per id, which
+`pack list` prints.
+
+**The launch load.** `ensureLaunchPacks(devDirs)` takes the development folders a host names, ahead of
+`RETROPLUG_PACK_PATH`'s, so an explicit choice wins; only the first call's list is used. The CLI passes its `--pack`
+folders ([09](09-cli-debugging.md#the-pack-command-and---pack)), and Settings > Packs' Development packs will feed it
+(M4b).
 
 Refusals reach TS three ways, all read by `statusOf` (`src/packs/needs.ts`): the table's `PackTable::refusals()` through
 `__rp_packRefusals`, the TS loader's own, and each Engine's, which `RpcSetGraphResult.refusedPacks` carries on every
