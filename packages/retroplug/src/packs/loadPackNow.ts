@@ -6,7 +6,8 @@
 // (ProjectStore.reresolve). The status listeners hear of a refusal, or of a load that committed nothing, too, so a
 // placeholder waiting for the pack shows it refused. `{ loaded }` is the answer once TS accepted the pack as well: a
 // pack native loaded that this module set then refuses (its app half throws, its manifest does not hold, it ran past
-// the load budget) answers `{ refused }` with the TS reason.
+// the load budget) answers `{ refused }` with the TS reason. An install's hook loads natively itself, as an installed
+// pack, and hands its answer to `finishLiveLoad`.
 //
 // A pack refused in TS is tried again: its refusal is forgotten before the loader runs. Limits that stay, all of the
 // host's: QuickJS-ng caches a module by its import name (`pack:<id>/<half>`) in the context's `loaded_modules`. A half
@@ -40,6 +41,16 @@ export async function loadPackNow(
   } catch (e) {
     return { refused: `the host's live load failed: ${e instanceof Error ? e.message : String(e)}` };
   }
+  return finishLiveLoad(answer, builders);
+}
+
+/** What a live load does once native answered (loadPackNow's hook, or an install's, which loads the folder natively as
+ *  an installed pack): a refusal moves the status; a load runs this module set's loader with the builders it has
+ *  loaded with, and answers loaded only once TS took the pack too. Never rejects. */
+export async function finishLiveLoad(
+  answer: LoadPackNowResult,
+  builders?: Partial<Record<HalfKind, HalfBuilder>>,
+): Promise<LoadPackNowResult> {
   if ("refused" in answer) {
     packStatusChanged();
     return answer;

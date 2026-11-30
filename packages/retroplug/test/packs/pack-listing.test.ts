@@ -1,0 +1,71 @@
+// The rows `pack list` prints and Settings > Packs draws (docs/downloadable-packs-m4a-design.md section 3): one per
+// pack id, loaded ones first in load order, then installed ones this process did not load, then refused development
+// folders.
+import { test, expect } from "@retroplug/testing";
+import { listingOf, packListing } from "../../src/packs/packListing";
+
+const loaded = (id: string, origin: "installed" | "development", extra: Record<string, unknown> = {}) => ({
+  id, name: id.toUpperCase(), version: "1.0.0", dir: `/p/${id}/1.0.0`, origin, overridesInstalled: false, ...extra,
+});
+
+test("a loaded pack is loaded, with its pending version or its removal", () => {
+  const rows = listingOf(
+    { installed: [{ id: "a", active: "1.0.0", pending: "1.1.0" }, { id: "b", active: "1.0.0", remove: true }],
+      loaded: [loaded("a", "installed"), loaded("b", "installed")] },
+    new Map(), {}, {},
+  );
+  expect(rows).toEqual([
+    { id: "a", name: "A", version: "1.0.0", origin: "installed", status: "loaded", pending: "1.1.0" },
+    { id: "b", name: "B", version: "1.0.0", origin: "installed", status: "loaded", remove: true },
+  ]);
+});
+
+test("a pack TS or an Engine refused is refused with that reason; a development override says so", () => {
+  const rows = listingOf(
+    { installed: [{ id: "a", active: "1.0.0" }],
+      loaded: [loaded("a", "development", { overridesInstalled: true }), loaded("c", "development")] },
+    new Map(), { a: "its app half threw" }, { c: "its kinds half did not run" },
+  );
+  expect(rows).toEqual([
+    { id: "a", name: "A", version: "1.0.0", origin: "development", status: "refused", reason: "its app half threw",
+      overridesInstalled: true },
+    { id: "c", name: "C", version: "1.0.0", origin: "development", status: "refused",
+      reason: "its kinds half did not run" },
+  ]);
+});
+
+test("an installed pack this process did not load is refused natively or not loaded", () => {
+  const rows = listingOf(
+    { installed: [{ id: "old", active: "0.9.0" }, { id: "later", active: "2.0.0" }], loaded: [] },
+    new Map([["old", { id: "old", reason: "pack old is built for API level 2", version: "0.9.0", needsUpdate: true }]]),
+    {}, {},
+  );
+  expect(rows).toEqual([
+    { id: "old", version: "0.9.0", origin: "installed", status: "refused", reason: "pack old is built for API level 2",
+      needsUpdate: true },
+    { id: "later", version: "2.0.0", origin: "installed", status: "not loaded" },
+  ]);
+});
+
+test("a refused development folder is a row; a refusal that names no pack, or a loaded id's, is not", () => {
+  const rows = listingOf(
+    { installed: [], loaded: [loaded("a", "development")] },
+    new Map([
+      ["dev", { id: "dev", reason: "pack dev has no library", version: "1.0.0" }],
+      ["state.json", { id: "state.json", reason: "state.json: newer" }],
+      ["a", { id: "a", reason: "a second folder of a is refused" }],
+    ]),
+    {}, {},
+  );
+  expect(rows.map((r) => [r.id, r.status])).toEqual([["a", "loaded"], ["dev", "refused"]]);
+  expect(rows[1]).toEqual({ id: "dev", version: "1.0.0", origin: "development", status: "refused",
+    reason: "pack dev has no library" });
+});
+
+test("a host with no state hook lists nothing; an unreadable state.json is reported beside the rows", () => {
+  expect(packListing()).toEqual({ rows: [] });
+  const g = globalThis as Record<string, unknown>;
+  g.__rp_packState = () => JSON.stringify({ installed: [], loaded: [], refused: "state.json: version 9 is newer" });
+  expect(packListing()).toEqual({ rows: [], state: "state.json: version 9 is newer" });
+  delete g.__rp_packState;
+});
