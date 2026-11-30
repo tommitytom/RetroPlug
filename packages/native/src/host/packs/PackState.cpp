@@ -355,4 +355,11 @@ bool settlePackState(const fs::path& dataRoot, const FileLock& held, std::string
     return true;
 }
 
+bool deleteUnheldVersion(const fs::path& versionDir, const FileLock& held) {
+    if (held.mode() != FileLock::Mode::Exclusive) return false;
+    deleteUnheld(versionDir);
+    std::error_code ec;
+    return !fs::exists(versionDir, ec) && !ec;
+}
+
 }  // namespace rp::host::packs

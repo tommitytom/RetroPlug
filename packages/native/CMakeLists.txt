@@ -101,8 +101,10 @@ add_library(retroplug-packs STATIC
     # fsyncPath needs <windows.h> (FlushFileBuffers), so it stays out of line rather than in every includer. Here
     # because state.json's write needs it; the backend's HostRpcService reaches it through this library.
     src/util/FileSync.cpp)
-target_include_directories(retroplug-packs PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(retroplug-packs PUBLIC retroplug-graph retroplug-mqjs-host qjs PRIVATE ${CMAKE_DL_LIBS})
+target_include_directories(retroplug-packs PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src
+    # util/MinizZip.hpp -> miniz.h (txiki's, the linked `miniz`): the installer reads .rppack archives
+    ${DPFJS_PATH}/deps/lv_binding_js/deps/txiki/deps/miniz)
+target_link_libraries(retroplug-packs PUBLIC retroplug-graph retroplug-mqjs-host qjs miniz PRIVATE ${CMAKE_DL_LIBS})
 set_target_properties(retroplug-packs PROPERTIES
     CXX_STANDARD 20
     CXX_STANDARD_REQUIRED ON

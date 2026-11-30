@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -85,6 +86,43 @@ public:
         valid_ = false;
         mz_zip_writer_end(&zip_);
         return out;
+    }
+
+    // The entries in the central directory.
+    std::size_t count() const {
+        return valid_ ? mz_zip_reader_get_num_files(const_cast<mz_zip_archive*>(&zip_)) : 0;
+    }
+
+    // Entry `index`'s central-directory record, or false. Its name is read with name(): the record's m_filename is a
+    // fixed buffer that truncates a long one.
+    bool stat(std::size_t index, mz_zip_archive_file_stat& out) const {
+        if (index >= count()) return false;
+        return mz_zip_reader_file_stat(const_cast<mz_zip_archive*>(&zip_), static_cast<mz_uint>(index), &out) != 0;
+    }
+
+    // Entry `index`'s name, as long as the central directory says it is: a NUL inside it is kept, for a caller that
+    // refuses one.
+    std::optional<std::string> name(std::size_t index) const {
+        if (index >= count()) return std::nullopt;
+        auto* z = const_cast<mz_zip_archive*>(&zip_);
+        const mz_uint sz = mz_zip_reader_get_filename(z, static_cast<mz_uint>(index), nullptr, 0);  // incl. the NUL
+        if (sz == 0) return std::nullopt;
+        std::string out(sz, '\0');
+        mz_zip_reader_get_filename(z, static_cast<mz_uint>(index), out.data(), sz);
+        out.resize(sz - 1);
+        return out;
+    }
+
+    // Entry `index` inflated into `out`, sized first to the size the central directory states: miniz fails a stream that
+    // yields more or fewer bytes than that, or whose CRC-32 differs, so an entry is held to its stated size. A zero-byte
+    // entry succeeds with `out` empty.
+    bool extract(std::size_t index, std::vector<std::uint8_t>& out) const {
+        mz_zip_archive_file_stat st{};
+        if (!stat(index, st)) return false;
+        out.assign(static_cast<std::size_t>(st.m_uncomp_size), 0);
+        if (out.empty()) return true;
+        return mz_zip_reader_extract_to_mem(const_cast<mz_zip_archive*>(&zip_), static_cast<mz_uint>(index),
+                                            out.data(), out.size(), 0) != 0;
     }
 
 private:

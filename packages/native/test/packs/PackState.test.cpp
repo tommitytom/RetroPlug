@@ -260,6 +260,41 @@ TEST_CASE("state.json version 0 is malformed", "[packs-folders]") {
     CHECK_THAT(why, ContainsSubstring("is not a version"));
 }
 
+TEST_CASE("an unnamed version folder is deleted for an installer unless a process holds it", "[packs-folders]") {
+    TempDir tmp;
+    const fs::path root = tmp.roots().data;
+    std::string why;
+    auto held = lockPackState(root, FileLock::Mode::Exclusive, &why);
+    INFO(why);
+    REQUIRE(held);
+
+    // An emptied folder holding only its lock file, as a settle cut short by a racing hold leaves one.
+    const fs::path emptied = root / "instfix" / "1.0.0";
+    fs::create_directories(emptied);
+    writeText(emptied / "pack.lock", "");
+    CHECK(deleteUnheldVersion(emptied, *held));
+    CHECK_FALSE(fs::exists(emptied));
+
+    // A folder a process holds stays.
+    const fs::path busy = root / "instfix" / "1.0.1";
+    writeText(busy / "pack.json", "{}");
+    auto hold = holdVersion(busy, &why);
+    REQUIRE(hold);
+    CHECK_FALSE(deleteUnheldVersion(busy, *held));
+    CHECK(fs::exists(busy / "pack.json"));
+    hold.reset();
+    CHECK(deleteUnheldVersion(busy, *held));
+    CHECK_FALSE(fs::exists(busy));
+
+    // A shared hold of state.lock is not the installer's: nothing is deleted.
+    held.reset();
+    writeText(emptied / "pack.lock", "");
+    auto shared = lockPackState(root, FileLock::Mode::Shared, &why);
+    REQUIRE(shared);
+    CHECK_FALSE(deleteUnheldVersion(emptied, *shared));
+    CHECK(fs::exists(emptied));
+}
+
 #if !defined(_WIN32)
 TEST_CASE("updatePackState serialises writers across processes", "[packs-folders]") {
     TempDir tmp;

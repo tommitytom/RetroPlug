@@ -712,4 +712,10 @@ std::optional<PackManifest> readPackManifest(const fs::path& versionDir, std::st
     return parsePackManifest(text, why, hostLevel);
 }
 
+std::string apiLevelRefusal(std::string_view id, std::uint32_t packLevel, std::uint32_t hostLevel) {
+    return "pack " + std::string(id) + " is built for API level " + std::to_string(packLevel) +
+           ", and this RetroPlug is level " + std::to_string(hostLevel) + ": " +
+           (packLevel > hostLevel ? "update RetroPlug" : "update the pack");
+}
+
 }  // namespace rp::host::packs

@@ -100,6 +100,10 @@ public:
     std::vector<const LoadedPack*> loadedFrom(std::size_t first) const;
     std::vector<PackRefusal>       refusals() const;
 
+    // Whether a library of `id` was opened in this table, loaded or refused after it opened: such an id cannot open a
+    // second library in this process (openedFrom_), so a new version of it waits for the next launch.
+    bool                           libraryOpened(std::string_view id) const;
+
 private:
     PackLoad loadLocked(const PackCandidate& offered);
     PackLoad refuse(const PackCandidate& candidate, std::string id, std::string reason,

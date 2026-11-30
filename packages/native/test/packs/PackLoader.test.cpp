@@ -23,6 +23,7 @@
 #include "graph/rp_pack.h"
 #include "host/packs/FileLock.hpp"
 #include "host/packs/NativeLibrary.hpp"
+#include "host/packs/PackManifest.hpp"
 #include "host/packs/PackTable.hpp"
 
 // The fixture's types as this binary links them (retroplug-packfixture-nodes), beside the module's own copy.
@@ -393,4 +394,25 @@ TEST_CASE("packs that require each other are refused as a cycle, one waiting on 
     CHECK_THAT(loads.refused[1].reason, ContainsSubstring("requires cycle"));
     CHECK_THAT(loads.refused[2].reason, ContainsSubstring("requires pack cyc-a, which is not loaded"));
     CHECK(table.size() == 0);
+}
+
+TEST_CASE("the table answers whether a library of an id was opened, loaded or refused", "[packs-loader]") {
+    PackTable table(rp::graph::productPackages());
+    CHECK_FALSE(table.libraryOpened("packfixture-undeclared"));
+    // Refused after its library opened: a second library of the id cannot open in this process.
+    CHECK_FALSE(table.load(fixture("packfixture-undeclared")));
+    CHECK(table.libraryOpened("packfixture-undeclared"));
+    CHECK(table.find("packfixture-undeclared") == nullptr);
+    REQUIRE(table.load(fixture("packfixture")));
+    CHECK(table.libraryOpened("packfixture"));
+    // Refused before any library opened (the manifest's level): nothing was opened.
+    CHECK_FALSE(table.load(fixture("packfixture-api-newer")));
+    CHECK_FALSE(table.libraryOpened("packfixture-api-newer"));
+}
+
+TEST_CASE("the API-level refusal names both levels and which side to update", "[packs-loader]") {
+    CHECK(apiLevelRefusal("x", 9, 3) ==
+          "pack x is built for API level 9, and this RetroPlug is level 3: update RetroPlug");
+    CHECK(apiLevelRefusal("x", 2, 3) ==
+          "pack x is built for API level 2, and this RetroPlug is level 3: update the pack");
 }

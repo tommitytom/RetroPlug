@@ -98,4 +98,11 @@ bool updatePackState(const std::filesystem::path& dataRoot, const FileLock& held
 std::optional<PackState> readPackState(const std::filesystem::path& dataRoot, const FileLock& held, std::string* why);
 bool settlePackState(const std::filesystem::path& dataRoot, const FileLock& held, std::string* why);
 
+// A version folder state.json no longer names, deleted as a settle deletes one (emptied under its pack.lock, held
+// exclusively for the deletion, then removed), unless a process holds it. For the installer (host/packs/PackInstall),
+// which clears such a folder out of a new version's way within its exclusive hold of state.lock (`held`), rather than
+// running a whole settle in the middle of a run. True when the folder is gone afterwards; false, deleting nothing, when
+// `held` is not exclusive.
+bool deleteUnheldVersion(const std::filesystem::path& versionDir, const FileLock& held);
+
 }  // namespace rp::host::packs

@@ -139,6 +139,11 @@ std::vector<PackRefusal> PackTable::refusals() const {
     return refusals_;
 }
 
+bool PackTable::libraryOpened(std::string_view id) const {
+    std::lock_guard<std::mutex> hold(mutex_);
+    return openedFrom_.count(std::string(id)) > 0;
+}
+
 PackLoad PackTable::load(const PackCandidate& candidate) {
     std::lock_guard<std::mutex> hold(mutex_);
     return loadLocked(candidate);
@@ -300,9 +305,7 @@ PackLoad PackTable::loadLocked(const PackCandidate& offered) {
 
     // The manifest's API level before anything else of it is used (a manifest of another level read no further).
     if (manifest->apiLevel != RP_API_LEVEL)
-        return refuseHere(id, pack + " is built for API level " + std::to_string(manifest->apiLevel) +
-                                  ", and this RetroPlug is level " + std::to_string(RP_API_LEVEL) + ": " +
-                                  levelAdvice(manifest->apiLevel), true);
+        return refuseHere(id, apiLevelRefusal(id, manifest->apiLevel, RP_API_LEVEL), true);
 
     // An installed pack is packs/<id>/<version>/: anything else is a folder state.json does not describe.
     if (candidate.origin == PackOrigin::Installed &&

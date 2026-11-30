@@ -90,4 +90,8 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
 std::optional<PackManifest> readPackManifest(const std::filesystem::path& versionDir, std::string* why,
                                              std::optional<std::uint32_t> hostLevel);
 
+// Why a pack built for `packLevel` is refused by a host at `hostLevel`, saying which side is out of date: the one text
+// the table's manifest check and the installer's archive check both answer.
+std::string apiLevelRefusal(std::string_view id, std::uint32_t packLevel, std::uint32_t hostLevel);
+
 }  // namespace rp::host::packs
