@@ -54,7 +54,9 @@ export interface PackListing {
   readonly state?: string;
 }
 
-const PACK_ID = /^[a-z][a-z0-9-]*$/;
+/** `o[k]` when `k` is an own key: a pack id such as `constructor` must not read the prototype. */
+const own = (o: Readonly<Record<string, string>>, k: string): string | undefined =>
+  Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined;
 
 /** The rows, pure. Loaded packs in load order, then installed packs this process did not load, then refused folders
  *  of no other row's id. `ts` and `engine` are this module set's refusals by id. */
@@ -69,7 +71,7 @@ export function listingOf(
     const e = installed.get(id);
     return { ...(e?.pending ? { pending: e.pending } : {}), ...(e?.remove ? { remove: true } : {}) };
   };
-  const refusal = (r: NativeRefusal): Partial<PackRow> => ({
+  const refusal = (r: NativeRefusal): Pick<PackRow, "status" | "reason" | "needsUpdate"> => ({
     status: "refused",
     reason: r.reason,
     ...(r.needsUpdate ? { needsUpdate: true } : {}),
@@ -77,7 +79,7 @@ export function listingOf(
   const rows: PackRow[] = [];
   const seen = new Set<string>();
   for (const p of state.loaded) {
-    const reason = ts[p.id] ?? engine[p.id];
+    const reason = own(ts, p.id) ?? own(engine, p.id);
     rows.push({
       id: p.id,
       name: p.name,
@@ -94,12 +96,12 @@ export function listingOf(
     if (seen.has(e.id)) continue;
     const r = native.get(e.id);
     rows.push({ id: e.id, version: e.active, origin: "installed", status: "not loaded", ...(r ? refusal(r) : {}),
-      ...waiting(e.id) } as PackRow);
+      ...waiting(e.id) });
     seen.add(e.id);
   }
   for (const [id, r] of native) {
-    if (seen.has(id) || !PACK_ID.test(id)) continue;
-    rows.push({ id, ...(r.version ? { version: r.version } : {}), origin: "development", ...refusal(r) } as PackRow);
+    if (seen.has(id) || id === "state.json") continue;
+    rows.push({ id, ...(r.version ? { version: r.version } : {}), origin: "development", ...refusal(r) });
     seen.add(id);
   }
   return rows;

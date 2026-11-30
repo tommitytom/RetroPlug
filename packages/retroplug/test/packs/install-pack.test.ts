@@ -81,3 +81,31 @@ test("a remove answers the hook's answer and tells the status listeners", () => 
   off();
   delete g.__rp_packRemove;
 });
+
+test("an install hook that throws or answers non-JSON is a refusal, not a rejection", async () => {
+  const refusedWith = (answer: unknown, prefix: string): void => {
+    const text = (answer as { refused?: string }).refused ?? "";
+    expect(text.startsWith(prefix)).toBe(true);
+  };
+  g.__rp_packInstall = () => {
+    throw new Error("disk full");
+  };
+  refusedWith(await installPack("/tmp/x.rppack"), "the host's install failed: ");
+  g.__rp_packInstall = () => "not json";
+  refusedWith(await installPack("/tmp/x.rppack"), "the host's install failed: ");
+  delete g.__rp_packInstall;
+});
+
+test("a remove hook that throws or answers non-JSON is a refusal", () => {
+  const refusedWith = (answer: unknown, prefix: string): void => {
+    const text = (answer as { refused?: string }).refused ?? "";
+    expect(text.startsWith(prefix)).toBe(true);
+  };
+  g.__rp_packRemove = () => {
+    throw new Error("locked");
+  };
+  refusedWith(removePack("x"), "the host's remove failed: ");
+  g.__rp_packRemove = () => "not json";
+  refusedWith(removePack("x"), "the host's remove failed: ");
+  delete g.__rp_packRemove;
+});
