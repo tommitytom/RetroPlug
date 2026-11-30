@@ -198,7 +198,8 @@ LaunchArgs takePackArgs(int argc, char** argv) {
 // `dirs` put at the front of RETROPLUG_PACK_PATH, so the session children the dispatcher starts (they inherit the
 // environment, cli/childSession.ts) load the same development packs. The launch load reads them twice, from devDirs and
 // from the variable, and discovery counts the same folder once. On Windows `string()` converts through the ANSI code
-// page, which is what the paths came in as (argv), so it cannot lose a character here.
+// page, which is what the paths came in as (argv); a working directory outside that code page, which absolute() adds,
+// throws there, and main reports it as an error.
 void prependPackPath(const std::vector<std::filesystem::path>& dirs) {
     if (dirs.empty()) return;
 #if defined(_WIN32)
