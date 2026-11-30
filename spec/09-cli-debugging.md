@@ -57,8 +57,9 @@ TS session at build time; the binary runs the JS). See the CLI scaffold in
   `{ refused: why }`; it never rejects. The next system the session boots sees what the pack provides, and an open
   project's placeholders it provides come alive. An installed pack loads the same TS half
   ([`installPack`](../packages/retroplug/src/packs/installPack.ts), [below](#the-pack-command-and---pack)). The Node
-  addon's SDK loads no pack and answers a refusal ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)). `renderAudioPerSystem` returns one
-  buffer per project slot, an empty slot's silent.
+  addon's SDK loads no pack and answers a refusal
+  ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)). `renderAudioPerSystem` returns one buffer
+  per project slot, an empty slot's silent.
 - **The real N8**: `connectN8()` opens an Everdrive N8 Pro for a session script: its card's files, a ROM booted at the
   menu, the live sniffer region and raw FIFO bytes, synchronous calls over the n8 pack's facet
   ([spec/14](14-hosts-harnesses.md#retroplug-cli-as-a-test-harness)).

@@ -193,8 +193,8 @@ bare-runtime case (the device-pack test slug is `graph/device-pack`), lives in `
 **Tests never read the user's packs.** Every runner that starts a host binary sets `RETROPLUG_PACKS_DIR` to an empty
 scratch folder and clears `RETROPLUG_PACK_PATH`, unless the test names the packs it loads: a UI test of packs lists them
 in `run-ui-tests.mjs`'s `PACK_TESTS` (`packs-ts-fixture.test.ts`), and the CLI's packs checks are
-`tools/run-cli-ts-tests.sh`'s sections 8 and 10. The guard judges a pack module's static and dynamic imports, not code it
-evaluates through `eval` or `new Function`.
+`tools/run-cli-ts-tests.sh`'s sections 8 and 10. The guard judges a pack module's static and dynamic imports, not code
+it evaluates through `eval` or `new Function`.
 
 ### The pack archive
 
@@ -202,8 +202,8 @@ evaluates through `eval` or `new Function`.
 (`retroplug-mesen-pack-archive`, `retroplug-bliptoaster-pack-archive`; none for a platform with no pack folder), which
 runs [cmake/pack-archive.cmake](../cmake/pack-archive.cmake) on the built version folder and writes
 `build/packs/<id>-<version>.rppack`: `cmake -E tar --format=zip` of the folder's entries, `pack.json` at the root, with
-`pack.lock` (a process's hold, never a pack's) left out, written beside the file and renamed over it. The target is never
-in `all`: the tests and `pnpm test:cli-ts:packs` build it by name, and an older archive of a version bump stays in
+`pack.lock` (a process's hold, never a pack's) left out, written beside the file and renamed over it. The target is
+never in `all`: the tests and `pnpm test:cli-ts:packs` build it by name, and an older archive of a version bump stays in
 `build/packs` (the harness names the archive it wants from the manifest's version, never scans). On Windows the
 module's PDB (and, in Debug, its `.ilk`, `.exp` and `.lib`) likely sit beside the DLL and so go into the archive
 ([07](07-remaining-work.md#downloadable-packs)).

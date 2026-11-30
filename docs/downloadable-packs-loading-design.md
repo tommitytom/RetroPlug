@@ -134,8 +134,8 @@ uses a small vendored zip reader (miniz, MIT): Mesen carries a copy today, which
 **Built (M4a, [its plan](downloadable-packs-m4a-plan.md)):** the archive (`PackArchive`, checked whole before a byte is
 written), the installer (`PackInstall`, the one `state.lock` hold, a pending version for a loaded pack, the remove at
 the next launch) and the writers of `state.json` they add are in; `retroplug_pack()` writes the archives
-(`retroplug-<package>-pack-archive`), and [spec/02](../spec/02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)
-describes them.
+(`retroplug-<package>-pack-archive`), and
+[spec/02](../spec/02-native-host.md#packs-a-packages-native-half-loaded-at-run-time) describes them.
 
 ## 2. The native half
 
@@ -249,8 +249,8 @@ pack is missing, refused for its API level, or waiting on an update).
 - **When the pack arrives** (installed live, or a development pack added), the project re-resolves: the placeholder
   systems are built from their kept config as a project load builds them, and the placeholder nodes become real nodes
   at the next graph change. **Built (M3):** the live-load hook is `loadPackNow`, which `pack install` calls (M4a) and
-  Settings > Packs is to (M4b); a development pack folder loads through it now, from the CLI SDK, the plugin's bridge and
-  the test hosts.
+  Settings > Packs is to (M4b); a development pack folder loads through it now, from the CLI SDK, the plugin's bridge
+  and the test hosts.
 - **A project-level notice** lists the missing packs; part 5 hangs the download offer on it.
 
 **Settings > Packs** lists every pack, installed and development: its version, licence and source link, and its status
@@ -263,8 +263,9 @@ into `packs/<id>/<version>/` and load the pack live. **Built (M4a):** the CLI's 
 
 **The CLI.** `pack install <file>`, `pack list`, `pack remove <id>`, `--pack <dir>`; a pack's CLI tools appear as
 top-level commands, and one that collides with a built-in command is refused. **Built (M4a):** `pack install`,
-`pack list [--json]`, `pack remove` and the leading `--pack <dir>` pairs ([spec/09](../spec/09-cli-debugging.md#the-pack-command-and---pack)).
-Settings > Packs and its Development packs list stay M4b's.
+`pack list [--json]`, `pack remove` and the leading `--pack <dir>` pairs
+([spec/09](../spec/09-cli-debugging.md#the-pack-command-and---pack)). Settings > Packs and its Development packs list
+stay M4b's.
 
 ## 5. Tests
 

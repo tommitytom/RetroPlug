@@ -1,13 +1,13 @@
 // The live load (docs/downloadable-packs-m3-design.md section 7): one development pack folder loaded now, a development
-// and test hook that M4's `pack install` and Settings > Packs call. Native loads the folder into the process's table
-// (__rp_packLoadNow: PackTable::load, every Engine registering it at its next setGraph, a kinds half waiting for the
-// next launch as M2f decided); on a load this module set's loader runs again with the builders it has loaded with,
-// which loads only the new pack's halves, and the registry commit re-resolves the open project
-// (ProjectStore.reresolve). The status listeners hear of a refusal, or of a load that committed nothing, too, so a
-// placeholder waiting for the pack shows it refused. `{ loaded }` is the answer once TS accepted the pack as well: a
-// pack native loaded that this module set then refuses (its app half throws, its manifest does not hold, it ran past
-// the load budget) answers `{ refused }` with the TS reason. An install's hook loads natively itself, as an installed
-// pack, and hands its answer to `finishLiveLoad`.
+// and test hook that Settings > Packs (M4b) is to call (`pack install` reaches finishLiveLoad through its own hook).
+// Native loads the folder into the process's table (__rp_packLoadNow: PackTable::load, every Engine registering it at
+// its next setGraph, a kinds half waiting for the next launch as M2f decided); on a load this module set's loader runs
+// again with the builders it has loaded with, which loads only the new pack's halves, and the registry commit
+// re-resolves the open project (ProjectStore.reresolve). The status listeners hear of a refusal, or of a load that
+// committed nothing, too, so a placeholder waiting for the pack shows it refused. `{ loaded }` is the answer once TS
+// accepted the pack as well: a pack native loaded that this module set then refuses (its app half throws, its manifest
+// does not hold, it ran past the load budget) answers `{ refused }` with the TS reason. An install's hook loads
+// natively itself, as an installed pack, and hands its answer to `finishLiveLoad`.
 //
 // A pack refused in TS is tried again: its refusal is forgotten before the loader runs. Limits that stay, all of the
 // host's: QuickJS-ng caches a module by its import name (`pack:<id>/<half>`) in the context's `loaded_modules`. A half

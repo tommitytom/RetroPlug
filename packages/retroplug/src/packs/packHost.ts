@@ -45,7 +45,7 @@ export interface PackHost {
   list(): readonly PackInfo[];
   /** The half's module namespace. */
   importHalf(id: string, half: HalfKind): Promise<unknown>;
-  /** Report a refusal where Settings > Packs (M4) reads them. */
+  /** Report a refusal where Settings > Packs (M4b) reads them. */
   refuse(id: string, reason: string, skipLater?: boolean): void;
 }
 

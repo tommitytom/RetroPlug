@@ -1,7 +1,7 @@
 // Where a pack was refused, as this module set hears of it (docs/downloadable-packs-m3-design.md section 5): the native
 // table's refusals (__rp_packRefusals: an API level, no library for this platform, discovery, and the TS loaders'
 // reports), this set's TS loader's, and this context's Engine's (every setGraph answer's refusedPacks). What a
-// placeholder's card and a missing role's row read, and Settings > Packs (M4) after them. Imports nothing, so the
+// placeholder's card and a missing role's row read, and Settings > Packs (M4b) after them. Imports nothing, so the
 // loader, the graph and the needs can all read it.
 
 /** A refusal as the native table answers it. */

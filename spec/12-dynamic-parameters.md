@@ -267,16 +267,17 @@ this is a BlipToaster ROM with no tag. Sega still always takes its deep read (sm
 `$3640`); no other NES cart pays one. One read at construct, not on the classify path.
 
 **The seam.** `PluginDSP` polls a new `__rp_parameterMapJson` global in `updateParameterMap()`
-([PluginDSP.cpp:495-524](../packages/native/plugin/PluginDSP.cpp#L495-L524)), called right after
+([PluginDSP.cpp:593-622](../packages/native/plugin/PluginDSP.cpp#L593-L622)), called right after
 `updateLatency()` polls `__rp_syncLatencyMs`
-([PluginDSP.cpp:483-487](../packages/native/plugin/PluginDSP.cpp#L483-L487)) - that is, after
+([PluginDSP.cpp:581-585](../packages/native/plugin/PluginDSP.cpp#L581-L585)) - that is, after
 `setState` and on `activate` - and from the editor's idle (section 9), where the latency is re-read beside the map
 (a live pack load from the editor reaches neither of the first two) and reported to the host only when the frames moved
 ([LatencyReport.hpp](../packages/native/plugin/LatencyReport.hpp): the first call always reports, an equal one is
-skipped, and DPF's `setLatency` only stores the value, so skipping an equal store changes nothing a host reads). If the map's JSON differs from the cached copy it stores the
-new descriptors and calls `requestParameterInfoUpdate()`. `initParameter` then reads from that cached copy, which is
-what makes the DPF re-declare/diff loop work. The latency report asks the STORED `lsdj-sync` mode, not one a
-controller app forces: no plugin binary's product list (the DPF JACK standalone's included) carries `launchpad` or
+skipped, and DPF's `setLatency` only stores the value, so skipping an equal store changes nothing a host reads). If the
+map's JSON differs from the cached copy it stores the new descriptors and calls `requestParameterInfoUpdate()`.
+`initParameter` then reads from that cached copy, which is what makes the DPF re-declare/diff loop work. The latency
+report asks the STORED `lsdj-sync` mode, not one a controller app forces: no plugin binary's product list (the DPF JACK
+standalone's included) carries `launchpad` or
 `lsdj-launchpad`, so nothing can force one there; a control surface joining the plugin's list must make the report ask
 the mode the controller placer forces.
 

@@ -192,6 +192,7 @@ LaunchArgs takePackArgs(int argc, char** argv) {
         i += 2;
     }
     for (; i < argc; ++i) out.argv.push_back(argv[i]);
+    out.argv.push_back(nullptr);  // argv[argc] is null
     return out;
 }
 
@@ -232,7 +233,7 @@ int main(int argc, char** argv) try {
         return 2;
     }
     prependPackPath(launch.packDirs);  // before the runtime starts, so its environment and its children's carry them
-    argc = static_cast<int>(launch.argv.size());
+    argc = static_cast<int>(launch.argv.size() - 1);
     argv = const_cast<char**>(launch.argv.data());
 
     // n8-load / n8-play / n8-bridge / n8-sync are TS tools (packages/n8/ts/cli/n8*.ts, n8-sync in

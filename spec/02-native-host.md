@@ -1508,9 +1508,10 @@ holds the lock, and a later install sweeps a staging folder whose lock it can ta
 exclusive hold of `state.lock`: the sweep, `state.json` is read again and the version checked again (the same version,
 active or pending, is refused: a running process may hold its folder, so a fix ships as a new version), a folder already
 at `packs/<id>/<version>` is deleted unless a process holds it (else the install says so and refuses), the staging
-folder is renamed to the version folder and `state.json` records it. Any failure removes what the install made (the data
-root is left byte for byte as it was) and leaves `state.json` as it was. Two processes installing at once are M5d's: the
-unpack runs before the hold, so another process's settle could remove an empty `<id>` folder between this install's
+folder is renamed to the version folder and `state.json` records it. Any failure removes what the install made (an
+existing data root is left byte for byte as it was) and leaves `state.json` as it was. Two processes installing at once
+are M5d's: the unpack runs before the hold, so another process's settle could remove an empty `<id>` folder between this
+install's
 `mkdir` and its staging folder, which fails that install cleanly.
 
 An install takes effect **Now** or at a **Restart**. Now is for an id this process has not loaded and has opened no

@@ -10,7 +10,7 @@ namespace rp::host::packs {
 // The process's one pack table, seeded with the product's built-in packages (rp_register_packages): every Engine built
 // with no table of its own reads it, so every plugin instance, engine job (render) and standalone engine in the process
 // shares each load (an offline graph job builds a bare registry and registers no pack). Made at the first call, which
-// any thread may make. It starts empty: a host's launch fills it (ensureLaunchPacks) and a live install adds to it (M4);
+// any thread may make. It starts empty: a host's launch fills it (ensureLaunchPacks) and a live install adds to it (M4a's installer);
 // nothing here scans a folder until a host asks, so a binary that never does reads no user directory.
 PackTable& processPacks();
 

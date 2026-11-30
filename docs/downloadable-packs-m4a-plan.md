@@ -35,7 +35,7 @@ loads a development folder for one run and its session children. The plugin re-r
   - `src/packs/installPack.ts` holds the install and the remove, and `src/packs/packListing.ts` builds the rows that
     `pack list` prints and M4b's Settings > Packs will draw.
 - **The CLI.**
-  - `pack` is a seventh shell tool.
+  - `pack` is a sixth shell tool.
   - `cli/main.cpp` strips the leading `--pack <dir>` pairs. It hands them to `ensureLaunchPacks(devDirs)`, and puts them
     at the front of `RETROPLUG_PACK_PATH` before the runtime starts, so session children load the same packs.
 - **The build.** `retroplug_pack()` defines `retroplug-<package>-pack-archive`, which zips the version folder into
@@ -3239,5 +3239,12 @@ Found by the reviews, beyond the plan's list:
 - If loadInstalledNow threw after a successful install, the hook would answer refused for an installed pack.
 - finishLiveLoad's status.loaded[id] lookup reads inherited keys (M3 code), as the listing's did.
 - A latency answer of "inf" or one huge enough overflows the frames cast (the old code did too).
+- After a remove, a crashed install's `.install-*` staging folder and its lock file stay until a later install of the
+  same id sweeps them; the launch's settle never does.
+- `listingOf` hides an installed version that a Restart install recorded `active` (no earlier entry) while a development
+  pack of that id is loaded without `overridesInstalled`: invisible in the CLI, but M4b's in-process Settings page would
+  show it.
+- No test refuses an id before its library opens (an API-level refusal, say) and then installs over it; the Now path for
+  a refused id is covered only by a never-loaded one.
 
 The milestone's open items are in [spec/07](../spec/07-remaining-work.md#downloadable-packs) under "Open from M4a".

@@ -10,7 +10,7 @@
 //   __rp_newProject()           — DPF setState(""): reset to an empty project
 //   __rp_setHostOutputs(n)      - the host's output channel count: the graph's multi(n) shape
 //   __rp_packStatus()           - what the packs' halves loaded and refused
-//   __rp_loadPackNow(dir)       - load a development pack folder now (a test and M4's hook)
+//   __rp_loadPackNow(dir)       - load a development pack folder now (a test's hook)
 //   __rp_ready                  - set true once composition succeeded and the packs' app halves were loaded or refused
 //
 // The C++ boundary stays string-only: base64 is done HERE (DPF state is NUL-terminated UTF-8; the
@@ -111,15 +111,15 @@ g.__rp_syncLatencyMs = (): string => String(syncLatencyMs(project.systems.view()
 g.__rp_parameterMapJson = (): string =>
   JSON.stringify(projectParameterMap(project.systems.slotView(), project.settings().midiRouting, stores.registry));
 
-// What the packs' halves loaded and refused, for a test and Settings > Packs (M4).
+// What the packs' halves loaded and refused, for a test and Settings > Packs (M4b).
 g.__rp_packStatus = packStatus;
 
 // The live load (docs/downloadable-packs-m3-design.md section 7): a development pack folder loaded now, its result in
 // the pack status and the project re-resolved. Fire and forget: the C++ boundary is synchronous. The re-resolve runs in
 // a microtask after this returns, so a caller that wants the DAW to hear a swap pumps the context and then re-reads
 // __rp_parameterMapJson and __rp_syncLatencyMs, as PluginDSP does after a project load (updateParameterMap and
-// updateLatency). Nothing does that after a live load yet: the editor's idle poll re-reads only the parameter map
-// (updateParameterMap), never the latency, and only with an editor open. The C++ caller M4 adds must re-read both.
+// updateLatency). The editor's idle poll re-reads both (PluginUI::uiIdle, through pollParameterMap and pollLatency), so
+// a live load from the editor reaches the DAW; with the editor closed nothing re-reads them.
 g.__rp_loadPackNow = (dir: string): void => {
   void loadPackNow(dir);
 };
