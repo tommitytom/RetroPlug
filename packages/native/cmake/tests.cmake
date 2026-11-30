@@ -275,11 +275,13 @@ add_dependencies(retroplug-packs-test retroplug-devtest-script-pack retroplug-bl
 add_dependencies(retroplug-packs-test retroplug-script-fixture-packs)
 if(TARGET retroplug-bliptoaster-pack)  # absent on a platform with no pack folder (cmake/packs.cmake)
     add_dependencies(retroplug-packs-test retroplug-bliptoaster-pack)
+    add_dependencies(retroplug-packs-test retroplug-bliptoaster-pack-archive)
 endif()
 # tsfix-proto and tsfix-kind, built from their packages by tools/build-pack-halves.mjs
 add_dependencies(retroplug-packs-test retroplug-ts-fixture-packs)
 if(TARGET retroplug-mesen-pack)  # absent on a platform with no pack folder (cmake/packs.cmake)
     add_dependencies(retroplug-packs-test retroplug-mesen-pack)
+    add_dependencies(retroplug-packs-test retroplug-mesen-pack-archive)
 endif()
 
 # The heap test (docs/downloadable-packs-m5a-plan.md): no heap block crosses the pack boundary. mesen-heap is the Mesen

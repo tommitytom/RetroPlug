@@ -319,6 +319,28 @@ ${_body}}
     set_property(GLOBAL APPEND PROPERTY RP_PACK_TARGETS ${target})
 endfunction()
 
+# _retroplug_pack_archive(<pack target> <pack.json template>): <pack target>-archive, which zips the pack's version
+# folder
+# into build/packs/<id>-<version>.rppack once the pack is built (cmake/pack-archive.cmake). Never in `all`: the tests
+# and
+# pnpm test:cli-ts:packs build it by name. A platform with no pack folder has no pack target, and so no archive.
+function(_retroplug_pack_archive pack_target manifest)
+    if(NOT TARGET ${pack_target})
+        return()
+    endif()
+    file(READ "${manifest}" _json)
+    string(JSON _id GET "${_json}" id)
+    string(JSON _version GET "${_json}" version)
+    set(_file "${RP_PACKS_DIR}/${_id}-${_version}.rppack")
+    add_custom_target(${pack_target}-archive
+        COMMAND ${CMAKE_COMMAND} "-DDIR=${RP_PACKS_DIR}/${_id}/${_version}" "-DOUT=${_file}"
+                -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/pack-archive.cmake"
+        BYPRODUCTS "${_file}"
+        COMMENT "Writing ${_id}-${_version}.rppack"
+        VERBATIM)
+    add_dependencies(${pack_target}-archive ${pack_target})
+endfunction()
+
 # retroplug_pack(<package> [MANIFEST <file>] [TS_HALVES]): the package's native entries built as a pack, retroplug-<package>-pack,
 # from its manifest's desktop targets and entries (the same ones a product links), its pack.json template MANIFEST
 # (packages/<package>/pack.json by default); a valueless TS_HALVES also builds the package's TS halves into the folder
@@ -361,9 +383,11 @@ function(retroplug_pack package)
         if(TARGET retroplug-${package}-pack-halves)  # absent on a platform with no pack folder, as a module is
             add_custom_target(retroplug-${package}-pack)
             add_dependencies(retroplug-${package}-pack retroplug-${package}-pack-halves)
+            _retroplug_pack_archive(retroplug-${package}-pack "${P_MANIFEST}")
         endif()
         return()
     endif()
     retroplug_pack_module(retroplug-${package}-pack MANIFEST "${P_MANIFEST}" LIBS ${_targets} ENTRIES ${_entries}
                           ${_halves})
+    _retroplug_pack_archive(retroplug-${package}-pack "${P_MANIFEST}")
 endfunction()

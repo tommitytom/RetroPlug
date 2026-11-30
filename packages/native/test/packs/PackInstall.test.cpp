@@ -7,6 +7,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -17,6 +18,7 @@
 #include "PackTestSupport.hpp"
 #include "graph/Packages.hpp"
 #include "host/packs/FileLock.hpp"
+#include "host/packs/PackDirs.hpp"
 #include "host/packs/PackInstall.hpp"
 #include "host/packs/PackState.hpp"
 #include "host/packs/PackTable.hpp"
@@ -276,4 +278,57 @@ TEST_CASE("the sweep spares a staging folder whose installer is at work", "[pack
     REQUIRE(installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), table, &why));
     CHECK(fs::exists(live));
     CHECK(fs::exists(tmp.roots().data / "instfix" / ".install-999998-0.lock"));
+}
+
+namespace {
+
+// The one <id>-<version>.rppack retroplug_pack() wrote under build/packs/.
+fs::path builtArchive(const std::string& id) {
+    fs::path found;
+    for (const auto& entry : fs::directory_iterator(RP_PACKS_BUILD_DIR)) {
+        const std::string name = entry.path().filename().string();
+        if (name.rfind(id + "-", 0) == 0 && entry.path().extension() == ".rppack") {
+            REQUIRE(found.empty());
+            found = entry.path();
+        }
+    }
+    REQUIRE_FALSE(found.empty());
+    return found;
+}
+
+// Whether `a` and `b` hold the same files with the same bytes (a process's pack.lock aside).
+bool sameTree(const fs::path& a, const fs::path& b) {
+    auto files = [](const fs::path& root) {
+        auto all = snapshot(root);
+        all.erase("pack.lock");
+        return all;
+    };
+    return files(a) == files(b);
+}
+
+}  // namespace
+
+TEST_CASE("the .rppack retroplug_pack() writes installs as its folder, and the Mesen one loads", "[packs-install]") {
+    if (currentPlatform().empty()) SKIP("this platform builds no pack folder, so no archive");
+    TempDir tmp;
+    PackTable table(rp::graph::productPackages(), tmp.roots().data);
+    std::string why;
+    for (const std::string id : {"bliptoaster", "mesen"}) {
+        INFO(id);
+        const auto r = installPack(tmp.roots(), builtArchive(id), table, &why);
+        INFO(why);
+        REQUIRE(r);
+        CHECK(r->effect == InstallResult::Effect::Now);
+        CHECK(sameTree(r->dir, fs::path(RP_PACKS_BUILD_DIR) / id / r->version));
+    }
+    const auto mesen = entryOf(tmp.roots().data, "mesen");
+    REQUIRE(mesen);
+    InstallResult installed{"mesen", mesen->active, tmp.roots().data / "mesen" / mesen->active,
+                            InstallResult::Effect::Now, {}};
+    const PackLoad load = loadInstalledNow(table, installed);
+    INFO(load.error);
+    REQUIRE(load);
+    CHECK(load.pack->origin == PackOrigin::Installed);
+    const auto& platforms = load.pack->manifest.providesPlatforms;
+    CHECK(std::find(platforms.begin(), platforms.end(), "nes") != platforms.end());
 }
