@@ -282,18 +282,11 @@ TEST_CASE("the sweep spares a staging folder whose installer is at work", "[pack
 
 namespace {
 
-// The one <id>-<version>.rppack retroplug_pack() wrote under build/packs/.
-fs::path builtArchive(const std::string& id) {
-    fs::path found;
-    for (const auto& entry : fs::directory_iterator(RP_PACKS_BUILD_DIR)) {
-        const std::string name = entry.path().filename().string();
-        if (name.rfind(id + "-", 0) == 0 && entry.path().extension() == ".rppack") {
-            REQUIRE(found.empty());
-            found = entry.path();
-        }
-    }
-    REQUIRE_FALSE(found.empty());
-    return found;
+// The <id>-<version>.rppack retroplug_pack() wrote under build/packs/.
+fs::path builtArchive(const std::string& id, const std::string& version) {
+    const fs::path file = fs::path(RP_PACKS_BUILD_DIR) / (id + "-" + version + ".rppack");
+    REQUIRE(fs::is_regular_file(file));
+    return file;
 }
 
 // Whether `a` and `b` hold the same files with the same bytes (a process's pack.lock aside).
@@ -313,11 +306,13 @@ TEST_CASE("the .rppack retroplug_pack() writes installs as its folder, and the M
     TempDir tmp;
     PackTable table(rp::graph::productPackages(), tmp.roots().data);
     std::string why;
-    for (const std::string id : {"bliptoaster", "mesen"}) {
+    for (const auto& [id, version] : {std::pair<std::string, std::string>{"bliptoaster", "0.1.0"},
+                                      std::pair<std::string, std::string>{"mesen", "0.1.0"}}) {
         INFO(id);
-        const auto r = installPack(tmp.roots(), builtArchive(id), table, &why);
+        const auto r = installPack(tmp.roots(), builtArchive(id, version), table, &why);
         INFO(why);
         REQUIRE(r);
+        CHECK(r->version == version);
         CHECK(r->effect == InstallResult::Effect::Now);
         CHECK(sameTree(r->dir, fs::path(RP_PACKS_BUILD_DIR) / id / r->version));
     }

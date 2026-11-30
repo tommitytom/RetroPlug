@@ -320,10 +320,9 @@ ${_body}}
 endfunction()
 
 # _retroplug_pack_archive(<pack target> <pack.json template>): <pack target>-archive, which zips the pack's version
-# folder
-# into build/packs/<id>-<version>.rppack once the pack is built (cmake/pack-archive.cmake). Never in `all`: the tests
-# and
-# pnpm test:cli-ts:packs build it by name. A platform with no pack folder has no pack target, and so no archive.
+# folder into build/packs/<id>-<version>.rppack once the pack is built (cmake/pack-archive.cmake). Never in `all`: the
+# tests and pnpm test:cli-ts:packs build it by name. A platform with no pack folder has no pack target, and so no
+# archive.
 function(_retroplug_pack_archive pack_target manifest)
     if(NOT TARGET ${pack_target})
         return()
