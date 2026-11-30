@@ -16,8 +16,8 @@ FIX="$REPO/tools/fixtures"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) PSEP=";" ;; *) PSEP=":" ;; esac
 
 # --packs: the pack mode (docs/downloadable-packs-cli-plan.md). The CLI is retroplug-cli-packs, built for packs-desktop
-# (the desktop's list without mesen and bliptoaster), and every command runs with the two packs on its pack path,
-# BlipToaster's listed first as the other runners list it; a case that sets a pack path of its own adds to theirs
+# (the desktop's list without mesen and bliptoaster), and the two packs are installed from their archives into the
+# scratch data root, which every command reads; a case that sets a pack path of its own adds to the installed packs
 # (packpath). RETROPLUG_CLI names another binary in either mode, which is how section 6h's exit cases are also run
 # against an assertions build (build-dbg): a JS reference the exit paths leak aborts JS_FreeRuntime's gc_obj_list check
 # there, at exit, where the release build cannot see it.
@@ -30,17 +30,20 @@ CLI_TARGET=retroplug-cli
 if [ "$PACKS_MODE" = 1 ]; then CLI_TARGET=retroplug-cli-packs; fi
 CLI="${RETROPLUG_CLI:-$REPO/build/bin/$CLI_TARGET}"
 
-# The pack mode's packs, each at the version its pack.json names, and a run without one built stops here, naming it.
+# The pack mode's packs, installed from the archives retroplug_pack() writes (docs/downloadable-packs-m4a-plan.md) into
+# the scratch data root below, Mesen first: BlipToaster's TS half requires the nes platform, and a live load in one
+# process sees only what it has loaded. A run without one built stops here, naming it.
 BASE_PACKS=""
+PACK_ARCHIVES=()
 if [ "$PACKS_MODE" = 1 ]; then
-	for id in bliptoaster mesen; do
+	for id in mesen bliptoaster; do
 		ver="$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$REPO/packages/$id/pack.json" | head -1)"
-		dir="$REPO/build/packs/$id/$ver"
-		if [ ! -f "$dir/pack.json" ]; then
-			echo "error: the $id pack is not built at $dir (pnpm test:cli-ts:packs builds it)" >&2
+		archive="$REPO/build/packs/$id-$ver.rppack"
+		if [ ! -f "$archive" ]; then
+			echo "error: the $id pack's archive is not built at $archive (pnpm test:cli-ts:packs builds it)" >&2
 			exit 2
 		fi
-		BASE_PACKS="${BASE_PACKS:+$BASE_PACKS$PSEP}$dir"
+		PACK_ARCHIVES+=("$archive")
 	done
 fi
 # packpath <path>: a case's own pack path, after the mode's packs (the mode's alone for an empty one).
@@ -109,6 +112,13 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 export RETROPLUG_PACKS_DIR="$TMP/packs" RETROPLUG_PACKS_CACHE_DIR="$TMP/packs-cache"
 if [ -n "$BASE_PACKS" ]; then export RETROPLUG_PACK_PATH="$BASE_PACKS"; else unset RETROPLUG_PACK_PATH; fi
+[ ${#PACK_ARCHIVES[@]} -eq 0 ] || for archive in "${PACK_ARCHIVES[@]}"; do
+	if ! "$CLI" pack install "$archive" >"$TMP/pack-mode-install.out" 2>&1; then
+		echo "error: the pack mode could not install $archive:" >&2
+		sed 's/^/       | /' "$TMP/pack-mode-install.out" >&2
+		exit 2
+	fi
+done
 
 echo "# retroplug-cli test / run"
 
@@ -914,11 +924,105 @@ contains "consoles: ...it reads the ROM's themes" "$TMP/blip-info.out" "themes: 
 contains "consoles: ...and its kit banks" "$TMP/blip-info.out" "kits: 16 populated / 16 banks"
 if [ "$PACKS_MODE" = 1 ]; then
 	# The tool above is the pack's: with no pack on the path the binary has no BlipToaster command at all.
-	RETROPLUG_PACK_PATH="" "$CLI" --help >"$TMP/nopack-help.out" 2>&1
+	RETROPLUG_PACKS_DIR="$TMP/no-packs" RETROPLUG_PACK_PATH="" "$CLI" --help >"$TMP/nopack-help.out" 2>&1
 	check "pack mode: --help with no pack exits 0" 0 $?
 	absent "pack mode: the binary links no bliptoaster-rom" "$TMP/nopack-help.out" "bliptoaster-rom"
 	contains "pack mode: ...and lists it with the packs on the path" "$TMP/packs-help.out" "bliptoaster-rom"
 fi
+
+# 10. Installing packs (docs/downloadable-packs-m4a-plan.md): the TS fixture pack's archive installed into a scratch data
+#     root and loaded, a second version waiting for the next launch, a remove, a refused archive leaving nothing, and
+#     --pack loading a development folder, standing in for an installed one and reaching a session child. The archives
+#     are made here with retroplug_pack()'s own script, at the versions the cases need.
+AR="$TMP/archives"
+mkdir -p "$AR"
+mkpack() { cmake -DDIR="$1" -DOUT="$2" -P "$REPO/cmake/pack-archive.cmake" >/dev/null; } # mkpack <folder> <file>
+retag() { # retag <from folder> <to folder> <version>: a copy at another version
+	rm -rf "$2"
+	mkdir -p "$(dirname "$2")"
+	cp -R "$1" "$2"
+	sed -i.bak "s/\"version\": *\"1\.0\.0\"/\"version\": \"$3\"/" "$2/pack.json" && rm -f "$2/pack.json.bak"
+}
+mkpack "$PACKS/tsfix/1.0.0" "$AR/tsfix-1.0.0.rppack"
+retag "$PACKS/tsfix/1.0.0" "$TMP/tsfix-next/1.0.1" 1.0.1
+mkpack "$TMP/tsfix-next/1.0.1" "$AR/tsfix-1.0.1.rppack"
+PK="$TMP/pk"
+pk() { RETROPLUG_PACKS_DIR="$PK" RETROPLUG_PACK_PATH="" "$CLI" "$@"; } # a command on the scratch root, no dev packs
+
+pk pack install "$AR/tsfix-1.0.0.rppack" >"$TMP/pk-1.out" 2>"$TMP/pk-1.err"
+check "pack install: a fresh archive exits 0" 0 $?
+contains_line "pack install: ...names the pack and its version" "$TMP/pk-1.out" "tsfix 1.0.0 installed"
+contains_line "pack install: ...and loads it now" "$TMP/pk-1.out" "loaded"
+[ -f "$PK/tsfix/1.0.0/pack.json" ] && echo "ok   - pack install: the version folder is in place" ||
+	{ echo "FAIL - pack install: no $PK/tsfix/1.0.0/pack.json"; fails=$((fails + 1)); }
+pk pack list --json >"$TMP/pk-list-1.json" 2>/dev/null
+check "pack list --json exits 0" 0 $?
+contains "pack list: ...the installed pack is loaded" "$TMP/pk-list-1.json" '"status": "loaded"'
+contains "pack list: ...from the data root" "$TMP/pk-list-1.json" '"origin": "installed"'
+pk tsfix-hello >"$TMP/pk-hello.out" 2>/dev/null
+check "pack install: the installed pack's tool runs at the next launch" 0 $?
+contains "pack install: ...the tool's output" "$TMP/pk-hello.out" "hello from the ts fixture pack"
+
+# The install's own process loaded 1.0.0 at its launch, so 1.0.1 waits; the next command's launch settles, and loads it.
+pk pack install "$AR/tsfix-1.0.1.rppack" >"$TMP/pk-2.out" 2>"$TMP/pk-2.err"
+check "pack install: a second version exits 0" 0 $?
+contains_line "pack install: ...it waits for the next launch, naming the loaded one" "$TMP/pk-2.out" \
+	"takes effect at the next launch (1.0.0 is loaded)"
+pk pack list --json >"$TMP/pk-list-2.json" 2>/dev/null
+contains "pack list: the next launch loads 1.0.1" "$TMP/pk-list-2.json" '"version": "1.0.1"'
+absent "pack list: ...with nothing pending" "$TMP/pk-list-2.json" '"pending"'
+[ ! -e "$PK/tsfix/1.0.0" ] && echo "ok   - pack install: ...and its settle deleted 1.0.0" ||
+	{ echo "FAIL - pack install: $PK/tsfix/1.0.0 is still there"; fails=$((fails + 1)); }
+pk pack install "$AR/tsfix-1.0.1.rppack" >/dev/null 2>"$TMP/pk-again.err"
+check "pack install: the same version again exits 1" 1 $?
+contains "pack install: ...a fix ships as a new version" "$TMP/pk-again.err" "a fix ships as a new version"
+
+pk pack remove tsfix >"$TMP/pk-rm.out" 2>&1
+check "pack remove exits 0" 0 $?
+contains_line "pack remove: ...at the next launch" "$TMP/pk-rm.out" "tsfix is removed at the next launch"
+pk pack list --json >"$TMP/pk-list-3.json" 2>/dev/null
+absent "pack list: the next launch has no tsfix" "$TMP/pk-list-3.json" '"tsfix"'
+[ ! -e "$PK/tsfix" ] && echo "ok   - pack remove: the next launch deleted its folder" ||
+	{ echo "FAIL - pack remove: $PK/tsfix is still there"; fails=$((fails + 1)); }
+pk pack remove tsfix >/dev/null 2>"$TMP/pk-rm-again.err"
+check "pack remove: an id that is not installed exits 1" 1 $?
+contains "pack remove: ...saying so" "$TMP/pk-rm-again.err" "pack tsfix is not installed"
+
+mkdir -p "$TMP/nopackjson"
+cp -R "$PACKS/tsfix/1.0.0/js" "$TMP/nopackjson/"
+(cd "$TMP/nopackjson" && cmake -E tar cf "$AR/bad.rppack" --format=zip js)
+pk pack install "$AR/bad.rppack" >/dev/null 2>"$TMP/pk-bad.err"
+check "pack install: an archive with no pack.json exits 1" 1 $?
+contains "pack install: ...naming what is missing" "$TMP/pk-bad.err" "has no pack.json at its root"
+if compgen -G "$PK/*/.install-*" >/dev/null; then
+	echo "FAIL - pack install: a refused archive left a staging folder"
+	fails=$((fails + 1))
+else
+	echo "ok   - pack install: a refused archive left nothing behind"
+fi
+
+PD="$TMP/pd"
+RETROPLUG_PACKS_DIR="$PD" RETROPLUG_PACK_PATH="$(packpath "")" "$CLI" --pack "$PACKS/tsfix/1.0.0" --help \
+	>"$TMP/pd-help.out" 2>&1
+check "--pack: --help exits 0" 0 $?
+contains "--pack: the development pack's tool is in the index" "$TMP/pd-help.out" "tsfix-hello"
+RETROPLUG_PACKS_DIR="$PD" RETROPLUG_PACK_PATH="$(packpath "")" "$CLI" pack install "$AR/tsfix-1.0.0.rppack" \
+	>/dev/null 2>&1
+RETROPLUG_PACKS_DIR="$PD" RETROPLUG_PACK_PATH="$(packpath "")" "$CLI" --pack "$TMP/tsfix-next/1.0.1" pack list --json \
+	>"$TMP/pd-list.json" 2>/dev/null
+contains "--pack: a development folder stands in for the installed pack" "$TMP/pd-list.json" '"version": "1.0.1"'
+contains "--pack: ...as a development pack" "$TMP/pd-list.json" '"origin": "development"'
+contains "--pack: ...that overrides the installed one" "$TMP/pd-list.json" '"overridesInstalled": true'
+SPK="$TMP/session-pack"
+mkdir -p "$SPK/tests"
+cp "$FIX/ts-harness-packs/tests/pack-role.test.ts" "$SPK/tests/"
+RETROPLUG_PACK_PATH="$(packpath "")" RP_GB_ROM="$REPO/packages/mgb/rom/mGB.gb" \
+	"$CLI" --pack "$PACKS/tsfix-render/1.0.0" test "$SPK/tests" >"$TMP/session-pack.out" 2>&1
+check "--pack: a session child sees the development pack's role" 0 $?
+contains "--pack: ...its construct hook ran in the child" "$TMP/session-pack.out" "tsfix-render: constructed"
+"$CLI" --pack >/dev/null 2>"$TMP/pd-bare.err"
+check "--pack with no folder exits 2" 2 $?
+contains "--pack: ...saying what it needs" "$TMP/pd-bare.err" "--pack needs a pack's version folder"
 
 echo
 if [ "$fails" = "0" ]; then
