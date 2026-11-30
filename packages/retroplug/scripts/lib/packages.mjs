@@ -1168,7 +1168,7 @@ function renderCliTools({ packages, outDir, shellDir, product }) {
     "//",
     "// The product's CLI tools, in product order: each package's `retroplug.cli` module, which default-exports the",
     "// subcommands it adds, seeded into the live registry cli/contributions/toolRegistries.ts (which holds the checks).",
-    "// The dispatcher appends them after the shell's own five, so a package's place in",
+    "// The dispatcher appends them after the shell's own six, so a package's place in",
     `// \`retroplug.products.${product}\` is where its commands land in the index. Imported only by cli/, so the control`,
     "// plane, the render worker, the SDK and the UI carry no tool.",
     `import { commitContributions } from "${contributionsSpecifier(outDir, shellDir, "src/contributions/registry.ts")}";`,
