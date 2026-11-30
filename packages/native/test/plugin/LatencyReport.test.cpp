@@ -1,6 +1,6 @@
 // The latency the plugin reports to its host (plugin/LatencyReport.hpp, docs/downloadable-packs-m4a-design.md section
-// 5): the control plane's milliseconds as frames, and a report only when the frames moved, so the editor's idle poll can
-// re-read it after a live load without telling the host of nothing.
+// 5): the control plane's milliseconds as frames, and a report only when the frames moved, so the editor's idle poll
+// can re-read it after a live load without telling the host of nothing.
 #include <catch2/catch_test_macros.hpp>
 
 #include "LatencyReport.hpp"

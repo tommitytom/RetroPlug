@@ -10,8 +10,8 @@
 // editor, docs/downloadable-packs-m4a-design.md section 5) all go through it.
 namespace rp::plugin {
 
-// `ms` (the control plane's answer: "" for none, or a decimal) as frames at `sampleRate`; 0 for a negative, an unreadable
-// or an empty answer, or a rate that is not positive.
+// `ms` (the control plane's answer: "" for none, or a decimal) as frames at `sampleRate`; 0 for a negative, an
+// unreadable or an empty answer, or a rate that is not positive.
 inline std::uint32_t latencyFrames(const std::string& ms, double sampleRate) {
     const double latMs = ms.empty() ? 0.0 : std::atof(ms.c_str());
     if (!(latMs > 0.0) || !(sampleRate > 0.0)) return 0;
