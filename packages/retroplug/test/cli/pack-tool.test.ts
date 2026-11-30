@@ -1,0 +1,43 @@
+// `retroplug-cli pack` (docs/downloadable-packs-m4a-design.md section 4): its arguments, its install lines and its
+// listing table. The commands' runs against a real data root are tools/run-cli-ts-tests.sh's section 10.
+import { test, expect } from "@retroplug/testing";
+import { formatListing, installLines, parsePackArgs } from "../../cli/sessions/pack";
+
+test("the verbs and their arguments", () => {
+  expect(parsePackArgs(["install", "a.rppack"])).toEqual({ verb: "install", file: "a.rppack" });
+  expect(parsePackArgs(["list"])).toEqual({ verb: "list", json: false });
+  expect(parsePackArgs(["list", "--json"])).toEqual({ verb: "list", json: true });
+  expect(parsePackArgs(["remove", "mesen"])).toEqual({ verb: "remove", id: "mesen" });
+  expect(() => parsePackArgs([])).toThrow("pack: expected install <file.rppack>, list [--json] or remove <id>");
+  expect(() => parsePackArgs(["install"])).toThrow("pack install: expected one .rppack file");
+  expect(() => parsePackArgs(["remove"])).toThrow("pack remove: expected one pack id");
+  expect(() => parsePackArgs(["list", "--yaml"])).toThrow("pack list: unknown option --yaml");
+  expect(() => parsePackArgs(["frob"])).toThrow("pack: unknown verb frob");
+});
+
+test("an install's lines: loaded now, or waiting for the next launch", () => {
+  expect(installLines({ id: "a", version: "1.0.0", dir: "/p", takesEffect: "now", load: { loaded: "a" } }))
+    .toEqual(["a 1.0.0 installed", "loaded"]);
+  expect(installLines({ id: "a", version: "1.0.1", dir: "/p", takesEffect: "restart", loadedVersion: "1.0.0" }))
+    .toEqual(["a 1.0.1 installed", "takes effect at the next launch (1.0.0 is loaded)"]);
+  expect(installLines({ id: "a", version: "1.0.1", dir: "/p", takesEffect: "restart" }))
+    .toEqual(["a 1.0.1 installed", "takes effect at the next launch"]);
+});
+
+test("the listing table", () => {
+  expect(formatListing({ rows: [] })).toBe("no packs");
+  expect(formatListing({
+    rows: [
+      { id: "mesen", name: "Mesen", version: "0.1.0", origin: "installed", status: "loaded", pending: "0.2.0" },
+      { id: "dev", version: "1.0.0", origin: "development", status: "refused", reason: "pack dev has no library" },
+      { id: "gone", version: "2.0.0", origin: "installed", status: "loaded", remove: true },
+    ],
+    state: "state.json: newer",
+  })).toBe([
+    "id     version  origin       status",
+    "mesen  0.1.0    installed    loaded   0.2.0 at the next launch",
+    "dev    1.0.0    development  refused  pack dev has no library",
+    "gone   2.0.0    installed    loaded   removed at the next launch",
+    "warning: state.json: newer",
+  ].join("\n"));
+});

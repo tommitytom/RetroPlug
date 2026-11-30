@@ -18,11 +18,11 @@ test("cli: topLevelHelp shows the version banner + every tool's name + summary, 
   expect(out.includes("Run 'retroplug-cli <command> --help'")).toBeTruthy();
 });
 
-test("cli: the command index is the shell's five, then the packages' in product order", () => {
+test("cli: the command index is the shell's six, then the packages' in product order", () => {
   // E1: only the ORDER changed. The shell's own commands come first, then each package's in `retroplug.products.desktop`
   // order (launchpad, lsdj, n8, risa, bliptoaster), which is the same order the menus' contributed entries land in.
   expect(tools().map((tool) => tool.name)).toEqual([
-    "test", "run", "render", "analyze-capture", "grab-frame",
+    "test", "run", "render", "analyze-capture", "grab-frame", "pack",
     "launchpad-probe", "lsdj-rom",
     "n8-load", "n8-bridge", "n8-play",
     "risa-rom", "n8-sync", "bliptoaster-rom",

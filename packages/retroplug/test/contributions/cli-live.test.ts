@@ -1,5 +1,5 @@
 // The CLI's tools follow a commit (docs/downloadable-packs-m2a-plan.md, Task 7): a tool committed after the built-ins
-// joins the index after them, and a tool taking one of the shell's five names, or a contributed name, is refused at
+// joins the index after them, and a tool taking one of the shell's six names, or a contributed name, is refused at
 // its commit rather than at a user's first run.
 import { test, expect } from "@retroplug/testing";
 import type { CliTool } from "@retroplug/core/cliTool";
@@ -14,7 +14,7 @@ const fixtureTool = {
   run: () => 0,
 } as unknown as CliTool;
 
-test("the shell's tool names are the dispatcher's own five, first in the index", () => {
+test("the shell's tool names are the dispatcher's own six, first in the index", () => {
   const all = tools();
   expect(all.slice(0, all.length - cliToolsRegistry.items().length).map((t) => t.name)).toEqual([...SHELL_TOOL_NAMES]);
 });

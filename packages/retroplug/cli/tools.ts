@@ -1,4 +1,4 @@
-// The registry of `retroplug-cli` tools (subcommands), in the order the index prints them: the shell's own five, then
+// The registry of `retroplug-cli` tools (subcommands), in the order the index prints them: the shell's own six, then
 // the packages' contributed ones in product order (docs/modular-graph-phase-f4b-design.md sections 5.1 and 5.2). Each
 // tool OWNS its help - its name, one-line summary (shown in the top-level command index) and detailed `--help` text -
 // so adding a command is a package's own module plus its manifest's `retroplug.cli`; nothing here names a cart. The
@@ -16,6 +16,7 @@ import { runTool } from "./sessions/run";
 import { renderTool } from "./sessions/render";
 import { analyzeCaptureTool } from "./sessions/analyze-capture";
 import { grabFrameTool } from "./sessions/grab-frame";
+import { packTool } from "./sessions/pack";
 
 /** A tool the shell owns: it runs against the whole booted session (the stores, the backend and the audio driver),
  *  which a contributed tool cannot see - it gets the CLI host's groups instead. */
@@ -28,6 +29,7 @@ const SHELL_TOOLS: readonly CliTool[] = [
   renderTool,
   analyzeCaptureTool,
   grabFrameTool,
+  packTool,
 ];
 
 /** Bind a contributed tool to a booted session: its `run` takes the host's groups, which the session builds. */
@@ -35,7 +37,7 @@ function fromContribution(tool: CoreCliTool): CliTool {
   return { ...tool, run: (session, args) => tool.run(cliHost(session, args), args) };
 }
 
-/** Every baked-in command, in the index's order: the shell's five, then the packages' in product order. One subcommand
+/** Every baked-in command, in the index's order: the shell's six, then the packages' in product order. One subcommand
  *  is one tool: a contributed name the shell already has would silently shadow it (the dispatcher finds the first).
  *  The registry's check refuses it at the commit; this is the backstop for a caller composing lists of its own. */
 export function composeTools(shell: readonly CliTool[], contributed: readonly CliTool[]): readonly CliTool[] {
@@ -47,7 +49,7 @@ export function composeTools(shell: readonly CliTool[], contributed: readonly Cl
   return [...shell, ...contributed];
 }
 
-/** Every command, in the index's order: the shell's five, then the contributed ones in registration order (the
+/** Every command, in the index's order: the shell's six, then the contributed ones in registration order (the
  *  product's, then packs'). The same array until the next commit. */
 export const tools = derived((): readonly CliTool[] =>
   composeTools(SHELL_TOOLS, cliToolsRegistry.items().map(fromContribution)),
