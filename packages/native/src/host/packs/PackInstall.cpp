@@ -95,6 +95,13 @@ std::optional<InstallResult> installPack(const PackRoots& roots, const fs::path&
         fs::remove(lockFileOf(staging), removeEc);
         fs::remove(packDir, removeEc);  // only when empty: a folder this install made for nothing
     };
+    // Holding the lock file proves no live installer owns this name, so a folder here is a crashed install's (a pid
+    // can be reused, and the serial starts at 0 in every process).
+    fs::remove_all(staging, ec);
+    if (ec) {
+        refuse(why, "cannot clear " + displayPath(staging) + ": " + ec.message());
+        return cleanUp(), std::nullopt;
+    }
     if (!pack->unpackTo(staging, why)) return cleanUp(), std::nullopt;
 
     auto hold = lockPackState(roots.data, FileLock::Mode::Exclusive, why);
@@ -152,7 +159,9 @@ std::optional<InstallResult> installPack(const PackRoots& roots, const fs::path&
 bool removePack(const PackRoots& roots, const std::string& id, const PackTable& table, std::string* why) {
     if (roots.data.empty()) return refuse(why, "pack " + id + " is not installed");
     bool known = false;
-    const bool ok = updatePackState(
+    std::error_code existsEc;
+    // No state.json, nothing installed: a refused remove must not create the data root or its lock file.
+    const bool ok = !fs::exists(roots.data / "state.json", existsEc) || updatePackState(
         roots.data,
         [&](PackState& s) {
             InstalledPack* e = s.find(id);

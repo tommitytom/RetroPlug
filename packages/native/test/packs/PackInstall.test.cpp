@@ -181,8 +181,10 @@ TEST_CASE("an emptied version folder in the way is cleared, and one a process ho
     std::ofstream(held / "pack.json").close();
     auto hold = holdVersion(held, &why);
     REQUIRE(hold);
+    const auto before = snapshot(tmp.roots().data);
     CHECK_FALSE(installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.1"), table, &why));
     CHECK_THAT(why, ContainsSubstring("is in use by a running RetroPlug"));
+    CHECK(snapshot(tmp.roots().data) == before);
     CHECK(entryOf(tmp.roots().data, "instfix")->pending.empty());
 }
 
@@ -214,6 +216,9 @@ TEST_CASE("a remove waits for the next launch, and an id that is not installed i
 
     CHECK_FALSE(removePack(tmp.roots(), "nothere", table, &why));
     CHECK(why == "pack nothere is not installed");
+    TempDir fresh;
+    CHECK_FALSE(removePack(fresh.roots(), "nothere", table, &why));
+    CHECK_FALSE(fs::exists(fresh.roots().data));
     REQUIRE(table.load(fixture("packfixture")));
     CHECK_FALSE(removePack(tmp.roots(), "packfixture", table, &why));
     CHECK_THAT(why, ContainsSubstring("is a development pack"));
@@ -239,4 +244,36 @@ TEST_CASE("a root with no data folder refuses an install", "[packs-install]") {
     std::string why;
     CHECK_FALSE(installPack(PackRoots{}, archiveOf(tmp, "instfix", "1.0.0"), table, &why));
     CHECK_THAT(why, ContainsSubstring("there is no packs folder to install into"));
+}
+
+TEST_CASE("an install clears a staging folder a crashed install's name left behind", "[packs-install]") {
+    TempDir tmp;
+    PackTable table({}, tmp.roots().data);
+    // The serial is process-wide, so every name this install can take holds a stale file.
+    for (int k = 0; k < 256; ++k) {
+        const std::string name = ".install-" + std::to_string(rp::currentProcessId()) + "-" + std::to_string(k);
+        const fs::path stale = tmp.roots().data / "instfix" / name;
+        fs::create_directories(stale / "js");
+        std::ofstream(stale / "js" / "stale.js") << "stale";
+    }
+    std::string why;
+    const auto r = installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), table, &why);
+    INFO(why);
+    REQUIRE(r);
+    CHECK(fs::exists(r->dir / "js" / "app.js"));
+    CHECK_FALSE(fs::exists(r->dir / "js" / "stale.js"));
+}
+
+TEST_CASE("the sweep spares a staging folder whose installer is at work", "[packs-install]") {
+    TempDir tmp;
+    PackTable table({}, tmp.roots().data);
+    const fs::path live = tmp.roots().data / "instfix" / ".install-999998-0";
+    fs::create_directories(live / "js");
+    std::string why;
+    auto lock = FileLock::acquire(tmp.roots().data / "instfix" / ".install-999998-0.lock", FileLock::Mode::Exclusive,
+                                  false, &why);
+    REQUIRE(lock);
+    REQUIRE(installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), table, &why));
+    CHECK(fs::exists(live));
+    CHECK(fs::exists(tmp.roots().data / "instfix" / ".install-999998-0.lock"));
 }
