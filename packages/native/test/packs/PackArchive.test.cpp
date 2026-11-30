@@ -158,8 +158,13 @@ TEST_CASE("an entry whose flags, method, type or names are not a plain file is r
     sized.push_back({"js/dir/", ""});
     auto sizedZip = zipOf(sized);
     stateSize(sizedZip, "js/dir/", 5);
-    // miniz's own open refuses a folder that states a size, so this never reaches the entry check.
+    // miniz's own open refuses a folder that states a size with no compressed bytes, so this is its refusal, not ours.
     CHECK_THAT(refusalOf(sizedZip), ContainsSubstring("is not a zip archive"));
+
+    // A file entry holding bytes, renamed to a folder name, passes miniz and reaches the archive check's own guard.
+    auto holding = make("js/dirX");
+    renameEntry(holding, "js/dirX", "js/dir/");
+    CHECK_THAT(refusalOf(holding), ContainsSubstring("is a folder and a file at once"));
 
     auto control = make("jsXx.js");
     renameEntry(control, "jsXx.js", "js\x01x.js");
