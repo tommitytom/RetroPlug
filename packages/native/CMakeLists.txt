@@ -92,6 +92,7 @@ add_library(retroplug-packs STATIC
     src/host/packs/PackDirs.cpp
     src/host/packs/PackManifest.cpp
     src/host/packs/PackState.cpp
+    src/host/packs/PackArchive.cpp        # a .rppack read and held to the archive rules (docs/downloadable-packs-m4a-plan.md)
     src/host/packs/FileLock.cpp
     src/host/packs/NativeLibrary.cpp
     src/host/packs/PackTable.cpp
