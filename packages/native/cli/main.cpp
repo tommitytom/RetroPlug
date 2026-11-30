@@ -19,12 +19,15 @@
 #include <csignal>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include "dpfjs/host/TjsHostRuntime.hpp"  // shared txiki/QuickJS host (+ tjs.h/quickjs.h)
 
@@ -164,6 +167,55 @@ std::string slurp(const std::string& path) {
     return ss.str();
 }
 
+// The leading `--pack <dir>` pairs (docs/downloadable-packs-m4a-design.md section 4): development pack folders for this
+// run, taken off the arguments before anything reads them. Only before the command or session file, so a tool's own
+// arguments are never read as one. Each folder is made absolute, so a session child running elsewhere names the same
+// one.
+struct LaunchArgs {
+    std::vector<char*>                 argv;  // argv[0] and everything after the pairs
+    std::vector<std::filesystem::path> packDirs;
+    std::string                        error;
+};
+
+LaunchArgs takePackArgs(int argc, char** argv) {
+    LaunchArgs out;
+    out.argv.push_back(argv[0]);
+    int i = 1;
+    while (i < argc && std::strcmp(argv[i], "--pack") == 0) {
+        if (i + 1 >= argc) {
+            out.error = "--pack needs a pack's version folder";
+            return out;
+        }
+        std::error_code             ec;  // absolute() with it does not throw; a failure keeps the path as given
+        const std::filesystem::path dir = std::filesystem::absolute(argv[i + 1], ec);
+        out.packDirs.push_back(ec ? std::filesystem::path(argv[i + 1]) : dir);
+        i += 2;
+    }
+    for (; i < argc; ++i) out.argv.push_back(argv[i]);
+    return out;
+}
+
+// `dirs` put at the front of RETROPLUG_PACK_PATH, so the session children the dispatcher starts (they inherit the
+// environment, cli/childSession.ts) load the same development packs. The launch load reads them twice, from devDirs and
+// from the variable, and discovery counts the same folder once. On Windows `string()` converts through the ANSI code
+// page, which is what the paths came in as (argv), so it cannot lose a character here.
+void prependPackPath(const std::vector<std::filesystem::path>& dirs) {
+    if (dirs.empty()) return;
+#if defined(_WIN32)
+    const char separator = ';';
+#else
+    const char separator = ':';
+#endif
+    std::string value;
+    for (const auto& dir : dirs) value += (value.empty() ? "" : std::string(1, separator)) + dir.string();
+    if (const char* old = std::getenv("RETROPLUG_PACK_PATH"); old && *old) value += separator + std::string(old);
+#if defined(_WIN32)
+    _putenv_s("RETROPLUG_PACK_PATH", value.c_str());
+#else
+    setenv("RETROPLUG_PACK_PATH", value.c_str(), 1);
+#endif
+}
+
 // The product's calls, for a host with no shared MIDI stream and nothing to hold (see the ProviderHost below).
 bool reserveNothing(void*, const std::string&, const std::string&) { return true; }
 void noInputsToGiveUp(void*, bool) {}
@@ -172,6 +224,16 @@ void alreadyRestored(void*) {}
 } // namespace
 
 int main(int argc, char** argv) try {
+    // The `--pack` pairs come off first; argc and argv are then the stripped vector, which `launch` keeps alive.
+    const LaunchArgs launch = takePackArgs(argc, argv);
+    if (!launch.error.empty()) {
+        std::fprintf(stderr, "retroplug-cli: %s\n", launch.error.c_str());
+        return 2;
+    }
+    prependPackPath(launch.packDirs);  // before the runtime starts, so its environment and its children's carry them
+    argc = static_cast<int>(launch.argv.size());
+    argv = const_cast<char**>(launch.argv.data());
+
     // n8-load / n8-play / n8-bridge / n8-sync are TS tools (packages/n8/ts/cli/n8*.ts, n8-sync in
     // packages/risa/ts/cli) over the N8 pack's facet and the MIDI facet: n8-load is a linear script, and the two
     // bridges opt into the launcher's long-running pump (globalThis.__rp_keepAlive) so they ride it instead of a
@@ -195,7 +257,7 @@ int main(int argc, char** argv) try {
     // The launch packs load before the Engine in svc is built, for the dispatcher and a session file alike: a pack's kind
     // items' runtimes join an Engine only at its construction (docs/downloadable-packs-m2f-plan.md), and a session's SDK
     // commits the packs' TS halves before its body runs (docs/downloadable-packs-cli-plan.md).
-    rp::host::packs::ensureLaunchPacks();
+    rp::host::packs::ensureLaunchPacks(launch.packDirs);
     HostServices svc;
     // The providers of the packages this product names in its PROVIDERS list (the N8 pack's, the Launchpad pack's and the
     // midi package's facet: docs/modular-graph-phase-f3-design.md sections 2 and 3,

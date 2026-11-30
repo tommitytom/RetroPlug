@@ -22,11 +22,11 @@ PackTable& processPacks() {
     return table;
 }
 
-void ensureLaunchPacks() {
+void ensureLaunchPacks(const std::vector<std::filesystem::path>& devDirs) {
     static std::once_flag once;
-    std::call_once(once, [] {
+    std::call_once(once, [&devDirs] {
         try {
-            for (const PackRefusal& refusal : loadLaunchPacks(processPacks(), defaultPackRoots(), {}))
+            for (const PackRefusal& refusal : loadLaunchPacks(processPacks(), defaultPackRoots(), devDirs))
                 std::fprintf(stderr, "[packs] %s\n", refusal.reason.c_str());
         } catch (const std::exception& e) {
             // Reported once and never thrown: this runs inside a plugin's constructor.
