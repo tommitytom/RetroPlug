@@ -9,7 +9,10 @@
 //
 //   node scripts/run-ui-tests.mjs [slugFilter]
 
-import { readdirSync, mkdirSync, existsSync, mkdtempSync, rmSync, copyFileSync, readFileSync } from "node:fs";
+import {
+  readdirSync, mkdirSync, existsSync, mkdtempSync, rmSync, copyFileSync, readFileSync, cpSync, writeFileSync,
+} from "node:fs";
+import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve, relative, sep } from "node:path";
@@ -108,6 +111,46 @@ if (!tests.length) {
 const PACK_TESTS = {
   "packs-ts-fixture": ["tsfix", "tsfix-throws", "tsfix-guard", "tsfix-kind"],
 };
+// The archives and development folders a Settings > Packs test reaches under ui.romDir() (docs/downloadable-packs-
+// m4b-plan.md), made from the TS fixture's staged folder: an archive with retroplug_pack()'s own script at each
+// version a case needs, and a development folder as a copy. A case marked `saved` finds its folders in config.json's
+// Development packs before the host starts, so the launch loads them.
+const PACK_FILES = {
+  "packs-settings": { archives: [["tsfix", "1.0.0"], ["tsfix", "1.0.1"]] },
+  "packs-missing-install": { archives: [["tsfix", "1.0.0"]] },
+  "packs-development": { folders: ["tsfix"] },
+  "packs-development-launch": { folders: ["tsfix"], saved: true },
+};
+
+/** `id`'s staged fixture folder copied to `to`, its pack.json at `version`. */
+function stageFixture(id, version, to) {
+  cpSync(fixtureFolder(id), to, { recursive: true });
+  const manifest = join(to, "pack.json");
+  writeFileSync(manifest, JSON.stringify({ ...JSON.parse(readFileSync(manifest, "utf8")), version }, null, 2) + "\n");
+}
+
+/** The slug's archives and folders (PACK_FILES), staged under its scratch folders. Throws on a failed archive. */
+function stagePackFiles(slug, cfgDir, romsDir) {
+  const spec = PACK_FILES[slug];
+  if (!spec) return;
+  for (const [id, version] of spec.archives ?? []) {
+    const folder = join(cfgDir, "stage", id, version);
+    stageFixture(id, version, folder);
+    const out = join(romsDir, `${id}-${version}.rppack`);
+    const run = spawnSync("cmake", [`-DDIR=${folder}`, `-DOUT=${out}`, "-P", join(REPO, "cmake/pack-archive.cmake")],
+      { encoding: "utf8" });
+    if (run.status !== 0) throw new Error(`could not make ${out}: ${run.stderr || run.error}`);
+  }
+  const folders = (spec.folders ?? []).map((id) => {
+    const to = join(romsDir, "dev", id, "1.0.0");
+    stageFixture(id, "1.0.0", to);
+    return to;
+  });
+  // schemaVersion 3 is USER_CONFIG_SCHEMA (src/userConfigSerialization.ts); an older stamp would migrate.
+  if (spec.saved) writeFileSync(join(cfgDir, "config.json"),
+    JSON.stringify({ schemaVersion: 3, packs: { development: folders } }, null, 2) + "\n");
+}
+
 // A fixture's staged folder is build/packs/<id>/<version>, the one version folder there.
 const fixtureFolder = (id) => {
   const dir = join(REPO, "build/packs", id);
@@ -176,6 +219,14 @@ async function runOne({ file, slug }) {
   const risaSrc = process.env.RISA_SRC || "/workspaces/risa-v2.2.1-source";
   for (const src of [process.env.RISA_ROM, join(REPO, "resources/roms/risa/risa.nes"), join(risaSrc, "build/risa-pal.nes")]) {
     if (src && existsSync(src)) { copyFileSync(src, join(romsDir, "risa.nes")); break; }
+  }
+
+  try {
+    stagePackFiles(slug, cfgDir, romsDir);
+  } catch (e) {
+    flush(`SETUP FAILED: ${slug}`, `${e?.message ?? e}`);
+    rmSync(cfgDir, { recursive: true, force: true });
+    return false;
   }
 
   try {
