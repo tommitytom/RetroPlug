@@ -118,7 +118,9 @@ function(_rp_dpf_plugin name)
     add_dependencies(${name} ${RP_BUNDLE_${P_LIST}_CP_TARGET} ${RP_BUNDLE_${P_LIST}_UI_TARGET})
 
     if(P_EXCLUDE_FROM_ALL)
-        foreach(_t ${name} ${name}-dsp ${name}-ui ${_binaries})
+        # The bundle targets are custom ALL targets with no output, so they would rerun in every default build.
+        foreach(_t ${name} ${name}-dsp ${name}-ui ${_binaries} ${RP_BUNDLE_${P_LIST}_CP_TARGET}
+                   ${RP_BUNDLE_${P_LIST}_UI_TARGET})
             if(TARGET ${_t})
                 set_target_properties(${_t} PROPERTIES EXCLUDE_FROM_ALL TRUE)
             endif()
