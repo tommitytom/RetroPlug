@@ -58,7 +58,7 @@ private:
     // The launch packs, loaded before the Engine below is built (a pack's kind items' runtimes join an Engine only at
     // its construction, docs/downloadable-packs-m2f-plan.md). Nothing it reads is a member above.
     struct LaunchPacksFirst {
-        LaunchPacksFirst() { rp::host::packs::ensureLaunchPacks(); }
+        LaunchPacksFirst() { rp::host::packs::ensureAppLaunchPacks(); }
     } launchPacks_;
     Engine           engine_;
     QueuedInvoker    invoker_{engine_};

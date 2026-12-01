@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
@@ -77,3 +78,8 @@ private:
     // is NativeFileWatcher's own, whose efsw member is last.
     std::unique_ptr<FileWatcher> watcher_;  // null unless a host handed one over
 };
+
+// The per-OS user config folder (config.json, bindings/), the only implementation of it: RETROPLUG_USER_CONFIG_DIR
+// overrides it, which gives every test an isolated real folder. Empty when none resolves. HostRpcService::configDir
+// answers it, and an app host's launch reads Settings' Development packs from it (host/packs/ProcessPacks).
+std::filesystem::path resolveUserConfigDir();

@@ -19,12 +19,10 @@
 
 namespace fs = std::filesystem;
 
-namespace {
-
 // The per-OS config dir, and the only implementation of it - config is TS-owned, so this is the
 // one place the native side decides WHERE. RETROPLUG_USER_CONFIG_DIR overrides it, which is what
 // gives every test an isolated real directory.
-fs::path resolveConfigDir() {
+fs::path resolveUserConfigDir() {
     if (const char* env = std::getenv("RETROPLUG_USER_CONFIG_DIR"); env && *env)
         return fs::path(env);
 #if defined(_WIN32)
@@ -40,6 +38,8 @@ fs::path resolveConfigDir() {
     return {};
 #endif
 }
+
+namespace {
 
 rfl::Bytestring toBytestring(const std::vector<std::uint8_t>& v) {
     const auto* p = reinterpret_cast<const std::byte*>(v.data());
@@ -238,7 +238,7 @@ std::string HostRpcService::canonicalize(std::string path) {
 }
 
 std::string HostRpcService::configDir() {
-    return resolveConfigDir().string();
+    return resolveUserConfigDir().string();
 }
 
 std::string HostRpcService::version() {

@@ -2,13 +2,18 @@
 
 #include <cstdio>
 #include <exception>
+#include <fstream>
+#include <iterator>
 #include <mutex>
+#include <string>
 
 #include "graph/Packages.hpp"
 #include "host/packs/PackDirs.hpp"
 #include "host/packs/PackDiscovery.hpp"
 #include "host/packs/KindsTrial.hpp"
 #include "host/packs/ProtocolTrial.hpp"
+#include "host/packs/DevelopmentPacks.hpp"
+#include "host/rpc/HostRpcService.hpp"
 
 namespace rp::host::packs {
 
@@ -33,6 +38,24 @@ void ensureLaunchPacks(const std::vector<std::filesystem::path>& devDirs) {
             std::fprintf(stderr, "[packs] the launch load failed: %s\n", e.what());
         }
     });
+}
+
+std::vector<std::filesystem::path> settingsDevelopmentPacks() {
+    const std::filesystem::path dir = resolveUserConfigDir();
+    if (dir.empty()) return {};
+    std::ifstream in(dir / "config.json", std::ios::binary);
+    if (!in) return {};
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    std::vector<std::string> skipped;
+    std::vector<std::filesystem::path> out = developmentPacksFrom(text, &skipped);
+    for (const std::string& why : skipped)
+        std::fprintf(stderr, "[packs] %s: %s\n", displayPath(dir / "config.json").c_str(), why.c_str());
+    return out;
+}
+
+void ensureAppLaunchPacks() {
+    static std::once_flag once;
+    std::call_once(once, [] { ensureLaunchPacks(settingsDevelopmentPacks()); });
 }
 
 }  // namespace rp::host::packs

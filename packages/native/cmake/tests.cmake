@@ -244,6 +244,7 @@ retroplug_add_test_binary(
              test/packs/PackState.test.cpp         # state.json, its writers, the version locks, a launch's settle
              test/packs/PackArchive.test.cpp       # a .rppack's every refusal, before anything is written
              test/packs/PackInstall.test.cpp       # the installer: now or at the next launch, a refusal, a remove
+             test/packs/DevelopmentPacks.test.cpp  # Settings > Packs' saved Development packs, read from config.json
              test/packs/PackLoader.test.cpp        # the table: loads, dependency order, every refusal
              test/packs/PackDiscovery.test.cpp     # which folders a launch loads, and the launch itself
              test/packs/PackEngines.test.cpp       # a pack in a running Engine, two Engines, a live load under audio

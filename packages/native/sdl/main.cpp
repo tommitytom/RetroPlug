@@ -43,7 +43,7 @@ bool readReady(TjsHostRuntime& host) { return jsReadReady(host.context()); }
 }  // namespace
 
 bool bootControlPlane(AppState& a) {
-    rp::host::packs::ensureLaunchPacks();  // before any context: a pack's TS halves are read from what it loaded
+    rp::host::packs::ensureAppLaunchPacks();  // before any context: a pack's TS halves are read from what it loaded
     if (!a.host.init()) { std::fprintf(stderr, "[retroplug-sdl] TjsHostRuntime init failed\n"); return false; }
     JSContext* ctx = a.host.context();
 

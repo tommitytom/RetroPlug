@@ -16,9 +16,20 @@ PackTable& processPacks();
 
 // The launch's load into processPacks(), once per process whoever asks first (every plugin instance's construction,
 // the standalone's start, the CLI dispatcher's, the UI test harness's boot): the installed packs, `devDirs` (the CLI's
-// --pack folders; Settings' Development packs are M4b's) and RETROPLUG_PACK_PATH's development folders
+// --pack folders, or an app host's saved Development packs: ensureAppLaunchPacks) and RETROPLUG_PACK_PATH's
+// development folders
 // (loadLaunchPacks), each refusal printed to stderr. Only the first call's `devDirs` are used. A test points
 // RETROPLUG_PACKS_DIR at a scratch folder, so no test reads the user's packs.
 void ensureLaunchPacks(const std::vector<std::filesystem::path>& devDirs = {});
+
+// Settings > Packs' saved Development packs: config.json's packs.development in the user config folder
+// (resolveUserConfigDir; RETROPLUG_USER_CONFIG_DIR in a test), each entry it skips printed to stderr. No folder, no file
+// or no usable list answers none.
+std::vector<std::filesystem::path> settingsDevelopmentPacks();
+
+// An app host's launch (the plugin, the standalone, retroplug-sdl, the UI test harness): ensureLaunchPacks with
+// settingsDevelopmentPacks(), config.json read once a process. The CLI calls ensureLaunchPacks with its --pack folders
+// instead, so a consumer's test run never loads the folders a developer saved in Settings.
+void ensureAppLaunchPacks();
 
 }  // namespace rp::host::packs

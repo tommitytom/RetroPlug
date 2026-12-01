@@ -174,7 +174,7 @@ struct AppState {
     // The launch packs, loaded before the Engine in svc is built: a pack's kind items' runtimes join an Engine only at
     // its construction (docs/downloadable-packs-m2f-plan.md). First, so it is constructed first.
     struct LaunchPacksFirst {
-        LaunchPacksFirst() { rp::host::packs::ensureLaunchPacks(); }
+        LaunchPacksFirst() { rp::host::packs::ensureAppLaunchPacks(); }
     } launchPacks;
     rp::host::PackHostRuntime host;
     // Three facets only, same as the plugin's channel — no debug, no audio-driver. See

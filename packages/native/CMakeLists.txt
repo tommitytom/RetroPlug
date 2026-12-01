@@ -96,6 +96,8 @@ add_library(retroplug-packs STATIC
     src/host/packs/PackArchive.cpp
     # installing and removing a pack: the move and the record in one state.lock hold
     src/host/packs/PackInstall.cpp
+    # Settings > Packs' saved Development packs, read out of config.json's text (docs/downloadable-packs-m4b-plan.md)
+    src/host/packs/DevelopmentPacks.cpp
     src/host/packs/FileLock.cpp
     src/host/packs/NativeLibrary.cpp
     src/host/packs/PackTable.cpp

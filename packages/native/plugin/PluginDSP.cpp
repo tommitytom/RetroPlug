@@ -94,7 +94,7 @@ class PluginDSP : public Plugin, private rp::plugin::HandoffHost {
     // The launch packs, loaded before the Engine below is built: a pack's kind items' runtimes join an Engine only at its
     // construction (Engine's constructor, docs/downloadable-packs-m2f-plan.md). First, so it is constructed first.
     struct LaunchPacksFirst {
-        LaunchPacksFirst() { rp::host::packs::ensureLaunchPacks(); }
+        LaunchPacksFirst() { rp::host::packs::ensureAppLaunchPacks(); }
     } launchPacks_;
     rp::host::PackHostRuntime host_;
     // The three facets below are ALL this channel mounts — no debug, no audio-driver. See host/
@@ -460,7 +460,7 @@ private:
 
     // Bring up the control-plane runtime: bind __rpcSend, eval the bundle, autoload.
     void bootControlPlane() {
-        rp::host::packs::ensureLaunchPacks();  // before any context: a pack's TS halves are read from what it loaded
+        rp::host::packs::ensureAppLaunchPacks();  // before any context: a pack's TS halves are read from what it loaded
         if (!host_.init()) { d_stderr("[retroplug] TjsHostRuntime init failed"); return; }
         JSContext* ctx = host_.context();
 
