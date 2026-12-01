@@ -8,8 +8,9 @@
 # editor idle; the track 2 instance, whose editor is closed, must catch up (no placeholder left) and, with a MIDI
 # note on its track, sound. The probe prints a line per instance to Reaper's log; the verdict reads them.
 #
-#   PASS (exit 0): the track 2 instance showed a placeholder before, none after both packs loaded, and sounded.
-#   FAIL (exit 1): the track 2 instance never caught up, or stayed silent.
+#   PASS (exit 0): every instance without an editor showed a placeholder (one at least) before the load, both packs
+#   loaded and none after, and track 2 sounded.
+#   FAIL (exit 1): an instance without an editor never caught up, or all stayed silent.
 #   SKIP (exit 2): the probe never finished (a scan or autoload failure).
 #
 # NOT part of CI - needs a full DAW + X stack, by hand under the device guard reaper-env.sh brings up. Run via
@@ -49,7 +50,8 @@ rm -f "$LOG" "$SIGNAL" "$SIGDIR"/e-shown "$SIGDIR"/played "$SIGDIR"/giveup "$SIG
 
 [ -f "$REPO_DIR/build/nes.rplg.zip" ] || { echo "run-reaper-two-instances-pack: no build/nes.rplg.zip" >&2; exit 2; }
 export RETROPLUG_AUTOLOAD_PROJECT="$REPO_DIR/build/nes.rplg.zip"
-export RETROPLUG_LIVE_LOAD_TEST="$(onefolder mesen):$(onefolder bliptoaster)"
+MESEN_DIR="$(onefolder mesen)"; BLIP_DIR="$(onefolder bliptoaster)"
+export RETROPLUG_LIVE_LOAD_TEST="$MESEN_DIR:$BLIP_DIR"
 export RETROPLUG_LIVE_LOAD_SIGNAL="$SIGNAL"
 export RP_TWO_SIGDIR="$SIGDIR" RP_TWO_FX
 
@@ -86,33 +88,36 @@ if [ ! -f "$SIGNAL" ]; then
     exit 2
 fi
 
-# The instance on track 2 (editor closed) is the last one built: Reaper's plugin scan leaves one instance of its own
-# beside the two the script inserts, so the numbers run 1 (the scan's), 2 (track 1) and 3 (track 2).
-TARGET="$(echo "$LINES" | sed -n 's/^\[live-load-test\] instance \([0-9][0-9]*\) .*/\1/p' | sort -n | tail -1)"
-I2="$(echo "$LINES" | grep " instance $TARGET " || true)"
-echo "judging instance $TARGET (the last built: track 2, editor closed)"
-BEFORE="$(echo "$I2" | head -1)"
-case "$BEFORE" in
-  *'"placeholders":1'*) ;;
-  *) echo "FAIL: instance $TARGET's first line does not show a placeholder: ${BEFORE:-(none)}" >&2; exit 1 ;;
-esac
-AFTER="$(echo "$I2" | grep '"loaded":\[[^]]*"bliptoaster"[^]]*\]' | grep '"mesen"' \
-    | grep '"placeholders":0' | head -1 || true)"
-if [ -z "$AFTER" ]; then
-    echo "FAIL: instance $TARGET never showed bliptoaster and mesen loaded with no placeholders." >&2
+# Judge every instance whose own editor never idled (editor=0): track 2's, and Reaper's scan instance, which autoloads
+# the project too and must catch up as well. Track 1's editor instance loads the packs itself, so it proves nothing.
+JUDGED="$(echo "$LINES" | grep ' editor=0$' || true)"
+echo "--- judged (editor=0) ---"
+echo "$JUDGED"
+echo "--------------------------"
+[ -n "$JUDGED" ] || { echo "FAIL: no instance without an editor reported." >&2; exit 1; }
+BEFORE="$(echo "$JUDGED" | grep '"placeholders":1' | head -1 || true)"
+if [ -z "$BEFORE" ]; then
+    echo "FAIL: no editor=0 instance showed a placeholder before the load." >&2
     exit 1
 fi
+# Each editor=0 instance's last line must show both packs loaded and no placeholders.
+for n in $(echo "$JUDGED" | sed -n 's/^\[live-load-test\] instance \([0-9][0-9]*\) .*/\1/p' | sort -un); do
+    LAST="$(echo "$JUDGED" | grep " instance $n " | tail -1)"
+    case "$LAST" in
+      *'"bliptoaster"'*'"mesen"'*'"placeholders":0'*) ;;
+      *) echo "FAIL: instance $n (editor=0) did not catch up: $LAST" >&2; exit 1 ;;
+    esac
+done
 if [ "$PLAYED" -ne 1 ]; then
     echo "FAIL: the playback never finished (host died: $DIED)." >&2
     exit 1
 fi
-# A line after the playback: the last probe lines are the ones the report rounds after "played" printed.
-PEAK="$(echo "$I2" | sed -n 's/.*peak=\([0-9.]*\).*/\1/p' | awk 'BEGIN{m=0} {if ($1>m) m=$1} END{print m}')"
+# The loudest peak over the editor=0 instances' lines: only track 2 has MIDI, so any of them above the floor is it.
+PEAK="$(echo "$JUDGED" | sed -n 's/.*peak=\([0-9.]*\) editor=0$/\1/p' | awk 'BEGIN{m=0} {if ($1>m) m=$1} END{print m}')"
 if ! awk -v p="$PEAK" 'BEGIN{exit !(p > 0.001)}'; then
-    echo "FAIL: instance $TARGET stayed silent (max peak $PEAK)." >&2
+    echo "FAIL: the editor=0 instances stayed silent (max peak $PEAK)." >&2
     exit 1
 fi
-echo "instance $TARGET caught up: $AFTER"
-echo "instance $TARGET max peak: $PEAK"
-echo "PASS: a pack loaded live from track 1's editor reached the instance on track 2 (editor closed), which sounded."
+echo "editor=0 max peak: $PEAK"
+echo "PASS: a pack loaded live from track 1's editor reached every instance without an editor, and track 2 sounded."
 exit 0

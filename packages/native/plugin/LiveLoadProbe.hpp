@@ -7,8 +7,9 @@
 // (__rp_loadPackNow) and each next one once the table moved and every follower caught up. Then it writes
 // RETROPLUG_LIVE_LOAD_SIGNAL (a file the Lua side waits on) and, every kReportEvery idles, prints one line per
 // instance:
-//   [live-load-test] instance <n> <__rp_packReport JSON> peak=<max |sample| since the last line>
-// numbered in construction order. The peak is the instance's output, kept by its run().
+//   [live-load-test] instance <n> <__rp_packReport JSON> peak=<max |sample| since the last line> editor=<0|1>
+// editor=1 once the instance's own editor idled. Numbered in construction order. The peak is the instance's output,
+// kept by its run().
 #pragma once
 
 #include <algorithm>
@@ -36,15 +37,20 @@ public:
         Registry& r = registry();
         std::lock_guard<std::recursive_mutex> lock(r.mutex);
         if (r.folders.empty()) r.folders = split(list);
-        number_ = static_cast<unsigned>(r.instances.size()) + 1;
+        number_ = ++r.lastNumber;
         r.instances.emplace_back(this);
     }
 
-    ~LiveLoadProbe() {
+    ~LiveLoadProbe() { leave(); }
+
+    // Out of the registry: no probe pass reads this instance afterwards. PluginDSP calls it first thing in its
+    // destructor, before the members go; the destructor calls it again, a no-op then.
+    void leave() {
         if (!armed_) return;
         Registry& r = registry();
         std::lock_guard<std::recursive_mutex> lock(r.mutex);
         r.instances.erase(std::remove(r.instances.begin(), r.instances.end(), this), r.instances.end());
+        armed_ = false;
         if (r.claimer == this) r.claimer = nullptr;
     }
     LiveLoadProbe(const LiveLoadProbe&) = delete;
@@ -53,6 +59,7 @@ public:
     bool armed() const { return armed_; }
 
     // The audio thread, after the block is rendered: the block's peak, kept as a maximum. No lock, no allocation.
+    static_assert(std::atomic<float>::is_always_lock_free, "the audio thread's peak must not take a lock");
     void block(float* const* outputs, unsigned channels, unsigned frames) {
         float blockPeak = 0.0f;
         for (unsigned c = 0; c < channels; ++c)
@@ -68,6 +75,7 @@ public:
               const std::function<bool(std::uint64_t)>& followersIdle) {
         Registry& r = registry();
         std::lock_guard<std::recursive_mutex> lock(r.mutex);
+        editorSeen_ = true;  // idle runs only from this instance's own editor
         if (r.claimer == nullptr) r.claimer = this;
         if (r.claimer != this) return;
         ++r.idles;
@@ -119,6 +127,7 @@ private:
         std::vector<std::string>      folders;
         std::size_t                   next = 0;  // the folder to load next
         std::uint64_t                 revisionBefore = 0;  // the table's revision when the last load started
+        unsigned                      lastNumber = 0;  // monotonic: a number is never reused
         unsigned                      idles = 0;
         unsigned                      waited = 0;
         unsigned                      sinceReport = 0;
@@ -175,13 +184,15 @@ private:
     static void printRound(Registry& r) {
         for (LiveLoadProbe* p : r.instances) {
             const std::string report = p->report_ ? p->report_() : std::string("{}");
-            std::fprintf(stderr, "[live-load-test] instance %u %s peak=%.6f\n", p->number_, report.c_str(),
-                         static_cast<double>(p->peak_.exchange(0.0f, std::memory_order_relaxed)));
+            std::fprintf(stderr, "[live-load-test] instance %u %s peak=%.6f editor=%d\n", p->number_, report.c_str(),
+                         static_cast<double>(p->peak_.exchange(0.0f, std::memory_order_relaxed)),
+                         p->editorSeen_ ? 1 : 0);
         }
         std::fflush(stderr);
     }
 
     bool                         armed_ = false;
+    bool                         editorSeen_ = false;  // this instance's own editor has idled
     unsigned                     number_ = 0;
     std::function<std::string()> report_;
     std::atomic<float>           peak_{0.0f};

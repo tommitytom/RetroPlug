@@ -180,6 +180,7 @@ public:
     ~PluginDSP() override {
         // Out of the followers first: no editor's pass may call into this context once its members start to go.
         if (follower_ != 0) rp::host::packs::processFollowers().remove(follower_);
+        liveLoadProbe_.leave();
         svc_.engine.clearGraph();
         rp_stop_providers(providers_);
     }
