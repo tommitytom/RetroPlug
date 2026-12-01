@@ -15,6 +15,7 @@
 //                                 "editor" (this instance's own editor is open and drives the pass) also loads the UI
 //                                 halves; anything else skips them
 //   __rp_packCatchUpSettled()   - "true" once the last catch-up and the re-resolve it scheduled have run
+//   __rp_packReport()           - the Reaper leg's probe: loaded packs and the placeholder count, as JSON
 //   __rp_ready                  - set true once composition succeeded and the packs' app halves were loaded or refused
 //
 // The C++ boundary stays string-only: base64 is done HERE (DPF state is NUL-terminated UTF-8; the
@@ -143,6 +144,14 @@ g.__rp_packCatchUp = (scope?: string): void => {
   });
 };
 g.__rp_packCatchUpSettled = (): string => String(catchUp === null);
+
+// The Reaper leg's report (tools/run-reaper-two-instances-pack.sh): the packs this module set loaded and how many of
+// the project's systems are placeholders, as JSON.
+g.__rp_packReport = (): string =>
+  JSON.stringify({
+    loaded: Object.keys(packStatus().loaded).sort(),
+    placeholders: project.systems.slotView().filter((v) => v.placeholder !== undefined).length,
+  });
 
 // The packs' app, consoles, protocol and placer halves commit before the host is told the control plane is ready, so the
 // first project load (an autoload, the DAW's setState) finds their roles, consoles, protocol nodes and placers; the

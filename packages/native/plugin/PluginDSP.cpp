@@ -33,6 +33,7 @@
 #include "LatencyReport.hpp"  // the latency in frames, reported only when it moved
 #include "LastGoodState.hpp"   // keeps a failed project serialization from reporting "empty"
 #include "LifecycleHandoff.hpp" // the lifecycle policy: a foreign size/rate change parks instead of racing here
+#include "LiveLoadProbe.hpp"    // RETROPLUG_LIVE_LOAD_TEST: the Reaper leg's live-load probe
 
 #include "host/engine/Engine.hpp"
 #include "host/engine/EngineInvoker.hpp"
@@ -104,6 +105,8 @@ class PluginDSP : public Plugin, private rp::plugin::HandoffHost {
     // RETROPLUG_IDLE_RECLAIM_TEST: inert unless `tools/run-standalone.sh` arms it. Holds the editor's idle (the only
     // per-frame hook the plugin has) to the idle tick it owes the engine, which no in-process test can reach.
     retroplug::IdleReclaimProbe idleProbe_;
+    // RETROPLUG_LIVE_LOAD_TEST: inert unless `tools/run-reaper-two-instances-pack.sh` arms it (LiveLoadProbe.hpp).
+    retroplug::LiveLoadProbe liveLoadProbe_{[this] { return callGlobal("__rp_packReport", nullptr); }};
     // What a host's buffer-size / sample-rate callback may do, and what run() does while one is pending: see
     // LifecycleHandoff.hpp. Built on the thread DPF builds the plugin on, which is the thread it also runs the first
     // activate() on. mutable because getState (DPF's signature is const) is one of the seams that applies a pending
@@ -430,6 +433,7 @@ protected:
         if (lin != 1.0f)
             for (uint32_t c = 0; c < DISTRHO_PLUGIN_NUM_OUTPUTS; ++c)
                 for (uint32_t i = 0; i < frames; ++i) outputs[c][i] *= lin;
+        if (liveLoadProbe_.armed()) liveLoadProbe_.block(outputs, DISTRHO_PLUGIN_NUM_OUTPUTS, frames);
     }
 
 private:
@@ -568,7 +572,12 @@ private:
                 [this] { return shared_.editorOpen.load(std::memory_order_relaxed); }},
             launchRevision);
         shared_.followLiveLoads = [this] {
-            rp::host::packs::processFollowers().drive(rp::host::packs::processPacks().revision(), follower_);
+            auto& followers = rp::host::packs::processFollowers();
+            followers.drive(rp::host::packs::processPacks().revision(), follower_);
+            if (liveLoadProbe_.armed())
+                liveLoadProbe_.idle([this](const std::string& dir) { callGlobal("__rp_loadPackNow", dir.c_str()); },
+                                    [] { return rp::host::packs::processPacks().revision(); },
+                                    [&followers](std::uint64_t r) { return followers.idle(r); });
         };
         idleProbe_.armFromEnv(svc_.engine);
 
