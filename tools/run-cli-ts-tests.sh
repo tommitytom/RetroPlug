@@ -1027,6 +1027,16 @@ contains "--pack: ...its construct hook ran in the child" "$TMP/session-pack.out
 "$CLI" --pack >/dev/null 2>"$TMP/pd-bare.err"
 check "--pack with no folder exits 2" 2 $?
 contains "--pack: ...saying what it needs" "$TMP/pd-bare.err" "--pack needs a pack's version folder"
+# Settings > Packs' saved Development packs are an app host's (docs/downloadable-packs-m4b-plan.md): the CLI keeps
+# --pack and RETROPLUG_PACK_PATH, so a consumer's run never loads a folder a developer saved in Settings.
+UC="$TMP/user-config"
+mkdir -p "$UC"
+printf '{\n  "schemaVersion": 3,\n  "packs": {\n    "development": ["%s"]\n  }\n}\n' \
+	"$PACKS/tsfix/1.0.0" >"$UC/config.json"
+RETROPLUG_USER_CONFIG_DIR="$UC" RETROPLUG_PACKS_DIR="$TMP/uc-packs" RETROPLUG_PACK_PATH="" "$CLI" pack list --json \
+	>"$TMP/uc-list.json" 2>/dev/null
+check "Settings' Development packs: pack list exits 0" 0 $?
+absent "Settings' Development packs: ...the CLI does not load them" "$TMP/uc-list.json" "tsfix"
 
 echo
 if [ "$fails" = "0" ]; then
