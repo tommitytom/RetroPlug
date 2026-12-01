@@ -126,6 +126,13 @@ std::string jsonList(const std::vector<std::string>& items) {
 std::mutex            g_skipMutex;
 std::set<std::string> g_skipLater;
 
+// The table's revision (PackTable::revision), as a number: a plugin instance compares it with what its control plane
+// last caught up to (docs/downloadable-packs-m5d-design.md section 1).
+JSValue packTableRevision(JSContext* ctx, JSValueConst, int, JSValueConst*) {
+    packs::PackTable* table = g_table.load();
+    return JS_NewInt64(ctx, table ? static_cast<std::int64_t>(table->revision()) : 0);
+}
+
 JSValue packList(JSContext* ctx, JSValueConst, int, JSValueConst*) {
     std::string out = "[";
     bool first = true;
@@ -354,8 +361,8 @@ JSValue packRefused(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) 
 }
 
 // The frozen contracts object and the globals, once per context; `refusals` adds __rp_packRefused,
-// __rp_packRefusals, __rp_packLoadNow, __rp_packInstall, __rp_packRemove, __rp_packKeep and __rp_packState
-// (txiki's hosts).
+// __rp_packRefusals, __rp_packLoadNow, __rp_packInstall, __rp_packRemove, __rp_packKeep, __rp_packState and
+// __rp_packTableRevision (txiki's hosts).
 void installGlobals(JSContext* ctx, const rp_js_module* contracts, std::size_t count, bool refusals) {
     JSValue global = JS_GetGlobalObject(ctx);
     JSValue mark = JS_GetPropertyStr(ctx, global, kContracts);
@@ -384,6 +391,8 @@ void installGlobals(JSContext* ctx, const rp_js_module* contracts, std::size_t c
                                       JS_NewCFunction(ctx, packKeep, "__rp_packKeep", 1), 0);
             JS_DefinePropertyValueStr(ctx, global, "__rp_packState",
                                       JS_NewCFunction(ctx, packState, "__rp_packState", 0), 0);
+            JS_DefinePropertyValueStr(ctx, global, "__rp_packTableRevision",
+                                      JS_NewCFunction(ctx, packTableRevision, "__rp_packTableRevision", 0), 0);
         }
     }
     JS_FreeValue(ctx, global);

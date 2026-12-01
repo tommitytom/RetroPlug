@@ -1,6 +1,8 @@
 #pragma once
 
+#include <atomic>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -104,6 +106,12 @@ public:
     // second library in this process (openedFrom_), so a new version of it waits for the next launch.
     bool                           libraryOpened(std::string_view id) const;
 
+    // How many times the table has moved: every pack it loaded and every refusal it recorded (a launch's, a live
+    // load's, an install's, a TS loader's report through recordRefusal). A plugin instance's control plane catches up
+    // when the table is past what it last caught up to (PackFollowers, docs/downloadable-packs-m5d-design.md section
+    // 1). A folder loaded already answers its load and does not move it. Any thread may read it.
+    std::uint64_t revision() const { return revision_.load(std::memory_order_acquire); }
+
 private:
     PackLoad loadLocked(const PackCandidate& offered);
     PackLoad refuse(const PackCandidate& candidate, std::string id, std::string reason,
@@ -114,6 +122,7 @@ private:
     mutable std::mutex                       mutex_;
     std::vector<std::unique_ptr<LoadedPack>> packs_;
     std::vector<PackRefusal>                 refusals_;
+    std::atomic<std::uint64_t>               revision_{0};  // moved under mutex_, read without it
     ProtocolTrial                            protocolTrial_;
     KindsTrial                               kindsTrial_;
     // Every script half this table compiled, loaded or refused: the MicroQuickJS host keeps a pointer to each one it

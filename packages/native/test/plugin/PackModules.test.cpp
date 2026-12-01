@@ -178,6 +178,16 @@ TEST_CASE("a live load answers the pack it loaded, or why it refused", "[pack-mo
     CHECK(readString(rt, "globalThis.__rp_packRefusals()").find("\"needsUpdate\":false") != std::string::npos);
 }
 
+TEST_CASE("every context answers the table's revision", "[pack-modules]") {
+    PackTable table;
+    Runtime rt;
+    REQUIRE(rp::host::registerSharedModules(rt.ctx(), rp_fx_modules, rp_fx_modules_count).empty());
+    rp::host::installPackLoader(rt.ctx(), table, rp_fx_modules, rp_fx_modules_count);
+    CHECK(readString(rt, "globalThis.__rp_packTableRevision()") == "0");
+    REQUIRE(table.load(fixture("pmgood")));
+    CHECK(readString(rt, "globalThis.__rp_packTableRevision()") == "1");
+}
+
 TEST_CASE("a runtime freed with a pack half still pending frees cleanly", "[pack-modules]") {
     PackTable table;
     REQUIRE(table.load(fixture("pmpending")));

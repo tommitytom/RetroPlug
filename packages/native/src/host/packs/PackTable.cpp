@@ -162,6 +162,7 @@ void PackTable::setKindsTrial(KindsTrial trial) {
 void PackTable::recordRefusal(PackRefusal refusal) {
     std::lock_guard<std::mutex> hold(mutex_);
     refusals_.push_back(std::move(refusal));
+    revision_.fetch_add(1, std::memory_order_acq_rel);
 }
 
 LoadReport PackTable::loadAll(const std::vector<PackCandidate>& candidates) {
@@ -261,6 +262,7 @@ PackLoad PackTable::refuse(const PackCandidate& candidate, std::string id, std::
     // One hold per folder, however often a load of it is retried and refused.
     if (hold) folderHolds_.emplace(canonicalOr(candidate.dir), std::move(hold));
     refusals_.push_back({id, candidate.dir, reason, needsUpdate});
+    revision_.fetch_add(1, std::memory_order_acq_rel);
     return PackLoad{nullptr, std::move(reason)};
 }
 
@@ -523,6 +525,7 @@ PackLoad PackTable::loadLocked(const PackCandidate& offered) {
     loaded->lock = std::move(hold);
     loaded->manifest = std::move(*manifest);
     packs_.push_back(std::move(loaded));
+    revision_.fetch_add(1, std::memory_order_acq_rel);
     return PackLoad{packs_.back().get(), {}};
 }
 

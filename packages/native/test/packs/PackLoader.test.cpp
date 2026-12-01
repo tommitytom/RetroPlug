@@ -99,6 +99,20 @@ bool libraryIsOpen(const std::filesystem::path& file) {
 
 }  // namespace
 
+TEST_CASE("the table's revision moves on every load and every refusal, and not on a folder loaded already",
+          "[packs-loader]") {
+    PackTable table(rp::graph::productPackages());
+    CHECK(table.revision() == 0);
+    REQUIRE(table.load(fixture("packfixture")));
+    CHECK(table.revision() == 1);
+    REQUIRE(table.load(fixture("packfixture")));  // the same folder answers the same load and records nothing
+    CHECK(table.revision() == 1);
+    CHECK_FALSE(table.load(std::filesystem::path("/no/such/pack/1.0.0")));
+    CHECK(table.revision() == 2);
+    table.recordRefusal({"revfix", {}, "pack revfix is refused: a test"});
+    CHECK(table.revision() == 3);
+}
+
 TEST_CASE("the fixture pack loads from its staged folder, once", "[packs-loader]") {
     PackTable table(rp::graph::productPackages());
     const PackLoad load = table.load(fixture("packfixture"));
