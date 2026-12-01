@@ -35,7 +35,7 @@ const listing: PackListing = {
 };
 
 test("a pack row's label, status, warning, details and actions", () => {
-  const page = packSettingsPage(listing, []);
+  const page = packSettingsPage(listing, ["/work/dev/1.0.0"]);
   expect(page.packs.map((p) => [p.label, p.warn, p.canRemove, p.canKeep])).toEqual([
     ["Mesen 0.1.0 - loaded", false, true, false],
     ["BlipToaster 0.1.0 - update at next launch", true, true, false],
@@ -67,7 +67,8 @@ test("a saved folder is matched to its loaded pack or its refusal by folder, els
     "Folder: /work/broken/1.0.0", "Pack: broken", "Status: refused", "Reason: pack broken has no library",
   ]);
   expect(page.development[2].details).toEqual([
-    "Folder: /work/new/1.0.0", "Pack: (unknown)", "Status: not loaded", "Reason: added since this launch",
+    "Folder: /work/new/1.0.0", "Pack: (unknown)", "Status: not loaded",
+    "Reason: added since this launch, or not matched to a loaded folder",
   ]);
 });
 
@@ -103,7 +104,7 @@ test("the notices an install and a folder load raise", () => {
 test("a development row's installed copy waiting on the next launch does not change its own status", () => {
   const dev = { id: "dev", name: "Dev", version: "1.0.0", origin: "development", status: "loaded", dir: "/w/dev/1.0.0",
     installed: "0.9.0" } as const;
-  const page = packSettingsPage({ rows: [{ ...dev, remove: true }, { ...dev, pending: "0.9.1" }] }, []);
+  const page = packSettingsPage({ rows: [{ ...dev, remove: true }, { ...dev, pending: "0.9.1" }] }, ["/w/dev/1.0.0"]);
   expect(page.packs.map((p) => [p.label, p.warn, p.canRemove, p.canKeep])).toEqual([
     ["Dev 1.0.0 - loaded", false, false, true],
     ["Dev 1.0.0 - loaded", false, true, false],
@@ -116,4 +117,17 @@ test("a development row's installed copy waiting on the next launch does not cha
     "Status: loaded", "Version: 1.0.0", "From: development folder /w/dev/1.0.0",
     "Installed: 0.9.0, behind this development folder (0.9.1 at next launch)",
   ]);
+});
+
+test("a development pack whose folder is not on the saved list says so", () => {
+  const page = packSettingsPage(listing, ["/work/other/1.0.0"]);
+  const note = "Next launch: not on the Development Packs list";
+  const dev = page.packs.filter((r) => r.details.some((d) => d.startsWith("From: development folder")));
+  expect(dev.length > 0).toBe(true);
+  expect(dev.every((r) => r.details.includes(note))).toBe(true);
+  const saved = packSettingsPage(listing, ["/work/dev/1.0.0/"]);
+  const row = saved.packs.find((r) => r.details.includes("From: development folder /work/dev/1.0.0"));
+  expect(row !== undefined && !row.details.includes(note)).toBe(true);
+  const installed = page.packs.filter((r) => r.details.includes("From: installed"));
+  expect(installed.some((r) => r.details.includes(note))).toBe(false);
 });

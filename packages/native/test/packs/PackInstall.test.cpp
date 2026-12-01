@@ -293,7 +293,9 @@ TEST_CASE("the keep hook answers JSON, and the state hook carries each loaded pa
     const std::string file = archiveOf(tmp, "instfix", "1.0.0").generic_string();
     REQUIRE_THAT(call("__rp_packInstall('" + file + "')"), ContainsSubstring(R"("takesEffect":"now")"));
     CHECK_THAT(call("__rp_packState()"),
-               ContainsSubstring(R"("overridesInstalled":false,"license":"MIT","source":"packages/native/test/packs"})"));
+               ContainsSubstring(
+                   R"("overridesInstalled":false,"license":"MIT",)"
+                   R"("source":"packages/native/test/packs"})"));
     CHECK(call("__rp_packKeep('instfix')") == R"({"refused":"pack instfix is not marked for removal"})");
     CHECK(call("__rp_packRemove('instfix')") == R"({"removed":"instfix"})");
     CHECK(call("__rp_packKeep('instfix')") == R"({"kept":"instfix"})");

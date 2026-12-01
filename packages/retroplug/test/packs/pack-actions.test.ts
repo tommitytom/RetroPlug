@@ -146,7 +146,7 @@ test("a finished install or folder add makes the listing read again", async () =
   state.stop();
 });
 
-test("a contributions commit (another instance's live load) makes the listing read again", () => {
+test("a contributions commit (a live load that sets no pack status) makes the listing read again", () => {
   const state = countingState();
   forgetPackListing();
   currentPackListing();

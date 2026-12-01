@@ -146,7 +146,8 @@ TEST_CASE("the refusal list carries each refusal's reason, its folder, the folde
     REQUIRE(rp::host::registerSharedModules(rt.ctx(), rp_fx_modules, rp_fx_modules_count).empty());
     rp::host::installPackLoader(rt.ctx(), table, rp_fx_modules, rp_fx_modules_count);
     CHECK(readString(rt, "globalThis.__rp_packRefusals()") ==
-          R"([{"id":"pmold","reason":"pack pmold is built for API level 1","dir":"/packs/pmold/1.2.0","version":"1.2.0",)"
+          R"([{"id":"pmold","reason":"pack pmold is built for API level 1","dir":"/packs/pmold/1.2.0",)"
+          R"("version":"1.2.0",)"
           R"("needsUpdate":true},)"
           R"({"id":"pmplain","reason":"pack pmplain has no library","dir":"/dev/pmplain","needsUpdate":false}])");
 }

@@ -37,8 +37,9 @@ let cache: { readonly key: string; readonly listing: PackListing } | null = null
 let epoch = 0;
 const listeners = new Set<() => void>();
 
-/** The listing Settings > Packs draws: read again once the packs' status moved, a contributions commit landed (another
- *  instance's live load) or forgetPackListing was called. */
+/** The listing Settings > Packs draws: read again once the packs' status moved, a contributions commit landed (a live
+ *  load in this module set that sets no pack status, such as the bridge's `__rp_loadPackNow`) or forgetPackListing was
+ *  called. */
 export function currentPackListing(): PackListing {
   const key = `${packStatusRevision()}:${contributionsVersion()}`;
   if (!cache || cache.key !== key) cache = { key, listing: packListing() };

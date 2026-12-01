@@ -2356,7 +2356,8 @@ What each task's review changed, and where the code differs from this text:
 - **The page re-reads its listing when it opens.** Opening Packs only changes Menu's own state, so App did not
   re-render and the page could be stale. `forgetPackListing` now bumps a listing epoch with listeners
   (`ui/app/packActions.ts`), App re-renders on that and on the pack status revision (`ui/app/usePackStatus.ts`), and the
-  cache is keyed on `packStatusRevision` and `contributionsVersion` (another instance's live load invalidates it).
+  cache is keyed on `packStatusRevision` and `contributionsVersion` (a live load in this module set that commits without
+  a status change, the bridge's `__rp_loadPackNow` or the CLI SDK's `loadPackNow`, invalidates it).
 - **Notices wait behind a prompt.** A notice raised while a relink, song or confirm prompt is up could overwrite it
   without its cleanup; `offerNotice` (pure, tested, `ui/app/projectModals.ts`) decides inside `setPending`'s updater and
   held notices queue, shown one per close (dropped if the editor unmounts).

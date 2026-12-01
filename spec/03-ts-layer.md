@@ -561,7 +561,8 @@ focus.
     symlinks), and a development row keeps its own status; its installed copy's next launch is on its "Installed:" line.
   - [`packActions.ts`](../packages/retroplug/ui/app/packActions.ts) runs `installPack`, `loadPackNow`, `removePack` and
     `keepPack` and answers each through a notice. It caches the listing keyed on `packStatusRevision` and
-    `contributionsVersion` (another instance's live load invalidates it); opening the row calls `forgetPackListing`,
+    `contributionsVersion` (a live load in this module set that commits without a status change, the bridge's
+    `__rp_loadPackNow` or the CLI SDK's `loadPackNow`, invalidates it); opening the row calls `forgetPackListing`,
     which bumps a listing epoch and tells listeners, and `App` re-renders on that and on the status revision
     ([`usePackStatus.ts`](../packages/retroplug/ui/app/usePackStatus.ts)), so the page reads state.json when it opens.
   - `packsMenu.ts` builds the items from the page and the actions. The folder list is

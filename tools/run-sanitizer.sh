@@ -32,6 +32,7 @@ cd "$repo"
 packs_scratch="$(mktemp -d)"
 trap 'rm -rf "$packs_scratch"' EXIT
 export RETROPLUG_PACKS_DIR="$packs_scratch/packs" RETROPLUG_PACKS_CACHE_DIR="$packs_scratch/packs-cache"
+export RETROPLUG_USER_CONFIG_DIR="$packs_scratch/config"
 unset RETROPLUG_PACK_PATH
 
 slugs=("dsp-threaded" "dsp-lifecycle")

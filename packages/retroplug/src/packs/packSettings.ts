@@ -89,7 +89,7 @@ function statusWord(row: PackRow): PackStatusWord {
   return row.status;
 }
 
-function packRow(row: PackRow): PackSettingsRow {
+function packRow(row: PackRow, saved: ReadonlySet<string>): PackSettingsRow {
   const status = statusWord(row);
   const title = [row.name ?? row.id, row.version].filter((s) => s !== undefined && s !== "").join(" ");
   const details: string[] = [`Status: ${row.status}`];
@@ -103,6 +103,9 @@ function packRow(row: PackRow): PackSettingsRow {
   if (row.installed) {
     const next = row.remove ? " (removed at next launch)" : row.pending ? ` (${row.pending} at next launch)` : "";
     details.push(`Installed: ${row.installed}, behind this development folder${next}`);
+  }
+  if (row.origin === "development" && row.dir !== undefined && !saved.has(folderKey(row.dir))) {
+    details.push("Next launch: not on the Development Packs list");
   }
   if (row.origin === "installed") {
     if (row.pending) details.push(`Next launch: ${row.pending}`);
@@ -128,7 +131,9 @@ function developmentRow(folder: string, listing: PackListing): DevelopmentRow {
   const status: DevelopmentRow["status"] = row
     ? row.status === "loaded" ? "loaded" : row.status === "refused" ? "refused" : "not loaded"
     : refusal ? "refused" : "not loaded";
-  const reason = row ? row.reason : refusal ? refusal.reason : "added since this launch";
+  const reason = row
+    ? row.reason
+    : refusal ? refusal.reason : "added since this launch, or not matched to a loaded folder";
   return {
     folder,
     label: `${shortenMiddle(folder, FOLDER_LABEL_WIDTH)} - ${status}`,
@@ -144,7 +149,7 @@ function developmentRow(folder: string, listing: PackListing): DevelopmentRow {
 /** The page: every listing row, then every saved folder in the order saved. */
 export function packSettingsPage(listing: PackListing, development: readonly string[]): PackSettingsPage {
   return {
-    packs: listing.rows.map(packRow),
+    packs: listing.rows.map((r) => packRow(r, new Set(development.map(folderKey)))),
     development: development.map((folder) => developmentRow(folder, listing)),
     ...(listing.state !== undefined ? { warning: listing.state } : {}),
   };

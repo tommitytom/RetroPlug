@@ -1,5 +1,5 @@
 // The live load (docs/downloadable-packs-m3-design.md section 7): one development pack folder loaded now, a development
-// and test hook that Settings > Packs (M4b) is to call (`pack install` reaches finishLiveLoad through its own hook).
+// and test hook that Settings > Packs' Add Folder... calls (`pack install` reaches finishLiveLoad through its hook).
 // Native loads the folder into the process's table (__rp_packLoadNow: PackTable::load, every Engine registering it at
 // its next setGraph, a kinds half waiting for the next launch as M2f decided); on a load this module set's loader runs
 // again with the builders it has loaded with, which loads only the new pack's halves, and the registry commit

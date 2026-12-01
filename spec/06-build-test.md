@@ -191,10 +191,11 @@ bare-runtime case (the device-pack test slug is `graph/device-pack`), lives in `
 `SharedModules.cpp` itself.
 
 **Tests never read the user's packs.** Every runner that starts a host binary sets `RETROPLUG_PACKS_DIR` to an empty
-scratch folder and clears `RETROPLUG_PACK_PATH`, unless the test names the packs it loads: a UI test of packs lists them
-in `run-ui-tests.mjs`'s `PACK_TESTS` (`packs-ts-fixture.test.ts`), and the CLI's packs checks are
-`tools/run-cli-ts-tests.sh`'s sections 8 and 10. The guard judges a pack module's static and dynamic imports, not code
-it evaluates through `eval` or `new Function`.
+scratch folder, clears `RETROPLUG_PACK_PATH` and points `RETROPLUG_USER_CONFIG_DIR` at a scratch folder (so
+config.json's `packs.development`, the saved Development packs, is not the developer's), unless the test names the
+packs it loads: a UI test of packs lists them in `run-ui-tests.mjs`'s `PACK_TESTS` (`packs-ts-fixture.test.ts`), and
+the CLI's packs checks are `tools/run-cli-ts-tests.sh`'s sections 8 and 10. The guard judges a pack module's static and
+dynamic imports, not code it evaluates through `eval` or `new Function`.
 
 ### The pack archive
 

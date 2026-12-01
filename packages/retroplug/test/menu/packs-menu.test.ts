@@ -75,7 +75,7 @@ test("a pack row opens to its details, a warning row is warned, and each action 
             { id: "set-packs-dev-0-d0", label: "Folder: /w/pb/1.0.0" },
             { id: "set-packs-dev-0-d1", label: "Pack: (unknown)" },
             { id: "set-packs-dev-0-d2", label: "Status: not loaded" },
-            { id: "set-packs-dev-0-d3", label: "Reason: added since this launch" },
+            { id: "set-packs-dev-0-d3", label: "Reason: added since this launch, or not matched to a loaded folder" },
             { id: "set-packs-dev-0-remove", label: "Remove from List" },
           ],
         },
