@@ -32,6 +32,8 @@ test("the listing table", () => {
       { id: "dev", version: "1.0.0", origin: "development", status: "refused", reason: "pack dev has no library" },
       { id: "gone", version: "2.0.0", origin: "installed", status: "loaded", remove: true },
       { id: "over", version: "1.0.0", origin: "development", status: "loaded", installed: "2.0.0" },
+      { id: "both", version: "1.0.0", origin: "development", status: "loaded", overridesInstalled: true,
+        installed: "2.0.0" },
     ],
     state: "state.json: newer",
   })).toBe([
@@ -40,6 +42,7 @@ test("the listing table", () => {
     "dev    1.0.0    development  refused  pack dev has no library",
     "gone   2.0.0    installed    loaded   removed at the next launch",
     "over   1.0.0    development  loaded   installed 2.0.0 waits behind it",
+    "both   1.0.0    development  loaded   overrides the installed one",
     "warning: state.json: newer",
   ].join("\n"));
 });

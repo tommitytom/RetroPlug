@@ -43,7 +43,7 @@ const noteOf = (row: PackRow): string => {
   const notes: string[] = [];
   if (row.status === "refused" && row.reason) notes.push(row.reason);
   if (row.overridesInstalled) notes.push("overrides the installed one");
-  if (row.installed) notes.push(`installed ${row.installed} waits behind it`);
+  if (row.installed && !row.overridesInstalled) notes.push(`installed ${row.installed} waits behind it`);
   if (row.pending) notes.push(`${row.pending} at the next launch`);
   if (row.remove) notes.push("removed at the next launch");
   return notes.join("; ");

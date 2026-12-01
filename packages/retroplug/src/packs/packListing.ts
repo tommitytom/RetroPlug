@@ -1,8 +1,8 @@
 // The pack listing (docs/downloadable-packs-m4a-design.md section 3): one row per pack id, which `pack list` prints
-// and Settings > Packs draws
-// (`src/packs/packSettings.ts`). Read from the host's pack state (__rp_packState: state.json's entries and every
-// pack the process's table loaded), the native table's refusals and this module set's TS and Engine refusals
-// (packStatus). A pack refused once per context collapses to one row, since rows are keyed by id.
+// and Settings > Packs draws (`src/packs/packSettings.ts`). Read from the host's pack state (__rp_packState:
+// state.json's entries and every pack the process's table loaded), the native table's refusals and this module set's
+// TS and Engine refusals (packStatus). A pack refused once per context collapses to one row, since rows are keyed by
+// id.
 import { nativeRefusalList, type NativeRefusal } from "./refusals";
 import { packStatus } from "./loadPacks";
 

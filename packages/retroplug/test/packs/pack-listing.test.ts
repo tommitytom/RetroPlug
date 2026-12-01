@@ -2,7 +2,7 @@
 // pack id, loaded ones first in load order, then installed ones this process did not load, then refused development
 // folders.
 import { test, expect } from "@retroplug/testing";
-import { forgetNativeRefusals } from "../../src/packs/refusals";
+import { forgetNativeRefusals, nativeRefusalList, nativeRefusals, packStatusChanged } from "../../src/packs/refusals";
 import { listingOf, packListing } from "../../src/packs/packListing";
 
 const loaded = (id: string, origin: "installed" | "development", extra: Record<string, unknown> = {}) => ({
@@ -97,7 +97,7 @@ test("the listing carries a native refusal of an installed pack", () => {
   forgetNativeRefusals();
 });
 
-test("a loaded row carries its folder, its licence and source, and an installed version behind a development one", () => {
+test("a loaded row carries its folder, its licence and source, and an installed version behind it", () => {
   const rows = listingOf(
     { installed: [{ id: "a", active: "2.0.0" }],
       loaded: [loaded("a", "development", { license: "MIT", source: "https://example.org/a" }),
@@ -127,6 +127,33 @@ test("a refused development folder's row carries its folder, and the listing eve
     { dir: "/work/dev/1.0.0", id: "dev", reason: "pack dev has no library" },
     { dir: "/work/dev2/1.0.0", id: "dev", reason: "a second folder of dev is refused" },
   ]);
+  delete g.__rp_packState;
+  delete g.__rp_packRefusals;
+  forgetNativeRefusals();
+});
+
+test("a refusal list that is not a list reads as none, and the listing does not throw", () => {
+  const g = globalThis as Record<string, unknown>;
+  g.__rp_packState = () => JSON.stringify({ installed: [], loaded: [] });
+  g.__rp_packRefusals = () => "{}";
+  forgetNativeRefusals();
+  expect(nativeRefusals().size).toBe(0);
+  expect(nativeRefusalList()).toEqual([]);
+  expect(packListing()).toEqual({ rows: [] });
+  delete g.__rp_packState;
+  delete g.__rp_packRefusals;
+  forgetNativeRefusals();
+});
+
+test("a status change reads the refused folders again", () => {
+  const g = globalThis as Record<string, unknown>;
+  g.__rp_packState = () => JSON.stringify({ installed: [], loaded: [] });
+  g.__rp_packRefusals = () => JSON.stringify([{ id: "d", reason: "first", dir: "/w/d/1.0.0" }]);
+  forgetNativeRefusals();
+  expect(packListing().folders).toEqual([{ dir: "/w/d/1.0.0", id: "d", reason: "first" }]);
+  g.__rp_packRefusals = () => JSON.stringify([{ id: "d", reason: "second", dir: "/w/d/1.0.0" }]);
+  packStatusChanged();
+  expect(packListing().folders).toEqual([{ dir: "/w/d/1.0.0", id: "d", reason: "second" }]);
   delete g.__rp_packState;
   delete g.__rp_packRefusals;
   forgetNativeRefusals();

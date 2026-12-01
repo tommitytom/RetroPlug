@@ -32,9 +32,13 @@ function readNative(): Map<string, NativeRefusal> {
     const hook = (globalThis as RefusalHooks).__rp_packRefusals;
     if (hook) {
       try {
-        nativeList = JSON.parse(hook()) as NativeRefusal[];
-        for (const r of nativeList) native.set(r.id, r);
+        const list: unknown = JSON.parse(hook());
+        if (!Array.isArray(list)) throw new Error("the answer is not a list");
+        for (const r of list as NativeRefusal[]) native.set(r.id, r);
+        nativeList = list as NativeRefusal[];
       } catch (e) {
+        native = new Map();
+        nativeList = [];
         console.warn(`[packs] the host's refusal list did not read: ${e instanceof Error ? e.message : String(e)}`);
       }
     }

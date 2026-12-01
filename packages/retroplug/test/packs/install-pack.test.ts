@@ -122,6 +122,9 @@ test("a keep answers the hook's answer, tells the status listeners and moves the
   g.__rp_packKeep = () => JSON.stringify({ refused: "pack zz is not marked for removal" });
   expect(keepPack("zz")).toEqual({ refused: "pack zz is not marked for removal" });
   expect(told).toBe(1);
+  expect(packStatusRevision()).toBe(before + 1);
+  g.__rp_packKeep = () => "not json";
+  expect((keepPack("x") as { refused: string }).refused.startsWith("the host's keep failed: ")).toBe(true);
   g.__rp_packKeep = () => {
     throw new Error("locked");
   };
