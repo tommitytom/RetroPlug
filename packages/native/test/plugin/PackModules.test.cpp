@@ -8,6 +8,7 @@
 #include "dpfjs/host/TjsHostRuntime.hpp"
 #include "host/js/PackModules.hpp"
 #include "host/js/SharedModules.hpp"
+#include "host/packs/PackFollowers.hpp"
 #include "host/packs/PackTable.hpp"
 #include "quickjs.h"
 
@@ -297,4 +298,70 @@ TEST_CASE("on a bare runtime a pack's half loads by name, held to the same guard
     JS_FreeValue(rt.ctx, g);
     // A half left pending when the runtime goes: freed without a fault (the destructor collects first).
     rt.importResult("pack:pmpending/app");
+}
+
+namespace {
+
+// A control plane's catch-up in miniature: import every loaded pack's app half this context has not, then say so.
+constexpr const char* kCatchUp = R"js(
+globalThis.__caughtUp = true;
+globalThis.__seen = "";
+globalThis.__rp_packCatchUp = () => {
+  globalThis.__caughtUp = false;
+  const ids = JSON.parse(globalThis.__rp_packList()).filter((p) => p.halves.includes("app")).map((p) => p.id);
+  Promise.all(ids.map((id) => import("pack:" + id + "/app"))).then(() => {
+    globalThis.__seen = ids.join(",");
+    globalThis.__caughtUp = true;
+  });
+};
+)js";
+
+rp::host::packs::PackFollower followerOf(Runtime& rt, int* finished) {
+    rp::host::packs::PackFollower f;
+    f.start = [&rt] { evalModule(rt, "globalThis.__rp_packCatchUp();"); };
+    f.settled = [&rt] { return readString(rt, "globalThis.__caughtUp") == "true"; };
+    f.pump = [&rt] { rt.host.pump(); };
+    f.finished = [finished] { ++*finished; };
+    return f;
+}
+
+}  // namespace
+
+TEST_CASE("a live load in one context reaches another through the followers, once", "[pack-modules][pack-followers]") {
+    PackTable table;
+    Runtime a;
+    Runtime b;
+    for (Runtime* rt : {&a, &b}) {
+        REQUIRE(rp::host::registerSharedModules(rt->ctx(), rp_fx_modules, rp_fx_modules_count).empty());
+        rp::host::installPackLoader(rt->ctx(), table, rp_fx_modules, rp_fx_modules_count);
+        evalModule(*rt, kCatchUp);
+    }
+    rp::host::packs::PackFollowers followers;
+    int finishedA = 0;
+    int finishedB = 0;
+    followers.add(followerOf(a, &finishedA), table.revision());
+    const auto idB = followers.add(followerOf(b, &finishedB), table.revision());
+
+    // A loads a pack live, as an editor's Settings would; B's context has not heard of it.
+    const std::string good = fixture("pmgood").generic_string();
+    CHECK(readString(a, "globalThis.__rp_packLoadNow(" + quoted(good) + ")") == R"({"loaded":"pmgood"})");
+    CHECK(readString(b, "globalThis.__seen") == "");
+
+    // The passes an editor's idle would run, until both are caught up.
+    for (int i = 0; i < 1000 && followers.drive(table.revision()) > 0; ++i) {}
+    CHECK(followers.idle(table.revision()));
+    CHECK(readString(b, "globalThis.__seen") == "pmgood");
+    CHECK(finishedA == 1);
+    CHECK(finishedB == 1);
+
+    // Caught up: another pass starts nothing.
+    CHECK(followers.drive(table.revision()) == 0);
+    CHECK(finishedB == 1);
+
+    // A refusal moves the table too, so the followers hear of it.
+    CHECK(readString(a, "globalThis.__rp_packLoadNow('/no/such/pack/1.0.0')").rfind(R"({"refused":")", 0) == 0);
+    for (int i = 0; i < 1000 && followers.drive(table.revision()) > 0; ++i) {}
+    CHECK(finishedB == 2);
+    followers.remove(idB);
+    CHECK(followers.size() == 1);
 }
