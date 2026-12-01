@@ -98,6 +98,8 @@ add_library(retroplug-packs STATIC
     src/host/packs/PackInstall.cpp
     # Settings > Packs' saved Development packs, read out of config.json's text (docs/downloadable-packs-m4b-plan.md)
     src/host/packs/DevelopmentPacks.cpp
+    # the contexts that follow the table's live loads: every plugin instance (docs/downloadable-packs-m5d-plan.md)
+    src/host/packs/PackFollowers.cpp
     src/host/packs/FileLock.cpp
     src/host/packs/NativeLibrary.cpp
     src/host/packs/PackTable.cpp
