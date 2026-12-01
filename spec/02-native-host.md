@@ -1527,21 +1527,35 @@ refused (with no `state.json`, nothing is created), and for a development pack t
 it came from.
 
 **The hooks.** A txiki host (the plugin's control plane, the CLI, the pack hosts; not the bare render runtime) defines
-`__rp_packInstall(file)`, `__rp_packRemove(id)` and `__rp_packState()` beside the hooks above
+`__rp_packInstall(file)`, `__rp_packRemove(id)`, `__rp_packKeep(id)` and `__rp_packState()` beside the hooks above
 ([PackLoaderCore.cpp](../packages/native/src/host/js/PackLoaderCore.cpp)); each answers a JSON string and turns any C++
 exception into `{"refused": ...}`, so none unwinds through QuickJS. `__rp_packInstall` answers `{ id, version, dir,
 takesEffect: "now", load: { loaded } | { refused } }`, `{ id, version, dir, takesEffect: "restart", loadedVersion? }` or
 `{ refused }`; a Now install loads into the table inside the hook and TS then loads the halves (`installPack`,
-`src/packs/installPack.ts`, through `finishLiveLoad`). `__rp_packRemove` answers `{ removed }` or `{ refused }`.
+`src/packs/installPack.ts`, through `finishLiveLoad`). `__rp_packRemove` answers `{ removed }` or `{ refused }`, and
+`__rp_packKeep(id)` `{ kept }` or `{ refused }`.
 `__rp_packState` answers `state.json`'s entries (`installed`), every pack the table loaded, native-only ones included
-(`loaded`: id, name, version, folder, origin, `overridesInstalled`) and, when `state.json` does not read, `refused`;
+(`loaded`: id, name, version, folder, origin, `overridesInstalled`, `license`, `source`) and, when `state.json` does not
+read, `refused`;
 `packListing` (`src/packs/packListing.ts`) joins it with the native, TS and Engine refusals into one row per id, which
-`pack list` prints.
+`pack list` prints and Settings > Packs draws ([03](03-ts-layer.md#the-menu---screensmenu)). `__rp_packRefusals` carries
+each refusal's `dir`, so the listing can say which folder a development pack was refused from. A refused folder is named
+by its pack id (`packFolderId`, `PackDirs`: the folder above a version folder, else the folder itself) in the table and
+in discovery alike, so a development folder whose `pack.json` does not read is no longer named by a bare version.
+
+**Keep.** `keepPack` (`PackInstall`) cancels an id's removal at the next launch (`{ kept }`). It does not restore the
+pending version the remove cleared, and like `removePack` it answers "not installed" when `state.json` cannot be looked
+for. Every launch settles (deletes what `state.json` marked removed), so a keep reaches a removal only in a process that
+has not launched since the mark; the CLI therefore has none.
 
 **The launch load.** `ensureLaunchPacks(devDirs)` takes the development folders a host names, ahead of
 `RETROPLUG_PACK_PATH`'s, so an explicit choice wins; only the first call's list is used. The CLI passes its `--pack`
-folders ([09](09-cli-debugging.md#the-pack-command-and---pack)), and Settings > Packs' Development packs will feed it
-(M4b).
+folders ([09](09-cli-debugging.md#the-pack-command-and---pack)). The app hosts (the plugin's DSP and UI halves, the SDL
+standalone, the UI harness) call `ensureAppLaunchPacks()` (`ProcessPacks`) instead, which passes
+`settingsDevelopmentPacks()`: config.json's `packs.development`, read by `developmentPacksFrom`
+([DevelopmentPacks.cpp](../packages/native/src/host/packs/DevelopmentPacks.cpp): whatever the file's `schemaVersion`; an
+entry that is not an absolute path is skipped with a line on stderr). A read that throws is caught and reported, so a
+plugin constructor never unwinds. The CLI and the native test host do not read it.
 
 Refusals reach TS three ways, all read by `statusOf` (`src/packs/needs.ts`): the table's `PackTable::refusals()` through
 `__rp_packRefusals`, the TS loader's own, and each Engine's, which `RpcSetGraphResult.refusedPacks` carries on every

@@ -2350,11 +2350,32 @@ What the jobs exercise:
 
 ## After the reviews
 
-What each task's review changed, and where the code differs from this text, is filled in by Task 10.
+What each task's review changed, and where the code differs from this text:
+
+- **The pack-modules Catch2 cases** are in `retroplug-classid-test`, not `retroplug-plugin-test`.
+- **The page re-reads its listing when it opens.** Opening Packs only changes Menu's own state, so App did not
+  re-render and the page could be stale. `forgetPackListing` now bumps a listing epoch with listeners
+  (`ui/app/packActions.ts`), App re-renders on that and on the pack status revision (`ui/app/usePackStatus.ts`), and the
+  cache is keyed on `packStatusRevision` and `contributionsVersion` (another instance's live load invalidates it).
+- **Notices wait behind a prompt.** A notice raised while a relink, song or confirm prompt is up could overwrite it
+  without its cleanup; `offerNotice` (pure, tested, `ui/app/projectModals.ts`) decides inside `setPending`'s updater and
+  held notices queue, shown one per close (dropped if the editor unmounts).
+- **A development row keeps its own status**; its installed copy's next launch is on its "Installed:" line.
+- **`folderKey`** handles `..` at a root and a UNC prefix.
+- **Native:** `packFolderId` (`PackDirs`) names a refused development folder by its pack id for the table
+  (`PackTable::refuse`) and for discovery, closing part of M4a's "refused under its folder's last segment" item.
+  `ensureAppLaunchPacks` catches a failed read of the saved list (it runs in a plugin constructor), and an earlier
+  `ensureLaunchPacks` call drops the saved list (documented).
+- **The CLI** prints `installed` only without `overridesInstalled`; a non-array refusal answer leaves both readers
+  empty; `keep`'s refused-revision and non-JSON answers are covered; a status change re-reads the folders.
+- **`addDevelopmentPack("")`** answers "unchanged"; the skip reason is JSON-quoted, not the raw text.
+- **Tests:** the override listing case carries `installed`; `leaves.test.ts`'s Settings order gained `set-packs`
+  and the recorded matrix grew by 35 blocks (additions only); the UI runner's filter is a prefix; the Missing Packs
+  case also checks no notice returns after OK; the CLI harness checks the CLI loads no saved Development pack.
 
 ## Design questions this plan found
 
-Expected, to confirm or drop in Task 10:
+Each holds against the code:
 
 - **A keep reaches a removal only in a process that has not launched since it was marked.** Every launch settles, so
   the CLI has no `keep`, and a remove made in the standalone is applied by any process launched afterwards (a CLI run
@@ -2372,3 +2393,7 @@ Expected, to confirm or drop in Task 10:
   watch on `state.json`).
 - **A Windows folder picker opens a file dialog**, so Add Folder... takes a picked `pack.json`'s folder.
 - **`packs` is written to `config.json` only while it lists a folder**, the one shell field that is not always written.
+- **The saved list dedupes by exact string**: `/a/b` and `/a/b/` are two entries (`UserConfigStore.addDevelopmentPack`),
+  though `folderKey` matches them to one loaded folder.
+- **`folderKey` keeps a leading `//` on POSIX**, which native's `lexically_normal` drops; a picker never produces one.
+- **`keepPack` and `removePack` answer "not installed"** when `state.json` cannot be looked for, not the read error.

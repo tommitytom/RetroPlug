@@ -249,7 +249,7 @@ pack is missing, refused for its API level, or waiting on an update).
 - **When the pack arrives** (installed live, or a development pack added), the project re-resolves: the placeholder
   systems are built from their kept config as a project load builds them, and the placeholder nodes become real nodes
   at the next graph change. **Built (M3):** the live-load hook is `loadPackNow`, which `pack install` calls (M4a) and
-  Settings > Packs is to (M4b); a development pack folder loads through it now, from the CLI SDK, the plugin's bridge
+  Settings > Packs does (M4b); a development pack folder loads through it now, from the CLI SDK, the plugin's bridge
   and the test hosts.
 - **A project-level notice** lists the missing packs; part 5 hangs the download offer on it.
 
@@ -259,13 +259,17 @@ launch), a development folder is added, and a `.rppack` is installed ("Install f
 
 **Install from a file is part 1's**, not part 4's: offline studios need it, it is how this repo's CI installs a pack,
 and part 4's downloader becomes fetch, verify, install. `retroplug-cli pack install <file.rppack>` and Settings unpack
-into `packs/<id>/<version>/` and load the pack live. **Built (M4a):** the CLI's `pack install`; Settings' half is M4b's.
+into `packs/<id>/<version>/` and load the pack live. **Built (M4a):** the CLI's `pack install`. **Built (M4b,
+[plan](downloadable-packs-m4b-plan.md)):** Settings' half: Install from File... calls `installPack`, a development
+folder added there calls `loadPackNow`, and Remove at Next Launch and Keep call `removePack` and `keepPack`.
 
 **The CLI.** `pack install <file>`, `pack list`, `pack remove <id>`, `--pack <dir>`; a pack's CLI tools appear as
 top-level commands, and one that collides with a built-in command is refused. **Built (M4a):** `pack install`,
 `pack list [--json]`, `pack remove` and the leading `--pack <dir>` pairs
-([spec/09](../spec/09-cli-debugging.md#the-pack-command-and---pack)). Settings > Packs and its Development packs list
-stay M4b's.
+([spec/09](../spec/09-cli-debugging.md#the-pack-command-and---pack)). **Built (M4b,
+[plan](downloadable-packs-m4b-plan.md)):** Settings > Packs, and its Development packs list (config.json's
+`packs.development`), which an app host's launch passes to `ensureAppLaunchPacks` as `ensureLaunchPacks`'s `devDirs`;
+the CLI loads none of it.
 
 ## 5. Tests
 

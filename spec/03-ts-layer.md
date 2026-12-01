@@ -552,6 +552,24 @@ focus.
   store, spent only when it displays. A project the control plane loaded before the editor mounted (a DAW session's
   state chunk) raises it when the editor opens. A control-plane load while the editor is already open (a DAW `setState`,
   `__rp_loadProjectPath`) raises none until the next editor open.
+- **Settings > Packs.** Settings' `Packs` row ([`packsMenu.ts`](../packages/retroplug/ui/screens/menu/packsMenu.ts)): a
+  submenu per pack (read-only detail rows, then Remove at Next Launch or Keep), Install from File..., and a Development
+  Packs submenu of the saved folders (each with Remove from List) and Add Folder.... Three files:
+  - [`packSettings.ts`](../packages/retroplug/src/packs/packSettings.ts) is the page model, pure: `packSettingsPage`
+    turns `packListing()` and `packs.development` into rows, and `installNotice` / `developmentNotice` spell every
+    answer. A development folder is matched to what the table loaded by `folderKey` (lexical: no case folding, no
+    symlinks), and a development row keeps its own status; its installed copy's next launch is on its "Installed:" line.
+  - [`packActions.ts`](../packages/retroplug/ui/app/packActions.ts) runs `installPack`, `loadPackNow`, `removePack` and
+    `keepPack` and answers each through a notice. It caches the listing keyed on `packStatusRevision` and
+    `contributionsVersion` (another instance's live load invalidates it); opening the row calls `forgetPackListing`,
+    which bumps a listing epoch and tells listeners, and `App` re-renders on that and on the status revision
+    ([`usePackStatus.ts`](../packages/retroplug/ui/app/usePackStatus.ts)), so the page reads state.json when it opens.
+  - `packsMenu.ts` builds the items from the page and the actions. The folder list is
+    `UserConfigStore.addDevelopmentPack` / `removeDevelopmentPack` (config.json's `packs.development`, which native
+    reads at an app host's launch), and a refused write is a "Not Saved" notice.
+  - **The notices.** A notice raised while a prompt (relink, song, confirm) is up waits in a queue and shows one per
+    close (`offerNotice`, [projectModals.ts](../packages/retroplug/ui/app/projectModals.ts)); the Missing Packs notice
+    offers an install from a file, with the same picker (File Dialogs honoured) as Settings'.
 - **The re-resolve.** `ProjectStore.followPacks()` makes a store the module set's live project (the plugin's control
   plane, the UI's own stores where none shares its, a CLI session via `bootSession`); a later call by another store
   takes over. A registry commit, or a move in the packs' status (a live load answered: `subscribePackStatus`), schedules
@@ -610,6 +628,7 @@ focus.
   Save / New / Recent) and any tracker submenu first, then the three settings submenus - a System submenu (SameBoy
   model/highpass/fastBoot cyclers, Save/Load State + SRAM, New SRAM, Reset) / Project / Settings - and closes with the
   per-instance group (Add / Duplicate / Replace / Remove / Link Group), which is therefore the bottom of the menu.
+  Settings holds a `Packs` row ([above](#placeholders-and-the-live-load)).
 - [`Menu.tsx`](../packages/retroplug/ui/screens/menu/Menu.tsx) is the keyboard-driven tree renderer. The focus highlight
   is React state driven **only** by explicit nav / click / rebuild - never by LVGL `onFocus` events - so there's nothing
   for stray focus events to corrupt. It flattens depth-first into open submenus and **re-keys the inner scrollable View

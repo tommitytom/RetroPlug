@@ -161,7 +161,9 @@ retroplug-cli pack remove <id>
 Exit codes: a usage error or a refusal is 1 (`pack install: ...` on stderr); an archive that installed and whose load
 was then refused is also 1, with the pack left installed and the line `<id> <version> installed` printed first. `pack
 list` exits 0 beside a refused pack. The tool runs in the dispatcher's own process after its launch load, and boots a
-session to do so, which a list alone does not need.
+session to do so, which a list alone does not need. It has no `keep`: every launch settles, so a removal is applied
+before a later process could cancel it (Settings > Packs' Keep reaches one only in a process that has not launched
+since), and it does not load Settings' Development packs (config.json's `packs.development`): only an app host's launch does.
 
 `--pack <dir>` is a leading pair: any number of them, before the command or session file and nowhere else, so a tool's
 own `--pack` is never read as one. Each folder is made absolute, put at the front of `RETROPLUG_PACK_PATH` before the
