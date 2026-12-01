@@ -143,6 +143,7 @@ test("a catch-up with the ui halves dropped runs no ui builder for a pack whose 
   await catchUpPacks(withoutUiHalves({ ui: () => (built++, []) }));
   expect(built).toBe(0);
   expect(packStatus().loaded["cu-c"]).toBe(undefined);
+  expect(packStatus().refused["cu-c"]).toBe(undefined);
   delete g.__rp_packList;
 });
 
