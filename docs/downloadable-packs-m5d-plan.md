@@ -1800,21 +1800,60 @@ What the jobs exercise:
 
 ## After the reviews
 
-(Filled in by Task 10.)
+What each task's review changed (the code as committed is the record; where it differs from the tasks above, it wins):
+- **Task 1** (the table's revision): a missing `<cstdint>` include in `PackLoaderCore.cpp` for the revision hook's cast.
+- **Task 2** (the follower registry): the cases could pass vacuously and were tightened; the busy count counts an entry
+  appended during a pass; `catchUp` answers true for an entry removed during its own catch-up; the dead-entry erase
+  moved into a `PassScope` RAII, so a throw still erases; a stepping guard stops a `finished` that calls back in from
+  re-entering its own entry.
+- **Task 3** (two real contexts): the case settles on a rejection, checks instance A's side, proves a removed follower
+  stays quiet, and its declarations were reordered.
+- **Task 4** (`catchUpPacks`): `__rp_packCatchUp(scope)` skips the `ui` and `views` halves unless the scope is
+  `"editor"` (another editor's pass has the wrong LVGL instance current); a catch-up that refused a pack beside one that
+  committed notifies the status; the run got a `.catch`; and the ui-halves case checks the pack was not refused, so it
+  cannot pass vacuously.
+- **Task 5** (the plugin follows): each editor mount runs `loadUiPacks()`, since a re-opened editor never loaded the
+  halves a catch-up skipped (the review found them never loading); `editorOpen` is atomic; a pass steps another
+  instance only while its editor is closed (`drive(revision, self)`, `PackFollower::editorOpen`), and `setState`
+  catches up only then. `retroplug-launchpad-test` failed once in a 16-job parallel `test:plugin` run and passed 15 of
+  15 alone; M5d touches no launchpad code.
+- **Task 6** (concurrent installs): the staging lock is unlinked while held on POSIX, so a crash leaves no lock file;
+  the forked case settles until the installers exit; the seam case is structural (the old window is unreachable from a
+  post-unpack seam); header order fixed.
+- **Task 7** (the sanitizer legs): the live-load audio test reads frames mid-play and checks the NES system on the
+  driver, not after it stopped; the runner's build hint names its build folder. TSAN and ASAN were clean, new legs
+  included. The file is `test-native/packless/live-load-audio.test.ts` (the design said `packs/`; fixed there).
+- **Task 8** (`retroplug-plugin-packs`): built by `_rp_dpf_plugin` in plugin.cmake on the `packs-plugin` product, which
+  kept the main plugin's targets; the product-registrations golden gained its row (additions only, re-indented to the
+  dump's four spaces, hence the large diff); the old Launchpad check on the static library never ran (an undefined
+  variable) and now does; the bundle targets are `EXCLUDE_FROM_ALL` (b2c6fd2f7), so the default build no longer touches
+  it. Both plugins share `DistrhoPluginInfo.h`, so Reaper must see only the packs bundle.
+- **Task 9** (the Reaper leg): numbering is monotonic and the probe reports `editor=`; the leg judges every instance
+  whose editor never opened; a missing folder is a SKIP; `leave()` runs first; the assert is lock-free. Red: instances
+  with `editor=0` stayed at `placeholders:1`; green: all caught up, peak 0.122. Reaper's cold scan leaves an instance
+  alive that also autoloads and must catch up.
 
 ## Design questions this plan found
 
-Expected, to confirm or drop against the code in Task 10:
-- An instance with its editor open catches up only from its own idle, so with two editors open each instance follows
-  on its own frame, not the loading editor's.
+Confirmed against the code, with what the review found added (each is also in spec/07's "Open from M5d"):
+- An instance with its editor open is stepped only by its own editor's idle (`PackFollower::editorOpen`), so with two
+  editors open each follows on its own frame, not the loading editor's. Confirmed.
 - A catch-up in flight when the last open editor closes waits for the next editor to open or for that instance's
-  `setState`: nothing else pumps an editor-less context.
-- A `setState` that times out its catch-up (`kHostReadyDeadline`) loads the project anyway, so a system on a pack
-  still loading opens as a placeholder and comes up at the next pass.
-- Each instance loads a pack's TS halves into its own context, so N instances pay a pack's script memory N times (as
-  M2e noted for protocol halves).
-- `reaper:two-instances-pack` judges instance 2's sound by its output peak during a realtime play, not a rendered
-  file; a host that plays offline only would need another judge.
-- The forked concurrent-install case does not run on Windows; the hold case does.
+  `setState`: nothing else pumps an editor-less context. Revised: an editor-less instance IS pumped by any other
+  editor's pass (that is the point of `drive`), so this holds only when no editor is open anywhere.
+- A `setState` that times out its catch-up (`kHostReadyDeadline`) loads the project anyway, so a system on a pack still
+  loading opens as a placeholder and comes up at the next pass. Confirmed.
+- Each instance loads a pack's TS halves into its own context, so N instances pay a pack's script memory N times (as M2e
+  noted for protocol halves). Confirmed.
+- `reaper:two-instances-pack` judges sound by its output peak during a realtime play, not a rendered file. Confirmed,
+  and it judges the `editor=0` instances (Reaper's cold scan leaves an extra one alive that must catch up too).
+- The forked concurrent-install case does not run on Windows; the hold case does. Confirmed.
 - A TS loader's refusal recorded in the table (`__rp_packRefused`) moves the revision, so every other instance runs a
-  catch-up that loads nothing and only moves its status.
+  catch-up that loads nothing and only moves its status. Confirmed.
+- Found by the reviews: an `editor`-scope catch-up in flight when that editor closes is finished by another editor's
+  pass, so a `ui` half that calls `lv_*` at module scope would hit the wrong LVGL instance (harmless unless a pack does).
+- Found by the reviews: the seam case is structural, not a race (the old `mkdir`-to-lock window is unreachable from a
+  post-unpack seam).
+- Found by the reviews: `retroplug-launchpad-test` failed once in a 16-job parallel `test:plugin` run and passed 15 of
+  15 alone; not diagnosed, no launchpad code changed.
+- Found by the reviews: the Reaper cold scan's extra live instance, and the two plugins sharing one VST3 and CLAP id.

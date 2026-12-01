@@ -292,20 +292,26 @@ project with a BlipToaster NES system, a Game Boy system and a system on a pack 
 the Game Boy running and the others placeholders, saves back to identical bytes, and comes alive as Mesen and
 BlipToaster load live; the pure, UI and plugin tiers cover the rest.
 
-**Each host.** The plugin: two instances in one process share one load (a `test:plugin` case), and a pack installed live
-reaches both. The standalone, DPF and SDL. The CLI: `pack install`, `list`, `remove`, `--pack`, a pack's tools as
-commands. The Node addon loads the same packs, its PCM matching QuickJS's as today. The web is unchanged: a build-time
-distribution, with no loader built.
+**Each host.** The plugin: its instances in one process share one load, and a pack installed live reaches every one of
+them (built, M5d, [its plan](downloadable-packs-m5d-plan.md): the follower registry, `[pack-followers]` in
+`retroplug-classid-test`, and `retroplug-plugin-packs`, the VST3 that gets Mesen and BlipToaster as packs). The
+standalone, DPF and SDL. The CLI: `pack install`, `list`, `remove`, `--pack`, a pack's tools as commands (built). The
+Node addon loads the same packs, its PCM matching QuickJS's as today: it is not in part 1 (an entry in spec/07). The web
+is unchanged: a build-time distribution, with no loader built.
 
 **Concurrency and sanitizers.** Two processes installing into one `packs/` folder at once leave a valid `state.json`;
-a live load while audio runs is clean under TSAN and ASAN.
+a live load while audio runs is clean under TSAN and ASAN. Built (M5d): installs stage under `.install/` and make the
+id's folder inside the `state.lock` hold, and `tools/run-sanitizer.sh` runs `packless/live-load-audio` and the
+followers under both sanitizers.
 
 **Where each proof stands.** Mesen's and BlipToaster's are built (M5b, [its plan](downloadable-packs-m5b-plan.md), and M5c,
 [its plan](downloadable-packs-m5c-plan.md)): the test product is `packs-desktop` (the desktop list without `mesen` and
 `bliptoaster`), and both test tiers have a pack mode (`pnpm test:native:packs`, `pnpm test:ui:packs`) that loads both
 packs and runs the whole tier against them. The CLI's is built ([its plan](downloadable-packs-cli-plan.md)):
 `pnpm test:cli-ts:packs` runs the CLI suite on `retroplug-cli-packs`, a session child loads the launch packs, and the
-smsggdj render golden holds on the Mesen pack.
+smsggdj render golden holds on the Mesen pack. M5d's are built ([its plan](downloadable-packs-m5d-plan.md)): the
+follower registry (`[pack-followers]`, two real contexts), the forked concurrent installs (`PackInstall.test.cpp`),
+`packless/live-load-audio` under both sanitizers, and `pnpm reaper:two-instances-pack` (by hand).
 
 ## 6. Not in part 1
 

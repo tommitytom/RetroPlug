@@ -80,7 +80,7 @@ processes installing at once, and a live load under TSAN and ASAN. The Node addo
 
 ## 3. The sanitizer legs
 
-- **A native-tier file** (`test-native/packs/`, run on `retroplug-host-packs`): a Game Boy system plays on the audio
+- **A native-tier file** (`test-native/packless/`, run on `retroplug-host-packs`): a Game Boy system plays on the audio
   driver thread; the project also holds a NES system, a placeholder while Mesen is absent; `loadPackNow` loads the
   Mesen pack's version folder live; the re-resolve turns the placeholder into a running system; the test renders while
   the driver runs and checks the NES output is not silent. It is a case of the pack mode, which loads no Mesen at
@@ -94,9 +94,9 @@ processes installing at once, and a live load under TSAN and ASAN. The Node addo
   a follower. A live load in the first is reached by the second through `followLiveLoads` (its `__rp_packStatus` names
   the pack loaded); a second drive does nothing (the revision); a follower unregistered while its catch-up is in flight
   is dropped cleanly; a refusal recorded by the table moves the revision and the follower's status hears of it.
-- **`retroplug-vst3-packs`** (EXCLUDE_FROM_ALL): the VST3 on `packs-desktop`, with the same launch-pack loading.
+- **`retroplug-plugin-packs`** (EXCLUDE_FROM_ALL): the VST3 on `packs-desktop`, with the same launch-pack loading.
 - **`reaper:two-instances-pack`** (by hand, under the device guard, scratch packs and config roots): two instances of
-  `retroplug-vst3-packs` in one Reaper project; the second's project holds a NES system, a placeholder at launch. A
+  `retroplug-plugin-packs` in one Reaper project; the second's project holds a NES system, a placeholder at launch. A
   probe armed only by `RETROPLUG_LIVE_LOAD_TEST=<dir>` (inert otherwise, as `RETROPLUG_IDLE_RECLAIM_TEST` is) loads
   that folder from the first instance's editor idle once. The render shows the second instance's NES track silent
   before the load and sounding after it. spec/14 lists it with the other two.
@@ -111,6 +111,6 @@ proof (the case forks; the lock and rename code is shared).
 ## 6. Docs
 
 spec/02 (the table's revision, the follower registry, staging under `.install/`), spec/03 (`catchUpPacks`), spec/06 (the
-sanitizer slug, `retroplug-vst3-packs`), spec/14 (`reaper:two-instances-pack`), the loading design's "Built (M5d)" notes
+sanitizer slug, `retroplug-plugin-packs`), spec/14 (`reaper:two-instances-pack`), the loading design's "Built (M5d)" notes
 and its "Each host" line, and spec/07: the packs entry says part 1 is built, M5d's item and the items this closes are
 deleted, and M5d's own open questions and the Node entry are added.
