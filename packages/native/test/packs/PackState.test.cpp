@@ -295,6 +295,30 @@ TEST_CASE("an unnamed version folder is deleted for an installer unless a proces
     CHECK(fs::exists(emptied));
 }
 
+TEST_CASE("a settle sweeps an orphan staging lock file unless an installer holds it", "[packs-folders]") {
+    TempDir tmp;
+    const fs::path root = tmp.roots().data;
+    writeText(root / "state.json", R"({"version": 1, "packs": []})");
+    std::string why;
+
+    // A crash before the folder was made, or after it was moved, leaves a lock file and no folder.
+    const fs::path orphan = root / ".install" / "x-999999-0.lock";
+    writeText(orphan, "");
+    // An installer between taking its lock and making its folder holds an orphan-looking one.
+    const fs::path live = root / ".install" / "y-999999-1.lock";
+    auto installing = FileLock::acquire(live, FileLock::Mode::Exclusive, false, &why);
+    INFO(why);
+    REQUIRE(installing);
+
+    CHECK(settlePackState(root, &why));
+    CHECK_FALSE(fs::exists(orphan));
+    CHECK(fs::exists(live));
+
+    installing.reset();
+    CHECK(settlePackState(root, &why));
+    CHECK_FALSE(fs::exists(live));
+}
+
 #if !defined(_WIN32)
 TEST_CASE("updatePackState serialises writers across processes", "[packs-folders]") {
     TempDir tmp;

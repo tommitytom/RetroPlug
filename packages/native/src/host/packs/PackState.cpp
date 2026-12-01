@@ -233,6 +233,33 @@ void sweepStagingIn(const fs::path& dir, const std::string& prefix) {
     }
 }
 
+// Every lock file in `dir` that starts with `prefix` and has no staging folder beside it, removed unless an installer
+// holds it. A crash before the folder was made, or after it was moved into place, leaves one of these.
+void sweepOrphanLocksIn(const fs::path& dir, const std::string& prefix) {
+    std::error_code ec;
+    std::vector<fs::path> orphans;
+    for (fs::directory_iterator it(dir, ec); !ec && it != fs::directory_iterator(); it.increment(ec)) {
+        const std::string name = displayPath(it->path().filename());
+        std::error_code typeEc;
+        if (name.size() <= 5 || name.compare(name.size() - 5, 5, ".lock") != 0 || !startsWith(name, prefix)) continue;
+        fs::path folder = it->path();
+        folder.replace_extension();
+        if (it->is_regular_file(typeEc) && !fs::exists(folder, typeEc)) orphans.push_back(it->path());
+    }
+    for (const fs::path& lockFile : orphans) {
+        auto lock = FileLock::acquire(lockFile, FileLock::Mode::Exclusive, false, nullptr);
+        if (!lock) continue;  // its installer is at work
+        std::error_code removeEc;
+#if defined(_WIN32)
+        lock.reset();  // a held file cannot be deleted on Windows
+        fs::remove(lockFile, removeEc);
+#else
+        fs::remove(lockFile, removeEc);  // unlinked while held, so a reused pid and serial cannot take the old file
+        lock.reset();
+#endif
+    }
+}
+
 bool sameState(const std::vector<InstalledPack>& a, const std::vector<InstalledPack>& b) {
     if (a.size() != b.size()) return false;
     for (std::size_t i = 0; i < a.size(); ++i)
@@ -246,6 +273,7 @@ bool sameState(const std::vector<InstalledPack>& a, const std::vector<InstalledP
 
 void sweepAbandonedStaging(const fs::path& dataRoot) {
     sweepStagingIn(dataRoot / kStagingDir, "");
+    sweepOrphanLocksIn(dataRoot / kStagingDir, "");
     std::error_code ec;
     for (fs::directory_iterator ids(dataRoot, ec); !ec && ids != fs::directory_iterator(); ids.increment(ec)) {
         std::error_code typeEc;
