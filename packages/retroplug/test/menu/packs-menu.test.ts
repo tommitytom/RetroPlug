@@ -37,7 +37,7 @@ test("an empty page: no packs, then the install row and the Development Packs su
   ]);
 });
 
-test("a pack row opens to its details and its action, a warning row is warned, and each action reaches its call", () => {
+test("a pack row opens to its details, a warning row is warned, and each action reaches its call", () => {
   const calls: string[] = [];
   const page = packSettingsPage(
     {

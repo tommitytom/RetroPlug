@@ -51,7 +51,8 @@ export interface PacksSubmenuDeps {
   readonly userConfig: Pick<UserConfigStore, "addDevelopmentPack" | "removeDevelopmentPack">;
 }
 
-/** Settings' `Packs` row: opening it reads the listing again. */
+/** Settings' `Packs` row: opening it drops the cached listing and re-renders App, which builds the page again from a
+ *  fresh read (the rows shown at the open are the previous render's). */
 export function packsSubmenu(deps: PacksSubmenuDeps): MenuItem {
   const page = packSettingsPage(currentPackListing(), deps.development);
   const act = packActions({ browse: deps.browse, notify: deps.notify, userConfig: deps.userConfig });

@@ -2,7 +2,14 @@
 // async action ends in a notice, a cancelled picker does nothing, a folder is saved before it loads, and a refusal of
 // remove, keep or the config write is the only time the synchronous ones speak.
 import { test, expect } from "@retroplug/testing";
-import { packActions, type PackActionHost } from "../../ui/app/packActions";
+import {
+  currentPackListing,
+  forgetPackListing,
+  packActions,
+  packListingEpoch,
+  subscribePackListing,
+  type PackActionHost,
+} from "../../ui/app/packActions";
 import type { Notice } from "../../src/packs/packSettings";
 import type { FileBrowserOpts } from "@retroplug/core/host";
 
@@ -92,4 +99,48 @@ test("remove, keep and Remove from List speak only when refused", () => {
   expect(config).toEqual(["-/work/pa/1.0.0"]);
   delete g.__rp_packRemove;
   delete g.__rp_packKeep;
+});
+
+function countingState(): { reads: () => number; stop: () => void } {
+  let n = 0;
+  g.__rp_packState = () => (n++, JSON.stringify({ installed: [], loaded: [] }));
+  return { reads: () => n, stop: () => void delete g.__rp_packState };
+}
+
+test("forgetPackListing bumps the epoch, tells a subscriber and makes the next ask read again", () => {
+  const state = countingState();
+  forgetPackListing();
+  currentPackListing();
+  currentPackListing();
+  expect(state.reads()).toBe(1);
+  let told = 0;
+  const before = packListingEpoch();
+  const off = subscribePackListing(() => told++);
+  forgetPackListing();
+  expect(told).toBe(1);
+  expect(packListingEpoch()).toBe(before + 1);
+  currentPackListing();
+  expect(state.reads()).toBe(2);
+  off();
+  forgetPackListing();
+  expect(told).toBe(1);
+  state.stop();
+});
+
+test("a finished install or folder add makes the listing read again", async () => {
+  const state = countingState();
+  g.__rp_packInstall = () => JSON.stringify({ refused: "no" });
+  g.__rp_packLoadNow = () => JSON.stringify({ refused: "no" });
+  const { h } = host("/x/pa.rppack");
+  currentPackListing();
+  const base = state.reads();
+  await packActions(h).installFromFile();
+  currentPackListing();
+  expect(state.reads()).toBe(base + 1);
+  await packActions(h).addFolder();
+  currentPackListing();
+  expect(state.reads()).toBe(base + 2);
+  delete g.__rp_packInstall;
+  delete g.__rp_packLoadNow;
+  state.stop();
 });

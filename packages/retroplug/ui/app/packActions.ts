@@ -9,6 +9,7 @@ import { installPack, keepPack, removePack } from "../../src/packs/installPack";
 import { loadPackNow } from "../../src/packs/loadPackNow";
 import { packListing, type PackListing } from "../../src/packs/packListing";
 import { developmentNotice, installNotice, type Notice } from "../../src/packs/packSettings";
+import { contributionsVersion } from "../../src/contributions/registry";
 import { packStatusRevision } from "../../src/packs/refusals";
 import type { UserConfigStore } from "../../src/userConfigStore";
 
@@ -32,18 +33,35 @@ const NOT_SAVED: Notice = {
   body: "config.json would not take the change: a newer RetroPlug wrote it, or it cannot be written.",
 };
 
-let cache: { readonly revision: number; readonly listing: PackListing } | null = null;
+let cache: { readonly key: string; readonly listing: PackListing } | null = null;
+let epoch = 0;
+const listeners = new Set<() => void>();
 
-/** The listing Settings > Packs draws: read again once the packs' status moved or forgetPackListing was called. */
+/** The listing Settings > Packs draws: read again once the packs' status moved, a contributions commit landed (another
+ *  instance's live load) or forgetPackListing was called. */
 export function currentPackListing(): PackListing {
-  const revision = packStatusRevision();
-  if (!cache || cache.revision !== revision) cache = { revision, listing: packListing() };
+  const key = `${packStatusRevision()}:${contributionsVersion()}`;
+  if (!cache || cache.key !== key) cache = { key, listing: packListing() };
   return cache.listing;
 }
 
-/** Read the listing again at the next ask: the page opened, or an action finished. */
+/** Read the listing again at the next ask, and tell subscribers (App re-renders, so the page is rebuilt): the page
+ *  opened, or an action finished. Call it from an event handler, never from a render or a menu builder. */
 export function forgetPackListing(): void {
   cache = null;
+  epoch++;
+  for (const l of [...listeners]) l();
+}
+
+/** How many times the listing was forgotten: a snapshot for useSyncExternalStore. */
+export function packListingEpoch(): number {
+  return epoch;
+}
+
+/** Call `listener` after every forgetPackListing; returns the unsubscribe. */
+export function subscribePackListing(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
 }
 
 /** A picked folder, or the folder of a picked pack.json (a Windows folder picker opens a file dialog). */

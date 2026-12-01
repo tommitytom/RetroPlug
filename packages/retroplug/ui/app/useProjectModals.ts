@@ -229,10 +229,23 @@ export function useProjectModals(stores: AppStores): ProjectModals {
 
   // A result for the user (Settings > Packs, the Missing Packs notice's install): a notice in front of the app; a
   // missing-packs notice on screen is done with.
+  // A modal with cleanup of its own (relink, song prompts, confirm) is not replaced: the notice waits in a ref and
+  // shows when that modal closes.
+  const held = useRef<Notice | null>(null);
   const notify = (notice: Notice): void => {
+    if (pending && pending.kind !== "notice" && pending.kind !== "missingPacks") {
+      held.current = notice;
+      return;
+    }
     notices.current.dismissed();
     setPending({ kind: "notice", title: notice.title, body: notice.body });
   };
+  useEffect(() => {
+    if (pending || !held.current) return;
+    const n = held.current;
+    held.current = null;
+    setPending({ kind: "notice", title: n.title, body: n.body });
+  }, [pending]);
 
   const tree = pending
     ? buildProjectModal(pending, stores, { handleOutcome, onClose, proceedSong, saveSongThen, saveThen })
