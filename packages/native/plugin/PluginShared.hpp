@@ -35,6 +35,14 @@ struct SharedDSP {
     // it alone held (a cart node and the notes it still holds on the cart, a core, the resources they pin) with it.
     // Cheap when nothing came back: no allocation, and no lock the audio thread takes. Returns how many plans it freed.
     std::function<std::size_t()> reclaimReleased;
+    // One pass over the process's pack followers (host/packs/PackFollowers): every plugin instance whose control plane
+    // has not caught up with a live load another instance made loads the new pack's halves, its context pumped here
+    // until the catch-up settles, then re-reads its parameter map and latency. Every editor calls it every idle, the
+    // one that loaded included, so an instance whose editor is closed follows within a few frames. Main thread only.
+    std::function<void()> followLiveLoads;
+    // Whether this instance's editor is open (PluginUI sets it while it lives): another editor's pass then leaves this
+    // instance's context to this editor, which owns its LVGL instance and pumps it (PackFollower::editorOpen).
+    bool editorOpen = false;
 };
 
 // Defined in PluginDSP.cpp — returns the plugin instance's shared struct.

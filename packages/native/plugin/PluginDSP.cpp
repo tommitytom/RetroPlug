@@ -24,6 +24,7 @@
 #include <rfl/DefaultIfMissing.hpp>
 
 #include "host/js/SharedModules.hpp"   // registerSharedModules (the app's shared module table)
+#include "host/packs/PackFollowers.hpp"
 #include "host/packs/ProcessPacks.hpp"
 #include "host/js/PackModules.hpp"
 #include "dpfjs/host/TjsHostRuntime.hpp"  // shared txiki/QuickJS host (+ tjs.h/quickjs.h)
@@ -123,6 +124,9 @@ class PluginDSP : public Plugin, private rp::plugin::HandoffHost {
     // to init, or a bundle that threw during eval, degrades to "" everywhere instead of being called
     // into half-built. NOT consulted by readReady, which is the pump loop that decides this value.
     bool jsReady_ = false;
+    // This instance's place among the process's pack followers (0 before the control plane is ready): a pack another
+    // instance loads live reaches this context's loader through it (docs/downloadable-packs-m5d-design.md section 1).
+    rp::host::packs::PackFollowers::Id follower_ = 0;
 
     // Last project chunk that serialized successfully. getState is const (DPF's signature), hence
     // mutable rather than the const_cast this used to need at the call.
@@ -171,6 +175,8 @@ public:
     // a read), and it must reach a live link. Then stop them, which takes their links back. The engine has no plan
     // left to destroy by the time the members go.
     ~PluginDSP() override {
+        // Out of the followers first: no editor's pass may call into this context once its members start to go.
+        if (follower_ != 0) rp::host::packs::processFollowers().remove(follower_);
         svc_.engine.clearGraph();
         rp_stop_providers(providers_);
     }
@@ -296,6 +302,15 @@ protected:
     void setState(const char* key, const char* value) override {
         if (std::strcmp(key, "project") != 0) return;
         handoff_.stateTick();    // the same seam getState is, before a load reaches the script context
+        // A pack another instance loaded live is this context's too before the project meets it, so a system on it
+        // opens running rather than as a placeholder. Bounded as the boot's wait is. Not while this instance's editor
+        // is open: pumping its context here would run its React jobs outside its LVGL instance, and its own idle
+        // catches it up within a frame (the project re-resolves then). A false answer is "not yet": the project loads
+        // anyway and its placeholders come up at a later pass.
+        if (follower_ != 0 && !shared_.editorOpen)
+            rp::host::packs::processFollowers().catchUp(
+                follower_, rp::host::packs::processPacks().revision(),
+                std::chrono::steady_clock::now() + rp::host::kHostReadyDeadline);
         callGlobal("__rp_loadProjectB64", value ? value : "");
         updateLatency();        // the loaded project's sync mode determines the compensable latency
         updateParameterMap();   // ...and its ROMs determine what the DAW's CC slots are called
@@ -498,6 +513,8 @@ private:
             d_stderr("[retroplug] %s", why.c_str());
             return;
         }
+        // What this context's launch load will have seen: a pack loaded after this point is caught up with later.
+        const std::uint64_t launchRevision = rp::host::packs::processPacks().revision();
         // The pack loader serves the packs' TS halves by name; it must be in place before the entry evaluates.
         rp::host::installPackLoader(ctx, rp::host::packs::processPacks(), rp_app_modules, rp_app_modules_count);
         // Eval the control-plane bundle (composes the stores, defines the __rp_* globals), then pump until it signals
@@ -530,6 +547,23 @@ private:
             const std::size_t freed = handoff_.idleTick();
             idleProbe_.tick(freed);
             return freed;
+        };
+        // Follow the process's live loads (docs/downloadable-packs-m5d-design.md section 1). Every callback runs on the
+        // main thread, from an editor's idle or this instance's setState. With the editor open the catch-up may load UI
+        // halves (its own editor drives the pass); closed, it skips them and the editor's mount loads them later.
+        follower_ = rp::host::packs::processFollowers().add(
+            rp::host::packs::PackFollower{
+                [this] { callGlobal("__rp_packCatchUp", shared_.editorOpen ? "editor" : ""); },
+                [this] { return callGlobal("__rp_packCatchUpSettled", nullptr) == "true"; },
+                [this] { host_.pump(); },
+                [this] {
+                    updateParameterMap();
+                    updateLatency();
+                },
+                [this] { return shared_.editorOpen; }},
+            launchRevision);
+        shared_.followLiveLoads = [this] {
+            rp::host::packs::processFollowers().drive(rp::host::packs::processPacks().revision(), follower_);
         };
         idleProbe_.armFromEnv(svc_.engine);
 

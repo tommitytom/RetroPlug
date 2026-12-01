@@ -243,6 +243,7 @@ public:
         SharedDSP* shared = nullptr;
         if (void* dspPtr = getPluginInstancePointer()) shared = getSharedDSP(dspPtr);
         sharedDsp_ = shared;
+        if (sharedDsp_ != nullptr) sharedDsp_->editorOpen = true;
         ownsHost_ = !(shared && shared->host);
         if (!ownsHost_)
             jsEngine.useExternalHost(*shared->host);
@@ -342,6 +343,7 @@ public:
         // (LifecycleHandoff.hpp). This is the plugin's own tick, not the JS frame loop: it is this thread's, the
         // control thread's, and it runs before the hooks and the display are un-pointed.
         if (sharedDsp_ != nullptr && sharedDsp_->reclaimReleased) sharedDsp_->reclaimReleased();
+        if (sharedDsp_ != nullptr) sharedDsp_->editorOpen = false;
         // Unmount (→ __rp_unmountUI) + flush the async widget deletes while the context is still alive,
         // leaving the shared host clean for the next editor session.
         clearWindowSizeHooks(jsEngine.getContext(), this); // hooks outlive us on the shared context — un-point our target
@@ -438,6 +440,9 @@ protected:
         // publish, so a node an edit removed while the DAW plays (a cart node and the notes it holds on the cart, a
         // core, the resources they pin) goes within a frame. Every idle, since it costs nothing when none came back.
         if (sharedDsp_ != nullptr && sharedDsp_->reclaimReleased) sharedDsp_->reclaimReleased();
+        // The process's pack followers, one pass: a pack this or another instance loaded live reaches every instance's
+        // control plane, an editor-less one's too (PluginShared.hpp).
+        if (sharedDsp_ != nullptr && sharedDsp_->followLiveLoads) sharedDsp_->followLiveLoads();
         jsEngine.tick();                                               // pump the shared host's JS loop
         maybeWriteScreenshot();
     }
