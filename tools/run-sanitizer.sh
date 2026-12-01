@@ -15,6 +15,9 @@
 # RETROPLUG_SANITIZE), so the host is instrumented automatically. Reuses the build-<san>/ dir
 # (configure is idempotent); the load-bearing build/ is untouched.
 #
+# Both modes also run the packs (retroplug-packs-test), a live load under audio on retroplug-host-packs with
+# instrumented packs (packless/live-load-audio, RETROPLUG_PACKS_BUILD) and retroplug-classid-test "[pack-followers]".
+#
 # Exits nonzero on a build failure, a test failure, OR any sanitizer finding.
 set -euo pipefail
 
@@ -111,6 +114,26 @@ cmake --build "$builddir" -j"$(nproc)" --target retroplug-packs-test
 echo "==> running the packs under $san sanitizer"
 if ! "$repo/$builddir/bin/retroplug-packs-test"; then
     echo "!! retroplug-packs-test failed under $san sanitizer" >&2
+    rc=1
+fi
+
+# A live load while the audio thread runs, through the whole host (docs/downloadable-packs-m5d-design.md section 3):
+# Mesen and BlipToaster loaded into a playing project on retroplug-host-packs, the host and both packs instrumented.
+echo "==> building retroplug-host-packs and the Mesen and BlipToaster packs (instrumented)"
+cmake --build "$builddir" -j"$(nproc)" --target retroplug-host-packs retroplug-mesen-pack retroplug-bliptoaster-pack
+echo "==> running the live load under audio under $san sanitizer"
+if ! RETROPLUG_HOST_PACKS="$repo/$builddir/bin/retroplug-host-packs" RETROPLUG_PACKS_BUILD="$repo/$builddir/packs" \
+        node packages/retroplug/scripts/run-native-tests.mjs --packs packless/live-load-audio; then
+    echo "!! the live load under audio failed under $san sanitizer" >&2
+    rc=1
+fi
+
+# The followers over two real contexts (the registry's own cases are in retroplug-packs-test above).
+echo "==> building retroplug-classid-test (instrumented)"
+cmake --build "$builddir" -j"$(nproc)" --target retroplug-classid-test
+echo "==> running the pack followers under $san sanitizer"
+if ! "$repo/$builddir/bin/retroplug-classid-test" "[pack-followers]"; then
+    echo "!! the pack followers failed under $san sanitizer" >&2
     rc=1
 fi
 

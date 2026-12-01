@@ -37,17 +37,20 @@ const TEST_DIR = join(PKG, "test-native");
 // loads the packs' halves.
 const PACKS = process.argv.slice(2).includes("--packs");
 const PACK_PRODUCT = "packs-desktop";
+// RETROPLUG_PACKS_BUILD points the pack mode at another build's packs (tools/run-sanitizer.sh's instrumented ones), so
+// an instrumented host never loads an uninstrumented pack.
+const PACKS_BUILD_ROOT = process.env.RETROPLUG_PACKS_BUILD || join(REPO, "build/packs");
 const MESEN_VERSION = JSON.parse(readFileSync(join(REPO, "packages/mesen/pack.json"), "utf8")).version;
-const MESEN_PACK = join(REPO, "build/packs/mesen", MESEN_VERSION);
+const MESEN_PACK = join(PACKS_BUILD_ROOT, "mesen", MESEN_VERSION);
 const BLIPTOASTER_VERSION = JSON.parse(readFileSync(join(REPO, "packages/bliptoaster/pack.json"), "utf8")).version;
-const BLIPTOASTER_PACK = join(REPO, "build/packs/bliptoaster", BLIPTOASTER_VERSION);
+const BLIPTOASTER_PACK = join(PACKS_BUILD_ROOT, "bliptoaster", BLIPTOASTER_VERSION);
 const SEP = process.platform === "win32" ? ";" : ":";
 const PRODUCT_TREE = join(REPO, "build/products", PACK_PRODUCT, "packages/retroplug");
 const PRELUDE = join(TEST_DIR, "_packsPrelude.ts");
 // A file under packless/ runs in the pack mode only, with no pack on the path and no prelude: the host links neither
 // Mesen nor BlipToaster and loads nothing until the file does (docs/downloadable-packs-m3-plan.md).
 const PACKLESS = "packless/";
-const PACKS_BUILD_DIR = join(REPO, "build/packs");
+const PACKS_BUILD_DIR = PACKS_BUILD_ROOT;
 const EXTERNALS = PACKS ? setContracts("render") : [];
 const OUT_DIR = join(PKG, PACKS ? ".native-build-packs" : ".native-build");
 
