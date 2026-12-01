@@ -1,10 +1,10 @@
 // Installing and removing packs (docs/downloadable-packs-m4a-design.md sections 2 and 3): `pack install` and
-// `pack remove`, and Settings > Packs (M4b). Native checks and unpacks the archive and records it in state.json
-// (__rp_packInstall, host/packs/PackInstall); a pack this process has not loaded takes effect now, native loading the
-// folder as an installed pack and this module set's loader then loading its halves (finishLiveLoad). One this process
-// has loaded takes effect at the next launch: native code is never unloaded, and a context caches a pack's halves by
-// name. A pack that installs and is then refused at its load stays installed, and the answer carries the load's
-// refusal.
+// `pack remove`, and Settings > Packs (ui/app/packActions.ts), which also keeps a pack marked for removal. Native
+// checks and unpacks the archive and records it in state.json (__rp_packInstall, host/packs/PackInstall); a pack
+// this process has not loaded takes effect now, native loading the folder as an installed pack and this module set's
+// loader then loading its halves (finishLiveLoad). One this process has loaded takes effect at the next launch: native
+// code is never unloaded, and a context caches a pack's halves by name.
+// A pack that installs and is then refused at its load stays installed, and the answer carries the load's refusal.
 import { finishLiveLoad, type LoadPackNowResult } from "./loadPackNow";
 import type { HalfBuilder } from "./loadPacks";
 import type { HalfKind } from "./packHost";
@@ -24,9 +24,12 @@ export type InstallPackResult =
 
 export type RemovePackResult = { readonly removed: string } | { readonly refused: string };
 
+export type KeepPackResult = { readonly kept: string } | { readonly refused: string };
+
 interface InstallHooks {
   __rp_packInstall?: (file: string) => string;
   __rp_packRemove?: (id: string) => string;
+  __rp_packKeep?: (id: string) => string;
 }
 
 const hooks = (): InstallHooks => globalThis as InstallHooks;
@@ -64,5 +67,20 @@ export function removePack(id: string): RemovePackResult {
     return { refused: `the host's remove failed: ${message(e)}` };
   }
   if ("removed" in answer) packStatusChanged();
+  return answer;
+}
+
+/** Cancel `id`'s removal at the next launch (Settings > Packs' Keep). Every launch settles, so this reaches a removal
+ *  only in a process that has not launched since it was marked; the CLI has no keep for that reason. */
+export function keepPack(id: string): KeepPackResult {
+  const hook = hooks().__rp_packKeep;
+  if (!hook) return { refused: "this host keeps no pack" };
+  let answer: KeepPackResult;
+  try {
+    answer = JSON.parse(hook(id)) as KeepPackResult;
+  } catch (e) {
+    return { refused: `the host's keep failed: ${message(e)}` };
+  }
+  if ("kept" in answer) packStatusChanged();
   return answer;
 }

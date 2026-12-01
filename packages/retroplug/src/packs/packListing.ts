@@ -1,8 +1,9 @@
 // The pack listing (docs/downloadable-packs-m4a-design.md section 3): one row per pack id, which `pack list` prints
-// and Settings > Packs (M4b) draws. Read from the host's pack state (__rp_packState: state.json's entries and every
+// and Settings > Packs draws
+// (`src/packs/packSettings.ts`). Read from the host's pack state (__rp_packState: state.json's entries and every
 // pack the process's table loaded), the native table's refusals and this module set's TS and Engine refusals
 // (packStatus). A pack refused once per context collapses to one row, since rows are keyed by id.
-import type { NativeRefusal } from "./refusals";
+import { nativeRefusalList, type NativeRefusal } from "./refusals";
 import { packStatus } from "./loadPacks";
 
 export interface InstalledEntry {
@@ -19,6 +20,8 @@ export interface LoadedEntry {
   readonly dir: string;
   readonly origin: "installed" | "development";
   readonly overridesInstalled: boolean;
+  readonly license?: string;
+  readonly source?: string;
 }
 
 /** __rp_packState's answer. */
@@ -38,6 +41,13 @@ export interface PackRow {
   readonly origin: "installed" | "development";
   readonly status: "loaded" | "refused" | "not loaded";
   readonly reason?: string;
+  /** The folder it loaded from, or a refused development folder's. */
+  readonly dir?: string;
+  /** pack.json's licence and source, for a pack this process loaded. */
+  readonly license?: string;
+  readonly source?: string;
+  /** The version state.json names for a development pack's id: installed, standing behind the development folder. */
+  readonly installed?: string;
   /** Refused for its API level. */
   readonly needsUpdate?: boolean;
   /** A development pack standing in for an installed one. */
@@ -48,8 +58,17 @@ export interface PackRow {
   readonly remove?: boolean;
 }
 
+/** A native refusal that names a folder. */
+export interface FolderRefusal {
+  readonly dir: string;
+  readonly id: string;
+  readonly reason: string;
+}
+
 export interface PackListing {
   readonly rows: readonly PackRow[];
+  /** Every native refusal that names a folder, when any does. */
+  readonly folders?: readonly FolderRefusal[];
   /** Why state.json did not read, when it did not. */
   readonly state?: string;
 }
@@ -80,6 +99,7 @@ export function listingOf(
   const seen = new Set<string>();
   for (const p of state.loaded) {
     const reason = own(ts, p.id) ?? own(engine, p.id);
+    const e = installed.get(p.id);
     rows.push({
       id: p.id,
       name: p.name,
@@ -87,7 +107,11 @@ export function listingOf(
       origin: p.origin,
       status: reason === undefined ? "loaded" : "refused",
       ...(reason !== undefined ? { reason } : {}),
+      dir: p.dir,
+      ...(p.license ? { license: p.license } : {}),
+      ...(p.source ? { source: p.source } : {}),
       ...(p.overridesInstalled ? { overridesInstalled: true } : {}),
+      ...(p.origin === "development" && e ? { installed: e.active } : {}),
       ...waiting(p.id),
     });
     seen.add(p.id);
@@ -101,7 +125,8 @@ export function listingOf(
   }
   for (const [id, r] of native) {
     if (seen.has(id) || id === "state.json") continue;
-    rows.push({ id, ...(r.version ? { version: r.version } : {}), origin: "development", ...refusal(r) });
+    rows.push({ id, ...(r.version ? { version: r.version } : {}), origin: "development", ...refusal(r),
+      ...(r.dir ? { dir: r.dir } : {}) });
     seen.add(id);
   }
   return rows;
@@ -123,5 +148,13 @@ export function packListing(): PackListing {
   }
   const status = packStatus();
   const rows = listingOf(state, new Map(Object.entries(status.native)), status.refused, status.engine);
-  return state.refused !== undefined ? { rows, state: state.refused } : { rows };
+  const folders: FolderRefusal[] = nativeRefusalList()
+    .filter((r) => r.dir !== undefined && r.dir !== "" && r.id !== "state.json")
+    .map((r) => ({ dir: r.dir as string, id: r.id, reason: r.reason }));
+  const listing: PackListing = {
+    rows,
+    ...(state.refused !== undefined ? { state: state.refused } : {}),
+    ...(folders.length ? { folders } : {}),
+  };
+  return listing;
 }

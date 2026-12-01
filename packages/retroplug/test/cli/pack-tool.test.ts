@@ -31,6 +31,7 @@ test("the listing table", () => {
       { id: "mesen", name: "Mesen", version: "0.1.0", origin: "installed", status: "loaded", pending: "0.2.0" },
       { id: "dev", version: "1.0.0", origin: "development", status: "refused", reason: "pack dev has no library" },
       { id: "gone", version: "2.0.0", origin: "installed", status: "loaded", remove: true },
+      { id: "over", version: "1.0.0", origin: "development", status: "loaded", installed: "2.0.0" },
     ],
     state: "state.json: newer",
   })).toBe([
@@ -38,6 +39,7 @@ test("the listing table", () => {
     "mesen  0.1.0    installed    loaded   0.2.0 at the next launch",
     "dev    1.0.0    development  refused  pack dev has no library",
     "gone   2.0.0    installed    loaded   removed at the next launch",
+    "over   1.0.0    development  loaded   installed 2.0.0 waits behind it",
     "warning: state.json: newer",
   ].join("\n"));
 });

@@ -1,7 +1,7 @@
 // Where a pack was refused, as this module set hears of it (docs/downloadable-packs-m3-design.md section 5): the native
 // table's refusals (__rp_packRefusals: an API level, no library for this platform, discovery, and the TS loaders'
 // reports), this set's TS loader's, and this context's Engine's (every setGraph answer's refusedPacks). What a
-// placeholder's card and a missing role's row read, and Settings > Packs (M4b) after them. Imports nothing, so the
+// placeholder's card and a missing role's row read, and Settings > Packs after them. Imports nothing, so the
 // loader, the graph and the needs can all read it.
 
 /** A refusal as the native table answers it. */
@@ -12,6 +12,8 @@ export interface NativeRefusal {
   readonly version?: string;
   /** Refused for its API level. */
   readonly needsUpdate?: boolean;
+  /** The refused folder, when the refusal names one. */
+  readonly dir?: string;
 }
 
 interface RefusalHooks {
@@ -19,17 +21,19 @@ interface RefusalHooks {
 }
 
 let native: Map<string, NativeRefusal> | null = null;
+let nativeList: NativeRefusal[] = [];
 const ts = new Map<string, string>();
 const engine = new Map<string, string>();
 
-/** The native table's refusals by pack id (the last for an id wins), read once and again after a live load. */
-export function nativeRefusals(): ReadonlyMap<string, NativeRefusal> {
+function readNative(): Map<string, NativeRefusal> {
   if (!native) {
     native = new Map();
+    nativeList = [];
     const hook = (globalThis as RefusalHooks).__rp_packRefusals;
     if (hook) {
       try {
-        for (const r of JSON.parse(hook()) as NativeRefusal[]) native.set(r.id, r);
+        nativeList = JSON.parse(hook()) as NativeRefusal[];
+        for (const r of nativeList) native.set(r.id, r);
       } catch (e) {
         console.warn(`[packs] the host's refusal list did not read: ${e instanceof Error ? e.message : String(e)}`);
       }
@@ -38,9 +42,22 @@ export function nativeRefusals(): ReadonlyMap<string, NativeRefusal> {
   return native;
 }
 
+/** The native table's refusals by pack id (the last for an id wins), read once and again after a live load. */
+export function nativeRefusals(): ReadonlyMap<string, NativeRefusal> {
+  return readNative();
+}
+
+/** Every native refusal in the table's order, two of one id included: Settings > Packs matches a development folder to
+ *  its own refusal by `dir`. */
+export function nativeRefusalList(): readonly NativeRefusal[] {
+  readNative();
+  return nativeList;
+}
+
 /** Read the native refusals again at the next ask (a live load may have added one). */
 export function forgetNativeRefusals(): void {
   native = null;
+  nativeList = [];
 }
 
 /** The TS loader's refusal of `id` (src/packs/loadPacks.ts calls this from its refuse). */
@@ -79,6 +96,14 @@ export function engineRefusals(): ReadonlyMap<string, string> {
   return engine;
 }
 
+let revision = 0;
+
+/** How many times the status has moved: Settings > Packs re-reads its listing when this changes, and App re-renders on
+ *  it (ui/app/usePackStatus.ts). */
+export function packStatusRevision(): number {
+  return revision;
+}
+
 const listeners = new Set<() => void>();
 
 /** Call `listener` when the packs' status moves outside a registry commit (a live load answered: a pack loaded or
@@ -92,6 +117,7 @@ export function subscribePackStatus(listener: () => void): () => void {
 
 /** The status moved: the native refusals are read again, and every listener told (a listener's throw is reported). */
 export function packStatusChanged(): void {
+  revision++;
   forgetNativeRefusals();
   for (const listener of [...listeners]) {
     try {

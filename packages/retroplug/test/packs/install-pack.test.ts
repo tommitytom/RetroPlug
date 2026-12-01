@@ -2,9 +2,9 @@
 // and, for a pack taking effect now, loads natively; this module set's loader then loads its halves, as a live load
 // does.
 import { test, expect } from "@retroplug/testing";
-import { installPack, removePack } from "../../src/packs/installPack";
+import { installPack, keepPack, removePack } from "../../src/packs/installPack";
 import { packStatus } from "../../src/packs/loadPacks";
-import { subscribePackStatus } from "../../src/packs/refusals";
+import { packStatusRevision, subscribePackStatus } from "../../src/packs/refusals";
 import type { PackInfo } from "../../src/packs/packHost";
 
 const g = globalThis as Record<string, unknown>;
@@ -108,4 +108,24 @@ test("a remove hook that throws or answers non-JSON is a refusal", () => {
   g.__rp_packRemove = () => "not json";
   refusedWith(removePack("x"), "the host's remove failed: ");
   delete g.__rp_packRemove;
+});
+
+test("a keep answers the hook's answer, tells the status listeners and moves the revision", () => {
+  expect(keepPack("x")).toEqual({ refused: "this host keeps no pack" });
+  g.__rp_packKeep = (id: string) => JSON.stringify({ kept: id });
+  let told = 0;
+  const off = subscribePackStatus(() => told++);
+  const before = packStatusRevision();
+  expect(keepPack("ip-a")).toEqual({ kept: "ip-a" });
+  expect(told).toBe(1);
+  expect(packStatusRevision()).toBe(before + 1);
+  g.__rp_packKeep = () => JSON.stringify({ refused: "pack zz is not marked for removal" });
+  expect(keepPack("zz")).toEqual({ refused: "pack zz is not marked for removal" });
+  expect(told).toBe(1);
+  g.__rp_packKeep = () => {
+    throw new Error("locked");
+  };
+  expect((keepPack("x") as { refused: string }).refused.startsWith("the host's keep failed: ")).toBe(true);
+  off();
+  delete g.__rp_packKeep;
 });

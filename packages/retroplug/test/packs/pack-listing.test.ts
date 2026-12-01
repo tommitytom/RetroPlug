@@ -16,8 +16,10 @@ test("a loaded pack is loaded, with its pending version or its removal", () => {
     new Map(), {}, {},
   );
   expect(rows).toEqual([
-    { id: "a", name: "A", version: "1.0.0", origin: "installed", status: "loaded", pending: "1.1.0" },
-    { id: "b", name: "B", version: "1.0.0", origin: "installed", status: "loaded", remove: true },
+    { id: "a", name: "A", version: "1.0.0", origin: "installed", status: "loaded", dir: "/p/a/1.0.0",
+      pending: "1.1.0" },
+    { id: "b", name: "B", version: "1.0.0", origin: "installed", status: "loaded", dir: "/p/b/1.0.0",
+      remove: true },
   ]);
 });
 
@@ -29,9 +31,9 @@ test("a pack TS or an Engine refused is refused with that reason; a development 
   );
   expect(rows).toEqual([
     { id: "a", name: "A", version: "1.0.0", origin: "development", status: "refused", reason: "its app half threw",
-      overridesInstalled: true },
+      dir: "/p/a/1.0.0", overridesInstalled: true, installed: "1.0.0" },
     { id: "c", name: "C", version: "1.0.0", origin: "development", status: "refused",
-      reason: "its kinds half did not run" },
+      reason: "its kinds half did not run", dir: "/p/c/1.0.0" },
   ]);
 });
 
@@ -90,6 +92,41 @@ test("the listing carries a native refusal of an installed pack", () => {
   forgetNativeRefusals();
   expect(packListing()).toEqual({ rows: [{ id: "pl-a", version: "1.0.0", origin: "installed", status: "refused",
     reason: "pack pl-a has no library" }] });
+  delete g.__rp_packState;
+  delete g.__rp_packRefusals;
+  forgetNativeRefusals();
+});
+
+test("a loaded row carries its folder, its licence and source, and an installed version behind a development one", () => {
+  const rows = listingOf(
+    { installed: [{ id: "a", active: "2.0.0" }],
+      loaded: [loaded("a", "development", { license: "MIT", source: "https://example.org/a" }),
+        loaded("b", "installed", { license: "", source: "" })] },
+    new Map(), {}, {},
+  );
+  expect(rows).toEqual([
+    { id: "a", name: "A", version: "1.0.0", origin: "development", status: "loaded", dir: "/p/a/1.0.0",
+      license: "MIT", source: "https://example.org/a", installed: "2.0.0" },
+    { id: "b", name: "B", version: "1.0.0", origin: "installed", status: "loaded", dir: "/p/b/1.0.0" },
+  ]);
+});
+
+test("a refused development folder's row carries its folder, and the listing every refused folder", () => {
+  const g = globalThis as Record<string, unknown>;
+  g.__rp_packState = () => JSON.stringify({ installed: [], loaded: [] });
+  g.__rp_packRefusals = () => JSON.stringify([
+    { id: "dev", reason: "pack dev has no library", dir: "/work/dev/1.0.0", version: "1.0.0" },
+    { id: "dev", reason: "a second folder of dev is refused", dir: "/work/dev2/1.0.0", version: "1.0.0" },
+    { id: "state.json", reason: "state.json: newer" },
+  ]);
+  forgetNativeRefusals();
+  const listing = packListing();
+  expect(listing.rows).toEqual([{ id: "dev", version: "1.0.0", origin: "development", status: "refused",
+    reason: "a second folder of dev is refused", dir: "/work/dev2/1.0.0" }]);
+  expect(listing.folders).toEqual([
+    { dir: "/work/dev/1.0.0", id: "dev", reason: "pack dev has no library" },
+    { dir: "/work/dev2/1.0.0", id: "dev", reason: "a second folder of dev is refused" },
+  ]);
   delete g.__rp_packState;
   delete g.__rp_packRefusals;
   forgetNativeRefusals();
