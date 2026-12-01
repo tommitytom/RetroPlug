@@ -52,6 +52,25 @@ const renderSchema = z.preprocess(
   }),
 );
 
+/** Settings > Packs (docs/downloadable-packs-m4b-design.md section 2): the development pack folders (absolute version
+ *  folders) an app host's next launch loads, ahead of RETROPLUG_PACK_PATH's. Native reads this field at that launch
+ *  (packages/native/src/host/packs/DevelopmentPacks.hpp), so its shape is held on both sides. */
+export interface PackSettings {
+  development: string[];
+}
+
+// A missing or garbage `packs` block reads as an empty list, and a list keeps only its non-empty strings: the same
+// tolerance native's reader has.
+const packsSchema = z.preprocess(
+  (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {}),
+  z.object({
+    development: z.preprocess(
+      (v) => (Array.isArray(v) ? v.filter((d) => typeof d === "string" && d !== "") : []),
+      z.array(z.string()),
+    ),
+  }),
+);
+
 /** When the loose sibling <rom>.sav is auto-saved. `OnProjectSave` (the default) writes it at the
  *  moments the user acts — saving the project, and closing a cart — and `Continuous` adds a throttled
  *  idle mirror on top.
@@ -77,6 +96,7 @@ export interface UserConfig {
   sramAutoSave: SramAutoSave;
   render: RenderSettings; // System > Render menu selections
   useNativeFileDialogs: boolean; // true = the host's OS file dialog (default); false = the in-app browser
+  packs: PackSettings; // Settings > Packs' Development packs
 }
 
 /** Validates + defaults + clamps a (possibly partial/stale) config.json object. Strict:
@@ -93,6 +113,7 @@ export const userConfigSchema = z.object({
   // the hook unbound so this transparently falls back to the in-app browser (NativeFileDialog::available()).
   // A config.json predating the field therefore adopts the OS dialog; one written since carries its own value.
   useNativeFileDialogs: z.boolean().catch(true).default(true), // additive → no migration
+  packs: packsSchema, // additive → no migration; written only while it lists a folder (configFileShape)
 });
 
 export const DEFAULT_USER_CONFIG: UserConfig = userConfigSchema.parse({}) as UserConfig;
@@ -141,6 +162,9 @@ export function configFileShape(
     useNativeFileDialogs: core.useNativeFileDialogs,
     render: core.render,
   };
+  // Settings > Packs' Development packs, only while the list holds a folder: a file that never had one reads and writes
+  // back byte for byte, and removing the last folder drops the key.
+  if (core.packs.development.length > 0) out.packs = { development: [...core.packs.development] };
   const raw = model.raw ?? {};
   const written = model.written ?? [];
   for (const [key, value] of Object.entries(model.sections)) {

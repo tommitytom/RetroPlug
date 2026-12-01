@@ -345,7 +345,7 @@ test("the generated registry refuses a config section under one of the shell's o
   expect(error).toBe(
     "the package alpha declares the config section sramAutoSave, which is one of the shell's own keys " +
       "(schemaVersion, activeKeyboardBindings, activeGamepadBindings, defaultZoom, sramAutoSave, render, " +
-      "useNativeFileDialogs)",
+      "useNativeFileDialogs, packs)",
   );
 });
 

@@ -300,3 +300,40 @@ test("writeSection answers written, unchanged or refused, which the boolean setS
   // setSection is the one answer a caller that only acts on a real write wants.
   expect(store.setSection(CONTROL_SURFACE, { input: "LP out" })).toBe(false);
 });
+
+// --- Settings > Packs' Development packs ---
+
+test("the Development packs list defaults empty, and a file without one writes none", () => {
+  expect(DEFAULT_USER_CONFIG.packs).toEqual({ development: [] });
+  expect(serialized(DEFAULT_USER_CONFIG).includes('"packs"')).toBe(false);
+});
+
+test("a packs block that is not the shape reads as an empty list; non-strings are dropped", () => {
+  expect(parseUserConfig(JSON.stringify({ packs: [] }))!.packs).toEqual({ development: [] });
+  expect(parseUserConfig(JSON.stringify({ packs: { development: "/one" } }))!.packs).toEqual({ development: [] });
+  expect(parseUserConfig(JSON.stringify({ packs: { development: ["/a", 3, "", "/b"] } }))!.packs)
+    .toEqual({ development: ["/a", "/b"] });
+});
+
+test("store: a development folder is added once, written after render, and removed with the key", () => {
+  const { be, store } = newStore();
+  store.load();
+  expect(store.addDevelopmentPack("/work/mypack/1.0.0")).toBe("written");
+  expect(store.addDevelopmentPack("/work/mypack/1.0.0")).toBe("unchanged");
+  expect(store.config().packs.development).toEqual(["/work/mypack/1.0.0"]);
+  const text = be.readText(CONFIG)!;
+  expect(JSON.parse(text).packs).toEqual({ development: ["/work/mypack/1.0.0"] });
+  expect(text.indexOf('"packs"')).toBeGreaterThan(text.indexOf('"render"'));
+  expect(store.removeDevelopmentPack("/work/other/1.0.0")).toBe("unchanged");
+  expect(store.removeDevelopmentPack("/work/mypack/1.0.0")).toBe("written");
+  expect(be.readText(CONFIG)!.includes('"packs"')).toBe(false);
+});
+
+test("store: a config.json from a newer build refuses a development folder", () => {
+  const { be, store } = newStore();
+  const fromTheFuture = JSON.stringify({ schemaVersion: USER_CONFIG_SCHEMA + 1 });
+  be.seed(CONFIG, fromTheFuture);
+  store.load();
+  expect(store.addDevelopmentPack("/work/mypack/1.0.0")).toBe("refused");
+  expect(be.readText(CONFIG)).toBe(fromTheFuture);
+});

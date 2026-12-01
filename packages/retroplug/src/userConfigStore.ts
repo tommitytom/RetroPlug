@@ -257,6 +257,30 @@ export class UserConfigStore {
     return this.update((c) => ({ ...c, useNativeFileDialogs: on }));
   }
 
+  /** Settings > Packs' saved Development packs, which an app host's next launch loads. */
+  developmentPacks(): string[] {
+    return [...this.current.packs.development];
+  }
+
+  /** Add `dir` to the Development packs: "written", "unchanged" when it is listed already, or "refused" when
+   *  config.json would not take it (a newer build's file, a failed write). */
+  addDevelopmentPack(dir: string): "written" | "unchanged" | "refused" {
+    return this.apply((model) => {
+      const list = model.core.packs.development;
+      return list.includes(dir) ? model : { ...model, core: { ...model.core, packs: { development: [...list, dir] } } };
+    });
+  }
+
+  /** Take `dir` off the Development packs, as addDevelopmentPack answers. Its pack stays loaded until the next launch. */
+  removeDevelopmentPack(dir: string): "written" | "unchanged" | "refused" {
+    return this.apply((model) => {
+      const list = model.core.packs.development;
+      return list.includes(dir)
+        ? { ...model, core: { ...model.core, packs: { development: list.filter((d) => d !== dir) } } }
+        : model;
+    });
+  }
+
   // --- render-menu selections (System > Render) ---
 
   /** Set the render split mode. Rejects an unknown mode. */

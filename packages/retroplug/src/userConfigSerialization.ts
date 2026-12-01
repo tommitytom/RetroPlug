@@ -70,7 +70,7 @@ export function parseUserConfig(json: string): UserConfig | null {
   return r.ok ? r.model.core : null;
 }
 
-/** Serialize config.json text, stamping the current schema version. Every core schema field must appear here:
+/** Serialize config.json text, stamping the current schema version. Every core schema field must appear here (packs only while it lists a folder):
  *  commit() diffs two serializations to detect a real change, so a field omitted below can never be
  *  toggled or persisted (it round-trips through parse's default forever). The sections follow, in the order the model
  *  holds them: a contributor's key in product order, then a key no package contributes in the order it was read. */

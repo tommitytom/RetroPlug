@@ -24,7 +24,7 @@ export const SHELL_SECTION_KEYS: readonly string[] = ["layout", "midiRouting", "
  *  CORE_CONFIG_KEYS, which test/config/config-sections.test.ts holds this list to). A copy, because userConfig.ts reads
  *  the registries and this module may not import it back. */
 export const SHELL_CONFIG_KEYS: readonly string[] = ["schemaVersion", "activeKeyboardBindings", "activeGamepadBindings",
-  "defaultZoom", "sramAutoSave", "render", "useNativeFileDialogs"];
+  "defaultZoom", "sramAutoSave", "render", "useNativeFileDialogs", "packs"];
 
 /** The app's roles: the role contract's objects, which a RoleRegistry holds by kind. A console's core is the kind of its
  *  core-config role (the role is named after its core), so a descriptor naming a core nothing contributes could be
