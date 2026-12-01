@@ -207,6 +207,27 @@ void deleteUnheld(const fs::path& dir) {
 
 bool startsWith(const std::string& text, std::string_view prefix) { return text.rfind(prefix, 0) == 0; }
 
+// Every staging folder in `dir` whose name starts with `prefix` and whose installer is gone, removed with its lock.
+void sweepStagingIn(const fs::path& dir, const std::string& prefix) {
+    std::error_code ec;
+    std::vector<fs::path> staged;
+    for (fs::directory_iterator it(dir, ec); !ec && it != fs::directory_iterator(); it.increment(ec)) {
+        std::error_code typeEc;
+        if (startsWith(displayPath(it->path().filename()), prefix) && it->is_directory(typeEc))
+            staged.push_back(it->path());
+    }
+    for (const fs::path& staging : staged) {
+        fs::path lockFile = staging;
+        lockFile += ".lock";
+        auto lock = FileLock::acquire(lockFile, FileLock::Mode::Exclusive, false, nullptr);
+        if (!lock) continue;  // its installer is at work
+        std::error_code removeEc;
+        fs::remove_all(staging, removeEc);
+        lock.reset();
+        fs::remove(lockFile, removeEc);
+    }
+}
+
 bool sameState(const std::vector<InstalledPack>& a, const std::vector<InstalledPack>& b) {
     if (a.size() != b.size()) return false;
     for (std::size_t i = 0; i < a.size(); ++i)
@@ -217,6 +238,16 @@ bool sameState(const std::vector<InstalledPack>& a, const std::vector<InstalledP
 }
 
 }  // namespace
+
+void sweepAbandonedStaging(const fs::path& dataRoot) {
+    sweepStagingIn(dataRoot / kStagingDir, "");
+    std::error_code ec;
+    for (fs::directory_iterator ids(dataRoot, ec); !ec && ids != fs::directory_iterator(); ids.increment(ec)) {
+        std::error_code typeEc;
+        if (ids->is_directory(typeEc) && isPackId(displayPath(ids->path().filename())))
+            sweepStagingIn(ids->path(), ".install-");
+    }
+}
 
 InstalledPack* PackState::find(const std::string& id) {
     for (auto& p : packs)
@@ -289,8 +320,10 @@ bool settlePackState(const fs::path& dataRoot, std::string* why) {
 bool settlePackState(const fs::path& dataRoot, const FileLock& held, std::string* why) {
     if (held.mode() != FileLock::Mode::Exclusive) return refuse(why, "state.json: state.lock is not held exclusively");
     std::error_code ec;
+    // Staging is no installed pack, so it goes whether or not state.json exists.
+    sweepAbandonedStaging(dataRoot);
     // An absent state.json reads as an empty state, which would make every installed folder "unnamed" and delete it:
-    // with nothing recorded there is nothing to settle, and nothing is swept.
+    // with nothing recorded there is nothing to settle, and no version folder is swept.
     if (!fs::exists(dataRoot / "state.json", ec)) return true;
     auto state = readHeld(dataRoot, why);
     if (!state) return false;

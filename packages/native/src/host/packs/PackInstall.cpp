@@ -20,9 +20,6 @@ namespace rp::host::packs {
 
 namespace {
 
-// A '.'-prefixed name, so a settle leaves the folder alone (PackState.hpp).
-constexpr const char* kStagingPrefix = ".install-";
-
 bool refuse(std::string* why, std::string reason) {
     if (why) *why = std::move(reason);
     return false;
@@ -34,33 +31,17 @@ fs::path lockFileOf(const fs::path& staging) {
     return lock;
 }
 
-// Every staging folder under `packDir` whose installer is gone (its lock file can be taken: a crashed install's),
-// removed with its lock file. Called within the exclusive state.lock hold; an install at work holds its own lock file.
-void sweepAbandonedStaging(const fs::path& packDir) {
-    std::error_code ec;
-    std::vector<fs::path> staged;
-    for (fs::directory_iterator it(packDir, ec); !ec && it != fs::directory_iterator(); it.increment(ec)) {
-        std::error_code typeEc;
-        if (displayPath(it->path().filename()).rfind(kStagingPrefix, 0) == 0 && it->is_directory(typeEc))
-            staged.push_back(it->path());
-    }
-    for (const fs::path& dir : staged) {
-        const fs::path lockFile = lockFileOf(dir);
-        auto lock = FileLock::acquire(lockFile, FileLock::Mode::Exclusive, false, nullptr);
-        if (!lock) continue;  // its installer is at work
-        std::error_code removeEc;
-        fs::remove_all(dir, removeEc);
-        lock.reset();
-        fs::remove(lockFile, removeEc);
-    }
-}
-
 bool installedAlready(const PackState& state, const PackManifest& m) {
     const InstalledPack* e = state.find(m.id);
     return e && (e->active == m.version || e->pending == m.version);
 }
 
 }  // namespace
+
+std::function<void()>& installPauseForTest() {
+    static std::function<void()> f;
+    return f;
+}
 
 std::optional<InstallResult> installPack(const PackRoots& roots, const fs::path& archive, const PackTable& table,
                                          std::string* why, const InstallLimits& limits) {
@@ -80,11 +61,12 @@ std::optional<InstallResult> installPack(const PackRoots& roots, const fs::path&
 
     const fs::path packDir = roots.data / m.id;
     static std::atomic<unsigned> serial{0};
-    const fs::path staging = packDir / (std::string(kStagingPrefix) + std::to_string(RP_GETPID()) + "-" +
-                                        std::to_string(serial.fetch_add(1)));
+    const fs::path stagingDir = roots.data / kStagingDir;
+    const fs::path staging =
+        stagingDir / (m.id + "-" + std::to_string(RP_GETPID()) + "-" + std::to_string(serial.fetch_add(1)));
     std::error_code ec;
-    fs::create_directories(packDir, ec);
-    if (ec) return refuse(why, "cannot make " + displayPath(packDir) + ": " + ec.message()), std::nullopt;
+    fs::create_directories(stagingDir, ec);
+    if (ec) return refuse(why, "cannot make " + displayPath(stagingDir) + ": " + ec.message()), std::nullopt;
     auto installing = FileLock::acquire(lockFileOf(staging), FileLock::Mode::Exclusive, false, why);
     if (!installing) return std::nullopt;
     // What every exit after this point undoes: the staging folder (gone already once it was moved) and its lock file.
@@ -93,7 +75,6 @@ std::optional<InstallResult> installPack(const PackRoots& roots, const fs::path&
         fs::remove_all(staging, removeEc);
         installing.reset();
         fs::remove(lockFileOf(staging), removeEc);
-        fs::remove(packDir, removeEc);  // only when empty: a folder this install made for nothing
     };
     // Holding the lock file proves no live installer owns this name, so a folder here is a crashed install's (a pid
     // can be reused, and the serial starts at 0 in every process).
@@ -103,10 +84,11 @@ std::optional<InstallResult> installPack(const PackRoots& roots, const fs::path&
         return cleanUp(), std::nullopt;
     }
     if (!pack->unpackTo(staging, why)) return cleanUp(), std::nullopt;
+    if (installPauseForTest()) installPauseForTest()();
 
     auto hold = lockPackState(roots.data, FileLock::Mode::Exclusive, why);
     if (!hold) return cleanUp(), std::nullopt;
-    sweepAbandonedStaging(packDir);
+    sweepAbandonedStaging(roots.data);
     const auto state = readPackState(roots.data, *hold, why);
     if (!state) return cleanUp(), std::nullopt;
     if (installedAlready(*state, m)) return refuse(why, again), cleanUp(), std::nullopt;
@@ -116,9 +98,22 @@ std::optional<InstallResult> installPack(const PackRoots& roots, const fs::path&
                                           "quit it, then install again");
         return cleanUp(), std::nullopt;
     }
+    // The id's folder is made here, within the hold, so no settle can remove it before the move lands in it.
+    const bool madePackDir = !fs::exists(packDir, ec);
+    fs::create_directories(packDir, ec);
+    if (ec) {
+        refuse(why, "cannot make " + displayPath(packDir) + ": " + ec.message());
+        return cleanUp(), std::nullopt;
+    }
+    // A failure below leaves no empty id folder this install made, removed while the hold still covers it.
+    const auto dropMadePackDir = [&] {
+        std::error_code e;
+        if (madePackDir && fs::is_empty(packDir, e) && !e) fs::remove(packDir, e);
+    };
     fs::rename(staging, target, ec);
     if (ec) {
         refuse(why, "cannot move the unpacked pack to " + displayPath(target) + ": " + ec.message());
+        dropMadePackDir();
         return cleanUp(), std::nullopt;
     }
 
@@ -150,6 +145,7 @@ std::optional<InstallResult> installPack(const PackRoots& roots, const fs::path&
     if (!recorded) {
         std::error_code removeEc;
         fs::remove_all(target, removeEc);
+        dropMadePackDir();
         return cleanUp(), std::nullopt;
     }
     cleanUp();  // the lock file; the staging folder is the version folder now

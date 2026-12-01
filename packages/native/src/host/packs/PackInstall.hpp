@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
 
@@ -9,11 +10,13 @@
 #include "host/packs/PackTable.hpp"
 
 // Installing and removing packs (docs/downloadable-packs-m4a-design.md section 2), on PackState.hpp's install contract.
-// The archive is checked whole first (PackArchive::open), then unpacked into packs/<id>/.install-<pid>-<n>/ (held by
-// the lock file beside it, so a later install can tell a crashed one's leftovers from one at work), then, within one
-// exclusive hold of state.lock: the version is checked again, an unnamed folder in the way is deleted unless a process
-// holds it, the staging folder is renamed to packs/<id>/<version>/ and state.json records it. A failure removes what
-// the install made and leaves state.json as it was. Two processes installing at once are M5d's.
+// The archive is checked whole first (PackArchive::open), then unpacked into packs/.install/<id>-<pid>-<n>/ (held by
+// the lock file beside it, so a later install or a settle can tell a crashed one's leftovers from one at work), then,
+// within one exclusive hold of state.lock: the id's folder is made, the version is checked again, an unnamed folder in
+// the way is deleted unless a process holds it, the staging folder is renamed to packs/<id>/<version>/ and state.json
+// records it. A failure removes what the install made (an empty id folder it made included) and leaves state.json as
+// it was. Staging outside the id's folder, and the id's folder made only within the hold, are what let installs and
+// settles of several processes run at once (docs/downloadable-packs-m5d-design.md).
 namespace rp::host::packs {
 
 struct InstallResult {
@@ -42,6 +45,10 @@ bool removePack(const PackRoots& roots, const std::string& id, const PackTable& 
 // created. A pending version the remove cleared is not restored. Every launch settles, so a keep reaches a removal only
 // in a process that has not launched since it was marked.
 bool keepPack(const PackRoots& roots, const std::string& id, std::string* why);
+
+// A test's seam: when set, installPack calls it on its own thread after the unpack and before it takes the state.lock
+// hold, which is where another process's settle can run. Unset in every host.
+std::function<void()>& installPauseForTest();
 
 // A Now install loaded into `table` as an installed pack (its folder held as an installed one is).
 PackLoad loadInstalledNow(PackTable& table, const InstallResult& installed);

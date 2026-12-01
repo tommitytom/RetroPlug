@@ -18,10 +18,11 @@
 // The install contract (M4's installer): a version folder is moved into place under packs/<id>/<version>/ and recorded
 // (the updatePackState overload that takes the hold) within ONE exclusive hold of state.lock (lockPackState). A
 // settle deletes every folder no entry names, so a folder moved in outside that hold, or recorded after it, can be
-// deleted before it is recorded. An install in progress is unpacked into a '.'-prefixed folder, which a settle leaves
-// alone. A settle that could not finish deleting a version (a racing hold) can leave an emptied packs/<id>/<version>/
-// holding only pack.lock: it blocks a reinstall of that version until a settle sweeps it, so the installer settles (or
-// clears it) before it moves a folder into place.
+// deleted before it is recorded. An install in progress is unpacked into <dataRoot>/.install/ (a '.'-prefixed folder
+// no id can name, which a settle's version walk never reaches), and makes the id's folder only within the hold, so a
+// settle can never remove one an install is about to move into. A settle that could not finish deleting a version (a
+// racing hold) can leave an emptied packs/<id>/<version>/ holding only pack.lock: it blocks a reinstall of that
+// version until a settle sweeps it, so the installer settles (or clears it) before it moves a folder into place.
 //
 // The functions that lock state.lock themselves (every overload without a `held` parameter) must not be called while
 // this process already holds it, and not from inside a `change` callback: flock locks per open file description, so a
@@ -104,5 +105,14 @@ bool settlePackState(const std::filesystem::path& dataRoot, const FileLock& held
 // running a whole settle in the middle of a run. True when the folder is gone afterwards; false, deleting nothing, when
 // `held` is not exclusive.
 bool deleteUnheldVersion(const std::filesystem::path& versionDir, const FileLock& held);
+
+// Where an install unpacks: <dataRoot>/.install/<id>-<pid>-<n>/, beside its lock file <name>.lock (a '.'-prefixed
+// folder, which no pack id can name, so a settle's version walk never reaches it).
+inline constexpr const char* kStagingDir = ".install";
+
+// Every staging folder whose installer is gone (its lock file can be taken: a crashed install's) removed with its lock
+// file, under <dataRoot>/.install/ and an older build's <dataRoot>/<id>/.install-* alike. Called within the exclusive
+// state.lock hold, by an install and by a settle; an installer at work holds its own lock file, so its folder stays.
+void sweepAbandonedStaging(const std::filesystem::path& dataRoot);
 
 }  // namespace rp::host::packs

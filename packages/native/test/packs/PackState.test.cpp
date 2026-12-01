@@ -431,3 +431,23 @@ TEST_CASE("a settle keeps a pending version it cannot look for, and promotes it 
     CHECK(state->find("packfixture")->pending.empty());
 }
 #endif
+
+TEST_CASE("a settle sweeps the staging an install left behind, and spares one at work", "[packs-folders]") {
+    TempDir tmp;
+    const fs::path root = tmp.roots().data;
+    const fs::path stale = root / ".install" / "instfix-999999-0";
+    const fs::path live = root / ".install" / "instfix-999998-0";
+    const fs::path legacy = root / "instfix" / ".install-999997-0";  // an older build's place for it
+    for (const fs::path& d : {stale, live, legacy}) fs::create_directories(d / "js");
+    std::ofstream(root / ".install" / "instfix-999999-0.lock").close();
+    std::ofstream(root / "instfix" / ".install-999997-0.lock").close();
+    std::string why;
+    auto lock = FileLock::acquire(root / ".install" / "instfix-999998-0.lock", FileLock::Mode::Exclusive, false, &why);
+    REQUIRE(lock);
+    // No state.json: staging is swept all the same (it is no installed pack).
+    REQUIRE(settlePackState(root, &why));
+    CHECK_FALSE(fs::exists(stale));
+    CHECK_FALSE(fs::exists(root / ".install" / "instfix-999999-0.lock"));
+    CHECK_FALSE(fs::exists(legacy));
+    CHECK(fs::exists(live));
+}

@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <functional>
 #include <fstream>
 #include <iterator>
 #include <map>
@@ -24,6 +25,11 @@
 #include "host/packs/PackInstall.hpp"
 #include "host/packs/PackState.hpp"
 #include "host/packs/PackTable.hpp"
+
+#if !defined(_WIN32)
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 
 namespace fs = std::filesystem;
 using Catch::Matchers::ContainsSubstring;
@@ -78,8 +84,9 @@ TEST_CASE("a fresh install is active, takes effect now, and its folder is the ar
     REQUIRE(e);
     CHECK(e->active == "1.0.0");
     CHECK(e->pending.empty());
-    // Nothing of the staging is left: no .install- folder or lock file.
-    for (const auto& [path, bytes] : snapshot(tmp.roots().data)) CHECK(path.find(".install-") == std::string::npos);
+    // Nothing of the staging is left: no .install/ entry or lock file.
+    for (const auto& [path, bytes] : snapshot(tmp.roots().data))
+        CHECK((path.find(".install-") == std::string::npos && path.rfind(".install/", 0) != 0));
 
     // Loaded now, as an installed pack.
     const PackLoad load = loadInstalledNow(table, *r);
@@ -195,13 +202,13 @@ TEST_CASE("an emptied version folder in the way is cleared, and one a process ho
 TEST_CASE("a staging folder a crashed install left is swept by the next install", "[packs-install]") {
     TempDir tmp;
     PackTable table({}, tmp.roots().data);
-    const fs::path stale = tmp.roots().data / "instfix" / ".install-999999-0";
+    const fs::path stale = tmp.roots().data / ".install" / "instfix-999999-0";
     fs::create_directories(stale / "js");
-    std::ofstream(tmp.roots().data / "instfix" / ".install-999999-0.lock").close();
+    std::ofstream(tmp.roots().data / ".install" / "instfix-999999-0.lock").close();
     std::string why;
     REQUIRE(installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), table, &why));
     CHECK_FALSE(fs::exists(stale));
-    CHECK_FALSE(fs::exists(tmp.roots().data / "instfix" / ".install-999999-0.lock"));
+    CHECK_FALSE(fs::exists(tmp.roots().data / ".install" / "instfix-999999-0.lock"));
 }
 
 TEST_CASE("a remove waits for the next launch, and an id that is not installed is refused", "[packs-install]") {
@@ -315,8 +322,8 @@ TEST_CASE("an install clears a staging folder a crashed install's name left behi
     PackTable table({}, tmp.roots().data);
     // The serial is process-wide, so every name this install can take holds a stale file.
     for (int k = 0; k < 256; ++k) {
-        const std::string name = ".install-" + std::to_string(rp::currentProcessId()) + "-" + std::to_string(k);
-        const fs::path stale = tmp.roots().data / "instfix" / name;
+        const std::string name = "instfix-" + std::to_string(rp::currentProcessId()) + "-" + std::to_string(k);
+        const fs::path stale = tmp.roots().data / ".install" / name;
         fs::create_directories(stale / "js");
         std::ofstream(stale / "js" / "stale.js") << "stale";
     }
@@ -331,16 +338,111 @@ TEST_CASE("an install clears a staging folder a crashed install's name left behi
 TEST_CASE("the sweep spares a staging folder whose installer is at work", "[packs-install]") {
     TempDir tmp;
     PackTable table({}, tmp.roots().data);
-    const fs::path live = tmp.roots().data / "instfix" / ".install-999998-0";
+    const fs::path live = tmp.roots().data / ".install" / "instfix-999998-0";
     fs::create_directories(live / "js");
     std::string why;
-    auto lock = FileLock::acquire(tmp.roots().data / "instfix" / ".install-999998-0.lock", FileLock::Mode::Exclusive,
+    auto lock = FileLock::acquire(tmp.roots().data / ".install" / "instfix-999998-0.lock", FileLock::Mode::Exclusive,
                                   false, &why);
     REQUIRE(lock);
     REQUIRE(installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), table, &why));
     CHECK(fs::exists(live));
-    CHECK(fs::exists(tmp.roots().data / "instfix" / ".install-999998-0.lock"));
+    CHECK(fs::exists(tmp.roots().data / ".install" / "instfix-999998-0.lock"));
 }
+
+TEST_CASE("a settle between an install's unpack and its hold cannot take the id's folder from under it",
+          "[packs-install]") {
+    TempDir tmp;
+    PackTable table({}, tmp.roots().data);
+    std::string why;
+    REQUIRE(writePackState(tmp.roots().data, PackState{}, &why));
+    bool paused = false;
+    bool idFolderBeforeHold = true;
+    bool stagedUnderInstall = false;
+    struct Unhook {
+        ~Unhook() { installPauseForTest() = nullptr; }
+    } unhook;
+    // Where another process's launch can settle: after the unpack, before the install's state.lock hold.
+    installPauseForTest() = [&] {
+        paused = true;
+        idFolderBeforeHold = fs::exists(tmp.roots().data / "instfix");
+        std::error_code ec;
+        for (fs::directory_iterator it(tmp.roots().data / ".install", ec); !ec && it != fs::directory_iterator();
+             it.increment(ec))
+            if (it->is_directory() && fs::exists(it->path() / "pack.json")) stagedUnderInstall = true;
+        std::string w;
+        CHECK(settlePackState(tmp.roots().data, &w));
+    };
+    const auto r = installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), table, &why);
+    INFO(why);
+    CHECK(paused);
+    CHECK_FALSE(idFolderBeforeHold);  // nothing of the id exists outside the hold, so a settle can remove nothing of it
+    CHECK(stagedUnderInstall);
+    REQUIRE(r);
+    CHECK(fs::exists(tmp.roots().data / "instfix" / "1.0.0" / "pack.json"));
+}
+
+#if !defined(_WIN32)
+TEST_CASE("processes installing into one packs folder at once while another settles leave a valid state.json",
+          "[packs-install]") {
+    TempDir tmp;
+    const fs::path root = tmp.roots().data;
+    std::string why;
+    REQUIRE(writePackState(root, PackState{}, &why));
+    // Archives first, in the parent: two versions of one id, and ten ids for each of two children.
+    const fs::path one = archiveOf(tmp, "concfix", "1.0.0");
+    const fs::path two = archiveOf(tmp, "concfix", "1.1.0");
+    std::vector<fs::path> many[2];
+    for (int c = 0; c < 2; ++c)
+        for (int j = 0; j < 10; ++j)
+            many[c].push_back(archiveOf(tmp, "conc" + std::to_string(c) + "x" + std::to_string(j), "1.0.0"));
+    // fork carries PackState.test.cpp's single-threaded assumption: no other thread runs in this process here.
+    std::vector<pid_t> children;
+    const auto spawn = [&](auto&& body) {
+        const pid_t pid = fork();
+        REQUIRE(pid >= 0);
+        if (pid == 0) _exit(body() ? 0 : 1);
+        children.push_back(pid);
+    };
+    const auto installAll = [&](const std::vector<fs::path>& archives) {
+        PackTable table({}, root);
+        for (const fs::path& a : archives) {
+            std::string w;
+            if (!installPack(tmp.roots(), a, table, &w)) return false;
+        }
+        return true;
+    };
+    spawn([&] { return installAll({one}); });
+    spawn([&] { return installAll({two}); });
+    spawn([&] { return installAll(many[0]); });
+    spawn([&] { return installAll(many[1]); });
+    spawn([&] {
+        for (int i = 0; i < 200; ++i) {
+            std::string w;
+            if (!settlePackState(root, &w)) return false;
+        }
+        return true;
+    });
+    for (const pid_t pid : children) {
+        int status = 0;
+        REQUIRE(waitpid(pid, &status, 0) == pid);
+        CHECK((WIFEXITED(status) && WEXITSTATUS(status) == 0));
+    }
+    const auto state = readPackState(root, &why);
+    INFO(why);
+    REQUIRE(state);
+    CHECK(state->packs.size() == 21);
+    for (const InstalledPack& p : state->packs) {
+        INFO(p.id);
+        CHECK(fs::exists(root / p.id / p.active / "pack.json"));
+        CHECK(fs::exists(root / p.id / p.active / "js" / "app.js"));
+    }
+    const InstalledPack* conc = state->find("concfix");
+    REQUIRE(conc);
+    CHECK((conc->active == "1.0.0" || conc->active == "1.1.0"));
+    std::error_code ec;
+    CHECK((!fs::exists(root / ".install", ec) || fs::is_empty(root / ".install", ec)));
+}
+#endif
 
 namespace {
 
