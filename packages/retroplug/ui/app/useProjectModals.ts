@@ -27,6 +27,7 @@ import { useNativeEvent } from "@retroplug/ui-react";
 import type { Overlay } from "./overlay";
 import { buildProjectModal, NoticeQueue, offerNotice, SONG_SAVE_REFUSED, type PendingModal } from "./projectModals";
 import { saveProjectInteractive } from "./saveProjectInteractive";
+import { packActions } from "./packActions";
 import type { Notice } from "../../src/packs/packSettings";
 
 export interface ProjectModals extends Overlay {
@@ -252,8 +253,25 @@ export function useProjectModals(stores: AppStores): ProjectModals {
     setPending({ kind: "notice", title: n.title, body: n.body });
   }, [pending]);
 
+  // The Missing Packs notice's Install from File...: the same install Settings > Packs runs. A Now install's load
+  // re-resolves the project, so its placeholders and missing roles come alive (M3).
+  const installFromFile = (): void => {
+    void packActions({
+      browse: (opts) => stores.backend.openFileBrowser(opts),
+      notify,
+      userConfig: stores.userConfig,
+    }).installFromFile();
+  };
+
   const tree = pending
-    ? buildProjectModal(pending, stores, { handleOutcome, onClose, proceedSong, saveSongThen, saveThen })
+    ? buildProjectModal(pending, stores, {
+        handleOutcome,
+        installFromFile,
+        onClose,
+        proceedSong,
+        saveSongThen,
+        saveThen,
+      })
     : null;
   return { tree, onClose, newProject, loadProject, loadRomAsProject, guardSongReplace, notify };
 }

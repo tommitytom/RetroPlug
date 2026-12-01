@@ -71,6 +71,8 @@ export interface ProjectModalHandlers {
   saveSongThen: (id: number, proceed: () => void) => void;
   /** The New / Load confirm's Save: save the project (its working songs too), then `proceed`. */
   saveThen: (proceed: () => void) => void;
+  /** The Missing Packs notice's Install from File...: pick a .rppack, install it, and say what happened. */
+  installFromFile: () => void;
 }
 
 /** Why a working song could not be saved, as a one-line readout. */
@@ -87,7 +89,7 @@ export const SONG_SAVE_REFUSED: Record<"full" | "format" | "corrupt" | "unwritab
  *  safe one: Menu puts the cursor there, and one stray Enter (or the second half of the double-tap that
  *  raised the prompt) runs it. */
 export function buildProjectModal(pending: PendingModal, stores: AppStores, h: ProjectModalHandlers): MenuTree {
-  const { handleOutcome, onClose, proceedSong, saveSongThen, saveThen } = h;
+  const { handleOutcome, installFromFile, onClose, proceedSong, saveSongThen, saveThen } = h;
   if (pending.kind === "confirm") {
     const { proceed, saving } = pending;
     // While its Save runs, Save and Don't Save are inert rather than disabled (a disabled Save would hand the cursor
@@ -150,6 +152,8 @@ export function buildProjectModal(pending: PendingModal, stores: AppStores, h: P
         ...pending.packs.map((p, i) => infoRow(`missing-pack-${i}`, missingPackText(p))),
         infoRow("missing-packs-kept", "Kept and saved unchanged"),
         button("missing-packs-ok", "OK", onClose),
+        // After OK: the notice opens on its first button, which must be the safe one (a stray Enter opens no dialog).
+        button("missing-packs-install", "Install from File...", installFromFile),
       ],
     };
   }

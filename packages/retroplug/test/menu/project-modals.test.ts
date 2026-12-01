@@ -28,6 +28,7 @@ function setup() {
     proceedSong: () => calls.push("proceedSong"),
     saveSongThen: () => calls.push("saveSongThen"),
     saveThen: () => calls.push("saveThen"),
+    installFromFile: () => calls.push("installFromFile"),
   };
   return { be, project, stores, calls, h };
 }
@@ -89,11 +90,15 @@ test("the missing-packs notice lists the packs, says they are kept, and opens on
     h,
   );
   expect(tree.title).toBe("Missing Packs");
-  expect(tree.items.map((i) => i.label)).toEqual(["MPX: 1 system", "Kept and saved unchanged", "OK"]);
+  expect(tree.items.map((i) => i.label)).toEqual(
+    ["MPX: 1 system", "Kept and saved unchanged", "OK", "Install from File..."],
+  );
   const first = openingRow(tree);
   expect(first.id).toBe("missing-packs-ok");
   first.onSelect!();
   expect(calls).toEqual(["close"]);
+  tree.items.find((i) => i.id === "missing-packs-install")!.onSelect!();
+  expect(calls).toEqual(["close", "installFromFile"]);
 });
 
 test("a notice waits behind a song-discard prompt and is raised when it clears, once", () => {
