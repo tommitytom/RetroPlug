@@ -50,10 +50,13 @@ test("Mesen and BlipToaster load live while the audio thread plays, and the NES 
   const before = s.audio.audioCaptured().frames;
   expect(await loadPackNow(__MESEN_PACK__)).toEqual({ loaded: "mesen" });
   expect(await loadPackNow(__BLIPTOASTER_PACK__)).toEqual({ loaded: "bliptoaster" });
+  const mid = s.audio.audioCaptured().frames;
+  expect(mid > before).toBe(true); // the thread played through both loads
   s.audio.sleepMs(300);
   const after = s.audio.audioCaptured().frames;
+  expect(after > mid).toBe(true); // and kept playing once they landed
+  expect(s.audio.systemCount()).toBe(2); // the NES system is shown on the driver thread mid-play
   expect(s.audio.stopAudio()).toBe(true);
-  expect(after > before).toBe(true); // the thread kept playing through both loads
 
   const now = s.project.systems.slotView();
   expect(now[1].placeholder).toBe(undefined);

@@ -89,13 +89,16 @@ if (!existsSync(HOST)) {
   );
   process.exit(1);
 }
+// The build folder the pack root is in, for the hint below (build, or an instrumented tree).
+const buildName = relative(REPO, dirname(PACKS_BUILD_ROOT)) || "build";
 for (const [name, dir, target] of [
   ["Mesen", MESEN_PACK, "retroplug-mesen-pack"],
   ["BlipToaster", BLIPTOASTER_PACK, "retroplug-bliptoaster-pack"],
 ]) {
   if (PACKS && !existsSync(join(dir, "pack.json"))) {
     console.error(
-      `the ${name} pack is not built: ${dir}\n` + `build it:  cmake --build build --target ${target} -j$(nproc)`,
+      `the ${name} pack is not built: ${dir}\n` +
+        `build it:  cmake --build ${buildName} --target ${target} -j$(nproc)`,
     );
     process.exit(1);
   }
