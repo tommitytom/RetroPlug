@@ -105,7 +105,9 @@ function packRow(row: PackRow, saved: ReadonlySet<string>): PackSettingsRow {
     details.push(`Installed: ${row.installed}, behind this development folder${next}`);
   }
   if (row.origin === "development" && row.dir !== undefined && !saved.has(folderKey(row.dir))) {
-    details.push("Next launch: not on the Development Packs list");
+    details.push(
+      "Not on the Development Packs list: the next launch loads it only from --pack or RETROPLUG_PACK_PATH",
+    );
   }
   if (row.origin === "installed") {
     if (row.pending) details.push(`Next launch: ${row.pending}`);

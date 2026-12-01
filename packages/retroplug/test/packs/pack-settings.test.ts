@@ -121,7 +121,8 @@ test("a development row's installed copy waiting on the next launch does not cha
 
 test("a development pack whose folder is not on the saved list says so", () => {
   const page = packSettingsPage(listing, ["/work/other/1.0.0"]);
-  const note = "Next launch: not on the Development Packs list";
+  const note =
+    "Not on the Development Packs list: the next launch loads it only from --pack or RETROPLUG_PACK_PATH";
   const dev = page.packs.filter((r) => r.details.some((d) => d.startsWith("From: development folder")));
   expect(dev.length > 0).toBe(true);
   expect(dev.every((r) => r.details.includes(note))).toBe(true);
