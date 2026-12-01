@@ -11,7 +11,9 @@
 //   __rp_setHostOutputs(n)      - the host's output channel count: the graph's multi(n) shape
 //   __rp_packStatus()           - what the packs' halves loaded and refused
 //   __rp_loadPackNow(dir)       - load a development pack folder now (a test's hook)
-//   __rp_packCatchUp()          - catch up with a live load another instance made (M5d); fire and forget
+//   __rp_packCatchUp(scope)     - catch up with a live load another instance made (M5d); fire and forget. scope
+//                                 "editor" (this instance's own editor is open and drives the pass) also loads the UI
+//                                 halves; anything else skips them
 //   __rp_packCatchUpSettled()   - "true" once the last catch-up and the re-resolve it scheduled have run
 //   __rp_ready                  - set true once composition succeeded and the packs' app halves were loaded or refused
 //
@@ -23,8 +25,8 @@ import { FileWatcher } from "./fileWatcher";
 import { projectParameterMap } from "./parameterMap";
 import { syncLatencyMs } from "./syncLatency";
 import { b64encode, b64decode } from "./base64";
-import { loadAppPacks, packStatus } from "./packs/loadPacks";
-import { catchUpPacks, loadPackNow } from "./packs/loadPackNow";
+import { APP_BUILDERS, loadAppPacks, loadedBuilders, packStatus } from "./packs/loadPacks";
+import { catchUpPacks, loadPackNow, withoutUiHalves } from "./packs/loadPackNow";
 
 // --- compose the app layer over the real backend ---
 // One store graph, composed here at construct. The editor, when it attaches (same runtime, separate
@@ -132,10 +134,11 @@ g.__rp_loadPackNow = (dir: string): void => {
 // the latency, as after a project load. One more turn of the job queue after the load, so the re-resolve its commit
 // scheduled has run first.
 let catchUp: Promise<void> | null = null;
-g.__rp_packCatchUp = (): void => {
-  const run = catchUpPacks().then(() => Promise.resolve());
+g.__rp_packCatchUp = (scope?: string): void => {
+  const builders = loadedBuilders() ?? APP_BUILDERS;
+  const run = catchUpPacks(scope === "editor" ? builders : withoutUiHalves(builders)).then(() => Promise.resolve());
   catchUp = run;
-  void run.finally(() => {
+  void run.catch(() => {}).finally(() => {
     if (catchUp === run) catchUp = null;
   });
 };

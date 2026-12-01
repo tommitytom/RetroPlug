@@ -77,6 +77,18 @@ const loadedHalves = (): number => Object.values(packStatus().loaded).reduce((n,
 export async function catchUpPacks(builders?: Partial<Record<HalfKind, HalfBuilder>>): Promise<void> {
   forgetNativeRefusals();
   const before = loadedHalves();
+  const refusedBefore = Object.keys(packStatus().refused).length;
   await loadPacks(nativePackHost(), builders ?? loadedBuilders() ?? APP_BUILDERS);
-  if (loadedHalves() === before) packStatusChanged();
+  // A pack refused beside one that committed still reaches the status listeners.
+  if (loadedHalves() === before || Object.keys(packStatus().refused).length > refusedBefore) packStatusChanged();
+}
+
+/** `builders` without the UI's halves. A catch-up another instance's editor drives runs while that editor's LVGL
+ *  instance is current, so this instance's `ui` and `views` halves are not imported then; its own editor's mount
+ *  loads them (loadUiPacks). */
+export function withoutUiHalves(
+  builders: Partial<Record<HalfKind, HalfBuilder>>,
+): Partial<Record<HalfKind, HalfBuilder>> {
+  const { ui: _ui, views: _views, ...rest } = builders;
+  return rest;
 }

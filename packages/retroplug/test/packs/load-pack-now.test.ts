@@ -2,7 +2,7 @@
 // it into the process's table (__rp_packLoadNow) and answers; on a load this module set's loader runs again with the
 // builders it has loaded with, which loads only the new pack's halves; either way the status listeners hear of it.
 import { test, expect } from "@retroplug/testing";
-import { catchUpPacks, loadPackNow } from "../../src/packs/loadPackNow";
+import { catchUpPacks, loadPackNow, withoutUiHalves } from "../../src/packs/loadPackNow";
 import { APP_BUILDERS, loadedBuilders, loadPacks, packStatus } from "../../src/packs/loadPacks";
 import { subscribePackStatus } from "../../src/packs/refusals";
 import type { PackHost, PackInfo } from "../../src/packs/packHost";
@@ -126,5 +126,41 @@ test("a catch-up leaves a pack this module set refused alone", async () => {
   await catchUpPacks({ protocol: () => (built++, []) });
   expect(built).toBe(0);
   expect(packStatus().refused["cu-b"]).toBe("refused here");
+  delete g.__rp_packList;
+});
+
+test("withoutUiHalves drops the ui and views builders and keeps the rest", () => {
+  const protocol = () => [];
+  const kept = withoutUiHalves({ protocol, ui: () => [], views: () => [] });
+  expect(Object.keys(kept)).toEqual(["protocol"]);
+  expect(kept.protocol === protocol).toBe(true);
+});
+
+test("a catch-up with the ui halves dropped runs no ui builder for a pack whose only half is ui", async () => {
+  const pack: PackInfo = { ...dataPack("cu-c"), halves: ["ui"] };
+  g.__rp_packList = () => JSON.stringify([pack]);
+  let built = 0;
+  await catchUpPacks(withoutUiHalves({ ui: () => (built++, []) }));
+  expect(built).toBe(0);
+  expect(packStatus().loaded["cu-c"]).toBe(undefined);
+  delete g.__rp_packList;
+});
+
+test("a catch-up tells the status listeners of a pack refused beside one that committed", async () => {
+  const good = dataPack("cu-d");
+  const bad = dataPack("cu-e");
+  g.__rp_packList = () => JSON.stringify([good, bad]);
+  let told = 0;
+  const off = subscribePackStatus(() => told++);
+  await catchUpPacks({
+    protocol: (pkg) => {
+      if (pkg === "cu-e") throw new Error("refused beside");
+      return [];
+    },
+  });
+  expect(packStatus().loaded["cu-d"]).toEqual(["protocol"]);
+  expect(packStatus().refused["cu-e"]).toBe("refused beside");
+  expect(told).toBe(1);
+  off();
   delete g.__rp_packList;
 });
