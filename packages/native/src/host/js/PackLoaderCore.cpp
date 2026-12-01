@@ -181,8 +181,8 @@ JSValue packList(JSContext* ctx, JSValueConst, int, JSValueConst*) {
     return JS_NewStringLen(ctx, out.data(), out.size());
 }
 
-// The table's refusals, as JSON: each pack's id, reason, its folder's version when the folder is <id>/<version>, and
-// whether it was refused for its API level (docs/downloadable-packs-m3-design.md section 5).
+// The table's refusals, as JSON: each pack's id, reason, its folder (when it has one), the folder's version when it is
+// <id>/<version>, and whether it was refused for its API level (docs/downloadable-packs-m3-design.md section 5).
 JSValue packRefusals(JSContext* ctx, JSValueConst, int, JSValueConst*) {
     std::string out = "[";
     if (packs::PackTable* table = g_table.load()) {
@@ -190,8 +190,11 @@ JSValue packRefusals(JSContext* ctx, JSValueConst, int, JSValueConst*) {
         for (const packs::PackRefusal& r : table->refusals()) {
             const std::string leaf = r.dir.filename().generic_string();
             const std::string version = packs::isPackVersion(leaf) ? ",\"version\":" + jsonString(leaf) : std::string();
+            const std::string dir =
+                r.dir.empty() ? std::string() : ",\"dir\":" + jsonString(packs::displayPath(r.dir));
             out += std::string(first ? "" : ",") + "{\"id\":" + jsonString(r.id) + ",\"reason\":" +
-                   jsonString(r.reason) + version + ",\"needsUpdate\":" + (r.needsUpdate ? "true" : "false") + "}";
+                   jsonString(r.reason) + dir + version + ",\"needsUpdate\":" + (r.needsUpdate ? "true" : "false") +
+                   "}";
             first = false;
         }
     }
@@ -288,9 +291,21 @@ JSValue packRemove(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
     });
 }
 
+// `id`'s removal at the next launch cancelled (host/packs/PackInstall's keepPack): {"kept": id} or {"refused": reason}.
+JSValue packKeep(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+    if (argc < 1) return JS_ThrowTypeError(ctx, "__rp_packKeep(id) takes a pack id");
+    const char* id = JS_ToCString(ctx, argv[0]);
+    if (!id) return JS_EXCEPTION;
+    return answer(ctx, id, "the keep", [&]() -> std::string {
+        std::string why;
+        if (!packs::keepPack(packs::defaultPackRoots(), id, &why)) return "{\"refused\":" + jsonString(why) + "}";
+        return "{\"kept\":" + jsonString(id) + "}";
+    });
+}
+
 // What Settings > Packs and `pack list` read: state.json's entries ("installed"), every pack the table loaded
-// ("loaded", native-only ones included, which __rp_packList leaves out), and a state.json that does not read
-// ("refused").
+// ("loaded": id, name, version, folder, origin, overridesInstalled, license, source; native-only ones included,
+// which __rp_packList leaves out), and a state.json that does not read ("refused").
 JSValue packState(JSContext* ctx, JSValueConst, int, JSValueConst*) {
     packs::PackTable* table = g_table.load();
     return answer(ctx, nullptr, "reading the pack state", [&]() -> std::string {
@@ -312,7 +327,9 @@ JSValue packState(JSContext* ctx, JSValueConst, int, JSValueConst*) {
                           jsonString(p->manifest.version) + ",\"dir\":" + jsonString(packs::displayPath(p->dir)) +
                           ",\"origin\":\"" +
                           (p->origin == packs::PackOrigin::Installed ? "installed" : "development") +
-                          "\",\"overridesInstalled\":" + (p->overridesInstalled ? "true" : "false") + "}";
+                          "\",\"overridesInstalled\":" + (p->overridesInstalled ? "true" : "false") +
+                          ",\"license\":" + jsonString(p->manifest.license) +
+                          ",\"source\":" + jsonString(p->manifest.source) + "}";
         return "{\"installed\":[" + installed + "],\"loaded\":[" + loaded + "]" + refused + "}";
     });
 }
@@ -337,7 +354,8 @@ JSValue packRefused(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) 
 }
 
 // The frozen contracts object and the globals, once per context; `refusals` adds __rp_packRefused,
-// __rp_packRefusals, __rp_packLoadNow, __rp_packInstall, __rp_packRemove and __rp_packState (txiki's hosts).
+// __rp_packRefusals, __rp_packLoadNow, __rp_packInstall, __rp_packRemove, __rp_packKeep and __rp_packState
+// (txiki's hosts).
 void installGlobals(JSContext* ctx, const rp_js_module* contracts, std::size_t count, bool refusals) {
     JSValue global = JS_GetGlobalObject(ctx);
     JSValue mark = JS_GetPropertyStr(ctx, global, kContracts);
@@ -362,6 +380,8 @@ void installGlobals(JSContext* ctx, const rp_js_module* contracts, std::size_t c
                                       JS_NewCFunction(ctx, packInstall, "__rp_packInstall", 1), 0);
             JS_DefinePropertyValueStr(ctx, global, "__rp_packRemove",
                                       JS_NewCFunction(ctx, packRemove, "__rp_packRemove", 1), 0);
+            JS_DefinePropertyValueStr(ctx, global, "__rp_packKeep",
+                                      JS_NewCFunction(ctx, packKeep, "__rp_packKeep", 1), 0);
             JS_DefinePropertyValueStr(ctx, global, "__rp_packState",
                                       JS_NewCFunction(ctx, packState, "__rp_packState", 0), 0);
         }

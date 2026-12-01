@@ -177,9 +177,34 @@ bool removePack(const PackRoots& roots, const std::string& id, const PackTable& 
     if (known) return true;
     if (const LoadedPack* loaded = table.find(id); loaded && loaded->origin == PackOrigin::Development)
         return refuse(why, "pack " + id + " is a development pack (" + displayPath(loaded->dir) +
-                               ", from --pack or RETROPLUG_PACK_PATH), not an installed one: "
-                               "take it off the pack path");
+                               ", from --pack, RETROPLUG_PACK_PATH or Settings > Packs > Development Packs), not an "
+                               "installed one: take it off the pack path or the Development Packs list");
     return refuse(why, "pack " + id + " is not installed");
+}
+
+bool keepPack(const PackRoots& roots, const std::string& id, std::string* why) {
+    std::error_code existsEc;
+    if (roots.data.empty() || !fs::exists(roots.data / "state.json", existsEc))
+        return refuse(why, "pack " + id + " is not installed");
+    enum class Found { No, NotMarked, Kept } found = Found::No;
+    const bool ok = updatePackState(
+        roots.data,
+        [&](PackState& s) {
+            InstalledPack* e = s.find(id);
+            if (!e) return false;
+            if (!e->remove) {
+                found = Found::NotMarked;
+                return false;
+            }
+            found = Found::Kept;
+            e->remove = false;
+            return true;
+        },
+        why);
+    if (!ok) return false;
+    if (found == Found::No) return refuse(why, "pack " + id + " is not installed");
+    if (found == Found::NotMarked) return refuse(why, "pack " + id + " is not marked for removal");
+    return true;
 }
 
 PackLoad loadInstalledNow(PackTable& table, const InstallResult& installed) {

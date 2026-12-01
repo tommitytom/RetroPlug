@@ -137,7 +137,7 @@ TEST_CASE("the pack list and the refusal report", "[pack-modules]") {
     CHECK(readString(rt, "Object.keys(globalThis).includes('__rp_packContracts')") == "false");
 }
 
-TEST_CASE("the refusal list carries each refusal's reason, its folder's version and its API-level flag",
+TEST_CASE("the refusal list carries each refusal's reason, its folder, the folder's version and its API-level flag",
           "[pack-modules]") {
     PackTable table;
     table.recordRefusal({"pmold", fs::path("/packs/pmold/1.2.0"), "pack pmold is built for API level 1", true});
@@ -146,8 +146,9 @@ TEST_CASE("the refusal list carries each refusal's reason, its folder's version 
     REQUIRE(rp::host::registerSharedModules(rt.ctx(), rp_fx_modules, rp_fx_modules_count).empty());
     rp::host::installPackLoader(rt.ctx(), table, rp_fx_modules, rp_fx_modules_count);
     CHECK(readString(rt, "globalThis.__rp_packRefusals()") ==
-          R"([{"id":"pmold","reason":"pack pmold is built for API level 1","version":"1.2.0","needsUpdate":true},)"
-          R"({"id":"pmplain","reason":"pack pmplain has no library","needsUpdate":false}])");
+          R"([{"id":"pmold","reason":"pack pmold is built for API level 1","dir":"/packs/pmold/1.2.0","version":"1.2.0",)"
+          R"("needsUpdate":true},)"
+          R"({"id":"pmplain","reason":"pack pmplain has no library","dir":"/dev/pmplain","needsUpdate":false}])");
 }
 
 TEST_CASE("the refusal list escapes a control character in a reason", "[pack-modules]") {
@@ -157,7 +158,7 @@ TEST_CASE("the refusal list escapes a control character in a reason", "[pack-mod
     REQUIRE(rp::host::registerSharedModules(rt.ctx(), rp_fx_modules, rp_fx_modules_count).empty());
     rp::host::installPackLoader(rt.ctx(), table, rp_fx_modules, rp_fx_modules_count);
     CHECK(readString(rt, "globalThis.__rp_packRefusals()") ==
-          R"json([{"id":"pmctl","reason":"a\u000ab\u0009\"c\"\\d","needsUpdate":false}])json");
+          R"json([{"id":"pmctl","reason":"a\u000ab\u0009\"c\"\\d","dir":"/dev/pmctl","needsUpdate":false}])json");
     CHECK(readString(rt, "JSON.parse(globalThis.__rp_packRefusals())[0].reason") == "a\nb\t\"c\"\\d");
 }
 

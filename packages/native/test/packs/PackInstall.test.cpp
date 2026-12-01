@@ -226,7 +226,7 @@ TEST_CASE("a remove waits for the next launch, and an id that is not installed i
     REQUIRE(table.load(fixture("packfixture")));
     CHECK_FALSE(removePack(tmp.roots(), "packfixture", table, &why));
     CHECK_THAT(why, ContainsSubstring("is a development pack"));
-    CHECK_THAT(why, ContainsSubstring("--pack or RETROPLUG_PACK_PATH"));
+    CHECK_THAT(why, ContainsSubstring("--pack, RETROPLUG_PACK_PATH or Settings > Packs > Development Packs"));
 }
 
 TEST_CASE("a removed pack's folder goes at the next launch once nobody holds it", "[packs-install]") {
@@ -240,6 +240,64 @@ TEST_CASE("a removed pack's folder goes at the next launch once nobody holds it"
     REQUIRE(settlePackState(tmp.roots().data, &why));
     CHECK_FALSE(entryOf(tmp.roots().data, "instfix"));
     CHECK_FALSE(fs::exists(tmp.roots().data / "instfix"));
+}
+
+TEST_CASE("a keep cancels a remove, and refuses an unmarked, an unknown or an uninstalled id", "[packs-install]") {
+    TempDir tmp;
+    PackTable table(rp::graph::productPackages(), tmp.roots().data);
+    std::string why;
+    REQUIRE(installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), table, &why));
+    CHECK_FALSE(keepPack(tmp.roots(), "instfix", &why));
+    CHECK(why == "pack instfix is not marked for removal");
+
+    REQUIRE(removePack(tmp.roots(), "instfix", table, &why));
+    REQUIRE(keepPack(tmp.roots(), "instfix", &why));
+    const auto e = entryOf(tmp.roots().data, "instfix");
+    REQUIRE(e);
+    CHECK_FALSE(e->remove);
+    CHECK(e->active == "1.0.0");
+
+    CHECK_FALSE(keepPack(tmp.roots(), "nothere", &why));
+    CHECK(why == "pack nothere is not installed");
+    TempDir fresh;
+    CHECK_FALSE(keepPack(fresh.roots(), "nothere", &why));
+    CHECK(why == "pack nothere is not installed");
+    CHECK_FALSE(fs::exists(fresh.roots().data));  // a refused keep creates nothing
+}
+
+TEST_CASE("a kept pack's folder stays at the next launch", "[packs-install]") {
+    TempDir tmp;
+    std::string why;
+    {
+        PackTable table({}, tmp.roots().data);
+        REQUIRE(installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), table, &why));
+        REQUIRE(removePack(tmp.roots(), "instfix", table, &why));
+        REQUIRE(keepPack(tmp.roots(), "instfix", &why));
+    }
+    REQUIRE(settlePackState(tmp.roots().data, &why));
+    CHECK(entryOf(tmp.roots().data, "instfix"));
+    CHECK(fs::exists(tmp.roots().data / "instfix" / "1.0.0" / "pack.json"));
+}
+
+TEST_CASE("the keep hook answers JSON, and the state hook carries each loaded pack's licence and source",
+          "[packs-install]") {
+    TempDir tmp;
+    ScopedEnv data("RETROPLUG_PACKS_DIR", tmp.roots().data.string());
+    ScopedEnv cache("RETROPLUG_PACKS_CACHE_DIR", tmp.roots().cache.string());
+    PackTable table({}, tmp.roots().data);
+    BareRuntime rt;
+    rp::host::installPackGlobals(rt.ctx, table, nullptr, 0, true);
+    const auto call = [&](const std::string& expr) {
+        return rt.eval("globalThis.__pt = " + expr + ";", JS_EVAL_TYPE_GLOBAL);
+    };
+    const std::string file = archiveOf(tmp, "instfix", "1.0.0").generic_string();
+    REQUIRE_THAT(call("__rp_packInstall('" + file + "')"), ContainsSubstring(R"("takesEffect":"now")"));
+    CHECK_THAT(call("__rp_packState()"),
+               ContainsSubstring(R"("overridesInstalled":false,"license":"MIT","source":"packages/native/test/packs"})"));
+    CHECK(call("__rp_packKeep('instfix')") == R"({"refused":"pack instfix is not marked for removal"})");
+    CHECK(call("__rp_packRemove('instfix')") == R"({"removed":"instfix"})");
+    CHECK(call("__rp_packKeep('instfix')") == R"({"kept":"instfix"})");
+    CHECK_THAT(call("__rp_packState()"), ContainsSubstring(R"({"id":"instfix","active":"1.0.0"})"));
 }
 
 TEST_CASE("a root with no data folder refuses an install", "[packs-install]") {
@@ -360,7 +418,7 @@ TEST_CASE("the install, remove and state hooks answer JSON over this process's t
     const std::string state = call("__rp_packState()");
     CHECK_THAT(state, ContainsSubstring(R"("installed":[{"id":"instfix","active":"1.0.0","pending":"1.0.1"}])"));
     CHECK_THAT(state, ContainsSubstring(R"("loaded":[{"id":"instfix","name":"instfix","version":"1.0.0","dir":")"));
-    CHECK_THAT(state, ContainsSubstring(R"("origin":"installed","overridesInstalled":false})"));
+    CHECK_THAT(state, ContainsSubstring(R"("origin":"installed","overridesInstalled":false,)"));
 
     CHECK(call("__rp_packRemove('instfix')") == R"({"removed":"instfix"})");
     CHECK(call("__rp_packRemove('nothere')") == R"({"refused":"pack nothere is not installed"})");

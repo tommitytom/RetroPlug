@@ -37,6 +37,12 @@ std::optional<InstallResult> installPack(const PackRoots& roots, const std::file
 // for a development pack `table` loaded, the refusal says where it came from.
 bool removePack(const PackRoots& roots, const std::string& id, const PackTable& table, std::string* why);
 
+// `id`'s removal at the next launch cancelled, as Settings > Packs' Keep does (docs/downloadable-packs-m4b-design.md
+// section 1). An id state.json does not name, or one not marked for removal, is refused; with no state.json nothing is
+// created. A pending version the remove cleared is not restored. Every launch settles, so a keep reaches a removal only
+// in a process that has not launched since it was marked.
+bool keepPack(const PackRoots& roots, const std::string& id, std::string* why);
+
 // A Now install loaded into `table` as an installed pack (its folder held as an installed one is).
 PackLoad loadInstalledNow(PackTable& table, const InstallResult& installed);
 
