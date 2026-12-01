@@ -124,6 +124,11 @@ const PACK_FILES = {
 
 /** `id`'s staged fixture folder copied to `to`, its pack.json at `version`. */
 function stageFixture(id, version, to) {
+  if (!existsSync(join(fixtureFolder(id), "pack.json")))
+    throw new Error(
+      `the ${id} fixture pack is not built: ${fixtureFolder(id)}\n` +
+      "build it:  cmake --build build --target retroplug-ts-fixture-packs -j$(nproc)",
+    );
   cpSync(fixtureFolder(id), to, { recursive: true });
   const manifest = join(to, "pack.json");
   writeFileSync(manifest, JSON.stringify({ ...JSON.parse(readFileSync(manifest, "utf8")), version }, null, 2) + "\n");

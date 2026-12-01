@@ -5,6 +5,8 @@ import { test, expect, ui, navTo, Key } from "ui-harness";
 import { createRealBackend } from "../src/realBackend";
 
 const g = globalThis as Record<string, unknown>;
+type Status = { loaded: Record<string, string[]> };
+const status = (): Status => (g.__rp_packStatus as () => Status)();
 
 test("the notice installs the missing pack, and its role is placed", () => {
   expect(ui.boot()).toBeTruthy();
@@ -36,9 +38,11 @@ test("the notice installs the missing pack, and its role is placed", () => {
   ui.tapKey(Key.Enter);
   ui.pump(30);
   expect(ui.findByText("Missing Packs") == null).toBeTruthy();
+  expect(status().loaded.tsfix).toEqual(["app", "ui"]);
 
   ui.tapKey(Key.Esc); // the system's menu
   ui.pump(10);
+  expect(ui.findByTextContaining("New Project") != null).toBeTruthy(); // the menu is open
   expect(ui.findByTextContaining("pack missing [!]") == null).toBeTruthy();
   ui.tapKey(Key.Esc);
   ui.pump(10);
