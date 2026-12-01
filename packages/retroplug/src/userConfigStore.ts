@@ -263,15 +263,17 @@ export class UserConfigStore {
   }
 
   /** Add `dir` to the Development packs: "written", "unchanged" when it is listed already, or "refused" when
-   *  config.json would not take it (a newer build's file, a failed write). */
+   *  config.json would not take it (a newer build's file, a failed write). An empty `dir` is "unchanged". */
   addDevelopmentPack(dir: string): "written" | "unchanged" | "refused" {
+    if (dir === "") return "unchanged";
     return this.apply((model) => {
       const list = model.core.packs.development;
       return list.includes(dir) ? model : { ...model, core: { ...model.core, packs: { development: [...list, dir] } } };
     });
   }
 
-  /** Take `dir` off the Development packs, as addDevelopmentPack answers. Its pack stays loaded until the next launch. */
+  /** Take `dir` off the Development packs, as addDevelopmentPack answers.
+   *  Its pack stays loaded until the next launch. */
   removeDevelopmentPack(dir: string): "written" | "unchanged" | "refused" {
     return this.apply((model) => {
       const list = model.core.packs.development;

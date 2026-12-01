@@ -59,8 +59,8 @@ export interface PackSettings {
   development: string[];
 }
 
-// A missing or garbage `packs` block reads as an empty list, and a list keeps only its non-empty strings: the same
-// tolerance native's reader has.
+// A missing or garbage `packs` block reads as an empty list, and a list keeps only its non-empty strings; native's
+// reader also skips a relative one at launch, with a reason.
 const packsSchema = z.preprocess(
   (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {}),
   z.object({

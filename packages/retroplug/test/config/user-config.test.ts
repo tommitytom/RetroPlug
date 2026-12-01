@@ -320,6 +320,7 @@ test("store: a development folder is added once, written after render, and remov
   store.load();
   expect(store.addDevelopmentPack("/work/mypack/1.0.0")).toBe("written");
   expect(store.addDevelopmentPack("/work/mypack/1.0.0")).toBe("unchanged");
+  expect(store.addDevelopmentPack("")).toBe("unchanged");
   expect(store.config().packs.development).toEqual(["/work/mypack/1.0.0"]);
   const text = be.readText(CONFIG)!;
   expect(JSON.parse(text).packs).toEqual({ development: ["/work/mypack/1.0.0"] });
