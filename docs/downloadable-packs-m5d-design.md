@@ -47,7 +47,7 @@ processes installing at once, and a live load under TSAN and ASAN. The Node addo
   the halves of packs the table holds and this module set has not loaded; a commit schedules the re-resolve, and a
   catch-up that committed nothing calls `packStatusChanged()` (a refusal reaches the Settings page and the placeholders'
   status). Never rejects. The plugin's control plane binds it as `__rp_packCatchUp`.
-- **The follower registry** (`plugin/PackFollowers.hpp`, no DPF, so a Catch2 binary drives it): a process-wide list,
+- **The follower registry** (`host/packs/PackFollowers.hpp`, no DPF, so a Catch2 binary drives it): a process-wide list,
   under a mutex, of followers. A follower is the revision it last caught up to, its catch-up call (start
   `__rp_packCatchUp`, and say whether it has settled), its JS-loop pump, and what to run once it settles. `PluginDSP`
   registers once its control plane is ready and unregisters in its destructor; a follower being driven is not freed
@@ -57,8 +57,9 @@ processes installing at once, and a live load under TSAN and ASAN. The Node addo
   for each catch-up in flight, it pumps that follower's loop once per tick until it settles, then runs the instance's
   parameter-map and latency polls, so the DAW hears of a CC map or latency a new pack moved. The calling instance is a
   follower too, and its catch-up after its own load loads nothing.
-- **An instance's own entries.** An instance catches itself up, before anything else reads its registries, when its
-  editor opens and at `setState`, so a project restored by the DAW meets every pack the process holds.
+- **An instance's own entries.** An instance catches itself up at `setState`, while its editor is closed, before
+  anything else reads its registries, so a project restored by the DAW meets every pack the process holds; the
+  editor's own idle pass and each mount's `loadUiPacks` do the rest.
 - **What stays.** A kinds half added live still waits for the next launch in every Engine (M2f), and an Engine's
   refusal is still its instance's alone. The standalone and `retroplug-sdl` hold one context and are unchanged.
 - **The M5d items in spec/07.** "A live load re-runs `loadPacks` only in the calling instance's module set" is closed.
@@ -111,6 +112,6 @@ proof (the case forks; the lock and rename code is shared).
 ## 6. Docs
 
 spec/02 (the table's revision, the follower registry, staging under `.install/`), spec/03 (`catchUpPacks`), spec/06 (the
-sanitizer slug, `retroplug-plugin-packs`), spec/14 (`reaper:two-instances-pack`), the loading design's "Built (M5d)" notes
-and its "Each host" line, and spec/07: the packs entry says part 1 is built, M5d's item and the items this closes are
-deleted, and M5d's own open questions and the Node entry are added.
+sanitizer slug, `retroplug-plugin-packs`), spec/14 (`reaper:two-instances-pack`), the loading design's "Built (M5d)"
+notes and its "Each host" line, and spec/07: the packs entry says part 1 is built, M5d's item and the items this closes
+are deleted, and M5d's own open questions and the Node entry are added.

@@ -1485,29 +1485,30 @@ it (below); the editor's idle poll re-reads the parameter map and the sync laten
 moved ([12](12-dynamic-parameters.md)). An install over a loaded pack says it takes effect at the next launch.
 
 **Every instance follows a live load**
-([the M5d design](../docs/downloadable-packs-m5d-design.md) section 1). The table is the process's but each plugin instance's control plane is a context of its own with its own
-module set and loader, so a live load in one instance loaded the native half for all and the TS halves only there. The
-table keeps a **revision** (`PackTable::revision()`, an atomic moved under its mutex by every load, refusal and
-refusal-forgetting; the txiki hosts' global `__rp_packTableRevision` answers it), and `PackFollowers`
-([PackFollowers.hpp](../packages/native/src/host/packs/PackFollowers.hpp), `processFollowers()`) is the registry of the
-contexts that follow it. Every plugin instance joins it once its control plane is ready (`PluginDSP`, with the revision
-its own launch load had already seen), and leaves it first in its destructor. `drive(revision, self)` is one pass: each
-follower behind the revision starts a catch-up (`__rp_packCatchUp`), each one in flight is pumped once, and each that
-settled runs `finished` (the parameter map and the latency read again) and is marked caught up to the revision its
-catch-up started at, so one started before the table moved again starts again. Every open editor's idle drives a pass
-(`PluginUI::uiIdle`), and the editor that loaded is open, so one is always ticking. The pass steps another instance
-only while that instance's **editor is closed** (`PackFollower::editorOpen`, an atomic the editor sets): an open editor
-runs React on the context and owns an LVGL instance, so only its own pass steps it, and two open editors each follow on
-their own frame. `setState` catches the instance up (`catchUp(id, revision, deadline)`, bounded by
-`kHostReadyDeadline`) only while its editor is closed, before the project loads, so a project the DAW restores meets
-every pack the process holds; a catch-up that times out loads the project anyway and the placeholders come up at the
-next pass. The registry's re-entry rules: its mutex is recursive (a follower's `finished` reaches the DAW, which may
-call back in through another instance's `setState` or an instance made or destroyed); a `remove` made during a pass
-is deferred to the pass's end (`PassScope`, which also runs when a step throws); the entries are a list, so an `add`
-during a pass moves none the pass holds; and an entry already being stepped up the stack is left untouched by a nested
-call (the stepping guard). A catch-up skips a pack's `ui` and `views` halves unless it is the instance's own editor
-driving it ([03](03-ts-layer.md#placeholders-and-the-live-load)); the standalone and `retroplug-sdl` hold one context
-and join no registry.
+([the M5d design](../docs/downloadable-packs-m5d-design.md) section 1). The table is the process's but each plugin
+instance's control plane is a context of its own with its own module set and loader, so a live load in one instance
+loaded the native half for all and the TS halves only there. The table keeps a **revision** (`PackTable::revision()`,
+an atomic moved under its mutex by every load and refusal; the txiki hosts' global `__rp_packTableRevision`
+answers it), and `PackFollowers` ([PackFollowers.hpp](../packages/native/src/host/packs/PackFollowers.hpp),
+`processFollowers()`) is the registry of the contexts that follow it. Every plugin instance joins it once its
+control plane is ready (`PluginDSP`, with the revision its own launch load had already seen), and leaves it
+first in its destructor. `drive(revision, self)` is one pass: each follower behind the revision starts a catch-up
+(`__rp_packCatchUp`), each one in flight is pumped once, and each that settled runs `finished` (the parameter map and
+the latency read again) and is marked caught up to the revision its catch-up started at, so one started before the
+table moved again starts again. Every open editor's idle drives a pass (`PluginUI::uiIdle`), and the editor that loaded
+is open, so one is always ticking. The pass steps another instance only while that instance's **editor is closed**
+(`PackFollower::editorOpen`, an atomic the editor sets): an open editor runs React on the context and owns an LVGL
+instance, so only its own pass steps it, and two open editors each follow on their own frame. `setState` catches the
+instance up (`catchUp(id, revision, deadline)`, bounded by `kHostReadyDeadline`) only while its editor is closed,
+before the project loads, so a project the DAW restores meets every pack the process holds; a catch-up that times out
+loads the project anyway and the placeholders come up at the next pass. The registry's re-entry rules: its mutex is
+recursive (a follower's `finished` reaches the DAW, which may call back in through another instance's `setState` or an
+instance made or destroyed); a `remove` made during a pass is deferred to the pass's end (`PassScope`, which also runs
+when a step throws); the entries are a list, so an `add` during a pass moves none the pass holds; and an entry already
+being stepped up the stack is left untouched by a nested call (the stepping guard). A catch-up skips a pack's `ui` and
+`views` halves unless it is the instance's own editor driving it ([03](03-ts-layer.md#placeholders-and-the-live-load));
+`retroplug-sdl` holds one context and no registry; the DPF standalone (`retroplug-jack`, built from `PluginDSP.cpp`)
+joins it as a single follower.
 
 **The `.rppack`, and the installer.** A `.rppack`
 ([downloadable-packs-m4a-design.md](../docs/downloadable-packs-m4a-design.md) sections 1 and 2) is a zip of one version
@@ -1527,15 +1528,16 @@ and, for a native half, the library for this platform are in the archive, found 
 entries under a directory and flushes each file. File modes are not restored, so a pack shipping a helper executable
 would need its mode set back.
 
-`installPack` ([PackInstall.hpp](../packages/native/src/host/packs/PackInstall.hpp)) checks the archive, then unpacks it
-into `<data root>/.install/<id>-<pid>-<n>/`, outside every id's folder, held by `<id>-<pid>-<n>.lock` beside it (the
-serial restarts at 0 in every process and a pid can be reused, so the installer clears the folder once it holds the
-lock; on POSIX the lock file is unlinked while held, so a crash leaves nothing but the folder, which the next sweep
-takes). Then, in one exclusive hold of `state.lock`: the sweep (a staging folder whose lock can be taken is a crashed
-install's, and an older build's `<id>/.install-*` folder goes too; a launch's settle runs the same sweep), `state.json`
-is read again and the version checked again (the same version, active or pending, is refused: a running process may hold
-its folder, so a fix ships as a new version), the id's folder is made (only here, so no settle can remove it between
-the `mkdir` and the rename), a folder already at `packs/<id>/<version>` is deleted unless a process holds it (else the
+`installPack` ([PackInstall.hpp](../packages/native/src/host/packs/PackInstall.hpp)) checks the archive, then unpacks
+it into `<data root>/.install/<id>-<pid>-<n>/`, outside every id's folder, held by `<id>-<pid>-<n>.lock` beside it
+(the serial restarts at 0 in every process and a pid can be reused, so the installer clears the folder once it holds
+the lock; a crash leaves the folder, or, before the folder is made or after it is moved into place, a bare `.lock`
+file, and the sweep removes both unless an installer holds the lock, unlinking the file while held on POSIX). Then,
+in one exclusive hold of `state.lock`: the sweep (a staging folder whose lock can be taken is a crashed install's,
+and an older build's `<id>/.install-*` folder goes too; a launch's settle runs the same sweep), `state.json` is read
+again and the version checked again (the same version, active or pending, is refused: a running process may hold its
+folder, so a fix ships as a new version), the id's folder is made (only here, so no settle can remove it between the
+`mkdir` and the rename), a folder already at `packs/<id>/<version>` is deleted unless a process holds it (else the
 install says so and refuses), the staging folder is renamed to the version folder and `state.json` records it. Any
 failure removes what the install made (an existing data root is left byte for byte as it was) and leaves `state.json`
 as it was. Installs of several processes run at once (`PackInstall.test.cpp`, POSIX: forked children install several

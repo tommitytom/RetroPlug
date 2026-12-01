@@ -56,8 +56,8 @@ system, a placeholder at launch since Mesen is a pack and not yet loaded. A prob
 `RETROPLUG_LIVE_LOAD_TEST=<dir>` (`LiveLoadProbe.hpp`, inert otherwise as `RETROPLUG_IDLE_RECLAIM_TEST` is) loads that
 folder from the first instance's editor idle, once. The leg judges every instance whose editor never opened (the probe
 reports `editor=`, and the numbering is monotonic): each must report the pack loaded, no placeholders and a non-silent
-output peak during a realtime play. Reaper's cold scan leaves an instance alive that also autoloads and must catch up, so
-the instances judged are those reporting `editor=0`. It is by hand and not in CI.
+output peak during a realtime play. Reaper's cold scan leaves an instance alive that also autoloads and must catch up,
+so the instances judged are those reporting `editor=0`. It is by hand and not in CI.
 
 **risa's sync render.** `reaper:risa-sync` is the NES/risa twin of the LSDj drift render, judged by the same `--drift`
 analyzer ([tools/reaper-timing-analyze.py](../tools/reaper-timing-analyze.py)), whose labels are tracker-neutral for

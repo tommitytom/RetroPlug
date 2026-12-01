@@ -1851,7 +1851,8 @@ Confirmed against the code, with what the review found added (each is also in sp
 - A TS loader's refusal recorded in the table (`__rp_packRefused`) moves the revision, so every other instance runs a
   catch-up that loads nothing and only moves its status. Confirmed.
 - Found by the reviews: an `editor`-scope catch-up in flight when that editor closes is finished by another editor's
-  pass, so a `ui` half that calls `lv_*` at module scope would hit the wrong LVGL instance (harmless unless a pack does).
+  pass, so a `ui` half that calls `lv_*` at module scope would hit the wrong LVGL instance (harmless unless a pack
+  does).
 - Found by the reviews: the seam case is structural, not a race (the old `mkdir`-to-lock window is unreachable from a
   post-unpack seam).
 - Found by the reviews: `retroplug-launchpad-test` failed once in a 16-job parallel `test:plugin` run and passed 15 of

@@ -19,6 +19,7 @@ than work.
 - [ ] [A UI kit compile](#a-ui-kit-compile)
 - [ ] [Gamepad axis tokens as action bindings](#gamepad-axis-tokens-as-action-bindings)
 - [ ] [Downloadable packs](#downloadable-packs)
+- [ ] [The Node addon loads no pack](#the-node-addon-loads-no-pack)
 - [ ] [No app caller of loadScriptPack](#no-app-caller-of-loadscriptpack)
 - [ ] [The template gaps a second pack meets](#the-template-gaps-a-second-pack-meets)
 - [ ] [The N8 provider named by plugin.cmake and the test host](#the-n8-provider-named-by-plugincmake-and-the-test-host)
@@ -158,8 +159,8 @@ The gamepad-axis bus dispatches no app action, and the generator refuses a bindi
 
 ### Downloadable packs
 
-Part 1 of [downloadable-packs-loading-design.md](../docs/downloadable-packs-loading-design.md) is built in milestones
-and is built. M5d (every plugin instance follows a live load, concurrent installs, the sanitizer legs and
+Part 1 of [downloadable-packs-loading-design.md](../docs/downloadable-packs-loading-design.md) is built, in milestones:
+M5d (every plugin instance follows a live load, concurrent installs, the sanitizer legs and
 `retroplug-plugin-packs`; [its plan](../docs/downloadable-packs-m5d-plan.md)), M4b (Settings > Packs, its Keep, the
 Missing Packs notice's install and the Development packs list an app host's launch loads;
 [its plan](../docs/downloadable-packs-m4b-plan.md)) and M4a (`.rppack` archives, the installer, the

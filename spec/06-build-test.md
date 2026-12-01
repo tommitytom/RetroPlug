@@ -1337,13 +1337,13 @@ same options (the C1 design's section 9). The script also runs, in both modes, `
 "[pack-followers]"` (the follower registry over two real contexts) and a live load while the audio thread runs
 ([`test-native/packless/live-load-audio`](../packages/retroplug/test-native/packless/live-load-audio.test.ts) on
 `retroplug-host-packs` with the Mesen and BlipToaster packs built instrumented into `build-<san>/packs`;
-`RETROPLUG_PACKS_BUILD` names that folder, as `__PACKS_BUILD_DIR__` does in the pack mode). Any finding aborts the host → nonzero exit. The thread run also builds
-and runs `retroplug-launchpad-test`, `retroplug-midi-test` and `retroplug-audio-host-test` under ThreadSanitizer after
-the native slugs, and both runs build and run `retroplug-packs-test` (a pack loaded on one thread while another
-plans and a third renders, and the loader's libraries and held folders; the address run also holds the Mesen
-package's static build and its pack, two copies of one core, in one process). `retroplug-device-mode-test`'s
-`[mutation]` bounds checks bite only under `build-asan`, which is run by hand: no CI or `test:plugin` leg builds
-that binary there.
+`RETROPLUG_PACKS_BUILD` names that folder, as `__PACKS_BUILD_DIR__` does in the pack mode). Any finding aborts
+the host → nonzero exit. The thread run also builds and runs `retroplug-launchpad-test`, `retroplug-midi-test`
+and `retroplug-audio-host-test` under ThreadSanitizer after the native slugs, and both runs build and run
+`retroplug-packs-test` (a pack loaded on one thread while another plans and a third renders, and the loader's libraries
+and held folders; the address run also holds the Mesen package's static build and its pack, two copies of one core,
+in one process). `retroplug-device-mode-test`'s `[mutation]` bounds checks bite only under `build-asan`, which is run
+by hand: no CI or `test:plugin` leg builds that binary there.
 
 **Address mode under the device guard.** A harness that can reach a device runs under
 [tools/sdl-audio-guard](../tools/sdl-audio-guard) with the guard in `LD_PRELOAD`, and an ASan-instrumented binary refuses

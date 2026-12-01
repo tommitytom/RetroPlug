@@ -33,7 +33,7 @@ public:
     explicit LiveLoadProbe(std::function<std::string()> report) : report_(std::move(report)) {
         const char* list = std::getenv("RETROPLUG_LIVE_LOAD_TEST");
         if (list == nullptr || *list == '\0') return;
-        armed_ = true;
+        armed_.store(true, std::memory_order_relaxed);
         Registry& r = registry();
         std::lock_guard<std::recursive_mutex> lock(r.mutex);
         if (r.folders.empty()) r.folders = split(list);
@@ -46,17 +46,17 @@ public:
     // Out of the registry: no probe pass reads this instance afterwards. PluginDSP calls it first thing in its
     // destructor, before the members go; the destructor calls it again, a no-op then.
     void leave() {
-        if (!armed_) return;
+        if (!armed_.load(std::memory_order_relaxed)) return;
         Registry& r = registry();
         std::lock_guard<std::recursive_mutex> lock(r.mutex);
         r.instances.erase(std::remove(r.instances.begin(), r.instances.end(), this), r.instances.end());
-        armed_ = false;
+        armed_.store(false, std::memory_order_relaxed);
         if (r.claimer == this) r.claimer = nullptr;
     }
     LiveLoadProbe(const LiveLoadProbe&) = delete;
     LiveLoadProbe& operator=(const LiveLoadProbe&) = delete;
 
-    bool armed() const { return armed_; }
+    bool armed() const { return armed_.load(std::memory_order_relaxed); }
 
     // The audio thread, after the block is rendered: the block's peak, kept as a maximum. No lock, no allocation.
     static_assert(std::atomic<float>::is_always_lock_free, "the audio thread's peak must not take a lock");
@@ -191,7 +191,7 @@ private:
         std::fflush(stderr);
     }
 
-    bool                         armed_ = false;
+    std::atomic<bool>            armed_{false};
     bool                         editorSeen_ = false;  // this instance's own editor has idled
     unsigned                     number_ = 0;
     std::function<std::string()> report_;

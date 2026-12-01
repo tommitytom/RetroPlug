@@ -593,15 +593,16 @@ focus.
   earlier refusals under its id are no longer read. An Engine's refusals only grow, so a pack refused by one plugin
   instance's Engine reads refused in that instance only. `loadPackNow` clears the id's stale refusals (`forgetRefused`)
   before it loads.
-- **The catch-up.** `catchUpPacks(builders?)` (`src/packs/loadPackNow.ts`) is `loadPackNow` without the native load: this
+- **The catch-up.** `catchUpPacks(builders?)` (`src/packs/loadPackNow.ts`) is `loadPackNow` without the native load:
+this
   module set's loader again over the packs the process table holds, which loads the halves of the ones this module set
   has not loaded or refused (the plugin's instances each have a module set of their own, and a live load in one reaches
   the others through the follower registry, [02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)).
   A commit schedules the re-resolve as always; a catch-up that committed nothing, or refused a pack beside one that
   committed, calls `packStatusChanged()`. It never rejects. The control plane binds it as `__rp_packCatchUp(scope)`,
   and a scope other than `"editor"` runs it with `withoutUiHalves`: another editor's pass runs while that editor's LVGL
-  instance is current, so this instance's `ui` and `views` halves are imported only by its own editor, whose
-  `mountUI` runs `loadUiPacks()` each time and loads the ones its module set lacks.
+  instance is current, so this instance's `ui` and `views` halves are imported only by its own editor, whose `mountUI`
+  runs `loadUiPacks()` each time and loads the ones its module set lacks.
 
 ### The menu - [`screens/menu/`](../packages/retroplug/ui/screens/menu)
 
