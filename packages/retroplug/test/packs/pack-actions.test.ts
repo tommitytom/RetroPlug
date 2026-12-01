@@ -11,6 +11,7 @@ import {
   type PackActionHost,
 } from "../../ui/app/packActions";
 import type { Notice } from "../../src/packs/packSettings";
+import { commitContributions } from "../../src/contributions/registry";
 import type { FileBrowserOpts } from "@retroplug/core/host";
 
 const g = globalThis as Record<string, unknown>;
@@ -142,5 +143,17 @@ test("a finished install or folder add makes the listing read again", async () =
   expect(state.reads()).toBe(base + 2);
   delete g.__rp_packInstall;
   delete g.__rp_packLoadNow;
+  state.stop();
+});
+
+test("a contributions commit (another instance's live load) makes the listing read again", () => {
+  const state = countingState();
+  forgetPackListing();
+  currentPackListing();
+  currentPackListing();
+  expect(state.reads()).toBe(1);
+  commitContributions([]);
+  currentPackListing();
+  expect(state.reads()).toBe(2);
   state.stop();
 });

@@ -25,7 +25,7 @@ import { savEditWouldDiscard, saveWorkingSong } from "../../src/tracker/liveSav"
 import { flushDirtySram } from "../../src/sramAutoSave";
 import { useNativeEvent } from "@retroplug/ui-react";
 import type { Overlay } from "./overlay";
-import { buildProjectModal, NoticeQueue, SONG_SAVE_REFUSED, type PendingModal } from "./projectModals";
+import { buildProjectModal, NoticeQueue, offerNotice, SONG_SAVE_REFUSED, type PendingModal } from "./projectModals";
 import { saveProjectInteractive } from "./saveProjectInteractive";
 import type { Notice } from "../../src/packs/packSettings";
 
@@ -229,21 +229,26 @@ export function useProjectModals(stores: AppStores): ProjectModals {
 
   // A result for the user (Settings > Packs, the Missing Packs notice's install): a notice in front of the app; a
   // missing-packs notice on screen is done with.
-  // A modal with cleanup of its own (relink, song prompts, confirm) is not replaced: the notice waits in a ref and
-  // shows when that modal closes.
-  const held = useRef<Notice | null>(null);
+  // A modal with cleanup of its own (relink, song prompts, confirm) is not replaced: the notice queues here and shows
+  // when that modal closes, one per close. The check reads the modal on screen when the notice arrives (a functional
+  // update), not the render the caller's closure saw: an action holds its notify across an await. Held notices are
+  // dropped if the editor unmounts.
+  const held = useRef<Notice[]>([]);
   const notify = (notice: Notice): void => {
-    if (pending && pending.kind !== "notice" && pending.kind !== "missingPacks") {
-      held.current = notice;
-      return;
-    }
-    notices.current.dismissed();
-    setPending({ kind: "notice", title: notice.title, body: notice.body });
+    setPending((p) => {
+      const offer = offerNotice(p, notice);
+      if (offer.held) {
+        // The updater may run twice; the notice object is the same each time.
+        if (!held.current.includes(notice)) held.current.push(notice);
+      } else {
+        notices.current.dismissed();
+      }
+      return offer.pending;
+    });
   };
   useEffect(() => {
-    if (pending || !held.current) return;
-    const n = held.current;
-    held.current = null;
+    if (pending || held.current.length === 0) return;
+    const n = held.current.shift()!;
     setPending({ kind: "notice", title: n.title, body: n.body });
   }, [pending]);
 

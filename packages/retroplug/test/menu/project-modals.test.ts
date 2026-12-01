@@ -7,7 +7,13 @@ import { MockBackend } from "../../testing/mockBackend";
 import { RecentStore } from "../../src/recentStore";
 import { ProjectStore } from "../../src/projectStore";
 import type { AppStores } from "../../src/appStores";
-import { buildProjectModal, NoticeQueue, type ProjectModalHandlers } from "../../ui/app/projectModals";
+import {
+  buildProjectModal,
+  NoticeQueue,
+  offerNotice,
+  type PendingModal,
+  type ProjectModalHandlers,
+} from "../../ui/app/projectModals";
 import type { MenuItem, MenuTree } from "@retroplug/ui/menu";
 import { gbRomBattery } from "../systems/fixtures";
 
@@ -103,4 +109,16 @@ test("a notice waits behind a song-discard prompt and is raised when it clears, 
   q.queue(packs);
   q.queue(null); // a later load with nothing missing drops it
   expect(q.take()).toBe(null);
+});
+
+test("a notice holds behind a modal with cleanup and shows over a notice, a missing-packs notice or nothing", () => {
+  const n = { title: "T", body: "B" };
+  const shown = { kind: "notice", title: "T", body: "B" };
+  const relink: PendingModal = { kind: "relink", missing: [] };
+  expect(offerNotice(relink, n)).toEqual({ pending: relink, held: true });
+  expect(offerNotice({ kind: "songDiscard", song: "s", working: "w" }, n).held).toBe(true);
+  expect(offerNotice({ kind: "confirm", proceed: () => {} }, n).held).toBe(true);
+  expect(offerNotice(null, n)).toEqual({ pending: shown, held: false });
+  expect(offerNotice({ kind: "notice", title: "x", body: "y" }, n)).toEqual({ pending: shown, held: false });
+  expect(offerNotice({ kind: "missingPacks", packs: [] }, n)).toEqual({ pending: shown, held: false });
 });

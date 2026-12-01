@@ -170,3 +170,13 @@ export function buildProjectModal(pending: PendingModal, stores: AppStores, h: P
   items.push(button("relink-cancel", "Cancel", onClose));
   return { title: "Missing files", items };
 }
+
+/** What a notice does to the modal on screen: a modal with cleanup of its own (relink, song prompts, confirm) is not
+ *  replaced and the notice is held for when it closes; nothing, a notice or the missing-packs notice is replaced. */
+export function offerNotice(
+  pending: PendingModal | null,
+  notice: { readonly title: string; readonly body: string },
+): { readonly pending: PendingModal; readonly held: false } | { readonly pending: PendingModal; readonly held: true } {
+  if (pending && pending.kind !== "notice" && pending.kind !== "missingPacks") return { pending, held: true };
+  return { pending: { kind: "notice", title: notice.title, body: notice.body }, held: false };
+}
