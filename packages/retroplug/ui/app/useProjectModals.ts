@@ -27,6 +27,7 @@ import { useNativeEvent } from "@retroplug/ui-react";
 import type { Overlay } from "./overlay";
 import { buildProjectModal, NoticeQueue, SONG_SAVE_REFUSED, type PendingModal } from "./projectModals";
 import { saveProjectInteractive } from "./saveProjectInteractive";
+import type { Notice } from "../../src/packs/packSettings";
 
 export interface ProjectModals extends Overlay {
   /** Start a new project, guarding unsaved changes first. */
@@ -40,6 +41,8 @@ export interface ProjectModals extends Overlay {
    *  when that song lives outside the battery and is unsaved - the drop-target twin of the menu's guarded
    *  rows. Runs it straight away otherwise. */
   guardSongReplace: (id: number, proceed: () => void) => void;
+  /** Show a notice in front of the app (Settings > Packs' answers). */
+  notify: (notice: Notice) => void;
 }
 
 /** The project revision the missing-packs notice last showed for, per store: once per project, whether the load came
@@ -224,8 +227,15 @@ export function useProjectModals(stores: AppStores): ProjectModals {
       });
   };
 
+  // A result for the user (Settings > Packs, the Missing Packs notice's install): a notice in front of the app; a
+  // missing-packs notice on screen is done with.
+  const notify = (notice: Notice): void => {
+    notices.current.dismissed();
+    setPending({ kind: "notice", title: notice.title, body: notice.body });
+  };
+
   const tree = pending
     ? buildProjectModal(pending, stores, { handleOutcome, onClose, proceedSong, saveSongThen, saveThen })
     : null;
-  return { tree, onClose, newProject, loadProject, loadRomAsProject, guardSongReplace };
+  return { tree, onClose, newProject, loadProject, loadRomAsProject, guardSongReplace, notify };
 }

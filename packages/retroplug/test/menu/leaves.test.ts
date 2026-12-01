@@ -1199,6 +1199,7 @@ test("Settings menu order (off-standalone): Keyboard/Gamepad bindings lead + a s
     "set-keybindings",
     "set-gamepad-bindings",
     "set-sep-bindings",
+    "set-packs",
     "set-sram",
     "set-defzoom",
     "set-render-dir",

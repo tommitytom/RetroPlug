@@ -38,6 +38,9 @@
 // bindings menus carry F4c's four action rows (its display edge E1), and hand-controller's `lp-app-quantise` cycler
 // carries F5a's starting label and step order (its display edge E1). Each was spliced from a throwaway recorder run on
 // the tree that changed it, so replaying this file over the old tree fails exactly those rows, as it should.
+//
+// M4b's Packs submenu (docs/downloadable-packs-m4b-plan.md) was re-recorded the same way into every case whose Settings
+// menu shows: an empty page in a host with no pack hooks.
 
 import { test, expect } from "@retroplug/testing";
 import recorded from "./recorded-matrix.json";

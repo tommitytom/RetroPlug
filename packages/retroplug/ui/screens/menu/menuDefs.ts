@@ -21,6 +21,8 @@ import {
 import { LAYOUT_VALUES, AUDIO_ROUTING_VALUES, type AudioRouting } from "../../../src/settingsEnums";
 import type { UserConfig } from "../../../src/userConfig";
 import { SRAM_AUTO_SAVES, RENDER_SAMPLE_RATES, RENDER_ON_EXISTS } from "../../../src/userConfig";
+import type { Notice } from "../../../src/packs/packSettings";
+import { packsSubmenu } from "./packsMenu";
 import type { SplitMode } from "../../../src/render";
 import { defaultBindingMap, withActionDefaults, type BindingMap } from "../../../src/bindingMap";
 import { keyDisplayName } from "../../../src/keyCodes";
@@ -84,6 +86,9 @@ export interface MenuContext {
   loadRomAsProject: (romPath: string, explicitSav?: string) => void;
   /** Quit the standalone (unsaved-changes guarded). No-op in a DAW (the host owns the window). */
   requestExit: () => void;
+  /** Show a notice (Settings > Packs' answers). App raises it as a project modal; a menu test's context leaves it out,
+   *  and the answer goes to the console. */
+  notify?: (notice: Notice) => void;
   // The one input the FALLBACK host (below) needs: a composer that has no `host` of its own is a menu test's context,
   // built over the stores alone, and `hostOf` builds a host over this picker. App passes a host, so its own host is
   // what a contribution uses there.
@@ -1217,6 +1222,12 @@ function settingsChildren(ctx: MenuContext): MenuItem[] {
     submenu("set-keybindings", "Keyboard Bindings", bindingsChildren(ctx, "keyboard")),
     submenu("set-gamepad-bindings", "Gamepad Bindings", bindingsChildren(ctx, "gamepad")),
     separator("set-sep-bindings"),
+    packsSubmenu({
+      development: ctx.userConfig.packs.development,
+      browse: (opts) => host.dialogs.browse(opts),
+      notify: ctx.notify ?? ((n) => console.warn(`[packs] ${n.title}: ${n.body}`)),
+      userConfig: ctx.stores.userConfig,
+    }),
     cycler("set-sram", "SRAM Auto-Save", SRAM_AUTO_SAVES.map((m) => SRAM_AUTO_SAVE_LABELS[m] ?? m), sramIdx, (n) => userConfig.setSramAutoSave(SRAM_AUTO_SAVES[n])),
     { id: "set-defzoom", label: `Default Zoom: ${ctx.userConfig.defaultZoom}x`, kind: "cycler", keepOpen: true, onSelect: () => userConfig.setDefaultZoom(cycleInt(ctx.userConfig.defaultZoom, 1, 6, 1)), onCycle: (dir) => userConfig.setDefaultZoom(cycleInt(ctx.userConfig.defaultZoom, 1, 6, dir)) },
     renderDirItem,

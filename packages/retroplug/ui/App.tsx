@@ -24,6 +24,7 @@ import { useSongWatch } from "./app/useSongWatch";
 import { useSramAutoSave } from "./app/useSramAutoSave";
 import { useJobPump } from "./app/useJobPump";
 import { useUiServices } from "./app/useUiServices";
+import { usePackStatusRevision } from "./app/usePackStatus";
 import { topOverlay } from "./app/overlay";
 import { native } from "./host/nativeHooks";
 import { useGameInput } from "./input/useGameInput";
@@ -52,6 +53,7 @@ export function App() {
   // A commit to the registries (a pack's rows, builders, actions, views) re-renders the app: the menus are built from
   // them on every render, and the action maps below are memoised over the registry's list.
   useContributionsVersion();
+  usePackStatusRevision(); // an install, remove or keep re-renders: Settings > Packs draws what is true now
   const systems = useSystems();
   const settings = useProjectSettings();
   const userConfig = useUserConfig();
@@ -355,6 +357,7 @@ export function App() {
     recent,
     version,
     newProject: modals.newProject,
+    notify: modals.notify,
     loadProject: modals.loadProject,
     loadRomAsProject: modals.loadRomAsProject,
     requestExit,

@@ -500,6 +500,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -2122,6 +2157,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -3641,6 +3711,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -5138,6 +5243,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -6465,6 +6605,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
@@ -7988,6 +8163,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -9317,6 +9527,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
@@ -10729,6 +10974,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
@@ -12386,6 +12666,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
@@ -14343,6 +14658,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -16249,6 +16599,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -17924,6 +18309,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -19563,6 +19983,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
@@ -21391,6 +21846,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -22964,6 +23454,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -24470,6 +24995,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
@@ -26790,6 +27350,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -28421,6 +29016,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
@@ -30109,6 +30739,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -31741,6 +32406,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -33367,6 +34067,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
@@ -35182,6 +35917,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
@@ -37191,6 +37961,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -38855,6 +39660,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
@@ -40765,6 +41605,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
@@ -43165,6 +44040,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -45065,6 +45975,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
@@ -47203,6 +48148,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -47846,6 +48826,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
@@ -48562,6 +49577,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
@@ -49493,6 +50543,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
@@ -51211,6 +52296,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -52371,6 +53491,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
@@ -54276,6 +55431,41 @@
       "label": ""
      },
      {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
+     },
+     {
       "id": "set-sram",
       "kind": "cycler",
       "label": "SRAM Auto-Save: On Save"
@@ -55986,6 +57176,41 @@
       "id": "set-sep-bindings",
       "kind": "separator",
       "label": ""
+     },
+     {
+      "id": "set-packs",
+      "kind": "submenu",
+      "label": "Packs",
+      "children": [
+       {
+        "id": "set-packs-none",
+        "kind": "action",
+        "label": "(No Packs)",
+        "disabled": true
+       },
+       {
+        "id": "set-packs-sep",
+        "kind": "separator",
+        "label": ""
+       },
+       {
+        "id": "set-packs-install",
+        "kind": "action",
+        "label": "Install from File..."
+       },
+       {
+        "id": "set-packs-dev",
+        "kind": "submenu",
+        "label": "Development Packs",
+        "children": [
+         {
+          "id": "set-packs-dev-add",
+          "kind": "action",
+          "label": "Add Folder..."
+         }
+        ]
+       }
+      ]
      },
      {
       "id": "set-sram",
