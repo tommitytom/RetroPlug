@@ -11,6 +11,12 @@ test("folderKey: separators, trailing slashes, . and .. are spelled one way", ()
   expect(folderKey("C:\\work\\pack\\1.0.0\\")).toBe("C:/work/pack/1.0.0");
   expect(folderKey("/")).toBe("/");
   expect(folderKey("/a/..")).toBe("/");
+  expect(folderKey("/../a")).toBe("/a");
+  expect(folderKey("C:\\..\\a")).toBe("C:/a");
+  expect(folderKey("a/b/../../c")).toBe("c");
+  expect(folderKey("\\\\srv\\share\\p")).toBe("//srv/share/p");
+  expect(folderKey("//srv/share/p/")).toBe("//srv/share/p");
+  expect(folderKey("//srv/share/p") === folderKey("/srv/share/p")).toBe(false);
 });
 
 const listing: PackListing = {
@@ -92,4 +98,22 @@ test("the notices an install and a folder load raise", () => {
     .toEqual({ title: "Pack Loaded", body: "a is loaded from /w/a/1.0.0." });
   expect(developmentNotice("/w/a/1.0.0", { refused: "no pack.json" }))
     .toEqual({ title: "Pack Not Loaded", body: "/w/a/1.0.0 stays on the list, and did not load: no pack.json" });
+});
+
+test("a development row's installed copy waiting on the next launch does not change its own status", () => {
+  const dev = { id: "dev", name: "Dev", version: "1.0.0", origin: "development", status: "loaded", dir: "/w/dev/1.0.0",
+    installed: "0.9.0" } as const;
+  const page = packSettingsPage({ rows: [{ ...dev, remove: true }, { ...dev, pending: "0.9.1" }] }, []);
+  expect(page.packs.map((p) => [p.label, p.warn, p.canRemove, p.canKeep])).toEqual([
+    ["Dev 1.0.0 - loaded", false, false, true],
+    ["Dev 1.0.0 - loaded", false, true, false],
+  ]);
+  expect(page.packs[0].details).toEqual([
+    "Status: loaded", "Version: 1.0.0", "From: development folder /w/dev/1.0.0",
+    "Installed: 0.9.0, behind this development folder (removed at next launch)",
+  ]);
+  expect(page.packs[1].details).toEqual([
+    "Status: loaded", "Version: 1.0.0", "From: development folder /w/dev/1.0.0",
+    "Installed: 0.9.0, behind this development folder (0.9.1 at next launch)",
+  ]);
 });

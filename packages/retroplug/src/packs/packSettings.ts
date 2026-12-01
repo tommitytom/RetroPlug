@@ -51,23 +51,39 @@ export interface Notice {
 /** How long a development folder's label may be before its middle is shortened. */
 const FOLDER_LABEL_WIDTH = 36;
 
-/** A folder spelled one way for matching (native stores each pack folder lexically normalised): `\` as `/`, no
- *  repeated or trailing separator, no `.` segment, `..` stepping up. No case folding and no symlink resolution. */
+/** A folder spelled one way for matching (native stores each pack folder lexically normalised): `\` as `/` (read as
+ *  a separator on every platform; a POSIX name holding one is rare), no repeated or trailing separator, no `.`
+ *  segment, `..` stepping up and stopping at a root (`/`, a drive such as `C:`, a UNC `//server/share`). A leading
+ *  UNC prefix (two separators) is kept, so `//srv/share/p` is not `/srv/share/p`. No case folding and no symlink
+ *  resolution. */
 export function folderKey(p: string): string {
-  const parts = p.replace(/\\/g, "/").split("/");
+  const s = p.replace(/\\/g, "/");
+  const unc = s.startsWith("//");
+  const parts = (unc ? s.replace(/^\/+/, "") : s).split("/");
   const out: string[] = [];
-  parts.forEach((s, i) => {
-    if (s === "." || (s === "" && i > 0)) return;
-    if (s === ".." && out.length > 1 && out[out.length - 1] !== "..") {
-      out.pop();
-      return;
+  // How many leading segments are the root: "" for POSIX, the drive, or the UNC server and share.
+  const rootLen = unc ? 2 : 1;
+  const isRoot = (): boolean =>
+    out.length < rootLen || (out.length === rootLen && (unc || out[0] === "" || /^[A-Za-z]:$/.test(out[0])));
+  parts.forEach((seg, i) => {
+    if (seg === "." || (seg === "" && i > 0)) return;
+    if (seg === "..") {
+      if (isRoot() && out.length > 0) return;
+      if (out.length > 0 && out[out.length - 1] !== "..") {
+        out.pop();
+        return;
+      }
     }
-    out.push(s);
+    out.push(seg);
   });
-  return out.join("/") || "/";
+  const joined = out.join("/");
+  if (unc) return `//${joined}`;
+  return joined || (out.length > 0 ? "/" : ".");
 }
 
 function statusWord(row: PackRow): PackStatusWord {
+  // A development folder loads at the next launch whatever its installed copy is doing.
+  if (row.origin === "development") return row.status;
   if (row.remove) return "removed at next launch";
   if (row.pending) return "update at next launch";
   return row.status;
@@ -84,9 +100,14 @@ function packRow(row: PackRow): PackSettingsRow {
     row.origin === "installed" ? "From: installed" : `From: development folder${row.dir ? ` ${row.dir}` : ""}`,
   );
   if (row.reason) details.push(`Reason: ${row.reason}`);
-  if (row.installed) details.push(`Installed: ${row.installed}, behind this development folder`);
-  if (row.pending) details.push(`Next launch: ${row.pending}`);
-  if (row.remove) details.push("Next launch: removed");
+  if (row.installed) {
+    const next = row.remove ? " (removed at next launch)" : row.pending ? ` (${row.pending} at next launch)` : "";
+    details.push(`Installed: ${row.installed}, behind this development folder${next}`);
+  }
+  if (row.origin === "installed") {
+    if (row.pending) details.push(`Next launch: ${row.pending}`);
+    if (row.remove) details.push("Next launch: removed");
+  }
   const hasEntry = row.origin === "installed" || row.installed !== undefined;
   return {
     id: row.id,
