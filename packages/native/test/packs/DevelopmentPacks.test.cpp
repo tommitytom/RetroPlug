@@ -36,7 +36,6 @@ TEST_CASE("config.json's development folders are read in order", "[packs-devlist
     const auto dirs = developmentPacksFrom(config("[\"" + a + "\",\"" + b + "\"]"), &skipped);
     REQUIRE(dirs.size() == 2);
     CHECK(dirs[0].generic_string() == a);
-    CHECK(dirs[0].generic_string() == a);
     CHECK(dirs[1].generic_string() == b);
     CHECK(skipped.empty());
 }
