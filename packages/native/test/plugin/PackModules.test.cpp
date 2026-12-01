@@ -309,10 +309,15 @@ globalThis.__seen = "";
 globalThis.__rp_packCatchUp = () => {
   globalThis.__caughtUp = false;
   const ids = JSON.parse(globalThis.__rp_packList()).filter((p) => p.halves.includes("app")).map((p) => p.id);
-  Promise.all(ids.map((id) => import("pack:" + id + "/app"))).then(() => {
-    globalThis.__seen = ids.join(",");
-    globalThis.__caughtUp = true;
-  });
+  Promise.all(ids.map((id) => import("pack:" + id + "/app"))).then(
+    () => {
+      globalThis.__seen = ids.join(",");
+      globalThis.__caughtUp = true;
+    },
+    (e) => {
+      globalThis.__seen = "error " + e.message;
+      globalThis.__caughtUp = true;
+    });
 };
 )js";
 
@@ -336,9 +341,9 @@ TEST_CASE("a live load in one context reaches another through the followers, onc
         rp::host::installPackLoader(rt->ctx(), table, rp_fx_modules, rp_fx_modules_count);
         evalModule(*rt, kCatchUp);
     }
-    rp::host::packs::PackFollowers followers;
     int finishedA = 0;
     int finishedB = 0;
+    rp::host::packs::PackFollowers followers;
     followers.add(followerOf(a, &finishedA), table.revision());
     const auto idB = followers.add(followerOf(b, &finishedB), table.revision());
 
@@ -361,7 +366,14 @@ TEST_CASE("a live load in one context reaches another through the followers, onc
     // A refusal moves the table too, so the followers hear of it.
     CHECK(readString(a, "globalThis.__rp_packLoadNow('/no/such/pack/1.0.0')").rfind(R"({"refused":")", 0) == 0);
     for (int i = 0; i < 1000 && followers.drive(table.revision()) > 0; ++i) {}
+    CHECK(finishedA == 2);
     CHECK(finishedB == 2);
+    CHECK(followers.idle(table.revision()));
     followers.remove(idB);
+    // A removed follower is never called again, though the table moves once more.
+    CHECK(readString(a, "globalThis.__rp_packLoadNow('/no/such/pack/2.0.0')").rfind(R"({"refused":")", 0) == 0);
+    for (int i = 0; i < 1000 && followers.drive(table.revision()) > 0; ++i) {}
+    CHECK(finishedB == 2);
+    CHECK(finishedA == 3);
     CHECK(followers.size() == 1);
 }
