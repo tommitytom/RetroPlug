@@ -67,7 +67,8 @@ bool UiHarness::boot() {
         });
     });
 
-    rp::host::packs::ensureAppLaunchPacks();  // before the shared modules: a pack's TS halves are read from what it loaded
+    // before the shared modules: a pack's TS halves are read from what it loaded
+    rp::host::packs::ensureAppLaunchPacks();
 
     // Eval the UI bundle (the React app + realBackend), then bind the display + mount React.
     // The app's shared modules first: the UI's imports resolve to them by name.

@@ -55,7 +55,18 @@ std::vector<std::filesystem::path> settingsDevelopmentPacks() {
 
 void ensureAppLaunchPacks() {
     static std::once_flag once;
-    std::call_once(once, [] { ensureLaunchPacks(settingsDevelopmentPacks()); });
+    std::call_once(once, [] {
+        // Reported once and never thrown: this runs inside a plugin's constructor.
+        std::vector<std::filesystem::path> dirs;
+        try {
+            dirs = settingsDevelopmentPacks();
+        } catch (const std::exception& e) {
+            std::fprintf(stderr, "[packs] reading Settings' Development packs failed: %s\n", e.what());
+        } catch (...) {
+            std::fprintf(stderr, "[packs] reading Settings' Development packs failed: unknown error\n");
+        }
+        ensureLaunchPacks(dirs);
+    });
 }
 
 }  // namespace rp::host::packs

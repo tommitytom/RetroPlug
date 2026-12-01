@@ -6,7 +6,8 @@
 
 namespace rp::host::packs {
 
-std::vector<std::filesystem::path> developmentPacksFrom(std::string_view configJson, std::vector<std::string>* skipped) {
+std::vector<std::filesystem::path> developmentPacksFrom(std::string_view configJson,
+                                                        std::vector<std::string>* skipped) {
     std::vector<std::filesystem::path> out;
     const auto skip = [&](std::string reason) {
         if (skipped) skipped->push_back(std::move(reason));
@@ -39,7 +40,7 @@ std::vector<std::filesystem::path> developmentPacksFrom(std::string_view configJ
             continue;
         }
         if (!dir.is_absolute()) {
-            skip(at + " (" + *text + ") is not an absolute folder");
+            skip(at + " (" + rp::graph::jsonString(*text) + ") is not an absolute folder");
             continue;
         }
         out.push_back(std::move(dir));

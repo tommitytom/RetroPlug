@@ -5,7 +5,6 @@
 // Run via `build/bin/retroplug-packs-test "[packs-devlist]"`.
 
 #include <catch2/catch_test_macros.hpp>
-#include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <filesystem>
 #include <fstream>
@@ -16,8 +15,6 @@
 #include "host/packs/DevelopmentPacks.hpp"
 #include "host/packs/ProcessPacks.hpp"
 
-namespace fs = std::filesystem;
-using Catch::Matchers::ContainsSubstring;
 using namespace rp::host::packs;
 using namespace rp::host::packs::test;
 
@@ -38,6 +35,7 @@ TEST_CASE("config.json's development folders are read in order", "[packs-devlist
     std::vector<std::string> skipped;
     const auto dirs = developmentPacksFrom(config("[\"" + a + "\",\"" + b + "\"]"), &skipped);
     REQUIRE(dirs.size() == 2);
+    CHECK(dirs[0].generic_string() == a);
     CHECK(dirs[0].generic_string() == a);
     CHECK(dirs[1].generic_string() == b);
     CHECK(skipped.empty());
@@ -60,10 +58,11 @@ TEST_CASE("an entry that is not a string or not absolute is skipped with its rea
     std::vector<std::string> skipped;
     const auto dirs = developmentPacksFrom(config("[\"" + a + "\",3,\"relative/dir\",\"" + b + "\"]"), &skipped);
     REQUIRE(dirs.size() == 2);
+    CHECK(dirs[0].generic_string() == a);
     CHECK(dirs[1].generic_string() == b);
     REQUIRE(skipped.size() == 2);
     CHECK(skipped[0] == "packs.development[1] is not a string");
-    CHECK(skipped[1] == "packs.development[2] (relative/dir) is not an absolute folder");
+    CHECK(skipped[1] == "packs.development[2] (\"relative/dir\") is not an absolute folder");
 }
 
 TEST_CASE("a newer RetroPlug's config.json is read for the field all the same", "[packs-devlist]") {
