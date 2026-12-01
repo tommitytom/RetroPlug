@@ -87,7 +87,9 @@
                      "graph-runtime", "n8-wire", "n8", "smsggdj", "risa", "host-io", "native"],
       "packs-desktop": ["core", "audio", "audio-portaudio", "audio-sdl", "midi", "launchpad", "system", "sameboy", "dsp",
                         "mgb", "lsdj", "lsdj-launchpad", "graph-runtime", "n8-wire", "n8", "smsggdj", "risa",
-                        "host-io", "native"]
+                        "host-io", "native"],
+      "packs-plugin": ["core", "system", "sameboy", "dsp", "mgb", "lsdj", "graph-runtime", "n8-wire", "n8", "smsggdj",
+                       "risa", "host-io", "native"]
     }
   },
   "dependencies": {

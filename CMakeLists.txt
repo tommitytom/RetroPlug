@@ -471,9 +471,12 @@ add_subdirectory(packages/native native)
 
 # SDL2 gamepad input: link onto the UI aggregator so every UI-bearing variant
 # (clap/vst3/jack) gets the GamepadManager poll compiled into FILES_UI. DSP-only outputs never see SDL.
-if(TARGET retroplug-ui)
-    target_link_libraries(retroplug-ui PUBLIC PkgConfig::SDL2)
-endif()
+# Every DPF plugin made by _rp_dpf_plugin has its own UI aggregator.
+foreach(_rp_ui retroplug-ui retroplug-plugin-packs-ui)
+    if(TARGET ${_rp_ui})
+        target_link_libraries(${_rp_ui} PUBLIC PkgConfig::SDL2)
+    endif()
+endforeach()
 
 # The dpf.js seam probe (examples/minimal) now lives in the dpf.js repo and is
 # built there with -DDPFJS_BUILD_EXAMPLE=ON.

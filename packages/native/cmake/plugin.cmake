@@ -5,110 +5,136 @@
 #
 # The DPF plugin: every format, the editor, and the per-platform packaging.
 
-# --- retroplug.{vst3,clap} + the jack standalone: the DPF plugin hosting the
-# Engine + control plane, with the React UI on the shared LVGL editor widget. Distinct identity from the
-# legacy `retroplug` (they coexist).
-# The plugin is its own product list: the desktop's minus the Launchpad and the bridge beside it, so its registries,
-# its generated modules' tree and its four bundles carry neither (docs/modular-graph-phase-f5a-design.md section 7).
-# Its bundles are made here, before dpf_add_plugin embeds the control plane and the UI.
-set_property(GLOBAL PROPERTY RP_BUNDLE_PACKAGES_plugin "${RP_PRODUCT_PACKAGES_plugin}")
-retroplug_bundles(plugin)
+# --- _rp_dpf_plugin(<name> LIST <product list> TARGETS <dpf formats> [EXCLUDE_FROM_ALL]): one DPF plugin hosting the
+# Engine + control plane, with the React UI on the shared LVGL editor widget, as a product on the named list.
+# Its generated registries, its modules' tree and its four bundles are made from that list (a list of its own, so its
+# bundles are its own: the desktop's minus the Launchpad and the bridge beside it for `plugin`, docs/modular-graph-
+# phase-f5a-design.md section 7). Made here, before dpf_add_plugin embeds the control plane and the UI.
+# DPF names every target after the plugin: <name> (the static base library), <name>-dsp, <name>-ui and
+# <name>-<format>; the product's providers header lives under the plugin's own name.
+function(_rp_dpf_plugin name)
+    cmake_parse_arguments(P "EXCLUDE_FROM_ALL" "LIST" "TARGETS" ${ARGN})
+    set_property(GLOBAL PROPERTY RP_BUNDLE_PACKAGES_${P_LIST} "${RP_PRODUCT_PACKAGES_${P_LIST}}")
+    retroplug_bundles(${P_LIST})
 
-dpf_add_plugin(retroplug
-    TARGETS clap vst3 vst2 au jack  # au is macOS-only (DPF gates it to APPLE; a no-op elsewhere)
-    USE_FILE_BROWSER                    # DPF's own (helper-free) file dialog is the fallback when no pfd helper
-                                        # exists; also auto-enables DGL_USE_FILE_DROP for drag-and-drop (uiFileDropped)
-    FILES_DSP
-        plugin/PluginDSP.cpp
-        ${RP_BUNDLE_plugin_CP_C}      # the embedded control-plane bytecode (rp_cp_bundle)
-        ${RP_BUNDLE_plugin_MODULES_C} # the app's shared modules (rp_app_modules)
-    FILES_UI
-        plugin/PluginUI.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/host/input/GamepadManager.cpp  # SDL gamepad poll (shared UI-thread input)
-        ${RP_BUNDLE_plugin_UI_C}      # the embedded React UI bytecode (rp_ui_bundle)
-        ${DPFJS_PATH}/deps/dpf-widgets/generic/LVGL.cpp)  # the generic DPF↔LVGL base widget
+    dpf_add_plugin(${name}
+        TARGETS ${P_TARGETS}
+        USE_FILE_BROWSER                    # DPF's own (helper-free) file dialog is the fallback when no pfd helper
+                                            # exists; also auto-enables DGL_USE_FILE_DROP for drag-and-drop
+                                            # (uiFileDropped)
+        FILES_DSP
+            plugin/PluginDSP.cpp
+            ${RP_BUNDLE_${P_LIST}_CP_C}      # the embedded control-plane bytecode (rp_cp_bundle)
+            ${RP_BUNDLE_${P_LIST}_MODULES_C} # the app's shared modules (rp_app_modules)
+        FILES_UI
+            plugin/PluginUI.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/host/input/GamepadManager.cpp  # SDL gamepad poll (shared UI-thread input)
+            ${RP_BUNDLE_${P_LIST}_UI_C}      # the embedded React UI bytecode (rp_ui_bundle)
+            ${DPFJS_PATH}/deps/dpf-widgets/generic/LVGL.cpp)  # the generic DPF<->LVGL base widget
 
-# plugin/ FIRST so DPF resolves OUR DistrhoPluginInfo.h ahead of DPF's own default. The `src` root
-# (for "host/input/GamepadManager.hpp") arrives transitively PUBLIC via retroplug-backend.
-# dpf-widgets/generic resolves "LVGL.hpp".
-target_include_directories(retroplug BEFORE PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/plugin)
-target_include_directories(retroplug PUBLIC ${DPFJS_PATH}/deps/dpf-widgets/generic)
-# portable-file-dialogs (header-only): the OS-native picker backing __rp_openFileBrowser (via NativeFileDialog),
-# shared with retroplug-sdl. No link libs on Linux/macOS; Windows pulls comdlg32/ole32 through its header.
-target_include_directories(retroplug PUBLIC ${CMAKE_SOURCE_DIR}/deps/portable-file-dialogs)
+    # plugin/ FIRST so DPF resolves OUR DistrhoPluginInfo.h ahead of DPF's own default. The `src` root
+    # (for "host/input/GamepadManager.hpp") arrives transitively PUBLIC via retroplug-backend.
+    # dpf-widgets/generic resolves "LVGL.hpp".
+    target_include_directories(${name} BEFORE PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/plugin)
+    target_include_directories(${name} PUBLIC ${DPFJS_PATH}/deps/dpf-widgets/generic)
+    # portable-file-dialogs (header-only): the OS-native picker backing __rp_openFileBrowser (via NativeFileDialog),
+    # shared with retroplug-sdl. No link libs on Linux/macOS; Windows pulls comdlg32/ole32 through its header.
+    target_include_directories(${name} PUBLIC ${CMAKE_SOURCE_DIR}/deps/portable-file-dialogs)
 
-# This static library is the PLUGIN product's own (every format is built from it), so its links, includes and sources
-# are judged against the PLUGIN's package list rather than its directory package's manifest (cmake/packages.cmake's
-# generic rule): a link of anything the plugin's list does not carry, the Launchpad among them, is refused at configure.
-# The formats' own link line is held by this file's assertions below.
-set_target_properties(retroplug PROPERTIES RP_BOUNDARY_PACKAGES plugin)
-target_link_libraries(retroplug PUBLIC
-    retroplug-backend  # Engine/Backend + (transitively) the cores + rpcpp
-    # The plugin's control plane runs on the txiki host (PluginDSP.cpp) and its config/bindings/ROM watcher is efsw
-    # behind HostRpcService's FileWatcher (PluginDSP.cpp hands one over): two libraries of the shell's, linked here
-    # because this is the product that uses them. The UI library inherits both (it PUBLIC-links this one).
-    retroplug-tjs-runtime
-    retroplug-file-watcher
-    lvgl-js-native                # LVGL + LvglJsEngine + lv_binding_js + lodepng (the editor)
-    dpfjs::core                   # DPF Plugin + UI base
-    # The N8 pack's desktop half: the provider PluginDSP.cpp starts through its generated rp_start_providers (the
-    # physical Everdrive N8 Pro, Settings > N8, all formats) and the facet header rp_register_package_rpc mounts. Here
-    # as well as through the product, as the DSP library's own sources include the product's providers header.
-    retroplug-n8-desktop)
+    # This static library is the PLUGIN product's own (every format is built from it), so its links, includes and
+    # sources are judged against the plugin's package list rather than its directory package's manifest
+    # (cmake/packages.cmake's generic rule): a link of anything the list does not carry, the Launchpad among them, is
+    # refused at configure. The formats' own link line is held by the assertions below.
+    set_target_properties(${name} PROPERTIES RP_BOUNDARY_PACKAGES ${P_LIST})
+    target_link_libraries(${name} PUBLIC
+        retroplug-backend  # Engine/Backend + (transitively) the cores + rpcpp
+        # The plugin's control plane runs on the txiki host (PluginDSP.cpp) and its config/bindings/ROM watcher is
+        # efsw behind HostRpcService's FileWatcher (PluginDSP.cpp hands one over): two libraries of the shell's,
+        # linked here because this is the product that uses them. The UI library inherits both (it PUBLIC-links this
+        # one).
+        retroplug-tjs-runtime
+        retroplug-file-watcher
+        lvgl-js-native                # LVGL + LvglJsEngine + lv_binding_js + lodepng (the editor)
+        dpfjs::core                   # DPF Plugin + UI base
+        # The N8 pack's desktop half: the provider PluginDSP.cpp starts through its generated rp_start_providers (the
+        # physical Everdrive N8 Pro, Settings > N8, all formats) and the facet header rp_register_package_rpc mounts.
+        # Here as well as through the product, as the DSP library's own sources include the product's providers
+        # header.
+        retroplug-n8-desktop)
 
-target_compile_definitions(retroplug PUBLIC DPFJS_ENV_PREFIX="RETROPLUG_")
+    target_compile_definitions(${name} PUBLIC DPFJS_ENV_PREFIX="RETROPLUG_")
 
-# The plugin is one product (cmake/packages.cmake): every binary DPF builds from the plugin's DSP or UI library composes
-# the engine, so each gets the product's generated rp_register_packages(). They are read from what dpf_add_plugin made
-# rather than listed by format, since a format can make more than its own module (on macOS `au` also builds
-# retroplug-export, the executable its POST_BUILD runs to write the component's Info.plist) and a format added later
-# must not be missed. (Not on DPF's static `retroplug` library: an archive's object would sit before the backend that
-# calls it on a single-pass linker's command line.) A static format would have to make its consumer the product, so it
-# is refused here until one needs it.
-set(_rp_plugin_binaries "")
-get_property(_rp_dir_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
-foreach(_t IN LISTS _rp_dir_targets)
-    get_target_property(_type ${_t} TYPE)
-    if(_type STREQUAL "INTERFACE_LIBRARY")  # builds nothing, and has no LINK_LIBRARIES to read
-        continue()
-    endif()
-    get_target_property(_links ${_t} LINK_LIBRARIES)
-    if(NOT ("retroplug-dsp" IN_LIST _links OR "retroplug-ui" IN_LIST _links))
-        continue()
-    endif()
-    if(_type STREQUAL "EXECUTABLE" OR _type STREQUAL "MODULE_LIBRARY" OR _type STREQUAL "SHARED_LIBRARY")
-        list(APPEND _rp_plugin_binaries ${_t})
-    else()
-        message(FATAL_ERROR "plugin.cmake: DPF's ${_t} is a ${_type} built from the plugin; it cannot be a product")
-    endif()
-endforeach()
-# PROVIDERS n8: the plugin starts the N8 pack's provider (Settings > N8, all formats) and no other. The Launchpad pack
-# is not in the plugin's list at all, so no format links a MIDI port library and none mounts a control-surface facet: a
-# DAW host gives the plugin its MIDI, and the pack's ports are a standalone's (docs/modular-graph-phase-f3-design.md
-# section 11). LIST plugin is that list (the root package.json's).
-retroplug_product(retroplug LIST plugin PROVIDERS n8 TARGETS ${_rp_plugin_binaries})
-# The product's generated providers header (rp_product_providers.hpp), which PluginDSP.cpp includes: retroplug_product()
-# puts its directory on the product's TARGETS, the format binaries, and the DSP library that compiles PluginDSP.cpp is
-# not one of them.
-target_include_directories(retroplug PUBLIC "${RP_PRODUCTS_DIR}/retroplug")
-
-# The selection is a linking one too, and the product that would hide a mistake: NO format links the Launchpad pack at
-# all, neither its node types (the plugin's list carries neither package) nor its desktop half's ports, threads and
-# system frameworks, and the plugin's own static library names neither either: the backend links no Launchpad code (the
-# generic boundary check holds that), and this file's own library is the one target the boundary check vouches for, so
-# the property is restated here. A format that named one has left the product's list behind.
-foreach(_t IN LISTS _rp_plugin_binaries retroplug)
-    get_target_property(_links ${_t} LINK_LIBRARIES)
-    foreach(_link IN LISTS _links)
-        if(_link MATCHES "^retroplug-launchpad")
-            message(FATAL_ERROR "plugin.cmake: ${_t} links ${_link}: the plugin's product list carries no Launchpad, "
-                                "so no format links its node types or its desktop half")
+    # The plugin is one product (cmake/packages.cmake): every binary DPF builds from the plugin's DSP or UI library
+    # composes the engine, so each gets the product's generated rp_register_packages(). They are read from what
+    # dpf_add_plugin made rather than listed by format, since a format can make more than its own module (on macOS
+    # `au` also builds <name>-export, the executable its POST_BUILD runs to write the component's Info.plist) and a
+    # format added later must not be missed. Matched on THIS plugin's own -dsp and -ui libraries, so two plugins in one
+    # directory never pick up each other's binaries. (Not on DPF's static `${name}` library: an archive's object would
+    # sit before the backend that calls it on a single-pass linker's command line.) A static format would have to make
+    # its consumer the product, so it is refused here until one needs it.
+    set(_binaries "")
+    get_property(_dir_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+    foreach(_t IN LISTS _dir_targets)
+        get_target_property(_type ${_t} TYPE)
+        if(_type STREQUAL "INTERFACE_LIBRARY")  # builds nothing, and has no LINK_LIBRARIES to read
+            continue()
+        endif()
+        get_target_property(_links ${_t} LINK_LIBRARIES)
+        if(NOT ("${name}-dsp" IN_LIST _links OR "${name}-ui" IN_LIST _links))
+            continue()
+        endif()
+        if(_type STREQUAL "EXECUTABLE" OR _type STREQUAL "MODULE_LIBRARY" OR _type STREQUAL "SHARED_LIBRARY")
+            list(APPEND _binaries ${_t})
+        else()
+            message(FATAL_ERROR "plugin.cmake: DPF's ${_t} is a ${_type} built from the plugin; it cannot be a product")
         endif()
     endforeach()
-endforeach()
+    # PROVIDERS n8: the plugin starts the N8 pack's provider (Settings > N8, all formats) and no other. The Launchpad
+    # pack is not in the plugin's list at all, so no format links a MIDI port library and none mounts a
+    # control-surface facet: a DAW host gives the plugin its MIDI, and the pack's ports are a standalone's
+    # (docs/modular-graph-phase-f3-design.md section 11). The list is the root package.json's.
+    retroplug_product(${name} LIST ${P_LIST} PROVIDERS n8 TARGETS ${_binaries})
+    # The product's generated providers header (rp_product_providers.hpp), which PluginDSP.cpp includes:
+    # retroplug_product() puts its directory on the product's TARGETS, the format binaries, and the DSP library that
+    # compiles PluginDSP.cpp is not one of them.
+    target_include_directories(${name} PUBLIC "${RP_PRODUCTS_DIR}/${name}")
 
-# The embedded bundles must exist before the plugin compiles them.
-add_dependencies(retroplug ${RP_BUNDLE_plugin_CP_TARGET} ${RP_BUNDLE_plugin_UI_TARGET})
+    # The selection is a linking one too, and the product that would hide a mistake: NO format links the Launchpad
+    # pack at all, neither its node types (the list carries neither package) nor its desktop half's ports, threads and
+    # system frameworks, and the plugin's own static library names neither either: the backend links no Launchpad code
+    # (the generic boundary check holds that), and this file's own library is the one target the boundary check
+    # vouches for, so the property is restated here. A format that named one has left the product's list behind.
+    foreach(_t IN LISTS _binaries name)
+        get_target_property(_links ${_t} LINK_LIBRARIES)
+        foreach(_link IN LISTS _links)
+            if(_link MATCHES "^retroplug-launchpad")
+                message(FATAL_ERROR "plugin.cmake: ${_t} links ${_link}: the plugin's product list carries no "
+                                    "Launchpad, so no format links its node types or its desktop half")
+            endif()
+        endforeach()
+    endforeach()
+
+    # The embedded bundles must exist before the plugin compiles them.
+    add_dependencies(${name} ${RP_BUNDLE_${P_LIST}_CP_TARGET} ${RP_BUNDLE_${P_LIST}_UI_TARGET})
+
+    if(P_EXCLUDE_FROM_ALL)
+        foreach(_t ${name} ${name}-dsp ${name}-ui ${_binaries})
+            if(TARGET ${_t})
+                set_target_properties(${_t} PROPERTIES EXCLUDE_FROM_ALL TRUE)
+            endif()
+        endforeach()
+    endif()
+endfunction()
+
+# retroplug.{vst3,clap,vst2,au} + the jack standalone, on the `plugin` list.
+_rp_dpf_plugin(retroplug LIST plugin
+    TARGETS clap vst3 vst2 au jack)  # au is macOS-only (DPF gates it to APPLE; a no-op elsewhere)
+
+# retroplug-plugin-packs: the VST3 on packs-plugin (the plugin's list without mesen and bliptoaster), which gets both
+# as packs: the plugin's own proof that a pack loads in a DAW and reaches every instance
+# (`pnpm reaper:two-instances-pack`, docs/downloadable-packs-m5d-plan.md). Built by name only. Its bundles are its own,
+# its list differing from every other's.
+_rp_dpf_plugin(retroplug-plugin-packs LIST packs-plugin TARGETS vst3 EXCLUDE_FROM_ALL)
 
 # Windows only: the standalone (retroplug-jack, OUTPUT_NAME "retroplug") exports
 # symbols, so link.exe emits an import library "retroplug.lib" — the same name,

@@ -40,7 +40,7 @@ if(MSVC)
         # The two host runtime libraries (cmake/packages.cmake's shell): a vendored txiki host file's compile is judged
         # at the level the backend's was, and the watcher's own code is ours.
         retroplug-tjs-runtime retroplug-file-watcher
-        retroplug retroplug-dsp retroplug-ui
+        retroplug retroplug-dsp retroplug-ui retroplug-plugin-packs retroplug-plugin-packs-dsp retroplug-plugin-packs-ui
         # The workspace packages' targets (cmake/packages.cmake), defined in their own directories: a target's options
         # can be set from any directory, so the list stays here, where every one of our targets is named.
         retroplug-node-sdk retroplug-graph-exec retroplug-graph retroplug-core-nodes retroplug-system
