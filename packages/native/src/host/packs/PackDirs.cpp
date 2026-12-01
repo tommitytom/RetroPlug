@@ -5,6 +5,8 @@
 #include <iterator>
 #include <system_error>
 
+#include "host/packs/PackManifest.hpp"
+
 namespace fs = std::filesystem;
 
 namespace rp::host::packs {
@@ -167,6 +169,11 @@ std::optional<std::string> readTextFile(const fs::path& file, std::string* why) 
         return std::nullopt;
     }
     return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+}
+
+std::string packFolderId(const fs::path& dir, bool installed) {
+    const bool byVersion = dir.has_parent_path() && (installed || isPackVersion(dir.filename().generic_string()));
+    return displayPath(byVersion ? dir.parent_path().filename() : dir.filename());
 }
 
 }  // namespace rp::host::packs

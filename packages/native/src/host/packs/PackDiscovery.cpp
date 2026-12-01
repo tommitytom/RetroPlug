@@ -40,7 +40,7 @@ PackDiscovery discoverFrom(const PackRoots& roots, const std::optional<PackState
         std::string manifestWhy;
         const auto manifest = readPackManifest(dir, &manifestWhy, RP_API_LEVEL);  // a level mismatch still names its id
         if (!manifest) {
-            out.refused.push_back({displayPath(dir.filename()), dir, manifestWhy});
+            out.refused.push_back({packFolderId(dir, false), dir, manifestWhy});
             continue;
         }
         bool placed = false;

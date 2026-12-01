@@ -257,12 +257,7 @@ PackLoad PackTable::refuse(const PackCandidate& candidate, std::string id, std::
     if (id.empty()) id = candidate.id;
     // An installed folder is packs/<id>/<version>, and a development one often is (build/packs/<id>/<version>): before
     // its manifest parses, its pack is named by its folder, which is the parent when the folder is a version.
-    if (id.empty()) {
-        const bool byVersion = candidate.dir.has_parent_path() &&
-                               (candidate.origin == PackOrigin::Installed ||
-                                isPackVersion(candidate.dir.filename().generic_string()));
-        id = displayPath(byVersion ? candidate.dir.parent_path().filename() : candidate.dir.filename());
-    }
+    if (id.empty()) id = packFolderId(candidate.dir, candidate.origin == PackOrigin::Installed);
     // One hold per folder, however often a load of it is retried and refused.
     if (hold) folderHolds_.emplace(canonicalOr(candidate.dir), std::move(hold));
     refusals_.push_back({id, candidate.dir, reason, needsUpdate});

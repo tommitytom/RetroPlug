@@ -59,6 +59,10 @@ bool isUnder(const std::filesystem::path& dir, const std::filesystem::path& root
 // ANSI code page and throws for a name outside it, which a refusal's message must not do.
 std::string displayPath(const std::filesystem::path& p);
 
+// The pack a folder names before its manifest reads: the folder's own name, or its parent's when the folder is a
+// version (always for an installed one, packs/<id>/<version>; for a development one only when its name is a version).
+std::string packFolderId(const std::filesystem::path& dir, bool installed);
+
 // A whole file read as bytes (a half's bundle), or nothing with "cannot read <file>" in *why.
 std::optional<std::string> readTextFile(const std::filesystem::path& file, std::string* why);
 

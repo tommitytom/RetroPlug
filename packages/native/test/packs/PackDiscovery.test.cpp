@@ -85,6 +85,17 @@ TEST_CASE("a launch loads each installed pack's active version, and a developmen
     CHECK(slashed.refused[0].id == "nowhere");
 }
 
+TEST_CASE("a development version folder with no manifest is refused under its pack's id, as the table names one",
+          "[packs-discovery]") {
+    TempDir tmp;
+    const fs::path dev = tmp.path() / "mypack" / "1.0.0";
+    fs::create_directories(dev);
+    const auto found = discoverPacks(tmp.roots(), {dev});
+    REQUIRE(found.refused.size() == 1);
+    CHECK(found.refused[0].id == "mypack");
+    CHECK(found.refused[0].dir == dev);
+}
+
 TEST_CASE("a folder a host passes beats the same id from RETROPLUG_PACK_PATH", "[packs-discovery]") {
     TempDir tmp;
     const fs::path fromEnv = tmp.path() / "from-env";
