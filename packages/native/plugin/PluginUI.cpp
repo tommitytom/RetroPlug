@@ -243,7 +243,7 @@ public:
         SharedDSP* shared = nullptr;
         if (void* dspPtr = getPluginInstancePointer()) shared = getSharedDSP(dspPtr);
         sharedDsp_ = shared;
-        if (sharedDsp_ != nullptr) sharedDsp_->editorOpen = true;
+        if (sharedDsp_ != nullptr) sharedDsp_->editorOpen.store(true, std::memory_order_relaxed);
         ownsHost_ = !(shared && shared->host);
         if (!ownsHost_)
             jsEngine.useExternalHost(*shared->host);
@@ -343,7 +343,7 @@ public:
         // (LifecycleHandoff.hpp). This is the plugin's own tick, not the JS frame loop: it is this thread's, the
         // control thread's, and it runs before the hooks and the display are un-pointed.
         if (sharedDsp_ != nullptr && sharedDsp_->reclaimReleased) sharedDsp_->reclaimReleased();
-        if (sharedDsp_ != nullptr) sharedDsp_->editorOpen = false;
+        if (sharedDsp_ != nullptr) sharedDsp_->editorOpen.store(false, std::memory_order_relaxed);
         // Unmount (→ __rp_unmountUI) + flush the async widget deletes while the context is still alive,
         // leaving the shared host clean for the next editor session.
         clearWindowSizeHooks(jsEngine.getContext(), this); // hooks outlive us on the shared context — un-point our target

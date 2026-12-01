@@ -30,6 +30,9 @@ function Root() {
 }
 
 function mountUI() {
+  // Each mount loads whatever ui and views halves this module set lacks: a catch-up an instance without an editor ran
+  // skipped them. loadPacks works per half and chained, so a first mount loads nothing twice.
+  void loadUiPacks();
   Render.render(<Root />);
 }
 function unmountUI() {

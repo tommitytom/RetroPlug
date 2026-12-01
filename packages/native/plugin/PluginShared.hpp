@@ -12,6 +12,7 @@
 // there is no LV2-style null fallback to handle. Include this AFTER DistrhoPlugin.hpp / DistrhoUI.hpp so
 // START_NAMESPACE_DISTRHO is defined.
 
+#include <atomic>
 #include <cstddef>
 #include <functional>
 
@@ -42,7 +43,7 @@ struct SharedDSP {
     std::function<void()> followLiveLoads;
     // Whether this instance's editor is open (PluginUI sets it while it lives): another editor's pass then leaves this
     // instance's context to this editor, which owns its LVGL instance and pumps it (PackFollower::editorOpen).
-    bool editorOpen = false;
+    std::atomic<bool> editorOpen{false};
 };
 
 // Defined in PluginDSP.cpp — returns the plugin instance's shared struct.

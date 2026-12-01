@@ -305,9 +305,10 @@ protected:
         // A pack another instance loaded live is this context's too before the project meets it, so a system on it
         // opens running rather than as a placeholder. Bounded as the boot's wait is. Not while this instance's editor
         // is open: pumping its context here would run its React jobs outside its LVGL instance, and its own idle
-        // catches it up within a frame (the project re-resolves then). A false answer is "not yet": the project loads
-        // anyway and its placeholders come up at a later pass.
-        if (follower_ != 0 && !shared_.editorOpen)
+        // catches it up within a frame (the project re-resolves then). While a catch-up is pending this call can hold
+        // the followers' lock for up to the deadline, which delays every editor's pass by as much. A false answer is
+        // "not yet": the project loads anyway and its placeholders come up at a later pass.
+        if (follower_ != 0 && !shared_.editorOpen.load(std::memory_order_relaxed))
             rp::host::packs::processFollowers().catchUp(
                 follower_, rp::host::packs::processPacks().revision(),
                 std::chrono::steady_clock::now() + rp::host::kHostReadyDeadline);
@@ -550,17 +551,21 @@ private:
         };
         // Follow the process's live loads (docs/downloadable-packs-m5d-design.md section 1). Every callback runs on the
         // main thread, from an editor's idle or this instance's setState. With the editor open the catch-up may load UI
-        // halves (its own editor drives the pass); closed, it skips them and the editor's mount loads them later.
+        // halves (its own editor drives the pass); closed, it skips them, and each editor mount loads whatever UI
+        // halves this module set lacks.
         follower_ = rp::host::packs::processFollowers().add(
             rp::host::packs::PackFollower{
-                [this] { callGlobal("__rp_packCatchUp", shared_.editorOpen ? "editor" : ""); },
+                [this] {
+                    const bool open = shared_.editorOpen.load(std::memory_order_relaxed);
+                    callGlobal("__rp_packCatchUp", open ? "editor" : "");
+                },
                 [this] { return callGlobal("__rp_packCatchUpSettled", nullptr) == "true"; },
                 [this] { host_.pump(); },
                 [this] {
                     updateParameterMap();
                     updateLatency();
                 },
-                [this] { return shared_.editorOpen; }},
+                [this] { return shared_.editorOpen.load(std::memory_order_relaxed); }},
             launchRevision);
         shared_.followLiveLoads = [this] {
             rp::host::packs::processFollowers().drive(rp::host::packs::processPacks().revision(), follower_);

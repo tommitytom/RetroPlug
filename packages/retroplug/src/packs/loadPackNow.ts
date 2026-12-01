@@ -84,8 +84,8 @@ export async function catchUpPacks(builders?: Partial<Record<HalfKind, HalfBuild
 }
 
 /** `builders` without the UI's halves. A catch-up another instance's editor drives runs while that editor's LVGL
- *  instance is current, so this instance's `ui` and `views` halves are not imported then; its own editor's mount
- *  loads them (loadUiPacks). */
+ *  instance is current, so this instance's `ui` and `views` halves are not imported then; each editor mount
+ *  loads whatever of them this module set lacks (loadUiPacks). */
 export function withoutUiHalves(
   builders: Partial<Record<HalfKind, HalfBuilder>>,
 ): Partial<Record<HalfKind, HalfBuilder>> {
