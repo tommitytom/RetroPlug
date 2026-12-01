@@ -8,6 +8,7 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <functional>
 #include <fstream>
@@ -27,6 +28,7 @@
 #include "host/packs/PackTable.hpp"
 
 #if !defined(_WIN32)
+#include <fcntl.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #endif
@@ -356,6 +358,8 @@ TEST_CASE("a settle between an install's unpack and its hold cannot take the id'
     std::string why;
     REQUIRE(writePackState(tmp.roots().data, PackState{}, &why));
     bool paused = false;
+    // The old window (between mkdir of the id and the staging lock's open) is before the unpack, so a seam after the
+    // unpack cannot reach it; this holds the structural property instead: nothing of the id exists outside the hold.
     bool idFolderBeforeHold = true;
     bool stagedUnderInstall = false;
     struct Unhook {
@@ -411,22 +415,36 @@ TEST_CASE("processes installing into one packs folder at once while another sett
         }
         return true;
     };
+    // The settler runs first and until the parent has reaped every installer, so its settles overlap the installs.
+    int done[2];
+    REQUIRE(pipe(done) == 0);
+    spawn([&] {
+        fcntl(done[0], F_SETFL, O_NONBLOCK);
+        const auto start = std::chrono::steady_clock::now();
+        char byte = 0;
+        do {
+            std::string w;
+            if (!settlePackState(root, &w)) return false;
+            usleep(200);
+        } while (read(done[0], &byte, 1) != 1 && std::chrono::steady_clock::now() - start < std::chrono::seconds(60));
+        return true;
+    });
     spawn([&] { return installAll({one}); });
     spawn([&] { return installAll({two}); });
     spawn([&] { return installAll(many[0]); });
     spawn([&] { return installAll(many[1]); });
-    spawn([&] {
-        for (int i = 0; i < 200; ++i) {
-            std::string w;
-            if (!settlePackState(root, &w)) return false;
-        }
-        return true;
-    });
-    for (const pid_t pid : children) {
+    // The installers (children 1 to 4) are reaped first; then the settler is told to finish and reaped.
+    const auto reap = [&](std::size_t i) {
         int status = 0;
-        REQUIRE(waitpid(pid, &status, 0) == pid);
+        REQUIRE(waitpid(children[i], &status, 0) == children[i]);
         CHECK((WIFEXITED(status) && WEXITSTATUS(status) == 0));
-    }
+    };
+    for (std::size_t i = 1; i < children.size(); ++i) reap(i);
+    const char byte = 1;
+    REQUIRE(write(done[1], &byte, 1) == 1);
+    reap(0);
+    close(done[0]);
+    close(done[1]);
     const auto state = readPackState(root, &why);
     INFO(why);
     REQUIRE(state);

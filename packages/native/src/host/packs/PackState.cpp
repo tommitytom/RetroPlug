@@ -223,8 +223,13 @@ void sweepStagingIn(const fs::path& dir, const std::string& prefix) {
         if (!lock) continue;  // its installer is at work
         std::error_code removeEc;
         fs::remove_all(staging, removeEc);
-        lock.reset();
+#if defined(_WIN32)
+        lock.reset();  // a held file cannot be deleted on Windows
         fs::remove(lockFile, removeEc);
+#else
+        fs::remove(lockFile, removeEc);  // unlinked while held, so a reused pid and serial cannot take the old file
+        lock.reset();
+#endif
     }
 }
 

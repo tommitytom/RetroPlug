@@ -12,8 +12,8 @@
 // Installing and removing packs (docs/downloadable-packs-m4a-design.md section 2), on PackState.hpp's install contract.
 // The archive is checked whole first (PackArchive::open), then unpacked into packs/.install/<id>-<pid>-<n>/ (held by
 // the lock file beside it, so a later install or a settle can tell a crashed one's leftovers from one at work), then,
-// within one exclusive hold of state.lock: the id's folder is made, the version is checked again, an unnamed folder in
-// the way is deleted unless a process holds it, the staging folder is renamed to packs/<id>/<version>/ and state.json
+// within one exclusive hold of state.lock: the version is checked again, an unnamed folder in the way is deleted unless
+// a process holds it, the id's folder is made, the staging folder is renamed to packs/<id>/<version>/ and state.json
 // records it. A failure removes what the install made (an empty id folder it made included) and leaves state.json as
 // it was. Staging outside the id's folder, and the id's folder made only within the hold, are what let installs and
 // settles of several processes run at once (docs/downloadable-packs-m5d-design.md).
