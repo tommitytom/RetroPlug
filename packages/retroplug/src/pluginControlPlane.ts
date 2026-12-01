@@ -11,6 +11,8 @@
 //   __rp_setHostOutputs(n)      - the host's output channel count: the graph's multi(n) shape
 //   __rp_packStatus()           - what the packs' halves loaded and refused
 //   __rp_loadPackNow(dir)       - load a development pack folder now (a test's hook)
+//   __rp_packCatchUp()          - catch up with a live load another instance made (M5d); fire and forget
+//   __rp_packCatchUpSettled()   - "true" once the last catch-up and the re-resolve it scheduled have run
 //   __rp_ready                  - set true once composition succeeded and the packs' app halves were loaded or refused
 //
 // The C++ boundary stays string-only: base64 is done HERE (DPF state is NUL-terminated UTF-8; the
@@ -22,7 +24,7 @@ import { projectParameterMap } from "./parameterMap";
 import { syncLatencyMs } from "./syncLatency";
 import { b64encode, b64decode } from "./base64";
 import { loadAppPacks, packStatus } from "./packs/loadPacks";
-import { loadPackNow } from "./packs/loadPackNow";
+import { catchUpPacks, loadPackNow } from "./packs/loadPackNow";
 
 // --- compose the app layer over the real backend ---
 // One store graph, composed here at construct. The editor, when it attaches (same runtime, separate
@@ -123,6 +125,21 @@ g.__rp_packStatus = packStatus;
 g.__rp_loadPackNow = (dir: string): void => {
   void loadPackNow(dir);
 };
+
+// The catch-up (docs/downloadable-packs-m5d-design.md section 1): every plugin instance has its own context, and a
+// pack another instance loaded live reaches this one's loader only through here. The editor idle that drives the
+// process's followers starts it and pumps this context until it says it settled, then re-reads the parameter map and
+// the latency, as after a project load. One more turn of the job queue after the load, so the re-resolve its commit
+// scheduled has run first.
+let catchUp: Promise<void> | null = null;
+g.__rp_packCatchUp = (): void => {
+  const run = catchUpPacks().then(() => Promise.resolve());
+  catchUp = run;
+  void run.finally(() => {
+    if (catchUp === run) catchUp = null;
+  });
+};
+g.__rp_packCatchUpSettled = (): string => String(catchUp === null);
 
 // The packs' app, consoles, protocol and placer halves commit before the host is told the control plane is ready, so the
 // first project load (an autoload, the DAW's setState) finds their roles, consoles, protocol nodes and placers; the

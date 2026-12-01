@@ -18,7 +18,7 @@
 // whose import the contract guard refused, picks up new code on a retry; the rest take a restart.
 import { APP_BUILDERS, forgetRefused, loadedBuilders, loadPacks, packStatus, type HalfBuilder } from "./loadPacks";
 import { nativePackHost, type HalfKind } from "./packHost";
-import { packStatusChanged } from "./refusals";
+import { forgetNativeRefusals, packStatusChanged } from "./refusals";
 
 export type LoadPackNowResult = { loaded: string } | { refused: string };
 
@@ -65,4 +65,18 @@ export async function finishLiveLoad(
   const refusedNow = status.refused[answer.loaded];
   if (refusedNow !== undefined || (status.loaded[answer.loaded]?.length ?? 0) === halvesBefore) packStatusChanged();
   return refusedNow !== undefined ? { refused: refusedNow } : answer;
+}
+
+const loadedHalves = (): number => Object.values(packStatus().loaded).reduce((n, halves) => n + halves.length, 0);
+
+/** A plugin instance catching up with the process's table after a live load in another instance
+ *  (docs/downloadable-packs-m5d-design.md section 1): this module set's loader again, with no native load, which loads
+ *  only the halves of packs the table holds and this module set has not loaded or refused. A commit schedules the
+ *  re-resolve; a catch-up that committed nothing moves the status, since the table moved for a refusal the
+ *  placeholders and Settings > Packs should read. Never rejects. */
+export async function catchUpPacks(builders?: Partial<Record<HalfKind, HalfBuilder>>): Promise<void> {
+  forgetNativeRefusals();
+  const before = loadedHalves();
+  await loadPacks(nativePackHost(), builders ?? loadedBuilders() ?? APP_BUILDERS);
+  if (loadedHalves() === before) packStatusChanged();
 }

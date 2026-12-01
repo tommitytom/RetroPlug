@@ -2,7 +2,7 @@
 // it into the process's table (__rp_packLoadNow) and answers; on a load this module set's loader runs again with the
 // builders it has loaded with, which loads only the new pack's halves; either way the status listeners hear of it.
 import { test, expect } from "@retroplug/testing";
-import { loadPackNow } from "../../src/packs/loadPackNow";
+import { catchUpPacks, loadPackNow } from "../../src/packs/loadPackNow";
 import { APP_BUILDERS, loadedBuilders, loadPacks, packStatus } from "../../src/packs/loadPacks";
 import { subscribePackStatus } from "../../src/packs/refusals";
 import type { PackHost, PackInfo } from "../../src/packs/packHost";
@@ -92,5 +92,39 @@ test("a pack the host loaded that this module set refuses answers the refusal", 
   expect(told).toBe(1);
   off();
   delete g.__rp_packLoadNow;
+  delete g.__rp_packList;
+});
+
+test("a catch-up loads what this module set has not, and moves the status only when nothing committed", async () => {
+  const pack = dataPack("cu-a");
+  g.__rp_packList = () => JSON.stringify([pack]);
+  let told = 0;
+  const off = subscribePackStatus(() => told++);
+  let built = 0;
+  await catchUpPacks({ protocol: () => (built++, []) });
+  expect(built).toBe(1);
+  expect(packStatus().loaded["cu-a"]).toEqual(["protocol"]);
+  expect(told).toBe(0); // the commit schedules the re-resolve itself
+  // Nothing new: the table moved for another reason (a refusal), so the status listeners hear of it.
+  await catchUpPacks({ protocol: () => (built++, []) });
+  expect(built).toBe(1);
+  expect(told).toBe(1);
+  off();
+  delete g.__rp_packList;
+});
+
+test("a catch-up leaves a pack this module set refused alone", async () => {
+  const pack = dataPack("cu-b");
+  g.__rp_packList = () => JSON.stringify([pack]);
+  await catchUpPacks({
+    protocol: () => {
+      throw new Error("refused here");
+    },
+  });
+  expect(packStatus().refused["cu-b"]).toBe("refused here");
+  let built = 0;
+  await catchUpPacks({ protocol: () => (built++, []) });
+  expect(built).toBe(0);
+  expect(packStatus().refused["cu-b"]).toBe("refused here");
   delete g.__rp_packList;
 });
