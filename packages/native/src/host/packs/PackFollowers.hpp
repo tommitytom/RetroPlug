@@ -43,7 +43,9 @@ public:
     // skipped one included.
     std::size_t drive(std::uint64_t revision, Id self = 0);
     // `id` caught up now, pumped until it settles or `deadline` passes: an instance's own entry (setState). True when
-    // it is caught up to `revision` afterwards; an unknown id answers true (nothing to wait for).
+    // it is caught up to `revision` afterwards; an unknown id answers true (nothing to wait for), and so does an entry
+    // removed during its own catch-up. The deadline loop pumps without yielding, bounded by the deadline. An entry that
+    // is already being stepped further up this thread's stack (a `finished` calling back in) answers false untouched.
     bool catchUp(Id id, std::uint64_t revision, std::chrono::steady_clock::time_point deadline);
     // Every follower caught up to `revision`, nothing in flight.
     bool idle(std::uint64_t revision) const;
@@ -57,10 +59,23 @@ private:
         std::uint64_t startedAt = 0;  // the revision the catch-up in flight started at
         bool          inFlight = false;
         bool          dead = false;  // removed during a pass; erased when the outermost one ends
+        bool          stepping = false;  // a step is running on it up this stack: a nested call leaves it alone
     };
     // One follower's share of a pass; false when it is still behind or in flight afterwards.
     bool step(Entry& e, std::uint64_t revision);
     void eraseDead();
+    // Raises depth_ for a scope and erases the dead entries when the outermost scope ends, even by a throw.
+    struct PassScope {
+        explicit PassScope(PackFollowers& o) : owner(o) { ++owner.depth_; }
+        ~PassScope() {
+            if (--owner.depth_ == 0) owner.eraseDead();
+        }
+        PassScope(const PassScope&) = delete;
+        PassScope& operator=(const PassScope&) = delete;
+        PackFollowers& owner;
+    };
+    // step() with the entry marked as stepping for its duration.
+    bool run(Entry& e, std::uint64_t revision);
 
     // Recursive: a follower's `finished` reaches the DAW, which may call back into this thread's registry (another
     // instance's setState, an instance made or destroyed) in the middle of a pass.

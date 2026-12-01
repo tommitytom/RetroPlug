@@ -18,6 +18,7 @@ namespace {
 
 // A follower whose catch-up settles after `pumpsToSettle` pumps, counting every call.
 struct Fake {
+    std::atomic<int>* total = nullptr;  // when set, counts every start (the cross-thread case)
     int  pumpsToSettle = 2;
     int  starts = 0;
     int  pumps = 0;
@@ -25,7 +26,11 @@ struct Fake {
     int  left = 0;
     PackFollower follower() {
         return PackFollower{
-            [this] { ++starts; left = pumpsToSettle; },
+            [this] {
+                ++starts;
+                left = pumpsToSettle;
+                if (total) ++*total;
+            },
             [this] { return left == 0; },
             [this] { if (left > 0) --left; ++pumps; },
             [this] { ++finishes; }};
@@ -106,7 +111,8 @@ TEST_CASE("a remove or an add inside a pass takes effect after it", "[pack-follo
                    }};
     f.add(std::move(a), 0);
     idB = f.add(b.follower(), 0);
-    f.drive(1);
+    CHECK(f.drive(1) == 1);  // c was added during the pass and is behind: counted, though not started
+    CHECK(c.starts == 0);
     CHECK(b.starts == 0);  // dead before its turn in the same pass
     CHECK(f.size() == 2);  // a and c
     driveUntilQuiet(f, 1);
@@ -156,17 +162,42 @@ TEST_CASE("a follower whose own editor is open is left to that editor's pass", "
 TEST_CASE("a remove from another thread waits for the pass", "[pack-followers]") {
     PackFollowers f;
     std::atomic<bool> stop{false};
+    std::atomic<int>  started{0};
     std::thread driver([&] {
         std::uint64_t r = 0;
         while (!stop.load()) f.drive(++r);
     });
     for (int i = 0; i < 2000; ++i) {
         Fake* fake = new Fake;
+        fake->total = &started;
+        const auto seen = started.load();
         const auto id = f.add(fake->follower(), 0);
+        // Let the driver reach it at least once (bounded) so the remove really races a pass.
+        const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(20);
+        while (started.load() == seen && std::chrono::steady_clock::now() < until) std::this_thread::yield();
         f.remove(id);
         delete fake;  // after remove returns, no pass may touch it (ASan and TSan check this one)
     }
     stop = true;
     driver.join();
     CHECK(f.size() == 0);
+    CHECK(started.load() > 0);
+}
+
+TEST_CASE("a follower's finished calling catchUp on itself does not re-enter it", "[pack-followers]") {
+    PackFollowers f;
+    Fake a;
+    PackFollowers::Id id = 0;
+    bool nestedAnswer = true;
+    PackFollower p = a.follower();
+    p.finished = [&] {
+        ++a.finishes;
+        nestedAnswer = f.catchUp(id, 2, std::chrono::steady_clock::now() + std::chrono::seconds(1));
+    };
+    id = f.add(std::move(p), 0);
+    f.drive(1);
+    f.drive(1);
+    CHECK_FALSE(nestedAnswer);
+    CHECK(a.starts == 1);
+    CHECK(a.finishes == 1);
 }

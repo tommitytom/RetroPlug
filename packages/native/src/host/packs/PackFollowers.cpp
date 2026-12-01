@@ -40,13 +40,22 @@ bool PackFollowers::step(Entry& e, std::uint64_t revision) {
     return true;
 }
 
+bool PackFollowers::run(Entry& e, std::uint64_t revision) {
+    struct Mark {
+        explicit Mark(Entry& x) : e(x) { e.stepping = true; }
+        ~Mark() { e.stepping = false; }
+        Entry& e;
+    } mark(e);
+    return step(e, revision);
+}
+
 void PackFollowers::eraseDead() {
     entries_.remove_if([](const Entry& e) { return e.dead; });
 }
 
 std::size_t PackFollowers::drive(std::uint64_t revision, Id self) {
     std::lock_guard<std::recursive_mutex> hold(mutex_);
-    ++depth_;
+    PassScope scope(*this);
     std::size_t busy = 0;
     // Only the entries there when the pass began: one added during it is appended (a list moves no other entry) and
     // waits for the next pass.
@@ -55,14 +64,21 @@ std::size_t PackFollowers::drive(std::uint64_t revision, Id self) {
     for (std::size_t i = 0; i < count; ++i, ++it) {
         Entry& e = *it;
         if (e.dead) continue;
+        if (e.stepping) {
+            ++busy;  // a nested pass from inside its own callback: left to the pass that is stepping it
+            continue;
+        }
         const bool ownEditor = e.follower.editorOpen && e.follower.editorOpen();
         if (ownEditor && e.id != self) {
             if (e.inFlight || e.caughtUp < revision) ++busy;  // left for its own editor's pass
             continue;
         }
-        if (!step(e, revision)) ++busy;
+        if (!run(e, revision)) ++busy;
     }
-    if (--depth_ == 0) eraseDead();
+    // Entries appended during the pass wait for the next one, and are behind or in flight.
+    for (; it != entries_.end(); ++it) {
+        if (!it->dead && (it->inFlight || it->caughtUp < revision)) ++busy;
+    }
     return busy;
 }
 
@@ -70,12 +86,11 @@ bool PackFollowers::catchUp(Id id, std::uint64_t revision, std::chrono::steady_c
     std::lock_guard<std::recursive_mutex> hold(mutex_);
     auto it = std::find_if(entries_.begin(), entries_.end(), [id](const Entry& e) { return e.id == id && !e.dead; });
     if (it == entries_.end()) return true;
-    ++depth_;
-    bool done = step(*it, revision);
-    while (!done && std::chrono::steady_clock::now() < deadline) done = step(*it, revision);
-    const bool caughtUp = !it->dead && !it->inFlight && it->caughtUp >= revision;
-    if (--depth_ == 0) eraseDead();
-    return caughtUp || done;
+    if (it->stepping) return false;
+    PassScope scope(*this);
+    bool done = run(*it, revision);
+    while (!done && std::chrono::steady_clock::now() < deadline) done = run(*it, revision);
+    return done;
 }
 
 bool PackFollowers::idle(std::uint64_t revision) const {
