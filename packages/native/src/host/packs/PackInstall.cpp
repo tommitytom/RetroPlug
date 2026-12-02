@@ -31,6 +31,9 @@ fs::path lockFileOf(const fs::path& staging) {
     return lock;
 }
 
+// How many names an installer tries for its staging lock before it gives up.
+constexpr int kStagingLockAttempts = 8;
+
 bool installedAlready(const PackState& state, const PackManifest& m) {
     const InstalledPack* e = state.find(m.id);
     return e && (e->active == m.version || e->pending == m.version);
@@ -39,6 +42,11 @@ bool installedAlready(const PackState& state, const PackManifest& m) {
 }  // namespace
 
 std::function<void()>& installPauseForTest() {
+    static std::function<void()> f;
+    return f;
+}
+
+std::function<void()>& installStagingLockOpenForTest() {
     static std::function<void()> f;
     return f;
 }
@@ -62,13 +70,25 @@ std::optional<InstallResult> installPack(const PackRoots& roots, const fs::path&
     const fs::path packDir = roots.data / m.id;
     static std::atomic<unsigned> serial{0};
     const fs::path stagingDir = roots.data / kStagingDir;
-    const fs::path staging =
-        stagingDir / (m.id + "-" + std::to_string(RP_GETPID()) + "-" + std::to_string(serial.fetch_add(1)));
     std::error_code ec;
     fs::create_directories(stagingDir, ec);
     if (ec) return refuse(why, "cannot make " + displayPath(stagingDir) + ": " + ec.message()), std::nullopt;
-    auto installing = FileLock::acquire(lockFileOf(staging), FileLock::Mode::Exclusive, false, why);
-    if (!installing) return std::nullopt;
+    // A settle can take a just-opened lock file for an orphan, so an attempt it spoils is retried under a fresh name;
+    // a name is this pid and serial only, so nothing but a sweep can hold it (Denied is not that, and ends the loop).
+    fs::path staging;
+    std::optional<FileLock> installing;
+    for (int attempt = 1; !installing; ++attempt) {
+        staging = stagingDir /
+                  (m.id + "-" + std::to_string(RP_GETPID()) + "-" + std::to_string(serial.fetch_add(1)));
+        FileLock::Failure failure = FileLock::Failure::None;
+        installing = FileLock::acquire(lockFileOf(staging), FileLock::Mode::Exclusive, false, why, &failure, [] {
+            if (installStagingLockOpenForTest()) installStagingLockOpenForTest()();
+        });
+        if (!installing && (failure == FileLock::Failure::Denied || attempt == kStagingLockAttempts))
+            return std::nullopt;
+        std::error_code spoiled;
+        if (!installing) fs::remove(lockFileOf(staging), spoiled);  // the spoiled attempt's file is only ever ours
+    }
     // What every exit after this point undoes: the staging folder (gone already once it was moved) and its lock file.
     const auto cleanUp = [&] {
         std::error_code removeEc;

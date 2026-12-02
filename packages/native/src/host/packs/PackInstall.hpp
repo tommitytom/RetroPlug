@@ -50,6 +50,10 @@ bool keepPack(const PackRoots& roots, const std::string& id, std::string* why);
 // hold, which is where another process's settle can run. Unset in every host.
 std::function<void()>& installPauseForTest();
 
+// A test's seam: when set, installPack calls it after the staging lock file is opened and before it is locked, which
+// is where another process's settle can take the file for an orphan. Unset in every host.
+std::function<void()>& installStagingLockOpenForTest();
+
 // A Now install loaded into `table` as an installed pack (its folder held as an installed one is).
 PackLoad loadInstalledNow(PackTable& table, const InstallResult& installed);
 

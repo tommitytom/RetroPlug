@@ -14,6 +14,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <optional>
 #include <string>
 
 #include "BareRuntime.hpp"
@@ -383,6 +384,55 @@ TEST_CASE("a settle between an install's unpack and its hold cannot take the id'
     CHECK(stagedUnderInstall);
     REQUIRE(r);
     CHECK(fs::exists(tmp.roots().data / "instfix" / "1.0.0" / "pack.json"));
+}
+
+TEST_CASE("a settle that sweeps a staging lock file the installer has opened but not locked does not fail the install",
+          "[packs-install]") {
+    TempDir tmp;
+    PackTable table({}, tmp.roots().data);
+    std::string why;
+    int fired = 0;
+    struct Unhook {
+        ~Unhook() { installStagingLockOpenForTest() = nullptr; }
+    } unhook;
+    installStagingLockOpenForTest() = [&] {
+        if (fired++ == 0) sweepAbandonedStaging(tmp.roots().data);
+    };
+    const auto r = installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), table, &why);
+    INFO(why);
+    REQUIRE(r);
+    CHECK(fired >= 1);
+    CHECK(fs::exists(tmp.roots().data / "instfix" / "1.0.0" / "pack.json"));
+    std::error_code ec;
+    CHECK(fs::directory_iterator(tmp.roots().data / ".install", ec) == fs::directory_iterator());
+}
+
+TEST_CASE("a staging lock file held by a sweep when the installer locks it does not fail the install",
+          "[packs-install]") {
+    TempDir tmp;
+    PackTable table({}, tmp.roots().data);
+    std::string why;
+    int fired = 0;
+    std::optional<FileLock> sweeping;
+    struct Unhook {
+        ~Unhook() { installStagingLockOpenForTest() = nullptr; }
+    } unhook;
+    installStagingLockOpenForTest() = [&] {
+        if (fired++ != 0) return;
+        std::error_code ec;
+        for (fs::directory_iterator it(tmp.roots().data / ".install", ec); !ec && it != fs::directory_iterator();
+             it.increment(ec))
+            if (it->path().extension() == ".lock")
+                sweeping = FileLock::acquire(it->path(), FileLock::Mode::Exclusive, false, nullptr);
+    };
+    const auto r = installPack(tmp.roots(), archiveOf(tmp, "instfix", "1.0.0"), table, &why);
+    sweeping.reset();
+    INFO(why);
+    REQUIRE(r);
+    CHECK(fired >= 1);
+    CHECK(fs::exists(tmp.roots().data / "instfix" / "1.0.0" / "pack.json"));
+    std::error_code ec;
+    CHECK(fs::directory_iterator(tmp.roots().data / ".install", ec) == fs::directory_iterator());
 }
 
 #if !defined(_WIN32)
