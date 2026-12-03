@@ -4,10 +4,10 @@ RetroPlug — Third-Party Notices
 RetroPlug's own source code is licensed under the MIT License
 (see LICENSE-RetroPlug-MIT.txt).
 
-The RetroPlug BINARIES in this distribution are, however, licensed as a whole
-under the GNU General Public License version 3 (see LICENSE-GPLv3.txt), because
-they statically include Mesen (GPLv3). The complete corresponding source for
-this release — including all components below — is available at:
+The RetroPlug binaries in this distribution include the components below, each
+under its own license, and no GPL-3.0 code: Mesen (GPL-3.0) is a separate pack,
+which carries its own licence. The complete corresponding source for this
+release, including all components below, is available at:
 
     https://github.com/tommitytom/RetroPlug
 
@@ -20,7 +20,6 @@ NOT present in these binaries.
 
 COMPONENT INVENTORY
 -------------------
-Mesen 2           GPL-3.0-or-later  (c) 2014-2025 Sour                       https://github.com/SourMesen/Mesen2
 mGB (GB ROM) [*]  GPL-2.0           (c) Timothy Lamb (trash80)               https://github.com/trash80/mGB
 SameBoy           MIT (Expat)       (c) 2015-2026 Lior Halphon               https://github.com/LIJI32/SameBoy
 SDL2              Zlib              (c) 1997-2024 Sam Lantinga               https://libsdl.org
@@ -43,17 +42,12 @@ miniz             MIT               (c) 2013-2014 RAD Game Tools, R.Geldreich ht
 miniaudio         public domain / MIT-0  (c) David Reid                     https://miniaud.io
 lodepng           Zlib              (c) 2005-2020 Lode Vandevenne           https://lodev.org/lodepng
 
-[*] mGB is bundled with the express permission of its author (trash80). Although
-    GPL-2.0-only and GPL-3.0 are ordinarily incompatible, this inclusion is by
-    the author's grant.
+[*] mGB is bundled with the express permission of its author (trash80).
 
 
 ================================================================================
 FULL LICENSE TEXTS
 ================================================================================
-
-The GNU GPL v3 (the license of the RetroPlug binaries, and of Mesen 2) is in the
-accompanying file LICENSE-GPLv3.txt.
 
 --------------------------------------------------------------------------------
 The MIT License

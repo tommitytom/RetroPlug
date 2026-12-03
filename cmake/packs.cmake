@@ -98,7 +98,7 @@ endfunction()
 
 # retroplug_pack_module(<target> MANIFEST <pack.json template> [LIBS <target>...] [SOURCES <file>...]
 #                       [DEFINES <name=value>...] [ENTRIES <C function>...] [EXPORTS <C function>...] [API_LEVEL <n>] [ENTRY_API_LEVEL <n>]
-#                       [NO_ENTRY] [THROWING_ENTRY] [NO_LIBRARY] [TS_HALVES <package dir>])
+#                       [NO_ENTRY] [THROWING_ENTRY] [NO_LIBRARY] [TS_HALVES <package dir>] [LICENSE <file>])
 #
 # Stages build/packs/<id>/<version>/pack.json from MANIFEST (its `id`, `version` and `halves.native` read from it, its
 # `apiLevel` set to API_LEVEL, RP_API_LEVEL by default), and defines <target>, the MODULE library built from SOURCES and
@@ -115,8 +115,9 @@ endfunction()
 # target depends on that build, with a depfile from the esbuild metafiles so editing a bundled source rebuilds it.
 # TS_HALVES also ships a package's device script pack (retroplug.script) as the script half, copied from its toolchain
 # output; NO_LIBRARY with TS_HALVES is a pack with no native half, whose folder the halves build alone writes.
+# LICENSE names the file staged as the folder's LICENSE, which its archive then carries.
 function(retroplug_pack_module target)
-    cmake_parse_arguments(M "NO_ENTRY;THROWING_ENTRY;NO_LIBRARY" "MANIFEST;API_LEVEL;ENTRY_API_LEVEL;TS_HALVES"
+    cmake_parse_arguments(M "NO_ENTRY;THROWING_ENTRY;NO_LIBRARY" "MANIFEST;API_LEVEL;ENTRY_API_LEVEL;TS_HALVES;LICENSE"
                           "LIBS;SOURCES;DEFINES;ENTRIES;EXPORTS" ${ARGN})
     if(M_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "retroplug_pack_module(${target}): unrecognised argument(s): ${M_UNPARSED_ARGUMENTS}")
@@ -155,6 +156,12 @@ function(retroplug_pack_module target)
     file(WRITE "${_work}/${target}.pack.json" "${_json}\n")
     if(NOT M_TS_HALVES)
         file(COPY_FILE "${_work}/${target}.pack.json" "${_dir}/pack.json" ONLY_IF_DIFFERENT)
+    endif()
+    # The pack's licence, beside its manifest: an archive is the folder whole (cmake/pack-archive.cmake), so it travels
+    # with every copy of the pack (docs/downloadable-packs-part2-design.md section 1).
+    if(M_LICENSE)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${M_LICENSE}")
+        file(COPY_FILE "${M_LICENSE}" "${_dir}/LICENSE" ONLY_IF_DIFFERENT)
     endif()
     if(M_TS_HALVES AND RP_PACK_PLATFORM)
         file(READ "${M_TS_HALVES}/package.json" _pkg)
@@ -370,6 +377,10 @@ function(retroplug_pack package)
                                 "load yet (docs/downloadable-packs-loading-design.md): build it into a product")
         endif()
     endforeach()
+    set(_license "")
+    if(EXISTS "${RP_PACKAGES_DIR}/${package}/LICENSE")
+        set(_license LICENSE "${RP_PACKAGES_DIR}/${package}/LICENSE")
+    endif()
     set(_halves "")
     if(P_TS_HALVES)
         set(_halves TS_HALVES "${RP_PACKAGES_DIR}/${package}")
@@ -380,7 +391,7 @@ function(retroplug_pack package)
                                 "pack would register nothing")
         endif()
         # A pack with no native half: its TS halves (and its script half) alone, the folder the halves build's.
-        retroplug_pack_module(retroplug-${package}-pack MANIFEST "${P_MANIFEST}" NO_LIBRARY ${_halves})
+        retroplug_pack_module(retroplug-${package}-pack MANIFEST "${P_MANIFEST}" NO_LIBRARY ${_halves} ${_license})
         if(TARGET retroplug-${package}-pack-halves)  # absent on a platform with no pack folder, as a module is
             add_custom_target(retroplug-${package}-pack)
             add_dependencies(retroplug-${package}-pack retroplug-${package}-pack-halves)
@@ -389,6 +400,6 @@ function(retroplug_pack package)
         return()
     endif()
     retroplug_pack_module(retroplug-${package}-pack MANIFEST "${P_MANIFEST}" LIBS ${_targets} ENTRIES ${_entries}
-                          ${_halves})
+                          ${_halves} ${_license})
     _retroplug_pack_archive(retroplug-${package}-pack "${P_MANIFEST}")
 endfunction()

@@ -24,6 +24,7 @@
 // Run via `pnpm test:plugin packs-test` or `build/bin/retroplug-packs-test "[packs-mesen]"`.
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 
 #if defined(_WIN32)
 #ifndef NOMINMAX
@@ -236,4 +237,12 @@ TEST_CASE("a NES booted through the Mesen pack renders the static build's PCM an
     CHECK(*ramBuiltIn == *ramPack);
     CHECK(builtIn.faultCount() == 0);
     CHECK(fromPack.faultCount() == 0);
+}
+
+TEST_CASE("the Mesen pack carries its licence", "[packs-mesen]") {
+    std::ifstream in(mesenPack() / "LICENSE");
+    REQUIRE(in.good());
+    std::string first;
+    std::getline(in, first);
+    CHECK_THAT(first, Catch::Matchers::ContainsSubstring("GNU GENERAL PUBLIC LICENSE"));
 }

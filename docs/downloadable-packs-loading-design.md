@@ -78,7 +78,7 @@ rename), so a plugin and a standalone installing at the same moment cannot corru
 ```json
 {
   "id": "mesen", "name": "Mesen", "version": "1.2.0", "apiLevel": 3,
-  "license": "GPL-3.0-or-later", "source": "https://github.com/.../RetroPlug-mesen2",
+  "license": "GPL-3.0-only", "source": "https://github.com/.../RetroPlug-mesen2",
   "requires": { "packs": [], "platforms": [] },
   "provides": { "platforms": ["nes", "sms", "gg", "gba"], "nodeTypes": ["rp.mesen.nes", "..."], "roles": ["mesen"] },
   "halves": { "native": "rp-mesen", "app": "js/app.js", "consoles": "js/consoles.js",
