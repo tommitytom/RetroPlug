@@ -16,7 +16,7 @@ FIX="$REPO/tools/fixtures"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) PSEP=";" ;; *) PSEP=":" ;; esac
 
 # --packs: the pack mode (docs/downloadable-packs-cli-plan.md). The CLI is retroplug-cli-packs, built for packs-desktop
-# (the desktop's list without mesen and bliptoaster), and the two packs are installed from their archives into the
+# (the desktop's list without bliptoaster), and the two packs are installed from their archives into the
 # scratch data root, which every command reads; a case that sets a pack path of its own adds to the installed packs
 # (packpath). RETROPLUG_CLI names another binary in either mode, which is how section 6h's exit cases are also run
 # against an assertions build (build-dbg): a JS reference the exit paths leak aborts JS_FreeRuntime's gc_obj_list check
@@ -28,6 +28,10 @@ if [ "${1:-}" = "--packs" ]; then
 fi
 CLI_TARGET=retroplug-cli
 if [ "$PACKS_MODE" = 1 ]; then CLI_TARGET=retroplug-cli-packs; fi
+
+# The pack mode installs its own pack set, so the packs staged beside the CLI are off; the default mode's CLI gets
+# Mesen from them (build/bin/packs/, docs/downloadable-packs-part2-design.md section 2).
+if [ "$PACKS_MODE" = 1 ]; then export RETROPLUG_NO_BUNDLED_PACKS=1; else unset RETROPLUG_NO_BUNDLED_PACKS; fi
 CLI="${RETROPLUG_CLI:-$REPO/build/bin/$CLI_TARGET}"
 
 # The pack mode's packs, installed from the archives retroplug_pack() writes (docs/downloadable-packs-m4a-plan.md) into
@@ -909,8 +913,8 @@ if [ -f "$REPO_ROM" ]; then
 fi
 
 # 9. The consoles and carts a product links or loads as packs (docs/downloadable-packs-cli-plan.md): a session file
-#    builds NES and SMS systems, and BlipToaster's cli half is a command. Run in both modes: the desktop CLI links
-#    Mesen and BlipToaster, the pack mode's CLI gets them from the packs.
+#    builds NES and SMS systems, and BlipToaster's cli half is a command. Run in both modes: the default CLI links
+#    BlipToaster and gets Mesen from the pack beside it, the pack mode's CLI gets both from the packs.
 CS="$TMP/console-session"
 mkdir -p "$CS/tests"
 cp "$FIX/ts-harness-console/tests/console.test.ts" "$CS/tests/"
@@ -947,7 +951,8 @@ mkpack "$PACKS/tsfix/1.0.0" "$AR/tsfix-1.0.0.rppack"
 retag "$PACKS/tsfix/1.0.0" "$TMP/tsfix-next/1.0.1" 1.0.1
 mkpack "$TMP/tsfix-next/1.0.1" "$AR/tsfix-1.0.1.rppack"
 PK="$TMP/pk"
-pk() { RETROPLUG_PACKS_DIR="$PK" RETROPLUG_PACK_PATH="" "$CLI" "$@"; } # a command on the scratch root, no dev packs
+# a command on the scratch root, no development packs (none from the path, none beside the binary)
+pk() { RETROPLUG_PACKS_DIR="$PK" RETROPLUG_PACK_PATH="" RETROPLUG_NO_BUNDLED_PACKS=1 "$CLI" "$@"; }
 
 pk pack install "$AR/tsfix-1.0.0.rppack" >"$TMP/pk-1.out" 2>"$TMP/pk-1.err"
 check "pack install: a fresh archive exits 0" 0 $?

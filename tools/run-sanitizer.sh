@@ -49,7 +49,7 @@ cmake -B "$builddir" \
     -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
 
 echo "==> building retroplug-host (instrumented)"
-cmake --build "$builddir" -j"$(nproc)" --target retroplug-host
+cmake --build "$builddir" -j"$(nproc)" --target retroplug-host retroplug-dev-packs
 
 # Any finding aborts the host -> nonzero exit -> the runner reports the file failed. Thread mode
 # reuses the Catch2 suppression file (efsw's teardown only; the seqlock is annotated in

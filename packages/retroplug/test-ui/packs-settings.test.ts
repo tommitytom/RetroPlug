@@ -1,7 +1,8 @@
 // Settings > Packs in the real app on the headless display (docs/downloadable-packs-m4b-design.md section 3): the page
 // lists the packs, Install from File... installs the TS fixture pack's archive and loads it now, a second version waits
 // for the next launch, Remove then Keep round-trip, and the same version again is refused. The runner stages the
-// archives under ui.romDir() (run-ui-tests.mjs, PACK_FILES). In the pack mode the page lists Mesen and BlipToaster too.
+// archives under ui.romDir() (run-ui-tests.mjs, PACK_FILES). The page lists each pack the mode loaded: Mesen in both modes
+// (beside the binary in the default one), BlipToaster in the pack mode (the default mode links it).
 import { test, expect, ui, navTo, Key } from "ui-harness";
 
 const g = globalThis as Record<string, unknown>;
@@ -40,14 +41,11 @@ function runAndConfirm(row: string, body: string): void {
 test("Settings > Packs installs now, waits for the next launch, removes and keeps, and refuses a reinstall", () => {
   expect(ui.boot()).toBeTruthy();
   ui.pump(30);
-  const packMode = status().loaded.mesen !== undefined;
+  const loadedPacks = status().loaded;
   showPacks();
-  if (packMode) {
-    expect(ui.findByTextContaining("Mesen 0.") != null).toBeTruthy();
-    expect(ui.findByTextContaining("BlipToaster 0.") != null).toBeTruthy();
-  } else {
-    expect(ui.findByText("(No Packs)") != null).toBeTruthy();
-  }
+  expect(ui.findByTextContaining("Mesen 0.") != null).toBe(loadedPacks.mesen !== undefined);
+  expect(ui.findByTextContaining("BlipToaster 0.") != null).toBe(loadedPacks.bliptoaster !== undefined);
+  expect(ui.findByText("(No Packs)") != null).toBe(Object.keys(loadedPacks).length === 0);
   expect(ui.findByText("TS Fixture Row") == null).toBeTruthy();
 
   pickNext(ui.romDir() + "/tsfix-1.0.0.rppack");

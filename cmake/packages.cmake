@@ -1593,6 +1593,33 @@ function(retroplug_check_product_lists)
     endforeach()
 endfunction()
 
+# retroplug_check_shipped(<product>...): a product a release packages (.github/workflows/release.yml) carries no package
+# that only retroplug.products.dev lists, the one the desktop's and the plugin's lists both leave out
+# (docs/downloadable-packs-part2-design.md section 1): Mesen, GPL, reaches a shipped binary as a pack and is never
+# linked into one. Reads the root configure's list globals and each product's packages, which retroplug_product records.
+function(retroplug_check_shipped)
+    set(_devOnly "")
+    foreach(_p IN LISTS RP_PRODUCT_PACKAGES_dev)
+        if(NOT _p IN_LIST RP_PRODUCT_PACKAGES_desktop AND NOT _p IN_LIST RP_PRODUCT_PACKAGES_plugin)
+            list(APPEND _devOnly ${_p})
+        endif()
+    endforeach()
+    get_property(_known GLOBAL PROPERTY RP_PRODUCTS)
+    foreach(_product IN LISTS ARGN)
+        if(NOT _product IN_LIST _known)
+            message(FATAL_ERROR "retroplug_check_shipped(${_product}): no such product (retroplug_product() "
+                                "declares one)")
+        endif()
+        get_property(_packages GLOBAL PROPERTY RP_PRODUCT_${_product}_PACKAGES)
+        foreach(_p IN LISTS _packages)
+            if(_p IN_LIST _devOnly)
+                message(FATAL_ERROR "retroplug_check_shipped(${_product}): the product carries ${_p}, which only "
+                                    "retroplug.products.dev lists: a shipped binary gets it as a pack, never linked")
+            endif()
+        endforeach()
+    endforeach()
+endfunction()
+
 # retroplug_product(<product> [LIST <name> | PACKAGES <package>...] [PROVIDERS <package>...] [TARGETS <target>...]
 #                    [DEVICE]): declares a product and the packages it carries, in registration order.
 #
@@ -1929,6 +1956,7 @@ ${_body}}${_embedSection}")
     set_property(GLOBAL APPEND PROPERTY RP_PRODUCTS ${product})
     set_property(GLOBAL APPEND PROPERTY RP_PRODUCT_TARGETS ${P_TARGETS})
     set_property(GLOBAL PROPERTY RP_PRODUCT_${product}_ENTRIES ${_entries})
+    set_property(GLOBAL PROPERTY RP_PRODUCT_${product}_PACKAGES "${P_PACKAGES}")
     # Its four embedded bundles, for the package list it carries: the two the backend declares extern (the script nodes
     # and the render worker) become target sources here, and a product whose packages equal a list's shares that list's
     # set (every test binary naming RP_DEV_PACKAGES shares the dev list's). A product configured without the bundle

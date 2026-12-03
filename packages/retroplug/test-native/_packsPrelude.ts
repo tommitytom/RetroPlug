@@ -1,12 +1,15 @@
-// The first module of every bundle the native runner builds in its pack mode (scripts/run-native-tests.mjs --packs,
-// docs/downloadable-packs-m5b-plan.md): the launch packs' app and consoles halves commit into this bundle's registries
-// before any of the test's own modules evaluate (a top-level await: the modules imported after this one wait for it),
-// and a run whose Mesen or BlipToaster pack did not load fails here, naming why, rather than in whichever case first
+// The first module of every bundle the native runner builds, in both modes (scripts/run-native-tests.mjs,
+// docs/downloadable-packs-part2a-plan.md): the launch packs' app and consoles halves commit into this bundle's
+// registries before any of the test's own modules evaluate (a top-level await: the modules imported after this one
+// wait for it), and a run whose mode's packs did not load fails here, naming why, rather than in whichever case first
 // needs a NES.
 import { loadAppPacks, packStatus } from "../src/packs/loadPacks";
 
+// The packs this run's mode must have loaded (the runner's MODE.packs): Mesen alone where BlipToaster is linked.
+declare const __PRELUDE_PACKS__: string[];
+
 await loadAppPacks();
 const status = packStatus();
-for (const id of ["mesen", "bliptoaster"]) {
-  if (!status.loaded[id]) throw new Error(`the pack mode's ${id} pack did not load: ${JSON.stringify(status)}`);
+for (const id of __PRELUDE_PACKS__) {
+  if (!status.loaded[id]) throw new Error(`the ${id} pack did not load: ${JSON.stringify(status)}`);
 }

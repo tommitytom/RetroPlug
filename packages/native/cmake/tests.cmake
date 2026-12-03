@@ -232,7 +232,7 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/test/packs/kinds-fixture ${CMAKE_BI
 # model on a temporary root, the loader's every refusal against the fixture pack's variants (test/packs/fixture), a pack
 # reaching a running Engine, two Engines sharing one load, a live load while an audio thread renders (its
 # ThreadSanitizer run is tools/run-sanitizer.sh thread's), and the Mesen package built as a pack and booted beside its
-# static build. Its product is the packs-host list, the plugin's without mesen and bliptoaster, plus the controller
+# static build. Its product is the packs-host list, the plugin's list without bliptoaster, plus the controller
 # packages, so rp.mesen.* reaches its engines only from the pack; it links the static retroplug-mesen too, which no
 # engine of its registers until a case hands it over (Engine::addNodePackage), so the two builds render side by side in
 # one process.
@@ -661,7 +661,8 @@ set(_rp_list_cases
     "backend-unknown|refused|AUDIO_BACKENDS names `nowhere`, which no manifest declares"
     "backend-twice|refused|AUDIO_BACKENDS names `alpha-audio` twice"
     "backend-not-listed|refused|names `gamma-audio`, whose package `gamma` this product does not list"
-    "device-with-backends|refused|a device product links no audio backend, so AUDIO_BACKENDS names nothing it could")
+    "device-with-backends|refused|a device product links no audio backend, so AUDIO_BACKENDS names nothing it could"
+    "shipped-dev-only|refused|carries beta, which only retroplug.products.dev lists")
 foreach(_rp_case IN LISTS _rp_list_cases)
     string(REPLACE "|" ";" _rp_case "${_rp_case}")
     list(GET _rp_case 0 _rp_name)

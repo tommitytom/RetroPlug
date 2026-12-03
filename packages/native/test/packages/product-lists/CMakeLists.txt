@@ -9,6 +9,8 @@
 #                    product's four bundles are built from a list's generated tree
 #   subsequence-out-of-order  a list that reverses the dev list's order: refused by retroplug_check_product_lists()
 #   subsequence-twice        a list naming a package twice: refused as a duplicate, not as "out of order"
+#   shipped-dev-only         a product a release packages that carries a package only the dev list has: refused by
+#                            retroplug_check_shipped()
 #   backend-unknown          AUDIO_BACKENDS naming an id no manifest declares: refused, naming it
 #   backend-twice            AUDIO_BACKENDS naming one id twice: refused as a duplicate
 #   backend-not-listed       AUDIO_BACKENDS naming a backend whose package the product does not list: refused
@@ -98,6 +100,13 @@ elseif(PRODUCT_LIST_CASE STREQUAL "audio-header-named")
 elseif(PRODUCT_LIST_CASE STREQUAL "audio-header-none")
     retroplug_audio_backends_header("${CMAKE_BINARY_DIR}/audio-header/rp_product_audio_backends.hpp"
                                     "product-lists/audio-header-none")
+elseif(PRODUCT_LIST_CASE STREQUAL "shipped-dev-only")
+    # A product a release packages that carries a package only the dev list has.
+    set(RP_PRODUCT_PACKAGES_desktop "alpha")
+    set(RP_PRODUCT_PACKAGES_plugin "alpha")
+    set_property(GLOBAL APPEND PROPERTY RP_PRODUCTS rp_fixture_shipped)
+    set_property(GLOBAL PROPERTY RP_PRODUCT_rp_fixture_shipped_PACKAGES "alpha;beta")
+    retroplug_check_shipped(rp_fixture_shipped)
 else()
     message(FATAL_ERROR "test/packages/product-lists: no case ${PRODUCT_LIST_CASE}")
 endif()

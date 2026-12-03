@@ -297,6 +297,8 @@ ${_body}}
         C_VISIBILITY_PRESET hidden
         CXX_VISIBILITY_PRESET hidden
         VISIBILITY_INLINES_HIDDEN ON)
+    # The version folder the module is staged in, for a target that copies the pack elsewhere (retroplug-dev-packs).
+    set_target_properties(${target} PROPERTIES RP_PACK_DIR "${_dir}")
     set(_exported "${_name}" ${M_EXPORTS})
     if(APPLE)
         set(_exports "${_work}/${target}.exports")

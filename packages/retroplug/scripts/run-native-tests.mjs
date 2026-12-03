@@ -9,6 +9,8 @@
 //
 //   node scripts/run-native-tests.mjs [slugFilter] [--jobs N]
 //
+// Two modes, the default (Mesen from the pack staged beside retroplug-host) and --packs (Mesen and BlipToaster from
+// RETROPLUG_PACK_PATH on retroplug-host-packs), described over MODE below.
 // A file under test-native/packless/ runs in the --packs mode only, with no prelude and no RETROPLUG_PACK_PATH: it
 // loads what it needs itself (loadPackNow), from the folders the runner defines as __MESEN_PACK__,
 // __BLIPTOASTER_PACK__ and __PACKS_BUILD_DIR__.
@@ -30,13 +32,20 @@ const PKG = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = resolve(PKG, "../..");
 const TEST_DIR = join(PKG, "test-native");
 
-// The pack mode (docs/downloadable-packs-m5b-plan.md): every file again, on retroplug-host-packs, a host of
-// packs-desktop (the desktop's list without mesen and bliptoaster) that loads Mesen and BlipToaster as packs. A bundle
-// reads that product's generated registries, leaves the host's shared contract modules (the render set's names, zod
-// among them) external so the test and the pack's halves share one instance of each, and starts with a prelude that
-// loads the packs' halves.
+// The two modes (docs/downloadable-packs-part2a-plan.md), each on a host that loads packs. A bundle reads its mode's
+// product's generated registries, leaves the host's shared contract modules (the render set's names, zod among them)
+// external so the test and a pack's halves share one instance of each, and starts with a prelude that loads the launch
+// packs' halves and fails, naming why, when one of the mode's packs did not load.
+//   default  retroplug-host, built from the shipped desktop list: Mesen from the pack staged beside the binary
+//            (build/bin/packs/, which the host reads as a development pack), BlipToaster linked.
+//   --packs  retroplug-host-packs, built from packs-desktop (the desktop's list without bliptoaster): Mesen and
+//            BlipToaster on RETROPLUG_PACK_PATH, the bundled lookup off (RETROPLUG_NO_BUNDLED_PACKS=1), so a
+//            packless file meets a host with neither.
 const PACKS = process.argv.slice(2).includes("--packs");
-const PACK_PRODUCT = "packs-desktop";
+const MODE = PACKS
+  ? { product: "packs-desktop", target: "retroplug-host-packs", hostEnv: "RETROPLUG_HOST_PACKS",
+      packs: ["mesen", "bliptoaster"] }
+  : { product: "desktop", target: "retroplug-host", hostEnv: "RETROPLUG_HOST", packs: ["mesen"] };
 // RETROPLUG_PACKS_BUILD points the pack mode at another build's packs (tools/run-sanitizer.sh's instrumented ones), so
 // an instrumented host never loads an uninstrumented pack.
 const PACKS_BUILD_ROOT = process.env.RETROPLUG_PACKS_BUILD || join(REPO, "build/packs");
@@ -45,18 +54,18 @@ const MESEN_PACK = join(PACKS_BUILD_ROOT, "mesen", MESEN_VERSION);
 const BLIPTOASTER_VERSION = JSON.parse(readFileSync(join(REPO, "packages/bliptoaster/pack.json"), "utf8")).version;
 const BLIPTOASTER_PACK = join(PACKS_BUILD_ROOT, "bliptoaster", BLIPTOASTER_VERSION);
 const SEP = process.platform === "win32" ? ";" : ":";
-const PRODUCT_TREE = join(REPO, "build/products", PACK_PRODUCT, "packages/retroplug");
+const PRODUCT_TREE = join(REPO, "build/products", MODE.product, "packages/retroplug");
 const PRELUDE = join(TEST_DIR, "_packsPrelude.ts");
 // A file under packless/ runs in the pack mode only, with no pack on the path and no prelude: the host links neither
 // Mesen nor BlipToaster and loads nothing until the file does (docs/downloadable-packs-m3-plan.md).
 const PACKLESS = "packless/";
 const PACKS_BUILD_DIR = PACKS_BUILD_ROOT;
-const EXTERNALS = PACKS ? setContracts("render") : [];
+const EXTERNALS = setContracts("render");
 const OUT_DIR = join(PKG, PACKS ? ".native-build-packs" : ".native-build");
 
 // The generated package registries first (src/generated, docs/modular-graph-phase-f1-design.md section 3): a test
 // bundles src, which imports them, so they must exist before the first esbuild run. A fresh checkout has none.
-generate(PACKS ? { product: PACK_PRODUCT } : {});
+generate({ product: MODE.product });
 
 // The sibling resources dir (ROMs/manuals/…), overridable — mirrors the repo-wide convention.
 // Injected into the bundle so a test can locate real ROMs by absolute path (native slurps them).
@@ -76,16 +85,14 @@ const RISA_SRC = process.env.RISA_SRC || "/workspaces/risa-v2.2.1-source";
 // CLI check.
 const DETERMINISTIC_FILES = new Set(["render-baseline", "render-chunks", "render-cli"]);
 
-const HOST_TARGET = PACKS ? "retroplug-host-packs" : "retroplug-host";
 const HOST =
-  (PACKS ? process.env.RETROPLUG_HOST_PACKS : process.env.RETROPLUG_HOST) ||
-  join(REPO, "build/bin", HOST_TARGET + (process.platform === "win32" ? ".exe" : ""));
+  process.env[MODE.hostEnv] || join(REPO, "build/bin", MODE.target + (process.platform === "win32" ? ".exe" : ""));
 
 if (!existsSync(HOST)) {
   console.error(
-    `${HOST_TARGET} not found: ${HOST}\n` +
-      `build it once:  cmake --build build --target ${HOST_TARGET} -j$(nproc)\n` +
-      `or set ${PACKS ? "RETROPLUG_HOST_PACKS" : "RETROPLUG_HOST"} to a host binary.`,
+    `${MODE.target} not found: ${HOST}\n` +
+      `build it once:  cmake --build build --target ${MODE.target} -j$(nproc)\n` +
+      `or set ${MODE.hostEnv} to a host binary.`,
   );
   process.exit(1);
 }
@@ -102,6 +109,16 @@ for (const [name, dir, target] of [
     );
     process.exit(1);
   }
+}
+// The default mode's Mesen is the one staged beside the host: an instrumented host's own build stages its own.
+const BESIDE = join(dirname(HOST), "packs", "mesen", MESEN_VERSION);
+if (!PACKS && !existsSync(join(BESIDE, "pack.json"))) {
+  console.error(
+    `the Mesen pack is not staged beside ${HOST}: ${BESIDE}\n` +
+      `build it:  cmake --build ${relative(REPO, dirname(dirname(HOST))) || "build"} ` +
+      "--target retroplug-dev-packs -j$(nproc)",
+  );
+  process.exit(1);
 }
 
 const jobs = resolveJobs();
@@ -145,32 +162,31 @@ async function runOne({ file, slug }) {
   const packless = PACKS && slug.startsWith(PACKLESS);
 
   try {
-    // esbuild refuses entryPoints beside stdin, so the pack mode's options are built apart from the desktop's.
-    const entry = PACKS
-      ? {
-          stdin: {
-            contents:
-              (packless ? "" : `import ${JSON.stringify(PRELUDE.replaceAll("\\", "/"))};\n`) +
-              `import ${JSON.stringify(file.replaceAll("\\", "/"))};\n`,
-            resolveDir: dirname(file),
-            sourcefile: `${slug}.packs-entry.js`,
-            loader: "js",
-          },
-          external: EXTERNALS,
-          plugins: [productGenerated({ dir: PRODUCT_TREE })],
-        }
-      : { entryPoints: [file] };
+    // esbuild refuses entryPoints beside stdin, so every bundle goes through the stdin form.
+    const entry = {
+      stdin: {
+        contents:
+          (packless ? "" : `import ${JSON.stringify(PRELUDE.replaceAll("\\", "/"))};\n`) +
+          `import ${JSON.stringify(file.replaceAll("\\", "/"))};\n`,
+        resolveDir: dirname(file),
+        sourcefile: `${slug}.packs-entry.js`,
+        loader: "js",
+      },
+      external: EXTERNALS,
+      plugins: [productGenerated({ dir: PRODUCT_TREE })],
+    };
     await build({
       ...entry,
       bundle: true,
       format: "esm",
       platform: "neutral",
       mainFields: ["module", "main"],
-      // The pack mode's prelude awaits at top level, which es2020 cannot express.
-      target: PACKS ? "es2022" : "es2020",
+      // The prelude awaits at top level, which es2020 cannot express.
+      target: "es2022",
       outfile: outFile,
       define: {
         "process.env.NODE_ENV": '"production"',
+        __PRELUDE_PACKS__: JSON.stringify(MODE.packs),
         __CONFIG_DIR__: JSON.stringify(cfgDir),
         __RESOURCES_DIR__: JSON.stringify(RESOURCES_DIR),
         __REPO_RESOURCES_DIR__: JSON.stringify(REPO_RESOURCES_DIR),
@@ -216,14 +232,18 @@ async function runOne({ file, slug }) {
   };
   if (slug.startsWith("parity/") || DETERMINISTIC_FILES.has(slug)) env.RETROPLUG_DETERMINISTIC = "1";
   else delete env.RETROPLUG_DETERMINISTIC;
+  env.RETROPLUG_PACKS_DIR = `${cfgDir}/packs`;
+  env.RETROPLUG_PACKS_CACHE_DIR = `${cfgDir}/packs-cache`;
   if (PACKS) {
     // BlipToaster first, as a packs folder lists them (by id): the table loads it after Mesen, whose consoles bring the
     // NES it requires (requires.platforms), so every pack-mode run holds that order.
     env.RETROPLUG_PACK_PATH = [BLIPTOASTER_PACK, MESEN_PACK].join(SEP);
     if (packless) delete env.RETROPLUG_PACK_PATH;
-    env.RETROPLUG_PACKS_DIR = `${cfgDir}/packs`;
-    env.RETROPLUG_PACKS_CACHE_DIR = `${cfgDir}/packs-cache`;
-  } else delete env.RETROPLUG_PACK_PATH;
+    env.RETROPLUG_NO_BUNDLED_PACKS = "1";
+  } else {
+    delete env.RETROPLUG_PACK_PATH;
+    delete env.RETROPLUG_NO_BUNDLED_PACKS;
+  }
   const run = await spawnBuffered(HOST, [outFile], { cwd: PKG, env });
   flush(slug, run.output);
   rmSync(cfgDir, { recursive: true, force: true });

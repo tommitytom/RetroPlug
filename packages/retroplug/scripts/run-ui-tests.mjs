@@ -29,34 +29,39 @@ const PKG = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = resolve(PKG, "../..");
 const TEST_DIR = join(PKG, "test-ui");
 
-// The pack mode (docs/downloadable-packs-m5b-plan.md): every file again, on retroplug-ui-test-packs, the UI harness on
-// packs-desktop (the desktop's list without mesen and bliptoaster), which loads Mesen and BlipToaster as packs. A bundle
-// reads that product's generated registries, leaves the harness's shared contract modules (the app set's names, zod
-// among them) external, and starts with a prelude that loads the packs' halves.
+// The two modes (docs/downloadable-packs-part2a-plan.md), each on a harness that loads packs. A bundle reads its mode's
+// product's generated registries, leaves the harness's shared contract modules (the app set's names, zod among them)
+// external, and starts with a prelude that loads the launch packs' halves and fails when one of the mode's packs did
+// not load.
+//   default  retroplug-ui-test, built from the shipped desktop list: Mesen from the pack staged beside the binary
+//            (build/bin/packs/, read as a development pack), BlipToaster linked.
+//   --packs  retroplug-ui-test-packs, built from packs-desktop (the desktop's list without bliptoaster): Mesen and
+//            BlipToaster on RETROPLUG_PACK_PATH, the bundled lookup off (RETROPLUG_NO_BUNDLED_PACKS=1).
 const PACKS = process.argv.slice(2).includes("--packs");
-const PACK_PRODUCT = "packs-desktop";
+const MODE = PACKS
+  ? { product: "packs-desktop", target: "retroplug-ui-test-packs", hostEnv: "RETROPLUG_UI_TEST_PACKS",
+      packs: ["mesen", "bliptoaster"] }
+  : { product: "desktop", target: "retroplug-ui-test", hostEnv: "RETROPLUG_UI_TEST", packs: ["mesen"] };
 const MESEN_VERSION = JSON.parse(readFileSync(join(REPO, "packages/mesen/pack.json"), "utf8")).version;
 const MESEN_PACK = join(REPO, "build/packs/mesen", MESEN_VERSION);
 const BLIPTOASTER_VERSION = JSON.parse(readFileSync(join(REPO, "packages/bliptoaster/pack.json"), "utf8")).version;
 const BLIPTOASTER_PACK = join(REPO, "build/packs/bliptoaster", BLIPTOASTER_VERSION);
-const PRODUCT_TREE = join(REPO, "build/products", PACK_PRODUCT, "packages/retroplug");
+const PRODUCT_TREE = join(REPO, "build/products", MODE.product, "packages/retroplug");
 const PRELUDE = join(TEST_DIR, "_packsPrelude.ts");
 const OUT_DIR = join(PKG, PACKS ? ".ui-build-packs" : ".ui-build");
 
 // The generated package registries first (src/generated, docs/modular-graph-phase-f1-design.md section 3): a test
 // bundles src, which imports them, so they must exist before the first esbuild run. A fresh checkout has none.
-generate(PACKS ? { product: PACK_PRODUCT } : {});
+generate({ product: MODE.product });
 
-const HOST_TARGET = PACKS ? "retroplug-ui-test-packs" : "retroplug-ui-test";
 const HOST =
-  (PACKS ? process.env.RETROPLUG_UI_TEST_PACKS : process.env.RETROPLUG_UI_TEST) ||
-  join(REPO, "build/bin", HOST_TARGET + (process.platform === "win32" ? ".exe" : ""));
+  process.env[MODE.hostEnv] || join(REPO, "build/bin", MODE.target + (process.platform === "win32" ? ".exe" : ""));
 
 if (!existsSync(HOST)) {
   console.error(
     `UI test binary not found: ${HOST}\n` +
-      `build it once:  cmake --build build --target ${HOST_TARGET} -j$(nproc)\n` +
-      `or set ${PACKS ? "RETROPLUG_UI_TEST_PACKS" : "RETROPLUG_UI_TEST"} to a binary.`,
+      `build it once:  cmake --build build --target ${MODE.target} -j$(nproc)\n` +
+      `or set ${MODE.hostEnv} to a binary.`,
   );
   process.exit(1);
 }
@@ -70,6 +75,15 @@ for (const [name, dir, target] of [
     );
     process.exit(1);
   }
+}
+// The default mode's Mesen is the one staged beside the harness: an instrumented build stages its own.
+const BESIDE = join(dirname(HOST), "packs", "mesen", MESEN_VERSION);
+if (!PACKS && !existsSync(join(BESIDE, "pack.json"))) {
+  console.error(
+    `the Mesen pack is not staged beside ${HOST}: ${BESIDE}\n` +
+      "build it:  cmake --build build --target retroplug-dev-packs -j$(nproc)",
+  );
+  process.exit(1);
 }
 
 // The UI front door (test/expect over the harness + the `ui` facade over
@@ -168,8 +182,8 @@ const packPath = (slug) =>
 
 const SHELL_SRC = join(PKG, "src");
 
-/** Whether `file`'s pack-mode bundle carries any module of the shell's own src/: a metafile-only build (nothing
- *  written) with the pack mode's externals and product tree, and no prelude. */
+/** Whether `file`'s bundle carries any module of the shell's own src/: a metafile-only build (nothing
+ *  written) with the mode's externals and product tree, and no prelude. */
 async function reachesShellSrc(file) {
   const result = await build({
     entryPoints: [file],
@@ -240,31 +254,29 @@ async function runOne({ file, slug }) {
     // any other file the prelude would bring a second copy of the shell and its packages' modules into the UI's context,
     // whose global hooks then stand in for the fakes a device test installs (audio-driver, midi-settings and game-input
     // failed so). A metafile pass without it says which.
-    const needsPrelude = PACKS && (await reachesShellSrc(file));
-    // esbuild refuses entryPoints beside stdin, so the pack mode's options are built apart from the desktop's.
-    const entry = PACKS
-      ? {
-          stdin: {
-            contents: `${needsPrelude ? `import ${JSON.stringify(PRELUDE.replaceAll("\\", "/"))};\n` : ""}import ${JSON.stringify(file.replaceAll("\\", "/"))};\n`,
-            resolveDir: dirname(file),
-            sourcefile: `${slug}.packs-entry.js`,
-            loader: "js",
-          },
-          external: setContracts("app"),
-          plugins: [productGenerated({ dir: PRODUCT_TREE })],
-        }
-      : { entryPoints: [file] };
+    const needsPrelude = await reachesShellSrc(file);
+    // esbuild refuses entryPoints beside stdin, so every bundle goes through the stdin form.
+    const entry = {
+      stdin: {
+        contents: `${needsPrelude ? `import ${JSON.stringify(PRELUDE.replaceAll("\\", "/"))};\n` : ""}import ${JSON.stringify(file.replaceAll("\\", "/"))};\n`,
+        resolveDir: dirname(file),
+        sourcefile: `${slug}.packs-entry.js`,
+        loader: "js",
+      },
+      external: setContracts("app"),
+      plugins: [productGenerated({ dir: PRODUCT_TREE })],
+    };
     await build({
       ...entry,
       bundle: true,
       format: "esm",
       platform: "neutral",
       mainFields: ["module", "main"],
-      // The pack mode's prelude awaits at top level, which es2020 cannot express.
-      target: PACKS ? "es2022" : "es2020",
+      // The prelude awaits at top level, which es2020 cannot express.
+      target: "es2022",
       outfile: outFile,
       alias: { "ui-harness": UI_HARNESS },
-      define: { "process.env.NODE_ENV": '"production"' },
+      define: { "process.env.NODE_ENV": '"production"', __PRELUDE_PACKS__: JSON.stringify(MODE.packs) },
     });
   } catch (e) {
     flush(`BUILD FAILED: ${slug}`, `${e?.message ?? e}`);
@@ -273,7 +285,7 @@ async function runOne({ file, slug }) {
   }
 
   // The host reads the launch packs: an empty folder it owns, and no development path, so no test meets the user's.
-  const { RETROPLUG_PACK_PATH: _ignored, ...inherited } = process.env;
+  const { RETROPLUG_PACK_PATH: _path, RETROPLUG_NO_BUNDLED_PACKS: _bundled, ...inherited } = process.env;
   const run = await spawnBuffered(HOST, ["--test", outFile], {
     cwd: PKG,
     env: {
@@ -283,6 +295,7 @@ async function runOne({ file, slug }) {
       RETROPLUG_PACKS_DIR: join(cfgDir, "packs"),
       RETROPLUG_PACKS_CACHE_DIR: join(cfgDir, "packs-cache"),
       ...(PACKS || PACK_TESTS[slug] ? { RETROPLUG_PACK_PATH: packPath(slug) } : {}),
+      ...(PACKS ? { RETROPLUG_NO_BUNDLED_PACKS: "1" } : {}),
     },
   });
   flush(slug, run.output);

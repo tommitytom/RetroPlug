@@ -49,7 +49,8 @@
 #include "host/HostServices.hpp"
 #include "host/IdleReclaimProbe.hpp"      // the editor idle's smoke hook (RETROPLUG_IDLE_RECLAIM_TEST)
 
-// The embedded control-plane bundle (bytecode) — build/native/cp-bundle_data.c, rp_ prefix.
+// The embedded control-plane bundle (bytecode), generated into the product's bundle set
+// (cmake/product-bundles.cmake); rp_ prefix.
 extern "C" {
 extern const std::uint8_t  rp_cp_bundle[];
 extern const std::uint32_t rp_cp_bundle_size;

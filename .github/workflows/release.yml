@@ -82,12 +82,11 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm install --frozen-lockfile -C deps/dpf.js/deps/lv_binding_js
 
-      # RETROPLUG_MESEN_LTO: LTO the Mesen NES core, ~10% faster on the Cortex-A53 handheld.
-      # Off by default because it makes every binary that links mesen re-run codegen over
-      # ~430 objects, which is brutal on the dev loop; shipped builds want it, so every
-      # release job passes it (see the root CMakeLists).
+      # Nothing a release builds links Mesen now (it is a pack, and no pack ships yet), so RETROPLUG_DEV_PACKS=OFF
+      # stages none beside the binaries and the build makes none. RETROPLUG_MESEN_LTO is for the pack's own build once
+      # a release ships it: LTO the Mesen NES core, ~10% faster on the Cortex-A53 handheld.
       - name: Build
-        run: ./build.sh -DRETROPLUG_MESEN_LTO=ON
+        run: ./build.sh -DRETROPLUG_MESEN_LTO=ON -DRETROPLUG_DEV_PACKS=OFF
 
       - name: Package (one zip per target, each with the license bundle)
         run: |
@@ -106,6 +105,9 @@ jobs:
             cp packaging/licenses/*.txt "dist/$base/licenses/"
             (cd dist && zip -ry "$base.zip" "$base")
           done
+          # No pack ships in a release yet (docs/downloadable-packs-part2-design.md): a staged packs/ folder would put
+          # Mesen in the zip.
+          if find dist -type d -name packs | grep -q .; then echo "a packs folder reached dist/" >&2; exit 1; fi
 
       - uses: actions/upload-artifact@v7
         with:
@@ -161,7 +163,7 @@ jobs:
 
       # LTO the Mesen core for the shipped build (see the linux job).
       - name: Build
-        run: ./build.sh -DRETROPLUG_MESEN_LTO=ON
+        run: ./build.sh -DRETROPLUG_MESEN_LTO=ON -DRETROPLUG_DEV_PACKS=OFF
 
       - name: Package (one zip per target, each with the license bundle)
         run: |
@@ -180,6 +182,9 @@ jobs:
             cp packaging/licenses/*.txt "dist/$base/licenses/"
             (cd dist && zip -ry "$base.zip" "$base")
           done
+          # No pack ships in a release yet (docs/downloadable-packs-part2-design.md): a staged packs/ folder would put
+          # Mesen in the zip.
+          if find dist -type d -name packs | grep -q .; then echo "a packs folder reached dist/" >&2; exit 1; fi
 
       - uses: actions/upload-artifact@v7
         with:
@@ -239,7 +244,7 @@ jobs:
       # LTO the Mesen core for the shipped build (see the linux job).
       - name: Build
         shell: cmd
-        run: build.bat -DRETROPLUG_MESEN_LTO=ON
+        run: build.bat -DRETROPLUG_MESEN_LTO=ON -DRETROPLUG_DEV_PACKS=OFF
 
       - name: Package (one zip per target, each with the license bundle)
         shell: pwsh
@@ -262,6 +267,9 @@ jobs:
             Copy-Item packaging\licenses\*.txt -Destination "dist\$base\licenses"
             Compress-Archive -Path "dist\$base" -DestinationPath "dist\$base.zip"
           }
+          # No pack ships in a release yet (docs/downloadable-packs-part2-design.md): a staged packs folder would put
+          # Mesen in the zip.
+          if (Get-ChildItem dist -Recurse -Directory -Filter packs) { throw "a packs folder reached dist\" }
 
       - uses: actions/upload-artifact@v7
         with:
@@ -329,7 +337,8 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
             -DRETROPLUG_SDL2_FRAMEWORK=ON \
-            -DRETROPLUG_MESEN_LTO=ON
+            -DRETROPLUG_MESEN_LTO=ON \
+            -DRETROPLUG_DEV_PACKS=OFF
           cmake --build build -j"$(sysctl -n hw.ncpu)"
 
       - name: Verify universal slices
@@ -455,6 +464,9 @@ jobs:
             # in xattrs (and it also usefully drops the quarantine flag).
             (cd dist && ditto -c -k --keepParent --noextattr --norsrc "$base" "$base.zip")
           done
+          # No pack ships in a release yet (docs/downloadable-packs-part2-design.md): a staged packs/ folder would put
+          # Mesen in the zip.
+          if find dist -type d -name packs | grep -q .; then echo "a packs folder reached dist/" >&2; exit 1; fi
 
       - uses: actions/upload-artifact@v7
         with:
