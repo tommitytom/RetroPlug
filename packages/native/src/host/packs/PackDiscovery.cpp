@@ -21,7 +21,7 @@ namespace {
 // The candidates of `state` (empty when it did not read, `why` then saying why, or null when that was reported
 // already) and of `devDirs`.
 PackDiscovery discoverFrom(const PackRoots& roots, const std::optional<PackState>& state, const std::string* why,
-                           const std::vector<fs::path>& devDirs) {
+                           const std::vector<fs::path>& devDirs, const std::vector<fs::path>& bundledDirs) {
     PackDiscovery out;
     if (state) {
         for (const auto& p : state->packs) {
@@ -31,50 +31,55 @@ PackDiscovery discoverFrom(const PackRoots& roots, const std::optional<PackState
     } else if (!roots.data.empty() && why != nullptr) {
         out.refused.push_back({"state.json", roots.data / "state.json", *why});
     }
-    std::vector<fs::path> given;  // each development folder's canonical path, to drop the same one given twice
-    for (const auto& offered : devDirs) {
+    std::vector<fs::path> given;          // each development folder's canonical path, to drop the same one given twice
+    std::vector<std::string> bundledIds;  // the ids a bundled folder gave
+    // One development folder. A bundled one (beside the binary, bundledPackDirs) gives way, with no refusal, to an id a
+    // host's folder or RETROPLUG_PACK_PATH gave: the build's copy is the default an explicit choice replaces.
+    const auto offer = [&](const fs::path& offered, bool bundled) {
         const fs::path dir = normalisedDir(offered);
         const fs::path real = canonicalOr(dir);
-        if (std::find(given.begin(), given.end(), real) != given.end()) continue;
+        if (std::find(given.begin(), given.end(), real) != given.end()) return;
         given.push_back(real);
         std::string manifestWhy;
         const auto manifest = readPackManifest(dir, &manifestWhy, RP_API_LEVEL);  // a level mismatch still names its id
         if (!manifest) {
             out.refused.push_back({packFolderId(dir, false), dir, manifestWhy});
-            continue;
+            return;
         }
-        bool placed = false;
-        for (std::size_t i = 0; i < out.candidates.size(); ++i) {
-            if (out.candidates[i].id != manifest->id) continue;
-            placed = true;
-            if (out.candidates[i].origin == PackOrigin::Installed) {
-                out.candidates[i] = {dir, PackOrigin::Development, true, nullptr, manifest->id};
-            } else {
-                out.refused.push_back({manifest->id, dir,
-                                       "development pack " + manifest->id + " is given twice: " +
-                                           displayPath(out.candidates[i].dir) + " loads, " + displayPath(dir) +
-                                           " does not"});
-            }
-            break;
-        }
-        if (!placed) {
+        const auto at = std::find_if(out.candidates.begin(), out.candidates.end(),
+                                     [&](const PackCandidate& c) { return c.id == manifest->id; });
+        if (at == out.candidates.end()) {
             out.candidates.push_back({dir, PackOrigin::Development, false, nullptr, manifest->id});
+        } else if (at->origin == PackOrigin::Installed) {
+            *at = {dir, PackOrigin::Development, true, nullptr, manifest->id};
+        } else if (bundled && std::find(bundledIds.begin(), bundledIds.end(), manifest->id) == bundledIds.end()) {
+            return;  // an explicit development folder gave this id
+        } else {
+            out.refused.push_back({manifest->id, dir,
+                                   "development pack " + manifest->id + " is given twice: " + displayPath(at->dir) +
+                                       " loads, " + displayPath(dir) + " does not"});
+            return;
         }
-    }
+        if (bundled) bundledIds.push_back(manifest->id);
+    };
+    for (const auto& offered : devDirs) offer(offered, false);
+    for (const auto& offered : bundledDirs) offer(offered, true);
     return out;
 }
 
 }  // namespace
 
-PackDiscovery discoverPacks(const PackRoots& roots, const std::vector<fs::path>& devDirs) {
+PackDiscovery discoverPacks(const PackRoots& roots, const std::vector<fs::path>& devDirs,
+                           const std::vector<fs::path>& bundledDirs) {
     std::string why;
     std::optional<PackState> state;
     if (!roots.data.empty()) state = readPackState(roots.data, &why);
-    return discoverFrom(roots, state, &why, devDirs);
+    return discoverFrom(roots, state, &why, devDirs, bundledDirs);
 }
 
 std::vector<PackRefusal> loadLaunchPacks(PackTable& table, const PackRoots& roots,
-                                         const std::vector<fs::path>& extraDevDirs) {
+                                         const std::vector<fs::path>& extraDevDirs,
+                                         const std::vector<fs::path>& bundledDirs) {
     std::vector<PackRefusal> refused;
     // The explicit folders first: an id given twice loads the first, so a host's --pack beats the environment.
     std::vector<fs::path> devDirs = extraDevDirs;
@@ -105,7 +110,7 @@ std::vector<PackRefusal> loadLaunchPacks(PackTable& table, const PackRoots& root
         } else {
             state = PackState{};
         }
-        found = discoverFrom(roots, state, reported ? nullptr : &why, devDirs);
+        found = discoverFrom(roots, state, reported ? nullptr : &why, devDirs, bundledDirs);
         for (std::size_t i = 0; i < found.candidates.size();) {
             PackCandidate& c = found.candidates[i];
             // An installed folder is held; so is a development one that lies inside the data root, which a settle can

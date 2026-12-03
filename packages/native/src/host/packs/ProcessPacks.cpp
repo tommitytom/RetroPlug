@@ -1,6 +1,7 @@
 #include "host/packs/ProcessPacks.hpp"
 
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
 #include <fstream>
 #include <iterator>
@@ -31,8 +32,15 @@ void ensureLaunchPacks(const std::vector<std::filesystem::path>& devDirs) {
     static std::once_flag once;
     std::call_once(once, [&devDirs] {
         try {
-            for (const PackRefusal& refusal : loadLaunchPacks(processPacks(), defaultPackRoots(), devDirs))
+            for (const PackRefusal& refusal :
+                 loadLaunchPacks(processPacks(), defaultPackRoots(), devDirs, bundledPackDirs()))
                 std::fprintf(stderr, "[packs] %s\n", refusal.reason.c_str());
+            // Which folder each pack came from, for a run that must show a pack beside the binary was found (the SDL
+            // smoke, a consumer's synced CLI).
+            if (const char* verbose = std::getenv("RETROPLUG_PACKS_VERBOSE"); verbose && std::string(verbose) == "1")
+                for (const LoadedPack* pack : processPacks().loadedFrom(0))
+                    std::fprintf(stderr, "[packs] loaded %s %s from %s\n", pack->manifest.id.c_str(),
+                                 pack->manifest.version.c_str(), displayPath(pack->dir).c_str());
         } catch (const std::exception& e) {
             // Reported once and never thrown: this runs inside a plugin's constructor.
             std::fprintf(stderr, "[packs] the launch load failed: %s\n", e.what());

@@ -7,7 +7,9 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <filesystem>
+#include <fstream>
 #include <string>
+#include <vector>
 
 #include "PackTestSupport.hpp"
 #include "graph/rp_pack.h"
@@ -96,4 +98,36 @@ TEST_CASE("RETROPLUG_PACK_PATH splits as PATH does", "[packs-folders]") {
     CHECK(fromVar[1] == second);
     const ScopedEnv unset("RETROPLUG_PACK_PATH", std::nullopt);
     CHECK(packPathFromEnv().empty());
+}
+
+TEST_CASE("the packs beside a folder are its packs/<id>/<version>/ folders, in order", "[packs-folders]") {
+    rp::host::packs::test::TempDir tmp;
+    CHECK(packsBeside({}).empty());
+    CHECK(packsBeside(tmp.path()).empty());  // no packs/ folder
+    const fs::path packs = tmp.path() / "packs";
+    fs::create_directories(packs / "zeta" / "1.0.0");
+    fs::create_directories(packs / "alpha" / "2.0.0");
+    fs::create_directories(packs / "alpha" / "1.0.0");
+    fs::create_directories(packs / ".install" / "x");  // a dot folder is no pack
+    std::ofstream(packs / "README.txt") << "not a pack";
+    std::ofstream(packs / "zeta" / "notes.txt") << "not a version";
+    const std::vector<fs::path> want{packs / "alpha" / "1.0.0", packs / "alpha" / "2.0.0", packs / "zeta" / "1.0.0"};
+    CHECK(packsBeside(tmp.path()) == want);
+}
+
+TEST_CASE("the bundled packs are the ones beside this binary, and RETROPLUG_NO_BUNDLED_PACKS=1 turns them off",
+          "[packs-folders]") {
+    const fs::path here = moduleDir();
+    REQUIRE_FALSE(here.empty());
+#if defined(_WIN32)
+    CHECK(fs::exists(here / "retroplug-packs-test.exe"));
+#else
+    CHECK(fs::exists(here / "retroplug-packs-test"));
+#endif
+    {
+        const ScopedEnv off("RETROPLUG_NO_BUNDLED_PACKS", "1");
+        CHECK(bundledPackDirs().empty());
+    }
+    const ScopedEnv on("RETROPLUG_NO_BUNDLED_PACKS", std::nullopt);
+    CHECK(bundledPackDirs() == packsBeside(here));
 }

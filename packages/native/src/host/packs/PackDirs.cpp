@@ -1,11 +1,27 @@
 #include "host/packs/PackDirs.hpp"
 
+#include <algorithm>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <system_error>
 
 #include "host/packs/PackManifest.hpp"
+
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <dlfcn.h>
+#if defined(__linux__)
+#include <link.h>
+#endif
+#endif
 
 namespace fs = std::filesystem;
 
@@ -48,6 +64,25 @@ std::vector<fs::path> splitAt(std::basic_string_view<Char> value, Char separator
     return p.is_absolute() ? p : fs::path();
 }
 
+
+// An address inside this binary, for the loader to name the file it was mapped from (data, not a function: a cast from
+// a function pointer to an object pointer is only conditionally supported).
+const char kModuleAnchor = 0;
+
+// The folders directly under `dir` whose names do not start with '.', sorted. None when `dir` is not a folder.
+std::vector<fs::path> subfolders(const fs::path& dir) {
+    std::vector<fs::path> out;
+    std::error_code ec;
+    if (!fs::is_directory(dir, ec)) return out;
+    for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+        const fs::path name = it->path().filename();
+        std::error_code kind;
+        if (name.empty() || name.native()[0] == '.' || !it->is_directory(kind)) continue;
+        out.push_back(it->path());
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
 }  // namespace
 
 PackRoots defaultPackRoots() {
@@ -160,6 +195,57 @@ std::vector<fs::path> packPathFromEnv() {
 #else
     return splitPackPath(value.string());
 #endif
+}
+
+fs::path moduleDir() {
+#if defined(_WIN32)
+    HMODULE module = nullptr;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<LPCWSTR>(&kModuleAnchor), &module))
+        return {};
+    std::wstring name(MAX_PATH, L'\0');
+    for (;;) {
+        const DWORD n = GetModuleFileNameW(module, name.data(), static_cast<DWORD>(name.size()));
+        if (n == 0) return {};
+        if (n < name.size()) {
+            name.resize(n);
+            break;
+        }
+        name.resize(name.size() * 2);  // truncated: a longer path than the buffer
+    }
+    return fs::path(name).parent_path();
+#elif defined(__linux__)
+    Dl_info info{};
+    link_map* map = nullptr;
+    if (dladdr1(&kModuleAnchor, &info, reinterpret_cast<void**>(&map), RTLD_DL_LINKMAP) == 0) return {};
+    // The main program's link map has an empty name, and dladdr names it by argv[0], which may be relative or a bare
+    // name found on PATH: the kernel's link names the file itself.
+    if (map == nullptr || map->l_name == nullptr || map->l_name[0] == '\0') {
+        std::error_code ec;
+        const fs::path exe = fs::read_symlink("/proc/self/exe", ec);
+        return ec ? fs::path{} : exe.parent_path();
+    }
+    std::error_code ec;
+    const fs::path file = fs::absolute(fs::path(map->l_name), ec);
+    return ec ? fs::path{} : file.parent_path();
+#else
+    Dl_info info{};
+    if (dladdr(&kModuleAnchor, &info) == 0 || info.dli_fname == nullptr) return {};
+    return fs::path(info.dli_fname).parent_path();
+#endif
+}
+
+std::vector<fs::path> packsBeside(const fs::path& dir) {
+    std::vector<fs::path> out;
+    if (dir.empty()) return out;
+    for (const fs::path& id : subfolders(dir / "packs"))
+        for (const fs::path& version : subfolders(id)) out.push_back(version);
+    return out;
+}
+
+std::vector<fs::path> bundledPackDirs() {
+    if (envPath("RETROPLUG_NO_BUNDLED_PACKS") == fs::path("1")) return {};
+    return packsBeside(moduleDir());
 }
 
 std::optional<std::string> readTextFile(const fs::path& file, std::string* why) {

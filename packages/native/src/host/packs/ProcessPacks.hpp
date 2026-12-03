@@ -17,8 +17,10 @@ PackTable& processPacks();
 // The launch's load into processPacks(), once per process whoever asks first (every plugin instance's construction,
 // the standalone's start, the CLI dispatcher's, the UI test harness's boot): the installed packs, `devDirs` (the CLI's
 // --pack folders, or an app host's saved Development packs: ensureAppLaunchPacks) and RETROPLUG_PACK_PATH's
-// development folders (loadLaunchPacks), each refusal printed to stderr. Only the first call's `devDirs` are used. A
-// test points RETROPLUG_PACKS_DIR at a scratch folder, so no test reads the user's packs.
+// development folders (loadLaunchPacks) and the packs beside this binary (bundledPackDirs, after the rest), each
+// refusal printed to stderr. RETROPLUG_PACKS_VERBOSE=1 prints each pack the launch loaded, as `[packs] loaded <id>
+// <version> from <folder>`. Only the first call's `devDirs` are used. A test points RETROPLUG_PACKS_DIR at a scratch
+// folder, so no test reads the user's packs.
 void ensureLaunchPacks(const std::vector<std::filesystem::path>& devDirs = {});
 
 // Settings > Packs' saved Development packs: config.json's packs.development in the user config folder

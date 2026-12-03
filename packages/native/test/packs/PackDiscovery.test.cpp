@@ -385,3 +385,71 @@ TEST_CASE("a launch reports a state.json that will not read once", "[packs-disco
     CHECK(refused[0].id == "state.json");
     CHECK(table.size() == 0);
 }
+
+// A copy of a staged fixture at <tmp>/bin/packs/<id>/1.0.0, as the build stages a pack beside a binary.
+static fs::path bundle(const TempDir& tmp, const std::string& id) {
+    const fs::path dir = tmp.path() / "bin" / "packs" / id / "1.0.0";
+    fs::create_directories(dir.parent_path());
+    fs::copy(fixture(id), dir, fs::copy_options::recursive);
+    return dir;
+}
+
+TEST_CASE("a bundled pack loads when nothing else names its id, and stands in for an installed one",
+          "[packs-discovery]") {
+    TempDir tmp;
+    const fs::path root = tmp.roots().data;
+    rp::host::packs::test::install(root, "packfixture");
+    std::string why;
+    PackState state;
+    state.packs.push_back({"packfixture", "1.0.0", "", false});
+    REQUIRE(writePackState(root, state, &why));
+    const fs::path over = bundle(tmp, "packfixture");
+    const fs::path alone = bundle(tmp, "packfixture-dependent");
+
+    const auto found = discoverPacks(tmp.roots(), {}, {over, alone});
+    REQUIRE(found.candidates.size() == 2);
+    CHECK(found.candidates[0].dir == over);
+    CHECK(found.candidates[0].origin == PackOrigin::Development);
+    CHECK(found.candidates[0].overridesInstalled);
+    CHECK(found.candidates[1].dir == alone);
+    CHECK(found.candidates[1].origin == PackOrigin::Development);
+    CHECK(found.refused.empty());
+}
+
+TEST_CASE("a folder a host passes, or RETROPLUG_PACK_PATH names, beats a bundled one of its id with no refusal",
+          "[packs-discovery]") {
+    TempDir tmp;
+    const fs::path bundled = bundle(tmp, "packfixture");
+    const fs::path explicitDir = tmp.path() / "explicit";
+    const fs::path fromEnv = tmp.path() / "from-env";
+    fs::copy(fixture("packfixture"), explicitDir, fs::copy_options::recursive);
+    fs::copy(fixture("packfixture"), fromEnv, fs::copy_options::recursive);
+    {
+        const rp::host::packs::test::ScopedEnv path("RETROPLUG_PACK_PATH", std::nullopt);
+        PackTable table(rp::graph::productPackages());
+        const auto refused = loadLaunchPacks(table, tmp.roots(), {explicitDir}, {bundled});
+        REQUIRE(table.find("packfixture") != nullptr);
+        CHECK(table.find("packfixture")->dir == explicitDir);
+        CHECK(refused.empty());
+    }
+    // RETROPLUG_PACK_PATH's folders reach discovery as development folders after a host's (loadLaunchPacks).
+    const auto found = discoverPacks(tmp.roots(), {fromEnv}, {bundled});
+    REQUIRE(found.candidates.size() == 1);
+    CHECK(found.candidates[0].dir == fromEnv);
+    CHECK(found.refused.empty());
+}
+
+TEST_CASE("two bundled folders of one id: the first is the candidate and the second is refused as given twice",
+          "[packs-discovery]") {
+    TempDir tmp;
+    const fs::path first = bundle(tmp, "packfixture");
+    const fs::path second = tmp.path() / "bin2" / "packs" / "packfixture" / "1.0.0";  // a stale copy elsewhere
+    fs::create_directories(second.parent_path());
+    fs::copy(fixture("packfixture"), second, fs::copy_options::recursive);
+    const auto found = discoverPacks(tmp.roots(), {}, {first, second});
+    REQUIRE(found.candidates.size() == 1);
+    CHECK(found.candidates[0].dir == first);
+    REQUIRE(found.refused.size() == 1);
+    CHECK(found.refused[0].dir == second);
+    CHECK_THAT(found.refused[0].reason, ContainsSubstring("is given twice"));
+}

@@ -44,6 +44,20 @@ std::vector<std::filesystem::path> splitPackPath(std::wstring_view value);
 // splitPackPath(RETROPLUG_PACK_PATH), or nothing when it is unset.
 std::vector<std::filesystem::path> packPathFromEnv();
 
+// The folder of the binary this code is linked into: the executable for a standalone, the CLI or a test host, and the
+// plugin's own module (the one inside its bundle) for a plugin. Empty when the platform cannot say.
+std::filesystem::path moduleDir();
+
+// The version folders under `dir`/packs/<id>/<version>/, sorted by id and then by version: the layout build/packs/ and
+// an installed root share. A missing folder, a file, and a name starting with '.' are skipped.
+std::vector<std::filesystem::path> packsBeside(const std::filesystem::path& dir);
+
+// packsBeside(moduleDir()): the development packs a build stages beside its binaries (build/bin/packs/, and a copy in
+// each dev plugin bundle) and a consumer's CLI kit carries beside its binary (docs/downloadable-packs-part2-design.md
+// section 2). RETROPLUG_NO_BUNDLED_PACKS=1 answers none, for a host that must start without them (the pack modes'
+// hosts, which stage their own pack set, and a test of a missing pack).
+std::vector<std::filesystem::path> bundledPackDirs();
+
 // `dir` as the loader keys a folder: lexically normal and with no trailing separator, so "packs/a/1.0.0/" and
 // "packs/a/1.0.0" are one folder to a placement check, a duplicate check and a refusal's name.
 std::filesystem::path normalisedDir(const std::filesystem::path& dir);
