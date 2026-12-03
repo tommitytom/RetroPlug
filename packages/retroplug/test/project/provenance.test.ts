@@ -36,7 +36,7 @@ test("a built-in package is recorded by its id, and by its pack.json name where 
     platform: { id: "sameboy", name: "sameboy" },
     roles: { sameboy: { id: "sameboy", name: "sameboy" } },
   });
-  // The desktop links Mesen, whose pack.json names it: a project saved here names Mesen on a build where it is a pack.
+  // The dev list links Mesen, whose pack.json names it: a project saved here names Mesen on a build where it is a pack.
   const [nes] = buildConfig(DEFAULT_SETTINGS, [
     entry({ platform: "nes", core: "mesen", romPath: "/roms/a.nes", roles: [{ kind: "mesen", config: {} }] }),
   ]).systems;

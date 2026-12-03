@@ -117,7 +117,7 @@ test("the packs-desktop cli set is built from its own generated tree and carries
   const cli = d.closures["rp:cli"];
   expect(cli.some((p) => p.includes("/products/packs-desktop/packages/retroplug/cli/generated/tools.ts"))).toBe(true);
   const own = "/products/packs-desktop/packages/retroplug/cli/generated/";
-  expect(cli.some((p) => p.includes("/packages/retroplug/cli/generated/") && !p.includes(own)), "the desktop's tools")
+  expect(cli.some((p) => p.includes("/packages/retroplug/cli/generated/") && !p.includes(own)), "the dev list's tools")
     .toBe(false);
   expect(cli.some((p) => p.includes("/packages/bliptoaster/")), "BlipToaster's cli half is the pack's").toBe(false);
   expect(cli.some((p) => p.includes("/packages/mesen/")), "Mesen is the pack's").toBe(false);

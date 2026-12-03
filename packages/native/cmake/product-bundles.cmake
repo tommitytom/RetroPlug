@@ -201,8 +201,10 @@ function(retroplug_bundles name)
     get_property(_suffix GLOBAL PROPERTY RP_BUNDLES_${_key}_SUFFIX)
     get_property(_dir GLOBAL PROPERTY RP_BUNDLES_${_key}_DIR)
     get_property(_product_tree GLOBAL PROPERTY RP_BUNDLES_${_key}_TREE)
-    set(RP_BUNDLE_${name}_DIR "${_dir}" PARENT_SCOPE)            # this set's build directory (build/native for the dev list)
-    set(RP_BUNDLE_${name}_TREE "${_product_tree}" PARENT_SCOPE)  # its generated tree; empty for the dev list (the shell's)
+    # This set's build directory (build/native for the dev list).
+    set(RP_BUNDLE_${name}_DIR "${_dir}" PARENT_SCOPE)
+    # Its generated tree; empty for the dev list (the shell's).
+    set(RP_BUNDLE_${name}_TREE "${_product_tree}" PARENT_SCOPE)
     set(RP_BUNDLE_${name}_GENERATOR "retroplug-ts-packages${_suffix}" PARENT_SCOPE)
     set(RP_BUNDLE_${name}_CP_TARGET "retroplug-app-modules${_suffix}" PARENT_SCOPE)
     set(RP_BUNDLE_${name}_UI_TARGET "retroplug-app-modules${_suffix}" PARENT_SCOPE)

@@ -96,7 +96,7 @@ test("the script-node bundle imports no zod module", async () => {
   for (const module of ["../lsdj-launchpad/ts/appRuntime.ts", "../lsdj/ts/playback/predict.ts"])
     expect(inputs.includes(module), module).toBe(true);
   expect(inputs.filter((path) => /(^|[\\/])lsdj[\\/]ts[\\/]sav/.test(path)), "the sav codec").toEqual([]);
-  // And no package's role registration: the modules the desktop product's manifests contribute as their `app` member,
+  // And no package's role registration: the modules the dev product's manifests contribute as their `app` member,
   // each one a zod schema. From the manifests, so a cart package that contributes a role is denied the moment the
   // product lists it. A package's `protocol` member is not on the list: those are script nodes, which the bundle is
   // built to carry.

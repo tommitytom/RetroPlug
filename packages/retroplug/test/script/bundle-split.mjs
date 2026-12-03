@@ -28,10 +28,10 @@ const BUNDLES = [
 // A product's list may be named (its manifest name, as the root package.json declares it): the driver generates that
 // product's tree into a temporary build directory and builds its surfaces from it as the build does: the script nodes
 // through build-session.js, the control plane, the UI and the render worker as the shared sets
-// (tools/product-generated.js redirects the generated modules). No name is the desktop.
+// (tools/product-generated.js redirects the generated modules). No name is the dev list's, the shell's own tree.
 const REPO = resolve(process.cwd(), "../..");
 const productName = process.argv[2];
-// The desktop's shape is exactly what it was (one key per bundle); a product's adds its generated modules' text, which
+// The dev list's shape is exactly what it was (one key per bundle); a product's adds its generated modules' text, which
 // the tests read to hold the script entry's registrations and span labels.
 const out = productName ? { product: productName, generated: {} } : {};
 let productDir;

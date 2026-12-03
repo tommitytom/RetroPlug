@@ -55,7 +55,7 @@ async function text(stream: ByteStream | null): Promise<string> {
  *  text of the generated modules it built from. */
 type Built = Record<string, string[]> & { product?: string; generated?: { scriptNodes: string } };
 
-/** Every bundle's input modules, for the desktop or for a product's list. */
+/** Every bundle's input modules, for the dev list or for a product's list. */
 async function bundles(product?: string): Promise<Built> {
   const child = tjs.spawn(
     [tjs.env.RP_NODE || "node", "test/script/bundle-split.mjs", ...(product ? [product] : [])],
@@ -89,10 +89,10 @@ const isCli = (path: string): boolean =>
 
 const NON_UI = ["control-plane", "render-worker", "script-nodes", "cli-sdk", "cli-dispatcher", "planner"];
 
-test("the plugin's product bundles carry no Launchpad module, and the desktop's carry both", async () => {
-  // The plugin is the first product whose package list differs from the desktop's, and this is the whole point of the
+test("the plugin's product bundles carry no Launchpad module, and the dev list's carry both", async () => {
+  // The plugin is the first product whose package list differs from the dev list's, and this is the whole point of the
   // per-product bundles (docs/modular-graph-phase-f5a-design.md sections 7.2 and 7.3): its four bundles are built from
-  // ITS generated tree (tools/product-generated.js), so nothing reaches a package it does not list. The desktop is the
+  // ITS generated tree (tools/product-generated.js), so nothing reaches a package it does not list. The dev list is the
   // positive control: the same four surfaces built the same way do carry both packages, so a filter that matched
   // nothing would fail here.
   const desktop = await bundles();
@@ -103,7 +103,7 @@ test("the plugin's product bundles carry no Launchpad module, and the desktop's 
     console.log(`# plugin ${name}: ${(plugin[name] as string[]).length} modules, ${carried.length} Launchpad`);
     expect(carried, `the plugin's ${name} bundle carries the Launchpad`).toEqual([]);
   }
-  // The positive control, on every one of the desktop's FOUR bundles and on each package separately: a filter that
+  // The positive control, on every one of the dev list's FOUR bundles and on each package separately: a filter that
   // matched nothing, or one that only ever matched the pack or only the bridge beside it, fails here. The script-node
   // bundle reaches the pack's kind runtime and the bridge's item, and the render worker reaches the placer and the
   // planner tables; the control plane and the UI reach both through the generated registries.
@@ -111,16 +111,16 @@ test("the plugin's product bundles carry no Launchpad module, and the desktop's 
   const bridge = (path: string): boolean => /\/packages\/lsdj-launchpad\//.test(path);
   for (const name of ["control-plane", "render-worker", "script-nodes", "ui"]) {
     const carried = (desktop[name] as string[]).filter(launchpad);
-    console.log(`# desktop ${name}: ${(desktop[name] as string[]).length} modules, ${carried.length} Launchpad`);
-    expect(carried.filter(pack).length > 0, `the desktop's ${name} bundle carries no launchpad module`).toBe(true);
-    expect(carried.filter(bridge).length > 0, `the desktop's ${name} bundle carries no lsdj-launchpad module`).toBe(
+    console.log(`# dev ${name}: ${(desktop[name] as string[]).length} modules, ${carried.length} Launchpad`);
+    expect(carried.filter(pack).length > 0, `the dev list's ${name} bundle carries no launchpad module`).toBe(true);
+    expect(carried.filter(bridge).length > 0, `the dev list's ${name} bundle carries no lsdj-launchpad module`).toBe(
       true,
     );
   }
 });
 
 test("the plugin's script entry registers no controller session and numbers rp.lsdj.serial-out 22", async () => {
-  // A product's span labels are its POSITIONS (decision 9, E6): the Launchpad's session held 22 on the desktop, and
+  // A product's span labels are its POSITIONS (decision 9, E6): the Launchpad's session held 22 on the dev list, and
   // with the pack dropped every later label moves down one. Nothing else about the node set changes.
   const plugin = await bundles("plugin");
   const script = plugin.generated!.scriptNodes;

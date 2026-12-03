@@ -332,7 +332,7 @@ include(cmake/packs.cmake)
 # The shape every native test binary shares (see the file for why), for packages/native's and the packs' alike.
 include(cmake/test-binary.cmake)
 
-# The packages a product carries (retroplug_product); a product that differs lists its own.
+# The packages the dev list carries (retroplug_product); a product that differs from it lists its own.
 # The LIST is the root package.json's retroplug.products.dev, the one both languages hold every other list to (each is
 # its subsequence), so it is the union. CMake and the TS generator (packages/retroplug/scripts/lib/packages.mjs) read
 # the same lists, so the two languages cannot register different products, and a package follows the ones it depends

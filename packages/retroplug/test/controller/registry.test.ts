@@ -10,7 +10,7 @@ import "../../src/generated/packages";
 import { MAX_PAGE } from "@retroplug/lsdj-launchpad/lsdjMidiMap";
 
 test("the registry holds the product's contributions, in product order", () => {
-  // Nothing registers by hand: the items are the desktop product's packages' `controllerApps` contributions, handed to
+  // Nothing registers by hand: the items are the dev product's packages' `controllerApps` contributions, handed to
   // the declaring package by its kind, so an app a product gains appears here without the shell naming it.
   expect(controllerApps.list().map((app) => app.id)).toEqual(["lsdj-midimap"]);
   expect(controllerApp("lsdj-midimap")?.label).toBe("LSDj MI.MAP");

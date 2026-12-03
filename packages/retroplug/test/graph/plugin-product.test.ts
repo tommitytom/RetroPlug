@@ -2,7 +2,7 @@
 // plugin's product list carries neither the pack nor its placer, so a project whose `controller` section is enabled -
 // written by the standalone, or by hand; the plugin's own submenu cannot enable it - has a model no placer claims:
 // buildGraph places no surface-in, no session and no surface-out, and applies no sync override, so the cart syncs as
-// its own settings say. On the desktop the same model places all three and forces the LSDj cart to `midiMap`, which is
+// its own settings say. On the dev list the same model places all three and forces the LSDj cart to `midiMap`, which is
 // the positive control: a case that passed by the model being unreadable would fail there.
 //
 // The plugin's plan runs in a node child: buildGraph imports the generated placer table, so the product's plan is the
@@ -88,8 +88,8 @@ function typesOf(model: unknown): { types: string[]; sync: { settings?: Record<s
   };
 }
 
-test("the desktop places the controller for that model and forces the cart's sync mode", () => {
-  // The positive control: the same model, the desktop's placers.
+test("the dev list places the controller for that model and forces the cart's sync mode", () => {
+  // The positive control: the same model, the dev list's placers.
   const { types, sync } = typesOf(MODEL);
   expect(types.includes("rp.launchpad.surface-in")).toBe(true);
   expect(types.includes("rp.controller.session")).toBe(true);
@@ -155,7 +155,7 @@ test("a fresh plugin project writes no controller block, and one already carryin
     },
     systems: [],
   };
-  // What the desktop parses the same project to, so the plugin's kept block can be compared with it too (a key
+  // What the dev list parses the same project to, so the plugin's kept block can be compared with it too (a key
   // stripped, or reordered, would differ); and the fresh project a product with no contributor writes.
   const desktop = parseConfig(JSON.stringify(raw));
   const script =
@@ -202,6 +202,6 @@ test("a fresh plugin project writes no controller block, and one already carryin
   // E9: the `midi` block a standalone wrote goes through the plugin verbatim, like the controller's.
   expect(written.settings.midi).toEqual(raw.settings.midi);
   expect(written.settings).toEqual(raw.settings);
-  // And the desktop reads the same block to the same thing, so "kept" is not the plugin's own idea of it.
+  // And the dev list reads the same block to the same thing, so "kept" is not the plugin's own idea of it.
   expect(desktop.settings.sections.controller).toEqual(raw.settings.controller);
 });
