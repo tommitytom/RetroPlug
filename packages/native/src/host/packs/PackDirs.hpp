@@ -56,9 +56,10 @@ std::vector<std::filesystem::path> packsBeside(const std::filesystem::path& dir)
 // each dev plugin bundle) and a consumer's CLI kit carries beside its binary (docs/downloadable-packs-part2-design.md
 // section 2). RETROPLUG_NO_BUNDLED_PACKS=1 answers none, for a host that must start without them (the pack modes'
 // hosts, which stage their own pack set, and a test of a missing pack).
+std::vector<std::filesystem::path> bundledPackDirs();
+
 // The same for the packs beside `binaryDir`: packsBeside(binaryDir), or none when RETROPLUG_NO_BUNDLED_PACKS is "1".
 std::vector<std::filesystem::path> bundledPackDirs(const std::filesystem::path& binaryDir);
-std::vector<std::filesystem::path> bundledPackDirs();
 
 // `dir` as the loader keys a folder: lexically normal and with no trailing separator, so "packs/a/1.0.0/" and
 // "packs/a/1.0.0" are one folder to a placement check, a duplicate check and a refusal's name.
