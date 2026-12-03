@@ -93,7 +93,11 @@ printf '{"schemaVersion":"4","settings":{},"systems":[{"platform":"nes","core":"
     "$REPO_DIR/resources/roms/bliptoaster.nes" >"$NES_PROJECT"
 run nes 120 RETROPLUG_PACKS_VERBOSE=1 RETROPLUG_AUTOLOAD_PROJECT="$NES_PROJECT" RETROPLUG_SDL_REQUIRE_NONBLANK=1
 want "$LOG" '\[packs\] loaded mesen ' "nes: the Mesen pack beside the binary did not load"
+# The autoload `-> true` only says the project was offered, not that the pack loaded (it prints true with the pack off,
+# where the screen is the non-blank Missing Packs dialog). The FIFO role's own print is the pack's NES system having
+# loaded the ROM.
 want "$LOG" '\[retroplug-sdl\] autoload .* -> true$' "nes: the NES project was not offered"
+want "$LOG" '^\[NesN8FifoRole\] FIFO attached' "nes: the pack's NES system did not load the ROM (a placeholder?)"
 echo "  ok: the NES from the Mesen pack beside the binary"
 
 # 1b) The order the host opens things in (docs/modular-graph-phase-f5b-design.md section 6.6): the MIDI stream, then the

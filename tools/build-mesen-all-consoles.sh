@@ -39,6 +39,10 @@ if [[ "${1:-}" == "--off" ]]; then
     mode="off"
     shift
 fi
+if [[ "${1:-}" == --* ]]; then
+    echo "tools/build-mesen-all-consoles.sh: unknown flag $1 (the ON mode is the default; --off is the only flag)" >&2
+    exit 1
+fi
 case "$mode" in
     on) dir="${1:-build-mesen-all}" ;;
     off) dir="${1:-build-mesen-all-off}" ;;

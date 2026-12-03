@@ -2,6 +2,9 @@
 # Build retroplug-cli and copy it into a consumer repo's retroplug-cli/ harness (bliptoaster by default).
 # This is the "sync" step, and it is a BINARIES-ONLY copy: they're platform-specific and NOT committed on
 # the consumer side (retroplug-cli/bin/ is gitignored there), and the CLI carries the test SDK embedded as
+for lib in "$DEST_KIT"/bin/packs/*/*/native/*/rp-*.so; do
+	[ -e "$lib" ] && { echo "--- $lib"; ldd "$lib" || true; }
+done
 # a MODULE: a test's `import ... from "retroplug-cli"` resolves from QuickJS's loaded-module table, so the
 # SDK never becomes a file at all. Only its .d.ts is written out, for editors and tsc.
 #
@@ -32,7 +35,7 @@ DEST="$(cd "$DEST" && pwd)"
 BINS=(retroplug-cli retroplug-n8-hwtest)
 DEST_KIT="$DEST/retroplug-cli"
 
-echo "==> building ${BINS[*]}"
+echo "==> building ${BINS[*]} retroplug-dev-packs"
 node "$REPO/scripts/cmake-build.js" "${BINS[@]}" retroplug-dev-packs
 
 mkdir -p "$DEST_KIT/bin"
@@ -61,6 +64,9 @@ echo "==> done. runtime deps of the copied binaries:"
 for bin in "${BINS[@]}"; do
 	echo "--- $bin"
 	ldd "$DEST_KIT/bin/$bin" || true
+done
+for lib in "$DEST_KIT"/bin/packs/*/*/native/*/rp-*.so; do
+	[ -e "$lib" ] && { echo "--- $lib"; ldd "$lib" || true; }
 done
 echo
 echo "synced:"
