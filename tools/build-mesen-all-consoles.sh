@@ -8,8 +8,9 @@
 #   tools/build-mesen-all-consoles.sh --off [dir]    # every console OFF, Debug (-O0), default build-mesen-all-off
 #
 # The ON run configures a build directory of its own (the root's cache defaults are OFF, and this passes the three -D
-# options through), builds the `mesen` library and `retroplug-cli`, and asserts each of the four consoles' symbols is in
-# the CLI. Release, because that is what ships: the proof is that the ON side's guards hold where the drop is real.
+# options through), builds the `mesen` library and the Mesen pack, and asserts each of the four consoles' symbols is in
+# the pack's module (the CLI links no Mesen). Release, because that is what ships: the proof is that the ON side's
+# guards hold where the drop is real.
 #
 # The OFF run configures its own directory as Debug and builds the `mesen` library alone. At -O0 a switch over a
 # template parameter emits every arm instead of folding the unreachable ones away, so a call into a compiled-out console
@@ -75,9 +76,11 @@ if [[ "$mode" == "on" ]]; then
     cmake -S . -B "$dir" -DCMAKE_BUILD_TYPE=Release \
         -DMESEN_ENABLE_SNES=ON -DMESEN_ENABLE_PCE=ON -DMESEN_ENABLE_WS=ON
     cmake --build "$dir" --target mesen -j"$jobs"
-    cmake --build "$dir" --target retroplug-cli -j"$jobs"
-    check_console_symbols "$dir/bin/retroplug-cli" on
-    echo "tools/build-mesen-all-consoles.sh: $dir built Mesen and the CLI with every console ON"
+    cmake --build "$dir" --target retroplug-mesen-pack -j"$jobs"
+    module="$(ls "$dir"/packs/mesen/*/native/*/rp-mesen.* 2>/dev/null | head -1)"
+    [[ -n "$module" ]] || fail "the Mesen pack's module was not built under $dir/packs/mesen"
+    check_console_symbols "$module" on
+    echo "tools/build-mesen-all-consoles.sh: $dir built Mesen and its pack with every console ON"
     exit 0
 fi
 

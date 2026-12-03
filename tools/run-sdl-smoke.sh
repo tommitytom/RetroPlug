@@ -85,6 +85,17 @@ refuse "$LOG" "boot: the audio service never applied its settings"
 [ -s "$TMP/frame.png" ] || fail "boot: no screenshot written"
 echo "  ok: boot + non-blank render"
 
+# The NES from the Mesen pack beside the binary (docs/downloadable-packs-part2-design.md section 2): retroplug-sdl
+# links no Mesen and links libstdc++ statically, so this is the leg that proves it opens the pack's module and runs its
+# system.
+NES_PROJECT="$TMP/nes.rplg"
+printf '{"schemaVersion":"4","settings":{},"systems":[{"platform":"nes","core":"mesen","romPath":"%s"}]}\n' \
+    "$REPO_DIR/resources/roms/bliptoaster.nes" >"$NES_PROJECT"
+run nes 120 RETROPLUG_PACKS_VERBOSE=1 RETROPLUG_AUTOLOAD_PROJECT="$NES_PROJECT" RETROPLUG_SDL_REQUIRE_NONBLANK=1
+want "$LOG" '\[packs\] loaded mesen ' "nes: the Mesen pack beside the binary did not load"
+want "$LOG" '\[retroplug-sdl\] autoload .* -> true$' "nes: the NES project was not offered"
+echo "  ok: the NES from the Mesen pack beside the binary"
+
 # 1b) The order the host opens things in (docs/modular-graph-phase-f5b-design.md section 6.6): the MIDI stream, then the
 #     providers' restore, then the audio device LAST. A device that came up first would start pulling blocks into an
 #     engine the restore has not shaped yet, and the order is the one the app always had (the control surface's claim,
