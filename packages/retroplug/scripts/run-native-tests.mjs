@@ -18,7 +18,7 @@
 import { readdirSync, mkdirSync, existsSync, mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { dirname, join, resolve, relative } from "node:path";
+import { basename, dirname, join, resolve, relative } from "node:path";
 import { tmpdir } from "node:os";
 import { build } from "esbuild";
 import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush, parseTap } from "./lib/testPool.mjs";
@@ -113,10 +113,14 @@ for (const [name, dir, target] of [
 // The default mode's Mesen is the one staged beside the host: an instrumented host's own build stages its own.
 const BESIDE = join(dirname(HOST), "packs", "mesen", MESEN_VERSION);
 if (!PACKS && !existsSync(join(BESIDE, "pack.json"))) {
+  // A build dir is named only when the host is <build>/bin/<host> inside this repo; any other host is staged by hand.
+  const buildDir = dirname(dirname(HOST));
+  const inBuild = basename(dirname(HOST)) === "bin" && !relative(REPO, buildDir).startsWith("..");
   console.error(
     `the Mesen pack is not staged beside ${HOST}: ${BESIDE}\n` +
-      `build it:  cmake --build ${relative(REPO, dirname(dirname(HOST))) || "build"} ` +
-      "--target retroplug-dev-packs -j$(nproc)",
+      (inBuild
+        ? `build it:  cmake --build ${relative(REPO, buildDir) || "."} --target retroplug-dev-packs -j$(nproc)`
+        : `stage the Mesen pack in ${BESIDE}`),
   );
   process.exit(1);
 }
@@ -186,7 +190,7 @@ async function runOne({ file, slug }) {
       outfile: outFile,
       define: {
         "process.env.NODE_ENV": '"production"',
-        __PRELUDE_PACKS__: JSON.stringify(MODE.packs),
+        __MODE_PACKS__: JSON.stringify(MODE.packs),
         __CONFIG_DIR__: JSON.stringify(cfgDir),
         __RESOURCES_DIR__: JSON.stringify(RESOURCES_DIR),
         __REPO_RESOURCES_DIR__: JSON.stringify(REPO_RESOURCES_DIR),

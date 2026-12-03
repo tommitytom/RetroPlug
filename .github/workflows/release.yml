@@ -82,9 +82,10 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm install --frozen-lockfile -C deps/dpf.js/deps/lv_binding_js
 
-      # Nothing a release builds links Mesen now (it is a pack, and no pack ships yet), so RETROPLUG_DEV_PACKS=OFF
-      # stages none beside the binaries and the build makes none. RETROPLUG_MESEN_LTO is for the pack's own build once
-      # a release ships it: LTO the Mesen NES core, ~10% faster on the Cortex-A53 handheld.
+      # Nothing a release builds links Mesen now (it is a pack, and no pack ships yet): RETROPLUG_DEV_PACKS=OFF stages
+      # none beside the binaries and leaves the Mesen libraries out of `all`, so a release compiles none. The flag below
+      # is for the pack's own build once a release ships it: LTO the Mesen NES core, ~10% faster on the Cortex-A53
+      # handheld.
       - name: Build
         run: ./build.sh -DRETROPLUG_MESEN_LTO=ON -DRETROPLUG_DEV_PACKS=OFF
 
@@ -161,7 +162,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm install --frozen-lockfile -C deps/dpf.js/deps/lv_binding_js
 
-      # LTO the Mesen core for the shipped build (see the linux job).
+      # Nothing this build links is Mesen (see the linux job's comment on RETROPLUG_DEV_PACKS).
       - name: Build
         run: ./build.sh -DRETROPLUG_MESEN_LTO=ON -DRETROPLUG_DEV_PACKS=OFF
 
@@ -241,7 +242,7 @@ jobs:
         run: |
           & "$env:VCPKG_ROOT\vcpkg.exe" install sdl2:x64-windows-static libffi:x64-windows-static
 
-      # LTO the Mesen core for the shipped build (see the linux job).
+      # Nothing this build links is Mesen (see the linux job's comment on RETROPLUG_DEV_PACKS).
       - name: Build
         shell: cmd
         run: build.bat -DRETROPLUG_MESEN_LTO=ON -DRETROPLUG_DEV_PACKS=OFF
@@ -330,7 +331,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm install --frozen-lockfile -C deps/dpf.js/deps/lv_binding_js
 
-      # RETROPLUG_MESEN_LTO: LTO the Mesen core for the shipped build (see the linux job).
+      # RETROPLUG_DEV_PACKS=OFF: nothing this build links is Mesen (see the linux job's comment).
       - name: Configure + build (universal)
         run: |
           set -eux

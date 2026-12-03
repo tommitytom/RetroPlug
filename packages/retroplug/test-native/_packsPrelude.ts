@@ -6,10 +6,10 @@
 import { loadAppPacks, packStatus } from "../src/packs/loadPacks";
 
 // The packs this run's mode must have loaded (the runner's MODE.packs): Mesen alone where BlipToaster is linked.
-declare const __PRELUDE_PACKS__: string[];
+declare const __MODE_PACKS__: string[];
 
 await loadAppPacks();
 const status = packStatus();
-for (const id of __PRELUDE_PACKS__) {
+for (const id of __MODE_PACKS__) {
   if (!status.loaded[id]) throw new Error(`the ${id} pack did not load: ${JSON.stringify(status)}`);
 }

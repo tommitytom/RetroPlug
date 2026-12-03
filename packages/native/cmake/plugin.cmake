@@ -132,7 +132,7 @@ endfunction()
 _rp_dpf_plugin(retroplug LIST plugin
     TARGETS clap vst3 vst2 au jack)  # au is macOS-only (DPF gates it to APPLE; a no-op elsewhere)
 
-# retroplug-plugin-packs: the VST3 on packs-plugin (the plugin's list without mesen and bliptoaster), which gets both
+# retroplug-plugin-packs: the VST3 on packs-plugin (the plugin's list without bliptoaster), which gets both
 # as packs: the plugin's own proof that a pack loads in a DAW and reaches every instance
 # (`pnpm reaper:two-instances-pack`, docs/downloadable-packs-m5d-plan.md). Built by name only. Its bundles are its own,
 # its list differing from every other's.

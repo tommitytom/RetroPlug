@@ -192,8 +192,8 @@ set_target_properties(retroplug-backend PROPERTIES
 )
 
 # retroplug-host: the test host — the backend lib + a main() that evals a TS bundle over the
-# __rpcSend bridge. Output binary lands in build/bin/. It loads the launch packs (src/main.cpp): the native tier's default
-# mode, on the desktop list, gets Mesen from the pack staged beside it (retroplug-dev-packs, below).
+# __rpcSend bridge. Output binary lands in build/bin/. It loads the launch packs (src/main.cpp): the native tier's
+# default mode, on the desktop list, gets Mesen from the pack staged beside it (retroplug-dev-packs, below).
 add_executable(retroplug-host src/main.cpp src/host/SessionPump.cpp)
 
 # The txiki host it runs its control plane on (src/main.cpp): its own library, not the backend's.
@@ -218,8 +218,8 @@ set_target_properties(retroplug-host PROPERTIES
 )
 
 # retroplug-host-packs: the same test host on packs-desktop (the desktop's list without bliptoaster), loading
-# the launch packs: the native tier's pack mode runs every file on it with Mesen loaded as a pack from RETROPLUG_PACK_PATH
-# (docs/downloadable-packs-m5b-plan.md, `pnpm test:native:packs`). Built by name.
+# the launch packs: the native tier's pack mode runs every file on it with Mesen loaded as a pack from
+# RETROPLUG_PACK_PATH (docs/downloadable-packs-m5b-plan.md, `pnpm test:native:packs`). Built by name.
 add_executable(retroplug-host-packs EXCLUDE_FROM_ALL src/main.cpp src/host/SessionPump.cpp)
 target_link_libraries(retroplug-host-packs PRIVATE retroplug-backend retroplug-tjs-runtime retroplug-launchpad-harness)
 retroplug_product(retroplug-host-packs PACKAGES ${RP_PRODUCT_PACKAGES_packs-desktop} PROVIDERS n8 launchpad midi)
@@ -423,10 +423,10 @@ set_target_properties(retroplug-ui-test PROPERTIES
 # The embedded bundle must exist before the test binary compiles it.
 add_dependencies(retroplug-ui-test ${RP_BUNDLE_desktop_UI_TARGET})
 
-# retroplug-ui-test-packs: the UI harness on packs-desktop's (the desktop's list without bliptoaster) app module set and UI
-# bundle, so the UI tier's pack mode
-# runs every file with Mesen loaded as a pack (docs/downloadable-packs-m5b-plan.md, `pnpm test:ui:packs`). The harness
-# loads the launch packs already (UiHarness.hpp). Built by name.
+# retroplug-ui-test-packs: the UI harness on packs-desktop's (the desktop's list without bliptoaster) app module set
+# and UI bundle, so the UI tier's pack mode runs every file with Mesen loaded as a pack
+# (docs/downloadable-packs-m5b-plan.md, `pnpm test:ui:packs`). The harness loads the launch packs already
+# (UiHarness.hpp). Built by name.
 retroplug_bundles(packs-desktop)
 add_executable(retroplug-ui-test-packs EXCLUDE_FROM_ALL
     test/ui/UiRunner.cpp
@@ -453,8 +453,6 @@ endif()
 # with no environment and no by-hand step. retroplug-plugin-packs gets none (its Reaper leg loads Mesen live). The
 # folders are written at generate time, so this target depends on no binary and each binary depends on it. A release
 # configures RETROPLUG_DEV_PACKS=OFF (release.yml) and ships no pack.
-option(RETROPLUG_DEV_PACKS "Stage the packs this build makes beside its binaries (build/bin/packs/, the plugin bundles)"
-       ON)
 if(RETROPLUG_DEV_PACKS AND TARGET retroplug-mesen-pack)
     get_target_property(_rp_mesen_pack_dir retroplug-mesen-pack RP_PACK_DIR)
     set(_rp_dev_pack_binaries retroplug-host retroplug-cli retroplug-sdl retroplug-ui-test)
@@ -478,6 +476,8 @@ if(RETROPLUG_DEV_PACKS AND TARGET retroplug-mesen-pack)
     foreach(_rp_binary IN LISTS _rp_dev_pack_binaries)
         add_dependencies(${_rp_binary} retroplug-dev-packs)
     endforeach()
+elseif(RETROPLUG_DEV_PACKS)
+    message(STATUS "no Mesen pack on this platform: the dev build's binaries have no NES, GBA or SMS")
 endif()
 
 # The shell's nine native test binaries (EXCLUDE_FROM_ALL; built by name), and the configure checks the packages'

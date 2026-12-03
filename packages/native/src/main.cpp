@@ -55,7 +55,7 @@
 #include "host/packs/ProcessPacks.hpp"  // ensureLaunchPacks, processPacks
 
 // The product's render module set (the shell's contract modules and the shared libraries, for a host with no UI): what
-// a test bundle built in the runner's pack mode leaves external, and what a pack's halves link to.
+// every mode's test bundle leaves external, and what a pack's halves link to.
 extern "C" {
 extern const rp_js_module  rp_render_modules[];
 extern const std::uint32_t rp_render_modules_count;

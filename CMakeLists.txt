@@ -432,6 +432,11 @@ foreach(_rp_dir IN LISTS _rp_workspace_dirs)
     endif()
 endforeach()
 
+# Whether the dev build stages the packs it makes beside its binaries (packages/native/CMakeLists.txt's
+# retroplug-dev-packs). A release configures it OFF (release.yml) and ships no pack.
+option(RETROPLUG_DEV_PACKS "Stage the packs this build makes beside its binaries (build/bin/packs/, the plugin bundles)"
+       ON)
+
 # Every package the dev list names is registered by iterating that list, so a new package's registration is its
 # manifest plus the list entry and no CMake edit a third-party pack can forget. The lists around it are the packages no
 # product lists and a device build needs, placed where the loop's own ordering requires them: the node SDK first,
@@ -449,6 +454,17 @@ set(_rp_last_packages device-io devtest)  # after the list: a script pack needs 
 foreach(_rp_package IN LISTS _rp_first_packages _rp_test_packages RP_DEV_PACKAGES _rp_last_packages)
     retroplug_package(${_rp_package})
 endforeach()
+
+# A release links no Mesen (it is a pack, and none ships yet), so with the dev packs off its code is not built by `all`.
+# The dev-list binaries that do link it (the Node addon, retroplug-audio-test, retroplug-engine-graph-test,
+# retroplug-render-host-test) are built by name and pull it in.
+if(NOT RETROPLUG_DEV_PACKS)
+    foreach(_rp_mesen_target mesen retroplug-mesen)
+        if(TARGET ${_rp_mesen_target})
+            set_target_properties(${_rp_mesen_target} PROPERTIES EXCLUDE_FROM_ALL ON)
+        endif()
+    endforeach()
+endif()
 
 # The packages built as packs that have no native/CMakeLists.txt to call retroplug_pack() from: BlipToaster's app, ui,
 # cli and script halves (docs/downloadable-packs-m5c-plan.md). After the list, whose retroplug_package(bliptoaster)
