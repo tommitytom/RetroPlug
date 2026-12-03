@@ -176,7 +176,22 @@ works around, to port or raise upstream: it frees module structs while a pending
 a reference (bellard/quickjs#280, worked around by the teardown GC in `PackHostRuntime`; Bellard's module refcounting
 would remove it, and a chain held only by a global or a module scope still depends on free order), and
 `js_execute_sync_module` leaves an unreachable rejected promise when a module body throws synchronously (the loader
-cancels the report by reason). After part 1 the road is the design's parts 2 to 6, and the authoring loop, downloads
+cancels the report by reason). Part 2a is built (the shipped binaries carry no Mesen, and every host reads the `packs/` folder beside its binary;
+[its plan](../docs/downloadable-packs-part2a-plan.md)), and part 2b, the repo, is next. Open from part 2a: the
+authoring tools and example sessions bundle against the shell's tree (the `dev` list), so their Mesen TS halves are
+their own copies while the native half comes from the pack the host loads, and they run `retroplug-host` with no
+`RETROPLUG_PACKS_DIR`, so they read the user's installed packs too (works, and no tier exercises it); a bundled folder
+stands in for an installed pack of its id, so a developer's installed Mesen is shadowed by the build's; the SDL smoke
+proves the pack loaded and its NES loaded the ROM, not that audio played, and `retroplug-sdl`'s static libstdc++ beside
+the pack's own is held only by that case, the handheld's Mesen speed (LTO, PGO) now being the pack build's; Windows
+cannot replace a pack DLL a running DAW or test holds, so a rebuild's staging fails while one is open (reasoned, not yet
+seen); a release builds no Mesen, so `RETROPLUG_MESEN_LTO` is moot there, and a release cut before part 4 has no NES,
+GBA, SMS or GG, with no way yet to get the pack; the licence wording no longer calls the binaries GPLv3 as a whole, and
+whether mGB's GPL-2.0 ROM, embedded by its author's grant, needs other wording is the user's call before a release; no
+tier runs Mesen statically linked any more except the `dev` Catch2 binaries and the Node addon; the `dev` list's
+shell-tree bundle set is built by `all` though no shipped binary embeds it; and a CLAP or VST3 reached through a
+symlink resolves to its real file, so its packs are looked for beside that file. After part 1 the road is the design's
+parts 2 to 6, and the authoring loop, downloads
 and unloading a script pack (the `Engine` has `loadScriptPack` and no unload; native code is never unloaded) are what
 downloadable packs still need (the C1 design's section 8). A pack's controller app now loads (M2f); what is still missing is a pack declaring a kind of its own and the contract types only packs need.
 Menu rows a pack contributes go through the live UI registry. And a provider cannot be downloaded either, since it is

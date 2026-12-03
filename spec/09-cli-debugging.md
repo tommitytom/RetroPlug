@@ -182,7 +182,8 @@ the shipped debug RPCs (§5) + `Timeline.at` + the TAP harness now provide.
 
 ## 4. Mesen's debugger is compiled in
 
-The whole thing rides Mesen's own debugger, which is compiled into the native binaries:
+The whole thing rides Mesen's own debugger, which is compiled into the Mesen pack's module, so a host has it when the
+pack is loaded (the CLI loads it from beside its binary, [14](14-hosts-harnesses.md#hosts-and-harnesses)):
 
 - **The whole debugger is compiled in.** [deps/mesen/CMakeLists.txt](../deps/mesen/CMakeLists.txt) builds
   the `mesen` static lib by a recursive glob of `Core/*.cpp` (+ `Utilities/`) with **no
@@ -190,12 +191,13 @@ The whole thing rides Mesen's own debugger, which is compiled into the native bi
   `BreakpointManager`, `ExpressionEvaluator`, `MemoryDumper`, `TraceLogger`, `CallstackManager`,
   `Profiler`, `LabelManager`, `EventManager` - whose cases for a console the build compiles out
   (`MESEN_ENABLE_SNES` / `-PCE` / `-WS`) are guarded with the rest of that console.
-- **It is linked into the native binaries.** The `mesen` package
+- **It is linked into the Mesen pack.** The `mesen` package
   ([packages/mesen/native/CMakeLists.txt](../packages/mesen/native/CMakeLists.txt)) compiles
   [MesenNesSystem.cpp](../packages/mesen/native/src/system/mesen/MesenNesSystem.cpp) +
   [MesenNesDebugSession.cpp](../packages/mesen/native/src/system/mesen/MesenNesDebugSession.cpp) and links
-  `libmesen`, and a product that lists the package (the CLI does) carries it. So the capability is present in
-  `retroplug-cli` today.
+  `libmesen`, and the pack's module (`rp-mesen`) carries it, as the `dev` list's static library does for the tests
+  that include it. The shipped CLI links no Mesen, so the capability is present in `retroplug-cli` when the pack is
+  beside it (the dev build stages it; a consumer's synced kit carries it).
 - **A complete debug target already exists.** `MesenNesSystem` runs headless and single-threaded — it
   never calls `Emulator::Run()/RunFrame`, driving `NesCpu::Exec()` directly and claiming the emulation
   thread id — and lazily owns a `MesenNesDebugSession` (a full `rp::IDebugTarget`,

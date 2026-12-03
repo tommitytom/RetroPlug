@@ -453,7 +453,11 @@ a node pack depends on alone), `graph-runtime` (the executor, planner, registry,
 blob with `exportPlan` and the loader), `core` (the `rp.core` nodes), `dsp` (the kernels and the `rp.dsp` nodes),
 `n8` (the N8 pack), `launchpad` (the control surface's nodes and its desktop transport), `device-io`
 (`rp.device.midi-in`, the box's host MIDI) and `devtest` (test nodes the device check and the exporter register and no
-product lists); `packages/native`'s manifest lists the types not yet carved (`sameboy`, `mesen` and `host_io`). Each
+product lists); `packages/native`'s manifest lists the types not yet carved (`sameboy`, `mesen` and `host_io`). The shipped
+products link SameBoy's Game Boy and no Mesen: the NES, GBA, SMS and GG come from the Mesen pack, loaded at run time
+from the `packs/` folder beside the binary or from an installed pack
+([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)), and `mesen` is linked statically only by the
+`dev` list's binaries (the tests that include it, the Node addon). Each
 product (the plugin, `retroplug-host`, the CLI, the SDL standalone, the Node addon and five test binaries) declares its
 packages with `retroplug_product()` and gets a generated `rp_register_packages()` that the Engine reads in place of a
 hard-coded loop; a golden holds each product's registered type ids, and a configure-time check refuses a binary that

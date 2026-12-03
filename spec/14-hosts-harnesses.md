@@ -13,6 +13,12 @@ the Reaper leg in parallel](06-build-test.md#running-the-reaper-leg-in-parallel)
 analyzer are [docs/lsdj.md](../docs/lsdj.md)'s; and what `retroplug-sdl` is and how it is built is
 [13-subsystems.md](13-subsystems.md)'s.
 
+**Where Mesen comes from.** The shipped binaries link no Mesen, and every by-hand leg gets it from beside its binary,
+with the same commands as before: the Reaper NES and SMS legs and `reaper:params-vrc7` from the VST3's bundle (the dev build
+stages `packs/` inside each plugin bundle), the SDL legs and the hardware lab's CLI from `build/bin/packs/`, and a
+consumer's CLI from its synced `bin/packs/`. `RETROPLUG_PACKS_VERBOSE=1` prints which pack each launch loaded and from
+where ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)).
+
 ## The Reaper leg
 
 Every Reaper check boots its own headless stack through the sourced [tools/reaper-env.sh](../tools/reaper-env.sh) and
@@ -109,7 +115,11 @@ of the run itself.
 **`sdl:smoke`** ([tools/run-sdl-smoke.sh](../tools/run-sdl-smoke.sh)) boots and shuts down the standalone on SDL's dummy
 drivers and the null audio backend. CI runs it on the linux job (linux-x64), so CI proves the standalone both links AND
 runs; it also fails the run if the null-pinned run touched a device path or loaded an audio library (its own `NOSND_LOG`
-is not empty).
+is not empty). Its NES case autoloads a project of BlipToaster's ROM with `RETROPLUG_PACKS_VERBOSE=1` and requires
+`[packs] loaded mesen`, a non-blank screen and `[NesN8FifoRole] FIFO attached`: `retroplug-sdl` links no Mesen and links
+libstdc++ statically, so this is the leg that proves it opens the pack's module (which links its own libstdc++) and that
+the pack's NES system loaded the ROM (with the pack off the screen is the non-blank Missing Packs dialog and the
+autoload still answers true, which is why the FIFO line is required). It does not prove audio played.
 
 **`sdl:controller`** ([tools/run-sdl-controller.sh](../tools/run-sdl-controller.sh)) drives the control surface through
 the real standalone against an ALSA fake, under the `RP_MIDI_PORT_ALLOW` port filter; its legs are in the `pnpm scripts`
@@ -150,11 +160,12 @@ script is not in CI; the devcontainer ships one for it.
 ## The pack hosts
 
 `retroplug-host-packs` and `retroplug-ui-test-packs` sit beside `retroplug-host` and `retroplug-ui-test`: the same test
-hosts built on the `packs-desktop` product, which has neither Mesen nor BlipToaster, and run by `pnpm test:native:packs` and
+hosts built on the `packs-desktop` product, which has no BlipToaster (and no Mesen, which no shipped list links), and run by `pnpm test:native:packs` and
 `pnpm test:ui:packs` (what they prove is [06](06-build-test.md#pnpm-scripts)'s). Each runs `ensureLaunchPacks` before
 any Engine exists; the native one also loads the pack host runtime, registers the product's render modules and installs
 the pack loader. Both are built by name, get no device (no audio, video or serial), and run on the Linux CI job only;
-`RETROPLUG_PACK_PATH` names `build/packs/bliptoaster/0.1.0` and `build/packs/mesen/0.1.0`, which
+`RETROPLUG_PACK_PATH` names `build/packs/bliptoaster/0.1.0` and `build/packs/mesen/0.1.0` and
+`RETROPLUG_NO_BUNDLED_PACKS=1` turns the beside-the-binary lookup off, which
 `pnpm test:native:packs` and `pnpm test:ui:packs` build by name (`retroplug-bliptoaster-pack`, `retroplug-mesen-pack`)
 before they run.
 
@@ -186,11 +197,13 @@ log's counts and fails on any refused card playback, video or serial node
 `retroplug-cli test <dir>` strips and runs a directory of `.ts` tests, and `retroplug-cli run <session.ts>` does one
 file, so a consumer repo (BlipToaster) needs no Node, npm, esbuild or node_modules: its kit is the binary plus tests,
 and nothing else. [tools/sync-cli-to-bliptoaster.sh](../tools/sync-cli-to-bliptoaster.sh) is the sync step, a
-binaries-only copy of two binaries, `retroplug-cli` and `retroplug-n8-hwtest` (the bare N8 device access the
-nes-hardware-lab skill uses), into the consumer's `retroplug-cli/bin/`; no SDK file goes over. The harness's own check
+copy of two binaries, `retroplug-cli` and `retroplug-n8-hwtest` (the bare N8 device access the
+nes-hardware-lab skill uses), into the consumer's `retroplug-cli/bin/`, and of the packs the dev build stages
+(`build/bin/packs/`: Mesen, which the CLI loads from beside itself) into `bin/packs/`, replaced whole, with the pack
+modules' runtime dependencies listed at the end; no SDK file goes over. The harness's own check
 is `pnpm test:cli-ts`, which CI runs on the linux job, and `pnpm test:cli-ts:packs`, its pack mode: the suite on
-`retroplug-cli-packs` (the `packs-desktop` CLI, linking no Mesen or BlipToaster code) with both packs on
-`RETROPLUG_PACK_PATH`, plus a console section (BlipToaster's ROM on NES/mesen, smsggdj on SMS) and the pack-mode-only
+`retroplug-cli-packs` (the `packs-desktop` CLI, linking no BlipToaster code and no Mesen) with both packs
+installed from their archives, the beside-the-binary lookup off, plus a console section (BlipToaster's ROM on NES/mesen, smsggdj on SMS) and the pack-mode-only
 checks that a CLI with no packs lists no `bliptoaster-rom` and one with them does. CI runs it on the linux x86 job. A
 session file loads the launch packs like the dispatcher does.
 

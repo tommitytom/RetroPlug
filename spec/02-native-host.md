@@ -1418,8 +1418,20 @@ process cannot write, which loads unheld.
 
 `PackDiscovery` finds the installed packs (each entry of `state.json` but a removed one, its active version) and the
 development folders: the ones a host passes, then `RETROPLUG_PACK_PATH`'s, so an explicit choice wins, the same folder
-given twice by any spelling counting once. A development pack overrides an installed one of its id, and a second
-development pack of one id is refused. `loadLaunchPacks` settles, reads, discovers and takes its version locks in one
+given twice by any spelling counting once, and then the packs beside the binary (below). A development pack overrides an
+installed one of its id, and a second development pack of one id is refused.
+
+**Discovery: the `packs/` folder beside the binary.** `bundledPackDirs()` (`PackDirs`) lists the version folders under
+`packs/<id>/<version>/` in `moduleDir()`, the folder of the binary the code is linked into: the executable for a
+standalone, the CLI or a test host, and the plugin module inside its bundle for a plugin (a symlinked module, a CLAP
+linked into `~/.clap`, resolves to its real file, so its packs are found beside that). The dev build stages the Mesen
+pack there (`retroplug-dev-packs`, [06](06-build-test.md#build-gotchas)), and a consumer's synced CLI kit carries the
+folder beside its binary ([14](14-hosts-harnesses.md#hosts-and-harnesses)). A bundled folder is a development pack, so
+it stands in for an installed pack of its id, and it gives way silently, with no refusal, to an id an explicit folder
+(a host's or `RETROPLUG_PACK_PATH`'s) gave; two bundled folders of one id are refused as given twice.
+`RETROPLUG_NO_BUNDLED_PACKS=1` turns the lookup off, for a host that must start without them (the pack modes'
+hosts, which stage their own set, and a test of a missing pack). A shipped binary has no `packs/` folder, so it loads none until a
+release ships the pack. `loadLaunchPacks` settles, reads, discovers and takes its version locks in one
 exclusive hold of `state.lock`, then loads with that let go, the table keeping the holds it was handed, so another
 launch's settle deletes a version folder either before this launch discovers it or not at all. Its refusals (an
 unreadable `state.json`, a development manifest that does not parse, a folder it could not hold) are recorded in the
@@ -1443,10 +1455,10 @@ other pending pack provides is the product's or nobody's, which the TS loader ju
 requiring each other's platforms both wait, and the leftover pass loads them in the order given. `processPacks()` is the
 process's table, seeded with the product's packages and empty until a host loads into it: every product host (the
 plugin, the SDL standalone, the UI harness and the CLI, a dispatcher command and a session file alike; not the
-`test:native` host, which builds an Engine and loads no pack) calls `ensureLaunchPacks`
+`test:native` hosts, `retroplug-host` and `retroplug-host-packs`, too) calls `ensureLaunchPacks`
 ([ProcessPacks](../packages/native/src/host/packs/ProcessPacks.hpp)) once per process, before it builds an `Engine` and
-before its first context evaluates (the installed packs and `RETROPLUG_PACK_PATH`'s development folders), and a failed
-load is reported, not thrown. A CLI session file loads the launch packs too: their native halves before its Engine,
+before its first context evaluates (the installed packs, `RETROPLUG_PACK_PATH`'s development folders and the packs
+beside the binary), and a failed load is reported, not thrown. A CLI session file loads the launch packs too: their native halves before its Engine,
 and their TS halves through the SDK module's top-level `loadAppPacks()`, so a session that never imports the SDK loads
 the native halves and no TS half. The embedded SDK (the
 bare `retroplug-cli` import) is the cli set's second host, `rp:sdk`; the Node SDK (`build/cli-sdk`) is a self-contained
@@ -1585,6 +1597,10 @@ standalone, the UI harness) call `ensureAppLaunchPacks()` (`ProcessPacks`) inste
 ([DevelopmentPacks.cpp](../packages/native/src/host/packs/DevelopmentPacks.cpp): whatever the file's `schemaVersion`; an
 entry that is not an absolute path is skipped with a line on stderr). A read that throws is caught and reported, so a
 plugin constructor never unwinds. The CLI and the native test host do not read it.
+
+**The launch's report.** `RETROPLUG_PACKS_VERBOSE=1` prints a line to stderr for each pack the launch loaded:
+`[packs] loaded <id> <version> from <folder>`, which is how a run proves the pack it meant was found (the SDL smoke, a
+consumer's synced CLI).
 
 Refusals reach TS three ways, all read by `statusOf` (`src/packs/needs.ts`): the table's `PackTable::refusals()` through
 `__rp_packRefusals`, the TS loader's own, and each Engine's, which `RpcSetGraphResult.refusedPacks` carries on every
@@ -1769,7 +1785,9 @@ on its own schedule, is a library pack instead.
 
 The pack hosts are `retroplug-host-packs` and `retroplug-ui-test-packs`, the test hosts built on
 the `packs-desktop` product (see [06](06-build-test.md#hosts--test-tiers) and
-[14](14-hosts-harnesses.md#the-pack-hosts)): each runs `ensureLaunchPacks` before an Engine exists.
+[14](14-hosts-harnesses.md#the-pack-hosts)): each runs `ensureLaunchPacks` before an Engine exists. The default
+modes' hosts (`retroplug-host`, `retroplug-ui-test`) run it too, on the shipped `desktop` list with Mesen from the pack
+staged beside them.
 
 ### Kit reproducibility
 

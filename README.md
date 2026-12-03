@@ -1,7 +1,9 @@
 # RetroPlug
 A frontend for the [SameBoy](https://github.com/LIJI32/SameBoy) Game Boy and
 [Mesen](https://github.com/SourMesen/Mesen2) NES / GBA / Master System / Game Gear
-emulators, with a focus on music creation. It runs standalone and can be used as an
+emulators, with a focus on music creation. The binaries carry the Game Boy; the NES, GBA, Master
+System and Game Gear come as the Mesen pack, which they load from a `packs/` folder beside
+them or from an installed pack. It runs standalone and can be used as an
 audio plugin (CLAP / VST3 / VST2 / AU) in your favourite DAW!
 
 ## Features
@@ -333,11 +335,13 @@ nested workspace of its own, and without it the UI bundle cannot resolve `react`
 
 `build.sh` passes any `-D<var>=<value>` straight through to the configure. One worth
 knowing: `-DRETROPLUG_MESEN_LTO=ON` buys about 10% on the NES core and is used for
-release builds, but it makes every incremental build re-run link-time codegen, so it is
+a release's pack build, but it makes every incremental build re-run link-time codegen, so it is
 off by default.
 
 The built artifacts land in `build/bin/` (standalone, `.clap`, `.vst3`, VST2, AU, and
-`retroplug-cli`).
+`retroplug-cli`). The build also stages the Mesen pack in `build/bin/packs/` and inside each
+plugin bundle, where every binary finds it with no setup; a release build
+(`-DRETROPLUG_DEV_PACKS=OFF`) stages none.
 
 ## Acknowledgements
 - [SameBoy](https://github.com/LIJI32/SameBoy) - accuracy-first Game Boy emulator
@@ -380,4 +384,7 @@ If you'd like to support development of RetroPlug, donations of any amount are a
 [![Donate](https://www.paypalobjects.com/en_AU/i/btn/btn_donate_SM.gif)](https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=TJTBWD3P7S7PG&currency_code=AUD&source=url)
 
 ## License
-MIT
+RetroPlug's own code is MIT. The shipped binaries contain no GPL-3.0 code: Mesen (GPL-3.0) is
+a separate pack that carries its own licence (`packages/mesen/LICENSE`), and the bundled
+third-party components are listed in `packaging/licenses/THIRD-PARTY-NOTICES.txt`, as
+`packaging/licenses/README.txt` says.

@@ -44,8 +44,10 @@ topic, and a line here links to it. Keep it under 200 lines; a new rule cuts or 
   runner is `windows-2025-vs2026` to match the dev box's MSVC 14.51; keep it there (plain `windows-2025` ships 14.44,
   which disagrees about which warnings exist), so a CI-only warning is fixed, not explained away
   ([Build gotchas](spec/06-build-test.md#build-gotchas)).
-- **Mesen LTO (`RETROPLUG_MESEN_LTO`) stays off in the dev loop and on in releases**
+- **Mesen LTO (`RETROPLUG_MESEN_LTO`) stays off in the dev loop and on in a release's pack build**
   ([Build gotchas](spec/06-build-test.md#build-gotchas)).
+- **No shipped product links a package only the `dev` list carries**: Mesen reaches a shipped binary as a pack
+  (`retroplug_check_shipped`; [spec/06](spec/06-build-test.md#the-packages)).
 - **`retroplug-sdl` is not in releases until the standalone is release-ready** (`release.yml`'s packaging steps are
   allowlists; [spec/13](spec/13-subsystems.md#retroplug-sdl--the-sdl2-standalone)).
 - **Never commit derived artifacts**: the embedded bundle and module-table C arrays (`build/native/*_data.c`).

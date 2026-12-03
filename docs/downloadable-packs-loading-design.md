@@ -23,6 +23,9 @@ and build:
    a project naming packs that are not installed, and the download offer with the licences shown.
 6. **Cart code moves to its own repos**, BlipToaster first.
 
+Part 2 is built in two milestones. **Built (2a):** the shipped binaries carry no Mesen, and every host reads `packs/`
+beside its binary ([its plan](downloadable-packs-part2a-plan.md)); 2b moves the repo.
+
 ## Decisions
 
 | Question | Decision |

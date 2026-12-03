@@ -934,7 +934,7 @@ if (!PACKS && !existsSync(join(BESIDE, "pack.json"))) {
   - The entry is always the stdin form: `const entry = { stdin: {...}, external: EXTERNALS, plugins: [...] }`, with the
     prelude imported unless `packless`.
   - `target: "es2022"` always.
-  - Add `__PRELUDE_PACKS__: JSON.stringify(MODE.packs)` to `define`.
+  - Add `__MODE_PACKS__: JSON.stringify(MODE.packs)` to `define`.
   - The env block becomes:
 
 ```js
@@ -971,7 +971,7 @@ const MODE = PACKS
   - `packPath(slug)` is `[...(PACKS ? [BLIPTOASTER_PACK, MESEN_PACK] : []), ...fixtures]` as before.
   - `needsPrelude = await reachesShellSrc(file)` (both modes).
   - The entry is always the stdin form, with `external: setContracts("app")` and the product plugin.
-  - `target: "es2022"`, and `define` gains `__PRELUDE_PACKS__`.
+  - `target: "es2022"`, and `define` gains `__MODE_PACKS__`.
   - The spawn env strips both inherited variables:
     `const { RETROPLUG_PACK_PATH: _path, RETROPLUG_NO_BUNDLED_PACKS: _bundled, ...inherited } = process.env;`.
   - It adds `...(PACKS ? { RETROPLUG_NO_BUNDLED_PACKS: "1" } : {})`.
@@ -980,11 +980,11 @@ const MODE = PACKS
 
 ```ts
 // The packs this run's mode must have loaded (the runner's MODE.packs): Mesen alone where BlipToaster is linked.
-declare const __PRELUDE_PACKS__: string[];
+declare const __MODE_PACKS__: string[];
 
 await loadAppPacks();
 const status = packStatus();
-for (const id of __PRELUDE_PACKS__) {
+for (const id of __MODE_PACKS__) {
   if (!status.loaded[id]) throw new Error(`the ${id} pack did not load: ${JSON.stringify(status)}`);
 }
 ```
@@ -1139,7 +1139,7 @@ echo "==> copied the packs beside the CLI: $(ls "$DEST_KIT/bin/packs" | tr '\n' 
 ```
 
   - Update the header comment's description of the `on` mode to match.
-  - Run `tools/build-mesen-all-consoles.sh --on` (its own build directory, Release; slow) and
+  - Run `tools/build-mesen-all-consoles.sh` with no flag (its own build directory, Release; slow) and
     `tools/build-mesen-all-consoles.sh --off`. Expected: both pass.
 
 - [ ] **Step 5: Commit.**
@@ -1375,25 +1375,53 @@ What the jobs exercise:
 ## After the reviews
 
 What each task's review changed (the code as committed is the record; where it differs from the tasks above, it wins):
-- To be filled in as the reviews land.
+- **Task 1** (the lookup): `moduleDir` resolves symlinks on a Linux `.so` and on macOS too (`fs::canonical`), so a
+  plugin reached through a symlink (the CLAP leg's `~/.clap` link) finds the packs beside its real file;
+  `bundledPackDirs(binaryDir)` was factored out of the no-argument form and tested on a `TempDir`; the `RETROPLUG_PACK_PATH`-precedence
+  case runs through the real environment; and a two-spellings case holds that one bundled folder given twice is one
+  candidate.
+- **Task 2** (the `dev` list): as planned. The follow-up reworded every comment and test title that meant the dev list
+  but said desktop, and `generatedFrom` lost its identical-branch ternary. The shell-tree set (the `dev` list's
+  `retroplug-app-modules`) stays in `all`, though after Task 3 no shipped binary embeds it.
+- **Task 3** (the products and the staging): the `packs-settings` UI test was holding the page to the host's own report;
+  it is now held to the mode's packs through the runners' define, renamed `__MODE_PACKS__` (it was `__PRELUDE_PACKS__`
+  in the tasks above). `RETROPLUG_DEV_PACKS` moved to the root CMakeLists, and with it OFF `mesen` and
+  `retroplug-mesen` are `EXCLUDE_FROM_ALL`, so a release compiles no Mesen (the Node addon pulls it back only when
+  `RETROPLUG_NODE_ADDON=ON`). The stage script removes files gone from the source folder. The runners' "not staged" hint
+  names a build dir only for `<build>/bin/<host>` inside the repo. A STATUS message says so when no Mesen pack exists
+  on a platform.
+- **Task 4** (the harnesses): the SDL smoke's NES case also requires `[NesN8FifoRole] FIFO attached`, which is the
+  pack's NES system having loaded the ROM (with the pack off the screen is the non-blank Missing Packs dialog and the
+  autoload still answers true). The sync lists the pack modules' runtime dependencies. `build-mesen-all-consoles.sh`
+  has no `--on` flag (ON is the default, and any other `--` flag is refused), and its default build dir
+  `build-mesen-all` can hold a stale cache from another checkout path: pass a fresh dir.
+- **Task 5** (the licences): as planned.
 
 ## Design questions this plan found
 
-Expected, to be confirmed or dropped against the code in the docs task (each confirmed one goes in spec/07's "Open from
-part 2a"):
+Confirmed against the code (each is in spec/07's "Open from part 2a"):
 - The authoring tools (`tools/author-*-rplg.js`) and the example sessions bundle against the shell's tree (the `dev`
-  list), so their Mesen TS halves are their own copies while the native half comes from the pack the host loads. That
-  works, and no tier exercises it.
-- The authoring tools run `retroplug-host`, which now loads the launch packs, and set no `RETROPLUG_PACKS_DIR`, so they
-  read the user's installed packs.
+  list), so their Mesen TS halves are their own copies while the native half comes from the pack the host loads. They
+  run `retroplug-host`, which loads the launch packs and sets no `RETROPLUG_PACKS_DIR`, so they also read the user's
+  installed packs. That works, and no tier exercises it.
 - A bundled folder stands in for an installed pack of its id, so a developer's installed Mesen is shadowed by the
   build's in the dev loop; a shipped binary has no `packs/` folder.
-- `retroplug-sdl` links libstdc++ statically and now loads the Mesen pack, which links its own (M5a's open question);
-  the smoke's NES case is the proof that it runs. The handheld's Mesen speed (LTO, PGO) is now the pack build's.
-- Windows cannot replace a pack DLL a running DAW or test holds, so a rebuild's staging fails while one is open.
-- A release now builds no Mesen at all, so `RETROPLUG_MESEN_LTO` is moot there until a release ships the pack (part 4).
+- `retroplug-sdl` links libstdc++ statically and loads the Mesen pack, which links its own (M5a's open question). The
+  smoke's NES case proves the pack loaded and its NES system loaded the ROM, not that audio played. The handheld's
+  Mesen speed (LTO, PGO) is now the pack build's.
+- Windows cannot replace a pack DLL a running DAW or test holds, so a rebuild's staging fails while one is open
+  (reasoned, not yet seen: the Windows CI run is Task 7's).
+- A release builds no Mesen at all, so `RETROPLUG_MESEN_LTO` is moot there until a release ships the pack (part 4).
 - A release cut from this branch before part 4 has no NES, GBA, SMS or GG: there is no way yet to get the pack.
 - The licence wording (`packaging/licenses`) no longer calls the binaries GPLv3 as a whole; whether mGB's GPL-2.0 ROM,
   embedded by its author's grant, needs other wording is the user's call before a release.
 - The native and UI tiers' default mode now bundles the pack way, so no tier runs Mesen statically linked any more
   except the `dev` Catch2 binaries and the Node addon.
+
+Found by the reviews:
+- The `dev` list's shell-tree bundle set is built by `all`, though no shipped binary embeds it.
+- A CLAP or VST3 reached through a symlink resolves to its real file, so the packs are looked for beside that file, not
+  beside the link (which is what a user's `~/.clap` link wants, and a link to a plugin whose packs sit beside the link
+  would not find them).
+
+Dropped: none.

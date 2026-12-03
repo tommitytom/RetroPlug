@@ -38,15 +38,16 @@ milestones: 2a makes the shipped binaries run without Mesen while its code is st
 
 - **`desktop` and `plugin` drop `mesen`.** The standalone, the plugin formats, JACK, the CLI and SDL link no GPL code;
   the release's licence bundle (`packaging/licenses`) drops Mesen's GPLv3 and its notices, and the pack carries its own
-  `LICENSE`. `packages/mesen/pack.json`'s licence and the loading design's sample are made to agree (one says
-  `GPL-3.0-only`, the other `-or-later`; the upstream tree's licence decides).
+  `LICENSE`. `packages/mesen/pack.json`'s licence and the loading design's sample both say
+  `GPL-3.0-only`, because the upstream tree's `LICENSE` is the GPLv3 text and carries no "or later" grant; the pack's
+  `LICENSE` is that text (`packages/mesen/LICENSE`).
 - **A `dev` list, shipped by nothing**: the `desktop` list plus `mesen`. It is for what links Mesen statically and is
   never released: the Node addon (its pack loading stays
   [spec/07's entry](../spec/07-remaining-work.md#the-node-addon-loads-no-pack)), the Catch2 binaries that include Mesen's headers or link `retroplug-mesen` (as they are; no test is rewritten), and
   the pure tier's generated registry, so its goldens keep their `rp.mesen.*` documents. A configure check refuses a
   shipped target (one `release.yml` packages) whose product is on `dev`.
-- **The goldens that move are the products' own.** `product-registrations.json` loses `mesen` from `desktop` and
-  `plugin` and gains `dev`; nothing else may move.
+- **The goldens that move are the products' own.** `product-registrations.json`'s rows for the shipped products'
+  targets lose `rp.mesen.*`, and no row is added (the `dev` list's binaries keep theirs); nothing else may move.
 - **`packs-desktop` is now `desktop` without `bliptoaster`**, and `packs-host` and `packs-plugin` likewise; the pack
   modes keep loading both packs.
 
@@ -54,7 +55,9 @@ milestones: 2a makes the shipped binaries run without Mesen while its code is st
 
 - **Every host loads the version folders under `<executable's folder>/packs/<id>/<version>/`** (the layout
   `build/packs/` and the installed root share) as development packs, after Settings' list and `RETROPLUG_PACK_PATH`, so
-  an explicit choice still wins. A plugin's executable folder is the one inside its bundle. Settings > Packs shows them
+  an explicit choice still wins. A bundled folder is a development pack, so it stands in for an installed pack of its id
+  and gives way silently to an explicit folder. A plugin's executable folder is the one inside its
+  bundle. Settings > Packs shows them
   as development packs, from that folder.
 - **The build puts the Mesen pack there.** `build/bin/packs/mesen/` holds the built pack, and the dev build's plugin
   bundles get a copy in their binary folder, so every binary in the dev loop, every test host and every Reaper leg has
