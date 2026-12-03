@@ -110,7 +110,7 @@ retroplug_add_test_binary(
              ${CMAKE_CURRENT_SOURCE_DIR}/src/lsdj/Effects.cpp
     LIBS     retroplug-backend                         # Engine, the graph and the script host
              retroplug-dsp-kernels                     # Effects.cpp's wrappers call these
-    PACKAGES ${RP_DESKTOP_PACKAGES}                    # the consoles' packages, their include roots and their targets
+    PACKAGES ${RP_DEV_PACKAGES}                        # the dev list: it includes system/mesen/*, never shipped
     DEFS     RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
              RP_BLIPTOASTER_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/bliptoaster.nes"
              RP_SMS_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.sms")
@@ -187,7 +187,7 @@ retroplug_add_test_binary(
              rpcpp                                     # the server Providers.test.cpp mounts the facets on (QjsRpc.hpp)
              retroplug-launchpad-desktop                # the generated header naming the launchpad provider (below)
              retroplug-launchpad-harness                # HarnessSurfaceLink, which the RPC engine stages into
-    PACKAGES ${RP_DESKTOP_PACKAGES}
+    PACKAGES ${RP_DEV_PACKAGES}
     PROVIDERS n8                                   # and the launchpad pack carried for its nodes alone (below)
     INCLUDES ${RP_QUICKJS_INCLUDE}
              ${CMAKE_SOURCE_DIR}/packages/n8/native/test   # FakeN8.hpp (N8Adapters.test.cpp), QjsRpc.hpp

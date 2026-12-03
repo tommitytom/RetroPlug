@@ -6,7 +6,8 @@
 //   node tools/build-session.js <entry.ts> <out.js> [format] [--product-dir <dir>]
 //
 // --product-dir names a product's generated tree (build/products/<name>/packages/retroplug), whose generated modules
-// the shell's sources read instead of the desktop's (tools/product-generated.js). No flag is the desktop.
+// the shell's sources read instead of the dev list's (tools/product-generated.js). No flag is the dev list's, the
+// shell's own tree.
 //
 // format defaults to "esm" (the CLI evals sessions as ES modules via evalModuleBuffer). Pass "iife" to emit
 // a self-contained global-code script — used by the background render worker, which the native RenderHost

@@ -10,7 +10,7 @@
 // edit what it needs), edits it where the mode is a refusal, runs the generator and prints one JSON line:
 //
 //   product <name>  the same, from a product list the root manifest declares, read from its tree under
-//                   build/products/<name>/ (and the desktop's tree too, for a case that checks the two moved apart);
+//                   build/products/<name>/ (and the dev list's tree too, for a case that checks the two moved apart);
 //                   it also reports the product's own script-node labels
 //   generate        { files: { "packages.ts": <text>, "consoles.ts": <text>, "protocol.ts": <text>,
 //                              "scriptNodes.ts": <text>, "placers.ts": <text>, "menus.ts": <text>,
@@ -87,7 +87,7 @@ function editManifest(name, edit) {
 function editList(...names) {
   const path = join(root, "package.json");
   const json = JSON.parse(readFileSync(path, "utf8"));
-  json.retroplug.products.desktop = names;
+  json.retroplug.products.dev = names;
   writeFileSync(path, `${JSON.stringify(json, null, 2)}\n`);
 }
 
@@ -449,16 +449,16 @@ try {
       break;
     }
     case "product": {
-      // A product list that is a subsequence of the desktop's: its own tree under the build directory, laid out as the
-      // shell's is, and the desktop's tree unchanged beside it.
+      // A product list that is a subsequence of the dev list's: its own tree under the build directory, laid out as the
+      // shell's is, and the dev list's tree unchanged beside it.
       const name = process.argv[3];
       generate({ root });
       generate({ root, product: name, buildDir: join(work, "build") });
-      result = { files: productOutputs(work, name), desktop: outputs() };
+      result = { files: productOutputs(work, name), dev: outputs() };
       break;
     }
     case "product-refused": {
-      // Every list is validated as the desktop's is, and one that is not the desktop's is a subsequence of it.
+      // Every list is validated as the dev list is, and one that is not the dev list is a subsequence of it.
       const name = process.argv[3];
       try {
         generate({ root, product: name, buildDir: join(work, "build") });
@@ -1077,9 +1077,9 @@ try {
       break;
     }
     case "shell-unlisted": {
-      // The DESKTOP list is the union, so a package the shell declares and that contributes must be in it or the
-      // shell's generated modules name a package nothing registered. A product list that is not the desktop's may
-      // drop one deliberately (the `product` mode's "solo" drops two), so the rule is the desktop's alone.
+      // The DEV list is the union, so a package the shell declares and that contributes must be in it or the
+      // shell's generated modules name a package nothing registered. A product list that is not the dev list's may
+      // drop one deliberately (the `product` mode's "solo" drops two), so the rule is the dev list's alone.
       editList("alpha", "beta");
       result = refusal();
       break;

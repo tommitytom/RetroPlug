@@ -239,7 +239,7 @@ endif()
 # build-tsan/ and build-asan/. EXCLUDE_FROM_ALL: built by name, not part of a normal build.
 add_executable(retroplug-render-host-test EXCLUDE_FROM_ALL test/render-host-main.cpp)
 target_link_libraries(retroplug-render-host-test PRIVATE retroplug-backend)
-retroplug_product(retroplug-render-host-test PACKAGES ${RP_DESKTOP_PACKAGES})
+retroplug_product(retroplug-render-host-test PACKAGES ${RP_DEV_PACKAGES})
 set_target_properties(retroplug-render-host-test PROPERTIES
     CXX_STANDARD 20
     CXX_STANDARD_REQUIRED ON
@@ -319,7 +319,7 @@ add_custom_target(retroplug-example-session ALL
     VERBATIM)
 # An example session imports the shell's modules, which import src/generated: a fresh tree's parallel build can reach
 # the session before the generator has written them.
-add_dependencies(retroplug-example-session ${RP_BUNDLE_desktop_GENERATOR})
+add_dependencies(retroplug-example-session ${RP_BUNDLE_dev_GENERATOR})
 
 # The embedded control-plane, React-UI and script-node bytecode bundles.
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/bundles.cmake)
@@ -369,7 +369,7 @@ target_include_directories(retroplug-sdl PRIVATE
     # libs on Linux/macOS (it fork/execs zenity/kdialog/osascript); Windows pulls comdlg32/ole32 via its header.
     ${CMAKE_SOURCE_DIR}/deps/portable-file-dialogs)
 
-add_dependencies(retroplug-sdl retroplug-app-modules)  # embedded bundles must exist first
+add_dependencies(retroplug-sdl ${RP_BUNDLE_desktop_CP_TARGET})  # embedded bundles must exist first
 
 # Statically link libstdc++ on Linux so the binary doesn't depend on the target device's libstdc++
 # version — handhelds (muOS/Buildroot) may ship an older one. But DO NOT static-link libgcc: the C++
@@ -421,7 +421,7 @@ set_target_properties(retroplug-ui-test PROPERTIES
 )
 
 # The embedded bundle must exist before the test binary compiles it.
-add_dependencies(retroplug-ui-test retroplug-app-modules)
+add_dependencies(retroplug-ui-test ${RP_BUNDLE_desktop_UI_TARGET})
 
 # retroplug-ui-test-packs: the UI harness on packs-desktop's app module set and UI bundle, so the UI tier's pack mode
 # runs every file with Mesen loaded as a pack (docs/downloadable-packs-m5b-plan.md, `pnpm test:ui:packs`). The harness

@@ -45,8 +45,9 @@ function uiBuildOptions(entryPath, outfile, product = undefined) {
         alias: uiAliases,
         define: commonDefine,
         metafile: true,
-        // A product whose package list differs from the desktop's has its own generated tree, which the shell's
-        // sources read through this resolver (tools/product-generated.js). Undefined is the desktop.
+        // A product whose package list differs from the dev list's has its own generated tree, which the shell's
+        // sources read through this resolver (tools/product-generated.js). Undefined is the dev list, the shell's own
+        // tree.
         plugins: [productGenerated({ dir: product })].filter(Boolean),
     };
 }
@@ -59,7 +60,7 @@ if (require.main === module) {
     // Nothing here compiles bytecode: that is retroplug-modc's, in the shared build.
     const argv = process.argv.slice(2);
     // The product flag, in the form build-session.js takes it (tools/product-generated.js), and only when
-    // there is a product tree: no flag is the desktop, the shell's own tree.
+    // there is a product tree: no flag is the dev list's, the shell's own tree.
     const productAt = argv.indexOf("--product-dir");
     const productArg = productAt === -1 ? undefined : argv.splice(productAt, 2)[1];
     if (productAt !== -1 && !productArg) {

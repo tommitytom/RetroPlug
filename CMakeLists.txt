@@ -332,10 +332,11 @@ include(cmake/packs.cmake)
 # The shape every native test binary shares (see the file for why), for packages/native's and the packs' alike.
 include(cmake/test-binary.cmake)
 
-# The packages a desktop product carries (retroplug_product); a product that differs lists its own.
-# The LIST is the root package.json's retroplug.products.desktop, read here and by the TS generator
-# (packages/retroplug/scripts/lib/packages.mjs), so the two languages cannot register different products, and a package
-# follows the ones it depends on (the generator refuses a list that does not).
+# The packages a product carries (retroplug_product); a product that differs lists its own.
+# The LIST is the root package.json's retroplug.products.dev, the one both languages hold every other list to (each is
+# its subsequence), so it is the union. CMake and the TS generator (packages/retroplug/scripts/lib/packages.mjs) read
+# the same lists, so the two languages cannot register different products, and a package follows the ones it depends
+# on (the generator refuses a list that does not).
 # The ORDER is load-bearing in both languages that read it. In CMake it is the order a product's node types register,
 # which the registration golden holds (packages/native/test/engine-graph/golden/product-registrations.json): the carved
 # packages come first, in the order they were carved - rp.core, rp.dsp, rp.dsp.resample, rp.host (graph-runtime, after
@@ -381,14 +382,19 @@ foreach(_rp_line IN LISTS _rp_product_lines)
     set(RP_PRODUCT_PACKAGES_${_rp_name} "${_rp_packages}")
     list(APPEND _rp_product_names "${_rp_name}")
 endforeach()
+if(NOT DEFINED RP_PRODUCT_PACKAGES_dev)
+    message(FATAL_ERROR "${_rp_root_manifest} has no retroplug.products.dev list")
+endif()
 if(NOT DEFINED RP_PRODUCT_PACKAGES_desktop)
     message(FATAL_ERROR "${_rp_root_manifest} has no retroplug.products.desktop list")
 endif()
+set(RP_DEV_PACKAGES "${RP_PRODUCT_PACKAGES_dev}")
+# The shipped desktop product's list (the standalone's hosts, the CLI, retroplug-sdl).
 set(RP_DESKTOP_PACKAGES "${RP_PRODUCT_PACKAGES_desktop}")
 # Every list's name, in the order the manifest declares them, for retroplug_product()'s content match: a product that
 # names no list shares the set of the list its packages equal.
 set(RP_PRODUCT_LIST_NAMES "${_rp_product_names}")
-# A list that is not the desktop's is its subsequence, which packages.cmake's rule refuses otherwise (and the TS
+# A list that is not the dev list is its subsequence, which packages.cmake's rule refuses otherwise (and the TS
 # generator does, with its own words, writing the product's tree from the list).
 retroplug_check_product_lists()
 
@@ -426,7 +432,7 @@ foreach(_rp_dir IN LISTS _rp_workspace_dirs)
     endif()
 endforeach()
 
-# Every package a desktop product lists is registered by iterating that list, so a new package's registration is its
+# Every package the dev list names is registered by iterating that list, so a new package's registration is its
 # manifest plus the list entry and no CMake edit a third-party pack can forget. The lists around it are the packages no
 # product lists and a device build needs, placed where the loop's own ordering requires them: the node SDK first,
 # because every other package's library is built on it; the native test helpers next, which no product lists (a test
@@ -440,7 +446,7 @@ endforeach()
 set(_rp_first_packages node-sdk)          # first: every other package's library is built on it
 set(_rp_test_packages testing)            # no product lists it: the test binaries' shared helpers
 set(_rp_last_packages device-io devtest)  # after the list: a script pack needs graph-runtime's host
-foreach(_rp_package IN LISTS _rp_first_packages _rp_test_packages RP_DESKTOP_PACKAGES _rp_last_packages)
+foreach(_rp_package IN LISTS _rp_first_packages _rp_test_packages RP_DEV_PACKAGES _rp_last_packages)
     retroplug_package(${_rp_package})
 endforeach()
 

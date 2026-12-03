@@ -1,31 +1,30 @@
 # retroplug_cli(<target> <product> [EXCLUDE_FROM_ALL]): retroplug-cli built for one of retroplug.products' lists
 # (docs/downloadable-packs-cli-plan.md). The product's cli shared set (its dispatcher rp:cli, the SDK rp:sdk a session
 # imports, and the contract modules both link to) is built from the product's generated tree, so its tools are the
-# list's and a pack's cli half adds the rest; the type stripper is every product's one. The desktop's targets keep
-# their names (retroplug-cli-bundle, retroplug-cli-sdk-assets) and its arrays build/native; another product's carry
-# -<product> and live under build/products/<product>/native. Products with equal lists share a bundle set, so a
-# product that shares another's must not also ask for a CLI of its own: the arrays are keyed on the product's name.
+# list's and a pack's cli half adds the rest; the type stripper is every product's one. A product whose set is the
+# shell's tree keeps the unsuffixed names (retroplug-cli-bundle, retroplug-cli-sdk-assets) and its arrays build/native;
+# another product's names carry -<product> and its arrays live under build/products/<product>/native. Products with
+# equal lists share a bundle set, so a product that shares another's must not also ask for a CLI of its own: the arrays
+# are keyed on the product's name.
 #
-# Read from the caller's scope: _MODC_COMMAND, _MODC_DEP, TS_STRIPPER_BUNDLE_C, RP_DESKTOP_PACKAGES /
-# RP_PRODUCT_PACKAGES_<product> and the retroplug-ts-stripper-bundle target, so include this after the type stripper is
-# defined.
+# Read from the caller's scope: _MODC_COMMAND, _MODC_DEP, TS_STRIPPER_BUNDLE_C, RP_PRODUCT_PACKAGES_<product> and the
+# retroplug-ts-stripper-bundle target, so include this after the type stripper is defined.
 function(retroplug_cli target product)
     cmake_parse_arguments(ARG "EXCLUDE_FROM_ALL" "" "" ${ARGN})
     retroplug_bundles(${product})
-    if(NOT product STREQUAL "desktop"
+    if(RP_BUNDLE_${product}_TREE
        AND NOT RP_BUNDLE_${product}_DIR STREQUAL "${CMAKE_BINARY_DIR}/products/${product}/native")
         message(FATAL_ERROR "retroplug_cli(${target} ${product}): ${product} shares another product's bundle set "
             "(${RP_BUNDLE_${product}_DIR}), and a CLI's arrays are keyed on its own product")
     endif()
-    if(product STREQUAL "desktop")
+    if(NOT RP_BUNDLE_${product}_TREE)
         set(_suffix "")
         set(_product_args "")
-        set(_packages ${RP_DESKTOP_PACKAGES})
     else()
         set(_suffix "-${product}")
         set(_product_args --product-dir "${RP_BUNDLE_${product}_TREE}")
-        set(_packages ${RP_PRODUCT_PACKAGES_${product}})
     endif()
+    set(_packages ${RP_PRODUCT_PACKAGES_${product}})
     set(_dir "${RP_BUNDLE_${product}_DIR}")
     set(_modules_dir "${_dir}/cli-modules")
     set(_bundle_c  "${_dir}/cli-bundle_data.c")

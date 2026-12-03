@@ -4,9 +4,9 @@
 # loads ITS node set.
 # The control plane and the UI are embedded by the product's own sources, through the variables this file sets.
 #
-# The desktop's four bundles are the shell's own tree's, written under the binary directory's native/, the paths every
-# existing reference reads; every other list has its own set, under build/products/<name>/, built from the tree the
-# generator writes for that list
+# The dev list's four bundles are the shell's own tree's, written under the binary directory's native/, the paths every
+# existing reference reads; every other list (the desktop among them) has its own set, under build/products/<name>/,
+# built from the tree the generator writes for that list
 # (docs/modular-graph-phase-f5a-design.md section 7.2). A product's packages are one of the root manifest's lists:
 # retroplug_product() refuses packages that are no list's, since a bundle set is built from a list's tree.
 
@@ -20,7 +20,7 @@ get_filename_component(RP_TS_SHELL "${RP_TS_GENERATOR}/../../.." ABSOLUTE)
 # Every product has four embedded bundles: the control plane, the React UI, the script nodes and the render worker;
 # the control plane and the UI are the two hosts of the app's shared module set, built in one step with the modules
 # they share (below).
-# The desktop's are the shell's own tree's (src/generated, ui/generated), which the shell program, the pure tier and
+# The dev list's are the shell's own tree's (src/generated, ui/generated), which the shell program, the pure tier and
 # every existing path already read, and its bundles keep the names and paths they had. Any other product's are written
 # under build/products/<name>/, laid out as the shell's tree is, by the same generator run with --product: its package
 # list differs, so its registries do (the plugin's carry no Launchpad); its bundles are built from that tree through
@@ -51,7 +51,7 @@ function(retroplug_bundles name)
     get_property(_done GLOBAL PROPERTY RP_BUNDLES_${_key}_DONE)
     if(NOT _done)
         get_property(_packages GLOBAL PROPERTY RP_BUNDLE_PACKAGES_${_key})
-        if(_key STREQUAL "desktop")
+        if(_key STREQUAL "dev")
             set(_suffix "")
             set(_dir "${CMAKE_BINARY_DIR}/native")
             set(_product_tree "")
@@ -79,7 +79,7 @@ function(retroplug_bundles name)
                 list(APPEND _manifests "${CMAKE_SOURCE_DIR}/packages/${_package}/package.json")
             endforeach()
         endif()
-        # The scripts' one product form, emitted only for a set that has a tree of its own (the desktop's is the
+        # The scripts' one product form, emitted only for a set that has a tree of its own (the dev list's is the
         # shell's).
         set(_product_args "")
         if(_product_tree)
@@ -201,8 +201,8 @@ function(retroplug_bundles name)
     get_property(_suffix GLOBAL PROPERTY RP_BUNDLES_${_key}_SUFFIX)
     get_property(_dir GLOBAL PROPERTY RP_BUNDLES_${_key}_DIR)
     get_property(_product_tree GLOBAL PROPERTY RP_BUNDLES_${_key}_TREE)
-    set(RP_BUNDLE_${name}_DIR "${_dir}" PARENT_SCOPE)            # this set's build directory (build/native for the desktop)
-    set(RP_BUNDLE_${name}_TREE "${_product_tree}" PARENT_SCOPE)  # its generated tree; empty for the desktop (the shell's)
+    set(RP_BUNDLE_${name}_DIR "${_dir}" PARENT_SCOPE)            # this set's build directory (build/native for the dev list)
+    set(RP_BUNDLE_${name}_TREE "${_product_tree}" PARENT_SCOPE)  # its generated tree; empty for the dev list (the shell's)
     set(RP_BUNDLE_${name}_GENERATOR "retroplug-ts-packages${_suffix}" PARENT_SCOPE)
     set(RP_BUNDLE_${name}_CP_TARGET "retroplug-app-modules${_suffix}" PARENT_SCOPE)
     set(RP_BUNDLE_${name}_UI_TARGET "retroplug-app-modules${_suffix}" PARENT_SCOPE)
@@ -215,9 +215,12 @@ function(retroplug_bundles name)
 endfunction()
 
 
-# The desktop's set, made here so every product declared below can share it and every existing reference to its C arrays
-# (CP_BUNDLE_C, UI_BUNDLE_C) keeps its meaning. A product declared with LIST <name> gets its own set through
-# retroplug_product().
+# The dev list's set, the shell's own tree (build/native), made first so a product whose packages equal it shares it;
+# then the desktop's, which the standalone's hosts, the CLI and retroplug-sdl embed (CP_BUNDLE_C, UI_BUNDLE_C,
+# APP_MODULES_C).
+# A product declared with LIST <name> gets its own set through retroplug_product().
+set_property(GLOBAL PROPERTY RP_BUNDLE_PACKAGES_dev "${RP_PRODUCT_PACKAGES_dev}")
+retroplug_bundles(dev)
 set_property(GLOBAL PROPERTY RP_BUNDLE_PACKAGES_desktop "${RP_PRODUCT_PACKAGES_desktop}")
 retroplug_bundles(desktop)
 set(CP_BUNDLE_C "${RP_BUNDLE_desktop_CP_C}")

@@ -19,7 +19,7 @@ test("cli: topLevelHelp shows the version banner + every tool's name + summary, 
 });
 
 test("cli: the command index is the shell's six, then the packages' in product order", () => {
-  // E1: only the ORDER changed. The shell's own commands come first, then each package's in `retroplug.products.desktop`
+  // E1: only the ORDER changed. The shell's own commands come first, then each package's in `retroplug.products.dev`
   // order (launchpad, lsdj, n8, risa, bliptoaster), which is the same order the menus' contributed entries land in.
   expect(tools().map((tool) => tool.name)).toEqual([
     "test", "run", "render", "analyze-capture", "grab-frame", "pack",

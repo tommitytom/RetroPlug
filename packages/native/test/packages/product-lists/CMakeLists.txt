@@ -7,7 +7,7 @@
 #   list-unknown     LIST naming a list the manifest does not declare: refused, naming it
 #   packages-no-list PACKAGES naming packages that are no list's, in a build that makes bundles: refused, since the
 #                    product's four bundles are built from a list's generated tree
-#   subsequence-out-of-order  a list that reverses the desktop's order: refused by retroplug_check_product_lists()
+#   subsequence-out-of-order  a list that reverses the dev list's order: refused by retroplug_check_product_lists()
 #   subsequence-twice        a list naming a package twice: refused as a duplicate, not as "out of order"
 #   backend-unknown          AUDIO_BACKENDS naming an id no manifest declares: refused, naming it
 #   backend-twice            AUDIO_BACKENDS naming one id twice: refused as a duplicate
@@ -27,16 +27,16 @@ endif()
 
 include("${RP_ROOT}/cmake/packages.cmake")
 
-# The root configure's globals, as it reads them from the root manifest: a list is only judged against the desktop's.
-set(RP_DESKTOP_PACKAGES "alpha;beta")
-set(RP_PRODUCT_PACKAGES_desktop "alpha;beta")
+# The root configure's globals, as it reads them from the root manifest: a list is only judged against the dev list's.
+set(RP_DEV_PACKAGES "alpha;beta")
+set(RP_PRODUCT_PACKAGES_dev "alpha;beta")
 set(RP_PRODUCT_PACKAGES_out-of-order "beta;alpha")
 set(RP_PRODUCT_PACKAGES_twice "alpha;alpha")
 # One list at a time, so the case under test is the one the rule reaches first (the rule walks the names in order).
 if(PRODUCT_LIST_CASE STREQUAL "subsequence-twice")
-    set(RP_PRODUCT_LIST_NAMES "desktop;twice")
+    set(RP_PRODUCT_LIST_NAMES "dev;twice")
 else()
-    set(RP_PRODUCT_LIST_NAMES "desktop;out-of-order")
+    set(RP_PRODUCT_LIST_NAMES "dev;out-of-order")
 endif()
 # A package the product path finds, so `packages-no-list` reaches the bundle rule rather than the package guard: the
 # real configure's table is retroplug_package()'s, which this fixture does not call.
@@ -75,7 +75,7 @@ else()
 endif()
 
 if(PRODUCT_LIST_CASE STREQUAL "list-both")
-    retroplug_product(rp_fixture_product LIST desktop PACKAGES alpha)
+    retroplug_product(rp_fixture_product LIST dev PACKAGES alpha)
 elseif(PRODUCT_LIST_CASE STREQUAL "list-unknown")
     retroplug_product(rp_fixture_product LIST nowhere)
 elseif(PRODUCT_LIST_CASE STREQUAL "packages-no-list")

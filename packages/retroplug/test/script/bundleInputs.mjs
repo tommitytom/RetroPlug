@@ -17,10 +17,10 @@ import { bundleInputs } from "../../../../tools/build-session.js";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "../../../..");
 
-/** Every `retroplug.app` member in the desktop product's packages, as a path from the working directory. */
+/** Every `retroplug.app` member in the dev product's packages, as a path from the working directory. */
 function appModules() {
-  const products = JSON.parse(readFileSync(resolve(REPO, "package.json"), "utf8")).retroplug.products.desktop;
-  if (!Array.isArray(products)) throw new Error(`${REPO}/package.json has no retroplug.products.desktop list`);
+  const products = JSON.parse(readFileSync(resolve(REPO, "package.json"), "utf8")).retroplug.products.dev;
+  if (!Array.isArray(products)) throw new Error(`${REPO}/package.json has no retroplug.products.dev list`);
   const out = [];
   for (const name of products) {
     const dir = resolve(REPO, "packages", name);
