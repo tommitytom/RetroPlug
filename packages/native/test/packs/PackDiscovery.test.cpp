@@ -432,10 +432,20 @@ TEST_CASE("a folder a host passes, or RETROPLUG_PACK_PATH names, beats a bundled
         CHECK(table.find("packfixture")->dir == explicitDir);
         CHECK(refused.empty());
     }
-    // RETROPLUG_PACK_PATH's folders reach discovery as development folders after a host's (loadLaunchPacks).
-    const auto found = discoverPacks(tmp.roots(), {fromEnv}, {bundled});
-    REQUIRE(found.candidates.size() == 1);
-    CHECK(found.candidates[0].dir == fromEnv);
+    // The environment alone, on a second table.
+    const rp::host::packs::test::ScopedEnv path("RETROPLUG_PACK_PATH", fromEnv.string());
+    PackTable table2(rp::graph::productPackages());
+    const auto refused2 = loadLaunchPacks(table2, tmp.roots(), {}, {bundled});
+    REQUIRE(table2.find("packfixture") != nullptr);
+    CHECK(table2.find("packfixture")->dir == fromEnv);
+    CHECK(refused2.empty());
+}
+
+TEST_CASE("a bundled folder offered twice under two spellings is one candidate and no refusal", "[packs-discovery]") {
+    TempDir tmp;
+    const fs::path b = bundle(tmp, "packfixture");
+    const auto found = discoverPacks(tmp.roots(), {}, {b, b / "."});
+    CHECK(found.candidates.size() == 1);
     CHECK(found.refused.empty());
 }
 

@@ -9,9 +9,10 @@
 
 // Which packs a launch loads (docs/downloadable-packs-loading-design.md section 1): each installed pack's active
 // version, from state.json, and every development pack folder, the ones a host passes (the CLI's --pack and Settings'
-// Development packs, M4b) and then RETROPLUG_PACK_PATH's, so an explicit choice beats the environment. A development
-// pack overrides an installed one with the same id. A folder inside the data root is the launch's settle's to delete
-// unless state.json names it (PackState.hpp), development or not.
+// Development packs, M4b) and then RETROPLUG_PACK_PATH's, so an explicit choice beats the environment. The packs beside
+// the binary (bundledPackDirs) come after RETROPLUG_PACK_PATH's and give way to any of those. A development pack
+// overrides an installed one with the same id. A folder inside the data root is the launch's settle's to delete unless
+// state.json names it (PackState.hpp), development or not.
 namespace rp::host::packs {
 
 class PackTable;

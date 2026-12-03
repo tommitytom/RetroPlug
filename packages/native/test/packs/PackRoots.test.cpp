@@ -119,6 +119,7 @@ TEST_CASE("the bundled packs are the ones beside this binary, and RETROPLUG_NO_B
           "[packs-folders]") {
     const fs::path here = moduleDir();
     REQUIRE_FALSE(here.empty());
+    CHECK(here.is_absolute());
 #if defined(_WIN32)
     CHECK(fs::exists(here / "retroplug-packs-test.exe"));
 #else
@@ -130,4 +131,21 @@ TEST_CASE("the bundled packs are the ones beside this binary, and RETROPLUG_NO_B
     }
     const ScopedEnv on("RETROPLUG_NO_BUNDLED_PACKS", std::nullopt);
     CHECK(bundledPackDirs() == packsBeside(here));
+}
+
+TEST_CASE("the bundled packs of a binary folder are its packs/ folders unless RETROPLUG_NO_BUNDLED_PACKS is 1",
+          "[packs-folders]") {
+    rp::host::packs::test::TempDir tmp;
+    fs::create_directories(tmp.path() / "packs" / "x" / "1.0.0");
+    const std::vector<fs::path> want{tmp.path() / "packs" / "x" / "1.0.0"};
+    {
+        const ScopedEnv unset("RETROPLUG_NO_BUNDLED_PACKS", std::nullopt);
+        CHECK(bundledPackDirs(tmp.path()) == want);
+    }
+    {
+        const ScopedEnv off("RETROPLUG_NO_BUNDLED_PACKS", "1");
+        CHECK(bundledPackDirs(tmp.path()).empty());
+    }
+    const ScopedEnv zero("RETROPLUG_NO_BUNDLED_PACKS", "0");
+    CHECK(bundledPackDirs(tmp.path()) == want);
 }

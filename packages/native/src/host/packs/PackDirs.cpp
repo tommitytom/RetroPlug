@@ -64,7 +64,6 @@ std::vector<fs::path> splitAt(std::basic_string_view<Char> value, Char separator
     return p.is_absolute() ? p : fs::path();
 }
 
-
 // An address inside this binary, for the loader to name the file it was mapped from (data, not a function: a cast from
 // a function pointer to an object pointer is only conditionally supported).
 const char kModuleAnchor = 0;
@@ -226,12 +225,17 @@ fs::path moduleDir() {
         return ec ? fs::path{} : exe.parent_path();
     }
     std::error_code ec;
-    const fs::path file = fs::absolute(fs::path(map->l_name), ec);
+    // The dlopen path may run through a symlink (a plugin linked into ~/.clap): name the real file, as /proc/self/exe
+    // does for the main program.
+    const fs::path file = fs::canonical(fs::path(map->l_name), ec);
     return ec ? fs::path{} : file.parent_path();
 #else
     Dl_info info{};
     if (dladdr(&kModuleAnchor, &info) == 0 || info.dli_fname == nullptr) return {};
-    return fs::path(info.dli_fname).parent_path();
+    // The real file, symlinks resolved, as the Linux branch names it.
+    std::error_code ec;
+    const fs::path file = fs::canonical(fs::path(info.dli_fname), ec);
+    return ec ? fs::path{} : file.parent_path();
 #endif
 }
 
@@ -243,10 +247,12 @@ std::vector<fs::path> packsBeside(const fs::path& dir) {
     return out;
 }
 
-std::vector<fs::path> bundledPackDirs() {
+std::vector<fs::path> bundledPackDirs(const fs::path& binaryDir) {
     if (envPath("RETROPLUG_NO_BUNDLED_PACKS") == fs::path("1")) return {};
-    return packsBeside(moduleDir());
+    return packsBeside(binaryDir);
 }
+
+std::vector<fs::path> bundledPackDirs() { return bundledPackDirs(moduleDir()); }
 
 std::optional<std::string> readTextFile(const fs::path& file, std::string* why) {
     std::ifstream in(file, std::ios::binary);
