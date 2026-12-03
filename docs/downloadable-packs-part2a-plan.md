@@ -1292,7 +1292,7 @@ git commit -m "licences: the Mesen pack carries its GPLv3 text; the release's bu
     - The LTO line reads "**Mesen LTO (`RETROPLUG_MESEN_LTO`) stays off in the dev loop and on in a release's pack
       build**".
     - Add one rule under Workflow rules: "**No shipped product links a package only the `dev` list carries**: Mesen
-      reaches a shipped binary as a pack (`retroplug_check_shipped`; [spec/06](spec/06-build-test.md#the-packages))."
+      reaches a shipped binary as a pack (`retroplug_check_shipped`; [spec/06](../spec/06-build-test.md#the-packages))."
     - Keep the file under 200 lines.
 
 - [ ] **Step 6: The designs.**
