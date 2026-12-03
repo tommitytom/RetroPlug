@@ -263,8 +263,10 @@ jobs:
         with:
           name: retroplug-linux-x86_64
           if-no-files-found: warn
+          # build/bin/packs is what the dev build stages beside its binaries (the Mesen pack: NES, GBA, SMS, GG).
           path: |
             build/bin/retroplug
+            build/bin/packs
             build/bin/retroplug-cli
             build/bin/retroplug.clap
             build/bin/retroplug.vst3
@@ -345,8 +347,10 @@ jobs:
         with:
           name: retroplug-linux-aarch64
           if-no-files-found: warn
+          # build/bin/packs is what the dev build stages beside its binaries (the Mesen pack: NES, GBA, SMS, GG).
           path: |
             build/bin/retroplug
+            build/bin/packs
             build/bin/retroplug-cli
             build/bin/retroplug.clap
             build/bin/retroplug.vst3
@@ -423,8 +427,10 @@ jobs:
         with:
           name: retroplug-windows-x86_64
           if-no-files-found: warn
+          # build/bin/packs is what the dev build stages beside its binaries (the Mesen pack: NES, GBA, SMS, GG).
           path: |
             build/bin/RetroPlug.exe
+            build/bin/packs
             build/bin/retroplug-cli.exe
             build/bin/RetroPlug.clap
             build/bin/RetroPlug.vst3
@@ -523,8 +529,10 @@ jobs:
         with:
           name: retroplug-macos-universal
           if-no-files-found: warn
+          # build/bin/packs is what the dev build stages beside its binaries (the Mesen pack: NES, GBA, SMS, GG).
           path: |
             build/bin/RetroPlug.app
+            build/bin/packs
             build/bin/retroplug-cli
             build/bin/RetroPlug.clap
             build/bin/RetroPlug.vst3

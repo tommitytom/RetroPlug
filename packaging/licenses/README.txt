@@ -14,7 +14,7 @@ RetroPlug's own source code is licensed under the MIT License
 (see LICENSE-RetroPlug-MIT.txt).
 
 The RetroPlug binaries in this download contain no GPL-3.0 code. The NES,
-Game Boy Advance and Master System emulation (Mesen, GPL-3.0) is not part
+Game Boy Advance, Master System and Game Gear emulation (Mesen, GPL-3.0) is not part
 of them: it is a separate pack, which carries its own licence.
 
 The binaries bundle third-party components under their own licenses, all
