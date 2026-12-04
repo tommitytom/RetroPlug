@@ -176,9 +176,13 @@ works around, to port or raise upstream: it frees module structs while a pending
 a reference (bellard/quickjs#280, worked around by the teardown GC in `PackHostRuntime`; Bellard's module refcounting
 would remove it, and a chain held only by a global or a module scope still depends on free order), and
 `js_execute_sync_module` leaves an unreachable rejected promise when a module body throws synchronously (the loader
-cancels the report by reason). Part 2 is built: the shipped binaries carry no Mesen and every host reads the `packs/` folder beside its binary
-([2a's plan](../docs/downloadable-packs-part2a-plan.md)), and Mesen is the RetroPlug-mesen submodule at `packages/mesen`
-([2b's plan](../docs/downloadable-packs-part2b-plan.md)). Open from part 2a: the
+cancels the report by reason). Open from part 2b
+([its plan](../docs/downloadable-packs-part2b-plan.md)'s "After the reviews"): the branches that
+edit Mesen (`feature/snes`, `feature/wonderswan`, `feature/mesen-sms`, `feature/web`) port their Mesen commits into
+the Mesen repo through `tools/mesen-history-filter.sh` and bump the pointer when they merge; a worktree switching
+between a branch from before the swap and one after it collides on `packages/mesen`; and spec/ links into
+`packages/mesen/...` resolve in a checkout but not on GitHub's web view. Open from part 2a
+([its plan](../docs/downloadable-packs-part2a-plan.md)): the
 authoring tools and example sessions bundle against the shell's tree (the `dev` list), so their Mesen TS halves are
 their own copies while the native half comes from the pack the host loads, and they run `retroplug-host` with no
 `RETROPLUG_PACKS_DIR`, so they read the user's installed packs too (works, and no tier exercises it); a bundled folder

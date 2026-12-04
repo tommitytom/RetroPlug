@@ -10,7 +10,8 @@ command ring, snapshot registry, release ring), see [01-architecture.md](01-arch
 The root [CMakeLists.txt](../CMakeLists.txt) declares the project as
 `NAME retroplug` and pulls in the native build with a single
 `add_subdirectory(packages/native native)` ([CMakeLists.txt](../CMakeLists.txt)), after the
-`deps/dpf.js` submodule, the `packages/mesen` submodule and the vendored cores (SameBoy, efsw, catch2); r8brain
+`deps/dpf.js` submodule, the cores and libraries under `deps/` (SameBoy, efsw, catch2) and the packages
+(`packages/mesen` among them, a submodule); r8brain
 supplies headers only, so it is not added as a subdirectory, and `deps/enkiTS` is vendored
 under `deps/` with nothing adding or linking it since the native kit compile retired. `deps/efsw` (the file watcher)
 and `deps/catch2` (the C++ unit-test framework) are added `EXCLUDE_FROM_ALL`, so only a target that links one builds
@@ -1421,18 +1422,17 @@ node packages/retroplug/scripts/run-native-tests.mjs dsp-lifecycle
   which `retroplug_pack()` copies into the pack. Windows cannot replace a pack DLL a running DAW or test holds, so a
   rebuild's staging fails while one is open.
 - **Mesen LTO is opt-in (`-DRETROPLUG_MESEN_LTO=ON`; the option lives in `packages/mesen/native/CMakeLists.txt`), off in
-  the dev loop and on in a release's pack build.** It buys
-  about 10% on the NES core (Cortex-A53: xRT 0.83 -> 0.92), but it makes every mesen object LTO bitcode, so each binary
-  linking the static library re-runs codegen over its 288 objects (426 with `MESEN_ENABLE_SNES` / `-PCE` / `-WS` all on)
-  at every link: the Mesen pack's module, the `dev` list's test binaries (the render host among them) and the opt-in
-  Node addon; no shipped product links it. So it is OFF by default, and every `release.yml` job still passes it ON for
-  the pack's own build once a release ships one (a release links no Mesen, so today it compiles none:
-  `RETROPLUG_DEV_PACKS=OFF`, above): the dev loop does not pay for it. Toggling it recompiles mesen (8 s with LTO and
-  the default console set, F2 design section 11). A build with it ON that seems to stall on every link is that link-time
-  codegen, not a stale-dependency bug (`[NN%] Built target mesen` prints whether or not it did work); the `-Wodr` and
-  `emu2413.cpp` warnings that link-time codegen raised at every link are silenced by a `-w` that
-  `packages/mesen/deps/mesen/CMakeLists.txt` puts on the consumers' link line under LTO (GNU/Clang), since the per-TU
-  `-w` cannot reach it.
+  the dev loop and on in a release's pack build.** It buys about 10% on the NES core (Cortex-A53: xRT 0.83 -> 0.92), but
+  it makes every mesen object LTO bitcode, so each binary linking the static library re-runs codegen over its 288
+  objects (426 with `MESEN_ENABLE_SNES` / `-PCE` / `-WS` all on) at every link: the Mesen pack's module, the `dev`
+  list's test binaries (the render host among them) and the opt-in Node addon; no shipped product links it. So it is OFF
+  by default, and every `release.yml` job still passes it ON for the pack's own build once a release ships one (a
+  release links no Mesen, so today it compiles none: `RETROPLUG_DEV_PACKS=OFF`, above): the dev loop does not pay for
+  it. Toggling it recompiles mesen (8 s with LTO and the default console set, F2 design section 11). A build with it ON
+  that seems to stall on every link is that link-time codegen, not a stale-dependency bug (`[NN%] Built target mesen`
+  prints whether or not it did work); the `-Wodr` and `emu2413.cpp` warnings that link-time codegen raised at every link
+  are silenced by a `-w` that `packages/mesen/deps/mesen/CMakeLists.txt` puts on the consumers' link line under LTO
+  (GNU/Clang), since the per-TU `-w` cannot reach it.
 - **The Windows build is `/W4 /WX` on RetroPlug's OWN targets.**
   [packages/native/cmake/warnings.cmake](../packages/native/cmake/warnings.cmake), included at the end of
   [packages/native/CMakeLists.txt](../packages/native/CMakeLists.txt), puts it on the `_rp_werror_targets` list; the

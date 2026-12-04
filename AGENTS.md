@@ -24,8 +24,8 @@ topic, and a line here links to it. Keep it under 200 lines; a new rule cuts or 
   entry, never a tick left in place ([spec/07](spec/07-remaining-work.md)).
 - **Clone `--recursive`** (`deps/dpf.js` is a nested submodule), and after a fresh checkout also run `pnpm install` in
   `deps/dpf.js/deps/lv_binding_js`, or the UI bundle cannot resolve `react`
-  ([the dpf.js seam](spec/06-build-test.md#the-dpfjs-seam)). Don't bump a submodule pointer (in either repo) without
-  checking: they are managed deliberately.
+  ([the dpf.js seam](spec/06-build-test.md#the-dpfjs-seam)). Don't bump a submodule pointer (in any of these repos)
+  without checking: they are managed deliberately.
 - **`deps/sameboy` is dirty after a configure, and that is EXPECTED**: the configure applies RetroPlug's tracked
   patches. Never reset / stash / commit it, and never bump its pointer to absorb it; a bump that breaks a patch fails
   the configure, and the fix is regenerating the patch ([Build gotchas](spec/06-build-test.md#build-gotchas)).

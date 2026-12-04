@@ -967,18 +967,19 @@ bound makes it unreachable; a debug build asserts). The ring grows only, keeping
 its block size through `setMaxBlockFrames` never loses a queued frame. The NES's per-channel tap rings
 (`NesSoundMixer::_streamBuf`, one a stream) and its blips are sized and made with the same reserve.
 
-Mesen's core is in the Mesen repo, mounted at `packages/mesen` as a submodule, under `deps/mesen`; RetroPlug's edits to it
-are commits there, each marked `// RetroPlug:`. One matters to parallel cores: `Utilities/SimpleLock.{h,cpp}`
-keeps its holder thread id and re-entrancy count as relaxed atomics, because `MessageManager`'s process-wide lock is
-taken by every core build and a render builds cores on pool workers beside the live engine's; ThreadSanitizer found the
+Mesen's core is in the Mesen repo, mounted at `packages/mesen` as a submodule, under `deps/mesen`; RetroPlug's edits to
+it are commits there, each marked `// RetroPlug:`. One matters to parallel cores: `Utilities/SimpleLock.{h,cpp}` keeps
+its holder thread id and re-entrancy count as relaxed atomics, because `MessageManager`'s process-wide lock is taken by
+every core build and a render builds cores on pool workers beside the live engine's; ThreadSanitizer found the
 plain-integer read racing (a count changes by a relaxed load and store, never a locked read-modify-write, and the ids
 are asserted lock-free). The other batch is the per-console compile-out (`packages/mesen/deps/mesen/CMakeLists.txt`,
 [docs/modular-graph-phase-f2-design.md](../docs/modular-graph-phase-f2-design.md) section 4): `MESEN_ENABLE_SNES` (the
 Super Nintendo and the Game Boy, which Super Game Boy couples), `-PCE` and `-WS` are ON as upstream builds them and OFF
-in the package's cache defaults, each dropping its `Core/<Dir>/` units and its CPUs' evaluators and guarding the call sites
-into them; NES, GBA and SMS are always built, and 288 of the 426 translation units remain. Built back in, the consoles
-RetroPlug does not run (PCE, SNES, WS) and Mesen's own Game Boy (`GbPpu`) still copy a frame's controller snapshot once
-more per emulated frame, through `RenderedFrame`'s by-value constructor; the NES, GBA and SMS refill a member instead.
+in the package's cache defaults, each dropping its `Core/<Dir>/` units and its CPUs' evaluators and guarding the call
+sites into them; NES, GBA and SMS are always built, and 288 of the 426 translation units remain. Built back in, the
+consoles RetroPlug does not run (PCE, SNES, WS) and Mesen's own Game Boy (`GbPpu`) still copy a frame's controller
+snapshot once more per emulated frame, through `RenderedFrame`'s by-value constructor; the NES, GBA and SMS refill a
+member instead.
 
 ## `ScriptHost` + `ScriptCompiler`: the script-node runtime
 

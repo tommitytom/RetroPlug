@@ -13,8 +13,9 @@ adds a project to RetroPlug without a pull request into this repo. The work is s
 and build:
 
 1. **Loading packs at run time** (this design): the pack format, the loader on every host, live registries.
-2. **Mesen moves out** (built: [plan](downloadable-packs-part2b-plan.md)) to its own repo (`RetroPlug-mesen`); this repo's Mesen tests go with it, its own tests move to
-   SameBoy, and the web build bakes Mesen in.
+2. **Mesen moves out** to its own repo (`RetroPlug-mesen`), mounted here as a submodule. Built
+   ([2a's plan](downloadable-packs-part2a-plan.md), [2b's plan](downloadable-packs-part2b-plan.md)); its tests stay here
+   until part 3, and the web build bakes Mesen in from the submodule at its merge.
 3. **The pack SDK and template**: what an outside repo builds against, and a GitHub Actions matrix (Linux, macOS signed
    and notarized, Windows) that tests through `retroplug-cli`.
 4. **The index and the installer**: a signed index repo, download, verify and install, `retroplug-cli pack install
