@@ -129,9 +129,11 @@ self_test() {
     # c1: the code's earlier home, beside a file that is not Mesen's
     put packages/native/src/system/mesen/A.cpp a1; put other/x.txt x1
     commit c1
-    # c2: the core arrives and the code changes (a subject that git's trailer tool would reformat)
+    # c2: the core arrives and the code changes; its body ends in trailer-shaped lines that git's trailer tool would
+    # reflow
     put packages/native/src/system/mesen/A.cpp a2; put deps/mesen/Core/B.cpp b1
-    commit "sdl:smoke c2"
+    printf 'sdl:smoke c2\n\nVerified: x\nsdl:smoke y\n' >"$t/c2.msg"
+    git add -A; git commit -q -F "$t/c2.msg"; local c2sha; c2sha="$(git rev-parse HEAD)"
     # c3: the package exists while the old folder still does: the package's copy must win
     put packages/mesen/native/src/system/mesen/A.cpp new; put packages/mesen/package.json '{}'
     commit c3
@@ -166,7 +168,10 @@ self_test() {
     local only; only="$(git ls-tree -r --name-only "$(at c1)" | tr "\n" " ")"
     check "nothing else came across"   "$only" "native/src/system/mesen/A.cpp "
     check "every commit has a trailer" "$(git log --format=%B main | grep -c '^RetroPlug-commit: [0-9a-f]\{40\}$')" 7
-    check "messages kept byte for byte" "$(git log -1 --format=%s "$(at 'sdl:smoke c2')")" "sdl:smoke c2"
+    { cat "$t/c2.msg"; printf '\nRetroPlug-commit: %s\n' "$c2sha"; } >"$t/want.msg"
+    git cat-file commit "$(at 'sdl:smoke c2')" | sed '1,/^$/d' >"$t/got.msg"
+    # the trailing x keeps $(...) from stripping the final newline, so the bytes compare exactly
+    check "messages kept byte for byte" "$(cat "$t/got.msg"; echo x)" "$(cat "$t/want.msg"; echo x)"
     check "the empty merge is gone"    "$(git log --format=%s main | grep -c '^m1$\|^s1$')" 0
     check "only the real merge stays"  "$(git log --merges --format=%s main | tr '\n' ' ')" "m2 "
     check "the real merge has 2 parents" "$(git log --merges --format=%P main | wc -w | tr -d ' ')" 2
@@ -198,7 +203,7 @@ self_test() {
         check "a quoted path is refused ($n)" "$qok" refused
     done
 
-    # a repo with a tag, or a remote, or a second branch is refused before anything runs
+    # a repo with a tag, a remote or a second branch is refused before anything runs
     new_repo "$t/t"
     ( cd "$t/t"; put packages/mesen/a.txt a; commit t1; git tag v1 )
     local trc=0; "$self" "$t/t" main >/dev/null 2>&1 || trc=$?
@@ -207,6 +212,12 @@ self_test() {
     git -C "$t/t" remote add origin "$t/g"
     trc=0; "$self" "$t/t" main >/dev/null 2>&1 || trc=$?
     check "a repo with a remote is refused" "$([ "$trc" -ne 0 ] && echo refused)" refused
+    git -C "$t/t" remote remove origin
+    git -C "$t/t" branch side
+    local tbefore; tbefore="$(git -C "$t/t" rev-parse main)"
+    trc=0; "$self" "$t/t" main >/dev/null 2>&1 || trc=$?
+    check "a repo with a second branch is refused" "$([ "$trc" -ne 0 ] && echo refused)" refused
+    check "the refused branch repo is unchanged" "$(git -C "$t/t" rev-parse main)" "$tbefore"
     return "$fail"
 }
 
