@@ -16,12 +16,13 @@ and test path that names `packages/mesen` is unchanged, and the build is byte fo
     place.
   - The whole suite and CI prove this commit before anything leaves the repo.
 - **The cut is a mechanical rewrite of a scratch clone.**
-  - `tools/mesen-history-filter.sh` runs `git filter-branch` with an index filter. It maps four prefixes to the Mesen
+  - `tools/mesen-history-filter.sh` runs `git filter-branch` with an index filter. It maps three prefixes to the Mesen
     repo's layout:
     - `packages/mesen/` to the root;
     - `deps/mesen/` to itself;
-    - `packages/native/src/system/mesen/` and `src/system/mesen/` (the code's two earlier homes) to
-      `native/src/system/mesen/`.
+    - `packages/native/src/system/mesen/` (the code's earlier home) to `native/src/system/mesen/`.
+  - A parent filter drops a merge parent that is an ancestor of another, so a merge whose side touched no Mesen file
+    does not survive as an empty merge.
   - Every rewritten commit gets a `RetroPlug-commit: <sha>` trailer.
   - The result's tree must equal RetroPlug's `packages/mesen` tree exactly.
 - **The swap.** RetroPlug removes `packages/mesen` from its index and adds the scratch repo back at the same path as a
@@ -90,8 +91,8 @@ staged beside the binary. It was pushed at `4a0a4b4a6`, and CI run 47250300663 c
 - **CI** (`build.yml`, `release.yml`): `submodules: false`, then `git submodule update --init --recursive` after
   rewriting `git@github.com:` to HTTPS.
 - **Path history of the package code:**
-  - `src/system/mesen/` (the old root layout).
-  - Then `packages/native/src/system/mesen/` (339 path-commits).
+  - `packages/native/src/system/mesen/` (339 path-commits), from the squashed v0.7.2 import (`f54ca10bc`). The
+    older `src/system/mesen/` exists only on branches that predate it (arch/rework, feature1-4).
   - Then `packages/mesen/native/src/system/mesen/`, from `827d5b295` (2026-11-08), which also deletes the old folder,
     so no tree holds both.
   - `packages/mesen/` itself dates from `06b71f539` (2026-11-07).
@@ -112,11 +113,12 @@ staged beside the binary. It was pushed at `4a0a4b4a6`, and CI run 47250300663 c
      `deps/mesen`.
 2. **The binary dir stays `build/deps/mesen`.** `add_subdirectory(<../deps/mesen> ${CMAKE_BINARY_DIR}/deps/mesen)`
    leaves `libmesen.a` where `build-mesen-all-consoles.sh` and every existing build tree expect it.
-3. **The filter maps the code's two earlier homes too.**
-   - The design names two paths, but the systems' blame mostly lives in `packages/native/src/system/mesen/` and
-     `src/system/mesen/`. Those folders held only Mesen code.
+3. **The filter maps the code's earlier home too.**
+   - The design names two paths, but the systems' blame mostly lives in `packages/native/src/system/mesen/`, which
+     held only Mesen code. (The older `src/system/mesen/` is not in this branch's history: the code arrived at
+     `packages/native/` in one squashed commit, v0.7.2 `f54ca10bc`, where the published history starts.)
    - When one tree holds two prefixes that map to the same path, the newer layout wins:
-     `packages/mesen/` > `deps/mesen/` > `packages/native/src/system/mesen/` > `src/system/mesen/`.
+     `packages/mesen/` > `deps/mesen/` > `packages/native/src/system/mesen/`.
    - Other code that moved into the package (its tests, its TS halves) keeps blame only from 2026-11-07. Mapping each
      moved file is more than blame is worth.
 4. **Every rewritten commit carries `RetroPlug-commit: <original sha>`**, and an empty commit after the cut names the
@@ -386,6 +388,9 @@ that checkout.
 ```
 
 - [ ] **Step 6: `tools/mesen-history-filter.sh`.** Create it executable (`chmod +x`), with exactly this content:
+  (The review of this task hardened the committed script beyond this snippet: a parent filter that drops empty merges,
+  a byte-for-byte message filter, a refusal of any ref but the branch or any remote, a refusal of the swapped gitlink,
+  and the `src/system/mesen/` mapping removed. The committed `tools/mesen-history-filter.sh` is the reference.)
 
 ```bash
 #!/usr/bin/env bash
@@ -557,7 +562,7 @@ gh workflow run build.yml --ref feature/modularize
 
 ```bash
 mkdir -p .superpowers/part2b
-git clone --no-local --single-branch --branch feature/modularize "$PWD" .superpowers/part2b/mesen-cut
+git clone --no-local --single-branch --no-tags --branch feature/modularize "$PWD" .superpowers/part2b/mesen-cut
 cd .superpowers/part2b/mesen-cut && test "$(git rev-parse HEAD)" = "<cut>" && git remote remove origin && cd -
 ```
 
@@ -585,6 +590,9 @@ git log --reverse --format='%ad %s' --date=short -- deps/mesen/Core/NES/NesSound
 git rev-list --count feature/modularize
 git log --format=%B feature/modularize | grep -c '^RetroPlug-commit: [0-9a-f]\{40\}$'
 git ls-tree -r --name-only "$(git rev-list --max-parents=0 feature/modularize | tail -1)" | head -3
+# 4b. No merge whose parent is an ancestor of another (an empty merge), and no ref but the branch.
+git rev-list --merges feature/modularize | while read m; do set -- $(git rev-list --parents -1 "$m"); git merge-base --is-ancestor "$2" "$3" && echo "empty merge $m"; git merge-base --is-ancestor "$3" "$2" && echo "empty merge $m"; done; true
+git for-each-ref --format='%(refname)' | grep -v "^refs/heads/feature/modularize$|^refs/original/"
 # 5. No blob GitHub refuses (over 100 MB), and the repo's size.
 git rev-list --objects feature/modularize | git cat-file --batch-check='%(objectsize) %(rest)' | sort -n | tail -3
 git for-each-ref --format='%(refname)' refs/original | xargs -r -n1 git update-ref -d
@@ -597,6 +605,7 @@ cd -
   - Check 2 lists exactly the names shown.
   - Check 3's dates are before 2026-11-07.
   - Check 4's two counts are equal, and the root commit lists files.
+  - Check 4b prints nothing.
   - Check 5's largest object is under 100 MB.
 
   If any check fails, STOP and report: do not hand-edit the rewritten history.
@@ -781,9 +790,9 @@ gh workflow run build.yml --ref feature/modularize
 
 ## Design questions this plan found
 
-1. **The two earlier homes.** The design names `packages/mesen/` and `deps/mesen/`. This plan also maps
-   `packages/native/src/system/mesen/` and `src/system/mesen/`, so the systems' blame survives (decision 3). Without
-   them, every system file's history starts on 2026-11-07.
+1. **The earlier home.** The design names `packages/mesen/` and `deps/mesen/`. This plan also maps
+   `packages/native/src/system/mesen/`, so the systems' blame survives (decision 3). Without
+   it, every system file's history starts on 2026-11-07.
 2. **Links into the submodule.**
    - spec/ links into `packages/mesen/deps/mesen/...` resolve in a checkout, but not on GitHub's web view.
    - The alternative is absolute URLs pinned to a Mesen commit, which go stale with every pointer bump.
