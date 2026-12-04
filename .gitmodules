@@ -25,3 +25,7 @@
 	path = deps/portaudio
 	url = https://github.com/tommitytom/portaudio.git
 	branch = pipewire
+[submodule "packages/mesen"]
+	path = packages/mesen
+	url = https://github.com/tommitytom/RetroPlug-mesen.git
+	branch = main
