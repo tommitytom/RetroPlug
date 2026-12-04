@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Builds Mesen with every console it emulates switched ON (MESEN_ENABLE_SNES / -PCE / -WS), which is upstream Mesen's
-# own default and the one configuration RetroPlug's root CMakeLists turns off, and builds the OFF side a second way that
-# catches a missed guard: at -O0 with the options OFF. The per-console compile-out is two-way, and the guards around a
-# compiled-out console rot unnoticed if only the OFF Release build is ever compiled.
+# own default and the one configuration RetroPlug's Mesen package (packages/mesen/native/CMakeLists.txt) turns off, and
+# builds the OFF side a second way that catches a missed guard: at -O0 with the options OFF. The per-console compile-out
+# is two-way, and the guards around a compiled-out console rot unnoticed if only the OFF Release build is ever compiled.
 #
 #   tools/build-mesen-all-consoles.sh [build dir]    # every console ON, Release (default build-mesen-all)
 #   tools/build-mesen-all-consoles.sh --off [dir]    # every console OFF, Debug (-O0), default build-mesen-all-off
 #
-# The ON run configures a build directory of its own (the root's cache defaults are OFF, and this passes the three -D
-# options through), builds the `mesen` library and the Mesen pack, and asserts each of the four consoles' symbols is in
-# the pack's module (the CLI links no Mesen). Release, because that is what ships: the proof is that the ON side's
-# guards hold where the drop is real.
+# The ON run configures a build directory of its own (the package's cache defaults
+# (packages/mesen/native/CMakeLists.txt) are OFF, and this passes the three -D options through), builds the `mesen`
+# library and the Mesen pack, and asserts each of the four consoles' symbols is in the pack's module (the CLI links no
+# Mesen). Release, because that is what ships: the proof is that the ON side's guards hold where the drop is real.
 #
 # The OFF run configures its own directory as Debug and builds the `mesen` library alone. At -O0 a switch over a
 # template parameter emits every arm instead of folding the unreachable ones away, so a call into a compiled-out console

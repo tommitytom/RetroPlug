@@ -42,10 +42,10 @@ current source: `tools/sync-cli-to-bliptoaster.sh [dest]` (rebuilds `retroplug-c
 
 - Port the consumer's repro to whatever's cheapest to iterate on: a `retroplug-cli` session, a `render`, a
   `test-native` test, or a C++ Catch2 unit test.
-- **Instrument the native side.** Env-gated `fprintf(stderr, …)` traces are the workhorse — grep for
-  existing ones (e.g. `RP_FIFO_TRACE`). For a one-off, add a temporary trace to the relevant Mesen/host
-  source and **revert it after** (`packages/mesen/deps/mesen` is vendored/tracked; `deps/sameboy` is patched-at-configure,
-  so its dirty tree is EXPECTED — never reset/commit it).
+- **Instrument the native side.** Env-gated `fprintf(stderr, …)` traces are the workhorse - grep for existing ones
+  (e.g. `RP_FIFO_TRACE`). For a one-off, add a temporary trace to the relevant Mesen/host source and **revert it after**
+  (`packages/mesen/deps/mesen` is vendored/tracked; `deps/sameboy` is patched-at-configure, so its dirty tree is
+  EXPECTED - never reset/commit it).
 - **Use the debug RPCs** from a session to see decoded state: `getApuState` / `getExpansionAudioState` /
   `drainEvents` (poll during render) / `readCpu` + `loadLabels` / the 6502 debugger + profiler.
 
@@ -101,7 +101,8 @@ core/integration (verify against the chip spec, then fix here).
 ## RetroPlug gotchas
 
 - `deps/sameboy` dirty tree is EXPECTED (patched at configure) — never reset/stash/commit it or bump its pointer.
-- `packages/mesen/deps/mesen` is vendored/tracked — edit directly; revert any temporary instrumentation before committing.
+- `packages/mesen/deps/mesen` is vendored/tracked - edit directly; revert any temporary instrumentation before
+  committing.
 - Don't `rm -rf build` to "fix" CMake — the configured `build/` is load-bearing.
 - Never commit derived artifacts (the embedded `*bundle_data.c`).
 - The consumer's synced `bin/retroplug-cli` lags this repo — always reproduce on current source.

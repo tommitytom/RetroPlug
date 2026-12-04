@@ -51,7 +51,7 @@ codec, persistence, tests) and a good template to pattern-match against.
 
 ## Subsystem map (where things live, what they own)
 
-- **Emulator cores + systems** — `packages/mesen/deps/mesen` (NES), `deps/sameboy` (GB); wrapped by
+- **Emulator cores + systems** - `packages/mesen/deps/mesen` (NES), `deps/sameboy` (GB); wrapped by
   `packages/native/src/system/{mesen,sameboy}/` (`SystemBase`, per-console system + roles). New emulator
   behavior for a console feature lives here.
 - **Audio / DSP** — `packages/native/src/host/{engine,dsp}/` (`Engine::processBlock`, per-system /
@@ -94,8 +94,8 @@ codec, persistence, tests) and a good template to pattern-match against.
 - **New per-system audio/MIDI behavior** → a role in its package's `ts/app.ts` (the `app` manifest member) + any
   role-config, and its protocol script node in that package's `ts/protocol.ts` (the `protocol` member: its type,
   span label and kind), wired in `graph/protocolNodes.ts`. spec/04.
-- **New emulator behavior** → the vendored core (edit `packages/mesen/deps/mesen` directly; `deps/sameboy` via its tracked
-  patch) + the wrapping system. Revert temporary instrumentation.
+- **New emulator behavior** → the vendored core (edit `packages/mesen/deps/mesen` directly; `deps/sameboy` via its
+  tracked patch) + the wrapping system. Revert temporary instrumentation.
 - **New persisted state** → the TS persistence layer + a `migrate.ts` step if the change is breaking. spec/05.
 - **New render / output mode** → `packages/retroplug/src/render/` + the `RenderHost`. spec/10 / spec/11.
 
@@ -116,8 +116,8 @@ sanitizers) and add a regression test. If the feature adds a consumer-facing cap
   `cmake --build build --target retroplug-cli -j$(nproc)`. A throwaway script proves nothing twice;
   a subcommand is reviewable, reusable and shares the repo's DSP helpers with the tests.
 
-- `deps/sameboy`'s dirty tree is expected (patched at configure); `packages/mesen/deps/mesen` is vendored — edit directly
-  and revert instrumentation.
+- `deps/sameboy`'s dirty tree is expected (patched at configure); `packages/mesen/deps/mesen` is vendored - edit
+  directly and revert instrumentation.
 - The CLI SDK surface (`cli/sdk-types.d.ts`) is hand-maintained and can lag `realBackend` — add missing
   methods when a consumer needs them. `cli/sdkSurfaceCheck.ts` compiles a sample consumer against that
   declaration file (through the same `retroplug-cli` `paths` entry a consumer uses), so drift is a

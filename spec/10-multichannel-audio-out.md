@@ -47,11 +47,12 @@ The verified crux facts:
   band-limited, NR51-panned + NR50-scaled `GB_sample_t channel_output` (via `band_limited_read`) and
   then does `output.left/right += channel_output.left/right`. The four discarded `channel_output`
   summands **are** the eight requested outputs, and they provably re-sum to `output`.
-- **Mesen `NesSoundMixer::GetOutputVolume`** ([NesSoundMixer.cpp:179-191](../packages/mesen/deps/mesen/Core/NES/NesSoundMixer.cpp))
-  computes `squareVolume = f(Square1 + Square2)` and `tndVolume = g(DMC + 2.75·Triangle + 1.85·Noise)`
-  as two **non-linear-DAC** terms, then adds the six expansion terms linearly and casts to `int16`.
-  Those two terms are exactly the two 2A03 output pins the hardware "stereo mod" taps; the non-linear
-  DACs over *group* sums are why the five individual channels **cannot** be linearly summed back.
+- **Mesen `NesSoundMixer::GetOutputVolume`**
+  ([NesSoundMixer.cpp:179-191](../packages/mesen/deps/mesen/Core/NES/NesSoundMixer.cpp)) computes
+  `squareVolume = f(Square1 + Square2)` and `tndVolume = g(DMC + 2.75·Triangle + 1.85·Noise)` as two
+  **non-linear-DAC** terms, then adds the six expansion terms linearly and casts to `int16`. Those two terms are exactly
+  the two 2A03 output pins the hardware "stereo mod" taps; the non-linear DACs over *group* sums are why the five
+  individual channels **cannot** be linearly summed back.
 
 ## 1. The one host seam (shared by plugin and CLI)
 
@@ -157,16 +158,15 @@ different reason: it makes SameBoy's process-wide statics (the power-on random s
 
 ## 3. NES design (Mesen) — secondary, CLI-first
 
-There is no public per-channel audio getter (the per-channel arrays, `GetChannelOutput`, and
-`EndFrame` are private, and the audio device only receives the post-mix stereo). A **small
-`NesSoundMixer` edit** is required for any faithful single-pass tap. The data is already separable:
-every channel funnels signed deltas keyed by `AudioChannel` ([NesTypes.h:449](../packages/mesen/deps/mesen/Core/NES/NesTypes.h))
-into `AddDelta`; the edit emits extra per-**stream** blip buffers alongside the existing mix. Each
-exposed stream needs its **own** `{ blip buffer, previous-output accumulator, blip_end_frame }`
-(`EndFrame` tracks a single one today), reset each frame, all band-limiting at the same fixed rate so
-they stay phase/rate-aligned with the mix. It stays behind a flag; the default mixed output is
-untouched. Mod-free fallback = N-pass solo via the public `NesConfig.ChannelVolumes[]` (Nx cost, still
-non-summing, offline-only) — recommend the edit instead.
+There is no public per-channel audio getter (the per-channel arrays, `GetChannelOutput`, and `EndFrame` are private, and
+the audio device only receives the post-mix stereo). A **small `NesSoundMixer` edit** is required for any faithful
+single-pass tap. The data is already separable: every channel funnels signed deltas keyed by `AudioChannel`
+([NesTypes.h:449](../packages/mesen/deps/mesen/Core/NES/NesTypes.h)) into `AddDelta`; the edit emits extra
+per-**stream** blip buffers alongside the existing mix. Each exposed stream needs its **own**
+`{ blip buffer, previous-output accumulator, blip_end_frame }` (`EndFrame` tracks a single one today), reset each frame,
+all band-limiting at the same fixed rate so they stay phase/rate-aligned with the mix. It stays behind a flag; the
+default mixed output is untouched. Mod-free fallback = N-pass solo via the public `NesConfig.ChannelVolumes[]` (Nx cost,
+still non-summing, offline-only): recommend the edit instead.
 
 NES was **CLI-only in v1** — five mono streams cannot map onto four *stereo* pairs without more than 8
 compile-time ports. **Now shipped in the plugin too** via the mono-lane packing that was the deferred
@@ -200,16 +200,16 @@ Output every channel on its own mono stream:
   These are honest **pre-DAC linear levels** and are labelled **"does not sum"** (the non-linear DACs
   over group sums mean channels sharing a pin cross-compress — a loud DMC ducks triangle/noise; SMB
   exploits this). Good for isolation/analysis, not a bit-exact decomposition.
-- **Each individual expansion sub-channel (decision — "a lot for VRC7 but that's ok").** Mesen's
-  `AudioChannel` enum is **per-chip** (`VRC6`, `VRC7`, … are single entries), so the individual
-  expansion voices (VRC6 = 2 pulse + 1 saw; VRC7 = 6 FM; N163 = up to 8; MMC5 = 2 square + PCM; FDS = 1;
-  S5B = 3) live *inside* the mapper audio classes ([Vrc6Pulse.h](../packages/mesen/deps/mesen/Core/NES/Mappers/Audio/Vrc6Pulse.h) /
-  [Vrc6Saw.h](../packages/mesen/deps/mesen/Core/NES/Mappers/Audio/Vrc6Saw.h) / [Vrc7Audio.h](../packages/mesen/deps/mesen/Core/NES/Mappers/Audio/Vrc7Audio.h) /
-  …), before they sum into the chip's `AudioChannel` delta. Multiple-mono mode therefore requires a
-  **per-mapper audio tap** (deeper than the mixer edit) to surface each sub-channel. This is the
-  higher-effort part of the NES work; because it is CLI-only, an arbitrary channel count (e.g. 5 + 6 =
-  11 for a VRC7 ROM) is fine — the exact tap point per expansion chip is worked out at implementation
-  time. EPSM is a separate `NesConfig.EpsmVolume` path outside the `AudioChannel` enum (open decision).
+- **Each individual expansion sub-channel (decision: "a lot for VRC7 but that's ok").** Mesen's `AudioChannel` enum
+  is **per-chip** (`VRC6`, `VRC7`, … are single entries), so the individual expansion voices (VRC6 = 2 pulse + 1 saw;
+  VRC7 = 6 FM; N163 = up to 8; MMC5 = 2 square + PCM; FDS = 1; S5B = 3) live *inside* the mapper audio classes
+  ([Vrc6Pulse.h](../packages/mesen/deps/mesen/Core/NES/Mappers/Audio/Vrc6Pulse.h) /
+  [Vrc6Saw.h](../packages/mesen/deps/mesen/Core/NES/Mappers/Audio/Vrc6Saw.h) /
+  [Vrc7Audio.h](../packages/mesen/deps/mesen/Core/NES/Mappers/Audio/Vrc7Audio.h) / …), before they sum into the chip's
+  `AudioChannel` delta. Multiple-mono mode therefore requires a **per-mapper audio tap** (deeper than the mixer edit) to
+  surface each sub-channel. This is the higher-effort part of the NES work; because it is CLI-only, an arbitrary channel
+  count (e.g. 5 + 6 = 11 for a VRC7 ROM) is fine; the exact tap point per expansion chip is worked out at
+  implementation time. EPSM is a separate `NesConfig.EpsmVolume` path outside the `AudioChannel` enum (open decision).
 
 ## 4. Plugin output option
 

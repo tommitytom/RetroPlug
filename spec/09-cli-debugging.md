@@ -185,12 +185,12 @@ the shipped debug RPCs (§5) + `Timeline.at` + the TAP harness now provide.
 The whole thing rides Mesen's own debugger, which is compiled into the Mesen pack's module, so a host has it when the
 pack is loaded (the CLI loads it from beside its binary, [14](14-hosts-harnesses.md#hosts-and-harnesses)):
 
-- **The whole debugger is compiled in.** [packages/mesen/deps/mesen/CMakeLists.txt](../packages/mesen/deps/mesen/CMakeLists.txt) builds
-  the `mesen` static lib by a recursive glob of `Core/*.cpp` (+ `Utilities/`) with **no
-  debugger exclusions**. That pulls in the entire `Core/Debugger/` subtree - `Debugger`, `Breakpoint` /
-  `BreakpointManager`, `ExpressionEvaluator`, `MemoryDumper`, `TraceLogger`, `CallstackManager`,
-  `Profiler`, `LabelManager`, `EventManager` - whose cases for a console the build compiles out
-  (`MESEN_ENABLE_SNES` / `-PCE` / `-WS`) are guarded with the rest of that console.
+- **The whole debugger is compiled in.**
+  [packages/mesen/deps/mesen/CMakeLists.txt](../packages/mesen/deps/mesen/CMakeLists.txt) builds the `mesen` static lib
+  by a recursive glob of `Core/*.cpp` (+ `Utilities/`) with **no debugger exclusions**. That pulls in the entire
+  `Core/Debugger/` subtree - `Debugger`, `Breakpoint` / `BreakpointManager`, `ExpressionEvaluator`, `MemoryDumper`,
+  `TraceLogger`, `CallstackManager`, `Profiler`, `LabelManager`, `EventManager` - whose cases for a console the build
+  compiles out (`MESEN_ENABLE_SNES` / `-PCE` / `-WS`) are guarded with the rest of that console.
 - **It is linked into the Mesen pack.** The `mesen` package
   ([packages/mesen/native/CMakeLists.txt](../packages/mesen/native/CMakeLists.txt)) compiles
   [MesenNesSystem.cpp](../packages/mesen/native/src/system/mesen/MesenNesSystem.cpp) +
@@ -289,7 +289,7 @@ test("n8-midi: ch1 note → pulse1 at pitch; pulse2 silent", () => {
 
 ## 7. Caveats & gotchas
 
-- **Patched vendor tree.** `packages/mesen/deps/mesen` is **not** pristine upstream — the single-threaded break model
+- **Patched vendor tree.** `packages/mesen/deps/mesen` is **not** pristine upstream - the single-threaded break model
   (`Debugger` `_lastBreak`/`GetLastBreakEvent`/`ResumeFromBreak`; `SleepUntilResume` *returns* instead of
   blocking) and the `Breakpoint::Create` factory were added for this headless harness. A Mesen bump **must
   re-apply** them or breakpoints/stepping break.

@@ -1395,11 +1395,11 @@ node packages/retroplug/scripts/run-native-tests.mjs dsp-lifecycle
   `cmake/patches/reflectcpp-msvc-auto-decltype.patch` to the CPM checkout (`reflectcpp_SOURCE_DIR`) the way the SameBoy
   patches are (idempotent); it rewrites `invoke_result_t<decltype(auto_fn<...>), A>` aliases to `decltype(fn(declval))`.
   A pin bump in rpcpp that breaks it fails the configure: regenerate the patch.
-- **`packages/mesen/deps/mesen` is vendored, and its fixes are marked.** The tree is SourMesen/Mesen2 at `b9fa69d` with no `.git`
-  of its own, so a fix is a plain source change carrying a `RetroPlug:` comment (`//`, or `/* */` where the file is
-  C-style): 46 files carry one (`grep -rl RetroPlug: packages/mesen/deps/mesen`). An upstream merge re-applies them over the new
-  snapshot and then runs both modes of `tools/build-mesen-all-consoles.sh`; `--off` is the one that catches a guard
-  the merge dropped, since a Release link folds the arm away.
+- **`packages/mesen/deps/mesen` is vendored, and its fixes are marked.** The tree is SourMesen/Mesen2 at `b9fa69d` with
+  no `.git` of its own, so a fix is a plain source change carrying a `RetroPlug:` comment (`//`, or `/* */` where the
+  file is C-style): 46 files carry one (`grep -rl RetroPlug: packages/mesen/deps/mesen`). An upstream merge re-applies
+  them over the new snapshot and then runs both modes of `tools/build-mesen-all-consoles.sh`; `--off` is the one that
+  catches a guard the merge dropped, since a Release link folds the arm away.
 - **The consoles RetroPlug never runs are compiled out** (the `mesen` row of [the targets](#cmake-targets)). The call
   sites into a dropped console are guarded `#if MESEN_ENABLE_*` with a `// RetroPlug:` marker. A `case` whose console
   is off is gone from its switch, unreachable because a dropped console cannot be constructed; a switch that had a
@@ -1418,16 +1418,18 @@ node packages/retroplug/scripts/run-native-tests.mjs dsp-lifecycle
   `dist/`. A pack's own licence is a `LICENSE` file in its package folder (`packages/mesen/LICENSE`, the GPLv3 text),
   which `retroplug_pack()` copies into the pack. Windows cannot replace a pack DLL a running DAW or test holds, so a
   rebuild's staging fails while one is open.
-- **Mesen LTO is opt-in (`-DRETROPLUG_MESEN_LTO=ON`), off in the dev loop and on in a release's pack build.** It buys about 10% on the NES core (Cortex-A53: xRT 0.83 ->
-  0.92), but it makes every mesen object LTO bitcode, so each binary linking the static library re-runs codegen over its
-  288 objects (426 with `MESEN_ENABLE_SNES` / `-PCE` / `-WS` all on) at every link: the Mesen pack's module, the `dev`
-  list's test binaries (the render host among them) and the opt-in Node addon; no shipped product links it. So it is OFF
-  by default, and every `release.yml` job still passes it ON for the pack's own build once a release ships one (a release
-  links no Mesen, so today it compiles none: `RETROPLUG_DEV_PACKS=OFF`, above): the dev loop does not pay for it. Toggling it recompiles mesen (8 s with LTO and the default console set, F2 design section 11). A build with it
-  ON that seems to stall on every link is that link-time codegen, not a stale-dependency bug (`[NN%] Built target mesen`
-  prints whether or not it did work); the `-Wodr` and `emu2413.cpp` warnings that link-time codegen raised at every link
-  are silenced by a `-w` that `packages/mesen/deps/mesen/CMakeLists.txt` puts on the consumers' link line under LTO (GNU/Clang), since
-  the per-TU `-w` cannot reach it.
+- **Mesen LTO is opt-in (`-DRETROPLUG_MESEN_LTO=ON`), off in the dev loop and on in a release's pack build.** It buys
+  about 10% on the NES core (Cortex-A53: xRT 0.83 -> 0.92), but it makes every mesen object LTO bitcode, so each binary
+  linking the static library re-runs codegen over its 288 objects (426 with `MESEN_ENABLE_SNES` / `-PCE` / `-WS` all on)
+  at every link: the Mesen pack's module, the `dev` list's test binaries (the render host among them) and the opt-in
+  Node addon; no shipped product links it. So it is OFF by default, and every `release.yml` job still passes it ON for
+  the pack's own build once a release ships one (a release links no Mesen, so today it compiles none:
+  `RETROPLUG_DEV_PACKS=OFF`, above): the dev loop does not pay for it. Toggling it recompiles mesen (8 s with LTO and
+  the default console set, F2 design section 11). A build with it ON that seems to stall on every link is that link-time
+  codegen, not a stale-dependency bug (`[NN%] Built target mesen` prints whether or not it did work); the `-Wodr` and
+  `emu2413.cpp` warnings that link-time codegen raised at every link are silenced by a `-w` that
+  `packages/mesen/deps/mesen/CMakeLists.txt` puts on the consumers' link line under LTO (GNU/Clang), since the per-TU
+  `-w` cannot reach it.
 - **The Windows build is `/W4 /WX` on RetroPlug's OWN targets.**
   [packages/native/cmake/warnings.cmake](../packages/native/cmake/warnings.cmake), included at the end of
   [packages/native/CMakeLists.txt](../packages/native/CMakeLists.txt), puts it on the `_rp_werror_targets` list; the

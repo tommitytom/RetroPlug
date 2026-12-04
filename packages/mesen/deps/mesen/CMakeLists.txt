@@ -2,7 +2,8 @@
 #
 # We glob every .cpp/.c under the two roots (Core/, Utilities/) plus Lua's and SevenZip's C sources, and drop the
 # consoles RetroPlug never runs through the MESEN_ENABLE_* options below: RetroPlug emulates the NES, the GBA and the
-# SMS/GG, so the root CMakeLists sets the Super Nintendo (with the Game Boy), PC Engine and WonderSwan options OFF.
+# SMS/GG, so the package's CMakeLists (../../native/CMakeLists.txt) sets the Super Nintendo (with the Game Boy),
+# PC Engine and WonderSwan options OFF as cache defaults.
 # An object the linker never pulls would not have cost the build anything, but an archive member IS pulled whole:
 # mesen's consoles reference each other (Super Game Boy, the ST018 coprocessor), so the cut is a compile-out and every
 # console costs its own translation units until it is switched off. The filter's table is the record of what each

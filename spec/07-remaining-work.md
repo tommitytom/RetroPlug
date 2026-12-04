@@ -803,9 +803,9 @@ line.
 - **`MemoryType` stays a closed wire enum, F2's item**, of nine regions
   ([MemoryType.hpp](../packages/system/native/src/system/MemoryType.hpp)): a tenth changes the wire, the debug RPCs and
   the TS mirror together, and it is not a build seam ([F2 design](../docs/modular-graph-phase-f2-design.md) section 10).
-- **One Mesen library for every product**, built with the root's options: a product that wants fewer consoles, or an
-  embedder who wants SNES back, flips a cache variable (`tools/build-mesen-all-consoles.sh` proves the ON build); a
-  library per console set is a later question the compile-out filter's table is written to make cheap ([F2
-  design](../docs/modular-graph-phase-f2-design.md) section 10).
+- **One Mesen library for every product**, built with the package's cache defaults: a product that wants fewer consoles,
+  or an embedder who wants SNES back, flips a cache variable (`tools/build-mesen-all-consoles.sh` proves the ON build);
+  a library per console set is a later question the compile-out filter's table is written to make cheap
+  ([F2 design](../docs/modular-graph-phase-f2-design.md) section 10).
 - **A standing note**: `deferredProject` in [systemsStore.ts](../packages/retroplug/src/systemsStore.ts) is the
   sibling-`.rplg` load-handoff concept, an intentional domain term, not incomplete work.
