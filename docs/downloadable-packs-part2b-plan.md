@@ -592,7 +592,7 @@ git log --format=%B feature/modularize | grep -c '^RetroPlug-commit: [0-9a-f]\{4
 git ls-tree -r --name-only "$(git rev-list --max-parents=0 feature/modularize | tail -1)" | head -3
 # 4b. No merge whose parent is an ancestor of another (an empty merge), and no ref but the branch.
 git rev-list --merges feature/modularize | while read m; do set -- $(git rev-list --parents -1 "$m"); git merge-base --is-ancestor "$2" "$3" && echo "empty merge $m"; git merge-base --is-ancestor "$3" "$2" && echo "empty merge $m"; done; true
-git for-each-ref --format='%(refname)' | grep -v "^refs/heads/feature/modularize$|^refs/original/"
+git for-each-ref --format='%(refname)' | grep -Ev "^refs/heads/feature/modularize$|^refs/original/"
 # 5. No blob GitHub refuses (over 100 MB), and the repo's size.
 git rev-list --objects feature/modularize | git cat-file --batch-check='%(objectsize) %(rest)' | sort -n | tail -3
 git for-each-ref --format='%(refname)' refs/original | xargs -r -n1 git update-ref -d
