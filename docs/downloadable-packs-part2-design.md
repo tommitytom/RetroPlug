@@ -32,6 +32,7 @@ milestones: 2a makes the shipped binaries run without Mesen while its code is st
 | How much of the suite part 2 rehomes | None: every NES and SMS test stays here and runs against the pack, its goldens unchanged; only what cannot build without static Mesen is handled. Tests move with part 3 |
 | The repo's shape | Today's layout: the package at the root, the core under `deps/mesen/`, history carried over |
 | Its visibility | Public, as RetroPlug and RetroPlug-BlastEm are |
+| Its name (2026-12-05) | `RetroPlug-mesen`, not `-mesen2`: the repo is RetroPlug's Mesen pack whatever upstream it builds on, so a later port to MesenCE (likely a fresh one, not a merge of today's edits) is a new version of the same `mesen` pack, not a second pack |
 | How a consumer's CLI (BlipToaster, nesvj) gets Mesen | A `packs/` folder beside the binary, which every host reads |
 
 ## 1. Shipped binaries without Mesen (2a)
@@ -82,7 +83,7 @@ milestones: 2a makes the shipped binaries run without Mesen while its code is st
 
 ## 4. The repo (2b)
 
-- **`tommitytom/RetroPlug-mesen2`, public.** Its root is today's `packages/mesen` (`package.json`, `pack.json`,
+- **`tommitytom/RetroPlug-mesen`, public.** Its root is today's `packages/mesen` (`package.json`, `pack.json`,
   `native/`, `ts/`, `tsconfig.json`, `examples/`) and its `deps/mesen/` is today's `deps/mesen`. The history of both
   paths comes across through `git filter-branch` (an index filter mapping `packages/mesen/` to the root and
   `deps/mesen/` to `deps/mesen/`), so blame survives; the first commit after the cut names the RetroPlug commit it was

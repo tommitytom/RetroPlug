@@ -4,7 +4,7 @@
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Mesen's code (the `packages/mesen` package and the `deps/mesen` core) lives in a public repo of its own,
-`tommitytom/RetroPlug-mesen2`, with its history, and RetroPlug mounts it at `packages/mesen` as a submodule. Every build
+`tommitytom/RetroPlug-mesen`, with its history, and RetroPlug mounts it at `packages/mesen` as a submodule. Every build
 and test path that names `packages/mesen` is unchanged, and the build is byte for byte what it was.
 
 **Architecture:**
@@ -47,7 +47,7 @@ staged beside the binary. It was pushed at `4a0a4b4a6`, and CI run 47250300663 c
 **The user's decisions (2026-12-03), from the design:**
 - The repo keeps today's layout: the package at the root, the core under `deps/mesen/`.
 - History is carried over with `git filter-branch`, so blame survives.
-- The repo is public, named `tommitytom/RetroPlug-mesen2`.
+- The repo is public, named `tommitytom/RetroPlug-mesen`.
 - RetroPlug mounts it at `packages/mesen`, so pnpm's workspace and every path stay as they are.
 - The package's rules (the `RetroPlug:` markers, the merge recipe, `build:mesen-all`'s two modes, LTO) move to its own
   `AGENTS.md`. RetroPlug's `AGENTS.md` keeps one pointer line.
@@ -131,7 +131,7 @@ staged beside the binary. It was pushed at `4a0a4b4a6`, and CI run 47250300663 c
    - They resolve in any recursive checkout, which is where agents and editors read them, and `check-doc-links`
      accepts a target inside a submodule.
    - GitHub's web view does not follow a link into a submodule (design question 2).
-8. **The submodule URL is HTTPS** (`https://github.com/tommitytom/RetroPlug-mesen2.git`), as every other submodule but
+8. **The submodule URL is HTTPS** (`https://github.com/tommitytom/RetroPlug-mesen.git`), as every other submodule but
    `dpf.js` uses. `.gitmodules` says `branch = main`.
 
 ## File structure
@@ -622,8 +622,8 @@ ls -A packages/mesen                     # expect: node_modules (and nothing els
 mv packages/mesen/node_modules .superpowers/part2b/mesen-node_modules
 rmdir packages/mesen
 git clone -q .superpowers/part2b/mesen-cut packages/mesen
-git -C packages/mesen remote set-url origin https://github.com/tommitytom/RetroPlug-mesen2.git
-git submodule add -b main https://github.com/tommitytom/RetroPlug-mesen2.git packages/mesen
+git -C packages/mesen remote set-url origin https://github.com/tommitytom/RetroPlug-mesen.git
+git submodule add -b main https://github.com/tommitytom/RetroPlug-mesen.git packages/mesen
 git submodule absorbgitdirs packages/mesen
 cat .gitmodules | tail -4
 ```
@@ -661,7 +661,7 @@ pnpm test:plugin; echo "rc=$?"
 ```bash
 git add .gitmodules packages/mesen
 git status --short   # only deps/sameboy left
-git commit -m "packages/mesen is its own repo (RetroPlug-mesen2), mounted here as a submodule"
+git commit -m "packages/mesen is its own repo (RetroPlug-mesen), mounted here as a submodule"
 ```
 
 ### Task 5: Docs say it is a submodule
@@ -677,7 +677,7 @@ git commit -m "packages/mesen is its own repo (RetroPlug-mesen2), mounted here a
   - Replace the Mesen marker rule and the Mesen LTO rule with ONE line:
 
 ```markdown
-- **Mesen is the `packages/mesen` submodule (RetroPlug-mesen2)**: its rules (the `RetroPlug:` markers, the upstream merge and `build:mesen-all`'s two modes, LTO) are [its AGENTS.md](packages/mesen/AGENTS.md), and its pointer is bumped like any submodule's ([spec/06](spec/06-build-test.md#build-gotchas)).
+- **Mesen is the `packages/mesen` submodule (RetroPlug-mesen)**: its rules (the `RetroPlug:` markers, the upstream merge and `build:mesen-all`'s two modes, LTO) are [its AGENTS.md](packages/mesen/AGENTS.md), and its pointer is bumped like any submodule's ([spec/06](spec/06-build-test.md#build-gotchas)).
 ```
 
   - The file must stay under 200 lines.
@@ -719,7 +719,7 @@ grep -rn "$(printf "\342\200\224")" AGENTS.md README.md spec .claude/skills | he
 git add AGENTS.md README.md spec/00-overview.md spec/02-native-host.md spec/06-build-test.md spec/07-remaining-work.md \
   spec/09-cli-debugging.md spec/14-hosts-harnesses.md .claude/skills/cli-debug/SKILL.md \
   .claude/skills/feature-dev/SKILL.md docs/downloadable-packs-loading-design.md docs/downloadable-packs-part2-design.md
-git commit -m "docs: Mesen is the RetroPlug-mesen2 submodule, and its rules are its own"
+git commit -m "docs: Mesen is the RetroPlug-mesen submodule, and its rules are its own"
 ```
 
   Add `spec/01-architecture.md` only if Step 4 changed it.
@@ -727,7 +727,7 @@ git commit -m "docs: Mesen is the RetroPlug-mesen2 submodule, and its rules are 
 ### Task 6: Gate B, publish (needs the user)
 
 - [ ] **Step 1: Ask the user.** One question, naming all four actions:
-  1. Create the PUBLIC GitHub repo `tommitytom/RetroPlug-mesen2`.
+  1. Create the PUBLIC GitHub repo `tommitytom/RetroPlug-mesen`.
   2. Push its `main` (the rewritten history and the naming commit).
   3. Push RetroPlug's `feature/modularize` (Tasks 4 and 5).
   4. Run `build.yml`.
@@ -736,7 +736,7 @@ git commit -m "docs: Mesen is the RetroPlug-mesen2 submodule, and its rules are 
 - [ ] **Step 2: Publish the Mesen repo.**
 
 ```bash
-gh repo create tommitytom/RetroPlug-mesen2 --public --description "RetroPlug's Mesen pack: NES, GBA, SMS and Game Gear over Mesen2"
+gh repo create tommitytom/RetroPlug-mesen --public --description "RetroPlug's Mesen pack: NES, GBA, SMS and Game Gear over Mesen2"
 git -C packages/mesen push -u origin main
 git -C packages/mesen ls-remote origin main   # the sha RetroPlug's gitlink names
 git ls-tree HEAD packages/mesen
