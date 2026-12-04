@@ -1,0 +1,7 @@
+# Pin these as text: git's binary-file heuristic can trip on UTF-8 in a comment and hide the real diff.
+*.ts    diff
+*.js    diff
+*.cpp   diff
+*.hpp   diff
+*.h     diff
+*.md    diff
