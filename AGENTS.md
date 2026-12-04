@@ -29,9 +29,9 @@ topic, and a line here links to it. Keep it under 200 lines; a new rule cuts or 
 - **`deps/sameboy` is dirty after a configure, and that is EXPECTED**: the configure applies RetroPlug's tracked
   patches. Never reset / stash / commit it, and never bump its pointer to absorb it; a bump that breaks a patch fails
   the configure, and the fix is regenerating the patch ([Build gotchas](spec/06-build-test.md#build-gotchas)).
-- **Every edit to the vendored `packages/mesen/deps/mesen` carries a `RetroPlug:` marker comment**, and a Mesen merge
-  runs both modes of `tools/build-mesen-all-consoles.sh` (`--off` catches a dropped guard)
-  ([Build gotchas](spec/06-build-test.md#build-gotchas)).
+- **Mesen is the `packages/mesen` submodule (RetroPlug-mesen)**: its rules (the `RetroPlug:` markers, the upstream
+  merge and `build:mesen-all`'s two modes, LTO) are [its AGENTS.md](packages/mesen/AGENTS.md), and its pointer is bumped
+  like any submodule's ([spec/06](spec/06-build-test.md#build-gotchas)).
 - **`deps/mquickjs` is upstream's, unpatched: a fix is a wrapper in `rp_mqjs_engine.c`**, and a pin bump that fails
   the configure's hash guard means regenerating the wrapper, not loosening the guard
   ([The device build](spec/06-build-test.md#the-device-build)).
@@ -43,8 +43,6 @@ topic, and a line here links to it. Keep it under 200 lines; a new rule cuts or 
 - **Windows is `/W4 /WX` on our own targets**: fix our code; suppress by NUMBER, and only what we do not own. CI's
   runner is `windows-2025-vs2026` to match the dev box's MSVC 14.51; keep it there (plain `windows-2025` ships 14.44,
   which disagrees about which warnings exist), so a CI-only warning is fixed, not explained away
-  ([Build gotchas](spec/06-build-test.md#build-gotchas)).
-- **Mesen LTO (`RETROPLUG_MESEN_LTO`) stays off in the dev loop and on in a release's pack build**
   ([Build gotchas](spec/06-build-test.md#build-gotchas)).
 - **No shipped product links a package only the `dev` list carries**: Mesen reaches a shipped binary as a pack
   (`retroplug_check_shipped`; [spec/06](spec/06-build-test.md#the-packages)).

@@ -289,10 +289,10 @@ test("n8-midi: ch1 note → pulse1 at pitch; pulse2 silent", () => {
 
 ## 7. Caveats & gotchas
 
-- **Patched vendor tree.** `packages/mesen/deps/mesen` is **not** pristine upstream - the single-threaded break model
-  (`Debugger` `_lastBreak`/`GetLastBreakEvent`/`ResumeFromBreak`; `SleepUntilResume` *returns* instead of
-  blocking) and the `Breakpoint::Create` factory were added for this headless harness. A Mesen bump **must
-  re-apply** them or breakpoints/stepping break.
+- **Patched core, in the Mesen submodule.** `packages/mesen/deps/mesen` (the RetroPlug-mesen repo) is **not**
+  pristine upstream - the single-threaded break model (`Debugger` `_lastBreak`/`GetLastBreakEvent`/`ResumeFromBreak`;
+  `SleepUntilResume` *returns* instead of blocking) and the `Breakpoint::Create` factory were added for this headless
+  harness. A Mesen bump **must re-apply** them or breakpoints/stepping break.
 - **Single-threaded / emulation-thread-only.** Every debug op claims the emulation thread via
   `Emulator::SetEmulationThreadId(this_thread)` so Mesen's `IsEmulationThread`/`DebugBreakHelper` no-op.
   This fits the CLI's single-threaded direct-render model but is **unsafe from the audio thread**.

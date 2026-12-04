@@ -19,6 +19,10 @@ stages `packs/` inside each plugin bundle), the SDL legs and the hardware lab's 
 consumer's CLI from its synced `bin/packs/`. `RETROPLUG_PACKS_VERBOSE=1` prints which pack each launch loaded and from
 where ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)).
 
+A by-hand leg that exercises a change to Mesen's core builds from the Mesen submodule: the change is a commit on a branch
+in `packages/mesen`, RetroPlug's pointer is bumped, and `tools/build-mesen-all-consoles.sh` proves a merge
+([06](06-build-test.md#build-gotchas)).
+
 ## The Reaper leg
 
 Every Reaper check boots its own headless stack through the sourced [tools/reaper-env.sh](../tools/reaper-env.sh) and

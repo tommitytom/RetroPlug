@@ -5,6 +5,8 @@ own, and no binary RetroPlug ships links it. Part 1 (M1 to M5d) made Mesen loada
 pack mode that passes against it; this part makes the pack the only way a shipped binary gets Mesen. It is built in two
 milestones: 2a makes the shipped binaries run without Mesen while its code is still in this tree, and 2b cuts the repo.
 
+Status: both are built; 2b is [its plan](downloadable-packs-part2b-plan.md).
+
 ## Where things stand (2026-12-03, before 2a)
 
 - **Mesen is two trees.** `packages/mesen` (54 files: the `retroplug-mesen` library, its roles, `pack.json`, the TS

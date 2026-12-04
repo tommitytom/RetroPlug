@@ -331,7 +331,9 @@ pnpm install --dir deps/dpf.js/deps/lv_binding_js   # its own workspace; the UI 
 ```
 
 That second `pnpm install` is not optional on a fresh checkout: `lv_binding_js` is a
-nested workspace of its own, and without it the UI bundle cannot resolve `react`.
+nested workspace of its own, and without it the UI bundle cannot resolve `react`. The Mesen
+emulator is its own repo, [RetroPlug-mesen](https://github.com/tommitytom/RetroPlug-mesen),
+mounted at `packages/mesen` as a submodule (`--recursive` fetches it); it is built as the Mesen pack.
 
 `build.sh` passes any `-D<var>=<value>` straight through to the configure. One worth
 knowing: `-DRETROPLUG_MESEN_LTO=ON` buys about 10% on the NES core and is used for

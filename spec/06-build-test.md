@@ -10,7 +10,7 @@ command ring, snapshot registry, release ring), see [01-architecture.md](01-arch
 The root [CMakeLists.txt](../CMakeLists.txt) declares the project as
 `NAME retroplug` and pulls in the native build with a single
 `add_subdirectory(packages/native native)` ([CMakeLists.txt](../CMakeLists.txt)), after the
-`deps/dpf.js` submodule and the vendored cores (SameBoy, Mesen, efsw, catch2); r8brain
+`deps/dpf.js` submodule, the `packages/mesen` submodule and the vendored cores (SameBoy, efsw, catch2); r8brain
 supplies headers only, so it is not added as a subdirectory, and `deps/enkiTS` is vendored
 under `deps/` with nothing adding or linking it since the native kit compile retired. `deps/efsw` (the file watcher)
 and `deps/catch2` (the C++ unit-test framework) are added `EXCLUDE_FROM_ALL`, so only a target that links one builds
@@ -47,8 +47,8 @@ CMakeLists of [node-sdk](../packages/node-sdk/native/CMakeLists.txt),
 
 | Target | Kind | Produces | In `ALL`? |
 |---|---|---|---|
-| `mesen` (the vendored emulator) | static lib | The consoles' emulator, [packages/mesen/deps/mesen](../packages/mesen/deps/mesen/CMakeLists.txt): 288 of its 426 translation units, because `MESEN_ENABLE_SNES` / `-PCE` / `-WS` are OFF in the package's cache defaults (ON as upstream builds them; `tools/build-mesen-all-consoles.sh`, `pnpm build:mesen-all`, proves that side, on the pack's module). The package sets them before it adds the core (`packages/mesen/native/CMakeLists.txt`), and a `-D` overrides them. Each option drops a console's `Core/<Dir>/` units and its CPUs' evaluators through one table in that CMakeLists, and is a PUBLIC compile definition the guards around the call sites read. | yes (via `retroplug-mesen`) |
-| `retroplug-system` / `retroplug-sameboy` / `retroplug-mesen` / `retroplug-host-io` | static lib | The F2 packages (`docs/modular-graph-phase-f2-design.md` section 2), one row for the four: `system` is the console-neutral contract every console implements and the engine drives (`SystemBase` and the capabilities, the build request and build function, `HostSystems`, the `SystemNode` template); `sameboy` is the Game Boy core, its config, boot ROMs, button table, ROM gate and `rp.sameboy.gb`; `mesen` is the NES, GBA and SMS/GG cores over the vendored `mesen` library, their configs, the NES debug session, the emulated N8 FIFO and SMS sync roles and `rp.mesen.nes` / `.gba` / `.sms`; `host-io` is `rp.host.midi-in` / `-out` and the engine host-I/O record. Each declares its dependencies in its `package.json` (`mesen` declares `n8-wire`) and each keeps its include paths; the transport primitives the cores and the host share are `system`'s (`packages/system/native/src/transport/`), and `retroplug-backend` keeps `SampleCache`, `FileSync` and lodepng. `src/lsdj/` is test-reference code only: its effect wrappers, compiled into the two test binaries that hold the dither and the buffer-reading nodes to them. Nothing in production calls `rp::lsdj::processEffect`: it is not the kit path, so do not wire a caller back to it. | yes (via consumers) |
+| `mesen` (the emulator, in the Mesen submodule) | static lib | The consoles' emulator, [packages/mesen/deps/mesen](../packages/mesen/deps/mesen/CMakeLists.txt): 288 of its 426 translation units, because `MESEN_ENABLE_SNES` / `-PCE` / `-WS` are OFF in the package's cache defaults (ON as upstream builds them; `tools/build-mesen-all-consoles.sh`, `pnpm build:mesen-all`, proves that side, on the pack's module). The package sets them before it adds the core (`packages/mesen/native/CMakeLists.txt`), and a `-D` overrides them. Each option drops a console's `Core/<Dir>/` units and its CPUs' evaluators through one table in that CMakeLists, and is a PUBLIC compile definition the guards around the call sites read. | yes (via `retroplug-mesen`) |
+| `retroplug-system` / `retroplug-sameboy` / `retroplug-mesen` / `retroplug-host-io` | static lib | The F2 packages (`docs/modular-graph-phase-f2-design.md` section 2), one row for the four: `system` is the console-neutral contract every console implements and the engine drives (`SystemBase` and the capabilities, the build request and build function, `HostSystems`, the `SystemNode` template); `sameboy` is the Game Boy core, its config, boot ROMs, button table, ROM gate and `rp.sameboy.gb`; `mesen` is the NES, GBA and SMS/GG cores over the `mesen` library (the Mesen submodule's core), their configs, the NES debug session, the emulated N8 FIFO and SMS sync roles and `rp.mesen.nes` / `.gba` / `.sms`; `host-io` is `rp.host.midi-in` / `-out` and the engine host-I/O record. Each declares its dependencies in its `package.json` (`mesen` declares `n8-wire`) and each keeps its include paths; the transport primitives the cores and the host share are `system`'s (`packages/system/native/src/transport/`), and `retroplug-backend` keeps `SampleCache`, `FileSync` and lodepng. `src/lsdj/` is test-reference code only: its effect wrappers, compiled into the two test binaries that hold the dither and the buffer-reading nodes to them. Nothing in production calls `rp::lsdj::processEffect`: it is not the kit path, so do not wire a caller back to it. | yes (via consumers) |
 | `retroplug-node-sdk` / `retroplug-node-sdk-headers` / `retroplug-reflect-headers` | static lib / interface | The node SDK ([packages/node-sdk](../packages/node-sdk/native/CMakeLists.txt)): canonical JSON, descriptors, the graph document, the JSON to msgpack converter (the library); node-sdk's include root alone, which the executor and the launchpad and N8 tests take; reflect-cpp's headers alone, as `SYSTEM`, for the device-mode objects. | yes (via `retroplug-graph`) |
 | `retroplug-graph-exec` / `retroplug-graph` | static lib | The executor (no heap, no exceptions, builds for the RP2350) and, over it and the node SDK, the registry, planner, resources, `GraphHost` and the host nodes ([packages/graph-runtime](../packages/graph-runtime/native/CMakeLists.txt)). | yes (via `retroplug-backend`) |
 | `retroplug-core-nodes` | static lib | The `rp.core` node package ([packages/core](../packages/core/native/CMakeLists.txt)). | yes (via `retroplug-backend`) |
@@ -1184,7 +1184,8 @@ its Reaper waits forever. Skip the rebuild + fixture regen with `RP_SUITE_NO_BUI
 The generic framework (DPF, lv_binding_js → LVGL/txiki, rpcpp, msgpack-c, dpf-widgets) lives in the
 nested `deps/dpf.js` submodule (documented in its own README), consumed through this seam:
 
-1. **Submodule** — `.gitmodules` registers `deps/dpf.js` (clone with `--recursive`).
+1. **Submodule** - `.gitmodules` registers `deps/dpf.js` (clone with `--recursive`, which also fetches the
+   `packages/mesen` submodule).
 2. **pnpm link** - `"dpf.js": "link:./deps/dpf.js"` in the root [package.json](../package.json) `devDependencies`;
    `pnpm install` wires it before the first configure. lv_binding_js has its own pnpm workspace
    (react/react-reconciler/lvgljs-ui) that needs its own `pnpm install` in `deps/dpf.js/deps/lv_binding_js` after a
@@ -1395,11 +1396,12 @@ node packages/retroplug/scripts/run-native-tests.mjs dsp-lifecycle
   `cmake/patches/reflectcpp-msvc-auto-decltype.patch` to the CPM checkout (`reflectcpp_SOURCE_DIR`) the way the SameBoy
   patches are (idempotent); it rewrites `invoke_result_t<decltype(auto_fn<...>), A>` aliases to `decltype(fn(declval))`.
   A pin bump in rpcpp that breaks it fails the configure: regenerate the patch.
-- **`packages/mesen/deps/mesen` is vendored, and its fixes are marked.** The tree is SourMesen/Mesen2 at `b9fa69d` with
-  no `.git` of its own, so a fix is a plain source change carrying a `RetroPlug:` comment (`//`, or `/* */` where the
-  file is C-style): 46 files carry one (`grep -rl RetroPlug: packages/mesen/deps/mesen`). An upstream merge re-applies
-  them over the new snapshot and then runs both modes of `tools/build-mesen-all-consoles.sh`; `--off` is the one that
-  catches a guard the merge dropped, since a Release link folds the arm away.
+- **Mesen's core is in the Mesen repo, and its rules are that repo's.** `packages/mesen` is the RetroPlug-mesen
+  submodule, and the core is under its `deps/mesen`: SourMesen/Mesen2 at upstream `b9fa69d`, trimmed, with RetroPlug's
+  edits as commits there, each marked `RetroPlug:`. The markers, the upstream merge and the rest are
+  [packages/mesen/AGENTS.md](../packages/mesen/AGENTS.md); a change is committed on a branch in the submodule and
+  RetroPlug's pointer is bumped. `tools/build-mesen-all-consoles.sh` stays here and is the merge's proof (both modes;
+  `--off` is the one that catches a guard the merge dropped, since a Release link folds the arm away).
 - **The consoles RetroPlug never runs are compiled out** (the `mesen` row of [the targets](#cmake-targets)). The call
   sites into a dropped console are guarded `#if MESEN_ENABLE_*` with a `// RetroPlug:` marker. A `case` whose console
   is off is gone from its switch, unreachable because a dropped console cannot be constructed; a switch that had a
@@ -1418,7 +1420,8 @@ node packages/retroplug/scripts/run-native-tests.mjs dsp-lifecycle
   `dist/`. A pack's own licence is a `LICENSE` file in its package folder (`packages/mesen/LICENSE`, the GPLv3 text),
   which `retroplug_pack()` copies into the pack. Windows cannot replace a pack DLL a running DAW or test holds, so a
   rebuild's staging fails while one is open.
-- **Mesen LTO is opt-in (`-DRETROPLUG_MESEN_LTO=ON`), off in the dev loop and on in a release's pack build.** It buys
+- **Mesen LTO is opt-in (`-DRETROPLUG_MESEN_LTO=ON`; the option lives in `packages/mesen/native/CMakeLists.txt`), off in
+  the dev loop and on in a release's pack build.** It buys
   about 10% on the NES core (Cortex-A53: xRT 0.83 -> 0.92), but it makes every mesen object LTO bitcode, so each binary
   linking the static library re-runs codegen over its 288 objects (426 with `MESEN_ENABLE_SNES` / `-PCE` / `-WS` all on)
   at every link: the Mesen pack's module, the `dev` list's test binaries (the render host among them) and the opt-in

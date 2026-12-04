@@ -44,7 +44,7 @@ current source: `tools/sync-cli-to-bliptoaster.sh [dest]` (rebuilds `retroplug-c
   `test-native` test, or a C++ Catch2 unit test.
 - **Instrument the native side.** Env-gated `fprintf(stderr, …)` traces are the workhorse - grep for existing ones
   (e.g. `RP_FIFO_TRACE`). For a one-off, add a temporary trace to the relevant Mesen/host source and **revert it after**
-  (`packages/mesen/deps/mesen` is vendored/tracked; `deps/sameboy` is patched-at-configure, so its dirty tree is
+  (`packages/mesen/deps/mesen` is in the Mesen submodule: revert it there; `deps/sameboy` is patched-at-configure, so its dirty tree is
   EXPECTED - never reset/commit it).
 - **Use the debug RPCs** from a session to see decoded state: `getApuState` / `getExpansionAudioState` /
   `drainEvents` (poll during render) / `readCpu` + `loadLabels` / the 6502 debugger + profiler.
@@ -62,7 +62,7 @@ current source: `tools/sync-cli-to-bliptoaster.sh [dest]` (rebuilds `retroplug-c
   `.../host/rpc/DebugRpcService.{hpp,cpp}` + `.../host/rpc/BackendRpcRegistration.hpp` (registration).
 - **TS backend + CLI SDK**: `packages/retroplug/src/{backend.ts,realBackend.ts}`,
   `packages/retroplug/testing/mockBackend.ts`, `packages/retroplug/cli/{sdk-types.d.ts,sdk.ts}`.
-- **Cores**: `packages/mesen/deps/mesen` (NES, vendored: edit directly), `deps/sameboy` (GB, tracked patches: see
+- **Cores**: `packages/mesen/deps/mesen` (NES, in the Mesen submodule: edit it there, commit on a branch in the submodule, bump RetroPlug's pointer), `deps/sameboy` (GB, tracked patches: see
   [spec/06's Build gotchas](../../../spec/06-build-test.md#build-gotchas)).
 
 ## Fix + verify (an exit-zero, not a claim)
@@ -101,8 +101,8 @@ core/integration (verify against the chip spec, then fix here).
 ## RetroPlug gotchas
 
 - `deps/sameboy` dirty tree is EXPECTED (patched at configure) — never reset/stash/commit it or bump its pointer.
-- `packages/mesen/deps/mesen` is vendored/tracked - edit directly; revert any temporary instrumentation before
-  committing.
+- `packages/mesen/deps/mesen` is in the Mesen submodule: edit it there, commit on a branch in the submodule and bump
+  RetroPlug's pointer; revert any temporary instrumentation in the submodule before committing either.
 - Don't `rm -rf build` to "fix" CMake — the configured `build/` is load-bearing.
 - Never commit derived artifacts (the embedded `*bundle_data.c`).
 - The consumer's synced `bin/retroplug-cli` lags this repo — always reproduce on current source.
