@@ -1,7 +1,8 @@
 # RetroPlug Mesen pack
 
-RetroPlug's Mesen pack: the NES, GBA, SMS and Game Gear consoles, emulated by a vendored copy of SourMesen/Mesen2
-(currently at upstream `b9fa69d`, with RetroPlug's marked edits). It is one package of
+RetroPlug's Mesen pack: the NES, GBA, SMS and Game Gear consoles, emulated by a vendored copy of
+[SourMesen/Mesen2](https://github.com/SourMesen/Mesen2) (currently at upstream `b9fa69d`, with RetroPlug's marked
+edits). It is one package of
 [RetroPlug](https://github.com/tommitytom/RetroPlug), loaded at run time as a downloadable pack.
 
 ## Licence

@@ -17,7 +17,8 @@ that checkout.
 - **It is SourMesen/Mesen2 at `b9fa69d`, trimmed to Core, Lua, SevenZip and Utilities, with no `.git` of its own.**
   `deps/mesen/CMakeLists.txt` is ours; everything else is upstream's.
 - **Every edit to an upstream file carries a `RetroPlug:` comment** (`//`, or `/* */` where the file is C-style);
-  `grep -rl RetroPlug: deps/mesen` lists them.
+  `grep -rl RetroPlug: deps/mesen` lists them, plus `deps/mesen/CMakeLists.txt`, which is ours; the edits to upstream
+  files are the rest.
 - **An upstream merge re-applies the marked edits over the new snapshot, then runs both modes of RetroPlug's
   `tools/build-mesen-all-consoles.sh`** (from the RetroPlug checkout): the default ON mode builds every console, and
   `--off` catches a `#if MESEN_ENABLE_*` guard the merge dropped, which a Release link would otherwise fold away.
