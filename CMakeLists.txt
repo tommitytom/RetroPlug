@@ -68,18 +68,6 @@ if(RETROPLUG_PROFILE)
     add_compile_options(-g -fno-omit-frame-pointer)
 endif()
 
-# --- LTO on the Mesen NES core: ~10% faster on the Cortex-A53 handheld, but it costs the dev loop
-# dearly, so it's opt-in and the release workflow turns it on (see deps/mesen/CMakeLists.txt).
-#
-# Mesen's objects (288 with the consoles RetroPlug does not run compiled out, 426 with MESEN_ENABLE_SNES /
-# -PCE / -WS all on) become LTO bitcode, and EVERY binary that links the static lib (the Mesen pack's module, the dev
-# list's test binaries and the opt-in Node addon; no shipped product links it) re-runs codegen over all of them. Changing
-# a single .cpp measured 1m05s wall / 26m51s CPU with it on, and 2s wall / ~9s CPU with it off (32
-# threads), before the compile-out, at nine links over 426 objects: the compile is one file either way,
-# the rest is full LTO links. Off by default so `./build.sh` stays quick; release.yml passes
-# -DRETROPLUG_MESEN_LTO=ON for the pack's build once a release ships one (a release compiles no Mesen until then).
-option(RETROPLUG_MESEN_LTO "LTO the Mesen NES core (~10% faster, much slower links; on for releases)" OFF)
-
 # tell LVGL where to find its config file. Set before add_subdirectory(dpf.js)
 # so RetroPlug's lv_conf.h wins over the framework's default (CACHE no-FORCE).
 set(LV_BUILD_CONF_PATH "${PROJECT_SOURCE_DIR}/packages/native/src/lv_conf.h" CACHE PATH "")
@@ -135,7 +123,7 @@ message(STATUS "dpf.js framework: ${DPFJS_PATH}")
 # the framework forks are fixed at source. The deps RetroPlug pulls in ITSELF are
 # quieted here instead - see retroplug_silence_dep_warnings below, plus the two
 # vendored cores that need more than a flag (SameBoy: cmake/sameboy.cmake;
-# Mesen: deps/mesen/CMakeLists.txt).
+# Mesen: packages/mesen/deps/mesen/CMakeLists.txt).
 add_subdirectory("${DPFJS_PATH}" dpfjs)
 
 # reflect-cpp (from rpcpp) carries a tracked patch for MSVC 14.52; needs the source dir CPM just set.
@@ -234,16 +222,6 @@ include(cmake/rtmidi.cmake)
 # Root scope beside RtMidi, and before cmake/packages.cmake: the backend's target (packages/audio-portaudio) links this
 # one, and a package is added while the packages are configured.
 include(cmake/portaudio.cmake)
-
-# --- Mesen: NES emulator core (multi-system upstream; we use the NES path) ---
-# The consoles RetroPlug never runs are compiled out (deps/mesen/CMakeLists.txt): the Super Nintendo with the Game Boy
-# (Super Game Boy couples them), the PC Engine and the WonderSwan. These are cache defaults, so a -D overrides any of
-# them: a release build uses these OFF defaults, and only a configure that passes -D...=ON builds the rest
-# (tools/build-mesen-all-consoles.sh, which proves that side). NES, GBA and SMS are always built.
-set(MESEN_ENABLE_SNES OFF CACHE BOOL "Build Mesen's Super Nintendo and Game Boy cores")
-set(MESEN_ENABLE_PCE OFF CACHE BOOL "Build Mesen's PC Engine core")
-set(MESEN_ENABLE_WS OFF CACHE BOOL "Build Mesen's WonderSwan core")
-add_subdirectory(deps/mesen)
 
 # --- r8brain-free: high-quality SRC for LSDJ kit compilation.
 # Also used for non-44.1 kHz host-rate sync accuracy.

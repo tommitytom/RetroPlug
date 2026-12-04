@@ -967,13 +967,13 @@ bound makes it unreachable; a debug build asserts). The ring grows only, keeping
 its block size through `setMaxBlockFrames` never loses a queued frame. The NES's per-channel tap rings
 (`NesSoundMixer::_streamBuf`, one a stream) and its blips are sized and made with the same reserve.
 
-Mesen is vendored in-tree (`deps/mesen`, not a submodule), so RetroPlug's edits to it are plain source changes, each
+Mesen is vendored in-tree (`packages/mesen/deps/mesen`, not a submodule), so RetroPlug's edits to it are plain source changes, each
 marked
 `// RetroPlug:` where they are small. One matters to parallel cores: `Utilities/SimpleLock.{h,cpp}` keeps its holder
 thread id and re-entrancy count as relaxed atomics, because `MessageManager`'s process-wide lock is taken by every
 core build and a render builds cores on pool workers beside the live engine's; ThreadSanitizer found the plain-integer
 read racing (a count changes by a relaxed load and store, never a locked read-modify-write, and the ids are asserted
-lock-free). The other batch is the per-console compile-out (`deps/mesen/CMakeLists.txt`,
+lock-free). The other batch is the per-console compile-out (`packages/mesen/deps/mesen/CMakeLists.txt`,
 [docs/modular-graph-phase-f2-design.md](../docs/modular-graph-phase-f2-design.md) section 4): `MESEN_ENABLE_SNES` (the
 Super Nintendo and the Game Boy, which Super Game Boy couples), `-PCE` and `-WS` are ON as upstream builds them and OFF
 in the root's cache defaults, each dropping its `Core/<Dir>/` units and its CPUs' evaluators and guarding the call sites

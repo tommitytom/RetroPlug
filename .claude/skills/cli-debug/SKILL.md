@@ -44,7 +44,7 @@ current source: `tools/sync-cli-to-bliptoaster.sh [dest]` (rebuilds `retroplug-c
   `test-native` test, or a C++ Catch2 unit test.
 - **Instrument the native side.** Env-gated `fprintf(stderr, …)` traces are the workhorse — grep for
   existing ones (e.g. `RP_FIFO_TRACE`). For a one-off, add a temporary trace to the relevant Mesen/host
-  source and **revert it after** (`deps/mesen` is vendored/tracked; `deps/sameboy` is patched-at-configure,
+  source and **revert it after** (`packages/mesen/deps/mesen` is vendored/tracked; `deps/sameboy` is patched-at-configure,
   so its dirty tree is EXPECTED — never reset/commit it).
 - **Use the debug RPCs** from a session to see decoded state: `getApuState` / `getExpansionAudioState` /
   `drainEvents` (poll during render) / `readCpu` + `loadLabels` / the 6502 debugger + profiler.
@@ -54,15 +54,15 @@ current source: `tools/sync-cli-to-bliptoaster.sh [dest]` (rebuilds `retroplug-c
 - **N8 USB MIDI FIFO** (host MIDI → ROM at `$40F0/$40F1`, Edio protocol):
   `packages/native/src/system/mesen/NesEverdriveFifo.hpp` + `roles/NesN8MidiRole.{hpp,cpp}`, driven from
   `MesenNesSystem.cpp` (`stepIfBelowTarget` / `finishBlock`).
-- **Emulated NES expansion audio**: `deps/mesen/Core/NES/Mappers/Audio/`
+- **Emulated NES expansion audio**: `packages/mesen/deps/mesen/Core/NES/Mappers/Audio/`
   (`Vrc6Audio.h`, `Vrc7Audio.h`→`emu2413`, `Sunsoft5bAudio.h`, `Namco163Audio.h`) + the mappers under
-  `deps/mesen/Core/NES/Mappers/{Konami,Sunsoft,Namco}/`.
+  `packages/mesen/deps/mesen/Core/NES/Mappers/{Konami,Sunsoft,Namco}/`.
 - **Debug reads / RPCs**: `packages/native/src/system/DebugTarget.hpp` (`rp::` state structs + virtuals),
   `.../mesen/MesenNesDebugSession.{hpp,cpp}` (reads the live core),
   `.../host/rpc/DebugRpcService.{hpp,cpp}` + `.../host/rpc/BackendRpcRegistration.hpp` (registration).
 - **TS backend + CLI SDK**: `packages/retroplug/src/{backend.ts,realBackend.ts}`,
   `packages/retroplug/testing/mockBackend.ts`, `packages/retroplug/cli/{sdk-types.d.ts,sdk.ts}`.
-- **Cores**: `deps/mesen` (NES, vendored: edit directly), `deps/sameboy` (GB, tracked patches: see
+- **Cores**: `packages/mesen/deps/mesen` (NES, vendored: edit directly), `deps/sameboy` (GB, tracked patches: see
   [spec/06's Build gotchas](../../../spec/06-build-test.md#build-gotchas)).
 
 ## Fix + verify (an exit-zero, not a claim)
@@ -101,7 +101,7 @@ core/integration (verify against the chip spec, then fix here).
 ## RetroPlug gotchas
 
 - `deps/sameboy` dirty tree is EXPECTED (patched at configure) — never reset/stash/commit it or bump its pointer.
-- `deps/mesen` is vendored/tracked — edit directly; revert any temporary instrumentation before committing.
+- `packages/mesen/deps/mesen` is vendored/tracked — edit directly; revert any temporary instrumentation before committing.
 - Don't `rm -rf build` to "fix" CMake — the configured `build/` is load-bearing.
 - Never commit derived artifacts (the embedded `*bundle_data.c`).
 - The consumer's synced `bin/retroplug-cli` lags this repo — always reproduce on current source.

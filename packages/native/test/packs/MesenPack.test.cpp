@@ -1,6 +1,6 @@
 // The pinned C++ boundary, tried on a real package (docs/downloadable-packs-loading-design.md section 2): the Mesen
 // package's native target built as a pack (retroplug_pack(mesen), packages/mesen/native/CMakeLists.txt), carrying its
-// own static copies of retroplug-system, node-sdk, n8-wire, reflect-cpp and deps/mesen, loaded into an Engine whose
+// own static copies of retroplug-system, node-sdk, n8-wire, reflect-cpp and packages/mesen/deps/mesen, loaded into an Engine whose
 // product (packs-host) lists no mesen, beside an Engine given this binary's static build of the same package.
 //
 // What it proves, and no more: the module exports its entry alone and imports nothing of RetroPlug's; its node types

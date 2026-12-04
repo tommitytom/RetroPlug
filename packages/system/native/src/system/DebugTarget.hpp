@@ -104,7 +104,7 @@ struct BreakHitBatch {
 //
 // A snapshot of the five NES APU channels' DECODED musical state — period,
 // duty, volume, length, enable, live output — mirroring a curated subset of
-// Mesen's ApuState (deps/mesen/Core/NES/NesTypes.h). The raw $4000-$4013 APU
+// Mesen's ApuState (packages/mesen/deps/mesen/Core/NES/NesTypes.h). The raw $4000-$4013 APU
 // registers are WRITE-ONLY on the NES (they read back as open bus), so a
 // MIDI-driven ROM's effect on the sound chip can't be seen via readMemory; this
 // exposes what the emulator decodes internally instead. `frequency` is the
@@ -239,7 +239,7 @@ struct ExpansionAudioState {
 // -- NES PPU state ----------------------------------------------------------
 //
 // A snapshot of the NES PPU's live timing + register state, mirroring a curated
-// subset of Mesen's NesPpuState (deps/mesen/Core/NES/NesTypes.h). `scanline`
+// subset of Mesen's NesPpuState (packages/mesen/deps/mesen/Core/NES/NesTypes.h). `scanline`
 // (-1..260, -1 = pre-render) and `cycle` (0..340) are the current dot position;
 // `frameCount` increments once per rendered frame (so > 0 once the emulator has
 // advanced). `control`/`mask`/`status` are the $2000/$2001/$2002 register bytes

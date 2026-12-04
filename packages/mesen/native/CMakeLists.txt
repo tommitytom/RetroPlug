@@ -13,6 +13,28 @@
 # Its include root is src/, and the include paths keep their text: "system/mesen/MesenNesSystem.hpp" and
 # "debug/Cc65DbgParser.hpp" are what the sources and the engine's tests spell.
 
+# --- mesen: the emulator, ../deps/mesen (SourMesen/Mesen2 with RetroPlug's marked edits; ../AGENTS.md). Its binary dir
+# is build/deps/mesen, where it was when the root added it (tools/build-mesen-all-consoles.sh reads libmesen.a there).
+# This file runs inside retroplug_package()'s variable scope (cmake/packages.cmake), so what the core reads is a cache
+# entry: the switches below reach the subdirectory and a -D still overrides them.
+#
+# The consoles RetroPlug never runs are compiled out (../deps/mesen/CMakeLists.txt): the Super Nintendo with the Game
+# Boy (Super Game Boy couples them), the PC Engine and the WonderSwan. These are cache defaults, so only a configure that
+# passes -D...=ON builds the rest (tools/build-mesen-all-consoles.sh, which proves that side). NES, GBA and SMS are always
+# built.
+set(MESEN_ENABLE_SNES OFF CACHE BOOL "Build Mesen's Super Nintendo and Game Boy cores")
+set(MESEN_ENABLE_PCE OFF CACHE BOOL "Build Mesen's PC Engine core")
+set(MESEN_ENABLE_WS OFF CACHE BOOL "Build Mesen's WonderSwan core")
+# LTO on the core: about 10% faster on the Cortex-A53 handheld, but it costs the dev loop dearly. Its objects (288 with
+# the consoles above compiled out, 426 with them all on) become LTO bitcode, and every binary that links the static
+# library (the pack's module, the dev list's test binaries, the opt-in Node addon) re-runs codegen over all of them at
+# every link. Changing a single .cpp measured 1m05s wall / 26m51s CPU with it on, and 2s wall / ~9s CPU with it off (32
+# threads), before the compile-out, at nine links over 426 objects: the compile is one file either way, the rest is
+# full LTO links. So it is off in the dev loop and release.yml passes -DRETROPLUG_MESEN_LTO=ON for the pack's build
+# (../deps/mesen/CMakeLists.txt applies it; ../AGENTS.md has the rule).
+option(RETROPLUG_MESEN_LTO "LTO the Mesen core (~10% faster, much slower links; on for releases)" OFF)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../deps/mesen ${CMAKE_BINARY_DIR}/deps/mesen)
+
 # --- retroplug-mesen: the rp_mesen_package entry and rp.mesen.nes / .gba / .sms
 # (src/system/mesen/MesenNode.cpp), over the three systems and their build functions (src/system/mesen/MesenBackend.cpp).
 retroplug_package_library(retroplug-mesen

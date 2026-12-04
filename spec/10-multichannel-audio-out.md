@@ -47,7 +47,7 @@ The verified crux facts:
   band-limited, NR51-panned + NR50-scaled `GB_sample_t channel_output` (via `band_limited_read`) and
   then does `output.left/right += channel_output.left/right`. The four discarded `channel_output`
   summands **are** the eight requested outputs, and they provably re-sum to `output`.
-- **Mesen `NesSoundMixer::GetOutputVolume`** ([NesSoundMixer.cpp:179-191](../deps/mesen/Core/NES/NesSoundMixer.cpp))
+- **Mesen `NesSoundMixer::GetOutputVolume`** ([NesSoundMixer.cpp:179-191](../packages/mesen/deps/mesen/Core/NES/NesSoundMixer.cpp))
   computes `squareVolume = f(Square1 + Square2)` and `tndVolume = g(DMC + 2.75·Triangle + 1.85·Noise)`
   as two **non-linear-DAC** terms, then adds the six expansion terms linearly and casts to `int16`.
   Those two terms are exactly the two 2A03 output pins the hardware "stereo mod" taps; the non-linear
@@ -160,7 +160,7 @@ different reason: it makes SameBoy's process-wide statics (the power-on random s
 There is no public per-channel audio getter (the per-channel arrays, `GetChannelOutput`, and
 `EndFrame` are private, and the audio device only receives the post-mix stereo). A **small
 `NesSoundMixer` edit** is required for any faithful single-pass tap. The data is already separable:
-every channel funnels signed deltas keyed by `AudioChannel` ([NesTypes.h:449](../deps/mesen/Core/NES/NesTypes.h))
+every channel funnels signed deltas keyed by `AudioChannel` ([NesTypes.h:449](../packages/mesen/deps/mesen/Core/NES/NesTypes.h))
 into `AddDelta`; the edit emits extra per-**stream** blip buffers alongside the existing mix. Each
 exposed stream needs its **own** `{ blip buffer, previous-output accumulator, blip_end_frame }`
 (`EndFrame` tracks a single one today), reset each frame, all band-limiting at the same fixed rate so
@@ -177,7 +177,7 @@ the 3 pins fit lanes 0..2, with no change to `DISTRHO_PLUGIN_NUM_OUTPUTS`. See �
 
 Model the real hardware mod: the 2A03 emits on two pins with separate non-linear DACs — pin1 = the two
 pulse channels jointly, pin2 = TND (Triangle+Noise+DMC) jointly. Mesen already computes these as
-`squareVolume` and `tndVolume` ([NesSoundMixer.cpp:182-183](../deps/mesen/Core/NES/NesSoundMixer.cpp)).
+`squareVolume` and `tndVolume` ([NesSoundMixer.cpp:182-183](../packages/mesen/deps/mesen/Core/NES/NesSoundMixer.cpp)).
 Emit them as two mono streams; because they are the exact terms summed for the mono mix, `pulse + TND`
 reproduces the mix. Emit at the same scale/rounding as the mix path (mind the `*4` headroom and the
 `int16` clamp) and avoid the cosmetic stereo/panning post-effects. An optional 0..1 "separation" blend
@@ -203,8 +203,8 @@ Output every channel on its own mono stream:
 - **Each individual expansion sub-channel (decision — "a lot for VRC7 but that's ok").** Mesen's
   `AudioChannel` enum is **per-chip** (`VRC6`, `VRC7`, … are single entries), so the individual
   expansion voices (VRC6 = 2 pulse + 1 saw; VRC7 = 6 FM; N163 = up to 8; MMC5 = 2 square + PCM; FDS = 1;
-  S5B = 3) live *inside* the mapper audio classes ([Vrc6Pulse.h](../deps/mesen/Core/NES/Mappers/Audio/Vrc6Pulse.h) /
-  [Vrc6Saw.h](../deps/mesen/Core/NES/Mappers/Audio/Vrc6Saw.h) / [Vrc7Audio.h](../deps/mesen/Core/NES/Mappers/Audio/Vrc7Audio.h) /
+  S5B = 3) live *inside* the mapper audio classes ([Vrc6Pulse.h](../packages/mesen/deps/mesen/Core/NES/Mappers/Audio/Vrc6Pulse.h) /
+  [Vrc6Saw.h](../packages/mesen/deps/mesen/Core/NES/Mappers/Audio/Vrc6Saw.h) / [Vrc7Audio.h](../packages/mesen/deps/mesen/Core/NES/Mappers/Audio/Vrc7Audio.h) /
   …), before they sum into the chip's `AudioChannel` delta. Multiple-mono mode therefore requires a
   **per-mapper audio tap** (deeper than the mixer edit) to surface each sub-channel. This is the
   higher-effort part of the NES work; because it is CLI-only, an arbitrary channel count (e.g. 5 + 6 =
