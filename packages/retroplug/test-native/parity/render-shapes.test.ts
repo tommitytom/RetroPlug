@@ -19,7 +19,8 @@ function perChannel(name: string, audible: number[], setup: (rig: Rig) => void):
 
 const cases: ParityCase[] = [
   {
-    // The embedded mGB and two copies of the mGB file, all Game Boys: distinct gains tell them apart.
+    // The embedded mGB, then one copied mGB file loaded twice (its instances told apart by their sav suffix), all Game
+    // Boys: distinct gains tell them apart.
     name: "perSystem-mixed",
     sampleRate: SR,
     outputs: 2,

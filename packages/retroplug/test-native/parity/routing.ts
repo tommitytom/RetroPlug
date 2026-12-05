@@ -9,8 +9,9 @@ import type { AudioRouting } from "../../src/settingsEnums";
 const SR = 48000;
 const blocks = (n: number) => even(n, 512);
 
-// The embedded mGB, then copies of the mGB file: Game Boys only, told apart by the gain each case sets per slot. A
-// sum across cores is no longer held here (the user's decision, 2026-12-05): the Mesen repo holds its own cores.
+// The embedded mGB, then one copied mGB file loaded again per slot (its instances told apart by their sav suffix): Game
+// Boys only, every slot also told apart by the gain each case sets. A sum across cores is no longer held here (the
+// user's decision, 2026-12-05): the Mesen repo holds its own cores.
 const BY_SLOT: ((rig: Rig) => unknown)[] = [
   (rig) => mgb(rig),
   (rig) => mgbFile(rig),

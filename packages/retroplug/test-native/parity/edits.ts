@@ -76,10 +76,20 @@ export const structuralEdits: ParityCase[] = [
     segments: [boot(), { ...play(), after: (rig) => void rig.project.systems.removeSystem(rig.id(0)) }, play()],
   },
   // A replace is a store edit: the embedded mGB gives way to a copy of the mGB file, which boots in its slot. Only
-  // Game Boys here: the replace across cores is not held in this repo.
+  // Game Boys here: the replace across cores is not held in this repo. Both are the same ROM, so the audio is
+  // reset-mid-run's bit for bit, and the hook checks the slot now holds the file: a replace that degraded into a
+  // reset of the embedded system would otherwise pass.
   stereo("replace-mid-run", (rig) => mgb(rig), [
     boot(),
-    { ...play(), after: (rig) => void rig.project.systems.replaceSystem(rig.id(0), rig.rom(ROMS.mgb)) },
+    {
+      ...play(),
+      after: (rig) => {
+        const copy = rig.rom(ROMS.mgb);
+        if (rig.project.systems.replaceSystem(rig.id(0), copy) == null) throw new Error("replaceSystem refused the mGB file");
+        const v = rig.project.systems.view()[0];
+        if (v.embedded || v.romPath !== copy) throw new Error(`slot 0 holds ${v.embedded ? "the embedded mGB" : v.romPath}, not ${copy}`);
+      },
+    },
     boot(),
     play(),
   ]),

@@ -46,12 +46,18 @@ const MODE = PACKS
   ? { product: "packs-desktop", target: "retroplug-host-packs", hostEnv: "RETROPLUG_HOST_PACKS",
       packs: ["mesen", "bliptoaster"] }
   : { product: "desktop", target: "retroplug-host", hostEnv: "RETROPLUG_HOST", packs: ["mesen"] };
-// RP_TEST_WITHOUT_PACK=<id>, a proof-only switch (never CI's): the run leaves that pack out, so the files that fail are
-// the ones that still need it (docs/downloadable-packs-part3b-plan.md, which proves nothing else boots Mesen). The id
-// leaves MODE.packs (the prelude's must-load list) and the pack path, its built-or-staged check is skipped, and in the
-// default mode, whose one pack is Mesen's staged copy beside the host, the bundled lookup is turned off.
+// RP_TEST_WITHOUT_PACK=<id>, a proof-only switch for the default mode (never CI's): the run leaves that pack out, so
+// the files that fail are the ones that still need it (docs/downloadable-packs-part3b-plan.md, which proves nothing
+// else boots Mesen). The id leaves MODE.packs (the prelude's must-load list), its staged check is skipped, and the bundled
+// lookup is turned off, since the default mode's one pack is Mesen's staged copy beside the host.
 const WITHOUT_PACK = process.env.RP_TEST_WITHOUT_PACK || "";
 if (WITHOUT_PACK) {
+  // The pack mode puts BlipToaster on the path, which requires Mesen's NES, so leaving Mesen out there fails every
+  // file.
+  if (PACKS) {
+    console.error("RP_TEST_WITHOUT_PACK is for the default mode: under --packs a pack it leaves out fails every file");
+    process.exit(1);
+  }
   if (!MODE.packs.includes(WITHOUT_PACK)) {
     console.error(`RP_TEST_WITHOUT_PACK=${WITHOUT_PACK} is not one of this mode's packs (${MODE.packs.join(", ")})`);
     process.exit(1);
@@ -121,11 +127,11 @@ if (!existsSync(HOST)) {
 }
 // The build folder the pack root is in, for the hint below (build, or an instrumented tree).
 const buildName = relative(REPO, dirname(PACKS_BUILD_ROOT)) || "build";
-for (const [name, dir, target, id] of [
-  ["Mesen", MESEN_PACK, "retroplug-mesen-pack", "mesen"],
-  ["BlipToaster", BLIPTOASTER_PACK, "retroplug-bliptoaster-pack", "bliptoaster"],
+for (const [name, dir, target] of [
+  ["Mesen", MESEN_PACK, "retroplug-mesen-pack"],
+  ["BlipToaster", BLIPTOASTER_PACK, "retroplug-bliptoaster-pack"],
 ]) {
-  if (PACKS && id !== WITHOUT_PACK && !existsSync(join(dir, "pack.json"))) {
+  if (PACKS && !existsSync(join(dir, "pack.json"))) {
     console.error(
       `the ${name} pack is not built: ${dir}\n` +
         `build it:  cmake --build ${buildName} --target ${target} -j$(nproc)`,
@@ -283,11 +289,7 @@ async function runOne({ file, slug }) {
   if (PACKS) {
     // BlipToaster first, as a packs folder lists them (by id): the table loads it after Mesen, whose consoles bring the
     // NES it requires (requires.platforms), so every pack-mode run holds that order.
-    env.RETROPLUG_PACK_PATH = [
-      ...(WITHOUT_PACK === "bliptoaster" ? [] : [BLIPTOASTER_PACK]),
-      ...(WITHOUT_PACK === "mesen" ? [] : [MESEN_PACK]),
-      ...(fixture ? [CONSOLEFIX_PACK] : []),
-    ].join(SEP);
+    env.RETROPLUG_PACK_PATH = [BLIPTOASTER_PACK, MESEN_PACK, ...(fixture ? [CONSOLEFIX_PACK] : [])].join(SEP);
     if (packless) delete env.RETROPLUG_PACK_PATH;
     env.RETROPLUG_NO_BUNDLED_PACKS = "1";
   } else {

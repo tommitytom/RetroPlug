@@ -937,8 +937,9 @@ The Mesen repo holds the groups whose subject is Mesen (`packages/mesen/test/par
 entries moved byte for byte, plus `determinism`'s NES and smsggdj cases and `host-midi-order`'s NES case. What stays
 here boots a Game Boy, or is a part 6 package's (`risa`, `blocks-tiny-risa`, `sync-sms`, on the Mesen pack until part 6
 moves them). The mixed groups are Game Boy groups: `routing-*`, `midi-routing`, `render-shapes`' `perSystem-mixed`,
-`routing-split`'s two-system case and `edits-structure`'s `replace-mid-run` run the embedded mGB and copies of the mGB
-file, told apart by gain, and a sum or a replace across cores is held nowhere (the user's decision, 2026-12-05).
+`routing-split`'s two-system case and `edits-structure`'s `replace-mid-run` run the embedded mGB and one copied mGB file
+loaded again, its instances told apart by sav suffix and every slot by gain, and a sum or a replace across cores is held
+nowhere (the user's decision, 2026-12-05).
 
 - **Cases are driven through the stores**, as the UI drives them, so they survive the engine moving
   underneath. [parity/rig.ts](../packages/retroplug/test-native/parity/rig.ts) boots the app's own control
@@ -1163,9 +1164,10 @@ with neither. `retroplug-host` loads the launch packs in both.
 in this tree, so they run here against the Mesen pack until part 6 moves them; every other case that touched a NES, SMS
 or GBA either moved to the Mesen repo's own tests or rides mGB or [`consolefix`](#the-fixture-console-consolefix), so
 no RetroPlug test depends on an outside console pack. `RP_TEST_WITHOUT_PACK=mesen pnpm test:native` (or `test:ui`)
-is the proof, by hand: the runner leaves the pack out (from the files' must-load list, the pack path and, in the
-default mode, the staged copy beside the host), so the files that fail are the ones that still need it. In the C++
-tier the Catch2 binaries `retroplug-audio-test`, `retroplug-engine-graph-test`, `retroplug-packs-test` and
+is the proof, by hand and in the default mode only: the runner leaves the pack out (from the files' must-load list,
+and the staged copy beside the host unread), so the files that fail are the ones that still need it. Under `--packs`
+the runner refuses it, since BlipToaster, on that mode's path, requires Mesen's NES and every file would fail. In the
+C++ tier the Catch2 binaries `retroplug-audio-test`, `retroplug-engine-graph-test`, `retroplug-packs-test` and
 `retroplug-packs-heap-test` still link or load Mesen until 3b-4 ([spec/07](07-remaining-work.md#downloadable-packs)).
 
 Each pnpm script first builds its runner via `cmake-build.js` (mock → `tjs-cli`; native →

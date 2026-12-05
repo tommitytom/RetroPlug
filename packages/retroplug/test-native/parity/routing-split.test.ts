@@ -11,7 +11,7 @@ for (const outputs of [2, 4, 8] as const) {
 // A Game Boy under PinSplit has no pins (buildGraph, in graph/buildGraph.ts, splits pins only on a NES):
 // Stereo, bit-identical.
 cases.push(single("gb-pinSplit-o8", "pinSplit", 8, [0, 1], (rig) => mgb(rig), [0, 1, 2, 3]));
-// Splits are single-system: with two (the embedded mGB and a copy of the mGB file), the project renders as Stereo.
+// Splits are single-system: with two (the embedded mGB and the copied mGB file), the project renders as Stereo.
 cases.push({
   name: "gb-channelSplit-two-systems",
   sampleRate: SR,

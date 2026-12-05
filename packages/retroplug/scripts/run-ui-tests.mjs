@@ -42,12 +42,18 @@ const MODE = PACKS
   ? { product: "packs-desktop", target: "retroplug-ui-test-packs", hostEnv: "RETROPLUG_UI_TEST_PACKS",
       packs: ["mesen", "bliptoaster"] }
   : { product: "desktop", target: "retroplug-ui-test", hostEnv: "RETROPLUG_UI_TEST", packs: ["mesen"] };
-// RP_TEST_WITHOUT_PACK=<id>, a proof-only switch (never CI's): the run leaves that pack out, so the files that fail are
-// the ones that still need it (docs/downloadable-packs-part3b-plan.md, which proves nothing else boots Mesen). The id
-// leaves MODE.packs (the prelude's must-load list) and the pack path, its built-or-staged check is skipped, and in the
-// default mode, whose one pack is Mesen's staged copy beside the harness, the bundled lookup is turned off.
+// RP_TEST_WITHOUT_PACK=<id>, a proof-only switch for the default mode (never CI's): the run leaves that pack out, so
+// the files that fail are the ones that still need it (docs/downloadable-packs-part3b-plan.md, which proves nothing
+// else boots Mesen). The id leaves MODE.packs (the prelude's must-load list), its staged check is skipped, and the bundled
+// lookup is turned off, since the default mode's one pack is Mesen's staged copy beside the harness.
 const WITHOUT_PACK = process.env.RP_TEST_WITHOUT_PACK || "";
 if (WITHOUT_PACK) {
+  // The pack mode puts BlipToaster on the path, which requires Mesen's NES, so leaving Mesen out there fails every
+  // file.
+  if (PACKS) {
+    console.error("RP_TEST_WITHOUT_PACK is for the default mode: under --packs a pack it leaves out fails every file");
+    process.exit(1);
+  }
   if (!MODE.packs.includes(WITHOUT_PACK)) {
     console.error(`RP_TEST_WITHOUT_PACK=${WITHOUT_PACK} is not one of this mode's packs (${MODE.packs.join(", ")})`);
     process.exit(1);
@@ -80,11 +86,11 @@ if (!existsSync(HOST)) {
   );
   process.exit(1);
 }
-for (const [name, dir, target, id] of [
-  ["Mesen", MESEN_PACK, "retroplug-mesen-pack", "mesen"],
-  ["BlipToaster", BLIPTOASTER_PACK, "retroplug-bliptoaster-pack", "bliptoaster"],
+for (const [name, dir, target] of [
+  ["Mesen", MESEN_PACK, "retroplug-mesen-pack"],
+  ["BlipToaster", BLIPTOASTER_PACK, "retroplug-bliptoaster-pack"],
 ]) {
-  if (PACKS && id !== WITHOUT_PACK && !existsSync(join(dir, "pack.json"))) {
+  if (PACKS && !existsSync(join(dir, "pack.json"))) {
     console.error(
       `the ${name} pack is not built: ${dir}\n` + `build it:  cmake --build build --target ${target} -j$(nproc)`,
     );
@@ -207,12 +213,7 @@ const fixtureFolder = (id) => {
 };
 const SEP = process.platform === "win32" ? ";" : ":";
 const packPath = (slug) =>
-  [
-    ...(PACKS ? [[BLIPTOASTER_PACK, "bliptoaster"], [MESEN_PACK, "mesen"]] : [])
-      .filter(([, id]) => id !== WITHOUT_PACK)
-      .map(([dir]) => dir),
-    ...(PACK_TESTS[slug] ?? []).map(fixtureFolder),
-  ].join(SEP);
+  [...(PACKS ? [BLIPTOASTER_PACK, MESEN_PACK] : []), ...(PACK_TESTS[slug] ?? []).map(fixtureFolder)].join(SEP);
 
 const SHELL_SRC = join(PKG, "src");
 
