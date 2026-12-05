@@ -351,15 +351,15 @@ function(_retroplug_pack_archive pack_target manifest)
         VERBATIM)
     add_dependencies(${pack_target}-archive ${pack_target})
 endfunction()
-
-# retroplug_pack(<package> [MANIFEST <file>] [TS_HALVES]): the package's native entries built as a pack, retroplug-<package>-pack,
-# from its manifest's desktop targets and entries (the same ones a product links), its pack.json template MANIFEST
-# (pack.json in the package folder by default); a valueless TS_HALVES also builds the package's TS halves into the folder
-# (retroplug_pack_module's TS_HALVES). Called from the package's own native/CMakeLists.txt, after its targets,
-# so the module is the package's own target and links nothing its manifest does not declare. A package with no native
-# entry is a pack too when TS_HALVES is given (its halves and script half alone, called from the root). A pack loads
-# native node types and TS halves, so a package with a provider, an audio backend or an embed is refused here rather
-# than built into a pack that would silently lose them, and a script pack is refused without TS_HALVES.
+# retroplug_pack(<package> [MANIFEST <file>] [TS_HALVES]): the package's native entries built as a pack,
+# retroplug-<package>-pack, from its manifest's desktop targets and entries (the same ones a product links), its
+# pack.json template MANIFEST (pack.json in the package folder by default); a valueless TS_HALVES also builds the
+# package's TS halves into the folder (retroplug_pack_module's TS_HALVES). Called from the package's own
+# native/CMakeLists.txt, after its targets, so the module is the package's own target and links nothing its manifest
+# does not declare. A package with no native entry is a pack too when TS_HALVES is given (its halves and script half
+# alone, called from the root). A pack loads native node types and TS halves, so a package with a provider, an audio
+# backend or an embed is refused here rather than built into a pack that would silently lose them, and a script pack is
+# refused without TS_HALVES.
 function(retroplug_pack package)
     cmake_parse_arguments(P "TS_HALVES" "MANIFEST" "" ${ARGN})
     if(P_UNPARSED_ARGUMENTS)

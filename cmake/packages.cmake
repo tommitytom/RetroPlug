@@ -73,6 +73,9 @@ function(retroplug_package name)
     if(P_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "retroplug_package(${name}): unrecognised argument(s): ${P_UNPARSED_ARGUMENTS}")
     endif()
+    if("DIR" IN_LIST P_KEYWORDS_MISSING_VALUES)
+        message(FATAL_ERROR "retroplug_package(${name}): DIR names no folder")
+    endif()
     # build/packages/<name> is the package's binary dir and build/packages/products holds the generated sources.
     if(name STREQUAL "products")
         message(FATAL_ERROR "retroplug_package(products): `products` is the directory of the generated product sources "
