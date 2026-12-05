@@ -85,6 +85,12 @@ The rules below are the parts that don't fit those.
     MSVC 14.44 as `windows-2022`, and 14.44 vs 14.51 disagree about which warnings
     exist — before they were matched, a locally clean `/W4` build could still go red on
     CI (it did, on `C4127` in rpcpp). Don't "fix" that class of failure locally-only.
+    The image moves on its own: it went to MSVC 14.52, which refuses
+    `invoke_result_t<decltype(auto_fn<...>), A>` (C3539) all through reflect-cpp, so
+    [cmake/reflectcpp-patch.cmake](cmake/reflectcpp-patch.cmake) applies
+    `cmake/patches/reflectcpp-msvc-auto-decltype.patch` to the CPM checkout at configure,
+    idempotently like the SameBoy patch. An rpcpp pin bump that breaks it fails the
+    configure: regenerate the patch against the new reflect-cpp.
 - **Mesen LTO is opt-in (`-DRETROPLUG_MESEN_LTO=ON`), and that is deliberate.** It
   buys ~10% on the NES core (Cortex-A53: xRT 0.83 -> 0.92), but it turns every mesen
   object into LTO bitcode, so each of the *nine* binaries linking that static lib
