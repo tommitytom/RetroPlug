@@ -1,0 +1,360 @@
+// RetroPlug's fixture console (docs/downloadable-packs-part3b-plan.md): the core, its build function and its node type,
+// rp.consolefix.tone, on the generic SystemNode template as a console's package writes its own (the Mesen package's
+// MesenNode.cpp is the model). The ROM, the sound and the memory are described in ConsoleFixture.hpp and README.md.
+
+#include "ConsoleFixture.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <iterator>
+#include <optional>
+#include <string>
+#include <utility>
+
+#include "graph/node.hpp"
+#include "system/SystemNode.hpp"
+
+namespace rp::consolefix {
+
+namespace {
+
+constexpr std::array<std::uint8_t, 5> kMagic = {'R', 'P', 'F', 'X', 0x1a};
+constexpr std::array<std::uint8_t, 8> kStateMagic = {'R', 'P', 'F', 'X', 'S', 'T', '0', '1'};
+constexpr std::uint32_t kHalfCycle = 0x80000000u;
+
+std::uint8_t clampedLevel(int percent) { return static_cast<std::uint8_t>(std::clamp(percent, 0, 200)); }
+
+}  // namespace
+
+ToneSystem::ToneSystem(SystemId id, ToneConfig config, std::vector<std::uint8_t> rom)
+    : SystemBase(id),
+      layout_(config.layout == static_cast<std::uint32_t>(Layout::Split) ? Layout::Split : Layout::Mix),
+      battery_(rom.size() > 6 && (rom[6] & 1) != 0),
+      transpose_(static_cast<std::int8_t>(std::clamp(config.transpose, -24, 24))),
+      rom_(std::move(rom)) {
+    mirror();
+}
+
+void ToneSystem::onActivate(double sampleRate) {
+    sampleRate_ = sampleRate;
+    retune();
+    writeFrame();
+}
+
+void ToneSystem::onSampleRateChanged(double sampleRate) {
+    sampleRate_ = sampleRate;
+    retune();
+}
+
+void ToneSystem::channelLayoutInto(rp::Sink<ChannelStream> out) const {
+    if (layout_ == Layout::Split) {
+        out(ChannelStream{"Voice A", false});
+        out(ChannelStream{"Voice B", false});
+        return;
+    }
+    out(ChannelStream{"Mix", true});
+}
+
+void ToneSystem::finishBlock(const AudioBlockInfo& info, float* const* outs, std::size_t laneCount) {
+    const bool split = layout_ == Layout::Split && laneCount >= 4;
+    if (gate_) {
+        const float amp = 0.25f * (static_cast<float>(level_) / 100.0f) * gain_;
+        for (std::uint32_t i = 0; i < info.frames; ++i) {
+            const float a = phase_ < kHalfCycle ? 1.0f : -1.0f;
+            const std::uint32_t octave = phase_ * 2u;
+            const float b = octave < kHalfCycle ? 1.0f : -1.0f;
+            if (split) {
+                // Each mono stream is written to its lane 2k only: both lanes of a mono stream point at one buffer.
+                outs[0][i] += a * amp;
+                outs[2][i] += b * amp;
+            } else {
+                const float mix = (a + b) * 0.5f * amp;
+                if (laneCount >= 1) outs[0][i] += mix;
+                if (laneCount >= 2) outs[1][i] += mix;
+            }
+            phase_ += increment_;
+        }
+    }
+    writeFrame();
+    frames_.publish();
+}
+
+void ToneSystem::onMidi(const ::MidiEvent* events, std::uint32_t count) {
+    for (std::uint32_t i = 0; i < count; ++i) {
+        const ::MidiEvent& ev = events[i];
+        handleMessage(ev.size > ::MidiEvent::kDataSize ? ev.dataExt : ev.data, ev.size);
+    }
+}
+
+void ToneSystem::pushCoreBytes(std::uint32_t, const std::uint8_t* data, std::size_t size, bool) {
+    handleMessage(data, size);
+}
+
+void ToneSystem::handleMessage(const std::uint8_t* data, std::size_t size) {
+    if (data == nullptr || size == 0) return;
+    ram_[kRamLastSize] = static_cast<std::uint8_t>(std::min<std::size_t>(size, 255));
+    ram_[kRamMessages] = static_cast<std::uint8_t>(ram_[kRamMessages] + 1);
+    if (size < 3) return;
+    const std::uint8_t status = data[0] & 0xf0;
+    const std::uint8_t note = data[1] & 0x7f;
+    if (status == 0x90 && data[2] != 0) noteOn(note);
+    else if (status == 0x90 || status == 0x80) noteOff(note);
+}
+
+void ToneSystem::noteOn(std::uint8_t note) {
+    note_ = note;
+    gate_ = true;
+    if (battery_) {
+        const std::uint32_t count = static_cast<std::uint32_t>(sram_[0]) | (static_cast<std::uint32_t>(sram_[1]) << 8);
+        const std::uint32_t next = (count + 1) & 0xffffu;
+        sram_[0] = static_cast<std::uint8_t>(next & 0xffu);
+        sram_[1] = static_cast<std::uint8_t>(next >> 8);
+        sram_[2] = note;
+    }
+    retune();
+    mirror();
+}
+
+void ToneSystem::noteOff(std::uint8_t note) {
+    if (gate_ && note == note_) gate_ = false;
+    mirror();
+}
+
+void ToneSystem::setTranspose(int semitones) {
+    transpose_ = static_cast<std::int8_t>(std::clamp(semitones, -24, 24));
+    retune();
+    mirror();
+}
+
+void ToneSystem::setLevel(int percent) {
+    level_ = clampedLevel(percent);
+    mirror();
+}
+
+void ToneSystem::setGainDb(float dB, bool) { gain_ = std::pow(10.0f, dB / 20.0f); }
+
+// 440 Hz * 2^((note + transpose - 69) / 12) as a phase step, held under Nyquist.
+void ToneSystem::retune() {
+    const double hz = 440.0 * std::exp2((static_cast<double>(note_) + transpose_ - 69.0) / 12.0);
+    const double step = std::min(hz / sampleRate_ * 4294967296.0, 2147483647.0);
+    increment_ = static_cast<std::uint32_t>(step);
+}
+
+// The RAM bytes that mirror the members; the message bytes (5 and 6) are the RAM's own.
+void ToneSystem::mirror() {
+    ram_[kRamNote] = note_;
+    ram_[kRamGate] = gate_ ? 1 : 0;
+    ram_[kRamLayout] = static_cast<std::uint8_t>(layout_);
+    ram_[kRamTranspose] = static_cast<std::uint8_t>(transpose_);
+    ram_[kRamLevel] = level_;
+}
+
+// A checkerboard of 8-pixel tiles whose two colours follow the note and the gate.
+void ToneSystem::writeFrame() {
+    const std::uint32_t one = gate_ ? (0xff000000u | (static_cast<std::uint32_t>(note_) << 17) | 0x00ffu) : 0xff202020u;
+    const std::uint32_t two = gate_ ? (0xff00ff00u | note_) : 0xff404040u;
+    std::uint32_t* px = frames_.writeSlot();
+    for (std::uint32_t y = 0; y < kScreenHeight; ++y)
+        for (std::uint32_t x = 0; x < kScreenWidth; ++x)
+            px[y * kScreenWidth + x] = (((x / 8) + (y / 8)) & 1u) ? two : one;
+}
+
+void ToneSystem::saveSramInto(rp::ByteSink out) const {
+    if (battery_) out(sram_.data(), sram_.size());
+}
+
+rp::MemoryAccessor ToneSystem::getMemory(rp::MemoryType type, rp::AccessType access) {
+    switch (type) {
+        case rp::MemoryType::Ram: return rp::MemoryAccessor(type, access, ram_.data(), ram_.size());
+        case rp::MemoryType::Rom: return rp::MemoryAccessor(type, access, rom_.data(), rom_.size());
+        case rp::MemoryType::Sram:
+            if (battery_) return rp::MemoryAccessor(type, access, sram_.data(), sram_.size());
+            return rp::MemoryAccessor{};
+        default: return rp::MemoryAccessor{};
+    }
+}
+
+// The savestate: the magic, the phase (little endian), the note, the gate, the transpose and the level, then the
+// battery and the work RAM, in a fixed size.
+void ToneSystem::saveStateInto(rp::ByteSink out) const {
+    std::array<std::uint8_t, kStateSize> state{};
+    std::copy(kStateMagic.begin(), kStateMagic.end(), state.begin());
+    for (std::size_t i = 0; i < 4; ++i) state[8 + i] = static_cast<std::uint8_t>((phase_ >> (8 * i)) & 0xffu);
+    state[12] = note_;
+    state[13] = gate_ ? 1 : 0;
+    state[14] = static_cast<std::uint8_t>(transpose_);
+    state[15] = level_;
+    std::copy(sram_.begin(), sram_.end(), state.begin() + 16);
+    std::copy(ram_.begin(), ram_.end(), state.begin() + 16 + static_cast<std::ptrdiff_t>(kSramSize));
+    out(state.data(), state.size());
+}
+
+bool ToneSystem::captureStateSnapshot(std::vector<std::uint8_t>& dst) {
+    dst = saveStateBytes();
+    return !dst.empty();
+}
+
+bool ToneSystem::loadStateBytes(const std::vector<std::uint8_t>& bytes) {
+    if (bytes.size() != kStateSize || !std::equal(kStateMagic.begin(), kStateMagic.end(), bytes.begin())) return false;
+    phase_ = 0;
+    for (std::size_t i = 0; i < 4; ++i) phase_ |= static_cast<std::uint32_t>(bytes[8 + i]) << (8 * i);
+    note_ = bytes[12] & 0x7f;
+    gate_ = bytes[13] != 0;
+    transpose_ = static_cast<std::int8_t>(std::clamp(static_cast<int>(static_cast<std::int8_t>(bytes[14])), -24, 24));
+    level_ = clampedLevel(bytes[15]);
+    if (battery_) std::copy_n(bytes.begin() + 16, kSramSize, sram_.begin());
+    std::copy_n(bytes.begin() + 16 + static_cast<std::ptrdiff_t>(kSramSize), kRamSize, ram_.begin());
+    retune();
+    mirror();
+    return true;
+}
+
+std::unique_ptr<SystemBase> buildToneCore(SystemId id, const SystemBuildRequest& request, double sampleRate,
+                                          rp_error* why) {
+    const auto* config = static_cast<const ToneConfig*>(request.config);
+    if (config == nullptr) {
+        refuseBuild(why, "the fixture console was given no config");
+        return nullptr;
+    }
+    if (request.rom.size() != kRomSize || !std::equal(kMagic.begin(), kMagic.end(), request.rom.begin())) {
+        refuseBuild(why, "the ROM is not a fixture console ROM");
+        return nullptr;
+    }
+    if (request.rom[5] != 1) {
+        refuseBuild(why, "the fixture console reads version 1 ROMs only");
+        return nullptr;
+    }
+    // The request's views are the node's: everything the core keeps is copied.
+    std::vector<std::uint8_t> rom(request.rom.begin(), request.rom.end());
+    auto core = std::make_unique<ToneSystem>(id, *config, std::move(rom));
+    if (request.maxBlockFrames != 0) core->reserveAudio(request.maxBlockFrames);
+    core->onActivate(sampleRate);
+    core->seed(std::vector<std::uint8_t>(request.sram.begin(), request.sram.end()),
+               std::vector<std::uint8_t>(request.savestate.begin(), request.savestate.end()));
+    core->enableStateSnapshot();
+    std::fprintf(stderr, "[consolefix] built system %u\n", static_cast<unsigned>(id));
+    return core;
+}
+
+}  // namespace rp::consolefix
+
+namespace rp::host {
+
+namespace {
+
+namespace cf = rp::consolefix;
+
+using namespace rp::host::knobs;  // Within, Label, valueOf and moved
+
+struct TransposeRange {
+    static constexpr int min = -24, max = 24;
+};
+using Transpose = rfl::Validator<int, Within<TransposeRange>>;
+
+// The settings: the system and its resources, the live knob (transpose) and the construct-time field (layout), which
+// rebuilds the node under a new id.
+struct ToneSettings {
+    std::uint64_t              system = 0;
+    rp::resource_ref<"rom">    rom;
+    rp::resource_ref<"sram">   sram;
+    rp::resource_ref<"state">  state;
+    std::optional<std::string> romName;
+    std::optional<Transpose>   transpose;
+    std::optional<knobs::Label<cf::Layout>> layout;
+
+    struct Key {
+        std::uint64_t              system = 0;
+        std::optional<std::string> romName;
+        std::optional<int>         layout;  // a label compared by its ordinal
+        bool operator==(const Key&) const = default;
+    };
+    Key key() const {
+        return {system, romName, layout ? std::optional<int>(static_cast<int>(layout->value())) : std::nullopt};
+    }
+
+    struct Applied {
+        std::optional<Transpose> transpose;
+    };
+    Applied liveKnobs() const { return {transpose}; }
+};
+
+using LevelParam = rp::int_param<"Level", rp::range{0, 200, 100}, "%">;
+
+struct ToneNode : SystemNode<ToneNode, cf::ToneSystem, ToneSettings> {
+    static constexpr const char* id = "rp.consolefix.tone";
+    static constexpr const char* name = "Fixture console";
+    static constexpr const char* category = "system";
+    static constexpr SystemBuildFn kBuild = cf::buildToneCore;
+    struct {
+        rp::bytes_in  serialIn;
+        rp::events_in midi;
+        rp::bytes_in  bytes;
+        rp::events_in buttons;
+    } inputs;
+    struct { rp::audio_out<rp::stereo> mix; } outputs;
+    struct {
+        GainParam  gain;
+        LevelParam level;
+    } params;
+    double levelApplied = kUnapplied;  // the level param's value the core has
+
+    // The two voices of the split layout, one mono port each.
+    static constexpr std::uint32_t kVoiceA = 1;
+    static constexpr std::uint32_t kVoiceB = 2;
+
+    static void adjust_layout(rp::graph::Layout& l, const Settings&) {
+        using namespace rp::graph;
+        for (const char* port : {"voice.a", "voice.b"})
+            l.ports.push_back({port, PortDir::Out, PortKind::Audio, ChannelSpec::fixed(1, "mono"), {}, false});
+    }
+
+    // The mix, unless the core is split and a voice port is wired and the mix is not: then the two voices, each mono
+    // stream's two lanes pointed at its one port buffer (the core writes only lane 2k).
+    std::size_t lanes(const rp::Block& b, std::array<float*, 2 * kMaxOutputs>& out) const {
+        const bool voices = connected[kVoiceA] || connected[kVoiceB];
+        if (connected[0] || !voices || core->layout() != cf::Layout::Split) return mixLanes(b, out);
+        out[0] = out[1] = b.output(kVoiceA).u.audio.channels[0];
+        out[2] = out[3] = b.output(kVoiceB).u.audio.channels[0];
+        return 4;
+    }
+
+    static cf::ToneConfig config(const Settings& s) {
+        cf::ToneConfig c;
+        if (s.layout) c.layout = static_cast<std::uint32_t>(knobs::valueOf<cf::Layout>(*s.layout));
+        if (s.transpose) c.transpose = s.transpose->value();
+        return c;
+    }
+
+    void apply(const Settings& to, const Applied& from) noexcept {
+        if (knobs::moved(to.transpose, from.transpose)) core->setTranspose(to.transpose->value());
+    }
+
+    // The gain, then the level, value-guarded: whole percent, as the core takes it.
+    void applyParams() noexcept {
+        applyGain();
+        const double latest = params.level.latest();
+        if (latest != latest) return;
+        const double percent = std::lround(std::clamp(latest, 0.0, 200.0));
+        if (percent == levelApplied) return;
+        core->setLevel(static_cast<int>(percent));
+        levelApplied = percent;
+    }
+};
+
+// No declaration of this leaves the translation unit: the package's only public name is the `extern "C"` entry its
+// manifest names.
+const rp_package* consolefixPackage() {
+    static const rp_node_type* const kTypes[] = {rp::node_type<ToneNode>()};
+    static const rp_package kPackage{RP_ABI_VERSION, R"({"id":"rp.consolefix","version":"1.0.0"})",
+                                     static_cast<std::uint32_t>(std::size(kTypes)), kTypes};
+    return &kPackage;
+}
+
+}  // namespace
+
+}  // namespace rp::host
+
+extern "C" const rp_package* rp_consolefix_package(void) { return rp::host::consolefixPackage(); }

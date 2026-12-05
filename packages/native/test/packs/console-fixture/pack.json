@@ -1,0 +1,19 @@
+{
+  "id": "consolefix",
+  "name": "Console fixture",
+  "version": "1.0.0",
+  "license": "MIT",
+  "source": "packages/native/test/packs/console-fixture",
+  "requires": {
+    "packs": [],
+    "platforms": []
+  },
+  "provides": {
+    "platforms": ["fixture"],
+    "nodeTypes": ["rp.consolefix.tone", "rp.consolefix.midi"],
+    "roles": ["consolefix", "consolefix-midi"]
+  },
+  "halves": {
+    "native": "rp-consolefix"
+  }
+}

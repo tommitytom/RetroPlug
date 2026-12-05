@@ -1,0 +1,127 @@
+#pragma once
+
+// RetroPlug's fixture console (docs/downloadable-packs-part3b-plan.md): a two-voice square-wave "console" with a ROM
+// format of its own, small enough to read whole and deterministic to the bit, so a test that needs SOME console pack
+// has one in this tree. ConsoleFixture.cpp is the node type and the pack's entry; this header is the core and its
+// build function, which the node's package carries and which the console's own test binary
+// (test/ConsoleFixture.test.cpp) drives directly, as Mesen's tests drive its build functions.
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <vector>
+
+#include "graph/rp_node.h"
+#include "system/SystemBase.hpp"
+#include "system/SystemBuild.hpp"
+#include "system/SystemCapabilities.hpp"
+#include "transport/FrameBufferTriple.hpp"
+#include "transport/MidiTypes.hpp"
+
+namespace rp::consolefix {
+
+inline constexpr std::size_t kRomSize = 16;
+inline constexpr std::size_t kSramSize = 32;
+inline constexpr std::size_t kRamSize = 16;
+inline constexpr std::size_t kStateSize = 64;
+inline constexpr std::uint32_t kScreenWidth = 160;
+inline constexpr std::uint32_t kScreenHeight = 144;
+
+// The work RAM's bytes, as getMemory(Ram) lays them out.
+enum RamByte : std::size_t {
+    kRamNote = 0,       // the sounding note
+    kRamGate = 1,       // 1 while a note sounds
+    kRamLayout = 2,     // 0 mix, 1 split
+    kRamTranspose = 3,  // int8
+    kRamLevel = 4,      // percent
+    kRamLastSize = 5,   // the byte length of the last message received, capped at 255
+    kRamMessages = 6,   // the count of messages received, mod 256
+};
+
+enum class Layout : std::uint32_t { Mix = 0, Split = 1 };
+
+// What the build function reads from the request's config: the construct-time layout, and the transpose the settings
+// carry, so a core is built at the value the document names.
+struct ToneConfig {
+    std::uint32_t layout = 0;
+    std::int32_t transpose = 0;
+};
+
+class ToneSystem final : public SystemBase {
+public:
+    // `rom` is a 16-byte image the build function has already checked.
+    ToneSystem(SystemId id, ToneConfig config, std::vector<std::uint8_t> rom);
+
+    void onActivate(double sampleRate) override;
+    void onSampleRateChanged(double sampleRate) override;
+
+    void finishBlock(const AudioBlockInfo& info, float* const* outs, std::size_t laneCount) override;
+    void channelLayoutInto(rp::Sink<ChannelStream> out) const override;
+
+    void onMidi(const ::MidiEvent* events, std::uint32_t count) override;
+    void pushCoreBytes(std::uint32_t frame, const std::uint8_t* data, std::size_t size, bool flush) override;
+    bool hasCoreBytesIn() const override { return true; }
+
+    FrameBufferTriple* framebuffer() override { return &frames_; }
+    void setGainDb(float dB, bool) override;
+
+    void saveSramInto(rp::ByteSink out) const override;
+    void saveStateInto(rp::ByteSink out) const override;
+    rp::MemoryAccessor getMemory(rp::MemoryType type, rp::AccessType access) override;
+    rp::MemoryCapability* memory() override { return &memoryCap_; }
+    rp::SramCapability* sram() override { return battery_ ? &sramCap_ : nullptr; }
+    rp::RomCapability* rom() override { return &romCap_; }
+
+    std::size_t stateSnapshotSize() const override { return kStateSize; }
+    bool captureStateSnapshot(std::vector<std::uint8_t>& dst) override;
+    bool loadStateBytes(const std::vector<std::uint8_t>& bytes) override;
+
+    // The live knobs.
+    void setTranspose(int semitones);
+    void setLevel(int percent);
+
+    // The build function's seeding: the battery, then a savestate over it (SystemBase::seedSramAndState).
+    void seed(const std::vector<std::uint8_t>& sram, const std::vector<std::uint8_t>& state) {
+        seedSramAndState(sram, state);
+    }
+
+    Layout layout() const { return layout_; }
+    bool hasBattery() const { return battery_; }
+
+private:
+    void handleMessage(const std::uint8_t* data, std::size_t size);
+    void noteOn(std::uint8_t note);
+    void noteOff(std::uint8_t note);
+    void retune();
+    void mirror();
+    void writeFrame();
+
+    // The core's state, in plain members: the RAM mirror is derived from them.
+    Layout layout_;
+    bool battery_ = false;
+    std::uint32_t phase_ = 0;
+    std::uint32_t increment_ = 0;
+    std::uint8_t note_ = 0;
+    bool gate_ = false;
+    std::int8_t transpose_ = 0;
+    std::uint8_t level_ = 100;
+    float gain_ = 1.0f;
+    double sampleRate_ = 48000.0;
+
+    std::vector<std::uint8_t> rom_;
+    std::array<std::uint8_t, kSramSize> sram_{};
+    std::array<std::uint8_t, kRamSize> ram_{};
+
+    rp::CoreMemory memoryCap_{*this};
+    rp::CoreSram sramCap_{*this};
+    rp::CoreRom romCap_{rom_, 8, 8};
+    FrameBufferTriple frames_{kScreenWidth, kScreenHeight};
+};
+
+// The package's build function (SystemBuildFn): refuses a ROM that is not a version-1 .rpfix, copies what the request
+// lends, seeds the battery and then the savestate, and prints its boot line to stderr.
+std::unique_ptr<SystemBase> buildToneCore(SystemId id, const SystemBuildRequest& request, double sampleRate,
+                                          rp_error* why);
+
+}  // namespace rp::consolefix

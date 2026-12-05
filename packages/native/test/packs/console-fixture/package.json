@@ -1,0 +1,13 @@
+{
+  "name": "@retroplug-test/console-fixture",
+  "private": true,
+  "retroplug": {
+    "app": "ts/app.ts",
+    "consoles": "ts/consoles.ts",
+    "protocol": {
+      "module": "ts/protocol.ts",
+      "nodes": [{ "type": "rp.consolefix.midi", "midiIn": "midiIn", "writes": ["midi"] }],
+      "roles": { "consolefix-midi": "rp.consolefix.midi" }
+    }
+  }
+}

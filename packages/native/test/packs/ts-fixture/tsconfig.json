@@ -18,6 +18,6 @@
     }
   },
   "files": ["../../../../core/ts/runtime.d.ts"],
-  "include": ["ts", "render/ts", "protocol/ts", "kinds/ts"],
+  "include": ["ts", "render/ts", "protocol/ts", "kinds/ts", "../console-fixture/ts", "../console-fixture/cart/ts"],
   "exclude": []
 }

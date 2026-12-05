@@ -1,0 +1,17 @@
+{
+  "id": "consolefix-cart",
+  "name": "Console fixture cart",
+  "version": "1.0.0",
+  "license": "MIT",
+  "source": "packages/native/test/packs/console-fixture/cart",
+  "requires": {
+    "packs": [],
+    "platforms": ["fixture"]
+  },
+  "provides": {
+    "platforms": [],
+    "nodeTypes": [],
+    "roles": ["consolefix-cart"]
+  },
+  "halves": {}
+}

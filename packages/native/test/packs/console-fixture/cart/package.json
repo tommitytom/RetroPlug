@@ -1,0 +1,7 @@
+{
+  "name": "@retroplug-test/console-fixture-cart",
+  "private": true,
+  "retroplug": {
+    "app": "ts/app.ts"
+  }
+}
