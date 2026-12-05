@@ -14,6 +14,7 @@ import { buildAppRegistry } from "../src/appHost";
 
 declare const __RESOURCES_DIR__: string;
 declare const __REPO_RESOURCES_DIR__: string;
+declare const __CONFIG_DIR__: string;
 
 // bliptoaster.nes + the smsggdj pair are committed in-repo; the GBA ROM lives only in the sibling
 // resources tree.
@@ -42,7 +43,11 @@ function bootsAndRenders(
   const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
   const audio = createAudioDriver();
 
-  const res = project.systems.loadRom(rom);
+  // Boot a copy in this file's own folder: loadRom defers to a sibling .rplg and adopts a sibling .sav, so the ROM's
+  // own folder (the sibling resources tree, where a project may have been saved beside it) would decide the result.
+  const copy = `${__CONFIG_DIR__}/app-cores/${rom.slice(rom.lastIndexOf("/") + 1)}`;
+  expect(be.writeFileAtomic(copy, be.readFile(rom)!)).toBeTruthy();
+  const res = project.systems.loadRom(copy);
   expect(res != null && "system" in res).toBeTruthy(); // a real system id, not a deferred project
   const id = (res as { system: number }).system;
   expect(project.systems.view()[0].platform).toBe(expectPlatform); // classified + routed to the right core
