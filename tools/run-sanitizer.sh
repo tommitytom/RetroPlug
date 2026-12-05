@@ -16,7 +16,8 @@
 # (configure is idempotent); the load-bearing build/ is untouched.
 #
 # Both modes also run the packs (retroplug-packs-test), a live load under audio on retroplug-host-packs with
-# instrumented packs (packless/live-load-audio, RETROPLUG_PACKS_BUILD) and retroplug-classid-test "[pack-followers]".
+# instrumented packs (packless/live-load-audio, RETROPLUG_PACKS_BUILD, which holds the fixture console, its cart,
+# tsfix-render and the Mesen and BlipToaster packs) and retroplug-classid-test "[pack-followers]".
 #
 # Exits nonzero on a build failure, a test failure, OR any sanitizer finding.
 set -euo pipefail
@@ -108,7 +109,7 @@ fi
 
 # The packs, in both modes: a pack loaded on one thread while another plans and a third renders (thread), and the
 # loader's libraries, held folders and the Mesen pack's two copies in one process (address). The pack modules (the
-# fixture's and the Mesen package's) are instrumented with the rest, since the sanitizer flags are global.
+# fixture console's and the Mesen package's) are instrumented with the rest, since the sanitizer flags are global.
 echo "==> building retroplug-packs-test (instrumented)"
 cmake --build "$builddir" -j"$(nproc)" --target retroplug-packs-test
 echo "==> running the packs under $san sanitizer"
@@ -118,9 +119,13 @@ if ! "$repo/$builddir/bin/retroplug-packs-test"; then
 fi
 
 # A live load while the audio thread runs, through the whole host (docs/downloadable-packs-m5d-design.md section 3):
-# Mesen and BlipToaster loaded into a playing project on retroplug-host-packs, the host and both packs instrumented.
-echo "==> building retroplug-host-packs and the Mesen and BlipToaster packs (instrumented)"
-cmake --build "$builddir" -j"$(nproc)" --target retroplug-host-packs retroplug-mesen-pack retroplug-bliptoaster-pack
+# the fixture console (RetroPlug's own) and the render fixture pack (tsfix-render) loaded into a playing project on
+# retroplug-host-packs, the host and every pack instrumented (the fixture cart is built beside them for the other
+# pack cases). Mesen and BlipToaster are built beside them: in --packs mode run-native-tests.mjs exits unless they
+# exist, whatever file is filtered.
+echo "==> building retroplug-host-packs, the fixture packs and the Mesen and BlipToaster packs (instrumented)"
+cmake --build "$builddir" -j"$(nproc)" --target retroplug-host-packs retroplug-consolefix-pack \
+    retroplug-consolefix-cart-pack retroplug-ts-fixture-packs retroplug-mesen-pack retroplug-bliptoaster-pack
 echo "==> running the live load under audio under $san sanitizer"
 if ! RETROPLUG_HOST_PACKS="$repo/$builddir/bin/retroplug-host-packs" RETROPLUG_PACKS_BUILD="$repo/$builddir/packs" \
         node packages/retroplug/scripts/run-native-tests.mjs --packs packless/live-load-audio; then

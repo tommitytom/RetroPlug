@@ -85,20 +85,23 @@ refuse "$LOG" "boot: the audio service never applied its settings"
 [ -s "$TMP/frame.png" ] || fail "boot: no screenshot written"
 echo "  ok: boot + non-blank render"
 
-# The NES from the Mesen pack beside the binary (docs/downloadable-packs-part2-design.md section 2): retroplug-sdl
-# links no Mesen and links libstdc++ statically, so this is the leg that proves it opens the pack's module and runs its
-# system.
-NES_PROJECT="$TMP/nes.rplg"
-printf '{"schemaVersion":"4","settings":{},"systems":[{"platform":"nes","core":"mesen","romPath":"%s"}]}\n' \
-    "$REPO_DIR/resources/roms/bliptoaster.nes" >"$NES_PROJECT"
-run nes 120 RETROPLUG_PACKS_VERBOSE=1 RETROPLUG_AUTOLOAD_PROJECT="$NES_PROJECT" RETROPLUG_SDL_REQUIRE_NONBLANK=1
-want "$LOG" '\[packs\] loaded mesen ' "nes: the Mesen pack beside the binary did not load"
+# The fixture console from RetroPlug's own pack (packages/native/test/packs/console-fixture): retroplug-sdl links no
+# console and links libstdc++ statically, so this is the leg that proves it opens a native pack module and runs its
+# system. The pack path is set for this run alone (the script unsets it everywhere else), and the pack's own
+# construction line is the proof the system was built, not a placeholder.
+FIX_DIR="$REPO_DIR/packages/native/test/packs/console-fixture"
+FIX_PROJECT="$TMP/fixture.rplg"
+printf '{"schemaVersion":"4","settings":{},"systems":[{"platform":"fixture","core":"consolefix","romPath":"%s"}]}\n' \
+    "$FIX_DIR/roms/tone.rpfix" >"$FIX_PROJECT"
+run fixture 120 RETROPLUG_PACKS_VERBOSE=1 RETROPLUG_PACK_PATH="$REPO_DIR/build/packs/consolefix/1.0.0" \
+    RETROPLUG_AUTOLOAD_PROJECT="$FIX_PROJECT" RETROPLUG_SDL_REQUIRE_NONBLANK=1
+want "$LOG" '\[packs\] loaded consolefix ' "fixture: the consolefix pack did not load"
 # The autoload `-> true` only says the project was offered, not that the pack loaded (it prints true with the pack off,
-# where the screen is the non-blank Missing Packs dialog). The FIFO role's own print is the pack's NES system having
-# loaded the ROM.
-want "$LOG" '\[retroplug-sdl\] autoload .* -> true$' "nes: the NES project was not offered"
-want "$LOG" '^\[NesN8FifoRole\] FIFO attached' "nes: the pack's NES system did not load the ROM (a placeholder?)"
-echo "  ok: the NES from the Mesen pack beside the binary"
+# where the screen is the non-blank Missing Packs dialog). The pack's own construction line is its system having been
+# built from the ROM.
+want "$LOG" '\[retroplug-sdl\] autoload .* -> true$' "fixture: the fixture project was not offered"
+want "$LOG" '^\[consolefix\] built system' "fixture: the pack's system was not built (a placeholder?)"
+echo "  ok: the fixture console from a pack on the pack path"
 
 # 1b) The order the host opens things in (docs/modular-graph-phase-f5b-design.md section 6.6): the MIDI stream, then the
 #     providers' restore, then the audio device LAST. A device that came up first would start pulling blocks into an

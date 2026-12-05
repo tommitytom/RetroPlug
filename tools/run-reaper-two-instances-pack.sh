@@ -2,11 +2,13 @@
 #
 # A pack loaded live in one plugin instance reaches the other (docs/downloadable-packs-m5d-design.md section 4).
 #
-# Two retroplug-plugin-packs instances (a VST3 without Mesen and BlipToaster) in one Reaper, each autoloading
-# build/nes.rplg.zip, a BlipToaster NES project: a placeholder in this plugin until the packs load. Only instance 1's
-# editor is open. The plugin's probe (RETROPLUG_LIVE_LOAD_TEST) loads Mesen then BlipToaster live from instance 1's
-# editor idle; the track 2 instance, whose editor is closed, must catch up (no placeholder left) and, with a MIDI
-# note on its track, sound. The probe prints a line per instance to Reaper's log; the verdict reads them.
+# Two retroplug-plugin-packs instances (a VST3 with no console pack) in one Reaper, each autoloading a project of
+# RetroPlug's own fixture console (consolefix, packages/native/test/packs/console-fixture) with the tsfix-render role
+# stored on it: a placeholder in this plugin until the packs load. The project is a plain .rplg the runner writes (the
+# plugin's autoload takes one). Only instance 1's editor is open. The plugin's probe (RETROPLUG_LIVE_LOAD_TEST) loads
+# the fixture console then tsfix-render live from instance 1's editor idle; the track 2 instance, whose editor is
+# closed, must catch up (no placeholder left) and, with a MIDI note on its track, sound the fixture. The probe prints a
+# line per instance to Reaper's log; the verdict reads them.
 #
 #   PASS (exit 0): every instance without an editor showed a placeholder (one at least) before the load, both packs
 #   loaded and none after, and track 2 sounded.
@@ -14,7 +16,7 @@
 #   SKIP (exit 2): the probe never finished (a scan or autoload failure).
 #
 # NOT part of CI - needs a full DAW + X stack, by hand under the device guard reaper-env.sh brings up. Run via
-# `pnpm reaper:two-instances-pack` (builds the plugin, both packs and the project first) or directly.
+# `pnpm reaper:two-instances-pack` (builds the plugin and both packs first) or directly.
 #
 # Env:
 #   RP_TWO_TIMEOUT   seconds to wait for the run to play (default: 120)
@@ -48,10 +50,27 @@ LOG="$RP_LOG_DIR/reaper-two-pack.log"
 SIGNAL="$RP_LOG_DIR/live-load-signal"
 rm -f "$LOG" "$SIGNAL" "$SIGDIR"/e-shown "$SIGDIR"/played "$SIGDIR"/giveup "$SIGDIR"/hb "$SIGDIR"/two-pack-lua.log
 
-[ -f "$REPO_DIR/build/nes.rplg.zip" ] || { echo "run-reaper-two-instances-pack: no build/nes.rplg.zip" >&2; exit 2; }
-export RETROPLUG_AUTOLOAD_PROJECT="$REPO_DIR/build/nes.rplg.zip"
-MESEN_DIR="$(onefolder mesen)"; BLIP_DIR="$(onefolder bliptoaster)"
-export RETROPLUG_LIVE_LOAD_TEST="$MESEN_DIR:$BLIP_DIR"
+CF_DIR="$(onefolder consolefix)"; RENDER_DIR="$(onefolder tsfix-render)"
+# The project: the fixture system, stored with its two roles and the render role, its ROM by absolute path. A pack not
+# yet loaded makes it a placeholder; the provenance names the packs it waits for, as a saved project's would.
+PROJECT="$RP_LOG_DIR/consolefix.rplg"
+CF_ROM="$REPO_DIR/packages/native/test/packs/console-fixture/roms/tone.rpfix"
+node -e '
+const cf = { id: "consolefix", name: "Console fixture", version: "1.0.0" };
+const render = { id: "tsfix-render", name: "TS fixture pack (render)", version: "1.0.0" };
+const system = {
+  platform: "fixture", core: "consolefix", romPath: process.argv[2],
+  roles: [
+    { kind: "consolefix", config: {} },
+    { kind: "consolefix-midi", config: {} },
+    { kind: "tsfix-render", config: {} },
+  ],
+  provenance: { platform: cf, roles: { consolefix: cf, "consolefix-midi": cf, "tsfix-render": render } },
+};
+require("fs").writeFileSync(process.argv[1], JSON.stringify({ schemaVersion: "4", settings: {}, systems: [system] }));
+' "$PROJECT" "$CF_ROM"
+export RETROPLUG_AUTOLOAD_PROJECT="$PROJECT"
+export RETROPLUG_LIVE_LOAD_TEST="$CF_DIR:$RENDER_DIR"
 export RETROPLUG_LIVE_LOAD_SIGNAL="$SIGNAL"
 export RP_TWO_SIGDIR="$SIGDIR" RP_TWO_FX
 
@@ -104,7 +123,7 @@ fi
 for n in $(echo "$JUDGED" | sed -n 's/^\[live-load-test\] instance \([0-9][0-9]*\) .*/\1/p' | sort -un); do
     LAST="$(echo "$JUDGED" | grep " instance $n " | tail -1)"
     case "$LAST" in
-      *'"bliptoaster"'*'"mesen"'*'"placeholders":0'*) ;;
+      *'"consolefix"'*'"tsfix-render"'*'"placeholders":0'*) ;;
       *) echo "FAIL: instance $n (editor=0) did not catch up: $LAST" >&2; exit 1 ;;
     esac
 done

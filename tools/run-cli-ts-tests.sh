@@ -16,7 +16,7 @@ FIX="$REPO/tools/fixtures"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) PSEP=";" ;; *) PSEP=":" ;; esac
 
 # --packs: the pack mode (docs/downloadable-packs-cli-plan.md). The CLI is retroplug-cli-packs, built for packs-desktop
-# (the desktop's list without bliptoaster), and the two packs are installed from their archives into the
+# (the desktop's list without bliptoaster), and the three packs are installed from their archives into the
 # scratch data root, which every command reads; a case that sets a pack path of its own adds to the installed packs
 # (packpath). RETROPLUG_CLI names another binary in either mode, which is how section 6h's exit cases are also run
 # against an assertions build (build-dbg): a JS reference the exit paths leak aborts JS_FreeRuntime's gc_obj_list check
@@ -36,12 +36,15 @@ CLI="${RETROPLUG_CLI:-$REPO/build/bin/$CLI_TARGET}"
 
 # The pack mode's packs, installed from the archives retroplug_pack() writes (docs/downloadable-packs-m4a-plan.md) into
 # the scratch data root below, Mesen first: BlipToaster's TS half requires the nes platform, and a live load in one
-# process sees only what it has loaded. A run without one built stops here, naming it.
+# process sees only what it has loaded. The fixture console's pack (RetroPlug's own, packages/native/test/packs/
+# console-fixture) comes last. A run without one built stops here, naming it.
 BASE_PACKS=""
 PACK_ARCHIVES=()
 if [ "$PACKS_MODE" = 1 ]; then
-	for id in mesen bliptoaster; do
-		ver="$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$REPO/packages/$id/pack.json" | head -1)"
+	for id in mesen bliptoaster consolefix; do
+		manifest="$REPO/packages/$id/pack.json"
+		if [ "$id" = consolefix ]; then manifest="$REPO/packages/native/test/packs/console-fixture/pack.json"; fi
+		ver="$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$manifest" | head -1)"
 		archive="$REPO/build/packs/$id-$ver.rppack"
 		if [ ! -f "$archive" ]; then
 			echo "error: the $id pack's archive is not built at $archive (pnpm test:cli-ts:packs builds it)" >&2
@@ -975,6 +978,17 @@ if [ "$PACKS_MODE" = 1 ]; then
 	absent "pack mode: the binary links no bliptoaster-rom" "$TMP/nopack-help.out" "bliptoaster-rom"
 	contains "pack mode: ...and lists it with the packs installed" "$TMP/packs-help.out" "bliptoaster-rom"
 fi
+
+# 9b. The fixture console, RetroPlug's own: a session boots its ROM on a CLI that links no console, from the pack on the
+#     pack path (the default mode) or installed from its archive (the pack mode). Nothing outside RetroPlug is needed.
+FC="$TMP/fixture-console"
+mkdir -p "$FC/tests"
+cp "$FIX/ts-harness-console/tests/fixture-console.test.ts" "$FC/tests/"
+FIXDIR="$REPO/packages/native/test/packs/console-fixture"
+RETROPLUG_PACK_PATH="$(packpath "$PACKS/consolefix/1.0.0")" RP_FIX_ROM="$FIXDIR/roms/tone.rpfix" \
+	"$CLI" test "$FC/tests" >"$TMP/fixture-console.out" 2>&1
+check "fixture console: a session boots it and a note sounds" 0 $?
+contains "fixture console: ...the case passed" "$TMP/fixture-console.out" "# 1 passed, 0 skipped, 0 failed"
 
 # 10. Installing packs (docs/downloadable-packs-m4a-plan.md): the TS fixture pack's archive installed into a scratch
 #     data root and loaded, a second version waiting for the next launch, a remove, a refused archive leaving nothing,
