@@ -704,10 +704,12 @@ retroplug_pack_module(retroplug-consolefix-pack
   `tools/fixtures/.rp-test-build/` if a run deleted it.
 
   **The skip-baseline procedure** (Tasks 5, 12, 15): the baseline is CI's worst case, and `RESOURCES_DIR` defaults to
-  `../resources`, which exists here, so an update on the defaults records this machine's skips and drops CI's. Run
-  each update full and unfiltered with `RETROPLUG_RESOURCES_DIR` pointing at an empty folder, for `native` and
-  `native-packs` (and `ui`, `ui-packs` when a UI file changed): `RETROPLUG_RESOURCES_DIR=$(mktemp -d) pnpm test:native
-  --update-skip-baseline`, and the same for the others. Then `git diff scripts/skip-baseline.json` must show only
+  `../resources` and `RISA_SRC` to `/workspaces/risa-v2.2.1-source`, both present here, so an update on the defaults
+  records this machine's skips and drops CI's. Run each update full and unfiltered with BOTH pointing at an empty
+  folder, for `native` and `native-packs` (and `ui`, `ui-packs` when a UI file changed): `E=$(mktemp -d);
+  RETROPLUG_RESOURCES_DIR=$E RISA_SRC=$E pnpm test:native --update-skip-baseline`, and the same for the others. A
+  total that only GREW (a listed file gained cases, e.g. `engine-run` at 13 against a recorded 5) is an existing
+  staleness the update may carry; say so in the commit message. Then `git diff scripts/skip-baseline.json` must show only
   removed or lowered entries; anything else is a finding.
 
 - [ ] **Step 4: Commit.** Stage by name;
