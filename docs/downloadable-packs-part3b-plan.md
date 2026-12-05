@@ -40,15 +40,22 @@ Mesen repo's own CI ([its plan](downloadable-packs-part3a-plan.md); RetroPlug `3
 - **The GBA cases move and skip in the Mesen repo's CI**: nanoloop is a commercial ROM in the sibling resources tree, so
   they run by hand there.
 - **The routing groups become all Game Boy here**, and the mixed SameBoy-plus-Mesen versions are not kept anywhere.
+- **The C++ tier is its own milestone, 3b-4, planned after this one.** RetroPlug's Catch2 binaries use Mesen deeply
+  (the engine's tap arming in `NesSplitRouting`, 43 of `SystemNode`'s 62 cases, `BuildGraphGoldens`' plans, the heap
+  test behind AGENTS.md's no-heap-ownership rule; `.superpowers/part3b/inventory-cpp.md`), and freeing them needs
+  consolefix to grow a channel tap, a debug target and more. Until 3b-4, `retroplug-audio-test`,
+  `retroplug-engine-graph-test`, `retroplug-packs-test` and `retroplug-packs-heap-test` keep linking or loading Mesen,
+  and spec/07 says so (Task 8). Nothing in this plan may make consolefix harder to grow that way.
 
 **The sort** (read-only surveys, 2026-12-05, kept in `.superpowers/part3b/inventory-{a,b,c}.md` and
 `fixture-console-design.md`; this plan restates every decision it acts on):
 
 | Tier | Moves | Game Boy or fixture here | Stays until part 6 | Boots nothing |
 |---|---|---|---|---|
-| test-native, single files (90 files) | about 80 cases | about 25 | about 60 | the rest |
-| parity (197 cases, 26 groups) | 72 (+3 in non-baseline files) | 36 | 9 | 80 |
-| test-ui (54 files) | Mesen's UI rows (`packages/mesen/ts/test/ui.test.ts`) | 2 files | 5 files | the rest |
+| test-native, single files (90 files) | about 75 cases | about 30 (on mGB or consolefix) | about 65 | the rest |
+| parity (197 cases, 26 groups) | 73 (54 in six whole groups, 19 split out; +3 in non-baseline files) | 36 | 9 | 79 |
+| test-ui (54 files) | Mesen's UI rows (`packages/mesen/ts/test/ui.test.ts`) and the NES's pins declaration | 3 files (`audio-routing-nes`, `ui-services`, `packs-settings`) | 7 files | the rest |
+| C++ (Catch2) | `retroplug-mesen-test` leaves `test:plugin` | 3b-4 | 3b-4 (`BuildGraphGoldens`' part 6 role rows) | |
 | hosts and harnesses | `retroplug-mesen-test` leaves `test:plugin` | `sdl:smoke`'s NES case, `reaper:two-instances-pack`, `test:cli-ts:packs`, `test:node` | `test:cli-ts`'s smsggdj legs, the smsggdj/risa/VRC7 Reaper legs | |
 
 **What exists (read before starting):**
@@ -87,12 +94,22 @@ Mesen repo's own CI ([its plan](downloadable-packs-part3a-plan.md); RetroPlug `3
 
 - **The scratch directory is `backend.configDir()`**, declared: each CLI test file already gets its own config dir, so
   it is per file, portable to Windows and cleaned by the runner. `/tmp` and `__CONFIG_DIR__` both become it.
-- **Fixture-gated moved cases live in `test/local/`** in the Mesen repo and are run by hand with the resources folder as
-  a session argument (`retroplug-cli --pack <p> test test/local -- --resources <dir>`, read with `hostArgs()`). CI runs
-  `test/cli` and `test/parity` with `--fail-on-skip`, so a CI-run case can never skip silently.
+- **A fixture-gated moved case stays in the folder CI runs, and CI names it as allowed to skip.** `retroplug-cli test`
+  gains `--fail-on-skip` and `--allow-skip <file>=<n>` (a file that may skip at most `n` cases, as RetroPlug's skip
+  baseline pins a file's count): the Mesen repo's `tools/ci.sh` lists the GBA and risa-build cases there, so any other
+  skip fails CI and a listed file that skips more fails it too. By hand, the resources folder is a session argument
+  (`retroplug-cli --pack <p> test test/cli -- --resources <dir>`, read with `hostArgs()`), and the run then skips
+  nothing. This is the user's "move them, skip in CI", held to a count.
 - **`retroplug-cli test` counts skips through a result file**, not by parsing output: it sets `RP_TEST_RESULT_FILE`
   per child, the harness writes `{passed, skipped, failed}` there when the variable is set, and the parent totals them.
   Parsing would miss a serial run, whose output is inherited, not captured.
+- **A test folder is flat.** `retroplug-cli test <dir>` strips only `<dir>`'s own files into a flat out dir
+  (`cli/tsStrip.ts`'s `buildTsDir` skips subfolders), so a helper lives beside the tests that import it, and a folder
+  never imports from another. `test/cli` and `test/parity` each carry their own copy of a shared pure helper
+  (`smsSyncSong.ts`); each copy's header names RetroPlug's original.
+- **Cases that ride smsggdj's or risa's code stay.** A move may not reimplement a part 6 package's codec, catalog or
+  readiness probe in the Mesen repo: `sms-sram`, `sms-working-song-save` and `risa-render` stay here whole, as part 6
+  cases.
 - **The CLI serves `@retroplug/ui/contribution`, `@retroplug/ui/menu` and `@retroplug/ui/format`** (plain TS, no React)
   so a pack's `ui` half imports under it; `@retroplug/ui-react` stays the UI host's alone. Then Mesen's `ui.test.ts`
   moves to the Mesen repo and RetroPlug's pure tier stops running a pack's test (closes spec/07's "ui.test.ts stays in
@@ -118,7 +135,7 @@ Mesen repo's own CI ([its plan](downloadable-packs-part3a-plan.md); RetroPlug `3
 ## Rules for a moved test
 
 Applied by Tasks 10, 11, 13 and 14 to every file they move. The destination is `packages/mesen/test/cli/<name>.test.ts`
-(or `test/parity/`, `test/local/`), keeping RetroPlug's file name.
+(or `test/parity/<name>.test.ts`), keeping RetroPlug's file name.
 
 | RetroPlug | Mesen repo |
 |---|---|
@@ -132,13 +149,18 @@ Applied by Tasks 10, 11, 13 and 14 to every file they move. The destination is `
 | `project.systems.primary()` | `systems()[0]` |
 | `__REPO_RESOURCES_DIR__ + "/roms/<f>"` | `"test/roms/<f>"` (the CLI tests run from the repo's root) |
 | `__CONFIG_DIR__`, `/tmp/...` | `s.backend.configDir()` |
-| `__RESOURCES_DIR__` (sibling fixtures) | `resourcesDir()` from `test/local/lib/resources.ts` (Task 9), and the file goes in `test/local/` |
-| `test/systems/fixtures.ts`'s `nesRom()` / `nesRomBattery()` | `test/cli/lib/fixtures.ts` (Task 9) |
-| `./smsSyncSong`, `./audio-levels-lib` | `test/cli/lib/smsSyncSong.ts`, `test/cli/lib/audio-levels-lib.ts` (Task 9) |
+| `__RESOURCES_DIR__` (sibling fixtures) | `resourcesDir()` from `./resources.js` (Task 9); the case calls `skip()` when it answers null, and `tools/ci.sh` lists the file in `--allow-skip` |
+| `test/systems/fixtures.ts`'s `nesRom()` / `nesRomBattery()` | `./fixtures.js` (Task 9) |
+| `./smsSyncSong`, `./audio-levels-lib` | `./smsSyncSong.js`, `./audio-levels-lib.js` (Task 9; a copy in each folder that uses it) |
+| any relative import `"./name"` | `"./name.js"`: txiki resolves no extension and the CLI rewrites no specifier (a type-only import may stay as it is, since it is erased) |
+| `AudioRouting`, `MidiRouting` (from `src/settingsEnums`, `@retroplug/core/midiRouting`) | types from `"retroplug-cli"` (Task 1) |
 
 And:
 - No `@retroplug/*` import and no path into RetroPlug's tree. Role kinds (`"nes-n8-midi"`, `"bliptoaster"`,
   `"sms-sync"`) are strings and stay.
+- A case that boots a battery cart from `test/roms` (an smsggdj ROM, which has a sibling `.sav`, or a battery NES)
+  copies the ROM and its `.sav` to `s.backend.configDir()` first and boots the copy, since `addSystem` adopts a
+  sibling `.sav` and a rebuild flushes into it (spec/07's "Mesen's `smsggdj_v0_45.sav` is load-bearing").
 - Every assertion, tolerance, expected value, render length and warm-up stays as it is. If a call has no SDK form
   (none should remain after Task 1), stop and report rather than weaken the case.
 - Every system a case builds is removed once its state is read (AGENTS.md's test-speed trap); a case that leaked one
@@ -163,7 +185,8 @@ And:
 
 **The Mesen repo:**
 - `sdk.json` (Tasks 9, 13), `tools/ci.sh`, `test/roms/` (the BlipToaster mapper variants and `bliptoaster.dbg`),
-  `test/cli/lib/`, `test/local/`, `test/cli/*.test.ts` (Tasks 10, 11), `test/parity/` (Tasks 13, 14),
+  `test/cli/{fixtures,smsSyncSong,audio-levels-lib,resources}.ts`, `test/cli/*.test.ts` (Tasks 10, 11), `test/parity/`
+  (Tasks 13, 14),
   `.github/workflows/ci.yml`, `README.md`, `AGENTS.md`; delete `ts/test/ui.test.ts` (Task 11).
 
 ---
@@ -175,13 +198,17 @@ And:
 **Files:**
 - Modify: `packages/retroplug/cli/sdk-types.d.ts`, `packages/retroplug/cli/sdk.ts`,
   `packages/retroplug/cli/sdkSurfaceCheck.ts`
-- Test: `tools/fixtures/ts-harness-sdk/tests/` (a new `surface-3b.test.ts`), run by `pnpm test:cli-ts`
+- Test: a new `tools/fixtures/ts-harness-sdk/tests/surface-3b.test.ts` and its leg in `tools/run-cli-ts-tests.sh`
+  (section 5 copies `sdk.test.ts` by name, around line 169, so a second file runs only in a leg of its own); the
+  typecheck half is `cli/sdkSurfaceCheck.ts`'s `sdkSurfaceCheck()` body, which is compiled against `retroplug-cli`
+  (`tools/fixtures` is in no tsconfig)
 
 Every member below already exists at run time on the object `bootSession()` returns; check each signature against its
 implementation before declaring it (the file and line are given), and declare it exactly.
 
 - [ ] **Step 1: Write the run-time test first.** Create `tools/fixtures/ts-harness-sdk/tests/surface-3b.test.ts`
-  (look at the folder's other tests for the shape, and at how `tools/run-cli-ts-tests.sh` runs that folder). It boots
+  (`sdk.test.ts` beside it is the shape), and a leg in `tools/run-cli-ts-tests.sh` that copies it into the script's
+  temp dir as section 5 copies `sdk.test.ts`, runs it, and requires `# 1 passed, 0 skipped, 0 failed`. It boots
   mGB and calls each new member once:
 
 ```ts
@@ -223,11 +250,10 @@ test("the part 3b surface answers on a live system", () => {
 });
 ```
 
-- [ ] **Step 2: Run it and watch the typecheck fail.** `pnpm typecheck` must fail on every undeclared member (the
-  fixture tests are compiled against the declaration through the `retroplug-cli` specifier; if they are not, the
-  run-time test still proves the members exist, and Step 4's surface lines prove the declarations). Run
-  `pnpm test:cli-ts` and confirm the new file runs (it passes at run time already, which is the point: the members
-  exist).
+- [ ] **Step 2: Watch the typecheck fail.** In `cli/sdkSurfaceCheck.ts`'s `sdkSurfaceCheck()` body (compiled against
+  the declaration through the `retroplug-cli` specifier, sdkSurfaceCheck.ts:23-44), call every member Step 1 calls,
+  with the types Step 3 will declare. `pnpm typecheck` fails on each undeclared one. Run `pnpm test:cli-ts` and
+  confirm the new leg runs `surface-3b` and passes (the members exist at run time already, which is the point).
 
 - [ ] **Step 3: Declare.** In `cli/sdk-types.d.ts`, add, beside the existing members and in their comment style:
 
@@ -308,88 +334,104 @@ export type MidiRouting = "sendToAll" | "fourChannelsPerInstance" | "oneChannelP
 ```
 
   Copy each doc comment's substance from the implementation's own comment rather than the sketch above where the
-  implementation says more (and keep the `SystemsStore.view` declaration's old comment's warning about rebuilds).
+  implementation says more. `view()` is already declared (`sdk-types.d.ts:435`, returning `{ id; romPath }[]`):
+  REPLACE that declaration, never add a second one (an overload). Keep `systems()`'s comment (sdk-types.d.ts:402-404)
+  as it is.
   The two routing unions copy `AUDIO_ROUTING_VALUES` (`src/settingsEnums.ts:38`) and `MIDI_ROUTING_VALUES`
   (`packages/core/ts/midiRouting.ts:8`); the surface check's `Exact` lines on them (Step 4) catch a value added on
-  either side. In `cli/sdk.ts` export the value `MemoryRegion` (from `../src/backend`) and the types `FrameData`, `SystemView`,
-  `RenderBlock`, `RenderBlocksResult`, `AudioRouting`, `MidiRouting`.
+  either side. In `cli/sdk.ts` export the value `MemoryRegion` (from `../src/backend`), and with `export type { ... }`
+  (types only) `FrameData`, `SystemView`, `RenderBlock`, `RenderBlocksResult`, `AudioRouting`, `MidiRouting`.
+  `MidiRouting` is a value AND a type in core (midiRouting.ts:14-15); exporting the value would put a name in `sdk.ts`
+  the declaration does not have, and `_NoPhantomValues` fails.
 
-- [ ] **Step 4: Hold the surface.** In `cli/sdkSurfaceCheck.ts` add an `Exact` line for each new plain data type
-  (`FrameData`, `RenderBlock`, `RenderBlocksResult`; `SystemView` is a curated subset, so a `Covers` line from the real
-  `SystemView` to the declared one) and a member check for each new method, in the file's existing style. The value
-  name sets (`_NoUndeclaredValues`, `_NoPhantomValues`) then hold `MemoryRegion` both ways.
+- [ ] **Step 4: Hold the surface.** In `cli/sdkSurfaceCheck.ts`: an `Exact` line for each new plain data type
+  (`FrameData`, `RenderBlock`, `RenderBlocksResult`) and for `AudioRouting` and `MidiRouting`; a `Covers` line from
+  the real `SystemView` to the declared one (a curated subset). `SystemsStore` and `AudioDriver` are already held as
+  whole-interface `Covers` lines (sdkSurfaceCheck.ts:186-187), so their new members are checked by those; `Backend` and
+  `Session` have no line today, so add `Covers<Sdk-side Backend, Dts.Backend, ...>` and the same for `Session` (find
+  where the real types are reachable, as the existing lines do), so the new `Backend` and `Session.project` members are
+  held. The value name sets (`_NoUndeclaredValues`, `_NoPhantomValues`) then hold `MemoryRegion` both ways.
 
 - [ ] **Step 5: Verify.** `pnpm typecheck` exits 0; `pnpm test:cli-ts` exits 0 with `surface-3b` passing. If a fixture
   file under `.rp-test-build/` was deleted by the run, `git restore tools/fixtures/.rp-test-build/`.
 
 - [ ] **Step 6: Commit.** `git add packages/retroplug/cli/sdk-types.d.ts packages/retroplug/cli/sdk.ts
-  packages/retroplug/cli/sdkSurfaceCheck.ts tools/fixtures/ts-harness-sdk/tests/surface-3b.test.ts`, then
+  packages/retroplug/cli/sdkSurfaceCheck.ts tools/fixtures/ts-harness-sdk/tests/surface-3b.test.ts
+  tools/run-cli-ts-tests.sh`, then
   `git commit -m "cli: the SDK declares the calls the Mesen cases moving out of RetroPlug make"`.
 
-### Task 2: `retroplug-cli test` counts skips, and `--fail-on-skip` fails on one
+### Task 2: `retroplug-cli test` counts skips; `--fail-on-skip` and `--allow-skip` hold them
 
 **Files:**
-- Modify: `packages/testing/ts/harness.ts`, `packages/retroplug/cli/sessions/test.ts`, `cli/sdk-types.d.ts` (the
-  `test` command is documented there if its options are), the CLI's usage text in `cli/sessions/test.ts`
-- Test: a fixture `tools/fixtures/ts-harness/tests/skips.test.ts` and its leg in `tools/run-cli-ts-tests.sh`
+- Modify: `packages/testing/ts/harness.ts`, `packages/retroplug/cli/sessions/test.ts` (and its usage text),
+  `tools/run-cli-ts-tests.sh`, `packages/retroplug/test/cli/tsTools.test.ts` (`parseTestArgs`' unit cases)
+- Create: `tools/fixtures/ts-harness-skips/tests/skips.test.ts` (its own folder: `tools/fixtures/ts-harness/` is run
+  whole by legs that expect exactly two files and no SDK import, run-cli-ts-tests.sh:138-148 and :203-208)
 
-- [ ] **Step 1: Write the failing leg.** Add `tools/fixtures/ts-harness/tests/skips.test.ts` with one passing case and
-  one `skip("fixture: a skip the runner must count")`. In `tools/run-cli-ts-tests.sh`, beside the existing legs that run
-  `tools/fixtures/ts-harness`, add a leg that runs ONLY that file (`retroplug-cli test <dir> skips`, the filter argument
-  the command takes) and asserts:
-  - without `--fail-on-skip`: exit 0, and the summary line reads `PASS: 1/1 test file(s) ok, 1 case(s) skipped`;
-  - with `--fail-on-skip`: exit 1, and the output names `skips.test.js` as skipping;
-  - with `--jobs 1` (inherited stdio) the count is the same: the leg that proves the result file, not output parsing,
-    carries it.
-  Check how the script's other legs assert output (its `want`/`grep` helpers) and use the same.
+- [ ] **Step 1: Write the failing leg and unit cases.** `skips.test.ts` imports `test` and `skip` from
+  `retroplug-cli`: one passing case and one `skip("fixture: a skip the runner must count")`. In
+  `tools/run-cli-ts-tests.sh`, a new leg copies it into the script's temp dir (as section 5 copies `sdk.test.ts`) and
+  runs that folder, asserting:
+  - with no flag: exit 0, and the summary reads `PASS: 1/1 test file(s) ok, 1 case(s) skipped`;
+  - with `--fail-on-skip`: exit 1, and the output says `skipped: skips.test.js (1)`;
+  - with `--fail-on-skip --allow-skip skips=1`: exit 0;
+  - with `--fail-on-skip --allow-skip skips=0`: exit 1;
+  - with `--jobs 1` (inherited stdio, nothing captured) and no flag: the same summary, which proves the count comes
+    from the result file and not from parsing output.
+  Use the script's existing assertion helpers. In `test/cli/tsTools.test.ts`, add `parseTestArgs` cases: `--fail-on-skip`
+  sets the flag; `--allow-skip a=2 --allow-skip b=0` gives `{ a: 2, b: 0 }`; `--allow-skip a` (no count) and
+  `--allow-skip a=-1` are refused with a usage error.
 
-- [ ] **Step 2: Run it.** `pnpm test:cli-ts` fails on the new leg (no count is printed).
+- [ ] **Step 2: Run them.** `pnpm test:cli-ts` fails on the new leg; `pnpm test` fails on the new unit cases.
 
-- [ ] **Step 3: The harness writes its result.** In `packages/testing/ts/harness.ts`, where the summary line
-  `# P passed, S skipped, F failed` is printed, also: when the environment variable `RP_TEST_RESULT_FILE` is set,
-  write `{"passed":P,"skipped":S,"failed":F}` to that path. Read the variable through what the harness already uses to
-  reach its host (check how it detects txiki versus the native host; under the native host `tjs` may be absent, and the
-  native runners never set the variable, so do nothing there). Write with the host's file API; a failed write prints a
-  warning on stderr and changes nothing else.
+- [ ] **Step 3: The harness writes its result.** In `packages/testing/ts/harness.ts`, where `runAll` prints
+  `# P passed, S skipped, F failed` (around lines 321-327), before it calls `exit`: read
+  `globalThis.tjs?.env?.RP_TEST_RESULT_FILE` (both hosts have `tjs.env`: the CLI, cli/childSession.ts:42, and
+  retroplug-host, parity/group.ts:75; the native runners never set the variable); when it is a non-empty string, write
+  `{"passed":P,"skipped":S,"failed":F}` there and AWAIT the write (`tjs.writeFile` is async, txiki's
+  src/js/core/fs.js:142) before `exit`. A failed write prints a warning on stderr and changes nothing else.
 
 - [ ] **Step 4: The parent totals.** In `cli/sessions/test.ts`'s `runOne`, set
   `RP_TEST_RESULT_FILE: <out>/.cfg/<name>/.rp-test-result.json` in the child's `env` beside
   `RETROPLUG_USER_CONFIG_DIR`, delete that file before the spawn, and after it read it with `s.backend.readFile` (a file
-  missing after a zero exit means the file ran no harness: count nothing). `runAll` sums `skipped` and collects the
-  files that skipped; the summary becomes `PASS: n/m test file(s) ok, k case(s) skipped` (the `, k case(s) skipped`
-  part only when k > 0, so existing consumers' greps of `PASS: n/m test file(s) ok` still match). Parse `--fail-on-skip`
-  in `parseTestArgs`; with it, k > 0 prints `skipped: <files>` and exits 1. Add the flag to the usage text.
+  missing after a zero exit means the file ran no harness: count nothing). `runAll` sums `skipped` and records the
+  per-file counts. The summary becomes `PASS: n/m test file(s) ok, k case(s) skipped` (the `, k case(s) skipped` part
+  only when k > 0, so existing greps of `PASS: n/m test file(s) ok` still match). `parseTestArgs` takes
+  `--fail-on-skip` and repeatable `--allow-skip <file>=<n>` (`<file>` is the test file's name without `.test.ts`). With
+  `--fail-on-skip`, any file whose skip count exceeds its allowance (0 when unlisted) is printed as
+  `skipped: <file>.test.js (<count>)` and the run exits 1. Both flags go in the usage text, with one line on what an
+  allowance is for (a case whose fixture no public repo may carry).
 
-- [ ] **Step 5: Verify.** `pnpm test:cli-ts` exits 0 (the new leg passes); `pnpm test` exits 0 (the harness change
-  does not move the pure tier); `pnpm test:native` exits 0.
+- [ ] **Step 5: Verify.** `pnpm test:cli-ts` exits 0 (the new leg passes); `pnpm test` exits 0; `pnpm test:native`
+  exits 0 (the harness change moves no native run).
 
-- [ ] **Step 6: Commit.** Stage the four files by name;
-  `git commit -m "cli: test counts skipped cases, and --fail-on-skip fails a run with any"`.
+- [ ] **Step 6: Commit.** Stage the five files by name;
+  `git commit -m "cli: test counts skipped cases, and --fail-on-skip fails a run whose skips are not allowed"`.
 
 ### Task 3: The CLI serves the UI contract modules, so a pack's ui half loads under it
 
 **Files:**
-- Investigate, then modify: the CLI's contract module set (find it from `packages/retroplug/scripts/lib/contracts.mjs`
-  `SHELL_IMPORTS`, the shared module sets M2b built (`retroplug-modc`, docs/downloadable-packs-m2b-plan.md), and how
-  `retroplug-cli` resolves a `pack:<id>/<half>` import's bare specifiers)
-- Test: `tools/fixtures/ts-harness-packs/` (a ts fixture pack with a `ui` half, if one exists; else add a `ui` half to
-  the smallest TS fixture pack), and a test file that imports it under the CLI
+- Modify: `tools/build-shared-modules.mjs` (its `cli` set, lines 55-62, is `SHELL_IMPORTS` + `SHARED_LIBRARIES`),
+  `packages/retroplug/scripts/lib/contracts.mjs` (a new list beside `UI_IMPORTS`; NOT in `SHELL_IMPORTS`, whose
+  unused entries the boundary check fails, contracts.mjs:11-13), the boundary check if the new list needs a rule
+- Test: a test under `tools/fixtures/ts-harness-packs/` (which holds tests only) importing `pack:tsfix/ui`: the TS
+  fixture pack `tsfix` (`packages/native/test/packs/ts-fixture/`, staged at `build/packs/tsfix/1.0.0`) already has a
+  `ui` half importing `@retroplug/ui/contribution` (`ts-fixture/ts/ui.ts:2`), and its leg in `tools/run-cli-ts-tests.sh`
 
 - [ ] **Step 1: Reproduce the refusal.** Under `retroplug-cli --pack <a pack with a ui half> test`, a file that does
   `await import("pack:<id>/ui")` is refused today with `imports '@retroplug/ui/contribution', which is not a RetroPlug
-  contract module` (3a's probe, on Mesen). Write that file as a failing test against a RetroPlug-owned fixture pack
-  (`tools/fixtures/ts-harness-packs/...`; if no TS fixture pack has a `ui` half, give one a minimal `ui` half:
-  `export default defineUi({ rows: [] })` from `@retroplug/ui/contribution`, checking `defineUi`'s real signature).
-  Assert the import resolves and its default export has the shape `defineUi` returns.
+  contract module` (3a's probe, on Mesen). Write that file as a failing test against `tsfix`: `await
+  import("pack:tsfix/ui")` resolves, and its default export is what `ts-fixture/ts/ui.ts` exports (assert one of its
+  members by value, read from that file). Its leg runs it with `--pack build/packs/tsfix/1.0.0`.
 
-- [ ] **Step 2: Find where the CLI's served set is declared** and how a module in it is built (the UI host builds
-  `@retroplug/ui/*` for its own runtime; the CLI must get the same plain-TS modules, never `@retroplug/ui-react`). Write
-  what you found as the commit message's first paragraph.
+- [ ] **Step 2: Read how the `cli` set is built** (`tools/build-shared-modules.mjs:55-62`) and how the `ui` set builds
+  `@retroplug/ui/*` for the UI host; the CLI must get the same plain-TS modules, never `@retroplug/ui-react`.
 
 - [ ] **Step 3: Serve `@retroplug/ui/contribution`, `@retroplug/ui/menu` and `@retroplug/ui/format` to the CLI**, by
-  the mechanism the set already uses for `SHELL_IMPORTS`. If `contracts.mjs` must gain a list (for instance
-  `CLI_UI_IMPORTS`, the plain-TS subset of `UI_IMPORTS`), add it with a reason line per entry in the file's style, and
-  make `pnpm check:boundaries` keep `src/` and `cli/` from IMPORTING them (they are served, not used by the shell). Check
+  adding a list `CLI_UI_IMPORTS` (the plain-TS subset of `UI_IMPORTS`) to `contracts.mjs` with a reason line per entry
+  in the file's style, and adding it to the `cli` set in `build-shared-modules.mjs`. `pnpm check:boundaries` must still
+  keep `src/` and `cli/` from IMPORTING them (served for packs, not used by the shell): read how the check applies
+  `SHELL_IMPORTS` and make sure the new list widens nothing for the shell. Check
   `packages/ui/package.json`'s dependencies (`@retroplug/core`, `@retroplug/tracker`): whatever those modules import must
   already be served or must come along.
 
@@ -411,9 +453,15 @@ export type MidiRouting = "sendToAll" | "fourChannelsPerInstance" | "oneChannelP
 - Create: `packages/native/test/packs/console-fixture/CMakeLists.txt`, `pack.json`, `package.json`,
   `ConsoleFixture.cpp`, `ts/app.ts`, `ts/consoles.ts`, `ts/protocol.ts`, `roms/tone.rpfix`, `roms/tone-battery.rpfix`,
   `roms/refused.rpfix`, `README.md` (what it is and why it ships nowhere), `test/ConsoleFixture.test.cpp`
+- Create: `packages/native/test/packs/console-fixture/cart/` (`pack.json`, `package.json`, `ts/app.ts`): `consolefix-cart`,
+  a TS-only pack with `requires.platforms: ["fixture"]` and one role, which `missing-packs` loads live after consolefix
+  (Task 5), so the TS loader's live `requires.platforms` check keeps a case (src/packs/loadPacks.ts:209)
 - Modify: `packages/native/cmake/tests.cmake` (one `add_subdirectory(... EXCLUDE_FROM_ALL)`, the test binary),
-  `packages/native/cmake/warnings.cmake` (the new targets on the `/W4 /WX` list), the ts-fixture tsconfig's `include`
-  (so `pnpm typecheck` checks the TS halves)
+  `packages/native/cmake/warnings.cmake` (the new targets on the `/W4 /WX` list),
+  `packages/native/test/packs/ts-fixture/tsconfig.json` (`include` gains `"../console-fixture/ts"` and
+  `"../console-fixture/cart/ts"`, so `pnpm typecheck` checks the TS halves), `cmake/packs.cmake` if
+  `retroplug_pack_module`'s output list (lines 168-174) lacks `js/protocol.js` (a file the pack SDK ships, so its own
+  build must still pass: run `cmake --build build --target retroplug-sdk` after)
 
 Read first, and model every piece on it: `packages/system/native/src/system/SystemNode.hpp` (the `SystemNode<Self,
 Core, Settings>` template, lines 171-430), `SystemBase.hpp`, `SystemBuild.hpp`; Mesen's node
@@ -431,7 +479,9 @@ SameBoy's build function (`packages/sameboy/native/.../SameBoyBackend.cpp:12-41`
 | Sound | Silent until a MIDI note-on. Two voices from one 32-bit phase accumulator: A = square(phase), B = square(2 x phase). Frequency `440 * 2^((note + transpose - 69) / 12)`, set at note-on and when `transpose` moves. Amplitude `0.25 * level / 100`, then the node's gain. A note-off (or a note-on at velocity 0) for the sounding note closes the gate. MIDI applies at the block's start. |
 | Layouts | `mix` (the default): `(A + B) / 2` on both lanes, so its RMS is `0.25 * level/100 * sqrt(0.5)` at any pitch. `split`: A on lane 0, B on lane 2 (each mono stream written to its lane `2k` only, the NES's rule, `MesenNode.cpp:234-236`); `channelLayoutInto` reports `{"Voice A", false}, {"Voice B", false}` in split and the default `{"Mix", true}` in mix. |
 | Battery | 32 bytes when flag bit 0 is set: bytes 0-1 the note-on count (little endian), byte 2 the last note. |
-| Work RAM | 16 bytes through `getMemory(Ram)`: [0] note, [1] gate, [2] layout (0 mix, 1 split), [3] transpose (int8), [4] level percent. |
+| Work RAM | 16 bytes through `getMemory(Ram)`: [0] note, [1] gate, [2] layout (0 mix, 1 split), [3] transpose (int8), [4] level percent, [5] the length in bytes of the last message `onMidi` received (capped at 255), [6] the count of messages `onMidi` received (mod 256). [5] and [6] let `stage-node-midi` see a staged message, an owning 10-byte SysEx included, reach one system and not another. |
+| ROM and battery memory | `getMemory(Rom)` is the 16 ROM bytes (so `readMemory(id, MemoryRegion.Rom)` bytes 8-15 are the title); `getMemory(Sram)` is the battery; `rom()` and `sram()` answer them for the capability jobs (`sram()` null without a battery). |
+| Snapshots | `enableStateSnapshot()` in the build; `stateSnapshotSize`, `captureStateSnapshot`, `loadStateBytes` implement the savestate above, so `readState(id)` is non-null and duplicate and load-state work. The design's table (`.superpowers/part3b/fixture-console-design.md` section 1.1) lists every `SystemBase` member and which test needs it; keep the inert defaults for the rest (`pushCoreBytes`, `pressButton`, `pushSerialIn`, `debugTarget`, `channelTap`, CPU state). |
 | Savestate | Fixed size: 8-byte magic `RPFXST01`, phase, note, gate, transpose, level, then the battery and the RAM. Power-on state is all zeros (deterministic without `RETROPLUG_DETERMINISTIC`). |
 | Framebuffer | 160 x 144, a checkerboard whose two colours follow the note and the gate; published once per block. |
 | Boot line | The build function prints `[consolefix] built system <id>` to stderr. |
@@ -466,6 +516,8 @@ export const TONE: ConsoleDescriptor = {
       : [{ port: "mix", stereo: true }],
   exportModes: { field: "layout", values: LAYOUT_VALUES },
   splits: { pins: { names: ["a", "b"], configPatch: { layout: "split" } } },
+  // No tapMode and no capabilities.channelTap: the engine arms no tap for the fixture (buildGraph.ts:398-404), and a
+  // split routing wires the streams of the layout the node was built in. The menu's Pins rows need only `splits.pins`.
 };
 
 export default { consoles: [TONE] } satisfies ConsolesContribution;
@@ -484,9 +536,16 @@ export default { consoles: [TONE] } satisfies ConsolesContribution;
 - `package.json` (name `@retroplug-test/console-fixture`, private) with `retroplug.app`, `retroplug.consoles` and
   `retroplug.protocol` (`module`, `nodes: [{ type: "rp.consolefix.midi", midiIn: "midiIn", writes: ["midi"] }]`,
   `roles: { "consolefix-midi": "rp.consolefix.midi" }`), as n8's.
-- `pack.json`: id `consolefix`, name `Console fixture`, version `1.0.0`, license `MIT`, `provides.platforms:
+- `pack.json`: id `consolefix`, name `Console fixture`, version `1.0.0`, license `MIT`, `source:
+  "packages/native/test/packs/console-fixture"` (required: PackManifest.cpp:410-412 refuses a manifest without it),
+  `requires: { packs: [], platforms: [] }`, `provides.platforms:
   ["fixture"]`, `provides.nodeTypes: ["rp.consolefix.tone", "rp.consolefix.midi"]`, `provides.roles: ["consolefix",
   "consolefix-midi"]`, `halves.native: "rp-consolefix"`.
+- `cart/`: `consolefix-cart`, a TS-only pack: `pack.json` (id `consolefix-cart`, name `Console fixture cart`, version
+  `1.0.0`, license `MIT`, `source: "packages/native/test/packs/console-fixture/cart"`, `requires: { packs: [],
+  platforms: ["fixture"] }`, `provides.roles: ["consolefix-cart"]`), an `app` half with one feature role
+  `consolefix-cart` (empty config, hand-written parse). Build it the way `ts-fixture`'s TS-only packs are built (read
+  `packages/native/test/packs/ts-fixture/CMakeLists.txt`), as `retroplug-consolefix-cart-pack`.
 
 **Build** (`CMakeLists.txt`):
 
@@ -522,7 +581,9 @@ retroplug_pack_module(retroplug-consolefix-pack
     `sram()` is null;
   - RAM mirror bytes [0..4] after a note-on with transpose 2 and level 40;
   - a savestate captured mid-note and loaded into a fresh core renders the same next block bit for bit;
-  - the framebuffer is 160 x 144 and changes when the gate opens.
+  - the framebuffer is 160 x 144 and changes when the gate opens;
+  - RAM [5] and [6]: a 3-byte note-on gives [5] = 3 and [6] + 1; a 10-byte SysEx gives [5] = 10;
+  - `getMemory(Rom)` is the 16 file bytes; `getMemory(Sram)` the battery.
   Add `retroplug-consolefix-test` to `run-plugin-tests.mjs`' `BINARIES` and to `test:plugin`'s build list.
 
 - [ ] **Step 2: Run it to see it fail** (`node scripts/cmake-build.js retroplug-consolefix-test` fails to build: no
@@ -530,7 +591,8 @@ retroplug_pack_module(retroplug-consolefix-pack
 
 - [ ] **Step 3: Write `ConsoleFixture.cpp`, the TS halves, the ROMs and the CMake**, per the tables above.
 
-- [ ] **Step 4: Verify.** `node scripts/cmake-build.js retroplug-consolefix-test retroplug-consolefix-pack &&
+- [ ] **Step 4: Verify.** `node scripts/cmake-build.js retroplug-consolefix-test retroplug-consolefix-pack
+  retroplug-consolefix-cart-pack &&
   build/bin/retroplug-consolefix-test` exits 0; `build/packs/consolefix/1.0.0/` holds `pack.json`,
   `native/linux-x64/rp-consolefix.so` and `js/{app,consoles,protocol}.js`; `pnpm typecheck` exits 0; then a live load:
   `RETROPLUG_PACK_PATH=build/packs/consolefix/1.0.0 build/bin/retroplug-cli` on a scratch session that
@@ -547,19 +609,22 @@ retroplug_pack_module(retroplug-consolefix-pack
 - Modify: `packages/retroplug/scripts/run-native-tests.mjs`, `packages/retroplug/scripts/run-ui-tests.mjs`, the root
   `package.json` (`test:native`, `test:native:packs`, `test:ui`, `test:ui:packs` build `retroplug-consolefix-pack`)
 - Modify: `test-native/packless/live-load-audio.test.ts`, `test-native/packless/missing-packs.test.ts`,
-  `test-native/param-republish.test.ts`, `test-native/app-construct-edit.test.ts`, `test-ui/packs-settings.test.ts`
+  `test-native/param-republish.test.ts`, `test-native/app-construct-edit.test.ts`, `test-native/stage-node-midi.test.ts`,
+  `test-ui/packs-settings.test.ts`
 - Rename: `test-ui/audio-routing-nes.test.ts` to `test-ui/audio-routing-pins.test.ts`
 
 - [ ] **Step 1: The runners opt a file in.** In `run-native-tests.mjs`, add `CONSOLEFIX_PACK =
   join(PACKS_BUILD_ROOT, "consolefix", "1.0.0")`, the defines `__CONSOLEFIX_PACK__` and `__CONSOLEFIX_ROMS__`
   (`packages/native/test/packs/console-fixture/roms`), a "not built" check beside Mesen's, and
-  `CONSOLE_FIXTURE_FILES = new Set(["param-republish", "app-construct-edit", "packless/live-load-audio",
-  "packless/missing-packs"])`: for those slugs the fixture folder is appended to `RETROPLUG_PACK_PATH` (in the default
-  mode, set to it alone rather than deleted) and the bundle's `__MODE_PACKS__` is `[...MODE.packs, "consolefix"]`.
-  Where a `packless/` file must not load it at launch (it live-loads with `loadPackNow`), use the define instead of the
-  path and leave `__MODE_PACKS__` alone; read each file to decide. In `run-ui-tests.mjs`, the same opt-in for
-  `audio-routing-pins` and `packs-settings` through its `PACK_TESTS` mechanism, and copy `roms/tone.rpfix` into the
-  staged ROM dir beside `bliptoaster.nes`. `MODE.packs` stays as it is (Mesen and BlipToaster serve the part 6 cases).
+  `CONSOLE_FIXTURE_FILES = new Set(["param-republish", "app-construct-edit", "stage-node-midi"])`: for those slugs
+  the fixture folder is appended to `RETROPLUG_PACK_PATH` (in the default mode, set to it alone rather than deleted)
+  and the bundle's `__MODE_PACKS__` is `[...MODE.packs, "consolefix"]`. The two `packless/` files are NOT in the set:
+  both live-load the fixture with `loadPackNow(__CONSOLEFIX_PACK__)`, so they take only the defines (and
+  `__CONSOLEFIX_CART_PACK__` for `missing-packs`). In `run-ui-tests.mjs`, add `audio-routing-pins` and `packs-settings`
+  to `PACK_TESTS` with `["consolefix"]`, and make the per-file define compose: `__MODE_PACKS__` for a slug in
+  `PACK_TESTS` is `[...MODE.packs, ...PACK_TESTS[slug]]` (run-ui-tests.mjs:284 defines it from `MODE.packs` alone today,
+  and packs-settings.test.ts:46 asserts the loaded keys equal it); copy `roms/tone.rpfix` into the staged ROM dir beside
+  `bliptoaster.nes`. `MODE.packs` stays as it is (Mesen and BlipToaster serve the part 6 cases).
 
 - [ ] **Step 2: Rewrite each file on the fixture, keeping what it proves.** Read each file in full first.
   - `packless/live-load-audio`: the project becomes `[mGB, a fixture system with a stored tsfix-render role]`; live-load
@@ -571,26 +636,30 @@ retroplug_pack_module(retroplug-consolefix-pack
     consolefix: CF, "consolefix-midi": CF } } }` with `CF = { id: "consolefix", name: "Console fixture", version:
     "1.0.0" }`.
   - `packless/missing-packs`: the NES system becomes the fixture system with a third stored role `tsfix-render`; the
-    missing-packs list becomes `["tsfix-proto-kind", "consolefix", "tsfix-render", "packfixture-api-older"]` with the
-    same columns; the save is byte-identical; loading `consolefix` brings the system up in its slot under its id with
-    `missingRoles` = `["tsfix-render"]`; loading `tsfix-render` leaves none missing, it renders, `readState` is non-null
-    and `getFrame().published` is true. BlipToaster's `requires.platforms` ordering is no longer exercised here: add a
-    line saying the C++ loader tests hold it (find the `requires.platforms` case in
-    `packages/native/test/packs/PackLoader.test.cpp`; if there is none, add one there, against a manifest variant in the
-    native fixture's `manifests/`).
+    missing-packs list becomes `["tsfix-proto-kind", "consolefix", "consolefix-cart", "tsfix-render",
+    "packfixture-api-older"]` (the system stores a `consolefix-cart` role too); the save is byte-identical; the API-level
+    refusal is unchanged; loading `consolefix-cart` BEFORE `consolefix` is refused for its missing platform (the live
+    `requires.platforms` check BlipToaster gave, src/packs/loadPacks.ts:209), then `consolefix` brings the system up in
+    its slot under its id with `missingRoles` = `["consolefix-cart", "tsfix-render"]`, then `consolefix-cart` loads, then
+    `tsfix-render`: none missing, it renders, `readState` is non-null and `getFrame().published` is true. Write every
+    expected status, systems and roles row out literally in the test, derived from the case's own setup the way the
+    NES rows are today; never copy a value from a run's output.
   - `param-republish`: case 1, `addSystem(tone.rpfix)`; a level is note-on + the RMS of 600 ms;
     `setRoleConfig(id, "consolefix", { level: 50 })` (a param: live, no publish) reads -6.02 dB within the file's
     tolerance; `setRoleConfig(id, "consolefix", { transpose: 12, level: 100 })` (a setting moves: publishes, carrying
     level 100) reads full again. Case 2 on `DirectGraph` with spec `{ platform: "fixture", core: "consolefix", ... }`,
-    `setPipeline(77, [{ kind: "consolefix-midi" }])`, then the file's existing `setCoreConfig`/`setParam` sequence on
+    `setPipeline(77, [{ kind: "consolefix-midi", config: {} }])`, then the file's existing `setCoreConfig`/`setParam` sequence on
     `level` (200, 100, 200). The VRC6 fixture-ROM skip goes away (the ROM is committed): update
     `scripts/skip-baseline.json` if the file is listed (it must then be removed, not lowered).
   - `app-construct-edit`: the NES and SMS cases become fixture cases that prove the shell's half; their Mesen half
     moves in Task 11. Case by case:
-    1. (NES FIFO profile) and 3. (NES channel export) become one case "a construct-time edit rebuilds under a new id
-       with no Reset": `renderAudioPerChannel(id, 200).length === 1`; `setRoleConfig(id, "consolefix", { layout:
-       "split" })`; the store's live id is new; `renderAudioPerChannel(rebuilt, 200).length === 2`;
-       `readMemory(rebuilt, MemoryRegion.Ram)[2] === 1`.
+    1. (NES FIFO profile) becomes "a construct-time edit reaches the core with no Reset": `setRoleConfig(id,
+       "consolefix", { layout: "split" })`; the store's live id is new; `readMemory(rebuilt, MemoryRegion.Ram)[2] === 1`;
+       a second edit back to `mix` gives a third id and `[2] === 0`.
+    3. (NES channel export) becomes "a layout edit changes the per-channel streams with no Reset":
+       `renderAudioPerChannel(id, 200).length === 1`, the edit, `renderAudioPerChannel(rebuilt, 200).length === 2`.
+    The file keeps 8 cases: `scripts/skip-baseline.json` records `app-construct-edit: {skipped: 1, total: 8}`, and a
+    file with fewer cases fails the ratchet ("cases were removed").
     2. (pre-C3 reset): `{ layout: "split" }` then `{ layout: "mix" }` (a chain of two rebuilds), then `reset(id)` with
        the ORIGINAL id answers a live id distinct from both, `systems()` is `[that id]`, the stored role config holds
        `layout: "mix"`, `readState` is non-null and a note sounds (RMS > 0.001).
@@ -601,23 +670,38 @@ retroplug_pack_module(retroplug-consolefix-pack
        (the publish after a param-only edit names `layout` at its fallback); add a second system; `layout: "split"`
        rebuilds the first, and `readMemory(rebuilt, MemoryRegion.Ram)[2] === 1` (two systems, so the RAM mirror rather
        than a per-channel render).
-    7. (a ROM rewritten on disk): two fixture images with different titles copied to `__CONFIG_DIR__`; overwrite the
-       first with the second; `reset` and a `layout` edit each boot the bytes on disk (`readMemory(id, Rom)` bytes 8-15
+    7. (a ROM rewritten on disk): `tone.rpfix` copied to `__CONFIG_DIR__`; the test writes a second image, the same 16
+       bytes with the title `RETITLED`, over it; `reset` and a `layout` edit each boot the bytes on disk (`readMemory(id, Rom)` bytes 8-15
        name the new title); delete the file and the next rebuild fails as the original case says.
     8. (one unreadable ROM): a project of mGB, `tone.rpfix` and `refused.rpfix` loads two systems with the file's note
        about the third.
     5. (LSDj) stays as it is.
     Keep each case's original name where its claim is unchanged; rename where the vehicle is in the name.
+  - `stage-node-midi` (its claim: `stageNodeMidi` BYPASSES routing, a message staged at `sys-<id>` reaching that one
+    system whatever the routing; read the file's header): two fixture systems through `DirectGraph`; a note staged at
+    the first system's node moves its RAM [6] (message count) and leaves the second's unchanged; the 10-byte SysEx the
+    case stages reaches it whole (RAM [5] === 10). SameBoy has no `onMidi` (SystemBase.hpp:134 is the default; mGB
+    hears MIDI only through its protocol node), which is why this case cannot ride mGB.
   - `test-ui/packs-settings`: `"Mesen 0."` becomes `findByTextContaining("Console fixture 1.0.0")`; the
     `__MODE_PACKS__` assertion is unchanged (the runner composes it).
   - `test-ui/audio-routing-nes` becomes `audio-routing-pins`: drop `ui.romDir() + "/tone.rpfix"` instead of the NES,
     same key sequence; the Pins and Stereo Pins rows appear because the fixture declares `splits.pins`. The header says
     so. The NES's own declaration is checked in the Mesen repo (Task 11).
 
-- [ ] **Step 3: Verify.** `pnpm test:native param-republish app-construct-edit packless`, `pnpm test:native:packs
-  packless`, `pnpm test:ui audio-routing-pins packs-settings`, `pnpm test:ui:packs packs-settings` each exit 0; then
-  the whole tiers `pnpm test:native`, `pnpm test:native:packs`, `pnpm test:ui`, `pnpm test:ui:packs` exit 0 with the
-  skip baseline unchanged or shrunk, never grown. Restore `tools/fixtures/.rp-test-build/` if a run deleted it.
+- [ ] **Step 3: Verify.** The runners take ONE filter each, and `packless/` runs only under `--packs`, so: `pnpm
+  test:native param-republish`, `pnpm test:native app-construct-edit`, `pnpm test:native stage-node-midi`, `pnpm
+  test:native:packs packless`, `pnpm test:ui audio-routing-pins`, `pnpm test:ui packs-settings`, `pnpm test:ui:packs
+  packs-settings`, each exit 0. Then the whole tiers `pnpm test:native`, `pnpm test:native:packs`, `pnpm test:ui`,
+  `pnpm test:ui:packs` exit 0. The skip baseline does not grow. If an entry must shrink (param-republish's VRC6 skip),
+  update it by THE SKIP-BASELINE PROCEDURE below, never by a run on this machine's defaults. Restore
+  `tools/fixtures/.rp-test-build/` if a run deleted it.
+
+  **The skip-baseline procedure** (Tasks 5, 12, 15): the baseline is CI's worst case, and `RESOURCES_DIR` defaults to
+  `../resources`, which exists here, so an update on the defaults records this machine's skips and drops CI's. Run
+  each update full and unfiltered with `RETROPLUG_RESOURCES_DIR` pointing at an empty folder, for `native` and
+  `native-packs` (and `ui`, `ui-packs` when a UI file changed): `RETROPLUG_RESOURCES_DIR=$(mktemp -d) pnpm test:native
+  --update-skip-baseline`, and the same for the others. Then `git diff scripts/skip-baseline.json` must show only
+  removed or lowered entries; anything else is a finding.
 
 - [ ] **Step 4: Commit.** Stage by name;
   `git commit -m "test: the shell's pack and construct-time cases ride consolefix, not Mesen"`.
@@ -649,17 +733,19 @@ retroplug_pack_module(retroplug-consolefix-pack
   its output in `.superpowers/part3b/reaper-two-instances-pack.txt`. `reaper:n8-midi-timing` keeps `author-nes-rplg.js`
   (it stays by hand on Mesen; spec/07).
 
-- [ ] **Step 3: `test:cli-ts`.** Write `tools/fixtures/ts-harness-console/tests/fixture-console.test.ts`: boot
-  `tone.rpfix` (its path as a session argument, `hostArgs()`, the way the folder's other tests take their ROMs), assert
+- [ ] **Step 3: `test:cli-ts`.** Write `tools/fixtures/ts-harness-console/tests/fixture-console.test.ts` beside
+  `console.test.ts` (which section 9 copies by name, run-cli-ts-tests.sh:920, and which reads its ROMs from
+  `tjs.env.RP_NES_ROM`/`RP_SMS_ROM`): it boots the ROM named by `tjs.env.RP_FIX_ROM` (the folder's convention), asserts
   `view()[0].platform === "fixture"`, `core === "consolefix"`, `consolefix-midi` among its roles, and a note renders
-  above silence. Run it in `tools/run-cli-ts-tests.sh`'s default mode with `RETROPLUG_PACK_PATH` naming the fixture
+  above silence. A leg of its own copies it by name and runs it with `RP_FIX_ROM` in the env, in `tools/run-cli-ts-tests.sh`'s default mode with `RETROPLUG_PACK_PATH` naming the fixture
   folder, and in `--packs` mode with `consolefix-1.0.0.rppack` installed beside Mesen's and BlipToaster's (the install
   loop reads versions from `packages/$id/pack.json`, so the fixture's path is its own line). Section 9's BlipToaster
   and smsggdj cases stay as they are (part 6).
 
 - [ ] **Step 4: The sanitizer tree.** `tools/run-sanitizer.sh` (around lines 121-123) builds the instrumented
-  `retroplug-consolefix-pack` into its `RETROPLUG_PACKS_BUILD` in place of the Mesen and BlipToaster packs for
-  `packless/live-load-audio`; if other files it runs still need Mesen, keep Mesen beside it. Run
+  `retroplug-consolefix-pack` and `retroplug-consolefix-cart-pack` into its `RETROPLUG_PACKS_BUILD` BESIDE the Mesen
+  and BlipToaster packs, which stay: in `--packs` mode `run-native-tests.mjs:101-112` exits unless they exist, whatever
+  file is filtered. Run
   `tools/run-sanitizer.sh` for `packless/live-load-audio` once (ASan and TSan as the script offers) and record the
   outcome in `.superpowers/part3b/sanitizer.txt`.
 
@@ -679,16 +765,14 @@ mGB is committed, so nothing new skips. mGB plays a note on MIDI channel 1 after
 
 | File | Case(s) | Rewrite |
 |---|---|---|
-| `test-native/app-cores.test.ts` | "the store picks a system's node type from the detected ROM, not the extension" | copy mGB to `__CONFIG_DIR__/lies.nes`; the system's `platform` is `gb` and its node type `rp.sameboy.gb`; a frame is published after a render. Cases 1-4 stay for now (they move in Task 11). |
+| `test-native/app-cores.test.ts` | "the store picks a system's node type from the detected ROM, not the extension" | copy mGB to `__CONFIG_DIR__/lies.nes`; assert the platform FIRST (`gb`, so a mis-detect fails on that line), then the node type `rp.sameboy.gb`, then a frame published after a render. Cases 1-4 stay for now (they move in Task 11). |
 | `test-native/app-empty-sav.test.ts` | both | mGB beside a 0-byte `.sav` in `__CONFIG_DIR__`; first confirm `readSram` answers null on mGB (no battery), which keeps the case's "seed falls back to the 0-byte file" path; liveness is mGB's note (RMS > 0.001); the project JSON is `{ platform: "gb", core: "sameboy", romPath, roles: [{ kind: "sameboy" }, { kind: "mgb" }] }` (check the role kinds `addSystem` gives mGB). |
 | `test-native/capability.test.ts` | all 3 | `graph.add({ romPath: __MGB_ROM__, platform: "gb", core: "sameboy", ... })`, no `coreConfig.enableFm`; `rom.header` becomes the GB header (0x150 bytes); `rom.title` the GB header's title (read it from the ROM's bytes 0x134-0x143 in the test, rather than pinning a guess); check whether `sram.dump` on mGB (RAM, no battery) answers or refuses, and assert what the capability contract says for that case (read `src/capability.ts`); the RAM offsets must lie in SameBoy's `readRam` region (check its length). |
 | `test-native/cli-timeline.test.ts` | the one | `loadEmbedded("mgb")`, a Timeline note on channel 1 at 1800 ms (after mGB's boot), RMS > 0.001 in the window after it. The NES Timeline smoke is the Mesen repo's `test/cli/pack.test.ts`. |
-| `test-native/write-ram.test.ts` | all 5 | mGB through `DirectGraph`; each offset inside SameBoy's work RAM; read back with `readRam`. |
-| `test-native/stage-node-midi.test.ts` | the one | two mGB systems; per-system audio shows each got the channel it was routed. |
-| `test-native/render-cli.test.ts` | the cancel case | the render spec `sameboy/mgb-sgb` the render baseline already has (`render-cases.ts`), cancelled mid-run, same exit and output assertions. |
-| `test-native/risa-render.test.ts` | song-named output, the onExists rename, a carried gainDb (the three shell cases; read the file to find them) | mGB through the render library, keeping each assertion about the output name, the rename and the gain; the risa cases stay (part 6). |
+| `test-native/write-ram.test.ts` | all 5 | mGB through `DirectGraph`; read back with `readRam`. Choose offsets mGB never writes: snapshot `readRam` over a few seconds of render with a note playing and pick bytes that never change (the original's 0x1f00 would be $DF00, near a Game Boy stack); say in a comment how they were chosen. |
+| `test-native/render-cli.test.ts` | the cancel case | the render case `sameboy/mgb-sgb/no-start/mix` the render baseline already has (`render-cases.ts:105`), cancelled mid-run, same exit and output assertions. |
 | `test-ui/ui-services.test.ts` | "a native N8 change repaints the menu" | drop `mGB.gb` instead of `bliptoaster.nes` (the N8 Pro submenu is not gated on the platform). |
-| `packages/native/node/test/emu-parity.test.mjs`, `emu-ops.mjs` | the NES leg | removed; the mGB half already runs the same ops; the `getApuState` key check moves out with it (it was NES-only, and the addon loads no pack, so it could not run since M5d: spec/07's Node item). |
+| `packages/native/node/test/emu-parity.test.mjs`, `emu-ops.mjs` | the NES leg | the NES becomes a second mGB, loaded from the file (`packages/mgb/rom/mGB.gb`), so `mix:pcmHash` and `perSystem:hashes` (emu-parity.test.mjs:146-152) still compare two systems across the addon and the CLI; only the `getApuState` key checks go (NES-only; the addon loads no pack, so the NES leg could not run since M5d: spec/07's Node item). |
 
 And one addition, since `audio-sample-rates` (RetroPlug's only real-core sample-rate test) moves in Task 10:
 
@@ -713,7 +797,10 @@ And one addition, since `audio-sample-rates` (RetroPlug's only real-core sample-
     in, that it ships nowhere); the tiers' list of what still loads Mesen and why (the part 6 packages only).
   - spec/14: `sdl:smoke`'s pack case, `reaper:two-instances-pack`, `test:cli-ts`'s fixture console legs, `test:node`
     (mGB only).
-  - spec/07: delete what closed (the Node addon item's NES remark if it has one); add nothing yet.
+  - spec/07: delete what closed (the Node addon item's NES remark if it has one); add the 3b-4 item: the C++ binaries
+    that still link or load Mesen (the four named in "Where this sits"), what consolefix must grow (the survey's F1 to
+    F16), and the decisions it leaves (the survey's D1 to D6), pointing at `.superpowers/part3b/inventory-cpp.md`'s
+    findings restated in the item itself (spec/07 cannot point into a gitignored folder).
   - `docs/downloadable-packs-part3-design.md`: section 4 gains the user's three 3b decisions and the fixture console;
     Status says "3b-1 is built".
 - [ ] **Step 2: Commit.** `git commit -m "docs: part 3b-1, the SDK's new calls, the skip count and consolefix"`.
@@ -738,21 +825,23 @@ All in `packages/mesen` (its own repo, branch `main`), committed there.
   `README.md`, `AGENTS.md`
 - Create: `test/roms/bliptoaster-vrc6.nes`, `bliptoaster-s5b.nes`, `bliptoaster-mmc5.nes`, `bliptoaster-n163.nes`,
   `bliptoaster-vrc7.nes`, `bliptoaster.dbg` (copied from RetroPlug's `resources/roms/`, byte-identical: check with
-  `cmp`), `test/cli/lib/fixtures.ts`, `test/cli/lib/smsSyncSong.ts`, `test/cli/lib/audio-levels-lib.ts`,
-  `test/local/lib/resources.ts`, `test/local/README.md`
+  `cmp`), and beside the tests (the folder is flat): `test/cli/fixtures.ts`, `test/cli/smsSyncSong.ts`,
+  `test/cli/audio-levels-lib.ts`, `test/cli/resources.ts`
 
 - [ ] **Step 1: Pin and copy.** `sdk.json`'s `commit` becomes Gate A's. Copy the ROMs and check each with `cmp`
-  against `resources/roms/`; state their licence as the existing ROMs' (BlipToaster's README in `test/roms/` if there
-  is one; extend it). Copy `smsSyncSong.ts` and `audio-levels-lib.ts` from `packages/retroplug/test-native/` unchanged
-  but for a header line `Copied from RetroPlug's test-native/<file> (part 3b); a pure helper with no imports.`; copy
-  the two functions `nesRom()` and `nesRomBattery()` from `packages/retroplug/test/systems/fixtures.ts` into
-  `test/cli/lib/fixtures.ts` (functions only: that file imports `@retroplug/smsggdj`).
-- [ ] **Step 2: The local folder.** `test/local/lib/resources.ts`:
+  against `resources/roms/`; state their licence as the existing ROMs' (extend `test/roms/`'s licence note if there is
+  one, else add one naming BlipToaster's licence). Copy `smsSyncSong.ts` and `audio-levels-lib.ts` from
+  `packages/retroplug/test-native/` unchanged but for a header line `Copied from RetroPlug's test-native/<file> (part
+  3b); a pure helper with no imports.`; copy the two functions `nesRom()` and `nesRomBattery()` from
+  `packages/retroplug/test/systems/fixtures.ts` into `test/cli/fixtures.ts` (functions only: that file imports
+  `@retroplug/smsggdj`). None of these is a `*.test.ts`, so `retroplug-cli test` strips them beside the tests and
+  runs none of them.
+- [ ] **Step 2: The resources folder.** `test/cli/resources.ts`:
 
 ```ts
-// The resources folder a by-hand run names (`retroplug-cli --pack <p> test test/local -- --resources <dir>`): the
-// sibling tree that holds ROMs no public repo may carry (nanoloop, risa builds). A case calls skip() when it is absent,
-// which is why test/local never runs in CI (tools/ci.sh runs test/cli and test/parity with --fail-on-skip).
+// The resources folder a by-hand run names (`retroplug-cli --pack <p> test test/cli -- --resources <dir>`): the
+// sibling tree holding ROMs no public repo may carry (nanoloop, risa builds). A case that needs one calls skip() when
+// this answers null, and tools/ci.sh names that file in --allow-skip with its count, so no other skip passes CI.
 import { hostArgs } from "retroplug-cli";
 
 export function resourcesDir(): string | null {
@@ -762,13 +851,14 @@ export function resourcesDir(): string | null {
 }
 ```
 
-  Check that `retroplug-cli test <dir> -- <args>` hands `<args>` to each file's `hostArgs()` (`cli/sessions/test.ts`'s
-  `passthrough`); if the separator differs, follow the command and fix the comment. `test/local/README.md` says how to
-  run the folder and what it needs.
-- [ ] **Step 3: `tools/ci.sh` runs with `--fail-on-skip`.** The CLI test line gains `--fail-on-skip`. Run
-  `RETROPLUG_SDK_ARCHIVE=<RetroPlug>/build/sdk/retroplug-sdk-linux-x64.tar.gz tools/fetch-sdk.sh .retroplug-sdk` (build
-  the archive first in RetroPlug: `cmake --build build --target retroplug-sdk -j$(nproc)`; the archive must come from
-  Gate A's commit, so build from a clean tree at it), then `tools/ci.sh .retroplug-sdk build-ci`: exits 0.
+  (`retroplug-cli test <dir> -- <args>` hands `<args>` to each file's `hostArgs()`: `cli/sessions/test.ts:55-57`,
+  `:167`.)
+- [ ] **Step 3: `tools/ci.sh` holds skips.** The CLI test line gains `--fail-on-skip` (the `--allow-skip` entries are
+  added by the tasks that move a gated case). Build the SDK from Gate A's commit: the working tree is at it after Task 8
+  (only `deps/sameboy` dirty, which `stage-sdk.cmake` ignores, and it records the dirt), built with gcc 13 (this
+  machine's default; the parity work in Task 13 depends on it): `cmake --build build --target retroplug-sdk
+  -j$(nproc)`. Then `RETROPLUG_SDK_ARCHIVE=<RetroPlug>/build/sdk/retroplug-sdk-linux-x64.tar.gz tools/fetch-sdk.sh
+  .retroplug-sdk` and `tools/ci.sh .retroplug-sdk build-ci`: exits 0.
 - [ ] **Step 4: Commit** in the Mesen repo, staging by name:
   `git commit -m "Pin the SDK of RetroPlug's part 3b-1, and take the ROMs and helpers the moving tests need"`.
 
@@ -811,7 +901,9 @@ rules above with its imports swapped. For a mixed file only the listed cases mov
   `RETROPLUG_NO_BUNDLED_PACKS=1 ... .retroplug-sdk/bin/retroplug-cli --pack build-ci/packs/mesen/0.1.0 test test/cli
   <slug> --fail-on-skip` (the env as `tools/ci.sh` sets it), until it passes. Then compare: run the same case in
   RetroPlug (`pnpm test:native <slug>`) and check both print the same measured numbers where the case prints any (a
-  pitch, an RMS, a cents error). A difference is a finding: stop and report it.
+  pitch, an RMS, a cents error). Run BOTH sides with `RETROPLUG_DETERMINISTIC=1` in the environment: outside the parity
+  files nothing sets it, and NES RAM and SameBoy power on random, so two undetermined runs can differ on their own. A
+  difference between two determined runs is a finding: stop and report it.
 - [ ] **Step 3: Whole run.** `tools/ci.sh .retroplug-sdk build-ci` exits 0, no skips.
 - [ ] **Step 4: Commit** in the Mesen repo: `git commit -m "test: the debugger, APU and expansion cases move here from
   RetroPlug, on the CLI SDK"`.
@@ -823,19 +915,21 @@ declarations.
 
 | RetroPlug file | Cases that move | Notes |
 |---|---|---|
-| `app-cores` | NES, SMS, GG boots (cases 1, 3, 4) | `getFrame` for the published frame and the geometry; `view()[0].platform`. Case 2 (GBA) goes to `test/local/app-cores-gba.test.ts`, skipping without `resourcesDir()`. Case 5 stayed in RetroPlug (Task 7). |
+| `app-cores` | NES, SMS, GG boots (cases 1, 3, 4) | `getFrame` for the published frame and the geometry; `view()[0].platform`. Case 2 (GBA) moves too and skips without `resourcesDir()`; `tools/ci.sh` gains `--allow-skip app-cores=1`. Case 5 stayed in RetroPlug (Task 7). |
 | `app-mesen-persistence` | all 4 | `readState`, `duplicateSystem`, `getFrame`, `readSram`, `saveSram`, `newSram`, `view()[0].platform`; synthetic ROMs in `configDir()` with `nesRom()`/`nesRomBattery()`; case 3's bare `new SystemsStore(...)` becomes `addSystem(bad) === null` and `systems().length === 0` (same claim: Mesen's `LoadRom` refuses it and nothing is built) |
 | `app-mesen-settings` | both | `getFrame`; `view()[0].roles` for the region read-back |
 | `app-play-nes` | the one | `setGain`; `view()[0].roles` holds `nes-n8-midi` |
 | `app-play-nes-channels`, `app-play-nes-mono` | each | the id `adopt` returns |
-| `audio-levels-nes`, `audio-levels-nes-pins` | each | `test/cli/lib/audio-levels-lib.ts` |
-| `app-construct-edit` | 1 (NES FIFO profile edit reaches the core: rxCapacity 0, 2048, 4096), 3 (NES channel export 1 to 5 streams), 4 (SMS FM edit silences an FM song, battery carried) | to `test/cli/construct-edit.test.ts`; case 4 copies the SMS ROM and its battery to `configDir()` first (so no rebuild flushes into `test/roms/`), and uses `readSram`. RetroPlug keeps the shell's half (Task 5). |
+| `audio-levels-nes`, `audio-levels-nes-pins` | each | `./audio-levels-lib.js` |
+| `app-construct-edit` | the NES and SMS cases, as they are, NES assertions included: 1 (NES FIFO profile edit reaches the core: rxCapacity 0, 2048, 4096), 2 (a construct-time edit then `reset(old id)`, with the stored `n8Link: "off"`, app-construct-edit.test.ts:109), 3 (NES channel export 1 to 5 streams), 4 (SMS FM edit silences an FM song, battery carried), 6 (a sparse stored config keeps live edits, `rxCapacity === 2048` after the rebuild, :231), 7 (a NES ROM rewritten on disk: the PRG read back, :243-264), 8 (Mesen refuses a 0-PRG iNES on a project load, :283-290) | to `test/cli/construct-edit.test.ts`; the battery-cart rule applies to case 4 (the SMS ROM and its `.sav` copied to `configDir()`), and it uses `readSram`; `/tmp` becomes `configDir()`; `setBatteryFlush(false)` goes, since the copies make it unneeded. RetroPlug keeps the shell's half of each on consolefix (Task 5): the Mesen repo holds what Mesen does, RetroPlug what the store does. |
 | `bliptoaster-rom` case 2 and `risa-rom`'s romBytes case | one case: "romBytes boots a NES system over a nonexistent romPath" | on `bliptoaster.nes` through `new DirectGraph(s.backend, s.project.graph)` with `ConstructSpec.romBytes`; `getFrame(id).published` |
-| `mesen-state-ceiling` | the NES leg | `readState`; the GBA leg goes to `test/local/mesen-state-ceiling-gba.test.ts` |
-| `sms-fm` | all 3 | `smsSyncSong.ts` |
-| `sms-sram` | the SRAM probe case and the battery publish cadence case | `readRam`/`readSram` (the published snapshots, not `readMemory`); smsggdj's four symbol addresses written in as constants with a comment naming their source (`@retroplug/smsggdj/runtime/symbols.generated` at Gate A's commit) |
-| `sms-working-song-save` | the writeSram case | `backend.writeSram` with `expect`; `readSram` |
-| `risa-m0-spike` | the one | to `test/local/` (its ROM is a risa build from the sibling tree) |
+| `mesen-state-ceiling` | both legs | `readState`; the GBA leg skips without `resourcesDir()`; `--allow-skip mesen-state-ceiling=1` |
+| `sms-fm` | all 3 | `./smsSyncSong.js`; the battery-cart rule |
+| `risa-m0-spike` | the one | skips without `resourcesDir()` (its ROM is a risa build from the sibling tree); `--allow-skip risa-m0-spike=1`. Read it first: if it imports any `@retroplug/risa` module, it stays in RetroPlug as a part 6 case instead, and the task says so. |
+
+`sms-sram` and `sms-working-song-save` stay in RetroPlug whole: their Mesen-looking cases call smsggdj's codec
+(`buildSav`, `listSongs`) and its readiness probe (`smsggdjSongCatalog.workingSongReady`, `resolveSmsggdjLayout`), and a
+move may not reimplement a part 6 package's code.
 
 And Mesen's own UI test:
 - Move `ts/test/ui.test.ts` to `test/cli/ui.test.ts`: `test`/`expect` from `retroplug-cli`, and
@@ -845,12 +939,14 @@ And Mesen's own UI test:
   declares `splits.pins` and the SMS, GG and GBA descriptors do not.
 
 - [ ] **Step 1: Move each file** by the rules and the notes above.
-- [ ] **Step 2: Run each alone, then the whole folder**, as in Task 10; compare printed numbers with RetroPlug's run
-  of the same case. `test/local` runs once by hand: `... test test/local -- --resources /workspaces/resources` passes
-  with no skip on this machine (record the output in RetroPlug's `.superpowers/part3b/mesen-local.txt`).
-- [ ] **Step 3: Whole run.** `tools/ci.sh .retroplug-sdk build-ci` exits 0, no skips.
-- [ ] **Step 4: Docs.** The Mesen repo's README and AGENTS.md: the test folders (`test/cli` in CI, `test/local` by
-  hand with `--resources`), the rules for a test here (the SDK only, no `@retroplug/*`), and that the part 6 packages'
+- [ ] **Step 2: Run each alone, then the whole folder**, as in Task 10 (determined on both sides); compare printed
+  numbers with RetroPlug's run of the same case. Then once by hand with the fixtures: `... test test/cli
+  --fail-on-skip -- --resources /workspaces/resources` passes with NO skip on this machine (record the output in
+  RetroPlug's `.superpowers/part3b/mesen-with-resources.txt`).
+- [ ] **Step 3: Whole run.** `tools/ci.sh .retroplug-sdk build-ci` exits 0; its only skips are the allowed ones.
+- [ ] **Step 4: Docs.** The Mesen repo's README and AGENTS.md: `test/cli` (CI, with the allowed skips listed in
+  `tools/ci.sh` and why), how to run it with `--resources`, the rules for a test here (the SDK only, no
+  `@retroplug/*`, relative imports with `.js`, a flat folder, the battery-cart rule), and that the part 6 packages'
   roles come from the SDK's CLI.
 - [ ] **Step 5: Commit** in the Mesen repo: `git commit -m "test: the store cases and the UI rows move here from
   RetroPlug, on the CLI SDK"`.
@@ -868,18 +964,19 @@ And Mesen's own UI test:
   `audio-levels-nes-pins`, `mesen-state-ceiling`, `sms-fm`, `risa-m0-spike`, `test-native/author-nes-rplg.ts` only if
   nothing uses it any more (`reaper:n8-midi-timing` does: keep it). Cases from mixed files: `cli-midi-length` (2),
   `dsp-audio-assert`, `dsp-pitch`, `dsp-reg-decode`, `dsp-spectrogram` (1 each), `nes-core-bytes` (9; rename the file to
-  what its remaining mGB case proves), `app-cores` (1-4), `bliptoaster-rom` (2), `risa-rom` (the romBytes case),
-  `sms-sram` (2), `sms-working-song-save` (1). A helper with no user left (`audio-levels-lib.ts` is still used by
+  what its remaining mGB case proves), `app-cores` (1-4), `bliptoaster-rom` (2), `risa-rom` (the romBytes case), and
+  `risa-m0-spike` if Task 11 moved it. `app-construct-edit` keeps its 8 consolefix and LSDj cases (Task 5). A helper with no user left (`audio-levels-lib.ts` is still used by
   `audio-levels-gb`: keep it) is deleted. `ts/test/ui.test.ts` left with the Mesen commit.
 - [ ] **Step 2: `test:plugin` stops running `retroplug-mesen-test`** (out of `run-plugin-tests.mjs`' `BINARIES` and the
   build list). Its target stays defined (the Mesen package's CMake defines it; `mesen-downstream` and the Mesen repo run
   it).
-- [ ] **Step 3: The skip baseline.** Run the tiers with `--update-skip-baseline` only if a listed file left or shrank
-  (the ratchet says which); the update may only remove or lower entries.
+- [ ] **Step 3: The skip baseline.** If a listed file left or shrank (the ratchet says which), update it by the
+  skip-baseline procedure (Task 5 Step 3): with an empty resources folder, full and unfiltered, and a diff that only
+  removes or lowers entries.
 - [ ] **Step 4: Bump `packages/mesen`** to the Mesen commit of Task 11 (`git -C packages/mesen log -1`), checked:
   `git diff --submodule=log packages/mesen` lists exactly Tasks 9-11's commits.
 - [ ] **Step 5: Docs.** spec/06: the tiers no longer hold these cases, `test:plugin`'s list; spec/07: delete "ui.test.ts
-  stays in the pure tier" and "the SMS/GG cases prove boot only" (the Mesen repo now carries sms-fm and the SMS SRAM
+  stays in the pure tier" and "the SMS/GG cases prove boot only" (the Mesen repo now carries sms-fm's FM
   cases), add `nes-bench` and `reaper:n8-midi-timing` as Mesen-subject legs that stay here by hand until the SDK carries
   a profiling CLI and a plugin; the part 3 design's Status: "3b-2 is built".
 - [ ] **Step 6: Verify.** The full local set of Task 8 Step 3, plus the downstream run by hand:
@@ -901,7 +998,9 @@ The rig (`packages/retroplug/test-native/parity/rig.ts`, `group.ts`, `digest.ts`
 that boot only Mesen move with their baselines unchanged.
 
 **Groups moving whole:** `blocks-nes` (12), `blocks-sms` (12), `blocks-gg` (12), `blocks-tiny-nes` (6),
-`routing-split-expansion` (10), and `gba` (2, to `test/local/parity-gba.test.ts`: nanoloop).
+`routing-split-expansion` (10), and `gba` (2, nanoloop: it skips without `resourcesDir()`, so `tools/ci.sh`'s parity
+ invocation carries `--allow-skip gba=2`). Every rig file and helper sits flat in `test/parity/`, with its own
+ `resources.ts` and `smsSyncSong.ts` copies.
 
 - [ ] **Step 1: Pin.** `sdk.json` names Gate B's RetroPlug commit (the rig needs nothing newer than Gate A, but pinning
   the latest green run keeps the downstream job and the pin on one SDK).
@@ -909,28 +1008,38 @@ that boot only Mesen move with their baselines unchanged.
   `RenderBlock` from the SDK; the per-case reset is `project.newProject()`, the ROM copies go under
   `backend.configDir() + "/parity-roms"`; everything else it calls is declared since Task 1 (`setPpq`, `systemCount`,
   `droppedMessages`, `renderBlocks`, `setAudioRouting`, `readRam`, `readSram`, `writeRam`, `setGain`, `view()`'s
-  `battery`). `group.ts`: `test`/`expect`/`skip` from `retroplug-cli`; `__PARITY_DIR__` becomes `"test/parity/baseline"`
-  (relative to the repo's root); `RP_PARITY_UPDATE`, `RP_PARITY_ONLY`, `RP_PARITY_DUMP`, `RP_PARITY_REQUIRE_TARGET`
-  read from the environment as today. The alone-run check (a re-record spawns the file itself per case): it uses
-  `tjs.spawn`, `tjs.exePath` and its own path; under `retroplug-cli test` the file is the stripped `.js` in the out dir,
-  so take its path from `import.meta.url` (check txiki gives the stripped file's path there) and pass `--pack` through
-  the inherited `RETROPLUG_PACK_PATH`. If `import.meta.url` does not name the stripped file, stop and report: the SDK
-  then needs a `selfPath()` (a RetroPlug change and another gate), and the check is not dropped. `scenes.ts`: only the
+  `battery`). Every relative import gains `.js`. `group.ts`: `test`/`expect`/`skip` from `retroplug-cli`; `__PARITY_DIR__`
+  becomes `"test/parity"` (relative to the repo's root; group.ts:214 appends `/baseline/<group>.json` itself);
+  `__CONFIG_DIR__` in `runAlone` becomes `rig.session.backend.configDir()`; `RP_PARITY_UPDATE`, `RP_PARITY_ONLY`, `RP_PARITY_DUMP`, `RP_PARITY_REQUIRE_TARGET`
+  read from the environment as today. The alone-run check (a re-record spawns the test file itself per case, as
+  RetroPlug's spawns `__SELF_BUNDLE__`, group.ts:179): under `retroplug-cli test` each module is its own stripped file,
+  so group.ts's own `import.meta.url` names `group.js`, not the test. Each group file therefore calls
+  `runGroup(name, cases, import.meta.url)`, and `runGroup` spawns that path (strip an optional `file://`: txiki sets a
+  main module's url to the raw argv path, TjsHostRuntime.cpp:94, modules.c:303-304, which is `${outDir}/${file}`,
+  absolute when `--out` is, as `ci.sh` passes it). The child inherits `--pack` as `RETROPLUG_PACK_PATH`
+  (packages/native/cli/main.cpp:199-217), and its env sets `RP_TEST_RESULT_FILE: ""` so the child's harness does not
+  write over the parent's result file (Task 2). If the path does not name the stripped test file, stop and report: the
+  SDK then needs a `selfPath()` (a RetroPlug change and another gate), and the check is not dropped. `scenes.ts`: only the
   scenes the moving groups use (NES, SMS, GG and their mapper variants, mGB where a moved case pairs one); ROM paths
-  `test/roms/...`; `smsSyncSong` from `test/cli/lib/`; `ChannelExportMode` from the pack's own `ts/enums.ts` (a type
+  `test/roms/...`; `./smsSyncSong.js` (this folder's copy); `AudioRouting` as a type from `retroplug-cli`; `ChannelExportMode` from the pack's own `ts/enums.ts` (a type
   import from the repo's own source, which the stripper drops).
 - [ ] **Step 3: Copy the baselines** `parity/baseline/{blocks-nes,blocks-sms,blocks-gg,blocks-tiny-nes,
   routing-split-expansion,gba}.json` from RetroPlug unchanged (`cmp` after copying).
 - [ ] **Step 4: Determinism and the compiler.** `tools/ci.sh` gains a second CLI invocation for `test/parity` with
   `RETROPLUG_DETERMINISTIC=1` (the CLI hands every file its parent's environment, so the variable cannot be per file
-  as the native runner sets it). When `RP_PARITY_REQUIRE_TARGET=1` is set, `ci.sh` first checks the pack's compiler
-  (CMake's `CMAKE_CXX_COMPILER_ID` and major version, read from `<build>/CMakeCache.txt`) equals the SDK's
-  `retroplug-sdk.json` `compiler`, and fails naming both if not. `.github/workflows/ci.yml`'s linux-x64 leg sets
+  as the native runner sets it), with `--fail-on-skip --allow-skip gba=2`. When `RP_PARITY_REQUIRE_TARGET=1` is set,
+  `ci.sh` first checks the pack's compiler against the SDK's: `retroplug-sdk.json`'s `compiler` is `"<ID> <full
+  version>"` (cmake/sdk.cmake:13, e.g. `GNU 13.3.0`); compare its ID and major version with CMake's
+  `CMAKE_CXX_COMPILER_ID` and the major of `CMAKE_CXX_COMPILER_VERSION` (from `<build>/CMakeCache.txt`, or have the
+  configure write them to a file), and fail naming both if they differ. `.github/workflows/ci.yml`'s linux-x64 leg sets
   `RP_PARITY_REQUIRE_TARGET=1` and `CC=gcc-13 CXX=g++-13`.
 - [ ] **Step 5: Prove the same bytes.** On this machine (linux-x64-gnu13), with the SDK built from Gate B's commit:
   `RP_PARITY_REQUIRE_TARGET=1 tools/ci.sh .retroplug-sdk build-ci` passes every moved group against the copied
   baselines with no re-record. That pass IS the byte-identity proof (every lane's FNV, the MIDI out, SRAM and RAM
-  compared exactly). Also run one group with `RP_PARITY_UPDATE=1 RP_PARITY_ONLY=<one case>` in a scratch copy to prove
+  compared exactly). Until now these goldens were recorded on RetroPlug's in-tree pack; the SDK-built pack may differ
+  in flags (LTO, FP contraction). A mismatch STOPS the task: nothing is re-recorded (a moved golden is the same bytes),
+  and the report names the groups and lanes that differ and both builds' compile flags (from each `compile_commands.json`
+  or the build logs). Also run one group with `RP_PARITY_UPDATE=1 RP_PARITY_ONLY=<one case>` in a scratch copy to prove
   the re-record path and the alone-run check work here, then discard the scratch copy. Record both in RetroPlug's
   `.superpowers/part3b/parity-moved.txt`.
 - [ ] **Step 6: Commit** in the Mesen repo: `git commit -m "test: the parity rig on the CLI SDK, and the NES, SMS, GG
@@ -949,12 +1058,13 @@ that boot only Mesen move with their baselines unchanged.
 
 - [ ] **Step 1: Split each baseline** with a Node one-liner (no Python) that copies the moving cases' entries from
   RetroPlug's `parity/baseline/<group>.json` into the new file, in the group's case order, and writes the result in the
-  baseline's own format (one value per line, as `group.ts` writes it). Check: each moved entry is byte-identical to the
-  RetroPlug entry it came from (a second one-liner compares them).
+  baseline's own format (one value per line, as `group.ts` writes it), with the source file's `target` member copied
+  too (group.ts reads `baseline.target`). Check: each moved entry is byte-identical to the RetroPlug entry it came from
+  (a second one-liner compares them).
 - [ ] **Step 2: Write the group files** with only the moving cases, from the RetroPlug group files and their shared
   modules (`edits.ts`, `split.ts`, `routing.ts` as the cases need).
 - [ ] **Step 3: Prove the same bytes** as Task 13 Step 5: the whole `test/parity` passes against the split baselines
-  with no re-record.
+  with no re-record; a mismatch stops the task the same way.
 - [ ] **Step 4: Commit** in the Mesen repo: `git commit -m "test: the NES halves of the mixed parity groups, with their
   entries unchanged"`.
 
@@ -967,7 +1077,8 @@ that boot only Mesen move with their baselines unchanged.
   `edits-live`, `render-shapes`, `routing-split`, `edits-structure`, `determinism`, `host-midi-order`, and their
   baseline entries (those groups' remaining entries are unchanged: a Node one-liner drops the moved keys and nothing
   else; check with a diff that only those lines went). Remove `parity/gba` from `skip-baseline.json`'s `native` and
-  `native-packs` lists. Drop the NES, SMS, GG and GBA scenes nothing uses from `scenes.ts`.
+  `native-packs` lists (a hand edit of exactly those two entries; the procedure's full run in Step 3 then confirms the
+  file). Drop the NES, SMS, GG and GBA scenes nothing uses from `scenes.ts`.
 - [ ] **Step 2: Rewrite the mixed cases on Game Boys**, one group at a time, and re-record only their entries:
   - `routing-stereo`, `routing-twoPerInstance`, `routing-onePerInstance` (`routing.ts`): `BY_SLOT` becomes mGB (embedded)
     and copies of the mGB file only, told apart by the gains the cases already set (`setGain(id, -i)`); the 9 n2, n3
@@ -982,16 +1093,22 @@ that boot only Mesen move with their baselines unchanged.
     stereo routing's streams), and say the pin half is the Mesen repo's.
   - `render-shapes`: `perSystem-mixed` becomes mGB, mGB file, mGB file at distinct gains.
   - `routing-split`: `gb-channelSplit-two-systems` becomes two mGB systems.
-  Re-record each rewritten entry alone: `RP_PARITY_UPDATE=1 RP_PARITY_ONLY=<case> pnpm test:native parity/<group>` on
+  A vehicle change can move which lanes sound (a NES listened on channels 0-3 too, but its lanes differ from mGB's): a
+  case's `audible` list is updated before its re-record where it must be (the recorder refuses silence on an `audible`
+  lane), with a comment per change saying why. Re-record each rewritten entry alone: `RP_PARITY_UPDATE=1 RP_PARITY_ONLY=<case> pnpm test:native parity/<group>` on
   this machine (linux-x64-gnu13), then run the group unfiltered without the variable: it must pass, and the alone-run
   check must have run at the re-record. Every entry not rewritten stays byte-identical (check with `git diff` on the
   baseline: only rewritten cases' lines change).
 - [ ] **Step 3: Verify.** `RP_PARITY_REQUIRE_TARGET=1 pnpm test:native parity` exits 0; with the fixtures,
   `RP_FAIL_ON_SKIP=1 RETROPLUG_RESOURCES_DIR=/workspaces/resources pnpm test:native parity` exits 0; the full local set
-  of Task 8 Step 3; the downstream run by hand as in Task 12 Step 6. Then the proof that nothing else boots Mesen: move
-  `build/bin/packs/mesen` aside, run `pnpm test:native` and `pnpm test:ui`, and check that every failing file is one
-  this plan's last section lists as staying until part 6; record the list in `.superpowers/part3b/without-mesen.txt`
-  and move the pack back. A file not on that list is a case this plan missed: sort it before the commit.
+  of Task 8 Step 3; the downstream run by hand as in Task 12 Step 6. Then the proof that nothing else boots Mesen. The
+  runners cannot run without it today (run-native-tests.mjs:114-126 exits when the pack is not beside the host, and
+  `_packsPrelude.ts` fails every file whose `__MODE_PACKS__` names an unloaded pack), so give both runners a
+  proof-only switch: `RP_TEST_WITHOUT_PACK=<id>` drops `<id>` from `MODE.packs` and skips its beside-the-host check,
+  and says so in the run's first line. Run `RP_TEST_WITHOUT_PACK=mesen pnpm test:native` and the same for `pnpm
+  test:ui`, and check every failing file is one this plan's last section lists as staying until part 6; record the list
+  in `.superpowers/part3b/without-mesen.txt`. A file not on that list is a case this plan missed: sort it before the
+  commit. (A commit of its own for the switch: `scripts: RP_TEST_WITHOUT_PACK, to prove what still needs a pack`.)
 - [ ] **Step 4: Docs.**
   - spec/06's parity section: the counts after the move (the survey's figure is 125 cases, 82 fixture-free and 43
     fixture-gated, in 23 groups; count them from the files, do not copy the survey), what the Mesen repo holds, the
@@ -1000,6 +1117,8 @@ that boot only Mesen move with their baselines unchanged.
   - The Mesen repo's AGENTS.md: the same rule from its side, `test/parity`'s determinism invocation,
     `RP_PARITY_REQUIRE_TARGET` and the compiler check.
   - AGENTS.md (RetroPlug): the parity bullet names the two repos in one clause, if it no longer reads true as it is.
+  - `.github/workflows/build.yml`'s `mesen-downstream` step sets `RP_PARITY_REQUIRE_TARGET: "1"` beside
+    `RETROPLUG_SDK_ARCHIVE` (build.yml:600-630), so RetroPlug's own run holds the moved goldens on target.
   - spec/07: the Downloadable packs entry's part 3 line says 3b is built; delete closed items.
   - The part 3 design's Status: "3b is built"; the loading design's road item 3 likewise.
 - [ ] **Step 5: Commit** in RetroPlug after bumping `packages/mesen` to Task 14's commit (checked with
@@ -1012,7 +1131,9 @@ that boot only Mesen move with their baselines unchanged.
 
 ## What stays in RetroPlug after 3b, and why
 
-- **The part 6 packages' emulator cases** (risa, smsggdj, BlipToaster): the `risa-*`, `sms-*` (but the moved cases),
+- **The part 6 packages' emulator cases** (risa, smsggdj, BlipToaster): the `risa-*` (`risa-render` whole; `risa-rom`
+  but its romBytes case), `sms-*` (`sms-sram` and `sms-working-song-save` whole; `sms-fm` moved), `project-role-union`
+  (smsggdj's `sms-sync` role), `tracker-working-dirty` (its risa half boots nothing; its LSDj half is a Game Boy),
   `dsp-risa-sync*`, `dsp-sms-sync*`, `app-song-recents-sms`, `bliptoaster-rom*` (but case 2), `render-*`'s smsggdj and
   risa rows, `kit-*` (no boot), parity's `risa`, `blocks-tiny-risa`, `sync-sms`; the UI tier's `bliptoaster-settings`,
   `recent-smsggdj`, `working-song-smsggdj`, `risa-overlay`, `overlay-actions` and the two `menu-action-cycler` files (the
@@ -1020,4 +1141,6 @@ that boot only Mesen move with their baselines unchanged.
   smsggdj render legs and section 9's console cases; the smsggdj, risa and VRC7 Reaper legs. They are the one reason
   RetroPlug's tiers still load Mesen, and part 6 moves them with their packages.
 - **By hand, Mesen-subject, no SDK route yet:** `nes-bench` (a profiling CLI) and `reaper:n8-midi-timing` (a plugin).
-- **Nothing else boots a NES, SMS, GG or GBA.** Task 15's Step 3 proves it with Mesen's pack moved aside.
+- **The C++ binaries, until 3b-4** (see "Where this sits").
+- **Nothing else in the TS tiers boots a NES, SMS, GG or GBA.** Task 15's Step 3 proves it with Mesen's pack moved
+  aside.
