@@ -1071,6 +1071,10 @@ RETROPLUG_PACK_PATH="$(packpath "")" RP_GB_ROM="$REPO/packages/mgb/rom/mGB.gb" \
 	"$CLI" --pack "$PACKS/tsfix-render/1.0.0" test "$SPK/tests" >"$TMP/session-pack.out" 2>&1
 check "--pack: a session child sees the development pack's role" 0 $?
 contains "--pack: ...its construct hook ran in the child" "$TMP/session-pack.out" "tsfix-render: constructed"
+mkdir -p "$TMP/pack-ui"
+cp "$FIX/ts-harness-packs/tests/pack-ui.test.ts" "$TMP/pack-ui/"
+RETROPLUG_PACK_PATH="$(packpath "")" "$CLI" --pack "$PACKS/tsfix/1.0.0" test "$TMP/pack-ui" >"$TMP/pack-ui.out" 2>&1
+check "--pack: a session file imports a pack's ui half" 0 $?
 "$CLI" --pack >/dev/null 2>"$TMP/pd-bare.err"
 check "--pack with no folder exits 2" 2 $?
 contains "--pack: ...saying what it needs" "$TMP/pd-bare.err" "--pack needs a pack's version folder"

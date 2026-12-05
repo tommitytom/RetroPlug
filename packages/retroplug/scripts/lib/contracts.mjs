@@ -67,6 +67,16 @@ export const UI_IMPORTS = [
   { specifier: "@retroplug/tracker/trackerIntegration", reason: "the integration contract the shell resolves a cart's tracker by" },
 ];
 
+/** The plain-TypeScript UI contract modules the CLI serves beside SHELL_IMPORTS, so a pack's `ui` half (which imports
+ *  them for its menu and contribution types) loads under a CLI session. The shell's own `src/` and `cli/` never import
+ *  them (rule 9 reads SHELL_IMPORTS and UI_IMPORTS, not this list), so an entry here is served for packs and used by
+ *  no shell file, and the unused-entry check does not apply. Never `@retroplug/ui-react`: the CLI has no React. */
+export const CLI_UI_IMPORTS = [
+  { specifier: "@retroplug/ui/contribution", reason: "the contribution types a pack's ui half declares through (defineUi)" },
+  { specifier: "@retroplug/ui/format", reason: "the readout's byte format a pack's ui half formats values with" },
+  { specifier: "@retroplug/ui/menu", reason: "the menu model and item builders a pack's ui half builds its rows with" },
+];
+
 /** The libraries every shared module set carries as one named module, which a pack's halves import rather than bundle
  *  (docs/downloadable-packs-m5b-plan.md): a role config's schema a pack builds composes with the host's configFields,
  *  and one schema built from two zod instances is two type systems; one copy also keeps a pack's app half small. Rule 9
