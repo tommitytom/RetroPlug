@@ -248,6 +248,28 @@ out="$TMP/surface3b.log"
 check "the declared SDK surface answers on a live system" 0 $?
 contains "the surface case ran and passed" "$out" "# 1 passed, 0 skipped, 0 failed"
 
+# 5d. Skipped cases are counted from the result file each child's harness writes, and held by --fail-on-skip and
+#     --allow-skip. The --jobs 1 run inherits stdio, so nothing of it is captured: its count cannot come from output.
+SKFIX="$TMP/skips"
+mkdir -p "$SKFIX/tests"
+cp "$FIX/ts-harness-skips/tests/skips.test.ts" "$SKFIX/tests/"
+out="$TMP/skips-plain.log"
+"$CLI" test "$SKFIX/tests" >"$out" 2>&1
+check "a run with skips and no flag exits 0" 0 $?
+contains "the summary counts the skipped case" "$out" "PASS: 1/1 test file(s) ok, 1 case(s) skipped"
+out="$TMP/skips-fail.log"
+"$CLI" test "$SKFIX/tests" --fail-on-skip >"$out" 2>&1
+check "--fail-on-skip fails a run with a skip" 1 $?
+contains "--fail-on-skip names the file and its count" "$out" "skipped: skips.test.js (1)"
+"$CLI" test "$SKFIX/tests" --fail-on-skip --allow-skip skips=1 >"$TMP/skips-allow1.log" 2>&1
+check "--allow-skip skips=1 allows the one skip" 0 $?
+"$CLI" test "$SKFIX/tests" --fail-on-skip --allow-skip skips=0 >"$TMP/skips-allow0.log" 2>&1
+check "--allow-skip skips=0 allows none" 1 $?
+out="$TMP/skips-live.log"
+"$CLI" test "$SKFIX/tests" --jobs 1 >"$out" 2>&1
+check "a --jobs 1 run with a skip exits 0" 0 $?
+contains "the --jobs 1 summary counts the skip too" "$out" "PASS: 1/1 test file(s) ok, 1 case(s) skipped"
+
 # 6. `run` executes a single session and honours its exit code.
 out="$TMP/run.log"
 "$CLI" run "$FIX/ts-harness/pass.test.ts" --out "$TMP/build-run" >"$out" 2>&1

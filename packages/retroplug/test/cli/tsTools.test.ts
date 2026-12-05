@@ -117,6 +117,22 @@ test("test: parseTestArgs reads --jobs/-j in every spelling, and a bad value fal
   expect(a.jobs).toBe(8);
 });
 
+test("test: parseTestArgs reads --fail-on-skip and repeatable --allow-skip, and refuses a bad allowance", () => {
+  const none = parseTestArgs(["tests"]);
+  expect(none.failOnSkip).toBe(false);
+  expect(JSON.stringify(none.allowSkip)).toBe("{}");
+
+  const a = parseTestArgs(["tests", "--fail-on-skip", "--allow-skip", "a=2", "--allow-skip", "b=0"]);
+  expect(a.failOnSkip).toBe(true);
+  expect(a.dir).toBe("tests");
+  expect(a.allowSkip.a).toBe(2);
+  expect(a.allowSkip.b).toBe(0);
+
+  expect(() => parseTestArgs(["tests", "--allow-skip", "a"])).toThrow("--allow-skip");
+  expect(() => parseTestArgs(["tests", "--allow-skip", "a=-1"])).toThrow("--allow-skip");
+  expect(() => parseTestArgs(["tests", "--allow-skip"])).toThrow("--allow-skip");
+});
+
 test("test: resolveJobs prefers the flag, then the env, then half the cores - never past the file count", () => {
   expect(resolveJobs(4, {}, 32, 50)).toBe(4); // flag wins
   expect(resolveJobs(null, { RP_TEST_JOBS: "6" }, 32, 50)).toBe(6); // then env

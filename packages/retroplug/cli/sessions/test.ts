@@ -46,11 +46,15 @@ export interface TestArgs {
   passthrough: string[];
   /** Files to run at once. Null = not given on the argv; resolveJobs then falls back to env/default. */
   jobs: number | null;
+  /** Fail the run when a file skips more cases than its allowance. */
+  failOnSkip: boolean;
+  /** Per-file skip allowance, keyed by the test file's name without `.test.ts`; an unlisted file is allowed none. */
+  allowSkip: Record<string, number>;
 }
 
 /** Parse `test`'s arguments. Pure, so the unit tests can cover it without a binary. */
 export function parseTestArgs(args: string[]): TestArgs {
-  const out: TestArgs = { dir: "", filter: "", rom: null, out: null, passthrough: [], jobs: null };
+  const out: TestArgs = { dir: "", filter: "", rom: null, out: null, passthrough: [], jobs: null, failOnSkip: false, allowSkip: {} };
   const dashDash = args.indexOf("--");
   const head = dashDash < 0 ? args : args.slice(0, dashDash);
   out.passthrough = dashDash < 0 ? [] : args.slice(dashDash + 1);
@@ -60,6 +64,9 @@ export function parseTestArgs(args: string[]): TestArgs {
     const a = head[i];
     if (a === "--rom") out.rom = head[++i] ?? null;
     else if (a === "--out") out.out = head[++i] ?? null;
+    else if (a === "--fail-on-skip") out.failOnSkip = true;
+    else if (a === "--allow-skip") parseAllowance(out.allowSkip, head[++i]);
+    else if (a.startsWith("--allow-skip=")) parseAllowance(out.allowSkip, a.slice("--allow-skip=".length));
     else if (a === "--jobs" || a === "-j") out.jobs = parseJobs(head[++i]);
     else if (a.startsWith("--jobs=")) out.jobs = parseJobs(a.slice("--jobs=".length));
     else if (a.startsWith("-j") && a.length > 2) out.jobs = parseJobs(a.slice(2));
@@ -68,6 +75,13 @@ export function parseTestArgs(args: string[]): TestArgs {
   out.dir = positional[0] ?? "";
   out.filter = positional[1] ?? "";
   return out;
+}
+
+/** One `--allow-skip <file>=<n>`: a usage error (a throw) for anything but a name and a count of 0 or more. */
+function parseAllowance(into: Record<string, number>, raw: string | undefined): void {
+  const m = raw === undefined ? null : /^(.+)=(\d+)$/.exec(raw);
+  if (!m) throw new Error(`--allow-skip expects <file>=<count> with a count of 0 or more, got ${raw === undefined ? "nothing" : raw}`);
+  into[m[1]] = Number.parseInt(m[2], 10);
 }
 
 /** A positive integer, or null for anything else - a bad value falls back rather than running 0 files
@@ -124,6 +138,10 @@ options:
   --rom <path>      passed to every test file as its first argument
   --out <dir>       where to write stripped output (default: <dir>'s sibling .rp-test-build, or a
                     directory under the temp dir when that sibling is not writable)
+  --fail-on-skip    fail the run when a file skipped more cases than it is allowed (none, unless --allow-skip)
+  --allow-skip <file>=<n>
+                    let <file> (its name without .test.ts) skip up to n cases under --fail-on-skip; repeatable. For
+                    a case whose fixture no public repo may carry, so it skips there by design.
   --jobs N, -j N    run N files at once (default: half the logical cores; also RP_TEST_JOBS).
                     -j1 runs them one at a time and streams each child's output live.
   -- <args...>      extra arguments appended to every test file's argv
@@ -143,7 +161,14 @@ export const testTool: CliTool = {
   // the exit code ourselves once every file has been waited on.
   longRunning: true,
   run(s: Session, args: string[]): void {
-    const opts = parseTestArgs(args);
+    let opts: TestArgs;
+    try {
+      opts = parseTestArgs(args);
+    } catch (e) {
+      console.error(`retroplug-cli test: ${e instanceof Error ? e.message : String(e)}\n\n` + help);
+      exitProcess(2);
+      return;
+    }
     if (!opts.dir) {
       console.error("retroplug-cli test: missing <dir>\n\n" + help);
       exitProcess(2);
@@ -171,7 +196,7 @@ export const testTool: CliTool = {
     const jobs = resolveJobs(opts.jobs, tjs.env, tjs.system.cpus.length, tests.length);
 
     keepAlive(); // opt into the run-until-exit pump while the children run
-    void runAll(s, tests, outDir, sessionArgs, jobs);
+    void runAll(s, tests, outDir, sessionArgs, jobs, opts);
   },
 };
 
@@ -206,24 +231,56 @@ function saveTimings(backend: Session["backend"], outDir: string, merged: Record
 /** Run one file. A fresh config dir per file so runs never cross-contaminate (mirrors what the Node
  *  runner did with mkdtemp). The child creates it on first write - writeFile makes parent dirs on
  *  demand. Serial runs inherit stdio so output streams live; parallel runs buffer and flush as a block. */
-async function runOne(file: string, outDir: string, sessionArgs: string[], live: boolean): Promise<number> {
+async function runOne(
+  s: Session,
+  file: string,
+  outDir: string,
+  sessionArgs: string[],
+  live: boolean,
+): Promise<{ code: number; skipped: number }> {
   const name = file.replace(/\.test\.js$/, "");
-  const env = { RETROPLUG_USER_CONFIG_DIR: `${outDir}/.cfg/${name}` };
+  const resultFile = `${outDir}/.cfg/${name}/.rp-test-result.json`;
+  const env = { RETROPLUG_USER_CONFIG_DIR: `${outDir}/.cfg/${name}`, RP_TEST_RESULT_FILE: resultFile };
+  // Emptied before the spawn: a stale count from an earlier run must not be read as this one's, and the directory must
+  // exist, since the child's own write (tjs.writeFile) does not make it. An empty file reads as no count.
+  s.backend.writeFile(resultFile, new Uint8Array(0));
 
+  let code: number;
   if (live) {
     console.log(`\n# ${file}`);
-    return await spawnSession(`${outDir}/${file}`, sessionArgs, env);
+    code = await spawnSession(`${outDir}/${file}`, sessionArgs, env);
+  } else {
+    const r = await spawnSessionCaptured(`${outDir}/${file}`, sessionArgs, env);
+    // Header and body printed together, so a block cannot be attributed to the wrong file.
+    console.log(`\n# ${file}\n${r.output.endsWith("\n") ? r.output.slice(0, -1) : r.output}`);
+    code = r.code;
   }
-
-  const { code, output } = await spawnSessionCaptured(`${outDir}/${file}`, sessionArgs, env);
-  // Header and body printed together, so a block cannot be attributed to the wrong file.
-  console.log(`\n# ${file}\n${output.endsWith("\n") ? output.slice(0, -1) : output}`);
-  return code;
+  return { code, skipped: code === 0 ? readSkipped(s, resultFile) : 0 };
 }
 
-async function runAll(s: Session, tests: string[], outDir: string, sessionArgs: string[], jobs: number): Promise<void> {
+/** The skip count the child's harness wrote. An empty or missing file (the file ran no harness) counts nothing. */
+function readSkipped(s: Session, resultFile: string): number {
+  if (!s.backend.fileExists(resultFile)) return 0;
+  try {
+    const raw = s.backend.readFile(resultFile);
+    const n = raw ? (JSON.parse(new TextDecoder().decode(raw)) as { skipped?: unknown }).skipped : 0;
+    return typeof n === "number" && Number.isFinite(n) && n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function runAll(
+  s: Session,
+  tests: string[],
+  outDir: string,
+  sessionArgs: string[],
+  jobs: number,
+  opts: TestArgs,
+): Promise<void> {
   const live = jobs === 1;
   const failures: string[] = [];
+  const skips: Record<string, number> = {};
   const measured: Record<string, number> = {};
   const past = loadTimings(s.backend, outDir);
   // Serial runs keep the listed order: there is nothing to pack, and a predictable order is easier to
@@ -239,17 +296,31 @@ async function runAll(s: Session, tests: string[], outDir: string, sessionArgs: 
       if (i >= queue.length) return;
       const file = queue[i];
       const started = Date.now();
-      const code = await runOne(file, outDir, sessionArgs, live);
+      const { code, skipped } = await runOne(s, file, outDir, sessionArgs, live);
       measured[file] = Date.now() - started;
       if (code !== 0) failures.push(file);
+      if (skipped > 0) skips[file] = skipped;
     }
   }
   await Promise.all(Array.from({ length: jobs }, () => worker()));
   saveTimings(s.backend, outDir, { ...past, ...measured });
 
+  // Over its allowance (none when unlisted): only under --fail-on-skip does that fail the run.
+  const overSkipped = opts.failOnSkip
+    ? Object.keys(skips)
+        .filter((f) => skips[f] > (opts.allowSkip[f.replace(/\.test\.js$/, "")] ?? 0))
+        .sort()
+    : [];
+  const skippedTotal = Object.keys(skips).reduce((n, f) => n + skips[f], 0);
+
   const total = tests.length;
-  console.log(`\n${failures.length === 0 ? "PASS" : "FAIL"}: ${total - failures.length}/${total} test file(s) ok`);
+  const bad = failures.length > 0 || overSkipped.length > 0;
+  console.log(
+    `\n${bad ? "FAIL" : "PASS"}: ${total - failures.length}/${total} test file(s) ok` +
+      (skippedTotal > 0 ? `, ${skippedTotal} case(s) skipped` : ""),
+  );
   // Name them: with files reported in completion order, a failure is easy to scroll past.
   if (failures.length) console.log(`failed: ${failures.sort().join(", ")}`);
-  exitProcess(failures.length === 0 ? 0 : 1);
+  if (overSkipped.length) console.log(`skipped: ${overSkipped.map((f) => `${f} (${skips[f]})`).join(", ")}`);
+  exitProcess(bad ? 1 : 0);
 }

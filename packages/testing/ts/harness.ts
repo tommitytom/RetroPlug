@@ -260,6 +260,20 @@ function exit(code: number): void {
   g.tjs?.exit(code);
 }
 
+/** The counts, for a runner that wants them without parsing the TAP: written to the file RP_TEST_RESULT_FILE names, when
+ *  a runner set it (retroplug-cli test does; the native runners do not). Awaited, since the exit that follows would cut
+ *  an async write short. A failed write only warns. */
+async function writeResult(passed: number, skipped: number, failed: number): Promise<void> {
+  const g = globalThis as { tjs?: { env?: Record<string, string>; writeFile?(p: string, d: string): Promise<void> } };
+  const path = g.tjs?.env?.RP_TEST_RESULT_FILE;
+  if (typeof path !== "string" || path === "" || !g.tjs?.writeFile) return;
+  try {
+    await g.tjs.writeFile(path, JSON.stringify({ passed, skipped, failed }));
+  } catch (e) {
+    console.error(`warning: could not write the result file ${path}: ${String(e)}`);
+  }
+}
+
 async function runAll(): Promise<void> {
   // One turn FIRST, so a rejection left by the module body itself (a throw after the test() calls) is recorded as
   // outside every case rather than blamed on the first one.
@@ -323,6 +337,7 @@ async function runAll(): Promise<void> {
       (fileLevel.length ? `, and the file failed (${fileLevel.length} error(s) outside the tests)` : ""),
   );
   console.log(out.join("\n"));
+  await writeResult(cases.length - failed - skipped, skipped, failed);
   // A skip is not a failure: the exit code still answers "did anything break?".
   exit(failed || fileLevel.length ? 1 : 0);
 }
