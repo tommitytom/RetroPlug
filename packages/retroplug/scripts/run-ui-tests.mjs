@@ -126,9 +126,13 @@ if (!tests.length) {
 }
 
 // A test of pack loading names the development packs it loads (docs/downloadable-packs-m2c-plan.md); every other test
-// loads none. The fixture packs are staged under build/packs by retroplug-ts-fixture-packs.
+// loads none. The fixture packs are staged under build/packs by retroplug-ts-fixture-packs, and RetroPlug's own fixture
+// console (consolefix, packages/native/test/packs/console-fixture) by retroplug-consolefix-pack. The bundle's
+// __MODE_PACKS__ is the mode's packs plus the slug's, which is what the host must have loaded.
 const PACK_TESTS = {
   "packs-ts-fixture": ["tsfix", "tsfix-throws", "tsfix-guard", "tsfix-kind"],
+  "audio-routing-pins": ["consolefix"],
+  "packs-settings": ["consolefix"],
 };
 // The archives and development folders a Settings > Packs test reaches under ui.romDir() (docs/downloadable-packs-
 // m4b-plan.md), made from the TS fixture's staged folder: an archive with retroplug_pack()'s own script at each
@@ -201,7 +205,8 @@ async function reachesShellSrc(file) {
     target: "es2022",
     outfile: join(OUT_DIR, "metafile-probe.js"),
     alias: { "ui-harness": UI_HARNESS },
-    define: { "process.env.NODE_ENV": '"production"' },
+    define: {
+        "process.env.NODE_ENV": '"production"' },
     external: setContracts("app"),
     plugins: [productGenerated({ dir: PRODUCT_TREE })],
     logLevel: "silent",
@@ -224,6 +229,8 @@ async function runOne({ file, slug }) {
   // A NES cart too, for the tests that need a non-GB console (console-dependent menu rows). Committed
   // like mGB, so unconditional — unlike the two best-effort stages below.
   copyFileSync(join(REPO, "resources/roms/bliptoaster.nes"), join(romsDir, "bliptoaster.nes"));
+  // The fixture console's ROM, for the tests that need SOME console (consolefix, loaded for the slugs in PACK_TESTS).
+  copyFileSync(join(REPO, "packages/native/test/packs/console-fixture/roms/tone.rpfix"), join(romsDir, "tone.rpfix"));
   // The smsggdj tracker (committed), for the Recent-list test that needs a cart whose working song lives
   // in work RAM and takes seconds to boot. The test writes the `.sav` beside it itself (the SMDJ4 codec is
   // TS, and the test runs in the app's own context), so only the ROM is staged.
@@ -281,7 +288,10 @@ async function runOne({ file, slug }) {
       target: "es2022",
       outfile: outFile,
       alias: { "ui-harness": UI_HARNESS },
-      define: { "process.env.NODE_ENV": '"production"', __MODE_PACKS__: JSON.stringify(MODE.packs) },
+      define: {
+        "process.env.NODE_ENV": '"production"',
+        __MODE_PACKS__: JSON.stringify([...MODE.packs, ...(PACK_TESTS[slug] ?? [])]),
+      },
     });
   } catch (e) {
     flush(`BUILD FAILED: ${slug}`, `${e?.message ?? e}`);

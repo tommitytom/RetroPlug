@@ -1,11 +1,15 @@
 // A construct-time edit lands with no manual Reset (docs/modular-graph-phase-c3-design.md section 2): those fields are
 // read once, when a system's node builds its core, so SystemsStore.setRoleConfig rebuilds the system itself - a new id,
 // the ROM read again from its source, the live battery carried - and the new value is in the document that replaces the
-// old one. Each case watches a real core change behaviour, not just the document:
+// old one. The console is the fixture console (consolefix, packages/native/test/packs/console-fixture), which RetroPlug
+// owns: its `layout` (mix or split) is a construct-time field its core reads once, and work RAM byte 2 is that layout
+// as the core holds it, so each case watches a real core change behaviour, not just the document. What this file proves
+// is the shell's half (the store, the loader and the engine's rebuild); the Mesen console's own construct-time fields
+// (a NES's FIFO profile and channel export, an SMS's FM switch) are held in the Mesen repo.
 //
-//  - a NES's FIFO profile is its RX queue's capacity, which the transport stats report (0 = unbounded);
-//  - a NES's channel export mode decides how many streams its node produces, which the per-channel render returns;
-//  - an SMS's FM switch decides whether the YM2413 is emulated at all, so an FM-instrument song goes silent.
+//  - a layout edit reaches the core with no Reset (RAM byte 2), and changes how many streams the node produces, which
+//    the per-channel render returns;
+//  - a construct-time edit then a reset of the old id answers a live system.
 // And what a rebuild CARRIES: a construct-time edit and a reset the battery, a duplicate the whole machine, a load-state
 // the file it was given. A Game Boy has no construct-time field of its own (its model and the rest are applied live), so
 // its rebuilds are the reset path itself. Every rebuild reads the ROM again, so a file a user rebuilt on disk is what
@@ -21,28 +25,17 @@ import { createAudioDriver, type AudioDriver } from "../src/audioDriver";
 import { RecentStore } from "../src/recentStore";
 import { ProjectStore } from "../src/projectStore";
 import { buildAppRegistry } from "../src/appHost";
-import {
-  buildMetronomeBlock,
-  buildConfigBlock,
-  buildSmdj4Sav,
-  BLOCK_LEN,
-  WRAM_BASE,
-  P_PHRASES,
-  P_CHAINS,
-  P_SONG,
-  P_INSTR,
-  STEPS_PER_PHRASE,
-  CHAIN_ENTRIES,
-  HIT_NOTE,
-  SMS_ROWS_PER_BEAT,
-  SMS_SYNC_OFF,
-} from "./smsSyncSong";
 
-declare const __REPO_RESOURCES_DIR__: string;
+declare const __CONFIG_DIR__: string;
 declare const __RESOURCES_DIR__: string;
-const NES = __REPO_RESOURCES_DIR__ + "/roms/bliptoaster.nes";
-const SMS = __REPO_RESOURCES_DIR__ + "/roms/smsggdj_v0_45.sms";
+declare const __CONSOLEFIX_ROMS__: string;
+const TONE = __CONSOLEFIX_ROMS__ + "/tone.rpfix";
+const TONE_BATTERY = __CONSOLEFIX_ROMS__ + "/tone-battery.rpfix";
+const REFUSED = __CONSOLEFIX_ROMS__ + "/refused.rpfix";
 const LSDJ = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_4_2.gb";
+
+// The fixture's work RAM byte for the layout (ConsoleFixture.hpp, RamByte): 0 mix, 1 split.
+const RAM_LAYOUT = 2;
 
 const rms = (a: Float32Array): number => {
   let s = 0;
@@ -59,116 +52,101 @@ function session(): { be: Backend; audio: AudioDriver; project: ProjectStore } {
   return { be, audio: createAudioDriver(project.graph), project };
 }
 
-// An FM-instrument song for smsggdj (sms-fm.test.ts's): channel 0 unused, channel 1 on an FM instrument, with the
-// cart's own FM option on so it writes $F2 = 1. Audible only while RetroPlug emulates the YM2413.
-const TYPE_FM = 4;
-const FM_PROG_OFFSET = 12;
-function fmSong(): Uint8Array {
-  const b = buildMetronomeBlock();
-  b[P_INSTR + 1 * 16] = TYPE_FM;
-  b[P_INSTR + 1 * 16 + FM_PROG_OFFSET] = 1;
-  for (let step = 0; step < STEPS_PER_PHRASE; step += SMS_ROWS_PER_BEAT)
-    b.set([HIT_NOTE, 0x01, 0x00, 0x00], P_PHRASES + (STEPS_PER_PHRASE + step) * 4);
-  for (let i = 0; i < CHAIN_ENTRIES; i++) b.set([0x01, 0x00], P_CHAINS + CHAIN_ENTRIES * 2 + i * 2);
-  for (let row = 0; row < 8; row++) b.set([0xff, 0x01, 0xff, 0xff], P_SONG + row * 4);
-  return b;
+/** A copy of a fixture ROM in this file's scratch folder, so a case may rewrite or delete it. */
+function copyRom(be: Backend, from: string, name: string): string {
+  const to = `${__CONFIG_DIR__}/${name}`;
+  expect(be.writeFileAtomic(to, be.readFile(from)!)).toBe(true);
+  return to;
 }
 
-test("a NES FIFO profile edit reaches the core with no Reset: its RX queue's capacity is the new one", () => {
-  const { be, project } = session();
-  if (!be.fileExists(NES)) skip(`no ROM at ${NES}`);
-  const id = project.systems.addSystem(NES)!;
-  expect(be.getCoreTransportStats(id).rxCapacity).toBe(0); // the default profile is unbounded
+/** A note on, then a block that carries it to the core. */
+function playNote(audio: AudioDriver, note: number): void {
+  audio.stageMidiIn([0x90, note, 100]);
+  audio.renderAudio(50);
+}
 
-  expect(project.systems.setRoleConfig(id, "mesen", { fifo: "hardware" })).toBe(true);
+test("a construct-time layout edit reaches the core with no Reset: its RAM names the new layout", () => {
+  const { be, project } = session();
+  const id = project.systems.addSystem(TONE)!;
+  expect(be.readMemory(id, MemoryRegion.Ram)![RAM_LAYOUT]).toBe(0); // the default layout is mix
+
+  expect(project.systems.setRoleConfig(id, "consolefix", { layout: "split" })).toBe(true);
   const rebuilt = project.systems.view()[0].id;
   expect(rebuilt === id).toBe(false); // a construct-time field: the node is rebuilt under a new id
-  expect(be.getCoreTransportStats(rebuilt).rxCapacity).toBe(2048); // rp::FIFO_HW_DEPTH, with no Reset pressed
+  expect(be.readMemory(rebuilt, MemoryRegion.Ram)![RAM_LAYOUT]).toBe(1); // split, with no Reset pressed
 
-  // And the explicit depth override, again with no Reset.
-  expect(project.systems.setRoleConfig(rebuilt, "mesen", { fifoDepth: 4096 })).toBe(true);
-  const deeper = project.systems.view()[0].id;
-  expect(be.getCoreTransportStats(deeper).rxCapacity).toBe(4096);
-  project.systems.removeSystem(deeper);
+  // And back again, with no Reset: a third id.
+  expect(project.systems.setRoleConfig(rebuilt, "consolefix", { layout: "mix" })).toBe(true);
+  const back = project.systems.view()[0].id;
+  expect(back === rebuilt).toBe(false);
+  expect(back === id).toBe(false);
+  expect(be.readMemory(back, MemoryRegion.Ram)![RAM_LAYOUT]).toBe(0);
+  project.systems.removeSystem(back);
 });
 
 test("the pre-C3 contract still holds: a construct-time edit then reset(old id) answers a live system", () => {
   const { be, audio, project } = session();
-  if (!be.fileExists(NES)) skip(`no ROM at ${NES}`);
   const store = project.systems;
-  const id = store.addSystem(NES)!;
-  // BlipToaster's helper does exactly this: apply the construct-time knob, then reset the id it was holding, which is
-  // how code written before the store rebuilt inside setRoleConfig learned the id of the system that carried it.
-  expect(store.setRoleConfig(id, "mesen", { n8Link: "off" })).toBe(true);
-  const rebuilt = store.view()[0].id;
-  expect(rebuilt === id).toBe(false);
+  const id = store.addSystem(TONE)!;
+  // A caller written before the store rebuilt inside setRoleConfig applied the construct-time knob, then reset the id
+  // it was holding, which is how it learned the id of the system that carried it. Two edits chain two rebuilds.
+  expect(store.setRoleConfig(id, "consolefix", { layout: "split" })).toBe(true);
+  const split = store.view()[0].id;
+  expect(split === id).toBe(false);
+  expect(store.setRoleConfig(split, "consolefix", { layout: "mix" })).toBe(true);
+  const mixed = store.view()[0].id;
+  expect(mixed === split).toBe(false);
   const next = store.reset(id);
   expect(next === null).toBe(false);
-  expect(next === rebuilt).toBe(false);
+  expect(next === split).toBe(false);
+  expect(next === mixed).toBe(false);
   expect(store.view().map((e) => e.id)).toEqual([next as number]);
-  expect(store.view()[0].roles.find((r) => r.kind === "mesen")!.config.n8Link).toBe("off");
+  expect(store.view()[0].roles.find((r) => r.kind === "consolefix")!.config.layout).toBe("mix");
   // The answer is a system the engine is running: its state is published, and a raw MIDI note plays it.
   expect(be.readState(next as number) !== null).toBe(true);
-  audio.renderAudio(1500); // the ROM's boot, under the settings the reset gave it
-  audio.stageMidiIn([0x90, 48, 127]);
-  audio.renderAudio(200);
-  audio.stageMidiIn([0x90, 48, 127]);
-  const level = rms(audio.renderAudio(1000));
+  audio.renderAudio(100);
+  audio.stageMidiIn([0x90, 60, 100]);
+  const level = rms(audio.renderAudio(300));
   console.log(`[construct-edit] reset of a replaced id: rms ${level.toFixed(5)}`);
   expect(level > 0.001).toBeTruthy();
   store.removeSystem(next as number);
 });
 
-test("a NES channel export mode edit reaches the core with no Reset: its per-channel streams appear", () => {
+test("a layout edit changes the per-channel streams with no Reset", () => {
   const { be, audio, project } = session();
-  if (!be.fileExists(NES)) skip(`no ROM at ${NES}`);
-  const id = project.systems.addSystem(NES)!;
-  audio.renderAudio(500);
-  expect(audio.renderAudioPerChannel(id, 100).length).toBe(1); // mix: one stereo stream
+  const id = project.systems.addSystem(TONE)!;
+  audio.renderAudio(100);
+  expect(audio.renderAudioPerChannel(id, 200).length).toBe(1); // mix: one stereo stream
 
-  expect(project.systems.setRoleConfig(id, "mesen", { channelExportMode: "individualMono" })).toBe(true);
+  expect(project.systems.setRoleConfig(id, "consolefix", { layout: "split" })).toBe(true);
   const rebuilt = project.systems.view()[0].id;
   expect(rebuilt === id).toBe(false);
-  audio.renderAudio(500);
-  // The five core channels as raw mono stems: the mode is what the node builds the core with, so the stems appear
-  // without a Reset.
-  expect(audio.renderAudioPerChannel(rebuilt, 100).length).toBe(5);
+  expect(be.readState(rebuilt) !== null).toBe(true);
+  audio.renderAudio(100);
+  // The two voices as separate streams: the layout is what the node builds the core with, so they appear without a
+  // Reset.
+  expect(audio.renderAudioPerChannel(rebuilt, 200).length).toBe(2);
   project.systems.removeSystem(rebuilt);
 });
 
-test("an SMS FM edit reaches the core with no Reset: an FM song goes silent", () => {
+test("a battery carries across a construct-time rebuild: the new core holds the old one's SRAM", () => {
   const { be, audio, project } = session();
-  if (!be.fileExists(SMS)) skip(`no ROM at ${SMS}`);
-  const block = fmSong();
-  const sav = buildSmdj4Sav(block, buildConfigBlock(SMS_SYNC_OFF, 1)); // the cart's own FM option on
-  const id = project.systems.adopt(
-    { romPath: SMS, roles: [{ kind: "mesen", config: { enableFm: true } }, { kind: "sms-sync", config: { machine: "sms" } }] },
-    { sramBytes: sav },
-  )!;
-  const play = (system: number): number => {
-    audio.renderAudio(3000); // boot: splash, config_load (takes fm_on), song_new
-    for (let i = 0; i < BLOCK_LEN; i++)
-      if (!be.writeCpu(system, WRAM_BASE + i, block[i])) throw new Error(`writeCpu failed at +0x${i.toString(16)}`);
-    audio.pressButton(system, 7, true); // PAUSE: leave edit mode for play
-    audio.renderAudio(100);
-    audio.pressButton(system, 7, false);
-    audio.renderAudio(500);
-    return rms(audio.renderAudio(2500));
-  };
-  const withFm = play(id);
-  expect(withFm > 0.001).toBeTruthy(); // the YM2413 is emulated, so the FM instrument sounds
-
+  // A battery cart (flag bit 0) in the scratch folder: each note counts into its SRAM (a 16-bit count, then the note).
+  const rom = copyRom(be, TONE_BATTERY, "construct-edit-battery.rpfix");
+  const id = project.systems.addSystem(rom)!;
+  for (const note of [60, 64, 67]) playNote(audio, note);
   const battery = new Uint8Array(be.readSram(id)!);
-  expect(project.systems.setRoleConfig(id, "mesen", { enableFm: false })).toBe(true);
+  expect(battery.slice(0, 3)).toEqual(new Uint8Array([3, 0, 67])); // three notes, the last being 67
+
+  expect(project.systems.setRoleConfig(id, "consolefix", { layout: "split" })).toBe(true);
   const rebuilt = project.systems.view()[0].id;
   expect(rebuilt === id).toBe(false);
   // The battery came across with the rebuild: the seed is the old core's SRAM, not the blank cartridge a cold boot
-  // would give (this system was adopted from bytes, so there is no .sav on disk to re-read).
+  // would give.
   expect(new Uint8Array(be.readSram(rebuilt)!)).toEqual(battery);
-  const withoutFm = play(rebuilt);
-  console.log(`[construct-edit] SMS FM song: enableFm true ${withFm.toFixed(5)}, after the edit ${withoutFm.toFixed(5)}`);
-  expect(withoutFm < 0.001).toBeTruthy(); // no FM chip, so the song is silent - and no Reset was pressed
+  console.log(`[construct-edit] a battery carried across a layout rebuild: ${battery.length} bytes`);
   project.systems.removeSystem(rebuilt);
+  be.deleteFile(rom);
 });
 
 test("duplicate takes the whole machine, reset carries the battery, load-state takes the file", () => {
@@ -207,60 +185,61 @@ test("duplicate takes the whole machine, reset carries the battery, load-state t
   store.removeSystem(dup);
 });
 
-test("a sparse stored NES config keeps a live edit, a param and a later live edit live", () => {
+test("a sparse stored fixture config keeps a live edit, a param and a later live edit live", () => {
   const { be, project } = session();
-  if (!be.fileExists(NES)) skip(`no ROM at ${NES}`);
   const store = project.systems;
-  // A project saved before the mesen role schema grew its construct-time fields: its core config holds only what that
-  // build knew. Every document names every construct-time field at the node's default, so the document the running
-  // node was planned from and the one an edit sends agree on what its core was built with.
-  const id = store.adopt({ romPath: NES, core: "mesen", roles: [{ kind: "mesen", config: { region: "pal" } }] })!;
-  expect(store.setRoleConfig(id, "mesen", { removeSpriteLimit: true })).toBe(true);
+  // A project saved before the role schema grew its construct-time fields: its core config holds only what that build
+  // knew. Every document names every construct-time field at the node's default, so the document the running node was
+  // planned from and the one an edit sends agree on what its core was built with.
+  const roles = [{ kind: "consolefix", config: { transpose: 2 } }];
+  const id = store.adopt({ romPath: TONE, core: "consolefix", roles })!;
+  expect(store.setRoleConfig(id, "consolefix", { transpose: 5 })).toBe(true);
   expect(store.view()[0].id).toBe(id); // a live setting: a document under the id the running node holds
-  expect(store.setRoleConfig(id, "mesen", { expansionVolume: 40 })).toBe(true);
+  expect(store.setRoleConfig(id, "consolefix", { level: 40 })).toBe(true);
   expect(store.view()[0].id).toBe(id); // a param: set live, no document
   // The publish after the param-only edit names the whole config again, construct-time fields included: still the same
   // node, so it plans rather than being refused for a new core under a live id.
-  expect(store.setRoleConfig(id, "mesen", { region: "ntsc" })).toBe(true);
+  expect(store.setRoleConfig(id, "consolefix", { transpose: 0 })).toBe(true);
   expect(store.view()[0].id).toBe(id);
-  const second = store.addSystem(NES)!;
+  const second = store.addSystem(TONE)!;
   expect(store.view().map((e) => e.id)).toEqual([id, second]);
-  // The one edit that is a rebuild still rebuilds, and the new core has the new value.
-  expect(store.setRoleConfig(id, "mesen", { fifo: "hardware" })).toBe(true);
+  // The one edit that is a rebuild still rebuilds, and the new core has the new value (two systems, so the RAM mirror
+  // rather than a per-channel render).
+  expect(store.setRoleConfig(id, "consolefix", { layout: "split" })).toBe(true);
   const rebuilt = store.view()[0].id;
   expect(rebuilt === id).toBe(false);
   expect(store.view()[0].id).toBe(rebuilt);
-  expect(be.getCoreTransportStats(rebuilt).rxCapacity).toBe(2048);
+  expect(be.readMemory(rebuilt, MemoryRegion.Ram)![RAM_LAYOUT]).toBe(1);
   store.removeSystem(rebuilt);
   store.removeSystem(second);
 });
 
 test("a ROM rewritten on disk is what reset and a construct-time edit boot; a deleted one fails its rebuild", () => {
   const { be, project } = session();
-  const first = __REPO_RESOURCES_DIR__ + "/roms/bliptoaster.nes";
-  const second = __REPO_RESOURCES_DIR__ + "/roms/bliptoaster-vrc6.nes";
-  if (!be.fileExists(first) || !be.fileExists(second)) skip(`no ROMs at ${first}`);
   const store = project.systems;
-  const temp = "/tmp/rp-construct-edit-rom.nes";
-  // The PRG image a file holds (iNES: 16-byte header, then PRG banks), which readMemory(Rom) answers for a live core.
-  const prgOf = (bytes: Uint8Array): Uint8Array => bytes.slice(16, 16 + bytes[4] * 0x4000);
-  const prg = (id: number): Uint8Array => new Uint8Array(be.readMemory(id, MemoryRegion.Rom)!);
-  const a = prgOf(be.readFile(first)!);
-  const b = prgOf(be.readFile(second)!);
-  expect(a.slice(0, 64).some((v, i) => v !== b[i])).toBe(true);
-  be.writeFileAtomic(temp, be.readFile(first)!);
+  const temp = copyRom(be, TONE, "construct-edit-rom.rpfix");
+  // The ROM's title is its bytes 8-15, which readMemory(Rom) answers for a live core.
+  const titleOf = (id: number): string =>
+    new TextDecoder().decode(new Uint8Array(be.readMemory(id, MemoryRegion.Rom)!).slice(8, 16));
+  // The same 16 bytes under another title.
+  const retitled = (): Uint8Array => {
+    const bytes = new Uint8Array(be.readFile(TONE)!);
+    bytes.set(new TextEncoder().encode("RETITLED"), 8);
+    return bytes;
+  };
   const id = store.addSystem(temp)!;
-  expect(prg(id).slice(0, 64)).toEqual(a.slice(0, 64));
-  // Rebuild the ROM on disk, then Reset: the reset boots the bytes that are there now, not the resource the old node
+  expect(titleOf(id)).toBe("TONE    ");
+  // Rewrite the ROM on disk, then Reset: the reset boots the bytes that are there now, not the resource the old node
   // read (the pre-C3 behaviour, when every in-place rebuild handed the build the ROM's path).
-  be.writeFileAtomic(temp, be.readFile(second)!);
+  be.writeFileAtomic(temp, retitled());
   const reset = store.reset(id)!;
-  expect(prg(reset).slice(0, 64)).toEqual(b.slice(0, 64));
+  expect(titleOf(reset)).toBe("RETITLED");
   // A construct-time edit is an in-place rebuild too, so it reads the file again (here back to the first image).
-  be.writeFileAtomic(temp, be.readFile(first)!);
-  expect(store.setRoleConfig(reset, "mesen", { fifo: "hardware" })).toBe(true);
+  be.writeFileAtomic(temp, be.readFile(TONE)!);
+  expect(store.setRoleConfig(reset, "consolefix", { layout: "split" })).toBe(true);
   const rebuilt = store.view()[0].id;
   expect(rebuilt === reset).toBe(false);
+  expect(titleOf(rebuilt)).toBe("TONE    ");
   const rebuiltResources = store.systems()[0].resources;
   // A ROM deleted since it was booted fails the rebuild rather than silently succeeding on the old bytes: the verb
   // answers null, the system is the one that was, and its core still runs the image it booted. This is what every
@@ -270,25 +249,26 @@ test("a ROM rewritten on disk is what reset and a construct-time edit boot; a de
   expect(store.reset(rebuilt)).toBe(null);
   expect(store.view().map((e) => e.id)).toEqual([rebuilt]);
   expect(store.systems()[0].resources).toEqual(rebuiltResources);
-  expect(prg(rebuilt).slice(0, 64)).toEqual(a.slice(0, 64));
+  expect(titleOf(rebuilt)).toBe("TONE    ");
   store.removeSystem(rebuilt);
   be.deleteFile(temp);
 });
 
 test("a project with one unreadable ROM loads the rest, with a note", () => {
   const { be } = session();
-  if (!be.fileExists(NES)) skip(`no ROM at ${NES}`);
-  // A ROM this build cannot boot: an iNES header with no PRG banks, which Mesen refuses. It classifies as NES, so a load
-  // reaches the file and the engine's BUILD is what fails - the case a saved project has to survive, since a node whose
-  // build fails refuses its document and the load drops that system.
-  const badPath = "/tmp/rp-construct-edit-bad.nes";
-  const bad = new Uint8Array(16);
-  bad.set([0x4e, 0x45, 0x53, 0x1a], 0); // "NES\x1A", 0 PRG banks, 0 CHR banks
-  be.writeFileAtomic(badPath, bad);
+  // A ROM this build cannot boot: a fixture ROM of version 0, which the console refuses. It classifies as a fixture ROM
+  // by its magic, so a load reaches the file and the engine's BUILD is what fails - the case a saved project has to
+  // survive, since a node whose build fails refuses its document and the load drops that system.
   const projectPath = "/tmp/rp-construct-edit-bad.rplg";
+  const fixture = (romPath: string) => ({
+    platform: "fixture",
+    core: "consolefix",
+    romPath,
+    roles: [{ kind: "consolefix", config: {} }],
+  });
   const systems = [
-    { platform: "nes", core: "mesen", romPath: NES, roles: [{ kind: "mesen", config: {} }] },
-    { platform: "nes", core: "mesen", romPath: badPath, roles: [{ kind: "mesen", config: {} }] },
+    fixture(TONE),
+    fixture(REFUSED),
     { platform: "gb", core: "sameboy", embeddedRom: "mgb", roles: [{ kind: "sameboy", config: {} }, { kind: "mgb", config: {} }] },
   ];
   be.writeFileAtomic(projectPath, new TextEncoder().encode(JSON.stringify({ schemaVersion: "4", settings: {}, systems })));
@@ -310,5 +290,5 @@ test("a project with one unreadable ROM loads the rest, with a note", () => {
   // Both are placed on the engine: a placed system's savestate snapshot answers a read.
   for (const e of fresh.systems.systems()) expect(be.readState(e.id) !== null).toBe(true);
   expect(notes.some((n: string) => n.includes("loads without it"))).toBe(true); // the note names what the load skipped
-  be.deleteFile(badPath);
+  be.deleteFile(projectPath);
 });

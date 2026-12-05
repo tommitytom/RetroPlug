@@ -1,74 +1,72 @@
 // backend.stageNodeMidi - control MIDI aimed at ONE node of the document, delivered straight to its core's
 // ingress and NEVER through the routing node.
 //
-// The bypass IS the feature, so that is what this proves rather than mere delivery. Two identical BlipToaster
-// carts boot side by side; a theme CC goes to the first only; the first's screen changes and the second's does
-// not. Through the musical path neither outcome would hold: the project's default routing is `sendToAll` (both
-// carts would change), and CC 16 is global on the cart (any channel), so no channel trick could have separated
-// them either. That leaves the direct ingress as the only way a UI knob can address the cart whose menu it is.
+// The bypass IS the feature, so that is what this proves rather than mere delivery. Two identical fixture-console
+// systems (consolefix, RetroPlug's own test console) run side by side; a message goes to the first only; the first's
+// message counter moves and the second's does not. Through the musical path neither outcome would hold: the project's
+// default routing is `sendToAll` (both systems would count it), and the fixture counts every message whatever its
+// channel, so no channel trick could have separated them either. That leaves the direct ingress as the only way a UI
+// knob can address the system whose menu it is.
 //
-// Runs on the real Mesen core through the real backend, and SKIPS when the BlipToaster ROM isn't built.
-import { test, expect, skip } from "@retroplug/testing";
+// The fixture is the vehicle because it hears MIDI and has no protocol node in a DirectGraph: SameBoy has no `onMidi`,
+// and mGB hears MIDI only through its protocol node, so neither could show a message arriving at the core. Its work
+// RAM carries the evidence: byte 6 counts messages received and byte 5 is the byte length of the last one.
+import { test, expect } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { directGraph } from "../src/graph/directGraph";
+import { MemoryRegion } from "../src/backend";
 
 // Structure for this file's directly built systems (docs/modular-graph-phase-b2-design.md section 2.4).
 const graph = directGraph();
 
-declare const __REPO_RESOURCES_DIR__: string;
-const ROM = __REPO_RESOURCES_DIR__ + "/roms/bliptoaster.nes";
-// The cart's rig message (F0 7D 42 03 …): baseCh, ppu, curve, theme, font. Channel-less BY DESIGN, so no
-// channel trick could have separated two instances - only the per-system inject can.
-const sxSettings = (theme: number): number[] => [0xf0, 0x7d, 0x42, 0x03, 0, 1, 0, theme, 0, 0xf7];
+declare const __CONSOLEFIX_ROMS__: string;
+const ROM = __CONSOLEFIX_ROMS__ + "/tone.rpfix";
 
-/** The cart polls its FIFO from the main loop, and boots for ~1s before it gets there. */
-const WARMUP_MS = 1300;
+const RAM_LAST_SIZE = 5; // the byte length of the last message the core received
+const RAM_MESSAGES = 6; // the count of messages it received
 
-function framePixels(be: ReturnType<typeof createRealBackend>, id: number): Uint8Array | null {
-  const f = be.getFrame(id);
-  return f ? new Uint8Array(f.pixels) : null;
-}
-const same = (a: Uint8Array, b: Uint8Array): boolean => {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
-  return true;
-};
+// A ten-byte SysEx: it does not fit a message's inline bytes, so it is the owning-payload half of the command.
+const SYSEX = [0xf0, 0x7d, 0x42, 0x03, 0, 1, 0, 9, 0, 0xf7];
 
 test("stageNodeMidi reaches the system node it names, and only that one", () => {
   const be = createRealBackend();
   const audio = createAudioDriver();
-  if (!be.fileExists(ROM)) skip(`stageNodeMidi: no ROM at ${ROM}`);
-  const spec = { romPath: ROM, platform: "nes" as const, core: "mesen" as const, embeddedRom: "", savPath: null, statePath: null };
+  const spec = {
+    romPath: ROM,
+    platform: "fixture" as const,
+    core: "consolefix" as const,
+    embeddedRom: "",
+    savPath: null,
+    statePath: null,
+  };
   expect(graph.add(spec, 1)).toBeTruthy();
   expect(graph.add(spec, 2)).toBeTruthy();
+  const ram = (id: number) => be.readMemory(id, MemoryRegion.Ram)!;
+  audio.renderAudio(100);
+  expect(ram(1)[RAM_MESSAGES]).toBe(0);
+  expect(ram(2)[RAM_MESSAGES]).toBe(0);
 
-  // Same ROM, same start, no input: the two cores run in lockstep, so any later difference is the message's doing.
-  audio.renderAudio(WARMUP_MS);
-  const before1 = framePixels(be, 1)!;
-  const before2 = framePixels(be, 2)!;
-  expect(before1.length > 0).toBeTruthy();
-  expect(same(before1, before2)).toBeTruthy();
+  // A note-on to system 1 only. Accepted optimistically - it is queued to the audio thread.
+  expect(be.stageNodeMidi("sys-1", [0x90, 60, 100])).toBeTruthy();
+  audio.renderAudio(100);
+  expect(ram(1)[RAM_MESSAGES]).toBe(1); // it landed: system 1 counted it
+  expect(ram(1)[RAM_LAST_SIZE]).toBe(3);
+  expect(ram(2)[RAM_MESSAGES]).toBe(0); // and stayed off system 2 entirely
+  expect(ram(2)[RAM_LAST_SIZE]).toBe(0);
+  console.log(`[stageNodeMidi] a note-on to system 1 moved its message count, left system 2's at zero`);
 
-  // Theme 9 (MONO) on instance 1 only. Accepted optimistically - it is queued to the audio thread. Ten bytes,
-  // so this also covers the OWNING-payload half of the command: a rig block does not fit inline.
-  expect(be.stageNodeMidi("sys-1", sxSettings(9))).toBeTruthy();
-  audio.renderAudio(400);
-
-  const after1 = framePixels(be, 1)!;
-  const after2 = framePixels(be, 2)!;
-  expect(same(after1, before1)).toBe(false); // it landed: instance 1 repainted in the new theme
-  expect(same(after2, before2)).toBeTruthy(); // and stayed off instance 2 entirely
-  console.log(`[stageNodeMidi] rig SysEx (theme 9) changed instance 1's screen, left instance 2 byte-identical`);
+  // The ten-byte SysEx reaches the core whole.
+  expect(be.stageNodeMidi("sys-1", SYSEX)).toBeTruthy();
+  audio.renderAudio(100);
+  expect(ram(1)[RAM_MESSAGES]).toBe(2);
+  expect(ram(1)[RAM_LAST_SIZE]).toBe(10);
+  expect(ram(2)[RAM_MESSAGES]).toBe(0);
 
   // The one guard left: nothing to deliver. There is no upper bound any more - the raw ingress has no cap,
   // which is the whole reason a SysEx can get through at all.
   expect(be.stageNodeMidi("sys-1", [])).toBe(false);
-  expect(be.stageNodeMidi("sys-4242", sxSettings(3))).toBeTruthy(); // queued optimistically; no such node
-  // A non-empty message to an id the plan places returns true whatever the node then does with it, so this is a smoke
-  // call, not an expectation: the cart node the document places for system 1 (its "drive the real cart" setting
-  // defaults on) takes the same door. With no cart attached in this host the link drops it, a device's business.
-  be.stageNodeMidi("cart-1", sxSettings(3));
+  expect(be.stageNodeMidi("sys-4242", SYSEX)).toBeTruthy(); // queued optimistically; no such node
 
   graph.remove(1);
   graph.remove(2);

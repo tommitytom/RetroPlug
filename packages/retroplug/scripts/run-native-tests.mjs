@@ -53,6 +53,14 @@ const MESEN_VERSION = JSON.parse(readFileSync(join(REPO, "packages/mesen/pack.js
 const MESEN_PACK = join(PACKS_BUILD_ROOT, "mesen", MESEN_VERSION);
 const BLIPTOASTER_VERSION = JSON.parse(readFileSync(join(REPO, "packages/bliptoaster/pack.json"), "utf8")).version;
 const BLIPTOASTER_PACK = join(PACKS_BUILD_ROOT, "bliptoaster", BLIPTOASTER_VERSION);
+// RetroPlug's own fixture console (packages/native/test/packs/console-fixture), which the files that need SOME console
+// pack, or a console with construct-time fields, run on in place of an outside one, and its TS-only cart pack.
+const CONSOLEFIX_PACK = join(PACKS_BUILD_ROOT, "consolefix", "1.0.0");
+const CONSOLEFIX_CART_PACK = join(PACKS_BUILD_ROOT, "consolefix-cart", "1.0.0");
+const CONSOLEFIX_ROMS = join(REPO, "packages/native/test/packs/console-fixture/roms");
+// The files that run with the fixture console on the pack path (and in the bundle's __MODE_PACKS__). The packless files
+// load it themselves and take only the defines.
+const CONSOLE_FIXTURE_FILES = new Set(["param-republish", "app-construct-edit", "stage-node-midi", "app-empty-sav"]);
 const SEP = process.platform === "win32" ? ";" : ":";
 const PRODUCT_TREE = join(REPO, "build/products", MODE.product, "packages/retroplug");
 const PRELUDE = join(TEST_DIR, "_packsPrelude.ts");
@@ -106,6 +114,16 @@ for (const [name, dir, target] of [
     console.error(
       `the ${name} pack is not built: ${dir}\n` +
         `build it:  cmake --build ${buildName} --target ${target} -j$(nproc)`,
+    );
+    process.exit(1);
+  }
+}
+for (const dir of [CONSOLEFIX_PACK, CONSOLEFIX_CART_PACK]) {
+  if (!existsSync(join(dir, "pack.json"))) {
+    console.error(
+      `the fixture console pack is not built: ${dir}\n` +
+        `build it:  cmake --build ${buildName} --target retroplug-consolefix-pack ` +
+        "retroplug-consolefix-cart-pack -j$(nproc)",
     );
     process.exit(1);
   }
@@ -164,6 +182,7 @@ async function runOne({ file, slug }) {
   // elsewhere. Without this, path round-trip assertions mismatch on Windows.
   const cfgDir = mkdtempSync(join(tmpdir(), "rp-")).replaceAll("\\", "/");
   const packless = PACKS && slug.startsWith(PACKLESS);
+  const fixture = CONSOLE_FIXTURE_FILES.has(slug);
 
   try {
     // esbuild refuses entryPoints beside stdin, so every bundle goes through the stdin form.
@@ -190,7 +209,7 @@ async function runOne({ file, slug }) {
       outfile: outFile,
       define: {
         "process.env.NODE_ENV": '"production"',
-        __MODE_PACKS__: JSON.stringify(MODE.packs),
+        __MODE_PACKS__: JSON.stringify(fixture ? [...MODE.packs, "consolefix"] : MODE.packs),
         __CONFIG_DIR__: JSON.stringify(cfgDir),
         __RESOURCES_DIR__: JSON.stringify(RESOURCES_DIR),
         __REPO_RESOURCES_DIR__: JSON.stringify(REPO_RESOURCES_DIR),
@@ -199,6 +218,9 @@ async function runOne({ file, slug }) {
         // The pack folders a packless file loads from (test-native/packless).
         __MESEN_PACK__: JSON.stringify(MESEN_PACK.replaceAll("\\", "/")),
         __BLIPTOASTER_PACK__: JSON.stringify(BLIPTOASTER_PACK.replaceAll("\\", "/")),
+        __CONSOLEFIX_PACK__: JSON.stringify(CONSOLEFIX_PACK.replaceAll("\\", "/")),
+        __CONSOLEFIX_CART_PACK__: JSON.stringify(CONSOLEFIX_CART_PACK.replaceAll("\\", "/")),
+        __CONSOLEFIX_ROMS__: JSON.stringify(CONSOLEFIX_ROMS.replaceAll("\\", "/")),
         __PACKS_BUILD_DIR__: JSON.stringify(PACKS_BUILD_DIR.replaceAll("\\", "/")),
         // The parity suite's baselines live beside its cases; a recording re-runs its own bundle per case.
         __PARITY_DIR__: JSON.stringify(join(TEST_DIR, "parity").replaceAll("\\", "/")),
@@ -241,11 +263,12 @@ async function runOne({ file, slug }) {
   if (PACKS) {
     // BlipToaster first, as a packs folder lists them (by id): the table loads it after Mesen, whose consoles bring the
     // NES it requires (requires.platforms), so every pack-mode run holds that order.
-    env.RETROPLUG_PACK_PATH = [BLIPTOASTER_PACK, MESEN_PACK].join(SEP);
+    env.RETROPLUG_PACK_PATH = [BLIPTOASTER_PACK, MESEN_PACK, ...(fixture ? [CONSOLEFIX_PACK] : [])].join(SEP);
     if (packless) delete env.RETROPLUG_PACK_PATH;
     env.RETROPLUG_NO_BUNDLED_PACKS = "1";
   } else {
-    delete env.RETROPLUG_PACK_PATH;
+    if (fixture) env.RETROPLUG_PACK_PATH = CONSOLEFIX_PACK;
+    else delete env.RETROPLUG_PACK_PATH;
     delete env.RETROPLUG_NO_BUNDLED_PACKS;
   }
   const run = await spawnBuffered(HOST, [outFile], { cwd: PKG, env });

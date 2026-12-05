@@ -156,16 +156,19 @@ export class DirectGraph {
     return this.change(() => (this.systems[at] = { ...system, coreConfig, linkGroup }), false);
   }
 
-  /** A live change to a param of system `id`'s node: its `gain` (dB), or a NES's `expansionVolume` (percent), set
-   *  through backend.setParam at the start of the next block with no publish, and kept in the model, so a document
-   *  published later carries the value the node runs, as the store keeps one. False, keeping nothing, when `id` is not
-   *  placed here, for a param no system node has, or when the engine refuses it (a param this node does not have, a
-   *  NaN). */
+  /** A live change to a param of system `id`'s node: its `gain` (dB), or a param its console declares in its config
+   *  (a NES's `expansionVolume` in percent, the fixture console's `level`), set through backend.setParam at the start
+   *  of the next block with no publish, and kept in the model, so a document published later carries the value the
+   *  node runs, as the store keeps one. False, keeping nothing, when `id` is not placed here, for a param no system
+   *  node has, or when the engine refuses it (a param this node does not have, a NaN). */
   setParam(id: number, param: string, value: number): boolean {
     const at = this.systems.findIndex((s) => s.id === id);
-    if (at < 0 || (param !== "gain" && param !== "expansionVolume")) return false;
-    if (!this.backend.setParam(systemNodeId(id), param, value)) return false;
+    if (at < 0) return false;
     const system = this.systems[at];
+    // A param the console declares is the one systemKnobs carries for a config naming it.
+    const declared = has(systemKnobs({ type: system.type, coreConfig: { [param]: value } }).params, param);
+    if (param !== "gain" && !declared) return false;
+    if (!this.backend.setParam(systemNodeId(id), param, value)) return false;
     this.systems[at] =
       param === "gain"
         ? { ...system, gainDb: value }

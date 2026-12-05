@@ -1,11 +1,12 @@
 // Settings > Packs in the real app on the headless display (docs/downloadable-packs-m4b-design.md section 3): the page
 // lists the packs, Install from File... installs the TS fixture pack's archive and loads it now, a second version waits
 // for the next launch, Remove then Keep round-trip, and the same version again is refused. The runner stages the
-// archives under ui.romDir() (run-ui-tests.mjs, PACK_FILES). The test holds the page to the mode's packs: Mesen in both
-// modes (beside the binary in the default one), BlipToaster in the pack mode only (the default mode links it).
+// archives under ui.romDir() (run-ui-tests.mjs, PACK_FILES). The test holds the page to the mode's packs plus the
+// fixture console this file runs with (the runner composes __MODE_PACKS__ from MODE.packs and PACK_TESTS): the fixture
+// console is listed by its name, BlipToaster only in the pack mode (the default mode links it).
 import { test, expect, ui, navTo, Key } from "ui-harness";
 
-declare const __MODE_PACKS__: string[]; // the runner's MODE.packs: the packs this mode must have loaded
+declare const __MODE_PACKS__: string[]; // the runner's MODE.packs plus PACK_TESTS: what must have loaded
 
 const g = globalThis as Record<string, unknown>;
 type Status = { loaded: Record<string, string[]> };
@@ -45,7 +46,7 @@ test("Settings > Packs installs now, waits for the next launch, removes and keep
   ui.pump(30);
   expect(Object.keys(status().loaded).sort()).toEqual([...__MODE_PACKS__].sort());
   showPacks();
-  expect(ui.findByTextContaining("Mesen 0.") != null).toBeTruthy();
+  expect(ui.findByTextContaining("Console fixture 1.0.0") != null).toBeTruthy();
   expect(ui.findByTextContaining("BlipToaster 0.") != null).toBe(__MODE_PACKS__.includes("bliptoaster"));
   expect(ui.findByText("(No Packs)") == null).toBeTruthy();
   expect(ui.findByText("TS Fixture Row") == null).toBeTruthy();
