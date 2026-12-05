@@ -2,17 +2,21 @@
 # retroplug-sdk target (cmake/sdk.cmake) as a script:
 #
 #   cmake -DREPO=<repo> -DOUT_DIR=<build/sdk/retroplug-sdk-<platform>> -DARCHIVE=<...tar.gz> -DPLATFORM=<platform>
-#         -DCLI=<retroplug-cli> -DREFLECTCPP_SOURCE_DIR=<dir> -DESBUILD_VERSION=<x.y.z> -DAPI_LEVEL=<n>
+#         -DCLI=<retroplug-cli> -DREFLECTCPP_SOURCE_DIR=<dir> -DAPI_LEVEL=<n>
 #         -DCOMPILER=<id version> -P cmake/sdk/stage-sdk.cmake
 #
 # The folder keeps this repo's layout, so cmake/packages.cmake, cmake/packs.cmake and tools/build-pack-halves.mjs find
 # their neighbours from an SDK exactly as from the repo. What it holds is what a pack compiles against and nothing more;
 # a file a pack's build needs and this list lacks fails the out-of-tree build (RetroPlug CI's mesen-downstream job).
-foreach(_v REPO OUT_DIR ARCHIVE PLATFORM CLI REFLECTCPP_SOURCE_DIR ESBUILD_VERSION API_LEVEL COMPILER)
+foreach(_v REPO OUT_DIR ARCHIVE PLATFORM CLI REFLECTCPP_SOURCE_DIR API_LEVEL COMPILER)
     if(NOT DEFINED ${_v} OR "${${_v}}" STREQUAL "")
         message(FATAL_ERROR "stage-sdk.cmake: -D${_v}=... is required")
     endif()
 endforeach()
+# The esbuild this build bundles with, which npm installs beside the tool in the SDK.
+file(READ "${REPO}/node_modules/esbuild/package.json" _esbuild_json)
+string(JSON ESBUILD_VERSION GET "${_esbuild_json}" version)
+
 file(REMOVE_RECURSE "${OUT_DIR}")
 file(MAKE_DIRECTORY "${OUT_DIR}")
 
@@ -32,7 +36,7 @@ file(COPY "${REPO}/packages/tracker/package.json" "${REPO}/packages/tracker/ts"
      DESTINATION "${OUT_DIR}/packages/tracker" PATTERN "test" EXCLUDE)
 
 # The halves build and what it reads.
-file(COPY "${REPO}/tools/build-pack-halves.mjs" "${REPO}/tools/ts-options.js" "${REPO}/tools/esbuild-shared.js"
+file(COPY "${REPO}/tools/build-pack-halves.mjs" "${REPO}/tools/ts-options.js" "${REPO}/tools/depfile.js"
      DESTINATION "${OUT_DIR}/tools")
 file(COPY "${REPO}/packages/retroplug/host-modules.json" DESTINATION "${OUT_DIR}/packages/retroplug")
 file(COPY "${REPO}/packages/retroplug/scripts/lib/contracts.mjs"
@@ -49,9 +53,10 @@ file(COPY "${REPO}/deps/catch2/CMakeLists.txt" "${REPO}/deps/catch2/LICENSE.txt"
           "${REPO}/deps/catch2/src" "${REPO}/deps/catch2/extras"
      DESTINATION "${OUT_DIR}/deps/catch2")
 
-# The CLI a pack's tests run on (file(COPY) keeps its permissions), and RetroPlug's licence.
+# The CLI a pack's tests run on (file(COPY) keeps its permissions), and the licences a release ships beside it.
 file(COPY "${CLI}" DESTINATION "${OUT_DIR}/bin")
 file(COPY "${REPO}/LICENSE" DESTINATION "${OUT_DIR}")
+file(COPY "${REPO}/packaging/licenses" DESTINATION "${OUT_DIR}")
 
 # esbuild, at the version this build bundles with, for npm to install beside the tool.
 file(WRITE "${OUT_DIR}/package.json" "{
@@ -69,7 +74,10 @@ if(NOT _rc EQUAL 0)
     message(FATAL_ERROR "stage-sdk.cmake: git rev-parse HEAD failed in ${REPO}")
 endif()
 execute_process(COMMAND git -C "${REPO}" status --porcelain --ignore-submodules=dirty
-                OUTPUT_VARIABLE _status OUTPUT_STRIP_TRAILING_WHITESPACE)
+                OUTPUT_VARIABLE _status OUTPUT_STRIP_TRAILING_WHITESPACE RESULT_VARIABLE _rc)
+if(NOT _rc EQUAL 0)
+    message(FATAL_ERROR "stage-sdk.cmake: git status failed in ${REPO}")
+endif()
 if(_status STREQUAL "")
     set(_dirty false)
 else()

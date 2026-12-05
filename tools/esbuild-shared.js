@@ -18,6 +18,7 @@ const fs = require("fs");
 const path = require("path");
 
 const esbuild = require("esbuild");
+const { writeDepfile, escapeMake } = require("./depfile");
 
 const REPO_ROOT = path.resolve(__dirname, "..");
 
@@ -62,20 +63,6 @@ const uiAliases = {
 const commonDefine     = { "process.env.NODE_ENV": '"production"' };
 const bundleMainFields = ["module", "main"];
 const quickjsTarget    = "es2020";
-
-// Make-style depfile: `<target>: <input1> <input2> ...`, with backslash-newline
-// continuations and escaped spaces, as CMake's DEPFILE expects.
-function writeDepfile(depPath, target, metafile) {
-    const inputs = Object.keys(metafile.inputs)
-        .map((p) => path.resolve(p))
-        .map(escapeMake);
-    const body = `${escapeMake(target)}: ${inputs.join(" \\\n  ")}\n`;
-    fs.writeFileSync(depPath, body);
-}
-
-function escapeMake(p) {
-    return p.replace(/\\/g, "\\\\").replace(/ /g, "\\ ");
-}
 
 module.exports = {
     esbuild,

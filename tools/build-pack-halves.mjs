@@ -422,7 +422,7 @@ export async function buildPackHalves({ packageDir, outDir, template, only, mqjs
   pack.halves = halves;
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, "pack.json"), `${JSON.stringify(pack, null, 2)}\n`);
-  if (depfile) createRequire(import.meta.url)("./esbuild-shared.js").writeDepfile(depfile, join(outDir, "pack.json"), { inputs });
+  if (depfile) createRequire(import.meta.url)("./depfile.js").writeDepfile(depfile, join(outDir, "pack.json"), { inputs });
   return pack;
 }
 

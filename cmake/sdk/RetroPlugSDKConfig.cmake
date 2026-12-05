@@ -8,6 +8,8 @@
 #
 # The including project sets CMP0091 NEW before project() (cmake_minimum_required 3.15 or later does), and its build
 # type; this file brings the rest of the settings a pack shares with its host (toolchain-settings.cmake).
+include_guard(GLOBAL)  # a second find_package(RetroPlugSDK) would add the vendored subdirectories again
+
 get_filename_component(RP_SDK_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 file(READ "${RP_SDK_ROOT}/retroplug-sdk.json" _rp_sdk_json)
 string(JSON RP_SDK_PLATFORM GET "${_rp_sdk_json}" platform)
@@ -26,15 +28,26 @@ if(NOT EXISTS "${RP_SDK_ROOT}/node_modules/esbuild/package.json")
                         "`npm install --prefix ${RP_SDK_ROOT}` (a pack repo's tools/fetch-sdk.sh does)")
 endif()
 
-# reflect-cpp, configured as rpcpp configures it (JSON only, its bundled yyjson), position-independent as RetroPlug's
-# root makes it, since it is linked into the pack's module.
-set(REFLECTCPP_MSGPACK OFF CACHE BOOL "" FORCE)
+# reflect-cpp, configured as rpcpp configures it (JSON only, its bundled yyjson, static, strict -std=c++20),
+# position-independent as dpf.js makes it (deps/dpf.js/CMakeLists.txt), since it is linked into the pack's module.
+set(REFLECTCPP_MSGPACK      OFF CACHE BOOL "" FORCE)
+set(REFLECTCPP_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 add_subdirectory("${RP_SDK_ROOT}/deps/reflectcpp" "${CMAKE_BINARY_DIR}/retroplug-sdk/reflectcpp" EXCLUDE_FROM_ALL)
-set_target_properties(reflectcpp PROPERTIES POSITION_INDEPENDENT_CODE ON)
+set_target_properties(reflectcpp PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_EXTENSIONS OFF)
 
 set(CATCH_INSTALL_DOCS   OFF CACHE BOOL "" FORCE)
 set(CATCH_INSTALL_EXTRAS OFF CACHE BOOL "" FORCE)
 add_subdirectory("${RP_SDK_ROOT}/deps/catch2" "${CMAKE_BINARY_DIR}/retroplug-sdk/catch2" EXCLUDE_FROM_ALL)
+
+# The vendored projects are not ours to fix: quiet them as the root's retroplug_silence_dep_warnings does (GNU and Clang
+# only; nothing is guessed for MSVC).
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    foreach(_rp_sdk_dep reflectcpp Catch2 Catch2WithMain)
+        if(TARGET ${_rp_sdk_dep})
+            target_compile_options(${_rp_sdk_dep} PRIVATE -w)
+        endif()
+    endforeach()
+endif()
 
 include("${RP_SDK_ROOT}/cmake/packages.cmake")
 include("${RP_SDK_ROOT}/cmake/packs.cmake")
