@@ -45,7 +45,7 @@ const audio = createAudioDriver();
 const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
 
 // `enableFm: false` is no longer REQUIRED - the vendored SmsFmAudio change makes FM sum with the PSG
-// instead of muting it (see sms-fm.test.ts) - but it is kept, for a different reason: with FM off the
+// instead of muting it (see the Mesen repo's sms-fm.test.ts) - but it is kept, for a different reason: with FM off the
 // YM2413 provider contributes nothing to the mix at all, so the drift render measures the PSG
 // metronome alone. The battery's OPTIONS block sets the ROM's own fm_on = 0 to match. Passed as a role
 // config so it lands at CONSTRUCT: configureSms runs before LoadRom, so a later edit would not take

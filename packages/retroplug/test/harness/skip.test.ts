@@ -41,7 +41,7 @@ test("a skip propagates out of a helper, so a case that delegates its whole body
 });
 
 test("a skip propagates out of a loop, past the assertions that follow it", () => {
-  // The shape of cartridge-accuracy.test.ts: the fixture check is mid-body inside a for, with expects
+  // The shape of a ROM-fixture case: the fixture check is mid-body inside a for, with expects
   // after the loop. A `return` there exits the case silently; a throw cannot be mistaken for success.
   let reachedAfterLoop = false;
   const e = caught(() => {

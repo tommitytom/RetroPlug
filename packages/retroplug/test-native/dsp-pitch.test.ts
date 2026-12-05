@@ -1,15 +1,9 @@
-// F3 (cli/pitch.ts): detectPitch is accurate on synthesized harmonic tones AND on real emulator-rendered
-// 2A03 pulse, cross-checked against the white-box getApuState().pulse1.frequency (the emulator's own decoded
-// Hz). This is the black-box tuning path; where a decoded-Hz readout exists it is the better oracle.
-import { test, expect, skip } from "@retroplug/testing";
-import { bootSession } from "../cli/session";
-import { Timeline, renderTimeline } from "../cli/timeline";
+// F3 (cli/pitch.ts): detectPitch is accurate on synthesized harmonic tones and does not octave-fold. The case on real
+// emulator-rendered 2A03 pulse, cross-checked against getApuState().pulse1.frequency, runs in the Mesen repo
+// (packages/mesen/test/cli/dsp-pitch).
+import { test, expect } from "@retroplug/testing";
 import { detectPitch, centsError } from "../cli/pitch";
-import { window } from "../cli/dsp";
-import { type ApuState } from "../src/backend";
 
-declare const __REPO_RESOURCES_DIR__: string;
-const NES = __REPO_RESOURCES_DIR__ + "/roms/bliptoaster.nes";
 const SR = 44100;
 
 /** A harmonic-rich tone (sum of 1/h harmonics) - what HPS is designed for; a pure sine is a degenerate case. */
@@ -59,24 +53,3 @@ test("detectPitch does NOT octave-fold a high fundamental above the HPS bin cap"
   expect(p.hz > 0 && Math.abs(centsError(p.hz, 5000)) < 25).toBeTruthy();
 });
 
-test("detectPitch on emulator 2A03 pulse matches getApuState decoded Hz within 5 cents", () => {
-  const s = bootSession();
-  if (!s.backend.fileExists(NES)) skip("no NES rom");
-
-  // ch1 -> APU Pulse1 (ch2 is broken in this ROM). Sweep a few octaves.
-  for (const note of [45, 57, 69, 81]) {
-    const id = s.project.systems.addSystem(NES);
-    if (id == null) throw new Error("addSystem failed");
-    let apu: ApuState | null = null;
-    const tl = new Timeline()
-      .note(200, note, { channel: 1, velocity: 100, durationMs: 500 })
-      .at(450, (sess) => (apu = sess.backend.getApuState(id)));
-    const pcm = renderTimeline(s, tl, { durationMs: 900, warmupMs: 1100 });
-    s.project.systems.removeSystem(id);
-
-    const truth = apu!.pulse1.frequency; // the emulator's own decoded pitch = ground truth
-    const p = detectPitch(window(pcm, 450, 16384, SR), { sampleRate: SR, fmin: 30 });
-    console.log(`# note ${note}: apu=${truth.toFixed(2)}Hz detect=${p.hz.toFixed(2)}Hz (${centsError(p.hz, truth).toFixed(1)}c) conf=${p.confidence.toFixed(2)}`);
-    expect(p.hz > 0 && Math.abs(centsError(p.hz, truth)) < 5).toBeTruthy();
-  }
-});

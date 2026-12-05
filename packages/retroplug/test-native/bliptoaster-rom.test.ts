@@ -1,8 +1,7 @@
 // Native proofs for the BlipToaster ROM-asset override path (kits + fonts). Mirrors test-native/risa-rom.test.ts.
 //
-// (1) The NES core's build must load TS-supplied effective ROM bytes (spec.romBytes) instead of slurping
-//     romPath — proven by constructing with a nonexistent romPath but valid romBytes (only the romBytes path
-//     can boot it). This support already shipped for risa; here it's exercised for a BlipToaster ROM.
+// (1) The committed ROM is detected by the shipped detector, and its role set is attached. (The NES core loading
+//     TS-supplied ROM bytes over a nonexistent romPath runs in the Mesen repo, packages/mesen/test/cli/rom-bytes.)
 // (2) End-to-end: patch a kit + a font into the base ROM in memory via BlipToasterRom, construct from those
 //     bytes, and confirm the patched image boots (and the on-disk .nes is never touched).
 // Driven by the COMMITTED resources/roms/bliptoaster.nes (which carries the "bliptoaster" marker + baked kit).
@@ -48,21 +47,6 @@ test("the COMMITTED resources/roms ROM is detected, and its role set is attached
   const info = blipToasterInfo(header)!;
   expect(info != null).toBeTruthy();
   console.log(`[bliptoaster-rom] vendored ROM detected: ${BLIPTOASTER_MARKER} v${info.semver.join(".")}`);
-});
-
-test("romBytes boots a BlipToaster (Mesen) system over a nonexistent romPath", () => {
-  const be = createRealBackend();
-  const audio = createAudioDriver();
-
-  const bytes = be.readFile(BLIPTOASTER_ROM)!;
-  // romPath points at nothing; only romBytes can boot this. (Pre-fix Mesen slurps the path -> nullptr.)
-  expect(graph.add({
-    romPath: "/definitely/not/here/nope.nes", platform: "nes", core: "mesen", embeddedRom: "",
-    savPath: null, statePath: null, romBytes: bytes,
-  }, 11)).toBeTruthy();
-  audio.renderAudio(600);
-  expect(be.getFrame(11) != null).toBeTruthy(); // booted from romBytes, not romPath
-  console.log(`[bliptoaster-rom] Mesen booted from spec.romBytes (nonexistent romPath)`);
 });
 
 test("a kit + font patched into the ROM in memory boots (the on-disk .nes is untouched)", () => {

@@ -200,16 +200,17 @@ or VST3 reached through a symlink resolves to its real file, so its packs are lo
 on its own; [its plan](../docs/downloadable-packs-part3a-plan.md)) is built; 3b is in four milestones ([its
 plan](../docs/downloadable-packs-part3b-plan.md): the NES, SMS and GBA tests move to the Mesen repo onto the CLI SDK,
 and the shell's NES-riding cases move to a Game Boy or to `consolefix`, RetroPlug's own fixture console pack), of which
-3b-1 (the SDK's new calls, the CLI's skip count and UI modules, `consolefix`, and the shell cases riding it or mGB) is
-built, 3b-2 (the single-file tests move) and 3b-3 (the parity groups move) are next, and 3b-4 is its own item below; and
+3b-1 (the SDK's new calls, the CLI's skip count and UI modules, `consolefix`, and the shell cases riding it or mGB) and
+3b-2 (the single-file tests move to the Mesen repo, `retroplug-mesen-test` leaves `test:plugin`) are built, 3b-3 (the
+parity groups move) is next, and 3b-4 is its own item below; and
 3c (`templates/pack/` and `retroplug-cli pack new`, the contract declarations and `retroplug.requires`, signing and
 notarizing packs, the hosts' library-validation entitlement) are next. Open from 3a: a pack repo's SDK is a workflow
 artifact, so a pin older than 90 days needs its run re-run; the SDK's packages.cmake cannot build a script half
-(`retroplug.script` runs `packages/retroplug/scripts/build-device-pack.mjs`, which the SDK does not carry); Mesen's
-`ui.test.ts` still runs in RetroPlug's pure tier, though the CLI now serves the UI contract modules to a test (3b-2
-moves it); the downstream job is Linux x64 only; Mesen's `test/roms/smsggdj_v0_45.sav` is load-bearing (`addSystem`
+(`retroplug.script` runs `packages/retroplug/scripts/build-device-pack.mjs`, which the SDK does not carry); the
+downstream job is Linux x64 only; two by-hand legs with Mesen as their subject stay in RetroPlug until the SDK carries a
+profiling CLI and a plugin (`nes-bench`, a real-time-factor bench, and `reaper:n8-midi-timing`, a DAW timing render); Mesen's `test/roms/smsggdj_v0_45.sav` is load-bearing (`addSystem`
 adopts a sibling `.sav`, so a case that changes SRAM would rewrite a tracked file; 3b's cases should boot copies); and
-the SMS and GG CLI cases prove boot only (smsggdj is silent on its own). After part 3 the road is the design's parts 4
+after part 3 the road is the design's parts 4
 to 6, and the authoring loop, downloads and unloading a script pack (the `Engine` has `loadScriptPack` and no unload;
 native code is never unloaded) are what downloadable packs still need (the C1 design's section 8). A pack's controller
 app now loads (M2f); what is still missing is a pack declaring a kind of its own and the contract types only packs need.
@@ -229,7 +230,7 @@ it deeply: the engine's channel-tap arming (`NesSplitRouting`, 9 of 9 cases), 43
 `EngineGraph`'s 39, `BuildGraphGoldens`' plans, `N8Node`, `HostIo`, `StageNode`, one `ScriptPacks` case, `EngineJobs`'
 NES and SMS rows, `MesenPack` in the packs binary and the Mesen half of the heap test behind the no-heap-ownership rule.
 The cases that are about Mesen (the direct-core ones, the descriptor checks, the N8 node) move to the Mesen repo's
-`retroplug-mesen-test` (which already leaves `test:plugin`); the rest hold RetroPlug's own code (the engine's tap
+`retroplug-mesen-test` (which has left `test:plugin`); the rest hold RetroPlug's own code (the engine's tap
 trailer and its re-arm, the node's staging, the plan goldens, the pack loader's heap boundary) and need a console that
 RetroPlug owns. `consolefix` is that console, and for these cases it must grow:
 

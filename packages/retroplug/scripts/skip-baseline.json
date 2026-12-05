@@ -4,10 +4,6 @@
    "skipped": 1,
    "total": 8
   },
-  "app-cores": {
-   "skipped": 1,
-   "total": 5
-  },
   "app-lsdj-seed": {
    "skipped": 1,
    "total": 1
@@ -50,7 +46,7 @@
   },
   "engine-run": {
    "skipped": 1,
-   "total": 5
+   "total": 13
   },
   "lsdj-arduinoboy-slave": {
    "skipped": 1,
@@ -144,10 +140,6 @@
    "skipped": 1,
    "total": 1
   },
-  "mesen-state-ceiling": {
-   "skipped": 1,
-   "total": 2
-  },
   "nes-bench": {
    "skipped": 1,
    "total": 1
@@ -220,10 +212,6 @@
    "skipped": 1,
    "total": 1
   },
-  "risa-m0-spike": {
-   "skipped": 1,
-   "total": 1
-  },
   "risa-render": {
    "skipped": 6,
    "total": 6
@@ -237,8 +225,8 @@
    "total": 1
   },
   "risa-rom": {
-   "skipped": 2,
-   "total": 2
+   "skipped": 1,
+   "total": 1
   },
   "risa-rom-cli": {
    "skipped": 5,
@@ -273,10 +261,6 @@
   "app-construct-edit": {
    "skipped": 1,
    "total": 8
-  },
-  "app-cores": {
-   "skipped": 1,
-   "total": 5
   },
   "app-lsdj-seed": {
    "skipped": 1,
@@ -414,10 +398,6 @@
    "skipped": 1,
    "total": 1
   },
-  "mesen-state-ceiling": {
-   "skipped": 1,
-   "total": 2
-  },
   "nes-bench": {
    "skipped": 1,
    "total": 1
@@ -490,10 +470,6 @@
    "skipped": 1,
    "total": 1
   },
-  "risa-m0-spike": {
-   "skipped": 1,
-   "total": 1
-  },
   "risa-render": {
    "skipped": 6,
    "total": 6
@@ -507,8 +483,8 @@
    "total": 1
   },
   "risa-rom": {
-   "skipped": 2,
-   "total": 2
+   "skipped": 1,
+   "total": 1
   },
   "risa-rom-cli": {
    "skipped": 5,

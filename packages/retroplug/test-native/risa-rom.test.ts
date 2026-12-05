@@ -1,11 +1,9 @@
 // M3 native proofs for the risa ROM-asset override path.
 //
-// (1) The load-bearing native change: the NES core's build must load TS-supplied effective ROM bytes
-//     (spec.romBytes) INSTEAD of slurping romPath. Proven unambiguously by constructing with a nonexistent
-//     romPath but valid romBytes — on the old code Mesen slurps the bad path and returns nullptr; only the
-//     fix boots it.
-// (2) End-to-end: patch a theme + a font into the base ROM in memory via RisaRom, construct from those
-//     bytes, and confirm the patched image boots (and the on-disk .nes is never touched).
+// The NES core loading TS-supplied effective ROM bytes (spec.romBytes) over a nonexistent romPath runs in the Mesen
+// repo (packages/mesen/test/cli/rom-bytes).
+// End-to-end: patch a theme + a font into the base ROM in memory via RisaRom, construct from those
+// bytes, and confirm the patched image boots (and the on-disk .nes is never touched).
 // SKIPs cleanly when the built risa ROM is absent.
 import { test, expect, skip } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
@@ -18,22 +16,6 @@ const graph = directGraph();
 
 declare const __RISA_SRC__: string;
 const RISA_ROM = __RISA_SRC__ + "/build/risa-pal.nes";
-
-test("romBytes boots a NES (Mesen) system over a nonexistent romPath", () => {
-  const be = createRealBackend();
-  const audio = createAudioDriver();
-  if (!be.fileExists(RISA_ROM)) skip(`risa-rom romBytes: no ROM at ${RISA_ROM}`);
-
-  const bytes = be.readFile(RISA_ROM)!;
-  // romPath points at nothing; only romBytes can boot this. (Pre-fix Mesen slurps the path -> nullptr.)
-  expect(graph.add({
-    romPath: "/definitely/not/here/nope.nes", platform: "nes", core: "mesen", embeddedRom: "",
-    savPath: null, statePath: null, romBytes: bytes,
-  }, 11)).toBeTruthy();
-  audio.renderAudio(600);
-  expect(be.getFrame(11) != null).toBeTruthy(); // booted from romBytes, not romPath
-  console.log(`[risa-rom] Mesen booted from spec.romBytes (nonexistent romPath)`);
-});
 
 test("a theme + font patched into the ROM in memory boots (the on-disk .nes is untouched)", () => {
   const be = createRealBackend();

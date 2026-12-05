@@ -14,7 +14,7 @@
 // --- SMDJ4 song-block geometry (SAVEFORMAT.md "The 6,912-byte song block") ---
 export const BLOCK_LEN = 6912;
 const P_WAVE = 0; // 256   8 stamp presets, untouched here: a TONE instrument never reads them
-// Exported: the FM guard (sms-fm.test.ts) patches a second channel into the metronome block.
+// Exported: the FM guard (the Mesen repo's sms-fm.test.ts) patches a second channel into the metronome block.
 export const P_PHRASES = 256; // 3328  52 phrases x 64 B (16 steps x note,instr,cmd,param)
 export const P_CHAINS = 3584; // 1280  40 chains x 32 B (16 x phrase#,transpose)
 export const P_SONG = 4864; // 512   128 rows x 4 chain numbers (one per channel: T1 T2 T3 N)
@@ -150,7 +150,7 @@ export function buildMetronomeBlock(): Uint8Array {
  *
  *  `fmOn` defaults OFF so the sync fixtures measure the PSG metronome with the YM2413 contributing
  *  nothing. It was once mandatory - Mesen muxed $F2, so an FM-on cart rendered silence - but the
- *  vendored SmsFmAudio change now sums the two (sms-fm.test.ts drives both paths deliberately). */
+ *  vendored SmsFmAudio change now sums the two (the Mesen repo's sms-fm.test.ts drives both paths deliberately). */
 export function buildConfigBlock(syncMode: number, fmOn = 0): Uint8Array {
   const palSel = 0;
   const vidSel = 0; // AUTO

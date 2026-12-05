@@ -7,8 +7,8 @@ gives it, and any later pack repo, an SDK, moves its tests to it, and adds the t
 from. It is built in three milestones: 3a (the SDK, and Mesen building and testing on its own), 3b (the tests move) and
 3c (the template and signing).
 
-Status: 3a is built ([its plan](downloadable-packs-part3a-plan.md)), and so is 3b-1, the first of 3b's four
-milestones ([the plan](downloadable-packs-part3b-plan.md)); the rest of 3b and 3c are not.
+Status: 3a is built ([its plan](downloadable-packs-part3a-plan.md)), and so are 3b-1 and 3b-2, the first two of 3b's
+four milestones ([the plan](downloadable-packs-part3b-plan.md)); the rest of 3b and 3c are not.
 
 ## Where things stand (2026-12-05, after part 2)
 

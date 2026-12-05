@@ -2,7 +2,7 @@
 // song, read the live internal-RAM snapshot through the per-block readRam seam, and decode it — asserting
 // the reader tracks the stopped→playing transition and reports sensible live tempo/position/screen. This
 // proves the generated symbol addresses match the real ROM (a synthetic-RAM unit test can't). SKIPs when
-// the built ROM is absent, like risa-m0-spike.
+// the built ROM is absent, like the Mesen repo's risa-m0-spike.
 import { test, expect, skip } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
