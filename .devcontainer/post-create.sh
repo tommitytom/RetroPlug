@@ -47,6 +47,25 @@ if [ ! -f "$GITCFG" ]; then
     echo "post-create: seeded $GITCFG - set user.name / user.email there, and run 'gh auth login' if gh is not logged in"
 fi
 
+# Orca's profile lives in /workspaces/.orca-state on the host bind mount, the
+# same idiom as .claude above: `orca serve` runs in this container (see
+# start-orca-serve.sh) and its paired devices, settings and worktree metadata
+# have to outlive a rebuild. ~/.orca-remote is where the desktop app installs
+# its SSH-side runtime, kept here so an SSH session does not re-download it.
+echo "==> Wiring Orca state to /workspaces/.orca-state..."
+mkdir -p /workspaces/.orca-state/home /workspaces/.orca-state/profile /workspaces/.orca-state/remote
+mkdir -p "${HOME}/.config"
+for pair in "${HOME}/.orca:home" "${HOME}/.config/orca:profile" "${HOME}/.orca-remote:remote"; do
+    link="${pair%:*}"
+    dest="/workspaces/.orca-state/${pair##*:}"
+    # A real directory from a pre-Orca-state container is migrated, not shadowed:
+    # ln -sfn onto an existing dir would plant the link *inside* it.
+    if [ -d "$link" ] && [ ! -L "$link" ]; then
+        cp -a --update=none "$link/." "$dest/" && rm -rf "$link"
+    fi
+    ln -sfn "$dest" "$link"
+done
+
 # Install the self-updating native Claude CLI for this user (~/.local/bin, first
 # on PATH) so the terminal `claude` matches the VSCode extension's version and
 # shares the same ~/.claude state — instead of a root-owned npm global the user
