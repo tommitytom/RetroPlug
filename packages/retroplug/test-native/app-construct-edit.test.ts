@@ -5,7 +5,7 @@
 // owns: its `layout` (mix or split) is a construct-time field its core reads once, and work RAM byte 2 is that layout
 // as the core holds it, so each case watches a real core change behaviour, not just the document. What this file proves
 // is the shell's half (the store, the loader and the engine's rebuild); the Mesen console's own construct-time fields
-// (a NES's FIFO profile and channel export, an SMS's FM switch) are held in the Mesen repo.
+// (a NES's FIFO profile and channel export, an SMS's FM switch) move to the Mesen repo (part 3b).
 //
 //  - a layout edit reaches the core with no Reset (RAM byte 2), and changes how many streams the node produces, which
 //    the per-channel render returns;

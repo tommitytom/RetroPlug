@@ -157,7 +157,7 @@ export class DirectGraph {
   }
 
   /** A live change to a param of system `id`'s node: its `gain` (dB), or a param its console declares in its config
-   *  (a NES's `expansionVolume` in percent, the fixture console's `level`), set through backend.setParam at the start
+   *  (a NES's `expansionVolume` in percent, for one), set through backend.setParam at the start
    *  of the next block with no publish, and kept in the model, so a document published later carries the value the
    *  node runs, as the store keeps one. False, keeping nothing, when `id` is not placed here, for a param no system
    *  node has, or when the engine refuses it (a param this node does not have, a NaN). */

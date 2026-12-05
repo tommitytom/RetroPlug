@@ -118,16 +118,6 @@ for (const [name, dir, target] of [
     process.exit(1);
   }
 }
-for (const dir of [CONSOLEFIX_PACK, CONSOLEFIX_CART_PACK]) {
-  if (!existsSync(join(dir, "pack.json"))) {
-    console.error(
-      `the fixture console pack is not built: ${dir}\n` +
-        `build it:  cmake --build ${buildName} --target retroplug-consolefix-pack ` +
-        "retroplug-consolefix-cart-pack -j$(nproc)",
-    );
-    process.exit(1);
-  }
-}
 // The default mode's Mesen is the one staged beside the host: an instrumented host's own build stages its own.
 const BESIDE = join(dirname(HOST), "packs", "mesen", MESEN_VERSION);
 if (!PACKS && !existsSync(join(BESIDE, "pack.json"))) {
@@ -171,6 +161,21 @@ const tests = walk(TEST_DIR)
 if (!tests.length) {
   console.error(filter ? `no tests match "${filter}"` : "no native tests found");
   process.exit(1);
+}
+
+// The fixture console's packs are needed by the files that load them, and by a packless file; a run of other files
+// (tools/run-sanitizer.sh, tools/run-profile.sh) needs neither built.
+if (tests.some((t) => CONSOLE_FIXTURE_FILES.has(t.slug) || (PACKS && t.slug.startsWith(PACKLESS)))) {
+  for (const dir of [CONSOLEFIX_PACK, CONSOLEFIX_CART_PACK]) {
+    if (!existsSync(join(dir, "pack.json"))) {
+      console.error(
+        `the fixture console pack is not built: ${dir}\n` +
+          `build it:  cmake --build ${buildName} --target retroplug-consolefix-pack ` +
+          "retroplug-consolefix-cart-pack -j$(nproc)",
+      );
+      process.exit(1);
+    }
+  }
 }
 
 async function runOne({ file, slug }) {

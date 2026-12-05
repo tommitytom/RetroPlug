@@ -2,7 +2,7 @@
 // console (consolefix, loaded for this file by the runner) declares `splits.pins`, so it offers the "Pins" and "Stereo
 // Pins" rows beside "Channels", where a Game Boy offers only the first (see audio-routing-gb.test.ts, a separate file
 // because the UI harness boots one app per FILE and tests within one share it). The NES's own declaration of the
-// same rows is checked in the Mesen repo.
+// same rows moves to the Mesen repo (part 3b).
 //
 // This is the on-screen half of the pure-TS gating test (test/menu/leaves.test.ts): it proves the
 // filtered cycler actually renders and steps that way through the real Menu component, not just that

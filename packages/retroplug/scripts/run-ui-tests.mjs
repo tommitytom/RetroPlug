@@ -128,9 +128,14 @@ if (!tests.length) {
 // A test of pack loading names the development packs it loads (docs/downloadable-packs-m2c-plan.md); every other test
 // loads none. The fixture packs are staged under build/packs by retroplug-ts-fixture-packs, and RetroPlug's own fixture
 // console (consolefix, packages/native/test/packs/console-fixture) by retroplug-consolefix-pack. The bundle's
-// __MODE_PACKS__ is the mode's packs plus the slug's, which is what the host must have loaded.
+// __MODE_PACKS__ is the mode's packs plus the slug's MUST_LOAD, which is what the host must have loaded: PACK_TESTS is
+// what is on the path, and a pack refused by design (tsfix-throws) is on the path but never in MUST_LOAD.
 const PACK_TESTS = {
   "packs-ts-fixture": ["tsfix", "tsfix-throws", "tsfix-guard", "tsfix-kind"],
+  "audio-routing-pins": ["consolefix"],
+  "packs-settings": ["consolefix"],
+};
+const MUST_LOAD = {
   "audio-routing-pins": ["consolefix"],
   "packs-settings": ["consolefix"],
 };
@@ -205,8 +210,7 @@ async function reachesShellSrc(file) {
     target: "es2022",
     outfile: join(OUT_DIR, "metafile-probe.js"),
     alias: { "ui-harness": UI_HARNESS },
-    define: {
-        "process.env.NODE_ENV": '"production"' },
+    define: { "process.env.NODE_ENV": '"production"' },
     external: setContracts("app"),
     plugins: [productGenerated({ dir: PRODUCT_TREE })],
     logLevel: "silent",
@@ -290,7 +294,7 @@ async function runOne({ file, slug }) {
       alias: { "ui-harness": UI_HARNESS },
       define: {
         "process.env.NODE_ENV": '"production"',
-        __MODE_PACKS__: JSON.stringify([...MODE.packs, ...(PACK_TESTS[slug] ?? [])]),
+        __MODE_PACKS__: JSON.stringify([...MODE.packs, ...(MUST_LOAD[slug] ?? [])]),
       },
     });
   } catch (e) {
