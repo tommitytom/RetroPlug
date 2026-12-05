@@ -203,16 +203,15 @@ days needs its run re-run; the SDK's packages.cmake cannot build a script half (
 `packages/retroplug/scripts/build-device-pack.mjs`, which the SDK does not carry); Mesen's `ui.test.ts` still runs in
 RetroPlug's pure tier, the CLI serving no UI contract module to a test; the downstream job is Linux x64 only; Mesen's
 `test/roms/smsggdj_v0_45.sav` is load-bearing (`addSystem` adopts a sibling `.sav`, so a case that changes SRAM would
-rewrite a tracked file; 3b's cases should boot copies); the SMS and GG CLI cases prove boot only (smsggdj is silent on
-its own); and whether the Mesen repo's own token can read RetroPlug's artifacts is learned when its CI first runs (the
-fallback is a `RETROPLUG_SDK_TOKEN` secret). After part 3 the road is the design's parts 4 to 6, and the authoring loop,
-downloads and unloading a script pack (the `Engine` has `loadScriptPack` and no unload; native code is never unloaded)
-are what downloadable packs still need (the C1 design's section 8). A pack's controller app now loads (M2f); what is
-still missing is a pack declaring a kind of its own and the contract types only packs need. Menu rows a pack contributes
-go through the live UI registry. And a provider cannot be downloaded either, since it is reached only through the
-generated static table, and which of a pack's facet methods a product mounts is not yet scoped. Whether a downloaded
-pack's bytecode is stripped is the format's to say: a pack compiled from source keeps its debug information, about a
-quarter more memory than stripped code. ([C1 design](../docs/modular-graph-phase-c1-design.md) sections 8, 12 and 13,
+rewrite a tracked file; 3b's cases should boot copies); and the SMS and GG CLI cases prove boot only (smsggdj is silent
+on its own). After part 3 the road is the design's parts 4 to 6, and the authoring loop, downloads and unloading a
+script pack (the `Engine` has `loadScriptPack` and no unload; native code is never unloaded) are what downloadable packs
+still need (the C1 design's section 8). A pack's controller app now loads (M2f); what is still missing is a pack
+declaring a kind of its own and the contract types only packs need. Menu rows a pack contributes go through the live UI
+registry. And a provider cannot be downloaded either, since it is reached only through the generated static table, and
+which of a pack's facet methods a product mounts is not yet scoped. Whether a downloaded pack's bytecode is stripped is
+the format's to say: a pack compiled from source keeps its debug information, about a quarter more memory than stripped
+code. ([C1 design](../docs/modular-graph-phase-c1-design.md) sections 8, 12 and 13,
 [E1](../docs/modular-graph-phase-e1-design.md) section 10, [E2](../docs/modular-graph-phase-e2-design.md) section 13.8,
 [F3](../docs/modular-graph-phase-f3-design.md) section 11, [F5a](../docs/modular-graph-phase-f5a-design.md) section 12.)
 

@@ -1198,9 +1198,12 @@ Expected: all five jobs green. Record both runs in `.superpowers/part3a/ci-<run 
   guards its inputs; a vacuous SMS PCM check was retitled to what it proves (boot); and `test/roms/smsggdj_v0_45.sav` is
   load-bearing (`addSystem` adopts a sibling `.sav`), which 3b's cases must not rewrite.
 - **Gate A**: RetroPlug `ab050ff73`, CI run 47467731765, all five jobs green, including `mesen-downstream` in about
-  4 minutes; the SDK artifacts are 8 to 17 MB. Windows is now the slowest job (51 minutes), since it also stages the
-  SDK. The user approved the smsggdj ROM copies in the Mesen repo. The Mesen repo's `sdk.json` pins
-  `ab050ff7342e4bb96fa62aa6cdb679eb812a56cf` and its `ci.yml` runs the four platforms; its first run is Gate B.
+  4 minutes; the SDK artifacts are 8 to 17 MB. The user approved the smsggdj ROM copies in the Mesen repo. The Mesen
+  repo's `sdk.json` pins `ab050ff7342e4bb96fa62aa6cdb679eb812a56cf` and its `ci.yml` runs the four platforms; its
+  first run is Gate B.
+- **Gate B**: the Mesen repo's `main` at `ea6f021` (its CI run 47473622964: all four platforms green in 4 to 8
+  minutes, each keeping its `.rppack`, the Windows leg at `/W4 /WX`, the run's own token reading RetroPlug's artifacts)
+  and RetroPlug `37765dce6` (CI run 47473621330: all five jobs green, `mesen-downstream` in under 4 minutes).
 
 ## Design questions this plan found
 
@@ -1212,5 +1215,5 @@ Expected: all five jobs green. Record both runs in `.superpowers/part3a/ci-<run 
 - **The CLI serves a test no UI contract module**, so a pack's `ui` half is untestable through the CLI; 3b decides
   between serving the pure UI contracts (`@retroplug/ui/contribution`, `/menu`) to tests and a UI test host in the
   SDK.
-- **Whether `fetch-sdk.sh` can read RetroPlug's artifacts with the Mesen repo's own token** is learned at Gate B; the
-  fallback is a secret the user adds.
+- **Whether `fetch-sdk.sh` can read RetroPlug's artifacts with the Mesen repo's own token** was answered at Gate B: it
+  can (the Mesen repo's run 47473622964 fetched the pin's SDK on all four platforms), so no secret is needed.
