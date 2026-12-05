@@ -281,7 +281,8 @@ Decisions this leaves, for the milestone's own plan:
   (risa, smsggdj and the like) stay on Mesen until part 6, or are skipped in the C++ check, which keeps the engine-graph
   binary registering Mesen; and its cart rows, which `buildGraph` places only beside platform `nes`, need a decision.
 - **`EngineJobs`' NES and SMS render rows**, which guard Mesen's process-wide and thread-local state across renders on
-  a reused worker thread: the SDK has no in-process multi-render, so they either get one or are dropped with a line here.
+  a reused worker thread: the SDK has no in-process multi-render, so they either get one or are dropped with a line
+  here.
 - **The heap test's debug coverage.** Growing the fixture to cross every debug service (above) keeps it; without that,
   only the static header scan holds the debug services' boundary once `mesen-heap` goes.
 - **The `SystemNode` frame-hash goldens**, exact constants checked on every platform, unlike the parity goldens'
