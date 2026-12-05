@@ -1,0 +1,98 @@
+# Stages the pack SDK (docs/downloadable-packs-part3-design.md section 1) and writes its archive. Run by the
+# retroplug-sdk target (cmake/sdk.cmake) as a script:
+#
+#   cmake -DREPO=<repo> -DOUT_DIR=<build/sdk/retroplug-sdk-<platform>> -DARCHIVE=<...tar.gz> -DPLATFORM=<platform>
+#         -DCLI=<retroplug-cli> -DREFLECTCPP_SOURCE_DIR=<dir> -DESBUILD_VERSION=<x.y.z> -DAPI_LEVEL=<n>
+#         -DCOMPILER=<id version> -P cmake/sdk/stage-sdk.cmake
+#
+# The folder keeps this repo's layout, so cmake/packages.cmake, cmake/packs.cmake and tools/build-pack-halves.mjs find
+# their neighbours from an SDK exactly as from the repo. What it holds is what a pack compiles against and nothing more;
+# a file a pack's build needs and this list lacks fails the out-of-tree build (RetroPlug CI's mesen-downstream job).
+foreach(_v REPO OUT_DIR ARCHIVE PLATFORM CLI REFLECTCPP_SOURCE_DIR ESBUILD_VERSION API_LEVEL COMPILER)
+    if(NOT DEFINED ${_v} OR "${${_v}}" STREQUAL "")
+        message(FATAL_ERROR "stage-sdk.cmake: -D${_v}=... is required")
+    endif()
+endforeach()
+file(REMOVE_RECURSE "${OUT_DIR}")
+file(MAKE_DIRECTORY "${OUT_DIR}")
+
+# The CMake package and the functions RetroPlug's configure uses.
+file(COPY "${REPO}/cmake/sdk/RetroPlugSDKConfig.cmake" "${REPO}/cmake/toolchain-settings.cmake"
+          "${REPO}/cmake/packages.cmake" "${REPO}/cmake/packs.cmake" "${REPO}/cmake/test-binary.cmake"
+          "${REPO}/cmake/pack-archive.cmake" "${REPO}/cmake/bin2c.cmake"
+     DESTINATION "${OUT_DIR}/cmake")
+
+# The packages a pack's native half compiles against, and the test helpers its test binary may link.
+foreach(_p node-sdk system n8-wire testing)
+    file(COPY "${REPO}/packages/${_p}/package.json" "${REPO}/packages/${_p}/native"
+         DESTINATION "${OUT_DIR}/packages/${_p}")
+endforeach()
+# The package PACK_BUNDLED's modules live in (a pack may bundle its own copy of them), without its tests.
+file(COPY "${REPO}/packages/tracker/package.json" "${REPO}/packages/tracker/ts"
+     DESTINATION "${OUT_DIR}/packages/tracker" PATTERN "test" EXCLUDE)
+
+# The halves build and what it reads.
+file(COPY "${REPO}/tools/build-pack-halves.mjs" "${REPO}/tools/ts-options.js" "${REPO}/tools/esbuild-shared.js"
+     DESTINATION "${OUT_DIR}/tools")
+file(COPY "${REPO}/packages/retroplug/host-modules.json" DESTINATION "${OUT_DIR}/packages/retroplug")
+file(COPY "${REPO}/packages/retroplug/scripts/lib/contracts.mjs"
+     DESTINATION "${OUT_DIR}/packages/retroplug/scripts/lib")
+
+# reflect-cpp as the configure patched it (cmake/reflectcpp-patch.cmake), and Catch2: their sources and build, not
+# their tests, docs or history.
+file(COPY "${REFLECTCPP_SOURCE_DIR}/CMakeLists.txt" "${REFLECTCPP_SOURCE_DIR}/LICENSE"
+          "${REFLECTCPP_SOURCE_DIR}/README.md" "${REFLECTCPP_SOURCE_DIR}/reflectcpp-config.cmake.in"
+          "${REFLECTCPP_SOURCE_DIR}/vcpkg.json"
+          "${REFLECTCPP_SOURCE_DIR}/include" "${REFLECTCPP_SOURCE_DIR}/src"
+     DESTINATION "${OUT_DIR}/deps/reflectcpp")
+file(COPY "${REPO}/deps/catch2/CMakeLists.txt" "${REPO}/deps/catch2/LICENSE.txt" "${REPO}/deps/catch2/CMake"
+          "${REPO}/deps/catch2/src" "${REPO}/deps/catch2/extras"
+     DESTINATION "${OUT_DIR}/deps/catch2")
+
+# The CLI a pack's tests run on (file(COPY) keeps its permissions), and RetroPlug's licence.
+file(COPY "${CLI}" DESTINATION "${OUT_DIR}/bin")
+file(COPY "${REPO}/LICENSE" DESTINATION "${OUT_DIR}")
+
+# esbuild, at the version this build bundles with, for npm to install beside the tool.
+file(WRITE "${OUT_DIR}/package.json" "{
+  \"private\": true,
+  \"description\": \"The RetroPlug pack SDK's Node dependencies: the esbuild its halves build runs on\",
+  \"dependencies\": { \"esbuild\": \"${ESBUILD_VERSION}\" }
+}
+")
+
+# What the SDK is: the commit (and whether its tree was dirty, deps/sameboy's configure patches aside), the API level,
+# the platform and the compiler its CLI was built with.
+execute_process(COMMAND git -C "${REPO}" rev-parse HEAD OUTPUT_VARIABLE _commit OUTPUT_STRIP_TRAILING_WHITESPACE
+                RESULT_VARIABLE _rc)
+if(NOT _rc EQUAL 0)
+    message(FATAL_ERROR "stage-sdk.cmake: git rev-parse HEAD failed in ${REPO}")
+endif()
+execute_process(COMMAND git -C "${REPO}" status --porcelain --ignore-submodules=dirty
+                OUTPUT_VARIABLE _status OUTPUT_STRIP_TRAILING_WHITESPACE)
+if(_status STREQUAL "")
+    set(_dirty false)
+else()
+    set(_dirty true)
+endif()
+file(WRITE "${OUT_DIR}/retroplug-sdk.json" "{
+  \"commit\": \"${_commit}\",
+  \"dirty\": ${_dirty},
+  \"apiLevel\": ${API_LEVEL},
+  \"platform\": \"${PLATFORM}\",
+  \"compiler\": \"${COMPILER}\",
+  \"esbuild\": \"${ESBUILD_VERSION}\"
+}
+")
+
+# The archive: one top folder, as tools/fetch-sdk.sh in a pack repo extracts it (--strip-components=1).
+get_filename_component(_parent "${OUT_DIR}" DIRECTORY)
+get_filename_component(_name "${OUT_DIR}" NAME)
+file(REMOVE "${ARCHIVE}.tmp")
+execute_process(COMMAND "${CMAKE_COMMAND}" -E tar czf "${ARCHIVE}.tmp" "${_name}" WORKING_DIRECTORY "${_parent}"
+                RESULT_VARIABLE _rc)
+if(NOT _rc EQUAL 0)
+    message(FATAL_ERROR "stage-sdk.cmake: could not write ${ARCHIVE}")
+endif()
+file(RENAME "${ARCHIVE}.tmp" "${ARCHIVE}")
+message(STATUS "stage-sdk.cmake: wrote ${ARCHIVE}")
