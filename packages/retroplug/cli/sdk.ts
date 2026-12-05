@@ -19,9 +19,9 @@ export type { Session } from "./session";
 export { Timeline, renderTimeline, Button } from "./timeline";
 export type { TimelineEvent, TimelineInvariant, NoteOpts } from "./timeline";
 
-// Types the shipped declaration has always described but this barrel did not export, so the file that
-// calls itself the SSOT was not one. All nine are reachable from a consumer's tests through the .d.ts;
-// exporting them here is what lets sdkSurfaceCheck compare the two sides at all.
+// Types (and the `MemoryRegion` value) the shipped declaration describes and this barrel did not always export, so the
+// file that calls itself the SSOT was not one. All are reachable from a consumer's tests through the .d.ts; exporting
+// them here is what lets sdkSurfaceCheck compare the two sides at all.
 export type { CoreTransportStats, BreakHit, BreakHitBatch, PngImageData, FrameData } from "../src/backend";
 export type { LoadResult, SystemsStore, SystemView } from "../src/systemsStore";
 export type { AudioDriver, RenderBlock, RenderBlocksResult } from "../src/audioDriver";

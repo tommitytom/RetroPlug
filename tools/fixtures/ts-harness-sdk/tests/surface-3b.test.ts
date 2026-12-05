@@ -18,6 +18,13 @@ test("the part 3b surface answers on a live system", () => {
   expect(row.platform).toBe("gb");
   expect(row.core).toBe("sameboy");
   expect(row.roles.some((r) => r.kind === "mgb")).toBe(true);
+  // mGB is cart type 0x02 (MBC1+RAM, no battery): the row's flag is the battery flag, so false, while its 32 KB of RAM
+  // is still published, readable, writable in bounds and dumpable under configDir().
+  expect(row.battery).toBe(false);
+  expect(s.backend.readSram(id!)!.length > 0).toBe(true);
+  expect(s.project.systems.readSram(id!)!.length > 0).toBe(true);
+  expect(s.backend.writeSram(id!, 0, new Uint8Array([1]))).toBe(true);
+  expect(s.project.systems.saveSram(id!, dir + "/mgb.sav")).toBe(true);
   expect(s.project.systems.setGain(id!, -6)).toBe(true);
   expect(s.project.systems.readRam(id!) !== null).toBe(true);
   expect(s.project.systems.writeRam(id!, 0, new Uint8Array([1]))).toBe(true);
@@ -31,6 +38,8 @@ test("the part 3b surface answers on a live system", () => {
   expect(r.lanes[0].length).toBe(512);
   expect(s.project.setAudioRouting("twoPerInstance")).toBe(true);
   expect(s.project.setMidiRouting("sendToAll")).toBe(true);
+  // A fresh battery cold-boots the system in place and answers the id it now has.
+  expect(s.project.systems.newSram(dup!) != null).toBe(true);
   s.project.newProject();
   expect(s.project.systems.systems().length).toBe(0);
 });

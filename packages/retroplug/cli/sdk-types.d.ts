@@ -280,6 +280,7 @@ export interface PngImageData {
   rgba: Uint8Array;
 }
 
+/** One system's video frame: raw XRGB8888 pixels (`width*height*4` bytes). */
 export interface FrameData {
   width: number;
   height: number;
@@ -318,9 +319,9 @@ export interface Backend {
   pngEncode(width: number, height: number, rgba: Uint8Array): Uint8Array | null;
   /** Decode PNG bytes to RGBA8888; null if not a valid/supported PNG. */
   pngDecode(bytes: Uint8Array): PngImageData | null;
-  /** The user configuration directory (where recent.json / config.json live): this session's own folder for scratch
-   *  files, per test file under `retroplug-cli test`, so a case can write a ROM copy or a battery it will delete, on
-   *  every platform. */
+  /** The user configuration directory (where recent.json / config.json live). `retroplug-cli test` gives each test
+   *  file a fresh one, so a case there can write a ROM copy or a battery it will delete; a session run by path, or by
+   *  `run`, gets the user's real one. */
   configDir(): string;
   /** The system's latest published savestate, SRAM included (null when it has none or `id` is absent). */
   readState(id: number): Uint8Array | null;
@@ -333,8 +334,8 @@ export interface Backend {
    *  same length as `bytes`) it is applied only if the battery there still holds those bytes. False when refused (a
    *  gone id, no battery, out of bounds). */
   writeSram(id: number, offset: number, bytes: Uint8Array, expect?: Uint8Array): boolean;
-  /** The system's latest video frame, or null when the id is gone. `published` is false (and `pixels` empty) until
-   *  the core has drawn one. */
+  /** The system's latest video frame, or null when the id is gone or has no framebuffer. `published` is false (and
+   *  `pixels` empty) until the core has drawn one. */
   getFrame(id: number): FrameData | null;
   /** Decoded NES APU snapshot. NES-only (zeroed on other cores). */
   getApuState(id: number): ApuState;
@@ -558,7 +559,8 @@ export interface AudioDriver {
   buildTarget(): string;
   /** Render `blocks` as a DAW hands them to the plugin (MIDI staged, edits drained, transport applied, `outputs` lanes
    *  rendered, the MIDI out taken). Throws with the reason when the request is refused (a frame outside its block,
-   *  frames going backwards, a bad output count, or the background audio thread running); nothing renders then. */
+   *  frames going backwards, a bad output count, a `controller` entry, or the background audio thread running);
+   *  nothing renders then. */
   renderBlocks(outputs: 2 | 4 | 6 | 8, blocks: RenderBlock[]): RenderBlocksResult;
 }
 
@@ -568,7 +570,8 @@ export interface RenderBlock {
   frames: number;
   /** Host MIDI at frames inside the block, staged in list order; frames may tie but never go backwards. */
   midi?: { frame: number; bytes: number[] }[];
-  /** Control-surface messages (a Launchpad pad press), staged as the harness stages controller input. */
+  /** Control-surface messages (a Launchpad pad press). The CLI has no harness surface and refuses controller traffic,
+   *  so under retroplug-cli `renderBlocks` throws on a block that carries any. */
   controller?: number[][];
   /** Transport, applied after the block's queued edits drain and before it renders. */
   playing?: boolean;
@@ -596,7 +599,8 @@ export interface Session {
   project: {
     systems: SystemsStore;
     graph: EngineGraph;
-    /** Drop every system and start an empty project (the per-case reset a rig needs). */
+    /** Drop every system and start an empty project (the per-case reset a rig needs). It also resets the project's
+     *  settings, the routings included, to their defaults. */
     newProject(): void;
     /** How the project's audio is spread across the host's outputs; false when the mode is refused. */
     setAudioRouting(mode: AudioRouting): boolean;

@@ -96,6 +96,7 @@ export type _RenderBlock = Assert<Exact<Sdk.RenderBlock, Dts.RenderBlock, "Rende
 export type _RenderBlocksResult = Assert<Exact<Sdk.RenderBlocksResult, Dts.RenderBlocksResult, "RenderBlocksResult">>;
 export type _AudioRouting = Assert<Exact<Sdk.AudioRouting, Dts.AudioRouting, "AudioRouting">>;
 export type _MidiRouting = Assert<Exact<Sdk.MidiRouting, Dts.MidiRouting, "MidiRouting">>;
+export type _MemoryRegion = Assert<Exact<typeof Sdk.MemoryRegion, typeof Dts.MemoryRegion, "MemoryRegion">>;
 export type _NoteOpts = Assert<Exact<Sdk.NoteOpts, Dts.NoteOpts, "NoteOpts">>;
 // The N8 surface is declared WHOLE, not as a subset, so all four are exact, and the two functions by signature: the
 // name sets above only prove they exist.
@@ -178,9 +179,35 @@ export type _DeinterleaveReturn = Assert<
 // whose type moved, which is the drift that has actually shipped. It does NOT catch an omission, so a
 // method the shipped example sessions call belongs in the declaration on purpose, not by accident.
 export type _SystemsStore = Assert<Covers<Sdk.SystemsStore, Dts.SystemsStore, "SystemsStore: the declaration describes a member the implementation does not have">>;
-export type _SystemView = Assert<Covers<Sdk.SystemView, Dts.SystemView, "SystemView: the declaration describes a field the real view does not have">>;
-export type _Backend = Assert<Covers<Sdk.Backend, Dts.Backend, "Backend: the declaration describes a member the implementation does not have">>;
-export type _Session = Assert<Covers<Sdk.Session, Dts.Session, "Session: the declaration describes a member the implementation does not have">>;
+export type _SystemView = Assert<
+  Covers<Sdk.SystemView, Dts.SystemView, "SystemView: the declaration describes a field the real view does not have">
+>;
+export type _Backend = Assert<
+  Covers<Sdk.Backend, Dts.Backend, "Backend: the declaration describes a member the implementation does not have">
+>;
+export type _Session = Assert<
+  Covers<Sdk.Session, Dts.Session, "Session: the declaration describes a member the implementation does not have">
+>;
+// The members this part declared are held exactly (identity, not one-way), so a widened return, a parameter made
+// optional or a routing parameter widened to string cannot pass. The pre-existing members stay under the one-way lines
+// above and below, which is where they were curated narrower on purpose.
+type RealProject = Sdk.Session["project"];
+type DeclProject = Dts.Session["project"];
+type ProjectNew = "newProject" | "setAudioRouting" | "setMidiRouting";
+export type _BackendExact = Assert<Exact<Pick<Sdk.Backend, keyof Dts.Backend>, Dts.Backend, "Backend">>;
+export type _AudioDriverExact = Assert<
+  Exact<Pick<Sdk.AudioDriver, keyof Dts.AudioDriver>, Dts.AudioDriver, "AudioDriver">
+>;
+// `view` is the curated SystemView row (held by its own Covers line); `systems` and `adopt` were declared narrower
+// than the real store before this part (a row without the fields a test never reads), so they stay one-way too.
+type StoreCurated = "view" | "systems" | "adopt";
+export type _SystemsStoreExact = Assert<
+  Exact<Omit<Pick<Sdk.SystemsStore, keyof Dts.SystemsStore>, StoreCurated>, Omit<Dts.SystemsStore, StoreCurated>,
+    "SystemsStore">
+>;
+export type _ProjectExact = Assert<
+  Exact<Pick<RealProject, ProjectNew>, Pick<DeclProject, ProjectNew>, "Session.project">
+>;
 export type _AudioDriver = Assert<Covers<Sdk.AudioDriver, Dts.AudioDriver, "AudioDriver: the declaration describes a member the implementation does not have">>;
 
 /** Never called. Exported so `noUnusedLocals` doesn't strip the very thing being checked. */
@@ -238,7 +265,8 @@ export function sdkSurfaceCheck(): void {
   void interleaveStereoStreams([deinterleaveStereo(new Float32Array(4))[0]]);
   // `runSession` is not called here: it exits the process, which this compile-only check must not do.
 
-  // The calls the Mesen cases moved out of RetroPlug make (a run-time twin is tools/fixtures/ts-harness-sdk).
+  // The calls the Mesen cases moving out of RetroPlug make (the run-time twin is
+  // tools/fixtures/ts-harness-sdk/tests/surface-3b.test.ts).
   const dir: string = s.backend.configDir();
   const frame: FrameData | null = s.backend.getFrame(id);
   void (dir + String(frame?.published) + String(frame?.pixels.length));
@@ -257,7 +285,10 @@ export function sdkSurfaceCheck(): void {
     s.project.systems.writeRam(id, 0, new Uint8Array(1)), s.project.systems.saveSram(id, "x.sav"),
     s.project.systems.newSram(id)];
   void [s.audio.setPpq(0), s.audio.systemCount(), s.audio.buildTarget()];
-  const blocks: RenderBlock[] = [{ frames: 256 }, { frames: 256, midi: [{ frame: 0, bytes: [0x90, 60, 100] }], playing: true }];
+  const blocks: RenderBlock[] = [
+    { frames: 256 },
+    { frames: 256, midi: [{ frame: 0, bytes: [0x90, 60, 100] }], playing: true },
+  ];
   const rendered: RenderBlocksResult = s.audio.renderBlocks(2, blocks);
   void (rendered.lanes[0]!.length + rendered.midiOut.length);
   const audioMode: AudioRouting = "twoPerInstance";
