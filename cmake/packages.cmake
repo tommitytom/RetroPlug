@@ -57,21 +57,32 @@
 get_filename_component(RP_PACKAGES_DIR "${CMAKE_CURRENT_LIST_DIR}/../packages" ABSOLUTE)
 set(RP_PRODUCTS_DIR "${CMAKE_BINARY_DIR}/packages/products")
 
-# retroplug_package(<name>): reads packages/<name>/package.json's manifest and, when the package has a
-# native/CMakeLists.txt, adds it (its binary dir build/packages/<name>). Call it once per package, before any product
-# that lists the package. A package whose targets are defined elsewhere (packages/native, the engine's own tree, whose
-# CMakeLists the root adds) has no native/CMakeLists.txt, and this only reads its manifest.
+# retroplug_package(<name> [DIR <folder>]): reads <folder>/package.json's manifest (packages/<name> by default) and,
+# when the package has a native/CMakeLists.txt, adds it (its binary dir build/packages/<name>). Call it once per
+# package, before any product that lists the package. DIR is for a package outside this repo's packages/: a pack repo
+# building against the pack SDK (cmake/sdk/RetroPlugSDKConfig.cmake) adds its own package with it. Every package's
+# folder is recorded as RP_PACKAGE_<name>_DIR, which retroplug_pack reads. A package whose targets are defined elsewhere
+# (packages/native, the engine's own tree, whose CMakeLists the root adds) has no native/CMakeLists.txt, and this only
+# reads its manifest.
 #
 # A package's native/CMakeLists.txt is added from inside this function, so it runs in this function's variable scope:
 # what it set() is visible to nothing after it, and a set(... PARENT_SCOPE) in it lands here and is lost rather than
 # reaching the root. A package communicates through its targets (and cache or global properties), never variables.
 function(retroplug_package name)
+    cmake_parse_arguments(P "" "DIR" "" ${ARGN})
+    if(P_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR "retroplug_package(${name}): unrecognised argument(s): ${P_UNPARSED_ARGUMENTS}")
+    endif()
     # build/packages/<name> is the package's binary dir and build/packages/products holds the generated sources.
     if(name STREQUAL "products")
         message(FATAL_ERROR "retroplug_package(products): `products` is the directory of the generated product sources "
                             "(${RP_PRODUCTS_DIR}), which a package's build tree would sit on")
     endif()
-    set(_dir "${RP_PACKAGES_DIR}/${name}")
+    if(P_DIR)
+        get_filename_component(_dir "${P_DIR}" ABSOLUTE)
+    else()
+        set(_dir "${RP_PACKAGES_DIR}/${name}")
+    endif()
     set(_manifest "${_dir}/package.json")
     if(NOT EXISTS "${_manifest}")
         message(FATAL_ERROR "retroplug_package(${name}): ${_manifest} does not exist "
@@ -81,6 +92,7 @@ function(retroplug_package name)
     if(name IN_LIST _packages)
         message(FATAL_ERROR "retroplug_package(${name}): the package is added twice")
     endif()
+    set_property(GLOBAL PROPERTY RP_PACKAGE_${name}_DIR "${_dir}")
     # A manifest is configure input, as a CMakeLists.txt is: editing one re-runs the configure.
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_manifest}")
     _retroplug_read_manifest(${name} "${_manifest}")
@@ -150,8 +162,8 @@ function(retroplug_package name)
                         -DINPUT=${_file}
                         -DSYMBOL=${_symbol}
                         -DOUTPUT=${_out}
-                        -P ${CMAKE_SOURCE_DIR}/cmake/bin2c.cmake
-                DEPENDS "${_file}" "${CMAKE_SOURCE_DIR}/cmake/bin2c.cmake"
+                        -P ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/bin2c.cmake
+                DEPENDS "${_file}" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/bin2c.cmake"
                 COMMENT "bin2c ${_id} (${name})"
                 VERBATIM)
             list(APPEND _sources "${_out}")

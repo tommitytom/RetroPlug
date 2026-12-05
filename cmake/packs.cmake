@@ -199,17 +199,20 @@ function(retroplug_pack_module target)
             list(APPEND _halves_out "${_dir}/js/script.js" "${_dir}/js/script.device.js")
         endif()
         set(_depfile "${_work}/${target}-halves.d")
+        # The tool and the contract lists are found from this file, not the source dir: the pack SDK ships this file in
+        # the repo's layout (cmake/sdk/stage-sdk.cmake), so the same paths reach its copies.
         add_custom_command(
             OUTPUT ${_halves_out}
-            COMMAND ${NODE_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/build-pack-halves.mjs" "${M_TS_HALVES}" "${_dir}"
+            COMMAND ${NODE_EXECUTABLE} "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../tools/build-pack-halves.mjs"
+                    "${M_TS_HALVES}" "${_dir}"
                     "${_work}/${target}.pack.json" --depfile "${_depfile}"
                     ${_script_args}
             DEPFILE "${_depfile}"
-            DEPENDS "${CMAKE_SOURCE_DIR}/tools/build-pack-halves.mjs"
+            DEPENDS "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../tools/build-pack-halves.mjs"
                     "${_work}/${target}.pack.json"
                     "${M_TS_HALVES}/package.json"
-                    "${CMAKE_SOURCE_DIR}/packages/retroplug/scripts/lib/contracts.mjs"
-                    "${CMAKE_SOURCE_DIR}/packages/retroplug/host-modules.json"
+                    "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../packages/retroplug/scripts/lib/contracts.mjs"
+                    "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../packages/retroplug/host-modules.json"
                     "${_rp_pack_header}"
                     ${_script_deps}
             COMMENT "Building ${target}'s TS halves into ${_dir}"
@@ -351,7 +354,7 @@ endfunction()
 
 # retroplug_pack(<package> [MANIFEST <file>] [TS_HALVES]): the package's native entries built as a pack, retroplug-<package>-pack,
 # from its manifest's desktop targets and entries (the same ones a product links), its pack.json template MANIFEST
-# (packages/<package>/pack.json by default); a valueless TS_HALVES also builds the package's TS halves into the folder
+# (pack.json in the package folder by default); a valueless TS_HALVES also builds the package's TS halves into the folder
 # (retroplug_pack_module's TS_HALVES). Called from the package's own native/CMakeLists.txt, after its targets,
 # so the module is the package's own target and links nothing its manifest does not declare. A package with no native
 # entry is a pack too when TS_HALVES is given (its halves and script half alone, called from the root). A pack loads
@@ -362,8 +365,12 @@ function(retroplug_pack package)
     if(P_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "retroplug_pack(${package}): unrecognised argument(s): ${P_UNPARSED_ARGUMENTS}")
     endif()
+    get_property(_pkgdir GLOBAL PROPERTY RP_PACKAGE_${package}_DIR)
+    if(NOT _pkgdir)
+        message(FATAL_ERROR "retroplug_pack(${package}): retroplug_package(${package}) must come first")
+    endif()
     if(NOT P_MANIFEST)
-        set(P_MANIFEST "${RP_PACKAGES_DIR}/${package}/pack.json")
+        set(P_MANIFEST "${_pkgdir}/pack.json")
     endif()
     get_property(_entries GLOBAL PROPERTY RP_PACKAGE_${package}_ENTRIES)
     get_property(_targets GLOBAL PROPERTY RP_PACKAGE_${package}_TARGETS)
@@ -378,12 +385,12 @@ function(retroplug_pack package)
         endif()
     endforeach()
     set(_license "")
-    if(EXISTS "${RP_PACKAGES_DIR}/${package}/LICENSE")
-        set(_license LICENSE "${RP_PACKAGES_DIR}/${package}/LICENSE")
+    if(EXISTS "${_pkgdir}/LICENSE")
+        set(_license LICENSE "${_pkgdir}/LICENSE")
     endif()
     set(_halves "")
     if(P_TS_HALVES)
-        set(_halves TS_HALVES "${RP_PACKAGES_DIR}/${package}")
+        set(_halves TS_HALVES "${_pkgdir}")
     endif()
     if(NOT _entries)
         if(NOT P_TS_HALVES)

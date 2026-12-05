@@ -25,26 +25,12 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 # setup project
-set(CMAKE_CXX_STANDARD 20)
 set(NAME retroplug)
 project(${NAME})
 
-# Force the static MSVC runtime AFTER project() so it wins over anything the
-# vcpkg toolchain set during project init. All static deps must agree on /MT.
-if(MSVC)
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>"
-        CACHE STRING "MSVC runtime library" FORCE)
-endif()
-
-# Force a non-executable stack on Linux ELF outputs. Without this, one
-# unmarked assembly object in WAMR (txiki's wasm runtime —
-# invokeNative_em64_simd.s) leaks the "needs executable stack" attribute
-# into every plugin .so we link. Renoise refuses to dlopen such modules
-# with "cannot enable executable stack as shared object requires". The
-# linker warning we've been seeing on every build is the same root cause.
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    add_link_options(-Wl,-z,noexecstack)
-endif()
+# The tree-wide compile settings, shared with the pack SDK so a pack compiles as the host does
+# (cmake/toolchain-settings.cmake).
+include("${CMAKE_SOURCE_DIR}/cmake/toolchain-settings.cmake")
 
 # Optional sanitizer instrumentation for the test binaries. Always use a
 # SEPARATE build dir (build-tsan/, build-asan/) — never the load-bearing
@@ -72,26 +58,10 @@ endif()
 # so RetroPlug's lv_conf.h wins over the framework's default (CACHE no-FORCE).
 set(LV_BUILD_CONF_PATH "${PROJECT_SOURCE_DIR}/packages/native/src/lv_conf.h" CACHE PATH "")
 
-# <windows.h> defines min()/max() macros that break std::numeric_limits<T>::max()
-# and std::min/max. NOMINMAX suppresses them - safe and standard; unlike
-# WIN32_LEAN_AND_MEAN it removes no headers, so it's global.
-# (The earlier /FI cpp_stdlib_preinclude.h workaround for the extern "C" / STL
-# C2894 issue is gone — tommitytom/txiki.js's self-guarding headers + dropping
-# lv_binding_js's external extern "C" wraps fix it at the root.)
-if(WIN32)
-    add_compile_definitions(NOMINMAX)
-endif()
-
 # NOTE: the NOGDI / WIN32_LEAN_AND_MEAN fix for the GDI `Arc` name collision is
 # applied PER-TARGET on lvgl-js-native (in dpf.js's CMakeLists), not globally —
 # WIN32_LEAN_AND_MEAN drops winioctl.h which wamr's win_file.c needs, so it must
 # not leak into the framework's C deps. Matches the lvgl-template-plugin build.
-
-# MSVC reports __cplusplus as 199711L regardless of /std:c++NN unless told
-# otherwise; dpf-widgets' LVGL.hpp #errors when it sees < 201103L.
-if(MSVC AND CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/Zc:__cplusplus>)
-endif()
 
 # --- dpf.js: the generic DPF + LVGL + txiki/QuickJS + rpcpp framework, consumed
 # as an npm source package. require.resolve gives its on-disk path; the
