@@ -911,9 +911,11 @@ rules above with its imports swapped. For a mixed file only the listed cases mov
   `RETROPLUG_NO_BUNDLED_PACKS=1 ... .retroplug-sdk/bin/retroplug-cli --pack build-ci/packs/mesen/0.1.0 test test/cli
   <slug> --fail-on-skip` (the env as `tools/ci.sh` sets it), until it passes. Then compare: run the same case in
   RetroPlug (`pnpm test:native <slug>`) and check both print the same measured numbers where the case prints any (a
-  pitch, an RMS, a cents error). Run BOTH sides with `RETROPLUG_DETERMINISTIC=1` in the environment: outside the parity
-  files nothing sets it, and NES RAM and SameBoy power on random, so two undetermined runs can differ on their own. A
-  difference between two determined runs is a finding: stop and report it.
+  pitch, an RMS, a cents error). Run the Mesen side with `RETROPLUG_DETERMINISTIC=1`. RetroPlug's native runner
+  deletes that variable for every file but parity and the render baselines (run-native-tests.mjs:264-265, on purpose),
+  so its side powers on random: a number that depends on power-on state (a savestate's size, a level read off random
+  RAM) can differ there between two of its own runs, and is compared only as the assertion's pass. Any other difference
+  is a finding: stop and report it.
 - [ ] **Step 3: Whole run.** `tools/ci.sh .retroplug-sdk build-ci` exits 0, no skips.
 - [ ] **Step 4: Commit** in the Mesen repo: `git commit -m "test: the debugger, APU and expansion cases move here from
   RetroPlug, on the CLI SDK"`.
