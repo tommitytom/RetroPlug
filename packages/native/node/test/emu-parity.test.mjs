@@ -139,6 +139,9 @@ test("the emulators are actually producing sound", () => {
   const byLabel = Object.fromEntries(nodeResults);
   assert.ok(byLabel["gb:peak"] > 0, "mGB rendered silence after note-on");
   assert.ok(byLabel["mix:peak"] > 0, "the two mGBs rendered silence after note-on");
+  // Each system on its own, so the per-system hashes compare two sounding systems rather than one and near-silence.
+  assert.equal(byLabel["perSystem:peaks"].length, 2);
+  for (const [i, p] of byLabel["perSystem:peaks"].entries()) assert.ok(p > 0.001, `system ${i} rendered silence after note-on`);
 });
 
 test("rendered PCM is identical between the two hosts", () => {

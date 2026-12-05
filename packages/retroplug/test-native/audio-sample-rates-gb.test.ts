@@ -4,7 +4,8 @@
 // here as a whole-ratio pitch error. Proven on SameBoy running mGB (the Game Boy ROM committed at
 // packages/mgb/rom/mGB.gb), which plays A4 (MIDI note 69, channel 1) once its ~1.5 s boot is over.
 //
-// The expected pitch is 440 Hz. mGB's tuning table is the ROM's, so a 44100 Hz render is read first and must itself be
+// The expected pitch is 440 Hz. mGB's A4 is the period 1750 in the ROM's tuning table (offset 0x2bf), which a Game Boy
+// pulse plays at 131072 / (2048 - 1750) = 439.84 Hz, and that is what every rate reads. The tuning table is the ROM's, so a 44100 Hz render is read first and must itself be
 // within a cent of 440 before the other rates are held to it.
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../cli/session";

@@ -1,6 +1,6 @@
 // Capability jobs over the real host (src/capability.ts, docs/modular-graph-phase-c5-design.md section 6): a running
-// Game Boy (SameBoy, running mGB, the Game Boy ROM committed at packages/mgb/rom/mGB.gb) answers backend.capability() with exactly what the system-id calls answer for it (readRam, readSram,
-// and readFilePrefix on the ROM it was built from), and a write through it and one through writeRam land in the same
+// Game Boy (SameBoy, running mGB, the Game Boy ROM committed at packages/mgb/rom/mGB.gb) answers backend.capability()
+// with exactly what the system-id calls answer for it (readRam, readSram, and readFilePrefix on the ROM it was built from), and a write through it and one through writeRam land in the same
 // region, each visible to the other's read. Rendering on the calling thread (no audio thread), every job completes at
 // its submission; with the audio driver's thread running, a write completes at a block boundary, and the submission
 // waits through the driver's native sleep until it does, since this host fires no timer and has no frame tick. The
@@ -18,10 +18,12 @@ declare const __MGB_ROM__: string;
 const ROM = __MGB_ROM__;
 const HEADER_LENGTH = 0x150; // a Game Boy header ends at 0x14f
 
-// The write offsets (0x6000 and up) lie inside the 32 KB readRam serves and in a stretch mGB never writes: a snapshot of
-// readRam every 100 ms over four seconds of boot and a playing note changed 91 bytes, none at or above 0x1ff8 (see
-// write-ram.test.ts), so a write there is read back as written.
+// The write offsets (0x6000 and up) lie inside the 32 KB readRam serves (the CGB work RAM, asserted below) and in a
+// stretch mGB never writes. By its code: mGB never writes SVBK (the ROM holds no `E0 70` nor `EA 70 FF`), so its CPU
+// reaches only readRam[0..0x1fff]. By observation: a snapshot of readRam every 100 ms over four seconds of boot and a
+// playing note changed 91 bytes, none at or above 0x1ff8 (see write-ram.test.ts). A write there reads back as written.
 const OFFSET = 0x6000;
+const WORK_RAM_LENGTH = 0x8000;
 
 // The cartridge title field as the header stores it (0x134..0x143), up to its first byte that is not printable ASCII.
 function headerTitle(header: Uint8Array): string {
@@ -48,17 +50,12 @@ test("capability() and the system-id calls agree on a running system, reads and 
   expect(await be.capability(node, "memory.regions")).toEqual([{ name: "ram", size: ram.length }]);
   expect(await be.capability(node, "memory.read", { region: "ram" })).toEqual(ram);
   expect(await be.capability(node, "sram.dump")).toEqual(be.readSram(id)!);
-  // mGB's cart is MBC1 + RAM with no battery (header byte 0x147 = 2), yet the core publishes its 32 KB of RAM (the
-  // size the header's RAM code, byte 0x149 = 3, names) and the dump answers with exactly those bytes rather than
-  // refusing; the contract (SramCapability) is the registry's published copy, whatever the cart's battery flag says.
+  expect(ram.length).toBe(WORK_RAM_LENGTH); // SameBoy's readRam is the 32 KB of CGB work RAM, the bound OFFSET lies in
   const header = be.readFilePrefix(ROM, HEADER_LENGTH)!;
-  expect(header[0x147]).toBe(0x02);
-  expect(header[0x149]).toBe(0x03);
-  expect(ram.length).toBe(0x8000);
-  expect((await be.capability(node, "sram.dump")).length).toBe(0x8000);
   expect(await be.capability(node, "rom.header", { length: HEADER_LENGTH })).toEqual(header);
-  expect(await be.capability(node, "rom.title")).toBe(headerTitle(header));
-  expect(headerTitle(header).length > 0).toBe(true); // the title is real: a Game Boy header has the field
+  // The title field at 0x134 holds 'M' 'G' 'B' 0x00 (the byte after it ends the printable run), and 0x143 is 0x80.
+  expect(headerTitle(header)).toBe("MGB");
+  expect(await be.capability(node, "rom.title")).toBe("MGB");
 
   // A write through the job lands where readRam reads, at once on this host; one through writeRam lands where the job
   // reads, at the next block as it always has.

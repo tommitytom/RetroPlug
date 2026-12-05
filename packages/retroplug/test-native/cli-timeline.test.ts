@@ -20,15 +20,14 @@ test("a Timeline note plays through renderTimeline → audible PCM", () => {
   if (id == null) throw new Error("loadEmbedded(mgb) failed");
 
   // A ch1 note at 1800 ms (after mGB's boot, which ignores MIDI before it) held 400 ms, with no warm-up: the render's
-  // t=0 is the boot, so the window from the note's start to the end of a 3000 ms render is the one that must sing, and
-  // the window before it is the control that it was silent until the note was fired at its time.
+  // t=0 is the boot, whose own jingle sounds early on (0-500 ms), so the control is the quiet stretch just before the
+  // note (500-1800 ms), and the window from the note's start to the end of a 3000 ms render is the one that must sing.
   const tl = new Timeline().note(1800, 60, { durationMs: 400, channel: 1, velocity: 100 });
   const pcm = renderTimeline(s, tl, { durationMs: 3000 });
 
-  const at = Math.round((pcm.length * 1800) / 3000) & ~1; // frames are interleaved pairs, so an even index
+  // Frames are interleaved pairs, so each index is made even.
+  const idx = (ms: number): number => Math.round((pcm.length * ms) / 3000) & ~1;
   expect(pcm.length > 0).toBeTruthy();
-  const before = rms(pcm.subarray(0, at));
-  const after = rms(pcm.subarray(at));
-  expect(before < 0.01).toBeTruthy();
-  expect(after > 0.001).toBeTruthy();
+  expect(rms(pcm.subarray(idx(500), idx(1800))) < 0.001).toBeTruthy(); // silent until the note is fired
+  expect(rms(pcm.subarray(idx(1800))) > 0.01).toBeTruthy(); // and singing after it
 });

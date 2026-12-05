@@ -13,7 +13,8 @@
 // host, which is a crash rather than a confused ROM.
 //
 // The vehicle is mGB (the Game Boy ROM committed at packages/mgb/rom/mGB.gb) on SameBoy, through DirectGraph, read back
-// with readRam (32 KB on this core). The offsets the cases poke were chosen by snapshotting readRam every 100 ms over
+// with readRam (32 KB on this core). mGB never writes SVBK (the ROM holds no `E0 70` nor `EA 70 FF`), so its CPU reaches
+// only readRam[0..0x1fff]. The offsets the cases poke were also chosen by snapshotting readRam every 100 ms over
 // four seconds of boot with a note playing: 91 bytes ever changed, all below 0x1ff8 (so not the 0x1f00 the original
 // used, which is $DF00, near a Game Boy stack), and every poke here lies at 0x4000 or above, in the stretch mGB never
 // writes, so a landed poke reads back as written and a neighbour reads back as it was.

@@ -76,7 +76,11 @@ export function runEmu(sdk, gbRom) {
     rec("gb2:id", gb2);
 
     s.audio.renderAudio(2000); // past the second mGB's own boot, which ignores MIDI until it is done
-    s.audio.stageMidiIn([0x90, 64, 100]); // note on, ch1 -> both mGBs' pulse 1
+    // One note on each of two MIDI channels: measured on the addon, the first system sounds for the channel-2 note and
+    // the second for the channel-1 one, so both systems are made to sing and the per-system buffers below are two
+    // sounding systems, not one and near-silence.
+    s.audio.stageMidiIn([0x90, 64, 100]); // note on, ch1
+    s.audio.stageMidiIn([0x91, 67, 100]); // note on, ch2
     const mixPcm = s.audio.renderAudio(250);
     rec("mix:pcmLen", mixPcm.length);
     rec("mix:pcmHash", hashPcm(mixPcm));
@@ -86,6 +90,7 @@ export function runEmu(sdk, gbRom) {
     const perSystem = s.audio.renderAudioPerSystem(100);
     rec("perSystem:count", perSystem.length);
     rec("perSystem:hashes", perSystem.map(hashPcm).join(","));
+    rec("perSystem:peaks", perSystem.map(peak));
 
     return out;
 }

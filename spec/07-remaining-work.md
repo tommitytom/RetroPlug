@@ -33,6 +33,7 @@ than work.
 - [ ] [P3: cores borrow their pinned ROM](#p3-cores-borrow-their-pinned-rom)
 - [ ] [P4: the snapshot registry's double copy](#p4-the-snapshot-registrys-double-copy)
 - [ ] [P7: the rest of the capability split](#p7-the-rest-of-the-capability-split)
+- [ ] [SameBoy publishes a no-battery cart's RAM as its battery](#sameboy-publishes-a-no-battery-carts-ram-as-its-battery)
 - [ ] [Allocations left on the block thread](#allocations-left-on-the-block-thread)
 - [ ] [Input-drop counters beside the graph's](#input-drop-counters-beside-the-graphs)
 - [ ] [The host MIDI-in staging](#the-host-midi-in-staging)
@@ -308,6 +309,20 @@ is still `ChannelTap` rather than `rp.system.tap/1`, and there is one node file 
 console (`MesenNode.cpp` holds all three Mesen consoles' nodes). ([Main design](../docs/modular-graph-design.md) section
 6.4, [C4](../docs/modular-graph-phase-c4-design.md) section 12, [C5](../docs/modular-graph-phase-c5-design.md) section
 11.)
+
+### SameBoy publishes a no-battery cart's RAM as its battery
+
+`rp.system.sram/1` is the cartridge's battery RAM, and a core presents it to say it has a battery the registry publishes
+([SystemCapabilities.hpp](../packages/system/native/src/system/SystemCapabilities.hpp)); a no-battery cart reports empty,
+gets no slot, and `readSram` stays null (SnapshotRegistry.cpp:74). SameBoy does not follow it: `SameBoySystem::
+stateSnapshotRegions` slices `GB_DIRECT_ACCESS_CART_RAM` (all of the MBC's RAM) without consulting `has_battery`, and
+`SameBoySystem::sram()` is not gated on the battery either (the console fixture's is, ConsoleFixture.hpp:73), while
+SameBoy's own `GB_save_battery_size` returns 0 for such a cart. mGB, whose header byte 0x147 is 0x02 (MBC1+RAM, no
+battery), shows it: `readSram` and the `sram.dump` job answer its 32 KB, and the row's `battery` flag is false. A fix
+gates `stateSnapshotRegions` and `sram()` on the cart's battery, which changes what an mGB project saves: it would
+write no `.sav` for mGB, and a project saved before the fix carries one that the load then ignores. The shell tests
+that run on mGB (`capability`, tools/fixtures/ts-harness-sdk's surface-3b) call these without pinning the answer, so the
+fix needs no test to move beyond the `sram.dump` and `readSram` agreement.
 
 ### Allocations left on the block thread
 
