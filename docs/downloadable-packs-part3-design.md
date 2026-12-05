@@ -7,7 +7,7 @@ gives it, and any later pack repo, an SDK, moves its tests to it, and adds the t
 from. It is built in three milestones: 3a (the SDK, and Mesen building and testing on its own), 3b (the tests move) and
 3c (the template and signing).
 
-Status: designed; no milestone is built.
+Status: 3a is built ([its plan](downloadable-packs-part3a-plan.md)); 3b and 3c are not.
 
 ## Where things stand (2026-12-05, after part 2)
 
@@ -49,11 +49,12 @@ Status: designed; no milestone is built.
     allocator, and the pinned reflect-cpp (patched) and Catch2. A pack compiles them in its own build, which is what
     "a pack links its own static copies" already requires, and no prebuilt library has to match a pack's toolchain.
   - A CMake package (`find_package(RetroPlugSDK)`) defining the SDK's targets and the same `retroplug_package_library`,
-    `retroplug_pack` and `retroplug_add_test_binary` RetroPlug's own configure uses. The functions move into
-    `cmake/sdk/`, which both RetroPlug's configure and the SDK's config file include, so the two cannot drift.
+    `retroplug_pack` and `retroplug_add_test_binary` RetroPlug's own configure uses. The SDK keeps this
+    repo's layout, so the shared files ship as they are and the two cannot drift.
   - The TS contract modules (`SHELL_IMPORTS`, `UI_IMPORTS`) as `.d.ts` declarations, the `PACK_BUNDLED` modules as
     source, and the halves tool bundled into one `.mjs` with the contract lists it reads. The shared libraries (`zod`,
-    `react`) come from npm at the versions `sdk.json` names.
+    `react`) come from npm at the versions `sdk.json` names. (3c: 3a's out-of-tree build typechecks nothing, so the
+    declarations come with the template.)
   - That platform's `retroplug-cli`, built from the `desktop` list (SameBoy built in, no Mesen).
 - **A pack repo pins one** in a tracked `sdk.json` naming a RetroPlug commit. A resolver script finds the green
   `build.yml` run for that commit on `tommitytom/RetroPlug` and downloads its SDK artifacts into a gitignored
@@ -72,7 +73,8 @@ Status: designed; no milestone is built.
 - **The contract dependencies leave npm's graph.** A pack names the RetroPlug packages it imports in a
   `retroplug.requires` member of its `package.json` rather than as `workspace:*` dependencies. RetroPlug's boundary
   check (`pnpm check:boundaries`, `cmake/packages.cmake`'s native rule) reads that member for a package in a submodule,
-  and out of tree the SDK's `tsconfig` paths resolve the same specifiers to the declarations.
+  and out of tree the SDK's `tsconfig` paths resolve the same specifiers to the declarations. (3c, with the
+  declarations: 3a's build runs no package manager over a pack's `package.json`.)
 - **The test ROMs** Mesen's cases use (`bliptoaster.nes`, the smsggdj `.sms` and `.gg`) are copied into the Mesen repo
   under their licences, so its Catch2 binary stops reading RetroPlug's `resources/roms`.
 

@@ -193,17 +193,28 @@ a release cut before part 4 has no NES, GBA, SMS or GG, with no way yet to get t
 calls the binaries GPLv3 as a whole, and whether mGB's GPL-2.0 ROM, embedded by its author's grant, needs other wording
 is the user's call before a release; no tier runs Mesen statically linked any more except the `dev` Catch2 binaries and
 the Node addon; the `dev` list's shell-tree bundle set is built by `all` though no shipped binary embeds it; and a CLAP
-or VST3 reached through a symlink resolves to its real file, so its packs are looked for beside that file. After part 2
-the road is the design's parts 3 to 6, and the authoring loop, downloads and unloading a script pack (the `Engine` has
-`loadScriptPack` and no unload; native code is never unloaded) are what downloadable packs still need (the C1 design's
-section 8). A pack's controller app now loads (M2f); what is still missing is a pack declaring a kind of its own and the
-contract types only packs need. Menu rows a pack contributes go through the live UI registry. And a provider cannot be
-downloaded either, since it is reached only through the generated static table, and which of a pack's facet methods a
-product mounts is not yet scoped. Whether a downloaded pack's bytecode is stripped is the format's to say: a pack
-compiled from source keeps its debug information, about a quarter more memory than stripped code. ([C1
-design](../docs/modular-graph-phase-c1-design.md) sections 8, 12 and 13, [E1](../docs/modular-graph-phase-e1-design.md)
-section 10, [E2](../docs/modular-graph-phase-e2-design.md) section 13.8, [F3](../docs/modular-graph-phase-f3-design.md)
-section 11, [F5a](../docs/modular-graph-phase-f5a-design.md) section 12.)
+or VST3 reached through a symlink resolves to its real file, so its packs are looked for beside that file. Part 3 is
+[designed](../docs/downloadable-packs-part3-design.md), in three milestones: 3a (the SDK, and Mesen building and testing
+on its own; [its plan](../docs/downloadable-packs-part3a-plan.md)) is built; 3b (the NES, SMS and GBA tests move to the
+Mesen repo onto the CLI SDK, and the shell's NES-riding cases move to a Game Boy) and 3c (`templates/pack/` and
+`retroplug-cli pack new`, the contract declarations and `retroplug.requires`, signing and notarizing packs, the hosts'
+library-validation entitlement) are next. Open from 3a: a pack repo's SDK is a workflow artifact, so a pin older than 90
+days needs its run re-run; the SDK's packages.cmake cannot build a script half (`retroplug.script` runs
+`packages/retroplug/scripts/build-device-pack.mjs`, which the SDK does not carry); Mesen's `ui.test.ts` still runs in
+RetroPlug's pure tier, the CLI serving no UI contract module to a test; the downstream job is Linux x64 only; Mesen's
+`test/roms/smsggdj_v0_45.sav` is load-bearing (`addSystem` adopts a sibling `.sav`, so a case that changes SRAM would
+rewrite a tracked file; 3b's cases should boot copies); the SMS and GG CLI cases prove boot only (smsggdj is silent on
+its own); and whether the Mesen repo's own token can read RetroPlug's artifacts is learned when its CI first runs (the
+fallback is a `RETROPLUG_SDK_TOKEN` secret). After part 3 the road is the design's parts 4 to 6, and the authoring loop,
+downloads and unloading a script pack (the `Engine` has `loadScriptPack` and no unload; native code is never unloaded)
+are what downloadable packs still need (the C1 design's section 8). A pack's controller app now loads (M2f); what is
+still missing is a pack declaring a kind of its own and the contract types only packs need. Menu rows a pack contributes
+go through the live UI registry. And a provider cannot be downloaded either, since it is reached only through the
+generated static table, and which of a pack's facet methods a product mounts is not yet scoped. Whether a downloaded
+pack's bytecode is stripped is the format's to say: a pack compiled from source keeps its debug information, about a
+quarter more memory than stripped code. ([C1 design](../docs/modular-graph-phase-c1-design.md) sections 8, 12 and 13,
+[E1](../docs/modular-graph-phase-e1-design.md) section 10, [E2](../docs/modular-graph-phase-e2-design.md) section 13.8,
+[F3](../docs/modular-graph-phase-f3-design.md) section 11, [F5a](../docs/modular-graph-phase-f5a-design.md) section 12.)
 
 ### The Node addon loads no pack
 

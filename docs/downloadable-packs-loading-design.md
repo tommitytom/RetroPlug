@@ -17,9 +17,9 @@ and build:
    ([2a's plan](downloadable-packs-part2a-plan.md), [2b's plan](downloadable-packs-part2b-plan.md)); its tests stay here
    until part 3, and the web build bakes Mesen in from the submodule at its merge.
 3. **The pack SDK and template**: what an outside repo builds against, and a GitHub Actions matrix (Linux, macOS signed
-   and notarized, Windows) that tests through `retroplug-cli`. Designed
-   ([its design](downloadable-packs-part3-design.md): 3a the SDK and Mesen building on its own, 3b the tests move, 3c
-   the template and signing).
+   and notarized, Windows) that tests through `retroplug-cli`. Designed; 3a (the SDK, and Mesen building on its own) is
+   built ([its plan](downloadable-packs-part3a-plan.md)). ([Its design](downloadable-packs-part3-design.md): 3b the
+   tests move, 3c the template and signing.)
 4. **The index and the installer**: a signed index repo, download, verify and install, `retroplug-cli pack install
    <id>`, the UI's pack browser.
 5. **Resolution**: ROM detection rules in the index, platform dependencies (risa needs `nes`, which Mesen provides),

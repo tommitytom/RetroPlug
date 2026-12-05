@@ -1185,13 +1185,27 @@ Expected: all five jobs green. Record both runs in `.superpowers/part3a/ci-<run 
 
 ## After the reviews
 
-(Filled in as the tasks are reviewed: what a review changed, and what it left open.)
+- **Task 1's review**: `retroplug_package` refuses a `DIR` with no value, and a comment in `retroplug_pack` wrapped
+  at 120 (`738bfa68d`).
+- **Task 2's review** (`8a9e4010e`): Critical, the halves tool required `esbuild-shared.js`, which resolves dpf.js
+  when it loads, so an SDK with no dpf.js could not run it; depfile writing moved to `tools/depfile.js`, which the SDK
+  ships. Also: reflect-cpp and Catch2 build in the SDK with the flags they have in tree; the esbuild version is read at
+  stage time, not written by hand; `git status` is checked (a dirty tree is recorded, `deps/sameboy`'s configure
+  patches aside); the licences ship (`LICENSE`, `licenses/`); the SDK config has an include guard.
+- **Task 3's review** (`75e957e29` to `6385aed10`, and the Mesen repo's `44c6883`): the scripts had CRLF on Windows
+  checkouts, so the Mesen repo's `.gitattributes` gained `*.sh text eol=lf`; the MSVC warning level was not the in-tree
+  one, so it became `cmake/warning-flags.cmake`, applied to a pack repo's targets by the SDK config; `fetch-sdk.sh`
+  guards its inputs; a vacuous SMS PCM check was retitled to what it proves (boot); and `test/roms/smsggdj_v0_45.sav` is
+  load-bearing (`addSystem` adopts a sibling `.sav`), which 3b's cases must not rewrite.
+- **Gate A**: RetroPlug `ab050ff73`, CI run 47467731765, all five jobs green, including `mesen-downstream` in about
+  4 minutes; the SDK artifacts are 8 to 17 MB. Windows is now the slowest job (51 minutes), since it also stages the
+  SDK. The user approved the smsggdj ROM copies in the Mesen repo. The Mesen repo's `sdk.json` pins
+  `ab050ff7342e4bb96fa62aa6cdb679eb812a56cf` and its `ci.yml` runs the four platforms; its first run is Gate B.
 
 ## Design questions this plan found
 
 - **The smsggdj ROM's licence is not recorded anywhere** (`resources/roms/` has no note), and 3a copies it into a
-  second public repo. It is public in RetroPlug already; whether either should carry it is the user's to say before
-  Gate A.
+  second public repo. It is public in RetroPlug already, and the user approved the copies at Gate A.
 - **A pack with a script half cannot build against the SDK yet**: `retroplug_package` runs the device-pack toolchain
   from `packages/retroplug/scripts`, which the SDK does not carry. No pack repo has one until part 6 moves BlipToaster;
   3c's template decides whether the SDK grows the toolchain.

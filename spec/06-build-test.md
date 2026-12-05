@@ -230,6 +230,37 @@ an archive with no `pack.json` refused and the data root compared before and aft
 installed pack (`overridesInstalled`), reaching a session child, and `--pack` with no folder exiting 2. It makes its
 archives with `pack-archive.cmake` itself, at the versions the cases need.
 
+### The pack SDK
+
+`retroplug-sdk` (in no default target; [cmake/sdk.cmake](../cmake/sdk.cmake)) stages what a pack repo builds against
+at `build/sdk/retroplug-sdk-<platform>/` and archives it beside the folder as a tarball
+([its design](../docs/downloadable-packs-part3-design.md) section 1). The folder keeps this repo's layout, so the shared
+CMake (`packages.cmake`, `packs.cmake`, `test-binary.cmake`) and `tools/build-pack-halves.mjs` run from it unchanged.
+It holds the packages a pack compiles against (`node-sdk`, `system`, `n8-wire`, the `testing` helpers) and `tracker`'s
+TS (what `PACK_BUNDLED` reaches), the halves tool with `ts-options.js` and `depfile.js`, reflect-cpp as patched,
+Catch2, `bin/retroplug-cli`, the licences (`LICENSE` and `licenses/`), a `package.json` naming this build's esbuild, and
+`retroplug-sdk.json` (the commit and whether its tree was dirty, the API level, the platform, the compiler, esbuild).
+[cmake/sdk/stage-sdk.cmake](../cmake/sdk/stage-sdk.cmake) is the list, and a file a pack's build needs that it lacks
+fails the out-of-tree build.
+
+A pack repo's root CMakeLists.txt calls `find_package(RetroPlugSDK)` ([its
+config](../cmake/sdk/RetroPlugSDKConfig.cmake)) and `retroplug_package(<name> DIR <folder>)`.
+[cmake/toolchain-settings.cmake](../cmake/toolchain-settings.cmake) holds the settings the root and a pack share (C++20,
+the static MSVC runtime, `NOMINMAX`, `/Zc:__cplusplus`, `-z noexecstack`), and
+[cmake/warning-flags.cmake](../cmake/warning-flags.cmake) the strict MSVC level (`retroplug_strict_warnings`: `/W4`,
+`/WX` unless `RETROPLUG_WERROR` is off, the `/wd` list, `_CRT_SECURE_NO_WARNINGS`).
+`packages/native/cmake/warnings.cmake` applies it in tree; the SDK's config defers a call that applies it when a pack
+repo's configure ends, to every package's targets, every pack module and every test binary (`RP_TEST_BINARY_TARGETS`),
+so a pack that builds clean on its own builds clean here.
+
+`build.yml` uploads each platform's archive as the run's `retroplug-sdk-<platform>` artifact (kept 90 days), and its
+`mesen-downstream` job builds the `packages/mesen` submodule out of tree against the Linux one with the Mesen repo's
+own `tools/fetch-sdk.sh` and `tools/ci.sh`: a change here that breaks Mesen, or an SDK missing a file a pack needs,
+fails here. The Mesen repo's CI (`.github/workflows/ci.yml`) runs the same scripts on all four platforms against the SDK
+its `sdk.json` pins (a RetroPlug commit with a green run). The proof the out-of-tree build is the in-tree one is byte
+equality: the same `pack.json` and JS halves, and an SMS song rendered to the same WAV (the render needs
+`RETROPLUG_DETERMINISTIC=1`, since Mesen powers on with random RAM, and a battery holding a song).
+
 ### Not yet built / deferred
 
 The build declares `clap`, `vst3`, `vst2`, `au`, and `jack` (the `dpf_add_plugin` call in
