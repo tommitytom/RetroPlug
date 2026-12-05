@@ -41,6 +41,7 @@
 #include "host/js/SharedModules.hpp"
 #include "host/packs/ProcessPacks.hpp"
 #include "host/js/PackModules.hpp"
+#include "host/js/ModulePath.hpp"
 #include "host/SessionPump.hpp"
 #include "host/QuickJsGlobals.hpp"
 #include "host/devices/ProviderHost.hpp"  // the rp_device_host this product starts its providers with
@@ -382,7 +383,10 @@ int main(int argc, char** argv) try {
             // touch it. The SDK's imports resolve to the modules registered above.
             registerSdkModule(ctx);
             const std::string code = slurp(argv[1]);
-            rc = host.evalModuleBuffer(code.data(), code.size(), argv[1]);
+            // Named with native separators: on Windows txiki finds the file's folder by its last '\' alone, so a
+            // forward-slash name would resolve `./sibling.js` against the working directory.
+            const std::string moduleName = rp::host::nativeModulePath(argv[1]);
+            rc = host.evalModuleBuffer(code.data(), code.size(), moduleName.c_str());
         } else {
             rc = host.evalModuleBytecode(rp_cli_bundle, rp_cli_bundle_size);
         }

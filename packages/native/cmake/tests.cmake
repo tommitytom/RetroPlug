@@ -24,9 +24,11 @@ retroplug_add_test_binary(
              test/plugin/LastGoodState.test.cpp
              test/plugin/LatencyReport.test.cpp
              test/plugin/LifecycleHandoff.test.cpp
+             test/plugin/ModulePath.test.cpp
     LIBS     qjs                                        # bare quickjs: JS_* + ArrayBuffer / CFunctionData
              Threads::Threads                           # LifecycleHandoff.test.cpp's std::thread
-    INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/plugin         # ContextTargets.hpp, LatencyReport.hpp, LifecycleHandoff.hpp
+    INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/src            # host/js/ModulePath.hpp
+             ${CMAKE_CURRENT_SOURCE_DIR}/plugin         # ContextTargets.hpp, LatencyReport.hpp, LifecycleHandoff.hpp
              ${RP_QUICKJS_INCLUDE})                     # quickjs.h
 
 # Guards the dynamic-parameter diff classifier in the DPF fork (PluginExporter::reinitParameters —
