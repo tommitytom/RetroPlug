@@ -42,6 +42,21 @@ const MODE = PACKS
   ? { product: "packs-desktop", target: "retroplug-ui-test-packs", hostEnv: "RETROPLUG_UI_TEST_PACKS",
       packs: ["mesen", "bliptoaster"] }
   : { product: "desktop", target: "retroplug-ui-test", hostEnv: "RETROPLUG_UI_TEST", packs: ["mesen"] };
+// RP_TEST_WITHOUT_PACK=<id>, a proof-only switch (never CI's): the run leaves that pack out, so the files that fail are
+// the ones that still need it (docs/downloadable-packs-part3b-plan.md, which proves nothing else boots Mesen). The id
+// leaves MODE.packs (the prelude's must-load list) and the pack path, its built-or-staged check is skipped, and in the
+// default mode, whose one pack is Mesen's staged copy beside the harness, the bundled lookup is turned off.
+const WITHOUT_PACK = process.env.RP_TEST_WITHOUT_PACK || "";
+if (WITHOUT_PACK) {
+  if (!MODE.packs.includes(WITHOUT_PACK)) {
+    console.error(`RP_TEST_WITHOUT_PACK=${WITHOUT_PACK} is not one of this mode's packs (${MODE.packs.join(", ")})`);
+    process.exit(1);
+  }
+  MODE.packs = MODE.packs.filter((id) => id !== WITHOUT_PACK);
+  console.error(
+    `# RP_TEST_WITHOUT_PACK=${WITHOUT_PACK}: a proof run without the ${WITHOUT_PACK} pack; a file that fails needs it`,
+  );
+}
 const MESEN_VERSION = JSON.parse(readFileSync(join(REPO, "packages/mesen/pack.json"), "utf8")).version;
 const MESEN_PACK = join(REPO, "build/packs/mesen", MESEN_VERSION);
 const BLIPTOASTER_VERSION = JSON.parse(readFileSync(join(REPO, "packages/bliptoaster/pack.json"), "utf8")).version;
@@ -65,11 +80,11 @@ if (!existsSync(HOST)) {
   );
   process.exit(1);
 }
-for (const [name, dir, target] of [
-  ["Mesen", MESEN_PACK, "retroplug-mesen-pack"],
-  ["BlipToaster", BLIPTOASTER_PACK, "retroplug-bliptoaster-pack"],
+for (const [name, dir, target, id] of [
+  ["Mesen", MESEN_PACK, "retroplug-mesen-pack", "mesen"],
+  ["BlipToaster", BLIPTOASTER_PACK, "retroplug-bliptoaster-pack", "bliptoaster"],
 ]) {
-  if (PACKS && !existsSync(join(dir, "pack.json"))) {
+  if (PACKS && id !== WITHOUT_PACK && !existsSync(join(dir, "pack.json"))) {
     console.error(
       `the ${name} pack is not built: ${dir}\n` + `build it:  cmake --build build --target ${target} -j$(nproc)`,
     );
@@ -78,7 +93,7 @@ for (const [name, dir, target] of [
 }
 // The default mode's Mesen is the one staged beside the harness: an instrumented build stages its own.
 const BESIDE = join(dirname(HOST), "packs", "mesen", MESEN_VERSION);
-if (!PACKS && !existsSync(join(BESIDE, "pack.json"))) {
+if (!PACKS && !WITHOUT_PACK && !existsSync(join(BESIDE, "pack.json"))) {
   // A build dir is named only when the host is <build>/bin/<host> inside this repo; any other host is staged by hand.
   const buildDir = dirname(dirname(HOST));
   const inBuild = basename(dirname(HOST)) === "bin" && !relative(REPO, buildDir).startsWith("..");
@@ -192,7 +207,12 @@ const fixtureFolder = (id) => {
 };
 const SEP = process.platform === "win32" ? ";" : ":";
 const packPath = (slug) =>
-  [...(PACKS ? [BLIPTOASTER_PACK, MESEN_PACK] : []), ...(PACK_TESTS[slug] ?? []).map(fixtureFolder)].join(SEP);
+  [
+    ...(PACKS ? [[BLIPTOASTER_PACK, "bliptoaster"], [MESEN_PACK, "mesen"]] : [])
+      .filter(([, id]) => id !== WITHOUT_PACK)
+      .map(([dir]) => dir),
+    ...(PACK_TESTS[slug] ?? []).map(fixtureFolder),
+  ].join(SEP);
 
 const SHELL_SRC = join(PKG, "src");
 
@@ -314,7 +334,7 @@ async function runOne({ file, slug }) {
       RETROPLUG_PACKS_DIR: join(cfgDir, "packs"),
       RETROPLUG_PACKS_CACHE_DIR: join(cfgDir, "packs-cache"),
       ...(PACKS || PACK_TESTS[slug] ? { RETROPLUG_PACK_PATH: packPath(slug) } : {}),
-      ...(PACKS ? { RETROPLUG_NO_BUNDLED_PACKS: "1" } : {}),
+      ...(PACKS || WITHOUT_PACK ? { RETROPLUG_NO_BUNDLED_PACKS: "1" } : {}),
     },
   });
   flush(slug, run.output);

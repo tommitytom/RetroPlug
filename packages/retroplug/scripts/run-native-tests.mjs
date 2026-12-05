@@ -46,6 +46,21 @@ const MODE = PACKS
   ? { product: "packs-desktop", target: "retroplug-host-packs", hostEnv: "RETROPLUG_HOST_PACKS",
       packs: ["mesen", "bliptoaster"] }
   : { product: "desktop", target: "retroplug-host", hostEnv: "RETROPLUG_HOST", packs: ["mesen"] };
+// RP_TEST_WITHOUT_PACK=<id>, a proof-only switch (never CI's): the run leaves that pack out, so the files that fail are
+// the ones that still need it (docs/downloadable-packs-part3b-plan.md, which proves nothing else boots Mesen). The id
+// leaves MODE.packs (the prelude's must-load list) and the pack path, its built-or-staged check is skipped, and in the
+// default mode, whose one pack is Mesen's staged copy beside the host, the bundled lookup is turned off.
+const WITHOUT_PACK = process.env.RP_TEST_WITHOUT_PACK || "";
+if (WITHOUT_PACK) {
+  if (!MODE.packs.includes(WITHOUT_PACK)) {
+    console.error(`RP_TEST_WITHOUT_PACK=${WITHOUT_PACK} is not one of this mode's packs (${MODE.packs.join(", ")})`);
+    process.exit(1);
+  }
+  MODE.packs = MODE.packs.filter((id) => id !== WITHOUT_PACK);
+  console.error(
+    `# RP_TEST_WITHOUT_PACK=${WITHOUT_PACK}: a proof run without the ${WITHOUT_PACK} pack; a file that fails needs it`,
+  );
+}
 // RETROPLUG_PACKS_BUILD points the pack mode at another build's packs (tools/run-sanitizer.sh's instrumented ones), so
 // an instrumented host never loads an uninstrumented pack.
 const PACKS_BUILD_ROOT = process.env.RETROPLUG_PACKS_BUILD || join(REPO, "build/packs");
@@ -106,11 +121,11 @@ if (!existsSync(HOST)) {
 }
 // The build folder the pack root is in, for the hint below (build, or an instrumented tree).
 const buildName = relative(REPO, dirname(PACKS_BUILD_ROOT)) || "build";
-for (const [name, dir, target] of [
-  ["Mesen", MESEN_PACK, "retroplug-mesen-pack"],
-  ["BlipToaster", BLIPTOASTER_PACK, "retroplug-bliptoaster-pack"],
+for (const [name, dir, target, id] of [
+  ["Mesen", MESEN_PACK, "retroplug-mesen-pack", "mesen"],
+  ["BlipToaster", BLIPTOASTER_PACK, "retroplug-bliptoaster-pack", "bliptoaster"],
 ]) {
-  if (PACKS && !existsSync(join(dir, "pack.json"))) {
+  if (PACKS && id !== WITHOUT_PACK && !existsSync(join(dir, "pack.json"))) {
     console.error(
       `the ${name} pack is not built: ${dir}\n` +
         `build it:  cmake --build ${buildName} --target ${target} -j$(nproc)`,
@@ -120,7 +135,7 @@ for (const [name, dir, target] of [
 }
 // The default mode's Mesen is the one staged beside the host: an instrumented host's own build stages its own.
 const BESIDE = join(dirname(HOST), "packs", "mesen", MESEN_VERSION);
-if (!PACKS && !existsSync(join(BESIDE, "pack.json"))) {
+if (!PACKS && !WITHOUT_PACK && !existsSync(join(BESIDE, "pack.json"))) {
   // A build dir is named only when the host is <build>/bin/<host> inside this repo; any other host is staged by hand.
   const buildDir = dirname(dirname(HOST));
   const inBuild = basename(dirname(HOST)) === "bin" && !relative(REPO, buildDir).startsWith("..");
@@ -268,13 +283,18 @@ async function runOne({ file, slug }) {
   if (PACKS) {
     // BlipToaster first, as a packs folder lists them (by id): the table loads it after Mesen, whose consoles bring the
     // NES it requires (requires.platforms), so every pack-mode run holds that order.
-    env.RETROPLUG_PACK_PATH = [BLIPTOASTER_PACK, MESEN_PACK, ...(fixture ? [CONSOLEFIX_PACK] : [])].join(SEP);
+    env.RETROPLUG_PACK_PATH = [
+      ...(WITHOUT_PACK === "bliptoaster" ? [] : [BLIPTOASTER_PACK]),
+      ...(WITHOUT_PACK === "mesen" ? [] : [MESEN_PACK]),
+      ...(fixture ? [CONSOLEFIX_PACK] : []),
+    ].join(SEP);
     if (packless) delete env.RETROPLUG_PACK_PATH;
     env.RETROPLUG_NO_BUNDLED_PACKS = "1";
   } else {
     if (fixture) env.RETROPLUG_PACK_PATH = CONSOLEFIX_PACK;
     else delete env.RETROPLUG_PACK_PATH;
-    delete env.RETROPLUG_NO_BUNDLED_PACKS;
+    if (WITHOUT_PACK) env.RETROPLUG_NO_BUNDLED_PACKS = "1";
+    else delete env.RETROPLUG_NO_BUNDLED_PACKS;
   }
   const run = await spawnBuffered(HOST, [outFile], { cwd: PKG, env });
   flush(slug, run.output);
