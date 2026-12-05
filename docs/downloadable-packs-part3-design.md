@@ -7,7 +7,8 @@ gives it, and any later pack repo, an SDK, moves its tests to it, and adds the t
 from. It is built in three milestones: 3a (the SDK, and Mesen building and testing on its own), 3b (the tests move) and
 3c (the template and signing).
 
-Status: 3a is built ([its plan](downloadable-packs-part3a-plan.md)); 3b and 3c are not.
+Status: 3a is built ([its plan](downloadable-packs-part3a-plan.md)), and so is 3b-1, the first of 3b's four
+milestones ([the plan](downloadable-packs-part3b-plan.md)); the rest of 3b and 3c are not.
 
 ## Where things stand (2026-12-05, after part 2)
 
@@ -106,6 +107,19 @@ Status: 3a is built ([its plan](downloadable-packs-part3a-plan.md)); 3b and 3c a
 - **What stays until part 6**: risa's, smsggdj's and BlipToaster's emulator-backed cases, whose packages are still in
   this tree. They keep running here against the submodule's pack, the one reason RetroPlug's tiers still load Mesen.
   The skip baseline does not grow.
+- **The user's decisions for 3b (2026-12-05).** No RetroPlug test depends on an outside console pack ("imagine that
+  someone else completely unrelated to my work made a megadrive pack. would the tests be in my repo? nope."), so a shell
+  case that needs some console pack runs on a fixture console RetroPlug owns, `consolefix`
+  (`packages/native/test/packs/console-fixture/`: a two-voice square-wave console with a 16-byte ROM format, in no
+  product and staged beside no binary, a test opting in per file), and Mesen stays loaded by RetroPlug's tiers only for
+  the part 6 packages' cases. The GBA cases move to the Mesen repo and skip in its CI (nanoloop is a commercial ROM in
+  the sibling resources tree), held to a count by `retroplug-cli test --fail-on-skip` and `--allow-skip <file>=<n>`.
+  The routing parity groups become all Game Boy here, and the mixed SameBoy-plus-Mesen versions are kept nowhere. The
+  C++ tier is its own milestone, 3b-4: RetroPlug's Catch2 binaries use Mesen deeply (the engine's tap arming, most of
+  `SystemNode`'s cases, `BuildGraphGoldens`' plans, the heap test), so until 3b-4 `retroplug-audio-test`,
+  `retroplug-engine-graph-test`, `retroplug-packs-test` and `retroplug-packs-heap-test` keep linking or loading Mesen,
+  and `consolefix` is to grow a channel tap and more for them
+  ([spec/07](../spec/07-remaining-work.md#part-3b-4-the-c-tests-that-still-load-mesen)).
 
 ## 5. The template and signing (3c)
 

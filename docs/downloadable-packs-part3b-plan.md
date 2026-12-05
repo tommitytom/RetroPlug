@@ -679,11 +679,12 @@ retroplug_pack_module(retroplug-consolefix-pack
     5. (LSDj) stays as it is.
     Keep each case's original name where its claim is unchanged; rename where the vehicle is in the name.
   - `app-empty-sav` (both cases; its claim: a zero-byte sibling `.sav` boots a fresh cart through add, reset, whose
-    `readSram` answers nothing, and a project load): `tone-battery.rpfix` copied to `__CONFIG_DIR__` beside a 0-byte
-    `.sav`; liveness is a note (RMS > 0.001); the project JSON is the fixture system above with that `romPath`. Not mGB:
-    its cart has no battery, yet `readSram` answers its 32 KB of RAM (found in Task 1), so it cannot take the case's
-    path. First check the fixture takes it (each step the original asserts about `readSram` holds); if it does not, stop
-    and report.
+    `readSram` answers nothing, and a project load): `tone.rpfix` copied to `__CONFIG_DIR__` beside a 0-byte `.sav`
+    (no battery, so `readSram` answers null, as the original NES cart's did: a battery cart's reset carries live SRAM,
+    which this case's claim excludes); liveness is a note (RMS > 0.001); the project JSON is the fixture system above
+    with that `romPath`. Not mGB: its cart has no battery, yet `readSram` answers its 32 KB of RAM (found in Task 1), so
+    it cannot take the case's path. First check the fixture takes it (each step the original asserts about `readSram`
+    holds); if it does not, stop and report.
   - `stage-node-midi` (its claim: `stageNodeMidi` BYPASSES routing, a message staged at `sys-<id>` reaching that one
     system whatever the routing; read the file's header): two fixture systems through `DirectGraph`; a note staged at
     the first system's node moves its RAM [6] (message count) and leaves the second's unchanged; the 10-byte SysEx the

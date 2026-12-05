@@ -59,14 +59,16 @@ never answers it and the script would otherwise hang on the bug it just found. N
 `reaper:all`: they stand up several instances and are run on their own.
 
 `reaper:two-instances-pack` ([tools/run-reaper-two-instances-pack.sh](../tools/run-reaper-two-instances-pack.sh)) loads
-two or more instances of `retroplug-plugin-packs` (`retroplug-plugin-packs` is built by name,
-[06](06-build-test.md)), under the device guard with scratch packs and config roots; each instance's project holds a NES
-system, a placeholder at launch since Mesen is a pack and not yet loaded. A probe armed only by
-`RETROPLUG_LIVE_LOAD_TEST=<dir>` (`LiveLoadProbe.hpp`, inert otherwise as `RETROPLUG_IDLE_RECLAIM_TEST` is) loads that
-folder from the first instance's editor idle, once. The leg judges every instance whose editor never opened (the probe
-reports `editor=`, and the numbering is monotonic): each must report the pack loaded, no placeholders and a non-silent
-output peak during a realtime play. Reaper's cold scan leaves an instance alive that also autoloads and must catch up,
-so the instances judged are those reporting `editor=0`. It is by hand and not in CI.
+two or more instances of `retroplug-plugin-packs` (`retroplug-plugin-packs` is built by name, [06](06-build-test.md)),
+under the device guard with scratch packs and config roots; each instance's project is a plain `.rplg` the runner
+writes: a system of RetroPlug's fixture console ([`consolefix`](06-build-test.md#the-fixture-console-consolefix), its
+`tone.rpfix`) with the `tsfix-render` role stored on it, a placeholder at launch since neither pack is loaded yet. A
+probe armed only by `RETROPLUG_LIVE_LOAD_TEST=<dirs>` (`LiveLoadProbe.hpp`, inert otherwise as
+`RETROPLUG_IDLE_RECLAIM_TEST` is) loads those two pack folders (`consolefix`, then `tsfix-render`) from the first
+instance's editor idle, once. The leg judges every instance whose editor never opened (the probe reports `editor=`, and
+the numbering is monotonic): each must report the pack loaded, no placeholders and a non-silent output peak during a
+realtime play. Reaper's cold scan leaves an instance alive that also autoloads and must catch up, so the instances
+judged are those reporting `editor=0`. It is by hand and not in CI.
 
 **risa's sync render.** `reaper:risa-sync` is the NES/risa twin of the LSDj drift render, judged by the same `--drift`
 analyzer ([tools/reaper-timing-analyze.py](../tools/reaper-timing-analyze.py)), whose labels are tracker-neutral for
@@ -118,11 +120,13 @@ of the run itself.
 **`sdl:smoke`** ([tools/run-sdl-smoke.sh](../tools/run-sdl-smoke.sh)) boots and shuts down the standalone on SDL's dummy
 drivers and the null audio backend. CI runs it on the linux job (linux-x64), so CI proves the standalone both links AND
 runs; it also fails the run if the null-pinned run touched a device path or loaded an audio library (its own `NOSND_LOG`
-is not empty). Its NES case autoloads a project of BlipToaster's ROM with `RETROPLUG_PACKS_VERBOSE=1` and requires
-`[packs] loaded mesen`, a non-blank screen and `[NesN8FifoRole] FIFO attached`: `retroplug-sdl` links no Mesen and links
-libstdc++ statically, so this is the leg that proves it opens the pack's module (which links its own libstdc++) and that
-the pack's NES system loaded the ROM (with the pack off the screen is the non-blank Missing Packs dialog and the
-autoload still answers true, which is why the FIFO line is required). It does not prove audio played.
+is not empty). Its pack case autoloads a project of the fixture console's ROM (`tone.rpfix`) with
+`RETROPLUG_PACKS_VERBOSE=1` and `consolefix` on `RETROPLUG_PACK_PATH` for that run alone, and requires `[packs] loaded
+consolefix`, a non-blank screen and the pack's own `[consolefix] built system` line: `retroplug-sdl` links no console
+and links libstdc++ statically, so this is the leg that proves it opens a native pack's module (which links its own
+libstdc++) and that the pack's system was built from the ROM (with the pack off the screen is the non-blank Missing
+Packs dialog and the autoload still answers true, which is why the construction line is required). It does not prove
+audio played.
 
 **`sdl:controller`** ([tools/run-sdl-controller.sh](../tools/run-sdl-controller.sh)) drives the control surface through
 the real standalone against an ALSA fake, under the `RP_MIDI_PORT_ALLOW` port filter; its legs are in the `pnpm scripts`
@@ -203,12 +207,27 @@ and nothing else. [tools/sync-cli-to-bliptoaster.sh](../tools/sync-cli-to-blipto
 copy of two binaries, `retroplug-cli` and `retroplug-n8-hwtest` (the bare N8 device access the
 nes-hardware-lab skill uses), into the consumer's `retroplug-cli/bin/`, and of the packs the dev build stages
 (`build/bin/packs/`: Mesen, which the CLI loads from beside itself) into `bin/packs/`, replaced whole, with the pack
-modules' runtime dependencies listed at the end; no SDK file goes over. The harness's own check
-is `pnpm test:cli-ts`, which CI runs on the linux job, and `pnpm test:cli-ts:packs`, its pack mode: the suite on
-`retroplug-cli-packs` (the `packs-desktop` CLI, linking no BlipToaster code and no Mesen) with both packs
-installed from their archives, the beside-the-binary lookup off, plus a console section (BlipToaster's ROM on NES/mesen, smsggdj on SMS) and the pack-mode-only
-checks that a CLI with no packs lists no `bliptoaster-rom` and one with them does. CI runs it on the linux x86 job. A
-session file loads the launch packs like the dispatcher does.
+modules' runtime dependencies listed at the end; no SDK file goes over. The harness's own check is `pnpm test:cli-ts`,
+which CI runs on the linux job, and `pnpm test:cli-ts:packs`, its pack mode: the suite on `retroplug-cli-packs` (the
+`packs-desktop` CLI, linking no BlipToaster code and no Mesen) with the three packs (Mesen, BlipToaster and the fixture
+console) installed from their archives, the beside-the-binary lookup off, plus a console section (BlipToaster's ROM on
+NES/mesen, smsggdj on SMS) and the pack-mode-only checks that a CLI with no packs lists no `bliptoaster-rom` and one
+with them does. CI runs it on the linux x86 job. A session file loads the launch packs like the dispatcher does.
+
+Both modes also run a fixture console leg (section 9b of the script): a session boots RetroPlug's own fixture console
+([`consolefix`](06-build-test.md#the-fixture-console-consolefix), `tone.rpfix`) from the pack on the pack path, in the
+default mode, or installed from its archive, in the pack mode (where a session child that loaded no pack fails it), and
+holds the system's platform, core and roles and that a note sounds above silence. The CLI needs no outside console for
+it. `retroplug-cli test --fail-on-skip` and `--allow-skip`
+have a leg of their own in the script (section 5d), over two files, one that skips a case and one that passes, run
+in parallel
+([spec/06](06-build-test.md#the-pack-sdk)).
+
+**`test:node`** ([packages/native/node/test/run.mjs](../packages/native/node/test/run.mjs); the Node addon, built with
+`-DRETROPLUG_NODE_ADDON=ON`) holds the addon's PCM to the QuickJS host's: both run one matrix of emulator operations
+(`emu-ops.mjs`) over two mGBs on SameBoy, one embedded and one loaded from `packages/mgb/rom/mGB.gb`, with
+`RETROPLUG_DETERMINISTIC=1`, and the results must be equal. It runs no NES, since the addon loads no pack
+([spec/07](07-remaining-work.md#the-node-addon-loads-no-pack)). It is by hand and not in CI.
 
 **The SDK is a module, never a file.** A test imports the SDK by the bare specifier `"retroplug-cli"`, which the binary
 serves from QuickJS's loaded-module table: [packages/native/cli/main.cpp](../packages/native/cli/main.cpp)
