@@ -114,10 +114,6 @@ fi
 
 unset NODE_OPTIONS
 
-echo "==> Configuring git-lfs..."
-git lfs install
-git lfs pull
-
 echo "==> Initializing git submodules..."
 git submodule update --init --recursive
 
