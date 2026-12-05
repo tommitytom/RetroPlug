@@ -22,9 +22,12 @@ export type { TimelineEvent, TimelineInvariant, NoteOpts } from "./timeline";
 // Types the shipped declaration has always described but this barrel did not export, so the file that
 // calls itself the SSOT was not one. All nine are reachable from a consumer's tests through the .d.ts;
 // exporting them here is what lets sdkSurfaceCheck compare the two sides at all.
-export type { CoreTransportStats, BreakHit, BreakHitBatch, PngImageData } from "../src/backend";
-export type { LoadResult, SystemsStore } from "../src/systemsStore";
-export type { AudioDriver } from "../src/audioDriver";
+export type { CoreTransportStats, BreakHit, BreakHitBatch, PngImageData, FrameData } from "../src/backend";
+export type { LoadResult, SystemsStore, SystemView } from "../src/systemsStore";
+export type { AudioDriver, RenderBlock, RenderBlocksResult } from "../src/audioDriver";
+export type { AudioRouting } from "../src/settingsEnums";
+export type { MidiRouting } from "@retroplug/core/midiRouting";
+export { MemoryRegion } from "../src/backend";
 
 export { encodeWav, interleaveStereoStreams, deinterleaveStereo } from "./wav";
 

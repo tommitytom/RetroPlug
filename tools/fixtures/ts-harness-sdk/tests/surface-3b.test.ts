@@ -1,0 +1,36 @@
+// The calls part 3b declared for the moved Mesen cases, each called once on a live Game Boy through the public SDK:
+// a declaration that names a member the session does not have fails here, at run time, as well as in the typecheck.
+import { test, expect, bootSession, MemoryRegion } from "retroplug-cli";
+
+test("the part 3b surface answers on a live system", () => {
+  const s = bootSession();
+  const id = s.project.systems.loadEmbedded("mgb");
+  expect(id != null).toBe(true);
+  s.audio.renderAudio(200);
+  const dir = s.backend.configDir();
+  expect(typeof dir).toBe("string");
+  expect(dir.length > 0).toBe(true);
+  expect(s.backend.getFrame(id!)!.width).toBe(160);
+  expect(s.backend.readRam(id!) !== null).toBe(true);
+  expect(s.backend.readState(id!) !== null).toBe(true);
+  expect(MemoryRegion.Ram).toBe(0);
+  const row = s.project.systems.view()[0];
+  expect(row.platform).toBe("gb");
+  expect(row.core).toBe("sameboy");
+  expect(row.roles.some((r) => r.kind === "mgb")).toBe(true);
+  expect(s.project.systems.setGain(id!, -6)).toBe(true);
+  expect(s.project.systems.readRam(id!) !== null).toBe(true);
+  expect(s.project.systems.writeRam(id!, 0, new Uint8Array([1]))).toBe(true);
+  const dup = s.project.systems.duplicateSystem(id!);
+  expect(dup != null).toBe(true);
+  expect(s.audio.systemCount()).toBe(2);
+  expect(s.audio.setPpq(0)).toBe(true);
+  expect(typeof s.audio.buildTarget()).toBe("string");
+  const r = s.audio.renderBlocks(2, [{ frames: 256 }, { frames: 256, midi: [{ frame: 0, bytes: [0x90, 60, 100] }] }]);
+  expect(r.lanes.length).toBe(2);
+  expect(r.lanes[0].length).toBe(512);
+  expect(s.project.setAudioRouting("twoPerInstance")).toBe(true);
+  expect(s.project.setMidiRouting("sendToAll")).toBe(true);
+  s.project.newProject();
+  expect(s.project.systems.systems().length).toBe(0);
+});

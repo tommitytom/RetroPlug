@@ -238,6 +238,16 @@ out="$TMP/run-session.log"
 check "a test file calling runSession fails the run" 1 $?
 contains "the refusal says what to use instead" "$out" "runSession is for a session file run by path"
 
+# 5c. The calls the Mesen cases moved out of RetroPlug make, each called once on a live Game Boy: a declaration naming a
+#     member the session lacks fails here. A leg of its own, because section 5 copies one file by name.
+S3FIX="$TMP/surface3b"
+mkdir -p "$S3FIX/tests"
+cp "$FIX/ts-harness-sdk/tests/surface-3b.test.ts" "$S3FIX/tests/"
+out="$TMP/surface3b.log"
+"$CLI" test "$S3FIX/tests" >"$out" 2>&1
+check "the declared SDK surface answers on a live system" 0 $?
+contains "the surface case ran and passed" "$out" "# 1 passed, 0 skipped, 0 failed"
+
 # 6. `run` executes a single session and honours its exit code.
 out="$TMP/run.log"
 "$CLI" run "$FIX/ts-harness/pass.test.ts" --out "$TMP/build-run" >"$out" 2>&1

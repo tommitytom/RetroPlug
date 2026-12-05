@@ -28,6 +28,7 @@ import { bootSession as realBootSession, DirectGraph } from "./sdk";
 import { consoleDescriptors, registeredRealCarts } from "../src/consoles";
 import {
   bootSession,
+  MemoryRegion,
   hostArgs,
   Timeline,
   renderTimeline,
@@ -36,11 +37,17 @@ import {
   deinterleaveStereo,
   connectN8,
   keepAlive,
+  type AudioRouting,
   type BreakHitBatch,
   type CoreTransportStats,
+  type FrameData,
+  type MidiRouting,
   type N8Device,
   type N8DirEntry,
   type N8LoadOptions,
+  type RenderBlock,
+  type RenderBlocksResult,
+  type SystemView,
   type TimelineInvariant,
 } from "retroplug-cli";
 
@@ -84,6 +91,11 @@ export type _BreakHitBatch = Assert<Exact<Sdk.BreakHitBatch, Dts.BreakHitBatch, 
 export type _TimelineInvariant = Assert<Exact<Sdk.TimelineInvariant, Dts.TimelineInvariant, "TimelineInvariant">>;
 export type _PngImageData = Assert<Exact<Sdk.PngImageData, Dts.PngImageData, "PngImageData">>;
 export type _LoadResult = Assert<Exact<Sdk.LoadResult, Dts.LoadResult, "LoadResult">>;
+export type _FrameData = Assert<Exact<Sdk.FrameData, Dts.FrameData, "FrameData">>;
+export type _RenderBlock = Assert<Exact<Sdk.RenderBlock, Dts.RenderBlock, "RenderBlock">>;
+export type _RenderBlocksResult = Assert<Exact<Sdk.RenderBlocksResult, Dts.RenderBlocksResult, "RenderBlocksResult">>;
+export type _AudioRouting = Assert<Exact<Sdk.AudioRouting, Dts.AudioRouting, "AudioRouting">>;
+export type _MidiRouting = Assert<Exact<Sdk.MidiRouting, Dts.MidiRouting, "MidiRouting">>;
 export type _NoteOpts = Assert<Exact<Sdk.NoteOpts, Dts.NoteOpts, "NoteOpts">>;
 // The N8 surface is declared WHOLE, not as a subset, so all four are exact, and the two functions by signature: the
 // name sets above only prove they exist.
@@ -166,6 +178,9 @@ export type _DeinterleaveReturn = Assert<
 // whose type moved, which is the drift that has actually shipped. It does NOT catch an omission, so a
 // method the shipped example sessions call belongs in the declaration on purpose, not by accident.
 export type _SystemsStore = Assert<Covers<Sdk.SystemsStore, Dts.SystemsStore, "SystemsStore: the declaration describes a member the implementation does not have">>;
+export type _SystemView = Assert<Covers<Sdk.SystemView, Dts.SystemView, "SystemView: the declaration describes a field the real view does not have">>;
+export type _Backend = Assert<Covers<Sdk.Backend, Dts.Backend, "Backend: the declaration describes a member the implementation does not have">>;
+export type _Session = Assert<Covers<Sdk.Session, Dts.Session, "Session: the declaration describes a member the implementation does not have">>;
 export type _AudioDriver = Assert<Covers<Sdk.AudioDriver, Dts.AudioDriver, "AudioDriver: the declaration describes a member the implementation does not have">>;
 
 /** Never called. Exported so `noUnusedLocals` doesn't strip the very thing being checked. */
@@ -222,6 +237,33 @@ export function sdkSurfaceCheck(): void {
   // The two stereo helpers split and join a render's PCM.
   void interleaveStereoStreams([deinterleaveStereo(new Float32Array(4))[0]]);
   // `runSession` is not called here: it exits the process, which this compile-only check must not do.
+
+  // The calls the Mesen cases moved out of RetroPlug make (a run-time twin is tools/fixtures/ts-harness-sdk).
+  const dir: string = s.backend.configDir();
+  const frame: FrameData | null = s.backend.getFrame(id);
+  void (dir + String(frame?.published) + String(frame?.pixels.length));
+  const state: Uint8Array | null = s.backend.readState(id);
+  const battery: Uint8Array | null = s.backend.readSram(id);
+  const wram: Uint8Array | null = s.backend.readRam(id);
+  const queued: boolean = s.backend.writeSram(id, 0, new Uint8Array(1), new Uint8Array(1));
+  void (state?.length, battery?.length, wram?.length, queued);
+  const region: 0 = MemoryRegion.Ram;
+  void s.backend.readMemory(id, region);
+  const row: SystemView = s.project.systems.view()[0]!;
+  void (row.id + row.platform + row.core + row.romPath + String(row.battery) + row.roles.map((r) => r.kind).join());
+  const copy: number | null = s.project.systems.duplicateSystem(id);
+  void copy;
+  void [s.project.systems.setGain(id, -6), s.project.systems.readSram(id), s.project.systems.readRam(id),
+    s.project.systems.writeRam(id, 0, new Uint8Array(1)), s.project.systems.saveSram(id, "x.sav"),
+    s.project.systems.newSram(id)];
+  void [s.audio.setPpq(0), s.audio.systemCount(), s.audio.buildTarget()];
+  const blocks: RenderBlock[] = [{ frames: 256 }, { frames: 256, midi: [{ frame: 0, bytes: [0x90, 60, 100] }], playing: true }];
+  const rendered: RenderBlocksResult = s.audio.renderBlocks(2, blocks);
+  void (rendered.lanes[0]!.length + rendered.midiOut.length);
+  const audioMode: AudioRouting = "twoPerInstance";
+  const midiMode: MidiRouting = "sendToAll";
+  void [s.project.setAudioRouting(audioMode), s.project.setMidiRouting(midiMode)];
+  s.project.newProject();
 
   // The lossy-transport knob is a role config, so it is only checked for shape.
   s.project.systems.setRoleConfig(id, descriptor.core, { fifo: "hardware", fifoBytesPerSecond: 20000 });

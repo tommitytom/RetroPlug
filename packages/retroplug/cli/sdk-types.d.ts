@@ -280,6 +280,26 @@ export interface PngImageData {
   rgba: Uint8Array;
 }
 
+export interface FrameData {
+  width: number;
+  height: number;
+  published: boolean;
+  pixels: Uint8Array;
+}
+
+/** Memory regions for `readMemory`: the values the native `rp::MemoryType` takes. */
+export declare const MemoryRegion: {
+  readonly Ram: 0;
+  readonly Rom: 1;
+  readonly Sram: 2;
+  readonly Vram: 3;
+  readonly IORegisters: 4;
+  readonly HRam: 5;
+  readonly OAM: 6;
+  readonly NametableRam: 7;
+  readonly ExtWorkRam: 8;
+};
+
 export interface Backend {
   /** Write `bytes` to `path` (e.g. persist a rendered WAV). */
   writeFile(path: string, bytes: Uint8Array): boolean;
@@ -298,6 +318,24 @@ export interface Backend {
   pngEncode(width: number, height: number, rgba: Uint8Array): Uint8Array | null;
   /** Decode PNG bytes to RGBA8888; null if not a valid/supported PNG. */
   pngDecode(bytes: Uint8Array): PngImageData | null;
+  /** The user configuration directory (where recent.json / config.json live): this session's own folder for scratch
+   *  files, per test file under `retroplug-cli test`, so a case can write a ROM copy or a battery it will delete, on
+   *  every platform. */
+  configDir(): string;
+  /** The system's latest published savestate, SRAM included (null when it has none or `id` is absent). */
+  readState(id: number): Uint8Array | null;
+  /** The battery as the last block published it (null with no battery or no such id). */
+  readSram(id: number): Uint8Array | null;
+  /** Work RAM as the last block published it, republished every block. A race-free snapshot, unlike
+   *  `readMemory`'s live debugger read. Null when the id is gone or the core has no RAM region. */
+  readRam(id: number): Uint8Array | null;
+  /** Queue a battery write at `offset` (the offsets `readSram` returns), applied between blocks; with `expect` (the
+   *  same length as `bytes`) it is applied only if the battery there still holds those bytes. False when refused (a
+   *  gone id, no battery, out of bounds). */
+  writeSram(id: number, offset: number, bytes: Uint8Array, expect?: Uint8Array): boolean;
+  /** The system's latest video frame, or null when the id is gone. `published` is false (and `pixels` empty) until
+   *  the core has drawn one. */
+  getFrame(id: number): FrameData | null;
   /** Decoded NES APU snapshot. NES-only (zeroed on other cores). */
   getApuState(id: number): ApuState;
   /** Decoded NES expansion-audio snapshot (VRC6/VRC7/S5B/N163). `chip` is "none" without expansion
@@ -380,6 +418,17 @@ export interface Backend {
 /** loadRom outcome: defer to a sibling `.rplg` project, a built system, or failure. */
 export type LoadResult = { deferredProject: string } | { system: number } | null;
 
+/** A live system, as `view()` lists it: the fields a test reads (the store's own type carries more). */
+export interface SystemView {
+  id: number;
+  platform: string;
+  core: string;
+  romPath: string;
+  /** The cart has battery-backed save memory. */
+  battery: boolean;
+  roles: { kind: string; config: Record<string, unknown> }[];
+}
+
 export interface SystemsStore {
   /** Load exactly `romPath` as a fresh system and project it into DSP so audio renders; returns the
    *  system id handle (or null on failure). The ROM-test loader — no sibling-`.rplg` deferral, no
@@ -430,9 +479,25 @@ export interface SystemsStore {
    *  records that move: loading a different ROM (`loadRom`, `replaceSystem`, `swapRom`) builds a system of its
    *  own in the slot, so an id one of those replaced answers null, as it did before. */
   reset(id: number): number | null;
-  /** The live systems, in project order (their ids and ROM paths): what a session that constructs its own graph reads
-   *  the placed system it wanted from. */
-  view(): { id: number; romPath: string }[];
+  /** The live systems, in project order (their ids and ROM paths, and what each is): what a session that constructs its
+   *  own graph reads the placed system it wanted from. */
+  view(): SystemView[];
+  /** Boot an independent copy of system `id` from its latest savestate (its roles carried); the copy's id, or null when
+   *  the source is absent or has no published state. */
+  duplicateSystem(id: number): number | null;
+  /** Set a system's audio gain (dB, clamped), live at the next block. False when `id` is absent. */
+  setGain(id: number, db: number): boolean;
+  /** The live battery (the backend's `readSram`), for a caller holding only the store. */
+  readSram(id: number): Uint8Array | null;
+  /** The live work RAM (the backend's `readRam`). */
+  readRam(id: number): Uint8Array | null;
+  /** Poke bytes into system `id`'s work RAM at the offsets `readRam` returns, queued between blocks; false when the id
+   *  is unknown or the write would run past the region. */
+  writeRam(id: number, offset: number, bytes: Uint8Array): boolean;
+  /** Dump system `id`'s battery SRAM to `path`. False when it has no SRAM published, or the write fails. */
+  saveSram(id: number, path: string): boolean;
+  /** Wipe system `id`'s battery (a fresh cartridge) and cold-boot it in place; the system's id, or null when absent. */
+  newSram(id: number): number | null;
   /** Adopt a documented system (the loader's own path): its roles are the construct-time configs the session wants, and
    *  the returned id is where it landed, or null when the adopt was refused. */
   adopt(config: {
@@ -485,7 +550,42 @@ export interface AudioDriver {
   /** Set the host sample rate (Hz). Only takes effect BEFORE any system is built (baked into cores at
    *  construct); returns false once a system exists or for a non-positive rate. */
   setSampleRate(sampleRate: number): boolean;
+  /** Move the host playhead (quarter notes): a DAW's locate, which roles see as a ppqStart discontinuity. */
+  setPpq(ppq: number): boolean;
+  /** Live count of systems in the running plan. */
+  systemCount(): number;
+  /** The target the host was built for (e.g. "linux-x64-gnu13"): which bit-exact baseline it can be held to. */
+  buildTarget(): string;
+  /** Render `blocks` as a DAW hands them to the plugin (MIDI staged, edits drained, transport applied, `outputs` lanes
+   *  rendered, the MIDI out taken). Throws with the reason when the request is refused (a frame outside its block,
+   *  frames going backwards, a bad output count, or the background audio thread running); nothing renders then. */
+  renderBlocks(outputs: 2 | 4 | 6 | 8, blocks: RenderBlock[]): RenderBlocksResult;
 }
+
+/** One host block for `renderBlocks`: what a DAW hands the plugin per process call. */
+export interface RenderBlock {
+  /** 1..8192. */
+  frames: number;
+  /** Host MIDI at frames inside the block, staged in list order; frames may tie but never go backwards. */
+  midi?: { frame: number; bytes: number[] }[];
+  /** Control-surface messages (a Launchpad pad press), staged as the harness stages controller input. */
+  controller?: number[][];
+  /** Transport, applied after the block's queued edits drain and before it renders. */
+  playing?: boolean;
+  bpm?: number;
+  /** A locate (quarter notes). */
+  ppq?: number;
+}
+
+export interface RenderBlocksResult {
+  /** Planar f32, one per output, each the whole run long. */
+  lanes: Float32Array[];
+  /** The host MIDI out, tagged with the index of the block that emitted it. */
+  midiOut: { block: number; system: number; frame: number; data: Uint8Array }[];
+}
+
+export type AudioRouting = "stereo" | "twoPerInstance" | "onePerInstance" | "channelSplit" | "pinSplit" | "stereoPinSplit";
+export type MidiRouting = "sendToAll" | "fourChannelsPerInstance" | "oneChannelPerInstance" | "midiChannelToInstance";
 
 // ─── The composition root a session drives (bootSession()). ──────────────────────────────────────────
 
@@ -493,7 +593,16 @@ export interface AudioDriver {
  *  are wired for you and rarely touched directly in a ROM test. */
 export interface Session {
   backend: Backend;
-  project: { systems: SystemsStore; graph: EngineGraph };
+  project: {
+    systems: SystemsStore;
+    graph: EngineGraph;
+    /** Drop every system and start an empty project (the per-case reset a rig needs). */
+    newProject(): void;
+    /** How the project's audio is spread across the host's outputs; false when the mode is refused. */
+    setAudioRouting(mode: AudioRouting): boolean;
+    /** How host MIDI is routed to the systems; false when the mode is refused. */
+    setMidiRouting(mode: MidiRouting): boolean;
+  };
   audio: AudioDriver;
   registry: unknown;
   recent: unknown;
