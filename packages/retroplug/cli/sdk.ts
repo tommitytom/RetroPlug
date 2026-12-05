@@ -24,6 +24,10 @@ export type { TimelineEvent, TimelineInvariant, NoteOpts } from "./timeline";
 // them here is what lets sdkSurfaceCheck compare the two sides at all.
 export type { CoreTransportStats, BreakHit, BreakHitBatch, PngImageData, FrameData } from "../src/backend";
 export type { LoadResult, SystemsStore, SystemView } from "../src/systemsStore";
+export type { SystemResources } from "../src/graph/systemResources";
+export type { LoadOutcome } from "../src/projectStore";
+export type { MissingFile } from "../src/projectMissing";
+export type { MissingPack } from "../src/packs/needs";
 export type { AudioDriver, RenderBlock, RenderBlocksResult } from "../src/audioDriver";
 export type { AudioRouting } from "../src/settingsEnums";
 export type { MidiRouting } from "@retroplug/core/midiRouting";

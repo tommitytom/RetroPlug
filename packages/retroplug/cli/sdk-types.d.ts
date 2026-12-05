@@ -430,6 +430,15 @@ export interface SystemView {
   roles: { kind: string; config: Record<string, unknown> }[];
 }
 
+/** A system's resources, as the store counts them: the engine's resource ids (not paths) of the ROM its core boots from
+ *  and the seeds it may start from, the battery, the savestate, or both (the core applies the battery first, and the
+ *  savestate wins). */
+export interface SystemResources {
+  rom: number;
+  sram?: number;
+  state?: number;
+}
+
 export interface SystemsStore {
   /** Load exactly `romPath` as a fresh system and project it into DSP so audio renders; returns the
    *  system id handle (or null on failure). The ROM-test loader — no sibling-`.rplg` deferral, no
@@ -443,7 +452,7 @@ export interface SystemsStore {
   removeSystem(id: number): boolean;
   /** The live systems, in project order. A construct-time `setRoleConfig` rebuilds its system under a
    *  new id, so read the rebuilt system's id here. */
-  systems(): { id: number; romPath: string }[];
+  systems(): { id: number; romPath: string; resources: SystemResources }[];
   /** Edit one of the system's role configs (validated by the role's schema; a "system" role's config is
    *  applied to the live core). A live setting such as the NES console region or the Game Boy model reaches
    *  the core as its system node's settings: a model change restarts it and a region change resets it at the
@@ -587,6 +596,34 @@ export interface RenderBlocksResult {
   midiOut: { block: number; system: number; frame: number; data: Uint8Array }[];
 }
 
+/** A file a project names that is not there: which system (by its index in the file), what it was, and the path. */
+export interface MissingFile {
+  systemIndex: number;
+  itemKind: "rom" | "sram";
+  path: string;
+}
+
+/** A pack a loaded project needs and the host does not have usable. */
+export interface MissingPack {
+  /** The pack's id, or `<what>:<key>` for a need the file names no pack for. */
+  readonly id: string;
+  readonly name: string;
+  readonly version?: string;
+  readonly status: "missing" | "refused";
+  readonly reason?: string;
+  readonly needsUpdate?: boolean;
+  /** The placeholder systems that need it, and the live systems' roles. */
+  readonly systems: number;
+  readonly roles: number;
+}
+
+/** What a project load answered. */
+export type LoadOutcome =
+  | { kind: "loaded"; systems: number; missingPacks?: MissingPack[] } // missingPacks: present when any is missing
+  | { kind: "incompatible" } // schema stamped newer than this build
+  | { kind: "missing"; missing: MissingFile[] } // needs relink before it can apply
+  | { kind: "error" }; // unreadable / corrupt archive / not a RetroPlug project
+
 export type AudioRouting = "stereo" | "twoPerInstance" | "onePerInstance" | "channelSplit" | "pinSplit" | "stereoPinSplit";
 export type MidiRouting = "sendToAll" | "fourChannelsPerInstance" | "oneChannelPerInstance" | "midiChannelToInstance";
 
@@ -602,6 +639,10 @@ export interface Session {
     /** Drop every system and start an empty project (the per-case reset a rig needs). It also resets the project's
      *  settings, the routings included, to their defaults. */
     newProject(): void;
+    /** Load a project: a thin `.rplg` (raw JSON) or an export `.rplg.zip` (PKZIP), told apart by extension, never by
+     *  content (a zip masquerading as `.rplg` errors). Refuses a newer schema, and holds a project with missing files
+     *  for relink. */
+    load(path: string): LoadOutcome;
     /** How the project's audio is spread across the host's outputs; false when the mode is refused. */
     setAudioRouting(mode: AudioRouting): boolean;
     /** How host MIDI is routed to the systems; false when the mode is refused. */

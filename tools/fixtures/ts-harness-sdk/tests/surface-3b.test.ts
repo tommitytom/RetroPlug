@@ -43,6 +43,22 @@ test("the part 3b surface answers on a live system", () => {
   expect(s.project.setMidiRouting("sendToAll")).toBe(true);
   // A fresh battery cold-boots the system in place and answers the id it now has.
   expect(s.project.systems.newSram(dup!) != null).toBe(true);
+  // A reset boots the ROM bytes that are there now, from the resource the store holds for the system.
+  expect(s.project.systems.systems().every((e) => typeof e.resources.rom === "number")).toBe(true);
+  // A project written here (one embedded mGB) loads as that many systems; a file that is no project is an error.
+  const projectPath = dir + "/one-mgb.rplg";
+  const doc = { schemaVersion: "4", settings: {}, systems: [{
+    platform: "gb",
+    core: "sameboy",
+    embeddedRom: "mgb",
+    roles: [{ kind: "sameboy", config: {} }, { kind: "mgb", config: {} }],
+  }] };
+  expect(s.backend.writeFile(projectPath, new TextEncoder().encode(JSON.stringify(doc)))).toBe(true);
+  const loaded = s.project.load(projectPath);
+  expect(loaded.kind).toBe("loaded");
+  expect(loaded.kind === "loaded" ? loaded.systems : -1).toBe(1);
+  expect(s.project.systems.systems().length).toBe(1);
+  expect(s.project.load(dir + "/absent.rplg").kind).toBe("error");
   s.project.newProject();
   expect(s.project.systems.systems().length).toBe(0);
 });

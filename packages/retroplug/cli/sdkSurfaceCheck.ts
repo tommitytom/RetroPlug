@@ -41,12 +41,14 @@ import {
   type BreakHitBatch,
   type CoreTransportStats,
   type FrameData,
+  type LoadOutcome,
   type MidiRouting,
   type N8Device,
   type N8DirEntry,
   type N8LoadOptions,
   type RenderBlock,
   type RenderBlocksResult,
+  type SystemResources,
   type SystemView,
   type TimelineInvariant,
 } from "retroplug-cli";
@@ -96,6 +98,10 @@ export type _RenderBlock = Assert<Exact<Sdk.RenderBlock, Dts.RenderBlock, "Rende
 export type _RenderBlocksResult = Assert<Exact<Sdk.RenderBlocksResult, Dts.RenderBlocksResult, "RenderBlocksResult">>;
 export type _AudioRouting = Assert<Exact<Sdk.AudioRouting, Dts.AudioRouting, "AudioRouting">>;
 export type _MidiRouting = Assert<Exact<Sdk.MidiRouting, Dts.MidiRouting, "MidiRouting">>;
+export type _SystemResources = Assert<Exact<Sdk.SystemResources, Dts.SystemResources, "SystemResources">>;
+export type _LoadOutcome = Assert<Exact<Sdk.LoadOutcome, Dts.LoadOutcome, "LoadOutcome">>;
+export type _MissingFile = Assert<Exact<Sdk.MissingFile, Dts.MissingFile, "MissingFile">>;
+export type _MissingPack = Assert<Exact<Sdk.MissingPack, Dts.MissingPack, "MissingPack">>;
 export type _MemoryRegion = Assert<Exact<typeof Sdk.MemoryRegion, typeof Dts.MemoryRegion, "MemoryRegion">>;
 export type _NoteOpts = Assert<Exact<Sdk.NoteOpts, Dts.NoteOpts, "NoteOpts">>;
 // The N8 surface is declared WHOLE, not as a subset, so all four are exact, and the two functions by signature: the
@@ -193,7 +199,7 @@ export type _Session = Assert<
 // above and below, which is where they were curated narrower on purpose.
 type RealProject = Sdk.Session["project"];
 type DeclProject = Dts.Session["project"];
-type ProjectNew = "newProject" | "setAudioRouting" | "setMidiRouting";
+type ProjectNew = "newProject" | "setAudioRouting" | "setMidiRouting" | "load";
 export type _BackendExact = Assert<Exact<Pick<Sdk.Backend, keyof Dts.Backend>, Dts.Backend, "Backend">>;
 export type _AudioDriverExact = Assert<
   Exact<Pick<Sdk.AudioDriver, keyof Dts.AudioDriver>, Dts.AudioDriver, "AudioDriver">
@@ -294,6 +300,11 @@ export function sdkSurfaceCheck(): void {
   const audioMode: AudioRouting = "twoPerInstance";
   const midiMode: MidiRouting = "sendToAll";
   void [s.project.setAudioRouting(audioMode), s.project.setMidiRouting(midiMode)];
+  const resources: SystemResources | undefined = s.project.systems.systems()[0]?.resources;
+  void (resources?.rom, resources?.sram, resources?.state);
+  const outcome: LoadOutcome = s.project.load("a.rplg");
+  if (outcome.kind === "loaded") void outcome.systems;
+  else if (outcome.kind === "missing") void outcome.missing.map((m) => m.path + m.systemIndex + m.itemKind);
   s.project.newProject();
 
   // The lossy-transport knob is a role config, so it is only checked for shape.
