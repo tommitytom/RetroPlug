@@ -752,8 +752,9 @@ retroplug_pack_module(retroplug-consolefix-pack
   and smsggdj cases stay as they are (part 6).
 
 - [ ] **Step 4: The sanitizer tree.** `tools/run-sanitizer.sh` (around lines 121-123) builds the instrumented
-  `retroplug-consolefix-pack` and `retroplug-consolefix-cart-pack` into its `RETROPLUG_PACKS_BUILD` BESIDE the Mesen
-  and BlipToaster packs, which stay: in `--packs` mode `run-native-tests.mjs:101-112` exits unless they exist, whatever
+  `retroplug-consolefix-pack`, `retroplug-consolefix-cart-pack` and `retroplug-ts-fixture-packs` (live-load-audio also
+  live-loads `tsfix-render`) into its `RETROPLUG_PACKS_BUILD` BESIDE the Mesen and BlipToaster packs, and fixes the
+  script's comments that name what the folder holds (lines 18-19 and 120-122). Mesen and BlipToaster stay: in `--packs` mode `run-native-tests.mjs:101-112` exits unless they exist, whatever
   file is filtered. Run
   `tools/run-sanitizer.sh` for `packless/live-load-audio` once (ASan and TSan as the script offers) and record the
   outcome in `.superpowers/part3b/sanitizer.txt`.
