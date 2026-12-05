@@ -129,8 +129,10 @@ test("a usage error is thrown before any job is submitted", async () => {
   expect(message.startsWith("render: --split must be one of")).toBe(true);
 });
 
+// The render baseline's Game Boy case (mGB on a Super Game Boy, committed in the repo) is cancelled after its first
+// chunk, so this holds the engine job's cancel path on a real SameBoy core.
 test("a cancelled render ends cancelled and leaves no WAV behind (its header would claim no audio)", async () => {
-  const c = caseNamed("smsggdj/sms/index-0/mix");
+  const c = caseNamed("sameboy/mgb-sgb/no-start/mix");
   const out = `${SCRATCH}-cancelled.wav`;
   let started = false;
   const handle = be.engineRun("render", { ...c.spec(SCRATCH), durationMs: 120000, out }, {

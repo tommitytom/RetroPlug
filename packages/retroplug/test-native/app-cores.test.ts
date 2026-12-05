@@ -15,6 +15,7 @@ import { buildAppRegistry } from "../src/appHost";
 declare const __RESOURCES_DIR__: string;
 declare const __REPO_RESOURCES_DIR__: string;
 declare const __CONFIG_DIR__: string;
+declare const __MGB_ROM__: string;
 
 // bliptoaster.nes + the smsggdj pair are committed in-repo; the GBA ROM lives only in the sibling
 // resources tree.
@@ -87,22 +88,22 @@ test("the Game Gear backend picks the GG machine, not SMS (geometry is the proof
 // The store picks a system's node from the platform it detects in the ROM's bytes, not from the file's extension. A
 // file whose name lies still reaches the console its content says (platform.ts detectPlatform), and that platform
 // picks the node type the engine builds that console's core from (systemNodeTypeFor). This is what the resource path
-// replaced `core` with: there is no wire field to omit, so the guard is the mapping itself.
+// replaced `core` with: there is no wire field to omit, so the guard is the mapping itself. The vehicle is the
+// committed mGB Game Boy ROM under a .nes name, so a Game Boy core (SameBoy, in the host) is what must be built.
 test("the store picks a system's node type from the ROM it detects, not the file's extension", () => {
   const be = createRealBackend();
-  if (!be.fileExists(NES)) skip(`app-cores detected-platform: ROM not found at ${NES}`);
-  const lying = "/tmp/rp-app-cores-lies.gb"; // a NES ROM under a Game Boy extension
-  expect(be.writeFileAtomic(lying, be.readFile(NES)!)).toBeTruthy();
+  const lying = `${__CONFIG_DIR__}/app-cores/lies.nes`; // a Game Boy ROM under a NES extension
+  expect(be.writeFileAtomic(lying, be.readFile(__MGB_ROM__)!)).toBeTruthy();
   const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
   const audio = createAudioDriver(project.graph);
   const res = project.systems.loadRom(lying);
   expect(res != null && "system" in res).toBeTruthy();
   const id = (res as { system: number }).system;
   const system = project.systems.graphSystems()[0];
-  expect(system.platform).toBe("nes"); // the content says NES, the extension says .gb
-  expect(system.type).toBe("rp.mesen.nes"); // and the platform, not the extension, picks the node
+  expect(system.platform).toBe("gb"); // the content says Game Boy, the extension says .nes
+  expect(system.type).toBe("rp.sameboy.gb"); // and the platform, not the extension, picks the node
   audio.renderAudio(500);
-  expect(be.getFrame(id)?.published ?? false).toBeTruthy(); // a real Mesen core, not a refused build
+  expect(be.getFrame(id)?.published ?? false).toBeTruthy(); // a real SameBoy core, not a refused build
   project.systems.removeSystem(id);
   be.deleteFile(lying);
 });

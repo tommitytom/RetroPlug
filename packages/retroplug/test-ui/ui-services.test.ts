@@ -136,10 +136,11 @@ test("the startup restore runs once per mount, and a remount runs it again", () 
   expect(launchpad.counts.restored).toBe(afterMount + 1);
 });
 
+// The ROM is mGB (a Game Boy cart): the N8 Pro submenu is not gated on the platform, so any loaded system opens it.
 test("a native N8 change repaints the menu through the service's subscription", () => {
   expect(ui.boot()).toBeTruthy();
   ui.pump(30);
-  ui.fileDrop(ui.romDir() + "/bliptoaster.nes", 0, 0);
+  ui.fileDrop(ui.romDir() + "/mGB.gb", 0, 0);
   ui.pump(30);
   expect(ui.findByTestId("tile-0") != null).toBeTruthy();
   ui.tapKey(Key.Esc); // the instance menu

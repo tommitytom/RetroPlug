@@ -14,12 +14,11 @@
 // shipping QuickJS host. Both sides import the same built SDK bundle, so the only variables are the
 // codec and the JS runtime.
 //
-// Both hosts power their cores on in the fixed state (RETROPLUG_DETERMINISTIC=1), since the two are
-// separate processes and each would otherwise draw a power-on state of its own. Mesen powers a NES's RAM
-// on random, and this ROM's boot reads $0020 as the first byte of its warm-reboot magic: when it powers
-// on as $A5 (one draw in 256) the boot takes a few CPU cycles longer, which moves every later register
-// write against the APU, and so the PCM, though its RAM 500 ms in is byte for byte the same. Two random
-// draws therefore disagree on mix:pcmHash about one run in 128.
+// The two systems are two mGBs on SameBoy, the Game Boy ROM committed at packages/mgb/rom/mGB.gb: one embedded, one
+// loaded from that file. (The addon loads no pack, so the NES leg that used to be the second system could not run since
+// the packs went out of the build: spec/07's Node item.) Both hosts still power their cores on in the fixed state
+// (RETROPLUG_DETERMINISTIC=1), since the two are separate processes and each would otherwise draw a power-on state
+// of its own.
 
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
@@ -36,7 +35,7 @@ const REPO = resolve(HERE, "../../../..");
 const ADDON = join(REPO, "build/node/retroplug.node");
 const CLI = join(REPO, "build/bin/retroplug-cli");
 const SDK = join(REPO, "build/cli-sdk/retroplug-cli.js");
-const NES_ROM = join(REPO, "resources/roms/bliptoaster.nes");
+const GB_ROM = join(REPO, "packages/mgb/rom/mGB.gb");
 
 const require = createRequire(import.meta.url);
 
@@ -45,7 +44,7 @@ function requireArtifacts() {
   if (!existsSync(ADDON)) missing.push(`${ADDON} (./build.sh -DRETROPLUG_NODE_ADDON=ON)`);
   if (!existsSync(CLI)) missing.push(`${CLI} (cmake --build build --target retroplug-cli)`);
   if (!existsSync(SDK)) missing.push(`${SDK} (node tools/build-cli-sdk.mjs build/cli-sdk)`);
-  if (!existsSync(NES_ROM)) missing.push(NES_ROM);
+  if (!existsSync(GB_ROM)) missing.push(GB_ROM);
   if (missing.length) throw new Error(`missing build artifacts:\n  ${missing.join("\n  ")}`);
 }
 
@@ -72,7 +71,7 @@ async function runNode(scratch) {
 
   const sdk = await import(pathToFileURL(sdkMjs).href);
   const { runEmu } = await import("./emu-ops.mjs");
-  return runEmu(sdk, NES_ROM);
+  return runEmu(sdk, GB_ROM);
 }
 
 /** Bundle the session and run the matrix out-of-process on the QuickJS host. */
@@ -91,7 +90,7 @@ async function runQuickJs(scratch) {
 
   const cfg = join(scratch, "cfg-qjs");
   mkdirSync(cfg, { recursive: true });
-  const res = spawnSync(CLI, [bundle, NES_ROM], {
+  const res = spawnSync(CLI, [bundle, GB_ROM], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
     env: { ...process.env, RETROPLUG_USER_CONFIG_DIR: cfg, RETROPLUG_DETERMINISTIC: "1" },
@@ -125,7 +124,7 @@ test("the real control plane boots and runs on Node", () => {
   const byLabel = Object.fromEntries(nodeResults);
   assert.equal(byLabel["sampleRate"], 44100, "bootSession did not wire the audio driver");
   assert.ok(byLabel["gb:id"] != null, "the embedded Game Boy core did not load");
-  assert.ok(byLabel["nes:id"] != null, "the NES ROM did not load through Mesen");
+  assert.ok(byLabel["gb2:id"] != null, "the Game Boy ROM did not load from its file");
 });
 
 test("both hosts ran the same matrix", () => {
@@ -139,7 +138,7 @@ test("the emulators are actually producing sound", () => {
   // Guards the comparison below: two buffers of silence would match trivially.
   const byLabel = Object.fromEntries(nodeResults);
   assert.ok(byLabel["gb:peak"] > 0, "mGB rendered silence after note-on");
-  assert.ok(byLabel["mix:peak"] > 0, "the NES rendered silence after note-on");
+  assert.ok(byLabel["mix:peak"] > 0, "the two mGBs rendered silence after note-on");
 });
 
 test("rendered PCM is identical between the two hosts", () => {
@@ -152,12 +151,10 @@ test("rendered PCM is identical between the two hosts", () => {
   assert.equal(nodeBy["mix:pcmLen"], qjsBy["mix:pcmLen"]);
 });
 
-test("emulator snapshots and debug reads agree", () => {
+test("emulator snapshot reads agree", () => {
   const nodeBy = Object.fromEntries(nodeResults);
   const qjsBy = Object.fromEntries(qjsResults);
   assert.equal(nodeBy["gb:stateLen"], qjsBy["gb:stateLen"]);
-  assert.equal(nodeBy["nes:apuKeys"], qjsBy["nes:apuKeys"]);
-  assert.equal(nodeBy["nes:pulse1Keys"], qjsBy["nes:pulse1Keys"]);
 });
 
 test("every recorded value agrees", () => {

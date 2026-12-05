@@ -24,14 +24,16 @@ export function peak(f32) {
 }
 
 /**
- * Boot the control plane and drive both cores. `sdk` is the built SDK bundle's namespace; `nesRom`
- * is a path to a NES ROM. Returns [label, value] pairs in a fixed order.
+ * Boot the control plane and drive two systems. `sdk` is the built SDK bundle's namespace; `gbRom`
+ * is a path to a Game Boy ROM (mGB), loaded from the file as a second system beside the embedded one.
+ * Returns [label, value] pairs in a fixed order.
  *
  * Coverage: bootSession (backend + registry + stores), the embedded Game Boy core,
- * an on-disk NES ROM through the Mesen core, audio rendering, snapshot reads (binary out) and the
- * debug facet's struct-heavy APU read.
+ * an on-disk Game Boy ROM as a second SameBoy system, audio rendering and snapshot reads (binary out).
+ * (The addon loads no pack, so a NES, which a Mesen pack runs, cannot run here; the debug facet's NES-only
+ * APU read went with it.)
  */
-export function runEmu(sdk, nesRom) {
+export function runEmu(sdk, gbRom) {
     const s = sdk.bootSession();
     const out = [];
     const rec = (label, value) => out.push([label, value]);
@@ -63,28 +65,22 @@ export function runEmu(sdk, nesRom) {
     // It does NOT reach the audio or the battery - across five widely separated forced seeds the
     // rendered PCM and readSram were byte-identical, which is why the hashes below are safe to assert
     // and why SRAM auto-save does not spuriously dirty. Only whole-savestate and whole-WRAM reads
-    // carry the randomness, so never hash those in a regression test. A NES's random power-on RAM is another
-    // matter: it does reach this ROM's PCM, which is why emu-parity.test.mjs powers both hosts on deterministic.
+    // carry the randomness, so never hash those in a regression test.
     const gbState = s.backend.readState(gb);
     rec("gb:stateLen", gbState ? gbState.length : null);
 
-    // --- an on-disk NES ROM through the Mesen core ---
-    if (!s.backend.fileExists(nesRom)) throw new Error(`rom not found: ${nesRom}`);
-    const nes = s.project.systems.addSystem(nesRom);
-    if (nes == null) throw new Error(`could not load ${nesRom}`);
-    rec("nes:id", nes);
+    // --- a second mGB, from a file on disk ---
+    if (!s.backend.fileExists(gbRom)) throw new Error(`rom not found: ${gbRom}`);
+    const gb2 = s.project.systems.addSystem(gbRom);
+    if (gb2 == null) throw new Error(`could not load ${gbRom}`);
+    rec("gb2:id", gb2);
 
-    s.audio.renderAudio(500);
-    s.audio.stageMidiIn([0x90, 64, 100]); // note on -> the NES 2A03 pulse 1
+    s.audio.renderAudio(2000); // past the second mGB's own boot, which ignores MIDI until it is done
+    s.audio.stageMidiIn([0x90, 64, 100]); // note on, ch1 -> both mGBs' pulse 1
     const mixPcm = s.audio.renderAudio(250);
     rec("mix:pcmLen", mixPcm.length);
     rec("mix:pcmHash", hashPcm(mixPcm));
     rec("mix:peak", peak(mixPcm));
-
-    // The debug facet: a struct-heavy live-core read (nested structs of ints and bools).
-    const apu = s.backend.getApuState(nes);
-    rec("nes:apuKeys", apu ? Object.keys(apu).sort().join(",") : null);
-    rec("nes:pulse1Keys", apu && apu.pulse1 ? Object.keys(apu.pulse1).sort().join(",") : null);
 
     // Per-system rendering: one interleaved buffer per system (two loaded by now).
     const perSystem = s.audio.renderAudioPerSystem(100);

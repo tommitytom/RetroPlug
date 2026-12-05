@@ -1,5 +1,5 @@
 // Capability jobs over the real host (src/capability.ts, docs/modular-graph-phase-c5-design.md section 6): a running
-// Master System answers backend.capability() with exactly what the system-id calls answer for it (readRam, readSram,
+// Game Boy (SameBoy, running mGB, the Game Boy ROM committed at packages/mgb/rom/mGB.gb) answers backend.capability() with exactly what the system-id calls answer for it (readRam, readSram,
 // and readFilePrefix on the ROM it was built from), and a write through it and one through writeRam land in the same
 // region, each visible to the other's read. Rendering on the calling thread (no audio thread), every job completes at
 // its submission; with the audio driver's thread running, a write completes at a block boundary, and the submission
@@ -13,9 +13,22 @@ import { directGraph } from "../src/graph/directGraph";
 
 const graph = directGraph();
 
-declare const __REPO_RESOURCES_DIR__: string;
+declare const __MGB_ROM__: string;
 
-const ROM = __REPO_RESOURCES_DIR__ + "/roms/smsggdj_v0_45.sms";
+const ROM = __MGB_ROM__;
+const HEADER_LENGTH = 0x150; // a Game Boy header ends at 0x14f
+
+// The write offsets (0x6000 and up) lie inside the 32 KB readRam serves and in a stretch mGB never writes: a snapshot of
+// readRam every 100 ms over four seconds of boot and a playing note changed 91 bytes, none at or above 0x1ff8 (see
+// write-ram.test.ts), so a write there is read back as written.
+const OFFSET = 0x6000;
+
+// The cartridge title field as the header stores it (0x134..0x143), up to its first byte that is not printable ASCII.
+function headerTitle(header: Uint8Array): string {
+  let title = "";
+  for (let i = 0x134; i < 0x144 && header[i] >= 0x20 && header[i] < 0x7f; i++) title += String.fromCharCode(header[i]);
+  return title;
+}
 
 test("capability() and the system-id calls agree on a running system, reads and writes alike", async () => {
   const be = createRealBackend();
@@ -24,7 +37,7 @@ test("capability() and the system-id calls agree on a running system, reads and 
   const id = 1;
   expect(
     graph.add(
-      { romPath: ROM, platform: "sms", core: "mesen", embeddedRom: "", savPath: null, statePath: null, coreConfig: { enableFm: false } },
+      { romPath: ROM, platform: "gb", core: "sameboy", embeddedRom: "", savPath: null, statePath: null },
       id,
     ),
   ).toBeTruthy();
@@ -35,12 +48,21 @@ test("capability() and the system-id calls agree on a running system, reads and 
   expect(await be.capability(node, "memory.regions")).toEqual([{ name: "ram", size: ram.length }]);
   expect(await be.capability(node, "memory.read", { region: "ram" })).toEqual(ram);
   expect(await be.capability(node, "sram.dump")).toEqual(be.readSram(id)!);
-  expect(await be.capability(node, "rom.header", { length: 0x8200 })).toEqual(be.readFilePrefix(ROM, 0x8200)!);
-  expect(await be.capability(node, "rom.title")).toBe(""); // a Sega header has no title field
+  // mGB's cart is MBC1 + RAM with no battery (header byte 0x147 = 2), yet the core publishes its 32 KB of RAM (the
+  // size the header's RAM code, byte 0x149 = 3, names) and the dump answers with exactly those bytes rather than
+  // refusing; the contract (SramCapability) is the registry's published copy, whatever the cart's battery flag says.
+  const header = be.readFilePrefix(ROM, HEADER_LENGTH)!;
+  expect(header[0x147]).toBe(0x02);
+  expect(header[0x149]).toBe(0x03);
+  expect(ram.length).toBe(0x8000);
+  expect((await be.capability(node, "sram.dump")).length).toBe(0x8000);
+  expect(await be.capability(node, "rom.header", { length: HEADER_LENGTH })).toEqual(header);
+  expect(await be.capability(node, "rom.title")).toBe(headerTitle(header));
+  expect(headerTitle(header).length > 0).toBe(true); // the title is real: a Game Boy header has the field
 
   // A write through the job lands where readRam reads, at once on this host; one through writeRam lands where the job
   // reads, at the next block as it always has.
-  const offset = 0x1f00;
+  const offset = OFFSET;
   expect(await be.capability(node, "memory.write", { region: "ram", offset, bytes: Uint8Array.from([0xde, 0xad]) })).toBe(undefined);
   expect(be.readRam(id)!.slice(offset, offset + 2)).toEqual(Uint8Array.from([0xde, 0xad]));
   expect(be.writeRam(id, offset + 2, Uint8Array.from([0xbe, 0xef]))).toBeTruthy();
@@ -61,14 +83,14 @@ test("with the audio thread running, capability() settles a write with no timer 
   const id = 2;
   expect(
     graph.add(
-      { romPath: ROM, platform: "sms", core: "mesen", embeddedRom: "", savPath: null, statePath: null, coreConfig: { enableFm: false } },
+      { romPath: ROM, platform: "gb", core: "sameboy", embeddedRom: "", savPath: null, statePath: null },
       id,
     ),
   ).toBeTruthy();
   audio.renderAudio(200);
   expect(audio.startAudio()).toBeTruthy();
   const node = `sys-${id}`;
-  const offset = 0x1f10;
+  const offset = OFFSET + 0x10;
   // Held without awaiting first: a promise that never settled would hang an await, so its settling is checked after
   // two microtask turns, which is all a settled promise needs (the submission waited for the block itself).
   let state = "pending";
@@ -95,14 +117,14 @@ test("two real backends over one engine settle each other's completions", async 
   const id = 3;
   expect(
     graph.add(
-      { romPath: ROM, platform: "sms", core: "mesen", embeddedRom: "", savPath: null, statePath: null, coreConfig: { enableFm: false } },
+      { romPath: ROM, platform: "gb", core: "sameboy", embeddedRom: "", savPath: null, statePath: null },
       id,
     ),
   ).toBeTruthy();
   audio.renderAudio(200);
   expect(audio.startAudio()).toBeTruthy();
   const node = `sys-${id}`;
-  const offset = 0x1f20;
+  const offset = OFFSET + 0x20;
   setJobWait(null);
   let state = "pending";
   const write = be1.capability(node, "memory.write", { region: "ram", offset, bytes: Uint8Array.from([0x56, 0x78]) });

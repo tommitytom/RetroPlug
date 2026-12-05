@@ -1,13 +1,12 @@
-// renderTimeline drives a REAL booted session: a Timeline note scheduled at 300ms plays through the
-// render (the persistent engine consumes the staged MIDI on the chunk after the event), so the returned
-// PCM is audible. Proves the CLI event-scripting path end-to-end against a real Mesen core. (The pure
-// build() ordering/bytes are covered in the mock test/cli/timeline.test.ts.)
-import { test, expect, skip } from "@retroplug/testing";
+// renderTimeline drives a REAL booted session: a Timeline note scheduled at 1800 ms plays through the render (the
+// persistent engine consumes the staged MIDI on the chunk after the event), so the returned PCM is audible. Proves the
+// CLI event-scripting path end-to-end against a real core: mGB, the committed Game Boy ROM, loaded embedded, which
+// plays a note on MIDI channel 1 once its ~1.5 s boot is over, so the note is scheduled after that boot. (The pure
+// build() ordering/bytes are covered in the mock test/cli/timeline.test.ts; the NES Timeline smoke is the Mesen
+// repo's test/cli/pack.test.ts.)
+import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../cli/session";
 import { Timeline, renderTimeline } from "../cli/timeline";
-
-declare const __REPO_RESOURCES_DIR__: string;
-const NES = __REPO_RESOURCES_DIR__ + "/roms/bliptoaster.nes";
 
 function rms(pcm: Float32Array): number {
   let s = 0;
@@ -17,15 +16,19 @@ function rms(pcm: Float32Array): number {
 
 test("a Timeline note plays through renderTimeline → audible PCM", () => {
   const s = bootSession();
-  if (!s.backend.fileExists(NES)) skip("no NES rom");
-  const id = s.project.systems.addSystem(NES);
-  if (id == null) throw new Error("addSystem failed");
+  const id = s.project.systems.loadEmbedded("mgb");
+  if (id == null) throw new Error("loadEmbedded(mgb) failed");
 
-  // A ch1 note at 300ms held 400ms; render 900ms total, after a 1000ms warm-up (n8-midi ignores MIDI
-  // until booted). Any signal here proves the scheduled note reached the core at its time.
-  const tl = new Timeline().note(300, 60, { durationMs: 400, channel: 1, velocity: 100 });
-  const pcm = renderTimeline(s, tl, { durationMs: 900, warmupMs: 1000 });
+  // A ch1 note at 1800 ms (after mGB's boot, which ignores MIDI before it) held 400 ms, with no warm-up: the render's
+  // t=0 is the boot, so the window from the note's start to the end of a 3000 ms render is the one that must sing, and
+  // the window before it is the control that it was silent until the note was fired at its time.
+  const tl = new Timeline().note(1800, 60, { durationMs: 400, channel: 1, velocity: 100 });
+  const pcm = renderTimeline(s, tl, { durationMs: 3000 });
 
+  const at = Math.round((pcm.length * 1800) / 3000) & ~1; // frames are interleaved pairs, so an even index
   expect(pcm.length > 0).toBeTruthy();
-  expect(rms(pcm) > 0.001).toBeTruthy();
+  const before = rms(pcm.subarray(0, at));
+  const after = rms(pcm.subarray(at));
+  expect(before < 0.01).toBeTruthy();
+  expect(after > 0.001).toBeTruthy();
 });
