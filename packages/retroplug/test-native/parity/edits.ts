@@ -85,9 +85,13 @@ export const structuralEdits: ParityCase[] = [
       ...play(),
       after: (rig) => {
         const copy = rig.rom(ROMS.mgb);
-        if (rig.project.systems.replaceSystem(rig.id(0), copy) == null) throw new Error("replaceSystem refused the mGB file");
+        if (rig.project.systems.replaceSystem(rig.id(0), copy) == null) {
+          throw new Error("replaceSystem refused the mGB file");
+        }
         const v = rig.project.systems.view()[0];
-        if (v.embedded || v.romPath !== copy) throw new Error(`slot 0 holds ${v.embedded ? "the embedded mGB" : v.romPath}, not ${copy}`);
+        if (v.embedded || v.romPath !== copy) {
+          throw new Error(`slot 0 holds ${v.embedded ? "the embedded mGB" : v.romPath}, not ${copy}`);
+        }
       },
     },
     boot(),
