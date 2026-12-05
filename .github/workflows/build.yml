@@ -77,6 +77,18 @@ jobs:
       - name: Build
         run: ./build.sh
 
+      # The pack SDK for this platform (docs/downloadable-packs-part3-design.md section 1): what a pack repo builds
+      # against, kept as this run's artifact (a pack repo's sdk.json pins a commit, and its CI downloads that run's).
+      - name: Stage the pack SDK
+        run: cmake --build build --target retroplug-sdk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: retroplug-sdk-linux-x64
+          path: build/sdk/retroplug-sdk-linux-x64.tar.gz
+          if-no-files-found: error
+          retention-days: 90
+
       # The Mesen compile-out proof (docs/modular-graph-phase-f2-design.md section 11): Mesen built with its SNES, PCE
       # and WonderSwan consoles OFF at -O0 in a build directory of its own, the archive then held self-contained. A
       # missed compile-out guard links in the Release build above and fails only here. Its scan reads GNU nm output, so
@@ -330,6 +342,18 @@ jobs:
       - name: Build
         run: ./build.sh
 
+      # The pack SDK for this platform (docs/downloadable-packs-part3-design.md section 1): what a pack repo builds
+      # against, kept as this run's artifact (a pack repo's sdk.json pins a commit, and its CI downloads that run's).
+      - name: Stage the pack SDK
+        run: cmake --build build --target retroplug-sdk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: retroplug-sdk-linux-arm64
+          path: build/sdk/retroplug-sdk-linux-arm64.tar.gz
+          if-no-files-found: error
+          retention-days: 90
+
       - name: TS tests
         run: pnpm test
 
@@ -416,6 +440,22 @@ jobs:
         shell: cmd
         run: build.bat
 
+      # In the MSVC environment build.bat set up, which a later step does not inherit (test.bat enters it the same way).
+      - name: Stage the pack SDK
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -prerelease -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSINSTALL=%%i"
+          call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat" >nul || exit /b 1
+          set "PATH=%VSINSTALL%\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin;%VSINSTALL%\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja;%PATH%"
+          cmake --build build --target retroplug-sdk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: retroplug-sdk-windows-x64
+          path: build/sdk/retroplug-sdk-windows-x64.tar.gz
+          if-no-files-found: error
+          retention-days: 90
+
       # test.bat enters the MSVC env itself (GitHub Actions does not persist the
       # env build.bat set up into later steps) and runs the suites via pnpm.
       - name: Test suites (ts / native / plugin / ui)
@@ -491,6 +531,18 @@ jobs:
             -DRETROPLUG_SDL2_FRAMEWORK=ON
           cmake --build build -j"$(sysctl -n hw.ncpu)"
 
+      # The pack SDK for this platform (docs/downloadable-packs-part3-design.md section 1): what a pack repo builds
+      # against, kept as this run's artifact (a pack repo's sdk.json pins a commit, and its CI downloads that run's).
+      - name: Stage the pack SDK
+        run: cmake --build build --target retroplug-sdk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: retroplug-sdk-macos-universal
+          path: build/sdk/retroplug-sdk-macos-universal.tar.gz
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Verify universal slices
         run: |
           set -eux
@@ -540,3 +592,39 @@ jobs:
             build/bin/RetroPlug.component
             build/bin/RetroPlug.vst
             build/bin/retroplug-sdl
+
+  # The first-party Mesen pack (the packages/mesen submodule, tommitytom/RetroPlug-mesen) built and tested out of tree
+  # against the SDK this run's linux job made, with the scripts its own CI runs (tools/fetch-sdk.sh, tools/ci.sh), so
+  # a change here that breaks Mesen fails here, and the SDK is proved self-contained on every run
+  # (docs/downloadable-packs-part3-design.md section 3). Linux x64 only: the Mesen repo's CI covers the other platforms.
+  mesen-downstream:
+    needs: linux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: false
+
+      - name: Init the Mesen submodule
+        run: git submodule update --init packages/mesen
+
+      - name: Install build tools (and the CLI's libasound, libffi)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -yqq --no-install-recommends cmake ninja-build libasound2t64 libffi8
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: retroplug-sdk-linux-x64
+          path: ${{ runner.temp }}/sdk-archive
+
+      - name: Mesen, out of tree, against this run's SDK
+        env:
+          RETROPLUG_SDK_ARCHIVE: ${{ runner.temp }}/sdk-archive/retroplug-sdk-linux-x64.tar.gz
+        run: |
+          packages/mesen/tools/fetch-sdk.sh "$RUNNER_TEMP/retroplug-sdk" linux-x64
+          packages/mesen/tools/ci.sh "$RUNNER_TEMP/retroplug-sdk" "$RUNNER_TEMP/mesen-build"
