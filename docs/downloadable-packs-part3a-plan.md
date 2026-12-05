@@ -96,6 +96,10 @@ submodule (`e0032feae`, CI run 47417014370; the Mesen repo's `main` is `1c8bd73`
 - **The settings a pack must share with its host move to `cmake/toolchain-settings.cmake`** (C++20, the static MSVC
   runtime, `NOMINMAX`, `/Zc:__cplusplus`, `-z noexecstack`), included by the root after `project()` and by the SDK's
   config file.
+- **The strict MSVC warning level is shared too**: `cmake/warning-flags.cmake` defines `retroplug_strict_warnings`
+  (`/W4`, `/WX` unless `RETROPLUG_WERROR` is off, its `/wd` list, `_CRT_SECURE_NO_WARNINGS`), which `warnings.cmake`
+  applies to RetroPlug's target list and the SDK's config applies at the end of a pack repo's configure to its package,
+  pack module and test binary targets, so a pack that builds clean on its own builds clean in RetroPlug.
 - **esbuild comes from npm at the version RetroPlug builds with**: the SDK carries a `package.json` naming it exactly,
   and `fetch-sdk.sh` runs `npm install` in the SDK folder. A pack repo needs Node, and no package manager of its own.
 - **Deferred to 3c, where the template's out-of-tree typecheck needs them:** the contract `.d.ts` declarations and
@@ -534,6 +538,8 @@ Expected: `SAME`. Append to `packages/mesen/.gitattributes`:
 *.sms   binary
 *.gg    binary
 *.sav   binary
+# The scripts run in Git Bash on Windows runners, whose checkout converts line endings (core.autocrlf).
+*.sh    text eol=lf
 ```
 
 - [ ] **Step 2: `retroplug-mesen-test` reads them there**
@@ -750,8 +756,8 @@ Append to `packages/mesen/.gitignore`:
 # tools/fetch-sdk.sh's default folder and a local build, when this repo is checked out on its own
 .retroplug-sdk/
 build/
-# what retroplug-cli writes beside a test folder that imports its SDK (the declarations, for an editor)
-test/cli/sdk/
+# what retroplug-cli writes beside the parent of a test folder that imports its SDK (the declarations, for an editor)
+test/sdk/
 ```
 
 - [ ] **Step 8: Run it from a folder outside RetroPlug, against the SDK from Task 2**
@@ -779,13 +785,17 @@ for f in pack.json js/app.js js/consoles.js js/ui.js; do
   cmp "build/packs/mesen/0.1.0/$f" "/tmp/rp3a/build/packs/mesen/0.1.0/$f" && echo "same $f"
 done
 render() {  # <pack dir> <out wav>
-  mkdir -p /tmp/rp3a/render-home && RETROPLUG_NO_BUNDLED_PACKS=1 RETROPLUG_PACKS_DIR=/tmp/rp3a/render-home/packs \
-    RETROPLUG_PACKS_CACHE_DIR=/tmp/rp3a/render-home/cache RETROPLUG_USER_CONFIG_DIR=/tmp/rp3a/render-home/config \
-    build/bin/retroplug-cli --pack "$1" render resources/roms/smsggdj_v0_45.sms --song-index 0 --duration 3s --out "$2"
+  mkdir -p /tmp/rp3a/render-home && RETROPLUG_DETERMINISTIC=1 RETROPLUG_NO_BUNDLED_PACKS=1 \
+    RETROPLUG_PACKS_DIR=/tmp/rp3a/render-home/packs RETROPLUG_PACKS_CACHE_DIR=/tmp/rp3a/render-home/cache \
+    RETROPLUG_USER_CONFIG_DIR=/tmp/rp3a/render-home/config build/bin/retroplug-cli --pack "$1" render \
+    resources/roms/smsggdj_v0_45.sms --sav tools/fixtures/render-smsggdj.sav --song-index 0 --duration 3s --out "$2"
 }
 render build/packs/mesen/0.1.0 /tmp/rp3a/intree.wav && render /tmp/rp3a/build/packs/mesen/0.1.0 /tmp/rp3a/oot.wav
 sha256sum /tmp/rp3a/intree.wav /tmp/rp3a/oot.wav | tee -a .superpowers/part3a/oot-ci.txt
 ```
+`RETROPLUG_DETERMINISTIC=1` is needed because the cores power on with random RAM (without it a pack differs from
+itself run to run), and `--sav` because the shipped `.sav` holds no songs (the render is silence, `slot 0 is empty`);
+the fixture's slot 0 is the song the render baseline uses.
 Expected: `same` for all four files, and two equal hashes of a WAV that is not silence (the smsggdj render golden's
 song). Unequal halves mean the SDK's tool or contract lists differ from the repo's; unequal WAVs mean the out-of-tree
 module compiles differently (a flag `toolchain-settings.cmake` lacks): find the difference, never accept it.
