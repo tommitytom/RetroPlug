@@ -54,7 +54,16 @@ export interface TestArgs {
 
 /** Parse `test`'s arguments. Pure, so the unit tests can cover it without a binary. */
 export function parseTestArgs(args: string[]): TestArgs {
-  const out: TestArgs = { dir: "", filter: "", rom: null, out: null, passthrough: [], jobs: null, failOnSkip: false, allowSkip: {} };
+  const out: TestArgs = {
+    dir: "",
+    filter: "",
+    rom: null,
+    out: null,
+    passthrough: [],
+    jobs: null,
+    failOnSkip: false,
+    allowSkip: {},
+  };
   const dashDash = args.indexOf("--");
   const head = dashDash < 0 ? args : args.slice(0, dashDash);
   out.passthrough = dashDash < 0 ? [] : args.slice(dashDash + 1);
@@ -80,7 +89,10 @@ export function parseTestArgs(args: string[]): TestArgs {
 /** One `--allow-skip <file>=<n>`: a usage error (a throw) for anything but a name and a count of 0 or more. */
 function parseAllowance(into: Record<string, number>, raw: string | undefined): void {
   const m = raw === undefined ? null : /^(.+)=(\d+)$/.exec(raw);
-  if (!m) throw new Error(`--allow-skip expects <file>=<count> with a count of 0 or more, got ${raw === undefined ? "nothing" : raw}`);
+  if (!m) {
+    const got = raw === undefined ? "nothing" : raw;
+    throw new Error(`--allow-skip expects <file>=<count> with a count of 0 or more, got ${got}`);
+  }
   into[m[1]] = Number.parseInt(m[2], 10);
 }
 
@@ -191,6 +203,14 @@ export const testTool: CliTool = {
       return;
     }
 
+    // A typo in a consumer's allowance list would otherwise just hold that file to none, or nothing at all.
+    const names = new Set(selectTests(emitted, "").map((f) => f.replace(/\.test\.js$/, "")));
+    const unknown = Object.keys(opts.allowSkip).filter((n) => !names.has(n));
+    if (unknown.length) console.error(`note: --allow-skip names no test file in ${opts.dir}: ${unknown.join(", ")}`);
+    if (!opts.failOnSkip && Object.keys(opts.allowSkip).length) {
+      console.error("note: --allow-skip has no effect without --fail-on-skip");
+    }
+
     const sessionArgs = [...(opts.rom ? [opts.rom] : []), ...opts.passthrough];
 
     const jobs = resolveJobs(opts.jobs, tjs.env, tjs.system.cpus.length, tests.length);
@@ -237,13 +257,14 @@ async function runOne(
   outDir: string,
   sessionArgs: string[],
   live: boolean,
-): Promise<{ code: number; skipped: number }> {
+): Promise<{ code: number; skipped: number; staleResult: boolean }> {
   const name = file.replace(/\.test\.js$/, "");
   const resultFile = `${outDir}/.cfg/${name}/.rp-test-result.json`;
   const env = { RETROPLUG_USER_CONFIG_DIR: `${outDir}/.cfg/${name}`, RP_TEST_RESULT_FILE: resultFile };
   // Emptied before the spawn: a stale count from an earlier run must not be read as this one's, and the directory must
   // exist, since the child's own write (tjs.writeFile) does not make it. An empty file reads as no count.
-  s.backend.writeFile(resultFile, new Uint8Array(0));
+  const cleared = s.backend.writeFile(resultFile, new Uint8Array(0));
+  if (!cleared) console.error(`warning: could not clear the result file ${resultFile}; its skip count is not trusted`);
 
   let code: number;
   if (live) {
@@ -255,7 +276,8 @@ async function runOne(
     console.log(`\n# ${file}\n${r.output.endsWith("\n") ? r.output.slice(0, -1) : r.output}`);
     code = r.code;
   }
-  return { code, skipped: code === 0 ? readSkipped(s, resultFile) : 0 };
+  // Read whatever the exit code: the file was emptied before the run, so a count in it is this run's.
+  return { code, skipped: cleared ? readSkipped(s, resultFile) : 0, staleResult: !cleared };
 }
 
 /** The skip count the child's harness wrote. An empty or missing file (the file ran no harness) counts nothing. */
@@ -296,9 +318,9 @@ async function runAll(
       if (i >= queue.length) return;
       const file = queue[i];
       const started = Date.now();
-      const { code, skipped } = await runOne(s, file, outDir, sessionArgs, live);
+      const { code, skipped, staleResult } = await runOne(s, file, outDir, sessionArgs, live);
       measured[file] = Date.now() - started;
-      if (code !== 0) failures.push(file);
+      if (code !== 0 || (staleResult && opts.failOnSkip)) failures.push(file);
       if (skipped > 0) skips[file] = skipped;
     }
   }

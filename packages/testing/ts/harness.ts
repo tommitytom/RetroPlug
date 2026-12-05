@@ -260,8 +260,8 @@ function exit(code: number): void {
   g.tjs?.exit(code);
 }
 
-/** The counts, for a runner that wants them without parsing the TAP: written to the file RP_TEST_RESULT_FILE names, when
- *  a runner set it (retroplug-cli test does; the native runners do not). Awaited, since the exit that follows would cut
+/** The counts, for a runner that wants them without parsing the TAP: written to the file RP_TEST_RESULT_FILE
+ *  names, when a runner set it (retroplug-cli test does; the native runners do not). Awaited, since the exit that follows would cut
  *  an async write short. A failed write only warns. */
 async function writeResult(passed: number, skipped: number, failed: number): Promise<void> {
   const g = globalThis as { tjs?: { env?: Record<string, string>; writeFile?(p: string, d: string): Promise<void> } };

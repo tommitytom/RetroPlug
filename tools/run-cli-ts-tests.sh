@@ -249,26 +249,36 @@ check "the declared SDK surface answers on a live system" 0 $?
 contains "the surface case ran and passed" "$out" "# 1 passed, 0 skipped, 0 failed"
 
 # 5d. Skipped cases are counted from the result file each child's harness writes, and held by --fail-on-skip and
-#     --allow-skip. The --jobs 1 run inherits stdio, so nothing of it is captured: its count cannot come from output.
+#     --allow-skip. Two files, so --jobs 2 takes the parallel path (output captured, never parsed for the count); the
+#     --jobs 1 run takes the serial path, whose stdio is inherited and so cannot be parsed either.
 SKFIX="$TMP/skips"
 mkdir -p "$SKFIX/tests"
-cp "$FIX/ts-harness-skips/tests/skips.test.ts" "$SKFIX/tests/"
+cp "$FIX/ts-harness-skips/tests/skips.test.ts" "$FIX/ts-harness-skips/tests/passes.test.ts" "$SKFIX/tests/"
 out="$TMP/skips-plain.log"
-"$CLI" test "$SKFIX/tests" >"$out" 2>&1
+"$CLI" test "$SKFIX/tests" --jobs 2 >"$out" 2>&1
 check "a run with skips and no flag exits 0" 0 $?
-contains "the summary counts the skipped case" "$out" "PASS: 1/1 test file(s) ok, 1 case(s) skipped"
+contains "the summary counts the skipped case" "$out" "PASS: 2/2 test file(s) ok, 1 case(s) skipped"
 out="$TMP/skips-fail.log"
-"$CLI" test "$SKFIX/tests" --fail-on-skip >"$out" 2>&1
+"$CLI" test "$SKFIX/tests" --jobs 2 --fail-on-skip >"$out" 2>&1
 check "--fail-on-skip fails a run with a skip" 1 $?
 contains "--fail-on-skip names the file and its count" "$out" "skipped: skips.test.js (1)"
-"$CLI" test "$SKFIX/tests" --fail-on-skip --allow-skip skips=1 >"$TMP/skips-allow1.log" 2>&1
+absent "--fail-on-skip does not name the file that skipped nothing" "$out" "passes.test.js ("
+"$CLI" test "$SKFIX/tests" --jobs 2 --fail-on-skip --allow-skip skips=1 >"$TMP/skips-allow1.log" 2>&1
 check "--allow-skip skips=1 allows the one skip" 0 $?
-"$CLI" test "$SKFIX/tests" --fail-on-skip --allow-skip skips=0 >"$TMP/skips-allow0.log" 2>&1
+"$CLI" test "$SKFIX/tests" --jobs 2 --fail-on-skip --allow-skip skips=0 >"$TMP/skips-allow0.log" 2>&1
 check "--allow-skip skips=0 allows none" 1 $?
+out="$TMP/skips-typo.log"
+"$CLI" test "$SKFIX/tests" --jobs 2 --fail-on-skip --allow-skip skpis=1 >"$out" 2>&1
+check "an allowance naming no file does not allow the skip" 1 $?
+contains "...and the typo is noted" "$out" "note: --allow-skip names no test file"
+out="$TMP/skips-noflag.log"
+"$CLI" test "$SKFIX/tests" --jobs 2 --allow-skip skips=1 >"$out" 2>&1
+check "an allowance without --fail-on-skip exits 0" 0 $?
+contains "...and says it has no effect" "$out" "note: --allow-skip has no effect without --fail-on-skip"
 out="$TMP/skips-live.log"
 "$CLI" test "$SKFIX/tests" --jobs 1 >"$out" 2>&1
 check "a --jobs 1 run with a skip exits 0" 0 $?
-contains "the --jobs 1 summary counts the skip too" "$out" "PASS: 1/1 test file(s) ok, 1 case(s) skipped"
+contains "the --jobs 1 summary counts the skip too" "$out" "PASS: 2/2 test file(s) ok, 1 case(s) skipped"
 
 # 6. `run` executes a single session and honours its exit code.
 out="$TMP/run.log"
