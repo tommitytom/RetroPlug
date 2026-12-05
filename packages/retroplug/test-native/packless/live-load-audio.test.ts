@@ -14,7 +14,6 @@ declare const __CONSOLEFIX_PACK__: string;
 declare const __CONSOLEFIX_ROMS__: string;
 declare const __PACKS_BUILD_DIR__: string;
 
-const versionOf = (dir: string): string => dir.slice(dir.lastIndexOf("/") + 1);
 const rms = (a: Float32Array): number => {
   let s = 0;
   for (let i = 0; i < a.length; i++) s += a[i] * a[i];
