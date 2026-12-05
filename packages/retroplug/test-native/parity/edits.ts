@@ -34,16 +34,6 @@ export const liveEdits: ParityCase[] = [
     { ...play(), after: (rig) => void rig.project.systems.setRoleConfig(rig.id(0), "sameboy", { highpass: "removeDcOffset" }) },
     play(),
   ]),
-  stereo("nes-apu-latency-live", (rig) => rig.add(ROMS.bliptoaster), [
-    boot(),
-    { ...play(), after: (rig) => void rig.project.systems.setRoleConfig(rig.id(0), "mesen", { apuLatencyMs: 3 }) },
-    play(),
-  ]),
-  stereo("vrc6-expansion-volume-live", (rig) => rig.add(ROMS.vrc6), [
-    boot(),
-    { blocks: blocks(frames(SR, 1100)), midi: phrase(SR, [0, 1, 2, 3, 4, 5, 6, 7]), after: (rig) => void rig.project.systems.setRoleConfig(rig.id(0), "mesen", { expansionVolume: 40 }) },
-    { blocks: blocks(frames(SR, 1100)), midi: phrase(SR, [0, 1, 2, 3, 4, 5, 6, 7]) },
-  ]),
 ];
 
 export const structuralEdits: ParityCase[] = [
@@ -85,9 +75,11 @@ export const structuralEdits: ParityCase[] = [
     },
     segments: [boot(), { ...play(), after: (rig) => void rig.project.systems.removeSystem(rig.id(0)) }, play()],
   },
+  // A replace is a store edit: the embedded mGB gives way to a copy of the mGB file, which boots in its slot. Only
+  // Game Boys here: the replace across cores is not held in this repo.
   stereo("replace-mid-run", (rig) => mgb(rig), [
     boot(),
-    { ...play(), after: (rig) => void rig.project.systems.replaceSystem(rig.id(0), rig.rom(ROMS.bliptoaster)) },
+    { ...play(), after: (rig) => void rig.project.systems.replaceSystem(rig.id(0), rig.rom(ROMS.mgb)) },
     boot(),
     play(),
   ]),
@@ -108,15 +100,16 @@ export const structuralEdits: ParityCase[] = [
       play(),
     ],
   },
-  // Leaving a pin split puts back the channel-export mode the split armed.
+  // Leaving a channel split restores the stereo routing's streams: the four stereo pairs fold back into one. The
+  // pin half (a NES leaving a pin split puts back the channel-export mode the split armed) is the Mesen repo's.
   {
-    name: "pinSplit-then-stereo",
+    name: "channelSplit-then-stereo",
     sampleRate: SR,
-    outputs: 4,
-    audible: [0, 1],
+    outputs: 8,
+    audible: [0, 1, 2, 3, 4, 5, 6, 7],
     setup: (rig) => {
-      rig.add(ROMS.bliptoaster);
-      rig.project.setAudioRouting("pinSplit");
+      mgb(rig);
+      rig.project.setAudioRouting("channelSplit");
     },
     segments: [boot(), { ...play(), after: (rig) => void rig.project.setAudioRouting("stereo") }, play()],
   },

@@ -625,6 +625,9 @@ jobs:
       - name: Mesen, out of tree, against this run's SDK
         env:
           RETROPLUG_SDK_ARCHIVE: ${{ runner.temp }}/sdk-archive/retroplug-sdk-linux-x64.tar.gz
+          # The moved parity goldens are exact on linux-x64-gnu13 only: here every case must match on target, and
+          # tools/ci.sh first refuses a pack built by another compiler than the SDK's.
+          RP_PARITY_REQUIRE_TARGET: "1"
         run: |
           packages/mesen/tools/fetch-sdk.sh "$RUNNER_TEMP/retroplug-sdk" linux-x64
           packages/mesen/tools/ci.sh "$RUNNER_TEMP/retroplug-sdk" "$RUNNER_TEMP/mesen-build"

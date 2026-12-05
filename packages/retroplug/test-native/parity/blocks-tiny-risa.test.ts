@@ -3,10 +3,10 @@
 // on a 1-frame block, where FL puts it: it splits a buffer at each tempo point and at the loop end, so the block
 // after a wrap starts with the locate. The risa-sync role clocks risa at each tick's own frame, so its clocks
 // land on block edges throughout, and the arm it sends on a locate flushes the FIFO. Mesen's audio is
-// partition-invariant (blocks.ts), so these lanes pin the bytes the role sent and when, not the partition.
-// A transport point one block late is invisible in `transport-1` (one block late is one frame
-// late, which goes unheard there) and caught in `fl` and `fl256`: the same blind spot as the NES cases in
-// blocks-tiny.ts. Needs the sibling risa fixtures, so these skip in CI.
+// partition-invariant (the Mesen repo's blocks groups pin it), so these lanes pin the bytes the role sent and when,
+// not the partition. A transport point one block late is invisible in `transport-1` (one block late is one frame
+// late, which goes unheard there) and caught in `fl` and `fl256`: the same blind spot as the NES cases of the
+// Mesen repo's blocks-tiny-nes. Needs the sibling risa fixtures, so these skip in CI.
 import { runGroup, type ParityCase } from "./group";
 import { Edges, TINY_SPLITS } from "./blocks-tiny";
 import { frames, risa, RISA_BOOT_MS, ROMS, type Blocks } from "./scenes";

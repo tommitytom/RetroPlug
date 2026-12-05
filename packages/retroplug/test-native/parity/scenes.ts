@@ -11,18 +11,11 @@ declare const __RESOURCES_DIR__: string;
 
 export const ROMS = {
   mgb: __MGB_ROM__,
-  bliptoaster: __REPO_RESOURCES_DIR__ + "/roms/bliptoaster.nes",
-  mmc5: __REPO_RESOURCES_DIR__ + "/roms/bliptoaster-mmc5.nes",
-  n163: __REPO_RESOURCES_DIR__ + "/roms/bliptoaster-n163.nes",
-  s5b: __REPO_RESOURCES_DIR__ + "/roms/bliptoaster-s5b.nes",
-  vrc6: __REPO_RESOURCES_DIR__ + "/roms/bliptoaster-vrc6.nes",
-  vrc7: __REPO_RESOURCES_DIR__ + "/roms/bliptoaster-vrc7.nes",
   sms: __REPO_RESOURCES_DIR__ + "/roms/smsggdj_v0_45.sms",
   gg: __REPO_RESOURCES_DIR__ + "/roms/smsggdj_v0_45.gg",
   // Sibling fixtures: cases that need them skip in CI.
   lsdj: __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_4_2.gb",
   arduinoboy: __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb",
-  nanoloop: __RESOURCES_DIR__ + "/roms/nanoloop287d.gba",
   // risa 2.3.0 carries the official host-sync receive path (the risa-sync role attaches to it), and
   // let_go.srm is a song for it.
   risa: __RESOURCES_DIR__ + "/roms/risa/risa-v2.3.0/risa-2.3.0-pal.nes",
@@ -68,10 +61,9 @@ export function mgbFile(rig: Rig): number {
 }
 
 /** How long a system needs after power-on before MIDI reaches it: mGB's boot plus its firmware init
- *  (~1.5 s; MIDI sent sooner is dropped, and what renders is only the boot), which also covers a
- *  BlipToaster build's ~1 s init. Every MIDI-driven scene renders this first. */
+ *  (~1.5 s; MIDI sent sooner is dropped, and what renders is only the boot). Every MIDI-driven scene renders
+ *  this first. */
 export const BOOT_MS = 1500;
-export const NES_CHANNELS = [0, 1, 2, 3];
 
 export const SMS_BOOT_MS = 3000;
 const PAUSE = 7;

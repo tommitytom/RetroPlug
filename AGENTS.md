@@ -91,7 +91,8 @@ topic, and a line here links to it. Keep it under 200 lines; a new rule cuts or 
   (`s.project.systems.removeSystem(id)` for a store-built one)
   ([Skips and the test-speed traps](spec/06-build-test.md#skips-are-reported-and-ratcheted)).
 - **A parity failure is a real change to the audio, never noise**; an intentional one re-records the groups it moves
-  in the same commit ([the parity baseline](spec/06-build-test.md#the-parity-baseline-test-nativeparity)).
+  in the same commit, a Mesen repo group on a Mesen branch that commit's `packages/mesen` points at
+  ([the parity baseline](spec/06-build-test.md#the-parity-baseline-test-nativeparity)).
 - **The parity, kit and render goldens compare exact bytes on `linux-x64-gnu13` only** (a re-record is refused
   elsewhere; elsewhere a case must agree with itself), **and their fixture-gated cases count only on a run with the
   fixtures present and `RP_FAIL_ON_SKIP=1`**: CI runs the fixture-free ones alone

@@ -200,9 +200,9 @@ or VST3 reached through a symlink resolves to its real file, so its packs are lo
 on its own; [its plan](../docs/downloadable-packs-part3a-plan.md)) is built; 3b is in four milestones ([its
 plan](../docs/downloadable-packs-part3b-plan.md): the NES, SMS and GBA tests move to the Mesen repo onto the CLI SDK,
 and the shell's NES-riding cases move to a Game Boy or to `consolefix`, RetroPlug's own fixture console pack), of which
-3b-1 (the SDK's new calls, the CLI's skip count and UI modules, `consolefix`, and the shell cases riding it or mGB) and
-3b-2 (the single-file tests move to the Mesen repo, `retroplug-mesen-test` leaves `test:plugin`) are built, 3b-3 (the
-parity groups move) is next, and 3b-4 is its own item below; and
+3b-1 (the SDK's new calls, the CLI's skip count and UI modules, `consolefix`, and the shell cases riding it or mGB),
+3b-2 (the single-file tests move to the Mesen repo, `retroplug-mesen-test` leaves `test:plugin`) and 3b-3 (the
+parity groups move, and the mixed groups are Game Boy groups) are built, and 3b-4 is its own item below; and
 3c (`templates/pack/` and `retroplug-cli pack new`, the contract declarations and `retroplug.requires`, signing and
 notarizing packs, the hosts' library-validation entitlement) are next. Open from 3a: a pack repo's SDK is a workflow
 artifact, so a pin older than 90 days needs its run re-run; the SDK's packages.cmake cannot build a script half

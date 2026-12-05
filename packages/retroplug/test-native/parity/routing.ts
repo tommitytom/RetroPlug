@@ -3,18 +3,19 @@
 // One file per mode (routing-<mode>.test.ts).
 import type { ParityCase } from "./group";
 import { even, type Rig } from "./rig";
-import { frames, mgb, mgbFile, BOOT_MS, phrase, ROMS } from "./scenes";
+import { frames, mgb, mgbFile, BOOT_MS, phrase } from "./scenes";
 import type { AudioRouting } from "../../src/settingsEnums";
 
 const SR = 48000;
 const blocks = (n: number) => even(n, 512);
 
-// Mixed cores by slot, so every count crosses the SameBoy / Mesen boundary.
+// The embedded mGB, then copies of the mGB file: Game Boys only, told apart by the gain each case sets per slot. A
+// sum across cores is no longer held here (the user's decision, 2026-12-05): the Mesen repo holds its own cores.
 const BY_SLOT: ((rig: Rig) => unknown)[] = [
   (rig) => mgb(rig),
-  (rig) => rig.add(ROMS.bliptoaster),
   (rig) => mgbFile(rig),
-  (rig) => rig.add(ROMS.vrc6),
+  (rig) => mgbFile(rig),
+  (rig) => mgbFile(rig),
   (rig) => mgbFile(rig),
 ];
 
@@ -40,12 +41,12 @@ export function routingCases(mode: AudioRouting): ParityCase[] {
         audible: routedLanes(mode, outputs, count),
         setup: (rig) => {
           for (let i = 0; i < count; i++) BY_SLOT[i](rig);
-          // Slots 0, 2 and 4 are all mGB and render bit-identical audio, so a misroute or a reordered sum
-          // among them would be invisible. A distinct gain per slot tells every slot apart.
+          // Every slot is mGB and renders bit-identical audio, so a misroute or a reordered sum among them would
+          // be invisible. A distinct gain per slot tells every slot apart.
           for (let i = 0; i < count; i++) rig.project.systems.setGain(rig.id(i), -i);
           rig.project.setAudioRouting(mode);
         },
-        // sendToAll: every system hears the phrase, mGB on its voices 0..3 and the NES on its channels 0..3.
+        // sendToAll: every system hears the phrase, on mGB's voices 0..3.
         segments: [{ blocks: blocks(frames(SR, BOOT_MS)) }, { blocks: blocks(frames(SR, 600)), midi: phrase(SR, [0, 1, 2, 3]) }],
       });
   return out;

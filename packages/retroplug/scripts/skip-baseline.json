@@ -160,10 +160,6 @@
    "skipped": 1,
    "total": 2
   },
-  "parity/gba": {
-   "skipped": 2,
-   "total": 3
-  },
   "parity/lsdj-link": {
    "skipped": 6,
    "total": 7
@@ -417,10 +413,6 @@
   "parity/controller": {
    "skipped": 1,
    "total": 2
-  },
-  "parity/gba": {
-   "skipped": 2,
-   "total": 3
   },
   "parity/lsdj-link": {
    "skipped": 6,

@@ -7,11 +7,12 @@
 // block's first frame, its last, and a 1-frame block's only frame, which is both. The phrase segment's MIDI is
 // the shared one and lands inside blocks.
 //
-// The mgb and nes cases are here (blocks-tiny-mgb.test.ts, blocks-tiny-nes.test.ts); the scenes whose timing
-// is a sync protocol, which need the sibling fixtures, are blocks-tiny-lsdj.test.ts and blocks-tiny-risa.test.ts.
+// The mgb cases are here (blocks-tiny-mgb.test.ts; the nes ones are the Mesen repo's blocks-tiny-nes); the scenes
+// whose timing is a sync protocol, which need the sibling fixtures, are blocks-tiny-lsdj.test.ts and
+// blocks-tiny-risa.test.ts.
 import type { ParityCase } from "./group";
 import { cycle, even, type Segment } from "./rig";
-import { BOOT_MS, frames, mgb, MGB_CHANNELS, NES_CHANNELS, phrase, ROMS, type Blocks } from "./scenes";
+import { BOOT_MS, frames, mgb, MGB_CHANNELS, phrase, type Blocks } from "./scenes";
 
 /** The design's ragged list (section 7.1). No buffer grid at all: 1-frame blocks between odd sizes, and a
  *  4096-frame block next to a 2-frame one, the largest swing in size from one block to the next, which is
@@ -81,14 +82,13 @@ export class Edges {
   }
 }
 
-export type TinySystem = "mgb" | "nes";
+export type TinySystem = "mgb";
 
 /** The automation CC each system's edge segment moves, on its two pulse voices (channels 0 and 1), with the
- *  three values it sets: mGB's pan (CC10: 0 left, 127 right, 64 both), BlipToaster's volume (CC7). Both
- *  also take CC1 (duty) on those voices, which the ramp moves. */
+ *  three values it sets: mGB's pan (CC10: 0 left, 127 right, 64 both). It also takes CC1 (duty) on those
+ *  voices, which the ramp moves. */
 const AUTOMATION: Record<TinySystem, { cc: number; values: [number, number, number] }> = {
   mgb: { cc: 10, values: [0, 127, 64] },
-  nes: { cc: 7, values: [127, 40, 80] },
 };
 
 /** CC1 values for the ramp: up through the four duties and back, so neighbours always differ. */
@@ -112,12 +112,12 @@ const DUTY_RAMP = [0, 40, 80, 120, 80, 40, 0, 120];
  *  Collisions, kept on purpose: in the 44.1 kHz `fl` cases the ramp is only 3 CCs and its third shares the big
  *  block's frame 0 with that block's automation CC; and the roll's last note-on lands on the frame of the note-offs
  *  (a zero-length note).
- *  Each of them is heard: removing any one changes the case's digest. Moving one by a frame mostly is not:
- *  mGB takes a lone message at its own pace, and a lone note-on moved by a frame changes BlipToaster's output
- *  only once every ~67 frames at 48 kHz. In the 1-frame split a frame is what one block of latency moves an
- *  event by, so the ramp and the roll are dense on purpose, and mGB hears the segment moved: every event of it
- *  moved by one frame, either way, changes its digest. BlipToaster does not, so on its path a block of latency
- *  is pinned by the ragged splits, where most frames sit in blocks far longer than one frame. */
+ *  Each of them is heard: removing any one changes the case's digest. Moving one by a frame mostly is not: mGB
+ *  takes a lone message at its own pace. In the 1-frame split a frame is what one block of latency moves an event
+ *  by, so the ramp and the roll are dense on purpose, and mGB hears the segment moved: every event of it moved by
+ *  one frame, either way, changes its digest. (BlipToaster, in the Mesen repo's blocks-tiny-nes, does not: a lone
+ *  note-on moved by a frame changes its output only once every ~67 frames at 48 kHz, so on its path a block of
+ *  latency is pinned by the ragged splits, where most frames sit in blocks far longer than one frame.) */
 function edgeSegment(sr: number, split: Blocks, system: TinySystem): Segment {
   const e = new Edges(split(frames(sr, 700)));
   const ms = (t: number) => frames(sr, t);
@@ -165,10 +165,10 @@ function tinyCase(system: TinySystem, sr: number, split: string, blocks: Blocks)
     sampleRate: sr,
     outputs: 2,
     audible: [0, 1],
-    setup: system === "mgb" ? (rig) => void mgb(rig) : (rig) => void rig.add(ROMS.bliptoaster),
+    setup: (rig) => void mgb(rig),
     segments: [
       { blocks: blocks(frames(sr, BOOT_MS)) },
-      { blocks: blocks(frames(sr, 600)), midi: phrase(sr, system === "mgb" ? MGB_CHANNELS : NES_CHANNELS) },
+      { blocks: blocks(frames(sr, 600)), midi: phrase(sr, MGB_CHANNELS) },
       edgeSegment(sr, blocks, system),
     ],
   };

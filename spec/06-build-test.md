@@ -856,7 +856,7 @@ The TS runners live in `packages/retroplug/scripts/`; every runner discovers
 `*.test.ts` files, bundles each with esbuild (es2020, one process per file), and reports TAP with
 a nonzero exit on failure. Slugs accept slash or dash form, and a prefix runs everything under it (e.g.
 `pnpm test paths` or `paths-rebase`): in slash form a prefix must be a whole directory, while in dash form it may
-end at any dash, so `parity-blocks-tiny` runs the five `parity/blocks-tiny-*` files and `parity/blocks-tiny`
+end at any dash, so `parity-blocks-tiny` runs the four `parity/blocks-tiny-*` files and `parity/blocks-tiny`
 matches nothing.
 
 On Windows the suites run through `test.bat` (alone it runs all four; `test.bat native ui` a subset): it enters the
@@ -923,12 +923,22 @@ The `reaper:*` tiers are parallel too, by a different mechanism — see
 ### The parity baseline (`test-native/parity/`)
 
 Exact output, not levels. Every other audio test asserts RMS, peaks or timing tolerances, which a
-refactor can move without failing one. The parity suite renders 197 scripted cases in 26 groups on the
+refactor can move without failing one. The parity suite renders 125 scripted cases in 20 groups on the
 real engine and records, per case, a hash of every output lane of every segment, the host MIDI out, and
 each system's SRAM and work RAM at the end; one changed bit fails it. It is the gate Phase B of the
 modular graph engine is held to ([docs/modular-graph-phase-b0-design.md](../docs/modular-graph-phase-b0-design.md)).
-The suite is 30 files: a file per group, and four with no baseline of their own (`comparator`,
+The suite is 24 files: a file per group, and four with no baseline of their own (`comparator`,
 `determinism`, `host-midi-order` and `render-blocks`).
+
+The Mesen repo holds the groups whose subject is Mesen (`packages/mesen/test/parity`, on the CLI SDK's `retroplug-cli`,
+[the part 3b plan](../docs/downloadable-packs-part3b-plan.md)): `blocks-nes`, `blocks-sms`, `blocks-gg`,
+`blocks-tiny-nes`, `routing-split-expansion` and `gba` whole, and the NES halves of `edits-live`, `render-shapes`,
+`routing-split` and `edits-structure` (`pinSplit-then-stereo`) as groups of their own (`<group>-nes`), with their
+entries moved byte for byte, plus `determinism`'s NES and smsggdj cases and `host-midi-order`'s NES case. What stays
+here boots a Game Boy, or is a part 6 package's (`risa`, `blocks-tiny-risa`, `sync-sms`, on the Mesen pack until part 6
+moves them). The mixed groups are Game Boy groups: `routing-*`, `midi-routing`, `render-shapes`' `perSystem-mixed`,
+`routing-split`'s two-system case and `edits-structure`'s `replace-mid-run` run the embedded mGB and copies of the mGB
+file, told apart by gain, and a sum or a replace across cores is held nowhere (the user's decision, 2026-12-05).
 
 - **Cases are driven through the stores**, as the UI drives them, so they survive the engine moving
   underneath. [parity/rig.ts](../packages/retroplug/test-native/parity/rig.ts) boots the app's own control
@@ -951,21 +961,21 @@ The suite is 30 files: a file per group, and four with no baseline of their own 
   `renderAudioPerChannel`. The rig fails any render after which the graph has dropped a message on a
   full queue (`audio.droppedMessages()`, the engine's count), so every case runs with nothing dropped.
 - **Block sizes.** The `blocks-*` groups render the same scenes in 64, 199, 512, 1024 and 8192-frame
-  blocks and a mixed cycle; the mGB and NES cases end with an edge segment of irregular blocks, a 7-frame
-  one among them. The five `blocks-tiny-*` groups
+  blocks and a mixed cycle; the mGB cases end with an edge segment of irregular blocks, a 7-frame
+  one among them. The four `blocks-tiny-*` groups
   ([parity/blocks-tiny.ts](../packages/retroplug/test-native/parity/blocks-tiny.ts)) take the partitions
   a splitting host hands a plugin: 1-frame blocks, the ragged cycle `[33, 1, 222, 1, 7, 4096, 2]` (`fl`)
   and FL Studio's own shape, a 256-frame buffer split inside at automation points (`fl256`), each at
-  44.1 and 48 kHz for mGB and BlipToaster (fixture-free), with notes and automation CCs on a block's first
+  44.1 and 48 kHz for mGB (fixture-free), with notes and automation CCs on a block's first
   and last frame and on a 1-frame block's only one; and, from the sibling fixtures, LSDj's MIDI sync,
   Arduinoboy, MI.OUT and master sync (master sync in `blocks-tiny-lsdj-master`, so the two LSDj files run in
   parallel) and risa's host sync in the same partitions, their tempo and transport points on 1-frame blocks.
   `host-midi-order` pins the one behaviour B3a changed on purpose
   ([modular-graph-phase-b3a-design.md](../docs/modular-graph-phase-b3a-design.md) section 3.4): host MIDI
   staged out of frame order, as the plugin stages a block (the DAW's notes, then each moved automation
-  slot's CC at frame 0), renders on mGB and BlipToaster exactly as the same messages staged in frame order
-  do, since `rp.host.midi-in` stable-sorts the staging. `renderBlocks` refuses unsorted MIDI, so it stages
-  through `stageMidiIn`.
+  slot's CC at frame 0), renders on mGB exactly as the same messages staged in frame order do (the NES
+  case is the Mesen repo's), since `rp.host.midi-in` stable-sorts the staging. `renderBlocks` refuses
+  unsorted MIDI, so it stages through `stageMidiIn`.
 - **Cores power on in a fixed state.** The runner sets `RETROPLUG_DETERMINISTIC=1` for `parity/` files and
   for `render-baseline`, `render-chunks` and `render-cli` (`DETERMINISTIC_FILES`)
   ([util/Determinism.hpp](../packages/system/native/src/util/Determinism.hpp)): SameBoy's power-on randomness
@@ -983,6 +993,10 @@ The suite is 30 files: a file per group, and four with no baseline of their own 
   `RP_PARITY_ONLY` or when any case skips, so no old-target digest survives), and move CI's linux-x64
   runner image to that toolchain in the same commit, since its `RP_PARITY_REQUIRE_TARGET` step fails on
   any other.
+  The Mesen repo's goldens are the same target's bytes: RetroPlug's `mesen-downstream` job runs its `tools/ci.sh`
+  with `RP_PARITY_REQUIRE_TARGET=1`, which first refuses a pack built by another compiler than the SDK's
+  (`retroplug-sdk.json`'s `compiler` against the pack build's `compiler.txt`, ID and major version) and then holds
+  every moved case to its baseline on target.
 - **Re-record** with `RP_PARITY_UPDATE=1 pnpm test:native parity/<group>` (`RP_PARITY_ONLY=<case>` for one
   case; several groups by a dash prefix, `parity-blocks-tiny`). A recording is refused: on any host but
   `PARITY_TARGET`; for a case whose hashes change when it is re-run alone in a fresh process (it would
@@ -1001,6 +1015,13 @@ The suite is 30 files: a file per group, and four with no baseline of their own 
   passes) gives the files to compare against. An
   intentional audio change re-records the groups it moves in the same commit, and that diff is the record
   of what moved.
+- **A RetroPlug change that moves a Mesen golden** is re-recorded on a Mesen branch against the SDK built from that
+  change; the RetroPlug change points `packages/mesen` at the branch commit, so `mesen-downstream` proves the new
+  goldens against the change's own SDK; and once RetroPlug's run is green, the branch bumps the Mesen repo's
+  `sdk.json` to that RetroPlug commit and merges to its `main`. The Mesen goldens depend on the part 6 packages' roles
+  through the SDK's CLI (built from `desktop`, it gives `bliptoaster.nes` BlipToaster's roles and `nes-n8-midi`, and
+  an smsggdj ROM `sms-sync`), so when part 6 takes those packages out of `desktop` the goldens that ride their roles
+  are re-recorded, by the same rule, as a real change.
 - **Recorded defects.** The baseline pins one engine defect on purpose; fixing it is its own change
   with a deliberate re-record: Arduinoboy MIDI sync plays only in some host block partitions (at divisor
   1 silent at 128 to 768 frames, in 1-frame blocks and in `fl256`, playing in `fl`, most of whose blocks
@@ -1008,7 +1029,7 @@ The suite is 30 files: a file per group, and four with no baseline of their own 
   ([modular-graph-phase-b0-design.md](../docs/modular-graph-phase-b0-design.md)). Four more were pinned and
   fixed: a single NES under a split routing on a host narrower than the split (the capture tap armed over the mix,
   which drifted ~25 frames per block at 48 kHz / 512; the core now steps on the ring the block drains, so the
-  narrow host hears the mix, and its cases were re-recorded with that fix, design section 2.5 and
+  narrow host hears the mix, and its cases, now the Mesen repo's, were re-recorded with that fix, design section 2.5 and
   [modular-graph-phase-c4-design.md](../docs/modular-graph-phase-c4-design.md) section 10), LSDj master sync
   silent at 48 kHz together with its decoder reading a stopped LSDj as clocks in small blocks
   ([lsdj-master-sync-fix-design.md](../docs/lsdj-master-sync-fix-design.md)), and MI.OUT's decoded notes depending
@@ -1021,10 +1042,10 @@ The suite is 30 files: a file per group, and four with no baseline of their own 
   7 and 12): each message at its byte's frame in the block the core captured it, which here lies off frame 0 but in
   the 1-frame splits and for one message of 85, a clock, in each master-sync `fl256` case, whose byte the core
   completed at its block's first frame.
-- LSDj, risa, nanoloop and the controller cases need the sibling fixtures (`RETROPLUG_RESOURCES_DIR`), so
-  those groups skip in CI, counted in the skip baseline. CI therefore runs only the 152 fixture-free cases
-  (every MIDI-out, controller, LSDj, risa and GBA case is fixture-only, LSDj's link-cable cases among
-  them: 45 of the 197 skip without the fixtures, and one `render-blocks` case besides), so a Phase B step is
+- LSDj, risa and the controller cases need the sibling fixtures (`RETROPLUG_RESOURCES_DIR`), so
+  those groups skip in CI, counted in the skip baseline. CI therefore runs only the 82 fixture-free cases
+  (every MIDI-out, controller, LSDj and risa case is fixture-only, LSDj's link-cable cases among
+  them: 43 of the 125 skip without the fixtures, and one `render-blocks` case besides), so a Phase B step is
   accepted only on a run with the fixtures present and `RP_FAIL_ON_SKIP=1`
   (`RP_FAIL_ON_SKIP=1 RETROPLUG_RESOURCES_DIR=<resources> pnpm test:native parity`).
 
@@ -1141,9 +1162,11 @@ with neither. `retroplug-host` loads the launch packs in both.
 **What still loads Mesen.** Only the cases of the part 6 packages (risa, smsggdj, BlipToaster), whose packages are still
 in this tree, so they run here against the Mesen pack until part 6 moves them; every other case that touched a NES, SMS
 or GBA either moved to the Mesen repo's own tests or rides mGB or [`consolefix`](#the-fixture-console-consolefix), so
-no RetroPlug test depends on an outside console pack. In the C++ tier the Catch2 binaries `retroplug-audio-test`,
-`retroplug-engine-graph-test`, `retroplug-packs-test` and `retroplug-packs-heap-test` still link or load Mesen until
-3b-4 ([spec/07](07-remaining-work.md#downloadable-packs)).
+no RetroPlug test depends on an outside console pack. `RP_TEST_WITHOUT_PACK=mesen pnpm test:native` (or `test:ui`)
+is the proof, by hand: the runner leaves the pack out (from the files' must-load list, the pack path and, in the
+default mode, the staged copy beside the host), so the files that fail are the ones that still need it. In the C++
+tier the Catch2 binaries `retroplug-audio-test`, `retroplug-engine-graph-test`, `retroplug-packs-test` and
+`retroplug-packs-heap-test` still link or load Mesen until 3b-4 ([spec/07](07-remaining-work.md#downloadable-packs)).
 
 Each pnpm script first builds its runner via `cmake-build.js` (mock → `tjs-cli`; native →
 `retroplug-host`; UI → `retroplug-ui-test`), so a `pnpm test*`

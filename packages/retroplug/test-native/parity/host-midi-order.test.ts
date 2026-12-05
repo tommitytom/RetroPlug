@@ -3,20 +3,20 @@
 // frame 0), reaches every system in frame order, because rp.host.midi-in stable-sorts what is staged before any
 // node reads it.
 //
-// - A Game Boy now takes the CC at the block's start, before the notes. Before B3a its serial queue, which releases
-//   only the byte at its front, took the CC's bytes after the last note's, as if the CC were at that note's frame.
-// - A NES takes the CC at frame 0, as before: its FIFO stable-sorted the same staging by frame.
+// A Game Boy now takes the CC at the block's start, before the notes. Before B3a its serial queue, which releases only
+// the byte at its front, took the CC's bytes after the last note's, as if the CC were at that note's frame. (A NES
+// takes the CC at frame 0, as before: its case is the Mesen repo's test/parity/host-midi-order.test.ts.)
 //
-// So for each, the plugin-style staging renders exactly what the same messages staged in frame order render, and
-// something other than the CC staged at the last note's frame (the Game Boy's old behaviour), which shows the CC's
-// place is audible. CC 1 on channel 1 is mGB's pulse width and BlipToaster's duty, so it changes both notes that
-// follow it. Parity cannot hold this: renderBlocks refuses unsorted MIDI, so the staging goes through stageMidiIn.
+// So the plugin-style staging renders exactly what the same messages staged in frame order render, and something
+// other than the CC staged at the last note's frame (the Game Boy's old behaviour), which shows the CC's place is
+// audible. CC 1 on channel 1 is mGB's pulse width, so it changes both notes that follow it. Parity cannot hold this:
+// renderBlocks refuses unsorted MIDI, so the staging goes through stageMidiIn.
 //
 // Among the parity files because the renders compared must start from cores in the same state: the runner powers
 // cores on in a fixed one for parity files only (RETROPLUG_DETERMINISTIC).
 import { test, expect } from "@retroplug/testing";
 import { Rig, even } from "./rig";
-import { BOOT_MS, ROMS, frames, mgb } from "./scenes";
+import { BOOT_MS, frames, mgb } from "./scenes";
 
 const SR = 48000;
 const rig = new Rig();
@@ -55,17 +55,13 @@ function rms(a: Float32Array): number {
   return Math.sqrt(s / Math.max(1, a.length));
 }
 
-for (const [name, place] of [
-  ["a Game Boy now takes the frame-0 CC before the notes", () => void mgb(rig)],
-  ["a NES takes the frame-0 CC at frame 0, as before", () => void rig.add(ROMS.bliptoaster)],
-] as const) {
-  test(`plugin-style host MIDI reaches each system in frame order: ${name}`, () => {
-    const plugin = render(place, PLUGIN_STYLE);
-    const inOrder = render(place, IN_ORDER);
-    const ccLast = render(place, CC_LAST);
-    expect(rms(plugin), "the notes sound").toBeGreaterThan(0.001);
-    expect(firstDifference(plugin, inOrder), "the first frame the plugin-style staging renders otherwise").toBe(-1);
-    // From the first note on: before it, the CC has nothing to change.
-    expect(firstDifference(plugin, ccLast)).toBeGreaterThanOrEqual(100);
-  });
-}
+test("plugin-style host MIDI reaches each system in frame order: a Game Boy now takes the frame-0 CC before the notes", () => {
+  const place = () => void mgb(rig);
+  const plugin = render(place, PLUGIN_STYLE);
+  const inOrder = render(place, IN_ORDER);
+  const ccLast = render(place, CC_LAST);
+  expect(rms(plugin), "the notes sound").toBeGreaterThan(0.001);
+  expect(firstDifference(plugin, inOrder), "the first frame the plugin-style staging renders otherwise").toBe(-1);
+  // From the first note on: before it, the CC has nothing to change.
+  expect(firstDifference(plugin, ccLast)).toBeGreaterThanOrEqual(100);
+});
