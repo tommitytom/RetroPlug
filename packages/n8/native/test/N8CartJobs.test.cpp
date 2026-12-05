@@ -1403,8 +1403,11 @@ TEST_CASE("a handover releases only the notes the leaving node left, not a key t
         rig.cart.releaseNotes(heldNotes());
         // The SysEx is over and nothing is open behind it, so the note-offs go at the next turn rather than when the
         // mid-message bound (250 ms) runs out: the short wait below is what tells those apart.
-        CHECK(waitUntil([&] { return rig.dev.count("fifo:80 3C 00") == 1; }, 150));
-        CHECK(rig.dev.count("fifo:81 43 00") == 1);
+        // Both note-offs go in that turn but are written one after the other, so the wait holds both: checking the second
+        // the moment the first appears raced it on a slow runner (Windows CI, run 47557425919).
+        CHECK(waitUntil([&] {
+            return rig.dev.count("fifo:80 3C 00") == 1 && rig.dev.count("fifo:81 43 00") == 1;
+        }, 150));
         CHECK(lastLogIndex(rig.dev, "fifo:F0 7E 7F F7") < lastLogIndex(rig.dev, "fifo:80 3C 00"));
     }
     SECTION("framed: a release between a split SysEx's halves still delivers the whole SysEx") {
