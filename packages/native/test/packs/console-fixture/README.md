@@ -16,6 +16,9 @@ pack path or loads it with `loadPackNow`. A plain `cmake --build build` does not
 | `roms/` | `tone.rpfix`, `tone-battery.rpfix`, `refused.rpfix` |
 | `test/ConsoleFixture.test.cpp` | `retroplug-consolefix-test`, the core's own cases |
 
+Power-on state is deterministic: the level starts at 100 and everything else is zero, with no time and no randomness,
+so it needs no `RETROPLUG_DETERMINISTIC`.
+
 ## The ROM
 
 16 bytes: `"RPFX" 0x1A`, version (1 builds; anything else is refused), flags (bit 0 = battery), 0, then an 8-byte ASCII

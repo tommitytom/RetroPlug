@@ -73,10 +73,6 @@ public:
     rp::SramCapability* sram() override { return battery_ ? &sramCap_ : nullptr; }
     rp::RomCapability* rom() override { return &romCap_; }
 
-    std::size_t stateSnapshotSize() const override { return kStateSize; }
-    bool captureStateSnapshot(std::vector<std::uint8_t>& dst) override;
-    bool loadStateBytes(const std::vector<std::uint8_t>& bytes) override;
-
     // The live knobs.
     void setTranspose(int semitones);
     void setLevel(int percent);
@@ -90,6 +86,12 @@ public:
     bool hasBattery() const { return battery_; }
 
 private:
+    // The snapshot hooks and the build seed's restore, private as SystemBase keeps them.
+    std::size_t stateSnapshotSize() const override { return kStateSize; }
+    bool captureStateSnapshot(std::vector<std::uint8_t>& dst) override;
+    bool loadStateBytes(const std::vector<std::uint8_t>& bytes) override;
+    void encodeState(std::uint8_t* out) const;
+
     void handleMessage(const std::uint8_t* data, std::size_t size);
     void noteOn(std::uint8_t note);
     void noteOff(std::uint8_t note);

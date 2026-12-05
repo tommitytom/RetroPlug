@@ -34,4 +34,5 @@ retroplug_add_test_binary(
     NAME    retroplug-consolefix-test
     SOURCES test/ConsoleFixture.test.cpp
     LIBS    retroplug-consolefix-nodes
-            retroplug-testing-allocator)
+            retroplug-testing-allocator
+    DEFS    RP_CONSOLEFIX_ROMS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/roms")

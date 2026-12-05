@@ -13,11 +13,14 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "ConsoleFixture.hpp"
+#include "graph/CountingAllocator.hpp"
 
 namespace {
 
@@ -26,10 +29,10 @@ using namespace rp::consolefix;
 constexpr double kRate = 48000.0;
 constexpr std::uint32_t kBlock = 48000;  // one second: a whole number of cycles at every pitch these cases use
 
-std::vector<std::uint8_t> makeRom(std::uint8_t version, std::uint8_t flags, const char* title) {
-    std::vector<std::uint8_t> rom = {'R', 'P', 'F', 'X', 0x1a, version, flags, 0};
-    for (std::size_t i = 0; i < 8; ++i) rom.push_back(static_cast<std::uint8_t>(title[i]));
-    return rom;
+// A committed ROM (roms/), the bytes the live-load cases name too.
+std::vector<std::uint8_t> romFile(const char* name) {
+    std::ifstream in(std::string(RP_CONSOLEFIX_ROMS_DIR) + "/" + name, std::ios::binary);
+    return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 }
 
 struct Built {
@@ -103,22 +106,22 @@ const double kMixRms = 0.25 * std::sqrt(0.5);
 }  // namespace
 
 TEST_CASE("a version-1 ROM builds and a version-0 ROM is refused with a reason", "[consolefix]") {
-    auto good = build(makeRom(1, 0, "TONE    "));
+    auto good = build(romFile("tone.rpfix"));
     REQUIRE(good.core != nullptr);
 
-    auto refused = build(makeRom(0, 0, "REFUSED "));
+    auto refused = build(romFile("refused.rpfix"));
     REQUIRE(refused.core == nullptr);
     CHECK(refused.why.message[0] != '\0');
 
     // A ROM that is not 16 bytes, or does not carry the magic, is refused too.
     CHECK(build(std::vector<std::uint8_t>(8, 0)).core == nullptr);
-    auto bad = makeRom(1, 0, "TONE    ");
+    auto bad = romFile("tone.rpfix");
     bad[0] = 'X';
     CHECK(build(bad).core == nullptr);
 }
 
 TEST_CASE("the console is silent until a note-on, and its mix is pitch-independent", "[consolefix]") {
-    auto b = build(makeRom(1, 0, "TONE    "));
+    auto b = build(romFile("tone.rpfix"));
     REQUIRE(b.core);
     auto idle = render(*b.core, 2, 4800);
     CHECK(silent(idle[0]));
@@ -144,7 +147,7 @@ TEST_CASE("the console is silent until a note-on, and its mix is pitch-independe
 }
 
 TEST_CASE("level scales the amplitude", "[consolefix]") {
-    auto b = build(makeRom(1, 0, "TONE    "));
+    auto b = build(romFile("tone.rpfix"));
     REQUIRE(b.core);
     noteOn(*b.core, 69);
     const double full = rms(render(*b.core, 2)[0]);
@@ -154,7 +157,7 @@ TEST_CASE("level scales the amplitude", "[consolefix]") {
 }
 
 TEST_CASE("the split layout puts voice A on lane 0 and voice B on lane 2", "[consolefix]") {
-    auto b = build(makeRom(1, 0, "TONE    "), Layout::Split);
+    auto b = build(romFile("tone.rpfix"), Layout::Split);
     REQUIRE(b.core);
     const auto streams = b.core->channelLayout();
     REQUIRE(streams.size() == 2);
@@ -172,7 +175,7 @@ TEST_CASE("the split layout puts voice A on lane 0 and voice B on lane 2", "[con
     CHECK(silent(lanes[3]));
 
     // Built in mix, the layout reports one stereo stream.
-    auto mix = build(makeRom(1, 0, "TONE    "));
+    auto mix = build(romFile("tone.rpfix"));
     REQUIRE(mix.core);
     const auto one = mix.core->channelLayout();
     REQUIRE(one.size() == 1);
@@ -181,7 +184,7 @@ TEST_CASE("the split layout puts voice A on lane 0 and voice B on lane 2", "[con
 }
 
 TEST_CASE("the battery counts note-ons and keeps the last note, when the ROM has one", "[consolefix]") {
-    auto b = build(makeRom(1, 1, "TONEBATT"));
+    auto b = build(romFile("tone-battery.rpfix"));
     REQUIRE(b.core);
     REQUIRE(b.core->sram() != nullptr);
     noteOn(*b.core, 60);
@@ -195,18 +198,18 @@ TEST_CASE("the battery counts note-ons and keeps the last note, when the ROM has
     CHECK(b.core->saveSramBytes() == battery);
 
     // A battery seeds a rebuilt core.
-    auto again = build(makeRom(1, 1, "TONEBATT"), Layout::Mix, 0, battery);
+    auto again = build(romFile("tone-battery.rpfix"), Layout::Mix, 0, battery);
     REQUIRE(again.core);
     CHECK(bytesOf(*again.core, rp::MemoryType::Sram) == battery);
 
-    auto none = build(makeRom(1, 0, "TONE    "));
+    auto none = build(romFile("tone.rpfix"));
     REQUIRE(none.core);
     CHECK(none.core->sram() == nullptr);
     CHECK_FALSE(none.core->getMemory(rp::MemoryType::Sram, rp::AccessType::Read).valid());
 }
 
 TEST_CASE("the work RAM mirrors the core's state", "[consolefix]") {
-    auto b = build(makeRom(1, 0, "TONE    "));
+    auto b = build(romFile("tone.rpfix"));
     REQUIRE(b.core);
     b.tone->setTranspose(2);
     b.tone->setLevel(40);
@@ -219,7 +222,7 @@ TEST_CASE("the work RAM mirrors the core's state", "[consolefix]") {
     CHECK(ram[kRamTranspose] == 2);
     CHECK(ram[kRamLevel] == 40);
 
-    auto split = build(makeRom(1, 0, "TONE    "), Layout::Split, -3);
+    auto split = build(romFile("tone.rpfix"), Layout::Split, -3);
     REQUIRE(split.core);
     const auto splitRam = bytesOf(*split.core, rp::MemoryType::Ram);
     CHECK(splitRam[kRamLayout] == 1);
@@ -227,7 +230,7 @@ TEST_CASE("the work RAM mirrors the core's state", "[consolefix]") {
 }
 
 TEST_CASE("a message's length and count reach the RAM, whole or as raw bytes", "[consolefix]") {
-    auto b = build(makeRom(1, 0, "TONE    "));
+    auto b = build(romFile("tone.rpfix"));
     REQUIRE(b.core);
     noteOn(*b.core, 60);
     auto ram = bytesOf(*b.core, rp::MemoryType::Ram);
@@ -251,20 +254,17 @@ TEST_CASE("a message's length and count reach the RAM, whole or as raw bytes", "
 }
 
 TEST_CASE("a savestate taken mid-note renders the next block bit for bit in a fresh core", "[consolefix]") {
-    auto a = build(makeRom(1, 1, "TONEBATT"));
+    auto a = build(romFile("tone-battery.rpfix"));
     REQUIRE(a.core);
     a.tone->setTranspose(5);
     noteOn(*a.core, 64);
     render(*a.core, 2, 1234);  // a phase that is not zero
 
     const auto state = a.core->saveStateBytes();
-    REQUIRE(state.size() == a.tone->stateSnapshotSize());
+    REQUIRE(state.size() == kStateSize);
     CHECK(std::memcmp(state.data(), "RPFXST01", 8) == 0);
-    std::vector<std::uint8_t> captured;
-    REQUIRE(a.tone->captureStateSnapshot(captured));
-    CHECK(captured == state);
 
-    auto fresh = build(makeRom(1, 1, "TONEBATT"), Layout::Mix, 0, {}, state);
+    auto fresh = build(romFile("tone-battery.rpfix"), Layout::Mix, 0, {}, state);
     REQUIRE(fresh.core);
     CHECK(bytesOf(*fresh.core, rp::MemoryType::Ram) == bytesOf(*a.core, rp::MemoryType::Ram));
     CHECK(bytesOf(*fresh.core, rp::MemoryType::Sram) == bytesOf(*a.core, rp::MemoryType::Sram));
@@ -272,13 +272,43 @@ TEST_CASE("a savestate taken mid-note renders the next block bit for bit in a fr
     const auto got = render(*fresh.core, 2, 2000);
     CHECK(got == expected);
     CHECK(rms(got[0]) > 0.1);
+}
 
-    // The published snapshot carries it too, so readState is non-null.
-    CHECK(a.tone->stateSnapshotCapacity() == kStateSize);
+TEST_CASE("the published snapshot follows the core, without allocating per block", "[consolefix]") {
+    auto b = build(romFile("tone-battery.rpfix"));
+    REQUIRE(b.core);
+    render(*b.core, 2, 256);  // the first block publishes the build-time state
+    noteOn(*b.core, 69);
+    b.core->rearmStateSnapshot();  // the next block republishes, rather than after the half-second interval
+    render(*b.core, 2, 256);
+
+    std::vector<std::uint8_t> slot(b.core->stateSnapshotCapacity() + 4);
+    const std::size_t length = b.core->readStateSnapshot(slot.data(), slot.size());
+    const auto state = b.core->saveStateBytes();
+    REQUIRE(length == state.size());
+    CHECK(std::vector<std::uint8_t>(slot.begin() + 4, slot.begin() + 4 + static_cast<std::ptrdiff_t>(length)) == state);
+    CHECK(state[12] == 69);  // the note, which the build-time copy does not hold
+    CHECK(state[13] == 1);
+
+    // Steady state: blocks and the snapshot republish allocate nothing.
+    std::vector<std::vector<float>> bufs(2, std::vector<float>(256, 0.0f));
+    float* lanes[2] = {bufs[0].data(), bufs[1].data()};
+    AudioBlockInfo info{};
+    info.frames = 256;
+    info.sampleRate = kRate;
+    rp::test::beginCountingAllocations();
+    for (int i = 0; i < 400; ++i) {  // 2 seconds of audio: several republishes
+        b.core->setBlockLanes(2);
+        b.core->prepareForBlock(info);
+        b.core->finishBlock(info, lanes, 2);
+    }
+    const auto counted = rp::test::endCountingAllocations();
+    INFO("blocks: " << counted.allocations << " allocations");
+    CHECK(counted.allocations == 0);
 }
 
 TEST_CASE("the framebuffer is 160 by 144 and changes when the gate opens", "[consolefix]") {
-    auto b = build(makeRom(1, 0, "TONE    "));
+    auto b = build(romFile("tone.rpfix"));
     REQUIRE(b.core);
     FrameBufferTriple* fb = b.core->framebuffer();
     REQUIRE(fb != nullptr);
@@ -298,7 +328,7 @@ TEST_CASE("the framebuffer is 160 by 144 and changes when the gate opens", "[con
 }
 
 TEST_CASE("the ROM and battery are the memory the capabilities answer", "[consolefix]") {
-    const auto rom = makeRom(1, 1, "TONEBATT");
+    const auto rom = romFile("tone-battery.rpfix");
     auto b = build(rom);
     REQUIRE(b.core);
     CHECK(bytesOf(*b.core, rp::MemoryType::Rom) == rom);

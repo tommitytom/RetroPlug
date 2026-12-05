@@ -80,6 +80,7 @@ void ToneSystem::finishBlock(const AudioBlockInfo& info, float* const* outs, std
     }
     writeFrame();
     frames_.publish();
+    publishStateSnapshot(info.frames, sampleRate_);
 }
 
 void ToneSystem::onMidi(const ::MidiEvent* events, std::uint32_t count) {
@@ -97,6 +98,8 @@ void ToneSystem::handleMessage(const std::uint8_t* data, std::size_t size) {
     if (data == nullptr || size == 0) return;
     ram_[kRamLastSize] = static_cast<std::uint8_t>(std::min<std::size_t>(size, 255));
     ram_[kRamMessages] = static_cast<std::uint8_t>(ram_[kRamMessages] + 1);
+    // Only the first message of a run is parsed, while RAM byte 5 records the whole run's length (a staged run of
+    // several messages arrives as one).
     if (size < 3) return;
     const std::uint8_t status = data[0] & 0xf0;
     const std::uint8_t note = data[1] & 0x7f;
@@ -179,22 +182,28 @@ rp::MemoryAccessor ToneSystem::getMemory(rp::MemoryType type, rp::AccessType acc
 
 // The savestate: the magic, the phase (little endian), the note, the gate, the transpose and the level, then the
 // battery and the work RAM, in a fixed size.
-void ToneSystem::saveStateInto(rp::ByteSink out) const {
-    std::array<std::uint8_t, kStateSize> state{};
-    std::copy(kStateMagic.begin(), kStateMagic.end(), state.begin());
+void ToneSystem::encodeState(std::uint8_t* state) const {
+    std::copy(kStateMagic.begin(), kStateMagic.end(), state);
     for (std::size_t i = 0; i < 4; ++i) state[8 + i] = static_cast<std::uint8_t>((phase_ >> (8 * i)) & 0xffu);
     state[12] = note_;
     state[13] = gate_ ? 1 : 0;
     state[14] = static_cast<std::uint8_t>(transpose_);
     state[15] = level_;
-    std::copy(sram_.begin(), sram_.end(), state.begin() + 16);
-    std::copy(ram_.begin(), ram_.end(), state.begin() + 16 + static_cast<std::ptrdiff_t>(kSramSize));
+    std::copy(sram_.begin(), sram_.end(), state + 16);
+    std::copy(ram_.begin(), ram_.end(), state + 16 + kSramSize);
+}
+
+void ToneSystem::saveStateInto(rp::ByteSink out) const {
+    std::array<std::uint8_t, kStateSize> state{};
+    encodeState(state.data());
     out(state.data(), state.size());
 }
 
+// Called on the audio thread: the scratch is resized to a fixed size, so it allocates once and never again.
 bool ToneSystem::captureStateSnapshot(std::vector<std::uint8_t>& dst) {
-    dst = saveStateBytes();
-    return !dst.empty();
+    dst.resize(kStateSize);
+    encodeState(dst.data());
+    return true;
 }
 
 bool ToneSystem::loadStateBytes(const std::vector<std::uint8_t>& bytes) {
