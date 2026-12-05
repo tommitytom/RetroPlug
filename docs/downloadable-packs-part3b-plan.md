@@ -610,13 +610,14 @@ retroplug_pack_module(retroplug-consolefix-pack
   `package.json` (`test:native`, `test:native:packs`, `test:ui`, `test:ui:packs` build `retroplug-consolefix-pack`)
 - Modify: `test-native/packless/live-load-audio.test.ts`, `test-native/packless/missing-packs.test.ts`,
   `test-native/param-republish.test.ts`, `test-native/app-construct-edit.test.ts`, `test-native/stage-node-midi.test.ts`,
+  `test-native/app-empty-sav.test.ts`,
   `test-ui/packs-settings.test.ts`
 - Rename: `test-ui/audio-routing-nes.test.ts` to `test-ui/audio-routing-pins.test.ts`
 
 - [ ] **Step 1: The runners opt a file in.** In `run-native-tests.mjs`, add `CONSOLEFIX_PACK =
   join(PACKS_BUILD_ROOT, "consolefix", "1.0.0")`, the defines `__CONSOLEFIX_PACK__` and `__CONSOLEFIX_ROMS__`
   (`packages/native/test/packs/console-fixture/roms`), a "not built" check beside Mesen's, and
-  `CONSOLE_FIXTURE_FILES = new Set(["param-republish", "app-construct-edit", "stage-node-midi"])`: for those slugs
+  `CONSOLE_FIXTURE_FILES = new Set(["param-republish", "app-construct-edit", "stage-node-midi", "app-empty-sav"])`: for those slugs
   the fixture folder is appended to `RETROPLUG_PACK_PATH` (in the default mode, set to it alone rather than deleted)
   and the bundle's `__MODE_PACKS__` is `[...MODE.packs, "consolefix"]`. The two `packless/` files are NOT in the set:
   both live-load the fixture with `loadPackNow(__CONSOLEFIX_PACK__)`, so they take only the defines (and
@@ -677,6 +678,12 @@ retroplug_pack_module(retroplug-consolefix-pack
        about the third.
     5. (LSDj) stays as it is.
     Keep each case's original name where its claim is unchanged; rename where the vehicle is in the name.
+  - `app-empty-sav` (both cases; its claim: a zero-byte sibling `.sav` boots a fresh cart through add, reset, whose
+    `readSram` answers nothing, and a project load): `tone-battery.rpfix` copied to `__CONFIG_DIR__` beside a 0-byte
+    `.sav`; liveness is a note (RMS > 0.001); the project JSON is the fixture system above with that `romPath`. Not mGB:
+    its cart has no battery, yet `readSram` answers its 32 KB of RAM (found in Task 1), so it cannot take the case's
+    path. First check the fixture takes it (each step the original asserts about `readSram` holds); if it does not, stop
+    and report.
   - `stage-node-midi` (its claim: `stageNodeMidi` BYPASSES routing, a message staged at `sys-<id>` reaching that one
     system whatever the routing; read the file's header): two fixture systems through `DirectGraph`; a note staged at
     the first system's node moves its RAM [6] (message count) and leaves the second's unchanged; the 10-byte SysEx the
@@ -766,7 +773,6 @@ mGB is committed, so nothing new skips. mGB plays a note on MIDI channel 1 after
 | File | Case(s) | Rewrite |
 |---|---|---|
 | `test-native/app-cores.test.ts` | "the store picks a system's node type from the detected ROM, not the extension" | copy mGB to `__CONFIG_DIR__/lies.nes`; assert the platform FIRST (`gb`, so a mis-detect fails on that line), then the node type `rp.sameboy.gb`, then a frame published after a render. Cases 1-4 stay for now (they move in Task 11). |
-| `test-native/app-empty-sav.test.ts` | both | mGB beside a 0-byte `.sav` in `__CONFIG_DIR__`; first confirm `readSram` answers null on mGB (no battery), which keeps the case's "seed falls back to the 0-byte file" path; liveness is mGB's note (RMS > 0.001); the project JSON is `{ platform: "gb", core: "sameboy", romPath, roles: [{ kind: "sameboy" }, { kind: "mgb" }] }` (check the role kinds `addSystem` gives mGB). |
 | `test-native/capability.test.ts` | all 3 | `graph.add({ romPath: __MGB_ROM__, platform: "gb", core: "sameboy", ... })`, no `coreConfig.enableFm`; `rom.header` becomes the GB header (0x150 bytes); `rom.title` the GB header's title (read it from the ROM's bytes 0x134-0x143 in the test, rather than pinning a guess); check whether `sram.dump` on mGB (RAM, no battery) answers or refuses, and assert what the capability contract says for that case (read `src/capability.ts`); the RAM offsets must lie in SameBoy's `readRam` region (check its length). |
 | `test-native/cli-timeline.test.ts` | the one | `loadEmbedded("mgb")`, a Timeline note on channel 1 at 1800 ms (after mGB's boot), RMS > 0.001 in the window after it. The NES Timeline smoke is the Mesen repo's `test/cli/pack.test.ts`. |
 | `test-native/write-ram.test.ts` | all 5 | mGB through `DirectGraph`; read back with `readRam`. Choose offsets mGB never writes: snapshot `readRam` over a few seconds of render with a note playing and pick bytes that never change (the original's 0x1f00 would be $DF00, near a Game Boy stack); say in a comment how they were chosen. |
