@@ -31,6 +31,7 @@ project(${NAME})
 # The tree-wide compile settings, shared with the pack SDK so a pack compiles as the host does
 # (cmake/toolchain-settings.cmake).
 include("${CMAKE_SOURCE_DIR}/cmake/toolchain-settings.cmake")
+include("${CMAKE_SOURCE_DIR}/cmake/warning-flags.cmake")
 
 # Optional sanitizer instrumentation for the test binaries. Always use a
 # SEPARATE build dir (build-tsan/, build-asan/) — never the load-bearing

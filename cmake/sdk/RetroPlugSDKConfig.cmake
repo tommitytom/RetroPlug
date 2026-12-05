@@ -19,6 +19,7 @@ message(STATUS "RetroPlug SDK ${RP_SDK_PLATFORM} at RetroPlug ${RP_SDK_COMMIT} (
 # The vendored projects below may declare an older minimum; the static runtime must still reach them.
 set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
 include("${RP_SDK_ROOT}/cmake/toolchain-settings.cmake")
+include("${RP_SDK_ROOT}/cmake/warning-flags.cmake")
 
 # The halves build (tools/build-pack-halves.mjs) runs on Node with the esbuild the SDK names (its package.json), which
 # tools/fetch-sdk.sh in a pack repo installs with npm. Checked here, or Node would find whichever esbuild sits above.
@@ -38,6 +39,12 @@ set_target_properties(reflectcpp PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_EXT
 set(CATCH_INSTALL_DOCS   OFF CACHE BOOL "" FORCE)
 set(CATCH_INSTALL_EXTRAS OFF CACHE BOOL "" FORCE)
 add_subdirectory("${RP_SDK_ROOT}/deps/catch2" "${CMAKE_BINARY_DIR}/retroplug-sdk/catch2" EXCLUDE_FROM_ALL)
+
+# As RetroPlug's own configure does (packages/native/cmake/warnings.cmake): reflect-cpp is header-heavy and its
+# templates instantiate inside our translation units, so MSVC's /W4 would judge its code; SYSTEM makes it external.
+if(MSVC)
+    set_target_properties(reflectcpp PROPERTIES SYSTEM ON)
+endif()
 
 # The vendored projects are not ours to fix: quiet them as the root's retroplug_silence_dep_warnings does (GNU and Clang
 # only; nothing is guessed for MSVC).
@@ -61,5 +68,24 @@ endif()
 foreach(_rp_sdk_package node-sdk testing system n8-wire)
     retroplug_package(${_rp_sdk_package})
 endforeach()
+
+# The pack repo's targets are added after this file returns, so the warning level (cmake/warning-flags.cmake) is
+# applied when its configure ends, to what RetroPlug's own would hold to it: every package's targets (the SDK's and
+# the pack's), every pack module and every test binary.
+function(_rp_sdk_apply_warnings)
+    set(_targets)
+    get_property(_packages GLOBAL PROPERTY RP_PACKAGES)
+    foreach(_p IN LISTS _packages)
+        get_property(_t GLOBAL PROPERTY RP_PACKAGE_${_p}_TARGETS)
+        list(APPEND _targets ${_t})
+    endforeach()
+    get_property(_t GLOBAL PROPERTY RP_PACK_TARGETS)
+    list(APPEND _targets ${_t})
+    get_property(_t GLOBAL PROPERTY RP_TEST_BINARY_TARGETS)
+    list(APPEND _targets ${_t})
+    list(REMOVE_DUPLICATES _targets)
+    retroplug_strict_warnings(${_targets})
+endfunction()
+cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL _rp_sdk_apply_warnings)
 
 set(RetroPlugSDK_FOUND TRUE)

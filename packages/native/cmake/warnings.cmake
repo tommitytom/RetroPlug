@@ -15,26 +15,9 @@
 #
 # Note on /wd: MSVC rejects a SECOND /W-family flag with command-line warning D9025, which is not
 # itself /wd-able -- so an unwanted warning must be disabled by NUMBER, never by lowering the level.
-option(RETROPLUG_WERROR "Treat compiler warnings as errors in RetroPlug's own targets (MSVC)" ON)
+# The flags and their /wd list are retroplug_strict_warnings (cmake/warning-flags.cmake, which the pack SDK ships
+# too), and RETROPLUG_WERROR is its option.
 if(MSVC)
-    set(_rp_warn_flags
-        /W4
-        # Padding from an explicit alignas() is the POINT of the alignas (SpscRing pads its head and
-        # tail indices onto separate cache lines); warning about it is noise.
-        /wd4324
-        # The rest are warnings raised INSIDE dependency headers our TUs include -- not our code to
-        # change, and each is pinned to exactly one header so a new one still shows up:
-        /wd4201   # nameless struct/union      -- r8brain CDSPSincFilterGen.h
-        /wd4200   # zero-sized array in struct -- libwebsockets lws-dht.h (via txiki)
-        /wd4245   # enum -> uint32_t mismatch  -- DPF DistrhoDetails.hpp
-        /wd4206   # empty translation unit     -- DPF-generated _dpf_empty.c
-        # MSVC version-dependent: 14.44 reports this in rpcpp, 14.51 does not. CI and the dev box
-        # both run 14.51 now (windows-2025-vs2026), so this one is for anyone still on a 14.44
-        # toolchain -- and a reminder that the two versions disagree about what a warning is.
-        /wd4127)  # conditional expression is constant -- rpcpp TypedRpcServer.h
-    if(RETROPLUG_WERROR)
-        list(APPEND _rp_warn_flags /WX)
-    endif()
     set(_rp_werror_targets
         retroplug-backend retroplug-host retroplug-cli retroplug-cli-packs retroplug-sdl
         # The two host runtime libraries (cmake/packages.cmake's shell): a vendored txiki host file's compile is judged
@@ -84,14 +67,7 @@ if(MSVC)
     # is a list's name, so the list stays wherever they are made).
     get_property(_rp_bundle_objects GLOBAL PROPERTY RP_BUNDLE_OBJECTS_TARGETS)
     list(APPEND _rp_werror_targets ${_rp_bundle_objects})
-    foreach(_t IN LISTS _rp_werror_targets)
-        if(TARGET ${_t})
-            target_compile_options(${_t} PRIVATE ${_rp_warn_flags})
-            # The tree deliberately uses the portable CRT (fopen/strncpy/...) rather than the _s
-            # variants, which do not exist off Windows. C4996 on them is advice we are declining.
-            target_compile_definitions(${_t} PRIVATE _CRT_SECURE_NO_WARNINGS)
-        endif()
-    endforeach()
+    retroplug_strict_warnings(${_rp_werror_targets})
 
     # retroplug-r8brain-base is deliberately NOT on that list: its one source is vendored r8brain code (R8bBase.cpp
     # includes r8bbase.cpp), so it is built at the compiler's default level, the treatment the deps themselves get.

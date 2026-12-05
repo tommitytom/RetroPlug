@@ -22,6 +22,7 @@ file(MAKE_DIRECTORY "${OUT_DIR}")
 
 # The CMake package and the functions RetroPlug's configure uses.
 file(COPY "${REPO}/cmake/sdk/RetroPlugSDKConfig.cmake" "${REPO}/cmake/toolchain-settings.cmake"
+          "${REPO}/cmake/warning-flags.cmake"
           "${REPO}/cmake/packages.cmake" "${REPO}/cmake/packs.cmake" "${REPO}/cmake/test-binary.cmake"
           "${REPO}/cmake/pack-archive.cmake" "${REPO}/cmake/bin2c.cmake"
      DESTINATION "${OUT_DIR}/cmake")

@@ -41,6 +41,8 @@ function(retroplug_add_test_binary)
     endif()
 
     add_executable(${T_NAME} EXCLUDE_FROM_ALL ${T_SOURCES})
+    # The SDK's configure holds every test binary to the strict warning level (cmake/sdk/RetroPlugSDKConfig.cmake).
+    set_property(GLOBAL APPEND PROPERTY RP_TEST_BINARY_TARGETS ${T_NAME})
 
     if(NOT T_NO_CATCH2)
         list(APPEND T_LIBS Catch2::Catch2WithMain)
