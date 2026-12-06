@@ -236,8 +236,8 @@ folder exiting 2. It makes its archives with `pack-archive.cmake` itself, at the
 at `build/sdk/retroplug-sdk-<platform>/` and archives it beside the folder as a tarball
 ([its design](../docs/downloadable-packs-part3-design.md) section 1). The folder keeps this repo's layout, so the shared
 CMake (`packages.cmake`, `packs.cmake`, `test-binary.cmake`) and `tools/build-pack-halves.mjs` run from it unchanged.
-It holds the packages a pack compiles against (`node-sdk`, `system`, `n8-wire`, the `testing` helpers) and `tracker`'s
-TS (what `PACK_BUNDLED` reaches), the halves tool with `ts-options.js` and `depfile.js`, reflect-cpp as patched,
+It holds the packages a pack compiles against (`node-sdk`, `graph-runtime` without its `src/script` half, `system`,
+`n8-wire`, the `testing` helpers) and `tracker`'s TS (what `PACK_BUNDLED` reaches), the halves tool with `ts-options.js` and `depfile.js`, reflect-cpp as patched,
 Catch2, `bin/retroplug-cli`, the licences (`LICENSE` and `licenses/`), a `package.json` naming this build's esbuild, and
 `retroplug-sdk.json` (the commit and whether its tree was dirty, the API level, the platform, the compiler, esbuild).
 [cmake/sdk/stage-sdk.cmake](../cmake/sdk/stage-sdk.cmake) is the list, and a file a pack's build needs that it lacks
@@ -299,7 +299,11 @@ fails.
 RetroPlug's own tests ride no outside console pack: a case that needs some console, a construct-time field, a
 publishing param or an output split builds on `consolefix`, a two-voice square-wave console with a 16-byte ROM format
 of its own (`.rpfix`), a 32-byte battery, a savestate, a 16-byte RAM mirror, a framebuffer, a MIDI passthrough protocol
-half and one live, one construct-time and one publishing field. Its native half, the TS-only cart pack
+half and one live, one construct-time and one publishing field. It also carries what the shell's C++ cases need of a
+console RetroPlug owns: a channel tap (modes 0 mix, 1 split, 2 splitRef, 3 voices), one counted ingress queue that MIDI
+and raw core bytes share and the block consumes, an audible button 0, the applied gain read back, a 512 KiB state
+ceiling, a whole debug target (`ToneDebug`), a kept ROM name and a `LICENSE`, and `consolefix-heap`, the heap test's
+twin module (`packages/native/cmake/tests.cmake`). Its native half, the TS-only cart pack
 `consolefix-cart` (platform `fixture`, loaded live after `consolefix`) and the three ROMs are in
 [packages/native/test/packs/console-fixture/](../packages/native/test/packs/console-fixture/README.md), whose README
 holds the ROM format and the commands that write the committed bytes. It is not a demo and not a template for an
@@ -568,6 +572,15 @@ a replaced allocator (`retroplug-n8-test` is one: it includes `LinkRomModel.hpp`
 a target that reaches either without `RP_TEST_BINARY` (`retroplug_check_test_helpers`, beside `retroplug_check_products`),
 since the allocator would count production allocations and a library that linked it would hand it to its consumers, and
 the allocator library is `EXCLUDE_FROM_ALL` because only test binaries (built by name) need it.
+
+The package also ships the node rig, which a pack repo gets from the SDK and RetroPlug's own `NodeRig` composes.
+`retroplug-testing-node-rig` (a static library, `EXCLUDE_FROM_ALL` for the allocator's reason) is a `GraphHost` with the
+stand-ins for the engine's services a system node binds, over the packages a test registers, and with it the test
+nodes (`TestNodes.hpp`), `SystemTwin.hpp` (a core built directly and held against its graph node) and the TS settings
+oracle (`SettingsOracle.hpp`, compiled by the test binary on its own Catch2); `HeaderCheck.cpp` compiles the header-only
+two at `/W4 /WX` here, so a pack repo's build is not their first judge. A test that compares a node's render with a
+direct core also links `retroplug-testing-deterministic`, an OBJECT library (a static library would drop its unreferenced
+initialiser) that sets `RETROPLUG_DETERMINISTIC` before the first core is built, so both power on in one state.
 
 **A package's native half also builds as a pack.** `retroplug_pack(<package>)` (cmake/packs.cmake), called from the
 package's own `native/CMakeLists.txt` after its targets, makes `retroplug-<package>-pack`: a MODULE, built by name or by
@@ -1167,8 +1180,10 @@ no RetroPlug test depends on an outside console pack. `RP_TEST_WITHOUT_PACK=mese
 is the proof, by hand and in the default mode only: the runner leaves the pack out (from the files' must-load list,
 and the staged copy beside the host unread), so the files that fail are the ones that still need it. Under `--packs`
 the runner refuses it, since BlipToaster, on that mode's path, requires Mesen's NES and every file would fail. In the
-C++ tier the Catch2 binaries `retroplug-audio-test`, `retroplug-engine-graph-test`, `retroplug-packs-test` and
-`retroplug-packs-heap-test` still link or load Mesen until 3b-4 ([spec/07](07-remaining-work.md#downloadable-packs)).
+C++ tier `retroplug-audio-test` loads no Mesen (it takes the desktop package list), and the engine-graph, packs and
+heap cases that rode a NES ride `consolefix` or mGB; the Mesen-subject halves of `retroplug-engine-graph-test`,
+`retroplug-packs-test` and `retroplug-packs-heap-test` stay until the Mesen repo has them
+([spec/07](07-remaining-work.md#part-3b-4-the-c-tests-that-still-load-mesen)).
 
 Each pnpm script first builds its runner via `cmake-build.js` (mock → `tjs-cli`; native →
 `retroplug-host`; UI → `retroplug-ui-test`), so a `pnpm test*`

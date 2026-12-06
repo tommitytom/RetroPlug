@@ -202,7 +202,8 @@ plan](../docs/downloadable-packs-part3b-plan.md): the NES, SMS and GBA tests mov
 and the shell's NES-riding cases move to a Game Boy or to `consolefix`, RetroPlug's own fixture console pack), of which
 3b-1 (the SDK's new calls, the CLI's skip count and UI modules, `consolefix`, and the shell cases riding it or mGB),
 3b-2 (the single-file tests move to the Mesen repo, `retroplug-mesen-test` leaves `test:plugin`) and 3b-3 (the
-parity groups move, and the mixed groups are Game Boy groups) are built, and 3b-4 is its own item below; and
+parity groups move, and the mixed groups are Game Boy groups) are built, 3b-4a (`consolefix` grows, the shell's C++
+cases ride it, the SDK ships a node rig) is built too, and 3b-4b and 3b-4c are its own item below; and
 3c (`templates/pack/` and `retroplug-cli pack new`, the contract declarations and `retroplug.requires`, signing and
 notarizing packs, the hosts' library-validation entitlement) are next. Open from 3a: a pack repo's SDK is a workflow
 artifact, so a pin older than 90 days needs its run re-run; the SDK's packages.cmake cannot build a script half
@@ -224,74 +225,23 @@ sections 8, 12 and 13, [E1](../docs/modular-graph-phase-e1-design.md) section 10
 
 ### Part 3b-4: the C++ tests that still load Mesen
 
-No RetroPlug test is meant to depend on an outside console pack, but four Catch2 binaries still link or load Mesen:
-`retroplug-audio-test`, `retroplug-engine-graph-test`, `retroplug-packs-test` and `retroplug-packs-heap-test`. They use
-it deeply: the engine's channel-tap arming (`NesSplitRouting`, 9 of 9 cases), 43 of `SystemNode`'s 62 cases, 12 of
-`EngineGraph`'s 39, `BuildGraphGoldens`' plans, `N8Node`, `HostIo`, `StageNode`, one `ScriptPacks` case, `EngineJobs`'
-NES and SMS rows, `MesenPack` in the packs binary and the Mesen half of the heap test behind the no-heap-ownership rule.
-The cases that are about Mesen (the direct-core ones, the descriptor checks, the N8 node) move to the Mesen repo's
-`retroplug-mesen-test` (which has left `test:plugin`); the rest hold RetroPlug's own code (the engine's tap
-trailer and its re-arm, the node's staging, the plan goldens, the pack loader's heap boundary) and need a console that
-RetroPlug owns. `consolefix` is that console, and for these cases it must grow:
+3b-4a is built: the shell's C++ cases no longer need an outside console. `consolefix` grew what they ride (a channel
+tap, one counted ingress queue, an audible button, a whole debug target and `consolefix-heap`; nothing of the fixture
+remains to build), the engine binaries build it, `retroplug-audio-test` loads no Mesen, the engine-graph, packs and heap
+cases that rode a NES ride `consolefix` or mGB, `BuildGraphGoldens`' gba and sms rows became `consolefix` rows (its part
+6 rows are their own cases, `RP_TEST_MESEN_ROWS`), and the SDK's testing package ships the node rig and the determinism
+object ([spec/06](06-build-test.md#the-fixture-console-consolefix)).
 
-- a channel tap (`channelTap()` non-null) whose export mode starts at the construct-time mode (the `layout` field can
-  be it), switches live without a rebuild and allocates nothing, with the three armable modes the engine accepts
-  (1 to 3) at distinct stream counts, one of them with a count times 2 above a 4-lane host, `channelLayoutInto`
-  following the live mode, an output port per stream and `lanes()` choosing by the armed mode and the connected ports
-  (the mix wins when `mix` is connected), each mono stream on lane 2k;
-- a raw byte door (`hasCoreBytesIn()` true, `pushCoreBytes` parsing MIDI audibly, including a run of two messages
-  longer than a `MidiEvent`), and one ingress queue shared by `onMidi` and `pushCoreBytes`, consumed when the block
-  runs, where a flushing push discards everything queued ahead of it, MIDI included;
-- ingress counters (`inputAccepted()`, `inputDropped()`) and queues sized at activation from `InputCapacity.hpp`, so a
-  block's staging allocates nothing;
-- an audible `pressButton`, applied in the block; and, optionally, MIDI applied at its frame inside the block;
-- the applied gain readable back (a RAM byte or an accessor), beside the transpose and level it already mirrors;
-- a public header (the config struct `kBuild` reads, the build function, ideally the core class), so a C++ case builds a
-  direct twin and reads state without RTTI on a pack type;
-- test plumbing: `GraphDocs.hpp` maps `rp.consolefix.tone` to `tone.rpfix` (a ROM-path define) and gains a split
-  document, `NodeRig` registers the fixture's node package, every Engine-based case adds it (the fixture is in no
-  product), the four binaries link its node library, and the settings oracle's TS list gains the fixture's if a knob
-  case is written;
-- a state snapshot ceiling above a Game Boy's and above the live state (a variable-size state under a fixed ceiling),
-  captured without allocating;
-- for the heap test, a `debugTarget()` implementing every `IDebugTarget` member through its sink with heap-sized
-  payloads (`loadLabels` reading a small committed labels file, `symbolAddress`, `cpuRegistersInto`,
-  `getProgramCounter`, `drainCoreBytesInto`, `runUntilBreak` and the `step*` calls returning `BreakInfo`), a build
-  that keeps a long `romName`, and a second module `consolefix-heap` (a `retroplug_pack_module` over the static twin
-  and `PackHeap.cpp` with the heap exports, its own manifest, the gcc static-runtime link options, none on macOS);
-- a `LICENSE` passed to `retroplug_pack_module` if the licence-staging check stays on the fixture; and
-- a re-rate that equals a build at that rate (`onSampleRateChanged` recomputes the phase increment as a build would).
-  Optionally, the core records the lane count `setBlockLanes` gave it, for the case that the node tells the core which
-  ring it drains.
-
-The cases already rely on two properties the fixture has: a ROM its gate refuses (`refused.rpfix`) and a RAM size
-unlike a Game Boy's.
-
-Decisions this leaves, for the milestone's own plan:
-
-- **Where the node-level Mesen cases run.** About 25 `SystemNode` cases compare a Mesen node's render against a direct
-  core bit for bit through `NodeRig` (GraphHost, the audio-out node, the test feed and probe nodes, a `HostSystems`
-  stand-in), and the CLI SDK ships no node host. Options: a node rig in the SDK's testing package; a small C-ABI node
-  driver in the Mesen repo; or TS cases on `DirectGraph`, which cannot compare against a directly built core and so
-  relax the case.
-- **Where the tap lives.** The engine's tap trailer, its validation and the re-arm through a script-pack reload are
-  RetroPlug's code, held today only on a NES, and the fixture's first design had no tap. Either `consolefix` grows one
-  (above), or a test-only console with a tap lives inside the binary, as `EngineGraph.test.cpp`'s `FixtureConsole` does
-  (C++ only, no pack).
-- **`BuildGraphGoldens`.** Its non-part-6 rows re-record on Game Boy and fixture documents; its 14 part 6 role rows
-  (risa, smsggdj and the like) stay on Mesen until part 6, or are skipped in the C++ check, which keeps the engine-graph
-  binary registering Mesen; and its cart rows, which `buildGraph` places only beside platform `nes`, need a decision.
-- **`EngineJobs`' NES and SMS render rows**, which guard Mesen's process-wide and thread-local state across renders on
-  a reused worker thread: the SDK has no in-process multi-render, so they either get one or are dropped with a line
-  here.
-- **The heap test's debug coverage.** Growing the fixture to cross every debug service (above) keeps it; without that,
-  only the static header scan holds the debug services' boundary once `mesen-heap` goes.
-- **The `SystemNode` frame-hash goldens**, exact constants checked on every platform, unlike the parity goldens'
-  Linux-only rule: whether that stays or is aligned where they move.
-
-Nothing in 3b-1 to 3b-3 may make `consolefix` harder to grow this way. ([The part 3b
-plan](../docs/downloadable-packs-part3b-plan.md), [the part 3 design](../docs/downloadable-packs-part3-design.md)
-section 4.)
+What remains: in 3b-4b the Mesen-subject halves of `retroplug-engine-graph-test`, `retroplug-packs-test` and
+`retroplug-packs-heap-test` (the direct-core cases, the descriptor checks, the N8 node, `MesenPack`'s licence case,
+`EngineJobs`' NES and SMS render rows) move to the Mesen repo's `retroplug-mesen-test`, the node-level ones on the
+SDK's node rig; in 3b-4c they are deleted here with `mesen-heap`, the product table moves to a binary of its own
+(`retroplug-products-test`), and `BuildGraphGoldens`' part 6 rows (every NES row carries an N8 cart, 14 also a part
+6 role) go to `retroplug-part6-goldens-test`, the one binary here that runs a Mesen core until part 6.
+Decisions the plan made: the node-level cases run on the SDK's node rig; the tap lives in `consolefix`; the goldens'
+non-part-6 rows ride `consolefix`; the render rows that guard Mesen's process-wide state go with the Mesen cases.
+([The part 3b plan](../docs/downloadable-packs-part3b-plan.md), [3b-4's](../docs/downloadable-packs-part3b4-plan.md),
+[the part 3 design](../docs/downloadable-packs-part3-design.md) section 4.)
 
 ### The Node addon loads no pack
 
