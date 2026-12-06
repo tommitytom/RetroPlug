@@ -3,7 +3,7 @@
 // re-arm rides the swap, a refused document leaves the running plan as it was, and a system node builds its core from
 // the ROM resource its settings name and gives it back at reclaim; a system node's settings carry its core's knobs
 // beside the system it names (docs/modular-graph-phase-c2-design.md section 4); and Engine::setParam reaches a param of
-// the running plan at the next block, a system node's gain and a NES's expansion volume among them, over the RPC as TS
+// the running plan at the next block, a system node's gain and a console's level among them, over the RPC as TS
 // calls it; and the engine's registration of both DSP packages is planned rather than assumed, by one document naming
 // every `rp.dsp` type (a refused package only prints a line). Driven on a quiescent Engine, so every plan applies as it
 // is published, except where a test owns the drain itself.
@@ -26,6 +26,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <quickjs.h>
 
+#include "ConsoleFixture.hpp"
 #include "GraphDocs.hpp"
 #include "NodeRig.hpp"
 #include "TestDevices.hpp"
@@ -44,8 +45,6 @@
 #include "system/SystemBuild.hpp"
 #include "system/SystemNode.hpp"
 #include "system/mesen/MesenBackend.hpp"
-#include "system/mesen/MesenNesConfig.hpp"
-#include "system/mesen/MesenNesSystem.hpp"
 #include "system/sameboy/SameBoyBackend.hpp"
 #include "system/sameboy/SameBoyConfig.hpp"
 #include "system/sameboy/SameBoySystem.hpp"
@@ -89,6 +88,7 @@ Engine::GraphRequest arming(Engine::GraphRequest r, SystemId id, std::uint32_t m
 
 const char* const kGb = rp::host::test::kGbType;
 const char* const kNes = rp::host::test::kNesType;
+const char* const kFixture = rp::host::test::kFixtureType;
 
 }  // namespace
 
@@ -149,10 +149,10 @@ TEST_CASE("a refused document leaves the running plan and its cores alone", "[en
     REQUIRE(e.setGraph(request(e, roms, {{1, kGb}})).ok);
     SystemBase* const running = e.findSystem(1);
     REQUIRE(running != nullptr);
-    // The refused document reuses sys-1 (same ROM resource) and places two more: sys-2 builds, and sys-3 is handed the
-    // NES fixture under a Game Boy node, so its activation refuses the plan after sys-2's core exists. The refusal's
-    // unwind is what has to leave the running plan alone.
-    const std::uint32_t nesRom = e.putResource("rom", readFile(RP_BLIPTOASTER_ROM_PATH));
+    // The refused document reuses sys-1 (same ROM resource) and places two more: sys-2 builds, and sys-3 is handed a
+    // file that is no Game Boy ROM (the fixture console's) under a Game Boy node, so its activation refuses the plan
+    // after sys-2's core exists. The refusal's unwind is what has to leave the running plan alone.
+    const std::uint32_t nesRom = e.putResource("rom", readFile(RP_CONSOLEFIX_ROM_PATH));
     const auto refused = e.setGraph(request(e, roms, {{1, kGb}, {2, kGb}, {3, kGb, nesRom}}));
     CHECK_FALSE(refused.ok);
     REQUIRE(refused.errors.size() == 1);
@@ -169,8 +169,9 @@ TEST_CASE("a refused document leaves the running plan and its cores alone", "[en
 
 TEST_CASE("the tap re-arm rides the swap: restore, then arm", "[engine-graph][b2]") {
     Engine e(kRate);
+    rp::host::test::addFixture(e);
     rp::host::test::Roms roms;
-    auto systems = std::vector<DocSystem>{{1, kNes}};
+    auto systems = std::vector<DocSystem>{{1, kFixture}};
     withRoms(e, systems, roms);
     auto nesRequest = [&](std::uint32_t channels = 2) {
         return rp::host::test::graphRequest(rp::host::test::stereoDocument(systems, channels), {1});
@@ -298,20 +299,73 @@ TEST_CASE("a core re-rated to 44.1 kHz renders what one built at 44.1 kHz render
     CHECK(nesLane);
 }
 
+TEST_CASE("a core re-rated to 44.1 kHz renders what one built at 44.1 kHz renders, beside the fixture console",
+          "[engine-graph][c4]") {
+    // The same startup order as the case above, held on a Game Boy and the fixture console: one run built at 44.1 kHz
+    // and one built at 48 kHz and re-rated before its first block, the same document and note, and the two streams
+    // identical sample for sample. The fixture sounds from the note it is sent, so each system's own lanes carry
+    // sound and a console that went silent after a re-rate cannot pass as equal to itself.
+    constexpr std::size_t kLane = 1024;  // one system's samples per block
+    constexpr int         kOut = 4;      // the perSystem shape: slot 0 (the GB) on 0/1, slot 1 (the fixture) on 2/3
+    constexpr int         kSend = 100;
+    constexpr int         kBlocks = 200;
+    auto renderAt = [](bool fromDefault) {
+        Engine e(fromDefault ? kRate : 44100.0);
+        rp::host::test::addFixture(e);
+        rp::host::test::Roms roms;
+        REQUIRE(e.setGraph(perSystemRequest(e, roms, {{1, kGb}, {2, kFixture}})).ok);
+        if (fromDefault) e.setSampleRate(44100.0);  // AudioHost's prepare, after the device obtained 44100
+        SystemBase* const fixture = e.findSystem(2);
+        REQUIRE(fixture != nullptr);
+        MidiEvent note;
+        note.frame = 0;
+        note.size = 3;
+        note.data[0] = 0x90;
+        note.data[1] = 60;
+        note.data[2] = 100;
+        std::vector<float> lanes(kOut * kLane);
+        float*             outs[kOut] = {&lanes[0], &lanes[kLane], &lanes[2 * kLane], &lanes[3 * kLane]};
+        std::vector<float> stream;
+        for (int block = 0; block < kBlocks; ++block) {
+            if (block == kSend) fixture->onMidi(&note, 1);
+            std::fill(lanes.begin(), lanes.end(), 0.0f);
+            e.processBlock(static_cast<std::uint32_t>(kLane), outs, kOut);
+            REQUIRE(e.faultCount() == 0);
+            stream.insert(stream.end(), lanes.begin(), lanes.end());
+        }
+        return stream;
+    };
+    const std::vector<float> fresh = renderAt(false);
+    const std::vector<float> rerated = renderAt(true);
+    REQUIRE(fresh.size() == rerated.size());
+    CHECK(fresh == rerated);
+    // Each system's own lanes are not silence: the mix's non-silence would let a silent fixture pass.
+    const auto sounds = [](const float* from, const float* to) {
+        return std::any_of(from, to, [](float v) { return v != 0.0f; });
+    };
+    bool gbLane = false, fixtureLane = false;
+    for (std::size_t at = 0; at + kOut * kLane <= fresh.size(); at += kOut * kLane) {
+        gbLane = gbLane || sounds(fresh.data() + at, fresh.data() + at + 2 * kLane);
+        fixtureLane = fixtureLane || sounds(fresh.data() + at + 2 * kLane, fresh.data() + at + kOut * kLane);
+    }
+    CHECK(gbLane);
+    CHECK(fixtureLane);
+}
+
 TEST_CASE("bad tap requests are refused", "[engine-graph][b2]") {
     Engine e(kRate);
     rp::host::test::Roms roms;
-    auto systems = std::vector<DocSystem>{{1, kNes}};
+    auto systems = std::vector<DocSystem>{{1, kGb}};
     withRoms(e, systems, roms);
-    const auto nesRequest = [&] { return rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1}); };
+    const auto gbRequest = [&] { return rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1}); };
     // 257 is mode 1 once narrowed to the command's byte.
     for (const std::uint32_t mode : {0u, 4u, 7u, 257u}) {
-        const auto result = e.setGraph(arming(nesRequest(), 1, mode));
+        const auto result = e.setGraph(arming(gbRequest(), 1, mode));
         CHECK_FALSE(result.ok);
         REQUIRE(result.errors.size() == 1);
         CHECK(result.errors[0].code == "tap");
     }
-    CHECK(e.setGraph(arming(nesRequest(), 2, 1)).errors.at(0).code == "tap");  // not in the slots
+    CHECK(e.setGraph(arming(gbRequest(), 2, 1)).errors.at(0).code == "tap");  // not in the slots
     CHECK(e.systemCount() == 0);
     CHECK_FALSE(e.coreLive(1));
 }
@@ -523,24 +577,31 @@ const char* const kLevelPack = R"JS(
 TEST_CASE("a system node's settings carry its knobs beside its system, and the engine places it",
           "[engine-graph][settings]") {
     Engine e(kRate);
+    rp::host::test::addFixture(e);
     rp::host::test::Roms roms;
     auto r = request(e, roms, {{1, kGb, 0, R"("highpass":"off","serialOutCapture":"listen")"},
-                         {2, kNes, 0, R"("removeSpriteLimit":true)"}});
+                         {2, kFixture, 0, R"("transpose":3)"}});
     REQUIRE(e.setGraph(r).ok);
     // Given as the nodes took their cores, before a block.
     const auto* gb = dynamic_cast<const SameBoySystem*>(e.findSystem(1));
-    const auto* nes = dynamic_cast<const MesenNesSystem*>(e.findSystem(2));
+    SystemBase* const fixture = e.findSystem(2);
     REQUIRE(gb);
-    REQUIRE(nes);
+    REQUIRE(fixture);
+    // The fixture's work RAM holds the transpose its core applied, as byte 3.
+    const auto transpose = [&] {
+        const auto ram = fixture->getMemory(rp::MemoryType::Ram, rp::AccessType::ReadWrite);
+        REQUIRE(ram.valid());
+        return static_cast<int>(static_cast<std::int8_t>(ram.data()[3]));
+    };
     CHECK(gb->config_.highpass == SameBoyHighpass::Off);
     CHECK(gb->serialOutCapture() == SerialOutCapture::Listen);
-    CHECK(nes->config().removeSpriteLimit);
+    CHECK(transpose() == 3);
 
     // Settings a node refuses refuse the document: the running plan keeps its knobs, and the core a new node would have
     // built is never built. The refused document names the two placed systems again (their ROM resources are unchanged,
     // so their nodes are reused) and moves a knob of sys-1's, which must not land.
     const auto refused = e.setGraph(request(e, roms, {{1, kGb, 0, R"("highpass":"removeDcOffset")"},
-                                               {2, kNes, 0, R"("removeSpriteLimit":true)"},
+                                               {2, kFixture, 0, R"("transpose":3)"},
                                                {3, kGb, 0, R"("model":"cgb-c")"}}));
     CHECK_FALSE(refused.ok);
     REQUIRE(refused.errors.size() == 1);
@@ -549,14 +610,14 @@ TEST_CASE("a system node's settings carry its knobs beside its system, and the e
     CHECK_FALSE(e.coreLive(3));
     CHECK(e.systemCount() == 2);
     CHECK(e.findSystem(1) == static_cast<const SystemBase*>(gb));   // reused, and the same core
-    CHECK(e.findSystem(2) == static_cast<const SystemBase*>(nes));
+    CHECK(e.findSystem(2) == fixture);
     // A block runs the plan still published, whose knobs are untouched: the refused change is not among them.
     std::vector<float> left(256), right(256);
     float* outs[2] = {left.data(), right.data()};
     e.processBlock(256, outs, 2);
     CHECK(gb->config_.highpass == SameBoyHighpass::Off);
     CHECK(gb->serialOutCapture() == SerialOutCapture::Listen);
-    CHECK(nes->config().removeSpriteLimit);
+    CHECK(transpose() == 3);
 }
 
 TEST_CASE("a setting lands at the node's next prepare, after a host command sent behind its plan",
@@ -647,17 +708,24 @@ TEST_CASE("Engine::setParam reaches a param of the running plan at the next bloc
     CHECK(block() == std::pair{-1.0f, -1.0f});
 }
 
-TEST_CASE("Engine::setParam sets a system node's gain and a NES's expansion volume at the next block, clamped",
+TEST_CASE("Engine::setParam sets a system node's gain and a console's level at the next block, clamped",
           "[engine-graph][settings][params]") {
     Engine e(kRate);
+    rp::host::test::addFixture(e);
     rp::host::test::Roms roms;
-    auto systems = std::vector<DocSystem>{{1, kGb}, {2, kNes}};
+    auto systems = std::vector<DocSystem>{{1, kGb}, {2, kFixture}};
     withRoms(e, systems, roms);
     REQUIRE(e.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1, 2})).ok);
     const auto* gb = dynamic_cast<const SameBoySystem*>(e.findSystem(1));
-    const auto* nes = dynamic_cast<const MesenNesSystem*>(e.findSystem(2));
+    const auto* fixture = dynamic_cast<const rp::consolefix::ToneSystem*>(e.findSystem(2));
     REQUIRE(gb);
-    REQUIRE(nes);
+    REQUIRE(fixture);
+    // The level the fixture's core applied is its work RAM's byte 4.
+    const auto level = [&] {
+        const auto ram = e.findSystem(2)->getMemory(rp::MemoryType::Ram, rp::AccessType::ReadWrite);
+        REQUIRE(ram.valid());
+        return static_cast<int>(ram.data()[4]);
+    };
     std::vector<float> l(256), r(256);
     const auto block = [&] {
         float* outs[2] = {l.data(), r.data()};
@@ -665,16 +733,16 @@ TEST_CASE("Engine::setParam sets a system node's gain and a NES's expansion volu
     };
     block();
     CHECK(gb->config_.gainDb == 0.0f);
-    CHECK(nes->config().expansionVolume == 100);
+    CHECK(level() == 100);
     CHECK(e.setParam("sys-1", "gain", -6.0));
-    CHECK(e.setParam("sys-2", "expansionVolume", 40.0));
+    CHECK(e.setParam("sys-2", "level", 40.0));
     CHECK(e.setParam("sys-2", "gain", 30.0));  // clamped to +12
     CHECK(gb->config_.gainDb == 0.0f);         // at the next block, not before
     block();
     CHECK(gb->config_.gainDb == -6.0f);
-    CHECK(nes->config().expansionVolume == 40);
-    CHECK(nes->config().gainDb == 12.0f);
-    CHECK_FALSE(e.setParam("sys-1", "expansionVolume", 40.0));  // a NES's alone
+    CHECK(level() == 40);
+    CHECK(fixture->gainDb() == 12.0f);
+    CHECK_FALSE(e.setParam("sys-1", "level", 40.0));  // a console's alone: a Game Boy has none
     // A document carrying a value moves it; one dropping the param keeps the live value.
     systems[0].params = R"("gain":-20)";
     REQUIRE(e.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1, 2})).ok);
@@ -684,7 +752,7 @@ TEST_CASE("Engine::setParam sets a system node's gain and a NES's expansion volu
     REQUIRE(e.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1, 2})).ok);
     block();
     CHECK(gb->config_.gainDb == -20.0f);
-    CHECK(nes->config().expansionVolume == 40);
+    CHECK(level() == 40);
 }
 
 TEST_CASE("setParam over the RPC layer takes the node, the param and the value as realBackend sends them", "[engine-graph][params]") {
@@ -698,13 +766,14 @@ TEST_CASE("setParam over the RPC layer takes the node, the param and the value a
     } js;  // first, so it outlives the server holding its context
 
     Engine           e(kRate);
+    rp::host::test::addFixture(e);
     rp::host::test::Roms roms;
     QueuedInvoker    invoker(e);
     EngineRpcService rpc(e, invoker);
     rpcpp::QuickJSTransport                                   transport(js.ctx, [](JSContext*, JSValue) {});
     rpcpp::TypedRpcServer<rpcpp::Empty, rpcpp::QuickJSCodec> server(transport, rpcpp::QuickJSCodec{js.ctx});
     registerEmulatorRpc(server, rpc);
-    REQUIRE(e.setGraph(request(e, roms, {{1, kGb}, {2, kNes}})).ok);
+    REQUIRE(e.setGraph(request(e, roms, {{1, kGb}, {2, kFixture}})).ok);
 
     // The call createEmulatorClient makes: true when the engine took it.
     const auto setParam = [&](const std::string& params) {
@@ -723,18 +792,20 @@ TEST_CASE("setParam over the RPC layer takes the node, the param and the value a
     };
     CHECK(setParam("'sys-1', 'gain', -6.5"));
     // An integer: a whole-percent param, decoded to the double the engine takes rather than refused.
-    CHECK(setParam("'sys-2', 'expansionVolume', 40"));
+    CHECK(setParam("'sys-2', 'level', 40"));
     CHECK_FALSE(setParam("'sys-1', 'nope', 0"));
     CHECK_FALSE(setParam("'sys-9', 'gain', 0"));
     std::vector<float> l(256), r(256);
     float* outs[2] = {l.data(), r.data()};
     e.processBlock(256, outs, 2);
     const auto* gb = dynamic_cast<const SameBoySystem*>(e.findSystem(1));
-    const auto* nes = dynamic_cast<const MesenNesSystem*>(e.findSystem(2));
+    SystemBase* const fixture = e.findSystem(2);
     REQUIRE(gb);
-    REQUIRE(nes);
+    REQUIRE(fixture);
     CHECK(gb->config_.gainDb == -6.5f);
-    CHECK(nes->config().expansionVolume == 40);
+    const auto ram = fixture->getMemory(rp::MemoryType::Ram, rp::AccessType::ReadWrite);
+    REQUIRE(ram.valid());
+    CHECK(ram.data()[4] == 40);  // the level, as the core applied it
 }
 
 TEST_CASE("putResource and releaseResource over the RPC layer", "[engine-graph][resource]") {
@@ -813,14 +884,15 @@ TEST_CASE("putResource and releaseResource over the RPC layer", "[engine-graph][
     CHECK(payload->data[2] == 3);
     CHECK(e.resourcePinCount(byBytes.id) == 0);
 
-    // A path: native reads the file, so a battery or a 32 MB ROM never crosses the bridge. The SMS tracker's `.sav` is
-    // a real battery the tree already carries.
-    const Answer byPath = put(std::string("{type: 'sram', path: '") + RP_SMS_SAV_PATH + "'}");
+    // A path: native reads the file, so a battery or a 32 MB ROM never crosses the bridge. The file is opaque bytes to
+    // the engine: the fixture console's battery ROM is one the tree already carries.
+    const std::string batteryPath = std::string(RP_CONSOLEFIX_ROMS_DIR) + "/tone-battery.rpfix";
+    const Answer byPath = put(std::string("{type: 'sram', path: '") + batteryPath + "'}");
     REQUIRE(byPath.error.empty());
     const rp_resource* sram = e.resource(byPath.id);
     REQUIRE(sram);
     CHECK(std::string(sram->type) == "sram");
-    CHECK(static_cast<const rp_bytes*>(sram->payload)->size == std::filesystem::file_size(RP_SMS_SAV_PATH));
+    CHECK(static_cast<const rp_bytes*>(sram->payload)->size == std::filesystem::file_size(batteryPath));
 
     // An embedded ROM, by its marker: the product's table holds the bytes the mgb package's manifest embeds, so the
     // resource a document's `embedded: "mgb"` makes is the ROM's file, byte for byte.
@@ -1293,8 +1365,9 @@ TEST_CASE("a type that builds a core but declares no category is refused, naming
 TEST_CASE("a build that fails refuses the document and leaves the running plan, the pins and the slots as they were",
           "[engine-graph][b2][systems]") {
     Engine e(kRate);
+    rp::host::test::addFixture(e);
     const std::uint32_t mgbRom = e.putResource("rom", readFile(RP_MGB_ROM_PATH));
-    const std::uint32_t nesRom = e.putResource("rom", readFile(RP_BLIPTOASTER_ROM_PATH));
+    const std::uint32_t nesRom = e.putResource("rom", readFile(RP_CONSOLEFIX_ROM_PATH));
     REQUIRE(mgbRom != 0);
     REQUIRE(nesRom != 0);
     REQUIRE(e.setGraph(builtRequest(builtDoc(1, rp::host::test::kGbType, mgbRom), {1})).ok);
@@ -1308,16 +1381,17 @@ TEST_CASE("a build that fails refuses the document and leaves the running plan, 
         CHECK(e.resourcePinCount(nesRom) == 0);  // pinned at create, dropped as the refused plan unwinds
     }
     SECTION("an id a live core still holds") {
-        // A NES under the Game Boy's id is a different node, so it is a fresh instance that builds: the id the older
-        // instance still holds refuses the build rather than sharing the core. The refused core is a NES, a quarter of
-        // the Game Boy's work RAM, so a slot answered by the wrong core changes the size the registry publishes.
-        const std::uint32_t otherRom = e.putResource("rom", readFile(RP_BLIPTOASTER_ROM_PATH));
+        // The fixture console under the Game Boy's id is a different node, so it is a fresh instance that builds: the
+        // id the older instance still holds refuses the build rather than sharing the core. The refused core is the
+        // fixture's, whose 16-byte work RAM is far below the Game Boy's, so a slot answered by the wrong core changes
+        // the size the registry publishes.
+        const std::uint32_t otherRom = e.putResource("rom", readFile(RP_CONSOLEFIX_ROM_PATH));
         const std::uint32_t ram = e.ramSize(1);
         REQUIRE(ram > 0);
-        const auto r = e.setGraph(builtRequest(builtDoc(1, rp::host::test::kNesType, otherRom), {1}));
+        const auto r = e.setGraph(builtRequest(builtDoc(1, rp::host::test::kFixtureType, otherRom), {1}));
         CHECK_FALSE(r.ok);
         CHECK(refusal(r) == "sys-1: activate-failed: system 1 is live");
-        CHECK(e.ramSize(1) == ram);  // the live core's slot, not one a released second claim freed for a NES
+        CHECK(e.ramSize(1) == ram);  // the live core's slot, not one a released second claim freed for the fixture
         CHECK(e.resourcePinCount(otherRom) == 0);
     }
     SECTION("two nodes naming one system") {
@@ -1376,27 +1450,26 @@ TEST_CASE("a full snapshot pool refuses the build, and the core it built is drop
 TEST_CASE("a construct-time field is applied by building a new core, which an id an older one holds refuses",
           "[engine-graph][b2][systems]") {
     Engine e(kRate);
-    const std::uint32_t rom = e.putResource("rom", readFile(RP_BLIPTOASTER_ROM_PATH));
-    REQUIRE(e.setGraph(builtRequest(builtDoc(1, rp::host::test::kNesType, rom, R"("channelExportMode":"mix")"), {1})).ok);
-    auto* first = dynamic_cast<MesenNesSystem*>(e.findSystem(1));
+    rp::host::test::addFixture(e);
+    const std::uint32_t rom = e.putResource("rom", readFile(RP_CONSOLEFIX_ROM_PATH));
+    const char* const fixture = rp::host::test::kFixtureType;
+    REQUIRE(e.setGraph(builtRequest(builtDoc(1, fixture, rom, R"("layout":"mix")"), {1})).ok);
+    auto* first = dynamic_cast<rp::consolefix::ToneSystem*>(e.findSystem(1));
     REQUIRE(first != nullptr);
-    CHECK(first->config().channelExportMode == 0);
+    CHECK(first->exportMode() == 0);
     const std::size_t cores = e.liveSystemCount(), slots = e.registry().liveCount();
 
     // The same id: the older instance still holds it, so the build refuses rather than sharing the core.
-    const auto sameId = e.setGraph(
-        builtRequest(builtDoc(1, rp::host::test::kNesType, rom, R"("channelExportMode":"individualMono")"), {1}));
+    const auto sameId = e.setGraph(builtRequest(builtDoc(1, fixture, rom, R"("layout":"voices")"), {1}));
     CHECK(refusal(sameId) == "sys-1: activate-failed: system 1 is live");
     CHECK(e.findSystem(1) == first);  // the running plan still runs the same core
-    CHECK(first->config().channelExportMode == 0);
+    CHECK(first->exportMode() == 0);
 
     // A new id, as TS rebuilds: the new core is built with the new field.
-    REQUIRE(e.setGraph(
-                builtRequest(builtDoc(2, rp::host::test::kNesType, rom, R"("channelExportMode":"individualMono")"), {2}))
-                .ok);
-    auto* second = dynamic_cast<MesenNesSystem*>(e.findSystem(2));
+    REQUIRE(e.setGraph(builtRequest(builtDoc(2, fixture, rom, R"("layout":"voices")"), {2})).ok);
+    auto* second = dynamic_cast<rp::consolefix::ToneSystem*>(e.findSystem(2));
     REQUIRE(second != nullptr);
-    CHECK(second->config().channelExportMode == 3);
+    CHECK(second->exportMode() == 3);
     // Quiescent, so publishing the new plan freed the old one with it: one core and one slot, as before the rebuild,
     // and the ROM pinned once (the new plan's node, and only it).
     CHECK(e.liveSystemCount() == cores);
@@ -1409,14 +1482,14 @@ TEST_CASE("a refused plan destroys the core its earlier node built, down to the 
           "[engine-graph][b2][systems]") {
     Engine e(kRate);
     const std::uint32_t mgbRom = e.putResource("rom", readFile(RP_MGB_ROM_PATH));
-    const std::uint32_t nesRom = e.putResource("rom", readFile(RP_BLIPTOASTER_ROM_PATH));
+    const std::uint32_t nesRom = e.putResource("rom", readFile(RP_CONSOLEFIX_ROM_PATH));
     REQUIRE(mgbRom != 0);
     REQUIRE(nesRom != 0);
     const std::size_t cores = e.liveSystemCount(), slots = e.registry().liveCount();
 
-    // sys-1 builds a real core first, claimed and in the plan's table; sys-2 then finds NES bytes under a Game Boy node,
-    // so the plan is refused while sys-1's core is built. The unwind destroys it (the design's section 5 cleanup), which
-    // is the only place destroySystem runs before a published plan owns the core.
+    // sys-1 builds a real core first, claimed and in the plan's table; sys-2 then finds bytes that are no Game Boy ROM
+    // under a Game Boy node, so the plan is refused while sys-1's core is built. The unwind destroys it (the design's
+    // section 5 cleanup), which is the only place destroySystem runs before a published plan owns the core.
     const std::string document =
         R"({"nodes":[{"id":"sys-1","type":"rp.sameboy.gb","settings":{"system":1,"rom":"res:)" +
         std::to_string(mgbRom) + R"("}},{"id":"sys-2","type":"rp.sameboy.gb","settings":{"system":2,"rom":"res:)" +
@@ -1603,10 +1676,10 @@ TEST_CASE("a larger core joins and leaves beside a running Game Boy while the au
           "[engine-graph][b2][systems][sanitizer]") {
     // The snapshot registry's claim runs on the control thread, inside the setGraph that builds a core, while the
     // audio thread runs the old plan and republishes each of its systems' state. A claim may touch nothing that
-    // publish reads or writes. A GBA's state ceiling is larger than a Game Boy's (its model-switch headroom included),
-    // so its claim is the largest a round's fresh registry has seen: the one that would grow a buffer the publishes
-    // shared. Blocks of half a second make every block a state publish, so the block in flight while the GBA is
-    // claimed publishes the Game Boy's state after the claim and before the new plan is adopted.
+    // publish reads or writes. The fixture console's state ceiling (512 KiB) is larger than a Game Boy's, so its
+    // claim is the largest a round's fresh registry has seen: the one that would grow a buffer the publishes shared.
+    // Blocks of half a second make every block a state publish, so the block in flight while the fixture is claimed
+    // publishes the Game Boy's state after the claim and before the new plan is adopted.
     //
     // This is the whole path, the join and the leave beside a publishing plan and the running core's state reading
     // whole after both: a smoke run of it, not the case that catches a claim touching the publish's memory. Against a
@@ -1614,16 +1687,17 @@ TEST_CASE("a larger core joins and leaves beside a running Game Boy while the au
     // three under the address sanitizer (why is open: spec/07's "Threaded engine cases are smoke runs"), while ad hoc
     // runs at 256-frame blocks did catch the block thread writing through a stale pointer. The next case drives the
     // registry alone and fails on it.
-    const char* const kGba = "rp.mesen.gba";
     {
         Engine quiet(kRate);
+        rp::host::test::addFixture(quiet);
         rp::host::test::Roms roms;
-        REQUIRE(quiet.setGraph(request(quiet, roms, {{1, kGb}, {2, kGba}})).ok);
+        REQUIRE(quiet.setGraph(request(quiet, roms, {{1, kGb}, {2, kFixture}})).ok);
         REQUIRE(quiet.findSystem(2)->stateSnapshotCapacity() > quiet.findSystem(1)->stateSnapshotCapacity());
     }
     constexpr std::uint32_t kFrames = static_cast<std::uint32_t>(kRate / 2);  // the registry's publish interval
     for (int round = 0; round < 4; ++round) {
         Engine e(kRate);
+        rp::host::test::addFixture(e);
         e.setMaxBlockFrames(kFrames);
         rp::host::test::Roms roms;
         REQUIRE(e.setGraph(request(e, roms, {{1, kGb}})).ok);
@@ -1645,7 +1719,7 @@ TEST_CASE("a larger core joins and leaves beside a running Game Boy while the au
             while (blocks.load(std::memory_order_relaxed) < seen + n) std::this_thread::yield();
         };
         waitBlocks(2);
-        REQUIRE(e.setGraph(request(e, roms, {{1, kGb}, {2, kGba}})).ok);
+        REQUIRE(e.setGraph(request(e, roms, {{1, kGb}, {2, kFixture}})).ok);
         CHECK(e.coreLive(2));
         waitBlocks(2);
         REQUIRE(e.setGraph(request(e, roms, {{1, kGb}})).ok);

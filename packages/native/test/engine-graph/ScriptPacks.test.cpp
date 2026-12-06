@@ -1552,12 +1552,13 @@ TEST_CASE("a pack's generation numbers only increase: every load of its id takes
 TEST_CASE("a reload's replan carries the running plan's tap as it is: neither restored nor armed again",
           "[script][packs][reload]") {
     using rp::host::test::DocSystem;
-    using rp::host::test::kNesType;
+    using rp::host::test::kFixtureType;
     using rp::host::test::rearming;
     using rp::host::test::withRoms;
     Engine e(kRate);
+    rp::host::test::addFixture(e);
     rp::host::test::Roms roms;
-    std::vector<DocSystem> systems{{1, kNesType}};
+    std::vector<DocSystem> systems{{1, kFixtureType}};
     withRoms(e, systems, roms);
     load(e, "test.tap", toys(tally("test.tap.count", 1)));
     const auto request = graphRequest(stereoDocument(systems,
