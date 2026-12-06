@@ -40,6 +40,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "ConsoleFixture.hpp"
 #include "graph/CountingAllocator.hpp"
 #include "graph/Packages.hpp"
 #include "GraphDocs.hpp"
@@ -128,6 +129,31 @@ std::unique_ptr<MesenSmsSystem> sms(SystemId id) {
     return sys;
 }
 
+// The fixture console as a node builds it: the tap mode it is built at (0 mix, 1 split, 2 splitRef, 3 voices), a
+// ROM it takes whole, nothing else to set up.
+std::unique_ptr<rp::consolefix::ToneSystem> tone(SystemId id, std::uint32_t layout = 0) {
+    rp::consolefix::ToneConfig cfg;
+    cfg.layout = layout;
+    auto sys = std::make_unique<rp::consolefix::ToneSystem>(id, cfg, readFile(RP_CONSOLEFIX_ROM_PATH));
+    sys->onActivate(kRate);
+    return sys;
+}
+// The fixture's tap mode, as the label its node reads.
+const char* toneLayout(std::uint32_t mode) {
+    switch (mode) {
+        case 1: return R"("layout":"split")";
+        case 2: return R"("layout":"splitRef")";
+        case 3: return R"("layout":"voices")";
+        default: return "";
+    }
+}
+// One byte of a core's work RAM (the fixture's RamByte), read through the same accessor a debugger uses.
+std::uint8_t ramByte(SystemBase& core, rp::consolefix::RamByte at) {
+    const auto ram = core.getMemory(rp::MemoryType::Ram, rp::AccessType::Read);
+    REQUIRE(ram.valid());
+    return ram.data()[at];
+}
+
 // The settings a node needs to build what each `direct` helper builds. mgb() is a DMG with no fast boot: the boot chime
 // is the signal these cases compare, so a node that must match it names both.
 constexpr const char* kGbDmg = R"("model":"dmgB","fastBoot":false)";
@@ -162,11 +188,11 @@ void noteOn(SystemBase& sys, std::uint8_t channel, std::uint8_t key) {
 
 // BlipToaster ignores MIDI for about a second after power-on (parity/scenes.ts BOOT_MS): send both cores
 // the same note once 1.5 s have rendered.
-std::function<void(std::uint64_t)> afterBoot(SystemBase& a, SystemBase& b) {
+std::function<void(std::uint64_t)> afterBoot(SystemBase& a, SystemBase& b, double seconds = 1.5) {
     // The cores by pointer: a lambda that captured the references themselves would keep the stack slots of this call,
     // not the cores.
-    return [a = &a, b = &b, sent = false](std::uint64_t at) mutable {
-        if (sent || at < static_cast<std::uint64_t>(1.5 * kRate)) return;
+    return [a = &a, b = &b, seconds, sent = false](std::uint64_t at) mutable {
+        if (sent || at < static_cast<std::uint64_t>(seconds * kRate)) return;
         noteOn(*a, 0, 60);
         noteOn(*b, 0, 60);
         sent = true;
@@ -488,6 +514,41 @@ TEST_CASE("a NES node with its mix connected renders the mix even when the tap i
     CHECK(sounds(d));
 }
 
+TEST_CASE("a lone fixture console renders its mix, and its voices when tapped, as its core does",
+          "[engine-graph][system-node]") {
+    // The template's lane packing through a node of a console with a tap: the mix as lanes 0 and 1, and a tapped
+    // console's mono streams one host channel each, a stream's two lanes pointing at its one buffer. The fixture sounds
+    // from the first note it is sent, so a node that wrote a lane wrong, or none, differs from its core at once.
+    SECTION("mix") {
+        NodeRig rig(kRate);
+        auto direct = tone(1, 0);
+        REQUIRE(rig.set(R"({"nodes":[{"id":"fix","type":"rp.consolefix.tone","settings":{)" +
+                        rig.boot("rp.consolefix.tone", 1) +
+                        R"(}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[2]}}],
+                            "wires":[{"from":"fix.mix","to":"out.out.1-2"}]})").ok);
+        SystemBase* const graphCore = rig.builtCore(1);
+        REQUIRE(graphCore != nullptr);
+        Direct d({direct.get()}, 2, {{0, 1}});
+        CHECK(compare(rig, d, 1.0, afterBoot(*direct, *graphCore, 0.2)) == "");
+        CHECK(sounds(d));
+    }
+    SECTION("split: two voices, one host channel each") {
+        NodeRig rig(kRate);
+        auto direct = tone(1, 1);
+        REQUIRE(rig.set(R"({"nodes":[{"id":"fix","type":"rp.consolefix.tone","settings":{)" +
+                        rig.boot("rp.consolefix.tone", 1, toneLayout(1)) +
+                        R"(}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[1,1]}}],
+                            "wires":[{"from":"fix.voice.a","to":"out.out.1"},{"from":"fix.voice.b","to":"out.out.2"}]})").ok);
+        SystemBase* const graphCore = rig.builtCore(1);
+        REQUIRE(graphCore != nullptr);
+        Direct d({direct.get()}, 2, {{0, 0, 1, 1}});  // a mono stream's two lanes are one buffer
+        CHECK(compare(rig, d, 1.0, afterBoot(*direct, *graphCore, 0.2)) == "");
+        CHECK(sounds(d));
+        // Voice B is an octave above voice A: the two channels are two streams, not one written twice.
+        CHECK(d.out.data[0] != d.out.data[1]);
+    }
+}
+
 // ---- inputs ----------------------------------------------------------------------------------------------------
 // Each is the core call it maps to, made before the core runs, as the kernel stage made it before. The graph core
 // hears its input through the node (a feed node's output wired to the input of the same name), the direct core
@@ -548,13 +609,15 @@ TEST_CASE("a system node's inputs reach its core as the calls they map to, bit f
               }), &c, &heard) == "");
         CHECK(heard != kNever);
     }
+    // The fixture console takes MIDI, raw bytes and presses in one counted queue it consumes as the block runs, and
+    // sounds from any note-on, so each input here is audible the block it lands in.
     SECTION("midi: a channel message through onMidi") {
         NodeRig rig(kRate);
-        auto direct = nes(1, 0), control = nes(1, 0);
-        REQUIRE(rig.set(fedDocument("rp.mesen.nes", rig.boot("rp.mesen.nes", 1), {"midi"})).ok);
+        auto direct = tone(1), control = tone(1);
+        REQUIRE(rig.set(fedDocument("rp.consolefix.tone", rig.boot("rp.consolefix.tone", 1), {"midi"})).ok);
         Feed& feed = rig.node<Feed>("feed");
         Direct d({direct.get()}, 2, {{0, 1}}), c({control.get()}, 2, {{0, 1}});
-        CHECK(compare(rig, d, 3.0, once(1.5, [&] {
+        CHECK(compare(rig, d, 1.0, once(0.3, [&] {
                   feed.next[Feed::Midi].push_back({20, kNoteOn60});
                   const ::MidiEvent ev = midiEvent(20, kNoteOn60);
                   direct->onMidi(&ev, 1);
@@ -563,83 +626,97 @@ TEST_CASE("a system node's inputs reach its core as the calls they map to, bit f
     }
     SECTION("midi: a message longer than a MidiEvent holds goes down the core's byte path, unframed") {
         NodeRig rig(kRate);
-        auto direct = nes(1, 0), control = nes(1, 0);
-        REQUIRE(rig.set(fedDocument("rp.mesen.nes", rig.boot("rp.mesen.nes", 1), {"midi"})).ok);
+        auto direct = tone(1), control = tone(1);
+        REQUIRE(rig.set(fedDocument("rp.consolefix.tone", rig.boot("rp.consolefix.tone", 1), {"midi"})).ok);
+        SystemBase* const graphCore = rig.builtCore(1);
+        REQUIRE(graphCore != nullptr);
         Feed& feed = rig.node<Feed>("feed");
         Direct d({direct.get()}, 2, {{0, 1}}), c({control.get()}, 2, {{0, 1}});
         const std::vector<std::uint8_t> run{0x90, 60, 100, 0x90, 64, 100};  // two notes as one run
-        CHECK(compare(rig, d, 3.0, once(1.5, [&] {
+        CHECK(compare(rig, d, 1.0, once(0.3, [&] {
                   feed.next[Feed::Midi].push_back({0, run});
                   direct->pushCoreBytes(0, run.data(), run.size(), false);
               }), &c, &heard) == "");
         CHECK(heard != kNever);
+        // The run reached the core whole, as one run of six bytes, and both its notes were parsed (the last sounds).
+        CHECK(ramByte(*graphCore, rp::consolefix::kRamLastSize) == run.size());
+        CHECK(ramByte(*graphCore, rp::consolefix::kRamMessages) == 1);
+        CHECK(ramByte(*graphCore, rp::consolefix::kRamNote) == 64);
     }
     SECTION("bytes: pushCoreBytes, the flush flag riding RP_MESSAGE_FLUSH") {
         NodeRig rig(kRate);
-        auto direct = nes(1, 0), control = nes(1, 0);
-        REQUIRE(rig.set(fedDocument("rp.mesen.nes", rig.boot("rp.mesen.nes", 1), {"bytes"})).ok);
+        auto direct = tone(1), control = tone(1);
+        REQUIRE(rig.set(fedDocument("rp.consolefix.tone", rig.boot("rp.consolefix.tone", 1), {"bytes"})).ok);
         Feed& feed = rig.node<Feed>("feed");
         Direct d({direct.get()}, 2, {{0, 1}}), c({control.get()}, 2, {{0, 1}});
         // A note, then a flushed message that drops it before it plays; a second, unflushed note plays.
-        auto first = once(1.5, [&] {
+        auto first = once(0.3, [&] {
             feed.next[Feed::Bytes].push_back({0, kNoteOn60});
             feed.next[Feed::Bytes].push_back({10, kNoteOff72, RP_MESSAGE_FLUSH});
             direct->pushCoreBytes(0, kNoteOn60.data(), kNoteOn60.size(), false);
             direct->pushCoreBytes(10, kNoteOff72.data(), kNoteOff72.size(), true);
         });
-        auto second = once(2.5, [&] {
+        auto second = once(0.7, [&] {
             feed.next[Feed::Bytes].push_back({0, kNoteOn64});
             direct->pushCoreBytes(0, kNoteOn64.data(), kNoteOn64.size(), false);
         });
-        CHECK(compare(rig, d, 3.5, [&](std::uint64_t at) { first(at); second(at); }, &c, &heard) == "");
-        CHECK(heard >= static_cast<std::uint64_t>(2.5 * kRate));
+        CHECK(compare(rig, d, 1.2, [&](std::uint64_t at) { first(at); second(at); }, &c, &heard) == "");
+        CHECK(heard >= static_cast<std::uint64_t>(0.7 * kRate));
         CHECK(heard != kNever);
     }
     SECTION("buttons: [button, down] through pressButton") {
         NodeRig rig(kRate);
-        auto direct = sms(1), control = sms(1);
-        REQUIRE(rig.set(fedDocument("rp.mesen.sms", smsNode(rig, 1), {"buttons"})).ok);
+        auto direct = tone(1), control = tone(1);
+        REQUIRE(rig.set(fedDocument("rp.consolefix.tone", rig.boot("rp.consolefix.tone", 1), {"buttons"})).ok);
         SystemBase* const graphCore = rig.builtCore(1);
         REQUIRE(graphCore != nullptr);
         Feed& feed = rig.node<Feed>("feed");
         Direct d({direct.get()}, 2, {{0, 1}}), c({control.get()}, 2, {{0, 1}});
-        // smsStart's song in every core, its PAUSE held (through the input, for the graph core) only where it plays.
-        const auto pause = static_cast<std::uint8_t>(SmsButton::Start);
-        auto start = once(3.0, [&] {
-            for (SystemBase* s : {static_cast<SystemBase*>(direct.get()), graphCore, static_cast<SystemBase*>(control.get())})
-                pokeMetronome(*s);
-            feed.next[Feed::Buttons].push_back({0, {pause, 1}});
-            direct->pressButton(pause, true);
+        // Button 0 retriggers the last note once one has sounded: every core is played a note and released it in
+        // one block (so the gate is shut and nothing was heard), and the button is held (through the input, for the
+        // graph core) only where it plays.
+        const std::uint8_t button = 0;
+        auto prime = once(0.1, [&] {
+            for (SystemBase* s : {static_cast<SystemBase*>(direct.get()), graphCore, static_cast<SystemBase*>(control.get())}) {
+                noteOn(*s, 0, 60);
+                const ::MidiEvent off = midiEvent(0, {0x80, 60, 0});
+                s->onMidi(&off, 1);
+            }
         });
-        auto release = once(3.6, [&] {
-            feed.next[Feed::Buttons].push_back({0, {pause, 0}});
-            direct->pressButton(pause, false);
+        auto start = once(0.3, [&] {
+            feed.next[Feed::Buttons].push_back({0, {button, 1}});
+            direct->pressButton(button, true);
         });
-        CHECK(compare(rig, d, 5.0, [&](std::uint64_t at) { start(at); release(at); }, &c, &heard) == "");
+        auto release = once(0.7, [&] {
+            feed.next[Feed::Buttons].push_back({0, {button, 0}});
+            direct->pressButton(button, false);
+        });
+        CHECK(compare(rig, d, 1.0, [&](std::uint64_t at) { prime(at); start(at); release(at); }, &c, &heard) == "");
         CHECK(heard != kNever);
+        CHECK(ramByte(*graphCore, rp::consolefix::kRamButtons) == 0);  // released again
     }
     SECTION("in fan-out order: midi before bytes, so a flushed message drops the MIDI queued ahead of it") {
-        // The one order a core can show: on the NES both land in the N8 FIFO. serialIn goes first and buttons last,
+        // The one order a core can show: on the fixture both land in one queue. serialIn goes first and buttons last,
         // as the kernel stage fanned them out, but no core takes two of those in one queue.
         NodeRig rig(kRate);
-        auto direct = nes(1, 0), control = nes(1, 0);
-        REQUIRE(rig.set(fedDocument("rp.mesen.nes", rig.boot("rp.mesen.nes", 1), {"midi", "bytes"})).ok);
+        auto direct = tone(1), control = tone(1);
+        REQUIRE(rig.set(fedDocument("rp.consolefix.tone", rig.boot("rp.consolefix.tone", 1), {"midi", "bytes"})).ok);
         Feed& feed = rig.node<Feed>("feed");
         Direct d({direct.get()}, 2, {{0, 1}}), c({control.get()}, 2, {{0, 1}});
-        auto first = once(1.5, [&] {
+        auto first = once(0.3, [&] {
             feed.next[Feed::Midi].push_back({0, kNoteOn60});
             feed.next[Feed::Bytes].push_back({0, kNoteOff72, RP_MESSAGE_FLUSH});
             const ::MidiEvent ev = midiEvent(0, kNoteOn60);
             direct->onMidi(&ev, 1);
             direct->pushCoreBytes(0, kNoteOff72.data(), kNoteOff72.size(), true);
         });
-        auto second = once(2.5, [&] {
+        auto second = once(0.7, [&] {
             feed.next[Feed::Midi].push_back({0, kNoteOn64});
             const ::MidiEvent ev = midiEvent(0, kNoteOn64);
             direct->onMidi(&ev, 1);
         });
-        CHECK(compare(rig, d, 3.5, [&](std::uint64_t at) { first(at); second(at); }, &c, &heard) == "");
-        CHECK(heard >= static_cast<std::uint64_t>(2.5 * kRate));
+        CHECK(compare(rig, d, 1.2, [&](std::uint64_t at) { first(at); second(at); }, &c, &heard) == "");
+        CHECK(heard >= static_cast<std::uint64_t>(0.7 * kRate));
         CHECK(heard != kNever);
     }
 }
@@ -652,47 +729,59 @@ TEST_CASE("a system node skips an empty midi or bytes message and a short button
 
     SECTION("midi: an empty message, then a note") {
         NodeRig rig(kRate);
-        auto direct = nes(1, 0), control = nes(1, 0);
-        REQUIRE(rig.set(fedDocument("rp.mesen.nes", rig.boot("rp.mesen.nes", 1), {"midi"})).ok);
+        auto direct = tone(1), control = tone(1);
+        REQUIRE(rig.set(fedDocument("rp.consolefix.tone", rig.boot("rp.consolefix.tone", 1), {"midi"})).ok);
+        SystemBase* const graphCore = rig.builtCore(1);
+        REQUIRE(graphCore != nullptr);
         Feed& feed = rig.node<Feed>("feed");
         Direct d({direct.get()}, 2, {{0, 1}}), c({control.get()}, 2, {{0, 1}});
-        CHECK(compare(rig, d, 3.0, once(1.5, [&] {
+        CHECK(compare(rig, d, 1.0, once(0.3, [&] {
                   feed.next[Feed::Midi] = {{0, {}}, {20, kNoteOn60}};
                   const ::MidiEvent ev = midiEvent(20, kNoteOn60);
                   direct->onMidi(&ev, 1);
               }), &c, &heard) == "");
         CHECK(heard != kNever);
+        CHECK(ramByte(*graphCore, rp::consolefix::kRamMessages) == 1);  // the note's run, and none for the empty message
     }
     SECTION("bytes: an empty flushed message, then a note") {
         NodeRig rig(kRate);
-        auto direct = nes(1, 0), control = nes(1, 0);
-        REQUIRE(rig.set(fedDocument("rp.mesen.nes", rig.boot("rp.mesen.nes", 1), {"bytes"})).ok);
+        auto direct = tone(1), control = tone(1);
+        REQUIRE(rig.set(fedDocument("rp.consolefix.tone", rig.boot("rp.consolefix.tone", 1), {"bytes"})).ok);
+        SystemBase* const graphCore = rig.builtCore(1);
+        REQUIRE(graphCore != nullptr);
         Feed& feed = rig.node<Feed>("feed");
         Direct d({direct.get()}, 2, {{0, 1}}), c({control.get()}, 2, {{0, 1}});
-        CHECK(compare(rig, d, 3.0, once(1.5, [&] {
+        CHECK(compare(rig, d, 1.0, once(0.3, [&] {
                   feed.next[Feed::Bytes] = {{0, {}, RP_MESSAGE_FLUSH}, {0, kNoteOn60}};
                   direct->pushCoreBytes(0, kNoteOn60.data(), kNoteOn60.size(), false);
               }), &c, &heard) == "");
         CHECK(heard != kNever);
         CHECK(rig.traced.size() == 1);  // the note's bytes, and nothing for the empty message
+        CHECK(ramByte(*graphCore, rp::consolefix::kRamMessages) == 1);
     }
     SECTION("buttons: a payload shorter than [button, down] presses nothing") {
-        // Two one-byte payloads, PAUSE's code then a 1: read past its end, the first would be [PAUSE, 1], a press
-        // that starts smsStart's song. Every core gets the song, and none a press, so all three render alike.
+        // Two one-byte payloads, button 0's code then a 1: read past its end, the first would be [0, 1], a press that
+        // retriggers the last note. Every core is played a note and released it (the gate shut, nothing heard), and
+        // none a press, so all three render alike.
         NodeRig rig(kRate);
-        auto direct = sms(1), control = sms(1);
-        REQUIRE(rig.set(fedDocument("rp.mesen.sms", smsNode(rig, 1), {"buttons"})).ok);
+        auto direct = tone(1), control = tone(1);
+        REQUIRE(rig.set(fedDocument("rp.consolefix.tone", rig.boot("rp.consolefix.tone", 1), {"buttons"})).ok);
         SystemBase* const graphCore = rig.builtCore(1);
         REQUIRE(graphCore != nullptr);
         Feed& feed = rig.node<Feed>("feed");
         Direct d({direct.get()}, 2, {{0, 1}}), c({control.get()}, 2, {{0, 1}});
-        const auto pause = static_cast<std::uint8_t>(SmsButton::Start);
-        CHECK(compare(rig, d, 5.0, once(3.0, [&] {
-                  for (SystemBase* s : {static_cast<SystemBase*>(direct.get()), graphCore, static_cast<SystemBase*>(control.get())})
-                      pokeMetronome(*s);
-                  feed.next[Feed::Buttons] = {{0, {pause}}, {0, {1}}};
-              }), &c, &heard) == "");
+        auto prime = once(0.1, [&] {
+            for (SystemBase* s : {static_cast<SystemBase*>(direct.get()), graphCore, static_cast<SystemBase*>(control.get())}) {
+                noteOn(*s, 0, 60);
+                const ::MidiEvent off = midiEvent(0, {0x80, 60, 0});
+                s->onMidi(&off, 1);
+            }
+        });
+        auto shorts = once(0.3, [&] { feed.next[Feed::Buttons] = {{0, {0}}, {0, {1}}}; });
+        CHECK(compare(rig, d, 1.0, [&](std::uint64_t at) { prime(at); shorts(at); }, &c, &heard) == "");
         CHECK(heard == kNever);
+        CHECK(ramByte(*graphCore, rp::consolefix::kRamButtons) == 0);
+        CHECK(graphCore->inputAccepted() == 6);  // the primed note's two messages and nothing from the presses
     }
 }
 
@@ -1109,7 +1198,7 @@ std::vector<std::string> labelsOf(const rfl::Generic::Object& knob) {
 TEST_CASE("every system node prepares statelessly and rebuilds only for a new core, so setGraph never waits on one",
           "[engine-graph][system-node][settings]") {
     NodeRig rig(kRate);
-    for (const char* type : {"rp.sameboy.gb", "rp.mesen.nes", "rp.mesen.gba", "rp.mesen.sms"}) {
+    for (const char* type : {"rp.sameboy.gb", "rp.consolefix.tone", "rp.mesen.nes", "rp.mesen.gba", "rp.mesen.sms"}) {
         INFO(type);
         CHECK(rig.registry.find(type)->type->flags == RP_TYPE_STATELESS_PREPARE);
     }
@@ -1957,6 +2046,28 @@ TEST_CASE("a system node gives its core the document's params before the core's 
         CHECK(core->config().expansionVolume == 150);
         CHECK(sounds(d));
     }
+    SECTION("fixture console, its level in whole percent") {
+        NodeRig rig(kRate);
+        auto direct = tone(1);
+        REQUIRE(rig.set(knobbed("rp.consolefix.tone", rig.boot("rp.consolefix.tone", 1), R"("gain":-6,"level":40)")).ok);
+        auto* const core = dynamic_cast<rp::consolefix::ToneSystem*>(rig.builtCore(1));
+        REQUIRE(core != nullptr);
+        direct->setGainDb(-6.0f, true);  // the node snaps its first value in
+        direct->setLevel(40);
+        Direct d({direct.get()}, 2, {{0, 1}});
+        auto edit = once(0.5, [&] {
+            REQUIRE(rig.host->setParam("sys", "level", 150.4));  // rounded, as an int param's value is
+            REQUIRE(rig.host->setParam("sys", "gain", 3.0));
+            direct->setLevel(150);
+            direct->setGainDb(3.0f, false);
+        });
+        auto note = afterBoot(*direct, *core, 0.1);
+        CHECK(compare(rig, d, 1.0, [&](std::uint64_t at) { note(at); edit(at); }) == "");
+        CHECK(core->gainDb() == 3.0f);
+        CHECK(ramByte(*core, rp::consolefix::kRamLevel) == 150);  // not 40, not 100, and not 151
+        CHECK(ramByte(*core, rp::consolefix::kRamGainDb) == 3);
+        CHECK(sounds(d));
+    }
     SECTION("SMS") {
         NodeRig rig(kRate);
         auto direct = sms(1);
@@ -2086,12 +2197,44 @@ TEST_CASE("a wire's value reaches a system node's params clamped to their ranges
     CHECK(driven(true, -1.0) == std::pair{-90.0f, 0u});
 }
 
-TEST_CASE("a system node takes param edits made while an audio thread runs its blocks", "[engine-graph][system-node][params]") {
+TEST_CASE("a wire's value reaches the fixture console's params clamped to their ranges",
+          "[engine-graph][system-node][params]") {
+    // The same as the case above on a console with a whole-percent param: the gain and the level, each driven by a
+    // wire of its own, land at the range's end for a value past it, an infinity included. The core's defaults (0 dB,
+    // 100 %) are inside both ranges, so each result is a value a wire moved.
+    const auto driven = [](bool infinite, double level) {
+        NodeRig rig(kRate);
+        const std::string value = R"({"level":)" + rp::graph::jsNumber(level) +
+                                  (infinite ? R"(,"infinite":true)" : "") + "}";
+        const std::string doc = R"({"nodes":[{"id":"gain","type":"rp.test.level","settings":)" + value +
+                                R"(},{"id":"pct","type":"rp.test.level","settings":)" + value +
+                                R"(},{"id":"sys","type":"rp.consolefix.tone","settings":{)" +
+                                rig.boot("rp.consolefix.tone", 1) +
+                                R"(}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[2]}}],)" +
+                                R"("wires":[{"from":"gain.out","to":"sys.gain"},{"from":"pct.out","to":"sys.level"},)" +
+                                R"({"from":"sys.mix","to":"out.out.1-2"}]})";
+        REQUIRE(rig.set(doc).ok);
+        auto* const core = dynamic_cast<rp::consolefix::ToneSystem*>(rig.builtCore(1));
+        REQUIRE(core != nullptr);
+        Lanes out(2);
+        const rp_transport t{kRate, 120.0, 0.0, 0};
+        for (int b = 0; b < 3; ++b) rig.host->processBlock(256, t, out.ptrs.data(), 2);
+        return std::pair{core->gainDb(), static_cast<unsigned>(ramByte(*core, rp::consolefix::kRamLevel))};
+    };
+    CHECK(driven(false, 1e9) == std::pair{12.0f, 200u});
+    CHECK(driven(false, -1e9) == std::pair{-90.0f, 0u});
+    CHECK(driven(true, 1.0) == std::pair{12.0f, 200u});
+    CHECK(driven(true, -1.0) == std::pair{-90.0f, 0u});
+}
+
+TEST_CASE("a system node takes param edits made while an audio thread runs its blocks",
+          "[engine-graph][system-node][params][sanitizer]") {
     // The race check for the params path under ThreadSanitizer (build-tsan/): live edits and documents carrying a value
-    // from this thread, while the audio thread drains them and the node applies the latest.
+    // from this thread, while the audio thread drains them and the node applies the latest. The fixture console has
+    // two params (its gain and its whole-percent level), each applied from the audio thread's block.
     NodeRig rig(kRate);
-    REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot("rp.mesen.nes", 1))).ok);
-    const auto* const core = dynamic_cast<const MesenNesSystem*>(rig.builtCore(1));
+    REQUIRE(rig.set(knobbed("rp.consolefix.tone", rig.boot("rp.consolefix.tone", 1))).ok);
+    auto* const core = dynamic_cast<rp::consolefix::ToneSystem*>(rig.builtCore(1));
     REQUIRE(core != nullptr);
     std::atomic<bool> running{true};
     std::atomic<int>  blocks{0};
@@ -2108,9 +2251,9 @@ TEST_CASE("a system node takes param edits made while an audio thread runs its b
     constexpr int kEdits = 60;
     for (int i = 0; i < kEdits; ++i) {
         const double gain = -(i % 30), percent = 100 + i;
-        const std::string values = R"("gain":)" + rp::graph::jsNumber(gain) + R"(,"expansionVolume":)" + rp::graph::jsNumber(percent);
-        const bool ok = i % 10 == 9 ? rig.set(knobbed("rp.mesen.nes", rig.boot("rp.mesen.nes", 1), values)).ok
-                                    : rig.host->setParam("sys", "gain", gain) && rig.host->setParam("sys", "expansionVolume", percent);
+        const std::string values = R"("gain":)" + rp::graph::jsNumber(gain) + R"(,"level":)" + rp::graph::jsNumber(percent);
+        const bool ok = i % 10 == 9 ? rig.set(knobbed("rp.consolefix.tone", rig.boot("rp.consolefix.tone", 1), values)).ok
+                                    : rig.host->setParam("sys", "gain", gain) && rig.host->setParam("sys", "level", percent);
         accepted += ok ? 1 : 0;
         rig.host->reclaim();
         const int seen = blocks.load(std::memory_order_acquire);
@@ -2121,8 +2264,8 @@ TEST_CASE("a system node takes param edits made while an audio thread runs its b
     rig.host->setAudioThreadOwns(false);
     CHECK(accepted == kEdits);
     run(rig);
-    CHECK(core->config().gainDb == -29.0f);  // the last edit's, 59
-    CHECK(core->config().expansionVolume == 159);
+    CHECK(core->gainDb() == -29.0f);  // the last edit's, 59
+    CHECK(ramByte(*core, rp::consolefix::kRamLevel) == 159);
 }
 
 // ---- a node that builds its own core (docs/modular-graph-phase-c3-design.md sections 3 and 5) ---------------------
@@ -3117,6 +3260,48 @@ TEST_CASE("a NES whose tap is armed over the mix keeps its mix ring to one block
     }
 }
 
+TEST_CASE("a system node tells its core how many lanes the block drains before the core steps",
+          "[engine-graph][system-node][tap]") {
+    // SystemNode::prepare calls setBlockLanes with the lane count the plan wires (the mix's two, or two per tap stream),
+    // so a core whose step gates on a ring of its own gates on the one the block drains. The core is left at a count
+    // the plan never gives (7) before the first block, so a node that told it nothing would leave 7.
+    using rp::host::test::DocSystem;
+    const auto lanesAfterABlock = [](NodeRig& rig, const std::string& document) {
+        REQUIRE(rig.set(document).ok);
+        SystemBase* const core = rig.builtCore(1);
+        REQUIRE(core != nullptr);
+        core->setBlockLanes(7);
+        Lanes out(8);
+        const rp_transport t{kRate, 120.0, 0.0, 0};
+        rig.host->processBlock(256, t, out.ptrs.data(), 8);
+        return std::pair{dynamic_cast<rp::consolefix::ToneSystem*>(core)->blockLanes(),
+                         dynamic_cast<rp::consolefix::ToneSystem*>(core)->exportMode()};
+    };
+    SECTION("a tapped console with only its mix wired drains the mix's two lanes") {
+        NodeRig rig(kRate);
+        const auto [lanes, mode] =
+            lanesAfterABlock(rig, knobbed("rp.consolefix.tone", rig.boot("rp.consolefix.tone", 1, toneLayout(1))));
+        CHECK(mode == 1);  // still armed: the narrow host's path, not an untapped console
+        CHECK(lanes == 2);
+    }
+    SECTION("two voices wired drain four lanes") {
+        NodeRig rig(kRate);
+        const DocSystem fixture{1, rp::host::test::kFixtureType, rig.put("rom", rp::host::test::romFor(rp::host::test::kFixtureType)),
+                                toneLayout(1)};
+        const auto [lanes, mode] = lanesAfterABlock(rig, rp::host::test::fixtureSplitDocument(fixture, "split"));
+        CHECK(mode == 1);
+        CHECK(lanes == 4);
+    }
+    SECTION("five voices wired drain ten lanes") {
+        NodeRig rig(kRate);
+        const DocSystem fixture{1, rp::host::test::kFixtureType, rig.put("rom", rp::host::test::romFor(rp::host::test::kFixtureType)),
+                                toneLayout(3)};
+        const auto [lanes, mode] = lanesAfterABlock(rig, rp::host::test::fixtureSplitDocument(fixture, "voices"));
+        CHECK(mode == 3);
+        CHECK(lanes == 10);
+    }
+}
+
 TEST_CASE("a Mesen core's audio path drains without allocating at every block size",
           "[engine-graph][system-node][alloc]") {
     // The audio path's own promise. Warm, then one block at each ragged size with the ring already holding what the
@@ -3382,6 +3567,87 @@ TEST_CASE("a warmed core's whole block allocates and frees nothing, emulation in
         auto systems = std::vector<rp::host::test::DocSystem>{{1, rp::host::test::kNesType}};
         rp::host::test::withRoms(e, systems, roms);
         REQUIRE(e.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1})).ok);
+        Lanes lanes(2);
+        constexpr std::uint32_t kFrames = 1024;
+        for (int b = 0; b < 8; ++b) e.processBlock(kFrames, lanes.ptrs.data(), 2);  // warm
+        auto published = e.registry().readState(1);
+        REQUIRE(published.has_value());
+        std::vector<int> publishedAt;
+        for (int b = 0; b < 16; ++b) {
+            std::fill_n(lanes.ptrs[0], kFrames, 0.0f);
+            std::fill_n(lanes.ptrs[1], kFrames, 0.0f);
+            rp::test::beginCountingAllocations(true);
+            e.processBlock(kFrames, lanes.ptrs.data(), 2);
+            const auto counted = rp::test::endCountingAllocations();
+            auto now = e.registry().readState(1);
+            if (now && *now != *published) publishedAt.push_back(b);
+            published = std::move(now);
+            INFO(b << ": " << counted.allocations << " allocations, " << counted.frees << " frees");
+            REQUIRE(counted.allocations == 0);
+            REQUIRE(counted.frees == 0);
+        }
+        CHECK(publishedAt == std::vector<int>{15});
+    }
+    SECTION("fixture console, through the engine") {
+        // The whole graph block at the level the host sees it, over a console with nothing to hide: the system node's
+        // own per-block work (params, settings, the tap's sync) and the core-side release of what the host staged are in
+        // the window. The staging goes through the invoker's stageNodeMidi, which Engine::applyCommand hands to the
+        // system node's rp.stage/1, its core's raw byte door (the invoker applies every push inline while the audio
+        // thread owns nothing, so the window holds the release, not the staging); the acceptance below is what holds
+        // the staging reached the core, and the run count is what holds each staged run was consumed by a block.
+        Engine e(kRate);
+        rp::host::test::addFixture(e);
+        rp::host::test::Roms roms;
+        auto systems = std::vector<rp::host::test::DocSystem>{{1, rp::host::test::kFixtureType}};
+        rp::host::test::withRoms(e, systems, roms);
+        REQUIRE(e.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1})).ok);
+        QueuedInvoker invoker(e);
+        auto* const core = dynamic_cast<rp::consolefix::ToneSystem*>(e.findSystem(1));
+        REQUIRE(core != nullptr);
+        Lanes lanes(2);
+        for (int b = 0; b < 8; ++b) e.processBlock(1024, lanes.ptrs.data(), 2);  // warm
+        const std::uint64_t bytesBefore = core->inputAccepted();
+        const std::uint64_t droppedBefore = core->inputDropped();
+        std::size_t stagedBytes = 0;
+        for (const std::uint32_t frames : kRaggedBlocks) {
+            std::fill_n(lanes.ptrs[0], frames, 0.0f);
+            std::fill_n(lanes.ptrs[1], frames, 0.0f);
+            const std::uint8_t note[] = {0x90, 64, 100, 0xF8, 0x80, 64, 0x00};
+            invoker.stageNodeMidi("sys-1", std::vector<std::uint8_t>(note, note + sizeof note));
+            stagedBytes += sizeof note;
+            std::array<std::uint8_t, 192> sysex{};
+            sysex.front() = 0xF0;
+            sysex.back()  = 0xF7;
+            invoker.stageNodeMidi("sys-1", std::vector<std::uint8_t>(sysex.begin(), sysex.end()));
+            stagedBytes += sysex.size();
+            const std::uint8_t runsBefore = ramByte(*core, rp::consolefix::kRamMessages);
+            rp::test::beginCountingAllocations(true);
+            e.processBlock(frames, lanes.ptrs.data(), 2);
+            const auto counted = rp::test::endCountingAllocations();
+            INFO(frames << " frames: " << counted.allocations << " allocations, " << counted.frees << " frees");
+            REQUIRE(counted.allocations == 0);
+            REQUIRE(counted.frees == 0);
+            // The block consumed both staged runs, the SysEx last.
+            REQUIRE(static_cast<std::uint8_t>(ramByte(*core, rp::consolefix::kRamMessages) - runsBefore) == 2);
+            REQUIRE(ramByte(*core, rp::consolefix::kRamLastSize) == sysex.size());
+        }
+        CHECK(core->inputAccepted() - bytesBefore == stagedBytes);  // the staged bytes reached the core's queue
+        CHECK(core->inputDropped() == droppedBefore);
+    }
+    SECTION("fixture console, through the engine, its state publish") {
+        // The registry's publish of a core whose snapshot slot is sized to a ceiling (512 KiB) far over its live state
+        // (64 bytes): a ceiling-sized slot, read straight into the registry's own, must cost a block nothing. The
+        // publish is proved by the blob the control plane reads changing, at the one block the interval puts it.
+        Engine e(kRate);
+        rp::host::test::addFixture(e);
+        rp::host::test::Roms roms;
+        auto systems = std::vector<rp::host::test::DocSystem>{{1, rp::host::test::kFixtureType}};
+        rp::host::test::withRoms(e, systems, roms);
+        REQUIRE(e.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1})).ok);
+        auto* const core = dynamic_cast<rp::consolefix::ToneSystem*>(e.findSystem(1));
+        REQUIRE(core != nullptr);
+        REQUIRE(core->stateSnapshotCapacity() == rp::consolefix::kStateCeiling);
+        noteOn(*core, 0, 60);  // a sounding note moves the oscillator's phase, which the published state carries
         Lanes lanes(2);
         constexpr std::uint32_t kFrames = 1024;
         for (int b = 0; b < 8; ++b) e.processBlock(kFrames, lanes.ptrs.data(), 2);  // warm
@@ -3982,11 +4248,34 @@ TEST_CASE("a press of a byte the console has no button for drives no button",
     }
 }
 
-TEST_CASE("the tap is a capability only a NES offers", "[engine-graph][system-node][tap]") {
+TEST_CASE("the tap is a capability a console declares", "[engine-graph][system-node][tap]") {
     // SystemBase::channelTap() is how the engine finds the tap a split routing arms
     // (docs/modular-graph-phase-c4-design.md section 5), so a core without one answers null and the engine arms
-    // nothing. The NES is the only core with one: its tap is the core itself, so the interface and the core's own mode
-    // accessors are one mode.
+    // nothing. A console with a tap makes it the core itself, so the interface and the core's own mode accessors are
+    // one mode; the Game Boy, the Master System and the GBA have none.
+    SECTION("fixture console: one tap, modes 0 to 3") {
+        auto core = tone(1);
+        ChannelTap* const tap = core->channelTap();
+        REQUIRE(tap != nullptr);
+        CHECK(tap->exportMode() == 0);
+        // An arm is a store and a mirror: nothing is sized or allocated, whichever mode it lands on, and the core's own
+        // accessor and its work RAM read the one mode the interface set.
+        const std::size_t streams[] = {1, 2, 3, 5};  // the layout's streams in modes 0 to 3
+        for (std::uint32_t mode = 0; mode <= 3; ++mode) {
+            INFO("mode " << mode);
+            rp::test::beginCountingAllocations(true);
+            tap->setExportMode(mode);
+            const auto arm = rp::test::endCountingAllocations();
+            CHECK(arm.allocations == 0);
+            CHECK(arm.frees == 0);
+            CHECK(tap->exportMode() == mode);
+            CHECK(core->exportMode() == mode);
+            CHECK(ramByte(*core, rp::consolefix::kRamLayout) == mode);
+            CHECK(core->channelLayout().size() == streams[mode]);
+        }
+        tap->setExportMode(4);  // past the last mode: refused, the live mode stays
+        CHECK(tap->exportMode() == 3);
+    }
     SECTION("NES") {
         auto core = nes(1, 0);
         REQUIRE(core->channelTap() != nullptr);
@@ -4087,6 +4376,54 @@ TEST_CASE("a tap armed live on an activated NES sizes nothing on the block threa
     CHECK(core->audioRingOverflow() == 0);
 }
 
+TEST_CASE("a tap armed live through the engine sizes nothing on the block thread, on the fixture console",
+          "[engine-graph][system-node][tap][alloc]") {
+    // The engine's half of the arm: a routing change arms the tap through the plan's SyncTap trailer, which the block
+    // thread runs as it adopts the new plan, between two blocks. That trailer (Engine::syncTap), the armed mode it
+    // lands and the blocks after it must allocate nothing. The counted window is the queued commands the audio thread
+    // drains, the arm included (C allocations too, where the build counts them); the blocks after it are counted whole.
+    Engine e(kRate);
+    rp::host::test::addFixture(e);
+    rp::host::test::Roms roms;
+    auto systems = std::vector<rp::host::test::DocSystem>{{1, rp::host::test::kFixtureType}};
+    rp::host::test::withRoms(e, systems, roms);
+    const auto document = [&] { return rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1}); };
+    REQUIRE(e.setGraph(document()).ok);
+    auto* const core = dynamic_cast<rp::consolefix::ToneSystem*>(e.findSystem(1));
+    REQUIRE(core != nullptr);
+    REQUIRE(core->exportMode() == 0);
+    noteOn(*core, 0, 60);  // a sounding core, so the armed blocks have streams to write
+    Lanes lanes(2);
+    for (int b = 0; b < 4; ++b) e.processBlock(4096, lanes.ptrs.data(), 2);
+
+    for (const std::uint32_t mode : {1u, 3u}) {
+        INFO("armed to mode " << mode);
+        // The audio thread owns the next plan's adoption, so the arm is queued and the block thread runs it.
+        e.setAudioThreadOwns(true);
+        REQUIRE(e.setGraph(rp::host::test::rearming(document(), 1, mode)).ok);
+        rp::test::beginCountingAllocations(true);
+        e.drainCommands();
+        const auto arm = rp::test::endCountingAllocations();
+        e.setAudioThreadOwns(false);
+        INFO("arm: " << arm.allocations << " allocations, " << arm.frees << " frees");
+        CHECK(arm.allocations == 0);
+        CHECK(arm.frees == 0);
+        REQUIRE(core->exportMode() == mode);
+        CHECK(core->channelLayout().size() == (mode == 1 ? 2u : 5u));
+        for (const std::uint32_t frames : kRaggedBlocks) {
+            std::fill_n(lanes.ptrs[0], frames, 0.0f);
+            std::fill_n(lanes.ptrs[1], frames, 0.0f);
+            rp::test::beginCountingAllocations(true);
+            e.processBlock(frames, lanes.ptrs.data(), 2);
+            const auto counted = rp::test::endCountingAllocations();
+            INFO(frames << " frames: " << counted.allocations << " allocations, " << counted.frees << " frees");
+            REQUIRE(counted.allocations == 0);
+            REQUIRE(counted.frees == 0);
+        }
+        CHECK(core->exportMode() == mode);  // the blocks after the arm left it where it landed
+    }
+}
+
 TEST_CASE("a node re-activation grows a Mesen core's audio ring to the new block",
           "[engine-graph][system-node][alloc]") {
     // Engine::setMaxBlockFrames re-activates the graph while it is quiescent, which is where the core's ring learns the
@@ -4107,6 +4444,32 @@ TEST_CASE("a node re-activation grows a Mesen core's audio ring to the new block
     Lanes big(2, 16384);
     rig.host->processBlock(16384, t, big.ptrs.data(), 2);
     CHECK(core->audioRingOverflow() == 0);
+}
+
+TEST_CASE("a node re-activation grows a Game Boy core's block buffers to the new block",
+          "[engine-graph][system-node][alloc]") {
+    // The template's half of the same promise: the node's activate returns early for a core it holds and reserves for
+    // the plan's new maximum (Engine::setMaxBlockFrames), so the core's per-block accumulator is sized for the larger
+    // block before one runs, and the block that size allows renders without growing anything on the block thread.
+    NodeRig rig(kRate);
+    REQUIRE(rig.set(knobbed("rp.sameboy.gb", rig.boot("rp.sameboy.gb", 1, kGbDmg))).ok);
+    const auto* const core = dynamic_cast<const SameBoySystem*>(rig.builtCore(1));
+    REQUIRE(core != nullptr);
+    CHECK(core->stereoAccum_.size() == 8192 * 2 + 16);
+    Lanes small(2);
+    const rp_transport t{kRate, 120.0, 0.0, 0};
+    rig.host->processBlock(512, t, small.ptrs.data(), 2);
+    std::string why;
+    REQUIRE(rig.host->reactivate(kRate, 16384, &why));
+    CHECK(core->stereoAccum_.size() == 16384 * 2 + 16);
+    Lanes big(2, 16384);
+    rp::test::beginCountingAllocations(true);
+    rig.host->processBlock(16384, t, big.ptrs.data(), 2);
+    const auto counted = rp::test::endCountingAllocations();
+    INFO(counted.allocations << " allocations, " << counted.frees << " frees");
+    CHECK(counted.allocations == 0);
+    CHECK(counted.frees == 0);
+    CHECK(core->stereoAccum_.size() == 16384 * 2 + 16);  // the big block grew nothing
 }
 
 TEST_CASE("a node sizes its core's block buffers to the plan it was built by, not the engine's default",
