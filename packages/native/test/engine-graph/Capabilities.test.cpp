@@ -184,6 +184,37 @@ TEST_CASE("each capability answers what the system-id RPCs and the ROM file answ
         REQUIRE(!title.empty());
         checkAgainstTheRpcs(rig, rom, title);
     }
+    SECTION("a fixture console with a battery") {
+        // The engine's readSram against the core's battery, through the RPC: the shell half of what the NES and SMS
+        // sections hold, on a core that has no Mesen behind it.
+        Rig rig;
+        rp::host::test::addFixture(rig.e);
+        const auto rom = readFile(RP_CONSOLEFIX_ROMS_DIR "/tone-battery.rpfix");
+        DocSystem  fixture{1, rp::host::test::kFixtureType};
+        fixture.rom = rig.e.putResource("rom", rom);
+        REQUIRE(fixture.rom != 0);
+        REQUIRE(rig.plan({fixture}));
+        for (int b = 0; b < 8; ++b) rig.block();
+        // The fixture's work RAM is 16 bytes and its ROM 16, so the windows are theirs, not a GB's.
+        const auto ram  = rig.rpc.readRam(1);
+        const auto sram = rig.rpc.readSram(1);
+        REQUIRE(ram);
+        REQUIRE(sram);  // a battery the core publishes: the dump below is held to it, not to a refusal
+        const auto wram = bytesOf(*ram);
+        REQUIRE(wram.size() == 16);
+        CHECK(rig.now(rig.submit("sys-1", kMemory, "regions")) == bytesOf(R"([{"name":"ram","size":16}])"));
+        CHECK(rig.now(rig.submit("sys-1", kMemory, "read", "ram")) == wram);
+        CHECK(rig.now(rig.submit("sys-1", kMemory, "read", "ram", 4, 8)) ==
+              std::vector<std::uint8_t>(wram.begin() + 4, wram.begin() + 12));
+        const auto battery = bytesOf(*sram);
+        CHECK(!battery.empty());
+        CHECK(rig.now(rig.submit("sys-1", kSram, "dump")) == battery);
+        CHECK(rig.now(rig.submit("sys-1", kRom, "header", "", 0, 8)) ==
+              std::vector<std::uint8_t>(rom.begin(), rom.begin() + 8));
+        CHECK(rig.now(rig.submit("sys-1", kRom, "header")) == rom);
+        CHECK(rig.now(rig.submit("sys-1", kRom, "title")) == bytesOf(std::string("TONEBATT")));
+        CHECK(rig.e.jobsOutstanding() == 0);
+    }
     SECTION("NES") {
         Rig rig;
         REQUIRE(rig.plan({{1, rp::host::test::kNesType}}));
@@ -303,7 +334,7 @@ TEST_CASE("while no audio thread runs, a write completes before submitJob return
           "[engine-graph][capability]") {
     // The CLI between renders: the push flushes inline and the engine republishes the region there and then.
     Rig rig;
-    REQUIRE(rig.plan({{1, rp::host::test::kNesType}}));
+    REQUIRE(rig.plan({{1, rp::host::test::kGbType}}));
     rig.block();
     const std::vector<std::uint8_t> written = {1, 2, 3, 4, 5};
     const auto write = rig.submit("sys-1", kMemory, "write", "ram", 0x300, 0, written);

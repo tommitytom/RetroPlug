@@ -175,12 +175,13 @@ void block(Engine& e) {
     block(e, l, r);
 }
 
-// A NodeRig document: a feed whose midi and bytes go to a NES and to the cart, as buildGraph fans one system's
+// A NodeRig document: a feed whose midi and bytes go to a GB and to the cart, as buildGraph fans one system's
 // protocol output out to both, and a probe reading the cart's `connected`. `params` are the cart node's param members,
 // JSON without braces.
 std::string fanOut(NodeRig& rig, const std::string& params = "") {
-    return R"({"nodes":[{"id":"feed","type":"rp.test.feed"},{"id":"sys-1","type":"rp.mesen.nes","settings":{)" +
-           rig.boot("rp.mesen.nes", 1) + R"(}},{"id":"cart","type":"rp.n8.nes")" +
+    return R"({"nodes":[{"id":"feed","type":"rp.test.feed"},{"id":"sys-1","type":")" +
+           std::string(rp::host::test::kGbType) + R"(","settings":{)" + rig.boot(rp::host::test::kGbType, 1) +
+           R"(}},{"id":"cart","type":"rp.n8.nes")" +
            (params.empty() ? "" : R"(,"params":{)" + params + "}") +
            R"(},{"id":"probe","type":"rp.test.probe"}],
                "wires":[{"from":"feed.midi","to":"sys-1.midi"},{"from":"feed.bytes","to":"sys-1.bytes"},
@@ -188,8 +189,8 @@ std::string fanOut(NodeRig& rig, const std::string& params = "") {
                         {"from":"cart.connected","to":"probe.control"}]})";
 }
 
-// The Engine documents: one NES, host MIDI wired to it and to the cart, the cart's params as given, the cart node
-// under `id` (another id is another node: a handover, as the drive moving to another NES is).
+// The Engine documents: one GB, host MIDI wired to it and to the cart, the cart's params as given, the cart node
+// under `id` (another id is another node: a handover, as the drive moving to another system is).
 Engine::GraphRequest cartDocument(std::vector<DocSystem>& systems, const std::string& cartParams = "",
                                   const std::string& id = "cart") {
     const std::string cart = rp::host::test::docs_detail::node(id, "rp.n8.nes", "", cartParams);
@@ -222,7 +223,7 @@ const rp::host::JobCompletion* entry(const std::vector<rp::host::JobCompletion>&
 
 }  // namespace
 
-TEST_CASE("rp.n8.nes receives what rp.mesen.nes receives from one source, in order, at their frames, flush carried",
+TEST_CASE("rp.n8.nes receives what a system node receives from one source, in order, at their frames, flush carried",
           "[engine-graph][n8-node]") {
     FakeCart cart;
     NodeRig  rig(kRate);
@@ -255,7 +256,7 @@ TEST_CASE("rp.n8.nes receives what rp.mesen.nes receives from one source, in ord
         CHECK(cart.pushes[i].flush == expected[i].flush);
         CHECK(cart.pushes[i].rate == kRate);
     }
-    // And the emulated NES read the same bytes queue: what its bytes input fed its core, as the sync trace saw it.
+    // And the emulated GB read the same bytes queue: what its bytes input fed its core, as the sync trace saw it.
     REQUIRE(rig.traced.size() == 3);
     for (std::size_t i = 0; i < 3; ++i) {
         CHECK(rig.traced[i].frame == cart.pushes[4 + i].frame);
@@ -287,7 +288,7 @@ TEST_CASE("rp.n8.nes's connected output follows the link from frame 0, and a hos
     SECTION("no link installed: the node's never-connected stub, through a real Engine") {
         Engine                         e(kRate);
         rp::host::test::Roms           roms;
-        std::vector<DocSystem>         systems{{1, rp::host::test::kNesType}};
+        std::vector<DocSystem>         systems{{1, rp::host::test::kGbType}};
         withRoms(e, systems, roms);
         REQUIRE(e.setGraph(cartDocument(systems)).ok);
         e.stageMidi(0, Bytes{0x90, 60, 100});
@@ -326,6 +327,23 @@ TEST_CASE("rp.n8.nes gives the link its expansion volume at its first block, on 
     CHECK(cart.volumes == std::vector<int>{64, 255, 255});
     CHECK(rp::n8::expansionVolumeRegister(100) == 128);
     CHECK(rp::n8::expansionVolumeRegister(0) == 0);
+}
+
+TEST_CASE("the cart's expansion-volume range is n8-wire's", "[engine-graph][n8-node]") {
+    // The cart's param is declared from n8wire/ExpansionVolume.hpp's constants, and this holds the descriptor a
+    // document is planned against to them: the guard against a second copy of the range on the cart's side.
+    const rp_package*   package = rp::n8::n8Package();
+    const rp_node_type* cart    = nullptr;
+    for (std::uint32_t t = 0; t < package->node_type_count; ++t)
+        if (std::string(package->node_types[t]->id) == "rp.n8.nes") cart = package->node_types[t];
+    REQUIRE(cart != nullptr);
+    const auto descriptor = rp::graph::parseDescriptor(cart->descriptor(cart));
+    REQUIRE(descriptor);
+    const rp::graph::ParamDesc* volume = rp::graph::findParam(descriptor->layout, "expansionVolume");
+    REQUIRE(volume != nullptr);
+    CHECK(volume->min == rp::n8::kExpansionVolumeMin);
+    CHECK(volume->max == rp::n8::kExpansionVolumeMax);
+    CHECK(volume->def == rp::n8::kExpansionVolumeDefault);
 }
 
 TEST_CASE("rp.n8.nes's expansion-volume range is rp.mesen.nes's, since one knob drives both",
@@ -447,7 +465,7 @@ TEST_CASE("rp.n8.nes's jobs: one at a time, none while disconnected, streaming p
     FakeCart               cart;
     Engine                 e(kRate);
     rp::host::test::Roms   roms;
-    std::vector<DocSystem> systems{{1, rp::host::test::kNesType}};
+    std::vector<DocSystem> systems{{1, rp::host::test::kGbType}};
     withRoms(e, systems, roms);
     rp::host::test::installCart(e, cart);
     REQUIRE(e.setGraph(cartDocument(systems)).ok);
@@ -563,7 +581,7 @@ TEST_CASE("a device's refusal comes back through Engine::submitJob cut to its bu
     FakeCart               cart;
     Engine                 e(kRate);
     rp::host::test::Roms   roms;
-    std::vector<DocSystem> systems{{1, rp::host::test::kNesType}};
+    std::vector<DocSystem> systems{{1, rp::host::test::kGbType}};
     withRoms(e, systems, roms);
     rp::host::test::installCart(e, cart);
     REQUIRE(e.setGraph(cartDocument(systems)).ok);
@@ -595,7 +613,7 @@ TEST_CASE("a device's refusal that fills the buffer with no NUL, or ends mid cod
     FakeCart               cart;
     Engine                 e(kRate);
     rp::host::test::Roms   roms;
-    std::vector<DocSystem> systems{{1, rp::host::test::kNesType}};
+    std::vector<DocSystem> systems{{1, rp::host::test::kGbType}};
     withRoms(e, systems, roms);
     rp::host::test::installCart(e, cart);
     REQUIRE(e.setGraph(cartDocument(systems)).ok);
@@ -627,7 +645,7 @@ TEST_CASE("a cart node removed during a job abandons it: it fails at once, and t
     FakeCart               cart;
     Engine                 e(kRate);
     rp::host::test::Roms   roms;
-    std::vector<DocSystem> systems{{1, rp::host::test::kNesType}};
+    std::vector<DocSystem> systems{{1, rp::host::test::kGbType}};
     withRoms(e, systems, roms);
     rp::host::test::installCart(e, cart);
     REQUIRE(e.setGraph(cartDocument(systems)).ok);
@@ -670,7 +688,7 @@ TEST_CASE("a cart node leaving the plan hands its link the notes the cart holds;
     FakeCart               cart;
     Engine                 e(kRate);
     rp::host::test::Roms   roms;
-    std::vector<DocSystem> systems{{1, rp::host::test::kNesType}};
+    std::vector<DocSystem> systems{{1, rp::host::test::kGbType}};
     withRoms(e, systems, roms);
     rp::host::test::installCart(e, cart);
     REQUIRE(e.setGraph(cartDocument(systems)).ok);
@@ -747,13 +765,13 @@ TEST_CASE("the idle tick a host's frame loop calls destroys the plan an audio th
     HostServices svc;
     Engine&      e = svc.engine;
     rp::host::test::Roms   roms;
-    std::vector<DocSystem> systems{{1, rp::host::test::kNesType}};
+    std::vector<DocSystem> systems{{1, rp::host::test::kGbType}};
     withRoms(e, systems, roms);
     rp::host::test::installCart(e, cart);
     REQUIRE(e.setGraph(cartDocument(systems)).ok);
     e.stageMidi(0, Bytes{0x90, 60, 100});
     block(e);
-    // The owner's hold goes, so the ROM lives on only in the pins of the plan that places the NES and of its node.
+    // The owner's hold goes, so the ROM lives on only in the pins of the plan that places the GB and of its node.
     const std::uint32_t rom = systems[0].rom;
     REQUIRE(e.releaseResource(rom));
     REQUIRE(e.resourcePinCount(rom) > 0);
@@ -790,7 +808,7 @@ TEST_CASE("the idle tick a host's frame loop calls destroys the plan an audio th
         return blocks.load(std::memory_order_acquire) >= from + n;
     };
 
-    // The publish that drops the NES and its cart node, adopted by the audio thread a few blocks ago. Nothing has
+    // The publish that drops the GB and its cart node, adopted by the audio thread a few blocks ago. Nothing has
     // reclaimed since, so the replaced plan, its node, the core and the ROM's pins are all still alive.
     REQUIRE(e.setGraph(graphRequest(stereoDocument({}), {})).ok);
     REQUIRE(blocksPass(4));
@@ -823,11 +841,11 @@ TEST_CASE("the idle tick a host's frame loop calls destroys the plan an audio th
     CHECK(counted.frees == 0);
 }
 
-TEST_CASE("a warmed block feeding a NES and its cart node allocates and frees nothing", "[engine-graph][n8-node]") {
+TEST_CASE("a warmed block feeding a GB and its cart node allocates and frees nothing", "[engine-graph][n8-node]") {
     FakeCart               cart;
     Engine                 e(kRate);
     rp::host::test::Roms   roms;
-    std::vector<DocSystem> systems{{1, rp::host::test::kNesType}};
+    std::vector<DocSystem> systems{{1, rp::host::test::kGbType}};
     withRoms(e, systems, roms);
     rp::host::test::installCart(e, cart);
     REQUIRE(e.setGraph(cartDocument(systems, R"("expansionVolume":80)")).ok);

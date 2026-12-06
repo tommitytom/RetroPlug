@@ -61,7 +61,7 @@ void block(Engine& e) {
     e.processBlock(kFrames, outs, 2);
 }
 
-// One NES and its cart node, host MIDI wired to both, as N8Node.test.cpp's documents; and the same without the cart.
+// One GB and its cart node, host MIDI wired to both, as N8Node.test.cpp's documents; and the same without the cart.
 Engine::GraphRequest withCart(std::vector<DocSystem>& systems) {
     return graphRequest(stereoDocument(systems, DocExtras{{docNode("midi-in", "rp.host.midi-in"),
                                                            docNode("cart", "rp.n8.nes")},
@@ -164,7 +164,7 @@ TEST_CASE("the cart's production adapters behind a real Engine: a note, then the
         REQUIRE(provider.get() != nullptr);
         retroplug::N8Host&     host = rp::n8::providerHost(provider.get());
         rp::host::test::Roms   roms;
-        std::vector<DocSystem> systems{{1, rp::host::test::kNesType}};
+        std::vector<DocSystem> systems{{1, rp::host::test::kGbType}};
         withRoms(e, systems, roms);
         REQUIRE(e.setGraph(withCart(systems)).ok);
         {
