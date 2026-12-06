@@ -10,10 +10,18 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #include "graph/rp_node.h"
 #include "system/ChannelTap.hpp"
+#include "system/CpuState.hpp"
+#include "system/DebugTarget.hpp"
 #include "system/InputCapacity.hpp"
 #include "system/SystemBase.hpp"
 #include "system/SystemBuild.hpp"
@@ -28,6 +36,8 @@ inline constexpr std::size_t kRomSize = 16;
 inline constexpr std::size_t kSramSize = 32;
 inline constexpr std::size_t kRamSize = 16;
 inline constexpr std::size_t kStateSize = 64;
+// The snapshot ceiling stateSnapshotSize() answers: above a Game Boy's state, over the 64-byte live record.
+inline constexpr std::size_t kStateCeiling = 512 * 1024;
 inline constexpr std::uint32_t kScreenWidth = 160;
 inline constexpr std::uint32_t kScreenHeight = 144;
 
@@ -54,10 +64,71 @@ struct ToneConfig {
     std::int32_t transpose = 0;
 };
 
+class ToneSystem;
+
+// The fixture's debugger over a pretend CPU (ConsoleFixtureDebug.cpp): the program is the ROM's 16 bytes and the program
+// counter steps once per rendered block. What a block touches (the profile counters, the trace ring, the events) is
+// fixed-size and written without allocating; the rest runs on the control thread while the engine is quiescent.
+class ToneDebug final : public IDebugTarget {
+public:
+    explicit ToneDebug(ToneSystem& owner);
+
+    // The block thread's half, called once per block before the program counter steps.
+    void onBlock();
+
+    void beginProfile() override;
+    void readProfileInto(Sink<ProfiledFunction> out) override;
+    bool loadLabels(std::string_view path) override;
+    std::optional<std::uint32_t> symbolAddress(std::string_view name) override;
+    void disassembleInto(std::uint32_t addr, std::uint32_t count, Sink<DisasmLine> out) override;
+    void setTraceEnabled(bool on) override { traceOn_ = on; }
+    void readTraceInto(std::uint32_t count, Sink<TraceLine> out) override;
+    void callStackInto(Sink<CallFrame> out) override;
+    ApuState getApuState() override { return {}; }
+    void expansionAudioStateInto(Sink<ExpansionAudioState> out) override;
+    void ppuStateInto(Sink<PpuState> out) override;
+    void setBreakpoints(std::span<const BreakpointSpec> bps) override;
+    BreakInfo runUntilBreak(std::uint64_t maxCycles) override;
+    std::uint32_t drainBreakHitsInto(Sink<BreakHit> out) override;
+    BreakInfo step() override;
+    BreakInfo stepOver() override { return step(); }
+    BreakInfo stepOut() override { return step(); }
+    void drainEventsInto(Sink<DebugEvent> out) override;
+
+private:
+    static constexpr std::size_t kTraceLines = 64;
+    static constexpr std::size_t kEventCapacity = 16;
+    static constexpr std::size_t kHitCapacity = 64;
+
+    // The label at an address, or empty when none is loaded for it.
+    const std::string& labelAt(std::uint32_t addr) const;
+    // The label, or the address as "0x<hex>" when there is none.
+    std::string nameAt(std::uint32_t addr) const;
+    BreakInfo stepOnce();
+
+    ToneSystem& owner_;
+    std::vector<std::pair<std::uint32_t, std::string>> labels_;
+    std::vector<BreakpointSpec> breakpoints_;
+    std::vector<BreakHit> hits_;
+    std::uint32_t hitOverflow_ = 0;
+
+    // The block thread's state: every array is sized here, so a block allocates nothing.
+    bool profiling_ = false;
+    std::array<std::uint64_t, kRomSize> counts_{};
+    bool traceOn_ = false;
+    std::array<std::uint32_t, kTraceLines> trace_{};
+    std::size_t traceHead_ = 0;  // the next slot to write
+    std::size_t traceSize_ = 0;
+    std::array<DebugEvent, kEventCapacity> events_{};
+    std::size_t eventStart_ = 0;
+    std::size_t eventSize_ = 0;
+    std::uint32_t blocks_ = 0;
+};
+
 class ToneSystem final : public SystemBase {
 public:
-    // `rom` is a 16-byte image the build function has already checked.
-    ToneSystem(SystemId id, ToneConfig config, std::vector<std::uint8_t> rom);
+    // `rom` is a 16-byte image the build function has already checked; `romName` is kept as the core's own copy.
+    ToneSystem(SystemId id, ToneConfig config, std::vector<std::uint8_t> rom, std::string romName = {});
 
     void onActivate(double sampleRate) override;
     void onSampleRateChanged(double sampleRate) override;
@@ -99,10 +170,25 @@ public:
     std::uint32_t exportMode() const { return exportMode_; }
     std::size_t blockLanes() const { return blockLanes_; }
     bool hasBattery() const { return battery_; }
+    // The ROM's name as the build request gave it, kept in the core's own heap block when it is long.
+    const std::string& romName() const { return romName_; }
+
+    // The pretend CPU, which the debug target steps (ConsoleFixtureDebug.cpp).
+    rp::IDebugTarget* debugTarget() override { return &debug_; }
+    void cpuRegistersInto(rp::Sink<rp::CpuRegister> out) const override;
+    std::optional<std::uint32_t> getProgramCounter() const override { return pc_; }
+    std::optional<std::uint8_t> readCpuByte(std::uint32_t addr) const override;
+    std::uint64_t stepInstruction() override;
+    // Every run the core consumed since the last drain, in the order it consumed them: the block thread appends under
+    // the mutex, to an arena reserved at construction, and a run past its bound is not echoed.
+    void drainCoreBytesInto(rp::ByteSink out) override;
 
 private:
-    // The snapshot hooks and the build seed's restore, private as SystemBase keeps them.
-    std::size_t stateSnapshotSize() const override { return kStateSize; }
+    friend class ToneDebug;
+
+    // The snapshot hooks and the build seed's restore, private as SystemBase keeps them. The live state is
+    // kStateSize bytes; the ceiling is what the registry's slot is sized to.
+    std::size_t stateSnapshotSize() const override { return kStateCeiling; }
     bool captureStateSnapshot(std::vector<std::uint8_t>& dst) override;
     bool loadStateBytes(const std::vector<std::uint8_t>& bytes) override;
     void encodeState(std::uint8_t* out) const;
@@ -136,6 +222,9 @@ private:
     float gainDb_ = 0.0f;
     std::uint8_t buttons_ = 0;
     double sampleRate_ = 48000.0;
+
+    std::uint32_t pc_ = 0;  // the pretend CPU's program counter, over the ROM's 16 bytes
+    std::string romName_;
 
     std::vector<std::uint8_t> rom_;
     std::array<std::uint8_t, kSramSize> sram_{};
@@ -177,6 +266,11 @@ private:
     rp::CoreRom romCap_{rom_, 8, 8};
     FrameBufferTriple frames_{kScreenWidth, kScreenHeight};
     Tap tap_{*this};
+
+    // The consumed runs, for the core-bytes drain: control-thread reads against the block thread's appends.
+    mutable std::mutex echoMutex_;
+    std::vector<std::uint8_t> echo_;
+    ToneDebug debug_{*this};
 };
 
 // The package's build function (SystemBuildFn): refuses a ROM that is not a version-1 .rpfix, copies what the request

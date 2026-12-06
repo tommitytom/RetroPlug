@@ -5,7 +5,8 @@
 #   consolefix       the console pack: rp.consolefix.tone over a static library as a package's is, with an app, a
 #                    consoles and a protocol half (ts/)
 #   consolefix-cart  a TS-only pack that requires the "fixture" platform, which loads live after consolefix (cart/)
-retroplug_package_library(retroplug-consolefix-nodes ${CMAKE_CURRENT_SOURCE_DIR}/ConsoleFixture.cpp)
+retroplug_package_library(retroplug-consolefix-nodes ${CMAKE_CURRENT_SOURCE_DIR}/ConsoleFixture.cpp
+                          ${CMAKE_CURRENT_SOURCE_DIR}/ConsoleFixtureDebug.cpp)
 target_link_libraries(retroplug-consolefix-nodes PUBLIC retroplug-system)
 target_include_directories(retroplug-consolefix-nodes PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 retroplug_pack_module(retroplug-consolefix-pack

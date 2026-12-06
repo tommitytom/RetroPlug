@@ -29,14 +29,36 @@ std::uint8_t clampedLevel(int percent) { return static_cast<std::uint8_t>(std::c
 
 }  // namespace
 
-ToneSystem::ToneSystem(SystemId id, ToneConfig config, std::vector<std::uint8_t> rom)
+ToneSystem::ToneSystem(SystemId id, ToneConfig config, std::vector<std::uint8_t> rom, std::string romName)
     : SystemBase(id),
       exportMode_(config.layout <= static_cast<std::uint32_t>(Layout::Voices) ? config.layout : 0),
       battery_(rom.size() > 6 && (rom[6] & 1) != 0),
       transpose_(static_cast<std::int8_t>(std::clamp(config.transpose, -24, 24))),
+      romName_(std::move(romName)),
       rom_(std::move(rom)) {
     arena_.reserve(kArenaCapacity);
+    echo_.reserve(kArenaCapacity);
     mirror();
+}
+
+void ToneSystem::cpuRegistersInto(rp::Sink<rp::CpuRegister> out) const {
+    out(rp::CpuRegister{"pc", pc_, 8});
+    out(rp::CpuRegister{"note", note_, 8});
+    out(rp::CpuRegister{"gate", gate_ ? 1u : 0u, 1});
+    out(rp::CpuRegister{"accumulator of the fixture console", phase_ >> 24, 8});
+}
+
+std::optional<std::uint8_t> ToneSystem::readCpuByte(std::uint32_t addr) const { return rom_[addr % kRomSize]; }
+
+std::uint64_t ToneSystem::stepInstruction() {
+    pc_ = (pc_ + 1) % kRomSize;
+    return 1;
+}
+
+void ToneSystem::drainCoreBytesInto(rp::ByteSink out) {
+    std::lock_guard<std::mutex> lock(echoMutex_);
+    out(echo_.data(), echo_.size());
+    echo_.clear();
 }
 
 void ToneSystem::onActivate(double sampleRate) {
@@ -102,6 +124,8 @@ void ToneSystem::finishBlock(const AudioBlockInfo& info, float* const* outs, std
     writeFrame();
     frames_.publish();
     publishStateSnapshot(info.frames, sampleRate_);
+    debug_.onBlock();
+    pc_ = (pc_ + 1) % kRomSize;
 }
 
 void ToneSystem::onMidi(const ::MidiEvent* events, std::uint32_t count) {
@@ -162,6 +186,14 @@ void ToneSystem::applyPresses() {
 void ToneSystem::consumeInput() {
     applyPresses();
     runSort_.sort(runs_.begin(), runs_.end(), [](const Run& a, const Run& b) { return a.frame < b.frame; });
+    {
+        // Each consumed run is echoed whole, up to the arena's bound (reserved, so the insert never reallocates).
+        std::lock_guard<std::mutex> lock(echoMutex_);
+        for (const Run& run : runs_) {
+            if (echo_.size() + run.count > kArenaCapacity) continue;
+            echo_.insert(echo_.end(), arena_.data() + run.start, arena_.data() + run.start + run.count);
+        }
+    }
     for (const Run& run : runs_) handleRun(arena_.data() + run.start, run.count);
     runs_.clear();
     arena_.clear();
@@ -342,7 +374,7 @@ std::unique_ptr<SystemBase> buildToneCore(SystemId id, const SystemBuildRequest&
     }
     // The request's views are the node's: everything the core keeps is copied.
     std::vector<std::uint8_t> rom(request.rom.begin(), request.rom.end());
-    auto core = std::make_unique<ToneSystem>(id, *config, std::move(rom));
+    auto core = std::make_unique<ToneSystem>(id, *config, std::move(rom), std::string(request.romName));
     if (request.maxBlockFrames != 0) core->reserveAudio(request.maxBlockFrames);
     core->onActivate(sampleRate);
     core->seed(std::vector<std::uint8_t>(request.sram.begin(), request.sram.end()),

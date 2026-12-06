@@ -16,7 +16,9 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "ConsoleFixture.hpp"
@@ -43,12 +45,13 @@ struct Built {
 
 Built build(const std::vector<std::uint8_t>& rom, Layout layout = Layout::Mix, int transpose = 0,
             const std::vector<std::uint8_t>& sram = {}, const std::vector<std::uint8_t>& state = {},
-            double rate = kRate) {
+            double rate = kRate, std::string_view romName = {}) {
     ToneConfig config;
     config.layout = static_cast<std::uint32_t>(layout);
     config.transpose = transpose;
     SystemBuildRequest request;
     request.rom = rom;
+    request.romName = romName;
     request.sram = sram;
     request.savestate = state;
     request.maxBlockFrames = kBlock;
@@ -655,4 +658,182 @@ TEST_CASE("button 0 does nothing before a note has sounded", "[consolefix]") {
     const auto ram = bytesOf(*b.core, rp::MemoryType::Ram);
     CHECK(ram[kRamGate] == 0);
     CHECK(ram[kRamButtons] == 1);
+}
+
+TEST_CASE("the state ceiling is 512 KiB over a 64-byte live state, and publishing it allocates nothing",
+          "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    CHECK(b.core->stateSnapshotCapacity() == kStateCeiling);
+    CHECK(kStateCeiling == 512 * 1024);
+    render(*b.core, 2, 256);
+    std::vector<std::uint8_t> slot(b.core->stateSnapshotCapacity() + 4);
+    CHECK(b.core->readStateSnapshot(slot.data(), slot.size()) == kStateSize);
+    CHECK(b.core->saveStateBytes().size() == kStateSize);
+
+    std::vector<std::vector<float>> bufs(2, std::vector<float>(256, 0.0f));
+    float* lanes[2] = {bufs[0].data(), bufs[1].data()};
+    AudioBlockInfo info{};
+    info.frames = 256;
+    info.sampleRate = kRate;
+    rp::test::beginCountingAllocations();
+    for (int i = 0; i < 400; ++i) {
+        b.core->setBlockLanes(2);
+        b.core->prepareForBlock(info);
+        b.core->finishBlock(info, lanes, 2);
+    }
+    CHECK(rp::test::endCountingAllocations().allocations == 0);
+}
+
+TEST_CASE("a long ROM name is kept by the core", "[consolefix]") {
+    const std::string name(64, 'n');
+    auto b = build(romFile("tone.rpfix"), Layout::Mix, 0, {}, {}, kRate, name);
+    REQUIRE(b.core);
+    CHECK(b.tone->romName() == name);
+    CHECK(build(romFile("tone.rpfix")).tone->romName().empty());
+}
+
+TEST_CASE("the debug target answers every service", "[consolefix]") {
+    const auto rom = romFile("tone.rpfix");
+    auto b = build(rom);
+    REQUIRE(b.core);
+    rp::IDebugTarget* dbg = b.core->debugTarget();
+    REQUIRE(dbg != nullptr);
+
+    CHECK_FALSE(dbg->loadLabels(std::string(RP_CONSOLEFIX_ROMS_DIR) + "/missing.labels"));
+    REQUIRE(dbg->loadLabels(std::string(RP_CONSOLEFIX_ROMS_DIR) + "/tone.labels"));
+    REQUIRE(dbg->symbolAddress("fixture_console_reset_vector").has_value());
+    CHECK(*dbg->symbolAddress("fixture_console_reset_vector") == 0);
+    CHECK_FALSE(dbg->symbolAddress("no_such_label").has_value());
+
+    // The CPU is the system's: the registers, the program counter and the ROM bytes.
+    const auto registers = b.core->getCpuRegisters();
+    REQUIRE_FALSE(registers.empty());
+    CHECK(std::any_of(registers.begin(), registers.end(), [](const rp::CpuRegister& r) { return r.name == "pc"; }));
+    CHECK(b.core->getProgramCounter() == std::optional<std::uint32_t>(0));
+    CHECK(b.core->readCpuByte(5) == std::optional<std::uint8_t>(rom[5]));
+    CHECK(b.core->readCpuByte(16 + 5) == std::optional<std::uint8_t>(rom[5]));
+
+    std::vector<rp::DisasmLine> lines;
+    dbg->disassembleInto(0, 4, rp::appendTo(lines));
+    REQUIRE(lines.size() == 4);
+    CHECK(lines[0].text.find("fixture_console_reset_vector") != std::string::npos);
+    CHECK(lines[1].address == 1);
+    CHECK(lines[1].bytes.size() > 15);
+
+    dbg->beginProfile();
+    for (int i = 0; i < 4; ++i) render(*b.core, 2, 64);
+    std::vector<rp::ProfiledFunction> profile;
+    dbg->readProfileInto(rp::appendTo(profile));
+    REQUIRE_FALSE(profile.empty());
+    CHECK(std::any_of(profile.begin(), profile.end(),
+                      [](const rp::ProfiledFunction& f) { return f.label == "fixture_console_reset_vector"; }));
+
+    dbg->setTraceEnabled(true);
+    for (int i = 0; i < 2; ++i) render(*b.core, 2, 64);
+    std::vector<rp::TraceLine> trace;
+    dbg->readTraceInto(10, rp::appendTo(trace));
+    CHECK(trace.size() == 2);
+    CHECK(trace[0].pc == 5);  // the newest first
+    dbg->setTraceEnabled(false);
+
+    std::vector<rp::CallFrame> stack;
+    dbg->callStackInto(rp::appendTo(stack));
+    CHECK(stack.size() == 1);
+
+    CHECK(dbg->getApuState().pulse1.period == 0);
+
+    std::vector<rp::ExpansionAudioState> chips;
+    dbg->expansionAudioStateInto(rp::appendTo(chips));
+    REQUIRE(chips.size() == 1);
+    CHECK(chips[0].chip == "consolefix two-voice tone generator");
+    CHECK(chips[0].channels.size() == 2);
+
+    std::vector<rp::PpuState> ppus;
+    dbg->ppuStateInto(rp::appendTo(ppus));
+    REQUIRE(ppus.size() == 1);
+    CHECK(ppus[0].paletteRam.size() == 32);
+
+    // The bytes the core consumed, in the order it consumed them, once.
+    noteOn(*b.core, 60);
+    const std::array<std::uint8_t, 3> raw = {0x80, 60, 0};
+    b.core->pushCoreBytes(0, raw.data(), raw.size(), false);
+    render(*b.core, 2, 64);
+    CHECK(b.core->drainCoreBytes() == std::vector<std::uint8_t>{0x90, 60, 100, 0x80, 60, 0});
+    CHECK(b.core->drainCoreBytes().empty());
+}
+
+TEST_CASE("the debug target's breakpoints, steps and events run on the pretend CPU", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    rp::IDebugTarget* dbg = b.core->debugTarget();
+    REQUIRE(dbg != nullptr);
+
+    const std::vector<rp::BreakpointSpec> specs = {rp::BreakpointSpec{"execute", 3, 0, ""}};
+    dbg->setBreakpoints(specs);
+    const rp::BreakInfo hit = dbg->runUntilBreak(100);
+    CHECK(hit.broke);
+    CHECK(hit.pc == 3);
+    CHECK(b.core->getProgramCounter() == std::optional<std::uint32_t>(3));
+    std::vector<rp::BreakHit> hits;
+    CHECK(dbg->drainBreakHitsInto(rp::appendTo(hits)) == 0);
+    REQUIRE(hits.size() == 1);
+    CHECK(hits[0].pc == 3);
+    hits.clear();
+    dbg->drainBreakHitsInto(rp::appendTo(hits));
+    CHECK(hits.empty());
+
+    CHECK(dbg->step().pc == 4);
+    CHECK(dbg->stepOver().pc == 5);
+    CHECK(dbg->stepOut().pc == 6);
+    CHECK(b.core->stepInstruction() == 1);
+    CHECK(b.core->getProgramCounter() == std::optional<std::uint32_t>(7));
+
+    dbg->setBreakpoints({});
+    CHECK_FALSE(dbg->runUntilBreak(5).broke);
+
+    // The program counter wraps over the 16 ROM bytes, one step per rendered block.
+    auto c = build(romFile("tone.rpfix"));
+    REQUIRE(c.core);
+    for (int i = 0; i < 18; ++i) render(*c.core, 2, 64);
+    CHECK(c.core->getProgramCounter() == std::optional<std::uint32_t>(2));
+
+    // One event per block since the last drain, the oldest dropped past 16.
+    std::vector<rp::DebugEvent> events;
+    c.core->debugTarget()->drainEventsInto(rp::appendTo(events));
+    CHECK(events.size() == 16);
+    events.clear();
+    c.core->debugTarget()->drainEventsInto(rp::appendTo(events));
+    CHECK(events.empty());
+    for (int i = 0; i < 3; ++i) render(*c.core, 2, 64);
+    c.core->debugTarget()->drainEventsInto(rp::appendTo(events));
+    CHECK(events.size() == 3);
+}
+
+TEST_CASE("the debug target's trace ring and echo hold their bounds and allocate nothing per block", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    rp::IDebugTarget* dbg = b.core->debugTarget();
+    dbg->beginProfile();
+    dbg->setTraceEnabled(true);
+    std::vector<std::vector<float>> bufs(2, std::vector<float>(64, 0.0f));
+    float* lanes[2] = {bufs[0].data(), bufs[1].data()};
+    AudioBlockInfo info{};
+    info.frames = 64;
+    info.sampleRate = kRate;
+    const std::array<std::uint8_t, 3> run = {0x90, 60, 100};
+    render(*b.core, 2, 64);  // the first block publishes the build-time state
+    (void)b.core->drainCoreBytes();
+    rp::test::beginCountingAllocations();
+    for (int i = 0; i < 200; ++i) {
+        b.core->pushCoreBytes(0, run.data(), run.size(), false);
+        b.core->setBlockLanes(2);
+        b.core->prepareForBlock(info);
+        b.core->finishBlock(info, lanes, 2);
+    }
+    CHECK(rp::test::endCountingAllocations().allocations == 0);
+    std::vector<rp::TraceLine> trace;
+    dbg->readTraceInto(1000, rp::appendTo(trace));
+    CHECK(trace.size() == 64);
+    CHECK(b.core->drainCoreBytes().size() == 600);
 }

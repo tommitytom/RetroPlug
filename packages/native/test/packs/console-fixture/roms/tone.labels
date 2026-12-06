@@ -1,0 +1,4 @@
+0 fixture_console_reset_vector
+4 fixture_console_note_handler_entry
+8 fixture_console_gate_close_routine
+c fixture_console_idle_wait_loop

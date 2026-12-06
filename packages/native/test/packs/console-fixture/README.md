@@ -11,9 +11,10 @@ pack path or loads it with `loadPackNow`. A plain `cmake --build build` does not
 | Piece | What |
 |---|---|
 | `ConsoleFixture.hpp`, `.cpp` | the core (`ToneSystem`), its build function and the node type `rp.consolefix.tone` |
+| `ConsoleFixtureDebug.cpp` | the core's debug target (`ToneDebug`), over a pretend CPU |
 | `ts/` | the `app` (two roles, a ROM provider), `consoles` (one descriptor), `protocol` (`rp.consolefix.midi`) |
 | `cart/` | `consolefix-cart`, a TS-only pack requiring the `fixture` platform, loaded live after `consolefix` |
-| `roms/` | `tone.rpfix`, `tone-battery.rpfix`, `refused.rpfix` |
+| `roms/` | `tone.rpfix`, `tone-battery.rpfix`, `refused.rpfix`, `tone.labels` (the debug target's labels) |
 | `test/ConsoleFixture.test.cpp` | `retroplug-consolefix-test`, the core's own cases |
 
 Power-on state is deterministic: the level starts at 100 and everything else is zero, with no time and no randomness,
@@ -73,3 +74,16 @@ printf 'RPFX\x1a\x00\x00\x00REFUSED ' > roms/refused.rpfix
 node scripts/cmake-build.js retroplug-consolefix-pack retroplug-consolefix-cart-pack retroplug-consolefix-test
 build/bin/retroplug-consolefix-test
 ```
+
+## The state ceiling, the debug target and the ROM name
+
+`stateSnapshotSize()` is a ceiling, `kStateCeiling` (512 KiB, above a Game Boy's state); the live state stays the
+64-byte `RPFXST01` record. The core keeps the request's ROM name as `romName()`, in its own heap block when the name is
+long.
+
+`debugTarget()` is a whole `IDebugTarget` over a pretend CPU whose payloads are heap-sized, so a test that counts what
+crosses a pack's boundary has blocks to count. The program is the ROM's 16 bytes; the program counter steps once per
+rendered block and once per `stepInstruction()`, modulo 16. The registers (`pc`, `note`, `gate` and one with a long
+name), `getProgramCounter`, `readCpuByte`, `stepInstruction` and `drainCoreBytesInto` are the system's; labels come from
+`roms/tone.labels`. The block thread's halves (the profile counters, a 64-line trace ring, 16 events) are fixed-size and
+allocate nothing; the core-bytes echo is an arena reserved at construction, drained under a mutex.
