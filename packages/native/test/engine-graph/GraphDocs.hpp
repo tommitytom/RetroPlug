@@ -45,6 +45,11 @@ struct DocSystem {
 
 inline const char* const kGbType = "rp.sameboy.gb";
 inline const char* const kNesType = "rp.mesen.nes";
+inline const char* const kFixtureType = "rp.consolefix.tone";  // RetroPlug's own fixture console (consolefix)
+
+// The fixture console's package entry, linked statically (retroplug-consolefix-nodes) by the binaries that call
+// addFixture; no product registers it.
+extern "C" const rp_package* rp_consolefix_package(void);
 
 // The ROM bytes a system node of `type` boots in a native test: the same fixture every case used, small enough to put
 // per Engine. A GBA node gates the bytes it is given (its package's RomFormat.hpp), so its 1 KiB ROM - the smallest
@@ -53,6 +58,7 @@ inline const char* const kNesType = "rp.mesen.nes";
 inline std::vector<std::uint8_t> romFor(const std::string& type) {
     if (type == kGbType) return readFile(RP_MGB_ROM_PATH);
     if (type == kNesType) return readFile(RP_BLIPTOASTER_ROM_PATH);
+    if (type == kFixtureType) return readFile(RP_CONSOLEFIX_ROM_PATH);
     if (type == "rp.mesen.sms") return readFile(RP_SMS_ROM_PATH);
     if (type == "rp.mesen.gba") {
         static constexpr std::uint8_t kGbaLogo[] = {
@@ -257,6 +263,27 @@ inline std::string nesSplitDocument(const DocSystem& nes, const std::string& spl
     nodes.push_back(node("out", "rp.host.audio-out", buses(std::vector<std::uint32_t>(8, 1))));
     return document(nodes, wires);
 }
+
+// A lone fixture console split across an 8-channel host: its two voices on outs 0 and 1 ("split"), its voices and
+// reference each on a pair of outs, 0-1, 2-3 and 4-5 ("splitRefPairs"), or its five channels on outs 0 to 4 ("voices").
+inline std::string fixtureSplitDocument(const DocSystem& fixture, const std::string& split) {
+    using namespace docs_detail;
+    const std::string n = "sys-" + std::to_string(fixture.id);
+    std::vector<std::string> nodes{sys(fixture)}, wires;
+    std::vector<std::string> streams =
+        split == "voices"
+            ? std::vector<std::string>{"channels.a", "channels.b", "channels.c", "channels.d", "channels.e"}
+        : split == "splitRefPairs" ? std::vector<std::string>{"voice.a", "voice.b", "voice.ref"}
+                                   : std::vector<std::string>{"voice.a", "voice.b"};
+    const std::uint32_t stride = split == "splitRefPairs" ? 2 : 1;
+    for (std::uint32_t k = 0; k < streams.size(); ++k)
+        for (std::uint32_t l = 0; l < stride; ++l) wires.push_back(wire(n + "." + streams[k], out(stride * k + l, 1)));
+    nodes.push_back(node("out", "rp.host.audio-out", buses(std::vector<std::uint32_t>(8, 1))));
+    return document(nodes, wires);
+}
+
+// Registers the fixture console's package with `e`.
+inline void addFixture(Engine& e) { e.addNodePackage(rp_consolefix_package()); }
 
 // A request for `document` placing `slots`, with no tap re-arm.
 inline Engine::GraphRequest graphRequest(std::string document, std::vector<SystemId> slots) {

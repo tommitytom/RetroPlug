@@ -111,10 +111,13 @@ retroplug_add_test_binary(
              # buffer-reading nodes). It needs the kernels, named in LIBS below.
              ${CMAKE_CURRENT_SOURCE_DIR}/src/lsdj/Effects.cpp
     LIBS     retroplug-backend                         # Engine, the graph and the script host
+             retroplug-consolefix-nodes                # the fixture console, statically (GraphDocs.hpp addFixture)
              retroplug-dsp-kernels                     # Effects.cpp's wrappers call these
     PACKAGES ${RP_DEV_PACKAGES}                        # the dev list: it includes system/mesen/*, never shipped
     DEFS     RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
              RP_BLIPTOASTER_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/bliptoaster.nes"
+             RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
+             RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms"
              RP_SMS_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.sms")
 
 # The TS sources the [settings] oracle reads (test/engine-graph/SystemNode.test.cpp's tsValues, tsRange, tsConstant),
@@ -183,6 +186,7 @@ retroplug_add_test_binary(
              test/engine-graph/Providers.test.cpp      # the providers a product starts, and its generated ones
              ${SCRIPT_TEST_BUNDLE_C}                    # rp_script_test_bundle
     LIBS     retroplug-backend                         # Engine, the graph and the script host
+             retroplug-consolefix-nodes                # the fixture console, statically (GraphDocs.hpp addFixture)
              retroplug-dsp-kernels                     # OfflineJobs.test.cpp holds a job's buffers to the kernels
              retroplug-dsp-resample                    # and to resampledLength, which the resample's node wraps
              retroplug-testing-allocator               # the no-allocation checks' CountingAllocator
@@ -196,6 +200,8 @@ retroplug_add_test_binary(
              ${CMAKE_BINARY_DIR}/packages/test             # named/ and without/, rp_product_providers.hpp (below)
     DEFS     RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
              RP_BLIPTOASTER_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/bliptoaster.nes"
+             RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
+             RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms"
              RP_SMS_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.sms"
              RP_GG_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.gg"
              RP_SMS_SAV_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.sav"
@@ -262,6 +268,7 @@ retroplug_add_test_binary(
              test/packs/PackFollowers.test.cpp     # the contexts that follow the table's live loads (m5d design 1)
              ${SCRIPT_TEST_BUNDLE_C}               # rp_script_test_bundle: the other script bundle PackKinds.test.cpp builds an Engine on
     LIBS     retroplug-backend                     # Engine, the process's pack table, the folder model
+             retroplug-consolefix-nodes                # the fixture console, statically (GraphDocs.hpp addFixture)
              retroplug-packfixture-nodes           # the fixture's types, statically: a second copy beside the pack's
              retroplug-mesen                       # the static build MesenPack.test.cpp holds the pack to
              retroplug-mqjs-host                   # the script compiler, compileScript
@@ -275,6 +282,8 @@ retroplug_add_test_binary(
              RP_API_LEVEL_CMAKE=${RP_API_LEVEL}u
              RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
              RP_BLIPTOASTER_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/bliptoaster.nes"
+             RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
+             RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms"
              RP_SMS_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.sms")
 # The packs it loads are modules nothing links, built before it.
 get_property(_rp_packfixture_targets GLOBAL PROPERTY RP_PACKFIXTURE_TARGETS)
@@ -328,6 +337,8 @@ retroplug_add_test_binary(
              RP_HEAP_OWN_RUNTIME=${_rp_heap_own_runtime}
              RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
              RP_BLIPTOASTER_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/bliptoaster.nes"
+             RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
+             RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms"
              RP_BLIPTOASTER_DBG_PATH="${CMAKE_SOURCE_DIR}/resources/roms/bliptoaster.dbg"
              RP_SMS_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.sms"
              RP_SMS_SAV_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.sav")

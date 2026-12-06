@@ -82,8 +82,8 @@ struct NodeRig {
         rate = sampleRate;
         // The packages' own entries, as a product's generated registration calls them: the rig names no console.
         for (const rp_package* p : {rp::graph::corePackage(), rp::graph::hostPackage(), rp_sameboy_package(),
-                                    rp_mesen_package(), rp_host_io_package(), rp::n8::n8Package(),
-                                    rp::launchpad::launchpadPackage(), testPackage()})
+                                    rp_mesen_package(), rp_consolefix_package(), rp_host_io_package(),
+                                    rp::n8::n8Package(), rp::launchpad::launchpadPackage(), testPackage()})
             registry.addPackage(p);
         rp::graph::HostConfig config;
         config.sampleRate = sampleRate;
