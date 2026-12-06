@@ -187,7 +187,7 @@ void noteOn(SystemBase& sys, std::uint8_t channel, std::uint8_t key) {
 }
 
 // BlipToaster ignores MIDI for about a second after power-on (parity/scenes.ts BOOT_MS): send both cores
-// the same note once 1.5 s have rendered.
+// the same note once `seconds` have rendered (1.5 s for it, whose boot that is; a console with none passes less).
 std::function<void(std::uint64_t)> afterBoot(SystemBase& a, SystemBase& b, double seconds = 1.5) {
     // The cores by pointer: a lambda that captured the references themselves would keep the stack slots of this call,
     // not the cores.
@@ -741,9 +741,11 @@ TEST_CASE("a system node skips an empty midi or bytes message and a short button
                   direct->onMidi(&ev, 1);
               }), &c, &heard) == "");
         CHECK(heard != kNever);
-        CHECK(ramByte(*graphCore, rp::consolefix::kRamMessages) == 1);  // the note's run, and none for the empty message
+        // The note's run is the only one the core consumed (the fixture drops an empty run itself, so this holds the
+        // delivery of the note, not the node's skip).
+        CHECK(ramByte(*graphCore, rp::consolefix::kRamMessages) == 1);
     }
-    SECTION("bytes: an empty flushed message, then a note") {
+    SECTION("bytes: a note, then an empty flushed message") {
         NodeRig rig(kRate);
         auto direct = tone(1), control = tone(1);
         REQUIRE(rig.set(fedDocument("rp.consolefix.tone", rig.boot("rp.consolefix.tone", 1), {"bytes"})).ok);
@@ -752,7 +754,8 @@ TEST_CASE("a system node skips an empty midi or bytes message and a short button
         Feed& feed = rig.node<Feed>("feed");
         Direct d({direct.get()}, 2, {{0, 1}}), c({control.get()}, 2, {{0, 1}});
         CHECK(compare(rig, d, 1.0, once(0.3, [&] {
-                  feed.next[Feed::Bytes] = {{0, {}, RP_MESSAGE_FLUSH}, {0, kNoteOn60}};
+                  // The flush comes last: delivered, it would drop the note queued ahead of it and nothing would sound.
+                  feed.next[Feed::Bytes] = {{0, kNoteOn60}, {0, {}, RP_MESSAGE_FLUSH}};
                   direct->pushCoreBytes(0, kNoteOn60.data(), kNoteOn60.size(), false);
               }), &c, &heard) == "");
         CHECK(heard != kNever);
@@ -931,7 +934,7 @@ TEST_CASE("a system node records what its bytes input feeds the core in the engi
     // As the kernel stage recorded its core-bytes sink: the bytes input only, an empty message skipped, and a long
     // MIDI message (which also goes down the core's byte path) not at all.
     NodeRig rig(kRate);
-    REQUIRE(rig.set(fedDocument("rp.mesen.nes", rig.boot("rp.mesen.nes", 1), {"midi", "bytes"})).ok);
+    REQUIRE(rig.set(fedDocument("rp.sameboy.gb", rig.boot("rp.sameboy.gb", 1, kGbDmg), {"midi", "bytes"})).ok);
     Feed& feed = rig.node<Feed>("feed");
     feed.next[Feed::Bytes] = {{5, {1, 2, 3}}, {7, {}}};
     feed.next[Feed::Midi] = {{0, {0x90, 60, 100, 0x90, 64, 100}}};
@@ -2056,15 +2059,15 @@ TEST_CASE("a system node gives its core the document's params before the core's 
         direct->setLevel(40);
         Direct d({direct.get()}, 2, {{0, 1}});
         auto edit = once(0.5, [&] {
-            REQUIRE(rig.host->setParam("sys", "level", 150.4));  // rounded, as an int param's value is
+            REQUIRE(rig.host->setParam("sys", "level", 150.6));  // rounded up, not truncated, as an int param's value is
             REQUIRE(rig.host->setParam("sys", "gain", 3.0));
-            direct->setLevel(150);
+            direct->setLevel(151);
             direct->setGainDb(3.0f, false);
         });
         auto note = afterBoot(*direct, *core, 0.1);
         CHECK(compare(rig, d, 1.0, [&](std::uint64_t at) { note(at); edit(at); }) == "");
         CHECK(core->gainDb() == 3.0f);
-        CHECK(ramByte(*core, rp::consolefix::kRamLevel) == 150);  // not 40, not 100, and not 151
+        CHECK(ramByte(*core, rp::consolefix::kRamLevel) == 151);  // not 40, not 100, and not the truncated 150
         CHECK(ramByte(*core, rp::consolefix::kRamGainDb) == 3);
         CHECK(sounds(d));
     }
@@ -3262,8 +3265,8 @@ TEST_CASE("a NES whose tap is armed over the mix keeps its mix ring to one block
 
 TEST_CASE("a system node tells its core how many lanes the block drains before the core steps",
           "[engine-graph][system-node][tap]") {
-    // SystemNode::prepare calls setBlockLanes with the lane count the plan wires (the mix's two, or two per tap stream),
-    // so a core whose step gates on a ring of its own gates on the one the block drains. The core is left at a count
+    // SystemNode::prepare calls setBlockLanes with the lane count the plan wires (the mix's two, or two per tap
+    // stream), so a core whose step gates on a ring of its own gates on the one the block drains. The core is left at a count
     // the plan never gives (7) before the first block, so a node that told it nothing would leave 7.
     using rp::host::test::DocSystem;
     const auto lanesAfterABlock = [](NodeRig& rig, const std::string& document) {
@@ -3590,8 +3593,8 @@ TEST_CASE("a warmed core's whole block allocates and frees nothing, emulation in
     }
     SECTION("fixture console, through the engine") {
         // The whole graph block at the level the host sees it, over a console with nothing to hide: the system node's
-        // own per-block work (params, settings, the tap's sync) and the core-side release of what the host staged are in
-        // the window. The staging goes through the invoker's stageNodeMidi, which Engine::applyCommand hands to the
+        // own per-block work (params, settings, the tap's sync) and the core-side release of what the host staged are
+        // in the window. The staging goes through the invoker's stageNodeMidi, which Engine::applyCommand hands to the
         // system node's rp.stage/1, its core's raw byte door (the invoker applies every push inline while the audio
         // thread owns nothing, so the window holds the release, not the staging); the acceptance below is what holds
         // the staging reached the core, and the run count is what holds each staged run was consumed by a block.
