@@ -274,6 +274,7 @@ private:
     // The consumed runs, for the core-bytes drain: control-thread reads against the block thread's appends.
     mutable std::mutex echoMutex_;
     std::vector<std::uint8_t> echo_;
+    bool echoFull_ = false;  // a run did not fit: nothing more is echoed until a drain
     ToneDebug debug_{*this};
 };
 

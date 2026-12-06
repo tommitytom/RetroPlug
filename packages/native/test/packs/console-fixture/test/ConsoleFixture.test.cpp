@@ -907,7 +907,7 @@ TEST_CASE("the echo past its bound keeps a whole prefix of what was consumed", "
     std::vector<std::uint8_t> run(kRun, 0x01);
     std::size_t pushed = 0;
     std::vector<std::uint8_t> expected;
-    while (expected.size() < 2 * 74752) {
+    while (expected.size() < 2 * (std::size_t(rp::kMidiInput.bytes) + rp::kBytesInput.bytes)) {
         run[0] = static_cast<std::uint8_t>(0x80 | (pushed & 0x7f));
         b.core->pushCoreBytes(0, run.data(), run.size(), true);  // flushing: the queue holds this run alone
         render(*b.core, 2, 64);
@@ -919,4 +919,33 @@ TEST_CASE("the echo past its bound keeps a whole prefix of what was consumed", "
     CHECK(echoed.size() < expected.size());
     CHECK(echoed.size() % kRun == 0);
     CHECK(std::equal(echoed.begin(), echoed.end(), expected.begin()));
+}
+
+TEST_CASE("a full echo stays closed to a small run in a later block until it is drained", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    constexpr std::size_t kBound = std::size_t(rp::kMidiInput.bytes) + rp::kBytesInput.bytes;
+    // Fill the echo to within 1000 bytes of its bound, 1000 bytes a block (flushing, so each block holds one run).
+    std::vector<std::uint8_t> big(1000, 0x01);
+    std::vector<std::uint8_t> expected;
+    while (expected.size() + 2 * big.size() <= kBound) {
+        b.core->pushCoreBytes(0, big.data(), big.size(), true);
+        render(*b.core, 2, 64);
+        expected.insert(expected.end(), big.begin(), big.end());
+    }
+    // A run that does not fit, then a small one in the next block that would.
+    std::vector<std::uint8_t> large(kBound - expected.size() + 1, 0x02);
+    large.resize(std::min<std::size_t>(large.size(), 20000), 0x02);
+    REQUIRE(expected.size() + large.size() > kBound);
+    b.core->pushCoreBytes(0, large.data(), large.size(), true);
+    render(*b.core, 2, 64);
+    const std::array<std::uint8_t, 3> small = {0x90, 60, 100};
+    b.core->pushCoreBytes(0, small.data(), small.size(), true);
+    render(*b.core, 2, 64);
+    CHECK(b.core->drainCoreBytes() == expected);
+
+    // After the drain the echo resumes.
+    b.core->pushCoreBytes(0, small.data(), small.size(), true);
+    render(*b.core, 2, 64);
+    CHECK(b.core->drainCoreBytes() == std::vector<std::uint8_t>(small.begin(), small.end()));
 }
