@@ -13,12 +13,14 @@
 #include <vector>
 
 #include "graph/rp_node.h"
+#include "system/InputCapacity.hpp"
 #include "system/ChannelTap.hpp"
 #include "system/SystemBase.hpp"
 #include "system/SystemBuild.hpp"
 #include "system/SystemCapabilities.hpp"
 #include "transport/FrameBufferTriple.hpp"
 #include "transport/MidiTypes.hpp"
+#include "util/FixedQueue.hpp"
 
 namespace rp::consolefix {
 
@@ -38,6 +40,8 @@ enum RamByte : std::size_t {
     kRamLevel = 4,      // percent
     kRamLastSize = 5,   // the byte length of the last message received, capped at 255
     kRamMessages = 6,   // the count of messages received, mod 256
+    kRamButtons = 7,    // the held-button mask: bit n for button n < 8
+    kRamGainDb = 8,     // the applied gain in dB, rounded and clamped to int8
 };
 
 // The tap modes, numbered as the NES's export modes are.
@@ -69,6 +73,11 @@ public:
 
     FrameBufferTriple* framebuffer() override { return &frames_; }
     void setGainDb(float dB, bool) override;
+    // The dB setGainDb last applied.
+    float gainDb() const { return gainDb_; }
+    void pressButton(std::uint8_t button, bool down) override;
+    std::uint64_t inputAccepted() const override { return accepted_; }
+    std::uint64_t inputDropped() const override { return dropped_; }
 
     void saveSramInto(rp::ByteSink out) const override;
     void saveStateInto(rp::ByteSink out) const override;
@@ -98,7 +107,13 @@ private:
     bool loadStateBytes(const std::vector<std::uint8_t>& bytes) override;
     void encodeState(std::uint8_t* out) const;
 
+    // One input run, queued whole for the block; a run that does not fit is dropped whole and counted.
+    void queueRun(std::uint32_t frame, const std::uint8_t* data, std::size_t size);
+    // A run as the block consumes it: its length and the run count reach the RAM, then each message in it is parsed.
+    void handleRun(const std::uint8_t* data, std::size_t size);
     void handleMessage(const std::uint8_t* data, std::size_t size);
+    void applyPresses();
+    void consumeInput();
     void noteOn(std::uint8_t note);
     void noteOff(std::uint8_t note);
     void retune();
@@ -117,11 +132,33 @@ private:
     std::int8_t transpose_ = 0;
     std::uint8_t level_ = 100;
     float gain_ = 1.0f;
+    float gainDb_ = 0.0f;
+    std::uint8_t buttons_ = 0;
     double sampleRate_ = 48000.0;
 
     std::vector<std::uint8_t> rom_;
     std::array<std::uint8_t, kSramSize> sram_{};
     std::array<std::uint8_t, kRamSize> ram_{};
+
+    // The input in flight, not state: runs of MIDI and raw bytes over one arena, and the button transitions. All are
+    // sized in the constructor, so a block's staging allocates nothing.
+    struct Run {
+        std::uint32_t frame;
+        std::uint32_t start;
+        std::uint32_t count;
+    };
+    static constexpr std::size_t kRunCapacity = std::size_t(rp::kMidiInput.messages) + rp::kBytesInput.messages;
+    static constexpr std::size_t kArenaCapacity = std::size_t(rp::kMidiInput.bytes) + rp::kBytesInput.bytes;
+    rp::FixedQueue<Run> runs_{kRunCapacity};
+    rp::SortScratch<Run> runSort_{kRunCapacity};
+    std::vector<std::uint8_t> arena_;
+    struct Press {
+        std::uint8_t button;
+        bool down;
+    };
+    rp::FixedQueue<Press> presses_{rp::kPressInput};
+    std::uint64_t accepted_ = 0;
+    std::uint64_t dropped_ = 0;
 
     // The channel tap: the live mode is the core's own, so an arm is a store and a mirror.
     class Tap final : public ChannelTap {

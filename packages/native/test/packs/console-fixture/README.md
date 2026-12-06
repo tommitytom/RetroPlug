@@ -33,6 +33,29 @@ The core has a channel tap whose modes mirror the NES's export modes. Only voice
 
 A mode wider than the host's lanes writes the mix. `setExportMode` is a store: no allocation, no restart.
 
+## The work RAM and the input
+
+`getMemory(Ram)` is 16 bytes:
+
+| Byte | What |
+|---|---|
+| 0 | the sounding note |
+| 1 | 1 while a note sounds |
+| 2 | the live tap mode |
+| 3 | the transpose, int8 |
+| 4 | the level, percent |
+| 5 | the byte length of the last run received, capped at 255 |
+| 6 | the count of runs received, mod 256 |
+| 7 | the held-button mask (bit n for button n < 8) |
+| 8 | the applied gain in dB, rounded and clamped to int8 |
+
+MIDI (`onMidi`) and raw bytes (`pushCoreBytes`) share one allocation-free queue, sized to the midi and bytes inputs'
+capacities and consumed when the block runs: the runs are sorted by frame (stably) and parsed message by message, so a
+run of several messages sounds each. A flushing push empties the queue first, MIDI included, and a run that does not fit
+is dropped whole. `inputAccepted()` and `inputDropped()` count the bytes and presses the queue took and refused.
+Button 0 is audible: down re-opens the gate on the last note from phase 0, up closes it; any other button is
+counted and does nothing. `gainDb()` reads back the dB `setGainDb` last applied.
+
 ## The ROM
 
 16 bytes: `"RPFX" 0x1A`, version (1 builds; anything else is refused), flags (bit 0 = battery), 0, then an 8-byte ASCII

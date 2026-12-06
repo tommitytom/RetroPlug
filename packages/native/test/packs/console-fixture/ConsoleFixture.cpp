@@ -35,6 +35,7 @@ ToneSystem::ToneSystem(SystemId id, ToneConfig config, std::vector<std::uint8_t>
       battery_(rom.size() > 6 && (rom[6] & 1) != 0),
       transpose_(static_cast<std::int8_t>(std::clamp(config.transpose, -24, 24))),
       rom_(std::move(rom)) {
+    arena_.reserve(kArenaCapacity);
     mirror();
 }
 
@@ -73,6 +74,7 @@ void ToneSystem::setExportMode(std::uint32_t mode) {
 }
 
 void ToneSystem::finishBlock(const AudioBlockInfo& info, float* const* outs, std::size_t laneCount) {
+    consumeInput();
     // The live mode's streams, when the host has the lanes for them; otherwise the mix, as the NES falls back.
     const std::size_t streams = exportMode_ == 1 ? 2 : exportMode_ == 2 ? 3 : exportMode_ == 3 ? 5 : 0;
     const bool tapped = streams != 0 && laneCount >= 2 * streams;
@@ -103,22 +105,86 @@ void ToneSystem::finishBlock(const AudioBlockInfo& info, float* const* outs, std
 }
 
 void ToneSystem::onMidi(const ::MidiEvent* events, std::uint32_t count) {
+    if (events == nullptr) return;
     for (std::uint32_t i = 0; i < count; ++i) {
         const ::MidiEvent& ev = events[i];
-        handleMessage(ev.size > ::MidiEvent::kDataSize ? ev.dataExt : ev.data, ev.size);
+        queueRun(ev.frame, ev.size > ::MidiEvent::kDataSize ? ev.dataExt : ev.data, ev.size);
     }
 }
 
-void ToneSystem::pushCoreBytes(std::uint32_t, const std::uint8_t* data, std::size_t size, bool) {
-    handleMessage(data, size);
+void ToneSystem::pushCoreBytes(std::uint32_t frame, const std::uint8_t* data, std::size_t size, bool flush) {
+    // A barrier discards what is still queued, MIDI included: the two feeds share one queue.
+    if (flush) {
+        runs_.clear();
+        arena_.clear();
+    }
+    queueRun(frame, data, size);
+}
+
+void ToneSystem::queueRun(std::uint32_t frame, const std::uint8_t* data, std::size_t size) {
+    if (data == nullptr || size == 0) return;
+    // The arena is reserved to its bound, so the insert below never reallocates.
+    if (arena_.size() + size > kArenaCapacity ||
+        !runs_.push({frame, static_cast<std::uint32_t>(arena_.size()), static_cast<std::uint32_t>(size)})) {
+        dropped_ += size;
+        return;
+    }
+    arena_.insert(arena_.end(), data, data + size);
+    accepted_ += size;
+}
+
+void ToneSystem::pressButton(std::uint8_t button, bool down) {
+    if (presses_.push({button, down})) ++accepted_;
+    else ++dropped_;
+}
+
+// Button 0 is the audible one: down re-opens the gate on the last note from phase 0, up closes it. The others are
+// counted and sound nothing. The mask in RAM byte 7 holds every button below 8.
+void ToneSystem::applyPresses() {
+    for (const Press& press : presses_) {
+        if (press.button < 8) {
+            const auto bit = static_cast<std::uint8_t>(1u << press.button);
+            buttons_ = static_cast<std::uint8_t>(press.down ? (buttons_ | bit) : (buttons_ & ~bit));
+        }
+        if (press.button != 0) continue;
+        gate_ = press.down;
+        if (press.down) phase_ = 0;
+    }
+    presses_.clear();
+    mirror();
+}
+
+// The runs, in frame order and stably (a tie keeps its queue order), then cleared.
+void ToneSystem::consumeInput() {
+    applyPresses();
+    runSort_.sort(runs_.begin(), runs_.end(), [](const Run& a, const Run& b) { return a.frame < b.frame; });
+    for (const Run& run : runs_) handleRun(arena_.data() + run.start, run.count);
+    runs_.clear();
+    arena_.clear();
+}
+
+void ToneSystem::handleRun(const std::uint8_t* data, std::size_t size) {
+    ram_[kRamLastSize] = static_cast<std::uint8_t>(std::min<std::size_t>(size, 255));
+    ram_[kRamMessages] = static_cast<std::uint8_t>(ram_[kRamMessages] + 1);
+    // A run holds whole messages back to back: a status byte, its data bytes (2 for 8n 9n An Bn En, 1 for Cn Dn), or a
+    // SysEx to its F7. A stray data byte is skipped and a message the run cuts short ends the run.
+    std::size_t pos = 0;
+    while (pos < size) {
+        const std::uint8_t status = data[pos];
+        std::size_t length = 1;
+        if (status >= 0x80 && status < 0xf0) {
+            const std::uint8_t kind = status & 0xf0;
+            length = (kind == 0xc0 || kind == 0xd0) ? 2 : 3;
+        } else if (status == 0xf0) {
+            while (pos + length < size && data[pos + length - 1] != 0xf7) ++length;
+        }
+        if (pos + length > size) return;
+        if (status >= 0x80) handleMessage(data + pos, length);
+        pos += length;
+    }
 }
 
 void ToneSystem::handleMessage(const std::uint8_t* data, std::size_t size) {
-    if (data == nullptr || size == 0) return;
-    ram_[kRamLastSize] = static_cast<std::uint8_t>(std::min<std::size_t>(size, 255));
-    ram_[kRamMessages] = static_cast<std::uint8_t>(ram_[kRamMessages] + 1);
-    // Only the first message of a run is parsed, while RAM byte 5 records the whole run's length (a staged run of
-    // several messages arrives as one).
     if (size < 3) return;
     const std::uint8_t status = data[0] & 0xf0;
     const std::uint8_t note = data[1] & 0x7f;
@@ -156,7 +222,11 @@ void ToneSystem::setLevel(int percent) {
     mirror();
 }
 
-void ToneSystem::setGainDb(float dB, bool) { gain_ = std::pow(10.0f, dB / 20.0f); }
+void ToneSystem::setGainDb(float dB, bool) {
+    gain_ = std::pow(10.0f, dB / 20.0f);
+    gainDb_ = dB;
+    mirror();
+}
 
 // 440 Hz * 2^((note + transpose - 69) / 12) as a phase step, held under Nyquist.
 void ToneSystem::retune() {
@@ -172,6 +242,9 @@ void ToneSystem::mirror() {
     ram_[kRamLayout] = static_cast<std::uint8_t>(exportMode_);
     ram_[kRamTranspose] = static_cast<std::uint8_t>(transpose_);
     ram_[kRamLevel] = level_;
+    ram_[kRamButtons] = buttons_;
+    const long rounded = std::clamp(std::lround(gainDb_), -128L, 127L);
+    ram_[kRamGainDb] = static_cast<std::uint8_t>(static_cast<std::int8_t>(rounded));
 }
 
 // A checkerboard of 8-pixel tiles whose two colours follow the note and the gate.
@@ -235,6 +308,7 @@ bool ToneSystem::loadStateBytes(const std::vector<std::uint8_t>& bytes) {
     level_ = clampedLevel(bytes[15]);
     if (battery_) std::copy_n(bytes.begin() + 16, kSramSize, sram_.begin());
     std::copy_n(bytes.begin() + 16 + static_cast<std::ptrdiff_t>(kSramSize), kRamSize, ram_.begin());
+    buttons_ = ram_[kRamButtons];
     retune();
     mirror();
     return true;

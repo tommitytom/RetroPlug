@@ -191,6 +191,7 @@ TEST_CASE("the battery counts note-ons and keeps the last note, when the ROM has
     noteOn(*b.core, 60);
     noteOn(*b.core, 64);
     noteOn(*b.core, 67);
+    render(*b.core, 2, 128);
     const auto battery = bytesOf(*b.core, rp::MemoryType::Sram);
     REQUIRE(battery.size() == kSramSize);
     CHECK(battery[0] == 3);
@@ -215,6 +216,7 @@ TEST_CASE("the work RAM mirrors the core's state", "[consolefix]") {
     b.tone->setTranspose(2);
     b.tone->setLevel(40);
     noteOn(*b.core, 61);
+    render(*b.core, 2, 128);
     const auto ram = bytesOf(*b.core, rp::MemoryType::Ram);
     REQUIRE(ram.size() == kRamSize);
     CHECK(ram[kRamNote] == 61);
@@ -234,6 +236,7 @@ TEST_CASE("a message's length and count reach the RAM, whole or as raw bytes", "
     auto b = build(romFile("tone.rpfix"));
     REQUIRE(b.core);
     noteOn(*b.core, 60);
+    render(*b.core, 2, 128);
     auto ram = bytesOf(*b.core, rp::MemoryType::Ram);
     CHECK(ram[kRamLastSize] == 3);
     CHECK(ram[kRamMessages] == 1);
@@ -241,6 +244,7 @@ TEST_CASE("a message's length and count reach the RAM, whole or as raw bytes", "
     const std::array<std::uint8_t, 10> sysex = {0xf0, 0x7d, 0x50, 1, 2, 3, 4, 5, 6, 0xf7};
     REQUIRE(b.core->hasCoreBytesIn());
     b.core->pushCoreBytes(0, sysex.data(), sysex.size(), false);
+    render(*b.core, 2, 128);
     ram = bytesOf(*b.core, rp::MemoryType::Ram);
     CHECK(ram[kRamLastSize] == 10);
     CHECK(ram[kRamMessages] == 2);
@@ -249,6 +253,7 @@ TEST_CASE("a message's length and count reach the RAM, whole or as raw bytes", "
     // A 3-byte note-on through the raw door plays, as a staged one does.
     const std::array<std::uint8_t, 3> on = {0x90, 72, 100};
     b.core->pushCoreBytes(0, on.data(), on.size(), false);
+    render(*b.core, 2, 128);
     ram = bytesOf(*b.core, rp::MemoryType::Ram);
     CHECK(ram[kRamNote] == 72);
     CHECK(ram[kRamMessages] == 3);
@@ -485,4 +490,108 @@ TEST_CASE("the core records the lanes the node gives it", "[consolefix]") {
     REQUIRE(b.core);
     b.core->setBlockLanes(6);
     CHECK(b.tone->blockLanes() == 6);
+}
+
+TEST_CASE("MIDI and raw bytes share one queue, applied in frame order at the block", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    const std::array<std::uint8_t, 3> late = {0x90, 60, 100};
+    b.core->pushCoreBytes(64, late.data(), late.size(), false);
+    ::MidiEvent ev{};
+    ev.size = 3;
+    ev.frame = 10;
+    ev.data[0] = 0x90;
+    ev.data[1] = 72;
+    ev.data[2] = 100;
+    b.core->onMidi(&ev, 1);
+    // Nothing is applied until the block runs.
+    CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[kRamMessages] == 0);
+    render(*b.core, 2, 128);
+    const auto ram = bytesOf(*b.core, rp::MemoryType::Ram);
+    CHECK(ram[kRamNote] == 60);  // frame 64 is later than frame 10, so it wins
+    CHECK(ram[kRamMessages] == 2);
+}
+
+TEST_CASE("a flushing push discards what was queued ahead of it, MIDI included", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    noteOn(*b.core, 60);
+    const std::array<std::uint8_t, 3> on = {0x90, 72, 100};
+    b.core->pushCoreBytes(0, on.data(), on.size(), true);
+    render(*b.core, 2, 128);
+    const auto ram = bytesOf(*b.core, rp::MemoryType::Ram);
+    CHECK(ram[kRamMessages] == 1);
+    CHECK(ram[kRamNote] == 72);
+}
+
+TEST_CASE("a run longer than a MidiEvent is parsed message by message", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    const std::array<std::uint8_t, 10> run = {0x90, 0x3c, 0x7f, 0x90, 0x48, 0x7f, 0xf0, 0x7d, 0x01, 0xf7};
+    b.core->pushCoreBytes(0, run.data(), run.size(), false);
+    render(*b.core, 2, 128);
+    const auto ram = bytesOf(*b.core, rp::MemoryType::Ram);
+    CHECK(ram[kRamNote] == 0x48);
+    CHECK(ram[kRamGate] == 1);
+    CHECK(ram[kRamLastSize] == 10);
+    CHECK(ram[kRamMessages] == 1);
+}
+
+TEST_CASE("a block's staging allocates nothing and a push past the bound is dropped and counted", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    std::vector<std::vector<float>> bufs(2, std::vector<float>(128, 0.0f));
+    std::array<float*, 2> ptrs = {bufs[0].data(), bufs[1].data()};
+    AudioBlockInfo info{};
+    info.frames = 128;
+    info.sampleRate = kRate;
+    b.core->setBlockLanes(2);
+    b.core->prepareForBlock(info);
+    b.core->finishBlock(info, ptrs.data(), 2);  // warm
+    const std::size_t runs = static_cast<std::size_t>(rp::kBytesInput.messages) + rp::kMidiInput.messages + 1;
+    const std::uint8_t one = 0xfe;
+    rp::test::beginCountingAllocations();
+    for (std::size_t i = 0; i < runs; ++i) b.core->pushCoreBytes(static_cast<std::uint32_t>(i % 100), &one, 1, false);
+    b.core->prepareForBlock(info);
+    while (b.core->stepIfBelowTarget(128)) {
+    }
+    b.core->finishBlock(info, ptrs.data(), 2);
+    const auto counted = rp::test::endCountingAllocations();
+    CHECK(counted.allocations == 0);
+    CHECK(b.core->inputDropped() == 1);
+    CHECK(b.core->inputAccepted() == runs - 1);
+}
+
+TEST_CASE("button 0 retriggers the gate and its release closes it", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    noteOn(*b.core, 69);
+    send(*b.core, 0x80, 69, 0);
+    CHECK(silent(render(*b.core, 2, 1000)[0]));
+    b.core->pressButton(0, true);
+    CHECK_FALSE(silent(render(*b.core, 2, 1000)[0]));
+    auto ram = bytesOf(*b.core, rp::MemoryType::Ram);
+    CHECK(ram[kRamButtons] == 1);
+    CHECK(ram[kRamGate] == 1);
+    b.core->pressButton(0, false);
+    CHECK(silent(render(*b.core, 2, 1000)[0]));
+    ram = bytesOf(*b.core, rp::MemoryType::Ram);
+    CHECK(ram[kRamButtons] == 0);
+    CHECK(ram[kRamGate] == 0);
+
+    const std::uint64_t before = b.core->inputAccepted();
+    b.core->pressButton(5, true);
+    render(*b.core, 2, 1000);
+    ram = bytesOf(*b.core, rp::MemoryType::Ram);
+    CHECK(ram[kRamButtons] == 0x20);
+    CHECK(ram[kRamGate] == 0);
+    CHECK(b.core->inputAccepted() == before + 1);
+}
+
+TEST_CASE("the applied gain reads back", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    b.tone->setGainDb(-6.0f, false);
+    CHECK(b.tone->gainDb() == -6.0f);
+    CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[kRamGainDb] == static_cast<std::uint8_t>(static_cast<std::int8_t>(-6)));
 }
