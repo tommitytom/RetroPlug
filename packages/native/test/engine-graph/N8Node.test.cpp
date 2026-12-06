@@ -28,7 +28,7 @@
 #include "GraphDocs.hpp"
 #include "NodeRig.hpp"
 #include "TestDevices.hpp"
-#include "graph/Descriptor.hpp"  // the NES type's param, from its descriptor
+#include "graph/Descriptor.hpp"  // a type's params, from its descriptor
 #include "graph/desktop/DeviceJobSlot.hpp"
 #include "host/engine/CapabilityJobs.hpp"
 #include "host/HostServices.hpp"
@@ -214,6 +214,14 @@ JobRequest request(const char* capability, const char* op) {
     return r;
 }
 
+// rp.n8.nes's node type in the n8 package, or null.
+const rp_node_type* cartType() {
+    const rp_package* package = rp::n8::n8Package();
+    for (std::uint32_t t = 0; t < package->node_type_count; ++t)
+        if (std::string(package->node_types[t]->id) == "rp.n8.nes") return package->node_types[t];
+    return nullptr;
+}
+
 // The completion of job `id` among what a drain returned, or a progress entry for it when `done` is false.
 const rp::host::JobCompletion* entry(const std::vector<rp::host::JobCompletion>& drained, std::uint32_t id, bool done) {
     for (const auto& c : drained)
@@ -332,10 +340,7 @@ TEST_CASE("rp.n8.nes gives the link its expansion volume at its first block, on 
 TEST_CASE("the cart's expansion-volume range is n8-wire's", "[engine-graph][n8-node]") {
     // The cart's param is declared from n8wire/ExpansionVolume.hpp's constants, and this holds the descriptor a
     // document is planned against to them: the guard against a second copy of the range on the cart's side.
-    const rp_package*   package = rp::n8::n8Package();
-    const rp_node_type* cart    = nullptr;
-    for (std::uint32_t t = 0; t < package->node_type_count; ++t)
-        if (std::string(package->node_types[t]->id) == "rp.n8.nes") cart = package->node_types[t];
+    const rp_node_type* cart = cartType();
     REQUIRE(cart != nullptr);
     const auto descriptor = rp::graph::parseDescriptor(cart->descriptor(cart));
     REQUIRE(descriptor);
@@ -878,10 +883,7 @@ TEST_CASE("a warmed block feeding a GB and its cart node allocates and frees not
 TEST_CASE("rp.n8.nes declares no threads, so a target with none plans the type", "[engine-graph][n8-node]") {
     // Whether a cart link runs a thread is the host's link's business (n8/CartLink.hpp): the node asks only for a push
     // that never blocks, so it declares no `threads` and the Pico's planner takes it, as the desktop's does.
-    const rp_package* pkg = rp::n8::n8Package();
-    const rp_node_type* cart = nullptr;
-    for (std::uint32_t i = 0; i < pkg->node_type_count; ++i)
-        if (std::string(pkg->node_types[i]->id) == "rp.n8.nes") cart = pkg->node_types[i];
+    const rp_node_type* cart = cartType();
     REQUIRE(cart != nullptr);
     CHECK(std::string(cart->descriptor(cart)).find(R"("threads":false)") != std::string::npos);
 
@@ -896,10 +898,7 @@ TEST_CASE("rp.n8.nes declares no threads, so a target with none plans the type",
 TEST_CASE("rp.n8.nes is unique: a plan holds one cart node", "[engine-graph][n8-node]") {
     // One cart, one link: a second node would push at the one device's ring while its twin pushed too, so the type
     // declares itself unique and the planner refuses the document, naming the second.
-    const rp_package* pkg = rp::n8::n8Package();
-    const rp_node_type* cart = nullptr;
-    for (std::uint32_t i = 0; i < pkg->node_type_count; ++i)
-        if (std::string(pkg->node_types[i]->id) == "rp.n8.nes") cart = pkg->node_types[i];
+    const rp_node_type* cart = cartType();
     REQUIRE(cart != nullptr);
     CHECK(std::string(cart->descriptor(cart)).find(R"("unique":true)") != std::string::npos);
 

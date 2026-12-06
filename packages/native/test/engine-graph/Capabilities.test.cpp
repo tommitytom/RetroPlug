@@ -142,7 +142,16 @@ std::vector<std::uint8_t> resourceFixture(const char* relative) {
 // Every capability of system 1 against what the system-id RPCs answer for it, and against `rom`, the file it was built
 // from. `title` is the ROM's title as this capability reads it: the header field up to its first byte that is not
 // printable ASCII.
-void checkAgainstTheRpcs(Rig& rig, const std::vector<std::uint8_t>& rom, const std::string& title) {
+// The windows a console's memory and ROM allow: a RAM read of `ramLength` bytes at `ramOffset`, header prefixes of each
+// length in `headers`, and whether the console must publish a battery (a refusal is then a failure).
+struct Windows {
+    std::uint32_t              ramOffset = 16, ramLength = 32;
+    std::vector<std::uint32_t> headers{16, 0x150};
+    bool                       battery = false;
+};
+
+void checkAgainstTheRpcs(Rig& rig, const std::vector<std::uint8_t>& rom, const std::string& title,
+                         const Windows& w = {}) {
     for (int b = 0; b < 8; ++b) rig.block();
     const auto ram = rig.rpc.readRam(1);
     REQUIRE(ram);
@@ -150,9 +159,11 @@ void checkAgainstTheRpcs(Rig& rig, const std::vector<std::uint8_t>& rom, const s
     CHECK(rig.now(rig.submit("sys-1", kMemory, "regions")) ==
           bytesOf(R"([{"name":"ram","size":)" + std::to_string(wram.size()) + "}]"));
     CHECK(rig.now(rig.submit("sys-1", kMemory, "read", "ram")) == wram);
-    CHECK(rig.now(rig.submit("sys-1", kMemory, "read", "ram", 16, 32)) ==
-          std::vector<std::uint8_t>(wram.begin() + 16, wram.begin() + 48));
-    if (const auto sram = rig.rpc.readSram(1)) {
+    CHECK(rig.now(rig.submit("sys-1", kMemory, "read", "ram", w.ramOffset, w.ramLength)) ==
+          std::vector<std::uint8_t>(wram.begin() + w.ramOffset, wram.begin() + w.ramOffset + w.ramLength));
+    const auto battery = rig.rpc.readSram(1);
+    if (w.battery) REQUIRE(battery);
+    if (const auto& sram = battery) {
         CHECK(rig.now(rig.submit("sys-1", kSram, "dump")) == bytesOf(*sram));
     } else {
         const auto refused = rig.submit("sys-1", kSram, "dump");
@@ -160,7 +171,7 @@ void checkAgainstTheRpcs(Rig& rig, const std::vector<std::uint8_t>& rom, const s
         CHECK(refused.error.find("publishes no battery") != std::string::npos);
     }
     // TS reads a header with readFilePrefix, a prefix of the file the resource was put from.
-    for (const std::uint32_t length : {16u, 0x150u}) {
+    for (const std::uint32_t length : w.headers) {
         INFO(length);
         CHECK(rig.now(rig.submit("sys-1", kRom, "header", "", 0, length)) ==
               std::vector<std::uint8_t>(rom.begin(), rom.begin() + length));
@@ -193,27 +204,19 @@ TEST_CASE("each capability answers what the system-id RPCs and the ROM file answ
         DocSystem  fixture{1, rp::host::test::kFixtureType};
         fixture.rom = rig.e.putResource("rom", rom);
         REQUIRE(fixture.rom != 0);
+        // A battery that is not all zeros, so a dump that came back empty or blank could not pass for it.
+        std::vector<std::uint8_t> pattern(32);
+        for (std::size_t i = 0; i < pattern.size(); ++i) pattern[i] = static_cast<std::uint8_t>(0xA0 + i);
+        const std::uint32_t sramId = rig.e.putResource("sram", pattern);
+        REQUIRE(sramId != 0);
+        fixture.extra = R"("sram":"res:)" + std::to_string(sramId) + "\"";
         REQUIRE(rig.plan({fixture}));
         for (int b = 0; b < 8; ++b) rig.block();
+        const auto battery = rig.rpc.readSram(1);
+        REQUIRE(battery);
+        CHECK(bytesOf(*battery) == pattern);
         // The fixture's work RAM is 16 bytes and its ROM 16, so the windows are theirs, not a GB's.
-        const auto ram  = rig.rpc.readRam(1);
-        const auto sram = rig.rpc.readSram(1);
-        REQUIRE(ram);
-        REQUIRE(sram);  // a battery the core publishes: the dump below is held to it, not to a refusal
-        const auto wram = bytesOf(*ram);
-        REQUIRE(wram.size() == 16);
-        CHECK(rig.now(rig.submit("sys-1", kMemory, "regions")) == bytesOf(R"([{"name":"ram","size":16}])"));
-        CHECK(rig.now(rig.submit("sys-1", kMemory, "read", "ram")) == wram);
-        CHECK(rig.now(rig.submit("sys-1", kMemory, "read", "ram", 4, 8)) ==
-              std::vector<std::uint8_t>(wram.begin() + 4, wram.begin() + 12));
-        const auto battery = bytesOf(*sram);
-        CHECK(!battery.empty());
-        CHECK(rig.now(rig.submit("sys-1", kSram, "dump")) == battery);
-        CHECK(rig.now(rig.submit("sys-1", kRom, "header", "", 0, 8)) ==
-              std::vector<std::uint8_t>(rom.begin(), rom.begin() + 8));
-        CHECK(rig.now(rig.submit("sys-1", kRom, "header")) == rom);
-        CHECK(rig.now(rig.submit("sys-1", kRom, "title")) == bytesOf(std::string("TONEBATT")));
-        CHECK(rig.e.jobsOutstanding() == 0);
+        checkAgainstTheRpcs(rig, rom, "TONEBATT", Windows{4, 8, {8}, true});
     }
     SECTION("NES") {
         Rig rig;
