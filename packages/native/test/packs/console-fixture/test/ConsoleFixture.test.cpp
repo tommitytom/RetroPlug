@@ -425,11 +425,43 @@ TEST_CASE("the voices mode puts five octave-spaced squares on lanes 0, 2, 4, 6 a
 
     noteOn(*b.core, 45);
     auto lanes = render(*b.core, 10);
+    // Each voice is an octave above the last: its sign changes are about twice the previous lane's, within two
+    // crossings (the block ends mid-cycle).
+    auto crossings = [](const std::vector<float>& v) {
+        std::size_t n = 0;
+        for (std::size_t i = 1; i < v.size(); ++i) n += (v[i] > 0.0f) != (v[i - 1] > 0.0f) ? 1 : 0;
+        return static_cast<long>(n);
+    };
     for (std::size_t k = 0; k < 5; ++k) {
         CHECK(rms(lanes[2 * k]) == Catch::Approx(0.25).margin(1e-3));
         CHECK(silent(lanes[2 * k + 1]));
-        if (k > 0) CHECK(lanes[2 * k] != lanes[2 * (k - 1)]);
+        if (k > 0) {
+            CHECK(lanes[2 * k] != lanes[2 * (k - 1)]);
+            const long expected = 2 * crossings(lanes[2 * (k - 1)]);
+            CHECK(std::labs(crossings(lanes[2 * k]) - expected) <= 2);
+        }
     }
+}
+
+TEST_CASE("a construct-time layout above 3 builds in mix", "[consolefix]") {
+    ToneConfig config;
+    config.layout = 7;
+    SystemBuildRequest request;
+    const auto rom = romFile("tone.rpfix");
+    request.rom = rom;
+    request.maxBlockFrames = kBlock;
+    request.build = buildToneCore;
+    request.config = &config;
+    rp_error why{};
+    auto core = request.build(1, request, kRate, &why);
+    REQUIRE(core);
+    CHECK(static_cast<ToneSystem*>(core.get())->exportMode() == 0);
+    CHECK(core->channelTap()->exportMode() == 0);
+    noteOn(*core, 69);
+    auto lanes = render(*core, 4);
+    CHECK_FALSE(silent(lanes[0]));
+    CHECK(lanes[0] == lanes[1]);
+    CHECK(silent(lanes[2]));
 }
 
 TEST_CASE("a re-rate renders what a build at that rate renders", "[consolefix]") {

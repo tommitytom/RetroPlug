@@ -85,9 +85,11 @@ void ToneSystem::finishBlock(const AudioBlockInfo& info, float* const* outs, std
             const float mix = (v[0] + v[1]) * 0.5f * amp;
             if (tapped) {
                 // Each mono stream is written to its lane 2k only: both lanes of a mono stream point at one buffer.
-                for (std::size_t k = 0; k < std::min<std::size_t>(streams, 5); ++k)
-                    if (exportMode_ == 2 && k == 2) outs[4][i] += mix;
-                    else outs[2 * k][i] += v[k] * amp;
+                const std::size_t voices = exportMode_ == 2 ? 2 : streams;
+                for (std::size_t k = 0; k < voices; ++k) outs[2 * k][i] += v[k] * amp;
+                if (exportMode_ == 2) {
+                    outs[4][i] += mix;
+                }
             } else {
                 if (laneCount >= 1) outs[0][i] += mix;
                 if (laneCount >= 2) outs[1][i] += mix;
@@ -329,7 +331,6 @@ struct ToneNode : SystemNode<ToneNode, cf::ToneSystem, ToneSettings> {
 
     // The tap ports: the two voices, the mix reference and the five channels, mono, after the mix (outputs 1 to 8).
     static constexpr std::uint32_t kVoiceA = 1;
-    static constexpr std::uint32_t kVoiceRef = 3;
     static constexpr std::uint32_t kChannelA = 4;
     static constexpr std::uint32_t kPortCount = 8;
 
@@ -350,7 +351,8 @@ struct ToneNode : SystemNode<ToneNode, cf::ToneSystem, ToneSettings> {
         const std::uint32_t streams = mode == 1 ? 2 : mode == 2 ? 3 : mode == 3 ? 5 : 0;
         if (connected[0] || !tap || streams == 0) return mixLanes(b, out);
         const std::uint32_t first = mode == 3 ? kChannelA : kVoiceA;
-        for (std::uint32_t k = 0; k < streams; ++k) out[2 * k] = out[2 * k + 1] = b.output(first + k).u.audio.channels[0];
+        for (std::uint32_t k = 0; k < streams; ++k)
+            out[2 * k] = out[2 * k + 1] = b.output(first + k).u.audio.channels[0];
         return 2 * streams;
     }
 
