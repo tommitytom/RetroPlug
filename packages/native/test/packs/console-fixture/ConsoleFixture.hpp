@@ -13,8 +13,8 @@
 #include <vector>
 
 #include "graph/rp_node.h"
-#include "system/InputCapacity.hpp"
 #include "system/ChannelTap.hpp"
+#include "system/InputCapacity.hpp"
 #include "system/SystemBase.hpp"
 #include "system/SystemBuild.hpp"
 #include "system/SystemCapabilities.hpp"
@@ -38,8 +38,8 @@ enum RamByte : std::size_t {
     kRamLayout = 2,     // the live tap mode: 0 mix, 1 split, 2 splitRef, 3 voices
     kRamTranspose = 3,  // int8
     kRamLevel = 4,      // percent
-    kRamLastSize = 5,   // the byte length of the last message received, capped at 255
-    kRamMessages = 6,   // the count of messages received, mod 256
+    kRamLastSize = 5,   // the byte length of the last run received, capped at 255
+    kRamMessages = 6,   // the count of runs received, mod 256
     kRamButtons = 7,    // the held-button mask: bit n for button n < 8
     kRamGainDb = 8,     // the applied gain in dB, rounded and clamped to int8
 };
@@ -129,6 +129,7 @@ private:
     std::uint32_t increment_ = 0;
     std::uint8_t note_ = 0;
     bool gate_ = false;
+    bool played_ = false;  // a note has sounded, so button 0 has a last note to retrigger
     std::int8_t transpose_ = 0;
     std::uint8_t level_ = 100;
     float gain_ = 1.0f;

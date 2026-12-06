@@ -595,3 +595,64 @@ TEST_CASE("the applied gain reads back", "[consolefix]") {
     CHECK(b.tone->gainDb() == -6.0f);
     CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[kRamGainDb] == static_cast<std::uint8_t>(static_cast<std::int8_t>(-6)));
 }
+
+TEST_CASE("a run that overflows the byte arena is dropped whole, counted by its bytes, with no allocation",
+          "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    std::vector<std::vector<float>> bufs(2, std::vector<float>(128, 0.0f));
+    std::array<float*, 2> ptrs = {bufs[0].data(), bufs[1].data()};
+    AudioBlockInfo info{};
+    info.frames = 128;
+    info.sampleRate = kRate;
+    b.core->setBlockLanes(2);
+    b.core->prepareForBlock(info);
+    b.core->finishBlock(info, ptrs.data(), 2);  // warm
+    const std::size_t bound = static_cast<std::size_t>(rp::kMidiInput.bytes) + rp::kBytesInput.bytes;
+    const std::size_t chunk = bound / 4;  // four fill the arena, far below the run bound; the fifth overflows it
+    const std::vector<std::uint8_t> big(chunk, 0xfe);
+    rp::test::beginCountingAllocations();
+    for (int i = 0; i < 5; ++i) b.core->pushCoreBytes(0, big.data(), big.size(), false);
+    b.core->prepareForBlock(info);
+    while (b.core->stepIfBelowTarget(128)) {
+    }
+    b.core->finishBlock(info, ptrs.data(), 2);
+    const auto counted = rp::test::endCountingAllocations();
+    CHECK(counted.allocations == 0);
+    CHECK(b.core->inputAccepted() == 4 * chunk);
+    CHECK(b.core->inputDropped() == chunk);
+    CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[kRamMessages] == 4);
+}
+
+TEST_CASE("two runs at one frame apply in the order they were staged", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    const std::array<std::uint8_t, 3> first = {0x90, 60, 100};
+    const std::array<std::uint8_t, 3> second = {0x90, 72, 100};
+    b.core->pushCoreBytes(5, first.data(), first.size(), false);
+    b.core->pushCoreBytes(5, second.data(), second.size(), false);
+    render(*b.core, 2, 128);
+    CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[kRamNote] == 72);
+}
+
+TEST_CASE("a message cut by the next status byte is dropped and parsing resumes there", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    const std::array<std::uint8_t, 5> run = {0x90, 0x3c, 0x90, 0x48, 0x7f};
+    b.core->pushCoreBytes(0, run.data(), run.size(), false);
+    render(*b.core, 2, 128);
+    const auto ram = bytesOf(*b.core, rp::MemoryType::Ram);
+    CHECK(ram[kRamNote] == 0x48);
+    CHECK(ram[kRamLastSize] == 5);
+    CHECK(ram[kRamMessages] == 1);
+}
+
+TEST_CASE("button 0 does nothing before a note has sounded", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    b.core->pressButton(0, true);
+    CHECK(silent(render(*b.core, 2, 1000)[0]));
+    const auto ram = bytesOf(*b.core, rp::MemoryType::Ram);
+    CHECK(ram[kRamGate] == 0);
+    CHECK(ram[kRamButtons] == 1);
+}

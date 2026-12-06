@@ -138,8 +138,8 @@ void ToneSystem::pressButton(std::uint8_t button, bool down) {
     else ++dropped_;
 }
 
-// Button 0 is the audible one: down re-opens the gate on the last note from phase 0, up closes it. The others are
-// counted and sound nothing. The mask in RAM byte 7 holds every button below 8.
+// Button 0 is the audible one: down re-opens the gate on the last note from phase 0 (once a note has sounded), up
+// closes it. The others are counted and sound nothing. The mask in RAM byte 7 holds every button below 8.
 void ToneSystem::applyPresses() {
     for (const Press& press : presses_) {
         if (press.button < 8) {
@@ -147,8 +147,12 @@ void ToneSystem::applyPresses() {
             buttons_ = static_cast<std::uint8_t>(press.down ? (buttons_ | bit) : (buttons_ & ~bit));
         }
         if (press.button != 0) continue;
-        gate_ = press.down;
-        if (press.down) phase_ = 0;
+        if (!press.down) {
+            gate_ = false;
+        } else if (played_) {
+            gate_ = true;
+            phase_ = 0;
+        }
     }
     presses_.clear();
     mirror();
@@ -167,19 +171,24 @@ void ToneSystem::handleRun(const std::uint8_t* data, std::size_t size) {
     ram_[kRamLastSize] = static_cast<std::uint8_t>(std::min<std::size_t>(size, 255));
     ram_[kRamMessages] = static_cast<std::uint8_t>(ram_[kRamMessages] + 1);
     // A run holds whole messages back to back: a status byte, its data bytes (2 for 8n 9n An Bn En, 1 for Cn Dn), or a
-    // SysEx to its F7. A stray data byte is skipped and a message the run cuts short ends the run.
+    // SysEx to its F7. A stray data byte is skipped, and a message cut short by the next status byte or the run's end
+    // is dropped.
     std::size_t pos = 0;
     while (pos < size) {
         const std::uint8_t status = data[pos];
         std::size_t length = 1;
+        bool cut = false;
         if (status >= 0x80 && status < 0xf0) {
             const std::uint8_t kind = status & 0xf0;
-            length = (kind == 0xc0 || kind == 0xd0) ? 2 : 3;
+            const std::size_t want = (kind == 0xc0 || kind == 0xd0) ? 2 : 3;
+            // The data bytes stop at the next status byte: a message cut there is dropped, and parsing resumes at it.
+            while (length < want && pos + length < size && data[pos + length] < 0x80) ++length;
+            cut = length < want;
         } else if (status == 0xf0) {
             while (pos + length < size && data[pos + length - 1] != 0xf7) ++length;
         }
         if (pos + length > size) return;
-        if (status >= 0x80) handleMessage(data + pos, length);
+        if (status >= 0x80 && !cut) handleMessage(data + pos, length);
         pos += length;
     }
 }
@@ -194,6 +203,7 @@ void ToneSystem::handleMessage(const std::uint8_t* data, std::size_t size) {
 
 void ToneSystem::noteOn(std::uint8_t note) {
     note_ = note;
+    played_ = true;
     gate_ = true;
     if (battery_) {
         const std::uint32_t count = static_cast<std::uint32_t>(sram_[0]) | (static_cast<std::uint32_t>(sram_[1]) << 8);
@@ -304,6 +314,7 @@ bool ToneSystem::loadStateBytes(const std::vector<std::uint8_t>& bytes) {
     for (std::size_t i = 0; i < 4; ++i) phase_ |= static_cast<std::uint32_t>(bytes[8 + i]) << (8 * i);
     note_ = bytes[12] & 0x7f;
     gate_ = bytes[13] != 0;
+    played_ = gate_ || note_ != 0;
     transpose_ = static_cast<std::int8_t>(std::clamp(static_cast<int>(static_cast<std::int8_t>(bytes[14])), -24, 24));
     level_ = clampedLevel(bytes[15]);
     if (battery_) std::copy_n(bytes.begin() + 16, kSramSize, sram_.begin());
