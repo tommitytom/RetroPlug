@@ -198,7 +198,7 @@ retroplug_add_test_binary(
     INCLUDES ${RP_QUICKJS_INCLUDE}
              ${CMAKE_SOURCE_DIR}/packages/n8/native/test   # FakeN8.hpp (N8Adapters.test.cpp), QjsRpc.hpp
              ${CMAKE_BINARY_DIR}/packages/test             # named/ and without/, rp_product_providers.hpp (below)
-    DEFS     RP_TEST_MESEN_ROWS=1                       # BuildGraphGoldens' part 6 rows, on Mesen (their own binary later)
+    DEFS     RP_TEST_MESEN_ROWS=1                       # BuildGraphGoldens' part 6 rows, on Mesen (a binary of its own later)
              RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
              RP_BLIPTOASTER_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/bliptoaster.nes"
              RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"

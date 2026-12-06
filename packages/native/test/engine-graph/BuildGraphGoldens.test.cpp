@@ -11,12 +11,13 @@
 //
 // The cores are real: each system node builds its own from the resources its settings name (docs/
 // modular-graph-phase-c3-design.md section 6), so here each of a case's systems' ROMs is put in the engine's resource
-// table and the document is pointed at those ids before it is handed over. A NES in the case's model carries its export
-// mode as its node's construct-time setting, and the case's tap arm rides the request, so each NES must end in the mode
-// it armed, or the one it was built in. Each plan then runs, and its blocks must fault no node, throw in no script node and drop no
-// message: a document can plan and still wedge a linked group or a node's process, and the script host catches a
-// script node's throw, counts it and runs the node again next block, rather than faulting. A build-graph.json plan runs
-// one quiet block. A build-graph-roles.json plan runs twenty, with the transport playing, host MIDI on four channels
+// table and the document is pointed at those ids before it is handed over. A NES in the case's model carries its
+// export mode as its node's construct-time setting, and the case's tap arm rides the request, so each system with a tap
+// must end in the mode it armed, or the one it was built in. Each plan then runs, and its blocks must fault no node,
+// throw in no script node and drop no message: a document can plan and still wedge a linked group or a node's process,
+// and the script host catches a script node's throw, counts it and runs the node again next block, rather than
+// faulting. A build-graph.json plan runs one quiet block. A build-graph-roles.json plan runs twenty, with the
+// transport playing, host MIDI on four channels
 // and a control surface attached and pressed: a press waits in its link before block 0 (the node's first block, which
 // discards what the link held) and another is staged for block 1, so the case holds both that no press from before the
 // plan launches and that one staged after the surface settled does, and its protocol nodes send into the system inputs
@@ -344,8 +345,15 @@ std::optional<std::string> plan(const GoldenCase& c, const std::string& document
         const ChannelTap* tap = core ? core->channelTap() : nullptr;
         const std::string& type = byId.at(id)->type;
         if (!tap) {
+            // The engine does not refuse an arm on a system with no tap, so a row that arms one or builds one in an
+            // export mode must fail here.
             if (type == rp::host::test::kNesType || type == rp::host::test::kFixtureType)
                 return type + " " + std::to_string(id) + " offers no tap";
+            if (c.tapArm && c.tapArm->id == id)
+                return type + " " + std::to_string(id) + " is armed for a tap it does not offer";
+            if (byId.at(id)->exportMode != 0)
+                return type + " " + std::to_string(id) + " is built in export mode " +
+                       std::to_string(byId.at(id)->exportMode) + ", though it offers no tap";
             continue;
         }
         const std::uint32_t want = c.tapArm && c.tapArm->id == id ? c.tapArm->mode : byId.at(id)->exportMode;
@@ -447,6 +455,8 @@ std::optional<std::string> plan(const GoldenCase& c, const std::string& document
         if (carts) ++*carts;
         if (bytes) *bytes += cart.bytes.size();
 #else
+        (void)carts;
+        (void)bytes;
         return "cart-" + std::to_string(id) + " is a part 6 row, which this binary does not hold";
 #endif
     }
