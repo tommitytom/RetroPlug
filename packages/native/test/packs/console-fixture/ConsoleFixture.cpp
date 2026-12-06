@@ -187,10 +187,11 @@ void ToneSystem::consumeInput() {
     applyPresses();
     runSort_.sort(runs_.begin(), runs_.end(), [](const Run& a, const Run& b) { return a.frame < b.frame; });
     {
-        // Each consumed run is echoed whole, up to the arena's bound (reserved, so the insert never reallocates).
+        // Each consumed run is echoed whole, up to the arena's bound (reserved, so the insert never reallocates). The
+        // first run that does not fit ends the echo, so a drain is always a whole prefix of what was consumed.
         std::lock_guard<std::mutex> lock(echoMutex_);
         for (const Run& run : runs_) {
-            if (echo_.size() + run.count > kArenaCapacity) continue;
+            if (echo_.size() + run.count > kArenaCapacity) break;
             echo_.insert(echo_.end(), arena_.data() + run.start, arena_.data() + run.start + run.count);
         }
     }
@@ -270,9 +271,13 @@ void ToneSystem::setGainDb(float dB, bool) {
     mirror();
 }
 
-// 440 Hz * 2^((note + transpose - 69) / 12) as a phase step, held under Nyquist.
+double ToneSystem::noteHz() const {
+    return 440.0 * std::exp2((static_cast<double>(note_) + transpose_ - 69.0) / 12.0);
+}
+
+// The note's pitch as a phase step, held under Nyquist.
 void ToneSystem::retune() {
-    const double hz = 440.0 * std::exp2((static_cast<double>(note_) + transpose_ - 69.0) / 12.0);
+    const double hz = noteHz();
     const double step = std::min(hz / sampleRate_ * 4294967296.0, 2147483647.0);
     increment_ = static_cast<std::uint32_t>(step);
 }

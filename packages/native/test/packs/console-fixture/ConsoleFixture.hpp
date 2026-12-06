@@ -66,9 +66,10 @@ struct ToneConfig {
 
 class ToneSystem;
 
-// The fixture's debugger over a pretend CPU (ConsoleFixtureDebug.cpp): the program is the ROM's 16 bytes and the program
-// counter steps once per rendered block. What a block touches (the profile counters, the trace ring, the events) is
-// fixed-size and written without allocating; the rest runs on the control thread while the engine is quiescent.
+// The fixture's debugger over a pretend CPU (ConsoleFixtureDebug.cpp): the program is the ROM's 16 bytes and the
+// program counter steps once per rendered block. What a block touches (the profile counters, the trace ring, the
+// events) is fixed-size and written without allocating; the rest runs on the control thread while the engine is
+// quiescent.
 class ToneDebug final : public IDebugTarget {
 public:
     explicit ToneDebug(ToneSystem& owner);
@@ -100,9 +101,10 @@ private:
     static constexpr std::size_t kEventCapacity = 16;
     static constexpr std::size_t kHitCapacity = 64;
 
-    // The label at an address, or empty when none is loaded for it.
-    const std::string& labelAt(std::uint32_t addr) const;
-    // The label, or the address as "0x<hex>" when there is none.
+    // The address of the label an address falls under (the greatest label address at or below it), or nullopt when no
+    // loaded label precedes it.
+    std::optional<std::uint32_t> labelStart(std::uint32_t addr) const;
+    // That label's name, or "fixture address 0x<hex>" when none precedes: always past the short-string buffer.
     std::string nameAt(std::uint32_t addr) const;
     BreakInfo stepOnce();
 
@@ -203,6 +205,8 @@ private:
     void noteOn(std::uint8_t note);
     void noteOff(std::uint8_t note);
     void retune();
+    // 440 Hz * 2^((note + transpose - 69) / 12): voice A's pitch, which voice B sounds an octave above.
+    double noteHz() const;
     void setExportMode(std::uint32_t mode);
     void mirror();
     void writeFrame();

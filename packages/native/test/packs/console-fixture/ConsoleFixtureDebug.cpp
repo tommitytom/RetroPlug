@@ -22,21 +22,22 @@ std::string hexAddress(std::uint32_t addr) {
     return text;
 }
 
-const std::string kNoLabel;
-
 }  // namespace
 
 ToneDebug::ToneDebug(ToneSystem& owner) : owner_(owner) { hits_.reserve(kHitCapacity); }
 
-const std::string& ToneDebug::labelAt(std::uint32_t addr) const {
+std::optional<std::uint32_t> ToneDebug::labelStart(std::uint32_t addr) const {
+    std::optional<std::uint32_t> start;
     for (const auto& label : labels_)
-        if (label.first == addr) return label.second;
-    return kNoLabel;
+        if (label.first <= addr && (!start || label.first > *start)) start = label.first;
+    return start;
 }
 
 std::string ToneDebug::nameAt(std::uint32_t addr) const {
-    const std::string& label = labelAt(addr);
-    return label.empty() ? hexAddress(addr) : label;
+    if (const auto start = labelStart(addr))
+        for (const auto& label : labels_)
+            if (label.first == *start) return label.second;
+    return "fixture address " + hexAddress(addr);
 }
 
 // The block thread: a counter bump, a ring slot and an event slot, none of which allocates.
@@ -66,15 +67,25 @@ void ToneDebug::beginProfile() {
 }
 
 void ToneDebug::readProfileInto(Sink<ProfiledFunction> out) {
+    // One row per label: the blocks counted at every address the label covers (an address no label precedes is its
+    // own row).
     std::vector<ProfiledFunction> rows;
     for (std::uint32_t addr = 0; addr < kRomSize; ++addr) {
         if (counts_[addr] == 0) continue;
-        ProfiledFunction row;
-        row.address = static_cast<std::int32_t>(addr);
-        row.label = labelAt(addr);
-        row.exclusiveCycles = row.inclusiveCycles = counts_[addr];
-        row.callCount = row.minCycles = row.maxCycles = 1;
-        rows.push_back(std::move(row));
+        const std::uint32_t start = labelStart(addr).value_or(addr);
+        auto row = std::find_if(rows.begin(), rows.end(), [&](const ProfiledFunction& r) {
+            return r.address == static_cast<std::int32_t>(start);
+        });
+        if (row == rows.end()) {
+            ProfiledFunction fresh;
+            fresh.address = static_cast<std::int32_t>(start);
+            fresh.label = nameAt(start);
+            fresh.minCycles = fresh.maxCycles = 1;
+            row = rows.insert(rows.end(), std::move(fresh));
+        }
+        row->exclusiveCycles += counts_[addr];
+        row->inclusiveCycles += counts_[addr];
+        row->callCount += counts_[addr];
     }
     std::stable_sort(rows.begin(), rows.end(),
                      [](const ProfiledFunction& a, const ProfiledFunction& b) {
@@ -136,13 +147,15 @@ void ToneDebug::callStackInto(Sink<CallFrame> out) {
 }
 
 void ToneDebug::expansionAudioStateInto(Sink<ExpansionAudioState> out) {
-    const double hz = 440.0 * std::exp2((static_cast<double>(owner_.note_) + owner_.transpose_ - 69.0) / 12.0);
-    ExpansionAudioChannel channel;
-    channel.enabled = owner_.gate_;
-    channel.frequency = hz;
+    // Voice A sounds the note and voice B an octave above it.
+    ExpansionAudioChannel a;
+    a.enabled = owner_.gate_;
+    a.frequency = owner_.noteHz();
+    ExpansionAudioChannel b = a;
+    b.frequency = 2.0 * a.frequency;
     ExpansionAudioState state;
     state.chip = "consolefix two-voice tone generator";
-    state.channels = {channel, channel};
+    state.channels = {a, b};
     out(state);
 }
 

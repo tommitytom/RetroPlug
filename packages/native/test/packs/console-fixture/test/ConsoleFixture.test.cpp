@@ -665,7 +665,6 @@ TEST_CASE("the state ceiling is 512 KiB over a 64-byte live state, and publishin
     auto b = build(romFile("tone.rpfix"));
     REQUIRE(b.core);
     CHECK(b.core->stateSnapshotCapacity() == kStateCeiling);
-    CHECK(kStateCeiling == 512 * 1024);
     render(*b.core, 2, 256);
     std::vector<std::uint8_t> slot(b.core->stateSnapshotCapacity() + 4);
     CHECK(b.core->readStateSnapshot(slot.data(), slot.size()) == kStateSize);
@@ -836,4 +835,88 @@ TEST_CASE("the debug target's trace ring and echo hold their bounds and allocate
     dbg->readTraceInto(1000, rp::appendTo(trace));
     CHECK(trace.size() == 64);
     CHECK(b.core->drainCoreBytes().size() == 600);
+}
+
+TEST_CASE("every string the debug target hands over is past the short-string buffer, labelled or not",
+          "[consolefix]") {
+    constexpr std::size_t kLong = 15;  // libstdc++ and MSVC both keep up to 15 characters inline
+    for (const bool labelled : {false, true}) {
+        INFO("labels loaded: " << labelled);
+        auto b = build(romFile("tone.rpfix"));
+        REQUIRE(b.core);
+        rp::IDebugTarget* dbg = b.core->debugTarget();
+        if (labelled) REQUIRE(dbg->loadLabels(std::string(RP_CONSOLEFIX_ROMS_DIR) + "/tone.labels"));
+        dbg->beginProfile();
+        dbg->setTraceEnabled(true);
+        for (int i = 0; i < 7; ++i) render(*b.core, 2, 64);  // the pc is 7, past every label's own address but one
+        for (const auto& r : b.core->getCpuRegisters()) {
+            if (r.name == "accumulator of the fixture console") CHECK(r.name.size() > kLong);
+        }
+
+        std::vector<rp::CallFrame> stack;
+        dbg->callStackInto(rp::appendTo(stack));
+        REQUIRE(stack.size() == 1);
+        CHECK(stack[0].label.size() > kLong);
+
+        std::vector<rp::ProfiledFunction> profile;
+        dbg->readProfileInto(rp::appendTo(profile));
+        REQUIRE_FALSE(profile.empty());
+        if (labelled) CHECK(profile.size() <= 2);  // the blocks at 0 to 3 and at 4 to 6
+        std::uint64_t counted = 0;
+        for (const auto& f : profile) {
+            CHECK(f.label.size() > kLong);
+            CHECK(f.callCount == f.exclusiveCycles);
+            counted += f.exclusiveCycles;
+        }
+        CHECK(counted == 7);
+
+        std::vector<rp::TraceLine> trace;
+        dbg->readTraceInto(10, rp::appendTo(trace));
+        REQUIRE(trace.size() == 7);
+        for (const auto& t : trace) CHECK(t.text.size() > kLong);
+
+        std::vector<rp::DisasmLine> lines;
+        dbg->disassembleInto(6, 4, rp::appendTo(lines));
+        REQUIRE(lines.size() == 4);
+        for (const auto& l : lines) {
+            CHECK(l.text.size() > kLong);
+            CHECK(l.bytes.size() > kLong);
+        }
+    }
+}
+
+TEST_CASE("the expansion chip's voice B sounds an octave above voice A", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    noteOn(*b.core, 69);
+    render(*b.core, 2, 64);
+    std::vector<rp::ExpansionAudioState> chips;
+    b.core->debugTarget()->expansionAudioStateInto(rp::appendTo(chips));
+    REQUIRE(chips.size() == 1);
+    REQUIRE(chips[0].channels.size() == 2);
+    CHECK(chips[0].channels[0].enabled);
+    CHECK(chips[0].channels[0].frequency == Catch::Approx(440.0));
+    CHECK(chips[0].channels[1].frequency == Catch::Approx(880.0));
+}
+
+TEST_CASE("the echo past its bound keeps a whole prefix of what was consumed", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    // Runs of 1000 bytes, each tagged by its first byte, until the arena holds more than the echo's bound.
+    constexpr std::size_t kRun = 1000;
+    std::vector<std::uint8_t> run(kRun, 0x01);
+    std::size_t pushed = 0;
+    std::vector<std::uint8_t> expected;
+    while (expected.size() < 2 * 74752) {
+        run[0] = static_cast<std::uint8_t>(0x80 | (pushed & 0x7f));
+        b.core->pushCoreBytes(0, run.data(), run.size(), true);  // flushing: the queue holds this run alone
+        render(*b.core, 2, 64);
+        expected.insert(expected.end(), run.begin(), run.end());
+        ++pushed;
+    }
+    const auto echoed = b.core->drainCoreBytes();
+    REQUIRE_FALSE(echoed.empty());
+    CHECK(echoed.size() < expected.size());
+    CHECK(echoed.size() % kRun == 0);
+    CHECK(std::equal(echoed.begin(), echoed.end(), expected.begin()));
 }
