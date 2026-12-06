@@ -46,6 +46,8 @@
 #include "GraphDocs.hpp"
 #include "NodeRig.hpp"
 #include "graph/CanonicalJson.hpp"
+#include "testing/SettingsOracle.hpp"
+#include "testing/SystemTwin.hpp"
 #include "host/engine/EngineInvoker.hpp"
 #include "host/graph/HostIoNodes.hpp"
 #include "system/SystemBuild.hpp"
@@ -70,8 +72,6 @@ using rp::host::test::readFile;
 namespace {
 
 constexpr double kRate = 48000.0;
-// The B0 partitions (blocks-*.test.ts): every size, one after another, and the cycle repeats.
-constexpr std::array<std::uint32_t, 5> kBlocks = {64, 199, 512, 1024, 8192};
 
 // These `direct` helpers construct their core classes rather than going through the backend's typed build, on purpose:
 // a node's core crosses the backend (ROM gate, seeds, onActivate, the state snapshot) while one built here takes the same
@@ -247,84 +247,13 @@ std::function<void(std::uint64_t)> smsStart(SystemBase& a, SystemBase& b) {
     };
 }
 
-AudioBlockInfo info(std::uint32_t frames) { return AudioBlockInfo{frames, kRate, 120.0, 0.0, false}; }
-
-// `lanes` host channels, each as long as the largest block (`frames`, the default being the engine's 8192).
-struct Lanes {
-    std::vector<std::vector<float>> data;
-    std::vector<float*>             ptrs;
-    explicit Lanes(std::size_t n, std::size_t frames = 8192) : data(n, std::vector<float>(frames, 0.0f)) {
-        for (auto& d : data) ptrs.push_back(d.data());
-    }
-};
-
-// Drive `direct` the way the engine before B1 drove one unit (prepare every member, step them round-robin
-// until none is below, finish each), into `laneMap` (host channel per lane; a mono stream's
-// two lanes share one), and compare with what the graph wrote to the host's channels.
-struct Direct {
-    std::vector<SystemBase*> members;  // in member order
-    Lanes                    out;
-    bool                     sounded = false;  // any block, any channel
-    std::vector<std::vector<int>> laneMaps;  // per member: host channel of each finishBlock lane
-    Direct(std::vector<SystemBase*> m, std::size_t channels, std::vector<std::vector<int>> maps)
-        : members(std::move(m)), out(channels), laneMaps(std::move(maps)) {}
-
-    void block(std::uint32_t frames) {
-        for (auto& d : out.data) std::fill_n(d.begin(), frames, 0.0f);
-        for (std::size_t m = 0; m < members.size(); ++m) {
-            members[m]->setBlockLanes(laneMaps[m].size());  // as the node's prepare says: which ring this block drains
-            members[m]->prepareForBlock(info(frames));
-        }
-        for (bool below = true; below;) {
-            below = false;
-            for (SystemBase* s : members)
-                if (s->stepIfBelowTarget(frames)) below = true;
-        }
-        for (std::size_t m = 0; m < members.size(); ++m) {
-            std::vector<float*> lanes;
-            for (int ch : laneMaps[m]) lanes.push_back(out.ptrs[static_cast<std::size_t>(ch)]);
-            members[m]->finishBlock(info(frames), lanes.data(), lanes.size());
-        }
-        for (const auto& ch : out.data)
-            for (std::uint32_t i = 0; i < frames; ++i) sounded = sounded || ch[i] != 0.0f;
-    }
-};
-
-constexpr std::uint64_t kNever = UINT64_MAX;
-
-// Renders `seconds` through both, block by block, and returns the first mismatch ("" when none). `before`
-// runs ahead of each block with its first frame, to give both cores the same input. With a `control`, an
-// identical core that hears none of that input, `firstDifference` is the first frame `direct` differs from it
-// (kNever if it never does): where the input is audible, so that matching `direct` means the node delivered it.
-std::string compare(NodeRig& rig, Direct& direct, double seconds, const std::function<void(std::uint64_t)>& before = {},
-                    Direct* control = nullptr, std::uint64_t* firstDifference = nullptr) {
-    Lanes graph(direct.out.data.size());
-    const rp_transport t{kRate, 120.0, 0.0, 0};
-    const auto total = static_cast<std::uint64_t>(seconds * kRate);
-    if (firstDifference) *firstDifference = kNever;
-    std::uint64_t at = 0;
-    for (std::size_t b = 0; at < total; ++b) {
-        const std::uint32_t frames = kBlocks[b % kBlocks.size()];
-        if (before) before(at);
-        rig.host->processBlock(frames, t, graph.ptrs.data(), static_cast<std::uint32_t>(graph.ptrs.size()));
-        direct.block(frames);
-        if (control) control->block(frames);
-        for (std::size_t c = 0; c < graph.data.size(); ++c)
-            if (std::memcmp(graph.data[c].data(), direct.out.data[c].data(), frames * sizeof(float)) != 0) {
-                std::uint32_t at0 = 0;
-                while (at0 < frames && graph.data[c][at0] == direct.out.data[c][at0]) ++at0;
-                return "block " + std::to_string(b) + " (" + std::to_string(frames) + " frames), channel " + std::to_string(c) +
-                       " from frame " + std::to_string(at0) + ": " + std::to_string(graph.data[c][at0]) + " vs " +
-                       std::to_string(direct.out.data[c][at0]);
-            }
-        if (control && firstDifference && *firstDifference == kNever)
-            for (std::size_t c = 0; c < graph.data.size(); ++c)
-                for (std::uint32_t i = 0; i < frames; ++i)
-                    if (direct.out.data[c][i] != control->out.data[c][i] && at + i < *firstDifference) *firstDifference = at + i;
-        at += frames;
-    }
-    return "";
-}
+// The twin helpers are the SDK's (testing/SystemTwin.hpp): a core held against its graph node.
+using rp::testing::compare;
+using rp::testing::Direct;
+using rp::testing::info;
+using rp::testing::kBlocks;
+using rp::testing::kNever;
+using rp::testing::Lanes;
 
 bool sounds(const Direct& d) { return d.sounded; }
 
@@ -571,11 +500,7 @@ std::string fedDocument(const char* type, const std::string& settings, const std
 
 // `send` once, ahead of the first block at or past `seconds`.
 std::function<void(std::uint64_t)> once(double seconds, std::function<void()> send) {
-    return [seconds, send = std::move(send), sent = false](std::uint64_t at) mutable {
-        if (sent || at < static_cast<std::uint64_t>(seconds * kRate)) return;
-        send();
-        sent = true;
-    };
+    return rp::testing::once(seconds, std::move(send), kRate);
 }
 
 ::MidiEvent midiEvent(std::uint32_t frame, const std::vector<std::uint8_t>& bytes) {
@@ -979,222 +904,28 @@ void run(NodeRig& rig, std::uint32_t frames = 512, int blocks = 1) {
     for (int b = 0; b < blocks; ++b) rig.host->processBlock(frames, t, out.ptrs.data(), 2);
 }
 
-// A listed source's text.
-std::string readText(const std::string& path) {
-    const auto bytes = readFile(path.c_str());
-    return std::string(bytes.begin(), bytes.end());
+// The TS settings oracle (testing/SettingsOracle.hpp, the SDK's) over the sources the configure lists
+// (packages/native/cmake/tests.cmake) and the repo root their names resolve against.
+const rp::testing::SettingsOracle& oracle() {
+    static const rp::testing::SettingsOracle instance(RP_SETTINGS_TS_LIST, RP_SETTINGS_TS_ROOT);
+    return instance;
 }
-
-// The TS sources the configure lists for this oracle (packages/native/cmake/tests.cmake): every package's own TS, with
-// the app's settingsEnums.ts, systemSettings.ts and graph/buildGraph.ts beside them. The list is a file the configure
-// writes, one path a line, which the oracle reads at run time: a package's new TS file rewrites that list and leaves
-// this binary alone.
-const std::vector<std::string>& settingsTsSources() {
-    static const std::vector<std::string> sources = [] {
-        std::vector<std::string> out;
-        std::istringstream lines(readText(RP_SETTINGS_TS_LIST));
-        for (std::string path; std::getline(lines, path);) {
-            if (!path.empty() && path.back() == '\r') path.pop_back();  // a list written on Windows
-            if (!path.empty()) out.push_back(path);
-        }
-        return out;
-    }();
-    return sources;
-}
-
-// The one listed source whose path contains `where` - how a case names a package's or the app's file without the
-// configure having to name each one. Two matches would read the first of them in some run and the other in the next.
-std::string settingsTsSource(const std::string& where) {
-    std::vector<std::string> hits;
-    for (const auto& path : settingsTsSources())
-        if (path.find(where) != std::string::npos) hits.push_back(path);
-    INFO("settings TS source named by \"" << where << "\"");
-    REQUIRE(hits.size() == 1);
-    return hits.front();
-}
-
-// The console descriptor that declares `type`: the one listed source whose text names it, which is the package's
-// consoles.ts (packages/*/ts/*.ts is the configure's list). A node type two sources declare fails, as an enum two do.
-std::string descriptorSource(const std::string& type) {
-    const std::string line = "nodeType: \"" + type + "\"";
-    std::vector<std::string> hits;
-    for (const auto& path : settingsTsSources())
-        if (readText(path).find(line) != std::string::npos) hits.push_back(path);
-    std::string where;
-    for (const auto& path : hits) where += (where.empty() ? ": " : " and ") + path;
-    INFO("the console descriptor of " << type << " is declared by " << hits.size() << " source(s)" << where);
-    REQUIRE(hits.size() == 1);
-    return hits.front();
-}
-
-// The quoted strings of `export const <name> = [...] as const;`, read from whichever source declares it: an enum lives
-// with the package that owns the knob reading it (SameBoy's MODEL_VALUES is @retroplug/sameboy's, the app's own enums
-// are settingsEnums.ts's). A name no source spells leaves the case failing on an empty list; one two sources spell
-// fails too, because the stale copy of a moved enum is exactly the thing that would otherwise be silently compared.
-std::vector<std::string> tsValues(const std::string& name) {
-    const std::string head = "export const " + name + " = [";
-    std::vector<std::string> declared;
-    for (const auto& path : settingsTsSources()) {
-        const std::string ts = readText(path);
-        if (ts.find(head) == std::string::npos) continue;
-        declared.push_back(path);
-        if (declared.size() > 1) break;  // the refusal names both, and reading further says nothing more
-    }
-    std::string where;
-    for (const auto& path : declared) where += (where.empty() ? ": " : " and ") + path;
-    INFO("enum " << name << " is declared by " << declared.size() << " source(s)" << where);
-    REQUIRE(declared.size() == 1);
-    const std::string ts = readText(declared[0]);
-    const auto start = ts.find(head);
-    const auto end = ts.find("] as const;", start);
-    std::vector<std::string> values;
-    for (auto q = ts.find('"', start); q < end; q = ts.find('"', q + 1)) {
-        const auto close = ts.find('"', q + 1);
-        values.push_back(ts.substr(q + 1, close - q - 1));
-        q = close;
-    }
-    return values;
-}
-
-// The settings schema of a registered type, at its $defs entry: the one entry with properties, the settings struct (a
-// resource ref's schema is a string inline, node.hpp).
-rfl::Generic::Object settingsSchema(NodeRig& rig, const char* type) {
-    const auto descriptor = rp::graph::parseJson(rig.registry.find(type)->type->descriptor(rig.registry.find(type)->type));
-    REQUIRE(descriptor);
-    const auto settings = descriptor->to_object()->get("settings")->to_object();
-    REQUIRE(settings);
-    const auto defs = settings->get("$defs")->to_object();
-    REQUIRE(defs);
-    std::optional<rfl::Generic::Object> settingsDef;
-    for (const auto& [name, def] : *defs)
-        if (const auto entry = def.to_object(); entry && entry->get("properties")) {
-            REQUIRE_FALSE(settingsDef);  // one entry has properties: the settings struct
-            settingsDef = *entry;
-        }
-    REQUIRE(settingsDef);
-    return *settingsDef;
-}
-
-// A property's schema: the non-null branch of the anyOf an optional field is.
-rfl::Generic::Object knobSchema(const rfl::Generic::Object& schema, const char* knob) {
-    const auto property = schema.get("properties")->to_object()->get(knob)->to_object();
-    REQUIRE(property);
-    const auto branches = property->get("anyOf")->to_array();
-    REQUIRE(branches);
-    REQUIRE(branches->size() == 2);
-    return *(*branches)[0].to_object();
-}
-
-// The numbers a TS field's own entry spells: `name: helper(<numbers>)`, e.g. `lightTemperature: within(-1, 1)` in
-// buildGraph.ts's SETTING_FIELDS, or `expansionVolume: clampedInt(0, 200, 100)` in @retroplug/mesen's role schema. A
-// knob's entry has the range's two, a zod clamped field those and its default. A match behind a `//` is skipped, so a
-// comment above the entry may spell it too; the first match outside one wins, and no match leaves the case failing on
-// an empty list.
+std::vector<std::string> tsValues(const std::string& name) { return oracle().tsValues(name); }
 std::vector<double> tsNumbers(const std::string& where, const std::string& entry) {
-    const std::string ts = readText(settingsTsSource(where));
-    auto at = ts.find(entry);
-    while (at != std::string::npos) {
-        const auto lineStart = ts.rfind('\n', at);
-        const auto comment = ts.find("//", lineStart == std::string::npos ? 0 : lineStart);
-        if (comment == std::string::npos || comment > at) break;
-        at = ts.find(entry, at + entry.size());
-    }
-    if (at == std::string::npos) return {};
-    const auto open = ts.find('(', at);
-    const auto close = ts.find(')', open);
-    if (open == std::string::npos || close == std::string::npos) return {};
-    const std::string args = ts.substr(open + 1, close - open - 1);
-    std::vector<double> out;
-    for (const char* p = args.c_str(); *p;) {
-        char* end = nullptr;
-        const double value = std::strtod(p, &end);
-        if (end == p) break;
-        out.push_back(value);
-        p = end;
-        while (*p == ' ' || *p == ',') ++p;
-    }
-    return out;
+    return oracle().tsNumbers(where, entry);
 }
-
-// The range a knob's numbers spell: its first two, whether or not a default follows.
 std::vector<double> tsRange(const std::string& where, const std::string& entry) {
-    const auto numbers = tsNumbers(where, entry);
-    return numbers.size() >= 2 ? std::vector<double>{numbers[0], numbers[1]} : std::vector<double>{};
+    return oracle().tsRange(where, entry);
 }
-
-// The number an exported TS constant spells, e.g. systemSettings.ts's `export const GAIN_MIN = -90;`.
-double tsConstant(const std::string& where, const std::string& name) {
-    const std::string ts = readText(settingsTsSource(where));
-    const auto at = ts.find("export const " + name + " =");
-    if (at == std::string::npos) return 0.0;
-    return std::strtod(ts.c_str() + ts.find('=', at) + 1, nullptr);
+double tsConstant(const std::string& where, const std::string& name) { return oracle().tsConstant(where, name); }
+std::string descriptorSource(const std::string& type) { return oracle().descriptorSource(type); }
+std::vector<rp::testing::TsConstructField> tsConstructFields(const std::string& type) {
+    return oracle().tsConstructFields(type);
 }
-
-// A construct-time field of a node type's console descriptor, with the fallback a document names when the stored config
-// holds none the node takes, e.g. `n8LinkRttUs: { takes: intIn(0, 100'000), fallback: 2200 },`. Both are read out of the
-// descriptor's constructFields, so a field added there is one the case must cover: the fallback is the JSON token after
-// `fallback:`, so a label comes back with its quotes and a number or a flag as written.
-struct TsConstructField {
-    std::string name;
-    std::string fallback;
-};
-
-std::vector<TsConstructField> tsConstructFields(const std::string& type) {
-    const std::string ts = readText(descriptorSource(type));
-    // One source may declare several descriptors (a package's consoles.ts holds its console's three), so the block is
-    // the one after the node type's own line and before the next descriptor's: `constructFields` is optional, so a
-    // descriptor that omits it must not read the next one's table.
-    const auto nodeType = ts.find("nodeType: \"" + type + "\"");
-    if (nodeType == std::string::npos) return {};
-    const auto at = ts.find("constructFields: {", nodeType);
-    if (at == std::string::npos) return {};
-    const auto next = ts.find("nodeType: \"", nodeType + 1);
-    if (next != std::string::npos && at > next) return {};
-    const auto open = ts.find('{', at);
-    if (open == std::string::npos) return {};
-    std::size_t depth = 0;
-    std::size_t close = open;
-    for (; close < ts.size(); ++close) {
-        if (ts[close] == '{') ++depth;
-        else if (ts[close] == '}' && --depth == 0) break;
-    }
-    if (close >= ts.size()) return {};
-    const std::string entry = ts.substr(open + 1, close - open - 1);
-    std::vector<TsConstructField> fields;
-    for (auto takes = entry.find(": { takes:"); takes != std::string::npos;
-         takes = entry.find(": { takes:", takes + 1)) {
-        auto name = takes;
-        while (name > 0 && (std::isalnum(static_cast<unsigned char>(entry[name - 1])) || entry[name - 1] == '_'))
-            --name;
-        const auto fallback = entry.find("fallback:", takes);
-        if (fallback == std::string::npos) continue;
-        const auto start = entry.find_first_not_of(' ', fallback + std::strlen("fallback:"));
-        const auto end = entry.find_first_of(",}\n", start);
-        if (start == std::string::npos || end == std::string::npos) continue;
-        std::string value = entry.substr(start, end - start);
-        while (!value.empty() && value.back() == ' ') value.pop_back();
-        fields.push_back({entry.substr(name, takes - name), value});
-    }
-    return fields;
-}
-
-// The construct-time fields as a settings body: `"field":value` for each, in the table's order.
-std::string constructJson(const std::vector<TsConstructField>& fields) {
-    std::string out;
-    for (const auto& field : fields) {
-        if (!out.empty()) out += ",";
-        out += "\"" + field.name + "\":" + field.fallback;
-    }
-    return out;
-}
-
-std::vector<std::string> labelsOf(const rfl::Generic::Object& knob) {
-    std::vector<std::string> labels;
-    const auto values = knob.get("enum")->to_array();
-    REQUIRE(values);
-    for (const auto& v : *values) labels.push_back(*v.to_string());
-    return labels;
-}
+using rp::testing::constructJson;
+using rp::testing::knobSchema;
+using rp::testing::labelsOf;
+using rp::testing::settingsSchema;
 
 }  // namespace
 

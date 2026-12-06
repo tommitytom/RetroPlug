@@ -86,6 +86,14 @@ retroplug_package_library(retroplug-graph
     ${CMAKE_CURRENT_SOURCE_DIR}/src/graph/PlanExport.cpp)
 target_link_libraries(retroplug-graph PUBLIC retroplug-graph-exec retroplug-node-sdk)
 
+# The pack SDK (cmake/sdk/stage-sdk.cmake) stages this package for the node rig a pack's tests run on (retroplug-graph
+# is GraphHost): its sources without src/script, and with no MicroQuickJS, which needs cmake/mquickjs.cmake and
+# deps/mquickjs and hosts script packs, which a pack's test binary does not run. What follows is the MicroQuickJS host
+# and its tools.
+if(DEFINED RP_SDK_ROOT)
+    return()
+endif()
+
 # The MicroQuickJS script host (docs/modular-graph-phase-e4-design.md section 4, src/script/MqjsHost.hpp): a device
 # script pack's nodes on the engine the box runs, built here for the desktop (a device image builds its own, above).
 #

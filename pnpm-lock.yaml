@@ -514,6 +514,12 @@ importers:
       '@retroplug/core':
         specifier: workspace:*
         version: link:../core
+      '@retroplug/graph-runtime':
+        specifier: workspace:*
+        version: link:../graph-runtime
+      '@retroplug/system':
+        specifier: workspace:*
+        version: link:../system
     devDependencies:
       typescript:
         specifier: ^7.0.2

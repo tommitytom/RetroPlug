@@ -33,3 +33,30 @@ target_link_libraries(retroplug-testing-allocator PUBLIC retroplug-testing)
 if(MSVC)
     target_compile_options(retroplug-testing-allocator PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/bigobj>)
 endif()
+
+# retroplug-testing-node-rig: the node rig (src/testing/NodeRig.hpp), a GraphHost with the stand-ins for the engine's
+# services a system node binds, over the packages a test registers, and what goes with it: the test nodes
+# (TestNodes.hpp), a core held against its graph node (SystemTwin.hpp) and the TS settings oracle (SettingsOracle.hpp,
+# which a test binary compiles, on its own Catch2). A pack's tests run on it from the SDK, and so do RetroPlug's:
+# packages/native's own rig is composed over it. A static library, EXCLUDE_FROM_ALL for the reason the allocator is
+# (retroplug_check_test_helpers refuses a library or product that links it), so a test binary that links it builds it.
+add_library(retroplug-testing-node-rig STATIC EXCLUDE_FROM_ALL ${CMAKE_CURRENT_SOURCE_DIR}/src/testing/NodeRig.cpp)
+set_target_properties(retroplug-testing-node-rig PROPERTIES
+    CXX_STANDARD 20
+    CXX_STANDARD_REQUIRED ON
+    POSITION_INDEPENDENT_CODE ON)
+target_link_libraries(retroplug-testing-node-rig PUBLIC retroplug-testing retroplug-graph retroplug-system)
+if(MSVC)
+    target_compile_options(retroplug-testing-node-rig PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/bigobj>)
+endif()
+
+# retroplug-testing-deterministic: src/testing/Deterministic.cpp, which sets RETROPLUG_DETERMINISTIC before the first
+# core is built, so a core run through the graph and an identical one run directly power on in the same state. An
+# OBJECT library for the allocator's reason: a static library's unreferenced static initialiser is dropped, and every
+# object goes into each binary that links it.
+add_library(retroplug-testing-deterministic OBJECT EXCLUDE_FROM_ALL
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/testing/Deterministic.cpp)
+set_target_properties(retroplug-testing-deterministic PROPERTIES
+    CXX_STANDARD 20
+    CXX_STANDARD_REQUIRED ON
+    POSITION_INDEPENDENT_CODE ON)

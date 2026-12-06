@@ -5,13 +5,16 @@
 // function its own package carries, and the rig's resource table, as the Engine's rp.host.systems/3 and putResource
 // would; what the host MIDI out and the sync trace would hand the engine is recorded instead; the device links are the
 // ones a case installs.
+//
+// The GraphHost, its system and sync-trace stand-ins and the resource helpers are the SDK's rig (rp::testing::NodeRig,
+// packages/testing), which a pack's node-level tests run on; this one composes it rather than deriving from it, and
+// adds what only RetroPlug's engine has: the device links, the host I/O, the host MIDI out and the job reports. The
+// SDK rig is its LAST member, so its GraphHost and the nodes it holds die before the registry, the host I/O and the
+// links those nodes unbind from. The names below it forward to the SDK's, so a case reads them as it always has.
 
-#include <algorithm>
-#include <cstdio>
-#include <map>
+#include <cstdint>
+#include <functional>
 #include <memory>
-#include <optional>
-#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -35,14 +38,11 @@
 #include "system/sameboy/SameBoyNode.hpp"
 #include "system/SystemBase.hpp"
 #include "system/SystemBuild.hpp"
+#include "testing/NodeRig.hpp"
 
 namespace rp::host::test {
 
-// One call a node made on the engine's sync trace.
-struct HostCall {
-    std::uint32_t             frame = 0;
-    std::vector<std::uint8_t> data;
-};
+using HostCall = rp::testing::HostCall;
 
 // One message a node appended to the host MIDI out, as the system it names.
 struct HostMidiOut {
@@ -52,56 +52,48 @@ struct HostMidiOut {
 };
 
 struct NodeRig {
-    rp::graph::NodeRegistry                              registry;
-    rp::graph::ResourceTable                             resources;
-    double                                               rate = 48000.0;
-    std::vector<SystemId>                                released;  // ids whose node gave its core up
-    // The cores nodes built, alive with the plans that hold them: a test that has to feed one input (a note-on, a RAM
-    // poke) reads the core the node built.
-    std::vector<SystemBase*>                             built;
-    HostSystems                                          systems{this, &buildSystem, &destroySystem};
     // The host I/O stand-in: nothing is ever staged, and what the host MIDI out hands the engine is recorded.
-    std::vector<HostCall>                                traced;
     std::vector<HostMidiOut>                             midiOut;
     EngineHostIo                                         hostIo{this, &takeNothing, &recordMidiOut};
-    EngineSyncTrace                                      trace{this, &recordTrace};
     // rp.host.devices/2: the links a case installs (installCart, installSurface), a name with none answering null, as
     // an Engine's registry does; and rp.host.jobs/1, an Engine's job reports.
     DeviceRegistry                                       devices;
     // False: the rig offers no rp.host.jobs/1, as a host that takes no device jobs (read when a node binds).
     bool                                                 offerJobReports = true;
+    // Last, so it is destroyed first: its nodes free their cores through the host's destroySystem into `released`, and
+    // unbind from the links, the host I/O and the registry above.
+    rp::testing::NodeRig                                 sdk;
+
+    // The SDK rig's members, under the names the cases use.
+    rp::graph::NodeRegistry&                             registry = sdk.registry;
+    rp::graph::ResourceTable&                            resources = sdk.resources;
+    double&                                              rate = sdk.rate;
+    std::vector<SystemId>&                               released = sdk.released;  // ids whose node gave its core up
+    // The cores nodes built, alive with the plans that hold them: a test that has to feed one input (a note-on, a RAM
+    // poke) reads the core the node built.
+    std::vector<SystemBase*>&                            built = sdk.built;
+    std::vector<HostCall>&                               traced = sdk.traced;
     // The `rom` resource each console's fixture was put under, by node type: one per rig, as one per Engine.
-    std::map<std::string, std::uint32_t>                 roms;
-    // Last, so it is destroyed first: its nodes free their cores through the host's destroySystem into `released`.
-    std::unique_ptr<rp::graph::GraphHost>                host;
+    std::map<std::string, std::uint32_t>&                roms = sdk.roms;
+    std::unique_ptr<rp::graph::GraphHost>&               host = sdk.host;
 
     // `maxFrames` is the plan's maximum block, as an Engine's is: a node builds its core for it, so a rig can hold what
     // a small host block sizes a core to.
     explicit NodeRig(double sampleRate, std::uint32_t maxFrames = 8192,
-                     rp::graph::Target target = rp::graph::Target::Desktop) {
-        rate = sampleRate;
-        // The packages' own entries, as a product's generated registration calls them: the rig names no console.
-        for (const rp_package* p : {rp::graph::corePackage(), rp::graph::hostPackage(), rp_sameboy_package(),
-                                    rp_mesen_package(), rp_consolefix_package(), rp_host_io_package(),
-                                    rp::n8::n8Package(), rp::launchpad::launchpadPackage(), testPackage()})
-            registry.addPackage(p);
-        rp::graph::HostConfig config;
-        config.sampleRate = sampleRate;
-        config.maxFrames = maxFrames;
-        config.target = target;
-        config.interfaces = [](void* ctx, const char* id) -> const void* {
-            auto* rig = static_cast<NodeRig*>(ctx);
-            const std::string want(id);
-            if (want == RP_HOST_SYSTEMS_INTERFACE) return &rig->systems;
-            if (want == RP_ENGINE_HOST_IO_INTERFACE) return &rig->hostIo;
-            if (want == RP_ENGINE_SYNC_TRACE_INTERFACE) return &rig->trace;
-            if (want == RP_HOST_DEVICES_INTERFACE) return rig->devices.api();
-            if (want == RP_HOST_JOBS_INTERFACE) return rig->offerJobReports ? jobReports() : nullptr;
-            return nullptr;
-        };
-        config.interfacesCtx = this;
-        host = std::make_unique<rp::graph::GraphHost>(registry, resources, config);
-    }
+                     rp::graph::Target target = rp::graph::Target::Desktop)
+        : sdk(sampleRate, maxFrames,
+              // The packages' own entries, as a product's generated registration calls them: the rig names no console.
+              {rp::graph::corePackage(), rp_sameboy_package(), rp_mesen_package(), rp_consolefix_package(),
+               rp_host_io_package(), rp::n8::n8Package(), rp::launchpad::launchpadPackage()},
+              [](const std::string& type) { return romFor(type); },
+              [this](const char* name) -> const void* {
+                  const std::string want(name);
+                  if (want == RP_ENGINE_HOST_IO_INTERFACE) return &hostIo;
+                  if (want == RP_HOST_DEVICES_INTERFACE) return devices.api();
+                  if (want == RP_HOST_JOBS_INTERFACE) return offerJobReports ? jobReports() : nullptr;
+                  return nullptr;
+              },
+              target) {}
 
     // A case's cart and surface links, installed as a host installs them (Engine::installLink).
     template <class Link>
@@ -114,83 +106,16 @@ struct NodeRig {
                                               link);
     }
 
-    // An immutable byte resource a document names as "res:<id>", as Engine::putResource makes one.
-    std::uint32_t put(const char* type, std::vector<std::uint8_t> bytes) {
-        std::string why;
-        const std::uint32_t id = resources.createBytes(type, std::move(bytes), &why);
-        if (id == 0) throw std::runtime_error(why);
-        return id;
+    std::uint32_t put(const char* type, std::vector<std::uint8_t> bytes) { return sdk.put(type, std::move(bytes)); }
+    std::string   boot(const char* type, SystemId id, const std::string& extra = "", std::uint32_t rom = 0) {
+        return sdk.boot(type, id, extra, rom);
     }
-
-    // The settings members of a system node that builds its core (`type`'s node) as system `id`: its `system` and the
-    // `rom` resource its type's fixture was put under (put on first use, so two systems of one console share the
-    // bytes), then `extra`. A `rom` id given names that resource instead, for a case that put its own (another
-    // console's fixture, or two systems off one put). What Engine::putResource plus a document's {"system","rom"}
-    // are, on the rig's table.
-    std::string boot(const char* type, SystemId id, const std::string& extra = "", std::uint32_t rom = 0) {
-        if (rom == 0) {
-            std::uint32_t& fixture = roms[type];
-            if (fixture == 0) fixture = put("rom", romFor(type));
-            rom = fixture;
-        }
-        std::string settings = R"("system":)" + std::to_string(id) + R"(,"rom":"res:)" + std::to_string(rom) + "\"";
-        if (!extra.empty()) settings += "," + extra;
-        return settings;
-    }
-    rp::graph::SetGraphResult set(const std::string& json) { return host->setGraph(json); }
-
-    SystemBase* builtCore(SystemId id) const {
-        for (SystemBase* core : built)
-            if (core->id() == id) return core;
-        return nullptr;
-    }
+    rp::graph::SetGraphResult set(const std::string& json) { return sdk.set(json); }
+    SystemBase*               builtCore(SystemId id) const { return sdk.builtCore(id); }
 
     template <class T>
     T& node(const std::string& id) {
-        T* t = rp::peer_as<T>(host->node(id));
-        if (!t) throw std::runtime_error("no node " + id + " of that type");
-        return *t;
-    }
-
-    // rp.host.systems/3: the build function the node's own package carries builds the core, as the engine's runs it, and
-    // the node owns the core until its destructor, which the rig records (the core's id in `released`) and deletes. No
-    // snapshot slot to claim here and no live-id check: those are the engine's, and the refusals they add are
-    // EngineGraph.test.cpp's. A request that names no build function is refused here as the engine refuses it, so a case
-    // that places a type without one reports rather than calling through null.
-    static SystemBase* buildSystem(void* ctx, std::uint64_t id, const SystemBuildRequest* request, rp_error* err) {
-        auto& rig = *static_cast<NodeRig*>(ctx);
-        if (id == 0) {
-            std::snprintf(err->message, sizeof err->message, "0 is not a system id");
-            return nullptr;
-        }
-        if (id > UINT32_MAX) {
-            std::snprintf(err->message, sizeof err->message, "system %llu is beyond a system id",
-                          static_cast<unsigned long long>(id));
-            return nullptr;
-        }
-        if (request == nullptr) {
-            std::snprintf(err->message, sizeof err->message, "the build names no request (rp.host.systems/3)");
-            return nullptr;
-        }
-        if (!request->build) {
-            std::snprintf(err->message, sizeof err->message, "the request names no build function (rp.host.systems/3)");
-            return nullptr;
-        }
-        std::unique_ptr<SystemBase> core = request->build(static_cast<SystemId>(id), *request, rig.rate, err);
-        if (!core) {
-            if (err->message[0] == '\0') std::snprintf(err->message, sizeof err->message, "the core did not build");
-            return nullptr;
-        }
-        rig.built.push_back(core.get());
-        return core.release();
-    }
-    static void destroySystem(void* ctx, SystemBase* core) {
-        auto& rig = *static_cast<NodeRig*>(ctx);
-        rig.released.push_back(core->id());
-        // Erased before the delete: `built` is what a later builtCore() looks in, and a pointer to a freed core would be
-        // handed to a dynamic_cast.
-        std::erase(rig.built, core);
-        delete core;
+        return sdk.node<T>(id);
     }
 
     static std::vector<std::uint8_t> bytesOf(const std::uint8_t* data, std::size_t size) { return {data, data + size}; }
@@ -198,9 +123,6 @@ struct NodeRig {
     static void recordMidiOut(void* ctx, std::uint32_t system, std::uint32_t frame, const std::uint8_t* data,
                               std::size_t size) {
         static_cast<NodeRig*>(ctx)->midiOut.push_back({system, frame, bytesOf(data, size)});
-    }
-    static void recordTrace(void* ctx, std::uint32_t frame, const std::uint8_t* data, std::size_t size) {
-        static_cast<NodeRig*>(ctx)->traced.push_back({frame, bytesOf(data, size)});
     }
 };
 

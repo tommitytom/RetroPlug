@@ -156,14 +156,13 @@ file(CONFIGURE OUTPUT "${_rp_settings_ts_list}" CONTENT "${_rp_settings_ts_text}
 # offline job (docs/modular-graph-phase-d2-design.md section 3) runs a document to completion on a worker host of its
 # own, apart from the live plan, as an engine job (docs/modular-graph-phase-d3-design.md section 3) runs a render with a
 # runtime and an Engine of its own. A hidden bench times a script node per block, another an offline job.
-# Every core in it powers on in a fixed state (test/engine-graph/Deterministic.cpp), so two identical cores agree.
+# Every core in it powers on in a fixed state (packages/testing's Deterministic.cpp), so two identical cores agree.
 # The no-allocation checks count through @retroplug/testing's CountingAllocator. The script tests' bundle
 # (the authoring layer for their toy nodes) is embedded here alone: cmake/bundles.cmake, retroplug-script-test-bundle.
 
 retroplug_add_test_binary(
     NAME     retroplug-engine-graph-test
-    SOURCES  test/engine-graph/Deterministic.cpp
-             test/engine-graph/SystemNode.test.cpp
+    SOURCES  test/engine-graph/SystemNode.test.cpp
              test/engine-graph/EngineGraph.test.cpp
              test/engine-graph/SlurpFile.test.cpp     # the file reader putResource reads a `path` resource with
              test/engine-graph/HostIo.test.cpp
@@ -190,7 +189,9 @@ retroplug_add_test_binary(
              retroplug-dsp-kernels                     # OfflineJobs.test.cpp holds a job's buffers to the kernels
              retroplug-dsp-resample                    # and to resampledLength, which the resample's node wraps
              retroplug-testing-allocator               # the no-allocation checks' CountingAllocator
-             rpcpp                                     # the server Providers.test.cpp mounts the facets on (QjsRpc.hpp)
+             retroplug-testing-node-rig                # the SDK's node rig, which engine-graph/NodeRig.hpp composes
+             retroplug-testing-deterministic           # every core powers on in a fixed state (two identical agree)
+             rpcpp                                    # the server Providers.test.cpp mounts the facets on (QjsRpc.hpp)
              retroplug-launchpad-desktop                # the generated header naming the launchpad provider (below)
              retroplug-launchpad-harness                # HarnessSurfaceLink, which the RPC engine stages into
     PACKAGES ${RP_DEV_PACKAGES}
@@ -209,6 +210,7 @@ retroplug_add_test_binary(
              RP_BUILD_GRAPH_GOLDENS_PATH="${CMAKE_SOURCE_DIR}/packages/retroplug/test/graph/golden/build-graph.json"
              RP_BUILD_GRAPH_ROLE_GOLDENS_PATH="${CMAKE_SOURCE_DIR}/packages/retroplug/test/graph/golden/build-graph-roles.json"
              RP_SETTINGS_TS_LIST="${_rp_settings_ts_list}"  # the TS the [settings] oracle reads, written above
+             RP_SETTINGS_TS_ROOT="${CMAKE_SOURCE_DIR}"      # and the root its repo-relative names resolve against
              RP_PORTS_TS_PATH="${CMAKE_SOURCE_DIR}/packages/core/ts/ports.ts"  # the queue capacities
              RP_PRODUCT_REGISTRATIONS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/test/engine-graph/golden/product-registrations.json"
              RP_BUILD_TYPE="$<CONFIG>")                 # the bench prints the configuration it was built in
@@ -251,8 +253,7 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/test/packs/console-fixture ${CMAKE_
 # one process.
 retroplug_add_test_binary(
     NAME     retroplug-packs-test
-    SOURCES  test/engine-graph/Deterministic.cpp  # every core powers on in a fixed state, the pack's copies too
-             test/packs/PackRoots.test.cpp         # the data and cache roots, the platform folder, the pack path
+    SOURCES  test/packs/PackRoots.test.cpp        # the data and cache roots, the platform folder, the pack path
              test/packs/PackManifest.test.cpp      # pack.json, and each malformed member's refusal
              test/packs/PackState.test.cpp         # state.json, its writers, the version locks, a launch's settle
              test/packs/PackArchive.test.cpp       # a .rppack's every refusal, before anything is written
@@ -270,7 +271,8 @@ retroplug_add_test_binary(
              test/packs/PackFollowers.test.cpp     # the contexts that follow the table's live loads (m5d design 1)
              ${SCRIPT_TEST_BUNDLE_C}               # rp_script_test_bundle: the other script bundle PackKinds.test.cpp builds an Engine on
     LIBS     retroplug-backend                     # Engine, the process's pack table, the folder model
-             retroplug-consolefix-nodes                # the fixture console, statically (GraphDocs.hpp addFixture)
+             retroplug-testing-deterministic       # every core powers on in a fixed state, the pack's copies too
+             retroplug-consolefix-nodes               # the fixture console, statically (GraphDocs.hpp addFixture)
              retroplug-packfixture-nodes           # the fixture's types, statically: a second copy beside the pack's
              retroplug-mesen                       # the static build MesenPack.test.cpp holds the pack to
              retroplug-mqjs-host                   # the script compiler, compileScript

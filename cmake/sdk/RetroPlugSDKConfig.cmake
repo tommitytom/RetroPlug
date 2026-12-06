@@ -3,8 +3,10 @@
 # cmake/sdk/stage-sdk.cmake made, which holds this repo's files in this repo's layout, so the functions it includes are
 # RetroPlug's own: retroplug_package (a pack repo adds its package with DIR), retroplug_package_library, retroplug_pack
 # and retroplug_add_test_binary. It defines the targets a pack compiles against, each built from source in the pack's
-# own build (a pack links its own static copies): retroplug-node-sdk, retroplug-system, retroplug-n8-wire, the test
-# helpers (retroplug-testing, retroplug-testing-allocator), reflect-cpp as RetroPlug patches it, and Catch2.
+# own build (a pack links its own static copies): retroplug-node-sdk, retroplug-graph (the graph runtime, GraphHost: no
+# MicroQuickJS), retroplug-system, retroplug-n8-wire, the test helpers (retroplug-testing, retroplug-testing-allocator,
+# the node rig retroplug-testing-node-rig and the determinism object retroplug-testing-deterministic), reflect-cpp as
+# RetroPlug patches it, and Catch2.
 #
 # The including project sets CMP0091 NEW before project() (cmake_minimum_required 3.15 or later does), and its build
 # type; this file brings the rest of the settings a pack shares with its host (toolchain-settings.cmake).
@@ -65,7 +67,7 @@ if(NOT RP_PACK_PLATFORM STREQUAL RP_SDK_PLATFORM)
 endif()
 
 # In the root configure's order: the node SDK first, every other library being built on it.
-foreach(_rp_sdk_package node-sdk testing system n8-wire)
+foreach(_rp_sdk_package node-sdk graph-runtime testing system n8-wire)
     retroplug_package(${_rp_sdk_package})
 endforeach()
 

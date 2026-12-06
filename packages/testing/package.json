@@ -17,7 +17,9 @@
     "./rig": "./ts/rig.ts"
   },
   "dependencies": {
-    "@retroplug/core": "workspace:*"
+    "@retroplug/core": "workspace:*",
+    "@retroplug/graph-runtime": "workspace:*",
+    "@retroplug/system": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

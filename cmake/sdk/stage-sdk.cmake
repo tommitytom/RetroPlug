@@ -32,6 +32,10 @@ foreach(_p node-sdk system n8-wire testing)
     file(COPY "${REPO}/packages/${_p}/package.json" "${REPO}/packages/${_p}/native"
          DESTINATION "${OUT_DIR}/packages/${_p}")
 endforeach()
+# The graph runtime for the testing package's node rig (GraphHost): its sources, not the MicroQuickJS script host, which
+# its CMakeLists skips in an SDK build (nothing else in the package includes src/script).
+file(COPY "${REPO}/packages/graph-runtime/package.json" "${REPO}/packages/graph-runtime/native"
+     DESTINATION "${OUT_DIR}/packages/graph-runtime" PATTERN "script" EXCLUDE)
 # The package PACK_BUNDLED's modules live in (a pack may bundle its own copy of them), without its tests.
 file(COPY "${REPO}/packages/tracker/package.json" "${REPO}/packages/tracker/ts"
      DESTINATION "${OUT_DIR}/packages/tracker" PATTERN "test" EXCLUDE)
