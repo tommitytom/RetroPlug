@@ -1,0 +1,19 @@
+{
+  "id": "consolefix-heap",
+  "name": "Console fixture (heap test)",
+  "version": "0.1.0",
+  "license": "MIT",
+  "source": "packages/native/test/packs/console-fixture",
+  "requires": {
+    "packs": [],
+    "platforms": []
+  },
+  "provides": {
+    "platforms": ["fixture"],
+    "nodeTypes": ["rp.consolefix.tone"],
+    "roles": ["consolefix"]
+  },
+  "halves": {
+    "native": "rp-consolefix-heap"
+  }
+}

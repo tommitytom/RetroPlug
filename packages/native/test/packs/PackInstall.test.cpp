@@ -27,6 +27,7 @@
 #include "host/packs/PackInstall.hpp"
 #include "host/packs/PackState.hpp"
 #include "host/packs/PackTable.hpp"
+#include "host/packs/ProtocolTrial.hpp"
 
 #if !defined(_WIN32)
 #include <fcntl.h>
@@ -533,13 +534,14 @@ bool sameTree(const fs::path& a, const fs::path& b) {
 
 }  // namespace
 
-TEST_CASE("the .rppack retroplug_pack() writes installs as its folder, and the Mesen one loads", "[packs-install]") {
+TEST_CASE("the .rppack retroplug_pack() writes installs as its folder, and the fixture one loads", "[packs-install]") {
     if (currentPlatform().empty()) SKIP("this platform builds no pack folder, so no archive");
     TempDir tmp;
     PackTable table(rp::graph::productPackages(), tmp.roots().data);
+    table.setProtocolTrial(rp::host::packs::protocolTrial());  // consolefix has a protocol half
     std::string why;
     for (const auto& [id, version] : {std::pair<std::string, std::string>{"bliptoaster", "0.1.0"},
-                                      std::pair<std::string, std::string>{"mesen", "0.1.0"}}) {
+                                      std::pair<std::string, std::string>{"consolefix", "1.0.0"}}) {
         INFO(id);
         const auto r = installPack(tmp.roots(), builtArchive(id, version), table, &why);
         INFO(why);
@@ -548,16 +550,16 @@ TEST_CASE("the .rppack retroplug_pack() writes installs as its folder, and the M
         CHECK(r->effect == InstallResult::Effect::Now);
         CHECK(sameTree(r->dir, fs::path(RP_PACKS_BUILD_DIR) / id / r->version));
     }
-    const auto mesen = entryOf(tmp.roots().data, "mesen");
-    REQUIRE(mesen);
-    InstallResult installed{"mesen", mesen->active, tmp.roots().data / "mesen" / mesen->active,
+    const auto fixture = entryOf(tmp.roots().data, "consolefix");
+    REQUIRE(fixture);
+    InstallResult installed{"consolefix", fixture->active, tmp.roots().data / "consolefix" / fixture->active,
                             InstallResult::Effect::Now, {}};
     const PackLoad load = loadInstalledNow(table, installed);
     INFO(load.error);
     REQUIRE(load);
     CHECK(load.pack->origin == PackOrigin::Installed);
     const auto& platforms = load.pack->manifest.providesPlatforms;
-    CHECK(std::find(platforms.begin(), platforms.end(), "nes") != platforms.end());
+    CHECK(std::find(platforms.begin(), platforms.end(), "fixture") != platforms.end());
 }
 
 TEST_CASE("the install, remove and state hooks answer JSON over this process's table", "[packs-install]") {

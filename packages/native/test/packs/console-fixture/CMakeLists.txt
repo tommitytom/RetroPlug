@@ -13,7 +13,8 @@ retroplug_pack_module(retroplug-consolefix-pack
     MANIFEST  ${CMAKE_CURRENT_SOURCE_DIR}/pack.json
     LIBS      retroplug-consolefix-nodes
     ENTRIES   rp_consolefix_package
-    TS_HALVES ${CMAKE_CURRENT_SOURCE_DIR})
+    TS_HALVES ${CMAKE_CURRENT_SOURCE_DIR}
+    LICENSE   ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE)
 # The archive's public route is retroplug_pack(), which builds a package's pack; a fixture is no package, so it calls
 # the private helper retroplug_pack_module's own file defines, as the fixture's one use of it.
 _retroplug_pack_archive(retroplug-consolefix-pack ${CMAKE_CURRENT_SOURCE_DIR}/pack.json)

@@ -1,11 +1,11 @@
 // No heap block crosses the pack boundary (docs/downloadable-packs-m5a-plan.md, the user's decision of 2026-11-25:
 // Windows keeps its static CRT, so a pack's library has a heap of its own there, and nothing either side allocates may be
-// freed by the other). The mesen-heap pack is the Mesen package built as a pack with a heap of its own, and both it and
-// this binary tag every block they allocate (HeapTag.hpp): a delete of the other side's block is counted. The cases
-// drive every path a core crosses the boundary on, through the host's own callers - a build with seeds and a long ROM
-// name, the build's refusals on both sides, the snapshot registry's reads, the stream layout, the ROM title job, every
-// debug service, a seeded rebuild, and the destruction - and hold both counts at zero. Two negative controls prove the
-// counting is live in this binary and in the module.
+// freed by the other). The consolefix-heap pack is the fixture console built as a pack with a heap of its own, and both
+// it and this binary tag every block they allocate (HeapTag.hpp): a delete of the other side's block is counted. The
+// cases drive every path a core crosses the boundary on, through the host's own callers - a build with seeds and a
+// long ROM name, the build's refusals on both sides, the snapshot registry's reads, the stream layout, the ROM title
+// job, every debug service, a seeded rebuild, and the destruction - and hold both counts at zero. Two negative controls
+// prove the counting is live in this binary and in the module.
 //
 // Linux (gcc) and Windows; macOS builds no module (packages/native/cmake/tests.cmake says why) and skips the two pack
 // cases, running only the tagging header's own.
@@ -38,7 +38,7 @@ namespace {
 constexpr double        kRate = 48000.0;
 constexpr std::uint32_t kFrames = 1024;
 
-std::filesystem::path heapPack() { return std::filesystem::path(RP_PACKS_BUILD_DIR) / "mesen-heap" / "0.1.0"; }
+std::filesystem::path heapPack() { return std::filesystem::path(RP_PACKS_BUILD_DIR) / "consolefix-heap" / "0.1.0"; }
 
 // The pack's counts and its two negative-control hooks (PackHeap.cpp), found in its loaded library.
 struct PackHooks {
@@ -74,6 +74,11 @@ std::string res(const char* member, std::uint32_t id) {
 }
 
 // Past any short-string buffer, so a ROM name the wrong side frees is a heap block.
+// A fixture ROM by name.
+std::vector<std::uint8_t> romFile(const std::string& dir, const char* name) {
+    return rp::host::test::readFile((dir + "/" + name).c_str());
+}
+
 const char* const kLongRomName = R"("romName":"a ROM name longer than any short-string buffer holds")";
 
 }  // namespace
@@ -128,7 +133,7 @@ TEST_CASE("the heap test's counts are live: a block freed by the side that did n
 #endif
 }
 
-TEST_CASE("no heap block crosses the boundary: a Mesen pack with a heap of its own is built, run, read, debugged "
+TEST_CASE("no heap block crosses the boundary: a fixture pack with a heap of its own is built, run, read, debugged "
           "and destroyed",
           "[packs-heap]") {
 #if !RP_HEAP_OWN_RUNTIME
@@ -148,19 +153,21 @@ TEST_CASE("no heap block crosses the boundary: a Mesen pack with a heap of its o
         Engine e(kRate, table);
         REQUIRE(e.packsRegistered() == 1);
 
-        // Three consoles: a NES with a battery seed and a long ROM name, a Master System with smsggdj's battery and a
-        // long ROM name (the one console whose build keeps the name), and a GBA.
-        const std::uint32_t nesSram = e.putResource("sram", std::vector<std::uint8_t>(8192, 0x5a));
-        const std::uint32_t smsSram = e.putResource("sram", rp::host::test::readFile(RP_SMS_SAV_PATH));
-        REQUIRE(nesSram != 0);
-        REQUIRE(smsSram != 0);
+        // Three systems: a console with a battery seed, its own ROM and a long ROM name; one with a long ROM name; and
+        // one built in the voices layout, whose channelLayout() hands five named streams across the sink.
+        const std::string romsDir = RP_CONSOLEFIX_ROMS_DIR;
+        const std::uint32_t batterySeed = e.putResource("sram", std::vector<std::uint8_t>(32, 0x5a));
+        const std::uint32_t batteryRom = e.putResource("rom", romFile(romsDir, "tone-battery.rpfix"));
+        REQUIRE(batterySeed != 0);
+        REQUIRE(batteryRom != 0);
         rp::host::test::Roms   roms;
         std::vector<DocSystem> systems{
-            {1, rp::host::test::kNesType, 0, res("sram", nesSram) + "," + kLongRomName, ""},
-            {2, "rp.mesen.sms", 0, res("sram", smsSram) + "," + kLongRomName, ""},
-            {3, "rp.mesen.gba", 0, "", ""}};
+            {1, rp::host::test::kFixtureType, batteryRom, res("sram", batterySeed) + "," + kLongRomName, ""},
+            {2, rp::host::test::kFixtureType, 0, kLongRomName, ""},
+            {3, rp::host::test::kFixtureType, 0, R"("layout":"voices")", ""}};
         rp::host::test::withRoms(e, systems, roms);
-        const auto placed = e.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1, 2, 3}));
+        const auto placed =
+            e.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1, 2, 3}));
         REQUIRE(placed.ok);
         CHECK(pack.blocks() > packBlocksBefore);  // the pack's cores allocate through the pack's own operator new
         render(e, 40);
@@ -168,24 +175,25 @@ TEST_CASE("no heap block crosses the boundary: a Mesen pack with a heap of its o
         // The snapshot registry's reads (its claim already took each core's savestate and battery), each core's stream
         // layout, and the ROM capability's title job.
         CHECK(e.readState(1));
-        (void)e.readSram(1);  // a NES battery only if the cart has one; the claim asked the core either way
-        CHECK(e.readSram(2));  // smsggdj keeps one
+        CHECK(e.readSram(1));  // system 1's ROM carries a battery
         CHECK(e.readRam(1));
         for (const SystemId id : {SystemId{1}, SystemId{2}, SystemId{3}}) {
             REQUIRE(e.findSystem(id) != nullptr);
             CHECK_FALSE(e.findSystem(id)->channelLayout().empty());
         }
+        CHECK(e.findSystem(3)->channelLayout().size() == 5);
         rp::host::JobRequest title;
         title.nodeId = "sys-3";
         title.capability = RP_SYSTEM_ROM_INTERFACE;
-        title.op = "title";  // a title fits any short-string buffer, so this count cannot see it; the contract scan holds it
+        // A title fits any short-string buffer, so this count cannot see it; the contract scan holds it.
+        title.op = "title";
         CHECK(e.submitJob(title).id != 0);
         (void)e.drainJobs();
 
-        // Every debug service the NES presents, through the service the RPC calls.
+        // Every debug service the console presents, through the service the RPC calls.
         DebugRpcService debug(e);
-        CHECK(debug.loadLabels(1, RP_BLIPTOASTER_DBG_PATH));
-        (void)debug.symbolAddress(1, "main");
+        CHECK(debug.loadLabels(1, RP_CONSOLEFIX_ROMS_DIR "/tone.labels"));
+        CHECK(debug.symbolAddress(1, "fixture_console_reset_vector") == 0);
         CHECK_FALSE(debug.getCpuRegisters(1).empty());
         (void)debug.drainCoreBytes(1);
         (void)debug.getApuState(1);
@@ -218,21 +226,21 @@ TEST_CASE("no heap block crosses the boundary: a Mesen pack with a heap of its o
         REQUIRE(state);
         const std::uint32_t stateRes = e.putResource("state", *state);
         REQUIRE(stateRes != 0);
-        systems.push_back({4, rp::host::test::kNesType, 0, res("state", stateRes), ""});
+        systems.push_back({4, rp::host::test::kFixtureType, 0, res("state", stateRes), ""});
         rp::host::test::withRoms(e, systems, roms);
         REQUIRE(e.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1, 2, 3, 4})).ok);
         render(e, 4);
 
-        // The pack's build refusing: a NES node handed a Game Boy ROM ("the ROM is not a NES ROM").
-        const std::uint32_t gbRom = e.putResource("rom", rp::host::test::readFile(RP_MGB_ROM_PATH));
-        REQUIRE(gbRom != 0);
-        auto wrongConsole = systems;
-        wrongConsole.push_back({5, rp::host::test::kNesType, gbRom, kLongRomName, ""});
-        CHECK_FALSE(e.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(wrongConsole),
+        // The pack's build refusing: a fixture node handed a ROM of a version the fixture does not build.
+        const std::uint32_t refusedRom = e.putResource("rom", romFile(romsDir, "refused.rpfix"));
+        REQUIRE(refusedRom != 0);
+        auto refusing = systems;
+        refusing.push_back({5, rp::host::test::kFixtureType, refusedRom, kLongRomName, ""});
+        CHECK_FALSE(e.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(refusing),
                                                             {1, 2, 3, 4, 5}))
                         .ok);
         // The host refusing before the build: system 1 rebuilt (a fresh put moves its ROM ref) while its core is live.
-        const std::uint32_t freshRom = e.putResource("rom", rp::host::test::readFile(RP_BLIPTOASTER_ROM_PATH));
+        const std::uint32_t freshRom = e.putResource("rom", romFile(romsDir, "tone-battery.rpfix"));
         REQUIRE(freshRom != 0);
         auto liveId = systems;
         liveId[0].rom = freshRom;

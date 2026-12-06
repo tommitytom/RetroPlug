@@ -260,7 +260,8 @@ retroplug_add_test_binary(
              test/packs/PackLoader.test.cpp        # the table: loads, dependency order, every refusal
              test/packs/PackDiscovery.test.cpp     # which folders a launch loads, and the launch itself
              test/packs/PackEngines.test.cpp       # a pack in a running Engine, two Engines, a live load under audio
-             test/packs/MesenPack.test.cpp         # the Mesen package as a pack, its PCM held to the static build's
+             test/packs/MesenPack.test.cpp         # the Mesen pack's licence
+             test/packs/ConsoleFixturePack.test.cpp  # the fixture console as a pack, its PCM held to the static build's
              test/packs/BoundaryRules.test.cpp     # the host's code casts nothing by RTTI
              test/packs/PackScript.test.cpp        # the script half: compiled at load, in the table and in Engines
              test/packs/PackProtocol.test.cpp      # the protocol half: the table's trial, the pack list, every Engine
@@ -301,6 +302,9 @@ if(TARGET retroplug-mesen-pack)  # absent on a platform with no pack folder (cma
     add_dependencies(retroplug-packs-test retroplug-mesen-pack)
     add_dependencies(retroplug-packs-test retroplug-mesen-pack-archive)
 endif()
+if(TARGET retroplug-consolefix-pack)  # absent on a platform with no pack folder (cmake/packs.cmake)
+    add_dependencies(retroplug-packs-test retroplug-consolefix-pack retroplug-consolefix-pack-archive)
+endif()
 
 # The heap test (docs/downloadable-packs-m5a-plan.md): no heap block crosses the pack boundary. mesen-heap is the Mesen
 # package built as a pack again, with a heap of its own (its C++ runtime linked statically on Linux with gcc, Windows'
@@ -325,6 +329,17 @@ if(RP_PACK_PLATFORM AND NOT APPLE)
         target_link_options(retroplug-mesen-heap-pack PRIVATE -static-libstdc++ -static-libgcc)
         set(_rp_heap_own_runtime 1)
     endif()
+    # The fixture console as a pack again, with a heap of its own the same way: the heap test's pack, which no Mesen
+    # build or outside pack is needed for.
+    retroplug_pack_module(retroplug-consolefix-heap-pack
+        MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/test/packs/console-fixture/heap/consolefix-heap.pack.json"
+        LIBS     retroplug-consolefix-nodes
+        SOURCES  "${CMAKE_CURRENT_SOURCE_DIR}/test/packs/heap/PackHeap.cpp"
+        EXPORTS  rp_heap_violations rp_heap_blocks rp_heap_allocate rp_heap_free
+        ENTRIES  rp_consolefix_package)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        target_link_options(retroplug-consolefix-heap-pack PRIVATE -static-libstdc++ -static-libgcc)
+    endif()
 endif()
 retroplug_add_test_binary(
     NAME     retroplug-packs-heap-test
@@ -344,6 +359,9 @@ retroplug_add_test_binary(
              RP_SMS_SAV_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.sav")
 if(TARGET retroplug-mesen-heap-pack)
     add_dependencies(retroplug-packs-heap-test retroplug-mesen-heap-pack)
+endif()
+if(TARGET retroplug-consolefix-heap-pack)
+    add_dependencies(retroplug-packs-heap-test retroplug-consolefix-heap-pack)
 endif()
 
 # What a manifest may not say, held at every configure: each scratch manifest under test/packages/refused must be
