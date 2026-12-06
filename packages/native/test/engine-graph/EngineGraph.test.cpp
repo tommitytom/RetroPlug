@@ -152,8 +152,8 @@ TEST_CASE("a refused document leaves the running plan and its cores alone", "[en
     // The refused document reuses sys-1 (same ROM resource) and places two more: sys-2 builds, and sys-3 is handed a
     // file that is no Game Boy ROM (the fixture console's) under a Game Boy node, so its activation refuses the plan
     // after sys-2's core exists. The refusal's unwind is what has to leave the running plan alone.
-    const std::uint32_t nesRom = e.putResource("rom", readFile(RP_CONSOLEFIX_ROM_PATH));
-    const auto refused = e.setGraph(request(e, roms, {{1, kGb}, {2, kGb}, {3, kGb, nesRom}}));
+    const std::uint32_t foreignRom = e.putResource("rom", readFile(RP_CONSOLEFIX_ROM_PATH));
+    const auto refused = e.setGraph(request(e, roms, {{1, kGb}, {2, kGb}, {3, kGb, foreignRom}}));
     CHECK_FALSE(refused.ok);
     REQUIRE(refused.errors.size() == 1);
     CHECK(refused.errors[0].nodeId == "sys-3");
@@ -164,7 +164,7 @@ TEST_CASE("a refused document leaves the running plan and its cores alone", "[en
     CHECK(e.coreLive(1));
     CHECK_FALSE(e.coreLive(2));  // built, and destroyed as the refused plan unwound
     CHECK_FALSE(e.coreLive(3));
-    CHECK(e.resourcePinCount(nesRom) == 0);
+    CHECK(e.resourcePinCount(foreignRom) == 0);
 }
 
 TEST_CASE("the tap re-arm rides the swap: restore, then arm", "[engine-graph][b2]") {
@@ -173,7 +173,7 @@ TEST_CASE("the tap re-arm rides the swap: restore, then arm", "[engine-graph][b2
     rp::host::test::Roms roms;
     auto systems = std::vector<DocSystem>{{1, kFixture}};
     withRoms(e, systems, roms);
-    auto nesRequest = [&](std::uint32_t channels = 2) {
+    auto fixtureRequest = [&](std::uint32_t channels = 2) {
         return rp::host::test::graphRequest(rp::host::test::stereoDocument(systems, channels), {1});
     };
     CHECK(e.findSystem(1) == nullptr);  // not built until a document places it
@@ -187,21 +187,21 @@ TEST_CASE("the tap re-arm rides the swap: restore, then arm", "[engine-graph][b2
         return tap->exportMode();
     };
 
-    REQUIRE(e.setGraph(arming(nesRequest(), 1, 1)).ok);
+    REQUIRE(e.setGraph(arming(fixtureRequest(), 1, 1)).ok);
     CHECK(mode() == 1);
 
     // No re-arm: the tap is left as it is.
-    REQUIRE(e.setGraph(nesRequest()).ok);
+    REQUIRE(e.setGraph(fixtureRequest()).ok);
     CHECK(mode() == 1);
 
     // A re-arm with nothing to arm restores the mode the core had.
-    auto restore = nesRequest();
+    auto restore = fixtureRequest();
     restore.rearmTap = true;
     REQUIRE(e.setGraph(restore).ok);
     CHECK(mode() == 0);
 
     // Channels, then a re-arm to the same mode, which restores and arms again.
-    const auto armChannels = arming(nesRequest(), 1, 3);
+    const auto armChannels = arming(fixtureRequest(), 1, 3);
     REQUIRE(e.setGraph(armChannels).ok);
     CHECK(mode() == 3);
     REQUIRE(e.setGraph(armChannels).ok);
@@ -717,12 +717,12 @@ TEST_CASE("Engine::setParam sets a system node's gain and a console's level at t
     withRoms(e, systems, roms);
     REQUIRE(e.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1, 2})).ok);
     const auto* gb = dynamic_cast<const SameBoySystem*>(e.findSystem(1));
-    const auto* fixture = dynamic_cast<const rp::consolefix::ToneSystem*>(e.findSystem(2));
+    auto* const fixture = dynamic_cast<rp::consolefix::ToneSystem*>(e.findSystem(2));
     REQUIRE(gb);
     REQUIRE(fixture);
     // The level the fixture's core applied is its work RAM's byte 4.
     const auto level = [&] {
-        const auto ram = e.findSystem(2)->getMemory(rp::MemoryType::Ram, rp::AccessType::ReadWrite);
+        const auto ram = fixture->getMemory(rp::MemoryType::Ram, rp::AccessType::ReadWrite);
         REQUIRE(ram.valid());
         return static_cast<int>(ram.data()[4]);
     };
@@ -1367,18 +1367,18 @@ TEST_CASE("a build that fails refuses the document and leaves the running plan, 
     Engine e(kRate);
     rp::host::test::addFixture(e);
     const std::uint32_t mgbRom = e.putResource("rom", readFile(RP_MGB_ROM_PATH));
-    const std::uint32_t nesRom = e.putResource("rom", readFile(RP_CONSOLEFIX_ROM_PATH));
+    const std::uint32_t foreignRom = e.putResource("rom", readFile(RP_CONSOLEFIX_ROM_PATH));
     REQUIRE(mgbRom != 0);
-    REQUIRE(nesRom != 0);
+    REQUIRE(foreignRom != 0);
     REQUIRE(e.setGraph(builtRequest(builtDoc(1, rp::host::test::kGbType, mgbRom), {1})).ok);
     const std::size_t cores = e.liveSystemCount(), slots = e.registry().liveCount();
 
     SECTION("a ROM the console's gate refuses") {
-        const auto r = e.setGraph(builtRequest(builtDoc(2, rp::host::test::kGbType, nesRom), {2}));
+        const auto r = e.setGraph(builtRequest(builtDoc(2, rp::host::test::kGbType, foreignRom), {2}));
         CHECK_FALSE(r.ok);
         CHECK(refusal(r) == "sys-2: activate-failed: the ROM is not a Game Boy ROM");
         CHECK_FALSE(e.coreLive(2));
-        CHECK(e.resourcePinCount(nesRom) == 0);  // pinned at create, dropped as the refused plan unwinds
+        CHECK(e.resourcePinCount(foreignRom) == 0);  // pinned at create, dropped as the refused plan unwinds
     }
     SECTION("an id a live core still holds") {
         // The fixture console under the Game Boy's id is a different node, so it is a fresh instance that builds: the
@@ -1482,9 +1482,9 @@ TEST_CASE("a refused plan destroys the core its earlier node built, down to the 
           "[engine-graph][b2][systems]") {
     Engine e(kRate);
     const std::uint32_t mgbRom = e.putResource("rom", readFile(RP_MGB_ROM_PATH));
-    const std::uint32_t nesRom = e.putResource("rom", readFile(RP_CONSOLEFIX_ROM_PATH));
+    const std::uint32_t foreignRom = e.putResource("rom", readFile(RP_CONSOLEFIX_ROM_PATH));
     REQUIRE(mgbRom != 0);
-    REQUIRE(nesRom != 0);
+    REQUIRE(foreignRom != 0);
     const std::size_t cores = e.liveSystemCount(), slots = e.registry().liveCount();
 
     // sys-1 builds a real core first, claimed and in the plan's table; sys-2 then finds bytes that are no Game Boy ROM
@@ -1493,7 +1493,7 @@ TEST_CASE("a refused plan destroys the core its earlier node built, down to the 
     const std::string document =
         R"({"nodes":[{"id":"sys-1","type":"rp.sameboy.gb","settings":{"system":1,"rom":"res:)" +
         std::to_string(mgbRom) + R"("}},{"id":"sys-2","type":"rp.sameboy.gb","settings":{"system":2,"rom":"res:)" +
-        std::to_string(nesRom) + R"("}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[2]}}],
+        std::to_string(foreignRom) + R"("}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[2]}}],
             "wires":[{"from":"sys-1.mix","to":"out.out.1-2"}]})";
     const auto refused = e.setGraph(builtRequest(document, {1, 2}));
     CHECK(refusal(refused) == "sys-2: activate-failed: the ROM is not a Game Boy ROM");
@@ -1502,7 +1502,7 @@ TEST_CASE("a refused plan destroys the core its earlier node built, down to the 
     CHECK(e.liveSystemCount() == cores);
     CHECK(e.registry().liveCount() == slots);
     CHECK(e.resourcePinCount(mgbRom) == 0);
-    CHECK(e.resourcePinCount(nesRom) == 0);
+    CHECK(e.resourcePinCount(foreignRom) == 0);
 
     // The id and its slot went back: the same document without its bad node builds system 1 again. A slot left claimed
     // by the unwound core would refuse this with "the snapshot pool is full", and a live-core map entry it left would
