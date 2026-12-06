@@ -1,10 +1,13 @@
 // The fixture console's descriptor (docs/downloadable-packs-part3b-plan.md): one console, "fixture", whose ROM is a
 // 16-byte .rpfix. It declares a construct-time field (layout, which moves the node's build), a live one (transpose), a
-// param its role config carries (level) and the two streams its split layout reports, so the tests that need those
+// param its role config carries (level) and the streams its tap modes report, so the tests that need those
 // have them without an outside pack.
 import { label, intIn, type ConsoleDescriptor, type ConsolesContribution } from "@retroplug/core/consoles";
 
-const LAYOUT_VALUES = ["mix", "split"] as const;
+const LAYOUT_VALUES = ["mix", "split", "splitRef", "voices"] as const;
+const VOICES = ["voice.a", "voice.b"];
+const CHANNELS = ["channels.a", "channels.b", "channels.c", "channels.d", "channels.e"];
+const mono = (ports: readonly string[]) => ports.map((port) => ({ port, stereo: false }));
 const MAGIC = [0x52, 0x50, 0x46, 0x58, 0x1a]; // "RPFX" 0x1A
 
 export const TONE: ConsoleDescriptor = {
@@ -19,16 +22,18 @@ export const TONE: ConsoleDescriptor = {
   constructFields: { layout: { takes: label(LAYOUT_VALUES), fallback: "mix" } },
   configParams: ["level"],
   streams: (mode) =>
-    mode === 1
-      ? [
-          { port: "voice.a", stereo: false },
-          { port: "voice.b", stereo: false },
-        ]
-      : [{ port: "mix", stereo: true }],
+    mode === 1 ? mono(VOICES)
+    : mode === 2 ? mono([...VOICES, "voice.ref"])
+    : mode === 3 ? mono(CHANNELS)
+    : [{ port: "mix", stereo: true }],
   exportModes: { field: "layout", values: LAYOUT_VALUES },
-  splits: { pins: { names: ["a", "b"], configPatch: { layout: "split" } } },
-  // No tapMode and no capabilities.channelTap: the engine arms no tap for the fixture, and a split routing wires the
-  // streams of the layout the node was built in. The menu's Pins rows need only `splits.pins`.
+  capabilities: { channelTap: true },
+  // Each split's tapMode is the mode its configPatch names, as the NES's are: the mode a node is built in, and the
+  // mode the engine arms for a lone system under that split.
+  splits: {
+    pins: { names: ["a", "b"], configPatch: { layout: "split" }, tapMode: 1 },
+    channels: { names: ["a", "b", "c", "d", "e"], configPatch: { layout: "voices" }, tapMode: 3 },
+  },
 };
 
 export default { consoles: [TONE] } satisfies ConsolesContribution;

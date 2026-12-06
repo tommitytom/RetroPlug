@@ -19,6 +19,20 @@ pack path or loads it with `loadPackNow`. A plain `cmake --build build` does not
 Power-on state is deterministic: the level starts at 100 and everything else is zero, with no time and no randomness,
 so it needs no `RETROPLUG_DETERMINISTIC`.
 
+## The tap
+
+The core has a channel tap whose modes mirror the NES's export modes. Only voices A and B are in the sound (the mix is
+`(A + B) / 2`); C, D and E exist only as tap streams, so no recorded sound moves with a mode.
+
+| Mode | Label | Streams | Lanes |
+|---|---|---|---|
+| 0 | `mix` | Mix (stereo) | `(A + B) / 2` on 0 and 1 |
+| 1 | `split` | Voice A, Voice B | 0, 2 |
+| 2 | `splitRef` | Voice A, Voice B, Mix ref | 0, 2, 4 |
+| 3 | `voices` | Voice A to Voice E (A at the phase, each next one an octave up) | 0, 2, 4, 6, 8 |
+
+A mode wider than the host's lanes writes the mix. `setExportMode` is a store: no allocation, no restart.
+
 ## The ROM
 
 16 bytes: `"RPFX" 0x1A`, version (1 builds; anything else is refused), flags (bit 0 = battery), 0, then an 8-byte ASCII

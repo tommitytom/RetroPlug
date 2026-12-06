@@ -42,7 +42,8 @@ struct Built {
 };
 
 Built build(const std::vector<std::uint8_t>& rom, Layout layout = Layout::Mix, int transpose = 0,
-            const std::vector<std::uint8_t>& sram = {}, const std::vector<std::uint8_t>& state = {}) {
+            const std::vector<std::uint8_t>& sram = {}, const std::vector<std::uint8_t>& state = {},
+            double rate = kRate) {
     ToneConfig config;
     config.layout = static_cast<std::uint32_t>(layout);
     config.transpose = transpose;
@@ -54,7 +55,7 @@ Built build(const std::vector<std::uint8_t>& rom, Layout layout = Layout::Mix, i
     request.build = buildToneCore;
     request.config = &config;
     Built b;
-    b.core = request.build(1, request, kRate, &b.why);
+    b.core = request.build(1, request, rate, &b.why);
     b.tone = static_cast<ToneSystem*>(b.core.get());
     return b;
 }
@@ -341,4 +342,115 @@ TEST_CASE("the ROM and battery are the memory the capabilities answer", "[consol
     const std::uint8_t poke = 77;
     CHECK(b.core->memory()->write(0, kRamLevel, &poke, 1));
     CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[kRamLevel] == 77);
+}
+
+TEST_CASE("the tap starts at the construct-time mode and switches live, keeping the note", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"), Layout::Split);
+    auto twin = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    REQUIRE(twin.core);
+    ChannelTap* tap = b.core->channelTap();
+    REQUIRE(tap != nullptr);
+    CHECK(tap->exportMode() == 1);
+
+    constexpr std::uint32_t kFrames = 1000;
+    noteOn(*b.core, 69);
+    noteOn(*twin.core, 69);
+    render(*b.core, 4, kFrames);
+    render(*twin.core, 2, kFrames);
+
+    // A live arm neither allocates nor restarts the core.
+    rp::test::beginCountingAllocations();
+    tap->setExportMode(3);
+    const auto counted = rp::test::endCountingAllocations();
+    INFO("setExportMode: " << counted.allocations << " allocations");
+    CHECK(counted.allocations == 0);
+    CHECK(tap->exportMode() == 3);
+    CHECK(b.core->channelLayout().size() == 5);
+    CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[kRamLayout] == 3);
+
+    auto wide = render(*b.core, 10, kFrames);
+    render(*twin.core, 2, kFrames);
+    for (std::size_t lane = 0; lane < wide.size(); ++lane) {
+        if (lane % 2 == 0) CHECK_FALSE(silent(wide[lane]));
+        else CHECK(silent(wide[lane]));
+    }
+
+    // Back to the mix: the phase carried on, so the block equals the twin's, which never switched.
+    tap->setExportMode(0);
+    CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[kRamLayout] == 0);
+    auto back = render(*b.core, 2, kFrames);
+    auto same = render(*twin.core, 2, kFrames);
+    CHECK(back[0] == same[0]);
+    CHECK(back[1] == same[1]);
+    CHECK_FALSE(silent(back[0]));
+
+    // A mode past 3 is ignored.
+    tap->setExportMode(9);
+    CHECK(tap->exportMode() == 0);
+}
+
+TEST_CASE("a mode wider than the host's lanes falls back to the mix", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"), Layout::SplitRef);
+    REQUIRE(b.core);
+    noteOn(*b.core, 69);
+    auto lanes = render(*b.core, 4);
+    CHECK_FALSE(silent(lanes[0]));
+    CHECK(lanes[0] == lanes[1]);
+    CHECK(silent(lanes[2]));
+    CHECK(silent(lanes[3]));
+}
+
+TEST_CASE("mode 2 carries the two voices and their mix", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"), Layout::SplitRef);
+    REQUIRE(b.core);
+    const auto streams = b.core->channelLayout();
+    REQUIRE(streams.size() == 3);
+    CHECK(streams[2].name == "Mix ref");
+    CHECK_FALSE(streams[2].stereo);
+
+    noteOn(*b.core, 69);
+    auto lanes = render(*b.core, 6, 4800);
+    CHECK_FALSE(silent(lanes[4]));
+    for (std::size_t i = 0; i < lanes[4].size(); ++i) CHECK(lanes[4][i] == (lanes[0][i] + lanes[2][i]) / 2.0f);
+}
+
+TEST_CASE("the voices mode puts five octave-spaced squares on lanes 0, 2, 4, 6 and 8", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"), Layout::Voices);
+    REQUIRE(b.core);
+    const auto streams = b.core->channelLayout();
+    REQUIRE(streams.size() == 5);
+    CHECK(streams[0].name == "Voice A");
+    CHECK(streams[4].name == "Voice E");
+
+    noteOn(*b.core, 45);
+    auto lanes = render(*b.core, 10);
+    for (std::size_t k = 0; k < 5; ++k) {
+        CHECK(rms(lanes[2 * k]) == Catch::Approx(0.25).margin(1e-3));
+        CHECK(silent(lanes[2 * k + 1]));
+        if (k > 0) CHECK(lanes[2 * k] != lanes[2 * (k - 1)]);
+    }
+}
+
+TEST_CASE("a re-rate renders what a build at that rate renders", "[consolefix]") {
+    auto rerated = build(romFile("tone.rpfix"));
+    auto direct = build(romFile("tone.rpfix"), Layout::Mix, 0, {}, {}, 44100.0);
+    REQUIRE(rerated.core);
+    REQUIRE(direct.core);
+    noteOn(*rerated.core, 60);
+    noteOn(*direct.core, 60);
+    rerated.core->onSampleRateChanged(44100.0);
+    for (int i = 0; i < 4; ++i) {
+        const auto a = render(*rerated.core, 2, 1000);
+        const auto d = render(*direct.core, 2, 1000);
+        CHECK(a[0] == d[0]);
+        CHECK(a[1] == d[1]);
+    }
+}
+
+TEST_CASE("the core records the lanes the node gives it", "[consolefix]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    b.core->setBlockLanes(6);
+    CHECK(b.tone->blockLanes() == 6);
 }

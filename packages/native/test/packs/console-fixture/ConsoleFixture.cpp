@@ -31,7 +31,7 @@ std::uint8_t clampedLevel(int percent) { return static_cast<std::uint8_t>(std::c
 
 ToneSystem::ToneSystem(SystemId id, ToneConfig config, std::vector<std::uint8_t> rom)
     : SystemBase(id),
-      layout_(config.layout == static_cast<std::uint32_t>(Layout::Split) ? Layout::Split : Layout::Mix),
+      exportMode_(config.layout <= static_cast<std::uint32_t>(Layout::Voices) ? config.layout : 0),
       battery_(rom.size() > 6 && (rom[6] & 1) != 0),
       transpose_(static_cast<std::int8_t>(std::clamp(config.transpose, -24, 24))),
       rom_(std::move(rom)) {
@@ -50,28 +50,45 @@ void ToneSystem::onSampleRateChanged(double sampleRate) {
 }
 
 void ToneSystem::channelLayoutInto(rp::Sink<ChannelStream> out) const {
-    if (layout_ == Layout::Split) {
-        out(ChannelStream{"Voice A", false});
-        out(ChannelStream{"Voice B", false});
-        return;
+    switch (exportMode_) {
+        case 1:
+        case 2:
+            out(ChannelStream{"Voice A", false});
+            out(ChannelStream{"Voice B", false});
+            if (exportMode_ == 2) out(ChannelStream{"Mix ref", false});
+            return;
+        case 3:
+            for (const char* name : {"Voice A", "Voice B", "Voice C", "Voice D", "Voice E"})
+                out(ChannelStream{name, false});
+            return;
+        default: out(ChannelStream{"Mix", true}); return;
     }
-    out(ChannelStream{"Mix", true});
+}
+
+// A switch between blocks: the phase, the gate and the note carry on, and nothing is allocated.
+void ToneSystem::setExportMode(std::uint32_t mode) {
+    if (mode > 3) return;
+    exportMode_ = mode;
+    mirror();
 }
 
 void ToneSystem::finishBlock(const AudioBlockInfo& info, float* const* outs, std::size_t laneCount) {
-    const bool split = layout_ == Layout::Split && laneCount >= 4;
+    // The live mode's streams, when the host has the lanes for them; otherwise the mix, as the NES falls back.
+    const std::size_t streams = exportMode_ == 1 ? 2 : exportMode_ == 2 ? 3 : exportMode_ == 3 ? 5 : 0;
+    const bool tapped = streams != 0 && laneCount >= 2 * streams;
     if (gate_) {
         const float amp = 0.25f * (static_cast<float>(level_) / 100.0f) * gain_;
         for (std::uint32_t i = 0; i < info.frames; ++i) {
-            const float a = phase_ < kHalfCycle ? 1.0f : -1.0f;
-            const std::uint32_t octave = phase_ * 2u;
-            const float b = octave < kHalfCycle ? 1.0f : -1.0f;
-            if (split) {
+            // Voice k is a square at 2^k times the phase's rate: a shift of the 32-bit phase.
+            float v[5];
+            for (std::uint32_t k = 0; k < 5; ++k) v[k] = (phase_ << k) < kHalfCycle ? 1.0f : -1.0f;
+            const float mix = (v[0] + v[1]) * 0.5f * amp;
+            if (tapped) {
                 // Each mono stream is written to its lane 2k only: both lanes of a mono stream point at one buffer.
-                outs[0][i] += a * amp;
-                outs[2][i] += b * amp;
+                for (std::size_t k = 0; k < std::min<std::size_t>(streams, 5); ++k)
+                    if (exportMode_ == 2 && k == 2) outs[4][i] += mix;
+                    else outs[2 * k][i] += v[k] * amp;
             } else {
-                const float mix = (a + b) * 0.5f * amp;
                 if (laneCount >= 1) outs[0][i] += mix;
                 if (laneCount >= 2) outs[1][i] += mix;
             }
@@ -150,7 +167,7 @@ void ToneSystem::retune() {
 void ToneSystem::mirror() {
     ram_[kRamNote] = note_;
     ram_[kRamGate] = gate_ ? 1 : 0;
-    ram_[kRamLayout] = static_cast<std::uint8_t>(layout_);
+    ram_[kRamLayout] = static_cast<std::uint8_t>(exportMode_);
     ram_[kRamTranspose] = static_cast<std::uint8_t>(transpose_);
     ram_[kRamLevel] = level_;
 }
@@ -310,24 +327,31 @@ struct ToneNode : SystemNode<ToneNode, cf::ToneSystem, ToneSettings> {
     } params;
     double levelApplied = kUnapplied;  // the level param's value the core has
 
-    // The two voices of the split layout, one mono port each.
+    // The tap ports: the two voices, the mix reference and the five channels, mono, after the mix (outputs 1 to 8).
     static constexpr std::uint32_t kVoiceA = 1;
-    static constexpr std::uint32_t kVoiceB = 2;
+    static constexpr std::uint32_t kVoiceRef = 3;
+    static constexpr std::uint32_t kChannelA = 4;
+    static constexpr std::uint32_t kPortCount = 8;
 
     static void adjust_layout(rp::graph::Layout& l, const Settings&) {
         using namespace rp::graph;
-        for (const char* port : {"voice.a", "voice.b"})
+        for (const char* port : {"voice.a", "voice.b", "voice.ref", "channels.a", "channels.b", "channels.c",
+                                 "channels.d", "channels.e"})
             l.ports.push_back({port, PortDir::Out, PortKind::Audio, ChannelSpec::fixed(1, "mono"), {}, false});
+        l.exclusive.push_back({"voice.*", "channels.*"});
     }
 
-    // The mix, unless the core is split and a voice port is wired and the mix is not: then the two voices, each mono
-    // stream's two lanes pointed at its one port buffer (the core writes only lane 2k).
+    // The mix when it is wired, when no tap port is, or when the live mode is 0; otherwise the live mode's ports, each
+    // mono stream's two lanes pointed at its one port buffer (the core writes only lane 2k).
     std::size_t lanes(const rp::Block& b, std::array<float*, 2 * kMaxOutputs>& out) const {
-        const bool voices = connected[kVoiceA] || connected[kVoiceB];
-        if (connected[0] || !voices || core->layout() != cf::Layout::Split) return mixLanes(b, out);
-        out[0] = out[1] = b.output(kVoiceA).u.audio.channels[0];
-        out[2] = out[3] = b.output(kVoiceB).u.audio.channels[0];
-        return 4;
+        bool tap = false;
+        for (std::uint32_t o = kVoiceA; o <= kPortCount; ++o) tap = tap || connected[o];
+        const std::uint32_t mode = core->exportMode();
+        const std::uint32_t streams = mode == 1 ? 2 : mode == 2 ? 3 : mode == 3 ? 5 : 0;
+        if (connected[0] || !tap || streams == 0) return mixLanes(b, out);
+        const std::uint32_t first = mode == 3 ? kChannelA : kVoiceA;
+        for (std::uint32_t k = 0; k < streams; ++k) out[2 * k] = out[2 * k + 1] = b.output(first + k).u.audio.channels[0];
+        return 2 * streams;
     }
 
     static cf::ToneConfig config(const Settings& s) {

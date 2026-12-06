@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "graph/rp_node.h"
+#include "system/ChannelTap.hpp"
 #include "system/SystemBase.hpp"
 #include "system/SystemBuild.hpp"
 #include "system/SystemCapabilities.hpp"
@@ -32,14 +33,15 @@ inline constexpr std::uint32_t kScreenHeight = 144;
 enum RamByte : std::size_t {
     kRamNote = 0,       // the sounding note
     kRamGate = 1,       // 1 while a note sounds
-    kRamLayout = 2,     // 0 mix, 1 split
+    kRamLayout = 2,     // the live tap mode: 0 mix, 1 split, 2 splitRef, 3 voices
     kRamTranspose = 3,  // int8
     kRamLevel = 4,      // percent
     kRamLastSize = 5,   // the byte length of the last message received, capped at 255
     kRamMessages = 6,   // the count of messages received, mod 256
 };
 
-enum class Layout : std::uint32_t { Mix = 0, Split = 1 };
+// The tap modes, numbered as the NES's export modes are.
+enum class Layout : std::uint32_t { Mix = 0, Split = 1, SplitRef = 2, Voices = 3 };
 
 // What the build function reads from the request's config: the construct-time layout, and the transpose the settings
 // carry, so a core is built at the value the document names.
@@ -58,6 +60,8 @@ public:
 
     void finishBlock(const AudioBlockInfo& info, float* const* outs, std::size_t laneCount) override;
     void channelLayoutInto(rp::Sink<ChannelStream> out) const override;
+    void setBlockLanes(std::size_t laneCount) override { blockLanes_ = laneCount; }
+    ChannelTap* channelTap() override { return &tap_; }
 
     void onMidi(const ::MidiEvent* events, std::uint32_t count) override;
     void pushCoreBytes(std::uint32_t frame, const std::uint8_t* data, std::size_t size, bool flush) override;
@@ -82,7 +86,9 @@ public:
         seedSramAndState(sram, state);
     }
 
-    Layout layout() const { return layout_; }
+    Layout layout() const { return static_cast<Layout>(exportMode_); }
+    std::uint32_t exportMode() const { return exportMode_; }
+    std::size_t blockLanes() const { return blockLanes_; }
     bool hasBattery() const { return battery_; }
 
 private:
@@ -96,11 +102,13 @@ private:
     void noteOn(std::uint8_t note);
     void noteOff(std::uint8_t note);
     void retune();
+    void setExportMode(std::uint32_t mode);
     void mirror();
     void writeFrame();
 
     // The core's state, in plain members: the RAM mirror is derived from them.
-    Layout layout_;
+    std::uint32_t exportMode_;
+    std::size_t blockLanes_ = 2;
     bool battery_ = false;
     std::uint32_t phase_ = 0;
     std::uint32_t increment_ = 0;
@@ -115,10 +123,22 @@ private:
     std::array<std::uint8_t, kSramSize> sram_{};
     std::array<std::uint8_t, kRamSize> ram_{};
 
+    // The channel tap: the live mode is the core's own, so an arm is a store and a mirror.
+    class Tap final : public ChannelTap {
+    public:
+        explicit Tap(ToneSystem& owner) : owner_(owner) {}
+        std::uint32_t exportMode() const override { return owner_.exportMode_; }
+        void setExportMode(std::uint32_t mode) override { owner_.setExportMode(mode); }
+
+    private:
+        ToneSystem& owner_;
+    };
+
     rp::CoreMemory memoryCap_{*this};
     rp::CoreSram sramCap_{*this};
     rp::CoreRom romCap_{rom_, 8, 8};
     FrameBufferTriple frames_{kScreenWidth, kScreenHeight};
+    Tap tap_{*this};
 };
 
 // The package's build function (SystemBuildFn): refuses a ROM that is not a version-1 .rpfix, copies what the request

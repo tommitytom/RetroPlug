@@ -6,6 +6,8 @@
 import { definePackage } from "@retroplug/core/definePackage";
 import type { RoleType, RomProvider } from "@retroplug/core/systemRoles";
 
+const LAYOUT_VALUES = ["mix", "split", "splitRef", "voices"] as const;
+
 const clamp = (v: unknown, min: number, max: number, fallback: number): number =>
   typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback;
 
@@ -17,7 +19,8 @@ export const CONSOLEFIX_ROLE: RoleType = {
       const o = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
       return {
         transpose: clamp(o.transpose, -24, 24, 0),
-        layout: o.layout === "split" ? "split" : "mix",
+        layout:
+          typeof o.layout === "string" && (LAYOUT_VALUES as readonly string[]).includes(o.layout) ? o.layout : "mix",
         level: clamp(o.level, 0, 200, 100),
       };
     },
