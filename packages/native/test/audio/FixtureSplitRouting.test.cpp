@@ -171,6 +171,9 @@ TEST_CASE("A pair per stream gives each stream its own PAIR, mirrored L=R",
     // Bit-identical across each pair (a copy of the L lane, never a second summed write - a doubled stem would show
     // as peak[1] == 2*peak[0] with pairDiff == peak[0]).
     CHECK(lanes.peak[1] == lanes.peak[0]);
+    // Pairs 1 and 2 carry voice B and the reference, so their mirroring is not just silence agreeing with itself.
+    CHECK(lanes.peak[2] > kSignal);
+    CHECK(lanes.peak[4] > kSignal);
     for (int p = 0; p < 3; ++p)
         CHECK(lanes.pairDiff[p] == 0.0f);
     // 3 streams x 2 lanes = 6, so the 4th pair is past the layout and untouched.
@@ -189,6 +192,7 @@ TEST_CASE("A pair per stream needs 6 lanes, so a narrow host falls back rather t
 
     Lanes lanes;
     driveAndMeasure(eng, 1, lanes, 4);  // only 4 lanes offered - 6 needed
+    CHECK(placed(eng, 1).tap->exportMode() == 2);  // armed all the same
 
     // Stereo wiring: the plain mixed stereo into pair 0, and pair 1 silent.
     CHECK(lanes.peak[0] > kSignal);
@@ -286,6 +290,10 @@ TEST_CASE("A re-arm restores and arms again, even with an unchanged document",
     rig.place(split);
     CHECK(fix.tap->exportMode() == 1);
     CHECK(eng.systemCount() == 1);
+
+    // The re-arm restored first, so it remembers the construct-time 0, never the 2 set behind the engine.
+    rig.place(rearming(graphRequest(stereoDocument({{1, kFixtureType, rig.rom}}, 8), {1})));
+    CHECK(fix.tap->exportMode() == 0);
 }
 
 TEST_CASE("A replacing fixture is armed afresh, never restored to the replaced core's mode",
