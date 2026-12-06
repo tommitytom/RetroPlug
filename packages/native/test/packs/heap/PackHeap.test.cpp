@@ -15,6 +15,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdint>
+#include <iterator>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -73,12 +74,12 @@ std::string res(const char* member, std::uint32_t id) {
     return std::string("\"") + member + "\":\"res:" + std::to_string(id) + "\"";
 }
 
-// Past any short-string buffer, so a ROM name the wrong side frees is a heap block.
 // A fixture ROM by name.
 std::vector<std::uint8_t> romFile(const std::string& dir, const char* name) {
     return rp::host::test::readFile((dir + "/" + name).c_str());
 }
 
+// Past any short-string buffer, so a ROM name the wrong side frees is a heap block.
 const char* const kLongRomName = R"("romName":"a ROM name longer than any short-string buffer holds")";
 
 }  // namespace
@@ -166,10 +167,16 @@ TEST_CASE("no heap block crosses the boundary: a fixture pack with a heap of its
             {2, rp::host::test::kFixtureType, 0, kLongRomName, ""},
             {3, rp::host::test::kFixtureType, 0, R"("layout":"voices")", ""}};
         rp::host::test::withRoms(e, systems, roms);
+        const rp::host::test::DocExtras midiIn{{rp::host::test::docNode("midi-in", "rp.host.midi-in")},
+                                               {rp::host::test::docWire("midi-in.midi", "sys-1.midi")}};
         const auto placed =
-            e.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1, 2, 3}));
+            e.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(systems, midiIn), {1, 2, 3}));
         REQUIRE(placed.ok);
         CHECK(pack.blocks() > packBlocksBefore);  // the pack's cores allocate through the pack's own operator new
+        // A run through host MIDI, wired to system 1 and consumed by the first block, so the core echoes it to
+        // drainCoreBytes.
+        const std::uint8_t note[] = {0x90, 60, 100};
+        e.stageMidi(0, std::vector<std::uint8_t>(std::begin(note), std::end(note)));
         render(e, 40);
 
         // The snapshot registry's reads (its claim already took each core's savestate and battery), each core's stream
@@ -195,30 +202,30 @@ TEST_CASE("no heap block crosses the boundary: a fixture pack with a heap of its
         CHECK(debug.loadLabels(1, RP_CONSOLEFIX_ROMS_DIR "/tone.labels"));
         CHECK(debug.symbolAddress(1, "fixture_console_reset_vector") == 0);
         CHECK_FALSE(debug.getCpuRegisters(1).empty());
-        (void)debug.drainCoreBytes(1);
+        CHECK_FALSE(debug.drainCoreBytes(1).empty());
         (void)debug.getApuState(1);
-        (void)debug.getExpansionAudioState(1);
+        CHECK_FALSE(debug.getExpansionAudioState(1).channels.empty());
         (void)debug.getPpuState(1);
         CHECK(debug.beginProfile(1));
         render(e, 4);
-        (void)debug.readProfile(1);
+        CHECK_FALSE(debug.readProfile(1).empty());
         CHECK(debug.setTrace(1, true));
         render(e, 2);
-        (void)debug.readTrace(1, 32);
+        CHECK_FALSE(debug.readTrace(1, 32).empty());
         CHECK(debug.setTrace(1, false));
         const auto registers = debug.getCpuRegisters(1);
         std::uint32_t pc = 0;
         for (const auto& reg : registers)
             if (reg.name == "pc") pc = reg.value;
         CHECK_FALSE(debug.disassemble(1, pc, 16).empty());
-        (void)debug.getCallStack(1);
-        (void)debug.drainEvents(1);
+        CHECK_FALSE(debug.getCallStack(1).empty());
+        CHECK_FALSE(debug.drainEvents(1).empty());
         CHECK(debug.setBreakpoints(1, {rp::BreakpointSpec{"execute", pc, 0, ""}}));
         (void)debug.runUntilBreak(1, 100000);
         (void)debug.stepInto(1);
         (void)debug.stepOver(1);
         render(e, 2);
-        (void)debug.drainBreakHits(1);
+        CHECK_FALSE(debug.drainBreakHits(1).hits.empty());
         CHECK(debug.setBreakpoints(1, {}));
 
         // A seeded rebuild: system 4 boots from system 1's savestate.

@@ -1,7 +1,8 @@
-// The mesen-heap pack's half of the heap test's allocator (HeapTag.hpp), and the hooks the test reads it through. The
-// module is the Mesen package built as a pack again, with a heap of its own: its C++ runtime linked statically on Linux,
-// Windows' static CRT. The hooks are exported beside rp_pack_entry (retroplug_pack_module's EXPORTS) and called by the
-// test alone; no host looks for them.
+// The pack half of the heap test's allocator (HeapTag.hpp), and the hooks the test reads it through. The source
+// builds both heap modules, mesen-heap and consolefix-heap (the one the test loads): each is its package built as a
+// pack again, with a heap of its own: its C++ runtime linked statically on Linux, Windows' static CRT. The hooks are
+// exported beside rp_pack_entry (retroplug_pack_module's EXPORTS) and called by the test alone; no host looks for
+// them.
 
 #include <atomic>
 #include <cstddef>

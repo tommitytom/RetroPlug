@@ -306,8 +306,9 @@ if(TARGET retroplug-consolefix-pack)  # absent on a platform with no pack folder
     add_dependencies(retroplug-packs-test retroplug-consolefix-pack retroplug-consolefix-pack-archive)
 endif()
 
-# The heap test (docs/downloadable-packs-m5a-plan.md): no heap block crosses the pack boundary. mesen-heap is the Mesen
-# package built as a pack again, with a heap of its own (its C++ runtime linked statically on Linux with gcc, Windows'
+# The heap test (docs/downloadable-packs-m5a-plan.md): no heap block crosses the pack boundary. consolefix-heap (the one
+# the test loads) and mesen-heap are the fixture console and the Mesen package
+# built as a pack again, each with a heap of its own (its C++ runtime linked statically on Linux with gcc, Windows'
 # static CRT) and a tagging allocator (test/packs/heap/PackHeap.cpp); the test binary tags its own blocks the same way
 # (HostHeap.cpp), so a block either side frees that the other allocated is counted. A binary of its own: it replaces the
 # global operator new, which retroplug-packs-test must not, and links no static Mesen, so its engines reach rp.mesen.*
