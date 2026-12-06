@@ -2478,8 +2478,8 @@ endfunction()
 
 # retroplug_check_test_helpers(): refuses, at configure time, every target whose link closure reaches a package's native
 # test helpers (retroplug-testing's headers, retroplug-testing-allocator's replaced global allocator, the node rig and
-# the determinism object, packages/testing/native) unless the target is a test binary (retroplug_add_test_binary marks one RP_TEST_BINARY). The
-# helpers are a replaced global operator new and the shared test fixtures: a product that linked them would count
+# the determinism object, packages/testing/native) unless the target is a test binary (retroplug_add_test_binary marks
+# one RP_TEST_BINARY). The helpers are a replaced global operator new and the shared test fixtures: a product that linked them would count
 # allocations in production, and a library that did would hand them to every consumer. A package declares
 # @retroplug/testing a devDependency, which the boundary check also allows only a test target to use, so this holds the
 # target properties that check cannot see (a library that links a test binary's helper transitively, say). Deferred as

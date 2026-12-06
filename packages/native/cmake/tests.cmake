@@ -191,7 +191,7 @@ retroplug_add_test_binary(
              retroplug-testing-allocator               # the no-allocation checks' CountingAllocator
              retroplug-testing-node-rig                # the SDK's node rig, which engine-graph/NodeRig.hpp composes
              retroplug-testing-deterministic           # every core powers on in a fixed state (two identical agree)
-             rpcpp                                    # the server Providers.test.cpp mounts the facets on (QjsRpc.hpp)
+             rpcpp                                     # the server Providers.test.cpp mounts the facets on (QjsRpc.hpp)
              retroplug-launchpad-desktop                # the generated header naming the launchpad provider (below)
              retroplug-launchpad-harness                # HarnessSurfaceLink, which the RPC engine stages into
     PACKAGES ${RP_DEV_PACKAGES}

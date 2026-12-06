@@ -2,8 +2,8 @@
 
 // A system node held against its own core: render a core through its graph node and an identical core driven
 // directly (prepareForBlock, stepIfBelowTarget, finishBlock into zeroed lanes, as the engine drove one unit before the
-// graph), and compare the two bit for bit across block sizes. Generic over SystemBase: a console's package builds the twin from its
-// own core class. Both cores must power on in the same state, which is Deterministic.cpp's, linked into the binary.
+// graph), and compare the two bit for bit across block sizes. Generic over SystemBase: a console's package builds the
+// twin from its own core class. Both cores must power on in the same state, which is Deterministic.cpp's, linked into the binary.
 
 #include <algorithm>
 #include <array>

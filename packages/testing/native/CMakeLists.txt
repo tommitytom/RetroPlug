@@ -3,7 +3,8 @@
 # (cmake/packages.cmake), which no product lists: a test binary takes it through its package's devDependency on
 # @retroplug/testing, and the native boundary check reads the same devDependencies.
 #
-# Two targets, because they are two different things to ask for. retroplug-testing is the headers (INTERFACE), and
+# Four targets (the node rig and the determinism object are described below the first two), because they are different
+# things to ask for. retroplug-testing is the headers (INTERFACE), and
 # src/ is their include root, so the helpers keep the paths they are included by ("graph/CountingAllocator.hpp",
 # "LinkRomModel.hpp") wherever a test sits. LinkRomModel.hpp is header-only: the reliable link's ROM rules, driven by
 # both halves' test binaries (the N8 pack's and the Mesen package's), and a test that wants nothing else links this
@@ -40,12 +41,17 @@ endif()
 # which a test binary compiles, on its own Catch2). A pack's tests run on it from the SDK, and so do RetroPlug's:
 # packages/native's own rig is composed over it. A static library, EXCLUDE_FROM_ALL for the reason the allocator is
 # (retroplug_check_test_helpers refuses a library or product that links it), so a test binary that links it builds it.
-add_library(retroplug-testing-node-rig STATIC EXCLUDE_FROM_ALL ${CMAKE_CURRENT_SOURCE_DIR}/src/testing/NodeRig.cpp)
+#
+# HeaderCheck.cpp compiles the header-only helpers (SystemTwin.hpp, SettingsOracle.hpp) in this strictly warned target,
+# so they are judged at /W4 /WX here and not first in a pack repo's build.
+add_library(retroplug-testing-node-rig STATIC EXCLUDE_FROM_ALL ${CMAKE_CURRENT_SOURCE_DIR}/src/testing/NodeRig.cpp
+                                                               ${CMAKE_CURRENT_SOURCE_DIR}/src/testing/HeaderCheck.cpp)
 set_target_properties(retroplug-testing-node-rig PROPERTIES
     CXX_STANDARD 20
     CXX_STANDARD_REQUIRED ON
     POSITION_INDEPENDENT_CODE ON)
-target_link_libraries(retroplug-testing-node-rig PUBLIC retroplug-testing retroplug-graph retroplug-system)
+target_link_libraries(retroplug-testing-node-rig PUBLIC retroplug-testing retroplug-graph retroplug-system
+                                                        Catch2::Catch2)
 if(MSVC)
     target_compile_options(retroplug-testing-node-rig PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/bigobj>)
 endif()

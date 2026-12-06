@@ -47,7 +47,10 @@ class SettingsOracle {
 public:
     // `list` is the file of source paths, `root` the folder the names a case gives resolve against.
     SettingsOracle(const std::string& list, std::string root) : root_(std::move(root)) {
-        std::istringstream lines(readText(list));
+        const std::string listing = readText(list);
+        INFO("the settings TS list " << list << " is missing or empty");
+        REQUIRE_FALSE(listing.empty());
+        std::istringstream lines(listing);
         for (std::string path; std::getline(lines, path);) {
             if (!path.empty() && path.back() == '\r') path.pop_back();  // a list written on Windows
             if (!path.empty()) sources_.push_back(path);
@@ -114,9 +117,9 @@ public:
 
     // The numbers a TS field's own entry spells: `name: helper(<numbers>)`, e.g. `lightTemperature: within(-1, 1)` in
     // buildGraph.ts's SETTING_FIELDS, or `expansionVolume: clampedInt(0, 200, 100)` in a role schema. A knob's entry
-    // has the range's two, a zod clamped field those and its default. A match behind a `//` is skipped, so a comment above
-    // the entry may spell it too; the first match outside one wins, and no match leaves the case failing on an empty
-    // list.
+    // has the range's two, a zod clamped field those and its default. A match behind a `//` is skipped, so a comment
+    // above the entry may spell it too; the first match outside one wins, and no match leaves the case failing on an
+    // empty list.
     std::vector<double> tsNumbers(const std::string& where, const std::string& entry) const {
         const std::string ts = readText(source(where));
         auto at = ts.find(entry);
