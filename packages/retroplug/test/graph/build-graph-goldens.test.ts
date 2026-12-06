@@ -20,11 +20,21 @@
 // Documents with roles and a controller are buildGraph's own record, golden/build-graph-roles.json
 // (build-graph-role-goldens.test.ts). Not every golden document plans: the thirty-three systems under perSystem give
 // rp.host.audio-out 33 buses, past the 32 it takes.
+// The 84 rows of the old gba and sms sets now ride the fixture console (rp.consolefix.tone): fixture/ built in `mix`
+// and fixture-built-split/ built in `split`, so its split routings carry tap arms with no cart behind them. The
+// 420 NES rows stay on Mesen, with a cart, until part 6.
 // packages/native/test/engine-graph/BuildGraphGoldens.test.cpp plans every other one on the engine.
 import { test, expect } from "@retroplug/testing";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
 import { buildGraph, type GraphModel, type TapArm } from "../../src/graph/buildGraph";
+import { commitContributions } from "../../src/contributions/registry";
+import { consolesRegistry } from "../../src/contributions/consoleRegistries";
+import { TONE } from "../../../native/test/packs/console-fixture/ts/consoles";
 import golden from "./golden/build-graph.json";
+
+// The fixture console's rows (fixture/ and fixture-built-split/) name a console no built-in list carries: register
+// its descriptor, as a pack's would be at load.
+commitContributions([{ registry: consolesRegistry, pkg: "consolefix", items: [TONE] }]);
 
 interface GoldenCase {
   name: string;
