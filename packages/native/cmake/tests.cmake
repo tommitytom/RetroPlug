@@ -89,20 +89,20 @@ retroplug_add_test_binary(
     LIBS     retroplug-tjs-runtime retroplug-packs)     # TjsHostRuntime + ClassIdSpace.hpp (+ txiki, quickjs); PackTable for the pack loader's test
 target_compile_definitions(retroplug-classid-test PRIVATE RP_PACK_MODULES_FIXTURE="${_pm_out}")
 
-# Guards the engine's audio paths across systems: the NES split routings through a real Engine, a host sample-rate change
-# re-rating live cores, the offline teardown a staged-message payload rides, and the kit dithers. Links
-# retroplug-backend and the product's packages, which bring the Engine and the consoles. The console packages' own audio
-# cases are theirs (retroplug-sameboy-test, retroplug-mesen-test): a case that builds its core directly needs no Engine
-# and lives with the console.
+# Guards the engine's audio paths across systems: the split routings through a real Engine over consolefix, a host
+# sample-rate change re-rating live cores, the offline teardown a staged-message payload rides, and the kit dithers.
+# Links retroplug-backend and the product's packages, which bring the Engine and the consoles. The console packages'
+# own audio cases are theirs (retroplug-sameboy-test, retroplug-mesen-test): a case that builds its core directly needs
+# no Engine and lives with the console.
 #
 # The ROM defines: the sample-rate case boots mGB from the file (the engine-graph tests take the same ROM's bytes from
-# the product's table), and a ch1 note in the BlipToaster ROM supplies real signal for the NES split routing. The Sega
-# one is read by engine-graph/GraphDocs.hpp's romFor, whose every branch compiles in each translation unit that
+# the product's table), and the split routing cases boot the fixture console's ROM. The BlipToaster and Sega ones are
+# read by engine-graph/GraphDocs.hpp's romFor, whose every branch compiles in each translation unit that
 # includes it. resources/ never ships (release.yml packages build/bin plus the license bundle), so these are test-only.
 retroplug_add_test_binary(
     NAME     retroplug-audio-test
     SOURCES  test/audio/EngineSampleRate.test.cpp      # host sample-rate change re-rates live cores
-             test/audio/NesSplitRouting.test.cpp       # NES-in-plugin: PinSplit/ChannelSplit arm the tap live + mono-pack
+             test/audio/FixtureSplitRouting.test.cpp   # the split routings arm the tap live + mono-pack (consolefix)
              test/audio/EngineInvoker.test.cpp         # the teardown discards a staged-message payload
              test/host/HostRpcWatching.test.cpp        # the service's watcher gate, over a fake watcher (why here: its header)
              test/audio/Dither.test.cpp                # the kit TPDF dithers are seeded from their input
@@ -113,7 +113,7 @@ retroplug_add_test_binary(
     LIBS     retroplug-backend                         # Engine, the graph and the script host
              retroplug-consolefix-nodes                # the fixture console, statically (GraphDocs.hpp addFixture)
              retroplug-dsp-kernels                     # Effects.cpp's wrappers call these
-    PACKAGES ${RP_DEV_PACKAGES}                        # the dev list: it includes system/mesen/*, never shipped
+    PACKAGES ${RP_PRODUCT_PACKAGES_desktop}            # the dev list without mesen: it loads no Mesen core
     DEFS     RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
              RP_BLIPTOASTER_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/bliptoaster.nes"
              RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"

@@ -47,9 +47,6 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
-        "rp.mesen.nes",
-        "rp.mesen.gba",
-        "rp.mesen.sms",
         "rp.host.midi-in",
         "rp.host.midi-out",
         "rp.bliptoaster.midi-policy"
