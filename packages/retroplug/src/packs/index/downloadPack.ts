@@ -107,10 +107,10 @@ async function fetchArchive(
         throw larger;
       }
       const at = total - value.length;
-      for (let done = 0; done < value.length; ) {
-        const n = await sink.write(value.subarray(done), at + done);
+      for (let written = 0; written < value.length; ) {
+        const n = await sink.write(value.subarray(written), at + written);
         if (n <= 0) throw new Error("the download file took no more bytes");
-        done += n;
+        written += n;
       }
     }
     if (total !== size) throw new Refusal(`${label} archive is ${total} bytes, not the ${size} the index named`);
@@ -164,6 +164,7 @@ export async function downloadPack(
   try {
     const info = packHostInfo();
     if (!info || !info.cache) return { refused: "this host installs no pack" };
+    if (want !== undefined && !isPackVersion(want)) return { refused: `${want} is not a pack version` };
     const dir = `${info.cache}/.downloads`;
     await sweep(dir);
 
@@ -173,7 +174,6 @@ export async function downloadPack(
       if ("refused" in fetched) return fetched;
       index = fetched.index;
     }
-    if (want !== undefined && !isPackVersion(want)) return { refused: `${want} is not a pack version` };
     const entry = index.packs.find((p) => p.id === id);
     if (!entry) return { refused: `the index has no pack named ${id}` };
     const chosen = chooseVersion(entry, want, info.platform);

@@ -370,7 +370,7 @@ test("a .downloads that is a link is not swept", async () => {
     const old = new Date(Date.now() - 2 * 3600 * 1000);
     await tjs.utime(`${elsewhere}/old.rppack`, old, old);
     await tjs.makeDir(`${r.dir}/cache`, { recursive: true });
-    await tjs.symlink(elsewhere, `${r.dir}/cache/.downloads`, { type: "directory" });
+    await tjs.symlink(elsewhere, `${r.dir}/cache/.downloads`, { type: "junction" });
     await downloadPack("tsfix", undefined, { location: r.location, keys: [r.key] });
     expect(await names(elsewhere)).toEqual(["old.rppack"]);
   });
