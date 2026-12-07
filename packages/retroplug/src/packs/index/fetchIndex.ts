@@ -1,7 +1,7 @@
 // Fetching the signed pack index (docs/downloadable-packs-part4a-plan.md, "Decisions this plan makes"): the pair is
 // fetched, verified, checked against the cached copy's sequence (the rollback floor) and cached as one file written by
 // one rename. Nothing here rejects: every failure is a refusal or an offline fallback to the verified cache.
-import { verifyIndex } from "./indexTrust";
+import { NO_KEY_REFUSAL, verifyIndex } from "./indexTrust";
 import { trustedKeys } from "./indexKeys";
 import { packHostInfo } from "./packHostInfo";
 import type { PackIndex } from "./indexFormat";
@@ -168,10 +168,7 @@ async function fetchIndexUnguarded(opts: IndexOptions): Promise<FetchIndexResult
   const keys = opts.keys ?? trustedKeys();
   const location = opts.location ?? indexLocation();
   const allowLocal = location !== DEFAULT_INDEX_URL;
-  if (keys.length === 0) {
-    const r = await verifyIndex(new Uint8Array(0), "", keys, { allowLocal });
-    return { refused: "refused" in r ? r.refused : "this RetroPlug trusts no index key" };
-  }
+  if (keys.length === 0) return { refused: NO_KEY_REFUSAL };
   const host = packHostInfo();
   if (!host || !host.cache) return { refused: "this host keeps no pack index" };
 

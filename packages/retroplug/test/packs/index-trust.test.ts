@@ -1,6 +1,6 @@
 import { test, expect } from "@retroplug/testing";
 import { verifyIndex } from "../../src/packs/index/indexTrust";
-import { indexOf, signedIndex } from "./indexFixture";
+import { indexOf, signedIndex, signedText } from "./indexFixture";
 
 const SHA = "a".repeat(64);
 const archive = (over: Record<string, unknown> = {}) =>
@@ -100,6 +100,60 @@ test("an http loopback archive URL is accepted under allowLocal", async () => {
 test("an archive under a platform this client does not know is dropped, not refused", async () => {
   const s = await signedIndex(
     indexOf([pack({ versions: [version({ archives: { "beos-ppc": archive(), "linux-x64": archive() } })] })]));
+  const r = await verifyIndex(s.bytes, s.sig, [s.key], { allowLocal: false });
+  expect("index" in r).toBe(true);
+  if ("index" in r) expect(Object.keys(r.index.packs[0].versions[0].archives)).toEqual(["linux-x64"]);
+});
+
+const withUrl = (url: string, over: Record<string, unknown> = {}) =>
+  indexOf([pack({ versions: [version({ archives: { "linux-x64": archive({ url, ...over }) } })] })]);
+
+test("an archive URL's host is the one it names: userinfo, backslashes and bad shapes are refused", async () => {
+  const where = "packs[0].versions[0].archives.linux-x64.url: ";
+  const bad = ["http://127.0.0.1:80@evil.com/a", "https://user:pw@host/a", "https://evil.com\\@good/a", "https:/x",
+               "https://host", "https://host/a b", "https://host/a#f"];
+  for (const url of bad)
+    await malformed(withUrl(url), where, true);
+  const good = ["https://example.org/a.rppack", "https://example.org:8443/a/b.rppack?x=1", "HTTPS://Example.org/a"];
+  for (const url of good)
+    expect("index" in (await verifyIndex(...(await args(withUrl(url))), { allowLocal: false }))).toBe(true);
+  expect("index" in (await verifyIndex(...(await args(withUrl("http://127.0.0.1:8080/a"))), { allowLocal: true })))
+    .toBe(true);
+});
+
+async function args(body: unknown): Promise<[Uint8Array, string, string[]]> {
+  const s = await signedIndex(body);
+  return [s.bytes, s.sig, [s.key]];
+}
+
+test("a pack id twice is malformed", async () => {
+  await malformed(indexOf([pack(), pack()]), "packs[1].id: tsfix appears twice");
+});
+
+test("every key is decoded before any is tried, and verifyIndex never throws", async () => {
+  const s = await signedIndex(indexOf([pack()]));
+  const text = { refused: "a trusted index key is not an Ed25519 public key" };
+  expect(await verifyIndex(s.bytes, s.sig, ["bad", s.key], { allowLocal: false })).toEqual(text);
+  expect(await verifyIndex(s.bytes, s.sig, [s.key, "bad"], { allowLocal: false })).toEqual(text);
+});
+
+test("a missing or non-number schema is malformed, another number is the update text", async () => {
+  await malformed({ sequence: 1, packs: [] }, "schema: not a number");
+  await malformed({ schema: "1", sequence: 1, packs: [] }, "schema: not a number");
+});
+
+test("a malformed archive under an unknown platform is still refused", async () => {
+  await malformed(
+    indexOf([pack({ versions: [version({ archives: { "beos-ppc": archive({ size: 0 }) } })] })]),
+    "packs[0].versions[0].archives.beos-ppc.size: ");
+});
+
+test("__proto__ and constructor platform keys are dropped like any unknown platform", async () => {
+  const a = JSON.stringify(archive());
+  const text = `{"schema":1,"sequence":1,"packs":[{"id":"tsfix","name":"n","description":"d","license":"MIT",` +
+    `"source":"https://github.com/o/r","versions":[{"version":"1.0.0","apiLevel":4,"archives":` +
+    `{"__proto__":${a},"constructor":${a},"linux-x64":${a}}}]}]}`;
+  const s = await signedText(text);
   const r = await verifyIndex(s.bytes, s.sig, [s.key], { allowLocal: false });
   expect("index" in r).toBe(true);
   if ("index" in r) expect(Object.keys(r.index.packs[0].versions[0].archives)).toEqual(["linux-x64"]);

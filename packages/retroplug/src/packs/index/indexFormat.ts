@@ -40,6 +40,10 @@ export interface ParseOptions {
 
 export type ParseResult = { readonly index: PackIndex } | { readonly refused: string };
 
+// Anchored, so a userinfo part ("host@evil") or a backslash cannot move the real host.
+const HTTPS_URL = /^https:\/\/[a-z0-9.-]+(:[0-9]{1,5})?\/[^\s\\#@]*$/i;
+const LOOPBACK_URL = /^http:\/\/127\.0\.0\.1:[0-9]{1,5}\/[^\s\\#@]*$/;
+
 class Malformed extends Error {
   constructor(path: string, what: string) {
     super(`the index is malformed: ${path}: ${what}`);
@@ -57,8 +61,8 @@ function str(o: Record<string, unknown>, key: string, path: string): string {
 function archive(v: unknown, path: string, opts: ParseOptions): IndexArchive {
   if (!isRecord(v)) throw new Malformed(path, "not an object");
   const url = str(v, "url", path);
-  const local = opts.allowLocal && url.startsWith("http://127.0.0.1:");
-  if (!url.startsWith("https://") && !local) throw new Malformed(`${path}.url`, "not an https:// URL");
+  if (!HTTPS_URL.test(url) && !(opts.allowLocal && LOOPBACK_URL.test(url)))
+    throw new Malformed(`${path}.url`, "not an https:// URL");
   const sha256 = str(v, "sha256", path);
   if (!/^[0-9a-f]{64}$/.test(sha256)) throw new Malformed(`${path}.sha256`, "not 64 lowercase hex digits");
   const size = v.size;
@@ -76,7 +80,8 @@ function version(v: unknown, path: string, opts: ParseOptions): IndexVersion {
     throw new Malformed(`${path}.apiLevel`, "not a non-negative integer");
   const raw = v.archives;
   if (!isRecord(raw)) throw new Malformed(`${path}.archives`, "not an object");
-  const archives: Record<string, IndexArchive> = {};
+  // No prototype, so a platform named __proto__ or constructor is an ordinary (dropped) key.
+  const archives: Record<string, IndexArchive> = Object.create(null);
   for (const name of Object.keys(raw)) {
     const a = archive(raw[name], `${path}.archives.${name}`, opts);
     if ((INDEX_PLATFORMS as readonly string[]).includes(name)) archives[name] = a;
@@ -105,8 +110,9 @@ function entry(v: unknown, path: string, opts: ParseOptions): IndexEntry {
   return { id, name, description, license, source, versions };
 }
 
-/** Parses index.json's bytes. Only for bytes whose signature has verified (indexTrust.verifyIndex). */
-export function parseIndex(bytes: Uint8Array, opts: ParseOptions): ParseResult {
+/** Parses index.json's bytes. Only for bytes whose signature has verified (indexTrust.verifyIndex), so nothing else
+ *  may call it. */
+export function parseVerifiedIndex(bytes: Uint8Array, opts: ParseOptions): ParseResult {
   try {
     let doc: unknown;
     try {
@@ -115,13 +121,19 @@ export function parseIndex(bytes: Uint8Array, opts: ParseOptions): ParseResult {
       throw new Malformed("(document)", "not JSON");
     }
     if (!isRecord(doc)) throw new Malformed("(document)", "not an object");
+    if (typeof doc.schema !== "number") throw new Malformed("schema", "not a number");
     if (doc.schema !== 1)
       return { refused: "this RetroPlug reads index schema 1; update RetroPlug to read this index" };
     const sequence = doc.sequence;
     if (typeof sequence !== "number" || !Number.isSafeInteger(sequence) || sequence < 0)
       throw new Malformed("sequence", "not a non-negative integer");
     if (!Array.isArray(doc.packs)) throw new Malformed("packs", "not an array");
-    const packs = doc.packs.map((p, i) => entry(p, `packs[${i}]`, opts));
+    const packs: IndexEntry[] = [];
+    doc.packs.forEach((p, i) => {
+      const e = entry(p, `packs[${i}]`, opts);
+      if (packs.some((o) => o.id === e.id)) throw new Malformed(`packs[${i}].id`, `${e.id} appears twice`);
+      packs.push(e);
+    });
     return { index: { schema: 1, sequence, packs } };
   } catch (e) {
     if (e instanceof Malformed) return { refused: e.message };

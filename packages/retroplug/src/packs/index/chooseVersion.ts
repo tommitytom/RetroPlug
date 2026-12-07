@@ -1,5 +1,5 @@
 // Which version of an index entry this host installs, and which installed packs have a newer one. Pure: the index is
-// already verified and parsed (indexFormat.parseIndex).
+// already verified and parsed (indexFormat.parseVerifiedIndex).
 import { API_LEVEL } from "../../generated/apiLevel";
 import { comparePackVersions } from "./packVersion";
 import type {

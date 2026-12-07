@@ -19,11 +19,16 @@ export interface SignedIndex {
 const b64 = (u: Uint8Array): string => btoa(String.fromCharCode(...u));
 
 export async function signedIndex(index: unknown, kp?: CryptoKeyPair): Promise<SignedIndex> {
+  return signedText(JSON.stringify(index, null, 2) + "\n", kp);
+}
+
+/** Signs hand-written JSON text exactly as given (one JSON.stringify cannot produce, such as a __proto__ key). */
+export async function signedText(text: string, kp?: CryptoKeyPair): Promise<SignedIndex> {
   const pair = kp ?? (await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]));
   const raw = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
   const sign = async (b: Uint8Array): Promise<string> =>
     b64(new Uint8Array(await crypto.subtle.sign("Ed25519", pair.privateKey, b)));
-  const bytes = new TextEncoder().encode(JSON.stringify(index, null, 2) + "\n");
+  const bytes = new TextEncoder().encode(text);
   return { bytes, sig: await sign(bytes), key: b64(raw), sign };
 }
 
@@ -32,7 +37,9 @@ export function indexOf(packs: unknown[], sequence = 1): unknown {
 }
 
 export async function scratchDir(slug: string): Promise<string> {
-  const base = (tjs.env.RETROPLUG_PACKS_CACHE_DIR ?? "/tmp").replace(/[\\/][^\\/]*$/, "");
+  const root = tjs.env.RETROPLUG_PACKS_CACHE_DIR;
+  if (!root) throw new Error("scratchDir needs RETROPLUG_PACKS_CACHE_DIR (the test runner sets it)");
+  const base = root.replace(/[\\/][^\\/]*$/, "");
   const dir = `${base}/${slug}-${crypto.randomUUID()}`;
   await tjs.makeDir(dir, { recursive: true });
   return dir;
@@ -45,9 +52,14 @@ export interface FileServer {
   close(): Promise<void>;
 }
 
-/** A server on 127.0.0.1 answering a mapped path with its bytes, a mapped number with that status and anything else
- *  with 404. The map is read per request, so a test may change an entry between requests. */
-export function serveFiles(files: Map<string, Uint8Array | number>): FileServer {
+/** What a path answers: bytes (200), a status number (a body of "status", except 204 and 304, which carry none) or
+ *  chunks sent as a stream, with no Content-Length unless `length` is given (which may lie, for a size check). */
+export type ServedFile = Uint8Array | number | { readonly chunks: readonly Uint8Array[]; readonly length?: number };
+
+/** A server on 127.0.0.1 answering a mapped path as above and anything else with 404. Keys are decoded paths
+ *  ("/index.json"), without a query. The map is read per request, so a test may change an entry between requests.
+ *  Callers close() in a finally, or the test process stays alive. */
+export function serveFiles(files: Map<string, ServedFile>): FileServer {
   const hits = new Map<string, number>();
   const server = tjs.serve({
     port: 0,
@@ -58,8 +70,20 @@ export function serveFiles(files: Map<string, Uint8Array | number>): FileServer 
       hits.set(path, (hits.get(path) ?? 0) + 1);
       const f = files.get(path);
       if (f === undefined) return new Response("not found", { status: 404 });
-      if (typeof f === "number") return new Response("status", { status: f });
-      return new Response(f, { status: 200 });
+      if (typeof f === "number") return new Response(f === 204 || f === 304 ? null : "status", { status: f });
+      if (f instanceof Uint8Array) return new Response(f, { status: 200 });
+      const chunks = f.chunks;
+      let i = 0;
+      const body = new ReadableStream({
+        pull(c: { enqueue(v: Uint8Array): void; close(): void }) {
+          if (i < chunks.length) c.enqueue(chunks[i++]);
+          else c.close();
+        },
+      });
+      return new Response(body, {
+        status: 200,
+        headers: f.length === undefined ? {} : { "content-length": String(f.length) },
+      });
     },
   });
   return { base: `http://127.0.0.1:${server.port}`, hits, close: () => server.close() };

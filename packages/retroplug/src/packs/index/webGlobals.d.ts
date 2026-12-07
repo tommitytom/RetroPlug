@@ -24,8 +24,15 @@ declare class Request {
   readonly headers: Headers;
 }
 
+declare class ReadableStream {
+  constructor(source: { pull(controller: { enqueue(v: Uint8Array): void; close(): void }): void | Promise<void> });
+}
+
 declare class Response {
-  constructor(body?: string | Uint8Array | null, init?: { status?: number; headers?: Record<string, string> });
+  constructor(
+    body?: string | Uint8Array | ReadableStream | null,
+    init?: { status?: number; headers?: Record<string, string> },
+  );
   readonly status: number;
   readonly ok: boolean;
   readonly headers: Headers;
