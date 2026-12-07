@@ -226,16 +226,20 @@ function workspace(root) {
       manifest,
       // The manifest's names, as nameOf spells them: a declared "@retroplug/beta" is "beta"'s package, and a declared
       // "zod" is the package "zod/v4" names too.
-      dependencies: [...Object.keys(manifest.dependencies ?? {}), ...requires].map(nameOf),
-      devDependencies: [...Object.keys(manifest.devDependencies ?? {}), ...devRequires].map(nameOf),
+      dependencies: [...new Set([...Object.keys(manifest.dependencies ?? {}), ...requires])].map(nameOf),
+      devDependencies: [...new Set([...Object.keys(manifest.devDependencies ?? {}), ...devRequires])].map(nameOf),
       malformed,
       // The declarations as written, key and spec alike: a `workspace:` or `npm:` alias, or a `link:` into a package's
       // directory, names a package under a key that is not its name, which no rule reading the key can see.
       declarations: [
         ...Object.entries(manifest.dependencies ?? {}).map(([key, spec]) => ({ key, spec, dev: false })),
         ...Object.entries(manifest.devDependencies ?? {}).map(([key, spec]) => ({ key, spec, dev: true })),
-        ...requires.map((key) => ({ key, spec: "workspace:*", dev: false })),
-        ...devRequires.map((key) => ({ key, spec: "workspace:*", dev: true })),
+        ...requires
+          .filter((key) => manifest.dependencies?.[key] === undefined)
+          .map((key) => ({ key, spec: "workspace:*", dev: false })),
+        ...devRequires
+          .filter((key) => manifest.devDependencies?.[key] === undefined)
+          .map((key) => ({ key, spec: "workspace:*", dev: true })),
       ],
       // The CMake targets its manifest names, and the libraries its own CMakeLists defines: the ways a dependency counts
       // as used by another package's native tree.

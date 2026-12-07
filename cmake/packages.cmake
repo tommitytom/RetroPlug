@@ -586,7 +586,8 @@ function(_retroplug_read_declarations package json)
         endforeach()
     endforeach()
     # `retroplug.requires` and `retroplug.devRequires`: the same names, spelled as a flat array of `@retroplug/<name>`
-    # strings, which is how a pack outside this workspace declares them (it has no workspace to resolve a dependency in).
+    # strings, which is how a pack outside this workspace declares them (it has no workspace to resolve a dependency
+    # in).
     foreach(_member requires devRequires)
         string(JSON _kind ERROR_VARIABLE _none TYPE "${json}" retroplug ${_member})
         if(_none)

@@ -300,7 +300,8 @@ function order(root, names, product = DEV) {
   // declaration the bundle cannot resolve it, and the bundler's message names no manifest. The shell is last in
   // `packages`, so its own manifest is the list's own.
   const shell = packages[packages.length - 1];
-  const shellDeps = declaredDependencies(shell.manifestJson);
+  // The shell is not a pack: it declares by `dependencies` alone (as CMakeLists.txt reads it).
+  const shellDeps = isObject(shell.manifestJson.dependencies) ? Object.keys(shell.manifestJson.dependencies) : [];
   for (const pkg of packages.slice(0, -1)) {
     if (contributes(pkg) && !shellDeps.includes(`@retroplug/${pkg.name}`)) {
       throw new Error(`${SHELL} does not declare @retroplug/${pkg.name} in its dependencies, which its generated ` +

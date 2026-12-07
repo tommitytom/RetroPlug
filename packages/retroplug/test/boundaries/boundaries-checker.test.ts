@@ -294,6 +294,16 @@ test("retroplug.requires and retroplug.devRequires declare what a package import
   expect(report.warnings).toEqual([]);
 });
 
+test("a retroplug.devRequires name is a test file's: a source file that imports one is refused", async () => {
+  const report = await drive("requires-dev-source");
+  console.log(`# ${(report.refused as string[]).join("\n# ")}`);
+  expect(report.status).toBe(1);
+  expect(report.refused).toEqual([
+    'packages/alpha/ts/index.ts: imports "@retroplug/testing", which is the testing package (packages/testing), and ' +
+      "alpha does not declare it in its dependencies (its tests may also use devDependencies)",
+  ]);
+});
+
 test("a retroplug.requires that is not an array of @retroplug names is refused, naming the package", async () => {
   const report = await drive("requires-malformed");
   console.log(`# ${(report.refused as string[]).join("\n# ")}`);

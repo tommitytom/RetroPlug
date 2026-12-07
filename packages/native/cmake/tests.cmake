@@ -564,8 +564,8 @@ foreach(_rp_refused IN LISTS _rp_refused_native)
                             "${_rp_output}")
     endif()
 endforeach()
-foreach(_rp_read IN ITEMS DeclaredBoundaries RequiresDeclared DevRequiresTest TestDevDependency TestDefinesDevDeclared TestDefinesDevDeclaredQuoted
-                        MesenN8Declared MesenN8WireDeclared)
+foreach(_rp_read IN ITEMS DeclaredBoundaries RequiresDeclared DevRequiresTest TestDevDependency
+                        TestDefinesDevDeclared TestDefinesDevDeclaredQuoted MesenN8Declared MesenN8WireDeclared)
     execute_process(
         COMMAND ${CMAKE_COMMAND} -DRP_BOUNDARY_FIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/test/packages/read/${_rp_read}.json
                 -P ${CMAKE_SOURCE_DIR}/cmake/check-native-boundaries.cmake
