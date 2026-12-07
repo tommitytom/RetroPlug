@@ -326,7 +326,10 @@ async function networked(verb: string, body: (signal: AbortSignal) => Promise<nu
   const abort = new AbortController();
   onInterrupt(() => {
     abort.abort();
-    setTimeout(() => tjs.exit(130), INTERRUPT_GRACE_MS);
+    setTimeout(() => {
+      console.error(`${verb}: cancelled`);
+      tjs.exit(130);
+    }, INTERRUPT_GRACE_MS);
   });
   let code: number;
   try {
@@ -391,6 +394,7 @@ async function update(id: string | undefined, signal: AbortSignal): Promise<numb
     console.error(`downloading ${pack} ${newest}...`);
     const r = await downloadPack(pack, newest, { index, signal });
     if ("refused" in r) {
+      if (signal.aborted) break; // networked says "cancelled" once, rather than a refusal per pack
       console.error(plain(`pack update: ${pack}: ${r.refused}`));
       code = 1;
       continue;
