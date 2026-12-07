@@ -801,11 +801,16 @@ timeout 20 "$CLI" "$EX/listener-catch-exit.js" >"$out" 2>&1
 check "a listener that catches its event's promise and then exits ends with its code" 3 $?
 quiet "...and prints nothing" "$out"
 #     A rejection a listener queues waits for the NEXT pass (as one queued behind the last entry always did): a listener
-#     that queues one on every event must not keep a single pass, and so the loop's timers, from ever ending.
+#     that queues one on every event must not keep a single pass, and so the loop's timers, from ever ending. A timer
+#     that fires once an event has been seen is the proof; how soon the first event comes is the loop's, so the timer
+#     polls for it (a fixed 50 ms raced a loaded runner's first event) and gives up after five seconds.
 printf '%s\n' '__rp_keepAlive();' 'let events = 0;' 'addEventListener("unhandledrejection", (e) => {' \
 	'  events++;' '  e.preventDefault();' '  Promise.reject(new Error("again"));' '});' \
-	'Promise.reject(new Error("first"));' \
-	'setTimeout(() => { console.log(events > 0 ? "the loop still turns" : "no event"); tjs.exit(0); }, 50);' \
+	'Promise.reject(new Error("first"));' 'const started = Date.now();' \
+	'const poll = setInterval(() => {' \
+	'  if (events > 0) { console.log("the loop still turns"); clearInterval(poll); tjs.exit(0); }' \
+	'  else if (Date.now() - started > 5000) { console.log("no event"); clearInterval(poll); tjs.exit(0); }' \
+	'}, 10);' \
 	>"$EX/listener-requeue.js"
 out="$TMP/run-listener-requeue.log"
 timeout 20 "$CLI" "$EX/listener-requeue.js" >"$out" 2>&1
