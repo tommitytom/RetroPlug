@@ -1400,7 +1400,10 @@ A pack declares **audio inserts** in its package's `retroplug.inserts` (`{ "<kin
 params? } }`), which `tools/build-pack-halves.mjs` copies into the stamped `pack.json`. `PackManifest` holds the
 membership (the kind in `provides.roles` and in no `protocol.roles`, the node in `provides.nodeTypes` and neither a
 script nor a protocol node, `input` and `output` present, closed keys); `PackTable` refuses an insert whose node the
-native half does not register; the pack list the TS loader reads carries each insert and its node's native descriptor.
+native half does not register; the pack list the TS loader reads carries each insert and its node's native descriptor,
+and the TS loader checks it against that descriptor (stereo audio ports of the right direction, every `params` name a
+param of the node) into a live registry, where one owner per kind holds across packs in either load order. How the
+shell places an insert is [spec/04](04-roles-protocol-nodes.md#audio-inserts-a-packs-effect-on-a-systems-mix).
 
 `retroplug-packs` ([src/host/packs](../packages/native/src/host/packs)) is the folder model and the loader, linked by
 every desktop host through `retroplug-backend`. `PackDirs` names the roots (the user's data directory for the packs and

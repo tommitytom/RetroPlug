@@ -296,7 +296,10 @@ carries no trace of its creator, so it is blamed on the case running, whose fail
 handled a loop turn late counts as unhandled, as in Node. A synchronous throw in a session's `onInterrupt` (Ctrl-C) hook
 ends it with exit 1 too, as an async one that rejects does. A session holding a device releases it on that path:
 `launchpad-probe` runs each timer body so that a throw reports, leaves Programmer mode and closes its ports before
-exiting 1. [tools/run-cli-ts-tests.sh](../tools/run-cli-ts-tests.sh) checks each of these through the real binary.
+exiting 1. [tools/run-cli-ts-tests.sh](../tools/run-cli-ts-tests.sh) checks each of these through the real binary, and
+its pack section also scaffolds with `pack new` (the placeholders filled in names and text, a binary file copied as
+bytes, the scripts executable, a refused id or a non-empty folder, a failed scaffold cleaned up, `sdk.json` written from
+an SDK layout and absent from a build tree).
 
 ### A session's exit
 

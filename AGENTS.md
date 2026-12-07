@@ -66,6 +66,9 @@ topic, and a line here links to it. Keep it under 200 lines; a new rule cuts or 
   extension, core, node type or cart id** (`pnpm check:boundaries`, `test/source-literals`; `cmake/packages.cmake`
   holds a package's native targets to the same rule); adding a package follows spec/06's "Adding a package" checklist
   ([The packages](spec/06-build-test.md#the-packages)).
+- **A pack names the RetroPlug packages it uses in `retroplug.requires` / `devRequires`, never as `workspace:*`
+  dependencies**; an edit to `.pnpmfile.cjs` needs `pnpm install` and the lockfile committed
+  ([The packages](spec/06-build-test.md#the-packages)).
 - **A harness that can reach an audio, video or serial device runs under the self-tested device guard** (Linux only;
   elsewhere the run is unguarded)
   ([the device guard](spec/14-hosts-harnesses.md#the-device-guard)), and a MIDI harness sets `RP_MIDI_PORT_ALLOW` to

@@ -9,7 +9,10 @@ from. It is built in three milestones: 3a (the SDK, and Mesen building and testi
 
 Status: 3a is built ([its plan](downloadable-packs-part3a-plan.md)), and so is 3b, its C++ tier (3b-4) included: the
 Mesen-subject C++ cases live in the Mesen repo, and `retroplug-part6-goldens-test` is the one Catch2 binary here that
-runs a Mesen core until part 6 ([the plan](downloadable-packs-part3b-plan.md), [3b-4's](downloadable-packs-part3b4-plan.md)). 3c is not.
+runs a Mesen core until part 6 ([the plan](downloadable-packs-part3b-plan.md),
+[3b-4's](downloadable-packs-part3b4-plan.md)). 3c-1, RetroPlug's own half of 3c (the contract declarations and `retroplug.requires`, the audio insert, the template with `pack new`, the
+hosts' entitlement), is built ([the plan](downloadable-packs-part3c-plan.md)); the Mesen repo's signing and the pointer
+bump are not.
 
 ## Where things stand (2026-12-05, after part 2)
 
@@ -128,6 +131,10 @@ runs a Mesen core until part 6 ([the plan](downloadable-packs-part3b-plan.md), [
   one native node and one TS half, one `retroplug-cli` test, the resolver and a GitHub Actions matrix.
   `retroplug-cli pack new <id> [dir]` copies it out with the id filled in. RetroPlug's downstream job scaffolds it and
   builds and tests it against the fresh SDK on every change, so it cannot rot.
+- **A pack can put an effect on a system's output: the audio insert** (the user's decision, 2026-12-07). The template's
+  example is a native effect node, and planning found no way for a pack to put a native audio node into the app's graph,
+  so a pack declares `retroplug.inserts` and the shell places the node on the system's mix
+  ([spec/04](../spec/04-roles-protocol-nodes.md#audio-inserts-a-packs-effect-on-a-systems-mix)); the API level went to 4.
 - **First-party packs are signed and notarized on macOS**, the Mesen repo's macOS leg reusing `release.yml`'s gated
   steps over the pack's module; the Mesen repo needs its own copies of the six `MACOS_*` secrets, which the user adds.
   A bare dylib cannot be stapled, so a notarized pack is checked online if it is ever quarantined.

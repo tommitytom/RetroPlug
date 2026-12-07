@@ -205,8 +205,13 @@ parity groups move, and the mixed groups are Game Boy groups) are built, and so 
 Mesen repo's `retroplug-mesen-test` or on the SDK's node rig, and `retroplug-part6-goldens-test` is the one Catch2
 binary here that runs a Mesen core until part 6, which deletes it with its rows; `retroplug-products-test` links Mesen
 for the product table and runs no core); and
-3c (`templates/pack/` and `retroplug-cli pack new`, the contract declarations and `retroplug.requires`, signing and
-notarizing packs, the hosts' library-validation entitlement) are next. Open from 3a: a pack repo's SDK is a workflow
+3c-1 (`templates/pack/` and `retroplug-cli pack new`, the contract declarations and `retroplug.requires`, the audio
+insert, the hosts' library-validation entitlement) is built; what is left of 3c is signing and notarizing the Mesen
+pack, which awaits the user's `MACOS_*` secrets on the Mesen repo (3c-2), and the pointer bump (3c-3). Open from 3c-1:
+the hosts' entitlement is proven only at the first release that carries it; an insert places on the mix alone, so a
+`valid` split or `perChannel` routing (which read streams) stays dry, and an insert per stream is not built; and the
+halves tool still ships as three files (`build-pack-halves.mjs`, `ts-options.js`, `depfile.js`), not one bundled `.mjs`.
+Open from 3a: a pack repo's SDK is a workflow
 artifact, so a pin older than 90 days needs its run re-run; the SDK's packages.cmake cannot build a script half
 (`retroplug.script` runs `packages/retroplug/scripts/build-device-pack.mjs`, which the SDK does not carry); the
 downstream job is Linux x64 only; two by-hand legs with Mesen as their subject stay in RetroPlug until the SDK carries a
@@ -215,7 +220,7 @@ adopts a sibling `.sav`, so a case that changes SRAM would rewrite a tracked fil
 after part 3 the road is the design's parts 4
 to 6, and the authoring loop, downloads and unloading a script pack (the `Engine` has `loadScriptPack` and no unload;
 native code is never unloaded) are what downloadable packs still need (the C1 design's section 8). A pack's controller
-app now loads (M2f); what is still missing is a pack declaring a kind of its own and the contract types only packs need.
+app now loads (M2f); what is still missing is a pack declaring a kind of its own.
 Menu rows a pack contributes go through the live UI registry. And a provider cannot be downloaded either, since it is
 reached only through the generated static table, and which of a pack's facet methods a product mounts is not yet scoped.
 Whether a downloaded pack's bytecode is stripped is the format's to say: a pack compiled from source keeps its debug

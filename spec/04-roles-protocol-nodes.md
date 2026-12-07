@@ -531,6 +531,28 @@ left unwired. The plugin loads nothing for any of this
 ([pluginControlPlane.ts](../packages/retroplug/src/pluginControlPlane.ts)): the graph the project
 publishes carries every node and its settings.
 
+## Audio inserts: a pack's effect on a system's mix
+
+A pack puts a native audio node on a system's output through an **insert**: its package declares `retroplug.inserts`
+(`{ "<kind>": { node, input, output, enable?, params? } }`, which the halves tool copies into the stamped `pack.json`:
+[spec/02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)), and `<kind>` is a role the pack provides
+that has no protocol node. The role's config is the node's: the field `enable` names switches it on (absent, the node
+runs whenever the role is present), the fields `params` names are its params, and every other field is its settings.
+
+- **Placement.** `buildGraph` places each insert as `sys-<id>/<kind>` after the system nodes, wired from the system's
+  mix to its `input` and from its `output` to wherever the mix went. A system with several inserts chains them in its
+  role order. They are placed exactly where `buildGraph` reads the system's mix (stereo, the per-instance routings,
+  per-system renders, and a split routing that fell back to the mix); under a `valid` split or `perChannel`, which read
+  streams, the mix is not read and the insert is not placed: those stay dry. `DirectGraph`, the third publisher, places
+  none.
+- **Edits.** A role-config edit that moves a settings field publishes a new document. One that moves only a `params`
+  field sends `backend.setParam("sys-<id>/<kind>", key, value)` and publishes nothing, when the insert is placed; the
+  document carries the field as a param, so a reload or a render reproduces the live edit.
+- **A missing pack.** A project naming an insert role whose pack is not loaded opens: the node type is unknown, and the
+  project store's recovery drops the node as it drops any unknown one. A pack installed while the app runs reaches
+  the systems already open at the next load, not at once: the role attaches when a project loads. A new system takes
+  it straight away.
+
 ## Not yet built / deferred
 
 Only the pieces below are open; the [07-remaining-work.md](07-remaining-work.md) doc is the authoritative
