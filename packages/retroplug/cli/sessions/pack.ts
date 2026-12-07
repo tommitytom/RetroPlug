@@ -1,7 +1,8 @@
-// `retroplug-cli pack` (docs/downloadable-packs-m4a-design.md section 4): install a .rppack, list the packs, remove
-// one at the next launch. A shell tool: it runs in the dispatcher's own process, whose launch packs loaded first, so a
-// pack this process has loaded (installed before, or on --pack) takes a new version at the next launch, which the
-// output says.
+// `retroplug-cli pack` (docs/downloadable-packs-m4a-design.md section 4, docs/downloadable-packs-part4-design.md):
+// install a .rppack or a pack from the signed index, search and update from that index, list the packs, remove one at
+// the next launch, scaffold a pack repo. The index is fetched only by search, install <id> and update. A shell tool:
+// it runs in the dispatcher's own process, whose launch packs loaded first, so a pack this process has loaded
+// (installed before, or on --pack) takes a new version at the next launch, which the output says.
 import type { CliTool } from "../tools";
 import { installPack, removePack, type InstallPackResult } from "../../src/packs/installPack";
 import { packListing, type PackListing, type PackRow } from "../../src/packs/packListing";
@@ -13,12 +14,14 @@ import { packHostInfo } from "../../src/packs/index/packHostInfo";
 import { comparePackVersions, isIndexPackId, isPackVersion } from "../../src/packs/index/packVersion";
 import type { PackIndex } from "../../src/packs/index/indexFormat";
 
-/** The txiki filesystem calls `pack new` uses. */
+/** The txiki calls the pack verbs use: the filesystem (`pack new`, the file check) and exit (the network verbs). */
+declare function setTimeout(fn: () => void, ms: number): unknown; // txiki's timers
+
 declare const tjs: {
   readonly env: Record<string, string | undefined>;
   readonly exePath: string;
   exit(code: number): void;
-  stat(path: string): Promise<{ isDirectory: boolean }>;
+  stat(path: string): Promise<{ isDirectory: boolean; isFile: boolean }>;
   readDir(path: string): Promise<AsyncIterable<{ name: string; isDirectory: boolean }> & { close(): Promise<void> }>;
   makeDir(path: string, options?: { recursive?: boolean }): Promise<void>;
   readFile(path: string): Promise<Uint8Array>;
@@ -149,7 +152,7 @@ export function formatSearch(rows: readonly SearchRow[]): string {
 
 /** The installed packs and the version each counts at: the newer of the active and the pending one, a development
  *  row standing for the installed version behind it. Rows marked for removal are left out. */
-function installedVersions(rows: readonly PackRow[]): { id: string; version: string }[] {
+export function installedVersions(rows: readonly PackRow[]): { id: string; version: string }[] {
   const out: { id: string; version: string }[] = [];
   for (const r of rows) {
     if (r.remove) continue;
@@ -312,32 +315,47 @@ const HELP = [
   "  fetched only by search, install <id> and update; list reads the copy the last of them cached.",
 ].join("\n");
 
-/** Run `body` as a network verb: the CLI stays alive for it, a Ctrl-C cancels its download and exits 130, and the
- *  process ends with the code it returns. */
-async function networked(body: (signal: AbortSignal) => Promise<number>): Promise<void> {
+/** How long a Ctrl-C waits for the body to wind down (its download closes and removes its file) before exiting. */
+const INTERRUPT_GRACE_MS = 2000;
+
+/** Run `body` as a network verb: the CLI stays alive for it, a Ctrl-C cancels its download and lets the body settle
+ *  (a backstop ends the process if it does not), then exits 130; otherwise the process ends with the body's code. A
+ *  throw is reported as a session's is. `verb` names the cancellation. */
+async function networked(verb: string, body: (signal: AbortSignal) => Promise<number>): Promise<void> {
   keepAlive();
   const abort = new AbortController();
   onInterrupt(() => {
     abort.abort();
-    tjs.exit(130);
+    setTimeout(() => tjs.exit(130), INTERRUPT_GRACE_MS);
   });
-  tjs.exit(await body(abort.signal));
+  let code: number;
+  try {
+    code = await body(abort.signal);
+  } catch (err) {
+    if (!abort.signal.aborted) throw err;
+    code = 130;
+  }
+  if (abort.signal.aborted) {
+    console.error(`${verb}: cancelled`);
+    code = 130;
+  }
+  tjs.exit(code);
 }
 
 /** Print an install's result as `pack install` does; the refusals throw. */
 function reportInstall(r: Awaited<ReturnType<typeof downloadPack>>, verb: string): void {
-  if ("refused" in r) throw new Error(`${verb}: ${r.refused}`);
+  if ("refused" in r) throw new Error(plain(`${verb}: ${r.refused}`));
   if (r.takesEffect === "now" && "refused" in r.load) {
     console.log(`${r.id} ${r.version} installed`);
-    throw new Error(`${verb}: ${r.id} ${r.version} is installed, and did not load: ${r.load.refused}`);
+    throw new Error(plain(`${verb}: ${r.id} ${r.version} is installed, and did not load: ${r.load.refused}`));
   }
   for (const line of installLines(r)) console.log(line);
 }
 
 async function search(text: string): Promise<number> {
   const fetched = await fetchIndex();
-  if ("refused" in fetched) throw new Error(`pack search: ${fetched.refused}`);
-  if (fetched.offline !== undefined) console.error(`using the cached index (${fetched.offline})`);
+  if ("refused" in fetched) throw new Error(plain(`pack search: ${fetched.refused}`));
+  if (fetched.offline !== undefined) console.error(plain(`using the cached index (${fetched.offline})`));
   const platform = packHostInfo()?.platform ?? "";
   const want = text.toLowerCase();
   const rows: SearchRow[] = [];
@@ -354,30 +372,33 @@ async function search(text: string): Promise<number> {
 
 async function update(id: string | undefined, signal: AbortSignal): Promise<number> {
   const have = installedVersions(packListing().rows);
+  const platform = packHostInfo()?.platform ?? "";
+  if (platform === "") throw new Error("pack update: this platform has no pack archives");
   if (id !== undefined && !have.some((h) => h.id === id)) throw new Error(`pack update: ${id} is not installed`);
   const fetched = await fetchIndex();
-  if ("refused" in fetched) throw new Error(`pack update: ${fetched.refused}`);
-  if (fetched.offline !== undefined) console.error(`using the cached index (${fetched.offline})`);
+  if ("refused" in fetched) throw new Error(plain(`pack update: ${fetched.refused}`));
+  if (fetched.offline !== undefined) console.error(plain(`using the cached index (${fetched.offline})`));
   const index: PackIndex = fetched.index;
   const mine = id === undefined ? have : have.filter((h) => h.id === id);
-  const updates = updatesFor(index, mine, packHostInfo()?.platform ?? "");
+  const updates = updatesFor(index, mine, platform);
   if (updates.size === 0) {
     console.log("every installed pack is up to date");
     return 0;
   }
   let code = 0;
   for (const [pack, newest] of updates) {
+    if (signal.aborted) break;
     console.error(`downloading ${pack} ${newest}...`);
     const r = await downloadPack(pack, newest, { index, signal });
     if ("refused" in r) {
-      console.error(`pack update: ${pack}: ${r.refused}`);
+      console.error(plain(`pack update: ${pack}: ${r.refused}`));
       code = 1;
       continue;
     }
     try {
       reportInstall(r, "pack update");
     } catch (err) {
-      console.error(err instanceof Error ? err.message : String(err));
+      console.error(plain(err instanceof Error ? err.message : String(err)));
       code = 1;
     }
   }
@@ -415,15 +436,23 @@ export const packTool: CliTool = {
       console.log(`${r.removed} is removed at the next launch`);
       return;
     }
-    if (parsed.verb === "search") return networked(() => search(parsed.text));
-    if (parsed.verb === "update") return networked((signal) => update(parsed.id, signal));
-    const target = installTarget(parsed.arg, await exists(parsed.arg));
+    if (parsed.verb === "search") return networked("pack search", () => search(parsed.text));
+    if (parsed.verb === "update") return networked("pack update", (signal) => update(parsed.id, signal));
+    const isFile = await tjs.stat(parsed.arg).then((s) => s.isFile, () => false);
+    const target = installTarget(parsed.arg, isFile);
     if ("usage" in target) throw new Error(target.usage);
     if ("file" in target) {
+      const shadowed = installTarget(parsed.arg, false);
+      if (isFile && "id" in shadowed) {
+        console.error(
+          `pack install: installing the file ${parsed.arg}; ` +
+            `run from another folder to install ${shadowed.id} from the index`,
+        );
+      }
       reportInstall(await installPack(target.file), "pack install");
       return;
     }
-    return networked(async (signal) => {
+    return networked("pack install", async (signal) => {
       console.error(`downloading ${target.id}...`);
       reportInstall(await downloadPack(target.id, target.version, { signal }), "pack install");
       return 0;

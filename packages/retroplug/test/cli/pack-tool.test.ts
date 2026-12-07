@@ -6,6 +6,7 @@ import {
   formatListing,
   formatSearch,
   installLines,
+  installedVersions,
   installTarget,
   parsePackArgs,
 } from "../../cli/sessions/pack";
@@ -109,4 +110,20 @@ test("a listed update ends the note", () => {
     "id     version  origin     status",
     "tsfix  1.0.0    installed  loaded  1.0.1 at the next launch; update available: 1.0.2",
   ].join("\n"));
+});
+
+test("the installed packs and the version each counts at", () => {
+  expect(installedVersions([
+    { id: "a", version: "1.0.0", origin: "installed", status: "loaded" },
+    { id: "gone", version: "1.0.0", origin: "installed", status: "loaded", remove: true },
+    { id: "dev", version: "9.0.0", origin: "development", status: "loaded", installed: "1.2.0" },
+    { id: "devonly", version: "9.0.0", origin: "development", status: "loaded" },
+    { id: "newer", version: "1.0.0", origin: "installed", status: "loaded", pending: "1.1.0" },
+    { id: "older", version: "1.0.0", origin: "installed", status: "loaded", pending: "0.9.0" },
+  ])).toEqual([
+    { id: "a", version: "1.0.0" },
+    { id: "dev", version: "1.2.0" },
+    { id: "newer", version: "1.1.0" },
+    { id: "older", version: "1.0.0" },
+  ]);
 });
