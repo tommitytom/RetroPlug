@@ -376,10 +376,21 @@ jobs:
           # deprecates `--deep` for distribution signing (it re-signs nested code
           # with the wrong flags/entitlements) — sign nested frameworks/dylibs
           # first, then the enclosing bundle.
+          # An optional second argument is an entitlements plist. Only the hosts that
+          # load packs other teams signed (RetroPlug.app, retroplug-cli) pass one;
+          # plugins run under their DAW's entitlements and never do.
+          ENTITLEMENTS="packaging/macos/host.entitlements"
           sign() {
-            codesign --force --options runtime --timestamp \
-              --sign "$MACOS_SIGN_IDENTITY" "$1"
+            if [ -n "${2:-}" ]; then
+              codesign --force --options runtime --timestamp \
+                --entitlements "$2" --sign "$MACOS_SIGN_IDENTITY" "$1"
+            else
+              codesign --force --options runtime --timestamp \
+                --sign "$MACOS_SIGN_IDENTITY" "$1"
+            fi
           }
+          # The optional second argument goes on the bundle's own sign only: that
+          # call re-signs the main executable, so the entitlements must be there.
           sign_bundle() {
             local bundle="$1"
             # Nested code (e.g. an embedded SDL2.framework) must be signed
@@ -390,7 +401,7 @@ jobs:
               find "$bundle/Contents/Frameworks" -type f -name '*.dylib' \
                 -print0 | while IFS= read -r -d '' lib; do sign "$lib"; done
             fi
-            sign "$bundle"
+            sign "$bundle" "${2:-}"
           }
           # The distributable set — the ONLY artifacts signed, notarized, stapled,
           # and shipped. build/bin ALSO contains unsigned test/host helper binaries
@@ -398,12 +409,32 @@ jobs:
           # notarization archive or Apple rejects the WHOLE upload as Invalid.
           BUNDLES="RetroPlug.vst RetroPlug.clap RetroPlug.vst3 RetroPlug.component RetroPlug.app"
           for b in $BUNDLES; do
-            sign_bundle "build/bin/$b"
+            if [ "$b" = "RetroPlug.app" ]; then
+              sign_bundle "build/bin/$b" "$ENTITLEMENTS"
+            else
+              sign_bundle "build/bin/$b"
+            fi
             codesign --verify --strict --verbose=2 "build/bin/$b"
           done
           # Bare Mach-O (no bundle): sign directly.
-          sign build/bin/retroplug-cli
+          sign build/bin/retroplug-cli "$ENTITLEMENTS"
           codesign --verify --strict --verbose=2 build/bin/retroplug-cli
+
+          # The hosts must carry library validation off, or they refuse packs other
+          # teams signed; a plugin must not carry it.
+          KEY="com.apple.security.cs.disable-library-validation"
+          for h in build/bin/RetroPlug.app build/bin/retroplug-cli; do
+            codesign -d --entitlements :- "$h" > "$RUNNER_TEMP/ent.txt" 2>/dev/null
+            if ! grep -q "$KEY" "$RUNNER_TEMP/ent.txt"; then
+              echo "::error title=Entitlement missing::$h lacks $KEY"
+              exit 1
+            fi
+          done
+          codesign -d --entitlements :- build/bin/RetroPlug.vst3 > "$RUNNER_TEMP/ent.txt" 2>/dev/null || true
+          if grep -q "$KEY" "$RUNNER_TEMP/ent.txt"; then
+            echo "::error title=Entitlement leaked::RetroPlug.vst3 carries $KEY"
+            exit 1
+          fi
 
           # Notarize ONLY the signed distributables: stage them (ditto preserves the
           # signatures + bundle symlinks), zip, submit.

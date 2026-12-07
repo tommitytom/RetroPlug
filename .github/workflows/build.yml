@@ -496,6 +496,9 @@ jobs:
           git config --global url."https://github.com/".insteadOf "git@github.com:"
           git submodule update --init --recursive
 
+      - name: Lint the hosts' entitlements
+        run: plutil -lint packaging/macos/host.entitlements
+
       - name: Install build dependencies (Homebrew)
         run: brew install ninja pkg-config rgbds
 
