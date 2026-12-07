@@ -230,6 +230,62 @@ and the next launch's empty listing (`[]`), an archive with no `pack.json` refus
 after, `--pack` standing in for an installed pack (`overridesInstalled`), reaching a session child, and `--pack` with no
 folder exiting 2. It makes its archives with `pack-archive.cmake` itself, at the versions the cases need.
 
+### The index client
+
+`src/packs/index/` ([packages/retroplug/src/packs/index/](../packages/retroplug/src/packs/index/)) fetches the signed
+index of downloadable packs and installs from it ([the design](../docs/downloadable-packs-part4-design.md), built in 4a
+by [its plan](../docs/downloadable-packs-part4a-plan.md)). `indexFormat.ts` reads the schema-1 index (an unknown field
+and an archive under an unknown platform name are ignored, a `schema` other than 1 is refused), `indexTrust.ts` and
+`indexKeys.ts` verify its Ed25519 signature over the exact bytes against the trusted keys, `fetchIndex.ts` fetches,
+caches and refuses a rollback, `chooseVersion.ts` picks the version for this host, and `downloadPack.ts` streams,
+checks and installs an archive. The web globals the client uses are declared locally (`webGlobals.d.ts`), since the
+packages' runtime contract declares only `console` and the text coders and the device's runtime has no `fetch`. The
+fetch itself is txiki's, which runs in every txiki host: its `tjs__lws_init` no longer asserts on a cookie-jar path, so a
+runtime with none runs with no jar.
+
+- **Where the index is**: `RETROPLUG_PACK_INDEX` (an `http(s)://` URL, a `file://` URL or a plain path to `index.json`)
+  when set, else `https://tommitytom.github.io/retroplug-packs/index.json`; the signature is the same location plus
+  `.sig`. A local location is read with `tjs.readFile`, never `fetch`. `http://127.0.0.1` archive URLs are accepted
+  only when the location is not the default; otherwise every archive URL is `https://`.
+- **Which keys are trusted**: `RETROPLUG_PACK_INDEX_KEY` (the base64 of a raw 32-byte Ed25519 public key) when set,
+  replacing the list, else `PACK_INDEX_KEYS`, which is **empty until 4c** (the live key does not exist yet). An empty
+  list refuses before anything is fetched, so the default location installs nothing today. The private key is the
+  user's secret ([the index repo](#the-index-repo)).
+- **The cache** is in the packs' cache root, in folders that start with a dot, which no pack id can: `.index/signed`
+  is one file, the base64 signature, a newline, then the index's exact bytes, written to a temp name and renamed over,
+  so a reader never sees one index with another's signature; and `.downloads/`, where an archive streams to
+  `<id>-<version>-<uuid>.rppack` (removed in a `finally`; leftovers older than an hour are swept at the next start).
+  Every read verifies the cached pair again.
+- **What a fetch does**: a pair whose signature does not verify is fetched once more with a cache-busting query (a CDN
+  can serve an index and a signature from two publishes); a network or HTTP failure, an index over 8 MiB or a pair still
+  not verifying falls back to the verified cache with an `offline` note, and with no verified cache is a refusal. An
+  index whose `sequence` is below the verified cache's is refused. A download is refused above 256 MiB before it starts
+  and as soon as the bytes passed the index's `size`, asks for `Accept-Encoding: identity`, and times out after 60 s
+  without progress; its size and SHA-256 are checked before the installer, which is told the id and version
+  ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)).
+- **The CLI** is `pack search [text]`, `pack install <file.rppack|id[@version]>` and `pack update [id]`; `pack list`
+  marks an update from the cached index and never fetches. Ctrl-C during an install lets the download's cleanup settle,
+  waiting up to 2 s, since txiki's runtime free can crash on a file request still in flight.
+
+#### The index repo
+
+The index is published from its own repo, `tommitytom/retroplug-packs` (README and AGENTS.md there are the reference):
+one `packs/<id>.json` per pack, a pull request's `check.yml` downloading each new archive and checking its size,
+SHA-256, `pack.json` and libraries, an exact release-asset URL under the entry's `source`, and that a published version
+never changes; a merge to `main` runs `publish.yml`, which builds `index.json`, signs it with the `INDEX_SIGNING_KEY`
+secret of the `github-pages` environment and deploys both to Pages. `sequence` is `max(live + 1, now)`, with `--first`
+(the repo variable `FIRST_PUBLISH`) for the first publish. Its tools are Node built-ins only (`npm test` there). The
+format is written there (`tools/lib/format.mjs`) and here (`indexFormat.ts`), and a change lands in both.
+
+**The tests.** The pure tier's `packages/retroplug/test/packs/` holds the client: `fetch-index`, `index-trust`,
+`index-fixture`, `choose-version`, `pack-version` and `download-pack`, over a fixture index signed with a test key
+(`indexFixture.ts`, served from a path and from a local HTTP server) and `cli/pack-tool.test.ts` for the commands'
+parsing and output. `pnpm test:native host-fetch` proves `fetch` and `tjs.serve` complete on `retroplug-host` (the CLI,
+standalone and SDL share its `TjsHostRuntime`; the UI host's is 4b's). Section 10b of `tools/run-cli-ts-tests.sh`
+(`pnpm test:cli-ts`, in both modes) runs the real binary's `search`, `install <id>`, `update` and `list` against the
+fixture index (`tools/fixtures/pack-index/`, `make-index.js` and `serve.js`) by path and over HTTP, each on fresh data
+and cache roots. The index repo's own checks run with `npm test` there.
+
 ### The pack SDK
 
 `retroplug-sdk` (in no default target; [cmake/sdk.cmake](../cmake/sdk.cmake)) stages what a pack repo builds against
@@ -1401,6 +1457,7 @@ Pick the cheapest tier that actually exercises the code you touched. Trust-but-v
 | **The DSP kernels/nodes**: the chain's effects and resample, the buffers the kit passes read | `pnpm test:plugin` (`[dsp]`, `[dsp-nodes]`, `[dsp-resample]`, `[dsp-buffer-nodes]`, and `[offline]` for the pool) | The `[dsp]` cases hold the kernels to their padded references at 16 bits where a 4-bit code cannot see a one-ulp move; the nodes' cases hold each node to its kernel, the state guards, the dither's per-channel noise and the buffer-reading nodes' peaks and seeds; `[offline]` holds the job pool. |
 | **DSP behaviour / cores / the command-ring & snapshot seam**: the protocol nodes and their wires, MIDI/serial, transport, actual emulator output | `pnpm test:native [slug]` | Runs the **real** Backend RPC surface with a live `SameBoySystem` on the real engine graph, the protocol nodes running in the script host every Engine embeds. Can read emulator state and branch on it. This is the tier that proves audio actually flows. |
 | **The pack path**: a pack's folder (`TS_HALVES`, `build-pack-halves.mjs`), the pack hosts, `ensureLaunchPacks`, a shared module set, a dormant cart | `pnpm test:native:packs && pnpm test:ui:packs` | The whole native and UI tiers against Mesen and BlipToaster loaded as packs on the product without them; the two scripts build the pack hosts and the two pack folders by name first (`retroplug-host-packs` or `retroplug-ui-test-packs`, `retroplug-mesen-pack` and `retroplug-bliptoaster-pack`; the full build makes only `packs-desktop`'s app modules). A change to a pack's halves (`tools/build-pack-halves.mjs`, `PACK_BUNDLED`, a half's source) is proved by `pnpm test script/build-pack-halves`, `retroplug-packs-test "[packs-script]"` and the two pack modes. |
+| **The index client**: `src/packs/index/`, the CLI's `pack search`, `install <id>` and `update`, the fixture index | `pnpm test packs` (the `packs/` files above), `pnpm test:native host-fetch` (`fetch` and `tjs.serve` on the host), `pnpm test:cli-ts` (section 10b), and `npm test` in the index repo for its tools | The client's cases run the real TS on `tjs` against a signed fixture index and a local server; the native case proves the runtime's `fetch` completes; section 10b is the binary's own output and exit codes, by path and over HTTP. |
 | **React/LVGL UI** — App/SystemGrid/tiles/Menu, input, layout | `pnpm test:ui [slug]` | Boots the real UI bundle on a software LVGL display and asserts on the live widget tree (structure, not just pixels). |
 | **Anything you want to eyeball** in the standalone | `pnpm screenshot` → Read `/tmp/retroplug.png` | Runs the JACK standalone under Xvfb + dummy jackd and dumps the LVGL screen. Drive input mid-run with `tools/standalone-key.sh` using `RETROPLUG_WINDOW_NAME="RetroPlug"`. |
 | **The audio-thread / control-thread seam**: `QueuedInvoker`, the command ring, plan swaps, `SnapshotRegistry` publish/read, the release-ring ownership handoff | `tools/run-sanitizer.sh thread` and `… address` | Builds `retroplug-host` instrumented into `build-tsan/` / `build-asan/` (the load-bearing `build/` is untouched) and reruns the audio-thread native tests under TSan / ASan. `thread` proves the seam is race-free; `address` proves the cross-thread ownership handoff (a node builds its core at activation; remove → the replaced plan handed back → the core destroyed and its pins dropped at `reclaim` / `drainReleased`) has no use-after-free or leak. Both are expected to need **no** new suppressions. |

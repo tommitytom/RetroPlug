@@ -8,6 +8,9 @@ archives. This part adds the network in front of that installer. It is built in 
 CLI and the index repo's tools, against a test index), 4b (Settings' browser, updates and the opt-in launch check) and
 4c (going live: the index repo, its key, Mesen's first release and a real install proven in CI).
 
+**Status: 4a is built** ([its plan](downloadable-packs-part4a-plan.md)); 4b and 4c are to come. The sections below read
+as built; where the build differs from the first design, the text says what was built.
+
 ## Where things stand (2026-12-08, after part 3)
 
 - **The installer takes a file.** `installPack(file)` (`src/packs/installPack.ts` over `__rp_packInstall`,
@@ -16,9 +19,9 @@ CLI and the index repo's tools, against a test index), 4b (Settings' browser, up
   version). `pack install <file>`, `pack list`, `pack remove` and Settings' Install from File... all go through it.
 - **The runtime can verify.** Every host's txiki carries WebCrypto: `crypto.subtle` verifies an Ed25519 signature and
   digests SHA-256 (proven in a `retroplug-cli run` session).
-- **The runtime cannot download yet.** txiki's `fetch` (libwebsockets over mbedtls, with a CA bundle built in) aborts
-  the process at its first call in our hosts: `tjs__lws_init` asserts on a cookie-jar path that txiki's own `run-main`
-  sets (`core.setCookieJarPath`) and our hosts' bootstrap never does. The fix is in our bootstrap, not in txiki.
+- **The runtime could not download** (fixed in 4a). txiki's `fetch` (libwebsockets over mbedtls, with a CA bundle built
+  in) aborted the process at its first call in our hosts: `tjs__lws_init` asserted on a cookie-jar path that txiki's
+  own `run-main` sets (`core.setCookieJarPath`) and our hosts never do. The fix is in txiki (section 3).
 - **The Mesen pack is signed and notarized** in its repo's CI (run 47930591822), its archives workflow artifacts. No
   pack has a public, stable URL yet.
 
@@ -53,20 +56,25 @@ code leaving (part 6).
   ```
 
   The platform names are the pack platforms (`linux-x64`, `linux-arm64`, `macos-universal`, `windows-x64`). A version
-  need not carry every platform.
+  need not carry every platform; a TS-only pack lists its one archive under all four. The index repo is strict about
+  platform names, and the client ignores one it does not know.
 - **A pull request's CI checks every entry it adds or changes** (Node scripts, no other runtime):
   - the file's schema, and that its `id` is its file name;
   - each new archive: downloaded, its size and SHA-256 equal to the entry's, opened, its `pack.json` naming the entry's
     `id`, `version` and `apiLevel` and carrying a native library for the platform it is listed under (a TS-only pack
     carries none and is listed under every platform);
-  - each URL is a release asset of the entry's `source` repo (`https://github.com/<owner>/<repo>/releases/download/`),
-    so a pack's archives come from the repo its users read;
+  - each URL is exactly `<source>/releases/download/<tag>/<asset>` of the entry's `source` repo (the tag has no `/`, and
+    the URL no dot segment, escape, query or fragment), so a pack's archives come from the repo its users read; an entry
+    holds no key beyond the format's, and an archive is at most 256 MiB;
   - a version already published is never changed or removed: a fix ships as a new version (the installer already
     refuses the same version twice).
 - **A merge to main publishes.** CI rebuilds `index.json` from every file (`{ "schema": 1, "sequence": <n>,
   "packs": [...] }`, the packs sorted by id), signs its exact bytes with the key in the `INDEX_SIGNING_KEY` secret into
-  `index.json.sig` (the 64 raw signature bytes, base64), and deploys both to GitHub Pages
-  (`https://tommitytom.github.io/retroplug-packs/index.json`). `sequence` is the run's number and only ever rises.
+  `index.json.sig` (the 64 raw signature bytes, base64, with an optional trailing newline), and deploys both to GitHub
+  Pages (`https://tommitytom.github.io/retroplug-packs/index.json`). `sequence` is `max(live sequence + 1, the UTC time
+  in seconds)`, read from the live index, and only ever rises; the first publish has none to read and passes `--first`
+  (the repo variable `FIRST_PUBLISH`). The key is an environment secret of `github-pages`, deployments are from `main`
+  only, and only the tip of `main` publishes.
 - **Review is the repo owner's.** A third party adds a pack by pull request; the merge is the trust decision. Naming
   rules (an id is lowercase `[a-z0-9-]`, a pack's node types and roles under its id) are checked by the CI where they
   can be and by review where they cannot.
@@ -76,14 +84,16 @@ code leaving (part 6).
 - **RetroPlug carries the index's public key**, as a list (`packIndexKeys`), so a new key can ship in a release
   before the old one is retired.
 - **An index is used only when its signature verifies** over the exact bytes fetched. A cached index is verified again
-  each time it is read, so the cache is not trusted either.
-- **Rollback is refused**: a fetched index whose `sequence` is below the cached one's is refused, so a stale copy of the
-  index (one still offering a withdrawn version) cannot be served in place of the current one.
+  each time it is read, so the cache is not trusted either. The cache is one file, `<cache>/.index/signed` (the base64
+  signature, a newline, the index's exact bytes), written by one rename, so a reader never sees an index with another
+  index's signature.
+- **Rollback is refused**: a fetched index whose `sequence` is below the verified cached one's is refused, so a stale copy of the
+  index (one still offering a withdrawn version) cannot be served in place of the current one. Deleting the cache resets the floor, which is accepted.
 - **An archive is used only when its size and SHA-256 equal the index's**, checked before the installer sees it, and
   the installer is told which `id` and `version` the index promised: `__rp_packInstall` takes them and refuses an
   archive whose `pack.json` names another before it unpacks.
 - **Overrides for tests**: `RETROPLUG_PACK_INDEX` (a URL or a file path) and `RETROPLUG_PACK_INDEX_KEY` (a base64 public
-  key, replacing the list). They are no weaker than what exists: `RETROPLUG_PACK_PATH` already loads any code it names,
+  key, replacing the list; the list, `PACK_INDEX_KEYS`, is empty until 4c). They are no weaker than what exists: `RETROPLUG_PACK_PATH` already loads any code it names,
   and whoever sets a process's environment already owns it.
 - **macOS**: a downloaded archive's files carry no quarantine attribute (only an app that sets it does), and the hosts'
   library-validation entitlement (3c) lets them load a pack signed by another team. An unsigned dylib still has to be
@@ -94,17 +104,25 @@ code leaving (part 6).
 TypeScript in `src/packs/` (beside `installPack.ts`), so the CLI and Settings share it:
 
 - **`fetchIndex()`** downloads `index.json` and its signature, verifies both, refuses a rollback and writes them to the
-  cache root (`<cache>/index/`); a failed fetch falls back to the cached copy, verified, and says it is offline.
+  cache root (`<cache>/.index/signed`); a pair that does not verify is fetched once more with a cache-busting query (a
+  CDN can serve two publishes' files), and a failed fetch, an index over 8 MiB or a pair still not verifying falls back
+  to the cached copy, verified, and says it is offline. A `file://` URL or a plain path is read with `tjs.readFile`,
+  not `fetch`.
 - **`chooseVersion(entry, want?)`**: the newest version (semver order) whose `apiLevel` equals the host's
   `RP_API_LEVEL` and which carries this platform's archive; with `want`, that version or a refusal saying why (the
   wrong API level, no archive for this platform).
-- **`downloadPack(id, want?)`** streams the archive into `<cache>/downloads/<id>-<version>-<n>.rppack`, checks size and
-  hash, calls `installPack` with the expected id and version, and deletes the download whatever the outcome. It never
+- **`downloadPack(id, want?)`** refuses an archive above 256 MiB before it asks, streams it into
+  `<cache>/.downloads/<id>-<version>-<uuid>.rppack` (identity encoding, 60 s without progress, refused as soon as it
+  passes the index's size), checks size and hash, calls `installPack` with the expected id and version, and deletes the download whatever the outcome. It never
   rejects: a refusal is the answer, as `installPack`'s is.
 - **Updates** are the same call for a version newer than the installed one: the installer puts it beside the loaded
   version as pending, and the next launch switches to it.
-- **The host prerequisite**: each host's bootstrap gives `fetch` its cookie-jar path (a file in the cache root), so a
-  fetch no longer aborts the process. Proven first, on the CLI, the standalone and the plugin.
+- **The host prerequisite**: txiki's `tjs__lws_init` no longer asserts on a cookie-jar path, and libwebsockets creates
+  no jar when none is set, so a runtime with no path runs with none and writes no cookie file (a departure from this
+  design's first text, which set a path in each host's bootstrap). That covers every txiki host, and `tjs.serve` goes
+  through the same init. Proven on `retroplug-host`, which the CLI, standalone and SDL share; the UI host's is 4b's.
+- **The cache's folders start with a dot** (`.index/`, `.downloads/`), which no pack id can, so nothing that walks
+  `<cache>/<id>/` takes them for a pack.
 
 ## 4. The CLI
 
@@ -114,6 +132,8 @@ TypeScript in `src/packs/` (beside `installPack.ts`), so the CLI and Settings sh
   from that file, so `pack install ./x.rppack` is unchanged.
 - `pack update [id]`: each installed pack (or the one named) with a newer fitting version is installed as pending and
   reported as taking effect at the next launch.
+- **Ctrl-C** during an install lets the download's cleanup settle, waiting up to 2 s: txiki's runtime free segfaults
+  when a file request settles during teardown, which the wait sidesteps ([07](../spec/07-remaining-work.md#downloadable-packs)).
 - `pack list` adds "update available: x.y.z" for an installed pack when a verified index is cached; it never fetches.
 
 ## 5. Settings > Packs (4b)

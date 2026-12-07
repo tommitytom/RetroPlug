@@ -1595,6 +1595,21 @@ each refusal's `dir`, so the listing can say which folder a development pack was
 by its pack id (`packFolderId`, `PackDirs`: the folder above a version folder, else the folder itself) in the table and
 in discovery alike, so a development folder whose `pack.json` does not read is no longer named by a bare version.
 
+`__rp_packInstall(file, id?, version?)` takes an optional expectation, the id and version a signed index promised
+([downloadable-packs-part4-design.md](../docs/downloadable-packs-part4-design.md) section 2): any second argument makes
+it one, and the hook then requires both as strings (a one-argument call is no expectation, a two-argument call is
+refused, so a caller cannot fail open). `installPack` takes it as an `InstallExpect` and checks it right after
+`PackArchive::open`, before `state.json` is read and before the staging folder exists, so an archive naming another id
+or version is refused with nothing written.
+
+`__rp_packHost()` answers `{ "platform", "data", "cache" }` as JSON: the pack platform name this host is
+(`currentPlatform()`: `linux-x64`, `linux-arm64`, `macos-universal`, `windows-x64`) and the data and cache roots the
+packs use (`defaultPackRoots()`, shown as `displayPath` shows them), an empty string where native has none. It is
+defined only where the install hooks are, so a bare runtime has none, and the index client
+(`src/packs/index/packHostInfo.ts`; [06](06-build-test.md#the-index-client)) reads it for the platform it chooses
+archives for and the cache root it writes. The API level the client compares against is the generated `API_LEVEL`
+(`src/generated/apiLevel.ts`), compiled from the same header as `RP_API_LEVEL`.
+
 **Keep.** `keepPack` (`PackInstall`) cancels an id's removal at the next launch (`{ kept }`). It does not restore the
 pending version the remove cleared, and like `removePack` it answers "not installed" when `state.json` cannot be looked
 for. Every launch settles (deletes what `state.json` marked removed), so a keep reaches a removal only in a process that

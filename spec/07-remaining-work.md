@@ -223,7 +223,23 @@ artifact, so a pin older than 90 days needs its run re-run; the SDK's packages.c
 downstream job is Linux x64 only; two by-hand legs with Mesen as their subject stay in RetroPlug until the SDK carries a
 profiling CLI and a plugin (`nes-bench`, a real-time-factor bench, and `reaper:n8-midi-timing`, a DAW timing render); Mesen's `test/roms/smsggdj_v0_45.sav` is load-bearing (`addSystem`
 adopts a sibling `.sav`, so a case that changes SRAM would rewrite a tracked file; 3b's cases should boot copies); and
-after part 3 the road is the design's parts 4
+part 4 is [designed](../docs/downloadable-packs-part4-design.md) in three milestones: 4a (the index client, `pack
+search`, `install <id>` and `update`, and the index repo's tools; [its plan](../docs/downloadable-packs-part4a-plan.md))
+is built; 4b (Settings > Packs' Available section, an Update button and the opt-in launch check) and 4c (going live:
+the index repo's key and first publish, Mesen's first release, a real install proven in CI) are to come. Open from 4a:
+txiki's runtime free segfaults when a libuv file request settles during teardown (`TJS_FreeRuntime` runs `uv_run`,
+which settles the request's promise on a freed runtime; found as Ctrl-C during `pack install <id>` exiting 139), so the
+CLI waits up to 2 s for the download's cleanup to settle and the bug itself is unfixed; the index format is written in
+two places (`indexFormat.ts` here, `tools/lib/format.mjs` in the index repo), kept together by review until a shared
+fixture both check; rollback protection lasts as long as the cache, so clearing it accepts any signed index once, and
+the cache is one file shared by every index location (a test index replaces the real one's cache, and `pack list`'s
+mark reads the cache against the current location, so a cached test index with loopback URLs shows no mark without
+`RETROPLUG_PACK_INDEX` set); `pack list`'s update mark is only as fresh as the last `search`, `install <id>` or
+`update`, nothing refreshing the cache until 4b's opt-in check; the design's per-host fetch smoke is proven on
+`retroplug-host` (CLI, standalone and SDL share `TjsHostRuntime`) and the UI host's, which Settings fetches from, is
+4b's first item; and `tools/run-cli-ts-tests.sh` (its render-golden cases), `tools/arm-sysroot.sh` and
+`tools/run-sdl-controller.sh` still call `python3`, against the no-Python rule (not 4a's, listed for the user). After
+part 4 the road is the design's parts 5
 to 6, and the authoring loop, downloads and unloading a script pack (the `Engine` has `loadScriptPack` and no unload;
 native code is never unloaded) are what downloadable packs still need (the C1 design's section 8). A pack's controller
 app now loads (M2f); what is still missing is a pack declaring a kind of its own.
