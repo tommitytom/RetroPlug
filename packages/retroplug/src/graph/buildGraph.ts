@@ -61,6 +61,17 @@ function placeOne(
  *  shape's `channels` is a positive integer: every placement is modulo it. */
 export type HostShape = { kind: "multi"; channels: number } | { kind: "perSystem" } | { kind: "perChannel" };
 
+/** One audio insert of a system: a pack-provided stereo node, wired from the mix by its `input` port and read back from
+ *  its `output` port. */
+export interface GraphInsert {
+  kind: string;
+  node: string;
+  input: string;
+  output: string;
+  settings: Readonly<Record<string, unknown>>;
+  params: Readonly<Record<string, number | string | boolean>>;
+}
+
 export interface GraphSystem {
   /** The TS system id, which its node names as `system` (and the node id as `sys-<id>`). */
   id: number;
@@ -82,6 +93,11 @@ export interface GraphSystem {
    *  as that node's settings (graph/protocolNodes.ts protocolPipeline, which leaves out a role with no node and one
    *  whose node would write an input an earlier role's does; ProtocolRole says who parsed the config). */
   pipeline: ProtocolRole[];
+  /** The audio inserts of the system, in its role order, already resolved by the caller (buildGraph reads no registry):
+   *  each is placed as `sys-<id>/<kind>` between the system's mix and wherever the mix went, and only where the mix is
+   *  read (never under a valid split or per-channel shape, which read streams). `settings` and `params` go to the node
+   *  as given. */
+  inserts?: readonly GraphInsert[];
   /** The config of the system's core-config role, the one whose kind is its core (`sameboy` or `mesen`, the role each
    *  package contributes): where its node's setting fields and a NES's expansionVolume come from (systemKnobs), and
    *  where a NES's "drive the real cart" setting decides whether the document places its rp.n8.nes at all. Absent for
@@ -336,6 +352,12 @@ export function exportModeOf(type: SystemNodeType, config: Readonly<Record<strin
 
 /** A system's node: its system id, the resources its core boots from, its ROM's name, its construct-time fields, its
  *  knobs and, on a Game Boy, `capture`. */
+/** The endpoint that carries a system's mix onward: the last insert's output, else the system's own `mix`. */
+function mixOf(system: GraphSystem): string {
+  const last = system.inserts?.length ? system.inserts[system.inserts.length - 1] : undefined;
+  return last ? `${protocolId(system.id, last.kind)}.${last.output}` : `${systemNodeId(system.id)}.mix`;
+}
+
 function systemNode(system: GraphSystem, capture: SerialOutCaptureMode | null): NodeDoc {
   const knobs = systemKnobs(system);
   const settings: Record<string, unknown> = {
@@ -555,6 +577,33 @@ export function buildGraph(
     nodes.push(a.node);
     if (a.reads !== null) wire(a.reads, `${a.node.id}.serialOut`);
   }
+  // A split holds for one system, the pin splits only on a console that declares a pins layout (a NES), and only with
+  // room for its lanes (multi shapes only). One decision, read by the inserts' placement and by the host channels.
+  const split = { valid: false, streams: [] as readonly ConsoleStream[], stride: 2 };
+  if (shape.kind === "multi") {
+    split.valid =
+      isSplit(routing) && lone !== undefined && !(isPins(routing) && splitOf(lone.type, "pins") === undefined);
+    if (split.valid) {
+      split.streams = streamsOf(lone!.type, nesMode(tapArm, lone!));
+      const allMono = split.streams.every((s) => !s.stereo);
+      const pairPerMono = allMono && routing === "stereoPinSplit";
+      split.stride = allMono && !pairPerMono ? 1 : 2;
+      split.valid = split.stride * split.streams.length <= shape.channels;
+    }
+  }
+  // The audio inserts, after the systems: each system's mix into its first insert, each insert into the next, so mixOf
+  // is what the output reads. Placed exactly where the mix is read: not under a per-channel shape, nor under a split
+  // that holds, which read the system's streams.
+  if (shape.kind === "perSystem" || (shape.kind === "multi" && !split.valid))
+    for (const s of systems) {
+      let from = `${systemNodeId(s.id)}.mix`;
+      for (const ins of s.inserts ?? []) {
+        const id = protocolId(s.id, ins.kind);
+        nodes.push({ id, type: ins.node, settings: { ...ins.settings }, params: { ...ins.params } });
+        wire(from, `${id}.${ins.input}`);
+        from = `${id}.${ins.output}`;
+      }
+    }
   // The real cart: the first NES in slot order that drives it (drivenCartSystem, the one rule the UI picks the node by
   // too). What its protocol nodes send that system's core MIDI and core bytes, they send the cart too - fan-out, so
   // emulated, real or both is wiring - and its expansion volume is the system's own knob, the one value the emulated
@@ -582,7 +631,7 @@ export function buildGraph(
     // Slot i's mix on channels 2i and 2i + 1; an empty slot's bus stays, silent.
     slotIds.forEach((id, i) => {
       const s = systems.find((x) => x.id === id);
-      if (s) wire(`${systemNodeId(s.id)}.mix`, outPort(2 * i, 2));
+      if (s) wire(mixOf(s), outPort(2 * i, 2));
       buses.push(2);
     });
   } else if (shape.kind === "perChannel") {
@@ -605,20 +654,8 @@ export function buildGraph(
     const addTo = (lane: number, from: string) => {
       if (lane < n) lanes[lane].push(from);
     };
-    // A split holds for one system, the pin splits only on a console that declares a pins layout (a NES), and only with
-    // room for its lanes.
-    let splitValid =
-      isSplit(routing) && lone !== undefined && !(isPins(routing) && splitOf(lone.type, "pins") === undefined);
-    let streams: readonly ConsoleStream[] = [];
-    let stride = 2;
-    if (splitValid) {
-      streams = streamsOf(lone!.type, nesMode(tapArm, lone!));
-      const allMono = streams.every((s) => !s.stereo);
-      const pairPerMono = allMono && routing === "stereoPinSplit";
-      stride = allMono && !pairPerMono ? 1 : 2;
-      splitValid = stride * streams.length <= n;
-    }
-    if (splitValid) {
+    const { streams, stride } = split;
+    if (split.valid) {
       // The split: stream k on lane (stride * k) mod n and, for a stereo stream, the next. A mono stream on a
       // pair (StereoPinSplit) fills both lanes.
       const s = lone!;
@@ -638,7 +675,7 @@ export function buildGraph(
       // Multi-out placement, every split that fell back included: each system's L then R, in sum order.
       for (const i of order) {
         const s = systems[i];
-        const [lo, ro] = halves(`${systemNodeId(s.id)}.mix`, `split-${s.id}`);
+        const [lo, ro] = halves(mixOf(s), `split-${s.id}`);
         if (routing === "onePerInstance") {
           addTo(slotOf(s) % n, lo);
           addTo(slotOf(s) % n, ro);

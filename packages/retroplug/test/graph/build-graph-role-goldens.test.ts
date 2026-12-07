@@ -23,7 +23,7 @@
 // N8 cart's node. Every document must plan, and its blocks fault no node, throw in no script node and drop no message.
 import { test, expect } from "@retroplug/testing";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
-import { buildGraph, type GraphModel, type GraphSystem, type HostShape, type TapArm } from "../../src/graph/buildGraph";
+import { buildGraph, type GraphInsert, type GraphModel, type GraphSystem, type HostShape, type TapArm } from "../../src/graph/buildGraph";
 import type { SystemNodeType } from "../../src/platform";
 import { outNodeOf, protocolPipeline } from "../../src/graph/protocolNodes";
 import type { GraphController } from "@retroplug/launchpad/placer";
@@ -272,6 +272,33 @@ rig("controller-survives/one-cart", [gb(1, [lsdj("midiMap")])], "sendToAll", lau
 rig("controller-survives/system-added", [gb(1, [lsdj("midiMap")]), gb(2, [MGB])], "sendToAll", launchpad("system", 0));
 
 CASES.push(...RIG_CASES);
+
+// A pack's audio inserts (GraphSystem.inserts), a ring modulator the consolefix pack's native half provides, as the
+// store resolves them: the frequency a param, the rest the node's settings. Last in the list, so the cases above keep
+// their places in the file.
+const ringInsert = (kind: string, frequency: number): GraphInsert => ({
+  kind,
+  node: "rp.consolefix.ring",
+  input: "in",
+  output: "out",
+  settings: {},
+  params: { frequency },
+});
+const withInserts = (s: GraphSystem, ...inserts: GraphInsert[]): GraphSystem => ({ ...s, inserts });
+CASES.push(
+  { name: "insert/stereo", model: model([withInserts(gb(1, [MGB]), ringInsert("ring", 440))]) },
+  {
+    name: "insert/onePerInstance/multi4",
+    model: model([withInserts(gb(1, []), ringInsert("ring", 440)), gb(2, [])], {
+      routing: "onePerInstance",
+      shape: { kind: "multi", channels: 4 },
+    }),
+  },
+  {
+    name: "insert/chained/stereo",
+    model: model([withInserts(gb(1, []), ringInsert("ring-a", 440), ringInsert("ring-b", 30))]),
+  },
+);
 
 // ---- the file ------------------------------------------------------------------------------------------------------
 
