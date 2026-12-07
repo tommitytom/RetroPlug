@@ -41,6 +41,9 @@ const PACKS_SCRATCH = mkdtempSync(join(tmpdir(), "rp-packs-"));
 process.env.RETROPLUG_PACKS_DIR = join(PACKS_SCRATCH, "packs");
 process.env.RETROPLUG_PACKS_CACHE_DIR = join(PACKS_SCRATCH, "packs-cache");
 delete process.env.RETROPLUG_PACK_PATH;
+// Likewise the pack index: a developer's shell must not point a run at another index or trust another key.
+delete process.env.RETROPLUG_PACK_INDEX;
+delete process.env.RETROPLUG_PACK_INDEX_KEY;
 process.on("exit", () => rmSync(PACKS_SCRATCH, { recursive: true, force: true }));
 
 // The generated package registries first (src/generated, docs/modular-graph-phase-f1-design.md section 3): the tests

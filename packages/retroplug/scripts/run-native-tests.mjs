@@ -292,6 +292,8 @@ async function runOne({ file, slug }) {
   else delete env.RETROPLUG_DETERMINISTIC;
   env.RETROPLUG_PACKS_DIR = `${cfgDir}/packs`;
   env.RETROPLUG_PACKS_CACHE_DIR = `${cfgDir}/packs-cache`;
+  delete env.RETROPLUG_PACK_INDEX;
+  delete env.RETROPLUG_PACK_INDEX_KEY;
   if (PACKS) {
     // BlipToaster first, as a packs folder lists them (by id): the table loads it after Mesen, whose consoles bring the
     // NES it requires (requires.platforms), so every pack-mode run holds that order.

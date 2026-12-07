@@ -1,0 +1,223 @@
+// Fetching the signed pack index (docs/downloadable-packs-part4a-plan.md, "Decisions this plan makes"): the pair is
+// fetched, verified, checked against the cached copy's sequence (the rollback floor) and cached as one file written by
+// one rename. Nothing here rejects: every failure is a refusal or an offline fallback to the verified cache.
+import { verifyIndex } from "./indexTrust";
+import { trustedKeys } from "./indexKeys";
+import { packHostInfo } from "./packHostInfo";
+import type { PackIndex } from "./indexFormat";
+
+declare const tjs: {
+  env: Record<string, string | undefined>;
+  readFile(path: string): Promise<Uint8Array>;
+  writeFile(path: string, data: Uint8Array | string): Promise<unknown>;
+  makeDir(path: string, options?: { recursive?: boolean }): Promise<void>;
+  rename(from: string, to: string): Promise<void>;
+  remove(path: string): Promise<void>;
+};
+declare function setTimeout(fn: () => void, ms: number): number;
+declare function clearTimeout(id: number): void;
+
+export const DEFAULT_INDEX_URL = "https://tommitytom.github.io/retroplug-packs/index.json";
+
+const MAX_INDEX_BYTES = 8 * 1024 * 1024;
+const MAX_SIG_BYTES = 1024;
+const FETCH_TIMEOUT_MS = 30000;
+
+export interface IndexOptions {
+  readonly location?: string; // default indexLocation()
+  readonly keys?: readonly string[]; // default trustedKeys()
+}
+
+export type FetchIndexResult =
+  | { readonly index: PackIndex; readonly fetched: "network" | "cache"; readonly offline?: string }
+  | { readonly refused: string };
+
+/** RETROPLUG_PACK_INDEX when set, else the published index. */
+export function indexLocation(): string {
+  return (typeof tjs !== "undefined" ? tjs.env.RETROPLUG_PACK_INDEX : undefined) || DEFAULT_INDEX_URL;
+}
+
+class TooLarge extends Error {}
+
+interface Pair {
+  readonly bytes: Uint8Array;
+  readonly sig: string;
+}
+
+const isRemote = (location: string): boolean => /^https?:\/\//.test(location);
+
+function localPath(location: string): string {
+  if (!location.startsWith("file://")) return location;
+  let p = decodeURIComponent(location.slice("file://".length));
+  if (/^\/[A-Za-z]:/.test(p)) p = p.slice(1);
+  return p;
+}
+
+function bust(url: string): string {
+  return `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
+}
+
+async function readBody(res: Response, cap: number, what: string): Promise<Uint8Array> {
+  const reader = res.body?.getReader();
+  if (!reader) return new Uint8Array(await res.arrayBuffer());
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value) continue;
+    total += value.length;
+    if (total > cap) {
+      await reader.cancel();
+      throw new TooLarge(what);
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.length;
+  }
+  return out;
+}
+
+async function getRemote(url: string, cap: number, what: string): Promise<Uint8Array> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { signal: abort.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
+    return await readBody(res, cap, what);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function getLocal(path: string, cap: number, what: string): Promise<Uint8Array> {
+  const bytes = await tjs.readFile(path);
+  if (bytes.length > cap) throw new TooLarge(what);
+  return bytes;
+}
+
+async function readPair(location: string, bustCache: boolean): Promise<Pair> {
+  const sigLocation = `${location}.sig`;
+  let bytes: Uint8Array;
+  let sig: Uint8Array;
+  if (isRemote(location)) {
+    const [a, b] = bustCache ? [bust(location), bust(sigLocation)] : [location, sigLocation];
+    bytes = await getRemote(a, MAX_INDEX_BYTES, "index");
+    sig = await getRemote(b, MAX_SIG_BYTES, "signature");
+  } else {
+    bytes = await getLocal(localPath(location), MAX_INDEX_BYTES, "index");
+    sig = await getLocal(localPath(sigLocation), MAX_SIG_BYTES, "signature");
+  }
+  return { bytes, sig: new TextDecoder().decode(sig) };
+}
+
+const signedPath = (cache: string): string => `${cache}/.index/signed`;
+
+type Cached = { readonly index: PackIndex } | { readonly bad: true } | undefined;
+
+/** The cached pair if it is there and verifies; `bad` when it is there and does not. */
+async function loadCache(cache: string, keys: readonly string[], allowLocal: boolean): Promise<Cached> {
+  let raw: Uint8Array;
+  try {
+    raw = await tjs.readFile(signedPath(cache));
+  } catch {
+    return undefined;
+  }
+  const nl = raw.indexOf(10);
+  if (nl < 0) return { bad: true };
+  const sig = new TextDecoder().decode(raw.subarray(0, nl));
+  const r = await verifyIndex(raw.subarray(nl + 1), sig, keys, { allowLocal });
+  return "index" in r ? { index: r.index } : { bad: true };
+}
+
+async function writeCache(cache: string, pair: Pair): Promise<void> {
+  const dir = `${cache}/.index`;
+  const tmp = `${signedPath(cache)}.${crypto.randomUUID()}.tmp`;
+  try {
+    await tjs.makeDir(dir, { recursive: true });
+    const head = new TextEncoder().encode(`${pair.sig.trim()}\n`);
+    const out = new Uint8Array(head.length + pair.bytes.length);
+    out.set(head, 0);
+    out.set(pair.bytes, head.length);
+    await tjs.writeFile(tmp, out);
+    await tjs.rename(tmp, signedPath(cache));
+  } catch {
+    try {
+      await tjs.remove(tmp);
+    } catch {
+      // nothing to clean up
+    }
+  }
+}
+
+const reasonOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+export async function fetchIndex(opts: IndexOptions = {}): Promise<FetchIndexResult> {
+  try {
+    return await fetchIndexUnguarded(opts);
+  } catch (e) {
+    return { refused: `the index could not be fetched (${reasonOf(e)})` };
+  }
+}
+
+async function fetchIndexUnguarded(opts: IndexOptions): Promise<FetchIndexResult> {
+  const keys = opts.keys ?? trustedKeys();
+  const location = opts.location ?? indexLocation();
+  const allowLocal = location !== DEFAULT_INDEX_URL;
+  if (keys.length === 0) {
+    const r = await verifyIndex(new Uint8Array(0), "", keys, { allowLocal });
+    return { refused: "refused" in r ? r.refused : "this RetroPlug trusts no index key" };
+  }
+  const host = packHostInfo();
+  if (!host || !host.cache) return { refused: "this host keeps no pack index" };
+
+  const cached = await loadCache(host.cache, keys, allowLocal);
+  const good = cached && "index" in cached ? cached.index : undefined;
+
+  const fallback = (why: string): FetchIndexResult => {
+    if (good) return { index: good, fetched: "cache", offline: why };
+    return { refused: why };
+  };
+
+  let pair: Pair | undefined;
+  let verdict: { index: PackIndex } | { refused: string } | undefined;
+  try {
+    pair = await readPair(location, false);
+    verdict = await verifyIndex(pair.bytes, pair.sig, keys, { allowLocal });
+    if ("refused" in verdict && isRemote(location)) {
+      pair = await readPair(location, true);
+      verdict = await verifyIndex(pair.bytes, pair.sig, keys, { allowLocal });
+    }
+  } catch (e) {
+    if (e instanceof TooLarge) {
+      return { refused: `the ${e.message} is larger than ${e.message === "index" ? "8 MiB" : "1 KiB"}` };
+    }
+    const why = `the index could not be fetched (${reasonOf(e)})`;
+    if (cached && "bad" in cached) return { refused: `${why}, and the cached copy's signature does not verify` };
+    return fallback(why);
+  }
+  if ("refused" in verdict) return fallback(verdict.refused);
+  if (good && verdict.index.sequence < good.sequence) {
+    return {
+      refused:
+        `the index's sequence ${verdict.index.sequence} is older than the ${good.sequence} this RetroPlug already ` +
+        "has, so it may be a stale copy",
+    };
+  }
+  await writeCache(host.cache, pair!);
+  return { index: verdict.index, fetched: "network" };
+}
+
+/** The verified cached index, or undefined with none; reads nothing from the network. */
+export async function readCachedIndex(opts: IndexOptions = {}): Promise<PackIndex | undefined> {
+  const keys = opts.keys ?? trustedKeys();
+  const location = opts.location ?? indexLocation();
+  const host = packHostInfo();
+  if (keys.length === 0 || !host || !host.cache) return undefined;
+  const cached = await loadCache(host.cache, keys, location !== DEFAULT_INDEX_URL);
+  return cached && "index" in cached ? cached.index : undefined;
+}
