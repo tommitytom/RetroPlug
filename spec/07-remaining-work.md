@@ -205,10 +205,17 @@ parity groups move, and the mixed groups are Game Boy groups) are built, and so 
 Mesen repo's `retroplug-mesen-test` or on the SDK's node rig, and `retroplug-part6-goldens-test` is the one Catch2
 binary here that runs a Mesen core until part 6, which deletes it with its rows; `retroplug-products-test` links Mesen
 for the product table and runs no core); and
-3c-1 (`templates/pack/` and `retroplug-cli pack new`, the contract declarations and `retroplug.requires`, the audio
-insert, the hosts' library-validation entitlement) is built; what is left of 3c is signing and notarizing the Mesen
-pack, which awaits the user's `MACOS_*` secrets on the Mesen repo (3c-2), and the pointer bump (3c-3). Open from 3c-1:
-the hosts' entitlement is proven only at the first release that carries it; an insert places on the mix alone, so a
+3c is built too ([its plan](../docs/downloadable-packs-part3c-plan.md): `templates/pack/` and `retroplug-cli pack
+new`, the contract declarations and `retroplug.requires`, the audio insert, the hosts' library-validation entitlement,
+and the Mesen repo naming its contracts in `retroplug.requires`, typechecking against the SDK and signing its macOS
+pack), so part 3 is built. Open from 3c: the Mesen pack's signing and notarizing is proven only once the user adds the
+six `MACOS_*` secrets to the Mesen repo (until then its macOS leg builds an unsigned pack and says so), and the
+hosts' entitlement only at the first release that carries it; a pack's own tests are not typechecked, since the
+`pack:<id>/*` modules a test imports have no declarations (Mesen's `test/` is left out of its typecheck), and inside
+RetroPlug's tree a submodule pack's typecheck resolves through the workspace links, so only an out-of-tree run (its own
+CI, the downstream job) holds it to the contracts; Mesen's `nes-capture-mix-drain` split-render drift case flaked once
+on Windows (the armed and plain mixes parted at sample 314; a rerun matched), which wants its cause found, not a
+looser check; an insert places on the mix alone, so a
 `valid` split or `perChannel` routing (which read streams) stays dry, and an insert per stream is not built; and the
 halves tool still ships as three files (`build-pack-halves.mjs`, `ts-options.js`, `depfile.js`), not one bundled `.mjs`.
 Open from 3a: a pack repo's SDK is a workflow

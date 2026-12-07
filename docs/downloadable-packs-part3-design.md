@@ -10,9 +10,10 @@ from. It is built in three milestones: 3a (the SDK, and Mesen building and testi
 Status: 3a is built ([its plan](downloadable-packs-part3a-plan.md)), and so is 3b, its C++ tier (3b-4) included: the
 Mesen-subject C++ cases live in the Mesen repo, and `retroplug-part6-goldens-test` is the one Catch2 binary here that
 runs a Mesen core until part 6 ([the plan](downloadable-packs-part3b-plan.md),
-[3b-4's](downloadable-packs-part3b4-plan.md)). 3c-1, RetroPlug's own half of 3c (the contract declarations and `retroplug.requires`, the audio insert, the template with `pack new`, the
-hosts' entitlement), is built ([the plan](downloadable-packs-part3c-plan.md)); the Mesen repo's signing and the pointer
-bump are not.
+[3b-4's](downloadable-packs-part3b4-plan.md)). 3c is built ([its plan](downloadable-packs-part3c-plan.md)): the
+contract declarations and `retroplug.requires`, the audio insert, the template with `pack new`, the hosts' entitlement,
+and the Mesen repo typechecking against the SDK and signing its macOS pack once the user's secrets are set. Part 3 is
+built.
 
 ## Where things stand (2026-12-05, after part 2)
 
