@@ -1,7 +1,7 @@
 // Fetching the signed pack index (docs/downloadable-packs-part4a-plan.md, "Decisions this plan makes"): the pair is
 // fetched, verified, checked against the cached copy's sequence (the rollback floor) and cached as one file written by
 // one rename. Nothing here rejects: every failure is a refusal or an offline fallback to the verified cache.
-import { NO_KEY_REFUSAL, verifyIndex } from "./indexTrust";
+import { DOES_NOT_VERIFY, NO_KEY_REFUSAL, verifyIndex } from "./indexTrust";
 import { trustedKeys } from "./indexKeys";
 import { packHostInfo } from "./packHostInfo";
 import type { PackIndex } from "./indexFormat";
@@ -37,12 +37,16 @@ export function indexLocation(): string {
   return (typeof tjs !== "undefined" ? tjs.env.RETROPLUG_PACK_INDEX : undefined) || DEFAULT_INDEX_URL;
 }
 
+/** A fetch failure whose message is already the whole reason (a body past its cap). */
 class TooLarge extends Error {}
 
 interface Pair {
   readonly bytes: Uint8Array;
   readonly sig: string;
 }
+
+type Verdict = { readonly index: PackIndex } | { readonly refused: string };
+type Attempt = { readonly pair: Pair; readonly verdict: Verdict } | { readonly failed: string };
 
 const isRemote = (location: string): boolean => /^https?:\/\//.test(location);
 
@@ -53,13 +57,29 @@ function localPath(location: string): string {
   return p;
 }
 
-function bust(url: string): string {
-  return `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
+/** The signature's location: `.sig` goes on the path, before any query or fragment. */
+function sigLocation(location: string): string {
+  const at = location.search(/[?#]/);
+  return at < 0 ? `${location}.sig` : `${location.slice(0, at)}.sig${location.slice(at)}`;
 }
+
+function bust(url: string): string {
+  const hash = url.indexOf("#");
+  const base = hash < 0 ? url : url.slice(0, hash);
+  const tail = hash < 0 ? "" : url.slice(hash);
+  return `${base}${base.includes("?") ? "&" : "?"}t=${Date.now()}${tail}`;
+}
+
+const tooLarge = (what: string): TooLarge =>
+  new TooLarge(what === "index" ? "the index is larger than 8 MiB" : "the signature is larger than 1 KiB");
 
 async function readBody(res: Response, cap: number, what: string): Promise<Uint8Array> {
   const reader = res.body?.getReader();
-  if (!reader) return new Uint8Array(await res.arrayBuffer());
+  if (!reader) {
+    const all = new Uint8Array(await res.arrayBuffer());
+    if (all.length > cap) throw tooLarge(what);
+    return all;
+  }
   const chunks: Uint8Array[] = [];
   let total = 0;
   for (;;) {
@@ -69,7 +89,7 @@ async function readBody(res: Response, cap: number, what: string): Promise<Uint8
     total += value.length;
     if (total > cap) {
       await reader.cancel();
-      throw new TooLarge(what);
+      throw tooLarge(what);
     }
     chunks.push(value);
   }
@@ -84,11 +104,21 @@ async function readBody(res: Response, cap: number, what: string): Promise<Uint8
 
 async function getRemote(url: string, cap: number, what: string): Promise<Uint8Array> {
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), FETCH_TIMEOUT_MS);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    abort.abort();
+  }, FETCH_TIMEOUT_MS);
   try {
     const res = await fetch(url, { signal: abort.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
+    if (!res.ok) {
+      abort.abort(); // stop the unread body from buffering
+      throw new Error(`HTTP ${res.status} from ${url}`);
+    }
     return await readBody(res, cap, what);
+  } catch (e) {
+    if (timedOut) throw new Error(`no answer within ${FETCH_TIMEOUT_MS / 1000} s from ${url}`);
+    throw e;
   } finally {
     clearTimeout(timer);
   }
@@ -96,23 +126,49 @@ async function getRemote(url: string, cap: number, what: string): Promise<Uint8A
 
 async function getLocal(path: string, cap: number, what: string): Promise<Uint8Array> {
   const bytes = await tjs.readFile(path);
-  if (bytes.length > cap) throw new TooLarge(what);
+  if (bytes.length > cap) throw tooLarge(what);
   return bytes;
 }
 
 async function readPair(location: string, bustCache: boolean): Promise<Pair> {
-  const sigLocation = `${location}.sig`;
+  const sigAt = sigLocation(location);
   let bytes: Uint8Array;
   let sig: Uint8Array;
   if (isRemote(location)) {
-    const [a, b] = bustCache ? [bust(location), bust(sigLocation)] : [location, sigLocation];
+    const [a, b] = bustCache ? [bust(location), bust(sigAt)] : [location, sigAt];
     bytes = await getRemote(a, MAX_INDEX_BYTES, "index");
     sig = await getRemote(b, MAX_SIG_BYTES, "signature");
   } else {
     bytes = await getLocal(localPath(location), MAX_INDEX_BYTES, "index");
-    sig = await getLocal(localPath(sigLocation), MAX_SIG_BYTES, "signature");
+    sig = await getLocal(localPath(sigAt), MAX_SIG_BYTES, "signature");
   }
-  return { bytes, sig: new TextDecoder().decode(sig) };
+  // A wrapped signature (GNU base64 wraps at 76) is one line in the cache, which splits at the first newline.
+  return { bytes, sig: new TextDecoder().decode(sig).replace(/\s+/g, "") };
+}
+
+const failureText = (e: unknown): string =>
+  e instanceof TooLarge ? e.message : `the index could not be fetched (${e instanceof Error ? e.message : String(e)})`;
+
+async function attempt(location: string, keys: readonly string[], allowLocal: boolean): Promise<Attempt> {
+  let pair: Pair;
+  let verdict: Verdict;
+  try {
+    pair = await readPair(location, false);
+    verdict = await verifyIndex(pair.bytes, pair.sig, keys, { allowLocal });
+  } catch (e) {
+    return { failed: failureText(e) };
+  }
+  // A pair from two publishes fails its signature, and one more fetch past the CDN may match; any other refusal
+  // (malformed, schema, key shape) would refuse again.
+  if ("refused" in verdict && verdict.refused === DOES_NOT_VERIFY && isRemote(location)) {
+    try {
+      const again = await readPair(location, true);
+      return { pair: again, verdict: await verifyIndex(again.bytes, again.sig, keys, { allowLocal }) };
+    } catch {
+      // keep the first verdict's reason
+    }
+  }
+  return { pair, verdict };
 }
 
 const signedPath = (cache: string): string => `${cache}/.index/signed`;
@@ -139,7 +195,7 @@ async function writeCache(cache: string, pair: Pair): Promise<void> {
   const tmp = `${signedPath(cache)}.${crypto.randomUUID()}.tmp`;
   try {
     await tjs.makeDir(dir, { recursive: true });
-    const head = new TextEncoder().encode(`${pair.sig.trim()}\n`);
+    const head = new TextEncoder().encode(`${pair.sig}\n`);
     const out = new Uint8Array(head.length + pair.bytes.length);
     out.set(head, 0);
     out.set(pair.bytes, head.length);
@@ -154,13 +210,11 @@ async function writeCache(cache: string, pair: Pair): Promise<void> {
   }
 }
 
-const reasonOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
-
 export async function fetchIndex(opts: IndexOptions = {}): Promise<FetchIndexResult> {
   try {
     return await fetchIndexUnguarded(opts);
   } catch (e) {
-    return { refused: `the index could not be fetched (${reasonOf(e)})` };
+    return { refused: failureText(e) };
   }
 }
 
@@ -175,28 +229,17 @@ async function fetchIndexUnguarded(opts: IndexOptions): Promise<FetchIndexResult
   const cached = await loadCache(host.cache, keys, allowLocal);
   const good = cached && "index" in cached ? cached.index : undefined;
 
+  // A failed fetch answers the verified cache, with the reason; with none it is the refusal, and a cache that is there
+  // but does not verify says so.
   const fallback = (why: string): FetchIndexResult => {
     if (good) return { index: good, fetched: "cache", offline: why };
+    if (cached) return { refused: `${why}, and the cached copy's signature does not verify` };
     return { refused: why };
   };
 
-  let pair: Pair | undefined;
-  let verdict: { index: PackIndex } | { refused: string } | undefined;
-  try {
-    pair = await readPair(location, false);
-    verdict = await verifyIndex(pair.bytes, pair.sig, keys, { allowLocal });
-    if ("refused" in verdict && isRemote(location)) {
-      pair = await readPair(location, true);
-      verdict = await verifyIndex(pair.bytes, pair.sig, keys, { allowLocal });
-    }
-  } catch (e) {
-    if (e instanceof TooLarge) {
-      return { refused: `the ${e.message} is larger than ${e.message === "index" ? "8 MiB" : "1 KiB"}` };
-    }
-    const why = `the index could not be fetched (${reasonOf(e)})`;
-    if (cached && "bad" in cached) return { refused: `${why}, and the cached copy's signature does not verify` };
-    return fallback(why);
-  }
+  const tried = await attempt(location, keys, allowLocal);
+  if ("failed" in tried) return fallback(tried.failed);
+  const { pair, verdict } = tried;
   if ("refused" in verdict) return fallback(verdict.refused);
   if (good && verdict.index.sequence < good.sequence) {
     return {
@@ -205,16 +248,20 @@ async function fetchIndexUnguarded(opts: IndexOptions): Promise<FetchIndexResult
         "has, so it may be a stale copy",
     };
   }
-  await writeCache(host.cache, pair!);
+  await writeCache(host.cache, pair);
   return { index: verdict.index, fetched: "network" };
 }
 
-/** The verified cached index, or undefined with none; reads nothing from the network. */
+/** The verified cached index, or undefined with none; reads nothing from the network and never rejects. */
 export async function readCachedIndex(opts: IndexOptions = {}): Promise<PackIndex | undefined> {
-  const keys = opts.keys ?? trustedKeys();
-  const location = opts.location ?? indexLocation();
-  const host = packHostInfo();
-  if (keys.length === 0 || !host || !host.cache) return undefined;
-  const cached = await loadCache(host.cache, keys, location !== DEFAULT_INDEX_URL);
-  return cached && "index" in cached ? cached.index : undefined;
+  try {
+    const keys = opts.keys ?? trustedKeys();
+    const location = opts.location ?? indexLocation();
+    const host = packHostInfo();
+    if (keys.length === 0 || !host || !host.cache) return undefined;
+    const cached = await loadCache(host.cache, keys, location !== DEFAULT_INDEX_URL);
+    return cached && "index" in cached ? cached.index : undefined;
+  } catch {
+    return undefined;
+  }
 }

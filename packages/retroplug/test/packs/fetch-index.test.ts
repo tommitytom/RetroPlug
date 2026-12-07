@@ -6,6 +6,7 @@ import { indexOf, scratchDir, serveFiles, signedIndex } from "./indexFixture";
 
 declare const tjs: {
   readFile(p: string): Promise<Uint8Array>;
+  readDir(p: string): Promise<AsyncIterable<{ name: string }>>;
   writeFile(p: string, d: Uint8Array | string): Promise<unknown>;
   makeDir(p: string, o?: { recursive?: boolean }): Promise<void>;
   serve(options: { port: number; listenIp: string; fetch(req: Request): Response | Promise<Response> }): {
@@ -56,6 +57,9 @@ test("a good index is fetched and cached as the signature line then the served b
       expect("index" in r && r.fetched).toBe("network");
       const cached = text(await tjs.readFile(`${dir}/cache/.index/signed`));
       expect(cached).toBe(`${s.sig}\n${text(s.bytes)}`);
+      const names: string[] = [];
+      for await (const e of await tjs.readDir(`${dir}/cache/.index`)) names.push(e.name);
+      expect(names).toEqual(["signed"]);
     });
   } finally {
     await srv.close();
@@ -140,10 +144,14 @@ test("a pair that never verifies falls back to the cache, or is refused with non
       expect(await fetchIndex({ location: loc, keys })).toEqual({ refused: "the index's signature does not verify" });
       files.set("/index.json.sig", enc(s.sig));
       expect("index" in (await fetchIndex({ location: loc, keys }))).toBe(true);
+      const before = await tjs.readFile(`${dir}/cache/.index/signed`);
+      const hitsBefore = srv.hits.get("/index.json") ?? 0;
       files.set("/index.json.sig", enc(other.sig));
       const r = await fetchIndex({ location: loc, keys });
       expect("index" in r && r.fetched).toBe("cache");
       expect("index" in r && r.offline).toBe("the index's signature does not verify");
+      expect((srv.hits.get("/index.json") ?? 0) - hitsBefore).toBe(2);
+      expect(text(await tjs.readFile(`${dir}/cache/.index/signed`))).toBe(text(before));
     });
   } finally {
     await srv.close();
@@ -183,25 +191,34 @@ test("with the server closed the verified cache answers; a cache edited by one b
   const s = await signedIndex(indexOf([pack()]));
   const srv = serveFiles(served(s));
   const loc = `${srv.base}/index.json`;
-  await withHost(dir, async () => {
-    const keys = [s.key];
-    expect("index" in (await fetchIndex({ location: loc, keys }))).toBe(true);
-    await srv.close();
-    const r = await fetchIndex({ location: loc, keys });
-    expect("index" in r && r.fetched).toBe("cache");
-    expect(("index" in r && r.offline ? r.offline.length : 0) > 0).toBe(true);
-    const path = `${dir}/cache/.index/signed`;
-    const raw = await tjs.readFile(path);
-    const edited = raw.slice();
-    edited[edited.length - 3] = edited[edited.length - 3] === 0x20 ? 0x21 : 0x20;
-    await tjs.writeFile(path, edited);
-    const bad = await fetchIndex({ location: loc, keys });
-    expect("refused" in bad).toBe(true);
-    const msg = "refused" in bad ? bad.refused : "";
-    expect(msg.startsWith("the index could not be fetched (")).toBe(true);
-    expect(msg.endsWith("), and the cached copy's signature does not verify")).toBe(true);
-    expect(await readCachedIndex({ location: loc, keys })).toBe(undefined);
-  });
+  let closed = false;
+  const closeOnce = async (): Promise<void> => {
+    if (!closed) await srv.close();
+    closed = true;
+  };
+  try {
+    await withHost(dir, async () => {
+      const keys = [s.key];
+      expect("index" in (await fetchIndex({ location: loc, keys }))).toBe(true);
+      await closeOnce();
+      const r = await fetchIndex({ location: loc, keys });
+      expect("index" in r && r.fetched).toBe("cache");
+      expect(("index" in r && r.offline ? r.offline.length : 0) > 0).toBe(true);
+      const path = `${dir}/cache/.index/signed`;
+      const raw = await tjs.readFile(path);
+      const edited = raw.slice();
+      edited[edited.length - 3] = edited[edited.length - 3] === 0x20 ? 0x21 : 0x20;
+      await tjs.writeFile(path, edited);
+      const bad = await fetchIndex({ location: loc, keys });
+      expect("refused" in bad).toBe(true);
+      const msg = "refused" in bad ? bad.refused : "";
+      expect(msg.startsWith("the index could not be fetched (")).toBe(true);
+      expect(msg.endsWith("), and the cached copy's signature does not verify")).toBe(true);
+      expect(await readCachedIndex({ location: loc, keys })).toBe(undefined);
+    });
+  } finally {
+    await closeOnce();
+  }
 });
 
 test("an index larger than 8 MiB is refused", async () => {
@@ -290,4 +307,147 @@ test("a host with no __rp_packHost, or no cache root, keeps no index", async () 
 
 test("indexLocation is the published index when nothing is set", () => {
   expect(indexLocation()).toBe(DEFAULT_INDEX_URL);
+});
+
+test("a signature wrapped at 76 columns verifies and is cached readably", async () => {
+  const dir = await scratchDir("fetch-index");
+  const s = await signedIndex(indexOf([pack()]));
+  const wrapped = s.sig.replace(/(.{76})/g, "$1\n") + "\n";
+  expect(wrapped.trim().includes("\n")).toBe(true);
+  const srv = serveFiles(
+    new Map<string, Uint8Array | number>([["/index.json", s.bytes], ["/index.json.sig", enc(wrapped)]]),
+  );
+  const loc = `${srv.base}/index.json`;
+  let closed = false;
+  try {
+    await withHost(dir, async () => {
+      const r = await fetchIndex({ location: loc, keys: [s.key] });
+      expect("index" in r && r.fetched).toBe("network");
+      await srv.close();
+      closed = true;
+      const again = await fetchIndex({ location: loc, keys: [s.key] });
+      expect("index" in again && again.fetched).toBe("cache");
+    });
+  } finally {
+    if (!closed) await srv.close();
+  }
+});
+
+test("an oversized index or signature answers the verified cache, or is refused with none", async () => {
+  const dir = await scratchDir("fetch-index");
+  const s = await signedIndex(indexOf([pack()]));
+  const files = served(s);
+  const srv = serveFiles(files);
+  const loc = `${srv.base}/index.json`;
+  try {
+    await withHost(dir, async () => {
+      const keys = [s.key];
+      files.set("/index.json.sig", enc("A".repeat(1025)));
+      expect(await fetchIndex({ location: loc, keys })).toEqual({ refused: "the signature is larger than 1 KiB" });
+      files.set("/index.json.sig", enc(s.sig));
+      expect("index" in (await fetchIndex({ location: loc, keys }))).toBe(true);
+      files.set("/index.json.sig", enc("A".repeat(1025)));
+      const a = await fetchIndex({ location: loc, keys });
+      expect("index" in a && a.fetched).toBe("cache");
+      expect("index" in a && a.offline).toBe("the signature is larger than 1 KiB");
+      files.set("/index.json.sig", enc(s.sig));
+      files.set("/index.json", new Uint8Array(8 * 1024 * 1024 + 1));
+      const b = await fetchIndex({ location: loc, keys });
+      expect("index" in b && b.fetched).toBe("cache");
+      expect("index" in b && b.offline).toBe("the index is larger than 8 MiB");
+    });
+  } finally {
+    await srv.close();
+  }
+});
+
+test("the signature sits beside the path of a location with a query, and the retry adds t= to both", async () => {
+  const dir = await scratchDir("fetch-index");
+  const s = await signedIndex(indexOf([pack()]));
+  const other = await signedIndex(indexOf([pack("other")]));
+  const seen: string[] = [];
+  let sigHits = 0;
+  const server = tjs.serve({
+    port: 0,
+    listenIp: "127.0.0.1",
+    fetch: (req: Request): Response => {
+      const path = req.url.replace(/^[a-z]+:\/\/[^/]*/, "");
+      seen.push(path);
+      if (path.startsWith("/index.json.sig")) {
+        return new Response(++sigHits === 1 ? other.sig : s.sig, { status: 200 });
+      }
+      if (path.startsWith("/index.json")) return new Response(s.bytes, { status: 200 });
+      return new Response("no", { status: 404 });
+    },
+  });
+  try {
+    await withHost(dir, async () => {
+      const r = await fetchIndex({ location: `http://127.0.0.1:${server.port}/index.json?v=1`, keys: [s.key] });
+      expect("index" in r && r.fetched).toBe("network");
+      expect(seen.slice(0, 2)).toEqual(["/index.json?v=1", "/index.json.sig?v=1"]);
+      expect(/^\/index\.json\?v=1&t=\d+$/.test(seen[2])).toBe(true);
+      expect(/^\/index\.json\.sig\?v=1&t=\d+$/.test(seen[3])).toBe(true);
+    });
+  } finally {
+    await server.close();
+  }
+});
+
+test("only a signature failure is retried; a validly signed malformed index is fetched once", async () => {
+  const dir = await scratchDir("fetch-index");
+  const s = await signedIndex({ schema: 2, sequence: 1, packs: [] });
+  const srv = serveFiles(served(s));
+  try {
+    await withHost(dir, async () => {
+      const r = await fetchIndex({ location: `${srv.base}/index.json`, keys: [s.key] });
+      expect("refused" in r).toBe(true);
+      expect(srv.hits.get("/index.json")).toBe(1);
+      expect(srv.hits.get("/index.json.sig")).toBe(1);
+    });
+  } finally {
+    await srv.close();
+  }
+});
+
+test("a tampered cache at a higher sequence is no rollback floor", async () => {
+  const dir = await scratchDir("fetch-index");
+  const high = await signedIndex(indexOf([pack()], 9));
+  const low = await signedIndex(indexOf([pack()], 4));
+  const srv = serveFiles(served(low));
+  try {
+    await withHost(dir, async () => {
+      await tjs.makeDir(`${dir}/cache/.index`, { recursive: true });
+      // A higher sequence under a signature that does not belong to it.
+      await tjs.writeFile(`${dir}/cache/.index/signed`, `${low.sig}\n${text(high.bytes)}`);
+      const r = await fetchIndex({ location: `${srv.base}/index.json`, keys: [low.key] });
+      expect("index" in r && r.fetched).toBe("network");
+      expect("index" in r && r.index.sequence).toBe(4);
+    });
+  } finally {
+    await srv.close();
+  }
+});
+
+test("a lower index is refused against a verified 5 and the cache bytes are unchanged", async () => {
+  const dir = await scratchDir("fetch-index");
+  const five = await signedIndex(indexOf([pack()], 5));
+  const three = await signedIndex(indexOf([pack()], 3));
+  const files = served(five);
+  const srv = serveFiles(files);
+  const loc = `${srv.base}/index.json`;
+  try {
+    await withHost(dir, async () => {
+      const keys = [five.key];
+      expect("index" in (await fetchIndex({ location: loc, keys }))).toBe(true);
+      const before = text(await tjs.readFile(`${dir}/cache/.index/signed`));
+      files.set("/index.json", three.bytes);
+      files.set("/index.json.sig", enc(await five.sign(three.bytes)));
+      expect(await fetchIndex({ location: loc, keys })).toEqual({
+        refused: "the index's sequence 3 is older than the 5 this RetroPlug already has, so it may be a stale copy",
+      });
+      expect(text(await tjs.readFile(`${dir}/cache/.index/signed`))).toBe(before);
+    });
+  } finally {
+    await srv.close();
+  }
 });
