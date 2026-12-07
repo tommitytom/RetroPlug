@@ -1,7 +1,8 @@
 // The audio inserts, as a live registry (docs/downloadable-packs-part3c-plan.md): the role kinds a pack declares an
 // audio node for, which buildGraph places after the system's mix. A pack's `inserts` member commits at its load beside
 // its protocol half (src/packs/insertHalf.ts); the ports and params were held to the node's native descriptor there.
-// Here the table's own rule: one owner per kind, and a kind is never also a protocol role (one node per sys-<id>/<kind>).
+// Here the table's own rule: one owner per kind, and a kind is never also a protocol role (one node per
+// sys-<id>/<kind>).
 import { Registry } from "./registry";
 import { roleNodesRegistry } from "./protocolRegistries";
 
