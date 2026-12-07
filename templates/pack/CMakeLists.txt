@@ -8,9 +8,6 @@ endif()
 
 project(retroplug-__ID__ LANGUAGES C CXX)
 
-# The compiler this build uses, for tools/ci.sh's check against the SDK's.
-file(WRITE "${CMAKE_BINARY_DIR}/compiler.txt" "${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
-
 find_package(RetroPlugSDK REQUIRED CONFIG)
 # native/CMakeLists.txt: the retroplug-__ID__ library, retroplug-__ID__-test and retroplug-__ID__-pack (with its
 # -archive), staged at build/packs/__ID__/<version>/.

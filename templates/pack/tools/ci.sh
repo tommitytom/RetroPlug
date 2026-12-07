@@ -27,13 +27,15 @@ version="$(json "$here/pack.json" version)"
 
 # The typecheck: the SDK's tsconfig extended over this repo's TypeScript, written into the build folder so nothing of
 # it is tracked (the tracked tsconfig.json is for editors) and run with the TypeScript the SDK installed.
-[ -f "$sdk/node_modules/typescript/bin/tsc" ] || { echo "ci: $sdk has no TypeScript (run tools/fetch-sdk.sh)" >&2; exit 2; }
-cat > "$build/tsconfig.json" <<JSON
-{
-  "extends": "$sdk/types/tsconfig.json",
-  "include": ["$here/ts", "$here/test/cli"]
-}
-JSON
+if [ ! -f "$sdk/node_modules/typescript/bin/tsc" ]; then
+	echo "ci: $sdk has no TypeScript (run tools/fetch-sdk.sh)" >&2
+	exit 2
+fi
+# Written by node, which gets the paths in the platform's own form (Git bash's /d/a/... is not one on Windows) and
+# escapes them for JSON.
+node -e 'const [f, s, h] = process.argv.slice(1), p = require("path");
+require("fs").writeFileSync(f, JSON.stringify({ extends: p.join(s, "types/tsconfig.json"),
+  include: [p.join(h, "ts"), p.join(h, "test/cli")] }, null, 2));' "$build/tsconfig.json" "$sdk" "$here"
 node "$sdk/node_modules/typescript/bin/tsc" -p "$build/tsconfig.json"
 echo "ci: typecheck passed"
 

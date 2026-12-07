@@ -22,7 +22,8 @@ You need CMake 3.27+, Ninja, a C++20 compiler (the MSVC environment on Windows),
     tools/fetch-sdk.sh .retroplug-sdk       # the SDK sdk.json pins, from RetroPlug's CI artifacts
     tools/ci.sh .retroplug-sdk build-ci     # typecheck, build, Catch2, the CLI tests, then the .rppack
 
-Without `gh` access, build RetroPlug's `retroplug-sdk` target and point `RETROPLUG_SDK_ARCHIVE` at its
+The SDK artifacts last 90 days: when the fetch finds no run, bump `sdk.json`'s `commit` to a newer green RetroPlug
+build.yml run. Without `gh` access, build RetroPlug's `retroplug-sdk` target and point `RETROPLUG_SDK_ARCHIVE` at its
 `build/sdk/retroplug-sdk-<platform>.tar.gz`. The pack is `build-ci/packs/<id>-<version>.rppack`.
 
 To check types in an editor, run `tools/fetch-sdk.sh` first: `tsconfig.json` extends the SDK's. `tools/ci.sh` writes
@@ -42,6 +43,11 @@ A pack's native module is signed with a Developer ID and notarized so a Mac load
 workflow's macOS leg does so when the repository holds these secrets (the names RetroPlug's release workflow uses):
 `MACOS_CERTIFICATE` (a base64 .p12), `MACOS_CERTIFICATE_PWD`, `MACOS_SIGN_IDENTITY`, `MACOS_NOTARY_APPLE_ID`,
 `MACOS_NOTARY_PASSWORD` and `MACOS_NOTARY_TEAM_ID`. Without them the leg builds unsigned and says so.
+
+## Publish it
+
+Edit `pack.json`'s `source` (a placeholder URL) to where the pack lives. Each CI leg uploads `__ID__-pack-<platform>`,
+one `.rppack` per platform, which is what a release attaches.
 
 ## Licence
 
