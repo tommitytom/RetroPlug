@@ -1,10 +1,10 @@
 import { test, expect } from "@retroplug/testing";
-import { serveFiles } from "./indexFixture";
+import { serveFiles, type ServedFile } from "./indexFixture";
 
 test("serveFiles streams chunks without a Content-Length, and states one when given", async () => {
   const a = new Uint8Array([1, 2, 3]);
   const b = new Uint8Array([4, 5]);
-  const srv = serveFiles(new Map([
+  const srv = serveFiles(new Map<string, ServedFile>([
     ["/stream", { chunks: [a, b] }],
     ["/stated", { chunks: [a, b], length: 5 }],
     ["/gone", 204],
