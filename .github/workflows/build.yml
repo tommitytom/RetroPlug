@@ -631,3 +631,17 @@ jobs:
         run: |
           packages/mesen/tools/fetch-sdk.sh "$RUNNER_TEMP/retroplug-sdk" linux-x64
           packages/mesen/tools/ci.sh "$RUNNER_TEMP/retroplug-sdk" "$RUNNER_TEMP/mesen-build"
+
+      # The job also proves the pack template: the SDK's own CLI scaffolds it, the scaffold records this run's commit,
+      # and its own tools/ci.sh builds and tests it against the same SDK (docs/downloadable-packs-part3c-plan.md).
+      - name: The pack template, scaffolded from this run's SDK
+        run: |
+          "$RUNNER_TEMP/retroplug-sdk/bin/retroplug-cli" pack new example "$RUNNER_TEMP/example"
+          sdk_commit="$(node -e 'console.log(require(process.argv[1]).commit)' "$RUNNER_TEMP/example/sdk.json")"
+          if [ "$sdk_commit" != "${{ github.sha }}" ]; then
+            echo "the scaffold's sdk.json names $sdk_commit, this run is ${{ github.sha }}" >&2
+            exit 1
+          fi
+
+      - name: The pack template, built and tested against this run's SDK
+        run: '"$RUNNER_TEMP/example/tools/ci.sh" "$RUNNER_TEMP/retroplug-sdk" "$RUNNER_TEMP/example-build"'
