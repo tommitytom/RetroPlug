@@ -27,6 +27,7 @@ import {
   type NativeRefusal,
 } from "./refusals";
 import { protocolAdditions } from "./protocolHalf";
+import { insertAdditions } from "./insertHalf";
 import { kindAdditions, kindsAdded, packKindItems, type PackKindItems } from "./kindsHalf";
 
 /** A half's default export as the additions a commit takes; throws when the export is not the half's shape. */
@@ -280,7 +281,12 @@ interface Staged {
   readonly additions: Addition<any>[];
   /** The platforms its own consoles half declares. */
   readonly own: ReadonlySet<string>;
+  /** Whether its additions carry the pack's audio inserts. */
+  readonly inserts: boolean;
 }
+
+/** The packs whose audio inserts this module set committed: the inserts are data, no half names them. */
+const insertsLoaded = new Set<string>();
 
 // Calls run one at a time: two overlapping loads would each stage the same pack and commit it twice.
 let chain: Promise<void> = Promise.resolve();
@@ -321,7 +327,9 @@ async function loadUnguarded(host: PackHost, builders: Partial<Record<HalfKind, 
       const at = todo.indexOf("kinds");
       if (!todo.includes("app") && at >= 0) todo.splice(at, 1);
     }
-    if (!todo.length) continue;
+    // The inserts commit where the protocol tables do: a context that loads no protocol half places none.
+    const withInserts = pack.inserts !== undefined && builders.protocol !== undefined && !insertsLoaded.has(pack.id);
+    if (!todo.length && !withInserts) continue;
     try {
       const exported = new Map<HalfKind, unknown>();
       for (const kind of todo) {
@@ -342,7 +350,8 @@ async function loadUnguarded(host: PackHost, builders: Partial<Record<HalfKind, 
         if (todo.includes("kinds")) additions.push(...kindAdditions(pack.id, kindItems));
         else kindItems = [];
       }
-      staged.push({ pack, kinds: todo, kindItems, additions, own: ownPlatforms(exported) });
+      if (withInserts) additions.push(...insertAdditions(pack.id, pack.inserts));
+      staged.push({ pack, kinds: todo, kindItems, additions, own: ownPlatforms(exported), inserts: withInserts });
       for (const id of pack.provides.platforms) platforms.add(id);
     } catch (e) {
       refuse(host, pack.id, message(e), e instanceof BudgetError);
@@ -353,6 +362,7 @@ async function loadUnguarded(host: PackHost, builders: Partial<Record<HalfKind, 
     const halves = loaded.get(s.pack.id) ?? new Set<HalfKind>();
     for (const kind of s.kinds) halves.add(kind);
     loaded.set(s.pack.id, halves);
+    if (s.inserts) insertsLoaded.add(s.pack.id);
     // A loaded pack's native and TS refusals no longer count: they are another folder's or an earlier attempt's.
     noteLoadedPack(s.pack.id);
     kindsAdded(s.pack.id, s.kindItems);

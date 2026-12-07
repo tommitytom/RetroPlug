@@ -21,6 +21,17 @@ export interface PackProtocol {
   readonly descriptors: Readonly<Record<string, TypeDescriptor>>;
 }
 
+/** A pack's `inserts` member as the host lists it: each role kind's node, ports, enable field and params, with the
+ *  node's native descriptor at default settings (docs/downloadable-packs-part3c-plan.md). */
+export type PackInserts = Readonly<Record<string, {
+  readonly node: string;
+  readonly input: string;
+  readonly output: string;
+  readonly enable?: string;
+  readonly params: readonly string[];
+  readonly descriptor: TypeDescriptor | null;
+}>>;
+
 /** A pack as its pack.json declares it: what the loader holds its halves to. */
 export interface PackInfo {
   readonly id: string;
@@ -34,6 +45,8 @@ export interface PackInfo {
   readonly requires: { readonly packs: readonly string[]; readonly platforms: readonly string[] };
   /** The protocol half's data, when `halves` names it. */
   readonly protocol?: PackProtocol;
+  /** The audio inserts, when the pack declares any: data like the protocol half, committed beside it. */
+  readonly inserts?: PackInserts;
   /** pack.json's kinds member: each kind's items with their data, as written (docs/downloadable-packs-m2f-plan.md). The
    *  kinds half itself is global code every Engine's built-in pack runs; the loader commits this data and the app
    *  half's items. */
