@@ -54,8 +54,9 @@ export interface FileServer {
 
 /** What a path answers: bytes (200), a status number (a body of "status", except 204 and 304, which carry none) or
  *  chunks. Without `length` the chunks are streamed and no Content-Length is sent. With it they are sent as one body
- *  carrying that Content-Length, which may lie, for a size check: above the body's size the client waits until the
- *  server closes or its own timeout, below it the body is truncated. */
+ *  carrying that Content-Length, which may lie, for a size check: above the body's size the stream closes early and
+ *  the client's fetch fails at once ("Network request failed"; it does not wait), below it the body is truncated. A
+ *  stall needs a server of the test's own, whose body stream never resolves its pull. */
 export type ServedFile = Uint8Array | number | { readonly chunks: readonly Uint8Array[]; readonly length?: number };
 
 /** A server on 127.0.0.1 answering a mapped path as above and anything else with 404. Keys are decoded paths
