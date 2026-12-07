@@ -42,8 +42,19 @@ struct KindsSpec {
     std::string                                     kindsJson;  // the member as canonical JSON, read by the TS loader
 };
 
+// One audio insert (docs/downloadable-packs-part3c-plan.md): a role kind's effect node, which the pack's native half
+// registers. The TS loader checks its ports against the node's descriptor and places it between a system's mix and
+// wherever the mix went; this host holds the membership.
+struct InsertSpec {
+    std::string              node;    // the node type, one of provides.nodeTypes
+    std::string              input;   // its stereo audio input port
+    std::string              output;  // its stereo audio output port
+    std::string              enable;  // the role config field that turns it on; empty: on whenever the role is present
+    std::vector<std::string> params;  // role config fields that are the node's params
+};
+
 struct PackManifest {
-    std::string   id;        // a plain id: lowercase letters, digits and '-', starting with a letter
+    std::string   id;       // a plain id: lowercase letters, digits and '-', starting with a letter
     std::string   name;      // what Settings > Packs shows
     std::string   version;   // MAJOR.MINOR.PATCH, the name of its folder under packs/<id>/
     std::uint32_t apiLevel = 0;
@@ -64,6 +75,9 @@ struct PackManifest {
     std::optional<ProtocolSpec> protocol;
     // The kinds half's items: present exactly when halves names a kinds half.
     std::optional<KindsSpec> kinds;
+    // The audio inserts by role kind: each kind in provides.roles and in no protocol.roles, each node in
+    // provides.nodeTypes. Empty for a pack with none.
+    std::map<std::string, InsertSpec> inserts;
     // The native half's library stem, or empty for a pack with no native half.
     std::string nativeHalf() const;
 };

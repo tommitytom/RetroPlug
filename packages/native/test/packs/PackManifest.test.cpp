@@ -408,3 +408,76 @@ TEST_CASE("a node type is one half's", "[packs-manifest]") {
     CHECK_FALSE(parsePackManifest(json, &why, RP_API_LEVEL));
     CHECK(why == "pack.json: protocol.nodes names rp.pp.echo, which script.nodeTypes names too");
 }
+
+namespace {
+
+// A manifest providing the node types rp.in.fx and rp.in.echo and the roles fx and other, with a native half, the
+// `inserts` member given (none for an empty one), and an optional protocol member placing fx as rp.in.echo.
+std::string insertsManifest(const std::string& inserts, bool protocolRole = false, bool nativeHalf = true) {
+    std::string m = R"({"id":"in","name":"I","version":"1.0.0","apiLevel":)" + std::to_string(RP_API_LEVEL) +
+                    R"(,"license":"MIT","source":"s","provides":{"platforms":[],"nodeTypes":["rp.in.fx","rp.in.echo"],)"
+                    R"("roles":["fx","other"]},"halves":{)";
+    m += nativeHalf ? R"("native":"rp-in")" : "";
+    if (protocolRole) m += std::string(nativeHalf ? "," : "") + R"("protocol":"js/protocol.js")";
+    m += "}";
+    if (protocolRole) m += R"(,"protocol":{"nodes":[{"type":"rp.in.echo"}],"roles":{"fx":"rp.in.echo"}})";
+    if (!inserts.empty()) m += R"(,"inserts":)" + inserts;
+    return m + "}";
+}
+
+}  // namespace
+
+TEST_CASE("pack.json's inserts member: a role kind's native effect node, held to provides", "[packs-manifest]") {
+    const std::string good = R"({"fx":{"node":"rp.in.fx","input":"in","output":"out","enable":"on","params":["freq"]}})";
+    std::string       why;
+    const auto        m = parsePackManifest(insertsManifest(good), &why, RP_API_LEVEL);
+    INFO(why);
+    REQUIRE(m);
+    REQUIRE(m->inserts.size() == 1);
+    const InsertSpec& spec = m->inserts.at("fx");
+    CHECK(spec.node == "rp.in.fx");
+    CHECK(spec.input == "in");
+    CHECK(spec.output == "out");
+    CHECK(spec.enable == "on");
+    CHECK(spec.params == std::vector<std::string>{"freq"});
+
+    // enable and params are optional; a pack with no inserts has none.
+    const auto bare = parsePackManifest(
+        insertsManifest(R"({"fx":{"node":"rp.in.fx","input":"in","output":"out"}})"), &why, RP_API_LEVEL);
+    REQUIRE(bare);
+    CHECK(bare->inserts.at("fx").enable.empty());
+    CHECK(bare->inserts.at("fx").params.empty());
+    const auto none = parsePackManifest(insertsManifest(""), &why, RP_API_LEVEL);
+    REQUIRE(none);
+    CHECK(none->inserts.empty());
+
+    const auto refused = [](const std::string& json, const std::string& reason) {
+        std::string w;
+        CHECK_FALSE(parsePackManifest(json, &w, RP_API_LEVEL));
+        CHECK(w == "pack.json: " + reason);
+    };
+    const auto one = [](const std::string& body, const std::string& kind = "fx") {
+        return R"({")" + kind + R"(":{)" + body + "}}";
+    };
+    const std::string ports = R"("input":"in","output":"out")";
+    refused(insertsManifest("{}"), "inserts names no kind: leave the member out for a pack with none");
+    refused(insertsManifest(one(R"("node":"rp.in.fx",)" + ports, "gone")),
+            "inserts names gone, which provides.roles does not declare");
+    refused(insertsManifest(one(R"("node":"rp.in.other",)" + ports)),
+            "inserts.fx names node rp.in.other, which provides.nodeTypes does not declare");
+    refused(insertsManifest(one(R"("node":"rp.in.fx",)" + ports), false, false),
+            "inserts is set, and halves names no native half: an insert is a node the native half registers");
+    refused(insertsManifest(one(R"("node":"rp.in.echo",)" + ports), true),
+            "inserts names fx, which protocol.roles places too: a role kind is one node");
+    refused(insertsManifest(one(R"("input":"in","output":"out")")), R"(inserts.fx has no "node")");
+    refused(insertsManifest(one(R"("node":"rp.in.fx","output":"out")")), R"(inserts.fx has no "input")");
+    refused(insertsManifest(one(R"("node":"rp.in.fx","input":"in")")), R"(inserts.fx has no "output")");
+    refused(insertsManifest(one(R"("node":"rp.in.fx",)" + ports + R"(,"mix":"x")")),
+            "inserts.fx holds \"mix\", which is no member of it");
+    refused(insertsManifest(one(R"("node":"rp.in.fx",)" + ports + R"(,"enable":"")")),
+            "inserts.fx.enable is empty: name a role config field, or leave it out");
+    refused(insertsManifest(one(R"("node":"rp.in.fx",)" + ports + R"(,"params":[""])")),
+            "inserts.fx.params holds an empty name");
+    refused(insertsManifest(one(R"("node":"rp.in.fx",)" + ports + R"(,"params":[1])")),
+            "inserts.fx is not an insert: node, input and output are strings, params a list of strings");
+}

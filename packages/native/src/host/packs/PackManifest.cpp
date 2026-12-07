@@ -23,7 +23,9 @@ namespace detail::manifest {
 
 // The manifest as JSON spells it. Optional members are checked below, so a missing one is reported by name rather
 // than as reflect-cpp's generic message. Unknown top-level members are ignored: a member added at the same API level
-// is additive by definition, and an older host of that level still loads the pack whole.
+// is additive by definition, and an older host of that level still loads the pack whole. A member whose absence would
+// leave a pack's feature dead on an older host (the inserts) is not additive, and bumps the level, which that host
+// refuses whole by the gate above this parse.
 //
 // `requires` and `provides` are closed: a member they do not know (a misspelt "pack" for "packs") would otherwise parse
 // as an empty list and drop a dependency without a word, so `extra` catches it and the parse refuses it by name.
@@ -67,6 +69,15 @@ struct RawProtocol {
     std::optional<std::map<std::string, std::string>> roles;
     rfl::ExtraFields<rfl::Generic>                    extra;
 };
+// One insert, closed as the members above are.
+struct RawInsert {
+    std::optional<std::string>              node;
+    std::optional<std::string>              input;
+    std::optional<std::string>              output;
+    std::optional<std::string>              enable;
+    std::optional<std::vector<std::string>> params;
+    rfl::ExtraFields<rfl::Generic>          extra;
+};
 struct RawManifest {
     std::optional<std::string>                                id;
     std::optional<std::string>                                name;
@@ -80,6 +91,7 @@ struct RawManifest {
     std::optional<RawScript>                                  script;
     std::optional<RawProtocol>                                protocol;
     std::optional<std::map<std::string, std::vector<rfl::Generic>>> kinds;
+    std::optional<std::map<std::string, rfl::Generic>>              inserts;
 };
 
 }  // namespace detail::manifest
@@ -665,6 +677,69 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
     } else if (kindsHalf) {
         refuse(why, "halves.kinds needs the kinds member (each kind's items)");
         return std::nullopt;
+    }
+    if (const auto& ins = raw->inserts) {
+        if (ins->empty()) {
+            refuse(why, "inserts names no kind: leave the member out for a pack with none");
+            return std::nullopt;
+        }
+        if (m.nativeHalf().empty()) {
+            refuse(why, "inserts is set, and halves names no native half: an insert is a node the native half registers");
+            return std::nullopt;
+        }
+        for (const auto& [kind, generic] : *ins) {
+            const std::string at = "inserts." + echoed(kind);
+            if (std::find(m.providesRoles.begin(), m.providesRoles.end(), kind) == m.providesRoles.end()) {
+                refuse(why, "inserts names " + echoed(kind) + ", which provides.roles does not declare");
+                return std::nullopt;
+            }
+            if (m.protocol && m.protocol->roles.count(kind) > 0) {
+                refuse(why, "inserts names " + echoed(kind) + ", which protocol.roles places too: a role kind is one node");
+                return std::nullopt;
+            }
+            const auto item = rfl::from_generic<RawInsert>(generic);
+            if (!item) {
+                refuse(why, at + " is not an insert: node, input and output are strings, params a list of strings");
+                return std::nullopt;
+            }
+            if (!item->extra.empty()) {
+                refuse(why, at + " holds \"" + echoed(item->extra.begin()->first) + "\", which is no member of it");
+                return std::nullopt;
+            }
+            const auto missing = [&](const std::optional<std::string>& value, const char* name) {
+                if (value && !value->empty()) return false;
+                refuse(why, at + " has no \"" + name + "\"");
+                return true;
+            };
+            if (missing(item->node, "node") || missing(item->input, "input") || missing(item->output, "output"))
+                return std::nullopt;
+            if (item->enable && item->enable->empty()) {
+                refuse(why, at + ".enable is empty: name a role config field, or leave it out");
+                return std::nullopt;
+            }
+            const std::string& node = *item->node;
+            if (std::find(m.providesNodeTypes.begin(), m.providesNodeTypes.end(), node) == m.providesNodeTypes.end()) {
+                refuse(why, at + " names node " + echoed(node) + ", which provides.nodeTypes does not declare");
+                return std::nullopt;
+            }
+            if ((m.script && std::find(m.script->nodeTypes.begin(), m.script->nodeTypes.end(), node) !=
+                                 m.script->nodeTypes.end()) ||
+                (m.protocol && std::find(m.protocol->nodeTypes.begin(), m.protocol->nodeTypes.end(), node) !=
+                                   m.protocol->nodeTypes.end())) {
+                refuse(why, at + " names node " + echoed(node) + ", which a script or protocol half defines: an insert " +
+                                "is a native node");
+                return std::nullopt;
+            }
+            InsertSpec spec{node, *item->input, *item->output, item->enable.value_or(""), {}};
+            for (const auto& p : item->params.value_or(std::vector<std::string>{})) {
+                if (p.empty()) {
+                    refuse(why, at + ".params holds an empty name");
+                    return std::nullopt;
+                }
+                spec.params.push_back(p);
+            }
+            m.inserts.emplace(kind, std::move(spec));
+        }
     }
     if (m.halves.empty()) {
         refuse(why, "halves names no half: the pack would load nothing");

@@ -581,3 +581,49 @@ test("a half importing the CLI's UI contracts (@retroplug/ui/format) builds, the
   expect(contracts.includes("@retroplug/ui/format")).toBe(true);
   expect(/^import[^"']*["']@retroplug\/ui\/format["']/m.test(ui)).toBe(true);
 });
+
+test("a package's retroplug.inserts is copied into the stamped pack.json, and a malformed one is refused", async () => {
+  const script = [
+    'const fs = require("fs"), os = require("os"), path = require("path"), url = require("url");',
+    'const repo = path.resolve(process.cwd(), "../..");',
+    'const work = fs.mkdtempSync(path.join(os.tmpdir(), "rp-pack-inserts-"));',
+    'const pkg = path.join(work, "pkg");',
+    'fs.mkdirSync(pkg, { recursive: true });',
+    'const template = path.join(work, "pack.json");',
+    'fs.writeFileSync(template, JSON.stringify({ id: "ins", name: "i", version: "1.0.0", apiLevel: 0, license: "x",',
+    '  source: "x", requires: { packs: [], platforms: [] }, provides: { platforms: [], nodeTypes: ["rp.ins.fx"],',
+    '  roles: ["fx"] }, halves: { native: "rp-ins" }, inserts: { stale: { node: "gone" } } }));',
+    'const good = { node: "rp.ins.fx", input: "in", output: "out", enable: "on", params: ["freq"] };',
+    'const cases = { good, extra: { ...good, mix: "x" }, noInput: { node: "rp.ins.fx", output: "out" },',
+    '  noOutput: { node: "rp.ins.fx", input: "in" }, noNode: { input: "in", output: "out" },',
+    '  badParams: { ...good, params: [1] }, badEnable: { ...good, enable: 3 } };',
+    'import(url.pathToFileURL(path.join(repo, "tools/build-pack-halves.mjs")).href).then(async (m) => {',
+    '  const out = {};',
+    '  for (const [name, insert] of Object.entries(cases)) {',
+    '    fs.writeFileSync(path.join(pkg, "package.json"), JSON.stringify({ name: "ins", private: true,',
+    '      retroplug: { inserts: { fx: insert } } }));',
+    '    try { const p = await m.buildPackHalves({ packageDir: pkg, outDir: path.join(work, name), template });',
+    '      out[name] = { inserts: p.inserts, written: JSON.parse(fs.readFileSync(path.join(work, name, "pack.json"), "utf8")).inserts }; }',
+    '    catch (e) { out[name] = e.message; }',
+    '  }',
+    '  fs.writeFileSync(path.join(pkg, "package.json"), JSON.stringify({ name: "ins", private: true }));',
+    '  const none = await m.buildPackHalves({ packageDir: pkg, outDir: path.join(work, "none"), template });',
+    '  out.none = "inserts" in none;',
+    '  console.log(JSON.stringify(out));',
+    '  fs.rmSync(work, { recursive: true, force: true });',
+    '}).catch((e) => { console.error(e.message); process.exit(1); });',
+  ].join("\n");
+  const r = await runNode(script);
+  expect(r.status, r.err).toBe(0);
+  const got = JSON.parse(r.out);
+  const good = { node: "rp.ins.fx", input: "in", output: "out", enable: "on", params: ["freq"] };
+  expect(got.good.inserts).toEqual({ fx: good });
+  expect(got.good.written).toEqual({ fx: good });
+  expect(got.extra).toBe('retroplug.inserts.fx holds "mix", which is no member of it');
+  expect(got.noInput).toBe('retroplug.inserts.fx has no "input"');
+  expect(got.noOutput).toBe('retroplug.inserts.fx has no "output"');
+  expect(got.noNode).toBe('retroplug.inserts.fx has no "node"');
+  expect(got.badParams).toBe("retroplug.inserts.fx.params is a list of role config field names");
+  expect(got.badEnable).toBe("retroplug.inserts.fx.enable is a role config field name");
+  expect(got.none).toBe(false);
+});

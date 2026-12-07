@@ -175,13 +175,25 @@ JSValue packList(JSContext* ctx, JSValueConst, int, JSValueConst*) {
             }
             // A kinds half's items (the TS loader holds them to the declared kinds; the half is global code, no module).
             const std::string kinds = m.kinds ? ",\"kinds\":" + m.kinds->kindsJson : std::string();
+            // The audio inserts: the manifest's member, and each node's native descriptor from the table's trial. The TS
+            // loader checks the ports against it before it commits the insert.
+            std::string inserts;
+            for (const auto& [kind, ins] : m.inserts) {
+                const auto desc = pack->insertDescriptors.find(kind);
+                inserts += std::string(inserts.empty() ? "" : ",") + jsonString(kind) + ":{\"node\":" +
+                           jsonString(ins.node) + ",\"input\":" + jsonString(ins.input) + ",\"output\":" +
+                           jsonString(ins.output) + (ins.enable.empty() ? "" : ",\"enable\":" + jsonString(ins.enable)) +
+                           ",\"params\":" + jsonList(ins.params) + ",\"descriptor\":" +
+                           (desc != pack->insertDescriptors.end() ? desc->second : std::string("null")) + "}";
+            }
+            if (!inserts.empty()) inserts = ",\"inserts\":{" + inserts + "}";
             out += std::string(first ? "" : ",") + "{\"id\":" + jsonString(m.id) + ",\"name\":" +
                    jsonString(m.name) + ",\"version\":" + jsonString(m.version) +
                    ",\"halves\":" + jsonList(halves) + ",\"provides\":{\"platforms\":" +
                    jsonList(m.providesPlatforms) + ",\"nodeTypes\":" + jsonList(m.providesNodeTypes) +
                    ",\"roles\":" + jsonList(m.providesRoles) + "},\"requires\":{\"packs\":" +
                    jsonList(m.requiresPacks) + ",\"platforms\":" + jsonList(m.requiresPlatforms) + "}" + protocol +
-                   kinds + "}";
+                   kinds + inserts + "}";
             first = false;
         }
     }

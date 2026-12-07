@@ -430,3 +430,39 @@ TEST_CASE("the API-level refusal names both levels and which side to update", "[
     CHECK(apiLevelRefusal("x", 2, 3) ==
           "pack x is built for API level 2, and this RetroPlug is level 3: update the pack");
 }
+
+TEST_CASE("a pack's insert names a node its native half registers, and its descriptor is kept", "[packs-loader]") {
+    // The fixture's folder copied and its manifest rewritten with the roles and inserts given.
+    const auto load = [](PackTable& table, const TempDir& tmp, const std::string& types, const std::string& inserts) {
+        const auto dir = rp::host::packs::test::install(tmp.path(), "packfixture");
+        std::ofstream(dir / "pack.json")
+            << "{\"id\": \"packfixture\", \"name\": \"n\", \"version\": \"1.0.0\", \"apiLevel\": " +
+                   std::to_string(RP_API_LEVEL) + ", \"license\": \"MIT\", \"source\": \"s\", \"requires\": "
+                   "{\"packs\": [], \"platforms\": []}, \"provides\": {\"platforms\": [], \"nodeTypes\": [" + types +
+                   "], \"roles\": [\"fx\"]}, \"halves\": {\"native\": \"rp-packfixture\"}, \"inserts\": " + inserts + "}";
+        return table.load(dir);
+    };
+    const std::string types = "\"rp.packfixture.tone\", \"rp.packfixture.gain\"";
+    {
+        PackTable table(rp::graph::productPackages());
+        TempDir   tmp;
+        const PackLoad ok = load(table, tmp, types,
+                                 R"({"fx": {"node": "rp.packfixture.gain", "input": "in", "output": "out"}})");
+        INFO(ok.error);
+        REQUIRE(ok);
+        CHECK(ok.pack->manifest.inserts.at("fx").node == "rp.packfixture.gain");
+        REQUIRE(ok.pack->insertDescriptors.count("fx") == 1);
+        CHECK_THAT(ok.pack->insertDescriptors.at("fx"), ContainsSubstring("rp.packfixture.gain"));
+    }
+    {
+        // Declared in provides.nodeTypes, so the manifest holds, but the library never registers it.
+        PackTable table(rp::graph::productPackages());
+        TempDir   tmp;
+        const PackLoad bad = load(table, tmp, types + ", \"rp.packfixture.ghost\"",
+                                  R"({"fx": {"node": "rp.packfixture.ghost", "input": "in", "output": "out"}})");
+        CHECK_FALSE(bad);
+        CHECK_THAT(bad.error, ContainsSubstring("inserts.fx names node rp.packfixture.ghost, which its native half "
+                                                "does not register"));
+        CHECK(table.size() == 0);
+    }
+}

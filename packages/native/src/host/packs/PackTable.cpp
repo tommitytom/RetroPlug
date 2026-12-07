@@ -9,6 +9,7 @@
 #include <rfl/from_generic.hpp>
 
 #include "graph/CanonicalJson.hpp"
+#include "graph/Descriptor.hpp"
 #include "graph/NodeRegistry.hpp"
 #include "graph/rp_pack.h"
 #include "host/packs/NativeLibrary.hpp"
@@ -426,6 +427,12 @@ PackLoad PackTable::loadLocked(const PackCandidate& offered) {
     };
     for (const rp_package* p : loaded->packages)
         if (std::string bad = checkPackage(p); !bad.empty()) return refuseHere(id, bad);
+    // An insert is a node of the native half: `registered` holds exactly what the library registered so far, and the
+    // manifest has already held the node to provides.nodeTypes and kept the script and protocol halves' types out.
+    for (const auto& [kind, insert] : manifest->inserts)
+        if (registered.count(insert.node) == 0)
+            return refuseHere(id, pack + "'s pack.json's inserts." + kind + " names node " + insert.node +
+                                      ", which its native half does not register");
     // Who holds a type id before this pack's own halves: a package already registered, or one of this pack's native
     // packages (empty for none). Asked before anything is compiled, so a refused type costs no compile and no slot.
     const auto heldBy = [&](const std::string& typeId) {
@@ -517,6 +524,10 @@ PackLoad PackTable::loadLocked(const PackCandidate& offered) {
             }
             loaded->packageIds.push_back(packageIdOf(p));
         }
+        // An insert's node descriptor, as the trial described it: the TS loader checks the insert's ports against it.
+        for (const auto& [kind, insert] : manifest->inserts)
+            if (const auto* type = trial.find(insert.node))
+                loaded->insertDescriptors.emplace(kind, rp::graph::descriptorJson(type->descriptor));
     }
     // provides stays truthful: part 5 resolves a project's missing type to the pack that declares it, so a declared
     // type the library does not register is refused as an undeclared one is.

@@ -1392,7 +1392,15 @@ the same `rp_package` list a product's generated table holds. `RP_API_LEVEL` is 
 commit that breaks packs (the C ABI, `SystemBase` and the contract headers, the TS contract modules). A pack at any
 other level is refused, saying which side is out of date: the loader reads the manifest's level first, before the rest
 of the manifest is parsed (a manifest of another level may spell its other members in ways this host does not know), and
-then the entry's, which is read only after the library's static constructors ran.
+then the entry's, which is read only after the library's static constructors ran. A top-level member this host does not
+know is ignored, because a member added at the same level is additive; one whose absence would leave a pack's feature
+dead on an older host bumps the level instead, which that host refuses whole (level 4 added `inserts`, below).
+
+A pack declares **audio inserts** in its package's `retroplug.inserts` (`{ "<kind>": { node, input, output, enable?,
+params? } }`), which `tools/build-pack-halves.mjs` copies into the stamped `pack.json`. `PackManifest` holds the
+membership (the kind in `provides.roles` and in no `protocol.roles`, the node in `provides.nodeTypes` and neither a
+script nor a protocol node, `input` and `output` present, closed keys); `PackTable` refuses an insert whose node the
+native half does not register; the pack list the TS loader reads carries each insert and its node's native descriptor.
 
 `retroplug-packs` ([src/host/packs](../packages/native/src/host/packs)) is the folder model and the loader, linked by
 every desktop host through `retroplug-backend`. `PackDirs` names the roots (the user's data directory for the packs and

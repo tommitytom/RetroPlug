@@ -347,6 +347,37 @@ async function buildKindsHalf({ packageDir, outDir, pack, kinds, inputs: allInpu
 }
 
 /** Adds a build's metafile inputs to `into`, keyed by absolute path (esbuild keys them relative to its working dir). */
+const INSERT_KEYS = ["node", "input", "output", "enable", "params"];
+
+/** The package's `retroplug.inserts` as the pack's `inserts` member: closed keys, the three ports of the contract
+ *  present. The host's manifest check holds the membership (kind, node); this one fails the build first, with the file
+ *  it came from. */
+function insertsMember(inserts) {
+  if (typeof inserts !== "object" || inserts === null || Array.isArray(inserts) || Object.keys(inserts).length === 0) {
+    throw new Error("retroplug.inserts is { <kind>: { node, input, output, enable?, params? } }");
+  }
+  const out = {};
+  for (const [kind, insert] of Object.entries(inserts)) {
+    const at = `retroplug.inserts.${kind}`;
+    if (typeof insert !== "object" || insert === null || Array.isArray(insert)) throw new Error(`${at} is not an object`);
+    for (const key of Object.keys(insert)) {
+      if (!INSERT_KEYS.includes(key)) throw new Error(`${at} holds "${key}", which is no member of it`);
+    }
+    for (const key of ["node", "input", "output"]) {
+      if (typeof insert[key] !== "string" || insert[key] === "") throw new Error(`${at} has no "${key}"`);
+    }
+    if (insert.enable !== undefined && (typeof insert.enable !== "string" || insert.enable === "")) {
+      throw new Error(`${at}.enable is a role config field name`);
+    }
+    if (insert.params !== undefined &&
+        (!Array.isArray(insert.params) || insert.params.some((p) => typeof p !== "string" || p === ""))) {
+      throw new Error(`${at}.params is a list of role config field names`);
+    }
+    out[kind] = { ...insert };
+  }
+  return out;
+}
+
 function collectInputs(into, metafile, workingDir) {
   // A stdin entry's key names no file (its sourcefile), and a depfile entry that does not exist fails the build.
   for (const key of Object.keys(metafile.inputs)) {
@@ -371,6 +402,9 @@ export async function buildPackHalves({ packageDir, outDir, template, only, mqjs
   delete pack.script;
   delete pack.protocol;
   delete pack.kinds;
+  // The inserts are declared in package.json alone: a template's own member is dropped, as the protocol's is.
+  delete pack.inserts;
+  if (block.inserts !== undefined) pack.inserts = insertsMember(block.inserts);
   for (const [half, entry] of [...HALVES.map((h) => [h, block[h]]), ["protocol", block.protocol?.module],
     ["kinds", block.protocol?.kinds === undefined ? undefined : "kinds"], ["placer", block.protocol?.placer]]) {
     if (typeof entry !== "string") continue;

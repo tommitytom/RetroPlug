@@ -26,8 +26,11 @@ extern "C" {
  * from its entry, and is refused at any other. cmake/packs.cmake reads this line to stamp a pack's pack.json, and the TS
  * halves read it the same way (the generator, packages/retroplug/scripts/lib/packages.mjs, writing it into the
  * generated module src/generated/apiLevel.ts), so it stays a plain decimal with a `u` suffix on a line of its own
- * (both readers parse that line) and there is one source for both languages. */
-#define RP_API_LEVEL 3u
+ * (both readers parse that line) and there is one source for both languages.
+ *
+ * History: 4 added pack.json's `inserts` member (a role kind's audio effect node); a level-3 host would load such a pack
+ * with the effect dead, so the level refuses it whole. */
+#define RP_API_LEVEL 4u
 
 /* The symbol a pack's library exports (an rp_pack_entry_fn). */
 #define RP_PACK_ENTRY_SYMBOL "rp_pack_entry"
