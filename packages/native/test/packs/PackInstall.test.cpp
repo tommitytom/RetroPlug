@@ -610,6 +610,7 @@ TEST_CASE("an expected id and version install an archive that is that and refuse
         const auto r = installPack(tmp.roots(), archive, table, &why, {}, &expect);
         INFO(why);
         REQUIRE(r);
+        CHECK(r->effect == InstallResult::Effect::Now);
         CHECK(fs::exists(tmp.roots().data / "instfix" / "1.0.0" / "pack.json"));
     }
     SECTION("another version is refused before anything is written") {

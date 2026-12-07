@@ -409,8 +409,8 @@ JSValue packRefused(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) 
 }
 
 // The frozen contracts object and the globals, once per context; `refusals` adds __rp_packRefused,
-// __rp_packRefusals, __rp_packLoadNow, __rp_packInstall, __rp_packRemove, __rp_packKeep, __rp_packState and
-// __rp_packTableRevision (txiki's hosts).
+// __rp_packRefusals, __rp_packLoadNow, __rp_packInstall, __rp_packRemove, __rp_packKeep, __rp_packHost,
+// __rp_packState and __rp_packTableRevision (txiki's hosts).
 void installGlobals(JSContext* ctx, const rp_js_module* contracts, std::size_t count, bool refusals) {
     JSValue global = JS_GetGlobalObject(ctx);
     JSValue mark = JS_GetPropertyStr(ctx, global, kContracts);
