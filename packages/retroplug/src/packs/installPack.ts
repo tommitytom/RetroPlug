@@ -27,7 +27,7 @@ export type RemovePackResult = { readonly removed: string } | { readonly refused
 export type KeepPackResult = { readonly kept: string } | { readonly refused: string };
 
 interface InstallHooks {
-  __rp_packInstall?: (file: string) => string;
+  __rp_packInstall?: (file: string, id?: string, version?: string) => string;
   __rp_packRemove?: (id: string) => string;
   __rp_packKeep?: (id: string) => string;
 }
@@ -35,16 +35,19 @@ interface InstallHooks {
 const hooks = (): InstallHooks => globalThis as InstallHooks;
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-/** Install the `.rppack` at `file`. Never rejects: a refusal is the answer. `builders` as loadPackNow's. */
+/** Install the `.rppack` at `file`. Never rejects: a refusal is the answer. `builders` as loadPackNow's.
+ *  `expect` is the id and version an index promised the archive is; native refuses an archive that is not that,
+ *  before writing anything. */
 export async function installPack(
   file: string,
   builders?: Partial<Record<HalfKind, HalfBuilder>>,
+  expect?: { readonly id: string; readonly version: string },
 ): Promise<InstallPackResult> {
   const hook = hooks().__rp_packInstall;
   if (!hook) return { refused: "this host installs no pack" };
   let answer: InstallPackResult;
   try {
-    answer = JSON.parse(hook(file)) as InstallPackResult;
+    answer = JSON.parse(expect ? hook(file, expect.id, expect.version) : hook(file)) as InstallPackResult;
   } catch (e) {
     return { refused: `the host's install failed: ${message(e)}` };
   }

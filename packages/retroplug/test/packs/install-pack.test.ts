@@ -132,3 +132,15 @@ test("a keep answers the hook's answer, tells the status listeners and moves the
   off();
   delete g.__rp_packKeep;
 });
+
+test("an index's expectation reaches the hook as its id and version, and none as one argument", async () => {
+  const seen: unknown[][] = [];
+  g.__rp_packInstall = (...args: unknown[]) => {
+    seen.push(args);
+    return JSON.stringify({ refused: "stub" });
+  };
+  await installPack("/tmp/x.rppack", undefined, { id: "tsfix", version: "1.0.1" });
+  await installPack("/tmp/x.rppack");
+  delete g.__rp_packInstall;
+  expect(seen).toEqual([["/tmp/x.rppack", "tsfix", "1.0.1"], ["/tmp/x.rppack"]]);
+});
