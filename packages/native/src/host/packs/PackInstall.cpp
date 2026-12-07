@@ -52,7 +52,7 @@ std::function<void()>& installStagingLockOpenForTest() {
 }
 
 std::optional<InstallResult> installPack(const PackRoots& roots, const fs::path& archive, const PackTable& table,
-                                         std::string* why, const InstallLimits& limits) {
+                                         std::string* why, const InstallLimits& limits, const InstallExpect* expect) {
     if (roots.data.empty()) {
         refuse(why, "there is no packs folder to install into (set RETROPLUG_PACKS_DIR, or HOME / LOCALAPPDATA)");
         return std::nullopt;
@@ -60,6 +60,10 @@ std::optional<InstallResult> installPack(const PackRoots& roots, const fs::path&
     auto pack = PackArchive::open(archive, limits, why);
     if (!pack) return std::nullopt;
     const PackManifest& m = pack->manifest();
+    if (expect && (m.id != expect->id || m.version != expect->version))
+        return refuse(why, "the archive is " + m.id + " " + m.version + ", not the " + expect->id + " " +
+                               expect->version + " the index named"),
+               std::nullopt;
     const std::string again = "pack " + m.id + " " + m.version + " is installed already: a fix ships as a new version";
     {
         const auto state = readPackState(roots.data, why);

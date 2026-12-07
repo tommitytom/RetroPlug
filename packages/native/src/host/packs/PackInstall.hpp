@@ -19,6 +19,12 @@
 // settles of several processes run at once (docs/downloadable-packs-m5d-design.md).
 namespace rp::host::packs {
 
+// What an index promised the archive is (docs/downloadable-packs-part4-design.md section 2): an archive naming another
+// id or version is refused before anything is written.
+struct InstallExpect {
+    std::string id, version;
+};
+
 struct InstallResult {
     std::string           id, version;
     std::filesystem::path dir;  // packs/<id>/<version>/
@@ -33,8 +39,10 @@ struct InstallResult {
 // The archive installed under roots.data; nothing, with the reason in *why, for a refusal (PackState.hpp's convention).
 // `table` is this process's (what it has loaded decides Now or Restart). The same version, active or pending, is
 // refused: a running process may hold its folder, so a fix ships as a new version.
+// With `expect`, an archive naming another id or version is refused before anything is written.
 std::optional<InstallResult> installPack(const PackRoots& roots, const std::filesystem::path& archive,
-                                         const PackTable& table, std::string* why, const InstallLimits& limits = {});
+                                         const PackTable& table, std::string* why, const InstallLimits& limits = {},
+                                         const InstallExpect* expect = nullptr);
 
 // `id` marked to be removed at the next launch, its pending version cleared. An id state.json does not name is refused;
 // for a development pack `table` loaded, the refusal says where it came from.

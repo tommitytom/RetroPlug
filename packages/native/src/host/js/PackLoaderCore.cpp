@@ -10,6 +10,7 @@
 #include <fstream>
 #include <iterator>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -273,15 +274,34 @@ JSValue answer(JSContext* ctx, const char* arg, const char* what, Body&& body) {
 // docs/downloadable-packs-m4a-design.md section 3: the archive `file` installed into this process's data root
 // (host/packs/PackInstall), and on a Now install loaded into the table as an installed pack; answered as JSON,
 // {"id","version","dir","takesEffect":"now","load":{"loaded":id}|{"refused":reason}},
-// {"id","version","dir","takesEffect":"restart","loadedVersion"?} or {"refused": reason}.
+// {"id","version","dir","takesEffect":"restart","loadedVersion"?} or {"refused": reason}. A second argument is an
+// expectation (an index's promise): the id and version together, as strings, else a TypeError, so a call cannot
+// quietly install without the check it meant to make; an archive naming another id or version is refused unwritten.
 JSValue packInstall(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
     packs::PackTable* table = g_table.load();
     if (!table || argc < 1) return JS_ThrowTypeError(ctx, "__rp_packInstall(file) takes a .rppack file");
+    std::optional<packs::InstallExpect> expect;
+    if (argc >= 2) {
+        if (argc < 3 || !JS_IsString(argv[1]) || !JS_IsString(argv[2]))
+            return JS_ThrowTypeError(
+                ctx, "__rp_packInstall(file, id, version) takes the id and version together, as strings");
+        const char* id = JS_ToCString(ctx, argv[1]);
+        if (!id) return JS_EXCEPTION;
+        const char* version = JS_ToCString(ctx, argv[2]);
+        if (!version) {
+            JS_FreeCString(ctx, id);
+            return JS_EXCEPTION;
+        }
+        expect = packs::InstallExpect{id, version};
+        JS_FreeCString(ctx, id);
+        JS_FreeCString(ctx, version);
+    }
     const char* file = JS_ToCString(ctx, argv[0]);
     if (!file) return JS_EXCEPTION;
     return answer(ctx, file, "the install", [&]() -> std::string {
         std::string why;
-        const auto result = packs::installPack(packs::defaultPackRoots(), utf8Path(file), *table, &why);
+        const auto result = packs::installPack(packs::defaultPackRoots(), utf8Path(file), *table, &why, {},
+                                               expect ? &*expect : nullptr);
         if (!result) return "{\"refused\":" + jsonString(why) + "}";
         std::string out = "{\"id\":" + jsonString(result->id) + ",\"version\":" + jsonString(result->version) +
                           ",\"dir\":" + jsonString(packs::displayPath(result->dir));
@@ -322,6 +342,19 @@ JSValue packKeep(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
         std::string why;
         if (!packs::keepPack(packs::defaultPackRoots(), id, &why)) return "{\"refused\":" + jsonString(why) + "}";
         return "{\"kept\":" + jsonString(id) + "}";
+    });
+}
+
+// This host's pack platform and roots, which TS cannot learn:
+// {"platform":"linux-x64","data":"<root>","cache":"<root>"}, an empty string for a root native has none of.
+JSValue packHost(JSContext* ctx, JSValueConst, int, JSValueConst*) {
+    return answer(ctx, nullptr, "reading the pack host", [&]() -> std::string {
+        const packs::PackRoots roots = packs::defaultPackRoots();
+        const auto shown = [](const std::filesystem::path& p) {
+            return p.empty() ? std::string() : packs::displayPath(p);
+        };
+        return "{\"platform\":" + jsonString(std::string(packs::currentPlatform())) +
+               ",\"data\":" + jsonString(shown(roots.data)) + ",\"cache\":" + jsonString(shown(roots.cache)) + "}";
     });
 }
 
@@ -399,7 +432,9 @@ void installGlobals(JSContext* ctx, const rp_js_module* contracts, std::size_t c
             JS_DefinePropertyValueStr(ctx, global, "__rp_packLoadNow",
                                       JS_NewCFunction(ctx, packLoadNow, "__rp_packLoadNow", 1), 0);
             JS_DefinePropertyValueStr(ctx, global, "__rp_packInstall",
-                                      JS_NewCFunction(ctx, packInstall, "__rp_packInstall", 1), 0);
+                                      JS_NewCFunction(ctx, packInstall, "__rp_packInstall", 3), 0);
+            JS_DefinePropertyValueStr(ctx, global, "__rp_packHost",
+                                      JS_NewCFunction(ctx, packHost, "__rp_packHost", 0), 0);
             JS_DefinePropertyValueStr(ctx, global, "__rp_packRemove",
                                       JS_NewCFunction(ctx, packRemove, "__rp_packRemove", 1), 0);
             JS_DefinePropertyValueStr(ctx, global, "__rp_packKeep",

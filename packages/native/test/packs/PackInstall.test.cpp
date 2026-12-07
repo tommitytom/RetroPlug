@@ -598,3 +598,78 @@ TEST_CASE("the install, remove and state hooks answer JSON over this process's t
     CHECK(call("__rp_packRemove('nothere')") == R"({"refused":"pack nothere is not installed"})");
     CHECK_THAT(call("__rp_packState()"), ContainsSubstring(R"({"id":"instfix","active":"1.0.0","remove":true})"));
 }
+
+TEST_CASE("an expected id and version install an archive that is that and refuse any other", "[packs-install]") {
+    TempDir tmp;
+    PackTable table({}, tmp.roots().data);
+    std::string why;
+    const fs::path archive = archiveOf(tmp, "instfix", "1.0.0");
+
+    SECTION("the archive the index named installs") {
+        const InstallExpect expect{"instfix", "1.0.0"};
+        const auto r = installPack(tmp.roots(), archive, table, &why, {}, &expect);
+        INFO(why);
+        REQUIRE(r);
+        CHECK(fs::exists(tmp.roots().data / "instfix" / "1.0.0" / "pack.json"));
+    }
+    SECTION("another version is refused before anything is written") {
+        const auto before = snapshot(tmp.roots().data);
+        const InstallExpect expect{"instfix", "1.0.1"};
+        CHECK_FALSE(installPack(tmp.roots(), archive, table, &why, {}, &expect));
+        CHECK(why == "the archive is instfix 1.0.0, not the instfix 1.0.1 the index named");
+        CHECK(snapshot(tmp.roots().data) == before);
+        CHECK_FALSE(fs::exists(tmp.roots().data / ".install"));
+    }
+    SECTION("another id is refused before anything is written") {
+        const auto before = snapshot(tmp.roots().data);
+        const InstallExpect expect{"other", "1.0.0"};
+        CHECK_FALSE(installPack(tmp.roots(), archive, table, &why, {}, &expect));
+        CHECK(why == "the archive is instfix 1.0.0, not the other 1.0.0 the index named");
+        CHECK(snapshot(tmp.roots().data) == before);
+        CHECK_FALSE(fs::exists(tmp.roots().data / ".install"));
+    }
+}
+
+TEST_CASE("the install hook takes an id and version together, and __rp_packHost names the platform and roots",
+          "[packs-install]") {
+    TempDir tmp;
+    ScopedEnv data("RETROPLUG_PACKS_DIR", tmp.roots().data.string());
+    ScopedEnv cache("RETROPLUG_PACKS_CACHE_DIR", tmp.roots().cache.string());
+    PackTable table({}, tmp.roots().data);
+    BareRuntime rt;
+    rp::host::installPackGlobals(rt.ctx, table, nullptr, 0, true);
+    const auto call = [&](const std::string& expr) {
+        return rt.eval("globalThis.__pt = " + expr + ";", JS_EVAL_TYPE_GLOBAL);
+    };
+    const auto caught = [&](const std::string& args) {
+        return call("(() => { try { return __rp_packInstall(" + args + "); } catch (e) { return e.name + ': ' + "
+                    "e.message; } })()");
+    };
+    const std::string file = archiveOf(tmp, "instfix", "1.0.0").generic_string();
+    const std::string quoted = "'" + file + "'";
+    const std::string usage = "TypeError: __rp_packInstall(file, id, version) takes the id and version together, as "
+                              "strings";
+
+    CHECK(caught(quoted + ", 'instfix', '1.0.1'") ==
+          R"({"refused":"the archive is instfix 1.0.0, not the instfix 1.0.1 the index named"})");
+    CHECK(caught(quoted + ", 'other', '1.0.0'") ==
+          R"({"refused":"the archive is instfix 1.0.0, not the other 1.0.0 the index named"})");
+    CHECK(caught(quoted + ", 'instfix'") == usage);
+    CHECK(caught(quoted + ", 'instfix', 7") == usage);
+    CHECK(caught(quoted + ", undefined") == usage);
+    CHECK_FALSE(fs::exists(tmp.roots().data / "instfix"));
+    CHECK_THAT(caught(quoted + ", 'instfix', '1.0.0'"), ContainsSubstring(R"("takesEffect":"now")"));
+
+    const std::string host = call("__rp_packHost()");
+    const auto escaped = [](const std::string& s) {
+        std::string out;
+        for (const char c : s) {
+            if (c == '\\' || c == '"') out += '\\';
+            out += c;
+        }
+        return out;
+    };
+    CHECK(host == R"({"platform":")" + std::string(currentPlatform()) + R"(","data":")" +
+                      escaped(displayPath(tmp.roots().data)) + R"(","cache":")" +
+                      escaped(displayPath(tmp.roots().cache)) + R"("})");
+}

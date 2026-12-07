@@ -21,9 +21,9 @@ class PackTable;
  *  registered `contracts` there; any other name is passed through as written (QuickJS finds a registered module by its
  *  name) and is not found if no module has it, since a bare runtime loads no file. Installs `__rp_packList` and none
  *  of `__rp_packRefused`, `__rp_packRefusals`, `__rp_packLoadNow`, `__rp_packInstall`, `__rp_packRemove`,
- *  `__rp_packKeep`, `__rp_packState` or `__rp_packTableRevision`: a render's refusals are its job's console lines,
- *  the context that loaded those halves first having recorded its own, and its bare runtime installs and lists no
- *  packs (its table is the process's). The table is process-wide and must outlive the runtime. */
+ *  `__rp_packKeep`, `__rp_packHost`, `__rp_packState` or `__rp_packTableRevision`: a render's refusals are its job's
+ *  console lines, the context that loaded those halves first having recorded its own, and its bare runtime installs
+ *  and lists no packs (its table is the process's). The table is process-wide and must outlive the runtime. */
 void installBarePackLoader(JSContext* ctx, packs::PackTable& table, const rp_js_module* contracts, std::size_t count);
 
 // What txiki's loader borrows from the core.
@@ -41,8 +41,8 @@ bool isPackName(const char* name);
 JSModuleDef* loadPackHalf(JSContext* ctx, const char* name, PackMetaFn setMeta);
 
 /** Point the loader at `table` and install the contracts object and the globals (`refusals`: __rp_packRefused,
- *  __rp_packRefusals, __rp_packLoadNow, __rp_packInstall, __rp_packRemove, __rp_packKeep, __rp_packState and
- *  __rp_packTableRevision). */
+ *  __rp_packRefusals, __rp_packLoadNow, __rp_packInstall, __rp_packRemove, __rp_packKeep, __rp_packHost,
+ *  __rp_packState and __rp_packTableRevision). */
 void installPackGlobals(JSContext* ctx, packs::PackTable& table, const rp_js_module* contracts, std::size_t count,
                         bool refusals);
 
