@@ -5,7 +5,7 @@ import { parseVerifiedIndex, type ParseOptions, type ParseResult } from "./index
 export const NO_KEY_REFUSAL =
   "this RetroPlug trusts no index key yet (set RETROPLUG_PACK_INDEX_KEY to use a test index)";
 const BAD_KEY = "a trusted index key is not an Ed25519 public key";
-const DOES_NOT_VERIFY = "the index's signature does not verify";
+export const DOES_NOT_VERIFY = "the index's signature does not verify";
 
 function fromBase64(text: string, length: number): Uint8Array | undefined {
   try {
@@ -36,13 +36,18 @@ export async function verifyIndex(
     if (!raw) return { refused: BAD_KEY };
     raws.push(raw);
   }
+  let verified = false;
   try {
     for (const raw of raws) {
       const key = await crypto.subtle.importKey("raw", raw, { name: "Ed25519" }, false, ["verify"]);
-      if (await crypto.subtle.verify("Ed25519", key, signature, bytes)) return parseVerifiedIndex(bytes, opts);
+      if (await crypto.subtle.verify("Ed25519", key, signature, bytes)) {
+        verified = true;
+        break;
+      }
     }
   } catch {
-    return { refused: BAD_KEY };
+    return { refused: DOES_NOT_VERIFY };
   }
-  return { refused: DOES_NOT_VERIFY };
+  if (!verified) return { refused: DOES_NOT_VERIFY };
+  return parseVerifiedIndex(bytes, opts);
 }

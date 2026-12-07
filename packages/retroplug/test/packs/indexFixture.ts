@@ -53,7 +53,9 @@ export interface FileServer {
 }
 
 /** What a path answers: bytes (200), a status number (a body of "status", except 204 and 304, which carry none) or
- *  chunks sent as a stream, with no Content-Length unless `length` is given (which may lie, for a size check). */
+ *  chunks. Without `length` the chunks are streamed and no Content-Length is sent. With it they are sent as one body
+ *  carrying that Content-Length, which may lie, for a size check: above the body's size the client waits until the
+ *  server closes or its own timeout, below it the body is truncated. */
 export type ServedFile = Uint8Array | number | { readonly chunks: readonly Uint8Array[]; readonly length?: number };
 
 /** A server on 127.0.0.1 answering a mapped path as above and anything else with 404. Keys are decoded paths
@@ -73,6 +75,16 @@ export function serveFiles(files: Map<string, ServedFile>): FileServer {
       if (typeof f === "number") return new Response(f === 204 || f === 304 ? null : "status", { status: f });
       if (f instanceof Uint8Array) return new Response(f, { status: 200 });
       const chunks = f.chunks;
+      if (f.length !== undefined) {
+        // txiki's server drops a Content-Length on a streamed body, so a stated length needs a buffered one.
+        const joined = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
+        let at = 0;
+        for (const c of chunks) {
+          joined.set(c, at);
+          at += c.length;
+        }
+        return new Response(joined, { status: 200, headers: { "content-length": String(f.length) } });
+      }
       let i = 0;
       const body = new ReadableStream({
         pull(c: { enqueue(v: Uint8Array): void; close(): void }) {
@@ -80,10 +92,7 @@ export function serveFiles(files: Map<string, ServedFile>): FileServer {
           else c.close();
         },
       });
-      return new Response(body, {
-        status: 200,
-        headers: f.length === undefined ? {} : { "content-length": String(f.length) },
-      });
+      return new Response(body, { status: 200 });
     },
   });
   return { base: `http://127.0.0.1:${server.port}`, hits, close: () => server.close() };

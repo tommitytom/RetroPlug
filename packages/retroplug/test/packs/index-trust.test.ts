@@ -130,14 +130,14 @@ test("a pack id twice is malformed", async () => {
   await malformed(indexOf([pack(), pack()]), "packs[1].id: tsfix appears twice");
 });
 
-test("every key is decoded before any is tried, and verifyIndex never throws", async () => {
+test("a malformed key is refused wherever it sits in the list", async () => {
   const s = await signedIndex(indexOf([pack()]));
   const text = { refused: "a trusted index key is not an Ed25519 public key" };
   expect(await verifyIndex(s.bytes, s.sig, ["bad", s.key], { allowLocal: false })).toEqual(text);
   expect(await verifyIndex(s.bytes, s.sig, [s.key, "bad"], { allowLocal: false })).toEqual(text);
 });
 
-test("a missing or non-number schema is malformed, another number is the update text", async () => {
+test("a missing or non-number schema is malformed", async () => {
   await malformed({ sequence: 1, packs: [] }, "schema: not a number");
   await malformed({ schema: "1", sequence: 1, packs: [] }, "schema: not a number");
 });

@@ -97,7 +97,7 @@ function entry(v: unknown, path: string, opts: ParseOptions): IndexEntry {
   const description = str(v, "description", path);
   const license = str(v, "license", path);
   const source = str(v, "source", path);
-  if (!source.startsWith("https://")) throw new Malformed(`${path}.source`, "not an https:// URL");
+  if (!HTTPS_URL.test(source)) throw new Malformed(`${path}.source`, "not an https:// URL");
   const raw = v.versions;
   if (!Array.isArray(raw) || raw.length === 0) throw new Malformed(`${path}.versions`, "not a non-empty array");
   const versions: IndexVersion[] = [];
