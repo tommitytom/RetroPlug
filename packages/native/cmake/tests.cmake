@@ -271,6 +271,23 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/test/packs/kinds-fixture ${CMAKE_BI
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/test/packs/console-fixture ${CMAKE_BINARY_DIR}/packs-console-fixture
                  EXCLUDE_FROM_ALL)
 
+# tplcheck: the pack template's native half (templates/pack/native) with its placeholders filled in, built and tested on
+# every leg, so /W4 /WX and Apple clang meet the template here before any pack developer does. Each file is written
+# into the build tree only when its content changed, and is configure input, so an edit to the template re-runs the
+# configure and the rebuild follows. The template's pack.json, root CMakeLists.txt and TS halves are not built here
+# (the downstream job scaffolds and builds the whole repo from the SDK).
+set(_rp_tplcheck_id tplcheck)
+set(_rp_tplcheck_native "${CMAKE_SOURCE_DIR}/templates/pack/native")
+set(_rp_tplcheck_out "${CMAKE_BINARY_DIR}/tplcheck/native")
+foreach(_rp_tplcheck_file CMakeLists.txt src/Ring.cpp test/Ring.test.cpp)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_rp_tplcheck_native}/${_rp_tplcheck_file}")
+    file(READ "${_rp_tplcheck_native}/${_rp_tplcheck_file}" _rp_tplcheck_text)
+    string(REPLACE "__ID_C__" "${_rp_tplcheck_id}" _rp_tplcheck_text "${_rp_tplcheck_text}")
+    string(REPLACE "__ID__" "${_rp_tplcheck_id}" _rp_tplcheck_text "${_rp_tplcheck_text}")
+    file(CONFIGURE OUTPUT "${_rp_tplcheck_out}/${_rp_tplcheck_file}" CONTENT "${_rp_tplcheck_text}" @ONLY)
+endforeach()
+add_subdirectory("${_rp_tplcheck_out}" ${CMAKE_BINARY_DIR}/packages/tplcheck EXCLUDE_FROM_ALL)
+
 # The packs (docs/downloadable-packs-loading-design.md sections 1 and 2, docs/downloadable-packs-m1-plan.md): the folder
 # model on a temporary root, the loader's every refusal against the fixture pack's variants (test/packs/fixture), a pack
 # reaching a running Engine, two Engines sharing one load, a live load while an audio thread renders (its

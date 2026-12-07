@@ -1,0 +1,19 @@
+{
+  "id": "__ID__",
+  "name": "__ID__",
+  "version": "0.1.0",
+  "license": "SEE LICENSE IN LICENSE",
+  "source": "",
+  "requires": {
+    "packs": [],
+    "platforms": []
+  },
+  "provides": {
+    "platforms": [],
+    "nodeTypes": ["rp.__ID__.ring"],
+    "roles": ["__ID__"]
+  },
+  "halves": {
+    "native": "rp-__ID__"
+  }
+}

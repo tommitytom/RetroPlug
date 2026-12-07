@@ -59,6 +59,8 @@ if(MSVC)
         retroplug-packs retroplug-packs-test retroplug-packs-heap-test retroplug-packfixture-nodes
         # The fixture console (test/packs/console-fixture): its core and node type, and its test binary.
         retroplug-consolefix-nodes retroplug-consolefix-test
+        # The pack template's native half, instantiated as tplcheck (cmake/tests.cmake).
+        retroplug-tplcheck retroplug-tplcheck-test
         # The module compiler, a build tool: its Windows half (fopen_s) is only ever seen by that compiler.
         retroplug-modc)
     # And every pack module (cmake/packs.cmake's retroplug_pack_module): the fixture's variants and a package's pack.

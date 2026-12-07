@@ -52,7 +52,7 @@ const BINARIES = [
   "retroplug-midi-test", "retroplug-audio-host-test", "retroplug-launchpad-test", "retroplug-graph-test",
   "retroplug-engine-graph-test", "retroplug-products-test", "retroplug-part6-goldens-test",
   "retroplug-device-mode-test", "retroplug-packs-test", "retroplug-packs-heap-test",
-  "retroplug-n8-test", "retroplug-consolefix-test",
+  "retroplug-n8-test", "retroplug-consolefix-test", "retroplug-tplcheck-test",
   ...(process.platform === "linux" ? ["retroplug-serial-test"] : []),
 ];
 
