@@ -99,16 +99,19 @@ std::vector<std::unique_ptr<ScriptHalf>>& keptScriptHalves() {
     return *kept;
 }
 
+// Never destroyed either, for the same reason: a table destroyed at exit (a test's, or one a static owns) locks it, and
+// a mutex that was a static of its own could be torn down first. libc++ then refuses the lock ("mutex lock failed") and
+// the destructor terminates the process; libstdc++'s trivial ~mutex hides the order on Linux.
 std::mutex& keptScriptHalvesMutex() {
-    static std::mutex m;
-    return m;
+    static auto* m = new std::mutex();
+    return *m;
 }
 
 }  // namespace
 
 // The MicroQuickJS host keeps a pointer into every script half it registered for the life of the process, so a table
-// that goes away (a test's; the process table never does) hands its halves to keptScriptHalves() rather than free
-// what the host reads.
+// that goes away (a test's; the process table never does: processPacks() never destroys it) hands its halves to
+// keptScriptHalves() rather than free what the host reads.
 PackTable::~PackTable() {
     const std::lock_guard<std::mutex> hold(keptScriptHalvesMutex());
     auto& kept = keptScriptHalves();
