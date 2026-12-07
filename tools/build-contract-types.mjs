@@ -15,11 +15,12 @@
 // SDK installs them; `--types-root` names another node_modules directory, and `--react` / `--zod` name either package's
 // directory directly (the in-tree proof points them at this repo's copies).
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync }
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync,
+  writeFileSync }
   from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -59,6 +60,39 @@ function declarationOf(source) {
   return posix(relative(ROOT, source)).replace(/\.tsx?$/, ".d.ts");
 }
 
+function declarationsUnder(dir) {
+  const found = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) found.push(...declarationsUnder(path));
+    else if (entry.name.endsWith(".d.ts")) found.push(path);
+  }
+  return found;
+}
+
+/** Fails when an emitted declaration imports a relative file that is not inside `outDir`, or a bare specifier that is
+ *  not a `paths` key: skipLibCheck would let either through as `any`. Returns the number of files scanned. */
+export function checkEmittedImports(outDir, paths) {
+  const problems = [];
+  const files = declarationsUnder(outDir);
+  for (const file of files) {
+    const text = readFileSync(file, "utf8");
+    for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g)) {
+      const spec = m[1];
+      if (spec.startsWith(".")) {
+        const base = resolve(dirname(file), spec);
+        const ok = [base, `${base}.d.ts`, join(base, "index.d.ts"), base.replace(/\.js$/, ".d.ts")]
+          .some((c) => c.startsWith(outDir) && existsSync(c) && !statSync(c).isDirectory());
+        if (!ok) problems.push(`${relative(outDir, file)}: ${spec} resolves to no file in the output`);
+      } else if (!(spec in paths)) {
+        problems.push(`${relative(outDir, file)}: ${spec} is not a contract or a mapped library`);
+      }
+    }
+  }
+  if (problems.length) throw new Error(`build-contract-types: the emitted declarations are not closed\n${problems.join("\n")}`);
+  return files.length;
+}
+
 export async function buildContractTypes({ outDir, typesRoot, react, zod }) {
   outDir = resolve(outDir);
   typesRoot ??= join(outDir, "..", "node_modules");
@@ -72,6 +106,13 @@ export async function buildContractTypes({ outDir, typesRoot, react, zod }) {
   const packages = workspacePackages();
   const sources = new Map(specifiers.map((s) => [s, sourceOf(s, packages)]));
 
+  // The output directory is emptied, so it must be none of the repo, its ancestors or the working directory.
+  for (const guarded of [ROOT, process.cwd()]) {
+    const r = relative(outDir, guarded);
+    if (r === "" || !(r.startsWith("..") || isAbsolute(r))) {
+      throw new Error(`build-contract-types: refusing to empty ${outDir}, which holds ${guarded}`);
+    }
+  }
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
 
@@ -117,7 +158,8 @@ export async function buildContractTypes({ outDir, typesRoot, react, zod }) {
 
   const rel = (p) => {
     const r = posix(relative(outDir, resolve(p)));
-    return r.startsWith(".") ? r : `./${r}`;
+    // Absolute when the paths are on different drives: kept as it is.
+    return r.startsWith(".") || isAbsolute(r) ? r : `./${r}`;
   };
   const paths = {};
   for (const s of specifiers) {
@@ -134,6 +176,8 @@ export async function buildContractTypes({ outDir, typesRoot, react, zod }) {
   if (!existsSync(join(outDir, paths["lvgljs"][0]))) {
     throw new Error(`build-contract-types: tsc did not emit ${paths["lvgljs"][0]}`);
   }
+
+  checkEmittedImports(outDir, paths);
 
   const out = {
     compilerOptions: {

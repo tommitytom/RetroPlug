@@ -8,11 +8,13 @@
 // The halves, each read for its imports:
 //   console-fixture/ts/{app,consoles}.ts, console-fixture/cart/ts/app.ts
 //   mesen/ts/{app,consoles,enums,index}.ts and mesen/ts/ui/index.ts
-//   ts-fixture/ts/{app,ui,cli}.ts
-// Not kept: console-fixture/ts/protocol.ts (it imports core/defineNode and core/ports, which are not contracts), and
-// the render, protocol and kinds halves of the other fixtures.
+//   ts-fixture/{ts/{app,ui,cli},render/ts/app,protocol/ts/{app,placer}}.ts
+//   mesen/test/cli/cli-labels.test.ts (retroplug-cli only)
+// Not kept: console-fixture/ts/protocol.ts and ts-fixture/protocol/ts/nodes.ts (they import core/defineNode and
+// core/ports, which are not contracts), ts-fixture/kinds/* (they import @retroplug/launchpad), and
+// mesen/test/cli/ui.test.ts (it imports the `pack:` modules the CLI serves, which have no declarations here).
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
@@ -36,6 +38,10 @@ const HALVES = [
   `${PACKS}/ts-fixture/ts/app.ts`,
   `${PACKS}/ts-fixture/ts/ui.ts`,
   `${PACKS}/ts-fixture/ts/cli.ts`,
+  `${PACKS}/ts-fixture/render/ts/app.ts`,
+  `${PACKS}/ts-fixture/protocol/ts/app.ts`,
+  `${PACKS}/ts-fixture/protocol/ts/placer.ts`,
+  "packages/mesen/test/cli/cli-labels.test.ts",
 ].map((p) => join(ROOT, p));
 
 const work = mkdtempSync(join(tmpdir(), "rp-contract-proof-"));
@@ -56,20 +62,29 @@ try {
     copyFileSync(half, to);
     return to;
   });
-  writeFileSync(config, JSON.stringify({ extends: "./types/tsconfig.json", include: copies }));
+  // One file importing every mapped specifier, so each module (the UI kit, the host stand-ins, the SDK's own) is
+  // checked as a consumer sees it, not only the ones the halves happen to import.
+  const mapped = Object.keys(JSON.parse(readFileSync(join(types, "tsconfig.json"), "utf8")).compilerOptions.paths);
+  const all = join(work, "halves", "all.ts");
+  writeFileSync(all, `${mapped.map((s, i) => `import * as m${i} from ${JSON.stringify(s)};`).join("\n")}\n` +
+    `export const all = [${mapped.map((_, i) => `m${i}`).join(", ")}];\n`);
+  writeFileSync(config, JSON.stringify({ extends: "./types/tsconfig.json", include: [...copies, all] }));
   const tsc = () => spawnSync(process.execPath, [require.resolve("typescript-5/bin/tsc"), "-p", config],
     { encoding: "utf8" });
 
   const positive = tsc();
   if (positive.status !== 0) {
-    console.error(`contract-types: the pack halves do not typecheck against the generated declarations\n${positive.stdout}`);
+    console.error("contract-types: the pack halves do not typecheck against the generated declarations\n" +
+      positive.stdout);
     failed = true;
   } else {
-    console.log(`contract-types: ${HALVES.length} pack halves typecheck against the generated declarations`);
+    console.log(`contract-types: ${HALVES.length} pack halves and all ${mapped.length} mapped modules typecheck ` +
+      "against the generated declarations");
     unlinkSync(join(types, "packages/core/ts/definePackage.d.ts"));
     const negative = tsc();
-    if (negative.status === 0) {
-      console.error("contract-types: deleting an emitted declaration did not fail the typecheck (the proof is blind)");
+    if (negative.status === 0 || !/TS2307.*definePackage/.test(negative.stdout)) {
+      console.error("contract-types: deleting an emitted declaration did not fail with TS2307 naming it (the proof " +
+        `is blind)\n${negative.stdout}`);
       failed = true;
     }
   }
