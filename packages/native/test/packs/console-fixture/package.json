@@ -4,6 +4,15 @@
   "retroplug": {
     "app": "ts/app.ts",
     "consoles": "ts/consoles.ts",
+    "inserts": {
+      "consolefix-ring": {
+        "node": "rp.consolefix.ring",
+        "input": "in",
+        "output": "out",
+        "enable": "enabled",
+        "params": ["frequency"]
+      }
+    },
     "protocol": {
       "module": "ts/protocol.ts",
       "nodes": [{ "type": "rp.consolefix.midi", "midiIn": "midiIn", "writes": ["midi"] }],

@@ -37,7 +37,29 @@ export const CONSOLEFIX_MIDI_ROLE: RoleType = {
 export const CONSOLEFIX_MIDI_ROM_PROVIDER: RomProvider = (rom) =>
   rom.platform === "fixture" ? [{ kind: "consolefix-midi", config: {} }] : [];
 
+/** The audio insert's role (package.json `retroplug.inserts`): the ring modulator on the system's mix, switched on by
+ *  `enabled`, its `frequency` (Hz) the node's param. */
+export const CONSOLEFIX_RING_ROLE: RoleType = {
+  kind: "consolefix-ring",
+  category: "feature",
+  schema: {
+    parse: (raw: unknown) => {
+      const o = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+      return { enabled: o.enabled === true, frequency: clamp(o.frequency, 1, 2000, 30) };
+    },
+  },
+};
+
+const RING_TITLE = "TONERING";
+
+/** Only the ROM titled TONERING (bytes 8 to 15 of the header) carries the insert, so no other fixture ROM's role list
+ *  moves. */
+export const CONSOLEFIX_RING_ROM_PROVIDER: RomProvider = (rom) =>
+  rom.platform === "fixture" && RING_TITLE.split("").every((c, i) => rom.header[8 + i] === c.charCodeAt(0))
+    ? [{ kind: "consolefix-ring", config: { enabled: false, frequency: 30 } }]
+    : [];
+
 export default definePackage({
-  roles: [CONSOLEFIX_ROLE, CONSOLEFIX_MIDI_ROLE],
-  romProviders: [CONSOLEFIX_MIDI_ROM_PROVIDER],
+  roles: [CONSOLEFIX_ROLE, CONSOLEFIX_MIDI_ROLE, CONSOLEFIX_RING_ROLE],
+  romProviders: [CONSOLEFIX_MIDI_ROM_PROVIDER, CONSOLEFIX_RING_ROM_PROVIDER],
 });

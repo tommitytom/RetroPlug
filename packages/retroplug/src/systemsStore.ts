@@ -21,8 +21,11 @@ import {
   linkGroupOf,
   systemKnobs,
   systemNodeId,
+  protocolId,
+  type GraphInsert,
   type GraphSystem,
 } from "./graph/buildGraph";
+import { insertOf, type InsertEntry } from "./contributions/insertRegistries";
 import { bootSystem, ResourcePool, systemHandles } from "./graph/systemResources";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
 import { EngineGraph } from "./engineGraph";
@@ -73,6 +76,10 @@ const LANDING_FRAMES = 120;
 // Frames a clean working song that matched no saved slot is re-checked before the verdict sticks (~1 s):
 // long enough to outlast a battery that lags work RAM by a block or two, short enough to cost nothing.
 const UNMATCHED_RECHECKS = 60;
+
+/** Whether an insert is placed for a role config: its enable field is truthy, or it names none. */
+const insertOn = (ins: InsertEntry, config: Readonly<Record<string, unknown>>): boolean =>
+  ins.enable === undefined || Boolean(config[ins.enable]);
 
 /** The role schema's parse of a stored role config: its fields as this build reads them, each defaulted, clamped or
  *  rounded. A load holds the stored config against it to note a key no build reads (SystemsStore.adopt); the stored
@@ -584,7 +591,9 @@ export class SystemsStore {
     return this.entries.map((e) => {
       const coreConfig = e.roles.find((r) => r.kind === e.core)?.config;
       const type = systemNodeTypeFor(e.platform);
+      const inserts = this.insertsOf(this.placeable(e.roles, e.builtWithout));
       const system: GraphSystem = {
+        ...(inserts.length > 0 ? { inserts } : {}),
         id: e.id,
         platform: e.platform,
         type,
@@ -599,6 +608,26 @@ export class SystemsStore {
       return coreConfig ? { ...system, coreConfig } : system;
     });
   }
+  /** The audio inserts of a system's roles, in role order: a role whose kind a pack declares an insert for, and whose
+   *  enable field (when the insert names one) is truthy. The node's settings are the role's config without its param
+   *  fields (the enable field stays among them), and its params those fields' numeric values. */
+  private insertsOf(roles: readonly RoleInstance[]): GraphInsert[] {
+    const out: GraphInsert[] = [];
+    for (const r of roles) {
+      const ins = insertOf(r.kind);
+      if (ins && insertOn(ins, r.config)) {
+        const params: Record<string, number> = {};
+        const settings: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(r.config)) {
+          if (!ins.params.includes(k)) settings[k] = v;
+          else if (typeof v === "number") params[k] = v;
+        }
+        out.push({ kind: r.kind, node: ins.node, input: ins.input, output: ins.output, settings, params });
+      }
+    }
+    return out;
+  }
+
   focused(): number {
     return this.focusedId;
   }
@@ -1359,10 +1388,27 @@ export class SystemsStore {
     }
     const entries = replaceById(this.entries, id, { ...e, roles });
     const settingMoved = roleKind === e.core && canonicalJson(before.settings) !== canonicalJson(after.settings);
-    if (linkGroupMoved || cartMoved || settingMoved || protocolNodeOf(roleKind) !== undefined) {
+    // An insert role: a move of any field that is not one of the node's params changes the document (its placement or
+    // its settings), so it publishes; a params-only move, while the node is placed, is set live on it.
+    const insert = insertOf(roleKind);
+    const insertParamsMoved: [string, number][] = [];
+    let insertMoved = false;
+    if (insert && !this.unplaceable.has(roleKind) && !e.builtWithout?.includes(roleKind)) {
+      for (const k of new Set([...Object.keys(was), ...Object.keys(config)])) {
+        if (canonicalJson(was[k]) === canonicalJson(config[k])) continue;
+        if (!insert.params.includes(k)) insertMoved = true;
+        else if (typeof config[k] === "number") insertParamsMoved.push([k, config[k] as number]);
+        else insertMoved = true;
+      }
+    }
+    if (linkGroupMoved || cartMoved || settingMoved || insertMoved || protocolNodeOf(roleKind) !== undefined) {
       if (!this.commitEdit("setRoleConfig", { entries }, false)) return false;
     } else {
       this.entries = entries;
+      if (insert && insertParamsMoved.length > 0 && insertOn(insert, config)) {
+        for (const [param, value] of insertParamsMoved) this.backend.setParam(protocolId(id, roleKind), param, value);
+        this.onLiveParam(this.graphSystems());
+      }
       if (params.length > 0) {
         // The system the document places the cart for after this edit (buildGraph's own rule): its node carries the same
         // knob as its own param, and a live edit publishes no document, so without this the real console keeps the level

@@ -81,7 +81,7 @@ const CONSOLEFIX_CART_PACK = join(PACKS_BUILD_ROOT, "consolefix-cart", "1.0.0");
 const CONSOLEFIX_ROMS = join(REPO, "packages/native/test/packs/console-fixture/roms");
 // The files that run with the fixture console on the pack path (and in the bundle's __MODE_PACKS__). The packless files
 // load it themselves and take only the defines.
-const CONSOLE_FIXTURE_FILES = new Set(["param-republish", "app-construct-edit", "stage-node-midi", "app-empty-sav"]);
+const CONSOLE_FIXTURE_FILES = new Set(["param-republish", "app-construct-edit", "stage-node-midi", "app-empty-sav", "insert-ring"]);
 const SEP = process.platform === "win32" ? ";" : ":";
 const PRODUCT_TREE = join(REPO, "build/products", MODE.product, "packages/retroplug");
 const PRELUDE = join(TEST_DIR, "_packsPrelude.ts");
@@ -112,7 +112,7 @@ const RISA_SRC = process.env.RISA_SRC || "/workspaces/risa-v2.2.1-source";
 
 // Files outside parity/ whose cores power on in a fixed state (below): the render baseline, its chunk test and the
 // CLI check.
-const DETERMINISTIC_FILES = new Set(["render-baseline", "render-chunks", "render-cli"]);
+const DETERMINISTIC_FILES = new Set(["render-baseline", "render-chunks", "render-cli", "insert-ring"]);
 
 const HOST =
   process.env[MODE.hostEnv] || join(REPO, "build/bin", MODE.target + (process.platform === "win32" ? ".exe" : ""));

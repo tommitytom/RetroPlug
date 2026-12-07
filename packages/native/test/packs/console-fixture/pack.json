@@ -11,7 +11,7 @@
   "provides": {
     "platforms": ["fixture"],
     "nodeTypes": ["rp.consolefix.tone", "rp.consolefix.midi", "rp.consolefix.ring"],
-    "roles": ["consolefix", "consolefix-midi"]
+    "roles": ["consolefix", "consolefix-midi", "consolefix-ring"]
   },
   "halves": {
     "native": "rp-consolefix"

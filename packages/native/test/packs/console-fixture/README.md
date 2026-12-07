@@ -60,9 +60,11 @@ counted and does nothing. `gainDb()` reads back the dB `setGainDb` last applied.
 ## The ROM
 
 16 bytes: `"RPFX" 0x1A`, version (1 builds; anything else is refused), flags (bit 0 = battery), 0, then an 8-byte ASCII
-title. The three ROMs are written with this command, and the committed bytes are its output:
+title. The four ROMs are written with this command, and the committed bytes are its output (`tone-ring.rpfix` is the one
+a ROM provider attaches the `consolefix-ring` audio insert to, so no other ROM's role list carries it):
 
 ```sh
+printf 'RPFX\x1a\x01\x00\x00TONERING' > roms/tone-ring.rpfix
 printf 'RPFX\x1a\x01\x00\x00TONE    ' > roms/tone.rpfix
 printf 'RPFX\x1a\x01\x01\x00TONEBATT' > roms/tone-battery.rpfix
 printf 'RPFX\x1a\x00\x00\x00REFUSED ' > roms/refused.rpfix
