@@ -19,7 +19,6 @@ than work.
 - [ ] [A UI kit compile](#a-ui-kit-compile)
 - [ ] [Gamepad axis tokens as action bindings](#gamepad-axis-tokens-as-action-bindings)
 - [ ] [Downloadable packs](#downloadable-packs)
-- [ ] [Part 3b-4: the C++ tests that still load Mesen](#part-3b-4-the-c-tests-that-still-load-mesen)
 - [ ] [The Node addon loads no pack](#the-node-addon-loads-no-pack)
 - [ ] [No app caller of loadScriptPack](#no-app-caller-of-loadscriptpack)
 - [ ] [The template gaps a second pack meets](#the-template-gaps-a-second-pack-meets)
@@ -202,8 +201,10 @@ plan](../docs/downloadable-packs-part3b-plan.md): the NES, SMS and GBA tests mov
 and the shell's NES-riding cases move to a Game Boy or to `consolefix`, RetroPlug's own fixture console pack), of which
 3b-1 (the SDK's new calls, the CLI's skip count and UI modules, `consolefix`, and the shell cases riding it or mGB),
 3b-2 (the single-file tests move to the Mesen repo, `retroplug-mesen-test` leaves `test:plugin`) and 3b-3 (the
-parity groups move, and the mixed groups are Game Boy groups) are built, 3b-4a (`consolefix` grows, the shell's C++
-cases ride it, the SDK ships a node rig) is built too, and 3b-4b and 3b-4c are its own item below; and
+parity groups move, and the mixed groups are Game Boy groups) are built, and so is 3b-4 (`consolefix` grows and the shell's C++ cases ride it, the Mesen-subject C++ cases live in the
+Mesen repo's `retroplug-mesen-test` or on the SDK's node rig, and `retroplug-part6-goldens-test` is the one Catch2
+binary here that runs a Mesen core until part 6, which deletes it with its rows; `retroplug-products-test` links Mesen
+for the product table and runs no core); and
 3c (`templates/pack/` and `retroplug-cli pack new`, the contract declarations and `retroplug.requires`, signing and
 notarizing packs, the hosts' library-validation entitlement) are next. Open from 3a: a pack repo's SDK is a workflow
 artifact, so a pin older than 90 days needs its run re-run; the SDK's packages.cmake cannot build a script half
@@ -222,26 +223,6 @@ information, about a quarter more memory than stripped code. ([C1 design](../doc
 sections 8, 12 and 13, [E1](../docs/modular-graph-phase-e1-design.md) section 10,
 [E2](../docs/modular-graph-phase-e2-design.md) section 13.8, [F3](../docs/modular-graph-phase-f3-design.md) section 11,
 [F5a](../docs/modular-graph-phase-f5a-design.md) section 12.)
-
-### Part 3b-4: the C++ tests that still load Mesen
-
-3b-4a is built: the shell's C++ cases no longer need an outside console. `consolefix` grew what they ride (a channel
-tap, one counted ingress queue, an audible button, a whole debug target and `consolefix-heap`; nothing of the fixture
-remains to build), the engine binaries build it, `retroplug-audio-test` loads no Mesen, the engine-graph, packs and heap
-cases that rode a NES ride `consolefix` or mGB, `BuildGraphGoldens`' gba and sms rows became `consolefix` rows (its part
-6 rows are their own cases, `RP_TEST_MESEN_ROWS`), and the SDK's testing package ships the node rig and the determinism
-object ([spec/06](06-build-test.md#the-fixture-console-consolefix)).
-
-What remains: in 3b-4b the Mesen-subject halves of `retroplug-engine-graph-test`, `retroplug-packs-test` and
-`retroplug-packs-heap-test` (the direct-core cases, the descriptor checks, the N8 node, `MesenPack`'s licence case,
-`EngineJobs`' NES and SMS render rows) move to the Mesen repo's `retroplug-mesen-test`, the node-level ones on the
-SDK's node rig; in 3b-4c they are deleted here with `mesen-heap`, the product table moves to a binary of its own
-(`retroplug-products-test`), and `BuildGraphGoldens`' part 6 rows (every NES row carries an N8 cart, 14 also a part
-6 role) go to `retroplug-part6-goldens-test`, the one binary here that runs a Mesen core until part 6.
-Decisions the plan made: the node-level cases run on the SDK's node rig; the tap lives in `consolefix`; the goldens'
-non-part-6 rows ride `consolefix`; the render rows that guard Mesen's process-wide state go with the Mesen cases.
-([The part 3b plan](../docs/downloadable-packs-part3b-plan.md), [3b-4's](../docs/downloadable-packs-part3b4-plan.md),
-[the part 3 design](../docs/downloadable-packs-part3-design.md) section 4.)
 
 ### The Node addon loads no pack
 

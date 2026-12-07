@@ -18,7 +18,7 @@ and build:
    until part 3, and the web build bakes Mesen in from the submodule at its merge.
 3. **The pack SDK and template**: what an outside repo builds against, and a GitHub Actions matrix (Linux, macOS signed
    and notarized, Windows) that tests through `retroplug-cli`. Designed; 3a (the SDK, and Mesen building on its own) is
-   built ([its plan](downloadable-packs-part3a-plan.md)), and 3b (the tests move) is built but for its C++ tier, 3b-4
+   built ([its plan](downloadable-packs-part3a-plan.md)), and 3b (the tests move, its C++ tier included) is built
    ([its plan](downloadable-packs-part3b-plan.md)). ([Its design](downloadable-packs-part3-design.md): 3b the
    tests move, 3c the template and signing.)
 4. **The index and the installer**: a signed index repo, download, verify and install, `retroplug-cli pack install

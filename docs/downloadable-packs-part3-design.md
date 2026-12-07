@@ -7,10 +7,9 @@ gives it, and any later pack repo, an SDK, moves its tests to it, and adds the t
 from. It is built in three milestones: 3a (the SDK, and Mesen building and testing on its own), 3b (the tests move) and
 3c (the template and signing).
 
-Status: 3a is built ([its plan](downloadable-packs-part3a-plan.md)), and 3b is built but for the Mesen-subject halves
-of its C++ tier: 3b-1, 3b-2, 3b-3 and 3b-4a (`consolefix` grows, the shell's C++ cases ride it, the SDK ships a node
-rig) are ([the plan](downloadable-packs-part3b-plan.md)); 3b-4b (those halves move to the Mesen repo and the Mesen link
-here goes, [spec/07](../spec/07-remaining-work.md#part-3b-4-the-c-tests-that-still-load-mesen)) and 3c are not.
+Status: 3a is built ([its plan](downloadable-packs-part3a-plan.md)), and so is 3b, its C++ tier (3b-4) included: the
+Mesen-subject C++ cases live in the Mesen repo, and `retroplug-part6-goldens-test` is the one Catch2 binary here that
+runs a Mesen core until part 6 ([the plan](downloadable-packs-part3b-plan.md), [3b-4's](downloadable-packs-part3b4-plan.md)). 3c is not.
 
 ## Where things stand (2026-12-05, after part 2)
 
@@ -119,9 +118,9 @@ here goes, [spec/07](../spec/07-remaining-work.md#part-3b-4-the-c-tests-that-sti
   The routing parity groups become all Game Boy here, and the mixed SameBoy-plus-Mesen versions are kept nowhere. The
   C++ tier is its own milestone, 3b-4: RetroPlug's Catch2 binaries use Mesen deeply (the engine's tap arming, most of
   `SystemNode`'s cases, `BuildGraphGoldens`' plans, the heap test), so until 3b-4 `retroplug-audio-test`,
-  `retroplug-engine-graph-test`, `retroplug-packs-test` and `retroplug-packs-heap-test` keep linking or loading Mesen,
-  and `consolefix` is to grow a channel tap and more for them
-  ([spec/07](../spec/07-remaining-work.md#part-3b-4-the-c-tests-that-still-load-mesen)).
+  `retroplug-engine-graph-test`, `retroplug-packs-test` and `retroplug-packs-heap-test` kept linking or loading Mesen;
+  3b-4 grew `consolefix` a channel tap and more for them and moved the rest to the Mesen repo
+  ([3b-4's plan](downloadable-packs-part3b4-plan.md)).
 
 ## 5. The template and signing (3c)
 
