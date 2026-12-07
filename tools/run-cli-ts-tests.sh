@@ -116,7 +116,8 @@ absent() { # absent <label> <haystack-file> <needle> - and it is NOT in there
 
 # Each case gets its own build dir so nothing is inherited between them.
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+SRV=""
+trap 'rm -rf "$TMP"; [ -z "${SRV:-}" ] || kill "$SRV" 2>/dev/null' EXIT
 export RETROPLUG_PACKS_DIR="$TMP/packs" RETROPLUG_PACKS_CACHE_DIR="$TMP/packs-cache"
 if [ -n "$BASE_PACKS" ]; then export RETROPLUG_PACK_PATH="$BASE_PACKS"; else unset RETROPLUG_PACK_PATH; fi
 [ ${#PACK_ARCHIVES[@]} -eq 0 ] || for archive in "${PACK_ARCHIVES[@]}"; do
@@ -1070,6 +1071,149 @@ if compgen -G "$PK/*/.install-*" >/dev/null || ! cmp -s "$TMP/pk-before.txt" "$T
 else
 	echo "ok   - pack install: a refused archive left the data root as it was"
 fi
+
+# 10b. The index commands (docs/downloadable-packs-part4a-plan.md, Task 10): `pack search`, `pack install <id>`, `pack
+#      update` and `pack list`'s update mark against signed indexes made here by tools/fixtures/pack-index/make-index.js,
+#      by path and over HTTP from tools/fixtures/pack-index/serve.js. Both fixtures are plain .js files the launcher runs
+#      in-process (`run` on a .ts runs a child, which a signal to this script never reaches). Every case runs on fresh
+#      roots, data and cache, so the developer's own cache is never read or written.
+FXI="$REPO/tools/fixtures/pack-index"
+APILEVEL="$(sed -n 's/.*"apiLevel": *\([0-9]*\).*/\1/p' "$PACKS/tsfix/1.0.0/pack.json" | head -1)"
+PK2="$TMP/pk2" PK2C="$TMP/pk2c"
+# pki <args>: a pack command on the current fresh roots, no development packs, no bundled ones
+pki() {
+	RETROPLUG_PACKS_DIR="$PK2" RETROPLUG_PACKS_CACHE_DIR="$PK2C" RETROPLUG_PACK_PATH="" RETROPLUG_NO_BUNDLED_PACKS=1 \
+		"$CLI" "$@"
+}
+fresh() { # fresh <name>: new data and cache roots
+	PK2="$TMP/pk2-$1"
+	PK2C="$TMP/pk2c-$1"
+	rm -rf "$PK2" "$PK2C"
+	mkdir -p "$PK2" "$PK2C"
+}
+SRVLOG="$TMP/pack-index-serve.log"
+rm -f "$TMP/pack-index.port"
+timeout 300 "$CLI" "$FXI/serve.js" "$AR" "$TMP/pack-index.port" >"$SRVLOG" 2>&1 &
+SRV=$!
+wait_ready "$SRVLOG"
+IDXPORT="$(cat "$TMP/pack-index.port" 2>/dev/null)"
+[ -n "$IDXPORT" ] && echo "ok   - the index fixture server is listening" ||
+	{ echo "FAIL - the index fixture server did not start"; cat "$SRVLOG" >&2; fails=$((fails + 1)); }
+BASEURL="http://127.0.0.1:$IDXPORT"
+IKEYFILE="$TMP/pack-index.key"
+mkindex() { # mkindex <folder name> <sequence> <keyfile> <id> <version> <archive>...: the key it prints, base64
+	local name=$1 seq=$2 keyfile=$3
+	shift 3
+	"$CLI" "$FXI/make-index.js" "$AR/$name" "$BASEURL" "$APILEVEL" "$seq" "$keyfile" "$@" | sed -n 's/^key //p'
+}
+IKEY="$(mkindex idx1 10 "$IKEYFILE" tsfix 1.0.0 "$AR/tsfix-1.0.0.rppack")"
+[ -n "$IKEY" ] && echo "ok   - make-index.js wrote a signed index and printed its key" ||
+	{ echo "FAIL - make-index.js printed no key"; fails=$((fails + 1)); }
+IKEY2="$(mkindex idx1b 10 "$IKEYFILE" tsfix 1.0.0 "$AR/tsfix-1.0.0.rppack")"
+[ "$IKEY" = "$IKEY2" ] && echo "ok   - make-index.js reuses the key file's key" ||
+	{ echo "FAIL - the key file's key changed ($IKEY, $IKEY2)"; fails=$((fails + 1)); }
+
+fresh main
+export RETROPLUG_PACK_INDEX_KEY="$IKEY"
+RETROPLUG_PACK_INDEX="$AR/idx1/index.json" pki pack search >"$TMP/pi-search.out" 2>"$TMP/pi-search.err"
+check "pack search: an index by path exits 0" 0 $?
+contains_line "pack search: ...lists the pack" "$TMP/pi-search.out" \
+	"tsfix  1.0.0  MIT  https://github.com/retroplug/fixture  tsfix"
+RETROPLUG_PACK_INDEX="$AR/idx1/index.json" pki pack search nomatch >"$TMP/pi-nomatch.out" 2>&1
+check "pack search: a text nothing matches exits 0" 0 $?
+contains_line "pack search: ...says so" "$TMP/pi-nomatch.out" "no packs match"
+RETROPLUG_PACK_INDEX="$AR/idx1/index.json" pki pack install tsfix >"$TMP/pi-install.out" 2>"$TMP/pi-install.err"
+check "pack install <id>: from an index by path, the archive over HTTP, exits 0" 0 $?
+contains_line "pack install <id>: ...names the pack and its version" "$TMP/pi-install.out" "tsfix 1.0.0 installed"
+contains_line "pack install <id>: ...and loads it now" "$TMP/pi-install.out" "loaded"
+pki tsfix-hello >"$TMP/pi-hello.out" 2>/dev/null
+check "pack install <id>: the installed pack's tool runs at the next launch" 0 $?
+contains "pack install <id>: ...the tool's output" "$TMP/pi-hello.out" "hello from the ts fixture pack"
+
+# Update: a newer index over 1.0.0 and 1.0.1, the same key, a higher sequence. list fetches nothing, so it sees the
+# update only once a search has cached the new index.
+mkindex idx2 20 "$IKEYFILE" tsfix 1.0.0 "$AR/tsfix-1.0.0.rppack" tsfix 1.0.1 "$AR/tsfix-1.0.1.rppack" >/dev/null
+RETROPLUG_PACK_INDEX="$AR/idx2/index.json" pki pack list >"$TMP/pi-list-1.out" 2>&1
+check "pack list: before the newer index is cached exits 0" 0 $?
+absent "pack list: ...fetches nothing, so it shows no update" "$TMP/pi-list-1.out" "update available"
+RETROPLUG_PACK_INDEX="$AR/idx2/index.json" pki pack search >"$TMP/pi-search2.out" 2>&1
+check "pack search: the newer index exits 0" 0 $?
+RETROPLUG_PACK_INDEX="$AR/idx2/index.json" pki pack list >"$TMP/pi-list-2.out" 2>&1
+contains "pack list: ...then shows the update" "$TMP/pi-list-2.out" "update available: 1.0.1"
+RETROPLUG_PACK_INDEX="$AR/idx2/index.json" pki pack update >"$TMP/pi-update.out" 2>"$TMP/pi-update.err"
+check "pack update: exits 0" 0 $?
+contains_line "pack update: ...the new version waits for the next launch" "$TMP/pi-update.out" \
+	"takes effect at the next launch (1.0.0 is loaded)"
+RETROPLUG_PACK_INDEX="$AR/idx2/index.json" pki pack update >"$TMP/pi-update2.out" 2>&1
+check "pack update: again exits 0" 0 $?
+contains "pack update: ...everything is up to date" "$TMP/pi-update2.out" "every installed pack is up to date"
+
+# Rollback: the first index (a lower sequence, the same key) is refused once the newer one is cached.
+RETROPLUG_PACK_INDEX="$AR/idx1/index.json" pki pack search >"$TMP/pi-rollback.out" 2>"$TMP/pi-rollback.err"
+check "pack search: an index older than the cached one exits 1" 1 $?
+contains "pack search: ...says it is older" "$TMP/pi-rollback.err" "older than the"
+
+# Over HTTP, into another fresh root.
+fresh http
+RETROPLUG_PACK_INDEX="$BASEURL/idx2/index.json" pki pack install tsfix@1.0.0 >"$TMP/pi-http.out" 2>"$TMP/pi-http.err"
+check "pack install <id>@<version>: the index and the archive over HTTP exits 0" 0 $?
+contains_line "pack install <id>@<version>: ...installed" "$TMP/pi-http.out" "tsfix 1.0.0 installed"
+
+# A refusal exits 1 with its reason, leaves the data root exactly as it was and no partial download behind.
+refused() { # refused <label> <needle> <index location> <key> <pack command args...>
+	local label=$1 needle=$2 loc=$3 key=$4
+	shift 4
+	fresh refused
+	pki pack list >/dev/null 2>&1 # the first launch makes the data root's lock file; what follows must add nothing
+	(cd "$PK2" && find . | sort) >"$TMP/pi-before.txt"
+	RETROPLUG_PACK_INDEX="$loc" RETROPLUG_PACK_INDEX_KEY="$key" pki pack "$@" >/dev/null 2>"$TMP/pi-refused.err"
+	check "$label: exits 1" 1 $?
+	contains "$label: ...says why" "$TMP/pi-refused.err" "$needle"
+	(cd "$PK2" && find . | sort) >"$TMP/pi-after.txt"
+	if ! cmp -s "$TMP/pi-before.txt" "$TMP/pi-after.txt"; then
+		echo "FAIL - $label: the data root changed"
+		diff "$TMP/pi-before.txt" "$TMP/pi-after.txt" >&2
+		fails=$((fails + 1))
+	elif [ -n "$(ls -A "$PK2C/.downloads" 2>/dev/null)" ]; then
+		echo "FAIL - $label: .downloads is not empty"
+		ls -A "$PK2C/.downloads" >&2
+		fails=$((fails + 1))
+	else
+		echo "ok   - $label: ...the data root is unchanged and .downloads is empty"
+	fi
+}
+mkindex idx-other 10 "$TMP/pack-index-other.key" tsfix 1.0.0 "$AR/tsfix-1.0.0.rppack" >/dev/null
+refused "pack install: an index signed by another key" "the index's signature does not verify" \
+	"$AR/idx-other/index.json" "$IKEY" install tsfix
+mkindex idx-edit 10 "$IKEYFILE" tsfix 1.0.0 "$AR/tsfix-1.0.0.rppack" >/dev/null
+sed 's/"fixture"/"fixturf"/' "$AR/idx-edit/index.json" >"$TMP/index-edited.json"
+cp "$TMP/index-edited.json" "$AR/idx-edit/index.json"
+refused "pack install: an index edited after signing" "the index's signature does not verify" \
+	"$AR/idx-edit/index.json" "$IKEY" install tsfix
+# The same size with one byte changed, so only the hash differs.
+cp "$AR/tsfix-1.0.0.rppack" "$AR/tsfix-flipped.rppack"
+mkindex idx-hash 10 "$IKEYFILE" tsfix 1.0.0 "$AR/tsfix-flipped.rppack" >/dev/null
+printf 'X' | dd of="$AR/tsfix-flipped.rppack" bs=1 seek=100 conv=notrunc 2>/dev/null
+refused "pack install: an archive whose bytes differ from the index's" "does not have the SHA-256 the index named" \
+	"$AR/idx-hash/index.json" "$IKEY" install tsfix
+# The index says 1.0.1 but names the 1.0.0 archive, with that archive's own size and hash.
+mkindex idx-swap 10 "$IKEYFILE" tsfix 1.0.1 "$AR/tsfix-1.0.0.rppack" >/dev/null
+refused "pack install: an archive that is not the version the index named" \
+	"the archive is tsfix 1.0.0, not the tsfix 1.0.1 the index named" "$AR/idx-swap/index.json" "$IKEY" install tsfix
+refused "pack install: an id the index does not have" "the index has no pack named nope" \
+	"$AR/idx1/index.json" "$IKEY" install nope
+refused "pack install: no index key" "trusts no index key yet" "$AR/idx1/index.json" "" install tsfix
+
+# The file install is unchanged.
+fresh file
+pki pack install "$AR/tsfix-1.0.0.rppack" >"$TMP/pi-file.out" 2>&1
+check "pack install: a .rppack file still installs" 0 $?
+contains_line "pack install: ...from the file" "$TMP/pi-file.out" "tsfix 1.0.0 installed"
+unset RETROPLUG_PACK_INDEX_KEY
+
+kill "$SRV" 2>/dev/null
+wait "$SRV" 2>/dev/null
+SRV=""
 
 # pack new: the template beside the CLI (the build tree's build/templates/pack), scaffolded into a scratch folder.
 NEWD="$TMP/pack-new"
