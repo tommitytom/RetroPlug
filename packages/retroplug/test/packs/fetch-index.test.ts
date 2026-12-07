@@ -451,3 +451,42 @@ test("a lower index is refused against a verified 5 and the cache bytes are unch
     await srv.close();
   }
 });
+
+test("a body that does not finish in time answers the verified cache, or is refused with none", async () => {
+  const dir = await scratchDir("fetch-index");
+  const s = await signedIndex(indexOf([pack()]));
+  let stall = true;
+  const server = tjs.serve({
+    port: 0,
+    listenIp: "127.0.0.1",
+    fetch: (req: Request): Response => {
+      if (req.url.endsWith(".sig")) return new Response(s.sig, { status: 200 });
+      if (!stall) return new Response(s.bytes, { status: 200 });
+      let sent = false;
+      const body = new ReadableStream({
+        pull(c: { enqueue(v: Uint8Array): void }): Promise<void> | void {
+          if (sent) return new Promise<void>(() => {});
+          sent = true;
+          c.enqueue(enc("x"));
+        },
+      });
+      return new Response(body, { status: 200, headers: { "content-length": "1000" } });
+    },
+  });
+  const loc = `http://127.0.0.1:${server.port}/index.json`;
+  const timeout = `the index could not be fetched (not finished within 0.2 s from ${loc})`;
+  try {
+    await withHost(dir, async () => {
+      const keys = [s.key];
+      expect(await fetchIndex({ location: loc, keys, timeoutMs: 200 })).toEqual({ refused: timeout });
+      stall = false;
+      expect("index" in (await fetchIndex({ location: loc, keys }))).toBe(true);
+      stall = true;
+      const r = await fetchIndex({ location: loc, keys, timeoutMs: 200 });
+      expect("index" in r && r.fetched).toBe("cache");
+      expect("index" in r && r.offline).toBe(timeout);
+    });
+  } finally {
+    await server.close();
+  }
+});

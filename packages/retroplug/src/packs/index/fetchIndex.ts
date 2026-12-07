@@ -26,6 +26,7 @@ const FETCH_TIMEOUT_MS = 30000;
 export interface IndexOptions {
   readonly location?: string; // default indexLocation()
   readonly keys?: readonly string[]; // default trustedKeys()
+  readonly timeoutMs?: number; // for tests: the whole-request limit, default FETCH_TIMEOUT_MS
 }
 
 export type FetchIndexResult =
@@ -102,13 +103,13 @@ async function readBody(res: Response, cap: number, what: string): Promise<Uint8
   return out;
 }
 
-async function getRemote(url: string, cap: number, what: string): Promise<Uint8Array> {
+async function getRemote(url: string, cap: number, what: string, timeoutMs: number): Promise<Uint8Array> {
   const abort = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
     abort.abort();
-  }, FETCH_TIMEOUT_MS);
+  }, timeoutMs);
   try {
     const res = await fetch(url, { signal: abort.signal });
     if (!res.ok) {
@@ -117,7 +118,7 @@ async function getRemote(url: string, cap: number, what: string): Promise<Uint8A
     }
     return await readBody(res, cap, what);
   } catch (e) {
-    if (timedOut) throw new Error(`no answer within ${FETCH_TIMEOUT_MS / 1000} s from ${url}`);
+    if (timedOut) throw new Error(`not finished within ${timeoutMs / 1000} s from ${url}`);
     throw e;
   } finally {
     clearTimeout(timer);
@@ -130,14 +131,14 @@ async function getLocal(path: string, cap: number, what: string): Promise<Uint8A
   return bytes;
 }
 
-async function readPair(location: string, bustCache: boolean): Promise<Pair> {
+async function readPair(location: string, bustCache: boolean, timeoutMs: number): Promise<Pair> {
   const sigAt = sigLocation(location);
   let bytes: Uint8Array;
   let sig: Uint8Array;
   if (isRemote(location)) {
     const [a, b] = bustCache ? [bust(location), bust(sigAt)] : [location, sigAt];
-    bytes = await getRemote(a, MAX_INDEX_BYTES, "index");
-    sig = await getRemote(b, MAX_SIG_BYTES, "signature");
+    bytes = await getRemote(a, MAX_INDEX_BYTES, "index", timeoutMs);
+    sig = await getRemote(b, MAX_SIG_BYTES, "signature", timeoutMs);
   } else {
     bytes = await getLocal(localPath(location), MAX_INDEX_BYTES, "index");
     sig = await getLocal(localPath(sigAt), MAX_SIG_BYTES, "signature");
@@ -149,11 +150,16 @@ async function readPair(location: string, bustCache: boolean): Promise<Pair> {
 const failureText = (e: unknown): string =>
   e instanceof TooLarge ? e.message : `the index could not be fetched (${e instanceof Error ? e.message : String(e)})`;
 
-async function attempt(location: string, keys: readonly string[], allowLocal: boolean): Promise<Attempt> {
+async function attempt(
+  location: string,
+  keys: readonly string[],
+  allowLocal: boolean,
+  timeoutMs: number,
+): Promise<Attempt> {
   let pair: Pair;
   let verdict: Verdict;
   try {
-    pair = await readPair(location, false);
+    pair = await readPair(location, false, timeoutMs);
     verdict = await verifyIndex(pair.bytes, pair.sig, keys, { allowLocal });
   } catch (e) {
     return { failed: failureText(e) };
@@ -162,7 +168,7 @@ async function attempt(location: string, keys: readonly string[], allowLocal: bo
   // (malformed, schema, key shape) would refuse again.
   if ("refused" in verdict && verdict.refused === DOES_NOT_VERIFY && isRemote(location)) {
     try {
-      const again = await readPair(location, true);
+      const again = await readPair(location, true, timeoutMs);
       return { pair: again, verdict: await verifyIndex(again.bytes, again.sig, keys, { allowLocal }) };
     } catch {
       // keep the first verdict's reason
@@ -237,7 +243,7 @@ async function fetchIndexUnguarded(opts: IndexOptions): Promise<FetchIndexResult
     return { refused: why };
   };
 
-  const tried = await attempt(location, keys, allowLocal);
+  const tried = await attempt(location, keys, allowLocal, opts.timeoutMs ?? FETCH_TIMEOUT_MS);
   if ("failed" in tried) return fallback(tried.failed);
   const { pair, verdict } = tried;
   if ("refused" in verdict) return fallback(verdict.refused);
