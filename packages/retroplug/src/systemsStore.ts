@@ -1345,6 +1345,9 @@ export class SystemsStore {
    *  system: those are read once, when its node builds its core, so the store runs the reset path itself - a new id,
    *  the ROM read again from its source, the live battery carried - and the new value is in the document that replaces
    *  the old one.
+   *  A role a pack declares an audio insert for (insertOf) is placed as `sys-<id>/<kind>` while its enable field is
+   *  truthy: an edit moving any field but the insert's params publishes, and one moving only params, while the node is
+   *  placed, is a backend.setParam on it with no publish (while it is not placed, nothing).
    *  A Game Boy's link group is wiring, so a change of its value publishes. Any other role (an asset override, a ROM's
    *  facts) never reaches the engine. False, the system as it was, when the rebuild could not be placed. */
   setRoleConfig(id: number, roleKind: string, partial: Record<string, unknown>): boolean {

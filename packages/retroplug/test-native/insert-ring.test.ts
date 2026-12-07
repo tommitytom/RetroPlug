@@ -92,6 +92,7 @@ test("wet differs from dry, a live frequency edit changes the sound, and disable
   live.s.project.systems.removeSystem(live.id);
 
   expect(rms(dryAudio), "the tone sounds").toBeGreaterThan(1e-3);
+  expect(rms(wetAudio), "the ring node is not silent").toBeGreaterThan(1e-3);
   expect(same(dryAudio, wetAudio), "wet differs from dry").toBe(false);
   expect(same(wetAudio, liveAudio), "the live frequency changes the wet sound").toBe(false);
   expect(same(dryAudio, offAudio), "wet then disabled is dry byte for byte").toBe(true);

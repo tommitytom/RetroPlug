@@ -5,6 +5,9 @@ import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";
 import { RoleRegistry } from "@retroplug/core/systemRoles";
+import { ProjectStore } from "../../src/projectStore";
+import { RecentStore } from "../../src/recentStore";
+import type { GraphDocument } from "@retroplug/core/graphDocument";
 import { commitContributions } from "../../src/contributions/registry";
 import { audioInsertsRegistry } from "../../src/contributions/insertRegistries";
 import { registerCoreRoles } from "../_coreRoles";
@@ -88,4 +91,33 @@ test("disabling takes the node out of the document", () => {
   expect(be.graphNode(`sys-${id}/${KIND}`)).toBeTruthy();
   store.setRoleConfig(id, KIND, { enabled: false });
   expect(be.graphNode(`sys-${id}/${KIND}`)).toBe(undefined);
+});
+
+test("an insert whose node type the engine lacks is left out, the system stays and the document is sent again", () => {
+  const be = new MockBackend("/cfg");
+  be.seed("/roms/g.gb", gbRom());
+  const reg = new RoleRegistry();
+  registerCoreRoles(reg);
+  reg.registerRole({ kind: KIND, category: "feature", schema: { parse: (raw: unknown) => ({ ...(raw as object) }) } });
+  const project = new ProjectStore(be, new RecentStore(be), reg);
+  const setGraph = be.setGraph.bind(be);
+  be.setGraph = (request) => {
+    const node = (JSON.parse(request.document) as GraphDocument).nodes.find((n) => n.id.endsWith(`/${KIND}`));
+    if (!node) return setGraph(request);
+    be.graphRequests.push(request);
+    return { ok: false, errors: [{ nodeId: node.id, port: "", code: "unknown-type", message: "no such node" }] };
+  };
+  const id = project.systems.adopt({
+    romPath: "/roms/g.gb",
+    core: "sameboy",
+    roles: [
+      { kind: "sameboy", config: {} },
+      { kind: KIND, config: { enabled: true, frequency: 30 } },
+    ],
+  });
+  if (id == null) throw new Error("the system did not build");
+  expect(be.graphRequests.some((r) => r.document.includes(`/${KIND}`)), "the insert was tried").toBe(true);
+  expect(be.graphNode(`sys-${id}`) !== undefined, "the system stays").toBe(true);
+  expect(be.graphNode(`sys-${id}/${KIND}`)).toBe(undefined);
+  expect(project.systems.view().find((v) => v.id === id)!.placed.includes(KIND)).toBe(false);
 });

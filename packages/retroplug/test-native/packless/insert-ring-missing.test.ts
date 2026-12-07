@@ -37,5 +37,13 @@ test("a project whose insert pack is absent opens without the insert", () => {
   const last = docs[docs.length - 1];
   expect(last.nodes.some((n) => n.id.includes("consolefix-ring")), "the document places no insert").toBe(false);
   expect(last.nodes.some((n) => n.id.startsWith("sys-")), "the system runs").toBe(true);
+  const saved = `${__CONFIG_DIR__}/insert-missing-saved.rplg`;
+  expect(s.project.save(saved)).toBeTruthy();
+  const back = JSON.parse(new TextDecoder().decode(be.readFile(saved)!)) as {
+    systems: { roles: { kind: string; config: unknown }[] }[];
+  };
+  expect(back.systems[0].roles.find((r) => r.kind === "consolefix-ring"), "the role is written back unchanged").toEqual(
+    ring,
+  );
   s.project.newProject();
 });
