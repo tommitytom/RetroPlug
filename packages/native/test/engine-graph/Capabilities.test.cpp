@@ -1,12 +1,12 @@
 // The capability job model on the emulated cores (docs/modular-graph-phase-c5-design.md section 6): rp.system.memory/1,
 // rp.system.sram/1 and rp.system.rom/1 through Engine::submitJob and Engine::drainJobs, held to what the system-id RPCs
 // return for the same system (readRam, readSram, writeRam, and the ROM file's own prefix, which TS reads with
-// readFilePrefix) bit for bit, on each console the suite builds (the GBA on its sibling fixture, which SKIPs, counted,
-// when the resources tree is absent); a write that completes once the block after its drain has published it, and
-// before submitJob returns while no audio thread runs; a job whose node leaves the plan, or that the engine discards,
-// completing with an error; writes the audio thread's stop flushes, and writes a block that runs nothing leaves for the
-// next; a full command ring; the job count's bound; every refusal; a job a device thread runs, reporting progress; and a
-// warmed block with a write in flight that allocates and frees nothing.
+// readFilePrefix) bit for bit, on each console the suite builds (Mesen's own consoles are held in the Mesen repo); a
+// write that completes once the block after its drain has published it, and before submitJob returns while no audio
+// thread runs; a job whose node leaves the plan, or that the engine discards, completing with an error; writes the
+// audio thread's stop flushes, and writes a block that runs nothing leaves for the next; a full command ring; the job
+// count's bound; every refusal; a job a device thread runs, reporting progress; and a warmed block with a write in
+// flight that allocates and frees nothing.
 //
 // Run via `pnpm test:plugin engine-graph`, or `build/bin/retroplug-engine-graph-test "[capability]"`.
 
@@ -132,13 +132,6 @@ struct AudioThreadOwner {
     }
 };
 
-// The bytes of a fixture the resources tree holds, or empty when it is not there (as CI runs).
-std::vector<std::uint8_t> resourceFixture(const char* relative) {
-    const char* root = std::getenv("RETROPLUG_RESOURCES_DIR");
-    if (!root) return {};
-    return readFile((std::string(root) + relative).c_str());
-}
-
 // Every capability of system 1 against what the system-id RPCs answer for it, and against `rom`, the file it was built
 // from. `title` is the ROM's title as this capability reads it: the header field up to its first byte that is not
 // printable ASCII.
@@ -196,8 +189,8 @@ TEST_CASE("each capability answers what the system-id RPCs and the ROM file answ
         checkAgainstTheRpcs(rig, rom, title);
     }
     SECTION("a fixture console with a battery") {
-        // The engine's readSram against the core's battery, through the RPC: the shell half of what the NES and SMS
-        // sections hold, on a core that has no Mesen behind it.
+        // The engine's readSram against the core's battery, through the RPC: the shell half of what the Mesen repo's
+        // capability cases hold against Mesen's own batteries.
         Rig rig;
         rp::host::test::addFixture(rig.e);
         const auto rom = readFile(RP_CONSOLEFIX_ROMS_DIR "/tone-battery.rpfix");
@@ -218,32 +211,6 @@ TEST_CASE("each capability answers what the system-id RPCs and the ROM file answ
         // The fixture's work RAM is 16 bytes and its ROM 16, so the windows are theirs, not a GB's.
         checkAgainstTheRpcs(rig, rom, "TONEBATT", Windows{4, 8, {8}, true});
     }
-    SECTION("NES") {
-        Rig rig;
-        REQUIRE(rig.plan({{1, rp::host::test::kNesType}}));
-        checkAgainstTheRpcs(rig, readFile(RP_BLIPTOASTER_ROM_PATH), "");
-    }
-    SECTION("Master System") {
-        Rig rig;
-        REQUIRE(rig.plan({{1, "rp.mesen.sms"}}));
-        checkAgainstTheRpcs(rig, readFile(RP_SMS_ROM_PATH), "");
-    }
-}
-
-TEST_CASE("each capability answers what the system-id RPCs and the ROM file answer, on a GBA",
-          "[engine-graph][capability]") {
-    const auto rom = resourceFixture("/roms/nanoloop287d.gba");
-    if (rom.empty()) SKIP("the GBA fixture ROM is absent from the resources tree");
-    Rig rig;
-    DocSystem gba{1, "rp.mesen.gba"};
-    gba.rom = rig.e.putResource("rom", rom);
-    REQUIRE(gba.rom != 0);
-    REQUIRE(rig.plan({gba}));
-    std::string title;
-    // The game title field, $A0-$AB, which this homebrew cart leaves blank (as the ROM stores it, so empty).
-    for (std::size_t i = 0xA0; i < 0xAC && rom[i] >= 0x20 && rom[i] <= 0x7e; ++i)
-        title.push_back(static_cast<char>(rom[i]));
-    checkAgainstTheRpcs(rig, rom, title);
 }
 
 TEST_CASE("a Game Boy title that fills its field stops before the CGB flag, not at a NUL",

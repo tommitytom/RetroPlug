@@ -31,7 +31,7 @@ if(TARGET retroplug-consolefix-cart-pack-halves)
     add_dependencies(retroplug-consolefix-cart-pack retroplug-consolefix-cart-pack-halves)
 endif()
 
-# The core's own cases, built against the static twin as MesenPack.test.cpp builds against Mesen's.
+# The core's own cases, built against the static twin.
 retroplug_add_test_binary(
     NAME    retroplug-consolefix-test
     SOURCES test/ConsoleFixture.test.cpp

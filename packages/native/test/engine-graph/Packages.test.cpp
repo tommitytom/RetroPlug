@@ -13,7 +13,8 @@
 // the plugin's formats are targets of the one `retroplug` product), so a renamed or dropped product cannot leave its
 // row unchecked.
 //
-// Run via `pnpm test:plugin engine-graph`.
+// A binary of its own (retroplug-products-test), since the table must link every package any product names, Mesen's
+// among them, to call rp_mesen_package for a registration row; it runs no core. Run via `pnpm test:plugin products`.
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -65,7 +66,7 @@ const std::vector<rp_package_entry_fn>& rowOf(
 
 }  // namespace
 
-// The golden's re-record, by hand and by name: RP_PRODUCT_REGISTRATIONS_UPDATE=1 build/bin/retroplug-engine-graph-test
+// The golden's re-record, by hand and by name: RP_PRODUCT_REGISTRATIONS_UPDATE=1 build/bin/retroplug-products-test
 // "[packages-dump]" writes what the products' generated tables register, in the order they register it. A manifest that
 // moves an entry between packages (the Launchpad's surface nodes leaving this tree's monolith for their pack) re-orders
 // the ids without changing the set, which is exactly what a re-record has to say.
@@ -128,7 +129,7 @@ TEST_CASE("each product registers exactly the node types its golden row holds", 
 TEST_CASE("this binary's registration is its product's row, its engine holds those packages and nothing else",
           "[packages]") {
     const auto  rows = rp_product_registrations();
-    const auto& row = rowOf(rows, "retroplug-engine-graph-test");
+    const auto& row = rowOf(rows, "retroplug-products-test");
     const auto  packages = rp::graph::productPackages();
     REQUIRE(packages.size() == row.size());
     for (std::size_t i = 0; i < row.size(); ++i) CHECK(packages[i] == row[i]());

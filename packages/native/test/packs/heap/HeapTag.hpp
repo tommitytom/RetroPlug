@@ -1,8 +1,8 @@
 #pragma once
 
 // The heap test's tagging allocator (docs/downloadable-packs-m5a-plan.md). Both sides of the boundary replace the global
-// operator new and delete in their own module: the test binary (the host, HostHeap.cpp) and the mesen-heap pack
-// (PackHeap.cpp). Every block carries a header naming the side that allocated it, so a delete that finds the other
+// operator new and delete in their own module: the test binary (the host, HostHeap.cpp) and the consolefix-heap
+// pack (PackHeap.cpp). Every block carries a header naming the side that allocated it, so a delete that finds the other
 // side's tag is a block that crossed the boundary: it is counted and LEAKED, never freed, since freeing it in the
 // other module's C runtime is the bug being caught (on Windows' /MT, each module's malloc is its own).
 //

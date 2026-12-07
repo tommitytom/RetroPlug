@@ -34,7 +34,9 @@
 #include "n8/CartLink.hpp"
 #include "n8/N8Node.hpp"
 #include "system/HostSystems.hpp"
-#include "system/mesen/MesenNode.hpp"
+#if defined(RP_TEST_MESEN_ROWS) && RP_TEST_MESEN_ROWS
+#include "system/mesen/MesenNode.hpp"  // rp_mesen_package
+#endif
 #include "system/sameboy/SameBoyNode.hpp"
 #include "system/SystemBase.hpp"
 #include "system/SystemBuild.hpp"
@@ -77,14 +79,24 @@ struct NodeRig {
     std::map<std::string, std::uint32_t>&                roms = sdk.roms;
     std::unique_ptr<rp::graph::GraphHost>&               host = sdk.host;
 
+    // The packages' own entries, as a product's generated registration calls them: the rig names no console. Mesen's is
+    // among them only in the binary that holds the part 6 rows (RP_TEST_MESEN_ROWS), the one binary that loads it.
+    static std::vector<const rp_package*> packages() {
+        std::vector<const rp_package*> all{rp::graph::corePackage(), rp_sameboy_package(), rp_consolefix_package(),
+                                           rp_host_io_package(),     rp::n8::n8Package(),
+                                           rp::launchpad::launchpadPackage()};
+#if defined(RP_TEST_MESEN_ROWS) && RP_TEST_MESEN_ROWS
+        all.push_back(rp_mesen_package());
+#endif
+        return all;
+    }
+
     // `maxFrames` is the plan's maximum block, as an Engine's is: a node builds its core for it, so a rig can hold what
     // a small host block sizes a core to.
     explicit NodeRig(double sampleRate, std::uint32_t maxFrames = 8192,
                      rp::graph::Target target = rp::graph::Target::Desktop)
         : sdk(sampleRate, maxFrames,
-              // The packages' own entries, as a product's generated registration calls them: the rig names no console.
-              {rp::graph::corePackage(), rp_sameboy_package(), rp_mesen_package(), rp_consolefix_package(),
-               rp_host_io_package(), rp::n8::n8Package(), rp::launchpad::launchpadPackage()},
+              packages(),
               [](const std::string& type) { return romFor(type); },
               [this](const char* name) -> const void* {
                   const std::string want(name);

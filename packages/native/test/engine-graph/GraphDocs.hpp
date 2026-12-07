@@ -3,8 +3,8 @@
 // Graph documents for native tests, spelled the way packages/retroplug/src/graph/buildGraph.ts writes their audio
 // (node ids, document order, buses), so a test drives the Engine with what TS would send. Only the shapes the
 // tests need: systems summed to a stereo pair (with a test's own nodes and wires added: host I/O nodes, script nodes,
-// the cart node), each system on its own pair, and a lone NES split. None holds the script nodes and the host I/O
-// buildGraph places beside the audio: a test that stages MIDI or reads MIDI out adds the nodes it needs.
+// the cart node), each system on its own pair, and a lone fixture console split. None holds the script nodes and the
+// host I/O buildGraph places beside the audio: a test that stages MIDI or reads MIDI out adds the nodes it needs.
 
 #include <algorithm>
 #include <charconv>
@@ -37,14 +37,16 @@ inline std::vector<std::uint8_t> readFile(const char* path) {
 // it builds, the `rom` resource that core is built from, and any further settings or params its case adds.
 struct DocSystem {
     SystemId      id;
-    const char*   type;  // rp.sameboy.gb / rp.mesen.nes / ...
+    const char*   type;  // rp.sameboy.gb / rp.consolefix.tone / ...
     std::uint32_t rom = 0;    // the id Engine::putResource gave its ROM (withRoms); 0 names none
     std::string   extra;      // further settings members, JSON, without braces: a knob or a construct-time field
     std::string   params;     // the node's param values, JSON members without braces
 };
 
 inline const char* const kGbType = "rp.sameboy.gb";
-inline const char* const kNesType = "rp.mesen.nes";
+#if defined(RP_TEST_MESEN_ROWS) && RP_TEST_MESEN_ROWS
+inline const char* const kNesType = "rp.mesen.nes";  // Mesen's NES, which only the part 6 goldens binary loads
+#endif
 inline const char* const kFixtureType = "rp.consolefix.tone";  // RetroPlug's own fixture console (consolefix)
 
 // The fixture console's package entry, linked statically (retroplug-consolefix-nodes) by the binaries that call
@@ -52,13 +54,14 @@ inline const char* const kFixtureType = "rp.consolefix.tone";  // RetroPlug's ow
 extern "C" const rp_package* rp_consolefix_package(void);
 
 // The ROM bytes a system node of `type` boots in a native test: the same fixture every case used, small enough to put
-// per Engine. A GBA node gates the bytes it is given (its package's RomFormat.hpp), so its 1 KiB ROM - the smallest
-// GbaConsole::LoadRom takes - carries the Nintendo logo the way every licensed cart does. Empty for a type with no
-// fixture.
+// per Engine. The part 6 goldens binary (RP_TEST_MESEN_ROWS) also knows Mesen's consoles: a GBA node gates the bytes it
+// is given (its package's RomFormat.hpp), so its 1 KiB ROM - the smallest GbaConsole::LoadRom takes - carries the
+// Nintendo logo the way every licensed cart does. Empty for a type with no fixture.
 inline std::vector<std::uint8_t> romFor(const std::string& type) {
     if (type == kGbType) return readFile(RP_MGB_ROM_PATH);
-    if (type == kNesType) return readFile(RP_BLIPTOASTER_ROM_PATH);
     if (type == kFixtureType) return readFile(RP_CONSOLEFIX_ROM_PATH);
+#if defined(RP_TEST_MESEN_ROWS) && RP_TEST_MESEN_ROWS
+    if (type == kNesType) return readFile(RP_BLIPTOASTER_ROM_PATH);
     if (type == "rp.mesen.sms") return readFile(RP_SMS_ROM_PATH);
     if (type == "rp.mesen.gba") {
         static constexpr std::uint8_t kGbaLogo[] = {
@@ -69,6 +72,7 @@ inline std::vector<std::uint8_t> romFor(const std::string& type) {
         std::copy(std::begin(kGbaLogo), std::end(kGbaLogo), rom.begin() + 0x04);
         return rom;
     }
+#endif
     return {};
 }
 
@@ -244,23 +248,6 @@ inline std::string perSystemDocument(const std::vector<DocSystem>& systems) {
         wires.push_back(wire("sys-" + std::to_string(systems[i].id) + ".mix", out(static_cast<std::uint32_t>(2 * i), 2)));
     }
     nodes.push_back(node("out", "rp.host.audio-out", buses(std::vector<std::uint32_t>(systems.size(), 2))));
-    return document(nodes, wires);
-}
-
-// A lone NES split across an 8-channel host: its pins one per channel ("pins"), each pin on its own pair
-// ("stereoPins"), or its five channels one per channel ("channels").
-inline std::string nesSplitDocument(const DocSystem& nes, const std::string& split) {
-    using namespace docs_detail;
-    const std::string n = "sys-" + std::to_string(nes.id);
-    std::vector<std::string> nodes{sys(nes)}, wires;
-    std::vector<std::string> streams =
-        split == "channels"
-            ? std::vector<std::string>{"channels.sq1", "channels.sq2", "channels.tri", "channels.noise", "channels.dmc"}
-            : std::vector<std::string>{"pins.pulse", "pins.tnd", "pins.expansion"};
-    const std::uint32_t stride = split == "stereoPins" ? 2 : 1;
-    for (std::uint32_t k = 0; k < streams.size(); ++k)
-        for (std::uint32_t l = 0; l < stride; ++l) wires.push_back(wire(n + "." + streams[k], out(stride * k + l, 1)));
-    nodes.push_back(node("out", "rp.host.audio-out", buses(std::vector<std::uint32_t>(8, 1))));
     return document(nodes, wires);
 }
 

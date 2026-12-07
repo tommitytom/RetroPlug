@@ -486,7 +486,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/tests.cmake)
 
 # Every product declared above, with its packages' entries, for the registration golden (test/engine-graph/
 # Packages.test.cpp). After the last retroplug_product(), which tests.cmake and plugin.cmake hold.
-retroplug_product_table(retroplug-engine-graph-test)
+retroplug_product_table(retroplug-products-test)
 
 # The products a release packages link no package only the dev list carries (Mesen): retroplug-sdl too, which is built
 # by `all` and ships once the standalone is release-ready.

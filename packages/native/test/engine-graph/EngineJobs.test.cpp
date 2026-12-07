@@ -563,8 +563,9 @@ TEST_CASE("renders hold all but one of the pool's workers, so a graph job still 
 TEST_CASE("renders run back to back on one reused worker and in parallel on several, each giving a direct run's bytes",
           "[engine-graph][engine-jobs]") {
     TempDir dir;
-    // A Game Boy, a NES and an SMS core, two Super Game Boys and an LSDj song when the fixtures are here: each core's
-    // process-wide and thread-local state is met by the renders after it on the same thread, and beside it on others.
+    // A Game Boy core, two Super Game Boys and an LSDj song when the fixtures are here: each core's process-wide and
+    // thread-local state is met by the renders after it on the same thread, and beside it on others. The Mesen consoles
+    // (a NES and an SMS) take the same rounds in the Mesen repo.
     // The Super Game Boy is an mGB with the model set and Start left unpressed, which plays the boot jingle: the one
     // sound the repo's own ROMs make with no song or MIDI, so the comparison holds sound on CI too. The parallel round
     // runs first, so with the tag run alone its two jingles are the process's first, side by side: SameBoy's SGB sine
@@ -572,11 +573,9 @@ TEST_CASE("renders run back to back on one reused worker and in parallel on seve
     // leg's guard).
     const std::string sgb = R"(,"start":false,"roles":[{"kind":"sameboy","config":{"model":"sgb"}}])";
     std::vector<std::pair<std::string, std::string>> roms = {{"gb", RP_MGB_ROM_PATH},
-                                                             {"nes", RP_BLIPTOASTER_ROM_PATH},
-                                                             {"sms", RP_SMS_ROM_PATH},
                                                              {"sgb", RP_MGB_ROM_PATH},
                                                              {"sgb-2", RP_MGB_ROM_PATH}};
-    std::vector<std::string> extras = {"", "", "", sgb, sgb};
+    std::vector<std::string> extras = {"", sgb, sgb};
     if (const auto rom = fixture("/roms/lsdj942telemelt_5songs.gbc"); !rom.empty()) {
         if (const auto sav = fixture("/roms/lsdj942telemelt_5songs.sav"); !sav.empty()) {
             roms.push_back({"lsdj", rom});

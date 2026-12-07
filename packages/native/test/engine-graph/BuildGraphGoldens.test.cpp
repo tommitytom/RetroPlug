@@ -347,7 +347,11 @@ std::optional<std::string> plan(const GoldenCase& c, const std::string& document
         if (!tap) {
             // The engine does not refuse an arm on a system with no tap, so a row that arms one or builds one in an
             // export mode must fail here.
-            if (type == rp::host::test::kNesType || type == rp::host::test::kFixtureType)
+#if RP_TEST_MESEN_ROWS
+            if (type == rp::host::test::kNesType)
+                return type + " " + std::to_string(id) + " offers no tap";
+#endif
+            if (type == rp::host::test::kFixtureType)
                 return type + " " + std::to_string(id) + " offers no tap";
             if (c.tapArm && c.tapArm->id == id)
                 return type + " " + std::to_string(id) + " is armed for a tap it does not offer";

@@ -10,13 +10,14 @@
 // too: each value must reach the core as its setter, called directly before the core's first block or at the start
 // of the block a change lands in, renders it.
 //
-// The GBA cases use a sibling fixture ROM, so each SKIPs, counted, on a run without the resources tree (as CI's); the
-// LSDj cases leave early there rather than failing.
+// The LSDj case leaves early on a run without the resources tree (as CI's) rather than failing.
+//
+// The consoles are mGB and the fixture console `consolefix`: the cases whose subject is Mesen's cores and nodes run in
+// the Mesen repo's own test binary, on the SDK's node rig.
 //
 // The last cases hold the block thread's allocation promise (docs/modular-graph-phase-c4-design.md section 4): a
-// warmed core's block allocates and frees nothing, both for the audio path on its own (a fixed audio ring, and
-// scratches, tap buffers and stream blips sized at activation) and for a whole block with emulation in it (Mesen's
-// per-frame video path and SameBoy's own), and arming the tap allocates nothing on the thread that arms it.
+// warmed core's block allocates and frees nothing for a whole block with emulation in it (SameBoy's per-frame work
+// and the fixture's), and arming the tap allocates nothing on the thread that arms it.
 //
 // Run via `pnpm test:plugin`.
 
@@ -51,15 +52,7 @@
 #include "host/engine/EngineInvoker.hpp"
 #include "host/graph/HostIoNodes.hpp"
 #include "system/SystemBuild.hpp"
-#include "system/mesen/MesenAudioDevice.hpp"
-#include "system/mesen/MesenBackend.hpp"
-#include "system/mesen/MesenGbaSystem.hpp"
-#include "system/mesen/MesenNesConfig.hpp"
-#include "system/mesen/MesenNesSystem.hpp"
-#include "system/mesen/MesenSmsConfig.hpp"
-#include "system/mesen/MesenSmsSystem.hpp"
 #include "system/InputCapacity.hpp"
-#include "system/mesen/InputTypes.hpp"  // NesButton, GbaButton, SmsButton
 #include "system/sameboy/InputTypes.hpp"  // GameboyButton
 #include "system/sameboy/SameBoyBackend.hpp"
 #include "system/sameboy/SameBoyConfig.hpp"
@@ -81,50 +74,6 @@ std::unique_ptr<SameBoySystem> mgb(SystemId id) {
     cfg.model = SameBoyModel::DmgB;  // the DMG boot ROM plays its chime: real signal without MIDI
     cfg.fastBoot = false;
     auto sys = std::make_unique<SameBoySystem>(id, cfg, readFile(RP_MGB_ROM_PATH));
-    sys->onActivate(kRate);
-    return sys;
-}
-
-std::unique_ptr<MesenNesSystem> nes(SystemId id, std::uint32_t exportMode) {
-    MesenNesConfig cfg;
-    cfg.romPath = RP_BLIPTOASTER_ROM_PATH;
-    cfg.channelExportMode = exportMode;
-    auto sys = std::make_unique<MesenNesSystem>(id, cfg, readFile(RP_BLIPTOASTER_ROM_PATH));
-    sys->onActivate(kRate);
-    return sys;
-}
-
-// The same core with BlipToaster's reliable link on. The in-repo image predates the capability byte the core reads at
-// activate (its SIG says none), so this copy sets the bit: what the case measures is the host's side of the link (the
-// frame window, the message buffer, the sync), which runs inside a block whether or not the ROM answers, not the ROM's
-// receiver. Nothing else in the image moves.
-std::unique_ptr<MesenNesSystem> linkedNes(SystemId id) {
-    MesenNesConfig cfg;
-    cfg.romPath = RP_BLIPTOASTER_ROM_PATH;
-    auto rom = readFile(RP_BLIPTOASTER_ROM_PATH);
-    REQUIRE(rom.size() > 0x10 + 19);
-    rom[0x10 + 18] = 0x01;  // NesN8FifoRole::romAdvertisesLink: the SIG's capability byte, bit 0
-    auto sys = std::make_unique<MesenNesSystem>(id, cfg, rom);
-    sys->onActivate(kRate);
-    return sys;
-}
-
-// smsggdj reads its options from the battery at boot: an empty SMDJ4 image with the v1 block ('C' 'F', then PAL / SYNC /
-// video / FM off, then their sum) at $3F60 of a 32 KB image, SYNC off so the song free-runs (smsSyncSong.ts).
-std::vector<std::uint8_t> smsBattery() {
-    std::vector<std::uint8_t> sram(32 * 1024, 0);
-    const std::uint8_t header[] = {'S', 'M', 'D', 'J', '4', 1, 32}, options[] = {0x43, 0x46, 0, 0, 0, 0, 0};
-    std::memcpy(sram.data(), header, sizeof header);
-    std::memcpy(sram.data() + 0x3f60, options, sizeof options);
-    return sram;
-}
-
-std::unique_ptr<MesenSmsSystem> sms(SystemId id) {
-    MesenSmsConfig cfg;
-    cfg.romPath = RP_SMS_ROM_PATH;
-    cfg.enableFm = false;  // as the TS side builds it for smsggdj
-    cfg.sram = smsBattery();
-    auto sys = std::make_unique<MesenSmsSystem>(id, cfg, readFile(RP_SMS_ROM_PATH));
     sys->onActivate(kRate);
     return sys;
 }
@@ -159,24 +108,8 @@ std::uint8_t ramByte(SystemBase& core, rp::consolefix::RamByte at) {
 constexpr const char* kGbDmg = R"("model":"dmgB","fastBoot":false)";
 // kGbDmg plus further settings members, which must not repeat one it has.
 std::string gbDmg(const std::string& extra) { return extra.empty() ? std::string(kGbDmg) : std::string(kGbDmg) + "," + extra; }
-// The NES's export mode, as the label its node reads.
-const char* nesMode(std::uint32_t mode) {
-    switch (mode) {
-        case 1: return R"("channelExportMode":"stereoModPins")";
-        case 2: return R"("channelExportMode":"pinsPlusRef")";
-        case 3: return R"("channelExportMode":"individualMono")";
-        default: return "";
-    }
-}
-// What sms() builds: FM off, its SMDJ4 battery as an `sram` seed, and the ROM's stem (the battery a staged Master
-// System file takes its name from).
-std::string smsNode(NodeRig& rig, SystemId id, const std::string& extra = "") {
-    const std::uint32_t sram = rig.put("sram", smsBattery());
-    return rig.boot("rp.mesen.sms", id, R"("enableFm":false,"romName":"smsggdj_v0_45","sram":"res:)" +
-                                          std::to_string(sram) + "\"" + (extra.empty() ? "" : "," + extra));
-}
 
-// A note-on for the NES (through its N8 FIFO), so the mix and every pin it plays carry signal.
+// A note-on a console hears through its MIDI door, so the fixture's mix and every voice it plays carry signal.
 void noteOn(SystemBase& sys, std::uint8_t channel, std::uint8_t key) {
     MidiEvent ev;
     ev.size = 3;
@@ -186,9 +119,8 @@ void noteOn(SystemBase& sys, std::uint8_t channel, std::uint8_t key) {
     sys.onMidi(&ev, 1);
 }
 
-// BlipToaster ignores MIDI for about a second after power-on (parity/scenes.ts BOOT_MS): send both cores
-// the same note once `seconds` have rendered (1.5 s for it, whose boot that is; a console with none passes less).
-std::function<void(std::uint64_t)> afterBoot(SystemBase& a, SystemBase& b, double seconds = 1.5) {
+// Send both cores the same note once `seconds` have rendered (a console that takes MIDI at once passes a short wait).
+std::function<void(std::uint64_t)> afterBoot(SystemBase& a, SystemBase& b, double seconds) {
     // The cores by pointer: a lambda that captured the references themselves would keep the stack slots of this call,
     // not the cores.
     return [a = &a, b = &b, seconds, sent = false](std::uint64_t at) mutable {
@@ -207,43 +139,6 @@ std::function<void(std::uint64_t)> sendAt(std::vector<SystemBase*> all, double s
         for (SystemBase* s : all)
             for (std::uint8_t byte : {0x90, 60, 100}) s->pushSerialIn(0, byte);
         sent = true;
-    };
-}
-
-// parity/scenes.ts smsStart: smsggdj boots a blank song, so once it is up (about 2.5 s) the metronome song (the
-// bytes smsSyncSong.ts' buildMetronomeBlock sets that a blank one does not) is poked into work RAM and
-// PAUSE is held to start it. Both cores get the same pokes and presses at the same block. The hold is
-// 0.6 s because press and release are gated on block starts: an 8192-frame block can carry the clock past
-// both thresholds, so a 100 ms hold (parity cuts its blocks at exactly those times) shrinks to one 64-frame
-// block, shorter than the video frame the pause line is sampled on.
-void pokeMetronome(SystemBase& s) {
-    auto ram = s.getMemory(rp::MemoryType::Ram, rp::AccessType::ReadWrite);
-    REQUIRE(ram.valid());
-    constexpr std::size_t kPhrases = 256, kChains = 3584, kSong = 4864;
-    for (std::size_t step = 0; step < 16; step += 4) {
-        const std::uint8_t hit[] = {0x0d, 0x00, 0x00, 0x00}, kill[] = {0x00, 0xff, 0x01, 0x00};
-        std::memcpy(ram.data() + kPhrases + step * 4, hit, 4);
-        std::memcpy(ram.data() + kPhrases + (step + 1) * 4, kill, 4);
-    }
-    std::memset(ram.data() + kChains, 0, 16 * 2);  // chain 0: phrase 0, sixteen times
-    for (std::size_t row = 0; row < 8; ++row) ram.data()[kSong + row * 4] = 0;  // channel 0 plays chain 0
-}
-
-std::function<void(std::uint64_t)> smsStart(SystemBase& a, SystemBase& b) {
-    // The cores by pointer, as afterBoot keeps them.
-    return [a = &a, b = &b, stage = 0](std::uint64_t at) mutable {
-        const auto pause = static_cast<std::uint8_t>(SmsButton::Start);
-        if (stage == 0 && at >= static_cast<std::uint64_t>(3.0 * kRate)) {
-            for (SystemBase* s : {a, b}) {
-                pokeMetronome(*s);
-                s->pressButton(pause, true);
-            }
-            stage = 1;
-        } else if (stage == 1 && at >= static_cast<std::uint64_t>(3.6 * kRate)) {
-            a->pressButton(pause, false);
-            b->pressButton(pause, false);
-            stage = 2;
-        }
     };
 }
 
@@ -337,47 +232,6 @@ TEST_CASE("a linked pair of Game Boys steps in lockstep, member by member", "[en
     CHECK(differed);
 }
 
-TEST_CASE("a lone NES node renders its mix, and its pins when tapped, bit for bit", "[engine-graph][system-node]") {
-    SECTION("mix") {
-        NodeRig rig(kRate);
-        auto direct = nes(1, 0);
-        REQUIRE(rig.set(R"({"nodes":[{"id":"nes","type":"rp.mesen.nes","settings":{)" + rig.boot("rp.mesen.nes", 1) +
-                        R"(}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[2]}}],
-                            "wires":[{"from":"nes.mix","to":"out.out.1-2"}]})").ok);
-        SystemBase* const graphCore = rig.builtCore(1);
-        REQUIRE(graphCore != nullptr);
-        Direct d({direct.get()}, 2, {{0, 1}});
-        CHECK(compare(rig, d, 3.0, afterBoot(*direct, *graphCore)) == "");
-        CHECK(sounds(d));
-    }
-    SECTION("pins") {
-        NodeRig rig(kRate);
-        auto direct = nes(1, 1);
-        REQUIRE(rig.set(R"({"nodes":[{"id":"nes","type":"rp.mesen.nes","settings":{)" + rig.boot("rp.mesen.nes", 1, nesMode(1)) +
-                        R"(}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[1,1,1]}}],
-                            "wires":[{"from":"nes.pins.pulse","to":"out.out.1"},{"from":"nes.pins.tnd","to":"out.out.2"},
-                                     {"from":"nes.pins.expansion","to":"out.out.3"}]})").ok);
-        SystemBase* const graphCore = rig.builtCore(1);
-        REQUIRE(graphCore != nullptr);
-        Direct d({direct.get()}, 3, {{0, 0, 1, 1, 2, 2}});  // a mono stream's two lanes are one buffer
-        CHECK(compare(rig, d, 3.0, afterBoot(*direct, *graphCore)) == "");
-        CHECK(sounds(d));
-    }
-}
-
-TEST_CASE("a lone SMS node renders its core's mix bit for bit", "[engine-graph][system-node]") {
-    NodeRig rig(kRate);
-    auto direct = sms(1);
-    REQUIRE(rig.set(R"({"nodes":[{"id":"sms","type":"rp.mesen.sms","settings":{)" + smsNode(rig, 1) +
-                    R"(}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[2]}}],
-                        "wires":[{"from":"sms.mix","to":"out.out.1-2"}]})").ok);
-    SystemBase* const graphCore = rig.builtCore(1);
-    REQUIRE(graphCore != nullptr);
-    Direct d({direct.get()}, 2, {{0, 1}});
-    CHECK(compare(rig, d, 5.0, smsStart(*direct, *graphCore)) == "");
-    CHECK(sounds(d));
-}
-
 TEST_CASE("a system node builds its core once, and destroys it when the plan that ran it goes",
           "[engine-graph][system-node]") {
     NodeRig rig(kRate);
@@ -393,54 +247,6 @@ TEST_CASE("a system node builds its core once, and destroys it when the plan tha
     rig.host->reclaim();
     CHECK(rig.released == std::vector<SystemId>{7});
     CHECK(rig.built.empty());
-}
-
-namespace {
-
-// A lone NES node with `ports` (output ports of rp.mesen.nes) wired to mono host channels in order, driven
-// against an identical core in `mode`; `lanes` is the direct core's host channel per finishBlock lane.
-void nesTapCase(std::uint32_t mode, const std::vector<std::string>& ports, std::size_t channels,
-                const std::vector<int>& lanes) {
-    NodeRig rig(kRate);
-    auto direct = nes(1, mode);
-    std::string wires, buses;
-    for (std::size_t k = 0; k < ports.size(); ++k) {
-        wires += std::string(k ? "," : "") + R"({"from":"nes.)" + ports[k] + R"(","to":"out.out.)" + std::to_string(k + 1) + R"("})";
-        buses += std::string(k ? "," : "") + "1";
-    }
-    REQUIRE(rig.set(R"({"nodes":[{"id":"nes","type":"rp.mesen.nes","settings":{)" + rig.boot("rp.mesen.nes", 1, nesMode(mode)) +
-                    R"(}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[)" + buses + R"(]}}],"wires":[)" + wires + "]}")
-                .ok);
-    SystemBase* const graphCore = rig.builtCore(1);
-    REQUIRE(graphCore != nullptr);
-    Direct d({direct.get()}, channels, {lanes});
-    CHECK(compare(rig, d, 3.0, afterBoot(*direct, *graphCore)) == "");
-    CHECK(sounds(d));
-}
-
-}  // namespace
-
-TEST_CASE("a lone NES node renders channel-export mode 2 (four pin streams, 8 lanes) bit for bit", "[engine-graph][system-node]") {
-    nesTapCase(2, {"pins.pulse", "pins.tnd", "pins.expansion", "pins.mixref"}, 4, {0, 0, 1, 1, 2, 2, 3, 3});
-}
-
-TEST_CASE("a lone NES node renders channel-export mode 3 (five channel streams, 10 lanes) bit for bit", "[engine-graph][system-node]") {
-    nesTapCase(3, {"channels.sq1", "channels.sq2", "channels.tri", "channels.noise", "channels.dmc"}, 5,
-               {0, 0, 1, 1, 2, 2, 3, 3, 4, 4});
-}
-
-TEST_CASE("a NES node with its mix connected renders the mix even when the tap is armed", "[engine-graph][system-node]") {
-    NodeRig rig(kRate);
-    auto direct = nes(1, 1);
-    REQUIRE(rig.set(R"({"nodes":[{"id":"nes","type":"rp.mesen.nes","settings":{)" + rig.boot("rp.mesen.nes", 1, nesMode(1)) +
-                    R"(}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[2,1]}}],
-                        "wires":[{"from":"nes.mix","to":"out.out.1-2"},{"from":"nes.pins.pulse","to":"out.out.3"}]})").ok);
-    SystemBase* const graphCore = rig.builtCore(1);
-    REQUIRE(graphCore != nullptr);
-    // Two lanes only, as on the narrow-host path: the connected pin is written as silence.
-    Direct d({direct.get()}, 3, {{0, 1}});
-    CHECK(compare(rig, d, 3.0, afterBoot(*direct, *graphCore)) == "");
-    CHECK(sounds(d));
 }
 
 TEST_CASE("a lone fixture console renders its mix, and its voices when tapped, as its core does",
@@ -911,18 +717,11 @@ const rp::testing::SettingsOracle& oracle() {
     return instance;
 }
 std::vector<std::string> tsValues(const std::string& name) { return oracle().tsValues(name); }
-std::vector<double> tsNumbers(const std::string& where, const std::string& entry) {
-    return oracle().tsNumbers(where, entry);
-}
 std::vector<double> tsRange(const std::string& where, const std::string& entry) {
     return oracle().tsRange(where, entry);
 }
 double tsConstant(const std::string& where, const std::string& name) { return oracle().tsConstant(where, name); }
 std::string descriptorSource(const std::string& type) { return oracle().descriptorSource(type); }
-std::vector<rp::testing::TsConstructField> tsConstructFields(const std::string& type) {
-    return oracle().tsConstructFields(type);
-}
-using rp::testing::constructJson;
 using rp::testing::knobSchema;
 using rp::testing::labelsOf;
 using rp::testing::settingsSchema;
@@ -932,7 +731,7 @@ using rp::testing::settingsSchema;
 TEST_CASE("every system node prepares statelessly and rebuilds only for a new core, so setGraph never waits on one",
           "[engine-graph][system-node][settings]") {
     NodeRig rig(kRate);
-    for (const char* type : {"rp.sameboy.gb", "rp.consolefix.tone", "rp.mesen.nes", "rp.mesen.gba", "rp.mesen.sms"}) {
+    for (const char* type : {"rp.sameboy.gb", "rp.consolefix.tone"}) {
         INFO(type);
         CHECK(rig.registry.find(type)->type->flags == RP_TYPE_STATELESS_PREPARE);
     }
@@ -964,11 +763,6 @@ TEST_CASE("a system node's enum knobs take the labels the role configs spell, an
     CHECK(labelsOf(knobSchema(gb, "dmgPalette")) == tsValues("DMG_PALETTE_VALUES"));
     CHECK(labelsOf(knobSchema(gb, "serialOutCapture")) == std::vector<std::string>{"off", "listen", "drive"});
     CHECK(*knobSchema(gb, "fastBoot").get("type")->to_string() == "boolean");
-    const auto nesSchema = settingsSchema(rig, "rp.mesen.nes");
-    CHECK(labelsOf(knobSchema(nesSchema, "region")) == tsValues("REGION_VALUES"));
-    CHECK(labelsOf(knobSchema(nesSchema, "s5bNoise")) == tsValues("CARTRIDGE_ACCURACY_VALUES"));
-    CHECK(labelsOf(knobSchema(nesSchema, "mmc5PhaseReset")) == tsValues("CARTRIDGE_ACCURACY_VALUES"));
-    CHECK(*knobSchema(nesSchema, "removeSpriteLimit").get("type")->to_string() == "boolean");
     CHECK(tsValues("MODEL_VALUES").size() == 14);  // the reader found them
     // A range's bounds, each its own allOf branch. (The numbers a role schema clamps are read from the console package
     // whose role declares the field.)
@@ -987,33 +781,11 @@ TEST_CASE("a system node's enum knobs take the labels the role configs spell, an
     CHECK(bounds(knobSchema(gb, "lightTemperature")) == tsRange(descriptorSource("rp.sameboy.gb"), "lightTemperature:"));
     CHECK(bounds(knobSchema(gb, "lightTemperature")) == tsRange("packages/sameboy/ts/app.ts", "lightTemperature:"));
     CHECK(bounds(knobSchema(gb, "lightTemperature")) == std::vector<double>{-1.0, 1.0});
-    CHECK(bounds(knobSchema(nesSchema, "apuLatencyMs")) == tsRange(descriptorSource("rp.mesen.nes"), "apuLatencyMs:"));
-    CHECK(bounds(knobSchema(nesSchema, "apuLatencyMs")) == tsRange("packages/mesen/ts/app.ts", "apuLatencyMs:"));
-    CHECK(bounds(knobSchema(nesSchema, "apuLatencyMs")) == std::vector<double>{0.25, 6.0});
-    // The NES's one param whose value comes from its core config, whole percent, the same range its role schema clamps.
-    const auto roleRange = tsNumbers("packages/mesen/ts/app.ts", "expansionVolume:");
-    REQUIRE(roleRange.size() == 3);
-    const auto nesType = rig.registry.find("rp.mesen.nes")->type;
-    const auto descriptor = rp::graph::parseJson(nesType->descriptor(nesType));
-    REQUIRE(descriptor);
-    const auto params = descriptor->to_object()->get("params")->to_array();
-    REQUIRE(params);
-    bool found = false;
-    for (const auto& p : *params) {
-        const auto o = *p.to_object();
-        const auto id = o.get("id");
-        REQUIRE(id);
-        if (*id->to_string() != "expansionVolume") continue;
-        found = true;
-        CHECK(*o.get("min")->to_double() == roleRange[0]);
-        CHECK(*o.get("max")->to_double() == roleRange[1]);
-    }
-    REQUIRE(found);
     // Every type's gain param holds the range systemSettings.ts spells, the one the store clamps a saved gain to.
     const std::vector<double> gainRange = {tsConstant("src/systemSettings.ts", "GAIN_MIN"),
                                            tsConstant("src/systemSettings.ts", "GAIN_MAX")};
     REQUIRE(gainRange == std::vector<double>{-90.0, 12.0});  // the reader found them
-    for (const char* type : {"rp.sameboy.gb", "rp.mesen.nes", "rp.mesen.gba", "rp.mesen.sms"}) {
+    for (const char* type : {"rp.sameboy.gb", "rp.consolefix.tone"}) {
         INFO(type);
         const auto typeDesc =
             rp::graph::parseJson(rig.registry.find(type)->type->descriptor(rig.registry.find(type)->type));
@@ -1032,13 +804,6 @@ TEST_CASE("a system node's enum knobs take the labels the role configs spell, an
         }
         REQUIRE(gain);
     }
-    // The GBA and the SMS carry the fields every system node does (the system it names, its ROM, its two seeds and the
-    // ROM's name) and no knob of their own; the SMS adds its two construct-time fields (the machine and the FM unit).
-    const std::pair<const char*, std::size_t> shared[] = {{"rp.mesen.gba", 5}, {"rp.mesen.sms", 7}};
-    for (const auto& [type, fields] : shared) {
-        INFO(type);
-        CHECK(settingsSchema(rig, type).get("properties")->to_object()->size() == fields);
-    }
 
     // Anything else is refused with the document, the core as it was: an ordinal, another spelling, a number out of
     // its range. Each refused document names a system of its own, so no field is spelt twice.
@@ -1055,10 +820,6 @@ TEST_CASE("a system node's enum knobs take the labels the role configs spell, an
     }
     CHECK(core->config_.model == SameBoyModel::DmgB);
     CHECK(core->config_.highpass == SameBoyHighpass::Accurate);
-    for (const char* refused : {R"("apuLatencyMs":0.2)", R"("apuLatencyMs":7)", R"("region":"PAL")", R"("s5bNoise":1)"}) {
-        INFO(refused);
-        CHECK(codes(rig.set(knobbed("rp.mesen.nes", rig.boot("rp.mesen.nes", 2, refused)))) == "settings-invalid");
-    }
     // A knob a refused document leaked would land at the next block, so one runs before the core is read again: what
     // the refusals left unapplied is what they must not have applied.
     run(rig);
@@ -1095,29 +856,6 @@ TEST_CASE("each knob reaches its core at the start of the next block of the plan
         REQUIRE(rig.set(knobbed("rp.sameboy.gb", rig.boot("rp.sameboy.gb", 1, gbDmg(R"("serialOutCapture":"drive")")))).ok);
         run(rig);
         CHECK(gb->serialOutCapture() == SerialOutCapture::Drive);
-    }
-    SECTION("NES") {
-        NodeRig rig(kRate);
-        REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot("rp.mesen.nes", 1))).ok);
-        const auto* const core = dynamic_cast<const MesenNesSystem*>(rig.builtCore(1));
-        REQUIRE(core != nullptr);
-        run(rig);
-        const std::uint32_t window = core->apuFlushCycleLength();
-        REQUIRE(core->config().s5bNoise == 1);  // MesenNesConfig's defaults, "n8"
-        REQUIRE(core->config().mmc5PhaseReset == 1);
-        REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot(
-                                                    "rp.mesen.nes", 1,
-                                                    R"("region":"pal","removeSpriteLimit":true,"apuLatencyMs":3.5,)"
-                                                    R"("s5bNoise":"chip","mmc5PhaseReset":"chip")")))
-                    .ok);
-        CHECK(core->config().region == 0);
-        run(rig);
-        CHECK(core->config().region == static_cast<std::uint32_t>(NesRegion::Pal));
-        CHECK(core->config().removeSpriteLimit);
-        CHECK(core->config().apuLatencyMs == 3.5);
-        CHECK(core->apuFlushCycleLength() != window);  // the live window, re-thresholded
-        CHECK(core->config().s5bNoise == static_cast<std::uint32_t>(CartridgeAccuracy::Chip));
-        CHECK(core->config().mmc5PhaseReset == static_cast<std::uint32_t>(CartridgeAccuracy::Chip));
     }
 }
 
@@ -1198,41 +936,6 @@ TEST_CASE("a knob restarts or resets its core only where the core's own setter d
         CHECK(heard >= static_cast<std::uint64_t>(0.5 * kRate));
         CHECK(heard != kNever);
     }
-    SECTION("NES: the sprite limit and accuracy switches apply in place, a region change resets it") {
-        NodeRig rig(kRate);
-        auto direct = nes(1, 0), control = nes(1, 0);
-        REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot("rp.mesen.nes", 1))).ok);
-        SystemBase* const graphCore = rig.builtCore(1);
-        REQUIRE(graphCore != nullptr);
-        Direct d({direct.get()}, 2, {{0, 1}}), c({control.get()}, 2, {{0, 1}});
-        auto note = [&, sent = false](std::uint64_t at) mutable {  // as afterBoot, to all three
-            if (sent || at < static_cast<std::uint64_t>(1.5 * kRate)) return;
-            for (SystemBase* s : {graphCore, static_cast<SystemBase*>(direct.get()), static_cast<SystemBase*>(control.get())})
-                noteOn(*s, 0, 60);
-            sent = true;
-        };
-        auto inPlace = once(2.0, [&] {
-            REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot(
-                                                      "rp.mesen.nes", 1,
-                                                      R"("removeSpriteLimit":true,"s5bNoise":"chip","mmc5PhaseReset":"chip")")))
-                        .ok);
-            direct->setRemoveSpriteLimit(true);
-            direct->setS5bNoise(0);
-            direct->setMmc5PhaseReset(0);
-        });
-        auto reset = once(3.0, [&] {
-            REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot(
-                                                      "rp.mesen.nes", 1,
-                                                      R"("removeSpriteLimit":true,"s5bNoise":"chip",)"
-                                                      R"("mmc5PhaseReset":"chip","region":"pal")")))
-                        .ok);
-            direct->setRegion(static_cast<std::uint32_t>(NesRegion::Pal));
-        });
-        CHECK(compare(rig, d, 4.0, [&](std::uint64_t at) { note(at); inPlace(at); reset(at); }, &c, &heard) == "");
-        // Nothing of the switches is heard; the reset is, from the block it landed in.
-        CHECK(heard >= static_cast<std::uint64_t>(3.0 * kRate));
-        CHECK(heard != kNever);
-    }
 }
 
 TEST_CASE("a document that re-carries an unchanged model beside a highpass that moves applies only the highpass",
@@ -1264,42 +967,6 @@ TEST_CASE("a document that re-carries an unchanged model beside a highpass that 
     CHECK(compare(rig, d, 2.0, [&](std::uint64_t at) { elsewhere(at); moved(at); }) == "");
     CHECK(gb->config_.model == SameBoyModel::DmgB);  // the document's mgb was not applied again
     CHECK(gb->config_.highpass == SameBoyHighpass::Off);
-}
-
-TEST_CASE("a region a document carries that the core already has resets it not at all",
-          "[engine-graph][system-node][settings]") {
-    // The core setter's own guard, reached mid-run: the document's value differs from the one the node applied last,
-    // so the node applies it, and the core, already holding it through another path, must not reset.
-    const auto built = [](SystemId id, std::uint32_t region) {
-        MesenNesConfig cfg;
-        cfg.romPath = RP_BLIPTOASTER_ROM_PATH;
-        cfg.region = region;
-        auto sys = std::make_unique<MesenNesSystem>(id, cfg, readFile(RP_BLIPTOASTER_ROM_PATH));
-        sys->onActivate(kRate);
-        return sys;
-    };
-    NodeRig rig(kRate);
-    auto direct = built(1, static_cast<std::uint32_t>(NesRegion::Pal));
-    REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot("rp.mesen.nes", 1, R"("region":"pal")"))).ok);
-    auto* const core = dynamic_cast<MesenNesSystem*>(rig.builtCore(1));
-    REQUIRE(core != nullptr);
-    // The direct core was built as Pal too: the document's value is the build's, so neither applies it at activation.
-    Direct d({direct.get()}, 2, {{0, 1}});
-    auto note = afterBoot(*direct, *core);
-    // Both cores are put on Ntsc by a path of their own, which the node's settings do not know about.
-    auto elsewhere = once(0.5, [&] {
-        core->setRegion(static_cast<std::uint32_t>(NesRegion::Ntsc));
-        direct->setRegion(static_cast<std::uint32_t>(NesRegion::Ntsc));
-    });
-    // The next document carries ntsc, now a different value from the one it applied last, beside a knob that moves:
-    // the node applies the region, and setRegion's guard is what keeps the core from resetting.
-    auto moved = once(1.0, [&] {
-        REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot("rp.mesen.nes", 1, R"("region":"ntsc","removeSpriteLimit":true)"))).ok);
-        direct->setRemoveSpriteLimit(true);
-    });
-    CHECK(compare(rig, d, 3.0, [&](std::uint64_t at) { note(at); elsewhere(at); moved(at); }) == "");
-    CHECK(core->config().region == static_cast<std::uint32_t>(NesRegion::Ntsc));
-    CHECK(core->config().removeSpriteLimit);
 }
 
 TEST_CASE("a system node gives its core every knob its settings carry as it builds it, before the core first runs",
@@ -1339,18 +1006,6 @@ TEST_CASE("a system node gives its core every knob its settings carry as it buil
         }
         CHECK(captured > 0);
         CHECK(sounds(d));
-    }
-    SECTION("NES") {
-        NodeRig rig(kRate);
-        REQUIRE(rig.set(knobbed("rp.mesen.nes",
-                                rig.boot("rp.mesen.nes", 1, R"("region":"dendy","apuLatencyMs":2,"s5bNoise":"chip")")))
-                        .ok);
-        const auto* const core = dynamic_cast<const MesenNesSystem*>(rig.builtCore(1));
-        REQUIRE(core != nullptr);
-        CHECK(core->config().region == static_cast<std::uint32_t>(NesRegion::Dendy));
-        CHECK(core->config().apuLatencyMs == 2.0);
-        CHECK(core->config().s5bNoise == 0);
-        CHECK(core->config().mmc5PhaseReset == 1);  // absent: as built
     }
 }
 
@@ -1392,94 +1047,6 @@ TEST_CASE("a node's build carries every knob of its type, checked field by field
         Direct d({direct.get()}, 2, {{0, 1}});
         CHECK(compare(rig, d, 2.0) == "");
         CHECK(sounds(d));
-    }
-    SECTION("NES") {
-        // A card root this case alone names, in the `/` spelling a JSON string can hold (a Windows temp path is
-        // backslashed). Two cores given one sdRoot share one emulated card, which is what the setting is for and not
-        // what a knob check wants; the FIFO only stores the path it is given, so a case that names a root and runs no
-        // block leaves nothing on disk.
-        const std::string sdRoot =
-            (std::filesystem::temp_directory_path() /
-             ("rp-engine-graph-nes-sd-" + std::to_string(std::random_device{}()))).generic_string();
-        NodeRig rig(kRate);
-        REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot(
-                                                    "rp.mesen.nes", 1,
-                                                    R"("region":"dendy","removeSpriteLimit":true,"apuLatencyMs":2,)"
-                                                    R"("s5bNoise":"chip","mmc5PhaseReset":"chip",)"
-                                                    R"("sdRoot":")" + sdRoot + R"(","fifo":"hardware",)"
-                                                    R"("fifoDepth":4096,"fifoBytesPerSecond":150000,"n8Link":"off",)"
-                                                    R"("n8LinkRttUs":3000,"channelExportMode":"individualMono")")))
-                        .ok);
-        const auto* const core = dynamic_cast<const MesenNesSystem*>(rig.builtCore(1));
-        REQUIRE(core != nullptr);
-        const MesenNesConfig& cfg = core->config();
-        CHECK(cfg.region == static_cast<std::uint32_t>(NesRegion::Dendy));
-        CHECK(cfg.removeSpriteLimit);
-        CHECK(cfg.apuLatencyMs == 2.0);
-        CHECK(cfg.s5bNoise == static_cast<std::uint32_t>(CartridgeAccuracy::Chip));
-        CHECK(cfg.mmc5PhaseReset == static_cast<std::uint32_t>(CartridgeAccuracy::Chip));
-        CHECK(cfg.sdRoot == sdRoot);
-        CHECK(cfg.fifo == 1);
-        CHECK(cfg.fifoDepth == 4096);
-        CHECK(cfg.fifoBytesPerSecond == 150000);
-        CHECK(cfg.n8Link == 1u);  // "off"
-        CHECK(cfg.n8LinkRttUs == 3000);
-        CHECK(cfg.channelExportMode == 3);
-    }
-    SECTION("Master System") {
-        NodeRig rig(kRate);
-        REQUIRE(rig.set(knobbed("rp.mesen.sms", rig.boot("rp.mesen.sms", 1, R"("enableFm":false,"gameGear":true)"))).ok);
-        const auto* const core = dynamic_cast<const MesenSmsSystem*>(rig.builtCore(1));
-        REQUIRE(core != nullptr);
-        CHECK_FALSE(core->config().enableFm);
-        CHECK(core->config().gameGear);
-    }
-}
-
-TEST_CASE("a document naming a construct-time field's fallback builds the core a document naming none builds",
-          "[engine-graph][system-node][settings]") {
-    // A fresh role config names every construct-time field at the value buildGraph.ts writes as its fallback
-    // (CONSTRUCT_FIELDS), read here out of the TS the way the knob ranges above are. A node builds its core at the
-    // config's own default when a field is absent, so a document naming the fallbacks must build the same core: a
-    // later native default the fallback does not follow would make a sparse stored config name another value than a
-    // fresh one, and an old project would rebuild - losing its state - on its first edit.
-    SECTION("NES") {
-        NodeRig rig(kRate);
-        REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot("rp.mesen.nes", 1))).ok);
-        const auto* const absent = dynamic_cast<const MesenNesSystem*>(rig.builtCore(1));
-        REQUIRE(absent != nullptr);
-        const MesenNesConfig atDefaults = absent->config();
-        // Every construct-time field, as the document buildGraph writes for a fresh config names it. The expected
-        // list is the check, not the source: a field added to CONSTRUCT_FIELDS fails here until its core comparison
-        // is added below.
-        const auto fields = tsConstructFields("rp.mesen.nes");
-        REQUIRE(constructJson(fields) ==
-                R"("sdRoot":"","fifo":"instant","fifoDepth":0,"fifoBytesPerSecond":0,"n8Link":"auto",)"
-                R"("n8LinkRttUs":2200,"channelExportMode":"mix")");
-        REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot("rp.mesen.nes", 2, constructJson(fields)))).ok);
-        const auto* const core = dynamic_cast<const MesenNesSystem*>(rig.builtCore(2));
-        REQUIRE(core != nullptr);
-        const MesenNesConfig& cfg = core->config();
-        CHECK(cfg.sdRoot == atDefaults.sdRoot);
-        CHECK(cfg.fifo == atDefaults.fifo);
-        CHECK(cfg.fifoDepth == atDefaults.fifoDepth);
-        CHECK(cfg.fifoBytesPerSecond == atDefaults.fifoBytesPerSecond);
-        CHECK(cfg.n8Link == atDefaults.n8Link);
-        CHECK(cfg.n8LinkRttUs == atDefaults.n8LinkRttUs);
-        CHECK(cfg.channelExportMode == atDefaults.channelExportMode);
-    }
-    SECTION("Master System") {
-        NodeRig rig(kRate);
-        REQUIRE(rig.set(knobbed("rp.mesen.sms", rig.boot("rp.mesen.sms", 1))).ok);
-        const auto* const absent = dynamic_cast<const MesenSmsSystem*>(rig.builtCore(1));
-        REQUIRE(absent != nullptr);
-        const MesenSmsConfig atDefaults = absent->config();
-        const auto fields = tsConstructFields("rp.mesen.sms");
-        REQUIRE(constructJson(fields) == R"("enableFm":true)");
-        REQUIRE(rig.set(knobbed("rp.mesen.sms", rig.boot("rp.mesen.sms", 2, constructJson(fields)))).ok);
-        const auto* const core = dynamic_cast<const MesenSmsSystem*>(rig.builtCore(2));
-        REQUIRE(core != nullptr);
-        CHECK(core->config().enableFm == atDefaults.enableFm);
     }
 }
 
@@ -1532,30 +1099,12 @@ TEST_CASE("a knob absent from a system node's settings leaves its core as it was
         CHECK(gb->config_.highpass == SameBoyHighpass::Off);
         CHECK(gb->serialOutCapture() == SerialOutCapture::Listen);
     }
-    SECTION("NES") {
-        NodeRig rig(kRate);
-        // Built as Pal; a document that carries no region leaves it as it was built.
-        REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot(
-                                                    "rp.mesen.nes", 1,
-                                                    R"("region":"pal","removeSpriteLimit":true,"apuLatencyMs":3,)"
-                                                    R"("s5bNoise":"chip","mmc5PhaseReset":"chip")")))
-                        .ok);
-        const auto* const core = dynamic_cast<const MesenNesSystem*>(rig.builtCore(1));
-        REQUIRE(core != nullptr);
-        REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot("rp.mesen.nes", 1))).ok);
-        run(rig, 512, 4);
-        CHECK(core->config().region == static_cast<std::uint32_t>(NesRegion::Pal));
-        CHECK(core->config().removeSpriteLimit);
-        CHECK(core->config().apuLatencyMs == 3.0);
-        CHECK(core->config().s5bNoise == 0);
-        CHECK(core->config().mmc5PhaseReset == 0);
-    }
 }
 
 TEST_CASE("a Game Boy node's settings commit, and every knob it applies in place, allocate nothing on the block thread",
           "[engine-graph][system-node][settings]") {
-    // Only a model's restart allocates, as it did through the command ring. (A NES's blocks allocate on their own, in
-    // Mesen, and its region reset allocates; its other setters allocate nothing: the NES cases below hold both.)
+    // Only a model's restart allocates, as it did through the command ring. (Mesen's region reset allocates too; its
+    // own cases hold that, in the Mesen repo.)
     NodeRig rig(kRate);
     REQUIRE(rig.set(knobbed("rp.sameboy.gb", rig.boot("rp.sameboy.gb", 1, kGbDmg))).ok);
     const auto* const gb = dynamic_cast<const SameBoySystem*>(rig.builtCore(1));
@@ -1579,78 +1128,6 @@ TEST_CASE("a Game Boy node's settings commit, and every knob it applies in place
     CHECK(gb->config_.highpass == SameBoyHighpass::Off);
     CHECK(gb->config_.dmgPalette == SameBoyDmgPalette::Gbl);
     CHECK(gb->serialOutCapture() == SerialOutCapture::Listen);
-}
-
-TEST_CASE("a NES node's settings allocate no more on the block thread than the same window with no edit",
-          "[engine-graph][system-node][settings]") {
-    // Mesen allocates inside its own blocks, so the claim is relative. A second core, warmed through the same blocks,
-    // is the no-edit window at the same emulated time. The block an edit lands in is skipped: the changed emulation can
-    // make Mesen allocate a little differently there (the setters themselves are held separately below).
-    NodeRig rig(kRate), control(kRate);
-    REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot("rp.mesen.nes", 1))).ok);
-    REQUIRE(control.set(knobbed("rp.mesen.nes", control.boot("rp.mesen.nes", 1))).ok);
-    const auto* const core = dynamic_cast<const MesenNesSystem*>(rig.builtCore(1));
-    REQUIRE(core != nullptr);
-    Lanes out(2), controlOut(2);
-    const rp_transport t{kRate, 120.0, 0.0, 0};
-    for (int b = 0; b < 8; ++b) {
-        rig.host->processBlock(512, t, out.ptrs.data(), 2);
-        control.host->processBlock(512, t, controlOut.ptrs.data(), 2);
-    }
-    rig.host->setAudioThreadOwns(true);      // so the commit happens in a block, as it does under an audio thread
-    control.host->setAudioThreadOwns(true);
-    const auto window = [&](NodeRig& r, Lanes& lanes) {
-        rp::test::beginCountingAllocations();
-        for (int b = 0; b < 2; ++b) r.host->processBlock(512, t, lanes.ptrs.data(), 2);
-        return rp::test::endCountingAllocations();
-    };
-    window(control, controlOut);  // the control's edit block, at the same emulated time
-    const auto idle = window(control, controlOut);
-    REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot(
-                                              "rp.mesen.nes", 1,
-                                              R"("removeSpriteLimit":true,"apuLatencyMs":2,"s5bNoise":"chip",)"
-                                              R"("mmc5PhaseReset":"chip")")))
-                .ok);
-    window(rig, out);  // the block the settings land in
-    const auto knobs = window(rig, out);
-    rig.host->setAudioThreadOwns(false);
-    control.host->setAudioThreadOwns(false);
-    INFO("idle " << idle.allocations << " allocations / " << idle.frees << " frees, knobs " << knobs.allocations
-                 << " / " << knobs.frees);
-    CHECK(knobs.allocations == idle.allocations);
-    CHECK(knobs.frees == idle.frees);
-    CHECK(core->config().removeSpriteLimit);
-    CHECK(core->config().apuLatencyMs == 2.0);
-    CHECK(core->config().s5bNoise == 0);
-    CHECK(core->config().mmc5PhaseReset == 0);
-}
-
-TEST_CASE("a NES's setters that do not reset allocate nothing, and its region reset does",
-          "[engine-graph][system-node][settings]") {
-    auto core = nes(1, 0);
-    const auto count = [&](auto fn) {
-        rp::test::beginCountingAllocations();
-        fn();
-        return rp::test::endCountingAllocations();
-    };
-    const auto remove = count([&] { core->setRemoveSpriteLimit(true); });
-    const auto latency = count([&] { core->setApuLatencyMs(2.0); });
-    const auto s5b = count([&] { core->setS5bNoise(0); });
-    const auto mmc5 = count([&] { core->setMmc5PhaseReset(0); });
-    const auto gain = count([&] { core->setGainDb(-6.0f); });
-    const auto volume = count([&] { core->setExpansionVolume(40); });
-    const auto region = count([&] { core->setRegion(static_cast<std::uint32_t>(NesRegion::Dendy)); });
-    INFO("remove " << remove.allocations << ", latency " << latency.allocations << ", s5b " << s5b.allocations
-                   << ", mmc5 " << mmc5.allocations << ", gain " << gain.allocations << ", volume "
-                   << volume.allocations << ", region " << region.allocations);
-    CHECK(remove.allocations == 0);
-    CHECK(latency.allocations == 0);
-    CHECK(s5b.allocations == 0);
-    CHECK(mmc5.allocations == 0);
-    CHECK(gain.allocations == 0);
-    CHECK(volume.allocations == 0);
-    CHECK(region.allocations > 0);  // UpdateRegion + Reset
-    CHECK(core->config().region == static_cast<std::uint32_t>(NesRegion::Dendy));
 }
 
 TEST_CASE("a Game Boy node takes knob edits published while an audio thread runs its blocks", "[engine-graph][system-node][settings]") {
@@ -1702,8 +1179,8 @@ TEST_CASE("a Game Boy node takes knob edits published while an audio thread runs
 
 // ---- params -----------------------------------------------------------------------------------------------------
 //
-// A system node's params (docs/modular-graph-phase-c2-design.md sections 3 and 4): every type's gain, and a NES's
-// expansion volume. The document's value reaches the core before its first block, and each change (setParam, or a
+// A system node's params (docs/modular-graph-phase-c2-design.md sections 3 and 4): every type's gain, and the
+// fixture console's level. The document's value reaches the core before its first block, and each change (setParam, or a
 // document carrying another value) at the start of the block it lands in, as the core's own setter called directly
 // there renders it, bit for bit; a value the core already has calls nothing.
 
@@ -1727,13 +1204,12 @@ std::vector<std::string> declaredParams(NodeRig& rig, const char* type) {
 
 }  // namespace
 
-TEST_CASE("every system node takes its gain as a param, and a NES its expansion volume", "[engine-graph][system-node][params]") {
+TEST_CASE("every system node takes its gain as a param, and the fixture console its level",
+          "[engine-graph][system-node][params]") {
     NodeRig rig(kRate);
-    for (const char* type : {"rp.sameboy.gb", "rp.mesen.gba", "rp.mesen.sms"}) {
-        INFO(type);
-        CHECK(declaredParams(rig, type) == std::vector<std::string>{"gain float -90..12 0 dB"});
-    }
-    CHECK(declaredParams(rig, "rp.mesen.nes") == std::vector<std::string>{"gain float -90..12 0 dB", "expansionVolume int 0..200 100 %"});
+    CHECK(declaredParams(rig, "rp.sameboy.gb") == std::vector<std::string>{"gain float -90..12 0 dB"});
+    CHECK(declaredParams(rig, "rp.consolefix.tone") ==
+          std::vector<std::string>{"gain float -90..12 0 dB", "level int 0..200 100 %"});
 }
 
 TEST_CASE("a system node gives its core the document's params before the core's first block, and each change at the "
@@ -1759,27 +1235,6 @@ TEST_CASE("a system node gives its core the document's params before the core's 
         CHECK(gb->config_.gainDb == -3.0f);
         CHECK(sounds(d));
     }
-    SECTION("NES, its expansion volume in whole percent") {
-        NodeRig rig(kRate);
-        auto direct = nes(1, 0);
-        REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot("rp.mesen.nes", 1), R"("gain":-6,"expansionVolume":40)")).ok);
-        auto* const core = dynamic_cast<MesenNesSystem*>(rig.builtCore(1));
-        REQUIRE(core != nullptr);
-        direct->setGainDb(-6.0f, true);  // the node snaps its first value in
-        direct->setExpansionVolume(40);
-        Direct d({direct.get()}, 2, {{0, 1}});
-        auto edit = once(2.0, [&] {
-            REQUIRE(rig.host->setParam("sys", "expansionVolume", 150.4));  // rounded, as an int param's value is
-            REQUIRE(rig.host->setParam("sys", "gain", 3.0));
-            direct->setExpansionVolume(150);
-            direct->setGainDb(3.0f);
-        });
-        auto note = afterBoot(*direct, *core);
-        CHECK(compare(rig, d, 3.0, [&](std::uint64_t at) { note(at); edit(at); }) == "");
-        CHECK(core->config().gainDb == 3.0f);
-        CHECK(core->config().expansionVolume == 150);
-        CHECK(sounds(d));
-    }
     SECTION("fixture console, its level in whole percent") {
         NodeRig rig(kRate);
         auto direct = tone(1);
@@ -1800,17 +1255,6 @@ TEST_CASE("a system node gives its core the document's params before the core's 
         CHECK(core->gainDb() == 3.0f);
         CHECK(ramByte(*core, rp::consolefix::kRamLevel) == 151);  // not 40, not 100, and not the truncated 150
         CHECK(ramByte(*core, rp::consolefix::kRamGainDb) == 3);
-        CHECK(sounds(d));
-    }
-    SECTION("SMS") {
-        NodeRig rig(kRate);
-        auto direct = sms(1);
-        REQUIRE(rig.set(knobbed("rp.mesen.sms", smsNode(rig, 1), R"("gain":-9)")).ok);
-        SystemBase* const graphCore = rig.builtCore(1);
-        REQUIRE(graphCore != nullptr);
-        direct->setGainDb(-9.0f, true);  // the node snaps its first value in
-        Direct d({direct.get()}, 2, {{0, 1}});
-        CHECK(compare(rig, d, 5.0, smsStart(*direct, *graphCore)) == "");
         CHECK(sounds(d));
     }
 }
@@ -1867,68 +1311,6 @@ TEST_CASE("a param edit, live or published, allocates nothing on the block threa
     CHECK(counted.allocations == 0);
     CHECK(counted.frees == 0);
     CHECK(gb->config_.gainDb == -3.0f);
-}
-
-TEST_CASE("a NES node's param edit allocates no more on the block thread than the same window with no edit",
-          "[engine-graph][system-node][params]") {
-    NodeRig rig(kRate), control(kRate);
-    REQUIRE(rig.set(knobbed("rp.mesen.nes", rig.boot("rp.mesen.nes", 1))).ok);
-    REQUIRE(control.set(knobbed("rp.mesen.nes", control.boot("rp.mesen.nes", 1))).ok);
-    const auto* const core = dynamic_cast<const MesenNesSystem*>(rig.builtCore(1));
-    REQUIRE(core != nullptr);
-    Lanes out(2), controlOut(2);
-    const rp_transport t{kRate, 120.0, 0.0, 0};
-    for (int b = 0; b < 8; ++b) {
-        rig.host->processBlock(512, t, out.ptrs.data(), 2);
-        control.host->processBlock(512, t, controlOut.ptrs.data(), 2);
-    }
-    rig.host->setAudioThreadOwns(true);
-    control.host->setAudioThreadOwns(true);
-    const auto window = [&](NodeRig& r, Lanes& lanes) {
-        rp::test::beginCountingAllocations();
-        for (int b = 0; b < 2; ++b) r.host->processBlock(512, t, lanes.ptrs.data(), 2);
-        return rp::test::endCountingAllocations();
-    };
-    window(control, controlOut);  // the control's edit block, at the same emulated time
-    const auto idle = window(control, controlOut);
-    REQUIRE(rig.host->setParam("sys", "gain", -6.0));
-    REQUIRE(rig.host->setParam("sys", "expansionVolume", 40));
-    window(rig, out);  // the block the params land in
-    const auto live = window(rig, out);
-    rig.host->setAudioThreadOwns(false);
-    control.host->setAudioThreadOwns(false);
-    INFO("idle " << idle.allocations << " allocations / " << idle.frees << " frees, live " << live.allocations << " / "
-                 << live.frees);
-    CHECK(live.allocations == idle.allocations);
-    CHECK(live.frees == idle.frees);
-    CHECK(core->config().gainDb == -6.0f);
-    CHECK(core->config().expansionVolume == 40);
-}
-
-TEST_CASE("a wire's value reaches a system node's params clamped to their ranges", "[engine-graph][system-node][params]") {
-    const auto driven = [](bool infinite, double level) {
-        NodeRig rig(kRate);
-        const std::string value = R"({"level":)" + rp::graph::jsNumber(level) +
-                                  (infinite ? R"(,"infinite":true)" : "") + "}";
-        const std::string doc = R"({"nodes":[{"id":"gain","type":"rp.test.level","settings":)" + value +
-                                R"(},{"id":"exp","type":"rp.test.level","settings":)" + value +
-                                R"(},{"id":"sys","type":"rp.mesen.nes","settings":{)" + rig.boot("rp.mesen.nes", 1) +
-                                R"(}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[2]}}],)" +
-                                R"("wires":[{"from":"gain.out","to":"sys.gain"},{"from":"exp.out","to":"sys.expansionVolume"},)" +
-                                R"({"from":"sys.mix","to":"out.out.1-2"}]})";
-        REQUIRE(rig.set(doc).ok);
-        const auto* const core = dynamic_cast<const MesenNesSystem*>(rig.builtCore(1));
-        REQUIRE(core != nullptr);
-        Lanes out(2);
-        const rp_transport t{kRate, 120.0, 0.0, 0};
-        for (int b = 0; b < 3; ++b) rig.host->processBlock(256, t, out.ptrs.data(), 2);
-        return std::pair{core->config().gainDb, core->config().expansionVolume};
-    };
-    // A wire carries any double: a value past the range lands at the range's end, and an infinity too.
-    CHECK(driven(false, 1e9) == std::pair{12.0f, 200u});
-    CHECK(driven(false, -1e9) == std::pair{-90.0f, 0u});
-    CHECK(driven(true, 1.0) == std::pair{12.0f, 200u});
-    CHECK(driven(true, -1.0) == std::pair{-90.0f, 0u});
 }
 
 TEST_CASE("a wire's value reaches the fixture console's params clamped to their ranges",
@@ -2011,8 +1393,8 @@ std::uint32_t resource(NodeRig& rig, const char* type, std::vector<std::uint8_t>
     return rig.put(type, std::move(bytes));
 }
 
-// The bytes of a fixture the resources tree holds, or empty when it is not there (as CI runs): the LSDj and GBA ROMs
-// are not in the repository.
+// The bytes of a fixture the resources tree holds, or empty when it is not there (as CI runs): the LSDj ROM is not in
+// the repository.
 std::vector<std::uint8_t> resourceFixture(const char* relative) {
     const char* root = std::getenv("RETROPLUG_RESOURCES_DIR");
     if (!root) return {};
@@ -2203,128 +1585,6 @@ TEST_CASE("a non-default model reaches a Game Boy core before it boots, so a sav
     CHECK(sounds(d));
 }
 
-TEST_CASE("a NES node built from its ROM resource restores a savestate seed, bit for bit",
-          "[engine-graph][system-node][resources]") {
-    // A savestate is a build seed, and a Mesen core's restore is a private virtual reached only through
-    // seedSramAndState, so this pins the dispatch: the node's core and a directly built one restore the same bytes
-    // and render the same block, the N8 flush a restore makes included. The seed is taken while the ROM is playing a
-    // note, so a core that skips the restore starts silent and the comparison sees it. The ROM is in the repository,
-    // so CI runs it.
-    NodeRig rig(kRate);
-    auto source = nes(9, 0);
-    Direct run({source.get()}, 2, {{0, 1}});
-    std::vector<std::uint8_t> state;
-    for (int b = 0, at = 0; b < 400 && state.empty(); ++b, at += 512) {
-        if (at < static_cast<int>(1.5 * kRate) && at + 512 >= static_cast<int>(1.5 * kRate)) noteOn(*source, 0, 60);
-        run.sounded = false;
-        run.block(512);
-        if (run.sounded) state = source->saveStateBytes();  // the note is sounding across the next boundary
-    }
-    REQUIRE(!state.empty());
-    MesenNesConfig cfg;
-    cfg.romPath = RP_BLIPTOASTER_ROM_PATH;
-    cfg.savestate = state;
-    auto direct = std::make_unique<MesenNesSystem>(1, cfg, readFile(RP_BLIPTOASTER_ROM_PATH));
-    direct->onActivate(kRate);
-    // The seed's first block carries signal, which is what makes a core that boots fresh instead of restoring audible.
-    auto probe = std::make_unique<MesenNesSystem>(1, cfg, readFile(RP_BLIPTOASTER_ROM_PATH));
-    probe->onActivate(kRate);
-    Direct first({probe.get()}, 2, {{0, 1}});
-    first.block(512);
-    REQUIRE(sounds(first));
-    const auto romId = resource(rig, "rom", readFile(RP_BLIPTOASTER_ROM_PATH));
-    const auto stateId = resource(rig, "state", state);
-    REQUIRE(rig.set(R"({"nodes":[{"id":"sys-1","type":"rp.mesen.nes","settings":{)" +
-                    rig.boot("rp.mesen.nes", 1, R"("state":"res:)" + std::to_string(stateId) + "\"", romId) +
-                    R"(}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[2]}}],
-                        "wires":[{"from":"sys-1.mix","to":"out.out.1-2"}]})").ok);
-    auto* const built = dynamic_cast<MesenNesSystem*>(rig.builtCore(1));
-    REQUIRE(built != nullptr);
-    CHECK(built->config().savestate == state);  // the seed reached the built core's config, not only its audio
-    Direct d({direct.get()}, 2, {{0, 1}});
-    CHECK(compare(rig, d, 1.0) == "");
-    CHECK(sounds(d));
-}
-
-TEST_CASE("a NES node built from its ROM resource takes its region, export mode and expansion volume",
-          "[engine-graph][system-node][resources]") {
-    const auto rom = readFile(RP_BLIPTOASTER_ROM_PATH);
-    NodeRig rig(kRate);
-    MesenNesConfig cfg;
-    cfg.romPath = RP_BLIPTOASTER_ROM_PATH;
-    cfg.region = static_cast<std::uint32_t>(NesRegion::Ntsc);
-    cfg.channelExportMode = 1;  // stereoModPins: three mono streams
-    cfg.expansionVolume = 50;   // a direct core built at the volume; the node gives its param at its first block
-    auto direct = std::make_unique<MesenNesSystem>(1, cfg, rom);
-    direct->onActivate(kRate);
-    const auto romId = resource(rig, "rom", rom);
-    REQUIRE(rig.set(R"({"nodes":[{"id":"sys-1","type":"rp.mesen.nes","settings":{)" +
-                    rig.boot("rp.mesen.nes", 1,
-                             R"("region":"ntsc","channelExportMode":"stereoModPins")", romId) +
-                    R"(},"params":{"expansionVolume":50}},{"id":"out","type":"rp.host.audio-out",)"
-                    R"("settings":{"buses":[1,1,1]}}],"wires":[{"from":"sys-1.pins.pulse","to":"out.out.1"},)"
-                    R"({"from":"sys-1.pins.tnd","to":"out.out.2"},{"from":"sys-1.pins.expansion","to":"out.out.3"}]})")
-                    .ok);
-    auto* built = rig.builtCore(1);
-    REQUIRE(built != nullptr);
-    CHECK(dynamic_cast<MesenNesSystem*>(built)->config().region == static_cast<std::uint32_t>(NesRegion::Ntsc));
-    Direct d({direct.get()}, 3, {{0, 0, 1, 1, 2, 2}});  // a mono stream's two lanes are one buffer
-    CHECK(compare(rig, d, 3.0, afterBoot(*direct, *built)) == "");
-    CHECK(sounds(d));
-}
-
-TEST_CASE("a Master System node built from its ROM resource boots with FM off", "[engine-graph][system-node][resources]") {
-    NodeRig rig(kRate);
-    auto direct = sms(1);
-    const auto romId = resource(rig, "rom", readFile(RP_SMS_ROM_PATH));
-    // smsggdj reads its options from the battery: the same image, and the same seed sms() builds the core with.
-    std::vector<std::uint8_t> sram(32 * 1024, 0);
-    const std::uint8_t header[] = {'S', 'M', 'D', 'J', '4', 1, 32}, options[] = {0x43, 0x46, 0, 0, 0, 0, 0};
-    std::memcpy(sram.data(), header, sizeof header);
-    std::memcpy(sram.data() + 0x3f60, options, sizeof options);
-    const auto sramId = resource(rig, "sram", sram);
-    REQUIRE(rig.set(R"({"nodes":[{"id":"sys-1","type":"rp.mesen.sms","settings":{)" +
-                    rig.boot("rp.mesen.sms", 1, R"("sram":"res:)" + std::to_string(sramId) +
-                             R"(","enableFm":false,"romName":"smsggdj_v0_45")", romId) +
-                    R"(}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[2]}}],
-                        "wires":[{"from":"sys-1.mix","to":"out.out.1-2"}]})").ok);
-    auto* built = rig.builtCore(1);
-    REQUIRE(built != nullptr);
-    CHECK_FALSE(dynamic_cast<MesenSmsSystem*>(built)->config().enableFm);
-    Direct d({direct.get()}, 2, {{0, 1}});
-    CHECK(compare(rig, d, 5.0, smsStart(*direct, *built)) == "");
-    CHECK(sounds(d));
-}
-
-TEST_CASE("a GBA node built from its ROM resource renders what a core built from the same bytes renders",
-          "[engine-graph][system-node][resources]") {
-    // The GBA is the one console whose typed path no other resource case reaches, and its ROM is a sibling fixture, so
-    // the case SKIPs, counted, on a run without one (as CI's) rather than passing as if it had run.
-    const auto rom = resourceFixture("/roms/nanoloop287d.gba");
-    if (rom.empty()) SKIP("the GBA fixture ROM is absent from the resources tree");
-    NodeRig rig(kRate);
-    auto direct = std::make_unique<MesenGbaSystem>(1, MesenGbaConfig{}, rom);
-    direct->onActivate(kRate);
-    const auto romId = resource(rig, "rom", rom);
-    REQUIRE(rig.set(R"({"nodes":[{"id":"sys-1","type":"rp.mesen.gba","settings":{)" +
-                    rig.boot("rp.mesen.gba", 1, "", romId) +
-                    R"(}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[2]}}],
-                        "wires":[{"from":"sys-1.mix","to":"out.out.1-2"}]})").ok);
-    auto* built = rig.builtCore(1);
-    REQUIRE(built != nullptr);
-    CHECK(dynamic_cast<MesenGbaSystem*>(built) != nullptr);
-    Direct d({direct.get()}, 2, {{0, 1}});
-    // Nanoloop plays nothing until it is told to: both cores get the same Start.
-    const auto start = [a = direct.get(), b = built, pressed = false](std::uint64_t at) mutable {
-        if (pressed || at < static_cast<std::uint64_t>(1.0 * kRate)) return;
-        for (SystemBase* s : {static_cast<SystemBase*>(a), b})
-            s->pressButton(static_cast<std::uint8_t>(GbaButton::Start), true);
-        pressed = true;
-    };
-    CHECK(compare(rig, d, 4.0, start) == "");
-    CHECK(d.sounded);
-}
-
 TEST_CASE("an LSDj node built from its ROM resource renders what a core built from the same bytes renders",
           "[engine-graph][system-node][resources]") {
     // A 1 MiB Game Boy ROM whose banking exercises more of the typed SameBoy path than the embedded mGB image does. The
@@ -2345,30 +1605,6 @@ TEST_CASE("an LSDj node built from its ROM resource renders what a core built fr
     Direct d({direct.get()}, 2, {{0, 1}});
     CHECK(compare(rig, d, 2.0) == "");
     CHECK(d.sounded);
-}
-
-TEST_CASE("a Master System node without a romName stages each system under a stem of its own",
-          "[engine-graph][system-node][resources]") {
-    NodeRig rig(kRate);
-    const auto romId = resource(rig, "rom", readFile(RP_SMS_ROM_PATH));
-    const std::string document =
-        R"({"nodes":[{"id":"sys-1","type":"rp.mesen.sms","settings":{)" +
-        rig.boot("rp.mesen.sms", 1, R"("enableFm":false)", romId) +
-        R"(}},{"id":"sys-2","type":"rp.mesen.sms","settings":{)" +
-        rig.boot("rp.mesen.sms", 2, R"("enableFm":false,"romName":"smsggdj_v0_45")", romId) +
-        R"(}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[2,2]}}],
-            "wires":[{"from":"sys-1.mix","to":"out.out.1-2"},{"from":"sys-2.mix","to":"out.out.3-4"}]})";
-    REQUIRE(rig.set(document).ok);
-    auto* unnamed = dynamic_cast<MesenSmsSystem*>(rig.builtCore(1));
-    auto* named = dynamic_cast<MesenSmsSystem*>(rig.builtCore(2));
-    REQUIRE(unnamed != nullptr);
-    REQUIRE(named != nullptr);
-    // Mesen reads the battery's stem out of the staged file's name, so two systems staged under one fallback name share
-    // one battery. A node with no romName gets its system id in the stem; a node with one stages under that instead.
-    const std::filesystem::path staged(unnamed->stagedRomPath()), explicitName(named->stagedRomPath());
-    CHECK(staged.stem().string() == "system-1");
-    CHECK(explicitName.stem().string() == "smsggdj_v0_45");
-    CHECK(staged != explicitName);
 }
 
 // ---- what a boot costs (docs/modular-graph-phase-c3-design.md section 9) --------------------------------------------
@@ -2396,31 +1632,9 @@ TEST_CASE("a boot's cost per console, through the build a system node makes", "[
         request.config = &cfg;
         return request.build(1, request, kRate, nullptr);
     };
-    const auto nes = [](SystemBuildRequest request) {
-        MesenNesConfig cfg;
-        request.build = rp::mesen::buildNesCore;
-        request.config = &cfg;
-        return request.build(1, request, kRate, nullptr);
-    };
-    const auto sms = [](SystemBuildRequest request) {
-        MesenSmsConfig cfg;
-        request.build = rp::mesen::buildSmsCore;
-        request.config = &cfg;
-        return request.build(1, request, kRate, nullptr);
-    };
-    const auto gba = [](SystemBuildRequest request) {
-        MesenGbaConfig cfg;
-        request.build = rp::mesen::buildGbaCore;
-        request.config = &cfg;
-        return request.build(1, request, kRate, nullptr);
-    };
     boots.push_back({"mGB (embedded)", "rp.sameboy.gb", {embedded.begin(), embedded.end()}, gameBoy});
     if (auto lsdj = resourceFixture("/roms/lsdj/lsdj9_4_1-develop.gb"); !lsdj.empty())
         boots.push_back({"LSDj", "rp.sameboy.gb", std::move(lsdj), gameBoy});
-    boots.push_back({"NES", "rp.mesen.nes", readFile(RP_BLIPTOASTER_ROM_PATH), nes});
-    boots.push_back({"Master System", "rp.mesen.sms", readFile(RP_SMS_ROM_PATH), sms});
-    if (auto gbaRom = resourceFixture("/roms/nanoloop287d.gba"); !gbaRom.empty())
-        boots.push_back({"GBA", "rp.mesen.gba", std::move(gbaRom), gba});
 
     std::printf("\nboot through rp.host.systems/3's build at %.1f kHz: construct, onActivate (ROM, battery, savestate), the "
                 "state snapshot, and the same build through setGraph (slot claim and one plan with it); median of %d runs\n",
@@ -2460,19 +1674,11 @@ TEST_CASE("a boot's cost per console, through the build a system node makes", "[
 }
 
 // The block thread's allocation promise (docs/modular-graph-phase-c4-design.md section 4): a warmed core's block
-// allocates and frees nothing, emulation included. Two kinds of case hold it.
+// allocates and frees nothing, emulation included.
 //
-// The AUDIO PATH's own case drains a ring a previous block filled, so no emulated frame runs inside its window: the
-// ring and the scratch work one block does, at ragged sizes, with the ring already holding what the block drains (the
-// ring's fill is the block clock, so a full ring means nothing steps). A Mesen core collects its audio in a fixed ring
-// (MesenAudioDevice), and sizes its per-block scratches, the tap's rings, its resample scratch and each stream's blip
-// at activation, so that path allocates nothing at any block size a host splits to, and arming the tap allocates
-// nothing either (it re-initialises a stream's blip in place; see blip_reset).
-//
-// The WHOLE-BLOCK case runs the node's whole triad inside the window - prepare, step, finish - so it also holds what a
-// real block carries: Mesen's per-frame video path (BaseControlManager::GetPortStates, the controller states and the
-// RenderedFrame input snapshot through VideoDecoder, the notification dispatch) and SameBoy's own per-frame work.
-// Both console paths are Mesen's frame plumbing and ours; neither allocates once the core is warm.
+// The WHOLE-BLOCK case runs the node's whole triad inside the window - prepare, step, finish - so it holds what a real
+// block carries: SameBoy's per-frame work, a block's host input and the fixture's. Mesen's own audio path, its frame
+// plumbing and its tap are held the same way by the cases in the Mesen repo.
 
 namespace {
 
@@ -2480,53 +1686,11 @@ namespace {
 // blocks between odd sizes, a small block, and the plan's maximum, the widest swing a block's buffers have to survive.
 constexpr std::array<std::uint32_t, 8> kRaggedBlocks = {33, 1, 222, 1, 7, 4096, 2, 8192};
 
-// One block as the node runs it: zero the lanes the system sums into, prepare, and - when `fill` - run the step phase
-// between the prepare and the drain. That order is the node's own triad, so the per-block counters the SMS and the NES
-// reset in prepare are reset BEFORE the step and not after it. `frames` is a ragged size from kRaggedBlocks, or 512 for
-// the long tapped run, so the scratches and the tap's rings see every shape. kRaggedBlocks drains ~12.5 k frames: well
-// under SystemBase's 0.5 s snapshot interval (24 k frames at 48 kHz), so no savestate capture - which allocates, in
-// Mesen's serializer - can land in a counted window. A counted stretch longer than that has to account for the publish
-// (chargeSnapshotInterval below).
-//
-// The step stays OUTSIDE this window: the case holds the drain's own promise (the ring, the scratches, the tap), and
-// the whole-block case below runs the step inside its window too.
-rp::test::AllocationCount drainBlock(SystemBase& core, std::uint32_t frames, float* const* lanes, std::size_t laneCount,
-                                     bool count, bool fill) {
-    for (std::size_t l = 0; l < laneCount; ++l) std::fill_n(lanes[l], frames, 0.0f);
-    core.setBlockLanes(laneCount);  // what a node's prepare tells a core: which ring this block drains
-    core.prepareForBlock(info(frames));
-    if (fill) {
-        while (core.stepIfBelowTarget(frames)) {
-        }
-    }
-    if (count) rp::test::beginCountingAllocations(true);
-    core.finishBlock(info(frames), lanes, laneCount);
-    return count ? rp::test::endCountingAllocations() : rp::test::AllocationCount{};
-}
-
-// Every ragged size on `core`, drained through `lanes`. The block drained at each size is the FIRST one at that size,
-// filled by real emulation just before it (a window that found an empty ring would measure the zero-fill instead of
-// the drain): a buffer that still grew lazily at a new high-water mark would allocate here. One 1-frame block is run
-// first, so none of the counted drains is a core's first block: a first block's storage filling, and the boot capture
-// a backend-built core arms, is the first-block case below; this one holds the drain on an already-running core.
-void checkRaggedDrainsAreFree(SystemBase& core, const std::vector<float*>& lanes) {
-    drainBlock(core, 1, lanes.data(), lanes.size(), false, true);
-    for (const std::uint32_t frames : kRaggedBlocks) {
-        const auto counted = drainBlock(core, frames, lanes.data(), lanes.size(), true, true);
-        INFO(frames << " frames: " << counted.allocations << " allocations, " << counted.frees << " frees");
-        REQUIRE(counted.allocations == 0);
-        REQUIRE(counted.frees == 0);
-    }
-}
-
 // The samples the step phase captured for the block in progress, before finishBlock drains them. Every backend stops
 // stepping at the block's frame count, so "at least `frames`" is what proves the block was filled by emulation: a core
 // whose step loop stopped, or a plan that refused the block, leaves the ring short, finishBlock blanks what is missing,
 // and the window would have been vacuously free.
 std::uint32_t capturedFrames(SystemBase& core) {
-    if (auto* nes = dynamic_cast<MesenNesSystem*>(&core)) return nes->availableFrames();
-    if (auto* sms = dynamic_cast<MesenSmsSystem*>(&core)) return sms->availableFrames();
-    if (auto* gba = dynamic_cast<MesenGbaSystem*>(&core)) return gba->availableFrames();
     if (auto* gb = dynamic_cast<SameBoySystem*>(&core)) return gb->audioFrameCount_;
     return 0;
 }
@@ -2536,52 +1700,6 @@ std::uint32_t capturedFrames(SystemBase& core) {
 // sized at activation from what a block's input can deliver, so staging a block's input grows nothing.
 struct NoInput {
     void operator()(SystemBase&, std::uint32_t) const {}
-};
-
-// A NES's block of host input: MIDI at its frames (notes and clocks, which the N8 FIFO's role queues for the sample
-// offset each message carries and, under BlipToaster's reliable link, frames as it releases them), a raw run on the
-// node's `bytes` input, a message longer than a MidiEvent holds down that same raw door, and a burst of presses.
-struct NesInput {
-    void operator()(SystemBase& core, std::uint32_t frames) const {
-        const auto note = [&core](std::uint32_t frame, std::uint8_t status, std::uint8_t key) {
-            ::MidiEvent ev{};
-            ev.frame = frame;
-            ev.size  = 3;
-            ev.data[0] = status;
-            ev.data[1] = key;
-            ev.data[2] = 100;
-            core.onMidi(&ev, 1);
-        };
-        note(frames / 8, 0x90, 60);
-        note(frames / 2, 0x80, 60);
-        ::MidiEvent clock{};
-        clock.frame   = frames / 4;
-        clock.size    = 1;
-        clock.data[0] = 0xF8;
-        core.onMidi(&clock, 1);
-        clock.frame = frames / 3;
-        core.onMidi(&clock, 1);
-        const std::uint8_t raw[] = {0x90, 67, 100, 0xF8, 0x80, 67, 0x00};
-        core.pushCoreBytes(frames / 8, raw, sizeof raw, false);
-        // A settings upload's shape: a SysEx far longer than a MidiEvent holds, down the raw door a node hands one to
-        // (pushCoreBytes), which is also what a protocol node's bytes input reaches.
-        std::array<std::uint8_t, 256> sysex{};
-        sysex.front() = 0xF0;
-        sysex.back()  = 0xF7;
-        core.pushCoreBytes(frames / 3, sysex.data(), sysex.size(), false);
-        for (int k = 0; k < 12; ++k)
-            core.pressButton(static_cast<std::uint8_t>(k % 8), (k % 2) == 0);
-    }
-};
-
-// A Master System's block of host input: the transport's level byte at its sample offset, and a burst of presses.
-struct SmsInput {
-    void operator()(SystemBase& core, std::uint32_t frames) const {
-        const std::uint8_t levels[] = {0xFF, 0xF7, 0x7F, 0x77};
-        core.pushCoreBytes(frames / 2, levels, sizeof levels, false);
-        for (int k = 0; k < 12; ++k)
-            core.pressButton(static_cast<std::uint8_t>(k % 8), (k % 2) == 0);
-    }
 };
 
 // A Game Boy's block of host input: the MIDI mGB hears, on its serial port, a message's bytes at its message's frame,
@@ -2598,14 +1716,6 @@ struct GameBoyInput {
             for (const std::uint8_t byte : bytes) core.pushSerialIn(frames * std::uint32_t(m + 1) / 32, byte);
         }
         for (int k = 0; k < 64; ++k)
-            core.pressButton(static_cast<std::uint8_t>(k % 8), (k % 2) == 0);
-    }
-};
-
-// A GBA's block of host input: presses, the one door its core offers.
-struct GbaInput {
-    void operator()(SystemBase& core, std::uint32_t) const {
-        for (int k = 0; k < 12; ++k)
             core.pressButton(static_cast<std::uint8_t>(k % 8), (k % 2) == 0);
     }
 };
@@ -2633,25 +1743,10 @@ rp::test::AllocationCount wholeBlock(SystemBase& core, std::uint32_t frames, con
     return counted;
 }
 
-// A hash of a core's whole work RAM, to hold that a counted window really emulated: a plan that refused the block
-// (Engine::processBlock's early return), a node that stopped stepping, or a core that stepped without running the
-// console leaves the memory where it was. Read outside the counted window, on both sides of it.
-std::uint64_t ramHash(SystemBase& core) {
-    auto ram = core.getMemory(rp::MemoryType::Ram, rp::AccessType::Read);
-    REQUIRE(ram.valid());
-    std::uint64_t hash = 1469598103934665603ull;
-    for (std::size_t i = 0; i < ram.size(); ++i) {
-        hash ^= ram[i];
-        hash *= 1099511628211ull;
-    }
-    return hash;
-}
-
 // Warm `core` through real blocks, then run every ragged size as a counted WHOLE block, the first block at each size
 // being the counted one. The warm run is deliberately below the ragged set's maximum, so the 8192-frame window is still
 // the first block at that size: a buffer that grew lazily at a new high-water mark would allocate there. ~4 k frames of
-// warm-up is several emulated frames' worth of Mesen's frame path and of SameBoy's own per-frame work, so what remains
-// is steady state, and it is long enough that a control manager which registers a port of its own has done so. A
+// warm-up is several emulated frames' worth of SameBoy's own per-frame work, so what remains is steady state. A
 // device's state capacity is its constructor's (`ClearState` keeps it), so no poll can be what sizes it.
 template <class Stage>
 void checkWholeBlocksAreFree(SystemBase& core, const std::vector<float*>& lanes, Stage stage) {
@@ -2673,326 +1768,7 @@ void checkWholeBlocksAreFree(SystemBase& core, const std::vector<float*>& lanes,
     }
 }
 
-// A core the Engine built publishes a whole savestate every 0.5 s of block frames (SystemBase's accumulator), and that
-// capture allocates, in Mesen's streaming serializer. Charge a whole interval uncounted, through the publish call
-// itself, so the capture happens HERE and not inside a counted window: every counted stretch below then stays under
-// the interval (24 k frames at this file's rate) and cannot reach it.
-void chargeSnapshotInterval(SystemBase& core) {
-    core.publishStateSnapshot(static_cast<std::uint32_t>(kRate * 0.5), kRate);
-}
-
 }  // namespace
-
-TEST_CASE("a Mesen audio ring keeps a block in fixed storage, draining, wrapping and growing without allocating",
-          "[engine-graph][mesen][audio-ring][alloc]") {
-    // One PlayBuffer can never carry more than Mesen's own output buffer holds, and a core built outside a plan
-    // defaults to the engine's plan size (a node hands its own in at activation).
-    STATIC_REQUIRE(MesenAudioDevice::kMaxPlayBufferFrames == 0x8000);
-    STATIC_REQUIRE(MesenAudioDevice::kDefaultBlockFrames == Engine::kDefaultMaxBlockFrames);
-    STATIC_REQUIRE(SystemBase::kDefaultBlockFrames == Engine::kDefaultMaxBlockFrames);
-
-    MesenAudioDevice ring;
-    CHECK(ring.capacityFrames() == MesenAudioDevice::kDefaultBlockFrames + MesenAudioDevice::kMaxPlayBufferFrames);
-    CHECK(ring.availableFrames() == 0);
-
-    // A frame's samples are (n, -n) mod 30000, so a drained frame says where it was written.
-    const auto put = [](std::uint32_t first, std::uint32_t count, std::vector<int16_t>& into) {
-        into.resize(std::size_t(count) * 2);
-        for (std::uint32_t i = 0; i < count; ++i) {
-            const auto v = static_cast<std::int16_t>(static_cast<std::int32_t>((first + i) % 30000) - 15000);
-            into[i * 2] = v;
-            into[i * 2 + 1] = static_cast<std::int16_t>(-v);
-        }
-    };
-    // What `count` drained frames from written index `first` must be, bit for bit (the ring normalises with the same
-    // 1/32768). The first frame that is not, or "" when they all are.
-    const auto expect = [](std::uint32_t first, std::uint32_t count, const float* got) -> std::string {
-        constexpr float kScale = 1.0f / 32768.0f;
-        for (std::uint32_t i = 0; i < count; ++i) {
-            const auto v = static_cast<std::int32_t>((first + i) % 30000) - 15000;
-            if (got[i * 2] != static_cast<float>(v) * kScale || got[i * 2 + 1] != static_cast<float>(-v) * kScale)
-                return "frame " + std::to_string(first + i) + ": " + std::to_string(got[i * 2]) + " / " +
-                       std::to_string(got[i * 2 + 1]);
-        }
-        return "";
-    };
-
-    std::vector<int16_t> in;
-    std::vector<float>   out;
-
-    SECTION("fill, drain, and the frame count the block clock reads") {
-        put(0, 5, in);
-        ring.PlayBuffer(in.data(), 5, 48000, true);
-        CHECK(ring.availableFrames() == 5);
-        out.resize(10);
-        CHECK(ring.drain(out.data(), 3) == 3);
-        CHECK(ring.availableFrames() == 2);
-        CHECK(expect(0, 3, out.data()) == "");
-        CHECK(ring.drain(out.data(), 8) == 2);
-        CHECK(ring.availableFrames() == 0);
-        CHECK(expect(3, 2, out.data()) == "");
-        CHECK(ring.drain(out.data(), 8) == 0);
-    }
-
-    SECTION("wrap: a tail that runs off the end continues at the front") {
-        const std::uint32_t capacity = ring.capacityFrames();
-        put(0, capacity - 100, in);
-        ring.PlayBuffer(in.data(), capacity - 100, 48000, true);
-        out.resize(std::size_t(capacity) * 2);
-        CHECK(ring.drain(out.data(), 500) == 500);
-        CHECK(expect(0, 500, out.data()) == "");
-        // The tail now sits 100 frames short of the end, so this write crosses it: 100 frames at the end, 500 at the
-        // front, over the space the drain just freed.
-        put(capacity - 100, 600, in);
-        ring.PlayBuffer(in.data(), 600, 48000, true);
-        CHECK(ring.availableFrames() == capacity);
-        CHECK(ring.drain(out.data(), capacity - 100) == capacity - 100);
-        CHECK(expect(500, capacity - 600, out.data()) == "");
-        CHECK(expect(capacity - 100, 100, out.data() + std::size_t(capacity - 600) * 2) == "");
-        // The drain crosses the end 400 frames in: those 400 values sit at the front of the ring, where the write's
-        // second half put them, and are read by the drain's second range.
-        CHECK(expect(capacity, 400, out.data() + std::size_t(capacity - 500) * 2) == "");
-        CHECK(ring.availableFrames() == 100);
-        // And the rest of the write, which the drain above did not reach.
-        CHECK(ring.drain(out.data(), 100) == 100);
-        CHECK(expect(capacity + 400, 100, out.data()) == "");
-        CHECK(ring.availableFrames() == 0);
-    }
-
-    SECTION("a resize on re-activation keeps what the ring holds") {
-        put(0, 7, in);
-        ring.PlayBuffer(in.data(), 7, 48000, true);
-        ring.reserveAudio(65536);  // a host grew its block: the node re-activates and the ring learns the new maximum
-        CHECK(ring.capacityFrames() == 65536 + MesenAudioDevice::kMaxPlayBufferFrames);
-        CHECK(ring.availableFrames() == 7);
-        out.resize(14);
-        CHECK(ring.drain(out.data(), 7) == 7);
-        CHECK(expect(0, 7, out.data()) == "");
-        // Growth only, and a smaller request is not a shrink.
-        ring.reserveAudio(1);
-        CHECK(ring.capacityFrames() == 65536 + MesenAudioDevice::kMaxPlayBufferFrames);
-    }
-
-    SECTION("a resize while the queued frames wrap keeps them, in order") {
-        // The re-activation copy has two ranges to move (the tail before the end and the head after it). The section
-        // above grows a queue whose head is 0, so only the first runs; this one wraps first, then grows.
-        const std::uint32_t capacity = ring.capacityFrames();
-        put(0, capacity - 100, in);
-        ring.PlayBuffer(in.data(), capacity - 100, 48000, true);
-        out.resize(std::size_t(capacity) * 2);
-        CHECK(ring.drain(out.data(), 500) == 500);  // head moves 500 frames into the buffer
-        put(capacity - 100, 600, in);
-        ring.PlayBuffer(in.data(), 600, 48000, true);  // wraps: the queue now starts 500 in and continues at the front
-        CHECK(ring.availableFrames() == capacity);
-        ring.reserveAudio(65536);  // larger than the current capacity, so the frames are copied out of the ring
-        CHECK(ring.capacityFrames() == 65536 + MesenAudioDevice::kMaxPlayBufferFrames);
-        CHECK(ring.availableFrames() == capacity);
-        std::vector<float> all(std::size_t(capacity) * 2);
-        CHECK(ring.drain(all.data(), capacity) == capacity);
-        // What was queued before the wrap, then the write that wrapped, still in arrival order and bit for bit.
-        CHECK(expect(500, capacity - 600, all.data()) == "");
-        CHECK(expect(capacity - 100, 600, all.data() + std::size_t(capacity - 600) * 2) == "");
-        CHECK(ring.availableFrames() == 0);
-    }
-
-    SECTION("a write past capacity drops the newest and counts them") {
-        // The drop policy is unreachable in production, so the ring asserts when it happens (a debug build): it is only
-        // holdable where that assert is compiled out, which is every configured build here but a debug one.
-#ifndef NDEBUG
-        SKIP("a debug build asserts on the overflow this provokes");
-#endif
-        const std::uint32_t capacity = ring.capacityFrames();
-        put(0, capacity, in);
-        ring.PlayBuffer(in.data(), capacity, 48000, true);
-        put(capacity, 5, in);
-        ring.PlayBuffer(in.data(), 5, 48000, true);
-        CHECK(ring.overflowFrames() == 5);
-        CHECK(ring.availableFrames() == capacity);
-        out.resize(std::size_t(capacity) * 2);
-        CHECK(ring.drain(out.data(), capacity) == capacity);
-        // What was already queued survived in order; the five frames that did not fit are gone, not wrapped over it.
-        CHECK(expect(0, capacity, out.data()) == "");
-    }
-
-    SECTION("a warm ring allocates nothing to write or drain") {
-        std::array<int16_t, 1024 * 2>  chunk{};
-        std::array<float, 8192 * 2>    dest{};
-        for (int i = 0; i < int(chunk.size()); ++i) chunk[std::size_t(i)] = static_cast<std::int16_t>(i);
-        rp::test::beginCountingAllocations();
-        for (int b = 0; b < 64; ++b) {
-            ring.PlayBuffer(chunk.data(), 1024, 48000, true);
-            ring.drain(dest.data(), 1024);
-            (void)ring.availableFrames();
-        }
-        const auto counted = rp::test::endCountingAllocations();
-        INFO("ring: " << counted.allocations << " allocations, " << counted.frees << " frees");
-        CHECK(counted.allocations == 0);
-        CHECK(counted.frees == 0);
-    }
-}
-
-TEST_CASE("a NES whose tap is armed over the mix keeps its mix ring to one block, however long it runs",
-          "[engine-graph][system-node][mesen][tap][alloc]") {
-    // The narrow-host path: TS wires a single NES's mix on a host too narrow for its split, and the engine still arms
-    // the tap (docs/modular-graph-phase-b0-design.md section 2.5). The step gates on ONE of the core's rings and the
-    // mix path drains the other, so the mix ring used to keep each block's flush overshoot: at 512-frame blocks about
-    // 25 frames a block, which filled C4's fixed ring after about 17 s and then dropped audio every block. The core
-    // gates on the ring the block drains (SystemNode::prepare tells it the lane count), so the mix ring keeps at most
-    // the overshoot of one flush, as the plain mix path's does, and nothing is dropped.
-    const auto oneFlush = [](MesenNesSystem& core) {
-        // The most one gate's overshoot can be: the APU flush window (apuLatencyMs) in host frames.
-        return static_cast<std::uint32_t>(std::ceil(core.config().apuLatencyMs / 1000.0 * kRate)) + 1;
-    };
-    const auto narrowHost = [](Engine& e, rp::host::test::Roms& roms) {
-        auto systems = std::vector<rp::host::test::DocSystem>{{1, rp::host::test::kNesType}};
-        rp::host::test::withRoms(e, systems, roms);
-        // What buildGraph sends for a split routing on a 2-lane host: the mix wired, the tap armed anyway.
-        REQUIRE(e.setGraph(rp::host::test::rearming(
-                            rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1}), 1, 1))
-                    .ok);
-        auto* const core = dynamic_cast<MesenNesSystem*>(e.findSystem(1));
-        REQUIRE(core != nullptr);
-        REQUIRE(core->channelExportMode() == 1);
-        return core;
-    };
-
-    SECTION("past the capacity the drift filled, in one-frame blocks") {
-        // A one-frame block needs one flush to satisfy the gate and drains one frame, so the old gate left a whole
-        // flush in the mix ring every block: 40960 frames of ring in about 620 blocks, then a drop every block. 2000
-        // blocks run well past that, and the fill stays within one block plus one flush the whole way.
-        Engine e(kRate);
-        rp::host::test::Roms roms;
-        auto* const core = narrowHost(e, roms);
-        const std::uint32_t bound = 1 + oneFlush(*core);
-        Lanes lanes(2);
-        for (int b = 0; b < 2000; ++b) {
-            e.processBlock(1, lanes.ptrs.data(), 2);
-            INFO("block " << b << ": fill " << core->audioRingFill() << " of " << core->audioRingCapacity());
-            CHECK(core->audioRingFill() <= bound);
-        }
-        CHECK(core->audioRingOverflow() == 0);
-        REQUIRE(core->channelExportMode() == 1);  // still armed: the case ran the defect's path, not a plain mix
-        CHECK(core->tapOverflow() == 0);
-
-        // And the drain of a real block, with emulated frames in it, allocates nothing (the snapshot interval is
-        // charged first: 2000 one-frame blocks plus this stretch stay under it).
-        chargeSnapshotInterval(*core);
-        for (int b = 0; b < 16; ++b) {
-            for (float* const lane : lanes.ptrs) std::fill_n(lane, 512, 0.0f);
-            rp::test::beginCountingAllocations(true);
-            e.processBlock(512, lanes.ptrs.data(), 2);
-            const auto counted = rp::test::endCountingAllocations();
-            INFO("block " << b << ": " << counted.allocations << " allocations, " << counted.frees << " frees");
-            REQUIRE(counted.allocations == 0);
-            REQUIRE(counted.frees == 0);
-            CHECK(core->audioRingFill() <= 512 + oneFlush(*core));
-        }
-        CHECK(core->audioRingOverflow() == 0);
-    }
-
-    SECTION("a driver that does not say which ring it drains keeps the tap's gate") {
-        // SystemBase::setBlockLanes is how a driver says what its block drains; 0 (the default) is "not told", and a
-        // core then keeps its own rule: the tap's rings whenever they are armed. The engine's node always tells, so
-        // this is a test or tool's path, and it is held here rather than left as an accident: driven untold, the mix
-        // ring keeps each block's flush overshoot (the tap ring is discarded and starts empty), so its fill grows past
-        // one flush; told the two mix lanes, the same core drains the ring it gates on and stays bounded.
-        Lanes untold(2), told(2);
-        auto untoldCore = nes(1, 1);
-        auto toldCore = nes(1, 1);
-        untoldCore->reserveAudio(8192);
-        toldCore->reserveAudio(8192);
-        for (int b = 0; b < 8; ++b) {
-            for (float* const lane : untold.ptrs) std::fill_n(lane, 512, 0.0f);
-            untoldCore->prepareForBlock(info(512));
-            while (untoldCore->stepIfBelowTarget(512)) {
-            }
-            untoldCore->finishBlock(info(512), untold.ptrs.data(), 2);
-            drainBlock(*toldCore, 512, told.ptrs.data(), 2, false, true);
-        }
-        CHECK(untoldCore->availableFrames() == 0);  // the gate's metric is the tap's rings, which the mix drain emptied
-        // Each block's flush overshoot stayed in the mix ring, so the fill is several flushes deep.
-        CHECK(untoldCore->audioRingFill() > 1 + oneFlush(*untoldCore));
-        CHECK(toldCore->audioRingFill() <= 1 + oneFlush(*toldCore));
-    }
-
-    SECTION("a short pins block does not set the mix discard's chunk") {
-        // The mix path discards the tap's rings through chanAccum_[0], whose size a pins block assigns to ITS block
-        // size. A one-frame pins block must not leave the discard draining a frame at a time, and a zero-frame one
-        // must not leave a zero-size scratch at all: that loop would never advance. The engine never hands a block of
-        // zero frames to finishBlock, so the zero-frame half drives the triad directly, as a tool could.
-        auto core = nes(1, 1);
-        core->reserveAudio(8192);
-        Lanes pins(3), mix(2);
-        std::vector<float*> tap;
-        for (std::size_t k = 0; k < 3; ++k) {
-            tap.push_back(pins.ptrs[k]);
-            tap.push_back(pins.ptrs[k]);
-        }
-        drainBlock(*core, 1, tap.data(), tap.size(), false, true);      // a pins block of one frame
-        auto counted = drainBlock(*core, 512, mix.ptrs.data(), 2, true, true);
-        INFO("after a 1-frame pins block: " << counted.allocations << " allocations, " << counted.frees << " frees");
-        CHECK(counted.allocations == 0);
-        CHECK(counted.frees == 0);
-        CHECK(core->tapDiscardChunk() == 8192);  // the reserved block, not the one-frame scratch the pins block left
-        CHECK(core->audioRingOverflow() == 0);
-        CHECK(core->tapOverflow() == 0);
-        drainBlock(*core, 0, tap.data(), tap.size(), false, false);     // a pins block of none: the scratch empties
-        counted = drainBlock(*core, 512, mix.ptrs.data(), 2, true, true);
-        INFO("after a 0-frame pins block: " << counted.allocations << " allocations, " << counted.frees << " frees");
-        CHECK(counted.allocations == 0);
-        CHECK(counted.frees == 0);
-        // The chunk is observed, not assumed: a zero one ends the discard with frames left (the guard in finishBlock)
-        // and fails here, where relying on the loop's progress would have hung the suite instead.
-        CHECK(core->tapDiscardChunk() == 8192);
-        CHECK(core->audioRingOverflow() == 0);
-        CHECK(core->tapOverflow() == 0);
-    }
-
-    SECTION("a narrow host hears exactly what the mix alone hears") {
-        // What the fix buys the user: continuing audio at one block's latency. The mix path drains the mix ring and
-        // gates on it, exactly as an unarmed NES does, so the tap changes nothing the host hears: no drift, no dropped
-        // frames, no discontinuity at a block boundary. The comparison carries sound, which is what makes a drift
-        // audible: BlipToaster ignores MIDI until 1.5 s have rendered, so both cores get the first note after that
-        // boot, and notes keep coming for the rest of the run (a tracker note sustains until another replaces it).
-        Engine wide(kRate), narrow(kRate);
-        rp::host::test::Roms wideRoms, narrowRoms;
-        std::vector<rp::host::test::DocSystem> systems{{1, rp::host::test::kNesType}};
-        rp::host::test::withRoms(wide, systems, wideRoms);
-        REQUIRE(wide.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1})).ok);
-        auto* const plain = wide.findSystem(1);
-        REQUIRE(plain != nullptr);
-        auto* const tapped = narrowHost(narrow, narrowRoms);
-        // 400 blocks of 512 are 4.27 s: the ROM's boot, then over two seconds of the notes sounding, which is 200+
-        // blocks of drift on the old gate (about 25 frames a block, so the mix ring's tail is heard a block late).
-        Lanes mixed(2), stereo(2);
-        constexpr std::uint8_t kKeys[] = {60, 64, 67, 72};
-        std::uint64_t at = 0;
-        bool heard = false;
-        for (int b = 0; b < 400; ++b, at += 512) {
-            for (const std::uint8_t key : kKeys)
-                if (at >= static_cast<std::uint64_t>(1.5 * kRate) + std::uint64_t(key - kKeys[0]) * 12000 &&
-                    at - 512 < static_cast<std::uint64_t>(1.5 * kRate) + std::uint64_t(key - kKeys[0]) * 12000) {
-                    noteOn(*plain, 0, key);
-                    noteOn(*tapped, 0, key);
-                }
-            std::fill_n(mixed.ptrs[0], 512, 0.0f);
-            std::fill_n(mixed.ptrs[1], 512, 0.0f);
-            std::fill_n(stereo.ptrs[0], 512, 0.0f);
-            std::fill_n(stereo.ptrs[1], 512, 0.0f);
-            narrow.processBlock(512, mixed.ptrs.data(), 2);
-            wide.processBlock(512, stereo.ptrs.data(), 2);
-            INFO("block " << b);
-            CHECK(mixed.data[0] == stereo.data[0]);
-            CHECK(mixed.data[1] == stereo.data[1]);
-            for (float v : stereo.data[0]) heard = heard || v != 0.0f;
-        }
-        REQUIRE(heard);  // the comparison above held two silent lanes would hold nothing
-        CHECK(tapped->audioRingOverflow() == 0);
-        // The console ran the same frames too: the tap changes nothing the game sees either (the two rings fill in
-        // lockstep, and the block that drains the mix gates on the mix).
-        CHECK(ramHash(*tapped) == ramHash(*plain));
-    }
-}
 
 TEST_CASE("a system node tells its core how many lanes the block drains before the core steps",
           "[engine-graph][system-node][tap]") {
@@ -3036,61 +1812,6 @@ TEST_CASE("a system node tells its core how many lanes the block drains before t
     }
 }
 
-TEST_CASE("a Mesen core's audio path drains without allocating at every block size",
-          "[engine-graph][system-node][alloc]") {
-    // The audio path's own promise. Warm, then one block at each ragged size with the ring already holding what the
-    // block drains: the drain, the scratches and the tap's rings, with no emulated frame in the window. The step phase
-    // is where Mesen's frame plumbing allocates, and it is outside every window here.
-    SECTION("NES, mixed") {
-        auto core = nes(1, 0);
-        core->reserveAudio(8192);  // what a node's activate does with its plan's maximum
-        Lanes lanes(2);
-        checkRaggedDrainsAreFree(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-        CHECK(core->audioRingOverflow() == 0);
-    }
-    SECTION("NES, tap armed, its pins wired") {
-        auto core = nes(1, 1);
-        core->reserveAudio(8192);
-        Lanes lanes(3);
-        // The node points both lanes of a mono stream at its one port buffer.
-        std::vector<float*> tap;
-        for (std::size_t k = 0; k < 3; ++k) {
-            tap.push_back(lanes.ptrs[k]);
-            tap.push_back(lanes.ptrs[k]);
-        }
-        checkRaggedDrainsAreFree(*core, tap);
-        CHECK(core->tapOverflow() == 0);
-    }
-    SECTION("NES, tap armed, driven through the mix") {
-        // A split render's boot settle: the tap captures while the block is fanned out as the mix, so finishBlock also
-        // drains and discards the tap's rings, a block at a time.
-        auto core = nes(1, 1);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        checkRaggedDrainsAreFree(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-        CHECK(core->tapOverflow() == 0);
-        CHECK(core->audioRingOverflow() == 0);
-    }
-    SECTION("SMS") {
-        auto core = sms(1);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        checkRaggedDrainsAreFree(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-        CHECK(core->audioRingOverflow() == 0);
-    }
-    SECTION("GBA") {
-        // A sibling fixture, so this SKIPs, counted, on a run without one (as CI's) rather than passing silently.
-        const auto rom = resourceFixture("/roms/nanoloop287d.gba");
-        if (rom.empty()) SKIP("the GBA fixture ROM is absent from the resources tree");
-        auto core = std::make_unique<MesenGbaSystem>(1, MesenGbaConfig{}, rom);
-        core->onActivate(kRate);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        checkRaggedDrainsAreFree(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-        CHECK(core->audioRingOverflow() == 0);
-    }
-}
-
 TEST_CASE("a warmed core's whole block allocates and frees nothing, emulation included",
           "[engine-graph][system-node][alloc]") {
     // The promise's other half: a REAL block, with the step phase in the counted window, so the video frames,
@@ -3099,128 +1820,6 @@ TEST_CASE("a warmed core's whole block allocates and frees nothing, emulation in
     // a byte run and a press burst do to a core's ingress queues is counted rather than assumed. Each core is built
     // directly (as the cases above build theirs), warmed by 4 x 1024 frames and then run at every ragged size, and
     // every core is expected to be free at every size.
-    SECTION("NES, mixed") {
-        auto core = nes(1, 0);
-        core->reserveAudio(8192);  // what a node's activate does with its plan's maximum
-        Lanes lanes(2);
-        // Every block stages the same 271 non-press bytes (two notes, two clocks, a 7-byte raw run and a 256-byte
-        // SysEx), so the twelve the helper runs must have taken exactly that many: presses alone would leave a refused
-        // MIDI or raw run invisible.
-        const auto bytesBefore = core->acceptedBytes();
-        const auto droppedBefore = core->inputDropped();
-        checkWholeBlocksAreFree(*core, {lanes.ptrs[0], lanes.ptrs[1]}, NesInput{});
-        CHECK(core->audioRingOverflow() == 0);
-        CHECK(core->acceptedBytes() - bytesBefore == 12 * (3 + 3 + 1 + 1 + 7 + 256));
-        CHECK(core->inputDropped() == droppedBefore);
-    }
-    SECTION("NES, its reliable link on") {
-        // The link's own block-thread work: every message the host sends is framed as the block's emulation reaches its
-        // offset (a window entry, a sync ahead of the first frame, a re-send when one is due), and the 256-byte SysEx,
-        // longer than a frame can carry, is dropped by the link's framing: its bytes never reach the ROM, which is why
-        // the run is in the accepted count below but not in the frames sent.
-        auto core = linkedNes(1);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        const auto bytesBefore = core->acceptedBytes();
-        const auto droppedBefore = core->inputDropped();
-        checkWholeBlocksAreFree(*core, {lanes.ptrs[0], lanes.ptrs[1]}, NesInput{});
-        CHECK(core->acceptedBytes() - bytesBefore == 12 * (3 + 3 + 1 + 1 + 7 + 256));
-        CHECK(core->inputDropped() == droppedBefore);
-        const auto stats = core->coreTransportStats();
-        CHECK(stats.linkFrames > 0);  // the frames really were built and sent, not skipped by a link that stayed off
-    }
-    SECTION("NES, tap armed, its pins wired") {
-        // The tap's own per-block work: the pin blips, the per-stream resamplers and the capture rings, every block.
-        auto core = nes(1, 1);
-        core->reserveAudio(8192);
-        Lanes lanes(3);
-        std::vector<float*> tap;
-        for (std::size_t k = 0; k < 3; ++k) {
-            tap.push_back(lanes.ptrs[k]);
-            tap.push_back(lanes.ptrs[k]);
-        }
-        const auto bytesBefore = core->acceptedBytes();
-        const auto droppedBefore = core->inputDropped();
-        checkWholeBlocksAreFree(*core, tap, NesInput{});
-        CHECK(core->tapOverflow() == 0);
-        CHECK(core->acceptedBytes() - bytesBefore == 12 * (3 + 3 + 1 + 1 + 7 + 256));
-        CHECK(core->inputDropped() == droppedBefore);
-    }
-    SECTION("NES, tap armed, driven through the mix") {
-        // The narrow host's path (a split routing on a host too narrow for it): the tap captures every block and
-        // finishBlock discards it, while the block itself is the mix's. Its drain, the discard, the scratches and the
-        // discard's chunking are this section's subject, with a block's host input staged inside the window.
-        auto core = nes(1, 1);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        const auto bytesBefore = core->acceptedBytes();
-        const auto droppedBefore = core->inputDropped();
-        checkWholeBlocksAreFree(*core, {lanes.ptrs[0], lanes.ptrs[1]}, NesInput{});
-        CHECK(core->audioRingOverflow() == 0);
-        CHECK(core->tapOverflow() == 0);
-        CHECK(core->acceptedBytes() - bytesBefore == 12 * (3 + 3 + 1 + 1 + 7 + 256));
-        CHECK(core->inputDropped() == droppedBefore);
-    }
-    SECTION("NES, through the engine") {
-        // The same promise at the level the host sees: the whole graph block, so the system node's own per-block work
-        // (params, settings, the tap's sync, its message digests) is inside the window too, together with the
-        // core-side release of what the host staged. The staging goes through the invoker's stageNodeMidi, which
-        // Engine::applyCommand hands to the system node's rp.stage/1 - its core's raw byte door, the same one a
-        // protocol node's bytes input reaches: a short message and a settings-length SysEx, staged between blocks
-        // - the invoker applies every push inline while the audio thread owns nothing, so the window holds the
-        // release, not the staging, and the acceptance below is what holds the staging reached the core. The core is
-        // the Engine's, so it publishes a whole savestate every 0.5 s: that capture allocates in Mesen's serializer,
-        // and is charged a full interval here before the window, which stays under one interval (~12.5 k of 24 k
-        // frames).
-        Engine e(kRate);
-        rp::host::test::Roms roms;
-        auto systems = std::vector<rp::host::test::DocSystem>{{1, rp::host::test::kNesType}};
-        rp::host::test::withRoms(e, systems, roms);
-        REQUIRE(e.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1})).ok);
-        QueuedInvoker invoker(e);
-        auto* const core = dynamic_cast<MesenNesSystem*>(e.findSystem(1));
-        REQUIRE(core != nullptr);
-        Lanes lanes(2);
-        for (int b = 0; b < 8; ++b) e.processBlock(1024, lanes.ptrs.data(), 2);  // warm
-        chargeSnapshotInterval(*core);
-        const std::uint64_t bytesBefore = core->acceptedBytes();
-        const std::uint64_t droppedBefore = core->inputDropped();
-        std::size_t stagedBytes = 0;
-        for (const std::uint32_t frames : kRaggedBlocks) {
-            std::fill_n(lanes.ptrs[0], frames, 0.0f);
-            std::fill_n(lanes.ptrs[1], frames, 0.0f);
-            const std::uint64_t before = ramHash(*core);
-            const std::uint8_t note[] = {0x90, 64, 100, 0xF8, 0x80, 64, 0x00};
-            invoker.stageNodeMidi("sys-1", std::vector<std::uint8_t>(note, note + sizeof note));
-            stagedBytes += sizeof note;
-            std::array<std::uint8_t, 192> sysex{};
-            sysex.front() = 0xF0;
-            sysex.back()  = 0xF7;
-            invoker.stageNodeMidi("sys-1", std::vector<std::uint8_t>(sysex.begin(), sysex.end()));
-            stagedBytes += sysex.size();
-            rp::test::beginCountingAllocations(true);
-            e.processBlock(frames, lanes.ptrs.data(), 2);
-            const auto counted = rp::test::endCountingAllocations();
-            INFO(frames << " frames: " << counted.allocations << " allocations, " << counted.frees << " frees");
-            REQUIRE(counted.allocations == 0);
-            REQUIRE(counted.frees == 0);
-            // The plan's largest block ran: it was not refused as too long, and the core's RAM moved.
-            if (frames == 8192) REQUIRE(ramHash(*core) != before);
-        }
-        CHECK(core->acceptedBytes() - bytesBefore == stagedBytes);  // the staged bytes reached the core's queue
-        CHECK(core->inputDropped() == droppedBefore);
-    }
-    SECTION("SMS") {
-        auto core = sms(1);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        // Four levels a block: the transport's own door, which a press-only check would not see landed.
-        const auto levelsBefore = core->levelsAccepted();
-        const auto droppedBefore = core->inputDropped();
-        checkWholeBlocksAreFree(*core, {lanes.ptrs[0], lanes.ptrs[1]}, SmsInput{});
-        CHECK(core->levelsAccepted() - levelsBefore == 12 * 4);
-        CHECK(core->inputDropped() == droppedBefore);
-    }
     SECTION("Game Boy") {
         // Both shapes, on a core each: the mixed stream, and the four stem pairs a plan that wires ch1..ch4 hands it.
         // A fresh core for the second because a Game Boy schedules each press 10 ms after the previous one and carries
@@ -3258,10 +1857,8 @@ TEST_CASE("a warmed core's whole block allocates and frees nothing, emulation in
         // read itself is between blocks, outside every window.
         //
         // A Game Boy holds the core's periodic capture too: it writes into the scratch the core sized at its first
-        // block, and at 1024 frames the core's captures land at counted indices 16 and 40, inside the window. A Mesen
-        // core's capture allocates inside its serializer by nature, which is why the NES section above charges a whole
-        // interval outside its window, and why the next section holds a NES's publish alone. Host input is the
-        // sections above's subject, so this one stages none.
+        // block, and at 1024 frames the core's captures land at counted indices 16 and 40, inside the window. Host input
+        // is the sections above's subject, so this one stages none.
         Engine e(kRate);
         rp::host::test::Roms roms;
         auto systems = std::vector<rp::host::test::DocSystem>{{1, rp::host::test::kGbType}};
@@ -3288,39 +1885,6 @@ TEST_CASE("a warmed core's whole block allocates and frees nothing, emulation in
             REQUIRE(counted.frees == 0);
         }
         CHECK(publishes == 2);
-    }
-    SECTION("NES, through the engine, its state publish") {
-        // The registry's publish of a Mesen core, without the core's own capture: the registry counts its interval
-        // from claim and the core from its first block, so at 1024 frames the registry's first periodic publish is
-        // block 24 and the core's next capture block 25. The window runs from the first block after warm-up to block
-        // 24, counted index 15, with no interval charged outside it, and holds the read a NES's publish goes through
-        // to nothing, as the Game Boy section above holds a Game Boy's. The publish is proved by the blob the control
-        // plane reads changing, at that block and no other.
-        Engine e(kRate);
-        rp::host::test::Roms roms;
-        auto systems = std::vector<rp::host::test::DocSystem>{{1, rp::host::test::kNesType}};
-        rp::host::test::withRoms(e, systems, roms);
-        REQUIRE(e.setGraph(rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1})).ok);
-        Lanes lanes(2);
-        constexpr std::uint32_t kFrames = 1024;
-        for (int b = 0; b < 8; ++b) e.processBlock(kFrames, lanes.ptrs.data(), 2);  // warm
-        auto published = e.registry().readState(1);
-        REQUIRE(published.has_value());
-        std::vector<int> publishedAt;
-        for (int b = 0; b < 16; ++b) {
-            std::fill_n(lanes.ptrs[0], kFrames, 0.0f);
-            std::fill_n(lanes.ptrs[1], kFrames, 0.0f);
-            rp::test::beginCountingAllocations(true);
-            e.processBlock(kFrames, lanes.ptrs.data(), 2);
-            const auto counted = rp::test::endCountingAllocations();
-            auto now = e.registry().readState(1);
-            if (now && *now != *published) publishedAt.push_back(b);
-            published = std::move(now);
-            INFO(b << ": " << counted.allocations << " allocations, " << counted.frees << " frees");
-            REQUIRE(counted.allocations == 0);
-            REQUIRE(counted.frees == 0);
-        }
-        CHECK(publishedAt == std::vector<int>{15});
     }
     SECTION("fixture console, through the engine") {
         // The whole graph block at the level the host sees it, over a console with nothing to hide: the system node's
@@ -3403,22 +1967,6 @@ TEST_CASE("a warmed core's whole block allocates and frees nothing, emulation in
         }
         CHECK(publishedAt == std::vector<int>{15});
     }
-    SECTION("GBA") {
-        // A sibling fixture, so this SKIPs, counted, on a run without one (as CI's) rather than passing silently.
-        const auto rom = resourceFixture("/roms/nanoloop287d.gba");
-        if (rom.empty()) SKIP("the GBA fixture ROM is absent from the resources tree");
-        auto core = std::make_unique<MesenGbaSystem>(1, MesenGbaConfig{}, rom);
-        core->onActivate(kRate);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        // Presses are the one door a GBA core offers, so acceptance is theirs to hold: the twelve blocks stage twelve
-        // each, and the helper's own warm-up pair (one press and its release) sits outside them.
-        const auto pressesBefore = core->inputAccepted();
-        const auto droppedBefore = core->inputDropped();
-        checkWholeBlocksAreFree(*core, {lanes.ptrs[0], lanes.ptrs[1]}, GbaInput{});
-        CHECK(core->inputAccepted() - pressesBefore == 2 + 12 * 12);
-        CHECK(core->inputDropped() == droppedBefore);
-    }
 }
 
 // The capture a fresh core's first block makes: captureStateSnapshot into the empty scratch it reuses (protected, so
@@ -3432,19 +1980,14 @@ struct CaptureProbe : SystemBase {
 
 TEST_CASE("a freshly built core's first block costs the boot savestate and nothing else",
           "[engine-graph][system-node][alloc]") {
-    // A system added while others play is built and activated on the control thread, and a Mesen core's FIRST block
-    // then runs on the block thread with its frame plumbing still cold: the control manager's port snapshot, the four
-    // persistent RenderedFrame input copies (the PPU's, the decoder's two and the renderer's last) and the video
-    // filter's output buffer (about 240 KiB for a NES). Those are warmed at activation now, so a core built directly
-    // (as the cases above build theirs) has a first block that allocates and frees nothing, and a core the Engine
-    // builds pays exactly one more thing: the boot savestate capture that enableStateSnapshot arms for the first
-    // block. A Mesen console's capture allocates inside Mesen's serializer by nature, and it cannot move off the block
-    // thread without moving emulation: NesApu::Serialize calls EndFrame, so capturing at activation instead of at the
-    // first block's end would end an APU frame at a different point (and parity catches it). A Game Boy has neither
-    // that plumbing nor that serializer: its capture is one resize of the scratch it reuses, so its first block pays
-    // that one allocation and every later capture is free. Either way the capture is pinned rather than moved: the
-    // first block's count is measured against one capture on a twin core, so a regression that puts any other
-    // allocation back into that block fails here, on every platform, without pinning a platform's allocator.
+    // A system added while others play is built and activated on the control thread, and its FIRST block then runs on
+    // the block thread. A core built directly (as the cases above build theirs) has a first block that allocates and
+    // frees nothing, and a core the Engine builds pays exactly one more thing: the boot savestate capture that
+    // enableStateSnapshot arms for the first block. A Game Boy's capture is one resize of the scratch it reuses, so its
+    // first block pays that one allocation and every later capture is free. The capture is pinned rather than moved:
+    // the first block's count is measured against one capture on a twin core, so a regression that puts any other
+    // allocation back into that block fails here, on every platform, without pinning a platform's allocator. The Mesen
+    // consoles' first blocks are held the same way in the Mesen repo.
     const auto firstBlock = [](SystemBase& core, const std::vector<float*>& lanes) {
         return wholeBlock(core, 1024, lanes, true, NoInput{});
     };
@@ -3468,39 +2011,11 @@ TEST_CASE("a freshly built core's first block costs the boot savestate and nothi
         why = err.message;
         return core;
     };
-    // The configs the requests point at, held here for their calls: a build reads the config's address and copies it,
-    // so one whole test can share them.
-    MesenNesConfig nesConfig;
-    nesConfig.romPath = RP_BLIPTOASTER_ROM_PATH;
-    MesenSmsConfig smsConfig, ggConfig, smsFmConfig;
-    smsConfig.romPath = smsFmConfig.romPath = RP_SMS_ROM_PATH;
-    ggConfig.romPath = RP_GG_ROM_PATH;
-    ggConfig.gameGear = true;
-    smsFmConfig.enableFm = true;
-    MesenGbaConfig gbaConfig;
-    SameBoyConfig  gbConfig;
+    // The config the request points at, held here for its calls: a build reads the config's address and copies it.
+    SameBoyConfig gbConfig;
     gbConfig.model = SameBoyModel::DmgB;  // the DMG boot ROM plays its chime: real signal on the first block
     gbConfig.fastBoot = false;
-    const std::vector<std::uint8_t> nesRom = readFile(RP_BLIPTOASTER_ROM_PATH);
-    const std::vector<std::uint8_t> smsRom = readFile(RP_SMS_ROM_PATH);
-    const std::vector<std::uint8_t> ggRom = readFile(RP_GG_ROM_PATH);
     const std::vector<std::uint8_t> gbRom = readFile(RP_MGB_ROM_PATH);
-    const auto nesRequest = [&] {
-        SystemBuildRequest request;
-        request.rom = nesRom;
-        request.maxBlockFrames = 8192;
-        request.build = rp::mesen::buildNesCore;
-        request.config = &nesConfig;
-        return request;
-    };
-    const auto smsRequest = [&](bool gameGear, bool enableFm) {
-        SystemBuildRequest request;
-        request.rom = gameGear ? ggRom : smsRom;
-        request.maxBlockFrames = 8192;
-        request.build = rp::mesen::buildSmsCore;
-        request.config = gameGear ? &ggConfig : enableFm ? &smsFmConfig : &smsConfig;
-        return request;
-    };
     const auto gbRequest = [&] {
         SystemBuildRequest request;
         request.rom = gbRom;
@@ -3510,142 +2025,6 @@ TEST_CASE("a freshly built core's first block costs the boot savestate and nothi
         return request;
     };
 
-    // A core built directly has no state snapshot enabled, so its first block is the frame plumbing's, which is warm.
-    SECTION("NES, built directly") {
-        auto core = nes(1, 0);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        const auto counted = firstBlock(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-        INFO("first block: " << counted.allocations << " allocations, " << counted.frees << " frees");
-        CHECK(counted.allocations == 0);
-        CHECK(counted.frees == 0);
-    }
-    SECTION("NES, built by the Engine") {
-        auto twin = build(nesRequest());
-        REQUIRE(twin != nullptr);
-        Lanes twinLanes(2);
-        const auto capture = captureAfterFirstBlock(*twin, {twinLanes.ptrs[0], twinLanes.ptrs[1]});
-        auto core = build(nesRequest());
-        REQUIRE(core != nullptr);
-        Lanes lanes(2);
-        const auto counted = firstBlock(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-        INFO("first block: " << counted.allocations << " allocations, " << counted.frees << " frees; one capture: "
-                             << capture.allocations << " allocations, " << capture.frees << " frees");
-        REQUIRE(capture.allocations > 0);
-        CHECK(counted.allocations == capture.allocations);
-        CHECK(counted.frees == capture.frees);
-    }
-    SECTION("SMS, built directly") {
-        auto core = sms(1);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        const auto counted = firstBlock(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-        INFO("first block: " << counted.allocations << " allocations, " << counted.frees << " frees");
-        CHECK(counted.allocations == 0);
-        CHECK(counted.frees == 0);
-    }
-    SECTION("SMS, built by the Engine") {
-        auto twin = build(smsRequest(false, false));
-        REQUIRE(twin != nullptr);
-        Lanes twinLanes(2);
-        const auto capture = captureAfterFirstBlock(*twin, {twinLanes.ptrs[0], twinLanes.ptrs[1]});
-        auto core = build(smsRequest(false, false));
-        REQUIRE(core != nullptr);
-        Lanes lanes(2);
-        const auto counted = firstBlock(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-        INFO("first block: " << counted.allocations << " allocations, " << counted.frees << " frees; one capture: "
-                             << capture.allocations << " allocations, " << capture.frees << " frees");
-        REQUIRE(capture.allocations > 0);
-        CHECK(counted.allocations == capture.allocations);
-        CHECK(counted.frees == capture.frees);
-    }
-    // A settings change that rebuilds a Master System (gameGear, enableFm) builds the core the same way, so the
-    // rebuilt core's first block is the same shape: the frame plumbing warm, one boot capture.
-    SECTION("SMS rebuilt as a Game Gear, built directly") {
-        auto core = std::make_unique<MesenSmsSystem>(1, ggConfig, readFile(RP_GG_ROM_PATH));
-        core->onActivate(kRate);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        const auto counted = firstBlock(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-        INFO("first block: " << counted.allocations << " allocations, " << counted.frees << " frees");
-        CHECK(counted.allocations == 0);
-        CHECK(counted.frees == 0);
-    }
-    SECTION("SMS rebuilt as a Game Gear, built by the Engine") {
-        auto twin = build(smsRequest(true, false));
-        REQUIRE(twin != nullptr);
-        Lanes twinLanes(2);
-        const auto capture = captureAfterFirstBlock(*twin, {twinLanes.ptrs[0], twinLanes.ptrs[1]});
-        auto core = build(smsRequest(true, false));
-        REQUIRE(core != nullptr);
-        Lanes lanes(2);
-        const auto counted = firstBlock(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-        INFO("first block: " << counted.allocations << " allocations, " << counted.frees << " frees; one capture: "
-                             << capture.allocations << " allocations, " << capture.frees << " frees");
-        REQUIRE(capture.allocations > 0);
-        CHECK(counted.allocations == capture.allocations);
-        CHECK(counted.frees == capture.frees);
-    }
-    SECTION("SMS rebuilt with FM on, built directly") {
-        auto core = std::make_unique<MesenSmsSystem>(1, smsFmConfig, readFile(RP_SMS_ROM_PATH));
-        core->onActivate(kRate);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        const auto counted = firstBlock(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-        INFO("first block: " << counted.allocations << " allocations, " << counted.frees << " frees");
-        CHECK(counted.allocations == 0);
-        CHECK(counted.frees == 0);
-    }
-    SECTION("SMS rebuilt with FM on, built by the Engine") {
-        auto twin = build(smsRequest(false, true));
-        REQUIRE(twin != nullptr);
-        Lanes twinLanes(2);
-        const auto capture = captureAfterFirstBlock(*twin, {twinLanes.ptrs[0], twinLanes.ptrs[1]});
-        auto core = build(smsRequest(false, true));
-        REQUIRE(core != nullptr);
-        Lanes lanes(2);
-        const auto counted = firstBlock(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-        INFO("first block: " << counted.allocations << " allocations, " << counted.frees << " frees; one capture: "
-                             << capture.allocations << " allocations, " << capture.frees << " frees");
-        REQUIRE(capture.allocations > 0);
-        CHECK(counted.allocations == capture.allocations);
-        CHECK(counted.frees == capture.frees);
-    }
-    SECTION("GBA, built directly") {
-        // A sibling fixture, so this SKIPs, counted, on a run without one (as CI's) rather than passing silently.
-        const auto rom = resourceFixture("/roms/nanoloop287d.gba");
-        if (rom.empty()) SKIP("the GBA fixture ROM is absent from the resources tree");
-        auto core = std::make_unique<MesenGbaSystem>(1, MesenGbaConfig{}, rom);
-        core->onActivate(kRate);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        const auto counted = firstBlock(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-        INFO("first block: " << counted.allocations << " allocations, " << counted.frees << " frees");
-        CHECK(counted.allocations == 0);
-        CHECK(counted.frees == 0);
-    }
-    SECTION("GBA, built by the Engine") {
-        const auto rom = resourceFixture("/roms/nanoloop287d.gba");
-        if (rom.empty()) SKIP("the GBA fixture ROM is absent from the resources tree");
-        SystemBuildRequest request;
-        request.rom = rom;
-        request.maxBlockFrames = 8192;
-        request.build = rp::mesen::buildGbaCore;
-        request.config = &gbaConfig;
-        auto twin = build(request);
-        REQUIRE(twin != nullptr);
-        Lanes twinLanes(2);
-        const auto capture = captureAfterFirstBlock(*twin, {twinLanes.ptrs[0], twinLanes.ptrs[1]});
-        auto core = build(request);
-        REQUIRE(core != nullptr);
-        Lanes lanes(2);
-        const auto counted = firstBlock(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-        INFO("first block: " << counted.allocations << " allocations, " << counted.frees << " frees; one capture: "
-                             << capture.allocations << " allocations, " << capture.frees << " frees");
-        REQUIRE(capture.allocations > 0);
-        CHECK(counted.allocations == capture.allocations);
-        CHECK(counted.frees == capture.frees);
-    }
     SECTION("Game Boy, built directly") {
         auto core = mgb(1);
         core->reserveAudio(8192);
@@ -3724,42 +2103,6 @@ TEST_CASE("a core's ingress queues drop what is past their bound, count it, and 
         wholeBlock(core, 1024, lanes, true, NoInput{});  // the REQUIRE inside holds the block was really filled
     };
 
-    // A Mesen core's press queue is the exception: it holds one transition a button (the block applies the whole queue
-    // before the emulator polls its controller), so a burst coalesces instead of overrunning it, and it refuses
-    // nothing. Its bound is the button range, which kPressInput covers (InputCapacity.hpp's static_assert).
-    SECTION("NES presses") {
-        auto core = nes(1, 0);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        for (std::uint32_t i = 0; i < rp::kPressInput + 3; ++i)
-            core->pressButton(static_cast<std::uint8_t>(i % 8), (i % 2) == 0);
-        CHECK(core->inputAccepted() == rp::kPressInput + 3);
-        CHECK(core->inputDropped() == 0);
-        ran(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-    }
-    SECTION("SMS presses") {
-        auto core = sms(1);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        for (std::uint32_t i = 0; i < rp::kPressInput + 2; ++i)
-            core->pressButton(static_cast<std::uint8_t>(i % 8), (i % 2) == 0);
-        CHECK(core->inputAccepted() == rp::kPressInput + 2);
-        CHECK(core->inputDropped() == 0);
-        ran(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-    }
-    SECTION("GBA presses") {
-        const auto rom = resourceFixture("/roms/nanoloop287d.gba");
-        if (rom.empty()) SKIP("the GBA fixture ROM is absent from the resources tree");
-        auto core = std::make_unique<MesenGbaSystem>(1, MesenGbaConfig{}, rom);
-        core->onActivate(kRate);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        for (std::uint32_t i = 0; i < rp::kPressInput + 1; ++i)
-            core->pressButton(static_cast<std::uint8_t>(i % 8), (i % 2) == 0);
-        CHECK(core->inputAccepted() == rp::kPressInput + 1);
-        CHECK(core->inputDropped() == 0);
-        ran(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-    }
     SECTION("Game Boy presses") {
         // A Game Boy's queue cannot coalesce, since every edge is meant to be seen in turn, so it keeps the last slots
         // for the releases of what it holds: a press, and a release of a button already up, is taken only with more
@@ -3798,113 +2141,6 @@ TEST_CASE("a core's ingress queues drop what is past their bound, count it, and 
         CHECK(core->inputDropped() == 1);
         ran(*core, {lanes.ptrs[0], lanes.ptrs[1]});
     }
-    SECTION("SMS levels") {
-        // A level is a byte. The queue holds the midi door's longest run plus the bytes door's block, so one level
-        // past that is dropped while the rest stay.
-        auto core = sms(1);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        constexpr std::size_t kCapacity = std::size_t(rp::kMidiInput.bytes) + rp::kBytesInput.bytes;
-        const std::vector<std::uint8_t> levels(kCapacity + 1, 0x5A);
-        core->pushCoreBytes(0, levels.data(), levels.size(), false);
-        CHECK(core->inputAccepted() == kCapacity);
-        CHECK(core->inputDropped() == 1);
-        ran(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-    }
-    SECTION("NES N8 pending runs") {
-        auto core = nes(1, 0);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        constexpr std::size_t kCapacity = std::size_t(rp::kMidiInput.messages) + rp::kBytesInput.messages;
-        const std::uint8_t byte = 0xF8;
-        for (std::size_t i = 0; i < kCapacity + 1; ++i) core->pushCoreBytes(0, &byte, 1, false);
-        CHECK(core->inputAccepted() == kCapacity);
-        CHECK(core->inputDropped() == 1);
-        ran(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-    }
-    SECTION("NES N8 pending bytes") {
-        auto core = nes(1, 0);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        constexpr std::size_t kCapacity = std::size_t(rp::kMidiInput.bytes) + rp::kBytesInput.bytes;
-        const std::vector<std::uint8_t> bytes(kCapacity + 2, 0xF8);
-        core->pushCoreBytes(0, bytes.data(), bytes.size(), false);
-        CHECK(core->inputDropped() == kCapacity + 2);   // a run past the arena is dropped whole, as a graph queue's is
-        CHECK(core->inputAccepted() == 0);              // and none of it was taken, so the two halves agree
-        ran(*core, {lanes.ptrs[0], lanes.ptrs[1]});
-    }
-}
-
-TEST_CASE("a Mesen press burst cannot push a release out of its queue", "[engine-graph][system-node][input-drops]") {
-    // In a quiescent session (the CLI, an offline render) every push applies inline on the control thread, so the
-    // command ring bounds nothing between two renders: a host can queue more transitions than a block's doors deliver.
-    // With a plain queue that dropped the tail, a burst of presses followed by a release could lose the release and
-    // leave the button held. A Mesen core's queue holds one transition a button and is applied whole before the
-    // emulator polls its controller, so a transition for a button already queued replaces its entry: the burst
-    // collapses and the release always lands.
-    const auto burst = [](auto& core) {
-        for (std::uint32_t i = 0; i < rp::kPressInput + 64; ++i) core.pressButton(0, true);
-        for (int i = 0; i < 4; ++i) core.pressButton(0, false);   // the releases, behind a queue a plain FIFO filled
-        for (int i = 0; i < 4; ++i) core.pressButton(1, true);    // a button the burst never named still gets in
-        CHECK(core.inputDropped() == 0);
-        CHECK(core.inputAccepted() == rp::kPressInput + 72);
-        // The counts alone cannot tell a coalescing that replaces a button's entry from one that keeps the first: both
-        // refuse nothing and accept everything. What the fix buys is the surviving entry's value, so read it: button
-        // 0's stands as a release (one that kept the press would leave that button held for the rest of the session),
-        // the button the burst never named stands as its press, and a button nothing named holds nothing.
-        bool down = true;
-        REQUIRE(core.peekPendingPress(0, down));
-        CHECK_FALSE(down);
-        REQUIRE(core.peekPendingPress(1, down));
-        CHECK(down);
-        CHECK_FALSE(core.peekPendingPress(2, down));
-    };
-    // What the block does with the whole queue is the other half: it applies it, so the pad holds the two transitions
-    // that stood, and empties it. Reading the queue alone would pass a block that cleared it without a SetBitValue.
-    const auto padQuiet = [](auto& core) {
-        CHECK_FALSE(core.buttonDown(0));
-        CHECK_FALSE(core.buttonDown(1));
-    };
-    const auto applied = [](auto& core) {
-        bool down = true;
-        CHECK_FALSE(core.peekPendingPress(0, down));
-        CHECK_FALSE(core.peekPendingPress(1, down));
-        CHECK_FALSE(core.buttonDown(0));  // the release the burst ended on
-        CHECK(core.buttonDown(1));        // the press the burst queued behind it
-    };
-    SECTION("NES") {
-        auto core = nes(1, 0);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        burst(*core);
-        padQuiet(*core);
-        wholeBlock(*core, 1024, {lanes.ptrs[0], lanes.ptrs[1]}, true, NoInput{});  // applied, in a free block
-        CHECK(core->inputDropped() == 0);
-        applied(*core);
-    }
-    SECTION("SMS") {
-        auto core = sms(1);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        burst(*core);
-        padQuiet(*core);
-        wholeBlock(*core, 1024, {lanes.ptrs[0], lanes.ptrs[1]}, true, NoInput{});
-        CHECK(core->inputDropped() == 0);
-        applied(*core);
-    }
-    SECTION("Game Boy Advance") {
-        const auto rom = resourceFixture("/roms/nanoloop287d.gba");
-        if (rom.empty()) SKIP("the GBA fixture ROM is absent from the resources tree");
-        auto core = std::make_unique<MesenGbaSystem>(1, MesenGbaConfig{}, rom);
-        core->onActivate(kRate);
-        core->reserveAudio(8192);
-        Lanes lanes(2);
-        burst(*core);
-        padQuiet(*core);
-        wholeBlock(*core, 1024, {lanes.ptrs[0], lanes.ptrs[1]}, true, NoInput{});
-        CHECK(core->inputDropped() == 0);
-        applied(*core);
-    }
 }
 
 TEST_CASE("a Game Boy's press queue keeps room for the releases of what it holds",
@@ -3935,36 +2171,9 @@ TEST_CASE("a Game Boy's press queue keeps room for the releases of what it holds
 
 TEST_CASE("a press of a byte the console has no button for drives no button",
           "[engine-graph][system-node][input-drops]") {
-    // The press queue coalesces by the wire byte, so the entry that stands for a button is the last one naming it -
-    // which is what the console ends up with only while no two entries drive one console bit. A byte outside a
-    // console's button range therefore has to drive no bit rather than fall through onto one: a press of it queued
-    // behind a release would else re-press the button that release released, the stuck button the coalescing exists to
-    // prevent arriving by another road. The Master System already maps this way, its pad having no Select at all.
-    const auto strayByte = [](auto& core, const std::uint8_t stray) {
-        core.pressButton(4, true);      // A, the shared wire byte 4
-        core.pressButton(stray, true);  // a byte outside this console's table
-        core.pressButton(4, false);     // the release, which must be the last word on A
-        CHECK(core.inputAccepted() == 3);  // the queue took all three: a byte it has no bit for is still a press
-        CHECK(core.inputDropped() == 0);
-        bool down = true;
-        REQUIRE(core.peekPendingPress(4, down));
-        CHECK_FALSE(down);
-    };
-    SECTION("NES") {
-        auto core = nes(1, 0);
-        strayByte(*core, 200);
-    }
-    SECTION("Master System") {
-        auto core = sms(1);
-        strayByte(*core, 200);
-    }
-    SECTION("Game Boy Advance") {
-        const auto rom = resourceFixture("/roms/nanoloop287d.gba");
-        if (rom.empty()) SKIP("the GBA fixture ROM is absent from the resources tree");
-        auto core = std::make_unique<MesenGbaSystem>(1, MesenGbaConfig{}, rom);
-        core->onActivate(kRate);
-        strayByte(*core, 200);
-    }
+    // A byte outside a console's button range has to drive no bit rather than fall through onto one: a press of it
+    // queued behind a release would else re-press the button that release released, a stuck button. The Mesen
+    // consoles' queues, which coalesce by the wire byte, hold the same claim in the Mesen repo.
     SECTION("Game Boy") {
         // A Game Boy cannot coalesce, so a byte past its table also has to leave the queue alone: it is taken (a press
         // the console has no bit for), it drives no key past the pad's arrays, and the two entries that stand are A's
@@ -3986,7 +2195,7 @@ TEST_CASE("the tap is a capability a console declares", "[engine-graph][system-n
     // SystemBase::channelTap() is how the engine finds the tap a split routing arms
     // (docs/modular-graph-phase-c4-design.md section 5), so a core without one answers null and the engine arms
     // nothing. A console with a tap makes it the core itself, so the interface and the core's own mode accessors are
-    // one mode; the Game Boy, the Master System and the GBA have none.
+    // one mode; the Game Boy has none.
     SECTION("fixture console: one tap, modes 0 to 3") {
         auto core = tone(1);
         ChannelTap* const tap = core->channelTap();
@@ -4010,104 +2219,10 @@ TEST_CASE("the tap is a capability a console declares", "[engine-graph][system-n
         tap->setExportMode(4);  // past the last mode: refused, the live mode stays
         CHECK(tap->exportMode() == 3);
     }
-    SECTION("NES") {
-        auto core = nes(1, 0);
-        REQUIRE(core->channelTap() != nullptr);
-        CHECK(core->channelTap()->exportMode() == 0);
-        // A core built at mode 0 and armed later sizes nothing: onActivate sized the tap's rings, its resample scratch
-        // and each stream's blip, so an arm only switches the streams on. The blips are C blocks (CountingAllocator),
-        // which only a glibc build counts; the rings and scratches are vectors and count in every build.
-        rp::test::beginCountingAllocations(true);
-        core->channelTap()->setExportMode(1);
-        const auto arm = rp::test::endCountingAllocations();
-        INFO("arm: " << arm.allocations << " allocations, " << arm.frees << " frees");
-        CHECK(arm.allocations == 0);
-        CHECK(arm.frees == 0);
-        CHECK(core->channelExportMode() == 1);
-    }
     SECTION("Game Boy") {
         auto core = mgb(1);
         CHECK(core->channelTap() == nullptr);
     }
-    SECTION("Master System") {
-        auto core = sms(1);
-        CHECK(core->channelTap() == nullptr);
-    }
-    SECTION("GBA") {
-        auto core = std::make_unique<MesenGbaSystem>(1, MesenGbaConfig{}, rp::host::test::romFor("rp.mesen.gba"));
-        core->onActivate(kRate);
-        CHECK(core->channelTap() == nullptr);
-    }
-}
-
-TEST_CASE("a tap armed live on an activated NES sizes nothing on the block thread, and its audio path stays free",
-          "[engine-graph][system-node][mesen][tap][alloc]") {
-    // A plugin routing change arms the tap through the plan's SyncTap trailer (Engine::syncTap), which the block thread
-    // runs as it adopts the new plan - i.e. BETWEEN two blocks, on the audio thread. Nothing may be SIZED or allocated
-    // there: the ring, the per-block scratches, the tap's rings, its resample scratch and each stream's blip were all
-    // created at activation (reserveAudio), so an arm only re-initialises the streams it switches on. The counted
-    // window is the arm itself, C allocations included, because a stream's blip would be blip_new's malloc: what
-    // the counting allocator's C half is for, and this case measures it. The operator-new half runs in every build. The
-    // C half is only visible where countsCAllocations() is true (a plain glibc build): under ASan/TSan the sanitizer
-    // owns the allocator and the C interposer is off by design, and Windows' static CRT and macOS have no glibc name to
-    // forward to, so on those the zero below holds the C++ half and the C half is unmeasured rather than assumed. The
-    // blocks after it are held the way the case above holds a core's: their drain is counted, their step is not.
-    Engine e(kRate);
-    rp::host::test::Roms roms;
-    auto systems = std::vector<rp::host::test::DocSystem>{{1, rp::host::test::kNesType}};
-    rp::host::test::withRoms(e, systems, roms);
-    const auto document = [&] { return rp::host::test::graphRequest(rp::host::test::stereoDocument(systems), {1}); };
-    REQUIRE(e.setGraph(document()).ok);
-    auto* const core = dynamic_cast<MesenNesSystem*>(e.findSystem(1));
-    REQUIRE(core != nullptr);
-    REQUIRE(core->channelExportMode() == 0);
-    CHECK(core->audioRingCapacity() == 8192 + MesenAudioDevice::kMaxPlayBufferFrames);
-
-    std::vector<std::vector<float>> lanes(2, std::vector<float>(8192, 0.0f));
-    float* outs[2] = {lanes[0].data(), lanes[1].data()};
-    for (int b = 0; b < 4; ++b) e.processBlock(4096, outs, 2);  // real blocks: the ring has sound in flight
-
-    // The audio thread owns the next plan's adoption, so the arm is queued and the block thread runs it.
-    e.setAudioThreadOwns(true);
-    REQUIRE(e.setGraph(rp::host::test::rearming(document(), 1, 1)).ok);
-    rp::test::beginCountingAllocations(true);  // the arm's blips are C blocks (see CountingAllocator)
-    e.drainCommands();
-    const auto arm = rp::test::endCountingAllocations();
-    e.setAudioThreadOwns(false);
-    INFO("arm: " << arm.allocations << " allocations, " << arm.frees << " frees");
-    CHECK(arm.allocations == 0);
-    CHECK(arm.frees == 0);
-    REQUIRE(core->channelExportMode() == 1);
-    CHECK(core->channelLayout().size() == 3);
-
-    // The blocks after it: the pins the arm just armed, drained through the node's six lanes.
-    Lanes pins(3);
-    std::vector<float*> tap;
-    for (std::size_t k = 0; k < 3; ++k) {
-        tap.push_back(pins.ptrs[k]);
-        tap.push_back(pins.ptrs[k]);
-    }
-    chargeSnapshotInterval(*core);
-    checkRaggedDrainsAreFree(*core, tap);
-    CHECK(core->tapOverflow() == 0);
-
-    // A long armed run, its drain counted a block at a time: the tap's rings take on more than a ringful (so their head
-    // and tail wrap, and DrainChannel crosses the end mid-drain) and never drop or allocate.
-    chargeSnapshotInterval(*core);
-    for (int b = 0; b < 46; ++b) {
-        const auto counted = drainBlock(*core, 512, tap.data(), tap.size(), true, true);
-        INFO("block " << b << ": " << counted.allocations << " allocations, " << counted.frees << " frees");
-        REQUIRE(counted.allocations == 0);
-        REQUIRE(counted.frees == 0);
-    }
-    CHECK(core->tapOverflow() == 0);
-
-    // And through the mix, which discards what the tap captured, a block at a time.
-    Lanes mix(2);
-    chargeSnapshotInterval(*core);
-    checkRaggedDrainsAreFree(*core, {mix.ptrs[0], mix.ptrs[1]});
-    CHECK(core->tapOverflow() == 0);
-    CHECK(core->audioRingOverflow() == 0);
 }
 
 TEST_CASE("a tap armed live through the engine sizes nothing on the block thread, on the fixture console",
@@ -4158,28 +2273,6 @@ TEST_CASE("a tap armed live through the engine sizes nothing on the block thread
     }
 }
 
-TEST_CASE("a node re-activation grows a Mesen core's audio ring to the new block",
-          "[engine-graph][system-node][alloc]") {
-    // Engine::setMaxBlockFrames re-activates the graph while it is quiescent, which is where the core's ring learns the
-    // plan's new maximum: the node's activate returns early for a core it holds and reserves for the new block.
-    NodeRig rig(kRate);
-    REQUIRE(rig.set(R"({"nodes":[{"id":"nes","type":"rp.mesen.nes","settings":{)" + rig.boot("rp.mesen.nes", 1) +
-                    R"(}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[2]}}],
-                        "wires":[{"from":"nes.mix","to":"out.out.1-2"}]})").ok);
-    auto* const core = dynamic_cast<MesenNesSystem*>(rig.builtCore(1));
-    REQUIRE(core != nullptr);
-    CHECK(core->audioRingCapacity() == 8192 + MesenAudioDevice::kMaxPlayBufferFrames);
-    Lanes small(2);
-    const rp_transport t{kRate, 120.0, 0.0, 0};
-    rig.host->processBlock(512, t, small.ptrs.data(), 2);  // sound in flight when the plan is re-activated
-    std::string why;
-    REQUIRE(rig.host->reactivate(kRate, 16384, &why));
-    CHECK(core->audioRingCapacity() == 16384 + MesenAudioDevice::kMaxPlayBufferFrames);
-    Lanes big(2, 16384);
-    rig.host->processBlock(16384, t, big.ptrs.data(), 2);
-    CHECK(core->audioRingOverflow() == 0);
-}
-
 TEST_CASE("a node re-activation grows a Game Boy core's block buffers to the new block",
           "[engine-graph][system-node][alloc]") {
     // The template's half of the same promise: the node's activate returns early for a core it holds and reserves for
@@ -4212,15 +2305,6 @@ TEST_CASE("a node sizes its core's block buffers to the plan it was built by, no
     // scratches to it: a DAW that runs 64-frame blocks does not keep the memory an 8192-frame plan would need until a
     // host grows its block. A core built outside a plan (the direct twins the rest of this file builds) keeps the
     // console's default.
-    SECTION("NES, at a 64-frame plan") {
-        NodeRig rig(kRate, 64);
-        REQUIRE(rig.set(R"({"nodes":[{"id":"nes","type":"rp.mesen.nes","settings":{)" + rig.boot("rp.mesen.nes", 1) +
-                        R"(}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[2]}}],
-                            "wires":[{"from":"nes.mix","to":"out.out.1-2"}]})").ok);
-        auto* const core = dynamic_cast<MesenNesSystem*>(rig.builtCore(1));
-        REQUIRE(core != nullptr);
-        CHECK(core->audioRingCapacity() == 64 + MesenAudioDevice::kMaxPlayBufferFrames);
-    }
     SECTION("Game Boy, at a 64-frame plan") {
         NodeRig rig(kRate, 64);
         REQUIRE(rig.set(R"({"nodes":[{"id":"gb","type":"rp.sameboy.gb","settings":{)" +
@@ -4233,9 +2317,6 @@ TEST_CASE("a node sizes its core's block buffers to the plan it was built by, no
         for (const auto& channel : core->chanAccum_) CHECK(channel.size() == std::size_t(2 * 64 + 16));
     }
     SECTION("a core built outside a plan keeps the default") {
-        auto mesen = nes(1, 0);
-        CHECK(mesen->audioRingCapacity() ==
-              MesenAudioDevice::kDefaultBlockFrames + MesenAudioDevice::kMaxPlayBufferFrames);
         auto gameboy = mgb(1);
         CHECK(gameboy->stereoAccum_.size() == std::size_t(2 * SameBoySystem::kDefaultBlockFrames + 16));
     }
@@ -4279,39 +2360,14 @@ std::vector<std::uint64_t> frameHashes(SystemBase& core, int blocks, std::uint32
 TEST_CASE("each console renders the frames it always has, bit for bit",
           "[engine-graph][system-node][video]") {
     // The video path this stage made reuse its buffers is held to the bytes it produced before the change: these are
-    // the frames four consoles publish over their first blocks, recorded at 903f2371 (the parent of the commit that
+    // the frames the Game Boy publishes over its first blocks, recorded at 903f2371 (the parent of the commit that
     // made a frame's buffers reusable) and equal after it. Parity is audio plus integer state, so without this a
-    // change to RenderedFrame, VideoDecoder or a PPU's frame plumbing would be read, not checked.
-    SECTION("NES") {
-        auto core = nes(1, 0);
-        const std::vector<std::uint64_t> got = frameHashes(*core, 3);
-        INFO("NES: " << got[0] << ", " << got[1] << ", " << got[2]);
-        CHECK(got == std::vector<std::uint64_t>{14252490387203307000ull, 14252490387203307000ull,
-                                               14252490387203307000ull});
-    }
-    SECTION("Master System") {
-        auto core = sms(1);
-        const std::vector<std::uint64_t> got = frameHashes(*core, 3);
-        INFO("SMS: " << got[0] << ", " << got[1] << ", " << got[2]);
-        CHECK(got == std::vector<std::uint64_t>{16816052646246439624ull, 16816052646246439624ull,
-                                               668230188373870873ull});
-    }
+    // change to a frame's plumbing would be read, not checked. The Mesen consoles' frames are held in the Mesen repo.
     SECTION("Game Boy") {
         auto core = mgb(1);
         const std::vector<std::uint64_t> got = frameHashes(*core, 3);
         INFO("GB: " << got[0] << ", " << got[1] << ", " << got[2]);
         CHECK(got == std::vector<std::uint64_t>{8259550387572866035ull, 10074299620259861403ull,
                                                13782190143996438851ull});
-    }
-    SECTION("GBA") {
-        // A sibling fixture, so this SKIPs, counted, on a run without one (as CI's) rather than passing silently.
-        const auto rom = resourceFixture("/roms/nanoloop287d.gba");
-        if (rom.empty()) SKIP("the GBA fixture ROM is absent from the resources tree");
-        auto core = std::make_unique<MesenGbaSystem>(1, MesenGbaConfig{}, rom);
-        core->onActivate(kRate);
-        const std::vector<std::uint64_t> got = frameHashes(*core, 3);
-        INFO("GBA: " << got[0] << ", " << got[1] << ", " << got[2]);
-        CHECK(got == std::vector<std::uint64_t>{3100562949282106931ull, 3100562949282106931ull,
-                                               2667698829920294451ull});
     }
 }

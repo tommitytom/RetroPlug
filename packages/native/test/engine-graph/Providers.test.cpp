@@ -2,7 +2,7 @@
 // docs/modular-graph-phase-e2-design.md section 6): created in the order the product's packages list them, restored in
 // that order and stopped in the reverse; one that does not start, or is of another ABI version, left out, and one that
 // throws stopping those started before it; and what cmake/packages.cmake generates for a product from the providers it
-// names. This binary is a product listing every package and naming the N8's provider alone, so its generated
+// names. This binary is a product listing every desktop package and naming the N8's provider alone, so its generated
 // rp_start_providers starts the N8's into a real engine's registry and its rp_register_package_rpc mounts that pack's
 // facet: the Launchpad pack is carried for its node types, and neither its provider nor its facet is there. Two more
 // headers are generated beside it (tests.cmake): one over this package list naming no provider, which starts and mounts

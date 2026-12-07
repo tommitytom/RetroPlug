@@ -634,7 +634,7 @@ native node types alone ([spec/02](02-native-host.md#packs-a-packages-native-hal
    packs test's product, is the plugin's list without `bliptoaster`, and with `launchpad`,
    `lsdj-launchpad` and `midi` (the controller kind a pack's kinds half contributes to must be one its script bundle
    declares). `packs-desktop` is the desktop's list without `bliptoaster`, the product the pack mode's test hosts are
-   built on (`docs/downloadable-packs-m5b-plan.md`, `-m5c-plan.md`); its registration golden is tagged `[packages]`. Only a ROM provider's place is
+   built on (`docs/downloadable-packs-m5b-plan.md`, `-m5c-plan.md`); its registration golden is tagged `[packages]`, in `retroplug-products-test`. Only a ROM provider's place is
    behaviour. A node type's place in the list is what a product's `rp_register_packages()` holds, so moving a package
    moves its types in the registration golden (`test/engine-graph/golden/product-registrations.json`), which is
    re-recorded for an intended move alone.

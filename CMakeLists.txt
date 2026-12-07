@@ -404,7 +404,7 @@ foreach(_rp_package IN LISTS _rp_first_packages _rp_test_packages RP_DEV_PACKAGE
 endforeach()
 
 # A release links no Mesen (it is a pack, and none ships yet), so with the dev packs off its code is not built by `all`.
-# The dev-list binaries that do link it pull it back in: retroplug-audio-test, retroplug-engine-graph-test and
+# The dev-list binaries that do link it pull it back in: retroplug-products-test, retroplug-part6-goldens-test and
 # retroplug-render-host-test when built by name, and the Node addon whenever RETROPLUG_NODE_ADDON=ON (opt-in).
 if(NOT RETROPLUG_DEV_PACKS)
     foreach(_rp_mesen_target mesen retroplug-mesen)

@@ -97,8 +97,8 @@ target_compile_definitions(retroplug-classid-test PRIVATE RP_PACK_MODULES_FIXTUR
 #
 # The ROM defines: the sample-rate case boots mGB from the file (the engine-graph tests take the same ROM's bytes from
 # the product's table), and the split routing cases boot the fixture console's ROM. The BlipToaster and Sega ones are
-# read by engine-graph/GraphDocs.hpp's romFor, whose every branch compiles in each translation unit that
-# includes it. resources/ never ships (release.yml packages build/bin plus the license bundle), so these are test-only.
+# read by engine-graph/GraphDocs.hpp's romFor only under RP_TEST_MESEN_ROWS, which this binary does not define.
+# resources/ never ships (release.yml packages build/bin plus the license bundle), so these are test-only.
 retroplug_add_test_binary(
     NAME     retroplug-audio-test
     SOURCES  test/audio/EngineSampleRate.test.cpp      # host sample-rate change re-rates live cores
@@ -115,10 +115,8 @@ retroplug_add_test_binary(
              retroplug-dsp-kernels                     # Effects.cpp's wrappers call these
     PACKAGES ${RP_PRODUCT_PACKAGES_desktop}            # the dev list without mesen: it loads no Mesen core
     DEFS     RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
-             RP_BLIPTOASTER_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/bliptoaster.nes"
              RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
-             RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms"
-             RP_SMS_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.sms")
+             RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms")
 
 # The TS sources the [settings] oracle reads (test/engine-graph/SystemNode.test.cpp's tsValues, tsRange, tsConstant),
 # gathered rather than spelled out: every package's own TS - its enums, and its role schema's clamped fields - plus the
@@ -180,8 +178,7 @@ retroplug_add_test_binary(
              test/engine-graph/ScriptPacks.test.cpp
              test/engine-graph/ProtocolNodes.test.cpp
              test/engine-graph/ScriptBench.test.cpp    # hidden: run with "[bench]"
-             test/engine-graph/BuildGraphGoldens.test.cpp
-             test/engine-graph/Packages.test.cpp       # each product registers the node types its golden row holds
+             test/engine-graph/BuildGraphGoldens.test.cpp  # the rows on mGB and the fixture console (the part 6 rows: below)
              test/engine-graph/Providers.test.cpp      # the providers a product starts, and its generated ones
              ${SCRIPT_TEST_BUNDLE_C}                    # rp_script_test_bundle
     LIBS     retroplug-backend                         # Engine, the graph and the script host
@@ -194,29 +191,60 @@ retroplug_add_test_binary(
              rpcpp                                     # the server Providers.test.cpp mounts the facets on (QjsRpc.hpp)
              retroplug-launchpad-desktop                # the generated header naming the launchpad provider (below)
              retroplug-launchpad-harness                # HarnessSurfaceLink, which the RPC engine stages into
-    PACKAGES ${RP_DEV_PACKAGES}
+    PACKAGES ${RP_PRODUCT_PACKAGES_desktop}        # the dev list without mesen: it loads no Mesen core
     PROVIDERS n8                                   # and the launchpad pack carried for its nodes alone (below)
     INCLUDES ${RP_QUICKJS_INCLUDE}
              ${CMAKE_SOURCE_DIR}/packages/n8/native/test   # FakeN8.hpp (N8Adapters.test.cpp), QjsRpc.hpp
              ${CMAKE_BINARY_DIR}/packages/test             # named/ and without/, rp_product_providers.hpp (below)
-    DEFS     RP_TEST_MESEN_ROWS=1                       # BuildGraphGoldens' part 6 rows, on Mesen (a binary of its own later)
+    DEFS     RP_TEST_MESEN_ROWS=0                       # BuildGraphGoldens' part 6 rows run in retroplug-part6-goldens-test
              RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
-             RP_BLIPTOASTER_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/bliptoaster.nes"
              RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
              RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms"
-             RP_SMS_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.sms"
-             RP_GG_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.gg"
-             RP_SMS_SAV_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.sav"
              RP_BUILD_GRAPH_GOLDENS_PATH="${CMAKE_SOURCE_DIR}/packages/retroplug/test/graph/golden/build-graph.json"
              RP_BUILD_GRAPH_ROLE_GOLDENS_PATH="${CMAKE_SOURCE_DIR}/packages/retroplug/test/graph/golden/build-graph-roles.json"
              RP_SETTINGS_TS_LIST="${_rp_settings_ts_list}"  # the TS the [settings] oracle reads, written above
              RP_SETTINGS_TS_ROOT="${CMAKE_SOURCE_DIR}"      # and the root its repo-relative names resolve against
              RP_PORTS_TS_PATH="${CMAKE_SOURCE_DIR}/packages/core/ts/ports.ts"  # the queue capacities
-             RP_PRODUCT_REGISTRATIONS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/test/engine-graph/golden/product-registrations.json"
              RP_BUILD_TYPE="$<CONFIG>")                 # the bench prints the configuration it was built in
 
 
 add_dependencies(retroplug-engine-graph-test retroplug-script-test-bundle)  # the embedded bytecode first
+
+# The product table and its golden (test/engine-graph/Packages.test.cpp): a binary of its own, since the table must link
+# every package any product names (cmake/packages.cmake, retroplug_product_table), Mesen's statically among them to
+# call rp_mesen_package for a registration row. It runs no core: it reads each product's registration and constructs
+# an Engine that holds one product's packages. It outlives part 6.
+retroplug_add_test_binary(
+    NAME     retroplug-products-test
+    SOURCES  test/engine-graph/Packages.test.cpp       # each product registers the node types its golden row holds
+    LIBS     retroplug-backend                         # Engine, the graph and the script host
+    PACKAGES ${RP_DEV_PACKAGES}
+    DEFS     RP_PRODUCT_REGISTRATIONS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/test/engine-graph/golden/product-registrations.json")
+
+# BuildGraphGoldens' part 6 rows: the 14 role rows and the cart rows, whose documents name Mesen's consoles or the N8
+# cart node, planned and run on real Mesen cores. The one Catch2 binary in this tree that registers Mesen's package
+# (NodeRig under RP_TEST_MESEN_ROWS). Deleted in part 6 with the rows: they move with the N8 cart code when Mesen's
+# consoles leave this tree.
+retroplug_add_test_binary(
+    NAME     retroplug-part6-goldens-test
+    SOURCES  test/engine-graph/BuildGraphGoldens.test.cpp
+    LIBS     retroplug-backend                         # Engine, the graph and the script host
+             retroplug-consolefix-nodes                # the fixture console, statically (GraphDocs.hpp addFixture)
+             retroplug-testing-node-rig                # the SDK's node rig, which engine-graph/NodeRig.hpp composes
+             retroplug-testing-deterministic           # every core powers on in a fixed state (two identical agree)
+             retroplug-launchpad-harness               # HarnessSurfaceLink, which the RPC engine stages into
+    PACKAGES ${RP_DEV_PACKAGES}
+    PROVIDERS n8
+    INCLUDES ${RP_QUICKJS_INCLUDE}
+             ${CMAKE_SOURCE_DIR}/packages/n8/native/test   # FakeN8.hpp, which TestDevices.hpp includes
+    DEFS     RP_TEST_MESEN_ROWS=1                       # the part 6 rows, on Mesen
+             RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
+             RP_BLIPTOASTER_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/bliptoaster.nes"
+             RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
+             RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms"
+             RP_SMS_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.sms"
+             RP_BUILD_GRAPH_GOLDENS_PATH="${CMAKE_SOURCE_DIR}/packages/retroplug/test/graph/golden/build-graph.json"
+             RP_BUILD_GRAPH_ROLE_GOLDENS_PATH="${CMAKE_SOURCE_DIR}/packages/retroplug/test/graph/golden/build-graph-roles.json")
 # The providers headers retroplug_product() would generate for two products over this binary's own package list, which
 # Providers.test.cpp holds beside this binary's own: one naming no package's provider (nothing starts, nothing is
 # mounted), and one naming a package this binary leaves out (the pack's provider starts when it is named, and only then).
@@ -246,11 +274,10 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/test/packs/console-fixture ${CMAKE_
 # The packs (docs/downloadable-packs-loading-design.md sections 1 and 2, docs/downloadable-packs-m1-plan.md): the folder
 # model on a temporary root, the loader's every refusal against the fixture pack's variants (test/packs/fixture), a pack
 # reaching a running Engine, two Engines sharing one load, a live load while an audio thread renders (its
-# ThreadSanitizer run is tools/run-sanitizer.sh thread's), and the Mesen package built as a pack and booted beside its
-# static build. Its product is the packs-host list, the plugin's list without bliptoaster, plus the controller
-# packages, so rp.mesen.* reaches its engines only from the pack; it links the static retroplug-mesen too, which no
-# engine of its registers until a case hands it over (Engine::addNodePackage), so the two builds render side by side in
-# one process.
+# ThreadSanitizer run is tools/run-sanitizer.sh thread's), and the fixture console built as a pack and booted beside
+# its static build. Its product is the packs-host list, the plugin's list without bliptoaster, plus the controller
+# packages; it links the static retroplug-consolefix-nodes too, which no engine of its registers until a case hands it
+# over (Engine::addNodePackage), so the two builds render side by side in one process.
 retroplug_add_test_binary(
     NAME     retroplug-packs-test
     SOURCES  test/packs/PackRoots.test.cpp        # the data and cache roots, the platform folder, the pack path
@@ -262,7 +289,6 @@ retroplug_add_test_binary(
              test/packs/PackLoader.test.cpp        # the table: loads, dependency order, every refusal
              test/packs/PackDiscovery.test.cpp     # which folders a launch loads, and the launch itself
              test/packs/PackEngines.test.cpp       # a pack in a running Engine, two Engines, a live load under audio
-             test/packs/MesenPack.test.cpp         # the Mesen pack's licence
              test/packs/ConsoleFixturePack.test.cpp  # the fixture console as a pack, its PCM held to the static build's
              test/packs/BoundaryRules.test.cpp     # the host's code casts nothing by RTTI
              test/packs/PackScript.test.cpp        # the script half: compiled at load, in the table and in Engines
@@ -274,7 +300,6 @@ retroplug_add_test_binary(
              retroplug-testing-deterministic       # every core powers on in a fixed state, the pack's copies too
              retroplug-consolefix-nodes               # the fixture console, statically (GraphDocs.hpp addFixture)
              retroplug-packfixture-nodes           # the fixture's types, statically: a second copy beside the pack's
-             retroplug-mesen                       # the static build MesenPack.test.cpp holds the pack to
              retroplug-mqjs-host                   # the script compiler, compileScript
              retroplug-bliptoaster-script          # BlipToaster's static script pack, which PackScript.test.cpp holds its pack half to; no engine here registers it until a case hands it over
     PACKAGES ${RP_PRODUCT_PACKAGES_packs-host}
@@ -285,10 +310,8 @@ retroplug_add_test_binary(
              RP_PACK_PLATFORM_CMAKE="${RP_PACK_PLATFORM}"
              RP_API_LEVEL_CMAKE=${RP_API_LEVEL}u
              RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
-             RP_BLIPTOASTER_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/bliptoaster.nes"
              RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
-             RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms"
-             RP_SMS_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.sms")
+             RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms")
 # The packs it loads are modules nothing links, built before it.
 get_property(_rp_packfixture_targets GLOBAL PROPERTY RP_PACKFIXTURE_TARGETS)
 add_dependencies(retroplug-packs-test ${_rp_packfixture_targets})
@@ -301,40 +324,24 @@ if(TARGET retroplug-bliptoaster-pack)  # absent on a platform with no pack folde
 endif()
 # tsfix-proto and tsfix-kind, built from their packages by tools/build-pack-halves.mjs
 add_dependencies(retroplug-packs-test retroplug-ts-fixture-packs)
-if(TARGET retroplug-mesen-pack)  # absent on a platform with no pack folder (cmake/packs.cmake)
-    add_dependencies(retroplug-packs-test retroplug-mesen-pack)
-    add_dependencies(retroplug-packs-test retroplug-mesen-pack-archive)
-endif()
 if(TARGET retroplug-consolefix-pack)  # absent on a platform with no pack folder (cmake/packs.cmake)
     add_dependencies(retroplug-packs-test retroplug-consolefix-pack retroplug-consolefix-pack-archive)
 endif()
 
-# The heap test (docs/downloadable-packs-m5a-plan.md): no heap block crosses the pack boundary. consolefix-heap (the one
-# the test loads) and mesen-heap are the fixture console and the Mesen package
-# built as a pack again, each with a heap of its own (its C++ runtime linked statically on Linux with gcc, Windows'
-# static CRT) and a tagging allocator (test/packs/heap/PackHeap.cpp); the test binary tags its own blocks the same way
-# (HostHeap.cpp), so a block either side frees that the other allocated is counted. A binary of its own: it replaces the
-# global operator new, which retroplug-packs-test must not, and links no static Mesen, so its engines reach rp.mesen.*
-# only through the pack. macOS builds no module (libc++ is a system library whose out-of-line members allocate through
-# the process's operator new, so the pack would not have a heap of its own) and the cases skip there.
+# The heap test (docs/downloadable-packs-m5a-plan.md): no heap block crosses the pack boundary. consolefix-heap, the
+# fixture console built as a pack again with a heap of its own (its C++ runtime linked statically on Linux with gcc,
+# Windows' static CRT) and a tagging allocator (test/packs/heap/PackHeap.cpp); the test binary tags its own blocks the
+# same way (HostHeap.cpp), so a block either side frees that the other allocated is counted. A binary of its own: it
+# replaces the global operator new, which retroplug-packs-test must not. macOS builds no module (libc++ is a system
+# library whose out-of-line members allocate through the process's operator new, so the pack would not have a heap of
+# its own) and the cases skip there.
 set(_rp_heap_own_runtime 0)
 if(RP_PACK_PLATFORM AND NOT APPLE)
-    retroplug_pack_module(retroplug-mesen-heap-pack
-        MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/test/packs/heap/mesen-heap.pack.json"
-        LIBS     retroplug-mesen
-        SOURCES  "${CMAKE_CURRENT_SOURCE_DIR}/test/packs/heap/PackHeap.cpp"
-        EXPORTS  rp_heap_violations rp_heap_blocks rp_heap_allocate rp_heap_free
-        ENTRIES  rp_mesen_package)
-    # The module is the mesen package built as a pack again: it may reach that package, which native does not declare.
-    set_target_properties(retroplug-mesen-heap-pack PROPERTIES RP_BOUNDARY_DECLARED mesen)
     if(WIN32)
         set(_rp_heap_own_runtime 1)
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-        target_link_options(retroplug-mesen-heap-pack PRIVATE -static-libstdc++ -static-libgcc)
         set(_rp_heap_own_runtime 1)
     endif()
-    # The fixture console as a pack again, with a heap of its own the same way: the heap test's pack, which no Mesen
-    # build or outside pack is needed for.
     retroplug_pack_module(retroplug-consolefix-heap-pack
         MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/test/packs/console-fixture/heap/consolefix-heap.pack.json"
         LIBS     retroplug-consolefix-nodes
@@ -355,15 +362,8 @@ retroplug_add_test_binary(
     DEFS     RP_PACKS_BUILD_DIR="${RP_PACKS_DIR}"
              RP_HEAP_OWN_RUNTIME=${_rp_heap_own_runtime}
              RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
-             RP_BLIPTOASTER_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/bliptoaster.nes"
              RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
-             RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms"
-             RP_BLIPTOASTER_DBG_PATH="${CMAKE_SOURCE_DIR}/resources/roms/bliptoaster.dbg"
-             RP_SMS_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.sms"
-             RP_SMS_SAV_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.sav")
-if(TARGET retroplug-mesen-heap-pack)
-    add_dependencies(retroplug-packs-heap-test retroplug-mesen-heap-pack)
-endif()
+             RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms")
 if(TARGET retroplug-consolefix-heap-pack)
     add_dependencies(retroplug-packs-heap-test retroplug-consolefix-heap-pack)
 endif()
