@@ -152,6 +152,12 @@ export async function downloadPack(
     readonly builders?: Partial<Record<HalfKind, HalfBuilder>>;
     readonly timeoutMs?: number;
     readonly stallMs?: number;
+    /** A test seam: installs the verified file. It must finish with the file before it resolves, since the download is
+     *  removed right after. Defaults to installPack with the opts' builders. */
+    readonly install?: (
+      file: string,
+      expect: { readonly id: string; readonly version: string },
+    ) => Promise<InstallPackResult>;
   },
 ): Promise<DownloadPackResult> {
   let file: string | undefined;
@@ -191,7 +197,8 @@ export async function downloadPack(
     if (hex(await crypto.subtle.digest("SHA-256", written)) !== archive.sha256.toLowerCase()) {
       return { refused: `${label} archive does not have the SHA-256 the index named` };
     }
-    return await installPack(file, opts?.builders, { id, version });
+    const install = opts?.install ?? ((f, expect) => installPack(f, opts?.builders, expect));
+    return await install(file, { id, version });
   } catch (e) {
     return { refused: e instanceof Refusal ? e.message : `the download failed: ${message(e)}` };
   } finally {

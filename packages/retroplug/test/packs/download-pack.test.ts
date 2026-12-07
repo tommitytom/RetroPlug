@@ -3,6 +3,7 @@
 // synchronous read; the read is issued before the download's removal is).
 import { test, expect } from "@retroplug/testing";
 import { downloadPack } from "../../src/packs/index/downloadPack";
+import { installPack } from "../../src/packs/installPack";
 import { fetchIndex } from "../../src/packs/index/fetchIndex";
 import { NO_KEY_REFUSAL } from "../../src/packs/index/indexTrust";
 import { indexOf, scratchDir, serveFiles, signedIndex, type FileServer, type ServedFile } from "./indexFixture";
@@ -25,19 +26,18 @@ const ARCHIVE = new Uint8Array(1024).map((_, i) => (i * 7 + 3) & 255);
 const hex = async (b: Uint8Array): Promise<string> =>
   Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", b)), (x) => x.toString(16).padStart(2, "0")).join("");
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
-const sizeOf = (file: string): Promise<number> =>
-  tjs.readFile(file).then(
-    (b) => b.length,
-    () => -1,
-  );
+/** An installer for downloadPack's seam: reads the file and records its size before it resolves (so before the
+ *  download is removed), then goes through the real installPack and its stubbed __rp_packInstall. */
+const reading = (sizes: number[]) => async (file: string, expect: { id: string; version: string }) => {
+  sizes.push((await tjs.readFile(file)).length);
+  return installPack(file, undefined, expect);
+};
 const tsfix = "tsfix 1.0.0's";
 
 interface Call {
   readonly file: string;
   readonly id?: string;
   readonly version?: string;
-  /** The byte count read from the file the stub was handed, or -1 if it could not be read. */
-  readonly size: Promise<number>;
 }
 
 interface Rig {
@@ -45,6 +45,8 @@ interface Rig {
   readonly srv: FileServer;
   readonly files: Map<string, ServedFile>;
   readonly calls: Call[];
+  /** The sizes the reading installer saw. */
+  readonly sizes: number[];
   readonly key: string;
   readonly location: string;
 }
@@ -74,6 +76,7 @@ async function withRig(body: (r: Rig) => Promise<void>, install?: (c: Call) => s
   const dir = await scratchDir("download-pack");
   const files = new Map<string, ServedFile>();
   const calls: Call[] = [];
+  const sizes: number[] = [];
   const srv = serveFiles(files);
   const sha = await hex(ARCHIVE);
   const ver = (v: string) => ({
@@ -90,14 +93,14 @@ async function withRig(body: (r: Rig) => Promise<void>, install?: (c: Call) => s
   const savedInstall = g.__rp_packInstall;
   g.__rp_packHost = () => JSON.stringify({ platform: "linux-x64", data: `${dir}/data`, cache: `${dir}/cache` });
   g.__rp_packInstall = (file: string, id?: string, version?: string): string => {
-    const call: Call = { file, id, version, size: sizeOf(file) };
+    const call: Call = { file, id, version };
     calls.push(call);
     return install
       ? install(call)
       : JSON.stringify({ id, version, dir: `${dir}/data/${id}/${version}`, takesEffect: "restart" });
   };
   try {
-    await body({ dir, srv, files, calls, key: s.key, location: `${srv.base}/index.json` });
+    await body({ dir, srv, files, calls, sizes, key: s.key, location: `${srv.base}/index.json` });
   } finally {
     g.__rp_packHost = savedHost;
     g.__rp_packInstall = savedInstall;
@@ -141,6 +144,7 @@ test("a good download installs, leaves .downloads empty and sends Accept-Encodin
   const dir = await scratchDir("download-pack");
   const seen: string[] = [];
   const calls: Call[] = [];
+  const sizes: number[] = [];
   const g = globalThis as Record<string, unknown>;
   const savedHost = g.__rp_packHost;
   const savedInstall = g.__rp_packInstall;
@@ -164,13 +168,17 @@ test("a good download installs, leaves .downloads empty and sends Accept-Encodin
     );
     g.__rp_packHost = () => JSON.stringify({ platform: "linux-x64", data: `${dir}/data`, cache: `${dir}/cache` });
     g.__rp_packInstall = (file: string, id?: string, version?: string): string => {
-      calls.push({ file, id, version, size: sizeOf(file) });
+      calls.push({ file, id, version });
       return JSON.stringify({ id, version, dir: "d", takesEffect: "restart" });
     };
-    const r = await downloadPack("tsfix", undefined, { location: `${idx.base}/index.json`, keys: [s.key] });
+    const r = await downloadPack("tsfix", undefined, {
+      location: `${idx.base}/index.json`,
+      keys: [s.key],
+      install: reading(sizes),
+    });
     expect(r).toEqual({ id: "tsfix", version: "1.0.0", dir: "d", takesEffect: "restart" });
     expect(calls.length).toBe(1);
-    expect([calls[0].id, calls[0].version, await calls[0].size]).toEqual(["tsfix", "1.0.0", 1024]);
+    expect([calls[0].id, calls[0].version, sizes]).toEqual(["tsfix", "1.0.0", [1024]]);
     expect(calls[0].file.includes("/.downloads/tsfix-1.0.0-")).toBe(true);
     expect(await names(`${dir}/cache/.downloads`)).toEqual([]);
     expect(seen).toEqual(["identity"]);
@@ -186,7 +194,7 @@ test("downloadPack(id, version) installs that version", async () => {
   await withRig(async (r) => {
     const res = await downloadPack("tsfix", "1.0.0", { location: r.location, keys: [r.key] });
     expect("refused" in res).toBe(false);
-    expect([r.calls[0].id, r.calls[0].version, await r.calls[0].size]).toEqual(["tsfix", "1.0.0", 1024]);
+    expect([r.calls[0].id, r.calls[0].version]).toEqual(["tsfix", "1.0.0"]);
     expect(r.srv.hits.get("/a-1.0.0.rppack")).toBe(1);
     expect(r.srv.hits.get("/a-1.1.0.rppack")).toBe(undefined);
   });
@@ -328,11 +336,10 @@ test("the host refusing the archive is the answer, and .downloads is emptied", a
   const refusal = "the archive is tsfix 1.0.0, not tsfix 1.0.1";
   await withRig(
     async (r) => {
-      expect(await downloadPack("tsfix", "1.0.0", { location: r.location, keys: [r.key] })).toEqual({
-        refused: refusal,
-      });
+      const o = { location: r.location, keys: [r.key], install: reading(r.sizes) };
+      expect(await downloadPack("tsfix", "1.0.0", o)).toEqual({ refused: refusal });
       expect(r.calls.length).toBe(1);
-      expect(await r.calls[0].size).toBe(1024);
+      expect(r.sizes).toEqual([1024]);
       expect(await names(`${r.dir}/cache/.downloads`)).toEqual([]);
     },
     () => JSON.stringify({ refused: refusal }),
