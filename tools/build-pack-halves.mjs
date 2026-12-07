@@ -33,7 +33,9 @@ import { spawnSync } from "node:child_process";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
-import { SHELL_IMPORTS, UI_IMPORTS, CLI_UI_IMPORTS, SHARED_LIBRARIES, PACK_BUNDLED, hostModuleSpecifiers } from "../packages/retroplug/scripts/lib/contracts.mjs";
+import {
+  SHELL_IMPORTS, UI_IMPORTS, CLI_UI_IMPORTS, SHARED_LIBRARIES, PACK_BUNDLED, hostModuleSpecifiers,
+} from "../packages/retroplug/scripts/lib/contracts.mjs";
 
 const esbuild = createRequire(import.meta.url)("esbuild");
 const { tsOptions } = createRequire(import.meta.url)("./ts-options.js");

@@ -3,7 +3,8 @@
 // every contract module (one set of registries, one React) and a pack's ES modules can link to them by name (M2c).
 //
 //   app: the control plane (rp:cp) and the UI (rp:ui) and every contract specifier (SHELL_IMPORTS, UI_IMPORTS,
-//        CLI_UI_IMPORTS and the host modules), for the context the two share in the plugin, the SDL standalone and the UI test harness.
+//        CLI_UI_IMPORTS and the host modules), for the context the two share in the plugin, the SDL standalone and the
+//        UI test harness.
 //   cli: the CLI's dispatcher (rp:cli), the SDK a session imports (rp:sdk) and SHELL_IMPORTS.
 //   render: the render worker (rp:render) and SHELL_IMPORTS, for a render job's bare QuickJS runtime.
 //

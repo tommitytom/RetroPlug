@@ -21,7 +21,7 @@ string(JSON ESBUILD_VERSION GET "${_esbuild_json}" version)
 # runtime's, which lv_binding_js installs).
 file(READ "${REPO}/node_modules/typescript-5/package.json" _typescript_json)
 string(JSON TYPESCRIPT_VERSION GET "${_typescript_json}" version)
-file(READ "${REPO}/node_modules/zod/package.json" _zod_json)
+file(READ "${REPO}/packages/core/node_modules/zod/package.json" _zod_json)
 string(JSON ZOD_VERSION GET "${_zod_json}" version)
 file(READ "${REPO}/deps/dpf.js/deps/lv_binding_js/node_modules/@types/react/package.json" _types_react_json)
 string(JSON TYPES_REACT_VERSION GET "${_types_react_json}" version)
@@ -90,7 +90,7 @@ file(WRITE "${OUT_DIR}/package.json" "{
 # maps react and zod into the SDK's node_modules, which npm fills later, so the emit reads this repo's copies.
 execute_process(COMMAND "${NODE}" "${REPO}/tools/build-contract-types.mjs" "${OUT_DIR}/types"
                         --emit-react "${REPO}/deps/dpf.js/deps/lv_binding_js/node_modules/@types/react"
-                        --emit-zod "${REPO}/node_modules/zod"
+                        --emit-zod "${REPO}/packages/core/node_modules/zod"
                 RESULT_VARIABLE _rc)
 if(NOT _rc EQUAL 0)
     message(FATAL_ERROR "stage-sdk.cmake: build-contract-types.mjs failed")

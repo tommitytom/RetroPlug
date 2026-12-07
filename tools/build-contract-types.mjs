@@ -3,6 +3,7 @@
 // (docs/downloadable-packs-part3c-plan.md, "The declarations are generated").
 //
 //   node tools/build-contract-types.mjs <outDir> [--types-root <dir>] [--react <dir>] [--zod <dir>]
+//                                       [--emit-react <dir>] [--emit-zod <dir>]
 //
 // The union of SHELL_IMPORTS, UI_IMPORTS and CLI_UI_IMPORTS (packages/retroplug/scripts/lib/contracts.mjs) is mapped to
 // source files through each owning package's `exports`, and the root's `typescript-5` emits their `.d.ts` into <outDir>
@@ -211,7 +212,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else outDir = a;
   }
   if (!outDir) {
-    console.error("usage: build-contract-types.mjs <outDir> [--types-root <dir>] [--react <dir>] [--zod <dir>]\n  [--emit-react <dir>] [--emit-zod <dir>]");
+    console.error("usage: build-contract-types.mjs <outDir> [--types-root <dir>] [--react <dir>] [--zod <dir>]\n" +
+      "  [--emit-react <dir>] [--emit-zod <dir>]");
     process.exit(2);
   }
   const { specifiers } = await buildContractTypes({ outDir, ...opts });
