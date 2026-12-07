@@ -9,6 +9,7 @@ import { chooseVersion } from "./chooseVersion";
 import { fetchIndex, type IndexOptions } from "./fetchIndex";
 import type { PackIndex } from "./indexFormat";
 import { packHostInfo } from "./packHostInfo";
+import { isIndexPackId, isPackVersion } from "./packVersion";
 
 declare const tjs: {
   open(path: string, flags: string, mode?: number): Promise<{
@@ -16,8 +17,8 @@ declare const tjs: {
     close(): Promise<void>;
   }>;
   readFile(path: string): Promise<Uint8Array>;
-  readDir(path: string): Promise<AsyncIterable<{ name: string }>>;
-  stat(path: string): Promise<{ mtim: Date }>;
+  readDir(path: string): Promise<AsyncIterable<{ name: string; isFile: boolean }>>;
+  lstat(path: string): Promise<{ mtim: Date; isFile: boolean; isSymbolicLink: boolean }>;
   makeDir(path: string, options?: { recursive?: boolean }): Promise<void>;
   remove(path: string): Promise<void>;
 };
@@ -28,21 +29,25 @@ export type DownloadPackResult = InstallPackResult;
 
 const STALL_MS = 60000;
 const STALE_MS = 60 * 60 * 1000;
+/** Native's InstallLimits::archiveBytes (host/packs/PackArchive.hpp): a larger archive is refused there anyway. */
+const MAX_ARCHIVE_BYTES = 256 * 1024 * 1024;
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** A refusal whose text is the whole answer. */
 class Refusal extends Error {}
 
-/** Remove what an earlier, killed run left in `.downloads/`. A file under an hour old may be another process's. */
+/** Remove what an earlier, killed run left in `.downloads/`. A file under an hour old may be another process's; only
+ *  regular files are touched, and a `.downloads` that is a link is left alone. */
 async function sweep(dir: string): Promise<void> {
   try {
+    if ((await tjs.lstat(dir)).isSymbolicLink) return;
     const names: string[] = [];
-    for await (const e of await tjs.readDir(dir)) names.push(e.name);
+    for await (const e of await tjs.readDir(dir)) if (e.isFile) names.push(e.name);
     for (const name of names) {
       try {
-        const st = await tjs.stat(`${dir}/${name}`);
-        if (Date.now() - st.mtim.getTime() > STALE_MS) await tjs.remove(`${dir}/${name}`);
+        const st = await tjs.lstat(`${dir}/${name}`);
+        if (st.isFile && Date.now() - st.mtim.getTime() > STALE_MS) await tjs.remove(`${dir}/${name}`);
       } catch {
         // gone already, or not ours to remove
       }
@@ -52,7 +57,7 @@ async function sweep(dir: string): Promise<void> {
   }
 }
 
-/** Stream `url` into `file`, never holding more than a chunk, and refuse once more than `size` bytes arrive. */
+/** Stream `url` into `file`, a chunk at a time, and refuse once more than `size` bytes arrive. */
 async function fetchArchive(
   url: string,
   file: string,
@@ -79,18 +84,17 @@ async function fetchArchive(
     arm();
     const res = await fetch(url, { headers: { "Accept-Encoding": "identity" }, signal: abort.signal });
     if (!res.ok) {
-      abort.abort(); // stop the unread body from buffering
       throw new Refusal(`${label} archive could not be downloaded (HTTP ${res.status} from ${url})`);
     }
     const larger = new Refusal(`${label} archive is larger than the ${size} bytes the index named`);
     const stated = Number(res.headers.get("content-length"));
     if (res.headers.get("content-length") !== null && Number.isFinite(stated) && stated > size) {
-      abort.abort();
       throw larger;
     }
     const reader = res.body?.getReader();
     if (!reader) throw new Refusal(`${label} archive could not be downloaded (no body from ${url})`);
-    out = await tjs.open(file, "w", 0o644);
+    const sink = await tjs.open(file, "w", 0o644);
+    out = sink;
     let total = 0;
     for (;;) {
       const { done, value } = await reader.read();
@@ -100,10 +104,14 @@ async function fetchArchive(
       total += value.length;
       if (total > size) {
         await reader.cancel();
-        abort.abort();
         throw larger;
       }
-      await out.write(value, total - value.length);
+      const at = total - value.length;
+      for (let done = 0; done < value.length; ) {
+        const n = await sink.write(value.subarray(done), at + done);
+        if (n <= 0) throw new Error("the download file took no more bytes");
+        done += n;
+      }
     }
     if (total !== size) throw new Refusal(`${label} archive is ${total} bytes, not the ${size} the index named`);
   } catch (e) {
@@ -114,6 +122,7 @@ async function fetchArchive(
     }
     throw new Refusal(`${label} archive could not be downloaded (${message(e)})`);
   } finally {
+    abort.abort(); // a failure before the body was read must still stop it buffering
     if (timer !== undefined) clearTimeout(timer);
     signal?.removeEventListener("abort", onCancel);
     if (out) {
@@ -131,7 +140,9 @@ const hex = (buf: ArrayBuffer): string =>
 
 /** Download `id` (or `id` at `want`) from the index, verify it and install it. Never rejects: a refusal is the answer.
  *  `opts.index` is an index the caller already verified (pack update); `opts.signal` cancels (the CLI's Ctrl-C).
- *  `opts.timeoutMs` is the no-progress timeout, shortened by tests. */
+ *  `opts.index` must come from fetchIndex or readCachedIndex: its URLs are fetched as given. `opts.timeoutMs` is the
+ *  index fetch's whole-request limit (fetchIndex's); `opts.stallMs` is the archive's no-progress timeout. Both are
+ *  for tests. */
 export async function downloadPack(
   id: string,
   want?: string,
@@ -140,6 +151,7 @@ export async function downloadPack(
     readonly signal?: AbortSignal;
     readonly builders?: Partial<Record<HalfKind, HalfBuilder>>;
     readonly timeoutMs?: number;
+    readonly stallMs?: number;
   },
 ): Promise<DownloadPackResult> {
   let file: string | undefined;
@@ -151,23 +163,30 @@ export async function downloadPack(
 
     let index = opts?.index;
     if (!index) {
-      const fetched = await fetchIndex(opts);
+      const fetched = await fetchIndex({ location: opts?.location, keys: opts?.keys, timeoutMs: opts?.timeoutMs });
       if ("refused" in fetched) return fetched;
       index = fetched.index;
     }
+    if (want !== undefined && !isPackVersion(want)) return { refused: `${want} is not a pack version` };
     const entry = index.packs.find((p) => p.id === id);
     if (!entry) return { refused: `the index has no pack named ${id}` };
     const chosen = chooseVersion(entry, want, info.platform);
     if ("refused" in chosen) return chosen;
     const { version, archive } = chosen;
     const label = `${id} ${version}'s`;
+    if (!isIndexPackId(id) || !isPackVersion(version)) {
+      return { refused: `${id} ${version} is not a valid pack id and version` };
+    }
+    if (archive.size > MAX_ARCHIVE_BYTES) {
+      return { refused: `${label} archive is larger than the 256 MiB a pack may be` };
+    }
 
     await tjs.makeDir(dir, { recursive: true });
     file = `${dir}/${id}-${version}-${crypto.randomUUID()}.rppack`;
-    await fetchArchive(archive.url, file, archive.size, label, opts?.signal, opts?.timeoutMs ?? STALL_MS);
+    await fetchArchive(archive.url, file, archive.size, label, opts?.signal, opts?.stallMs ?? STALL_MS);
 
     // Read back rather than hashed on the way in: it digests exactly the bytes native will unzip, and the archive is
-    // one buffer either way (the index's size, which native caps at 256 MiB, bounds it).
+    // one buffer either way (its size is at most 256 MiB here, the cap native holds it to).
     const written = await tjs.readFile(file);
     if (hex(await crypto.subtle.digest("SHA-256", written)) !== archive.sha256.toLowerCase()) {
       return { refused: `${label} archive does not have the SHA-256 the index named` };
