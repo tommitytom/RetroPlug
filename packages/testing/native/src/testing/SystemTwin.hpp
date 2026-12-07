@@ -14,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+#include "graph/rp_node.h"  // rp_transport, which compare() hands the rig
 #include "system/SystemBase.hpp"
 #include "system/SystemTypes.hpp"
 
