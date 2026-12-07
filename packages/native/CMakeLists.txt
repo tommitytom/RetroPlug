@@ -270,6 +270,21 @@ endif()
 # retroplug-cli, built per product (cmake/cli.cmake). The desktop's is the one that ships.
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/cli.cmake)
 retroplug_cli(retroplug-cli desktop)
+# The pack template the CLI scaffolds from (pack new), copied to build/templates/pack beside build/bin: the CLI looks
+# at dirname(exe)/../templates/pack, as it does in the SDK (cmake/sdk/stage-sdk.cmake stages the same folder).
+file(GLOB_RECURSE _rp_template_files CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/templates/pack/*"
+     "${CMAKE_SOURCE_DIR}/templates/pack/.*")
+add_custom_command(
+    OUTPUT "${CMAKE_BINARY_DIR}/templates/pack.stamp"
+    COMMAND "${CMAKE_COMMAND}" -E remove_directory "${CMAKE_BINARY_DIR}/templates/pack"
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_SOURCE_DIR}/templates/pack"
+            "${CMAKE_BINARY_DIR}/templates/pack"
+    COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_BINARY_DIR}/templates/pack.stamp"
+    DEPENDS ${_rp_template_files}
+    COMMENT "Copying the pack template to build/templates/pack"
+    VERBATIM)
+add_custom_target(retroplug-pack-template DEPENDS "${CMAKE_BINARY_DIR}/templates/pack.stamp")
+add_dependencies(retroplug-cli retroplug-pack-template)
 # retroplug-cli-packs: the CLI on packs-desktop (the desktop's list without bliptoaster), which gets both from
 # their packs; `pnpm test:cli-ts:packs` runs the whole CLI suite on it (docs/downloadable-packs-cli-plan.md). Built by
 # name, never released.

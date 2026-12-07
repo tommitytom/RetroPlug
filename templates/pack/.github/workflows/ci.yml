@@ -1,0 +1,102 @@
+# The pack built and tested on every pack platform against the RetroPlug SDK sdk.json pins (tools/fetch-sdk.sh, then
+# tools/ci.sh), keeping each platform's .rppack as an artifact. The SDK is an artifact of RetroPlug's build.yml run for
+# that commit; reading another repo's artifacts takes a token, this run's own by default, or RETROPLUG_SDK_TOKEN (a
+# read-only token for tommitytom/RetroPlug) if one is set.
+#
+# The macOS leg signs and notarizes the module when the repository holds the six MACOS_* secrets (the names RetroPlug's
+# release.yml uses), through tools/sign-pack.sh; without them it builds an unsigned pack and says so.
+name: ci
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pack:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The runners RetroPlug's build.yml builds each platform's SDK (and its retroplug-cli) on.
+          - { platform: linux-x64, runner: ubuntu-24.04 }
+          - { platform: linux-arm64, runner: ubuntu-24.04-arm }
+          - { platform: macos-universal, runner: macos-15 }
+          - { platform: windows-x64, runner: windows-2025-vs2026 }
+    runs-on: ${{ matrix.runner }}
+    # Job-level env can read secrets (a step's `if:` cannot): HAS_SIGNING gates the keychain step. Every leg sees the
+    # identity, but tools/ci.sh signs only a macOS build.
+    env:
+      GH_TOKEN: ${{ secrets.RETROPLUG_SDK_TOKEN || github.token }}
+      HAS_SIGNING: ${{ secrets.MACOS_CERTIFICATE != '' }}
+      MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+      MACOS_CERTIFICATE_PWD: ${{ secrets.MACOS_CERTIFICATE_PWD }}
+      MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+      MACOS_NOTARY_APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+      MACOS_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+      MACOS_NOTARY_TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install build tools (Linux; libasound and libffi for the CLI)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -yqq --no-install-recommends cmake ninja-build libasound2t64 libffi8
+
+      - name: Install build tools (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja
+
+      - name: Fetch the pinned SDK
+        shell: bash
+        run: tools/fetch-sdk.sh .retroplug-sdk ${{ matrix.platform }}
+
+      - name: Set up the signing keychain (macOS)
+        if: env.HAS_SIGNING == 'true' && runner.os == 'macOS'
+        run: |
+          set -eu
+          KEYCHAIN="$RUNNER_TEMP/rp-signing.keychain-db"
+          KEYCHAIN_PWD="$(uuidgen)"
+          security create-keychain -p "$KEYCHAIN_PWD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PWD" "$KEYCHAIN"
+          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" \
+            -P "$MACOS_CERTIFICATE_PWD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$KEYCHAIN_PWD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+
+      - name: Note an unsigned build (macOS)
+        if: env.HAS_SIGNING != 'true' && runner.os == 'macOS'
+        run: echo "::notice::the MACOS_* signing secrets are not set; this pack is built unsigned"
+
+      - name: Build and test
+        if: runner.os != 'Windows'
+        run: tools/ci.sh .retroplug-sdk build-ci
+
+      - name: Build and test (in the MSVC environment)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -prerelease -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSINSTALL=%%i"
+          call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat" >nul || exit /b 1
+          set "PATH=%VSINSTALL%\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin;%VSINSTALL%\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja;%PATH%"
+          "%ProgramFiles%\Git\bin\bash.exe" tools/ci.sh .retroplug-sdk build-ci
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: __ID__-pack-${{ matrix.platform }}
+          path: build-ci/packs/*.rppack
+          if-no-files-found: error

@@ -71,6 +71,8 @@ file(COPY "${REPO}/deps/catch2/CMakeLists.txt" "${REPO}/deps/catch2/LICENSE.txt"
 file(COPY "${CLI}" DESTINATION "${OUT_DIR}/bin")
 file(COPY "${REPO}/LICENSE" DESTINATION "${OUT_DIR}")
 file(COPY "${REPO}/packaging/licenses" DESTINATION "${OUT_DIR}")
+# The pack template retroplug-cli's `pack new` scaffolds from, found beside the CLI at ../templates/pack.
+file(COPY "${REPO}/templates/pack" DESTINATION "${OUT_DIR}/templates")
 
 # esbuild, at the version this build bundles with, for npm to install beside the tool, and the TypeScript and the
 # types a pack typechecks its halves against (types/tsconfig.json maps react and zod into this node_modules).

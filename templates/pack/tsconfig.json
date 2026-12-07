@@ -1,0 +1,4 @@
+{
+  "extends": "./.retroplug-sdk/types/tsconfig.json",
+  "include": ["ts", "test/cli"]
+}

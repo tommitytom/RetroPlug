@@ -3,7 +3,7 @@
   "name": "__ID__",
   "version": "0.1.0",
   "license": "SEE LICENSE IN LICENSE",
-  "source": "",
+  "source": "https://github.com/your-name/retroplug-__ID__",
   "requires": {
     "packs": [],
     "platforms": []

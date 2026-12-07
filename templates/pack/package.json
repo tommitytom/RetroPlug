@@ -1,0 +1,23 @@
+{
+  "name": "retroplug-__ID__",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A RetroPlug pack: a ring-modulator effect node and the role that puts it on every system's mix.",
+  "type": "module",
+  "retroplug": {
+    "requires": ["@retroplug/core", "@retroplug/ui"],
+    "app": "ts/app.ts",
+    "ui": "ts/ui/index.ts",
+    "native": { "target": "retroplug-__ID__", "entry": "rp___ID_C___package", "device": false },
+    "inserts": {
+      "__ID__": {
+        "node": "rp.__ID__.ring",
+        "input": "in",
+        "output": "out",
+        "enable": "enabled",
+        "params": ["frequency"]
+      }
+    },
+    "host": ["retroplug-cli"]
+  }
+}
