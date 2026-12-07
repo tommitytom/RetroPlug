@@ -6,17 +6,40 @@ import type { CliTool } from "../tools";
 import { installPack, removePack, type InstallPackResult } from "../../src/packs/installPack";
 import { packListing, type PackListing, type PackRow } from "../../src/packs/packListing";
 
+/** The txiki filesystem calls `pack new` uses. */
+declare const tjs: {
+  readonly env: Record<string, string | undefined>;
+  readonly exePath: string;
+  stat(path: string): Promise<{ isDirectory: boolean }>;
+  readDir(path: string): Promise<AsyncIterable<{ name: string; isDirectory: boolean }> & { close(): Promise<void> }>;
+  makeDir(path: string, options?: { recursive?: boolean }): Promise<void>;
+  readFile(path: string): Promise<Uint8Array>;
+  writeFile(path: string, data: string | Uint8Array): Promise<void>;
+  chmod(path: string, mode: number): Promise<void>;
+};
+
 export type PackArgs =
   | { readonly verb: "install"; readonly file: string }
   | { readonly verb: "list"; readonly json: boolean }
-  | { readonly verb: "remove"; readonly id: string };
+  | { readonly verb: "remove"; readonly id: string }
+  | { readonly verb: "new"; readonly id: string; readonly dir: string };
 
-const USAGE = "pack: expected install <file.rppack>, list [--json] or remove <id>";
+const USAGE = "pack: expected install <file.rppack>, list [--json], remove <id> or new <id> [dir]";
+
+const ID_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
 
 /** Parse `pack`'s arguments. Pure; a usage error throws. */
 export function parsePackArgs(args: readonly string[]): PackArgs {
   const [verb, ...rest] = args;
   if (verb === undefined) throw new Error(USAGE);
+  if (verb === "new") {
+    if (rest.length < 1 || rest.length > 2) throw new Error("pack new: expected <id> [dir]");
+    const id = rest[0];
+    if (!ID_PATTERN.test(id)) {
+      throw new Error(`pack new: the id ${id} must be 2 to 31 characters of a-z, 0-9 and -, starting with a letter`);
+    }
+    return { verb, id, dir: rest[1] ?? `./${id}` };
+  }
   if (verb === "install") {
     if (rest.length !== 1) throw new Error("pack install: expected one .rppack file");
     return { verb, file: rest[0] };
@@ -67,10 +90,104 @@ export function formatListing(listing: PackListing): string {
   return lines.join("\n");
 }
 
+/** The template's placeholders: `__ID_C__` (the C identifier form of the id) and `__ID__`. */
+export function fillPlaceholders(text: string, id: string): string {
+  return text.split("__ID_C__").join(id.replace(/-/g, "_")).split("__ID__").join(id);
+}
+
+const dirOf = (path: string): string => {
+  const cut = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
+  return cut < 0 ? "." : path.slice(0, cut);
+};
+
+const exists = async (path: string): Promise<boolean> => {
+  try {
+    await tjs.stat(path);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** A folder the scaffold writes into: absent, or empty. */
+async function requireEmpty(dir: string): Promise<void> {
+  if (!(await exists(dir))) return;
+  if (!(await tjs.stat(dir)).isDirectory) throw new Error(`pack new: ${dir} exists and is not a folder`);
+  const entries = await tjs.readDir(dir);
+  let any = false;
+  for await (const _entry of entries) {
+    any = true;
+    break;
+  }
+  await entries.close();
+  if (any) throw new Error(`pack new: ${dir} is not empty`);
+}
+
+/** Where the template lives: RP_TEMPLATE_DIR, else beside the CLI (<sdk>/bin/../templates/pack, which the build tree
+ *  mirrors at build/templates/pack). */
+async function templateDir(): Promise<string> {
+  const set = tjs.env.RP_TEMPLATE_DIR;
+  const dir = set !== undefined && set !== "" ? set : `${dirOf(tjs.exePath)}/../templates/pack`;
+  if (!(await exists(`${dir}/pack.json`))) {
+    throw new Error(`pack new: no pack template at ${dir}; use the CLI of a RetroPlug SDK (it ships templates/pack)`);
+  }
+  return dir;
+}
+
+async function copyTemplate(from: string, to: string, id: string): Promise<string[]> {
+  const scripts: string[] = [];
+  await tjs.makeDir(to, { recursive: true });
+  const entries = await tjs.readDir(from);
+  const names: { name: string; isDirectory: boolean }[] = [];
+  for await (const e of entries) names.push({ name: e.name, isDirectory: e.isDirectory });
+  names.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  for (const e of names) {
+    const target = `${to}/${fillPlaceholders(e.name, id)}`;
+    if (e.isDirectory) {
+      for (const s of await copyTemplate(`${from}/${e.name}`, target, id)) scripts.push(s);
+      continue;
+    }
+    const bytes = await tjs.readFile(`${from}/${e.name}`);
+    const text = !bytes.includes(0);
+    await tjs.writeFile(target, text ? fillPlaceholders(new TextDecoder().decode(bytes), id) : bytes);
+    if (/\/tools\/[^/]+\.sh$/.test(target)) scripts.push(target);
+  }
+  return scripts;
+}
+
+/** The SDK's commit, from the `retroplug-sdk.json` beside the CLI's `bin/`; undefined from a build tree. */
+async function sdkInfo(): Promise<{ commit: string; dirty: boolean } | undefined> {
+  const file = `${dirOf(tjs.exePath)}/../retroplug-sdk.json`;
+  if (!(await exists(file))) return undefined;
+  const j = JSON.parse(new TextDecoder().decode(await tjs.readFile(file))) as { commit?: unknown; dirty?: unknown };
+  if (typeof j.commit !== "string" || j.commit === "") throw new Error(`pack new: ${file} names no commit`);
+  return { commit: j.commit, dirty: j.dirty === true };
+}
+
+/** `pack new`: scaffold a pack repo from the template into `dir`. Returns the lines to print. */
+async function scaffold(id: string, dir: string): Promise<string[]> {
+  await requireEmpty(dir);
+  const from = await templateDir();
+  const sdk = await sdkInfo();
+  const scripts = await copyTemplate(from, dir, id);
+  for (const s of scripts) await tjs.chmod(s, 0o755);
+  const out = [`${id} created in ${dir}`];
+  if (sdk !== undefined) {
+    const json = JSON.stringify({ repo: "tommitytom/RetroPlug", commit: sdk.commit }, null, 2);
+    await tjs.writeFile(`${dir}/sdk.json`, `${json}\n`);
+    if (sdk.dirty) out.push(`warning: this SDK was built from a dirty tree; sdk.json pins ${sdk.commit}, without it`);
+  } else {
+    out.push("no sdk.json: this CLI is not from an SDK, so tools/fetch-sdk.sh then needs RETROPLUG_SDK_ARCHIVE");
+  }
+  out.push("", "next:", `  cd ${dir}`, "  tools/fetch-sdk.sh .retroplug-sdk", "  tools/ci.sh .retroplug-sdk build-ci");
+  return out;
+}
+
 const HELP = [
   "usage: retroplug-cli pack install <file.rppack>",
   "       retroplug-cli pack list [--json]",
   "       retroplug-cli pack remove <id>",
+  "       retroplug-cli pack new <id> [dir]",
   "",
   "  install  check a .rppack whole, unpack it into the packs folder and load it now; a pack this process",
   "           has loaded already takes the new version at the next launch. The same version again is",
@@ -78,6 +195,9 @@ const HELP = [
   "  list     every pack: its version, where it came from (installed, or a development folder from",
   "           --pack or RETROPLUG_PACK_PATH), whether it loaded or why not, and what the next launch changes",
   "  remove   remove an installed pack at the next launch",
+  "  new      scaffold a pack repo from the SDK's template into <dir> (default ./<id>), which must be absent or",
+  "           empty. <id> is a-z, 0-9 and -, 2 to 31 characters, starting with a letter. The template is",
+  "           RP_TEMPLATE_DIR when set, else the SDK's templates/pack beside bin/.",
   "",
   "  The packs folder is RETROPLUG_PACKS_DIR when set. --pack <dir> before the command loads a development",
   "  pack folder for this run.",
@@ -89,6 +209,10 @@ export const packTool: CliTool = {
   help: HELP,
   run: async (_session, args) => {
     const parsed = parsePackArgs(args);
+    if (parsed.verb === "new") {
+      for (const line of await scaffold(parsed.id, parsed.dir)) console.log(line);
+      return;
+    }
     if (parsed.verb === "list") {
       const listing = packListing();
       console.log(parsed.json ? JSON.stringify(listing.rows, null, 2) : formatListing(listing));

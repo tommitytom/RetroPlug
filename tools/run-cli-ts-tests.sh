@@ -1071,6 +1071,62 @@ else
 	echo "ok   - pack install: a refused archive left the data root as it was"
 fi
 
+# pack new: the template beside the CLI (the build tree's build/templates/pack), scaffolded into a scratch folder.
+NEWD="$TMP/pack-new"
+mkdir -p "$NEWD"
+env -u RP_TEMPLATE_DIR "$CLI" pack new my-pack "$NEWD/out" >"$NEWD/new.out" 2>"$NEWD/new.err"
+check "pack new: a scaffold from the build tree exits 0" 0 $?
+if grep -rqF "__ID" "$NEWD/out"; then
+	echo "FAIL - pack new: a placeholder is left in $NEWD/out"
+	grep -rF "__ID" "$NEWD/out" >&2
+	fails=$((fails + 1))
+else
+	echo "ok   - pack new: no placeholder is left in the contents"
+fi
+if find "$NEWD/out" -name '*__ID*' | grep -q .; then
+	echo "FAIL - pack new: a placeholder is left in a name"
+	fails=$((fails + 1))
+else
+	echo "ok   - pack new: ...nor in a name"
+fi
+grep -rqF "rp_my_pack_package" "$NEWD/out" && echo "ok   - pack new: the C identifier form is in the tree" ||
+	{ echo "FAIL - pack new: the C identifier form is not in the tree"; fails=$((fails + 1)); }
+for sh in "$NEWD"/out/tools/*.sh; do
+	[ -x "$sh" ] && echo "ok   - pack new: $(basename "$sh") is executable" ||
+		{ echo "FAIL - pack new: $sh is not executable"; fails=$((fails + 1)); }
+done
+[ -f "$NEWD/out/.github/workflows/ci.yml" ] && echo "ok   - pack new: the dot folders are copied" ||
+	{ echo "FAIL - pack new: no .github/workflows/ci.yml"; fails=$((fails + 1)); }
+[ ! -e "$NEWD/out/sdk.json" ] && echo "ok   - pack new: a build tree writes no sdk.json" ||
+	{ echo "FAIL - pack new: a build tree wrote sdk.json"; fails=$((fails + 1)); }
+contains "pack new: ...and says fetch-sdk then needs an archive" "$NEWD/new.out" "RETROPLUG_SDK_ARCHIVE"
+env -u RP_TEMPLATE_DIR "$CLI" pack new my-pack "$NEWD/out" >/dev/null 2>"$NEWD/again.err"
+check "pack new: a non-empty target exits 1" 1 $?
+contains "pack new: ...saying so" "$NEWD/again.err" "is not empty"
+env -u RP_TEMPLATE_DIR "$CLI" pack new Bad_Id "$NEWD/bad" >/dev/null 2>"$NEWD/badid.err"
+check "pack new: a bad id exits 1" 1 $?
+contains "pack new: ...naming the id" "$NEWD/badid.err" "the id Bad_Id"
+[ ! -e "$NEWD/bad" ] && echo "ok   - pack new: ...and writes nothing" ||
+	{ echo "FAIL - pack new: a bad id made $NEWD/bad"; fails=$((fails + 1)); }
+RP_TEMPLATE_DIR="$NEWD/nowhere" "$CLI" pack new my-pack "$NEWD/none" >/dev/null 2>"$NEWD/notpl.err"
+check "pack new: a missing template exits 1" 1 $?
+contains "pack new: ...saying to use the SDK's CLI" "$NEWD/notpl.err" "use the CLI of a RetroPlug SDK"
+# A fake SDK layout: a copy of the CLI in <sdk>/bin, the template in <sdk>/templates/pack and a retroplug-sdk.json,
+# which pins sdk.json. (A copy, not a symlink: the CLI finds its SDK from its own exe path.)
+FSDK="$NEWD/sdk"
+mkdir -p "$FSDK/bin" "$FSDK/templates"
+cp "$CLI" "$FSDK/bin/retroplug-cli"
+cp -R "$REPO/build/templates/pack" "$FSDK/templates/pack"
+printf '{\n  "commit": "0123456789abcdef0123456789abcdef01234567",\n  "dirty": true\n}\n' >"$FSDK/retroplug-sdk.json"
+env -u RP_TEMPLATE_DIR RETROPLUG_NO_BUNDLED_PACKS=1 "$FSDK/bin/retroplug-cli" pack new sdk-pack "$NEWD/fromsdk" \
+	>"$NEWD/sdk.out" 2>"$NEWD/sdk.err"
+check "pack new: a scaffold from an SDK layout exits 0" 0 $?
+contains "pack new: ...sdk.json pins the SDK's commit" "$NEWD/fromsdk/sdk.json" \
+	'"commit": "0123456789abcdef0123456789abcdef01234567"'
+contains "pack new: ...and the repo" "$NEWD/fromsdk/sdk.json" '"repo": "tommitytom/RetroPlug"'
+contains "pack new: ...warning that the SDK was dirty" "$NEWD/sdk.out" "warning: this SDK was built from a dirty tree"
+absent "pack new: ...with no archive notice" "$NEWD/sdk.out" "RETROPLUG_SDK_ARCHIVE"
+
 PD="$TMP/pd"
 RETROPLUG_PACKS_DIR="$PD" RETROPLUG_PACK_PATH="$(packpath "")" "$CLI" --pack "$PACKS/tsfix/1.0.0" --help \
 	>"$TMP/pd-help.out" 2>&1

@@ -1,18 +1,32 @@
 // `retroplug-cli pack` (docs/downloadable-packs-m4a-design.md section 4): its arguments, its install lines and its
 // listing table. The commands' runs against a real data root are tools/run-cli-ts-tests.sh's section 10.
 import { test, expect } from "@retroplug/testing";
-import { formatListing, installLines, parsePackArgs } from "../../cli/sessions/pack";
+import { fillPlaceholders, formatListing, installLines, parsePackArgs } from "../../cli/sessions/pack";
 
 test("the verbs and their arguments", () => {
   expect(parsePackArgs(["install", "a.rppack"])).toEqual({ verb: "install", file: "a.rppack" });
   expect(parsePackArgs(["list"])).toEqual({ verb: "list", json: false });
   expect(parsePackArgs(["list", "--json"])).toEqual({ verb: "list", json: true });
   expect(parsePackArgs(["remove", "mesen"])).toEqual({ verb: "remove", id: "mesen" });
-  expect(() => parsePackArgs([])).toThrow("pack: expected install <file.rppack>, list [--json] or remove <id>");
+  expect(() => parsePackArgs([])).toThrow(
+    "pack: expected install <file.rppack>, list [--json], remove <id> or new <id> [dir]",
+  );
   expect(() => parsePackArgs(["install"])).toThrow("pack install: expected one .rppack file");
   expect(() => parsePackArgs(["remove"])).toThrow("pack remove: expected one pack id");
   expect(() => parsePackArgs(["list", "--yaml"])).toThrow("pack list: unknown option --yaml");
   expect(() => parsePackArgs(["frob"])).toThrow("pack: unknown verb frob");
+});
+
+test("pack new: the id, the folder and the placeholders", () => {
+  expect(parsePackArgs(["new", "my-pack"])).toEqual({ verb: "new", id: "my-pack", dir: "./my-pack" });
+  expect(parsePackArgs(["new", "ab", "out/here"])).toEqual({ verb: "new", id: "ab", dir: "out/here" });
+  expect(() => parsePackArgs(["new"])).toThrow("pack new: expected <id> [dir]");
+  expect(() => parsePackArgs(["new", "a", "b", "c"])).toThrow("pack new: expected <id> [dir]");
+  for (const bad of ["a", "My-pack", "1abc", "-ab", "a_b", "a b", "a".repeat(32), ""]) {
+    expect(() => parsePackArgs(["new", bad]), bad).toThrow("pack new: the id");
+  }
+  expect(parsePackArgs(["new", "a".repeat(31)]).verb).toBe("new");
+  expect(fillPlaceholders("rp___ID_C___package __ID__ __ID_C__", "my-pack")).toBe("rp_my_pack_package my-pack my_pack");
 });
 
 test("an install's lines: loaded now, or waiting for the next launch", () => {
