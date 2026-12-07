@@ -208,9 +208,8 @@ for the product table and runs no core); and
 3c is built too ([its plan](../docs/downloadable-packs-part3c-plan.md): `templates/pack/` and `retroplug-cli pack
 new`, the contract declarations and `retroplug.requires`, the audio insert, the hosts' library-validation entitlement,
 and the Mesen repo naming its contracts in `retroplug.requires`, typechecking against the SDK and signing its macOS
-pack), so part 3 is built. Open from 3c: the Mesen pack's signing and notarizing is proven only once the user adds the
-six `MACOS_*` secrets to the Mesen repo (until then its macOS leg builds an unsigned pack and says so), and the
-hosts' entitlement only at the first release that carries it; a pack's own tests are not typechecked, since the
+pack), so part 3 is built. Open from 3c: the hosts' entitlement is proven only at the first release that carries it;
+a pack's own tests are not typechecked, since the
 `pack:<id>/*` modules a test imports have no declarations (Mesen's `test/` is left out of its typecheck), and inside
 RetroPlug's tree a submodule pack's typecheck resolves through the workspace links, so only an out-of-tree run (its own
 CI, the downstream job) holds it to the contracts; Mesen's `nes-capture-mix-drain` split-render drift case flaked once

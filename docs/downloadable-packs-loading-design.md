@@ -20,7 +20,7 @@ and build:
    and notarized, Windows) that tests through `retroplug-cli`. Built ([its design](downloadable-packs-part3-design.md);
    3a the SDK and Mesen building on its own, [3a's plan](downloadable-packs-part3a-plan.md); 3b the tests move, its C++
    tier included, [3b's plan](downloadable-packs-part3b-plan.md); 3c the template, the audio insert and signing,
-   [3c's plan](downloadable-packs-part3c-plan.md)). The Mesen pack's signing is proven once the user adds its secrets.
+   [3c's plan](downloadable-packs-part3c-plan.md)). The Mesen pack is signed and notarized (its CI run 47930591822).
 4. **The index and the installer**: a signed index repo, download, verify and install, `retroplug-cli pack install
    <id>`, the UI's pack browser.
 5. **Resolution**: ROM detection rules in the index, platform dependencies (risa needs `nes`, which Mesen provides),
