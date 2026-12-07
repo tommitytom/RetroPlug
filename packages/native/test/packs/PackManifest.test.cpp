@@ -469,6 +469,15 @@ TEST_CASE("pack.json's inserts member: a role kind's native effect node, held to
             "inserts is set, and halves names no native half: an insert is a node the native half registers");
     refused(insertsManifest(one(R"("node":"rp.in.echo",)" + ports), true),
             "inserts names fx, which protocol.roles places too: a role kind is one node");
+    // A node a protocol half defines, under a kind the protocol does not place; and one a script half defines.
+    const std::string echo = R"("node":"rp.in.echo",)" + ports;
+    refused(insertsManifest(one(echo, "other"), true),
+            "inserts.other names node rp.in.echo, which a script or protocol half defines: an insert is a native node");
+    std::string script = insertsManifest(one(echo));
+    script.pop_back();  // the closing brace
+    script += R"(,"script":{"runtime":"js/r.js","heapBytes":24576,"nodeTypes":["rp.in.echo"]}})";
+    script.replace(script.find(R"("native":"rp-in")"), 16, R"("native":"rp-in","script":"js/s.js")");
+    refused(script, "inserts.fx names node rp.in.echo, which a script or protocol half defines: an insert is a native node");
     refused(insertsManifest(one(R"("input":"in","output":"out")")), R"(inserts.fx has no "node")");
     refused(insertsManifest(one(R"("node":"rp.in.fx","output":"out")")), R"(inserts.fx has no "input")");
     refused(insertsManifest(one(R"("node":"rp.in.fx","input":"in")")), R"(inserts.fx has no "output")");

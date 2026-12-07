@@ -54,7 +54,7 @@ struct InsertSpec {
 };
 
 struct PackManifest {
-    std::string   id;       // a plain id: lowercase letters, digits and '-', starting with a letter
+    std::string   id;        // a plain id: lowercase letters, digits and '-', starting with a letter
     std::string   name;      // what Settings > Packs shows
     std::string   version;   // MAJOR.MINOR.PATCH, the name of its folder under packs/<id>/
     std::uint32_t apiLevel = 0;

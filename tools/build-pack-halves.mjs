@@ -346,7 +346,6 @@ async function buildKindsHalf({ packageDir, outDir, pack, kinds, inputs: allInpu
   return "js/kinds.js";
 }
 
-/** Adds a build's metafile inputs to `into`, keyed by absolute path (esbuild keys them relative to its working dir). */
 const INSERT_KEYS = ["node", "input", "output", "enable", "params"];
 
 /** The package's `retroplug.inserts` as the pack's `inserts` member: closed keys, the three ports of the contract
@@ -378,6 +377,7 @@ function insertsMember(inserts) {
   return out;
 }
 
+/** Adds a build's metafile inputs to `into`, keyed by absolute path (esbuild keys them relative to its working dir). */
 function collectInputs(into, metafile, workingDir) {
   // A stdin entry's key names no file (its sourcefile), and a depfile entry that does not exist fails the build.
   for (const key of Object.keys(metafile.inputs)) {

@@ -46,7 +46,8 @@ struct LoadedPack {
     // (docs/downloadable-packs-m2f-plan.md).
     std::optional<KindsHalf>       kinds;
     std::vector<std::string>       packageIds;  // each package's manifest id, index for index
-    // Each insert's node descriptor as canonical JSON, by role kind (the manifest's inserts, as the trial described them).
+    // Each insert's node descriptor as canonical JSON, by role kind: the trial's, so the layout at default settings (a
+    // node whose adjust_layout moves ports with its settings may differ from it once placed).
     std::map<std::string, std::string> insertDescriptors;
     void*                          library = nullptr;  // never closed
     std::shared_ptr<FileLock>      lock;  // the hold on its version folder: installed, or development in the data root

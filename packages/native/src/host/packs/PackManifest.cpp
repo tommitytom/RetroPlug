@@ -684,7 +684,8 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
             return std::nullopt;
         }
         if (m.nativeHalf().empty()) {
-            refuse(why, "inserts is set, and halves names no native half: an insert is a node the native half registers");
+            refuse(why,
+                   "inserts is set, and halves names no native half: an insert is a node the native half registers");
             return std::nullopt;
         }
         for (const auto& [kind, generic] : *ins) {
@@ -694,7 +695,8 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
                 return std::nullopt;
             }
             if (m.protocol && m.protocol->roles.count(kind) > 0) {
-                refuse(why, "inserts names " + echoed(kind) + ", which protocol.roles places too: a role kind is one node");
+                refuse(why, "inserts names " + echoed(kind) +
+                                ", which protocol.roles places too: a role kind is one node");
                 return std::nullopt;
             }
             const auto item = rfl::from_generic<RawInsert>(generic);
@@ -726,8 +728,8 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
                                  m.script->nodeTypes.end()) ||
                 (m.protocol && std::find(m.protocol->nodeTypes.begin(), m.protocol->nodeTypes.end(), node) !=
                                    m.protocol->nodeTypes.end())) {
-                refuse(why, at + " names node " + echoed(node) + ", which a script or protocol half defines: an insert " +
-                                "is a native node");
+                refuse(why, at + " names node " + echoed(node) +
+                                ", which a script or protocol half defines: an insert is a native node");
                 return std::nullopt;
             }
             InsertSpec spec{node, *item->input, *item->output, item->enable.value_or(""), {}};

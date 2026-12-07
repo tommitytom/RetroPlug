@@ -155,6 +155,13 @@ function(retroplug_pack_module target)
     file(MAKE_DIRECTORY "${_dir}" "${_work}")
     file(WRITE "${_work}/${target}.pack.json" "${_json}\n")
     if(NOT M_TS_HALVES)
+        # Inserts are declared in a package.json and stamped by the halves tool; a template copied as-is would carry
+        # one nothing checks or replaces, and a native-only pack's would be dropped without a word.
+        string(JSON _inserts_type ERROR_VARIABLE _inserts_err TYPE "${_json}" inserts)
+        if(_inserts_err STREQUAL "NOTFOUND")
+            message(FATAL_ERROR "retroplug_pack_module(${target}): ${M_MANIFEST} has an `inserts` member, and the "
+                                "pack has no TS_HALVES: declare retroplug.inserts in a package.json it builds from")
+        endif()
         file(COPY_FILE "${_work}/${target}.pack.json" "${_dir}/pack.json" ONLY_IF_DIFFERENT)
     endif()
     # The pack's licence, beside its manifest: an archive is the folder whole (cmake/pack-archive.cmake), so it travels
