@@ -16,6 +16,7 @@ declare const tjs: {
   readFile(path: string): Promise<Uint8Array>;
   writeFile(path: string, data: string | Uint8Array): Promise<void>;
   chmod(path: string, mode: number): Promise<void>;
+  remove(path: string, options?: { recursive?: boolean }): Promise<void>;
 };
 
 export type PackArgs =
@@ -134,6 +135,18 @@ async function templateDir(): Promise<string> {
   return dir;
 }
 
+/** A file's bytes with the placeholders filled: the original bytes when it is not UTF-8 text or names no placeholder. */
+function rewritten(bytes: Uint8Array, id: string): Uint8Array | string {
+  if (bytes.includes(0)) return bytes;
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    return bytes;
+  }
+  return text.includes("__ID") ? fillPlaceholders(text, id) : bytes;
+}
+
 async function copyTemplate(from: string, to: string, id: string): Promise<string[]> {
   const scripts: string[] = [];
   await tjs.makeDir(to, { recursive: true });
@@ -147,9 +160,13 @@ async function copyTemplate(from: string, to: string, id: string): Promise<strin
       for (const s of await copyTemplate(`${from}/${e.name}`, target, id)) scripts.push(s);
       continue;
     }
-    const bytes = await tjs.readFile(`${from}/${e.name}`);
-    const text = !bytes.includes(0);
-    await tjs.writeFile(target, text ? fillPlaceholders(new TextDecoder().decode(bytes), id) : bytes);
+    const source = `${from}/${e.name}`;
+    try {
+      const bytes = await tjs.readFile(source);
+      await tjs.writeFile(target, rewritten(bytes, id));
+    } catch (err) {
+      throw new Error(`pack new: copying ${source}: ${err instanceof Error ? err.message : String(err)}`);
+    }
     if (/\/tools\/[^/]+\.sh$/.test(target)) scripts.push(target);
   }
   return scripts;
@@ -159,7 +176,12 @@ async function copyTemplate(from: string, to: string, id: string): Promise<strin
 async function sdkInfo(): Promise<{ commit: string; dirty: boolean } | undefined> {
   const file = `${dirOf(tjs.exePath)}/../retroplug-sdk.json`;
   if (!(await exists(file))) return undefined;
-  const j = JSON.parse(new TextDecoder().decode(await tjs.readFile(file))) as { commit?: unknown; dirty?: unknown };
+  let j: { commit?: unknown; dirty?: unknown };
+  try {
+    j = JSON.parse(new TextDecoder().decode(await tjs.readFile(file)));
+  } catch (err) {
+    throw new Error(`pack new: ${file} is not readable JSON: ${err instanceof Error ? err.message : String(err)}`);
+  }
   if (typeof j.commit !== "string" || j.commit === "") throw new Error(`pack new: ${file} names no commit`);
   return { commit: j.commit, dirty: j.dirty === true };
 }
@@ -169,8 +191,14 @@ async function scaffold(id: string, dir: string): Promise<string[]> {
   await requireEmpty(dir);
   const from = await templateDir();
   const sdk = await sdkInfo();
-  const scripts = await copyTemplate(from, dir, id);
-  for (const s of scripts) await tjs.chmod(s, 0o755);
+  const created = !(await exists(dir));
+  try {
+    const scripts = await copyTemplate(from, dir, id);
+    for (const s of scripts) await tjs.chmod(s, 0o755);
+  } catch (err) {
+    if (created) await tjs.remove(dir, { recursive: true }).catch(() => undefined);
+    throw err;
+  }
   const out = [`${id} created in ${dir}`];
   if (sdk !== undefined) {
     const json = JSON.stringify({ repo: "tommitytom/RetroPlug", commit: sdk.commit }, null, 2);
@@ -205,7 +233,7 @@ const HELP = [
 
 export const packTool: CliTool = {
   name: "pack",
-  summary: "install, list and remove packs (.rppack archives)",
+  summary: "install, list, remove and scaffold packs (.rppack archives)",
   help: HELP,
   run: async (_session, args) => {
     const parsed = parsePackArgs(args);

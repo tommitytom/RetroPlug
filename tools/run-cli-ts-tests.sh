@@ -1111,6 +1111,17 @@ contains "pack new: ...naming the id" "$NEWD/badid.err" "the id Bad_Id"
 RP_TEMPLATE_DIR="$NEWD/nowhere" "$CLI" pack new my-pack "$NEWD/none" >/dev/null 2>"$NEWD/notpl.err"
 check "pack new: a missing template exits 1" 1 $?
 contains "pack new: ...saying to use the SDK's CLI" "$NEWD/notpl.err" "use the CLI of a RetroPlug SDK"
+# A template file that cannot be read: the scaffold fails naming it and leaves no target folder (root reads anyway).
+if [ "$(id -u)" != 0 ]; then
+	cp -R "$REPO/build/templates/pack" "$NEWD/badtpl"
+	chmod 000 "$NEWD/badtpl/LICENSE"
+	RP_TEMPLATE_DIR="$NEWD/badtpl" "$CLI" pack new my-pack "$NEWD/failed" >/dev/null 2>"$NEWD/failed.err"
+	check "pack new: an unreadable template file exits 1" 1 $?
+	contains "pack new: ...the error names the file" "$NEWD/failed.err" "badtpl/LICENSE"
+	[ ! -e "$NEWD/failed" ] && echo "ok   - pack new: ...and the target folder is gone" ||
+		{ echo "FAIL - pack new: a failed scaffold left $NEWD/failed"; fails=$((fails + 1)); }
+	chmod 644 "$NEWD/badtpl/LICENSE"
+fi
 # A fake SDK layout: a copy of the CLI in <sdk>/bin, the template in <sdk>/templates/pack and a retroplug-sdk.json,
 # which pins sdk.json. (A copy, not a symlink: the CLI finds its SDK from its own exe path.)
 FSDK="$NEWD/sdk"

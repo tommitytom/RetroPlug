@@ -61,7 +61,7 @@
   },
   {
     "name": "pack",
-    "summary": "install, list and remove packs (.rppack archives)",
+    "summary": "install, list, remove and scaffold packs (.rppack archives)",
     "help": "usage: retroplug-cli pack install <file.rppack>\n       retroplug-cli pack list [--json]\n       retroplug-cli pack remove <id>\n       retroplug-cli pack new <id> [dir]\n\n  install  check a .rppack whole, unpack it into the packs folder and load it now; a pack this process\n           has loaded already takes the new version at the next launch. The same version again is\n           refused: a fix ships as a new version.\n  list     every pack: its version, where it came from (installed, or a development folder from\n           --pack or RETROPLUG_PACK_PATH), whether it loaded or why not, and what the next launch changes\n  remove   remove an installed pack at the next launch\n  new      scaffold a pack repo from the SDK's template into <dir> (default ./<id>), which must be absent or\n           empty. <id> is a-z, 0-9 and -, 2 to 31 characters, starting with a letter. The template is\n           RP_TEMPLATE_DIR when set, else the SDK's templates/pack beside bin/.\n\n  The packs folder is RETROPLUG_PACKS_DIR when set. --pack <dir> before the command loads a development\n  pack folder for this run."
   },
   {
