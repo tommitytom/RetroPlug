@@ -56,6 +56,8 @@ export interface PackRow {
   readonly pending?: string;
   /** Removed at the next launch. */
   readonly remove?: boolean;
+  /** A newer version the cached index offers (`pack list` only; never fetched for it). */
+  readonly update?: string;
 }
 
 /** A native refusal that names a folder. */

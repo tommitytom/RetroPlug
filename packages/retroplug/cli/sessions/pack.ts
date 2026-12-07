@@ -5,11 +5,19 @@
 import type { CliTool } from "../tools";
 import { installPack, removePack, type InstallPackResult } from "../../src/packs/installPack";
 import { packListing, type PackListing, type PackRow } from "../../src/packs/packListing";
+import { keepAlive, onInterrupt } from "../session";
+import { fetchIndex, readCachedIndex } from "../../src/packs/index/fetchIndex";
+import { chooseVersion, updatesFor } from "../../src/packs/index/chooseVersion";
+import { downloadPack } from "../../src/packs/index/downloadPack";
+import { packHostInfo } from "../../src/packs/index/packHostInfo";
+import { comparePackVersions, isIndexPackId, isPackVersion } from "../../src/packs/index/packVersion";
+import type { PackIndex } from "../../src/packs/index/indexFormat";
 
 /** The txiki filesystem calls `pack new` uses. */
 declare const tjs: {
   readonly env: Record<string, string | undefined>;
   readonly exePath: string;
+  exit(code: number): void;
   stat(path: string): Promise<{ isDirectory: boolean }>;
   readDir(path: string): Promise<AsyncIterable<{ name: string; isDirectory: boolean }> & { close(): Promise<void> }>;
   makeDir(path: string, options?: { recursive?: boolean }): Promise<void>;
@@ -20,12 +28,18 @@ declare const tjs: {
 };
 
 export type PackArgs =
-  | { readonly verb: "install"; readonly file: string }
+  | { readonly verb: "install"; readonly arg: string }
+  | { readonly verb: "search"; readonly text: string }
+  | { readonly verb: "update"; readonly id?: string }
   | { readonly verb: "list"; readonly json: boolean }
   | { readonly verb: "remove"; readonly id: string }
   | { readonly verb: "new"; readonly id: string; readonly dir: string };
 
-const USAGE = "pack: expected install <file.rppack>, list [--json], remove <id> or new <id> [dir]";
+const USAGE =
+  "pack: expected install <file.rppack|id[@version]>, search [text], update [id], list [--json], " +
+  "remove <id> or new <id> [dir]";
+
+const INSTALL_USAGE = "pack install: expected a .rppack file or a pack id (<id> or <id>@<version>)";
 
 const ID_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
 
@@ -42,8 +56,13 @@ export function parsePackArgs(args: readonly string[]): PackArgs {
     return { verb, id, dir: rest[1] ?? `./${id}` };
   }
   if (verb === "install") {
-    if (rest.length !== 1) throw new Error("pack install: expected one .rppack file");
-    return { verb, file: rest[0] };
+    if (rest.length !== 1) throw new Error(INSTALL_USAGE);
+    return { verb, arg: rest[0] };
+  }
+  if (verb === "search") return { verb, text: rest.join(" ") };
+  if (verb === "update") {
+    if (rest.length > 1) throw new Error("pack update: expected at most one pack id");
+    return rest.length === 1 ? { verb, id: rest[0] } : { verb };
   }
   if (verb === "remove") {
     if (rest.length !== 1) throw new Error("pack remove: expected one pack id");
@@ -54,6 +73,21 @@ export function parsePackArgs(args: readonly string[]): PackArgs {
     return { verb, json: rest.includes("--json") };
   }
   throw new Error(`pack: unknown verb ${verb}`);
+}
+
+/** What `pack install`'s argument names: a file (it exists, has a path separator or ends .rppack), or an index id with
+ *  an optional version. Pure: `exists` is the caller's file check. */
+export function installTarget(
+  arg: string,
+  exists: boolean,
+): { file: string } | { id: string; version?: string } | { usage: string } {
+  if (exists || arg.includes("/") || arg.includes("\\") || arg.endsWith(".rppack")) return { file: arg };
+  const at = arg.indexOf("@");
+  const id = at < 0 ? arg : arg.slice(0, at);
+  if (!isIndexPackId(id)) return { usage: INSTALL_USAGE };
+  if (at < 0) return { id };
+  const version = arg.slice(at + 1);
+  return isPackVersion(version) ? { id, version } : { usage: INSTALL_USAGE };
 }
 
 /** An install's lines, for an install that was not refused. A refused load is the caller's error. */
@@ -70,6 +104,7 @@ const noteOf = (row: PackRow): string => {
   if (row.installed && !row.overridesInstalled) notes.push(`installed ${row.installed} waits behind it`);
   if (row.pending) notes.push(`${row.pending} at the next launch`);
   if (row.remove) notes.push("removed at the next launch");
+  if (row.update) notes.push(`update available: ${row.update}`);
   return notes.join("; ");
 };
 
@@ -89,6 +124,41 @@ export function formatListing(listing: PackListing): string {
   }
   if (listing.state !== undefined) lines.push(`warning: ${listing.state}`);
   return lines.join("\n");
+}
+
+export interface SearchRow {
+  readonly id: string;
+  readonly version?: string;
+  readonly license: string;
+  readonly source: string;
+  readonly note: string;
+}
+
+/** Control characters become spaces: an index is signed, but not trusted to keep escapes out of a terminal. */
+const plain = (s: string): string => s.replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
+
+/** Search results as columns: id, version, licence, source, then the note. */
+export function formatSearch(rows: readonly SearchRow[]): string {
+  if (rows.length === 0) return "no packs match";
+  const cells = rows.map((r) => [r.id, r.version ?? "-", r.license, r.source, r.note].map(plain));
+  const widths = [0, 1, 2, 3].map((c) => Math.max(...cells.map((row) => row[c].length)));
+  return cells
+    .map((row) => row.map((cell, c) => (c < 4 ? cell.padEnd(widths[c]) : cell)).join("  ").trimEnd())
+    .join("\n");
+}
+
+/** The installed packs and the version each counts at: the newer of the active and the pending one, a development
+ *  row standing for the installed version behind it. Rows marked for removal are left out. */
+function installedVersions(rows: readonly PackRow[]): { id: string; version: string }[] {
+  const out: { id: string; version: string }[] = [];
+  for (const r of rows) {
+    if (r.remove) continue;
+    const active = r.origin === "installed" ? r.version : r.installed;
+    if (active === undefined) continue;
+    const newer = r.pending !== undefined && comparePackVersions(r.pending, active) > 0 ? r.pending : active;
+    out.push({ id: r.id, version: newer });
+  }
+  return out;
 }
 
 /** The template's placeholders: `__ID_C__` (the C identifier form of the id) and `__ID__`. */
@@ -212,16 +282,24 @@ async function scaffold(id: string, dir: string): Promise<string[]> {
 }
 
 const HELP = [
-  "usage: retroplug-cli pack install <file.rppack>",
+  "usage: retroplug-cli pack install <file.rppack|id[@version]>",
+  "       retroplug-cli pack search [text]",
+  "       retroplug-cli pack update [id]",
   "       retroplug-cli pack list [--json]",
   "       retroplug-cli pack remove <id>",
   "       retroplug-cli pack new <id> [dir]",
   "",
   "  install  check a .rppack whole, unpack it into the packs folder and load it now; a pack this process",
   "           has loaded already takes the new version at the next launch. The same version again is",
-  "           refused: a fix ships as a new version.",
+  "           refused: a fix ships as a new version. A pack id (optionally id@version) downloads it from the",
+  "           pack index first, checks the signature and the archive's hash, then installs it the same way.",
+  "  search   the packs the index offers whose id, name or description contains the text (all when empty),",
+  "           with the version this RetroPlug would install, the licence and the source",
+  "  update   install the newer version of every installed pack the index has one for (or of <id>); it",
+  "           takes effect at the next launch when the pack is loaded now",
   "  list     every pack: its version, where it came from (installed, or a development folder from",
-  "           --pack or RETROPLUG_PACK_PATH), whether it loaded or why not, and what the next launch changes",
+  "           --pack or RETROPLUG_PACK_PATH), whether it loaded or why not, and what the next launch changes;",
+  "           an update the last fetched index offers is marked",
   "  remove   remove an installed pack at the next launch",
   "  new      scaffold a pack repo from the SDK's template into <dir> (default ./<id>), which must be absent or",
   "           empty. <id> is a-z, 0-9 and -, 2 to 31 characters, starting with a letter. The template is",
@@ -229,11 +307,94 @@ const HELP = [
   "",
   "  The packs folder is RETROPLUG_PACKS_DIR when set. --pack <dir> before the command loads a development",
   "  pack folder for this run.",
+  "  The index is RETROPLUG_PACK_INDEX (a URL or a file path) when set, else the published one; it is",
+  "  trusted only when signed by RETROPLUG_PACK_INDEX_KEY (a base64 public key) or a key built in. The index is",
+  "  fetched only by search, install <id> and update; list reads the copy the last of them cached.",
 ].join("\n");
+
+/** Run `body` as a network verb: the CLI stays alive for it, a Ctrl-C cancels its download and exits 130, and the
+ *  process ends with the code it returns. */
+async function networked(body: (signal: AbortSignal) => Promise<number>): Promise<void> {
+  keepAlive();
+  const abort = new AbortController();
+  onInterrupt(() => {
+    abort.abort();
+    tjs.exit(130);
+  });
+  tjs.exit(await body(abort.signal));
+}
+
+/** Print an install's result as `pack install` does; the refusals throw. */
+function reportInstall(r: Awaited<ReturnType<typeof downloadPack>>, verb: string): void {
+  if ("refused" in r) throw new Error(`${verb}: ${r.refused}`);
+  if (r.takesEffect === "now" && "refused" in r.load) {
+    console.log(`${r.id} ${r.version} installed`);
+    throw new Error(`${verb}: ${r.id} ${r.version} is installed, and did not load: ${r.load.refused}`);
+  }
+  for (const line of installLines(r)) console.log(line);
+}
+
+async function search(text: string): Promise<number> {
+  const fetched = await fetchIndex();
+  if ("refused" in fetched) throw new Error(`pack search: ${fetched.refused}`);
+  if (fetched.offline !== undefined) console.error(`using the cached index (${fetched.offline})`);
+  const platform = packHostInfo()?.platform ?? "";
+  const want = text.toLowerCase();
+  const rows: SearchRow[] = [];
+  for (const e of fetched.index.packs) {
+    if (!`${e.id}\n${e.name}\n${e.description}`.toLowerCase().includes(want)) continue;
+    const chosen = chooseVersion(e, undefined, platform);
+    rows.push("refused" in chosen
+      ? { id: e.id, license: e.license, source: e.source, note: chosen.refused }
+      : { id: e.id, version: chosen.version, license: e.license, source: e.source, note: e.name });
+  }
+  console.log(formatSearch(rows));
+  return 0;
+}
+
+async function update(id: string | undefined, signal: AbortSignal): Promise<number> {
+  const have = installedVersions(packListing().rows);
+  if (id !== undefined && !have.some((h) => h.id === id)) throw new Error(`pack update: ${id} is not installed`);
+  const fetched = await fetchIndex();
+  if ("refused" in fetched) throw new Error(`pack update: ${fetched.refused}`);
+  if (fetched.offline !== undefined) console.error(`using the cached index (${fetched.offline})`);
+  const index: PackIndex = fetched.index;
+  const mine = id === undefined ? have : have.filter((h) => h.id === id);
+  const updates = updatesFor(index, mine, packHostInfo()?.platform ?? "");
+  if (updates.size === 0) {
+    console.log("every installed pack is up to date");
+    return 0;
+  }
+  let code = 0;
+  for (const [pack, newest] of updates) {
+    console.error(`downloading ${pack} ${newest}...`);
+    const r = await downloadPack(pack, newest, { index, signal });
+    if ("refused" in r) {
+      console.error(`pack update: ${pack}: ${r.refused}`);
+      code = 1;
+      continue;
+    }
+    try {
+      reportInstall(r, "pack update");
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : String(err));
+      code = 1;
+    }
+  }
+  return code;
+}
+
+/** `pack list`'s rows with the cached index's updates marked; the index is read, never fetched. */
+async function markedRows(rows: readonly PackRow[]): Promise<readonly PackRow[]> {
+  const cached = await readCachedIndex();
+  if (cached === undefined) return rows;
+  const updates = updatesFor(cached, installedVersions(rows), packHostInfo()?.platform ?? "");
+  return rows.map((r) => (updates.has(r.id) ? { ...r, update: updates.get(r.id) } : r));
+}
 
 export const packTool: CliTool = {
   name: "pack",
-  summary: "install, list, remove and scaffold packs (.rppack archives)",
+  summary: "install, search, update, list, remove and scaffold packs (.rppack archives)",
   help: HELP,
   run: async (_session, args) => {
     const parsed = parsePackArgs(args);
@@ -243,7 +404,8 @@ export const packTool: CliTool = {
     }
     if (parsed.verb === "list") {
       const listing = packListing();
-      console.log(parsed.json ? JSON.stringify(listing.rows, null, 2) : formatListing(listing));
+      const marked = { ...listing, rows: await markedRows(listing.rows) };
+      console.log(parsed.json ? JSON.stringify(marked.rows, null, 2) : formatListing(marked));
       if (listing.state !== undefined && parsed.json) console.error(`warning: ${listing.state}`);
       return;
     }
@@ -253,12 +415,18 @@ export const packTool: CliTool = {
       console.log(`${r.removed} is removed at the next launch`);
       return;
     }
-    const r = await installPack(parsed.file);
-    if ("refused" in r) throw new Error(`pack install: ${r.refused}`);
-    if (r.takesEffect === "now" && "refused" in r.load) {
-      console.log(`${r.id} ${r.version} installed`);
-      throw new Error(`pack install: ${r.id} ${r.version} is installed, and did not load: ${r.load.refused}`);
+    if (parsed.verb === "search") return networked(() => search(parsed.text));
+    if (parsed.verb === "update") return networked((signal) => update(parsed.id, signal));
+    const target = installTarget(parsed.arg, await exists(parsed.arg));
+    if ("usage" in target) throw new Error(target.usage);
+    if ("file" in target) {
+      reportInstall(await installPack(target.file), "pack install");
+      return;
     }
-    for (const line of installLines(r)) console.log(line);
+    return networked(async (signal) => {
+      console.error(`downloading ${target.id}...`);
+      reportInstall(await downloadPack(target.id, target.version, { signal }), "pack install");
+      return 0;
+    });
   },
 };
