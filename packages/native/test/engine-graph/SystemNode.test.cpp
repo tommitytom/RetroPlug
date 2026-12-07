@@ -1857,8 +1857,8 @@ TEST_CASE("a warmed core's whole block allocates and frees nothing, emulation in
         // read itself is between blocks, outside every window.
         //
         // A Game Boy holds the core's periodic capture too: it writes into the scratch the core sized at its first
-        // block, and at 1024 frames the core's captures land at counted indices 16 and 40, inside the window. Host input
-        // is the sections above's subject, so this one stages none.
+        // block, and at 1024 frames the core's captures land at counted indices 16 and 40, inside the window. Host
+        // input is the sections above's subject, so this one stages none.
         Engine e(kRate);
         rp::host::test::Roms roms;
         auto systems = std::vector<rp::host::test::DocSystem>{{1, rp::host::test::kGbType}};
@@ -2304,7 +2304,8 @@ TEST_CASE("a node sizes its core's block buffers to the plan it was built by, no
     // The plan's maximum reaches the core in its build request, so activation sizes the ring and the per-block
     // scratches to it: a DAW that runs 64-frame blocks does not keep the memory an 8192-frame plan would need until a
     // host grows its block. A core built outside a plan (the direct twins the rest of this file builds) keeps the
-    // console's default.
+    // console's default, which is the engine's own default plan: a core and a host that both fall back agree.
+    STATIC_REQUIRE(SystemBase::kDefaultBlockFrames == Engine::kDefaultMaxBlockFrames);
     SECTION("Game Boy, at a 64-frame plan") {
         NodeRig rig(kRate, 64);
         REQUIRE(rig.set(R"({"nodes":[{"id":"gb","type":"rp.sameboy.gb","settings":{)" +

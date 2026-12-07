@@ -508,6 +508,9 @@ FileResult planAll(const char* path, bool driven, bool part6) {
 
 }  // namespace
 
+// The rows on RetroPlug's consoles run in the engine-graph binary only; the part 6 binary (RP_TEST_MESEN_ROWS=1) runs
+// the Mesen rows alone.
+#if !RP_TEST_MESEN_ROWS
 TEST_CASE("every document buildGraph's goldens hold plans on the engine: the rows on RetroPlug's consoles",
           "[engine-graph][goldens]") {
     const FileResult goldens = planAll(RP_BUILD_GRAPH_GOLDENS_PATH, false, false);
@@ -528,7 +531,7 @@ TEST_CASE("every document buildGraph's role goldens hold plans on the engine and
     CHECK(roles.carts == 0);
 }
 
-#if RP_TEST_MESEN_ROWS
+#else
 TEST_CASE("every document buildGraph's goldens hold plans on the engine: the part 6 rows, on Mesen",
           "[engine-graph][goldens]") {
     const FileResult goldens = planAll(RP_BUILD_GRAPH_GOLDENS_PATH, false, true);
