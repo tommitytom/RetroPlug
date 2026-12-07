@@ -90,11 +90,25 @@ test("a split that fell back places the insert; a valid split and perChannel do 
   expect(wired(fell, "sys-1/ring.out", "split-1.in")).toBe(true);
   // One system with room: the split reads the streams.
   const valid = build([nes(1, [ring()])], "channelSplit", multi(16));
-  expect(ids(valid).some((id) => id.startsWith("stem-") || id.startsWith("sys-1"))).toBe(true);
+  expect(valid.wires.some((w) => w.from.startsWith("sys-1.") && w.from !== "sys-1.mix" && /^(out|lane-)/.test(w.to))).toBe(
+    true,
+  );
+  expect(ids(valid).includes("split-1")).toBe(false);
+  expect(valid.wires.some((w) => w.from === "sys-1.mix")).toBe(false);
   expect(ids(valid).includes("sys-1/ring")).toBe(false);
   expect(valid.wires.some((w) => w.to.startsWith("sys-1/ring"))).toBe(false);
   const perChannel = build([nes(1, [ring()])], "stereo", { kind: "perChannel" });
   expect(ids(perChannel).includes("sys-1/ring")).toBe(false);
+  expect(perChannel.wires.some((w) => w.to.startsWith("sys-1/ring"))).toBe(false);
+});
+
+test("a split with no room, or a pin split on a console without pins, falls back and places the insert", () => {
+  const noRoom = build([nes(1, [ring()])], "channelSplit", multi(2));
+  expect(wired(noRoom, "sys-1.mix", "sys-1/ring.in")).toBe(true);
+  expect(wired(noRoom, "sys-1/ring.out", "split-1.in")).toBe(true);
+  const noPins = build([gb(1, [ring()])], "pinSplit", multi(2));
+  expect(wired(noPins, "sys-1.mix", "sys-1/ring.in")).toBe(true);
+  expect(wired(noPins, "sys-1/ring.out", "split-1.in")).toBe(true);
 });
 
 test("a linked pair each gets its own insert, wired in sum order", () => {
@@ -103,6 +117,10 @@ test("a linked pair each gets its own insert, wired in sum order", () => {
   expect(wired(d, "sys-2.mix", "sys-2/ring.in")).toBe(true);
   expect(wired(d, "sys-1/ring.out", "split-1.in")).toBe(true);
   expect(wired(d, "sys-2/ring.out", "split-2.in")).toBe(true);
+  expect(wired(d, "sys-1.link", "sys-2.link")).toBe(true);
+  // Sum order: the first system's half is the first input of the lane's adder.
+  expect(wired(d, "split-1.out1", "lane-0.in1")).toBe(true);
+  expect(wired(d, "split-2.out1", "lane-0.in2")).toBe(true);
 });
 
 test("a system without inserts builds the same document as one with an empty list", () => {

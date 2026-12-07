@@ -350,14 +350,14 @@ export function exportModeOf(type: SystemNodeType, config: Readonly<Record<strin
   return index > 0 ? index : 0;
 }
 
-/** A system's node: its system id, the resources its core boots from, its ROM's name, its construct-time fields, its
- *  knobs and, on a Game Boy, `capture`. */
 /** The endpoint that carries a system's mix onward: the last insert's output, else the system's own `mix`. */
 function mixOf(system: GraphSystem): string {
   const last = system.inserts?.length ? system.inserts[system.inserts.length - 1] : undefined;
   return last ? `${protocolId(system.id, last.kind)}.${last.output}` : `${systemNodeId(system.id)}.mix`;
 }
 
+/** A system's node: its system id, the resources its core boots from, its ROM's name, its construct-time fields, its
+ *  knobs and, on a Game Boy, `capture`. */
 function systemNode(system: GraphSystem, capture: SerialOutCaptureMode | null): NodeDoc {
   const knobs = systemKnobs(system);
   const settings: Record<string, unknown> = {
@@ -599,7 +599,12 @@ export function buildGraph(
       let from = `${systemNodeId(s.id)}.mix`;
       for (const ins of s.inserts ?? []) {
         const id = protocolId(s.id, ins.kind);
-        nodes.push({ id, type: ins.node, settings: { ...ins.settings }, params: { ...ins.params } });
+        nodes.push({
+          id,
+          type: ins.node,
+          settings: { ...ins.settings },
+          ...(Object.keys(ins.params).length > 0 ? { params: { ...ins.params } } : {}),
+        });
         wire(from, `${id}.${ins.input}`);
         from = `${id}.${ins.output}`;
       }

@@ -23,7 +23,14 @@
 // N8 cart's node. Every document must plan, and its blocks fault no node, throw in no script node and drop no message.
 import { test, expect } from "@retroplug/testing";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
-import { buildGraph, type GraphInsert, type GraphModel, type GraphSystem, type HostShape, type TapArm } from "../../src/graph/buildGraph";
+import {
+  buildGraph,
+  type GraphInsert,
+  type GraphModel,
+  type GraphSystem,
+  type HostShape,
+  type TapArm,
+} from "../../src/graph/buildGraph";
 import type { SystemNodeType } from "../../src/platform";
 import { outNodeOf, protocolPipeline } from "../../src/graph/protocolNodes";
 import type { GraphController } from "@retroplug/launchpad/placer";
