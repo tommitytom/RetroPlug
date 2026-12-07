@@ -172,7 +172,11 @@ const std::map<std::string, std::set<std::string>>& systemSettingsFields() {
                 REQUIRE(descriptor);
                 const auto object = descriptor->to_object();
                 const auto id = object->get("id")->to_string();
-                const auto defs = object->get("settings")->to_object()->get("$defs")->to_object();
+                // A node with no settings (an audio node beside a package's systems) has no $defs: it reads no field.
+                const auto settingsSchema = object->get("settings").and_then(
+                    [](const rfl::Generic& g) { return g.to_object(); });
+                if (!settingsSchema || !settingsSchema->get("$defs")) continue;
+                const auto defs = settingsSchema->get("$defs")->to_object();
                 REQUIRE(defs);
                 std::optional<rfl::Generic> settingsDef;
                 for (const auto& [name, def] : *defs)

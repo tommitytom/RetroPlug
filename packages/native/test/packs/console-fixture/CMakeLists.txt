@@ -6,7 +6,8 @@
 #                    consoles and a protocol half (ts/)
 #   consolefix-cart  a TS-only pack that requires the "fixture" platform, which loads live after consolefix (cart/)
 retroplug_package_library(retroplug-consolefix-nodes ${CMAKE_CURRENT_SOURCE_DIR}/ConsoleFixture.cpp
-                          ${CMAKE_CURRENT_SOURCE_DIR}/ConsoleFixtureDebug.cpp)
+                          ${CMAKE_CURRENT_SOURCE_DIR}/ConsoleFixtureDebug.cpp
+                          ${CMAKE_CURRENT_SOURCE_DIR}/FixtureRing.cpp)
 target_link_libraries(retroplug-consolefix-nodes PUBLIC retroplug-system)
 target_include_directories(retroplug-consolefix-nodes PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 retroplug_pack_module(retroplug-consolefix-pack
@@ -37,4 +38,5 @@ retroplug_add_test_binary(
     SOURCES test/ConsoleFixture.test.cpp
     LIBS    retroplug-consolefix-nodes
             retroplug-testing-allocator
+            retroplug-testing-node-rig
     DEFS    RP_CONSOLEFIX_ROMS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/roms")

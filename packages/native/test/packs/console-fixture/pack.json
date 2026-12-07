@@ -10,7 +10,7 @@
   },
   "provides": {
     "platforms": ["fixture"],
-    "nodeTypes": ["rp.consolefix.tone", "rp.consolefix.midi"],
+    "nodeTypes": ["rp.consolefix.tone", "rp.consolefix.midi", "rp.consolefix.ring"],
     "roles": ["consolefix", "consolefix-midi"]
   },
   "halves": {

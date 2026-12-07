@@ -14,6 +14,7 @@
 #include <string>
 #include <utility>
 
+#include "FixtureRing.hpp"
 #include "graph/node.hpp"
 #include "system/SystemNode.hpp"
 
@@ -510,7 +511,7 @@ struct ToneNode : SystemNode<ToneNode, cf::ToneSystem, ToneSettings> {
 // No declaration of this leaves the translation unit: the package's only public name is the `extern "C"` entry its
 // manifest names.
 const rp_package* consolefixPackage() {
-    static const rp_node_type* const kTypes[] = {rp::node_type<ToneNode>()};
+    static const rp_node_type* const kTypes[] = {rp::node_type<ToneNode>(), ringNodeType()};
     static const rp_package kPackage{RP_ABI_VERSION, R"({"id":"rp.consolefix","version":"1.0.0"})",
                                      static_cast<std::uint32_t>(std::size(kTypes)), kTypes};
     return &kPackage;

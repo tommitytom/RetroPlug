@@ -16,6 +16,7 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <numbers>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -23,6 +24,7 @@
 
 #include "ConsoleFixture.hpp"
 #include "graph/CountingAllocator.hpp"
+#include "testing/NodeRig.hpp"
 
 namespace {
 
@@ -948,4 +950,94 @@ TEST_CASE("a full echo stays closed to a small run in a later block until it is 
     b.core->pushCoreBytes(0, small.data(), small.size(), true);
     render(*b.core, 2, 64);
     CHECK(b.core->drainCoreBytes() == std::vector<std::uint8_t>(small.begin(), small.end()));
+}
+
+// ---- rp.consolefix.ring --------------------------------------------------------------------------------------------
+
+extern "C" const rp_package* rp_consolefix_package(void);
+
+namespace {
+
+// A constant on both channels, standing in for whatever feeds the ring.
+struct RingSourceSettings {
+    float level = 0.5f;
+};
+
+struct RingSource {
+    static constexpr const char* id = "rp.consolefix-test.const";
+    using Settings = RingSourceSettings;
+    struct { rp::audio_out<rp::stereo> out; } outputs;
+
+    float level = 0.5f;
+    void on_settings(const Settings& s) noexcept { level = s.level; }
+    void process(const rp::Block& b) noexcept {
+        for (std::uint32_t c = 0; c < outputs.out.channel_count; ++c)
+            for (std::uint32_t i = 0; i < b.frames(); ++i) outputs.out[c][i] = level;
+    }
+};
+
+const rp_package* ringTestPackage() {
+    static const rp_node_type* const kTypes[] = {rp::node_type<RingSource>()};
+    static const rp_package kPackage{RP_ABI_VERSION, R"({"id":"rp.consolefix-test"})",
+                                     static_cast<std::uint32_t>(std::size(kTypes)), kTypes};
+    return &kPackage;
+}
+
+// A rig placing source -> ring -> the host's stereo output, with the ring's frequency at its default.
+struct RingRig {
+    rp::testing::NodeRig rig{kRate, 512, {rp_consolefix_package(), ringTestPackage()}};
+    std::array<std::vector<float>, 2> lanes{std::vector<float>(512), std::vector<float>(512)};
+    std::array<float*, 2> ptrs{lanes[0].data(), lanes[1].data()};
+    rp_transport transport{kRate, 120.0, 0.0, 0};
+
+    explicit RingRig(float level) {
+        const auto result =
+            rig.set(R"({"nodes":[{"id":"src","type":"rp.consolefix-test.const","settings":{"level":)" +
+                    std::to_string(level) +
+                    R"(}},{"id":"ring","type":"rp.consolefix.ring"},)"
+                    R"({"id":"out","type":"rp.host.audio-out","settings":{"buses":[2]}}],"wires":[)"
+                    R"({"from":"src.out","to":"ring.in"},{"from":"ring.out","to":"out.out.1-2"}]})");
+        std::string why;
+        for (const auto& e : result.errors) why += e.nodeId + "." + e.port + " " + e.code + ": " + e.message + "; ";
+        INFO(why);
+        REQUIRE(result.ok);
+    }
+
+    // The next `frames` samples of both channels.
+    std::array<std::vector<float>, 2> block(std::uint32_t frames) {
+        rig.host->processBlock(frames, transport, ptrs.data(), 2);
+        return {std::vector<float>(lanes[0].begin(), lanes[0].begin() + frames),
+                std::vector<float>(lanes[1].begin(), lanes[1].begin() + frames)};
+    }
+};
+
+}  // namespace
+
+TEST_CASE("the ring node outputs a constant input times a sine of its frequency, sample for sample", "[ring]") {
+    constexpr float kLevel = 0.5f;
+    RingRig r(kLevel);
+    const double f = 30.0;  // the param's default
+    // Three blocks, so the phase carries over from one to the next.
+    std::uint64_t n = 0;
+    for (const std::uint32_t frames : {64u, 100u, 512u}) {
+        const auto out = r.block(frames);
+        for (std::uint32_t i = 0; i < frames; ++i, ++n)
+            for (int c = 0; c < 2; ++c)
+                REQUIRE(static_cast<double>(out[c][i]) ==
+                        Catch::Approx(kLevel * std::sin(2.0 * std::numbers::pi * f * static_cast<double>(n) / kRate)).margin(1e-6));
+    }
+}
+
+TEST_CASE("the ring node's frequency param moves the modulating sine", "[ring]") {
+    constexpr float kLevel = 1.0f;
+    RingRig r(kLevel);
+    r.block(480);  // 10 ms at 30 Hz: the phase is not at zero when the frequency changes
+    const double phase0 = 30.0 * 480.0 / kRate;
+    REQUIRE(r.rig.host->setParam("ring", "frequency", 440.0));
+    const auto out = r.block(256);
+    // The new frequency runs on from the phase the old one reached.
+    for (std::uint32_t i = 0; i < 256; ++i)
+        REQUIRE(static_cast<double>(out[0][i]) ==
+                Catch::Approx(std::sin(2.0 * std::numbers::pi * (phase0 + 440.0 * i / kRate))).margin(1e-5));
+    CHECK(static_cast<double>(out[1][17]) == static_cast<double>(out[0][17]));
 }
