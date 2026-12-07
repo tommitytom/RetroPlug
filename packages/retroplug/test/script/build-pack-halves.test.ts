@@ -561,3 +561,23 @@ test("PACK_BUNDLED names only modules their packages export, none of them a cont
   expect(got.specifiers.length > 0).toBe(true);
   for (const s of got.specifiers) expect(got.contracts.includes(s), s).toBe(false);
 });
+
+test("a half importing the CLI's UI contracts (@retroplug/ui/format) builds, the import left external", async () => {
+  const script = [
+    'const fs = require("fs"), os = require("os"), path = require("path"), url = require("url");',
+    'const repo = path.resolve(process.cwd(), "../..");',
+    'const work = fs.mkdtempSync(path.join(os.tmpdir(), "rp-pack-halves-"));',
+    'const fixture = path.join(repo, "packages/native/test/packs/ts-fixture");',
+    'import(url.pathToFileURL(path.join(repo, "tools/build-pack-halves.mjs")).href).then(async (m) => {',
+    '  const pack = await m.buildPackHalves({ packageDir: fixture, outDir: work, template: path.join(fixture, "pack.json") });',
+    '  const ui = fs.readFileSync(path.join(work, pack.halves.ui), "utf8");',
+    '  fs.rmSync(work, { recursive: true, force: true });',
+    '  process.stdout.write(JSON.stringify({ ui, contracts: m.packExternals() }));',
+    '}).catch((e) => { process.stderr.write(String(e && e.stack || e)); process.exit(1); });',
+  ].join("\n");
+  const run = await runNode(script);
+  if (run.status !== 0) throw new Error(run.err);
+  const { ui, contracts } = JSON.parse(run.out) as { ui: string; contracts: string[] };
+  expect(contracts.includes("@retroplug/ui/format")).toBe(true);
+  expect(/^import[^"']*["']@retroplug\/ui\/format["']/m.test(ui)).toBe(true);
+});

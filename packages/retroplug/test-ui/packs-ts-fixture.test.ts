@@ -15,6 +15,8 @@ test("the fixture pack's row shows, and the broken packs are refused by name", (
   ui.pump(30);
   expect(status().loaded.tsfix).toEqual(["app", "ui"]);
   expect(ui.findByText("TS Fixture Row") != null).toBeTruthy();
+  // The label is built by @retroplug/ui/format's hex2, a module the UI host serves to a pack's half.
+  expect(ui.findByText("TS Fixture Hex 2A") != null).toBeTruthy();
   expect(status().refused["tsfix-throws"]).toBe("the fixture half throws");
   expect(status().refused["tsfix-guard"]).toBe(
     "pack:tsfix-guard/app imports '@retroplug/sameboy/app', which is not a RetroPlug contract module");

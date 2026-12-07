@@ -10,6 +10,7 @@
       "@retroplug/tracker/*": ["../../../../tracker/ts/*"],
       "@retroplug/launchpad/*": ["../../../../launchpad/ts/*"],
       "@retroplug/ui/contribution": ["../../../../ui/ts/contribution.ts"],
+      "@retroplug/ui/format": ["../../../../ui/ts/format.ts"],
       "retroplug-cli": ["../../../../retroplug/cli/sdk-types.d.ts"],
       "react": ["../../../../../deps/dpf.js/deps/lv_binding_js/node_modules/@types/react"],
       "react/jsx-runtime": ["../../../../../deps/dpf.js/deps/lv_binding_js/node_modules/@types/react/jsx-runtime"],

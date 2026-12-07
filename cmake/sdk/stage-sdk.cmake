@@ -2,13 +2,13 @@
 # retroplug-sdk target (cmake/sdk.cmake) as a script:
 #
 #   cmake -DREPO=<repo> -DOUT_DIR=<build/sdk/retroplug-sdk-<platform>> -DARCHIVE=<...tar.gz> -DPLATFORM=<platform>
-#         -DCLI=<retroplug-cli> -DREFLECTCPP_SOURCE_DIR=<dir> -DAPI_LEVEL=<n>
+#         -DCLI=<retroplug-cli> -DREFLECTCPP_SOURCE_DIR=<dir> -DAPI_LEVEL=<n> -DNODE=<node>
 #         -DCOMPILER=<id version> -P cmake/sdk/stage-sdk.cmake
 #
 # The folder keeps this repo's layout, so cmake/packages.cmake, cmake/packs.cmake and tools/build-pack-halves.mjs find
 # their neighbours from an SDK exactly as from the repo. What it holds is what a pack compiles against and nothing more;
 # a file a pack's build needs and this list lacks fails the out-of-tree build (RetroPlug CI's mesen-downstream job).
-foreach(_v REPO OUT_DIR ARCHIVE PLATFORM CLI REFLECTCPP_SOURCE_DIR API_LEVEL COMPILER)
+foreach(_v REPO OUT_DIR ARCHIVE PLATFORM CLI REFLECTCPP_SOURCE_DIR API_LEVEL COMPILER NODE)
     if(NOT DEFINED ${_v} OR "${${_v}}" STREQUAL "")
         message(FATAL_ERROR "stage-sdk.cmake: -D${_v}=... is required")
     endif()
@@ -16,6 +16,15 @@ endforeach()
 # The esbuild this build bundles with, which npm installs beside the tool in the SDK.
 file(READ "${REPO}/node_modules/esbuild/package.json" _esbuild_json)
 string(JSON ESBUILD_VERSION GET "${_esbuild_json}" version)
+# The TypeScript the contract declarations were generated and are checked with (the root's typescript-5), and the
+# versions of the two libraries whose types the declarations mention: zod (SHARED_LIBRARIES') and @types/react (the UI
+# runtime's, which lv_binding_js installs).
+file(READ "${REPO}/node_modules/typescript-5/package.json" _typescript_json)
+string(JSON TYPESCRIPT_VERSION GET "${_typescript_json}" version)
+file(READ "${REPO}/node_modules/zod/package.json" _zod_json)
+string(JSON ZOD_VERSION GET "${_zod_json}" version)
+file(READ "${REPO}/deps/dpf.js/deps/lv_binding_js/node_modules/@types/react/package.json" _types_react_json)
+string(JSON TYPES_REACT_VERSION GET "${_types_react_json}" version)
 
 file(REMOVE_RECURSE "${OUT_DIR}")
 file(MAKE_DIRECTORY "${OUT_DIR}")
@@ -63,13 +72,29 @@ file(COPY "${CLI}" DESTINATION "${OUT_DIR}/bin")
 file(COPY "${REPO}/LICENSE" DESTINATION "${OUT_DIR}")
 file(COPY "${REPO}/packaging/licenses" DESTINATION "${OUT_DIR}")
 
-# esbuild, at the version this build bundles with, for npm to install beside the tool.
+# esbuild, at the version this build bundles with, for npm to install beside the tool, and the TypeScript and the
+# types a pack typechecks its halves against (types/tsconfig.json maps react and zod into this node_modules).
 file(WRITE "${OUT_DIR}/package.json" "{
   \"private\": true,
-  \"description\": \"The RetroPlug pack SDK's Node dependencies: the esbuild its halves build runs on\",
-  \"dependencies\": { \"esbuild\": \"${ESBUILD_VERSION}\" }
+  \"description\": \"The RetroPlug pack SDK's Node dependencies: the esbuild its halves build runs on, and the TypeScript and types its halves are checked with\",
+  \"dependencies\": {
+    \"esbuild\": \"${ESBUILD_VERSION}\",
+    \"typescript\": \"${TYPESCRIPT_VERSION}\",
+    \"@types/react\": \"${TYPES_REACT_VERSION}\",
+    \"zod\": \"${ZOD_VERSION}\"
+  }
 }
 ")
+
+# The contract modules as declarations, with the tsconfig a pack extends (tools/build-contract-types.mjs). The tsconfig
+# maps react and zod into the SDK's node_modules, which npm fills later, so the emit reads this repo's copies.
+execute_process(COMMAND "${NODE}" "${REPO}/tools/build-contract-types.mjs" "${OUT_DIR}/types"
+                        --emit-react "${REPO}/deps/dpf.js/deps/lv_binding_js/node_modules/@types/react"
+                        --emit-zod "${REPO}/node_modules/zod"
+                RESULT_VARIABLE _rc)
+if(NOT _rc EQUAL 0)
+    message(FATAL_ERROR "stage-sdk.cmake: build-contract-types.mjs failed")
+endif()
 
 # What the SDK is: the commit (and whether its tree was dirty, deps/sameboy's configure patches aside), the API level,
 # the platform and the compiler its CLI was built with.
@@ -94,7 +119,10 @@ file(WRITE "${OUT_DIR}/retroplug-sdk.json" "{
   \"apiLevel\": ${API_LEVEL},
   \"platform\": \"${PLATFORM}\",
   \"compiler\": \"${COMPILER}\",
-  \"esbuild\": \"${ESBUILD_VERSION}\"
+  \"esbuild\": \"${ESBUILD_VERSION}\",
+  \"typescript\": \"${TYPESCRIPT_VERSION}\",
+  \"typesReact\": \"${TYPES_REACT_VERSION}\",
+  \"zod\": \"${ZOD_VERSION}\"
 }
 ")
 

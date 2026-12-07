@@ -10,7 +10,7 @@ add_custom_target(retroplug-sdk
     COMMAND "${CMAKE_COMMAND}" "-DREPO=${CMAKE_SOURCE_DIR}" "-DOUT_DIR=${_rp_sdk_dir}" "-DARCHIVE=${_rp_sdk_dir}.tar.gz"
             "-DPLATFORM=${RP_PACK_PLATFORM}" "-DCLI=$<TARGET_FILE:retroplug-cli>"
             "-DREFLECTCPP_SOURCE_DIR=${reflectcpp_SOURCE_DIR}"
-            "-DAPI_LEVEL=${RP_API_LEVEL}" "-DCOMPILER=${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}"
+            "-DAPI_LEVEL=${RP_API_LEVEL}" "-DNODE=${NODE_EXECUTABLE}" "-DCOMPILER=${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}"
             -P "${CMAKE_SOURCE_DIR}/cmake/sdk/stage-sdk.cmake"
     BYPRODUCTS "${_rp_sdk_dir}.tar.gz"
     COMMENT "Staging the pack SDK (retroplug-sdk-${RP_PACK_PLATFORM})"

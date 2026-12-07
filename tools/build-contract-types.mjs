@@ -13,7 +13,8 @@
 // React's and zod's types are not emitted: the tsconfig maps `react`, `react/jsx-runtime` and `zod` to
 // `<types-root>/@types/react` and `<types-root>/zod`. The default types root is `<outDir>/../node_modules`, where the
 // SDK installs them; `--types-root` names another node_modules directory, and `--react` / `--zod` name either package's
-// directory directly (the in-tree proof points them at this repo's copies).
+// directory directly (the in-tree proof points them at this repo's copies). `--emit-react` / `--emit-zod` name the
+// copies tsc reads during the emit alone, for a stage whose tsconfig names directories not installed yet.
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync,
   writeFileSync }
@@ -93,11 +94,15 @@ export function checkEmittedImports(outDir, paths) {
   return files.length;
 }
 
-export async function buildContractTypes({ outDir, typesRoot, react, zod }) {
+export async function buildContractTypes({ outDir, typesRoot, react, zod, emitReact, emitZod }) {
   outDir = resolve(outDir);
   typesRoot ??= join(outDir, "..", "node_modules");
   react ??= join(typesRoot, "@types", "react");
   zod ??= join(typesRoot, "zod");
+  // What tsc reads while it emits, when the directories the tsconfig names are not installed yet (the SDK's stage runs
+  // this before npm installs them): this repo's copies, which only the emit sees.
+  emitReact ??= react;
+  emitZod ??= zod;
 
   const contracts = await import(pathToFileURL(join(ROOT, "packages/retroplug/scripts/lib/contracts.mjs")).href);
   const specifiers = [...new Set(
@@ -130,9 +135,9 @@ export async function buildContractTypes({ outDir, typesRoot, react, zod }) {
         paths: {
           ...Object.fromEntries(specifiers.map((s) => [s, [sources.get(s)]])),
           "retroplug-cli": [join(ROOT, "packages/retroplug/cli/sdk-types.d.ts")],
-          "react": [react],
-          "react/jsx-runtime": [join(react, "jsx-runtime")],
-          "zod": [zod],
+          "react": [emitReact],
+          "react/jsx-runtime": [join(emitReact, "jsx-runtime")],
+          "zod": [emitZod],
           "lvgljs": [join(ROOT, "deps/dpf.js/runtime/lvgljs/index.ts")],
           "lvgljs-ui": [join(ROOT, "packages/retroplug/ui/types/lvgljs-ui.d.ts")],
         },
@@ -200,11 +205,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (a === "--types-root") opts.typesRoot = resolve(args[++i]);
     else if (a === "--react") opts.react = resolve(args[++i]);
     else if (a === "--zod") opts.zod = resolve(args[++i]);
+    else if (a === "--emit-react") opts.emitReact = resolve(args[++i]);
+    else if (a === "--emit-zod") opts.emitZod = resolve(args[++i]);
     else if (a.startsWith("-")) throw new Error(`build-contract-types: unknown option ${a}`);
     else outDir = a;
   }
   if (!outDir) {
-    console.error("usage: build-contract-types.mjs <outDir> [--types-root <dir>] [--react <dir>] [--zod <dir>]");
+    console.error("usage: build-contract-types.mjs <outDir> [--types-root <dir>] [--react <dir>] [--zod <dir>]\n  [--emit-react <dir>] [--emit-zod <dir>]");
     process.exit(2);
   }
   const { specifiers } = await buildContractTypes({ outDir, ...opts });
