@@ -52,6 +52,8 @@ if [ "$platform" = windows-x64 ]; then exe=".exe"; fi
 pack="$build/packs/$id/$version"
 if [ "$platform" = macos-universal ] && [ -n "${MACOS_SIGN_IDENTITY:-}" ]; then
 	"$here/tools/sign-pack.sh" "$pack"
+	# The notary credentials are for the signing alone: the CLI tests and the parity run must not inherit them.
+	unset MACOS_NOTARY_APPLE_ID MACOS_NOTARY_PASSWORD MACOS_NOTARY_TEAM_ID
 fi
 
 # The CLI tests run from the repo's root, with the built version folder as their one pack and nothing of the user's:
