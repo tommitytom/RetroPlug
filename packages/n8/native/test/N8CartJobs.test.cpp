@@ -1886,7 +1886,10 @@ TEST_CASE("a framed stream to a menu the console's reset reached trips the guard
     rig.push({0x90, 0x3E, 0x7F});  // a frame the menu never acknowledges: the window stops moving
     REQUIRE(waitUntil([&] { return !rig.cart.connected(); }, 2000));
     CHECK(rig.host.link().atMenu());
-    CHECK(rig.host.link().linkOutstanding() == 0);  // the stale window went with the trip
+    // The stale window goes with the trip. The guard's turn publishes the menu first, so the audio thread stops pushing
+    // before the ring is dropped, and resets the window a moment later on the link's own thread: wait for that turn to
+    // finish rather than read it mid-turn.
+    CHECK(waitUntil([&] { return rig.host.link().linkOutstanding() == 0; }, 500));
     // Nothing of the stream goes to the cart's FIFO after the trip; the guard's own probe still does, which is how it
     // sees a game the user starts from the menu.
     const auto streamed = [&] { return rig.dev.count("fifo:") - rig.dev.countExact("fifo:F0 2A 74 F7"); };
