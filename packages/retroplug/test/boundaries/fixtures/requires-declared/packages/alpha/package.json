@@ -1,0 +1,11 @@
+{
+  "name": "@retroplug/alpha",
+  "private": true,
+  "exports": {
+    ".": "./ts/index.ts"
+  },
+  "retroplug": {
+    "requires": ["@retroplug/beta"],
+    "devRequires": ["@retroplug/testing"]
+  }
+}

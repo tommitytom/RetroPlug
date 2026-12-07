@@ -65,8 +65,8 @@
 //   - a module a tsconfig `paths` entry resolves, a package's `imports` map, or a symlink that moves a file at load
 //     time: the relative-import rule is lexical, as every path judgement here is.
 //   - a dependency declared under `peerDependencies` or `optionalDependencies`: only `dependencies` and
-//     `devDependencies` are read (as the generator and the native check read them), so an import of one is refused as
-//     undeclared rather than resolved through it.
+//     `devDependencies` are read (as the generator and the native check read them), beside `retroplug.requires` and
+//     `retroplug.devRequires`, so an import of one is refused as undeclared rather than resolved through it.
 //   - what an `exports` target means to Node: a condition's `require`/`import` split is read as its targets, not
 //     resolved, and a package's `files`/`publishConfig` is nobody's boundary here.
 //   - the ORDER a dependency's spec or an import reaches a package in, and anything a build's tooling decides: this
@@ -201,6 +201,22 @@ function workspace(root) {
     const manifest = readJson(manifestPath);
     const native = manifest.retroplug?.native;
     const entries = native === undefined ? [] : Array.isArray(native) ? native : [native];
+    // `retroplug.requires` / `retroplug.devRequires` name RetroPlug packages as `dependencies` / `devDependencies` do,
+    // for a package a pack repo keeps outside this workspace's resolution; each name is read as the `workspace:*`
+    // dependency the root .pnpmfile.cjs makes of it. A member that is not an array of "@retroplug/<name>" strings is
+    // kept in `malformed` and refused by name below.
+    const malformed = [];
+    const required = (member) => {
+      const list = manifest.retroplug?.[member];
+      if (list === undefined) return [];
+      if (!Array.isArray(list) || !list.every((n) => typeof n === "string" && /^@retroplug\/.+/.test(n))) {
+        malformed.push(member);
+        return [];
+      }
+      return list;
+    };
+    const requires = required("requires");
+    const devRequires = required("devRequires");
     packages.set(entry.name, {
       name: entry.name,
       dir: join(base, entry.name),
@@ -210,13 +226,16 @@ function workspace(root) {
       manifest,
       // The manifest's names, as nameOf spells them: a declared "@retroplug/beta" is "beta"'s package, and a declared
       // "zod" is the package "zod/v4" names too.
-      dependencies: Object.keys(manifest.dependencies ?? {}).map(nameOf),
-      devDependencies: Object.keys(manifest.devDependencies ?? {}).map(nameOf),
+      dependencies: [...Object.keys(manifest.dependencies ?? {}), ...requires].map(nameOf),
+      devDependencies: [...Object.keys(manifest.devDependencies ?? {}), ...devRequires].map(nameOf),
+      malformed,
       // The declarations as written, key and spec alike: a `workspace:` or `npm:` alias, or a `link:` into a package's
       // directory, names a package under a key that is not its name, which no rule reading the key can see.
       declarations: [
         ...Object.entries(manifest.dependencies ?? {}).map(([key, spec]) => ({ key, spec, dev: false })),
         ...Object.entries(manifest.devDependencies ?? {}).map(([key, spec]) => ({ key, spec, dev: true })),
+        ...requires.map((key) => ({ key, spec: "workspace:*", dev: false })),
+        ...devRequires.map((key) => ({ key, spec: "workspace:*", dev: true })),
       ],
       // The CMake targets its manifest names, and the libraries its own CMakeLists defines: the ways a dependency counts
       // as used by another package's native tree.
@@ -477,6 +496,15 @@ export function checkBoundaries({ root = REPO } = {}) {
   };
 
   for (const pkg of packages.values()) {
+    for (const member of pkg.malformed) {
+      refuse(
+        "declaration",
+        shown(root, pkg.manifestPath),
+        member,
+        `${shown(root, pkg.manifestPath)}: retroplug.${member} of ${pkg.name} must be an array of ` +
+          '"@retroplug/<name>" strings',
+      );
+    }
     for (const { key, spec } of pkg.declarations) {
       // A `workspace:`/`npm:` alias or a `link:` into a package is a package reached under another name: the shell and
       // missing-package rules read what the spec names, and an alias of a package that exists is refused, because every

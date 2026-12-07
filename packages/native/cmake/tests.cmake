@@ -523,6 +523,12 @@ endif()
 set(_rp_refused_native
     "UndeclaredLink|links retroplug-graph, a target of the graph-runtime package, which scratch does not declare"
     "UndeclaredInclude|which is in the graph-runtime package's tree, which scratch does not declare"
+    # The same refusals when the manifest declares through retroplug.requires / retroplug.devRequires: a name there
+    # grants what a dependency does and no more, and a malformed member is refused naming the package.
+    "RequiresUndeclared|links retroplug-graph, a target of the graph-runtime package, which scratch does not declare"
+    "DevRequiresLink|links retroplug-testing, a target of the testing package, which scratch does not declare"
+    "RequiresMalformedName|scratch: retroplug.requires[1] must be a"
+    "RequiresNotArray|scratch: retroplug.devRequires must be an array"
     "DevDependencyLink|links retroplug-testing, a target of the testing package, which scratch does not declare"
     "ShellLink|links retroplug-backend, a target of the shell (packages/native): no package may use the shell"
     "ShellInclude|which is in the shell (packages/native): no package may use the shell"
@@ -558,7 +564,7 @@ foreach(_rp_refused IN LISTS _rp_refused_native)
                             "${_rp_output}")
     endif()
 endforeach()
-foreach(_rp_read IN ITEMS DeclaredBoundaries TestDevDependency TestDefinesDevDeclared TestDefinesDevDeclaredQuoted
+foreach(_rp_read IN ITEMS DeclaredBoundaries RequiresDeclared DevRequiresTest TestDevDependency TestDefinesDevDeclared TestDefinesDevDeclaredQuoted
                         MesenN8Declared MesenN8WireDeclared)
     execute_process(
         COMMAND ${CMAKE_COMMAND} -DRP_BOUNDARY_FIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/test/packages/read/${_rp_read}.json

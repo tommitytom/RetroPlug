@@ -1,0 +1,6 @@
+{
+  "package": "scratch",
+  "manifest": { "retroplug": { "requires": ["@retroplug/node-sdk"] } },
+  "links": ["scratch-nodes=retroplug-graph"],
+  "owners": ["retroplug-graph=graph-runtime"]
+}

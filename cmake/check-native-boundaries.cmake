@@ -13,6 +13,9 @@
 #     "unjudged": ["scratch-nodes=$<TARGET_PROPERTY:reflectcpp,INTERFACE_INCLUDE_DIRECTORIES>"],
 #     "owners": ["retroplug-graph=graph-runtime", "retroplug-node-sdk=node-sdk"] }
 #
+# "manifest" (optional) is a package.json object, such as { "retroplug": { "requires": ["@retroplug/node-sdk"] } }: when
+# present, "declared" and "devDeclared" are ignored and the declarations are read from it.
+#
 # "test" marks the fixture's target a test binary (retroplug_add_test_binary's): only one may link, include or define a
 # path into a devDependency.
 #
@@ -45,6 +48,14 @@ endfunction()
 string(JSON _package GET "${_json}" package)
 _rp_fixture_list(_declared "${_json}" declared)
 _rp_fixture_list(_dev "${_json}" devDeclared)
+# A fixture with a "manifest" is read the way the configure reads a package.json (_retroplug_read_declarations), and
+# its declarations are what that reading gives, `retroplug.requires` and `retroplug.devRequires` included.
+string(JSON _manifest ERROR_VARIABLE _noManifest GET "${_json}" manifest)
+if(NOT _noManifest)
+    _retroplug_read_declarations(${_package} "${_manifest}")
+    get_property(_declared GLOBAL PROPERTY RP_PACKAGE_${_package}_DECLARATIONS)
+    get_property(_dev GLOBAL PROPERTY RP_PACKAGE_${_package}_DEV_DECLARATIONS)
+endif()
 _rp_fixture_list(_links "${_json}" links)
 _rp_fixture_list(_includes "${_json}" includes)
 _rp_fixture_list(_definitions "${_json}" definitions)

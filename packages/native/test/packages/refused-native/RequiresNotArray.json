@@ -1,0 +1,6 @@
+{
+  "package": "scratch",
+  "manifest": { "retroplug": { "devRequires": "@retroplug/testing" } },
+  "links": [],
+  "owners": []
+}

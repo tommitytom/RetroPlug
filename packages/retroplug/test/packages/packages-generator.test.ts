@@ -753,6 +753,14 @@ test("a product list that puts a package before its dependency is refused, namin
   );
 });
 
+test("a product list that puts a package before one it names in retroplug.requires is refused", async () => {
+  const { error } = await drive("order-requires");
+  console.log(`# order (requires): ${error}`);
+  expect(error).toBe(
+    "the product lists beta before @retroplug/alpha, which it depends on: a package must follow its dependencies",
+  );
+});
+
 test("a dependency cycle is refused through the same rule", async () => {
   const { error } = await drive("cycle");
   console.log(`# cycle: ${error}`);

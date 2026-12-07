@@ -170,6 +170,15 @@ function isObject(v) {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
 
+/** The names a manifest declares as dependencies: its `dependencies` keys and its `retroplug.requires` entries (the
+ *  names a pack repo gives its RetroPlug packages, which the root .pnpmfile.cjs makes `workspace:*` dependencies in
+ *  this workspace). A `requires` that is not an array is read as empty: the boundary check refuses it by name. */
+function declaredDependencies(manifestJson) {
+  const names = isObject(manifestJson.dependencies) ? Object.keys(manifestJson.dependencies) : [];
+  const requires = manifestJson.retroplug?.requires;
+  return Array.isArray(requires) ? [...names, ...requires.filter((n) => typeof n === "string")] : names;
+}
+
 // The protocol node fields the generated tables carry (renderProtocol's key list): anything else in a manifest's node
 // entry is a knob nothing reads, which JSON cannot type-check and esbuild only warns about.
 const NODE_KEYS = ["type", "label", "midiIn", "writes", "launches", "serialOut", "midiOut", "capture", "out"];
@@ -256,7 +265,7 @@ function order(root, names, product = DEV) {
     // generated modules of THIS product name, and a package the list drops gets no module importing it. For the
     // dev list, which is the union, its declarations are held to the list below.
     if (pkg.name === SHELL && product !== DEV) continue;
-    const declared = isObject(pkg.manifestJson.dependencies) ? Object.keys(pkg.manifestJson.dependencies) : [];
+    const declared = declaredDependencies(pkg.manifestJson);
     const at = names.indexOf(pkg.name);
     for (const spec of declared) {
       const dep = packageOf(spec);
@@ -291,7 +300,7 @@ function order(root, names, product = DEV) {
   // declaration the bundle cannot resolve it, and the bundler's message names no manifest. The shell is last in
   // `packages`, so its own manifest is the list's own.
   const shell = packages[packages.length - 1];
-  const shellDeps = isObject(shell.manifestJson.dependencies) ? Object.keys(shell.manifestJson.dependencies) : [];
+  const shellDeps = declaredDependencies(shell.manifestJson);
   for (const pkg of packages.slice(0, -1)) {
     if (contributes(pkg) && !shellDeps.includes(`@retroplug/${pkg.name}`)) {
       throw new Error(`${SHELL} does not declare @retroplug/${pkg.name} in its dependencies, which its generated ` +

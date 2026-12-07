@@ -1,0 +1,6 @@
+{
+  "package": "scratch",
+  "manifest": { "retroplug": { "requires": ["@retroplug/node-sdk", "zod"] } },
+  "links": [],
+  "owners": []
+}

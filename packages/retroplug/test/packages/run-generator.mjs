@@ -1090,6 +1090,15 @@ try {
       editList("beta", "alpha");
       result = refusal();
       break;
+    case "order-requires":
+      // The same refusal when beta names alpha only in retroplug.requires (a pack repo's spelling of a dependency).
+      editManifest("beta", (json) => {
+        delete json.dependencies;
+        json.retroplug.requires = ["@retroplug/alpha"];
+      });
+      editList("beta", "alpha");
+      result = refusal();
+      break;
     case "cycle":
       // beta already depends on alpha; alpha depending on beta closes the loop, which the order rule sees as alpha
       // preceding a dependency.

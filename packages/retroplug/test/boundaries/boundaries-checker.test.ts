@@ -284,6 +284,34 @@ test("a declared package that does not exist is refused on its own", async () =>
   ]);
 });
 
+test("retroplug.requires and retroplug.devRequires declare what a package imports, as dependencies do", async () => {
+  // Source imports @retroplug/beta (requires) and a test file @retroplug/testing (devRequires), the manifest having no
+  // dependencies member; the same imports without the members are refused by undeclared-package above.
+  const report = await drive("requires-declared");
+  console.log(`# ${(report.refused as string[]).join("\n# ")}`);
+  expect(report.status).toBe(0);
+  expect(report.refused).toEqual([]);
+  expect(report.warnings).toEqual([]);
+});
+
+test("a retroplug.requires that is not an array of @retroplug names is refused, naming the package", async () => {
+  const report = await drive("requires-malformed");
+  console.log(`# ${(report.refused as string[]).join("\n# ")}`);
+  expect(report.status).toBe(1);
+  expect(report.refused).toEqual([
+    'packages/alpha/package.json: retroplug.requires of alpha must be an array of "@retroplug/<name>" strings',
+  ]);
+});
+
+test("a retroplug.requires naming a package the workspace lacks is refused like a dependency", async () => {
+  const report = await drive("requires-missing");
+  console.log(`# ${(report.refused as string[]).join("\n# ")}`);
+  expect(report.status).toBe(1);
+  expect(report.refused).toEqual([
+    "packages/alpha/package.json: declares @retroplug/nope, which is not a package in packages",
+  ]);
+});
+
 test("a native target's path is a use and a CMake comment is not, which the warning distinguishes", async () => {
   const report = await drive("native-use");
   console.log(`# ${(report.warnings as string[]).join("\n# ")}`);

@@ -559,7 +559,8 @@ endfunction()
 # RP_PACKAGE_<package>_DEV_DECLARATIONS. `dependencies` are what the package's library targets may link and include from
 # (the boundary check below), and what its TS may import (the TS check,
 # packages/retroplug/scripts/check-boundaries.mjs); `devDependencies` are its test targets' and its test files' alone:
-# ONE reading for both languages, which is why it is read here and not spelled again in a CMakeLists.
+# ONE reading for both languages, which is why it is read here and not spelled again in a CMakeLists. A manifest's
+# `retroplug.requires` joins the first and `retroplug.devRequires` the second.
 function(_retroplug_read_declarations package json)
     set(_declared "")
     set(_dev "")
@@ -584,6 +585,36 @@ function(_retroplug_read_declarations package json)
             endif()
         endforeach()
     endforeach()
+    # `retroplug.requires` and `retroplug.devRequires`: the same names, spelled as a flat array of `@retroplug/<name>`
+    # strings, which is how a pack outside this workspace declares them (it has no workspace to resolve a dependency in).
+    foreach(_member requires devRequires)
+        string(JSON _kind ERROR_VARIABLE _none TYPE "${json}" retroplug ${_member})
+        if(_none)
+            continue()
+        endif()
+        if(NOT _kind STREQUAL "ARRAY")
+            message(FATAL_ERROR "${package}: retroplug.${_member} must be an array of \"@retroplug/<name>\" strings")
+        endif()
+        string(JSON _count LENGTH "${json}" retroplug ${_member})
+        if(_count GREATER 0)
+            math(EXPR _last "${_count} - 1")
+            foreach(_i RANGE ${_last})
+                string(JSON _itemKind TYPE "${json}" retroplug ${_member} ${_i})
+                string(JSON _item GET "${json}" retroplug ${_member} ${_i})
+                if(NOT _itemKind STREQUAL "STRING" OR NOT _item MATCHES "^@retroplug/(.+)$")
+                    message(FATAL_ERROR "${package}: retroplug.${_member}[${_i}] must be a \"@retroplug/<name>\" "
+                                        "string")
+                endif()
+                if(_member STREQUAL "requires")
+                    list(APPEND _declared "${CMAKE_MATCH_1}")
+                else()
+                    list(APPEND _dev "${CMAKE_MATCH_1}")
+                endif()
+            endforeach()
+        endif()
+    endforeach()
+    list(REMOVE_DUPLICATES _declared)
+    list(REMOVE_DUPLICATES _dev)
     set_property(GLOBAL PROPERTY RP_PACKAGE_${package}_DECLARATIONS "${_declared}")
     set_property(GLOBAL PROPERTY RP_PACKAGE_${package}_DEV_DECLARATIONS "${_dev}")
 endfunction()
