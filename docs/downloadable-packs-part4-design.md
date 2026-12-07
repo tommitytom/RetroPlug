@@ -1,0 +1,163 @@
+# Downloadable packs, part 4: the index and the installer
+
+Part 4 of [the loading design](downloadable-packs-loading-design.md)'s road: a signed index of the packs anyone can
+install, and RetroPlug downloading, verifying and installing one from it, from `retroplug-cli` and from Settings >
+Packs. Part 1 built the installer for a `.rppack` file (`installPack`, [M4a](downloadable-packs-m4a-design.md)) and
+Settings > Packs ([M4b](downloadable-packs-m4b-design.md)); part 3 made the Mesen repo build, test and sign its own
+archives. This part adds the network in front of that installer. It is built in three milestones: 4a (the client, the
+CLI and the index repo's tools, against a test index), 4b (Settings' browser, updates and the opt-in launch check) and
+4c (going live: the index repo, its key, Mesen's first release and a real install proven in CI).
+
+## Where things stand (2026-12-08, after part 3)
+
+- **The installer takes a file.** `installPack(file)` (`src/packs/installPack.ts` over `__rp_packInstall`,
+  `host/packs/PackInstall`) checks the archive whole, unpacks it beside any loaded version and records it in
+  `state.json`; a pack this process never loaded takes effect at once, one it loaded at the next launch (the pending
+  version). `pack install <file>`, `pack list`, `pack remove` and Settings' Install from File... all go through it.
+- **The runtime can verify.** Every host's txiki carries WebCrypto: `crypto.subtle` verifies an Ed25519 signature and
+  digests SHA-256 (proven in a `retroplug-cli run` session).
+- **The runtime cannot download yet.** txiki's `fetch` (libwebsockets over mbedtls, with a CA bundle built in) aborts
+  the process at its first call in our hosts: `tjs__lws_init` asserts on a cookie-jar path that txiki's own `run-main`
+  sets (`core.setCookieJarPath`) and our hosts' bootstrap never does. The fix is in our bootstrap, not in txiki.
+- **The Mesen pack is signed and notarized** in its repo's CI (run 47930591822), its archives workflow artifacts. No
+  pack has a public, stable URL yet.
+
+## Decisions (the user's, 2026-12-08)
+
+| Question | Decision |
+|---|---|
+| Where archives live | GitHub Releases on each pack's own repo, one `.rppack` per platform per version. No token is needed to download, the URLs are stable, and a third party hosts its own |
+| How the index is published | A public index repo, `tommitytom/retroplug-packs`, one file per pack changed by pull request. On merge its CI builds `index.json`, signs it with an Ed25519 key held in a repo secret and publishes both to GitHub Pages. RetroPlug carries the public key |
+| What part 4 builds | `pack install <id>[@version]` and `pack search`; Settings > Packs' Available section; updates (`pack update`, an Update button) |
+| Whether RetroPlug touches the network unasked | Only when the user turns it on: a "Check for pack updates at launch" setting, off by default. Otherwise the index is fetched only by a pack command or by opening the browser |
+
+Not part 4: ROM detection rules, platform-dependency resolution and the missing-packs download offer (part 5); cart
+code leaving (part 6).
+
+## 1. The index repo
+
+- **One file per pack**, `packs/<id>.json`:
+
+  ```json
+  {
+    "id": "mesen", "name": "Mesen", "description": "NES, Famicom, SMS, Game Gear and GBA (Mesen 2)",
+    "license": "GPL-3.0-only", "source": "https://github.com/tommitytom/RetroPlug-mesen",
+    "versions": [
+      { "version": "0.1.0", "apiLevel": 4,
+        "archives": {
+          "linux-x64":       { "url": "https://github.com/.../releases/download/v0.1.0/mesen-0.1.0-linux-x64.rppack",
+                               "sha256": "…", "size": 3598199 },
+          "linux-arm64":     { "...": "…" }, "macos-universal": { "...": "…" }, "windows-x64": { "...": "…" } } }
+    ]
+  }
+  ```
+
+  The platform names are the pack platforms (`linux-x64`, `linux-arm64`, `macos-universal`, `windows-x64`). A version
+  need not carry every platform.
+- **A pull request's CI checks every entry it adds or changes** (Node scripts, no other runtime):
+  - the file's schema, and that its `id` is its file name;
+  - each new archive: downloaded, its size and SHA-256 equal to the entry's, opened, its `pack.json` naming the entry's
+    `id`, `version` and `apiLevel` and carrying a native library for the platform it is listed under (a TS-only pack
+    carries none and is listed under every platform);
+  - each URL is a release asset of the entry's `source` repo (`https://github.com/<owner>/<repo>/releases/download/`),
+    so a pack's archives come from the repo its users read;
+  - a version already published is never changed or removed: a fix ships as a new version (the installer already
+    refuses the same version twice).
+- **A merge to main publishes.** CI rebuilds `index.json` from every file (`{ "schema": 1, "sequence": <n>,
+  "packs": [...] }`, the packs sorted by id), signs its exact bytes with the key in the `INDEX_SIGNING_KEY` secret into
+  `index.json.sig` (the 64 raw signature bytes, base64), and deploys both to GitHub Pages
+  (`https://tommitytom.github.io/retroplug-packs/index.json`). `sequence` is the run's number and only ever rises.
+- **Review is the repo owner's.** A third party adds a pack by pull request; the merge is the trust decision. Naming
+  rules (an id is lowercase `[a-z0-9-]`, a pack's node types and roles under its id) are checked by the CI where they
+  can be and by review where they cannot.
+
+## 2. Trust
+
+- **RetroPlug carries the index's public key**, as a list (`packIndexKeys`), so a new key can ship in a release
+  before the old one is retired.
+- **An index is used only when its signature verifies** over the exact bytes fetched. A cached index is verified again
+  each time it is read, so the cache is not trusted either.
+- **Rollback is refused**: a fetched index whose `sequence` is below the cached one's is refused, so a stale copy of the
+  index (one still offering a withdrawn version) cannot be served in place of the current one.
+- **An archive is used only when its size and SHA-256 equal the index's**, checked before the installer sees it, and
+  the installer is told which `id` and `version` the index promised: `__rp_packInstall` takes them and refuses an
+  archive whose `pack.json` names another before it unpacks.
+- **Overrides for tests**: `RETROPLUG_PACK_INDEX` (a URL or a file path) and `RETROPLUG_PACK_INDEX_KEY` (a base64 public
+  key, replacing the list). They are no weaker than what exists: `RETROPLUG_PACK_PATH` already loads any code it names,
+  and whoever sets a process's environment already owns it.
+- **macOS**: a downloaded archive's files carry no quarantine attribute (only an app that sets it does), and the hosts'
+  library-validation entitlement (3c) lets them load a pack signed by another team. An unsigned dylib still has to be
+  ad hoc signed to load on Apple silicon, which the pack's build does.
+
+## 3. The client
+
+TypeScript in `src/packs/` (beside `installPack.ts`), so the CLI and Settings share it:
+
+- **`fetchIndex()`** downloads `index.json` and its signature, verifies both, refuses a rollback and writes them to the
+  cache root (`<cache>/index/`); a failed fetch falls back to the cached copy, verified, and says it is offline.
+- **`chooseVersion(entry, want?)`**: the newest version (semver order) whose `apiLevel` equals the host's
+  `RP_API_LEVEL` and which carries this platform's archive; with `want`, that version or a refusal saying why (the
+  wrong API level, no archive for this platform).
+- **`downloadPack(id, want?)`** streams the archive into `<cache>/downloads/<id>-<version>-<n>.rppack`, checks size and
+  hash, calls `installPack` with the expected id and version, and deletes the download whatever the outcome. It never
+  rejects: a refusal is the answer, as `installPack`'s is.
+- **Updates** are the same call for a version newer than the installed one: the installer puts it beside the loaded
+  version as pending, and the next launch switches to it.
+- **The host prerequisite**: each host's bootstrap gives `fetch` its cookie-jar path (a file in the cache root), so a
+  fetch no longer aborts the process. Proven first, on the CLI, the standalone and the plugin.
+
+## 4. The CLI
+
+- `pack search [text]`: the index's packs matching the text in id, name or description, each with the version this
+  host would install, its licence and source, or why none fits (API level, platform).
+- `pack install <id>[@version]`: download, verify, install. An argument naming an existing file keeps today's install
+  from that file, so `pack install ./x.rppack` is unchanged.
+- `pack update [id]`: each installed pack (or the one named) with a newer fitting version is installed as pending and
+  reported as taking effect at the next launch.
+- `pack list` adds "update available: x.y.z" for an installed pack when a verified index is cached; it never fetches.
+
+## 5. Settings > Packs (4b)
+
+- **Available**: the index's packs not installed, each with name, version, licence, source link and an Install button;
+  one that does not fit this host says why instead. A Refresh button fetches the index; the section reads the cached
+  index when the page opens and shows its age.
+- **Installed rows** gain "Update to x.y.z" when a newer fitting version is in the index.
+- **A download in progress** shows on its row and leaves the rest of the page usable; a refusal shows on the row, as an
+  install from a file's does.
+- **"Check for pack updates at launch"**, off by default, in the Settings menu. On, the standalone fetches the index in
+  the background after its launch and the plugin at its first editor open (nothing pumps an editor-less plugin's
+  control plane), never holding up a project's load or the audio; an available update marks Settings > Packs. It
+  never installs on its own.
+
+## 6. Going live (4c)
+
+Each of these creates something public, so each is the user's to approve when it comes:
+
+- **The index repo** `tommitytom/retroplug-packs`, with Pages enabled, its tools and its CI from 4a.
+- **The signing key**: generated locally with Node, the private half set as the repo's `INDEX_SIGNING_KEY` secret
+  without being printed, the public half committed to RetroPlug's `packIndexKeys`.
+- **Mesen's release workflow**: a `v*` tag builds the four archives (the macOS one signed and notarized, as `ci.yml`
+  does) and publishes them as that tag's GitHub Release; the first is `v0.1.0`.
+- **Mesen's index entry**, by pull request, so the index's CI proves itself on a real archive.
+- **The proof**: a CI leg on every platform runs `retroplug-cli pack install mesen` against the live index and boots a
+  NES through the installed pack.
+
+## 7. Tests
+
+- **The client**: TS tests against a fixture index signed with a test key (`RETROPLUG_PACK_INDEX_KEY`), served from
+  `file://` paths and from a local HTTP server in the session: a good install; a bad signature; a signature over other
+  bytes; a rollback; a size and a hash mismatch; an archive naming another id or version; no fitting version (API level,
+  platform); `@version` naming a missing or unfit version; an offline fetch falling back to the verified cache, and a
+  tampered cache refused.
+- **The CLI**: `pack search`, `pack install <id>`, `pack install <file>` unchanged, `pack update`, `pack list`'s mark.
+- **The index repo's CI**: its checks run against fixtures (a good entry, a hash mismatch, a foreign URL, a changed
+  published version, a `pack.json` naming another id).
+- **Settings**: a UI-tier case drives Available's Install and an Update against the fixture index.
+- **Every host's `fetch`**: a smoke case per host that a fetch completes (against the local server) instead of
+  aborting.
+
+## 8. Docs
+
+spec/02 (the installer's expected id and version), spec/03 or spec/13 (the client, Settings' Available section), spec/06
+(the index repo, its CI and the overrides), spec/07 (part 4's open items as they are found), the loading design's road
+(part 4 built), and AGENTS.md if a rule appears (the index key is a secret, never echoed).
