@@ -50,16 +50,17 @@ export function setLoadBudgetMs(ms: number): number {
 // load leaves a rejection nothing can attach a handler to, besides the import() promise this loader does handle. txiki
 // reports it as an unhandled rejection: a session host (the CLI) fails on one, the test harness records it, and the
 // plugin and standalone are left a stale pending exception that a later JS_HasException check could raise in unrelated
-// code. A failed import's reason is remembered so that one report is cancelled, and forgotten again after the pass that
-// would dispatch it (txiki dispatches right after the microtask drain this runs in, and a timer fires only afterwards):
-// a half that throws after a top-level await never produces the report, and its reason must not cancel an unrelated
-// rejection of the same value later.
+// code. A failed import's reason is remembered so that one report is cancelled, and forgotten again after a grace that
+// outlasts the pass that would dispatch it: a half that throws after a top-level await never produces the report, and
+// its reason must not cancel an unrelated rejection of the same value later. The grace is not a 0 ms timer: under the
+// CLI's unbounded pump (a network verb's, `pack install <id>`) a 0 ms timer fires before the report is dispatched, the
+// report then aborts the process with the pack's stack and no refusal.
 const failedImports = new Set<unknown>();
 
 function noteFailedImport(reason: unknown): void {
   failedImports.add(reason);
   const timers = globalThis as unknown as { setTimeout?(fn: () => void, ms: number): unknown };
-  if (timers.setTimeout) timers.setTimeout(() => failedImports.delete(reason), 0);
+  if (timers.setTimeout) timers.setTimeout(() => failedImports.delete(reason), 50);
   else failedImports.delete(reason);
 }
 
