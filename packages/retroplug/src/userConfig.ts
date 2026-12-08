@@ -59,6 +59,26 @@ export interface PackSettings {
   development: string[];
   /** Settings > Packs' "Check for Updates at Launch": off by default. Additive, so no migration; native ignores it. */
   checkUpdatesAtLaunch: boolean;
+  /** SHA-256 (lowercase hex) of the ROMs whose Suggested Pack row the user dismissed: at most
+   *  `MAX_DISMISSED_HINTS`, the newest last. Additive, so no migration; native ignores it. */
+  dismissedHints: string[];
+}
+
+export const MAX_DISMISSED_HINTS = 256;
+
+/** The dismissed hashes of a raw value: lowercase 64-hex strings only, each once (its last place), the newest
+ *  `MAX_DISMISSED_HINTS` kept. */
+export function cleanDismissedHints(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const out: string[] = [];
+  for (const h of v) {
+    if (typeof h !== "string" || !/^[0-9a-f]{64}$/i.test(h)) continue;
+    const hex = h.toLowerCase();
+    const at = out.indexOf(hex);
+    if (at >= 0) out.splice(at, 1);
+    out.push(hex);
+  }
+  return out.slice(-MAX_DISMISSED_HINTS);
 }
 
 // A missing or garbage `packs` block reads as an empty list, and a list keeps only its non-empty strings; native's
@@ -71,6 +91,7 @@ const packsSchema = z.preprocess(
       z.array(z.string()),
     ),
     checkUpdatesAtLaunch: z.boolean().catch(false).default(false),
+    dismissedHints: z.preprocess(cleanDismissedHints, z.array(z.string())),
   }),
 );
 
@@ -170,6 +191,7 @@ export function configFileShape(
   const packs: Record<string, unknown> = {};
   if (core.packs.development.length > 0) packs.development = [...core.packs.development];
   if (core.packs.checkUpdatesAtLaunch) packs.checkUpdatesAtLaunch = true;
+  if (core.packs.dismissedHints.length > 0) packs.dismissedHints = [...core.packs.dismissedHints];
   if (Object.keys(packs).length > 0) out.packs = packs;
   const raw = model.raw ?? {};
   const written = model.written ?? [];

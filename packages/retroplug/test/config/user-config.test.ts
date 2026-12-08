@@ -304,17 +304,17 @@ test("writeSection answers written, unchanged or refused, which the boolean setS
 // --- Settings > Packs' Development packs ---
 
 test("the Development packs list defaults empty, and a file without one writes none", () => {
-  expect(DEFAULT_USER_CONFIG.packs).toEqual({ development: [], checkUpdatesAtLaunch: false });
+  expect(DEFAULT_USER_CONFIG.packs).toEqual({ development: [], checkUpdatesAtLaunch: false, dismissedHints: [] });
   expect(serialized(DEFAULT_USER_CONFIG).includes('"packs"')).toBe(false);
 });
 
 test("a packs block that is not the shape reads as an empty list; non-strings are dropped", () => {
   expect(parseUserConfig(JSON.stringify({ packs: [] }))!.packs)
-    .toEqual({ development: [], checkUpdatesAtLaunch: false });
+    .toEqual({ development: [], checkUpdatesAtLaunch: false, dismissedHints: [] });
   expect(parseUserConfig(JSON.stringify({ packs: { development: "/one" } }))!.packs)
-    .toEqual({ development: [], checkUpdatesAtLaunch: false });
+    .toEqual({ development: [], checkUpdatesAtLaunch: false, dismissedHints: [] });
   expect(parseUserConfig(JSON.stringify({ packs: { development: ["/a", 3, "", "/b"] } }))!.packs)
-    .toEqual({ development: ["/a", "/b"], checkUpdatesAtLaunch: false });
+    .toEqual({ development: ["/a", "/b"], checkUpdatesAtLaunch: false, dismissedHints: [] });
 });
 
 test("packs.checkUpdatesAtLaunch reads true only for true; a missing or non-boolean value reads false", () => {
@@ -328,7 +328,7 @@ test("packs.checkUpdatesAtLaunch reads true only for true; a missing or non-bool
 
 test("configFileShape writes packs.checkUpdatesAtLaunch only when on, development only when non-empty", () => {
   const packsOf = (development: string[], checkUpdatesAtLaunch: boolean) =>
-    JSON.parse(serialized({ ...DEFAULT_USER_CONFIG, packs: { development, checkUpdatesAtLaunch } })).packs;
+    JSON.parse(serialized({ ...DEFAULT_USER_CONFIG, packs: { development, checkUpdatesAtLaunch, dismissedHints: [] } })).packs;
   expect(packsOf([], false)).toBe(undefined);
   expect(packsOf([], true)).toEqual({ checkUpdatesAtLaunch: true });
   expect(packsOf(["/a"], false)).toEqual({ development: ["/a"] });
@@ -382,4 +382,40 @@ test("store: a config.json from a newer build refuses a development folder", () 
   store.load();
   expect(store.addDevelopmentPack("/work/mypack/1.0.0")).toBe("refused");
   expect(be.readText(CONFIG)).toBe(fromTheFuture);
+});
+
+// --- Settings > Packs' dismissed Suggested Pack hints ---
+
+const H = (n: number): string => n.toString(16).padStart(64, "0");
+
+test("packs.dismissedHints reads lowercase hex only, de-duplicated, the newest 256 kept; garbage reads empty", () => {
+  const read = (v: unknown) => parseUserConfig(JSON.stringify({ packs: { dismissedHints: v } }))!.packs.dismissedHints;
+  expect(read(undefined)).toEqual([]);
+  expect(read("nope")).toEqual([]);
+  expect(read([H(1), 3, "short", H(2).toUpperCase(), H(1)])).toEqual([H(2), H(1)]);
+  const many = Array.from({ length: 300 }, (_, i) => H(i));
+  expect(read(many)).toEqual(many.slice(-256));
+});
+
+test("configFileShape writes packs.dismissedHints only when non-empty; a file without it round-trips byte for byte", () => {
+  const withHints = serialized({ ...DEFAULT_USER_CONFIG, packs: { ...DEFAULT_USER_CONFIG.packs, dismissedHints: [H(7)] } });
+  expect(JSON.parse(withHints).packs).toEqual({ dismissedHints: [H(7)] });
+  expect(serialized(DEFAULT_USER_CONFIG).includes("dismissedHints")).toBe(false);
+});
+
+test("dismissPackHint persists, moves a repeat to the end, keeps 256, and ignores a non-hash", () => {
+  const { be, store, changed } = newStore();
+  store.load();
+  const before = changed();
+  expect(store.dismissPackHint("zz")).toBeFalsy();
+  expect(changed()).toBe(before);
+  expect(store.dismissPackHint(H(1))).toBeTruthy();
+  expect(store.dismissPackHint(H(2).toUpperCase())).toBeTruthy();
+  expect(store.dismissPackHint(H(1))).toBeTruthy();
+  expect(store.config().packs.dismissedHints).toEqual([H(2), H(1)]);
+  expect(JSON.parse(be.readText(CONFIG)!).packs).toEqual({ dismissedHints: [H(2), H(1)] });
+  for (let i = 10; i < 300; i++) store.dismissPackHint(H(i));
+  const kept = store.config().packs.dismissedHints;
+  expect(kept.length).toBe(256);
+  expect(kept[255]).toBe(H(299));
 });

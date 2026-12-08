@@ -23,6 +23,10 @@ import type { UserConfig } from "../../../src/userConfig";
 import { SRAM_AUTO_SAVES, RENDER_SAMPLE_RATES, RENDER_ON_EXISTS } from "../../../src/userConfig";
 import type { Notice } from "../../../src/packs/packSettings";
 import { packsSubmenu } from "./packsMenu";
+import type { PackHint } from "../../app/packHints";
+import type { PackOffer } from "../../app/offerState";
+import { memberRows } from "../../../src/packs/resolve/offerText";
+import { plain } from "../../../src/packs/index/text";
 import { currentPackListing } from "../../app/packActions";
 import { snapshot as packIndexSnapshot } from "../../app/packIndex";
 import { packHostInfo } from "../../../src/packs/index/packHostInfo";
@@ -91,6 +95,11 @@ export interface MenuContext {
   /** Offer the pack that would open `path`, a ROM no installed pack opens, and run `retry` once it is installed and
    *  loaded (useProjectModals). A menu test's context leaves it out, and a failed pick is then silent, as it was. */
   offerRom?: (path: string, retry: () => void, from: "pick" | "drop") => Promise<boolean>;
+  /** Raise the pack offer modal (useProjectModals): Suggested Pack's Install... opens it with that pack's set. */
+  offerPacks?: (offer: PackOffer) => void;
+  /** The Suggested Pack hint held for a ROM path (ui/app/packHints.ts); a menu test's context leaves it out and no
+   *  row shows. */
+  packHints?: (romPath: string) => PackHint | undefined;
   /** Run `proceed` after offering to save system `id`'s working song, when that is unsaved. */
   guardSongReplace?: (id: number, proceed: () => void) => void;
   /** Quit the standalone (unsaved-changes guarded). No-op in a DAW (the host owns the window). */
@@ -1410,6 +1419,29 @@ function placeholderMenu(ctx: MenuContext, sys: SystemView): MenuTree {
   return { title: rom ? `${base} - ${rom}` : base, items };
 }
 
+/** The Suggested Pack rows of a system's menu: one per cart pack the held index has for its ROM, unless the user dismissed
+ *  the ROM. The row is a submenu of the set's members, Install... (the offer modal with that set) and Don't Suggest. */
+function suggestedPackRows(ctx: MenuContext, sys: SystemView): MenuItem[] {
+  if (sys.placeholder || sys.embedded || sys.romPath === "") return [];
+  const hint = ctx.packHints?.(sys.romPath);
+  if (!hint || ctx.userConfig.packs.dismissedHints.includes(hint.sha)) return [];
+  const file = basename(sys.romPath);
+  return hint.suggestions.map((s) =>
+    submenu(`inst-suggest-${s.id}`, `Suggested Pack: ${plain(s.name)}`, [
+      ...s.members.flatMap((m, i) => memberRows(m).map((t, j) => infoRow(`inst-suggest-${s.id}-m${i}-${j}`, t))),
+      action(`inst-suggest-${s.id}-install`, "Install...", () =>
+        ctx.offerPacks?.({
+          title: "Suggested Pack",
+          lead: [`${plain(s.name)} adds to ${plain(file)}.`],
+          choices: [{ key: `cart:${s.id}`, label: plain(`${s.name} ${s.version}`), answer: { members: s.members } }],
+          providers: {},
+        }),
+      ),
+      action(`inst-suggest-${s.id}-dismiss`, "Don't Suggest for This ROM", () => void ctx.stores.userConfig.dismissPackHint(hint.sha)),
+    ]),
+  );
+}
+
 export function buildInstanceMenu(ctx: MenuContext): MenuTree {
   const sys = ctx.system!;
   if (sys.placeholder) return placeholderMenu(ctx, sys);
@@ -1467,6 +1499,7 @@ export function buildInstanceMenu(ctx: MenuContext): MenuTree {
       ...(isStandalone() ? [separator("inst-sep-exit"), action("inst-exit", "Exit RetroPlug", () => ctx.requestExit())] : []),
       // Deferred: About panel.
   ];
+  items.push(...suggestedPackRows(ctx, sys));
   // A duplicate id here would replace the row a user can see (the menu is keyed by id), and a hand-edited asset
   // override can produce one: the first row is kept, the later ones are reported, and the menu still renders.
   // A role the graph cannot place, its pack missing or refused, is marked at the top of the menu in the warning style

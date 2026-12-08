@@ -25,6 +25,8 @@ import { useSramAutoSave } from "./app/useSramAutoSave";
 import { useJobPump } from "./app/useJobPump";
 import { useUiServices } from "./app/useUiServices";
 import { usePackStatusRevision } from "./app/usePackStatus";
+import { usePackHints } from "./app/usePackHints";
+import { hintFor } from "./app/packHints";
 import { topOverlay } from "./app/overlay";
 import { native } from "./host/nativeHooks";
 import { useGameInput } from "./input/useGameInput";
@@ -55,6 +57,7 @@ export function App() {
   useContributionsVersion();
   usePackStatusRevision(); // an install, remove or keep re-renders: Settings > Packs draws what is true now
   const systems = useSystems();
+  usePackHints(systems); // a ROM a cart pack matches gets a Suggested Pack row; the row's data re-renders the app
   const settings = useProjectSettings();
   const userConfig = useUserConfig();
   const recent = useRecent();
@@ -377,6 +380,8 @@ export function App() {
     loadProject: modals.loadProject,
     loadRomAsProject: modals.loadRomAsProject,
     offerRom: modals.offerRom,
+    offerPacks: modals.offerPacks,
+    packHints: hintFor,
     guardSongReplace: modals.guardSongReplace,
     requestExit,
     beginSongImport: beginImport,

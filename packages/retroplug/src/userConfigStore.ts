@@ -13,6 +13,7 @@ import {
   RENDER_SAMPLE_RATES,
   RENDER_SPLITS,
   SRAM_AUTO_SAVES,
+  cleanDismissedHints,
   type ConfigModel,
   type RenderOnExists,
   type RenderSettings,
@@ -260,6 +261,17 @@ export class UserConfigStore {
   /** Settings > Packs' "Check for Updates at Launch". */
   setCheckPackUpdatesAtLaunch(on: boolean): boolean {
     return this.update((c) => ({ ...c, packs: { ...c.packs, checkUpdatesAtLaunch: on } }));
+  }
+
+  /** The user dismissed the Suggested Pack row for the ROM with this SHA-256 (lowercase hex): it joins the end of the
+   *  list (an earlier place is moved), and only the newest 256 are kept. A hash that is not 64 hex digits is ignored. */
+  dismissPackHint(sha: string): boolean {
+    const hash = sha.toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(hash)) return false;
+    return this.update((c) => ({
+      ...c,
+      packs: { ...c.packs, dismissedHints: cleanDismissedHints([...c.packs.dismissedHints, hash]) },
+    }));
   }
 
   /** Settings > Packs' saved Development packs, which an app host's next launch loads. */
