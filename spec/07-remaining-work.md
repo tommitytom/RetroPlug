@@ -246,8 +246,10 @@ renders); one download runs at a time and there is no queue; an editor closed mi
 loop, and the download's own stall timer may refuse it on reopen as a refusal on the state row; and an older build
 rewriting config.json drops `packs.checkUpdatesAtLaunch` (its schema does not know the key), so the setting reverts to
 off. Open from 4c: the live workflow's weekly schedule runs only once `pack-index-live.yml` is on the default
-branch, so until then only its dispatch and its push trigger run it; and a future `RP_API_LEVEL` bump makes it fail
-until Mesen republishes at the new level (the reminder, not noise). After
+branch, so until then only its dispatch and its push trigger run it; it takes its CLI from the newest successful
+`build.yml` run, so a run that starts before a change's own build is green tests the previous build (its first run
+failed so, against a CLI from before the key) and is re-run once that build passes; and a future `RP_API_LEVEL` bump
+makes it fail until Mesen republishes at the new level (the reminder, not noise). After
 part 4 the road is the design's parts 5
 to 6, and the authoring loop, downloads and unloading a script pack (the `Engine` has `loadScriptPack` and no unload;
 native code is never unloaded) are what downloadable packs still need (the C1 design's section 8). A pack's controller
