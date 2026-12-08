@@ -54,12 +54,13 @@ async function main() {
 			sha256: hex(await crypto.subtle.digest("SHA-256", bytes)),
 			size: bytes.length,
 		};
-		let meta = null;
+		let metaText = null;
 		try {
-			meta = JSON.parse(new TextDecoder().decode(await tjs.readFile(`${file}.pack.json`)));
+			metaText = new TextDecoder().decode(await tjs.readFile(`${file}.pack.json`));
 		} catch {
-			// no pack.json copy beside the archive
+			// no pack.json copy beside the archive; a copy that does not parse fails below
 		}
+		const meta = metaText === null ? null : JSON.parse(metaText);
 		if (!entries.has(id)) {
 			entries.set(id, {
 				id,

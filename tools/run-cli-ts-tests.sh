@@ -1251,6 +1251,11 @@ else
 	sed 's/^/       | /' "$TMP/p5-cart.out" >&2
 	fails=$((fails + 1))
 fi
+RETROPLUG_PACK_INDEX="$IDX5C" pki pack for-rom "$R5/tone.rpfix" >"$TMP/p5-tone.out" 2>&1
+check "pack for-rom: a console ROM exits 0" 0 $?
+contains_line "pack for-rom: ...the console's pack opens it" "$TMP/p5-tone.out" \
+	"consolefix opens $R5/tone.rpfix as fixture"
+absent "pack for-rom: ...and no cart pack matches it" "$TMP/p5-tone.out" " matches "
 RETROPLUG_PACK_INDEX="$IDX5C" pki pack for-rom "$R5/x.zzz" >"$TMP/p5-none.out" 2>&1
 check "pack for-rom: a ROM nothing matches exits 0" 0 $?
 contains "pack for-rom: ...says no pack opens it" "$TMP/p5-none.out" "no pack in the index opens"
@@ -1263,8 +1268,12 @@ check "pack install <id>: a set off a terminal without --yes exits 1" 1 $?
 contains "pack install <id>: ...says to run again with --yes" "$TMP/p5-noyes.err" \
 	"needs more packs; run again with --yes"
 (cd "$PK2" && find . | sort) >"$TMP/p5-after.txt"
-if cmp -s "$TMP/p5-before.txt" "$TMP/p5-after.txt"; then
-	echo "ok   - pack install <id>: ...the data root is unchanged"
+if [ -n "$(ls -A "$PK2C/.downloads" 2>/dev/null)" ]; then
+	echo "FAIL - pack install <id>: a refused set install left .downloads not empty"
+	ls -A "$PK2C/.downloads" >&2
+	fails=$((fails + 1))
+elif cmp -s "$TMP/p5-before.txt" "$TMP/p5-after.txt"; then
+	echo "ok   - pack install <id>: ...the data root is unchanged and .downloads is empty"
 else
 	echo "FAIL - pack install <id>: a refused set install changed the data root"
 	diff "$TMP/p5-before.txt" "$TMP/p5-after.txt" >&2
@@ -1285,11 +1294,19 @@ else
 	fails=$((fails + 1))
 fi
 [ "$(grep -cxF loaded "$TMP/p5-set.out")" = 2 ] && echo "ok   - pack install <id> --yes: ...both load now" ||
-	{ echo "FAIL - pack install <id> --yes: expected two 'loaded' lines"; sed 's/^/       | /' "$TMP/p5-set.out" >&2; fails=$((fails + 1)); }
+	{
+		echo "FAIL - pack install <id> --yes: expected two 'loaded' lines"
+		sed 's/^/       | /' "$TMP/p5-set.out" >&2
+		fails=$((fails + 1))
+	}
 pki pack list --json >"$TMP/p5-list.json" 2>/dev/null
 check "pack list: after the set install exits 0" 0 $?
 [ "$(grep -cF '"status": "loaded"' "$TMP/p5-list.json")" = 2 ] && echo "ok   - pack list: ...both packs are loaded" ||
-	{ echo "FAIL - pack list: expected two loaded packs"; sed 's/^/       | /' "$TMP/p5-list.json" >&2; fails=$((fails + 1)); }
+	{
+		echo "FAIL - pack list: expected two loaded packs"
+		sed 's/^/       | /' "$TMP/p5-list.json" >&2
+		fails=$((fails + 1))
+	}
 RETROPLUG_PACK_INDEX="$IDX5C" pki pack for-rom "$R5/cart.rpfix" >"$TMP/p5-after-cart.out" 2>&1
 check "pack for-rom: the cart ROM with both installed exits 0" 0 $?
 contains_line "pack for-rom: ...it opens now" "$TMP/p5-after-cart.out" "$R5/cart.rpfix opens now as Fixture Console"
@@ -1321,7 +1338,7 @@ contains "the hint: ...points at pack for-rom" "$TMP/p5-hint2.out" \
 if [ "$(uname -s)" = Linux ] && command -v script >/dev/null 2>&1; then
 	for answer in y n; do
 		fresh "tty-$answer"
-		printf '%s\n' "$answer" | script -qec "RETROPLUG_PACKS_DIR='$PK2' RETROPLUG_PACKS_CACHE_DIR='$PK2C' \
+		printf '%s\n' "$answer" | timeout 60 script -qec "RETROPLUG_PACKS_DIR='$PK2' RETROPLUG_PACKS_CACHE_DIR='$PK2C' \
 RETROPLUG_PACK_PATH= RETROPLUG_NO_BUNDLED_PACKS=1 RETROPLUG_PACK_INDEX='$IDX5C' \
 RETROPLUG_PACK_INDEX_KEY='$RETROPLUG_PACK_INDEX_KEY' '$CLI' pack install consolefix-cart" /dev/null \
 			>"$TMP/p5-tty-$answer.out" 2>&1
@@ -1350,11 +1367,15 @@ fi
 mkpack "$PACKS/tsfix-throws/1.0.0" "$AR/tsfix-throws-1.0.0.rppack"
 mkindex idx5c-throws 10 "$IKEYFILE" tsfix-throws 1.0.0 "$AR/tsfix-throws-1.0.0.rppack" >/dev/null
 fresh throws
-RETROPLUG_PACK_INDEX="$AR/idx5c-throws/index.json" pki pack install tsfix-throws >"$TMP/p5-throws.out" 2>"$TMP/p5-throws.err"
+RETROPLUG_PACK_INDEX="$AR/idx5c-throws/index.json" pki pack install tsfix-throws \
+	>"$TMP/p5-throws.out" 2>"$TMP/p5-throws.err"
 check "pack install <id>: a pack whose TS half throws exits 1" 1 $?
 contains "pack install <id>: ...says it is installed and did not load" "$TMP/p5-throws.err" \
 	"installed, and did not load: the fixture half throws"
-absent "pack install <id>: ...with no stack line" "$TMP/p5-throws.err" "at pack:tsfix-throws"
+absent "pack install <id>: ...with no stack line" "$TMP/p5-throws.err" "pack:tsfix-throws/app:"
+contains_line "pack install <id>: ...the pack stays installed" "$TMP/p5-throws.out" "tsfix-throws 1.0.0 installed"
+[ -f "$PK2/tsfix-throws/1.0.0/pack.json" ] && echo "ok   - pack install <id>: ...its folder is in the data root" ||
+	{ echo "FAIL - pack install <id>: no $PK2/tsfix-throws/1.0.0/pack.json"; fails=$((fails + 1)); }
 unset RETROPLUG_PACK_INDEX_KEY
 
 kill "$SRV" 2>/dev/null
