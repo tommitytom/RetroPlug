@@ -65,6 +65,11 @@ export class NoticeQueue {
     this.showing = null;
   }
 
+  /** A notice is waiting for the modal in front of it to clear. */
+  hasWaiting(): boolean {
+    return this.waiting !== null;
+  }
+
   /** The modal on screen was dismissed. */
   dismissed(): void {
     this.showing = null;

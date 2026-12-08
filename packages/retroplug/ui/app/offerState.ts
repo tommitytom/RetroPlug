@@ -1,5 +1,6 @@
 // The pack offer modal's state and its pure reducers (the tree is projectModals.ts, the handlers useProjectModals.ts).
-import type { SetAnswer } from "../../src/packs/resolve/resolve";
+import type { PackIndex } from "../../src/packs/index/indexFormat";
+import { installSet, type ResolveContext, type SetAnswer } from "../../src/packs/resolve/resolve";
 
 /** One thing the offer can install: a set (its members), a choice of providers, or the reason it cannot. */
 export interface OfferChoice {
@@ -63,4 +64,25 @@ export function resultNotice<N extends object>(
   then: (() => void) | undefined,
 ): N | (N & { readonly then: () => void }) {
   return then && pending?.kind === "packOffer" && pending.then === then ? { ...notice, then } : notice;
+}
+
+/** The Missing Packs notice's choice recomputed once providers are picked: the pack to install is the picked provider
+ *  of a `platform:<key>` need, else the missing pack itself (its set may stop at a choice of its own, which the picks
+ *  settle). Unchanged while there is nothing to install from yet. */
+export function resolveMissing(
+  index: PackIndex,
+  ctx: ResolveContext,
+  missing: { readonly id: string },
+  answer: SetAnswer,
+  providers: Readonly<Record<string, string>>,
+): SetAnswer {
+  const colon = missing.id.indexOf(":");
+  const key = colon >= 0 && missing.id.slice(0, colon) === "platform" ? missing.id.slice(colon + 1) : undefined;
+  const root =
+    key !== undefined
+      ? Object.prototype.hasOwnProperty.call(providers, key)
+        ? providers[key]
+        : undefined
+      : missing.id;
+  return root === undefined ? answer : installSet(index, ctx, root, undefined, { providers });
 }

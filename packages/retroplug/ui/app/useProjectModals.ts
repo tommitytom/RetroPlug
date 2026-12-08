@@ -34,12 +34,15 @@ import {
   canRaiseOffer,
   installReady,
   pickProvider as pickProviderOf,
+  resolveMissing,
   resultNotice,
   type PackOffer,
 } from "./offerState";
 import { checkNow, heldOrCached, installMembers, snapshot as packIndexSnapshot } from "./packIndex";
 import type { MissingPack } from "../../src/packs/needs";
-import { installSet, missingPackOffers, type SetAnswer } from "../../src/packs/resolve/resolve";
+import type { PackIndex } from "../../src/packs/index/indexFormat";
+import { plain } from "../../src/packs/index/text";
+import { missingPackOffers, type SetAnswer } from "../../src/packs/resolve/resolve";
 import { resolveContext } from "../../src/packs/resolve/context";
 
 export interface ProjectModals extends Overlay {
@@ -86,28 +89,34 @@ export function useProjectModals(stores: AppStores): ProjectModals {
 
   // The index's answer for each missing pack, once the held or cached index is read (never the network): the notice
   // shows at once and its Install rows fill in when this lands, if the notice is still the modal on screen.
+  const lastOffers = useRef<{ packs: MissingPack[]; offers: (SetAnswer | undefined)[]; index?: PackIndex } | null>(null);
   const fillOffers = (packs: MissingPack[]): void => {
-    void heldOrCached().then((index) => {
-      const offers = index
-        ? missingPackOffers(index, resolveContext(), packs).map((o) => o.offer)
-        : packs.map(() => undefined);
-      setPending((p) =>
-        p?.kind === "missingPacks" && p.packs === packs ? { ...p, offers, ...(index ? { index } : {}) } : p,
-      );
-    });
+    heldOrCached()
+      .then((index) => {
+        const offers = index
+          ? missingPackOffers(index, resolveContext(), packs).map((o) => o.offer)
+          : packs.map(() => undefined);
+        lastOffers.current = { packs, offers, ...(index ? { index } : {}) };
+        setPending((p) =>
+          p?.kind === "missingPacks" && p.packs === packs ? { ...p, offers, ...(index ? { index } : {}) } : p,
+        );
+      })
+      .catch((err) => console.warn(`[packs] reading the pack index failed: ${String(err)}`));
   };
 
   // Show the queued notice, spending the project's revision only now that it displays.
   const flushNotice = (): void => {
-    let packs = notices.current.take();
-    if (!packs) return;
-    if (staleNotice.current) {
+    if (staleNotice.current && notices.current.hasWaiting()) {
       staleNotice.current = false;
-      packs = project.missingPacks();
-      if (!packs.length) return;
+      const fresh = project.missingPacks();
+      notices.current.queue(fresh.length ? fresh : null);
     }
+    const packs = notices.current.take();
+    if (!packs) return;
     noticeRevision.set(project, project.revision());
-    setPending({ kind: "missingPacks", packs });
+    // The same packs shown again keep the offers already read, so the rows do not blink out while they are read again.
+    const last = lastOffers.current?.packs === packs ? lastOffers.current : null;
+    setPending({ kind: "missingPacks", packs, ...(last ? { offers: last.offers, ...(last.index ? { index: last.index } : {}) } : {}) });
     fillOffers(packs);
   };
 
@@ -151,6 +160,7 @@ export function useProjectModals(stores: AppStores): ProjectModals {
     switch (outcome.kind) {
       case "loaded": {
         setPending(null);
+        staleNotice.current = false;
         notices.current.queue(outcome.missingPacks?.length ? outcome.missingPacks : null);
         // The row's song is a REQUEST, not a load: the project has only just been rebuilt, and on a
         // console whose working song is work RAM the cart is still booting - a write now is a write the
@@ -279,6 +289,9 @@ export function useProjectModals(stores: AppStores): ProjectModals {
       if (offer.held) {
         // The updater may run twice; the notice object is the same each time.
         if (!held.current.includes(notice)) held.current.push(notice);
+      } else if (p?.kind === "missingPacks") {
+        // The notice waits behind the result and comes back (read again) when its OK is pressed.
+        notices.current.covered();
       } else {
         notices.current.dismissed();
       }
@@ -340,23 +353,17 @@ export function useProjectModals(stores: AppStores): ProjectModals {
     const answer = pending.offers?.[i];
     const missing = packs[i];
     if (!index || !answer || !missing) return;
-    // Providers come first, so the asked pack is the last member unless the need named a platform.
-    const asked =
-      "members" in answer
-        ? (answer.members.find((m) => m.id === missing.id) ?? answer.members[answer.members.length - 1])
-        : undefined;
-    const label = asked ? `${asked.name} ${asked.version}` : missing.name;
-    const platform = "choice" in answer ? answer.choice.platform : undefined;
+    // Providers come first, so the asked pack is the last member; an already-installed one is named by the need.
+    const asked = "members" in answer && !answer.installedAsked ? answer.members[answer.members.length - 1] : undefined;
+    const label = plain(asked ? `${asked.name} ${asked.version}` : missing.name);
     const resolve = (providers: Readonly<Record<string, string>>): SetAnswer =>
-      platform !== undefined && providers[platform] !== undefined
-        ? installSet(index, resolveContext(), providers[platform])
-        : answer;
+      resolveMissing(index, resolveContext(), missing, answer, providers);
     notices.current.covered();
     setPending({
       kind: "packOffer",
-      title: `Install ${missing.name}`,
+      title: plain(`Install ${missing.name}`),
       lead: [],
-      choices: [{ key: "pack", label, answer, ...(platform !== undefined ? { resolve } : {}) }],
+      choices: [{ key: "pack", label, answer, resolve }],
       providers: {},
     });
   };
@@ -365,12 +372,15 @@ export function useProjectModals(stores: AppStores): ProjectModals {
   const lookUpMissing = (): void => {
     if (pending?.kind !== "missingPacks") return;
     const { packs } = pending;
-    void checkNow().then(() => fillOffers(packs));
+    checkNow()
+      .then(() => fillOffers(packs))
+      .catch((err) => console.warn(`[packs] checking the pack index failed: ${String(err)}`));
   };
 
   // The Missing Packs notice's Install from File...: the same install Settings > Packs runs. A Now install's load
   // re-resolves the project, so its placeholders and missing roles come alive (M3).
   const installFromFile = (): void => {
+    staleNotice.current = true;
     void packActions({
       browse: (opts) => stores.backend.openFileBrowser(opts),
       notify,

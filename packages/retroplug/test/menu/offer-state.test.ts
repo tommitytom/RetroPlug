@@ -1,6 +1,8 @@
 // ui/app/offerState.ts: the pack offer's pure reducers.
 import { test, expect } from "@retroplug/testing";
-import { canRaiseOffer, installReady, pickProvider, resultNotice, type PackOffer } from "../../ui/app/offerState";
+import type { PackIndex } from "../../src/packs/index/indexFormat";
+import { API_LEVEL } from "../../src/generated/apiLevel";
+import { canRaiseOffer, installReady, pickProvider, resolveMissing, resultNotice, type PackOffer } from "../../ui/app/offerState";
 
 const offer = (): PackOffer => ({
   title: "t",
@@ -65,4 +67,46 @@ test("resultNotice: then rides only while its own offer is on screen", () => {
   expect(resultNotice({ kind: "relink" }, n, then)).toBe(n);
   expect(resultNotice(null, n, then)).toBe(n);
   expect(resultNotice({ kind: "packOffer", then }, n, undefined)).toBe(n);
+});
+
+const ver = (f: { provides?: string[]; platforms?: string[] }) => ({
+  version: "1.0.0",
+  apiLevel: API_LEVEL,
+  archives: { "linux-x64": { url: "https://example.test/a.rppack", sha256: "0".repeat(64), size: 1 } },
+  provides: { platforms: f.provides ?? [] },
+  requires: { platforms: f.platforms ?? [], packs: [] },
+  romRules: [],
+});
+const entry = (id: string, f: { provides?: string[]; platforms?: string[] }) => ({
+  id, name: id, description: "d", license: "MIT", source: "s", versions: [ver(f)],
+});
+const ctx = { platform: "linux-x64", loadedPlatforms: new Set<string>(), installed: [], refused: [] };
+const ids = (a: unknown): string[] => ((a as { members: { id: string }[] }).members ?? []).map((m) => m.id);
+
+test("resolveMissing: a platform need installs the picked provider, and is unchanged before a pick", () => {
+  const index: PackIndex = { schema: 1, sequence: 1, packs: [entry("c1", { provides: ["fx"] }), entry("c2", { provides: ["fx"] })] };
+  const answer = { choice: { platform: "fx", packs: ["c1", "c2"] } };
+  const need = { id: "platform:fx" };
+  expect(resolveMissing(index, ctx, need, answer, {})).toBe(answer);
+  expect(ids(resolveMissing(index, ctx, need, answer, { fx: "c2" }))).toEqual(["c2"]);
+});
+
+test("resolveMissing: a pack need whose set has a choice is settled by accumulated picks", () => {
+  const index: PackIndex = {
+    schema: 1,
+    sequence: 1,
+    packs: [
+      entry("cart", { platforms: ["fx"] }),
+      entry("c1", { provides: ["fx"], platforms: ["gy"] }),
+      entry("c2", { provides: ["fx"] }),
+      entry("d1", { provides: ["gy"] }),
+      entry("d2", { provides: ["gy"] }),
+    ],
+  };
+  const need = { id: "cart" };
+  const first = { choice: { platform: "fx", packs: ["c1", "c2"] } };
+  expect(ids(resolveMissing(index, ctx, need, first, { fx: "c2" }))).toEqual(["c2", "cart"]);
+  const next = resolveMissing(index, ctx, need, first, { fx: "c1" });
+  expect(next).toEqual({ choice: { platform: "gy", packs: ["d1", "d2"] } });
+  expect(ids(resolveMissing(index, ctx, need, next, { fx: "c1", gy: "d2" }))).toEqual(["d2", "c1", "cart"]);
 });
