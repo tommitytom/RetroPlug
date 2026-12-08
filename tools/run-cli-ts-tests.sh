@@ -1213,6 +1213,148 @@ fresh file
 pki pack install "$AR/tsfix-1.0.0.rppack" >"$TMP/pi-file.out" 2>&1
 check "pack install: a .rppack file still installs" 0 $?
 contains_line "pack install: ...from the file" "$TMP/pi-file.out" "tsfix 1.0.0 installed"
+# 10c. Part 5a's cases (docs/downloadable-packs-part5a-plan.md, Task 9), inside 10b's server and key: `pack for-rom`,
+#      installing a pack with its set, the session's could-not-load hint, and an index install whose TS half throws.
+#      The fixture console's pack declares a console rule (.rpfix, bytes RPFX\032 at 0) and its cart pack a cart rule
+#      (CARTFIX within bytes 8..16) that needs the console's platform; make-index.js reads both from the pack.json
+#      copies beside the archives.
+R5="$TMP/part5a"
+mkdir -p "$R5"
+CFX="$PACKS/consolefix/1.0.0"
+CFC="$PACKS/consolefix-cart/1.0.0"
+mkpack "$CFX" "$AR/consolefix-1.0.0.rppack"
+cp "$CFX/pack.json" "$AR/consolefix-1.0.0.rppack.pack.json"
+mkpack "$CFC" "$AR/consolefix-cart-1.0.0.rppack"
+cp "$CFC/pack.json" "$AR/consolefix-cart-1.0.0.rppack.pack.json"
+mkindex idx5c 10 "$IKEYFILE" consolefix 1.0.0 "$AR/consolefix-1.0.0.rppack" \
+	consolefix-cart 1.0.0 "$AR/consolefix-cart-1.0.0.rppack" >/dev/null
+printf 'RPFX\032\001\000\000CARTFIX ' >"$R5/cart.rpfix"
+cp "$REPO/packages/native/test/packs/console-fixture/roms/tone.rpfix" "$R5/tone.rpfix"
+head -c 16 /dev/zero >"$R5/x.zzz"
+IDX5C="$AR/idx5c/index.json"
+
+fresh p5a
+RETROPLUG_PACK_INDEX="$IDX5C" pki pack for-rom "$R5/cart.rpfix" >"$TMP/p5-cart.out" 2>"$TMP/p5-cart.err"
+check "pack for-rom: a cart ROM exits 0" 0 $?
+contains_line "pack for-rom: ...the cart pack matches it" "$TMP/p5-cart.out" \
+	"consolefix-cart matches $R5/cart.rpfix as its cart"
+contains_line "pack for-rom: ...the console's pack opens it" "$TMP/p5-cart.out" \
+	"consolefix opens $R5/cart.rpfix as fixture"
+contains_line "pack for-rom: ...the cart pack's install command" "$TMP/p5-cart.out" \
+	"  install: retroplug-cli pack install consolefix-cart"
+cartline="$(grep -nF "consolefix-cart matches" "$TMP/p5-cart.out" | head -1 | cut -d: -f1)"
+consoleline="$(grep -nF "consolefix opens" "$TMP/p5-cart.out" | head -1 | cut -d: -f1)"
+if [ -n "$cartline" ] && [ -n "$consoleline" ] && [ "$cartline" -lt "$consoleline" ]; then
+	echo "ok   - pack for-rom: ...the cart match comes before the console's"
+else
+	echo "FAIL - pack for-rom: the cart match (line '$cartline') is not before the console's (line '$consoleline')"
+	sed 's/^/       | /' "$TMP/p5-cart.out" >&2
+	fails=$((fails + 1))
+fi
+RETROPLUG_PACK_INDEX="$IDX5C" pki pack for-rom "$R5/x.zzz" >"$TMP/p5-none.out" 2>&1
+check "pack for-rom: a ROM nothing matches exits 0" 0 $?
+contains "pack for-rom: ...says no pack opens it" "$TMP/p5-none.out" "no pack in the index opens"
+
+# A set install needs a yes: off a terminal (stdin from /dev/null) it refuses and changes nothing.
+pki pack list >/dev/null 2>&1 # the first launch makes the data root's lock file; what follows must add nothing
+(cd "$PK2" && find . | sort) >"$TMP/p5-before.txt"
+RETROPLUG_PACK_INDEX="$IDX5C" pki pack install consolefix-cart </dev/null >"$TMP/p5-noyes.out" 2>"$TMP/p5-noyes.err"
+check "pack install <id>: a set off a terminal without --yes exits 1" 1 $?
+contains "pack install <id>: ...says to run again with --yes" "$TMP/p5-noyes.err" \
+	"needs more packs; run again with --yes"
+(cd "$PK2" && find . | sort) >"$TMP/p5-after.txt"
+if cmp -s "$TMP/p5-before.txt" "$TMP/p5-after.txt"; then
+	echo "ok   - pack install <id>: ...the data root is unchanged"
+else
+	echo "FAIL - pack install <id>: a refused set install changed the data root"
+	diff "$TMP/p5-before.txt" "$TMP/p5-after.txt" >&2
+	fails=$((fails + 1))
+fi
+
+RETROPLUG_PACK_INDEX="$IDX5C" pki pack install consolefix-cart --yes >"$TMP/p5-set.out" 2>"$TMP/p5-set.err"
+check "pack install <id> --yes: a set exits 0" 0 $?
+contains_line "pack install <id> --yes: ...the console's pack lands" "$TMP/p5-set.out" "consolefix 1.0.0 installed"
+contains_line "pack install <id> --yes: ...then the cart pack" "$TMP/p5-set.out" "consolefix-cart 1.0.0 installed"
+firstline="$(grep -nxF "consolefix 1.0.0 installed" "$TMP/p5-set.out" | head -1 | cut -d: -f1)"
+secondline="$(grep -nxF "consolefix-cart 1.0.0 installed" "$TMP/p5-set.out" | head -1 | cut -d: -f1)"
+if [ -n "$firstline" ] && [ -n "$secondline" ] && [ "$firstline" -lt "$secondline" ]; then
+	echo "ok   - pack install <id> --yes: ...in dependency order"
+else
+	echo "FAIL - pack install <id> --yes: consolefix ('$firstline') is not before consolefix-cart ('$secondline')"
+	sed 's/^/       | /' "$TMP/p5-set.out" >&2
+	fails=$((fails + 1))
+fi
+[ "$(grep -cxF loaded "$TMP/p5-set.out")" = 2 ] && echo "ok   - pack install <id> --yes: ...both load now" ||
+	{ echo "FAIL - pack install <id> --yes: expected two 'loaded' lines"; sed 's/^/       | /' "$TMP/p5-set.out" >&2; fails=$((fails + 1)); }
+pki pack list --json >"$TMP/p5-list.json" 2>/dev/null
+check "pack list: after the set install exits 0" 0 $?
+[ "$(grep -cF '"status": "loaded"' "$TMP/p5-list.json")" = 2 ] && echo "ok   - pack list: ...both packs are loaded" ||
+	{ echo "FAIL - pack list: expected two loaded packs"; sed 's/^/       | /' "$TMP/p5-list.json" >&2; fails=$((fails + 1)); }
+RETROPLUG_PACK_INDEX="$IDX5C" pki pack for-rom "$R5/cart.rpfix" >"$TMP/p5-after-cart.out" 2>&1
+check "pack for-rom: the cart ROM with both installed exits 0" 0 $?
+contains_line "pack for-rom: ...it opens now" "$TMP/p5-after-cart.out" "$R5/cart.rpfix opens now as Fixture Console"
+absent "pack for-rom: ...and no pack matches it" "$TMP/p5-after-cart.out" " matches "
+absent "pack for-rom: ...nor opens it as a platform" "$TMP/p5-after-cart.out" " as fixture"
+
+# The could-not-load hint: a session whose ROM nothing installed opens, on a fresh root, with the index cached.
+cat >"$TMP/hint-session.ts" <<TS
+import { runSession } from "retroplug-cli";
+runSession((s) => {
+	if (s.project.systems.addSystem("$R5/cart.rpfix") == null) throw new Error("could not load ROM");
+});
+TS
+fresh hint
+RETROPLUG_PACK_INDEX="$IDX5C" pki pack search >/dev/null 2>&1
+check "the hint: the index is cached by a search" 0 $?
+RETROPLUG_PACK_INDEX="$IDX5C" pki run "$TMP/hint-session.ts" >"$TMP/p5-hint.out" 2>&1
+check "the hint: a session that cannot load the ROM exits 1" 1 $?
+contains "the hint: ...reports the failure" "$TMP/p5-hint.out" "ERROR:"
+contains "the hint: ...names the pack that can open it" "$TMP/p5-hint.out" \
+	"Console fixture cart can open it: retroplug-cli pack install consolefix-cart"
+fresh hint-nocache
+RETROPLUG_PACK_INDEX="$IDX5C" pki run "$TMP/hint-session.ts" >"$TMP/p5-hint2.out" 2>&1
+check "the hint: with no cached index the session exits 1" 1 $?
+contains "the hint: ...points at pack for-rom" "$TMP/p5-hint2.out" \
+	"no installed pack opens $R5/cart.rpfix; retroplug-cli pack for-rom $R5/cart.rpfix looks it up in the pack index"
+
+# The terminal prompt, under script(1) (Linux only): the environment is written out, as script -c runs a new shell.
+if [ "$(uname -s)" = Linux ] && command -v script >/dev/null 2>&1; then
+	for answer in y n; do
+		fresh "tty-$answer"
+		printf '%s\n' "$answer" | script -qec "RETROPLUG_PACKS_DIR='$PK2' RETROPLUG_PACKS_CACHE_DIR='$PK2C' \
+RETROPLUG_PACK_PATH= RETROPLUG_NO_BUNDLED_PACKS=1 RETROPLUG_PACK_INDEX='$IDX5C' \
+RETROPLUG_PACK_INDEX_KEY='$RETROPLUG_PACK_INDEX_KEY' '$CLI' pack install consolefix-cart" /dev/null \
+			>"$TMP/p5-tty-$answer.out" 2>&1
+		code=$?
+		if [ "$answer" = y ]; then
+			check "pack install <id>: a terminal answered y exits 0" 0 $code
+			contains "pack install <id>: ...installs the console's pack" "$TMP/p5-tty-y.out" "consolefix 1.0.0 installed"
+			contains "pack install <id>: ...and the cart pack" "$TMP/p5-tty-y.out" "consolefix-cart 1.0.0 installed"
+		else
+			check "pack install <id>: a terminal answered n exits 1" 1 $code
+			contains "pack install <id>: ...says it was cancelled" "$TMP/p5-tty-n.out" "pack install: cancelled"
+			if [ -e "$PK2/consolefix" ] || [ -e "$PK2/consolefix-cart" ]; then
+				echo "FAIL - pack install <id>: a cancelled install left a pack in $PK2"
+				ls "$PK2" >&2
+				fails=$((fails + 1))
+			else
+				echo "ok   - pack install <id>: ...nothing is installed"
+			fi
+		fi
+	done
+else
+	echo "ok   - pack install <id>: the terminal prompt (skipped: not Linux, or no script(1))"
+fi
+
+# An index install whose TS half throws: the pack stays installed, and the refusal names the throw without a stack.
+mkpack "$PACKS/tsfix-throws/1.0.0" "$AR/tsfix-throws-1.0.0.rppack"
+mkindex idx5c-throws 10 "$IKEYFILE" tsfix-throws 1.0.0 "$AR/tsfix-throws-1.0.0.rppack" >/dev/null
+fresh throws
+RETROPLUG_PACK_INDEX="$AR/idx5c-throws/index.json" pki pack install tsfix-throws >"$TMP/p5-throws.out" 2>"$TMP/p5-throws.err"
+check "pack install <id>: a pack whose TS half throws exits 1" 1 $?
+contains "pack install <id>: ...says it is installed and did not load" "$TMP/p5-throws.err" \
+	"installed, and did not load: the fixture half throws"
+absent "pack install <id>: ...with no stack line" "$TMP/p5-throws.err" "at pack:tsfix-throws"
 unset RETROPLUG_PACK_INDEX_KEY
 
 kill "$SRV" 2>/dev/null

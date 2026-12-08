@@ -6,6 +6,10 @@
 // that exists is read, so a case can sign a second index with the same key; otherwise a pair is made and written
 // there. Each archive's size and SHA-256 are read from the file, and its URL is <base-url>/<archive's file name>
 // under all four platforms. Prints `key <base64 raw public key>`, the value RETROPLUG_PACK_INDEX_KEY takes.
+//
+// An archive with a `<archive>.pack.json` beside it (a copy of the pack's own pack.json) gives its version the pack's
+// `provides.platforms`, `requires.platforms`, `requires.packs` and `romRules`, as the real index carries them, and the
+// entry its `name`; without one, a version has none of them and the entry's name is the id.
 const PLATFORMS = ["linux-x64", "linux-arm64", "macos-universal", "windows-x64"];
 
 // The launcher's arguments, as cli/session.ts hostArgs() reads them.
@@ -50,21 +54,36 @@ async function main() {
 			sha256: hex(await crypto.subtle.digest("SHA-256", bytes)),
 			size: bytes.length,
 		};
+		let meta = null;
+		try {
+			meta = JSON.parse(new TextDecoder().decode(await tjs.readFile(`${file}.pack.json`)));
+		} catch {
+			// no pack.json copy beside the archive
+		}
 		if (!entries.has(id)) {
 			entries.set(id, {
 				id,
-				name: id,
+				name: (meta && meta.name) || id,
 				description: "fixture",
 				license: "MIT",
 				source: "https://github.com/retroplug/fixture",
 				versions: [],
 			});
 		}
-		entries.get(id).versions.push({
+		const v = {
 			version,
 			apiLevel: Number(apiLevel),
 			archives: Object.fromEntries(PLATFORMS.map((p) => [p, archive])),
-		});
+		};
+		if (meta) {
+			if (meta.provides && meta.provides.platforms) v.provides = { platforms: meta.provides.platforms };
+			const req = {};
+			if (meta.requires && meta.requires.platforms) req.platforms = meta.requires.platforms;
+			if (meta.requires && meta.requires.packs) req.packs = meta.requires.packs;
+			if (Object.keys(req).length > 0) v.requires = req;
+			if (meta.romRules) v.romRules = meta.romRules;
+		}
+		entries.get(id).versions.push(v);
 	}
 	const index = { schema: 1, sequence: Number(sequence), packs: Array.from(entries.values()) };
 	const text = JSON.stringify(index, null, 2) + "\n";
