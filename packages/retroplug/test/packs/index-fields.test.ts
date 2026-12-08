@@ -1,10 +1,11 @@
 import { test, expect } from "@retroplug/testing";
+import { API_LEVEL } from "../../src/generated/apiLevel";
 import { parseVerifiedIndex } from "../../src/packs/index/indexFormat";
 
 const SHA = "a".repeat(64);
 const version = (v: string, over: Record<string, unknown> = {}) => ({
   version: v,
-  apiLevel: 4,
+  apiLevel: API_LEVEL,
   archives: { "linux-x64": { url: "https://example.org/a.rppack", sha256: SHA, size: 10 } },
   ...over,
 });
@@ -53,6 +54,8 @@ test("a malformed provides or requires drops that version only", () => {
     { provides: { platforms: [1] } },
     { requires: { packs: ["Bad Id"] } },
     { requires: { platforms: "gb" } },
+    { requires: { platforms: ["GB"] } },
+    { provides: { platforms: ["a".repeat(33)] } },
   ]) {
     const e = read([pack("a", [version("1.0.0", bad), version("1.1.0")])]).packs[0];
     expect(e.versions.map((v) => v.version)).toEqual(["1.1.0"]);
@@ -88,4 +91,9 @@ test("an unknown member inside provides or requires is ignored", () => {
   ]).packs[0].versions[0];
   expect(v.provides).toEqual({ platforms: [] });
   expect(v.requires).toEqual({ platforms: [], packs: [] });
+});
+
+test("a romRules that is not an array keeps the version with no rules", () => {
+  const v = read([pack("a", [version("1.0.0", { romRules: "x" })])]).packs[0].versions[0];
+  expect(v.romRules).toEqual([]);
 });
