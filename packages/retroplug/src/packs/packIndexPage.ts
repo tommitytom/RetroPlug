@@ -72,6 +72,12 @@ function stateText(s: IndexState, now: number): string {
   return `Index: checked ${ageText(age)} ago${s.offline !== undefined ? " (offline)" : ""}`;
 }
 
+/** id to the newer version the index offers, for each installed pack. A development-only row counts its installed copy,
+ *  which stays behind the folder: no Update is offered on it. */
+export function indexUpdates(index: PackIndex, rows: PackListing["rows"], platform: string): Map<string, string> {
+  return updatesFor(index, installedVersions(rows.filter((r) => r.origin === "installed")), platform);
+}
+
 export function indexPage(s: IndexState, listing: PackListing, platform: string, now: number): IndexPage {
   const known = new Set(listing.rows.map((r) => r.id));
   const available: AvailableRow[] = [];
@@ -89,12 +95,7 @@ export function indexPage(s: IndexState, listing: PackListing, platform: string,
         : { id: e.id, label: `${name} ${chosen.version}`, details, version: chosen.version };
       available.push(percent === undefined ? base : { ...base, percent });
     }
-    // A development-only row counts its installed copy, which stays behind the folder: no Update is offered on it.
-    updates = updatesFor(
-      s.index,
-      installedVersions(listing.rows.filter((r) => r.origin === "installed")),
-      platform,
-    );
+    updates = indexUpdates(s.index, listing.rows, platform);
   }
 
   return {

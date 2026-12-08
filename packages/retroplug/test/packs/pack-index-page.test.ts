@@ -57,6 +57,15 @@ test("checking reads checking and is busy", () => {
   expect(p.busy).toBe(true);
 });
 
+test("the state text's precedence: checking, then refusal, then the index, with an index held", () => {
+  const held = { index: index(entry("a", [ver("1.0.0")])), at: NOW - 5 * 60_000 };
+  expect(indexPage(st({ ...held, checking: true }), listing(), P, NOW).state).toBe("Index: checking...");
+  expect(indexPage(st({ ...held, refusal: "no key" }), listing(), P, NOW).state).toBe("Index: no key");
+  expect(indexPage(st({ ...held, checking: true, refusal: "no key" }), listing(), P, NOW).state).toBe(
+    "Index: checking...",
+  );
+});
+
 test("a refusal is the state text, control characters stripped", () => {
   const p = indexPage(st({ refusal: "no key\u001b[31m" }), listing(), P, NOW);
   expect(p.state).toBe("Index: no key [31m");
@@ -88,7 +97,12 @@ test("an available row has its label, details and version", () => {
 });
 
 test("an installed, development or loaded id is not available", () => {
-  const i = index(entry("a", [ver("1.0.0")]), entry("b", [ver("1.0.0")]), entry("c", [ver("1.0.0")]), entry("d", [ver("1.0.0")]));
+  const i = index(
+    entry("a", [ver("1.0.0")]),
+    entry("b", [ver("1.0.0")]),
+    entry("c", [ver("1.0.0")]),
+    entry("d", [ver("1.0.0")]),
+  );
   const l = listing(
     row("a"),
     row("b", { origin: "development", installed: undefined }),
@@ -156,7 +170,8 @@ test("a development-only row is offered no update", () => {
 
 test("a download in flight sets percent on its row and busy", () => {
   const i = index(entry("a", [ver("1.0.0")]), entry("b", [ver("1.0.0")]));
-  const p = indexPage(st({ index: i, at: NOW, download: { id: "a", version: "1.0.0", percent: 42 } }), listing(), P, NOW);
+  const download = { id: "a", version: "1.0.0", percent: 42 };
+  const p = indexPage(st({ index: i, at: NOW, download }), listing(), P, NOW);
   expect(p.busy).toBe(true);
   expect(p.available.find((r) => r.id === "a")!.percent).toBe(42);
   expect(p.available.find((r) => r.id === "b")!.percent === undefined).toBe(true);

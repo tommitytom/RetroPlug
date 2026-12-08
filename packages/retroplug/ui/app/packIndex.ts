@@ -3,9 +3,9 @@
 // that imports it: the pure tier drives this directly, and usePackStatus.ts is the hook over it.
 import { downloadPack, type DownloadPackResult } from "../../src/packs/index/downloadPack";
 import { fetchIndex, readCachedIndexInfo } from "../../src/packs/index/fetchIndex";
-import { chooseVersion, installedVersions, updatesFor } from "../../src/packs/index/chooseVersion";
+import { chooseVersion } from "../../src/packs/index/chooseVersion";
 import { packHostInfo } from "../../src/packs/index/packHostInfo";
-import { percentOf, type IndexState } from "../../src/packs/packIndexPage";
+import { indexUpdates, percentOf, type IndexState } from "../../src/packs/packIndexPage";
 import { currentPackListing, forgetPackListing } from "./packActions";
 
 export interface PackIndexSnapshot {
@@ -50,13 +50,14 @@ export async function checkNow(): Promise<void> {
 }
 
 /** Show the cached index without a request (the page opened). A no-op while a check runs or an index is held, and
- *  its answer is dropped if the state moved while it read. */
+ *  its answer is dropped if the state moved while it read. A held refusal becomes the cached copy's offline reason. */
 export async function loadCached(): Promise<void> {
   if (state.s.checking || state.s.index !== undefined) return;
   const seen = state.version;
   const cached = await readCachedIndexInfo();
   if (!cached || state.version !== seen) return;
-  publish({ ...state.s, index: cached.index, at: cached.savedAt });
+  const { refusal, ...rest } = state.s;
+  publish({ ...rest, index: cached.index, at: cached.savedAt, ...(refusal !== undefined ? { offline: refusal } : {}) });
 }
 
 async function download(id: string, want: string | undefined): Promise<DownloadPackResult> {
@@ -65,8 +66,10 @@ async function download(id: string, want: string | undefined): Promise<DownloadP
   if (s.download !== undefined) return { refused: "a download is already running" };
   const index = s.index;
   const entry = index.packs.find((p) => p.id === id);
-  const chosen = entry ? chooseVersion(entry, want, packHostInfo()?.platform ?? "") : undefined;
-  const version = chosen && "version" in chosen ? chosen.version : (want ?? "");
+  if (!entry) return { refused: `the index has no pack named ${id}` };
+  const chosen = chooseVersion(entry, want, packHostInfo()?.platform ?? "");
+  if ("refused" in chosen) return chosen;
+  const version = chosen.version;
   let percent = 0;
   publish({ ...s, download: { id, version, percent } });
   try {
@@ -97,8 +100,7 @@ export async function update(id: string): Promise<DownloadPackResult> {
   const s = state.s;
   if (s.index === undefined) return { refused: "check for packs first" };
   if (s.download !== undefined) return { refused: "a download is already running" };
-  const installed = installedVersions(currentPackListing().rows.filter((r) => r.origin === "installed"));
-  const want = updatesFor(s.index, installed, packHostInfo()?.platform ?? "").get(id);
+  const want = indexUpdates(s.index, currentPackListing().rows, packHostInfo()?.platform ?? "").get(id);
   if (want === undefined) return { refused: `the index has no update for ${id}` };
   return download(id, want);
 }

@@ -11,6 +11,7 @@ import {
   snapshot,
   subscribe,
   update,
+  type PackIndexSnapshot,
 } from "../../ui/app/packIndex";
 import { forgetPackListing, packListingEpoch } from "../../ui/app/packActions";
 import { indexOf, scratchDir, serveFiles, signedIndex, type FileServer, type ServedFile } from "./indexFixture";
@@ -22,6 +23,7 @@ declare const tjs: {
 
 declare function setTimeout(fn: () => void, ms: number): number;
 
+const CHUNKS = 512;
 const ARCHIVE = new Uint8Array(4096).map((_, i) => (i * 7 + 3) & 255);
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
 const sha = async (b: Uint8Array): Promise<string> =>
@@ -54,11 +56,13 @@ async function withRig(body: (r: Rig) => Promise<void>, installed: string[] = []
     source: "https://github.com/o/r",
     versions: [ver("1.0.0"), ver("1.1.0")],
   };
-  const s = await signedIndex(indexOf([entry]));
+  // A pack that needs a newer API level than this RetroPlug: no version fits.
+  const future = { ...entry, id: "future", versions: [{ ...ver("1.0.0"), apiLevel: API_LEVEL + 1 }] };
+  const s = await signedIndex(indexOf([entry, future]));
   files.set("/index.json", s.bytes);
   files.set("/index.json.sig", enc(s.sig + "\n"));
-  const quarter = ARCHIVE.length / 4;
-  const chunks = [0, 1, 2, 3].map((i) => ARCHIVE.subarray(i * quarter, (i + 1) * quarter));
+  // 512 chunks of 8 bytes: each is under 1% of the archive, so a percent per chunk would publish 512 times.
+  const chunks = Array.from({ length: CHUNKS }, (_, i) => ARCHIVE.subarray(i * 8, (i + 1) * 8));
   for (const v of ["1.0.0", "1.1.0"]) files.set(`/a-${v}.rppack`, { chunks });
   const g = globalThis as Record<string, unknown>;
   const saved = [g.__rp_packHost, g.__rp_packInstall, g.__rp_packState];
@@ -84,6 +88,18 @@ async function withRig(body: (r: Rig) => Promise<void>, installed: string[] = []
       else tjs.env[name as string] = value;
     }
     await srv.close();
+  }
+}
+
+/** Run `body` with the pack host's cache pointing at an empty folder. */
+async function withoutCache(r: Rig, body: () => Promise<void>): Promise<void> {
+  const g = globalThis as Record<string, unknown>;
+  const host = g.__rp_packHost;
+  g.__rp_packHost = () => JSON.stringify({ platform: "linux-x64", data: `${r.dir}/data`, cache: `${r.dir}/none` });
+  try {
+    await body();
+  } finally {
+    g.__rp_packHost = host;
   }
 }
 
@@ -149,16 +165,56 @@ test("loadCached answers the cache and its saved time with no request", async ()
   });
 });
 
-test("loadCached with no cache changes nothing, and is a no-op while a check runs", async () => {
+test("loadCached with no cache changes nothing", async () => {
   await withRig(async () => {
-    const v = snapshot().version;
+    const before = snapshot();
     await loadCached();
-    expect(snapshot().version).toBe(v);
+    expect(snapshot()).toBe(before);
+  });
+});
+
+test("loadCached is a no-op while a check runs", async () => {
+  await withRig(async (r) => {
+    await checkNow();
+    resetPackIndexForTest();
     const c = checkNow();
-    const during = snapshot().version;
+    const during = snapshot();
     await loadCached();
-    expect(snapshot().version).toBe(during);
+    expect(snapshot()).toBe(during);
     await c;
+    expect(r.srv.hits.get("/index.json")).toBe(2);
+  });
+});
+
+test("loadCached is a no-op when an index is held", async () => {
+  await withRig(async (r) => {
+    await checkNow();
+    r.files.set("/index.json", 500);
+    await checkNow(); // offline: the held index carries an offline reason
+    const held = snapshot();
+    await loadCached();
+    expect(snapshot()).toBe(held);
+    expect(typeof snapshot().s.offline).toBe("string");
+  });
+});
+
+test("loadCached over a held refusal publishes the cache as offline with that reason", async () => {
+  await withRig(async (r) => {
+    await checkNow();
+    const old = 1_000_000_000_000;
+    await tjs.utime(`${r.dir}/cache/.index/signed`, new Date(old), new Date(old));
+    resetPackIndexForTest();
+    // A refusal held with no index: a failed check against an empty cache, then the cache is the real one again.
+    r.files.set("/index.json", 500);
+    await withoutCache(r, checkNow);
+    expect(snapshot().s.index).toBe(undefined);
+    expect(typeof snapshot().s.refusal).toBe("string");
+    await loadCached();
+    const s = snapshot().s;
+    expect(s.index?.packs[0].id).toBe("tsfix");
+    expect(s.at).toBe(old);
+    expect(typeof s.offline).toBe("string");
+    expect(s.refusal).toBe(undefined);
   });
 });
 
@@ -168,13 +224,34 @@ test("a slow loadCached finishing after a checkNow does not overwrite it", async
     const old = 1_000_000_000_000;
     await tjs.utime(`${r.dir}/cache/.index/signed`, new Date(old), new Date(old));
     resetPackIndexForTest();
+    const published: PackIndexSnapshot[] = [];
+    subscribe(() => published.push(snapshot()));
     const slow = loadCached();
     r.files.set("/index.json", 500); // the check answers offline from the cache, with its own state
+    const v0 = snapshot().version;
     await checkNow();
     const after = snapshot();
+    expect(after.version).toBe(v0 + 2);
     await slow;
     expect(snapshot()).toBe(after);
+    expect(published.length).toBe(2);
+    expect(published.some((p) => p.s.checking && p.s.index !== undefined)).toBe(false);
     expect(typeof snapshot().s.offline).toBe("string");
+    expect(snapshot().s.at).toBe(old);
+  });
+});
+
+test("a refusal drops a held index", async () => {
+  await withRig(async (r) => {
+    await checkNow();
+    expect(snapshot().s.index !== undefined).toBe(true);
+    // No cache to fall back on: the next check's failure is a refusal, and the index is no longer held.
+    r.files.set("/index.json", 500);
+    await withoutCache(r, checkNow);
+    expect(snapshot().s.index).toBe(undefined);
+    expect(snapshot().s.at).toBe(undefined);
+    expect(typeof snapshot().s.refusal).toBe("string");
+    expect(await install("tsfix")).toEqual({ refused: "check for packs first" });
   });
 });
 
@@ -209,7 +286,7 @@ test("install moves percent once per whole percent, clears, answers downloadPack
     expect(percents[0]).toBe(0);
     expect(percents[percents.length - 1]).toBe(undefined);
     const moves = percents.slice(1, -1) as number[];
-    expect(moves.length > 0).toBe(true);
+    expect(moves.length > 0 && moves.length <= 100 && moves.length < CHUNKS).toBe(true);
     for (let i = 0; i < moves.length; i++) expect(moves[i] > (i === 0 ? 0 : moves[i - 1])).toBe(true);
     expect(moves[moves.length - 1]).toBe(100);
     expect(snapshot().s.download).toBe(undefined);
@@ -255,24 +332,45 @@ test("update with the newest installed has nothing to install", async () => {
   );
 });
 
-test("launchCheck: off asks nothing, on checks once per context", async () => {
+test("install and update refuse before a download state when the entry or a fitting version is missing", async () => {
+  await withRig(
+    async (r) => {
+      await checkNow();
+      const seen: boolean[] = [];
+      subscribe(() => seen.push(snapshot().s.download !== undefined));
+      const before = snapshot();
+      expect(await install("nope")).toEqual({ refused: "the index has no pack named nope" });
+      expect(await update("nope")).toEqual({ refused: "the index has no update for nope" });
+      const future = await install("future");
+      expect("refused" in future && future.refused.startsWith("future has no version for API level")).toBe(true);
+      expect(seen).toEqual([]);
+      expect(snapshot()).toBe(before);
+      expect(r.installs).toEqual([]);
+    },
+    ["1.0.0"],
+  );
+});
+
+test("launchCheck: off asks nothing, and its first call is the context's only one", async () => {
   await withRig(async (r) => {
     launchCheck({ packs: { checkUpdatesAtLaunch: false } });
-    await checkNow().then(() => resetPackIndexForTest());
-    const base = indexHits(r);
-    launchCheck({ packs: { checkUpdatesAtLaunch: false } });
-    expect(indexHits(r)).toBe(base);
+    launchCheck({ packs: { checkUpdatesAtLaunch: true } }); // the setting was off at launch: no check later
     expect(snapshot().s.checking).toBe(false);
+    await new Promise((res) => setTimeout(() => res(undefined), 20));
+    expect(indexHits(r)).toBe(0);
+  });
+});
 
-    resetPackIndexForTest();
+test("launchCheck: on runs one check, and a second call in the context does nothing", async () => {
+  await withRig(async (r) => {
     launchCheck({ packs: { checkUpdatesAtLaunch: true } });
     expect(snapshot().s.checking).toBe(true);
     while (snapshot().s.checking) await new Promise((res) => setTimeout(() => res(undefined), 5));
-    expect(indexHits(r)).toBe(base + 1);
+    expect(indexHits(r)).toBe(1);
     launchCheck({ packs: { checkUpdatesAtLaunch: true } });
     expect(snapshot().s.checking).toBe(false);
     await new Promise((res) => setTimeout(() => res(undefined), 20));
-    expect(indexHits(r)).toBe(base + 1);
+    expect(indexHits(r)).toBe(1);
   });
 });
 
