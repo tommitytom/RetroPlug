@@ -232,11 +232,15 @@ Mesen's first release, a real install proven in CI) is to come. Open from 4a:
 context; one that cannot finish, such as a write on a stalled stream, uses the whole budget and then leaks the runtime,
 so N instances can block N x 2 s; a per-runtime cancel list with `uv_cancel` for queued thread-pool requests would
 shorten it); the index format is written in two places (`indexFormat.ts` here, `tools/lib/format.mjs` in the index
-repo), kept together by review until a shared fixture both check; rollback protection lasts as long as the
-cache, so clearing it accepts any signed index once, and the cache is one file shared by every index location (a test index replaces the real one's cache, and `pack list`'s
-mark reads the cache against the current location, so a cached test index with loopback URLs shows no mark without
-`RETROPLUG_PACK_INDEX` set); `pack list`'s update mark is only as fresh as the last `search`, `install <id>` or
-`update` (the UI's Check Now and opt-in launch check refresh the same cache; the CLI's `list` never does); and `tools/run-cli-ts-tests.sh` (its render-golden cases), `tools/arm-sysroot.sh` and
+repo), kept together by review until a shared fixture both check; rollback protection lasts as long as the cache, so
+clearing it accepts any signed index once, and the cache is one file shared by every index location (a test index
+replaces the real one's cache, and `pack list`'s mark reads the cache against the current location, so a cached test
+index with loopback URLs shows no mark without `RETROPLUG_PACK_INDEX` set); `pack list`'s update mark is only as fresh
+as the last `search`, `install <id>` or `update` (the UI's Check Now and opt-in launch check refresh the same cache; the
+CLI's `list` never does); txiki's uncaught-error stop is queued, not immediate (`TJS_Stop` queues an async stop), so a
+thread-pool completion in the same loop turn can still run its continuation, and one that calls `tjs.exit(0)` ends the
+process with 0 after an uncaught error (seen in about 1 run in 20 with a small file read in flight; outside the runtime
+free, which runs no JS); and `tools/run-cli-ts-tests.sh` (its render-golden cases), `tools/arm-sysroot.sh` and
 `tools/run-sdl-controller.sh` still call `python3`, against the no-Python rule (not 4a's, listed for the user).
 Open from 4b: each plugin instance in a DAW runs its own launch check (one fetch per instance's first editor open, as the
 check is once per JS context); the state row's age text does not tick while the menu stays open (it is read when the menu

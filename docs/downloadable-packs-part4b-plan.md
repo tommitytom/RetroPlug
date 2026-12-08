@@ -305,11 +305,12 @@ names.
   teardown item).** `TJS_FreeRuntime` (`txiki/src/vm.c`) frees the JS context and then runs `uv_run` to close the loop,
   so a libuv request still in flight (a `tjs.open` handle's close, a file read, a thread-pool Ed25519 verify, a fetch's
   socket work) completes into freed memory and segfaults. Fix at the root: before the context is freed, drain the
-  loop's active requests while the context is still alive, `uv_run(UV_RUN_ONCE)`-bounded by a deadline (2 s), and run
-  no JS between turns (a settled promise only queues its jobs; the handlers and the job queue are gated while the runtime
-  is freed, because the embedder has already destroyed what that JS would call); whatever settles then settles into a
-  live context. Check how lws client handles and the
-  http server behave in the same window (close them first if txiki tracks them). Tests: a txiki test if txiki's suite can
+  loop's active requests while the context is still alive, turning the loop with `uv_run(UV_RUN_NOWAIT)` and a 1 ms
+  sleep (`UV_RUN_ONCE` would block on servers and timers) until a deadline (2 s), and run no JS between turns (a settled
+  promise only queues its jobs; the handlers and the job queue are gated while the runtime is freed, because the
+  embedder has already destroyed what that JS would call); whatever settles then settles into a live context. Check
+  how lws client handles and the http server behave in the same window (close them first if txiki tracks them). Tests:
+  a txiki test if txiki's suite can
   express it, and a RetroPlug Catch2 case on a `TjsHostRuntime` (beside `packages/native/test/plugin/ClassIdReserve.test.cpp`)
   that starts a file read, a crypto verify and a fetch against a local stalled `tjs.serve`, then shuts the runtime down:
   no crash in 20 runs (and a crash before the fix, recorded). Carry it up the chain (txiki, lv_binding_js, dpf.js on
