@@ -209,7 +209,7 @@ runs [cmake/pack-archive.cmake](../cmake/pack-archive.cmake) on the built versio
 never in `all`: the tests and `pnpm test:cli-ts:packs` build it by name, and an older archive of a version bump stays in
 `build/packs` (the harness names the archive it wants from the manifest's version, never scans). On Windows the
 module's PDB (and, in Debug, its `.ilk`, `.exp` and `.lib`) likely sit beside the DLL and so go into the archive
-([07](07-remaining-work.md#downloadable-packs)).
+([07](07-remaining-work.md#windows-archives-may-carry-the-pdb)).
 
 `retroplug-packs-test` holds the archive and the installer (`[packs-install]`): `PackArchive.test.cpp` on crafted
 hostile archives (a name that escapes, a Windows device name, a case twin, a symlink, an encrypted entry, a size the
@@ -405,6 +405,24 @@ also has consolefix on `RETROPLUG_PACK_PATH`, in `PACK_TESTS` and `MUST_LOAD`. `
 it through Settings > Packs > Available > Check Now (`checkIndexInApp`); serving the index in the test alone leaves the
 app's offers empty.
 
+**Known limits** of the index, resolution and the CLI's packs (accepted; the open work is in
+[07](07-remaining-work.md#downloadable-packs)):
+
+- Rollback protection lasts as long as the cache: clearing it accepts any signed index once. The cache is one file for
+  every index location, so a test index replaces the real one's (and a cached loopback index marks no update in `pack
+  list` without `RETROPLUG_PACK_INDEX` set).
+- A ROM rule matches what a pack declares, not what its detectors do (Mesen's test holds its own to agree).
+- `pack for-rom` lists a console match only for a platform not yet provided, so a ROM an installed pack's detector
+  misreads gets no offer.
+- A pack marked for removal counts as not installed, so a set may download it again.
+- The index and the client hold platform ids to `^[a-z][a-z0-9-]{0,31}$`; native accepts any printable id.
+- Every CLI session child loads the launch packs (about 6 ms on the smallest session), and a session's refusals are its
+  own stderr lines. A consumer repo has no pack list of its own: it names its set in `RETROPLUG_PACKS_DIR` and
+  `RETROPLUG_PACK_PATH`.
+- The live workflow takes its CLI from the newest successful `build.yml` run, so a run that starts before a change's
+  own build is green tests the previous build; and an `RP_API_LEVEL` bump fails it until Mesen republishes at the new
+  level (a reminder, not noise).
+
 ### The pack SDK
 
 `retroplug-sdk` (in no default target; [cmake/sdk.cmake](../cmake/sdk.cmake)) stages what a pack repo builds against
@@ -486,6 +504,20 @@ fails the run when a file skipped any case, and `--allow-skip <file>=<n>` (repea
 no file is noted on stderr, and `--allow-skip` without `--fail-on-skip` is noted as having no effect. A pack repo's CI
 runs the fixture-gated cases that way: skipping where the fixtures are absent is allowed by count, and any other skip
 fails.
+
+**Known limits** of the SDK and the Mesen repo (accepted; the open work is in
+[07](07-remaining-work.md#downloadable-packs)):
+
+- A pack repo's SDK is a workflow artifact kept 90 days, so a pin older than that needs its run re-run.
+- `--script-from` copies the toolchain output a configured product builds, while an SDK repo runs the toolchain
+  through the halves tool; the two give the same bytes only while the toolchain names its source after the pack's id.
+- The authoring tools and example sessions bundle against the shell's tree (the `dev` list), so their Mesen TS halves
+  are their own copies, and they run `retroplug-host` with no `RETROPLUG_PACKS_DIR`, so they read the user's installed
+  packs too (it works; no tier exercises it).
+- No tier runs Mesen statically linked but the `dev` Catch2 binaries and the Node addon, and `all` builds the `dev`
+  list's shell-tree bundle set and `packs-desktop`'s app modules, which no shipped binary embeds.
+- A worktree switching between a branch from before Mesen moved to its repo and one after collides on
+  `packages/mesen`, and spec/ links into `packages/mesen/...` resolve in a checkout but not on GitHub's web view.
 
 ### The fixture console (`consolefix`)
 

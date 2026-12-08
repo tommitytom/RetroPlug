@@ -19,6 +19,35 @@ than work.
 - [ ] [A UI kit compile](#a-ui-kit-compile)
 - [ ] [Gamepad axis tokens as action bindings](#gamepad-axis-tokens-as-action-bindings)
 - [ ] [Downloadable packs](#downloadable-packs)
+- [ ] [Part 5c: going live](#part-5c-going-live)
+- [ ] [Part 6: cart code moves out](#part-6-cart-code-moves-out)
+- [ ] [The authoring loop, and unloading a script pack](#the-authoring-loop-and-unloading-a-script-pack)
+- [ ] [A pack declaring a kind of its own](#a-pack-declaring-a-kind-of-its-own)
+- [ ] [lsdj-launchpad's app half as a pack](#lsdj-launchpads-app-half-as-a-pack)
+- [ ] [A downloaded provider](#a-downloaded-provider)
+- [ ] [A pack's facet is mounted whole](#a-packs-facet-is-mounted-whole)
+- [ ] [A bytecode cache, and stripped pack code](#a-bytecode-cache-and-stripped-pack-code)
+- [ ] [A pack-carried ROM](#a-pack-carried-rom)
+- [ ] [The QuickJS-ng defects the loader works around](#the-quickjs-ng-defects-the-loader-works-around)
+- [ ] [A pack half stuck in a synchronous loop](#a-pack-half-stuck-in-a-synchronous-loop)
+- [ ] [txiki's runtime free and its uncaught-error stop](#txikis-runtime-free-and-its-uncaught-error-stop)
+- [ ] [A refused pack keeps what it registered](#a-refused-pack-keeps-what-it-registered)
+- [ ] [Pack checks still missing](#pack-checks-still-missing)
+- [ ] [What a pack may reach](#what-a-pack-may-reach)
+- [ ] [Pack tests still missing](#pack-tests-still-missing)
+- [ ] [The device-pack toolchain compiles against upstream's library](#the-device-pack-toolchain-compiles-against-upstreams-library)
+- [ ] [A render's pack refusals reach no listing](#a-renders-pack-refusals-reach-no-listing)
+- [ ] [The installer's small defects](#the-installers-small-defects)
+- [ ] [Windows archives may carry the PDB](#windows-archives-may-carry-the-pdb)
+- [ ] [Resolution's gaps](#resolutions-gaps)
+- [ ] [A download outliving the plugin editor](#a-download-outliving-the-plugin-editor)
+- [ ] [A placeholder whose ROM is gone](#a-placeholder-whose-rom-is-gone)
+- [ ] [The Missing Packs notice for a load while the editor is open](#the-missing-packs-notice-for-a-load-while-the-editor-is-open)
+- [ ] [The pack SDK's gaps](#the-pack-sdks-gaps)
+- [ ] [An audio insert per stream](#an-audio-insert-per-stream)
+- [ ] [The scripts that still call python3](#the-scripts-that-still-call-python3)
+- [ ] [The unmerged branches' Mesen and core commits](#the-unmerged-branches-mesen-and-core-commits)
+- [ ] [The first release that carries packs](#the-first-release-that-carries-packs)
 - [ ] [The Node addon loads no pack](#the-node-addon-loads-no-pack)
 - [ ] [No app caller of loadScriptPack](#no-app-caller-of-loadscriptpack)
 - [ ] [The template gaps a second pack meets](#the-template-gaps-a-second-pack-meets)
@@ -160,133 +189,221 @@ The gamepad-axis bus dispatches no app action, and the generator refuses a bindi
 
 ### Downloadable packs
 
-Part 1 of [downloadable-packs-loading-design.md](../docs/downloadable-packs-loading-design.md) is built, in milestones:
-M5d (every plugin instance follows a live load, concurrent installs, the sanitizer legs and
-`retroplug-plugin-packs`; [its plan](../docs/downloadable-packs-m5d-plan.md)), M4b (Settings > Packs, its Keep, the
-Missing Packs notice's install and the Development packs list an app host's launch loads;
-[its plan](../docs/downloadable-packs-m4b-plan.md)) and M4a (`.rppack` archives, the installer, the
-CLI's `pack` command and `--pack`, and the plugin's latency report; [its plan](../docs/downloadable-packs-m4a-plan.md)),
-M5a (no heap ownership across the boundary), M5b (Mesen as a
-whole pack, both tiers passing against it on the `packs-desktop` product) and M5c (BlipToaster as a whole pack, both
-tiers passing against both) are done. Open from M5d ([its plan](../docs/downloadable-packs-m5d-plan.md)'s design questions): an instance with its editor open is stepped only by its own editor's idle, so with two editors open each follows on its own frame, not the loading editor's (an editor's pass skipping another's open instance is what keeps its LVGL instance the current one); a catch-up in flight when the last open editor closes waits for the next editor to open or for that instance's `setState`, since nothing else pumps an editor-less context; a `setState` that times out its catch-up (`kHostReadyDeadline`) loads the project anyway, so a system on a pack still loading opens as a placeholder and comes up at the next pass; each instance loads a pack's TS halves into its own context, so N instances pay a pack's script memory N times (as M2e noted for protocol halves); `reaper:two-instances-pack` judges the instances that never opened an editor (`editor=0`) by their output peak during a realtime play, not a rendered file, so a host that plays offline only would need another judge; Reaper's cold scan leaves an instance alive that also autoloads and must catch up, so the leg's instance count is the editor-less ones; a TS loader's refusal recorded in the table (`__rp_packRefused`) moves the revision, so every other instance runs a catch-up that loads nothing and only moves its status; an `editor`-scope catch-up in flight when that editor closes is finished by another editor's pass, which has the wrong LVGL instance current, so a `ui` or `views` half that calls `lv_*` at module scope would hit the wrong instance (harmless unless a pack does that; the halves are imported at the first mount today); the seam case in `PackInstall.test.cpp` is structural: the old window between the unpack's `mkdir` and the lock is unreachable from a post-unpack seam, so the case holds the new order (the id's folder made inside the hold) and not a race, and the forked concurrent case does not run on Windows (the hold case does, with `LockFileEx`); `retroplug-launchpad-test` failed once in a 16-job parallel `test:plugin` run and passed 15 of 15 alone, with no launchpad code touched by M5d: a parallel-only flake, not diagnosed; the Reaper leg's cold scan leaves an extra live instance whose editor never opens, so the leg judges every `editor=0` instance and a host that scans differently changes how many that is; both plugin bundles share `DistrhoPluginInfo.h` and so one VST3 and CLAP id, so a host that sees both `retroplug-plugin-packs` and the main plugin would take one for the other. Open from M4b ([its plan](../docs/downloadable-packs-m4b-plan.md)'s design questions): a keep reaches a removal only in a process that has not launched since the mark (every launch settles), so the CLI has none, and a remove made in the standalone is applied by any process launched afterwards before another running host could keep it; a keep does not restore the pending version the remove cleared; folders are matched lexically (no case folding on Windows or macOS, no symlink resolution), so a folder saved under another spelling of the folder that loaded shows "not loaded"; the saved list dedupes by exact string, so `/a/b` and `/a/b/` are two entries; `folderKey` keeps a leading `//` on POSIX, which `lexically_normal` drops (a picker never produces one); `keepPack` and `removePack` answer "not installed" when `state.json` cannot be looked for; Remove from List leaves the pack loaded until the next launch, and adding the folder back in the same run answers the earlier load (the table's same-folder branch); a Settings install or a folder's live load reaches every instance in the process, not other processes (a process's table is its own); the page reads `state.json` when it opens or the status moves, not when another process installs or removes (no watch on `state.json`); a Windows folder picker opens a file dialog, so Add Folder... takes a picked `pack.json`'s folder; `packs` is the one shell field written to `config.json` only while it lists a folder; and the node addon loads no pack at all, so `feature/web` must call `ensureAppLaunchPacks` where it calls the launch load at its merge. Open from M3 ([its plan](../docs/downloadable-packs-m3-plan.md)'s design questions): a placeholder holds its MIDI channel and its buses, so the channels a per-instance routing sends it and the host channels it would sum into carry nothing while its pack is missing, and a `renderAudioPerSystem` returns its slot silent (should the card say which channel it holds?); one project store is registered per module set (`followPacks`), so a host holding two live projects in one module set would need the registration to be a list; a placeholder whose ROM file is gone is not offered for relink and stays a placeholder after its pack arrives, since adopt refuses the missing file (should the relink scan include placeholders?); a v1 file's system with an unknown platform is still dropped, its core never being backfilled; the reactive leave-out costs one refused `setGraph` after each re-resolve while an Engine refuses a pack; an Engine never takes a refusal back, so a pack refused by one plugin instance's Engine reads refused in that instance only; a live load's kinds half waits for the next launch in every running Engine, so a pack with one shows refused until a relaunch; a control-plane load while the editor is open (a DAW `setState`, `__rp_loadProjectPath`) raises no missing-packs notice until the next editor open (a revision watch on the project channel would cover both); a store not registered with `followPacks` never places a late role's node; a rebuild the engine refuses for a late role's construct hook is retried, at a boot's cost, on every later re-resolve; and a per-system render cannot catch a plan wider than the slots, since the pull is sized by the plan. Open from M4a ([its plan](../docs/downloadable-packs-m4a-plan.md)'s design questions): case folding in an archive's names is ASCII, so two names a disk folds by Unicode rules (macOS, NTFS) are not caught; file modes are not restored, so a pack shipping a helper executable would need its mode back; a Now install replaces `active` under another running process that loaded the old version, which keeps its hold and loads the new one at its next launch; the CLI's `pack` boots a session for a list, which a lighter route could skip; a load refused after an install exits 1 with the pack still installed (should `pack install` offer `--no-load`?); the pack mode installs Mesen before BlipToaster because a live load sees only what it has loaded (installs made as a set are answered: `downloadSet` installs providers first, so a cart's live load finds its platform; a set install answers a cart before its console, and a file install of a cart alone still waits for its console, so whether a live load should wait for a platform's pack, as a launch's ordering does, is open); a development folder whose `pack.json` does not read is named by its folder's id (`packFolderId`), which is a version's parent only when the folder is a version folder, so the Development Packs row shows the folder and the pack rows and `pack list` still name it by that segment; a development pack that overrides an installed one and is refused natively shows on the installed row with the development folder's reason (the refusal now carries `dir` and the Development Packs row is right, but the installed row still reads the id's last refusal); on Windows the module's PDB (and in Debug its `.ilk`, `.exp` and `.lib`) likely sit beside the DLL and go into the archive; `removePack` on a root whose `state.json` cannot be looked for answers "not installed" rather than the read error; a `loadInstalledNow` that threw after a successful install would answer refused for an installed pack; `finishLiveLoad`'s `status.loaded[id]` lookup reads inherited keys, as the listing's did; and a latency answer of "inf", or one huge enough, overflows the frames cast (the old code did too). No test refuses an id before its library opens (an API-level refusal, say) and then installs over it; the Now path for a refused id is covered only by a never-loaded one. Open from the CLI milestone ([its plan](../docs/downloadable-packs-cli-plan.md)'s design questions): every session child now loads the launch packs, a cost of about 6 ms on the suite's smallest session (0.110 s to 0.116 s with Mesen and BlipToaster), which a lazy load would avoid; the Node SDK (`build/cli-sdk`) loads no pack, so the Node addon's sessions see none (see the Node addon entry below); a session that does not import the SDK still loads the packs' native halves and no TS half (should it load neither?); a session's refusals are its own stderr lines, as the dispatcher's are; `--pack` pins a run's development packs, but a consumer repo has no pack list of its own to pin (it names its pack set in `RETROPLUG_PACKS_DIR` and `RETROPLUG_PACK_PATH`); and the embedded SDK's hash now follows the cli set's split, so a dispatcher-only change can move it and rewrite a consumer's materialized `.d.ts` stamp (should the stamp hash only the declarations?). Open from M5c ([its plan](../docs/downloadable-packs-m5c-plan.md)'s design questions): a pack's bundled copy of a `PACK_BUNDLED` module is its build's, so a fix reaches a pack only when it is rebuilt (accepted; a library pack is the route if the shared code grows large, holds state or ships on its own schedule); `PACK_BUNDLED` is held to its imports, not to purity, so a listed module that grew module state would be copied into every pack (should a check read the listed modules for top-level mutable state?); two packs requiring each other's platforms both wait and the leftover pass loads them in the order given, the TS loader refusing whichever finds its platform missing (should the table refuse them as a cycle, as it does for `requires.packs`?); `--script-from` copies the toolchain output a configured product builds, so an SDK repo building a pack runs the toolchain through the tool instead, and the two paths' bytes are equal only while the toolchain names its source after the pack's id; and a TS-only pack is declared from the root, since a package with no `native/` folder has no CMakeLists to call `retroplug_pack()` from (should `retroplug_package()` build a pack for any package with a `pack.json`?). Open from M5b ([its plan](../docs/downloadable-packs-m5b-plan.md)'s design questions): a pack's consoles register after the product's, so menus and extension lists order differently from a product linking the console, and whether a product wants a pack's console placed where a built-in one was is open; zod's version is the API's, so a host moving its major version breaks every pack and `RP_API_LEVEL` must move with it; a UI-tier test importing the shell's stores loads the packs into its own registries beside the UI bundle's; the pack hosts run on Linux CI only; a project naming a dormant real cart's platform before its pack is installed holds the system as a placeholder (M3), so it neither places without the cart nor loses its data; a native test importing a UI contract module keeps its own copy in the pack mode; any bundle beside the UI that carries its own shell copy can displace a global hook; `zod/v4` and other zod subpaths are not shared modules, so a pack importing one would not resolve; the full build now builds `packs-desktop`'s app modules too; and no registration-order failure appeared, so whether a UI test should pin the order a pack's console lands in is open. Open from M5a ([its plan](../docs/downloadable-packs-m5a-plan.md)'s design questions): the core's deleter is its vtable, so a C system ABI needs an explicit destroy; the host runs `SystemBase`'s non-virtual snapshot members on a pack's core and so reads its object layout; a `Sink<T>`'s records hold strings, so their layout must match on both sides; whether M5b loads packs in `retroplug-sdl`, which links `-static-libstdc++`; the heap test covers `operator new`, not `malloc`; no heap test on macOS; the Linux heap module needs a PIC `libstdc++.a`; other branches' cores need this conversion when they merge; the build copies the ROM in the build function, so cores borrowing their pinned ROM wait on the pin's lifetime; the Linux heap leg cannot see a by-value owning parameter, which the contract scan and the Windows CI gate hold. Open from M2f ([its plan](../docs/downloadable-packs-m2f-plan.md)'s design questions): a pack's kind items installed live wait for the next launch; the registrar and the trial hold a kinds half's ids to its manifest, which catches a pack's mistakes, not one set on going around them; a kinds half carries its own copies of the modules its runtime imports; a pack declaring a kind stays refused; the host order is held by reading; the contract list is both the shell's and a pack's, so a type only packs need cannot be listed (the launchpad's registry and `packageContributions`, its apps' runtime types, tracker's `playbackModel`); lsdj-launchpad's app half cannot yet build as a pack (it value-imports `@retroplug/launchpad` for `MAX_PAGE` and `QUANTISE_VALUES`; a leaf module for them unblocks it); a pack's app half bundles its own zod (about 548 KB) and mixes two zod instances with the host's `configFields`, so whether zod should be a host module is open; a kinds half bundling a module that holds state gets a private instance; every Engine, render jobs included, runs every loaded pack's kinds half in two contexts, the cost growing per pack against the built-in pack's memory limit, and one failed half drops every pack's kind items in that Engine; a kinds pack refused later in `syncPacks` keeps its kind items live; the script-node guard compares only the definitions' count; a product declaring three or more kinds has no seed regression test; the plugin product declares no `controllerApps` kind, so a kind-carrying pack is refused wholesale there (should such a kinds half be skipped instead?); a pack refused in TS keeps its kind items' runtimes registered and its ids taken in every Engine's registrar; the control plane still offers a pack's app when its Engine refused the pack, and the session finds no app (TS now learns of an Engine's refusal of a pack, through `refusedPacks`, but nothing yet withholds the app on it); the registrar checks only an item's id, so a malformed runtime fails at block time (should a kind declare a runtime validator?); and native accepts a kinds half with no app half, which the TS loader always refuses (should the manifest require one?). Open from M2e ([its plan](../docs/downloadable-packs-m2e-plan.md)'s design questions): each Engine loads each pack's protocol bundle into a runtime pair of its own, so a plugin with many instances pays a pack's script memory once per instance; a pack refused in TS keeps its protocol node types in every Engine; the trial loads the built-in script nodes once per protocol pack at launch; span labels can differ between Engines when one refuses a pack another took; the protocol checks exist twice (the generator's and `protocolSpec.ts`'s); a protocol half's memory limit is the script host's default; the half's `@retroplug/core` copy is the pack's build's, not the host's; a pack's placer runs only when a project service publishes a non-null model under its key, and the loader holds a pack's placer key to one of its app half's project sections where a built-in package is not held to that (the shell's placer-key check exempts a package with no project sections); and the checks refuse neither an `out` naming itself, an `out` with its own `out`, nor a role placed as an out decoder (the generator does not either); the API level's rule names the C ABI, `SystemBase`, the contract headers and the TS contract modules, but a protocol half bundles its own `@retroplug/core` and so depends on the script host's definition shape (`__rp_scriptNodes`) and block API, which the rule might name; the span-label case runs only in a `RETROPLUG_PROFILE` build, which no CI leg builds; a pack's protocol node types have no namespace rule (only the clash checks), as native pack types have none, and a downloaded pack's types might be held to a prefix of its own once part 6 moves risa and smsggdj (`rp.risa.sync`, `rp.sms.sync`). Open from M2d ([its plan](../docs/downloadable-packs-m2d-plan.md)'s design questions): a script half is compiled at every launch and a TS half at every import (there is no bytecode cache yet); a script half refused after its registration (a type clash the early check missed) keeps one of the desktop's 32 MicroQuickJS pack slots; the render worker's guard is the shell contracts' alone, so an `app` half that imports a UI contract loads in the control plane and is refused in a render, and no rule keeps app halves from UI modules; a render's refusals are console lines, not in the table, so Settings > Packs does not show a pack refused only there; a render has no pack budget (a half that never settles ends the render with no result, and one stuck in a synchronous loop is ended only by the job's cancel interrupt); the script half's toolchain checks (ES5 lowering, the library-call scan, the transcript and heap runs) run at the pack's build only; the built-in device packs are compiled by `mqjs` against upstream's `mqjs_stdlib` and run over `rp_mqjs_stdlib`, relying on the relocator's atom matching, and whether the toolchain should compile against RetroPlug's library (as a loaded pack now is) is open. Open from M2c: a pack-carried ROM is refused by name and needs a rule of its own and a place in the pack; M5's real package needs an esbuild metafile-derived DEPFILE, since the fixture's CMake DEPENDS covers only top-level `ts/*.ts`; a pack's import guard trusts the `pack:` module name and
-does not judge code a pack evaluates; the app's shared set hands a pack `@retroplug/testing` (the test harness) beside
-`react` and `lvgljs-ui`, and whether it belongs in a pack's reach is undecided; a pack refused in a later context
-keeps an earlier one's commit, and a pack refused in TS keeps its native node types registered; a half stuck in a
-synchronous loop hangs its host until the runtimes set `JS_SetInterruptHandler`; and two QuickJS-ng defects the loader
-works around, to port or raise upstream: it frees module structs while a pending async module's callback still holds
-a reference (bellard/quickjs#280, worked around by the teardown GC in `PackHostRuntime`; Bellard's module refcounting
-would remove it, and a chain held only by a global or a module scope still depends on free order), and
-`js_execute_sync_module` leaves an unreachable rejected promise when a module body throws synchronously (the loader
-cancels the report by reason). Open from part 2b ([its plan](../docs/downloadable-packs-part2b-plan.md)'s "After the
-reviews"): the branches that edit Mesen (`feature/snes`, `feature/wonderswan`, `feature/mesen-sms`, `feature/web`) port
-their Mesen commits into the Mesen repo through `tools/mesen-history-filter.sh` and bump the pointer when they merge; a
-worktree switching between a branch from before the swap and one after it collides on `packages/mesen`; and spec/ links
-into `packages/mesen/...` resolve in a checkout but not on GitHub's web view. Open from part 2a ([its
-plan](../docs/downloadable-packs-part2a-plan.md)): the authoring tools and example sessions bundle against the shell's
-tree (the `dev` list), so their Mesen TS halves are their own copies while the native half comes from the pack the host
-loads, and they run `retroplug-host` with no `RETROPLUG_PACKS_DIR`, so they read the user's installed packs too (works,
-and no tier exercises it); a bundled folder stands in for an installed pack of its id, so a developer's installed Mesen
-is shadowed by the build's; the SDL smoke proves the pack loaded and its NES loaded the ROM, not that audio played, and
-`retroplug-sdl`'s static libstdc++ beside the pack's own is held only by that case, the handheld's Mesen speed (LTO,
-PGO) now being the pack build's; Windows cannot replace a pack DLL a running DAW or test holds, so a rebuild's staging
-fails while one is open (reasoned, not yet seen); a release builds no Mesen, so `RETROPLUG_MESEN_LTO` is moot there; the
-licence wording no longer calls the binaries GPLv3 as a whole, and whether mGB's GPL-2.0 ROM, embedded by its author's
-grant, needs other wording is the user's call before a release; no tier runs Mesen statically linked any more except the
-`dev` Catch2 binaries and the Node addon; the `dev` list's shell-tree bundle set is built by `all` though no shipped
-binary embeds it; and a CLAP or VST3 reached through a symlink resolves to its real file, so its packs are looked for
-beside that file. Part 3 is
-[designed](../docs/downloadable-packs-part3-design.md), in three milestones: 3a (the SDK, and Mesen building and testing
-on its own; [its plan](../docs/downloadable-packs-part3a-plan.md)) is built; 3b is in four milestones ([its
-plan](../docs/downloadable-packs-part3b-plan.md): the NES, SMS and GBA tests move to the Mesen repo onto the CLI SDK,
-and the shell's NES-riding cases move to a Game Boy or to `consolefix`, RetroPlug's own fixture console pack), of which
-3b-1 (the SDK's new calls, the CLI's skip count and UI modules, `consolefix`, and the shell cases riding it or mGB),
-3b-2 (the single-file tests move to the Mesen repo, `retroplug-mesen-test` leaves `test:plugin`) and 3b-3 (the
-parity groups move, and the mixed groups are Game Boy groups) are built, and so is 3b-4 (`consolefix` grows and the shell's C++ cases ride it, the Mesen-subject C++ cases live in the
-Mesen repo's `retroplug-mesen-test` or on the SDK's node rig, and `retroplug-part6-goldens-test` is the one Catch2
-binary here that runs a Mesen core until part 6, which deletes it with its rows; `retroplug-products-test` links Mesen
-for the product table and runs no core); and
-3c is built too ([its plan](../docs/downloadable-packs-part3c-plan.md): `templates/pack/` and `retroplug-cli pack
-new`, the contract declarations and `retroplug.requires`, the audio insert, the hosts' library-validation entitlement,
-and the Mesen repo naming its contracts in `retroplug.requires`, typechecking against the SDK and signing its macOS
-pack), so part 3 is built. Open from 3c: the hosts' entitlement is proven only at the first release that carries it;
-a pack's own tests are not typechecked, since the
-`pack:<id>/*` modules a test imports have no declarations (Mesen's `test/` is left out of its typecheck), and inside
-RetroPlug's tree a submodule pack's typecheck resolves through the workspace links, so only an out-of-tree run (its own
-CI, the downstream job) holds it to the contracts; Mesen's `nes-capture-mix-drain` split-render drift case flaked once
-on Windows (the armed and plain mixes parted at sample 314; a rerun matched), which wants its cause found, not a
-looser check; an insert places on the mix alone, so a
-`valid` split or `perChannel` routing (which read streams) stays dry, and an insert per stream is not built; and the
-halves tool still ships as three files (`build-pack-halves.mjs`, `ts-options.js`, `depfile.js`), not one bundled `.mjs`.
-Open from 3a: a pack repo's SDK is a workflow
-artifact, so a pin older than 90 days needs its run re-run; the SDK's packages.cmake cannot build a script half
-(`retroplug.script` runs `packages/retroplug/scripts/build-device-pack.mjs`, which the SDK does not carry); the
-downstream job is Linux x64 only; two by-hand legs with Mesen as their subject stay in RetroPlug until the SDK carries a
-profiling CLI and a plugin (`nes-bench`, a real-time-factor bench, and `reaper:n8-midi-timing`, a DAW timing render); Mesen's `test/roms/smsggdj_v0_45.sav` is load-bearing (`addSystem`
-adopts a sibling `.sav`, so a case that changes SRAM would rewrite a tracked file; 3b's cases should boot copies); and
-part 4 is [built](../docs/downloadable-packs-part4-design.md) in three milestones
-([4a](../docs/downloadable-packs-part4a-plan.md), [4b](../docs/downloadable-packs-part4b-plan.md),
-[4c](../docs/downloadable-packs-part4c-plan.md)). Open from 4a:
-`TJS_FreeRuntime` can block its thread up to 2 s per runtime (it drains the requests in flight before freeing the
-context; one that cannot finish, such as a write on a stalled stream, uses the whole budget and then leaks the runtime,
-so N instances can block N x 2 s; a per-runtime cancel list with `uv_cancel` for queued thread-pool requests would
-shorten it); the index format is written in two places (`indexFormat.ts` here, `tools/lib/format.mjs` in the index
-repo), kept together by review beyond the ROM rule grammar, which a shared case file holds (see 5a below); rollback protection lasts as long as the cache, so
-clearing it accepts any signed index once, and the cache is one file shared by every index location (a test index
-replaces the real one's cache, and `pack list`'s mark reads the cache against the current location, so a cached test
-index with loopback URLs shows no mark without `RETROPLUG_PACK_INDEX` set); `pack list`'s update mark is only as fresh
-as the last `search`, `install <id>` or `update` (the UI's Check Now and opt-in launch check refresh the same cache; the
-CLI's `list` never does); txiki's uncaught-error stop is queued, not immediate (`TJS_Stop` queues an async stop), so a
-thread-pool completion in the same loop turn can still run its continuation, and one that calls `tjs.exit(0)` ends the
-process with 0 after an uncaught error (seen in about 1 run in 20 with a small file read in flight; outside the runtime
-free, which runs no JS); and `tools/run-cli-ts-tests.sh` (its render-golden cases), `tools/arm-sysroot.sh` and
-`tools/run-sdl-controller.sh` still call `python3`, against the no-Python rule (not 4a's, listed for the user).
-Open from 4b: each plugin instance in a DAW runs its own launch check (one fetch per instance's first editor open, as the
-check is once per JS context); the state row's age text does not tick while the menu stays open (it is read when the menu
-renders); one download runs at a time and there is no queue; an editor closed mid-download in the plugin stops the
-loop, and the download's own stall timer may refuse it on reopen as a refusal on the state row; and an older build
-rewriting config.json drops `packs.checkUpdatesAtLaunch` (its schema does not know the key), so the setting reverts to
-off. Open from 4c: the live workflow's weekly schedule runs only once `pack-index-live.yml` is on the default
-branch, so until then only its dispatch and its push trigger run it; it takes its CLI from the newest successful
-`build.yml` run, so a run that starts before a change's own build is green tests the previous build (its first run
-failed so, against a CLI from before the key) and is re-run once that build passes; and a future `RP_API_LEVEL` bump
-makes it fail until Mesen republishes at the new level (the reminder, not noise). Part 5 (resolution) is
-[designed](../docs/downloadable-packs-part5-design.md) in three milestones, and 5a (the rule grammar, the index's
-fields, the resolver, the CLI's `pack for-rom` and set install, the index repo's tools; [its
-plan](../docs/downloadable-packs-part5a-plan.md)) and 5b (the offers in the UI; [its
-plan](../docs/downloadable-packs-part5b-plan.md)) are built; 5c (Mesen's rules, 0.1.1, its
-index entry and the live proof) remains, and the index repo's `rom-rules` branch is unpushed. Open from 5a: the rule
-grammar is written twice (`romRules.ts`, the index repo's `romRules.mjs`), held together only by one case file copied
-into both repos, so a change to one side passes each repo's own tests until the copies differ; a pack with no TS halves
-never runs the halves tool, so its build does not check its rules (the index repo's check still does); a rule matches
-what a pack declares, not what its detectors do (5c's Mesen test holds Mesen's to agree); the terminal prompt is proven
-on Linux only (`script(1)`), and the CLI tier runs only on the Linux x64 CI job, so macOS and Windows terminals and the
-printf-made ROMs are untested there; `pack for-rom` lists a console match only for a platform not provided, so a ROM
-some installed pack opens wrongly (a detector misfire) gets no offer; the could-not-load hint names one pack (the first
-cart match with a set, else the first console match) where two match; `pack update` does not resolve a new version's
-`requires` (an update newly needing a platform installs and is refused at the next launch); a pack marked for removal
-counts as not installed, so a set may download it again; a dependency installed and refused at the version the index
-offers is skipped, so its dependant installs and is refused at its live load without saying why the provider did not
-load; the index and client hold platform ids to `^[a-z][a-z0-9-]{0,31}$` while native accepts any printable id; the
-hint's wait (2 s) counts against the bounded pump's 10 s backstop, so a session failing near the deadline may also print
-"session did not complete"; and `retroplug-cli render` loads its ROM in an engine job's own store, so its "could not
-load ROM" gets no hint. Open from 5b: an unknown ROM dropped together with its `.sav` raises no offer (a pick pairs the save and
-offers); the cart hint's UI test cannot count rows (the harness has no count-by-text), so it checks the row by
-name; the offers appear only in an open editor, so an editor-less plugin instance shows none; with no index cached a
-ROM no installed pack registers is not in the open dialogs' filter and its drop raises nothing (a pick through All
-Files reaches the offer); a ROM is hashed once per path and size, so one rewritten in place at the same size keeps
-its old hash until relaunch; and a download outlives a cancelled offer (its notice still shows, and the action it
-was for does not run); a download that ends after the plugin editor closed loses its result notice (the store's
-state and Available's rows still show the truth). After part 5b the road is the design's parts 5c and 6, and the authoring loop, downloads and
-unloading a script pack (the `Engine` has `loadScriptPack` and no unload;
-native code is never unloaded) are what downloadable packs still need (the C1 design's section 8). A pack's controller
-app now loads (M2f); what is still missing is a pack declaring a kind of its own.
-Menu rows a pack contributes go through the live UI registry. And a provider cannot be downloaded either, since it is
-reached only through the generated static table, and which of a pack's facet methods a product mounts is not yet scoped.
-Whether a downloaded pack's bytecode is stripped is the format's to say: a pack compiled from source keeps its debug
-information, about a quarter more memory than stripped code. ([C1 design](../docs/modular-graph-phase-c1-design.md)
-sections 8, 12 and 13, [E1](../docs/modular-graph-phase-e1-design.md) section 10,
-[E2](../docs/modular-graph-phase-e2-design.md) section 13.8, [F3](../docs/modular-graph-phase-f3-design.md) section 11,
-[F5a](../docs/modular-graph-phase-f5a-design.md) section 12.)
+What the downloadable-packs road still needs, one entry each below: its last parts, and what its milestones left
+open. What is built is the road in [the loading
+design](../docs/downloadable-packs-loading-design.md#the-road-and-where-this-part-sits) and each part's design and
+plan; the accepted limits are in the owning spec docs
+([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time),
+[03](03-ts-layer.md#placeholders-and-the-live-load), [06](06-build-test.md#the-index-client)).
+
+### Part 5c: going live
+
+Mesen 0.1.1 publishes ROM rules for its four platforms (a test holds them to its own detectors), its index entry
+carries them, and the live workflow proves `pack for-rom` finds Mesen for a `.nes` from the published index; then
+`packages/mesen` and the live workflow move to 0.1.1 ([its plan](../docs/downloadable-packs-part5c-plan.md)).
+
+### Part 6: cart code moves out
+
+Cart code moves to repos of its own, BlipToaster first, then risa and smsggdj, as Mesen did in part 2
+([the road](../docs/downloadable-packs-loading-design.md#the-road-and-where-this-part-sits)). The Mesen goldens leave
+with their roles: `retroplug-part6-goldens-test` is deleted with its rows. Decide too whether a downloaded pack's
+protocol node types are held to a prefix of its own (`rp.risa.sync`, `rp.sms.sync`; only the clash checks hold them
+today). ([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
+
+### The authoring loop, and unloading a script pack
+
+A fixed pack takes a restart: there is no reload of a UI half (re-import it, remount its views), no error boundary
+around a pack's views, and no unload of a script pack (the `Engine` has `loadScriptPack` and no unload; native code is
+never unloaded, by design). ([C1 design](../docs/modular-graph-phase-c1-design.md) sections 5, 8 and 12.)
+
+### A pack declaring a kind of its own
+
+A pack can contribute items to a contribution kind a built-in package declares (a controller app), but a pack that
+declares a kind of its own is refused. The plugin product declares no `controllerApps` kind, so a kind-carrying pack is
+refused there wholesale; skipping its kinds half would keep the rest. ([M2f's
+plan](../docs/downloadable-packs-m2f-plan.md), [F3 design](../docs/modular-graph-phase-f3-design.md) section 11.)
+
+### lsdj-launchpad's app half as a pack
+
+lsdj-launchpad's app half cannot build as a pack: it value-imports `@retroplug/launchpad` for `MAX_PAGE` and
+`QUANTISE_VALUES`, which a leaf module would unblock. Behind it, the contract list is both the shell's and a pack's, so
+a type only packs need (the launchpad's registry, `packageContributions`, its apps' runtime types, tracker's
+`playbackModel`) cannot be listed. ([M2f's plan](../docs/downloadable-packs-m2f-plan.md).)
+
+### A downloaded provider
+
+A device provider is reached only through the generated static table, so a downloaded pack cannot carry one
+(`rp_provider.h` says so); it needs a dynamic path, as a script node pack has. ([E2
+design](../docs/modular-graph-phase-e2-design.md) section 13.8.)
+
+### A pack's facet is mounted whole
+
+A product that lists a pack mounts every method of its facet (the N8's session half in the plugin, its link half in the
+CLI), accepted while no untrusted code reaches a product's channel. Downloadable packs make it a question: an `rpc` list
+with a scope per entry, and a facet split into a link and a session registration
+([spec/02](02-native-host.md#packages-generated-registration-and-device-mode), [E2
+design](../docs/modular-graph-phase-e2-design.md) section 6).
+
+### A bytecode cache, and stripped pack code
+
+A pack's script half is compiled at every launch and a TS half at every import: nothing caches the bytecode. Whether a
+downloaded pack's code is compiled stripped is the format's to say: compiled from source it keeps its debug
+information, about a quarter more memory than the stripped built-in bundle. ([C1
+design](../docs/modular-graph-phase-c1-design.md) section 13, [M2d's plan](../docs/downloadable-packs-m2d-plan.md).)
+
+### A pack-carried ROM
+
+A pack cannot carry a ROM: an app half's `embeds` are refused by name
+([spec/06](06-build-test.md#the-ts-loader-and-its-fixture-packs)). It needs a rule of its own and a place in the pack.
+([M2c's plan](../docs/downloadable-packs-m2c-plan.md).)
+
+### The QuickJS-ng defects the loader works around
+
+Two, to port a fix for or raise upstream ([spec/02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)):
+QuickJS-ng frees module structs while a pending async module's callback still holds one (bellard/quickjs#280; the
+teardown collection in `PackHostRuntime` works around it, a chain held only by a global or a module scope still depends
+on free order, and Bellard's module refcounting would remove it), and `js_execute_sync_module` leaves an unreachable
+rejected promise when a module body throws synchronously (the loader cancels the report by reason).
+
+### A pack half stuck in a synchronous loop
+
+A pack half stuck in a synchronous loop hangs its host: the load budget bounds a half that never settles, not one that
+never yields. The runtimes need `JS_SetInterruptHandler` (a render job's half is ended only by the job's cancel
+interrupt). ([spec/02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time), [M2c's
+plan](../docs/downloadable-packs-m2c-plan.md).)
+
+### txiki's runtime free and its uncaught-error stop
+
+`TJS_FreeRuntime` waits up to 2 s for the requests in flight, so N plugin instances with a stalled request block
+N x 2 s; a per-runtime cancel list with `uv_cancel` for queued thread-pool requests would shorten it. And txiki's stop
+after an uncaught error is queued (`TJS_Stop`), so a completion in the same loop turn that calls `tjs.exit(0)` exits 0
+after the error (about 1 run in 20 with a small file read in flight). ([4a's
+plan](../docs/downloadable-packs-part4a-plan.md).)
+
+### A refused pack keeps what it registered
+
+A pack refused in TS keeps its protocol node types, its kind items' runtimes and their ids in every Engine; a kinds pack
+refused later in `syncPacks` keeps its kind items live; a script half refused after its registration keeps one of the
+desktop's 32 MicroQuickJS pack slots. The one a user meets: the control plane still offers a pack's controller app when
+its Engine refused the pack (TS hears of it through `refusedPacks`), and the session then finds no app. ([M2d's
+plan](../docs/downloadable-packs-m2d-plan.md), [M2e's](../docs/downloadable-packs-m2e-plan.md),
+[M2f's](../docs/downloadable-packs-m2f-plan.md).)
+
+### Pack checks still missing
+
+Two packs requiring each other's platforms load in the order given and one is refused, where the table could refuse
+them as a cycle, as it does `requires.packs`; native accepts a kinds half with no app half, which the TS loader always
+refuses; a kind item is checked by its id alone, so a malformed runtime fails at block time; the protocol checks exist
+twice (the generator's and `protocolSpec.ts`'s) and refuse neither an `out` naming itself, an `out` with its own
+`out`, nor a role placed as an out decoder; and a built-in package's placer key is not held to its project sections, as
+a pack's is. ([M2e's plan](../docs/downloadable-packs-m2e-plan.md), [M2f's](../docs/downloadable-packs-m2f-plan.md),
+[M5c's](../docs/downloadable-packs-m5c-plan.md).)
+
+### What a pack may reach
+
+Undecided: whether `@retroplug/testing` belongs in a pack's reach (the app's shared set hands it over beside `react`);
+a rule keeping an `app` half from UI modules (one that imports a UI contract loads in the control plane and is refused
+in a render); a check that a `PACK_BUNDLED` module holds no top-level mutable state (it is held to its imports only);
+and whether `RP_API_LEVEL`'s rule names the script host's definition shape (`__rp_scriptNodes`) and block API, which a
+protocol half's own `@retroplug/core` depends on. ([M2c's plan](../docs/downloadable-packs-m2c-plan.md),
+[M2d's](../docs/downloadable-packs-m2d-plan.md), [M2e's](../docs/downloadable-packs-m2e-plan.md),
+[M5c's](../docs/downloadable-packs-m5c-plan.md).)
+
+### Pack tests still missing
+
+No test refuses an id before its library opens (an API-level refusal) and then installs over it; a product declaring
+three or more kinds has no seed regression test; the protocol span-label case runs only in a `RETROPLUG_PROFILE` build,
+which no CI leg builds; and `packs-cart-hint` checks the Suggested Pack row by name, since the UI harness cannot count
+rows by text. ([M4a's plan](../docs/downloadable-packs-m4a-plan.md), [M2f's](../docs/downloadable-packs-m2f-plan.md),
+[M2e's](../docs/downloadable-packs-m2e-plan.md), [5b's](../docs/downloadable-packs-part5b-plan.md).)
+
+### The device-pack toolchain compiles against upstream's library
+
+The built-in device packs are compiled by `mqjs` against upstream's `mqjs_stdlib` and run over `rp_mqjs_stdlib`,
+relying on the relocator's atom matching; a loaded pack's script half is already compiled against RetroPlug's library,
+and the toolchain should be too. ([M2d's plan](../docs/downloadable-packs-m2d-plan.md).)
+
+### A render's pack refusals reach no listing
+
+A render job's refusals are console lines, not in the table, so Settings > Packs and `pack list` do not show a pack
+refused only in a render. ([M2d's plan](../docs/downloadable-packs-m2d-plan.md).)
+
+### The installer's small defects
+
+`removePack` and `keepPack` answer "not installed" when `state.json` cannot be read, not the read error; a
+`loadInstalledNow` that throws after a good install answers refused for an installed pack; `finishLiveLoad`'s
+`status.loaded[id]` reads inherited keys (an id such as `constructor`); a latency answer of "inf", or one huge enough,
+overflows the frames cast (`LatencyReport.hpp`); and a development pack that overrides an installed one and is refused
+natively shows its reason on the installed row too. ([M4a's plan](../docs/downloadable-packs-m4a-plan.md), [M4b's
+plan](../docs/downloadable-packs-m4b-plan.md).)
+
+### Windows archives may carry the PDB
+
+On Windows the module's PDB (and in Debug its `.ilk`, `.exp` and `.lib`) likely sit beside the DLL and so go into the
+`.rppack`; check, and leave them out ([spec/06](06-build-test.md#the-pack-archive)). ([M4a's
+plan](../docs/downloadable-packs-m4a-plan.md).)
+
+### Resolution's gaps
+
+`pack update` does not resolve a new version's `requires`, so an update newly needing a platform installs and is
+refused at the next launch; a dependency installed and refused at the version the index offers is skipped, so its
+dependant installs and is refused at its live load without saying why; and an unknown ROM dropped together with its
+`.sav` raises no offer (a pick pairs the save and offers). ([5a's plan](../docs/downloadable-packs-part5a-plan.md),
+[5b's](../docs/downloadable-packs-part5b-plan.md).)
+
+### A download outliving the plugin editor
+
+A download is driven by the editor's loop: closing the plugin editor mid-download stops it, and the download's stall
+timer may refuse it at the reopen (a refusal on the state row); one that ends after the editor closed loses its result
+notice (the store's state and Available's rows still show the truth). ([4b's
+plan](../docs/downloadable-packs-part4b-plan.md), [5b's](../docs/downloadable-packs-part5b-plan.md).)
+
+### A placeholder whose ROM is gone
+
+A placeholder whose ROM file is gone is not offered for relink, and stays a placeholder after its pack arrives, since
+adopt refuses the missing file; the relink scan could include placeholders. ([M3's
+plan](../docs/downloadable-packs-m3-plan.md).)
+
+### The Missing Packs notice for a load while the editor is open
+
+A control-plane load while the editor is open (a DAW `setState`, `__rp_loadProjectPath`) raises no Missing Packs notice
+until the next editor open ([spec/03](03-ts-layer.md#placeholders-and-the-live-load)); a revision watch on the project
+channel would cover both. ([M3's plan](../docs/downloadable-packs-m3-plan.md).)
+
+### The pack SDK's gaps
+
+The SDK's `packages.cmake` cannot build a script half (`retroplug.script` runs `build-device-pack.mjs`, which the SDK
+does not carry); a TS-only pack is declared from the root, since a package with no `native/` has no CMakeLists to call
+`retroplug_pack()` from; a pack's own tests are not typechecked (the `pack:<id>/*` modules have no declarations); the
+halves tool ships as three files, not one bundled `.mjs`; the downstream job is Linux x64 only; the embedded SDK's hash
+follows the cli set's split, so a dispatcher-only change rewrites a consumer's `.d.ts` stamp; and `nes-bench` and
+`reaper:n8-midi-timing` stay here until the SDK carries a profiling CLI and a plugin. ([3a's
+plan](../docs/downloadable-packs-part3a-plan.md), [3c's](../docs/downloadable-packs-part3c-plan.md),
+[M5c's](../docs/downloadable-packs-m5c-plan.md), [the CLI plan](../docs/downloadable-packs-cli-plan.md).)
+
+### An audio insert per stream
+
+An insert places on the mix alone, so a `valid` split or `perChannel` routing, which read streams, stays dry; an insert
+per stream is not built ([spec/04](04-roles-protocol-nodes.md#audio-inserts-a-packs-effect-on-a-systems-mix), [3c's
+plan](../docs/downloadable-packs-part3c-plan.md)).
+
+### The scripts that still call python3
+
+`tools/run-cli-ts-tests.sh` (its render-golden cases), `tools/arm-sysroot.sh` and `tools/run-sdl-controller.sh` still
+call `python3`, against the no-Python rule. ([4a's plan](../docs/downloadable-packs-part4a-plan.md).)
+
+### The unmerged branches' Mesen and core commits
+
+The branches that edit Mesen (`feature/snes`, `feature/wonderswan`, `feature/mesen-sms`, `feature/web`) port their Mesen
+commits into the Mesen repo through `tools/mesen-history-filter.sh` and bump the pointer when they merge, and their
+cores take M5a's conversion (no heap ownership across the boundary, results through a sink). ([2b's
+plan](../docs/downloadable-packs-part2b-plan.md), [M5a's](../docs/downloadable-packs-m5a-plan.md).)
+
+### The first release that carries packs
+
+The hosts' library-validation entitlement is proven only at the first release that carries it; and whether mGB's
+GPL-2.0 ROM, embedded by its author's grant, needs other licence wording is the user's call before that release. ([3c's
+plan](../docs/downloadable-packs-part3c-plan.md), [2a's](../docs/downloadable-packs-part2a-plan.md).)
 
 ### The Node addon loads no pack
 
@@ -498,7 +615,8 @@ and until it is understood these are weak race detectors. ([D2 design](../docs/m
 
 `nes-capture-mix-drain`'s drift case (a NES split export's 1500 ms mix settle against an unarmed one) failed once on
 macOS CI (run 45833854438, first attempt: first difference at sample 314, expected none) and passed on the rerun, on
-three earlier macOS runs and 10 of 10 local Linux runs. The cause is not found. One reading is that NES work RAM powers
+three earlier macOS runs and 10 of 10 local Linux runs; it has since failed the same way once on Windows, in the Mesen
+repo's CI (the armed and plain mixes parted at sample 314 again; a rerun matched). The cause is not found. One reading is that NES work RAM powers
 on random and the case assumes it never reaches the sound, which this would be the first counterexample to; another is
 a real drift that depends on timing. Until it is run down a red macOS native tier on this case is not proof of a
 change, and is not proof of noise either.

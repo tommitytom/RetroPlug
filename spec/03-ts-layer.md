@@ -671,6 +671,30 @@ this
   instance is current, so this instance's `ui` and `views` halves are imported only by its own editor, whose `mountUI`
   runs `loadUiPacks()` each time and loads the ones its module set lacks.
 
+**Known limits** (accepted; the open work is in [07](07-remaining-work.md#downloadable-packs)):
+
+- A placeholder holds its MIDI channel and its buses, which carry nothing while its pack is missing, and a
+  `renderAudioPerSystem` returns its slot silent; its card does not say which channel it holds.
+- A v1 file's system with an unknown platform is dropped, not held as a placeholder (its core was never backfilled).
+- One project store per module set follows the packs (`followPacks`); a host holding two live projects in one module
+  set would need a list.
+- While an Engine refuses a pack, each re-resolve costs one refused `setGraph` (the leave-out), and a rebuild refused
+  for a late role's construct hook is retried, at a boot's cost, on every later re-resolve.
+- A per-system render cannot catch a plan wider than the slots, since the pull is sized by the plan.
+- Settings > Packs reads `state.json` when it opens or the status moves, never when another process installs or removes.
+- Development folders compare lexically and dedupe by exact string, so another spelling of one (case, a symlink, a
+  trailing `/`, a leading `//` on POSIX) reads "not loaded" or saves twice.
+- Remove from List leaves the pack loaded until the next launch; adding the folder back in that run answers the earlier
+  load. A Windows folder picker opens a file dialog, so Add Folder... takes the picked `pack.json`'s folder.
+- `packs` is the one shell field config.json carries only while it lists a folder, and an older build rewriting
+  config.json drops `packs.checkUpdatesAtLaunch`, which then reads off.
+- The launch check runs once per JS context, so each plugin instance fetches at its first editor open; the state row's
+  age text is read when the menu renders and does not tick while it stays open.
+- The offers appear only in an open editor, so an editor-less plugin instance shows none. With no index cached, a ROM
+  no installed pack registers is not in the open dialogs' filter and its drop raises nothing (All Files reaches it).
+- A ROM is hashed once per path and size, so one rewritten in place at the same size keeps its old hash until a
+  relaunch.
+
 ### The menu - [`screens/menu/`](../packages/retroplug/ui/screens/menu)
 
 - [`menuTree.ts`](../packages/ui/ts/menu/menuTree.ts) is the pure data model:

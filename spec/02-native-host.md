@@ -1488,7 +1488,7 @@ and their TS halves through the SDK module's top-level `loadAppPacks()`, so a se
 the native halves and no TS half. The embedded SDK (the
 bare `retroplug-cli` import) is the cli set's second host, `rp:sdk`; the Node SDK (`build/cli-sdk`) is a self-contained
 bundle that loads no pack
-([the Node addon entry in spec/07](07-remaining-work.md#downloadable-packs)).
+([the Node addon entry in spec/07](07-remaining-work.md#the-node-addon-loads-no-pack)).
 
 Every `Engine` registers its table's packs after the product's packages and the built-in script pack, in load order,
 which is dependency order. A pack loaded later joins each Engine on its control thread, the thread `loadScriptPack`
@@ -1743,7 +1743,7 @@ refusal reported with `skipLater`: a pack refused for the budget is not listed t
 plugin instance, the editor's own runtime), since repeating it costs the budget again. A refused half that timed out
 keeps evaluating in the background: it cannot commit, but its top-level code may still touch globals later. A half
 stuck in a synchronous loop is not stopped (that needs `JS_SetInterruptHandler`) and hangs its host
-([07](07-remaining-work.md#downloadable-packs)).
+([07](07-remaining-work.md#a-pack-half-stuck-in-a-synchronous-loop)).
 
 Two QuickJS-ng defects shape the runtime's teardown and the loader. QuickJS-ng frees a context's module structs while a
 callback of a pending async module (a half parked on a top-level await and a timer) still holds a counted reference to
@@ -1765,7 +1765,8 @@ completed into freed memory and crashed. It now drains the loop's active request
 for up to 2 s, and runs no JS while it does: a promise that settles only queues its jobs, and the handlers and the job
 queue are gated, because the embedder has already destroyed what that JS would call. A request that cannot finish (a
 write on a stalled stream) uses the whole budget and then leaks the runtime rather than crash, so N instances can block
-N x 2 s ([07](07-remaining-work.md#downloadable-packs)). The `[teardown]` case in `retroplug-classid-test` holds it.
+N x 2 s ([07](07-remaining-work.md#txikis-runtime-free-and-its-uncaught-error-stop)). The `[teardown]` case in
+`retroplug-classid-test` holds it.
 
 **The render worker loads the packs' halves too.** A render job's worker is the `render` set's entry
 ([06](06-build-test.md#the-shared-module-sets)) on a bare QuickJS runtime, so `RenderHost` installs
@@ -1836,6 +1837,38 @@ the `packs-desktop` product (see [06](06-build-test.md#hosts--test-tiers) and
 [14](14-hosts-harnesses.md#the-pack-hosts)): each runs `ensureLaunchPacks` before an Engine exists. The default
 modes' hosts (`retroplug-host`, `retroplug-ui-test`) run it too, on the shipped `desktop` list with Mesen from the pack
 staged beside them.
+
+**Known limits** (accepted; the open work is in [07](07-remaining-work.md#downloadable-packs)):
+
+- Windows cannot replace a pack DLL a running DAW or test holds, so a rebuild's staging fails while one is open
+  (reasoned, not yet seen).
+- Script memory is per context: each plugin instance loads a pack's TS halves into its own control plane and each
+  Engine its protocol bundle into its own runtime pair, so N instances pay a pack's script memory N times.
+- A live load or install reaches every instance in this process, never another process (each has its own table). A
+  cart pack installed alone from a file, before its console's pack, is refused at its live load.
+- A catch-up in flight when the last open editor closes waits for the next editor open or that instance's `setState`.
+  A TS refusal moves the table's revision, so every other instance runs a catch-up that loads nothing.
+- An `editor`-scope catch-up in flight when its editor closes is finished by another editor's pass, with that
+  editor's LVGL instance current: harmless unless a `ui` or `views` half calls `lv_*` at module scope.
+- The boundary is C++, not C: a core is deleted through its vtable (a C ABI needs an explicit destroy), the host runs
+  `SystemBase`'s non-virtual snapshot members on a pack's core, and a `Sink<T>`'s records hold strings.
+- `retroplug-packs-heap-test` sees `operator new`, not `malloc`, needs a PIC `libstdc++.a` on Linux, and cannot see a
+  by-value owning parameter (the contract scan and the Windows CI gate hold that).
+- A pack's consoles register after the product's, so menus and extension lists order differently from a product that
+  links the console.
+- zod's version is the API's: a host moving zod's major version breaks every pack and moves `RP_API_LEVEL`. Its
+  subpaths (`zod/v4`) are not shared modules, so a pack importing one does not resolve.
+- A protocol or kinds half bundles its own `@retroplug/core` and runtime modules, the pack build's, not the host's; a
+  bundled module that holds state gets a private instance.
+- The kinds registrar and trial hold a half's ids to its manifest: like the import guard, they catch a pack's mistakes,
+  not a pack set on going around them.
+- A protocol half runs under the script host's default memory limit, the trial loads the built-in script nodes once per
+  protocol pack at launch, and span labels can differ between Engines when one refuses a pack another took.
+- That every host loads its launch packs before it builds an Engine is held by reading, not by a check.
+- A script half's toolchain checks (ES5 lowering, the library-call scan, the transcript and heap runs) run at the
+  pack's build only, never at load.
+- In the pack modes a UI-tier test importing the shell's stores loads the packs into registries of its own, a native
+  test importing a UI contract module keeps its own copy, and a bundle carrying its own shell copy can displace a hook.
 
 ### Kit reproducibility
 
