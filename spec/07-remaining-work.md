@@ -235,9 +235,7 @@ fixture both check; rollback protection lasts as long as the cache, so clearing 
 the cache is one file shared by every index location (a test index replaces the real one's cache, and `pack list`'s
 mark reads the cache against the current location, so a cached test index with loopback URLs shows no mark without
 `RETROPLUG_PACK_INDEX` set); `pack list`'s update mark is only as fresh as the last `search`, `install <id>` or
-`update`, nothing refreshing the cache until 4b's opt-in check; the design's per-host fetch smoke is proven on
-`retroplug-host` (CLI, standalone and SDL share `TjsHostRuntime`) and the UI host's, which Settings fetches from, is
-4b's first item; and `tools/run-cli-ts-tests.sh` (its render-golden cases), `tools/arm-sysroot.sh` and
+`update`, nothing refreshing the cache until 4b's opt-in check; and `tools/run-cli-ts-tests.sh` (its render-golden cases), `tools/arm-sysroot.sh` and
 `tools/run-sdl-controller.sh` still call `python3`, against the no-Python rule (not 4a's, listed for the user). After
 part 4 the road is the design's parts 5
 to 6, and the authoring loop, downloads and unloading a script pack (the `Engine` has `loadScriptPack` and no unload;

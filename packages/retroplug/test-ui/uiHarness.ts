@@ -179,3 +179,29 @@ export function navToPad(substr: string, maxSteps = 24): boolean {
   const f = ui.focused();
   return !!f && f.text.includes(substr);
 }
+
+/** Wait for real async work (fetch, tjs.serve's close, crypto.subtle, tjs file calls) by pumping the host: the runner
+ *  gives a whole file 20000 loop turns, so a bare `await` on such work can run it out and crash the teardown. */
+export async function settle<T>(p: Promise<T>, ms = 20000): Promise<T> {
+  let done = false;
+  let value: T | undefined;
+  let error: unknown;
+  p.then(
+    (v) => {
+      value = v;
+      done = true;
+    },
+    (e) => {
+      error = e;
+      done = true;
+    },
+  );
+  const until = Date.now() + ms;
+  while (!done && Date.now() < until) {
+    ui.pump(1);
+    await Promise.resolve();
+  }
+  if (!done) throw new Error("did not settle");
+  if (error !== undefined) throw error;
+  return value as T;
+}
