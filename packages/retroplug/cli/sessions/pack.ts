@@ -512,7 +512,8 @@ async function installFromIndex(
     if (!tjs.stdin.isTerminal) {
       throw new Error(`pack install: ${id} needs more packs; run again with --yes to install them all`);
     }
-    if (!(await confirm(`Install these ${set.members.length} packs? [y/N] `))) {
+    const question = set.members.length === 1 ? "Install this pack?" : `Install these ${set.members.length} packs?`;
+    if (!(await confirm(`${question} [y/N] `))) {
       throw new Error("pack install: cancelled");
     }
   }
