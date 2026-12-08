@@ -6,7 +6,7 @@ import type { PackIndex } from "./indexFormat";
 
 /** Stops at the first refusal; an install whose live load was refused counts as one, since a provider that did not
  *  load leaves its dependants unloadable. `installed` is each member's install result, in order. `opts.index` must
- *  come from fetchIndex or readCachedIndex. */
+ *  come from fetchIndex or readCachedIndex. Never rejects: a refusal is the answer. */
 export async function downloadSet(
   members: readonly SetMember[],
   opts: Parameters<typeof downloadPack>[2] & {
@@ -14,16 +14,17 @@ export async function downloadSet(
     readonly onMember?: (member: SetMember, i: number) => void;
   },
 ): Promise<{ readonly installed: readonly InstallPackResult[]; readonly refused?: string }> {
+  const { onMember, ...pack } = opts;
   const installed: InstallPackResult[] = [];
   for (let i = 0; i < members.length; i++) {
     const m = members[i];
     if (opts.signal?.aborted) return { installed, refused: `${m.id} ${m.version}'s download was cancelled` };
     try {
-      opts.onMember?.(m, i);
+      onMember?.(m, i);
     } catch {
       // a progress display must not stop the install
     }
-    const r = await downloadPack(m.id, m.version, { ...opts, index: opts.index });
+    const r = await downloadPack(m.id, m.version, pack);
     if ("refused" in r) return { installed, refused: r.refused };
     installed.push(r);
     if (r.takesEffect === "now" && "refused" in r.load) {

@@ -11,7 +11,8 @@ export function setLines(answer: SetAnswer): string[] {
   if ("refused" in answer) return [`cannot install: ${answer.refused}`];
   if ("choice" in answer) {
     const { platform, packs } = answer.choice;
-    return [`${platform} is provided by ${joinNames(packs)}; install one of them first: retroplug-cli pack install ${packs[0]}`];
+    const head = `${platform} is provided by ${joinNames(packs)}; install one of them first`;
+    return [`${head}: retroplug-cli pack install ${packs[0]}`];
   }
   const names = answer.members.map((m) => `${m.id} ${m.version}`);
   const nameW = Math.max(0, ...names.map((n) => n.length));

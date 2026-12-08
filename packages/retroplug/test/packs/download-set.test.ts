@@ -11,7 +11,13 @@ const hex = async (b: Uint8Array): Promise<string> =>
   Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", b)), (x) => x.toString(16).padStart(2, "0")).join("");
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
 
-const member = (id: string): SetMember => ({ id, name: id, version: "1.0.0", license: "MIT", source: "https://x.test" });
+const member = (id: string): SetMember => ({
+  id,
+  name: id,
+  version: "1.0.0",
+  license: "MIT",
+  source: "https://x.test",
+});
 const MEMBERS = [member("console"), member("cart")];
 
 async function withRig(
@@ -19,7 +25,6 @@ async function withRig(
     location: string;
     key: string;
     hits: Map<string, number>;
-    close: () => Promise<void>;
   }) => Promise<void>,
   install: (id: string) => string,
 ): Promise<void> {
@@ -51,7 +56,7 @@ async function withRig(
   g.__rp_packHost = () => JSON.stringify({ platform: "linux-x64", data: `${dir}/data`, cache: `${dir}/cache` });
   g.__rp_packInstall = (_file: string, id?: string) => install(id ?? "");
   try {
-    await body({ location: `${srv.base}/index.json`, key: s.key, hits: srv.hits, close: () => srv.close() });
+    await body({ location: `${srv.base}/index.json`, key: s.key, hits: srv.hits });
   } finally {
     g.__rp_packHost = savedHost;
     g.__rp_packInstall = savedInstall;
@@ -61,8 +66,8 @@ async function withRig(
 
 const restart = (id: string): string =>
   JSON.stringify({ id, version: "1.0.0", dir: `d/${id}`, takesEffect: "restart" });
-const seam = (file: string, expect: { id: string; version: string }): Promise<InstallPackResult> =>
-  installPack(file, undefined, expect);
+const seam = (file: string, want: { id: string; version: string }): Promise<InstallPackResult> =>
+  installPack(file, undefined, want);
 
 test("downloadSet installs the members in order with one index fetch", async () => {
   await withRig(async (r) => {
@@ -100,7 +105,7 @@ test("downloadSet counts a load that was refused as a refusal", async () => {
       const f = await fetchIndex({ location: r.location, keys: [r.key] });
       if ("refused" in f) throw new Error(f.refused);
       const res = await downloadSet(MEMBERS, { index: f.index, install: seam });
-      expect(res.installed.length).toBe(1);
+      expect(res.installed.map((x) => ("refused" in x ? "?" : x.id))).toEqual(["console"]);
       expect(res.refused).toBe("console 1.0.0 is installed, and did not load: x");
       expect(r.hits.get("/cart.rppack")).toBe(undefined);
     },
