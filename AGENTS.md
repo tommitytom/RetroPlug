@@ -75,7 +75,9 @@ topic, and a line here links to it. Keep it under 200 lines; a new rule cuts or 
   its fakes' WHOLE port names and fails a listing pass, before anything is probed, if any other port appears
   ([`sdl:controller`](spec/06-build-test.md#pnpm-scripts)).
 - **The pack index's signing key is the user's secret**: never echo, log or commit it (the tools print the public half
-  only) ([The index client](spec/06-build-test.md#the-index-client)).
+  only);
+  its backup in `/workspaces/.retroplug-index-key/` is never read, printed, copied or moved by an agent
+  ([The index client](spec/06-build-test.md#the-index-client)).
 - **Hardware tests boot BlipToaster (`bliptoaster.nes`), never `n8-midi.nes`**; the rig scripts take it with `--rom`
   ([the N8 bridge](spec/13-subsystems.md#the-everdrive-n8-bridge)).
 

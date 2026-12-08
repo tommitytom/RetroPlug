@@ -8,8 +8,8 @@ archives. This part adds the network in front of that installer. It is built in 
 CLI and the index repo's tools, against a test index), 4b (Settings' browser, updates and the opt-in launch check) and
 4c (going live: the index repo, its key, Mesen's first release and a real install proven in CI).
 
-**Status: 4a and 4b are built** ([4a's plan](downloadable-packs-part4a-plan.md),
-[4b's](downloadable-packs-part4b-plan.md)); 4c is to come. The sections below read
+**Status: part 4 is built** ([4a's plan](downloadable-packs-part4a-plan.md),
+[4b's](downloadable-packs-part4b-plan.md), [4c's](downloadable-packs-part4c-plan.md)). The sections below read
 as built; where the build differs from the first design, the text says what was built.
 
 ## Where things stand (2026-12-08, after part 3)
@@ -159,18 +159,26 @@ TypeScript in `src/packs/` (beside `installPack.ts`), so the CLI and Settings sh
   its own. Turning it on takes effect at the next launch. It never holds up a project's load or the audio and never
   installs; an update it finds marks `Packs (Updates)`.
 
-## 6. Going live (4c)
+## 6. Going live (4c), as it happened
 
-Each of these creates something public, so each is the user's to approve when it comes:
+Each step created something public and was the user's to approve (they pre-approved the plan on 2026-12-08):
 
-- **The index repo** `tommitytom/retroplug-packs`, with Pages enabled, its tools and its CI from 4a.
-- **The signing key**: generated locally with Node, the private half set as the repo's `INDEX_SIGNING_KEY` secret
-  without being printed, the public half committed to RetroPlug's `packIndexKeys`.
-- **Mesen's release workflow**: a `v*` tag builds the four archives (the macOS one signed and notarized, as `ci.yml`
-  does) and publishes them as that tag's GitHub Release; the first is `v0.1.0`.
-- **Mesen's index entry**, by pull request, so the index's CI proves itself on a real archive.
-- **The proof**: a CI leg on every platform runs `retroplug-cli pack install mesen` against the live index and boots a
-  NES through the installed pack.
+- **The index repo** `tommitytom/retroplug-packs` was created public WITHOUT a push, then set up in this order: Pages
+  (workflow build type), the `github-pages` environment (deploys from `main` only), the `INDEX_SIGNING_KEY` secret,
+  the `FIRST_PUBLISH` variable, and only then the push, so the first publish had everything it needed. The first
+  publish (run 47985710159) was an empty index, sequence 1796703604, verified against the public key; `FIRST_PUBLISH`
+  was deleted after it.
+- **The signing key** was generated with the index repo's `tools/keygen.mjs`: the private half is the user's backup at
+  `/workspaces/.retroplug-index-key/signing-key` and the environment secret, the public half is `PACK_INDEX_KEYS` in
+  `indexKeys.ts`. The same commit pointed every test runner's default index at a missing file and dropped "yet" from
+  the no-key refusal.
+- **Mesen's release workflow**: `ci.yml` releases on a `v*` tag (LTO on, macOS signing required, a `release` job
+  renaming the four archives to `mesen-<version>-<platform>.rppack`, a `dry_run` input). `v0.1.0` was tagged on
+  `main` (release run 47986953399, four assets, apiLevel 4), and RetroPlug's `packages/mesen` pointer moved to it.
+- **Mesen's index entry** is pull request #1 on the index repo (its check is green); the user reviews and merges it,
+  which publishes Mesen.
+- **The proof** is `.github/workflows/pack-index-live.yml`: on four platforms it installs Mesen from the live index
+  and plays a NES through the installed pack ([spec/06](../spec/06-build-test.md#the-index-repo)).
 
 ## 7. Tests
 

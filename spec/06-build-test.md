@@ -248,9 +248,8 @@ runtime with none runs with no jar.
   `.sig`. A local location is read with `tjs.readFile`, never `fetch`. `http://127.0.0.1` archive URLs are accepted
   only when the location is not the default; otherwise every archive URL is `https://`.
 - **Which keys are trusted**: `RETROPLUG_PACK_INDEX_KEY` (the base64 of a raw 32-byte Ed25519 public key) when set,
-  replacing the list, else `PACK_INDEX_KEYS`, which is **empty until 4c** (the live key does not exist yet). An empty
-  list refuses before anything is fetched, so the default location installs nothing today. The private key is the
-  user's secret ([the index repo](#the-index-repo)).
+  replacing the list, else `PACK_INDEX_KEYS` (the live key's public half). An empty list refuses before anything is
+  fetched. The private key is the user's secret ([the index repo](#the-index-repo)).
 - **The cache** is in the packs' cache root, in folders that start with a dot, which no pack id can: `.index/signed`
   is one file, the base64 signature, a newline, then the index's exact bytes, written to a temp name and renamed over,
   so a reader never sees one index with another's signature; and `.downloads/`, where an archive streams to
@@ -276,6 +275,28 @@ never changes; a merge to `main` runs `publish.yml`, which builds `index.json`, 
 secret of the `github-pages` environment and deploys both to Pages. `sequence` is `max(live + 1, now)`, with `--first`
 (the repo variable `FIRST_PUBLISH`) for the first publish. Its tools are Node built-ins only (`npm test` there). The
 format is written there (`tools/lib/format.mjs`) and here (`indexFormat.ts`), and a change lands in both.
+
+**Live (4c).** The index is at <https://tommitytom.github.io/retroplug-packs/index.json> (Pages, workflow build type, no
+custom domain; the `github-pages` environment deploys from `main` only). The key is Ed25519, made with the repo's
+`tools/keygen.mjs`: the public half is `PACK_INDEX_KEYS` in `indexKeys.ts`; the private half lives in two places, the
+user's backup at `/workspaces/.retroplug-index-key/signing-key` (0600 in a 0700 folder; an agent never reads it) and the
+`github-pages` environment secret `INDEX_SIGNING_KEY`. **Rotation:** a new key ships in `PACK_INDEX_KEYS` in a RetroPlug
+release before the old one is retired, so a client that has not updated still verifies until then.
+**Publishing a pack:** a pull request adds `packs/<id>.json`, `check.yml` downloads and checks its
+archives, the user reviews and merges, and the merge's `publish.yml` run signs and deploys (Mesen 0.1.0 was the first
+entry, PR #1; the first publish was empty).
+Mesen's own `ci.yml` releases on a `v*` tag (LTO on, macOS signing required, a `release` job naming the four archives
+`mesen-<version>-<platform>.rppack`; `dry_run` rehearses it), and RetroPlug's `packages/mesen` pointer follows.
+
+**The runners' default index.** Every test runner sets `RETROPLUG_PACK_INDEX` to a missing file under its scratch
+folder, so a case fails at once, with no network, instead of reaching the live index; a case that wants an index sets
+its own, and `test/packs/fetch-index` asserts the default is in force.
+
+**The live proof.** `.github/workflows/pack-index-live.yml` runs on dispatch, weekly (once the file is on the default
+branch) and on a push to its own path, on all four platforms: it downloads the newest unexpired
+`retroplug-sdk-<platform>` artifact of `build.yml`, installs Mesen from the live index on fresh roots and runs Mesen
+v0.1.0's `app-play-nes` CLI case against the installed pack. Its first runs are recorded in
+`.superpowers/part4/gate-c-ci.txt`.
 
 **The tests.** The pure tier's `packages/retroplug/test/packs/` holds the client: `fetch-index`, `index-trust`,
 `index-fixture`, `choose-version`, `pack-version` and `download-pack`, over a fixture index signed with a test key

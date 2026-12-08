@@ -189,12 +189,12 @@ and no tier exercises it); a bundled folder stands in for an installed pack of i
 is shadowed by the build's; the SDL smoke proves the pack loaded and its NES loaded the ROM, not that audio played, and
 `retroplug-sdl`'s static libstdc++ beside the pack's own is held only by that case, the handheld's Mesen speed (LTO,
 PGO) now being the pack build's; Windows cannot replace a pack DLL a running DAW or test holds, so a rebuild's staging
-fails while one is open (reasoned, not yet seen); a release builds no Mesen, so `RETROPLUG_MESEN_LTO` is moot there, and
-a release cut before part 4 has no NES, GBA, SMS or GG, with no way yet to get the pack; the licence wording no longer
-calls the binaries GPLv3 as a whole, and whether mGB's GPL-2.0 ROM, embedded by its author's grant, needs other wording
-is the user's call before a release; no tier runs Mesen statically linked any more except the `dev` Catch2 binaries and
-the Node addon; the `dev` list's shell-tree bundle set is built by `all` though no shipped binary embeds it; and a CLAP
-or VST3 reached through a symlink resolves to its real file, so its packs are looked for beside that file. Part 3 is
+fails while one is open (reasoned, not yet seen); a release builds no Mesen, so `RETROPLUG_MESEN_LTO` is moot there; the
+licence wording no longer calls the binaries GPLv3 as a whole, and whether mGB's GPL-2.0 ROM, embedded by its author's
+grant, needs other wording is the user's call before a release; no tier runs Mesen statically linked any more except the
+`dev` Catch2 binaries and the Node addon; the `dev` list's shell-tree bundle set is built by `all` though no shipped
+binary embeds it; and a CLAP or VST3 reached through a symlink resolves to its real file, so its packs are looked for
+beside that file. Part 3 is
 [designed](../docs/downloadable-packs-part3-design.md), in three milestones: 3a (the SDK, and Mesen building and testing
 on its own; [its plan](../docs/downloadable-packs-part3a-plan.md)) is built; 3b is in four milestones ([its
 plan](../docs/downloadable-packs-part3b-plan.md): the NES, SMS and GBA tests move to the Mesen repo onto the CLI SDK,
@@ -223,11 +223,9 @@ artifact, so a pin older than 90 days needs its run re-run; the SDK's packages.c
 downstream job is Linux x64 only; two by-hand legs with Mesen as their subject stay in RetroPlug until the SDK carries a
 profiling CLI and a plugin (`nes-bench`, a real-time-factor bench, and `reaper:n8-midi-timing`, a DAW timing render); Mesen's `test/roms/smsggdj_v0_45.sav` is load-bearing (`addSystem`
 adopts a sibling `.sav`, so a case that changes SRAM would rewrite a tracked file; 3b's cases should boot copies); and
-part 4 is [designed](../docs/downloadable-packs-part4-design.md) in three milestones: 4a (the index client, `pack
-search`, `install <id>` and `update`, and the index repo's tools; [its plan](../docs/downloadable-packs-part4a-plan.md))
-is built; 4b (Settings > Packs' Available section, Update buttons and the opt-in launch check; [its
-plan](../docs/downloadable-packs-part4b-plan.md)) is built; 4c (going live: the index repo's key and first publish,
-Mesen's first release, a real install proven in CI) is to come. Open from 4a:
+part 4 is [built](../docs/downloadable-packs-part4-design.md) in three milestones
+([4a](../docs/downloadable-packs-part4a-plan.md), [4b](../docs/downloadable-packs-part4b-plan.md),
+[4c](../docs/downloadable-packs-part4c-plan.md)). Open from 4a:
 `TJS_FreeRuntime` can block its thread up to 2 s per runtime (it drains the requests in flight before freeing the
 context; one that cannot finish, such as a write on a stalled stream, uses the whole budget and then leaks the runtime,
 so N instances can block N x 2 s; a per-runtime cancel list with `uv_cancel` for queued thread-pool requests would
@@ -247,7 +245,9 @@ check is once per JS context); the state row's age text does not tick while the 
 renders); one download runs at a time and there is no queue; an editor closed mid-download in the plugin stops the
 loop, and the download's own stall timer may refuse it on reopen as a refusal on the state row; and an older build
 rewriting config.json drops `packs.checkUpdatesAtLaunch` (its schema does not know the key), so the setting reverts to
-off. After
+off. Open from 4c: the live workflow's weekly schedule runs only once `pack-index-live.yml` is on the default
+branch, so until then only its dispatch and its push trigger run it; and a future `RP_API_LEVEL` bump makes it fail
+until Mesen republishes at the new level (the reminder, not noise). After
 part 4 the road is the design's parts 5
 to 6, and the authoring loop, downloads and unloading a script pack (the `Engine` has `loadScriptPack` and no unload;
 native code is never unloaded) are what downloadable packs still need (the C1 design's section 8). A pack's controller

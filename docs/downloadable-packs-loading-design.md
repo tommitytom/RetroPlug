@@ -24,8 +24,9 @@ and build:
 4. **The index and the installer**: a signed index repo, download, verify and install, `retroplug-cli pack install
    <id>`, the UI's pack browser. Designed ([its design](downloadable-packs-part4-design.md)) in three milestones: 4a
    (the index client, the CLI's `search`, `install <id>` and `update`, and the index repo's tools) is built ([4a's
-   plan](downloadable-packs-part4a-plan.md)) and 4b (Settings' browser, updates, the opt-in launch check; [4b's
-   plan](downloadable-packs-part4b-plan.md)) are built; 4c (going live) is to come.
+   plan](downloadable-packs-part4a-plan.md)), 4b (Settings' browser, updates, the opt-in launch check; [4b's
+   plan](downloadable-packs-part4b-plan.md)) and 4c (going live; [4c's plan](downloadable-packs-part4c-plan.md)) are
+   built: part 4 is built, and parts 5 and 6 are next.
 5. **Resolution**: ROM detection rules in the index, platform dependencies (risa needs `nes`, which Mesen provides),
    a project naming packs that are not installed, and the download offer with the licences shown.
 6. **Cart code moves to its own repos**, BlipToaster first.
