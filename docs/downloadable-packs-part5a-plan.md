@@ -40,8 +40,12 @@ pack verbs fetch as they do now); a pack needing a missing platform is offered a
 licence shown, and the CLI asks or takes `--yes`; a ROM that opens but matches a cart pack gets a quiet hint (5b);
 rules are declarative data in `pack.json`, carried by the index.
 
-**Pushes:** part 4's push approval does not carry over. Gate A (Task 11) runs locally; pushing `feature/modularize`
-for CI waits for the user's yes, asked when this plan is handed over.
+**Pushes:** the user allowed pushing `feature/modularize`, Mesen and index-repo branches for CI throughout part 5, and
+5c's public steps, without asking again (2026-12-08). The user still merges index pull requests. Never force-push;
+never touch RetroPlug `main`.
+
+**The plan review** is `.superpowers/part5/plan-review.md` (0 blockers, 8 important, 13 minor); every finding is folded
+in below.
 
 ## Decisions this plan makes
 
@@ -65,16 +69,18 @@ for CI waits for the user's yes, asked when this plan is handed over.
   would match too much). `extensions`: 1 to 8, each `^\.[a-z0-9]{1,8}$`. `bytes`: 0 to 8, each `at` an integer with `at
   + hex bytes <= head`, `hex` lowercase, even, 2 to 128 characters. `find`: exactly one of `text` (1 to 64 printable
   ASCII characters, 0x20 to 0x7e) or `hex` (as above); `within` two integers, `0 <= start < end <= depth`, `end - start
-  <= window`, and the pattern no longer than the window. `platform`: `^[a-z][a-z0-9-]{0,31}$`, and one of the pack's
+  <= window`, and, only when the pattern and `within` are both good, the pattern no longer than the window (so a
+  bad window is one problem, not two). `platform`: `^[a-z][a-z0-9-]{0,31}$`, and one of the pack's
   `provides.platforms` (the caller passes them). A rule with neither `bytes` nor `find` matches by extension alone,
   which is allowed. A list over 32 rules is a problem for the strict readers; the client keeps the first 32 good ones.
-- **`ruleProblems(rule, platforms)`** returns `"<path>: <reason>"` strings, `[]` for a good rule; `romRulesProblems(list,
+- **`ruleProblems(rule, platforms)`** returns `"<path>: <reason>"` strings, `[]` for a good rule;
+  `romRulesProblems(list,
   platforms)` checks the list (not an array, too many) and each rule with `romRules[i]` paths; `parseRomRules(value,
   platforms)` returns the good rules (a non-array is `[]`). One function decides goodness for all three readers.
 - **Matching** reads the file once for its head (`min(size, 64 KiB)`) and once per distinct `find` window, through
   `RomReader` (`read(offset, length): Promise<Uint8Array>`, short at end of file). Extensions compare lowercase on the
-  text after the last `.` of the file name, with the dot, as `consoles.ts`'s `extensionOf` does (`romRules.ts` has its
-  own copy, since it imports nothing).
+  text after the last `.` of the file name, with the dot, as `consoles.ts`'s `extensionLower` (:83) does, a dotfile
+  (`.nes`) having none (`romRules.ts` has its own copy, since it imports nothing).
 - **The index's new fields**, per version, all optional: `provides: { platforms: string[] }`, `requires: { platforms:
   string[], packs: string[] }`, `romRules: RomRule[]`. Absent reads as empty. In the client a malformed `provides` or
   `requires` (not an object, a member not an array of pack ids or platform ids) drops that version; a malformed
@@ -103,8 +109,9 @@ for CI waits for the user's yes, asked when this plan is handed over.
   `chooseVersion`'s reason.
 - **`packsForRom` answers** `{ consoles, carts }`, each a list of `{ id, platform?, set }` where `set` is that pack's
   `installSet` answer. A console match is a fitting version's console rule matching, for a platform not provided (in the
-  sense above); a cart match is a cart rule matching in a pack not installed. Packs are tried in index order (sorted by
-  id), so the answer is stable.
+  sense above); a cart match is a cart rule matching in a pack not installed. `packsForRom` sorts the entries by id
+  itself
+  (the client keeps the document's order, and a test index need not be sorted), so the answer is stable.
 - **`missingPackOffers(missing)`** maps each `MissingPack` (`needs.ts:61`) to `{ missing, offer }`, the offer being the
   `installSet` of the pack named by its id, or, for an id of the form `platform:<key>` (a file saved before M3), the
   index packs providing `<key>` (one: its set; several: a choice; none: undefined). Other `<what>:<key>` ids (`core:`,
@@ -116,7 +123,9 @@ for CI waits for the user's yes, asked when this plan is handed over.
 - **The CLI.** `pack for-rom <file>` fetches as `search` does (falling back to the cache). `pack install <id> [--yes]`:
   a set of one is today's install; a longer set prints the set and, without `--yes`, asks `Install these N packs?
   [y/N] ` when stdin is a terminal (`tjs.stdin.isTerminal`) or refuses with exit 1 and `pack install: <id> needs more
-  packs; run again with --yes to install them all` when it is not. A choice refuses with each provider's install line.
+  packs; run again with --yes to install them all` when it is not. A choice refuses with `setLines`'s choice line,
+  `<platform> is provided by <a> and <b>; install one of them first: retroplug-cli pack install <a>` (the providers
+  joined with `, ` and a last ` and `), prefixed `pack install: `.
 - **The hint.** `SystemsStore` records the path of the last ROM whose bytes it read but could not classify
   (`classifyRom` answered `"unknown"` and `readFilePrefix` returned bytes), cleared by the next successful build;
   `unopenedRom()` reads it. `runSession`'s `fail` prints the error, then, when the session's store has one, awaits
@@ -140,13 +149,14 @@ RetroPlug:
 | `packages/retroplug/src/systemsStore.ts` | `unopenedRom()` |
 | `packages/retroplug/cli/session.ts` | the hint in `runSession`'s failure path |
 | `packages/retroplug/cli/sessions/pack.ts` | `for-rom`, the set install, `--yes`, the help |
-| `tools/build-pack-halves.mjs` | refuse a pack whose `romRules` has problems |
+| `tools/build-pack-halves.mjs`, `cmake/packs.cmake` (:220-227) | refuse a pack whose `romRules` has problems; `romRules.ts` in the command's `DEPENDS` |
+| `packages/retroplug/test/script/build-pack-halves.test.ts` | the halves tool's rule cases |
 | `cmake/sdk/stage-sdk.cmake` | stage `romRules.ts` beside the halves tool |
 | `packages/native/test/packs/console-fixture/pack.json`, `cart/pack.json` | fixture rules |
 | `tools/fixtures/pack-index/make-index.js` | copy the three fields from `<archive>.pack.json` when present |
 | `tools/fixtures/rom-rules/cases.json` | the shared good and bad rules |
 | `tools/run-cli-ts-tests.sh` | section 10c |
-| `package.json` (root) | `test:cli-ts` builds `retroplug-consolefix-cart-pack` |
+| `package.json` (root) | `test:cli-ts` and `test:cli-ts:packs` build `retroplug-consolefix-cart-pack` |
 | `packages/retroplug/test/packs/{rom-rules,match-rom,index-fields,resolve,download-set,rom-hint}.test.ts` | the tests |
 | `packages/retroplug/test/cli/pack-tool.test.ts`, `test/cli/recorded-help.json` | the parser and the help |
 
@@ -205,9 +215,10 @@ The index repo, `/workspaces/retroplug-packs` (a branch `rom-rules`, committed l
 `platforms` is the `provides.platforms` the cases run against. Each `bad` rule has exactly one problem, and its path is
 the rule's at index 0 of a one-rule list.
 
-- [ ] **Step 2: Failing tests** (`test/packs/rom-rules.test.ts`). It reads the case file through the resources root the
-pure tier gives tests (find how `test/packs` reaches `tools/fixtures` today, e.g. `__REPO_DIR__` or
-`__RESOURCES_DIR__`; follow AGENTS.md's rule: never a path literal), then:
+- [ ] **Step 2: Failing tests** (`test/packs/rom-rules.test.ts`). It imports the case file at bundle time, as
+`test/graph/canonical-json.test.ts:5` imports its JSON (`import cases from
+"../../../../tools/fixtures/rom-rules/cases.json"`, `resolveJsonModule` being on): the pure runner's
+`__RESOURCES_DIR__` is the resources tree outside the repo, absent in CI. Then:
   - `romRulesProblems(cases.good, cases.platforms)` is `[]`, and `parseRomRules(cases.good, ...)` returns all five;
   - each bad case: `romRulesProblems([c.rule], cases.platforms)` equals `[c.problem]`, and `parseRomRules([c.rule],
     ...)` is `[]`;
@@ -217,7 +228,7 @@ pure tier gives tests (find how `test/packs` reaches `tools/fixtures` today, e.g
   - `romRulesProblems("x", [])` is `["romRules: must be an array"]`, `parseRomRules("x", [])` is `[]`, and
     `parseRomRules(undefined, [])` is `[]`;
   - `romExtension("a/b/Game.NES")` is `".nes"`, `romExtension("a.b/noext")` is `""`, `romExtension("C:\\x\\y.Gb")` is
-    `".gb"`.
+    `".gb"`, `romExtension("dir/.nes")` is `""` (a dotfile has no extension, as `extensionLower` says).
 
 Run `pnpm test packs/rom-rules`: fails (no module).
 
@@ -249,7 +260,8 @@ The problem texts are exactly the case file's. `parseRomRules` copies each kept 
 keys (so a caller never holds a JSON object with a `__proto__` key). Erasable TypeScript only (no `enum`, no
 parameter properties, no namespaces).
 
-- [ ] **Step 4: Run** `pnpm test packs/rom-rules` and `pnpm typecheck`: exit 0. **Commit** `packs: the ROM rule grammar`.
+- [ ] **Step 4: Run** `pnpm test packs/rom-rules` and `pnpm typecheck`: exit 0. **Commit** `packs: the ROM rule
+      grammar`.
 
 ### Task 2: matching a file against rules
 
@@ -287,7 +299,9 @@ export function matchRules(rules: readonly RomRule[], path: string, reader: RomR
 ```
 
 `fileRangeReader(path): RomReader & { close(): Promise<void> }` opens with `tjs.open(path, "r")` on the first read and
-reads with `file.read(buffer, offset)` (declare the txiki calls it uses locally, as `pack.ts` does). Callers close it
+reads with `file.read(buffer, offset)`, looping until `length` bytes arrived or a read returns `null` or 0 (one
+call may return fewer; `txikijs.d.ts:336`) (declare the txiki calls it uses locally, as `pack.ts` does). Callers close
+it
 in a `finally`.
 
 - [ ] **Step 3: Run** `pnpm test packs/match-rom`: pass. **Commit** `packs: match a ROM against pack rules`.
@@ -317,8 +331,10 @@ Run `pnpm test packs/index-fields`: fails.
 romRules: readonly RomRule[]`. A platform id is `^[a-z][a-z0-9-]{0,31}$`, a pack id `isIndexPackId`. A malformed
 `provides` or `requires` throws a private `DropVersion` caught in `entry()`, which skips the version; an entry left with
 none is skipped by `parseVerifiedIndex` (not `Malformed`: a newer index must not blank this client's whole index).
-Update `chooseVersion.ts` only if its tests' hand-built versions now need the fields (give them the empty values in the
-tests' helper, not optional types).
+The required fields break `pnpm typecheck` in the three tests that build typed `IndexVersion` literals:
+`test/packs/choose-version.test.ts:17-24`, `test/packs/pack-index-page.test.ts:16` and
+`test/menu/packs-menu.test.ts:253`;
+give each the empty values (not optional types).
 
 - [ ] **Step 3: Run** `pnpm test packs/`, `pnpm typecheck`: exit 0. **Commit** `packs: the index carries provides,
 requires and ROM rules per version`.
@@ -344,7 +360,8 @@ new Set(["gb"]), installed: [] }`:
   - `want`: `installSet(index, ctx, "cart", "1.0.0")` picks that version (and refuses an absent one as
     `chooseVersion` does).
   - **packsForRom** (with `memoryReader`): `console`'s rule `{ platform: "fixture", extensions: [".rpfix"], bytes:
-    [{ at: 0, hex: "525046581a" }] }`, `cart`'s `{ extensions: [".rpfix"], find: { text: "CARTFIX", within: [8, 16] } }`:
+    [{ at: 0, hex: "525046581a" }] }`, `cart`'s `{ extensions: [".rpfix"], find: { text: "CARTFIX", within: [8, 16] }
+    }`:
     - a `RPFX\x1a...CARTFIX ` file named `c.rpfix`, nothing loaded: `consoles` is `[{ id: "console", platform:
       "fixture", set: [console] }]`, `carts` is `[{ id: "cart", set: [console, cart] }]`;
     - the same with `fixture` loaded: no console match, the cart still matches with set `[cart]`;
@@ -410,7 +427,7 @@ No test of its own (it reads globals); the CLI cases cover it.
 
 ```ts
 /** A set as lines: one per member, `<id> <version>  <license>  <source>`, columns padded; a refusal or a choice as one
- *  line each (`cannot install: <reason>`; `<platform> is provided by <a>, <b>: install one of them first`). */
+ *  line each (`cannot install: <reason>`; `<platform> is provided by <a> and <b>; install one of them first: retroplug-cli pack install <a>`). */
 export function setLines(answer: SetAnswer): string[];
 ```
 
@@ -418,8 +435,8 @@ Its cases go in `resolve.test.ts`: two members padded to the longer id and versi
 
 - [ ] **Step 3: Failing `download-set` tests**, with `downloadPack`'s `install` seam and a served index (as
 `download-pack.test.ts` does: `serveFiles`, the stubbed `__rp_packHost`):
-  - two members: both downloaded and installed in order; the index fetched once (the server's hit count for
-    `/index.json` is 1);
+  - two members: both downloaded and installed in order; the test fetches the index once with `fetchIndex`, passes it as
+    `opts.index`, and the server's hit count for `/index.json` is still 1 after both members;
   - the first refused: `{ installed: [], refused: "<the refusal>" }`, the second never requested;
   - the first installs but its load is refused (`takesEffect: "now"`, `load: { refused: "x" }`): `{ installed: [first],
     refused: "console 1.0.0 is installed, and did not load: x" }`, the second never requested;
@@ -490,26 +507,29 @@ Leave the error text itself unchanged (tests and consumers grep it).
 ### Task 7: the CLI's `for-rom`, the set install and `--yes`
 
 **Files:**
-- Modify: `cli/sessions/pack.ts` (`PackArgs` :34-40, `USAGE` :42-44, `parsePackArgs` :51-81, `HELP` :255-282, `run`
+- Modify: `cli/sessions/pack.ts` (`PackArgs` :34-40, `USAGE` :42-44, `parsePackArgs` :51-81, `HELP` :271-300, `run`
   :409-450), `test/cli/pack-tool.test.ts`, `test/cli/recorded-help.json` (the `pack` help)
 
 - [ ] **Step 1: Failing parser tests:** `parsePackArgs(["for-rom", "a.nes"])` is `{ verb: "for-rom", file: "a.nes" }`;
 `["for-rom"]` and `["for-rom", "a", "b"]` throw `pack for-rom: expected one ROM file`; `["install", "x", "--yes"]`
-and `["install", "--yes", "x"]` are `{ verb: "install", arg: "x", yes: true }`; `["install", "x"]` has `yes: false`;
+and `["install", "--yes", "x"]` are `{ verb: "install", arg: "x", yes: true }`; `["install", "x"]` stays `{ verb:
+"install", arg: "x" }` (`yes` is set only when true, so the existing
+cases at `pack-tool.test.ts:14,23` hold);
 `["install", "x", "--no"]` throws `pack install: unknown option --no`; `-y` is `--yes`.
 
 - [ ] **Step 2: Implement.**
   - `for-rom`: under `networked("pack for-rom", ...)`: `fetchIndex()` (the offline note as `search` prints it);
     `classifyRom(backend, file)` through the session's backend: when it is not `"unknown"`, print `<file> opens now as
-    <platform label>` first; then `packsForRom` over a `fileRangeReader`. For each console match: `<id> opens <file> as
-    <platform>`, then `setLines(set)` indented two spaces, then `  install: retroplug-cli pack install <id>` (left out
-    for a refusal or a choice). For each cart match: `<id> matches <file> as its cart`, then the same. With no match:
+    <platform label>` first; then `packsForRom` over a `fileRangeReader`. Cart matches first (the design's
+    section 5: a cart pack's set carries its console's pack, so it leads), each `<id> matches <file> as its cart`, then
+    `setLines(set)` indented two spaces, then `  install: retroplug-cli pack install <id>` (left out for a refusal or a
+    choice); then each console match, `<id> opens <file> as <platform>`, then the same. With no match:
     `no pack in the index opens <file>` (when it opens now, `and no pack in the index adds to it`). Exit 0; a refused
     index exits 1 as `search` does. A file that cannot be read exits 1 with `pack for-rom: could not read <file>:
     <reason>`.
   - `install <id>`: before `downloadPack`, `installSet(fetched.index, resolveContext(), id, version)`: a refusal throws
-    `pack install: <reason>`; a choice throws `pack install: <platform> is provided by <a>, <b>: install one of them
-    first (retroplug-cli pack install <a>)`; a set of one (the asked pack) installs as today; a longer set prints
+    `pack install: <reason>`; a choice throws `pack install: ` and `setLines`'s choice line; a set of one (the asked
+    pack) installs as today; a longer set prints
     `installing <id> needs:` and `setLines` to stdout, then without `--yes` asks or refuses (Decisions), then
     `downloadSet` with `onMember` printing `downloading <id> <version>...` to stderr and each member's `installLines`;
     a refusal after some installed prints them and throws `pack install: <refusal> (<a> <v> stayed installed)`.
@@ -520,7 +540,9 @@ and `["install", "--yes", "x"]` are `{ verb: "install", arg: "x", yes: true }`; 
     `for-rom   the packs in the index that open the file (its console's pack) or add to it (a cart pack), and what
     installing each takes`, and to `install`: `A pack that needs others (a cart pack needing its console's) lists
     them all with their licences and asks first; --yes installs them without asking.`
-  - Re-record `recorded-help.json` the way its test says (read the test for the re-record switch).
+  - `USAGE` (:42-44) names `for-rom` too. Edit the `pack` entry's `help` in `recorded-help.json` by hand: it has no
+    re-record switch (`test/cli/cli.test.ts:50-61` compares it as written). `recorded-index.json` changes only if
+    the summary line does.
 
 - [ ] **Step 3: Run** `pnpm test cli/pack-tool` and the recorded-help test, `pnpm typecheck`: exit 0. **Commit**
 `cli: pack for-rom, and pack install installs a pack's whole set`.
@@ -529,7 +551,8 @@ and `["install", "--yes", "x"]` are `{ verb: "install", arg: "x", yes: true }`; 
 
 **Files:**
 - Modify: `tools/build-pack-halves.mjs` (where it writes `pack.json`), `cmake/sdk/stage-sdk.cmake` (:53)
-- Modify: `packages/native/test/packs/console-fixture/pack.json`, `packages/native/test/packs/console-fixture/cart/pack.json`
+- Modify: `packages/native/test/packs/console-fixture/pack.json`,
+  `packages/native/test/packs/console-fixture/cart/pack.json`
 
 - [ ] **Step 1: The fixture rules.** `consolefix`'s `pack.json` gains `"romRules": [{ "platform": "fixture",
 "extensions": [".rpfix"], "bytes": [{ "at": 0, "hex": "525046581a" }] }]`; `consolefix-cart`'s gains `"romRules":
@@ -552,10 +575,11 @@ member list filters it out).
 relative path in the SDK folder, so the staged halves tool finds it; follow how the file's line 53 copies the tool's
 other inputs. Check `RetroPlugSDKConfig.cmake` needs nothing more.
 
-- [ ] **Step 4: A negative run.** Copy the cart fixture to a scratch folder with `"romRules": [{ "extensions": ["nes"]
-}]` and run the tool on it the way `cmake/packs.cmake:220` does: it exits non-zero with `consolefix-cart: pack.json's
-romRules: romRules[0].extensions[0]: must be a dot and 1 to 8 of a-z and 0-9`. Record the command and output in
-`.superpowers/part5/halves-check.txt` (a hand check; the CLI tier's packs are the positive case).
+- [ ] **Step 4: The tool's cases.** In `test/script/build-pack-halves.test.ts`, which already runs the tool on scratch
+templates and has refusal cases (the inserts one at :585): a template with `"romRules": [{ "extensions": ["nes"] }]`
+is refused with `<id>: pack.json's romRules: romRules[0].extensions[0]: must be a dot and 1 to 8 of a-z and 0-9`; a
+template with a good rule writes a `pack.json` whose `romRules` equal the template's. Add `romRules.ts` to the halves
+command's `DEPENDS` (`cmake/packs.cmake:220-227`, beside `contracts.mjs`), so editing the grammar rebuilds the packs.
 
 - [ ] **Step 5: Run** `node scripts/cmake-build.js retroplug-consolefix-pack retroplug-consolefix-cart-pack`, then
 confirm `build/packs/consolefix/1.0.0/pack.json` and `consolefix-cart`'s carry `romRules`; `pnpm test:native` (the
@@ -565,7 +589,8 @@ fixture packs declare theirs`.
 ### Task 9: the CLI's end-to-end cases
 
 **Files:**
-- Modify: `tools/fixtures/pack-index/make-index.js`, `tools/run-cli-ts-tests.sh` (a section 10c after 10b), the root
+- Modify: `tools/fixtures/pack-index/make-index.js`, `tools/run-cli-ts-tests.sh` (a section 10c inside 10b's lifetime:
+  before `unset RETROPLUG_PACK_INDEX_KEY` and `kill "$SRV"` at :1210-1214, which end 10b's key and server), the root
   `package.json` (`test:cli-ts` and `test:cli-ts:packs` build `retroplug-consolefix-cart-pack`)
 
 - [ ] **Step 1: `make-index.js`:** for each `<archive>`, when `<archive>.pack.json` exists, copy its
@@ -582,16 +607,24 @@ hint text names the pack).
     .../cart.rpfix as its cart`, and `install: retroplug-cli pack install consolefix-cart`;
   - `pack for-rom x.zzz`: exit 0, `no pack in the index opens`;
   - `pack install consolefix-cart` with stdin from `/dev/null`: exit 1, `needs more packs; run again with --yes`, the
-    data root's `find | sort` unchanged;
+    data root's `find | sort` unchanged, the snapshot taken after a first `pki pack list` (the first launch writes the
+    root's lock file; 10b's `refused()` does the same at :1162-1163);
+  - the order: in `pack for-rom cart.rpfix`'s output the `consolefix-cart matches` line comes before `consolefix opens`;
   - `pack install consolefix-cart --yes`: exit 0, `consolefix 1.0.0 installed` before `consolefix-cart 1.0.0
     installed`, both `loaded`; `pack list` shows both `loaded`;
   - then `pack for-rom cart.rpfix`: `opens now as Fixture Console` and no match lines (both installed);
-  - the hint: on a fresh root with `idx5c` cached by a `pack search`, `"$CLI" run <a session file that calls
-    addSystem on cart.rpfix and throws when it is null>` (write it under `$TMP`, as the script's other inline sessions
-    are written) exits 1 with `ERROR:` and then `Console fixture cart can open it: retroplug-cli pack install
+  - the hint: on a fresh root with `idx5c` cached by a `pack search`, `RETROPLUG_PACK_INDEX="$AR/idx5c/index.json" pki
+    run "$TMP/hint-session.ts"` (through `pki`, so the root is the fresh one: in `--packs` mode the script-wide root
+    already has consolefix installed and `cart.rpfix` would open; and the same `RETROPLUG_PACK_INDEX`, so the cache read
+    allows the local URLs) where the session is `import { runSession } from "retroplug-cli"; runSession((s) => { if
+    (s.project.systems.addSystem(<cart.rpfix>) == null) throw new Error("could not load ROM"); });` written under
+    `$TMP`, exits 1 with `ERROR:` and then `Console fixture cart can open it: retroplug-cli pack install
     consolefix-cart`; with no cached index, the `pack for-rom` line;
-  - Linux only (`uname -s` is `Linux` and `script` exists): `printf 'y\n' | script -qec "<pki command> pack install
-    consolefix-cart" /dev/null` installs both (the terminal prompt answered yes); with `n`, exit 1 and nothing
+  - Linux only (`uname -s` is `Linux` and `script` exists): `printf 'y\n' | script -qec "RETROPLUG_PACKS_DIR=...
+    RETROPLUG_PACKS_CACHE_DIR=... RETROPLUG_PACK_PATH=
+    RETROPLUG_NO_BUNDLED_PACKS=1 RETROPLUG_PACK_INDEX=... RETROPLUG_PACK_INDEX_KEY=... '$CLI' pack install
+    consolefix-cart" /dev/null` (the env written out: `script -c` runs a new shell, which has no `pki`) installs both
+    (the terminal prompt answered yes); with `n`, exit 1 and nothing
     installed.
 
 - [ ] **Step 3: Run** `pnpm test:cli-ts`: exit 0, the new `ok` lines present. **Commit** `test: pack for-rom, a set
@@ -632,7 +665,10 @@ rules, equal to the archive's pack.json`); record the commit in `.superpowers/pa
 
 **Files:** `spec/02-native-host.md` (`pack.json`'s `romRules`), `spec/06-build-test.md` (the index's fields and check,
 the halves tool's rule check, the shared case file, the new tests), `spec/09-cli-debugging.md` (`pack for-rom`,
-`--yes`, the hint), `spec/07-remaining-work.md` (5a built; the open items below), the loading design's road and
+`--yes`, the hint), `spec/07-remaining-work.md` (5a built; the open items below; and M4a's open question "should a live
+load wait
+for a platform's pack?" rewritten: answered for installs made as a set, still open for a single install), the loading
+design's road and
 `docs/downloadable-packs-part5-design.md` (status: 5a built, and any place the build differs).
 
 - [ ] **Step 1:** Write them. Docs and comments wrap at 120 columns, no em dashes, no "step N".
@@ -657,3 +693,7 @@ re-run away without a reason.
 - `pack for-rom` lists a console match only for a platform not provided; a ROM some installed pack opens wrongly (a
   detector misfire) gets no offer.
 - The hint names one pack (the first cart match, else the first console match); a ROM two packs match names the first.
+- The hint's wait (2 s at most) counts against the bounded pump's 10 s backstop (`cli/main.cpp:409-416`): a session
+  failing near the deadline may also print "session did not complete".
+- `retroplug-cli render` loads its ROM in an engine job's own store (`cli/sessions/render.ts:44`,
+  `src/render/render.ts:258`), so its "could not load ROM" gets no hint; spec/09 must not say every one does.
