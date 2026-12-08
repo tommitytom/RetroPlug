@@ -55,6 +55,9 @@ file(COPY "${REPO}/tools/build-pack-halves.mjs" "${REPO}/tools/ts-options.js" "$
 file(COPY "${REPO}/packages/retroplug/host-modules.json" DESTINATION "${OUT_DIR}/packages/retroplug")
 file(COPY "${REPO}/packages/retroplug/scripts/lib/contracts.mjs"
      DESTINATION "${OUT_DIR}/packages/retroplug/scripts/lib")
+# The ROM rule grammar the tool checks a pack's romRules with.
+file(COPY "${REPO}/packages/retroplug/src/packs/resolve/romRules.ts"
+     DESTINATION "${OUT_DIR}/packages/retroplug/src/packs/resolve")
 
 # reflect-cpp as the configure patched it (cmake/reflectcpp-patch.cmake), and Catch2: their sources and build, not
 # their tests, docs or history.

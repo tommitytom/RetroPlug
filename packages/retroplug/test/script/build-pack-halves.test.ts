@@ -627,3 +627,35 @@ test("a package's retroplug.inserts is copied into the stamped pack.json, and a 
   expect(got.badEnable).toBe("retroplug.inserts.fx.enable is a role config field name");
   expect(got.none).toBe(false);
 });
+
+test("a pack's romRules are checked against its platforms, and a good list is written through unchanged", async () => {
+  const script = [
+    'const fs = require("fs"), os = require("os"), path = require("path"), url = require("url");',
+    'const repo = path.resolve(process.cwd(), "../..");',
+    'const work = fs.mkdtempSync(path.join(os.tmpdir(), "rp-pack-romrules-"));',
+    'const pkg = path.join(work, "pkg");',
+    'fs.mkdirSync(pkg, { recursive: true });',
+    'fs.writeFileSync(path.join(pkg, "package.json"), JSON.stringify({ name: "rr", private: true }));',
+    'const template = path.join(work, "pack.json");',
+    'const base = { id: "rr", name: "r", version: "1.0.0", apiLevel: 0, license: "x", source: "x",',
+    '  requires: { packs: [], platforms: [] }, provides: { platforms: [], nodeTypes: [], roles: [] }, halves: {} };',
+    'const good = [{ extensions: [".rr"], bytes: [{ at: 0, hex: "5252" }] }];',
+    'const cases = { good, bad: [{ extensions: ["nes"] }] };',
+    'import(url.pathToFileURL(path.join(repo, "tools/build-pack-halves.mjs")).href).then(async (m) => {',
+    '  const out = {};',
+    '  for (const [name, romRules] of Object.entries(cases)) {',
+    '    fs.writeFileSync(template, JSON.stringify({ ...base, romRules }));',
+    '    try { await m.buildPackHalves({ packageDir: pkg, outDir: path.join(work, name), template });',
+    '      out[name] = JSON.parse(fs.readFileSync(path.join(work, name, "pack.json"), "utf8")).romRules; }',
+    '    catch (e) { out[name] = e.message; }',
+    '  }',
+    '  console.log(JSON.stringify(out));',
+    '  fs.rmSync(work, { recursive: true, force: true });',
+    '}).catch((e) => { console.error(e.message); process.exit(1); });',
+  ].join("\n");
+  const r = await runNode(script);
+  expect(r.status, r.err).toBe(0);
+  const got = JSON.parse(r.out);
+  expect(got.good).toEqual([{ extensions: [".rr"], bytes: [{ at: 0, hex: "5252" }] }]);
+  expect(got.bad).toBe("rr: pack.json's romRules: romRules[0].extensions[0]: must be a dot and 1 to 8 of a-z and 0-9");
+});

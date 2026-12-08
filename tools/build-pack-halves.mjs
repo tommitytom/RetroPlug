@@ -40,6 +40,10 @@ import {
 const esbuild = createRequire(import.meta.url)("esbuild");
 const { tsOptions } = createRequire(import.meta.url)("./ts-options.js");
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// The ROM rule grammar (packages/retroplug/src/packs/resolve/romRules.ts: no imports, erasable TypeScript), loaded once.
+const romRulesUrl = new URL("../packages/retroplug/src/packs/resolve/romRules.ts", import.meta.url);
+const { code: romRulesCode } = esbuild.transformSync(readFileSync(romRulesUrl, "utf8"), { loader: "ts", format: "esm" });
+const { romRulesProblems } = await import(`data:text/javascript;base64,${Buffer.from(romRulesCode).toString("base64")}`);
 const HALVES = ["app", "consoles", "ui", "views", "cli"];
 
 /** RP_API_LEVEL from the header a pack's entry compiles against (cmake/packs.cmake reads the same line). */
@@ -454,6 +458,12 @@ export async function buildPackHalves({ packageDir, outDir, template, only, mqjs
   }
   if ((!only || only.includes("script")) && block.script !== undefined) {
     halves.script = buildScriptHalf({ packageDir, outDir, pack, script: block.script, mqjs, runner, scriptFrom });
+  }
+  if (pack.romRules !== undefined) {
+    const problems = romRulesProblems(pack.romRules, pack.provides?.platforms ?? []);
+    if (problems.length > 0) {
+      throw new Error(problems.map((p) => `${pack.id}: pack.json's romRules: ${p}`).join("\n"));
+    }
   }
   pack.apiLevel = apiLevel();
   pack.halves = halves;

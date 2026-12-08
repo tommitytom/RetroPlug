@@ -226,6 +226,7 @@ function(retroplug_pack_module target)
                     "${_work}/${target}.pack.json"
                     "${M_TS_HALVES}/package.json"
                     "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../packages/retroplug/scripts/lib/contracts.mjs"
+                    "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../packages/retroplug/src/packs/resolve/romRules.ts"
                     "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../packages/retroplug/host-modules.json"
                     "${_rp_pack_header}"
                     ${_script_deps}

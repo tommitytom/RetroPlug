@@ -13,5 +13,6 @@
     "nodeTypes": [],
     "roles": ["consolefix-cart"]
   },
+  "romRules": [{ "extensions": [".rpfix"], "find": { "text": "CARTFIX", "within": [8, 16] } }],
   "halves": {}
 }
