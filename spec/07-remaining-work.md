@@ -227,9 +227,7 @@ part 4 is [designed](../docs/downloadable-packs-part4-design.md) in three milest
 search`, `install <id>` and `update`, and the index repo's tools; [its plan](../docs/downloadable-packs-part4a-plan.md))
 is built; 4b (Settings > Packs' Available section, an Update button and the opt-in launch check) and 4c (going live:
 the index repo's key and first publish, Mesen's first release, a real install proven in CI) are to come. Open from 4a:
-txiki's runtime free segfaults when a libuv file request settles during teardown (`TJS_FreeRuntime` runs `uv_run`,
-which settles the request's promise on a freed runtime; found as Ctrl-C during `pack install <id>` exiting 139), so the
-CLI waits up to 2 s for the download's cleanup to settle and the bug itself is unfixed; the index format is written in
+the index format is written in
 two places (`indexFormat.ts` here, `tools/lib/format.mjs` in the index repo), kept together by review until a shared
 fixture both check; rollback protection lasts as long as the cache, so clearing it accepts any signed index once, and
 the cache is one file shared by every index location (a test index replaces the real one's cache, and `pack list`'s

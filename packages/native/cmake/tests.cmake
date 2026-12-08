@@ -84,6 +84,7 @@ retroplug_add_test_binary(
     SOURCES  test/plugin/ClassIdReserve.test.cpp
              test/plugin/SharedModules.test.cpp
              test/plugin/PackModules.test.cpp
+             test/plugin/RuntimeTeardown.test.cpp
              src/host/js/SharedModules.cpp     # registerSharedModules: QuickJS alone, in the backend library the test does not link
              ${_fx_c}
     LIBS     retroplug-tjs-runtime retroplug-packs)     # TjsHostRuntime + ClassIdSpace.hpp (+ txiki, quickjs); PackTable for the pack loader's test

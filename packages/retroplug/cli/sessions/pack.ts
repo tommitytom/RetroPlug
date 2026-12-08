@@ -303,7 +303,8 @@ const HELP = [
 const INTERRUPT_GRACE_MS = 2000;
 
 /** Run `body` as a network verb: the CLI stays alive for it, a Ctrl-C cancels its download and lets the body settle
- *  (a backstop ends the process if it does not), then exits 130; otherwise the process ends with the body's code. A
+ *  (a backstop ends the process if it does not; the wait lets the download's `finally` remove its partial file),
+ *  then exits 130; otherwise the process ends with the body's code. A
  *  throw is reported as a session's is. `verb` names the cancellation. */
 async function networked(verb: string, body: (signal: AbortSignal) => Promise<number>): Promise<void> {
   keepAlive();
