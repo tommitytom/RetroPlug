@@ -1599,6 +1599,7 @@ export class SystemsStore {
     const romPath = config.romPath ?? "";
     const savSuffix = config.savSuffix ?? 0;
     const override = config.savPath ?? "";
+    this.lastUnopened = undefined;
     let platform: Platform;
     if (embeddedRom) {
       // A stored project names the embedded ROM by id; the declaration that id belongs to says which console it runs on.
@@ -1612,7 +1613,6 @@ export class SystemsStore {
         this.noteUnopened(romPath);
         return null;
       }
-      this.lastUnopened = undefined;
       platform = fmt;
     }
     // Prefer the persisted core (v2+); fall back to auto-derive for a pre-migration/hand-built entry.
@@ -1775,6 +1775,7 @@ export class SystemsStore {
     explicitSav: string | undefined,
     sramBytes?: Uint8Array, // seed the cold-boot battery (swap-ROM-preserve-SRAM); undefined = read the .sav from disk
   ): Prepared | null {
+    this.lastUnopened = undefined;
     let platform: Platform;
     if (embeddedRom) {
       // An embedded ROM has no bytes to classify: the declaration that names it carries its console's platform, so an
@@ -1788,7 +1789,6 @@ export class SystemsStore {
         this.noteUnopened(romPath);
         return null;
       }
-      this.lastUnopened = undefined;
       platform = fmt;
     }
     const core = defaultCoreFor(platform);

@@ -22,7 +22,8 @@ declare function setTimeout(fn: () => void, ms: number): unknown; // txiki's tim
 
 /** Print a session failure (just the message: these are user-facing usage / IO errors, not crashes to debug, so no
  *  stack; QuickJS's Error.stack omits the message anyway), then, when the session's store read a ROM nothing opens,
- *  the pack the cached index says would (2 s at most; a hint that does not settle is left out), and exit 1. */
+ *  the pack the cached index says would (2 s at most; a hint that does not settle is left out), and exit 1. The wait
+ *  counts against the bounded pump's 10 s backstop (cli/main.cpp). */
 async function failSession(session: Session | undefined, e: unknown): Promise<void> {
   const err = e as Error;
   console.error(`ERROR: ${err?.message ?? e}`);

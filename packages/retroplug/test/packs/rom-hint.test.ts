@@ -88,8 +88,9 @@ test("a ROM a cart rule matches names the cart pack first", async () => {
 
 test("no cached index points at pack for-rom", async () => {
   const dir = await scratchDir("rom-hint");
+  const s = await signedIndex(indexOf(both));
   await withHost(dir, async () => {
-    expect(await romPackHint("x.rpfix", { location: `${dir}/none.json`, keys: [] })).toBe(
+    expect(await romPackHint("x.rpfix", { location: `${dir}/none.json`, keys: [s.key] })).toBe(
       "no installed pack opens x.rpfix; retroplug-cli pack for-rom x.rpfix looks it up in the pack index",
     );
   });
@@ -107,7 +108,12 @@ test("a cached index with no match says so", async () => {
 test("the hint never fetches", async () => {
   const dir = await scratchDir("rom-hint");
   const s = await signedIndex(indexOf(both));
-  const srv = serveFiles(new Map<string, Uint8Array | number>([["/index.json", s.bytes], ["/index.json.sig", enc(s.sig + "\n")]]));
+  const srv = serveFiles(
+    new Map<string, Uint8Array | number>([
+      ["/index.json", s.bytes],
+      ["/index.json.sig", enc(s.sig + "\n")],
+    ]),
+  );
   try {
     await withHost(dir, async () => {
       const opts = { location: `${srv.base}/index.json`, keys: [s.key] };

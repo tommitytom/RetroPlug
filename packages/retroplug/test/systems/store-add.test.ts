@@ -114,8 +114,20 @@ test("unopenedRom: a file with bytes no detector reads is remembered until a bui
   expect(store.unopenedRom()).toBe(undefined);
 });
 
-test("unopenedRom: a missing file is not remembered", () => {
-  const { store } = newStore();
+test("unopenedRom: a missing file clears what an unknown one set", () => {
+  const { be, store } = newStore();
+  be.seed("/roms/x.zzz", new Uint8Array(16));
+  store.addSystem("/roms/x.zzz");
+  expect(store.unopenedRom()).toBe("/roms/x.zzz");
   expect(store.addSystem("/roms/none.zzz")).toBe(null);
+  expect(store.unopenedRom()).toBe(undefined);
+});
+
+test("unopenedRom: a successful embedded build clears it", () => {
+  const { be, store } = newStore();
+  be.seed("/roms/x.zzz", new Uint8Array(16));
+  store.addSystem("/roms/x.zzz");
+  expect(store.unopenedRom()).toBe("/roms/x.zzz");
+  store.loadEmbedded("mgb");
   expect(store.unopenedRom()).toBe(undefined);
 });

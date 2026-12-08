@@ -3,7 +3,7 @@
 import { readCachedIndex, type IndexOptions } from "../index/fetchIndex";
 import { resolveContext } from "./context";
 import { fileRangeReader } from "./fileReader";
-import { packsForRom, type RomMatch } from "./resolve";
+import { packsForRom, type RomAnswer, type RomMatch } from "./resolve";
 
 export async function romPackHint(path: string, opts?: IndexOptions): Promise<string> {
   const lookup = `no installed pack opens ${path}; retroplug-cli pack for-rom ${path} looks it up in the pack index`;
@@ -11,7 +11,7 @@ export async function romPackHint(path: string, opts?: IndexOptions): Promise<st
     const index = await readCachedIndex(opts);
     if (!index) return lookup;
     const reader = fileRangeReader(path);
-    let answer;
+    let answer: RomAnswer;
     try {
       answer = await packsForRom(index, resolveContext(), path, reader);
     } finally {
