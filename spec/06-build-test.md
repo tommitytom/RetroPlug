@@ -262,7 +262,8 @@ runtime with none runs with no jar.
   and as soon as the bytes passed the index's `size`, asks for `Accept-Encoding: identity`, and times out after 60 s
   without progress; its size and SHA-256 are checked before the installer, which is told the id and version
   ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)).
-- **The CLI** is `pack search [text]`, `pack install <file.rppack|id[@version]>` and `pack update [id]`; `pack list`
+- **The CLI** is `pack search [text]`, `pack install <file.rppack|id[@version]> [--yes]`, `pack for-rom <file>` and
+  `pack update [id]` ([09](09-cli-debugging.md#the-pack-command-and---pack)); `pack list`
   marks an update from the cached index and never fetches. Ctrl-C during an install lets the download's cleanup settle,
   waiting up to 2 s, since txiki's runtime free can crash on a file request still in flight.
 
@@ -275,6 +276,53 @@ never changes; a merge to `main` runs `publish.yml`, which builds `index.json`, 
 secret of the `github-pages` environment and deploys both to Pages. `sequence` is `max(live + 1, now)`, with `--first`
 (the repo variable `FIRST_PUBLISH`) for the first publish. Its tools are Node built-ins only (`npm test` there). The
 format is written there (`tools/lib/format.mjs`) and here (`indexFormat.ts`), and a change lands in both.
+
+**The fields part 5a added.** A version may carry three optional members, copied from its archive's `pack.json`:
+`provides` (`{ platforms }`), `requires` (`{ platforms, packs }`) and `romRules`
+([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)); the schema stays 1, and an index without
+them reads as empty. The index repo's `format.mjs` validates all three strictly (an unknown key, a duplicate id or a bad
+rule fails, the rule paths prefixed `versions[i].`) and `check.mjs` fails a new version whose three fields differ from
+its archive's `pack.json` on any platform it lists (absent equals empty, order kept; an archive whose `romRules` is
+malformed is refused, never read as empty). `node tools/fields.mjs <archive.rppack>` prints the non-empty ones as JSON
+to paste into a version (the README there has the shape). The client (`indexFormat.ts`) is the tolerant side: a
+malformed `provides` or `requires` drops that version (and an entry left with none), a malformed `romRules` keeps the
+version with its good rules only (`parseRomRules`, which also drops a console rule naming a platform the version does
+not provide), and an unknown member inside `provides` or `requires` is ignored.
+
+**One grammar, two copies, one case file.** The rule grammar is `romRules.ts` here and `tools/lib/romRules.mjs` in the
+index repo (a copy of its strict half). [`tools/fixtures/rom-rules/cases.json`](../tools/fixtures/rom-rules/cases.json)
+holds the good rules and every bad rule with its exact problem text, and the index repo's
+`test/fixtures/rom-rules-cases.json` is a byte copy of it; each repo's test holds its grammar to the file. **A grammar
+change edits both grammars and both copies of the file together**: until the copies differ, each repo's own tests pass
+alone.
+
+**The halves tool checks a pack's rules.** `tools/build-pack-halves.mjs` loads `romRules.ts` (no imports, so esbuild
+strips it to a module the tool imports) and checks the template's `romRules` against its `provides.platforms` before it
+bundles any half, so a bad manifest fails first and leaves no `js/` behind; a good list is written through to the
+stamped `pack.json` unchanged. `romRules.ts` is a dependency of the halves step (`cmake/packs.cmake`) and the SDK
+stages it beside the tool (`cmake/sdk/stage-sdk.cmake`). A pack with
+no TS halves never runs the tool, so only the index repo's check holds its rules.
+
+**Resolution** is `src/packs/resolve/` (pure but for the reader; [the
+design](../docs/downloadable-packs-part5-design.md) sections 1, 2 and 4). `romRules.ts` is the grammar and `matchRom.ts`
+the matcher over a `RomReader` (`memoryReader` in tests, `fileRangeReader`, which opens on its first read and is closed
+by its caller, on disk; `cachingReader` remembers each `(offset, length)` so one head is read once across packs).
+`resolve.ts` holds `packsForRom`, `installSet` and `missingPackOffers`; `context.ts` builds the `ResolveContext` from
+this process (the pack platform, the registered platforms and the installed packs, **leaving out a pack the host
+refused**, so its platforms are not taken as provided). `installSet` answers a set (providers first), a refusal or a
+choice, and its refusals say why: an unfit provider gives its own reason, a pack that `requires itself`, a cycle names
+its path (`a and b require each other`), `cart needs lib, and the index has no pack named lib`, and a platform an
+installed provider's old version provides says `update <provider> first`. `downloadSet`
+(`src/packs/index/downloadSet.ts`) installs a set in order and calls `onInstalled` as each member lands; a member whose
+live load is refused stops the rest. `setText.ts` prints a set, `romHint.ts` is the could-not-load line
+([09](09-cli-debugging.md#the-pack-command-and---pack)), and `SystemsStore.unopenedRom()` is the path the last build
+read bytes of and no detector classified.
+
+**The loader cancels a failed half's report without a timer.** `src/packs/loadPacks.ts` remembers a failed import's
+reason (a `WeakSet` for objects, a `Set` the listener empties for primitives) and its `unhandledrejection` listener
+cancels that report and forgets the reason, with no timer (how soon txiki dispatches depends on the host's pump, and a
+0 ms timer fired first under the CLI's). An index install of a pack whose half throws used to print a bare stack; it now
+reports the refusal.
 
 **Live (4c).** The index is at <https://tommitytom.github.io/retroplug-packs/index.json> (Pages, workflow build type, no
 custom domain; the `github-pages` environment deploys from `main` only). The key is Ed25519, made with the repo's
@@ -307,6 +355,19 @@ standalone and SDL share its `TjsHostRuntime`; the UI host's is `test-ui/host-fe
 (`pnpm test:cli-ts`, in both modes) runs the real binary's `search`, `install <id>`, `update` and `list` against the
 fixture index (`tools/fixtures/pack-index/`, `make-index.js` and `serve.js`) by path and over HTTP, each on fresh data
 and cache roots. The index repo's own checks run with `npm test` there.
+
+**Part 5a's tests.** The pure tier adds `test/packs/rom-rules` (the grammar against the shared case file), `match-rom`
+(the matcher, the readers and the bounds), `index-fields` (the three fields and what is dropped), `resolve` (matches,
+sets, choices, the refusal texts, missing-pack offers), `download-set` (order, a refusal stopping the rest,
+`onInstalled`) and `rom-hint` (the line, never fetching); `systems/store-add` holds `unopenedRom()`, and
+`script/build-pack-halves` its 21st case (a good `romRules` written through, a bad one refused with its problem).
+Section 10c of `tools/run-cli-ts-tests.sh` (in both modes, inside 10b's server and key) runs the binary: `pack for-rom`
+on a printf-made cart ROM (cart match listed before the console's), a refused set install off a terminal with the data
+root unchanged, `pack install <id> --yes` installing the fixture console pack and its cart pack in order, both loaded,
+the terminal prompt answered under `script(1)` (Linux only), a session's could-not-load hint with and without a cached
+index, and an index install of a pack whose TS half throws. `make-index.js` reads each pack's `provides`, `requires` and
+`romRules` from the `pack.json` beside its archive. The CLI tier runs only on the Linux x64 CI job, so the prompt and
+the printf ROMs are proven on Linux only.
 
 **Part 4b's tests.** The pure tier adds `test/packs/pack-index-page` (the Available page's model: state text, age text,
 rows, progress, updates) and `test/packs/pack-index-state` (`ui/app/packIndex.ts` against a local server: check, cached
@@ -1495,7 +1556,7 @@ Pick the cheapest tier that actually exercises the code you touched. Trust-but-v
 | **The DSP kernels/nodes**: the chain's effects and resample, the buffers the kit passes read | `pnpm test:plugin` (`[dsp]`, `[dsp-nodes]`, `[dsp-resample]`, `[dsp-buffer-nodes]`, and `[offline]` for the pool) | The `[dsp]` cases hold the kernels to their padded references at 16 bits where a 4-bit code cannot see a one-ulp move; the nodes' cases hold each node to its kernel, the state guards, the dither's per-channel noise and the buffer-reading nodes' peaks and seeds; `[offline]` holds the job pool. |
 | **DSP behaviour / cores / the command-ring & snapshot seam**: the protocol nodes and their wires, MIDI/serial, transport, actual emulator output | `pnpm test:native [slug]` | Runs the **real** Backend RPC surface with a live `SameBoySystem` on the real engine graph, the protocol nodes running in the script host every Engine embeds. Can read emulator state and branch on it. This is the tier that proves audio actually flows. |
 | **The pack path**: a pack's folder (`TS_HALVES`, `build-pack-halves.mjs`), the pack hosts, `ensureLaunchPacks`, a shared module set, a dormant cart | `pnpm test:native:packs && pnpm test:ui:packs` | The whole native and UI tiers against Mesen and BlipToaster loaded as packs on the product without them; the two scripts build the pack hosts and the two pack folders by name first (`retroplug-host-packs` or `retroplug-ui-test-packs`, `retroplug-mesen-pack` and `retroplug-bliptoaster-pack`; the full build makes only `packs-desktop`'s app modules). A change to a pack's halves (`tools/build-pack-halves.mjs`, `PACK_BUNDLED`, a half's source) is proved by `pnpm test script/build-pack-halves`, `retroplug-packs-test "[packs-script]"` and the two pack modes. |
-| **The index client**: `src/packs/index/`, the CLI's `pack search`, `install <id>` and `update`, the fixture index | `pnpm test packs` (the `packs/` files above), `pnpm test:native host-fetch` (`fetch` and `tjs.serve` on the host), `pnpm test:cli-ts` (section 10b), and `npm test` in the index repo for its tools | The client's cases run the real TS on `tjs` against a signed fixture index and a local server; the native case proves the runtime's `fetch` completes; section 10b is the binary's own output and exit codes, by path and over HTTP. |
+| **The index client and resolver**: `src/packs/index/`, `src/packs/resolve/`, the CLI's `pack search`, `install <id>`, `for-rom` and `update`, the fixture index, the rule grammar (also in the index repo: change both) | `pnpm test packs` (the `packs/` files above), `pnpm test:native host-fetch` (`fetch` and `tjs.serve` on the host), `pnpm test:cli-ts` (sections 10b and 10c), and `npm test` in the index repo for its tools | The client's cases run the real TS on `tjs` against a signed fixture index and a local server; the native case proves the runtime's `fetch` completes; sections 10b and 10c are the binary's own output and exit codes, by path and over HTTP. |
 | **React/LVGL UI** — App/SystemGrid/tiles/Menu, input, layout | `pnpm test:ui [slug]` | Boots the real UI bundle on a software LVGL display and asserts on the live widget tree (structure, not just pixels). |
 | **Anything you want to eyeball** in the standalone | `pnpm screenshot` → Read `/tmp/retroplug.png` | Runs the JACK standalone under Xvfb + dummy jackd and dumps the LVGL screen. Drive input mid-run with `tools/standalone-key.sh` using `RETROPLUG_WINDOW_NAME="RetroPlug"`. |
 | **The audio-thread / control-thread seam**: `QueuedInvoker`, the command ring, plan swaps, `SnapshotRegistry` publish/read, the release-ring ownership handoff | `tools/run-sanitizer.sh thread` and `… address` | Builds `retroplug-host` instrumented into `build-tsan/` / `build-asan/` (the load-bearing `build/` is untouched) and reruns the audio-thread native tests under TSan / ASan. `thread` proves the seam is race-free; `address` proves the cross-thread ownership handoff (a node builds its core at activation; remove → the replaced plan handed back → the core destroyed and its pins dropped at `reclaim` / `drainReleased`) has no use-after-free or leak. Both are expected to need **no** new suppressions. |

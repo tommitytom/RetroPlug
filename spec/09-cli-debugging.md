@@ -141,7 +141,8 @@ shell's sixth) installs, lists and removes packs
 ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)):
 
 ```
-retroplug-cli pack install <file.rppack>
+retroplug-cli pack install <file.rppack|id[@version]> [--yes]
+retroplug-cli pack for-rom <file>
 retroplug-cli pack list [--json]
 retroplug-cli pack remove <id>
 retroplug-cli pack new <id> [dir]
@@ -152,6 +153,21 @@ retroplug-cli pack new <id> [dir]
   loads, so an installed pack and a development one reach a session alike), or `takes effect at the next launch`, adding
   `(<version> is loaded)` when the process holds another version of the id. The same version again is refused: a fix
   ships as a new version.
+- **`install <id>`** installs from the signed index ([06](06-build-test.md#the-index-client)) and resolves the pack's
+  whole set first ([the design](../docs/downloadable-packs-part5-design.md)): a cart pack needing a console's platform
+  no pack provides brings that pack, providers first. A set of one installs as above. A longer set prints
+  `installing <id> needs:` and one row per pack (id and version, licence, source), then asks `Install these N packs?
+  [y/N] ` on a terminal (anything but `y` or `yes` is `pack install: cancelled`, exit 1) or, off a terminal, refuses
+  with `needs more packs; run again with --yes to install them all` and installs nothing. `--yes` (or `-y`) skips the
+  question and is refused for a file (`--yes applies to a pack id, not a file`). Each member prints its install lines as
+  it lands; a member refused stops the rest, and the error names those that stayed installed. A set with a choice (two
+  packs provide a needed platform) or a refusal (a cycle, a pack the index lacks, a stale installed provider: `update
+  <provider> first`, an unfit version) prints why and installs nothing.
+- **`for-rom <file>`** says what the index offers for a ROM: `<id> matches <file> as its cart` (a cart pack, whose set
+  carries its console's) and `<id> opens <file> as <platform>` (a console pack for a platform not yet provided), each
+  with its set's rows and an `install: retroplug-cli pack install <id>` line, cart matches first; or `no pack in the
+  index opens <file>` (`adds to` when it already opens). It says first when the file already opens now. It fetches like
+  `search`, falling back to the cached index; an unreadable file is `pack for-rom: could not read <file>: ...`.
 - **`list`** is one row per pack id: id, version, origin (`installed`, or `development` for a `--pack` or
   `RETROPLUG_PACK_PATH` folder), status (`loaded`, `refused` or `not loaded`) and a note (the refusal's reason,
   `overrides the installed one`, `<version> at the next launch`, `removed at the next launch`). `--json` prints the rows
@@ -173,6 +189,15 @@ session to do so, which a list alone does not need. It has no `keep`: every laun
 before a later process could cancel it (Settings > Packs' Keep reaches one only in a process that has not launched
 since), and it does not load Settings' Development packs (config.json's `packs.development`): only an app host's
 launch does.
+
+**The could-not-load hint.** A session (`runSession`, `runLongSession`) that fails when its store read a ROM no
+detector classified (`SystemsStore.unopenedRom()`, set only for a file that exists with bytes) prints, after
+`ERROR: ...`, one more line from the cached index, never fetching: `<Pack name> can open it: retroplug-cli pack install
+<id>` (the first cart match, else the first console match), `no installed pack opens <file>, and the cached pack index
+has none that does`, or, with no cached index, `...; retroplug-cli pack for-rom <file> looks it up in the pack index`.
+Its limits: it waits at most 2 s, and that wait counts against the bounded pump's 10 s backstop (`cli/main.cpp`), so a
+session failing near the deadline may also print `session did not complete`; it names one pack where several match;
+and `retroplug-cli render` gets none, since it loads its ROM in an engine job's own store.
 
 `--pack <dir>` is a leading pair: any number of them, before the command or session file and nowhere else, so a tool's
 own `--pack` is never read as one. Each folder is made absolute, put at the front of `RETROPLUG_PACK_PATH` before the

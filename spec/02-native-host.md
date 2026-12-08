@@ -1405,6 +1405,20 @@ and the TS loader checks it against that descriptor (stereo audio ports of the r
 param of the node) into a live registry, where one owner per kind holds across packs in either load order. How the
 shell places an insert is [spec/04](04-roles-protocol-nodes.md#audio-inserts-a-packs-effect-on-a-systems-mix).
 
+A pack declares **ROM rules** in a top-level `romRules` list, which the index carries per version so RetroPlug can say
+which pack opens a file ([the design](../docs/downloadable-packs-part5-design.md), built in 5a by [its
+plan](../docs/downloadable-packs-part5a-plan.md)). A rule is `{ platform?, extensions, bytes?, find? }`: it matches a
+file whose lowercase extension is one of `extensions` (each a dot and 1 to 8 of `a-z0-9`) and whose bytes pass every
+test, a `bytes` entry's `hex` equal to the file at `at` and a `find`'s `text` (printable ASCII) or `hex` present in the
+half-open range `within`. A `platform` makes it a console rule (the file is that platform's, and the platform is one of
+the pack's `provides.platforms`); none makes it a cart rule (the file is this pack's cart, and `requires.platforms` says
+which console runs it). The limits keep a match bounded to the file's first 64 KiB plus one 1 MiB window per distinct
+`find`: at most 32 rules, 8 extensions and 8 `bytes` tests per rule, patterns of 1 to 64 bytes, `at` plus the pattern
+inside the first 64 KiB, and a `within` at most 1 MiB wide ending at most 64 MiB in. The grammar and its limits are
+[`romRules.ts`](../packages/retroplug/src/packs/resolve/romRules.ts), which imports nothing. **Native ignores the
+member** (an unknown top-level member, additive at the same API level), so `PackManifest` neither parses nor checks it;
+the TS halves tool does, before it bundles anything ([spec/06](06-build-test.md#the-index-client)).
+
 `retroplug-packs` ([src/host/packs](../packages/native/src/host/packs)) is the folder model and the loader, linked by
 every desktop host through `retroplug-backend`. `PackDirs` names the roots (the user's data directory for the packs and
 `state.json`, the cache directory for the bytecode M2 compiles; `RETROPLUG_PACKS_DIR` and `RETROPLUG_PACKS_CACHE_DIR`

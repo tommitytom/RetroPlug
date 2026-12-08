@@ -1,5 +1,8 @@
 # Downloadable packs, part 5: resolution
 
+**Status (2026-12-08):** 5a is built ([its plan](downloadable-packs-part5a-plan.md)); 5b and 5c are not. Where the build
+differs from the text below, the section says so.
+
 Part 5 of [the loading design](downloadable-packs-loading-design.md)'s road: RetroPlug finding the pack a file needs.
 A ROM that no installed pack opens, a project naming packs that are not installed and a pack that needs another pack's
 platform each lead to one offer: the packs to install, each with its licence and source, installed in order on one
@@ -63,7 +66,10 @@ platform-only resolution by extension (it cannot find a cart pack, which the hin
   its start and at most 64 MiB into the file. So a match never reads more than the first 64 KiB plus one 1 MiB window
   per `find` rule.
 - **The pack's build checks its rules** (the schema and the bounds, and a console rule's platform among `provides`),
-  so a pack cannot ship rules the index would refuse. Native loads ignore the field.
+  so a pack cannot ship rules the index would refuse. Native loads ignore the field. *Built:* the halves tool does it,
+  before it bundles, so a pack with no TS halves is checked only by the index repo. A rule's keys are exactly those
+  above (an unknown key is a problem), and the good rules and every bad one with its problem text are a shared file,
+  `tools/fixtures/rom-rules/cases.json`, copied byte for byte into the index repo.
 
 **The index carries, per version**, `provides` (`platforms` only), `requires` (`platforms`, `packs`) and `romRules`,
 copied from that version's `pack.json`. They are per version because a pack's needs change between versions.
@@ -75,7 +81,9 @@ copied from that version's `pack.json`. They are per version because a pack's ne
   (absent equals empty), so an entry cannot claim what its pack does not.
 - **The client** (`indexFormat.ts`) parses the fields. A malformed rule is dropped with the rest of the entry kept,
   since an index from a newer repo may carry a rule shape this client does not know; a malformed `provides` or
-  `requires` drops the version, since a wrong dependency would install a set that does not load.
+  `requires` drops the version, since a wrong dependency would install a set that does not load. *Built:* the index
+  repo's check also refuses an archive whose `romRules` is malformed, and its format tool refuses a duplicate id
+  inside `provides` or `requires`; `tools/fields.mjs` prints the fields to paste.
 - **Trust is unchanged**: the fields are read only from a verified index.
 
 **Mesen gains rules** for its four platforms: the NES by `.nes` and the iNES magic, the SMS and Game Gear by `.sms` and
@@ -89,7 +97,8 @@ A pure TS module, `src/packs/resolve/`, with no I/O: it is given a verified inde
 (`__rp_packList`), the host's pack platform and its API level, and answers in data the CLI and the UI print.
 
 - **`matchRom(rules, path, read)`** runs one pack's rules against a file through a bounded reader and says which
-  matched.
+  matched. *Built:* the reader is `fileRangeReader` (opened on its first read, closed by the caller) and
+  `cachingReader` shares one head across packs.
 - **`packsForRom(path, read)`** answers two lists:
   - **console matches**: packs whose console rule matches and whose platform no loaded pack provides. They are the
     offer when the ROM cannot open.
@@ -101,14 +110,17 @@ A pure TS module, `src/packs/resolve/`, with no I/O: it is given a verified inde
   - each `requires.packs` id not installed resolves by id;
   - each member's version is `chooseVersion`'s for this host;
   - a cycle, a platform no index pack provides, or a member with no fitting version makes the set unfit, with the
-    reason.
+    reason. *Built:* the reasons are `requires itself`, a cycle's path, `<cart> needs <lib>, and the index has no pack
+    named <lib>`, an unfit provider's own reason, and `update <provider> first` for a stale installed provider; a pack
+    the host refused natively does not count as installed.
 - **`missingPackOffers(missingPacks)`** finds each Missing Packs entry in the index: by the provenance id, or, for a
   file that names only a platform (saved before M3), by `provides.platforms`.
 
 **Installing a set** runs `downloadPack` for each member in order. Each member loads live as it installs, and the
 providers go first, so a cart pack's live load finds its platform loaded (which answers spec/07's question of a live
 load waiting for a platform's pack, for installs made as a set). A member's refusal stops the rest and is reported
-with the members already installed.
+with the members already installed. *Built:* `downloadSet` calls `onInstalled` as each member lands, and a member whose
+live load was refused stops the rest.
 
 ## 3. The offers in the UI (5b)
 
@@ -139,7 +151,9 @@ The plugin shows the same offers in its editor; an editor-less instance shows no
   asks y/N on a terminal; off a terminal it needs `--yes`, or it refuses and prints the set. `pack install <file>` is
   unchanged.
 - **A session's "could not load ROM"** adds the cached index's answer (`Mesen can open it: retroplug-cli pack install
-  mesen`); it never fetches.
+  mesen`); it never fetches. *Built:* in `runSession` and `runLongSession`, from `SystemsStore.unopenedRom()`, waiting
+  2 s at most; `retroplug-cli render` gets none (its ROM loads in an engine job's own store). `pack install <id>` takes
+  `--yes` or `-y`, which is refused for a file, and asks on a terminal.
 
 ## 5. Errors
 
