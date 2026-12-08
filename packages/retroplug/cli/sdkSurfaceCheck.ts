@@ -112,6 +112,16 @@ export type _N8DirEntry = Assert<Exact<Sdk.N8DirEntry, Dts.N8DirEntry, "N8DirEnt
 export type _N8Device = Assert<Exact<Sdk.N8Device, Dts.N8Device, "N8Device">>;
 export type _connectN8 = Assert<Exact<typeof Sdk.connectN8, typeof Dts.connectN8, "connectN8">>;
 export type _keepAlive = Assert<Exact<typeof Sdk.keepAlive, typeof Dts.keepAlive, "keepAlive">>;
+// The ROM rule grammar and matcher: the types by shape, the four functions by signature.
+export type _RomRule = Assert<Exact<Sdk.RomRule, Dts.RomRule, "RomRule">>;
+export type _BytesTest = Assert<Exact<Sdk.BytesTest, Dts.BytesTest, "BytesTest">>;
+export type _FindTest = Assert<Exact<Sdk.FindTest, Dts.FindTest, "FindTest">>;
+export type _RomReader = Assert<Exact<Sdk.RomReader, Dts.RomReader, "RomReader">>;
+export type _parseRomRules = Assert<Exact<typeof Sdk.parseRomRules, typeof Dts.parseRomRules, "parseRomRules">>;
+export type _romRulesProblems = Assert<
+  Exact<typeof Sdk.romRulesProblems, typeof Dts.romRulesProblems, "romRulesProblems">>;
+export type _matchRules = Assert<Exact<typeof Sdk.matchRules, typeof Dts.matchRules, "matchRules">>;
+export type _memoryReader = Assert<Exact<typeof Sdk.memoryReader, typeof Dts.memoryReader, "memoryReader">>;
 
 // The class, the spec, the graph type and the three callables are compared shape by shape rather than name by name.
 // The class is one-way (the declaration is a curated view: `setRouting` widens the real routing union to `string`),

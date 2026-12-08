@@ -60,6 +60,10 @@ TS session at build time; the binary runs the JS). See the CLI scaffold in
   addon's SDK loads no pack and answers a refusal
   ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)). `renderAudioPerSystem` returns one buffer
   per project slot, an empty slot's silent.
+- **A pack's ROM rules**: `parseRomRules` and `romRulesProblems` (the `pack.json` `romRules` grammar, each taking the
+  pack's platforms) and `matchRules` and `memoryReader` (the matcher the offers run), with the `RomRule`, `BytesTest`,
+  `FindTest` and `RomReader` types, so a pack's own test holds its rules to its detectors
+  ([src/packs/resolve/](../packages/retroplug/src/packs/resolve/romRules.ts)).
 - **The real N8**: `connectN8()` opens an Everdrive N8 Pro for a session script: its card's files, a ROM booted at the
   menu, the live sniffer region and raw FIFO bytes, synchronous calls over the n8 pack's facet
   ([spec/14](14-hosts-harnesses.md#retroplug-cli-as-a-test-harness)).

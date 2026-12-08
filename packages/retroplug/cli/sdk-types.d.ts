@@ -986,3 +986,28 @@ export declare function connectN8(opts?: N8ConnectOptions): N8Device;
  *  catches still ends the session, kept alive or not, with exit 1 and its text, unless the session calls `tjs.exit()` in the
  *  same loop turn (the error is then lost). */
 export declare function keepAlive(): void;
+
+// ─── A pack's ROM rules (pack.json's romRules): the grammar and the matcher the offers run. ─────────────────────────
+
+export interface BytesTest { readonly at: number; readonly hex: string }
+export interface FindTest { readonly text?: string; readonly hex?: string; readonly within: readonly [number, number] }
+export interface RomRule {
+  readonly platform?: string;
+  readonly extensions: readonly string[];
+  readonly bytes?: readonly BytesTest[];
+  readonly find?: FindTest;
+}
+export interface RomReader {
+  /** Up to `length` bytes from `offset`; fewer at the end of the file. */
+  read(offset: number, length: number): Promise<Uint8Array>;
+}
+/** The good rules of a list, in order, at most 32, each a fresh object of the known keys; a non-array is `[]`.
+ *  `platforms` is the pack's `provides.platforms`. */
+export declare function parseRomRules(list: unknown, platforms: readonly string[]): RomRule[];
+/** The problems of a whole `romRules` list, as text; `[]` when it is good. `platforms` is the pack's
+ *  `provides.platforms`. */
+export declare function romRulesProblems(list: unknown, platforms: readonly string[]): string[];
+/** The indexes of the rules a file matches: its extension is one of the rule's, and its bytes tests and find hold. */
+export declare function matchRules(rules: readonly RomRule[], path: string, reader: RomReader): Promise<number[]>;
+/** A reader over bytes in memory. */
+export declare function memoryReader(bytes: Uint8Array): RomReader;

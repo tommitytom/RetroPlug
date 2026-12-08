@@ -75,6 +75,13 @@ export type {
 
 export { assertInTune, assertPitchInTune, spectralFingerprint, assertFingerprint } from "./audio-assert";
 
+// A pack's ROM rules (pack.json's romRules, docs/downloadable-packs-part5-design.md section 1): the grammar and the
+// matcher the offers run, so a pack's own test can hold its rules to its detectors.
+export { parseRomRules, romRulesProblems } from "../src/packs/resolve/romRules";
+export type { RomRule, BytesTest, FindTest } from "../src/packs/resolve/romRules";
+export { matchRules, memoryReader } from "../src/packs/resolve/matchRom";
+export type { RomReader } from "../src/packs/resolve/matchRom";
+
 // Live-core read types (getApuState / getPpuState / getCpuRegisters / drainEvents). NES-only today;
 // the shapes mirror the native reflect-cpp structs field-for-field.
 export type {

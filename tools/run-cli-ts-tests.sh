@@ -254,6 +254,15 @@ out="$TMP/surface3b.log"
 check "the declared SDK surface answers on a live system" 0 $?
 contains "the surface case ran and passed" "$out" "# 1 passed, 0 skipped, 0 failed"
 
+# 5c2. The ROM rule grammar and matcher the SDK exports, a leg of its own for the same reason as 5c.
+RRFIX="$TMP/romrules"
+mkdir -p "$RRFIX/tests"
+cp "$FIX/ts-harness-sdk/tests/rom-rules.test.ts" "$RRFIX/tests/"
+out="$TMP/romrules.log"
+"$CLI" test "$RRFIX/tests" >"$out" 2>&1
+check "the SDK's ROM rule grammar and matcher answer" 0 $?
+contains "the rules case ran and passed" "$out" "# 1 passed, 0 skipped, 0 failed"
+
 # 5d. Skipped cases are counted from the result file each child's harness writes, and held by --fail-on-skip and
 #     --allow-skip. Two files, so --jobs 2 takes the parallel path (output captured, never parsed for the count); the
 #     --jobs 1 run takes the serial path, whose stdio is inherited and so cannot be parsed either.
