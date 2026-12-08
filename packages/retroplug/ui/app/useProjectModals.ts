@@ -30,7 +30,13 @@ import { saveProjectInteractive } from "./saveProjectInteractive";
 import { packActions } from "./packActions";
 import type { Notice } from "../../src/packs/packSettings";
 import { setInstallNotice } from "../../src/packs/resolve/offerText";
-import { pickProvider as pickProviderOf, type PackOffer } from "./offerState";
+import {
+  canRaiseOffer,
+  installReady,
+  pickProvider as pickProviderOf,
+  resultNotice,
+  type PackOffer,
+} from "./offerState";
 import { installMembers, snapshot as packIndexSnapshot } from "./packIndex";
 
 export interface ProjectModals extends Overlay {
@@ -240,9 +246,10 @@ export function useProjectModals(stores: AppStores): ProjectModals {
   // update), not the render the caller's closure saw: an action holds its notify across an await. Held notices are
   // dropped if the editor unmounts.
   const held = useRef<(Notice & { then?: () => void })[]>([]);
-  const notify = (notice: Notice & { then?: () => void }): void => {
+  // `offerThen` is a pack offer's retry: it rides on the notice only if that very offer is still the modal on screen.
+  const place = (notice: Notice & { then?: () => void }, offerThen?: () => void): void => {
     setPending((p) => {
-      const offer = offerNotice(p, notice);
+      const offer = offerNotice(p, resultNotice(p, notice, offerThen));
       if (offer.held) {
         // The updater may run twice; the notice object is the same each time.
         if (!held.current.includes(notice)) held.current.push(notice);
@@ -252,6 +259,7 @@ export function useProjectModals(stores: AppStores): ProjectModals {
       return offer.pending;
     });
   };
+  const notify = (notice: Notice & { then?: () => void }): void => place(notice);
   useEffect(() => {
     if (pending || held.current.length === 0) return;
     const n = held.current.shift()!;
@@ -261,13 +269,11 @@ export function useProjectModals(stores: AppStores): ProjectModals {
   // The pack offer: raised over nothing, a notice or Missing Packs only (the rule offerNotice holds for notices), so an
   // offer never displaces a prompt with cleanup of its own.
   const offerPacks = (offer: PackOffer): void => {
-    setPending((p) => {
-      if (p && p.kind !== "notice" && p.kind !== "missingPacks") {
-        console.warn("[packs] an offer was dropped: another prompt is showing");
-        return p;
-      }
-      return { kind: "packOffer", ...offer };
-    });
+    if (!canRaiseOffer(pending)) {
+      console.warn("[packs] an offer was dropped: another prompt is showing");
+      return;
+    }
+    setPending({ kind: "packOffer", ...offer });
   };
 
   // The offer's Install: the members go in through the pack store, and the result is a notice. The offer's `then` (the
@@ -281,8 +287,8 @@ export function useProjectModals(stores: AppStores): ProjectModals {
     const { then } = pending;
     const epoch = modalEpoch.current;
     void installMembers(members).then((result) => {
-      const clean = result.refused === undefined && modalEpoch.current === epoch;
-      notify({ ...setInstallNotice(result, installedAsked), ...(clean && then ? { then } : {}) });
+      const clean = modalEpoch.current === epoch && installReady(result, installedAsked);
+      place(setInstallNotice(result, installedAsked), clean ? then : undefined);
     });
   };
 
@@ -295,7 +301,7 @@ export function useProjectModals(stores: AppStores): ProjectModals {
     const epoch = modalEpoch.current;
     void pending.lookUp().then((r) => {
       if (modalEpoch.current !== epoch) return;
-      setPending((p) => (p?.kind === "packOffer" ? { ...p, lead: r.lead, choices: r.choices } : p));
+      setPending((p) => (p?.kind === "packOffer" ? { ...p, lead: r.lead, choices: r.choices, providers: {} } : p));
     });
   };
 
@@ -316,7 +322,9 @@ export function useProjectModals(stores: AppStores): ProjectModals {
         installChoice,
         pickProvider,
         lookUp,
+        // Read at build time: App re-renders on every pack-index change (usePackStatusRevision), so this stays true.
         download: packIndexSnapshot().s.download,
+        checking: packIndexSnapshot().s.checking,
         onClose,
         proceedSong,
         saveSongThen,

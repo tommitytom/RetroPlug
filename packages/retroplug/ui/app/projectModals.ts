@@ -10,6 +10,7 @@ import { romPatterns } from "../../src/fileSelection";
 import { missingPackText, type MissingPack } from "../../src/packs/needs";
 import { unsavedRows } from "./unsavedRows";
 import { button, infoRow, noticeTree, submenu, type MenuItem, type MenuTree } from "@retroplug/ui/menu";
+import { plain } from "../../src/packs/index/text";
 import { progressText, type DownloadState } from "../../src/packs/packIndexPage";
 import { choiceLead, memberRows } from "../../src/packs/resolve/offerText";
 import type { OfferChoice, PackOffer } from "./offerState";
@@ -87,6 +88,8 @@ export interface ProjectModalHandlers {
   lookUp: () => void;
   /** The download in flight (the pack store's), for the offer's progress row and its disabled Install. */
   download?: DownloadState;
+  /** The pack index is being fetched (a Look Up Online...). */
+  checking?: boolean;
 }
 
 /** Why a working song could not be saved, as a one-line readout. */
@@ -196,12 +199,14 @@ export function buildProjectModal(pending: PendingModal, stores: AppStores, h: P
 function choiceItems(c: OfferChoice, h: ProjectModalHandlers): MenuItem[] {
   const busy = h.download !== undefined;
   const a = c.answer;
-  if ("refused" in a) return [infoRow(`offer-${c.key}-refused`, `Cannot install: ${a.refused}`)];
+  if ("refused" in a) return [infoRow(`offer-${c.key}-refused`, `Cannot install: ${plain(a.refused)}`)];
   if ("choice" in a) {
     const { platform, packs } = a.choice;
     return [
       infoRow(`offer-${c.key}-lead`, choiceLead(platform)),
-      ...packs.map((id) => button(`offer-${c.key}-pick-${id}`, id, () => h.pickProvider(c.key, platform, id), busy)),
+      ...packs.map((id) =>
+        button(`offer-${c.key}-pick-${id}`, plain(id), () => h.pickProvider(c.key, platform, id), busy),
+      ),
     ];
   }
   return [
@@ -225,6 +230,7 @@ function offerTree(offer: PackOffer, h: ProjectModalHandlers): MenuTree {
       ...offer.lead.map((l, i) => infoRow(`offer-lead-${i}`, l)),
       ...offer.choices.map((c) => submenu(`offer-${c.key}`, c.label, choiceItems(c, h))),
       ...(offer.lookUp ? [button("offer-lookup", "Look Up Online...", h.lookUp, h.download !== undefined)] : []),
+      ...(h.checking ? [infoRow("offer-checking", "Checking...")] : []),
       ...(h.download ? [infoRow("offer-progress", progressText(h.download))] : []),
     ],
   };

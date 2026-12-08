@@ -133,7 +133,7 @@ test("a notice holds behind a modal with cleanup and shows over a notice, a miss
 
 // ---- the pack offer ----
 
-const member = (id: string) => ({ id, name: `N ${id}`, version: "1.0.0", license: "MIT", source: "https://s/${id}" });
+const member = (id: string) => ({ id, name: `N ${id}`, version: "1.0.0", license: "MIT", source: `https://s/${id}` });
 const offerOf = (over: Partial<Extract<PendingModal, { kind: "packOffer" }>> = {}): PendingModal => ({
   kind: "packOffer",
   title: "Install a Pack",
@@ -156,7 +156,12 @@ test("the offer: Cancel first, the lead, a set's six rows and Install 2 Packs", 
   expect(find(tree.items, "offer-lead-0").label).toBe("No installed pack opens a.rom.");
   const set = find(tree.items, "offer-c0").children!;
   expect(set.slice(0, 6).map((i) => i.label)).toEqual([
-    "N a 1.0.0", "License: MIT", "Source: https://s/${id}", "N b 1.0.0", "License: MIT", "Source: https://s/${id}",
+    "N a 1.0.0",
+    "License: MIT",
+    "Source: https://s/a",
+    "N b 1.0.0",
+    "License: MIT",
+    "Source: https://s/b",
   ]);
   const install = find(set, "offer-c0-install");
   expect(install.label).toBe("Install 2 Packs");
@@ -167,7 +172,8 @@ test("the offer: Cancel first, the lead, a set's six rows and Install 2 Packs", 
 test("the offer: a single member says Install; a choice lists providers; a refusal its reason", () => {
   const { stores, calls, h } = setup();
   const one = offerOf({ choices: [{ key: "x", label: "One", answer: { members: [member("a")] } }] });
-  expect(find(find(buildProjectModal(one, stores, h).items, "offer-x").children!, "offer-x-install").label).toBe("Install");
+  const kids = find(buildProjectModal(one, stores, h).items, "offer-x").children!;
+  expect(find(kids, "offer-x-install").label).toBe("Install");
   const tree = buildProjectModal(offerOf(), stores, h);
   const pick = find(tree.items, "offer-c1").children!;
   expect(pick[0].label).toBe("gb is provided by more than one pack:");
@@ -203,4 +209,18 @@ test("a notice replaces a pack offer, and its then runs from OK only", () => {
   expect(calls).toEqual([]);
   find(tree.items, "notice-ok").onSelect!();
   expect(calls).toEqual(["close", "then"]);
+});
+
+test("the offer: a Checking... row while the index is fetched; refusal and provider text lose control characters", () => {
+  const { stores, h } = setup();
+  const o = offerOf({
+    choices: [
+      { key: "r", label: "R", answer: { refused: "a\u001bb" } },
+      { key: "p", label: "P", answer: { choice: { platform: "gb", packs: ["x\u001by"] } } },
+    ],
+  });
+  const tree = buildProjectModal(o, stores, { ...h, checking: true });
+  expect(find(tree.items, "offer-checking").label).toBe("Checking...");
+  expect(find(find(tree.items, "offer-r").children!, "offer-r-refused").label).toBe("Cannot install: a b");
+  expect(find(find(tree.items, "offer-p").children!, "offer-p-pick-x\u001by").label).toBe("x y");
 });

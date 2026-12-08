@@ -1,6 +1,6 @@
 // ui/app/offerState.ts: the pack offer's pure reducers.
 import { test, expect } from "@retroplug/testing";
-import { pickProvider, type PackOffer } from "../../ui/app/offerState";
+import { canRaiseOffer, installReady, pickProvider, resultNotice, type PackOffer } from "../../ui/app/offerState";
 
 const offer = (): PackOffer => ({
   title: "t",
@@ -36,4 +36,33 @@ test("a choice with no resolve, or an unknown key, is unchanged", () => {
   const o = offer();
   expect(pickProvider(o, "b", "gb", "p1").choices[1]).toBe(o.choices[1]);
   expect(pickProvider(o, "zz", "gb", "p1").choices[0].answer).toEqual(o.choices[0].answer);
+});
+
+const done = { takesEffect: "now", load: { loaded: "a" } };
+
+test("canRaiseOffer: over nothing, a notice or Missing Packs only", () => {
+  expect(canRaiseOffer(null)).toBe(true);
+  expect(canRaiseOffer({ kind: "notice" })).toBe(true);
+  expect(canRaiseOffer({ kind: "missingPacks" })).toBe(true);
+  for (const kind of ["relink", "confirm", "songDiscard", "songReplace", "packOffer"]) {
+    expect(canRaiseOffer({ kind })).toBe(false);
+  }
+});
+
+test("installReady: only when every member loaded now, with no refusal and no installedAsked", () => {
+  expect(installReady({ installed: [done, done] }, undefined)).toBe(true);
+  expect(installReady({ installed: [done], refused: "x" }, undefined)).toBe(false);
+  expect(installReady({ installed: [done] }, { id: "q" })).toBe(false);
+  expect(installReady({ installed: [done, { takesEffect: "restart" }] }, undefined)).toBe(false);
+  expect(installReady({ installed: [{ takesEffect: "now", load: { refused: "no" } }] }, undefined)).toBe(false);
+});
+
+test("resultNotice: then rides only while its own offer is on screen", () => {
+  const then = (): void => {};
+  const n = { title: "T", body: "B" };
+  expect(resultNotice({ kind: "packOffer", then }, n, then)).toEqual({ ...n, then });
+  expect(resultNotice({ kind: "packOffer", then: () => {} }, n, then)).toBe(n);
+  expect(resultNotice({ kind: "relink" }, n, then)).toBe(n);
+  expect(resultNotice(null, n, then)).toBe(n);
+  expect(resultNotice({ kind: "packOffer", then }, n, undefined)).toBe(n);
 });

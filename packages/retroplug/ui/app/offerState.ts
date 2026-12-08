@@ -32,3 +32,35 @@ export function pickProvider(offer: PackOffer, key: string, platform: string, id
     choices: offer.choices.map((c) => (c.key === key && c.resolve ? { ...c, answer: c.resolve(providers) } : c)),
   };
 }
+
+/** Whether an offer may be raised over `pending`: over nothing, a notice or Missing Packs, never a prompt with cleanup
+ *  of its own (relink, confirm, song prompts) and never another offer. */
+export function canRaiseOffer(pending: { readonly kind: string } | null): boolean {
+  return pending === null || pending.kind === "notice" || pending.kind === "missingPacks";
+}
+
+/** Whether the ROM (or whatever) that waited for the install can now go ahead: every member installed, took effect now
+ *  and loaded, nothing stopped the set, and the asked pack was not left out as installed already (which loads only at
+ *  the next launch). */
+export function installReady(
+  result: {
+    readonly installed?: readonly { readonly takesEffect: string; readonly load?: object }[];
+    readonly refused?: string;
+  },
+  installedAsked: object | undefined,
+): boolean {
+  if (result.refused !== undefined || installedAsked !== undefined) return false;
+  return (result.installed ?? []).every(
+    (r) => r.takesEffect === "now" && r.load !== undefined && !("refused" in r.load),
+  );
+}
+
+/** The result notice with the offer's `then` on it, only while the offer that carries `then` is still the modal on
+ *  screen: a drop, a project load or a song prompt may have replaced it during the download. */
+export function resultNotice<N extends object>(
+  pending: { readonly kind: string; readonly then?: () => void } | null,
+  notice: N,
+  then: (() => void) | undefined,
+): N | (N & { readonly then: () => void }) {
+  return then && pending?.kind === "packOffer" && pending.then === then ? { ...notice, then } : notice;
+}
