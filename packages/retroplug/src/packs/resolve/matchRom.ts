@@ -55,12 +55,25 @@ function bytesMatch(test: BytesTest, head: Uint8Array): boolean {
 
 function contains(window: Uint8Array, pattern: Uint8Array): boolean {
   const last = window.length - pattern.length;
-  for (let i = 0; i <= last; i++) {
-    let j = 0;
+  for (let i = window.indexOf(pattern[0], 0); i >= 0 && i <= last; i = window.indexOf(pattern[0], i + 1)) {
+    let j = 1;
     while (j < pattern.length && window[i + j] === pattern[j]) j++;
     if (j === pattern.length) return true;
   }
   return false;
+}
+
+// A rule the grammar would refuse never makes the matcher read past the limits.
+function withinLimits(rule: RomRule): boolean {
+  const L = ROM_RULE_LIMITS;
+  for (const t of rule.bytes ?? []) {
+    if (t.at < 0 || t.at + t.hex.length / 2 > L.head) return false;
+  }
+  if (rule.find) {
+    const [start, end] = rule.find.within;
+    if (start < 0 || end <= start || end > L.depth || end - start > L.window) return false;
+  }
+  return true;
 }
 
 /** The indexes of the rules that match the file at `path` (its name gives the extension; the reader its bytes). */
@@ -71,7 +84,7 @@ export async function matchRules(rules: readonly RomRule[], path: string, reader
   const out: number[] = [];
   for (let i = 0; i < rules.length; i++) {
     const rule = rules[i];
-    if (rule.extensions.indexOf(ext) < 0) continue;
+    if (rule.extensions.indexOf(ext) < 0 || !withinLimits(rule)) continue;
     if (rule.bytes && rule.bytes.length > 0) {
       head = head ?? reader.read(0, ROM_RULE_LIMITS.head);
       const bytes = await head;

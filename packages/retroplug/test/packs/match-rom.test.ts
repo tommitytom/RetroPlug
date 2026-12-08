@@ -85,6 +85,41 @@ test("two matchRules calls through one cachingReader read the head once", async 
   expect(calls).toEqual(["0:65536"]);
 });
 
+test("a rule outside the limits is skipped without a read", async () => {
+  const rules: RomRule[] = [
+    { extensions: [".nes"], bytes: [{ at: 65535, hex: "0000" }] },
+    { extensions: [".nes"], find: { text: "A", within: [0, 2097152] } },
+    { extensions: [".nes"], find: { text: "A", within: [67108864, 67108865] } },
+    { extensions: [".nes"], find: { text: "A", within: [5, 5] } },
+  ];
+  const { reader, calls } = counting(memoryReader(new Uint8Array(100000)));
+  expect(await matchRules(rules, "a.nes", reader)).toEqual([]);
+  expect(calls).toEqual([]);
+});
+
+test("a window past the end and a bytes test over the end do not match or throw", async () => {
+  const past: RomRule = { extensions: [".nes"], find: { text: "A", within: [1000, 2000] } };
+  expect(await matchRules([past], "a.nes", memoryReader(new Uint8Array(50)))).toEqual([]);
+  const over: RomRule = { extensions: [".nes"], bytes: [{ at: 49, hex: "0000" }] };
+  expect(await matchRules([over], "a.nes", memoryReader(new Uint8Array(50)))).toEqual([]);
+});
+
+test("two reads started together share one open", async () => {
+  const dir = await scratchDir("match-rom");
+  const bytes = new Uint8Array(4096);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = (i * 13) & 0xff;
+  await tjs.writeFile(`${dir}/two.bin`, bytes);
+  const reader = fileRangeReader(`${dir}/two.bin`);
+  try {
+    const [a, b] = await Promise.all([reader.read(0, 8), reader.read(100, 8)]);
+    expect(Array.from(a)).toEqual(Array.from(bytes.subarray(0, 8)));
+    expect(Array.from(b)).toEqual(Array.from(bytes.subarray(100, 108)));
+  } finally {
+    await reader.close();
+  }
+  await reader.close();
+});
+
 test("fileRangeReader reads a range, is short past the end, and names a missing file", async () => {
   const dir = await scratchDir("match-rom");
   const bytes = new Uint8Array(100 * 1024);
