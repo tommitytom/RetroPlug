@@ -69,7 +69,10 @@ folded in below.
   answers the held index, else waits for an in-flight check, else reads the cache (never the network).
 - **The result notice of a set** (`setInstallNotice(result, installedAsked?)`, `offerText.ts`): every member's
   `installNotice` body joined, then the refusal if one stopped the set, then `<id> <v> is installed already; it loads at
-  the next launch` with `installedAsked`. Title `Packs Installed`, or `Install Failed` when nothing installed.
+  the next launch.` with `installedAsked`. Title `Pack Installed` (one) or `Packs Installed` (more), `Install
+  Incomplete` when one or more installed and a refusal then stopped the set, `Install Failed` when nothing installed.
+  The offer's `then` rides on the notice only when every member loaded now, `installedAsked` is absent and the offer is
+  still the pending modal when the result arrives (a retry could not succeed otherwise).
 - **The offer modal** (`PendingModal` kind `packOffer`):
 
   ```ts
