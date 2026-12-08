@@ -8,20 +8,23 @@ import { installNotice, type Notice } from "../packSettings";
 /** The notice a set's install raises: every member's notice body, then the refusal that stopped the set, then the
  *  asked pack when it was installed already. The title is `Install Failed` when nothing installed, `Install
  *  Incomplete` when something installed and a refusal then stopped the set, else `Pack Installed` for one and `Packs
- *  Installed` for more. */
+ *  Installed` for more. Only the asked pack, installed already: `Pack Installed Already`. */
 export function setInstallNotice(
   result: DownloadSetResult | { readonly refused: string },
   installedAsked?: { readonly id: string; readonly version: string },
 ): Notice {
   const installed = "installed" in result ? result.installed : [];
   const lines = installed.map((r) => installNotice(r).body);
-  if (result.refused !== undefined) lines.push(result.refused);
+  // A load refusal that stopped the set is the last member's notice body already: it reads once.
+  if (result.refused !== undefined && result.refused !== lines[lines.length - 1]) lines.push(result.refused);
   if (installedAsked) {
     lines.push(`${installedAsked.id} ${installedAsked.version} is installed already; it loads at the next launch.`);
   }
   const title =
     installed.length === 0
-      ? "Install Failed"
+      ? installedAsked && result.refused === undefined
+        ? "Pack Installed Already"
+        : "Install Failed"
       : result.refused !== undefined
         ? "Install Incomplete"
         : installed.length === 1

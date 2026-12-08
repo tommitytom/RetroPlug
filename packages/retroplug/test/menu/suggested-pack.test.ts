@@ -1,4 +1,4 @@
-// The Suggested Pack row of a system's menu (docs/downloadable-packs-part5b-plan.md, Task 7): one per cart pack the
+// The Suggested Pack row of a system's menu (docs/downloadable-packs-part5b-plan.md): one per cart pack the
 // held index has for the system's ROM, none when the ROM's hash is dismissed, and its children.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";

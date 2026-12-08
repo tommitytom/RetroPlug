@@ -1,4 +1,4 @@
-// The Suggested Pack row's data (docs/downloadable-packs-part5b-plan.md, Task 7): for each live system with a ROM file,
+// The Suggested Pack row's data (docs/downloadable-packs-part5b-plan.md): for each live system with a ROM file,
 // the cart packs of the held pack index whose rules match it, and (only when there is a match) the ROM's SHA-256, which
 // the user's "Don't Suggest for This ROM" is kept by. No React: usePackHints.ts is the hook over it, and a menu reads
 // `hintFor`. Nothing here touches the network; the index is the one already held.

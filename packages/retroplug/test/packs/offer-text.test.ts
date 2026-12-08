@@ -29,6 +29,24 @@ test("nothing installed", () => {
   expect(setInstallNotice({ refused: "check for packs first" }).title).toBe("Install Failed");
 });
 
+test("a load refusal that stopped the set reads once", () => {
+  const refused = { ...live, takesEffect: "now" as const, load: { refused: "no room" } };
+  const msg = "a 1.0.0 is installed, and did not load: no room";
+  const n = setInstallNotice({ installed: [refused], refused: msg });
+  expect(n.body).toBe(msg);
+  expect(n.title).toBe("Install Incomplete");
+  // a refusal that is not the last member's body still follows it
+  expect(setInstallNotice({ installed: [refused], refused: "other" }).body).toBe(`${msg}\nother`);
+});
+
+test("only the asked pack, installed already: not Install Failed", () => {
+  const n = setInstallNotice({ installed: [] }, { id: "q", version: "3.0.0" });
+  expect(n).toEqual({
+    title: "Pack Installed Already",
+    body: "q 3.0.0 is installed already; it loads at the next launch.",
+  });
+});
+
 test("installedAsked adds its line", () => {
   const n = setInstallNotice({ installed: [later] }, { id: "q", version: "3.0.0" });
   expect(n.body).toBe(

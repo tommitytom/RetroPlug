@@ -12,6 +12,7 @@ import { developmentNotice, installNotice, type Notice } from "../../src/packs/p
 import { contributionsVersion } from "../../src/contributions/registry";
 import { packStatusRevision } from "../../src/packs/refusals";
 import type { UserConfigStore } from "../../src/userConfigStore";
+import { snapshot as packIndexSnapshot } from "./packIndex";
 
 export interface PackActionHost {
   /** The host's file or folder picker: the picked path, or null for a cancel. */
@@ -71,6 +72,11 @@ const folderOf = (picked: string): string => (basename(picked) === "pack.json" ?
 export function packActions(host: PackActionHost): PackActions {
   return {
     async installFromFile() {
+      // An install while the store downloads would race it over the same state.
+      if (packIndexSnapshot().s.download !== undefined) {
+        host.notify(installNotice({ refused: "a download is already running" }));
+        return;
+      }
       const file = await host.browse({ title: "Install Pack", patterns: ["*.rppack"] });
       if (!file) return;
       const answer = await installPack(file);

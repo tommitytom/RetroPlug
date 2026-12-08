@@ -198,7 +198,8 @@ export function launchCheck(config: { readonly packs: { readonly checkUpdatesAtL
   if (config.packs.checkUpdatesAtLaunch) void checkNow();
 }
 
-/** Test only: the state, its version, the listeners, the launch flag and the check in flight back to a fresh context. */
+/** Test only: the state, its version, the listeners, the launch flag and the check in flight back to a fresh
+ *  context. */
 export function resetPackIndexForTest(): void {
   state = { s: { checking: false }, version: 0 };
   listeners.clear();

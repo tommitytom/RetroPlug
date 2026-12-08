@@ -6,6 +6,7 @@ import type { SetAnswer } from "../../src/packs/resolve/resolve";
 import {
   canRaiseOffer,
   installReady,
+  lookUpLanded,
   pickProvider,
   resolveMissing,
   resultNotice,
@@ -55,6 +56,9 @@ test("canRaiseOffer: over nothing, a notice or Missing Packs only", () => {
   expect(canRaiseOffer(null)).toBe(true);
   expect(canRaiseOffer({ kind: "notice" })).toBe(true);
   expect(canRaiseOffer({ kind: "missingPacks" })).toBe(true);
+  expect(canRaiseOffer({ kind: "notice", then: undefined })).toBe(true);
+  // a notice carrying a pending retry is not replaced
+  expect(canRaiseOffer({ kind: "notice", then: () => {} })).toBe(false);
   for (const kind of ["relink", "confirm", "songDiscard", "songReplace", "packOffer"]) {
     expect(canRaiseOffer({ kind })).toBe(false);
   }
@@ -70,12 +74,34 @@ test("installReady: only when every member loaded now, with no refusal and no in
 
 test("resultNotice: then rides only while its own offer is on screen", () => {
   const then = (): void => {};
+  const token = {};
+  const own = { token, then };
   const n = { title: "T", body: "B" };
-  expect(resultNotice({ kind: "packOffer", then }, n, then)).toEqual({ ...n, then });
-  expect(resultNotice({ kind: "packOffer", then: () => {} }, n, then)).toBe(n);
-  expect(resultNotice({ kind: "relink" }, n, then)).toBe(n);
-  expect(resultNotice(null, n, then)).toBe(n);
-  expect(resultNotice({ kind: "packOffer", then }, n, undefined)).toBe(n);
+  expect(resultNotice({ kind: "packOffer", token }, n, own)).toEqual({ ...n, then });
+  expect(resultNotice({ kind: "packOffer", token: {} }, n, own)).toBe(n);
+  expect(resultNotice({ kind: "relink" }, n, own)).toBe(n);
+  expect(resultNotice(null, n, own)).toBe(n);
+  expect(resultNotice({ kind: "packOffer", token }, n, { token, then: undefined })).toBe(n);
+  expect(resultNotice({ kind: "packOffer", token }, n, undefined)).toBe(n);
+});
+
+test("the token survives a provider pick", () => {
+  const token = {};
+  expect(pickProvider({ ...offer(), token }, "a", "gb", "p1").token).toBe(token);
+});
+
+test("lookUpLanded: lands on its own offer only, and an empty answer keeps lookUp", () => {
+  const token = {};
+  const lookUp = async () => ({ lead: [], choices: [] });
+  const base: PackOffer = { ...offer(), token, lookUp };
+  const r = { lead: ["L"], choices: [{ key: "k", label: "K", answer: { refused: "x" } }] };
+  const own = lookUpLanded(base, token, r);
+  expect(own.lead).toEqual(["L"]);
+  expect(own.choices).toEqual(r.choices);
+  expect(own.lookUp).toBe(undefined);
+  expect(lookUpLanded(base, token, { lead: ["none"], choices: [] }).lookUp).toBe(lookUp);
+  // another offer on screen when the answer lands is left as it was
+  expect(lookUpLanded(base, {}, r)).toBe(base);
 });
 
 const ver = (f: { provides?: string[]; platforms?: string[] }) => ({

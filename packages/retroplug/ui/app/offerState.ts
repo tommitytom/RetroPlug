@@ -32,6 +32,22 @@ export interface PackOffer {
   readonly lookUp?: () => Promise<{ lead: string[]; choices: OfferChoice[] }>;
   /** Runs after the install's result notice is dismissed, when the set installed with no refusal. */
   readonly then?: () => void;
+  /** This offer's identity, set when it is raised and kept by every spread: a result or a lookup lands on the offer
+   *  that asked for it, not on whichever offer is on screen when it arrives. */
+  readonly token?: object;
+}
+
+/** A Look Up Online... answer landing on `offer`: its lead and choices replace the offer's, unless `offer` is not the
+ *  one that asked (another token), which is left as it was. An answer with packs in it is the end of looking. */
+export function lookUpLanded(
+  offer: PackOffer,
+  token: object | undefined,
+  r: { readonly lead: string[]; readonly choices: OfferChoice[] },
+): PackOffer {
+  if (offer.token !== token) return offer;
+  const { lookUp, ...rest } = offer;
+  const next = { ...rest, lead: r.lead, choices: r.choices, providers: {} };
+  return r.choices.length > 0 || !lookUp ? next : { ...next, lookUp };
 }
 
 /** `id` picked as the provider of `platform` for choice `key`: the pick joins the earlier ones and that choice's
@@ -46,9 +62,11 @@ export function pickProvider(offer: PackOffer, key: string, platform: string, id
 }
 
 /** Whether an offer may be raised over `pending`: over nothing, a notice or Missing Packs, never a prompt with cleanup
- *  of its own (relink, confirm, song prompts) and never another offer. */
-export function canRaiseOffer(pending: { readonly kind: string } | null): boolean {
-  return pending === null || pending.kind === "notice" || pending.kind === "missingPacks";
+ *  of its own (relink, confirm, song prompts) and never another offer. A notice carrying a retry (`then`) is such a
+ *  prompt too: replacing it would lose the retry. */
+export function canRaiseOffer(pending: { readonly kind: string; readonly then?: unknown } | null): boolean {
+  if (pending === null || pending.kind === "missingPacks") return true;
+  return pending.kind === "notice" && pending.then === undefined;
 }
 
 /** Whether the ROM (or whatever) that waited for the install can now go ahead: every member installed, took effect now
@@ -67,14 +85,15 @@ export function installReady(
   );
 }
 
-/** The result notice with the offer's `then` on it, only while the offer that carries `then` is still the modal on
+/** The result notice with the offer's `then` on it, only while the offer with that `token` is still the modal on
  *  screen: a drop, a project load or a song prompt may have replaced it during the download. */
 export function resultNotice<N extends object>(
-  pending: { readonly kind: string; readonly then?: () => void } | null,
+  pending: { readonly kind: string; readonly token?: object } | null,
   notice: N,
-  then: (() => void) | undefined,
+  own: { readonly token: object; readonly then: (() => void) | undefined } | undefined,
 ): N | (N & { readonly then: () => void }) {
-  return then && pending?.kind === "packOffer" && pending.then === then ? { ...notice, then } : notice;
+  const then = own?.then;
+  return then && pending?.kind === "packOffer" && pending.token === own.token ? { ...notice, then } : notice;
 }
 
 /** The Missing Packs notice's choice recomputed once providers are picked: the pack to install is the picked provider

@@ -1,5 +1,5 @@
 // With no index held or cached, the offer for a picked ROM says so and Look Up Online... fetches the index and lists
-// the pack (docs/downloadable-packs-part5b-plan.md, Task 5).
+// the pack (docs/downloadable-packs-part5b-plan.md).
 import { test, expect, ui, navTo, Key, settle } from "ui-harness";
 import { serveIndex, pumpUntil } from "./_packIndexFixture";
 

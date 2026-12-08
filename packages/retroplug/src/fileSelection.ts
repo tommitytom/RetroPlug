@@ -145,7 +145,10 @@ export class FileSelection {
   async pairDroppedSav(sav: string): Promise<string | null> {
     const sibling = this.systems.resolveSiblingRom(sav);
     if (sibling) return sibling;
-    const rom = await this.backend.openFileBrowser({ title: "Select the ROM for this save", patterns: openRomPatterns() });
+    const rom = await this.backend.openFileBrowser({
+      title: "Select the ROM for this save",
+      patterns: openRomPatterns(),
+    });
     if (rom === null) return null;
     return classifyKind(this.backend, rom) === "rom" ? rom : null;
   }
@@ -155,7 +158,10 @@ export class FileSelection {
   private async pairSav(sav: string): Promise<Pick> {
     const sibling = this.systems.resolveSiblingRom(sav);
     if (sibling) return { kind: "rom", rom: sibling, explicitSav: sav };
-    const rom = await this.backend.openFileBrowser({ title: "Select the ROM for this save", patterns: openRomPatterns() });
+    const rom = await this.backend.openFileBrowser({
+      title: "Select the ROM for this save",
+      patterns: openRomPatterns(),
+    });
     if (rom === null) return { kind: "cancelled" };
     if (classifyKind(this.backend, rom) !== "rom") return { kind: "error", path: rom, explicitSav: sav };
     return { kind: "rom", rom, explicitSav: sav };

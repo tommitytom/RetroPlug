@@ -33,6 +33,7 @@ import { setInstallNotice } from "../../src/packs/resolve/offerText";
 import {
   canRaiseOffer,
   installReady,
+  lookUpLanded,
   type OfferChoice,
   pickProvider as pickProviderOf,
   resolveMissing,
@@ -108,7 +109,11 @@ export function useProjectModals(stores: AppStores): ProjectModals {
 
   // The index's answer for each missing pack, once the held or cached index is read (never the network): the notice
   // shows at once and its Install rows fill in when this lands, if the notice is still the modal on screen.
-  const lastOffers = useRef<{ packs: MissingPack[]; offers: (SetAnswer | undefined)[]; index?: PackIndex } | null>(null);
+  const lastOffers = useRef<{
+    packs: MissingPack[];
+    offers: (SetAnswer | undefined)[];
+    index?: PackIndex;
+  } | null>(null);
   const fillOffers = (packs: MissingPack[]): void => {
     heldOrCached()
       .then((index) => {
@@ -135,7 +140,11 @@ export function useProjectModals(stores: AppStores): ProjectModals {
     noticeRevision.set(project, project.revision());
     // The same packs shown again keep the offers already read, so the rows do not blink out while they are read again.
     const last = lastOffers.current?.packs === packs ? lastOffers.current : null;
-    setPending({ kind: "missingPacks", packs, ...(last ? { offers: last.offers, ...(last.index ? { index: last.index } : {}) } : {}) });
+    setPending({
+      kind: "missingPacks",
+      packs,
+      ...(last ? { offers: last.offers, ...(last.index ? { index: last.index } : {}) } : {}),
+    });
     fillOffers(packs);
   };
 
@@ -207,9 +216,13 @@ export function useProjectModals(stores: AppStores): ProjectModals {
   };
 
   // Run `proceed` now if the project is clean, else raise the discard confirm first.
+  // A prompt raised over a showing Missing Packs notice (a retry run from a result notice's OK, after the notice came
+  // back) sends it back to wait, so it returns when the prompt clears.
   const guard = (proceed: () => void): void => {
-    if (hasUnsavedChanges(stores.backend, project)) setPending({ kind: "confirm", proceed });
-    else proceed();
+    if (hasUnsavedChanges(stores.backend, project)) {
+      notices.current.covered();
+      setPending({ kind: "confirm", proceed });
+    } else proceed();
   };
 
   const newProject = (): void =>
@@ -253,8 +266,10 @@ export function useProjectModals(stores: AppStores): ProjectModals {
 
   const guardSongReplace = (id: number, proceed: () => void): void => {
     const sys = project.systems.systems().find((x) => x.id === id);
-    if (sys && savEditWouldDiscard(project.systems, sys)) setPending({ kind: "songReplace", id, proceed });
-    else proceed();
+    if (sys && savEditWouldDiscard(project.systems, sys)) {
+      notices.current.covered();
+      setPending({ kind: "songReplace", id, proceed });
+    } else proceed();
   };
 
   // "Save song first": into the cart's battery, then that battery to its .sav, then the replacing op.
@@ -268,7 +283,9 @@ export function useProjectModals(stores: AppStores): ProjectModals {
         (): { kind: "refused"; reason: "unwritable" } => ({ kind: "refused", reason: "unwritable" }),
       );
       if (modalEpoch.current !== epoch) return; // dismissed while saving: run nothing on its behalf
-      if (r.kind === "refused") return setPending({ kind: "songReplace", id, proceed, error: SONG_SAVE_REFUSED[r.reason] });
+      if (r.kind === "refused") {
+        return setPending({ kind: "songReplace", id, proceed, error: SONG_SAVE_REFUSED[r.reason] });
+      }
       const now = project.systems.systems().find((x) => x.id === id);
       if (now) flushDirtySram(stores.backend, [now]);
       setPending(null);
@@ -301,10 +318,14 @@ export function useProjectModals(stores: AppStores): ProjectModals {
   // update), not the render the caller's closure saw: an action holds its notify across an await. Held notices are
   // dropped if the editor unmounts.
   const held = useRef<(Notice & { then?: () => void })[]>([]);
-  // `offerThen` is a pack offer's retry: it rides on the notice only if that very offer is still the modal on screen.
-  const place = (notice: Notice & { then?: () => void }, offerThen?: () => void): void => {
+  // `own` is the pack offer the notice answers: its retry rides on the notice, and the notice replaces the offer, only if
+  // that very offer (its token) is still the modal on screen; any other offer holds the notice like a relink does.
+  const place = (
+    notice: Notice & { then?: () => void },
+    own?: { readonly token: object; readonly then: (() => void) | undefined },
+  ): void => {
     setPending((p) => {
-      const offer = offerNotice(p, resultNotice(p, notice, offerThen));
+      const offer = offerNotice(p, resultNotice(p, notice, own), own?.token);
       if (offer.held) {
         // The updater may run twice; the notice object is the same each time.
         if (!held.current.includes(notice)) held.current.push(notice);
@@ -333,14 +354,14 @@ export function useProjectModals(stores: AppStores): ProjectModals {
       if (canRaiseOffer(p)) {
         // The notice the offer replaces waits behind it, and comes back when the offer closes.
         if (p?.kind === "missingPacks") notices.current.covered();
-        return { kind: "packOffer", ...offer };
+        return { kind: "packOffer", ...offer, token: offer.token ?? {} };
       }
       console.warn("[packs] an offer was dropped: another prompt is showing");
       return p;
     });
   };
 
-  // A ROM no installed pack opens (docs/downloadable-packs-part5b-plan.md, Task 5). The pick or drop that failed
+  // A ROM no installed pack opens (docs/downloadable-packs-part5b-plan.md). The pick or drop that failed
   // gave the path and the retry; the index is read from the held or cached copy, and Look Up Online... fetches it.
   // Answers whether an offer was raised (a drop tries each unclassified path until one is).
   const offerRom = async (path: string, retry: () => void, from: "pick" | "drop"): Promise<boolean> => {
@@ -385,36 +406,35 @@ export function useProjectModals(stores: AppStores): ProjectModals {
   // while the offer was not dismissed (Cancel moves the epoch; the download goes on and its notice still shows).
   const installChoice = (key: string): void => {
     if (pending?.kind !== "packOffer") return;
+    // A press while a download runs does nothing (the buttons are disabled; this is a second press before the render).
+    if (packIndexSnapshot().s.download !== undefined) return;
     const choice = pending.choices.find((c) => c.key === key);
     if (!choice || !("members" in choice.answer)) return;
     const { members, installedAsked } = choice.answer;
     const { then } = pending;
+    const token = pending.token ?? {};
     const epoch = modalEpoch.current;
     void installMembers(members).then((result) => {
       if ("installed" in result && result.installed.length > 0) staleNotice.current = true;
       const clean = modalEpoch.current === epoch && installReady(result, installedAsked);
-      place(setInstallNotice(result, installedAsked), clean ? then : undefined);
+      place(setInstallNotice(result, installedAsked), { token, then: clean ? then : undefined });
     });
   };
 
   const pickProvider = (key: string, platform: string, id: string): void =>
     setPending((p) => (p?.kind === "packOffer" ? { kind: "packOffer", ...pickProviderOf(p, key, platform, id) } : p));
 
-  // Look Up Online...: the offer's own fetch, then its lead and choices are replaced (unless it was dismissed meanwhile).
+  // Look Up Online...: the offer's own fetch, then its lead and choices are replaced (unless it was dismissed meanwhile,
+  // or another offer is on screen by the time the answer lands).
   const lookUp = (): void => {
     if (pending?.kind !== "packOffer" || !pending.lookUp) return;
     const epoch = modalEpoch.current;
+    const { token } = pending;
     pending
       .lookUp()
       .then((r) => {
         if (modalEpoch.current !== epoch) return;
-        // An answer with packs in it is the end of looking.
-        setPending((p) => {
-          if (p?.kind !== "packOffer") return p;
-          const { lookUp: _done, ...rest } = p;
-          const next = { ...rest, lead: r.lead, choices: r.choices, providers: {} };
-          return r.choices.length > 0 ? next : { ...next, lookUp: p.lookUp };
-        });
+        setPending((p) => (p?.kind === "packOffer" ? { ...lookUpLanded(p, token, r), kind: "packOffer" } : p));
       })
       .catch((err) => console.warn(`[packs] looking up the index failed: ${String(err)}`));
   };
@@ -439,15 +459,27 @@ export function useProjectModals(stores: AppStores): ProjectModals {
       lead: [],
       choices: [{ key: "pack", label, answer, resolve }],
       providers: {},
+      token: {},
     });
   };
 
-  // The notice's Look Up Online...: fetch the index, then compute the offers from it.
+  // The notice's Look Up Online...: fetch the index, then compute the offers from it. A check that failed says why on
+  // a row, as the ROM offer's does.
   const lookUpMissing = (): void => {
     if (pending?.kind !== "missingPacks") return;
     const { packs } = pending;
     checkNow()
-      .then(() => fillOffers(packs))
+      .then(() => {
+        const { refusal, offline } = packIndexSnapshot().s;
+        const why = refusal ?? offline;
+        const checkError = why ? plain(`Could not check the index: ${why}`) : undefined;
+        setPending((p) => {
+          if (p?.kind !== "missingPacks" || p.packs !== packs) return p;
+          const { checkError: _old, ...rest } = p;
+          return checkError ? { ...rest, checkError } : rest;
+        });
+        fillOffers(packs);
+      })
       .catch((err) => console.warn(`[packs] checking the pack index failed: ${String(err)}`));
   };
 

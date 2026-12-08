@@ -201,16 +201,49 @@ test("the offer: Look Up Online... only with lookUp; Install disabled and a prog
   expect(idle.items.some((i) => i.id === "offer-progress")).toBe(false);
 });
 
-test("a notice replaces a pack offer, and its then runs from OK only", () => {
+test("a notice replaces its own pack offer, and its then runs from OK only", () => {
   const { stores, calls, h } = setup();
-  const r = offerNotice(offerOf(), { title: "T", body: "B", then: () => calls.push("then") });
+  const token = {};
+  const r = offerNotice(offerOf({ token }), { title: "T", body: "B", then: () => calls.push("then") }, token);
   expect(r.held).toBe(false);
   expect(r.pending.kind).toBe("notice");
-  expect(offerNotice(offerOf(), { title: "T", body: "B" }).pending).toEqual({ kind: "notice", title: "T", body: "B" });
+  expect(offerNotice(offerOf({ token }), { title: "T", body: "B" }, token).pending).toEqual({
+    kind: "notice",
+    title: "T",
+    body: "B",
+  });
   const tree = buildProjectModal(r.pending, stores, h);
   expect(calls).toEqual([]);
   find(tree.items, "notice-ok").onSelect!();
   expect(calls).toEqual(["close", "then"]);
+});
+
+test("a different offer on screen holds a notice; so does a plain notice with no token", () => {
+  const n = { title: "T", body: "B" };
+  const other = offerOf({ token: {} });
+  expect(offerNotice(other, n, {})).toEqual({ pending: other, held: true });
+  expect(offerNotice(other, n)).toEqual({ pending: other, held: true });
+  expect(offerNotice(offerOf(), n, {}).held).toBe(true);
+});
+
+test("the offer: an answer with no members shows an installed-already row, no Install", () => {
+  const { stores, h } = setup();
+  const only = offerOf({
+    choices: [{ key: "x", label: "One", answer: { members: [], installedAsked: { id: "p", version: "1.2.0" } } }],
+  });
+  const kids = find(buildProjectModal(only, stores, h).items, "offer-x").children!;
+  expect(kids.map((i) => i.label)).toEqual(["p 1.2.0 is installed already; it loads at the next launch."]);
+});
+
+test("Missing Packs: a failed check shows its reason", () => {
+  const { stores, h } = setup();
+  const checkError = "Could not check the index: no network";
+  const p: PendingModal = { kind: "missingPacks", packs: [], offers: [undefined], checkError };
+  expect(find(buildProjectModal(p, stores, h).items, "missing-packs-check-error").label).toBe(
+    "Could not check the index: no network",
+  );
+  const quiet = buildProjectModal({ ...p, checkError: undefined }, stores, h);
+  expect(quiet.items.some((i) => i.id === "missing-packs-check-error")).toBe(false);
 });
 
 test("the offer: a Checking... row while the index is fetched; refusal and provider text lose control characters", () => {

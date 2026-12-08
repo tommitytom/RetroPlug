@@ -32,9 +32,11 @@ function stagedManifest(be: ReturnType<typeof createRealBackend>, id: string, ve
 }
 
 /** Serve a signed index over `<id>-<version>.rppack` for each entry (archives under ui.romDir()), listed under the
- *  entry's `name` or the manifest's, each version carrying its staged manifest's API level, platforms, requires and ROM rules, and point the host's index location
- *  and trusted key at it. */
-export async function serveIndex(entries: readonly { id: string; version: string; name?: string }[]): Promise<ServedIndex> {
+ *  entry's `name` or the manifest's, each version carrying its staged manifest's API level, platforms, requires and
+ *  ROM rules, and point the host's index location and trusted key at it. */
+export async function serveIndex(
+  entries: readonly { id: string; version: string; name?: string }[],
+): Promise<ServedIndex> {
   const be = createRealBackend();
   const host = (globalThis as Record<string, unknown>).__rp_packHost as () => string;
   const platform = (JSON.parse(host()) as { platform: string }).platform;

@@ -1,4 +1,4 @@
-// The Missing Packs notice offers the packs the index has (docs/downloadable-packs-part5b-plan.md, Task 4). One host
+// The Missing Packs notice offers the packs the index has (docs/downloadable-packs-part5b-plan.md). One host
 // serves both cases, so they run in this order: the first has no index held or cached and a pack the index does not
 // have, and the second reads the index the first fetched. The runner stages the archives and the fixture ROMs.
 import { test, expect, ui, navTo, Key } from "ui-harness";

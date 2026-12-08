@@ -31,7 +31,14 @@ export type PendingModal =
   // A load's packs it does not have (docs/downloadable-packs-m3-design.md section 8): what each covers, kept and saved.
   // `offers` (one per pack, undefined where the index has none) is set once the held or cached index has answered;
   // `index` is what they were computed from, so an offer's provider pick can resolve against it.
-  | { kind: "missingPacks"; packs: MissingPack[]; offers?: readonly (SetAnswer | undefined)[]; index?: PackIndex }
+  // `checkError` is why the last Look Up Online... could not reach the index.
+  | {
+      kind: "missingPacks";
+      packs: MissingPack[];
+      offers?: readonly (SetAnswer | undefined)[];
+      index?: PackIndex;
+      checkError?: string;
+    }
   // A recent SONG row's load, when the cart it lands on holds uncommitted working-song work. The row asked
   // to open song X; silently destroying song Y on the way is not what was agreed to.
   | { kind: "songDiscard"; song: string; working: string }
@@ -195,6 +202,7 @@ export function buildProjectModal(pending: PendingModal, stores: AppStores, h: P
           ? [button("missing-packs-lookup", "Look Up Online...", h.lookUpMissing)]
           : []),
         ...(h.checking ? [infoRow("missing-packs-checking", "Checking...")] : []),
+        ...(pending.checkError && !h.checking ? [infoRow("missing-packs-check-error", pending.checkError)] : []),
       ],
     };
   }
@@ -232,6 +240,12 @@ function choiceItems(c: OfferChoice, h: ProjectModalHandlers): MenuItem[] {
       ),
     ];
   }
+  // Only the asked pack, and it is installed already: nothing to install.
+  if (a.members.length === 0 && a.installedAsked) {
+    const { id, version } = a.installedAsked;
+    const text = `${id} ${version} is installed already; it loads at the next launch.`;
+    return [infoRow(`offer-${c.key}-installed`, plain(text))];
+  }
   return [
     ...a.members.flatMap((m, i) => memberRows(m).map((row, j) => infoRow(`offer-${c.key}-${i}-${j}`, row))),
     button(
@@ -260,14 +274,18 @@ function offerTree(offer: PackOffer, h: ProjectModalHandlers): MenuTree {
 }
 
 /** What a notice does to the modal on screen: a modal with cleanup of its own (relink, song prompts, confirm) is not
- *  replaced and the notice is held for when it closes; nothing, a notice, the missing-packs notice or a pack offer is
- *  replaced. */
+ *  replaced and the notice is held for when it closes, and neither is a pack offer other than the one the notice
+ *  answers (`ownToken`; a notice with none answers no offer); nothing, a notice, the missing-packs notice or the
+ *  notice's own offer is replaced. */
 export function offerNotice(
   pending: PendingModal | null,
   notice: { readonly title: string; readonly body: string; readonly then?: () => void },
+  ownToken?: object,
 ): { readonly pending: PendingModal; readonly held: false } | { readonly pending: PendingModal; readonly held: true } {
-  if (pending && pending.kind !== "notice" && pending.kind !== "missingPacks" && pending.kind !== "packOffer") {
-    return { pending, held: true };
+  if (pending && pending.kind !== "notice" && pending.kind !== "missingPacks") {
+    if (pending.kind !== "packOffer" || ownToken === undefined || pending.token !== ownToken) {
+      return { pending, held: true };
+    }
   }
   const shown: PendingModal = { kind: "notice", title: notice.title, body: notice.body };
   return { pending: notice.then ? { ...shown, then: notice.then } : shown, held: false };
