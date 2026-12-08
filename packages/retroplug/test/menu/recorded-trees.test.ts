@@ -41,6 +41,11 @@
 //
 // M4b's Packs submenu (docs/downloadable-packs-m4b-plan.md) was re-recorded the same way into every case whose Settings
 // menu shows: an empty page in a host with no pack hooks.
+//
+// Part 4b's Settings > Packs rows (docs/downloadable-packs-part4b-plan.md) were re-recorded into all 35 cases with
+// RP_MENU_MATRIX_UPDATE: the tree gains the Available submenu (no index in a recorded case, so its state row reads
+// "Index: not checked yet" and its list "(Nothing Available)") and the "Check for Updates at Launch" cycler, and each
+// case gains that cycler's `rows` entry (its two steps write user.packs.checkUpdatesAtLaunch). Nothing else moved.
 
 import { test, expect } from "@retroplug/testing";
 import recorded from "./recorded-matrix.json";

@@ -23,6 +23,10 @@ import type { UserConfig } from "../../../src/userConfig";
 import { SRAM_AUTO_SAVES, RENDER_SAMPLE_RATES, RENDER_ON_EXISTS } from "../../../src/userConfig";
 import type { Notice } from "../../../src/packs/packSettings";
 import { packsSubmenu } from "./packsMenu";
+import { currentPackListing } from "../../app/packActions";
+import { snapshot as packIndexSnapshot } from "../../app/packIndex";
+import { packHostInfo } from "../../../src/packs/index/packHostInfo";
+import { indexPage } from "../../../src/packs/packIndexPage";
 import type { SplitMode } from "../../../src/render";
 import { defaultBindingMap, withActionDefaults, type BindingMap } from "../../../src/bindingMap";
 import { keyDisplayName } from "../../../src/keyCodes";
@@ -1227,6 +1231,8 @@ function settingsChildren(ctx: MenuContext): MenuItem[] {
       browse: (opts) => host.dialogs.browse(opts),
       notify: ctx.notify ?? ((n) => console.warn(`[packs] ${n.title}: ${n.body}`)),
       userConfig: ctx.stores.userConfig,
+      checkAtLaunch: ctx.userConfig.packs.checkUpdatesAtLaunch,
+      index: indexPage(packIndexSnapshot().s, currentPackListing(), packHostInfo()?.platform ?? "", Date.now()),
     }),
     cycler("set-sram", "SRAM Auto-Save", SRAM_AUTO_SAVES.map((m) => SRAM_AUTO_SAVE_LABELS[m] ?? m), sramIdx, (n) => userConfig.setSramAutoSave(SRAM_AUTO_SAVES[n])),
     { id: "set-defzoom", label: `Default Zoom: ${ctx.userConfig.defaultZoom}x`, kind: "cycler", keepOpen: true, onSelect: () => userConfig.setDefaultZoom(cycleInt(ctx.userConfig.defaultZoom, 1, 6, 1)), onCycle: (dir) => userConfig.setDefaultZoom(cycleInt(ctx.userConfig.defaultZoom, 1, 6, dir)) },

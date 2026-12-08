@@ -35,6 +35,8 @@ export interface IndexPage {
   readonly available: readonly AvailableRow[];
   readonly updates: ReadonlyMap<string, string>; // installed id -> newer version
   readonly busy: boolean; // checking or downloading
+  /** The download in flight, for the progress row of an installed pack being updated. */
+  readonly download?: DownloadState;
 }
 
 const MINUTE = 60_000;
@@ -100,5 +102,6 @@ export function indexPage(s: IndexState, listing: PackListing, platform: string,
     available,
     updates,
     busy: s.checking || s.download !== undefined,
+    ...(s.download !== undefined ? { download: s.download } : {}),
   };
 }
