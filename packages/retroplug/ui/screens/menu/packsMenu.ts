@@ -14,6 +14,7 @@ import {
 import { progressText, type IndexPage } from "../../../src/packs/packIndexPage";
 import type { UserConfigStore } from "../../../src/userConfigStore";
 import { currentPackListing, forgetPackListing, packActions, type PackActions } from "../../app/packActions";
+import type { PackOffer } from "../../app/offerState";
 import { packIndexActions, type PackIndexActions } from "../../app/packIndexActions";
 
 const OFF_ON = ["Off", "On"];
@@ -110,6 +111,8 @@ export interface PacksSubmenuDeps {
   readonly development: readonly string[];
   readonly browse: (opts: FileBrowserOpts) => Promise<string | null>;
   readonly notify: (notice: Notice) => void;
+  /** Raises the offer modal (Available's Install of a pack that needs others). */
+  readonly offerPacks?: (offer: PackOffer) => void;
   readonly userConfig: Pick<
     UserConfigStore,
     "addDevelopmentPack" | "removeDevelopmentPack" | "setCheckPackUpdatesAtLaunch"
@@ -127,7 +130,7 @@ export function packsSubmenu(deps: PacksSubmenuDeps): MenuItem {
   const page = packSettingsPage(currentPackListing(), deps.development);
   const act = {
     ...packActions({ browse: deps.browse, notify: deps.notify, userConfig: deps.userConfig }),
-    ...packIndexActions({ notify: deps.notify, userConfig: deps.userConfig }),
+    ...packIndexActions({ notify: deps.notify, offerPacks: deps.offerPacks, userConfig: deps.userConfig }),
   };
   const label = deps.index.updates.size > 0 ? "Packs (Updates)" : "Packs";
   return submenu(

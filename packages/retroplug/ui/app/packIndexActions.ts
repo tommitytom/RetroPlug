@@ -3,11 +3,16 @@
 // uses, so a refusal reads the same. A check's refusal shows on the state row only: Check Now is a quiet action.
 import { installNotice, type Notice } from "../../src/packs/packSettings";
 import type { UserConfigStore } from "../../src/userConfigStore";
+import { resolveContext } from "../../src/packs/resolve/context";
+import { decideAvailable } from "./availableInstall";
+import type { PackOffer } from "./offerState";
 import { forgetPackListing } from "./packActions";
-import { checkNow, install, loadCached, update } from "./packIndex";
+import { checkNow, heldOrCached, install, loadCached, update } from "./packIndex";
 
 export interface PackIndexActionHost {
   readonly notify: (notice: Notice) => void;
+  /** Raises the offer modal (a set longer than the asked pack is confirmed there). */
+  readonly offerPacks?: (offer: PackOffer) => void;
   readonly userConfig: Pick<UserConfigStore, "setCheckPackUpdatesAtLaunch">;
 }
 
@@ -23,6 +28,14 @@ export interface PackIndexActions {
 export function packIndexActions(host: PackIndexActionHost): PackIndexActions {
   return {
     async installAvailable(id) {
+      const index = await heldOrCached();
+      if (index !== undefined && host.offerPacks) {
+        const decision = decideAvailable(index, resolveContext(), id);
+        if (decision.kind === "offer") {
+          host.offerPacks(decision.offer);
+          return;
+        }
+      }
       const answer = await install(id);
       forgetPackListing();
       host.notify(installNotice(answer));

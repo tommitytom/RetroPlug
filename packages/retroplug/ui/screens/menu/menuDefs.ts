@@ -1305,6 +1305,7 @@ function settingsChildren(ctx: MenuContext): MenuItem[] {
       development: ctx.userConfig.packs.development,
       browse: (opts) => host.dialogs.browse(opts),
       notify: ctx.notify ?? ((n) => console.warn(`[packs] ${n.title}: ${n.body}`)),
+      offerPacks: ctx.offerPacks,
       userConfig: ctx.stores.userConfig,
       checkAtLaunch: ctx.userConfig.packs.checkUpdatesAtLaunch,
       index: indexPage(packIndexSnapshot().s, currentPackListing(), packHostInfo()?.platform ?? "", Date.now()),
