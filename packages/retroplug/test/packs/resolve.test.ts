@@ -86,10 +86,34 @@ test("installSet: refusals", () => {
     pack("cart", v("1.0.0", { platforms: ["fixture"] })),
   );
   const r = installSet(unfit, ctx(), "cart");
-  expect(r).toEqual({ refused: `cart needs a pack providing fixture, and the index has none` });
+  const why = installSet(unfit, ctx(), "console");
+  expect(r).toEqual(why);
+  const several = idx(
+    pack("console", v("1.0.0", { provides: ["fixture"], apiLevel: API_LEVEL + 1 })),
+    pack("console2", v("1.0.0", { provides: ["fixture"], apiLevel: API_LEVEL + 1 })),
+    pack("cart", v("1.0.0", { platforms: ["fixture"] })),
+  );
+  const a = installSet(several, ctx(), "console");
+  const b = installSet(several, ctx(), "console2");
+  expect(installSet(several, ctx(), "cart")).toEqual({
+    refused:
+      "cart needs a pack providing fixture, and none fits this RetroPlug (console: " +
+      ("refused" in a ? a.refused : "") + "; console2: " + ("refused" in b ? b.refused : "") + ")",
+  });
   const direct = installSet(unfit, ctx(), "console");
   expect("refused" in direct && direct.refused.startsWith("console ")).toBe(true);
   expect(installSet(base, ctx(), "nope")).toEqual({ refused: "the index has no pack named nope" });
+});
+
+test("installSet: an unknown opts.providers id is ignored", () => {
+  const i = idx(
+    pack("console", v("1.0.0", { provides: ["fixture"] })),
+    pack("console2", v("1.0.0", { provides: ["fixture"] })),
+    pack("cart", v("1.0.0", { platforms: ["fixture"] })),
+  );
+  expect(installSet(i, ctx(), "cart", undefined, { providers: { fixture: "zzz" } })).toEqual({
+    choice: { platform: "fixture", packs: ["console", "console2"] },
+  });
 });
 
 test("installSet: want picks a version", () => {

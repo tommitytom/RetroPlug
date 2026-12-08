@@ -73,6 +73,20 @@ function providersOf(index: PackIndex, ctx: ResolveContext, platform: string): s
   return out.sort();
 }
 
+/** Why no pack provides `platform`: the unfit ones (any version lists it) say why, else the index has none. */
+function noProvider(index: PackIndex, ctx: ResolveContext, packId: string, platform: string): string {
+  const unfit: { id: string; reason: string }[] = [];
+  for (const entry of [...index.packs].sort(byId)) {
+    if (!entry.versions.some((v) => v.provides.platforms.indexOf(platform) >= 0)) continue;
+    const fit = fitOf(entry, ctx);
+    unfit.push({ id: entry.id, reason: "refused" in fit ? fit.refused : `${entry.id} cannot be chosen` });
+  }
+  if (unfit.length === 0) return `${packId} needs a pack providing ${platform}, and the index has none`;
+  if (unfit.length === 1) return unfit[0].reason;
+  const list = unfit.map((u) => `${u.id}: ${u.reason}`).join("; ");
+  return `${packId} needs a pack providing ${platform}, and none fits this RetroPlug (${list})`;
+}
+
 export function installSet(
   index: PackIndex,
   ctx: ResolveContext,
@@ -110,7 +124,7 @@ export function installSet(
       if (provided.has(platform)) continue;
       const providers = providersOf(index, ctx, platform);
       if (providers.length === 0) {
-        stop = { refused: `${packId} needs a pack providing ${platform}, and the index has none` };
+        stop = { refused: noProvider(index, ctx, packId, platform) };
         break;
       }
       const picked = opts?.providers?.[platform];
