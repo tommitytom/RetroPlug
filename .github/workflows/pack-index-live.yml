@@ -48,7 +48,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       SDK_BRANCH: ${{ inputs.sdk_branch || 'feature/modularize' }}
-      MESEN_TAG: v0.1.0
+      MESEN_TAG: v0.1.1
     steps:
       - name: Install the CLI's run-time libraries (Linux)
         if: runner.os == 'Linux'
@@ -102,8 +102,12 @@ jobs:
           export RETROPLUG_USER_CONFIG_DIR="$home/config" RETROPLUG_NO_BUNDLED_PACKS=1
           "$cli" pack search mesen | tee "$home/search.txt"
           grep -qi mesen "$home/search.txt"
+          # The index's ROM rules name Mesen for a .nes before it is installed (part 5c); for-rom exits 0 with or
+          # without a match, so the grep is the proof.
+          "$cli" pack for-rom mesen/test/roms/bliptoaster.nes | tee "$home/for-rom.txt"
+          grep -q "mesen opens .* as nes" "$home/for-rom.txt"
           "$cli" pack install mesen | tee "$home/install.txt"
-          grep -q "mesen 0.1.0 installed" "$home/install.txt"
+          grep -q "mesen 0.1.1 installed" "$home/install.txt"
           "$cli" pack list | tee "$home/list.txt"
           grep -i mesen "$home/list.txt" | grep -qi loaded
 
