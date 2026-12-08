@@ -6,6 +6,7 @@ import type { IndexEntry, IndexVersion, PackIndex } from "../../src/packs/index/
 import type { MissingPack } from "../../src/packs/needs";
 import { memoryReader } from "../../src/packs/resolve/matchRom";
 import type { RomRule } from "../../src/packs/resolve/romRules";
+import { setLines } from "../../src/packs/resolve/setText";
 import { installSet, missingPackOffers, packsForRom, type ResolveContext } from "../../src/packs/resolve/resolve";
 
 interface Fields {
@@ -311,4 +312,24 @@ test("installSet: an explicit provider pick wins over a stale installed provider
   expect(refusal(installSet(i, have, "cart"))).toBe(
     "cart needs fixture, which console 2.0.0 provides; update console first (retroplug-cli pack update console)",
   );
+});
+
+test("setLines: members padded, a refusal, a choice", () => {
+  const m = (id: string, version: string, license: string): ReturnType<typeof member> => ({
+    ...member(id),
+    version,
+    license,
+    source: `https://example.test/${id}`,
+  });
+  expect(setLines({ members: [m("console", "1.0.0", "MIT"), m("cart", "10.2.0", "GPL-3.0")] })).toEqual([
+    "console 1.0.0  MIT      https://example.test/console",
+    "cart 10.2.0    GPL-3.0  https://example.test/cart",
+  ]);
+  expect(setLines({ refused: "no" })).toEqual(["cannot install: no"]);
+  expect(setLines({ choice: { platform: "fixture", packs: ["a", "b", "c"] } })).toEqual([
+    "fixture is provided by a, b and c; install one of them first: retroplug-cli pack install a",
+  ]);
+  expect(setLines({ choice: { platform: "fixture", packs: ["a", "b"] } })).toEqual([
+    "fixture is provided by a and b; install one of them first: retroplug-cli pack install a",
+  ]);
 });
