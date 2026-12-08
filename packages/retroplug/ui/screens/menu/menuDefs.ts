@@ -88,6 +88,11 @@ export interface MenuContext {
    *  the project. Omitted (Load Project… / a file drop) leaves whatever song the project's sav carries. */
   loadProject: (path: string, song?: string) => void;
   loadRomAsProject: (romPath: string, explicitSav?: string) => void;
+  /** Offer the pack that would open `path`, a ROM no installed pack opens, and run `retry` once it is installed and
+   *  loaded (useProjectModals). A menu test's context leaves it out, and a failed pick is then silent, as it was. */
+  offerRom?: (path: string, retry: () => void, from: "pick" | "drop") => void;
+  /** Run `proceed` after offering to save system `id`'s working song, when that is unsaved. */
+  guardSongReplace?: (id: number, proceed: () => void) => void;
   /** Quit the standalone (unsaved-changes guarded). No-op in a DAW (the host owns the window). */
   requestExit: () => void;
   /** Show a notice (Settings > Packs' answers). App raises it as a project modal; a menu test's context leaves it out,
@@ -220,8 +225,59 @@ function runLoad(ctx: MenuContext): void {
   void ctx.stores.fileSelection.resolveLoad().then((r) => {
     if (r.kind === "project") ctx.loadProject(r.path);
     else if (r.kind === "rom") ctx.loadRomAsProject(r.romPath, r.explicitSav);
-    // cancelled / error: nothing to apply (a bad pair target silently no-ops, as before).
+    // A file nothing opens offers the pack that would (and loads then); any other error is a bad pair target and
+    // silently no-ops, as before. Cancelled has nothing to apply.
+    else if (r.kind === "error") ctx.offerRom?.(r.path, () => ctx.loadRomAsProject(r.path), "pick");
   });
+}
+
+// The three instance picks. A pick that fails on a ROM nothing opens offers the pack that would, and repeats itself once
+// that pack is loaded. The system a retry acts on is read at retry time: a live pack load can rebuild systems under new
+// ids, and a system that is gone then ends the retry.
+async function browseAdd(ctx: MenuContext, parent: number): Promise<void> {
+  const r = await ctx.stores.fileSelection.browseAdd(parent);
+  if (r.kind !== "error") return;
+  const systems = ctx.stores.project.systems;
+  ctx.offerRom?.(
+    r.path,
+    () => {
+      const id = systems.addSystem(r.path);
+      const from = systems.currentId(parent);
+      if (id !== null && from !== null) systems.inheritLinkGroup(id, from);
+    },
+    "pick",
+  );
+}
+
+async function browseReplace(ctx: MenuContext, target: number): Promise<void> {
+  const r = await ctx.stores.fileSelection.browseReplace(target);
+  if (r.kind !== "error") return;
+  const systems = ctx.stores.project.systems;
+  ctx.offerRom?.(
+    r.path,
+    () => {
+      const id = systems.currentId(target);
+      if (id === null) return;
+      const run = (): void => void systems.replaceSystem(systems.currentId(id) ?? id, r.path);
+      if (ctx.guardSongReplace) ctx.guardSongReplace(id, run);
+      else run();
+    },
+    "pick",
+  );
+}
+
+async function browseSwap(ctx: MenuContext, target: number): Promise<void> {
+  const r = await ctx.stores.fileSelection.browseSwap(target);
+  if (r.kind !== "error") return;
+  const systems = ctx.stores.project.systems;
+  ctx.offerRom?.(
+    r.path,
+    () => {
+      const id = systems.currentId(target);
+      if (id !== null) systems.swapRom(id, r.path);
+    },
+    "pick",
+  );
 }
 
 // --- child builders -----------------------------------------------------------------------------------
@@ -362,7 +418,7 @@ function systemChildren(ctx: MenuContext, sys: SystemView): MenuItem[] {
   // Swap the ROM in place but keep the running battery SRAM (e.g. an LSDj version bump that keeps the song).
   // ROM-only browser; distinct from "Replace Instance", which cold-boots a fresh sav. Sits just above the
   // New/Load SRAM rows.
-  items.push(action("sys-swaprom", "Swap ROM (Preserve SRAM)...", () => void ctx.stores.fileSelection.browseSwap(sys.id)));
+  items.push(action("sys-swaprom", "Swap ROM (Preserve SRAM)...", () => void browseSwap(ctx, sys.id)));
   if (sys.romPath && !noSave)
     items.push(
       songGuardedAction(ctx, sys, "sys-newsram", "New SRAM...", () =>
@@ -1383,7 +1439,7 @@ export function buildInstanceMenu(ctx: MenuContext): MenuTree {
       // nothing.
       ...menuPlacement("instance.clock", hostOf(ctx), sys, buildContext(ctx)),
       separator("inst-sep1"),
-      action("inst-add", "Add Instance", () => void ctx.stores.fileSelection.browseAdd(sys.id)),
+      action("inst-add", "Add Instance", () => void browseAdd(ctx, sys.id)),
       action("inst-dup", "Duplicate Instance", () => {
         const id = systems.duplicateSystem(sys.id);
         if (id != null) systems.inheritLinkGroup(id, sys.id);
@@ -1391,7 +1447,7 @@ export function buildInstanceMenu(ctx: MenuContext): MenuTree {
       // Replace / Remove only make sense with a peer instance: hidden for a lone instance.
       ...(multi
         ? [
-            songGuardedAction(ctx, sys, "inst-replace", "Replace Instance", () => void ctx.stores.fileSelection.browseReplace(sys.id)),
+            songGuardedAction(ctx, sys, "inst-replace", "Replace Instance", () => void browseReplace(ctx, sys.id)),
             songGuardedAction(ctx, sys, "inst-remove", "Remove Instance", () => systems.removeSystem(sys.id)),
           ]
         : []),

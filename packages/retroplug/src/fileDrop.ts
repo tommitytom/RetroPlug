@@ -51,7 +51,9 @@ export type DropAction =
   | { type: "loadSram"; id: number; sav: string }
   | { type: "patchSongs"; id: number; paths: string[] }
   | { type: "pairSav"; sav: string }
-  | { type: "ignore"; reason: string };
+  /** `paths` is what a drop that nothing classified held: the files that exist with bytes, which a pack might yet open
+   *  (the pack offer reads them). Absent for every other reason, and for a missing or empty file. */
+  | { type: "ignore"; reason: string; paths?: string[] };
 
 export interface DropContext {
   /** Live instance count (0 = start screen, 1 = single, >1 = multi). */
@@ -119,5 +121,6 @@ export function resolveDropAction(backend: HostBackend, ctx: DropContext, paths:
     return sibling ? { type: "loadRom", romPath: sibling, explicitSav: sav } : { type: "pairSav", sav };
   }
 
-  return { type: "ignore", reason: "unsupported file" };
+  const unclassified = files.filter((p) => (backend.readFilePrefix(p, 1)?.length ?? 0) >= 1);
+  return { type: "ignore", reason: "unsupported file", ...(unclassified.length > 0 ? { paths: unclassified } : {}) };
 }

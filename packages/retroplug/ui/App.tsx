@@ -7,7 +7,7 @@
 // start menu (empty project) is always open. When the grid shows without a menu, the keypad is pointed at
 // the sink group so arrow keys don't leak into the clickable tiles.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { setKeyboardGroup } from "lvgljs";
 
 import type { SystemInfo } from "@retroplug/core/host";
@@ -284,9 +284,14 @@ export function App() {
   // cold-boot replaces the tile under the cursor (falling back to the focused tile), or loads a bare .sav
   // into that tile. The native editor pushes the OS drop onto the "file-drop" channel (newline-joined
   // paths + window-space x/y); inert in the headless harness, which never emits it.
+  // The latest handler, so a drop repeated once its pack is installed reads the systems as they are then.
+  const dropRef = useRef<(paths: string[], x: number, y: number, offer: boolean) => void>(() => {});
   useNativeEvent("file-drop", (joined, x, y) => {
     const paths = String(joined ?? "").split("\n").filter((p) => p.length > 0);
     if (paths.length === 0) return;
+    dropRef.current(paths, x, y, true);
+  });
+  dropRef.current = (paths, x, y, offer) => {
     const idx = hitTestTile(x, y, systems.length, settings.layout as SystemLayout, settings.zoom, userConfig.defaultZoom, windowSize);
     const targetId = idx != null ? systems[idx].id : stores.project.systems.focused();
     const target = systems.find((s) => s.id === targetId);
@@ -328,10 +333,15 @@ export function App() {
           if (rom) modals.loadRomAsProject(rom, action.sav);
         });
         break;
-      case "ignore":
+      // A file no installed pack opens: when the index has a pack that would, offer it, and run this drop again once
+      // it is loaded. A file the index does not match stays ignored.
+      case "ignore": {
+        const path = action.paths?.[0];
+        if (offer && path !== undefined) modals.offerRom(path, () => dropRef.current(paths, x, y, false), "drop");
         break;
+      }
     }
-  });
+  };
 
   // Game input: route keyboard/gamepad to the focused instance's joypad only while in play (a tile showing,
   // no menu/overlay) — otherwise arrows/Enter belong to menu navigation.
@@ -360,6 +370,8 @@ export function App() {
     notify: modals.notify,
     loadProject: modals.loadProject,
     loadRomAsProject: modals.loadRomAsProject,
+    offerRom: modals.offerRom,
+    guardSongReplace: modals.guardSongReplace,
     requestExit,
     beginSongImport: beginImport,
   };

@@ -1,7 +1,7 @@
 // A signed pack index over the staged tsfix archives, served on loopback, for the Settings > Packs tests that fetch
 // one. Every wait on real work goes through settle() (a bare await can run the runner's loop budget out); the
 // archives are read with the synchronous real backend.
-import { ui, settle } from "ui-harness";
+import { ui, settle, navTo, Key } from "ui-harness";
 import { createRealBackend } from "../src/realBackend";
 import { signedIndex, indexOf, serveFiles, type FileServer, type ServedFile } from "../test/packs/indexFixture";
 
@@ -93,4 +93,23 @@ export async function pumpUntil(done: () => boolean, what: string, ms = 20000): 
     await Promise.resolve();
   }
   if (!done()) throw new Error(`timed out waiting for ${what}`);
+}
+
+/** Settings > Packs > Available > Check Now on the start menu, then back out to its top: the app holds the index, as it
+ *  would after a user looked. (The app and the test bundle each keep their own pack index, so the check runs in the app.) */
+export async function checkIndexInApp(): Promise<void> {
+  const open = (row: string): void => {
+    if (!navTo(row)) throw new Error(`no row ${row}`);
+    ui.tapKey(Key.Enter);
+    ui.pump(8);
+  };
+  open("Settings");
+  open("Packs");
+  open("Available");
+  open("Check Now");
+  await pumpUntil(() => ui.findByText("Index: checked less than a minute ago") != null, "the index check");
+  for (let i = 0; i < 3; i++) {
+    ui.tapKey(Key.Esc);
+    ui.pump(8);
+  }
 }

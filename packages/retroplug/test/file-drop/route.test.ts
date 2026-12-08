@@ -117,7 +117,26 @@ test("a project file wins over a co-dropped ROM", () => {
 test("an unsupported file → ignore", () => {
   const be = new MockBackend("/cfg");
   be.seed("/x/notes.txt", "hello");
-  expect(resolveDropAction(be, ctx({ count: 0 }), ["/x/notes.txt"])).toEqual({ type: "ignore", reason: "unsupported file" });
+  expect(resolveDropAction(be, ctx({ count: 0 }), ["/x/notes.txt"])).toEqual({
+    type: "ignore",
+    reason: "unsupported file",
+    paths: ["/x/notes.txt"],
+  });
+});
+
+test("an unsupported file that is missing or empty carries no paths", () => {
+  const be = new MockBackend("/cfg");
+  be.seed("/x/empty.bin", "");
+  expect(resolveDropAction(be, ctx({ count: 0 }), ["/x/empty.bin", "/x/none.bin"])).toEqual({
+    type: "ignore",
+    reason: "unsupported file",
+  });
+  be.seed("/x/some.bin", "data");
+  expect(resolveDropAction(be, ctx({ count: 0 }), ["/x/empty.bin", "/x/some.bin"])).toEqual({
+    type: "ignore",
+    reason: "unsupported file",
+    paths: ["/x/some.bin"],
+  });
 });
 
 test("no paths → ignore", () => {
