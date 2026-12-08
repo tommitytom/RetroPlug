@@ -23,7 +23,7 @@ import type { UserConfig } from "../../../src/userConfig";
 import { SRAM_AUTO_SAVES, RENDER_SAMPLE_RATES, RENDER_ON_EXISTS } from "../../../src/userConfig";
 import type { Notice } from "../../../src/packs/packSettings";
 import { packsSubmenu } from "./packsMenu";
-import type { PackHint } from "../../app/packHints";
+import { suggestionLabel, type PackHint } from "../../app/packHints";
 import type { PackOffer } from "../../app/offerState";
 import { memberRows } from "../../../src/packs/resolve/offerText";
 import { plain } from "../../../src/packs/index/text";
@@ -1419,15 +1419,16 @@ function placeholderMenu(ctx: MenuContext, sys: SystemView): MenuTree {
   return { title: rom ? `${base} - ${rom}` : base, items };
 }
 
-/** The Suggested Pack rows of a system's menu: one per cart pack the held index has for its ROM, unless the user dismissed
- *  the ROM. The row is a submenu of the set's members, Install... (the offer modal with that set) and Don't Suggest. */
+/** The Suggested Pack rows of a system's menu: one per cart pack the held index has for its ROM, unless the user
+ *  dismissed the ROM, behind a separator. The row is a submenu of the set's members, Install... (the offer modal with
+ *  that set) and Don't Suggest. */
 function suggestedPackRows(ctx: MenuContext, sys: SystemView): MenuItem[] {
   if (sys.placeholder || sys.embedded || sys.romPath === "") return [];
   const hint = ctx.packHints?.(sys.romPath);
   if (!hint || ctx.userConfig.packs.dismissedHints.includes(hint.sha)) return [];
   const file = basename(sys.romPath);
-  return hint.suggestions.map((s) =>
-    submenu(`inst-suggest-${s.id}`, `Suggested Pack: ${plain(s.name)}`, [
+  const rows = hint.suggestions.map((s) =>
+    submenu(`inst-suggest-${s.id}`, suggestionLabel(s), [
       ...s.members.flatMap((m, i) => memberRows(m).map((t, j) => infoRow(`inst-suggest-${s.id}-m${i}-${j}`, t))),
       action(`inst-suggest-${s.id}-install`, "Install...", () =>
         ctx.offerPacks?.({
@@ -1437,9 +1438,12 @@ function suggestedPackRows(ctx: MenuContext, sys: SystemView): MenuItem[] {
           providers: {},
         }),
       ),
-      action(`inst-suggest-${s.id}-dismiss`, "Don't Suggest for This ROM", () => void ctx.stores.userConfig.dismissPackHint(hint.sha)),
+      action(`inst-suggest-${s.id}-dismiss`, "Don't Suggest for This ROM", () => {
+        ctx.stores.userConfig.dismissPackHint(hint.sha);
+      }),
     ]),
   );
+  return rows.length > 0 ? [separator("inst-sep-suggest"), ...rows] : [];
 }
 
 export function buildInstanceMenu(ctx: MenuContext): MenuTree {
@@ -1496,10 +1500,10 @@ export function buildInstanceMenu(ctx: MenuContext): MenuTree {
       // The instance footer: what a console contributes after Remove Instance and before Exit (the Game Boy's Link
       // Group, a peer-only row), so a console's own rows sit with the instance's rather than in its System submenu.
       ...menuPlacement("instance.footer", hostOf(ctx), sys, buildContext(ctx)),
+      ...suggestedPackRows(ctx, sys),
       ...(isStandalone() ? [separator("inst-sep-exit"), action("inst-exit", "Exit RetroPlug", () => ctx.requestExit())] : []),
       // Deferred: About panel.
   ];
-  items.push(...suggestedPackRows(ctx, sys));
   // A duplicate id here would replace the row a user can see (the menu is keyed by id), and a hand-edited asset
   // override can produce one: the first row is kept, the later ones are reported, and the menu still renders.
   // A role the graph cannot place, its pack missing or refused, is marked at the top of the menu in the warning style

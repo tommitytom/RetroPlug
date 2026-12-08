@@ -328,7 +328,9 @@ test("packs.checkUpdatesAtLaunch reads true only for true; a missing or non-bool
 
 test("configFileShape writes packs.checkUpdatesAtLaunch only when on, development only when non-empty", () => {
   const packsOf = (development: string[], checkUpdatesAtLaunch: boolean) =>
-    JSON.parse(serialized({ ...DEFAULT_USER_CONFIG, packs: { development, checkUpdatesAtLaunch, dismissedHints: [] } })).packs;
+    JSON.parse(
+      serialized({ ...DEFAULT_USER_CONFIG, packs: { development, checkUpdatesAtLaunch, dismissedHints: [] } }),
+    ).packs;
   expect(packsOf([], false)).toBe(undefined);
   expect(packsOf([], true)).toEqual({ checkUpdatesAtLaunch: true });
   expect(packsOf(["/a"], false)).toEqual({ development: ["/a"] });
@@ -397,10 +399,22 @@ test("packs.dismissedHints reads lowercase hex only, de-duplicated, the newest 2
   expect(read(many)).toEqual(many.slice(-256));
 });
 
-test("configFileShape writes packs.dismissedHints only when non-empty; a file without it round-trips byte for byte", () => {
-  const withHints = serialized({ ...DEFAULT_USER_CONFIG, packs: { ...DEFAULT_USER_CONFIG.packs, dismissedHints: [H(7)] } });
+test("configFileShape writes packs.dismissedHints only when non-empty", () => {
+  const withHints = serialized({
+    ...DEFAULT_USER_CONFIG,
+    packs: { ...DEFAULT_USER_CONFIG.packs, dismissedHints: [H(7)] },
+  });
   expect(JSON.parse(withHints).packs).toEqual({ dismissedHints: [H(7)] });
   expect(serialized(DEFAULT_USER_CONFIG).includes("dismissedHints")).toBe(false);
+});
+
+test("a config.json with a packs block and no dismissedHints round-trips byte for byte", () => {
+  const text = serialized({
+    ...DEFAULT_USER_CONFIG,
+    packs: { development: ["/work/p/1.0.0"], checkUpdatesAtLaunch: true, dismissedHints: [] },
+  });
+  expect(JSON.parse(text).packs).toEqual({ development: ["/work/p/1.0.0"], checkUpdatesAtLaunch: true });
+  expect(serialized(parseUserConfig(text)!)).toBe(text);
 });
 
 test("dismissPackHint persists, moves a repeat to the end, keeps 256, and ignores a non-hash", () => {

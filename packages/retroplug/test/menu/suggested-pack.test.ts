@@ -1,5 +1,5 @@
-// The Suggested Pack row of a system's menu (docs/downloadable-packs-part5b-plan.md, Task 7): one per cart pack the held
-// index has for the system's ROM, none when the ROM's hash is dismissed, and its three children.
+// The Suggested Pack row of a system's menu (docs/downloadable-packs-part5b-plan.md, Task 7): one per cart pack the
+// held index has for the system's ROM, none when the ROM's hash is dismissed, and its children.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores } from "../../src/appStores";
@@ -10,7 +10,13 @@ import type { MenuItem } from "@retroplug/ui/menu";
 import { lsdjRom } from "../systems/fixtures";
 
 const SHA = "ab".repeat(32);
-const member = (id: string, version: string) => ({ id, name: id, version, license: "MIT", source: "https://x.test/" + id });
+const member = (id: string, version: string) => ({
+  id,
+  name: id,
+  version,
+  license: "MIT",
+  source: "https://x.test/" + id,
+});
 
 function setup(hint: (path: string) => PackHint | undefined) {
   const be = new MockBackend("/cfg");
@@ -48,9 +54,12 @@ const hint: PackHint = {
   ],
 };
 
-test("the row is after the system's other rows, with the members, Install... and Don't Suggest", () => {
+const native = (): Record<string, unknown> => globalThis as Record<string, unknown>;
+
+test("plugin order: a separator, then the row, last; its children are the set and two actions", () => {
   const { build } = setup((p) => (p === "/roms/cool.gb" ? hint : undefined));
   const items = build();
+  expect(items.at(-2)!.id).toBe("inst-sep-suggest");
   const row = items[items.length - 1];
   expect(row.id).toBe("inst-suggest-cart");
   expect(row.label).toBe("Suggested Pack: Cart Pack");
@@ -60,6 +69,19 @@ test("the row is after the system's other rows, with the members, Install... and
     "cart 2.0.0", "License: MIT", "Source: https://x.test/cart",
     "Install...", "Don't Suggest for This ROM",
   ]);
+});
+
+test("standalone order: the separator and the row sit directly before the exit separator", () => {
+  const g = native();
+  const was = g.__rp_isStandalone;
+  g.__rp_isStandalone = true;
+  try {
+    const ids = setup(() => hint).build().map((i) => i.id);
+    expect(ids.slice(-4)).toEqual(["inst-sep-suggest", "inst-suggest-cart", "inst-sep-exit", "inst-exit"]);
+  } finally {
+    if (was === undefined) delete g.__rp_isStandalone;
+    else g.__rp_isStandalone = was;
+  }
 });
 
 test("Install... offers that set as one choice, with nothing to run after", () => {
@@ -81,5 +103,6 @@ test("Don't Suggest for This ROM keeps the hash, and the row is gone", () => {
 });
 
 test("no hint, no packHints seam: no row", () => {
-  expect(setup(() => undefined).build().some((i) => i.id.startsWith("inst-suggest-"))).toBe(false);
+  const ids = setup(() => undefined).build().map((i) => i.id);
+  expect(ids.some((id) => id.startsWith("inst-suggest-") || id === "inst-sep-suggest")).toBe(false);
 });

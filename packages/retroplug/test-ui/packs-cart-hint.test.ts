@@ -1,6 +1,7 @@
 // A ROM a cart pack matches gets a Suggested Pack row in its system's menu (docs/downloadable-packs-part5b-plan.md,
 // Task 7). The runner puts consolefix on RETROPLUG_PACK_PATH and stages cart.rpfix and cart2.rpfix (run-ui-tests.mjs,
-// PACK_FILES); the app holds the index only once Check Now ran in it, as a user's would.
+// PACK_FILES); the app holds the index only once Settings > Packs > Available > Check Now ran in it (the app and the
+// test bundle keep separate pack indexes).
 import { test, expect, ui, navTo, Key, settle } from "ui-harness";
 import { createRealBackend } from "../src/realBackend";
 import { serveIndex, pumpUntil, checkIndexInApp } from "./_packIndexFixture";

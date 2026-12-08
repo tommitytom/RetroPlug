@@ -82,7 +82,8 @@ test("a ROM with no cart match (a console match alone, none at all) is never has
 });
 
 test("no held index gives no hints; an unreadable file is skipped, the rest still answered", async () => {
-  expect((await computeHints(["a.rpfix"], fakeDeps({ "a.rpfix": rom("CARTFIX ") }, null).deps, new Map())).size).toBe(0);
+  const none = fakeDeps({ "a.rpfix": rom("CARTFIX ") }, null).deps;
+  expect((await computeHints(["a.rpfix"], none, new Map())).size).toBe(0);
   const { deps } = fakeDeps({ "a.rpfix": rom("CARTFIX ") });
   const broken: HintDeps = {
     ...deps,
@@ -132,6 +133,67 @@ test("the store coalesces asks, publishes a changed answer once and holds it for
     expect(digests.length).toBe(1);
     syncHints(["a.rpfix"]); // the same answer moves nothing
     for (let i = 0; i < 200; i++) await Promise.resolve();
+    expect(hintsRevision()).toBe(before + 1);
+  } finally {
+    resetPackHintsForTest();
+  }
+});
+
+test("every reader opened is closed, matched or not", async () => {
+  const files = { "a.rpfix": rom("CARTFIX "), "tone.rpfix": rom("TONE    ") };
+  const { deps } = fakeDeps(files);
+  let open = 0;
+  const counting: HintDeps = {
+    ...deps,
+    reader: (path) => {
+      open++;
+      const r = deps.reader(path);
+      return { read: r.read, close: async () => void open-- };
+    },
+  };
+  await computeHints(["a.rpfix", "tone.rpfix"], counting, new Map());
+  expect(open).toBe(0);
+});
+
+test("the store publishes when a suggestion's members change under the same pack id and version", async () => {
+  const files = { "a.rpfix": rom("CARTFIX ") };
+  let held = index;
+  const { deps } = fakeDeps(files);
+  resetPackHintsForTest({ ...deps, index: () => held });
+  try {
+    syncHints(["a.rpfix"]);
+    for (let i = 0; i < 200 && hintFor("a.rpfix") === undefined; i++) await Promise.resolve();
+    const before = hintsRevision();
+    expect(hintFor("a.rpfix")!.suggestions[0].members.map((m) => m.id)).toEqual(["console", "cart"]);
+    // The console provider gains a newer version: the cart keeps its id and version, its set's members move.
+    held = {
+      ...index,
+      packs: [
+        index.packs[0],
+        pack("console", "Console Pack", v("1.0.0", { provides: ["fixture"] }), v("2.0.0", { provides: ["fixture"] })),
+      ],
+    };
+    syncHints(["a.rpfix"]);
+    for (let i = 0; i < 200 && hintsRevision() === before; i++) await Promise.resolve();
+    expect(hintsRevision()).toBe(before + 1);
+    expect(hintFor("a.rpfix")!.suggestions[0].members.map((m) => m.version)).toEqual(["2.0.0", "1.0.0"]);
+  } finally {
+    resetPackHintsForTest();
+  }
+});
+
+test("an answer for paths that are no longer wanted is not published; the hints follow the latest", async () => {
+  const files = { "a.rpfix": rom("CARTFIX "), "b.rpfix": rom("CARTFIX2") };
+  const { deps } = fakeDeps(files);
+  resetPackHintsForTest(deps);
+  try {
+    const before = hintsRevision();
+    syncHints(["a.rpfix"]);
+    syncHints(["b.rpfix"]); // asked while the first compute is running
+    for (let i = 0; i < 300 && hintFor("b.rpfix") === undefined; i++) await Promise.resolve();
+    for (let i = 0; i < 100; i++) await Promise.resolve();
+    expect(hintFor("a.rpfix")).toBe(undefined);
+    expect(hintFor("b.rpfix")?.suggestions[0].id).toBe("cart");
     expect(hintsRevision()).toBe(before + 1);
   } finally {
     resetPackHintsForTest();

@@ -264,7 +264,8 @@ export class UserConfigStore {
   }
 
   /** The user dismissed the Suggested Pack row for the ROM with this SHA-256 (lowercase hex): it joins the end of the
-   *  list (an earlier place is moved), and only the newest 256 are kept. A hash that is not 64 hex digits is ignored. */
+   *  list (an earlier place is moved), and only the newest 256 are kept. A hash that is not 64 hex digits is
+   *  ignored. */
   dismissPackHint(sha: string): boolean {
     const hash = sha.toLowerCase();
     if (!/^[0-9a-f]{64}$/.test(hash)) return false;

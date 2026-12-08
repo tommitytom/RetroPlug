@@ -37,8 +37,8 @@ export interface HintDeps {
   readonly context: () => ResolveContext;
   readonly reader: (path: string) => RomReader & { close(): Promise<void> };
   readonly sizeOf: (path: string) => Promise<number>;
-  /** The SHA-256 of the file's bytes, lowercase hex. */
-  readonly digest: (path: string) => Promise<string>;
+  /** The SHA-256 of the file's bytes (`size` of them), lowercase hex. */
+  readonly digest: (path: string, size: number) => Promise<string>;
 }
 
 /** A path's hash with the size it had: the key of the hash cache. */
@@ -69,7 +69,7 @@ export async function computeHints(
       const size = await deps.sizeOf(path);
       let held = cache.get(path);
       if (!held || held.size !== size) {
-        held = { size, sha: (await deps.digest(path)).toLowerCase() };
+        held = { size, sha: (await deps.digest(path, size)).toLowerCase() };
         cache.set(path, held);
       }
       out.set(path, { path, sha: held.sha, suggestions });
@@ -96,16 +96,15 @@ const appDeps: HintDeps = {
   context: resolveContext,
   reader: fileRangeReader,
   sizeOf: async (path) => (await tjs.stat(path)).size,
-  digest: async (path) => {
-    const bytes = await readAll(path);
+  digest: async (path, size) => {
+    const bytes = await readAll(path, size);
     return hex(await crypto.subtle.digest("SHA-256", bytes));
   },
 };
 
-async function readAll(path: string): Promise<Uint8Array> {
+async function readAll(path: string, size: number): Promise<Uint8Array> {
   const reader = fileRangeReader(path);
   try {
-    const size = (await tjs.stat(path)).size;
     return await reader.read(0, size);
   } finally {
     await reader.close();
@@ -118,7 +117,7 @@ let revision = 0;
 const listeners = new Set<() => void>();
 const cache: HashCache = new Map();
 let running = false;
-let wanted: { readonly paths: readonly string[]; readonly key: string } | undefined;
+let wanted: readonly string[] | undefined;
 let shown = "";
 
 /** The suggestions held for a ROM path, if any. */
@@ -136,21 +135,22 @@ export function subscribeHints(fn: () => void): () => void {
   return () => void listeners.delete(fn);
 }
 
-const keyOf = (m: ReadonlyMap<string, PackHint>): string =>
-  JSON.stringify([...m.values()].map((h) => [h.path, h.sha, h.suggestions.map((s) => [s.id, s.version])]));
+const keyOf = (m: ReadonlyMap<string, PackHint>): string => JSON.stringify([...m.values()]);
 
 /** Compute the hints for `paths` against the index held now. Asks while one is computing are coalesced: the latest
  *  paths are computed once the running one ends. Publishes only when the answer changed. */
 export function syncHints(paths: readonly string[]): void {
-  wanted = { paths: [...paths], key: "" };
+  wanted = [...paths];
   if (running) return;
   running = true;
   void (async () => {
     try {
       while (wanted) {
-        const { paths: want } = wanted;
+        const want = wanted;
         wanted = undefined;
         const next = await computeHints(want, deps, cache);
+        // Newer paths were asked while this ran: its answer is for paths no longer wanted.
+        if (wanted !== undefined) continue;
         const key = keyOf(next);
         if (key !== shown) {
           shown = key;
