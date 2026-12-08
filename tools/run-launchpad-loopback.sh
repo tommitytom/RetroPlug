@@ -20,6 +20,7 @@ command -v aconnect >/dev/null || { echo "SKIP: aconnect not available (no ALSA 
 log=$(mktemp)
 # The probe is a host: its launch packs are an empty scratch folder, never the user's.
 export RETROPLUG_PACKS_DIR="$log.packs" RETROPLUG_PACKS_CACHE_DIR="$log.packs-cache"; unset RETROPLUG_PACK_PATH
+export RETROPLUG_PACK_INDEX="$log.no-index/index.json"
 "$CLI" launchpad-probe --loopback >"$log" 2>&1 &
 cli=$!
 trap 'kill $cli 2>/dev/null || true; rm -rf "$log" "$log.packs" "$log.packs-cache"' EXIT

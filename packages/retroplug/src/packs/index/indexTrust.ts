@@ -3,7 +3,7 @@
 import { parseVerifiedIndex, type ParseOptions, type ParseResult } from "./indexFormat";
 
 export const NO_KEY_REFUSAL =
-  "this RetroPlug trusts no index key yet (set RETROPLUG_PACK_INDEX_KEY to use a test index)";
+  "this RetroPlug trusts no index key (set RETROPLUG_PACK_INDEX_KEY to use a test index)";
 const BAD_KEY = "a trusted index key is not an Ed25519 public key";
 export const DOES_NOT_VERIFY = "the index's signature does not verify";
 

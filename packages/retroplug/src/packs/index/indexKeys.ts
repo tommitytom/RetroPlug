@@ -1,6 +1,10 @@
 // The index keys this RetroPlug trusts (docs/downloadable-packs-part4-design.md section 2): base64 of each 32-byte raw
-// Ed25519 public key. A list, so a new key can ship before the old one is retired. Empty until part 4c makes the key.
-export const PACK_INDEX_KEYS: readonly string[] = [];
+// Ed25519 public key. A list, so a new key can ship before the old one is retired.
+//
+// The first key is the one for tommitytom/retroplug-packs: its private half is that repo's github-pages environment
+// secret INDEX_SIGNING_KEY. Rotation: ship the new key in this list first, switch the repo's secret once that release
+// is out, and retire the old key only after the releases that carry only it are no longer supported.
+export const PACK_INDEX_KEYS: readonly string[] = ["wt3Ue4B5OzYwtbhzrrh6Zz+KJR6G4HLb/VK1fyYBlD8="];
 
 declare const tjs: { env: Record<string, string | undefined> } | undefined;
 

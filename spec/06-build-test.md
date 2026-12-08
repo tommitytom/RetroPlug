@@ -294,9 +294,10 @@ load, offline, install, update, the one-download rule, the launch check's once-p
 `packs-available` (Check Now, the per-pack submenus, Install, the reasons), `packs-update` (Update to x.y.z on an
 installed row) and `packs-launch-check` (the setting on in config.json, one check after the first mount, no
 install). The three `packs-*` cases get their archives and index from the runner's `PACK_FILES`; `packs-launch-check`
-sets `checkUpdatesAtLaunch` there, which writes config.json before the host starts, and points `RETROPLUG_PACK_INDEX`
-at an unreachable loopback port. The runner strips `RETROPLUG_PACK_INDEX` and `RETROPLUG_PACK_INDEX_KEY` from the
-inherited environment, so no case meets the user's index. **In a UI case, every await on real work goes through
+sets `checkUpdatesAtLaunch` there, which writes config.json before the host starts. Every runner strips
+`RETROPLUG_PACK_INDEX` and `RETROPLUG_PACK_INDEX_KEY` from the inherited environment and sets `RETROPLUG_PACK_INDEX`
+to a missing file under its scratch folder (a case that wants an index sets its own), so no case meets the user's
+index or the published one; `test/packs/fetch-index` asserts the default is in force. **In a UI case, every await on real work goes through
 `settle()`** ([`uiHarness.ts`](../packages/retroplug/test-ui/uiHarness.ts)), never a bare `await`: it pumps the host
 while the promise is pending, where a bare await spends the file's 20000 loop turns and can crash the teardown. The
 `[teardown]` case in `retroplug-classid-test` (`RuntimeTeardown.test.cpp`) frees a `TjsHostRuntime` with file reads,

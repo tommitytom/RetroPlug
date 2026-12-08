@@ -88,6 +88,7 @@ function Enter-ReaperEnv {
     # The plugin loads packs at launch and reads config.json's packs.development from the user config folder: keep it
     # off the user's installed packs, development folders and saved Development packs list.
     $env:RETROPLUG_PACKS_DIR = Join-Path $cfg 'packs'
+    $env:RETROPLUG_PACK_INDEX = Join-Path $cfg 'no-index\index.json'
     $env:RETROPLUG_PACKS_CACHE_DIR = Join-Path $cfg 'packs-cache'
     $env:RETROPLUG_USER_CONFIG_DIR = Join-Path $cfg 'config'
     Remove-Item Env:RETROPLUG_PACK_PATH -ErrorAction SilentlyContinue

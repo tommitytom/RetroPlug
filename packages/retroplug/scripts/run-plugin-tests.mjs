@@ -39,6 +39,7 @@ const BIN_DIR = process.env.RETROPLUG_BIN_DIR || join(REPO, "build", "bin");
 // drop any development path, so no run reads the user's packs. spawnBuffered's children inherit this environment.
 const PACKS_SCRATCH = mkdtempSync(join(tmpdir(), "rp-packs-"));
 process.env.RETROPLUG_PACKS_DIR = join(PACKS_SCRATCH, "packs");
+process.env.RETROPLUG_PACK_INDEX = join(PACKS_SCRATCH, "no-index", "index.json");
 process.env.RETROPLUG_PACKS_CACHE_DIR = join(PACKS_SCRATCH, "packs-cache");
 process.env.RETROPLUG_USER_CONFIG_DIR = join(PACKS_SCRATCH, "config");
 delete process.env.RETROPLUG_PACK_PATH;

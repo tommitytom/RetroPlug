@@ -119,6 +119,8 @@ TMP="$(mktemp -d)"
 SRV=""
 trap 'rm -rf "$TMP"; [ -z "${SRV:-}" ] || kill "$SRV" 2>/dev/null' EXIT
 export RETROPLUG_PACKS_DIR="$TMP/packs" RETROPLUG_PACKS_CACHE_DIR="$TMP/packs-cache"
+# No run reaches the published index: a missing file fails at once (a case that wants an index sets its own).
+export RETROPLUG_PACK_INDEX="$TMP/no-index/index.json"
 if [ -n "$BASE_PACKS" ]; then export RETROPLUG_PACK_PATH="$BASE_PACKS"; else unset RETROPLUG_PACK_PATH; fi
 [ ${#PACK_ARCHIVES[@]} -eq 0 ] || for archive in "${PACK_ARCHIVES[@]}"; do
 	if ! "$CLI" pack install "$archive" >"$TMP/pack-mode-install.out" 2>&1; then
@@ -1202,7 +1204,9 @@ refused "pack install: an archive that is not the version the index named" \
 	"the archive is tsfix 1.0.0, not the tsfix 1.0.1 the index named" "$AR/idx-swap/index.json" "$IKEY" install tsfix
 refused "pack install: an id the index does not have" "the index has no pack named nope" \
 	"$AR/idx1/index.json" "$IKEY" install nope
-refused "pack install: no index key" "trusts no index key yet" "$AR/idx1/index.json" "" install tsfix
+# An empty RETROPLUG_PACK_INDEX_KEY is no override: the built-in key is trusted, and it did not sign this test index.
+refused "pack install: the built-in key does not verify a test index" "the index's signature does not verify" \
+	"$AR/idx1/index.json" "" install tsfix
 
 # The file install is unchanged.
 fresh file

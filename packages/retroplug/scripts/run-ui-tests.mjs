@@ -171,9 +171,9 @@ const PACK_FILES = {
   "packs-development-launch": { folders: ["tsfix"], saved: true },
   "packs-available": { archives: [["tsfix", "1.0.0"], ["tsfix", "1.0.1"]] },
   "packs-update": { archives: [["tsfix", "1.0.0"], ["tsfix", "1.0.1"]] },
-  // checkUpdatesAtLaunch: config.json has the launch check on before the host starts. The index location is an
-  // unreachable loopback port, so the check never reaches the network even once a build trusts an index key.
-  "packs-launch-check": { checkUpdatesAtLaunch: true, indexUrl: "http://127.0.0.1:9/index.json" },
+  // checkUpdatesAtLaunch: config.json has the launch check on before the host starts. The index is the runner's
+  // default, a missing file, so the check fails at once and never reaches the network.
+  "packs-launch-check": { checkUpdatesAtLaunch: true },
 };
 
 /** `id`'s staged fixture folder copied to `to`, its pack.json at `version`. */
@@ -349,6 +349,8 @@ async function runOne({ file, slug }) {
       RETROPLUG_UI_TEST_ROMS: romsDir,
       RETROPLUG_PACKS_DIR: join(cfgDir, "packs"),
       RETROPLUG_PACKS_CACHE_DIR: join(cfgDir, "packs-cache"),
+      // A missing file, not the published index; a slug with its own index URL overrides it.
+      RETROPLUG_PACK_INDEX: join(cfgDir, "no-index", "index.json"),
       ...(PACK_FILES[slug]?.indexUrl ? { RETROPLUG_PACK_INDEX: PACK_FILES[slug].indexUrl } : {}),
       ...(PACKS || PACK_TESTS[slug] ? { RETROPLUG_PACK_PATH: packPath(slug) } : {}),
       ...(PACKS || WITHOUT_PACK ? { RETROPLUG_NO_BUNDLED_PACKS: "1" } : {}),

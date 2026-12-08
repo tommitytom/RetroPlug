@@ -294,6 +294,8 @@ async function runOne({ file, slug }) {
   env.RETROPLUG_PACKS_CACHE_DIR = `${cfgDir}/packs-cache`;
   delete env.RETROPLUG_PACK_INDEX;
   delete env.RETROPLUG_PACK_INDEX_KEY;
+  // A missing file, not the published index: no test reaches the network. A test that wants an index sets its own.
+  env.RETROPLUG_PACK_INDEX = `${cfgDir}/no-index/index.json`;
   if (PACKS) {
     // BlipToaster first, as a packs folder lists them (by id): the table loads it after Mesen, whose consoles bring the
     // NES it requires (requires.platforms), so every pack-mode run holds that order.

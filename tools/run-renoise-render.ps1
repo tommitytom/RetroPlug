@@ -101,6 +101,7 @@ $env:RETROPLUG_RENOISE_JOB = $jobPath
 # The plugin loads packs at launch and reads config.json's packs.development from the user config folder: keep it off
 # the user's installed packs, development folders and saved Development packs list.
 $env:RETROPLUG_PACKS_DIR = Join-Path $jobDir 'packs'
+$env:RETROPLUG_PACK_INDEX = Join-Path $jobDir 'no-index\index.json'
 $env:RETROPLUG_PACKS_CACHE_DIR = Join-Path $jobDir 'packs-cache'
 $env:RETROPLUG_USER_CONFIG_DIR = Join-Path $jobDir 'config'
 Remove-Item Env:RETROPLUG_PACK_PATH -ErrorAction SilentlyContinue

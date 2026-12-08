@@ -11,6 +11,7 @@ import {
 import { indexOf, scratchDir, serveFiles, signedIndex } from "./indexFixture";
 
 declare const tjs: {
+  env: Record<string, string | undefined>;
   readFile(p: string): Promise<Uint8Array>;
   readDir(p: string): Promise<AsyncIterable<{ name: string }>>;
   writeFile(p: string, d: Uint8Array | string): Promise<unknown>;
@@ -268,7 +269,7 @@ test("an empty key list refuses before any request", async () => {
   try {
     await withHost(dir, async () => {
       const r = await fetchIndex({ location: `${srv.base}/index.json`, keys: [] });
-      expect("refused" in r && r.refused.startsWith("this RetroPlug trusts no index key yet")).toBe(true);
+      expect("refused" in r && r.refused.startsWith("this RetroPlug trusts no index key")).toBe(true);
       expect(srv.hits.size).toBe(0);
     });
   } finally {
@@ -312,7 +313,27 @@ test("a host with no __rp_packHost, or no cache root, keeps no index", async () 
 });
 
 test("indexLocation is the published index when nothing is set", () => {
-  expect(indexLocation()).toBe(DEFAULT_INDEX_URL);
+  const saved = tjs.env.RETROPLUG_PACK_INDEX;
+  delete tjs.env.RETROPLUG_PACK_INDEX;
+  try {
+    expect(indexLocation()).toBe(DEFAULT_INDEX_URL);
+  } finally {
+    if (saved !== undefined) tjs.env.RETROPLUG_PACK_INDEX = saved;
+  }
+});
+
+test("the runner points the index away from the published one", async () => {
+  const set = tjs.env.RETROPLUG_PACK_INDEX;
+  expect(set !== undefined && set !== "").toBe(true);
+  expect(set === DEFAULT_INDEX_URL).toBe(false);
+  expect(indexLocation()).toBe(set);
+  let readable = true;
+  try {
+    await tjs.readFile(set as string);
+  } catch {
+    readable = false;
+  }
+  expect(readable).toBe(false);
 });
 
 test("a signature wrapped at 76 columns verifies and is cached readably", async () => {

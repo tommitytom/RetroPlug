@@ -174,6 +174,7 @@ reaper_env_up() {
     # The plugin reads packs at launch, and config.json's packs.development from the user config folder: keep both off
     # the developer's. The config path is the one HOME (== REAPER_CFG) already gives resolveUserConfigDir on Linux.
     export RETROPLUG_PACKS_DIR="$REAPER_CFG/packs" RETROPLUG_PACKS_CACHE_DIR="$REAPER_CFG/packs-cache"
+    export RETROPLUG_PACK_INDEX="$REAPER_CFG/no-index/index.json"
     export RETROPLUG_USER_CONFIG_DIR="$REAPER_CFG/.config/retroplug"; unset RETROPLUG_PACK_PATH
     RP_LOG_DIR="$REAPER_CFG/logs"
     mkdir -p "$REAPER_CFG/.vst3" "$RP_LOG_DIR"

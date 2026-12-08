@@ -21,7 +21,7 @@ const pack = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const MISSING = "this RetroPlug trusts no index key yet (set RETROPLUG_PACK_INDEX_KEY to use a test index)";
+const MISSING = "this RetroPlug trusts no index key (set RETROPLUG_PACK_INDEX_KEY to use a test index)";
 
 async function malformed(body: unknown, prefix: string, allowLocal = false): Promise<void> {
   const s = await signedIndex(body);
