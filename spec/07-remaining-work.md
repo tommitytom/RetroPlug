@@ -275,7 +275,8 @@ name; the offers appear only in an open editor, so an editor-less plugin instanc
 ROM no installed pack registers is not in the open dialogs' filter and its drop raises nothing (a pick through All
 Files reaches the offer); a ROM is hashed once per path and size, so one rewritten in place at the same size keeps
 its old hash until relaunch; and a download outlives a cancelled offer (its notice still shows, and the action it
-was for does not run). After part 5b the road is the design's parts 5c and 6, and the authoring loop, downloads and
+was for does not run); a download that ends after the plugin editor closed loses its result notice (the store's
+state and Available's rows still show the truth). After part 5b the road is the design's parts 5c and 6, and the authoring loop, downloads and
 unloading a script pack (the `Engine` has `loadScriptPack` and no unload;
 native code is never unloaded) are what downloadable packs still need (the C1 design's section 8). A pack's controller
 app now loads (M2f); what is still missing is a pack declaring a kind of its own.
