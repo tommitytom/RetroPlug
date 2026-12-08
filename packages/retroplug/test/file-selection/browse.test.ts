@@ -6,8 +6,10 @@
 import { test, expect } from "@retroplug/testing";
 import { MockBackend, sramBytesFor } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";
-import { FileSelection } from "../../src/fileSelection";
+import { FileSelection, romPatterns } from "../../src/fileSelection";
 import { buildAppRegistry } from "../../src/appHost";
+import { setOfferExtensions } from "../../src/packs/resolve/offerExtensions";
+import { SAV_PATTERNS } from "../../src/savPaths";
 import { gbRom } from "../systems/fixtures";
 
 function newFs() {
@@ -182,4 +184,38 @@ test("a save paired with a ROM no pack opens: every error carries the save, for 
   // A ROM picked alone carries no save.
   be.queueBrowse("/roms/odd.bin");
   expect(await fs.browseAdd()).toEqual({ kind: "error", path: "/roms/odd.bin" });
+});
+
+test("the open dialogs append the index's extensions (lowercase, no repeats); romPatterns does not", async () => {
+  const { be, fs } = newFs();
+  try {
+    setOfferExtensions([".GB", ".xyz"]);
+    be.seed("/roms/a.gb", gbRom());
+    be.queueBrowse("/roms/a.gb");
+    const added = await fs.browseAdd();
+    const open = be.fileBrowserCalls[0].patterns;
+    expect(open.includes("*.xyz")).toBe(true);
+    expect(open.filter((p) => p === "*.gb").length).toBe(1);
+    expect(open.includes("*.sav")).toBe(true);
+
+    be.queueBrowse("/roms/a.gb");
+    await fs.browseSwap((added as { system: number }).system);
+    expect(be.fileBrowserCalls[be.fileBrowserCalls.length - 1].patterns.includes("*.xyz")).toBe(true);
+
+    be.queueBrowse("/roms/lone.sav");
+    be.queueBrowse(null);
+    await fs.browseAdd();
+    const last = be.fileBrowserCalls[be.fileBrowserCalls.length - 1];
+    expect(last.title).toBe("Select the ROM for this save");
+    expect(last.patterns.includes("*.xyz")).toBe(true);
+
+    expect(romPatterns().includes("*.xyz")).toBe(false);
+  } finally {
+    setOfferExtensions([]);
+  }
+  const fresh = newFs();
+  fresh.be.queueBrowse(null);
+  await fresh.fs.browseAdd();
+  expect(fresh.be.fileBrowserCalls[0].patterns.includes("*.xyz")).toBe(false);
+  expect(fresh.be.fileBrowserCalls[0].patterns).toEqual([...romPatterns(), ...SAV_PATTERNS]);
 });

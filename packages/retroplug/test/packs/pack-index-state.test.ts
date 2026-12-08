@@ -16,6 +16,7 @@ import {
   type PackIndexSnapshot,
 } from "../../ui/app/packIndex";
 import { packsSubmenu } from "../../ui/screens/menu/packsMenu";
+import { offerExtensions } from "../../src/packs/resolve/offerExtensions";
 import { forgetPackListing, packListingEpoch } from "../../ui/app/packActions";
 import { indexOf, scratchDir, serveFiles, signedIndex, type FileServer, type ServedFile } from "./indexFixture";
 
@@ -57,10 +58,13 @@ async function withRig(body: (r: Rig) => Promise<void>, installed: string[] = []
     description: "d",
     license: "MIT",
     source: "https://github.com/o/r",
-    versions: [ver("1.0.0"), ver("1.1.0")],
+    versions: [
+      { ...ver("1.0.0"), romRules: [{ extensions: [".old"] }] },
+      { ...ver("1.1.0"), romRules: [{ extensions: [".tsf", ".tsg"] }] },
+    ],
   };
   // A pack that needs a newer API level than this RetroPlug: no version fits.
-  const future = { ...entry, id: "future", versions: [{ ...ver("1.0.0"), apiLevel: API_LEVEL + 1 }] };
+  const future = { ...entry, id: "future", versions: [{ ...ver("1.0.0"), apiLevel: API_LEVEL + 1, romRules: [{ extensions: [".nope"] }] }] };
   const s = await signedIndex(indexOf([entry, future]));
   files.set("/index.json", s.bytes);
   files.set("/index.json.sig", enc(s.sig + "\n"));
@@ -513,5 +517,16 @@ test("snapshot is a new object per change, version rises, and subscribe unsubscr
     await checkNow();
     expect(calls).toBe(2);
     expect(snapshot().version > b.version).toBe(true);
+  });
+});
+
+test("publish sets the open dialogs' extensions from the chosen versions, and reset clears them", async () => {
+  await withRig(async () => {
+    expect(offerExtensions()).toEqual([]);
+    await checkNow();
+    // 1.1.0 is the version this host installs (not 1.0.0), and the pack with no fitting version adds nothing.
+    expect(offerExtensions()).toEqual([".tsf", ".tsg"]);
+    resetPackIndexForTest();
+    expect(offerExtensions()).toEqual([]);
   });
 });

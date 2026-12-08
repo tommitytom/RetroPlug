@@ -12,7 +12,7 @@ import { useRef, useEffect, type ReactNode } from "react";
 import { composeAppStores, type StoreChannel } from "../../src/appStores";
 import { StoreContext, type StoreContextValue } from "./useStores";
 import { pluginNamespace } from "../host/nativeHooks";
-import { launchCheck } from "../app/packIndex";
+import { launchCheck, loadCached } from "../app/packIndex";
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const ref = useRef<StoreContextValue | null>(null);
@@ -57,6 +57,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // packIndex.ts keeps later mounts from repeating it).
   useEffect(() => {
     if (ref.current) launchCheck(ref.current.stores.userConfig.config());
+  }, []);
+
+  // The cached index (no network) once, so the open dialogs offer its ROM extensions before any check ran.
+  useEffect(() => {
+    void loadCached();
   }, []);
 
   return <StoreContext.Provider value={ref.current}>{children}</StoreContext.Provider>;

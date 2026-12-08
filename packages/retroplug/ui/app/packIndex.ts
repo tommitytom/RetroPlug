@@ -6,6 +6,7 @@ import { downloadSet, type DownloadSetResult } from "../../src/packs/index/downl
 import type { PackIndex } from "../../src/packs/index/indexFormat";
 import type { SetMember } from "../../src/packs/resolve/resolve";
 import { fetchIndex, readCachedIndexInfo } from "../../src/packs/index/fetchIndex";
+import { setOfferExtensions } from "../../src/packs/resolve/offerExtensions";
 import { chooseVersion } from "../../src/packs/index/chooseVersion";
 import { packHostInfo } from "../../src/packs/index/packHostInfo";
 import { indexUpdates, percentOf, type DownloadState, type IndexState } from "../../src/packs/packIndexPage";
@@ -21,8 +22,29 @@ const listeners = new Set<() => void>();
 let launchChecked = false;
 let inFlight: Promise<void> | undefined;
 
+/** The extensions of the console rules of each entry's version this host would install (an entry with no fitting
+ *  version adds nothing), lowercase and without repeats. */
+function indexExtensions(index: PackIndex | undefined): string[] {
+  const out: string[] = [];
+  if (index === undefined) return out;
+  const platform = packHostInfo()?.platform ?? "";
+  for (const entry of index.packs) {
+    const chosen = chooseVersion(entry, undefined, platform);
+    if ("refused" in chosen) continue;
+    const version = entry.versions.find((v) => v.version === chosen.version);
+    for (const rule of version?.romRules ?? []) {
+      for (const ext of rule.extensions) {
+        const e = ext.toLowerCase();
+        if (!out.includes(e)) out.push(e);
+      }
+    }
+  }
+  return out;
+}
+
 function publish(next: IndexState): void {
   state = { s: next, version: state.version + 1 };
+  setOfferExtensions(indexExtensions(next.index));
   for (const l of [...listeners]) l();
 }
 
@@ -182,4 +204,5 @@ export function resetPackIndexForTest(): void {
   listeners.clear();
   launchChecked = false;
   inFlight = undefined;
+  setOfferExtensions([]);
 }

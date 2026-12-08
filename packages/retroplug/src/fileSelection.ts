@@ -16,6 +16,7 @@
 import type { HostBackend } from "./backend";
 import { siblingRplgPath, isSavPath, SAV_PATTERNS } from "./savPaths";
 import { romExtensions } from "./consoles";
+import { offerExtensions } from "./packs/resolve/offerExtensions";
 import { classifyRom, type SystemsStore } from "./systemsStore";
 
 /** The file dialogs' ROM patterns: every registered console's extensions, read when a dialog opens, so a console a pack
@@ -24,9 +25,20 @@ export function romPatterns(): string[] {
   return romExtensions().map((ext) => `*${ext}`);
 }
 
-/** The ROM patterns and the save patterns together. */
+/** The patterns the open dialogs show: the registered consoles' ROM patterns, then the cached index's extensions that
+ *  are not among them (lowercase, without repeats). Export, relink Locate and the cards' dialogs keep `romPatterns`. */
+export function openRomPatterns(): string[] {
+  const out = romPatterns();
+  for (const ext of offerExtensions()) {
+    const pattern = `*${ext.toLowerCase()}`;
+    if (!out.includes(pattern)) out.push(pattern);
+  }
+  return out;
+}
+
+/** The open dialogs' ROM patterns and the save patterns together. */
 export function romOrSavPatterns(): string[] {
-  return [...romPatterns(), ...SAV_PATTERNS];
+  return [...openRomPatterns(), ...SAV_PATTERNS];
 }
 
 /** What a picked file is: a ROM (any known format, by content), a battery save (`.sav`/`.srm`, by
@@ -110,7 +122,7 @@ export class FileSelection {
    *  save") and swap system `id`'s ROM in place, carrying its live battery SRAM into the new cart. Stays in
    *  the current project. Distinct from browseReplace, which cold-boots the picked ROM with its own on-disk sav. */
   async browseSwap(id: number): Promise<SelectionOutcome> {
-    const path = await this.backend.openFileBrowser({ title: "Swap ROM (keep SRAM)", patterns: romPatterns() });
+    const path = await this.backend.openFileBrowser({ title: "Swap ROM (keep SRAM)", patterns: openRomPatterns() });
     if (path === null) return { kind: "cancelled" };
     if (classifyKind(this.backend, path) !== "rom") return { kind: "error", path };
     const newId = this.systems.swapRom(id, path);
@@ -143,7 +155,7 @@ export class FileSelection {
   private async pairSav(sav: string): Promise<Pick> {
     const sibling = this.systems.resolveSiblingRom(sav);
     if (sibling) return { kind: "rom", rom: sibling, explicitSav: sav };
-    const rom = await this.backend.openFileBrowser({ title: "Select the ROM for this save", patterns: romPatterns() });
+    const rom = await this.backend.openFileBrowser({ title: "Select the ROM for this save", patterns: openRomPatterns() });
     if (rom === null) return { kind: "cancelled" };
     if (classifyKind(this.backend, rom) !== "rom") return { kind: "error", path: rom, explicitSav: sav };
     return { kind: "rom", rom, explicitSav: sav };
