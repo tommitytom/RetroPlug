@@ -387,6 +387,24 @@ while the promise is pending, where a bare await spends the file's 20000 loop tu
 `[teardown]` case in `retroplug-classid-test` (`RuntimeTeardown.test.cpp`) frees a `TjsHostRuntime` with file reads,
 a verify and a stalled fetch in flight and must not crash.
 
+**Part 5b's tests.** The pure tier adds `test/menu/offer-state` (`pickProvider`, the retry's order),
+`test/packs/offer-text` (`setInstallNotice`'s titles and `memberRows`), `test/menu/project-modals` (the `packOffer`
+tree, the notice's `then`) and cases in `test/file-drop/route`, `test/file-selection/browse` (the open dialogs' extra
+extensions) and `test/menu/available-install` (`decideAvailable`). The UI tier adds one slug per state, because a pack
+installed live stays installed for the rest of its file and an index fetched stays cached: `packs-native-install` (a
+console pack installs live and loads), `packs-rom-offer` (a dropped ROM nothing opens; a `.txt` raises nothing),
+`packs-rom-offer-cart` (Load... on a cart ROM lists the cart's set before the console's), `packs-rom-lookup` (no cache
+before the case: Look Up Online...), `packs-missing-offer` (the Missing Packs notice installs), `packs-cart-hint` (the
+Suggested Pack row, Don't Suggest, Install...) and `packs-set-confirm` (Available's offer for a set). Each is in
+`PACK_FILES` (`CONSOLEFIX_SLUGS`), staged with the `consolefix` and `consolefix-cart` archives, and the runner writes
+the fixture ROMs `cart.rpfix` and `cart2.rpfix` (16 bytes each, `CONSOLEFIX_ROMS`) into the roms dir; `packs-cart-hint`
+also has consolefix on `RETROPLUG_PACK_PATH`, in `PACK_TESTS` and `MUST_LOAD`. `_packIndexFixture.ts`'s
+`serveIndex(entries)` serves a signed index over any staged archives (reading each `pack.json`'s level, name,
+`provides`, `requires` and `romRules`) and sets `RETROPLUG_PACK_INDEX` and its key; `serveTsfixIndex` is a wrapper.
+**The test bundle and the app bundle hold separate pack indexes**, so a case that needs the app to hold the index primes
+it through Settings > Packs > Available > Check Now (`checkIndexInApp`); serving the index in the test alone leaves the
+app's offers empty.
+
 ### The pack SDK
 
 `retroplug-sdk` (in no default target; [cmake/sdk.cmake](../cmake/sdk.cmake)) stages what a pack repo builds against

@@ -252,8 +252,9 @@ failed so, against a CLI from before the key) and is re-run once that build pass
 makes it fail until Mesen republishes at the new level (the reminder, not noise). Part 5 (resolution) is
 [designed](../docs/downloadable-packs-part5-design.md) in three milestones, and 5a (the rule grammar, the index's
 fields, the resolver, the CLI's `pack for-rom` and set install, the index repo's tools; [its
-plan](../docs/downloadable-packs-part5a-plan.md)) is built; 5b (the offers in the UI) and 5c (Mesen's rules, 0.1.1, its
-index entry and the live proof) remain, and the index repo's `rom-rules` branch is unpushed. Open from 5a: the rule
+plan](../docs/downloadable-packs-part5a-plan.md)) and 5b (the offers in the UI; [its
+plan](../docs/downloadable-packs-part5b-plan.md)) are built; 5c (Mesen's rules, 0.1.1, its
+index entry and the live proof) remains, and the index repo's `rom-rules` branch is unpushed. Open from 5a: the rule
 grammar is written twice (`romRules.ts`, the index repo's `romRules.mjs`), held together only by one case file copied
 into both repos, so a change to one side passes each repo's own tests until the copies differ; a pack with no TS halves
 never runs the halves tool, so its build does not check its rules (the index repo's check still does); a rule matches
@@ -268,7 +269,13 @@ offers is skipped, so its dependant installs and is refused at its live load wit
 load; the index and client hold platform ids to `^[a-z][a-z0-9-]{0,31}$` while native accepts any printable id; the
 hint's wait (2 s) counts against the bounded pump's 10 s backstop, so a session failing near the deadline may also print
 "session did not complete"; and `retroplug-cli render` loads its ROM in an engine job's own store, so its "could not
-load ROM" gets no hint. After part 5a the road is the design's parts 5b, 5c and 6, and the authoring loop, downloads and
+load ROM" gets no hint. Open from 5b: an unknown ROM dropped together with its `.sav` raises no offer (a pick pairs the save and
+offers); the cart hint's UI test cannot count rows (the harness has no count-by-text), so it checks the row by
+name; the offers appear only in an open editor, so an editor-less plugin instance shows none; with no index cached a
+ROM no installed pack registers is not in the open dialogs' filter and its drop raises nothing (a pick through All
+Files reaches the offer); a ROM is hashed once per path and size, so one rewritten in place at the same size keeps
+its old hash until relaunch; and a download outlives a cancelled offer (its notice still shows, and the action it
+was for does not run). After part 5b the road is the design's parts 5c and 6, and the authoring loop, downloads and
 unloading a script pack (the `Engine` has `loadScriptPack` and no unload;
 native code is never unloaded) are what downloadable packs still need (the C1 design's section 8). A pack's controller
 app now loads (M2f); what is still missing is a pack declaring a kind of its own.

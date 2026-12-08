@@ -1,6 +1,7 @@
 # Downloadable packs, part 5: resolution
 
-**Status (2026-12-08):** 5a is built ([its plan](downloadable-packs-part5a-plan.md)); 5b and 5c are not. Where the build
+**Status (2026-12-08):** 5a is built ([its plan](downloadable-packs-part5a-plan.md)), and so is 5b ([its
+plan](downloadable-packs-part5b-plan.md)); 5c is not. Where the build
 differs from the text below, the section says so.
 
 Part 5 of [the loading design](downloadable-packs-loading-design.md)'s road: RetroPlug finding the pack a file needs.
@@ -138,9 +139,11 @@ install notice.
   pack opens game.nes" with the offer (Mesen 0.1.1, GPL-3.0-only), or "No pack in the index opens this file" when
   the index has none. After an install the action that was refused runs again, so the ROM opens. The open dialog's
   filter adds the extensions of the cached index's console rules.
-- **The cart hint**: after a ROM opens, a cart match in the cached index shows a dismissible notice with Install...
-  and **Don't Suggest for This ROM**, which records the ROM's SHA-256 in `config.json`'s `packs.dismissedHints` (at
-  most 256 entries, the oldest dropped). The field is additive, so no migration.
+- **The cart hint**: a cart match in the cached index for a ROM that is open is a row in that system's own menu, by the
+  user's choice and not a notice: **Suggested Pack: <name>**, above Exit, holding the set's rows, Install... and
+  **Don't Suggest for This ROM**, which records the ROM's SHA-256 in `config.json`'s `packs.dismissedHints` (at most
+  256 entries, the oldest dropped). The field is additive, so no migration. *Built* as that row; the ROM is hashed
+  only when a cart rule matches.
 - **Settings > Available**: Install goes through the confirm when the set holds more than the one pack; a pack that
   needs nothing installs as it does today.
 

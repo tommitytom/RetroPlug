@@ -597,6 +597,49 @@ focus.
     is the state module (check, cached load, install, update, the launch check; it imports no React);
     [`packIndexActions.ts`](../packages/retroplug/ui/app/packIndexActions.ts) turns its answers into notices; and
     `packsMenu.ts` draws it.
+- **The offers (part 5b).** The UI offers the packs a file needs, installed in order on one confirm that shows every
+  licence ([the design](../docs/downloadable-packs-part5-design.md) section 3, [the plan](../docs/downloadable-packs-part5b-plan.md)).
+  An offer reads the cached index (`loadCached`, never the network); only **Look Up Online...**, Check Now, an Install
+  or the opt-in launch check fetch.
+  - **The store installs a set.** `packIndex.ts`'s `installMembers(members)` runs `downloadSet` over the held index,
+    providers first, so a set's progress, the one-download rule and the busy flag stay in one place (the single-pack
+    `download()` is a set of one). `IndexState.download` carries every member's id (`ids`), the one downloading and its
+    place (`member` of `of`), and `progressText` reads `Downloading <name> (1 of 2) 42%`, so the asked pack's Available
+    row shows its provider's progress. `checkNow()` returns the in-flight check's promise, and `heldOrCached()` answers
+    the held index, else waits for a check in flight (one that starts during its cache read too), else reads the cache.
+  - **The result notice** is `setInstallNotice(result, installedAsked?)` ([`offerText.ts`](../packages/retroplug/src/packs/resolve/offerText.ts),
+    pure, with `memberRows`, `choiceLead` and `romOfferLead`): `Pack Installed` or `Packs Installed`, `Install
+    Incomplete` when a refusal stopped the set after a member installed, `Install Failed` when nothing did.
+  - **One offer modal.** `PendingModal`'s `packOffer` kind is built by `buildProjectModal`: Cancel first, then a submenu
+    per choice (each member's name and version, licence and source, and an Install button; a provider choice is one
+    button per provider, which `pickProvider` in [`offerState.ts`](../packages/retroplug/ui/app/offerState.ts) re-resolves),
+    Look Up Online... when the cached index has no answer, and a progress row. `offerPacks` raises it only over nothing,
+    a notice or Missing Packs (the `offerNotice` rule); over a relink, confirm or song prompt it is dropped with a
+    console line. The offer's `then` (the retry of the action it was for) rides on the result notice and runs from its
+    OK, and only when every member loaded now, the asked pack was not already installed (`installedAsked`) and the offer
+    was still on screen when the result arrived; so the result is read before the ROM opens. Cancel while a download
+    runs closes the modal, the download goes on (its notice still shows), and its `then` is dropped.
+  - **The Missing Packs notice** gains `Install <name>...` for each missing pack the held or cached index offers
+    (Look Up Online... when none), opening the offer with `covered()` so Cancel returns to the notice. The notice
+    stays true to what is still missing: it is re-read from the project after an install (`staleNotice`), not from the
+    offer's `then`.
+  - **A ROM nothing opens.** `offerRom(path, retry, from)` in `useProjectModals`: a pick (Load..., Add Instance,
+    Replace Instance, Swap ROM) always offers when the file has bytes and `classifyRom` says `"unknown"`, and says so
+    when no index is cached; a drop offers only on a match (the first matching path of a multi-file drop), so a
+    `.txt` dropped by mistake stays ignored. After the install the retry runs: Load repeats the sibling-`.rplg`
+    decision and carries the paired save (`explicitSav`), and every system id is mapped through `systems.currentId`.
+  - **The open dialogs' filter.** `openRomPatterns()` ([`fileSelection.ts`](../packages/retroplug/src/fileSelection.ts))
+    adds the cached index's console-rule extensions (`setOfferExtensions`, published from the held index) to `pickRom`,
+    `browseSwap`, `pairSav` and `pairDroppedSav`; `romPatterns` is unchanged for Export, relink Locate and the cards.
+  - **The Suggested Pack row.** [`packHints.ts`](../packages/retroplug/ui/app/packHints.ts) keeps, per live system with a
+    ROM file, the cart packs the held index matches (keyed on the whole suggestion) and hashes the ROM (SHA-256, once
+    per path and size) only on a match. The system's menu shows `Suggested Pack: <name>` above Exit (`inst-sep-suggest`,
+    `inst-suggest-<id>`): the set's rows, `Install...` (the offer) and `Don't Suggest for This ROM`, which writes the
+    hash to `packs.dismissedHints` ([spec/05](05-data-persistence.md)). It is a row by the user's choice, never a notice
+    or a modal, so it is easy to miss by design.
+  - **Available** runs `decideAvailable` ([`availableInstall.ts`](../packages/retroplug/ui/app/availableInstall.ts)): the
+    asked pack alone installs as before; a longer set, an already-installed ask, a provider choice or a refusal opens
+    the offer with that one choice.
 - **The re-resolve.** `ProjectStore.followPacks()` makes a store the module set's live project (the plugin's control
   plane, the UI's own stores where none shares its, a CLI session via `bootSession`); a later call by another store
   takes over. A registry commit, or a move in the packs' status (a live load answered: `subscribePackStatus`), schedules

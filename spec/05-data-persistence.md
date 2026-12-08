@@ -134,7 +134,7 @@ still loads (migrated up if needed — see the version-stamp policy below).
 
 | File | Model | Stamp const | Shape |
 |---|---|---|---|
-| `config.json` | `UserConfig` ([userConfig.ts](../packages/retroplug/src/userConfig.ts)) plus each package's section | `USER_CONFIG_SCHEMA = 3` | `{ schemaVersion, activeKeyboardBindings, activeGamepadBindings, defaultZoom 1-6, sramAutoSave, render, useNativeFileDialogs, packs? }` (`packs` is `{ development: string[] }`, Settings > Packs' Development packs; written only while it lists a folder, read by native at an app host's launch), then each package's ROOT-keyed section (`audio`, `controlSurface`, ...) |
+| `config.json` | `UserConfig` ([userConfig.ts](../packages/retroplug/src/userConfig.ts)) plus each package's section | `USER_CONFIG_SCHEMA = 3` | `{ schemaVersion, activeKeyboardBindings, activeGamepadBindings, defaultZoom 1-6, sramAutoSave, render, useNativeFileDialogs, packs? }` (`packs` is `{ development: string[], checkUpdatesAtLaunch?, dismissedHints?: string[] }`: Settings > Packs' Development packs, written only while it lists a folder and read by native at an app host's launch, and the SHA-256 hashes of the ROMs whose Suggested Pack row was dismissed, at most 256, the oldest dropped, written only when non-empty), then each package's ROOT-keyed section (`audio`, `controlSurface`, ...) |
 | `bindings/<name>.json` | `BindingMap` ([bindingMap.ts](../packages/retroplug/src/bindingMap.ts)) | `BINDINGS_SCHEMA = 1` | `{ schemaVersion, name, keyboard, gamepad, keyboardActions, gamepadActions }` (one profile per file; the `*Actions` sections — Open Menu / Cycle Instances — seed to defaults when missing) |
 | `recent.json` | `RecentEntry[]` ([recentList.ts](../packages/retroplug/src/recentList.ts)) | `RECENT_SCHEMA = 2` | `{ schemaVersion, entries: [{ path, name, song? }] }`, most-recent-first, capped at 10. Keyed by path + `song`, so one project holds a row per song it has had loaded. A songless row is the placeholder for a project that has had no song loaded: a song row supersedes it, and a songless add changes nothing once song rows exist, so the two never coexist for one path. `song` is printable ASCII; a persisted row whose song is anything else is skipped on read (the residue of a name read from a cart that had not finished booting). `name` is the project's name as of the last record: its own name when set, else its primary cart's `"<sav.ext> [<rom>]"` identity |
 
@@ -243,6 +243,13 @@ store's own boolean `setSection`, which no production code calls, is the narrowe
 satisfied re-send answers false from it, the same answer a refusal gives, so it cannot answer "did the file take it". A
 caller that changes something outside the file on the strength of a write - a device, a link - acts on the host
 group's true and does nothing on its false.
+
+**`packs.dismissedHints` is additive and needs no migration.** The Suggested Pack row's "Don't Suggest for This ROM"
+([spec/03](03-ts-layer.md)) records the ROM's SHA-256 (lowercase hex) in `config.json`'s `packs.dismissedHints`:
+each hash once (its last place), at most 256 with the oldest dropped, written only while non-empty, so a file that never
+had one round-trips byte for byte. A malformed entry reads as absent. An older build's schema does not know the key, so
+its next write of the file drops the list and the dismissed rows come back, as `packs.checkUpdatesAtLaunch` reverts to
+off there.
 
 **The files this phase stopped reading** (E1): `audio.json` (the standalone's device choice and clock tempo) and
 `midi.json` (its one input and one output). They are neither imported nor deleted: the audio choice is `config.json`'s

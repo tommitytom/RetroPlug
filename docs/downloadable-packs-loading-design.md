@@ -31,8 +31,8 @@ and build:
    a project naming packs that are not installed, and the download offer with the licences shown. Designed ([its
    design](downloadable-packs-part5-design.md)) in three milestones: 5a (the rule grammar in `pack.json`, the index's
    `provides`, `requires` and `romRules`, the resolver, the CLI's `pack for-rom` and set install, and the index repo's
-   tools; [5a's plan](downloadable-packs-part5a-plan.md)) is built; 5b (the offers in the UI) and 5c (going live)
-   are next.
+   tools; [5a's plan](downloadable-packs-part5a-plan.md)) and 5b (the offers in the UI; [5b's plan](downloadable-packs-part5b-plan.md)) are built; 5c (going live)
+   is next.
 6. **Cart code moves to its own repos**, BlipToaster first.
 
 Part 2 is built in two milestones. **Built (2a):** the shipped binaries carry no Mesen, and every host reads `packs/`
