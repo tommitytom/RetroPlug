@@ -71,9 +71,9 @@ jobs:
           echo "SDK from build.yml run $run"
           mkdir -p "$RUNNER_TEMP/sdk-download" "$RUNNER_TEMP/sdk"
           gh run download "$run" -R "${{ github.repository }}" -n "$name" -D "$RUNNER_TEMP/sdk-download"
-          # Extracted from its own folder by a relative name: GNU tar reads a Windows drive letter (C:...) as a remote
-          # host.
-          (cd "$RUNNER_TEMP/sdk-download" && tar -xzf "$name.tar.gz" -C "$RUNNER_TEMP/sdk" --strip-components=1)
+          # Both the archive and the target by relative names from their common parent: GNU tar reads a Windows drive
+          # letter (D:...) as a remote host, in -f's argument and in -C's.
+          (cd "$RUNNER_TEMP" && tar -xzf "sdk-download/$name.tar.gz" -C sdk --strip-components=1)
           cat "$RUNNER_TEMP/sdk/retroplug-sdk.json"
 
       - name: Check out Mesen at the release tag
