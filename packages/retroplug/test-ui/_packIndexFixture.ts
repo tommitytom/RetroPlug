@@ -12,50 +12,65 @@ export interface ServedIndex {
   close(): Promise<void>;
 }
 
-/** The API level the staged fixture was built at: the generated module is not importable in a product's UI bundle, and
- *  an index version must carry the level the pack's own manifest states for the install to accept it. */
-function stagedApiLevel(be: ReturnType<typeof createRealBackend>, version: string): number {
-  const bytes = be.readFile(`${be.configDir()}/stage/tsfix/${version}/pack.json`);
-  if (!bytes) throw new Error("the runner staged no tsfix manifest");
-  return (JSON.parse(new TextDecoder().decode(bytes)) as { apiLevel: number }).apiLevel;
-}
-
 const hex = (b: ArrayBuffer): string => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
-/** Serve a signed index over `tsfix-<version>.rppack` for each version (archives under ui.romDir()) and point the
- *  host's index location and trusted key at it. */
-export async function serveTsfixIndex(versions: readonly string[]): Promise<ServedIndex> {
+interface StagedManifest {
+  apiLevel: number;
+  name?: string;
+  provides?: { platforms?: string[] };
+  requires?: { platforms?: string[]; packs?: string[] };
+  romRules?: unknown[];
+}
+
+/** The manifest the runner staged for `id` at `version` (run-ui-tests.mjs, PACK_FILES): the generated API level
+ *  module is not importable in a product's UI bundle, and an index version must carry the level the pack's own
+ *  manifest states for the install to accept it. */
+function stagedManifest(be: ReturnType<typeof createRealBackend>, id: string, version: string): StagedManifest {
+  const bytes = be.readFile(`${be.configDir()}/stage/${id}/${version}/pack.json`);
+  if (!bytes) throw new Error(`the runner staged no ${id} ${version} manifest`);
+  return JSON.parse(new TextDecoder().decode(bytes)) as StagedManifest;
+}
+
+/** Serve a signed index over `<id>-<version>.rppack` for each entry (archives under ui.romDir()), listed under the
+ *  entry's `name` or the manifest's, each version carrying its staged manifest's API level, platforms, requires and ROM rules, and point the host's index location
+ *  and trusted key at it. */
+export async function serveIndex(entries: readonly { id: string; version: string; name?: string }[]): Promise<ServedIndex> {
   const be = createRealBackend();
   const host = (globalThis as Record<string, unknown>).__rp_packHost as () => string;
   const platform = (JSON.parse(host()) as { platform: string }).platform;
-  const apiLevel = stagedApiLevel(be, versions[0]);
   const files = new Map<string, ServedFile>();
   const server = serveFiles(files);
-  const entries = [];
-  for (const version of versions) {
-    const name = `tsfix-${version}.rppack`;
+  const byId = new Map<string, { name: string; versions: unknown[] }>();
+  for (const { id, version, name: indexName } of entries) {
+    const manifest = stagedManifest(be, id, version);
+    const name = `${id}-${version}.rppack`;
     const bytes = be.readFile(`${ui.romDir()}/${name}`);
     if (!bytes) throw new Error(`no staged archive ${name}`);
     const sha256 = hex(await settle(crypto.subtle.digest("SHA-256", bytes)));
     files.set(`/${name}`, bytes);
-    entries.push({
+    const pack = byId.get(id) ?? { name: indexName ?? manifest.name ?? id, versions: [] };
+    byId.set(id, pack);
+    pack.versions.push({
       version,
-      apiLevel,
+      apiLevel: manifest.apiLevel,
+      provides: { platforms: manifest.provides?.platforms ?? [] },
+      requires: { platforms: manifest.requires?.platforms ?? [], packs: manifest.requires?.packs ?? [] },
+      romRules: manifest.romRules ?? [],
       archives: { [platform]: { url: `${server.base}/${name}`, sha256, size: bytes.length } },
     });
   }
   const signed = await settle(
     signedIndex(
-      indexOf([
-        {
-          id: "tsfix",
-          name: "tsfix",
-          description: "The TS fixture pack",
+      indexOf(
+        [...byId].map(([id, p]) => ({
+          id,
+          name: p.name,
+          description: `The ${p.name} fixture pack`,
           license: "MIT",
-          source: "https://example.org/tsfix",
-          versions: entries,
-        },
-      ]),
+          source: `https://example.org/${id}`,
+          versions: p.versions,
+        })),
+      ),
     ),
   );
   files.set("/index.json", signed.bytes);
@@ -63,6 +78,11 @@ export async function serveTsfixIndex(versions: readonly string[]): Promise<Serv
   tjs.env.RETROPLUG_PACK_INDEX = `${server.base}/index.json`;
   tjs.env.RETROPLUG_PACK_INDEX_KEY = signed.key;
   return { server, close: () => server.close() };
+}
+
+/** The tsfix pack's index: one entry per version, listed under its id. */
+export function serveTsfixIndex(versions: readonly string[]): Promise<ServedIndex> {
+  return serveIndex(versions.map((version) => ({ id: "tsfix", version, name: "tsfix" })));
 }
 
 /** Pump until `done()` holds (real work the menu started), or throw. */

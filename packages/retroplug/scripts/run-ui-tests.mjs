@@ -155,15 +155,21 @@ const PACK_TESTS = {
   "packs-ts-fixture": ["tsfix", "tsfix-throws", "tsfix-guard", "tsfix-kind"],
   "audio-routing-pins": ["consolefix"],
   "packs-settings": ["consolefix"],
+  "packs-cart-hint": ["consolefix"],
 };
 const MUST_LOAD = {
   "audio-routing-pins": ["consolefix"],
   "packs-settings": ["consolefix"],
+  "packs-cart-hint": ["consolefix"],
 };
 // The archives and development folders a Settings > Packs test reaches under ui.romDir() (docs/downloadable-packs-
 // m4b-plan.md), made from the TS fixture's staged folder: an archive with retroplug_pack()'s own script at each
 // version a case needs, and a development folder as a copy. A case marked `saved` finds its folders in config.json's
 // Development packs before the host starts, so the launch loads them.
+const CONSOLEFIX_SLUGS = ["packs-native-install", "packs-rom-offer", "packs-rom-offer-cart", "packs-rom-lookup",
+  "packs-missing-offer", "packs-cart-hint", "packs-set-confirm"];
+// cart.rpfix and cart2.rpfix: 16-byte carts of the fixture format whose TS-only cart pack opens them.
+const CONSOLEFIX_ROMS = { "cart.rpfix": "RPFX\x1a\x01\x00\x00CARTFIX ", "cart2.rpfix": "RPFX\x1a\x01\x00\x00CARTFIX2" };
 const PACK_FILES = {
   "packs-settings": { archives: [["tsfix", "1.0.0"], ["tsfix", "1.0.1"]] },
   "packs-missing-install": { archives: [["tsfix", "1.0.0"]] },
@@ -174,6 +180,12 @@ const PACK_FILES = {
   // checkUpdatesAtLaunch: config.json has the launch check on before the host starts. The index is the runner's
   // default, a missing file, so the check fails at once and never reaches the network.
   "packs-launch-check": { checkUpdatesAtLaunch: true },
+  // One slug per state (a pack installed live stays installed for the rest of its file): each stages the console
+  // fixture and its cart's archives, and the runner writes the fixture ROMs a case drops (CONSOLEFIX_ROMS).
+  ...Object.fromEntries(CONSOLEFIX_SLUGS.map((slug) => [slug, {
+    archives: [["consolefix", "1.0.0"], ["consolefix-cart", "1.0.0"]],
+    roms: CONSOLEFIX_ROMS,
+  }])),
 };
 
 /** `id`'s staged fixture folder copied to `to`, its pack.json at `version`. */
@@ -200,6 +212,7 @@ function stagePackFiles(slug, cfgDir, romsDir) {
       { encoding: "utf8" });
     if (run.status !== 0) throw new Error(`could not make ${out}: ${run.stderr || run.error}`);
   }
+  for (const [name, text] of Object.entries(spec.roms ?? {})) writeFileSync(join(romsDir, name), text, "latin1");
   const folders = (spec.folders ?? []).map((id) => {
     const to = join(romsDir, "dev", id, "1.0.0");
     stageFixture(id, "1.0.0", to);
