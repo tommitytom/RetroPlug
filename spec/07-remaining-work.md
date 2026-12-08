@@ -19,7 +19,6 @@ than work.
 - [ ] [A UI kit compile](#a-ui-kit-compile)
 - [ ] [Gamepad axis tokens as action bindings](#gamepad-axis-tokens-as-action-bindings)
 - [ ] [Downloadable packs](#downloadable-packs)
-- [ ] [Part 5c: going live](#part-5c-going-live)
 - [ ] [Part 6: cart code moves out](#part-6-cart-code-moves-out)
 - [ ] [The authoring loop, and unloading a script pack](#the-authoring-loop-and-unloading-a-script-pack)
 - [ ] [A pack declaring a kind of its own](#a-pack-declaring-a-kind-of-its-own)
@@ -196,12 +195,6 @@ plan; the accepted limits are in the owning spec docs
 ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time),
 [03](03-ts-layer.md#placeholders-and-the-live-load), [06](06-build-test.md#the-index-client)).
 
-### Part 5c: going live
-
-Mesen 0.1.1 publishes ROM rules for its four platforms (a test holds them to its own detectors), its index entry
-carries them, and the live workflow proves `pack for-rom` finds Mesen for a `.nes` from the published index; then
-`packages/mesen` and the live workflow move to 0.1.1 ([its plan](../docs/downloadable-packs-part5c-plan.md)).
-
 ### Part 6: cart code moves out
 
 Cart code moves to repos of its own, BlipToaster first, then risa and smsggdj, as Mesen did in part 2
@@ -348,7 +341,11 @@ plan](../docs/downloadable-packs-m4a-plan.md).)
 `pack update` does not resolve a new version's `requires`, so an update newly needing a platform installs and is
 refused at the next launch; a dependency installed and refused at the version the index offers is skipped, so its
 dependant installs and is refused at its live load without saying why; and an unknown ROM dropped together with its
-`.sav` raises no offer (a pick pairs the save and offers). ([5a's plan](../docs/downloadable-packs-part5a-plan.md),
+`.sav` raises no offer (a pick pairs the save and offers). An `.sms` or `.gg` whose header names the other
+machine is offered under its extension's platform (a rule cannot read the region nibble; the same pack either way). An
+installed Mesen 0.1.0 provides nothing in the index's eyes (its index version has no fields) until it updates to 0.1.1,
+so `for-rom` can offer Mesen to someone who has 0.1.0 installed but not loaded.
+([5a's plan](../docs/downloadable-packs-part5a-plan.md),
 [5b's](../docs/downloadable-packs-part5b-plan.md).)
 
 ### A download outliving the plugin editor

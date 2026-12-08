@@ -26,13 +26,14 @@ and build:
    (the index client, the CLI's `search`, `install <id>` and `update`, and the index repo's tools) is built ([4a's
    plan](downloadable-packs-part4a-plan.md)), 4b (Settings' browser, updates, the opt-in launch check; [4b's
    plan](downloadable-packs-part4b-plan.md)) and 4c (going live; [4c's plan](downloadable-packs-part4c-plan.md)) are
-   built: part 4 is built, and parts 5 and 6 are next.
+   built: part 4 is built, and part 6 is next.
 5. **Resolution**: ROM detection rules in the index, platform dependencies (risa needs `nes`, which Mesen provides),
    a project naming packs that are not installed, and the download offer with the licences shown. Designed ([its
    design](downloadable-packs-part5-design.md)) in three milestones: 5a (the rule grammar in `pack.json`, the index's
    `provides`, `requires` and `romRules`, the resolver, the CLI's `pack for-rom` and set install, and the index repo's
-   tools; [5a's plan](downloadable-packs-part5a-plan.md)) and 5b (the offers in the UI; [5b's plan](downloadable-packs-part5b-plan.md)) are built; 5c (going live)
-   is next.
+   tools; [5a's plan](downloadable-packs-part5a-plan.md)), 5b (the offers in the UI; [5b's
+   plan](downloadable-packs-part5b-plan.md)) and 5c (going live, Mesen 0.1.1 with its
+   rules; [5c's plan](downloadable-packs-part5c-plan.md)) are built: part 5 is built.
 6. **Cart code moves to its own repos**, BlipToaster first.
 
 Part 2 is built in two milestones. **Built (2a):** the shipped binaries carry no Mesen, and every host reads `packs/`

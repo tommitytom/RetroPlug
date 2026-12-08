@@ -171,7 +171,7 @@ hosts built on the `packs-desktop` product, which has no BlipToaster (and no Mes
 `pnpm test:ui:packs` (what they prove is [06](06-build-test.md#pnpm-scripts)'s). Each runs `ensureLaunchPacks` before
 any Engine exists; the native one also loads the pack host runtime, registers the product's render modules and installs
 the pack loader. Both are built by name, get no device (no audio, video or serial), and run on the Linux CI job only;
-`RETROPLUG_PACK_PATH` names `build/packs/bliptoaster/0.1.0` and `build/packs/mesen/0.1.0` and
+`RETROPLUG_PACK_PATH` names `build/packs/bliptoaster/0.1.0` and `build/packs/mesen/<version>` and
 `RETROPLUG_NO_BUNDLED_PACKS=1` turns the beside-the-binary lookup off, which
 `pnpm test:native:packs` and `pnpm test:ui:packs` build by name (`retroplug-bliptoaster-pack`, `retroplug-mesen-pack`)
 before they run.

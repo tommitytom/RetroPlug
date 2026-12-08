@@ -1,7 +1,7 @@
 # Downloadable packs, part 5: resolution
 
-**Status (2026-12-08):** 5a is built ([its plan](downloadable-packs-part5a-plan.md)), and so is 5b ([its
-plan](downloadable-packs-part5b-plan.md)); 5c is not. Where the build
+**Status (2026-12-09):** 5a is built ([its plan](downloadable-packs-part5a-plan.md)), and so are 5b ([its
+plan](downloadable-packs-part5b-plan.md)) and 5c ([its plan](downloadable-packs-part5c-plan.md)). Where the build
 differs from the text below, the section says so.
 
 Part 5 of [the loading design](downloadable-packs-loading-design.md)'s road: RetroPlug finding the pack a file needs.
@@ -90,7 +90,10 @@ copied from that version's `pack.json`. They are per version because a pack's ne
 **Mesen gains rules** for its four platforms: the NES by `.nes` and the iNES magic, the SMS and Game Gear by `.sms` and
 `.gg` with the `TMR SEGA` header where present, the GBA by `.gba` and its fixed header byte. A test in the Mesen repo
 holds the rules to agree with its consoles half's own detectors on its fixture ROMs: each fixture the detectors place on
-a platform matches that platform's rule. Mesen publishes 0.1.1 with them (5c).
+a platform matches that platform's rule. Mesen publishes 0.1.1 with them (5c). *Built:* the GBA rule tests the 32 logo
+bytes at 0x04 (the detector's own test), not 0x96 at 0xB2; the SMS and Game Gear rules are their extensions alone (a
+rule cannot read the region nibble, and both platforms open a headerless file by extension); and the SDK exports the
+matcher, so Mesen's test runs the offers' own code.
 
 ## 2. The resolver
 
@@ -189,7 +192,9 @@ The plugin shows the same offers in its editor; an editor-less instance shows no
 ## 7. Going live (5c)
 
 Mesen 0.1.1 with its rules is tagged and released from its repo; its index entry gains the version with the three
-fields, as a pull request the user merges; the live workflow moves to 0.1.1 and runs `pack for-rom`.
+fields, as a pull request the user merges; the live workflow moves to 0.1.1 and runs `pack for-rom`. *Built:* as
+planned, with the differences in section 1; Mesen's SDK pin moved to `ad015c894`, the commit that exports the matcher,
+and the live workflow's `pack for-rom` check runs before the install, on Mesen's own `bliptoaster.nes`.
 
 ## 8. Docs
 
