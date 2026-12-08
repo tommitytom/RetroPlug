@@ -573,6 +573,30 @@ focus.
   - **The notices.** A notice raised while a prompt (relink, song, confirm) is up waits in a queue and shows one per
     close (`offerNotice`, [projectModals.ts](../packages/retroplug/ui/app/projectModals.ts)); the Missing Packs notice
     offers an install from a file, with the same picker (File Dialogs honoured) as Settings'.
+- **Settings > Packs, the index half (part 4b).** Under the pack rows and Install from File..., an **Available**
+  submenu shows what the signed index offers, a `Check for Updates at Launch` cycler follows the Development Packs
+  submenu, and the `Packs` row reads `Packs (Updates)` while an installed pack has a newer fitting version in the index.
+  - **Available.** Its first row is the state (`Index: checked 5 minutes ago`, `not checked yet`, `checking...`, or the
+    refusal's reason; ` (offline: <reason>)` is appended when the answer came from the cache after a failed fetch, so
+    the failure's reason stays readable). Opening the submenu (and the `Packs` submenu) reads the cached index,
+    never the network; **Check Now** fetches and is a quiet action (a fetch's refusal shows on the state row, with no
+    notice). Then one submenu per index pack not installed (name and version, or the name alone when no version fits):
+    its description, licence and source rows, then **Install x.y.z** or the reason none fits, and a `Downloading 42%`
+    row (`Installing...` at 100%) while its download runs. `(Nothing Available)` stands in for an empty index.
+  - **Update to x.y.z** sits inside an installed pack's submenu, before Remove at Next Launch, with the same progress
+    row; a development-only row never offers one. An install's or update's answer goes through the same notice Install
+    from File... raises, so a refusal reads the same. One download runs at a time (the state module refuses a second),
+    and every Install, Update and Check Now is disabled while one runs.
+  - **Check for Updates at Launch** is `packs.checkUpdatesAtLaunch` in config.json: off by default, and the one setting
+    a user turns on to have the index fetched in the background. The check runs once per JS context, at the first
+    `StoreProvider` mount ([`StoreProvider.tsx`](../packages/retroplug/ui/stores/StoreProvider.tsx)): the launch in the
+    standalones, the first editor open in a plugin (nothing pumps an editor-less plugin's control plane). Turning it
+    on takes effect at the next launch, and it never installs anything: an update it finds marks `Packs (Updates)`.
+  - **Files.** [`packIndexPage.ts`](../packages/retroplug/src/packs/packIndexPage.ts) is the pure model (the state
+    text, the age text, the rows, the progress percent); [`packIndex.ts`](../packages/retroplug/ui/app/packIndex.ts)
+    is the state module (check, cached load, install, update, the launch check; it imports no React);
+    [`packIndexActions.ts`](../packages/retroplug/ui/app/packIndexActions.ts) turns its answers into notices; and
+    `packsMenu.ts` draws it.
 - **The re-resolve.** `ProjectStore.followPacks()` makes a store the module set's live project (the plugin's control
   plane, the UI's own stores where none shares its, a CLI session via `bootSession`); a later call by another store
   takes over. A registry commit, or a move in the packs' status (a live load answered: `subscribePackStatus`), schedules

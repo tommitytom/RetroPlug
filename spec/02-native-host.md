@@ -1745,6 +1745,14 @@ and standalone keep a stale pending exception. The TS loader cancels exactly tha
 reason, registers its `unhandledrejection` listener when `loadPacks.ts` loads (before a later bundle's), and forgets the
 reason after the pass that would dispatch it, so an unrelated rejection of the same value later is not swallowed.
 
+**Freeing a txiki runtime settles what is in flight.** `TJS_FreeRuntime` used to free the JS context and then run the
+loop to close it, so a libuv request still in flight (a file read, a thread-pool Ed25519 verify, a fetch's socket work)
+completed into freed memory and crashed. It now drains the loop's active requests first, while the context is alive,
+for up to 2 s, and runs no JS while it does: a promise that settles only queues its jobs, and the handlers and the job
+queue are gated, because the embedder has already destroyed what that JS would call. A request that cannot finish (a
+write on a stalled stream) uses the whole budget and then leaks the runtime rather than crash, so N instances can block
+N x 2 s ([07](07-remaining-work.md#downloadable-packs)). The `[teardown]` case in `retroplug-classid-test` holds it.
+
 **The render worker loads the packs' halves too.** A render job's worker is the `render` set's entry
 ([06](06-build-test.md#the-shared-module-sets)) on a bare QuickJS runtime, so `RenderHost` installs
 `installBarePackLoader`: the same `pack:<id>/<half>` loader and the same guard as txiki's, a bare name passed through as

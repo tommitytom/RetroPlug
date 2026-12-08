@@ -225,8 +225,9 @@ profiling CLI and a plugin (`nes-bench`, a real-time-factor bench, and `reaper:n
 adopts a sibling `.sav`, so a case that changes SRAM would rewrite a tracked file; 3b's cases should boot copies); and
 part 4 is [designed](../docs/downloadable-packs-part4-design.md) in three milestones: 4a (the index client, `pack
 search`, `install <id>` and `update`, and the index repo's tools; [its plan](../docs/downloadable-packs-part4a-plan.md))
-is built; 4b (Settings > Packs' Available section, an Update button and the opt-in launch check) and 4c (going live:
-the index repo's key and first publish, Mesen's first release, a real install proven in CI) are to come. Open from 4a:
+is built; 4b (Settings > Packs' Available section, Update buttons and the opt-in launch check; [its
+plan](../docs/downloadable-packs-part4b-plan.md)) is built; 4c (going live: the index repo's key and first publish,
+Mesen's first release, a real install proven in CI) is to come. Open from 4a:
 `TJS_FreeRuntime` can block its thread up to 2 s per runtime (it drains the requests in flight before freeing the
 context; one that cannot finish, such as a write on a stalled stream, uses the whole budget and then leaks the runtime,
 so N instances can block N x 2 s; a per-runtime cancel list with `uv_cancel` for queued thread-pool requests would
@@ -235,8 +236,14 @@ repo), kept together by review until a shared fixture both check; rollback prote
 cache, so clearing it accepts any signed index once, and the cache is one file shared by every index location (a test index replaces the real one's cache, and `pack list`'s
 mark reads the cache against the current location, so a cached test index with loopback URLs shows no mark without
 `RETROPLUG_PACK_INDEX` set); `pack list`'s update mark is only as fresh as the last `search`, `install <id>` or
-`update`, nothing refreshing the cache until 4b's opt-in check; and `tools/run-cli-ts-tests.sh` (its render-golden cases), `tools/arm-sysroot.sh` and
-`tools/run-sdl-controller.sh` still call `python3`, against the no-Python rule (not 4a's, listed for the user). After
+`update` (the UI's Check Now and opt-in launch check refresh the same cache; the CLI's `list` never does); and `tools/run-cli-ts-tests.sh` (its render-golden cases), `tools/arm-sysroot.sh` and
+`tools/run-sdl-controller.sh` still call `python3`, against the no-Python rule (not 4a's, listed for the user).
+Open from 4b: each plugin instance in a DAW runs its own launch check (one fetch per instance's first editor open, as the
+check is once per JS context); the state row's age text does not tick while the menu stays open (it is read when the menu
+renders); one download runs at a time and there is no queue; an editor closed mid-download in the plugin stops the
+loop, and the download's own stall timer may refuse it on reopen as a refusal on the state row; and an older build
+rewriting config.json drops `packs.checkUpdatesAtLaunch` (its schema does not know the key), so the setting reverts to
+off. After
 part 4 the road is the design's parts 5
 to 6, and the authoring loop, downloads and unloading a script pack (the `Engine` has `loadScriptPack` and no unload;
 native code is never unloaded) are what downloadable packs still need (the C1 design's section 8). A pack's controller

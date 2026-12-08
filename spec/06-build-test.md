@@ -281,10 +281,26 @@ format is written there (`tools/lib/format.mjs`) and here (`indexFormat.ts`), an
 `index-fixture`, `choose-version`, `pack-version` and `download-pack`, over a fixture index signed with a test key
 (`indexFixture.ts`, served from a path and from a local HTTP server) and `cli/pack-tool.test.ts` for the commands'
 parsing and output. `pnpm test:native host-fetch` proves `fetch` and `tjs.serve` complete on `retroplug-host` (the CLI,
-standalone and SDL share its `TjsHostRuntime`; the UI host's is 4b's). Section 10b of `tools/run-cli-ts-tests.sh`
+standalone and SDL share its `TjsHostRuntime`; the UI host's is `test-ui/host-fetch-ui`). Section
+10b of `tools/run-cli-ts-tests.sh`
 (`pnpm test:cli-ts`, in both modes) runs the real binary's `search`, `install <id>`, `update` and `list` against the
 fixture index (`tools/fixtures/pack-index/`, `make-index.js` and `serve.js`) by path and over HTTP, each on fresh data
 and cache roots. The index repo's own checks run with `npm test` there.
+
+**Part 4b's tests.** The pure tier adds `test/packs/pack-index-page` (the Available page's model: state text, age text,
+rows, progress, updates) and `test/packs/pack-index-state` (`ui/app/packIndex.ts` against a local server: check, cached
+load, offline, install, update, the one-download rule, the launch check's once-per-context flag). The UI tier adds
+`test-ui/host-fetch-ui` (`fetch`, `tjs.serve`, `crypto.subtle` and file calls complete in the UI host),
+`packs-available` (Check Now, the per-pack submenus, Install, the reasons), `packs-update` (Update to x.y.z on an
+installed row) and `packs-launch-check` (the setting on in config.json, one check after the first mount, no
+install). The three `packs-*` cases get their archives and index from the runner's `PACK_FILES`; `packs-launch-check`
+sets `checkUpdatesAtLaunch` there, which writes config.json before the host starts, and points `RETROPLUG_PACK_INDEX`
+at an unreachable loopback port. The runner strips `RETROPLUG_PACK_INDEX` and `RETROPLUG_PACK_INDEX_KEY` from the
+inherited environment, so no case meets the user's index. **In a UI case, every await on real work goes through
+`settle()`** ([`uiHarness.ts`](../packages/retroplug/test-ui/uiHarness.ts)), never a bare `await`: it pumps the host
+while the promise is pending, where a bare await spends the file's 20000 loop turns and can crash the teardown. The
+`[teardown]` case in `retroplug-classid-test` (`RuntimeTeardown.test.cpp`) frees a `TjsHostRuntime` with file reads,
+a verify and a stalled fetch in flight and must not crash.
 
 ### The pack SDK
 

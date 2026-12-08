@@ -8,7 +8,8 @@ archives. This part adds the network in front of that installer. It is built in 
 CLI and the index repo's tools, against a test index), 4b (Settings' browser, updates and the opt-in launch check) and
 4c (going live: the index repo, its key, Mesen's first release and a real install proven in CI).
 
-**Status: 4a is built** ([its plan](downloadable-packs-part4a-plan.md)); 4b and 4c are to come. The sections below read
+**Status: 4a and 4b are built** ([4a's plan](downloadable-packs-part4a-plan.md),
+[4b's](downloadable-packs-part4b-plan.md)); 4c is to come. The sections below read
 as built; where the build differs from the first design, the text says what was built.
 
 ## Where things stand (2026-12-08, after part 3)
@@ -120,7 +121,7 @@ TypeScript in `src/packs/` (beside `installPack.ts`), so the CLI and Settings sh
 - **The host prerequisite**: txiki's `tjs__lws_init` no longer asserts on a cookie-jar path, and libwebsockets creates
   no jar when none is set, so a runtime with no path runs with none and writes no cookie file (a departure from this
   design's first text, which set a path in each host's bootstrap). That covers every txiki host, and `tjs.serve` goes
-  through the same init. Proven on `retroplug-host`, which the CLI, standalone and SDL share; the UI host's is 4b's.
+  through the same init. Proven on `retroplug-host`, which the CLI, standalone and SDL share, and (4b) on the UI host.
 - **The cache's folders start with a dot** (`.index/`, `.downloads/`), which no pack id can, so nothing that walks
   `<cache>/<id>/` takes them for a pack.
 
@@ -138,16 +139,25 @@ TypeScript in `src/packs/` (beside `installPack.ts`), so the CLI and Settings sh
 
 ## 5. Settings > Packs (4b)
 
-- **Available**: the index's packs not installed, each with name, version, licence, source link and an Install button;
-  one that does not fit this host says why instead. A Refresh button fetches the index; the section reads the cached
-  index when the page opens and shows its age.
-- **Installed rows** gain "Update to x.y.z" when a newer fitting version is in the index.
-- **A download in progress** shows on its row and leaves the rest of the page usable; a refusal shows on the row, as an
-  install from a file's does.
-- **"Check for pack updates at launch"**, off by default, in the Settings menu. On, the standalone fetches the index in
-  the background after its launch and the plugin at its first editor open (nothing pumps an editor-less plugin's
-  control plane), never holding up a project's load or the audio; an available update marks Settings > Packs. It
-  never installs on its own.
+**Built** ([4b's plan](downloadable-packs-part4b-plan.md)); the build differs from the first text as follows.
+
+- **Available**: a submenu of the Packs submenu (not a section on the page). Its first row is the state:
+  `Index: checked 5 minutes ago`, `not checked yet`, `checking...` or the refusal's reason, with ` (offline: <reason>)`
+  appended when the answer came from the cache after a failed fetch. Opening it reads the cached index and never
+  fetches; **Check Now** (not "Refresh") fetches. Each index pack not installed is a submenu of its description,
+  licence and source rows and then **Install x.y.z**, or the reason no version fits; `(Nothing Available)` stands in
+  for an empty index. Until 4c every host shows the "trusts no index key yet" refusal on the state row.
+- **Installed rows** gain **Update to x.y.z** inside their submenu when a newer fitting version is in the index (never
+  on a development-only row), and the `Packs` row reads `Packs (Updates)` while one is known.
+- **A download in progress** shows `Downloading 42%` (`Installing...` at 100%) on its row and leaves the rest of the
+  page usable except the other download buttons: one download runs at a time and Install, Update and Check Now are
+  disabled while it does. **Results are notices**: an install's or update's answer goes through the notice Install from
+  File... raises, so a refusal reads the same; a fetch's refusal shows on the state row only.
+- **"Check for Updates at Launch"** is a cycler in the Packs submenu (`packs.checkUpdatesAtLaunch` in config.json),
+  off by default. It runs once per JS context at the first `StoreProvider` mount: the launch in the standalones, the
+  first editor open in the plugin (nothing pumps an editor-less plugin's control plane), so each plugin instance runs
+  its own. Turning it on takes effect at the next launch. It never holds up a project's load or the audio and never
+  installs; an update it finds marks `Packs (Updates)`.
 
 ## 6. Going live (4c)
 
