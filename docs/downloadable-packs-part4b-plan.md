@@ -306,7 +306,9 @@ names.
   so a libuv request still in flight (a `tjs.open` handle's close, a file read, a thread-pool Ed25519 verify, a fetch's
   socket work) completes into freed memory and segfaults. Fix at the root: before the context is freed, drain the
   loop's active requests while the context is still alive, `uv_run(UV_RUN_ONCE)`-bounded by a deadline (2 s), and run
-  the job queue between turns; whatever settles then settles into a live context. Check how lws client handles and the
+  no JS between turns (a settled promise only queues its jobs; the handlers and the job queue are gated while the runtime
+  is freed, because the embedder has already destroyed what that JS would call); whatever settles then settles into a
+  live context. Check how lws client handles and the
   http server behave in the same window (close them first if txiki tracks them). Tests: a txiki test if txiki's suite can
   express it, and a RetroPlug Catch2 case on a `TjsHostRuntime` (beside `packages/native/test/plugin/ClassIdReserve.test.cpp`)
   that starts a file read, a crypto verify and a fetch against a local stalled `tjs.serve`, then shuts the runtime down:

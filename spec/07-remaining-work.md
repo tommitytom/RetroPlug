@@ -227,10 +227,12 @@ part 4 is [designed](../docs/downloadable-packs-part4-design.md) in three milest
 search`, `install <id>` and `update`, and the index repo's tools; [its plan](../docs/downloadable-packs-part4a-plan.md))
 is built; 4b (Settings > Packs' Available section, an Update button and the opt-in launch check) and 4c (going live:
 the index repo's key and first publish, Mesen's first release, a real install proven in CI) are to come. Open from 4a:
-the index format is written in
-two places (`indexFormat.ts` here, `tools/lib/format.mjs` in the index repo), kept together by review until a shared
-fixture both check; rollback protection lasts as long as the cache, so clearing it accepts any signed index once, and
-the cache is one file shared by every index location (a test index replaces the real one's cache, and `pack list`'s
+`TJS_FreeRuntime` can block its thread up to 2 s per runtime (it drains the requests in flight before freeing the
+context; one that cannot finish, such as a write on a stalled stream, uses the whole budget and then leaks the runtime,
+so N instances can block N x 2 s; a per-runtime cancel list with `uv_cancel` for queued thread-pool requests would
+shorten it); the index format is written in two places (`indexFormat.ts` here, `tools/lib/format.mjs` in the index
+repo), kept together by review until a shared fixture both check; rollback protection lasts as long as the
+cache, so clearing it accepts any signed index once, and the cache is one file shared by every index location (a test index replaces the real one's cache, and `pack list`'s
 mark reads the cache against the current location, so a cached test index with loopback URLs shows no mark without
 `RETROPLUG_PACK_INDEX` set); `pack list`'s update mark is only as fresh as the last `search`, `install <id>` or
 `update`, nothing refreshing the cache until 4b's opt-in check; and `tools/run-cli-ts-tests.sh` (its render-golden cases), `tools/arm-sysroot.sh` and
