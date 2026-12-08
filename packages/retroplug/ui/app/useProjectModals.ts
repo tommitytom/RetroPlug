@@ -29,6 +29,9 @@ import { buildProjectModal, NoticeQueue, offerNotice, SONG_SAVE_REFUSED, type Pe
 import { saveProjectInteractive } from "./saveProjectInteractive";
 import { packActions } from "./packActions";
 import type { Notice } from "../../src/packs/packSettings";
+import { setInstallNotice } from "../../src/packs/resolve/offerText";
+import { pickProvider as pickProviderOf, type PackOffer } from "./offerState";
+import { installMembers, snapshot as packIndexSnapshot } from "./packIndex";
 
 export interface ProjectModals extends Overlay {
   /** Start a new project, guarding unsaved changes first. */
@@ -42,8 +45,10 @@ export interface ProjectModals extends Overlay {
    *  when that song lives outside the battery and is unsaved - the drop-target twin of the menu's guarded
    *  rows. Runs it straight away otherwise. */
   guardSongReplace: (id: number, proceed: () => void) => void;
-  /** Show a notice in front of the app (Settings > Packs' answers). */
-  notify: (notice: Notice) => void;
+  /** Show a notice in front of the app (Settings > Packs' answers). `then` runs from its OK only. */
+  notify: (notice: Notice & { readonly then?: () => void }) => void;
+  /** Raise the pack offer over nothing, a notice or Missing Packs; over any other modal it is dropped (logged). */
+  offerPacks: (offer: PackOffer) => void;
 }
 
 /** The project revision the missing-packs notice last showed for, per store: once per project, whether the load came
@@ -234,8 +239,8 @@ export function useProjectModals(stores: AppStores): ProjectModals {
   // when that modal closes, one per close. The check reads the modal on screen when the notice arrives (a functional
   // update), not the render the caller's closure saw: an action holds its notify across an await. Held notices are
   // dropped if the editor unmounts.
-  const held = useRef<Notice[]>([]);
-  const notify = (notice: Notice): void => {
+  const held = useRef<(Notice & { then?: () => void })[]>([]);
+  const notify = (notice: Notice & { then?: () => void }): void => {
     setPending((p) => {
       const offer = offerNotice(p, notice);
       if (offer.held) {
@@ -250,8 +255,49 @@ export function useProjectModals(stores: AppStores): ProjectModals {
   useEffect(() => {
     if (pending || held.current.length === 0) return;
     const n = held.current.shift()!;
-    setPending({ kind: "notice", title: n.title, body: n.body });
+    setPending({ kind: "notice", title: n.title, body: n.body, ...(n.then ? { then: n.then } : {}) });
   }, [pending]);
+
+  // The pack offer: raised over nothing, a notice or Missing Packs only (the rule offerNotice holds for notices), so an
+  // offer never displaces a prompt with cleanup of its own.
+  const offerPacks = (offer: PackOffer): void => {
+    setPending((p) => {
+      if (p && p.kind !== "notice" && p.kind !== "missingPacks") {
+        console.warn("[packs] an offer was dropped: another prompt is showing");
+        return p;
+      }
+      return { kind: "packOffer", ...offer };
+    });
+  };
+
+  // The offer's Install: the members go in through the pack store, and the result is a notice. The offer's `then` (the
+  // ROM that waited for the pack) rides on that notice's OK, only for a set that installed with no refusal and only
+  // while the offer was not dismissed (Cancel moves the epoch; the download goes on and its notice still shows).
+  const installChoice = (key: string): void => {
+    if (pending?.kind !== "packOffer") return;
+    const choice = pending.choices.find((c) => c.key === key);
+    if (!choice || !("members" in choice.answer)) return;
+    const { members, installedAsked } = choice.answer;
+    const { then } = pending;
+    const epoch = modalEpoch.current;
+    void installMembers(members).then((result) => {
+      const clean = result.refused === undefined && modalEpoch.current === epoch;
+      notify({ ...setInstallNotice(result, installedAsked), ...(clean && then ? { then } : {}) });
+    });
+  };
+
+  const pickProvider = (key: string, platform: string, id: string): void =>
+    setPending((p) => (p?.kind === "packOffer" ? { kind: "packOffer", ...pickProviderOf(p, key, platform, id) } : p));
+
+  // Look Up Online...: the offer's own fetch, then its lead and choices are replaced (unless it was dismissed meanwhile).
+  const lookUp = (): void => {
+    if (pending?.kind !== "packOffer" || !pending.lookUp) return;
+    const epoch = modalEpoch.current;
+    void pending.lookUp().then((r) => {
+      if (modalEpoch.current !== epoch) return;
+      setPending((p) => (p?.kind === "packOffer" ? { ...p, lead: r.lead, choices: r.choices } : p));
+    });
+  };
 
   // The Missing Packs notice's Install from File...: the same install Settings > Packs runs. A Now install's load
   // re-resolves the project, so its placeholders and missing roles come alive (M3).
@@ -267,11 +313,15 @@ export function useProjectModals(stores: AppStores): ProjectModals {
     ? buildProjectModal(pending, stores, {
         handleOutcome,
         installFromFile,
+        installChoice,
+        pickProvider,
+        lookUp,
+        download: packIndexSnapshot().s.download,
         onClose,
         proceedSong,
         saveSongThen,
         saveThen,
       })
     : null;
-  return { tree, onClose, newProject, loadProject, loadRomAsProject, guardSongReplace, notify };
+  return { tree, onClose, newProject, loadProject, loadRomAsProject, guardSongReplace, notify, offerPacks };
 }

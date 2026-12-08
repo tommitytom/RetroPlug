@@ -29,6 +29,9 @@ function setup() {
     saveSongThen: () => calls.push("saveSongThen"),
     saveThen: () => calls.push("saveThen"),
     installFromFile: () => calls.push("installFromFile"),
+    installChoice: (key) => calls.push(`install:${key}`),
+    pickProvider: (key, platform, id) => calls.push(`pick:${key}:${platform}:${id}`),
+    lookUp: () => calls.push("lookUp"),
   };
   return { be, project, stores, calls, h };
 }
@@ -126,4 +129,78 @@ test("a notice holds behind a modal with cleanup and shows over a notice, a miss
   expect(offerNotice(null, n)).toEqual({ pending: shown, held: false });
   expect(offerNotice({ kind: "notice", title: "x", body: "y" }, n)).toEqual({ pending: shown, held: false });
   expect(offerNotice({ kind: "missingPacks", packs: [] }, n)).toEqual({ pending: shown, held: false });
+});
+
+// ---- the pack offer ----
+
+const member = (id: string) => ({ id, name: `N ${id}`, version: "1.0.0", license: "MIT", source: "https://s/${id}" });
+const offerOf = (over: Partial<Extract<PendingModal, { kind: "packOffer" }>> = {}): PendingModal => ({
+  kind: "packOffer",
+  title: "Install a Pack",
+  lead: ["No installed pack opens a.rom."],
+  providers: {},
+  choices: [
+    { key: "c0", label: "Two 1.0.0", answer: { members: [member("a"), member("b")] } },
+    { key: "c1", label: "Pick", answer: { choice: { platform: "gb", packs: ["p1", "p2"] } } },
+    { key: "c2", label: "No", answer: { refused: "nope" } },
+  ],
+  ...over,
+});
+const find = (items: MenuItem[], id: string): MenuItem => items.find((i) => i.id === id)!;
+
+test("the offer: Cancel first, the lead, a set's six rows and Install 2 Packs", () => {
+  const { stores, calls, h } = setup();
+  const tree = buildProjectModal(offerOf(), stores, h);
+  expect(tree.items[0].id).toBe("offer-cancel");
+  expect(openingRow(tree).id).toBe("offer-cancel");
+  expect(find(tree.items, "offer-lead-0").label).toBe("No installed pack opens a.rom.");
+  const set = find(tree.items, "offer-c0").children!;
+  expect(set.slice(0, 6).map((i) => i.label)).toEqual([
+    "N a 1.0.0", "License: MIT", "Source: https://s/${id}", "N b 1.0.0", "License: MIT", "Source: https://s/${id}",
+  ]);
+  const install = find(set, "offer-c0-install");
+  expect(install.label).toBe("Install 2 Packs");
+  install.onSelect!();
+  expect(calls).toEqual(["install:c0"]);
+});
+
+test("the offer: a single member says Install; a choice lists providers; a refusal its reason", () => {
+  const { stores, calls, h } = setup();
+  const one = offerOf({ choices: [{ key: "x", label: "One", answer: { members: [member("a")] } }] });
+  expect(find(find(buildProjectModal(one, stores, h).items, "offer-x").children!, "offer-x-install").label).toBe("Install");
+  const tree = buildProjectModal(offerOf(), stores, h);
+  const pick = find(tree.items, "offer-c1").children!;
+  expect(pick[0].label).toBe("gb is provided by more than one pack:");
+  pick[2].onSelect!();
+  expect(calls).toEqual(["pick:c1:gb:p2"]);
+  expect(find(find(tree.items, "offer-c2").children!, "offer-c2-refused").label).toBe("Cannot install: nope");
+});
+
+test("the offer: Look Up Online... only with lookUp; Install disabled and a progress row while busy", () => {
+  const { stores, h } = setup();
+  expect(buildProjectModal(offerOf(), stores, h).items.some((i) => i.id === "offer-lookup")).toBe(false);
+  const dl = { ids: ["a", "b"], id: "a", name: "N a", version: "1.0.0", percent: 42, member: 1, of: 2 };
+  const busy = buildProjectModal(
+    offerOf({ lookUp: async () => ({ lead: [], choices: [] }) }),
+    stores,
+    { ...h, download: dl },
+  );
+  expect(find(busy.items, "offer-lookup").disabled).toBe(true);
+  expect(find(busy.items, "offer-progress").label).toBe("Downloading N a (1 of 2) 42%");
+  expect(find(find(busy.items, "offer-c0").children!, "offer-c0-install").disabled).toBe(true);
+  const idle = buildProjectModal(offerOf({ lookUp: async () => ({ lead: [], choices: [] }) }), stores, h);
+  expect(find(idle.items, "offer-lookup").disabled).toBeFalsy();
+  expect(idle.items.some((i) => i.id === "offer-progress")).toBe(false);
+});
+
+test("a notice replaces a pack offer, and its then runs from OK only", () => {
+  const { stores, calls, h } = setup();
+  const r = offerNotice(offerOf(), { title: "T", body: "B", then: () => calls.push("then") });
+  expect(r.held).toBe(false);
+  expect(r.pending.kind).toBe("notice");
+  expect(offerNotice(offerOf(), { title: "T", body: "B" }).pending).toEqual({ kind: "notice", title: "T", body: "B" });
+  const tree = buildProjectModal(r.pending, stores, h);
+  expect(calls).toEqual([]);
+  find(tree.items, "notice-ok").onSelect!();
+  expect(calls).toEqual(["close", "then"]);
 });

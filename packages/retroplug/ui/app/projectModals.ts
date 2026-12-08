@@ -9,7 +9,10 @@ import { SAV_PATTERNS } from "../../src/savPaths";
 import { romPatterns } from "../../src/fileSelection";
 import { missingPackText, type MissingPack } from "../../src/packs/needs";
 import { unsavedRows } from "./unsavedRows";
-import { button, infoRow, noticeTree, type MenuTree } from "@retroplug/ui/menu";
+import { button, infoRow, noticeTree, submenu, type MenuItem, type MenuTree } from "@retroplug/ui/menu";
+import { progressText, type DownloadState } from "../../src/packs/packIndexPage";
+import { choiceLead, memberRows } from "../../src/packs/resolve/offerText";
+import type { OfferChoice, PackOffer } from "./offerState";
 
 const SRAM_PATTERNS = SAV_PATTERNS; // .sav / .srm battery saves
 
@@ -17,7 +20,10 @@ const SRAM_PATTERNS = SAV_PATTERNS; // .sav / .srm battery saves
 // prompt for a project that loaded with files missing.
 export type PendingModal =
   | { kind: "confirm"; proceed: () => void; saving?: boolean }
-  | { kind: "notice"; title: string; body: string }
+  // `then` runs from OK only: what a pack install's result was raised before (the ROM that waited for the pack).
+  | { kind: "notice"; title: string; body: string; then?: () => void }
+  // The packs a set would install, with each one's licence, and the choice of providers when a platform has several.
+  | ({ kind: "packOffer" } & PackOffer)
   | { kind: "relink"; missing: MissingFile[] }
   // A load's packs it does not have (docs/downloadable-packs-m3-design.md section 8): what each covers, kept and saved.
   | { kind: "missingPacks"; packs: MissingPack[] }
@@ -73,6 +79,14 @@ export interface ProjectModalHandlers {
   saveThen: (proceed: () => void) => void;
   /** The Missing Packs notice's Install from File...: pick a .rppack, install it, and say what happened. */
   installFromFile: () => void;
+  /** The offer's Install on choice `key`: install its members and say what happened. */
+  installChoice: (key: string) => void;
+  /** The offer's provider button: `id` provides `platform` for choice `key`. */
+  pickProvider: (key: string, platform: string, id: string) => void;
+  /** The offer's Look Up Online...: fetch the index and recompute the offer. */
+  lookUp: () => void;
+  /** The download in flight (the pack store's), for the offer's progress row and its disabled Install. */
+  download?: DownloadState;
 }
 
 /** Why a working song could not be saved, as a one-line readout. */
@@ -90,6 +104,7 @@ export const SONG_SAVE_REFUSED: Record<"full" | "format" | "corrupt" | "unwritab
  *  raised the prompt) runs it. */
 export function buildProjectModal(pending: PendingModal, stores: AppStores, h: ProjectModalHandlers): MenuTree {
   const { handleOutcome, installFromFile, onClose, proceedSong, saveSongThen, saveThen } = h;
+  if (pending.kind === "packOffer") return offerTree(pending, h);
   if (pending.kind === "confirm") {
     const { proceed, saving } = pending;
     // While its Save runs, Save and Don't Save are inert rather than disabled (a disabled Save would hand the cursor
@@ -158,7 +173,10 @@ export function buildProjectModal(pending: PendingModal, stores: AppStores, h: P
     };
   }
 
-  if (pending.kind === "notice") return noticeTree("notice", pending.title, pending.body, onClose);
+  if (pending.kind === "notice") {
+    const { then } = pending;
+    return noticeTree("notice", pending.title, pending.body, then ? () => (onClose(), then()) : onClose);
+  }
 
   // relink: one "Locate …" per missing file (the store auto-resolves folder-mates, so one pick often
   // clears the rest), then Cancel.
@@ -175,12 +193,53 @@ export function buildProjectModal(pending: PendingModal, stores: AppStores, h: P
   return { title: "Missing files", items };
 }
 
+function choiceItems(c: OfferChoice, h: ProjectModalHandlers): MenuItem[] {
+  const busy = h.download !== undefined;
+  const a = c.answer;
+  if ("refused" in a) return [infoRow(`offer-${c.key}-refused`, `Cannot install: ${a.refused}`)];
+  if ("choice" in a) {
+    const { platform, packs } = a.choice;
+    return [
+      infoRow(`offer-${c.key}-lead`, choiceLead(platform)),
+      ...packs.map((id) => button(`offer-${c.key}-pick-${id}`, id, () => h.pickProvider(c.key, platform, id), busy)),
+    ];
+  }
+  return [
+    ...a.members.flatMap((m, i) => memberRows(m).map((row, j) => infoRow(`offer-${c.key}-${i}-${j}`, row))),
+    button(
+      `offer-${c.key}-install`,
+      a.members.length > 1 ? `Install ${a.members.length} Packs` : "Install",
+      () => h.installChoice(c.key),
+      busy,
+    ),
+  ];
+}
+
+/** The pack offer's tree: Cancel first (the safe row), the lead, one submenu per choice, Look Up Online... when the
+ *  offer can, and the download's progress while one runs. */
+function offerTree(offer: PackOffer, h: ProjectModalHandlers): MenuTree {
+  return {
+    title: offer.title,
+    items: [
+      button("offer-cancel", "Cancel", h.onClose),
+      ...offer.lead.map((l, i) => infoRow(`offer-lead-${i}`, l)),
+      ...offer.choices.map((c) => submenu(`offer-${c.key}`, c.label, choiceItems(c, h))),
+      ...(offer.lookUp ? [button("offer-lookup", "Look Up Online...", h.lookUp, h.download !== undefined)] : []),
+      ...(h.download ? [infoRow("offer-progress", progressText(h.download))] : []),
+    ],
+  };
+}
+
 /** What a notice does to the modal on screen: a modal with cleanup of its own (relink, song prompts, confirm) is not
- *  replaced and the notice is held for when it closes; nothing, a notice or the missing-packs notice is replaced. */
+ *  replaced and the notice is held for when it closes; nothing, a notice, the missing-packs notice or a pack offer is
+ *  replaced. */
 export function offerNotice(
   pending: PendingModal | null,
-  notice: { readonly title: string; readonly body: string },
+  notice: { readonly title: string; readonly body: string; readonly then?: () => void },
 ): { readonly pending: PendingModal; readonly held: false } | { readonly pending: PendingModal; readonly held: true } {
-  if (pending && pending.kind !== "notice" && pending.kind !== "missingPacks") return { pending, held: true };
-  return { pending: { kind: "notice", title: notice.title, body: notice.body }, held: false };
+  if (pending && pending.kind !== "notice" && pending.kind !== "missingPacks" && pending.kind !== "packOffer") {
+    return { pending, held: true };
+  }
+  const shown: PendingModal = { kind: "notice", title: notice.title, body: notice.body };
+  return { pending: notice.then ? { ...shown, then: notice.then } : shown, held: false };
 }

@@ -1,6 +1,6 @@
 // src/packs/resolve/offerText.ts: the UI's texts for a set.
 import { test, expect } from "@retroplug/testing";
-import { setInstallNotice } from "../../src/packs/resolve/offerText";
+import { choiceLead, memberRows, romOfferLead, setInstallNotice } from "../../src/packs/resolve/offerText";
 
 const live = { id: "a", version: "1.0.0", dir: "/d/a", takesEffect: "now" as const, load: { loaded: "a" } };
 const later = { id: "b", version: "2.0.0", dir: "/d/b", takesEffect: "restart" as const };
@@ -19,7 +19,7 @@ test("one taking effect at the next launch", () => {
 
 test("a refusal after one installed", () => {
   const n = setInstallNotice({ installed: [live], refused: "b's download failed" });
-  expect(n.title).toBe("Pack Installed");
+  expect(n.title).toBe("Install Incomplete");
   expect(n.body).toBe("a 1.0.0 is installed and loaded.\nb's download failed");
 });
 
@@ -34,4 +34,13 @@ test("installedAsked adds its line", () => {
   expect(n.body).toBe(
     "b 2.0.0 takes effect at the next launch.\nq 3.0.0 is installed already; it loads at the next launch.",
   );
+});
+
+test("member rows, choice lead and ROM offer lead", () => {
+  const m = { id: "a", name: "A Pack", version: "1.2.0", license: "MIT", source: "https://x/y" };
+  expect(memberRows(m)).toEqual(["A Pack 1.2.0", "License: MIT", "Source: https://x/y"]);
+  expect(choiceLead("gb")).toBe("gb is provided by more than one pack:");
+  expect(romOfferLead("a.rom", "matches")).toEqual(["No installed pack opens a.rom."]);
+  expect(romOfferLead("a.rom", "noIndex")).toEqual(["No installed pack opens a.rom.", "No pack index is cached yet."]);
+  expect(romOfferLead("a.rom", "noMatch")[1]).toBe("No pack in the index opens this file.");
 });
