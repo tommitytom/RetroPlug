@@ -1,0 +1,189 @@
+// What to install for a ROM, for a pack, and for a project's missing packs, against a verified index. Pure: the only
+// I/O is the RomReader passed in; the host's state arrives as a ResolveContext.
+import { chooseVersion } from "../index/chooseVersion";
+import type { IndexEntry, IndexVersion, PackIndex } from "../index/indexFormat";
+import { comparePackVersions } from "../index/packVersion";
+import type { MissingPack } from "../needs";
+import { cachingReader, matchRules, type RomReader } from "./matchRom";
+
+export interface ResolveContext {
+  /** The host's pack platform (packHostInfo().platform). */
+  readonly platform: string;
+  /** registeredPlatforms() ids: built in and loaded packs. */
+  readonly loadedPlatforms: ReadonlySet<string>;
+  /** installedVersions(packListing().rows). */
+  readonly installed: readonly { id: string; version: string }[];
+}
+
+export interface SetMember {
+  readonly id: string;
+  readonly name: string;
+  readonly version: string;
+  readonly license: string;
+  readonly source: string;
+}
+export type SetAnswer =
+  | { readonly members: readonly SetMember[] }
+  | { readonly refused: string }
+  | { readonly choice: { readonly platform: string; readonly packs: readonly string[] } };
+export interface RomMatch { readonly id: string; readonly platform?: string; readonly set: SetAnswer }
+export interface RomAnswer { readonly consoles: readonly RomMatch[]; readonly carts: readonly RomMatch[] }
+
+interface Fit { readonly entry: IndexEntry; readonly version: IndexVersion }
+
+const byId = (a: { id: string }, b: { id: string }): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+function entryOf(index: PackIndex, id: string): IndexEntry | undefined {
+  return index.packs.find((p) => p.id === id);
+}
+
+/** The version of `entry` this host would install, or the reason it cannot. */
+function fitOf(entry: IndexEntry, ctx: ResolveContext, want?: string): Fit | { readonly refused: string } {
+  const chosen = chooseVersion(entry, want, ctx.platform);
+  if ("refused" in chosen) return chosen;
+  const version = entry.versions.find((v) => comparePackVersions(v.version, chosen.version) === 0);
+  return version ? { entry, version } : { refused: `${entry.id} has no version ${chosen.version}` };
+}
+
+/** Every platform that is provided now: loaded, or listed by an installed pack's index entry (its installed version
+ *  when the index has it, else the one this host would choose). */
+function providedPlatforms(index: PackIndex, ctx: ResolveContext): Set<string> {
+  const out = new Set<string>(ctx.loadedPlatforms);
+  for (const have of ctx.installed) {
+    const entry = entryOf(index, have.id);
+    if (!entry) continue;
+    let version = entry.versions.find((v) => comparePackVersions(v.version, have.version) === 0);
+    if (!version) {
+      const fit = fitOf(entry, ctx);
+      if ("refused" in fit) continue;
+      version = fit.version;
+    }
+    for (const p of version.provides.platforms) out.add(p);
+  }
+  return out;
+}
+
+/** The index packs whose chosen version provides `platform`, by id. */
+function providersOf(index: PackIndex, ctx: ResolveContext, platform: string): string[] {
+  const out: string[] = [];
+  for (const entry of index.packs) {
+    const fit = fitOf(entry, ctx);
+    if (!("refused" in fit) && fit.version.provides.platforms.indexOf(platform) >= 0) out.push(entry.id);
+  }
+  return out.sort();
+}
+
+export function installSet(
+  index: PackIndex,
+  ctx: ResolveContext,
+  id: string,
+  want?: string,
+  opts?: { readonly providers?: Readonly<Record<string, string>> },
+): SetAnswer {
+  const installed = new Set(ctx.installed.map((i) => i.id));
+  const provided = providedPlatforms(index, ctx);
+  const members: SetMember[] = [];
+  const done = new Set<string>();
+  const path: string[] = [];
+  let stop: SetAnswer | undefined;
+
+  const visit = (packId: string, wantVersion: string | undefined): void => {
+    if (stop || installed.has(packId) || done.has(packId)) return;
+    const entry = entryOf(index, packId);
+    if (!entry) {
+      stop = { refused: `the index has no pack named ${packId}` };
+      return;
+    }
+    if (path.indexOf(packId) >= 0) {
+      stop = { refused: `${packId} and ${path[path.length - 1]} require each other` };
+      return;
+    }
+    const fit = fitOf(entry, ctx, wantVersion);
+    if ("refused" in fit) {
+      stop = { refused: fit.refused };
+      return;
+    }
+    path.push(packId);
+    for (const need of fit.version.requires.packs) visit(need, undefined);
+    for (const platform of fit.version.requires.platforms) {
+      if (stop) break;
+      if (provided.has(platform)) continue;
+      const providers = providersOf(index, ctx, platform);
+      if (providers.length === 0) {
+        stop = { refused: `${packId} needs a pack providing ${platform}, and the index has none` };
+        break;
+      }
+      const picked = opts?.providers?.[platform];
+      if (picked !== undefined && providers.indexOf(picked) >= 0) visit(picked, undefined);
+      else if (providers.length === 1) visit(providers[0], undefined);
+      else stop = { choice: { platform, packs: providers } };
+      // A provider now in the set supplies the platform to later needs of the same pack.
+      if (!stop) for (const p of fit.version.provides.platforms) provided.add(p);
+    }
+    path.pop();
+    if (stop) return;
+    done.add(packId);
+    members.push({
+      id: entry.id,
+      name: entry.name,
+      version: fit.version.version,
+      license: entry.license,
+      source: entry.source,
+    });
+  };
+
+  visit(id, want);
+  return stop ?? { members };
+}
+
+export async function packsForRom(
+  index: PackIndex,
+  ctx: ResolveContext,
+  path: string,
+  reader: RomReader,
+): Promise<RomAnswer> {
+  const shared = cachingReader(reader);
+  const installed = new Set(ctx.installed.map((i) => i.id));
+  const provided = providedPlatforms(index, ctx);
+  const consoles: RomMatch[] = [];
+  const carts: RomMatch[] = [];
+  for (const entry of [...index.packs].sort(byId)) {
+    const fit = fitOf(entry, ctx);
+    if ("refused" in fit) continue;
+    const rules = fit.version.romRules;
+    if (rules.length === 0) continue;
+    const hits = await matchRules(rules, path, shared);
+    const seen = new Set<string>();
+    let cart = false;
+    for (const i of hits) {
+      const platform = rules[i].platform;
+      if (platform === undefined) {
+        if (!cart && !installed.has(entry.id)) {
+          cart = true;
+          carts.push({ id: entry.id, set: installSet(index, ctx, entry.id) });
+        }
+      } else if (!provided.has(platform) && !seen.has(platform)) {
+        seen.add(platform);
+        consoles.push({ id: entry.id, platform, set: installSet(index, ctx, entry.id) });
+      }
+    }
+  }
+  return { consoles, carts };
+}
+
+export function missingPackOffers(
+  index: PackIndex,
+  ctx: ResolveContext,
+  missing: readonly MissingPack[],
+): { readonly missing: MissingPack; readonly offer?: SetAnswer }[] {
+  return missing.map((m) => {
+    const colon = m.id.indexOf(":");
+    if (colon < 0) return entryOf(index, m.id) ? { missing: m, offer: installSet(index, ctx, m.id) } : { missing: m };
+    if (m.id.slice(0, colon) !== "platform") return { missing: m };
+    const key = m.id.slice(colon + 1);
+    const providers = providersOf(index, ctx, key);
+    if (providers.length === 0) return { missing: m };
+    if (providers.length === 1) return { missing: m, offer: installSet(index, ctx, providers[0]) };
+    return { missing: m, offer: { choice: { platform: key, packs: providers } } };
+  });
+}
