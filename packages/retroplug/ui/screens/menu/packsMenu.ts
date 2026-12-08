@@ -29,7 +29,7 @@ function updateRows(p: PackSettingsRow, index: IndexPage, act: PackIndexActions)
   return [
     button(`set-pack-${p.id}-update`, `Update to ${to}`, () => void act.update(p.id), index.busy),
     ...(index.download?.id === p.id
-      ? [infoRow(`set-pack-${p.id}-progress`, progressText(index.download.percent))]
+      ? [infoRow(`set-pack-${p.id}-progress`, progressText(index.download))]
       : []),
   ];
 }
@@ -44,7 +44,9 @@ function availableSubmenu(index: IndexPage, act: PackIndexActions): MenuItem {
       a.version !== undefined
         ? button(`${prefix}-install`, `Install ${a.version}`, () => void act.installAvailable(a.id), index.busy)
         : infoRow(`${prefix}-reason`, a.reason ?? "no version fits"),
-      ...(a.percent !== undefined ? [infoRow(`${prefix}-progress`, progressText(a.percent))] : []),
+      ...(a.percent !== undefined && index.download !== undefined
+        ? [infoRow(`${prefix}-progress`, progressText(index.download))]
+        : []),
     ]);
   });
   return submenu(

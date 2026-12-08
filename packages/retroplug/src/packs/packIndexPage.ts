@@ -6,9 +6,13 @@ import { plain } from "./index/text";
 import type { PackListing } from "./packListing";
 
 export interface DownloadState {
-  readonly id: string;
+  readonly ids: readonly string[]; // every member of the set being installed, in order
+  readonly id: string; // the member downloading now
+  readonly name: string; // its name in the index
   readonly version: string;
   readonly percent: number; // 0..100
+  readonly member: number; // 1-based position of `id` in the set
+  readonly of: number; // the set's size
 }
 
 export interface IndexState {
@@ -60,9 +64,13 @@ export function percentOf(done: number, size: number): number {
   return Math.min(100, Math.max(0, Math.floor((done * 100) / size)));
 }
 
-/** The progress row's text: once the archive is complete the hash check and install still run. */
-export const progressText = (percent: number): string =>
-  percent >= 100 ? "Installing..." : `Downloading ${percent}%`;
+/** The progress row's text: once the archive is complete the hash check and install still run. A set of more than
+ *  one names the member and its place. */
+export function progressText(d: DownloadState): string {
+  if (d.percent >= 100) return "Installing...";
+  const name = plain(d.name);
+  return d.of > 1 ? `Downloading ${name} (${d.member} of ${d.of}) ${d.percent}%` : `Downloading ${name} ${d.percent}%`;
+}
 
 function stateText(s: IndexState, now: number): string {
   if (s.checking) return "Index: checking...";
@@ -89,7 +97,7 @@ export function indexPage(s: IndexState, listing: PackListing, platform: string,
       const name = plain(e.name);
       const details = [plain(e.description), `License: ${plain(e.license)}`, `Source: ${plain(e.source)}`];
       const chosen = chooseVersion(e, undefined, platform);
-      const percent = s.download?.id === e.id ? s.download.percent : undefined;
+      const percent = s.download?.ids.includes(e.id) ? s.download.percent : undefined;
       const base = "refused" in chosen
         ? { id: e.id, label: name, details, reason: plain(chosen.refused) }
         : { id: e.id, label: `${name} ${chosen.version}`, details, version: chosen.version };

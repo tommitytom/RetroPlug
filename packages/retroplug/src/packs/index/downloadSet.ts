@@ -4,6 +4,11 @@ import type { SetMember } from "../resolve/resolve";
 import { downloadPack } from "./downloadPack";
 import type { PackIndex } from "./indexFormat";
 
+export type DownloadSetResult = {
+  readonly installed: readonly Exclude<InstallPackResult, { refused: string }>[];
+  readonly refused?: string;
+};
+
 /** Stops at the first refusal; an install whose live load was refused counts as one, since a provider that did not
  *  load leaves its dependants unloadable. `installed` is each member's install result, in order. `opts.index` must
  *  come from fetchIndex or readCachedIndex. Never rejects: a refusal is the answer. */
@@ -19,7 +24,7 @@ export async function downloadSet(
       i: number,
     ) => void;
   },
-): Promise<{ readonly installed: readonly Exclude<InstallPackResult, { refused: string }>[]; readonly refused?: string }> {
+): Promise<DownloadSetResult> {
   const { onMember, onInstalled, ...pack } = opts;
   const installed: Exclude<InstallPackResult, { refused: string }>[] = [];
   for (let i = 0; i < members.length; i++) {

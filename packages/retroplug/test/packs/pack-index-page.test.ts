@@ -173,7 +173,7 @@ test("a development-only row is offered no update", () => {
 
 test("a download in flight sets percent on its row and busy", () => {
   const i = index(entry("a", [ver("1.0.0")]), entry("b", [ver("1.0.0")]));
-  const download = { id: "a", version: "1.0.0", percent: 42 };
+  const download = { ids: ["a"], id: "a", name: "a", version: "1.0.0", percent: 42, member: 1, of: 1 };
   const p = indexPage(st({ index: i, at: NOW, download }), listing(), P, NOW);
   expect(p.busy).toBe(true);
   expect(p.available.find((r) => r.id === "a")!.percent).toBe(42);
@@ -202,11 +202,35 @@ test("a negative age reads less than a minute", () => {
   expect(p.state).toBe("Index: checked less than a minute ago");
 });
 
-test("progress text: a percent, then Installing at 100", () => {
-  expect(progressText(0)).toBe("Downloading 0%");
-  expect(progressText(42)).toBe("Downloading 42%");
-  expect(progressText(99)).toBe("Downloading 99%");
-  expect(progressText(100)).toBe("Installing...");
+const dl = (percent: number, member = 1, of = 1) => ({
+  ids: ["a", "b"].slice(0, of),
+  id: "a",
+  name: "Pack A",
+  version: "1.0.0",
+  percent,
+  member,
+  of,
+});
+
+test("progress text: the name and a percent, then Installing at 100", () => {
+  expect(progressText(dl(0))).toBe("Downloading Pack A 0%");
+  expect(progressText(dl(42))).toBe("Downloading Pack A 42%");
+  expect(progressText(dl(99))).toBe("Downloading Pack A 99%");
+  expect(progressText(dl(100))).toBe("Installing...");
+});
+
+test("progress text of a set names the member and its place", () => {
+  expect(progressText(dl(42, 1, 2))).toBe("Downloading Pack A (1 of 2) 42%");
+  expect(progressText(dl(100, 2, 2))).toBe("Installing...");
+});
+
+test("the asked pack's row shows its provider's progress", () => {
+  const i = index(entry("asked", [ver("1.0.0")]), entry("prov", [ver("1.0.0")]), entry("other", [ver("1.0.0")]));
+  const download = { ...dl(42, 1, 2), ids: ["prov", "asked"], id: "prov" };
+  const p = indexPage(st({ index: i, at: NOW, download }), listing(), P, NOW);
+  expect(p.available.find((r) => r.id === "asked")!.percent).toBe(42);
+  expect(p.available.find((r) => r.id === "prov")!.percent).toBe(42);
+  expect(p.available.find((r) => r.id === "other")!.percent === undefined).toBe(true);
 });
 
 test("percentOf rounds down, clamps and guards a zero size", () => {

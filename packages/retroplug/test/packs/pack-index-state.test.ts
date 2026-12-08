@@ -4,7 +4,9 @@ import { test, expect } from "@retroplug/testing";
 import { API_LEVEL } from "../../src/generated/apiLevel";
 import {
   checkNow,
+  heldOrCached,
   install,
+  installMembers,
   launchCheck,
   loadCached,
   resetPackIndexForTest,
@@ -287,7 +289,15 @@ test("install and update are refused with no index, and while a download runs", 
     expect(await update("tsfix")).toEqual({ refused: "check for packs first" });
     await checkNow();
     const first = install("tsfix");
-    expect(snapshot().s.download).toEqual({ id: "tsfix", version: "1.1.0", percent: 0 });
+    expect(snapshot().s.download).toEqual({
+      ids: ["tsfix"],
+      id: "tsfix",
+      name: "TS fixture",
+      version: "1.1.0",
+      percent: 0,
+      member: 1,
+      of: 1,
+    });
     expect(await install("tsfix")).toEqual({ refused: "a download is already running" });
     expect(await update("tsfix")).toEqual({ refused: "a download is already running" });
     await first;
@@ -375,6 +385,73 @@ test("install and update refuse before a download state when the entry or a fitt
     },
     ["1.0.0"],
   );
+});
+
+const member = (id: string, version: string, name = id) => ({ id, name, version, license: "MIT", source: "s" });
+
+test("installMembers refuses with no index and while a download runs", async () => {
+  await withRig(async (r) => {
+    expect(await installMembers([member("tsfix", "1.1.0")])).toEqual({ refused: "check for packs first" });
+    await checkNow();
+    const first = install("tsfix");
+    expect(await installMembers([member("tsfix", "1.1.0")])).toEqual({ refused: "a download is already running" });
+    await first;
+    expect(r.installs.length).toBe(1);
+  });
+});
+
+test("installMembers publishes each member in turn, clears, and answers downloadSet's", async () => {
+  await withRig(async (r) => {
+    await checkNow();
+    const epoch = packListingEpoch();
+    const seen: string[] = [];
+    subscribe(() => {
+      const d = snapshot().s.download;
+      if (d === undefined) return seen.push("none");
+      expect(d.ids).toEqual(["tsfix", "tsfix"]);
+      seen.push(`${d.member}/${d.of} ${d.name}`);
+    });
+    const answer = await installMembers([member("tsfix", "1.0.0", "First"), member("tsfix", "1.1.0", "Second")]);
+    expect("refused" in answer).toBe(false);
+    expect("installed" in answer && answer.installed.length).toBe(2);
+    expect(seen[0]).toBe("1/2 First");
+    expect(seen.includes("2/2 Second")).toBe(true);
+    expect(seen.indexOf("2/2 Second") > seen.lastIndexOf("1/2 First")).toBe(true);
+    expect(seen[seen.length - 1]).toBe("none");
+    expect(snapshot().s.download).toBe(undefined);
+    expect(r.installs).toEqual([
+      { id: "tsfix", version: "1.0.0" },
+      { id: "tsfix", version: "1.1.0" },
+    ]);
+    expect(packListingEpoch() > epoch).toBe(true);
+  });
+});
+
+test("checkNow during a check returns that check's promise", async () => {
+  await withRig(async () => {
+    const a = checkNow();
+    const b = checkNow();
+    expect(a).toBe(b);
+    await a;
+    expect(checkNow() === a).toBe(false);
+  });
+});
+
+test("heldOrCached answers the held index, waits for a check, else reads the cache and never the network", async () => {
+  await withRig(async (r) => {
+    expect(await heldOrCached()).toBe(undefined);
+    expect(indexHits(r)).toBe(0);
+    const pending = checkNow();
+    const waited = heldOrCached();
+    await pending;
+    expect((await waited)?.packs[0].id).toBe("tsfix");
+    expect(await heldOrCached()).toBe(snapshot().s.index);
+    expect(indexHits(r)).toBe(1);
+    // A fresh context reads the cache the check wrote.
+    resetPackIndexForTest();
+    expect((await heldOrCached())?.packs[0].id).toBe("tsfix");
+    expect(indexHits(r)).toBe(1);
+  });
 });
 
 test("launchCheck: off asks nothing, and its first call is the context's only one", async () => {

@@ -194,6 +194,7 @@ test("a download shows its percent on the available row, and every button is dis
     ...withIndex,
     busy: true,
     available: [{ ...withIndex.available[0], percent: 42 }, withIndex.available[1]],
+    download: { ids: ["pa"], id: "pa", name: "PA", version: "1.0.0", percent: 42, member: 1, of: 1 },
   };
   const items = packsMenuItems(packSettingsPage({ rows: [] }, []), busy, actions([]), false);
   const avail = availableOf(items).children!;
@@ -202,7 +203,7 @@ test("a download shows its percent on the available row, and every button is dis
   const pa = avail.find((i) => i.id === "set-avail-pa")!.children!;
   expect(pa.map((i) => i.id).slice(-2)).toEqual(["set-avail-pa-install", "set-avail-pa-progress"]);
   expect(pick(pa.find((i) => i.id === "set-avail-pa-install"), both)).toEqual(both);
-  expect(pa.find((i) => i.id === "set-avail-pa-progress")!.label).toBe("Downloading 42%");
+  expect(pa.find((i) => i.id === "set-avail-pa-progress")!.label).toBe("Downloading PA 42%");
 });
 
 test("Install, Check Now and the launch cycler reach their calls, and Available's onOpen loads the cache", () => {
@@ -242,7 +243,8 @@ test("an installed pack with an update gains Update before Remove; a downloading
   kids.find((i) => i.id === "set-pack-pa-update")!.onSelect!();
   expect(calls).toEqual(["update pa"]);
 
-  const busy: IndexPage = { ...idx, busy: true, download: { id: "pa", version: "1.1.0", percent: 100 } };
+  const busy: IndexPage = { ...idx, busy: true, download: { ids: ["pa"], id: "pa", name: "PA", version: "1.1.0", percent: 100, member: 1, of: 1 },
+  };
   const downloading = packsMenuItems(page, busy, actions([]), false)[0].children!;
   expect(pick(downloading.find((i) => i.id === "set-pack-pa-update"), { disabled: true })).toEqual({ disabled: true });
   expect(downloading.find((i) => i.id === "set-pack-pa-progress")!.label).toBe("Installing...");

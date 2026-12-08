@@ -2,10 +2,13 @@
 // state per context, replaced (never mutated) on each change so a snapshot compares by identity. No React and nothing
 // that imports it: the pure tier drives this directly, and usePackStatus.ts is the hook over it.
 import { downloadPack, type DownloadPackResult } from "../../src/packs/index/downloadPack";
+import { downloadSet, type DownloadSetResult } from "../../src/packs/index/downloadSet";
+import type { PackIndex } from "../../src/packs/index/indexFormat";
+import type { SetMember } from "../../src/packs/resolve/resolve";
 import { fetchIndex, readCachedIndexInfo } from "../../src/packs/index/fetchIndex";
 import { chooseVersion } from "../../src/packs/index/chooseVersion";
 import { packHostInfo } from "../../src/packs/index/packHostInfo";
-import { indexUpdates, percentOf, type IndexState } from "../../src/packs/packIndexPage";
+import { indexUpdates, percentOf, type DownloadState, type IndexState } from "../../src/packs/packIndexPage";
 import { currentPackListing, forgetPackListing } from "./packActions";
 
 export interface PackIndexSnapshot {
@@ -16,6 +19,7 @@ export interface PackIndexSnapshot {
 let state: PackIndexSnapshot = { s: { checking: false }, version: 0 };
 const listeners = new Set<() => void>();
 let launchChecked = false;
+let inFlight: Promise<void> | undefined;
 
 function publish(next: IndexState): void {
   state = { s: next, version: state.version + 1 };
@@ -33,9 +37,17 @@ export function subscribe(fn: () => void): () => void {
   return () => void listeners.delete(fn);
 }
 
-/** Fetch the index now (the network, falling back to the verified cache). A no-op while a check runs. */
-export async function checkNow(): Promise<void> {
-  if (state.s.checking) return;
+/** Fetch the index now (the network, falling back to the verified cache). While a check runs, that check's promise. */
+export function checkNow(): Promise<void> {
+  if (inFlight !== undefined) return inFlight;
+  const run = runCheck().finally(() => {
+    inFlight = undefined;
+  });
+  inFlight = run;
+  return run;
+}
+
+async function runCheck(): Promise<void> {
   publish({ ...state.s, checking: true });
   const r = await fetchIndex();
   const { index: _i, at: _a, offline: _o, refusal: _r, ...rest } = state.s;
@@ -60,6 +72,14 @@ export async function loadCached(): Promise<void> {
   publish({ ...rest, index: cached.index, at: cached.savedAt, ...(refusal !== undefined ? { offline: refusal } : {}) });
 }
 
+/** The held index, else the one an in-flight check lands, else the cached one (never the network). */
+export async function heldOrCached(): Promise<PackIndex | undefined> {
+  if (state.s.index !== undefined) return state.s.index;
+  if (inFlight !== undefined) await inFlight;
+  else await loadCached();
+  return state.s.index;
+}
+
 async function download(id: string, want: string | undefined): Promise<DownloadPackResult> {
   const s = state.s;
   if (s.index === undefined) return { refused: "check for packs first" };
@@ -71,7 +91,8 @@ async function download(id: string, want: string | undefined): Promise<DownloadP
   if ("refused" in chosen) return chosen;
   const version = chosen.version;
   let percent = 0;
-  publish({ ...s, download: { id, version, percent } });
+  const shown = (): DownloadState => ({ ids: [id], id, name: entry.name, version, percent, member: 1, of: 1 });
+  publish({ ...s, download: shown() });
   try {
     const answer = await downloadPack(id, want, {
       index,
@@ -79,11 +100,52 @@ async function download(id: string, want: string | undefined): Promise<DownloadP
         const p = percentOf(done, size);
         if (p === percent) return;
         percent = p;
-        publish({ ...state.s, download: { id, version, percent } });
+        publish({ ...state.s, download: shown() });
       },
     });
     if (!("refused" in answer)) forgetPackListing();
     return answer;
+  } finally {
+    const { download: _d, ...rest } = state.s;
+    publish(rest);
+  }
+}
+
+/** Install a resolved set's members, providers first, through downloadSet with the held index. Refuses with no
+ *  index ("check for packs first") and while a download runs ("a download is already running"). */
+export async function installMembers(members: readonly SetMember[]): Promise<DownloadSetResult | { refused: string }> {
+  const s = state.s;
+  if (s.index === undefined) return { refused: "check for packs first" };
+  if (s.download !== undefined) return { refused: "a download is already running" };
+  if (members.length === 0) return { installed: [] };
+  const index = s.index;
+  const ids = members.map((m) => m.id);
+  let at: { m: SetMember; i: number } = { m: members[0], i: 0 };
+  let percent = 0;
+  const show = (): void => {
+    const { m, i } = at;
+    publish({
+      ...state.s,
+      download: { ids, id: m.id, name: m.name, version: m.version, percent, member: i + 1, of: members.length },
+    });
+  };
+  show();
+  try {
+    return await downloadSet(members, {
+      index,
+      onMember: (m, i) => {
+        at = { m, i };
+        percent = 0;
+        if (i > 0) show();
+      },
+      onProgress: (done, size) => {
+        const p = percentOf(done, size);
+        if (p === percent) return;
+        percent = p;
+        show();
+      },
+      onInstalled: () => forgetPackListing(),
+    });
   } finally {
     const { download: _d, ...rest } = state.s;
     publish(rest);
@@ -118,4 +180,5 @@ export function resetPackIndexForTest(): void {
   state = { s: { checking: false }, version: 0 };
   listeners.clear();
   launchChecked = false;
+  inFlight = undefined;
 }
