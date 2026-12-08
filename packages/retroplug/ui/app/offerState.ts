@@ -1,6 +1,17 @@
 // The pack offer modal's state and its pure reducers (the tree is projectModals.ts, the handlers useProjectModals.ts).
 import type { PackIndex } from "../../src/packs/index/indexFormat";
-import { installSet, type ResolveContext, type SetAnswer } from "../../src/packs/resolve/resolve";
+import { plain } from "../../src/packs/index/text";
+import {
+  installSet,
+  type ResolveContext,
+  type RomAnswer,
+  type RomMatch,
+  type SetAnswer,
+} from "../../src/packs/resolve/resolve";
+import { resolveContext } from "../../src/packs/resolve/context";
+import type { HostBackend } from "../../src/backend";
+import { isSavPath } from "../../src/savPaths";
+import { classifyRom } from "../../src/systemsStore";
 
 /** One thing the offer can install: a set (its members), a choice of providers, or the reason it cannot. */
 export interface OfferChoice {
@@ -85,4 +96,33 @@ export function resolveMissing(
         : undefined
       : missing.id;
   return root === undefined ? answer : installSet(index, ctx, root, undefined, { providers });
+}
+
+/** The ROM offer's choices from what the index answers: the carts that add to this ROM first, then the consoles. */
+export function romChoices(index: PackIndex, answer: RomAnswer): OfferChoice[] {
+  const choice = (m: RomMatch, cart: boolean): OfferChoice => {
+    // The asked pack is the last member (providers come first); one installed already, or a refusal, falls back to the
+    // index entry.
+    const asked = "members" in m.set && !m.set.installedAsked ? m.set.members[m.set.members.length - 1] : undefined;
+    const entry = index.packs.find((p) => p.id === m.id);
+    const name = asked?.name ?? entry?.name ?? m.id;
+    const version = asked?.version ?? ("members" in m.set ? m.set.installedAsked?.version : undefined);
+    const label = plain(`${name}${version ? ` ${version}` : ""}${cart ? " (adds to this ROM)" : ""}`);
+    return {
+      // A pack that opens two platforms is two choices, so the platform is part of a console choice's key.
+      key: cart ? `cart:${m.id}` : `console:${m.id}:${m.platform ?? ""}`,
+      label,
+      answer: m.set,
+      resolve: (providers) => installSet(index, resolveContext(), m.id, undefined, { providers }),
+    };
+  };
+  return [...answer.carts.map((m) => choice(m, true)), ...answer.consoles.map((m) => choice(m, false))];
+}
+
+/** Whether `path` is a file with bytes that classify reads as no console: what no installed pack opens. A save is not
+ *  a ROM to look a pack up for. */
+export function unopened(backend: HostBackend, path: string): boolean {
+  if (!path || isSavPath(path)) return false;
+  const head = backend.readFilePrefix(path, 1);
+  return head !== null && head.length >= 1 && classifyRom(backend, path) === "unknown";
 }

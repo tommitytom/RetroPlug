@@ -44,22 +44,25 @@ export type SelectionOutcome =
   | { kind: "added"; system: number } // an add appended one
   | { kind: "replaced"; system: number } // a replace swapped one in place
   | { kind: "swapped"; system: number } // a swap-ROM changed one in place, keeping its SRAM
-  | { kind: "error"; path: string } // unreadable / not a ROM / bad pair target
+  | { kind: "error"; path: string; explicitSav?: string } // unreadable / not a ROM / bad pair (and its save)
   | { kind: "cancelled" }; // a dialog closed with no pick
 
 /** What a "Load…" pick resolves to (RESOLVE-ONLY — the caller applies it, guarded). */
 export type ResolvedLoad =
   | { kind: "project"; path: string } // a sibling <rom>.rplg → load that project
   | { kind: "rom"; romPath: string; explicitSav?: string } // a fresh ROM → new project from it
-  | { kind: "error"; path: string } // unreadable / not a ROM / bad pair target
+  | { kind: "error"; path: string; explicitSav?: string } // unreadable / not a ROM / bad pair target (and its save)
   | { kind: "cancelled" }; // a dialog closed with no pick
 
 // A picked path resolved to a concrete ROM (+ paired sav), or a terminal state — the
 // shared classify-and-pair step, done WITHOUT mutating the store.
 type Pick =
   | { kind: "rom"; rom: string; explicitSav?: string }
-  | { kind: "error"; path: string }
+  | { kind: "error"; path: string; explicitSav?: string }
   | { kind: "cancelled" };
+
+/** The save a failed pick was paired with, as the optional field an error carries. */
+const withSav = (explicitSav: string | undefined): { explicitSav?: string } => (explicitSav ? { explicitSav } : {});
 
 export class FileSelection {
   constructor(private readonly backend: HostBackend, private readonly systems: SystemsStore) {}
@@ -86,7 +89,7 @@ export class FileSelection {
     if (pick.kind !== "rom") return pick;
     const opts = pick.explicitSav ? { explicitSav: pick.explicitSav } : undefined;
     const id = this.systems.addSystem(pick.rom, opts);
-    if (id === null) return { kind: "error", path: pick.rom };
+    if (id === null) return { kind: "error", path: pick.rom, ...withSav(pick.explicitSav) };
     if (parentId != null) this.systems.inheritLinkGroup(id, parentId);
     return { kind: "added", system: id };
   }
@@ -98,7 +101,9 @@ export class FileSelection {
     if (pick.kind !== "rom") return pick;
     const opts = pick.explicitSav ? { explicitSav: pick.explicitSav } : undefined;
     const newId = this.systems.replaceSystem(id, pick.rom, opts);
-    return newId === null ? { kind: "error", path: pick.rom } : { kind: "replaced", system: newId };
+    return newId === null
+      ? { kind: "error", path: pick.rom, ...withSav(pick.explicitSav) }
+      : { kind: "replaced", system: newId };
   }
 
   /** "Swap ROM (Preserve SRAM)": browse a ROM (ROM-only — a `.sav` pick would contradict "keep the current
@@ -140,7 +145,7 @@ export class FileSelection {
     if (sibling) return { kind: "rom", rom: sibling, explicitSav: sav };
     const rom = await this.backend.openFileBrowser({ title: "Select the ROM for this save", patterns: romPatterns() });
     if (rom === null) return { kind: "cancelled" };
-    if (classifyKind(this.backend, rom) !== "rom") return { kind: "error", path: rom };
+    if (classifyKind(this.backend, rom) !== "rom") return { kind: "error", path: rom, explicitSav: sav };
     return { kind: "rom", rom, explicitSav: sav };
   }
 }

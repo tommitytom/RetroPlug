@@ -291,6 +291,7 @@ export function App() {
     if (paths.length === 0) return;
     dropRef.current(paths, x, y, true);
   });
+  // Assigned during render on purpose: the handler must read this render's systems, and nothing renders from it.
   dropRef.current = (paths, x, y, offer) => {
     const idx = hitTestTile(x, y, systems.length, settings.layout as SystemLayout, settings.zoom, userConfig.defaultZoom, windowSize);
     const targetId = idx != null ? systems[idx].id : stores.project.systems.focused();
@@ -336,8 +337,13 @@ export function App() {
       // A file no installed pack opens: when the index has a pack that would, offer it, and run this drop again once
       // it is loaded. A file the index does not match stays ignored.
       case "ignore": {
-        const path = action.paths?.[0];
-        if (offer && path !== undefined) modals.offerRom(path, () => dropRef.current(paths, x, y, false), "drop");
+        // Offer for the first unclassified file the index has a pack for; a stray readme beside a ROM is passed over.
+        const unclassified = offer ? (action.paths ?? []) : [];
+        void (async () => {
+          for (const path of unclassified) {
+            if (await modals.offerRom(path, () => dropRef.current(paths, x, y, false), "drop")) break;
+          }
+        })();
         break;
       }
     }

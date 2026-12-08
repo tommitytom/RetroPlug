@@ -139,6 +139,17 @@ test("an unsupported file that is missing or empty carries no paths", () => {
   });
 });
 
+test("a mixed drop of a readme and an unclassified file carries both paths, in order", () => {
+  const be = new MockBackend("/cfg");
+  be.seed("/x/readme.txt", "hello");
+  be.seed("/x/game.rpfix", "RPFX");
+  expect(resolveDropAction(be, ctx({ count: 0 }), ["/x/readme.txt", "/x/game.rpfix"])).toEqual({
+    type: "ignore",
+    reason: "unsupported file",
+    paths: ["/x/readme.txt", "/x/game.rpfix"],
+  });
+});
+
 test("no paths → ignore", () => {
   expect(resolveDropAction(new MockBackend("/cfg"), ctx({ count: 0 }), [])).toEqual({ type: "ignore", reason: "no files" });
 });

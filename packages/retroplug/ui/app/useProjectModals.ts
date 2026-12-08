@@ -37,17 +37,17 @@ import {
   pickProvider as pickProviderOf,
   resolveMissing,
   resultNotice,
+  romChoices,
+  unopened,
   type PackOffer,
 } from "./offerState";
 import { checkNow, heldOrCached, installMembers, snapshot as packIndexSnapshot } from "./packIndex";
 import type { MissingPack } from "../../src/packs/needs";
 import type { PackIndex } from "../../src/packs/index/indexFormat";
 import { plain } from "../../src/packs/index/text";
-import { installSet, missingPackOffers, packsForRom, type RomAnswer, type RomMatch, type SetAnswer } from "../../src/packs/resolve/resolve";
+import { missingPackOffers, packsForRom, type RomAnswer, type SetAnswer } from "../../src/packs/resolve/resolve";
 import { fileRangeReader } from "../../src/packs/resolve/fileReader";
 import { romOfferLead } from "../../src/packs/resolve/offerText";
-import { classifyRom } from "../../src/systemsStore";
-import { isSavPath } from "../../src/savPaths";
 import { resolveContext } from "../../src/packs/resolve/context";
 
 export interface ProjectModals extends Overlay {
@@ -69,35 +69,7 @@ export interface ProjectModals extends Overlay {
   /** `path` is a ROM no installed pack opens: offer the pack that would, and run `retry` once it is installed and
    *  loaded. A `pick` always offers (naming what is missing when the index has no answer); a `drop` only when the held
    *  or cached index has a pack for the file. */
-  offerRom: (path: string, retry: () => void, from: "pick" | "drop") => void;
-}
-
-/** The ROM offer's choices from what the index answers: the carts that add to this ROM first, then the consoles. */
-function romChoices(index: PackIndex, answer: RomAnswer): OfferChoice[] {
-  const choice = (m: RomMatch, cart: boolean): OfferChoice => {
-    // The asked pack is the last member (providers come first); one installed already, or a refusal, falls back to the
-    // index entry.
-    const asked = "members" in m.set && !m.set.installedAsked ? m.set.members[m.set.members.length - 1] : undefined;
-    const entry = index.packs.find((p) => p.id === m.id);
-    const name = asked?.name ?? entry?.name ?? m.id;
-    const version = asked?.version ?? ("members" in m.set ? m.set.installedAsked?.version : undefined);
-    const label = plain(`${name}${version ? ` ${version}` : ""}${cart ? " (adds to this ROM)" : ""}`);
-    return {
-      key: `${cart ? "cart" : "console"}:${m.id}`,
-      label,
-      answer: m.set,
-      resolve: (providers) => installSet(index, resolveContext(), m.id, undefined, { providers }),
-    };
-  };
-  return [...answer.carts.map((m) => choice(m, true)), ...answer.consoles.map((m) => choice(m, false))];
-}
-
-/** Whether `path` is a file with bytes that classify reads as no console: what no installed pack opens. A save is not
- *  a ROM to look a pack up for. */
-function unopened(backend: AppStores["backend"], path: string): boolean {
-  if (!path || isSavPath(path)) return false;
-  const head = backend.readFilePrefix(path, 1);
-  return head !== null && head.length >= 1 && classifyRom(backend, path) === "unknown";
+  offerRom: (path: string, retry: () => void, from: "pick" | "drop") => Promise<boolean>;
 }
 
 /** What the index has for `path`, read from the file. */
@@ -358,31 +330,40 @@ export function useProjectModals(stores: AppStores): ProjectModals {
     // Read the modal on screen when the offer arrives (a functional update), not the render the caller saw: an offer
     // for a ROM is raised after the index and the file are read.
     setPending((p) => {
-      if (canRaiseOffer(p)) return { kind: "packOffer", ...offer };
+      if (canRaiseOffer(p)) {
+        // The notice the offer replaces waits behind it, and comes back when the offer closes.
+        if (p?.kind === "missingPacks") notices.current.covered();
+        return { kind: "packOffer", ...offer };
+      }
       console.warn("[packs] an offer was dropped: another prompt is showing");
       return p;
     });
   };
 
-  // A ROM no installed pack opens (docs/downloadable-packs-part5b-plan.md, Task 5). The pick or drop that failed gave the
-  // path and the retry; the index is read from the held or cached copy, and Look Up Online... fetches it.
-  const offerRom = (path: string, retry: () => void, from: "pick" | "drop"): void => {
-    if (!unopened(stores.backend, path)) return;
+  // A ROM no installed pack opens (docs/downloadable-packs-part5b-plan.md, Task 5). The pick or drop that failed
+  // gave the path and the retry; the index is read from the held or cached copy, and Look Up Online... fetches it.
+  // Answers whether an offer was raised (a drop tries each unclassified path until one is).
+  const offerRom = async (path: string, retry: () => void, from: "pick" | "drop"): Promise<boolean> => {
+    if (!unopened(stores.backend, path)) return false;
     const fileName = path.split(/[\\/]/).pop() ?? path;
-    const compute = async (index: PackIndex | undefined): Promise<{ lead: string[]; choices: OfferChoice[]; matched: boolean }> => {
-      if (!index) return { lead: romOfferLead(fileName, "noIndex"), choices: [], matched: false };
+    const compute = async (index: PackIndex | undefined): Promise<{ lead: string[]; choices: OfferChoice[] }> => {
+      if (!index) return { lead: romOfferLead(fileName, "noIndex"), choices: [] };
       const choices = romChoices(index, await answerFor(index, path));
-      return { lead: romOfferLead(fileName, choices.length > 0 ? "matches" : "noMatch"), choices, matched: choices.length > 0 };
+      return { lead: romOfferLead(fileName, choices.length > 0 ? "matches" : "noMatch"), choices };
     };
-    void (async () => {
+    try {
       const first = await compute(await heldOrCached());
-      if (from === "drop" && !first.matched) return;
-      const lookUp = first.matched
+      const matched = first.choices.length > 0;
+      if (from === "drop" && !matched) return false;
+      const lookUp = matched
         ? undefined
         : async () => {
             await checkNow();
             const r = await compute(await heldOrCached());
-            return { lead: r.lead, choices: r.choices };
+            // A check that failed says why, under the lead the cached or missing index gave.
+            const { refusal, offline } = packIndexSnapshot().s;
+            const why = refusal ?? offline;
+            return { lead: why ? [...r.lead, plain(`Could not check the index: ${why}`)] : r.lead, choices: r.choices };
           };
       offerPacks({
         title: "No Pack Opens This ROM",
@@ -392,7 +373,11 @@ export function useProjectModals(stores: AppStores): ProjectModals {
         ...(lookUp ? { lookUp } : {}),
         then: retry,
       });
-    })().catch((err) => console.warn(`[packs] offering a pack for ${path} failed: ${String(err)}`));
+      return true;
+    } catch (err) {
+      console.warn(`[packs] offering a pack for ${path} failed: ${String(err)}`);
+      return false;
+    }
   };
 
   // The offer's Install: the members go in through the pack store, and the result is a notice. The offer's `then` (the
@@ -419,10 +404,19 @@ export function useProjectModals(stores: AppStores): ProjectModals {
   const lookUp = (): void => {
     if (pending?.kind !== "packOffer" || !pending.lookUp) return;
     const epoch = modalEpoch.current;
-    void pending.lookUp().then((r) => {
-      if (modalEpoch.current !== epoch) return;
-      setPending((p) => (p?.kind === "packOffer" ? { ...p, lead: r.lead, choices: r.choices, providers: {} } : p));
-    });
+    pending
+      .lookUp()
+      .then((r) => {
+        if (modalEpoch.current !== epoch) return;
+        // An answer with packs in it is the end of looking.
+        setPending((p) => {
+          if (p?.kind !== "packOffer") return p;
+          const { lookUp: _done, ...rest } = p;
+          const next = { ...rest, lead: r.lead, choices: r.choices, providers: {} };
+          return r.choices.length > 0 ? next : { ...next, lookUp: p.lookUp };
+        });
+      })
+      .catch((err) => console.warn(`[packs] looking up the index failed: ${String(err)}`));
   };
 
   // The Missing Packs notice's Install <name>...: that pack's one choice in the offer modal. The notice goes back to

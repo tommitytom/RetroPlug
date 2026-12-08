@@ -95,8 +95,9 @@ export async function pumpUntil(done: () => boolean, what: string, ms = 20000): 
   if (!done()) throw new Error(`timed out waiting for ${what}`);
 }
 
-/** Settings > Packs > Available > Check Now on the start menu, then back out to its top: the app holds the index, as it
- *  would after a user looked. (The app and the test bundle each keep their own pack index, so the check runs in the app.) */
+/** Settings > Packs > Available > Check Now on the start menu, then back out to its top: the app holds the index, as
+ *  it would after a user looked. (The app and the test bundle each keep their own pack index, so the check runs in the
+ *  app.) */
 export async function checkIndexInApp(): Promise<void> {
   const open = (row: string): void => {
     if (!navTo(row)) throw new Error(`no row ${row}`);

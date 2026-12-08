@@ -27,10 +27,12 @@ test("Load... on a cart ROM lists the cart pack, installs its set, and opens the
     expect(ui.findByTextContaining("Console fixture cart 1.0.0 (adds to this ROM)") != null).toBeTruthy();
     expect(ui.findByTextContaining("Console fixture 1.0.0") != null).toBeTruthy();
     press("Console fixture cart 1.0.0 (adds to this ROM)");
+    expect(ui.findByText("License: MIT") != null).toBeTruthy();
     expect(ui.findByTextContaining("Console fixture 1.0.0") != null).toBeTruthy();
     expect(ui.findByTextContaining("Console fixture cart 1.0.0") != null).toBeTruthy();
     press("Install 2 Packs");
     await pumpUntil(() => ui.findByText("Packs Installed") != null, "the installs");
+    expect(ui.findByTestId("tile-0") == null).toBeTruthy(); // the ROM waits for the result notice
     press("OK");
     ui.pump(30);
     expect(ui.findByTestId("tile-0") != null).toBeTruthy();

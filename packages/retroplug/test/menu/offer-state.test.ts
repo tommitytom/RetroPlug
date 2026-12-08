@@ -2,7 +2,16 @@
 import { test, expect } from "@retroplug/testing";
 import type { PackIndex } from "../../src/packs/index/indexFormat";
 import { API_LEVEL } from "../../src/generated/apiLevel";
-import { canRaiseOffer, installReady, pickProvider, resolveMissing, resultNotice, type PackOffer } from "../../ui/app/offerState";
+import type { SetAnswer } from "../../src/packs/resolve/resolve";
+import {
+  canRaiseOffer,
+  installReady,
+  pickProvider,
+  resolveMissing,
+  resultNotice,
+  romChoices,
+  type PackOffer,
+} from "../../ui/app/offerState";
 
 const offer = (): PackOffer => ({
   title: "t",
@@ -109,4 +118,46 @@ test("resolveMissing: a pack need whose set has a choice is settled by accumulat
   const next = resolveMissing(index, ctx, need, first, { fx: "c1" });
   expect(next).toEqual({ choice: { platform: "gy", packs: ["d1", "d2"] } });
   expect(ids(resolveMissing(index, ctx, need, next, { fx: "c1", gy: "d2" }))).toEqual(["d2", "c1", "cart"]);
+});
+
+// romChoices: the ROM offer's rows from what the index answers.
+const set = (id: string, name: string, version: string): SetAnswer => ({
+  members: [{ id, name, version, license: "MIT", source: "s" }],
+});
+const noIndex = {
+  packs: [
+    { id: "refused-pack", name: "Refused Pack", versions: [] },
+    { id: "choosy", name: "Choosy", versions: [] },
+  ],
+} as unknown as PackIndex;
+
+test("romChoices lists the carts first, then the consoles, with the cart label marked", () => {
+  const rows = romChoices(noIndex, {
+    consoles: [{ id: "con", platform: "gb", set: set("con", "Con", "1.0.0") }],
+    carts: [{ id: "cart", set: set("cart", "Cart", "2.0.0") }],
+  });
+  expect(rows.map((r) => r.label)).toEqual(["Cart 2.0.0 (adds to this ROM)", "Con 1.0.0"]);
+  expect(rows.map((r) => r.key)).toEqual(["cart:cart", "console:con:gb"]);
+});
+
+test("a pack that opens two platforms is two choices with distinct keys", () => {
+  const rows = romChoices(noIndex, {
+    consoles: [
+      { id: "con", platform: "gb", set: set("con", "Con", "1.0.0") },
+      { id: "con", platform: "gg", set: set("con", "Con", "1.0.0") },
+    ],
+    carts: [],
+  });
+  expect(new Set(rows.map((r) => r.key)).size).toBe(2);
+});
+
+test("a refused or choice answer is labelled from the index entry, with no version", () => {
+  const rows = romChoices(noIndex, {
+    consoles: [
+      { id: "refused-pack", platform: "gb", set: { refused: "no" } },
+      { id: "choosy", platform: "gg", set: { choice: { platform: "gg", packs: ["a", "b"] } } },
+    ],
+    carts: [],
+  });
+  expect(rows.map((r) => r.label)).toEqual(["Refused Pack", "Choosy"]);
 });

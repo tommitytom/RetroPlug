@@ -81,7 +81,7 @@ test("browseAdd: a 2nd-browser pick that isn't a ROM is an error", async () => {
   be.seed("/roms/notes.txt", "hello");
   be.queueBrowse("/saves/orphan.sav", "/roms/notes.txt");
   const out = await fs.browseAdd();
-  expect(out).toEqual({ kind: "error", path: "/roms/notes.txt" });
+  expect(out).toEqual({ kind: "error", path: "/roms/notes.txt", explicitSav: "/saves/orphan.sav" });
 });
 
 test("browseAdd: a cancelled 2nd browser yields cancelled", async () => {
@@ -167,4 +167,19 @@ test("browseSwap: a cancelled dialog leaves the instance untouched", async () =>
   const out = await fs.browseSwap(id);
   expect(out).toEqual({ kind: "cancelled" });
   expect(systems.view().find((s) => s.id === id)!.romPath).toBe("/roms/a.gb");
+});
+
+test("a save paired with a ROM no pack opens: every error carries the save, for the offer's retry", async () => {
+  const { be, fs } = newFs();
+  be.seed("/roms/x.sav", "battery");
+  be.seed("/roms/odd.bin", "not a known console");
+  be.queueBrowse("/roms/x.sav");
+  be.queueBrowse("/roms/odd.bin");
+  expect(await fs.browseAdd()).toEqual({ kind: "error", path: "/roms/odd.bin", explicitSav: "/roms/x.sav" });
+  be.queueBrowse("/roms/x.sav");
+  be.queueBrowse("/roms/odd.bin");
+  expect(await fs.resolveLoad()).toEqual({ kind: "error", path: "/roms/odd.bin", explicitSav: "/roms/x.sav" });
+  // A ROM picked alone carries no save.
+  be.queueBrowse("/roms/odd.bin");
+  expect(await fs.browseAdd()).toEqual({ kind: "error", path: "/roms/odd.bin" });
 });

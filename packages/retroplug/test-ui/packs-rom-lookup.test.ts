@@ -1,5 +1,5 @@
-// With no index held or cached, the offer for a picked ROM says so and Look Up Online... fetches the index and lists the
-// pack (docs/downloadable-packs-part5b-plan.md, Task 5).
+// With no index held or cached, the offer for a picked ROM says so and Look Up Online... fetches the index and lists
+// the pack (docs/downloadable-packs-part5b-plan.md, Task 5).
 import { test, expect, ui, navTo, Key, settle } from "ui-harness";
 import { serveIndex, pumpUntil } from "./_packIndexFixture";
 
@@ -25,6 +25,7 @@ test("Load... with no cached index offers Look Up Online..., which lists the pac
     press("Look Up Online...");
     await pumpUntil(() => ui.findByTextContaining("Console fixture 1.0.0") != null, "the index check");
     expect(ui.findByText("No pack index is cached yet.") == null).toBeTruthy();
+    expect(ui.findByText("Look Up Online...") == null).toBeTruthy(); // an answer with packs ends the looking
   } finally {
     delete g.__rp_openFileBrowser;
     await settle(served.close());

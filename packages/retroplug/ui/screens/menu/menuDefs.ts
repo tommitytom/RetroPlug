@@ -32,7 +32,7 @@ import { defaultBindingMap, withActionDefaults, type BindingMap } from "../../..
 import { keyDisplayName } from "../../../src/keyCodes";
 import { isValidProfileName, isValidProfileChar } from "../../../src/bindingsStore";
 import type { RecentView } from "../../../src/recentStore";
-import { resolveSavPath, siblingPath, SAV_PATTERNS } from "../../../src/savPaths";
+import { resolveSavPath, siblingPath, siblingRplgPath, SAV_PATTERNS } from "../../../src/savPaths";
 import { stem, dirname, basename, extension, joinPath, sanitizeName, shortenMiddle } from "../../../src/pathUtil";
 import { needText, roleNeedText } from "../../../src/packs/needs";
 import { romPatterns } from "../../../src/fileSelection";
@@ -90,7 +90,7 @@ export interface MenuContext {
   loadRomAsProject: (romPath: string, explicitSav?: string) => void;
   /** Offer the pack that would open `path`, a ROM no installed pack opens, and run `retry` once it is installed and
    *  loaded (useProjectModals). A menu test's context leaves it out, and a failed pick is then silent, as it was. */
-  offerRom?: (path: string, retry: () => void, from: "pick" | "drop") => void;
+  offerRom?: (path: string, retry: () => void, from: "pick" | "drop") => Promise<boolean>;
   /** Run `proceed` after offering to save system `id`'s working song, when that is unsaved. */
   guardSongReplace?: (id: number, proceed: () => void) => void;
   /** Quit the standalone (unsaved-changes guarded). No-op in a DAW (the host owns the window). */
@@ -227,21 +227,30 @@ function runLoad(ctx: MenuContext): void {
     else if (r.kind === "rom") ctx.loadRomAsProject(r.romPath, r.explicitSav);
     // A file nothing opens offers the pack that would (and loads then); any other error is a bad pair target and
     // silently no-ops, as before. Cancelled has nothing to apply.
-    else if (r.kind === "error") ctx.offerRom?.(r.path, () => ctx.loadRomAsProject(r.path), "pick");
+    else if (r.kind === "error") {
+      // The retry repeats resolveLoad's decision: a sibling project loads as that project, unless a save was paired.
+      const retry = (): void => {
+        const rplg = siblingRplgPath(r.path);
+        if (!r.explicitSav && ctx.stores.backend.fileExists(rplg)) ctx.loadProject(rplg);
+        else ctx.loadRomAsProject(r.path, r.explicitSav);
+      };
+      void ctx.offerRom?.(r.path, retry, "pick");
+    }
   });
 }
 
-// The three instance picks. A pick that fails on a ROM nothing opens offers the pack that would, and repeats itself once
-// that pack is loaded. The system a retry acts on is read at retry time: a live pack load can rebuild systems under new
-// ids, and a system that is gone then ends the retry.
+// The three instance picks. A pick that fails on a ROM nothing opens offers the pack that would, and repeats itself
+// once that pack is loaded, with the save it was paired with. The system a retry acts on is read at retry time: a live
+// pack load can rebuild systems under new ids, and a system that is gone then ends the retry.
 async function browseAdd(ctx: MenuContext, parent: number): Promise<void> {
   const r = await ctx.stores.fileSelection.browseAdd(parent);
   if (r.kind !== "error") return;
   const systems = ctx.stores.project.systems;
-  ctx.offerRom?.(
+  const opts = r.explicitSav ? { explicitSav: r.explicitSav } : undefined;
+  void ctx.offerRom?.(
     r.path,
     () => {
-      const id = systems.addSystem(r.path);
+      const id = systems.addSystem(r.path, opts);
       const from = systems.currentId(parent);
       if (id !== null && from !== null) systems.inheritLinkGroup(id, from);
     },
@@ -253,12 +262,13 @@ async function browseReplace(ctx: MenuContext, target: number): Promise<void> {
   const r = await ctx.stores.fileSelection.browseReplace(target);
   if (r.kind !== "error") return;
   const systems = ctx.stores.project.systems;
-  ctx.offerRom?.(
+  const opts = r.explicitSav ? { explicitSav: r.explicitSav } : undefined;
+  void ctx.offerRom?.(
     r.path,
     () => {
       const id = systems.currentId(target);
       if (id === null) return;
-      const run = (): void => void systems.replaceSystem(systems.currentId(id) ?? id, r.path);
+      const run = (): void => void systems.replaceSystem(systems.currentId(id) ?? id, r.path, opts);
       if (ctx.guardSongReplace) ctx.guardSongReplace(id, run);
       else run();
     },
@@ -270,7 +280,7 @@ async function browseSwap(ctx: MenuContext, target: number): Promise<void> {
   const r = await ctx.stores.fileSelection.browseSwap(target);
   if (r.kind !== "error") return;
   const systems = ctx.stores.project.systems;
-  ctx.offerRom?.(
+  void ctx.offerRom?.(
     r.path,
     () => {
       const id = systems.currentId(target);

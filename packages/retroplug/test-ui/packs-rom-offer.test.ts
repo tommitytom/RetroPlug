@@ -1,5 +1,6 @@
 // A dropped ROM no installed pack opens offers the pack the index has for it, then opens (docs/downloadable-packs-
-// part5b-plan.md, Task 5). The runner stages the consolefix archive and the fixture ROMs (run-ui-tests.mjs, PACK_FILES).
+// part5b-plan.md, Task 5). The runner stages the consolefix archive and the fixture ROMs (run-ui-tests.mjs,
+// PACK_FILES).
 import { test, expect, ui, navTo, Key, settle } from "ui-harness";
 import { createRealBackend } from "../src/realBackend";
 import { serveIndex, pumpUntil, checkIndexInApp } from "./_packIndexFixture";
@@ -39,7 +40,8 @@ test("a dropped ROM nothing opens offers the console pack, installs it, and open
     await idle();
     expect(ui.findByText("No Pack Opens This ROM") == null).toBeTruthy();
 
-    ui.fileDrop(rom, 0, 0);
+    // A readme dropped with the ROM is passed over: the offer is for the file the index matches.
+    ui.fileDrop(note + "\n" + rom, 0, 0);
     await pumpUntil(() => ui.findByText("No installed pack opens tone.rpfix.") != null, "the offer");
     expect(ui.findByText("Look Up Online...") == null).toBeTruthy();
     press("Console fixture 1.0.0");
