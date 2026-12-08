@@ -13,6 +13,7 @@ import {
   update,
   type PackIndexSnapshot,
 } from "../../ui/app/packIndex";
+import { packsSubmenu } from "../../ui/screens/menu/packsMenu";
 import { forgetPackListing, packListingEpoch } from "../../ui/app/packActions";
 import { indexOf, scratchDir, serveFiles, signedIndex, type FileServer, type ServedFile } from "./indexFixture";
 
@@ -215,6 +216,31 @@ test("loadCached over a held refusal publishes the cache as offline with that re
     expect(s.at).toBe(old);
     expect(typeof s.offline).toBe("string");
     expect(s.refusal).toBe(undefined);
+  });
+});
+
+test("the Packs row's onOpen loads the cached index without a request", async () => {
+  await withRig(async (r) => {
+    await checkNow();
+    resetPackIndexForTest();
+    const hits = indexHits(r);
+    const row = packsSubmenu({
+      development: [],
+      browse: async () => null,
+      notify: () => {},
+      userConfig: {
+        addDevelopmentPack: () => "written",
+        removeDevelopmentPack: () => "written",
+        setCheckPackUpdatesAtLaunch: () => true,
+      },
+      checkAtLaunch: false,
+      index: { state: "", available: [], updates: new Map(), busy: false },
+    });
+    expect(snapshot().s.index).toBe(undefined);
+    row.onOpen!();
+    while (snapshot().s.index === undefined) await new Promise((res) => setTimeout(() => res(undefined), 5));
+    expect(snapshot().s.index?.packs[0].id).toBe("tsfix");
+    expect(indexHits(r)).toBe(hits);
   });
 });
 

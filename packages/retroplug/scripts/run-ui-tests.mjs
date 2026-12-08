@@ -171,8 +171,9 @@ const PACK_FILES = {
   "packs-development-launch": { folders: ["tsfix"], saved: true },
   "packs-available": { archives: [["tsfix", "1.0.0"], ["tsfix", "1.0.1"]] },
   "packs-update": { archives: [["tsfix", "1.0.0"], ["tsfix", "1.0.1"]] },
-  // checkUpdatesAtLaunch: config.json has the launch check on before the host starts.
-  "packs-launch-check": { checkUpdatesAtLaunch: true },
+  // checkUpdatesAtLaunch: config.json has the launch check on before the host starts. The index location is an
+  // unreachable loopback port, so the check never reaches the network even once a build trusts an index key.
+  "packs-launch-check": { checkUpdatesAtLaunch: true, indexUrl: "http://127.0.0.1:9/index.json" },
 };
 
 /** `id`'s staged fixture folder copied to `to`, its pack.json at `version`. */
@@ -205,10 +206,12 @@ function stagePackFiles(slug, cfgDir, romsDir) {
     return to;
   });
   // schemaVersion 3 is USER_CONFIG_SCHEMA (src/userConfigSerialization.ts); an older stamp would migrate.
-  if (spec.saved) writeFileSync(join(cfgDir, "config.json"),
-    JSON.stringify({ schemaVersion: 3, packs: { development: folders } }, null, 2) + "\n");
-  if (spec.checkUpdatesAtLaunch) writeFileSync(join(cfgDir, "config.json"),
-    JSON.stringify({ schemaVersion: 3, packs: { checkUpdatesAtLaunch: true } }, null, 2) + "\n");
+  const packs = {
+    ...(spec.saved ? { development: folders } : {}),
+    ...(spec.checkUpdatesAtLaunch ? { checkUpdatesAtLaunch: true } : {}),
+  };
+  if (Object.keys(packs).length) writeFileSync(join(cfgDir, "config.json"),
+    JSON.stringify({ schemaVersion: 3, packs }, null, 2) + "\n");
 }
 
 // A fixture's staged folder is build/packs/<id>/<version>, the one version folder there.
@@ -331,7 +334,13 @@ async function runOne({ file, slug }) {
   }
 
   // The host reads the launch packs: an empty folder it owns, and no development path, so no test meets the user's.
-  const { RETROPLUG_PACK_PATH: _path, RETROPLUG_NO_BUNDLED_PACKS: _bundled, ...inherited } = process.env;
+  const {
+    RETROPLUG_PACK_PATH: _path,
+    RETROPLUG_NO_BUNDLED_PACKS: _bundled,
+    RETROPLUG_PACK_INDEX: _index,
+    RETROPLUG_PACK_INDEX_KEY: _indexKey,
+    ...inherited
+  } = process.env;
   const run = await spawnBuffered(HOST, ["--test", outFile], {
     cwd: PKG,
     env: {
@@ -340,6 +349,7 @@ async function runOne({ file, slug }) {
       RETROPLUG_UI_TEST_ROMS: romsDir,
       RETROPLUG_PACKS_DIR: join(cfgDir, "packs"),
       RETROPLUG_PACKS_CACHE_DIR: join(cfgDir, "packs-cache"),
+      ...(PACK_FILES[slug]?.indexUrl ? { RETROPLUG_PACK_INDEX: PACK_FILES[slug].indexUrl } : {}),
       ...(PACKS || PACK_TESTS[slug] ? { RETROPLUG_PACK_PATH: packPath(slug) } : {}),
       ...(PACKS || WITHOUT_PACK ? { RETROPLUG_NO_BUNDLED_PACKS: "1" } : {}),
     },

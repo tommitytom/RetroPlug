@@ -1,11 +1,15 @@
-// Settings > Packs' rows (docs/downloadable-packs-m4b-design.md section 3): the page model as menu items, each pack a
-// submenu of its details and its actions, then Install from File... and the Development Packs submenu.
+// Settings > Packs' rows (docs/downloadable-packs-m4b-design.md section 3, and the part 4b plan): the page model as
+// menu items, each pack a submenu of its details and its actions (Update), then Install from File..., the Available
+// submenu, the Development Packs submenu and the launch-check cycler.
 import { test, expect } from "@retroplug/testing";
 import { packsMenuItems, packsSubmenu } from "../../ui/screens/menu/packsMenu";
 import type { PackActions } from "../../ui/app/packActions";
 import type { PackIndexActions } from "../../ui/app/packIndexActions";
 import { packSettingsPage } from "../../src/packs/packSettings";
-import type { IndexPage } from "../../src/packs/packIndexPage";
+import { API_LEVEL } from "../../src/generated/apiLevel";
+import { indexPage, type IndexPage } from "../../src/packs/packIndexPage";
+import type { IndexVersion, PackIndex } from "../../src/packs/index/indexFormat";
+import type { PackListing } from "../../src/packs/packListing";
 import type { MenuItem } from "@retroplug/ui/menu";
 
 function userConfigFake(calls: string[]) {
@@ -193,10 +197,11 @@ test("a download shows its percent on the available row, and every button is dis
   };
   const items = packsMenuItems(packSettingsPage({ rows: [] }, []), busy, actions([]), false);
   const avail = availableOf(items).children!;
-  expect(pick(avail.find((i) => i.id === "set-avail-refresh"), { disabled: true, keepOpen: true })).toEqual({ disabled: true, keepOpen: true });
+  const both = { disabled: true, keepOpen: true };
+  expect(pick(avail.find((i) => i.id === "set-avail-refresh"), both)).toEqual(both);
   const pa = avail.find((i) => i.id === "set-avail-pa")!.children!;
   expect(pa.map((i) => i.id).slice(-2)).toEqual(["set-avail-pa-install", "set-avail-pa-progress"]);
-  expect(pick(pa.find((i) => i.id === "set-avail-pa-install"), { disabled: true, keepOpen: true })).toEqual({ disabled: true, keepOpen: true });
+  expect(pick(pa.find((i) => i.id === "set-avail-pa-install"), both)).toEqual(both);
   expect(pa.find((i) => i.id === "set-avail-pa-progress")!.label).toBe("Downloading 42%");
 });
 
@@ -206,7 +211,8 @@ test("Install, Check Now and the launch cycler reach their calls, and Available'
   const avail = availableOf(items);
   avail.onOpen!();
   avail.children!.find((i) => i.id === "set-avail-refresh")!.onSelect!();
-  avail.children!.find((i) => i.id === "set-avail-pa")!.children!.find((i) => i.id === "set-avail-pa-install")!.onSelect!();
+  const pa = avail.children!.find((i) => i.id === "set-avail-pa")!;
+  pa.children!.find((i) => i.id === "set-avail-pa-install")!.onSelect!();
   items.find((i) => i.id === "set-packs-check")!.onSelect!();
   expect(calls).toEqual(["loadCached", "checkNow", "installAvailable pa", "checkAtLaunch true"]);
 });
@@ -231,7 +237,8 @@ test("an installed pack with an update gains Update before Remove; a downloading
   const ids = kids.map((i) => i.id);
   expect(ids.indexOf("set-pack-pa-update")).toBeGreaterThan(-1);
   expect(ids.indexOf("set-pack-pa-update")).toBeLessThan(ids.indexOf("set-pack-pa-remove"));
-  expect(pick(kids.find((i) => i.id === "set-pack-pa-update"), { label: "Update to 1.1.0", keepOpen: true })).toEqual({ label: "Update to 1.1.0", keepOpen: true });
+  const want = { label: "Update to 1.1.0", keepOpen: true };
+  expect(pick(kids.find((i) => i.id === "set-pack-pa-update"), want)).toEqual(want);
   kids.find((i) => i.id === "set-pack-pa-update")!.onSelect!();
   expect(calls).toEqual(["update pa"]);
 
@@ -241,12 +248,21 @@ test("an installed pack with an update gains Update before Remove; a downloading
   expect(downloading.find((i) => i.id === "set-pack-pa-progress")!.label).toBe("Installing...");
 });
 
-test("no update row on a pack without an update, nor on a development-only row", () => {
-  const page = packSettingsPage(
-    { rows: [{ id: "pa", name: "PA", version: "1.0.0", origin: "development", status: "loaded" }] },
-    [],
-  );
-  const idx: IndexPage = { ...noIndex, updates: new Map() };
+test("no update row on a development-only row, even when the index offers a newer version", () => {
+  const listing: PackListing = { rows: [{ id: "pa", name: "PA", version: "1.0.0", origin: "development", status: "loaded" }] };
+  const newer: IndexVersion = {
+    version: "1.1.0",
+    apiLevel: API_LEVEL,
+    archives: { "linux-x64": { url: "https://example.test/pa", sha256: "0".repeat(64), size: 10 } },
+  };
+  const held: PackIndex = {
+    schema: 1,
+    sequence: 1,
+    packs: [{ id: "pa", name: "PA", description: "d", license: "MIT", source: "s", versions: [newer] }],
+  };
+  const idx = indexPage({ checking: false, index: held }, listing, "linux-x64", 0);
+  expect(idx.updates.size).toBe(0);
+  const page = packSettingsPage(listing, []);
   const kids = packsMenuItems(page, idx, actions([]), false)[0].children!;
   expect(kids.some((i) => i.id === "set-pack-pa-update")).toBe(false);
 });

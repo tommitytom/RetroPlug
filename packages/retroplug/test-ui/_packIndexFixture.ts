@@ -14,8 +14,8 @@ export interface ServedIndex {
 
 /** The API level the staged fixture was built at: the generated module is not importable in a product's UI bundle, and
  *  an index version must carry the level the pack's own manifest states for the install to accept it. */
-function stagedApiLevel(be: ReturnType<typeof createRealBackend>): number {
-  const bytes = be.readFile(`${be.configDir()}/stage/tsfix/1.0.0/pack.json`);
+function stagedApiLevel(be: ReturnType<typeof createRealBackend>, version: string): number {
+  const bytes = be.readFile(`${be.configDir()}/stage/tsfix/${version}/pack.json`);
   if (!bytes) throw new Error("the runner staged no tsfix manifest");
   return (JSON.parse(new TextDecoder().decode(bytes)) as { apiLevel: number }).apiLevel;
 }
@@ -28,7 +28,7 @@ export async function serveTsfixIndex(versions: readonly string[]): Promise<Serv
   const be = createRealBackend();
   const host = (globalThis as Record<string, unknown>).__rp_packHost as () => string;
   const platform = (JSON.parse(host()) as { platform: string }).platform;
-  const apiLevel = stagedApiLevel(be);
+  const apiLevel = stagedApiLevel(be, versions[0]);
   const files = new Map<string, ServedFile>();
   const server = serveFiles(files);
   const entries = [];

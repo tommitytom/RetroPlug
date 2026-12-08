@@ -1,7 +1,7 @@
 // Settings > Packs > Available in the real app on the headless display: Check Now fetches a signed index served on
 // loopback, the pack it offers installs with its Install button (the newest version, loaded now), and the launch
 // cycler writes config.json. The runner stages the archives under ui.romDir() (run-ui-tests.mjs, PACK_FILES).
-import { test, expect, ui, navTo, Key } from "ui-harness";
+import { test, expect, ui, navTo, Key, settle } from "ui-harness";
 import { createRealBackend } from "../src/realBackend";
 import { serveTsfixIndex, pumpUntil } from "./_packIndexFixture";
 
@@ -72,6 +72,6 @@ test("Check Now lists the signed index's pack, Install loads it, and the launch 
     expect(ui.findByTextContaining("Check for Updates at Launch") != null).toBeTruthy();
     expect(savedPacks()?.checkUpdatesAtLaunch).toBe(true);
   } finally {
-    await served.close();
+    await settle(served.close());
   }
 });

@@ -75,7 +75,7 @@ test("an index fetched 5 minutes ago, with and without offline", () => {
   const s = st({ index: index(entry("a", [ver("1.0.0")])), at: NOW - 5 * 60_000 });
   expect(indexPage(s, listing(), P, NOW).state).toBe("Index: checked 5 minutes ago");
   const o = indexPage({ ...s, offline: "network down" }, listing(), P, NOW);
-  expect(o.state).toBe("Index: checked 5 minutes ago (offline)");
+  expect(o.state).toBe("Index: checked 5 minutes ago (offline: network down)");
 });
 
 test("an index without a time reads as just checked", () => {

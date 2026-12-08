@@ -2,7 +2,7 @@
 // index offering 1.0.1, Check Now makes the Packs row read "(Updates)" and the pack's submenu offer "Update to 1.0.1";
 // the update installs but takes effect at the next launch, and the row says so. The runner stages the archives under
 // ui.romDir() (run-ui-tests.mjs, PACK_FILES).
-import { test, expect, ui, navTo, Key } from "ui-harness";
+import { test, expect, ui, navTo, Key, settle } from "ui-harness";
 import { serveTsfixIndex, pumpUntil } from "./_packIndexFixture";
 
 const g = globalThis as Record<string, unknown>;
@@ -69,6 +69,6 @@ test("an index's newer version is offered as an update and waits for the next la
     showPacks();
     expect(ui.findByTextContaining("TS fixture pack 1.0.0 - update at next launch") != null).toBeTruthy();
   } finally {
-    await served.close();
+    await settle(served.close());
   }
 });

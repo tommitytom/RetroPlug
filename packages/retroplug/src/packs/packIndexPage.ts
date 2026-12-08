@@ -69,7 +69,7 @@ function stateText(s: IndexState, now: number): string {
   if (s.refusal !== undefined) return `Index: ${plain(s.refusal)}`;
   if (s.index === undefined) return "Index: not checked yet";
   const age = s.at === undefined ? 0 : now - s.at;
-  return `Index: checked ${ageText(age)} ago${s.offline !== undefined ? " (offline)" : ""}`;
+  return `Index: checked ${ageText(age)} ago${s.offline !== undefined ? ` (offline: ${plain(s.offline)})` : ""}`;
 }
 
 /** id to the newer version the index offers, for each installed pack. A development-only row counts its installed copy,

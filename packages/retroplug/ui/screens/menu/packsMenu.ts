@@ -1,10 +1,16 @@
-// Settings > Packs' rows (docs/downloadable-packs-m4b-design.md section 3): the page model (src/packs/packSettings.ts)
-// as menu items. Each pack is a submenu of its details (read-only rows) and its action; then Install from File... and
-// the Development Packs submenu, its saved folders and Add Folder.... The rows' actions close the menu, the default for
-// an action row; an install or a folder load answers with a notice.
+// Settings > Packs' rows (docs/downloadable-packs-m4b-design.md section 3, and the part 4b plan): the page model
+// (src/packs/packSettings.ts) as menu items. Each pack is a submenu of its details (read-only rows) and its actions
+// (Update to <v> when the index has one); then Install from File..., the Available submenu (what the signed index
+// offers), the Development Packs submenu and the launch-check cycler. An install or a folder load answers with a
+// notice; Check Now keeps the menu open.
 import { action, button, cycler, infoRow, separator, submenu, type MenuItem } from "@retroplug/ui/menu";
 import type { FileBrowserOpts } from "@retroplug/core/host";
-import { packSettingsPage, type Notice, type PackSettingsPage, type PackSettingsRow } from "../../../src/packs/packSettings";
+import {
+  packSettingsPage,
+  type Notice,
+  type PackSettingsPage,
+  type PackSettingsRow,
+} from "../../../src/packs/packSettings";
 import { progressText, type IndexPage } from "../../../src/packs/packIndexPage";
 import type { UserConfigStore } from "../../../src/userConfigStore";
 import { currentPackListing, forgetPackListing, packActions, type PackActions } from "../../app/packActions";
@@ -112,8 +118,9 @@ export interface PacksSubmenuDeps {
   readonly index: IndexPage;
 }
 
-/** Settings' `Packs` row: opening it drops the cached listing and re-renders App, which builds the page again from a
- *  fresh read (the rows shown at the open are the previous render's). */
+/** Settings' `Packs` row: opening it drops the cached listing and loads the cached index (so Update shows without
+ *  opening Available), and re-renders App, which builds the page again from a fresh read (the rows shown at the open
+ *  are the previous render's). */
 export function packsSubmenu(deps: PacksSubmenuDeps): MenuItem {
   const page = packSettingsPage(currentPackListing(), deps.development);
   const act = {
