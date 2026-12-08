@@ -1255,8 +1255,11 @@ TEST_CASE("the notes a leaving cart node held get their note-offs from the seria
         REQUIRE(waitUntil([&] { return job.finished(); }));
         CHECK(job.state.load() == Job::Done);
         CHECK(rig.dev.count("file-rd") == 6);
-        REQUIRE(waitUntil([&] { return rig.dev.count("fifo:80 3C 00") == 1; }));  // the first streaming turn
-        CHECK(rig.dev.count("fifo:81 43 00") == 1);
+        // Both note-offs go in the first streaming turn but are written one after the other, so the wait holds both:
+        // checking the second the moment the first appears raced it on a slow runner (macOS CI, run 48162351366).
+        REQUIRE(waitUntil([&] {
+            return rig.dev.count("fifo:80 3C 00") == 1 && rig.dev.count("fifo:81 43 00") == 1;
+        }));
     }
     SECTION("a disconnect writes a release still waiting before the port closes; a link that is down drops one") {
         Rig rig;
