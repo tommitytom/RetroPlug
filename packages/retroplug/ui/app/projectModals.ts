@@ -13,6 +13,8 @@ import { button, infoRow, noticeTree, submenu, type MenuItem, type MenuTree } fr
 import { plain } from "../../src/packs/index/text";
 import { progressText, type DownloadState } from "../../src/packs/packIndexPage";
 import { choiceLead, memberRows } from "../../src/packs/resolve/offerText";
+import type { SetAnswer } from "../../src/packs/resolve/resolve";
+import type { PackIndex } from "../../src/packs/index/indexFormat";
 import type { OfferChoice, PackOffer } from "./offerState";
 
 const SRAM_PATTERNS = SAV_PATTERNS; // .sav / .srm battery saves
@@ -27,7 +29,9 @@ export type PendingModal =
   | ({ kind: "packOffer" } & PackOffer)
   | { kind: "relink"; missing: MissingFile[] }
   // A load's packs it does not have (docs/downloadable-packs-m3-design.md section 8): what each covers, kept and saved.
-  | { kind: "missingPacks"; packs: MissingPack[] }
+  // `offers` (one per pack, undefined where the index has none) is set once the held or cached index has answered;
+  // `index` is what they were computed from, so an offer's provider pick can resolve against it.
+  | { kind: "missingPacks"; packs: MissingPack[]; offers?: readonly (SetAnswer | undefined)[]; index?: PackIndex }
   // A recent SONG row's load, when the cart it lands on holds uncommitted working-song work. The row asked
   // to open song X; silently destroying song Y on the way is not what was agreed to.
   | { kind: "songDiscard"; song: string; working: string }
@@ -86,6 +90,10 @@ export interface ProjectModalHandlers {
   pickProvider: (key: string, platform: string, id: string) => void;
   /** The offer's Look Up Online...: fetch the index and recompute the offer. */
   lookUp: () => void;
+  /** The Missing Packs notice's `Install <name>...` on pack `i`: open the offer for that pack. */
+  installMissing: (i: number) => void;
+  /** The Missing Packs notice's Look Up Online...: fetch the index and fill in its offers. */
+  lookUpMissing: () => void;
   /** The download in flight (the pack store's), for the offer's progress row and its disabled Install. */
   download?: DownloadState;
   /** The pack index is being fetched (a Look Up Online...). */
@@ -171,7 +179,17 @@ export function buildProjectModal(pending: PendingModal, stores: AppStores, h: P
         infoRow("missing-packs-kept", "Kept and saved unchanged"),
         button("missing-packs-ok", "OK", onClose),
         // After OK: the notice opens on its first button, which must be the safe one (a stray Enter opens no dialog).
+        ...pending.packs.flatMap((p, i) =>
+          pending.offers?.[i]
+            ? [button(`missing-pack-install-${i}`, `Install ${plain(p.name)}...`, () => h.installMissing(i))]
+            : [],
+        ),
         button("missing-packs-install", "Install from File...", installFromFile),
+        // The index answered and has nothing for any of them (or none is held): ask it online.
+        ...(pending.offers && !pending.offers.some((o) => o) && !h.checking
+          ? [button("missing-packs-lookup", "Look Up Online...", h.lookUpMissing)]
+          : []),
+        ...(h.checking ? [infoRow("missing-packs-checking", "Checking...")] : []),
       ],
     };
   }

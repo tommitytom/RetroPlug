@@ -37,7 +37,10 @@ import {
   resultNotice,
   type PackOffer,
 } from "./offerState";
-import { installMembers, snapshot as packIndexSnapshot } from "./packIndex";
+import { checkNow, heldOrCached, installMembers, snapshot as packIndexSnapshot } from "./packIndex";
+import type { MissingPack } from "../../src/packs/needs";
+import { installSet, missingPackOffers, type SetAnswer } from "../../src/packs/resolve/resolve";
+import { resolveContext } from "../../src/packs/resolve/context";
 
 export interface ProjectModals extends Overlay {
   /** Start a new project, guarding unsaved changes first. */
@@ -77,12 +80,35 @@ export function useProjectModals(stores: AppStores): ProjectModals {
   // screen now (a prompt raised over it sends it back to the queue).
   const notices = useRef(new NoticeQueue());
 
+  // A pack installed since the queued notice was made: what it lists is out of date, so it is read again when it shows
+  // (and not at all when nothing is missing any more).
+  const staleNotice = useRef(false);
+
+  // The index's answer for each missing pack, once the held or cached index is read (never the network): the notice
+  // shows at once and its Install rows fill in when this lands, if the notice is still the modal on screen.
+  const fillOffers = (packs: MissingPack[]): void => {
+    void heldOrCached().then((index) => {
+      const offers = index
+        ? missingPackOffers(index, resolveContext(), packs).map((o) => o.offer)
+        : packs.map(() => undefined);
+      setPending((p) =>
+        p?.kind === "missingPacks" && p.packs === packs ? { ...p, offers, ...(index ? { index } : {}) } : p,
+      );
+    });
+  };
+
   // Show the queued notice, spending the project's revision only now that it displays.
   const flushNotice = (): void => {
-    const packs = notices.current.take();
+    let packs = notices.current.take();
     if (!packs) return;
+    if (staleNotice.current) {
+      staleNotice.current = false;
+      packs = project.missingPacks();
+      if (!packs.length) return;
+    }
     noticeRevision.set(project, project.revision());
     setPending({ kind: "missingPacks", packs });
+    fillOffers(packs);
   };
 
   // A project the control plane loaded before this editor mounted (a DAW session's state chunk) raises the notice here,
@@ -287,6 +313,7 @@ export function useProjectModals(stores: AppStores): ProjectModals {
     const { then } = pending;
     const epoch = modalEpoch.current;
     void installMembers(members).then((result) => {
+      if ("installed" in result && result.installed.length > 0) staleNotice.current = true;
       const clean = modalEpoch.current === epoch && installReady(result, installedAsked);
       place(setInstallNotice(result, installedAsked), clean ? then : undefined);
     });
@@ -303,6 +330,42 @@ export function useProjectModals(stores: AppStores): ProjectModals {
       if (modalEpoch.current !== epoch) return;
       setPending((p) => (p?.kind === "packOffer" ? { ...p, lead: r.lead, choices: r.choices, providers: {} } : p));
     });
+  };
+
+  // The Missing Packs notice's Install <name>...: that pack's one choice in the offer modal. The notice goes back to
+  // waiting, so Cancel (or the result notice's OK) brings it back, read again if anything installed.
+  const installMissing = (i: number): void => {
+    if (pending?.kind !== "missingPacks") return;
+    const { index, packs } = pending;
+    const answer = pending.offers?.[i];
+    const missing = packs[i];
+    if (!index || !answer || !missing) return;
+    // Providers come first, so the asked pack is the last member unless the need named a platform.
+    const asked =
+      "members" in answer
+        ? (answer.members.find((m) => m.id === missing.id) ?? answer.members[answer.members.length - 1])
+        : undefined;
+    const label = asked ? `${asked.name} ${asked.version}` : missing.name;
+    const platform = "choice" in answer ? answer.choice.platform : undefined;
+    const resolve = (providers: Readonly<Record<string, string>>): SetAnswer =>
+      platform !== undefined && providers[platform] !== undefined
+        ? installSet(index, resolveContext(), providers[platform])
+        : answer;
+    notices.current.covered();
+    setPending({
+      kind: "packOffer",
+      title: `Install ${missing.name}`,
+      lead: [],
+      choices: [{ key: "pack", label, answer, ...(platform !== undefined ? { resolve } : {}) }],
+      providers: {},
+    });
+  };
+
+  // The notice's Look Up Online...: fetch the index, then compute the offers from it.
+  const lookUpMissing = (): void => {
+    if (pending?.kind !== "missingPacks") return;
+    const { packs } = pending;
+    void checkNow().then(() => fillOffers(packs));
   };
 
   // The Missing Packs notice's Install from File...: the same install Settings > Packs runs. A Now install's load
@@ -322,6 +385,8 @@ export function useProjectModals(stores: AppStores): ProjectModals {
         installChoice,
         pickProvider,
         lookUp,
+        installMissing,
+        lookUpMissing,
         // Read at build time: App re-renders on every pack-index change (usePackStatusRevision), so this stays true.
         download: packIndexSnapshot().s.download,
         checking: packIndexSnapshot().s.checking,

@@ -32,6 +32,8 @@ function setup() {
     installChoice: (key) => calls.push(`install:${key}`),
     pickProvider: (key, platform, id) => calls.push(`pick:${key}:${platform}:${id}`),
     lookUp: () => calls.push("lookUp"),
+    installMissing: (i) => calls.push(`installMissing:${i}`),
+    lookUpMissing: () => calls.push("lookUpMissing"),
   };
   return { be, project, stores, calls, h };
 }
@@ -223,4 +225,37 @@ test("the offer: a Checking... row while the index is fetched; refusal and provi
   expect(find(tree.items, "offer-checking").label).toBe("Checking...");
   expect(find(find(tree.items, "offer-r").children!, "offer-r-refused").label).toBe("Cannot install: a b");
   expect(find(find(tree.items, "offer-p").children!, "offer-p-pick-x\u001by").label).toBe("x y");
+});
+
+const gone: PendingModal = {
+  kind: "missingPacks",
+  packs: [
+    { id: "cf", name: "Console fixture", status: "missing", systems: 1, roles: 0 },
+    { id: "zz", name: "Other", status: "missing", systems: 1, roles: 0 },
+  ],
+};
+const members = [{ id: "cf", name: "Console fixture", version: "1.0.0", license: "MIT", source: "s" }];
+
+test("Missing Packs: an Install row per offered pack, after OK and before Install from File...", () => {
+  const { stores, calls, h } = setup();
+  const pending = { ...gone, offers: [{ members }, undefined] } as PendingModal;
+  const tree = buildProjectModal(pending, stores, h);
+  const ids = tree.items.map((i) => i.id).filter((id) => id !== "missing-packs-kept" && !/^missing-pack-\d/.test(id));
+  expect(ids).toEqual(["missing-packs-ok", "missing-pack-install-0", "missing-packs-install"]);
+  const row = find(tree.items, "missing-pack-install-0");
+  expect(row.label).toBe("Install Console fixture...");
+  row.onSelect!();
+  expect(calls).toEqual(["installMissing:0"]);
+});
+
+test("Missing Packs: Look Up Online... only once the index answered with nothing; none before it answers", () => {
+  const { stores, calls, h } = setup();
+  const before = buildProjectModal(gone, stores, h);
+  expect(before.items.some((i) => i.id === "missing-packs-lookup")).toBe(false);
+  const none = buildProjectModal({ ...gone, offers: [undefined, undefined] } as PendingModal, stores, h);
+  expect(none.items.some((i) => i.id.startsWith("missing-pack-install-"))).toBe(false);
+  find(none.items, "missing-packs-lookup").onSelect!();
+  expect(calls).toEqual(["lookUpMissing"]);
+  const some = buildProjectModal({ ...gone, offers: [{ members }, undefined] } as PendingModal, stores, h);
+  expect(some.items.some((i) => i.id === "missing-packs-lookup")).toBe(false);
 });
