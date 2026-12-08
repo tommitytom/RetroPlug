@@ -84,6 +84,9 @@ function findProblems(find: unknown, path: string, out: string[]): void {
   }
 }
 
+/** A platform id: 1 to 32 characters of a-z, 0-9 and -, starting with a letter. */
+export const PLATFORM_ID = /^[a-z][a-z0-9-]{0,31}$/;
+
 /** The problems of one rule, each `"<path>: <reason>"`; `[]` for a good rule. `platforms` is the pack's
  *  `provides.platforms`. */
 export function ruleProblems(rule: unknown, platforms: readonly string[], path: string): string[] {
@@ -92,7 +95,7 @@ export function ruleProblems(rule: unknown, platforms: readonly string[], path: 
   unknownKeys(rule, RULE_KEYS, path, out);
   if (has(rule, "platform")) {
     const p = rule.platform;
-    if (typeof p !== "string" || !/^[a-z][a-z0-9-]{0,31}$/.test(p)) {
+    if (typeof p !== "string" || !PLATFORM_ID.test(p)) {
       out.push(path + ".platform: must be 1 to 32 characters of a-z, 0-9 and -, starting with a letter");
     } else if (platforms.indexOf(p) < 0) {
       out.push(path + ".platform: " + p + " is not one of the pack's provides.platforms");

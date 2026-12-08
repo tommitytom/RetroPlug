@@ -21,7 +21,9 @@ function ver(
 ): IndexVersion {
   const archives: Record<string, IndexArchive> = {};
   for (const p of platforms) archives[p] = arc(`${version}-${p}`);
-  return { version, apiLevel, archives };
+  const provides = { platforms: [] };
+  const requires = { platforms: [], packs: [] };
+  return { version, apiLevel, archives, provides, requires, romRules: [] };
 }
 
 function entry(versions: IndexVersion[], id = "tsfix"): IndexEntry {

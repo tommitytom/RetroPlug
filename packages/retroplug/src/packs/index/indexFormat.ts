@@ -3,6 +3,7 @@
 // ignored, and so is an archive under a platform name it does not know, so a fifth platform cannot break an older
 // client.
 import { comparePackVersions, isIndexPackId, isPackVersion } from "./packVersion";
+import { PLATFORM_ID, parseRomRules, type RomRule } from "../resolve/romRules";
 
 export const INDEX_PLATFORMS = ["linux-x64", "linux-arm64", "macos-universal", "windows-x64"] as const;
 
@@ -16,6 +17,9 @@ export interface IndexVersion {
   readonly version: string;
   readonly apiLevel: number;
   readonly archives: Readonly<Record<string, IndexArchive>>;
+  readonly provides: { readonly platforms: readonly string[] };
+  readonly requires: { readonly platforms: readonly string[]; readonly packs: readonly string[] };
+  readonly romRules: readonly RomRule[];
 }
 
 export interface IndexEntry {
@@ -50,6 +54,9 @@ class Malformed extends Error {
   }
 }
 
+// A version this client cannot read (a malformed provides or requires): the entry skips it, the index still reads.
+class DropVersion extends Error {}
+
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 function str(o: Record<string, unknown>, key: string, path: string): string {
@@ -71,6 +78,14 @@ function archive(v: unknown, path: string, opts: ParseOptions): IndexArchive {
   return { url, sha256, size };
 }
 
+function idList(o: Record<string, unknown>, key: string, ok: (s: string) => boolean): string[] {
+  const v = o[key];
+  if (v === undefined) return [];
+  if (!Array.isArray(v)) throw new DropVersion();
+  for (const x of v) if (typeof x !== "string" || !ok(x)) throw new DropVersion();
+  return v as string[];
+}
+
 function version(v: unknown, path: string, opts: ParseOptions): IndexVersion {
   if (!isRecord(v)) throw new Malformed(path, "not an object");
   const ver = str(v, "version", path);
@@ -86,10 +101,24 @@ function version(v: unknown, path: string, opts: ParseOptions): IndexVersion {
     const a = archive(raw[name], `${path}.archives.${name}`, opts);
     if ((INDEX_PLATFORMS as readonly string[]).includes(name)) archives[name] = a;
   }
-  return { version: ver, apiLevel, archives };
+  const provides = v.provides === undefined ? {} : v.provides;
+  const requires = v.requires === undefined ? {} : v.requires;
+  if (!isRecord(provides) || !isRecord(requires)) throw new DropVersion();
+  const platforms = idList(provides, "platforms", (s) => PLATFORM_ID.test(s));
+  return {
+    version: ver,
+    apiLevel,
+    archives,
+    provides: { platforms },
+    requires: {
+      platforms: idList(requires, "platforms", (s) => PLATFORM_ID.test(s)),
+      packs: idList(requires, "packs", isIndexPackId),
+    },
+    romRules: parseRomRules(v.romRules, platforms),
+  };
 }
 
-function entry(v: unknown, path: string, opts: ParseOptions): IndexEntry {
+function entry(v: unknown, path: string, opts: ParseOptions): IndexEntry | undefined {
   if (!isRecord(v)) throw new Malformed(path, "not an object");
   const id = str(v, "id", path);
   if (!isIndexPackId(id)) throw new Malformed(`${path}.id`, "not a pack id");
@@ -102,12 +131,18 @@ function entry(v: unknown, path: string, opts: ParseOptions): IndexEntry {
   if (!Array.isArray(raw) || raw.length === 0) throw new Malformed(`${path}.versions`, "not a non-empty array");
   const versions: IndexVersion[] = [];
   raw.forEach((rv, i) => {
-    const parsed = version(rv, `${path}.versions[${i}]`, opts);
+    let parsed: IndexVersion;
+    try {
+      parsed = version(rv, `${path}.versions[${i}]`, opts);
+    } catch (e) {
+      if (e instanceof DropVersion) return;
+      throw e;
+    }
     if (versions.some((o) => comparePackVersions(o.version, parsed.version) === 0))
       throw new Malformed(`${path}.versions[${i}].version`, `${parsed.version} appears twice`);
     versions.push(parsed);
   });
-  return { id, name, description, license, source, versions };
+  return versions.length === 0 ? undefined : { id, name, description, license, source, versions };
 }
 
 /** Parses index.json's bytes. Only for bytes whose signature has verified (indexTrust.verifyIndex), so nothing else
@@ -131,6 +166,7 @@ export function parseVerifiedIndex(bytes: Uint8Array, opts: ParseOptions): Parse
     const packs: IndexEntry[] = [];
     doc.packs.forEach((p, i) => {
       const e = entry(p, `packs[${i}]`, opts);
+      if (!e) return;
       if (packs.some((o) => o.id === e.id)) throw new Malformed(`packs[${i}].id`, `${e.id} appears twice`);
       packs.push(e);
     });

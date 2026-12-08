@@ -254,6 +254,9 @@ test("no update row on a development-only row, even when the index offers a newe
     version: "1.1.0",
     apiLevel: API_LEVEL,
     archives: { "linux-x64": { url: "https://example.test/pa", sha256: "0".repeat(64), size: 10 } },
+    provides: { platforms: [] },
+    requires: { platforms: [], packs: [] },
+    romRules: [],
   };
   const held: PackIndex = {
     schema: 1,

@@ -19,6 +19,9 @@ const ver = (version: string, apiLevel = API_LEVEL, platforms: string[] = [P]): 
   archives: Object.fromEntries(
     platforms.map((p) => [p, { url: `https://example.test/${version}-${p}`, sha256: "0".repeat(64), size: 10 }]),
   ),
+  provides: { platforms: [] },
+  requires: { platforms: [], packs: [] },
+  romRules: [],
 });
 
 const entry = (id: string, versions: IndexVersion[], over: Partial<IndexEntry> = {}): IndexEntry => ({
