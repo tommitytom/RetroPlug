@@ -50,18 +50,28 @@ export function setLoadBudgetMs(ms: number): number {
 // load leaves a rejection nothing can attach a handler to, besides the import() promise this loader does handle. txiki
 // reports it as an unhandled rejection: a session host (the CLI) fails on one, the test harness records it, and the
 // plugin and standalone are left a stale pending exception that a later JS_HasException check could raise in unrelated
-// code. A failed import's reason is remembered so that one report is cancelled, and forgotten again after a grace that
-// outlasts the pass that would dispatch it: a half that throws after a top-level await never produces the report, and
-// its reason must not cancel an unrelated rejection of the same value later. The grace is not a 0 ms timer: under the
-// CLI's unbounded pump (a network verb's, `pack install <id>`) a 0 ms timer fires before the report is dispatched, the
-// report then aborts the process with the pack's stack and no refusal.
-const failedImports = new Set<unknown>();
+// code. A failed import's reason is remembered so that one report is cancelled, and the listener forgets it when it
+// cancels the report: no timer, since how long txiki takes to dispatch depends on the host's pump (a 0 ms timer fires
+// first under the CLI's unbounded pump, and any fixed grace is a guess on a slow runner). A half that throws after a
+// top-level await never produces a report, and its reason stays in the WeakSet, which holds an object weakly, so
+// nothing leaks; the only cost is that the same object rejected again unhandled later would also be cancelled, which
+// can only be the pack's own error. A primitive reason cannot be weak, so it takes a Set entry the listener deletes.
+const failedObjects = new WeakSet<object>();
+const failedPrimitives = new Set<unknown>();
+
+const isObject = (v: unknown): v is object => (typeof v === "object" && v !== null) || typeof v === "function";
 
 function noteFailedImport(reason: unknown): void {
-  failedImports.add(reason);
-  const timers = globalThis as unknown as { setTimeout?(fn: () => void, ms: number): unknown };
-  if (timers.setTimeout) timers.setTimeout(() => failedImports.delete(reason), 50);
-  else failedImports.delete(reason);
+  if (isObject(reason)) failedObjects.add(reason);
+  else failedPrimitives.add(reason);
+}
+
+/** Forget `reason` and say whether it was a failed import's. */
+function takeFailedImport(reason: unknown): boolean {
+  if (!isObject(reason)) return failedPrimitives.delete(reason);
+  const had = failedObjects.has(reason);
+  failedObjects.delete(reason);
+  return had;
 }
 
 // Registered when the module loads, so it runs before any listener a later bundle (the test harness's) adds, and stops
@@ -72,7 +82,7 @@ function noteFailedImport(reason: unknown): void {
     fn: (e: { reason: unknown; preventDefault(): void; stopImmediatePropagation?(): void }) => void,
   ) => void;
 }).addEventListener?.("unhandledrejection", (e) => {
-  if (!failedImports.delete(e.reason)) return;
+  if (!takeFailedImport(e.reason)) return;
   e.preventDefault();
   e.stopImmediatePropagation?.();
 });
