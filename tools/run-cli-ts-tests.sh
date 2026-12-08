@@ -1363,6 +1363,24 @@ else
 	echo "ok   - pack install <id>: the terminal prompt (skipped: not Linux, or no script(1))"
 fi
 
+# A cart pack installed BEFORE its console's pack (a file install; the loader refuses it for its missing platform):
+# installing it by id from the index brings the console's pack in and does not download the cart again.
+fresh cartfirst
+pki pack install "$AR/consolefix-cart-1.0.0.rppack" >"$TMP/p5-cartfirst.out" 2>"$TMP/p5-cartfirst.err"
+echo "ok   - pack install <file>: a cart alone installs and is refused for its platform (exit $?, accepted as is)"
+RETROPLUG_PACK_INDEX="$IDX5C" pki pack install consolefix-cart --yes >"$TMP/p5-cf.out" 2>"$TMP/p5-cf.err"
+check "pack install <id> --yes: a cart installed before its console exits 0" 0 $?
+contains_line "pack install <id> --yes: ...the console's pack lands" "$TMP/p5-cf.out" "consolefix 1.0.0 installed"
+contains_line "pack install <id> --yes: ...the cart is said to be installed already" "$TMP/p5-cf.out" \
+	"consolefix-cart 1.0.0 is installed already; it loads at the next launch"
+pki pack list --json >"$TMP/p5-cf-list.json" 2>/dev/null
+[ "$(grep -cF '"status": "loaded"' "$TMP/p5-cf-list.json")" = 2 ] && echo "ok   - pack list: ...a new launch loads both" ||
+	{
+		echo "FAIL - pack list: expected two loaded packs after the cart-first install"
+		sed 's/^/       | /' "$TMP/p5-cf-list.json" >&2
+		fails=$((fails + 1))
+	}
+
 # An index install whose TS half throws: the pack stays installed, and the refusal names the throw without a stack.
 mkpack "$PACKS/tsfix-throws/1.0.0" "$AR/tsfix-throws-1.0.0.rppack"
 mkindex idx5c-throws 10 "$IKEYFILE" tsfix-throws 1.0.0 "$AR/tsfix-throws-1.0.0.rppack" >/dev/null

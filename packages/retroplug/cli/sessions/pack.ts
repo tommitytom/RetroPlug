@@ -501,7 +501,7 @@ async function installFromIndex(
   const set = installSet(index, resolveContext(), id, version);
   if ("refused" in set) throw new Error(plain(`pack install: ${set.refused}`));
   if ("choice" in set) throw new Error(plain(`pack install: ${setLines(set)[0]}`));
-  if (set.members.length === 1) {
+  if (set.members.length === 1 && set.installedAsked === undefined) {
     console.error(`downloading ${id}...`);
     reportInstall(await downloadPack(id, version, { signal, index }), "pack install");
     return 0;
@@ -516,6 +516,7 @@ async function installFromIndex(
       throw new Error("pack install: cancelled");
     }
   }
+  const asked = set.installedAsked;
   const done = await downloadSet(set.members, {
     index,
     signal,
@@ -528,11 +529,11 @@ async function installFromIndex(
     },
   });
   if (done.refused !== undefined) {
-    const kept = done.installed.filter((r): r is Exclude<InstallPackResult, { refused: string }> => !("refused" in r));
-    const names = kept.map((r) => `${r.id} ${r.version}`).join(", ");
-    const stayed = kept.length === 0 ? "" : ` (${names} stayed installed)`;
+    const names = done.installed.map((r) => `${r.id} ${r.version}`).join(", ");
+    const stayed = done.installed.length === 0 ? "" : ` (${names} stayed installed)`;
     throw new Error(plain(`pack install: ${done.refused}${stayed}`));
   }
+  if (asked) console.log(plain(`${asked.id} ${asked.version} is installed already; it loads at the next launch`));
   return 0;
 }
 

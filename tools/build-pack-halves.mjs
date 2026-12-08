@@ -46,7 +46,9 @@ const romRulesUrl = new URL("../packages/retroplug/src/packs/resolve/romRules.ts
 const { code: romRulesCode } = esbuild.transformSync(readFileSync(romRulesUrl, "utf8"), {
   loader: "ts", format: "esm", sourcefile: fileURLToPath(romRulesUrl),
 });
-const { romRulesProblems } = await import(`data:text/javascript;base64,${Buffer.from(romRulesCode).toString("base64")}`);
+const { romRulesProblems } = await import(
+  `data:text/javascript;base64,${Buffer.from(romRulesCode).toString("base64")}`,
+);
 const HALVES = ["app", "consoles", "ui", "views", "cli"];
 
 /** RP_API_LEVEL from the header a pack's entry compiles against (cmake/packs.cmake reads the same line). */

@@ -33,7 +33,7 @@ const pack = (id: string, ...versions: IndexVersion[]): IndexEntry => ({
 });
 const idx = (...packs: IndexEntry[]): PackIndex => ({ schema: 1, sequence: 1, packs });
 const ctx = (over: Partial<ResolveContext> = {}): ResolveContext => ({
-  platform: "linux-x64", loadedPlatforms: new Set(["gb"]), installed: [], ...over,
+  platform: "linux-x64", loadedPlatforms: new Set(["gb"]), installed: [], refused: [], ...over,
 });
 const member = (id: string, version = "1.0.0") => ({
   id, name: id, version, license: "MIT", source: "https://example.test/src",
@@ -332,4 +332,36 @@ test("setLines: members padded, a refusal, a choice", () => {
   expect(setLines({ choice: { platform: "fixture", packs: ["a", "b"] } })).toEqual([
     "fixture is provided by a and b; install one of them first: retroplug-cli pack install a",
   ]);
+});
+
+test("installSet: an installed cart that did not load is not installed again", () => {
+  const cart = { id: "cart", version: "1.0.0" };
+  expect(installSet(base, ctx({ refused: [cart] }), "cart")).toEqual({
+    members: [member("console")],
+    installedAsked: cart,
+  });
+  expect(installSet(base, ctx({ refused: [cart], loadedPlatforms: new Set(["fixture"]) }), "cart")).toEqual({
+    refused: "cart 1.0.0 is installed already",
+  });
+  expect(installSet(base, ctx({ installed: [cart], loadedPlatforms: new Set(["fixture"]) }), "cart")).toEqual({
+    refused: "cart 1.0.0 is installed already",
+  });
+});
+
+test("installSet: a refused console with a fitting newer version comes in again", () => {
+  const i = idx(
+    pack("console", v("1.0.0", { provides: ["fixture"] }), v("2.0.0", { provides: ["fixture"] })),
+    pack("cart", v("1.0.0", { platforms: ["fixture"] })),
+  );
+  const have = ctx({ refused: [{ id: "console", version: "1.0.0" }] });
+  expect(installSet(i, have, "cart")).toEqual({ members: [member("console", "2.0.0"), member("cart")] });
+  const same = ctx({ refused: [{ id: "console", version: "2.0.0" }] });
+  expect(installSet(i, same, "cart")).toEqual({ members: [member("cart")] });
+});
+
+test("packsForRom: a refused installed cart still matches, its set the providers it needs", async () => {
+  const r = memoryReader(rom("CARTFIX "));
+  const cart = { id: "cart", version: "1.0.0" };
+  const a = await packsForRom(romIndex, ctx({ refused: [cart] }), "c.rpfix", r);
+  expect(a.carts).toEqual([{ id: "cart", set: { members: [member("console")], installedAsked: cart } }]);
 });

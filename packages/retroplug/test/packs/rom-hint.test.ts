@@ -129,3 +129,13 @@ test("the hint never fetches", async () => {
     await srv.close();
   }
 });
+
+test("the hint prefers a match whose set has members", async () => {
+  const stuck = pack("stuck", "Stuck cart", version([], ["nowhere"], [cartRule]));
+  await withCachedIndex([stuck, ...both.slice(1)], async (dir, opts) => {
+    await tjs.writeFile(`${dir}/x.rpfix`, romBytes("CARTFIX "));
+    expect(await romPackHint(`${dir}/x.rpfix`, opts)).toBe(
+      "Console fixture can open it: retroplug-cli pack install console",
+    );
+  });
+});

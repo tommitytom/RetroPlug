@@ -19,9 +19,9 @@ export async function downloadSet(
       i: number,
     ) => void;
   },
-): Promise<{ readonly installed: readonly InstallPackResult[]; readonly refused?: string }> {
+): Promise<{ readonly installed: readonly Exclude<InstallPackResult, { refused: string }>[]; readonly refused?: string }> {
   const { onMember, onInstalled, ...pack } = opts;
-  const installed: InstallPackResult[] = [];
+  const installed: Exclude<InstallPackResult, { refused: string }>[] = [];
   for (let i = 0; i < members.length; i++) {
     const m = members[i];
     if (opts.signal?.aborted) return { installed, refused: `${m.id} ${m.version}'s download was cancelled` };

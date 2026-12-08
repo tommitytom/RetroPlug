@@ -11,8 +11,11 @@ export interface ResolveContext {
   readonly platform: string;
   /** registeredPlatforms() ids: built in and loaded packs. */
   readonly loadedPlatforms: ReadonlySet<string>;
-  /** installedVersions(packListing().rows). */
+  /** installedVersions of the installed packs this process loaded (rows not refused). */
   readonly installed: readonly { id: string; version: string }[];
+  /** installedVersions of the installed packs this process did not load (rows refused, for any reason): on disk, so
+   *  never installed again at that version, but they provide no platform. */
+  readonly refused: readonly { id: string; version: string }[];
 }
 
 export interface SetMember {
@@ -23,7 +26,11 @@ export interface SetMember {
   readonly source: string;
 }
 export type SetAnswer =
-  | { readonly members: readonly SetMember[] }
+  | {
+      readonly members: readonly SetMember[];
+      /** Set when the asked pack is left out because it is installed already (it did not load this launch). */
+      readonly installedAsked?: { readonly id: string; readonly version: string };
+    }
   | { readonly refused: string }
   | { readonly choice: { readonly platform: string; readonly packs: readonly string[] } };
 export interface RomMatch { readonly id: string; readonly platform?: string; readonly set: SetAnswer }
@@ -96,8 +103,10 @@ export function installSet(
   opts?: { readonly providers?: Readonly<Record<string, string>> },
 ): SetAnswer {
   const installed = new Set(ctx.installed.map((i) => i.id));
+  const refusedAt = new Map<string, string>(ctx.refused.map((r) => [r.id, r.version]));
   const provided = providedPlatforms(index, ctx);
   const members: SetMember[] = [];
+  let installedAsked: { id: string; version: string } | undefined;
   const done = new Set<string>();
   const path: string[] = [];
   let stop: SetAnswer | undefined;
@@ -114,7 +123,7 @@ export function installSet(
       }
       return;
     }
-    // The asked pack is always in the set (its version may differ from the installed one); dependencies skip installed.
+    // A loaded dependency is skipped; the asked pack is a member unless its chosen version is the installed one.
     if (done.has(packId) || (needer !== undefined && installed.has(packId))) return;
     const entry = entryOf(index, packId);
     if (!entry) {
@@ -131,6 +140,11 @@ export function installSet(
       stop = { refused: fit.refused };
       return;
     }
+    // A pack on disk at the chosen version cannot be installed again, loaded or not.
+    const have = ctx.installed.find((i) => i.id === packId)?.version ?? refusedAt.get(packId);
+    const same = have !== undefined && comparePackVersions(have, fit.version.version) === 0;
+    if (same && needer !== undefined) return;
+    if (same) installedAsked = { id: packId, version: fit.version.version };
     path.push(packId);
     for (const need of fit.version.requires.packs) visit(need, undefined, packId);
     // The pack's own platforms count as provided from here on: for its later needs and for the members after it.
@@ -166,6 +180,7 @@ export function installSet(
     path.pop();
     if (stop) return;
     done.add(packId);
+    if (same) return;
     members.push({
       id: entry.id,
       name: entry.name,
@@ -176,7 +191,11 @@ export function installSet(
   };
 
   visit(id, want);
-  return stop ?? { members };
+  if (stop) return stop;
+  if (installedAsked && members.length === 0) {
+    return { refused: `${installedAsked.id} ${installedAsked.version} is installed already` };
+  }
+  return installedAsked ? { members, installedAsked } : { members };
 }
 
 export async function packsForRom(

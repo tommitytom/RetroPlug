@@ -17,7 +17,8 @@ export async function romPackHint(path: string, opts?: IndexOptions): Promise<st
     } finally {
       await reader.close();
     }
-    const match: RomMatch | undefined = answer.carts[0] ?? answer.consoles[0];
+    const all: readonly RomMatch[] = [...answer.carts, ...answer.consoles];
+    const match: RomMatch | undefined = all.find((m) => "members" in m.set) ?? all[0];
     if (!match) return `no installed pack opens ${path}, and the cached pack index has none that does`;
     const name = index.packs.find((p) => p.id === match.id)?.name ?? match.id;
     return `${name} can open it: retroplug-cli pack install ${match.id}`;

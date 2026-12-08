@@ -6,11 +6,12 @@ import { packListing } from "../packListing";
 import type { ResolveContext } from "./resolve";
 
 export function resolveContext(): ResolveContext {
+  const rows = packListing().rows;
   return {
     platform: packHostInfo()?.platform ?? "",
     loadedPlatforms: new Set(registeredPlatforms().map((p) => p.id)),
-    // A refused pack (say, for its API level) is on disk but provides nothing: leave it out so its platforms are not
-    // taken as provided and a set can bring a fitting version in.
-    installed: installedVersions(packListing().rows.filter((r) => r.status !== "refused")),
+    // A refused pack (any kind of refusal) is on disk but provides nothing, so its platforms are not taken as provided.
+    installed: installedVersions(rows.filter((r) => r.status !== "refused")),
+    refused: installedVersions(rows.filter((r) => r.status === "refused")),
   };
 }
