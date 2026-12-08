@@ -1,0 +1,117 @@
+# The live proof of the pack index: RetroPlug's CLI installs Mesen from the published index and plays it.
+#
+# A workflow of its own, not a job of build.yml, because it needs the network and a PUBLISHED Mesen at RetroPlug's API
+# level: a future RP_API_LEVEL bump fails it until Mesen republishes at the new level, and that failure is the
+# reminder, not noise. It takes the SDK (whose retroplug-cli is the binary under test) from the newest successful
+# build.yml run on `sdk_branch` whose artifact has not expired, so it never rebuilds RetroPlug.
+#
+# The steps are what a user does: fresh pack roots, no index or key override (the built-in index URL and key),
+# `pack install mesen` (which also probes GitHub's release redirect through txiki's fetch on each platform), then the
+# Mesen repo's own app-play-nes CLI test, at the tag the index serves, run against the INSTALLED pack alone (no --pack,
+# no bundled packs).
+#
+# The `push` trigger on this file's own path runs it on the branch that adds it. The `schedule` only fires once this
+# file is on the default branch (GitHub reads schedules from there alone).
+name: pack-index-live
+
+on:
+  workflow_dispatch:
+    inputs:
+      sdk_branch:
+        description: The branch whose newest green build.yml run supplies the SDK
+        default: feature/modularize
+  schedule:
+    - cron: "17 5 * * 1"
+  push:
+    paths: [.github/workflows/pack-index-live.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  live:
+    name: live (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: windows-x64, os: windows-2025-vs2026 }
+          - { platform: macos-universal, os: macos-15 }
+          - { platform: linux-x64, os: ubuntu-24.04 }
+          - { platform: linux-arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SDK_BRANCH: ${{ inputs.sdk_branch || 'feature/modularize' }}
+      MESEN_TAG: v0.1.0
+    steps:
+      - name: Install the CLI's run-time libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -yqq --no-install-recommends libasound2t64 libffi8
+
+      - name: Find and download the SDK
+        run: |
+          name="retroplug-sdk-${{ matrix.platform }}"
+          run=""
+          runs="repos/${{ github.repository }}/actions/workflows/build.yml/runs"
+          for candidate in $(gh api "$runs?branch=$SDK_BRANCH&status=success&per_page=30" \
+              --jq '.workflow_runs[].id'); do
+            expired="$(gh api "repos/${{ github.repository }}/actions/runs/$candidate/artifacts?name=$name" \
+              --jq '[.artifacts[] | select(.expired == false)] | length')"
+            if [ "$expired" != 0 ]; then run="$candidate"; break; fi
+          done
+          [ -n "$run" ] || { echo "no successful build.yml run on $SDK_BRANCH has a live $name artifact" >&2; exit 1; }
+          echo "SDK from build.yml run $run"
+          mkdir -p "$RUNNER_TEMP/sdk-download" "$RUNNER_TEMP/sdk"
+          gh run download "$run" -R "${{ github.repository }}" -n "$name" -D "$RUNNER_TEMP/sdk-download"
+          # Extracted from its own folder by a relative name: GNU tar reads a Windows drive letter (C:...) as a remote
+          # host.
+          (cd "$RUNNER_TEMP/sdk-download" && tar -xzf "$name.tar.gz" -C "$RUNNER_TEMP/sdk" --strip-components=1)
+          cat "$RUNNER_TEMP/sdk/retroplug-sdk.json"
+
+      - name: Check out Mesen at the release tag
+        uses: actions/checkout@v4
+        with:
+          repository: tommitytom/RetroPlug-mesen
+          ref: ${{ env.MESEN_TAG }}
+          path: mesen
+
+      - name: Search and install Mesen from the live index
+        run: |
+          exe=""
+          if [ "${{ matrix.platform }}" = windows-x64 ]; then exe=".exe"; fi
+          cli="$RUNNER_TEMP/sdk/bin/retroplug-cli$exe"
+          # Fresh roots; no RETROPLUG_PACK_INDEX or RETROPLUG_PACK_INDEX_KEY (the built-in ones), no bundled packs.
+          home="$RUNNER_TEMP/live-home"
+          rm -rf "$home"
+          mkdir -p "$home"
+          {
+            echo "RETROPLUG_PACKS_DIR=$home/packs"
+            echo "RETROPLUG_PACKS_CACHE_DIR=$home/packs-cache"
+            echo "RETROPLUG_USER_CONFIG_DIR=$home/config"
+            echo "RETROPLUG_NO_BUNDLED_PACKS=1"
+          } >> "$GITHUB_ENV"
+          export RETROPLUG_PACKS_DIR="$home/packs" RETROPLUG_PACKS_CACHE_DIR="$home/packs-cache"
+          export RETROPLUG_USER_CONFIG_DIR="$home/config" RETROPLUG_NO_BUNDLED_PACKS=1
+          "$cli" pack search mesen | tee "$home/search.txt"
+          grep -qi mesen "$home/search.txt"
+          "$cli" pack install mesen | tee "$home/install.txt"
+          grep -q "mesen 0.1.0 installed" "$home/install.txt"
+          "$cli" pack list | tee "$home/list.txt"
+          grep -i mesen "$home/list.txt" | grep -qi loaded
+
+      - name: Play NES through the installed pack (Mesen's app-play-nes)
+        working-directory: mesen
+        run: |
+          exe=""
+          if [ "${{ matrix.platform }}" = windows-x64 ]; then exe=".exe"; fi
+          # No --pack and no RETROPLUG_PACK_PATH: the pack in play is the one the install put in RETROPLUG_PACKS_DIR.
+          "$RUNNER_TEMP/sdk/bin/retroplug-cli$exe" test test/cli app-play-nes.test \
+            --out "$RUNNER_TEMP/play-out" --fail-on-skip
