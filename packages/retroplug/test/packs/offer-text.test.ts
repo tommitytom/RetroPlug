@@ -8,6 +8,7 @@ const later = { id: "b", version: "2.0.0", dir: "/d/b", takesEffect: "restart" a
 test("every member loaded", () => {
   const n = setInstallNotice({ installed: [live, { ...live, id: "c" }] });
   expect(n.title).toBe("Packs Installed");
+  expect(setInstallNotice({ installed: [live] }).title).toBe("Pack Installed");
   expect(n.body).toBe("a 1.0.0 is installed and loaded.\nc 1.0.0 is installed and loaded.");
 });
 
@@ -18,7 +19,7 @@ test("one taking effect at the next launch", () => {
 
 test("a refusal after one installed", () => {
   const n = setInstallNotice({ installed: [live], refused: "b's download failed" });
-  expect(n.title).toBe("Packs Installed");
+  expect(n.title).toBe("Pack Installed");
   expect(n.body).toBe("a 1.0.0 is installed and loaded.\nb's download failed");
 });
 
@@ -31,6 +32,6 @@ test("nothing installed", () => {
 test("installedAsked adds its line", () => {
   const n = setInstallNotice({ installed: [later] }, { id: "q", version: "3.0.0" });
   expect(n.body).toBe(
-    "b 2.0.0 takes effect at the next launch.\nq 3.0.0 is installed already; it loads at the next launch",
+    "b 2.0.0 takes effect at the next launch.\nq 3.0.0 is installed already; it loads at the next launch.",
   );
 });

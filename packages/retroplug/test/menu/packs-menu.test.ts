@@ -243,7 +243,18 @@ test("an installed pack with an update gains Update before Remove; a downloading
   kids.find((i) => i.id === "set-pack-pa-update")!.onSelect!();
   expect(calls).toEqual(["update pa"]);
 
-  const busy: IndexPage = { ...idx, busy: true, download: { ids: ["pa"], id: "pa", name: "PA", version: "1.1.0", percent: 100, member: 1, of: 1 },
+  const busy: IndexPage = {
+    ...idx,
+    busy: true,
+    download: {
+      ids: ["pa"],
+      id: "pa",
+      name: "PA",
+      version: "1.1.0",
+      percent: 100,
+      member: 1,
+      of: 1,
+    },
   };
   const downloading = packsMenuItems(page, busy, actions([]), false)[0].children!;
   expect(pick(downloading.find((i) => i.id === "set-pack-pa-update"), { disabled: true })).toEqual({ disabled: true });

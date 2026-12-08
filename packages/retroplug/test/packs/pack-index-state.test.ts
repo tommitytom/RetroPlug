@@ -423,16 +423,27 @@ test("installMembers publishes each member in turn, clears, and answers download
       { id: "tsfix", version: "1.0.0" },
       { id: "tsfix", version: "1.1.0" },
     ]);
-    expect(packListingEpoch() > epoch).toBe(true);
+    expect(packListingEpoch()).toBe(epoch + 2);
+  });
+});
+
+test("install and update refuse while installMembers runs", async () => {
+  await withRig(async () => {
+    await checkNow();
+    const run = installMembers([member("tsfix", "1.1.0")]);
+    expect(await install("tsfix")).toEqual({ refused: "a download is already running" });
+    expect(await update("tsfix")).toEqual({ refused: "a download is already running" });
+    await run;
   });
 });
 
 test("checkNow during a check returns that check's promise", async () => {
-  await withRig(async () => {
+  await withRig(async (r) => {
     const a = checkNow();
     const b = checkNow();
     expect(a).toBe(b);
     await a;
+    expect(indexHits(r)).toBe(1);
     expect(checkNow() === a).toBe(false);
   });
 });
@@ -451,6 +462,17 @@ test("heldOrCached answers the held index, waits for a check, else reads the cac
     resetPackIndexForTest();
     expect((await heldOrCached())?.packs[0].id).toBe("tsfix");
     expect(indexHits(r)).toBe(1);
+  });
+});
+
+test("heldOrCached waits for a check that starts during its cache read", async () => {
+  await withRig(async () => {
+    await checkNow(); // writes the cache
+    resetPackIndexForTest();
+    const w = heldOrCached();
+    const c = checkNow();
+    await c;
+    expect((await w)?.packs[0].id).toBe("tsfix");
   });
 });
 

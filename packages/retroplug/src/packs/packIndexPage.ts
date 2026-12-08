@@ -39,7 +39,7 @@ export interface IndexPage {
   readonly available: readonly AvailableRow[];
   readonly updates: ReadonlyMap<string, string>; // installed id -> newer version
   readonly busy: boolean; // checking or downloading
-  /** The download in flight, for the progress row of an installed pack being updated. */
+  /** The download in flight (a pack's update or an install set), for the progress rows. */
   readonly download?: DownloadState;
 }
 

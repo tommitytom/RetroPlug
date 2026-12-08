@@ -40,8 +40,8 @@ export function subscribe(fn: () => void): () => void {
 /** Fetch the index now (the network, falling back to the verified cache). While a check runs, that check's promise. */
 export function checkNow(): Promise<void> {
   if (inFlight !== undefined) return inFlight;
-  const run = runCheck().finally(() => {
-    inFlight = undefined;
+  const run: Promise<void> = runCheck().finally(() => {
+    if (inFlight === run) inFlight = undefined;
   });
   inFlight = run;
   return run;
@@ -75,8 +75,9 @@ export async function loadCached(): Promise<void> {
 /** The held index, else the one an in-flight check lands, else the cached one (never the network). */
 export async function heldOrCached(): Promise<PackIndex | undefined> {
   if (state.s.index !== undefined) return state.s.index;
-  if (inFlight !== undefined) await inFlight;
-  else await loadCached();
+  if (inFlight === undefined) await loadCached();
+  // A check that started while the cache was read dropped its answer: wait for that check instead.
+  if (state.s.index === undefined && inFlight !== undefined) await inFlight;
   return state.s.index;
 }
 
@@ -92,8 +93,8 @@ async function download(id: string, want: string | undefined): Promise<DownloadP
   const version = chosen.version;
   let percent = 0;
   const shown = (): DownloadState => ({ ids: [id], id, name: entry.name, version, percent, member: 1, of: 1 });
-  publish({ ...s, download: shown() });
   try {
+    publish({ ...s, download: shown() });
     const answer = await downloadPack(id, want, {
       index,
       onProgress: (done, size) => {
@@ -129,8 +130,8 @@ export async function installMembers(members: readonly SetMember[]): Promise<Dow
       download: { ids, id: m.id, name: m.name, version: m.version, percent, member: i + 1, of: members.length },
     });
   };
-  show();
   try {
+    show();
     return await downloadSet(members, {
       index,
       onMember: (m, i) => {
@@ -175,7 +176,7 @@ export function launchCheck(config: { readonly packs: { readonly checkUpdatesAtL
   if (config.packs.checkUpdatesAtLaunch) void checkNow();
 }
 
-/** Test only: the state, its version, the listeners and the launch flag back to a fresh context. */
+/** Test only: the state, its version, the listeners, the launch flag and the check in flight back to a fresh context. */
 export function resetPackIndexForTest(): void {
   state = { s: { checking: false }, version: 0 };
   listeners.clear();
