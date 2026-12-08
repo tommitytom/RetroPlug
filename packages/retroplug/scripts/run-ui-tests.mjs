@@ -169,6 +169,10 @@ const PACK_FILES = {
   "packs-missing-install": { archives: [["tsfix", "1.0.0"]] },
   "packs-development": { folders: ["tsfix"] },
   "packs-development-launch": { folders: ["tsfix"], saved: true },
+  "packs-available": { archives: [["tsfix", "1.0.0"], ["tsfix", "1.0.1"]] },
+  "packs-update": { archives: [["tsfix", "1.0.0"], ["tsfix", "1.0.1"]] },
+  // checkUpdatesAtLaunch: config.json has the launch check on before the host starts.
+  "packs-launch-check": { checkUpdatesAtLaunch: true },
 };
 
 /** `id`'s staged fixture folder copied to `to`, its pack.json at `version`. */
@@ -203,6 +207,8 @@ function stagePackFiles(slug, cfgDir, romsDir) {
   // schemaVersion 3 is USER_CONFIG_SCHEMA (src/userConfigSerialization.ts); an older stamp would migrate.
   if (spec.saved) writeFileSync(join(cfgDir, "config.json"),
     JSON.stringify({ schemaVersion: 3, packs: { development: folders } }, null, 2) + "\n");
+  if (spec.checkUpdatesAtLaunch) writeFileSync(join(cfgDir, "config.json"),
+    JSON.stringify({ schemaVersion: 3, packs: { checkUpdatesAtLaunch: true } }, null, 2) + "\n");
 }
 
 // A fixture's staged folder is build/packs/<id>/<version>, the one version folder there.
