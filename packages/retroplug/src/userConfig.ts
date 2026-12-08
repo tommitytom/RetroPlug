@@ -57,6 +57,8 @@ const renderSchema = z.preprocess(
  *  (packages/native/src/host/packs/DevelopmentPacks.hpp), so its shape is held on both sides. */
 export interface PackSettings {
   development: string[];
+  /** Settings > Packs' "Check for Updates at Launch": off by default. Additive, so no migration; native ignores it. */
+  checkUpdatesAtLaunch: boolean;
 }
 
 // A missing or garbage `packs` block reads as an empty list, and a list keeps only its non-empty strings; native's
@@ -68,6 +70,7 @@ const packsSchema = z.preprocess(
       (v) => (Array.isArray(v) ? v.filter((d) => typeof d === "string" && d !== "") : []),
       z.array(z.string()),
     ),
+    checkUpdatesAtLaunch: z.boolean().catch(false).default(false),
   }),
 );
 
@@ -163,8 +166,11 @@ export function configFileShape(
     render: core.render,
   };
   // Settings > Packs' Development packs, only while the list holds a folder: a file that never had one reads and writes
-  // back byte for byte, and removing the last folder drops the key.
-  if (core.packs.development.length > 0) out.packs = { development: [...core.packs.development] };
+  // back byte for byte, and removing the last folder drops the key; checkUpdatesAtLaunch is written only while on.
+  const packs: Record<string, unknown> = {};
+  if (core.packs.development.length > 0) packs.development = [...core.packs.development];
+  if (core.packs.checkUpdatesAtLaunch) packs.checkUpdatesAtLaunch = true;
+  if (Object.keys(packs).length > 0) out.packs = packs;
   const raw = model.raw ?? {};
   const written = model.written ?? [];
   for (const [key, value] of Object.entries(model.sections)) {

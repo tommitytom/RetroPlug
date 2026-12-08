@@ -257,6 +257,11 @@ export class UserConfigStore {
     return this.update((c) => ({ ...c, useNativeFileDialogs: on }));
   }
 
+  /** Settings > Packs' "Check for Updates at Launch". */
+  setCheckPackUpdatesAtLaunch(on: boolean): boolean {
+    return this.update((c) => ({ ...c, packs: { ...c.packs, checkUpdatesAtLaunch: on } }));
+  }
+
   /** Settings > Packs' saved Development packs, which an app host's next launch loads. */
   developmentPacks(): string[] {
     return [...this.current.packs.development];
@@ -268,7 +273,8 @@ export class UserConfigStore {
     if (dir === "") return "unchanged";
     return this.apply((model) => {
       const list = model.core.packs.development;
-      return list.includes(dir) ? model : { ...model, core: { ...model.core, packs: { development: [...list, dir] } } };
+      if (list.includes(dir)) return model;
+      return { ...model, core: { ...model.core, packs: { ...model.core.packs, development: [...list, dir] } } };
     });
   }
 
@@ -278,7 +284,10 @@ export class UserConfigStore {
     return this.apply((model) => {
       const list = model.core.packs.development;
       return list.includes(dir)
-        ? { ...model, core: { ...model.core, packs: { development: list.filter((d) => d !== dir) } } }
+        ? {
+          ...model,
+          core: { ...model.core, packs: { ...model.core.packs, development: list.filter((d) => d !== dir) } },
+        }
         : model;
     });
   }

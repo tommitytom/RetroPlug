@@ -304,15 +304,60 @@ test("writeSection answers written, unchanged or refused, which the boolean setS
 // --- Settings > Packs' Development packs ---
 
 test("the Development packs list defaults empty, and a file without one writes none", () => {
-  expect(DEFAULT_USER_CONFIG.packs).toEqual({ development: [] });
+  expect(DEFAULT_USER_CONFIG.packs).toEqual({ development: [], checkUpdatesAtLaunch: false });
   expect(serialized(DEFAULT_USER_CONFIG).includes('"packs"')).toBe(false);
 });
 
 test("a packs block that is not the shape reads as an empty list; non-strings are dropped", () => {
-  expect(parseUserConfig(JSON.stringify({ packs: [] }))!.packs).toEqual({ development: [] });
-  expect(parseUserConfig(JSON.stringify({ packs: { development: "/one" } }))!.packs).toEqual({ development: [] });
+  expect(parseUserConfig(JSON.stringify({ packs: [] }))!.packs)
+    .toEqual({ development: [], checkUpdatesAtLaunch: false });
+  expect(parseUserConfig(JSON.stringify({ packs: { development: "/one" } }))!.packs)
+    .toEqual({ development: [], checkUpdatesAtLaunch: false });
   expect(parseUserConfig(JSON.stringify({ packs: { development: ["/a", 3, "", "/b"] } }))!.packs)
-    .toEqual({ development: ["/a", "/b"] });
+    .toEqual({ development: ["/a", "/b"], checkUpdatesAtLaunch: false });
+});
+
+test("packs.checkUpdatesAtLaunch reads true only for true; a missing or non-boolean value reads false", () => {
+  const read = (packs: unknown) => parseUserConfig(JSON.stringify({ packs }))!.packs.checkUpdatesAtLaunch;
+  expect(parseUserConfig(JSON.stringify({}))!.packs.checkUpdatesAtLaunch).toBe(false);
+  expect(read({ checkUpdatesAtLaunch: true })).toBe(true);
+  expect(read({ checkUpdatesAtLaunch: false })).toBe(false);
+  expect(read({ checkUpdatesAtLaunch: "yes" })).toBe(false);
+  expect(read({ checkUpdatesAtLaunch: 1 })).toBe(false);
+});
+
+test("configFileShape writes packs.checkUpdatesAtLaunch only when on, development only when non-empty", () => {
+  const packsOf = (development: string[], checkUpdatesAtLaunch: boolean) =>
+    JSON.parse(serialized({ ...DEFAULT_USER_CONFIG, packs: { development, checkUpdatesAtLaunch } })).packs;
+  expect(packsOf([], false)).toBe(undefined);
+  expect(packsOf([], true)).toEqual({ checkUpdatesAtLaunch: true });
+  expect(packsOf(["/a"], false)).toEqual({ development: ["/a"] });
+  expect(packsOf(["/a"], true)).toEqual({ development: ["/a"], checkUpdatesAtLaunch: true });
+});
+
+test("setCheckPackUpdatesAtLaunch persists, notifies, and is a no-op when unchanged", () => {
+  const { be, store, changed } = newStore();
+  store.load();
+  const before = changed();
+  expect(store.setCheckPackUpdatesAtLaunch(false)).toBeFalsy();
+  expect(changed()).toBe(before);
+  expect(store.setCheckPackUpdatesAtLaunch(true)).toBeTruthy();
+  expect(changed()).toBe(before + 1);
+  expect(store.config().packs.checkUpdatesAtLaunch).toBe(true);
+  expect(JSON.parse(be.readText(CONFIG)!).packs).toEqual({ checkUpdatesAtLaunch: true });
+  expect(store.setCheckPackUpdatesAtLaunch(false)).toBeTruthy();
+  expect(be.readText(CONFIG)!.includes('"packs"')).toBe(false);
+});
+
+test("store: adding and removing a development folder keeps checkUpdatesAtLaunch on", () => {
+  const { be, store } = newStore();
+  store.load();
+  store.setCheckPackUpdatesAtLaunch(true);
+  expect(store.addDevelopmentPack("/work/mypack/1.0.0")).toBe("written");
+  expect(JSON.parse(be.readText(CONFIG)!).packs).toEqual({ development: ["/work/mypack/1.0.0"], checkUpdatesAtLaunch: true });
+  expect(store.removeDevelopmentPack("/work/mypack/1.0.0")).toBe("written");
+  expect(JSON.parse(be.readText(CONFIG)!).packs).toEqual({ checkUpdatesAtLaunch: true });
+  expect(store.config().packs.checkUpdatesAtLaunch).toBe(true);
 });
 
 test("store: a development folder is added once, written after render, and removed with the key", () => {
