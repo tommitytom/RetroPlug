@@ -1,5 +1,6 @@
 // The resolver over hand-built indexes.
 import { test, expect } from "@retroplug/testing";
+import { chooseVersion } from "../../src/packs/index/chooseVersion";
 import { API_LEVEL } from "../../src/generated/apiLevel";
 import type { IndexEntry, IndexVersion, PackIndex } from "../../src/packs/index/indexFormat";
 import type { MissingPack } from "../../src/packs/needs";
@@ -152,7 +153,7 @@ test("packsForRom: provided platform, installed cart, other file, other extensio
   const inst = await packsForRom(romIndex, ctx({ installed: [{ id: "cart", version: "1.0.0" }] }), "c.rpfix", r);
   expect(inst.carts).toEqual([]);
   const tone = await packsForRom(romIndex, ctx(), "c.rpfix", memoryReader(rom("TONE    ")));
-  expect(tone.consoles.length).toBe(1);
+  expect(tone.consoles.map((m) => [m.id, m.platform])).toEqual([["console", "fixture"]]);
   expect(tone.carts).toEqual([]);
   expect(await packsForRom(romIndex, ctx(), "c.nes", r)).toEqual({ consoles: [], carts: [] });
 });
@@ -185,4 +186,114 @@ test("missingPackOffers", () => {
   expect(o[4].offer === undefined).toBe(true);
   const one = missingPackOffers(base, ctx(), [miss("platform:fixture")]);
   expect(one[0].offer).toEqual({ members: [member("console")] });
+});
+
+const refusal = (a: ReturnType<typeof installSet>): string => ("refused" in a ? a.refused : "");
+
+test("installSet: members count for the needs after them", () => {
+  const two = idx(
+    pack("console", v("1.0.0", { provides: ["fixture"] })),
+    pack("console2", v("1.0.0", { provides: ["fixture"] })),
+    pack("cart", v("1.0.0", { packs: ["console2"], platforms: ["fixture"] })),
+  );
+  expect(installSet(two, ctx(), "cart")).toEqual({ members: [member("console2"), member("cart")] });
+  const multi = idx(
+    pack("console", v("1.0.0", { provides: ["fixture", "fixture2"] })),
+    pack("consoleB", v("1.0.0", { provides: ["fixture2"] })),
+    pack("cart", v("1.0.0", { platforms: ["fixture", "fixture2"] })),
+  );
+  expect(installSet(multi, ctx(), "cart")).toEqual({ members: [member("console"), member("cart")] });
+  const diamond = idx(
+    pack("console", v("1.0.0", { provides: ["fixture"] })),
+    pack("left", v("1.0.0", { platforms: ["fixture"] })),
+    pack("right", v("1.0.0", { platforms: ["fixture"] })),
+    pack("top", v("1.0.0", { packs: ["left", "right"] })),
+  );
+  expect(installSet(diamond, ctx(), "top")).toEqual({
+    members: [member("console"), member("left"), member("right"), member("top")],
+  });
+});
+
+test("installSet: a pack may require its own platform", () => {
+  const i = idx(pack("console", v("1.0.0", { provides: ["fixture"], platforms: ["fixture"] })));
+  expect(installSet(i, ctx(), "console")).toEqual({ members: [member("console")] });
+});
+
+test("installSet: the asked pack is never skipped as installed", () => {
+  const i = idx(pack("cart", v("1.0.0"), v("2.0.0")));
+  const have = ctx({ installed: [{ id: "console", version: "1.0.0" }, { id: "cart", version: "1.0.0" }] });
+  expect(installSet(i, have, "cart", "2.0.0")).toEqual({ members: [member("cart", "2.0.0")] });
+  const o = missingPackOffers(i, have, [{ ...miss("cart"), status: "refused" }]);
+  expect(o[0].offer).toEqual({ members: [member("cart", "2.0.0")] });
+});
+
+test("installSet: no invented reasons", () => {
+  const i = idx(
+    pack("console", v("1.0.0", { provides: ["fixture"] }), v("1.1.0")),
+    pack("cart", v("1.0.0", { platforms: ["fixture"] })),
+  );
+  expect(installSet(i, ctx(), "cart")).toEqual({
+    refused: "cart needs a pack providing fixture, and the index has none",
+  });
+});
+
+test("installSet: an installed provider too old to provide the platform", () => {
+  const i = idx(
+    pack("console", v("1.0.0"), v("1.1.0", { provides: ["fixture"] })),
+    pack("cart", v("1.0.0", { platforms: ["fixture"] })),
+  );
+  const have = ctx({ installed: [{ id: "console", version: "1.0.0" }] });
+  expect(installSet(i, have, "cart")).toEqual({
+    refused:
+      "cart needs fixture, which console 1.1.0 provides; update console first (retroplug-cli pack update console)",
+  });
+});
+
+test("installSet: cycles and missing dependencies name who", () => {
+  const self = idx(pack("a", v("1.0.0", { packs: ["a"] })));
+  expect(installSet(self, ctx(), "a")).toEqual({ refused: "a requires itself" });
+  const three = idx(
+    pack("a", v("1.0.0", { packs: ["b"] })),
+    pack("b", v("1.0.0", { packs: ["c"] })),
+    pack("c", v("1.0.0", { packs: ["a"] })),
+  );
+  expect(installSet(three, ctx(), "a")).toEqual({ refused: "a, b and c require each other" });
+  const lacking = idx(pack("cart", v("1.0.0", { packs: ["lib"] })));
+  expect(installSet(lacking, ctx(), "cart")).toEqual({
+    refused: "cart needs lib, and the index has no pack named lib",
+  });
+});
+
+test("installSet: opts.providers is an own-property lookup", () => {
+  const i = idx(
+    pack("console", v("1.0.0", { provides: ["constructor"] })),
+    pack("console2", v("1.0.0", { provides: ["constructor"] })),
+    pack("cart", v("1.0.0", { platforms: ["constructor"] })),
+  );
+  expect(installSet(i, ctx(), "cart", undefined, { providers: {} })).toEqual({
+    choice: { platform: "constructor", packs: ["console", "console2"] },
+  });
+});
+
+test("installSet: unfit provider and unfit dependency refuse with chooseVersion text", () => {
+  const consoleEntry = pack("console", v("1.0.0", { provides: ["fixture"], apiLevel: API_LEVEL + 1 }));
+  const i = idx(consoleEntry, pack("cart", v("1.0.0", { platforms: ["fixture"] })));
+  const want = chooseVersion(consoleEntry, undefined, "linux-x64");
+  const text = "refused" in want ? want.refused : "";
+  expect(text === "").toBe(false);
+  expect(refusal(installSet(i, ctx(), "cart"))).toBe(text);
+  const dep = idx(consoleEntry, pack("cart", v("1.0.0", { packs: ["console"] })));
+  expect(refusal(installSet(dep, ctx(), "cart"))).toBe(text);
+});
+
+test("packsForRom: one match per pack and per platform", async () => {
+  const second: RomRule = { extensions: [".rpfix"], bytes: [{ at: 0, hex: "52" }] };
+  const consoleTwo: RomRule = { platform: "fixture", extensions: [".rpfix"], bytes: [{ at: 0, hex: "52" }] };
+  const i = idx(
+    pack("cart", v("1.0.0", { romRules: [cartRule, second] })),
+    pack("console", v("1.0.0", { provides: ["fixture"], romRules: [consoleRule, consoleTwo] })),
+  );
+  const a = await packsForRom(i, ctx(), "c.rpfix", memoryReader(rom("CARTFIX ")));
+  expect(a.carts.map((m) => m.id)).toEqual(["cart"]);
+  expect(a.consoles.map((m) => m.id)).toEqual(["console"]);
 });

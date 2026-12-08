@@ -79,7 +79,8 @@ function noProvider(index: PackIndex, ctx: ResolveContext, packId: string, platf
   for (const entry of [...index.packs].sort(byId)) {
     if (!entry.versions.some((v) => v.provides.platforms.indexOf(platform) >= 0)) continue;
     const fit = fitOf(entry, ctx);
-    unfit.push({ id: entry.id, reason: "refused" in fit ? fit.refused : `${entry.id} cannot be chosen` });
+    // A fitting version that does not provide it is no candidate: only a refusal has a reason to give.
+    if ("refused" in fit) unfit.push({ id: entry.id, reason: fit.refused });
   }
   if (unfit.length === 0) return `${packId} needs a pack providing ${platform}, and the index has none`;
   if (unfit.length === 1) return unfit[0].reason;
@@ -101,15 +102,28 @@ export function installSet(
   const path: string[] = [];
   let stop: SetAnswer | undefined;
 
-  const visit = (packId: string, wantVersion: string | undefined): void => {
-    if (stop || installed.has(packId) || done.has(packId)) return;
-    const entry = entryOf(index, packId);
-    if (!entry) {
-      stop = { refused: `the index has no pack named ${packId}` };
+  const visit = (packId: string, wantVersion: string | undefined, needer?: string): void => {
+    if (stop) return;
+    const at = path.indexOf(packId);
+    if (at >= 0) {
+      const loop = path.slice(at);
+      if (loop.length === 1) stop = { refused: `${packId} requires itself` };
+      else {
+        const names = loop.slice(0, -1).join(", ") + " and " + loop[loop.length - 1];
+        stop = { refused: `${names} require each other` };
+      }
       return;
     }
-    if (path.indexOf(packId) >= 0) {
-      stop = { refused: `${packId} and ${path[path.length - 1]} require each other` };
+    // The asked pack is always in the set (its version may differ from the installed one); dependencies skip installed.
+    if (done.has(packId) || (needer !== undefined && installed.has(packId))) return;
+    const entry = entryOf(index, packId);
+    if (!entry) {
+      stop = {
+        refused:
+          needer === undefined
+            ? `the index has no pack named ${packId}`
+            : `${needer} needs ${packId}, and the index has no pack named ${packId}`,
+      };
       return;
     }
     const fit = fitOf(entry, ctx, wantVersion);
@@ -118,7 +132,9 @@ export function installSet(
       return;
     }
     path.push(packId);
-    for (const need of fit.version.requires.packs) visit(need, undefined);
+    for (const need of fit.version.requires.packs) visit(need, undefined, packId);
+    // The pack's own platforms count as provided from here on: for its later needs and for the members after it.
+    for (const p of fit.version.provides.platforms) provided.add(p);
     for (const platform of fit.version.requires.platforms) {
       if (stop) break;
       if (provided.has(platform)) continue;
@@ -127,12 +143,22 @@ export function installSet(
         stop = { refused: noProvider(index, ctx, packId, platform) };
         break;
       }
-      const picked = opts?.providers?.[platform];
-      if (picked !== undefined && providers.indexOf(picked) >= 0) visit(picked, undefined);
-      else if (providers.length === 1) visit(providers[0], undefined);
+      const stale = providers.find((p) => installed.has(p));
+      if (stale !== undefined) {
+        const have = fitOf(entryOf(index, stale) as IndexEntry, ctx);
+        const ver = "refused" in have ? "" : have.version.version;
+        stop = {
+          refused:
+            `${packId} needs ${platform}, which ${stale} ${ver} provides; ` +
+            `update ${stale} first (retroplug-cli pack update ${stale})`,
+        };
+        break;
+      }
+      const table = opts?.providers;
+      const picked = table && Object.prototype.hasOwnProperty.call(table, platform) ? table[platform] : undefined;
+      if (picked !== undefined && providers.indexOf(picked) >= 0) visit(picked, undefined, packId);
+      else if (providers.length === 1) visit(providers[0], undefined, packId);
       else stop = { choice: { platform, packs: providers } };
-      // A provider now in the set supplies the platform to later needs of the same pack.
-      if (!stop) for (const p of fit.version.provides.platforms) provided.add(p);
     }
     path.pop();
     if (stop) return;
