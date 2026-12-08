@@ -1,27 +1,454 @@
 {
-  "platforms": ["nes", "fixture"],
+  "platforms": [
+    "nes",
+    "fixture"
+  ],
   "good": [
-    { "platform": "nes", "extensions": [".nes"], "bytes": [{ "at": 0, "hex": "4e45531a" }] },
-    { "extensions": [".nes"], "find": { "text": "RISA V", "within": [16, 1048592] } },
-    { "extensions": [".rpfix", ".bin"] },
-    { "extensions": [".gba"], "bytes": [{ "at": 178, "hex": "96" }], "find": { "hex": "00ff", "within": [0, 4096] } },
-    { "extensions": [".x"], "bytes": [{ "at": 65532, "hex": "01020304" }] }
+    {
+      "platform": "nes",
+      "extensions": [
+        ".nes"
+      ],
+      "bytes": [
+        {
+          "at": 0,
+          "hex": "4e45531a"
+        }
+      ]
+    },
+    {
+      "extensions": [
+        ".nes"
+      ],
+      "find": {
+        "text": "RISA V",
+        "within": [
+          16,
+          1048592
+        ]
+      }
+    },
+    {
+      "extensions": [
+        ".rpfix",
+        ".bin"
+      ]
+    },
+    {
+      "extensions": [
+        ".gba"
+      ],
+      "bytes": [
+        {
+          "at": 178,
+          "hex": "96"
+        }
+      ],
+      "find": {
+        "hex": "00ff",
+        "within": [
+          0,
+          4096
+        ]
+      }
+    },
+    {
+      "extensions": [
+        ".x"
+      ],
+      "bytes": [
+        {
+          "at": 65532,
+          "hex": "01020304"
+        }
+      ]
+    },
+    {
+      "platform": "fixture",
+      "extensions": [
+        ".fx"
+      ]
+    },
+    {
+      "extensions": [
+        ".nes"
+      ],
+      "find": {
+        "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "within": [
+          0,
+          64
+        ]
+      }
+    }
   ],
   "bad": [
-    { "rule": { "platform": "snes", "extensions": [".sfc"] }, "problem": "romRules[0].platform: snes is not one of the pack's provides.platforms" },
-    { "rule": { "extensions": [] }, "problem": "romRules[0].extensions: must hold 1 to 8 extensions" },
-    { "rule": { "extensions": ["nes"] }, "problem": "romRules[0].extensions[0]: must be a dot and 1 to 8 of a-z and 0-9" },
-    { "rule": { "extensions": [".NES"] }, "problem": "romRules[0].extensions[0]: must be a dot and 1 to 8 of a-z and 0-9" },
-    { "rule": { "extensions": [".nes"], "bytes": [{ "at": 0, "hex": "4E45" }] }, "problem": "romRules[0].bytes[0].hex: must be 2 to 128 lowercase hex digits, an even count" },
-    { "rule": { "extensions": [".nes"], "bytes": [{ "at": 0, "hex": "4e4" }] }, "problem": "romRules[0].bytes[0].hex: must be 2 to 128 lowercase hex digits, an even count" },
-    { "rule": { "extensions": [".nes"], "bytes": [{ "at": 65535, "hex": "0102" }] }, "problem": "romRules[0].bytes[0].at: must be an integer with at plus the bytes inside the first 65536" },
-    { "rule": { "extensions": [".nes"], "bytes": [{ "at": -1, "hex": "01" }] }, "problem": "romRules[0].bytes[0].at: must be an integer with at plus the bytes inside the first 65536" },
-    { "rule": { "extensions": [".nes"], "find": { "text": "A", "hex": "41", "within": [0, 16] } }, "problem": "romRules[0].find: must have exactly one of text and hex" },
-    { "rule": { "extensions": [".nes"], "find": { "text": "caf\u00e9", "within": [0, 16] } }, "problem": "romRules[0].find.text: must be 1 to 64 printable ASCII characters" },
-    { "rule": { "extensions": [".nes"], "find": { "text": "A", "within": [16, 16] } }, "problem": "romRules[0].find.within: must be [start, end] with 0 <= start < end <= 67108864 and end - start <= 1048576" },
-    { "rule": { "extensions": [".nes"], "find": { "text": "A", "within": [0, 1048577] } }, "problem": "romRules[0].find.within: must be [start, end] with 0 <= start < end <= 67108864 and end - start <= 1048576" },
-    { "rule": { "extensions": [".nes"], "find": { "text": "ABCD", "within": [0, 2] } }, "problem": "romRules[0].find: the pattern is longer than its window" },
-    { "rule": { "extensions": [".nes"], "match": "x" }, "problem": "romRules[0].match: unknown key" },
-    { "rule": "x", "problem": "romRules[0]: must be an object" }
+    {
+      "rule": {
+        "platform": "snes",
+        "extensions": [
+          ".sfc"
+        ]
+      },
+      "problem": "romRules[0].platform: snes is not one of the pack's provides.platforms"
+    },
+    {
+      "rule": {
+        "extensions": []
+      },
+      "problem": "romRules[0].extensions: must hold 1 to 8 extensions"
+    },
+    {
+      "rule": {
+        "extensions": [
+          "nes"
+        ]
+      },
+      "problem": "romRules[0].extensions[0]: must be a dot and 1 to 8 of a-z and 0-9"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".NES"
+        ]
+      },
+      "problem": "romRules[0].extensions[0]: must be a dot and 1 to 8 of a-z and 0-9"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "bytes": [
+          {
+            "at": 0,
+            "hex": "4E45"
+          }
+        ]
+      },
+      "problem": "romRules[0].bytes[0].hex: must be 2 to 128 lowercase hex digits, an even count"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "bytes": [
+          {
+            "at": 0,
+            "hex": "4e4"
+          }
+        ]
+      },
+      "problem": "romRules[0].bytes[0].hex: must be 2 to 128 lowercase hex digits, an even count"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "bytes": [
+          {
+            "at": 65535,
+            "hex": "0102"
+          }
+        ]
+      },
+      "problem": "romRules[0].bytes[0].at: must be an integer with at plus the bytes inside the first 65536"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "bytes": [
+          {
+            "at": -1,
+            "hex": "01"
+          }
+        ]
+      },
+      "problem": "romRules[0].bytes[0].at: must be an integer with at plus the bytes inside the first 65536"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "find": {
+          "text": "A",
+          "hex": "41",
+          "within": [
+            0,
+            16
+          ]
+        }
+      },
+      "problem": "romRules[0].find: must have exactly one of text and hex"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "find": {
+          "text": "café",
+          "within": [
+            0,
+            16
+          ]
+        }
+      },
+      "problem": "romRules[0].find.text: must be 1 to 64 printable ASCII characters"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "find": {
+          "text": "A",
+          "within": [
+            16,
+            16
+          ]
+        }
+      },
+      "problem": "romRules[0].find.within: must be [start, end] with 0 <= start < end <= 67108864 and end - start <= 1048576"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "find": {
+          "text": "A",
+          "within": [
+            0,
+            1048577
+          ]
+        }
+      },
+      "problem": "romRules[0].find.within: must be [start, end] with 0 <= start < end <= 67108864 and end - start <= 1048576"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "find": {
+          "text": "ABCD",
+          "within": [
+            0,
+            2
+          ]
+        }
+      },
+      "problem": "romRules[0].find: the pattern is longer than its window"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "match": "x"
+      },
+      "problem": "romRules[0].match: unknown key"
+    },
+    {
+      "rule": "x",
+      "problem": "romRules[0]: must be an object"
+    },
+    {
+      "rule": {
+        "platform": "NES",
+        "extensions": [
+          ".nes"
+        ]
+      },
+      "problem": "romRules[0].platform: must be 1 to 32 characters of a-z, 0-9 and -, starting with a letter"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "bytes": [
+          {
+            "at": 0,
+            "hex": "01"
+          },
+          {
+            "at": 0,
+            "hex": "01"
+          },
+          {
+            "at": 0,
+            "hex": "01"
+          },
+          {
+            "at": 0,
+            "hex": "01"
+          },
+          {
+            "at": 0,
+            "hex": "01"
+          },
+          {
+            "at": 0,
+            "hex": "01"
+          },
+          {
+            "at": 0,
+            "hex": "01"
+          },
+          {
+            "at": 0,
+            "hex": "01"
+          },
+          {
+            "at": 0,
+            "hex": "01"
+          }
+        ]
+      },
+      "problem": "romRules[0].bytes: must be an array of at most 8 tests"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "bytes": [
+          "x"
+        ]
+      },
+      "problem": "romRules[0].bytes[0]: must be an object"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "bytes": [
+          {
+            "at": 0,
+            "hex": "01",
+            "z": 1
+          }
+        ]
+      },
+      "problem": "romRules[0].bytes[0].z: unknown key"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "bytes": [
+          {
+            "at": 1.5,
+            "hex": "01"
+          }
+        ]
+      },
+      "problem": "romRules[0].bytes[0].at: must be an integer with at plus the bytes inside the first 65536"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "find": "x"
+      },
+      "problem": "romRules[0].find: must be an object"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "find": {
+          "within": [
+            0,
+            16
+          ]
+        }
+      },
+      "problem": "romRules[0].find: must have exactly one of text and hex"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "find": {
+          "hex": "0",
+          "within": [
+            0,
+            16
+          ]
+        }
+      },
+      "problem": "romRules[0].find.hex: must be 2 to 128 lowercase hex digits, an even count"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "find": {
+          "text": "A",
+          "within": [
+            0,
+            16
+          ],
+          "q": 1
+        }
+      },
+      "problem": "romRules[0].find.q: unknown key"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "find": {
+          "text": "A\tB",
+          "within": [
+            0,
+            16
+          ]
+        }
+      },
+      "problem": "romRules[0].find.text: must be 1 to 64 printable ASCII characters"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".nes"
+        ],
+        "find": {
+          "text": "A"
+        }
+      },
+      "problem": "romRules[0].find.within: must be [start, end] with 0 <= start < end <= 67108864 and end - start <= 1048576"
+    },
+    {
+      "rule": {
+        "extensions": [
+          ".e0",
+          ".e1",
+          ".e2",
+          ".e3",
+          ".e4",
+          ".e5",
+          ".e6",
+          ".e7",
+          ".e8"
+        ]
+      },
+      "problem": "romRules[0].extensions: must hold 1 to 8 extensions"
+    }
   ]
 }

@@ -111,7 +111,7 @@ export function ruleProblems(rule: unknown, platforms: readonly string[], path: 
   if (has(rule, "bytes")) {
     const b = rule.bytes;
     if (!Array.isArray(b) || b.length > L.bytes) {
-      out.push(path + ".bytes: must hold at most " + L.bytes + " tests");
+      out.push(path + ".bytes: must be an array of at most " + L.bytes + " tests");
     } else {
       for (let i = 0; i < b.length; i++) bytesProblems(b[i], path + ".bytes[" + i + "]", out);
     }

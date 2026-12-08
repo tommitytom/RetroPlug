@@ -39,7 +39,13 @@ test("a non-array is one problem and no rules", () => {
 
 test("a kept rule is a fresh object of the known keys", () => {
   const kept = parseRomRules(good, platforms);
-  expect(kept[0] === good[0]).toBe(false);
+  const [a, b, , d] = [kept[0], kept[1], 0, kept[3]];
+  const [ga, gb, , gd] = [good[0], good[1], 0, good[3]] as any[];
+  expect(a === ga).toBe(false);
+  expect(a.extensions === ga.extensions).toBe(false);
+  expect(a.bytes![0] === ga.bytes[0]).toBe(false);
+  expect(b.find!.within === gb.find.within).toBe(false);
+  expect(d.find!.within === gd.find.within).toBe(false);
 });
 
 test("romExtension is lowercase with the dot, and a dotfile has none", () => {
