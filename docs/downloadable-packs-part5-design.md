@@ -112,7 +112,10 @@ A pure TS module, `src/packs/resolve/`, with no I/O: it is given a verified inde
   - a cycle, a platform no index pack provides, or a member with no fitting version makes the set unfit, with the
     reason. *Built:* the reasons are `requires itself`, a cycle's path, `<cart> needs <lib>, and the index has no pack
     named <lib>`, an unfit provider's own reason, and `update <provider> first` for a stale installed provider; a pack
-    the host refused natively does not count as installed.
+    the host refused natively does not count as installed. The built names are `matchRules`,
+  `installSet(index, ctx, id, want?, opts?)` and `packsForRom(index, ctx, path, reader)`; a refused installed pack
+  (any kind of refusal) provides nothing and is not installed again at the same version (the answer's `installedAsked`
+  names the asked pack left out, and `<id> <v> is installed already` answers a set with nothing left).
 - **`missingPackOffers(missingPacks)`** finds each Missing Packs entry in the index: by the provenance id, or, for a
   file that names only a platform (saved before M3), by `provides.platforms`.
 

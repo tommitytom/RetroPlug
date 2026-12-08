@@ -155,7 +155,9 @@ retroplug-cli pack new <id> [dir]
   ships as a new version.
 - **`install <id>`** installs from the signed index ([06](06-build-test.md#the-index-client)) and resolves the pack's
   whole set first ([the design](../docs/downloadable-packs-part5-design.md)): a cart pack needing a console's platform
-  no pack provides brings that pack, providers first. A set of one installs as above. A longer set prints
+  no pack provides brings that pack, providers first. A set of one installs as above. A cart pack already installed but refused at launch (its console's pack was missing)
+  is left out of its set: the providers install, then `<id> <version> is installed already; it loads at the next launch`
+  is printed. A longer set prints
   `installing <id> needs:` and one row per pack (id and version, licence, source), then asks `Install these N packs?
   [y/N] ` on a terminal (anything but `y` or `yes` is `pack install: cancelled`, exit 1) or, off a terminal, refuses
   with `needs more packs; run again with --yes to install them all` and installs nothing. `--yes` (or `-y`) skips the
@@ -193,7 +195,7 @@ launch does.
 **The could-not-load hint.** A session (`runSession`, `runLongSession`) that fails when its store read a ROM no
 detector classified (`SystemsStore.unopenedRom()`, set only for a file that exists with bytes) prints, after
 `ERROR: ...`, one more line from the cached index, never fetching: `<Pack name> can open it: retroplug-cli pack install
-<id>` (the first cart match, else the first console match), `no installed pack opens <file>, and the cached pack index
+<id>` (the first cart match whose set has members, else the first console match), `no installed pack opens <file>, and the cached pack index
 has none that does`, or, with no cached index, `...; retroplug-cli pack for-rom <file> looks it up in the pack index`.
 Its limits: it waits at most 2 s, and that wait counts against the bounded pump's 10 s backstop (`cli/main.cpp`), so a
 session failing near the deadline may also print `session did not complete`; it names one pack where several match;

@@ -308,9 +308,10 @@ design](../docs/downloadable-packs-part5-design.md) sections 1, 2 and 4). `romRu
 the matcher over a `RomReader` (`memoryReader` in tests, `fileRangeReader`, which opens on its first read and is closed
 by its caller, on disk; `cachingReader` remembers each `(offset, length)` so one head is read once across packs).
 `resolve.ts` holds `packsForRom`, `installSet` and `missingPackOffers`; `context.ts` builds the `ResolveContext` from
-this process (the pack platform, the registered platforms and the installed packs, **leaving out a pack the host
-refused**, so its platforms are not taken as provided). `installSet` answers a set (providers first), a refusal or a
-choice, and its refusals say why: an unfit provider gives its own reason, a pack that `requires itself`, a cycle names
+this process (the pack platform, the registered platforms and the installed packs, **leaving a pack the host
+refused out of `installed`**, so its platforms are not taken as provided, and listing it in `refused`: a pack on disk
+at a version is never installed again at that version, loaded or not). `installSet` answers a set (providers first; `installedAsked` when the asked pack is on disk and left out), a refusal
+(`<id> <v> is installed already` when nothing is left to install) or a choice, and its refusals say why: an unfit provider gives its own reason, a pack that `requires itself`, a cycle names
 its path (`a and b require each other`), `cart needs lib, and the index has no pack named lib`, and a platform an
 installed provider's old version provides says `update <provider> first`. `downloadSet`
 (`src/packs/index/downloadSet.ts`) installs a set in order and calls `onInstalled` as each member lands; a member whose
