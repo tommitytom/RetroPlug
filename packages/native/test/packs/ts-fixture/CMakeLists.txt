@@ -31,6 +31,7 @@ add_custom_command(
             ${CMAKE_SOURCE_DIR}/packages/node-sdk/native/src/graph/rp_pack.h
             ${CMAKE_SOURCE_DIR}/packages/retroplug/scripts/lib/contracts.mjs
             ${CMAKE_SOURCE_DIR}/packages/retroplug/host-modules.json
+            ${CMAKE_SOURCE_DIR}/packages/retroplug/src/packs/resolve/romRules.ts
     COMMENT "Building the TS fixture pack"
     VERBATIM)
 _tsfix_claim(tsfix)

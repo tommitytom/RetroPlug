@@ -40,9 +40,12 @@ import {
 const esbuild = createRequire(import.meta.url)("esbuild");
 const { tsOptions } = createRequire(import.meta.url)("./ts-options.js");
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-// The ROM rule grammar (packages/retroplug/src/packs/resolve/romRules.ts: no imports, erasable TypeScript), loaded once.
+// The ROM rule grammar (packages/retroplug/src/packs/resolve/romRules.ts: no imports, erasable TypeScript), loaded
+// once.
 const romRulesUrl = new URL("../packages/retroplug/src/packs/resolve/romRules.ts", import.meta.url);
-const { code: romRulesCode } = esbuild.transformSync(readFileSync(romRulesUrl, "utf8"), { loader: "ts", format: "esm" });
+const { code: romRulesCode } = esbuild.transformSync(readFileSync(romRulesUrl, "utf8"), {
+  loader: "ts", format: "esm", sourcefile: fileURLToPath(romRulesUrl),
+});
 const { romRulesProblems } = await import(`data:text/javascript;base64,${Buffer.from(romRulesCode).toString("base64")}`);
 const HALVES = ["app", "consoles", "ui", "views", "cli"];
 
@@ -402,6 +405,13 @@ export async function buildPackHalves({ packageDir, outDir, template, only, mqjs
   const allowed = new Set(bundled.values());
   const pack = JSON.parse(readFileSync(template, "utf8"));
   const halves = pack.halves?.native ? { native: pack.halves.native } : {};
+  // The rules are checked before any half is bundled, so a bad manifest fails first and leaves no js/ behind.
+  if (pack.romRules !== undefined) {
+    const problems = romRulesProblems(pack.romRules, pack.provides?.platforms ?? []);
+    if (problems.length > 0) {
+      throw new Error(problems.map((p) => `${pack.id}: pack.json's romRules: ${p}`).join("\n"));
+    }
+  }
   // A script member a template carries is replaced when the half is built and dropped when it is not.
   delete pack.script;
   delete pack.protocol;
@@ -458,12 +468,6 @@ export async function buildPackHalves({ packageDir, outDir, template, only, mqjs
   }
   if ((!only || only.includes("script")) && block.script !== undefined) {
     halves.script = buildScriptHalf({ packageDir, outDir, pack, script: block.script, mqjs, runner, scriptFrom });
-  }
-  if (pack.romRules !== undefined) {
-    const problems = romRulesProblems(pack.romRules, pack.provides?.platforms ?? []);
-    if (problems.length > 0) {
-      throw new Error(problems.map((p) => `${pack.id}: pack.json's romRules: ${p}`).join("\n"));
-    }
   }
   pack.apiLevel = apiLevel();
   pack.halves = halves;
