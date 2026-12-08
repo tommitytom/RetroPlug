@@ -209,6 +209,12 @@ test("the open dialogs append the index's extensions (lowercase, no repeats); ro
     expect(last.title).toBe("Select the ROM for this save");
     expect(last.patterns.includes("*.xyz")).toBe(true);
 
+    be.queueBrowse(null);
+    await fs.pairDroppedSav("/roms/dropped.sav");
+    const dropped = be.fileBrowserCalls[be.fileBrowserCalls.length - 1];
+    expect(dropped.title).toBe("Select the ROM for this save");
+    expect(dropped.patterns.includes("*.xyz")).toBe(true);
+
     expect(romPatterns().includes("*.xyz")).toBe(false);
   } finally {
     setOfferExtensions([]);

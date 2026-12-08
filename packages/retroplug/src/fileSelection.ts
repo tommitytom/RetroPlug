@@ -145,7 +145,7 @@ export class FileSelection {
   async pairDroppedSav(sav: string): Promise<string | null> {
     const sibling = this.systems.resolveSiblingRom(sav);
     if (sibling) return sibling;
-    const rom = await this.backend.openFileBrowser({ title: "Select the ROM for this save", patterns: romPatterns() });
+    const rom = await this.backend.openFileBrowser({ title: "Select the ROM for this save", patterns: openRomPatterns() });
     if (rom === null) return null;
     return classifyKind(this.backend, rom) === "rom" ? rom : null;
   }
