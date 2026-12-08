@@ -237,6 +237,9 @@ export class SystemsStore {
   // A battery a project load must write over its system's restored savestate once the engine places it (see adopt).
   private readonly heldSram = new Map<number, Uint8Array>();
 
+  // The path of the last ROM whose bytes were read but no detector classified; the next build clears it.
+  private lastUnopened: string | undefined;
+
   constructor(
     private readonly backend: ControlPlaneBackend,
     private readonly onChange: () => void = () => {},
@@ -357,6 +360,17 @@ export class SystemsStore {
     const { needs, platform } = this.holdNeeds(config, raw);
     if (needs.length) return this.addPlaceholder(raw, blobs, needs);
     return this.adopt(config, seed, platform);
+  }
+
+  /** The ROM the last add, load or replace read but no detector classified (a file that exists with bytes), until
+   *  the next build succeeds; the CLI names the pack that would open it. */
+  unopenedRom(): string | undefined {
+    return this.lastUnopened;
+  }
+
+  private noteUnopened(romPath: string): void {
+    const head = romPath ? this.backend.readFilePrefix(romPath, 1) : null;
+    this.lastUnopened = head && head.length >= 1 ? romPath : undefined;
   }
 
   /** What `config` needs before adopt can build it (docs/downloadable-packs-m3-design.md section 1), and the platform
@@ -1594,7 +1608,11 @@ export class SystemsStore {
       platform = declared.platform;
     } else {
       const fmt = classified ?? classifyRom(this.backend, romPath);
-      if (fmt === "unknown") return null;
+      if (fmt === "unknown") {
+        this.noteUnopened(romPath);
+        return null;
+      }
+      this.lastUnopened = undefined;
       platform = fmt;
     }
     // Prefer the persisted core (v2+); fall back to auto-derive for a pre-migration/hand-built entry.
@@ -1766,7 +1784,11 @@ export class SystemsStore {
       platform = declared.platform;
     } else {
       const fmt = classifyRom(this.backend, romPath);
-      if (fmt === "unknown") return null;
+      if (fmt === "unknown") {
+        this.noteUnopened(romPath);
+        return null;
+      }
+      this.lastUnopened = undefined;
       platform = fmt;
     }
     const core = defaultCoreFor(platform);

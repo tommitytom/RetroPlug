@@ -14,9 +14,28 @@ export type { Session } from "../src/bootSession";
 import { bootSession } from "../src/bootSession";
 import type { Session } from "../src/bootSession";
 import { registeredCases } from "@retroplug/testing";
+import { romPackHint } from "../src/packs/resolve/romHint";
 
 // The host records the exit code through globalThis.tjs.exit (see cli/main.cpp).
 declare const tjs: { exit(code: number): void };
+declare function setTimeout(fn: () => void, ms: number): unknown; // txiki's timers
+
+/** Print a session failure (just the message: these are user-facing usage / IO errors, not crashes to debug, so no
+ *  stack; QuickJS's Error.stack omits the message anyway), then, when the session's store read a ROM nothing opens,
+ *  the pack the cached index says would (2 s at most; a hint that does not settle is left out), and exit 1. */
+async function failSession(session: Session | undefined, e: unknown): Promise<void> {
+  const err = e as Error;
+  console.error(`ERROR: ${err?.message ?? e}`);
+  const rom = session?.project.systems.unopenedRom();
+  if (rom !== undefined) {
+    const hint = await Promise.race([
+      romPackHint(rom),
+      new Promise<undefined>((r) => setTimeout(() => r(undefined), 2000)),
+    ]);
+    if (hint) console.error(hint);
+  }
+  tjs.exit(1);
+}
 
 /** Set the process exit code (via the host's tjs.exit). For entry points that finish WITHOUT booting a
  *  session — e.g. the CLI dispatcher printing help — where runSession's boot+exit wrapper is overkill. */
@@ -45,17 +64,12 @@ export function runSession(main: (s: Session) => void | Promise<void>): void {
     tjs.exit(1);
     return;
   }
-  const fail = (e: unknown): void => {
-    // Report just the message - these are user-facing usage / IO errors (bad flags, missing ROM, unreadable
-    // file), not crashes to debug, so no stack trace. (QuickJS's Error.stack omits the message anyway, so we
-    // read err.message directly rather than printing `.stack`.)
-    const err = e as Error;
-    console.error(`ERROR: ${err?.message ?? e}`);
-    tjs.exit(1);
-  };
+  let session: Session | undefined;
+  const fail = (e: unknown): void => void failSession(session, e);
   let out: void | Promise<void>;
   try {
-    out = main(bootSession());
+    session = bootSession();
+    out = main(session);
   } catch (e) {
     fail(e);
     return;
@@ -85,19 +99,16 @@ export function onInterrupt(fn: () => void): void {
  *  event-driven poll loop (setInterval) + keepAlive() and returns, leaving the native pump to run it until
  *  tjs.exit / Ctrl-C. Any throw during setup is reported and exits 1 (mirrors runSession's catch). */
 export function runLongSession(main: (s: Session) => void | Promise<void>): void {
+  let session: Session | undefined;
   try {
-    const out = main(bootSession());
+    session = bootSession();
+    const out = main(session);
     // A long-running session sets up and returns; if its setup is async, a rejection is still a setup failure.
     if (out && typeof (out as Promise<void>).then === "function") {
-      (out as Promise<void>).catch((e: unknown) => {
-        console.error(`ERROR: ${(e as Error)?.message ?? e}`);
-        tjs.exit(1);
-      });
+      (out as Promise<void>).catch((e: unknown) => void failSession(session, e));
     }
     // No tjs.exit here: the native keep-alive loop pumps until the tool exits or the user hits Ctrl-C.
   } catch (e) {
-    const err = e as Error;
-    console.error(`ERROR: ${err?.message ?? e}`);
-    tjs.exit(1);
+    void failSession(session, e);
   }
 }

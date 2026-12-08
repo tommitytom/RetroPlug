@@ -103,3 +103,19 @@ test("focusNext: a no-op with fewer than two instances", () => {
   store.addSystem("/roms/a.gb");
   expect(store.focusNext(1)).toBeFalsy(); // single instance — nowhere to go
 });
+
+test("unopenedRom: a file with bytes no detector reads is remembered until a build succeeds", () => {
+  const { be, store } = newStore();
+  be.seed("/roms/x.zzz", new Uint8Array(16));
+  expect(store.addSystem("/roms/x.zzz")).toBe(null);
+  expect(store.unopenedRom()).toBe("/roms/x.zzz");
+  be.seed("/roms/a.gb", gbRom());
+  expect(store.addSystem("/roms/a.gb")).toBeTruthy();
+  expect(store.unopenedRom()).toBe(undefined);
+});
+
+test("unopenedRom: a missing file is not remembered", () => {
+  const { store } = newStore();
+  expect(store.addSystem("/roms/none.zzz")).toBe(null);
+  expect(store.unopenedRom()).toBe(undefined);
+});
