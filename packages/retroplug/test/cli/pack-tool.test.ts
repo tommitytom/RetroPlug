@@ -16,9 +16,16 @@ test("the verbs and their arguments", () => {
   expect(parsePackArgs(["list", "--json"])).toEqual({ verb: "list", json: true });
   expect(parsePackArgs(["remove", "mesen"])).toEqual({ verb: "remove", id: "mesen" });
   expect(() => parsePackArgs([])).toThrow(
-    "pack: expected install <file.rppack|id[@version]>, search [text], update [id], list [--json], " +
+    "pack: expected install <file.rppack|id[@version]>, for-rom <file>, search [text], update [id], list [--json], " +
       "remove <id> or new <id> [dir]",
   );
+  expect(parsePackArgs(["for-rom", "a.nes"])).toEqual({ verb: "for-rom", file: "a.nes" });
+  expect(() => parsePackArgs(["for-rom"])).toThrow("pack for-rom: expected one ROM file");
+  expect(() => parsePackArgs(["for-rom", "a", "b"])).toThrow("pack for-rom: expected one ROM file");
+  expect(parsePackArgs(["install", "x", "--yes"])).toEqual({ verb: "install", arg: "x", yes: true });
+  expect(parsePackArgs(["install", "--yes", "x"])).toEqual({ verb: "install", arg: "x", yes: true });
+  expect(parsePackArgs(["install", "-y", "x"])).toEqual({ verb: "install", arg: "x", yes: true });
+  expect(() => parsePackArgs(["install", "x", "--no"])).toThrow("pack install: unknown option --no");
   const installUsage = "pack install: expected a .rppack file or a pack id (<id> or <id>@<version>)";
   expect(parsePackArgs(["install", "tsfix"])).toEqual({ verb: "install", arg: "tsfix" });
   expect(() => parsePackArgs(["install"])).toThrow(installUsage);

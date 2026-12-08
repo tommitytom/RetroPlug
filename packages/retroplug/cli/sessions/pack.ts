@@ -14,6 +14,14 @@ import { downloadPack } from "../../src/packs/index/downloadPack";
 import { packHostInfo } from "../../src/packs/index/packHostInfo";
 import { isIndexPackId, isPackVersion } from "../../src/packs/index/packVersion";
 import type { PackIndex } from "../../src/packs/index/indexFormat";
+import { downloadSet } from "../../src/packs/index/downloadSet";
+import { installSet, packsForRom, type SetAnswer } from "../../src/packs/resolve/resolve";
+import { resolveContext } from "../../src/packs/resolve/context";
+import { setLines } from "../../src/packs/resolve/setText";
+import { fileRangeReader } from "../../src/packs/resolve/fileReader";
+import { classifyRom } from "../../src/systemsStore";
+import { platformEntry } from "../../src/consoles";
+import type { Session } from "../session";
 
 /** The txiki calls the pack verbs use: the filesystem (`pack new`, the file check) and exit (the network verbs). */
 declare function setTimeout(fn: () => void, ms: number): unknown; // txiki's timers
@@ -29,10 +37,13 @@ declare const tjs: {
   writeFile(path: string, data: string | Uint8Array): Promise<void>;
   chmod(path: string, mode: number): Promise<void>;
   remove(path: string, options?: { recursive?: boolean }): Promise<void>;
+  readonly stdin: { readonly isTerminal: boolean; getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> } };
+  readonly stdout: { getWriter(): { write(data: Uint8Array): Promise<void>; releaseLock(): void } };
 };
 
 export type PackArgs =
-  | { readonly verb: "install"; readonly arg: string }
+  | { readonly verb: "install"; readonly arg: string; readonly yes?: true }
+  | { readonly verb: "for-rom"; readonly file: string }
   | { readonly verb: "search"; readonly text: string }
   | { readonly verb: "update"; readonly id?: string }
   | { readonly verb: "list"; readonly json: boolean }
@@ -40,7 +51,7 @@ export type PackArgs =
   | { readonly verb: "new"; readonly id: string; readonly dir: string };
 
 const USAGE =
-  "pack: expected install <file.rppack|id[@version]>, search [text], update [id], list [--json], " +
+  "pack: expected install <file.rppack|id[@version]>, for-rom <file>, search [text], update [id], list [--json], " +
   "remove <id> or new <id> [dir]";
 
 const INSTALL_USAGE = "pack install: expected a .rppack file or a pack id (<id> or <id>@<version>)";
@@ -60,8 +71,19 @@ export function parsePackArgs(args: readonly string[]): PackArgs {
     return { verb, id, dir: rest[1] ?? `./${id}` };
   }
   if (verb === "install") {
-    if (rest.length !== 1) throw new Error(INSTALL_USAGE);
-    return { verb, arg: rest[0] };
+    let yes = false;
+    const operands: string[] = [];
+    for (const a of rest) {
+      if (a === "--yes" || a === "-y") yes = true;
+      else if (a.startsWith("-") && a.length > 1) throw new Error(`pack install: unknown option ${a}`);
+      else operands.push(a);
+    }
+    if (operands.length !== 1) throw new Error(INSTALL_USAGE);
+    return yes ? { verb, arg: operands[0], yes } : { verb, arg: operands[0] };
+  }
+  if (verb === "for-rom") {
+    if (rest.length !== 1) throw new Error("pack for-rom: expected one ROM file");
+    return { verb, file: rest[0] };
   }
   if (verb === "search") return { verb, text: rest.join(" ") };
   if (verb === "update") {
@@ -269,7 +291,8 @@ async function scaffold(id: string, dir: string): Promise<string[]> {
 }
 
 const HELP = [
-  "usage: retroplug-cli pack install <file.rppack|id[@version]>",
+  "usage: retroplug-cli pack install <file.rppack|id[@version]> [--yes]",
+  "       retroplug-cli pack for-rom <file>",
   "       retroplug-cli pack search [text]",
   "       retroplug-cli pack update [id]",
   "       retroplug-cli pack list [--json]",
@@ -280,6 +303,10 @@ const HELP = [
   "           has loaded already takes the new version at the next launch. The same version again is",
   "           refused: a fix ships as a new version. A pack id (optionally id@version) downloads it from the",
   "           pack index first, checks the signature and the archive's hash, then installs it the same way.",
+  "           A pack that needs others (a cart pack needing its console's) lists them all with their licences",
+  "           and asks first; --yes installs them without asking.",
+  "  for-rom  the packs in the index that open the file (its console's pack) or add to it (a cart pack), and",
+  "           what installing each takes",
   "  search   the packs the index offers whose id, name or description contains the text (all when empty),",
   "           with the version this RetroPlug would install, the licence and the source",
   "  update   install the newer version of every installed pack the index has one for (or of <id>); it",
@@ -394,6 +421,98 @@ async function update(id: string | undefined, signal: AbortSignal): Promise<numb
   return code;
 }
 
+const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+/** `pack for-rom`: what the index offers for a ROM. Cart packs lead (their set carries the console's pack). */
+async function forRom(session: Session, file: string): Promise<number> {
+  const reader = fileRangeReader(file);
+  try {
+    try {
+      await reader.read(0, 1);
+    } catch (err) {
+      const prefix = `could not read ${file}: `;
+      const text = errorText(err);
+      throw new Error(`pack for-rom: ${text.startsWith(prefix) ? text : prefix + text}`);
+    }
+    const fetched = await fetchIndex();
+    if ("refused" in fetched) throw new Error(plain(`pack for-rom: ${fetched.refused}`));
+    if (fetched.offline !== undefined) console.error(plain(`using the cached index (${fetched.offline})`));
+    const platform = classifyRom(session.backend, file);
+    if (platform !== "unknown") console.log(`${file} opens now as ${platformEntry(platform)?.label ?? platform}`);
+    const answer = await packsForRom(fetched.index, resolveContext(), file, reader);
+    const block = (head: string, set: SetAnswer, id: string): void => {
+      console.log(head);
+      for (const line of setLines(set)) console.log(`  ${line}`);
+      if ("members" in set) console.log(`  install: retroplug-cli pack install ${id}`);
+    };
+    for (const m of answer.carts) block(plain(`${m.id} matches ${file} as its cart`), m.set, m.id);
+    for (const m of answer.consoles) block(plain(`${m.id} opens ${file} as ${m.platform ?? ""}`), m.set, m.id);
+    if (answer.carts.length === 0 && answer.consoles.length === 0) {
+      console.log(platform === "unknown" ? `no pack in the index opens ${file}` : `no pack in the index adds to ${file}`);
+    }
+    return 0;
+  } finally {
+    await reader.close().catch(() => undefined);
+  }
+}
+
+/** Ask a yes/no question on the terminal: the question goes to stdout without a newline, the answer is stdin up to
+ *  its first newline (or its end). */
+async function confirm(question: string): Promise<boolean> {
+  const out = tjs.stdout.getWriter();
+  await out.write(new TextEncoder().encode(question));
+  out.releaseLock();
+  const input = tjs.stdin.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  while (!text.includes("\n")) {
+    const { done, value } = await input.read();
+    if (done || value === undefined) break;
+    text += decoder.decode(value, { stream: true });
+  }
+  const answer = text.split("\n")[0].trim().toLowerCase();
+  return answer === "y" || answer === "yes";
+}
+
+/** `pack install <id>` from the index: the pack's whole set, asked about when it is more than the pack. */
+async function installFromIndex(id: string, version: string | undefined, yes: boolean, signal: AbortSignal): Promise<number> {
+  const fetched = await fetchIndex();
+  if ("refused" in fetched) throw new Error(plain(`pack install: ${fetched.refused}`));
+  if (fetched.offline !== undefined) console.error(plain(`using the cached index (${fetched.offline})`));
+  const index = fetched.index;
+  const set = installSet(index, resolveContext(), id, version);
+  if ("refused" in set) throw new Error(plain(`pack install: ${set.refused}`));
+  if ("choice" in set) throw new Error(plain(`pack install: ${setLines(set)[0]}`));
+  if (set.members.length === 1) {
+    console.error(`downloading ${id}...`);
+    reportInstall(await downloadPack(id, version, { signal, index }), "pack install");
+    return 0;
+  }
+  console.log(`installing ${id} needs:`);
+  for (const line of setLines(set)) console.log(plain(line));
+  if (!yes) {
+    if (!tjs.stdin.isTerminal) {
+      throw new Error(`pack install: ${id} needs more packs; run again with --yes to install them all`);
+    }
+    if (!(await confirm(`Install these ${set.members.length} packs? [y/N] `))) throw new Error("pack install: cancelled");
+  }
+  const done = await downloadSet(set.members, {
+    index,
+    signal,
+    onMember: (m) => console.error(`downloading ${m.id} ${m.version}...`),
+  });
+  for (const r of done.installed) {
+    if ("refused" in r) continue;
+    for (const line of installLines(r)) console.log(line);
+  }
+  if (done.refused !== undefined) {
+    const kept = done.installed.filter((r): r is Exclude<InstallPackResult, { refused: string }> => !("refused" in r));
+    const stayed = kept.length === 0 ? "" : ` (${kept.map((r) => `${r.id} ${r.version}`).join(", ")} stayed installed)`;
+    throw new Error(plain(`pack install: ${done.refused}${stayed}`));
+  }
+  return 0;
+}
+
 /** `pack list`'s rows with the cached index's updates marked; the index is read, never fetched. */
 async function markedRows(rows: readonly PackRow[]): Promise<readonly PackRow[]> {
   const cached = await readCachedIndex();
@@ -406,7 +525,7 @@ export const packTool: CliTool = {
   name: "pack",
   summary: "install, search, update, list, remove and scaffold packs (.rppack archives)",
   help: HELP,
-  run: async (_session, args) => {
+  run: async (session, args) => {
     const parsed = parsePackArgs(args);
     if (parsed.verb === "new") {
       for (const line of await scaffold(parsed.id, parsed.dir)) console.log(line);
@@ -425,6 +544,7 @@ export const packTool: CliTool = {
       console.log(`${r.removed} is removed at the next launch`);
       return;
     }
+    if (parsed.verb === "for-rom") return networked("pack for-rom", () => forRom(session, parsed.file));
     if (parsed.verb === "search") return networked("pack search", () => search(parsed.text));
     if (parsed.verb === "update") return networked("pack update", (signal) => update(parsed.id, signal));
     const isFile = await tjs.stat(parsed.arg).then((s) => s.isFile, () => false);
@@ -441,10 +561,7 @@ export const packTool: CliTool = {
       reportInstall(await installPack(target.file), "pack install");
       return;
     }
-    return networked("pack install", async (signal) => {
-      console.error(`downloading ${target.id}...`);
-      reportInstall(await downloadPack(target.id, target.version, { signal }), "pack install");
-      return 0;
-    });
+    return networked("pack install", (signal) =>
+      installFromIndex(target.id, target.version, parsed.yes === true, signal));
   },
 };
