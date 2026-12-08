@@ -8,10 +8,11 @@ import { installPack, removePack, type InstallPackResult } from "../../src/packs
 import { packListing, type PackListing, type PackRow } from "../../src/packs/packListing";
 import { keepAlive, onInterrupt } from "../session";
 import { fetchIndex, readCachedIndex } from "../../src/packs/index/fetchIndex";
-import { chooseVersion, updatesFor } from "../../src/packs/index/chooseVersion";
+import { chooseVersion, installedVersions, updatesFor } from "../../src/packs/index/chooseVersion";
+import { plain } from "../../src/packs/index/text";
 import { downloadPack } from "../../src/packs/index/downloadPack";
 import { packHostInfo } from "../../src/packs/index/packHostInfo";
-import { comparePackVersions, isIndexPackId, isPackVersion } from "../../src/packs/index/packVersion";
+import { isIndexPackId, isPackVersion } from "../../src/packs/index/packVersion";
 import type { PackIndex } from "../../src/packs/index/indexFormat";
 
 /** The txiki calls the pack verbs use: the filesystem (`pack new`, the file check) and exit (the network verbs). */
@@ -137,9 +138,6 @@ export interface SearchRow {
   readonly note: string;
 }
 
-/** Control characters become spaces: an index is signed, but not trusted to keep escapes out of a terminal. */
-const plain = (s: string): string => s.replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
-
 /** Search results as columns: id, version, licence, source, then the note. */
 export function formatSearch(rows: readonly SearchRow[]): string {
   if (rows.length === 0) return "no packs match";
@@ -148,20 +146,6 @@ export function formatSearch(rows: readonly SearchRow[]): string {
   return cells
     .map((row) => row.map((cell, c) => (c < 4 ? cell.padEnd(widths[c]) : cell)).join("  ").trimEnd())
     .join("\n");
-}
-
-/** The installed packs and the version each counts at: the newer of the active and the pending one, a development
- *  row standing for the installed version behind it. Rows marked for removal are left out. */
-export function installedVersions(rows: readonly PackRow[]): { id: string; version: string }[] {
-  const out: { id: string; version: string }[] = [];
-  for (const r of rows) {
-    if (r.remove) continue;
-    const active = r.origin === "installed" ? r.version : r.installed;
-    if (active === undefined) continue;
-    const newer = r.pending !== undefined && comparePackVersions(r.pending, active) > 0 ? r.pending : active;
-    out.push({ id: r.id, version: newer });
-  }
-  return out;
 }
 
 /** The template's placeholders: `__ID_C__` (the C identifier form of the id) and `__ID__`. */

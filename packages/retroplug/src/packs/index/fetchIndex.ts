@@ -11,6 +11,7 @@ declare const tjs: {
   readFile(path: string): Promise<Uint8Array>;
   writeFile(path: string, data: Uint8Array | string): Promise<unknown>;
   makeDir(path: string, options?: { recursive?: boolean }): Promise<void>;
+  stat(path: string): Promise<{ mtim: Date }>;
   rename(from: string, to: string): Promise<void>;
   remove(path: string): Promise<void>;
 };
@@ -30,7 +31,13 @@ export interface IndexOptions {
 }
 
 export type FetchIndexResult =
-  | { readonly index: PackIndex; readonly fetched: "network" | "cache"; readonly offline?: string }
+  | {
+      readonly index: PackIndex;
+      readonly fetched: "network" | "cache";
+      readonly offline?: string;
+      /** On a cache answer: when the cache was saved, in milliseconds since the epoch. */
+      readonly savedAt?: number;
+    }
   | { readonly refused: string };
 
 /** RETROPLUG_PACK_INDEX when set, else the published index. */
@@ -237,8 +244,8 @@ async function fetchIndexUnguarded(opts: IndexOptions): Promise<FetchIndexResult
 
   // A failed fetch answers the verified cache, with the reason; with none it is the refusal, and a cache that is there
   // but does not verify says so.
-  const fallback = (why: string): FetchIndexResult => {
-    if (good) return { index: good, fetched: "cache", offline: why };
+  const fallback = async (why: string): Promise<FetchIndexResult> => {
+    if (good) return { index: good, fetched: "cache", offline: why, savedAt: await savedAtOf(host.cache) };
     if (cached) return { refused: `${why}, and the cached copy's signature does not verify` };
     return { refused: why };
   };
@@ -260,13 +267,32 @@ async function fetchIndexUnguarded(opts: IndexOptions): Promise<FetchIndexResult
 
 /** The verified cached index, or undefined with none; reads nothing from the network and never rejects. */
 export async function readCachedIndex(opts: IndexOptions = {}): Promise<PackIndex | undefined> {
+  return (await readCachedIndexInfo(opts))?.index;
+}
+
+/** The cache file's modification time in milliseconds, or undefined when it cannot be read. */
+async function savedAtOf(cache: string): Promise<number | undefined> {
+  try {
+    return (await tjs.stat(signedPath(cache))).mtim.getTime();
+  } catch {
+    return undefined;
+  }
+}
+
+/** The verified cached index and when it was saved (the cache file's mtime, in milliseconds), or undefined with none;
+ *  reads nothing from the network and never rejects. */
+export async function readCachedIndexInfo(
+  opts: IndexOptions = {},
+): Promise<{ readonly index: PackIndex; readonly savedAt: number } | undefined> {
   try {
     const keys = opts.keys ?? trustedKeys();
     const location = opts.location ?? indexLocation();
     const host = packHostInfo();
     if (keys.length === 0 || !host || !host.cache) return undefined;
     const cached = await loadCache(host.cache, keys, location !== DEFAULT_INDEX_URL);
-    return cached && "index" in cached ? cached.index : undefined;
+    if (!cached || !("index" in cached)) return undefined;
+    const savedAt = await savedAtOf(host.cache);
+    return savedAt === undefined ? undefined : { index: cached.index, savedAt };
   } catch {
     return undefined;
   }

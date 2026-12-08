@@ -1,6 +1,7 @@
 // Which version of an index entry this host installs, and which installed packs have a newer one. Pure: the index is
 // already verified and parsed (indexFormat.parseVerifiedIndex).
 import { API_LEVEL } from "../../generated/apiLevel";
+import type { PackRow } from "../packListing";
 import { comparePackVersions } from "./packVersion";
 import type {
   IndexArchive,
@@ -82,6 +83,20 @@ export function updatesFor(
     if ("refused" in chosen) continue;
     if (comparePackVersions(chosen.version, have.version) > 0)
       out.set(have.id, chosen.version);
+  }
+  return out;
+}
+
+/** The installed packs and the version each counts at: the newer of the active and the pending one, a development
+ *  row standing for the installed version behind it. Rows marked for removal are left out. */
+export function installedVersions(rows: readonly PackRow[]): { id: string; version: string }[] {
+  const out: { id: string; version: string }[] = [];
+  for (const r of rows) {
+    if (r.remove) continue;
+    const active = r.origin === "installed" ? r.version : r.installed;
+    if (active === undefined) continue;
+    const newer = r.pending !== undefined && comparePackVersions(r.pending, active) > 0 ? r.pending : active;
+    out.push({ id: r.id, version: newer });
   }
   return out;
 }

@@ -1,7 +1,13 @@
 // fetchIndex: the signed pair, the one-file cache, the rollback floor and the offline fallback
 // (src/packs/index/fetchIndex.ts), against a local server and local files.
 import { test, expect } from "@retroplug/testing";
-import { DEFAULT_INDEX_URL, fetchIndex, indexLocation, readCachedIndex } from "../../src/packs/index/fetchIndex";
+import {
+  DEFAULT_INDEX_URL,
+  fetchIndex,
+  indexLocation,
+  readCachedIndex,
+  readCachedIndexInfo,
+} from "../../src/packs/index/fetchIndex";
 import { indexOf, scratchDir, serveFiles, signedIndex } from "./indexFixture";
 
 declare const tjs: {
@@ -488,5 +494,53 @@ test("a body that does not finish in time answers the verified cache, or is refu
     });
   } finally {
     await server.close();
+  }
+});
+
+test("readCachedIndexInfo answers the index and when it was saved, or undefined with none or a tampered cache", async () => {
+  const dir = await scratchDir("fetch-index");
+  const s = await signedIndex(indexOf([pack()]));
+  const srv = serveFiles(served(s));
+  const loc = `${srv.base}/index.json`;
+  try {
+    await withHost(dir, async () => {
+      const keys = [s.key];
+      expect(await readCachedIndexInfo({ location: loc, keys })).toBe(undefined);
+      const before = Date.now();
+      const fetched = await fetchIndex({ location: loc, keys });
+      expect("index" in fetched && fetched.fetched).toBe("network");
+      const info = await readCachedIndexInfo({ location: loc, keys });
+      expect(info?.index.packs[0].id).toBe("tsfix");
+      expect(info !== undefined && Math.abs(info.savedAt - before) < 5000).toBe(true);
+      const path = `${dir}/cache/.index/signed`;
+      const raw = await tjs.readFile(path);
+      const edited = raw.slice();
+      edited[edited.length - 3] = edited[edited.length - 3] === 0x20 ? 0x21 : 0x20;
+      await tjs.writeFile(path, edited);
+      expect(await readCachedIndexInfo({ location: loc, keys })).toBe(undefined);
+    });
+  } finally {
+    await srv.close();
+  }
+});
+
+test("a cache answer carries the time the cache was saved", async () => {
+  const dir = await scratchDir("fetch-index");
+  const s = await signedIndex(indexOf([pack()]));
+  const srv = serveFiles(served(s));
+  const loc = `${srv.base}/index.json`;
+  try {
+    await withHost(dir, async () => {
+      const keys = [s.key];
+      const first = await fetchIndex({ location: loc, keys });
+      expect("index" in first && first.savedAt === undefined).toBe(true);
+      await srv.close();
+      const r = await fetchIndex({ location: loc, keys });
+      expect("index" in r && r.fetched).toBe("cache");
+      const saved = "index" in r ? r.savedAt : undefined;
+      expect(saved !== undefined && Math.abs(saved - Date.now()) < 10000).toBe(true);
+    });
+  } finally {
+    await srv.close().catch(() => undefined);
   }
 });

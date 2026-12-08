@@ -65,6 +65,7 @@ async function fetchArchive(
   label: string,
   signal: AbortSignal | undefined,
   timeoutMs: number,
+  onProgress?: (done: number, size: number) => void,
 ): Promise<void> {
   const abort = new AbortController();
   let timedOut = false;
@@ -112,6 +113,11 @@ async function fetchArchive(
         if (n <= 0) throw new Error("the download file took no more bytes");
         written += n;
       }
+      try {
+        onProgress?.(total, size);
+      } catch {
+        // a progress display must not fail the download
+      }
     }
     if (total !== size) throw new Refusal(`${label} archive is ${total} bytes, not the ${size} the index named`);
   } catch (e) {
@@ -152,6 +158,8 @@ export async function downloadPack(
     readonly builders?: Partial<Record<HalfKind, HalfBuilder>>;
     readonly timeoutMs?: number;
     readonly stallMs?: number;
+    /** Called after each chunk is written, with the bytes so far and the index's size; a throw is ignored. */
+    readonly onProgress?: (done: number, size: number) => void;
     /** A test seam: installs the verified file. It must finish with the file before it resolves, since the download is
      *  removed right after. Defaults to installPack with the opts' builders. */
     readonly install?: (
@@ -189,7 +197,8 @@ export async function downloadPack(
 
     await tjs.makeDir(dir, { recursive: true });
     file = `${dir}/${id}-${version}-${crypto.randomUUID()}.rppack`;
-    await fetchArchive(archive.url, file, archive.size, label, opts?.signal, opts?.stallMs ?? STALL_MS);
+    const stall = opts?.stallMs ?? STALL_MS;
+    await fetchArchive(archive.url, file, archive.size, label, opts?.signal, stall, opts?.onProgress);
 
     // Read back rather than hashed on the way in: it digests exactly the bytes native will unzip, and the archive is
     // one buffer either way (its size is at most 256 MiB here, the cap native holds it to).

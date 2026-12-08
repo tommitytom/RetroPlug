@@ -1,6 +1,6 @@
 import { test, expect } from "@retroplug/testing";
 import { API_LEVEL } from "../../src/generated/apiLevel";
-import { chooseVersion, updatesFor } from "../../src/packs/index/chooseVersion";
+import { chooseVersion, installedVersions, updatesFor } from "../../src/packs/index/chooseVersion";
 import type {
   IndexArchive,
   IndexEntry,
@@ -150,4 +150,20 @@ test("updatesFor maps each installed id to a newer fitting version", () => {
   expect(
     updatesFor(index, [{ id: "other", version: "1.0.0" }], "linux-x64").size,
   ).toBe(0);
+});
+
+test("the installed packs and the version each counts at", () => {
+  expect(installedVersions([
+    { id: "a", version: "1.0.0", origin: "installed", status: "loaded" },
+    { id: "gone", version: "1.0.0", origin: "installed", status: "loaded", remove: true },
+    { id: "dev", version: "9.0.0", origin: "development", status: "loaded", installed: "1.2.0" },
+    { id: "devonly", version: "9.0.0", origin: "development", status: "loaded" },
+    { id: "newer", version: "1.0.0", origin: "installed", status: "loaded", pending: "1.1.0" },
+    { id: "older", version: "1.0.0", origin: "installed", status: "loaded", pending: "0.9.0" },
+  ])).toEqual([
+    { id: "a", version: "1.0.0" },
+    { id: "dev", version: "1.2.0" },
+    { id: "newer", version: "1.1.0" },
+    { id: "older", version: "1.0.0" },
+  ]);
 });

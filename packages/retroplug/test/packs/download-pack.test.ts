@@ -387,3 +387,38 @@ test("opts.index given: no index request reaches the server", async () => {
     expect(r.srv.hits.get("/index.json.sig")).toBe(undefined);
   });
 });
+
+test("onProgress rises to the archive's size, and a throwing callback is ignored", async () => {
+  await withRig(async (r) => {
+    const seen: [number, number][] = [];
+    const res = await downloadPack("tsfix", "1.0.0", {
+      location: r.location,
+      keys: [r.key],
+      onProgress: (done, size) => {
+        seen.push([done, size]);
+        throw new Error("a broken callback");
+      },
+    });
+    expect("refused" in res).toBe(false);
+    expect(seen.length > 0).toBe(true);
+    expect(seen.every(([, size]) => size === 1024)).toBe(true);
+    expect(seen.every(([done], i) => done > 0 && (i === 0 || done >= seen[i - 1][0]))).toBe(true);
+    expect(seen[seen.length - 1][0]).toBe(1024);
+  });
+});
+
+test("a refused download never reports progress past the size", async () => {
+  await withRig(async (r) => {
+    const bad = ARCHIVE.slice();
+    bad[500] ^= 1;
+    r.files.set("/a-1.0.0.rppack", bad);
+    const seen: [number, number][] = [];
+    const res = await downloadPack("tsfix", "1.0.0", {
+      location: r.location,
+      keys: [r.key],
+      onProgress: (done, size) => seen.push([done, size]),
+    });
+    expect("refused" in res).toBe(true);
+    expect(seen.every(([done, size]) => done <= size && size === 1024)).toBe(true);
+  });
+});
