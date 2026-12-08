@@ -143,10 +143,16 @@ export function installSet(
         stop = { refused: noProvider(index, ctx, packId, platform) };
         break;
       }
+      const table = opts?.providers;
+      const picked = table && Object.prototype.hasOwnProperty.call(table, platform) ? table[platform] : undefined;
+      if (picked !== undefined && providers.indexOf(picked) >= 0 && !installed.has(picked)) {
+        visit(picked, undefined, packId);
+        continue;
+      }
       const stale = providers.find((p) => installed.has(p));
       if (stale !== undefined) {
-        const have = fitOf(entryOf(index, stale) as IndexEntry, ctx);
-        const ver = "refused" in have ? "" : have.version.version;
+        // A provider is in the providers list only because its chosen version fits, so the lookup always finds it.
+        const ver = (fitOf(entryOf(index, stale) as IndexEntry, ctx) as Fit).version.version;
         stop = {
           refused:
             `${packId} needs ${platform}, which ${stale} ${ver} provides; ` +
@@ -154,10 +160,7 @@ export function installSet(
         };
         break;
       }
-      const table = opts?.providers;
-      const picked = table && Object.prototype.hasOwnProperty.call(table, platform) ? table[platform] : undefined;
-      if (picked !== undefined && providers.indexOf(picked) >= 0) visit(picked, undefined, packId);
-      else if (providers.length === 1) visit(providers[0], undefined, packId);
+      if (providers.length === 1) visit(providers[0], undefined, packId);
       else stop = { choice: { platform, packs: providers } };
     }
     path.pop();

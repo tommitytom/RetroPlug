@@ -297,3 +297,18 @@ test("packsForRom: one match per pack and per platform", async () => {
   expect(a.carts.map((m) => m.id)).toEqual(["cart"]);
   expect(a.consoles.map((m) => m.id)).toEqual(["console"]);
 });
+
+test("installSet: an explicit provider pick wins over a stale installed provider", () => {
+  const i = idx(
+    pack("console", v("1.0.0"), v("2.0.0", { provides: ["fixture"] })),
+    pack("console2", v("1.0.0", { provides: ["fixture"] })),
+    pack("cart", v("1.0.0", { platforms: ["fixture"] })),
+  );
+  const have = ctx({ installed: [{ id: "console", version: "1.0.0" }] });
+  expect(installSet(i, have, "cart", undefined, { providers: { fixture: "console2" } })).toEqual({
+    members: [member("console2"), member("cart")],
+  });
+  expect(refusal(installSet(i, have, "cart"))).toBe(
+    "cart needs fixture, which console 2.0.0 provides; update console first (retroplug-cli pack update console)",
+  );
+});
