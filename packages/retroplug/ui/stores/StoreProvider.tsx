@@ -12,6 +12,7 @@ import { useRef, useEffect, type ReactNode } from "react";
 import { composeAppStores, type StoreChannel } from "../../src/appStores";
 import { StoreContext, type StoreContextValue } from "./useStores";
 import { pluginNamespace } from "../host/nativeHooks";
+import { launchCheck } from "../app/packIndex";
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const ref = useRef<StoreContextValue | null>(null);
@@ -51,6 +52,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     ns.setUiNotify(notifyRef.current);
     return () => ns.setUiNotify?.(null);
   }, [ns]);
+
+  // One background index check after the first mount when Settings > Packs' launch setting is on (a once flag in
+  // packIndex.ts keeps later mounts from repeating it).
+  useEffect(() => {
+    if (ref.current) launchCheck(ref.current.stores.userConfig.config());
+  }, []);
 
   return <StoreContext.Provider value={ref.current}>{children}</StoreContext.Provider>;
 }
