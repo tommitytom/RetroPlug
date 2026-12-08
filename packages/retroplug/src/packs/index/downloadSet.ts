@@ -12,9 +12,15 @@ export async function downloadSet(
   opts: Parameters<typeof downloadPack>[2] & {
     readonly index: PackIndex;
     readonly onMember?: (member: SetMember, i: number) => void;
+    /** Called as each member lands, before a refused live load stops the set. */
+    readonly onInstalled?: (
+      member: SetMember,
+      result: Exclude<InstallPackResult, { refused: string }>,
+      i: number,
+    ) => void;
   },
 ): Promise<{ readonly installed: readonly InstallPackResult[]; readonly refused?: string }> {
-  const { onMember, ...pack } = opts;
+  const { onMember, onInstalled, ...pack } = opts;
   const installed: InstallPackResult[] = [];
   for (let i = 0; i < members.length; i++) {
     const m = members[i];
@@ -27,6 +33,11 @@ export async function downloadSet(
     const r = await downloadPack(m.id, m.version, pack);
     if ("refused" in r) return { installed, refused: r.refused };
     installed.push(r);
+    try {
+      onInstalled?.(m, r, i);
+    } catch {
+      // a progress display must not stop the install
+    }
     if (r.takesEffect === "now" && "refused" in r.load) {
       return { installed, refused: `${r.id} ${r.version} is installed, and did not load: ${r.load.refused}` };
     }

@@ -83,6 +83,13 @@ test("downloadSet installs the members in order with one index fetch", async () 
     expect(res.installed.map((x) => ("refused" in x ? "?" : x.id))).toEqual(["console", "cart"]);
     expect(seen).toEqual(["0:console", "1:cart"]);
     expect(r.hits.get("/index.json")).toBe(1);
+    const landed: string[] = [];
+    await downloadSet(MEMBERS, {
+      index: f.index,
+      install: seam,
+      onInstalled: (m, result, i) => landed.push(`${i}:${m.id}:${result.id}`),
+    });
+    expect(landed).toEqual(["0:console:console", "1:cart:cart"]);
   }, restart);
 });
 
