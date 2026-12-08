@@ -1,0 +1,27 @@
+{
+  "platforms": ["nes", "fixture"],
+  "good": [
+    { "platform": "nes", "extensions": [".nes"], "bytes": [{ "at": 0, "hex": "4e45531a" }] },
+    { "extensions": [".nes"], "find": { "text": "RISA V", "within": [16, 1048592] } },
+    { "extensions": [".rpfix", ".bin"] },
+    { "extensions": [".gba"], "bytes": [{ "at": 178, "hex": "96" }], "find": { "hex": "00ff", "within": [0, 4096] } },
+    { "extensions": [".x"], "bytes": [{ "at": 65532, "hex": "01020304" }] }
+  ],
+  "bad": [
+    { "rule": { "platform": "snes", "extensions": [".sfc"] }, "problem": "romRules[0].platform: snes is not one of the pack's provides.platforms" },
+    { "rule": { "extensions": [] }, "problem": "romRules[0].extensions: must hold 1 to 8 extensions" },
+    { "rule": { "extensions": ["nes"] }, "problem": "romRules[0].extensions[0]: must be a dot and 1 to 8 of a-z and 0-9" },
+    { "rule": { "extensions": [".NES"] }, "problem": "romRules[0].extensions[0]: must be a dot and 1 to 8 of a-z and 0-9" },
+    { "rule": { "extensions": [".nes"], "bytes": [{ "at": 0, "hex": "4E45" }] }, "problem": "romRules[0].bytes[0].hex: must be 2 to 128 lowercase hex digits, an even count" },
+    { "rule": { "extensions": [".nes"], "bytes": [{ "at": 0, "hex": "4e4" }] }, "problem": "romRules[0].bytes[0].hex: must be 2 to 128 lowercase hex digits, an even count" },
+    { "rule": { "extensions": [".nes"], "bytes": [{ "at": 65535, "hex": "0102" }] }, "problem": "romRules[0].bytes[0].at: must be an integer with at plus the bytes inside the first 65536" },
+    { "rule": { "extensions": [".nes"], "bytes": [{ "at": -1, "hex": "01" }] }, "problem": "romRules[0].bytes[0].at: must be an integer with at plus the bytes inside the first 65536" },
+    { "rule": { "extensions": [".nes"], "find": { "text": "A", "hex": "41", "within": [0, 16] } }, "problem": "romRules[0].find: must have exactly one of text and hex" },
+    { "rule": { "extensions": [".nes"], "find": { "text": "caf\u00e9", "within": [0, 16] } }, "problem": "romRules[0].find.text: must be 1 to 64 printable ASCII characters" },
+    { "rule": { "extensions": [".nes"], "find": { "text": "A", "within": [16, 16] } }, "problem": "romRules[0].find.within: must be [start, end] with 0 <= start < end <= 67108864 and end - start <= 1048576" },
+    { "rule": { "extensions": [".nes"], "find": { "text": "A", "within": [0, 1048577] } }, "problem": "romRules[0].find.within: must be [start, end] with 0 <= start < end <= 67108864 and end - start <= 1048576" },
+    { "rule": { "extensions": [".nes"], "find": { "text": "ABCD", "within": [0, 2] } }, "problem": "romRules[0].find: the pattern is longer than its window" },
+    { "rule": { "extensions": [".nes"], "match": "x" }, "problem": "romRules[0].match: unknown key" },
+    { "rule": "x", "problem": "romRules[0]: must be an object" }
+  ]
+}
