@@ -11,9 +11,11 @@ import {
   decodePatch,
   decodeSlots,
   decodeSongFile,
+  decodeWave,
   encodePatch,
   encodeSlot,
   encodeSongFile,
+  encodeWave,
   imageOf,
   imageWrites,
   isBlankSav,
@@ -72,6 +74,14 @@ test("a slot, a song file and a patch file round trip", () => {
   expect(decodePatch(encodePatch("A"))).toEqual({ name: "A" });
   expect(decodePatch(patch.subarray(0, 7))).toBe(null);
   expect(decodePatch(encodeSongFile({ name: "A", note: 1 }))).toBe(null);
+  // A wave file has its own magic: a patch is not a wave and a wave is not a patch.
+  const wave = encodeWave("SINE");
+  expect(wave.length).toBe(8);
+  expect(Array.from(wave.subarray(0, 4))).toEqual([0x54, 0x46, 0x57, 0x56]); // "TFWV"
+  expect(decodeWave(wave)).toEqual({ name: "SINE" });
+  expect(decodeWave(wave.subarray(0, 7))).toBe(null);
+  expect(decodeWave(patch)).toBe(null);
+  expect(decodePatch(wave)).toBe(null);
 });
 
 test("a battery written slot by slot reads back, and the tracked slot rides byte 25", () => {

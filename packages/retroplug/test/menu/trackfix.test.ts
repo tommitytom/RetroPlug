@@ -140,3 +140,30 @@ test("an override adds Remove Override and a mark, and wakes the two whole-ROM r
   expect(findItem(tracker(), "trackfix-patch-rom")?.disabled).toBeFalsy();
   expect(findItem(tracker(), "trackfix-export-patched-rom")?.disabled).toBeFalsy();
 });
+
+test("Waves is a picker list: the live row has no Select, the other leads with it, and none is addable", () => {
+  const be = new MockBackend("/cfg");
+  const stores = composeAppStores({ backend: be });
+  const { id, items } = trackfixSystem(be, stores);
+  const tracker = () => submenuChildren(items(), "inst-trackfix");
+  expect(findItem(tracker(), "trackfix-waves")?.label).toBe("Waves");
+  const waves = () => submenuChildren(tracker(), "trackfix-waves");
+  expect(findItem(waves(), "trackfix-wave-add")).toBe(undefined); // not addable
+  expect(waves().map((r) => r.label)).toEqual(["[0] SINE *", "[1] SAW"]);
+  expect(labels(verbsOf(waves(), "trackfix-wave-0"))).toEqual(["Export...", "Replace..."]);
+  expect(labels(verbsOf(waves(), "trackfix-wave-1"))).toEqual(["Select", "Export...", "Replace..."]);
+
+  // Select writes the live wave through the role config, so the mark and the verbs swap.
+  const select = verbsOf(waves(), "trackfix-wave-1")[0];
+  select.onSelect();
+  expect(stores.project.systems.view().find((s) => s.id === id)!.roles.find((r) => r.kind === "trackfix-assets")!
+    .config).toEqual({ overrides: [], settings: { wave: 1 } });
+  expect(waves().map((r) => r.label)).toEqual(["[0] SINE", "[1] SAW *"]);
+  expect(labels(verbsOf(waves(), "trackfix-wave-0"))).toEqual(["Select", "Export...", "Replace..."]);
+  expect(labels(verbsOf(waves(), "trackfix-wave-1"))).toEqual(["Export...", "Replace..."]);
+
+  // A wave override changes the list's mark and wakes Remove Override, but never the patch count (byte 7).
+  stores.project.systems.setRoleConfig(id, "trackfix-assets", { overrides: [{ type: "wave", slot: 0, name: "ZZZZ" }] });
+  expect(waves().map((r) => r.label)).toEqual(["[0] ZZZZ ~", "[1] SAW *"]);
+  expect(labels(verbsOf(waves(), "trackfix-wave-0"))).toEqual(["Select", "Export...", "Replace...", "Remove Override"]);
+});

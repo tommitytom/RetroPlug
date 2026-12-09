@@ -47,6 +47,7 @@ const ROM_MAGIC = [0x52, 0x50, 0x46, 0x58, 0x1a]; // "RPFX" 0x1A
 const ROM_TITLE_PREFIX = "TRAKFIX";
 const SONG_FILE_MAGIC = "TFSG";
 const PATCH_FILE_MAGIC = "TFPA";
+const WAVE_FILE_MAGIC = "TFWV";
 
 const ascii = (s: string): number[] => Array.from(s, (c) => c.charCodeAt(0));
 
@@ -175,6 +176,16 @@ export function encodePatch(name: string): Uint8Array {
 
 export function decodePatch(bytes: Uint8Array): { name: string } | null {
   if (bytes.length !== 8 || !ascii(PATCH_FILE_MAGIC).every((v, i) => bytes[i] === v)) return null;
+  return { name: nameOf(bytes.subarray(4, 8)) };
+}
+
+/** A wave file (.tfwave): "TFWV" then a 4-character name. */
+export function encodeWave(name: string): Uint8Array {
+  return Uint8Array.from([...ascii(WAVE_FILE_MAGIC), ...nameBytes(name)]);
+}
+
+export function decodeWave(bytes: Uint8Array): { name: string } | null {
+  if (bytes.length !== 8 || !ascii(WAVE_FILE_MAGIC).every((v, i) => bytes[i] === v)) return null;
   return { name: nameOf(bytes.subarray(4, 8)) };
 }
 

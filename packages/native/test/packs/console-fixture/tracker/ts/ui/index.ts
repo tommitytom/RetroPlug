@@ -1,5 +1,6 @@
-// A TEST FIXTURE: trackfix's UI contribution, its Songs and Patches specs with the file-dialog actions that own its
-// formats (`.tfsong`, `.tfpatch`), and the debug overlay's action. It exists so the shell's menus (the Songs submenu,
+// A TEST FIXTURE: trackfix's UI contribution, its Songs and Patches specs (Patches and Waves are its two asset lists,
+// Waves the picker) with the file-dialog actions that own its formats (`.tfsong`, `.tfpatch`, `.tfwave`), and the debug
+// overlay's action. It exists so the shell's menus (the Songs submenu,
 // the action-cycler asset rows, Patch ROM in Place) have a vehicle with no real cart; it copies smsggdj's song spec and
 // BlipToaster's asset spec, over formats that fit in a few bytes. The callbacks reach the shell through the UI host's
 // groups only.
@@ -9,14 +10,16 @@ import { roleConfig } from "@retroplug/core/systemRoles";
 import { browseThen } from "@retroplug/ui/menu";
 import { defineUi, type AssetMenuSpec, type SongMenuSpec, type TrackerUi } from "@retroplug/ui/contribution";
 import { readAssetOverrides } from "@retroplug/tracker/assetCatalog";
-import { trackfixAssetCatalog, type TrackfixOverride } from "../assets";
+import { liveWave, trackfixAssetCatalog, type TrackfixOverride } from "../assets";
 import { trackfixSongCatalog } from "../catalog";
 import {
   TF_SAV,
   decodePatch,
   decodeSongFile,
+  decodeWave,
   encodePatch,
   encodeSongFile,
+  encodeWave,
   packSongs,
   songsOf,
   trackedSlot,
@@ -97,20 +100,26 @@ const assetSpec: AssetMenuSpec = {
       const linked = ov?.path ? host.files.readFile(ov.path) : null;
       const rom = ov?.path && !linked ? host.files.readFile(sys.romPath) : null;
       const base = rom ? trackfixAssetCatalog.baseSlots(rom, type.kind).find((s) => s.slot === slot)?.name : undefined;
-      host.files.writeFileAtomic(path, linked ?? encodePatch(base ?? label));
+      host.files.writeFileAtomic(path, linked ?? (type.kind === "wave" ? encodeWave : encodePatch)(base ?? label));
     });
   },
   // Validated, recorded by PATH in the role's override list, and the system reloaded; the base ROM is never written.
   replaceAsset: (host, sys, type, slot) => {
     browseThen(host, { title: `Replace ${type.kind} ${slot}`, patterns: type.patterns }, (path) => {
       const data = host.files.readFile(path);
-      const patch = data ? decodePatch(data) : null;
-      if (!patch) return;
-      const entry: TrackfixOverride = { type: type.kind, slot, name: patch.name || stem(path), path };
+      const file = data ? (type.kind === "wave" ? decodeWave : decodePatch)(data) : null;
+      if (!file) return;
+      const entry: TrackfixOverride = { type: type.kind, slot, name: file.name || stem(path), path };
       const list = [...overrides(sys).filter((o) => !(o.type === type.kind && o.slot === slot)), entry];
       host.systems.setRoleConfig(sys.id, "trackfix-assets", { overrides: list });
       host.systems.reload(sys.id);
     });
+  },
+  // The waves are a picker list: the live one is the role config's `settings.wave`, written through the same
+  // role-config edit the other rows use (no reload: nothing in the ROM reads it). Patches have no live slot.
+  selectedSlot: (_host, sys, kind) => (kind === "wave" ? liveWave(roleConfig(sys.roles, "trackfix-assets")) : null),
+  selectSlot: (host, sys, kind, slot) => {
+    if (kind === "wave") host.systems.setRoleConfig(sys.id, "trackfix-assets", { settings: { wave: slot } });
   },
 };
 

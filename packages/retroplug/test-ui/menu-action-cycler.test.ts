@@ -12,12 +12,10 @@
 // Patches list is addable, so each row carries all three of Export / Replace / Delete. Delete is the one verb that
 // neither opens a file dialog nor needs an existing override, which is what makes the Enter leg runnable headlessly.
 //
-// One case here has no second asset list to run on: "ragged when two asset lists are expanded" compared a kit row's
-// arrows with a font row's. trackfix has one asset kind and its Songs rows are not action-cyclers, so the claim is
-// held across two rows of the Patches list instead (the element's width is the renderer's, not the list's). The Fonts
-// leg itself (a live `*` row, two verbs, the wrap, two lists) runs on BlipToaster in
-// menu-action-cycler-bliptoaster.test.ts, a cart file, and the builder's rules for a live slot with no cart are
-// test/menu/asset-live-slot.test.ts's.
+// The second case holds "ragged when two asset lists are expanded": trackfix's Patches and Waves lists open at once,
+// the Waves list a picker (a live `*` row, two verbs, the wrap), with the arrows in the same columns across both. The
+// same leg on BlipToaster's Fonts list runs in menu-action-cycler-bliptoaster.test.ts, a cart file, and the builder's
+// rules for a live slot with no cart are test/menu/asset-live-slot.test.ts's.
 import { test, expect, ui, navTo, Key } from "ui-harness";
 
 const TRACKFIX = () => ui.romDir() + "/trackfix.rpfix";
@@ -115,4 +113,67 @@ test("a patch row carries its verbs inline: Left/Right pick one, Enter runs the 
   expect(step(Key.Right)).toBe(`${second} < Export... >`);
 
   ui.snapshotPng("/tmp/ui-menu-action-cycler.png");
+});
+
+// The shell holds the arrows across TWO lists of different shapes here (a patch list that is addable and has no live
+// row, a wave list that is a picker), so a cart can leave the product without the claim leaving the suite.
+test("two lists open at once keep the action cycler's arrows in the same columns, and a wave list is a picker", () => {
+  // The project the first case loaded is still up, its menu open (Esc closes it) and its first patch deleted, so the
+  // Patches reference row is the one left, [1] PLS.
+  ui.tapKey(Key.Esc);
+  ui.pump(10);
+  expect(ui.findByTestId("tile-0") != null).toBeTruthy();
+
+  openPatches();
+  const arrowBox = () => {
+    const lhs = ui.findByText("<")!;
+    const rhs = ui.findByText(">")!;
+    return `${lhs.x}..${rhs.x + rhs.width}`;
+  };
+
+  // The Patches row's box is the reference; the Waves rows must land in it.
+  expect(navTo("[1] PLS")).toBeTruthy();
+  ui.pump(6);
+  expect(ui.focused()?.text).toBe("[1] PLS < Export... >");
+  const fixed = arrowBox();
+  expect(navTo("Waves")).toBeTruthy();
+  ui.tapKey(Key.Enter);
+  ui.pump(10);
+
+  // The live wave wears `*` and, being live, offers no Select; a base wave with no override has no Delete (the list is
+  // not addable) and no Remove Override, so Export and Replace are the whole list and it wraps there.
+  expect(navTo("[0] SINE")).toBeTruthy();
+  ui.pump(6);
+  const live = ui.focused()?.text ?? "";
+  expect(live).toBe("[0] SINE * < Export... >");
+  expect(arrowBox()).toBe(fixed);
+  expect(step(Key.Right)).toBe("[0] SINE * < Replace... >");
+  expect(arrowBox()).toBe(fixed);
+  expect(step(Key.Right)).toBe("[0] SINE * < Export... >");
+
+  // The other wave is not live, so Select leads its verbs; Enter makes it the live one (the menu stays open).
+  ui.tapKey(Key.Down);
+  ui.pump(6);
+  expect(ui.focused()?.text).toBe("[1] SAW < Select >");
+  expect(arrowBox()).toBe(fixed);
+  ui.tapKey(Key.Enter);
+  ui.pump(30);
+
+  // Select keeps the menu open: the `*` has moved to SAW, which now offers no Select, and SINE offers it.
+  expect(ui.focused()?.text).toBe("[1] SAW * < Export... >");
+  expect(arrowBox()).toBe(fixed);
+  ui.tapKey(Key.Up);
+  ui.pump(6);
+  expect(ui.focused()?.text).toBe("[0] SINE < Select >");
+  expect(arrowBox()).toBe(fixed);
+
+  // Close and re-open from scratch: the live wave is the project's, so the `*` is still on SAW.
+  ui.tapKey(Key.Esc);
+  ui.pump(10);
+  openPatches();
+  expect(navTo("Waves")).toBeTruthy();
+  ui.tapKey(Key.Enter);
+  ui.pump(10);
+  expect(ui.findByTextContaining("[1] SAW *")).toBeTruthy();
+  expect(ui.findByTextContaining("SINE *")).toBe(null);
 });

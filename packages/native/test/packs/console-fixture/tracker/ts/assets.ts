@@ -1,6 +1,6 @@
-// A TEST FIXTURE: trackfix's replaceable assets, "patches", and the role that folds them into the ROM. It exists to
-// give the shell's asset menus (the action-cycler rows, Replace, Delete, Remove Override, Patch ROM in Place) a vehicle
-// with no real cart; it copies BlipToaster's shape (a base list, an override list in a `*-assets` role, a
+// A TEST FIXTURE: trackfix's replaceable assets, "patches" and "waves", and the role that folds them into the ROM. It
+// exists to give the shell's asset menus (the action-cycler rows, Replace, Delete, Remove Override, Patch ROM in Place)
+// a vehicle with no real cart; it copies BlipToaster's shape (a base list, an override list in a `*-assets` role, a
 // construct-time patcher shared with the menu's bake). A patch is only counted: byte 7 of the ROM, which the fixture
 // console never reads, holds the number of effective patches, so a patched ROM boots as the base does and differs from
 // it by one byte.
@@ -17,6 +17,8 @@ import {
 } from "@retroplug/tracker/assetCatalog";
 import { decodePatch, isTrackfixRom } from "./format";
 
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
 const PATCH_TYPE: AssetTypeInfo = {
   kind: "patch",
   title: "Patches",
@@ -27,8 +29,32 @@ const PATCH_TYPE: AssetTypeInfo = {
   maxSlots: 4,
 };
 
+/** The second list, here for what the first cannot show: a PICKER list (the live wave wears `*`, every other row offers
+ *  Select, the list is not addable) and two lists open at once, so the shell's action-cycler arrows are held in the
+ *  same columns across lists of different shapes. A wave override is stored like a patch's and never applied to the
+ *  ROM: byte 7 counts patches alone. */
+const WAVE_TYPE: AssetTypeInfo = {
+  kind: "wave",
+  title: "Waves",
+  noun: "Wave",
+  patterns: ["*.tfwave"],
+  ext: ".tfwave",
+  addable: false,
+  maxSlots: 2,
+};
+
 /** The two patches every tracker ROM carries. */
 const BASE_PATCHES = ["SQR", "PLS"];
+
+/** The two waves every tracker ROM carries. */
+const BASE_WAVES = ["SINE", "SAW"];
+
+/** The live wave a `trackfix-assets` config names: `settings.wave`, 0 or 1 (0 when absent or anything else). */
+export function liveWave(config: Record<string, unknown> | undefined): number {
+  const settings = config?.settings;
+  const wave = isRecord(settings) ? settings.wave : 0;
+  return wave === 1 ? 1 : 0;
+}
 
 /** One override entry: `path` links a .tfpatch file on disk (read at construct), `name` is its display label. */
 export interface TrackfixOverride extends AssetOverride {
@@ -69,13 +95,14 @@ export function applyConfigToRom(
 
 export const trackfixAssetCatalog: AssetCatalog = {
   assetRole: "trackfix-assets",
-  types: [PATCH_TYPE],
-  baseSlots: (rom, kind) =>
-    isTrackfixRom(rom) && kind === "patch" ? BASE_PATCHES.map((name, slot) => ({ slot, name })) : [],
+  types: [PATCH_TYPE, WAVE_TYPE],
+  baseSlots: (rom, kind) => {
+    if (!isTrackfixRom(rom)) return [];
+    const names = kind === "patch" ? BASE_PATCHES : kind === "wave" ? BASE_WAVES : [];
+    return names.map((name, slot) => ({ slot, name }));
+  },
   applyRoleConfig: applyConfigToRom,
 };
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** The `trackfix-assets` role: no DSP behaviour, a construct-time patcher (the base ROM on disk is never touched). Its
  *  schema keeps the well-formed override entries and drops the rest. */
@@ -85,12 +112,12 @@ export const TRACKFIX_ASSETS_ROLE: RoleType = {
   schema: {
     parse: (raw: unknown) => {
       const list = isRecord(raw) && Array.isArray(raw.overrides) ? raw.overrides : [];
-      return {
-        overrides: list.filter(
-          (o): o is Record<string, unknown> =>
-            isRecord(o) && typeof o.type === "string" && Number.isInteger(o.slot) && (o.slot as number) >= 0,
-        ),
-      };
+      const overrides = list.filter(
+        (o): o is Record<string, unknown> =>
+          isRecord(o) && typeof o.type === "string" && Number.isInteger(o.slot) && (o.slot as number) >= 0,
+      );
+      // The default wave is not stored, so a project that never picked one keeps the config it always had.
+      return liveWave(isRecord(raw) ? raw : undefined) === 1 ? { overrides, settings: { wave: 1 } } : { overrides };
     },
   },
   onConstruct(spec: ConstructSpec, host: Host<"files" | "png">, config: Record<string, unknown>): ConstructSpec {

@@ -47103,6 +47103,23 @@
       ]
      },
      {
+      "id": "trackfix-waves",
+      "kind": "submenu",
+      "label": "Waves",
+      "children": [
+       {
+        "id": "trackfix-wave-0",
+        "kind": "actionCycler",
+        "label": "[0] SINE *"
+       },
+       {
+        "id": "trackfix-wave-1",
+        "kind": "actionCycler",
+        "label": "[1] SAW"
+       }
+      ]
+     },
+     {
       "id": "trackfix-patch-sep",
       "kind": "separator",
       "label": ""
@@ -48672,6 +48689,23 @@
       ]
      },
      {
+      "id": "trackfix-waves",
+      "kind": "submenu",
+      "label": "Waves",
+      "children": [
+       {
+        "id": "trackfix-wave-0",
+        "kind": "actionCycler",
+        "label": "[0] SINE *"
+       },
+       {
+        "id": "trackfix-wave-1",
+        "kind": "actionCycler",
+        "label": "[1] SAW"
+       }
+      ]
+     },
+     {
       "id": "trackfix-patch-sep",
       "kind": "separator",
       "label": ""
@@ -50171,6 +50205,23 @@
       ]
      },
      {
+      "id": "trackfix-waves",
+      "kind": "submenu",
+      "label": "Waves",
+      "children": [
+       {
+        "id": "trackfix-wave-0",
+        "kind": "actionCycler",
+        "label": "[0] SINE *"
+       },
+       {
+        "id": "trackfix-wave-1",
+        "kind": "actionCycler",
+        "label": "[1] SAW"
+       }
+      ]
+     },
+     {
       "id": "trackfix-patch-sep",
       "kind": "separator",
       "label": ""
@@ -51664,6 +51715,23 @@
         "id": "trackfix-patch-1",
         "kind": "actionCycler",
         "label": "[1] PLS"
+       }
+      ]
+     },
+     {
+      "id": "trackfix-waves",
+      "kind": "submenu",
+      "label": "Waves",
+      "children": [
+       {
+        "id": "trackfix-wave-0",
+        "kind": "actionCycler",
+        "label": "[0] SINE *"
+       },
+       {
+        "id": "trackfix-wave-1",
+        "kind": "actionCycler",
+        "label": "[1] SAW"
        }
       ]
      },
