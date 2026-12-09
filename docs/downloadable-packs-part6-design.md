@@ -1,0 +1,206 @@
+# Downloadable packs, part 6: cart code moves out
+
+**Status (2026-12-09):** designed; not built.
+
+Part 6 of [the loading design](downloadable-packs-loading-design.md)'s road: the cart integrations that ride Mesen's
+platforms (BlipToaster, smsggdj and risa) leave RetroPlug's binaries and its tree, and reach users as packs from the
+index. Part 2 moved the Mesen core out ([its design](downloadable-packs-part2-design.md)), part 3 built the SDK a pack
+repo builds against, part 4 the signed index and installer, and part 5 the resolution that finds the pack a ROM or a
+project needs ([its design](downloadable-packs-part5-design.md)); this part is the first real use of part 5's cart
+rules and set installs. It is built in four milestones: 6a (the groundwork in RetroPlug, and Mesen 0.2.0), 6b
+(BlipToaster), 6c (smsggdj) and 6d (risa). The survey behind it is `.superpowers/part6/survey.md`.
+
+## Where things stand (2026-12-09, after part 5)
+
+- **The shipped products link the three carts but no Mesen** (`package.json` `retroplug.products`: `desktop` and
+  `plugin`). The carts are dormant until Mesen is installed: their ROM providers answer only `nes`, `sms` and `gg`,
+  which only Mesen's consoles register. Installing Mesen lights them up with no further install.
+- **All three are TypeScript only.** BlipToaster already builds as a pack (M5c, `retroplug_pack(bliptoaster
+  TS_HALVES)`), for the test pack modes only. smsggdj's halves import only contract modules and should build as a pack
+  unchanged. risa's do not: its app half value-imports `@retroplug/dsp/kitJobs`, `/chain` and `/pack`, its halves reach
+  tracker's `nes/font` and `nes/chrImage`, and its cli half imports `@retroplug/n8/bridge` and dsp's root.
+- **The Pico box runs BlipToaster's MIDI policy** (`rp.bliptoaster.midi-policy`, a device script pack) in its built-in
+  plan, as do the plan exporter, the device check and four C++ tests. The node is a plain MIDI filter (it drops what
+  `rp.core.midi-filter` drops with `polyAftertouch`, `channelAftertouch`, `systemCommon` and `realtime`); nothing in it
+  is BlipToaster's.
+- **The SDK cannot build a protocol half out of tree**: it ships `@retroplug/core` as declarations only, and dsp's kit
+  chain and n8's bridge not at all. It does ship tracker's source, `nes/*` included.
+- **About 90 RetroPlug test files ride the carts**, many of them shell tests (tracker catalogs, working songs, recents,
+  the action-cycler rows, render) that use a cart only because it was there. Four of the five render-baseline cases CI
+  runs are smsggdj songs. Mesen's parity goldens ride the carts' roles too, through the SDK's CLI, which is built from
+  `desktop`.
+- **Saved projects name a built-in package by its id** (`provenance.ts`), so a pack's id must equal today's package id
+  for the Missing Packs offer to find it: `bliptoaster`, `smsggdj`, `risa`. Node types are not stored in projects.
+- **The repos:** BlipToaster's ROM repo (`tommitytom/bliptoaster`) is the user's, MIT, and private; its CI already
+  builds the six ROM variants (`make all-mappers`) and tracks no `.nes` in git. smsggdj's upstream
+  (`little-scale/smsggdj`, MIT) and risa's (a source snapshot with no licence) are not the user's.
+
+## Decisions (the user, 2026-12-09)
+
+- **Where the packs live**: BlipToaster's in its ROM's repo, in a `retroplug/` folder; smsggdj and risa in repos of
+  their own (`tommitytom/RetroPlug-smsggdj`, `tommitytom/RetroPlug-risa`), with the pack at the root as
+  RetroPlug-mesen's is. All three move in part 6.
+- **bliptoaster goes public** at its first pack release, after its README says which RetroPlug features it relies on
+  are not yet released, and after a pass over its history.
+- **Download-only**: no cart is bundled with RetroPlug; part 5's offers (the Suggested Pack row, set install, the
+  Missing Packs notice) are how users find them.
+- **The MIDI policy moves to the n8 package** as `rp.n8.midi-policy`, since it is the box's policy for any cart.
+- **A pack's node types carry its id**: `rp.<pack id>.*`, held by the pack build and the loader; `rp.sms.sync`
+  becomes `rp.smsggdj.sync`.
+- **Mesen's goldens are re-recorded on Mesen alone**, once; each cart repo holds the goldens of its own roles over
+  Mesen.
+- **The shell's tests that ride a cart are rewritten** on LSDj and mGB, and on a small fixture tracker cart where those
+  cannot cover a case.
+- **The carts leave RetroPlug's tree entirely**: no submodules; a downstream job per cart in `build.yml`.
+- **The BlipToaster pack carries its ROMs**, built by its CI, never committed.
+- **Approach C for what a cart imports**: a stateless library is bundled from the SDK's source; a stateful or
+  native-backed service is a contract module the host provides.
+
+## 1. Names (6a)
+
+- **The prefix rule.** A pack's node types (native, protocol, script) must begin `rp.<pack id>.`. The halves tool
+  refuses a pack whose declared or registered types fall outside it, and the loader refuses the same at load, as it
+  refuses a clash today. Built-in packages are held to it by the generator, with the shell's node packages (`core`,
+  `dsp`, `host-io`) and `rp.midi.*` as today's exceptions.
+- **`rp.sms.sync` becomes `rp.smsggdj.sync`.** Its goldens, span labels and spec text follow; no project migration is
+  needed, since projects do not store node types.
+- **`rp.bliptoaster.midi-policy` becomes `rp.n8.midi-policy`**, moved with its source into `packages/n8` and still
+  built as a device script pack, so the box goes on proving that path. The Pico plan (`pico/n8-host/plan.json`,
+  `plan.cmake`), the plan exporter, the device check, the descriptor golden, `retroplug-mqjs-run-gc`'s case and the
+  four C++ tests follow.
+
+## 2. What a cart imports (6a)
+
+- **Bundled from the SDK's source** (the `PACK_BUNDLED` route M5c built): `@retroplug/core`'s node API (`defineNode`,
+  `register`, `clock`, `ports`, `settingsSchema`), which a protocol half bundles, and tracker's `nes/font` and
+  `nes/chrImage`. The SDK stages their source beside the declarations it ships today.
+- **Contract modules** (the host provides one instance): the kit-compile jobs (`@retroplug/dsp/kitJobs`, which drives
+  native compiles) and the N8 bridge (`@retroplug/n8/bridge`, which holds the link). Whether `dsp/chain` and
+  `dsp/pack` are pure enough to bundle or must follow `kitJobs` is the plan's to read and decide by the same rule.
+- **`NO_SLOT_REASON`** moves to `@retroplug/dsp/kitContract`, as M5c moved BlipToaster's.
+- **`RP_API_LEVEL` goes from 4 to 5**, since the contract list grows. Mesen republishes at level 5 (section 5).
+
+## 3. Pack-carried ROMs (6a)
+
+- **`pack.json` gains an optional `roms` list**, one entry per ROM: `{ "file": "roms/bliptoaster-vrc6.nes", "name":
+  "BlipToaster (VRC6)", "license": "MIT", "licenseFile": "roms/LICENSE" }`. Native ignores unknown members, so this
+  needs no API bump.
+- **No ROM is committed.** A cart repo's CI builds its ROMs, and its pack build stages them into `roms/`; the pack
+  build fails when a listed ROM was not built, refuses a path outside the pack, a missing licence file and a file over
+  4 MiB. The `.rppack` carries the built files, so the index's SHA-256 covers them; the index repo's check repeats the
+  pack build's checks on the archive.
+- **From Installed Packs.** Load..., Add and Replace gain a submenu listing each installed pack's ROMs by name, grouped
+  by pack, with the ROM's licence; it appears only when some installed pack carries one. Picking a ROM copies it to
+  `<user data>/roms/<pack id>/` and loads the copy, since a `.sav` and a project are written beside the ROM, and a pack
+  update replaces its folder. An existing copy is never overwritten: a changed ROM from a newer version is copied beside
+  it under a versioned name (`bliptoaster-vrc6-0.2.0.nes`), so a project keeps the ROM it was made with.
+- **`retroplug-cli pack roms [<id>]`** lists the installed packs' ROMs with their paths and licences.
+- **Licences**: a ROM's licence shows in the submenu and in the install confirm beside the pack's own.
+- **Not here**: ROMs from the index without a pack, and ROMs that cannot be redistributed (risa's), which a pack does
+  not carry.
+- **The template's convention**: a pack inside another project's repo lives in `retroplug/` (`retroplug-cli pack new`
+  scaffolds there when run inside an existing repo); a dedicated pack repo keeps it at its root.
+
+## 4. The fixture tracker cart and the shell's tests (6a)
+
+- **A fixture tracker cart** beside `consolefix-cart`, built from RetroPlug's own fixtures: a second tracker
+  integration (a song catalog, a working song, recents, an asset list with action-cycler rows) on `consolefix`, enough
+  for the shell's tests to keep a non-Game Boy integration and for render-baseline's fixture-free CI cases to stay at
+  five.
+- **The shell-subject tests that rode a cart** are rewritten on LSDj, mGB or the fixture cart, by part 3b's rule ("No
+  RetroPlug test depends on an outside console pack"). The cart-subject tests (a cart's sav codec, its catalog, its
+  roles, its CLI tool) stay with their package and leave with it.
+- **`retroplug-part6-goldens-test` is deleted** with its `BuildGraphGoldens` Mesen rows; `retroplug-products-test`'s
+  golden moves as the product lists change.
+
+## 5. The carts become packs, and Mesen 0.2.0 (6a)
+
+- **bliptoaster, smsggdj and risa leave the `desktop`, `plugin` and `dev` lists** and build as in-tree packs
+  (`retroplug_pack(... TS_HALVES)`), staged where the test pack modes find them. No product links a cart; the SDK's CLI
+  loses them once.
+- **Mesen 0.2.0**: built against the level 5 SDK, its goldens re-recorded on Mesen alone by the cross-repo rule (a
+  Mesen branch against the SDK of this RetroPlug change, proven by `mesen-downstream`, then the pin bump and the
+  merge), released, and its index entry merged by the user. The live workflow moves to 0.2.0. 0.1.x stays in the index
+  for older builds; a level 5 build refuses it, and the index's `apiLevel` keeps a level 5 client from offering it.
+- **Between 6a and 6d** a RetroPlug build has no carts and the index does not list them yet. Nothing is released from
+  `main` in that window.
+
+## 6. BlipToaster (6b)
+
+**In the bliptoaster repo**, a `retroplug/` folder in the template's shape: `pack.json`, `package.json`, the app, ui
+and cli halves (`bliptoaster-rom` goes with it), `sdk.json`, `mesen.json` (the Mesen release its tests run on),
+`tools/ci.sh` and `test/cli` with the cart-subject tests moved from RetroPlug.
+
+- **`pack.json`**: id `bliptoaster`; `requires.platforms: ["nes"]`; a cart rule, `.nes` with the marker
+  `bliptoaster` at 0x10 (the bytes `romDetect.ts` reads), held to `romDetect.ts` by a test as Mesen's rules are held to
+  its detectors; `roms`, the six variants (base, VRC6, VRC7, S5B, N163, MMC5).
+- **CI**: the existing job builds the ROMs; a pack job builds the pack against `sdk.json`'s SDK and tests it with the
+  `mesen.json` release (`retroplug-cli --pack <mesen> --pack <bliptoaster> test`). A `v*` tag releases the `.rppack`
+  and the six ROMs as plain assets from that one build. One archive serves every platform (the pack is TypeScript
+  only), listed under all four in the index.
+- **Before it goes public**: a note near the top of the README that the RetroPlug features it relies on (NES through
+  the Mesen pack, the N8 bridge, the BlipToaster pack and its `bliptoaster-rom` command) are in RetroPlug's
+  development branch and not in a release yet, with a spec/07 item to remove the note when a release carries them; a
+  pass over the history; then the user makes the repo public, or tells the agent to. Its AGENTS.md path to
+  `romDetect.ts` is corrected.
+- **The index**: a `bliptoaster` entry, as a PR the user merges.
+- **RetroPlug**: `packages/bliptoaster` is deleted. A `bliptoaster-downstream` job in `build.yml` checks the repo out at
+  a pinned commit, builds its ROMs and runs its pack CI against the run's SDK and the pinned Mesen. The live workflow
+  runs `pack for-rom` on a BlipToaster ROM and expects `bliptoaster matches ... as its cart` with the set `mesen` and
+  `bliptoaster`, then installs `bliptoaster` and finds both loaded: the first live use of a cart rule and a set
+  install. `tools/sync-cli-to-bliptoaster.sh` and the repo's harness tests keep their prebuilt CLI; moving them onto
+  the SDK is a spec/07 item.
+
+## 7. smsggdj (6c)
+
+`tommitytom/RetroPlug-smsggdj`, the pack at its root, the same shape as 6b without `roms` (the ROM is little-scale's
+to publish). Its rule: `.sms` and `.gg` with `find "SMSGGDJ"` within the first 0x8000 bytes (the text `smsSync.ts`
+reads), held to its detector by a test; `requires.platforms: ["sms", "gg"]`. Its protocol half registers
+`rp.smsggdj.sync`. Its tests use the MIT smsggdj fixtures with their licence beside them, and its goldens of the
+`sms-sync` role over Mesen are recorded there. RetroPlug deletes `packages/smsggdj`, adds `smsggdj-downstream`, and the
+live workflow checks its rule.
+
+## 8. risa (6d)
+
+`tommitytom/RetroPlug-risa`, the same shape, on the contracts of section 2. Its rule: `.nes` with `find "RISA"` in the
+first 0x150 bytes (the grammar cannot express its header's bit masks; the test holds the rule to `romDetect.ts` on
+synthetic headers, since no risa ROM can be redistributed). Its emulator cases need a risa ROM, so they skip in its CI
+as they do in RetroPlug's today, and run where the user's resources tree is. **Its index entry waits on the risa
+licence question**, which the user answers; the repo, its CI and its release can be built first. RetroPlug deletes
+`packages/risa` and adds `risa-downstream`.
+
+## 9. Gates
+
+Each milestone ends with a local gate script, `build.yml` green on every platform, and the live workflow green.
+
+- **6a**: RetroPlug green with no cart in any product; the prefix rule, the renames, pack ROMs (the build and index
+  checks' refusals, a UI test that picks a pack ROM and loads a copy while the pack folder is untouched, `pack roms`),
+  the fixture tracker cart (render-baseline's CI cases at five), an out-of-tree template pack that bundles core's
+  source and imports `kitJobs` (approach C proven), the box plan with `rp.n8.midi-policy` (device check, descriptor
+  golden); Mesen 0.2.0 released at level 5 with its re-recorded goldens proven by `mesen-downstream`, in the index,
+  and installed by the live workflow.
+- **6b, 6c, 6d**: the cart repo's CI green and its release published; its downstream job green; its index entry
+  merged (risa's when its licence allows); the live workflow's `pack for-rom` check of its rule green.
+
+## 10. Open items for the user
+
+- risa's licence, before its index entry.
+- Making bliptoaster public, after its README note and the history pass.
+- Merging the index PRs: Mesen 0.2.0, BlipToaster, smsggdj, risa.
+
+## 11. Risks
+
+- **Unmerged branches** (`feature/web`, `feature/snes`, `feature/megadrive`, `feature/wonderswan`, `feature/m8`)
+  edit the product lists 6a changes; their merges get harder.
+- **The level 5 bump** makes Mesen 0.1.x refused by new builds; 6a ships Mesen 0.2.0 in the same milestone.
+- **risa's contract work** is the least known part of 6a; if it grows, it splits into a milestone of its own without
+  holding BlipToaster back.
+- **Two-way golden coupling**: Mesen's goldens no longer ride the carts, but each cart repo's ride Mesen, so a Mesen
+  change that moves audio is re-recorded in the cart repos too.
+
+## 12. Docs
+
+spec/00 (the package layout), spec/02 (the prefix rule, pack ROMs, the contract additions), spec/03 (From Installed
+Packs), spec/06 (the SDK's new content, the downstream jobs, the template's `retroplug/` convention, the index's
+`roms`), spec/09 (`pack roms`), spec/13 (the box's policy node), spec/07 (part 6's open items as they are found, never
+a pasted list) and the loading design's road.
