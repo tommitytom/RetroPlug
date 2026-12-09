@@ -143,7 +143,7 @@ target_link_libraries(retroplug-mqjs-run PRIVATE retroplug-mqjs-host retroplug-n
 # retroplug-mqjs-run-gc: the same runner over the engine built with DEBUG_GC, MicroQuickJS's own debugging mode (a
 # collection at every allocation, which moves every object it keeps), and the host compiled into it. Test-only and built
 # by name: retroplug-device-mode-test depends on it, and its [debug-gc] case runs the pack check over the packs
-# (bliptoaster, devtest, hog) in it and holds each run's digest to the ordinary runner's, which is what keeps the two
+# (n8, devtest, hog) in it and holds each run's digest to the ordinary runner's, which is what keeps the two
 # fixes rp_mqjs_engine.c makes to the engine (cmake/mquickjs.cmake's header) from being reverted unseen.
 retroplug_mquickjs_engine(retroplug-mqjs-engine-gc STDLIB rp_mqjs_stdlib SOURCES ${_rp_script_dir}/rp_mqjs_table.c
                           ENGINE ${_rp_script_dir}/rp_mqjs_engine.c INCLUDES ${_rp_script_dir}

@@ -1174,7 +1174,7 @@ TEST_CASE("the device check's deadline case stops at the step that fails, and sa
     }
 }
 
-extern "C" const rp_mqjs_pack_source rp_script_bliptoaster;  // its 64-bit source (bliptoaster.pack64.c)
+extern "C" const rp_mqjs_pack_source rp_script_n8;  // its 64-bit source (n8.pack64.c)
 
 namespace {
 
@@ -1184,9 +1184,9 @@ struct PolicyRun {
 };
 
 // The policy case as the image runs it, in an arena of the image's size made before counting starts, over the
-// bliptoaster pack registered on the device-mode build at `heapBytes`.
+// n8 pack registered on the device-mode build at `heapBytes`.
 PolicyRun runPolicy(std::uint32_t heapBytes) {
-    const rp_package*             pack = imageScriptPackage(rp_script_bliptoaster, heapBytes);
+    const rp_package*             pack = imageScriptPackage(rp_script_n8, heapBytes);
     PolicyRun                     r;
     std::vector<std::max_align_t> arena(rp::device_check::kArenaBytes / sizeof(std::max_align_t) + 1);
     rp::test::beginCountingAllocations(rp::test::countsCAllocations());
@@ -1199,7 +1199,7 @@ PolicyRun runPolicy(std::uint32_t heapBytes) {
 
 TEST_CASE("the device check's policy case runs the box's policy through the blocks that fill its heap most, "
           "allocating nothing, every payload gone with its block",
-          "[device-mode][device-check][script-pack][bliptoaster]") {
+          "[device-mode][device-check][script-pack][n8-policy]") {
     // At this width at the box's own figure (3/2 of it, kDeviceHalves): the image runs it at kPolicyHeapBytes, the
     // box's less kPolicyMarginBytes, which is too little here, where a pointer takes twice the bytes and a payload's
     // bytes the same (the toolchain's run of full SysEx blocks needs 31680 bytes at 64 bits and 19296 at 32).

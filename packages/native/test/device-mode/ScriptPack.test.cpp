@@ -11,7 +11,7 @@
 //   refuses, the same on both builds; settings reach create as the definition parsed them, from JSON or msgpack; the
 //   hooks run when the host says.
 // - Each fault: a throw (one the engine or a getter the host reads would drop among them), a deadline overrun (a loop
-//   over each long builtin among them, held to a small multiple of its deadline at bliptoaster's heap and devtest's),
+//   over each long builtin among them, held to a small multiple of its deadline at n8's policy heap and devtest's),
 //   a promise, "fault", no process, a create that throws; and a heap that runs out silencing every node of its pack and
 //   no other pack's.
 // - A warmed block allocates nothing: not the C allocator, not the JS heap.
@@ -74,7 +74,7 @@ const rp_package* rp_n8_package(void);
 // The bytecode the toolchain compiled for devtest and hog (their pack64.c).
 extern const rp_mqjs_pack_source rp_script_devtest;
 extern const rp_mqjs_pack_source rp_script_hog;
-extern const rp_mqjs_pack_source rp_script_bliptoaster;
+extern const rp_mqjs_pack_source rp_script_n8;
 extern const rp_mqjs_pack_source rp_script_scripttest;
 extern const rp_mqjs_pack_source rp_script_slowload;
 // Two of the standard library's functions, called directly (mquickjs_priv.h declares them; rp_mqjs_names.h gives them
@@ -913,11 +913,11 @@ TEST_CASE("by a host's clock, a block's deadline grows by kHostClockMessageMicro
     }
 }
 
-TEST_CASE("a loop over a builtin faults within a small multiple of its deadline, in bliptoaster's heap and devtest's",
+TEST_CASE("a loop over a builtin faults within a small multiple of its deadline, in n8's policy heap and devtest's",
           "[device-mode][script-pack]") {
     // A builtin's one call is work the engine's polls never see into, so at the engine's own interval (a poll every
     // 10000 calls and branches) a loop over one ran 10000 of its calls between polls: the review's `for (;;) a.sort()`
-    // over 300 numbers in bliptoaster's heap went 0.7 s past a deadline of 10 ms on this host, seconds on the box. And
+    // over 300 numbers in n8's policy heap went 0.7 s past a deadline of 10 ms on this host, seconds on the box. And
     // a node that runs plain code first lets the polls grow apart, after which each poll was thousands of the builtin's
     // calls away (a forEach or a JSON.stringify is one call and branch for the whole array). Each loop here is
     // rp.devtest.script-loop in devtest's pack registered again at a pack's declared heap (both builds, at this width:
@@ -939,7 +939,7 @@ TEST_CASE("a loop over a builtin faults within a small multiple of its deadline,
         std::vector<Loop> loops;
     };
     const std::vector<Heap> heaps = {
-        {"bliptoaster",
+        {"n8",
          24576,
          {{"sort", 300},
           {"search", 4000},
@@ -2181,7 +2181,7 @@ TEST_CASE("the pack check runs the same in the engine's DEBUG_GC build, a collec
         std::uint32_t              blocks;
     };
     const std::string build = RP_BUILD_DIR;
-    for (const Pack& p : {Pack{&rp_script_bliptoaster, build + "/packages/bliptoaster/script", 16},
+    for (const Pack& p : {Pack{&rp_script_n8, build + "/packages/n8/script", 16},
                           Pack{&rp_script_devtest, build + "/packages/devtest/script", 16},
                           Pack{&rp_script_hog, build + "/device-mode/script-packs/hog", 16},
                           Pack{&rp_script_scripttest, build + "/device-mode/script-packs/scripttest", 5}}) {

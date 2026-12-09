@@ -21,7 +21,7 @@
 // loopDeadline) runs rp.devtest.script-loop's loops over a builtin in the pack registered again at the box's pack's
 // heap, times how long each holds the block thread before its deadline faults it, and judges the worst against
 // kLoopBoundMicros, a third of the box's watchdog. Then the policy case (DeviceCheck.hpp's policyHeap) runs the box's
-// MIDI policy, the bliptoaster pack registered at the box's heap less kPolicyMarginBytes, over the blocks that fill its
+// MIDI policy, n8's script pack registered at the box's heap less kPolicyMarginBytes, over the blocks that fill its
 // heap most, so a pass says the box's pack holds them with that much to spare at the box's width.
 //
 // It reports the outcome three ways: one line on stdio (the UART, GP0 at 115200) for each check, gDeviceCheck,
@@ -71,9 +71,9 @@ static_assert(std::string_view(RP_DEVICE_CHECK_ENTRIES) == rp::device_check::kEn
               "with rp-device-check-cases from the same packages.cmake (tools/build-device-check.sh)");
 
 // The image's script pack's 32-bit source (its pack32.c), which the deadline case registers again at another heap, and
-// the bliptoaster pack's, which the policy case registers at kPolicyHeapBytes.
+// n8's, which the policy case registers at kPolicyHeapBytes.
 extern "C" const rp_mqjs_pack_source rp_script_devtest;
-extern "C" const rp_mqjs_pack_source rp_script_bliptoaster;
+extern "C" const rp_mqjs_pack_source rp_script_n8;
 
 // The stack's bounds (the SDK's linker script: the 4 KB of SCRATCH_Y, PICO_STACK_SIZE).
 extern "C" char __StackBottom[];
@@ -406,12 +406,12 @@ const char* policyStepName(rp::device_check::PolicyStep step) {
     return "?";
 }
 
-// The policy case: the bliptoaster pack registered at kPolicyHeapBytes (a registration of its own, keyed on this copy
+// The policy case: n8's script pack registered at kPolicyHeapBytes (a registration of its own, keyed on this copy
 // of its source), its policy run in the arena over the blocks that fill its heap most.
 rp_mqjs_pack_source gPolicySource;
 
 RP_NOINLINE void runPolicy() {
-    gPolicySource = rp_script_bliptoaster;
+    gPolicySource = rp_script_n8;
     gPolicySource.heap_bytes = rp::device_check::kPolicyHeapBytes;
     const rp_package* pack = rp::mqjs::package(gPolicySource);
     rp::device_check::policyHeap(pack, gArena, sizeof gArena, &gPolicy);

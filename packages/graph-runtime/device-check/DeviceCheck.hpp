@@ -315,7 +315,7 @@ void benchScript(const rp_package* const* packages, std::size_t packageCount, co
 
 // What loopDeadline runs (docs/modular-graph-phase-e4-design.md section 4, the deadline): rp.devtest.script-loop made
 // from each kLoops case's settings in a package of the image's script pack registered again at kLoopHeapBytes, the heap
-// the box's bliptoaster pack declares, so its context is the box's pack's size; its blocks run until one faults it,
+// the box's n8 pack declares, so its context is the box's pack's size; its blocks run until one faults it,
 // each time the deadline's: a loop over one builtin, whose every call is work the interpreter's polls never see into,
 // is the longest a node can hold the block thread before its deadline faults it. Each case's last block, the one the
 // deadline ended, is timed, and the node logs a line as its loop begins (rp.host.script-log/1, which the check's host
@@ -379,8 +379,8 @@ void loopDeadline(const rp_package* package, const TypeCase* cases, std::size_t 
 
 // ---- the box's policy over the worst blocks its input hands it ------------------------------------------------------
 
-// What policyHeap runs (docs/modular-graph-phase-e4-design.md sections 6 and 11.8): rp.bliptoaster.midi-policy, the
-// box's MIDI policy, in a package of the bliptoaster pack registered at the caller's heap, behind a queue of the device
+// What policyHeap runs (docs/modular-graph-phase-e4-design.md sections 6 and 11.8): rp.n8.midi-policy, the
+// box's MIDI policy, in a package of n8's script pack registered at the caller's heap, behind a queue of the device
 // MIDI input's capacity (64 messages, 4096 bytes), over the blocks that make its heap hold the most: a payload longer
 // than three bytes (a SysEx) is a Uint8Array made for its block, so the most a block makes is a full queue of SysEx,
 // 64 of 64 bytes, and before a block's payloads died with it (graph-runtime's script/MqjsHost.cpp, releasePayloads) a
@@ -390,8 +390,8 @@ void loopDeadline(const rp_package* package, const TypeCase* cases, std::size_t 
 // and a block of one SysEx of 4096, and two blocks of 64 SysEx of 64 bytes. Every message passes the policy, so every
 // one must come out. The image registers the pack at kPolicyHeapBytes, the box's figure less kPolicyMarginBytes, so a
 // pass on the box says the box's pack holds its worst blocks with that much to spare at its own width.
-inline constexpr const char*   kPolicyType = "rp.bliptoaster.midi-policy";
-inline constexpr std::uint32_t kPolicyBoxHeapBytes = 24576;  // packages/bliptoaster's heapBytes, the box's
+inline constexpr const char*   kPolicyType = "rp.n8.midi-policy";
+inline constexpr std::uint32_t kPolicyBoxHeapBytes = 24576;  // packages/n8's script heapBytes, the box's
 inline constexpr std::uint32_t kPolicyMarginBytes = 4096;
 inline constexpr std::uint32_t kPolicyHeapBytes = kPolicyBoxHeapBytes - kPolicyMarginBytes;
 inline constexpr std::uint32_t kPolicyBlocks = 1 + 63 + 2 + 2;
@@ -420,7 +420,7 @@ struct PolicyResult {
     std::size_t inUseBytes = 0;
 };
 
-// Runs the blocks (see above) in `arena` over `package` (the bliptoaster pack, registered at the heap to judge),
+// Runs the blocks (see above) in `arena` over `package` (n8's script pack, registered at the heap to judge),
 // under host(). Allocates nothing; fills `out`.
 void policyHeap(const rp_package* package, void* arena, std::size_t arenaBytes, PolicyResult* out);
 
