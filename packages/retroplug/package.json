@@ -9,7 +9,6 @@
     "typecheck": "node scripts/lib/packages.mjs && tsc --noEmit && tsc --noEmit -p ../native/test/packs/ts-fixture/tsconfig.json && node scripts/typecheck-products.mjs"
   },
   "dependencies": {
-    "@retroplug/bliptoaster": "workspace:*",
     "@retroplug/audio": "workspace:*",
     "@retroplug/core": "workspace:*",
     "@retroplug/dsp": "workspace:*",
@@ -21,8 +20,6 @@
     "@retroplug/sameboy": "workspace:*",
     "@retroplug/tracker": "workspace:*",
     "@retroplug/n8": "workspace:*",
-    "@retroplug/risa": "workspace:*",
-    "@retroplug/smsggdj": "workspace:*",
     "@retroplug/launchpad": "workspace:*",
     "@retroplug/host-io": "workspace:*",
     "@retroplug/system": "workspace:*",
@@ -31,6 +28,9 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@retroplug/bliptoaster": "workspace:*",
+    "@retroplug/risa": "workspace:*",
+    "@retroplug/smsggdj": "workspace:*",
     "@retroplug/testing": "workspace:*",
     "typescript": "^7.0.2"
   },

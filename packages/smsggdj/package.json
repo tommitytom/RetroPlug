@@ -40,7 +40,7 @@
     "ui": "ts/ui/index.ts",
     "protocol": {
       "module": "ts/protocol.ts",
-      "nodes": [{ "type": "rp.smsggdj.sync", "label": 23, "midiIn": null, "writes": ["bytes"] }],
+      "nodes": [{ "type": "rp.smsggdj.sync","midiIn": null, "writes": ["bytes"] }],
       "roles": { "sms-sync": "rp.smsggdj.sync" }
     }
   }

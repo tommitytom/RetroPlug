@@ -117,10 +117,16 @@ function(_rp_dpf_plugin name)
     # The embedded bundles must exist before the plugin compiles them.
     add_dependencies(${name} ${RP_BUNDLE_${P_LIST}_CP_TARGET} ${RP_BUNDLE_${P_LIST}_UI_TARGET})
 
+    get_property(_listUsed GLOBAL PROPERTY RP_DPF_PLUGIN_LIST_USED_${P_LIST})
+    set_property(GLOBAL PROPERTY RP_DPF_PLUGIN_LIST_USED_${P_LIST} TRUE)
     if(P_EXCLUDE_FROM_ALL)
-        # The bundle targets are custom ALL targets with no output, so they would rerun in every default build.
-        foreach(_t ${name} ${name}-dsp ${name}-ui ${_binaries} ${RP_BUNDLE_${P_LIST}_CP_TARGET}
-                   ${RP_BUNDLE_${P_LIST}_UI_TARGET})
+        # The bundle targets are custom ALL targets with no output, so they would rerun in every default build. A
+        # list another plugin already built from shares that plugin's bundles, which the default build must keep.
+        set(_bundleTargets "")
+        if(NOT _listUsed)
+            set(_bundleTargets ${RP_BUNDLE_${P_LIST}_CP_TARGET} ${RP_BUNDLE_${P_LIST}_UI_TARGET})
+        endif()
+        foreach(_t ${name} ${name}-dsp ${name}-ui ${_binaries} ${_bundleTargets})
             if(TARGET ${_t})
                 set_target_properties(${_t} PROPERTIES EXCLUDE_FROM_ALL TRUE)
             endif()
@@ -132,11 +138,11 @@ endfunction()
 _rp_dpf_plugin(retroplug LIST plugin
     TARGETS clap vst3 vst2 au jack)  # au is macOS-only (DPF gates it to APPLE; a no-op elsewhere)
 
-# retroplug-plugin-packs: the VST3 on packs-plugin (the plugin's list without bliptoaster), which gets both
-# as packs: the plugin's own proof that a pack loads in a DAW and reaches every instance
-# (`pnpm reaper:two-instances-pack`, docs/downloadable-packs-m5d-plan.md). Built by name only. Its bundles are its own,
-# its list differing from every other's.
-_rp_dpf_plugin(retroplug-plugin-packs LIST packs-plugin TARGETS vst3 EXCLUDE_FROM_ALL)
+# retroplug-plugin-packs: the VST3 on the plugin list again, which carries no cart, so every console beyond the Game
+# Boy comes as a pack: the plugin's own proof that a pack loads in a DAW and reaches every instance
+# (`pnpm reaper:two-instances-pack`, docs/downloadable-packs-m5d-plan.md). Built by name only. Its bundles are the
+# plugin's own, shared with it.
+_rp_dpf_plugin(retroplug-plugin-packs LIST plugin TARGETS vst3 EXCLUDE_FROM_ALL)
 
 # Windows only: the standalone (retroplug-jack, OUTPUT_NAME "retroplug") exports
 # symbols, so link.exe emits an import library "retroplug.lib" — the same name,

@@ -3,7 +3,7 @@
 // rows that replace what the cart holds. This file covers the host side of all three over the mock
 // backend - the codec and catalog pieces, saving the song INTO the battery, the unsaved-changes list, and
 // a reset carrying the song across the reboot. The real-core proofs are test-native/sms-working-song-save.
-import "../_cartPacks";
+import { commitCartUi } from "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { RecentStore } from "../../src/recentStore";
@@ -36,6 +36,8 @@ import { commonConfigOffsets } from "@retroplug/smsggdj/runtime/layout";
 import { composeAppStores } from "../../src/appStores";
 import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
 import type { MenuItem } from "@retroplug/ui/menu";
+
+commitCartUi(); // smsggdj's ui half, which draws its Songs menu
 
 const CART = 32 * 1024;
 const layout = resolveSmsggdjLayout("0.45")!;

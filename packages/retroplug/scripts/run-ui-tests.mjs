@@ -35,12 +35,13 @@ const TEST_DIR = join(PKG, "test-ui");
 // external, and starts with a prelude that loads the launch packs' halves and fails when one of the mode's packs did
 // not load.
 //   default  retroplug-ui-test, built from the shipped desktop list: Mesen from the pack staged beside the binary
-//            (build/bin/packs/, read as a development pack), BlipToaster linked.
-//   --packs  retroplug-ui-test-packs, built from packs-desktop (the desktop's list without bliptoaster): Mesen and
+//            (build/bin/packs/, read as a development pack); no cart is linked, so a cart test
+//            gets its cart's in-tree pack (scripts/lib/cartTests.mjs).
+//   --packs  retroplug-ui-test-packs, built from the desktop list again (no cart linked): Mesen and
 //            BlipToaster on RETROPLUG_PACK_PATH, the bundled lookup off (RETROPLUG_NO_BUNDLED_PACKS=1).
 const PACKS = process.argv.slice(2).includes("--packs");
 const MODE = PACKS
-  ? { product: "packs-desktop", target: "retroplug-ui-test-packs", hostEnv: "RETROPLUG_UI_TEST_PACKS",
+  ? { product: "desktop", target: "retroplug-ui-test-packs", hostEnv: "RETROPLUG_UI_TEST_PACKS",
       packs: ["mesen", "bliptoaster"] }
   : { product: "desktop", target: "retroplug-ui-test", hostEnv: "RETROPLUG_UI_TEST", packs: ["mesen"] };
 // RP_TEST_WITHOUT_PACK=<id>, a proof-only switch for the default mode (never CI's): the run leaves that pack out, so

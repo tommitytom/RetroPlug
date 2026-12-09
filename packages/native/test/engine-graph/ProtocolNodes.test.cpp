@@ -175,12 +175,14 @@ std::string documentJson(const std::vector<std::string>& nodes, const std::vecto
     return doc + "]}";
 }
 
-// The probe input a system input stands in for: serialIn and midi on one probe, bytes and buttons on another.
+// The probe input a system input stands in for: serialIn and midi on one probe, buttons on another. No structure the
+// rig plans wires a system's `bytes` (the carts' sync nodes did, and are packs now), so none has a stand-in here: a
+// node's `bytes` reaching a real system in an Engine is held by render-baseline's trackfix sync case and its
+// silent twin.
 std::string probeFor(std::uint32_t system, const std::string& input) {
     const std::string id = std::to_string(system);
     if (input == "serialIn") return "in-" + id + ".bytes";
     if (input == "midi") return "in-" + id + ".events";
-    if (input == "bytes") return "io-" + id + ".bytes";
     INFO(input);
     REQUIRE(input == "buttons");
     return "io-" + id + ".events";
@@ -195,7 +197,7 @@ std::pair<std::string, std::string> splitEndpoint(const std::string& endpoint) {
 
 // A structure the rig plans: one of buildGraph's role goldens, its document as buildGraph built it but for what the
 // rig stands in for. Each system node is replaced where it stood by a probe for its serialIn and midi inputs (in-<id>)
-// and one for its bytes and buttons (io-<id>). A Game Boy's serialOut is stood in for by a feed (mi-out-<id>), which
+// and one for its buttons (io-<id>). A Game Boy's serialOut is stood in for by a feed (mi-out-<id>), which
 // the rig fills with what the core captures in the block, so the wire from it into the LSDj's decoder is the plain one
 // buildGraph wires from the Game Boy, read in the same block. The feeds lead the document: a feed has no inputs, so at
 // the head it is planned before every node, and each node reading it runs where buildGraph's document places it, the
@@ -290,20 +292,9 @@ Structure standIns(const GoldenCase& c, const Document& doc) {
     return s;
 }
 
-// The shell's role goldens, and, while the carts' own file exists (RP_BUILD_GRAPH_CART_ROLE_GOLDENS_PATH, which the
-// build defines only then: build-graph-role-goldens-carts.test.ts records it), the carts' cases after them, their
-// document indices moved past the shell's.
+// The shell's role goldens.
 RoleGoldens readAllRoleGoldens() {
     RoleGoldens goldens = readRoleGoldens(RP_BUILD_GRAPH_ROLE_GOLDENS_PATH);
-#ifdef RP_BUILD_GRAPH_CART_ROLE_GOLDENS_PATH
-    RoleGoldens carts = readRoleGoldens(RP_BUILD_GRAPH_CART_ROLE_GOLDENS_PATH);
-    const std::size_t base = goldens.documents.size();
-    for (Document& d : carts.documents) goldens.documents.push_back(std::move(d));
-    for (GoldenCase& c : carts.cases) {
-        c.document += base;
-        goldens.cases.push_back(std::move(c));
-    }
-#endif
     return goldens;
 }
 
@@ -850,32 +841,6 @@ TEST_CASE("the per-role graph drives each LSDj sync mode, MI.OUT and master sync
     rig.matches({269, 0, 0, 4, 16, 0, 0x50c11f5dc636b650ULL, 0x86ef6705f6ff2691ULL});
     rig.finish();
 }
-
-#ifdef RP_BUILD_GRAPH_CART_ROLE_GOLDENS_PATH
-// The carts' case, built only while their role goldens exist (build-graph-roles-carts.json, which leaves with risa and
-// smsggdj): the only case here with a wire into a system's `bytes`, and the only node on an SMS. As it was before
-// 3c3f7b43d, its recorded values unchanged.
-TEST_CASE("the per-role graph drives risa and smsggdj host sync, and a NES's host MIDI", "[engine-graph][protocol-nodes]") {
-    ProtocolRig rig(structure("risa-and-sms"));  // NES 1 on the N8 and risa, smsggdj on SMS 2 and Game Gear 3
-    rig.block({.midi = {{12, on(0, 60)}, {500, off(0, 60)}}});
-    // A start partway into a phrase (an arm and START, flushing), clocks, a seek (a re-arm), an exact loop back to
-    // the same place, a stop, and a restart at a new tempo.
-    BlockIn play{.frames = 1024, .ppq = 3.25, .playing = true};
-    rig.run(play, 8);
-    rig.block({.ppq = 16.0, .playing = true, .midi = {{0, on(1, 50)}}});
-    rig.block({.ppq = 16.0, .playing = true});
-    rig.run({.frames = 777, .ppq = 16.0 + 1024.0 / kBeat, .playing = true}, 5);
-    rig.block({.ppq = 20.0, .playing = false});
-    BlockIn again{.ppq = 4.0, .tempo = 96.0, .playing = true};
-    for (std::uint32_t frames : {1u, 1u, 33u, 222u, 7u, 4096u}) {
-        again.frames = frames;
-        rig.block(again);
-        again.ppq += again.tempo / 60.0 * frames / kRate;
-    }
-    rig.matches({0, 3, 64, 0, 0, 0, 0x3db831405226989bULL, 0x0b2fc234860b1dfbULL});
-    rig.finish();
-}
-#endif
 
 TEST_CASE("the per-role graph runs a controller session: its surface, its launches, its LEDs", "[engine-graph][protocol-nodes]") {
     // A Launchpad driving an emulated cart in MI.MAP (whose clock and launches go to its serial port), beside a Game

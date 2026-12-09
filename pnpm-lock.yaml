@@ -374,9 +374,6 @@ importers:
       '@retroplug/audio':
         specifier: workspace:*
         version: link:../audio
-      '@retroplug/bliptoaster':
-        specifier: workspace:*
-        version: link:../bliptoaster
       '@retroplug/core':
         specifier: workspace:*
         version: link:../core
@@ -407,15 +404,9 @@ importers:
       '@retroplug/n8':
         specifier: workspace:*
         version: link:../n8
-      '@retroplug/risa':
-        specifier: workspace:*
-        version: link:../risa
       '@retroplug/sameboy':
         specifier: workspace:*
         version: link:../sameboy
-      '@retroplug/smsggdj':
-        specifier: workspace:*
-        version: link:../smsggdj
       '@retroplug/system':
         specifier: workspace:*
         version: link:../system
@@ -432,6 +423,15 @@ importers:
         specifier: ^4.4.3
         version: 4.4.3
     devDependencies:
+      '@retroplug/bliptoaster':
+        specifier: workspace:*
+        version: link:../bliptoaster
+      '@retroplug/risa':
+        specifier: workspace:*
+        version: link:../risa
+      '@retroplug/smsggdj':
+        specifier: workspace:*
+        version: link:../smsggdj
       '@retroplug/testing':
         specifier: workspace:*
         version: link:../testing

@@ -22,6 +22,32 @@ import { consoleDescriptors } from "../../src/consoles";
 import { PACKAGE_IDS } from "../../src/generated/packages";
 import { embedsRegistry, kitFormatsRegistry, trackerIntegrationsRegistry } from "../../src/contributions/app";
 import { declaredNodeTypes } from "../../src/graph/protocolNodes";
+import cartData from "../../scripts/cart-tests.json";
+import blipToasterPack from "../../../bliptoaster/pack.json";
+import smsggdjPack from "../../../smsggdj/pack.json";
+import risaPack from "../../../risa/pack.json";
+import blipToasterApp from "../../../bliptoaster/ts/app";
+import smsggdjApp from "../../../smsggdj/ts/app";
+import risaApp from "../../../risa/ts/app";
+
+/** The carts cart-tests.json names, which no product links (they are packs, and the registries hold none of them), so
+ *  the guard reads each one's own knowledge from its pack.json and its app half instead: its id, role kinds, node types
+ *  and prefix, tracker integration id and kit-format id. The shell stays held against spelling any of them. */
+const CART_PACKS: Record<string, { id: string; provides: { nodeTypes: string[]; roles: string[] } }> = {
+  bliptoaster: blipToasterPack,
+  smsggdj: smsggdjPack,
+  risa: risaPack,
+};
+const CART_APPS = { bliptoaster: blipToasterApp, smsggdj: smsggdjApp, risa: risaApp } as const;
+const CART_LIST = Object.keys(cartData.carts).sort();
+const cartApp = (id: string) => CART_APPS[id as keyof typeof CART_APPS];
+const CART_NODE_TYPES = CART_LIST.flatMap((id) => CART_PACKS[id].provides.nodeTypes);
+const CART_KNOWLEDGE = CART_LIST.flatMap((id) => [
+  id,
+  ...CART_PACKS[id].provides.roles,
+  ...(cartApp(id).trackerIntegrations ?? []).map((integration) => integration.id),
+  ...(cartApp(id).kitFormats ?? []).map((format) => format.id),
+]);
 
 /** The console registry's platform ids, ROM extensions, cores and node types: the descriptors' own, so nothing here is a
  *  second copy. */
@@ -42,7 +68,10 @@ const SHELL_NODE_TYPES = ["rp.midi.route"];
  *  guarded without an edit here. */
 const NODE_TYPES = [
   ...new Set([...consoleDescriptors().map((console) => console.nodeType), ...declaredNodeTypes()]),
-].filter((type) => !SHELL_NODE_TYPES.includes(type)).sort();
+]
+  .concat(CART_NODE_TYPES)
+  .filter((type) => !SHELL_NODE_TYPES.includes(type))
+  .sort();
 /** The shell's own node vocabulary: the nodes it builds itself (rp.core.split and -add, rp.host.midi-in/-out and
  *  audio-out) and the MIDI routing node it names as a constant, which is why those three packages' families are not
  *  guarded. A DSP chain the kit compiler assembles is the third. It is the one deliberate exception, and it is small
@@ -53,6 +82,7 @@ const SHELL_NODE_PACKAGES = ["core", "dsp", "host-io"];
  *  manifest declares that type. A few packages' nodes are named for a console instead (smsggdj's rp.smsggdj.sync); the
  *  console descriptors and the manifests' own types cover those. */
 const NODE_PREFIXES = PACKAGE_IDS.filter((id) => !SHELL_NODE_PACKAGES.includes(id))
+  .concat(CART_LIST)
   .map((id) => `rp.${id}.`)
   .sort();
 /** The packages' own ids: what a kit is compiled by, an embedded ROM is loaded by and an integration is looked up by.
@@ -62,6 +92,7 @@ const CART_IDS = [
     ...embedsRegistry.items().map((embed) => embed.id),
     ...trackerIntegrationsRegistry.items().map((integration) => integration.id),
     ...kitFormatsRegistry.items().map((format) => format.id),
+    ...CART_KNOWLEDGE,
   ]),
 ].sort();
 
@@ -70,14 +101,16 @@ const CART_IDS = [
 const SHELL_DIRS = "src,cli,ui";
 
 /** The one deliberate copy of a package's knowledge in the shell, held to being used: the v2 to v3 step's enum
- *  tables are keyed by role kind, and four of those kinds are a console's or a cart's own. The step may not read the
+ *  tables are keyed by role kind, and five of those kinds are a console's or a cart's own (the guard reads a cart's
+ * role kinds too, from its pack.json). The step may not read the
  *  registry - it freezes the v2 writer's lists so a package's rename cannot move what an old file means (decision
- *  13) - so its keys are the old file's spellings, not a lookup, and its four package keys stay. */
+ *  13) - so its keys are the old file's spellings, not a lookup, and its five package keys stay. */
 const FROZEN_MIGRATION_KEYS = [
   { file: "packages/retroplug/src/projectConfig.ts", value: "sameboy" },
   { file: "packages/retroplug/src/projectConfig.ts", value: "mesen" },
   { file: "packages/retroplug/src/projectConfig.ts", value: "mgb" },
   { file: "packages/retroplug/src/projectConfig.ts", value: "bliptoaster" },
+  { file: "packages/retroplug/src/projectConfig.ts", value: "bliptoaster-assets" },
 ];
 
 interface ByteStream {

@@ -20,12 +20,12 @@ test("cli: topLevelHelp shows the version banner + every tool's name + summary, 
 
 test("cli: the command index is the shell's six, then the packages' in product order", () => {
   // E1: only the ORDER changed. The shell's own commands come first, then each package's in `retroplug.products.dev`
-  // order (launchpad, lsdj, n8, risa, bliptoaster), which is the same order the menus' contributed entries land in.
+  // order (launchpad, lsdj, n8), which is the same order the menus' contributed entries land in. The carts' tools
+  // (risa-rom, n8-sync, bliptoaster-rom) are their packs': cli-carts.test.ts holds them.
   expect(tools().map((tool) => tool.name)).toEqual([
     "test", "run", "render", "analyze-capture", "grab-frame", "pack",
     "launchpad-probe", "lsdj-rom",
     "n8-load", "n8-bridge", "n8-play",
-    "risa-rom", "n8-sync", "bliptoaster-rom",
   ]);
 });
 
@@ -35,16 +35,6 @@ test("cli: the real registry exposes render with a summary and non-empty help", 
   expect(render!.summary.length > 0).toBeTruthy();
   expect(render!.help.includes("--split")).toBeTruthy(); // the detailed help reached the tool
   expect(topLevelHelp(tools(), "RetroPlug v0.0.0").includes(render!.summary)).toBeTruthy();
-});
-
-test("cli: the real registry exposes risa-rom with build-kit / theme / kit subcommands in its help", () => {
-  const risa = tools().find((t) => t.name === "risa-rom");
-  expect(risa !== undefined).toBeTruthy();
-  expect(risa!.summary.length > 0).toBeTruthy();
-  expect(risa!.help.includes("build-kit")).toBeTruthy();
-  expect(risa!.help.includes("import-theme")).toBeTruthy();
-  expect(risa!.help.includes("import-kit")).toBeTruthy();
-  expect(topLevelHelp(tools(), "RetroPlug v0.0.0").includes("risa-rom")).toBeTruthy(); // auto-appears in the index
 });
 
 test("cli: every tool's summary and help are the recorded ones", () => {

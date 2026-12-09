@@ -327,11 +327,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -449,11 +444,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -2032,11 +2022,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -2154,11 +2139,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -3634,11 +3614,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -3756,11 +3731,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -5214,11 +5184,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -5336,11 +5301,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -6626,11 +6586,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -6748,11 +6703,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -8230,11 +8180,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -8352,11 +8297,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -9644,11 +9584,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -9766,11 +9701,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -11139,11 +11069,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -11261,11 +11186,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -12879,11 +12799,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -13001,11 +12916,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -14917,11 +14827,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -15039,11 +14944,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -16906,11 +16806,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -17028,11 +16923,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -18664,11 +18554,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -18786,11 +18671,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -20388,11 +20268,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -20510,11 +20385,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -22218,11 +22088,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -22340,11 +22205,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -23934,11 +23794,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -24056,11 +23911,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -25703,11 +25553,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -25825,11 +25670,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -27418,11 +27258,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -27540,11 +27375,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -29129,11 +28959,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -29251,11 +29076,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -31027,11 +30847,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -31149,11 +30964,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -32980,11 +32790,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -33102,11 +32907,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -34890,11 +34690,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -35012,11 +34807,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -36549,11 +36339,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -36671,11 +36456,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -37277,11 +37057,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -37399,11 +37174,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -38076,11 +37846,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -38198,11 +37963,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -39090,11 +38850,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -39212,11 +38967,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -40889,11 +40639,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -41011,11 +40756,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -42134,11 +41874,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -42256,11 +41991,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -44120,11 +43850,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -44242,11 +43967,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -45915,11 +45635,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -46037,11 +45752,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -47410,11 +47120,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -47532,11 +47237,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -48996,11 +48696,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -49118,11 +48813,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -50510,11 +50200,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -50632,11 +50317,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",
@@ -52026,11 +51706,6 @@
         "label": "LSDj Debug Overlay: `"
        },
        {
-        "id": "bind-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: `"
-       },
-       {
         "id": "bind-sep-reset",
         "kind": "separator",
         "label": ""
@@ -52148,11 +51823,6 @@
         "id": "bind-gp-act-lsdj.debug-overlay",
         "kind": "capture",
         "label": "LSDj Debug Overlay: -"
-       },
-       {
-        "id": "bind-gp-act-risa.debug-overlay",
-        "kind": "capture",
-        "label": "risa Debug Overlay: -"
        },
        {
         "id": "bind-gp-sep-reset",

@@ -400,7 +400,10 @@ option(RETROPLUG_DEV_PACKS "Stage the packs this build makes beside its binaries
 set(_rp_first_packages node-sdk)          # first: every other package's library is built on it
 set(_rp_test_packages testing)            # no product lists it: the test binaries' shared helpers
 set(_rp_last_packages device-io devtest)  # after the list: a script pack needs graph-runtime's host
-foreach(_rp_package IN LISTS _rp_first_packages _rp_test_packages RP_DEV_PACKAGES _rp_last_packages)
+set(_rp_cart_packages bliptoaster smsggdj risa)  # in no product: built only as the packs the tests load, until part 6
+                                                  # moves each out
+foreach(_rp_package IN LISTS _rp_first_packages _rp_test_packages RP_DEV_PACKAGES _rp_last_packages
+                             _rp_cart_packages)
     retroplug_package(${_rp_package})
 endforeach()
 

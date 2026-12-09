@@ -15,8 +15,8 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FIX="$REPO/tools/fixtures"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) PSEP=";" ;; *) PSEP=":" ;; esac
 
-# --packs: the pack mode (docs/downloadable-packs-cli-plan.md). The CLI is retroplug-cli-packs, built for packs-desktop
-# (the desktop's list without bliptoaster), and the packs are installed from their archives into the
+# --packs: the pack mode (docs/downloadable-packs-cli-plan.md). The CLI is retroplug-cli-packs, built for the desktop list
+# (which links no cart, as the default CLI), and the packs are installed from their archives into the
 # scratch data root, which every command reads; a case that sets a pack path of its own adds to the installed packs
 # (packpath). A cart's leg is not installed: it puts its cart's in-tree pack on its own path (cart_path), only where
 # the CLI's product does not link the cart. RETROPLUG_CLI names another binary in either mode, which is how section
@@ -58,10 +58,9 @@ fi
 # packpath <path>: a case's own pack path (the pack mode's packs are installed, not on the path).
 packpath() { printf '%s' "${BASE_PACKS:+$BASE_PACKS${1:+$PSEP}}$1"; }
 # cart_path <id>...: the staged in-tree pack folders of the carts among the ids the CLI's product does not link
-# (packages/retroplug/scripts/lib/cartTests.mjs, the one definition of the routing), joined by the path separator: empty
-# while the product links them all.
+# (packages/retroplug/scripts/lib/cartTests.mjs, the one definition of the routing), joined by the path separator: the
+# desktop list links no cart, so every cart named gets its pack.
 CART_PRODUCT=desktop
-if [ "$PACKS_MODE" = 1 ]; then CART_PRODUCT=packs-desktop; fi
 cart_path() { node "$REPO/packages/retroplug/scripts/lib/cartTests.mjs" "$CART_PRODUCT" "$REPO/build/packs" "$@"; }
 
 if [ ! -x "$CLI" ]; then

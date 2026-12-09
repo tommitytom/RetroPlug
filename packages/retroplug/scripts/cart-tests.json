@@ -3,6 +3,7 @@
     "bliptoaster": {
       "ts": [
         "packages/retroplug/test/bliptoaster/rolesForRom.test.ts",
+        "packages/retroplug/test/cli/cli-carts.test.ts",
         "packages/retroplug/test/graph/placed-roles-bliptoaster.test.ts",
         "packages/retroplug/test/menu/asset-file-actions-carts.test.ts",
         "packages/retroplug/test/menu/bliptoaster.test.ts",
@@ -37,7 +38,6 @@
         "packages/retroplug/test/graph/protocol-nodes-carts.test.ts",
         "packages/retroplug/test/menu/recorded-trees-carts.test.ts",
         "packages/retroplug/test/script/build-pack-halves-carts.test.ts",
-        "packages/retroplug/test/script/bundle-no-zod-carts.test.ts",
         "packages/retroplug/test/system-settings/registry-carts.test.ts",
         "packages/retroplug/test/systems/store-graph-carts.test.ts",
         "packages/retroplug/test/systems/store-role-union-carts.test.ts",
@@ -79,6 +79,7 @@
     },
     "risa": {
       "ts": [
+        "packages/retroplug/test/cli/cli-carts.test.ts",
         "packages/retroplug/test/controller/sync-latency-carts.test.ts",
         "packages/retroplug/test/graph/build-graph-role-goldens-carts.test.ts",
         "packages/retroplug/test/graph/protocol-nodes-carts.test.ts",
@@ -93,7 +94,6 @@
         "packages/retroplug/test/render/risa-autodetect.test.ts",
         "packages/retroplug/test/risa/detect.test.ts",
         "packages/retroplug/test/script/build-pack-halves-carts.test.ts",
-        "packages/retroplug/test/script/bundle-no-zod-carts.test.ts",
         "packages/retroplug/test/system-settings/registry-carts.test.ts",
         "packages/retroplug/test/systems/bliptoaster-assets.test.ts",
         "packages/retroplug/test/systems/risa-assets.test.ts",

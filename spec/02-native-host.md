@@ -1859,7 +1859,7 @@ copy of from the SDK's core source (the halves tool's rule that a protocol half 
 unchanged); the SDK declares them for the half's typecheck.
 
 The pack hosts are `retroplug-host-packs` and `retroplug-ui-test-packs`, the test hosts built on
-the `packs-desktop` product (see [06](06-build-test.md#hosts--test-tiers) and
+the `desktop` product (the pack mode builds on it again, no cart linked) (see [06](06-build-test.md#hosts--test-tiers) and
 [14](14-hosts-harnesses.md#the-pack-hosts)): each runs `ensureLaunchPacks` before an Engine exists. The default
 modes' hosts (`retroplug-host`, `retroplug-ui-test`) run it too, on the shipped `desktop` list with Mesen from the pack
 staged beside them.

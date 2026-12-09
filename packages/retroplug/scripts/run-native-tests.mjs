@@ -39,13 +39,14 @@ const TEST_DIR = join(PKG, "test-native");
 // external so the test and a pack's halves share one instance of each, and starts with a prelude that loads the launch
 // packs' halves and fails, naming why, when one of the mode's packs did not load.
 //   default  retroplug-host, built from the shipped desktop list: Mesen from the pack staged beside the binary
-//            (build/bin/packs/, which the host reads as a development pack), BlipToaster linked.
-//   --packs  retroplug-host-packs, built from packs-desktop (the desktop's list without bliptoaster): Mesen and
+//            (build/bin/packs/, which the host reads as a development pack); no cart is linked, so a cart test
+//            gets its cart's in-tree pack (scripts/lib/cartTests.mjs).
+//   --packs  retroplug-host-packs, built from the desktop list again (no cart linked): Mesen and
 //            BlipToaster on RETROPLUG_PACK_PATH, the bundled lookup off (RETROPLUG_NO_BUNDLED_PACKS=1), so a
 //            packless file meets a host with neither.
 const PACKS = process.argv.slice(2).includes("--packs");
 const MODE = PACKS
-  ? { product: "packs-desktop", target: "retroplug-host-packs", hostEnv: "RETROPLUG_HOST_PACKS",
+  ? { product: "desktop", target: "retroplug-host-packs", hostEnv: "RETROPLUG_HOST_PACKS",
       packs: ["mesen", "bliptoaster"] }
   : { product: "desktop", target: "retroplug-host", hostEnv: "RETROPLUG_HOST", packs: ["mesen"] };
 // RP_TEST_WITHOUT_PACK=<id>, a proof-only switch for the default mode (never CI's): the run leaves that pack out, so

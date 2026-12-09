@@ -12,7 +12,8 @@
 #   retroplug-n8-hwtest  the bare low-level N8 device access (peek/poke/memwr/fifowr/fiford/sniff) that the
 #                        nes-hardware-lab skill documents. EXCLUDE_FROM_ALL, so it's built by name here.
 #
-#   packs/               the packs the dev build stages (Mesen), which the CLI loads from beside itself.
+#   packs/               the packs the dev build stages (Mesen) and BlipToaster's own pack, which the CLI loads from
+#                        beside itself.
 #
 # Populates <dest>/retroplug-cli/bin/. The sdk/ directory materializes itself on first run.
 # (Future: the consumer devcontainer pulls the binaries from a GitHub release instead of this local copy.)
@@ -32,8 +33,8 @@ DEST="$(cd "$DEST" && pwd)"
 BINS=(retroplug-cli retroplug-n8-hwtest)
 DEST_KIT="$DEST/retroplug-cli"
 
-echo "==> building ${BINS[*]} retroplug-dev-packs"
-node "$REPO/scripts/cmake-build.js" "${BINS[@]}" retroplug-dev-packs
+echo "==> building ${BINS[*]} retroplug-dev-packs retroplug-bliptoaster-pack"
+node "$REPO/scripts/cmake-build.js" "${BINS[@]}" retroplug-dev-packs retroplug-bliptoaster-pack
 
 mkdir -p "$DEST_KIT/bin"
 for bin in "${BINS[@]}"; do
@@ -55,6 +56,16 @@ if [ ! -d "$REPO/build/bin/packs" ]; then
 fi
 rm -rf "$DEST_KIT/bin/packs"
 cp -R "$REPO/build/bin/packs" "$DEST_KIT/bin/packs"
+# BlipToaster is a pack too, in no product list: its in-tree pack folder goes beside Mesen's, where the CLI's bundled
+# lookup finds it, and `bliptoaster-rom` is the consumer's tool as it was when the CLI linked the cart.
+BLIP_VERSION="$(node -p "require('$REPO/packages/bliptoaster/pack.json').version")"
+BLIP_PACK="$REPO/build/packs/bliptoaster/$BLIP_VERSION"
+if [ ! -d "$BLIP_PACK" ]; then
+	echo "error: $BLIP_PACK is missing after the build (retroplug-bliptoaster-pack stages it)" >&2
+	exit 1
+fi
+mkdir -p "$DEST_KIT/bin/packs/bliptoaster"
+cp -R "$BLIP_PACK" "$DEST_KIT/bin/packs/bliptoaster/$BLIP_VERSION"
 echo "==> copied the packs beside the CLI: $(ls "$DEST_KIT/bin/packs" | tr '\n' ' ')"
 
 echo "==> done. runtime deps of the copied binaries:"

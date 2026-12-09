@@ -267,11 +267,10 @@ past `renderAudio`'s 1024-frame block).
   in the order their packs first loaded them (a pack's protocol nodes, which an Engine loads at `syncPacks`, take the labels
   after the built-ins' the same way, in the table's pack order, so an Engine that refuses a pack gives its later types other
   labels than one that took it), each named by its id and keeping its label across its pack's
-  reloads, so a dev loop's reloads do not use up the table (the desktop's production bundle has eight, 16 to 23:
-  `rp.midi.route`, `rp.mgb.midi`, `rp.n8.midi-to-fifo`, `rp.lsdj.sync`, `rp.launchpad.session`,
-  `rp.lsdj.serial-out`, `rp.risa.sync` and `rp.smsggdj.sync`, the carts' two last so that their leaving the bundle
-  (part 6) leaves no gap; a product that drops a package has its own positions, so the plugin's seven are 16 to 22
-  and `rp.smsggdj.sync` is 22 there). By
+  reloads, so a dev loop's reloads do not use up the table (the desktop's production bundle has six, 16 to 21:
+  `rp.midi.route`, `rp.mgb.midi`, `rp.n8.midi-to-fifo`, `rp.lsdj.sync`, `rp.launchpad.session` and
+  `rp.lsdj.serial-out`; the carts' sync nodes are their packs' and take their labels as the packs load; a product that
+  drops a package has its own positions). By
   type
   rather than node id, as the DSP kernel's per-role spans were per kind until B3b made each role a node: a
   type's label is fixed when the bundle loads, where an id comes and goes with every document, so two systems'

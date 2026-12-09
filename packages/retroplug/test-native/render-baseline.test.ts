@@ -167,6 +167,27 @@ test("the fixture-free renders (trackfix songs, the SGB jingle) write the files 
   await holdCases("none");
 });
 
+// The silent twin of trackfix/sync/transport-120bpm, and the engine-level holder of a protocol node's `bytes` wire:
+// that case loads no song, so the sound it renders can only be its sync node's bytes reaching the core, and the
+// same render with the transport stopped must be silent (the node sends nothing then). Together they prove delivery,
+// not only sound. The protocol rig (ProtocolNodes.test.cpp) once held it with the carts' sync case, which left with
+// the carts. Fixture-free, so CI runs it; it writes no golden entry.
+test("trackfix's sync render with the transport stopped is silent: the node's bytes are its only sound", async () => {
+  const missing = missingFixture(be, "none");
+  if (missing) skip(`render-baseline: ${missing}`);
+  const c = caseNamed("trackfix/sync/transport-120bpm");
+  const [running, stopped] = await Promise.all([
+    renderCase(be, c, SCRATCH, "twin-on"),
+    renderCase(be, c, SCRATCH, "twin-off", { transport: false }),
+  ]);
+  expect(running.result.status, running.result.message).toBe("done");
+  expect(running.files.some((f) => f.sounds), "the running transport sounds").toBe(true);
+  expect(stopped.result.status, stopped.result.message).toBe("done");
+  expect(stopped.files.length, "the stopped render writes its file").toBe(1);
+  expect(stopped.files[0].size, "...of the same length").toBe(running.files[0].size);
+  expect(stopped.files[0].sounds, "...every sample of which is zero").toBe(false);
+});
+
 // What the two checks below prove about a recording: a run in which either failed would bake the misalignment into the
 // golden it writes, so the recording writes only when both held (as kit-baseline's sourcesProven).
 let lsdjEndsProven = false;

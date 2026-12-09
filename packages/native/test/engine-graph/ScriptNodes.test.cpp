@@ -2558,11 +2558,10 @@ TEST_CASE("the embedded script bundle loads, and registers the production script
     REQUIRE(host.load({&bundle, 1}, &error));
     CHECK(error.empty());
     // In the bundle's order: the MIDI routing, each role's protocol node, the controller session and LSDj's serial-out
-    // decoder, then the carts' sync nodes last, which buildGraph places (ProtocolNodes.test.cpp holds them to what the
-    // DSP kernel they replaced was recorded sending, the decoder by design aside).
+    // decoder, which buildGraph places (ProtocolNodes.test.cpp holds them to what the DSP kernel they replaced was
+    // recorded sending, the decoder by design aside). The carts' sync nodes are their packs'.
     const std::vector<std::string> ids{"rp.midi.route", "rp.mgb.midi", "rp.n8.midi-to-fifo", "rp.lsdj.sync",
-                                       "rp.launchpad.session", "rp.lsdj.serial-out", "rp.risa.sync",
-                                       "rp.smsggdj.sync"};
+                                       "rp.launchpad.session", "rp.lsdj.serial-out"};
     REQUIRE(host.package()->node_type_count == ids.size());
     for (std::size_t i = 0; i < ids.size(); ++i) CHECK(std::string(host.package()->node_types[i]->id) == ids[i]);
     CHECK(host.package()->abi_version == RP_ABI_VERSION);
@@ -2843,20 +2842,19 @@ TEST_CASE("a type past the trace's name table is traced under the shared script-
     rig.scripts.traceReset(false);
 }
 
-TEST_CASE("the embedded bundle's types are labelled 16 to 23 in the order spec/08 quotes, the carts last",
+TEST_CASE("the embedded bundle's types are labelled 16 to 21 in the order spec/08 quotes",
           "[script][profile][trace]") {
-    // 16 to 21 the shell's own (LSDj's serial-out decoder registered after the B3b design's), and 22 and 23 the carts'
-    // sync nodes, which part 6 moves out of the bundle, so their departure leaves no gap.
+    // The shell's own (LSDj's serial-out decoder registered after the B3b design's); the carts' sync nodes are
+    // their packs', which take their labels as they load.
     ScriptHost host;
     const ScriptHost::Chunk bundle = ScriptHost::embeddedBundle();
     REQUIRE(host.load({&bundle, 1}));
     const auto names = host.traceNames();
     const std::vector<std::string> ids{"rp.midi.route", "rp.mgb.midi", "rp.n8.midi-to-fifo", "rp.lsdj.sync",
-                                       "rp.launchpad.session", "rp.lsdj.serial-out", "rp.risa.sync",
-                                       "rp.smsggdj.sync"};
+                                       "rp.launchpad.session", "rp.lsdj.serial-out"};
     REQUIRE(names.size() >= rp::host::DSP_SPAN_TYPE_BASE + ids.size());
     for (std::size_t i = 0; i < ids.size(); ++i) CHECK(names[rp::host::DSP_SPAN_TYPE_BASE + i] == ids[i]);
-    CHECK(names[23] == "rp.smsggdj.sync");
+    CHECK(names[21] == "rp.lsdj.serial-out");
 }
 
 TEST_CASE("an Engine's apu-render spans its plan's whole run, each script node's process span inside it wherever it runs",

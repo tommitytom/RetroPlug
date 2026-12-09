@@ -62,7 +62,7 @@
     "views": "ts/ui/views.ts",
     "protocol": {
       "module": "ts/protocol.ts",
-      "nodes": [{ "type": "rp.risa.sync", "label": 22, "midiIn": null, "writes": ["bytes"] }],
+      "nodes": [{ "type": "rp.risa.sync","midiIn": null, "writes": ["bytes"] }],
       "roles": { "risa-sync": "rp.risa.sync" }
     },
     "cli": "ts/cli/index.ts"
