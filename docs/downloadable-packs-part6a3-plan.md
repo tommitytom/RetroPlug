@@ -983,7 +983,7 @@ for tier in native ui; do
 		// The lists hold repo paths, the runner prints slugs: a path under test-<tier>/ (test-native/, test-ui/) is its slug.
 		const slug = (p) => p.replace(/^.*\/test-(native|ui)\//, "").replace(/\.test\.tsx?$/, "");
 		const carts = new Set(Object.values(json.carts).flatMap((c) => c[tier] ?? []).map(slug));
-		// nes-bench is Mesen's own bench (a mention, not a cart test): it stays here until the SDK has a profiling CLI.
+		// nes-bench is a bench of the Mesen core itself (a mention, not a cart test): it stays here until the SDK has a profiling CLI.
 		const allowed = new Set(["nes-bench"]);
 		const extra = failed.filter((s) => !carts.has(s) && !allowed.has(s));
 		console.log(extra.length ? "NOT CART: " + extra.join(", ") : "only cart files failed: " + failed.length);
@@ -1025,6 +1025,10 @@ so the lists and the routing change in one commit (B2). Mesen's goldens move wit
 and the controller's `packages/mesen` bump to the re-recorded Mesen branch (B6) are pushed together, by the cross-repo
 rule (`packages/mesen/AGENTS.md`, "A RetroPlug change that moves a golden here"): the commits between are red only on
 the local `mesen-downstream`, and no push carries them alone.
+
+**Carried from 6a-3a's review.** The action cycler's arrows lining up across two asset lists is a property of the shell's
+`Menu.tsx`, held today only by `menu-action-cycler-bliptoaster` (the restored Fonts leg). Before BlipToaster leaves,
+trackfix gains a second asset kind and a shell test holds the two-list alignment on it, so the property outlives the cart.
 
 **Tasks:**
 - B0 (controller): rules for the Mesen repo (branch `api-5` from `origin/main`) and the index repo (branch
