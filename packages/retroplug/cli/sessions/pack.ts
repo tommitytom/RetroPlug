@@ -30,6 +30,7 @@ declare function setTimeout(fn: () => void, ms: number): unknown; // txiki's tim
 
 declare const tjs: {
   readonly env: Record<string, string | undefined>;
+  readonly cwd: string;
   readonly exePath: string;
   exit(code: number): void;
   stat(path: string): Promise<{ isDirectory: boolean; isFile: boolean }>;
@@ -54,7 +55,7 @@ export type PackArgs =
   | { readonly verb: "list"; readonly json: boolean }
   | { readonly verb: "roms"; readonly id?: string }
   | { readonly verb: "remove"; readonly id: string }
-  | { readonly verb: "new"; readonly id: string; readonly dir: string };
+  | { readonly verb: "new"; readonly id: string; readonly dir?: string };
 
 const USAGE =
   "pack: expected install <file.rppack|id[@version]>, for-rom <file>, search [text], update [id], list [--json], " +
@@ -74,7 +75,7 @@ export function parsePackArgs(args: readonly string[]): PackArgs {
     if (!ID_PATTERN.test(id)) {
       throw new Error(`pack new: the id ${id} must be 2 to 31 characters of a-z, 0-9 and -, starting with a letter`);
     }
-    return { verb, id, dir: rest[1] ?? `./${id}` };
+    return rest[1] === undefined ? { verb, id } : { verb, id, dir: rest[1] };
   }
   if (verb === "install") {
     let yes = false;
@@ -222,13 +223,80 @@ const exists = async (path: string): Promise<boolean> => {
   }
 };
 
-/** A folder the scaffold writes into: absent, or empty. */
-async function requireEmpty(dir: string): Promise<void> {
+const isRoot = (dir: string): boolean => dir === "/" || /^[A-Za-z]:\/$/.test(dir);
+
+/** A path with forward slashes, no trailing slash (but a root keeps its own), and `.` and `..` folded away; a
+ *  relative `path` is taken against `cwd`. */
+function absolutePath(path: string, cwd: string): string {
+  const slashed = path.replace(/\\/g, "/");
+  const drive = /^[A-Za-z]:/.test(slashed);
+  const joined = slashed.startsWith("/") || drive ? slashed : `${cwd.replace(/\\/g, "/")}/${slashed}`;
+  const prefix = /^[A-Za-z]:/.test(joined) ? joined.slice(0, 2) : "";
+  const parts: string[] = [];
+  for (const part of joined.slice(prefix.length).split("/")) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") parts.pop();
+    else parts.push(part);
+  }
+  return `${prefix}/${parts.join("/")}`;
+}
+
+const parentOf = (dir: string): string => {
+  if (isRoot(dir)) return dir;
+  const cut = dir.lastIndexOf("/");
+  if (cut <= 0) return "/";
+  return /^[A-Za-z]:$/.test(dir.slice(0, cut)) ? `${dir.slice(0, cut)}/` : dir.slice(0, cut);
+};
+
+/** The nearest folder at or above `from` holding a `.git` entry, a folder or a file (a worktree's or a submodule's),
+ *  or undefined; the user's home (`home`, $HOME or %USERPROFILE%) is never taken as a root, so a dotfiles repo in
+ *  the home does not capture every scaffold below it. `exists` is the caller's check, so the walk is testable. */
+export async function enclosingRepo(
+  from: string,
+  home: string,
+  exists: (path: string) => Promise<boolean>,
+): Promise<string | undefined> {
+  const homeDir = home === "" ? undefined : absolutePath(home, "/");
+  let dir = absolutePath(from, "/");
+  for (;;) {
+    if (dir !== homeDir && (await exists(`${isRoot(dir) ? dir.slice(0, -1) : dir}/.git`))) return dir;
+    const parent = parentOf(dir);
+    if (parent === dir) return undefined;
+    dir = parent;
+  }
+}
+
+/** Where `pack new` writes and in which layout: no dir inside a work tree is <root>/retroplug, outside one ./<id>; a
+ *  target below a work tree's root takes the in-repo layout; a target that is the root itself (`pack new <id> .` in a
+ *  fresh clone) takes the whole template, as a dedicated pack repo. */
+export async function newPackTarget(
+  id: string,
+  dir: string | undefined,
+  cwd: string,
+  home: string,
+  exists: (path: string) => Promise<boolean>,
+): Promise<{ dir: string; inRepo: boolean; repoRoot: boolean }> {
+  if (dir === undefined) {
+    const root = await enclosingRepo(cwd, home, exists);
+    if (root !== undefined) return { dir: `${root.replace(/\/$/, "")}/retroplug`, inRepo: true, repoRoot: false };
+    return { dir: absolutePath(`./${id}`, cwd), inRepo: false, repoRoot: false };
+  }
+  const target = absolutePath(dir, cwd);
+  const root = await enclosingRepo(target, home, exists);
+  if (root === undefined) return { dir: target, inRepo: false, repoRoot: false };
+  const atRoot = root === target;
+  return { dir: target, inRepo: !atRoot, repoRoot: atRoot };
+}
+
+/** A folder the scaffold writes into: absent, or empty. At a work tree's root (`repoRoot`) a lone `.git` entry is
+ *  not content. */
+async function requireEmpty(dir: string, repoRoot: boolean): Promise<void> {
   if (!(await exists(dir))) return;
   if (!(await tjs.stat(dir)).isDirectory) throw new Error(`pack new: ${dir} exists and is not a folder`);
   const entries = await tjs.readDir(dir);
   let any = false;
-  for await (const _entry of entries) {
+  for await (const entry of entries) {
+    if (repoRoot && entry.name === ".git") continue;
     any = true;
     break;
   }
@@ -259,7 +327,7 @@ function rewritten(bytes: Uint8Array, id: string): Uint8Array | string {
   return text.includes("__ID") ? fillPlaceholders(text, id) : bytes;
 }
 
-async function copyTemplate(from: string, to: string, id: string): Promise<string[]> {
+async function copyTemplate(from: string, to: string, id: string, skipGithub = false): Promise<string[]> {
   const scripts: string[] = [];
   await tjs.makeDir(to, { recursive: true });
   const entries = await tjs.readDir(from);
@@ -267,6 +335,7 @@ async function copyTemplate(from: string, to: string, id: string): Promise<strin
   for await (const e of entries) names.push({ name: e.name, isDirectory: e.isDirectory });
   names.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const e of names) {
+    if (skipGithub && e.isDirectory && e.name === ".github") continue;
     const target = `${to}/${fillPlaceholders(e.name, id)}`;
     if (e.isDirectory) {
       for (const s of await copyTemplate(`${from}/${e.name}`, target, id)) scripts.push(s);
@@ -299,13 +368,16 @@ async function sdkInfo(): Promise<{ commit: string; dirty: boolean } | undefined
 }
 
 /** `pack new`: scaffold a pack repo from the template into `dir`. Returns the lines to print. */
-async function scaffold(id: string, dir: string): Promise<string[]> {
-  await requireEmpty(dir);
+async function scaffold(id: string, given: string | undefined): Promise<string[]> {
+  const home = tjs.env.HOME ?? tjs.env.USERPROFILE ?? "";
+  const target = await newPackTarget(id, given, tjs.cwd, home, exists);
+  const dir = target.dir;
+  await requireEmpty(dir, target.repoRoot);
   const from = await templateDir();
   const sdk = await sdkInfo();
   const created = !(await exists(dir));
   try {
-    const scripts = await copyTemplate(from, dir, id);
+    const scripts = await copyTemplate(from, dir, id, target.inRepo);
     for (const s of scripts) await tjs.chmod(s, 0o755);
   } catch (err) {
     if (created) await tjs.remove(dir, { recursive: true }).catch(() => undefined);
@@ -318,6 +390,15 @@ async function scaffold(id: string, dir: string): Promise<string[]> {
     if (sdk.dirty) out.push(`warning: this SDK was built from a dirty tree; sdk.json pins ${sdk.commit}, without it`);
   } else {
     out.push("no sdk.json: this CLI is not from an SDK, so tools/fetch-sdk.sh then needs RETROPLUG_SDK_ARCHIVE");
+  }
+  if (target.inRepo) {
+    const root = (await enclosingRepo(dir, home, exists)) ?? "";
+    const rel = dir.slice(root.replace(/\/$/, "").length + 1);
+    out.push(
+      "the template's CI workflow is not written inside another repo (GitHub reads only the root's .github): add a",
+      `job with working-directory: ${rel} that runs tools/fetch-sdk.sh and tools/ci.sh, as ` +
+        "<template>/.github/workflows/ci.yml does",
+    );
   }
   out.push("", "next:", `  cd ${dir}`, "  tools/fetch-sdk.sh .retroplug-sdk", "  tools/ci.sh .retroplug-sdk build-ci");
   return out;
@@ -352,9 +433,12 @@ const HELP = [
   "           folder. Load..., Add Instance and Replace Instance's From Installed Packs copies one into the",
   "           user's roms folder and opens the copy",
   "  remove   remove an installed pack at the next launch",
-  "  new      scaffold a pack repo from the SDK's template into <dir> (default ./<id>), which must be absent or",
-  "           empty. <id> is a-z, 0-9 and -, 2 to 31 characters, starting with a letter. The template is",
-  "           RP_TEMPLATE_DIR when set, else the SDK's templates/pack beside bin/.",
+  "  new      scaffold a pack repo from the SDK's template into <dir> (default ./<id>, or retroplug/ at the root",
+  "           of the git work tree it runs in; pack new <id> . in an empty clone makes a dedicated pack repo),",
+  "           which must be absent or empty. A target inside a work tree gets the template without its",
+  "           .github/ (GitHub reads only the root's), and the output says what job to add. <id> is a-z, 0-9",
+  "           and -, 2 to 31 characters, starting with a letter. The template is RP_TEMPLATE_DIR when set,",
+  "           else the SDK's templates/pack beside bin/.",
   "",
   "  The packs folder is RETROPLUG_PACKS_DIR when set. --pack <dir> before the command loads a development",
   "  pack folder for this run.",

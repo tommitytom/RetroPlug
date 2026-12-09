@@ -1462,6 +1462,23 @@ contains "pack new: ...naming the id" "$NEWD/badid.err" "the id Bad_Id"
 RP_TEMPLATE_DIR="$NEWD/nowhere" "$CLI" pack new my-pack "$NEWD/none" >/dev/null 2>"$NEWD/notpl.err"
 check "pack new: a missing template exits 1" 1 $?
 contains "pack new: ...saying to use the SDK's CLI" "$NEWD/notpl.err" "use the CLI of a RetroPlug SDK"
+# Inside another repo (a .git above the working directory) the scaffold goes to <root>/retroplug, without .github/; in
+# an empty clone, `pack new <id> .` takes the whole template.
+mkdir -p "$NEWD/repo/.git" "$NEWD/repo/sub"
+(cd "$NEWD/repo/sub" && env -u RP_TEMPLATE_DIR "$CLI" pack new my-pack >"$NEWD/inrepo.out" 2>"$NEWD/inrepo.err")
+check "pack new: inside a repo exits 0" 0 $?
+[ -f "$NEWD/repo/retroplug/pack.json" ] && echo "ok   - pack new: ...into <root>/retroplug" ||
+	{ echo "FAIL - pack new: no $NEWD/repo/retroplug/pack.json"; fails=$((fails + 1)); }
+[ ! -e "$NEWD/repo/retroplug/.github" ] && echo "ok   - pack new: ...without .github" ||
+	{ echo "FAIL - pack new: $NEWD/repo/retroplug/.github was written"; fails=$((fails + 1)); }
+[ -z "$(ls -A "$NEWD/repo/sub")" ] && echo "ok   - pack new: ...and the working directory is untouched" ||
+	{ echo "FAIL - pack new: $NEWD/repo/sub is not empty"; fails=$((fails + 1)); }
+contains "pack new: ...saying what CI job to add" "$NEWD/inrepo.out" "working-directory: retroplug"
+mkdir -p "$NEWD/clone/.git"
+(cd "$NEWD/clone" && env -u RP_TEMPLATE_DIR "$CLI" pack new my-pack . >/dev/null 2>"$NEWD/clone.err")
+check "pack new: . in an empty clone exits 0" 0 $?
+[ -f "$NEWD/clone/.github/workflows/ci.yml" ] && echo "ok   - pack new: ...the whole template, .github included" ||
+	{ echo "FAIL - pack new: no $NEWD/clone/.github/workflows/ci.yml"; fails=$((fails + 1)); }
 # A template file that cannot be read: the scaffold fails naming it and leaves no target folder (root reads anyway).
 if [ "$(id -u)" != 0 ]; then
 	cp -R "$REPO/build/templates/pack" "$NEWD/badtpl"

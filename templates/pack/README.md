@@ -15,6 +15,10 @@ installs; nothing of RetroPlug's source tree is needed.
 - `ts/ui/index.ts`: the two System-menu rows.
 - `test/cli/ring.test.ts`: a `retroplug-cli` test by audio: wet differs from dry, disabled equals dry.
 
+A pack in another project's repo lives in `retroplug/` (`retroplug-cli pack new <id>` run inside the repo scaffolds
+there, without `.github/`; its CI job runs with `working-directory: retroplug`), and a dedicated pack repo keeps it at
+its root (`retroplug-cli pack new <id> .` in an empty clone).
+
 ## Build and test
 
 You need CMake 3.27+, Ninja, a C++20 compiler (the MSVC environment on Windows), Node 22 and `gh` signed in.

@@ -2,11 +2,13 @@
 // listing table. The commands' runs against a real data root are tools/run-cli-ts-tests.sh's section 10.
 import { test, expect } from "@retroplug/testing";
 import {
+  enclosingRepo,
   fillPlaceholders,
   formatListing,
   formatSearch,
   installLines,
   installTarget,
+  newPackTarget,
   parsePackArgs,
   romLines,
 } from "../../cli/sessions/pack";
@@ -45,7 +47,7 @@ test("the verbs and their arguments", () => {
 });
 
 test("pack new: the id, the folder and the placeholders", () => {
-  expect(parsePackArgs(["new", "my-pack"])).toEqual({ verb: "new", id: "my-pack", dir: "./my-pack" });
+  expect(parsePackArgs(["new", "my-pack"])).toEqual({ verb: "new", id: "my-pack" });
   expect(parsePackArgs(["new", "ab", "out/here"])).toEqual({ verb: "new", id: "ab", dir: "out/here" });
   expect(() => parsePackArgs(["new"])).toThrow("pack new: expected <id> [dir]");
   expect(() => parsePackArgs(["new", "a", "b", "c"])).toThrow("pack new: expected <id> [dir]");
@@ -54,6 +56,52 @@ test("pack new: the id, the folder and the placeholders", () => {
   }
   expect(parsePackArgs(["new", "a".repeat(31)]).verb).toBe("new");
   expect(fillPlaceholders("rp___ID_C___package __ID__ __ID_C__", "my-pack")).toBe("rp_my_pack_package my-pack my_pack");
+});
+
+/** A fake filesystem for the layout: `has` is the set of paths that exist. */
+const fakeFs = (...has: string[]) => async (path: string): Promise<boolean> => has.includes(path);
+
+test("enclosingRepo: the nearest .git at or above, a file counting, the home never a root", async () => {
+  expect(await enclosingRepo("/w/repo", "/home/u", fakeFs("/w/repo/.git"))).toBe("/w/repo");
+  expect(await enclosingRepo("/w/repo/a/b", "/home/u", fakeFs("/w/repo/.git", "/w/.git"))).toBe("/w/repo");
+  expect(await enclosingRepo("/w/wt/sub", "/home/u", fakeFs("/w/wt/.git"))).toBe("/w/wt"); // a worktree's .git file
+  expect(await enclosingRepo("/w/plain/a", "/home/u", fakeFs())).toBe(undefined);
+  expect(await enclosingRepo("/home/u/proj", "/home/u", fakeFs("/home/u/.git"))).toBe(undefined);
+  expect(await enclosingRepo("/home/u", "/home/u/", fakeFs("/home/u/.git"))).toBe(undefined);
+  expect(await enclosingRepo("/", "/home/u", fakeFs("/.git"))).toBe("/");
+  expect(await enclosingRepo("C:\\w\\r\\x", "C:\\Users\\u", fakeFs("C:/w/r/.git"))).toBe("C:/w/r");
+});
+
+test("newPackTarget: where pack new writes, and in which layout", async () => {
+  const repo = fakeFs("/w/repo/.git");
+  const target = (dir: string | undefined, cwd: string, home: string, fs = repo) =>
+    newPackTarget("my-pack", dir, cwd, home, fs);
+  expect(await target(undefined, "/w/repo/sub", "/home/u")).toEqual({
+    dir: "/w/repo/retroplug",
+    inRepo: true,
+    repoRoot: false,
+  });
+  expect(await target(undefined, "/w/other", "/home/u")).toEqual({
+    dir: "/w/other/my-pack",
+    inRepo: false,
+    repoRoot: false,
+  });
+  expect(await target(undefined, "/home/u/proj", "/home/u", fakeFs("/home/u/.git"))).toEqual({
+    dir: "/home/u/proj/my-pack",
+    inRepo: false,
+    repoRoot: false,
+  });
+  expect(await target("../x/out", "/w/repo/sub", "/home/u")).toEqual({
+    dir: "/w/repo/x/out",
+    inRepo: true,
+    repoRoot: false,
+  });
+  expect(await target(".", "/w/repo", "/home/u")).toEqual({ dir: "/w/repo", inRepo: false, repoRoot: true });
+  expect(await target("/elsewhere/out", "/w/repo", "/home/u")).toEqual({
+    dir: "/elsewhere/out",
+    inRepo: false,
+    repoRoot: false,
+  });
 });
 
 test("an install's lines: loaded now, or waiting for the next launch", () => {
