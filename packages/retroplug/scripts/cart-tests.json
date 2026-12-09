@@ -90,6 +90,7 @@
         "packages/retroplug/test-native/risa-230-layout.test.ts",
         "packages/retroplug/test-native/risa-kit.test.ts",
         "packages/retroplug/test-native/risa-load.test.ts",
+        "packages/retroplug/test-native/risa-render-baseline.test.ts",
         "packages/retroplug/test-native/risa-render-hff.test.ts",
         "packages/retroplug/test-native/risa-render-region.test.ts",
         "packages/retroplug/test-native/risa-render.test.ts",
@@ -104,6 +105,7 @@
       "cli": [],
       "helpers": [
         "packages/retroplug/test-native/author-risa-rplg.ts",
+        "packages/retroplug/test-native/risa-render-cases.ts",
         "packages/retroplug/test-native/risa-render-lib.ts",
         "packages/retroplug/test-native/risaSyncSong.ts",
         "packages/retroplug/test/systems/cartFixtures.ts"
@@ -114,8 +116,6 @@
     "ts": [],
     "native": [
       "packages/retroplug/test-native/project-role-union.test.ts",
-      "packages/retroplug/test-native/render-baseline.test.ts",
-      "packages/retroplug/test-native/render-chunks.test.ts",
       "packages/retroplug/test-native/tracker-working-dirty.test.ts"
     ],
     "ui": [
@@ -127,8 +127,7 @@
       "tools/fixtures/ts-harness-console/tests/console.test.ts"
     ],
     "helpers": [
-      "packages/retroplug/test-native/parity/scenes.ts",
-      "packages/retroplug/test-native/render-cases.ts"
+      "packages/retroplug/test-native/parity/scenes.ts"
     ]
   },
   "mentions": [

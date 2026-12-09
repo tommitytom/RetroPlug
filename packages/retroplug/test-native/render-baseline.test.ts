@@ -13,9 +13,10 @@
 // song never plays), which a recording checks as well.
 //
 // The cores power on in a fixed state (the runner sets RETROPLUG_DETERMINISTIC for this file, which reaches the
-// engine job's own Engine: the variable is the process's), so two renders of one case agree. The smsggdj and SGB
-// cases need no fixture and run on CI; the LSDj and risa cases need the fixture tree (RETROPLUG_RESOURCES_DIR) and
-// SKIP without it, so this baseline is held whole only on a run with the fixtures and RP_FAIL_ON_SKIP=1.
+// engine job's own Engine: the variable is the process's), so two renders of one case agree. The trackfix and SGB
+// cases need no fixture and run on CI; the LSDj cases need the fixture tree (RETROPLUG_RESOURCES_DIR) and SKIP without
+// it, so this baseline is held whole only on a run with the fixtures and RP_FAIL_ON_SKIP=1. risa's cases are
+// risa-render-baseline.test.ts's, a cart file with a golden of its own.
 //
 // RP_RENDER_GOLDEN_UPDATE=1 re-records the golden, refused anywhere but the target, for any case whose two renders
 // disagree, and for a run missing any case (fixtures absent): its last case writes the file, through a sibling temp
@@ -161,7 +162,7 @@ test("the matrix is the golden's: its names are the golden's keys", () => {
   expect(CASES.map((c) => c.name).sort()).toEqual(Object.keys(golden.cases).sort());
 });
 
-test("the fixture-free renders (smsggdj songs, the SGB jingle) write the files the golden records", async () => {
+test("the fixture-free renders (trackfix songs, the SGB jingle) write the files the golden records", async () => {
   await holdCases("none");
 });
 
@@ -232,10 +233,6 @@ test("an LSDj split render's stems line up with its mix: their sum matches it at
   expect(at + 8192 + 1024 < m.length, "the mix sounds early enough to compare").toBe(true);
   expect(bestLag(m, sum, at, 8192, 1024), "the summed stems' lag against the mix").toBe(0);
   stemsAligned = true;
-});
-
-test("risa renders to the files the golden records", async () => {
-  await holdCases("risa");
 });
 
 if (UPDATE)

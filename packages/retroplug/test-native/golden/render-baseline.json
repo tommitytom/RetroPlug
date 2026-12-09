@@ -31,64 +31,38 @@
         { "file": "", "hash": "c24700eaccee81f6", "size": 882044 }
       ]
     },
-    "risa/blumarbl/fixed-3s/channels": {
-      "ms": 3000,
-      "files": [
-        { "file": "_square1", "hash": "6889b817fb4b0293", "size": 264644 },
-        { "file": "_square2", "hash": "1495186248745402", "size": 264644 },
-        { "file": "_triangle", "hash": "6889b817fb4b0293", "size": 264644 },
-        { "file": "_noise", "hash": "7137025070f57c16", "size": 264644 },
-        { "file": "_dmc", "hash": "6889b817fb4b0293", "size": 264644 }
-      ]
-    },
-    "risa/blumarbl/fixed-3s/pins": {
-      "ms": 3000,
-      "files": [
-        { "file": "_pulse", "hash": "e63a67eb0bcb53ff", "size": 264644 },
-        { "file": "_tnd", "hash": "62382a9f18d719cc", "size": 264644 },
-        { "file": "_expansion", "hash": "2137fd9ca19c14f5", "size": 264644 }
-      ]
-    },
-    "risa/ecoli/hff/mix": {
-      "ms": 59000,
-      "files": [
-        { "file": "", "hash": "54393a15fcb680bb", "size": 5203844 }
-      ]
-    },
-    "risa/ecoli/hff/region-ntsc/mix": {
-      "ms": 49800,
-      "files": [
-        { "file": "", "hash": "63124a2bc55afbcb", "size": 4392404 }
-      ]
-    },
     "sameboy/mgb-sgb/no-start/mix": {
       "ms": 4000,
       "files": [
         { "file": "", "hash": "ab268313917fac4e", "size": 705644 }
       ]
     },
-    "smsggdj/gg/index-1/mix": {
-      "ms": 3000,
-      "files": [
-        { "file": "", "hash": "0404a43ce8216dfe", "size": 529244 }
-      ]
-    },
-    "smsggdj/sms/index-0/mix": {
+    "trackfix/index-0/mix": {
       "ms": 4000,
       "files": [
-        { "file": "", "hash": "c309fbacf1c2803a", "size": 705644 }
+        { "file": "", "hash": "383a3e50ae246fc2", "size": 705644 }
       ]
     },
-    "smsggdj/sms/name-chord/mix-48000": {
+    "trackfix/index-1/channels": {
       "ms": 3000,
       "files": [
-        { "file": "", "hash": "e418e50d3668e64a", "size": 576044 }
+        { "file": "_a", "hash": "4b234ece5b3fb1ea", "size": 529244 },
+        { "file": "_b", "hash": "5106d28144a6c22e", "size": 529244 },
+        { "file": "_c", "hash": "3cec55805736f1de", "size": 529244 },
+        { "file": "_d", "hash": "8f478d81636ebe41", "size": 529244 },
+        { "file": "_e", "hash": "5c95b4aa58157ef1", "size": 529244 }
       ]
     },
-    "smsggdj/sms/sync-in24/transport-120bpm": {
+    "trackfix/name-ping/mix-48000": {
+      "ms": 3000,
+      "files": [
+        { "file": "", "hash": "f2576ae0a9c5f5b6", "size": 576044 }
+      ]
+    },
+    "trackfix/sync/transport-120bpm": {
       "ms": 4000,
       "files": [
-        { "file": "", "hash": "751568bed2d8e02e", "size": 705644 }
+        { "file": "", "hash": "9a5dcebf28989a9a", "size": 705644 }
       ]
     }
   }

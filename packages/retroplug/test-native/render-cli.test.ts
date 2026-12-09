@@ -15,7 +15,7 @@ import { caseNamed, missingFixture, writeScratch } from "./render-cases";
 import { fnv1a64Hex } from "./kit/sources";
 
 declare const __RENDER_GOLDEN__: string;
-declare const __REPO_RESOURCES_DIR__: string;
+declare const __TRACKFIX_RENDER_SAV__: string;
 
 interface Golden {
   cases: Record<string, { ms: number; files: { file: string; hash: string; size: number }[] }>;
@@ -83,15 +83,15 @@ async function holdThroughTool(
   return { lines, rom: spec.rom as string, out: split ? base : `${base}.wav` };
 }
 
-test("a smsggdj song rendered by the tool is the baseline's file", async () => {
+test("a trackfix song rendered by the tool is the baseline's file", async () => {
   const { lines, rom, out } = await holdThroughTool(
-    "smsggdj/sms/index-0/mix",
+    "trackfix/index-0/mix",
     ["--song-index", "0", "--duration", "4s"],
     [""],
   );
   // The library's own lines, in order, on the stream it logs them to.
   expect(lines).toEqual([
-    'song "METRO" (slot 0) \u2192 work RAM',
+    'song "PING" (slot 0) \u2192 work RAM',
     `rendering ${rom} \u2192 ${out} (4000ms)\u2026`,
     out,
     `rendered ${rom} \u2192 ${out} (@44100Hz)`,
@@ -153,10 +153,12 @@ test("a cancelled render ends cancelled and leaves no WAV behind (its header wou
   expect(left, "the partial WAV was removed").toEqual([]);
 });
 
-test("tools/fixtures/render-smsggdj.sav, which test:cli-ts renders, is the baseline's smsggdj cases' battery", () => {
-  const committed = be.readFile(`${__REPO_RESOURCES_DIR__}/../tools/fixtures/render-smsggdj.sav`);
-  const authored = be.readFile(`${SCRATCH}-smsggdj.sav`);
-  expect(committed !== null && authored !== null).toBe(true);
-  expect(fnv1a64Hex(committed!)).toBe(fnv1a64Hex(authored!));
-  expect(committed!.length).toBe(authored!.length);
+// The CLI's render leg (tools/run-cli-ts-tests.sh, 6d) renders trackfix with the battery tools/make-sav.mjs writes for
+// PING:69 PONG:76; the runner wrote one (__TRACKFIX_RENDER_SAV__) so this holds it to the baseline cases' battery.
+test("the battery make-sav.mjs writes for test:cli-ts's render is the baseline's trackfix cases' battery", () => {
+  const written = be.readFile(__TRACKFIX_RENDER_SAV__);
+  const authored = be.readFile(`${SCRATCH}-trackfix.sav`);
+  expect(written !== null && authored !== null).toBe(true);
+  expect(fnv1a64Hex(written!)).toBe(fnv1a64Hex(authored!));
+  expect(written!.length).toBe(authored!.length);
 });

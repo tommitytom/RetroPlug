@@ -181,12 +181,12 @@
    "total": 3
   },
   "render-baseline": {
-   "skipped": 3,
-   "total": 5
+   "skipped": 2,
+   "total": 4
   },
   "render-chunks": {
-   "skipped": 3,
-   "total": 5
+   "skipped": 2,
+   "total": 4
   },
   "render-cli": {
    "skipped": 1,
@@ -211,6 +211,10 @@
   "risa-render": {
    "skipped": 6,
    "total": 6
+  },
+  "risa-render-baseline": {
+   "skipped": 2,
+   "total": 3
   },
   "risa-render-hff": {
    "skipped": 1,
@@ -435,12 +439,12 @@
    "total": 3
   },
   "render-baseline": {
-   "skipped": 3,
-   "total": 5
+   "skipped": 2,
+   "total": 4
   },
   "render-chunks": {
-   "skipped": 3,
-   "total": 5
+   "skipped": 2,
+   "total": 4
   },
   "render-cli": {
    "skipped": 1,
@@ -465,6 +469,10 @@
   "risa-render": {
    "skipped": 6,
    "total": 6
+  },
+  "risa-render-baseline": {
+   "skipped": 2,
+   "total": 3
   },
   "risa-render-hff": {
    "skipped": 1,

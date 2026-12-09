@@ -393,49 +393,57 @@ contains "the refusal names the Nyquist frequency" "$TMP/build-low.err" "Nyquist
 "$CLI" lsdj-rom build-kit "$TMP/kit-low.json" "$TMP/low-cut.kit" --filter LowPass --cutoff 2000 >"$TMP/build-lowcut.log" 2>&1
 check "the same source compiles with a --cutoff under its Nyquist" 0 $?
 
+# Section 8 gates its smsggdj renders on this ROM (until it renders trackfix, in the next change); it is defined here,
+# outside 6d, so they do not skip.
+REPO_ROM="$REPO/resources/roms/smsggdj_v0_45.sms"
+
 # 6d. `render` through the REAL binary, which test-native's render-cli.test.ts (the tool inside the test host) cannot
 #     reach: the launcher's unbounded pump, the exit codes, the output streams and Ctrl-C. A render is an engine job
 #     (docs/modular-graph-phase-d3-design.md), so this is also the check that the binary's files are the render
-#     baseline's: the fixture-free smsggdj case, run from a RELATIVE working directory with relative arguments, must
-#     write the golden's bytes (the hash on the golden's build target, which the binary names; the size anywhere).
-REPO_ROM="$REPO/resources/roms/smsggdj_v0_45.sms"
+#     baseline's: the fixture-free trackfix case (the fixture tracker cart on the fixture console, with its battery
+#     written by tracker/tools/make-sav.mjs), run from a RELATIVE working directory with relative arguments, must write
+#     the golden's bytes (the hash on the golden's build target, which the binary names; the size anywhere).
+TF_PACKS="$REPO/build/packs"
+TF_ROM="$TF_PACKS/trackfix/1.0.0/roms/trackfix.rpfix"
+MAKE_SAV="$REPO/packages/native/test/packs/console-fixture/tracker/tools/make-sav.mjs"
 GOLDEN="$REPO/packages/retroplug/test-native/golden/render-baseline.json"
-if [ -f "$REPO_ROM" ] && [ -f "$GOLDEN" ]; then
+# The pack mode installs the console's pack (consolefix), so only trackfix is added to its path; the default mode
+# loads both from the build.
+TF_PATH="$TF_PACKS/trackfix/1.0.0"
+if [ "$PACKS_MODE" != 1 ]; then TF_PATH="$TF_PACKS/consolefix/1.0.0$PSEP$TF_PATH"; fi
+if [ -f "$TF_ROM" ] && [ -f "$GOLDEN" ] && command -v node >/dev/null 2>&1; then
 	RD="$TMP/render"
 	mkdir -p "$RD"
-	cp "$REPO_ROM" "$RD/smsggdj.sms"
-	cp "$FIX/render-smsggdj.sav" "$RD/metro.sav"
+	cp "$TF_ROM" "$RD/trackfix.rpfix"
+	node "$MAKE_SAV" "$RD/metro.sav" PING:69 PONG:76
+	check "make-sav writes the render leg's battery" 0 $?
 	out="$TMP/render.out"
 	err="$TMP/render.err"
-	(cd "$RD" && RETROPLUG_DETERMINISTIC=1 "$CLI" render smsggdj.sms --sav metro.sav --song-index 0 --duration 4s \
-		--out metro.wav >"$out" 2>"$err")
+	(cd "$RD" && RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" RETROPLUG_DETERMINISTIC=1 "$CLI" render trackfix.rpfix \
+		--sav metro.sav --song-index 0 --duration 4s --out metro.wav >"$out" 2>"$err")
 	check "render of a relative path exits 0" 0 $?
-	contains "render prints the song it loaded" "$out" 'song "METRO" (slot 0)'
-	contains "render prints its announcement with the paths as typed" "$out" "rendering smsggdj.sms → metro.wav (4000ms)…"
+	contains "render prints the song it loaded" "$out" 'song "PING" (slot 0)'
+	contains "render prints its announcement with the paths as typed" "$out" \
+		"rendering trackfix.rpfix → metro.wav (4000ms)…"
 	contains "render prints the file it wrote" "$out" "metro.wav"
-	contains "render prints its summary" "$out" "rendered smsggdj.sms → metro.wav (@44100Hz)"
-	if [ -s "$err" ]; then
+	contains "render prints its summary" "$out" "rendered trackfix.rpfix → metro.wav (@44100Hz)"
+	# The fixture console says each system it builds on stderr; nothing else may be there.
+	grep -v '^\[consolefix\] built system ' "$err" >"$TMP/render.err.rest"
+	if [ -s "$TMP/render.err.rest" ]; then
 		echo "FAIL - a clean render wrote to stderr"
-		sed 's/^/       | /' "$err" >&2
+		sed 's/^/       | /' "$TMP/render.err.rest" >&2
 		fails=$((fails + 1))
 	else
 		echo "ok   - a clean render writes nothing to stderr"
 	fi
-	want="$(python3 - "$GOLDEN" <<'PY'
-import json, sys
-c = json.load(open(sys.argv[1]))["cases"]["smsggdj/sms/index-0/mix"]["files"][0]
-print(c["hash"], c["size"])
-PY
-)"
-	got="$(python3 - "$RD/metro.wav" <<'PY'
-import sys
-h = 0xcbf29ce484222325
-d = open(sys.argv[1], "rb").read()
-for b in d:
-    h = ((h ^ b) * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF
-print("%016x" % h, len(d))
-PY
-)"
+	want="$(node -e '
+const c = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).cases["trackfix/index-0/mix"].files[0];
+console.log(c.hash, c.size);' "$GOLDEN")"
+	got="$(node -e '
+const d = require("fs").readFileSync(process.argv[1]);
+let h = 0xcbf29ce484222325n;
+for (const b of d) h = ((h ^ BigInt(b)) * 0x100000001b3n) & 0xffffffffffffffffn;
+console.log(h.toString(16).padStart(16, "0"), d.length);' "$RD/metro.wav")"
 	if [ "${got#* }" = "${want#* }" ]; then
 		echo "ok   - the CLI's WAV is the golden's size (${got#* } B)"
 	else
@@ -451,7 +459,8 @@ console.log("build-target " + bootSession().audio.buildTarget());
 (globalThis as unknown as { tjs: { exit(code: number): void } }).tjs.exit(0);
 TS
 	have_target="$("$CLI" run "$TMP/build-target.ts" --out "$TMP/build-target" 2>/dev/null | sed -n 's/^build-target //p')"
-	want_target="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["target"])' "$GOLDEN")"
+	want_target="$(node -e '
+console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).target)' "$GOLDEN")"
 	if [ -z "$have_target" ]; then
 		# The binary always names its target, so a probe that printed none is a broken probe, not a foreign build.
 		echo "FAIL - the CLI's WAV hash: the binary did not name its build target"
@@ -471,20 +480,24 @@ TS
 	fi
 
 	# A failed render and a usage error exit 1 with their messages, naming the path as typed.
-	(cd "$RD" && "$CLI" render nope.sms --duration 1s >"$TMP/render-bad.out" 2>"$TMP/render-bad.err")
+	(cd "$RD" && RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" "$CLI" render nope.rpfix --duration 1s \
+		>"$TMP/render-bad.out" 2>"$TMP/render-bad.err")
 	check "render of a missing ROM exits 1" 1 $?
 	contains "the missing-ROM message names the path as typed" "$TMP/render-bad.err" \
-		"ERROR: render: could not load ROM: nope.sms"
-	(cd "$RD" && "$CLI" render smsggdj.sms --split sideways >"$TMP/render-use.out" 2>"$TMP/render-use.err")
+		"ERROR: render: could not load ROM: nope.rpfix"
+	(cd "$RD" && RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" "$CLI" render trackfix.rpfix --split sideways \
+		>"$TMP/render-use.out" 2>"$TMP/render-use.err")
 	check "render with a bad flag value exits 1" 1 $?
 	contains "the usage message says what was wrong" "$TMP/render-use.err" \
 		"ERROR: render: --split must be one of mix|channels|pins (got sideways)"
 
 	# Ctrl-C mid-render cancels the job: prompt, exit 1 (not 130, a signal death, or 0), and no WAV left behind (the
-	# library streams to a cut.wav.<token>.part of its own and removes it). A 600 s cap is ~30 s of work, so it is still
-	# running.
-	(cd "$RD" && exec "$CLI" render smsggdj.sms --sav metro.sav --song-index 0 --duration 600s --out cut.wav \
-		>"$TMP/render-int.out" 2>"$TMP/render-int.err") &
+	# library streams to a cut.wav.<token>.part of its own and removes it). mGB renders at SameBoy's speed, so a 600 s
+	# cap is far longer than the signal's wait; the fixture console renders so fast that its render could finish first.
+	# mGB has no song integration, so no song flag rides this render (it would refuse the render before any .part
+	# exists).
+	cp "$REPO/packages/mgb/rom/mGB.gb" "$RD/mgb.gb"
+	(cd "$RD" && exec "$CLI" render mgb.gb --duration 600s --out cut.wav >"$TMP/render-int.out" 2>"$TMP/render-int.err") &
 	pid=$!
 	for _ in $(seq 1 100); do
 		compgen -G "$RD/cut.wav.*.part" >/dev/null && break
@@ -515,7 +528,7 @@ TS
 		echo "ok   - an interrupted render left no WAV whose header claims no audio"
 	fi
 else
-	echo "skip - render leg: the smsggdj ROM or the render golden is absent"
+	echo "skip - render leg: the trackfix ROM (pnpm test:cli-ts builds it), the render golden or node is absent"
 fi
 
 # 6e. The harness RECORDS a rejection nothing handled, rather than leaving it to the runtime: uncancelled, txiki makes

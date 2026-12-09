@@ -20,6 +20,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { basename, dirname, join, resolve, relative } from "node:path";
 import { tmpdir } from "node:os";
+import { execFileSync } from "node:child_process";
 import { build } from "esbuild";
 import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush, parseTap } from "./lib/testPool.mjs";
 import { checkSkipBaseline } from "./lib/skipBaseline.mjs";
@@ -92,6 +93,9 @@ const CONSOLE_FIXTURE_FILES = new Map([
   ["app-empty-sav", ["consolefix"]],
   ["insert-ring", ["consolefix"]],
   ["trackfix-boot", ["consolefix", "trackfix"]],
+  ["render-baseline", ["consolefix", "trackfix"]],
+  ["render-chunks", ["consolefix", "trackfix"]],
+  ["render-cli", ["consolefix", "trackfix"]],
 ]);
 const FIXTURE_PACK_DIRS = { consolefix: CONSOLEFIX_PACK, trackfix: TRACKFIX_PACK };
 const fixtureDirs = (slug) => (CONSOLE_FIXTURE_FILES.get(slug) ?? []).map((id) => FIXTURE_PACK_DIRS[id]);
@@ -125,7 +129,22 @@ const RISA_SRC = process.env.RISA_SRC || "/workspaces/risa-v2.2.1-source";
 
 // Files outside parity/ whose cores power on in a fixed state (below): the render baseline, its chunk test and the
 // CLI check.
-const DETERMINISTIC_FILES = new Set(["render-baseline", "render-chunks", "render-cli", "insert-ring"]);
+const DETERMINISTIC_FILES = new Set([
+  "render-baseline",
+  "render-chunks",
+  "render-cli",
+  "risa-render-baseline",
+  "insert-ring",
+]);
+
+// The battery tools/make-sav.mjs writes for the CLI's render leg (PING:69 PONG:76, the render baseline's trackfix
+// songs), written once here for render-cli to hold to the baseline's own (__TRACKFIX_RENDER_SAV__). It is scratch, gone
+// at exit.
+const RENDER_SAV_DIR = mkdtempSync(join(tmpdir(), "rp-render-sav-"));
+process.on("exit", () => rmSync(RENDER_SAV_DIR, { recursive: true, force: true }));
+const TRACKFIX_RENDER_SAV = join(RENDER_SAV_DIR, "metro.sav");
+const MAKE_SAV = join(REPO, "packages/native/test/packs/console-fixture/tracker/tools/make-sav.mjs");
+execFileSync(process.execPath, [MAKE_SAV, TRACKFIX_RENDER_SAV, "PING:69", "PONG:76"], { stdio: "inherit" });
 
 const HOST =
   process.env[MODE.hostEnv] || join(REPO, "build/bin", MODE.target + (process.platform === "win32" ? ".exe" : ""));
@@ -279,6 +298,13 @@ async function runOne({ file, slug }) {
         // The render baseline, the WAVs engine jobs write (render-baseline.test.ts reads it and, under
         // RP_RENDER_GOLDEN_UPDATE=1, records it).
         __RENDER_GOLDEN__: JSON.stringify(join(TEST_DIR, "golden/render-baseline.json").replaceAll("\\", "/")),
+        // risa's rows of it (risa-render-baseline.test.ts, a cart file), recorded beside it under the same variable.
+        __RISA_RENDER_GOLDEN__: JSON.stringify(
+          join(TEST_DIR, "golden/risa-render-baseline.json").replaceAll("\\", "/"),
+        ),
+        // The battery tools/make-sav.mjs writes for the CLI's render leg (run once, above), which render-cli holds to
+        // the baseline's trackfix battery.
+        __TRACKFIX_RENDER_SAV__: JSON.stringify(TRACKFIX_RENDER_SAV.replaceAll("\\", "/")),
       },
     });
   } catch (e) {

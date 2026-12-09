@@ -1353,12 +1353,13 @@ through real offline jobs before any caller moved, and they are still the oracle
   needs no fixtures. 39 cases: LSDj has no effect, gain, normalise (a silent source too), a quiet source normalised at
   every rate and through a dither, a negative gain, each of the eight filters, a 10 Hz high-pass at Q 20 and a 30 dB
   shelf, each of the five dithers, rotate on and off, a filter-gain-dither chain, the short source and a two-slot
-  bank; risa has five DMC rate indices, normalise off, loop on, a silent normalise at two rates, the short source and
-  a two-slot bank. The two-slot banks add a second sample named SNR with its own effects (on risa, a rate index of its
-  own too) and, on the LSDj one, a lowercase over-long bank name, so the assembler's offset accumulation past slot 0, a
-  second sample name and `writeString`'s uppercase and truncation are held by a hash too (the 15-slot loop is in every
-  case already). `SOURCE_HASHES` binds the synthesised sources to the ones the retired C++ suite wrote, on the target
-  where their `sin` values were recorded.
+  bank; the NES DMC bank (cases keyed `nes-dmc/*`, compiled from the shared modules alone by
+  [nesDmcKit.ts](../packages/retroplug/test/kit/nesDmcKit.ts)) has five DMC rate indices, normalise off, loop on,
+  a silent normalise at two rates, the short source and a two-slot bank. The two-slot banks add a second sample named
+  SNR with its own effects (on the DMC bank, a rate index of its own too) and, on the LSDj one, a lowercase over-long
+  bank name, so the assembler's offset accumulation past slot 0, a second sample name and `writeString`'s uppercase and
+  truncation are held by a hash too (the 15-slot loop is in every case already). `SOURCE_HASHES` binds the
+  synthesised sources to the ones the retired C++ suite wrote, on the target where their `sin` values were recorded.
 - **The edge banks.** [kit-compile.test.ts](../packages/retroplug/test-native/kit-compile.test.ts) holds a second
   golden, [kit-edges.json](../packages/native/test/audio/golden/kit-edges.json), 12 banks past the baseline's matrix:
   a full 15-slot and a 16-slot kit, samples past the slot count, clipped and empty slots, filled defaults, rotate on,
@@ -1391,15 +1392,20 @@ Exact render bytes, the way the kit baseline holds kit bytes. A render is an eng
 ([11-ui-rendering.md](11-ui-rendering.md), [modular-graph-phase-d3-design.md](../docs/modular-graph-phase-d3-design.md)
 section 10) and these files hold what it writes.
 
-- **Matrix.** [render-cases.ts](../packages/retroplug/test-native/render-cases.ts) defines 13 cases and
+- **Matrix.** [render-cases.ts](../packages/retroplug/test-native/render-cases.ts) defines 9 cases and
   [render-baseline.test.ts](../packages/retroplug/test-native/render-baseline.test.ts) renders each through `engineRun`,
   reads the WAVs back and compares each with `golden/render-baseline.json` (`{ms, files: [{file, hash, size}]}` a case):
-  5 fixture-free (smsggdj playing songs authored into its battery: `smsggdj/sms/index-0/mix`,
-  `smsggdj/sms/name-chord/mix-48000`, `smsggdj/gg/index-1/mix`, the host-synced
-  `smsggdj/sms/sync-in24/transport-120bpm`, and `sameboy/mgb-sgb/no-start/mix`, mGB as a
-  Super Game Boy whose boot jingle sounds with no MIDI), 4 LSDj (tripledipper fixed 5 s as mix and 4 stems; telemelt's
-  MACHETE auto-detected, by name as a mix and by index as 4 stems) and 4 risa (ecoli_soul HFF on PAL and, through a
-  carried region role, NTSC; blumarbl fixed 3 s as channels and pins). The hash is the kit baseline's FNV-1a-64 over the
+  5 fixture-free (trackfix, the fixture tracker cart on the fixture console
+  ([spec/02](02-native-host.md)), playing songs written into its battery: `trackfix/index-0/mix`,
+  `trackfix/name-ping/mix-48000`, `trackfix/index-1/channels` and the host-synced
+  `trackfix/sync/transport-120bpm` (the `trackfix-sync` metronome, no song), and `sameboy/mgb-sgb/no-start/mix`, mGB
+  as a Super Game Boy whose boot jingle sounds with no MIDI) and 4 LSDj (tripledipper fixed 5 s as mix and 4 stems;
+  telemelt's MACHETE auto-detected, by name as a mix and by index as 4 stems). risa's 4 rows (ecoli_soul HFF on PAL
+  and, through a carried region role, NTSC; blumarbl fixed 3 s as channels and pins) are a cart file's
+  ([risa-render-cases.ts](../packages/retroplug/test-native/risa-render-cases.ts),
+  [risa-render-baseline.test.ts](../packages/retroplug/test-native/risa-render-baseline.test.ts)), held to
+  `golden/risa-render-baseline.json` under the same rules and leaving with risa. The hash is the kit baseline's
+  FNV-1a-64 over the
   whole WAV, header included. Every case must sound (and every file, but the ones a case lists as silent).
 - **Targets.** Length and size are compared everywhere; the hash only on `linux-x64-gnu13`, elsewhere a case renders
   twice and must agree with itself. `RP_RENDER_GOLDEN_REQUIRE_TARGET=1` makes a foreign host fail instead; CI's
@@ -1407,14 +1413,15 @@ section 10) and these files hold what it writes.
   `test:native` step sets it ([build.yml](../.github/workflows/build.yml)). `RP_RENDER_GOLDEN_UPDATE=1` re-records
   (`pnpm test:native render-baseline`) and is refused off the target, for a case that disagrees with itself and for a
   run that did not render every case (fixtures absent). The runner gives these files `RETROPLUG_DETERMINISTIC=1`.
-- **Fixtures and CI.** The LSDj and risa cases need `RETROPLUG_RESOURCES_DIR` (`__RESOURCES_DIR__`), so CI runs the 5
-  fixture-free cases (2 of the 5 test cases in the file; the rest skip, counted in the skip baseline), and a change to
-  the render path is accepted on a run with fixtures and `RP_FAIL_ON_SKIP=1`. CI's coverage of the continuous path in
-  this suite is smsggdj and the SGB jingle only (none of a NES, a split render or a Game Boy's stems until renders can
-  be fed MIDI); CI's one fixture-free per-channel render is C++'s, `[engine-jobs]` rendering mGB's stems driven through
-  `rp.mgb.midi` (`EngineJobs.test.cpp`).
-- **`render-chunks`** holds the chunk independence (5 cases): the host-synced smsggdj render, a fixed smsggdj render,
-  LSDj stems and risa pins each write the same files at pulls of 100, 37 and 250 ms (`RenderOpts.pullMs`), and an
+- **Fixtures and CI.** The LSDj cases (and risa's file) need `RETROPLUG_RESOURCES_DIR` (`__RESOURCES_DIR__`), so
+  CI runs the 5 fixture-free cases (2 of the 4 test cases in the file; the rest skip, counted in the skip baseline),
+  and a change to the render path is accepted on a run with fixtures and `RP_FAIL_ON_SKIP=1`. CI's coverage of the
+  continuous path in this suite is trackfix and the SGB jingle only (none of a NES, a split render or a Game Boy's
+  stems until renders can be fed MIDI); CI's one fixture-free per-channel render is C++'s, `[engine-jobs]` rendering
+  mGB's stems driven through `rp.mgb.midi` (`EngineJobs.test.cpp`).
+- **`render-chunks`** holds the chunk independence (4 cases): the host-synced trackfix render, a fixed trackfix render,
+  and LSDj stems each write the same files (risa's pins are `risa-render-baseline`'s) at pulls of 100, 37 and 250 ms
+  (`RenderOpts.pullMs`), and an
   auto-detect render writes the same samples and ends within one pull. Forcing engine jobs back to exact blocks fails
   exactly the host-synced case. **`render-cli`** (6 cases) runs the CLI's `render` tool in the test host against the
   same

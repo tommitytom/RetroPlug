@@ -1,0 +1,35 @@
+{
+  "target": "linux-x64-gnu13",
+  "cases": {
+    "risa/blumarbl/fixed-3s/channels": {
+      "ms": 3000,
+      "files": [
+        { "file": "_square1", "hash": "6889b817fb4b0293", "size": 264644 },
+        { "file": "_square2", "hash": "1495186248745402", "size": 264644 },
+        { "file": "_triangle", "hash": "6889b817fb4b0293", "size": 264644 },
+        { "file": "_noise", "hash": "7137025070f57c16", "size": 264644 },
+        { "file": "_dmc", "hash": "6889b817fb4b0293", "size": 264644 }
+      ]
+    },
+    "risa/blumarbl/fixed-3s/pins": {
+      "ms": 3000,
+      "files": [
+        { "file": "_pulse", "hash": "e63a67eb0bcb53ff", "size": 264644 },
+        { "file": "_tnd", "hash": "62382a9f18d719cc", "size": 264644 },
+        { "file": "_expansion", "hash": "2137fd9ca19c14f5", "size": 264644 }
+      ]
+    },
+    "risa/ecoli/hff/mix": {
+      "ms": 59000,
+      "files": [
+        { "file": "", "hash": "54393a15fcb680bb", "size": 5203844 }
+      ]
+    },
+    "risa/ecoli/hff/region-ntsc/mix": {
+      "ms": 49800,
+      "files": [
+        { "file": "", "hash": "63124a2bc55afbcb", "size": 4392404 }
+      ]
+    }
+  }
+}

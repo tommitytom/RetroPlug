@@ -4,20 +4,21 @@
 // chunks its stream. Pulled through RenderOpts.pullMs, the test knob over the stream's 100 ms chunks.
 //
 // Where the block grid shows. A render with no running transport and no MIDI emulates the same whatever its blocks
-// are, so its samples would not follow the pull with exact blocks either; the host-synced smsggdj render is the one
-// here whose would: its sync node turns the running transport into the cart's clock block by block, and with exact
+// are, so its samples would not follow the pull with exact blocks either; the host-synced trackfix render is the one
+// here whose would: its sync node turns the running transport into a metronome block by block, and with exact
 // blocks (each call its own length) its file moves with the pull. That case is the one exact blocks fail.
 //
-// What the grid cannot cover. Between its calls the library also acts: it presses play (Start; risa's three
-// gestures), loads smsggdj's song, and on an auto-detect render polls the song's state after each pull. An act lands
+// What the grid cannot cover. Between its calls the library also acts: it presses play (Start; trackfix's play
+// toggle), loads a tracker's song, and on an auto-detect render polls the song's state after each pull. An act lands
 // at the block after the call before it ends, so it moves with that call's length by construction. The gestures and
 // the song load use lengths of their own (100 ms holds, 250 ms steps, and the 1500 ms settle), which pullMs leaves
 // alone, so a fixed-length render's files are identical at any pull, presses and all, as the other cases pin. An
 // auto-detect render's pull is its detection poll, though, and it ends at the start of the first pull its poll reads
 // stopped, so its samples agree and its length moves with the pull, by less than the longest one.
 //
-// The cores power on in a fixed state (the runner sets RETROPLUG_DETERMINISTIC for this file). The smsggdj renders
-// need no fixture; the LSDj and risa ones read the fixture tree (RETROPLUG_RESOURCES_DIR) and SKIP without it.
+// The cores power on in a fixed state (the runner sets RETROPLUG_DETERMINISTIC for this file). The trackfix renders
+// need no fixture; the LSDj ones read the fixture tree (RETROPLUG_RESOURCES_DIR) and SKIP without it. risa's case is
+// risa-render-baseline.test.ts's, a cart file.
 import { test, expect, skip } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
@@ -44,13 +45,13 @@ function sameFiles(name: string, rendered: Rendered[]): void {
     expect(files(rendered[k]), `${name} pulled at ${PULLS[k]} ms`).toEqual(files(rendered[0]));
 }
 
-test("a host-synced smsggdj render writes the same file at every pull", async () => {
-  const name = "smsggdj/sms/sync-in24/transport-120bpm";
+test("a host-synced trackfix render writes the same file at every pull", async () => {
+  const name = "trackfix/sync/transport-120bpm";
   sameFiles(name, await atPulls(name, PULLS));
 });
 
-test("a fixed-length smsggdj render (its song loaded and played) writes the same file at every pull", async () => {
-  const name = "smsggdj/sms/index-0/mix";
+test("a fixed-length trackfix render (its song loaded and played) writes the same file at every pull", async () => {
+  const name = "trackfix/index-0/mix";
   sameFiles(name, await atPulls(name, PULLS));
 });
 
@@ -58,13 +59,6 @@ test("a fixed-length LSDj split render (Start pressed) writes the same stems at 
   const missing = missingFixture(be, "lsdj");
   if (missing) skip(`render-chunks: ${missing}`);
   const name = "lsdj/tripledipper/fixed-5s/channels";
-  sameFiles(name, await atPulls(name, PULLS));
-});
-
-test("a fixed-length risa split render (its three gestures pressed) writes the same pins at every pull", async () => {
-  const missing = missingFixture(be, "risa");
-  if (missing) skip(`render-chunks: ${missing}`);
-  const name = "risa/blumarbl/fixed-3s/pins";
   sameFiles(name, await atPulls(name, PULLS));
 });
 
