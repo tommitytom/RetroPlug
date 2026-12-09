@@ -35,7 +35,8 @@ import { lsdjSyncNode } from "@retroplug/lsdj/lsdjSyncNode";
 // of the script host's contexts.
 import "../../src/script/bundle";
 import { warned } from "../_warnings";
-import { blipToasterRom, gbRom, lsdjRom, nesRom, risaRom, smsggdjRom } from "./fixtures";
+import { gbRom, lsdjRom, nesRom } from "./fixtures";
+import { blipToasterRom, risaRom, smsggdjRom } from "./cartFixtures";
 
 /** The project section the Launchpad pack contributes: a case sets it through the store, as the menu does. */
 const CONTROLLER_SECTION = "controller";

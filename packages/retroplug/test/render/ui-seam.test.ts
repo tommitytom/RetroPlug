@@ -2,6 +2,7 @@
 // the job's own and starts the render in the store graph's RenderJobs with the right spec; pickActiveRenderJob chooses
 // the tile's badge job. The render itself (an engine job) is proven separately, in C++ and in test-native.
 
+import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { startSystemRender, renderBaseName, pickActiveRenderJob, renderBadgeLabel, validSplits, formatDuration, type RenderJobStatus } from "../../ui/host/render";
@@ -95,7 +96,7 @@ test("startSystemRender: the instance's configuration rides along, so the offlin
   const spy = spyStartRender();
   const roles = [
     { kind: "mesen", config: { region: "pal", expansionVolume: 50 } },
-    { kind: "bliptoaster-assets", config: { overrides: [{ type: "kit", slot: 1, path: "/kits/mine.rkit" }] } },
+    { kind: "trackfix-assets", config: { overrides: [{ type: "patch", slot: 1, path: "/patches/mine.tfpatch" }] } },
   ];
   startSystemRender(backend, spy.renders, sysView({ id: 3, romPath: "/roms/a.nes", battery: true, roles, settings: { gainDb: -6, reloadOnRomChange: false } }), { split: "mix" }, "/out/x.wav");
 
@@ -186,8 +187,8 @@ test("startSystemRender: a cart whose song is outside the battery snapshots its 
   }
   const backend = new Live("/config");
   const q = queuedRenders();
-  const roles = [{ kind: "sms-sync", config: {} }];
-  const sys = sysView({ id: 4, romPath: "/roms/smsggdj.sms", battery: true, roles });
+  const roles = [{ kind: "trackfix", config: {} }];
+  const sys = sysView({ id: 4, romPath: "/roms/trackfix.rpfix", battery: true, roles });
   backend.setSram(4, new Uint8Array([7]));
   startSystemRender(backend, q.renders, sys, { split: "mix" }, "/out/a.wav");
   startSystemRender(backend, q.renders, sys, { split: "mix" }, "/out/b.wav");
@@ -220,9 +221,9 @@ test("startSystemRender: a snapshot that cannot be written refuses the render, a
     const q = queuedRenders();
     const sys = sysView({
       id: 4,
-      romPath: "/roms/smsggdj.sms",
+      romPath: "/roms/trackfix.rpfix",
       battery: true,
-      roles: [{ kind: "sms-sync", config: {} }],
+      roles: [{ kind: "trackfix", config: {} }],
     });
     const id = startSystemRender(backend, q.renders, sys, { split: "mix" }, "/out/a.wav");
     expect(q.specs.length).toBe(0); // nothing submitted

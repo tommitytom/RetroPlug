@@ -8,7 +8,8 @@ import { assertUniqueMenuIds } from "../../ui/host/menuContributions";
 import type { PackRomsView } from "../../ui/app/packRoms";
 import type { Notice } from "../../src/packs/packSettings";
 import type { MenuItem } from "@retroplug/ui/menu";
-import { gbRom, smsggdjRom, smsggdjRam } from "../systems/fixtures";
+import { gbRom } from "../systems/fixtures";
+import { smsggdjRom, smsggdjRam } from "../systems/cartFixtures";
 import { buildSav, SMDJ4_BLOCK_LEN } from "@retroplug/smsggdj/codec/sav";
 
 const PACK_ROM = "/packs/cart/1.0.0/roms/cart.gb";

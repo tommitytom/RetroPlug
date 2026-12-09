@@ -16,7 +16,8 @@ import type { SystemView } from "../../src/systemsStore";
 import { savFrom, injectSong, listProjects, isLsdjSav } from "@retroplug/lsdj";
 import { sameBytes } from "@retroplug/testing/bytes";
 import { ROM_SIZE, BANK_SIZE, PALETTE_SIZE, PALETTE_CHECK } from "@retroplug/lsdj/rom";
-import { gbRomBattery, risaRom } from "../systems/fixtures";
+import { gbRomBattery } from "../systems/fixtures";
+import { risaRom } from "../systems/cartFixtures";
 import { savBytes } from "@retroplug/risa/testFixtures";
 import { normalizeSaveContainer, listSongs, isRisaSav } from "@retroplug/risa/risaSav";
 

@@ -1,14 +1,16 @@
 // The pure asset-catalog layer: integration/asset resolution by the tracker marker role, the generic
 // effective-asset merge (overlay / erase / add / name precedence / sort), and each console's baseSlots parse
-// over a fixture ROM. The deep ROM parse (kits/palettes/fonts) is covered by test/{lsdj,risa}/rom.test.ts.
+// over a fixture ROM. The deep ROM parse (kits/palettes/fonts) is covered by test/lsdj/rom.test.ts. LSDj and trackfix
+// (the fixture tracker cart) are the two vehicles; the risa catalog's own parse is a cart test (test/risa).
+import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { effectiveAssets } from "@retroplug/tracker/assetCatalog";
 import type { AssetSlot } from "@retroplug/tracker/assetCatalog";
 import { lsdjAssetCatalog } from "@retroplug/lsdj/lsdjAssetCatalog";
-import { risaAssetCatalog } from "@retroplug/risa/risaAssetCatalog";
 import { resolveTracker, resolveAssetCatalog } from "../../src/trackerRegistry";
 import { ROM_SIZE, BANK_SIZE, PALETTE_SIZE, PALETTE_CHECK } from "@retroplug/lsdj/rom";
-import { risaRomFull, gbRomBattery } from "../systems/fixtures";
+import { gbRomBattery } from "../systems/fixtures";
+import { trackfixRom } from "../_trackfix";
 
 // A 1 MiB image LsdjRom accepts (mirrors systems/lsdj-assets.test): GB logo + battery header, a version
 // title, and a 2-palette block (PALETTE_CHECK marker + a bank-27 names landmark).
@@ -28,15 +30,19 @@ function lsdjRom1M(): Uint8Array {
 test("resolveAssetCatalog selects the console's asset catalog by its tracker marker role", () => {
   expect(resolveTracker([{ kind: "lsdj-sync", config: {} }])?.assets).toBe(lsdjAssetCatalog);
   expect(resolveAssetCatalog([{ kind: "lsdj-sync", config: {} }, { kind: "lsdj-assets", config: {} }])).toBe(lsdjAssetCatalog);
-  expect(resolveAssetCatalog([{ kind: "risa", config: {} }, { kind: "risa-assets", config: {} }])).toBe(risaAssetCatalog);
+  const trackfixRoles = [{ kind: "trackfix", config: {} }, { kind: "trackfix-assets", config: {} }];
+  const trackfixCatalog = resolveAssetCatalog(trackfixRoles)!;
+  expect(trackfixCatalog).toBeTruthy();
+  expect(resolveTracker([{ kind: "trackfix", config: {} }])?.assets).toBe(trackfixCatalog);
   expect(resolveAssetCatalog([{ kind: "mesen", config: {} }])).toBe(undefined);
   expect(lsdjAssetCatalog.assetRole).toBe("lsdj-assets");
-  expect(risaAssetCatalog.assetRole).toBe("risa-assets");
+  expect(trackfixCatalog.assetRole).toBe("trackfix-assets");
   expect(lsdjAssetCatalog.types.map((t) => t.kind)).toEqual(["kit", "font", "palette"]);
-  expect(risaAssetCatalog.types.map((t) => t.kind)).toEqual(["theme", "font", "kit"]);
-  // only kits are addable (Add.../Delete); the colour + font types are a fixed base-slot list
+  expect(trackfixCatalog.types.map((t) => t.kind)).toEqual(["patch"]);
+  // only kits are addable (Add.../Delete) on LSDj, whose colour + font types are a fixed base-slot list; trackfix's
+  // one type, patches, is addable
   expect(lsdjAssetCatalog.types.filter((t) => t.addable).map((t) => t.kind)).toEqual(["kit"]);
-  expect(risaAssetCatalog.types.filter((t) => t.addable).map((t) => t.kind)).toEqual(["kit"]);
+  expect(trackfixCatalog.types.filter((t) => t.addable).map((t) => t.kind)).toEqual(["patch"]);
 });
 
 test("effectiveAssets overlays overrides on base slots: replace marks *, add appends, erase removes, sorted", () => {
@@ -70,17 +76,24 @@ test("lsdjAssetCatalog.baseSlots parses the base ROM's palettes/kits (empty for 
   const rom = lsdjRom1M();
   expect(lsdjAssetCatalog.baseSlots(rom, "palette").map((s) => s.slot)).toEqual([0, 1]);
   expect(lsdjAssetCatalog.baseSlots(rom, "kit")).toEqual([]); // no base kits in the synthetic ROM
-  expect(lsdjAssetCatalog.baseSlots(risaRomFull(), "palette")).toEqual([]); // not an LSDj image
+  expect(lsdjAssetCatalog.baseSlots(trackfixRom("TRAKFIX1"), "palette")).toEqual([]); // not an LSDj image
 });
 
-test("risaAssetCatalog.baseSlots parses the base ROM's themes/fonts/kits (empty for a non-risa image)", () => {
-  const rom = risaRomFull();
-  const themes = risaAssetCatalog.baseSlots(rom, "theme");
-  expect(themes.length).toBe(16);
-  expect(themes[0]).toEqual({ slot: 0, name: "TH0" });
-  const fonts = risaAssetCatalog.baseSlots(rom, "font");
-  expect(fonts.length).toBe(4);
-  expect(fonts[0]).toEqual({ slot: 0, name: "Font 0" }); // CHR has no name table → synthesized
-  expect(risaAssetCatalog.baseSlots(rom, "kit")).toEqual([{ slot: 0, name: "TEST" }]); // only the populated slot
-  expect(risaAssetCatalog.baseSlots(gbRomBattery(), "theme")).toEqual([]); // not a risa image
+test("trackfixAssetCatalog.baseSlots lists the two base patches (empty for a non-trackfix image)", () => {
+  const catalog = resolveAssetCatalog([{ kind: "trackfix", config: {} }, { kind: "trackfix-assets", config: {} }])!;
+  const rom = trackfixRom("TRAKFIX1");
+  expect(catalog.baseSlots(rom, "patch")).toEqual([
+    { slot: 0, name: "SQR" },
+    { slot: 1, name: "PLS" },
+  ]);
+  expect(catalog.baseSlots(rom, "theme")).toEqual([]); // a type the cart does not have
+  expect(catalog.baseSlots(gbRomBattery(), "patch")).toEqual([]); // not a trackfix image
+  // an override merges over the base the way the shell lists it: a replace is marked, an add takes the next slot
+  const base = catalog.baseSlots(rom, "patch");
+  const overrides = [{ type: "patch", slot: 1, name: "WID" }, { type: "patch", slot: 2, name: "NEW" }];
+  expect(effectiveAssets(base, overrides, "patch", "Patch")).toEqual([
+    { slot: 0, name: "SQR", overridden: false },
+    { slot: 1, name: "WID", overridden: true },
+    { slot: 2, name: "NEW", overridden: true },
+  ]);
 });

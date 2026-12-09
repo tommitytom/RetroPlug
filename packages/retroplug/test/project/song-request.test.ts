@@ -16,7 +16,8 @@ import { buildSav, SMDJ4_BLOCK_LEN } from "@retroplug/smsggdj/codec/sav";
 import { resolveSmsggdjLayout } from "@retroplug/smsggdj/runtime/layout";
 import { lsdjSongCatalog } from "@retroplug/lsdj/lsdjSongCatalog";
 import { savFrom, loadSongToWorking, type SavInput } from "@retroplug/lsdj";
-import { smsggdjRom, smsggdjRam, lsdjRom, gbRomBattery } from "../systems/fixtures";
+import { lsdjRom, gbRomBattery } from "../systems/fixtures";
+import { smsggdjRom, smsggdjRam } from "../systems/cartFixtures";
 
 const CART = 32 * 1024;
 const block = (tag: number): Uint8Array => {

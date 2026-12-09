@@ -4,11 +4,13 @@
 // once however many of them are handed the bytes.
 //
 // A mock backend and a silent driver: the reads are the subject, the audio is nothing.
+import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { buildAppRegistry } from "../../src/appHost";
 import { runRenderJob, type RenderAudioDriver, type RenderContext, type RenderOpts } from "../../src/render";
-import { gbRom, risaRom } from "../systems/fixtures";
+import { gbRom } from "../systems/fixtures";
+import { trackfixRom } from "../_trackfix";
 
 const SR = 44100;
 
@@ -71,10 +73,10 @@ test("a render whose ROM runs no tracker reads no whole file", () => {
 });
 
 test("a cart's hooks read the ROM once, though two of them are handed the bytes", () => {
-  // risa's press gesture ignores the bytes and its playing probe reads them: one read, not one each, and not one the
-  // render made before the boot.
+  // trackfix's press gesture checks the bytes are its ROM and its warnings hook is handed them too: one read, not one
+  // each, and not one the render made before the boot.
   const backend = new CountingReads("/config");
-  backend.seed("/roms/cart.nes", risaRom());
-  runRenderJob(ctxOf(backend), opts({ rom: "/roms/cart.nes", durationMs: 20 }), { log: () => {}, warn: () => {} });
-  expect(backend.reads.filter((path) => path === "/roms/cart.nes")).toEqual(["/roms/cart.nes"]);
+  backend.seed("/roms/cart.rpfix", trackfixRom("TRAKFIX1"));
+  runRenderJob(ctxOf(backend), opts({ rom: "/roms/cart.rpfix", durationMs: 20 }), { log: () => {}, warn: () => {} });
+  expect(backend.reads.filter((path) => path === "/roms/cart.rpfix")).toEqual(["/roms/cart.rpfix"]);
 });

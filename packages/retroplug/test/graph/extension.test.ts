@@ -7,7 +7,7 @@ import { endpoint } from "@retroplug/core/graphDocument";
 
 const gb: NodeInfo = { id: "sys-1", type: "rp.sameboy.gb", rom: { markers: ["lsdj"] } };
 const gb2: NodeInfo = { id: "sys-2", type: "rp.sameboy.gb", rom: { markers: ["lsdj"] } };
-const nes: NodeInfo = { id: "sys-3", type: "rp.mesen.nes", rom: { markers: ["risa"] } };
+const nes: NodeInfo = { id: "sys-3", type: "rp.mesen.nes", rom: { markers: ["trackfix"] } };
 
 const lsdj = defineExtension({
   id: "rp.lsdj",

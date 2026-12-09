@@ -30,7 +30,7 @@ import {
 import type { TrackedSlot, WorkingSongImage } from "@retroplug/tracker/songCatalog";
 import { encodeWorkingSong, decodeWorkingSong } from "@retroplug/tracker/workingSongBlob";
 import { setCurSlot as setCurSlotFor, sanitizeEcho } from "@retroplug/smsggdj/codec/sav";
-import { smsggdjRom, smsggdjRam } from "../systems/fixtures";
+import { smsggdjRom, smsggdjRam } from "../systems/cartFixtures";
 import { commonConfigOffsets } from "@retroplug/smsggdj/runtime/layout";
 import { composeAppStores } from "../../src/appStores";
 import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";

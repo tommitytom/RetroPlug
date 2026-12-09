@@ -9,7 +9,7 @@ import { smsggdjIntegration } from "@retroplug/smsggdj/smsggdjIntegration";
 import { buildSav, curSlot, SMDJ4_BLOCK_LEN, songLengthRows, sanitizeEcho, isGrooveEmpty, GLIDE_GROOVE_SEL } from "@retroplug/smsggdj/codec/sav";
 import { resolveSmsggdjLayout, supportedSmsggdjVersions, commonBootedOffset } from "@retroplug/smsggdj/runtime/layout";
 import { identifySmsggdjVersion } from "@retroplug/smsggdj/romDetect";
-import { smsggdjRom as rom, smsggdjRam } from "../systems/fixtures";
+import { smsggdjRom as rom, smsggdjRam } from "../systems/cartFixtures";
 
 const CART = 32 * 1024;
 const song = (tag: number): Uint8Array => {

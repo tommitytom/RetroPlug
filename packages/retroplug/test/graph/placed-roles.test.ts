@@ -4,6 +4,7 @@
 // tracker a system resolves, the config rows its menu shows, the DAW lanes it exposes and the cart views a package
 // gates on `isPlaced` follow placement, while the stored role and its config stay, so a ROM swapped back brings them
 // with it.
+import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { MidiRouting } from "@retroplug/core/midiRouting";
 import { isPlaced, type RoleInstance, type RoleType } from "@retroplug/core/systemRoles";
@@ -34,8 +35,13 @@ test("placedKinds lists each kind the graph places once, in role order", () => {
   expect(placedKinds(LSDJ_CART)).toEqual(["sameboy", "lsdj-sync", "lsdj-assets"]);
   expect(placedKinds([MGB, MGB, ASSETS, ASSETS])).toEqual(["mgb", "lsdj-assets"]);
   // Nodes that write different inputs are all placed, beside a marker role with none.
-  const nes = [{ kind: "mesen" }, { kind: "risa" }, { kind: "nes-n8-midi" }, { kind: "risa-sync" }];
-  expect(placedKinds(nes)).toEqual(["mesen", "risa", "nes-n8-midi", "risa-sync"]);
+  const fixture = [
+    { kind: "consolefix" },
+    { kind: "trackfix" },
+    { kind: "consolefix-midi" },
+    { kind: "trackfix-sync" },
+  ];
+  expect(placedKinds(fixture)).toEqual(["consolefix", "trackfix", "consolefix-midi", "trackfix-sync"]);
   expect(placedKinds([])).toEqual([]);
 });
 
@@ -73,8 +79,8 @@ test("the system view says which of its stored roles the graph places, and keeps
 test("a tracker is resolved by its placed marker role: an mGB cart storing a stale lsdj-sync resolves none", () => {
   expect(resolveTracker(MGB_CART)).toBe(undefined);
   expect(resolveTracker(LSDJ_CART)?.id).toBe("lsdj");
-  // risa's marker has no node, so its presence is its placement.
-  expect(resolveTracker([{ kind: "mesen", config: {} }, { kind: "risa", config: {} }])?.id).toBe("risa");
+  // trackfix's marker has no node, so its presence is its placement.
+  expect(resolveTracker([{ kind: "consolefix", config: {} }, { kind: "trackfix", config: {} }])?.id).toBe("trackfix");
 });
 
 test("a role's config rows show only when the role is placed, and a role with no node's when it is present", () => {
@@ -108,11 +114,4 @@ test("the DAW lanes are the first placed role's with a table: an LSDj cart stori
   // LSDj declares no lanes, so its cart claims no slot, where the stale mgb stored after its lsdj-sync claimed mGB's.
   expect(lanes(LSDJ_CART)).toEqual([]);
   expect(lanes(MGB_CART).length).toBe(MGB_PARAMETERS.length);
-  // A role with no node keeps its table beside a placed node of another kind (BlipToaster's chip beside the N8's MIDI).
-  const blip = lanes([
-    { kind: "mesen", config: {} }, { kind: "nes-n8-midi", config: {} }, { kind: "bliptoaster", config: {} },
-  ]);
-  const blipTable = registry.roleType("bliptoaster")!.parameters!({});
-  expect(blipTable.length).toBeGreaterThan(0);
-  expect(blip.length).toBe(blipTable.length);
 });

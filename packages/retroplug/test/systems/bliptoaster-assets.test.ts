@@ -14,7 +14,7 @@ import { registerBlipToasterAssetsRole } from "@retroplug/bliptoaster/bliptoaste
 import { registerRomProviders } from "../../src/romProviders";
 import { BlipToasterRom } from "@retroplug/bliptoaster/rom";
 import { decodeThemeFromRom } from "@retroplug/risa/rom";
-import { blipToasterRom, blipToasterMultiKitRom } from "./fixtures";
+import { blipToasterRom, blipToasterMultiKitRom } from "./cartFixtures";
 
 const THEME_NEON = {
   name: "NEON",

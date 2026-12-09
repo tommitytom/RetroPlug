@@ -6,15 +6,15 @@
 //
 // Live-cart stability (the clock ticking under a running core) is the twin of this file in
 // test-native/tracker-working-dirty.test.ts.
+//
+// LSDj's working song is in its battery; trackfix's (the fixture tracker cart) is in work RAM beside it, so its verdict
+// reads both. risa's twins are in risa-working-song.test.ts.
+import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { lsdjSongCatalog } from "@retroplug/lsdj/lsdjSongCatalog";
-import { risaSongCatalog } from "@retroplug/risa/risaSongCatalog";
 import { savBytes as lsdjSav } from "@retroplug/lsdj/testFixtures";
-import { savBytes as risaSav } from "@retroplug/risa/testFixtures";
 import { loadSongToWorking } from "@retroplug/lsdj/codec/sav";
-import { loadSongToWorkingInSav, workingSongSlot } from "@retroplug/risa/risaSongOps";
-import { normalizeSaveContainer } from "@retroplug/risa/risaSav";
-import { BANK_DATA, WRAM_BANK_SIZE, SAVE_CURRENT_ENTRY_OFFSET } from "@retroplug/risa/codec/constants";
+import { blankSav, packSongs, trackfixIntegration, trackfixRam, trackfixSongCatalog as tf } from "../_trackfix";
 
 const LSDJ_KEYS = ["all", "happy_birthday", "lsdj499", "lsdj620", "lsdj668", "lsdj671", "lsdj690", "lsdj732", "lsdj790", "lsdj798", "lsdj834", "lsdj888"];
 
@@ -58,58 +58,6 @@ test("lsdj: an edit to working memory IS caught, and an unlinked working song is
   expect(lsdjSongCatalog.workingSongDirty!(unlinkedAndEdited)).toBe(true);
 });
 
-test("risa: a freshly loaded song is NEVER reported dirty (no false positives)", () => {
-  let checked = 0;
-  for (const key of ["v2_blumarbl", "legacy_4xtreme", "multi_legacy"]) {
-    const sav = risaSav(key);
-    for (const s of risaSongCatalog.list(sav)) {
-      const loaded = loadSongToWorkingInSav(sav, s.index);
-      if (!loaded) continue; // legacy layout / malformed record - load declines, nothing to assert
-      // Clean BOTH as loaded (risa's load leaves 'current entry' unstamped, so this is the unlinked-but-
-      // committed path) and once linked - a Load must never warn about the song it just put there.
-      expect(risaSongCatalog.workingSongDirty!(loaded)).toBe(false);
-      const linked = loaded.slice();
-      linked[BANK_DATA * WRAM_BANK_SIZE + SAVE_CURRENT_ENTRY_OFFSET] = s.index;
-      expect(risaSongCatalog.workingSongDirty!(linked)).toBe(false);
-      checked++;
-    }
-  }
-  console.log(`[working-dirty] risa: ${checked} slot loads, all clean`);
-  expect(checked > 0).toBe(true);
-});
-
-test("risa: an edit is caught whether or not the working song names a slot", () => {
-  const sav = risaSav("v2_blumarbl");
-  const first = risaSongCatalog.list(sav)[0];
-  const loaded = loadSongToWorkingInSav(sav, first.index)!;
-
-  // risa's load links 'current entry' to the slot it came from, so this is the linked path - and it is clean,
-  // because the content is exactly what slot `first.index` holds.
-  expect(workingSongSlot(loaded)).toBe(first.index);
-  expect(risaSongCatalog.workingSongDirty!(loaded)).toBe(false);
-
-  // The unlinked path must reach the same verdict by a different route: no slot NAMED, but the catalog scan
-  // finds one whose content matches. (Batteries still arrive in this state from an imported .sav.)
-  const unlinked = loaded.slice();
-  unlinked[BANK_DATA * WRAM_BANK_SIZE + SAVE_CURRENT_ENTRY_OFFSET] = 0xff;
-  expect(risaSongCatalog.workingSongDirty!(unlinked)).toBe(false);
-
-  // Poke a song byte in bank 0 (chains) - a real edit the firmware would see. Caught on both paths: the
-  // linked one compares against its own slot, the unlinked one finds no slot that matches.
-  const editedLinked = normalizeSaveContainer(loaded).save;
-  editedLinked[0x40] ^= 0xff;
-  expect(risaSongCatalog.workingSongDirty!(editedLinked)).toBe(true);
-
-  const editedUnlinked = normalizeSaveContainer(unlinked).save;
-  editedUnlinked[0x40] ^= 0xff;
-  expect(risaSongCatalog.workingSongDirty!(editedUnlinked)).toBe(true);
-});
-
-// --- robustness: this runs on EVERY menu build, so it must never throw --------------------------------
-// decompressProject (LSDj) and parseCatalog (risa) both throw on malformed input, and a battery can be
-// corrupt, hand-edited, or simply not the console we think it is. A throw here would take the whole menu
-// down; the safe degraded answer is "dirty", which warns rather than silently discarding.
-
 test("lsdj: a corrupt or undersized battery answers instead of throwing", () => {
   const good = loadSongToWorking(lsdjSav("all"), 0)!;
 
@@ -136,31 +84,52 @@ test("lsdj: a corrupt or undersized battery answers instead of throwing", () => 
   expect(lsdjSongCatalog.workingSongDirty!(new Uint8Array(0))).toBe(false);
 });
 
-test("risa: an unrecognized container or legacy layout answers instead of throwing", () => {
-  // Not a risa container size at all, and a blank 64 KB buffer: no catalog AND no working song ('N8T'
-  // magic absent), so there is nothing to lose and nothing to warn about.
-  expect(risaSongCatalog.workingSongDirty!(new Uint8Array(123))).toBe(false);
-  expect(risaSongCatalog.workingSongDirty!(new Uint8Array(0x10000))).toBe(false);
-  // Legacy layout overlaps the working-song banks, so there is nothing meaningful to compare.
-  expect(risaSongCatalog.workingSongDirty!(risaSav("legacy_4xtreme"))).toBe(false);
+const PING = { name: "PING", note: 69 };
+const PONG = { name: "PONG", note: 76 };
+
+test("trackfix: a freshly loaded song is NEVER reported dirty (no false positives, every slot)", () => {
+  const sav = packSongs([PING, PONG, { name: "KICK", note: 36 }]);
+  let checked = 0;
+  for (const s of tf.list(sav)) {
+    // The integration's live load is what a Songs-menu Load pokes into RAM: it writes the slot's name and note and
+    // clears the edited flag, so the cart reads exactly what the slot holds.
+    const writes = trackfixIntegration.liveLoad!(new Uint8Array(0), sav, s.index, trackfixRam({ booted: true }))!;
+    const ram = trackfixRam({ booted: true });
+    for (const w of writes) ram.set(w.bytes, w.offset);
+    expect(tf.workingName(sav, ram)).toBe(s.name);
+    expect(tf.workingSongDirty!(sav, ram)).toBe(false);
+    // Even with the cart's edited flag raised, a song a slot already holds loses nothing: no row, no prompt.
+    ram[10] = 1;
+    expect(tf.workingSongDirty!(sav, ram)).toBe(false);
+    checked++;
+  }
+  console.log(`[working-dirty] trackfix: ${checked} slot loads, all clean`);
+  expect(checked).toBe(3);
 });
 
-test("risa: a working song with NO catalog at all is dirty - it is committed nowhere by definition", () => {
-  // The let_go.srm shape: a cart carrying the artist's song only in working memory. Absent a catalog there
-  // is no slot it could have been saved to, so it must warn on load and earn its synthetic Songs row - the
-  // distinction between "no catalog" (dirty) and "legacy catalog" (unreasonable-about) that the shared
-  // layout gate used to flatten into one answer.
-  const save = normalizeSaveContainer(risaSav("v2_blumarbl")).save;
-  save.fill(0, 0x8000); // wipe the catalog, keep the live working song in banks 0-3
-  expect(risaSongCatalog.workingSongDirty!(save)).toBe(true);
+test("trackfix: an edit to the working song IS caught, an unedited or blank one never is", () => {
+  const sav = packSongs([PING, PONG]);
+  // Edited, and a note no slot holds under that name: unsaved work.
+  expect(tf.workingSongDirty!(sav, trackfixRam({ booted: true, edited: true, name: "PING", note: 70 }))).toBe(true);
+  // A song nothing holds at all, edited.
+  expect(tf.workingSongDirty!(sav, trackfixRam({ booted: true, edited: true, name: "NEWS", note: 60 }))).toBe(true);
+  // The cart does not say it was edited: nothing to lose, whatever it holds.
+  expect(tf.workingSongDirty!(sav, trackfixRam({ booted: true, edited: false, name: "NEWS", note: 60 }))).toBe(false);
+  // A blank song (no note) is nothing to save even when flagged edited.
+  expect(tf.workingSongDirty!(sav, trackfixRam({ booted: true, edited: true }))).toBe(false);
+  // Before the boot latch the RAM is the boot sequence's, not the cart's: no verdict.
+  expect(tf.workingSongDirty!(sav, trackfixRam({ booted: false, edited: true, name: "NEWS", note: 60 }))).toBe(false);
 });
 
-test("risa: a catalog that fails to PARSE degrades to dirty (fail toward warning)", () => {
-  // Reaches the unlinked scan and throws inside it, which the earlier layout-gate cases never do: valid
-  // RSAV magic + version so chooseCatalogLayout accepts it, an unlinked working song so the scan runs, and
-  // a record walk that parseCatalog rejects (a count claiming more records than `used` can hold).
-  const save = normalizeSaveContainer(risaSav("v2_blumarbl")).save;
-  save[BANK_DATA * WRAM_BANK_SIZE + SAVE_CURRENT_ENTRY_OFFSET] = 0xff;
-  save[0x8000 + 5] = 0xff; // count = 255, far beyond the used-byte region
-  expect(risaSongCatalog.workingSongDirty!(save)).toBe(true);
+test("trackfix: a corrupt, undersized or absent battery or RAM answers instead of throwing", () => {
+  const edited = trackfixRam({ booted: true, edited: true, name: "NEWS", note: 60 });
+  // A battery that cannot vouch for the working song: fail toward warning, which is the direction that costs no work.
+  expect(tf.workingSongDirty!(new Uint8Array(7), edited)).toBe(true);
+  expect(tf.workingSongDirty!(new Uint8Array(0), edited)).toBe(true);
+  const noMagic = blankSav();
+  noMagic[10] = 0x55; // not blank, no magic
+  expect(tf.workingSongDirty!(noMagic, edited)).toBe(true);
+  // RAM too short to read, or none at all: no signal, so no warning.
+  expect(tf.workingSongDirty!(packSongs([PING]), new Uint8Array(4))).toBe(false);
+  expect(tf.workingSongDirty!(packSongs([PING]))).toBe(false);
 });

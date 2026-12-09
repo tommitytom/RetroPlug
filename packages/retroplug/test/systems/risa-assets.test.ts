@@ -13,7 +13,7 @@ import { registerRisaRole } from "@retroplug/risa/risaRole";
 import { registerRisaAssetsRole } from "@retroplug/risa/risaAssetsRole";
 import { registerRomProviders } from "../../src/romProviders";
 import { RisaRom, decodeThemeFromRom } from "@retroplug/risa/rom";
-import { risaRomFull } from "./fixtures";
+import { risaRomFull } from "./cartFixtures";
 
 const THEME_NEON = {
   name: "NEON",

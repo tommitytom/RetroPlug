@@ -5,7 +5,8 @@
 import { test, expect } from "@retroplug/testing";
 import { buildAppRegistry } from "../../src/appHost";
 import { rolesForRom } from "../../src/rolesForRom";
-import { blipToasterRom, nesRom } from "../systems/fixtures";
+import { nesRom } from "../systems/fixtures";
+import { blipToasterRom } from "../systems/cartFixtures";
 
 /** The fixture ROM with its iNES mapper number rewritten (FME-7, 69, is the pair a label has to separate). */
 function withMapper(rom: Uint8Array, mapper: number): Uint8Array {

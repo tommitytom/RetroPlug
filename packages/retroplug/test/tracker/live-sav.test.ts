@@ -2,6 +2,7 @@
 // loadSongByName (what a recent song row runs once its project has loaded). Driven over the REAL
 // SystemsStore + role registry against the MockBackend, so the role-derived song catalog, the
 // resolved .sav target and the cold-boot rebuild are all exercised, not stubbed.
+import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";
@@ -17,10 +18,8 @@ import {
   workingSongReady,
 } from "../../src/tracker/liveSav";
 import { lsdjSongCatalog } from "@retroplug/lsdj/lsdjSongCatalog";
-import { buildSav, SMDJ4_BLOCK_LEN } from "@retroplug/smsggdj/codec/sav";
-import { resolveSmsggdjLayout } from "@retroplug/smsggdj/runtime/layout";
-import { smsggdjSongCatalog } from "@retroplug/smsggdj/smsggdjSongCatalog";
-import { lsdjRom, gbRomBattery, smsggdjRom, smsggdjRam } from "../systems/fixtures";
+import { lsdjRom, gbRomBattery } from "../systems/fixtures";
+import { packSongs, trackfixRom, trackfixRam, trackfixSongCatalog } from "../_trackfix";
 import { savFrom, loadSongToWorking, type SavInput } from "@retroplug/lsdj";
 
 const SONG = { formatVersion: 22, rows: [{ chains: [0] }], chains: [{ phrases: [0] }], phrases: [{ notes: [1], instruments: [0] }], instruments: [{ type: "pulse" as const }] };
@@ -188,77 +187,69 @@ test("songLoadWouldDiscard: a non-tracker cart never prompts (no positive signal
 
 // --- the OTHER five ops, on a console whose working song is not in the battery ----------------------
 
-/** A live smsggdj cart: a .sms carrying the build marker (+ the version string, without which no layout
- *  resolves and the live path correctly refuses), with a two-song SMDJ4 battery and a synthetic work-RAM
- *  block - the region the cart actually composes in, and which no `.sav` ever contains. */
-function newSmsCart() {
+/** A live trackfix cart: a .rpfix with a two-song battery (ALFA, BETA) and the 16-byte work RAM the cart composes in,
+ *  which no `.sav` ever contains. */
+function newTfCart() {
   const be = new MockBackend("/cfg");
   const systems = new SystemsStore(be, () => {}, buildAppRegistry());
-  be.seed("/roms/smsggdj.sms", smsggdjRom("0.45"));
-  const id = systems.addSystem("/roms/smsggdj.sms")!;
-  const block = (tag: number): Uint8Array => {
-    const b = new Uint8Array(SMDJ4_BLOCK_LEN);
-    for (let i = 0; i < SMDJ4_BLOCK_LEN; i += 4) b.set([tag, 0xff, 0, 0], i);
-    return b;
+  be.seed("/roms/trackfix.rpfix", trackfixRom("TRAKFIX1"));
+  const id = systems.addSystem("/roms/trackfix.rpfix")!;
+  be.setSram(id, packSongs([{ name: "ALFA", note: 60 }, { name: "BETA", note: 62 }]));
+  // `edited` is the cart's own edited flag - the thing that separates "typed for an hour" from "this is what the cart
+  // booted into", which content alone cannot tell apart. `booted` is its boot latch: false is the boot window, where
+  // nothing in work RAM is the cart's yet.
+  const setWorking = (o: { note?: number; edited?: boolean; booted?: boolean; name?: string } = {}): void => {
+    be.setRam(id, trackfixRam({ booted: true, ...o }));
   };
-  be.setSram(id, buildSav([{ block: block(1), name: "ALPHA" }, { block: block(2), name: "BETA" }], 32 * 1024)!);
-  // `edited` is the cart's own song_edited flag - the thing that separates "typed for an hour" from
-  // "this is what the cart booted into", which content alone cannot tell apart. `booted` is its
-  // ints_on latch: false is the boot window, where nothing in work RAM is the cart's yet.
-  const setWorking = (b: Uint8Array, opts: { edited?: boolean; booted?: boolean; name?: string } = {}): void => {
-    be.setRam(id, smsggdjRam({ block: b, ...opts }));
-  };
-  return { be, systems, sys: () => systems.systems()[0], block, setWorking };
+  return { be, systems, sys: () => systems.systems()[0], setWorking };
 }
 
 test("loadSongLive: writes the song into work RAM, and touches neither the .sav nor the core", () => {
   // The point of the live path. Every other song op rewrites the battery and cold-boots; this one pokes
   // and returns, so there is no file to corrupt and no reboot to lose the working song to.
-  const { be, systems, sys, block, setWorking } = newSmsCart();
-  setWorking(new Uint8Array(SMDJ4_BLOCK_LEN)); // blank working song, as a freshly booted cart has
+  const { be, systems, sys, setWorking } = newTfCart();
+  setWorking(); // blank working song, as a freshly booted cart has
   const before = sys().id;
 
   expect(loadSongLive(be, systems, sys(), 1)).toBe(true);
 
   const ram = be.readRam(sys().id)!;
-  expect(ram.subarray(0, SMDJ4_BLOCK_LEN)).toEqual(block(2)); // BETA, at work-RAM offset 0
   expect(sys().id).toBe(before); // no rebuild: the core was never reconstructed
-  expect(be.readFile("/roms/smsggdj.sav")).toBe(null); // ...and nothing was written to disk
-  expect(be.readFile("/roms/smsggdj.sav.bak")).toBe(null); // so no backup was needed either
+  expect(be.readFile("/roms/trackfix.sav")).toBe(null); // ...and nothing was written to disk
+  expect(be.readFile("/roms/trackfix.sav.bak")).toBe(null); // so no backup was needed either
 
-  // The metadata SMDJ4 keeps OUTSIDE the block travelled with it - the whole reason for the layout.
-  const layout = resolveSmsggdjLayout("0.45")!;
-  const name = String.fromCharCode(...ram.subarray(layout.name, layout.name + layout.nameLen)).replace(/\0+$/, "");
-  expect(name).toBe("BETA");
-  expect(ram[layout.edited]).toBe(0);
+  // The name, the note and the edited flag travelled together, as the cart's own load leaves them.
+  expect(String.fromCharCode(...ram.subarray(11, 15))).toBe("BETA");
+  expect(ram[15]).toBe(62);
+  expect(ram[10]).toBe(0);
 
-  // ...and now the catalog can name the working song from RAM, which v0.45's battery cannot do.
-  expect(smsggdjSongCatalog.workingName(be.readSram(sys().id)!, ram)).toBe("BETA");
+  // ...and now the catalog can name the working song from RAM, which the battery cannot do.
+  expect(trackfixSongCatalog.workingName(be.readSram(sys().id)!, ram)).toBe("BETA");
 });
 
 test("loadSongLive: declines cleanly instead of half-writing", () => {
-  const { be, systems, sys, setWorking } = newSmsCart();
-  setWorking(new Uint8Array(SMDJ4_BLOCK_LEN));
+  const { be, systems, sys, setWorking } = newTfCart();
+  setWorking();
   expect(loadSongLive(be, systems, sys(), 9)).toBe(false); // no song in that slot
   const plain = newCart(); // an LSDj cart has no liveLoad at all
   expect(loadSongLive(plain.be, plain.systems, plain.sys(), 0)).toBe(false);
 });
 
 test("loadSongByName prefers the live path over the cold boot when the cart has one", () => {
-  // The seam the Songs menu and the recents row share. LSDj keeps cold-booting; smsggdj does not, and
+  // The seam the Songs menu and the recents row share. LSDj keeps cold-booting; trackfix does not, and
   // the observable difference is that the system id does NOT change (no rebuild) and no .sav is written.
-  const { be, systems, sys, block, setWorking } = newSmsCart();
-  setWorking(new Uint8Array(SMDJ4_BLOCK_LEN));
+  const { be, systems, sys, setWorking } = newTfCart();
+  setWorking();
   const before = sys().id;
 
-  expect(loadSongByName(be, systems, sys(), "ALPHA")).toBe(true);
+  expect(loadSongByName(be, systems, sys(), "ALFA")).toBe(true);
   expect(sys().id).toBe(before);
-  expect(be.readRam(sys().id)!.subarray(0, SMDJ4_BLOCK_LEN)).toEqual(block(1));
-  expect(be.readFile("/roms/smsggdj.sav")).toBe(null);
+  expect(be.readRam(sys().id)![15]).toBe(60);
+  expect(be.readFile("/roms/trackfix.sav")).toBe(null);
 
   // Re-picking the song already loaded stays a no-op - now decided from work RAM, since that is where
   // the live load put the name.
-  expect(loadSongByName(be, systems, sys(), "ALPHA")).toBe(false);
+  expect(loadSongByName(be, systems, sys(), "ALFA")).toBe(false);
   expect(loadSongByName(be, systems, sys(), "NOSUCH")).toBe(false);
 });
 
@@ -267,68 +258,63 @@ test("savEditWouldDiscard: a battery edit warns on the console whose working son
   // because the working song is inside the bytes being rewritten, so the shared menu guarded Load alone.
   // Here the working song is work RAM and the reboot destroys it, so Delete / Move / Add / Import /
   // Replace are every bit as destructive as Load and have to ask first.
-  const { systems, sys, block, setWorking } = newSmsCart();
+  const { systems, sys, setWorking } = newTfCart();
 
-  // The working song IS the saved BETA - block AND name, as a cart that loaded it holds - so the reboot
-  // costs nothing. (The whole song has to match: an echo or name edit is an edit.)
-  setWorking(block(2), { edited: true, name: "BETA" });
+  // The working song IS the saved BETA - name AND note, as a cart that loaded it holds - so the reboot
+  // costs nothing. (The whole song has to match: a name or note edit is an edit.)
+  setWorking({ edited: true, name: "BETA", note: 62 });
   expect(savEditWouldDiscard(systems, sys())).toBe(false);
 
-  const edited = block(2);
-  edited[9] ^= 0xff; // ...now edited, and in no slot
-  setWorking(edited, { edited: true });
+  setWorking({ edited: true, name: "BETA", note: 63 }); // ...now edited, and in no slot
   expect(savEditWouldDiscard(systems, sys())).toBe(true);
   expect(songLoadWouldDiscard(systems, sys())).toBe(true); // Load agrees, off the same signal
 });
 
-test("a just-booted smsggdj cart discards nothing, so loading a recent song asks nothing", () => {
+test("a just-booted trackfix cart discards nothing, so loading a recent song asks nothing", () => {
   // The bug this closes, end to end. Picking a SONG row on the start menu loads the project and then
   // loads that song, and the guard in between was reading the work RAM of a cart that had only just been
-  // created: blank (SMS work RAM powers on zeroed), matching no saved slot, and therefore "unsaved work".
-  // The prompt named it `"the working song"` - the fallback for a song with no name - because there was
-  // no song. Nothing has been typed into this cart, so there is nothing to keep.
-  const { systems, sys, setWorking } = newSmsCart();
+  // created: blank, matching no saved slot, and therefore "unsaved work". The prompt named it `"the working song"`
+  // - the fallback for a song with no name - because there was no song. Nothing has been typed into this cart,
+  // so there is nothing to keep.
+  const { systems, sys, setWorking } = newTfCart();
 
-  setWorking(new Uint8Array(SMDJ4_BLOCK_LEN)); // exactly what a freshly loaded project boots into
+  setWorking(); // exactly what a freshly loaded project boots into
   expect(songLoadByNameWouldDiscard(systems, sys(), "BETA")).toBe(false);
   expect(songLoadWouldDiscard(systems, sys())).toBe(false);
   expect(savEditWouldDiscard(systems, sys())).toBe(false);
 
   // ...and the same cart once it HAS been edited still prompts, which is the whole point of the guard.
-  const typed = new Uint8Array(SMDJ4_BLOCK_LEN);
-  typed[9] = 0x42;
-  setWorking(typed, { edited: true });
+  setWorking({ edited: true, name: "NEWS", note: 0x42 });
   expect(songLoadByNameWouldDiscard(systems, sys(), "BETA")).toBe(true);
 });
 
-test("an smsggdj cart that has not BOOTED takes no live load, and is never read as holding a song", () => {
+test("a trackfix cart that has not BOOTED takes no live load, and is never read as holding a song", () => {
   // The other half of the same bug. Work RAM is readable from the moment the core exists, but for the
-  // cart's first seconds it is the boot sequence's: `init` zero-fills it, `song_new` seeds the blank
-  // song, the cur-slot build's `boot_autoload` reloads the last slot. A song written in that window is erased a moment
-  // later - which is exactly what a Recent-row load did, and it reported success. Refusing until
-  // `ints_on` says the main loop is running is what makes "false" mean "nothing happened".
-  const { be, systems, sys, block, setWorking } = newSmsCart();
-  setWorking(block(2), { booted: false }); // whatever the boot left there so far; even a whole song
+  // cart's first seconds it is the boot sequence's: the core clears the song bytes when the latch flips. A song
+  // written in that window is erased a moment later - which is exactly what a Recent-row load did, and it
+  // reported success. Refusing until the latch says the cart is up is what makes "false" mean "nothing happened".
+  const { be, systems, sys, setWorking } = newTfCart();
+  setWorking({ booted: false, name: "BETA", note: 62 }); // whatever the boot left there so far; even a whole song
   expect(workingSongReady(systems, sys())).toBe(false);
   const writes = () => be.log.filter((m) => m === "writeRam").length;
   const before = writes();
 
   expect(loadSongLive(be, systems, sys(), 0)).toBe(false);
-  expect(loadSongByName(be, systems, sys(), "ALPHA")).toBe(false);
+  expect(loadSongByName(be, systems, sys(), "ALFA")).toBe(false);
   expect(writes()).toBe(before); // not one byte poked into a booting cart
 
   // ...nor is anything in it a song yet: the name is the boot's, not the cart's, so there is no working
   // song to report, to guard, or to record a Recent row for.
-  expect(smsggdjSongCatalog.workingName(be.readSram(sys().id)!, be.readRam(sys().id)!)).toBe(null);
+  expect(trackfixSongCatalog.workingName(be.readSram(sys().id)!, be.readRam(sys().id)!)).toBe(null);
   expect(songLoadWouldDiscard(systems, sys())).toBe(false);
   expect(savEditWouldDiscard(systems, sys())).toBe(false);
 
   // The latch flips; the same cart, the same bytes, now takes the load.
-  setWorking(block(2), { booted: true });
+  setWorking({ booted: true, name: "BETA", note: 62 });
   expect(workingSongReady(systems, sys())).toBe(true);
   expect(loadSongLive(be, systems, sys(), 0)).toBe(true);
   expect(writes() > before).toBe(true);
-  expect(be.readRam(sys().id)!.subarray(0, SMDJ4_BLOCK_LEN)).toEqual(block(1));
+  expect(be.readRam(sys().id)![15]).toBe(60);
 });
 
 test("readiness is a per-console fact: LSDj is always ready, a non-tracker cart trivially so", () => {
@@ -346,7 +332,7 @@ test("readiness is a per-console fact: LSDj is always ready, a non-tracker cart 
 test("savEditWouldDiscard: with no work RAM published it stays silent rather than guessing", () => {
   // The mock publishes no WRAM until a test sets one, which is exactly the "cannot tell" case. A prompt
   // fired on no evidence is the one that teaches people to dismiss prompts.
-  const { systems, sys } = newSmsCart();
+  const { systems, sys } = newTfCart();
   expect(savEditWouldDiscard(systems, sys())).toBe(false);
 });
 

@@ -6,7 +6,8 @@ import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
 import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
 import type { MenuAction, MenuItem } from "@retroplug/ui/menu";
-import { blipToasterRom, blipToasterMultiKitRom, nesRom } from "../systems/fixtures";
+import { nesRom } from "../systems/fixtures";
+import { blipToasterRom, blipToasterMultiKitRom } from "../systems/cartFixtures";
 import { BlipToasterRom } from "@retroplug/bliptoaster/rom";
 
 function ctxOf(stores: AppStores): MenuContext {

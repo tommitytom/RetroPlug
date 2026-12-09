@@ -16,7 +16,7 @@ import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
 import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
 import type { MenuAction, MenuItem } from "@retroplug/ui/menu";
-import { risaRomFull, blipToasterRom } from "../systems/fixtures";
+import { risaRomFull, blipToasterRom } from "../systems/cartFixtures";
 
 // Export browses fire-and-forget; flush the microtask chain browseThen kicks off.
 const flush = async (): Promise<void> => {

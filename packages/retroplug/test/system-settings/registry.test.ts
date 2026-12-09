@@ -14,16 +14,8 @@ import { z } from "zod";
 import { clampedInt } from "@retroplug/core/configFields";
 import { systemKnobs } from "../../src/graph/buildGraph";
 import type { SystemNodeType } from "../../src/platform";
-import {
-  blipToasterRom,
-  gbRom,
-  gbaRom,
-  lsdjRom,
-  nesRom,
-  risaRom,
-  sameboyRoleConfig,
-  smsggdjRom,
-} from "../systems/fixtures";
+import { gbRom, gbaRom, lsdjRom, nesRom, sameboyRoleConfig } from "../systems/fixtures";
+import { blipToasterRom, risaRom, smsggdjRom } from "../systems/cartFixtures";
 
 // risa's host-sync capability tag ("RISA230") in the header prefix, which a real 2.3.0+ build carries.
 function risaRomWithSyncMarker(): Uint8Array {

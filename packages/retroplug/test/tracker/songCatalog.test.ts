@@ -1,22 +1,21 @@
-// The tracker song-catalog layer: resolution by marker role + the risa adapter's list/workingName over a
-// real battery fixture. The LSDj/risa workingName round-trips against a booted core are in test-native.
+// The tracker song-catalog layer: resolution by marker role + trackfix's list/workingName over a hand-built battery
+// and RAM. The LSDj workingName round-trips against a booted core are in test-native, and risa's own catalog cases
+// are in risa-catalogs.test.ts.
+import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { lsdjSongCatalog } from "@retroplug/lsdj/lsdjSongCatalog";
-import { risaSongCatalog } from "@retroplug/risa/risaSongCatalog";
 import { resolveSongCatalog } from "../../src/trackerRegistry";
-import { loadSongToWorkingInSav } from "@retroplug/risa/risaSongOps";
-import { normalizeSaveContainer } from "@retroplug/risa/risaSav";
-import { BANK_DATA, WRAM_BANK_SIZE, SAVE_CURRENT_ENTRY_OFFSET } from "@retroplug/risa/codec/constants";
 import { savFrom, type SavInput } from "@retroplug/lsdj";
-import { savBytes } from "@retroplug/risa/testFixtures";
+import { packSongs, trackfixRam, trackfixSongCatalog, writeSlot, blankSav } from "../_trackfix";
 
 test("resolveSongCatalog selects the catalog by marker role (undefined for a non-tracker system)", () => {
   expect(resolveSongCatalog([{ kind: "lsdj-sync", config: {} }])).toBe(lsdjSongCatalog);
-  expect(resolveSongCatalog([{ kind: "risa", config: {} }, { kind: "risa-assets", config: {} }])).toBe(risaSongCatalog);
+  const roles = [{ kind: "trackfix", config: {} }, { kind: "trackfix-assets", config: {} }];
+  expect(resolveSongCatalog(roles)).toBe(trackfixSongCatalog);
   expect(resolveSongCatalog([{ kind: "mesen", config: {} }])).toBe(undefined);
   expect(lsdjSongCatalog.markerRole).toBe("lsdj-sync");
-  expect(risaSongCatalog.markerRole).toBe("risa");
-  expect(risaSongCatalog.reorder != null).toBe(true); // risa is positional
+  expect(trackfixSongCatalog.markerRole).toBe("trackfix");
+  expect(trackfixSongCatalog.reorder != null).toBe(true); // trackfix is positional
   expect(lsdjSongCatalog.reorder != null).toBe(true); // LSDj reorders by swapping saved slots
 });
 
@@ -27,28 +26,28 @@ test("lsdj catalog lists projects + reads the active (working) song name", () =>
   expect(lsdjSongCatalog.workingName(sav)).toBe("HELLO");
 });
 
-test("risa catalog lists the RSAV catalog + reads the working-song name after a Load", () => {
-  const battery = normalizeSaveContainer(savBytes("v2_blumarbl")).save;
-  expect(risaSongCatalog.list(battery).map((s) => s.name)).toEqual(["BLUMARBL"]);
-  // Promote song 0 into working memory → workingName reads the N8T working-song name back.
-  const loaded = loadSongToWorkingInSav(battery, 0)!;
-  expect(loaded).toBeTruthy();
-  expect(risaSongCatalog.workingName(loaded)).toBe("BLUMARBL");
+test("trackfix catalog lists the battery's songs and reads the working name from the booted cart's RAM", () => {
+  const battery = packSongs([{ name: "PING", note: 69 }, { name: "PONG", note: 76 }]);
+  expect(trackfixSongCatalog.list(battery)).toEqual([{ index: 0, name: "PING" }, { index: 1, name: "PONG" }]);
+  // A blank battery lists nothing, and so does one that is not the cart's.
+  expect(trackfixSongCatalog.list(blankSav())).toEqual([]);
+  expect(trackfixSongCatalog.list(new Uint8Array(7))).toEqual([]);
+  // The working song is in RAM, outside the battery: there is no name without a RAM, before the boot latch, or while
+  // the song is blank; after the latch it is the name the cart holds.
+  expect(trackfixSongCatalog.workingName(battery)).toBe(null);
+  expect(trackfixSongCatalog.workingName(battery, trackfixRam({ booted: false, name: "PING", note: 69 }))).toBe(null);
+  expect(trackfixSongCatalog.workingName(battery, trackfixRam({ booted: true }))).toBe(null);
+  expect(trackfixSongCatalog.workingName(battery, trackfixRam({ booted: true, name: "PING", note: 69 }))).toBe("PING");
+  expect(trackfixSongCatalog.workingSongOutsideBattery).toBe(true);
 });
 
-test("risaSongCatalog.workingSong reports name + LINK state, and leaves the show/hide call to workingSongDirty", () => {
-  const curOff = BANK_DATA * WRAM_BANK_SIZE + SAVE_CURRENT_ENTRY_OFFSET;
-  const saved = normalizeSaveContainer(savBytes("v2_blumarbl")).save; // curEntry 0 → linked to slot 0
-  expect(risaSongCatalog.workingSong!(saved)).toEqual({ name: "BLUMARBL", linked: true });
-
-  // Unlinking changes the LINK state it reports - and nothing else. It does not claim the song is worth a
-  // row: on a battery whose working song IS slot 0 (what a Load leaves behind), the content is still
-  // committed, and workingSongDirty - the row's actual gate - says so.
-  const unlinked = loadSongToWorkingInSav(saved, 0)!;
-  unlinked[curOff] = 0xff;
-  expect(risaSongCatalog.workingSong!(unlinked)).toEqual({ name: "BLUMARBL", linked: false });
-  expect(risaSongCatalog.workingSongDirty!(unlinked)).toBe(false); // committed to slot 0 → no row, no prompt
-
+test("trackfix catalog's writeSlot batteries list in slot order, an emptied slot drops out", () => {
+  let sav = writeSlot(blankSav(), 0, { name: "AAAA", note: 60 });
+  sav = writeSlot(sav, 1, { name: "BBBB", note: 62 });
+  sav = writeSlot(sav, 0, null);
+  expect(trackfixSongCatalog.list(sav).map((s) => s.name)).toEqual(["BBBB"]);
+  expect(trackfixSongCatalog.isValidSav(sav)).toBe(true);
+  expect(trackfixSongCatalog.isValidSav(new Uint8Array(33))).toBe(false);
 });
 
 test("lsdjSongCatalog.workingSong names the active slot; an UNLINKED working song has no name, so no row", () => {

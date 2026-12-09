@@ -17,7 +17,8 @@ import { registerFeatureRoles } from "../_featureRoles";
 import { registerBlipToasterRole } from "@retroplug/bliptoaster/bliptoasterRole";
 import { registerBlipToasterAssetsRole } from "@retroplug/bliptoaster/bliptoasterAssetsRole";
 import { registerRomProviders } from "../../src/romProviders";
-import { blipToasterRom, nesRom } from "./fixtures";
+import { nesRom } from "./fixtures";
+import { blipToasterRom } from "./cartFixtures";
 
 /** The shell's short header: the most a provider is shown for a console whose header sits at the start of the file. */
 const ROLE_HEADER_LEN = 0x150;

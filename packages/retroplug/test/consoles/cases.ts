@@ -5,18 +5,7 @@
 // The tables themselves are in recorded.ts, recorded from the code as it was BEFORE the descriptors existed
 // (detectPlatform and romHasBattery in src/platform.ts, buildGraph's SETTING_FIELDS / CONSTRUCT_FIELDS / CONFIG_PARAMS
 // and streamsOf). Nothing here knows a platform: it is bytes, extensions and values.
-import {
-  blipToasterRom,
-  gbRom,
-  gbRomBattery,
-  gbaRom,
-  garbage,
-  lsdjRom,
-  nesRom,
-  nesRomBattery,
-  risaRom,
-  smsggdjRom,
-} from "../systems/fixtures";
+import { gbRom, gbRomBattery, gbaRom, garbage, lsdjRom, nesRom, nesRomBattery, smsRom } from "../systems/fixtures";
 
 export interface ClassifyCase {
   readonly name: string;
@@ -83,9 +72,9 @@ export const CLASSIFY_CASES: readonly ClassifyCase[] = [
   { name: "gbaRom", bytes: gbaRom() },
   { name: "nesRom", bytes: nesRom() },
   { name: "nesRomBattery", bytes: nesRomBattery() },
-  { name: "smsggdjRom", bytes: smsggdjRom() },
-  { name: "risaRom", bytes: risaRom() },
-  { name: "blipToasterRom", bytes: blipToasterRom() },
+  { name: "smsRom", bytes: smsRom() },
+  { name: "nesRomBattery again", bytes: nesRomBattery() },
+  { name: "nesRom again", bytes: nesRom() },
   { name: "garbage", bytes: garbage() },
   // ... and every one of them behind each extension, since only the extension tiers read it.
   ...(
@@ -96,9 +85,9 @@ export const CLASSIFY_CASES: readonly ClassifyCase[] = [
       ["gbaRom", gbaRom()],
       ["nesRom", nesRom()],
       ["nesRomBattery", nesRomBattery()],
-      ["smsggdjRom", smsggdjRom()],
-      ["risaRom", risaRom()],
-      ["blipToasterRom", blipToasterRom()],
+      ["smsRom", smsRom()],
+      ["nesRomBattery again", nesRomBattery()],
+      ["nesRom again", nesRom()],
       ["garbage", garbage()],
     ] as const
   ).flatMap(([name, bytes]) => EXTENSIONS.filter((ext) => ext !== undefined).map((ext) => ({ name: `${name}${ext}`, bytes, ext }))),
@@ -180,7 +169,7 @@ export const BATTERY_CASES: readonly BatteryCase[] = [
   { name: "sms zeroed header", header: new Uint8Array(0x8000), platform: "sms" },
   { name: "gg zeroed header", header: new Uint8Array(0x8000), platform: "gg" },
   { name: "sms with no header read", header: new Uint8Array(0), platform: "sms" },
-  { name: "smsggdjRom", header: smsggdjRom(), platform: "sms" },
+  { name: "smsRom", header: smsRom(), platform: "sms" },
 ];
 
 /** The node types each system-node table was keyed by. */

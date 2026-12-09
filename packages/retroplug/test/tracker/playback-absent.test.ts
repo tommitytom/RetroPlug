@@ -7,11 +7,12 @@
 import { test, expect } from "@retroplug/testing";
 import { lsdjIntegration } from "@retroplug/lsdj/lsdjIntegration";
 import { kModernRegions, kSongByteCount } from "@retroplug/lsdj/codec/regions";
-import { savBytes as risaSav } from "@retroplug/risa/testFixtures";
 import type { TrackerPlayback } from "@retroplug/tracker/trackerPlayback";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores } from "../../src/appStores";
 import { gbRom } from "../systems/fixtures";
+import "../_trackfix";
+import { packSongs, trackfixRom } from "../_trackfix";
 
 const LSDJ = lsdjIntegration.playback!;
 
@@ -23,8 +24,15 @@ const ABSENT: TrackerPlayback = {
   anchor: { reader: () => null, playing: () => false, rows: () => [] },
 };
 
-/** A 64 KiB battery no cart's (risa's v2 catalog): past LSDj's song bank, short of a full LSDj image. */
-const otherCart = risaSav("v2_blumarbl");
+/** A 64 KiB battery that is no LSDj cart's: past LSDj's song bank, short of a full LSDj image. It opens with a trackfix
+ *  battery (two songs) and goes on as a fixed byte pattern, so the size and the non-zero content are what LSDj's own
+ *  functions see. */
+const otherCart = ((): Uint8Array => {
+  const b = new Uint8Array(0x10000);
+  for (let i = 0; i < b.length; i++) b[i] = (i * 31 + 7) & 0xff;
+  b.set(packSongs([{ name: "PING", note: 69 }, { name: "PONG", note: 76 }]), 0);
+  return b;
+})();
 /** A full-size image that carries no LSDj 'jk' magic: the size `workingSongSignature` hashes, and `decodeSav` refuses. */
 const unrecognised = new Uint8Array(0x20000);
 
@@ -119,4 +127,34 @@ test("E3: a system that runs no tracker neither publishes nor notifies, and hold
   expect(stores.project.pollServices()).toBe(false);
   expect(publishes).toBe(0);
   expect(notifies).toBe(0);
+});
+
+test("E3: a trackfix system, whose integration has no playback member, polls silent over its own battery", () => {
+  // The same store-level proof on a tracker: trackfix's integration is the one a cart has when its playback rewrites
+  // nothing, so a battery edit (a song's name or note changing) must not publish or notify.
+  const be = new MockBackend();
+  const stores = composeAppStores({ backend: be });
+  be.seed("/roms/fix.rpfix", trackfixRom("TRAKFIX1"));
+  stores.project.systems.addSystem("/roms/fix.rpfix");
+  const id = stores.project.systems.view()[0].id;
+  be.setSram(id, packSongs([{ name: "PING", note: 69 }]));
+  stores.project.setSection(CONTROLLER_SECTION, { enabled: true });
+
+  let publishes = 0;
+  const graph = stores.project.graph;
+  const publish = graph.publish.bind(graph);
+  graph.publish = (...args) => {
+    publishes++;
+    return publish(...args);
+  };
+  let notifies = 0;
+  stores.project.addOnSystemsChange(() => void notifies++);
+
+  expect(stores.project.pollServices()).toBe(false);
+  be.setSram(id, packSongs([{ name: "PING", note: 70 }]));
+  expect(stores.project.pollServices()).toBe(false);
+  expect(publishes).toBe(0);
+  expect(notifies).toBe(0);
+  expect(cartSyncOf(stores)).toBe(null);
+  stores.project.systems.removeSystem(id);
 });

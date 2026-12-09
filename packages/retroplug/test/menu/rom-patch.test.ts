@@ -12,7 +12,8 @@ import type { MenuItem } from "@retroplug/ui/menu";
 import { LsdjRom, ROM_SIZE, BANK_SIZE, PALETTE_SIZE, PALETTE_CHECK } from "@retroplug/lsdj/rom";
 import { lsdjAssetCatalog } from "@retroplug/lsdj/lsdjAssetCatalog";
 import { BlipToasterRom } from "@retroplug/bliptoaster/rom";
-import { gbRomBattery, risaRomFull, blipToasterRom } from "../systems/fixtures";
+import { gbRomBattery } from "../systems/fixtures";
+import { risaRomFull, blipToasterRom } from "../systems/cartFixtures";
 
 // A row that browses (Export) fires openFileBrowser fire-and-forget; flush the microtask chain it kicks off.
 const flush = async () => {

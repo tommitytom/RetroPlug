@@ -23,7 +23,8 @@ import { registerLsdjAssetsRole } from "@retroplug/lsdj/lsdjAssetsRole";
 import { registerRomProviders } from "../../src/romProviders";
 import { buildAppRegistry } from "../../src/appHost";
 import { warned } from "../_warnings";
-import { gbRom, lsdjRom, blipToasterRom, smsggdjRom } from "./fixtures";
+import { gbRom, lsdjRom } from "./fixtures";
+import { blipToasterRom, smsggdjRom } from "./cartFixtures";
 
 function newStore() {
   const be = new MockBackend("/cfg");

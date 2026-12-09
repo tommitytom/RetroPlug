@@ -47,7 +47,7 @@ import {
 } from "@retroplug/smsggdj/codec/sav";
 import type { WorkingSongImage } from "@retroplug/tracker/songCatalog";
 import { decodeWorkingSong } from "@retroplug/tracker/workingSongBlob";
-import { smsggdjRom, smsggdjRam } from "../systems/fixtures";
+import { smsggdjRom, smsggdjRam } from "../systems/cartFixtures";
 
 /** What the model needs of a core a document built: the system whose slot it took, and the seeds it booted from. */
 interface BuiltCore {

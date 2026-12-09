@@ -2,18 +2,20 @@
 // The property that matters: after saving, the working song must read CLEAN (it is now committed), and
 // every other saved song must be untouched. If saving didn't actually clear the dirty flag, the user
 // would save, be prompted again, and reasonably conclude the save did nothing.
+//
+// LSDj keeps its working song in the battery; trackfix (the fixture tracker cart) keeps it in work RAM, as smsggdj
+// does, and commits it into the battery's tracked slot or the first free one. risa's in-battery cases are in
+// risa-working-song.test.ts.
+import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { workingSongTargets } from "@retroplug/tracker/songCatalog";
-import type { SongCatalog } from "@retroplug/tracker/songCatalog";
+import type { SongCatalog, WorkingSongImage } from "@retroplug/tracker/songCatalog";
 import { lsdjSongCatalog } from "@retroplug/lsdj/lsdjSongCatalog";
-import { risaSongCatalog } from "@retroplug/risa/risaSongCatalog";
 import { savBytes as lsdjSav } from "@retroplug/lsdj/testFixtures";
-import { savBytes as risaSav } from "@retroplug/risa/testFixtures";
 import { loadSongToWorking, decompressSlot, savSongName } from "@retroplug/lsdj/codec/sav";
 import { saveWorkingToCatalog, canSaveWorkingToCatalog } from "@retroplug/lsdj/lsdjSongOps";
-import { saveWorkingToCatalog as risaSaveWorking, loadSongToWorkingInSav, workingSongSlot } from "@retroplug/risa/risaSongOps";
 import { sameBytes } from "@retroplug/testing/bytes";
-import { normalizeSaveContainer } from "@retroplug/risa/risaSav";
+import { blankSav, imageOf, packSongs, trackfixSongCatalog as tf, writeSlot } from "../_trackfix";
 
 test("lsdj: saving a LINKED working song updates its own slot and clears the dirty flag", () => {
   const sav = lsdjSav("all");
@@ -66,62 +68,6 @@ test("lsdj: a full catalog reports it can't take an unlinked song rather than fa
   expect(saveWorkingToCatalog(unlinked, "NOPE")).toBe(null);
 });
 
-test("risa: Load links the working song to the slot it came from (the cart's own Load does the same)", () => {
-  const sav = risaSav("v2_blumarbl");
-  const first = risaSongCatalog.list(sav)[0];
-  const loaded = loadSongToWorkingInSav(sav, first.index)!;
-  // Without this the working song is orphaned from the slot it IS, and a save appends a byte-identical
-  // duplicate - the state the whole working-song row used to be gated on.
-  expect(workingSongSlot(loaded)).toBe(first.index);
-  expect(risaSongCatalog.workingSongDirty!(loaded)).toBe(false); // nothing to lose, so no row and no prompt
-});
-
-test("risa: saving a LINKED working song updates in place instead of appending a duplicate", () => {
-  const sav = risaSav("v2_blumarbl");
-  const first = risaSongCatalog.list(sav)[0];
-  const linked = loadSongToWorkingInSav(sav, first.index)!; // Load links it
-  linked[0x40] ^= 0xff; // edited for an hour: linked, but no longer what the slot holds
-  expect(risaSongCatalog.workingSongDirty!(linked)).toBe(true);
-
-  const count = risaSongCatalog.list(linked).length;
-  const saved = risaSaveWorking(linked);
-  // In place: same slot count, still linked to the same slot, and clean.
-  expect(risaSongCatalog.list(saved).length).toBe(count);
-  expect(workingSongSlot(saved)).toBe(first.index);
-  expect(risaSongCatalog.workingSongDirty!(saved)).toBe(false);
-});
-
-test("risa: saving an UNLINKED working song appends a new slot and links it", () => {
-  const sav = risaSav("v2_blumarbl");
-  const loaded = loadSongToWorkingInSav(sav, risaSongCatalog.list(sav)[0].index)!;
-  loaded[0x2000 + 0x1e94] = 0xff; // arrived unlinked (an imported .sav, or a pre-stamp battery)...
-  loaded[0x40] ^= 0xff; // ...and edited, so it matches no slot: genuinely uncommitted work
-  expect(risaSongCatalog.workingSongDirty!(loaded)).toBe(true);
-
-  const count = risaSongCatalog.list(loaded).length;
-  const saved = risaSaveWorking(loaded);
-  expect(risaSongCatalog.list(saved).length).toBe(count + 1);
-  expect(workingSongSlot(saved)).toBe(count); // linked to the slot it landed in
-  expect(risaSongCatalog.workingSongDirty!(saved)).toBe(false);
-});
-
-test("risa: saveWorkingToSlot overwrites the slot the user picked and links the working song there", () => {
-  const sav = risaSav("v2_blumarbl");
-  const first = risaSongCatalog.list(sav)[0];
-  const detached = loadSongToWorkingInSav(sav, first.index)!;
-  detached[0x2000 + 0x1e94] = 0xff; // the link was lost...
-  detached[0x40] ^= 0xff; // ...and the song edited since: same name as slot 0, different content
-  expect(workingSongTargets(risaSongCatalog, detached).map((s) => s.index)).toEqual([first.index]);
-
-  const count = risaSongCatalog.list(detached).length;
-  const saved = risaSongCatalog.saveWorkingToSlot!(detached, first.index)!;
-  expect(risaSongCatalog.list(saved).length).toBe(count); // overwritten, not appended
-  expect(workingSongSlot(saved)).toBe(first.index);
-  expect(risaSongCatalog.workingSongDirty!(saved)).toBe(false);
-  // The edit really did land in the stored song, not just in working memory.
-  expect(risaSongCatalog.load(saved, first.index)![0x40]).toBe(detached[0x40]);
-});
-
 test("workingSongTargets matches by name only, case/padding-insensitively, and is console-agnostic", () => {
   // It reads nothing but `workingName` + `list`, so a stub pins the matching rule itself rather than any
   // one console's bytes. A working song no saved song shares a name with has no overwrite target, and the
@@ -138,19 +84,6 @@ test("workingSongTargets matches by name only, case/padding-insensitively, and i
   expect(workingSongTargets(stub("DBZ", ["DBZ", "FUNK0", "DBZ"]), sav).map((s) => s.index)).toEqual([0, 2]);
 });
 
-test("risa: saving an UNLINKED working song that a slot ALREADY holds adopts that slot, never duplicates", () => {
-  const sav = risaSav("v2_blumarbl");
-  const first = risaSongCatalog.list(sav)[0];
-  const orphan = loadSongToWorkingInSav(sav, first.index)!;
-  orphan[0x2000 + 0x1e94] = 0xff; // unlinked, but the content IS slot 0 - appending would clone it
-  const count = risaSongCatalog.list(orphan).length;
-
-  const saved = risaSaveWorking(orphan);
-  expect(risaSongCatalog.list(saved).length).toBe(count); // no new song
-  expect(workingSongSlot(saved)).toBe(first.index); // adopted the slot that already held it
-  expect(risaSongCatalog.workingSongDirty!(saved)).toBe(false);
-});
-
 test("lsdj: an unlinked save with no name declines rather than creating a blank-named slot", () => {
   const sav = lsdjSav("all");
   const unlinked = loadSongToWorking(sav, lsdjSongCatalog.list(sav)[0].index)!;
@@ -165,20 +98,70 @@ test("lsdj: an unlinked save with no name declines rather than creating a blank-
   expect(saveWorkingToCatalog(linked) != null).toBe(true);
 });
 
-test("risa: a legacy-layout catalog is never updated in place (append or nothing)", () => {
-  // A legacy catalog lives at 0x6000 and does not reserve bank 1, so the 'current entry' offset there holds
-  // arbitrary working-song bytes. Treating that as a record index would overwrite a legacy record at a
-  // meaningless position - the in-place branch must decline and leave every existing record intact.
-  const legacy = normalizeSaveContainer(risaSav("multi_legacy")).save;
-  legacy[0x2000 + 0x1e94] = 2; // a plausible-looking "current entry" that means nothing here
-  const before = risaSongCatalog.list(legacy).map((s) => s.name);
+/** A trackfix working song as the shell holds it: the RAM's image, tracked to `slot` of `sav` when given. */
+function working(sav: Uint8Array, name: string, note: number, slot?: number): WorkingSongImage {
+  const image = imageOf(name, note, true);
+  return slot === undefined ? image : { ...image, slot: tf.trackSlot!(sav, slot)! };
+}
 
-  let after: string[];
-  try {
-    after = risaSongCatalog.list(risaSaveWorking(legacy)).map((s) => s.name);
-  } catch {
-    after = before; // declining outright is also acceptable - what matters is no in-place clobber
-  }
-  // Every original song survives, in order. An append may add one on the end; nothing may be overwritten.
-  expect(after.slice(0, before.length)).toEqual(before);
+test("trackfix: saving a TRACKED working song updates its own slot, clears the dirty flag, spares the rest", () => {
+  const sav = packSongs([{ name: "PING", note: 69 }, { name: "PONG", note: 76 }], 0);
+  const edited = working(sav, "PING", 72, 0); // PING, played an hour, now a different note
+  expect(tf.workingSongImageDirty!(sav, edited)).toBe(true);
+
+  const done = tf.commitWorkingSong!(sav, edited);
+  expect(done.ok).toBe(true);
+  if (!done.ok) return;
+  expect(done.index).toBe(0);
+  expect(done.replaced).toBe(true);
+  // In place: the same two songs, the first now holding the edit, the second byte for byte what it was.
+  expect(tf.list(done.sav).map((s) => s.name)).toEqual(["PING", "PONG"]);
+  expect(sameBytes(done.sav.subarray(5 + 5, 5 + 10), sav.subarray(5 + 5, 5 + 10))).toBe(true);
+  expect(done.sav[5 + 4]).toBe(72);
+  // Committed: the prompt must not fire again, and the save is tracked to the slot it landed in.
+  expect(tf.workingSongImageDirty!(done.sav, edited)).toBe(false);
+  expect(done.sav[25]).toBe(0);
+});
+
+test("trackfix: saving an UNTRACKED working song appends it to the first free slot and tracks it", () => {
+  const sav = packSongs([{ name: "PING", note: 69 }], 0);
+  const fresh = working(sav, "NEWS", 60); // no slot: a song the host cannot tie to one
+  expect(tf.workingSongImageDirty!(sav, fresh)).toBe(true);
+
+  const done = tf.commitWorkingSong!(sav, fresh);
+  expect(done.ok && done.index).toBe(1);
+  expect(done.ok && done.replaced).toBe(false);
+  if (!done.ok) return;
+  expect(tf.list(done.sav).map((s) => s.name)).toEqual(["PING", "NEWS"]);
+  expect(done.sav[25]).toBe(1); // tracked to where it landed
+  expect(tf.workingSongImageDirty!(done.sav, fresh)).toBe(false);
+});
+
+test("trackfix: a tracked slot that now holds another song is not overwritten; the save appends instead", () => {
+  const sav = packSongs([{ name: "PING", note: 69 }, { name: "PONG", note: 76 }], 0);
+  const mine = working(sav, "PING", 72, 0);
+  // The cart's own FILES screen replaced slot 0 with a different song since the host tracked it.
+  const swapped = writeSlot(sav, 0, { name: "ZZZZ", note: 50 });
+  const done = tf.commitWorkingSong!(swapped, mine);
+  expect(done.ok && done.replaced).toBe(false);
+  if (!done.ok) return;
+  expect(tf.list(done.sav).map((s) => s.name)).toEqual(["ZZZZ", "PONG", "PING"]);
+});
+
+test("trackfix: a full battery reports it can't take another song, and an unreadable one refuses by format", () => {
+  const full = packSongs([
+    { name: "AAAA", note: 60 },
+    { name: "BBBB", note: 61 },
+    { name: "CCCC", note: 62 },
+    { name: "DDDD", note: 63 },
+  ]);
+  expect(tf.commitWorkingSong!(full, working(full, "NEWS", 70))).toEqual({ ok: false, reason: "full" });
+  // Not the cart's battery: there is nothing to write a song into, and a blank song has nothing to write.
+  const song = working(blankSav(), "NEWS", 70);
+  expect(tf.commitWorkingSong!(new Uint8Array(7), song)).toEqual({ ok: false, reason: "format" });
+  expect(tf.commitWorkingSong!(blankSav(), working(blankSav(), "NEWS", 0))).toEqual({ ok: false, reason: "format" });
+});
+
+test("trackfix: the save's own writes clear the cart's edited flag, so the cart agrees it is saved", () => {
+  expect(tf.workingSongSavedWrites!()).toEqual([{ offset: 10, bytes: Uint8Array.of(0) }]);
 });

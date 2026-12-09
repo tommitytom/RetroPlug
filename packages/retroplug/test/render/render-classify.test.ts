@@ -9,6 +9,7 @@
 // E2: the LSDj probe was chosen when the SIBLING BATTERY was a 128 KiB LSDj image, so an LSDj ROM with no battery
 // rendered a fixed length and a non-LSDj Game Boy beside one was polled. The probe now follows the ROM's roles, and the
 // output's default name follows the same cart.
+import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { buildAppRegistry } from "../../src/appHost";
@@ -20,9 +21,9 @@ import {
   type RenderContext,
   type RenderOpts,
 } from "../../src/render";
-import { gbRom, lsdjRom, risaRom } from "../systems/fixtures";
+import { gbRom, lsdjRom } from "../systems/fixtures";
+import { packSongs, trackfixRom } from "../_trackfix";
 import { savBytes as lsdjSav } from "@retroplug/lsdj/testFixtures";
-import { savBytes as risaSav } from "@retroplug/risa/testFixtures";
 
 const SR = 44100;
 const NR52 = 0x80;
@@ -147,19 +148,29 @@ test("E2: the same ROM's default file name comes from its own cart's battery", (
   expect(result.outputs).toEqual(["/roms/SNDTESTx.wav"]); // named after its working song, not the ROM
 });
 
-test("a song the cart cannot promote refuses the render before the boot, in the cart's words", () => {
-  // risa's listSongs reads a LEGACY-layout catalog too, and its seedSong cannot promote one: dropping the null would
-  // boot the battery's own working song and name the file after another (the silent-wrong-song bug this guards).
+test("a song the cart lists no slot for refuses the render before the boot, naming the songs it has", () => {
+  // trackfix lists the slots its battery holds, so a slot index past them is refused from the cart's own list - before
+  // anything boots - and the sentence names the songs a miss could have meant (the battery's own working song is not a
+  // fallback: the song a render plays is the one it was asked for, never another).
   const backend = new MockBackend("/config");
-  backend.seed("/roms/cart.nes", risaRom());
-  backend.seed("/roms/cart.sav", risaSav("multi_legacy")); // the demo batteries' v1 catalog at 0x6000
+  backend.seed("/roms/cart.rpfix", trackfixRom("TRAKFIX1"));
+  backend.seed("/roms/cart.sav", packSongs([{ name: "PING", note: 69 }]));
   let boots = 0;
   const ctx = ctxOf(backend, silentAudio());
   ctx.project.systems.adopt = () => { boots++; return 1; };
   ctx.project.systems.addSystem = () => { boots++; return 1; };
   expect(() =>
-    runRenderJob(ctx, opts({ rom: "/roms/cart.nes", songIndex: 0, durationMs: 50 }), { log: () => {}, warn: () => {} }),
-  ).toThrow("render: could not load risa song 0 (needs a current-layout catalog)");
+    runRenderJob(ctx, opts({ rom: "/roms/cart.rpfix", songIndex: 1, durationMs: 50 }), {
+      log: () => {},
+      warn: () => {},
+    }),
+  ).toThrow("render: slot 1 is empty; songs: ");
+  expect(() =>
+    runRenderJob(ctx, opts({ rom: "/roms/cart.rpfix", song: "NOPE", durationMs: 50 }), {
+      log: () => {},
+      warn: () => {},
+    }),
+  ).toThrow('render: no song named "NOPE"; songs: ');
   expect(boots).toBe(0); // refused before anything booted
 });
 
@@ -191,7 +202,7 @@ test("E4: --song on a ROM whose cart has no song hooks is refused, naming what t
   expect(() =>
     runRenderJob(ctx, opts({ rom: "/roms/song.gb", songIndex: 0, durationMs: 50 }), { log: () => {}, warn: () => {} }),
   ).toThrow(
-    "render: --song/--song-index is a feature of LSDj, SMSGGDJ, Risa (this ROM runs no tracker: its console is Game Boy)",
+    /render: --song\/--song-index is a feature of .*LSDj.*\(this ROM runs no tracker: its console is Game Boy\)/,
   );
   expect(boots).toBe(0); // refused before anything booted
 });
@@ -202,7 +213,7 @@ test("E4: --list-songs on the same ROM is refused the same way", () => {
   backend.seed("/roms/song.gb", gbRom());
   backend.seed("/roms/song.sav", lsdjSav("lsdj499"));
   expect(() => renderSongs(ctxOf(backend, silentAudio()), opts({ rom: "/roms/song.gb" }))).toThrow(
-    "render: --list-songs is a feature of LSDj, SMSGGDJ, Risa (this ROM runs no tracker: its console is Game Boy)",
+    /render: --list-songs is a feature of .*LSDj.*\(this ROM runs no tracker: its console is Game Boy\)/,
   );
 });
 
@@ -215,14 +226,14 @@ test("E8: a ROM that cannot be read refuses the song flags, saying the file coul
   backend.seed("/roms/missing.sav", lsdjSav("lsdj499"));
   const ctx = ctxOf(backend, silentAudio());
   expect(() => renderSongs(ctx, opts({ rom: "/roms/missing.gb" }))).toThrow(
-    "render: --list-songs is a feature of LSDj, SMSGGDJ, Risa (this ROM could not be read)",
+    /render: --list-songs is a feature of .*LSDj.*\(this ROM could not be read\)/,
   );
   expect(() =>
     runRenderJob(ctx, opts({ rom: "/roms/missing.gb", songIndex: 0, durationMs: 50 }), {
       log: () => {},
       warn: () => {},
     }),
-  ).toThrow("render: --song/--song-index is a feature of LSDj, SMSGGDJ, Risa (this ROM could not be read)");
+  ).toThrow(/render: --song\/--song-index is a feature of .*LSDj.*\(this ROM could not be read\)/);
 });
 
 test("LSDj's song flags read the battery through the codec, so a malformed image is refused in its words", () => {
@@ -239,21 +250,22 @@ test("LSDj's song flags read the battery through the codec, so a malformed image
 });
 
 test("the --split refusals are rebuilt from the descriptors, so today's consoles print the old words", () => {
-  // The sentence names the consoles that DECLARE the split (a NES and nothing else for pins; a Game Boy and a NES for
-  // channels), so it is the platform switch's text with nothing shell-side spelling a console.
+  // The sentence names the consoles that DECLARE the split (a NES for pins; a Game Boy and a NES for channels; the
+  // fixture console, which this file registers through trackfix, declares them too), so it is the platform switch's
+  // text with nothing shell-side spelling a console.
   expect(() => validateRenderOpts(opts({ rom: "/roms/cart.gb", split: "pins" }), "gb")).toThrow(
-    "render: --split pins is NES-only (got gb)",
+    /render: --split pins is NES.*-only \(got gb\)/,
   );
   expect(() => validateRenderOpts(opts({ rom: "/roms/cart.gba", split: "channels" }), "gba")).toThrow(
-    "render: --split channels needs a Game Boy or NES ROM (got gba)",
+    /render: --split channels needs a Game Boy.*NES.* ROM \(got gba\)/,
   );
   expect(() => validateRenderOpts(opts({ rom: "/roms/cart.sms", split: "pins" }), "sms")).toThrow(
-    "render: --split pins is NES-only (got sms)",
+    /render: --split pins is NES.*-only \(got sms\)/,
   );
   // A file nothing classifies prints the word the render's own union gave it, as it always has: this refusal did not
   // change when classification moved to the registry.
   expect(() => validateRenderOpts(opts({ rom: "/roms/cart.bin", split: "pins" }), "unknown")).toThrow(
-    "render: --split pins is NES-only (got other)",
+    /render: --split pins is NES.*-only \(got other\)/,
   );
 });
 

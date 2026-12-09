@@ -10,7 +10,7 @@ import { buildStartMenu, buildInstanceMenu, type MenuContext } from "../../ui/sc
 import type { MenuItem } from "@retroplug/ui/menu";
 import { buildSav, SMDJ4_BLOCK_LEN } from "@retroplug/smsggdj/codec/sav";
 import { resolveSmsggdjLayout } from "@retroplug/smsggdj/runtime/layout";
-import { smsggdjRom, smsggdjRam } from "../systems/fixtures";
+import { smsggdjRom, smsggdjRam } from "../systems/cartFixtures";
 
 const findItem = (items: MenuItem[], id: string): MenuItem | undefined => items.find((i) => i.id === id);
 const submenuChildren = (items: MenuItem[], id: string): MenuItem[] => findItem(items, id)?.children ?? [];

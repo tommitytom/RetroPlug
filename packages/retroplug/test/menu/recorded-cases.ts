@@ -28,16 +28,8 @@ import { loadSongToWorking, savFrom, injectSong } from "@retroplug/lsdj";
 import { normalizeSaveContainer } from "@retroplug/risa/risaSav";
 import * as R from "@retroplug/lsdj/codec/regions";
 import { savBytes as risaSav } from "@retroplug/risa/testFixtures";
-import {
-  blipToasterRom,
-  gbRom,
-  gbRomBattery,
-  gbaRom,
-  lsdjRom,
-  nesRom,
-  risaRom,
-  smsggdjRom,
-} from "../systems/fixtures";
+import { gbRom, gbRomBattery, gbaRom, lsdjRom, nesRom } from "../systems/fixtures";
+import { blipToasterRom, risaRom, smsggdjRom } from "../systems/cartFixtures";
 
 /** One case: the project it builds and the tree it shows. */
 export interface RecordedCase {

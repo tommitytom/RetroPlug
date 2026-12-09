@@ -9,7 +9,7 @@ import { buildStartMenu, buildInstanceMenu, composeWindowTitle, type MenuContext
 import type { MenuItem } from "@retroplug/ui/menu";
 import { buildKeyToButton, buildGamepadToButton, buildKeyToAction, buildGamepadToAction, BUTTON_VALUE } from "../../src/keyCodes";
 import { defaultBindingMap } from "../../src/bindingMap";
-import { gbRom, gbRomBattery, lsdjRom, nesRom, nesRomBattery, smsggdjRom } from "../systems/fixtures";
+import { gbRom, gbRomBattery, ggRom, lsdjRom, nesRom, nesRomBattery, smsRom } from "../systems/fixtures";
 import { savFrom, loadSongToWorking, type SavInput } from "@retroplug/lsdj";
 import { lsdjSongCatalog } from "@retroplug/lsdj/lsdjSongCatalog";
 import { FakeAudioDevice } from "@retroplug/audio/testSupport/fakeDevice";
@@ -455,10 +455,10 @@ test("Audio Routing offers the splits only for a single system (Channels), and t
 test("Audio Routing offers no pin modes for a single SMS or Game Gear, only Channels", () => {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
-  be.seed("/roms/g.sms", smsggdjRom());
+  be.seed("/roms/g.sms", smsRom());
   // A Game Gear's own header (region nibble 6), not an SMS image under a `.gg` name: the nibble decides when it names
   // a machine, so only this seed actually makes the case a Game Gear.
-  be.seed("/roms/g.gg", smsggdjRom("0.45", 6));
+  be.seed("/roms/g.gg", ggRom());
   const audioRow = () => findItem(submenuChildren(buildStartMenu(ctxOf(stores)).items, "start-project"), "proj-audio")!;
   for (const [path, platform] of [["/roms/g.sms", "sms"], ["/roms/g.gg", "gg"]]) {
     stores.project.systems.addSystem(path);
