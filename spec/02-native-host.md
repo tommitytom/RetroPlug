@@ -1831,12 +1831,22 @@ declaring directory's binary dir, never in the packs' folder.
 **`PACK_BUNDLED`** ([contracts.mjs](../packages/retroplug/scripts/lib/contracts.mjs)) lists the modules a pack's halves
 may bundle their own copy of: pure code of a built-in package that holds no state (the NES ROM helpers
 `@retroplug/tracker/nes/{constants,find,kitBank,theme}`, `ritAssets` and `ritAssetOps`, which risa's and BlipToaster's
-asset views and patchers share). `build-pack-halves.mjs` bundles each through its package's exports map, and its inputs
+asset views and patchers share; `nes/font`, `nes/chrImage` and `nes/types`, which risa's halves reach; and
+`@retroplug/dsp/pack`, sample-format arithmetic with no imports). `build-pack-halves.mjs` bundles each through its package's exports map, and its inputs
 check refuses a half whose bundle holds any file that is not the pack's own package, an npm library or a listed module
 (so a listed module cannot pull in an unlisted one), naming each file and the module that imports it. It is no contract:
 the shell is not held to it, no shared module set builds it and an entry changes no API level. A pack's copy is its
 build's, so a fix to a listed module reaches a pack only when the pack is rebuilt; a module that grows state, or ships
 on its own schedule, is a library pack instead.
+
+**`PACK_IMPORTS` and `NODE_API`** (same file). `PACK_IMPORTS` lists the contract modules no shell file imports, which a
+pack's halves import and the host provides one instance of: `@retroplug/dsp/kitJobs` and `/chain` (the host's native
+vocabulary: the documents of `rp.dsp.*` and `rp.core.buffer-*`, the load job's report fields, the guard reasons; a
+pack's frozen copy would hold them against a newer host) and `@retroplug/n8/bridge`. Every shared module set builds
+them, `packExternals()` keeps them external, the SDK declares them, and they are part of the API level. `NODE_API` lists
+core's `defineNode`, `register`, `clock`, `ports` and `settingsSchema`, which a protocol or script half bundles its own
+copy of from the SDK's core source (the halves tool's rule that a protocol half bundles `@retroplug/core` alone is
+unchanged); the SDK declares them for the half's typecheck.
 
 The pack hosts are `retroplug-host-packs` and `retroplug-ui-test-packs`, the test hosts built on
 the `packs-desktop` product (see [06](06-build-test.md#hosts--test-tiers) and

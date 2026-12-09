@@ -20,6 +20,7 @@ than work.
 - [ ] [Gamepad axis tokens as action bindings](#gamepad-axis-tokens-as-action-bindings)
 - [ ] [Downloadable packs](#downloadable-packs)
 - [ ] [Part 6: cart code moves out](#part-6-cart-code-moves-out)
+- [ ] [Native built-in node types hold no prefix](#native-built-in-node-types-hold-no-prefix)
 - [ ] [The live index proof waits on Mesen 0.2.0](#the-live-index-proof-waits-on-mesen-020)
 - [ ] [The authoring loop, and unloading a script pack](#the-authoring-loop-and-unloading-a-script-pack)
 - [ ] [A pack declaring a kind of its own](#a-pack-declaring-a-kind-of-its-own)
@@ -203,6 +204,12 @@ Cart code moves to repos of its own, BlipToaster first, then risa and smsggdj, a
 with their roles: `retroplug-part6-goldens-test` is deleted with its rows.
 ([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
 
+### Native built-in node types hold no prefix
+
+Host-io's `rp.host.midi-in/out`, graph-runtime's `rp.host.audio-out` and device-io's `rp.device.midi-in` sit outside
+their package ids; they are named in C++ where no check reads them, so `product-registrations.json` alone holds them.
+([6a-1's plan](../docs/downloadable-packs-part6a1-plan.md).)
+
 ### The live index proof waits on Mesen 0.2.0
 
 `pack-index-live.yml` installs Mesen 0.1.1 (level 4) with the newest green build's CLI, which is level 5 from the API
@@ -305,7 +312,7 @@ Undecided: whether `@retroplug/testing` belongs in a pack's reach (the app's sha
 a rule keeping an `app` half from UI modules (one that imports a UI contract loads in the control plane and is refused
 in a render); a check that a `PACK_BUNDLED` module holds no top-level mutable state (it is held to its imports only);
 and whether `RP_API_LEVEL`'s rule names the script host's definition shape (`__rp_scriptNodes`) and block API, which a
-protocol half's own `@retroplug/core` depends on. ([M2c's plan](../docs/downloadable-packs-m2c-plan.md),
+protocol half's bundled `@retroplug/core` (the SDK's source) depends on. ([M2c's plan](../docs/downloadable-packs-m2c-plan.md),
 [M2d's](../docs/downloadable-packs-m2d-plan.md), [M2e's](../docs/downloadable-packs-m2e-plan.md),
 [M5c's](../docs/downloadable-packs-m5c-plan.md).)
 
@@ -315,7 +322,8 @@ No test refuses an id before its library opens (an API-level refusal) and then i
 three or more kinds has no seed regression test; the protocol span-label case runs only in a `RETROPLUG_PROFILE` build,
 which no CI leg builds; and `packs-cart-hint` checks the Suggested Pack row by name, since the UI harness cannot count
 rows by text. The device check's `rp.n8.midi-policy` type case (the n8 script pack joined the check's image) is
-unproven on hardware until the next rig run. ([M4a's plan](../docs/downloadable-packs-m4a-plan.md),
+unproven on hardware until the next rig run; no in-tree pack carries a script half built from a package's own script
+pack, so `retroplug_pack`'s `--script-from` path is held by the halves tool's own cases alone. ([M4a's plan](../docs/downloadable-packs-m4a-plan.md),
 [M2f's](../docs/downloadable-packs-m2f-plan.md), [M2e's](../docs/downloadable-packs-m2e-plan.md),
 [5b's](../docs/downloadable-packs-part5b-plan.md), [6a-1's](../docs/downloadable-packs-part6a1-plan.md).)
 

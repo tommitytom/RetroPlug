@@ -1,6 +1,6 @@
 # Downloadable packs, part 6: cart code moves out
 
-**Status (2026-12-09):** designed; not built.
+**Status (2026-12-09):** designed; 6a-1 is built ([its plan](downloadable-packs-part6a1-plan.md)), the rest is not.
 
 Part 6 of [the loading design](downloadable-packs-loading-design.md)'s road: the cart integrations that ride Mesen's
 platforms (BlipToaster, smsggdj and risa) leave RetroPlug's binaries and its tree, and reach users as packs from the
@@ -61,13 +61,17 @@ rules and set installs. It is built in four milestones: 6a (the groundwork in Re
 - **The prefix rule.** A pack's node types (native, protocol, script) must begin `rp.<pack id>.`. The halves tool
   refuses a pack whose declared or registered types fall outside it, and the loader refuses the same at load, as it
   refuses a clash today. Built-in packages are held to it by the generator, with the shell's node packages (`core`,
-  `dsp`, `host-io`) and `rp.midi.*` as today's exceptions.
+  `dsp`, `host-io`) and `rp.midi.*` as today's exceptions. *Built:* the one exception is core's `rp.midi.route`, the
+  only declared type outside its package; script packs are held with none, and native built-in types are named in C++
+  where no check reads them, so three outside their package id stay held by `product-registrations.json` alone.
 - **`rp.sms.sync` becomes `rp.smsggdj.sync`.** Its goldens, span labels and spec text follow; no project migration is
   needed, since projects do not store node types.
 - **`rp.bliptoaster.midi-policy` becomes `rp.n8.midi-policy`**, moved with its source into `packages/n8` and still
   built as a device script pack, so the box goes on proving that path. The Pico plan (`pico/n8-host/plan.json`,
   `plan.cmake`), the plan exporter, the device check, the descriptor golden, `retroplug-mqjs-run-gc`'s case and the
-  four C++ tests follow.
+  four C++ tests follow. *Built:* it is a script pack of the n8 package (script pack `n8`, so the box's boot line says
+  `pack n8`), and every product listing n8 registers it. `rp.controller.session` also became `rp.launchpad.session`,
+  being outside launchpad's prefix.
 
 ## 2. What a cart imports (6a)
 
@@ -76,7 +80,11 @@ rules and set installs. It is built in four milestones: 6a (the groundwork in Re
   `nes/chrImage`. The SDK stages their source beside the declarations it ships today.
 - **Contract modules** (the host provides one instance): the kit-compile jobs (`@retroplug/dsp/kitJobs`, which drives
   native compiles) and the N8 bridge (`@retroplug/n8/bridge`, which holds the link). Whether `dsp/chain` and
-  `dsp/pack` are pure enough to bundle or must follow `kitJobs` is the plan's to read and decide by the same rule.
+  `dsp/pack` are pure enough to bundle or must follow `kitJobs` is the plan's to read and decide by the same rule. *Built:* `kitJobs` and `chain` are contracts (the host's native vocabulary, which a pack's frozen copy
+  would hold against a newer host), `pack` is bundled (arithmetic, no imports), and `nes/types` is bundled too (risa
+  re-exports it with `export *`). The contracts are a new list, `PACK_IMPORTS`, and the SDK stages core's and dsp's
+  sources whole, declaring `NODE_API`. The approach C proof is the out-of-tree fixture pack
+  `tools/fixtures/approach-c-pack`, built and run by `mesen-downstream`.
 - **`NO_SLOT_REASON`** moves to `@retroplug/dsp/kitContract`, as M5c moved BlipToaster's.
 - **`RP_API_LEVEL` goes from 4 to 5**, since the contract list grows. Mesen republishes at level 5 (section 5).
 
