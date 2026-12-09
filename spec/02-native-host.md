@@ -1819,8 +1819,9 @@ package declares (`retroplug.script`) is the pack's script half, copied from the
 (`build/packages/<package>/script`, through `--script-from`) rather than rebuilt, so the pack's bundles are the static
 build's bytes; the pack's id must be the package's name, which the toolchain names its files after. A pack with no
 native half is `retroplug_pack(<package> TS_HALVES)`, called from the root for a package with no `native/` folder
-(BlipToaster's: app, ui and cli halves, `requires.platforms: ["nes"]`); its folder is the halves build's alone. A pack's work files (its stamped template, depfile,
-entry and export list) live in `pack-work/` under the declaring directory's binary dir, never in the packs' folder.
+(BlipToaster's: app, ui and cli halves, `requires.platforms: ["nes"]`); its folder is the halves build's alone. A
+pack's work files (its stamped template, depfile, entry and export list) live in `pack-work/` under the
+declaring directory's binary dir, never in the packs' folder.
 
 **`PACK_BUNDLED`** ([contracts.mjs](../packages/retroplug/scripts/lib/contracts.mjs)) lists the modules a pack's halves
 may bundle their own copy of: pure code of a built-in package that holds no state (the NES ROM helpers

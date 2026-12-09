@@ -480,6 +480,15 @@ export async function buildPackHalves({ packageDir, outDir, template, only, mqjs
   if ((!only || only.includes("script")) && block.script !== undefined) {
     halves.script = buildScriptHalf({ packageDir, outDir, pack, script: block.script, mqjs, runner, scriptFrom });
   }
+  // A half this run did not build leaves no file from an earlier run behind (a package that dropped its script half
+  // would otherwise ship the old bundles). Only js/'s halves and their maps are the tool's: native/ and anything else
+  // in the folder belong to the CMake staging. A half outside --only is another run's, so it is left alone.
+  for (const half of [...HALVES, "protocol", "kinds", "placer", "script"]) {
+    if ((only && !only.includes(half)) || halves[half] !== undefined) continue;
+    for (const stem of half === "script" ? ["script", "script.device"] : [half]) {
+      for (const ext of [".js", ".js.map"]) rmSync(join(outDir, "js", stem + ext), { force: true });
+    }
+  }
   pack.apiLevel = apiLevel();
   pack.halves = halves;
   mkdirSync(outDir, { recursive: true });

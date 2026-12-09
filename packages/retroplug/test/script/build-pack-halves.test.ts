@@ -134,7 +134,8 @@ function toolScript(declared: string[], only: string): string {
     `  provides: { platforms: [], nodeTypes: ${JSON.stringify(declared)}, roles: [] }, halves: {} }));`,
     'const out = path.join(work, "v");',
     'const r = cp.spawnSync(process.execPath, [path.join(repo, "tools/build-pack-halves.mjs"),',
-    `  path.join(repo, "packages/n8"), out, template, "--only", ${JSON.stringify(only)}], { encoding: "utf8", cwd: repo });`,
+    `  path.join(repo, "packages/n8"), out, template, "--only", ${JSON.stringify(only)}],`,
+    '  { encoding: "utf8", cwd: repo });',
     'const read = (f) => { try { return fs.readFileSync(path.join(out, f), "utf8"); } catch (e) { return null; } };',
     'const rec = { status: r.status, stderr: r.stderr, pack: read("pack.json"), whole: read("js/script.js"),',
     '  runtime: read("js/script.device.js") };',
@@ -691,4 +692,52 @@ test("a pack's node types must begin rp.<pack id>., and a list that does is writ
   expect(got.bare).toBe(refusal("rp.pk"));
   expect(got.longer).toBe(refusal("rp.pkx.a"));
   expect(got.good).toEqual(["rp.pk.a"]);
+});
+
+test("a half the run does not build leaves no file from an earlier run, and native/ is left alone", async () => {
+  const script = [
+    'const fs = require("fs"), os = require("os"), path = require("path"), url = require("url");',
+    'const repo = path.resolve(process.cwd(), "../..");',
+    'const work = fs.mkdtempSync(path.join(os.tmpdir(), "rp-pack-stale-"));',
+    'const pkg = path.join(work, "pkg");',
+    'fs.mkdirSync(pkg, { recursive: true });',
+    'const from = path.join(work, "toolchain");',
+    'fs.mkdirSync(from);',
+    'fs.writeFileSync(path.join(from, "pk.js"), "var whole = 1;\\n");',
+    'fs.writeFileSync(path.join(from, "pk.device.js"), "var device = 1;\\n");',
+    'fs.writeFileSync(path.join(from, "pk.types.json"), JSON.stringify(["rp.pk.a"]));',
+    'const template = path.join(work, "pack.json");',
+    'fs.writeFileSync(template, JSON.stringify({ id: "pk", name: "p", version: "1.0.0", apiLevel: 0, license: "x",',
+    '  source: "x", requires: { packs: [], platforms: [] }, provides: { platforms: [], nodeTypes: ["rp.pk.a"],',
+    '  roles: [] }, halves: {} }));',
+    'const out = path.join(work, "v");',
+    'const list = (d) => fs.existsSync(d) ? fs.readdirSync(d).sort() : [];',
+    'import(url.pathToFileURL(path.join(repo, "tools/build-pack-halves.mjs")).href).then(async (m) => {',
+    '  const rec = {};',
+    '  const withScript = { name: "pkg", private: true, retroplug: { script: { entry: "ts/p.ts", device: true,',
+    '    heapBytes: 1024 } } };',
+    '  fs.writeFileSync(path.join(pkg, "package.json"), JSON.stringify(withScript));',
+    '  await m.buildPackHalves({ packageDir: pkg, outDir: out, template, scriptFrom: from });',
+    '  rec.first = list(path.join(out, "js"));',
+    '  fs.mkdirSync(path.join(out, "native/linux-x64"), { recursive: true });',
+    '  fs.writeFileSync(path.join(out, "native/linux-x64/pk.so"), "x");',
+    '  fs.writeFileSync(path.join(out, "notes.txt"), "x");',
+    '  fs.writeFileSync(path.join(pkg, "package.json"), JSON.stringify({ name: "pkg", private: true }));',
+    '  const pack = await m.buildPackHalves({ packageDir: pkg, outDir: out, template });',
+    '  rec.second = list(path.join(out, "js"));',
+    '  rec.native = list(path.join(out, "native/linux-x64"));',
+    '  rec.top = list(out);',
+    '  rec.script = pack.script === undefined && pack.halves.script === undefined;',
+    '  console.log(JSON.stringify(rec));',
+    '  fs.rmSync(work, { recursive: true, force: true });',
+    '}).catch((e) => { console.error(e.message); process.exit(1); });',
+  ].join("\n");
+  const r = await runNode(script);
+  expect(r.status, r.err).toBe(0);
+  const got = JSON.parse(r.out);
+  expect(got.first).toEqual(["script.device.js", "script.js"]);
+  expect(got.second).toEqual([]);
+  expect(got.native).toEqual(["pk.so"]);
+  expect(got.top).toEqual(["js", "native", "notes.txt", "pack.json"]);
+  expect(got.script).toBe(true);
 });
