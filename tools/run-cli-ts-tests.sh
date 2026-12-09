@@ -85,6 +85,20 @@ contains() { # contains <label> <haystack-file> <needle>
 		fails=$((fails + 1))
 	fi
 }
+sounds() { # sounds <label> <wav> - its 16-bit PCM after the render's 44-byte header peaks above silence
+	local peak
+	peak="$(node -e '
+const d = require("fs").readFileSync(process.argv[1]);
+let p = 0;
+for (let i = 44; i + 1 < d.length; i += 2) p = Math.max(p, Math.abs(d.readInt16LE(i)));
+console.log(p);' "$2" 2>/dev/null)"
+	if [ -n "$peak" ] && [ "$peak" -gt 0 ]; then
+		echo "ok   - $1 (peak $peak)"
+	else
+		echo "FAIL - $1 (the WAV is silent or unreadable: peak '${peak}')"
+		fails=$((fails + 1))
+	fi
+}
 
 contains_line() { # contains_line <label> <haystack-file> <exact line> - a result line, so "ok 2" is not "not ok 2"
 	if grep -qxF -- "$3" "$2"; then
@@ -945,6 +959,8 @@ if [ -f "$TF_ROM" ] && command -v node >/dev/null 2>&1; then
 	check "packs: a render with the render fixture pack exits 0" 0 $?
 	cat "$RR/packed.out" "$RR/packed.err" >"$RR/packed.all"
 	contains "packs: the render job's worker constructed the pack's role" "$RR/packed.all" "tsfix-render: constructed"
+	# The comparison below is of sound: two silent WAVs would match whatever the pack did.
+	sounds "packs: the render the pack's role rides sounds" "$RR/plain.wav"
 	if cmp -s "$RR/plain.wav" "$RR/packed.wav"; then
 		echo "ok   - packs: the pack's role leaves the render's bytes as they were"
 	else
@@ -1000,6 +1016,8 @@ if [ -f "$TF_ROM" ] && command -v node >/dev/null 2>&1; then
 	RP="$TMP/proto-render-tf"
 	tf_render_dir "$RP"
 	proto_render_leg trackfix "$RP" rom.rpfix "$TF_PATH" --sav rom.sav --song-index 0
+	# The leg's comparison is of real audio only if the render sounds (mGB's, above, is silent by design).
+	sounds "packs: the trackfix render the protocol fixture rides sounds" "$RP/plain.wav"
 fi
 
 # 9. The consoles and carts a product links or loads as packs (docs/downloadable-packs-cli-plan.md): a session file
