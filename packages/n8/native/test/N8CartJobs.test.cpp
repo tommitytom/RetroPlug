@@ -1335,9 +1335,9 @@ TEST_CASE("a handover releases only the notes the leaving node left, not a key t
         // here could outlast it on a stalled one, and the gate would let the release out first (that is what the bound
         // is for, so it is the case's own timing, not the link's, that this keeps out of the way).
         rig.push({0x09, 0x01, 0xF7});  // and its tail, which completes it
-        REQUIRE(waitUntil([&] { return rig.dev.count("fifo:80 3C 00") == 1; }));
+        // Both note-offs go in one turn, written one after the other: the wait holds both (macOS CI, run 48233215917).
+        REQUIRE(waitUntil([&] { return rig.dev.count("fifo:80 3C 00") == 1 && rig.dev.count("fifo:81 43 00") == 1; }));
         CHECK(lastLogIndex(rig.dev, "fifo:09 01 F7") < lastLogIndex(rig.dev, "fifo:80 3C 00"));
-        CHECK(rig.dev.count("fifo:81 43 00") == 1);
     }
     SECTION("raw: a status byte ends a SysEx that never got its F7") {
         // A SysEx ends at any non-real-time status byte, as it does on the wire and in the framed sender's own feed.
@@ -1352,8 +1352,10 @@ TEST_CASE("a handover releases only the notes the leaving node left, not a key t
         // A release now has nothing open to wait for, and goes at the next turn. Read as still inside a SysEx it goes
         // only when the bound runs out (a quarter of a second), which is what the short wait below tells apart.
         rig.cart.releaseNotes(heldNotes());
-        CHECK(waitUntil([&] { return rig.dev.count("fifo:80 3C 00") == 1; }, 150));
-        CHECK(rig.dev.count("fifo:81 43 00") == 1);
+        // Both note-offs go in that turn, written one after the other, so the wait holds both inside the bound.
+        CHECK(waitUntil([&] {
+            return rig.dev.count("fifo:80 3C 00") == 1 && rig.dev.count("fifo:81 43 00") == 1;
+        }, 150));
     }
     SECTION("raw: running status: a data byte continues the last channel message") {
         // A message's status need not be repeated when the one before it is a channel message, and a bytes port may
@@ -1506,8 +1508,7 @@ TEST_CASE("a menu episode does not leave a release waiting behind the chunks it 
         // The node that pushed it leaves with no successor (the setting off, the system removed): its release waits for
         // every push, and every push has gone, dropped or written, so the note-offs go.
         rig.cart.releaseNotes(heldNotes());
-        REQUIRE(waitUntil([&] { return rig.dev.count("fifo:80 3C 00") == 1; }));
-        CHECK(rig.dev.count("fifo:81 43 00") == 1);
+        REQUIRE(waitUntil([&] { return rig.dev.count("fifo:80 3C 00") == 1 && rig.dev.count("fifo:81 43 00") == 1; }));
     }
     SECTION("raw: a handover after the trip still keeps the new node's key") {
         Rig rig;
@@ -1556,8 +1557,7 @@ TEST_CASE("a clock between a message's halves is not a message boundary", "[n8][
     if (std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - opened).count() < 240)
         CHECK(released == 0);
     rig.push({0x7F});                             // its tail, which completes it
-    REQUIRE(waitUntil([&] { return rig.dev.count("fifo:80 3C 00") == 1; }));
-    CHECK(rig.dev.count("fifo:81 43 00") == 1);
+    REQUIRE(waitUntil([&] { return rig.dev.count("fifo:80 3C 00") == 1 && rig.dev.count("fifo:81 43 00") == 1; }));
 }
 
 TEST_CASE("a seed menu read that timed out leaves nothing for the connect-time probe to read as the link's ack",
