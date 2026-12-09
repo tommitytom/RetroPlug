@@ -6,6 +6,7 @@
         "packages/retroplug/test/graph/placed-roles-bliptoaster.test.ts",
         "packages/retroplug/test/menu/asset-file-actions-carts.test.ts",
         "packages/retroplug/test/menu/bliptoaster.test.ts",
+        "packages/retroplug/test/menu/recorded-trees-carts.test.ts",
         "packages/retroplug/test/menu/rom-patch-bliptoaster.test.ts",
         "packages/retroplug/test/midi/parameterMap-bliptoaster.test.ts",
         "packages/retroplug/test/system-settings/registry-carts.test.ts",
@@ -31,6 +32,7 @@
       "ts": [
         "packages/retroplug/test/dsp/sms-sync.test.ts",
         "packages/retroplug/test/graph/build-graph-role-goldens-carts.test.ts",
+        "packages/retroplug/test/menu/recorded-trees-carts.test.ts",
         "packages/retroplug/test/script/build-pack-halves.test.ts",
         "packages/retroplug/test/system-settings/registry-carts.test.ts",
         "packages/retroplug/test/systems/store-graph-carts.test.ts",
@@ -76,6 +78,7 @@
         "packages/retroplug/test/hosts/battery-listing-risa.test.ts",
         "packages/retroplug/test/kit/kit-formats-risa.test.ts",
         "packages/retroplug/test/menu/asset-file-actions-carts.test.ts",
+        "packages/retroplug/test/menu/recorded-trees-carts.test.ts",
         "packages/retroplug/test/menu/risa.test.ts",
         "packages/retroplug/test/render/render-classify-risa.test.ts",
         "packages/retroplug/test/render/risa-autodetect.test.ts",

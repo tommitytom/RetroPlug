@@ -162,7 +162,7 @@ function segaRom(region: number): Uint8Array {
 }
 
 /** Add a system at `path` from the backend's seeded bytes and return its id. */
-function add(backend: MockBackend, stores: AppStores, path: string, rom: Uint8Array): number {
+export function add(backend: MockBackend, stores: AppStores, path: string, rom: Uint8Array): number {
   backend.seed(path, rom);
   return stores.project.systems.addSystem(path)!;
 }
@@ -659,9 +659,9 @@ function recordCase(c: RecordedCase): RecordedCaseResult {
   }
 }
 
-/** The whole matrix, in case order. */
-export function collect(): RecordedMatrix {
+/** The whole matrix (or `cases`, a cart file's own matrix: recorded-trees-carts.test.ts), in case order. */
+export function collect(cases: readonly RecordedCase[] = CASES): RecordedMatrix {
   const out: Record<string, RecordedCaseResult> = {};
-  for (const c of CASES) out[c.name] = recordCase(c);
+  for (const c of cases) out[c.name] = recordCase(c);
   return out;
 }
