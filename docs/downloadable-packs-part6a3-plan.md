@@ -1008,93 +1008,11 @@ the controller pushes `feature/modularize`, dispatches `build.yml`, and waits fo
 
 ---
 
-# 6a-3b: the carts leave the products; Mesen 0.2.0 (outline)
+# 6a-3b: the carts leave the products; Mesen 0.2.0
 
-A full plan is written after Gate A6-3a, against the tree 6a-3a leaves. Its shape:
-
-**Where cart tests run.** Each runner reads `cart-tests.json` (paths, turned into its slugs): a listed native or UI file
-gets its carts' in-tree packs on `RETROPLUG_PACK_PATH` (and in `__MODE_PACKS__`) in both modes, beside Mesen (staged
-beside the host in the default mode, on the path in the pack mode); a listed pure file imports `test/_cartPacks.ts`,
-which commits the carts' app halves through `APP_BUILDERS.app` and their protocol tables as plain registry items from
-each package.json, as `_trackfix.ts` does (not `protocolAdditions`, which needs descriptors the pure tier has none of);
-a listed CLI test or leg puts the cart pack on the path. Files not listed run with no cart, which is the proof
-that the rewrite is whole.
-
-**The order.** The carts cannot be linked and loaded as packs at once (the registries refuse a second claim of a role),
-so the lists and the routing change in one commit (B2). Mesen's goldens move with the SDK's CLI there, so B2 through B5
-and the controller's `packages/mesen` bump to the re-recorded Mesen branch (B6) are pushed together, by the cross-repo
-rule (`packages/mesen/AGENTS.md`, "A RetroPlug change that moves a golden here"): the commits between are red only on
-the local `mesen-downstream`, and no push carries them alone.
-
-**Carried from 6a-3a's review.** The action cycler's arrows lining up across two asset lists is a property of the shell's
-`Menu.tsx`, held today only by `menu-action-cycler-bliptoaster` (the restored Fonts leg). Before BlipToaster leaves,
-trackfix gains a second asset kind and a shell test holds the two-list alignment on it, so the property outlives the cart.
-
-**Tasks:**
-- B0 (controller): rules for the Mesen repo (branch `api-5` from `origin/main`) and the index repo (branch
-  `add-mesen-0.2.0` from `origin/main`).
-- B1: `packages/smsggdj/pack.json` (id `smsggdj`, `requires.platforms ["sms", "gg"]`, `provides.nodeTypes
-  ["rp.smsggdj.sync"]`, roles `["sms-sync"]`) and `packages/risa/pack.json` (id `risa`, `["nes"]`, `["rp.risa.sync"]`,
-  `["risa", "risa-assets", "risa-sync"]`), `retroplug_pack(smsggdj TS_HALVES)` and `retroplug_pack(risa TS_HALVES)`
-  beside BlipToaster's (root `CMakeLists.txt:420`), the three carts given `retroplug_package()` outside
-  `RP_DEV_PACKAGES` (`:401-403`) so the pack targets keep their package dirs; `build-pack-halves.test.ts`'s two cart
-  cases deleted (the targets build them on every build). Carts still linked; nothing loads the new packs.
-- B2: first, before any list changes, prove that the default mode loads a cart pack from the path whose platforms a
-  pack beside the host provides (`PackTable.cpp:201-228` orders pending packs by `requires.platforms`; until now only
-  the pack mode loaded BlipToaster, with Mesen on the path too): one cart file run with its pack on the path while the
-  carts are still linked would clash, so the proof is a scratch run of `bliptoaster-rom` under
-  `retroplug-host-packs` with Mesen staged beside it and BlipToaster alone on the path. Then the carts leave `dev`,
-  `desktop`, `plugin` and the `packs-*` lists, and the cart tests load them as packs (the routing above,
-  `test/_cartPacks.ts` imported by every listed pure file), in one commit with everything that names BlipToaster as
-  the pack modes' pack: the runners' `MODE.packs ["mesen", "bliptoaster"]` (`run-native-tests.mjs:47`,
-  `run-ui-tests.mjs:43`) become `["mesen"]` plus the listed files' carts; the root `test:*:packs` build lists gain the
-  three cart packs and archives; `run-cli-ts-tests.sh:43`'s install loop; `tools/run-sanitizer.sh:126-130`;
-  `build.yml:120-153`'s step names and comments; `plugin.cmake:135`'s comment. Also: `cli/cli` is split (its
-  `risa-rom` help case, `:40-48`, to a cart file `cli/cli-risa`; the tool list case loses both cart tools) and
-  `test/cli/recorded-help.json` and `recorded-index.json` are re-recorded by their variable; `script/shared-modules`;
-  `test-ui/packs-settings` (BlipToaster in neither mode's linked set, then out of the cart lists);
-  `ScriptNodes.test.cpp`'s eight types to six; `migrate-role-rename` checked with no cart registered;
-  `battery-listing`'s derived refusal line loses risa with no edit; the generated registries; `pnpm typecheck`
-  (`typecheck-products.mjs`) and `retroplug-products-test` (its golden records native types only: expected unchanged).
-  The CLI consumers: every `tools/sync-cli-to-*.sh` copies `build/packs/bliptoaster/<version>` into the consumer's
-  `bin/packs/bliptoaster/<version>`, beside the synced CLI, where its bundled lookup finds it as it finds Mesen's; the
-  check is the consumer's `retroplug-cli --help` listing `bliptoaster-rom` and its harness tests passing (the
-  BlipToaster repo's `retroplug-cli/` suite). risa's and smsggdj's tools have no consumer.
-- B3: `retroplug-part6-goldens-test` deleted with `BuildGraphGoldens.test.cpp`'s `RP_TEST_MESEN_ROWS` rows,
-  `GraphDocs.hpp`'s ROM paths and `run-plugin-tests.mjs`'s entry; spec/07's "Part 6" sentence about it removed.
-- B4: `packs-desktop` and `packs-plugin` deleted (each now equals `desktop` / `plugin`; an equal list makes
-  `retroplug_product` share the first list's bundle set and leaves `RP_BUNDLE_PACKAGES_packs-desktop` unset,
-  `cmake/packages.cmake:2018-2035`); `retroplug-host-packs`, `retroplug-cli-packs`, `retroplug-ui-test-packs` and
-  `retroplug-plugin-packs-vst3` build from `desktop` / `plugin`; the runners' `product` follows; `packs-host` stays (it
-  is `plugin` plus the controller packages).
-- B5: the cart Reaper legs (`sms-sync`, `gg-sync`, `risa-sync`, `params-vrc7`, `win-params`) export the cart pack on
-  `RETROPLUG_PACK_PATH`; spec/14 says so. By hand; not in the gate.
-- B6 (Mesen repo, branch `api-5`): against the SDK built from B2..B5 locally: `test/cli/construct-edit.test.ts:117`'s
-  `sms-sync` case rewritten on a role Mesen owns or deleted with a line saying the smsggdj repo holds it; README:45-47
-  and AGENTS.md's last paragraph rewritten (the goldens ride Mesen alone); `RP_PARITY_UPDATE=1 tools/ci.sh` for the
-  groups that move (expected: `blocks-sms`, `blocks-gg`, `determinism` if the absent `rp.smsggdj.sync` moves them; the
-  NES groups not), each re-recorded group named in the commit; the controller bumps `packages/mesen` to the branch
-  commit in RetroPlug right after B2..B5 and pushes them together; `mesen-downstream` green.
-- B7 (Mesen repo): `sdk.json` pins the green RetroPlug commit; `pack.json` and `package.json` `0.2.0`; push the branch;
-  `gh workflow run ci.yml -R tommitytom/RetroPlug-mesen --ref api-5 -f dry_run=true` green (four legs, signing, four
-  archives); `git push origin api-5:main` (fast-forward) and its run green; tag `v0.2.0`, push it; the release run
-  publishes "Mesen 0.2.0"; assets recorded in `.superpowers/part6/mesen-0.2.0-assets.txt`. As part 5c's Task 2.
-- B8 (index repo): `packs/mesen.json` gains 0.2.0 (`apiLevel` 5, the four archives, `provides`, `romRules` printed by
-  `tools/fields.mjs`, identical across the four), 0.1.0 and 0.1.1 unchanged; `npm test` and `tools/check.mjs`; PR "Mesen
-  0.2.0"; merged with `gh pr merge --merge` once its check is green (pre-approved); the publish run green. As part 5c's
-  Task 3.
-- B9 (RetroPlug): `packages/mesen` to `v0.2.0` (controller; `git -C packages/mesen log <B6 commit>..v0.2.0` is B7's
-  commits only); `pack-index-live.yml` `MESEN_TAG: v0.2.0`, the install grep `mesen 0.2.0 installed`; spec/07's "The
-  live index proof waits on Mesen 0.2.0" deleted and part 6's entry updated; spec/00 (the package layout: the carts are
-  in-tree packs, in no product), spec/02, spec/06 (the cart routing, the downstream rule's part 6 sentence, the dev
-  standalone's carts as development packs), spec/14; the design's status "6a is built" and section 5's "Built:" notes;
-  the loading design's road.
-
-**Gate A6-3b** (`.superpowers/part6/gate-a3b.sh`): Gate A6-3a's set, plus a check that no product list names a cart
-(`node -e` over the root `package.json`), `RP_TEST_WITHOUT_PACK=mesen` failures held to the cart lists as before, the
-SDK's `retroplug-cli --help` naming no `bliptoaster-rom` or `risa-rom`; `build.yml` green on every platform with
-`mesen-downstream` on the pinned branch and then on `v0.2.0`; Mesen's dry run, `main` run and release run green; the
-index PR's check and publish run green; `pack-index-live.yml` green on all four platforms with Mesen 0.2.0 installed.
+Written in full, against the tree 6a-3a left, as [its own plan](downloadable-packs-part6a3b-plan.md). It carries this
+plan's outline and its review's gaps: the routing, the pack modes naming Mesen alone, the `cli/cli` split, the CLI
+consumers' pack, cross-origin loading proven before any list changes, and trackfix's second asset list.
 
 ---
 
