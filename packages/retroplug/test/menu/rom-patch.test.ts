@@ -1,6 +1,7 @@
 // Baking the asset overrides into the ROM: the tracker submenu's two whole-ROM rows (Patch ROM in Place /
-// Export Patched ROM...), built once for every tracker off the AssetMenuSpec (LSDj's and trackfix's here; BlipToaster's
-// settings pin is menu/rom-patch-bliptoaster.test.ts). The overrides are otherwise
+// Export Patched ROM...), built once for every tracker off the AssetMenuSpec (LSDj's and trackfix's here, and a
+// test-local editfix's settings pin for the catalog's hasEdits branch; BlipToaster's own settings pin is
+// menu/rom-patch-bliptoaster.test.ts). The overrides are otherwise
 // non-destructive (folded onto the base ROM in memory at construct), which leaves a project depending on asset
 // files spread around the disk; these rows write the EFFECTIVE ROM out so the cart stands alone. Same harness
 // shape as menu/lsdj-assets.test.ts: build the MenuContext the way App.tsx does, drive the rows, assert the
@@ -13,9 +14,102 @@ import type { MenuItem } from "@retroplug/ui/menu";
 import { LsdjRom, ROM_SIZE, BANK_SIZE, PALETTE_SIZE, PALETTE_CHECK } from "@retroplug/lsdj/rom";
 import { lsdjAssetCatalog } from "@retroplug/lsdj/lsdjAssetCatalog";
 import { gbRomBattery } from "../systems/fixtures";
-import { trackfixRom, commitTrackfixUi } from "../_trackfix";
+import {
+  TRACKFIX_ASSETS_ROLE,
+  trackfixAssetCatalog,
+  trackfixIntegration,
+  trackfixRom,
+  trackfixSongCatalog,
+  commitTrackfixUi,
+} from "../_trackfix";
+import type { ConstructSpec } from "@retroplug/core/constructSpec";
+import { definePackage } from "@retroplug/core/definePackage";
+import { readAssetOverrides, type AssetCatalog } from "@retroplug/tracker/assetCatalog";
+import { defineUi } from "@retroplug/ui/contribution";
+import { APP_BUILDERS } from "../../src/packs/loadPacks";
+import { commitContributions } from "../../src/contributions/registry";
+import { uiRegistry } from "../../ui/contributions/uiRegistries";
+import { TRACKFIX_TRACKER_UI } from "../../../native/test/packs/console-fixture/tracker/ts/ui/index";
 
 commitTrackfixUi();
+
+// A test-local tracker on the fixture console, `editfix`, whose asset role persists more than its override list: a
+// pinned `settings` block (a cart's baked rig settings are this shape), folded into the ROM's spare byte 7 at construct
+// and by the bake. Its catalog's hasEdits says a settings pin alone is an edit worth baking. A ROM titled EDITFIX is
+// its.
+const EDITFIX_TITLE = "EDITFIX";
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const settingsOf = (config: Record<string, unknown> | undefined): Record<string, unknown> =>
+  isRecord(config?.settings) ? config.settings : {};
+const isEditfixRom = (rom: Uint8Array): boolean =>
+  rom.length === 16 && String.fromCharCode(...rom.subarray(8, 8 + EDITFIX_TITLE.length)) === EDITFIX_TITLE;
+function applyEditfix(rom: Uint8Array, config: Record<string, unknown> | undefined): Uint8Array {
+  const mark = settingsOf(config).mark;
+  if (!isEditfixRom(rom) || typeof mark !== "number") return rom;
+  const out = rom.slice();
+  out[7] = mark & 0xff;
+  return out;
+}
+const editfixCatalog: AssetCatalog = {
+  ...trackfixAssetCatalog,
+  assetRole: "editfix-assets",
+  baseSlots: () => [],
+  applyRoleConfig: (rom, config) => applyEditfix(rom, config),
+  hasEdits: (config) => readAssetOverrides(config).length > 0 || Object.keys(settingsOf(config)).length > 0,
+};
+commitContributions([
+  ...APP_BUILDERS.app!(
+    "editfix",
+    definePackage({
+      roles: [
+        { kind: "editfix", category: "feature", schema: { parse: () => ({}) } },
+        {
+          ...TRACKFIX_ASSETS_ROLE,
+          kind: "editfix-assets",
+          schema: {
+            parse: (raw: unknown) => ({
+              overrides: isRecord(raw) && Array.isArray(raw.overrides) ? raw.overrides : [],
+              settings: isRecord(raw) ? settingsOf(raw) : {},
+            }),
+          },
+          onConstruct: (spec: ConstructSpec, host, config) => {
+            if (spec.romBytes || spec.embeddedRom || !spec.romPath) return spec;
+            const base = host.files.readFile(spec.romPath);
+            const patched = base ? applyEditfix(base, config) : null;
+            return patched && patched !== base ? { ...spec, romBytes: patched } : spec;
+          },
+        },
+      ],
+      romProviders: [
+        (rom) =>
+          rom.platform === "fixture" && isEditfixRom(rom.header.subarray(0, 16))
+            ? [{ kind: "editfix", config: {} }, { kind: "editfix-assets", config: { overrides: [], settings: {} } }]
+            : [],
+      ],
+      trackerIntegrations: [
+        {
+          ...trackfixIntegration,
+          id: "editfix",
+          label: "Editfix",
+          markerRole: "editfix",
+          songs: { ...trackfixSongCatalog, markerRole: "editfix" },
+          assets: editfixCatalog,
+          romName: () => "editfix1",
+          batteryListing: undefined,
+        },
+      ],
+    }),
+  ),
+  {
+    registry: uiRegistry,
+    pkg: "editfix",
+    items: [
+      defineUi({
+        trackers: [{ id: "editfix", asset: { ...TRACKFIX_TRACKER_UI.asset!, id: "editfix", catalog: editfixCatalog } }],
+      }),
+    ],
+  },
+]);
 
 // A row that browses (Export) fires openFileBrowser fire-and-forget; flush the microtask chain it kicks off.
 const flush = async () => {
@@ -235,4 +329,36 @@ test("trackfix gets the same two rows, and patching bakes the patch count into t
   expect(findItem(kids(), "trackfix-patch-rom")?.disabled).toBe(true);
   const role = stores.project.systems.view()[0].roles.find((r) => r.kind === "trackfix-assets");
   expect((role?.config.overrides as unknown[]).length).toBe(0);
+});
+
+test("a catalog whose hasEdits counts a settings pin un-greys the rows for it alone, and the bake clears it", () => {
+  // editfix persists a `settings` block beside its overrides: with the override list empty, the pin alone is an edit
+  // worth baking (the rows read hasEdits, not the override list), the bake writes the image construct hands the core,
+  // and the pin is cleared with the overrides, since its bytes are in the file now.
+  const be = new MockBackend("/cfg");
+  const stores = composeAppStores({ backend: be });
+  be.seed("/roms/bake-ed.rpfix", trackfixRom(`${EDITFIX_TITLE}1`));
+  const id = stores.project.systems.addSystem("/roms/bake-ed.rpfix")!;
+  const kids = () =>
+    submenuChildren(
+      buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items,
+      "inst-editfix",
+    );
+  expect(findItem(kids(), "editfix-patch-rom")?.disabled).toBe(true);
+  expect(findItem(kids(), "editfix-export-patched-rom")?.disabled).toBe(true);
+
+  stores.project.systems.setRoleConfig(id, "editfix-assets", { overrides: [], settings: { mark: 9 } });
+  expect(findItem(kids(), "editfix-patch-rom")?.disabled).toBeFalsy();
+  expect(findItem(kids(), "editfix-export-patched-rom")?.disabled).toBeFalsy();
+
+  stores.project.systems.reloadSystem(stores.project.systems.view()[0].id);
+  const effective = new Uint8Array(be.lastBoot()!.rom!.bytes);
+  expect(effective[7]).toBe(9); // the pin reached the image construct handed the core
+  expect(findItem(kids(), "editfix-patch-rom")!.prompt!.onConfirm("")).toBe(null);
+  expect(sameBytes(be.readFile("/roms/bake-ed.rpfix")!, effective)).toBe(true);
+
+  const cfg = stores.project.systems.view()[0].roles.find((r) => r.kind === "editfix-assets")!.config;
+  expect(cfg.settings).toEqual({});
+  expect(cfg.overrides).toEqual([]);
+  expect(findItem(kids(), "editfix-patch-rom")?.disabled).toBe(true);
 });
