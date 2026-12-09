@@ -980,8 +980,12 @@ for tier in native ui; do
 		const m = fs.readFileSync(log, "utf8").match(/FAILED: (.*)$/m);
 		const failed = m ? m[1].split(", ").map((s) => s.trim()) : [];
 		const json = JSON.parse(fs.readFileSync("packages/retroplug/scripts/cart-tests.json", "utf8"));
-		const carts = new Set(Object.values(json.carts).flatMap((c) => c[tier] ?? []));
-		const extra = failed.filter((s) => !carts.has(s));
+		// The lists hold repo paths, the runner prints slugs: a path under test-<tier>/ (test-native/, test-ui/) is its slug.
+		const slug = (p) => p.replace(/^.*\/test-(native|ui)\//, "").replace(/\.test\.tsx?$/, "");
+		const carts = new Set(Object.values(json.carts).flatMap((c) => c[tier] ?? []).map(slug));
+		// nes-bench is Mesen's own bench (a mention, not a cart test): it stays here until the SDK has a profiling CLI.
+		const allowed = new Set(["nes-bench"]);
+		const extra = failed.filter((s) => !carts.has(s) && !allowed.has(s));
 		console.log(extra.length ? "NOT CART: " + extra.join(", ") : "only cart files failed: " + failed.length);
 		process.exit(extra.length ? 1 : 0);
 	' "$logs/without-mesen-$tier.log" "$tier" >> "$logs/without-mesen-$tier.check" 2>&1
