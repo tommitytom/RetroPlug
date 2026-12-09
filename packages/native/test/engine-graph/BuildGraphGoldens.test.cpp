@@ -33,9 +33,9 @@
 // a C++ node reads only the settings fields it knows, ignoring any other, each system node's settings may name only
 // fields its type's schema lists: a misspelt knob would plan, and do nothing.
 //
-// Each file's rows split in two cases: the rows on RetroPlug's own consoles (mGB and the fixture console), and the
-// part 6 rows, those whose document names an rp.mesen.* or rp.n8.nes node, on Mesen, compiled only under
-// RP_TEST_MESEN_ROWS.
+// Each file's rows are the ones on RetroPlug's own consoles (mGB and the fixture console). A row whose document names
+// an rp.mesen.* or rp.n8.nes node is Mesen's, and no binary in this tree plans it: the documents themselves are held
+// by the TS goldens, and Mesen's own sessions plan the NES shapes.
 //
 // Run via `pnpm test:plugin engine-graph`.
 
@@ -62,10 +62,6 @@
 #include "host/script/ScriptHost.hpp"
 #include "system/sameboy/SameBoyNode.hpp"
 #include "system/SystemBase.hpp"  // the tap the export mode is read through
-#if RP_TEST_MESEN_ROWS
-#include "system/mesen/MesenNode.hpp"
-#include "system/mesen/MesenNesSystem.hpp"  // the N8 FIFO's accepted-byte count, what the cart is held against
-#endif
 
 using rp::host::test::readFile;
 
@@ -165,9 +161,6 @@ const std::map<std::string, std::set<std::string>>& systemSettingsFields() {
         std::vector<const rp_package*> packages;
         packages.push_back(rp_sameboy_package());
         packages.push_back(rp::host::test::rp_consolefix_package());
-#if RP_TEST_MESEN_ROWS
-        packages.push_back(rp_mesen_package());
-#endif
         for (const rp_package* package : packages)
             for (std::uint32_t t = 0; t < package->node_type_count; ++t) {
                 const rp_node_type* type = package->node_types[t];
@@ -230,9 +223,9 @@ std::optional<std::string> unreadSettingsField(const std::string& document) {
 // rp.host.audio-out takes 32 buses, and perSystem gives each system one.
 bool expectRefused(const GoldenModel& model) { return model.shape.kind == "perSystem" && model.systems.size() > 32; }
 
-// A part 6 row: its document names a node a Mesen pack carries (rp.mesen.*) or the N8 cart node (rp.n8.nes). Those rows
-// need the Mesen package, so they are their own case, compiled only where the binary links it.
-bool namesPart6Node(const std::string& document) {
+// A Mesen row: its document names a node a Mesen pack carries (rp.mesen.*) or the N8 cart node (rp.n8.nes). Those rows
+// need the Mesen package, which this binary does not load, so they are left out.
+bool namesMesenNode(const std::string& document) {
     const auto doc = rp::graph::parseJson(document);
     REQUIRE(doc);
     const auto nodes = doc->to_object()->get("nodes").and_then([](const rfl::Generic& g) { return g.to_array(); });
@@ -434,10 +427,6 @@ std::optional<std::string> plan(const GoldenCase& c, const std::string& document
         if (!tap) {
             // The engine does not refuse an arm on a system with no tap, so a row that arms one or builds one in an
             // export mode must fail here.
-#if RP_TEST_MESEN_ROWS
-            if (type == rp::host::test::kNesType)
-                return type + " " + std::to_string(id) + " offers no tap";
-#endif
             if (type == rp::host::test::kFixtureType)
                 return type + " " + std::to_string(id) + " offers no tap";
             if (c.tapArm && c.tapArm->id == id)
@@ -546,21 +535,8 @@ std::optional<std::string> plan(const GoldenCase& c, const std::string& document
             }
             continue;
         }
-#if RP_TEST_MESEN_ROWS
-        auto* nes = dynamic_cast<MesenNesSystem*>(e.findSystem(id));
-        if (!nes) return "cart-" + std::to_string(id) + " drives a system that is not a NES";
-        const std::uint64_t fed = nes->acceptedBytes();
-        if (cart.bytes.size() != fed)
-            return "cart-" + std::to_string(id) + " received " + std::to_string(cart.bytes.size()) +
-                   " bytes, where system " + std::to_string(id) + "'s FIFO was fed " + std::to_string(fed);
-        if (carts) ++*carts;
-        if (bytes) *bytes += cart.bytes.size();
-#else
-        (void)carts;
-        (void)bytes;
-        // Any cart that is not the fixture's is the N8's, on a Mesen system: a part 6 row.
-        return "cart-" + std::to_string(id) + " is a part 6 row, which this binary does not hold";
-#endif
+        // Any cart that is not the fixture's is the N8's, on a Mesen system, which this binary does not load.
+        return "cart-" + std::to_string(id) + " is a Mesen row, which this binary does not hold";
     }
     return std::nullopt;
 }
@@ -573,24 +549,24 @@ struct FileResult {
     std::size_t              carts     = 0;
     std::size_t              cartBytes = 0;
 };
-// The rows on RetroPlug's own consoles when `part6` is false, the part 6 rows (on Mesen) when it is true.
-FileResult planAll(const char* path, bool driven, bool part6) {
+// The rows on RetroPlug's own consoles; the Mesen rows are left out.
+FileResult planAll(const char* path, bool driven) {
     const Goldens goldens = readGoldens(path);
     REQUIRE_FALSE(goldens.cases.empty());
     std::set<std::string>  seen;
     std::set<std::size_t>  documents;
-    std::vector<bool>      isPart6;
+    std::vector<bool>      isMesen;
     std::size_t            wanted = 0;
     for (const std::string& d : goldens.documents) {
-        isPart6.push_back(namesPart6Node(d));
-        if (isPart6.back() == part6) ++wanted;
+        isMesen.push_back(namesMesenNode(d));
+        if (!isMesen.back()) ++wanted;
     }
     FileResult out;
     for (const GoldenCase& c : goldens.cases) {
         REQUIRE(c.document < goldens.documents.size());
-        if (isPart6[c.document] != part6) continue;
+        if (isMesen[c.document]) continue;
         // The rows on RetroPlug's consoles register no Mesen, so none of their documents may name it.
-        if (!part6) REQUIRE(goldens.documents[c.document].find("rp.mesen.") == std::string::npos);
+        REQUIRE(goldens.documents[c.document].find("rp.mesen.") == std::string::npos);
         if (!seen.insert(requestKey(c)).second) continue;
         if (documents.insert(c.document).second)
             if (const auto why = unreadSettingsField(goldens.documents[c.document]))
@@ -606,12 +582,9 @@ FileResult planAll(const char* path, bool driven, bool part6) {
 
 }  // namespace
 
-// The rows on RetroPlug's consoles run in the engine-graph binary only; the part 6 binary (RP_TEST_MESEN_ROWS=1) runs
-// the Mesen rows alone.
-#if !RP_TEST_MESEN_ROWS
 TEST_CASE("every document buildGraph's goldens hold plans on the engine: the rows on RetroPlug's consoles",
           "[engine-graph][goldens]") {
-    const FileResult goldens = planAll(RP_BUILD_GRAPH_GOLDENS_PATH, false, false);
+    const FileResult goldens = planAll(RP_BUILD_GRAPH_GOLDENS_PATH, false);
     for (const std::string& w : goldens.wrong) UNSCOPED_INFO(w);
     CHECK(goldens.wrong.empty());
     // The refusal is one the goldens still hold.
@@ -622,7 +595,7 @@ TEST_CASE("every document buildGraph's goldens hold plans on the engine: the row
 TEST_CASE("every document buildGraph's role goldens hold plans on the engine and runs driven: the rows on RetroPlug's "
           "consoles",
           "[engine-graph][goldens]") {
-    const FileResult roles = planAll(RP_BUILD_GRAPH_ROLE_GOLDENS_PATH, true, false);
+    const FileResult roles = planAll(RP_BUILD_GRAPH_ROLE_GOLDENS_PATH, true);
     for (const std::string& w : roles.wrong) UNSCOPED_INFO(w);
     CHECK(roles.wrong.empty());
     CHECK(roles.refused == 0);
@@ -631,24 +604,3 @@ TEST_CASE("every document buildGraph's role goldens hold plans on the engine and
     CHECK(roles.carts > 0);
     CHECK(roles.cartBytes > 0);
 }
-
-#else
-TEST_CASE("every document buildGraph's goldens hold plans on the engine: the part 6 rows, on Mesen",
-          "[engine-graph][goldens]") {
-    const FileResult goldens = planAll(RP_BUILD_GRAPH_GOLDENS_PATH, false, true);
-    for (const std::string& w : goldens.wrong) UNSCOPED_INFO(w);
-    CHECK(goldens.wrong.empty());
-    CHECK(goldens.carts > 0);  // a cart case whose pushes were held to its system's FIFO
-}
-
-TEST_CASE("every document buildGraph's role goldens hold plans on the engine and runs driven: the part 6 rows, "
-          "on Mesen",
-          "[engine-graph][goldens]") {
-    const FileResult roles = planAll(RP_BUILD_GRAPH_ROLE_GOLDENS_PATH, true, true);
-    for (const std::string& w : roles.wrong) UNSCOPED_INFO(w);
-    CHECK(roles.wrong.empty());
-    CHECK(roles.refused == 0);
-    CHECK(roles.carts > 0);  // the driven role set places carts, and each one's pushes were compared
-    CHECK(roles.cartBytes > 0);  // and at least one of them carried routed MIDI or generated bytes
-}
-#endif

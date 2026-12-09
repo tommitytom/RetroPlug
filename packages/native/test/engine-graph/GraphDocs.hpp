@@ -44,9 +44,6 @@ struct DocSystem {
 };
 
 inline const char* const kGbType = "rp.sameboy.gb";
-#if defined(RP_TEST_MESEN_ROWS) && RP_TEST_MESEN_ROWS
-inline const char* const kNesType = "rp.mesen.nes";  // Mesen's NES, which only the part 6 goldens binary loads
-#endif
 inline const char* const kFixtureType = "rp.consolefix.tone";  // RetroPlug's own fixture console (consolefix)
 
 // The fixture console's package entry, linked statically (retroplug-consolefix-nodes) by the binaries that call
@@ -54,25 +51,10 @@ inline const char* const kFixtureType = "rp.consolefix.tone";  // RetroPlug's ow
 extern "C" const rp_package* rp_consolefix_package(void);
 
 // The ROM bytes a system node of `type` boots in a native test: the same fixture every case used, small enough to put
-// per Engine. The part 6 goldens binary (RP_TEST_MESEN_ROWS) also knows Mesen's consoles: a GBA node gates the bytes it
-// is given (its package's RomFormat.hpp), so its 1 KiB ROM - the smallest GbaConsole::LoadRom takes - carries the
-// Nintendo logo the way every licensed cart does. Empty for a type with no fixture.
+// per Engine. Empty for a type with no fixture.
 inline std::vector<std::uint8_t> romFor(const std::string& type) {
     if (type == kGbType) return readFile(RP_MGB_ROM_PATH);
     if (type == kFixtureType) return readFile(RP_CONSOLEFIX_ROM_PATH);
-#if defined(RP_TEST_MESEN_ROWS) && RP_TEST_MESEN_ROWS
-    if (type == kNesType) return readFile(RP_BLIPTOASTER_ROM_PATH);
-    if (type == "rp.mesen.sms") return readFile(RP_SMS_ROM_PATH);
-    if (type == "rp.mesen.gba") {
-        static constexpr std::uint8_t kGbaLogo[] = {
-            0x24, 0xFF, 0xAE, 0x51, 0x69, 0x9A, 0xA2, 0x21, 0x3D, 0x84, 0x82, 0x0A, 0x84, 0xE4, 0x09, 0xAD,
-            0x11, 0x24, 0x8B, 0x98, 0xC0, 0x81, 0x7F, 0x21, 0xA3, 0x52, 0xBE, 0x19, 0x93, 0x09, 0xCE, 0x20,
-        };
-        std::vector<std::uint8_t> rom(1024, 0);
-        std::copy(std::begin(kGbaLogo), std::end(kGbaLogo), rom.begin() + 0x04);
-        return rom;
-    }
-#endif
     return {};
 }
 

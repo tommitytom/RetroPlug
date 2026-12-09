@@ -97,8 +97,7 @@ target_compile_definitions(retroplug-classid-test PRIVATE RP_PACK_MODULES_FIXTUR
 # no Engine and lives with the console.
 #
 # The ROM defines: the sample-rate case boots mGB from the file (the engine-graph tests take the same ROM's bytes from
-# the product's table), and the split routing cases boot the fixture console's ROM. The BlipToaster and Sega ones are
-# read by engine-graph/GraphDocs.hpp's romFor only under RP_TEST_MESEN_ROWS, which this binary does not define.
+# the product's table), and the split routing cases boot the fixture console's ROM.
 # resources/ never ships (release.yml packages build/bin plus the license bundle), so these are test-only.
 retroplug_add_test_binary(
     NAME     retroplug-audio-test
@@ -179,7 +178,7 @@ retroplug_add_test_binary(
              test/engine-graph/ScriptPacks.test.cpp
              test/engine-graph/ProtocolNodes.test.cpp
              test/engine-graph/ScriptBench.test.cpp    # hidden: run with "[bench]"
-             test/engine-graph/BuildGraphGoldens.test.cpp  # the rows on mGB and the fixture console (the part 6 rows: below)
+             test/engine-graph/BuildGraphGoldens.test.cpp  # the rows on mGB and the fixture console
              test/engine-graph/Providers.test.cpp      # the providers a product starts, and its generated ones
              ${SCRIPT_TEST_BUNDLE_C}                    # rp_script_test_bundle
     LIBS     retroplug-backend                         # Engine, the graph and the script host
@@ -197,8 +196,7 @@ retroplug_add_test_binary(
     INCLUDES ${RP_QUICKJS_INCLUDE}
              ${CMAKE_SOURCE_DIR}/packages/n8/native/test   # FakeN8.hpp (N8Adapters.test.cpp), QjsRpc.hpp
              ${CMAKE_BINARY_DIR}/packages/test             # named/ and without/, rp_product_providers.hpp (below)
-    DEFS     RP_TEST_MESEN_ROWS=0                       # BuildGraphGoldens' part 6 rows run in retroplug-part6-goldens-test
-             RP_PACKS_BUILD_DIR="${CMAKE_BINARY_DIR}/packs"  # the fixture packs' halves, which the fixture row loads
+    DEFS     RP_PACKS_BUILD_DIR="${CMAKE_BINARY_DIR}/packs"  # the fixture packs' halves, which the fixture row loads
              RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
              RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
              RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms"
@@ -226,31 +224,6 @@ retroplug_add_test_binary(
     PACKAGES ${RP_DEV_PACKAGES}
     DEFS     RP_PRODUCT_REGISTRATIONS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/test/engine-graph/golden/product-registrations.json")
 
-# BuildGraphGoldens' part 6 rows: the 14 role rows and the cart rows, whose documents name Mesen's consoles or the N8
-# cart node, planned and run on real Mesen cores. The one Catch2 binary in this tree that registers Mesen's package
-# (NodeRig under RP_TEST_MESEN_ROWS). Deleted in part 6 with the rows: they move with the N8 cart code when Mesen's
-# consoles leave this tree.
-retroplug_add_test_binary(
-    NAME     retroplug-part6-goldens-test
-    SOURCES  test/engine-graph/BuildGraphGoldens.test.cpp
-    LIBS     retroplug-backend                         # Engine, the graph and the script host
-             retroplug-consolefix-nodes                # the fixture console, statically (GraphDocs.hpp addFixture)
-             retroplug-testing-node-rig                # the SDK's node rig, which engine-graph/NodeRig.hpp composes
-             retroplug-testing-deterministic           # every core powers on in a fixed state (two identical agree)
-             retroplug-launchpad-harness               # HarnessSurfaceLink, which the RPC engine stages into
-    PACKAGES ${RP_DEV_PACKAGES}
-    PROVIDERS n8
-    INCLUDES ${RP_QUICKJS_INCLUDE}
-             ${CMAKE_SOURCE_DIR}/packages/n8/native/test   # FakeN8.hpp, which TestDevices.hpp includes
-    DEFS     RP_TEST_MESEN_ROWS=1                       # the part 6 rows, on Mesen
-             RP_PACKS_BUILD_DIR="${CMAKE_BINARY_DIR}/packs"  # the same source's fixture row, not run here
-             RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
-             RP_BLIPTOASTER_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/bliptoaster.nes"
-             RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
-             RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms"
-             RP_SMS_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj_v0_45.sms"
-             RP_BUILD_GRAPH_GOLDENS_PATH="${CMAKE_SOURCE_DIR}/packages/retroplug/test/graph/golden/build-graph.json"
-             RP_BUILD_GRAPH_ROLE_GOLDENS_PATH="${CMAKE_SOURCE_DIR}/packages/retroplug/test/graph/golden/build-graph-roles.json")
 # The providers headers retroplug_product() would generate for two products over this binary's own package list, which
 # Providers.test.cpp holds beside this binary's own: one naming no package's provider (nothing starts, nothing is
 # mounted), and one naming a package this binary leaves out (the pack's provider starts when it is named, and only then).

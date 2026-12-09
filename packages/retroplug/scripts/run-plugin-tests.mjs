@@ -14,8 +14,7 @@
 // node-graph engine's foundations
 // (retroplug-graph-test), the engine on the graph: its system nodes, the
 // documents TS sends it, and buildGraph's goldens planned on it
-// (retroplug-engine-graph-test; its part 6 rows, on Mesen, in retroplug-part6-goldens-test, and the product table's
-// golden in retroplug-products-test), and the node SDK's device build, run against
+// (retroplug-engine-graph-test, and the product table's golden in retroplug-products-test), and the node SDK's device build, run against
 // the desktop's (retroplug-device-mode-test), and the Everdrive N8 pack's protocol over fakes
 // (retroplug-n8-test) and its serial port's timeouts and exclusivity over a pseudo-terminal
 // (retroplug-serial-test, Linux only: its cases are, and an empty Catch2 binary exits non-zero).
@@ -51,7 +50,7 @@ const BINARIES = [
   "retroplug-plugin-test", "retroplug-dynparams-test", "retroplug-classid-test", "retroplug-audio-test",
   "retroplug-sameboy-test", "retroplug-watcher-test", "retroplug-lottie-test",
   "retroplug-midi-test", "retroplug-audio-host-test", "retroplug-launchpad-test", "retroplug-graph-test",
-  "retroplug-engine-graph-test", "retroplug-products-test", "retroplug-part6-goldens-test",
+  "retroplug-engine-graph-test", "retroplug-products-test",
   "retroplug-device-mode-test", "retroplug-packs-test", "retroplug-packs-heap-test",
   "retroplug-n8-test", "retroplug-consolefix-test", "retroplug-tplcheck-test",
   ...(process.platform === "linux" ? ["retroplug-serial-test"] : []),

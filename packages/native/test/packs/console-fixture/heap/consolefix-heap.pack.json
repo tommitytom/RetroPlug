@@ -10,7 +10,7 @@
   },
   "provides": {
     "platforms": ["fixture"],
-    "nodeTypes": ["rp.consolefix.tone", "rp.consolefix.ring"],
+    "nodeTypes": ["rp.consolefix.tone", "rp.consolefix.ring", "rp.consolefix.cart"],
     "roles": ["consolefix"]
   },
   "halves": {

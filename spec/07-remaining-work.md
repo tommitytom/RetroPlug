@@ -201,7 +201,7 @@ plan; the accepted limits are in the owning spec docs
 
 Cart code moves to repos of its own, BlipToaster first, then risa and smsggdj, as Mesen did in part 2
 ([the road](../docs/downloadable-packs-loading-design.md#the-road-and-where-this-part-sits)). The Mesen goldens leave
-with their roles: `retroplug-part6-goldens-test` is deleted with its rows. 6a-1, 6a-2 and 6a-3a (the fixture tracker
+with their roles. 6a-1, 6a-2 and 6a-3a (the fixture tracker
 cart `trackfix`, and no shell test on a cart) are built; 6a-3b (the carts out of every product, Mesen 0.2.0) is next.
 ([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
 
