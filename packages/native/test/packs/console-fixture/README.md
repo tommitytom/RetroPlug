@@ -12,6 +12,7 @@ pack path or loads it with `loadPackNow`. A plain `cmake --build build` does not
 |---|---|
 | `ConsoleFixture.hpp`, `.cpp` | the core (`ToneSystem`), its build function and the node type `rp.consolefix.tone` |
 | `ConsoleFixtureDebug.cpp` | the core's debug target (`ToneDebug`), over a pretend CPU |
+| `FixtureCart.hpp`, `.cpp` | the real cart node `rp.consolefix.cart`, its process-wide log, and the bounded byte log |
 | `ts/` | the `app` (two roles, a ROM provider), `consoles` (one descriptor), `protocol` (`rp.consolefix.midi`) |
 | `cart/` | `consolefix-cart`, a TS-only pack requiring the `fixture` platform, loaded after `consolefix`; two ROMs |
 | `roms/` | `tone.rpfix`, `tone-battery.rpfix`, `refused.rpfix`, `tone.labels` (the debug target's labels) |
@@ -57,6 +58,33 @@ run of several messages sounds each. A flushing push empties the queue first, MI
 is dropped whole. `inputAccepted()` and `inputDropped()` count the bytes and presses the queue took and refused.
 Button 0 is audible: down re-opens the gate on the last note from phase 0, up closes it; any other button is
 counted and does nothing. `gainDb()` reads back the dB `setGainDb` last applied.
+
+## The real cart
+
+`rp.consolefix.cart` is the fixture console's stand-in for `rp.n8.nes`, so the shell's half of a real cart's path holds
+end to end with no Mesen and no N8. The N8's `RealCart` is registered for the `nes` platform alone, which only Mesen's
+consoles register, and the only emulated FIFO its bytes are held against is Mesen's. The shell's half is generic though:
+the `RealCart` registry (`ConsolesContribution.realCarts`), the platform's `realCartOptOut` field, `drivenCartSystem`,
+`buildGraph`'s fan-out of each protocol node's `midi` and `bytes` to `cart-<id>`, and the planner. A cart on the
+`fixture` platform runs exactly that.
+
+- **The node** takes the inputs `rp.n8.nes` takes (`midi` and `bytes`), renders nothing and appends what each carries to
+  `rp::consolefix::fixtureCartLog()`, a mutex-guarded `{ midi, bytes }` pair (`clearFixtureCartLog()` empties it; one
+  log per process, as a document places one cart at most). A `midi` message longer than `MidiEvent::kDataSize` is filed
+  under `bytes`, as the system node hands it to `pushCoreBytes`, so the cart's two logs line up with the system's two by
+  construction.
+- **The emulated FIFO's log** is `ToneSystem::acceptedMidi()` and `acceptedBytes()`: the bytes `onMidi` and
+  `pushCoreBytes` took, each in arrival order and before any parsing (a byte the core ignores still counts, as the N8
+  FIFO counts its bytes). Each keeps `kLogCap` (65536) bytes and counts the rest (`acceptedMidiOver()`,
+  `acceptedBytesOver()`). Read them after the engine has stopped: the audio thread appends.
+- **`driveRealCart`** is the platform's opt-out (`realCartOptOut` in `ts/consoles.ts`), kept by the `consolefix` role's
+  `parse` when it is a boolean and written nowhere else, so no existing config moves.
+- **No shipped half registers the `RealCart`.** Shipped, the cart would be committed by `_trackfix.ts` in every pure file
+  and by the pack in every native and UI fixture run, and a configless system would gain a cart. A test commits
+  `{ platform: "fixture", cartNode: "rp.consolefix.cart" }` itself: `build-graph-role-goldens.test.ts` does, for its
+  `fixture/real-cart` row (two trackfix systems, the first with `driveRealCart: false`, so `cart-2` is placed), and
+  `BuildGraphGoldens.test.cpp` plans that row driven, then holds the cart's `midi` and `bytes` logs to the system's
+  accepted logs byte for byte (both must be non-empty, neither past the cap).
 
 ## The ROM
 

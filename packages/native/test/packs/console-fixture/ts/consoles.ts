@@ -14,7 +14,8 @@ export const TONE: ConsoleDescriptor = {
   id: "consolefix.tone",
   core: "consolefix",
   nodeType: "rp.consolefix.tone",
-  platforms: [{ id: "fixture", label: "Fixture Console", extensions: [".rpfix"] }],
+  // `driveRealCart` is the opt-out of a real cart a test registers (it ships none: README.md, "The real cart").
+  platforms: [{ id: "fixture", label: "Fixture Console", extensions: [".rpfix"], realCartOptOut: "driveRealCart" }],
   // Rank 9: never wins a tie with a real console's detection.
   detect: { prefixBytes: 16, rank: 9, run: (b) => (MAGIC.every((v, i) => b[i] === v) ? "fixture" : null) },
   hasBattery: (h) => h.length > 6 && (h[6] & 1) !== 0,

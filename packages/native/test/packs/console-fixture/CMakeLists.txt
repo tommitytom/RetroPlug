@@ -8,7 +8,8 @@
 #                    it carries two generated ROMs (cart/tools/make-rom.mjs), staged into its roms/
 retroplug_package_library(retroplug-consolefix-nodes ${CMAKE_CURRENT_SOURCE_DIR}/ConsoleFixture.cpp
                           ${CMAKE_CURRENT_SOURCE_DIR}/ConsoleFixtureDebug.cpp
-                          ${CMAKE_CURRENT_SOURCE_DIR}/FixtureRing.cpp)
+                          ${CMAKE_CURRENT_SOURCE_DIR}/FixtureRing.cpp
+                          ${CMAKE_CURRENT_SOURCE_DIR}/FixtureCart.cpp)
 target_link_libraries(retroplug-consolefix-nodes PUBLIC retroplug-system)
 target_include_directories(retroplug-consolefix-nodes PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 retroplug_pack_module(retroplug-consolefix-pack

@@ -198,6 +198,7 @@ retroplug_add_test_binary(
              ${CMAKE_SOURCE_DIR}/packages/n8/native/test   # FakeN8.hpp (N8Adapters.test.cpp), QjsRpc.hpp
              ${CMAKE_BINARY_DIR}/packages/test             # named/ and without/, rp_product_providers.hpp (below)
     DEFS     RP_TEST_MESEN_ROWS=0                       # BuildGraphGoldens' part 6 rows run in retroplug-part6-goldens-test
+             RP_PACKS_BUILD_DIR="${CMAKE_BINARY_DIR}/packs"  # the fixture packs' halves, which the fixture row loads
              RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
              RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
              RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms"
@@ -210,6 +211,9 @@ retroplug_add_test_binary(
 
 
 add_dependencies(retroplug-engine-graph-test retroplug-script-test-bundle)  # the embedded bytecode first
+# The fixture row of BuildGraphGoldens plans the fixture console's and trackfix's protocol nodes, which it loads as
+# script packs from the builds of those halves (RP_PACKS_BUILD_DIR above).
+add_dependencies(retroplug-engine-graph-test retroplug-consolefix-pack retroplug-trackfix-pack)
 
 # The product table and its golden (test/engine-graph/Packages.test.cpp): a binary of its own, since the table must link
 # every package any product names (cmake/packages.cmake, retroplug_product_table), Mesen's statically among them to
@@ -239,6 +243,7 @@ retroplug_add_test_binary(
     INCLUDES ${RP_QUICKJS_INCLUDE}
              ${CMAKE_SOURCE_DIR}/packages/n8/native/test   # FakeN8.hpp, which TestDevices.hpp includes
     DEFS     RP_TEST_MESEN_ROWS=1                       # the part 6 rows, on Mesen
+             RP_PACKS_BUILD_DIR="${CMAKE_BINARY_DIR}/packs"  # the same source's fixture row, not run here
              RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
              RP_BLIPTOASTER_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/bliptoaster.nes"
              RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"

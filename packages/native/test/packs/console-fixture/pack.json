@@ -10,7 +10,7 @@
   },
   "provides": {
     "platforms": ["fixture"],
-    "nodeTypes": ["rp.consolefix.tone", "rp.consolefix.midi", "rp.consolefix.ring"],
+    "nodeTypes": ["rp.consolefix.tone", "rp.consolefix.midi", "rp.consolefix.ring", "rp.consolefix.cart"],
     "roles": ["consolefix", "consolefix-midi", "consolefix-ring"]
   },
   "romRules": [{ "platform": "fixture", "extensions": [".rpfix"], "bytes": [{ "at": 0, "hex": "525046581a" }] }],

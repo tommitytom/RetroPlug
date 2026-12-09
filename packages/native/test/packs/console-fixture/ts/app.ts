@@ -1,7 +1,8 @@
 // The fixture console's app half: its two roles and the ROM provider that attaches the second. Their schemas are
 // hand-written `parse` objects (the role contract is structural), so the fixture's tsconfig needs no zod.
 //
-//   consolefix       the system role, whose kind is the core (as Mesen's is): transpose, layout and level
+//   consolefix       the system role, whose kind is the core (as Mesen's is): transpose, layout and level, and
+//                    `driveRealCart` when a config sets it (the platform's opt-out, which a test's real cart reads)
 //   consolefix-midi  the feature role the protocol node is placed for, with no settings
 import { definePackage } from "@retroplug/core/definePackage";
 import type { RoleType, RomProvider } from "@retroplug/core/systemRoles";
@@ -22,6 +23,8 @@ export const CONSOLEFIX_ROLE: RoleType = {
         layout:
           typeof o.layout === "string" && (LAYOUT_VALUES as readonly string[]).includes(o.layout) ? o.layout : "mix",
         level: clamp(o.level, 0, 200, 100),
+        // The platform's realCartOptOut: kept when a boolean, and absent otherwise, so no existing config moves.
+        ...(typeof o.driveRealCart === "boolean" ? { driveRealCart: o.driveRealCart } : {}),
       };
     },
   },

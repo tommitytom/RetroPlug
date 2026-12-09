@@ -21,6 +21,7 @@
 // surface's press staged, so CI plans buildGraph's per-role wiring on the real engine: each protocol node type against
 // the system node it feeds, the routing in each mode, a controller each way, LSDj's decoder after its Game Boy and the
 // N8 cart's node. Every document must plan, and its blocks fault no node, throw in no script node and drop no message.
+import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
 import {
@@ -40,6 +41,9 @@ import { MIDI_ROUTING_VALUES } from "@retroplug/core/midiRouting";
 import { type ControllerTarget } from "@retroplug/launchpad/enums";
 import { RoleRegistry } from "@retroplug/core/systemRoles";
 import { registerCoreRoles } from "../_coreRoles";
+import { commitContributions } from "../../src/contributions/registry";
+import { realCartsRegistry } from "../../src/contributions/consoleRegistries";
+import { CONSOLEFIX_ROLE } from "../../../native/test/packs/console-fixture/ts/app";
 import golden from "./golden/build-graph-roles.json";
 
 declare const tjs: { env: Record<string, string | undefined>; writeFile(path: string, data: string): Promise<void> };
@@ -303,6 +307,43 @@ CASES.push(
   },
 );
 
+// The fixture console's real cart (rp.consolefix.cart), which no shipped half registers (a registered cart would make
+// every fixture system in the pure and native tiers drive one): this file commits it, so buildGraph's fan-out of a
+// protocol node's `midi` and `bytes` to `cart-<id>` has a vehicle with no Mesen and no N8. The engine-graph binary
+// plans the row and holds what the cart received to what the fixture system accepted, byte for byte
+// (packages/native/test/engine-graph/BuildGraphGoldens.test.cpp).
+const FIXTURE_CART_NODE = "rp.consolefix.cart";
+commitContributions([
+  { registry: realCartsRegistry, pkg: "consolefix", items: [{ platform: "fixture", cartNode: FIXTURE_CART_NODE }] },
+] as never);
+// Two trackfix ROMs' roles as the ROM provider attaches them (consolefix-midi, trackfix, trackfix-assets,
+// trackfix-sync), the system role's config carrying the opt-out the platform names.
+const fixtureSystem = (id: number, driveRealCart: boolean): GraphSystem => {
+  const roles: RoleInstance[] = [
+    { kind: "consolefix-midi", config: {} },
+    { kind: "trackfix", config: {} },
+    { kind: "trackfix-assets", config: {} },
+    { kind: "trackfix-sync", config: {} },
+  ];
+  return {
+    id,
+    platform: "fixture",
+    type: "rp.consolefix.tone",
+    linkGroup: 0,
+    exportMode: 0,
+    resources: { rom: id },
+    romName: `trackfix${id}.rpfix`,
+    pipeline: protocolPipeline(roles),
+    coreConfig: CONSOLEFIX_ROLE.schema.parse({ driveRealCart }) as Record<string, unknown>,
+  };
+};
+// Slot 1 opts out and slot 2 does not, so the first-in-slot rule places cart-2. The driven run routes MIDI to both
+// systems and plays the transport, so slot 2's consolefix-midi sends `midi` and its trackfix-sync sends `bytes`.
+CASES.push({
+  name: "fixture/real-cart",
+  model: model([fixtureSystem(1, false), fixtureSystem(2, true)]),
+});
+
 // ---- the file ------------------------------------------------------------------------------------------------------
 
 interface GoldenCase {
@@ -399,4 +440,19 @@ test("every wire runs forward in its document's node order, and none is a feedba
     }
   }
   expect(refused).toEqual([]);
+});
+
+test("the fixture real cart is placed for the first system that drives it, and fed what feeds its system", () => {
+  // Held by name, so the golden cannot be re-recorded into a document without the fan-out the C++ binary compares
+  // byte for byte: slot 2's consolefix-midi and trackfix-sync reach cart-2 as they reach sys-2, and slot 1 (which opted
+  // out) has no cart.
+  const row = CASES.find((c) => c.name === "fixture/real-cart")!;
+  const { document } = buildGraph(translate(row.model));
+  expect(document.nodes.filter((n) => n.type === FIXTURE_CART_NODE).map((n) => n.id)).toEqual(["cart-2"]);
+  const wired = (from: string, to: string) => document.wires.some((w) => w.from === from && w.to === to);
+  expect(wired("sys-2/consolefix-midi.midi", "sys-2.midi")).toBe(true);
+  expect(wired("sys-2/consolefix-midi.midi", "cart-2.midi")).toBe(true);
+  expect(wired("sys-2/trackfix-sync.bytes", "sys-2.bytes")).toBe(true);
+  expect(wired("sys-2/trackfix-sync.bytes", "cart-2.bytes")).toBe(true);
+  expect(document.wires.some((w) => w.to.startsWith("cart-1"))).toBe(false);
 });

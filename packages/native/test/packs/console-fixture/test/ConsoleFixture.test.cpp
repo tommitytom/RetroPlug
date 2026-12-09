@@ -25,6 +25,7 @@
 #include "ConsoleFixture.hpp"
 #include "graph/CountingAllocator.hpp"
 #include "testing/NodeRig.hpp"
+#include "testing/TestNodes.hpp"
 
 namespace {
 
@@ -1169,9 +1170,104 @@ TEST_CASE("a full echo stays closed to a small run in a later block until it is 
     CHECK(b.core->drainCoreBytes() == std::vector<std::uint8_t>(small.begin(), small.end()));
 }
 
-// ---- rp.consolefix.ring --------------------------------------------------------------------------------------------
+// ---- the accepted logs and rp.consolefix.cart ----------------------------------------------------------------------
 
 extern "C" const rp_package* rp_consolefix_package(void);
+
+TEST_CASE("the accepted logs hold what onMidi and pushCoreBytes took, in order, before any parsing",
+          "[consolefix][cart]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    CHECK(b.tone->acceptedMidi().empty());
+    CHECK(b.tone->acceptedBytes().empty());
+    send(*b.core, 0x90, 60, 100);
+    // A stray data byte the core skips still counts as accepted, and a flushing push is logged as any other.
+    const std::array<std::uint8_t, 4> stray = {0x10, 0x20, 0x30, 0x40};
+    b.core->pushCoreBytes(0, stray.data(), stray.size(), false);
+    send(*b.core, 0x80, 60, 0);
+    const std::array<std::uint8_t, 3> flushed = {0x90, 72, 100};
+    b.core->pushCoreBytes(0, flushed.data(), flushed.size(), true);
+    CHECK(b.tone->acceptedMidi() == std::vector<std::uint8_t>{0x90, 60, 100, 0x80, 60, 0});
+    CHECK(b.tone->acceptedBytes() == std::vector<std::uint8_t>{0x10, 0x20, 0x30, 0x40, 0x90, 72, 100});
+    // The block consumes the queue, the logs keep what was taken.
+    render(*b.core, 2, 128);
+    CHECK(b.tone->acceptedMidi().size() == 6);
+    CHECK(b.tone->acceptedBytes().size() == 7);
+    CHECK(b.tone->acceptedMidiOver() == 0);
+    CHECK(b.tone->acceptedBytesOver() == 0);
+}
+
+TEST_CASE("an accepted log keeps kLogCap bytes and counts the rest", "[consolefix][cart]") {
+    auto b = build(romFile("tone.rpfix"));
+    REQUIRE(b.core);
+    const std::vector<std::uint8_t> chunk(1024, 0x55);
+    for (std::size_t sent = 0; sent < kLogCap; sent += chunk.size())
+        b.core->pushCoreBytes(0, chunk.data(), chunk.size(), true);
+    CHECK(b.tone->acceptedBytes().size() == kLogCap);
+    CHECK(b.tone->acceptedBytesOver() == 0);
+    const std::array<std::uint8_t, 5> more = {1, 2, 3, 4, 5};
+    b.core->pushCoreBytes(0, more.data(), more.size(), true);
+    CHECK(b.tone->acceptedBytes().size() == kLogCap);
+    CHECK(b.tone->acceptedBytesOver() == 5);
+    // The midi log is its own count.
+    CHECK(b.tone->acceptedMidi().empty());
+    CHECK(b.tone->acceptedMidiOver() == 0);
+}
+
+namespace {
+
+std::vector<std::uint8_t> toneRom(const std::string&) { return romFile("tone.rpfix"); }
+
+}  // namespace
+
+TEST_CASE("rp.consolefix.cart logs exactly what the system beside it accepted, long MIDI under bytes",
+          "[consolefix][cart]") {
+    rp::testing::NodeRig rig{kRate, 512, {rp_consolefix_package()}, toneRom};
+    clearFixtureCartLog();
+    // A feed's midi and bytes wired to a tone system and to the cart, as buildGraph fans a protocol node's out.
+    const auto result = rig.set(
+        R"({"nodes":[{"id":"feed","type":"rp.test.feed"},{"id":"sys","type":"rp.consolefix.tone","settings":{)" +
+        rig.boot("rp.consolefix.tone", 1) +
+        R"(}},{"id":"cart","type":"rp.consolefix.cart"},)"
+        R"({"id":"out","type":"rp.host.audio-out","settings":{"buses":[2]}}],"wires":[)"
+        R"({"from":"sys.mix","to":"out.out.1-2"},)"
+        R"({"from":"feed.midi","to":"sys.midi"},{"from":"feed.bytes","to":"sys.bytes"},)"
+        R"({"from":"feed.midi","to":"cart.midi"},{"from":"feed.bytes","to":"cart.bytes"}]})");
+    std::string why;
+    for (const auto& e : result.errors) why += e.nodeId + "." + e.port + " " + e.code + ": " + e.message + "; ";
+    INFO(why);
+    REQUIRE(result.ok);
+    auto* tone = static_cast<ToneSystem*>(rig.builtCore(1));
+    REQUIRE(tone != nullptr);
+    auto& feed = rig.node<rp::testing::Feed>("feed");
+
+    std::array<std::vector<float>, 2> lanes{std::vector<float>(512), std::vector<float>(512)};
+    std::array<float*, 2> ptrs{lanes[0].data(), lanes[1].data()};
+    rp_transport transport{kRate, 120.0, 0.0, 0};
+    // Block one: a short MIDI message, a run longer than a MidiEvent holds (which goes down the byte path), a bytes
+    // message. Block two: a flushing bytes message and another short MIDI message.
+    feed.next[rp::testing::Feed::Midi].push_back({4, {0x90, 60, 100}, 0});
+    feed.next[rp::testing::Feed::Midi].push_back({8, {0x90, 62, 100, 0x80, 62, 0}, 0});
+    feed.next[rp::testing::Feed::Bytes].push_back({12, {0xf0, 0x7d, 0x01, 0xf7}, 0});
+    rig.host->processBlock(512, transport, ptrs.data(), 2);
+    feed.next[rp::testing::Feed::Bytes].push_back({0, {0x90, 72, 100}, RP_MESSAGE_FLUSH});
+    feed.next[rp::testing::Feed::Midi].push_back({16, {0x80, 60, 0}, 0});
+    rig.host->processBlock(512, transport, ptrs.data(), 2);
+
+    const FixtureCartLog cart = fixtureCartLog();
+    CHECK(cart.midi == std::vector<std::uint8_t>{0x90, 60, 100, 0x80, 60, 0});
+    CHECK(cart.bytes == std::vector<std::uint8_t>{0x90, 62, 100, 0x80, 62, 0, 0xf0, 0x7d, 0x01, 0xf7, 0x90, 72, 100});
+    CHECK(cart.midi == tone->acceptedMidi());
+    CHECK(cart.bytes == tone->acceptedBytes());
+    CHECK(cart.midiOver == 0);
+    CHECK(cart.bytesOver == 0);
+
+    clearFixtureCartLog();
+    CHECK(fixtureCartLog().midi.empty());
+    CHECK(fixtureCartLog().bytes.empty());
+}
+
+// ---- rp.consolefix.ring --------------------------------------------------------------------------------------------
 
 namespace {
 

@@ -14,6 +14,7 @@
 #include <string>
 #include <utility>
 
+#include "FixtureCart.hpp"
 #include "FixtureRing.hpp"
 #include "graph/node.hpp"
 #include "system/SystemNode.hpp"
@@ -147,11 +148,14 @@ void ToneSystem::onMidi(const ::MidiEvent* events, std::uint32_t count) {
     if (events == nullptr) return;
     for (std::uint32_t i = 0; i < count; ++i) {
         const ::MidiEvent& ev = events[i];
-        queueRun(ev.frame, ev.size > ::MidiEvent::kDataSize ? ev.dataExt : ev.data, ev.size);
+        const std::uint8_t* data = ev.size > ::MidiEvent::kDataSize ? ev.dataExt : ev.data;
+        acceptedMidi_.append(data, ev.size);
+        queueRun(ev.frame, data, ev.size);
     }
 }
 
 void ToneSystem::pushCoreBytes(std::uint32_t frame, const std::uint8_t* data, std::size_t size, bool flush) {
+    acceptedBytes_.append(data, size);
     // A barrier discards what is still queued, MIDI included: the two feeds share one queue.
     if (flush) {
         runs_.clear();
@@ -574,7 +578,7 @@ struct ToneNode : SystemNode<ToneNode, cf::ToneSystem, ToneSettings> {
 // No declaration of this leaves the translation unit: the package's only public name is the `extern "C"` entry its
 // manifest names.
 const rp_package* consolefixPackage() {
-    static const rp_node_type* const kTypes[] = {rp::node_type<ToneNode>(), ringNodeType()};
+    static const rp_node_type* const kTypes[] = {rp::node_type<ToneNode>(), ringNodeType(), fixtureCartNodeType()};
     static const rp_package kPackage{RP_ABI_VERSION, R"({"id":"rp.consolefix","version":"1.0.0"})",
                                      static_cast<std::uint32_t>(std::size(kTypes)), kTypes};
     return &kPackage;

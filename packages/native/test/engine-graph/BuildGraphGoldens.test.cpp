@@ -51,12 +51,15 @@
 #include <catch2/catch_test_macros.hpp>
 #include <rfl/json.hpp>
 
+#include "ConsoleFixture.hpp"  // ToneSystem's accepted logs, and the fixture cart's log (FixtureCart.hpp)
 #include "FakeSurfaceLink.hpp"
 #include "GraphDocs.hpp"
 #include "NodeRig.hpp"
 #include "TestDevices.hpp"
 #include "graph/CanonicalJson.hpp"
+#include "host/dsp/ScriptCompiler.hpp"
 #include "host/engine/Engine.hpp"
+#include "host/script/ScriptHost.hpp"
 #include "system/sameboy/SameBoyNode.hpp"
 #include "system/SystemBase.hpp"  // the tap the export mode is read through
 #if RP_TEST_MESEN_ROWS
@@ -268,6 +271,9 @@ public:
     std::vector<std::uint8_t> bytes;
 };
 
+// The cart node types a document may place: the N8's and the fixture console's (rp.consolefix.cart).
+bool isCartType(const std::string& type) { return type == "rp.n8.nes" || type == "rp.consolefix.cart"; }
+
 // The document ids of the cart nodes buildGraph placed, one per driven system: "cart-<system>" (design section 4),
 // read once per case rather than once per slot.
 std::set<std::string> cartNodeIds(const std::string& document) {
@@ -279,9 +285,44 @@ std::set<std::string> cartNodeIds(const std::string& document) {
     for (const auto& node : *nodes) {
         const auto object = node.to_object();
         REQUIRE(object);
-        if (*object->get("type")->to_string() == "rp.n8.nes") out.insert(*object->get("id")->to_string());
+        if (isCartType(*object->get("type")->to_string())) out.insert(*object->get("id")->to_string());
     }
     return out;
+}
+
+// One log held to another, byte for byte: equal sizes and equal bytes, or the first index they differ at with both
+// bytes (a size mismatch names the first index past the shorter one).
+std::optional<std::string> sameBytes(const char* what, const std::vector<std::uint8_t>& cart,
+                                     const std::vector<std::uint8_t>& system) {
+    const std::size_t common = std::min(cart.size(), system.size());
+    const auto        end = cart.begin() + static_cast<std::ptrdiff_t>(common);
+    const auto        at = std::mismatch(cart.begin(), end, system.begin());
+    if (at.first != end) {
+        const auto index = static_cast<std::size_t>(at.first - cart.begin());
+        return std::string(what) + " differ at index " + std::to_string(index) + ": the cart received " +
+               std::to_string(*at.first) + ", the system accepted " + std::to_string(*at.second);
+    }
+    if (cart.size() != system.size())
+        return std::string(what) + " differ in length: the cart received " + std::to_string(cart.size()) +
+               " bytes, the system accepted " + std::to_string(system.size()) + " (the first difference is at index " +
+               std::to_string(common) + ")";
+    return std::nullopt;
+}
+
+// The fixture cart held to the fixture system it is fed beside (rp.consolefix.cart against ToneSystem): what the cart
+// received under `midi` and under `bytes` is what the system's `midi` and `bytes` inputs handed its core, each in
+// order. Both logs must carry bytes, so a row cannot pass on MIDI alone or on bytes alone, and neither may have
+// reached its cap. Read once the engine's blocks are done: the audio thread appends.
+std::optional<std::string> holdFixtureCart(SystemId id, const rp::consolefix::ToneSystem& system) {
+    const rp::consolefix::FixtureCartLog cart = rp::consolefix::fixtureCartLog();
+    const std::string                    name = "cart-" + std::to_string(id);
+    if (cart.midi.empty()) return name + " received no MIDI, so its midi side holds nothing";
+    if (cart.bytes.empty()) return name + " received no bytes, so its bytes side holds nothing";
+    if (cart.midiOver != 0 || cart.bytesOver != 0 || system.acceptedMidiOver() != 0 || system.acceptedBytesOver() != 0)
+        return name + "'s log or its system's reached its cap: the compare would hold a prefix only";
+    if (const auto why = sameBytes("the midi logs", cart.midi, system.acceptedMidi())) return name + ": " + *why;
+    if (const auto why = sameBytes("the bytes logs", cart.bytes, system.acceptedBytes())) return name + ": " + *why;
+    return std::nullopt;
 }
 
 // The SysEx that puts a Launchpad Pro MK3 into Programmer mode (enterProgrammerMode(PRO_MK3), packages/launchpad/ts/protocol.ts:
@@ -290,12 +331,53 @@ std::set<std::string> cartNodeIds(const std::string& document) {
 // and that the session ran; the LED repaints the session sends every block, attached or not, prove neither.
 const std::vector<std::uint8_t> kEnterProgrammerMode{0xf0, 0x00, 0x20, 0x29, 0x02, 0x0e, 0x0e, 0x01, 0xf7};
 
+// The protocol halves of the fixture console and its tracker cart (rp.consolefix.midi, rp.trackfix.sync), as the pack
+// builds put them in build/packs, compiled to bytecode: the desktop's embedded bundle carries neither, and the fixture
+// row places both. Each half is a bundle that registers its own nodes, so an Engine runs them after the embedded one.
+// Compiled once; `why` says which half is missing or did not compile.
+struct ProtocolHalves {
+    std::vector<std::vector<std::uint8_t>> bytecode;
+    std::string                            why;
+};
+const ProtocolHalves& protocolHalves() {
+    static const ProtocolHalves halves = [] {
+        ProtocolHalves out;
+        for (const char* folder : {"consolefix/1.0.0", "trackfix/1.0.0"}) {
+            const std::string path = std::string(RP_PACKS_BUILD_DIR) + "/" + folder + "/js/protocol.js";
+            const auto        source = readFile(path.c_str());
+            if (source.empty()) {
+                out.why = std::string("the ") + folder + " pack's protocol half is not built";
+                break;
+            }
+            std::string error;
+            auto        bytecode = dsp::compileToBytecode(std::string(source.begin(), source.end()),
+                                                                    rp::host::ScriptHost::kStackBytes, &error);
+            if (!bytecode) {
+                out.why = std::string("the ") + folder + " pack's protocol half did not compile: " + error;
+                break;
+            }
+            out.bytecode.push_back(std::move(*bytecode));
+        }
+        return out;
+    }();
+    return halves;
+}
+
 // Plan `c` on a fresh Engine and run it, quiet for one block or `driven` for kDrivenBlocks; what went wrong, or
 // nothing. `carts` counts the cart nodes whose end-to-end compare ran and `bytes` the bytes it compared, so a case set
 // cannot pass with no cart held, or with every one of them empty.
 std::optional<std::string> plan(const GoldenCase& c, const std::string& document, bool driven, std::size_t* carts,
                                 std::size_t* bytes) {
-    Engine e(kRate);
+    // A document that places the fixture's protocol nodes runs them as script nodes beside the embedded bundle's.
+    std::vector<rp::host::ScriptHost::Chunk> chunks;
+    const bool fixtureProtocol = document.find("rp.consolefix.midi") != std::string::npos;
+    if (fixtureProtocol) {
+        const ProtocolHalves& halves = protocolHalves();
+        if (!halves.why.empty()) return halves.why;
+        chunks.push_back(rp::host::ScriptHost::embeddedBundle());
+        for (const auto& bytecode : halves.bytecode) chunks.emplace_back(bytecode);
+    }
+    Engine e = fixtureProtocol ? Engine(kRate, chunks) : Engine(kRate);
     rp::host::test::addFixture(e);
     // The controller's device, as a headless harness has one: the surface link the document's rp.launchpad.surface-in
     // node drains, installed before the plan so its nodes bind it. The press below waits in it, and it reads attached
@@ -306,6 +388,7 @@ std::optional<std::string> plan(const GoldenCase& c, const std::string& document
     RecordingCart cart;
     rp::host::test::installCart(e, cart);
     rp::host::test::installSurface(e, surface);
+    rp::consolefix::clearFixtureCartLog();  // one log per process, so a row's cart starts from nothing
     std::map<SystemId, const GoldenSystem*> byId;
     for (const GoldenSystem& s : c.model.systems) byId[s.id] = &s;
     for (const SystemId id : c.slots)
@@ -453,6 +536,16 @@ std::optional<std::string> plan(const GoldenCase& c, const std::string& document
                " cart nodes, where this case compares one cart's pushes with one system's FIFO";
     for (const SystemId id : c.slots) {
         if (!cartIds.count("cart-" + std::to_string(id))) continue;
+        // The fixture console's cart, held to its system's accepted bytes on RetroPlug's own console.
+        if (const auto* tone = dynamic_cast<const rp::consolefix::ToneSystem*>(e.findSystem(id))) {
+            if (const auto why = holdFixtureCart(id, *tone)) return why;
+            if (carts) ++*carts;
+            if (bytes) {
+                const rp::consolefix::FixtureCartLog held = rp::consolefix::fixtureCartLog();
+                *bytes += held.midi.size() + held.bytes.size();
+            }
+            continue;
+        }
 #if RP_TEST_MESEN_ROWS
         auto* nes = dynamic_cast<MesenNesSystem*>(e.findSystem(id));
         if (!nes) return "cart-" + std::to_string(id) + " drives a system that is not a NES";
@@ -465,6 +558,7 @@ std::optional<std::string> plan(const GoldenCase& c, const std::string& document
 #else
         (void)carts;
         (void)bytes;
+        // Any cart that is not the fixture's is the N8's, on a Mesen system: a part 6 row.
         return "cart-" + std::to_string(id) + " is a part 6 row, which this binary does not hold";
 #endif
     }
@@ -522,7 +616,7 @@ TEST_CASE("every document buildGraph's goldens hold plans on the engine: the row
     CHECK(goldens.wrong.empty());
     // The refusal is one the goldens still hold.
     CHECK(goldens.refused > 0);
-    CHECK(goldens.carts == 0);  // no row here has a cart
+    CHECK(goldens.carts == 0);  // no plain row drives a cart
 }
 
 TEST_CASE("every document buildGraph's role goldens hold plans on the engine and runs driven: the rows on RetroPlug's "
@@ -532,7 +626,10 @@ TEST_CASE("every document buildGraph's role goldens hold plans on the engine and
     for (const std::string& w : roles.wrong) UNSCOPED_INFO(w);
     CHECK(roles.wrong.empty());
     CHECK(roles.refused == 0);
-    CHECK(roles.carts == 0);
+    // The fixture console's cart holds here what the Mesen rows hold on a NES: the fixture row places a cart, and its
+    // pushes were compared with its system's accepted bytes (both logs non-empty, byte for byte).
+    CHECK(roles.carts > 0);
+    CHECK(roles.cartBytes > 0);
 }
 
 #else

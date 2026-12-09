@@ -18,6 +18,7 @@
 #include <utility>
 #include <vector>
 
+#include "FixtureCart.hpp"
 #include "graph/rp_node.h"
 #include "system/ChannelTap.hpp"
 #include "system/CpuState.hpp"
@@ -160,6 +161,15 @@ public:
     std::uint64_t inputAccepted() const override { return accepted_; }
     std::uint64_t inputDropped() const override { return dropped_; }
 
+    // The emulated FIFO's log, which rp.consolefix.cart's is held to: the bytes the `midi` input (onMidi) and the
+    // `bytes` input (pushCoreBytes) handed this core, each in arrival order, taken before any parsing, so a byte the
+    // core ignores still counts, as the N8 FIFO counts its bytes. Each keeps kLogCap bytes; the overflow counters are
+    // what the cap refused. Read them only after the engine has stopped: the audio thread appends.
+    const std::vector<std::uint8_t>& acceptedMidi() const { return acceptedMidi_.bytes(); }
+    const std::vector<std::uint8_t>& acceptedBytes() const { return acceptedBytes_.bytes(); }
+    std::uint64_t acceptedMidiOver() const { return acceptedMidi_.over(); }
+    std::uint64_t acceptedBytesOver() const { return acceptedBytes_.over(); }
+
     void saveSramInto(rp::ByteSink out) const override;
     void saveStateInto(rp::ByteSink out) const override;
     rp::MemoryAccessor getMemory(rp::MemoryType type, rp::AccessType access) override;
@@ -269,6 +279,8 @@ private:
     rp::FixedQueue<Press> presses_{rp::kPressInput};
     std::uint64_t accepted_ = 0;
     std::uint64_t dropped_ = 0;
+    ByteLog acceptedMidi_;
+    ByteLog acceptedBytes_;
 
     // The channel tap: the live mode is the core's own, so an arm is a store and a mirror.
     class Tap final : public ChannelTap {
