@@ -67,6 +67,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/reaper-env.sh"
 reaper_env_up
 
+# The cart packs the fixture's cart needs (no product links a cart): staged folders, ':'-separated. Set after
+# reaper_env_up, which clears the variable for an isolated run.
+if [ -n "${RP_CART_PACKS:-}" ]; then
+    export RETROPLUG_PACK_PATH="$RP_CART_PACKS"
+fi
+
 echo "reaper author: DISPLAY=$DISPLAY dest=$DEST lua=$AUTHOR_LUA"
 echo "  HOME=$HOME  config=$REAPER_CFG"
 [ -n "${RETROPLUG_AUTOLOAD_PROJECT:-}" ] && echo "  autoload=$RETROPLUG_AUTOLOAD_PROJECT"

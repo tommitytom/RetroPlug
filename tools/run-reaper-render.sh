@@ -14,6 +14,9 @@
 # AUTOLOAD.RPLG optional; exported as RETROPLUG_AUTOLOAD_PROJECT so the plugin loads a
 #               preconfigured project at construction
 #
+# RP_CART_PACKS (optional) is the staged folders of the cart packs the fixture rides (build/packs/<id>/<version>,
+# ':'-separated); exported to Reaper as RETROPLUG_PACK_PATH.
+#
 # Isolation is keyed off RP_JOB_TAG (default: the project basename) so concurrent renders of
 # different projects don't collide — see tools/reaper-env.sh.
 #
@@ -52,6 +55,12 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/reaper-env.sh"
 reaper_env_up
+
+# The cart packs the project's cart needs (no product links a cart), as folders joined by the platform's path separator.
+# Set after reaper_env_up, which clears the variable for an isolated run.
+if [ -n "${RP_CART_PACKS:-}" ]; then
+    export RETROPLUG_PACK_PATH="$RP_CART_PACKS"
+fi
 
 echo "reaper render: DISPLAY=$DISPLAY project=$PROJECT autoload=${AUTOLOAD:-(none)}"
 echo "  HOME=$HOME  config=$REAPER_CFG"

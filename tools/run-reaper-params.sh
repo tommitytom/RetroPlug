@@ -52,6 +52,12 @@ export RP_SCREEN_W RP_SCREEN_H
 source "$SCRIPT_DIR/reaper-env.sh"
 reaper_env_up
 
+# The cart packs the ROM's cart needs (no product links a cart): staged folders, ':'-separated. Set after reaper_env_up,
+# which clears the variable for an isolated run.
+if [ -n "${RP_CART_PACKS:-}" ]; then
+    export RETROPLUG_PACK_PATH="$RP_CART_PACKS"
+fi
+
 SIGDIR="$RP_LOG_DIR"
 SNAP="$REPO_DIR/build/reaper-params-$FORMAT.png"
 OUT="$SIGDIR/rp-params.txt"

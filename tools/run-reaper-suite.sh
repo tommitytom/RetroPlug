@@ -68,6 +68,13 @@ declare -A AUTHOR_LUA FIXTURE RPP WAV JACKP SCEN_ENV ANALYZE
 # checkout SKIPS them rather than failing, since nothing about the code is under test when the fixture is absent.
 declare -A FIXTURE_SKIPPED
 
+# The cart pack each cart scenario's fixture rides (no product links a cart): the staged folder, exported to Reaper as
+# RETROPLUG_PACK_PATH by the author and render wrappers. It leaves with the cart.
+declare -A CART_PACKS
+CART_PACKS[risa-sync]="$PWD/build/packs/risa/0.1.0"
+CART_PACKS[sms-sync]="$PWD/build/packs/smsggdj/0.1.0"
+CART_PACKS[gg-sync]="$PWD/build/packs/smsggdj/0.1.0"
+
 RENDER_SCENARIOS=(mgb-smoke mgb-midi-timing n8-midi-timing lsdj-midi-metro lsdj-arduinoboy-metro lsdj-midi-drift risa-sync sms-sync gg-sync)
 
 AUTHOR_LUA[mgb-smoke]="tools/reaper-mgb-author.lua"
@@ -186,9 +193,9 @@ run_render() {
     echo "=== [$n] author ==="
     # shellcheck disable=SC2086
     env RP_JOB_TAG="suite-$n-author" REAPER_JACK_PERIOD="${JACKP[$n]}" ${SCEN_ENV[$n]:-} \
-        tools/run-reaper-author.sh "${RPP[$n]}" build "${AUTHOR_LUA[$n]}" "${FIXTURE[$n]}" || return 1
+        RP_CART_PACKS="${CART_PACKS[$n]:-}" tools/run-reaper-author.sh "${RPP[$n]}" build "${AUTHOR_LUA[$n]}" "${FIXTURE[$n]}" || return 1
     echo "=== [$n] render ==="
-    env RP_JOB_TAG="suite-$n" REAPER_JACK_PERIOD="${JACKP[$n]}" \
+    env RP_JOB_TAG="suite-$n" REAPER_JACK_PERIOD="${JACKP[$n]}" RP_CART_PACKS="${CART_PACKS[$n]:-}" \
         tools/run-reaper-render.sh "${RPP[$n]}" "${FIXTURE[$n]}" || return 1
     echo "=== [$n] analyze ==="
     eval "${ANALYZE[$n]}"
@@ -221,7 +228,8 @@ run_one() {
 # ---- build + author once --------------------------------------------------------------------
 if [ "${RP_SUITE_NO_BUILD:-0}" != "1" ]; then
     echo "[suite] building retroplug-vst3 + retroplug-clap …"
-    node scripts/cmake-build.js retroplug-vst3 retroplug-clap || { echo "[suite] build failed" >&2; exit 1; }
+    node scripts/cmake-build.js retroplug-vst3 retroplug-clap retroplug-risa-pack retroplug-smsggdj-pack \
+        retroplug-dev-packs || { echo "[suite] build failed" >&2; exit 1; }
     echo "[suite] regenerating autoload fixtures …"
     node tools/author-rplg.js            >"$RESULTS_DIR/fixture-mgb.log" 2>&1 || { echo "[suite] mgb fixture failed" >&2; exit 1; }
     node tools/author-nes-rplg.js        >"$RESULTS_DIR/fixture-nes.log" 2>&1 || { echo "[suite] nes fixture failed" >&2; exit 1; }

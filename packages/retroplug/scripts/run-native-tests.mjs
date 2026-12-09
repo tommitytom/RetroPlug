@@ -16,19 +16,15 @@
 // __PACKS_BUILD_DIR__.
 
 import { readdirSync, mkdirSync, existsSync, mkdtempSync, rmSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { basename, dirname, join, resolve, relative } from "node:path";
 import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
-import { build } from "esbuild";
 import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush, parseTap } from "./lib/testPool.mjs";
 import { checkSkipBaseline } from "./lib/skipBaseline.mjs";
 import { generate } from "./lib/packages.mjs";
 import { cartPacksFor, cartPackDir, productList } from "./lib/cartTests.mjs";
-import { setContracts } from "../../../tools/build-shared-modules.mjs";
-
-const { productGenerated } = createRequire(import.meta.url)("../../../tools/product-generated.js");
+import { bundleNative } from "./lib/nativeBundle.mjs";
 
 const PKG = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = resolve(PKG, "../..");
@@ -107,13 +103,10 @@ const cartIds = (slug) =>
   cartPacksFor(relative(REPO, join(TEST_DIR, `${slug}.test.ts`)), productList(MODE.product));
 const cartDirs = (slug) => cartIds(slug).map((id) => cartPackDir(id, PACKS_BUILD_ROOT));
 const SEP = process.platform === "win32" ? ";" : ":";
-const PRODUCT_TREE = join(REPO, "build/products", MODE.product, "packages/retroplug");
-const PRELUDE = join(TEST_DIR, "_packsPrelude.ts");
 // A file under packless/ runs in the pack mode only, with no pack on the path and no prelude: the host links neither
 // Mesen nor BlipToaster and loads nothing until the file does (docs/downloadable-packs-m3-plan.md).
 const PACKLESS = "packless/";
 const PACKS_BUILD_DIR = PACKS_BUILD_ROOT;
-const EXTERNALS = setContracts("render");
 const OUT_DIR = join(PKG, PACKS ? ".native-build-packs" : ".native-build");
 
 // The generated package registries first (src/generated, docs/modular-graph-phase-f1-design.md section 3): a test
@@ -264,31 +257,14 @@ async function runOne({ file, slug }) {
   const fixtureIds = CONSOLE_FIXTURE_FILES.get(slug) ?? [];
 
   try {
-    // esbuild refuses entryPoints beside stdin, so every bundle goes through the stdin form.
-    const entry = {
-      stdin: {
-        contents:
-          (packless ? "" : `import ${JSON.stringify(PRELUDE.replaceAll("\\", "/"))};\n`) +
-          `import ${JSON.stringify(file.replaceAll("\\", "/"))};\n`,
-        resolveDir: dirname(file),
-        sourcefile: `${slug}.packs-entry.js`,
-        loader: "js",
-      },
-      external: EXTERNALS,
-      plugins: [productGenerated({ dir: PRODUCT_TREE })],
-    };
-    await build({
-      ...entry,
-      bundle: true,
-      format: "esm",
-      platform: "neutral",
-      mainFields: ["module", "main"],
-      // The prelude awaits at top level, which es2020 cannot express.
-      target: "es2022",
-      outfile: outFile,
-      define: {
-        "process.env.NODE_ENV": '"production"',
-        __MODE_PACKS__: JSON.stringify([...new Set([...MODE.packs, ...fixtureIds, ...cartIds(slug)])]),
+    await bundleNative({
+      file,
+      outFile,
+      product: MODE.product,
+      modePacks: [...new Set([...MODE.packs, ...fixtureIds, ...cartIds(slug)])],
+      prelude: !packless,
+      sourcefile: `${slug}.packs-entry.js`,
+      defines: {
         __CONFIG_DIR__: JSON.stringify(cfgDir),
         __RESOURCES_DIR__: JSON.stringify(RESOURCES_DIR),
         __REPO_RESOURCES_DIR__: JSON.stringify(REPO_RESOURCES_DIR),

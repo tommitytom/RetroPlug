@@ -114,6 +114,10 @@ try {
         $romMode = $true
     }
 
+    # The cart packs the ROM's cart needs (no product links a cart): staged folders, ';'-separated. Set here, after the
+    # environment was brought up, which clears the variable for an isolated run.
+    if ($env:RP_CART_PACKS) { $env:RETROPLUG_PACK_PATH = $env:RP_CART_PACKS }
+
     $env:RETROPLUG_SCREENSHOT_PATH = $snap
     $env:RETROPLUG_SCREENSHOT_INTERVAL_MS = '400'
 
@@ -183,7 +187,7 @@ try {
     exit 0
 }
 finally {
-    foreach ($v in 'RETROPLUG_SCREENSHOT_PATH','RETROPLUG_SCREENSHOT_INTERVAL_MS','RP_PARAMS_SIGDIR','RP_PARAMS_FX','RP_WANT_CLAP','RP_PARAMS_AUTOLOAD','RETROPLUG_AUTOLOAD_PROJECT') {
+    foreach ($v in 'RETROPLUG_SCREENSHOT_PATH','RETROPLUG_SCREENSHOT_INTERVAL_MS','RP_PARAMS_SIGDIR','RP_PARAMS_FX','RP_WANT_CLAP','RP_PARAMS_AUTOLOAD','RETROPLUG_AUTOLOAD_PROJECT','RETROPLUG_PACK_PATH') {
         Set-Item -Path "env:$v" -Value $null -ErrorAction SilentlyContinue
     }
     Pop-Location

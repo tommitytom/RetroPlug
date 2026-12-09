@@ -19,6 +19,18 @@ stages `packs/` inside each plugin bundle), the SDL legs and the hardware lab's 
 consumer's CLI from its synced `bin/packs/`. `RETROPLUG_PACKS_VERBOSE=1` prints which pack each launch loaded and from
 where ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)).
 
+**The cart legs name their cart pack.** No product links BlipToaster, smsggdj or risa, so a leg that rides one puts
+its in-tree pack (`build/packs/<id>/<pack.json version>`) on `RETROPLUG_PACK_PATH`: `reaper:sms-sync` and
+`reaper:gg-sync` (smsggdj), `reaper:risa-sync` (risa) and `reaper:params-vrc7` / `reaper:win-params` (BlipToaster),
+each with its `-author` twin, and the same scenarios of `reaper:all`. The wrappers (`run-reaper-render.sh`,
+`run-reaper-author.sh`, `run-reaper-params.sh` / `.ps1`) take the folders as `RP_CART_PACKS` and export it as
+`RETROPLUG_PACK_PATH` after `reaper_env_up` has cleared it; each npm entry builds `retroplug-<cart>-pack` and
+`retroplug-dev-packs` first. The authors (`tools/author-sms-rplg.js`, `tools/author-risa-rplg.js`) bundle through
+`packages/retroplug/scripts/lib/nativeBundle.mjs`, the native runner's own step, with `__MODE_PACKS__` `["mesen",
+"<cart>"]`, and run the host with the cart's folder on the path. A cart's legs leave with the cart, when its pack moves
+to its own repo (6b to 6d). The Windows suite (`run-reaper-suite.ps1` through its render and author wrappers) does not
+carry `RP_CART_PACKS` yet.
+
 A by-hand leg builds whatever `packages/mesen` has checked out, committed or not; a change to Mesen's core lands as a
 commit on a branch in the submodule with RetroPlug's pointer bumped ([06](06-build-test.md#build-gotchas)).
 
