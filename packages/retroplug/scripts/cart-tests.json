@@ -111,9 +111,7 @@
     }
   },
   "pending": {
-    "ts": [
-      "packages/retroplug/test/graph/build-graph-role-goldens.test.ts"
-    ],
+    "ts": [],
     "native": [
       "packages/retroplug/test-native/kit-baseline.test.ts",
       "packages/retroplug/test-native/kit-compile.test.ts",

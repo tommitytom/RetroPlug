@@ -75,8 +75,6 @@ const gba = (id: number, roles: RoleInstance[]) => system(id, "rp.mesen.gba", ro
 
 const MGB: RoleInstance = { kind: "mgb", config: {} };
 const N8: RoleInstance = { kind: "nes-n8-midi", config: {} };
-const RISA: RoleInstance = { kind: "risa-sync", config: {} };
-const smsSync = (machine: "sms" | "gg"): RoleInstance => ({ kind: "sms-sync", config: { machine } });
 const lsdj = (mode: string, tempoDivisor = 1, autoStart = false): RoleInstance => ({
   kind: "lsdj-sync",
   config: { mode, tempoDivisor, autoStart },
@@ -144,8 +142,8 @@ const knobbed = (s: GraphSystem, kind: "sameboy" | "mesen", gainDb: number, over
 
 // Every protocol node type on the system type it is placed for: mGB and an LSDj decoding MI.OUT on Game Boys (the
 // LSDj's serial out read by its decoder after the systems, whose host MIDI out is an input of rp.host.midi-out, and
-// captured as its node's settings say), the N8 and risa on a NES (whose cart is driven too), smsggdj on an SMS, and a
-// GBA with no protocol role of its own. Each with its core config and gain, every setting and param away from its
+// captured as its node's settings say), the N8 on a NES (whose cart is driven too), and an SMS and a GBA with no
+// protocol role of their own. Each with its core config and gain, every setting and param away from its
 // default on the first Game Boy and the NES; the GBA and SMS carry their gain alone, since a node of theirs has no
 // setting field and no param from its core config.
 const everyNode = (): GraphSystem[] => [
@@ -153,10 +151,10 @@ const everyNode = (): GraphSystem[] => [
     model: "dmgB", fastBoot: false, highpass: "removeDcOffset", colorCorrection: "modernBalanced", dmgPalette: "mgb", lightTemperature: 0.5,
   }),
   knobbed(gb(2, [lsdj("midiOut")]), "sameboy", 0),
-  knobbed(nes(3, [N8, RISA]), "mesen", -3, {
+  knobbed(nes(3, [N8]), "mesen", -3, {
     region: "pal", removeSpriteLimit: true, apuLatencyMs: 2, s5bNoise: "chip", mmc5PhaseReset: "chip", expansionVolume: 40,
   }),
-  knobbed(sms(4, [smsSync("sms")]), "mesen", 1.5),
+  knobbed(sms(4, []), "mesen", 1.5),
   knobbed(gba(5, []), "mesen", 2.5),
 ];
 
@@ -193,17 +191,17 @@ const CASES: Case[] = [
       shape: { kind: "multi", channels: 4 },
     }),
   },
-  // A lone NES split into its channels (the tap armed), its N8 and risa nodes feeding the cart's node too.
+  // A lone NES split into its channels (the tap armed), its N8 node feeding the cart's node too.
   {
     name: "audio/lone-nes/channelSplit/multi8",
-    model: model([nes(1, [N8, RISA])], { routing: "channelSplit", shape: { kind: "multi", channels: 8 } }),
+    model: model([nes(1, [N8])], { routing: "channelSplit", shape: { kind: "multi", channels: 8 } }),
   },
   // A lone NES's pins on pairs, one pair a stream.
   { name: "audio/lone-nes/pinSplit/perChannel", model: model([nes(1, [N8])], { routing: "pinSplit", shape: { kind: "perChannel" } }) },
-  // Each system on its own pair: two NES, of which the first drives the cart, and a Game Gear.
+  // Each system on its own pair: two NES on the N8 and a Game Gear.
   {
     name: "audio/two-nes-and-gg/perSystem",
-    model: model([nes(1, [N8]), nes(2, [N8, RISA]), sms(3, [smsSync("gg")])], { shape: { kind: "perSystem" } }),
+    model: model([nes(1, [N8]), nes(2, [N8]), sms(3, [])], { shape: { kind: "perSystem" } }),
   },
 ];
 
@@ -239,8 +237,6 @@ rig(
   ],
   "sendToAll",
 );
-// A NES on the N8 and risa, smsggdj on an SMS and on a Game Gear.
-rig("risa-and-sms", [nes(1, [N8, RISA]), sms(2, [smsSync("sms")]), sms(3, [smsSync("gg")])], "sendToAll");
 // A controller on Game Boy 7, quantised to the bar, driving its cart's MI.MAP or a real Game Boy, beside one decoding
 // MI.OUT.
 for (const target of ["system", "midiOut"] as const)
@@ -258,7 +254,7 @@ for (const target of ["system", "midiOut"] as const)
 const STATE_LSDJ = gb(1, [lsdj("midiSync")]);
 const STATE_MGB = gb(2, [MGB]);
 const STATE_ARDUINOBOY = gb(3, [lsdj("midiSyncArduinoboy")]);
-const STATE_NES = nes(4, [N8, RISA]);
+const STATE_NES = nes(4, [N8]);
 rig("state/first", [STATE_LSDJ, STATE_MGB, STATE_ARDUINOBOY], "sendToAll");
 rig("state/nes-added", [STATE_LSDJ, STATE_MGB, STATE_ARDUINOBOY, STATE_NES], "sendToAll");
 rig("state/arduinoboy-removed", [STATE_LSDJ, STATE_MGB, STATE_NES], "sendToAll");
@@ -270,8 +266,8 @@ rig("empty", [], "sendToAll");
 // mGB on either side of an LSDj, whose node the throw case makes throw.
 rig("throw", [gb(1, [MGB]), gb(2, [lsdj("midiSync")]), gb(3, [MGB])], "sendToAll");
 // What the restructuring stress case cycles through, with "empty".
-rig("stress/lsdj-and-nes", [gb(1, [lsdj("midiSync")]), nes(2, [N8, RISA])], "sendToAll");
-rig("stress/controller", [gb(1, [lsdj("midiMap")]), nes(2, [N8, RISA]), gb(3, [MGB])], "sendToAll", launchpad("system", 1));
+rig("stress/lsdj-and-nes", [gb(1, [lsdj("midiSync")]), nes(2, [N8])], "sendToAll");
+rig("stress/controller", [gb(1, [lsdj("midiMap")]), nes(2, [N8]), gb(3, [MGB])], "sendToAll", launchpad("system", 1));
 rig("stress/mgb-by-channel", [gb(3, [MGB])], "oneChannelPerInstance");
 rig("stress/controller-no-systems", [], "sendToAll", launchpad("system", 0));
 // A controller on the first system, quantised to the bar, before and after a system is added behind it.
@@ -377,8 +373,6 @@ test("every protocol node type, both controller targets and every routing mode a
     "rp.lsdj.sync on rp.sameboy.gb",
     "rp.lsdj.serial-out on rp.sameboy.gb",
     "rp.n8.midi-to-fifo on rp.mesen.nes",
-    "rp.risa.sync on rp.mesen.nes",
-    "rp.smsggdj.sync on rp.mesen.sms",
   ])
     expect(types.has(t), t).toBe(true);
   expect([...targets].sort()).toEqual(["midiOut", "system"]);

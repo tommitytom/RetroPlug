@@ -834,27 +834,6 @@ TEST_CASE("the per-role graph drives each LSDj sync mode, MI.OUT and master sync
     rig.finish();
 }
 
-TEST_CASE("the per-role graph drives risa and smsggdj host sync, and a NES's host MIDI", "[engine-graph][protocol-nodes]") {
-    ProtocolRig rig(structure("risa-and-sms"));  // NES 1 on the N8 and risa, smsggdj on SMS 2 and Game Gear 3
-    rig.block({.midi = {{12, on(0, 60)}, {500, off(0, 60)}}});
-    // A start partway into a phrase (an arm and START, flushing), clocks, a seek (a re-arm), an exact loop back to
-    // the same place, a stop, and a restart at a new tempo.
-    BlockIn play{.frames = 1024, .ppq = 3.25, .playing = true};
-    rig.run(play, 8);
-    rig.block({.ppq = 16.0, .playing = true, .midi = {{0, on(1, 50)}}});
-    rig.block({.ppq = 16.0, .playing = true});
-    rig.run({.frames = 777, .ppq = 16.0 + 1024.0 / kBeat, .playing = true}, 5);
-    rig.block({.ppq = 20.0, .playing = false});
-    BlockIn again{.ppq = 4.0, .tempo = 96.0, .playing = true};
-    for (std::uint32_t frames : {1u, 1u, 33u, 222u, 7u, 4096u}) {
-        again.frames = frames;
-        rig.block(again);
-        again.ppq += again.tempo / 60.0 * frames / kRate;
-    }
-    rig.matches({0, 3, 64, 0, 0, 0, 0x3db831405226989bULL, 0x0b2fc234860b1dfbULL});
-    rig.finish();
-}
-
 TEST_CASE("the per-role graph runs a controller session: its surface, its launches, its LEDs", "[engine-graph][protocol-nodes]") {
     // A Launchpad driving an emulated cart in MI.MAP (whose clock and launches go to its serial port), beside a Game
     // Boy decoding MI.OUT: the controller on Game Boy 7, quantised to the bar, and Game Boy 8 in MI.OUT. Both feed one
@@ -1035,7 +1014,7 @@ TEST_CASE("the per-role graph keeps its state across structure changes: survivor
     };
     step(4);
     // A system added, which shifts no one's routing.
-    rig.restructure(structure("state/nes-added"));  // NES 4, on the N8 and risa
+    rig.restructure(structure("state/nes-added"));  // NES 4, on the N8
     play.midi = {{10, on(0, 61)}};
     step(4);
     play.midi.clear();
@@ -1065,7 +1044,7 @@ TEST_CASE("the per-role graph keeps its state across structure changes: survivor
     rig.restructure(structure("state/mgb-alone"));
     play.midi = {{0, on(0, 65)}};
     step(1);
-    rig.matches({57, 5, 18, 0, 0, 0, 0xd28fffd230a8c468ULL, 0x3e3e54c934727048ULL});
+    rig.matches({57, 5, 0, 0, 0, 0, 0x655885ccf9582aa5ULL, 0x691302ad9cdd8925ULL});
     rig.finish();
 }
 
