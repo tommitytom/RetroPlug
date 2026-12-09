@@ -378,7 +378,7 @@ test("every protocol node type, both controller targets and every routing mode a
     "rp.lsdj.serial-out on rp.sameboy.gb",
     "rp.n8.midi-to-fifo on rp.mesen.nes",
     "rp.risa.sync on rp.mesen.nes",
-    "rp.sms.sync on rp.mesen.sms",
+    "rp.smsggdj.sync on rp.mesen.sms",
   ])
     expect(types.has(t), t).toBe(true);
   expect([...targets].sort()).toEqual(["midiOut", "system"]);

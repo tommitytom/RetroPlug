@@ -517,7 +517,7 @@ function buildSink(
 /** Fixed-duration render: stream exactly `targetFrames` frames (trim the last chunk). On the continuous-blocks engine
  *  of an engine job the output is byte-identical to a single renderAudio(ms) of the same length for any sample rate /
  *  ms / pull; on an exact-blocks engine (the in-process tests) only while no node consumes the transport or MIDI
- *  block by block (a sync node such as rp.sms.sync), whose clock then follows the pulls' splits. `leadIn` is the
+ *  block by block (a sync node such as rp.smsggdj.sync), whose clock then follows the pulls' splits. `leadIn` is the
  *  captured play-gesture audio (the song's opening frames) - committed first so the recording's head isn't
  *  lost, trimmed against the target like any other chunk. Exported for tests. */
 export function driveFixed(

@@ -199,7 +199,7 @@ settings) and, for LSDj, the seed hook. What each does on the audio thread is it
 | `mgb` | `rp.mgb.midi` | none |
 | `nes-n8-midi` | `rp.n8.midi-to-fifo` | none |
 | `risa-sync` | `rp.risa.sync` | none |
-| `sms-sync` | `rp.sms.sync` | `machine`: `"sms"` or `"gg"` |
+| `sms-sync` | `rp.smsggdj.sync` | `machine`: `"sms"` or `"gg"` |
 | `lsdj-sync` | `rp.lsdj.sync`, and `rp.lsdj.serial-out` after its Game Boy | `mode` (an `LsdjSyncMode`, default `midiSync`), `tempoDivisor` 1-8, `autoStart` |
 
 The MIDI routing and the control-surface controller are **project settings**, not roles
@@ -274,7 +274,7 @@ decoder's recorded digests.
 | `rp.mgb.midi` | `mgb` | `midi` | `serialIn` | none |
 | `rp.n8.midi-to-fifo` | `nes-n8-midi` | `midiIn` | `midi` | none |
 | `rp.risa.sync` | `risa-sync` | none (the transport) | `bytes` | none |
-| `rp.sms.sync` | `sms-sync` | none (the transport) | `bytes` | `machine` |
+| `rp.smsggdj.sync` | `sms-sync` | none (the transport) | `bytes` | `machine` |
 | `rp.lsdj.sync` | `lsdj-sync` | `midi`, `launches` | `serialIn`, `buttons` | `mode`, `tempoDivisor`, `autoStart` |
 | `rp.lsdj.serial-out` | `lsdj-sync`, after its Game Boy | `serialOut` | `midiOut` | `rp.lsdj.sync`'s (it reads `mode`) |
 | `rp.controller.session` | the project's controller (`controller`) | `controllerIn` (events), `controllerConnected` (control) | `controllerOut`, `launches`, `midiOut` | `app`, `target`, `systemId` (resolved: 0 is none), `appConfig` (parsed), `songRowTicks`, `anchorRows`, `anchorSeq` |
@@ -307,7 +307,7 @@ routing node's outputs follow the systems); a system removed and added again get
   ppq discontinuity while playing (a seek or a loop), a 5-byte arm+locate computed from the block-start
   ppq, flushing the FIFO (`RP_MESSAGE_FLUSH`), then START; on a fall, STOP; while playing, a 24-PPQN clock
   at each tick's frame.
-- **`rp.sms.sync`** clocks smsggdj: while playing, a 2-bit counter advanced each 24-PPQN tick, each step a
+- **`rp.smsggdj.sync`** clocks smsggdj: while playing, a 2-bit counter advanced each 24-PPQN tick, each step a
   level word at the tick's frame that the system holds on the sync lines (controller port 2's TR + TH on a
   Master System, the EXT port on a Game Gear, by `machine`).
 - **`rp.lsdj.sync`**, the `lsdj-sync` role's host-to-cart direction, runs its `mode`, reading its routed

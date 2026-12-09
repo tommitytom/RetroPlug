@@ -268,7 +268,7 @@ past `renderAudio`'s 1024-frame block).
   after the built-ins' the same way, in the table's pack order, so an Engine that refuses a pack gives its later types other
   labels than one that took it), each named by its id and keeping its label across its pack's
   reloads, so a dev loop's reloads do not use up the table (the desktop's production bundle has eight, 16 to 23:
-  `rp.midi.route`, `rp.mgb.midi`, `rp.n8.midi-to-fifo`, `rp.risa.sync`, `rp.sms.sync`, `rp.lsdj.sync`,
+  `rp.midi.route`, `rp.mgb.midi`, `rp.n8.midi-to-fifo`, `rp.risa.sync`, `rp.smsggdj.sync`, `rp.lsdj.sync`,
   `rp.controller.session` and `rp.lsdj.serial-out`, registered last so the others kept their labels; a product that
   drops a package has its own positions, so the plugin's seven are 16 to 22 and `rp.lsdj.serial-out` is 22 there). By
   type

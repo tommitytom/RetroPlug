@@ -1,4 +1,4 @@
-// rp.sms.sync (../smsSyncNode.ts): the DAW transport as smsggdj's sync transport, a 2-bit counter held on
+// rp.smsggdj.sync (../smsSyncNode.ts): the DAW transport as smsggdj's sync transport, a 2-bit counter held on
 // two port lines at 24 PPQN, each step a LEVEL WORD on its `bytes` output. Both machines: a Master System's controller
 // port 2 (TR + TH), a Game Gear's EXT port (PC4/PC5 + PC6), picked by `machine`. The cases the DSP kernel's sms-sync
 // role was held to until B3b, at the node; the encoding's pure cases and the ROM provider's are

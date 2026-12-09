@@ -2,7 +2,7 @@
 //
 // NOT a byte protocol, unlike risa's FIFO stream (risaSync.ts) or LSDj's serial. What crosses the wire
 // is a PORT LEVEL WORD: a 2-bit counter held on two input lines, which the ROM samples once per video
-// frame and turns into a clock count. The `rp.sms.sync` node (script/nodes/smsSync.ts) generates these from the
+// frame and turns into a clock count. The `rp.smsggdj.sync` node (script/nodes/smsSync.ts) generates these from the
 // DAW transport and sends them on its `bytes` output, which MesenSmsSystem routes to SmsSyncRole
 // rather than to any MIDI or serial path. Pure + unit-tested (./test/smsSync.test.ts).
 //

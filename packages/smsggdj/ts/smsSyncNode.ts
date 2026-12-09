@@ -12,7 +12,7 @@ import { SMS_SYNC_COUNTER_MOD, SMS_SYNC_PPQN, syncLevelsFor } from "./smsSync";
 import { TickClock } from "@retroplug/core/clock";
 import { CORE_BYTES } from "@retroplug/core/ports";
 
-export const SMS_SYNC_NODE_TYPE = "rp.sms.sync";
+export const SMS_SYNC_NODE_TYPE = "rp.smsggdj.sync";
 
 const settings = s.object({ machine: s.enum(["sms", "gg"], "sms") });
 

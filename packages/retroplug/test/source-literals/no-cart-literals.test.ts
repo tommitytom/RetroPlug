@@ -50,7 +50,7 @@ const NODE_TYPES = [
 const SHELL_NODE_PACKAGES = ["core", "dsp", "host-io"];
 /** The node types a package registers in its native node set, which no manifest lists: a family prefix per listed
  *  package, so a shell file spelling rp.launchpad.surface-in (the Launchpad's device node) is a hit even though no
- *  manifest declares that type. A few packages' nodes are named for a console instead (smsggdj's rp.sms.sync); the
+ *  manifest declares that type. A few packages' nodes are named for a console instead (smsggdj's rp.smsggdj.sync); the
  *  console descriptors and the manifests' own types cover those. */
 const NODE_PREFIXES = PACKAGE_IDS.filter((id) => !SHELL_NODE_PACKAGES.includes(id))
   .map((id) => `rp.${id}.`)

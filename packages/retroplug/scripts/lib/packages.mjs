@@ -931,7 +931,7 @@ function renderPackages({ packages, outDir, shellDir, names, product }) {
     "}",
     "",
     "/** The product's package ids, in product order, the shell excluded: what a contribution's `pkg` names, and the",
-    " *  prefix a node type of the package's starts with (a few name a console instead: rp.sms.sync is smsggdj's). */",
+    " *  prefix a node type of the package's starts with (a package's node types start `rp.<package>.`). */",
     "export const PACKAGE_IDS: readonly string[] = [",
     ...names.map((name) => `  ${JSON.stringify(name)},`),
     "];",

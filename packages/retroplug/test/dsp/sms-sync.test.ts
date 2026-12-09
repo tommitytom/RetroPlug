@@ -1,7 +1,7 @@
 // smsggdj's sync transport (src/smsSync.ts): a 2-bit counter held on two port lines at 24 PPQN, each step
 // a LEVEL WORD the native side holds on the port until the next one. The encodings for BOTH machines -
 // Master System on controller port 2's TR + TH, Game Gear on the EXT port's PC4/PC5 + PC6 - and the ROM
-// provider that attaches the sms-sync role. The rp.sms.sync node that clocks the counter from the DAW
+// provider that attaches the sms-sync role. The rp.smsggdj.sync node that clocks the counter from the DAW
 // transport is test/script/nodes/sms-sync.test.ts's. Pure TS, no backend.
 //
 // Protocol reference: smsggdj's GGSYNC.md and src/engine.asm:576-590 / :646-661.
