@@ -11,6 +11,7 @@ declare const tjs: {
     stderr: { getReader(): { read(): Promise<{ value?: Uint8Array; done: boolean }> } };
     wait(): Promise<{ exit_status: number; term_signal: string | null }>;
   };
+  tmpDir: string;
   makeTempDir(template: string): Promise<string>;
   readFile(path: string): Promise<Uint8Array>;
   remove(path: string): Promise<void>;
@@ -37,7 +38,7 @@ async function run(args: string[]): Promise<{ status: number; err: string }> {
 }
 
 test("make-sav writes the battery format.ts builds for PING:69 PONG:76, byte for byte", async () => {
-  const dir = await tjs.makeTempDir("/tmp/rp-make-sav-XXXXXX");
+  const dir = await tjs.makeTempDir(`${tjs.tmpDir}/rp-make-sav-XXXXXX`);
   const out = `${dir}/metro.sav`;
   const r = await run([out, "PING:69", "PONG:76"]);
   expect(r.status, r.err).toBe(0);
@@ -48,7 +49,7 @@ test("make-sav writes the battery format.ts builds for PING:69 PONG:76, byte for
 });
 
 test("make-sav refuses a name that is too long, a note out of range and no songs, writing nothing", async () => {
-  const dir = await tjs.makeTempDir("/tmp/rp-make-sav-XXXXXX");
+  const dir = await tjs.makeTempDir(`${tjs.tmpDir}/rp-make-sav-XXXXXX`);
   const out = `${dir}/bad.sav`;
   for (const args of [[out, "TOOLONG:69"], [out, "PING:0"], [out, "PING:128"], [out, "PING"], [out]]) {
     const r = await run(args);
