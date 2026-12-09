@@ -35,6 +35,7 @@ function ctxOf(stores: AppStores, loadProject: MenuContext["loadProject"] = () =
 }
 
 const NOTE = 15; // the working song's note byte in the fixture's RAM
+const NAME = 11; // ...and its 4-byte name, bytes 11 to 14
 
 test("a trackfix project's Recent rows: the song leads, the cart's identity follows, one row per song", () => {
   const be = new MockBackend("/cfg");
@@ -77,6 +78,8 @@ function tfSongsMenu(ram: Parameters<typeof trackfixRam>[0]) {
     be, stores, id, load,
     writes: () => be.log.filter((m) => m === "writeRam").length,
     working: () => be.readRam(id)![NOTE],
+    /** The working song's name, RAM bytes 11 to 14. */
+    name: () => String.fromCharCode(...be.readRam(id)!.subarray(NAME, NAME + 4)),
   };
 }
 
@@ -87,6 +90,7 @@ test("Songs > Load on a running trackfix cart loads right there, live - no reboo
   expect(load.kind).toBe("action"); // a clean working song: no guard
   load.onSelect!();
   expect(m.working()).toBe(62); // BETA, this very call
+  expect(m.name()).toBe("BETA"); // the song, not just a note that happens to be BETA's
   expect(m.stores.project.hasSongRequest()).toBe(false); // settled inline
   expect(m.be.bootedIds.length).toBe(builds); // no cold boot
 });
@@ -101,9 +105,11 @@ test("Songs > Load on a trackfix cart that is still booting parks the request an
   expect(m.writes()).toBe(0); // not a byte into a booting cart
   expect(m.be.bootedIds.length).toBe(builds); // and no cold boot either
   expect(m.working()).toBe(0);
+  expect(m.name()).toBe("    ");
 
   expect(m.stores.project.settleSong()).toBe("waiting"); // the tick, while the cart boots
   m.be.setRam(m.id, trackfixRam({ booted: true }));
   expect(m.stores.project.settleSong()).toBe("loaded"); // ...and the tick that lands it
   expect(m.working()).toBe(62);
+  expect(m.name()).toBe("BETA");
 });
