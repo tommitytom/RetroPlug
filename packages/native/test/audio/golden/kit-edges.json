@@ -8,10 +8,10 @@
     "lsdj/overflow": { "hash": "f073fc123cb93d36", "size": 16384 },
     "lsdj/refused": { "hash": "a85b8e9f069a5fb0", "size": 16384 },
     "lsdj/sixteen": { "hash": "d02047595046f2c6", "size": 16384 },
-    "risa/defaults": { "hash": "39395a29c0efcc37", "size": 8192 },
-    "risa/edges": { "hash": "8ce2632d43b623da", "size": 8192 },
-    "risa/refusal-over-empty-window": { "hash": "7bc0c884920bafc4", "size": 8192 },
-    "risa/refused": { "hash": "7ae41ed559b334c7", "size": 8192 },
-    "risa/seventeen": { "hash": "da1afe7f0ef6060c", "size": 8192 }
+    "nes-dmc/defaults": { "hash": "39395a29c0efcc37", "size": 8192 },
+    "nes-dmc/edges": { "hash": "8ce2632d43b623da", "size": 8192 },
+    "nes-dmc/refusal-over-empty-window": { "hash": "7bc0c884920bafc4", "size": 8192 },
+    "nes-dmc/refused": { "hash": "7ae41ed559b334c7", "size": 8192 },
+    "nes-dmc/seventeen": { "hash": "da1afe7f0ef6060c", "size": 8192 }
   }
 }

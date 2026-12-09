@@ -113,8 +113,6 @@
   "pending": {
     "ts": [],
     "native": [
-      "packages/retroplug/test-native/kit-baseline.test.ts",
-      "packages/retroplug/test-native/kit-compile.test.ts",
       "packages/retroplug/test-native/project-role-union.test.ts",
       "packages/retroplug/test-native/render-baseline.test.ts",
       "packages/retroplug/test-native/render-chunks.test.ts",

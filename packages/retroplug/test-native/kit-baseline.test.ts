@@ -30,7 +30,7 @@ import { createAudioDriver } from "../src/audioDriver";
 import type { KitEffect } from "@retroplug/dsp/kitEffect";
 import type { KitCompileResult } from "@retroplug/dsp/kitContract";
 import { compileLsdjKit } from "@retroplug/lsdj/kitFormat";
-import { compileRisaKit } from "@retroplug/risa/kitFormat";
+import { compileNesDmcKit } from "../test/kit/nesDmcKit";
 import {
   SOURCE_HASHES,
   fnv1a64Hex,
@@ -57,7 +57,7 @@ let sourcesProven = false;
 
 // ---- the matrix (the golden's cases, listed in the order they were recorded) ----------------------------------------
 
-type Codec = "lsdj" | "risa";
+type Codec = "lsdj" | "nes-dmc";
 
 interface ExtraSlot {
   name: string;
@@ -213,41 +213,41 @@ const CASES: KitCase[] = [
     kitName: "baseline-kit",
   },
 
-  { name: "risa/no-effect-rate-4", codec: "risa", signal: "sine440", rate: 44100, effects: [], dmcRate: 4 },
-  { name: "risa/no-effect-rate-12", codec: "risa", signal: "chirp", rate: 48000, effects: [], dmcRate: 12 },
-  { name: "risa/no-effect-rate-15", codec: "risa", signal: "noise", rate: 22050, effects: [], dmcRate: 15 },
+  { name: "nes-dmc/no-effect-rate-4", codec: "nes-dmc", signal: "sine440", rate: 44100, effects: [], dmcRate: 4 },
+  { name: "nes-dmc/no-effect-rate-12", codec: "nes-dmc", signal: "chirp", rate: 48000, effects: [], dmcRate: 12 },
+  { name: "nes-dmc/no-effect-rate-15", codec: "nes-dmc", signal: "noise", rate: 22050, effects: [], dmcRate: 15 },
   {
-    name: "risa/gain-rate-10",
-    codec: "risa",
+    name: "nes-dmc/gain-rate-10",
+    codec: "nes-dmc",
     signal: "sine1200",
     rate: 44100,
     effects: [gain(0.4, false)],
     dmcRate: 10,
   },
   {
-    name: "risa/filter-rate-8",
-    codec: "risa",
+    name: "nes-dmc/filter-rate-8",
+    codec: "nes-dmc",
     signal: "noise",
     rate: 48000,
     effects: [filter("LowPass", 3000, 1.0)],
     dmcRate: 8,
   },
-  { name: "risa/short-source-rate-12", codec: "risa", signal: "short", rate: 44100, effects: [], dmcRate: 12 },
+  { name: "nes-dmc/short-source-rate-12", codec: "nes-dmc", signal: "short", rate: 44100, effects: [], dmcRate: 12 },
   {
-    name: "risa/no-normalize-rate-12",
-    codec: "risa",
+    name: "nes-dmc/no-normalize-rate-12",
+    codec: "nes-dmc",
     signal: "noise",
     rate: 44100,
     effects: [],
     dmcRate: 12,
     normalize: false,
   },
-  { name: "risa/loop-rate-4", codec: "risa", signal: "sine440", rate: 44100, effects: [], dmcRate: 4, loop: true },
-  { name: "risa/normalize-silence-rate-12", codec: "risa", signal: "silence", rate: 22050, effects: [], dmcRate: 12 },
-  { name: "risa/normalize-silence-rate-4", codec: "risa", signal: "silence", rate: 48000, effects: [], dmcRate: 4 },
+  { name: "nes-dmc/loop-rate-4", codec: "nes-dmc", signal: "sine440", rate: 44100, effects: [], dmcRate: 4, loop: true },
+  { name: "nes-dmc/normalize-silence-rate-12", codec: "nes-dmc", signal: "silence", rate: 22050, effects: [], dmcRate: 12 },
+  { name: "nes-dmc/normalize-silence-rate-4", codec: "nes-dmc", signal: "silence", rate: 48000, effects: [], dmcRate: 4 },
   {
-    name: "risa/two-slots-rate-12",
-    codec: "risa",
+    name: "nes-dmc/two-slots-rate-12",
+    codec: "nes-dmc",
     signal: "chirp",
     rate: 48000,
     effects: [],
@@ -279,7 +279,7 @@ for (const c of CASES) {
 // ---- compiling a case, and reading its bank ---------------------------------------------------------------------
 
 // A case's kit as its RPC spec, compiled by the TypeScript compiler: slot 0 is KIK with the case's effects, each extra
-// slot the same sample under its own name and effects (and, on risa, its own rate index when it has one).
+// slot the same sample under its own name and effects (and, on the DMC bank, its own rate index when it has one).
 function compileCase(c: KitCase): Promise<KitCompileResult> {
   const path = sources.get(sourceKey(c.signal, c.rate))!.path;
   const kitName = c.kitName ?? (c.codec === "lsdj" ? "BASELINE" : "RISA");
@@ -302,16 +302,16 @@ function compileCase(c: KitCase): Promise<KitCompileResult> {
     effects: x.effects,
     rate: x.dmcRate ?? slot.rate,
   }));
-  return compileRisaKit(be, { name: kitName, samples: [slot, ...extra] });
+  return compileNesDmcKit(be, { name: kitName, samples: [slot, ...extra] });
 }
 
 const LSDJ_BANK = 0x4000;
-const RISA_BANK = 0x2000;
-const RISA_INDEX = 0x1f00;
+const DMC_BANK = 0x2000;
+const DMC_INDEX = 0x1f00;
 
 // Whether the bank carries every slot the case compiles: without it a case whose slots all came out empty would pin a
 // stable empty bank and pass. LSDj: the offset table only moves forward, so slot i is present when entry i + 1 is past
-// entry i. risa: a slot's index address byte is 0xFF when it is empty.
+// entry i. DMC: a slot's index address byte is 0xFF when it is empty.
 function bankHasSlots(c: KitCase, bank: Uint8Array): boolean {
   const slots = 1 + (c.extraSlots?.length ?? 0);
   if (c.codec === "lsdj") {
@@ -321,16 +321,16 @@ function bankHasSlots(c: KitCase, bank: Uint8Array): boolean {
     for (let i = 0; i < slots; i++) if (entry(i + 1) <= entry(i)) return false;
     return true;
   }
-  if (bank.length !== RISA_BANK) return false;
-  for (let i = 0; i < slots; i++) if (bank[RISA_INDEX + i * 4] === 0xff) return false;
+  if (bank.length !== DMC_BANK) return false;
+  for (let i = 0; i < slots; i++) if (bank[DMC_INDEX + i * 4] === 0xff) return false;
   return true;
 }
 
-// Slot 0's length as the bank records it: LSDj's offset table gives the packed bytes exactly; risa's length register
+// Slot 0's length as the bank records it: LSDj's offset table gives the packed bytes exactly; the DMC bank's length register
 // gives (reg + 1) * 16, the $4013 playback span.
 function slotLength(c: KitCase, bank: Uint8Array): number {
   if (c.codec === "lsdj") return (bank[2] | (bank[3] << 8)) - (bank[0] | (bank[1] << 8));
-  return (bank[RISA_INDEX + 1] + 1) * 16;
+  return (bank[DMC_INDEX + 1] + 1) * 16;
 }
 
 interface BankGolden {

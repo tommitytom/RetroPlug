@@ -656,7 +656,7 @@ test("samples past the bank's slot count are not compiled, and say so", async ()
   expect(runner.requests.length).toBe(15);
   const seventeen = [...sixteen, { path: "/e.wav", name: "X", effects: [] }];
   const dmc = await compileNesDmcKit(runner, { name: "R", samples: seventeen });
-  expect(dmc.errors[16]).toBe("the risa kit bank holds 16 samples, so this one is dropped");
+  expect(dmc.errors[16]).toBe("the NES DMC kit bank holds 16 samples, so this one is dropped");
 });
 
 test("on the mock backend every slot fails with its reason, since only a native host runs graphs", async () => {

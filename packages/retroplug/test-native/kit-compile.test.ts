@@ -20,8 +20,8 @@ import { createAudioDriver } from "../src/audioDriver";
 import type { KitEffect } from "@retroplug/dsp/kitEffect";
 import type { KitCompileResult, KitSampleSpec } from "@retroplug/dsp/kitContract";
 import { compileLsdjKit } from "@retroplug/lsdj/kitFormat";
-import type { RisaDmcSampleSpec } from "@retroplug/risa/kitFormat";
-import { compileRisaKit } from "@retroplug/risa/kitFormat";
+import type { NesDmcSampleSpec } from "@retroplug/tracker/nes/kitSpec";
+import { compileNesDmcKit } from "../test/kit/nesDmcKit";
 import { fnv1a64Hex, floatWav, signalSamples } from "./kit/sources";
 
 declare const __KIT_EDGES_GOLDEN__: string;
@@ -188,21 +188,21 @@ edgeCase("a refused LSDj slot leaves the rest compiling, says why, and empties i
   expect([kit.bytes[0x22 + 6 * 3], shorter.bytes[0x22 + 6 * 3]]).toEqual(["Q".charCodeAt(0), 0]);
 });
 
-edgeCase("a refused risa slot leaves the rest compiling, its entry empty: a missing file's, or no slot's", async () => {
-  const samples: RisaDmcSampleSpec[] = [
+edgeCase("a refused DMC slot leaves the rest compiling, its entry empty: a missing file's, or no slot's", async () => {
+  const samples: NesDmcSampleSpec[] = [
     { path: CHIRP, name: "A", effects: [filter("LowPass", 3000, 1)], rate: 8 },
     { path: NAN, name: "NAN", effects: [], rate: 12 },
     { path: NOISE, name: "N", effects: [gain(0.4, false)], rate: 15, loop: true },
     { path: SINE, name: "NYQ", effects: [filter("HighPass", 22050, 1)], rate: 4 },
   ];
-  const kit = await held("risa/refused", () => compileRisaKit(be, { name: "REFUSE", samples }));
+  const kit = await held("nes-dmc/refused", () => compileNesDmcKit(be, { name: "REFUSE", samples }));
   expect(kit.errors).toEqual([null, NONFINITE, null, NYQUIST]);
   expect([kit.bytes[0x1f04], kit.bytes[0x1f0c]]).toEqual([0xff, 0xff]);
   const missing = samples.map((s, i) => (i === 1 || i === 3 ? { ...s, path: MISSING } : s));
-  const again = await compileRisaKit(be, { name: "REFUSE", samples: missing });
+  const again = await compileNesDmcKit(be, { name: "REFUSE", samples: missing });
   expect(firstDifference(kit.bytes, again.bytes), "the bank with the refused slots' files missing").toBe(-1);
-  // risa's bank leaves an empty slot where it is and moves no cursor, so a refused LAST slot is the kit without it.
-  const shorter = await compileRisaKit(be, { name: "REFUSE", samples: samples.slice(0, 3) });
+  // the DMC bank leaves an empty slot where it is and moves no cursor, so a refused LAST slot is the kit without it.
+  const shorter = await compileNesDmcKit(be, { name: "REFUSE", samples: samples.slice(0, 3) });
   expect(firstDifference(kit.bytes, shorter.bytes), "the kit without its refused last slot").toBe(-1);
 });
 
@@ -261,8 +261,8 @@ edgeCase("a full LSDj kit of every slot edge is the bank kit-edges.json records"
   expect([entry(1), entry(2), kit.bytes[0x25]]).toEqual([0x4060 + 0x3fa0, 0, 0]);
 });
 
-edgeCase("a full risa kit of every DMC slot edge is the bank kit-edges.json records", async () => {
-  const samples: RisaDmcSampleSpec[] = [
+edgeCase("a full NES DMC kit of every DMC slot edge is the bank kit-edges.json records", async () => {
+  const samples: NesDmcSampleSpec[] = [
     { path: TINY, name: "TNY", effects: [], rate: 0 }, // resamples to no frames: the one-byte {0}
     { path: SINE, name: "EMP", effects: [], offset: 9000 }, // an empty window: {0} too
     { path: LONGER, name: "L0", effects: [], rate: 0 }, // past the cap at the slowest rate: 4081 bytes
@@ -280,7 +280,7 @@ edgeCase("a full risa kit of every DMC slot edge is the bank kit-edges.json reco
     { path: CHIRP, name: "C3", effects: [], rate: 10 },
     { path: SINE, name: "S3", effects: [], rate: 11 },
   ];
-  const kit = await held("risa/edges", () => compileRisaKit(be, { name: "edges-kit", samples }));
+  const kit = await held("nes-dmc/edges", () => compileNesDmcKit(be, { name: "edges-kit", samples }));
   // A {0} slot is a placed sample; L15 found no room after L0, and says so.
   const noFit = "this sample's 4081 bytes do not fit the 7872-byte sample region after the slots before it";
   expect(kit.errors).toEqual(samples.map((s) => (s.name === "L15" ? noFit : null)));
@@ -323,33 +323,33 @@ edgeCase("samples past the slot count are dropped, each saying so", async () => 
   const sixteen = Array.from({ length: 16 }, (_, i) => lsdj(i % 2 ? SINE : SHORT, `S${i}`, i % 3 ? [] : [gain(0.5)]));
   const kit = await held("lsdj/sixteen", () => compileLsdjKit(be, { name: "SIXTEEN", samples: sixteen }));
   expect(kit.errors[15]).toBe("the LSDj kit bank holds 15 samples, so this one is dropped");
-  const seventeen: RisaDmcSampleSpec[] = Array.from({ length: 17 }, (_, i) => ({
+  const seventeen: NesDmcSampleSpec[] = Array.from({ length: 17 }, (_, i) => ({
     path: i % 2 ? SINE : SHORT,
     name: `S${i}`,
     effects: [],
     rate: i % 16,
   }));
-  const dmc = await held("risa/seventeen", () => compileRisaKit(be, { name: "SEVENTEEN", samples: seventeen }));
-  expect(dmc.errors[16]).toBe("the risa kit bank holds 16 samples, so this one is dropped");
+  const dmc = await held("nes-dmc/seventeen", () => compileNesDmcKit(be, { name: "SEVENTEEN", samples: seventeen }));
+  expect(dmc.errors[16]).toBe("the NES DMC kit bank holds 16 samples, so this one is dropped");
 });
 
 edgeCase("a refusal beats an empty window: a refused slot is empty where its window alone places {0}", async () => {
-  const samples: RisaDmcSampleSpec[] = [
+  const samples: NesDmcSampleSpec[] = [
     { path: SINE, name: "A", effects: [], rate: 12 },
     { path: SINE, name: "REF", effects: [gain(150, false)], rate: 12, offset: 9000 },
   ];
-  const kit = await held("risa/refusal-over-empty-window", () => compileRisaKit(be, { name: "R", samples }));
+  const kit = await held("nes-dmc/refusal-over-empty-window", () => compileNesDmcKit(be, { name: "R", samples }));
   expect(kit.errors).toEqual([null, GAIN]);
   expect(kit.bytes[0x1f04]).toBe(0xff);
   // An empty window is not a refusal: the same slot without the out-of-range gain compiles to the one-byte {0}, a
   // placed slot. The refused slot is the slot left for a file that fails to load.
-  const window = await compileRisaKit(be, {
+  const window = await compileNesDmcKit(be, {
     name: "R",
     samples: [samples[0], { ...samples[1], effects: [], offset: 9000 }],
   });
   expect(window.errors).toEqual([null, null]);
   expect(window.bytes[0x1f04] !== 0xff).toBe(true);
-  const missing = await compileRisaKit(be, { name: "R", samples: [samples[0], { ...samples[1], path: MISSING }] });
+  const missing = await compileNesDmcKit(be, { name: "R", samples: [samples[0], { ...samples[1], path: MISSING }] });
   expect(firstDifference(kit.bytes, missing.bytes)).toBe(-1);
 });
 
@@ -363,13 +363,13 @@ edgeCase("a field the spec leaves out takes the effect's default, the spelled-ou
   const lsdjSpelled = await compileLsdjKit(be, { name: "DEF", samples: [lsdj(CHIRP, "SP", spelled)] });
   expect(firstDifference(kit.bytes, lsdjSpelled.bytes), "the spelled-out LSDj spec's bank").toBe(-1);
   const dmcSparse = [{ path: CHIRP, name: "SP", effects: sparse.slice(0, 2) }];
-  const dmc = await held("risa/defaults", () => compileRisaKit(be, { name: "DEF", samples: dmcSparse }));
+  const dmc = await held("nes-dmc/defaults", () => compileNesDmcKit(be, { name: "DEF", samples: dmcSparse }));
   expect(dmc.errors).toEqual([null]);
-  const dmcSpelled = await compileRisaKit(be, {
+  const dmcSpelled = await compileNesDmcKit(be, {
     name: "DEF",
     samples: [{ path: CHIRP, name: "SP", effects: spelled.slice(0, 2), rate: 12, loop: false, normalize: true }],
   });
-  expect(firstDifference(dmc.bytes, dmcSpelled.bytes), "the spelled-out risa spec's bank").toBe(-1);
+  expect(firstDifference(dmc.bytes, dmcSpelled.bytes), "the spelled-out DMC spec's bank").toBe(-1);
 });
 
 test(UPDATE ? "write kit-edges.json" : "kit-edges.json holds exactly the banks held here", () => {

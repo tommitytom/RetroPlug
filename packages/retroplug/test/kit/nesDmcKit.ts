@@ -3,9 +3,6 @@
 // (packages/risa/ts/kitFormat.ts, lines 30 to 58), which is the cart's copy; the test keeps its own because the DMC
 // pass's byte baseline (test/kit/kit.test.ts, test-native/kit-baseline and kit-compile) must outlive the carts: a cart
 // package leaving the product takes its format with it, and the pass these tests hold is the shared modules'.
-//
-// The slot-failure label stays "risa kit", the cart's, so every error text it reports (and every golden record that
-// holds one) reads as the cart's format reads.
 import type { KitCompileResult, KitJobRunner } from "@retroplug/dsp/kitContract";
 import { compileSlots, load, recorded, runEffects, type Compiled } from "@retroplug/dsp/kitJobs";
 import { dpcmJob, resampleJob, resolveEffects } from "@retroplug/dsp/chain";
@@ -34,7 +31,7 @@ async function dmcSlot(runner: KitJobRunner, spec: NesDmcSampleSpec): Promise<Co
 /** An NES DMC kit: the 8 KB bank (its 16 slots, the rest dropped), and each sample's reason. */
 export async function compileNesDmcKit(runner: KitJobRunner, spec: NesDmcKitSpec): Promise<KitCompileResult> {
   const compile = (s: NesDmcSampleSpec): Promise<Compiled> => dmcSlot(runner, s);
-  const { results, dropped } = await compileSlots(spec.samples, KIT_SLOT_COUNT, compile, "risa kit");
+  const { results, dropped } = await compileSlots(spec.samples, KIT_SLOT_COUNT, compile, "NES DMC kit");
   const slots = results.map((r, i): AssembleSlot | null => {
     const s = spec.samples[i];
     return r.bytes.length ? { dpcm: r.bytes, rate: (s.rate ?? 12) & 0x0f, loop: s.loop ?? false, name: s.name } : null;
