@@ -106,7 +106,7 @@ export class ControllerSession {
   private prevTransport = false;
 
   // The ctx and the decoded-event list are built ONCE and mutated per update: this runs on the audio
-  // thread (rp.controller.session), and a fresh nine-field object plus an array every block is exactly
+  // thread (rp.launchpad.session), and a fresh nine-field object plus an array every block is exactly
   // the per-block allocation a script node is careful not to make.
   private readonly events: SurfaceEvent[] = [];
   private readonly ctx: MutableCtx;

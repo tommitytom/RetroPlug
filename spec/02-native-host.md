@@ -669,7 +669,7 @@ The document `buildGraph` writes:
 - **The script nodes** ([04-roles-protocol-nodes.md](04-roles-protocol-nodes.md)). `routing`
   (`rp.midi.route`, settings the routing mode and the system ids in slot order, which positional MIDI
   routing reads) takes `midi-in.midi` and has an output per system, `sys-<id>`, into each of that system's
-  protocol nodes that reads MIDI. `controller` (`rp.controller.session`) takes `surface-in.in` and
+  protocol nodes that reads MIDI. `controller` (`rp.launchpad.session`) takes `surface-in.in` and
   `.connected`, its `controllerOut` to `surface-out.out`, its `launches` into the target system's
   `rp.lsdj.sync` when its target is a system. Each protocol node's outputs go to its system node's inputs of
   the same name; each LSDj's Game Boy's `serialOut` goes forward into its `rp.lsdj.serial-out`, which reads

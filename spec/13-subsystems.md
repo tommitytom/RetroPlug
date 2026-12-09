@@ -263,7 +263,7 @@ reaches a surface, and it names no launchpad provider.
 A project-level setting (`settings.controller`) that points one attached controller at one target:
 `{ enabled, app, target, systemId, appConfig }`, additive and off by default. The Launchpad pack owns the block as a
 `ProjectSection`, its project service publishes the model, and its graph placer
-(`launchpad/ts/control/placer.ts`) places it as the `rp.controller.session` script node (its target resolved, the
+(`launchpad/ts/control/placer.ts`) places it as the `rp.launchpad.session` script node (its target resolved, the
 MI.MAP cart's sync mode forced), so the chosen app runs on the audio thread as part of the per-block graph rather
 than as UI-thread glue. `appConfig` is deliberately opaque at this level: the chosen app's own schema validates it on
 the control plane (`parseAppConfig`), and the node takes it parsed.

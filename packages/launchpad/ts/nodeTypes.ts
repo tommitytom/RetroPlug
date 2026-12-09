@@ -3,8 +3,8 @@
 // that define and place them because the graph placer imports the ids alone: a placer's module is reachable from the
 // planner's bundle, which carries no node code (test/script/bundle-protocol.test.ts).
 
-/** rp.controller.session: the session script node (ts/controllerSession.ts). */
-export const CONTROLLER_SESSION_NODE_TYPE = "rp.controller.session";
+/** rp.launchpad.session: the session script node (ts/controllerSession.ts). */
+export const CONTROLLER_SESSION_NODE_TYPE = "rp.launchpad.session";
 
 /** rp.launchpad.surface-in: the surface's traffic into the session, and its attached and dropped counts. */
 export const SURFACE_IN_NODE_TYPE = "rp.launchpad.surface-in";

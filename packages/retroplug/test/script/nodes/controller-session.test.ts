@@ -1,4 +1,4 @@
-// rp.controller.session (@retroplug/launchpad/controllerSession): a control surface's session, as the DSP kernel's
+// rp.launchpad.session (@retroplug/launchpad/controllerSession): a control surface's session, as the DSP kernel's
 // `launchpad` role ran it until B3b, whose cases these were: a pad press out as a launch (into an rp.lsdj.sync node's
 // launches, through its real MI.MAP mode, or out of the host), LEDs on controllerOut, the device taken on its connect
 // edge, and the re-push rules. Its default target ("0 is the first system") is buildGraph's

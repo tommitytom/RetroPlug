@@ -92,7 +92,7 @@ test("the dev list places the controller for that model and forces the cart's sy
   // The positive control: the same model, the dev list's placers.
   const { types, sync } = typesOf(MODEL);
   expect(types.includes("rp.launchpad.surface-in")).toBe(true);
-  expect(types.includes("rp.controller.session")).toBe(true);
+  expect(types.includes("rp.launchpad.session")).toBe(true);
   expect(types.includes("rp.launchpad.surface-out")).toBe(true);
   expect(sync?.settings?.mode).toBe("midiMap");
 });

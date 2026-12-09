@@ -253,7 +253,7 @@ node for each role that has one, the control-surface session, and LSDj's serial-
 role's second node. Seven are their packages' protocol modules (`core`'s `rp.midi.route`, then `mgb`'s, `lsdj`'s
 two, `n8`'s, `smsggdj`'s and `risa`'s), which the generated bundle entry
 (`src/generated/scriptNodes.ts`) imports and sorts by span label;
-the eighth, `rp.controller.session`, is the launchpad pack's
+the eighth, `rp.launchpad.session`, is the launchpad pack's
 ([packages/launchpad/ts/nodes.ts](../packages/launchpad/ts/nodes.ts), its node module
 [ts/controllerSession.ts](../packages/launchpad/ts/controllerSession.ts)).
 [script/bundle.ts](../packages/retroplug/src/script/bundle.ts) is the
@@ -277,7 +277,7 @@ decoder's recorded digests.
 | `rp.smsggdj.sync` | `sms-sync` | none (the transport) | `bytes` | `machine` |
 | `rp.lsdj.sync` | `lsdj-sync` | `midi`, `launches` | `serialIn`, `buttons` | `mode`, `tempoDivisor`, `autoStart` |
 | `rp.lsdj.serial-out` | `lsdj-sync`, after its Game Boy | `serialOut` | `midiOut` | `rp.lsdj.sync`'s (it reads `mode`) |
-| `rp.controller.session` | the project's controller (`controller`) | `controllerIn` (events), `controllerConnected` (control) | `controllerOut`, `launches`, `midiOut` | `app`, `target`, `systemId` (resolved: 0 is none), `appConfig` (parsed), `songRowTicks`, `anchorRows`, `anchorSeq` |
+| `rp.launchpad.session` | the project's controller (`controller`) | `controllerIn` (events), `controllerConnected` (control) | `controllerOut`, `launches`, `midiOut` | `app`, `target`, `systemId` (resolved: 0 is none), `appConfig` (parsed), `songRowTicks`, `anchorRows`, `anchorSeq` |
 
 **How they are written.** Against the `Block` API, as the bench's pass-through is: indexed loops over the
 input `Message` views, `send` on the node's own ports, state and the tick counter on the instance (made in
@@ -340,7 +340,7 @@ routing node's outputs follow the systems); a system removed and added again get
   the one SameBoy completes its byte at, and that serial byte timing moves with the block split (it predates the
   decoder): a SameBoy matter, its own change if wanted
   ([lsdj-serial-out-design.md](../docs/lsdj-serial-out-design.md) section 11).
-- **`rp.controller.session`** runs a `ControllerSession` ([session.ts](../packages/launchpad/ts/session.ts))
+- **`rp.launchpad.session`** runs a `ControllerSession` ([session.ts](../packages/launchpad/ts/session.ts))
   for the app its settings name, which the generated script bundle registers from the manifests'
   `protocol.kinds.controllerApps` entries ([apps/index.ts](../packages/launchpad/ts/apps/index.ts), the apps' runtime,
   zod-free: each app's factory and playback model, and its launch target; the contribution kind, section 6.5 of the
@@ -405,7 +405,7 @@ systems (the planner breaks ties by document order, so they run before them):
 1. `routing`, the `rp.midi.route` node, when the model has a MIDI routing mode (a project always has one;
    a `DirectGraph`, or a `SystemsStore` used without a project, routes none until a mode is set), fed from
    `midi-in.midi`;
-2. `controller`, the `rp.controller.session` node, when a controller is enabled, fed from
+2. `controller`, the `rp.launchpad.session` node, when a controller is enabled, fed from
    `surface-in.in` and `.connected`, its `controllerOut` to `surface-out.out`;
 3. each system's protocol nodes, in slot order and then the order of its roles, each `sys-<id>/<kind>`
    with the role's parsed config as its settings: what reads MIDI is fed from `routing.sys-<id>`, each
@@ -592,7 +592,7 @@ TypeScript ([packages/retroplug/src/](../packages/retroplug/src/)):
 - [romProviders.ts](../packages/retroplug/src/romProviders.ts): feature-role attachment by ROM identity, over the
   live `romProviders` registry.
 - [packages/launchpad/ts/nodes.ts](../packages/launchpad/ts/nodes.ts): the launchpad pack's one node type,
-  `rp.controller.session` ([ts/controllerSession.ts](../packages/launchpad/ts/controllerSession.ts)).
+  `rp.launchpad.session` ([ts/controllerSession.ts](../packages/launchpad/ts/controllerSession.ts)).
   The MIDI routing node is [core](../packages/core/ts/protocol.ts); `lsdjSyncSettings.ts` (the `lsdj-sync` schema both
   its nodes take) is [lsdj](../packages/lsdj/ts/lsdjSyncSettings.ts)'s, and the tick counter `clock.ts` and the
   capacities `ports.ts` ([ticks.ts](../packages/core/ts/ticks.ts): `walkTicks`) are core's.

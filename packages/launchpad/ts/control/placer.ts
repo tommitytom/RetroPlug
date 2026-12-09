@@ -3,7 +3,7 @@
 // for a package's own nodes, so the shell names no surface node, no session setting and no app. What it places:
 //
 //   inputs   rp.launchpad.surface-in, right after the host's MIDI input;
-//   session  rp.controller.session and its three surface wires, after the routing node;
+//   session  rp.launchpad.session and its three surface wires, after the routing node;
 //   outputs  rp.launchpad.surface-out, after host MIDI out;
 //   hostMidi the session's MIDI out first, so it wins a tie at a frame;
 //   overrides the sync mode the app needs on the cart it drives (its lsdj-sync node), which a Game Boy's serial-out

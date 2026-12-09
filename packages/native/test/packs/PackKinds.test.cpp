@@ -132,7 +132,7 @@ namespace {
 // The session, out of the host: host MIDI out is what its app's target sends. No surface is wired, and the session
 // builds its app on its first block whatever the link says.
 std::string sessionDocument(const std::string& app) {
-    return R"({"nodes":[{"id":"s","type":"rp.controller.session","settings":{"app":")" + app +
+    return R"({"nodes":[{"id":"s","type":"rp.launchpad.session","settings":{"app":")" + app +
            R"(","target":"midiOut","systemId":1}},{"id":"out","type":"rp.host.midi-out","settings":{"systems":[1]}}],)"
            R"("wires":[{"from":"s.midiOut","to":"out.in1"}]})";
 }

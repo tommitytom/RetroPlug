@@ -56,7 +56,7 @@ length. What still allocates is work that makes something:
 | Site | Allocates |
 |---|---|
 | `rp.risa.sync`'s arm ([risaSync.ts](../packages/risa/ts/risaSync.ts)) | two objects on a start or a seek: `risaLocate`'s object and `risaArmPacket`'s array |
-| `rp.controller.session`'s surface diff and launches ([session.ts](../packages/launchpad/ts/session.ts)) | per LED change and per launch, while a surface is in use |
+| `rp.launchpad.session`'s surface diff and launches ([session.ts](../packages/launchpad/ts/session.ts)) | per LED change and per launch, while a surface is in use |
 
 **The cores.** Since C4 a system core allocates nothing in a warmed block either, Mesen's per-frame video and input
 plumbing included: a Mesen core's audio ring, its per-block scratches and its tap rings are sized at activation from
@@ -269,7 +269,7 @@ past `renderAudio`'s 1024-frame block).
   labels than one that took it), each named by its id and keeping its label across its pack's
   reloads, so a dev loop's reloads do not use up the table (the desktop's production bundle has eight, 16 to 23:
   `rp.midi.route`, `rp.mgb.midi`, `rp.n8.midi-to-fifo`, `rp.risa.sync`, `rp.smsggdj.sync`, `rp.lsdj.sync`,
-  `rp.controller.session` and `rp.lsdj.serial-out`, registered last so the others kept their labels; a product that
+  `rp.launchpad.session` and `rp.lsdj.serial-out`, registered last so the others kept their labels; a product that
   drops a package has its own positions, so the plugin's seven are 16 to 22 and `rp.lsdj.serial-out` is 22 there). By
   type
   rather than node id, as the DSP kernel's per-role spans were per kind until B3b made each role a node: a

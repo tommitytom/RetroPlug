@@ -285,7 +285,7 @@ section 4, [lsdj-serial-out-design.md](../docs/lsdj-serial-out-design.md) sectio
 - `midi-in` (`rp.host.midi-in`) and, when a controller is enabled, `surface-in` (`rp.launchpad.surface-in`);
 - `routing` (`rp.midi.route`, settings the routing mode and the system ids in slot order) when the model has a MIDI
   routing, fed from `midi-in`, an output per system;
-- `controller` (`rp.controller.session`) when a controller is enabled, its target resolved and its app config already
+- `controller` (`rp.launchpad.session`) when a controller is enabled, its target resolved and its app config already
   parsed by the publisher, fed from `surface-in`'s `in` and `connected`, its control-surface output to `surface-out`;
 - each system's protocol nodes (`sys-<id>/<role-kind>`, settings the role's parsed config), fed its routed MIDI, each
   output wired to that system node's input of the same name; the MI.MAP controller's cart has its `lsdj-sync` nodes

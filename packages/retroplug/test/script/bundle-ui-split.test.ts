@@ -124,7 +124,7 @@ test("the plugin's script entry registers no controller session and numbers rp.l
   // with the pack dropped every later label moves down one. Nothing else about the node set changes.
   const plugin = await bundles("plugin");
   const script = plugin.generated!.scriptNodes;
-  expect(script.includes("rp.controller.session")).toBe(false);
+  expect(script.includes("rp.launchpad.session")).toBe(false);
   expect(script.includes("registerControllerApps")).toBe(false);
   expect(/"rp\.lsdj\.serial-out": 22,/.test(script), "rp.lsdj.serial-out is not at 22").toBe(true);
   expect(/"rp\.lsdj\.sync": 21,/.test(script)).toBe(true);
