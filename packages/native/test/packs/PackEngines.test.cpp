@@ -161,9 +161,24 @@ TEST_CASE("a pack of two packages whose second clashes in an Engine registers ne
     CHECK_FALSE(holder.setGraph(rp::host::test::graphRequest(pairTone, {})).ok);
     CHECK(holder.nodeTypeCount() == held);
     CHECK(holder.refusedPacks() == std::vector<std::string>{"packfixture-pair"});
+    // The static copy has a package id of its own (rp.packfixture-pair-holder), so what refuses is the type.
+    CHECK(holder.refusalReason("packfixture-pair").find("rp.packfixture-pair.second.tone") != std::string::npos);
     REQUIRE(other.setGraph(rp::host::test::graphRequest(pairTone, {})).ok);
     CHECK(other.nodeTypeCount() == plain + 4);
     CHECK(firstSample(other) == 0.25f);  // the tone's default level
+}
+
+TEST_CASE("an Engine refuses a native pack whose type is a built-in script node", "[packs-engines]") {
+    // The pack midi registers rp.midi.route, a script node the table cannot see (each Engine checks those).
+    PackTable table(rp::graph::productPackages());
+    Engine e(kRate, table);
+    const auto load = table.load(fixture("midi"));
+    INFO(load.error);
+    REQUIRE(load);
+    REQUIRE(e.setGraph(rp::host::test::graphRequest(R"({"nodes":[],"wires":[]})", {})).ok);
+    CHECK(e.refusedPacks() == std::vector<std::string>{"midi"});
+    CHECK(e.packsRegistered() == 0);
+    CHECK(e.refusalReason("midi").find("rp.midi.route") != std::string::npos);
 }
 
 TEST_CASE("a pack requiring one an Engine refused is refused there too, naming the requirement", "[packs-engines]") {

@@ -151,6 +151,20 @@ TEST_CASE("a script half is refused, and the pack with it, for each fault", "[pa
     refused("scriptfix-nofile", "script.runtime names js/missing.js, which the pack does not have");
 }
 
+TEST_CASE("a script half whose type a registered package holds is refused before it compiles", "[packs-script]") {
+    // A first table's devtest script package, given to a second as a built-in, holds the types scriptfix registers.
+    PackTable first(rp::graph::productPackages());
+    const PackLoad good = first.load(fixture("scriptfix"));
+    REQUIRE(good);
+    const rp_package* builtIns[] = {good.pack->packages[0]};
+    PackTable table(builtIns);
+    const PackLoad load = table.load(fixture("scriptfix"));
+    CHECK_FALSE(load);
+    CHECK_THAT(load.error, ContainsSubstring("registers node type rp.devtest.script-transpose, which package "
+                                             "rp.devtest.script has registered already"));
+    CHECK(table.find("devtest") == nullptr);
+}
+
 TEST_CASE("every Engine registers a loaded script half, and a document places its types", "[packs-script]") {
     PackTable table(rp::graph::productPackages());
     PackTable none(rp::graph::productPackages());

@@ -1480,8 +1480,8 @@ endfunction()
 
 # retroplug_device_script_pack(<name> ENTRY <file.ts> HEAP_BYTES <n> PACK_DIR <dir> [OUT_DIR <dir>]
 #                              [TYPES_UNDER <prefix>]): a device script pack's targets, desktop build only: a
-# package's (_retroplug_script_targets) or a test's own fixture. TYPES_UNDER holds the pack's node types to a prefix (the
-# toolchain's --types-under): a package's script pack passes rp.<package>., a test pack nothing.
+# package's (_retroplug_script_targets) or a test's own fixture. TYPES_UNDER holds the pack's node types to a prefix
+# (the toolchain's --types-under): a package's script pack passes rp.<package>., a test pack nothing.
 #
 #   retroplug-<name>-script-pack  compiles the pack through the device-pack toolchain
 #       (packages/retroplug/scripts/build-device-pack.mjs: bundled against its allowlist, PACK_DIR and the node SDK,

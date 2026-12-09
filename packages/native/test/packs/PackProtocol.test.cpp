@@ -240,6 +240,32 @@ TEST_CASE("a protocol half refused in one Engine is freed there and still runs i
     CHECK(runBlock(other, {{0x90, 60, 100}}) == std::vector<MidiOut>{{1, 0, {0x90, 72, 100}}});
 }
 
+TEST_CASE("a protocol half whose type a registered package holds is refused before it compiles", "[packs-protocol]") {
+    // The same bundle loaded under another id gives a package holding rp.protofix.up; a table given it as a built-in
+    // refuses protofix at the table, by the type.
+    PackTable scratch;
+    withTrial(scratch);
+    const auto scratchLoad = scratch.load(fixture("protofix"));
+    REQUIRE(scratchLoad);
+    rp::host::ScriptHost host;
+    const rp::host::ScriptHost::Chunk builtIn[] = {rp::host::ScriptHost::embeddedBundle()};
+    REQUIRE(host.load(builtIn));
+    const rp::host::ScriptHost::Chunk chunk{scratchLoad.pack->protocol->bytecode};
+    std::string error;
+    const rp_package* held = host.loadAppPack("rp.holder.protocol", {&chunk, 1}, 0, &error);
+    INFO(error);
+    REQUIRE(held != nullptr);
+
+    const rp_package* builtIns[] = {held};
+    PackTable table(builtIns);
+    withTrial(table);
+    const auto load = table.load(fixture("protofix"));
+    CHECK_FALSE(load);
+    CHECK(load.error.find("registers node type rp.protofix.up, which package rp.holder.protocol has registered "
+                          "already") != std::string::npos);
+    CHECK(table.find("protofix") == nullptr);
+}
+
 TEST_CASE("a protocol half loads while an audio thread renders, and the next plan runs its node",
           "[packs-protocol][threads]") {
     PackTable table;

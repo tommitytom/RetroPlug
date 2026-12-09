@@ -258,7 +258,7 @@ TEST_CASE("a pack whose library is missing or exports no entry is refused", "[pa
     checkRefused(table, "packfixture-script", "halves.script needs the script member");
 }
 
-TEST_CASE("a pack that registers what it does not declare, or what is registered already, is refused",
+TEST_CASE("a pack that registers what it does not declare, or declares what it does not register, is refused",
           "[packs-loader]") {
     PackTable table(rp::graph::productPackages());
     checkRefused(table, "packfixture-undeclared",

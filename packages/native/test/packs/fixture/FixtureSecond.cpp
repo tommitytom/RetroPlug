@@ -6,6 +6,10 @@
 #undef RP_PACKFIXTURE_PACKAGE
 #undef RP_PACKFIXTURE_ENTRY
 #define RP_PACKFIXTURE_PREFIX "rp.packfixture-pair.second"
+#ifdef RP_PACKFIXTURE_SECOND_PACKAGE  // the static copy takes a package id of its own, so a clash is the types' alone
+#define RP_PACKFIXTURE_PACKAGE RP_PACKFIXTURE_SECOND_PACKAGE
+#else
 #define RP_PACKFIXTURE_PACKAGE "rp.packfixture-pair-second"
+#endif
 #define RP_PACKFIXTURE_ENTRY rp_packfixture_second_package
 #include "FixtureNodes.cpp"

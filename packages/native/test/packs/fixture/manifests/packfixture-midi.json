@@ -1,0 +1,22 @@
+{
+  "id": "midi",
+  "name": "Pack fixture (packfixture-midi)",
+  "version": "1.0.0",
+  "license": "MIT",
+  "source": "packages/native/test/packs/fixture",
+  "requires": {
+    "packs": [],
+    "platforms": []
+  },
+  "provides": {
+    "platforms": [],
+    "nodeTypes": [
+      "rp.midi.route",
+      "rp.midi.gain"
+    ],
+    "roles": []
+  },
+  "halves": {
+    "native": "rp-midi"
+  }
+}

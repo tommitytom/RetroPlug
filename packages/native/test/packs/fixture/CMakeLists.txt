@@ -17,6 +17,7 @@
 #   packfixture-script        a script half with no script member
 #   packfixture-clone         a second pack of the same shape: its own two types under its own id
 #   packfixture-scriptclash   a pack loaded beside a script reload that is refused and undone
+#   packfixture-midi          the pack midi, whose rp.midi.route is a built-in script node: an Engine refuses it
 #   packfixture-noplatform    a manifest with no library for any platform
 #   packfixture-noentry       a library that exports no rp_pack_entry
 
@@ -32,6 +33,8 @@ target_link_libraries(retroplug-packfixture-nodes PUBLIC retroplug-node-sdk)
 # Engine of its own (rp_packfixture_second_package).
 retroplug_package_library(retroplug-packfixture-second-nodes ${_rp_fixture_dir}/FixtureSecond.cpp)
 target_link_libraries(retroplug-packfixture-second-nodes PUBLIC retroplug-node-sdk)
+target_compile_definitions(retroplug-packfixture-second-nodes PRIVATE
+    RP_PACKFIXTURE_SECOND_PACKAGE="rp.packfixture-pair-holder")
 
 retroplug_pack_module(retroplug-packfixture-pack
     MANIFEST ${_rp_fixture_dir}/manifests/packfixture.json
@@ -76,6 +79,8 @@ _rp_fixture_variant(packfixture-undeclared DEFINES RP_PACKFIXTURE_EXTRA_TYPE)
 _rp_fixture_variant(packfixture-clone)
 # A pack loaded beside a script reload (PackEngines): types of its own, rp.packfixture-scriptclash.*.
 _rp_fixture_variant(packfixture-scriptclash)
+_rp_fixture_variant(packfixture-midi PREFIX rp.midi PACKAGE rp.midi-fixture
+                   DEFINES RP_PACKFIXTURE_TONE_ID="rp.midi.route")
 _rp_fixture_variant(packfixture-noentry ARGS NO_ENTRY)
 _rp_fixture_variant(packfixture-overdeclared)
 add_subdirectory(throws)

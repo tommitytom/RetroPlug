@@ -1473,8 +1473,9 @@ opened and refused, no library for this platform, a missing library or entry, an
 side of the entry) or returns no package or a null one, a node type outside `rp.<pack id>.` (`parsePackManifest` holds
 `provides.nodeTypes` to it once the whole `provides` block is read, after the API-level peek, so the installer and the
 loader both refuse it before a library opens or a script compiles; every half's types are held to that list, so one
-check holds them all, and two packs can no longer clash; the clash checks remain for an id that is a built-in family,
-`core`, `lsdj` or `midi`, and a library's own packages), a node type its `provides.nodeTypes` does not declare or a
+check holds them all, and two packs can no longer clash; the clash checks remain for an id that is a built-in
+package's (for example `midi`, whose prefix holds core's `rp.midi.route`, or any other package id: none is reserved),
+and a library's own packages), a node type its `provides.nodeTypes` does not declare or a
 declared one it does not register, one a built-in package holds, a `requires.packs` (packs only) not
 loaded, an installed folder that cannot be held, or anything the `NodeRegistry` refuses on a scratch registry holding
 the product's packages and the packs before it (the script node types are not in it: each Engine checks those).
