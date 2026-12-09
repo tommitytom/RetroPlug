@@ -37,13 +37,14 @@ CLI="${RETROPLUG_CLI:-$REPO/build/bin/$CLI_TARGET}"
 # The pack mode's packs, installed from the archives retroplug_pack() writes (docs/downloadable-packs-m4a-plan.md) into
 # the scratch data root below, Mesen first: BlipToaster's TS half requires the nes platform, and a live load in one
 # process sees only what it has loaded. The fixture console's pack (RetroPlug's own, packages/native/test/packs/
-# console-fixture) comes last. A run without one built stops here, naming it.
+# console-fixture) and its tracker cart (trackfix) come last. A run without one built stops here, naming it.
 BASE_PACKS=""
 PACK_ARCHIVES=()
 if [ "$PACKS_MODE" = 1 ]; then
-	for id in mesen bliptoaster consolefix; do
+	for id in mesen bliptoaster consolefix trackfix; do
 		manifest="$REPO/packages/$id/pack.json"
 		if [ "$id" = consolefix ]; then manifest="$REPO/packages/native/test/packs/console-fixture/pack.json"; fi
+		if [ "$id" = trackfix ]; then manifest="$REPO/packages/native/test/packs/console-fixture/tracker/pack.json"; fi
 		ver="$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$manifest" | head -1)"
 		archive="$REPO/build/packs/$id-$ver.rppack"
 		if [ ! -f "$archive" ]; then
@@ -393,10 +394,6 @@ contains "the refusal names the Nyquist frequency" "$TMP/build-low.err" "Nyquist
 "$CLI" lsdj-rom build-kit "$TMP/kit-low.json" "$TMP/low-cut.kit" --filter LowPass --cutoff 2000 >"$TMP/build-lowcut.log" 2>&1
 check "the same source compiles with a --cutoff under its Nyquist" 0 $?
 
-# Section 8 gates its smsggdj renders on this ROM (until it renders trackfix, in the next change); it is defined here,
-# outside 6d, so they do not skip.
-REPO_ROM="$REPO/resources/roms/smsggdj_v0_45.sms"
-
 # 6d. `render` through the REAL binary, which test-native's render-cli.test.ts (the tool inside the test host) cannot
 #     reach: the launcher's unbounded pump, the exit codes, the output streams and Ctrl-C. A render is an engine job
 #     (docs/modular-graph-phase-d3-design.md), so this is also the check that the binary's files are the render
@@ -407,10 +404,10 @@ TF_PACKS="$REPO/build/packs"
 TF_ROM="$TF_PACKS/trackfix/1.0.0/roms/trackfix.rpfix"
 MAKE_SAV="$REPO/packages/native/test/packs/console-fixture/tracker/tools/make-sav.mjs"
 GOLDEN="$REPO/packages/retroplug/test-native/golden/render-baseline.json"
-# The pack mode installs the console's pack (consolefix), so only trackfix is added to its path; the default mode
-# loads both from the build.
-TF_PATH="$TF_PACKS/trackfix/1.0.0"
-if [ "$PACKS_MODE" != 1 ]; then TF_PATH="$TF_PACKS/consolefix/1.0.0$PSEP$TF_PATH"; fi
+# The pack mode installs the console's pack and trackfix, so its path adds neither; the default mode loads both from
+# the build. Section 8 reads this path too.
+TF_PATH=""
+if [ "$PACKS_MODE" != 1 ]; then TF_PATH="$TF_PACKS/consolefix/1.0.0$PSEP$TF_PACKS/trackfix/1.0.0"; fi
 if [ -f "$TF_ROM" ] && [ -f "$GOLDEN" ] && command -v node >/dev/null 2>&1; then
 	RD="$TMP/render"
 	mkdir -p "$RD"
@@ -920,15 +917,26 @@ RETROPLUG_PACK_PATH="$(packpath "")" RP_LIVE_PACK="$PACKS/tsfix-render/1.0.0" \
 check "packs: a session loads a pack live, and its next system carries the pack's role" 0 $?
 
 # A render job's worker loads the packs' app and consoles halves (docs/downloadable-packs-m2d-plan.md): the fixture's
-# role reaches the system the job builds, and adds nothing to its bytes.
-if [ -f "$REPO_ROM" ]; then
+# role reaches the system the job builds, and adds nothing to its bytes. The render is of trackfix's song (a blank
+# trackfix renders silence, so a cmp of two of them would compare nothing): a battery make-sav.mjs writes beside a copy
+# of the ROM, selected with --song-index 0. Every invocation carries the console and trackfix (TF_PATH) beside the
+# fixture pack it tests; the "no pack" leg carries those two alone.
+# tf_render_dir <dir>: the ROM and its battery in <dir> as rom.rpfix and rom.sav.
+# tfpath <pack folder>: the pack path of a render that loads the console and trackfix beside that folder.
+tfpath() { packpath "${TF_PATH:+$TF_PATH$PSEP}$1"; }
+tf_render_dir() {
+	mkdir -p "$1"
+	cp "$TF_ROM" "$1/rom.rpfix"
+	node "$MAKE_SAV" "$1/rom.sav" PING:69 PONG:76
+}
+if [ -f "$TF_ROM" ] && command -v node >/dev/null 2>&1; then
 	RR="$TMP/pack-render"
-	mkdir -p "$RR"
-	cp "$REPO_ROM" "$RR/rom.sms"
-	(cd "$RR" && RETROPLUG_DETERMINISTIC=1 "$CLI" render rom.sms --duration 1s --out plain.wav >plain.out 2>plain.err)
+	tf_render_dir "$RR"
+	(cd "$RR" && RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" RETROPLUG_DETERMINISTIC=1 "$CLI" render rom.rpfix \
+		--sav rom.sav --song-index 0 --duration 1s --out plain.wav >plain.out 2>plain.err)
 	check "packs: a render with no fixture pack exits 0" 0 $?
-	(cd "$RR" && RETROPLUG_PACK_PATH="$(packpath "$PACKS/tsfix-render/1.0.0")" RETROPLUG_DETERMINISTIC=1 \
-		"$CLI" render rom.sms --duration 1s --out packed.wav >packed.out 2>packed.err)
+	(cd "$RR" && RETROPLUG_PACK_PATH="$(tfpath "$PACKS/tsfix-render/1.0.0")" RETROPLUG_DETERMINISTIC=1 \
+		"$CLI" render rom.rpfix --sav rom.sav --song-index 0 --duration 1s --out packed.wav >packed.out 2>packed.err)
 	check "packs: a render with the render fixture pack exits 0" 0 $?
 	cat "$RR/packed.out" "$RR/packed.err" >"$RR/packed.all"
 	contains "packs: the render job's worker constructed the pack's role" "$RR/packed.all" "tsfix-render: constructed"
@@ -938,26 +946,29 @@ if [ -f "$REPO_ROM" ]; then
 		echo "FAIL - packs: the pack's role changed the render's bytes"
 		fails=$((fails + 1))
 	fi
-	(cd "$RR" && RETROPLUG_PACK_PATH="$(packpath "$PACKS/tsfix-throws/1.0.0")" RETROPLUG_DETERMINISTIC=1 \
-		"$CLI" render rom.sms --duration 1s --out thrown.wav >thrown.out 2>thrown.err)
+	(cd "$RR" && RETROPLUG_PACK_PATH="$(tfpath "$PACKS/tsfix-throws/1.0.0")" RETROPLUG_DETERMINISTIC=1 \
+		"$CLI" render rom.rpfix --sav rom.sav --song-index 0 --duration 1s --out thrown.wav >thrown.out 2>thrown.err)
 	check "packs: a render beside a pack whose half throws still exits 0" 0 $?
 	cat "$RR/thrown.out" "$RR/thrown.err" >"$RR/thrown.all"
 	contains "packs: the render job's console names the refused pack" "$RR/thrown.all" "pack tsfix-throws is refused"
 else
-	echo "skip - packs render leg: the smsggdj ROM is absent"
+	echo "skip - packs render leg: the trackfix ROM (pnpm test:cli-ts builds it) or node is absent"
 fi
 
 # A render job's worker commits a pack's protocol data and placer, and its Engine plans and runs the pack's node
 # (docs/downloadable-packs-m2e-plan.md): the fixture's placer says where its role's node was placed, nothing is refused,
 # faulted or thrown, and the node writes nothing a core hears. mGB makes no sound without MIDI, so its WAV comparison
-# only shows the pack adds nothing to a silent render; the smsggdj leg (in the ROM gate below) compares real audio.
-# proto_render_leg <label> <dir> <rom file>: renders with and without the pack, then checks both.
+# only shows the pack adds nothing to a silent render; the trackfix leg (in the ROM gate below) compares real audio.
+# proto_render_leg <label> <dir> <rom file> <pack path> [render args]: renders with and without the pack, then checks
+# both; the pack path is what both renders load beside the pack under test.
 proto_render_leg() {
-	local label="$1" RP="$2" rom="$3"
-	(cd "$RP" && RETROPLUG_DETERMINISTIC=1 "$CLI" render "$rom" --duration 1s --out plain.wav >plain.out 2>plain.err)
+	local label="$1" RP="$2" rom="$3" base="$4"
+	shift 4
+	(cd "$RP" && RETROPLUG_PACK_PATH="$(packpath "$base")" RETROPLUG_DETERMINISTIC=1 "$CLI" render "$rom" "$@" \
+		--duration 1s --out plain.wav >plain.out 2>plain.err)
 	check "packs: a render of $label with no fixture pack exits 0" 0 $?
-	(cd "$RP" && RETROPLUG_PACK_PATH="$(packpath "$PACKS/tsfix-proto/1.0.0")" RETROPLUG_DETERMINISTIC=1 \
-		"$CLI" render "$rom" --duration 1s --out proto.wav >proto.out 2>proto.err)
+	(cd "$RP" && RETROPLUG_PACK_PATH="$(packpath "${base:+$base$PSEP}$PACKS/tsfix-proto/1.0.0")" \
+		RETROPLUG_DETERMINISTIC=1 "$CLI" render "$rom" "$@" --duration 1s --out proto.wav >proto.out 2>proto.err)
 	check "packs: a render of $label with the protocol fixture pack exits 0" 0 $?
 	cat "$RP/proto.out" "$RP/proto.err" >"$RP/proto.all"
 	contains "packs: the $label render's placer saw the pack's node placed" "$RP/proto.all" \
@@ -979,35 +990,53 @@ proto_render_leg() {
 RP="$TMP/proto-render"
 mkdir -p "$RP"
 cp "$REPO/packages/mgb/rom/mGB.gb" "$RP/rom.gb"
-proto_render_leg mGB "$RP" rom.gb
-if [ -f "$REPO_ROM" ]; then
-	RP="$TMP/proto-render-sms"
-	mkdir -p "$RP"
-	cp "$REPO_ROM" "$RP/rom.sms"
-	proto_render_leg smsggdj "$RP" rom.sms
+proto_render_leg mGB "$RP" rom.gb ""
+if [ -f "$TF_ROM" ] && command -v node >/dev/null 2>&1; then
+	RP="$TMP/proto-render-tf"
+	tf_render_dir "$RP"
+	proto_render_leg trackfix "$RP" rom.rpfix "$TF_PATH" --sav rom.sav --song-index 0
 fi
 
 # 9. The consoles and carts a product links or loads as packs (docs/downloadable-packs-cli-plan.md): a session file
 #    builds NES and SMS systems, and BlipToaster's cli half is a command. Run in both modes: the default CLI links
-#    BlipToaster and gets Mesen from the pack beside it, the pack mode's CLI gets both from the packs.
+#    BlipToaster and gets Mesen from the pack beside it, the pack mode's CLI gets both from the packs. The Mesen half
+#    boots two images this leg writes (a loadable iNES ROM, a Sega ROM with its header), so it needs no cart; the
+#    cart half boots the carts' own ROMs.
 CS="$TMP/console-session"
 mkdir -p "$CS/tests"
 cp "$FIX/ts-harness-console/tests/console.test.ts" "$CS/tests/"
+if command -v node >/dev/null 2>&1; then
+	node -e '
+const fs = require("fs");
+const nes = Buffer.alloc(0x10 + 0x4000);
+nes.set([0x4e, 0x45, 0x53, 0x1a, 0x01, 0x00, 0x12, 0x00], 0);
+nes.set([0x4c, 0x00, 0xc0], 0x10);
+nes.set([0x00, 0xc0], 0x10 + 0x3ffc);
+const sms = Buffer.alloc(0x8000);
+sms.write("TMR SEGA", 0x7ff0, "latin1");
+sms[0x7fff] = 0x40;
+fs.writeFileSync(process.argv[1], nes);
+fs.writeFileSync(process.argv[2], sms);
+' "$CS/image.nes" "$CS/image.sms"
+	check "consoles: the leg writes its NES and SMS images" 0 $?
+	RP_NES_ROM="$CS/image.nes" RP_SMS_ROM="$CS/image.sms" "$CLI" test "$CS/tests" >"$TMP/console.out" 2>&1
+	check "consoles: a session boots a NES image and an SMS image on Mesen" 0 $?
+	contains "consoles: ...both cases passed" "$TMP/console.out" "# 2 passed, 0 skipped, 0 failed"
+else
+	echo "skip - consoles: node is absent, so the leg cannot write its NES and SMS images"
+fi
+CR="$TMP/cart-roles-session"
+mkdir -p "$CR/tests"
+cp "$FIX/ts-harness-console/tests/cart-roles.test.ts" "$CR/tests/"
 RP_NES_ROM="$REPO/resources/roms/bliptoaster.nes" RP_SMS_ROM="$REPO/resources/roms/smsggdj_v0_45.sms" \
-	"$CLI" test "$CS/tests" >"$TMP/console.out" 2>&1
+	"$CLI" test "$CR/tests" >"$TMP/cart-roles.out" 2>&1
 check "consoles: a session boots the BlipToaster cart and smsggdj" 0 $?
-contains "consoles: ...both cases passed" "$TMP/console.out" "# 2 passed, 0 skipped, 0 failed"
+contains "consoles: ...both cases passed" "$TMP/cart-roles.out" "# 2 passed, 0 skipped, 0 failed"
 "$CLI" bliptoaster-rom info "$REPO/resources/roms/bliptoaster.nes" >"$TMP/blip-info.out" 2>"$TMP/blip-info.err"
 check "consoles: bliptoaster-rom info exits 0" 0 $?
 contains "consoles: ...it reads the ROM's themes" "$TMP/blip-info.out" "themes: 16"
 contains "consoles: ...and its kit banks" "$TMP/blip-info.out" "kits: 16 populated / 16 banks"
-if [ "$PACKS_MODE" = 1 ]; then
-	# The tool above is the pack's: with no pack installed or on the path the binary has no BlipToaster command at all.
-	RETROPLUG_PACKS_DIR="$TMP/no-packs" RETROPLUG_PACK_PATH="" "$CLI" --help >"$TMP/nopack-help.out" 2>&1
-	check "pack mode: --help with no pack exits 0" 0 $?
-	absent "pack mode: the binary links no bliptoaster-rom" "$TMP/nopack-help.out" "bliptoaster-rom"
-	contains "pack mode: ...and lists it with the packs installed" "$TMP/packs-help.out" "bliptoaster-rom"
-fi
+# The pack mode's "--help lists a pack's tool only once it is installed" rule is held by tsfix-hello (section 8).
 
 # 9b. The fixture console, RetroPlug's own: a session boots its ROM on a CLI that links no console, from the pack on the
 #     pack path (the default mode) or installed from its archive (the pack mode). Nothing outside RetroPlug is needed.

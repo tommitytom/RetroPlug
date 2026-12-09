@@ -209,10 +209,16 @@ nes-hardware-lab skill uses), into the consumer's `retroplug-cli/bin/`, and of t
 (`build/bin/packs/`: Mesen, which the CLI loads from beside itself) into `bin/packs/`, replaced whole, with the pack
 modules' runtime dependencies listed at the end; no SDK file goes over. The harness's own check is `pnpm test:cli-ts`,
 which CI runs on the linux job, and `pnpm test:cli-ts:packs`, its pack mode: the suite on `retroplug-cli-packs` (the
-`packs-desktop` CLI, linking no BlipToaster code and no Mesen) with the three packs (Mesen, BlipToaster and the fixture
-console) installed from their archives, the beside-the-binary lookup off, plus a console section (BlipToaster's ROM on
-NES/mesen, smsggdj on SMS) and the pack-mode-only checks that a CLI with no packs lists no `bliptoaster-rom` and one
-with them does. CI runs it on the linux x86 job. A session file loads the launch packs like the dispatcher does.
+`packs-desktop` CLI, linking no BlipToaster code and no Mesen) with the four packs (Mesen, BlipToaster, the fixture
+console and its tracker cart `trackfix`) installed from their archives, the beside-the-binary lookup off. Its console
+section (9) has two halves: a Mesen half that boots two images the leg writes (a loadable iNES ROM, which gets the
+`nes-n8-midi` role, and a Sega ROM with its header) and a cart half (`cart-roles.test.ts`: BlipToaster's ROM on
+NES/mesen, smsggdj on SMS). The section 8 pack-render legs (a render beside the render fixture pack, one beside a pack
+whose half throws, and the protocol fixture's `proto_render_leg`) render `trackfix`'s song, a battery
+`make-sav.mjs` writes beside a copy of its ROM and `--song-index 0` (a blank one renders silence), with the console
+and trackfix on the pack path of every invocation, so the byte comparisons are of real audio. That a CLI lists a pack's
+tool only once the pack is installed is held by `tsfix-hello` (section 8). CI runs it on the linux x86 job. A session
+file loads the launch packs like the dispatcher does.
 
 Both modes also run a fixture console leg (section 9b of the script): a session boots RetroPlug's own fixture console
 ([`consolefix`](06-build-test.md#the-fixture-console-consolefix), `tone.rpfix`) from the pack on the pack path, in the

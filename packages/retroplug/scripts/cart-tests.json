@@ -20,7 +20,9 @@
         "packages/retroplug/test-ui/bliptoaster-settings.test.ts",
         "packages/retroplug/test-ui/packs-settings.test.ts"
       ],
-      "cli": [],
+      "cli": [
+        "tools/fixtures/ts-harness-console/tests/cart-roles.test.ts"
+      ],
       "helpers": [
         "packages/retroplug/test/systems/cartFixtures.ts"
       ]
@@ -54,7 +56,9 @@
         "packages/retroplug/test-ui/recent-smsggdj.test.ts",
         "packages/retroplug/test-ui/working-song-smsggdj.test.ts"
       ],
-      "cli": [],
+      "cli": [
+        "tools/fixtures/ts-harness-console/tests/cart-roles.test.ts"
+      ],
       "helpers": [
         "packages/retroplug/test-native/author-sms-rplg.ts",
         "packages/retroplug/test-native/smsSyncSong.ts",
@@ -123,9 +127,7 @@
       "packages/retroplug/test-ui/menu-action-cycler.test.ts",
       "packages/retroplug/test-ui/overlay-actions.test.ts"
     ],
-    "cli": [
-      "tools/fixtures/ts-harness-console/tests/console.test.ts"
-    ],
+    "cli": [],
     "helpers": [
       "packages/retroplug/test-native/parity/scenes.ts"
     ]
