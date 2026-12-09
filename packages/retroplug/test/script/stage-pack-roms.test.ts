@@ -85,7 +85,7 @@ import(url.pathToFileURL(tool).href).then((m) => {
     const outcome = { error: null, roms: null };
     const stage = () => {
       try { m.stagePackRoms({ template, outDir: out, roms: list }); outcome.error = null; }
-      catch (e) { outcome.error = String(e.message).split(work).join("<work>"); }
+      catch (e) { outcome.error = String(e.message).split(work).join("<work>").split(path.sep).join("/"); }
     };
     stage();
     if (twice) {
@@ -102,7 +102,7 @@ import(url.pathToFileURL(tool).href).then((m) => {
       const bad = call([template, out, "--rom", path.join(src, "nope.nes")]);
       const usage = call([template]);
       outcome.status = ok.status * 100 + bad.status * 10 + usage.status;
-      outcome.stderr = bad.stderr.split(work).join("<work>");
+      outcome.stderr = bad.stderr.split(work).join("<work>").split(path.sep).join("/");
     }
     fs.rmSync(work, { recursive: true, force: true });
     results[name] = outcome;
