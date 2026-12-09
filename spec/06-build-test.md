@@ -444,7 +444,8 @@ platform, the compiler, and the esbuild, TypeScript, `@types/react` and zod vers
 `CLI_UI_IMPORTS`, plus `PACK_IMPORTS` and `NODE_API`, emitted by the root's TypeScript, with react and zod mapped to
 the pinned copies in the SDK's `node_modules`), so a pack typechecks its halves with nothing of this tree's sources in
 reach. `pnpm typecheck` holds the generator to a proof
-([tools/check-contract-types.mjs](../tools/check-contract-types.mjs)): the fixture packs' halves typecheck against freshly emitted declarations, and a deleted declaration must fail the same program.
+([tools/check-contract-types.mjs](../tools/check-contract-types.mjs)): the fixture packs' halves typecheck against
+freshly emitted declarations, and a deleted declaration must fail the same program.
 [cmake/sdk/stage-sdk.cmake](../cmake/sdk/stage-sdk.cmake) is the list, and a file a pack's build needs that it lacks
 fails the out-of-tree build.
 
