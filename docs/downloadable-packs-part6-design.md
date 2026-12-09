@@ -1,8 +1,9 @@
 # Downloadable packs, part 6: cart code moves out
 
-**Status (2026-12-09):** designed; 6a-1 ([its plan](downloadable-packs-part6a1-plan.md)), 6a-2, pack-carried ROMs
-([its plan](downloadable-packs-part6a2-plan.md)), and 6a-3a, the fixture tracker cart and the shell's tests off the
-carts ([its plan](downloadable-packs-part6a3-plan.md)), are built, the rest is not.
+**Status (2026-12-09):** 6a is built: 6a-1 ([its plan](downloadable-packs-part6a1-plan.md)), 6a-2, pack-carried ROMs
+([its plan](downloadable-packs-part6a2-plan.md)), 6a-3a, the fixture tracker cart and the shell's tests off the carts
+([its plan](downloadable-packs-part6a3-plan.md)), and 6a-3b, the carts out of every product and Mesen 0.2.0 ([its
+plan](downloadable-packs-part6a3b-plan.md)). 6b (BlipToaster) is next.
 
 Part 6 of [the loading design](downloadable-packs-loading-design.md)'s road: the cart integrations that ride Mesen's
 platforms (BlipToaster, smsggdj and risa) leave RetroPlug's binaries and its tree, and reach users as packs from the
@@ -135,7 +136,9 @@ rules and set installs. It is built in four milestones: 6a (the groundwork in Re
   a cart's tests by reading one list. The render baseline's five CI cases are four trackfix ones and the SGB jingle,
   and the kit goldens' NES DMC cases are keyed `nes-dmc` (risa's own render rows are a cart file).
 - **`retroplug-part6-goldens-test` is deleted** with its `BuildGraphGoldens` Mesen rows; `retroplug-products-test`'s
-  golden moves as the product lists change.
+  golden moves as the product lists change. *Built (6a-3b):* a fixture real cart on the fixture console holds the
+  shell's real-cart path (a cart node's bytes equal what its system's FIFO accepted, byte for byte); the N8-specific end
+  is Mesen's, and the SDK-visible recording `CartLink` it would need is a spec/07 item.
 
 ## 5. The carts become packs, and Mesen 0.2.0 (6a)
 
@@ -146,6 +149,11 @@ rules and set installs. It is built in four milestones: 6a (the groundwork in Re
   Mesen branch against the SDK of this RetroPlug change, proven by `mesen-downstream`, then the pin bump and the
   merge), released, and its index entry merged by the user. The live workflow moves to 0.2.0. 0.1.x stays in the index
   for older builds; a level 5 build refuses it, and the index's `apiLevel` keeps a level 5 client from offering it.
+  *Built (6a-3b):* the carts left the lists in one commit, and `packs-desktop` and `packs-plugin` went with it, folded
+  into `desktop` and `plugin`; the cart packs build in-tree (`retroplug-<cart>-pack`) and load for their cart tests
+  only, by the routing in `cart-tests.json`; the carts' span labels moved after LSDj's and Launchpad's; the carts'
+  Reaper legs and authors load the cart's pack. Mesen's goldens did not move when the carts left. Mesen 0.2.0 is at API
+  level 5 (`v0.2.0`), and the live workflow installs it.
 - **Between 6a and 6d** a RetroPlug build has no carts and the index does not list them yet. Nothing is released from
   `main` in that window.
 

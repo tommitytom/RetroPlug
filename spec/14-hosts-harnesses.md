@@ -179,14 +179,14 @@ script is not in CI; the devcontainer ships one for it.
 ## The pack hosts
 
 `retroplug-host-packs` and `retroplug-ui-test-packs` sit beside `retroplug-host` and `retroplug-ui-test`: the same test
-hosts built on the `desktop` product again, which links no cart (and no Mesen, which no shipped list links), and run by `pnpm test:native:packs` and
-`pnpm test:ui:packs` (what they prove is [06](06-build-test.md#pnpm-scripts)'s). Each runs `ensureLaunchPacks` before
+hosts built on the `desktop` product again, which links no cart (and no Mesen, which no shipped list links), and run by
+`pnpm test:native:packs` and `pnpm test:ui:packs` (what they prove is [06](06-build-test.md#pnpm-scripts)'s). Each runs `ensureLaunchPacks` before
 any Engine exists; the native one also loads the pack host runtime, registers the product's render modules and installs
 the pack loader. Both are built by name, get no device (no audio, video or serial), and run on the Linux CI job only;
-`RETROPLUG_PACK_PATH` names `build/packs/bliptoaster/0.1.0` and `build/packs/mesen/<version>` and
-`RETROPLUG_NO_BUNDLED_PACKS=1` turns the beside-the-binary lookup off, which
-`pnpm test:native:packs` and `pnpm test:ui:packs` build by name (`retroplug-bliptoaster-pack`, `retroplug-mesen-pack`)
-before they run.
+`RETROPLUG_PACK_PATH` names `build/packs/mesen/<version>`, then the in-tree pack of each cart the file under
+test rides (`build/packs/<id>/<version>`), and `RETROPLUG_NO_BUNDLED_PACKS=1` turns the beside-the-binary lookup off.
+`pnpm test:native:packs` and `pnpm test:ui:packs` build the packs by name (`retroplug-mesen-pack` and the carts'
+`retroplug-<cart>-pack`) before they run.
 
 ### The device guard
 
@@ -221,8 +221,9 @@ nes-hardware-lab skill uses), into the consumer's `retroplug-cli/bin/`, and of t
 (`build/bin/packs/`: Mesen, which the CLI loads from beside itself) into `bin/packs/`, replaced whole, with the pack
 modules' runtime dependencies listed at the end; no SDK file goes over. The harness's own check is `pnpm test:cli-ts`,
 which CI runs on the linux job, and `pnpm test:cli-ts:packs`, its pack mode: the suite on `retroplug-cli-packs` (the
-`desktop` CLI again, linking no cart code and no Mesen) with the four packs (Mesen, BlipToaster, the fixture
-console and its tracker cart `trackfix`) installed from their archives, the beside-the-binary lookup off. Its console
+`desktop` CLI again, linking no cart code and no Mesen) with three packs (Mesen, the fixture
+console and its tracker cart `trackfix`) installed from their archives, the beside-the-binary lookup off, and a cart
+test's cart (BlipToaster, smsggdj) on the path from its in-tree folder. Its console
 section (9) has two halves: a Mesen half that boots two images the leg writes (a loadable iNES ROM, which gets the
 `nes-n8-midi` role, and a Sega ROM with its header) and a cart half (`cart-roles.test.ts`: BlipToaster's ROM on
 NES/mesen, smsggdj on SMS). The section 8 pack-render legs (a render beside the render fixture pack, one beside a pack
