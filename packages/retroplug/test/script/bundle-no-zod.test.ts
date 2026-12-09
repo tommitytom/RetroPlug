@@ -69,7 +69,7 @@ test("the script-node bundle imports no zod module", async () => {
   expect(bytes < 200 * 1024, `the bundle is ${bytes} bytes, past 200 KB`).toBe(true);
   // Every production node type is in it, so an entry that bundled nothing cannot pass. The MIDI routing node is core's
   // (its protocol member, label 16); the rest are their owners' packages, the controller session launchpad's
-  // (label 22). Each is named by the exact path esbuild reports, so a package's helper module (which a node imports)
+  // (label 20). Each is named by the exact path esbuild reports, so a package's helper module (which a node imports)
   // cannot stand in for the node whose type it serves.
   expect(inputs.includes("../core/ts/midiRoute.ts"), "midiRoute").toBe(true);
   for (const node of [

@@ -119,15 +119,15 @@ test("the plugin's product bundles carry no Launchpad module, and the dev list's
   }
 });
 
-test("the plugin's script entry registers no controller session and numbers rp.lsdj.serial-out 22", async () => {
-  // A product's span labels are its POSITIONS (decision 9, E6): the Launchpad's session held 22 on the dev list, and
+test("the plugin's script entry registers no controller session and numbers rp.lsdj.serial-out 20", async () => {
+  // A product's span labels are its POSITIONS (decision 9, E6): the Launchpad's session held 20 on the dev list, and
   // with the pack dropped every later label moves down one. Nothing else about the node set changes.
   const plugin = await bundles("plugin");
   const script = plugin.generated!.scriptNodes;
   expect(script.includes("rp.launchpad.session")).toBe(false);
   expect(script.includes("registerControllerApps")).toBe(false);
-  expect(/"rp\.lsdj\.serial-out": 22,/.test(script), "rp.lsdj.serial-out is not at 22").toBe(true);
-  expect(/"rp\.lsdj\.sync": 21,/.test(script)).toBe(true);
+  expect(/"rp\.lsdj\.serial-out": 20,/.test(script), "rp.lsdj.serial-out is not at 20").toBe(true);
+  expect(/"rp\.lsdj\.sync": 19,/.test(script)).toBe(true);
 });
 
 test("no non-UI bundle carries any package's UI module or the generated menu table", async () => {
