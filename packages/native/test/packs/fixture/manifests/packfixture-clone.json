@@ -11,8 +11,8 @@
   "provides": {
     "platforms": [],
     "nodeTypes": [
-      "rp.packfixture.tone",
-      "rp.packfixture.gain"
+      "rp.packfixture-clone.tone",
+      "rp.packfixture-clone.gain"
     ],
     "roles": []
   },

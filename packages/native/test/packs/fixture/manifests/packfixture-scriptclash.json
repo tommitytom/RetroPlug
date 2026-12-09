@@ -11,8 +11,8 @@
   "provides": {
     "platforms": [],
     "nodeTypes": [
-      "test.clash.tone",
-      "test.clash.gain"
+      "rp.packfixture-scriptclash.tone",
+      "rp.packfixture-scriptclash.gain"
     ],
     "roles": []
   },

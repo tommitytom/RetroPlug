@@ -192,7 +192,7 @@ TEST_CASE("a pack with a native half opens when the archive holds its platform's
     auto entries = packEntries("instfix", "1.0.0");
     entries[0].data = manifestJson("instfix", "1.0.0", RP_API_LEVEL, R"({"app":"js/app.js","native":"rp-instfix"})");
     const std::string none = R"("nodeTypes":[])";
-    entries[0].data.replace(entries[0].data.find(none), none.size(), R"("nodeTypes":["rp.demo.tone"])");
+    entries[0].data.replace(entries[0].data.find(none), none.size(), R"("nodeTypes":["rp.instfix.tone"])");
     entries.push_back({"native/" + std::string(currentPlatform()) + "/" + libraryFileName("rp-instfix"), "lib"});
     CHECK(refusalOf(zipOf(entries)) == "<opened>");
 }
@@ -231,7 +231,7 @@ TEST_CASE("an archive missing a half's file or its platform's library is refused
     native[0].data = manifestJson("instfix", "1.0.0", RP_API_LEVEL, R"({"app":"js/app.js","native":"rp-instfix"})");
     // A native half registers node types, so the manifest provides one.
     const std::string none = R"("nodeTypes":[])";
-    native[0].data.replace(native[0].data.find(none), none.size(), R"("nodeTypes":["rp.demo.tone"])");
+    native[0].data.replace(native[0].data.find(none), none.size(), R"("nodeTypes":["rp.instfix.tone"])");
     const char* want = currentPlatform().empty() ? "this platform has none" : "has no library for";
     CHECK_THAT(refusalOf(zipOf(native)), ContainsSubstring(want));
 }

@@ -289,7 +289,7 @@ TEST_CASE("a launch's own settle deletes a development folder in the data root t
         CHECK(table.find("packfixture") == nullptr);
         CHECK(table.find("packfixture-clone") != nullptr);
     }
-    // Named by state.json (the clone's entry swapped for it: the two register the same node types), the same folder
+    // Named by state.json (the clone's entry swapped for it), the same folder
     // is kept and loaded, held as an installed one is.
     const auto named = rp::host::packs::test::install(root, "packfixture");
     const auto name = [](PackState& s) {

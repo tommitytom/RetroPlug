@@ -1,5 +1,5 @@
 {
-  "id": "consolefix-heap",
+  "id": "consolefix",
   "name": "Console fixture (heap test)",
   "version": "0.1.0",
   "license": "MIT",
@@ -14,6 +14,6 @@
     "roles": ["consolefix"]
   },
   "halves": {
-    "native": "rp-consolefix-heap"
+    "native": "rp-consolefix"
   }
 }

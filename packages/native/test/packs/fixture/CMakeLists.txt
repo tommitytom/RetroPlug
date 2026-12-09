@@ -11,13 +11,13 @@
 #   packfixture-undeclared    registers a third type its provides.nodeTypes leaves out
 #   packfixture-overdeclared  declares a third type in provides.nodeTypes that its library does not register
 #   packfixture-throws        a library whose entry throws (throws/: its own directory, for MSVC's /EHs)
-#   packfixture-pair          two packages from one library (FixtureSecond.cpp), the second taking the good pack's types
+#   packfixture-pair          two packages from one library (FixtureSecond.cpp), the second under .second
 #   packfixture-tshalf        a TS half naming a file the pack does not have
 #   packfixture-protocol      a protocol half with no protocol member, which the manifest refuses
 #   packfixture-script        a script half with no script member
 #   packfixture-duplicate     registers rp.core.add, a built-in's type
-#   packfixture-clone         registers the good pack's two types under another package id
-#   packfixture-scriptclash   types in a script pack's namespace (test.clash), for a script reload to hold and drop
+#   packfixture-clone         a second pack of the same shape: its own two types under its own id
+#   packfixture-scriptclash   a pack loaded beside a script reload that is refused and undone
 #   packfixture-noplatform    a manifest with no library for any platform
 #   packfixture-noentry       a library that exports no rp_pack_entry
 
@@ -28,6 +28,11 @@ set(_rp_fixture_source ${_rp_fixture_dir}/FixtureNodes.cpp)
 # retroplug-packs-test links it too, to hold two copies of one package in one process (the module's stays hidden).
 retroplug_package_library(retroplug-packfixture-nodes ${_rp_fixture_source})
 target_link_libraries(retroplug-packfixture-nodes PUBLIC retroplug-node-sdk)
+
+# The pair's second package as a static library too, for the same reason: retroplug-packs-test holds its types in an
+# Engine of its own (rp_packfixture_second_package).
+retroplug_package_library(retroplug-packfixture-second-nodes ${_rp_fixture_dir}/FixtureSecond.cpp)
+target_link_libraries(retroplug-packfixture-second-nodes PUBLIC retroplug-node-sdk)
 
 retroplug_pack_module(retroplug-packfixture-pack
     MANIFEST ${_rp_fixture_dir}/manifests/packfixture.json
@@ -70,9 +75,9 @@ _rp_fixture_variant(packfixture-api-older ARGS API_LEVEL ${_rp_level_older})
 _rp_fixture_variant(packfixture-api-mismatch ARGS ENTRY_API_LEVEL ${_rp_level_newer})
 _rp_fixture_variant(packfixture-undeclared DEFINES RP_PACKFIXTURE_EXTRA_TYPE)
 _rp_fixture_variant(packfixture-duplicate DEFINES RP_PACKFIXTURE_TONE_ID="rp.core.add")
-_rp_fixture_variant(packfixture-clone PREFIX rp.packfixture)
-# Types in the namespace of a script pack ("test.clash"), which a script reload can hold and drop (PackEngines).
-_rp_fixture_variant(packfixture-scriptclash PREFIX test.clash)
+_rp_fixture_variant(packfixture-clone)
+# A pack loaded beside a script reload (PackEngines): types of its own, rp.packfixture-scriptclash.*.
+_rp_fixture_variant(packfixture-scriptclash)
 _rp_fixture_variant(packfixture-noentry ARGS NO_ENTRY)
 _rp_fixture_variant(packfixture-overdeclared)
 add_subdirectory(throws)

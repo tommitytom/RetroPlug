@@ -13,8 +13,8 @@
     "nodeTypes": [
       "rp.packfixture-pair.tone",
       "rp.packfixture-pair.gain",
-      "rp.packfixture.tone",
-      "rp.packfixture.gain"
+      "rp.packfixture-pair.second.tone",
+      "rp.packfixture-pair.second.gain"
     ],
     "roles": []
   },

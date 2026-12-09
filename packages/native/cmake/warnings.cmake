@@ -57,6 +57,7 @@ if(MSVC)
         # The pack folder model and loader (src/host/packs), its test and the fixture pack's static library; the pack
         # modules themselves are added below, as cmake/packs.cmake records them.
         retroplug-packs retroplug-packs-test retroplug-packs-heap-test retroplug-packfixture-nodes
+        retroplug-packfixture-second-nodes
         # The fixture console (test/packs/console-fixture): its core and node type, and its test binary.
         retroplug-consolefix-nodes retroplug-consolefix-test
         # The pack template's native half, instantiated as tplcheck (cmake/tests.cmake).

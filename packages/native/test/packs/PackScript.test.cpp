@@ -128,26 +128,26 @@ TEST_CASE("a script half compiles at load and its package joins the pack's", "[p
     REQUIRE(p->node_type_count == 3);
     CHECK(std::string(p->node_types[0]->id) == "rp.devtest.script-transpose");
     CHECK(std::string(p->node_types[2]->id) == "rp.devtest.script-loop");
-    CHECK(load.pack->packageIds == std::vector<std::string>{"rp.scriptfix.script"});
+    CHECK(load.pack->packageIds == std::vector<std::string>{"rp.devtest.script"});
+    CHECK(table.find("devtest") != nullptr);
 }
 
 TEST_CASE("a script half is refused, and the pack with it, for each fault", "[packs-script]") {
-    // Each variant but the twin is refused in a table of its own: its types would clash with scriptfix's first, which
-    // is refused before anything is compiled.
-    const auto refused = [&](const char* id, const char* reason, bool afterGood = false) {
+    // Every variant is the pack devtest, in a folder of its own. Each but the twin is refused in a table of its own;
+    // the twin is loaded after scriptfix and refused for its id, before anything is compiled.
+    const auto refused = [&](const char* folder, const char* reason, bool afterGood = false) {
         PackTable table(rp::graph::productPackages());
         if (afterGood) REQUIRE(table.load(fixture("scriptfix")));
-        INFO(id);
-        const PackLoad load = table.load(fixture(id));
+        INFO(folder);
+        const PackLoad load = table.load(fixture(folder));
         INFO(load.error);
         CHECK_FALSE(load);
         CHECK_THAT(load.error, ContainsSubstring(reason));
-        CHECK(table.find(id) == nullptr);
+        CHECK((table.find("devtest") != nullptr) == afterGood);
     };
-    refused("scriptfix-twin", "registers node type rp.devtest.script-transpose, which package rp.scriptfix.script "
-                              "has registered already", true);
+    refused("scriptfix-twin", "pack devtest is loaded already from", true);
     refused("scriptfix-types", "its script half is refused");
-    refused("scriptfix-syntax", "its script half (js/script.js) does not compile: scriptfix-syntax.js");
+    refused("scriptfix-syntax", "its script half (js/script.js) does not compile: devtest.js");
     refused("scriptfix-nofile", "script.runtime names js/missing.js, which the pack does not have");
 }
 

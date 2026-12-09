@@ -270,11 +270,17 @@ TEST_CASE("a pack that registers what it does not declare, or what is registered
     checkRefused(table, "packfixture-overdeclared",
                  "'s pack.json declares node type rp.packfixture-overdeclared.missing, which its library does not "
                  "register");
-    // Against another pack: the clone registers the good pack's types under another package id.
-    REQUIRE(table.load(fixture("packfixture")));
-    checkRefused(table, "packfixture-clone",
+}
+
+TEST_CASE("a pack whose type a built-in package holds is refused", "[packs-loader]") {
+    // Two packs cannot clash (a pack's types carry its id), so the clash is staged against a built-in: this binary
+    // links the good pack's source statically, and a table given that copy as a built-in package holds its types.
+    std::vector<const rp_package*> builtIns(rp::graph::productPackages().begin(), rp::graph::productPackages().end());
+    builtIns.push_back(rp_packfixture_package());
+    PackTable table(builtIns);
+    checkRefused(table, "packfixture",
                  "registers node type rp.packfixture.tone, which package rp.packfixture has registered already");
-    CHECK(table.size() == 1);
+    CHECK(table.size() == 0);
 }
 
 TEST_CASE("an installed pack holds its version folder while it is loaded", "[packs-loader]") {
@@ -321,19 +327,15 @@ TEST_CASE("an installed pack holds its version folder while it is loaded", "[pac
     CHECK_THAT(load.error, ContainsSubstring("which is not packs/packfixture/1.0.0"));
 }
 
-TEST_CASE("a library of two packages loads both, and a type its second takes from a loaded pack refuses it whole",
-          "[packs-loader]") {
+TEST_CASE("a library of two packages loads both", "[packs-loader]") {
     PackTable table(rp::graph::productPackages());
     const PackLoad pair = table.load(fixture("packfixture-pair"));
     INFO(pair.error);
     REQUIRE(pair);
     CHECK(pair.pack->packageIds == std::vector<std::string>{"rp.packfixture-pair", "rp.packfixture-pair-second"});
-    CHECK(typesOf(*pair.pack) == std::vector<std::string>{"rp.packfixture-pair.tone", "rp.packfixture-pair.gain",
-                                                           "rp.packfixture.tone", "rp.packfixture.gain"});
-    // Its second package holds the good pack's types now, so the good pack is refused, and nothing of it registers.
-    checkRefused(table, "packfixture",
-                 "registers node type rp.packfixture.tone, which package rp.packfixture-pair-second has registered "
-                 "already");
+    CHECK(typesOf(*pair.pack) ==
+          std::vector<std::string>{"rp.packfixture-pair.tone", "rp.packfixture-pair.gain",
+                                   "rp.packfixture-pair.second.tone", "rp.packfixture-pair.second.gain"});
 }
 
 TEST_CASE("a second folder of a loaded pack's id is refused until the next launch", "[packs-loader]") {

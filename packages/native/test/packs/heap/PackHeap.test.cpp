@@ -39,7 +39,7 @@ namespace {
 constexpr double        kRate = 48000.0;
 constexpr std::uint32_t kFrames = 1024;
 
-std::filesystem::path heapPack() { return std::filesystem::path(RP_PACKS_BUILD_DIR) / "consolefix-heap" / "0.1.0"; }
+std::filesystem::path heapPack() { return std::filesystem::path(RP_PACKS_BUILD_DIR) / "consolefix" / "0.1.0"; }
 
 // The pack's counts and its two negative-control hooks (PackHeap.cpp), found in its loaded library.
 struct PackHooks {

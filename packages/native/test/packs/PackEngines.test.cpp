@@ -24,6 +24,7 @@
 
 // The fixture's types as this binary links them (retroplug-packfixture-nodes), beside the module's own copy.
 extern "C" const rp_package* rp_packfixture_package(void);
+extern "C" const rp_package* rp_packfixture_second_package(void);
 
 using rp::host::packs::PackTable;
 using rp::host::packs::test::fixture;
@@ -145,11 +146,12 @@ TEST_CASE("every setGraph answer over the RPC layer names the packs its Engine r
 }
 
 TEST_CASE("a pack of two packages whose second clashes in an Engine registers neither there", "[packs-engines]") {
-    // The pair's second package takes rp.packfixture.tone and .gain, which the holder has from this binary's static
-    // copy: the first package, which clashes with nothing, must stay out with it. The other engine takes all four.
+    // The pair's second package takes rp.packfixture-pair.second.tone and .gain, which the holder has from this
+    // binary's static copy: the first package, which clashes with nothing, must stay out with it. The other engine
+    // takes all four.
     PackTable table(rp::graph::productPackages());
     Engine holder(kRate, table);
-    REQUIRE(holder.addNodePackage(rp_packfixture_package()));
+    REQUIRE(holder.addNodePackage(rp_packfixture_second_package()));
     Engine other(kRate, table);
     const std::size_t held = holder.nodeTypeCount(), plain = other.nodeTypeCount();
     REQUIRE(table.load(fixture("packfixture-pair")));
@@ -183,13 +185,12 @@ TEST_CASE("a pack requiring one an Engine refused is refused there too, naming t
     CHECK(other.packsRegistered() == 2);
 }
 
-TEST_CASE("a script reload refused at its replan leaves the registry sound beside a pack that clashed with the "
-          "generation it drops",
-          "[packs-engines]") {
-    // test.clash's first version holds test.clash.tone, so the loaded scriptclash pack is refused in this Engine. The
-    // second drops that type, and the running document places it, so the replan is refused and the swap undone: with
-    // loaded packs synced inside that window, the pack would have taken the type the undo needs. The
-    // pack's tone has an audio output, so the replan is refused whichever tone the registry finds, and the undo runs.
+TEST_CASE("a script reload refused at its replan leaves the registry sound beside a loaded pack", "[packs-engines]") {
+    // A pack's types carry its id (rp.<id>.), and a script pack's carry its own, which may not begin rp., so a loaded
+    // pack can no longer hold a type a script generation holds: the clash this case once staged (a pack taking the type
+    // the undo needs) is unreachable, and PackLoader.test.cpp holds a clash against a built-in instead. What remains
+    // is the undo itself: test.clash's second version drops test.clash.tone while the running document places it, so
+    // the replan is refused and the swap undone, with a loaded pack synced in the same window.
     const auto script = [](bool withTone) {
         return std::string(R"JS(
 globalThis.__rp_scriptNodes = globalThis.__rp_scriptNodes || [];
@@ -222,7 +223,7 @@ function node(id, dir) {
     const auto reload = e.loadScriptPack("test.clash", script(false));
     INFO(reload.error);
     CHECK_FALSE(reload.ok);
-    CHECK(e.refusedPacks() == std::vector<std::string>{"packfixture-scriptclash"});
+    CHECK(e.refusedPacks().empty());
     // The old generation is still the registry's: the same document plans again.
     CHECK(e.setGraph(rp::host::test::graphRequest(placeTone, {})).ok);
 }

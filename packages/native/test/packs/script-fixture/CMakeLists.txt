@@ -20,12 +20,13 @@ function(_sf_claim id)
     set_property(GLOBAL APPEND PROPERTY RP_PACK_STAGED "${id}/1.0.0")
 endfunction()
 
-# One variant's pack.json, and (COPY) devtest's two bundles as its script half.
+# One variant's pack.json, and (COPY) devtest's two bundles as its script half. Every variant's id is devtest, the id
+# whose types devtest's bundles register (a pack's node types carry its id); the folder is the variant's own.
 set(_sf_outputs "")
 function(_sf_variant id)
     cmake_parse_arguments(V "COPY" "PROVIDES;TYPES;RUNTIME" "" ${ARGN})
     _sf_claim(${id})
-    set(FIX_ID "${id}")
+    set(FIX_ID "devtest")
     set(FIX_PROVIDES "${V_PROVIDES}")
     set(FIX_TYPES "${V_TYPES}")
     set(FIX_RUNTIME "${V_RUNTIME}")

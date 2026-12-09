@@ -318,6 +318,7 @@ retroplug_add_test_binary(
              retroplug-testing-deterministic       # every core powers on in a fixed state, the pack's copies too
              retroplug-consolefix-nodes               # the fixture console, statically (GraphDocs.hpp addFixture)
              retroplug-packfixture-nodes           # the fixture's types, statically: a second copy beside the pack's
+             retroplug-packfixture-second-nodes    # the pair's second package, statically, for the same reason
              retroplug-mqjs-host                   # the script compiler, compileScript
     PACKAGES ${RP_PRODUCT_PACKAGES_packs-host}
     INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/test/engine-graph  # GraphDocs.hpp
