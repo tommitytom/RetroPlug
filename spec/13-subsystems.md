@@ -98,8 +98,9 @@ Everdrive N8 Pro's cart FIFO, so the console itself plays. One-way, host to cart
   mesen package's `native/src/system/mesen/NesEverdriveFifo.hpp`, which every NES ROM gets at `$40F0`/`$40F1`.
 - Every product that lists the pack and includes its generated provider header starts it (the plugin, the SDL
   standalone, the headless host and the CLI, whose sessions use the facet's session half; a product's `PROVIDERS` list
-  says which packs it starts). The Pico box (`pico/n8-host`) is the same Edio on TinyUSB. BlipToaster's MIDI policy
-  (`rp.bliptoaster.midi-policy`) is a node of the box's plan; the desktop's N8 graphs do not use the policy node.
+  says which packs it starts). The Pico box (`pico/n8-host`) is the same Edio on TinyUSB. The box's MIDI policy
+  (`rp.n8.midi-policy`, a device script pack of the n8 package) is a node of the box's plan; the desktop's N8
+  graphs do not use the policy node.
 - A listing is pulled 32 records a request (`Edio::listDir`): one request for a whole large directory fails on silicon
   (a 181-entry one answered "dir read error 0x82"), so every listing, every file read (which lists its directory first)
   and the cart jobs' battery lookup reach past 32 entries; `FakeN8` answers the range asked for. A session call that

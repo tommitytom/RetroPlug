@@ -20,6 +20,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.host.midi-in",
         "rp.host.midi-out",
         "rp.bliptoaster.midi-policy"
@@ -47,6 +48,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.host.midi-in",
         "rp.host.midi-out",
         "rp.bliptoaster.midi-policy"
@@ -74,6 +76,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.host.midi-in",
         "rp.host.midi-out",
         "rp.bliptoaster.midi-policy"
@@ -101,6 +104,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.host.midi-in",
         "rp.host.midi-out"
     ],
@@ -127,6 +131,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.host.midi-in",
         "rp.host.midi-out",
         "rp.bliptoaster.midi-policy"
@@ -154,6 +159,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.host.midi-in",
         "rp.host.midi-out",
         "rp.bliptoaster.midi-policy"
@@ -181,6 +187,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.host.midi-in",
         "rp.host.midi-out"
     ],
@@ -207,6 +214,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.mesen.nes",
         "rp.mesen.gba",
         "rp.mesen.sms",
@@ -237,6 +245,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.host.midi-in",
         "rp.host.midi-out"
     ],
@@ -263,6 +272,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.host.midi-in",
         "rp.host.midi-out"
     ],
@@ -289,6 +299,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.mesen.nes",
         "rp.mesen.gba",
         "rp.mesen.sms",
@@ -317,6 +328,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.host.midi-in",
         "rp.host.midi-out"
     ],
@@ -343,6 +355,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.mesen.nes",
         "rp.mesen.gba",
         "rp.mesen.sms",
@@ -373,6 +386,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.mesen.nes",
         "rp.mesen.gba",
         "rp.mesen.sms",
@@ -403,6 +417,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.host.midi-in",
         "rp.host.midi-out",
         "rp.bliptoaster.midi-policy"
@@ -430,6 +445,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.host.midi-in",
         "rp.host.midi-out",
         "rp.bliptoaster.midi-policy"
@@ -457,6 +473,7 @@
         "rp.dsp.resample",
         "rp.host.audio-out",
         "rp.n8.nes",
+        "rp.n8.midi-policy",
         "rp.host.midi-in",
         "rp.host.midi-out"
     ]

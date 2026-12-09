@@ -1,14 +1,14 @@
-// The bliptoaster script pack (packages/bliptoaster, docs/modular-graph-phase-e4-design.md sections 6 and 7): its one
-// node, rp.bliptoaster.midi-policy, on both builds of the MicroQuickJS host, against rp.core.midi-filter on both of
+// The n8 script pack (packages/n8, docs/modular-graph-phase-e4-design.md sections 6 and 7): its one
+// node, rp.n8.midi-policy, on both builds of the MicroQuickJS host, against rp.core.midi-filter on both of
 // its builds.
 //
-// - The twin: the policy drops exactly what the filter drops with BlipToaster's list (polyAftertouch,
+// - The twin: the policy drops exactly what the filter drops with the box's list (polyAftertouch,
 //   channelAftertouch, systemCommon, realtime) and passes every other message as it came, its frame, flags and bytes,
 //   in order, message for message: every first byte from 0x00 to 0xFF in the lengths a parser makes of it, a SysEx and
 //   a lone F7, a message led by a data byte and an empty one, frames tied and flags set, then seeded blocks of any of
 //   those, over queues of the box's capacity (rp.device.midi-in's, which feeds the policy on the box).
 // - Its output is sized as its input's queue (capacity.match), and it has no settings: its descriptor is its golden
-//   (golden/rp.bliptoaster.midi-policy.descriptor.json; RP_GRAPH_GOLDEN_UPDATE=1 records it), as rp.core's types'
+//   (golden/rp.n8.midi-policy.descriptor.json; RP_GRAPH_GOLDEN_UPDATE=1 records it), as rp.core's types'
 //   are theirs.
 // - Its pack's heap, at this width, holds the policy behind the box's input: a full queue every block, notes and SysEx,
 //   with the live heap after it said, against the pack's declaration.
@@ -43,9 +43,9 @@
 
 extern "C" const rp_package* rp_core_package(void);
 extern "C" const rp_package* rp_devtest_plan_package(void);
-extern "C" const rp_package* rp_bliptoaster_script_package(void);
-extern "C" const rp_package* rp_bliptoaster_script_package_device_mode(void);
-extern "C" const rp_mqjs_pack_source rp_script_bliptoaster;
+extern "C" const rp_package* rp_n8_script_package(void);
+extern "C" const rp_package* rp_n8_script_package_device_mode(void);
+extern "C" const rp_mqjs_pack_source rp_script_n8;
 
 namespace {
 
@@ -190,23 +190,23 @@ std::vector<std::vector<Message>> stream(std::uint32_t seeded) {
 
 }  // namespace
 
-TEST_CASE("rp.bliptoaster.midi-policy drops what rp.core.midi-filter drops with BlipToaster's list, message for "
+TEST_CASE("rp.n8.midi-policy drops what rp.core.midi-filter drops with the box's list, message for "
           "message",
-          "[device-mode][script-pack][bliptoaster]") {
+          "[device-mode][script-pack][n8-policy]") {
     struct Pair {
         const char*       name;
         const rp_package* policy;
         const rp_package* filter;
     };
-    const Pair pairs[] = {{"desktop", rp_bliptoaster_script_package(), rp_core_package()},
-                          {"device", rp_bliptoaster_script_package_device_mode(), rp_core_package_device_mode()}};
+    const Pair pairs[] = {{"desktop", rp_n8_script_package(), rp_core_package()},
+                          {"device", rp_n8_script_package_device_mode(), rp_core_package_device_mode()}};
     const auto blocks = stream(400);
     std::vector<std::vector<Message>> heard[2];
     for (std::size_t p = 0; p < 2; ++p) {
         INFO(pairs[p].name);
         REQUIRE(pairs[p].policy);
         Host host;
-        Node policy(typeOf(pairs[p].policy, "rp.bliptoaster.midi-policy"), &host.host, "{}");
+        Node policy(typeOf(pairs[p].policy, "rp.n8.midi-policy"), &host.host, "{}");
         Node filter(typeOf(pairs[p].filter, "rp.core.midi-filter"), &host.host, kDrop);
         std::size_t passed = 0, dropped = 0;
         for (std::size_t b = 0; b < blocks.size(); ++b) {
@@ -233,16 +233,16 @@ TEST_CASE("rp.bliptoaster.midi-policy drops what rp.core.midi-filter drops with 
     CHECK(heard[0] == heard[1]);
 }
 
-TEST_CASE("rp.bliptoaster.midi-policy's descriptor is its golden", "[device-mode][script-pack][bliptoaster]") {
-    const rp_package* pack = rp_bliptoaster_script_package();
+TEST_CASE("rp.n8.midi-policy's descriptor is its golden", "[device-mode][script-pack][n8-policy]") {
+    const rp_package* pack = rp_n8_script_package();
     REQUIRE(pack);
-    CHECK(std::string(pack->manifest_json) == R"({"id":"rp.bliptoaster.script","version":"1.0.0"})");
+    CHECK(std::string(pack->manifest_json) == R"({"id":"rp.n8.script","version":"1.0.0"})");
     REQUIRE(pack->node_type_count == 1);
     const rp_node_type* type = pack->node_types[0];
-    CHECK(std::string(type->id) == "rp.bliptoaster.midi-policy");
+    CHECK(std::string(type->id) == "rp.n8.midi-policy");
     const std::string json = type->descriptor(type);
     const std::string path =
-        std::string(RP_DEVICE_MODE_GOLDEN_DIR) + "/rp.bliptoaster.midi-policy.descriptor.json";
+        std::string(RP_DEVICE_MODE_GOLDEN_DIR) + "/rp.n8.midi-policy.descriptor.json";
     if (std::getenv("RP_GRAPH_GOLDEN_UPDATE")) std::ofstream(path) << json << "\n";
     CHECK(json + "\n" == readFile(path));
     // The same port layout as the filter's, which it stands in for on the box: events in, an output that matches it.
@@ -250,12 +250,12 @@ TEST_CASE("rp.bliptoaster.midi-policy's descriptor is its golden", "[device-mode
                     R"("capacity":{"match":"in"}}],"params":[])") != std::string::npos);
 }
 
-TEST_CASE("the bliptoaster pack's heap holds its policy behind the box's input, full every block",
-          "[device-mode][script-pack][bliptoaster]") {
-    for (const rp_package* pack : {rp_bliptoaster_script_package(), rp_bliptoaster_script_package_device_mode()}) {
-        INFO((pack == rp_bliptoaster_script_package() ? "desktop" : "device"));
+TEST_CASE("the n8 script pack's heap holds its policy behind the box's input, full every block",
+          "[device-mode][script-pack][n8-policy]") {
+    for (const rp_package* pack : {rp_n8_script_package(), rp_n8_script_package_device_mode()}) {
+        INFO((pack == rp_n8_script_package() ? "desktop" : "device"));
         Host host;
-        Node policy(typeOf(pack, "rp.bliptoaster.midi-policy"), &host.host, "{}");
+        Node policy(typeOf(pack, "rp.n8.midi-policy"), &host.host, "{}");
         rp_script_heap_use use{};
         for (std::uint32_t b = 0; b < 64; ++b) {
             std::vector<Message> block;
@@ -277,8 +277,8 @@ TEST_CASE("the bliptoaster pack's heap holds its policy behind the box's input, 
             static_cast<const rp_script_heap*>(policy.node->vt->get_interface(policy.node, RP_SCRIPT_HEAP_INTERFACE));
         REQUIRE(heap);
         REQUIRE(heap->use(policy.node, true, &use));
-        const std::uint32_t declared = rp_script_bliptoaster.heap_bytes;
-        INFO("bliptoaster's heap at 64 bits after 64 full blocks: " << use.fixed + use.heap << " live of "
+        const std::uint32_t declared = rp_script_n8.heap_bytes;
+        INFO("n8's heap at 64 bits after 64 full blocks: " << use.fixed + use.heap << " live of "
                                                                     << use.bytes << " (declared " << declared
                                                                     << ", the box's)");
         // The device's build gives the context the toolchain check's 3/2 of the box's figure (kDeviceHalves), and
@@ -290,17 +290,17 @@ TEST_CASE("the bliptoaster pack's heap holds its policy behind the box's input, 
 }
 
 TEST_CASE("a block's SysEx payloads die with it: the policy's heap holds no block's past its end",
-          "[device-mode][script-pack][bliptoaster]") {
+          "[device-mode][script-pack][n8-policy]") {
     // A payload longer than three bytes is a Uint8Array made for its block. A place kept it until a later block
     // refilled the place, so blocks that each put a SysEx at a place the blocks after them fill no further (k notes
     // and then a SysEx of the queue's other bytes, k from 63 down to 1) kept one at every place: the device build's
     // context, 3/2 of the box's 24576 bytes, ran out within a few blocks, at any heap the box could give it. Each
     // block's payloads are let go of as it ends, so what the context holds after every block, collected, is what it held after a block of
     // notes, on both builds; and every message comes out.
-    for (const rp_package* pack : {rp_bliptoaster_script_package(), rp_bliptoaster_script_package_device_mode()}) {
-        INFO((pack == rp_bliptoaster_script_package() ? "desktop" : "device"));
+    for (const rp_package* pack : {rp_n8_script_package(), rp_n8_script_package_device_mode()}) {
+        INFO((pack == rp_n8_script_package() ? "desktop" : "device"));
         Host host;
-        Node policy(typeOf(pack, "rp.bliptoaster.midi-policy"), &host.host, "{}");
+        Node policy(typeOf(pack, "rp.n8.midi-policy"), &host.host, "{}");
         const auto* heap =
             static_cast<const rp_script_heap*>(policy.node->vt->get_interface(policy.node, RP_SCRIPT_HEAP_INTERFACE));
         REQUIRE(heap);
@@ -337,14 +337,14 @@ TEST_CASE("a block's SysEx payloads die with it: the policy's heap holds no bloc
 }
 
 TEST_CASE("on the desktop, the policy behind a 256-place source runs through re-plans that hold two of it",
-          "[device-mode][script-pack][bliptoaster]") {
+          "[device-mode][script-pack][n8-policy]") {
     // Re-plans on a GraphHost, the policy behind rp.devtest.source's events (the planner's default 256 places): a new
     // id each time, so a new instance, made at its first block. This thread stands in for the audio thread (the host
     // owned by it), so a replaced plan is handed back at the block that adopts the next and kept until reclaim(),
     // after the round's blocks: the old instance and its pools stay in the pack's heap beside the new one's for those
     // blocks, as on a desktop host whose control thread reclaims later.
     NodeRegistry registry;
-    for (const rp_package* p : {rp_devtest_plan_package(), rp_bliptoaster_script_package()}) {
+    for (const rp_package* p : {rp_devtest_plan_package(), rp_n8_script_package()}) {
         std::string why;
         INFO(why);
         REQUIRE(registry.addPackage(p, &why));
@@ -357,7 +357,7 @@ TEST_CASE("on the desktop, the policy behind a 256-place source runs through re-
     for (int round = 0; round < 8; ++round) {
         const std::string id = "policy" + std::to_string(round);
         REQUIRE(graph.setGraph(R"({"nodes":[{"id":"src","type":"rp.devtest.source"},{"id":")" + id +
-                               R"(","type":"rp.bliptoaster.midi-policy"}],"wires":[{"from":"src.events","to":")" + id +
+                               R"(","type":"rp.n8.midi-policy"}],"wires":[{"from":"src.events","to":")" + id +
                                R"(.in"}]})")
                     .ok);
         for (int b = 0; b < 4; ++b) graph.processBlock(256, transport);
@@ -370,8 +370,8 @@ TEST_CASE("on the desktop, the policy behind a 256-place source runs through re-
     // The same two instances by hand, in one host's pack memory, behind full 256-place queues of notes and of SysEx:
     // more than a context sized for the box's 64 places would hold, at the desktop's factors.
     Host host;
-    Node first(typeOf(rp_bliptoaster_script_package(), "rp.bliptoaster.midi-policy"), &host.host, "{}", 256);
-    Node second(typeOf(rp_bliptoaster_script_package(), "rp.bliptoaster.midi-policy"), &host.host, "{}", 256);
+    Node first(typeOf(rp_n8_script_package(), "rp.n8.midi-policy"), &host.host, "{}", 256);
+    Node second(typeOf(rp_n8_script_package(), "rp.n8.midi-policy"), &host.host, "{}", 256);
     std::size_t most = 0;
     for (std::uint32_t b = 0; b < 16; ++b) {
         std::vector<Message> block;
@@ -396,6 +396,6 @@ TEST_CASE("on the desktop, the policy behind a 256-place source runs through re-
         most = std::max(most, use.fixed + use.heap);
     }
     INFO("the pack's heap held at most " << most << " bytes, of "
-                                          << rp::mqjs::desktopContextBytes(rp_script_bliptoaster));
-    CHECK(most > std::size_t{rp_script_bliptoaster.heap_bytes} * rp::mqjs::kWidthFactor * rp::mqjs::kDesktopHeapFactor);
+                                          << rp::mqjs::desktopContextBytes(rp_script_n8));
+    CHECK(most > std::size_t{rp_script_n8.heap_bytes} * rp::mqjs::kWidthFactor * rp::mqjs::kDesktopHeapFactor);
 }

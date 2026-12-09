@@ -162,22 +162,28 @@ const rp_package* imageScriptPackage(const rp_mqjs_pack_source& source,
     return p;
 }
 
+// What a script pack's registration runs at in the image: devtest's at the image's own heap, RP_DEVICE_CHECK_SCRIPT_HEAP_BYTES
+// (device-check/CMakeLists.txt), every other pack at its manifest's heap (n8's policy, the box's figure).
+std::uint32_t imageHeapBytes(const CheckedEntry& e) {
+    return std::string(e.entry.package) == "devtest" ? RP_DEVICE_CHECK_SCRIPT_HEAP_BYTES : e.script->heap_bytes;
+}
+
 std::vector<const rp_package*> devicePackages() {
     std::vector<const rp_package*> packages;
     for (const CheckedEntry& e : checkedEntries())
-        packages.push_back(e.script ? imageScriptPackage(*e.script) : e.entry.device());
+        packages.push_back(e.script ? imageScriptPackage(*e.script, imageHeapBytes(e)) : e.entry.device());
     return packages;
 }
 
-// The source of the image's script pack (its one), as its manifest built it.
+// The source of devtest's script pack, as its manifest built it: the pack the cases on the image's script pack run.
 const rp_mqjs_pack_source& imageScriptSource() {
     for (const CheckedEntry& e : checkedEntries())
-        if (e.script) return *e.script;
-    FAIL("the device check's cases name no script pack");
+        if (e.script && std::string(e.entry.package) == "devtest") return *e.script;
+    FAIL("the device check's cases name no devtest script pack");
     throw;
 }
 
-// The image's script pack, on the device-mode build, at the image's heap or `heapBytes`.
+// devtest's script pack, on the device-mode build, at the image's heap or `heapBytes`.
 const rp_package* imageScriptPack(std::uint32_t heapBytes = RP_DEVICE_CHECK_SCRIPT_HEAP_BYTES) {
     return imageScriptPackage(imageScriptSource(), heapBytes);
 }
@@ -768,11 +774,12 @@ PlanCase scriptPlanCase(const std::vector<std::uint8_t>& blob = kScriptPlanBlob)
     return c;
 }
 
-// `packages` with the image's script pack replaced by `pack`.
+// `packages` with devtest's script pack replaced by `pack`.
 std::vector<const rp_package*> withScriptPack(const rp_package* pack) {
     std::vector<const rp_package*> packages = devicePackages();
+    const std::string              name = imageScriptPack()->memory->name;
     for (const rp_package*& p : packages)
-        if (p->memory) p = pack;
+        if (p->memory && name == p->memory->name) p = pack;
     return packages;
 }
 

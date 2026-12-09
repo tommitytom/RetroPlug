@@ -6,7 +6,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "type": "module",
-  "description": "The Everdrive N8 Pro: the rp.n8.nes node type, the Edio protocol, the cart's link and the desktop's serial host around it, plus the NES host-MIDI half of the app - the nes-n8-midi role, the ROM provider that attaches it to every NES, and the rp.n8.midi-to-fifo node (span label 18) that runs it on the audio thread.",
+  "description": "The Everdrive N8 Pro: the rp.n8.nes node type, the Edio protocol, the cart's link and the desktop's serial host around it, plus the NES host-MIDI half of the app - the nes-n8-midi role, the ROM provider that attaches it to every NES, and the rp.n8.midi-to-fifo node (span label 18) that runs it on the audio thread, and the box's MIDI policy, rp.n8.midi-policy, a device script pack.",
   "exports": {
     ".": "./ts/index.ts",
     "./app": "./ts/app.ts",
@@ -34,6 +34,7 @@
     "app": "ts/app.ts",
     "ui": "ts/ui/index.ts",
     "consoles": "ts/consoles.ts",
+    "script": { "entry": "ts/midiPolicy.ts", "device": true, "heapBytes": 24576 },
     "protocol": {
       "module": "ts/protocol.ts",
       "nodes": [{ "type": "rp.n8.midi-to-fifo", "label": 18, "midiIn": "midiIn", "writes": ["midi"] }],

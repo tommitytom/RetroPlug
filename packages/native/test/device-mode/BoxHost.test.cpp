@@ -10,7 +10,7 @@
 //   the box's own F0 7D 50 commands taken by its hook; it takes no more than a block holds, and loses nothing to that:
 //   a byte it refuses waits for the next pass.
 // - What is staged reaches rp.device.midi-in at the frame its arrival falls on within the block, and the plan's MIDI
-//   policy (rp.bliptoaster.midi-policy, a script node on the device's MicroQuickJS host) keeps what the bridge always
+//   policy (rp.n8.midi-policy, a script node on the device's MicroQuickJS host) keeps what the bridge always
 //   forwarded.
 // - The cart link: its ring, its refusals (no game running, full), its batching into writes of up to 192 bytes, the
 //   note-offs it is handed, the expansion volume at every connect and on a change, and the books that tell the
@@ -64,11 +64,11 @@
 #include "transport/N8MenuGuard.hpp"
 #include "transport/N8ReliableLink.hpp"
 
-// The bliptoaster script pack's registration, the desktop's and the device's (retroplug_device_mode_objects), and its
+// The n8 script pack's registration, the desktop's and the device's (retroplug_device_mode_objects), and its
 // source (its heap).
-extern "C" const rp_package* rp_bliptoaster_script_package(void);
-extern "C" const rp_package* rp_bliptoaster_script_package_device_mode(void);
-extern "C" const rp_mqjs_pack_source rp_script_bliptoaster;
+extern "C" const rp_package* rp_n8_script_package(void);
+extern "C" const rp_package* rp_n8_script_package_device_mode(void);
+extern "C" const rp_mqjs_pack_source rp_script_n8;
 // The scripttest fixture pack's (packages/native/test/device-mode/script-packs/scripttest), for a script node's fault.
 extern "C" const rp_package* rp_scripttest_script_package(void);
 extern "C" const rp_package* rp_scripttest_script_package_device_mode(void);
@@ -81,12 +81,12 @@ using Bytes = std::vector<std::uint8_t>;
 constexpr std::uint32_t kRate = RP_BOX_SAMPLE_RATE;
 constexpr std::uint32_t kMaxFrames = RP_BOX_MAX_FRAMES;
 constexpr std::size_t   kArenaBytes = RP_BOX_ARENA_BYTES;
-// The box's arena as this host's builds need it for the box's plan: the box's figure, grown by what the bliptoaster
+// The box's arena as this host's builds need it for the box's plan: the box's figure, grown by what the n8 script
 // pack's memory takes here over what it takes on the box (a 64-bit device build gives its context 3/2 of the heap,
 // script/MqjsHost.hpp's kDeviceHalves, and its copy of the runtime's bytecode is the 64-bit one). Every other part of
 // the plan is no smaller here than on the box, so a plan the export holds to the box's arena loads in this.
 const std::size_t kHostArenaBytes =
-    kArenaBytes + rp::mqjs::packageBytes(rp_script_bliptoaster) - rp::mqjs::boxPackageBytes(rp_script_bliptoaster);
+    kArenaBytes + rp::mqjs::packageBytes(rp_script_n8) - rp::mqjs::boxPackageBytes(rp_script_n8);
 
 // ---- the block driver's clock --------------------------------------------------------------------------------------
 
@@ -113,11 +113,11 @@ std::string hexOf(const Bytes& bytes) {
     return out;
 }
 
-// What the box registers (its product: core, device-io, n8 and the bliptoaster script pack), as the device builds them.
+// What the box registers (its product: core, device-io, n8 and its script pack), as the device builds them.
 const std::vector<const rp_package*>& boxTypes() {
     static const std::vector<const rp_package*> types{rp_core_package_device_mode(), rp_device_io_package_device_mode(),
                                                       rp_n8_package_device_mode(),
-                                                      rp_bliptoaster_script_package_device_mode()};
+                                                      rp_n8_script_package_device_mode()};
     return types;
 }
 
@@ -125,7 +125,7 @@ const std::vector<const rp_package*>& boxTypes() {
 ExportResult boxExport() {
     NodeRegistry registry;
     for (const rp_package* p :
-         {rp_core_package(), rp_device_io_package(), rp_n8_package(), rp_bliptoaster_script_package()}) {
+         {rp_core_package(), rp_device_io_package(), rp_n8_package(), rp_n8_script_package()}) {
         std::string why;
         REQUIRE(registry.addPackage(p, &why));
     }
@@ -547,9 +547,9 @@ TEST_CASE("staged MIDI reaches the box's plan at the frame its arrival falls on,
     CHECK(gLines[0].starts_with("[host] plan loaded: 3 nodes, "));
     CHECK(gLines[0].ends_with(" of " + std::to_string(kHostArenaBytes) + " arena bytes, 48000 Hz, 256 frames a block"));
     CHECK(gLines[1].starts_with("[host]   node in (rp.device.midi-in), "));
-    CHECK(gLines[2].starts_with("[host]   node policy (rp.bliptoaster.midi-policy), "));
+    CHECK(gLines[2].starts_with("[host]   node policy (rp.n8.midi-policy), "));
     CHECK(gLines[3].starts_with("[host]   node nes (rp.n8.nes), "));
-    CHECK(gLines[4].starts_with("[host]   pack bliptoaster, "));
+    CHECK(gLines[4].starts_with("[host]   pack n8, "));
 
     // A note-on, channel pressure, a clock and poly aftertouch (which the plan drops), a control change, the box's own
     // command (which the staging's hook takes) and a note-off.
@@ -561,8 +561,8 @@ TEST_CASE("staged MIDI reaches the box's plan at the frame its arrival falls on,
     REQUIRE(box.pass(1'000));
     // The first block made the policy node's port pools: the pack's heap, said once.
     REQUIRE(gLines.size() == 6);
-    CHECK(gLines[5].starts_with("[host]   pack bliptoaster: heap "));
-    CHECK(gLines[5].find(" of " + std::to_string(rp_script_bliptoaster.heap_bytes * rp::mqjs::kDeviceHalves / 2) +
+    CHECK(gLines[5].starts_with("[host]   pack n8: heap "));
+    CHECK(gLines[5].find(" of " + std::to_string(rp_script_n8.heap_bytes * rp::mqjs::kDeviceHalves / 2) +
                          " bytes in use after the first block") != std::string::npos);
     // 20 bytes at 320 us: the note-on's last byte at 960 us (frame 46), the control change's at 3,840 (184), the
     // note-off's at 6,400 (307). 7,400 us have passed, 355 frames: a block of 256, whose last frame the note-off is at.
@@ -988,13 +988,13 @@ TEST_CASE("the box's plan.json exports to its golden's bytes, as the tool writes
     const ExportResult r = boxExport();
     CHECK(r.size.bytes <= kArenaBytes);
     CHECK(r.size.packages == 1);
-    CHECK(r.size.packageBytes == rp::mqjs::boxPackageBytes(rp_script_bliptoaster));
+    CHECK(r.size.packageBytes == rp::mqjs::boxPackageBytes(rp_script_n8));
     PlanSize      here;
     PlanLoadError err{};
     REQUIRE(sizePlan(blob, boxTypes(), 0, &here, &err));
     CHECK(box.plan.plan()->bytes == here.bytes);
     CHECK(here.bytes - here.packageBytes == r.size.bytes - r.size.packageBytes);
-    CHECK(here.packageBytes == rp::mqjs::packageBytes(rp_script_bliptoaster));
+    CHECK(here.packageBytes == rp::mqjs::packageBytes(rp_script_n8));
     CHECK(box.plan.plan()->nodes.size() == 3);
     unloadPlan(box.plan.plan());
 }

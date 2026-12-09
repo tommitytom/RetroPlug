@@ -21,7 +21,7 @@ PIO-USB - they don't contend.
 | 2.5 | **done (HW-verified 2026-10-30)** | BlipToaster parity with the PC bridge: **SysEx** forwarded verbatim, the **expansion master volume** set when the cart needs it, aftertouch still filtered (BlipToaster ignores it). See "BlipToaster parity" below - Test G through the Pico matches the console numbers BlipToaster documented from the PC. |
 | 2.6 | **done (HW-verified 2026-10-30)** | the standalone box (`box.cpp`): status LED, watchdog + recovery reboots with backoff, several ROMs staged in flash and picked over MIDI (`F0 7D 50 01 <n> F7`), the choice saved on the SD. `faults.sh`: random NES power cuts, 8/8 rounds recovered and played. See "The standalone box". |
 | 2.7 | **done, HW-verified 2026-11-05 (E3)** | the box as a graph host: `../host/` plus `plan.json` (MIDI in -> `rp.core.midi-filter` -> `rp.n8.nes`) exported at build time and loaded into a 128 KiB arena; the forwarding, the volume check and the aftertouch drop that 2.4 and 2.5 describe are now that plan and the box cart link |
-| 2.8 | **done, HW-verified 2026-11-07 (E4, final images)** | the cart's MIDI policy as a TypeScript node: `plan.json` is MIDI in -> `rp.bliptoaster.midi-policy` (a `packages/bliptoaster` pack on MicroQuickJS) -> `rp.n8.nes`, in a 64 KiB arena; the `rp.core.midi-filter` it replaced stays in `rp.core` |
+| 2.8 | **done, HW-verified 2026-11-07 (E4, final images)** | the cart's MIDI policy as a TypeScript node: `plan.json` is MIDI in -> `rp.n8.midi-policy` (a `packages/n8` script pack on MicroQuickJS; `rp.bliptoaster.midi-policy` in `packages/bliptoaster` when this was verified) -> `rp.n8.nes`, in a 64 KiB arena; the `rp.core.midi-filter` it replaced stays in `rp.core` |
 
 ## Dependencies (not in the repo yet - see "one-time setup")
 
@@ -200,9 +200,9 @@ change capture settings.
   nothing. On this rig the N8 OS itself set 129-130 at every hand-over, so the register now reads 128 after a connect.
 - **Aftertouch stays filtered, in the plan.** BlipToaster's parser reads poly-aftertouch and channel pressure
   and ignores both, and the older n8-midi.nes hung on the flood a Launchpad sends, so forwarding
-  them would only cost FIFO bandwidth. The firmware filters nothing: `plan.json`'s `rp.bliptoaster.midi-policy` drops
+  them would only cost FIFO bandwidth. The firmware filters nothing: `plan.json`'s `rp.n8.midi-policy` drops
   `polyAftertouch`, `channelAftertouch`, `systemCommon` and `realtime` (clock, sensing, transport), the cart's policy.
-  It is a TypeScript node (`packages/bliptoaster/ts/index.ts`, on MicroQuickJS); changing the policy is editing that
+  It is a TypeScript node (`packages/n8/ts/midiPolicy.ts`, on MicroQuickJS); changing the policy is editing that
   file and rebuilding, and `rp.core.midi-filter` (the C++ node it replaced, with the same behaviour, held to it by a
   twin test) stays in `rp.core` for every other use.
 
@@ -432,20 +432,20 @@ fixed 512-message ring (it drops and counts while no game runs, drains in FIFO w
 BlipToaster's reliable link once a connect's sync is acknowledged, and runs the menu guard: both `n8-wire`'s, the
 desktop's own, held in the ring's `.bss` storage),
 `BoxStats.hpp` the `filtered` arithmetic, `CartVolume.{hpp,cpp}` the volume write, `plan.json` the bridge as a plan
-(`rp.device.midi-in` -> `rp.bliptoaster.midi-policy` -> `rp.n8.nes`) and `plan.cmake` its export options (48 kHz, 256
-frames, the 65536-byte arena, the packages `core device-io n8 bliptoaster`), `box.cpp` the
+(`rp.device.midi-in` -> `rp.n8.midi-policy` -> `rp.n8.nes`) and `plan.cmake` its export options (48 kHz, 256
+frames, the 65536-byte arena, the packages `core device-io n8`), `box.cpp` the
 standalone box, `UsbCdcTransport.{hpp,cpp}` the `rp::n8::Transport` over TinyUSB's CDC host (its waits pump `tuh_task`
 and `box_feed`, `linkUp()` follows the mount), `SofTimer.{hpp,cpp}` the 1 ms start-of-frame timer, `pio_usb_root.c` a
 one-function C shim (`pio_usb_ll.h` does not compile as C++), and `../midi-in/midi.c` stays C. One `Edio` and one
-transport live in static storage, and so does the plan's arena (64 KiB of `.bss`, the `bliptoaster` pack's context and
+transport live in static storage, and so does the plan's arena (64 KiB of `.bss`, the `n8` script pack's context and
 bytecode copy inside it).
 
 **The plan.** The build runs the desktop's `retroplug-export-plan` over `plan.json` (`--arena 65536 --sample-rate 48000
---max-frames 256 --packages core,device-io,n8,bliptoaster --header kBuiltInPlan`) and embeds the blob as
+--max-frames 256 --packages core,device-io,n8 --header kBuiltInPlan`) and embeds the blob as
 `generated/n8_host_plan.hpp`; a plan that cannot fit, or names a type the image lacks, fails the build. At boot the
 loader lays it out in the arena (`[host] plan loaded: 3 nodes, <N> of 65536 arena bytes, 48000 Hz, 256 frames a
-block`, a line per node, `[host]   pack bliptoaster, <bytes> bytes` for the script pack's memory, and after the first
-block `[host]   pack bliptoaster: heap <X> of 24576 bytes in use after the first block; the load took <us> us and the
+block`, a line per node, `[host]   pack n8, <bytes> bytes` for the script pack's memory, and after the first
+block `[host]   pack n8: heap <X> of 24576 bytes in use after the first block; the load took <us> us and the
 first block <us> us`, X near 11,600 and the times near 9.6 ms and 1.0 ms on the rig; a script node that faults prints
 `[host] node <id> (<type>) faulted: ...` and its words on a `[host]` line below, and the LED shows the error from then
 on, since the executor silences the node for the plan's life and nothing is forwarded past it until a power cycle;
@@ -455,9 +455,9 @@ built-in plan was refused: ...` and `no plan runs, and nothing is forwarded`, wi
 --target retroplug-export-plan-current -j$(nproc)`; `pnpm device:box` builds it, `loop.sh` checks it is current, and
 `RP_EXPORT_PLAN_TOOL` points the configure at another one).
 `CMakeLists.txt` declares `retroplug_product(n8-host DEVICE PACKAGES ${N8_HOST_PACKAGES} TARGETS n8_host)`
-(`plan.cmake`: `core device-io n8 bliptoaster`): the packages' portable sources are compiled with `RP_DEVICE`,
+(`plan.cmake`: `core device-io n8`): the packages' portable sources are compiled with `RP_DEVICE`,
 `-fno-exceptions` and `-fno-rtti`, against `node-sdk` and reflect-cpp's headers, so a configure needs a reflect-cpp
-checkout. The `bliptoaster` pack is TypeScript: the desktop build the exporter came from (`RP_DESKTOP_BUILD_DIR`,
+checkout. The `n8` script pack is TypeScript: the desktop build the exporter came from (`RP_DESKTOP_BUILD_DIR`,
 derived from `RP_EXPORT_PLAN_TOOL`) compiles it with `build-device-pack.mjs`, and the image embeds its 32-bit bytecode
 in flash (`.flashdata`, not copied to RAM) beside MicroQuickJS (the engine, compiled at -Os and wrapped by
 `rp_mqjs_engine.c`, about 99 KB in RAM) and the script host, with the stack guards on (`PICO_USE_STACK_GUARDS=1`) and

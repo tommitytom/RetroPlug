@@ -60,8 +60,8 @@ get_filename_component(RP_DESKTOP_BUILD_DIR "${RP_DESKTOP_BUILD_DIR}" DIRECTORY)
 
 # --- the packages, as a device builds them (docs/modular-graph-phase-e2-design.md section 8, the E3 design's section
 # 5, the E4 design's sections 3 and 5): the N8 pack (packages/n8: its one Edio, the menu commands and operations,
-# rp.n8.nes) and the packages the built-in plan names beside it (device-io, for rp.device.midi-in, and bliptoaster,
-# the cart's MIDI policy as a script pack, rp.bliptoaster.midi-policy; core is the box's too, for rp.core's types),
+# rp.n8.nes and, as a script pack, the cart's MIDI policy, rp.n8.midi-policy) and the packages the built-in plan names
+# beside it (device-io, for rp.device.midi-in; core is the box's too, for rp.core's types),
 # compiled as rp-device-check compiles its packages (cmake/packages.cmake's device mode: RP_DEVICE, no exceptions, no
 # RTTI, the SDK's code-generation flags), with reflect-cpp's headers at the desktop's pin for graph/node.hpp. node-sdk
 # is what every package builds on; graph-runtime carries the executor, the plan loader, the product registration's
@@ -84,7 +84,6 @@ retroplug_package(core)
 retroplug_package(device-io)
 retroplug_package(n8-wire)   # before n8, which links it: a header-only package, with no device entry of its own
 retroplug_package(n8)
-retroplug_package(bliptoaster)
 # The box registers one script pack of one node type, so the host's static tables hold that many
 # (script/MqjsHost.cpp's RP_MQJS_MAX_PACKS and RP_MQJS_MAX_TYPES, 4 and 16 on a device by default). A pack past them
 # would register as nothing, and the plan be refused at boot as naming a type no package has: so the configure counts
@@ -232,7 +231,7 @@ pico_set_binary_type(n8_host copy_to_ram)
 # definitions run once, MicroQuickJS's JS_Run and the host's setupPackage on top of the load's), and in a block the
 # script node's process with the calls into JavaScript it nests on the C stack, which the host holds to
 # RP_MQJS_MAX_REENTRIES (script/rp_mqjs.h: 2360 bytes at its deepest, measured on the RP2350 with a malformed JSON text
-# parsed at the last level, and 2176 for a pack's load; bliptoaster's policy nests none). At run time the stack guard
+# parsed at the last level, and 2176 for a pack's load; n8's policy nests none). At run time the stack guard
 # holds the limit (PICO_USE_STACK_GUARDS): the SDK sets core 0's MSPLIM to the stack's bottom, so a push past it is a
 # HardFault (STKOF in CFSR), which halts at isr_hardfault's breakpoint under a debugger and otherwise locks the core
 # until the watchdog, armed by box_start before the plan loads, restarts the box as a hang (box.cpp), rather than
@@ -246,7 +245,7 @@ target_compile_definitions(n8_host PRIVATE PICO_STACK_SIZE=0x1000 PICO_CORE1_STA
 # holds, so the reservation would be RAM no one can use. The plan's memory is its arena, a static below.
 target_compile_definitions(n8_host PRIVATE PICO_HEAP_SIZE=0)
 # The box's product: the device entries of the packages its plan names (rp.core, rp.device and rp.n8) and the
-# bliptoaster script pack's registration (rp.bliptoaster.midi-policy, on the device's MicroQuickJS host), registered as
+# n8 script pack's registration (rp.n8.midi-policy, on the device's MicroQuickJS host), registered as
 # a device registers them, which is what the loader holds the plan's types to at boot, and the N8 pack's portable
 # library (the Edio, its menu commands and operations) linked in; the generic box host; the plan's header and its
 # arena.

@@ -1476,7 +1476,7 @@ what each case holds; four carry most of the engine's work, and each has a line 
   E3's 8, E4's 7): `rp.core` and `rp.dsp`, and in the `[device-check]` cases `rp.n8.nes`, `rp.launchpad.surface-in` /
   `-out`, `rp.device.midi-in` and `rp.devtest`, compiled with `RP_DEVICE`, `-fno-exceptions` and `-fno-rtti` into an
   object library that also builds the box's link in device mode (`BoxCartLink`). `[script-pack]` has 51 cases (its
-  fixture packs in `test/device-mode/script-packs`), `[bliptoaster]` holds the policy's heap over 64 full blocks,
+  fixture packs in `test/device-mode/script-packs`), `[n8-policy]` holds the policy's heap over 64 full blocks,
   `[plan]` the loader (an exported document loaded into an arena runs bit for bit as GraphHost does), `[mutation]` every
   bit of three of the four plan blob goldens that pin the format (`plan-blob.hex`, `box-plan.hex`,
   `device-check-plan.hex`; the fourth, `device-check-script-plan.hex`, is the device check's script plan), all recorded
@@ -1667,11 +1667,11 @@ pack's bytecode for its policy case (which registers it at 20480, the box's 2457
 (derived from `RP_EXPORT_PLAN_TOOL`) names the desktop build whose generated pack sources it embeds.
 
 `pnpm device:box` ([tools/build-box.sh](../tools/build-box.sh)) builds the Pico box's firmware under the same trap.
-The firmware is `retroplug_product(n8-host DEVICE PACKAGES core device-io n8 bliptoaster TARGETS n8_host)`: C++ on the
+The firmware is `retroplug_product(n8-host DEVICE PACKAGES core device-io n8 TARGETS n8_host)`: C++ on the
 N8 pack and, since E3, a graph host (`pico/host/`): `plan.json` is exported by `retroplug-export-plan` (built first by
 the script, found through `RP_EXPORT_PLAN_TOOL`; `--arena 65536 --sample-rate 48000 --max-frames 256 --header
-kBuiltInPlan --packages core,device-io,n8,bliptoaster`), embedded as a generated header and loaded at boot into a 64
-KiB static arena, with the `bliptoaster` pack's context (MicroQuickJS, wrapped by `rp_mqjs_engine.c` and compiled at
+kBuiltInPlan --packages core,device-io,n8`), embedded as a generated header and loaded at boot into a 64
+KiB static arena, with the `n8` script pack's context (MicroQuickJS, wrapped by `rp_mqjs_engine.c` and compiled at
 -Os) set up inside it from 32-bit bytecode that stays in flash until the pack's setup copies it. The packages are
 compiled with `RP_DEVICE`, `-fno-exceptions` and `-fno-rtti`, linking no allocator (`PICO_HEAP_SIZE=0`, so no `.heap`
 reservation), and every compile of the image, the SDK's and TinyUSB's included, takes `-Werror=stack-usage=1024`.
@@ -1685,7 +1685,7 @@ data / bss are 199536 / 46120 / 120600 and 199920 / 32084 / 114368, the image ru
 and 338824 bytes of the 512 KiB; E3's were 101200 / 23832 / 188020 and 101576 / 9836 / 181788, 312484 and 292636,
 before MicroQuickJS, the pack and the halved arena; E2's were 48796 / 15324 / 32360 and 48756 / 1560 / 26128). The
 boot prints `[host] plan loaded: 3 nodes, <N> of 65536 arena bytes, 48000 Hz, 256 frames a block`, a line per node, a
-`[host]   pack bliptoaster, <bytes> bytes` line and, after the first block, the pack's heap in use against its
+`[host]   pack n8, <bytes> bytes` line and, after the first block, the pack's heap in use against its
 declaration with the load's and the first block's times, the proof that the plan and the script pack loaded. CI
 installs TinyUSB and clones Pico-PIO-USB at 5a37a66 for it. The hardware gate (`loop.sh`, `stress.sh`, `faults.sh`) is
 run by hand on the rig with BlipToaster; it is not CI.

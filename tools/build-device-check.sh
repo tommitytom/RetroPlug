@@ -126,6 +126,7 @@ function hex(s,    i, n) {
     else if (file ~ /libretroplug-device-io-nodes/) owner = "device-io: the rp.device nodes"
     else if (file ~ /libretroplug-devtest-nodes/) owner = "devtest: the rp.devtest nodes"
     else if (file ~ /libretroplug-devtest-script/) owner = "devtest: the script pack"
+    else if (file ~ /libretroplug-n8-script/) owner = "n8: the script pack"
     else if (file ~ /libretroplug-bliptoaster-script/) owner = "bliptoaster: the script pack"
     else if (file ~ /libretroplug-mqjs-engine/) owner = "graph-runtime: MicroQuickJS"
     else if (file ~ /libretroplug-mqjs-host/) owner = "graph-runtime: the script host"
@@ -141,7 +142,7 @@ END {
     n = split("core: the rp.core nodes|dsp: the rp.dsp nodes|dsp: the kernels|n8: the rp.n8 nodes, the protocol|" \
               "launchpad: the surface nodes|" \
               "device-io: the rp.device nodes|devtest: the rp.devtest nodes|devtest: the script pack|" \
-              "bliptoaster: the script pack|" \
+              "n8: the script pack|bliptoaster: the script pack|" \
               "graph-runtime: executor, loader|graph-runtime: MicroQuickJS|graph-runtime: the script host|" \
               "the check (its cases and arena)|the Pico SDK runtime|toolchain (libc, libm, libgcc)", order, "|")
     printf "  %-34s %9s %9s %9s\n", "", "flash", "data", "bss"

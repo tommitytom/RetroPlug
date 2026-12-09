@@ -1,0 +1,1 @@
+{"id":"rp.n8.midi-policy","version":"1.0.0","name":"N8 MIDI policy","category":"n8","requires":{"heap":false,"threads":false},"ports":[{"id":"in","dir":"in","kind":"events"},{"id":"out","dir":"out","kind":"events","capacity":{"match":"in"}}],"params":[],"settings":{"type":"object"}}

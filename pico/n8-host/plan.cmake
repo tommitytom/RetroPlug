@@ -4,8 +4,8 @@
 # golden pins the blob these give, so a change to the format, a node's settings or one of these is a reviewed diff.
 #
 # plan.json is the bridge, MIDI in to the cart: rp.device.midi-in (the MIDI the box parses and stages, every message
-# as it came), rp.bliptoaster.midi-policy, the cart's MIDI policy as a TypeScript node (packages/bliptoaster, a device
-# script pack, docs/modular-graph-phase-e4-design.md section 6), dropping what BlipToaster's FIFO is not fed (poly
+# as it came), rp.n8.midi-policy, the cart's MIDI policy as a TypeScript node (packages/n8, a device script pack,
+# docs/modular-graph-phase-e4-design.md section 6), dropping what the cart's FIFO is not fed (poly
 # aftertouch and channel pressure, high-rate streams a Launchpad floods and no ROM here reads, and system common and
 # real time, which the bridge never forwarded), and rp.n8.nes, the cart. A graph document takes no comment, so the why
 # is here.
@@ -21,4 +21,4 @@ set(N8_HOST_PLAN "${CMAKE_CURRENT_LIST_DIR}/plan.json")
 set(N8_HOST_PLAN_SAMPLE_RATE 48000)
 set(N8_HOST_PLAN_MAX_FRAMES 256)
 set(N8_HOST_ARENA_BYTES 65536)
-set(N8_HOST_PACKAGES core device-io n8 bliptoaster)
+set(N8_HOST_PACKAGES core device-io n8)

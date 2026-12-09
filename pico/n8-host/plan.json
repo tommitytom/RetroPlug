@@ -1,7 +1,7 @@
 {
   "nodes": [
     {"id": "in", "type": "rp.device.midi-in"},
-    {"id": "policy", "type": "rp.bliptoaster.midi-policy"},
+    {"id": "policy", "type": "rp.n8.midi-policy"},
     {"id": "nes", "type": "rp.n8.nes"}
   ],
   "wires": [

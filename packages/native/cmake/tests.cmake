@@ -906,9 +906,9 @@ retroplug_device_mode_objects(retroplug-device-mode-objects
     SCRIPTS  retroplug-scripttest-script retroplug-hog-script retroplug-slowload-script
     OWNERS   _rp_device_owners)
 # The device-mode host's fixed tables (script/MqjsHost.cpp) hold a box's few packs; this binary registers every
-# package's and the tests' own (devtest, bliptoaster, scripttest, hog, slowload), and the device check's cases register
-# the devtest pack again at each heap they run it at (DeviceCheck.test.cpp).
-target_compile_definitions(retroplug-device-mode-objects PRIVATE RP_MQJS_MAX_PACKS=16)
+# package's and the tests' own (devtest, n8, bliptoaster, scripttest, hog, slowload), and the device check's cases
+# register the devtest pack again at each heap they run it at (DeviceCheck.test.cpp) and n8's at the box's heap.
+target_compile_definitions(retroplug-device-mode-objects PRIVATE RP_MQJS_MAX_PACKS=20)
 
 # The box's Edio link (pico/n8-host/UsbCdcTransport.cpp) over a fake TinyUSB host: its own objects, so the fake
 # tusb.h and pico/time.h (test/device-mode/fake-tinyusb) are on no other source's include path.
@@ -1070,7 +1070,7 @@ retroplug_add_test_binary(
              test/device-mode/BoxHost.test.cpp
              test/device-mode/UsbCdcTransport.test.cpp
              test/device-mode/ScriptPack.test.cpp
-             test/device-mode/BlipToaster.test.cpp
+             test/device-mode/N8MidiPolicy.test.cpp
              test/device-mode/FakeTinyUsb.cpp
              ${RP_BOX_HOST_PORTABLE_SOURCES}          # the box host, desktop-built
              ${_rp_box_dir}/BoxCartLink.cpp           # the N8 box's cart link, desktop-built
