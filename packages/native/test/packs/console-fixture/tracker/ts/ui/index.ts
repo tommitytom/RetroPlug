@@ -82,7 +82,9 @@ const overrides = (sys: SystemInfo): TrackfixOverride[] =>
 const assetSpec: AssetMenuSpec = {
   id: "trackfix",
   catalog: trackfixAssetCatalog,
-  // The override's linked file when it has one, else a patch file named for the slot's label.
+  // The override's linked file when it has one, else a patch file named for the slot's label; a link whose file is gone
+  // falls back to the base ROM's patch in that slot (the asset the cart boots with once the dead override goes), as the
+  // carts' Export falls back to the ROM's own bank.
   exportAsset: (host, sys, type, slot, label) => {
     const opts: FileBrowserOpts = {
       title: `Export ${type.kind} ${slot}`,
@@ -93,7 +95,9 @@ const assetSpec: AssetMenuSpec = {
     browseThen(host, opts, (path) => {
       const ov = overrides(sys).find((o) => o.type === type.kind && o.slot === slot);
       const linked = ov?.path ? host.files.readFile(ov.path) : null;
-      host.files.writeFileAtomic(path, linked ?? encodePatch(label));
+      const rom = ov?.path && !linked ? host.files.readFile(sys.romPath) : null;
+      const base = rom ? trackfixAssetCatalog.baseSlots(rom, type.kind).find((s) => s.slot === slot)?.name : undefined;
+      host.files.writeFileAtomic(path, linked ?? encodePatch(base ?? label));
     });
   },
   // Validated, recorded by PATH in the role's override list, and the system reloaded; the base ROM is never written.

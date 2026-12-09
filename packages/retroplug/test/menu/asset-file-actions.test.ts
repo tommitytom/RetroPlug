@@ -131,7 +131,7 @@ test("Export of an override whose linked file is GONE falls back to the base ROM
   const out = h.be.readFile("/out/stale.tfpatch");
   expect(out != null, "a patch is written rather than nothing").toBeTruthy();
   expect(decodePatch(out!) != null, "and it is a whole, valid .tfpatch").toBe(true);
-  expect(out!.length, "built from the row's label, not read from the dead link").toBe(8);
+  expect(decodePatch(out!)!.name, "the base ROM's patch, not the dead link's").toBe("SQR");
 });
 
 // ---- Replace --------------------------------------------------------------------------------------
