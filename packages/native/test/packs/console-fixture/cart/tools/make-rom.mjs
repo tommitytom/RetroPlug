@@ -17,6 +17,10 @@ if (!/^[\x20-\x7e]{8}$/.test(title)) {
   console.error(`make-rom: the title must be exactly 8 ASCII characters, got ${JSON.stringify(title)}`);
   process.exit(2);
 }
-const rom = Buffer.concat([Buffer.from("RPFX"), Buffer.from([0x1a, 1, battery ? 1 : 0, 0]), Buffer.from(title, "ascii")]);
+const rom = Buffer.concat([
+  Buffer.from("RPFX"),
+  Buffer.from([0x1a, 1, battery ? 1 : 0, 0]),
+  Buffer.from(title, "ascii"),
+]);
 mkdirSync(dirname(resolve(out)), { recursive: true });
 writeFileSync(out, rom);
