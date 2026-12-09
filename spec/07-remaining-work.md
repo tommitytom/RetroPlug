@@ -20,8 +20,11 @@ than work.
 - [ ] [Gamepad axis tokens as action bindings](#gamepad-axis-tokens-as-action-bindings)
 - [ ] [Downloadable packs](#downloadable-packs)
 - [ ] [Part 6: cart code moves out](#part-6-cart-code-moves-out)
+- [ ] [The cart side of the N8 path outside RetroPlug](#the-cart-side-of-the-n8-path-outside-retroplug)
+- [ ] [No test plans every golden NES document on Mesen](#no-test-plans-every-golden-nes-document-on-mesen)
+- [ ] [The Windows Reaper wrappers and the cart packs](#the-windows-reaper-wrappers-and-the-cart-packs)
+- [ ] [A UI test that depends on case order](#a-ui-test-that-depends-on-case-order)
 - [ ] [Native built-in node types hold no prefix](#native-built-in-node-types-hold-no-prefix)
-- [ ] [The live index proof waits on Mesen 0.2.0](#the-live-index-proof-waits-on-mesen-020)
 - [ ] [The authoring loop, and unloading a script pack](#the-authoring-loop-and-unloading-a-script-pack)
 - [ ] [A pack declaring a kind of its own](#a-pack-declaring-a-kind-of-its-own)
 - [ ] [lsdj-launchpad's app half as a pack](#lsdj-launchpads-app-half-as-a-pack)
@@ -201,22 +204,40 @@ plan; the accepted limits are in the owning spec docs
 
 Cart code moves to repos of its own, BlipToaster first, then risa and smsggdj, as Mesen did in part 2
 ([the road](../docs/downloadable-packs-loading-design.md#the-road-and-where-this-part-sits)). The Mesen goldens leave
-with their roles. 6a-1, 6a-2 and 6a-3a (the fixture tracker
-cart `trackfix`, and no shell test on a cart) are built; 6a-3b (the carts out of every product, Mesen 0.2.0) is next.
-([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
+with their roles. 6a is built (the fixture tracker cart `trackfix`, no shell test on a cart, the carts out of every
+product as in-tree packs, Mesen 0.2.0 at API level 5); 6b (BlipToaster's repo) is next, then risa and smsggdj, and a
+dev standalone has no cart until 6d. ([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
+
+### The cart side of the N8 path outside RetroPlug
+
+Mesen's `n8-fifo-routed` holds a routed NES's N8 FIFO against what the emulation accepted, but nothing in the SDK
+records what `rp.n8.nes` pushed to its `CartLink`: the recording link is the C++ test's `RecordingCart`. The CLI needs
+an env-selected fake provider and an accessor for the bytes `rp.n8.nes` pushed, so the Mesen repo can hold the cart
+node's pushes against the FIFO it already holds. ([6a-3b's plan](../docs/downloadable-packs-part6a3b-plan.md).)
+
+### No test plans every golden NES document on Mesen
+
+Part 6 deleted the part 6 goldens binary, which planned each golden NES document on Mesen in one place. The Mesen
+sessions that remain plan a subset, so a document whose plan breaks on Mesen alone is not seen unless one of them
+carries it. A test that plans the whole set on Mesen is missing. ([6a-3b's
+plan](../docs/downloadable-packs-part6a3b-plan.md).)
+
+### The Windows Reaper wrappers and the cart packs
+
+`run-reaper-render.ps1`, `run-reaper-author.ps1` and `run-reaper-suite.ps1` do not carry `RP_CART_PACKS`, so a cart's
+Reaper leg on Windows loads no cart pack; `run-reaper-params.ps1` takes it but was never syntax-checked, as the dev box
+has no pwsh. ([6a-3b's plan](../docs/downloadable-packs-part6a3b-plan.md).)
+
+### A UI test that depends on case order
+
+`menu-action-cycler.test.ts`'s second case continues the first's state, because the UI harness cannot boot twice in a
+file, so a case run alone does not hold. Each case needs to reach its state itself.
 
 ### Native built-in node types hold no prefix
 
 Host-io's `rp.host.midi-in/out`, graph-runtime's `rp.host.audio-out` and device-io's `rp.device.midi-in` sit outside
 their package ids; they are named in C++ where no check reads them, so `product-registrations.json` alone holds them.
 ([6a-1's plan](../docs/downloadable-packs-part6a1-plan.md).)
-
-### The live index proof waits on Mesen 0.2.0
-
-`pack-index-live.yml` installs Mesen 0.1.1 (level 4) with the newest green build's CLI, which is level 5 from the API
-level 5 commit, so a dispatch is red until part 6a-3 publishes Mesen 0.2.0 at level 5 and moves the workflow's
-`MESEN_TAG`. Nothing runs it meanwhile: its schedule needs the default branch, and its push trigger an edit of the
-file.
 
 ### The authoring loop, and unloading a script pack
 
