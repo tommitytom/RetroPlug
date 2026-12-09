@@ -468,6 +468,16 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
             !checkList(p->roles, "provides.roles", false, m.providesRoles, why))
             return std::nullopt;
     }
+    // A pack's node types carry its id (docs/downloadable-packs-part6-design.md section 1). Every half's types are held
+    // to provides.nodeTypes (script, protocol and inserts below, a native library's in PackTable), so this one check
+    // holds them all, before a library opens or a script compiles; it also makes a clash between two packs impossible.
+    const std::string own = "rp." + m.id + ".";
+    for (const auto& type : m.providesNodeTypes)
+        if (type.size() <= own.size() || type.compare(0, own.size(), own) != 0) {
+            refuse(why, "provides.nodeTypes names " + echoed(type) + ", which does not begin " + own +
+                            " (a pack's node types carry its id)");
+            return std::nullopt;
+        }
     if (raw->halves) {
         for (const auto& [kind, value] : *raw->halves) {
             bool known = false;

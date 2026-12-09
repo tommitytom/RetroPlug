@@ -60,18 +60,20 @@ TEST_CASE("a protocol half is refused for what it defines, what it misses, a cla
           "[packs-protocol]") {
     PackTable table;
     withTrial(table);
-    const auto refused = [&](const std::string& id, const std::string& part) {
+    // `id` is the fixture folder; `packId` the pack's id where it differs (protofix-clash is the pack midi).
+    const auto refused = [&](const std::string& id, const std::string& part, const std::string& packId = "") {
         const auto load = table.load(fixture(id));
         CHECK_FALSE(load);
         INFO(id << ": " << load.error);
         CHECK(load.error.find(part) != std::string::npos);
-        CHECK(table.find(id) == nullptr);
+        CHECK(table.find(packId.empty() ? id : packId) == nullptr);
     };
     refused("protofix-undeclared", "pack protofix-undeclared's protocol half defines node type "
                                    "rp.protofix-undeclared.extra, which its pack.json's protocol.nodes does not declare");
     refused("protofix-missing", "pack protofix-missing's pack.json's protocol.nodes declares rp.protofix-missing.gone, "
                                 "which its protocol half does not define");
-    refused("protofix-clash", "rp.midi.route");
+    // The pack midi: the one id whose prefix holds a built-in script node, so the trial's clash stays reachable.
+    refused("protofix-clash", "rp.midi.route", "midi");
     refused("protofix-syntax", "pack protofix-syntax: its protocol half does not compile");
     refused("protofix-throws", "the protocol fixture throws");
 }
@@ -83,12 +85,13 @@ TEST_CASE("a table with no protocol trial refuses a protocol half", "[packs-prot
     CHECK(load.error == "pack protofix has a protocol half, and this host loads none");
 }
 
-TEST_CASE("a pack whose type an earlier pack's protocol half holds is refused", "[packs-protocol]") {
+TEST_CASE("a pack naming another pack's type is refused by its prefix", "[packs-protocol]") {
     PackTable table;
     withTrial(table);
     REQUIRE(table.load(fixture("protofix")));
 
-    // A second pack naming protofix's type under another id, with protofix's bundle copied in.
+    // A second pack naming protofix's types under another id, with protofix's bundle copied in: its id does not
+    // begin them, so the manifest is refused before its protocol half is read.
     TempDir tmp;
     const fs::path dir = tmp.path() / "protofix-again";
     fs::create_directories(dir / "js");
@@ -101,8 +104,8 @@ TEST_CASE("a pack whose type an earlier pack's protocol half holds is refused", 
            "\"midiIn\": \"in\", \"writes\": [], \"midiOut\": true}, {\"type\": \"rp.protofix.idle\"}], \"roles\": {}}}";
     const auto load = table.load(dir);
     CHECK_FALSE(load);
-    CHECK(load.error == "pack protofix-again registers node type rp.protofix.up, which package rp.protofix.protocol has "
-                        "registered already");
+    CHECK(load.error.find("provides.nodeTypes names rp.protofix.up, which does not begin rp.protofix-again.") !=
+          std::string::npos);
     CHECK(table.find("protofix-again") == nullptr);
 }
 

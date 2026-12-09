@@ -65,6 +65,41 @@ TEST_CASE("a half's path is printable ASCII and a name Windows can hold", "[pack
     CHECK(parses(R"({"native":"rp-demo","app":"js/com10.js"})"));
 }
 
+TEST_CASE("a pack's node types carry its id", "[packs-manifest]") {
+    std::string why;
+    const auto provides = [](const std::string& types) {
+        return manifestWith("provides", R"({"platforms":[],"nodeTypes":)" + types + R"(,"roles":[]})");
+    };
+    const std::string tail = ", which does not begin rp.demo. (a pack's node types carry its id)";
+    for (const auto& [types, type] : std::vector<std::pair<std::string, std::string>>{
+             {R"(["rp.demo.tone","rp.other.x"])", "rp.other.x"},
+             {R"(["rp.demo"])", "rp.demo"},
+             {R"(["rp.demo."])", "rp.demo."},
+             {R"(["rp.demox.a"])", "rp.demox.a"},
+             {R"(["demo.tone"])", "demo.tone"}}) {
+        INFO(types);
+        why.clear();
+        CHECK_FALSE(parsePackManifest(provides(types), &why, std::nullopt));
+        CHECK_THAT(why, ContainsSubstring("pack.json: provides.nodeTypes names " + type + tail));
+    }
+    CHECK(parsePackManifest(provides(R"(["rp.demo.tone"])"), &why, std::nullopt).has_value());
+    // A malformed list keeps its own refusal, and a pack of another level is refused for its level.
+    why.clear();
+    CHECK_FALSE(parsePackManifest(provides(R"(["a","a"])"), &why, std::nullopt));
+    CHECK_THAT(why, ContainsSubstring("names \"a\" twice"));
+    why.clear();
+    const std::string newer = R"({"id":"demo","name":"Demo","version":"1.2.0","apiLevel":)" +
+                              std::to_string(RP_API_LEVEL + 1) + R"(,"license":"MIT","source":"x",)" +
+                              R"("requires":{"packs":[],"platforms":[]},)" +
+                              R"("provides":{"platforms":[],"nodeTypes":["rp.other.x"],"roles":[]},)" +
+                              R"("halves":{"native":"rp-demo"}})";
+    // The level peek answers first: the manifest comes back with its level only, for the caller to refuse by it.
+    const auto other = parsePackManifest(newer, &why, RP_API_LEVEL);
+    REQUIRE(other.has_value());
+    CHECK(other->apiLevel == RP_API_LEVEL + 1);
+    CHECK(other->providesNodeTypes.empty());
+}
+
 TEST_CASE("pack.json parses whole, and each malformed member or file is refused by name", "[packs-folders]") {
     std::string why;
     const auto good = parsePackManifest(manifestWith("", ""), &why, std::nullopt);

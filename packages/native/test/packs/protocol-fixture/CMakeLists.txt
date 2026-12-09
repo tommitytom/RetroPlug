@@ -4,7 +4,7 @@
 #   protofix             rp.protofix.up (MIDI in, each message's second byte 12 up, out as host MIDI) and rp.protofix.idle
 #   protofix-undeclared  its bundle defines a type its protocol.nodes does not declare
 #   protofix-missing     its protocol.nodes declares a type its bundle does not define
-#   protofix-clash       it defines rp.midi.route, a built-in script node
+#   protofix-clash       the pack midi, whose id prefix holds rp.midi.route, a built-in script node it defines
 #   protofix-syntax      a bundle that does not compile
 #   protofix-throws      a bundle that throws as it loads
 foreach(_v protofix protofix-undeclared protofix-missing protofix-clash protofix-syntax protofix-throws)

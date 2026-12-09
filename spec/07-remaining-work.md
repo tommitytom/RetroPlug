@@ -200,9 +200,8 @@ plan; the accepted limits are in the owning spec docs
 
 Cart code moves to repos of its own, BlipToaster first, then risa and smsggdj, as Mesen did in part 2
 ([the road](../docs/downloadable-packs-loading-design.md#the-road-and-where-this-part-sits)). The Mesen goldens leave
-with their roles: `retroplug-part6-goldens-test` is deleted with its rows. Decide too whether a downloaded pack's
-protocol node types are held to a prefix of its own (`rp.risa.sync`, `rp.sms.sync`; only the clash checks hold them
-today). ([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
+with their roles: `retroplug-part6-goldens-test` is deleted with its rows.
+([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
 
 ### The live index proof waits on Mesen 0.2.0
 

@@ -15,7 +15,6 @@
 #   packfixture-tshalf        a TS half naming a file the pack does not have
 #   packfixture-protocol      a protocol half with no protocol member, which the manifest refuses
 #   packfixture-script        a script half with no script member
-#   packfixture-duplicate     registers rp.core.add, a built-in's type
 #   packfixture-clone         a second pack of the same shape: its own two types under its own id
 #   packfixture-scriptclash   a pack loaded beside a script reload that is refused and undone
 #   packfixture-noplatform    a manifest with no library for any platform
@@ -74,7 +73,6 @@ _rp_fixture_variant(packfixture-api-newer ARGS API_LEVEL ${_rp_level_newer})
 _rp_fixture_variant(packfixture-api-older ARGS API_LEVEL ${_rp_level_older})
 _rp_fixture_variant(packfixture-api-mismatch ARGS ENTRY_API_LEVEL ${_rp_level_newer})
 _rp_fixture_variant(packfixture-undeclared DEFINES RP_PACKFIXTURE_EXTRA_TYPE)
-_rp_fixture_variant(packfixture-duplicate DEFINES RP_PACKFIXTURE_TONE_ID="rp.core.add")
 _rp_fixture_variant(packfixture-clone)
 # A pack loaded beside a script reload (PackEngines): types of its own, rp.packfixture-scriptclash.*.
 _rp_fixture_variant(packfixture-scriptclash)

@@ -1470,8 +1470,12 @@ API level, a half the loader does not take (the native half, the `script` and `p
 the `script` half or names a type `provides.nodeTypes` does not declare, an installed folder that is not
 `packs/<id>/<version>`, a second folder of an id already loaded, a second copy of the library of an id whose first was
 opened and refused, no library for this platform, a missing library or entry, an entry that throws (caught on the host's
-side of the entry) or returns no package or a null one, a node type its `provides.nodeTypes` does not declare or a
-declared one it does not register, one a built-in package or an earlier pack holds, a `requires.packs` (packs only) not
+side of the entry) or returns no package or a null one, a node type outside `rp.<pack id>.` (`parsePackManifest` holds
+`provides.nodeTypes` to it once the whole `provides` block is read, after the API-level peek, so the installer and the
+loader both refuse it before a library opens or a script compiles; every half's types are held to that list, so one
+check holds them all, and two packs can no longer clash; the clash checks remain for an id that is a built-in family,
+`core`, `lsdj` or `midi`, and a library's own packages), a node type its `provides.nodeTypes` does not declare or a
+declared one it does not register, one a built-in package holds, a `requires.packs` (packs only) not
 loaded, an installed folder that cannot be held, or anything the `NodeRegistry` refuses on a scratch registry holding
 the product's packages and the packs before it (the script node types are not in it: each Engine checks those).
 `loadAll` loads in dependency order, whatever order the candidates come in, and names a cycle. A platform a pack

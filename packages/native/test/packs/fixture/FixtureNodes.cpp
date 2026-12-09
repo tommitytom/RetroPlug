@@ -4,7 +4,7 @@
 //
 //   RP_PACKFIXTURE_PREFIX      the type ids' prefix ("rp.packfixture": rp.packfixture.tone, rp.packfixture.gain)
 //   RP_PACKFIXTURE_PACKAGE     the rp_package's id ("rp.packfixture")
-//   RP_PACKFIXTURE_TONE_ID     the tone's id in place of PREFIX.tone (the duplicate variant takes a built-in's)
+//   RP_PACKFIXTURE_TONE_ID     the tone's id in place of PREFIX.tone (no variant sets it now)
 //   RP_PACKFIXTURE_EXTRA_TYPE  defined: a third type, PREFIX.extra, which the undeclared variant's manifest leaves out
 //   RP_PACKFIXTURE_ENTRY       the C entry's name (rp_packfixture_package): FixtureSecond.cpp compiles this file again,
 //                              under another prefix and entry, as the pair variant's second package

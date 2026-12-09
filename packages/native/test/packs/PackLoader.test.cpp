@@ -264,8 +264,6 @@ TEST_CASE("a pack that registers what it does not declare, or what is registered
     checkRefused(table, "packfixture-undeclared",
                  "registers node type rp.packfixture-undeclared.extra, which its pack.json's provides.nodeTypes does "
                  "not declare");
-    checkRefused(table, "packfixture-duplicate",
-                 "registers node type rp.core.add, which package rp.core has registered already");
     // provides stays truthful the other way too: a declared type the library never registers.
     checkRefused(table, "packfixture-overdeclared",
                  "'s pack.json declares node type rp.packfixture-overdeclared.missing, which its library does not "
