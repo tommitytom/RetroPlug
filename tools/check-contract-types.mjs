@@ -6,12 +6,11 @@
 // proof that cannot fail is caught.
 //
 // The halves, each read for its imports:
-//   console-fixture/ts/{app,consoles}.ts, console-fixture/cart/ts/app.ts
+//   console-fixture/ts/{app,consoles,protocol}.ts, console-fixture/cart/ts/app.ts
 //   mesen/ts/{app,consoles,enums,index}.ts and mesen/ts/ui/index.ts
-//   ts-fixture/{ts/{app,ui,cli},render/ts/app,protocol/ts/{app,placer}}.ts
+//   ts-fixture/{ts/{app,ui,cli},render/ts/app,protocol/ts/{app,nodes,placer}}.ts
 //   mesen/test/cli/cli-labels.test.ts (retroplug-cli only)
-// Not kept: console-fixture/ts/protocol.ts and ts-fixture/protocol/ts/nodes.ts (they import core/defineNode and
-// core/ports, which are not contracts), ts-fixture/kinds/* (they import @retroplug/launchpad), and
+// Not kept: ts-fixture/kinds/* (they import @retroplug/launchpad), and
 // mesen/test/cli/ui.test.ts (it imports the `pack:` modules the CLI serves, which have no declarations here).
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
@@ -29,6 +28,7 @@ const PACKS = "packages/native/test/packs";
 const HALVES = [
   `${PACKS}/console-fixture/ts/app.ts`,
   `${PACKS}/console-fixture/ts/consoles.ts`,
+  `${PACKS}/console-fixture/ts/protocol.ts`,
   `${PACKS}/console-fixture/cart/ts/app.ts`,
   "packages/mesen/ts/app.ts",
   "packages/mesen/ts/consoles.ts",
@@ -40,6 +40,7 @@ const HALVES = [
   `${PACKS}/ts-fixture/ts/cli.ts`,
   `${PACKS}/ts-fixture/render/ts/app.ts`,
   `${PACKS}/ts-fixture/protocol/ts/app.ts`,
+  `${PACKS}/ts-fixture/protocol/ts/nodes.ts`,
   `${PACKS}/ts-fixture/protocol/ts/placer.ts`,
   "packages/mesen/test/cli/cli-labels.test.ts",
 ].map((p) => join(ROOT, p));

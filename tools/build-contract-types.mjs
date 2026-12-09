@@ -5,11 +5,13 @@
 //   node tools/build-contract-types.mjs <outDir> [--types-root <dir>] [--react <dir>] [--zod <dir>]
 //                                       [--emit-react <dir>] [--emit-zod <dir>]
 //
-// The union of SHELL_IMPORTS, UI_IMPORTS and CLI_UI_IMPORTS (packages/retroplug/scripts/lib/contracts.mjs) is mapped to
-// source files through each owning package's `exports`, and the root's `typescript-5` emits their `.d.ts` into <outDir>
-// with the repo as rootDir (the UI runtime's source is in the program, so nothing narrower holds every file). tsc does
-// not emit `.d.ts` inputs, so runtime.d.ts and lvgljs-ui.d.ts are copied, and cli/sdk-types.d.ts is copied as the
-// `retroplug-cli` module. <outDir>/tsconfig.json maps every specifier to its declaration.
+// The union of SHELL_IMPORTS, UI_IMPORTS, CLI_UI_IMPORTS, PACK_IMPORTS, PACK_BUNDLED and NODE_API
+// (packages/retroplug/scripts/lib/contracts.mjs) is mapped to source files through each owning package's `exports`,
+// and the root's `typescript-5` emits their `.d.ts` into <outDir> with the repo as rootDir (the UI runtime's source is
+// in the program, so nothing narrower holds every file). A pack bundles the last two lists and still typechecks them:
+// the SDK ships their source for the bundle and their declarations for the check. tsc does not emit `.d.ts` inputs,
+// so runtime.d.ts and lvgljs-ui.d.ts are copied, and cli/sdk-types.d.ts is copied as the `retroplug-cli` module.
+// <outDir>/tsconfig.json maps every specifier to its declaration.
 //
 // React's and zod's types are not emitted: the tsconfig maps `react`, `react/jsx-runtime` and `zod` to
 // `<types-root>/@types/react` and `<types-root>/zod`. The default types root is `<outDir>/../node_modules`, where the
@@ -107,7 +109,8 @@ export async function buildContractTypes({ outDir, typesRoot, react, zod, emitRe
 
   const contracts = await import(pathToFileURL(join(ROOT, "packages/retroplug/scripts/lib/contracts.mjs")).href);
   const specifiers = [...new Set(
-    [...contracts.SHELL_IMPORTS, ...contracts.UI_IMPORTS, ...contracts.CLI_UI_IMPORTS].map((e) => e.specifier),
+    [...contracts.SHELL_IMPORTS, ...contracts.UI_IMPORTS, ...contracts.CLI_UI_IMPORTS, ...contracts.PACK_IMPORTS,
+      ...contracts.PACK_BUNDLED, ...contracts.NODE_API].map((e) => e.specifier),
   )].sort();
   const packages = workspacePackages();
   const sources = new Map(specifiers.map((s) => [s, sourceOf(s, packages)]));
