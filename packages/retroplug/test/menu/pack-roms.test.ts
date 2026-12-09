@@ -1,5 +1,6 @@
 // The From Installed Packs rows (docs/downloadable-packs-part6a2-plan.md Task 5): one submenu beside Load..., Add
 // Instance and Replace Instance when a loaded pack carries a ROM; picking a ROM copies it and opens the copy.
+import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores } from "../../src/appStores";
@@ -9,8 +10,7 @@ import type { PackRomsView } from "../../ui/app/packRoms";
 import type { Notice } from "../../src/packs/packSettings";
 import type { MenuItem } from "@retroplug/ui/menu";
 import { gbRom } from "../systems/fixtures";
-import { smsggdjRom, smsggdjRam } from "../systems/cartFixtures";
-import { buildSav, SMDJ4_BLOCK_LEN } from "@retroplug/smsggdj/codec/sav";
+import { packSongs, trackfixRam, trackfixRom } from "../_trackfix";
 
 const PACK_ROM = "/packs/cart/1.0.0/roms/cart.gb";
 const view = (): PackRomsView => ({
@@ -162,13 +162,11 @@ test("Replace replaces with the copy and asks no second song question", () => {
 
 test("Replace over an unsaved song: the ROM row is the song prompt, and confirming replaces", () => {
   const s = setup(true, 2);
-  s.be.seed("/roms/g.sms", smsggdjRom("0.45"));
-  const id = s.stores.project.systems.addSystem("/roms/g.sms")!;
-  const block = new Uint8Array(SMDJ4_BLOCK_LEN);
-  s.be.setSram(id, buildSav([{ block, name: "ALPHA" }], 32 * 1024)!);
-  const typed = new Uint8Array(SMDJ4_BLOCK_LEN);
-  typed[9] = 0x42; // typed into the cart and saved in no slot
-  s.be.setRam(id, smsggdjRam({ block: typed, edited: true }));
+  s.be.seed("/roms/g.rpfix", trackfixRom("TRAKFIX1"));
+  const id = s.stores.project.systems.addSystem("/roms/g.rpfix")!;
+  s.be.setSram(id, packSongs([{ name: "ALFA", note: 60 }]));
+  // A song typed into the cart and saved in no slot (a note no slot holds), the cart's own flag raised.
+  s.be.setRam(id, trackfixRam({ booted: true, edited: true, name: "NEWS", note: 70 }));
   const c = s.ctx();
   const sys = c.systems.find((v) => v.id === id)!;
   const row = buildInstanceMenu({ ...c, system: sys }).items.find((i) => i.id === "inst-replace-packs")!.children![1];

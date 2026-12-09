@@ -52,6 +52,7 @@ export function commitTrackfixUi(): void {
   ]);
 }
 
+export type { TfSlot } from "../../native/test/packs/console-fixture/tracker/ts/format";
 export {
   blankSav,
   decodePatch,
