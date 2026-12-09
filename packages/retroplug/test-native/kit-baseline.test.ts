@@ -242,9 +242,31 @@ const CASES: KitCase[] = [
     dmcRate: 12,
     normalize: false,
   },
-  { name: "nes-dmc/loop-rate-4", codec: "nes-dmc", signal: "sine440", rate: 44100, effects: [], dmcRate: 4, loop: true },
-  { name: "nes-dmc/normalize-silence-rate-12", codec: "nes-dmc", signal: "silence", rate: 22050, effects: [], dmcRate: 12 },
-  { name: "nes-dmc/normalize-silence-rate-4", codec: "nes-dmc", signal: "silence", rate: 48000, effects: [], dmcRate: 4 },
+  {
+    name: "nes-dmc/loop-rate-4",
+    codec: "nes-dmc",
+    signal: "sine440",
+    rate: 44100,
+    effects: [],
+    dmcRate: 4,
+    loop: true,
+  },
+  {
+    name: "nes-dmc/normalize-silence-rate-12",
+    codec: "nes-dmc",
+    signal: "silence",
+    rate: 22050,
+    effects: [],
+    dmcRate: 12,
+  },
+  {
+    name: "nes-dmc/normalize-silence-rate-4",
+    codec: "nes-dmc",
+    signal: "silence",
+    rate: 48000,
+    effects: [],
+    dmcRate: 4,
+  },
   {
     name: "nes-dmc/two-slots-rate-12",
     codec: "nes-dmc",
@@ -326,8 +348,8 @@ function bankHasSlots(c: KitCase, bank: Uint8Array): boolean {
   return true;
 }
 
-// Slot 0's length as the bank records it: LSDj's offset table gives the packed bytes exactly; the DMC bank's length register
-// gives (reg + 1) * 16, the $4013 playback span.
+// Slot 0's length as the bank records it: LSDj's offset table gives the packed bytes exactly; the DMC bank's length
+// register gives (reg + 1) * 16, the $4013 playback span.
 function slotLength(c: KitCase, bank: Uint8Array): number {
   if (c.codec === "lsdj") return (bank[2] | (bank[3] << 8)) - (bank[0] | (bank[1] << 8));
   return (bank[DMC_INDEX + 1] + 1) * 16;

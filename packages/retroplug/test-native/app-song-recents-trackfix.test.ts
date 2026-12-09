@@ -107,7 +107,8 @@ test("the project row waits for the boot, a Recent row's song lands after it, an
   expect(songs()).toEqual(["BETA", "ALFA"]);
   expect(project.syncRecent()).toBeFalsy(); // the owed row resolves to (path, BETA): already there
   expect(recent.view().every((v) => v.path === be.canonicalize(rplg))).toBeTruthy(); // one project, two rows
-  expect(recent.view().every((v) => /^[\x20-\x7e]*$/.test(v.song ?? ""))).toBeTruthy(); // and nothing a font cannot draw
+  // ...and nothing a font cannot draw.
+  expect(recent.view().every((v) => /^[\x20-\x7e]*$/.test(v.song ?? ""))).toBeTruthy();
 
   // Back to ALFA by its row: moved up, not duplicated; the cart follows.
   project.systems.observeWorkingSongs(); // a frame: any previous load's landing window has closed

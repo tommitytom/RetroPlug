@@ -1,5 +1,5 @@
 // The action-cycler row's MOUSE semantics, on the headless display. Split from menu-action-cycler.test.ts
-// because both tests finish by deleting the first patch, and UI test files get a process each — sharing
+// because both tests finish by deleting the first patch, and UI test files get a process each - sharing
 // one would leave the second with no patch row to aim at.
 //
 // Driven on trackfix (the fixture tracker cart, on the pack path), whose Patches list is addable, so the row carries

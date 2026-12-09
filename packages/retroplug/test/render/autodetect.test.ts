@@ -27,14 +27,14 @@ const SR = 44100;
 const PLAY_BUTTON = 0; // the fixture console's play toggle: a press starts the working song's note
 const SONG_MS = 1800; // the "song" plays this long, then the cart clears its play gate
 const SONG_FRAMES = Math.round((SONG_MS * SR) / 1000);
-const CAP_MS = 5000; // maxDurationMs — the no-HFF fallback; a working detect must land well under it
+const CAP_MS = 5000; // maxDurationMs - the no-HFF fallback; a working detect must land well under it
 const TONE = 0.2; // constant level while playing (RMS == TONE), silence otherwise
 
 const ROM = "/roms/song.rpfix";
 const OUT = "/out/song.wav";
 
 // The shared playback clock both the mock audio (tone/silence) and the mock RAM (the gate) read, so the
-// audio the render captures and the "still playing" flag it polls move together — as they do on a real core.
+// audio the render captures and the "still playing" flag it polls move together - as they do on a real core.
 const sim = { playing: false, playFrames: 0 };
 
 /** A mock AudioDriver: silence until the play toggle, then a tone until the song reaches
