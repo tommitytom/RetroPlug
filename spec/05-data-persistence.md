@@ -145,6 +145,21 @@ plugin and standalone). The string enum values (`Off` / `OnProjectSave` /
 `__rp_*` UI seam are documented in [03-ts-layer.md](03-ts-layer.md); this doc
 covers only their on-disk shapes.
 
+## The user's roms folder
+
+The one place RetroPlug writes ROM files: `<user data>/roms/<pack id>/`, where From Installed Packs
+([spec/03](03-ts-layer.md#the-menu---screensmenu)) copies the ROM a pack carries before it opens the copy, so a project
+never points into a pack's folder (an update replaces that). `<user data>` is the parent of the packs data root, so it
+is `$XDG_DATA_HOME/retroplug` (`~/.local/share/retroplug`), `~/Library/Application Support/RetroPlug` or
+`%LOCALAPPDATA%\RetroPlug`; every test runner points `RETROPLUG_PACKS_DIR` at a scratch folder, so its copies land
+beside that and never in the user's. The copy rule
+([`packRomCopy.ts`](../packages/retroplug/src/packs/roms/packRomCopy.ts)): the names tried are `<name><ext>`, then
+`<name>-<version><ext>`, then `<name>-<version>-2<ext>` up to `-9`; a candidate whose bytes equal the pack's ROM is
+used as it is, and only when none does is the first absent name written. A copy is never overwritten, so a project
+keeps the ROM it was made with, a newer version's changed ROM lands under a versioned name, and a ROM the user patched
+is left alone. Nine taken names refuse the pick. Nothing removes a copy
+([spec/07](07-remaining-work.md#pack-rom-copies-are-never-removed)).
+
 ## How every root is written
 
 All four JSON roots — the three files above **and** the project config (thin

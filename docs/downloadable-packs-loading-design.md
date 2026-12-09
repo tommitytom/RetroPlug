@@ -34,9 +34,10 @@ and build:
    tools; [5a's plan](downloadable-packs-part5a-plan.md)), 5b (the offers in the UI; [5b's
    plan](downloadable-packs-part5b-plan.md)) and 5c (going live, Mesen 0.1.1 with its
    rules; [5c's plan](downloadable-packs-part5c-plan.md)) are built: part 5 is built.
-6. **Cart code moves to its own repos**, BlipToaster first. Designed ([its
-   design](downloadable-packs-part6-design.md)); 6a-1 (node types carry their pack id, the box policy is n8's, the SDK
-   carries core's and dsp's sources, the out-of-tree proof) is built ([its plan](downloadable-packs-part6a1-plan.md)).
+6. **Cart code moves to its own repos**, BlipToaster first. Designed ([its design](downloadable-packs-part6-design.md));
+   6a-1 (node types carry their pack id, the box policy is n8's, the SDK carries core's and dsp's sources, the
+   out-of-tree proof) is built ([its plan](downloadable-packs-part6a1-plan.md)), as is 6a-2 (a pack carries ROMs:
+   `roms`, From Installed Packs, `pack roms`; [its plan](downloadable-packs-part6a2-plan.md)).
 
 Part 2 is built in two milestones. **Built (2a):** the shipped binaries carry no Mesen, and every host reads `packs/`
 beside its binary ([its plan](downloadable-packs-part2a-plan.md)); 2b moves the repo.

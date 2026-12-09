@@ -1,6 +1,7 @@
 # Downloadable packs, part 6: cart code moves out
 
-**Status (2026-12-09):** designed; 6a-1 is built ([its plan](downloadable-packs-part6a1-plan.md)), the rest is not.
+**Status (2026-12-09):** designed; 6a-1 ([its plan](downloadable-packs-part6a1-plan.md)) and 6a-2, pack-carried ROMs
+([its plan](downloadable-packs-part6a2-plan.md)), are built, the rest is not.
 
 Part 6 of [the loading design](downloadable-packs-loading-design.md)'s road: the cart integrations that ride Mesen's
 platforms (BlipToaster, smsggdj and risa) leave RetroPlug's binaries and its tree, and reach users as packs from the
@@ -98,17 +99,24 @@ rules and set installs. It is built in four milestones: 6a (the groundwork in Re
   build fails when a listed ROM was not built, refuses a path outside the pack, a missing licence file and a file over
   4 MiB. The `.rppack` carries the built files, so the index's SHA-256 covers them; the index repo's check repeats the
   pack build's checks on the archive.
-- **From Installed Packs.** Load..., Add and Replace gain a submenu listing each installed pack's ROMs by name, grouped
-  by pack, with the ROM's licence; it appears only when some installed pack carries one. Picking a ROM copies it to
-  `<user data>/roms/<pack id>/` and loads the copy, since a `.sav` and a project are written beside the ROM, and a pack
-  update replaces its folder. An existing copy is never overwritten: a changed ROM from a newer version is copied beside
-  it under a versioned name (`bliptoaster-vrc6-0.2.0.nes`), so a project keeps the ROM it was made with.
+- **From Installed Packs.** *Built:* the submenus sit beside Load..., Add Instance and Replace Instance (each stays a
+  one-press action), as `Load From Installed Packs`, `Add From Installed Packs` and `Replace From Installed Packs`; the
+  copy folder is the packs data root's sibling, and the copy name runs `<name>`, `<name>-<version>` and
+  `<name>-<version>-2` to `-9` before a pick is refused. Load..., Add and Replace gain a submenu listing each installed
+  pack's ROMs by name, grouped by pack, with the ROM's licence; it appears only when some installed pack carries one.
+  Picking a ROM copies it to `<user data>/roms/<pack id>/` and loads the copy, since a `.sav` and a project are written
+  beside the ROM, and a pack update replaces its folder. An existing copy is never overwritten: a changed ROM from a
+  newer version is copied beside it under a versioned name (`bliptoaster-vrc6-0.2.0.nes`), so a project keeps the ROM it
+  was made with.
 - **`retroplug-cli pack roms [<id>]`** lists the installed packs' ROMs with their paths and licences.
-- **Licences**: a ROM's licence shows in the submenu and in the install confirm beside the pack's own.
+- **Licences**: a ROM's licence shows in the submenu and in the install confirm beside the pack's own. *Built:* an
+  index version carries `roms: [{ name, license }]` for the confirm, which the index check holds equal to the archive's
+  `pack.json`.
 - **Not here**: ROMs from the index without a pack, and ROMs that cannot be redistributed (risa's), which a pack does
   not carry.
 - **The template's convention**: a pack inside another project's repo lives in `retroplug/` (`retroplug-cli pack new`
-  scaffolds there when run inside an existing repo); a dedicated pack repo keeps it at its root.
+  scaffolds there when run inside an existing repo); a dedicated pack repo keeps it at its root. *Built:* the in-repo
+  layout omits the template's `.github/`, and the output says what CI job to add.
 
 ## 4. The fixture tracker cart and the shell's tests (6a)
 

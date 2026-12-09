@@ -733,6 +733,17 @@ this
   model/highpass/fastBoot cyclers, Save/Load State + SRAM, New SRAM, Reset) / Project / Settings - and closes with the
   per-instance group (Add / Duplicate / Replace / Remove / Link Group), which is therefore the bottom of the menu.
   Settings holds a `Packs` row ([above](#placeholders-and-the-live-load)).
+  **From Installed Packs**: a submenu row follows each of Load..., Add Instance and Replace Instance (`Load From
+  Installed Packs` in the start menu and the instance menu, `Add From Installed Packs`, `Replace From Installed Packs`
+  where Replace Instance shows), beside the verb rather than inside it, so each stays a one-press action. A row shows
+  only when a loaded pack (installed or development) carries a ROM, and inside it a read-only `<pack name> <version>`
+  header per pack, then a `<name> - <license>` row per ROM, packs fenced by separators. A pick copies the ROM into the
+  user's roms folder ([spec/05](05-data-persistence.md#the-users-roms-folder)) and hands the copy to the same path a
+  browse takes (`FileSelection`'s `resolvePath`, `addPath`, `replacePath`, the halves of `resolveLoad`, `browseAdd` and
+  `browseReplace` after the dialog); a refused copy raises a `ROM Not Copied` notice, and a Replace pick sits behind the
+  song guard. `MenuContext.packRoms` (optional; a context without it shows no row) returns the `PackRomsView` that
+  [`ui/app/packRoms.ts`](../packages/retroplug/ui/app/packRoms.ts) builds from the pack listing and caches on its
+  identity.
 - [`Menu.tsx`](../packages/retroplug/ui/screens/menu/Menu.tsx) is the keyboard-driven tree renderer. The focus highlight
   is React state driven **only** by explicit nav / click / rebuild - never by LVGL `onFocus` events - so there's nothing
   for stray focus events to corrupt. It flattens depth-first into open submenus and **re-keys the inner scrollable View

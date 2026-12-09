@@ -136,17 +136,18 @@ worker `app` and `consoles` (`loadAppPacks`) on a bare runtime, where there are 
 files load no pack. Loads are serialized, and each load (one `loadPacks` call) has one 5 s budget its halves share.
 
 The manifest is held to the halves. With an `app` half: every role kind it contributes is in `provides.roles` and every
-kind `provides.roles` names is contributed; its `embeds` are refused (a pack cannot bake a ROM into the binary yet), and
-so is an `app` member that is not one `appAdditions` maps, a contribution kind's name included (`controllerApps`, which
-M2d makes live). With a `consoles` half: every console's platforms are in `provides.platforms` and its node type in
-`provides.nodeTypes`, every platform `provides.platforms` names is contributed, and every platform `requires.platforms`
-names is a console platform already registered (built in, or a pack earlier in load order); a pack that declares roles or
-platforms with no half to contribute them is refused, and `requires.platforms` is checked for an app-only pack too. Every
-pack of a call goes in one `commitContributions`; if it throws, the packs commit one at a time in load order, each
-refused with the message that names it, after a re-check of `requires.packs` and `requires.platforms` against what the
-earlier ones left, so one refusal does not keep another pack's dependent in. A pack whose `requires.packs` names a
-refused pack is refused. `packStatus()` reports what a module set loaded and refused. `views` is a half of its own (a
-package's views are a module, `retroplug.views`); the manifest gained it additively, so the API level did not move.
+kind `provides.roles` names is contributed; its `embeds` are refused (an app half cannot bake a ROM into the binary; a
+pack carries its ROMs as files, `roms`), and so is an `app` member that is not one `appAdditions` maps, a contribution
+kind's name included (`controllerApps`, which M2d makes live). With a `consoles` half: every console's platforms are in
+`provides.platforms` and its node type in `provides.nodeTypes`, every platform `provides.platforms` names is
+contributed, and every platform `requires.platforms` names is a console platform already registered (built in, or a pack
+earlier in load order); a pack that declares roles or platforms with no half to contribute them is refused, and
+`requires.platforms` is checked for an app-only pack too. Every pack of a call goes in one `commitContributions`; if it
+throws, the packs commit one at a time in load order, each refused with the message that names it, after a re-check of
+`requires.packs` and `requires.platforms` against what the earlier ones left, so one refusal does not keep another
+pack's dependent in. A pack whose `requires.packs` names a refused pack is refused. `packStatus()` reports what a module
+set loaded and refused. `views` is a half of its own (a package's views are a module, `retroplug.views`); the manifest
+gained it additively, so the API level did not move.
 
 [`tools/build-pack-halves.mjs`](../tools/build-pack-halves.mjs) builds a package's halves as a pack's: one ES module per
 half its `package.json` names, every contract and host module external, any other `@retroplug/*` import refused, then
@@ -291,6 +292,11 @@ malformed `provides` or `requires` drops that version (and an entry left with no
 version with its good rules only (`parseRomRules`, which also drops a console rule naming a platform the version does
 not provide), and an unknown member inside `provides` or `requires` is ignored.
 
+**`roms` in an index version** (part 6a-2): an optional `roms: [{ name, license }]`, the archive's `pack.json` projected
+(the index repo's check holds it equal), so the install confirm shows a ROM's licence before anything downloads: a
+`ROM: <name> (<license>)` row under the pack in the offer, `pack install <id>`'s confirm and Settings > Packs >
+Available's details. The client parses it tolerantly, keeping the good entries.
+
 **One grammar, two copies, one case file.** The rule grammar is `romRules.ts` here and `tools/lib/romRules.mjs` in the
 index repo (a copy of its strict half). [`tools/fixtures/rom-rules/cases.json`](../tools/fixtures/rom-rules/cases.json)
 holds the good rules and every bad rule with its exact problem text, and the index repo's
@@ -305,6 +311,24 @@ stamped `pack.json` unchanged. The tool also refuses a pack whose `provides.node
 `rp.<id>.` (every half's types are held to that list). `romRules.ts` is a dependency of the halves step
 (`cmake/packs.cmake`) and the SDK stages it beside the tool (`cmake/sdk/stage-sdk.cmake`). A pack with no TS halves
 never runs the tool, so only the index repo's check holds its rules.
+
+**A pack carries ROMs.** `roms` in `pack.json` ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time))
+is held by `packRoms.ts` (no imports, so the tools transpile it as they do `romRules.ts`), and `retroplug_pack(... ROMS
+<file>...)` (and `retroplug_pack_module`) defines `<target>-roms`, which runs `tools/stage-pack-roms.mjs` on every build
+(an `add_custom_target`, so a ROM rebuilt outside CMake is picked up) before the halves and the module. The tool holds
+the stamped `roms` to the grammar and to the `ROMS` files, copies them into `<version dir>/roms/` by file name, removes
+what no entry names, then checks the folder (each file present, non-empty and at most 4 MiB, each licence file present).
+It refuses, naming the pack: a listed ROM no `ROMS` file is named after, a `ROMS` file that was not built, one no entry
+names, two of one name, `ROMS` with no `roms` member, and any grammar or file problem; a failed check removes `roms/`,
+so no archive holds a partial set. A cart repo's CI builds its ROMs first and passes them; a ROM built in the same CMake
+project is ordered with `add_dependencies(<pack target>-roms <target>)`. The SDK stages the tool and `packRoms.ts`
+(`stage-sdk.cmake`). The index repo keeps a JS copy of the grammar, both held to one case file
+(`tools/fixtures/pack-roms/cases.json`, `test/fixtures/pack-roms-cases.json` there); its check repeats the file checks
+on the archive. `consolefix-cart` builds two generated ROMs (`cartfix.rpfix`, `cartfix-battery.rpfix`, written by
+`cart/tools/make-rom.mjs`, since CMake cannot write a NUL byte) with its `LICENSE` staged as `roms/LICENSE`, and the
+`approach-c` fixture carries one staged through the SDK. The proofs: `script/stage-pack-roms`, `packs/pack-roms`,
+`packs/pack-rom-list`, `packs/pack-rom-copy`, `menu/pack-roms`, the UI test `packs-rom-pick` (a pick copies and loads,
+the pack folder untouched) and `run-cli-ts-tests.sh`'s `pack roms` and `pack new` legs.
 
 **Resolution** is `src/packs/resolve/` (pure but for the reader; [the
 design](../docs/downloadable-packs-part5-design.md) sections 1, 2 and 4). `romRules.ts` is the grammar and `matchRom.ts`
@@ -404,10 +428,10 @@ Suggested Pack row, Don't Suggest, Install...) and `packs-set-confirm` (Availabl
 the fixture ROMs `cart.rpfix` and `cart2.rpfix` (16 bytes each, `CONSOLEFIX_ROMS`) into the roms dir; `packs-cart-hint`
 also has consolefix on `RETROPLUG_PACK_PATH`, in `PACK_TESTS` and `MUST_LOAD`. `_packIndexFixture.ts`'s
 `serveIndex(entries)` serves a signed index over any staged archives (reading each `pack.json`'s level, name,
-`provides`, `requires` and `romRules`) and sets `RETROPLUG_PACK_INDEX` and its key; `serveTsfixIndex` is a wrapper.
-**The test bundle and the app bundle hold separate pack indexes**, so a case that needs the app to hold the index primes
-it through Settings > Packs > Available > Check Now (`checkIndexInApp`); serving the index in the test alone leaves the
-app's offers empty.
+`provides`, `requires`, `romRules` and `roms`) and sets `RETROPLUG_PACK_INDEX` and its key; `serveTsfixIndex` is a
+wrapper. **The test bundle and the app bundle hold separate pack indexes**, so a case that needs the app to hold the
+index primes it through Settings > Packs > Available > Check Now (`checkIndexInApp`); serving the index in the test
+alone leaves the app's offers empty.
 
 **Known limits** of the index, resolution and the CLI's packs (accepted; the open work is in
 [07](07-remaining-work.md#downloadable-packs)):
@@ -503,10 +527,11 @@ ring-modulator node (`rp.__ID__.ring`) with its Catch2 test, an `__ID__` role de
 on a system's mix (`retroplug.inserts` in its `package.json`), two System-menu rows, a `retroplug-cli` test that proves
 the effect by audio, `tools/{fetch-sdk,ci,sign-pack}.sh`, a CI workflow and a README. The SDK carries it, and its CLI
 scaffolds it with `retroplug-cli pack new <id> [dir]` ([spec/09](09-cli-debugging.md)), writing the `sdk.json` that pins
-the SDK's own commit (the template ships none). Two checks hold it: `tplcheck` (`retroplug-tplcheck-test` in
-`test:plugin`) instantiates its `native/` in the build tree with the id `tplcheck`, and `mesen-downstream` also
-scaffolds a pack from the run's SDK, requires its `sdk.json` to name the run's commit, and runs the scaffold's own
-`tools/ci.sh` against that SDK.
+the SDK's own commit (the template ships none). Inside an existing git repo the scaffold goes to `retroplug/`, without
+the template's `.github/`, and a pack repo's own CI job runs there with `working-directory: retroplug`. Two checks hold
+it: `tplcheck` (`retroplug-tplcheck-test` in `test:plugin`) instantiates its `native/` in the build tree with the id
+`tplcheck`, and `mesen-downstream` also scaffolds a pack from the run's SDK, requires its `sdk.json` to name the run's
+commit, and runs the scaffold's own `tools/ci.sh` against that SDK.
 
 **`retroplug-cli test` counts skips.** Each test file's child writes `{passed, skipped, failed}` to the file
 `RP_TEST_RESULT_FILE` names, and the command totals them (a serial run's output is inherited, so parsing it would miss

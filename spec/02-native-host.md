@@ -1420,6 +1420,16 @@ inside the first 64 KiB, and a `within` at most 1 MiB wide ending at most 64 MiB
 member** (an unknown top-level member, additive at the same API level), so `PackManifest` neither parses nor checks it;
 the TS halves tool does, before it bundles anything ([spec/06](06-build-test.md#the-index-client)).
 
+**`roms`** lists the ROMs a pack carries: at most 32 entries of `{ file, name, license, licenseFile }`, a ROM a file in
+the pack's `roms/` (at most 4 MiB), its licence a file in the pack. Native does nothing with it either: it is an
+unknown member and `roms/` is archive files like any other, so no API level changes. The grammar is
+[`packRoms.ts`](../packages/retroplug/src/packs/packRoms.ts), which imports nothing, held with the index repo's copy by
+one case file (`tools/fixtures/pack-roms/cases.json`). The client reads it in
+[`packRomList.ts`](../packages/retroplug/src/packs/roms/packRomList.ts) (the loaded packs' own `pack.json`, keeping the
+good entries whose files exist) and copies a pick in
+[`packRomCopy.ts`](../packages/retroplug/src/packs/roms/packRomCopy.ts) (the copy rule is
+[spec/05](05-data-persistence.md#the-users-roms-folder)).
+
 `retroplug-packs` ([src/host/packs](../packages/native/src/host/packs)) is the folder model and the loader, linked by
 every desktop host through `retroplug-backend`. `PackDirs` names the roots (the user's data directory for the packs and
 `state.json`, the cache directory for the bytecode M2 compiles; `RETROPLUG_PACKS_DIR` and `RETROPLUG_PACKS_CACHE_DIR`

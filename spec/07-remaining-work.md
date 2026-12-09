@@ -28,7 +28,7 @@ than work.
 - [ ] [A downloaded provider](#a-downloaded-provider)
 - [ ] [A pack's facet is mounted whole](#a-packs-facet-is-mounted-whole)
 - [ ] [A bytecode cache, and stripped pack code](#a-bytecode-cache-and-stripped-pack-code)
-- [ ] [A pack-carried ROM](#a-pack-carried-rom)
+- [ ] [Pack ROM copies are never removed](#pack-rom-copies-are-never-removed)
 - [ ] [The QuickJS-ng defects the loader works around](#the-quickjs-ng-defects-the-loader-works-around)
 - [ ] [A pack half stuck in a synchronous loop](#a-pack-half-stuck-in-a-synchronous-loop)
 - [ ] [txiki's runtime free and its uncaught-error stop](#txikis-runtime-free-and-its-uncaught-error-stop)
@@ -258,11 +258,11 @@ downloaded pack's code is compiled stripped is the format's to say: compiled fro
 information, about a quarter more memory than the stripped built-in bundle. ([C1
 design](../docs/modular-graph-phase-c1-design.md) section 13, [M2d's plan](../docs/downloadable-packs-m2d-plan.md).)
 
-### A pack-carried ROM
+### Pack ROM copies are never removed
 
-A pack cannot carry a ROM: an app half's `embeds` are refused by name
-([spec/06](06-build-test.md#the-ts-loader-and-its-fixture-packs)). It needs a rule of its own and a place in the pack.
-([M2c's plan](../docs/downloadable-packs-m2c-plan.md).)
+From Installed Packs copies a pack's ROM into the user's roms folder and never deletes one: the folder only grows, and
+nothing lists or removes a copy, or prunes those of an uninstalled pack
+([spec/05](05-data-persistence.md#the-users-roms-folder)).
 
 ### The QuickJS-ng defects the loader works around
 
@@ -302,8 +302,9 @@ Two packs requiring each other's platforms load in the order given and one is re
 them as a cycle, as it does `requires.packs`; native accepts a kinds half with no app half, which the TS loader always
 refuses; a kind item is checked by its id alone, so a malformed runtime fails at block time; the protocol checks exist
 twice (the generator's and `protocolSpec.ts`'s) and refuse neither an `out` naming itself, an `out` with its own
-`out`, nor a role placed as an out decoder; and a built-in package's placer key is not held to its project sections, as
-a pack's is. ([M2e's plan](../docs/downloadable-packs-m2e-plan.md), [M2f's](../docs/downloadable-packs-m2f-plan.md),
+`out`, nor a role placed as an out decoder; a built-in package's placer key is not held to its project sections, as
+a pack's is; and the installer does not hold a pack's `roms` (the index check and the client's parse do).
+([M2e's plan](../docs/downloadable-packs-m2e-plan.md), [M2f's](../docs/downloadable-packs-m2f-plan.md),
 [M5c's](../docs/downloadable-packs-m5c-plan.md).)
 
 ### What a pack may reach

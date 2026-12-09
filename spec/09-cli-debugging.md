@@ -148,6 +148,7 @@ shell's sixth) installs, lists and removes packs
 retroplug-cli pack install <file.rppack|id[@version]> [--yes]
 retroplug-cli pack for-rom <file>
 retroplug-cli pack list [--json]
+retroplug-cli pack roms [<id>]
 retroplug-cli pack remove <id>
 retroplug-cli pack new <id> [dir]
 ```
@@ -178,15 +179,21 @@ retroplug-cli pack new <id> [dir]
   `RETROPLUG_PACK_PATH` folder), status (`loaded`, `refused` or `not loaded`) and a note (the refusal's reason,
   `overrides the installed one`, `<version> at the next launch`, `removed at the next launch`). `--json` prints the rows
   as JSON (`[]` for none), and a `state.json` that does not read is a `warning:` line (on stderr beside `--json`).
+- **`roms [<id>]`** lists the ROMs the loaded packs carry (the ones From Installed Packs offers): per pack
+  `<id> <version> (<name>)`, then a row per ROM, `  <name>  <license>  <path>`, the path being the file in the pack's
+  folder. With an id, a pack this process did not load is `pack roms: <id> is not loaded` (exit 1) and a loaded one with
+  none prints `<id> carries no ROM`; with none at all, `no loaded pack carries a ROM`. There is no `--json`.
 - **`remove`** prints `<id> is removed at the next launch`; the next launch's settle deletes the folder. An id that is
   not installed, or is a development pack, is refused.
-- **`new`** scaffolds a pack repo from the SDK's [template](06-build-test.md#the-pack-sdk) into `dir` (default `./<id>`,
-  which must be absent or empty), filling the `__ID__` placeholders in every text file and its names and copying any
-  other file as bytes; the tool scripts come out executable. `<id>` is 2 to 31 characters of `a-z`, `0-9` and `-`,
-  starting with a letter. The template is `RP_TEMPLATE_DIR` when set, else `templates/pack` beside the CLI's `bin/`
-  (the SDK's layout; the build tree mirrors it). It writes `sdk.json` pinning the SDK's commit, read from
-  `retroplug-sdk.json`, with a `warning:` line when that SDK was built from a dirty tree; a CLI that is not from an SDK
-  writes none and says so. A scaffold that fails removes the folder it created. It boots no session.
+- **`new`** scaffolds a pack repo from the SDK's [template](06-build-test.md#the-pack-sdk) into `dir` (default: inside a
+  git work tree, `<its root>/retroplug`, with the template's top-level `.github/` left out and a note to add a CI job
+  with `working-directory: retroplug`; elsewhere `./<id>`; the folder must be absent or empty), filling the `__ID__`
+  placeholders in every text file and its names and copying any other file as bytes; the tool scripts come out
+  executable. `<id>` is 2 to 31 characters of `a-z`, `0-9` and `-`, starting with a letter. The template is
+  `RP_TEMPLATE_DIR` when set, else `templates/pack` beside the CLI's `bin/` (the SDK's layout; the build tree mirrors
+  it). It writes `sdk.json` pinning the SDK's commit, read from `retroplug-sdk.json`, with a `warning:` line when that
+  SDK was built from a dirty tree; a CLI that is not from an SDK writes none and says so. A scaffold that fails removes
+  the folder it created. It boots no session.
 
 Exit codes: a usage error or a refusal is 1 (`pack install: ...` on stderr); an archive that installed and whose load
 was then refused is also 1, with the pack left installed and the line `<id> <version> installed` printed first. `pack
