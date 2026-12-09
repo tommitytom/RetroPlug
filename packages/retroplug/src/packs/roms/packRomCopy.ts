@@ -9,7 +9,7 @@ import type { PackRomEntry } from "./packRomList";
 /** The most bytes a pack ROM may hold (the build and the index check hold the same limit). */
 const MAX_ROM_BYTES = 4194304;
 /** How many names a ROM may take: `<name>`, `<name>-<version>`, then `<name>-<version>-2` up to `-9`. */
-const CANDIDATES = 9;
+const CANDIDATES = 10;
 
 /** The user's roms folder: beside the packs data root (<data>/../roms), or "" when there is none. */
 export function romsRootOf(packsData: string): string {

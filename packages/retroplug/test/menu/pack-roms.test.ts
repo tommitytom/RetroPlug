@@ -8,7 +8,8 @@ import { assertUniqueMenuIds } from "../../ui/host/menuContributions";
 import type { PackRomsView } from "../../ui/app/packRoms";
 import type { Notice } from "../../src/packs/packSettings";
 import type { MenuItem } from "@retroplug/ui/menu";
-import { gbRom } from "../systems/fixtures";
+import { gbRom, smsggdjRom, smsggdjRam } from "../systems/fixtures";
+import { buildSav, SMDJ4_BLOCK_LEN } from "@retroplug/smsggdj/codec/sav";
 
 const PACK_ROM = "/packs/cart/1.0.0/roms/cart.gb";
 const view = (): PackRomsView => ({
@@ -70,7 +71,7 @@ function setup(withRoms: boolean, systems = 1, roms: PackRomsView = view()) {
     return buildInstanceMenu({ ...c, system: c.systems[0] }).items;
   };
   const start = (): MenuItem[] => buildStartMenu(ctx()).items;
-  return { be, stores, loaded, projects, notices, songAsked, instance, start };
+  return { ctx, be, stores, loaded, projects, notices, songAsked, instance, start };
 }
 
 const ids = (items: MenuItem[]): string[] => items.map((i) => i.id);
@@ -101,9 +102,23 @@ test("the rows sit right after their verb's row, with a header per pack and <nam
   expect(row.children!.map((k) => k.label)).toEqual([
     "Cart Pack 1.0.0", "Cart - MIT", "", "Other 2.0.0", "O - GPL",
   ]);
-  expect(row.children!.map((k) => k.id).includes("inst-load-packs-other-sep")).toBe(true);
+  expect(row.children!.map((k) => k.id).includes("inst-load-packs:other:sep")).toBe(true);
   assertUniqueMenuIds(inst, "the instance menu");
   assertUniqueMenuIds(s.start(), "the start menu");
+});
+
+test("two packs whose ids run into each other (foo, foo-0) keep every row id unique", () => {
+  const one = (id: string): PackRomsView["groups"][number] => ({
+    id,
+    name: id,
+    version: "1.0.0",
+    dir: "/packs/" + id,
+    roms: [{ file: "roms/r.gb", name: "R", license: "MIT", licenseFile: "LICENSE", path: PACK_ROM }],
+  });
+  const s = setup(true, 1, { root: "/data/roms", groups: [one("foo"), one("foo-0"), one("foo-sep")] });
+  const row = s.instance().find((i) => i.id === "inst-load-packs")!;
+  assertUniqueMenuIds(row.children!, "the Load From Installed Packs rows");
+  expect(row.children!.length).toBe(3 + 3 + 2);
 });
 
 test("Replace From Installed Packs shows only with two systems", () => {
@@ -142,6 +157,24 @@ test("Replace replaces with the copy and asks no second song question", () => {
   expect(roms.includes("/data/roms/cart/cart.gb")).toBe(true);
   expect(roms.length).toBe(2);
   expect(s.songAsked).toEqual([]);
+});
+
+test("Replace over an unsaved song: the ROM row is the song prompt, and confirming replaces", () => {
+  const s = setup(true, 2);
+  s.be.seed("/roms/g.sms", smsggdjRom("0.45"));
+  const id = s.stores.project.systems.addSystem("/roms/g.sms")!;
+  const block = new Uint8Array(SMDJ4_BLOCK_LEN);
+  s.be.setSram(id, buildSav([{ block, name: "ALPHA" }], 32 * 1024)!);
+  const typed = new Uint8Array(SMDJ4_BLOCK_LEN);
+  typed[9] = 0x42; // typed into the cart and saved in no slot
+  s.be.setRam(id, smsggdjRam({ block: typed, edited: true }));
+  const c = s.ctx();
+  const sys = c.systems.find((v) => v.id === id)!;
+  const row = buildInstanceMenu({ ...c, system: sys }).items.find((i) => i.id === "inst-replace-packs")!.children![1];
+  expect(row.kind).toBe("prompt");
+  expect(s.songAsked).toEqual([]);
+  row.prompt!.onConfirm!("");
+  expect(s.stores.project.systems.view().some((v) => v.romPath === "/data/roms/cart/cart.gb")).toBe(true);
 });
 
 test("a refused copy notifies ROM Not Copied", () => {

@@ -77,11 +77,11 @@ test("with -1.0.0 absent and -1.0.0-2 holding the same bytes, -1.0.0-2 is used a
   expect(be.fileExists("/data/roms/cart/game-1.0.0.nes")).toBe(false);
 });
 
-test("nine taken names refuse the pick", () => {
+test("ten taken names refuse the pick", () => {
   const be = setup();
   be.seed("/data/roms/cart/game.nes", bytes(9));
   be.seed("/data/roms/cart/game-1.0.0.nes", bytes(9));
-  for (let n = 2; n <= 8; n++) be.seed(`/data/roms/cart/game-1.0.0-${n}.nes`, bytes(9));
+  for (let n = 2; n <= 9; n++) be.seed(`/data/roms/cart/game-1.0.0-${n}.nes`, bytes(9));
   const r = copyPackRom(be, "/data/roms", PACK, ROM);
   expect(r).toEqual({ refused: "every copy name for game.nes in /data/roms/cart is taken" });
 });

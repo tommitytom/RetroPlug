@@ -80,6 +80,16 @@ test("a pack ROM is copied and loaded, a changed copy is kept, the pack folder n
   expect(bytesOf(`${copies}/cartfix-battery-1.0.0.rpfix`)).toBe(packBytes);
   expect(bytesOf(`${copies}/cartfix-battery.rpfix`)).toBe([...changed].join(","));
 
+  // The added instance runs from that copy: focus it, and its save lands beside it.
+  const tile = ui.findByTestId("tile-1")!;
+  ui.clickAt(tile.x + Math.floor(tile.width / 2), tile.y + Math.floor(tile.height / 2));
+  ui.pump(10);
+  openMenu();
+  press("System");
+  press("Save SRAM");
+  ui.pump(20);
+  expect(be.fileExists(`${copies}/cartfix-battery-1.0.0.sav`)).toBeTruthy();
+
   // 4. The pack's folder is as it was.
   expect([...snapshot(dir)]).toEqual([...before]);
 });

@@ -302,7 +302,8 @@ function offerReplace(ctx: MenuContext, target: number, r: SelectionOutcome): vo
 
 // "<Verb> From Installed Packs": a header row per loaded pack carrying a ROM, then a row per ROM ("<name> -
 // <license>"); picking one copies it into the user's roms folder (packRomCopy.ts) and hands the copy to `open`.
-// Absent when no loaded pack carries a ROM. `guard` wraps a ROM row (Replace's song guard).
+// Absent when no loaded pack carries a ROM. Row ids join the pack id with `:`, which a pack id cannot hold, so two
+// packs' ids never meet. `guard` wraps a ROM row (Replace's song guard).
 function fromPacksRows(
   ctx: MenuContext,
   id: string,
@@ -314,8 +315,8 @@ function fromPacksRows(
   if (!view || view.groups.length === 0) return [];
   const children: MenuItem[] = [];
   view.groups.forEach((g, gi) => {
-    if (gi > 0) children.push(separator(`${id}-${g.id}-sep`));
-    children.push(infoRow(`${id}-${g.id}`, `${plain(g.name)} ${g.version}`));
+    if (gi > 0) children.push(separator(`${id}:${g.id}:sep`));
+    children.push(infoRow(`${id}:${g.id}`, `${plain(g.name)} ${g.version}`));
     g.roms.forEach((r: PackRomEntry, i) => {
       const pick = (): void => {
         const copy = copyPackRom(ctx.stores.backend, view.root, g, r);
@@ -327,7 +328,7 @@ function fromPacksRows(
         }
         open(copy.path);
       };
-      const rowId = `${id}-${g.id}-${i}`;
+      const rowId = `${id}:${g.id}:${i}`;
       const rowLabel = `${plain(r.name)} - ${plain(r.license)}`;
       children.push(guard ? guard(rowId, rowLabel, pick) : action(rowId, rowLabel, pick));
     });
