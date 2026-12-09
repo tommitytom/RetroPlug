@@ -7,6 +7,7 @@ import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";
 import { FileSelection, classifyKind } from "../../src/fileSelection";
+import { buildAppRegistry } from "../../src/appHost";
 import { gbRom } from "../systems/fixtures";
 
 function newFs() {
@@ -81,4 +82,48 @@ test("resolveLoad: a cancelled dialog resolves to cancelled", async () => {
   be.queueBrowse(null);
   const out = await fs.resolveLoad();
   expect(out).toEqual({ kind: "cancelled" });
+});
+
+test("resolvePath/addPath/replacePath: a non-ROM path is an error for each", () => {
+  const { be, fs, systems } = newFs();
+  be.seed("/roms/a.gb", gbRom());
+  be.seed("/roms/notes.txt", "hello");
+  const id = systems.addSystem("/roms/a.gb")!;
+  expect(fs.resolvePath("/roms/notes.txt")).toEqual({ kind: "error", path: "/roms/notes.txt" });
+  expect(fs.addPath("/roms/notes.txt")).toEqual({ kind: "error", path: "/roms/notes.txt" });
+  expect(fs.replacePath(id, "/roms/notes.txt")).toEqual({ kind: "error", path: "/roms/notes.txt" });
+  expect(systems.view().length).toBe(1);
+});
+
+test("resolvePath: a sibling .rplg is the project, none is the rom, an explicit save pins the rom", () => {
+  const { be, fs } = newFs();
+  be.seed("/roms/a.gb", gbRom());
+  expect(fs.resolvePath("/roms/a.gb")).toEqual({ kind: "rom", romPath: "/roms/a.gb", explicitSav: undefined });
+  be.seed("/roms/a.rplg", "project bytes");
+  expect(fs.resolvePath("/roms/a.gb")).toEqual({ kind: "project", path: "/roms/a.rplg" });
+  expect(fs.resolvePath("/roms/a.gb", "/roms/x.sav")).toEqual({
+    kind: "rom",
+    romPath: "/roms/a.gb",
+    explicitSav: "/roms/x.sav",
+  });
+});
+
+test("addPath with a parent inherits its link group; replacePath replaces in place", () => {
+  const be = new MockBackend("/cfg");
+  const systems = new SystemsStore(be, () => {}, buildAppRegistry());
+  const fs = new FileSelection(be, systems);
+  be.seed("/roms/a.gb", gbRom());
+  be.seed("/roms/b.gb", gbRom());
+  const parent = systems.addSystem("/roms/a.gb")!;
+  const out = fs.addPath("/roms/b.gb", parent);
+  expect(out.kind).toBe("added");
+  const group = (id: number) =>
+    (systems.view().find((s) => s.id === id)!.roles.find((r) => r.kind === "sameboy")!.config as {
+      linkGroupId: number;
+    }).linkGroupId;
+  expect(group(parent)).toBe(1);
+  expect(group((out as { system: number }).system)).toBe(1);
+  const rep = fs.replacePath(parent, "/roms/b.gb");
+  expect(rep.kind).toBe("replaced");
+  expect(systems.view().length).toBe(2);
 });

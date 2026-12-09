@@ -27,6 +27,7 @@ import { useUiServices } from "./app/useUiServices";
 import { usePackStatusRevision } from "./app/usePackStatus";
 import { usePackHints } from "./app/usePackHints";
 import { hintFor } from "./app/packHints";
+import { currentPackRoms } from "./app/packRoms";
 import { topOverlay } from "./app/overlay";
 import { native } from "./host/nativeHooks";
 import { useGameInput } from "./input/useGameInput";
@@ -382,6 +383,7 @@ export function App() {
     offerRom: modals.offerRom,
     offerPacks: modals.offerPacks,
     packHints: hintFor,
+    packRoms: () => currentPackRoms(stores.backend),
     guardSongReplace: modals.guardSongReplace,
     requestExit,
     beginSongImport: beginImport,

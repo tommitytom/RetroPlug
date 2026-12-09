@@ -28,6 +28,9 @@ import type { PackOffer } from "../../app/offerState";
 import { memberRows } from "../../../src/packs/resolve/offerText";
 import { plain } from "../../../src/packs/index/text";
 import { currentPackListing } from "../../app/packActions";
+import type { PackRomsView } from "../../app/packRoms";
+import { copyPackRom } from "../../../src/packs/roms/packRomCopy";
+import type { PackRomEntry } from "../../../src/packs/roms/packRomList";
 import { snapshot as packIndexSnapshot } from "../../app/packIndex";
 import { packHostInfo } from "../../../src/packs/index/packHostInfo";
 import { indexPage } from "../../../src/packs/packIndexPage";
@@ -39,7 +42,7 @@ import type { RecentView } from "../../../src/recentStore";
 import { resolveSavPath, siblingPath, siblingRplgPath, SAV_PATTERNS } from "../../../src/savPaths";
 import { stem, dirname, basename, extension, joinPath, sanitizeName, shortenMiddle } from "../../../src/pathUtil";
 import { needText, roleNeedText } from "../../../src/packs/needs";
-import { romPatterns } from "../../../src/fileSelection";
+import { romPatterns, type ResolvedLoad, type SelectionOutcome } from "../../../src/fileSelection";
 import { filesPngHost } from "../../../src/hostGroups";
 import { createUiHost, type UiHost } from "../../host/uiHost";
 import { embeddedRomOf, embeddedRoms } from "../../../src/embeds";
@@ -100,6 +103,9 @@ export interface MenuContext {
   /** The Suggested Pack hint held for a ROM path (ui/app/packHints.ts); a menu test's context leaves it out and no
    *  row shows. */
   packHints?: (romPath: string) => PackHint | undefined;
+  /** The ROMs the loaded packs carry, for From Installed Packs; a menu test's context leaves it out and no row
+   *  shows. */
+  packRoms?: () => PackRomsView;
   /** Run `proceed` after offering to save system `id`'s working song, when that is unsaved. */
   guardSongReplace?: (id: number, proceed: () => void) => void;
   /** Quit the standalone (unsaved-changes guarded). No-op in a DAW (the host owns the window). */
@@ -231,28 +237,34 @@ function saveProjectLabel(ctx: MenuContext): string {
  *  Never mutates an existing instance (that's "Replace Instance"). Fire-and-forget; the store's change
  *  notification re-renders when it lands. */
 function runLoad(ctx: MenuContext): void {
-  void ctx.stores.fileSelection.resolveLoad().then((r) => {
-    if (r.kind === "project") ctx.loadProject(r.path);
-    else if (r.kind === "rom") ctx.loadRomAsProject(r.romPath, r.explicitSav);
-    // A file nothing opens offers the pack that would (and loads then); any other error is a bad pair target and
-    // silently no-ops, as before. Cancelled has nothing to apply.
-    else if (r.kind === "error") {
-      // The retry repeats resolveLoad's decision: a sibling project loads as that project, unless a save was paired.
-      const retry = (): void => {
-        const rplg = siblingRplgPath(r.path);
-        if (!r.explicitSav && ctx.stores.backend.fileExists(rplg)) ctx.loadProject(rplg);
-        else ctx.loadRomAsProject(r.path, r.explicitSav);
-      };
-      void ctx.offerRom?.(r.path, retry, "pick");
-    }
-  });
+  void ctx.stores.fileSelection.resolveLoad().then((r) => applyLoad(ctx, r));
+}
+
+// What a resolved Load does, whether the path came from the browser or from a pack ROM's copy.
+function applyLoad(ctx: MenuContext, r: ResolvedLoad): void {
+  if (r.kind === "project") ctx.loadProject(r.path);
+  else if (r.kind === "rom") ctx.loadRomAsProject(r.romPath, r.explicitSav);
+  // A file nothing opens offers the pack that would (and loads then); any other error is a bad pair target and
+  // silently no-ops, as before. Cancelled has nothing to apply.
+  else if (r.kind === "error") {
+    // The retry repeats resolveLoad's decision: a sibling project loads as that project, unless a save was paired.
+    const retry = (): void => {
+      const rplg = siblingRplgPath(r.path);
+      if (!r.explicitSav && ctx.stores.backend.fileExists(rplg)) ctx.loadProject(rplg);
+      else ctx.loadRomAsProject(r.path, r.explicitSav);
+    };
+    void ctx.offerRom?.(r.path, retry, "pick");
+  }
 }
 
 // The three instance picks. A pick that fails on a ROM nothing opens offers the pack that would, and repeats itself
 // once that pack is loaded, with the save it was paired with. The system a retry acts on is read at retry time: a live
 // pack load can rebuild systems under new ids, and a system that is gone then ends the retry.
 async function browseAdd(ctx: MenuContext, parent: number): Promise<void> {
-  const r = await ctx.stores.fileSelection.browseAdd(parent);
+  offerAdd(ctx, parent, await ctx.stores.fileSelection.browseAdd(parent));
+}
+
+function offerAdd(ctx: MenuContext, parent: number, r: SelectionOutcome): void {
   if (r.kind !== "error") return;
   const systems = ctx.stores.project.systems;
   const opts = r.explicitSav ? { explicitSav: r.explicitSav } : undefined;
@@ -268,7 +280,10 @@ async function browseAdd(ctx: MenuContext, parent: number): Promise<void> {
 }
 
 async function browseReplace(ctx: MenuContext, target: number): Promise<void> {
-  const r = await ctx.stores.fileSelection.browseReplace(target);
+  offerReplace(ctx, target, await ctx.stores.fileSelection.browseReplace(target));
+}
+
+function offerReplace(ctx: MenuContext, target: number, r: SelectionOutcome): void {
   if (r.kind !== "error") return;
   const systems = ctx.stores.project.systems;
   const opts = r.explicitSav ? { explicitSav: r.explicitSav } : undefined;
@@ -283,6 +298,41 @@ async function browseReplace(ctx: MenuContext, target: number): Promise<void> {
     },
     "pick",
   );
+}
+
+// "<Verb> From Installed Packs": a header row per loaded pack carrying a ROM, then a row per ROM ("<name> -
+// <license>"); picking one copies it into the user's roms folder (packRomCopy.ts) and hands the copy to `open`.
+// Absent when no loaded pack carries a ROM. `guard` wraps a ROM row (Replace's song guard).
+function fromPacksRows(
+  ctx: MenuContext,
+  id: string,
+  label: string,
+  open: (path: string) => void,
+  guard?: (rowId: string, rowLabel: string, run: () => void) => MenuItem,
+): MenuItem[] {
+  const view = ctx.packRoms?.();
+  if (!view || view.groups.length === 0) return [];
+  const children: MenuItem[] = [];
+  view.groups.forEach((g, gi) => {
+    if (gi > 0) children.push(separator(`${id}-${g.id}-sep`));
+    children.push(infoRow(`${id}-${g.id}`, `${plain(g.name)} ${g.version}`));
+    g.roms.forEach((r: PackRomEntry, i) => {
+      const pick = (): void => {
+        const copy = copyPackRom(ctx.stores.backend, view.root, g, r);
+        if ("refused" in copy) {
+          const notice = { title: "ROM Not Copied", body: copy.refused };
+          if (ctx.notify) ctx.notify(notice);
+          else console.log(`${notice.title}: ${notice.body}`);
+          return;
+        }
+        open(copy.path);
+      };
+      const rowId = `${id}-${g.id}-${i}`;
+      const rowLabel = `${plain(r.name)} - ${plain(r.license)}`;
+      children.push(guard ? guard(rowId, rowLabel, pick) : action(rowId, rowLabel, pick));
+    });
+  });
+  return [submenu(id, label, children)];
 }
 
 async function browseSwap(ctx: MenuContext, target: number): Promise<void> {
@@ -1471,6 +1521,9 @@ export function buildInstanceMenu(ctx: MenuContext): MenuTree {
       // "Load…" is a project-level op (load the sibling project / new project from the ROM) — it never
       // swaps this instance. Swapping a single instance in place is "Replace Instance".
       action("inst-load", "Load...", () => runLoad(ctx)),
+      ...fromPacksRows(ctx, "inst-load-packs", "Load From Installed Packs", (p) =>
+        applyLoad(ctx, ctx.stores.fileSelection.resolvePath(p)),
+      ),
       action("inst-save", saveProjectLabel(ctx), () => void saveProjectInteractive(ctx.stores)),
       action("inst-new", "New Project", () => ctx.newProject()),
       submenu("inst-recent", "Recent", recentChildren(ctx)),
@@ -1487,6 +1540,9 @@ export function buildInstanceMenu(ctx: MenuContext): MenuTree {
       ...menuPlacement("instance.clock", hostOf(ctx), sys, buildContext(ctx)),
       separator("inst-sep1"),
       action("inst-add", "Add Instance", () => void browseAdd(ctx, sys.id)),
+      ...fromPacksRows(ctx, "inst-add-packs", "Add From Installed Packs", (p) =>
+        offerAdd(ctx, sys.id, ctx.stores.fileSelection.addPath(p, sys.id)),
+      ),
       action("inst-dup", "Duplicate Instance", () => {
         const id = systems.duplicateSystem(sys.id);
         if (id != null) systems.inheritLinkGroup(id, sys.id);
@@ -1495,6 +1551,13 @@ export function buildInstanceMenu(ctx: MenuContext): MenuTree {
       ...(multi
         ? [
             songGuardedAction(ctx, sys, "inst-replace", "Replace Instance", () => void browseReplace(ctx, sys.id)),
+            ...fromPacksRows(
+              ctx,
+              "inst-replace-packs",
+              "Replace From Installed Packs",
+              (p) => offerReplace(ctx, sys.id, ctx.stores.fileSelection.replacePath(sys.id, p)),
+              (rowId, rowLabel, run) => songGuardedAction(ctx, sys, rowId, rowLabel, run),
+            ),
             songGuardedAction(ctx, sys, "inst-remove", "Remove Instance", () => systems.removeSystem(sys.id)),
           ]
         : []),
@@ -1521,6 +1584,9 @@ export function buildStartMenu(ctx: MenuContext): MenuTree {
   const items: MenuItem[] = [
       submenu("start-recent", "Recent", recentChildren(ctx)),
       action("start-load", "Load...", () => runLoad(ctx)),
+      ...fromPacksRows(ctx, "start-load-packs", "Load From Installed Packs", (p) =>
+        applyLoad(ctx, ctx.stores.fileSelection.resolvePath(p)),
+      ),
       // One row per embedded ROM the product's packages declare (mGB's synth today), its label from the declaration, so
       // the menu names no cart. The action's id keeps the embedded id, which is what a menu test keys on.
       ...embeddedRoms().map((embed) =>

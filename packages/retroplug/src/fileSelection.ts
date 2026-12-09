@@ -85,12 +85,23 @@ export class FileSelection {
   async resolveLoad(): Promise<ResolvedLoad> {
     const pick = await this.pickRom();
     if (pick.kind !== "rom") return pick; // cancelled / error
-    // With no paired save, a sibling `<rom>.rplg` means "open that project" rather than "new project from ROM".
-    if (!pick.explicitSav) {
-      const rplg = siblingRplgPath(pick.rom);
+    return this.decideLoad(pick.rom, pick.explicitSav);
+  }
+
+  /** `resolveLoad`'s decision for a path already in hand (a pack ROM's copy): a non-ROM is an error, a ROM with a
+   *  sibling `<rom>.rplg` (and no paired save) is that project, any other ROM is a fresh one. */
+  resolvePath(path: string, explicitSav?: string): ResolvedLoad {
+    if (classifyKind(this.backend, path) !== "rom") return { kind: "error", path, ...withSav(explicitSav) };
+    return this.decideLoad(path, explicitSav);
+  }
+
+  // With no paired save, a sibling `<rom>.rplg` means "open that project" rather than "new project from ROM".
+  private decideLoad(rom: string, explicitSav: string | undefined): ResolvedLoad {
+    if (!explicitSav) {
+      const rplg = siblingRplgPath(rom);
       if (this.backend.fileExists(rplg)) return { kind: "project", path: rplg };
     }
-    return { kind: "rom", romPath: pick.rom, explicitSav: pick.explicitSav };
+    return { kind: "rom", romPath: rom, explicitSav };
   }
 
   /** "Add Instance": browse a ROM/sav and append a new instance (with `.sav` pairing). When `parentId` is
@@ -99,9 +110,15 @@ export class FileSelection {
   async browseAdd(parentId?: number): Promise<SelectionOutcome> {
     const pick = await this.pickRom();
     if (pick.kind !== "rom") return pick;
-    const opts = pick.explicitSav ? { explicitSav: pick.explicitSav } : undefined;
-    const id = this.systems.addSystem(pick.rom, opts);
-    if (id === null) return { kind: "error", path: pick.rom, ...withSav(pick.explicitSav) };
+    return this.addPath(pick.rom, parentId, pick.explicitSav);
+  }
+
+  /** `browseAdd` after the pick, for a path in hand. A non-ROM is an error. */
+  addPath(path: string, parentId?: number, explicitSav?: string): SelectionOutcome {
+    if (classifyKind(this.backend, path) !== "rom") return { kind: "error", path, ...withSav(explicitSav) };
+    const opts = explicitSav ? { explicitSav } : undefined;
+    const id = this.systems.addSystem(path, opts);
+    if (id === null) return { kind: "error", path, ...withSav(explicitSav) };
     if (parentId != null) this.systems.inheritLinkGroup(id, parentId);
     return { kind: "added", system: id };
   }
@@ -111,11 +128,15 @@ export class FileSelection {
   async browseReplace(id: number): Promise<SelectionOutcome> {
     const pick = await this.pickRom();
     if (pick.kind !== "rom") return pick;
-    const opts = pick.explicitSav ? { explicitSav: pick.explicitSav } : undefined;
-    const newId = this.systems.replaceSystem(id, pick.rom, opts);
-    return newId === null
-      ? { kind: "error", path: pick.rom, ...withSav(pick.explicitSav) }
-      : { kind: "replaced", system: newId };
+    return this.replacePath(id, pick.rom, pick.explicitSav);
+  }
+
+  /** `browseReplace` after the pick, for a path in hand. A non-ROM is an error. */
+  replacePath(id: number, path: string, explicitSav?: string): SelectionOutcome {
+    if (classifyKind(this.backend, path) !== "rom") return { kind: "error", path, ...withSav(explicitSav) };
+    const opts = explicitSav ? { explicitSav } : undefined;
+    const newId = this.systems.replaceSystem(id, path, opts);
+    return newId === null ? { kind: "error", path, ...withSav(explicitSav) } : { kind: "replaced", system: newId };
   }
 
   /** "Swap ROM (Preserve SRAM)": browse a ROM (ROM-only — a `.sav` pick would contradict "keep the current
