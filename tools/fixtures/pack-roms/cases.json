@@ -1,0 +1,247 @@
+{
+  "good": [
+    {"file":"roms/a.nes","name":"A","license":"MIT","licenseFile":"roms/LICENSE"},
+    {"file":"roms/b-c_d.1.rpfix","name":"B (battery)","license":"CC BY 4.0","licenseFile":"LICENSE"},
+    {"file":"roms/Deep.bin","name":"Deep","license":"GPL-3.0-or-later","licenseFile":"docs/licenses/rom/LICENSE.txt"},
+    {
+      "file": "roms/_x",
+      "name": "Name with spaces (and parentheses)",
+      "license": "Public domain",
+      "licenseFile": "roms/LICENSE"
+    },
+    {
+      "file": "roms/azzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "name": "Longest",
+      "license": "MIT",
+      "licenseFile": "roms/LICENSE"
+    }
+  ],
+  "bad": [
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":"MIT","licenseFile":"roms/LICENSE","extra":1},
+      "problem": "roms[0].extra: unknown key",
+      "kept": true
+    },
+    {"rom":"x","problem":"roms[0]: must be an object","kept":false},
+    {"rom":null,"problem":"roms[0]: must be an object","kept":false},
+    {
+      "rom": {"name":"A","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].file: must be roms/ and a file name of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, not starting with a dot",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].name: must be 1 to 64 printable ASCII characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].license: must be 1 to 64 printable ASCII characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":"MIT"},
+      "problem": "roms[0].licenseFile: must be a path inside the pack: 1 to 4 parts of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, none starting with a dot, joined by /, at most 128 characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":7,"name":"A","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].file: must be roms/ and a file name of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, not starting with a dot",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":7,"license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].name: must be 1 to 64 printable ASCII characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":7,"licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].license: must be 1 to 64 printable ASCII characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":"MIT","licenseFile":7},
+      "problem": "roms[0].licenseFile: must be a path inside the pack: 1 to 4 parts of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, none starting with a dot, joined by /, at most 128 characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":"x.nes","name":"A","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].file: must be roms/ and a file name of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, not starting with a dot",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a/b.nes","name":"A","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].file: must be roms/ and a file name of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, not starting with a dot",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/../pack.json","name":"A","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].file: must be roms/ and a file name of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, not starting with a dot",
+      "kept": false
+    },
+    {
+      "rom": {"file":"/etc/passwd","name":"A","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].file: must be roms/ and a file name of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, not starting with a dot",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms\\x.nes","name":"A","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].file: must be roms/ and a file name of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, not starting with a dot",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/.x","name":"A","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].file: must be roms/ and a file name of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, not starting with a dot",
+      "kept": false
+    },
+    {
+      "rom": {
+        "file": "roms/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "name": "A",
+        "license": "MIT",
+        "licenseFile": "roms/LICENSE"
+      },
+      "problem": "roms[0].file: must be roms/ and a file name of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, not starting with a dot",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a*.nes","name":"A","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].file: must be roms/ and a file name of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, not starting with a dot",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/","name":"A","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].file: must be roms/ and a file name of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, not starting with a dot",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/con.nes","name":"A","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].file: roms/con.nes is a name Windows reserves (a device name, or a trailing .)",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/aux","name":"A","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].file: roms/aux is a name Windows reserves (a device name, or a trailing .)",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/x.","name":"A","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].file: roms/x. is a name Windows reserves (a device name, or a trailing .)",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/LPT1.bin","name":"A","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].file: roms/LPT1.bin is a name Windows reserves (a device name, or a trailing .)",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":"MIT","licenseFile":"../LICENSE"},
+      "problem": "roms[0].licenseFile: must be a path inside the pack: 1 to 4 parts of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, none starting with a dot, joined by /, at most 128 characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":"MIT","licenseFile":"/LICENSE"},
+      "problem": "roms[0].licenseFile: must be a path inside the pack: 1 to 4 parts of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, none starting with a dot, joined by /, at most 128 characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":"MIT","licenseFile":"a//b"},
+      "problem": "roms[0].licenseFile: must be a path inside the pack: 1 to 4 parts of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, none starting with a dot, joined by /, at most 128 characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":"MIT","licenseFile":"C:/x"},
+      "problem": "roms[0].licenseFile: must be a path inside the pack: 1 to 4 parts of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, none starting with a dot, joined by /, at most 128 characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":"MIT","licenseFile":".git/x"},
+      "problem": "roms[0].licenseFile: must be a path inside the pack: 1 to 4 parts of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, none starting with a dot, joined by /, at most 128 characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":"MIT","licenseFile":"a/b/c/d/e"},
+      "problem": "roms[0].licenseFile: must be a path inside the pack: 1 to 4 parts of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, none starting with a dot, joined by /, at most 128 characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":"MIT","licenseFile":""},
+      "problem": "roms[0].licenseFile: must be a path inside the pack: 1 to 4 parts of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, none starting with a dot, joined by /, at most 128 characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":"MIT","licenseFile":"a\\b"},
+      "problem": "roms[0].licenseFile: must be a path inside the pack: 1 to 4 parts of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, none starting with a dot, joined by /, at most 128 characters",
+      "kept": false
+    },
+    {
+      "rom": {
+        "file": "roms/a.nes",
+        "name": "A",
+        "license": "MIT",
+        "licenseFile": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "problem": "roms[0].licenseFile: must be a path inside the pack: 1 to 4 parts of 1 to 64 of A-Z, a-z, 0-9, ., _ and -, none starting with a dot, joined by /, at most 128 characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":"MIT","licenseFile":"nul/x"},
+      "problem": "roms[0].licenseFile: nul/x is a name Windows reserves (a device name, or a trailing .)",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":"MIT","licenseFile":"roms/x."},
+      "problem": "roms[0].licenseFile: roms/x. is a name Windows reserves (a device name, or a trailing .)",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":"MIT","licenseFile":"roms/COM1.txt"},
+      "problem": "roms[0].licenseFile: roms/COM1.txt is a name Windows reserves (a device name, or a trailing .)",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"a\u0001b","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].name: must be 1 to 64 printable ASCII characters",
+      "kept": false
+    },
+    {
+      "rom": {
+        "file": "roms/a.nes",
+        "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+        "license": "MIT",
+        "licenseFile": "roms/LICENSE"
+      },
+      "problem": "roms[0].name: must be 1 to 64 printable ASCII characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"","license":"MIT","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].name: must be 1 to 64 printable ASCII characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":"","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].license: must be 1 to 64 printable ASCII characters",
+      "kept": false
+    },
+    {
+      "rom": {"file":"roms/a.nes","name":"A","license":"café","licenseFile":"roms/LICENSE"},
+      "problem": "roms[0].license: must be 1 to 64 printable ASCII characters",
+      "kept": false
+    }
+  ],
+  "licencesGood": [{"name":"A","license":"MIT"},{"name":"Name (battery)","license":"CC BY 4.0"}],
+  "licencesBad": [
+    {"entry":{"name":"A","license":"MIT","size":3},"problem":"roms[0].size: unknown key","kept":true},
+    {"entry":"x","problem":"roms[0]: must be an object"},
+    {"entry":{"license":"MIT"},"problem":"roms[0].name: must be 1 to 64 printable ASCII characters"},
+    {"entry":{"name":"A"},"problem":"roms[0].license: must be 1 to 64 printable ASCII characters"},
+    {
+      "entry": {"name":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","license":"MIT"},
+      "problem": "roms[0].name: must be 1 to 64 printable ASCII characters"
+    },
+    {"entry":{"name":"A","license":""},"problem":"roms[0].license: must be 1 to 64 printable ASCII characters"},
+    {"entry":{"name":"A\u0007","license":"MIT"},"problem":"roms[0].name: must be 1 to 64 printable ASCII characters"},
+    {"entry":{"name":3,"license":"MIT"},"problem":"roms[0].name: must be 1 to 64 printable ASCII characters"}
+  ]
+}
