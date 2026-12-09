@@ -9,11 +9,11 @@
 //
 //   node scripts/run-native-tests.mjs [slugFilter] [--jobs N]
 //
-// Two modes, the default (Mesen from the pack staged beside retroplug-host) and --packs (Mesen and BlipToaster from
+// Two modes, the default (Mesen from the pack staged beside retroplug-host) and --packs (Mesen from
 // RETROPLUG_PACK_PATH on retroplug-host-packs), described over MODE below.
 // A file under test-native/packless/ runs in the --packs mode only, with no prelude and no RETROPLUG_PACK_PATH: it
-// loads what it needs itself (loadPackNow), from the folders the runner defines as __MESEN_PACK__,
-// __BLIPTOASTER_PACK__ and __PACKS_BUILD_DIR__.
+// loads what it needs itself (loadPackNow), from the folders the runner defines as __MESEN_PACK__ and
+// __PACKS_BUILD_DIR__.
 
 import { readdirSync, mkdirSync, existsSync, mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -41,13 +41,13 @@ const TEST_DIR = join(PKG, "test-native");
 //   default  retroplug-host, built from the shipped desktop list: Mesen from the pack staged beside the binary
 //            (build/bin/packs/, which the host reads as a development pack); no cart is linked, so a cart test
 //            gets its cart's in-tree pack (scripts/lib/cartTests.mjs).
-//   --packs  retroplug-host-packs, built from the desktop list again (no cart linked): Mesen and
-//            BlipToaster on RETROPLUG_PACK_PATH, the bundled lookup off (RETROPLUG_NO_BUNDLED_PACKS=1), so a
-//            packless file meets a host with neither.
+//   --packs  retroplug-host-packs, built from the desktop list again (no cart linked): Mesen from
+//            RETROPLUG_PACK_PATH, the bundled lookup off (RETROPLUG_NO_BUNDLED_PACKS=1), so a packless file meets
+//            a host with none; a cart test's cart from the path.
 const PACKS = process.argv.slice(2).includes("--packs");
 const MODE = PACKS
   ? { product: "desktop", target: "retroplug-host-packs", hostEnv: "RETROPLUG_HOST_PACKS",
-      packs: ["mesen", "bliptoaster"] }
+      packs: ["mesen"] }
   : { product: "desktop", target: "retroplug-host", hostEnv: "RETROPLUG_HOST", packs: ["mesen"] };
 // RP_TEST_WITHOUT_PACK=<id>, a proof-only switch for the default mode (never CI's): the run leaves that pack out, so
 // the files that fail are the ones that still need it (docs/downloadable-packs-part3b-plan.md, which proves nothing
@@ -55,8 +55,7 @@ const MODE = PACKS
 // lookup is turned off, since the default mode's one pack is Mesen's staged copy beside the host.
 const WITHOUT_PACK = process.env.RP_TEST_WITHOUT_PACK || "";
 if (WITHOUT_PACK) {
-  // The pack mode puts BlipToaster on the path, which requires Mesen's NES, so leaving Mesen out there fails every
-  // file.
+  // The pack mode's one pack is Mesen, so leaving it out there fails every file.
   if (PACKS) {
     console.error("RP_TEST_WITHOUT_PACK is for the default mode: under --packs a pack it leaves out fails every file");
     process.exit(1);
@@ -75,8 +74,6 @@ if (WITHOUT_PACK) {
 const PACKS_BUILD_ROOT = process.env.RETROPLUG_PACKS_BUILD || join(REPO, "build/packs");
 const MESEN_VERSION = JSON.parse(readFileSync(join(REPO, "packages/mesen/pack.json"), "utf8")).version;
 const MESEN_PACK = join(PACKS_BUILD_ROOT, "mesen", MESEN_VERSION);
-const BLIPTOASTER_VERSION = JSON.parse(readFileSync(join(REPO, "packages/bliptoaster/pack.json"), "utf8")).version;
-const BLIPTOASTER_PACK = join(PACKS_BUILD_ROOT, "bliptoaster", BLIPTOASTER_VERSION);
 // RetroPlug's own fixture console (packages/native/test/packs/console-fixture), which the files that need SOME console
 // pack, or a console with construct-time fields, run on in place of an outside one, and its TS-only cart pack.
 const CONSOLEFIX_PACK = join(PACKS_BUILD_ROOT, "consolefix", "1.0.0");
@@ -172,7 +169,6 @@ if (!existsSync(HOST)) {
 const buildName = relative(REPO, dirname(PACKS_BUILD_ROOT)) || "build";
 for (const [name, dir, target] of [
   ["Mesen", MESEN_PACK, "retroplug-mesen-pack"],
-  ["BlipToaster", BLIPTOASTER_PACK, "retroplug-bliptoaster-pack"],
 ]) {
   if (PACKS && !existsSync(join(dir, "pack.json"))) {
     console.error(
@@ -300,7 +296,6 @@ async function runOne({ file, slug }) {
         __RISA_SRC__: JSON.stringify(RISA_SRC),
         // The pack folders a packless file loads from (test-native/packless).
         __MESEN_PACK__: JSON.stringify(MESEN_PACK.replaceAll("\\", "/")),
-        __BLIPTOASTER_PACK__: JSON.stringify(BLIPTOASTER_PACK.replaceAll("\\", "/")),
         __CONSOLEFIX_PACK__: JSON.stringify(CONSOLEFIX_PACK.replaceAll("\\", "/")),
         __TRACKFIX_PACK__: JSON.stringify(TRACKFIX_PACK.replaceAll("\\", "/")),
         __CONSOLEFIX_CART_PACK__: JSON.stringify(CONSOLEFIX_CART_PACK.replaceAll("\\", "/")),
@@ -360,12 +355,9 @@ async function runOne({ file, slug }) {
   // A missing file, not the published index: no test reaches the network. A test that wants an index sets its own.
   env.RETROPLUG_PACK_INDEX = `${cfgDir}/no-index/index.json`;
   if (PACKS) {
-    // BlipToaster first, as a packs folder lists them (by id): the table loads it after Mesen, whose consoles bring the
-    // NES it requires (requires.platforms), so every pack-mode run holds that order.
-    // A cart this mode does not link joins the path after the fixtures; the path holds each folder once.
-    env.RETROPLUG_PACK_PATH = [
-      ...new Set([BLIPTOASTER_PACK, MESEN_PACK, ...fixtureDirs(slug), ...cartDirs(slug)]),
-    ].join(SEP);
+    // A cart this mode does not link joins the path after the fixtures (the table loads it after the console its
+    // requires.platforms names); the path holds each folder once.
+    env.RETROPLUG_PACK_PATH = [...new Set([MESEN_PACK, ...fixtureDirs(slug), ...cartDirs(slug)])].join(SEP);
     if (packless) delete env.RETROPLUG_PACK_PATH;
     env.RETROPLUG_NO_BUNDLED_PACKS = "1";
   } else {

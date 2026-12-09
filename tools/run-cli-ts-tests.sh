@@ -36,7 +36,7 @@ if [ "$PACKS_MODE" = 1 ]; then export RETROPLUG_NO_BUNDLED_PACKS=1; else unset R
 CLI="${RETROPLUG_CLI:-$REPO/build/bin/$CLI_TARGET}"
 
 # The pack mode's packs, installed from the archives retroplug_pack() writes (docs/downloadable-packs-m4a-plan.md) into
-# the scratch data root below, Mesen first: BlipToaster's TS half requires the nes platform, and a live load in one
+# the scratch data root below, Mesen first: a cart's TS half requires a platform Mesen brings, and a live load in one
 # process sees only what it has loaded. The fixture console's pack (RetroPlug's own, packages/native/test/packs/
 # console-fixture) and its tracker cart (trackfix) come last. A run without one built stops here, naming it.
 BASE_PACKS=""
@@ -1034,8 +1034,9 @@ if [ -f "$TF_ROM" ] && command -v node >/dev/null 2>&1; then
 fi
 
 # 9. The consoles and carts a product links or loads as packs (docs/downloadable-packs-cli-plan.md): a session file
-#    builds NES and SMS systems, and BlipToaster's cli half is a command. Run in both modes: the default CLI links
-#    BlipToaster and gets Mesen from the pack beside it, the pack mode's CLI gets both from the packs. The Mesen half
+#    builds NES and SMS systems, and BlipToaster's cli half is a command. Run in both modes: both CLIs link no cart,
+#    the default gets Mesen from the pack beside it and the pack mode's from its install, and BlipToaster's pack
+#    comes from the path alone in both. The Mesen half
 #    boots two images this leg writes (a loadable iNES ROM, a Sega ROM with its header), so it needs no cart; the
 #    cart half boots the carts' own ROMs.
 CS="$TMP/console-session"

@@ -37,12 +37,13 @@ const TEST_DIR = join(PKG, "test-ui");
 //   default  retroplug-ui-test, built from the shipped desktop list: Mesen from the pack staged beside the binary
 //            (build/bin/packs/, read as a development pack); no cart is linked, so a cart test
 //            gets its cart's in-tree pack (scripts/lib/cartTests.mjs).
-//   --packs  retroplug-ui-test-packs, built from the desktop list again (no cart linked): Mesen and
-//            BlipToaster on RETROPLUG_PACK_PATH, the bundled lookup off (RETROPLUG_NO_BUNDLED_PACKS=1).
+//   --packs  retroplug-ui-test-packs, built from the desktop list again (no cart linked): Mesen from
+//            RETROPLUG_PACK_PATH, the bundled lookup off (RETROPLUG_NO_BUNDLED_PACKS=1); a cart test's cart
+//            from the path.
 const PACKS = process.argv.slice(2).includes("--packs");
 const MODE = PACKS
   ? { product: "desktop", target: "retroplug-ui-test-packs", hostEnv: "RETROPLUG_UI_TEST_PACKS",
-      packs: ["mesen", "bliptoaster"] }
+      packs: ["mesen"] }
   : { product: "desktop", target: "retroplug-ui-test", hostEnv: "RETROPLUG_UI_TEST", packs: ["mesen"] };
 // RP_TEST_WITHOUT_PACK=<id>, a proof-only switch for the default mode (never CI's): the run leaves that pack out, so
 // the files that fail are the ones that still need it (docs/downloadable-packs-part3b-plan.md, which proves nothing
@@ -50,8 +51,7 @@ const MODE = PACKS
 // lookup is turned off, since the default mode's one pack is Mesen's staged copy beside the harness.
 const WITHOUT_PACK = process.env.RP_TEST_WITHOUT_PACK || "";
 if (WITHOUT_PACK) {
-  // The pack mode puts BlipToaster on the path, which requires Mesen's NES, so leaving Mesen out there fails every
-  // file.
+  // The pack mode's one pack is Mesen, so leaving it out there fails every file.
   if (PACKS) {
     console.error("RP_TEST_WITHOUT_PACK is for the default mode: under --packs a pack it leaves out fails every file");
     process.exit(1);
@@ -67,8 +67,6 @@ if (WITHOUT_PACK) {
 }
 const MESEN_VERSION = JSON.parse(readFileSync(join(REPO, "packages/mesen/pack.json"), "utf8")).version;
 const MESEN_PACK = join(REPO, "build/packs/mesen", MESEN_VERSION);
-const BLIPTOASTER_VERSION = JSON.parse(readFileSync(join(REPO, "packages/bliptoaster/pack.json"), "utf8")).version;
-const BLIPTOASTER_PACK = join(REPO, "build/packs/bliptoaster", BLIPTOASTER_VERSION);
 const PRODUCT_TREE = join(REPO, "build/products", MODE.product, "packages/retroplug");
 const PRELUDE = join(TEST_DIR, "_packsPrelude.ts");
 const OUT_DIR = join(PKG, PACKS ? ".ui-build-packs" : ".ui-build");
@@ -90,7 +88,6 @@ if (!existsSync(HOST)) {
 }
 for (const [name, dir, target] of [
   ["Mesen", MESEN_PACK, "retroplug-mesen-pack"],
-  ["BlipToaster", BLIPTOASTER_PACK, "retroplug-bliptoaster-pack"],
 ]) {
   if (PACKS && !existsSync(join(dir, "pack.json"))) {
     console.error(
@@ -263,7 +260,7 @@ const packDir = (id, carts) => (carts.includes(id) ? cartPackDir(id, join(REPO, 
 const packPath = (slug) => {
   const carts = cartIds(slug);
   const ids = [...(PACK_TESTS[slug] ?? []), ...carts];
-  return [...new Set([...(PACKS ? [BLIPTOASTER_PACK, MESEN_PACK] : []), ...ids.map((id) => packDir(id, carts))])]
+  return [...new Set([...(PACKS ? [MESEN_PACK] : []), ...ids.map((id) => packDir(id, carts))])]
     .join(SEP);
 };
 

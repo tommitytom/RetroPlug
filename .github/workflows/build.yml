@@ -117,17 +117,17 @@ jobs:
       - name: UI tests (headless LVGL)
         run: pnpm test:ui
 
-      # Mesen and BlipToaster built as whole packs (build/packs/mesen, build/packs/bliptoaster) and loaded at launch into
-      # hosts that link neither: the same two tiers, on the pack hosts. Linux x86 only (spec/06-build-test.md, "Hosts,
-      # test tiers").
-      - name: Native tier with Mesen and BlipToaster loaded as packs
+      # Mesen built as a whole pack (build/packs/mesen) and loaded at launch into hosts that link no console beyond the
+      # Game Boy, a cart test's cart loaded beside it from its in-tree pack: the same two tiers, on the pack hosts.
+      # Linux x86 only (spec/06-build-test.md, "Hosts, test tiers").
+      - name: Native tier with Mesen and the carts loaded as packs
         env:
           RP_PARITY_REQUIRE_TARGET: "1"
           RP_KIT_GOLDEN_REQUIRE_TARGET: "1"
           RP_RENDER_GOLDEN_REQUIRE_TARGET: "1"
         run: pnpm test:native:packs
 
-      - name: UI tier with Mesen and BlipToaster loaded as packs
+      - name: UI tier with Mesen and the carts loaded as packs
         run: pnpm test:ui:packs
 
       # The only gates in CI on the SDL and CLI host bodies. Everything above drives the test host,
@@ -145,8 +145,9 @@ jobs:
           RP_RENDER_GOLDEN_REQUIRE_TARGET: "1"
         run: pnpm test:cli-ts
 
-      - name: CLI TypeScript harness with Mesen and BlipToaster loaded as packs
-        # The same suite on retroplug-cli-packs, which links neither, with both on every command's pack path; its
+      - name: CLI TypeScript harness with Mesen and the carts loaded as packs
+        # The same suite on retroplug-cli-packs, which links no cart, with Mesen installed and a cart's pack on the
+        # path of the cases that boot it; its
         # smsggdj render runs on the Mesen pack and is held to the same golden (docs/downloadable-packs-cli-plan.md).
         env:
           RP_RENDER_GOLDEN_REQUIRE_TARGET: "1"
