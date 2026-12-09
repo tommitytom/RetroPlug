@@ -1,0 +1,17 @@
+{
+  "id": "risa",
+  "name": "risa",
+  "version": "0.1.0",
+  "license": "MIT",
+  "source": "https://github.com/tommitytom/RetroPlug",
+  "requires": {
+    "packs": [],
+    "platforms": ["nes"]
+  },
+  "provides": {
+    "platforms": [],
+    "nodeTypes": ["rp.risa.sync"],
+    "roles": ["risa", "risa-assets", "risa-sync"]
+  },
+  "halves": {}
+}

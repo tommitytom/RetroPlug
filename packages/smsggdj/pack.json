@@ -1,0 +1,17 @@
+{
+  "id": "smsggdj",
+  "name": "smsggdj",
+  "version": "0.1.0",
+  "license": "MIT",
+  "source": "https://github.com/tommitytom/RetroPlug",
+  "requires": {
+    "packs": [],
+    "platforms": ["sms", "gg"]
+  },
+  "provides": {
+    "platforms": [],
+    "nodeTypes": ["rp.smsggdj.sync"],
+    "roles": ["sms-sync"]
+  },
+  "halves": {}
+}

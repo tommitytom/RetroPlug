@@ -415,9 +415,12 @@ if(NOT RETROPLUG_DEV_PACKS)
     endforeach()
 endif()
 
-# The packages built as packs that have no native/CMakeLists.txt to call retroplug_pack() from: BlipToaster's app, ui
-# and cli halves (docs/downloadable-packs-m5c-plan.md).
+# The packages built as packs that have no native/CMakeLists.txt to call retroplug_pack() from: the cart packages
+# (BlipToaster, smsggdj and risa), built as packs the tests load where no product links them; part 6 moves them out of
+# this tree (docs/downloadable-packs-m5c-plan.md).
 retroplug_pack(bliptoaster TS_HALVES)
+retroplug_pack(smsggdj TS_HALVES)
+retroplug_pack(risa TS_HALVES)
 
 # The device check's case generator, a desktop tool listing what the RP2350 check registers (a device product of the
 # packages above); the check itself is packages/graph-runtime/device-check, a Pico SDK project of its own.
