@@ -156,11 +156,16 @@ const PACK_TESTS = {
   "audio-routing-pins": ["consolefix"],
   "packs-settings": ["consolefix"],
   "packs-cart-hint": ["consolefix"],
+  // The cart's ROMs are its build's (retroplug-consolefix-cart-pack stages them), so the test reads them from the
+  // pack's own folder; the cart loads at launch behind consolefix (a pack whose platform another pending pack provides
+  // is held back).
+  "packs-rom-pick": ["consolefix", "consolefix-cart"],
 };
 const MUST_LOAD = {
   "audio-routing-pins": ["consolefix"],
   "packs-settings": ["consolefix"],
   "packs-cart-hint": ["consolefix"],
+  "packs-rom-pick": ["consolefix", "consolefix-cart"],
 };
 // The archives and development folders a Settings > Packs test reaches under ui.romDir() (docs/downloadable-packs-
 // m4b-plan.md), made from the TS fixture's staged folder: an archive with retroplug_pack()'s own script at each
