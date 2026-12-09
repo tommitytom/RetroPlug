@@ -13,5 +13,8 @@
     "nodeTypes": ["rp.approach-c.pulse"],
     "roles": []
   },
-  "halves": {}
+  "halves": {},
+  "roms": [
+    { "file": "roms/approach-c.bin", "name": "approach-c test ROM", "license": "MIT", "licenseFile": "LICENSE" }
+  ]
 }

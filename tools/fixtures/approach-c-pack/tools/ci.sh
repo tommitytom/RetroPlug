@@ -67,6 +67,9 @@ holds "$pack/js/cli.js" '@retroplug/n8/bridge' "js/cli.js does not import @retro
 lacks "$pack/js/protocol.js" '(^|[^A-Za-z_])import[ {"(]' "js/protocol.js holds an import"
 holds "$pack/js/protocol.js" 'rp\.approach-c\.pulse' "js/protocol.js does not hold rp.approach-c.pulse"
 echo "ci: the halves' imports hold"
+[ -s "$pack/roms/approach-c.bin" ] || fail "the pack's roms/approach-c.bin is missing or empty"
+[ -f "$pack/LICENSE" ] || fail "the pack's LICENSE (the ROM's licence file) was not staged"
+echo "ci: the ROM is staged"
 
 exe=""
 if [ "$platform" = windows-x64 ]; then exe=".exe"; fi
@@ -86,8 +89,12 @@ loaded='"id":"approach-c"[^}]*"status":"loaded"|"status":"loaded"[^}]*"id":"appr
 echo "$list" | tr -d ' \n' | grep -Eq "$loaded" ||
 	fail "pack list does not show approach-c as loaded: $list"
 clirun --help | grep -q 'approach-c-flags' || fail "--help does not list approach-c-flags"
+roms="$(clirun pack roms approach-c)" || fail "pack roms approach-c"
+echo "$roms" | grep -Eq 'approach-c test ROM  MIT' || fail "pack roms does not list the ROM: $roms"
 clirun test test/cli --out "$build/cli-test" --fail-on-skip || fail "the CLI tests"
 
 # Last, so the archive holds what was tested.
 cmake "-DDIR=$pack" "-DOUT=$build/packs/$id-$version.rppack" -P "$sdk/cmake/pack-archive.cmake" || fail "the archive"
+cmake -E tar tf "$build/packs/$id-$version.rppack" | grep -Fxq roms/approach-c.bin ||
+	fail "the archive does not list roms/approach-c.bin"
 echo "ci: passed ($platform)"
