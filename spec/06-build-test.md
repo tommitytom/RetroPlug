@@ -159,7 +159,8 @@ project sections. A package's `retroplug.script` is built through the device-pac
 (`build-device-pack.mjs`, which also writes `<name>.types.json`, the node type ids in registration order) into the pack's
 script half, its bundle and its runtime; `--only` limits the build to named halves, `--mqjs` and `--runner` name the
 `mqjs` and `retroplug-mqjs-run` binaries the toolchain's checks use, and `--types-under <prefix>` (a package's script
-pack passes `rp.<package>.`) refuses a registered type outside the prefix; a test pack passes none. It builds from any working directory. The fixture is
+pack passes `rp.<package>.`) refuses a registered type outside the prefix; a test pack passes none. It builds from any
+working directory. The fixture is
 `packages/native/test/packs/ts-fixture/`: `tsfix`, built by that tool into `build/packs/tsfix/1.0.0` by
 `retroplug-ts-fixture-packs` (a prerequisite of `test:ui` and `test:cli-ts`), and its hand-written broken variants
 (`tsfix-throws`, `-guard`, `-undeclared`, `-cliclash`, `-dependent`, `-protocol`, `-proto-ports`, the last a protocol node whose
@@ -300,10 +301,10 @@ alone.
 **The halves tool checks a pack's rules.** `tools/build-pack-halves.mjs` loads `romRules.ts` (no imports, so esbuild
 strips it to a module the tool imports) and checks the template's `romRules` against its `provides.platforms` before it
 bundles any half, so a bad manifest fails first and leaves no `js/` behind; a good list is written through to the
-stamped `pack.json` unchanged. The tool also refuses a pack whose `provides.nodeTypes` names a type outside `rp.<id>.` (every half's types are held to
-that list). `romRules.ts` is a dependency of the halves step (`cmake/packs.cmake`) and the SDK
-stages it beside the tool (`cmake/sdk/stage-sdk.cmake`). A pack with
-no TS halves never runs the tool, so only the index repo's check holds its rules.
+stamped `pack.json` unchanged. The tool also refuses a pack whose `provides.nodeTypes` names a type outside
+`rp.<id>.` (every half's types are held to that list). `romRules.ts` is a dependency of the halves step
+(`cmake/packs.cmake`) and the SDK stages it beside the tool (`cmake/sdk/stage-sdk.cmake`). A pack with no TS halves
+never runs the tool, so only the index repo's check holds its rules.
 
 **Resolution** is `src/packs/resolve/` (pure but for the reader; [the
 design](../docs/downloadable-packs-part5-design.md) sections 1, 2 and 4). `romRules.ts` is the grammar and `matchRom.ts`
@@ -440,18 +441,18 @@ TypeScript and `@types/react`, `retroplug-sdk.json` (the commit and whether its 
 platform, the compiler, and the esbuild, TypeScript, `@types/react` and zod versions), `types/` and `templates/pack/`.
 `types/` is the contract modules as generated declarations plus a `tsconfig.json` a pack's own extends
 ([tools/build-contract-types.mjs](../tools/build-contract-types.mjs): the union of `SHELL_IMPORTS`, `UI_IMPORTS` and
-`CLI_UI_IMPORTS`, plus `PACK_IMPORTS` and `NODE_API`, emitted by the root's TypeScript, with react and zod mapped to the pinned copies in the SDK's
-`node_modules`), so a pack typechecks its halves with nothing of this tree's sources in reach. `pnpm typecheck` holds
-the generator to a proof ([tools/check-contract-types.mjs](../tools/check-contract-types.mjs)): the fixture packs'
-halves typecheck against freshly emitted declarations, and a deleted declaration must fail the same program.
+`CLI_UI_IMPORTS`, plus `PACK_IMPORTS` and `NODE_API`, emitted by the root's TypeScript, with react and zod mapped to
+the pinned copies in the SDK's `node_modules`), so a pack typechecks its halves with nothing of this tree's sources in
+reach. `pnpm typecheck` holds the generator to a proof
+([tools/check-contract-types.mjs](../tools/check-contract-types.mjs)): the fixture packs' halves typecheck against freshly emitted declarations, and a deleted declaration must fail the same program.
 [cmake/sdk/stage-sdk.cmake](../cmake/sdk/stage-sdk.cmake) is the list, and a file a pack's build needs that it lacks
 fails the out-of-tree build.
 
-**Approach C.** `tools/fixtures/approach-c-pack` (id `approach-c`) is a TS-only pack shaped as the template with no native
-half: built out of tree by the SDK's own CMake functions and halves tool, typechecked against the SDK's declarations,
-loaded by the SDK's CLI with its app half run there. It bundles core's node API and dsp's packing from the SDK's source
-and imports the host's kit jobs, kit chain and N8 bridge. Its `tools/ci.sh` is a `build.yml` step of
-`mesen-downstream`, so every build runs it.
+**Approach C.** `tools/fixtures/approach-c-pack` (id `approach-c`) is a TS-only pack shaped as the
+template with no native half: built out of tree by the SDK's own CMake functions and halves tool, typechecked against
+the SDK's declarations, loaded by the SDK's CLI with its app half run there. It bundles core's node API and dsp's
+packing from the SDK's source and imports the host's kit jobs, kit chain and N8 bridge. Its `tools/ci.sh` is a
+`build.yml` step of `mesen-downstream`, so every build runs it.
 
 A pack repo's root CMakeLists.txt calls `find_package(RetroPlugSDK)` ([its
 config](../cmake/sdk/RetroPlugSDKConfig.cmake)) and `retroplug_package(<name> DIR <folder>)`.

@@ -80,8 +80,9 @@ rules and set installs. It is built in four milestones: 6a (the groundwork in Re
   `nes/chrImage`. The SDK stages their source beside the declarations it ships today.
 - **Contract modules** (the host provides one instance): the kit-compile jobs (`@retroplug/dsp/kitJobs`, which drives
   native compiles) and the N8 bridge (`@retroplug/n8/bridge`, which holds the link). Whether `dsp/chain` and
-  `dsp/pack` are pure enough to bundle or must follow `kitJobs` is the plan's to read and decide by the same rule. *Built:* `kitJobs` and `chain` are contracts (the host's native vocabulary, which a pack's frozen copy
-  would hold against a newer host), `pack` is bundled (arithmetic, no imports), and `nes/types` is bundled too (risa
+  `dsp/pack` are pure enough to bundle or must follow `kitJobs` is the plan's to read and decide by the same rule.
+  *Built:* `kitJobs` and `chain` are contracts (the host's native vocabulary, which a pack's frozen copy would hold
+  against a newer host), `pack` is bundled (arithmetic, no imports), and `nes/types` is bundled too (risa
   re-exports it with `export *`). The contracts are a new list, `PACK_IMPORTS`, and the SDK stages core's and dsp's
   sources whole, declaring `NODE_API`. The approach C proof is the out-of-tree fixture pack
   `tools/fixtures/approach-c-pack`, built and run by `mesen-downstream`.

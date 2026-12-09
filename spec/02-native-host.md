@@ -1832,12 +1832,12 @@ declaring directory's binary dir, never in the packs' folder.
 may bundle their own copy of: pure code of a built-in package that holds no state (the NES ROM helpers
 `@retroplug/tracker/nes/{constants,find,kitBank,theme}`, `ritAssets` and `ritAssetOps`, which risa's and BlipToaster's
 asset views and patchers share; `nes/font`, `nes/chrImage` and `nes/types`, which risa's halves reach; and
-`@retroplug/dsp/pack`, sample-format arithmetic with no imports). `build-pack-halves.mjs` bundles each through its package's exports map, and its inputs
-check refuses a half whose bundle holds any file that is not the pack's own package, an npm library or a listed module
-(so a listed module cannot pull in an unlisted one), naming each file and the module that imports it. It is no contract:
-the shell is not held to it, no shared module set builds it and an entry changes no API level. A pack's copy is its
-build's, so a fix to a listed module reaches a pack only when the pack is rebuilt; a module that grows state, or ships
-on its own schedule, is a library pack instead.
+`@retroplug/dsp/pack`, sample-format arithmetic with no imports). `build-pack-halves.mjs` bundles each through its
+package's exports map, and its inputs check refuses a half whose bundle holds any file that is not the pack's own
+package, an npm library or a listed module (so a listed module cannot pull in an unlisted one), naming each file and
+the module that imports it. It is no contract: the shell is not held to it, no shared module set builds it and an entry
+changes no API level. A pack's copy is its build's, so a fix to a listed module reaches a pack only when the pack is
+rebuilt; a module that grows state, or ships on its own schedule, is a library pack instead.
 
 **`PACK_IMPORTS` and `NODE_API`** (same file). `PACK_IMPORTS` lists the contract modules no shell file imports, which a
 pack's halves import and the host provides one instance of: `@retroplug/dsp/kitJobs` and `/chain` (the host's native
