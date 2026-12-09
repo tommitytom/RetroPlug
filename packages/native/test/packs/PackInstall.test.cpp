@@ -540,7 +540,7 @@ TEST_CASE("the .rppack retroplug_pack() writes installs as its folder, and the f
     PackTable table(rp::graph::productPackages(), tmp.roots().data);
     table.setProtocolTrial(rp::host::packs::protocolTrial());  // consolefix has a protocol half
     std::string why;
-    for (const auto& [id, version] : {std::pair<std::string, std::string>{"bliptoaster", "0.1.0"},
+    for (const auto& [id, version] : {std::pair<std::string, std::string>{"trackfix", "1.0.0"},
                                       std::pair<std::string, std::string>{"consolefix", "1.0.0"}}) {
         INFO(id);
         const auto r = installPack(tmp.roots(), builtArchive(id, version), table, &why);
@@ -549,6 +549,10 @@ TEST_CASE("the .rppack retroplug_pack() writes installs as its folder, and the f
         CHECK(r->version == version);
         CHECK(r->effect == InstallResult::Effect::Now);
         CHECK(sameTree(r->dir, fs::path(RP_PACKS_BUILD_DIR) / id / r->version));
+        if (id == "trackfix") {
+            CHECK(fs::exists(r->dir / "roms" / "trackfix.rpfix"));
+            CHECK(fs::exists(r->dir / "roms" / "trackfix-2.rpfix"));
+        }
     }
     const auto fixture = entryOf(tmp.roots().data, "consolefix");
     REQUIRE(fixture);

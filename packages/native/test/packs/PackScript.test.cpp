@@ -25,6 +25,7 @@
 #include "graph/Packages.hpp"
 #include "host/engine/Engine.hpp"
 #include "host/packs/PackTable.hpp"
+#include "host/packs/ProtocolTrial.hpp"
 #include "script/MqjsHost.hpp"
 #include "script/rp_mqjs_pack.h"
 
@@ -194,23 +195,25 @@ TEST_CASE("a script half whose types clash is refused before it takes a MicroQui
 
 using rp::host::packs::test::runBlock;
 
-// BlipToaster's whole pack (packages/bliptoaster/pack.json, built by retroplug-bliptoaster-pack): its app, ui and cli
-// halves.
-fs::path blipToasterPack() { return fs::path(RP_PACKS_BUILD_DIR) / "bliptoaster" / "0.1.0"; }
+// trackfix's whole pack (the fixture tracker cart, built by retroplug-trackfix-pack): a TS-only pack with its app, ui,
+// views and protocol halves.
+fs::path trackfixPack() { return fs::path(RP_PACKS_BUILD_DIR) / "trackfix" / "1.0.0"; }
 
-TEST_CASE("BlipToaster's pack folder carries its app, ui and cli halves, and no script half", "[packs-script]") {
+TEST_CASE("trackfix's pack folder carries its app, ui, views and protocol halves, and no script half",
+          "[packs-script]") {
     PackTable table(rp::graph::productPackages());
-    const PackLoad load = table.load(blipToasterPack());
+    table.setProtocolTrial(rp::host::packs::protocolTrial());  // trackfix has a protocol half
+    const PackLoad load = table.load(trackfixPack());
     INFO(load.error);
     REQUIRE(load);
-    for (const char* half : {"js/app.js", "js/ui.js", "js/cli.js"}) {
+    for (const char* half : {"js/app.js", "js/ui.js", "js/views.js", "js/protocol.js"}) {
         INFO(half);
-        CHECK(fs::exists(blipToasterPack() / half));
+        CHECK(fs::exists(trackfixPack() / half));
     }
     for (const char* half : {"js/script.js", "js/script.device.js"}) {
         INFO(half);
-        CHECK(!fs::exists(blipToasterPack() / half));
+        CHECK(!fs::exists(trackfixPack() / half));
     }
     CHECK(!load.pack->script);
-    CHECK(load.pack->manifest.requiresPlatforms == std::vector<std::string>{"nes"});
+    CHECK(load.pack->manifest.requiresPlatforms == std::vector<std::string>{"fixture"});
 }
