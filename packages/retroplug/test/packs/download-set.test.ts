@@ -1,5 +1,6 @@
 // downloadSet: a resolved set installed in order against one verified index (src/packs/index/downloadSet.ts).
 import { test, expect } from "@retroplug/testing";
+import { API_LEVEL } from "../../src/generated/apiLevel";
 import { downloadSet } from "../../src/packs/index/downloadSet";
 import { fetchIndex } from "../../src/packs/index/fetchIndex";
 import { installPack, type InstallPackResult } from "../../src/packs/installPack";
@@ -41,7 +42,7 @@ async function withRig(
     versions: [
       {
         version: "1.0.0",
-        apiLevel: 4,
+        apiLevel: API_LEVEL,
         archives: { "linux-x64": { url: `${srv.base}/${id}.rppack`, sha256: sha, size: ARCHIVE.length } },
       },
     ],

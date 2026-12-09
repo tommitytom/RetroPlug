@@ -29,8 +29,9 @@ extern "C" {
  * (both readers parse that line) and there is one source for both languages.
  *
  * History: 4 added pack.json's `inserts` member (a role kind's audio effect node); a level-3 host would load such a
- * pack with the effect dead, so the level refuses it whole. */
-#define RP_API_LEVEL 4u
+ * pack with the effect dead, so the level refuses it whole. 5: a pack's node types carry its id (provides.nodeTypes
+ * must begin rp.<pack id>.), so a pack a level-4 host loaded may be refused. */
+#define RP_API_LEVEL 5u
 
 /* The symbol a pack's library exports (an rp_pack_entry_fn). */
 #define RP_PACK_ENTRY_SYMBOL "rp_pack_entry"

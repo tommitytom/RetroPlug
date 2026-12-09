@@ -1394,7 +1394,8 @@ other level is refused, saying which side is out of date: the loader reads the m
 of the manifest is parsed (a manifest of another level may spell its other members in ways this host does not know), and
 then the entry's, which is read only after the library's static constructors ran. A top-level member this host does not
 know is ignored, because a member added at the same level is additive; one whose absence would leave a pack's feature
-dead on an older host bumps the level instead, which that host refuses whole (level 4 added `inserts`, below).
+dead on an older host bumps the level instead, which that host refuses whole (level 4 added `inserts`, below;
+level 5 holds a pack's node types to its id, so a pack a level-4 host loaded may be refused).
 
 A pack declares **audio inserts** in its package's `retroplug.inserts` (`{ "<kind>": { node, input, output, enable?,
 params? } }`), which `tools/build-pack-halves.mjs` copies into the stamped `pack.json`. `PackManifest` holds the

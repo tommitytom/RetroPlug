@@ -2,6 +2,7 @@
 // against a local server. __rp_packInstall is a stub that starts reading the file it is handed (txiki has no
 // synchronous read; the read is issued before the download's removal is).
 import { test, expect } from "@retroplug/testing";
+import { API_LEVEL } from "../../src/generated/apiLevel";
 import { downloadPack } from "../../src/packs/index/downloadPack";
 import { installPack } from "../../src/packs/installPack";
 import { fetchIndex } from "../../src/packs/index/fetchIndex";
@@ -67,7 +68,7 @@ const entryFor = (archives: unknown): unknown => ({
   description: "d",
   license: "MIT",
   source: "https://github.com/o/r",
-  versions: [{ version: "1.0.0", apiLevel: 4, archives }],
+  versions: [{ version: "1.0.0", apiLevel: API_LEVEL, archives }],
 });
 
 /** An index with tsfix 1.0.0 and 1.1.0 (archives at /a-<version>.rppack), served beside the archives. The install
@@ -81,7 +82,7 @@ async function withRig(body: (r: Rig) => Promise<void>, install?: (c: Call) => s
   const sha = await hex(ARCHIVE);
   const ver = (v: string) => ({
     version: v,
-    apiLevel: 4,
+    apiLevel: API_LEVEL,
     archives: { "linux-x64": { url: `${srv.base}/a-${v}.rppack`, sha256: sha, size: ARCHIVE.length } },
   });
   const s = await signedIndex(indexOf([{ ...(entryFor({}) as object), versions: [ver("1.0.0"), ver("1.1.0")] }]));

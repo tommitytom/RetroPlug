@@ -20,6 +20,7 @@ than work.
 - [ ] [Gamepad axis tokens as action bindings](#gamepad-axis-tokens-as-action-bindings)
 - [ ] [Downloadable packs](#downloadable-packs)
 - [ ] [Part 6: cart code moves out](#part-6-cart-code-moves-out)
+- [ ] [The live index proof waits on Mesen 0.2.0](#the-live-index-proof-waits-on-mesen-020)
 - [ ] [The authoring loop, and unloading a script pack](#the-authoring-loop-and-unloading-a-script-pack)
 - [ ] [A pack declaring a kind of its own](#a-pack-declaring-a-kind-of-its-own)
 - [ ] [lsdj-launchpad's app half as a pack](#lsdj-launchpads-app-half-as-a-pack)
@@ -202,6 +203,13 @@ Cart code moves to repos of its own, BlipToaster first, then risa and smsggdj, a
 with their roles: `retroplug-part6-goldens-test` is deleted with its rows. Decide too whether a downloaded pack's
 protocol node types are held to a prefix of its own (`rp.risa.sync`, `rp.sms.sync`; only the clash checks hold them
 today). ([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
+
+### The live index proof waits on Mesen 0.2.0
+
+`pack-index-live.yml` installs Mesen 0.1.1 (level 4) with the newest green build's CLI, which is level 5 from the API
+level 5 commit, so a dispatch is red until part 6a-3 publishes Mesen 0.2.0 at level 5 and moves the workflow's
+`MESEN_TAG`. Nothing runs it meanwhile: its schedule needs the default branch, and its push trigger an edit of the
+file.
 
 ### The authoring loop, and unloading a script pack
 
