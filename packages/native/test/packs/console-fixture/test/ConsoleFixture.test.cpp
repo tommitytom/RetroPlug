@@ -746,6 +746,37 @@ TEST_CASE("a tracker ROM's button 0 toggles its working song's note", "[consolef
     CHECK(silent(render(*b.core, 2, 1000)[0]));
 }
 
+TEST_CASE("a playing song survives a beat's note-on and note-off, and the toggle still stops it",
+          "[consolefix][tracker]") {
+    auto b = build(trackerRom());
+    REQUIRE(b.core);
+    renderFrames(*b.core, 10000, 1000);
+    writeRam(*b.core, 15, {64});
+    b.core->pressButton(0, true);
+    b.core->pressButton(0, false);
+    CHECK_FALSE(silent(render(*b.core, 2, 1000)[0]));
+
+    noteOn(*b.core, 60);  // the metronome's beat: neither retunes the song nor closes it
+    auto ram = bytesOf(*b.core, rp::MemoryType::Ram);
+    CHECK(ram[kRamNote] == 64);
+    CHECK(ram[kRamGate] == 1);
+    send(*b.core, 0x80, 60, 0);
+    send(*b.core, 0x80, 64, 0);  // not even the song's own note number
+    CHECK_FALSE(silent(render(*b.core, 2, 1000)[0]));
+    CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[kRamGate] == 1);
+
+    b.core->pressButton(0, true);  // the toggle stops it
+    CHECK(silent(render(*b.core, 2, 1000)[0]));
+    CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[kRamGate] == 0);
+    noteOn(*b.core, 60);  // with the song stopped a MIDI note sounds as it does for any ROM, and is no play state
+    CHECK_FALSE(silent(render(*b.core, 2, 1000)[0]));
+    CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[kRamGate] == 0);
+    b.core->pressButton(0, true);  // and a press starts the song
+    CHECK_FALSE(silent(render(*b.core, 2, 1000)[0]));
+    CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[kRamGate] == 1);
+    CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[kRamNote] == 64);
+}
+
 TEST_CASE("a tracker ROM with no song sounds nothing on button 0", "[consolefix][tracker]") {
     auto b = build(trackerRom());
     REQUIRE(b.core);

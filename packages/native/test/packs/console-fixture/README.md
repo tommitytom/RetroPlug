@@ -86,6 +86,10 @@ A ROM with flags bit 1 behaves as a tracker cart does, and nothing else changes 
   render sees the same flip at every pull size.
 - **Button 0 is a play toggle.** With the gate closed and `RAM[15] & 0x7f` non-zero, a press opens the gate on that note
   (no MIDI); a press with the gate open closes it; a release does nothing. With no song a press sounds nothing.
+- **The song owns its voice while it plays.** The toggle's play state is its own: RAM byte 1 is that state for a tracker
+  ROM (not the gate), and while it is on a MIDI note-on neither retunes the voice nor closes it and a note-off leaves it
+  open, so a host sync's metronome is silent under a playing song. With the song stopped MIDI sounds as for any ROM.
+  The play state rides bit 1 of the state's byte 13 (a plain `RPFXST01` record's gate is read as the play state).
 - **The battery is the cart's alone.** The core writes none of it: no note-on count, from the toggle or from MIDI, as a
   real tracker's Play writes no save. MIDI note-on and note-off otherwise act as for any ROM.
 - **The state is `RPFXST02`, 68 bytes**: the 64-byte record and the frame count, LE32 at 64, saturating. Loading a

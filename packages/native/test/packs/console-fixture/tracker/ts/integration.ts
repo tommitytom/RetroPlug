@@ -27,7 +27,7 @@ const STEP_MS = 250;
 const BOOT_STEPS = 24;
 const PLAY_BUTTON = 0; // the console's play toggle
 
-const isRom = (rom: Uint8Array | null): boolean => rom !== null && isTrackfixRom(rom.subarray(0, 16));
+const isRom = (rom: Uint8Array | null): boolean => rom !== null && isTrackfixRom(rom);
 
 /** The hooks the render library asks of a tracker: its songs, the live load after the latch, the play gesture and the
  *  probe that says the song is still sounding. */

@@ -234,6 +234,7 @@ private:
     std::uint32_t increment_ = 0;
     std::uint8_t note_ = 0;
     bool gate_ = false;
+    bool toggled_ = false;  // a tracker ROM's song plays (button 0); MIDI notes leave it alone
     bool played_ = false;  // a note has sounded, so button 0 has a last note to retrigger
     std::int8_t transpose_ = 0;
     std::uint8_t level_ = 100;

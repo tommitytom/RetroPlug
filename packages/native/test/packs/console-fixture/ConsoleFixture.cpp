@@ -190,11 +190,13 @@ void ToneSystem::applyPresses() {
         if (press.button != 0) continue;
         if (tracker_) {
             if (!press.down) continue;
-            if (gate_) {
+            if (toggled_) {
+                toggled_ = false;
                 gate_ = false;
             } else if ((ram_[kRamSongNote] & 0x7f) != 0) {
                 note_ = ram_[kRamSongNote] & 0x7f;
                 played_ = true;
+                toggled_ = true;
                 gate_ = true;
                 phase_ = 0;
                 retune();
@@ -271,6 +273,8 @@ void ToneSystem::handleMessage(const std::uint8_t* data, std::size_t size) {
 }
 
 void ToneSystem::noteOn(std::uint8_t note) {
+    // A tracker ROM's song owns the voice while it plays: a beat's note-on neither retunes nor closes it.
+    if (toggled_) return;
     note_ = note;
     played_ = true;
     gate_ = true;
@@ -287,6 +291,7 @@ void ToneSystem::noteOn(std::uint8_t note) {
 }
 
 void ToneSystem::noteOff(std::uint8_t note) {
+    if (toggled_) return;  // the song's gate is the toggle's alone
     if (gate_ && note == note_) gate_ = false;
     mirror();
 }
@@ -322,7 +327,8 @@ void ToneSystem::retune() {
 // The RAM bytes that mirror the members; the message bytes (5 and 6) are the RAM's own.
 void ToneSystem::mirror() {
     ram_[kRamNote] = note_;
-    ram_[kRamGate] = gate_ ? 1 : 0;
+    // A tracker ROM's byte 1 is the song's play state, which a MIDI note does not move; any other ROM's is the gate.
+    ram_[kRamGate] = (tracker_ ? toggled_ : gate_) ? 1 : 0;
     ram_[kRamLayout] = static_cast<std::uint8_t>(exportMode_);
     ram_[kRamTranspose] = static_cast<std::uint8_t>(transpose_);
     ram_[kRamLevel] = level_;
@@ -363,7 +369,8 @@ void ToneSystem::encodeState(std::uint8_t* state) const {
     std::copy(magic.begin(), magic.end(), state);
     for (std::size_t i = 0; i < 4; ++i) state[8 + i] = static_cast<std::uint8_t>((phase_ >> (8 * i)) & 0xffu);
     state[12] = note_;
-    state[13] = gate_ ? 1 : 0;
+    // A tracker ROM's bit 1 is the song's play state (a plain record has the gate alone).
+    state[13] = static_cast<std::uint8_t>((gate_ ? 1 : 0) | (tracker_ && toggled_ ? 2 : 0));
     state[14] = static_cast<std::uint8_t>(transpose_);
     state[15] = level_;
     std::copy(sram_.begin(), sram_.end(), state + 16);
@@ -400,7 +407,9 @@ bool ToneSystem::loadStateBytes(const std::vector<std::uint8_t>& bytes) {
     phase_ = 0;
     for (std::size_t i = 0; i < 4; ++i) phase_ |= static_cast<std::uint32_t>(bytes[8 + i]) << (8 * i);
     note_ = bytes[12] & 0x7f;
-    gate_ = bytes[13] != 0;
+    gate_ = (bytes[13] & 1) != 0;
+    // A plain record's gate is the song's, when a tracker ROM reads one.
+    toggled_ = tracker_ && (counted ? (bytes[13] & 2) != 0 : gate_);
     played_ = gate_ || note_ != 0;
     transpose_ = static_cast<std::int8_t>(std::clamp(static_cast<int>(static_cast<std::int8_t>(bytes[14])), -24, 24));
     level_ = clampedLevel(bytes[15]);

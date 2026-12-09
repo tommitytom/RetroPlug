@@ -6,6 +6,9 @@
 //
 // RAM (the fixture console's 16 bytes; bytes 0 to 8 are the console's own):
 //   9 booted (the boot latch), 10 edited (1 = unsaved changes), 11 to 14 name (4 ASCII), 15 note (0 = no song)
+// A list's song indices are dense (the catalog packs the songs from slot 0), while writeSlot and the tracked byte 25
+// use physical slots: a hand-built battery with an empty slot in the middle compacts on the first load or commit, so a
+// test builds its batteries with packSongs.
 // Battery (32 bytes):
 //   0 to 2 reserved, never read by the cart; 3 to 4 the magic "TF"; 5 to 24 four slots of 5 bytes (name 4, note 1; a
 //   slot is empty when its note is 0); 25 the tracked slot (0xFF none); 26 to 31 zero. Blank is bytes 3 to 31 all zero.
