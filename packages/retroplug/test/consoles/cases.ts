@@ -5,7 +5,7 @@
 // The tables themselves are in recorded.ts, recorded from the code as it was BEFORE the descriptors existed
 // (detectPlatform and romHasBattery in src/platform.ts, buildGraph's SETTING_FIELDS / CONSTRUCT_FIELDS / CONFIG_PARAMS
 // and streamsOf). Nothing here knows a platform: it is bytes, extensions and values.
-import { gbRom, gbRomBattery, gbaRom, garbage, lsdjRom, nesRom, nesRomBattery, smsRom } from "../systems/fixtures";
+import { gbRom, gbRomBattery, gbaRom, garbage, lsdjRom, nesRom, nesRomBattery } from "../systems/fixtures";
 
 export interface ClassifyCase {
   readonly name: string;
@@ -54,6 +54,21 @@ function nesHeader(flags6: number): Uint8Array {
   return b;
 }
 
+// The shapes three cart fixtures gave these tables before the carts' tests moved out (smsggdj's, risa's and
+// BlipToaster's), with none of a cart's markers: a Master System image 0x8200 bytes long, an NES 2.0 header for mapper 5
+// (MMC5) with a battery in a 0x200-byte image, and a 32 KB NROM image with no battery.
+function sms8200Rom(): Uint8Array {
+  const b = buf(0x8200, 0x7ff0, SEGA_MAGIC);
+  b[0x7ff0 + 0xf] = 4 << 4; // region nibble 4 -> SMS
+  return b;
+}
+function nes2Mmc5Rom(): Uint8Array {
+  return buf(0x200, 0, [...NES_MAGIC, 0x20, 0x04, 0x53, 0x08, 0x00, 0x00, 0xa0]); // NES 2.0, mapper 5, battery
+}
+function nromRom(): Uint8Array {
+  return buf(0x10 + 0x8000 + 0x2000, 0, [...NES_MAGIC, 0x02, 0x01, 0x01]); // 2 x 16 KB PRG, 8 KB CHR, mapper 0
+}
+
 const nesOverGb = buf(0x8000, 0x104, GB_LOGO);
 nesOverGb.set(NES_MAGIC, 0);
 const gbaOverGb = buf(0x8000, 0x104, GB_LOGO);
@@ -72,9 +87,9 @@ export const CLASSIFY_CASES: readonly ClassifyCase[] = [
   { name: "gbaRom", bytes: gbaRom() },
   { name: "nesRom", bytes: nesRom() },
   { name: "nesRomBattery", bytes: nesRomBattery() },
-  { name: "smsRom", bytes: smsRom() },
-  { name: "nesRomBattery again", bytes: nesRomBattery() },
-  { name: "nesRom again", bytes: nesRom() },
+  { name: "sms8200Rom", bytes: sms8200Rom() },
+  { name: "nes2Mmc5Rom", bytes: nes2Mmc5Rom() },
+  { name: "nromRom", bytes: nromRom() },
   { name: "garbage", bytes: garbage() },
   // ... and every one of them behind each extension, since only the extension tiers read it.
   ...(
@@ -85,9 +100,9 @@ export const CLASSIFY_CASES: readonly ClassifyCase[] = [
       ["gbaRom", gbaRom()],
       ["nesRom", nesRom()],
       ["nesRomBattery", nesRomBattery()],
-      ["smsRom", smsRom()],
-      ["nesRomBattery again", nesRomBattery()],
-      ["nesRom again", nesRom()],
+      ["sms8200Rom", sms8200Rom()],
+      ["nes2Mmc5Rom", nes2Mmc5Rom()],
+      ["nromRom", nromRom()],
       ["garbage", garbage()],
     ] as const
   ).flatMap(([name, bytes]) => EXTENSIONS.filter((ext) => ext !== undefined).map((ext) => ({ name: `${name}${ext}`, bytes, ext }))),
@@ -169,7 +184,7 @@ export const BATTERY_CASES: readonly BatteryCase[] = [
   { name: "sms zeroed header", header: new Uint8Array(0x8000), platform: "sms" },
   { name: "gg zeroed header", header: new Uint8Array(0x8000), platform: "gg" },
   { name: "sms with no header read", header: new Uint8Array(0), platform: "sms" },
-  { name: "smsRom", header: smsRom(), platform: "sms" },
+  { name: "sms8200Rom", header: sms8200Rom(), platform: "sms" },
 ];
 
 /** The node types each system-node table was keyed by. */
