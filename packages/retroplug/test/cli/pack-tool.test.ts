@@ -8,6 +8,7 @@ import {
   installLines,
   installTarget,
   parsePackArgs,
+  romLines,
 } from "../../cli/sessions/pack";
 
 test("the verbs and their arguments", () => {
@@ -17,8 +18,11 @@ test("the verbs and their arguments", () => {
   expect(parsePackArgs(["remove", "mesen"])).toEqual({ verb: "remove", id: "mesen" });
   expect(() => parsePackArgs([])).toThrow(
     "pack: expected install <file.rppack|id[@version]>, for-rom <file>, search [text], update [id], list [--json], " +
-      "remove <id> or new <id> [dir]",
+      "roms [id], remove <id> or new <id> [dir]",
   );
+  expect(parsePackArgs(["roms"])).toEqual({ verb: "roms" });
+  expect(parsePackArgs(["roms", "a"])).toEqual({ verb: "roms", id: "a" });
+  expect(() => parsePackArgs(["roms", "a", "b"])).toThrow("pack roms: expected at most one pack id");
   expect(parsePackArgs(["for-rom", "a.nes"])).toEqual({ verb: "for-rom", file: "a.nes" });
   expect(() => parsePackArgs(["for-rom"])).toThrow("pack for-rom: expected one ROM file");
   expect(() => parsePackArgs(["for-rom", "a", "b"])).toThrow("pack for-rom: expected one ROM file");
@@ -116,4 +120,25 @@ test("a listed update ends the note", () => {
     "id     version  origin     status",
     "tsfix  1.0.0    installed  loaded  1.0.1 at the next launch; update available: 1.0.2",
   ].join("\n"));
+});
+
+test("pack roms lines: none, one group, two groups, a named pack with none, padding, not loaded", () => {
+  const g = (id: string, roms: [string, string][]) => ({
+    id, name: `Pack ${id}`, version: "1.0.0", dir: `/p/${id}`,
+    roms: roms.map(([name, license]) => ({
+      file: "roms/x", name, license, licenseFile: "roms/LICENSE", path: `/p/${id}/roms/${name}`,
+    })),
+  });
+  expect(romLines([])).toEqual(["no loaded pack carries a ROM"]);
+  const a = g("a", [["Cart", "MIT"], ["Cart (battery)", "GPL-3.0"]]);
+  expect(romLines([a])).toEqual([
+    "a 1.0.0 (Pack a)",
+    "  Cart            MIT      /p/a/roms/Cart",
+    "  Cart (battery)  GPL-3.0  /p/a/roms/Cart (battery)",
+  ]);
+  const b = g("b", [["B", "MIT"]]);
+  expect(romLines([a, b]).slice(3)).toEqual(["", "b 1.0.0 (Pack b)", "  B  MIT  /p/b/roms/B"]);
+  expect(romLines([a, b], "b")).toEqual(["b 1.0.0 (Pack b)", "  B  MIT  /p/b/roms/B"]);
+  expect(romLines([a], "other")).toEqual(["other carries no ROM"]);
+  expect(() => romLines([a], "nope", false)).toThrow("pack roms: nope is not loaded");
 });

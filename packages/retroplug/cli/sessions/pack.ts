@@ -20,6 +20,7 @@ import { installSet, packsForRom, type SetAnswer } from "../../src/packs/resolve
 import { resolveContext } from "../../src/packs/resolve/context";
 import { setLines } from "../../src/packs/resolve/setText";
 import { fileRangeReader } from "../../src/packs/resolve/fileReader";
+import { packRomGroups, type PackRomGroup } from "../../src/packs/roms/packRomList";
 import { classifyRom } from "../../src/systemsStore";
 import { platformEntry } from "../../src/consoles";
 import type { Session } from "../session";
@@ -51,12 +52,13 @@ export type PackArgs =
   | { readonly verb: "search"; readonly text: string }
   | { readonly verb: "update"; readonly id?: string }
   | { readonly verb: "list"; readonly json: boolean }
+  | { readonly verb: "roms"; readonly id?: string }
   | { readonly verb: "remove"; readonly id: string }
   | { readonly verb: "new"; readonly id: string; readonly dir: string };
 
 const USAGE =
   "pack: expected install <file.rppack|id[@version]>, for-rom <file>, search [text], update [id], list [--json], " +
-  "remove <id> or new <id> [dir]";
+  "roms [id], remove <id> or new <id> [dir]";
 
 const INSTALL_USAGE = "pack install: expected a .rppack file or a pack id (<id> or <id>@<version>)";
 
@@ -94,6 +96,10 @@ export function parsePackArgs(args: readonly string[]): PackArgs {
     if (rest.length > 1) throw new Error("pack update: expected at most one pack id");
     return rest.length === 1 ? { verb, id: rest[0] } : { verb };
   }
+  if (verb === "roms") {
+    if (rest.length > 1) throw new Error("pack roms: expected at most one pack id");
+    return rest.length === 1 ? { verb, id: rest[0] } : { verb };
+  }
   if (verb === "remove") {
     if (rest.length !== 1) throw new Error("pack remove: expected one pack id");
     return { verb, id: rest[0] };
@@ -103,6 +109,29 @@ export function parsePackArgs(args: readonly string[]): PackArgs {
     return { verb, json: rest.includes("--json") };
   }
   throw new Error(`pack: unknown verb ${verb}`);
+}
+
+/** `pack roms`'s lines: per group `<id> <version> (<name>)` then one row per ROM, `  <name>  <license>  <path>`
+ *  with the name and licence padded to the group's widest, groups apart by a blank line. With an id: only that pack's
+ *  group, or `<id> carries no ROM` when it has none; `loaded === false` is an error (the id is not loaded). */
+export function romLines(groups: readonly PackRomGroup[], id?: string, loaded = true): string[] {
+  if (id !== undefined) {
+    if (!loaded) throw new Error(`pack roms: ${id} is not loaded`);
+    const mine = groups.filter((g) => g.id === id);
+    if (mine.length === 0) return [`${id} carries no ROM`];
+    groups = mine;
+  } else if (groups.length === 0) {
+    return ["no loaded pack carries a ROM"];
+  }
+  const out: string[] = [];
+  for (const g of groups) {
+    if (out.length > 0) out.push("");
+    out.push(`${g.id} ${g.version} (${g.name})`);
+    const nameW = Math.max(...g.roms.map((r) => r.name.length));
+    const licW = Math.max(...g.roms.map((r) => r.license.length));
+    for (const r of g.roms) out.push(`  ${r.name.padEnd(nameW)}  ${r.license.padEnd(licW)}  ${r.path}`);
+  }
+  return out;
 }
 
 /** What `pack install`'s argument names: a file (it exists, has a path separator or ends .rppack), or an index id with
@@ -300,6 +329,7 @@ const HELP = [
   "       retroplug-cli pack search [text]",
   "       retroplug-cli pack update [id]",
   "       retroplug-cli pack list [--json]",
+  "       retroplug-cli pack roms [id]",
   "       retroplug-cli pack remove <id>",
   "       retroplug-cli pack new <id> [dir]",
   "",
@@ -318,6 +348,9 @@ const HELP = [
   "  list     every pack: its version, where it came from (installed, or a development folder from",
   "           --pack or RETROPLUG_PACK_PATH), whether it loaded or why not, and what the next launch changes;",
   "           an update the last fetched index offers is marked",
+  "  roms     the ROMs the loaded packs carry (or <id>'s): each one's name, licence and file in the pack's",
+  "           folder. Load..., Add Instance and Replace Instance's From Installed Packs copies one into the",
+  "           user's roms folder and opens the copy",
   "  remove   remove an installed pack at the next launch",
   "  new      scaffold a pack repo from the SDK's template into <dir> (default ./<id>), which must be absent or",
   "           empty. <id> is a-z, 0-9 and -, 2 to 31 characters, starting with a letter. The template is",
@@ -561,6 +594,13 @@ export const packTool: CliTool = {
       const marked = { ...listing, rows: await markedRows(listing.rows) };
       console.log(parsed.json ? JSON.stringify(marked.rows, null, 2) : formatListing(marked));
       if (listing.state !== undefined && parsed.json) console.error(`warning: ${listing.state}`);
+      return;
+    }
+    if (parsed.verb === "roms") {
+      const rows = packListing().rows;
+      const groups = packRomGroups(rows, session.backend);
+      const loaded = parsed.id === undefined || rows.some((r) => r.id === parsed.id && r.status === "loaded");
+      for (const line of romLines(groups, parsed.id, loaded)) console.log(line);
       return;
     }
     if (parsed.verb === "remove") {

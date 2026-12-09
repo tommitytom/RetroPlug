@@ -1318,6 +1318,17 @@ check "pack list: after the set install exits 0" 0 $?
 		sed 's/^/       | /' "$TMP/p5-list.json" >&2
 		fails=$((fails + 1))
 	}
+pki pack roms >"$TMP/p5-roms.out" 2>&1
+check "pack roms: the loaded packs' ROMs exit 0" 0 $?
+contains_line "pack roms: ...the cart pack's heading" "$TMP/p5-roms.out" "consolefix-cart 1.0.0 (Console fixture cart)"
+contains "pack roms: ...a ROM's name, licence and file" "$TMP/p5-roms.out" "Cart fixture (battery)  MIT"
+contains "pack roms: ...in the pack's folder" "$TMP/p5-roms.out" "$PK2/consolefix-cart/1.0.0/roms/cartfix-battery.rpfix"
+pki pack roms consolefix >"$TMP/p5-roms-none.out" 2>&1
+check "pack roms <id>: a loaded pack with no ROM exits 0" 0 $?
+contains_line "pack roms <id>: ...says it carries none" "$TMP/p5-roms-none.out" "consolefix carries no ROM"
+pki pack roms nope >"$TMP/p5-roms-nope.out" 2>&1
+check "pack roms <id>: a pack not loaded exits 1" 1 $?
+contains "pack roms <id>: ...says so" "$TMP/p5-roms-nope.out" "pack roms: nope is not loaded"
 RETROPLUG_PACK_INDEX="$IDX5C" pki pack for-rom "$R5/cart.rpfix" >"$TMP/p5-after-cart.out" 2>&1
 check "pack for-rom: the cart ROM with both installed exits 0" 0 $?
 contains_line "pack for-rom: ...it opens now" "$TMP/p5-after-cart.out" "$R5/cart.rpfix opens now as Fixture Console"
