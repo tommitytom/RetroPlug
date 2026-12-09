@@ -160,7 +160,8 @@ const EPILOGUE = `
 
 function parseArgs(argv) {
   const known = { "--entry": "entry", "--scenario": "scenario", "--name": "name", "--heap-bytes": "heapBytes",
-                  "--out-dir": "outDir", "--pack-dir": "packDir", "--mqjs": "mqjs", "--runner": "runner" };
+                  "--out-dir": "outDir", "--pack-dir": "packDir", "--mqjs": "mqjs", "--runner": "runner",
+                  "--types-under": "typesUnder" };
   const out = {};
   for (let i = 0; i < argv.length; i += 2) {
     const key = known[argv[i]];
@@ -170,12 +171,14 @@ function parseArgs(argv) {
   for (const need of ["name", "heapBytes", "outDir"]) if (!out[need]) usage(`--${need} is required`);
   if (!out.entry && !out.scenario) usage("--entry or --scenario is required");
   if (out.entry && out.scenario) usage("--entry and --scenario name different things; pass one");
+  if (out.typesUnder && !out.entry) usage("--types-under holds a pack's types, so it goes with --entry");
   return out;
 }
 
 function usage(why) {
   console.error(`build-device-pack: ${why}\nusage: node build-device-pack.mjs --entry <file.ts> --name <pack> ` +
-                "--heap-bytes <n> --out-dir <dir> [--pack-dir <dir>] [--mqjs <path>] [--runner <path>]\n" +
+                "--heap-bytes <n> --out-dir <dir> [--pack-dir <dir>] [--mqjs <path>] [--runner <path>] " +
+                "[--types-under <prefix>]\n" +
                 "       node build-device-pack.mjs --scenario <file.ts> --name <scenario> --heap-bytes <n> " +
                 "--out-dir <dir> [--pack-dir <dir>] [--mqjs <path>] [--runner <path>]");
   process.exit(2);
@@ -827,6 +830,15 @@ const reference = (lines.join("\n") + "\n").replace(/\r\n/g, "\n");
 // The ids the definitions register, in their order: what a binary that carries the pack registers its types under.
 const typeIds = lines.filter((l) => l.startsWith("{")).map((l) => JSON.parse(l).id);
 if (typeIds.length === 0) fail("registers no node type (graph/register.ts's registerScriptNodes)");
+// A package's script pack registers types under its package id (docs/downloadable-packs-part6-design.md section 1),
+// which the toolchain's caller names with --types-under; a test pack passes none.
+if (args.typesUnder) {
+  for (const id of typeIds) {
+    if (!id.startsWith(args.typesUnder) || id.length === args.typesUnder.length) {
+      fail(`the pack registers ${id}, which does not begin ${args.typesUnder}`);
+    }
+  }
+}
 console.log(`  ok: defined ${typeIds.length} node type(s) under Node`);
 
 // ---- the bytecode ------------------------------------------------------------------------------------------------

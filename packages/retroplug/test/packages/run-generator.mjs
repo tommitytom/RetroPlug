@@ -1183,7 +1183,7 @@ try {
       // node defined twice.
       writeTree(
         "packages/retroplug/src/script/nodes.ts",
-        "export default [{ id: \"rp.fixture.shell\" }, { id: \"rp.fixture.extra\" }];\n",
+        "export default [{ id: \"rp.retroplug.shell\" }, { id: \"rp.retroplug.extra\" }];\n",
       );
       generate({ root });
       try {
@@ -1199,17 +1199,54 @@ try {
       });
       result = refusal();
       break;
-    case "duplicate-type":
-      // Two packages declare one node type.
+    case "foreign-prefix":
+      // A package names a node type under another package's id: the shell takes alpha's.
       editManifest("retroplug", (json) => {
         json.retroplug.protocol.nodes[0].type = "rp.alpha.midi";
+      });
+      result = refusal();
+      break;
+    case "core-exception":
+      // Core's MIDI routing node is the one type a package declares outside its own id.
+      editManifest("core", (json) => {
+        json.exports["./nodes"] = "./ts/nodes.ts";
+        json.retroplug = { protocol: { module: "ts/nodes.ts", nodes: [{ type: "rp.midi.route", label: 16 }] } };
+      });
+      writeTree("packages/core/ts/nodes.ts", "export default [{ id: \"rp.midi.route\" }];\n");
+      editList("core");
+      editManifest("retroplug", (json) => {
+        json.dependencies = { "@retroplug/core": "workspace:*" };
+      });
+      result = refusal();
+      break;
+    case "duplicate-type":
+      // Two packages of one family declare one node type: core and a package midi both declare rp.midi.route, which
+      // the midi package's id covers and core's exception allows.
+      editManifest("core", (json) => {
+        json.exports["./nodes"] = "./ts/nodes.ts";
+        json.retroplug = { protocol: { module: "ts/nodes.ts", nodes: [{ type: "rp.midi.route", label: 16 }] } };
+      });
+      writeTree("packages/core/ts/nodes.ts", "export default [{ id: \"rp.midi.route\" }];\n");
+      writeTree(
+        "packages/midi/package.json",
+        JSON.stringify({
+          name: "@retroplug/midi",
+          private: true,
+          exports: { "./nodes": "./ts/nodes.ts" },
+          retroplug: { protocol: { module: "ts/nodes.ts", nodes: [{ type: "rp.midi.route", label: 17 }] } },
+        }, null, 2) + "\n",
+      );
+      writeTree("packages/midi/ts/nodes.ts", "export default [{ id: \"rp.midi.route\" }];\n");
+      editList("core", "midi");
+      editManifest("retroplug", (json) => {
+        json.dependencies = { "@retroplug/core": "workspace:*", "@retroplug/midi": "workspace:*" };
       });
       result = refusal();
       break;
     case "duplicate-role":
       // Two packages declare one role kind (through a type both declare, so only the kind is wrong).
       editManifest("retroplug", (json) => {
-        json.retroplug.protocol.roles = { "alpha-midi": "rp.fixture.shell" };
+        json.retroplug.protocol.roles = { "alpha-midi": "rp.retroplug.shell" };
       });
       result = refusal();
       break;
@@ -1236,7 +1273,7 @@ try {
     case "role-unwired":
       // A node with no midiIn and no writes is not in the protocol table, so a role cannot be placed as it.
       editManifest("retroplug", (json) => {
-        json.retroplug.protocol.roles = { "shell-role": "rp.fixture.shell" };
+        json.retroplug.protocol.roles = { "shell-role": "rp.retroplug.shell" };
       });
       result = refusal();
       break;
@@ -1557,8 +1594,12 @@ try {
       });
       editManifest("a-b", (json) => {
         json.name = "@retroplug/a-b";
+        // Its node type follows the package's id (a package's node types carry it).
+        json.retroplug.protocol.nodes[0].type = "rp.a-b.midi";
+        json.retroplug.protocol.roles = { "alpha-midi": "rp.a-b.midi" };
         json.retroplug.protocol.kinds.controllerApps = [{ id: "c", module: "ts/appRuntime.ts" }];
       });
+      writeTree("packages/a-b/ts/nodes.ts", "export default [{ id: \"rp.a-b.midi\" }];\n");
       writeTree(
         "packages/a-b/ts/app.ts",
         "export default { controllerApps: [{ id: \"c\", label: \"C\", config: { parse: (v) => v } }] };\n",

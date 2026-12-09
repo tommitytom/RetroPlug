@@ -87,10 +87,11 @@ function contains(whole: string, part: string): void {
 }
 
 /** The toolchain on one entry, into OUT/<name>: its exit status and what it printed. */
-async function buildPack(entry: string, name: string, heapBytes: number, packDir?: string) {
+async function buildPack(entry: string, name: string, heapBytes: number, packDir?: string, typesUnder?: string) {
   const args = [tjs.env.RP_NODE || "node", "scripts/build-device-pack.mjs", "--entry", entry, "--name", name,
                 "--heap-bytes", String(heapBytes), "--out-dir", `${OUT}/${name}`];
   if (packDir) args.push("--pack-dir", packDir);
+  if (typesUnder) args.push("--types-under", typesUnder);
   const child = tjs.spawn(args, { stdout: "pipe", stderr: "pipe" });
   // Both pipes drained beside the wait, so a child that fills one cannot block on it.
   const [out, err, status] = await Promise.all([text(child.stdout), text(child.stderr), child.wait()]);
@@ -195,6 +196,17 @@ test("a device pack whose bytecode does not define its node types in its declare
   expect(run.ok).toBe(false);
   contains(run.err, "its bytecode does not define its node types in its declared heap of 4096 bytes");
   contains(run.err, "InternalError: out of memory");
+});
+
+test("a device pack's types are held to the prefix --types-under names, and to none without it", async () => {
+  // devtest registers rp.devtest.*: a package's script pack is built under rp.<package>. (cmake/packages.cmake).
+  const wrong = await buildPack("../devtest/ts/index.ts", "devtest-prefix", 57344, "../devtest", "rp.other.");
+  expect(wrong.ok).toBe(false);
+  contains(wrong.err, "the pack registers rp.devtest.script-transpose, which does not begin rp.other.");
+  const right = await buildPack("../devtest/ts/index.ts", "devtest-prefix-ok", 57344, "../devtest", "rp.devtest.");
+  expect(right.ok, `the toolchain refused devtest under its own prefix:\n${right.out}${right.err}`).toBe(true);
+  const none = await buildPack("../devtest/ts/index.ts", "devtest-prefix-none", 57344, "../devtest");
+  expect(none.ok, `the toolchain refused devtest with no prefix:\n${none.out}${none.err}`).toBe(true);
 });
 
 test("a device pack's audio port is refused at definition, naming the node and the port", async () => {

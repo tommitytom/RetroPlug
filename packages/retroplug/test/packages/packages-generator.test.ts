@@ -369,10 +369,10 @@ test("a product list that is the dev list's subsequence gets its own tree, its n
   const files = report.files as Record<string, string>;
   const labels = files["scriptNodes.ts"].match(/"rp\.[a-z.]+": \d+/g) ?? [];
   console.log(`# the product's script-node labels: ${labels.join(", ")}`);
-  expect(labels).toEqual(['"rp.fixture.shell": 16']);
+  expect(labels).toEqual(['"rp.retroplug.shell": 16']);
   // The dev list still writes its own tree, with both labels.
   expect((report.dev as Record<string, string>)["scriptNodes.ts"].includes('"rp.alpha.midi": 16')).toBe(true);
-  expect((report.dev as Record<string, string>)["scriptNodes.ts"].includes('"rp.fixture.shell": 17')).toBe(true);
+  expect((report.dev as Record<string, string>)["scriptNodes.ts"].includes('"rp.retroplug.shell": 17')).toBe(true);
   // Its typecheck program is written beside it, extends the shell's, and takes a paths file of its own.
   expect(files.tsconfig.includes("packages/retroplug/tsconfig")).toBe(true);
   expect(files.tsconfig.includes("./tsconfig.paths.json")).toBe(true);
@@ -734,7 +734,7 @@ test("a host declaration on the shell's list is accepted", async () => {
 test("the generated entry bundles and registers the manifests' nodes in span-label order", async () => {
   const { registered } = await drive("run");
   console.log(`# registered: ${(registered as string[]).join(", ")}`);
-  expect(registered).toEqual(["rp.alpha.midi", "rp.fixture.shell"]);
+  expect(registered).toEqual(["rp.alpha.midi", "rp.retroplug.shell"]);
 });
 
 test("the generated entry refuses a manifest node its module does not define", async () => {
@@ -864,20 +864,37 @@ test("the generated entry refuses a node no manifest declares, naming it", async
   expect(error).toBe(
     // The label is looked up before the set is compared, since the sort needs it: an undeclared node is named by the
     // refusal that catches it first, which is the more useful one for a pack author.
-    "the script node rp.fixture.extra has no span label (a package's retroplug.protocol.nodes)",
+    "the script node rp.retroplug.extra has no span label (a package's retroplug.protocol.nodes)",
   );
 });
 
 test("a span label two nodes share is refused, naming both", async () => {
   const { error } = await drive("duplicate");
   console.log(`# duplicate label: ${error}`);
-  expect(error).toBe("two script nodes have the span label 16: rp.alpha.midi (alpha) and rp.fixture.shell (retroplug)");
+  expect(error).toBe(
+    "two script nodes have the span label 16: rp.alpha.midi (alpha) and rp.retroplug.shell (retroplug)",
+  );
 });
 
-test("a node type two packages declare is refused, naming both", async () => {
+test("a node type outside its package's id is refused, naming the package and the id", async () => {
+  const { error } = await drive("foreign-prefix");
+  console.log(`# foreign prefix: ${error}`);
+  expect(error).toBe(
+    "retroplug: the node rp.alpha.midi does not begin rp.retroplug. (a package's node types carry its id; " +
+      "core's rp.midi.route is the one exception)",
+  );
+});
+
+test("core's rp.midi.route is the one node type a package declares outside its id", async () => {
+  const { error } = await drive("core-exception");
+  console.log(`# core exception: ${error}`);
+  expect(error).toBe(null);
+});
+
+test("a node type two packages of one family declare is refused, naming both", async () => {
   const { error } = await drive("duplicate-type");
   console.log(`# duplicate type: ${error}`);
-  expect(error).toBe("two packages declare the script node rp.alpha.midi: alpha and retroplug");
+  expect(error).toBe("two packages declare the script node rp.midi.route: core and midi");
 });
 
 test("a role kind two packages declare is refused, naming both", async () => {
@@ -967,7 +984,7 @@ test("a role naming a type with no wiring is refused", async () => {
   const { error } = await drive("role-unwired");
   console.log(`# role unwired: ${error}`);
   expect(error).toBe(
-    "retroplug: the role shell-role names rp.fixture.shell, which declares no midiIn and writes to wire it",
+    "retroplug: the role shell-role names rp.retroplug.shell, which declares no midiIn and writes to wire it",
   );
 });
 

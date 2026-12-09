@@ -524,6 +524,17 @@ function contributions(pkg) {
     if (!isObject(node) || typeof node.type !== "string" || node.type === "") {
       throw new Error(`${pkg.name}: every retroplug.protocol.nodes entry needs a "type", the node's id`);
     }
+    // A package's node types carry its id, as a pack's do (docs/downloadable-packs-part6-design.md section 1). The one
+    // exception is core's MIDI routing node, whose family the midi package names (spec/07, "One owner for the rp.midi
+    // family"). Native types are named in C++, where this generator does not read them.
+    const own = `rp.${pkg.name}.`;
+    const excepted = pkg.name === "core" && node.type === "rp.midi.route";
+    if (!excepted && (!node.type.startsWith(own) || node.type.length === own.length)) {
+      throw new Error(
+        `${pkg.name}: the node ${node.type} does not begin ${own} (a package's node types carry its id; ` +
+          "core's rp.midi.route is the one exception)",
+      );
+    }
     if (!Number.isInteger(node.label)) {
       throw new Error(`${pkg.name}: the node ${node.type} needs a "label", a whole number (its span label)`);
     }

@@ -15,7 +15,7 @@ commitContributions([
   { registry: roleNodesRegistry, pkg: "retroplug", items: [] },
   { registry: kindDataRegistry, pkg: "retroplug", items: [] },
   { registry: protocolNodesRegistry, pkg: "alpha", items: [{ type: "rp.alpha.midi", midiIn: "midi", writes: ["serialIn"] }] },
-  { registry: protocolNodesRegistry, pkg: "retroplug", items: [{ type: "rp.fixture.shell" }] },
+  { registry: protocolNodesRegistry, pkg: "retroplug", items: [{ type: "rp.retroplug.shell" }] },
   { registry: roleNodesRegistry, pkg: "alpha", items: [{ kind: "alpha-midi", node: "rp.alpha.midi" }] },
   { registry: kindDataRegistry, pkg: "alpha", items: [{ kind: "controllerApps", id: "alpha-app", data: {"syncOverride":{"node":"rp.alpha.midi","role":"alpha-midi","mode":"midiMap","listening":"MidiMap","off":"off","divisor":"tempoDivisor"}} }] },
 ]);

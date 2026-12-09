@@ -1405,7 +1405,7 @@ function(_retroplug_script_targets package)
     get_property(_entry GLOBAL PROPERTY RP_PACKAGE_${package}_SCRIPT_ENTRY)
     get_property(_heap GLOBAL PROPERTY RP_PACKAGE_${package}_SCRIPT_HEAP_BYTES)
     retroplug_device_script_pack(${package} ENTRY "${_entry}" HEAP_BYTES ${_heap}
-                                 PACK_DIR "${RP_PACKAGES_DIR}/${package}")
+                                 PACK_DIR "${RP_PACKAGES_DIR}/${package}" TYPES_UNDER "rp.${package}.")
     get_target_property(_fn retroplug-${package}-script RP_SCRIPT_FN)
     set_property(GLOBAL PROPERTY RP_PACKAGE_${package}_SCRIPT_FN ${_fn})
     set_property(GLOBAL PROPERTY RP_PACKAGE_${package}_SCRIPT_TARGET retroplug-${package}-script)
@@ -1478,8 +1478,10 @@ ${_body}
     set_property(GLOBAL PROPERTY RP_PACKAGE_${package}_SCRIPT_TARGET retroplug-${package}-script)
 endfunction()
 
-# retroplug_device_script_pack(<name> ENTRY <file.ts> HEAP_BYTES <n> PACK_DIR <dir> [OUT_DIR <dir>]): a device script
-# pack's targets, desktop build only: a package's (_retroplug_script_targets) or a test's own fixture.
+# retroplug_device_script_pack(<name> ENTRY <file.ts> HEAP_BYTES <n> PACK_DIR <dir> [OUT_DIR <dir>]
+#                              [TYPES_UNDER <prefix>]): a device script pack's targets, desktop build only: a
+# package's (_retroplug_script_targets) or a test's own fixture. TYPES_UNDER holds the pack's node types to a prefix (the
+# toolchain's --types-under): a package's script pack passes rp.<package>., a test pack nothing.
 #
 #   retroplug-<name>-script-pack  compiles the pack through the device-pack toolchain
 #       (packages/retroplug/scripts/build-device-pack.mjs: bundled against its allowlist, PACK_DIR and the node SDK,
@@ -1499,7 +1501,7 @@ endfunction()
 #
 # <name> is a C identifier once each character that cannot be one is an underscore (string(MAKE_C_IDENTIFIER)).
 function(retroplug_device_script_pack name)
-    cmake_parse_arguments(P "" "ENTRY;HEAP_BYTES;PACK_DIR;OUT_DIR" "" ${ARGN})
+    cmake_parse_arguments(P "" "ENTRY;HEAP_BYTES;PACK_DIR;OUT_DIR;TYPES_UNDER" "" ${ARGN})
     if(P_UNPARSED_ARGUMENTS OR NOT P_ENTRY OR NOT P_HEAP_BYTES OR NOT P_PACK_DIR)
         message(FATAL_ERROR "retroplug_device_script_pack(${name}): ENTRY, HEAP_BYTES and PACK_DIR are required")
     endif()
@@ -1515,6 +1517,10 @@ function(retroplug_device_script_pack name)
         set(P_OUT_DIR "${CMAKE_BINARY_DIR}/packages/${name}/script")
     endif()
     set(_out "${P_OUT_DIR}")
+    set(_types_under "")
+    if(P_TYPES_UNDER)
+        set(_types_under --types-under "${P_TYPES_UNDER}")
+    endif()
     set(_bytecode "${_out}/${name}.mqjs64.bin" "${_out}/${name}.device64.bin" "${_out}/${name}.mqjs32.bin")
     set(_sources "${_out}/${name}.pack64.c" "${_out}/${name}.pack32.c")
     set(_pack retroplug-${name}-script-pack)
@@ -1524,7 +1530,7 @@ function(retroplug_device_script_pack name)
         COMMAND ${NODE_EXECUTABLE} "${RP_PACKAGES_DIR}/retroplug/scripts/build-device-pack.mjs"
                 --entry "${P_ENTRY}" --name ${name} --heap-bytes ${P_HEAP_BYTES} --out-dir "${_out}"
                 --pack-dir "${P_PACK_DIR}" --mqjs "$<TARGET_FILE:mqjs>"
-                --runner "$<TARGET_FILE:retroplug-mqjs-run>"
+                --runner "$<TARGET_FILE:retroplug-mqjs-run>" ${_types_under}
         COMMENT "Compiling the ${name} device script pack (MicroQuickJS bytecode, 64- and 32-bit)"
         VERBATIM)
     add_dependencies(${_pack} mqjs retroplug-mqjs-run)

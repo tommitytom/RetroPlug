@@ -21,7 +21,7 @@ const FIRST_LABEL = 16;
 // The span label of each node type the product's manifests declare.
 const LABELS: Readonly<Record<string, number | undefined>> = {
   "rp.alpha.midi": 16,
-  "rp.fixture.shell": 17,
+  "rp.retroplug.shell": 17,
 };
 
 function labelOf(node: DefinedNode<any>): number {

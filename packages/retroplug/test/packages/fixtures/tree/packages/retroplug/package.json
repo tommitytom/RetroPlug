@@ -10,7 +10,7 @@
     "app": "src/app.ts",
     "protocol": {
       "module": "src/script/nodes.ts",
-      "nodes": [{ "type": "rp.fixture.shell", "label": 17 }],
+      "nodes": [{ "type": "rp.retroplug.shell", "label": 17 }],
       "roles": {}
     }
   }
