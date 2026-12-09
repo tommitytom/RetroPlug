@@ -9,7 +9,8 @@
 // Mesen repo's blocks-tiny-nes. Needs the sibling risa fixtures, so these skip in CI.
 import { runGroup, type ParityCase } from "./group";
 import { Edges, TINY_SPLITS } from "./blocks-tiny";
-import { frames, risa, RISA_BOOT_MS, ROMS, type Blocks } from "./scenes";
+import { frames, type Blocks } from "./scenes";
+import { risa, RISA_BOOT_MS, CART_ROMS } from "./cartScenes";
 
 const SR = 48000;
 
@@ -19,7 +20,7 @@ function transport(split: string, blocks: Blocks): ParityCase {
   const wrap = new Edges(blocks(frames(SR, 1500)));
   return {
     name: `transport-${split}`,
-    needs: [ROMS.risa, ROMS.risaSong],
+    needs: [CART_ROMS.risa, CART_ROMS.risaSong],
     sampleRate: SR,
     outputs: 2,
     audible: [0, 1],

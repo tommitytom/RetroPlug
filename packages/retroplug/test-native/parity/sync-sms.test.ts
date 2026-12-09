@@ -4,7 +4,8 @@
 // hands over at a loop wrap.
 import { runGroup, type ParityCase } from "./group";
 import { even } from "./rig";
-import { frames, smsggdj, smsStart } from "./scenes";
+import { frames } from "./scenes";
+import { smsggdj, smsStart } from "./cartScenes";
 
 const WRAP_BPM = 140;
 // The loop end is OFF the 24-PPQN tick grid (a tick every 1/24 quarter): smsggdj sees only counter deltas, so

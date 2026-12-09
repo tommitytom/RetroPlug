@@ -4,7 +4,8 @@
 // arm carries the position, so the locate is still observed. Needs the sibling risa fixtures, so these skip in CI.
 import { runGroup, type ParityCase } from "./group";
 import { even } from "./rig";
-import { frames, risa, RISA_BOOT_MS, ROMS } from "./scenes";
+import { frames } from "./scenes";
+import { risa, RISA_BOOT_MS, CART_ROMS } from "./cartScenes";
 
 const SR = 48000;
 const blocks = (n: number) => even(n, 512);
@@ -18,10 +19,18 @@ const transport: ParityCase["segments"] = [
 ];
 
 const cases: ParityCase[] = [
-  { name: "transport", needs: [ROMS.risa, ROMS.risaSong], sampleRate: SR, outputs: 2, audible: [0, 1], setup: (rig) => void risa(rig), segments: transport },
+  {
+    name: "transport",
+    needs: [CART_ROMS.risa, CART_ROMS.risaSong],
+    sampleRate: SR,
+    outputs: 2,
+    audible: [0, 1],
+    setup: (rig) => void risa(rig),
+    segments: transport,
+  },
   {
     name: "transport-pinSplit",
-    needs: [ROMS.risa, ROMS.risaSong],
+    needs: [CART_ROMS.risa, CART_ROMS.risaSong],
     sampleRate: SR,
     outputs: 4,
     // 3 mono pins in 4 lanes (Pulse, TND, Expansion), so lane 3 is unused. let_go sounds on all three pins

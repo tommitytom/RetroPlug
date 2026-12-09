@@ -240,6 +240,10 @@
    "skipped": 1,
    "total": 1
   },
+  "risa-working-dirty": {
+   "skipped": 1,
+   "total": 1
+  },
   "sameboy-state-model-switch": {
    "skipped": 3,
    "total": 3
@@ -253,8 +257,8 @@
    "total": 1
   },
   "tracker-working-dirty": {
-   "skipped": 2,
-   "total": 2
+   "skipped": 1,
+   "total": 1
   }
  },
  "native-packs": {
@@ -498,6 +502,10 @@
    "skipped": 1,
    "total": 1
   },
+  "risa-working-dirty": {
+   "skipped": 1,
+   "total": 1
+  },
   "sameboy-state-model-switch": {
    "skipped": 3,
    "total": 3
@@ -511,8 +519,8 @@
    "total": 1
   },
   "tracker-working-dirty": {
-   "skipped": 2,
-   "total": 2
+   "skipped": 1,
+   "total": 1
   }
  },
  "ts": {

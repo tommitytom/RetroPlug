@@ -43,6 +43,7 @@
         "packages/retroplug/test-native/dsp-sms-sync-drift.test.ts",
         "packages/retroplug/test-native/dsp-sms-sync.test.ts",
         "packages/retroplug/test-native/parity/sync-sms.test.ts",
+        "packages/retroplug/test-native/project-role-union-sms.test.ts",
         "packages/retroplug/test-native/sms-boot-timeline.test.ts",
         "packages/retroplug/test-native/sms-layout.test.ts",
         "packages/retroplug/test-native/sms-live-song-load.test.ts",
@@ -61,6 +62,7 @@
       ],
       "helpers": [
         "packages/retroplug/test-native/author-sms-rplg.ts",
+        "packages/retroplug/test-native/parity/cartScenes.ts",
         "packages/retroplug/test-native/smsSyncSong.ts",
         "packages/retroplug/test/systems/cartFixtures.ts"
       ]
@@ -101,7 +103,8 @@
         "packages/retroplug/test-native/risa-rom-cli.test.ts",
         "packages/retroplug/test-native/risa-rom.test.ts",
         "packages/retroplug/test-native/risa-runtime.test.ts",
-        "packages/retroplug/test-native/risa-songs.test.ts"
+        "packages/retroplug/test-native/risa-songs.test.ts",
+        "packages/retroplug/test-native/risa-working-dirty.test.ts"
       ],
       "ui": [
         "packages/retroplug/test-ui/risa-overlay.test.ts"
@@ -109,6 +112,7 @@
       "cli": [],
       "helpers": [
         "packages/retroplug/test-native/author-risa-rplg.ts",
+        "packages/retroplug/test-native/parity/cartScenes.ts",
         "packages/retroplug/test-native/risa-render-cases.ts",
         "packages/retroplug/test-native/risa-render-lib.ts",
         "packages/retroplug/test-native/risaSyncSong.ts",
@@ -118,19 +122,14 @@
   },
   "pending": {
     "ts": [],
-    "native": [
-      "packages/retroplug/test-native/project-role-union.test.ts",
-      "packages/retroplug/test-native/tracker-working-dirty.test.ts"
-    ],
+    "native": [],
     "ui": [
       "packages/retroplug/test-ui/menu-action-cycler-mouse.test.ts",
       "packages/retroplug/test-ui/menu-action-cycler.test.ts",
       "packages/retroplug/test-ui/overlay-actions.test.ts"
     ],
     "cli": [],
-    "helpers": [
-      "packages/retroplug/test-native/parity/scenes.ts"
-    ]
+    "helpers": []
   },
   "mentions": [
     "packages/retroplug/test-native/nes-bench.test.ts",

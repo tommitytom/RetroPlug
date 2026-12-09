@@ -1,60 +1,68 @@
-// A stale project - one saved before a role shipped - loads through the REAL ProjectStore and both
-// gains the role and actually works.
+// A stale project - one saved before a role shipped - loads through the REAL ProjectStore and both gains the role and
+// actually works.
 //
-// The pure counterpart (test/systems/store-role-union) proves the store logic over a mock backend.
-// This proves the thing the user actually met: `/workspaces/resources/roms/smsggdj/smsggdj_v0_45.rplg`
-// carried `roles: [mesen]` and no `sms-sync` because it predated that role, so the cart loaded, booted,
-// armed, showed WAIT and ignored the DAW transport forever. Reconstructed here against the in-repo ROM
-// rather than that file, which has since been repaired by hand.
+// The pure counterpart (test/systems/store-role-union) proves the store logic over a mock backend. This proves the
+// thing the user actually met: an smsggdj project carried `roles: [mesen]` and no `sms-sync` because it predated that
+// role, so the cart loaded, booted, armed, showed WAIT and ignored the DAW transport forever (the cart's own half,
+// with the real ROM's sequencer, is the smsggdj cart tests'). Reconstructed here on trackfix, the fixture tracker cart,
+// whose sync role is a metronome the host transport drives.
 //
-// The second half is what makes this more than a duplicate: it does not stop at "the role is attached",
-// it runs the sync node and the transport and asserts the sequencer MOVES. A union that produced a
-// correctly-named role with a wrong or empty config would pass the pure test and fail here.
-import { test, expect, skip } from "@retroplug/testing";
+// The second half is what makes this more than a duplicate: it does not stop at "the role is attached", it runs the
+// sync node and the transport and asserts the metronome SOUNDS. A union that produced a correctly-named role with a
+// wrong or empty config would pass the pure test and fail here.
+//
+// The runner loads consolefix and trackfix for this file (CONSOLE_FIXTURE_FILES).
+import { test, expect } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { ProjectStore } from "../src/projectStore";
 import { RecentStore } from "../src/recentStore";
 import { buildAppRegistry } from "../src/appHost";
-import { buildSmsMetronomeSav, pokeMetronomeIntoWram, SMS_SYNC_IN24 } from "./smsSyncSong";
 
-declare const __REPO_RESOURCES_DIR__: string;
+declare const __TRACKFIX_PACK__: string;
 declare const __CONFIG_DIR__: string;
 
-const ROM = __REPO_RESOURCES_DIR__ + "/roms/smsggdj_v0_45.sms";
-const PAUSE = 7;
-const PHRASE_STEP = 0x1b02;
-const PHRASE_STEPS = 16;
+const ROM_SRC = __TRACKFIX_PACK__ + "/roms/trackfix.rpfix";
 
-/** A project stamped current but written before `sms-sync` existed: the mesen core role and nothing
- *  else, which is byte-for-byte the shape of the `.rplg` that prompted this. */
-function staleProjectJson(savPath: string): string {
+const peak = (a: Float32Array): number => {
+  let m = 0;
+  for (let i = 0; i < a.length; i++) {
+    const v = Math.abs(a[i]);
+    if (v > m) m = v;
+  }
+  return m;
+};
+
+/** A project stamped current but written before `trackfix-sync` existed: the console's roles and trackfix's marker
+ *  and assets, and no sync role. */
+function staleProjectJson(romPath: string): string {
   return JSON.stringify({
-    schemaVersion: "3",
-    settings: { layout: "auto", midiRouting: "sendToAll", audioRouting: "stereo", zoom: 0 },
+    schemaVersion: "4",
+    settings: {},
     systems: [
       {
-        platform: "sms",
-        core: "mesen",
-        romPath: ROM,
-        savPath,
-        roles: [{ kind: "mesen", config: { region: "auto", removeSpriteLimit: false, enableFm: false, apuLatencyMs: 1.4, channelExportMode: "mix" } }],
+        platform: "fixture",
+        core: "consolefix",
+        romPath,
+        roles: [
+          { kind: "consolefix", config: {} },
+          { kind: "trackfix", config: {} },
+          { kind: "trackfix-assets", config: {} },
+        ],
       },
     ],
   });
 }
 
-test("a project saved before sms-sync existed loads WITH it, and the DAW can clock it", () => {
+test("a project saved before trackfix-sync existed loads WITH it, and the DAW can clock it", () => {
   const be = createRealBackend();
-  if (!be.fileExists(ROM)) skip(`project-role-union: missing ${ROM}`);
-
-  // The battery the project points at: the metronome song, ROM configured for IN24.
-  const savPath = __CONFIG_DIR__ + "/stale.sav";
-  expect(be.writeFile(savPath, buildSmsMetronomeSav(SMS_SYNC_IN24))).toBeTruthy();
+  const romPath = __CONFIG_DIR__ + "/stale.rpfix";
+  expect(be.writeFile(romPath, be.readFile(ROM_SRC)!)).toBeTruthy();
   const projPath = __CONFIG_DIR__ + "/stale.rplg";
-  expect(be.writeFile(projPath, new TextEncoder().encode(staleProjectJson(savPath)))).toBeTruthy();
+  expect(be.writeFile(projPath, new TextEncoder().encode(staleProjectJson(romPath)))).toBeTruthy();
 
   const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
+  project.systems.setBatteryFlush(false);
   const outcome = project.load(projPath);
   expect(outcome.kind).toBe("loaded");
 
@@ -62,33 +70,25 @@ test("a project saved before sms-sync existed loads WITH it, and the DAW can clo
   expect(view.length).toBe(1);
   const kinds = view[0].roles.map((r) => r.kind);
   console.log(`[project-role-union] roles after load: ${kinds.join(", ")}`);
-  expect(kinds.includes("mesen")).toBeTruthy(); // the stored one survived...
-  expect(kinds.includes("sms-sync")).toBeTruthy(); // ...and the missing one was attached
-  // Tagged with the wire format, not left to a default that happens to be right.
-  expect(view[0].roles.find((r) => r.kind === "sms-sync")!.config.machine).toBe("sms");
-  // The stored core config is untouched - the union must not have re-derived over it.
-  expect(view[0].roles.find((r) => r.kind === "mesen")!.config.enableFm).toBe(false);
+  expect(kinds.includes("trackfix")).toBeTruthy(); // the stored one survived...
+  expect(kinds.includes("trackfix-sync")).toBeTruthy(); // ...and the missing one was attached
+  // With the config the provider suggests, not an empty one.
+  expect(view[0].roles.find((r) => r.kind === "trackfix-sync")!.config.note).toBe(60);
 
   // --- and it actually syncs ---
   const id = view[0].id;
-  const audio = createAudioDriver();
-  audio.renderAudio(3000); // boot: splash, config_load (takes IN24), song_new
-  expect(pokeMetronomeIntoWram(be, id) > 0).toBeTruthy();
-  // The load's publish placed the system's sms-sync node: idle until the transport runs.
-
-  audio.pressButton(id, PAUSE, true);
-  audio.renderAudio(100);
-  audio.pressButton(id, PAUSE, false);
-  audio.renderAudio(200);
-
+  const audio = createAudioDriver(project.graph);
   audio.setBpm(120);
+  // The load's publish placed the system's trackfix-sync node: idle until the transport runs.
+  audio.renderAudio(300); // past the core's boot window
+  expect(peak(audio.renderAudio(1000))).toBe(0); // stopped: the node sends nothing
+
   audio.setTransport(true);
-  const before = be.readRam(id)![PHRASE_STEP];
-  audio.renderAudio(3000);
-  const after = be.readRam(id)![PHRASE_STEP];
-  const advanced = (after - before + PHRASE_STEPS) % PHRASE_STEPS;
-  console.log(`[project-role-union] rows advanced under transport: ${advanced}`);
-  // 3 s at 120 bpm is 24 rows, which is 8 mod 16. Anything nonzero means the transport reached the
-  // cart; before this fix it was exactly 0, forever.
-  expect(advanced > 0).toBeTruthy();
+  const sounded = peak(audio.renderAudio(2000));
+  console.log(`[project-role-union] peak under transport: ${sounded}`);
+  // 2 s at 120 bpm is four beats: the metronome's note-ons sound; before the role was attached it was silent forever.
+  expect(sounded > 0.001).toBeTruthy();
+
+  audio.setTransport(false);
+  project.systems.removeSystem(id);
 });
