@@ -162,6 +162,11 @@ const PACK_TESTS = {
   "packs-rom-pick": ["consolefix", "consolefix-cart"],
   // trackfix, the fixture tracker cart (console-fixture/tracker), a TS-only pack on the fixture console.
   "trackfix-menu": ["consolefix", "trackfix"],
+  "menu-action-cycler": ["consolefix", "trackfix"],
+  "menu-action-cycler-mouse": ["consolefix", "trackfix"],
+  "overlay-actions": ["consolefix", "trackfix"],
+  "recent-trackfix": ["consolefix", "trackfix"],
+  "working-song-trackfix": ["consolefix", "trackfix"],
 };
 const MUST_LOAD = {
   "audio-routing-pins": ["consolefix"],
@@ -169,6 +174,11 @@ const MUST_LOAD = {
   "packs-cart-hint": ["consolefix"],
   "packs-rom-pick": ["consolefix", "consolefix-cart"],
   "trackfix-menu": ["consolefix", "trackfix"],
+  "menu-action-cycler": ["consolefix", "trackfix"],
+  "menu-action-cycler-mouse": ["consolefix", "trackfix"],
+  "overlay-actions": ["consolefix", "trackfix"],
+  "recent-trackfix": ["consolefix", "trackfix"],
+  "working-song-trackfix": ["consolefix", "trackfix"],
 };
 // The archives and development folders a Settings > Packs test reaches under ui.romDir() (docs/downloadable-packs-
 // m4b-plan.md), made from the TS fixture's staged folder: an archive with retroplug_pack()'s own script at each

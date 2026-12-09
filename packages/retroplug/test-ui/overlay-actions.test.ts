@@ -1,10 +1,11 @@
 // Backtick still flips BOTH debug overlays, and rebinding one leaves the other alone (docs/modular-graph-phase-f4c
-// design section 8.7): the two cart packages each own a flag and an action, and one press with the defaults
-// carries both ids. SKIPs when either fixture ROM was not staged.
+// design section 8.7): the two tracker packages (LSDj, and trackfix, the fixture tracker cart the runner puts on the
+// pack path) each own a flag and an action, and one press with the defaults carries both ids. SKIPs when the LSDj ROM
+// was not staged; risa's overlay keeps its own test (risa-overlay).
 import { test, expect, skip, ui, navTo, Key } from "ui-harness";
 
 const LSDJ = () => ui.romDir() + "/lsdj9_4_2.gb";
-const RISA = () => ui.romDir() + "/risa.nes";
+const TRACKFIX = () => ui.romDir() + "/trackfix.rpfix";
 const BACKTICK = 0x60;
 const KEY_Q = "Q".charCodeAt(0);
 
@@ -17,7 +18,7 @@ test("one backtick toggles both overlays, and rebinding one leaves the other", (
   ui.advance(1500);
   ui.pump(10);
 
-  // A second instance, then risa over it: two carts with a readout each.
+  // A second instance, then trackfix over it: two trackers with a readout each.
   ui.tapKey(Key.Esc);
   ui.pump(10);
   expect(navTo("Duplicate Instance")).toBeTruthy();
@@ -25,31 +26,31 @@ test("one backtick toggles both overlays, and rebinding one leaves the other", (
   ui.pump(20);
   const t1 = ui.findByTestId("tile-1");
   expect(t1 != null).toBeTruthy();
-  ui.fileDrop(RISA(), t1!.x + Math.floor(t1!.width / 2), t1!.y + Math.floor(t1!.height / 2));
+  ui.fileDrop(TRACKFIX(), t1!.x + Math.floor(t1!.width / 2), t1!.y + Math.floor(t1!.height / 2));
   ui.pump(40);
 
-  // The fixture gate, decided BEFORE the press: tile 1 must be running risa, or a broken risa toggle would read as a
-  // missing ROM (the case exists to prove one press reaches both packages). The instance menu names the cart it
-  // resolved: "Risa >" for a risa tile, "LSDj >" for the Game Boy a risa ROM that was not staged leaves behind.
+  // The tile gate, decided BEFORE the press: tile 1 must be running trackfix, or a broken trackfix toggle would read as
+  // a missing ROM (the case exists to prove one press reaches both packages). The instance menu names the tracker it
+  // resolved: "Trackfix >" for a trackfix tile, "LSDj >" for the Game Boy a dropped file that did not load leaves.
   ui.clickAt(t1!.x + Math.floor(t1!.width / 2), t1!.y + Math.floor(t1!.height / 2));
   ui.pump(10);
   ui.tapKey(Key.Esc);
   ui.pump(10);
-  const risaLoaded = navTo("Risa");
+  const trackfixLoaded = navTo("Trackfix");
   ui.tapKey(Key.Esc); // close the menu again (Esc is the OpenMenu binding)
   ui.pump(10);
-  if (!risaLoaded) skip("overlay-actions: no risa ROM staged in romDir, so the second instance stayed a Game Boy");
+  expect(trackfixLoaded, "tile 1 runs trackfix").toBeTruthy();
 
   // Backtick on: one press carries both packages' action ids, so both strips appear.
   ui.tapKey(BACKTICK);
   ui.advance(300);
   ui.pump(10);
   expect(ui.findByTestId("lsdj-overlay") != null).toBeTruthy();
-  expect(ui.findByTestId("risa-overlay") != null).toBeTruthy();
+  expect(ui.findByTestId("trackfix-overlay") != null).toBeTruthy();
   ui.tapKey(BACKTICK);
   ui.pump(10);
   expect(ui.findByTestId("lsdj-overlay")).toBe(null);
-  expect(ui.findByTestId("risa-overlay")).toBe(null);
+  expect(ui.findByTestId("trackfix-overlay")).toBe(null);
 
   // Rebind only LSDj's action to Q: Settings -> Keyboard Bindings -> its row -> capture.
   ui.tapKey(Key.Esc);
@@ -70,12 +71,12 @@ test("one backtick toggles both overlays, and rebinding one leaves the other", (
   ui.tapKey(Key.Esc); // close the menu (Esc is the OpenMenu binding)
   ui.pump(10);
 
-  // Backtick now reaches risa only; Q is LSDj's.
+  // Backtick now reaches trackfix only; Q is LSDj's.
   ui.tapKey(BACKTICK);
   ui.advance(300);
   ui.pump(10);
   expect(ui.findByTestId("lsdj-overlay")).toBe(null);
-  expect(ui.findByTestId("risa-overlay") != null).toBeTruthy();
+  expect(ui.findByTestId("trackfix-overlay") != null).toBeTruthy();
   ui.tapKey(KEY_Q);
   ui.advance(300);
   ui.pump(10);
@@ -83,5 +84,5 @@ test("one backtick toggles both overlays, and rebinding one leaves the other", (
   ui.tapKey(KEY_Q);
   ui.pump(10);
   expect(ui.findByTestId("lsdj-overlay")).toBe(null);
-  expect(ui.findByTestId("risa-overlay") != null).toBeTruthy(); // risa is untouched by LSDj's rebind
+  expect(ui.findByTestId("trackfix-overlay") != null).toBeTruthy(); // trackfix is untouched by LSDj's rebind
 });

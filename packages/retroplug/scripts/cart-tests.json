@@ -123,11 +123,7 @@
   "pending": {
     "ts": [],
     "native": [],
-    "ui": [
-      "packages/retroplug/test-ui/menu-action-cycler-mouse.test.ts",
-      "packages/retroplug/test-ui/menu-action-cycler.test.ts",
-      "packages/retroplug/test-ui/overlay-actions.test.ts"
-    ],
+    "ui": [],
     "cli": [],
     "helpers": []
   },

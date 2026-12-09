@@ -1,29 +1,33 @@
 // The inline action-cycler row ("actionCycler"), end to end on the headless display — the flat form the
-// tracker KIT lists took so that patching a kit costs no extra level of menu.
+// tracker asset lists took so that patching an asset costs no extra level of menu.
 //
-// test/menu/*.test.ts already proves the MODEL side (that a kit row carries its verbs rather than children).
+// test/menu/*.test.ts already proves the MODEL side (that an asset row carries its verbs rather than children).
 // What only this can prove is the renderer's half, which lives entirely in Menu.tsx and has no other cover:
 // that a focused row lays out as `[0] <name>  <  verb  >` and an unfocused one is just its name, that
 // Left/Right re-render it onto the next verb without moving focus, that the pick wraps, that the two arrows
 // hold the SAME pixels whatever verb sits between them, and that Enter runs the verb the row is showing at
 // that moment — the renderer owns which verb that is, so nothing downstream can be asked.
 //
-// Driven on resources/roms/bliptoaster.nes: a mapper-69 (FME-7) banking cart, so its kit type is addable and
-// the row carries all three of Export / Replace / Delete. Delete is the one verb that neither opens a file
-// dialog nor needs an existing override, which is what makes the Enter leg runnable headlessly.
+// Driven on trackfix (the fixture tracker cart; the runner puts it and the fixture console on the pack path), whose
+// Patches list is addable, so each row carries all three of Export / Replace / Delete. Delete is the one verb that
+// neither opens a file dialog nor needs an existing override, which is what makes the Enter leg runnable headlessly.
+//
+// One case here has no second asset list to run on: "ragged when two asset lists are expanded" compared a kit row's
+// arrows with a font row's. trackfix has one asset kind and its Songs rows are not action-cyclers, so the claim is
+// held across two rows of the Patches list instead (the element's width is the renderer's, not the list's).
 import { test, expect, ui, navTo, Key } from "ui-harness";
 
-const BLIPTOASTER = () => ui.romDir() + "/bliptoaster.nes";
+const TRACKFIX = () => ui.romDir() + "/trackfix.rpfix";
 
-/** Open the instance menu and expand BlipToaster > Kits. The menu closes on every Enter that runs a verb, so
+/** Open the instance menu and expand Trackfix > Patches. The menu closes on every Enter that runs a verb, so
  *  the whole descent is repeated rather than kept. */
-function openKits(): void {
+function openPatches(): void {
   ui.tapKey(Key.Esc);
   ui.pump(10);
-  expect(navTo("BlipToaster")).toBeTruthy();
+  expect(navTo("Trackfix")).toBeTruthy();
   ui.tapKey(Key.Enter);
   ui.pump(10);
-  expect(navTo("Kits")).toBeTruthy();
+  expect(navTo("Patches")).toBeTruthy();
   ui.tapKey(Key.Enter);
   ui.pump(10);
 }
@@ -35,22 +39,22 @@ function step(key: number): string {
   return ui.focused()?.text ?? "(unfocused)";
 }
 
-test("a kit row carries its verbs inline: Left/Right pick one, Enter runs the picked one", () => {
+test("a patch row carries its verbs inline: Left/Right pick one, Enter runs the picked one", () => {
   expect(ui.boot()).toBeTruthy();
   ui.pump(30);
-  ui.fileDrop(BLIPTOASTER(), 0, 0);
+  ui.fileDrop(TRACKFIX(), 0, 0);
   ui.pump(30);
   expect(ui.findByTestId("tile-0") != null).toBeTruthy();
 
-  openKits();
+  openPatches();
 
-  // The kit rows are rows, not submenus: no "v"/">" expander, the verb rides on the line between the arrows.
+  // The patch rows are rows, not submenus: no "v"/">" expander, the verb rides on the line between the arrows.
   // Landing on one shows the FIRST verb, which is deliberately the read-only one — an unaimed Enter can't
-  // destroy a kit. (The row is several labels laid out as columns, so focused().text is the harness composing
+  // destroy a patch. (The row is several labels laid out as columns, so focused().text is the harness composing
   // them in tree order — see RenderCore::widgetInfo.)
   expect(navTo("[0] ")).toBeTruthy();
   const row = () => ui.focused()?.text ?? "(unfocused)";
-  const name = "[0] TR-909";
+  const name = "[0] SQR";
   expect(row()).toBe(`${name} < Export... >`);
 
   // The arrows are geometry, not text: they must land on the same pixels whatever the verb between them is,
@@ -74,7 +78,7 @@ test("a kit row carries its verbs inline: Left/Right pick one, Enter runs the pi
   // Left walks it back the other way, so it is a live two-way pick and not a one-shot advance.
   expect(step(Key.Left)).toBe(`${name} < Delete >`);
 
-  // The element belongs to the cursor: step off the row and it is just its name again, so a list of kits
+  // The element belongs to the cursor: step off the row and it is just its name again, so a list of patches
   // reads as a column of names. Stepping back on restores the verb the row was left on, not the first one.
   ui.tapKey(Key.Up);
   ui.pump(6);
@@ -91,32 +95,21 @@ test("a kit row carries its verbs inline: Left/Right pick one, Enter runs the pi
   ui.pump(30);
   expect(ui.findByTestId("tile-0") != null).toBeTruthy();
 
-  openKits();
-  expect(ui.findByTextContaining("[0] ")).toBe(null); // slot 0 is gone from the effective kit list
+  openPatches();
+  expect(ui.findByTextContaining("[0] ")).toBe(null); // slot 0 is gone from the effective patch list
 
-  // Every asset list takes this row, not just kits — and the element's width is fixed by the zoom alone, so a
-  // FONT row's arrows land in the same columns a kit row's did. That is what keeps the menu from looking
-  // ragged when two asset lists are expanded at once. (Fonts sit below Kits, and navTo only walks down.)
-  expect(navTo("Fonts")).toBeTruthy();
-  ui.tapKey(Key.Enter);
-  ui.pump(10);
-  // WHICH slot is live is the cart's baked default, and a rebuild moves it — this ROM's went 0 -> 1 when
-  // the vendored build was re-staged, which is exactly how the last pinned-to-a-build test broke. So walk
-  // to the row carrying the `*` instead of assuming slot 0: the claim below is about the LIVE row, not
-  // about a particular index.
-  expect(navTo("Font 0")).toBeTruthy();
+  // Every row of a list takes this element, and its width is fixed by the zoom alone, so the arrows of the row below
+  // land in the same columns the first row's did whatever its verb or name. That is what keeps the menu from looking
+  // ragged. (A baked patch is addable, so it carries all three verbs, and the pick wraps after the last.)
+  expect(navTo("[1] ")).toBeTruthy();
   ui.pump(6);
-  let live = ui.focused()?.text ?? "";
-  for (let i = 0; i < 8 && !live.includes("*"); i++) live = step(Key.Down);
-  expect(live.includes("*"), "some font row is marked live").toBeTruthy();
-  const liveName = live.split(" <")[0]; // "[n] Font n *"
-
-  expect(live).toBe(`${liveName} < Export... >`); // `*` = the live font (the list is its picker)
+  const second = "[1] PLS";
+  expect(row()).toBe(`${second} < Export... >`);
   expect(arrowBox()).toBe(fixed);
-  // The live bank is the one already selected, so it offers no Select, and a baked font is not addable and
-  // carries no override — Export and Replace are the whole list, and it wraps there.
-  expect(step(Key.Right)).toBe(`${liveName} < Replace... >`);
-  expect(step(Key.Right)).toBe(`${liveName} < Export... >`);
+  expect(step(Key.Right)).toBe(`${second} < Replace... >`);
+  expect(step(Key.Right)).toBe(`${second} < Delete >`);
+  expect(arrowBox()).toBe(fixed);
+  expect(step(Key.Right)).toBe(`${second} < Export... >`);
 
   ui.snapshotPng("/tmp/ui-menu-action-cycler.png");
 });

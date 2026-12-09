@@ -4,7 +4,13 @@
 import { createSignal } from "@retroplug/ui/menu";
 import type { UiAction } from "@retroplug/ui/contribution";
 
-export const trackfixDebug = createSignal(false);
+// A pack's halves are separate bundles, so the ui half (the action) and the views half (the overlay) each carry their
+// own copy of this module; a module-level signal would be two flags. Both halves run in the one UI context, so the
+// flag lives on its global object and whichever half loads first makes it. (risa, linked into the product, shares one
+// module and needs none of this.)
+const shared = globalThis as { __trackfixDebug?: ReturnType<typeof createSignal<boolean>> };
+
+export const trackfixDebug = (shared.__trackfixDebug ??= createSignal(false));
 
 export const trackfixDebugOverlay: UiAction = {
   id: "trackfix.debug-overlay",
