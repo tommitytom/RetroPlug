@@ -1,8 +1,8 @@
 // The tests that ride a cart (BlipToaster, smsggdj, risa) are DATA: packages/retroplug/scripts/cart-tests.json lists
 // them per cart and tier, and lists the few files that may spell a cart id as data under `mentions`. There is no
-// `pending` list: every shell test is off the carts, and a test that rides one without being listed fails below. This test holds the list to the tree, so a cart's
-// tests are removed (milestones 6b to 6d) by reading one list, and a test that starts to ride a cart cannot do so
-// unnoticed.
+// `pending` list: every shell test is off the carts, and a test that rides one without being listed fails below. This
+// test holds the list to the tree, so a cart's tests are removed (milestones 6b to 6d) by reading one list, and a test
+// that starts to ride a cart cannot do so unnoticed.
 //
 // "Rides" is test/source-literals/cart-scan.mjs's definition (its header has it): a cart package import, a cart helper
 // import, a ROM or source name, or a cart's role kind or node type spelled as a string. The scan is Node's, so this
@@ -15,6 +15,8 @@ interface ByteStream {
 }
 declare const tjs: {
   env: Record<string, string | undefined>;
+  makeDir(path: string, opts: { recursive: boolean }): Promise<void>;
+  writeFile(path: string, data: string): Promise<void>;
   spawn(
     args: string[],
     opts: { stdout: "pipe"; stderr: "pipe" },
@@ -60,8 +62,8 @@ async function text(stream: ByteStream | null): Promise<string> {
   return new TextDecoder().decode(all);
 }
 
-async function scan(): Promise<Scan> {
-  const args = [tjs.env.RP_NODE || "node", "test/source-literals/cart-scan.mjs"];
+async function scan(extra: string[] = []): Promise<Scan> {
+  const args = [tjs.env.RP_NODE || "node", "test/source-literals/cart-scan.mjs", ...extra];
   const child = tjs.spawn(args, { stdout: "pipe", stderr: "pipe" });
   const [out, err, status] = await Promise.all([text(child.stdout), text(child.stderr), child.wait()]);
   if (status.term_signal || status.exit_status !== 0) throw new Error(`the cart scan failed: ${err || out}`);
@@ -146,4 +148,32 @@ test("a mentions file imports no cart and no cart helper", async () => {
     )
     .sort();
   expect(importing).toEqual([]);
+});
+
+// The scan's own guard: a probe tree (--root, with an empty --data) holding one file per shape the scan must catch
+// and one that only mentions them in comments, so a rule that stops matching fails here rather than letting a cart
+// test go unlisted. The two shapes the first scan missed, a bare pack id and BlipToaster's symbols file, are among
+// them. This file spells those names as data, so it is listed under `mentions`.
+test("the scan catches a cart's pack id, its ROM and symbols names and its kinds, and not a comment", async () => {
+  const cache = tjs.env.RETROPLUG_PACKS_CACHE_DIR;
+  if (!cache) throw new Error("the probe needs RETROPLUG_PACKS_CACHE_DIR (the test runner sets it)");
+  const root = `${cache.replace(/[\\/][^\\/]*$/, "")}/cart-scan-probe-${crypto.randomUUID()}`;
+  const dir = `${root}/packages/retroplug/test/probe`;
+  await tjs.makeDir(dir, { recursive: true });
+  const files: Record<string, string> = {
+    "pack-id.test.ts": 'const pack = "smsggdj";\n',
+    "symbols.test.ts": "const dbg = `${dir}/bliptoaster.dbg`;\n",
+    "rom.test.ts": 'const rom = "/roms/bliptoaster.nes";\n',
+    "kind.test.ts": 'const kind = "sms-sync";\n',
+    "comment.test.ts": '// "smsggdj", "bliptoaster.dbg" and "risa-sync" in a comment\nconst ok = 1;\n',
+  };
+  for (const [name, body] of Object.entries(files)) await tjs.writeFile(`${dir}/${name}`, body);
+  await tjs.writeFile(`${root}/cart-tests.json`, '{"carts":{},"mentions":[]}\n');
+  const { riding } = await scan(["--root", root, "--data", `${root}/cart-tests.json`]);
+  const at = (name: string) => riding[`packages/retroplug/test/probe/${name}`] ?? [];
+  expect(at("pack-id.test.ts")).toEqual(["literal:smsggdj", "cart:smsggdj"]);
+  expect(at("symbols.test.ts")).toEqual(["literal:/bliptoaster.dbg", "cart:bliptoaster"]);
+  expect(at("rom.test.ts")).toEqual(["literal:/roms/bliptoaster.nes", "cart:bliptoaster"]);
+  expect(at("kind.test.ts")).toEqual(["literal:sms-sync", "cart:smsggdj"]);
+  expect(at("comment.test.ts")).toEqual([]);
 });

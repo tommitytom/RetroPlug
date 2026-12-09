@@ -140,6 +140,7 @@
   "mentions": [
     "packages/retroplug/test-native/nes-bench.test.ts",
     "packages/retroplug/test/project/migrate-role-rename.test.ts",
+    "packages/retroplug/test/source-literals/cart-tests.test.ts",
     "packages/retroplug/test/source-literals/fixtures/literals-ui/packages/retroplug/ui/screens/grid/useRisaRuntime.ts",
     "packages/retroplug/test/source-literals/no-cart-literals.test.ts"
   ]

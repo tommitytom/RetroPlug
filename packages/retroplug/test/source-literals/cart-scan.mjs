@@ -4,11 +4,11 @@
 //   - imports a specifier beginning `@retroplug/bliptoaster`, `@retroplug/smsggdj` or `@retroplug/risa`;
 //   - imports a cart helper: a relative import that resolves to a path in some `carts.<id>.helpers` of
 //     packages/retroplug/scripts/cart-tests.json (the helper itself rides when its own text says so);
-//   - holds a string literal that names a cart's ROM or source: containing `bliptoaster` and ending `.nes`, containing
-//     `smsggdj_v0_45`, containing `/roms/risa`, equal to `risa.nes` or ending `/risa.nes` (the UI tier joins the ROM
-//     directory to the name), or the identifier `__RISA_SRC__`;
-//   - holds a string literal equal to a cart's role kind or node type (`bliptoaster`, `bliptoaster-assets`,
-//     `sms-sync`, `risa`, `risa-assets`, `risa-sync`, `rp.risa.sync`, `rp.smsggdj.sync`).
+//   - holds a string literal that names a cart's ROM, symbols or source: containing `bliptoaster` and ending `.nes` or
+//     `.dbg`, containing `smsggdj_v0_45`, containing `/roms/risa`, equal to `risa.nes` or ending `/risa.nes` (the UI
+//     tier joins the ROM directory to the name), or the identifier `__RISA_SRC__`;
+//   - holds a string literal equal to a cart's pack id, role kind or node type (`bliptoaster`, `bliptoaster-assets`,
+//     `smsggdj`, `sms-sync`, `risa`, `risa-assets`, `risa-sync`, `rp.risa.sync`, `rp.smsggdj.sync`).
 // It walks packages/retroplug/{test,test-native,test-ui} and tools/fixtures/ts-harness-*/tests for .ts and .tsx files
 // and prints one JSON line: { riding, data, missing }: `data` is cart-tests.json as read and `missing` the listed paths
 // that do not exist; `riding` is { "<repo-relative path>": ["<reason>", ...] }. A reason is `import:<specifier>`,
@@ -40,10 +40,11 @@ const CART_IMPORTS = [
   ["@retroplug/smsggdj", "smsggdj"],
   ["@retroplug/risa", "risa"],
 ];
-/** A string literal that is exactly a cart's role kind or node type, and the cart it belongs to. */
+/** A string literal that is exactly a cart's pack id, role kind or node type, and the cart it belongs to. */
 const KIND_CART = new Map([
   ["bliptoaster", "bliptoaster"],
   ["bliptoaster-assets", "bliptoaster"],
+  ["smsggdj", "smsggdj"],
   ["sms-sync", "smsggdj"],
   ["rp.smsggdj.sync", "smsggdj"],
   ["risa", "risa"],
@@ -54,7 +55,7 @@ const KIND_CART = new Map([
 
 /** The cart a string literal names by its shape, or null. */
 function cartOfLiteral(value) {
-  if (value.includes("bliptoaster") && value.endsWith(".nes")) return "bliptoaster";
+  if (value.includes("bliptoaster") && (value.endsWith(".nes") || value.endsWith(".dbg"))) return "bliptoaster";
   if (value.includes("smsggdj_v0_45")) return "smsggdj";
   if (value.includes("/roms/risa") || value === "risa.nes" || value.endsWith("/risa.nes")) return "risa";
   return KIND_CART.get(value) ?? null;
