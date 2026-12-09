@@ -160,8 +160,10 @@ JSValue jsSdkAsset(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
 volatile std::sig_atomic_t g_sigint = 0;
 void onSigint(int) { g_sigint = 1; }
 
+// Binary, so the bytes are the file's on every platform: Windows' text mode ends a read at a 0x1A byte, which a bundle's
+// string literal can hold raw (esbuild writes control characters unescaped), and turns CRLF into LF.
 std::string slurp(const std::string& path) {
-    std::ifstream in(path);
+    std::ifstream in(path, std::ios::binary);
     if (!in) throw std::runtime_error("cannot open " + path);
     std::ostringstream ss;
     ss << in.rdbuf();

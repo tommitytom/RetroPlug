@@ -82,8 +82,10 @@ long processId() {
 #endif
 }
 
+// Binary, so the bytes are the file's on every platform: Windows' text mode ends a read at a 0x1A byte, which a bundle's
+// string literal can hold raw (esbuild writes control characters unescaped), and turns CRLF into LF.
 std::string slurp(const std::string& path) {
-    std::ifstream in(path);
+    std::ifstream in(path, std::ios::binary);
     if (!in) throw std::runtime_error("cannot open " + path);
     std::ostringstream ss;
     ss << in.rdbuf();
