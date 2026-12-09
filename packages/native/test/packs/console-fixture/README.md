@@ -13,7 +13,7 @@ pack path or loads it with `loadPackNow`. A plain `cmake --build build` does not
 | `ConsoleFixture.hpp`, `.cpp` | the core (`ToneSystem`), its build function and the node type `rp.consolefix.tone` |
 | `ConsoleFixtureDebug.cpp` | the core's debug target (`ToneDebug`), over a pretend CPU |
 | `ts/` | the `app` (two roles, a ROM provider), `consoles` (one descriptor), `protocol` (`rp.consolefix.midi`) |
-| `cart/` | `consolefix-cart`, a TS-only pack requiring the `fixture` platform, loaded live after `consolefix` |
+| `cart/` | `consolefix-cart`, a TS-only pack requiring the `fixture` platform, loaded after `consolefix`; two ROMs |
 | `roms/` | `tone.rpfix`, `tone-battery.rpfix`, `refused.rpfix`, `tone.labels` (the debug target's labels) |
 | `test/ConsoleFixture.test.cpp` | `retroplug-consolefix-test`, the core's own cases |
 
@@ -69,6 +69,10 @@ printf 'RPFX\x1a\x01\x00\x00TONE    ' > roms/tone.rpfix
 printf 'RPFX\x1a\x01\x01\x00TONEBATT' > roms/tone-battery.rpfix
 printf 'RPFX\x1a\x00\x00\x00REFUSED ' > roms/refused.rpfix
 ```
+
+The cart's two ROMs (`cartfix.rpfix`, `cartfix-battery.rpfix`) are written at build time by
+`cart/tools/make-rom.mjs`, and its pack build stages them into `roms/` with the fixture's `LICENSE` (no ROM of the cart
+is committed).
 
 ## Build
 

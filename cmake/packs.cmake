@@ -98,7 +98,8 @@ endfunction()
 
 # retroplug_pack_module(<target> MANIFEST <pack.json template> [LIBS <target>...] [SOURCES <file>...]
 #                       [DEFINES <name=value>...] [ENTRIES <C function>...] [EXPORTS <C function>...] [API_LEVEL <n>] [ENTRY_API_LEVEL <n>]
-#                       [NO_ENTRY] [THROWING_ENTRY] [NO_LIBRARY] [TS_HALVES <package dir>] [LICENSE <file>])
+#                       [NO_ENTRY] [THROWING_ENTRY] [NO_LIBRARY] [TS_HALVES <package dir>] [LICENSE <file>]
+#                       [ROMS <file>...])
 #
 # Stages build/packs/<id>/<version>/pack.json from MANIFEST (its `id`, `version` and `halves.native` read from it, its
 # `apiLevel` set to API_LEVEL, RP_API_LEVEL by default), and defines <target>, the MODULE library built from SOURCES and
@@ -116,9 +117,12 @@ endfunction()
 # TS_HALVES also ships a package's device script pack (retroplug.script) as the script half, copied from its toolchain
 # output; NO_LIBRARY with TS_HALVES is a pack with no native half, whose folder the halves build alone writes.
 # LICENSE names the file staged as the folder's LICENSE, which its archive then carries.
+# ROMS names the files staged into the folder's roms/ by file name (tools/stage-pack-roms.mjs), checked against the
+# manifest's roms member on every build; a ROM a target of the same project builds is ordered with
+# add_dependencies(<target>-roms <that target>).
 function(retroplug_pack_module target)
     cmake_parse_arguments(M "NO_ENTRY;THROWING_ENTRY;NO_LIBRARY" "MANIFEST;API_LEVEL;ENTRY_API_LEVEL;TS_HALVES;LICENSE"
-                          "LIBS;SOURCES;DEFINES;ENTRIES;EXPORTS" ${ARGN})
+                          "LIBS;SOURCES;DEFINES;ENTRIES;EXPORTS;ROMS" ${ARGN})
     if(M_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "retroplug_pack_module(${target}): unrecognised argument(s): ${M_UNPARSED_ARGUMENTS}")
     endif()
@@ -234,6 +238,34 @@ function(retroplug_pack_module target)
             VERBATIM)
         add_custom_target(${target}-halves DEPENDS ${_halves_out})
     endif()
+    # A pack's ROMs (docs/downloadable-packs-part6-design.md section 3): staged into roms/ by tools/stage-pack-roms.mjs,
+    # which holds the manifest's roms member to the files given and the folder to the limits. It runs on every build and
+    # rewrites a file only when its bytes change, so a ROM rebuilt outside CMake is picked up and a ROM that was not
+    # built is reported by the tool rather than by the generator.
+    string(JSON _roms_type ERROR_VARIABLE _roms_err TYPE "${_json}" roms)
+    if(RP_PACK_PLATFORM AND (M_ROMS OR NOT _roms_err))
+        if(M_NO_LIBRARY AND NOT M_TS_HALVES)
+            message(FATAL_ERROR "retroplug_pack_module(${target}): a pack with ROMs needs a pack target (TS_HALVES or "
+                                "a library)")
+        endif()
+        set(_rom_args "")
+        foreach(_rom IN LISTS M_ROMS)
+            get_filename_component(_rom "${_rom}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+            list(APPEND _rom_args --rom "${_rom}")
+        endforeach()
+        add_custom_target(${target}-roms
+            COMMAND ${NODE_EXECUTABLE} "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../tools/stage-pack-roms.mjs"
+                    "${_work}/${target}.pack.json" "${_dir}" ${_rom_args}
+            COMMENT "Staging ${target}'s ROMs into ${_dir}/roms"
+            VERBATIM)
+        if(TARGET ${target}-halves)
+            add_dependencies(${target}-halves ${target}-roms)
+        endif()
+    elseif(EXISTS "${_dir}/roms")
+        # A pack that dropped its ROMs: no staging target runs to clear roms/, so the configure does, and the archive
+        # (the folder whole) carries no stale ROM.
+        file(REMOVE_RECURSE "${_dir}/roms")
+    endif()
     if(M_NO_LIBRARY)
         return()
     endif()
@@ -295,6 +327,9 @@ ${_body}}
     target_link_libraries(${target} PRIVATE retroplug-node-sdk-headers ${M_LIBS})
     if(M_TS_HALVES)
         add_dependencies(${target} ${target}-halves)
+    endif()
+    if(TARGET ${target}-roms)
+        add_dependencies(${target} ${target}-roms)
     endif()
     # The linker makes no folder: one removed since the configure (a clean of the pack) is made again by the build.
     add_custom_command(TARGET ${target} PRE_LINK
@@ -366,17 +401,18 @@ function(_retroplug_pack_archive pack_target manifest)
         VERBATIM)
     add_dependencies(${pack_target}-archive ${pack_target})
 endfunction()
-# retroplug_pack(<package> [MANIFEST <file>] [TS_HALVES]): the package's native entries built as a pack,
-# retroplug-<package>-pack, from its manifest's desktop targets and entries (the same ones a product links), its
+# retroplug_pack(<package> [MANIFEST <file>] [TS_HALVES] [ROMS <file>...]): the package's native entries built as a
+# pack, retroplug-<package>-pack, from its manifest's desktop targets and entries (the same ones a product links), its
 # pack.json template MANIFEST (pack.json in the package folder by default); a valueless TS_HALVES also builds the
-# package's TS halves into the folder (retroplug_pack_module's TS_HALVES). Called from the package's own
+# package's TS halves into the folder (retroplug_pack_module's TS_HALVES), and ROMS stages the files a cart repo built
+# into its roms/ (retroplug_pack_module's ROMS). Called from the package's own
 # native/CMakeLists.txt, after its targets, so the module is the package's own target and links nothing its manifest
 # does not declare. A package with no native entry is a pack too when TS_HALVES is given (its halves and script half
 # alone, called from the root). A pack loads native node types and TS halves, so a package with a provider, an audio
 # backend or an embed is refused here rather than built into a pack that would silently lose them, and a script pack is
 # refused without TS_HALVES.
 function(retroplug_pack package)
-    cmake_parse_arguments(P "TS_HALVES" "MANIFEST" "" ${ARGN})
+    cmake_parse_arguments(P "TS_HALVES" "MANIFEST" "ROMS" ${ARGN})
     if(P_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "retroplug_pack(${package}): unrecognised argument(s): ${P_UNPARSED_ARGUMENTS}")
     endif()
@@ -407,13 +443,18 @@ function(retroplug_pack package)
     if(P_TS_HALVES)
         set(_halves TS_HALVES "${_pkgdir}")
     endif()
+    set(_roms "")
+    if(P_ROMS)
+        set(_roms ROMS ${P_ROMS})
+    endif()
     if(NOT _entries)
         if(NOT P_TS_HALVES)
             message(FATAL_ERROR "retroplug_pack(${package}): the package's manifest names no native entry, so its "
                                 "pack would register nothing")
         endif()
         # A pack with no native half: its TS halves (and its script half) alone, the folder the halves build's.
-        retroplug_pack_module(retroplug-${package}-pack MANIFEST "${P_MANIFEST}" NO_LIBRARY ${_halves} ${_license})
+        retroplug_pack_module(retroplug-${package}-pack MANIFEST "${P_MANIFEST}" NO_LIBRARY ${_halves} ${_license}
+                              ${_roms})
         if(TARGET retroplug-${package}-pack-halves)  # absent on a platform with no pack folder, as a module is
             add_custom_target(retroplug-${package}-pack)
             add_dependencies(retroplug-${package}-pack retroplug-${package}-pack-halves)
@@ -422,6 +463,6 @@ function(retroplug_pack package)
         return()
     endif()
     retroplug_pack_module(retroplug-${package}-pack MANIFEST "${P_MANIFEST}" LIBS ${_targets} ENTRIES ${_entries}
-                          ${_halves} ${_license})
+                          ${_halves} ${_license} ${_roms})
     _retroplug_pack_archive(retroplug-${package}-pack "${P_MANIFEST}")
 endfunction()

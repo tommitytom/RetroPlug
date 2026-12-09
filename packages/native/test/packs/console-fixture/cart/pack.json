@@ -14,5 +14,10 @@
     "roles": ["consolefix-cart"]
   },
   "romRules": [{ "extensions": [".rpfix"], "find": { "text": "CARTFIX", "within": [8, 16] } }],
+  "roms": [
+    { "file": "roms/cartfix.rpfix", "name": "Cart fixture", "license": "MIT", "licenseFile": "roms/LICENSE" },
+    { "file": "roms/cartfix-battery.rpfix", "name": "Cart fixture (battery)", "license": "MIT",
+      "licenseFile": "roms/LICENSE" }
+  ],
   "halves": {}
 }
