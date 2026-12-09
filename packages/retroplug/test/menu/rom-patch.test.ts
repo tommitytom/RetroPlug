@@ -1,5 +1,6 @@
 // Baking the asset overrides into the ROM: the tracker submenu's two whole-ROM rows (Patch ROM in Place /
-// Export Patched ROM...), built once for both consoles off the AssetMenuSpec. The overrides are otherwise
+// Export Patched ROM...), built once for every tracker off the AssetMenuSpec (LSDj's and trackfix's here; BlipToaster's
+// settings pin is menu/rom-patch-bliptoaster.test.ts). The overrides are otherwise
 // non-destructive (folded onto the base ROM in memory at construct), which leaves a project depending on asset
 // files spread around the disk; these rows write the EFFECTIVE ROM out so the cart stands alone. Same harness
 // shape as menu/lsdj-assets.test.ts: build the MenuContext the way App.tsx does, drive the rows, assert the
@@ -11,9 +12,10 @@ import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuD
 import type { MenuItem } from "@retroplug/ui/menu";
 import { LsdjRom, ROM_SIZE, BANK_SIZE, PALETTE_SIZE, PALETTE_CHECK } from "@retroplug/lsdj/rom";
 import { lsdjAssetCatalog } from "@retroplug/lsdj/lsdjAssetCatalog";
-import { BlipToasterRom } from "@retroplug/bliptoaster/rom";
 import { gbRomBattery } from "../systems/fixtures";
-import { risaRomFull, blipToasterRom } from "../systems/cartFixtures";
+import { trackfixRom, commitTrackfixUi } from "../_trackfix";
+
+commitTrackfixUi();
 
 // A row that browses (Export) fires openFileBrowser fire-and-forget; flush the microtask chain it kicks off.
 const flush = async () => {
@@ -201,53 +203,36 @@ test("Export Patched ROM... writes the effective ROM elsewhere, leaving the ROM 
   expect(overridesOf(stores).length).toBe(1); // and the project still carries the override
 });
 
-test("BlipToaster's bake carries the pinned SETTINGS too, and a settings pin alone un-greys the rows", () => {
+test("trackfix gets the same two rows, and patching bakes the patch count into the .rpfix", () => {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
-  be.seed("/roms/bake-bt.nes", blipToasterRom());
-  const id = stores.project.systems.addSystem("/roms/bake-bt.nes")!;
-  const kids = () => submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items, "inst-bliptoaster");
-  expect(findItem(kids(), "bliptoaster-patch-rom")?.disabled).toBe(true);
+  be.seed("/roms/bake.rpfix", trackfixRom("TRAKFIX1"));
+  const id = stores.project.systems.addSystem("/roms/bake.rpfix")!;
+  const kids = () =>
+    submenuChildren(
+      buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items,
+      "inst-trackfix",
+    );
+  expect(findItem(kids(), "trackfix-patch-rom")?.disabled).toBe(true); // the shared builder, not an LSDj-only row
+  expect(findItem(kids(), "trackfix-export-patched-rom")?.disabled).toBe(true);
 
-  // A pinned setting is an edit worth baking even with an empty override list - the rows read that off the
-  // catalog (hasEdits), not off the override list alone.
-  stores.project.systems.setRoleConfig(id, "bliptoaster-assets", { settings: { theme: 11, ppu: false } });
-  expect(findItem(kids(), "bliptoaster-patch-rom")?.disabled).toBeFalsy();
+  // A third patch past the two base ones: the one thing the cart's patcher changes is byte 7, the effective count.
+  stores.project.systems.setRoleConfig(id, "trackfix-assets", { overrides: [{ type: "patch", slot: 2, name: "ZAP" }] });
+  expect(findItem(submenuChildren(kids(), "trackfix-patchs"), "trackfix-patch-2")?.label).toBe("[2] ZAP ~"); // override
+  const base = be.readFile("/roms/bake.rpfix")!;
+  expect(base[7]).toBe(0);
 
-  // Bake must be the image construct hands the core - settings included, or the .nes on disk would boot
-  // differently from the project that wrote it.
   stores.project.systems.reloadSystem(stores.project.systems.view()[0].id);
   const effective = new Uint8Array(be.lastBoot()!.rom!.bytes);
-  expect(findItem(kids(), "bliptoaster-patch-rom")!.prompt!.onConfirm("")).toBe(null);
-  expect(sameBytes(be.readFile("/roms/bake-bt.nes")!, effective)).toBe(true);
-
-  const baked = BlipToasterRom.fromBytes(be.readFile("/roms/bake-bt.nes")!);
-  expect(baked.settings()).toEqual({ baseChannel: 0, ppu: false, velCurve: false, theme: 11, font: 0 });
-  // And the pin is gone: the bytes are in the file now, so the rows grey out again and a later hand-edit of the
-  // .nes is not silently overridden by a stale project pin.
-  const cfg = stores.project.systems.view()[0].roles.find((r) => r.kind === "bliptoaster-assets")!.config;
-  expect(cfg.settings).toEqual({});
-  expect(findItem(kids(), "bliptoaster-patch-rom")?.disabled).toBe(true);
-});
-
-test("risa gets the same two rows, and patching bakes a theme into the .nes", () => {
-  const be = new MockBackend("/cfg");
-  const stores = composeAppStores({ backend: be });
-  be.seed("/roms/bake.nes", risaRomFull());
-  const id = stores.project.systems.addSystem("/roms/bake.nes")!;
-  const kids = () => submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items, "inst-risa");
-  expect(findItem(kids(), "risa-patch-rom")?.disabled).toBe(true); // the shared builder, not an LSDj-only row
-
-  stores.project.systems.setRoleConfig(id, "risa-assets", {
-    overrides: [
-      { type: "theme", slot: 1, name: "NEON", theme: { name: "NEON", bg: "0x0D", normal: "0x30", shaded: "0x10", alternate: "0x20", status: "0x05", cursor: "0x15", selection: "0x25" } },
-    ],
-  });
-  expect(findItem(submenuChildren(kids(), "risa-themes"), "risa-theme-1")?.label).toBe("[1] NEON ~"); // override
-
-  expect(findItem(kids(), "risa-patch-rom")!.prompt!.onConfirm("")).toBe(null);
-
-  // Baked into the .nes: the theme survives with no override behind it (no *), read back off the new bytes.
-  expect(findItem(submenuChildren(kids(), "risa-themes"), "risa-theme-1")?.label).toBe("[1] NEON");
-  expect((stores.project.systems.view()[0].roles.find((r) => r.kind === "risa-assets")?.config.overrides as unknown[]).length).toBe(0);
+  expect(effective[7]).toBe(3);
+  expect(findItem(kids(), "trackfix-patch-rom")!.prompt!.onConfirm("")).toBe(null);
+  // Baked into the .rpfix: the image construct handed the core, so the cart boots as the project did.
+  expect(sameBytes(be.readFile("/roms/bake.rpfix")!, effective)).toBe(true);
+  // The override is gone and the bytes are in the file (this cart's base list is fixed, so the count is what shows).
+  expect(be.readFile("/roms/bake.rpfix")![7]).toBe(3);
+  const rows = submenuChildren(kids(), "trackfix-patchs").filter((i) => i.kind === "actionCycler");
+  expect(rows.map((r) => r.label)).toEqual(["[0] SQR", "[1] PLS"]);
+  expect(findItem(kids(), "trackfix-patch-rom")?.disabled).toBe(true);
+  const role = stores.project.systems.view()[0].roles.find((r) => r.kind === "trackfix-assets");
+  expect((role?.config.overrides as unknown[]).length).toBe(0);
 });

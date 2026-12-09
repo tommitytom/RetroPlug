@@ -25,11 +25,20 @@ import {
 import type { LaunchpadClient } from "@retroplug/launchpad/client";
 import { ROM_SIZE, BANK_SIZE, PALETTE_SIZE, PALETTE_CHECK } from "@retroplug/lsdj/rom";
 import { loadSongToWorking, savFrom, injectSong } from "@retroplug/lsdj";
-import { normalizeSaveContainer } from "@retroplug/risa/risaSav";
 import * as R from "@retroplug/lsdj/codec/regions";
-import { savBytes as risaSav } from "@retroplug/risa/testFixtures";
 import { gbRom, gbRomBattery, gbaRom, lsdjRom, nesRom } from "../systems/fixtures";
-import { blipToasterRom, risaRom, smsggdjRom } from "../systems/cartFixtures";
+import { packSongs, trackfixRom } from "../_trackfix";
+import { commitContributions } from "../../src/contributions/registry";
+import { uiRegistry } from "../../ui/contributions/uiRegistries";
+import { defineUi } from "@retroplug/ui/contribution";
+import { TRACKFIX_TRACKER_UI } from "../../../native/test/packs/console-fixture/tracker/ts/ui/index";
+
+// The fixture tracker cart's Trackfix submenu (its Songs and Patches) is committed the way the UI's loader commits a
+// pack's ui half, and its debug overlay's action is left out: an action is a row in every case's Bindings menu, and the
+// cases record the trackers' menus, not another cart's key.
+commitContributions([
+  { registry: uiRegistry, pkg: "trackfix", items: [defineUi({ trackers: [TRACKFIX_TRACKER_UI] })] },
+]);
 
 /** One case: the project it builds and the tree it shows. */
 export interface RecordedCase {
@@ -289,13 +298,7 @@ export const CASES: readonly RecordedCase[] = [
     },
   },
   { name: "lsdj", menu: "instance", build: (be, s) => void add(be, s, "/roms/l.gb", lsdjRom()) },
-  { name: "risa", menu: "instance", build: (be, s) => void add(be, s, "/roms/r.nes", risaRom()) },
-  { name: "smsggdj", menu: "instance", build: (be, s) => void add(be, s, "/roms/s.sms", smsggdjRom()) },
-  {
-    name: "bliptoaster",
-    menu: "instance",
-    build: (be, s) => void add(be, s, "/roms/b.nes", blipToasterRom()),
-  },
+  { name: "trackfix", menu: "instance", build: (be, s) => void add(be, s, "/roms/t.rpfix", trackfixRom("TRAKFIX1")) },
   {
     name: "hand-types",
     menu: "instance",
@@ -377,12 +380,12 @@ export const CASES: readonly RecordedCase[] = [
     },
   },
   {
-    name: "risa-songs",
+    name: "trackfix-songs",
     menu: "instance",
     build: (be, s) => {
-      be.seed("/roms/rsongs.nes", risaRom());
-      const id = s.project.systems.addSystem("/roms/rsongs.nes")!;
-      be.setSram(id, normalizeSaveContainer(risaSav("multi_legacy")).save);
+      be.seed("/roms/tsongs.rpfix", trackfixRom("TRAKFIX1"));
+      const id = s.project.systems.addSystem("/roms/tsongs.rpfix")!;
+      be.setSram(id, packSongs([{ name: "ONE", note: 60 }, { name: "TWO", note: 62 }]));
     },
   },
   {
@@ -397,12 +400,12 @@ export const CASES: readonly RecordedCase[] = [
     },
   },
   {
-    name: "bliptoaster-pinned",
+    name: "trackfix-pinned",
     menu: "instance",
     build: (be, s) => {
-      be.seed("/roms/bpin.nes", blipToasterRom());
-      const id = s.project.systems.addSystem("/roms/bpin.nes")!;
-      s.project.systems.setRoleConfig(id, "bliptoaster-assets", { settings: { theme: 2 } });
+      be.seed("/roms/tpin.rpfix", trackfixRom("TRAKFIX1"));
+      const id = s.project.systems.addSystem("/roms/tpin.rpfix")!;
+      s.project.systems.setRoleConfig(id, "trackfix-assets", { overrides: [{ type: "patch", slot: 1, name: "ZAP" }] });
     },
   },
   {
@@ -417,11 +420,11 @@ export const CASES: readonly RecordedCase[] = [
     },
   },
   {
-    name: "nes-two-bliptoaster",
+    name: "two-trackfix",
     menu: "instance",
     build: (be, s) => {
-      add(be, s, "/roms/bt.nes", blipToasterRom());
-      add(be, s, "/roms/other.nes", nesRom());
+      add(be, s, "/roms/t.rpfix", trackfixRom("TRAKFIX1"));
+      add(be, s, "/roms/tone.rpfix", trackfixRom("TONE", 1)); // a plain fixture-console ROM beside the tracker
     },
   },
   { name: "start-empty", menu: "start", build: () => {} },
@@ -635,7 +638,14 @@ function recordCase(c: RecordedCase): RecordedCaseResult {
     for (const row of walk(tree()).filter((i) => i.kind === "action" && CARD_DIALOG_ROWS.has(i.id))) {
       const from = be.fileBrowserCalls.length;
       row.onSelect!();
-      if (be.fileBrowserCalls.length > from) dialogs[row.id] = be.fileBrowserCalls.slice(from);
+      // The fixture console's .rpfix joins every ROM filter once trackfix's cases need its platform registered; the
+      // record is of the real consoles' filter, so it is left out of what a case holds.
+      if (be.fileBrowserCalls.length > from) {
+        dialogs[row.id] = be.fileBrowserCalls.slice(from).map((call) => ({
+          ...call,
+          patterns: call.patterns?.filter((p) => p !== "*.rpfix"),
+        }));
+      }
     }
     return { tree: recorded, rows, dialogs };
   } finally {

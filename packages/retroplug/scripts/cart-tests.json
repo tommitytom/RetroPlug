@@ -4,7 +4,9 @@
       "ts": [
         "packages/retroplug/test/bliptoaster/rolesForRom.test.ts",
         "packages/retroplug/test/graph/placed-roles-bliptoaster.test.ts",
+        "packages/retroplug/test/menu/asset-file-actions-carts.test.ts",
         "packages/retroplug/test/menu/bliptoaster.test.ts",
+        "packages/retroplug/test/menu/rom-patch-bliptoaster.test.ts",
         "packages/retroplug/test/systems/bliptoaster-assets.test.ts"
       ],
       "native": [
@@ -55,6 +57,8 @@
     },
     "risa": {
       "ts": [
+        "packages/retroplug/test/hosts/battery-listing-risa.test.ts",
+        "packages/retroplug/test/menu/asset-file-actions-carts.test.ts",
         "packages/retroplug/test/menu/risa.test.ts",
         "packages/retroplug/test/render/render-classify-risa.test.ts",
         "packages/retroplug/test/render/risa-autodetect.test.ts",
@@ -103,12 +107,8 @@
       "packages/retroplug/test/graph/build-graph-role-goldens.test.ts",
       "packages/retroplug/test/graph/build-graph.test.ts",
       "packages/retroplug/test/graph/protocol-nodes.test.ts",
-      "packages/retroplug/test/hosts/battery-listing.test.ts",
       "packages/retroplug/test/kit/kit-formats.test.ts",
       "packages/retroplug/test/kit/kit.test.ts",
-      "packages/retroplug/test/menu/asset-file-actions.test.ts",
-      "packages/retroplug/test/menu/rom-patch.test.ts",
-      "packages/retroplug/test/menu/song-import.test.ts",
       "packages/retroplug/test/midi/parameterMap.test.ts",
       "packages/retroplug/test/system-settings/registry.test.ts",
       "packages/retroplug/test/systems/role-derive.test.ts",
@@ -134,8 +134,7 @@
     "helpers": [
       "packages/retroplug/test-native/parity/scenes.ts",
       "packages/retroplug/test-native/render-cases.ts",
-      "packages/retroplug/test/_featureRoles.ts",
-      "packages/retroplug/test/menu/recorded-cases.ts"
+      "packages/retroplug/test/_featureRoles.ts"
     ]
   },
   "mentions": [

@@ -17,9 +17,7 @@ import { savFrom, injectSong, listProjects, isLsdjSav } from "@retroplug/lsdj";
 import { sameBytes } from "@retroplug/testing/bytes";
 import { ROM_SIZE, BANK_SIZE, PALETTE_SIZE, PALETTE_CHECK } from "@retroplug/lsdj/rom";
 import { gbRomBattery } from "../systems/fixtures";
-import { risaRom } from "../systems/cartFixtures";
-import { savBytes } from "@retroplug/risa/testFixtures";
-import { normalizeSaveContainer, listSongs, isRisaSav } from "@retroplug/risa/risaSav";
+import { isValidSav as isTrackfixSav, packSongs, trackfixRom, trackfixSongCatalog } from "../_trackfix";
 
 const findItem = (items: MenuItem[], id: string) => items.find((i) => i.id === id);
 const noop = () => {};
@@ -52,7 +50,14 @@ function lsdjSource(): Uint8Array {
   return s;
 }
 
-const RISA_CATALOG = () => normalizeSaveContainer(savBytes("multi_legacy")).save; // HOU8,HOU,DBZ,DBZ2-F,FUNK0
+// A trackfix battery holding all four slots: HOU8, HOU, DBZ, FUNK.
+const TF_SONGS = [
+  { name: "HOU8", note: 60 },
+  { name: "HOU", note: 62 },
+  { name: "DBZ", note: 64 },
+  { name: "FUNK", note: 65 },
+];
+const TF_CATALOG = () => packSongs(TF_SONGS);
 
 function lsdjSystem(): { be: MockBackend; stores: AppStores; sys: () => SystemView; id: number } {
   const be = new MockBackend("/cfg");
@@ -63,26 +68,28 @@ function lsdjSystem(): { be: MockBackend; stores: AppStores; sys: () => SystemVi
   return { be, stores, id, sys: () => stores.project.systems.view().find((s) => s.id === id)! };
 }
 
-function risaSystem(battery: Uint8Array): { be: MockBackend; stores: AppStores; id: number; sys: () => SystemView } {
+function trackfixSystem(
+  battery: Uint8Array,
+): { be: MockBackend; stores: AppStores; id: number; sys: () => SystemView } {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
-  be.seed("/roms/song.nes", risaRom());
-  const id = stores.project.systems.addSystem("/roms/song.nes")!;
+  be.seed("/roms/song.rpfix", trackfixRom("TRAKFIX1"));
+  const id = stores.project.systems.addSystem("/roms/song.rpfix")!;
   be.setSram(id, battery);
   return { be, stores, id, sys: () => stores.project.systems.view().find((s) => s.id === id)! };
 }
 
 // --- validation predicates ------------------------------------------------------------------------------
 
-test("isLsdjSav / isRisaSav accept their own console and reject the other + garbage", () => {
+test("isLsdjSav / trackfix's isValidSav accept their own console and reject the other + garbage", () => {
   const lsdj = lsdjSource();
-  const risa = RISA_CATALOG();
+  const tf = TF_CATALOG();
   expect(isLsdjSav(lsdj)).toBe(true);
-  expect(isLsdjSav(risa)).toBe(false);
+  expect(isLsdjSav(tf)).toBe(false);
   expect(isLsdjSav(new Uint8Array(16))).toBe(false);
-  expect(isRisaSav(risa)).toBe(true);
-  expect(isRisaSav(lsdj)).toBe(false);
-  expect(isRisaSav(new Uint8Array(16))).toBe(false);
+  expect(isTrackfixSav(tf)).toBe(true);
+  expect(isTrackfixSav(lsdj)).toBe(false);
+  expect(isTrackfixSav(new Uint8Array(16))).toBe(false);
 });
 
 // --- planImport (validate + list) -----------------------------------------------------------------------
@@ -95,19 +102,20 @@ test("planImport lists a same-console source's songs (all checked) and rejects a
   expect(pick.songs.map((s) => s.name)).toEqual(["AAA", "BBB", "CCC"]);
   expect([...pick.checked].sort()).toEqual([0, 1, 2]); // every song checked by default
 
-  const bad = planImport(sys(), RISA_CATALOG()); // a risa sav in an LSDj cart
+  const bad = planImport(sys(), TF_CATALOG()); // a trackfix sav in an LSDj cart
   expect(bad.kind).toBe("notice");
   expect((bad as { body: string }).body).toBe("Not a valid LSDj save.");
 });
 
-test("planImport rejects a wrong-console save for risa too, and reports a source with no songs", () => {
-  const { sys } = risaSystem(RISA_CATALOG());
+test("planImport rejects a wrong-console save for trackfix too, and reports a source with no songs", () => {
+  const { sys } = trackfixSystem(TF_CATALOG());
   const bad = planImport(sys(), lsdjSource());
   expect(bad.kind).toBe("notice");
-  expect((bad as { body: string }).body).toBe("Not a valid Risa save.");
+  expect((bad as { body: string }).body).toBe("Not a valid Trackfix save.");
 
-  const empty = planImport(sys(), new Uint8Array(0x10000)); // 64 KB of zeros: valid size, no RSAV catalog
+  const empty = planImport(sys(), new Uint8Array(32)); // 32 zero bytes: a valid blank battery, no songs
   expect(empty.kind).toBe("notice");
+  expect((empty as { body: string }).body).toBe("No songs found in that save.");
 });
 
 // --- buildImportModal (the checkbox tree) ---------------------------------------------------------------
@@ -150,13 +158,22 @@ test("applyImport writes only the checked LSDj songs into the live battery", () 
   expect(listProjects(lastSram(be)).map((p) => p.name)).toEqual(["AAA", "CCC"]); // BBB not imported
 });
 
-test("applyImport appends only the checked risa songs into the live catalog", () => {
-  const { be, stores, sys } = risaSystem(RISA_CATALOG()); // target already holds the 5
-  const pick = planImport(sys(), RISA_CATALOG()) as PickState;
+test("applyImport appends only the checked trackfix songs into the live catalog", () => {
+  const target = packSongs(TF_SONGS.slice(0, 2)); // two of the four slots are free
+  const { be, stores, sys } = trackfixSystem(target);
+  const pick = planImport(sys(), TF_CATALOG()) as PickState;
   const subset: PickState = { ...pick, checked: new Set([0, 2]) }; // HOU8 + DBZ
 
   expect(applyImport(stores, subset)).toEqual({ requested: 2, imported: 2 });
-  expect(listSongs(lastSram(be)).map((s) => s.name)).toEqual(["HOU8", "HOU", "DBZ", "DBZ2-F", "FUNK0", "HOU8", "DBZ"]);
+  expect(trackfixSongCatalog.list(lastSram(be)).map((s) => s.name)).toEqual(["HOU8", "HOU", "HOU8", "DBZ"]);
+});
+
+test("applyImport into a full trackfix battery reports the shortfall (imported < requested)", () => {
+  const { be, stores, sys } = trackfixSystem(TF_CATALOG()); // all four slots used
+  const pick = planImport(sys(), TF_CATALOG()) as PickState;
+  const before = be.bootedIds.length;
+  expect(applyImport(stores, { ...pick, checked: new Set([0, 1]) })).toEqual({ requested: 2, imported: 0 });
+  expect(be.bootedIds.length).toBe(before); // nothing landed, so nothing was rebuilt
 });
 
 test("applyImport preserves the target's existing songs AND live working song (end to end)", () => {
