@@ -319,7 +319,6 @@ retroplug_add_test_binary(
              retroplug-consolefix-nodes               # the fixture console, statically (GraphDocs.hpp addFixture)
              retroplug-packfixture-nodes           # the fixture's types, statically: a second copy beside the pack's
              retroplug-mqjs-host                   # the script compiler, compileScript
-             retroplug-bliptoaster-script          # BlipToaster's static script pack, which PackScript.test.cpp holds its pack half to; no engine here registers it until a case hands it over
     PACKAGES ${RP_PRODUCT_PACKAGES_packs-host}
     INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/test/engine-graph  # GraphDocs.hpp
     DEFS     RP_PACKS_BUILD_DIR="${RP_PACKS_DIR}"
@@ -334,7 +333,7 @@ retroplug_add_test_binary(
 get_property(_rp_packfixture_targets GLOBAL PROPERTY RP_PACKFIXTURE_TARGETS)
 add_dependencies(retroplug-packs-test ${_rp_packfixture_targets})
 # The device-pack toolchain's own outputs, whose ES5 bundles PackScript.test.cpp compiles.
-add_dependencies(retroplug-packs-test retroplug-devtest-script-pack retroplug-bliptoaster-script-pack)
+add_dependencies(retroplug-packs-test retroplug-devtest-script-pack retroplug-n8-script-pack)
 add_dependencies(retroplug-packs-test retroplug-script-fixture-packs)
 if(TARGET retroplug-bliptoaster-pack)  # absent on a platform with no pack folder (cmake/packs.cmake)
     add_dependencies(retroplug-packs-test retroplug-bliptoaster-pack)
@@ -851,7 +850,7 @@ set(_rp_device_packages "")
 foreach(_p IN LISTS _rp_packages)
     get_property(_entries GLOBAL PROPERTY RP_PACKAGE_${_p}_DEVICE_ENTRIES)
     get_property(_scriptFn GLOBAL PROPERTY RP_PACKAGE_${_p}_SCRIPT_FN)
-    if(_entries OR _scriptFn)  # a device entry, or a script pack (every one a device's): bliptoaster's
+    if(_entries OR _scriptFn)  # a device entry, or a script pack (every one a device's): n8's
         list(APPEND _rp_device_packages ${_p})
     endif()
 endforeach()
@@ -906,7 +905,7 @@ retroplug_device_mode_objects(retroplug-device-mode-objects
     SCRIPTS  retroplug-scripttest-script retroplug-hog-script retroplug-slowload-script
     OWNERS   _rp_device_owners)
 # The device-mode host's fixed tables (script/MqjsHost.cpp) hold a box's few packs; this binary registers every
-# package's and the tests' own (devtest, n8, bliptoaster, scripttest, hog, slowload), and the device check's cases
+# package's and the tests' own (devtest, n8, scripttest, hog, slowload), and the device check's cases
 # register the devtest pack again at each heap they run it at (DeviceCheck.test.cpp) and n8's at the box's heap.
 target_compile_definitions(retroplug-device-mode-objects PRIVATE RP_MQJS_MAX_PACKS=20)
 

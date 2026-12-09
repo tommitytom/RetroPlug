@@ -4,7 +4,7 @@
 // RetroPlug's (upstream's tables and the node SDK's names), and a bytecode's references to the library's atoms are the
 // table's own (deps/mquickjs's relocation: "add atom checksum to avoid problems if the stdlib is modified"). Compiled
 // here, a pack is bound to the table that runs it; what holds it is that it is the same each time and that the host
-// loads it, and BlipToaster's pack behaving as its static build (below).
+// loads it, and a pack folder with no script half loading as one (below).
 //
 // Run via `pnpm test:plugin packs-test` or `build/bin/retroplug-packs-test "[packs-script]"`.
 
@@ -66,7 +66,7 @@ TEST_CASE("compileScript compiles a pack's bundles to the same bytes each time, 
     };
     for (const Pack& pack : {Pack{"devtest", 57344,
                                   {"rp.devtest.script-transpose", "rp.devtest.script-nest", "rp.devtest.script-loop"}},
-                             Pack{"bliptoaster", 24576, {"rp.bliptoaster.midi-policy"}}}) {
+                             Pack{"n8", 24576, {"rp.n8.midi-policy"}}}) {
         INFO(pack.name);
         const fs::path out = toolchainOut(pack.name);
         const std::string whole = readText(out / (pack.name + ".js"));
@@ -178,61 +178,25 @@ TEST_CASE("a script half whose types clash is refused before it takes a MicroQui
     CHECK(load);
 }
 
-// BlipToaster's static script pack, as this binary links it (retroplug-bliptoaster-script), beside the pack's.
-extern "C" const rp_package* rp_bliptoaster_script_package(void);
-
 using rp::host::packs::test::runBlock;
 
 // BlipToaster's whole pack (packages/bliptoaster/pack.json, built by retroplug-bliptoaster-pack): its app, ui and cli
-// halves and, as its script half, the package's own toolchain output.
+// halves.
 fs::path blipToasterPack() { return fs::path(RP_PACKS_BUILD_DIR) / "bliptoaster" / "0.1.0"; }
 
-TEST_CASE("BlipToaster's script half as a pack filters MIDI exactly as its static build does", "[packs-script]") {
+TEST_CASE("BlipToaster's pack folder carries its app, ui and cli halves, and no script half", "[packs-script]") {
     PackTable table(rp::graph::productPackages());
     const PackLoad load = table.load(blipToasterPack());
     INFO(load.error);
     REQUIRE(load);
-    REQUIRE(load.pack->script);
-
-    PackTable none(rp::graph::productPackages());
-    Engine fromPack(48000.0, table);
-    Engine fromStatic(48000.0, none);
-    REQUIRE(fromStatic.addNodePackage(rp_bliptoaster_script_package()));
-    // host MIDI in -> the policy -> host MIDI out, in both.
-    const std::string doc =
-        R"({"nodes":[{"id":"in","type":"rp.host.midi-in"},{"id":"t","type":"rp.bliptoaster.midi-policy"},)"
-        R"({"id":"out","type":"rp.host.midi-out","settings":{"systems":[1]}}],)"
-        R"("wires":[{"from":"in.midi","to":"t.in"},{"from":"t.out","to":"out.in1"}]})";
-    for (Engine* e : {&fromPack, &fromStatic}) {
-        const auto placed = e->setGraph(rp::host::test::graphRequest(doc, {}));
-        INFO((placed.errors.empty() ? std::string() : placed.errors[0].message));
-        REQUIRE(placed.ok);
-    }
-    // Each kind it drops or passes: a note on and off, poly aftertouch, a CC, channel aftertouch, a clock, a SysEx,
-    // a song position.
-    const std::vector<std::vector<std::uint8_t>> messages = {{0x90, 60, 100}, {0xA0, 60, 20}, {0xB0, 7, 99},
-                                                             {0xD0, 40},      {0xF8},         {0xF0, 0x7D, 0x01, 0xF7},
-                                                             {0xF2, 0x10, 0x00}, {0x80, 60, 0}};
-    const auto packOut = runBlock(fromPack, messages);
-    const auto staticOut = runBlock(fromStatic, messages);
-    CHECK(packOut == staticOut);
-    // The note on, the CC, the SysEx and the note off pass; aftertouch and the system messages are dropped.
-    REQUIRE(packOut.size() == 4);
-}
-
-TEST_CASE("BlipToaster's pack folder carries its app, ui, cli and script halves, the script half the toolchain's own",
-          "[packs-script]") {
-    PackTable table(rp::graph::productPackages());
-    const PackLoad load = table.load(blipToasterPack());
-    INFO(load.error);
-    REQUIRE(load);
-    for (const char* half : {"js/app.js", "js/ui.js", "js/cli.js", "js/script.js", "js/script.device.js"}) {
+    for (const char* half : {"js/app.js", "js/ui.js", "js/cli.js"}) {
         INFO(half);
         CHECK(fs::exists(blipToasterPack() / half));
     }
-    // Copied from the package's static script pack, byte for byte: the bytecode the host compiles is the static build's.
-    CHECK(readText(blipToasterPack() / "js/script.js") == readText(toolchainOut("bliptoaster") / "bliptoaster.js"));
-    CHECK(readText(blipToasterPack() / "js/script.device.js") ==
-          readText(toolchainOut("bliptoaster") / "bliptoaster.device.js"));
+    for (const char* half : {"js/script.js", "js/script.device.js"}) {
+        INFO(half);
+        CHECK(!fs::exists(blipToasterPack() / half));
+    }
+    CHECK(!load.pack->script);
     CHECK(load.pack->manifest.requiresPlatforms == std::vector<std::string>{"nes"});
 }

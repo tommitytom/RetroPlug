@@ -10,7 +10,7 @@
   },
   "provides": {
     "platforms": [],
-    "nodeTypes": ["rp.bliptoaster.midi-policy"],
+    "nodeTypes": [],
     "roles": ["bliptoaster", "bliptoaster-assets"]
   },
   "halves": {}

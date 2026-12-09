@@ -120,23 +120,21 @@ test("a package importing another package's module is refused, naming it", async
   expect(run.out.includes("@retroplug/sameboy/app, which is not a contract module")).toBe(true);
 });
 
-// Runs the tool's CLI from the repository root (the cases above run from the package, two levels down) and prints a
-// JSON record of the exit status, the streams and, when it wrote one, the pack's files.
-function toolScript(template: string | null, only: string): string {
+// Runs the tool's CLI on n8's script pack from the repository root (the cases above run from the package, two levels
+// down; n8 has no pack.json, so the template is a scratch one declaring `declared`) and prints a JSON record of the
+// exit status, the streams and, when it wrote one, the pack's files.
+function toolScript(declared: string[], only: string): string {
   return [
     'const fs = require("fs"), os = require("os"), path = require("path"), cp = require("child_process");',
     'const repo = path.resolve(process.cwd(), "../..");',
     'const work = fs.mkdtempSync(path.join(os.tmpdir(), "rp-pack-script-test-"));',
-    `let template = ${template === null ? 'null' : JSON.stringify(template)};`,
-    'if (template === null) {',
-    '  template = path.join(work, "template.json");',
-    '  fs.writeFileSync(template, JSON.stringify({ id: "bliptoaster", name: "x", version: "1.0.0", apiLevel: 0,',
-    '    license: "MIT", source: "x", requires: { packs: [], platforms: [] },',
-    '    provides: { platforms: [], nodeTypes: [], roles: [] }, halves: {} }));',
-    '} else { template = path.join(repo, template); }',
+    'const template = path.join(work, "template.json");',
+    'fs.writeFileSync(template, JSON.stringify({ id: "n8", name: "x", version: "1.0.0", apiLevel: 0,',
+    '  license: "MIT", source: "x", requires: { packs: [], platforms: [] },',
+    `  provides: { platforms: [], nodeTypes: ${JSON.stringify(declared)}, roles: [] }, halves: {} }));`,
     'const out = path.join(work, "v");',
     'const r = cp.spawnSync(process.execPath, [path.join(repo, "tools/build-pack-halves.mjs"),',
-    `  path.join(repo, "packages/bliptoaster"), out, template, "--only", ${JSON.stringify(only)}], { encoding: "utf8", cwd: repo });`,
+    `  path.join(repo, "packages/n8"), out, template, "--only", ${JSON.stringify(only)}], { encoding: "utf8", cwd: repo });`,
     'const read = (f) => { try { return fs.readFileSync(path.join(out, f), "utf8"); } catch (e) { return null; } };',
     'const rec = { status: r.status, stderr: r.stderr, pack: read("pack.json"), whole: read("js/script.js"),',
     '  runtime: read("js/script.device.js") };',
@@ -154,13 +152,13 @@ interface ToolRun {
 }
 
 test("a package's device script pack becomes the pack's script half: the two ES5 bundles and the script member", async () => {
-  const run = await runNode(toolScript("packages/bliptoaster/pack.json", "script"));
+  const run = await runNode(toolScript(["rp.n8.midi-policy"], "script"));
   if (run.status !== 0) throw new Error(run.err);
   const rec = JSON.parse(run.out) as ToolRun;
   expect(rec.status, rec.stderr).toBe(0);
   const pack = JSON.parse(rec.pack as string);
   expect(pack.halves).toEqual({ script: "js/script.js" });
-  expect(pack.script).toEqual({ runtime: "js/script.device.js", heapBytes: 24576, nodeTypes: ["rp.bliptoaster.midi-policy"] });
+  expect(pack.script).toEqual({ runtime: "js/script.device.js", heapBytes: 24576, nodeTypes: ["rp.n8.midi-policy"] });
   // The bundles are the toolchain's ES5: no module syntax, the strict directive first.
   const whole = rec.whole as string;
   expect(whole.startsWith('"use strict"')).toBe(true);
@@ -169,12 +167,12 @@ test("a package's device script pack becomes the pack's script half: the two ES5
 });
 
 test("a script half whose types the template does not declare is refused, naming the type", async () => {
-  const run = await runNode(toolScript(null, "script"));
+  const run = await runNode(toolScript([], "script"));
   if (run.status !== 0) throw new Error(run.err);
   const rec = JSON.parse(run.out) as ToolRun;
   expect(rec.status).toBe(1);
   expect(rec.stderr.includes(
-    "the script half defines rp.bliptoaster.midi-policy, which the template's provides.nodeTypes does not declare")).toBe(true);
+    "the script half defines rp.n8.midi-policy, which the template's provides.nodeTypes does not declare")).toBe(true);
 });
 
 // The script half from a toolchain output folder (--script-from): copied, not rebuilt, and held to the template.
@@ -186,17 +184,17 @@ function scriptFromScript(declared: string[], files: boolean): string {
     'const from = path.join(work, "toolchain");',
     'fs.mkdirSync(from);',
     `if (${files}) {`,
-    '  fs.writeFileSync(path.join(from, "bliptoaster.js"), "var whole = 1;\\n");',
-    '  fs.writeFileSync(path.join(from, "bliptoaster.device.js"), "var device = 1;\\n");',
-    '  fs.writeFileSync(path.join(from, "bliptoaster.types.json"), JSON.stringify(["rp.bliptoaster.midi-policy"]));',
+    '  fs.writeFileSync(path.join(from, "n8.js"), "var whole = 1;\\n");',
+    '  fs.writeFileSync(path.join(from, "n8.device.js"), "var device = 1;\\n");',
+    '  fs.writeFileSync(path.join(from, "n8.types.json"), JSON.stringify(["rp.n8.midi-policy"]));',
     '}',
     'const template = path.join(work, "template.json");',
-    'fs.writeFileSync(template, JSON.stringify({ id: "bliptoaster", name: "x", version: "0.1.0", apiLevel: 0,',
+    'fs.writeFileSync(template, JSON.stringify({ id: "n8", name: "x", version: "0.1.0", apiLevel: 0,',
     '  license: "MIT", source: "x", requires: { packs: [], platforms: [] },',
     `  provides: { platforms: [], nodeTypes: ${JSON.stringify(declared)}, roles: [] }, halves: {} }));`,
     'const out = path.join(work, "v");',
     'const r = cp.spawnSync(process.execPath, [path.join(repo, "tools/build-pack-halves.mjs"),',
-    '  path.join(repo, "packages/bliptoaster"), out, template, "--only", "script", "--script-from", from],',
+    '  path.join(repo, "packages/n8"), out, template, "--only", "script", "--script-from", from],',
     '  { encoding: "utf8", cwd: repo });',
     'const read = (f) => { try { return fs.readFileSync(path.join(out, f), "utf8"); } catch (e) { return null; } };',
     'const rec = { status: r.status, stderr: r.stderr, pack: read("pack.json"), whole: read("js/script.js"),',
@@ -207,7 +205,7 @@ function scriptFromScript(declared: string[], files: boolean): string {
 }
 
 test("--script-from copies a toolchain's bundles in as the script half, held to the template's types", async () => {
-  const run = await runNode(scriptFromScript(["rp.bliptoaster.midi-policy"], true));
+  const run = await runNode(scriptFromScript(["rp.n8.midi-policy"], true));
   if (run.status !== 0) throw new Error(run.err);
   const rec = JSON.parse(run.out) as ToolRun;
   expect(rec.status, rec.stderr).toBe(0);
@@ -215,18 +213,18 @@ test("--script-from copies a toolchain's bundles in as the script half, held to 
   expect(rec.runtime).toBe("var device = 1;\n");
   const pack = JSON.parse(rec.pack as string) as { halves: Record<string, string>; script: unknown };
   expect(pack.halves).toEqual({ script: "js/script.js" });
-  expect(pack.script).toEqual({ runtime: "js/script.device.js", heapBytes: 24576, nodeTypes: ["rp.bliptoaster.midi-policy"] });
+  expect(pack.script).toEqual({ runtime: "js/script.device.js", heapBytes: 24576, nodeTypes: ["rp.n8.midi-policy"] });
 
   const undeclared = JSON.parse((await runNode(scriptFromScript([], true))).out) as ToolRun;
   expect(undeclared.status).toBe(1);
-  expect(undeclared.stderr.includes("the script half defines rp.bliptoaster.midi-policy, which the template's " +
+  expect(undeclared.stderr.includes("the script half defines rp.n8.midi-policy, which the template's " +
     "provides.nodeTypes does not declare"), undeclared.stderr).toBe(true);
 });
 
 test("--script-from naming a folder without the toolchain's files is refused, saying what builds them", async () => {
-  const rec = JSON.parse((await runNode(scriptFromScript(["rp.bliptoaster.midi-policy"], false))).out) as ToolRun;
+  const rec = JSON.parse((await runNode(scriptFromScript(["rp.n8.midi-policy"], false))).out) as ToolRun;
   expect(rec.status).toBe(1);
-  expect(rec.stderr.includes("retroplug-bliptoaster-script-pack"), rec.stderr).toBe(true);
+  expect(rec.stderr.includes("retroplug-n8-script-pack"), rec.stderr).toBe(true);
 });
 
 test("a package's protocol member is built as a pack's protocol and placer halves", async () => {

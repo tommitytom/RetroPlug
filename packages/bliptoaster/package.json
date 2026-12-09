@@ -6,7 +6,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "type": "module",
-  "description": "The BlipToaster cart: the MIDI policy the box's built-in plan runs as a device script pack (rp.bliptoaster.midi-policy), and the cart's half of the app - the ROM's SIG block and chip detection, the DMC kit/theme/CHR-font asset view and the in-memory patcher that applies its overrides and baked rig settings, the bliptoaster and bliptoaster-assets roles, its ROM provider, and its asset-only tracker integration.",
+  "description": "The BlipToaster cart's half of the app: the ROM's SIG block and chip detection, the DMC kit/theme/CHR-font asset view and the in-memory patcher that applies its overrides and baked rig settings, the bliptoaster and bliptoaster-assets roles, its ROM provider, and its asset-only tracker integration.",
   "exports": {
     "./app": "./ts/app.ts",
     "./ui": "./ts/ui/index.ts",
@@ -37,7 +37,6 @@
   "retroplug": {
     "app": "ts/app.ts",
     "ui": "ts/ui/index.ts",
-    "script": { "entry": "ts/index.ts", "device": true, "heapBytes": 24576 },
     "cli": "ts/cli/index.ts"
   }
 }

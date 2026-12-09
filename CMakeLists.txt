@@ -289,7 +289,7 @@ include(cmake/test-binary.cmake)
 # which the registration golden holds (packages/native/test/engine-graph/golden/product-registrations.json): the carved
 # packages come first, in the order they were carved - rp.core, rp.dsp, rp.dsp.resample, rp.host (graph-runtime, after
 # dsp for that reason alone), then rp.n8 (the n8 pack's rp.n8.nes, after rp.host.audio-out and before rp.sameboy.gb) -
-# then the types still in packages/native, then the device script packs, rp.bliptoaster last. A package's script pack
+# then the types still in packages/native, then the device script packs. A package's script pack
 # registers with its native entries, in the list's order (rp.n8.midi-policy after rp.n8.nes), and only the
 # registration golden reads the order. In the generator it is the order that product's TS contributions concatenate
 # in. There it is behaviour for the ROM providers alone (the first to match a ROM fixes a system's role-list order);
@@ -415,9 +415,8 @@ if(NOT RETROPLUG_DEV_PACKS)
     endforeach()
 endif()
 
-# The packages built as packs that have no native/CMakeLists.txt to call retroplug_pack() from: BlipToaster's app, ui,
-# cli and script halves (docs/downloadable-packs-m5c-plan.md). After the list, whose retroplug_package(bliptoaster)
-# defines the script pack its script half is copied from.
+# The packages built as packs that have no native/CMakeLists.txt to call retroplug_pack() from: BlipToaster's app, ui
+# and cli halves (docs/downloadable-packs-m5c-plan.md).
 retroplug_pack(bliptoaster TS_HALVES)
 
 # The device check's case generator, a desktop tool listing what the RP2350 check registers (a device product of the

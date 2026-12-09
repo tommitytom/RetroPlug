@@ -138,7 +138,7 @@ namespace rp::mqjs {
 // about twice the bytes at 64 bits. Measured on i386 against x86-64 (the same host sources and engine at each width):
 // MicroQuickJS's own part of a context (the JSContext and the class prototypes) 1.88 times, devtest's definitions and
 // instance 2.0, its port pools 2.05. What does not double, a byte's payload (a string, a typed array's buffer, so a
-// SysEx), brings a whole run lower: the toolchain's run of bliptoaster, full blocks of notes and of 64-byte SysEx,
+// SysEx), brings a whole run lower: the toolchain's run of n8's policy, full blocks of notes and of 64-byte SysEx,
 // needs 31680 bytes at 64 bits and 19296 at 32, 1.64 times. A float goes the other way: MicroQuickJS boxes one at 32
 // bits alone, so a heap of floats can take more at 32 bits than at 64. So no 64-bit figure says exactly what fits at
 // 32: the box's own figure (its boot line after the first block, the device check) is the authority, and a pack
@@ -150,7 +150,7 @@ inline constexpr std::uint32_t kWidthFactor = 1;
 #endif
 // The toolchain's check (exactPackage(), the device-pack toolchain's runner) at 64 bits: a context of 3/2 heapBytes,
 // under every ratio measured above. It is a heuristic, not a guarantee: a pack whose 64/32 ratio falls under 1.5 can
-// pass it and still run out on the box, as one whose heap is mostly payload bytes (a node that keeps SysEx: bliptoaster
+// pass it and still run out on the box, as one whose heap is mostly payload bytes (a node that keeps SysEx: n8's policy
 // under full SysEx blocks is at 1.64 already) or mostly floats (tempo, CC scaling: under 1). The box's figure decides.
 inline constexpr std::uint32_t kCheckHalves = 3;
 // The halves of heapBytes a device build of this width gives a pack's context: the box's figure exactly at 32 bits; at
@@ -201,7 +201,7 @@ inline constexpr std::uint32_t kHostClockMessageMicros = 250;
 // chain of call moved its arguments the square of its length in what was one unit); a call from C into JavaScript (a
 // callback, a getter, a conversion) polls as it returns when the count has run out, so the callback builtins (forEach
 // and the other iterations, reduce, sort's comparator, replace's function) are polled between their callbacks. At the
-// engine's own interval a loop over a builtin ran 10000 of its calls between polls: in bliptoaster's 24576 bytes `for
+// engine's own interval a loop over a builtin ran 10000 of its calls between polls: in n8's policy's 24576 bytes `for
 // (;;) a.sort()` on the desktop ran 0.7 s past a deadline of 10 ms, seconds on the box, past its 3 s watchdog. So the
 // handler sets each next poll's distance (script/rp_mqjs.h's rp_mqjs_set_poll_interval): an entry first polls after its
 // deadline in microseconds over kFirstPollDivisor units, at least kLeastPoll (8 on the box's 10 ms, 244 at the
@@ -237,7 +237,7 @@ inline constexpr std::uint32_t kDesktopDeadlineMicros = RP_SCRIPT_DESKTOP_DEADLI
 // What a desktop host gives a pack's context: its width's figure (heapBytes times kWidthFactor) times
 // kDesktopHeapFactor, and at least kDesktopLeastContextBytes (desktopContextBytes()). A desktop plan's queues are the
 // planner's (256 messages unless a port declares another), not the box's 64, and a node's pools follow the queues it
-// reads, so a node behind a desktop source needs more than the box gives it (bliptoaster behind 256 places: about 74 KB
+// reads, so a node behind a desktop source needs more than the box gives it (n8's policy behind 256 places: about 74 KB
 // at 64 bits); and a re-plan holds the instance it replaces beside the new one until its plan is reclaimed, both with
 // their pools. The floor is the control context's size; the memory is zeroed by the allocator, so what the engine never
 // touches is never paged in. The device's build, the exporter's trial load and the toolchain's runner give

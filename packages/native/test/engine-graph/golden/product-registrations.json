@@ -22,8 +22,7 @@
         "rp.n8.nes",
         "rp.n8.midi-policy",
         "rp.host.midi-in",
-        "rp.host.midi-out",
-        "rp.bliptoaster.midi-policy"
+        "rp.host.midi-out"
     ],
     "retroplug-audio-test": [
         "rp.core.add",
@@ -50,8 +49,7 @@
         "rp.n8.nes",
         "rp.n8.midi-policy",
         "rp.host.midi-in",
-        "rp.host.midi-out",
-        "rp.bliptoaster.midi-policy"
+        "rp.host.midi-out"
     ],
     "retroplug-cli": [
         "rp.core.add",
@@ -78,8 +76,7 @@
         "rp.n8.nes",
         "rp.n8.midi-policy",
         "rp.host.midi-in",
-        "rp.host.midi-out",
-        "rp.bliptoaster.midi-policy"
+        "rp.host.midi-out"
     ],
     "retroplug-cli-packs": [
         "rp.core.add",
@@ -133,8 +130,7 @@
         "rp.n8.nes",
         "rp.n8.midi-policy",
         "rp.host.midi-in",
-        "rp.host.midi-out",
-        "rp.bliptoaster.midi-policy"
+        "rp.host.midi-out"
     ],
     "retroplug-host": [
         "rp.core.add",
@@ -161,8 +157,7 @@
         "rp.n8.nes",
         "rp.n8.midi-policy",
         "rp.host.midi-in",
-        "rp.host.midi-out",
-        "rp.bliptoaster.midi-policy"
+        "rp.host.midi-out"
     ],
     "retroplug-host-packs": [
         "rp.core.add",
@@ -219,8 +214,7 @@
         "rp.mesen.gba",
         "rp.mesen.sms",
         "rp.host.midi-in",
-        "rp.host.midi-out",
-        "rp.bliptoaster.midi-policy"
+        "rp.host.midi-out"
     ],
     "retroplug-packs-heap-test": [
         "rp.core.add",
@@ -304,8 +298,7 @@
         "rp.mesen.gba",
         "rp.mesen.sms",
         "rp.host.midi-in",
-        "rp.host.midi-out",
-        "rp.bliptoaster.midi-policy"
+        "rp.host.midi-out"
     ],
     "retroplug-plugin-packs": [
         "rp.core.add",
@@ -360,8 +353,7 @@
         "rp.mesen.gba",
         "rp.mesen.sms",
         "rp.host.midi-in",
-        "rp.host.midi-out",
-        "rp.bliptoaster.midi-policy"
+        "rp.host.midi-out"
     ],
     "retroplug-render-host-test": [
         "rp.core.add",
@@ -391,8 +383,7 @@
         "rp.mesen.gba",
         "rp.mesen.sms",
         "rp.host.midi-in",
-        "rp.host.midi-out",
-        "rp.bliptoaster.midi-policy"
+        "rp.host.midi-out"
     ],
     "retroplug-sdl": [
         "rp.core.add",
@@ -419,8 +410,7 @@
         "rp.n8.nes",
         "rp.n8.midi-policy",
         "rp.host.midi-in",
-        "rp.host.midi-out",
-        "rp.bliptoaster.midi-policy"
+        "rp.host.midi-out"
     ],
     "retroplug-ui-test": [
         "rp.core.add",
@@ -447,8 +437,7 @@
         "rp.n8.nes",
         "rp.n8.midi-policy",
         "rp.host.midi-in",
-        "rp.host.midi-out",
-        "rp.bliptoaster.midi-policy"
+        "rp.host.midi-out"
     ],
     "retroplug-ui-test-packs": [
         "rp.core.add",

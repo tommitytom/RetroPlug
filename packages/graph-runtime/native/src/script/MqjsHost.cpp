@@ -1283,7 +1283,7 @@ JSValue blockMessages(JSContext* ctx, JSValue* self, int argc, JSValue* argv) {
 // holds one is given its port's empty view, so they die with the block, collected at the next allocation that wants
 // their room, and the pack's heap holds at most one block's (a queue's bytes and a view for each message), whatever the
 // blocks before it held at the places past its count. A place kept a block's payload until a later block refilled it,
-// so a SysEx after notes at each place in turn kept one at every place: bliptoaster's pack ran out at any heap.
+// so a SysEx after notes at each place in turn kept one at every place: the box's policy pack ran out at any heap.
 // Allocates nothing; a message the node kept past its block reads an empty payload, as it would read another
 // block's.
 void releasePayloads(JSContext* ctx, PackState& pk, Node& node) {
