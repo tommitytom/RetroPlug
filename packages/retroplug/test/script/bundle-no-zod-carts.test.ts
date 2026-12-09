@@ -1,7 +1,7 @@
 // The carts' half of the script-node bundle's contents (script/bundle-no-zod.test.ts holds the shell's): risa's and
 // smsggdj's sync nodes are in the bundle, each named by the exact path esbuild reports, so a cart's helper module
-// cannot stand in for the node whose type it serves (the shell file holds the bundle to no zod, whatever is in it). The paths
-// as bundle-no-zod.test.ts listed them before 81f58bc96. A cart file: it leaves with its carts.
+// cannot stand in for the node whose type it serves (the shell file holds the bundle to no zod, whatever is in it).
+// The paths as bundle-no-zod.test.ts listed them before 81f58bc96. A cart file: it leaves with its carts.
 //
 // The bundle is built by test/script/bundleInputs.mjs in a node child, as the shell file builds it.
 import { test, expect } from "@retroplug/testing";

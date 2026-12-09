@@ -1448,8 +1448,8 @@ section 10) and these files hold what it writes.
   stems until renders can be fed MIDI); CI's one fixture-free per-channel render is C++'s, `[engine-jobs]` rendering
   mGB's stems driven through `rp.mgb.midi` (`EngineJobs.test.cpp`).
 - **`render-chunks`** holds the chunk independence (5 cases): the host-synced trackfix render, a fixed trackfix render,
-  its pins split, and LSDj stems each write the same files (risa's pins are `risa-render-baseline`'s) at pulls of 100, 37 and 250 ms
-  (`RenderOpts.pullMs`), and an
+  its pins split, and LSDj stems each write the same files (risa's pins are `risa-render-baseline`'s) at pulls of 100,
+  37 and 250 ms (`RenderOpts.pullMs`), and an
   auto-detect render writes the same samples and ends within one pull. Forcing engine jobs back to exact blocks fails
   exactly the host-synced case. **`render-cli`** (6 cases) runs the CLI's `render` tool in the test host against the
   same

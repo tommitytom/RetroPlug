@@ -262,12 +262,14 @@ test("a song the cart cannot promote refuses the render before the boot, in the 
     const ctx = ctxOf(backend, silentAudio());
     ctx.project.systems.adopt = () => { boots++; return 1; };
     ctx.project.systems.addSystem = () => { boots++; return 1; };
-    expect(() =>
-      runRenderJob(ctx, opts({ rom: "/roms/cart.rpfix", songIndex: 0, durationMs: 50 }), {
-        log: () => {},
-        warn: () => {},
-      }),
-    ).toThrow(words);
+    expect(
+      messageOf(() =>
+        runRenderJob(ctx, opts({ rom: "/roms/cart.rpfix", songIndex: 0, durationMs: 50 }), {
+          log: () => {},
+          warn: () => {},
+        }),
+      ),
+    ).toBe(words);
     expect(boots, title).toBe(0); // refused before anything booted
   }
 });

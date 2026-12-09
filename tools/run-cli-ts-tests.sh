@@ -85,17 +85,24 @@ contains() { # contains <label> <haystack-file> <needle>
 		fails=$((fails + 1))
 	fi
 }
-sounds() { # sounds <label> <wav> - its 16-bit PCM after the render's 44-byte header peaks above silence
-	local peak
-	peak="$(node -e '
+sounds() { # sounds <label> <wav> - its 16-bit PCM after the render's 44-byte header holds a real signal
+	# At least 441 samples (10 ms at 44.1 kHz) of magnitude 16 or more: one click or a dither floor never reaches it.
+	local stat peak loud
+	stat="$(node -e '
 const d = require("fs").readFileSync(process.argv[1]);
-let p = 0;
-for (let i = 44; i + 1 < d.length; i += 2) p = Math.max(p, Math.abs(d.readInt16LE(i)));
-console.log(p);' "$2" 2>/dev/null)"
-	if [ -n "$peak" ] && [ "$peak" -gt 0 ]; then
-		echo "ok   - $1 (peak $peak)"
+let p = 0, n = 0;
+for (let i = 44; i + 1 < d.length; i += 2) {
+	const a = Math.abs(d.readInt16LE(i));
+	if (a > p) p = a;
+	if (a >= 16) n++;
+}
+console.log(p + " " + n);' "$2" 2>/dev/null)"
+	peak="${stat% *}"
+	loud="${stat#* }"
+	if [ -n "$stat" ] && [ "$loud" -ge 441 ]; then
+		echo "ok   - $1 (peak $peak, $loud loud samples)"
 	else
-		echo "FAIL - $1 (the WAV is silent or unreadable: peak '${peak}')"
+		echo "FAIL - $1 (the WAV is silent or unreadable: peak '${peak}', loud samples '${loud}')"
 		fails=$((fails + 1))
 	fi
 }

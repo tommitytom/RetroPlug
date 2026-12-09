@@ -17,6 +17,7 @@ declare const tjs: {
   env: Record<string, string | undefined>;
   makeDir(path: string, opts: { recursive: boolean }): Promise<void>;
   writeFile(path: string, data: string): Promise<void>;
+  remove(path: string, opts: { recursive: boolean }): Promise<void>;
   spawn(
     args: string[],
     opts: { stdout: "pipe"; stderr: "pipe" },
@@ -159,21 +160,25 @@ test("the scan catches a cart's pack id, its ROM and symbols names and its kinds
   if (!cache) throw new Error("the probe needs RETROPLUG_PACKS_CACHE_DIR (the test runner sets it)");
   const root = `${cache.replace(/[\\/][^\\/]*$/, "")}/cart-scan-probe-${crypto.randomUUID()}`;
   const dir = `${root}/packages/retroplug/test/probe`;
-  await tjs.makeDir(dir, { recursive: true });
-  const files: Record<string, string> = {
-    "pack-id.test.ts": 'const pack = "smsggdj";\n',
-    "symbols.test.ts": "const dbg = `${dir}/bliptoaster.dbg`;\n",
-    "rom.test.ts": 'const rom = "/roms/bliptoaster.nes";\n',
-    "kind.test.ts": 'const kind = "sms-sync";\n',
-    "comment.test.ts": '// "smsggdj", "bliptoaster.dbg" and "risa-sync" in a comment\nconst ok = 1;\n',
-  };
-  for (const [name, body] of Object.entries(files)) await tjs.writeFile(`${dir}/${name}`, body);
-  await tjs.writeFile(`${root}/cart-tests.json`, '{"carts":{},"mentions":[]}\n');
-  const { riding } = await scan(["--root", root, "--data", `${root}/cart-tests.json`]);
-  const at = (name: string) => riding[`packages/retroplug/test/probe/${name}`] ?? [];
-  expect(at("pack-id.test.ts")).toEqual(["literal:smsggdj", "cart:smsggdj"]);
-  expect(at("symbols.test.ts")).toEqual(["literal:/bliptoaster.dbg", "cart:bliptoaster"]);
-  expect(at("rom.test.ts")).toEqual(["literal:/roms/bliptoaster.nes", "cart:bliptoaster"]);
-  expect(at("kind.test.ts")).toEqual(["literal:sms-sync", "cart:smsggdj"]);
-  expect(at("comment.test.ts")).toEqual([]);
+  try {
+    await tjs.makeDir(dir, { recursive: true });
+    const files: Record<string, string> = {
+      "pack-id.test.ts": 'const pack = "smsggdj";\n',
+      "symbols.test.ts": "const dbg = `${dir}/bliptoaster.dbg`;\n",
+      "rom.test.ts": 'const rom = "/roms/bliptoaster.nes";\n',
+      "kind.test.ts": 'const kind = "sms-sync";\n',
+      "comment.test.ts": '// "smsggdj", "bliptoaster.dbg" and "risa-sync" in a comment\nconst ok = 1;\n',
+    };
+    for (const [name, body] of Object.entries(files)) await tjs.writeFile(`${dir}/${name}`, body);
+    await tjs.writeFile(`${root}/cart-tests.json`, '{"carts":{},"mentions":[]}\n');
+    const { riding } = await scan(["--root", root, "--data", `${root}/cart-tests.json`]);
+    const at = (name: string) => riding[`packages/retroplug/test/probe/${name}`] ?? [];
+    expect(at("pack-id.test.ts")).toEqual(["literal:smsggdj", "cart:smsggdj"]);
+    expect(at("symbols.test.ts")).toEqual(["literal:/bliptoaster.dbg", "cart:bliptoaster"]);
+    expect(at("rom.test.ts")).toEqual(["literal:/roms/bliptoaster.nes", "cart:bliptoaster"]);
+    expect(at("kind.test.ts")).toEqual(["literal:sms-sync", "cart:smsggdj"]);
+    expect(at("comment.test.ts")).toEqual([]);
+  } finally {
+    await tjs.remove(root, { recursive: true });
+  }
 });

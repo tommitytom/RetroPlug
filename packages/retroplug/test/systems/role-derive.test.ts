@@ -50,7 +50,7 @@ const DERIVEFIX_ROLE: RoleType = {
   },
 };
 
-/** A sibling role the provider does not suggest, so a stored one is kept as written: the re-derive must not reach it. */
+/** A sibling role the provider does not suggest, so a stored one is kept as written: a re-derive must not reach it. */
 const DERIVEFIX_SIDE_ROLE: RoleType = {
   kind: "derivefix-side",
   category: "feature",

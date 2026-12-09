@@ -55,8 +55,8 @@ function nesHeader(flags6: number): Uint8Array {
 }
 
 // The shapes three cart fixtures gave these tables before the carts' tests moved out (smsggdj's, risa's and
-// BlipToaster's), with none of a cart's markers: a Master System image 0x8200 bytes long, an NES 2.0 header for mapper 5
-// (MMC5) with a battery in a 0x200-byte image, and a 32 KB NROM image with no battery.
+// BlipToaster's), with none of a cart's markers: a Master System image 0x8200 bytes long, an NES 2.0 header for
+// mapper 5 (MMC5) with a battery in a 0x200-byte image, and a 32 KB NROM image with no battery.
 function sms8200Rom(): Uint8Array {
   const b = buf(0x8200, 0x7ff0, SEGA_MAGIC);
   b[0x7ff0 + 0xf] = 4 << 4; // region nibble 4 -> SMS

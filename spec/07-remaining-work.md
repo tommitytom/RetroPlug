@@ -86,7 +86,7 @@ than work.
 **Renders and kits**
 - [ ] [A plugin kit row](#a-plugin-kit-row)
 - [ ] [The kit patcher's latency budget](#the-kit-patchers-latency-budget)
-- [ ] [CI sees 5 of 13 render cases](#ci-sees-5-of-13-render-cases)
+- [ ] [CI sees 6 of 10 render cases](#ci-sees-6-of-10-render-cases)
 - [ ] [A GBA render case](#a-gba-render-case)
 - [ ] [A sanitizer leg for renders](#a-sanitizer-leg-for-renders)
 - [ ] [Render residuals](#render-residuals)
@@ -751,9 +751,9 @@ buffers crossing the JS thread between passes. When a patcher UI lands, chain a 
 intermediates native behind handles, and recompile only the slot a knob touched. ([D2
 design](../docs/modular-graph-phase-d2-design.md) section 9.)
 
-### CI sees 5 of 13 render cases
+### CI sees 6 of 10 render cases
 
-CI sees 5 of 13 render-baseline cases (mGB as a Super Game Boy and four smsggdj songs); the LSDj and risa cases need
+CI sees 6 of 10 render-baseline cases (five trackfix ones and mGB as a Super Game Boy); the LSDj cases need
 fixtures, and nothing of a NES, a split render or a Game Boy's stems runs there. MIDI-driven renders (an mGB or
 BlipToaster render fed a MIDI file) would close it and are not built. ([D3
 design](../docs/modular-graph-phase-d3-design.md) section 10.)
