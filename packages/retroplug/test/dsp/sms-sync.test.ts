@@ -5,6 +5,7 @@
 // transport is test/script/nodes/sms-sync.test.ts's. Pure TS, no backend.
 //
 // Protocol reference: smsggdj's GGSYNC.md and src/engine.asm:576-590 / :646-661.
+import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { RoleRegistry } from "@retroplug/core/systemRoles";
 import { registerFeatureRoles } from "../_featureRoles";

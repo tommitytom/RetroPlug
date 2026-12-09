@@ -2,14 +2,15 @@
 // over LSDj, mGB, NES and the fixtures): risa's and smsggdj's sync roles, whatever a stored config of theirs holds,
 // reach their node as settings its strict schema takes, and the document the planner would see has no refusal. Their
 // subjects are the carts' own roles, so they stay with the carts.
+import { cartProtocolNodes } from "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { ProjectStore } from "../../src/projectStore";
 import { RecentStore } from "../../src/recentStore";
 import { buildAppRegistry } from "../../src/appHost";
 import type { GraphDocument } from "@retroplug/core/graphDocument";
-import type { DefinedNode } from "@retroplug/core/defineNode";
 import { roleNodes as roleNodesTable } from "../../src/graph/protocolNodes";
+import type { DefinedNode } from "@retroplug/core/defineNode";
 import { SCRIPT_NODES_GLOBAL } from "@retroplug/core/register";
 // The production bundle's entry point: importing it registers its node types on SCRIPT_NODES_GLOBAL, as it does in each
 // of the script host's contexts.
@@ -25,8 +26,13 @@ function project() {
   return { be, p, sys: p.systems };
 }
 
+// The production bundle's node types (the routing and N8 nodes a document carries beside the sync node), and the carts'
+// protocol modules' nodes, which a script host registers for them as a pack's protocol half once no product's bundle
+// carries them.
 const SCRIPT_NODES = new Map(
-  ((globalThis as Record<string, unknown>)[SCRIPT_NODES_GLOBAL] as DefinedNode<any>[]).map((d) => [d.id, d]),
+  [...((globalThis as Record<string, unknown>)[SCRIPT_NODES_GLOBAL] as DefinedNode<any>[]), ...cartProtocolNodes].map(
+    (d) => [d.id, d],
+  ),
 );
 // The C++ node types buildGraph places. A type in neither this nor the bundle is one the engine registers nowhere.
 const NATIVE_TYPES = new Set([

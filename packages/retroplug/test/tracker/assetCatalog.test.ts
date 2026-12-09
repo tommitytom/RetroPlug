@@ -38,9 +38,9 @@ test("resolveAssetCatalog selects the console's asset catalog by its tracker mar
   expect(lsdjAssetCatalog.assetRole).toBe("lsdj-assets");
   expect(trackfixCatalog.assetRole).toBe("trackfix-assets");
   expect(lsdjAssetCatalog.types.map((t) => t.kind)).toEqual(["kit", "font", "palette"]);
-  expect(trackfixCatalog.types.map((t) => t.kind)).toEqual(["patch"]);
+  expect(trackfixCatalog.types.map((t) => t.kind)).toEqual(["patch", "wave"]);
   // only kits are addable (Add.../Delete) on LSDj, whose colour + font types are a fixed base-slot list; trackfix's
-  // one type, patches, is addable
+  // patches are addable and its waves, a fixed two, are not
   expect(lsdjAssetCatalog.types.filter((t) => t.addable).map((t) => t.kind)).toEqual(["kit"]);
   expect(trackfixCatalog.types.filter((t) => t.addable).map((t) => t.kind)).toEqual(["patch"]);
 });

@@ -8,6 +8,7 @@
 //   RP_GOLDEN_UPDATE=1 pnpm test graph/build-graph-role-goldens-carts
 //
 // re-records it from the case below.
+import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
 import { buildGraph, type GraphModel, type GraphSystem, type HostShape, type TapArm } from "../../src/graph/buildGraph";

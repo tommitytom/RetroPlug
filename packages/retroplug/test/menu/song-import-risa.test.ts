@@ -4,6 +4,7 @@
 // them before 6ce5ff231, verbatim. A cart file: it leaves with risa.
 //
 // The write cycle (applyImport) is asserted against the last constructCall's sramBytes, as the shell file's is.
+import { commitCartUi } from "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
@@ -15,6 +16,8 @@ import { gbRomBattery } from "../systems/fixtures";
 import { risaRom } from "../systems/cartFixtures";
 import { savBytes } from "@retroplug/risa/testFixtures";
 import { normalizeSaveContainer, listSongs, isRisaSav } from "@retroplug/risa/risaSav";
+
+commitCartUi();
 
 const lastSram = (be: MockBackend): Uint8Array => be.lastBoot()!.sram!.bytes;
 

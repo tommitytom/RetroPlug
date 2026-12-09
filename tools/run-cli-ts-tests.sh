@@ -16,11 +16,12 @@ FIX="$REPO/tools/fixtures"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) PSEP=";" ;; *) PSEP=":" ;; esac
 
 # --packs: the pack mode (docs/downloadable-packs-cli-plan.md). The CLI is retroplug-cli-packs, built for packs-desktop
-# (the desktop's list without bliptoaster), and the three packs are installed from their archives into the
+# (the desktop's list without bliptoaster), and the packs are installed from their archives into the
 # scratch data root, which every command reads; a case that sets a pack path of its own adds to the installed packs
-# (packpath). RETROPLUG_CLI names another binary in either mode, which is how section 6h's exit cases are also run
-# against an assertions build (build-dbg): a JS reference the exit paths leak aborts JS_FreeRuntime's gc_obj_list check
-# there, at exit, where the release build cannot see it.
+# (packpath). A cart's leg is not installed: it puts its cart's in-tree pack on its own path (cart_path), only where
+# the CLI's product does not link the cart. RETROPLUG_CLI names another binary in either mode, which is how section
+# 6h's exit cases are also run against an assertions build (build-dbg): a JS reference the exit paths leak aborts
+# JS_FreeRuntime's gc_obj_list check there, at exit, where the release build cannot see it.
 PACKS_MODE=0
 if [ "${1:-}" = "--packs" ]; then
 	PACKS_MODE=1
@@ -41,7 +42,7 @@ CLI="${RETROPLUG_CLI:-$REPO/build/bin/$CLI_TARGET}"
 BASE_PACKS=""
 PACK_ARCHIVES=()
 if [ "$PACKS_MODE" = 1 ]; then
-	for id in mesen bliptoaster consolefix trackfix; do
+	for id in mesen consolefix trackfix; do
 		manifest="$REPO/packages/$id/pack.json"
 		if [ "$id" = consolefix ]; then manifest="$REPO/packages/native/test/packs/console-fixture/pack.json"; fi
 		if [ "$id" = trackfix ]; then manifest="$REPO/packages/native/test/packs/console-fixture/tracker/pack.json"; fi
@@ -56,6 +57,12 @@ if [ "$PACKS_MODE" = 1 ]; then
 fi
 # packpath <path>: a case's own pack path (the pack mode's packs are installed, not on the path).
 packpath() { printf '%s' "${BASE_PACKS:+$BASE_PACKS${1:+$PSEP}}$1"; }
+# cart_path <id>...: the staged in-tree pack folders of the carts among the ids the CLI's product does not link
+# (packages/retroplug/scripts/lib/cartTests.mjs, the one definition of the routing), joined by the path separator: empty
+# while the product links them all.
+CART_PRODUCT=desktop
+if [ "$PACKS_MODE" = 1 ]; then CART_PRODUCT=packs-desktop; fi
+cart_path() { node "$REPO/packages/retroplug/scripts/lib/cartTests.mjs" "$CART_PRODUCT" "$REPO/build/packs" "$@"; }
 
 if [ ! -x "$CLI" ]; then
 	echo "error: $CLI not found (cmake --build build --target $CLI_TARGET)" >&2
@@ -1058,11 +1065,14 @@ fi
 CR="$TMP/cart-roles-session"
 mkdir -p "$CR/tests"
 cp "$FIX/ts-harness-console/tests/cart-roles.test.ts" "$CR/tests/"
-RP_NES_ROM="$REPO/resources/roms/bliptoaster.nes" RP_SMS_ROM="$REPO/resources/roms/smsggdj_v0_45.sms" \
+CARTS_PATH="$(cart_path bliptoaster smsggdj)"
+RETROPLUG_PACK_PATH="$(packpath "$CARTS_PATH")" \
+	RP_NES_ROM="$REPO/resources/roms/bliptoaster.nes" RP_SMS_ROM="$REPO/resources/roms/smsggdj_v0_45.sms" \
 	"$CLI" test "$CR/tests" >"$TMP/cart-roles.out" 2>&1
 check "consoles: a session boots the BlipToaster cart and smsggdj" 0 $?
 contains "consoles: ...both cases passed" "$TMP/cart-roles.out" "# 2 passed, 0 skipped, 0 failed"
-"$CLI" bliptoaster-rom info "$REPO/resources/roms/bliptoaster.nes" >"$TMP/blip-info.out" 2>"$TMP/blip-info.err"
+RETROPLUG_PACK_PATH="$(packpath "$CARTS_PATH")" \
+	"$CLI" bliptoaster-rom info "$REPO/resources/roms/bliptoaster.nes" >"$TMP/blip-info.out" 2>"$TMP/blip-info.err"
 check "consoles: bliptoaster-rom info exits 0" 0 $?
 contains "consoles: ...it reads the ROM's themes" "$TMP/blip-info.out" "themes: 16"
 contains "consoles: ...and its kit banks" "$TMP/blip-info.out" "kits: 16 populated / 16 banks"
@@ -1071,7 +1081,9 @@ if [ "$PACKS_MODE" = 1 ]; then
 	RETROPLUG_PACKS_DIR="$TMP/no-packs" RETROPLUG_PACK_PATH="" "$CLI" --help >"$TMP/nopack-help.out" 2>&1
 	check "pack mode: --help with no pack exits 0" 0 $?
 	absent "pack mode: the binary links no bliptoaster-rom" "$TMP/nopack-help.out" "bliptoaster-rom"
-	contains "pack mode: ...and lists it with the packs installed" "$TMP/packs-help.out" "bliptoaster-rom"
+	# ...and the cart's own folder on the path brings it back (it is not installed, so no other case sees it).
+	RETROPLUG_PACK_PATH="$(packpath "$(cart_path bliptoaster)")" "$CLI" --help >"$TMP/cart-help.out" 2>&1
+	contains "pack mode: ...and lists it with the cart's folder on the path" "$TMP/cart-help.out" "bliptoaster-rom"
 fi
 # The same rule with no cart named is held by tsfix-hello (section 8), in both modes.
 

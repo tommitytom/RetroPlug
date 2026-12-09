@@ -21,6 +21,7 @@ import { build } from "esbuild";
 import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush, parseTap } from "./lib/testPool.mjs";
 import { checkSkipBaseline } from "./lib/skipBaseline.mjs";
 import { generate } from "./lib/packages.mjs";
+import { cartPacksFor, cartPackDir, productList } from "./lib/cartTests.mjs";
 import { setContracts } from "../../../tools/build-shared-modules.mjs";
 
 const { productGenerated } = createRequire(import.meta.url)("../../../tools/product-generated.js");
@@ -252,8 +253,18 @@ const fixtureFolder = (id) => {
   return join(dir, versions.length === 1 ? versions[0].name : "1.0.0");
 };
 const SEP = process.platform === "win32" ? ";" : ":";
-const packPath = (slug) =>
-  [...(PACKS ? [BLIPTOASTER_PACK, MESEN_PACK] : []), ...(PACK_TESTS[slug] ?? []).map(fixtureFolder)].join(SEP);
+// The carts a file rides whose package its mode's product does not link (scripts/cart-tests.json, the routing
+// scripts/lib/cartTests.mjs defines): each loads as its in-tree pack, and the host must have loaded it. Empty while a
+// product links them.
+const cartIds = (slug) =>
+  cartPacksFor(relative(REPO, join(TEST_DIR, `${slug}.test.ts`)), productList(MODE.product));
+const packDir = (id, carts) => (carts.includes(id) ? cartPackDir(id, join(REPO, "build/packs")) : fixtureFolder(id));
+const packPath = (slug) => {
+  const carts = cartIds(slug);
+  const ids = [...(PACK_TESTS[slug] ?? []), ...carts];
+  return [...new Set([...(PACKS ? [BLIPTOASTER_PACK, MESEN_PACK] : []), ...ids.map((id) => packDir(id, carts))])]
+    .join(SEP);
+};
 
 const SHELL_SRC = join(PKG, "src");
 
@@ -280,6 +291,18 @@ async function reachesShellSrc(file) {
     const abs = resolve(process.cwd(), input);  // a metafile key is relative to the working dir (esbuild's default)
     return abs === SHELL_SRC || abs.startsWith(SHELL_SRC + sep);
   });
+}
+
+// A cart a run's files ride is built as its pack (retroplug-<id>-pack); a missing one fails here, naming the target.
+for (const id of new Set(tests.flatMap((t) => cartIds(t.slug)))) {
+  const dir = cartPackDir(id, join(REPO, "build/packs"));
+  if (!existsSync(join(dir, "pack.json"))) {
+    console.error(
+      `the ${id} pack is not built: ${dir}\n` +
+        `build it:  cmake --build build --target retroplug-${id}-pack -j$(nproc)`,
+    );
+    process.exit(1);
+  }
 }
 
 async function runOne({ file, slug }) {
@@ -361,7 +384,7 @@ async function runOne({ file, slug }) {
       alias: { "ui-harness": UI_HARNESS },
       define: {
         "process.env.NODE_ENV": '"production"',
-        __MODE_PACKS__: JSON.stringify([...MODE.packs, ...(MUST_LOAD[slug] ?? [])]),
+        __MODE_PACKS__: JSON.stringify([...new Set([...MODE.packs, ...(MUST_LOAD[slug] ?? []), ...cartIds(slug)])]),
       },
     });
   } catch (e) {
@@ -389,7 +412,7 @@ async function runOne({ file, slug }) {
       // A missing file, not the published index; a slug with its own index URL overrides it.
       RETROPLUG_PACK_INDEX: join(cfgDir, "no-index", "index.json"),
       ...(PACK_FILES[slug]?.indexUrl ? { RETROPLUG_PACK_INDEX: PACK_FILES[slug].indexUrl } : {}),
-      ...(PACKS || PACK_TESTS[slug] ? { RETROPLUG_PACK_PATH: packPath(slug) } : {}),
+      ...(PACKS || PACK_TESTS[slug] || cartIds(slug).length ? { RETROPLUG_PACK_PATH: packPath(slug) } : {}),
       ...(PACKS || WITHOUT_PACK ? { RETROPLUG_NO_BUNDLED_PACKS: "1" } : {}),
     },
   });

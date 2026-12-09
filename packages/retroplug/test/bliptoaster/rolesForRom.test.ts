@@ -2,6 +2,7 @@
 // half): the PROVIDER only marks the cart and writes no chip, so which build it is belongs to the role's `deriveConfig`,
 // and the shell's rolesForRom is what asks it, with as deep a read as the role needs. The reader here serves whatever
 // length is asked for, so the label case's read past the short header lands.
+import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { buildAppRegistry } from "../../src/appHost";
 import { rolesForRom } from "../../src/rolesForRom";

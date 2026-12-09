@@ -1,6 +1,7 @@
 // The carts' half of a role's host latency (controller/sync-latency.test.ts holds the shell's): risa's and smsggdj's
 // sync roles declare no latency hook, since neither locks its playback to the host's clock at a fixed distance. The
 // kinds as sync-latency.test.ts checked them before 81f58bc96. A cart file: it leaves with its carts.
+import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { buildAppRegistry } from "../../src/appHost";
 

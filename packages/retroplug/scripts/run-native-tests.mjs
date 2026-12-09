@@ -25,6 +25,7 @@ import { build } from "esbuild";
 import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush, parseTap } from "./lib/testPool.mjs";
 import { checkSkipBaseline } from "./lib/skipBaseline.mjs";
 import { generate } from "./lib/packages.mjs";
+import { cartPacksFor, cartPackDir, productList } from "./lib/cartTests.mjs";
 import { setContracts } from "../../../tools/build-shared-modules.mjs";
 
 const { productGenerated } = createRequire(import.meta.url)("../../../tools/product-generated.js");
@@ -102,6 +103,11 @@ const CONSOLE_FIXTURE_FILES = new Map([
 ]);
 const FIXTURE_PACK_DIRS = { consolefix: CONSOLEFIX_PACK, trackfix: TRACKFIX_PACK };
 const fixtureDirs = (slug) => (CONSOLE_FIXTURE_FILES.get(slug) ?? []).map((id) => FIXTURE_PACK_DIRS[id]);
+// The carts a file rides whose package its mode's product does not link (scripts/cart-tests.json, the routing
+// scripts/lib/cartTests.mjs defines): each loads as its in-tree pack from the path. Empty while a product links them.
+const cartIds = (slug) =>
+  cartPacksFor(relative(REPO, join(TEST_DIR, `${slug}.test.ts`)), productList(MODE.product));
+const cartDirs = (slug) => cartIds(slug).map((id) => cartPackDir(id, PACKS_BUILD_ROOT));
 const SEP = process.platform === "win32" ? ";" : ":";
 const PRODUCT_TREE = join(REPO, "build/products", MODE.product, "packages/retroplug");
 const PRELUDE = join(TEST_DIR, "_packsPrelude.ts");
@@ -236,6 +242,18 @@ if (tests.some((t) => CONSOLE_FIXTURE_FILES.has(t.slug) || (PACKS && t.slug.star
   }
 }
 
+// A cart a run's files ride is built as its pack (retroplug-<id>-pack); a missing one fails here, naming the target.
+for (const id of new Set(tests.flatMap((t) => cartIds(t.slug)))) {
+  const dir = cartPackDir(id, PACKS_BUILD_ROOT);
+  if (!existsSync(join(dir, "pack.json"))) {
+    console.error(
+      `the ${id} pack is not built: ${dir}\n` +
+        `build it:  cmake --build ${buildName} --target retroplug-${id}-pack -j$(nproc)`,
+    );
+    process.exit(1);
+  }
+}
+
 async function runOne({ file, slug }) {
   const outFile = join(OUT_DIR, `${slug}.js`);
   mkdirSync(dirname(outFile), { recursive: true });
@@ -273,7 +291,7 @@ async function runOne({ file, slug }) {
       outfile: outFile,
       define: {
         "process.env.NODE_ENV": '"production"',
-        __MODE_PACKS__: JSON.stringify([...MODE.packs, ...fixtureIds]),
+        __MODE_PACKS__: JSON.stringify([...new Set([...MODE.packs, ...fixtureIds, ...cartIds(slug)])]),
         __CONFIG_DIR__: JSON.stringify(cfgDir),
         __RESOURCES_DIR__: JSON.stringify(RESOURCES_DIR),
         __REPO_RESOURCES_DIR__: JSON.stringify(REPO_RESOURCES_DIR),
@@ -343,12 +361,18 @@ async function runOne({ file, slug }) {
   if (PACKS) {
     // BlipToaster first, as a packs folder lists them (by id): the table loads it after Mesen, whose consoles bring the
     // NES it requires (requires.platforms), so every pack-mode run holds that order.
-    env.RETROPLUG_PACK_PATH = [BLIPTOASTER_PACK, MESEN_PACK, ...fixtureDirs(slug)].join(SEP);
+    // A cart this mode does not link joins the path after the fixtures; the path holds each folder once.
+    env.RETROPLUG_PACK_PATH = [
+      ...new Set([BLIPTOASTER_PACK, MESEN_PACK, ...fixtureDirs(slug), ...cartDirs(slug)]),
+    ].join(SEP);
     if (packless) delete env.RETROPLUG_PACK_PATH;
     env.RETROPLUG_NO_BUNDLED_PACKS = "1";
   } else {
-    if (fixture) env.RETROPLUG_PACK_PATH = fixtureDirs(slug).join(SEP);
-    else delete env.RETROPLUG_PACK_PATH;
+    if (fixture || cartIds(slug).length) {
+      env.RETROPLUG_PACK_PATH = [...fixtureDirs(slug), ...cartDirs(slug)].join(SEP);
+    } else {
+      delete env.RETROPLUG_PACK_PATH;
+    }
     if (WITHOUT_PACK) env.RETROPLUG_NO_BUNDLED_PACKS = "1";
     else delete env.RETROPLUG_NO_BUNDLED_PACKS;
   }

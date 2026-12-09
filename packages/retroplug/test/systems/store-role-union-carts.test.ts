@@ -3,6 +3,7 @@
 // schema refuses outright falling back to what this ROM's provider suggests (the wire format of each machine); and
 // BlipToaster's chip, a fact about the ROM that a stored config must not outlive. Their subjects are the carts' own
 // roles, so they stay with the carts.
+import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";

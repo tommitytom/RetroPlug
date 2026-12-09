@@ -2,6 +2,7 @@
 // format and a test-local one): the id the driver dispatches risa's DMC kits with resolves to risa's format, and an id
 // risa's format and another name together is refused. Their subject is the cart's registration, so they stay with the
 // cart.
+import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { kitFormats, kitFormat, resolveKitFormat } from "../../src/kitFormats";
 import type { KitFormat } from "@retroplug/dsp/kitContract";

@@ -3,6 +3,7 @@
 // (setRoleConfig + reloadSystem): the base .nes on disk is never written; the reload hands native a patched
 // effective ROM. Byte-level correctness of the patch is packages/risa/ts/test/rom.test.ts; native honoring romBytes is
 // test-native/risa-rom. Mirrors test/systems/lsdj-assets.test.ts.
+import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";

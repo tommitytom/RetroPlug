@@ -3,6 +3,7 @@
 // risa batteries. They were the risa halves of saveWorking and workingSongDirty, whose shell cases now ride LSDj and
 // trackfix; what is specific to risa's layout (the CURRENT_ENTRY link, the legacy catalog, the RSAV parse) stays here,
 // with the cart, and leaves with it.
+import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { workingSongTargets } from "@retroplug/tracker/songCatalog";
 import { risaSongCatalog } from "@retroplug/risa/risaSongCatalog";

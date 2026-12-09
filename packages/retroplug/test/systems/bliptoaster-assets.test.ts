@@ -3,6 +3,7 @@
 // menu uses (setRoleConfig + reloadSystem): the base .nes on disk is never written; the reload hands native a
 // patched effective ROM. Byte-level correctness is test/bliptoaster/rom.test.ts; native honoring romBytes is
 // test-native/bliptoaster-rom. Mirrors test/systems/risa-assets.test.ts (minus themes — BlipToaster has none yet).
+import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";

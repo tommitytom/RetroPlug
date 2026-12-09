@@ -1,6 +1,7 @@
 // BlipToaster's half of the ROM bake (menu/rom-patch.test.ts holds the shell's: the two whole-ROM rows, built once
 // off the AssetMenuSpec): a SETTINGS pin is an edit worth baking on its own, and the bake carries it into the .nes. A
 // pinned settings block is the cart's own knowledge, so this case stays with BlipToaster.
+import { commitCartUi } from "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
@@ -8,6 +9,8 @@ import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuD
 import type { MenuItem } from "@retroplug/ui/menu";
 import { BlipToasterRom } from "@retroplug/bliptoaster/rom";
 import { blipToasterRom } from "../systems/cartFixtures";
+
+commitCartUi();
 
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
 

@@ -26,6 +26,7 @@
         "tools/fixtures/ts-harness-console/tests/cart-roles.test.ts"
       ],
       "helpers": [
+        "packages/retroplug/test/_cartPacks.ts",
         "packages/retroplug/test/systems/cartFixtures.ts"
       ]
     },
@@ -73,6 +74,7 @@
         "packages/retroplug/test-native/parity/cartScenes.ts",
         "packages/retroplug/test-native/smsSyncSong.ts",
         "packages/retroplug/test-native/smsggdj-render-cases.ts",
+        "packages/retroplug/test/_cartPacks.ts",
         "packages/retroplug/test/systems/cartFixtures.ts"
       ]
     },
@@ -133,6 +135,7 @@
         "packages/retroplug/test-native/risa-render-cases.ts",
         "packages/retroplug/test-native/risa-render-lib.ts",
         "packages/retroplug/test-native/risaSyncSong.ts",
+        "packages/retroplug/test/_cartPacks.ts",
         "packages/retroplug/test/systems/cartFixtures.ts"
       ]
     }

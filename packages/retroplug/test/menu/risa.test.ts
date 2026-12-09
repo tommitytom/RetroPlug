@@ -1,6 +1,7 @@
 // The risa instance submenu (M2 UI): gated on the `risa` role the ROM provider attaches to a risa cart,
 // listing the RSAV catalog's songs with Delete + reorder rows. Mirrors the LSDj submenu test in
 // leaves.test.ts: build the MenuContext the way App.tsx does, drive a leaf, assert the store mutated.
+import { commitCartUi } from "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
@@ -14,6 +15,8 @@ import { normalizeSaveContainer, listSongs, expandRecordToWorking, recordBytesAt
 import { BANK_DATA, WRAM_BANK_SIZE, SAVE_CURRENT_ENTRY_OFFSET } from "@retroplug/risa/codec/constants";
 import { risaSongCatalog } from "@retroplug/risa/risaSongCatalog";
 import { loadSongToWorkingInSav } from "@retroplug/risa/risaSongOps";
+
+commitCartUi();
 
 // A leaf that browses (Export) fires openFileBrowser fire-and-forget; flush the microtask chain it kicks off.
 const flush = async () => {

@@ -7,6 +7,7 @@
 //
 // A re-record is taken one named case at a time, as the shell file's:
 // `RP_MENU_MATRIX_UPDATE=<case>[,<case>...] pnpm test menu/recorded-trees-carts`.
+import { commitCartUi } from "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import recorded from "./recorded-matrix-carts.json";
 import { add, collect, type RecordedCase, type RecordedMatrix } from "./recorded-cases";
@@ -14,6 +15,8 @@ import { nesRom } from "../systems/fixtures";
 import { blipToasterRom, risaRom, smsggdjRom } from "../systems/cartFixtures";
 import { normalizeSaveContainer } from "@retroplug/risa/risaSav";
 import { savBytes as risaSav } from "@retroplug/risa/testFixtures";
+
+commitCartUi();
 
 declare const tjs: { env: Record<string, string | undefined>; writeFile(path: string, data: string): Promise<void> };
 

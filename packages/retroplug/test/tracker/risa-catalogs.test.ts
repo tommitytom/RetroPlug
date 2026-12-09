@@ -2,6 +2,7 @@
 // the asset catalog's base-slot parse, the song catalog's list and working-song readers, and the cart's name marker.
 // These cases were the risa halves of assetCatalog, songCatalog and romName, which now ride LSDj and trackfix; the
 // risa-specific parse stays here, with the cart, and leaves with it.
+import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { risaAssetCatalog } from "@retroplug/risa/risaAssetCatalog";
 import { risaSongCatalog } from "@retroplug/risa/risaSongCatalog";

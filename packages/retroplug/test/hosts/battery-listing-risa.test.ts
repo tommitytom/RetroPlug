@@ -2,6 +2,7 @@
 // 8a74339b9's `n8-load` `decodeAndPrint` before a cart's rows moved into its tracker integration: the header names the
 // cart, and each row is the slot, the name, the record version and its length. The rest of the listing's cases are
 // hosts/battery-listing.test.ts, on trackfix and LSDj.
+import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { savBytes as risaSav } from "@retroplug/risa/testFixtures";
 import { batteryListing } from "../../src/batteryListing";

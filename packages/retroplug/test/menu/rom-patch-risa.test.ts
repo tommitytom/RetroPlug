@@ -1,12 +1,15 @@
 // risa's half of the ROM bake (menu/rom-patch.test.ts holds the shell's, built once off the AssetMenuSpec): risa gets
 // the same two whole-ROM rows, and patching bakes an inline theme override into the .nes, read back off the new bytes.
 // The case as rom-patch.test.ts held it before 6ce5ff231, verbatim. A cart file: it leaves with risa.
+import { commitCartUi } from "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
 import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
 import type { MenuItem } from "@retroplug/ui/menu";
 import { risaRomFull } from "../systems/cartFixtures";
+
+commitCartUi();
 
 function ctxOf(stores: AppStores): MenuContext {
   return {

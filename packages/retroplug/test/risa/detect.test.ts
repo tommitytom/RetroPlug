@@ -1,5 +1,6 @@
 // risa ROM detection (M2 UI plumbing): the iNES-header fingerprint + the provider that attaches the
 // `risa` marker role. Pure-TS (no core) — mirrors how the LSDj provider is exercised via the registry.
+import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { isRisaRomHeader, isRisaSyncRom, risaMarkerVersion } from "@retroplug/risa";
 import { buildAppRegistry } from "../../src/appHost";

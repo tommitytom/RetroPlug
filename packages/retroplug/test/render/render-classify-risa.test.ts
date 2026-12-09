@@ -1,6 +1,7 @@
 // A song the cart cannot promote refuses the render before the boot, in the cart's words. This was a case of
 // render-classify.test.ts, which now rides LSDj and trackfix; the refusal is risa's own seedSong (it cannot promote a
 // legacy-layout catalog), so it stays here with the cart.
+import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { buildAppRegistry } from "../../src/appHost";

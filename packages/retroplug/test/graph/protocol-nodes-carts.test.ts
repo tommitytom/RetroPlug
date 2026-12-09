@@ -3,17 +3,15 @@
 // the direction buildGraph wires each, and their role kinds are placed as types the script-node bundle registers. The
 // checks as protocol-nodes.test.ts ran them over the whole table before 81f58bc96. A cart file: it leaves with its
 // carts.
+import { cartProtocolNodes } from "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import type { DefinedNode } from "@retroplug/core/defineNode";
 import { protocolNodes, roleNodes, protocolNodeOf, type ProtocolNodeSpec } from "../../src/graph/protocolNodes";
 import { portKey, portsOf } from "../../src/graph/protocolSpec";
-import { SCRIPT_NODES_GLOBAL } from "@retroplug/core/register";
 import { risaSyncNode } from "@retroplug/risa/risaSyncNode";
 import { smsSyncNode } from "@retroplug/smsggdj/smsSyncNode";
 import { CART_PACKAGES } from "../_cartPackages";
 import { protocolNodesRegistry } from "../../src/contributions/protocolRegistries";
-// The production bundle's entry point: importing it registers its node types on SCRIPT_NODES_GLOBAL.
-import "../../src/script/bundle";
 
 const CART_MODULES: readonly DefinedNode<any>[] = [risaSyncNode, smsSyncNode];
 
@@ -34,9 +32,9 @@ test("the carts' protocol table entries name exactly the ports their node module
 });
 
 test("the carts' sync roles are placed as their node types, and the script bundle registers each", () => {
-  const registered = new Set(
-    ((globalThis as Record<string, unknown>)[SCRIPT_NODES_GLOBAL] as DefinedNode<any>[]).map((d) => d.id),
-  );
+  // The carts' protocol modules' nodes, which a script host registers for them (as a pack's protocol half, once no
+  // product's bundle carries them).
+  const registered = new Set(cartProtocolNodes.map((d) => d.id));
   const placed = Object.entries(roleNodes()).filter(([, type]) => cartTypes.has(type));
   expect(placed.sort()).toEqual([
     ["risa-sync", "rp.risa.sync"],

@@ -2,6 +2,7 @@
 // the slot arithmetic, the routing-mode reachability rule and the per-system budget over mGB and a test-local role).
 // The per-chip CC sets, their detection off the iNES mapper, and the reachability of BlipToaster's DMC and FM voices
 // are the cart's own knowledge, so they stay with the cart.
+import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { MidiRouting } from "@retroplug/core/midiRouting";
 

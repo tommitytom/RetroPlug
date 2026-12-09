@@ -13,12 +13,15 @@
 // — as much as anything — what happens on the malformed inputs, since a silent `return` is this code's
 // entire error-handling strategy and a refactor that turned one into a throw or a write would look green
 // everywhere else.
+import { commitCartUi } from "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
 import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
 import type { MenuAction, MenuItem } from "@retroplug/ui/menu";
 import { risaRomFull, blipToasterRom } from "../systems/cartFixtures";
+
+commitCartUi();
 
 // Export browses fire-and-forget; flush the microtask chain browseThen kicks off.
 const flush = async (): Promise<void> => {

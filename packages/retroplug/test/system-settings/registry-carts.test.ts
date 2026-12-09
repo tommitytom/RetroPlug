@@ -1,6 +1,7 @@
 // The carts' half of the generic role registry (system-settings/registry.test.ts holds the shell's): the product's role
 // kinds with the carts among them, the order the carts' ROM providers fix a system's roles in, and which of the carts'
 // roles have a protocol node. Their subjects are the carts' own roles and providers, so they stay with the carts.
+import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { RoleRegistry, type RoleType } from "@retroplug/core/systemRoles";
 import { buildAppRegistry } from "../../src/appHost";

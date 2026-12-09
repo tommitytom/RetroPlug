@@ -2,6 +2,7 @@
 // smsggdj each build whole from their real package, the protocol half carries no import and no zod, and the helpers
 // risa's app needs are imported from the contracts or bundled in. A cart file (cart-tests.json), moved here verbatim
 // from build-pack-halves.test.ts.
+import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 
 // Just enough of txiki's spawn and a child's pipe, declared locally as bundle-protocol.test.ts declares them.
