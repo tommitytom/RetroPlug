@@ -1,4 +1,4 @@
-// The inline action-cycler row ("actionCycler"), end to end on the headless display — the flat form the
+// The inline action-cycler row ("actionCycler"), end to end on the headless display - the flat form the
 // tracker asset lists took so that patching an asset costs no extra level of menu.
 //
 // test/menu/*.test.ts already proves the MODEL side (that an asset row carries its verbs rather than children).
@@ -6,7 +6,7 @@
 // that a focused row lays out as `[0] <name>  <  verb  >` and an unfocused one is just its name, that
 // Left/Right re-render it onto the next verb without moving focus, that the pick wraps, that the two arrows
 // hold the SAME pixels whatever verb sits between them, and that Enter runs the verb the row is showing at
-// that moment — the renderer owns which verb that is, so nothing downstream can be asked.
+// that moment - the renderer owns which verb that is, so nothing downstream can be asked.
 //
 // Driven on trackfix (the fixture tracker cart; the runner puts it and the fixture console on the pack path), whose
 // Patches list is addable, so each row carries all three of Export / Replace / Delete. Delete is the one verb that
@@ -14,7 +14,10 @@
 //
 // One case here has no second asset list to run on: "ragged when two asset lists are expanded" compared a kit row's
 // arrows with a font row's. trackfix has one asset kind and its Songs rows are not action-cyclers, so the claim is
-// held across two rows of the Patches list instead (the element's width is the renderer's, not the list's).
+// held across two rows of the Patches list instead (the element's width is the renderer's, not the list's). The Fonts
+// leg itself (a live `*` row, two verbs, the wrap, two lists) runs on BlipToaster in
+// menu-action-cycler-bliptoaster.test.ts, a cart file, and the builder's rules for a live slot with no cart are
+// test/menu/asset-live-slot.test.ts's.
 import { test, expect, ui, navTo, Key } from "ui-harness";
 
 const TRACKFIX = () => ui.romDir() + "/trackfix.rpfix";
@@ -49,9 +52,9 @@ test("a patch row carries its verbs inline: Left/Right pick one, Enter runs the 
   openPatches();
 
   // The patch rows are rows, not submenus: no "v"/">" expander, the verb rides on the line between the arrows.
-  // Landing on one shows the FIRST verb, which is deliberately the read-only one — an unaimed Enter can't
+  // Landing on one shows the FIRST verb, which is deliberately the read-only one - an unaimed Enter can't
   // destroy a patch. (The row is several labels laid out as columns, so focused().text is the harness composing
-  // them in tree order — see RenderCore::widgetInfo.)
+  // them in tree order - see RenderCore::widgetInfo.)
   expect(navTo("[0] ")).toBeTruthy();
   const row = () => ui.focused()?.text ?? "(unfocused)";
   const name = "[0] SQR";
