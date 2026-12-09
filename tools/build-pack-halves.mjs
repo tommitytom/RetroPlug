@@ -34,7 +34,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import {
-  SHELL_IMPORTS, UI_IMPORTS, CLI_UI_IMPORTS, SHARED_LIBRARIES, PACK_BUNDLED, hostModuleSpecifiers,
+  SHELL_IMPORTS, UI_IMPORTS, CLI_UI_IMPORTS, PACK_IMPORTS, SHARED_LIBRARIES, PACK_BUNDLED, hostModuleSpecifiers,
 } from "../packages/retroplug/scripts/lib/contracts.mjs";
 
 const esbuild = createRequire(import.meta.url)("esbuild");
@@ -65,7 +65,7 @@ export function packExternals() {
     "utf8")));
   // The lists are { specifier, reason } entries (build-shared-modules.mjs reads them the same way).
   return [...new Set([...SHELL_IMPORTS.map((e) => e.specifier), ...UI_IMPORTS.map((e) => e.specifier),
-    ...CLI_UI_IMPORTS.map((e) => e.specifier),
+    ...CLI_UI_IMPORTS.map((e) => e.specifier), ...PACK_IMPORTS.map((e) => e.specifier),
     ...SHARED_LIBRARIES.map((e) => e.specifier), ...hostModules])];
 }
 

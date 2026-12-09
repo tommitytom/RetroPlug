@@ -25,7 +25,8 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SHELL_IMPORTS, UI_IMPORTS, CLI_UI_IMPORTS, SHARED_LIBRARIES, hostModuleSpecifiers } from "../packages/retroplug/scripts/lib/contracts.mjs";
+import { SHELL_IMPORTS, UI_IMPORTS, CLI_UI_IMPORTS, PACK_IMPORTS, SHARED_LIBRARIES,
+  hostModuleSpecifiers } from "../packages/retroplug/scripts/lib/contracts.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "..");
@@ -48,6 +49,7 @@ function setOf(name) {
         ...SHELL_IMPORTS.map((e) => e.specifier),
         ...UI_IMPORTS.map((e) => e.specifier),
         ...CLI_UI_IMPORTS.map((e) => e.specifier),
+        ...PACK_IMPORTS.map((e) => e.specifier),
         ...hostModuleSpecifiers(HOST_MODULES),
         ...SHARED_LIBRARIES.map((e) => e.specifier),
       ])],
@@ -64,6 +66,7 @@ function setOf(name) {
       contracts: [...new Set([
         ...SHELL_IMPORTS.map((e) => e.specifier),
         ...CLI_UI_IMPORTS.map((e) => e.specifier),
+        ...PACK_IMPORTS.map((e) => e.specifier),
         ...SHARED_LIBRARIES.map((e) => e.specifier),
       ])],
       external: ["tjs:path", "retroplug-cli"],
@@ -77,7 +80,8 @@ function setOf(name) {
     // (host/render/RenderHost), whose pack halves link to the shell contracts as the CLI's do.
     return {
       hosts: [{ name: "rp:render", entry: path.join(SHELL, "src/render/worker.ts") }],
-      contracts: [...new Set([...SHELL_IMPORTS.map((e) => e.specifier), ...SHARED_LIBRARIES.map((e) => e.specifier)])],
+      contracts: [...new Set([...SHELL_IMPORTS.map((e) => e.specifier), ...PACK_IMPORTS.map((e) => e.specifier),
+        ...SHARED_LIBRARIES.map((e) => e.specifier)])],
       external: [],
     };
   }

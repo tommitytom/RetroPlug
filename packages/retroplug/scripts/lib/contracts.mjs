@@ -77,6 +77,29 @@ export const CLI_UI_IMPORTS = [
   { specifier: "@retroplug/ui/menu", reason: "the menu model and item builders a pack's ui half builds its rows with" },
 ];
 
+/** The contract modules the host provides a pack that no shell file imports (docs/downloadable-packs-part6-design.md
+ *  section 2): a native-backed service whose one instance is the host's. Every shared module set builds them beside
+ *  SHELL_IMPORTS, every pack half leaves them external, and the SDK declares them; rule 9 does not read this list,
+ *  since no shell file imports one. Part of the API level (graph/rp_pack.h). */
+export const PACK_IMPORTS = [
+  { specifier: "@retroplug/dsp/kitJobs",
+    reason: "the kit compiler's passes: the native decode, effects and recordings a format's slots run on" },
+  { specifier: "@retroplug/dsp/chain",
+    reason: "the offline job documents of the host's own rp.dsp and rp.core nodes a kit pass is built from" },
+  { specifier: "@retroplug/n8/bridge", reason: "the MIDI to N8 bridge loop over the host's one N8 link" },
+];
+
+/** The node API a protocol or script half bundles its own copy of (its nodes run in script contexts, which hold no
+ *  RetroPlug module): no contract, but the SDK stages its source and declares it, so a pack outside the tree can
+ *  bundle and typecheck it. */
+export const NODE_API = [
+  { specifier: "@retroplug/core/defineNode", reason: "a node's definition, its ports and its block" },
+  { specifier: "@retroplug/core/register", reason: "registerScriptNodes, which a script or protocol entry calls" },
+  { specifier: "@retroplug/core/clock", reason: "the tick clock a sync node counts the transport with" },
+  { specifier: "@retroplug/core/ports", reason: "the core port names a cart's node writes" },
+  { specifier: "@retroplug/core/settingsSchema", reason: "a node's settings schema" },
+];
+
 /** The libraries every shared module set carries as one named module, which a pack's halves import rather than bundle
  *  (docs/downloadable-packs-m5b-plan.md): a role config's schema a pack builds composes with the host's configFields,
  *  and one schema built from two zod instances is two type systems; one copy also keeps a pack's app half small. Rule 9
@@ -99,6 +122,11 @@ export const PACK_BUNDLED = [
   { specifier: "@retroplug/tracker/nes/theme", reason: "the theme record's codec" },
   { specifier: "@retroplug/tracker/ritAssets", reason: "the ROM asset override shape and patcher the NES carts' asset roles share" },
   { specifier: "@retroplug/tracker/ritAssetOps", reason: "the asset menus' shared .rit export and replace actions over those overrides" },
+  { specifier: "@retroplug/tracker/nes/font", reason: "the CHR tile codec" },
+  { specifier: "@retroplug/tracker/nes/chrImage", reason: "the CHR bank as an image" },
+  { specifier: "@retroplug/tracker/nes/types", reason: "the NES asset types, which a cart's ROM view re-exports" },
+  // The sample packing any kit format shares.
+  { specifier: "@retroplug/dsp/pack", reason: "the LSDj and DMC sample packing and the PAL DMC rates" },
 ];
 
 /** The host modules a pack's UI half may import (host-modules.json), minus the CLI binary's own `retroplug-cli`, which

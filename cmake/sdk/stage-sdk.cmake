@@ -48,6 +48,12 @@ file(COPY "${REPO}/packages/graph-runtime/package.json" "${REPO}/packages/graph-
 # The package PACK_BUNDLED's modules live in (a pack may bundle its own copy of them), without its tests.
 file(COPY "${REPO}/packages/tracker/package.json" "${REPO}/packages/tracker/ts"
      DESTINATION "${OUT_DIR}/packages/tracker" PATTERN "test" EXCLUDE)
+# The node API a protocol or script half bundles (contracts.mjs' NODE_API) and dsp's PACK_BUNDLED module, as source:
+# core's and dsp's TypeScript, without their tests, as tracker's above.
+foreach(_p core dsp)
+    file(COPY "${REPO}/packages/${_p}/package.json" "${REPO}/packages/${_p}/ts"
+         DESTINATION "${OUT_DIR}/packages/${_p}" PATTERN "test" EXCLUDE)
+endforeach()
 
 # The halves build and what it reads.
 file(COPY "${REPO}/tools/build-pack-halves.mjs" "${REPO}/tools/ts-options.js" "${REPO}/tools/depfile.js"

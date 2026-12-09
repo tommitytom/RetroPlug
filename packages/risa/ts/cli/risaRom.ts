@@ -19,7 +19,7 @@
 import type { CliHost, CliTool } from "@retroplug/core/cliTool";
 import type { KitEffect } from "@retroplug/dsp/kitEffect";
 import type { RisaDmcSampleSpec, RisaKitCompileSpec } from "../kitFormat";
-import { NO_SLOT_REASON } from "@retroplug/dsp";
+import { NO_SLOT_REASON } from "@retroplug/dsp/kitContract";
 import { encodeWav } from "@retroplug/dsp/wav";
 import {
   RisaRom,

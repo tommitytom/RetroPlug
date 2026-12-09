@@ -256,34 +256,73 @@ test("a package's protocol member is built as a pack's protocol and placer halve
   expect(got.imports).toBe(false);
 });
 
-test("risa's real protocol half builds, its labels dropped, and registers its node", async () => {
-  // The real package (docs/downloadable-packs-m2e-plan.md): what part 6 will ship as a pack. Built alone (--only), from
-  // a template that declares its node.
+test("risa builds as a pack: every half, the kit contracts imported and the helpers bundled", async () => {
+  // The real package built whole, from a scratch template (docs/downloadable-packs-part6a1-plan.md, Task 11).
   const script = [
     'const fs = require("fs"), os = require("os"), path = require("path"), url = require("url"), vm = require("vm");',
     'const repo = path.resolve(process.cwd(), "../..");',
     'const work = fs.mkdtempSync(path.join(os.tmpdir(), "rp-pack-risa-"));',
-    'const risa = path.join(repo, "packages/risa");',
+    'const pkg = path.join(repo, "packages/risa");',
     'const template = path.join(work, "template.json");',
     'fs.writeFileSync(template, JSON.stringify({ id: "risa", name: "risa", version: "1.0.0", apiLevel: 0, license: "x",',
     '  source: "x", requires: { packs: [], platforms: [] },',
-    '  provides: { platforms: [], nodeTypes: ["rp.risa.sync"], roles: ["risa-sync"] }, halves: {} }));',
+    '  provides: { platforms: [], nodeTypes: ["rp.risa.sync"], roles: ["risa","risa-assets","risa-sync"] }, halves: {} }));',
     'import(url.pathToFileURL(path.join(repo, "tools/build-pack-halves.mjs")).href).then(async (m) => {',
     '  const out = path.join(work, "out");',
-    '  const pack = await m.buildPackHalves({ packageDir: risa, outDir: out, template, only: ["protocol"] });',
+    '  await m.buildPackHalves({ packageDir: pkg, outDir: out, template });',
+    '  const read = (f) => fs.readFileSync(path.join(out, f), "utf8");',
+    '  const packJson = JSON.parse(read("pack.json"));',
     '  const ctx = vm.createContext({});',
-    '  vm.runInContext(fs.readFileSync(path.join(out, "js/protocol.js"), "utf8"), ctx);',
-    '  const manifest = JSON.parse(fs.readFileSync(path.join(risa, "package.json"), "utf8")).retroplug.protocol;',
-    '  console.log(JSON.stringify({ protocol: pack.protocol, manifest, registered: ctx.__rp_scriptNodes.map((n) => n.id) }));',
+    '  vm.runInContext(read("js/protocol.js"), ctx);',
+    '  console.log(JSON.stringify({ halves: Object.keys(packJson.halves), app: read("js/app.js"),',
+    '    cli: fs.existsSync(path.join(out, "js/cli.js")) ? read("js/cli.js") : "", protocol: read("js/protocol.js"),',
+    '    registered: ctx.__rp_scriptNodes.map((n) => n.id) }));',
     '  fs.rmSync(work, { recursive: true, force: true });',
     '}).catch((e) => { console.error(e.message); process.exit(1); });',
   ].join("\n");
   const r = await runNode(script);
   expect(r.status, r.err).toBe(0);
-  const got = JSON.parse(r.out);
-  expect(got.protocol.nodes).toEqual(got.manifest.nodes.map(({ label: _label, ...rest }: Record<string, unknown>) => rest));
-  expect(got.protocol.roles).toEqual(got.manifest.roles);
+  const got = JSON.parse(r.out) as { halves: string[]; app: string; cli: string; protocol: string; registered: string[] };
+  expect([...got.halves].sort()).toEqual(["app","cli","protocol","ui","views"]);
   expect(got.registered).toEqual(["rp.risa.sync"]);
+  expect(/^\s*import\b/m.test(got.protocol)).toBe(false);
+  expect(got.app.includes('from "@retroplug/dsp/kitJobs"')).toBe(true);
+  expect(got.app.includes('from "@retroplug/dsp/chain"')).toBe(true);
+  expect(got.app.includes('from "@retroplug/dsp/pack"')).toBe(false);
+  expect(got.app.includes('from "@retroplug/tracker/nes/font"')).toBe(false);
+  expect(got.cli.includes('from "@retroplug/n8/bridge"')).toBe(true);
+});
+
+test("smsggdj builds as a pack: app, ui and protocol", async () => {
+  // The real package built whole, from a scratch template (docs/downloadable-packs-part6a1-plan.md, Task 11).
+  const script = [
+    'const fs = require("fs"), os = require("os"), path = require("path"), url = require("url"), vm = require("vm");',
+    'const repo = path.resolve(process.cwd(), "../..");',
+    'const work = fs.mkdtempSync(path.join(os.tmpdir(), "rp-pack-smsggdj-"));',
+    'const pkg = path.join(repo, "packages/smsggdj");',
+    'const template = path.join(work, "template.json");',
+    'fs.writeFileSync(template, JSON.stringify({ id: "smsggdj", name: "smsggdj", version: "1.0.0", apiLevel: 0, license: "x",',
+    '  source: "x", requires: { packs: [], platforms: [] },',
+    '  provides: { platforms: [], nodeTypes: ["rp.smsggdj.sync"], roles: ["sms-sync"] }, halves: {} }));',
+    'import(url.pathToFileURL(path.join(repo, "tools/build-pack-halves.mjs")).href).then(async (m) => {',
+    '  const out = path.join(work, "out");',
+    '  await m.buildPackHalves({ packageDir: pkg, outDir: out, template });',
+    '  const read = (f) => fs.readFileSync(path.join(out, f), "utf8");',
+    '  const packJson = JSON.parse(read("pack.json"));',
+    '  const ctx = vm.createContext({});',
+    '  vm.runInContext(read("js/protocol.js"), ctx);',
+    '  console.log(JSON.stringify({ halves: Object.keys(packJson.halves), app: read("js/app.js"),',
+    '    cli: fs.existsSync(path.join(out, "js/cli.js")) ? read("js/cli.js") : "", protocol: read("js/protocol.js"),',
+    '    registered: ctx.__rp_scriptNodes.map((n) => n.id) }));',
+    '  fs.rmSync(work, { recursive: true, force: true });',
+    '}).catch((e) => { console.error(e.message); process.exit(1); });',
+  ].join("\n");
+  const r = await runNode(script);
+  expect(r.status, r.err).toBe(0);
+  const got = JSON.parse(r.out) as { halves: string[]; app: string; cli: string; protocol: string; registered: string[] };
+  expect([...got.halves].sort()).toEqual(["app","protocol","ui"]);
+  expect(got.registered).toEqual(["rp.smsggdj.sync"]);
+  expect(/^\s*import\b/m.test(got.protocol)).toBe(false);
 });
 
 test("a protocol module importing another package is refused", async () => {
@@ -530,7 +569,7 @@ test("a half whose bundle reaches another package's file that PACK_BUNDLED does 
     'const work = fs.mkdtempSync(path.join(os.tmpdir(), "rp-pack-reach-"));',
     'fs.mkdirSync(path.join(work, "pkg/ts"), { recursive: true });',
     'fs.writeFileSync(path.join(work, "pkg/package.json"), JSON.stringify({ retroplug: { app: "ts/app.ts" } }));',
-    'const font = path.join(repo, "packages/tracker/ts/nes/font.ts");',
+    'const font = path.join(repo, "packages/tracker/ts/nes/kitSpec.ts");',
     'fs.writeFileSync(path.join(work, "pkg/ts/app.ts"), `import * as f from ${JSON.stringify(font)}; export default { roles: [], f };`);',
     'fs.writeFileSync(path.join(work, "pack.json"), JSON.stringify({ id: "x", halves: {} }));',
     'import(url.pathToFileURL(path.join(repo, "tools/build-pack-halves.mjs")).href)',
@@ -540,7 +579,7 @@ test("a half whose bundle reaches another package's file that PACK_BUNDLED does 
     '  .finally(() => fs.rmSync(work, { recursive: true, force: true }));',
   ].join("\n");
   const run = await runNode(script);
-  expect(run.out.includes("packages/tracker/ts/nes/font.ts"), run.out).toBe(true);
+  expect(run.out.includes("packages/tracker/ts/nes/kitSpec.ts"), run.out).toBe(true);
   expect(run.out.includes("ts/app.ts"), run.out).toBe(true);
   expect(run.out.includes("PACK_BUNDLED"), run.out).toBe(true);
 });
@@ -549,16 +588,38 @@ test("PACK_BUNDLED names only modules their packages export, none of them a cont
   const script = [
     'const path = require("path"), url = require("url");',
     'const repo = path.resolve(process.cwd(), "../..");',
-    'import(url.pathToFileURL(path.join(repo, "tools/build-pack-halves.mjs")).href).then((m) => {',
+    'const fs = require("fs");',
+    'Promise.all([import(url.pathToFileURL(path.join(repo, "tools/build-pack-halves.mjs")).href),',
+    '  import(url.pathToFileURL(path.join(repo, "packages/retroplug/scripts/lib/contracts.mjs")).href)]).then(([m, c]) => {',
     '  const files = m.bundledModuleFiles();',
-    '  process.stdout.write(JSON.stringify({ specifiers: [...files.keys()], contracts: m.packExternals() }));',
+    '  const names = (list) => list.map((e) => e.specifier);',
+    '  const lists = { SHELL_IMPORTS: names(c.SHELL_IMPORTS), UI_IMPORTS: names(c.UI_IMPORTS),',
+    '    CLI_UI_IMPORTS: names(c.CLI_UI_IMPORTS), PACK_IMPORTS: names(c.PACK_IMPORTS), NODE_API: names(c.NODE_API) };',
+    '  const unexported = [];',
+    '  for (const s of [...lists.PACK_IMPORTS, ...lists.NODE_API]) {',
+    '    const [, pkg, sub] = /^@retroplug\\/([^/]+)\\/(.+)$/.exec(s);',
+    '    const exp = JSON.parse(fs.readFileSync(path.join(repo, "packages", pkg, "package.json"), "utf8")).exports;',
+    '    if (typeof exp["./" + sub] !== "string") unexported.push(s);',
+    '  }',
+    '  lists.unexported = unexported;',
+    '  process.stdout.write(JSON.stringify({ specifiers: [...files.keys()], contracts: m.packExternals(), lists }));',
     '}).catch((e) => { process.stderr.write(String(e && e.stack || e)); process.exit(1); });',
   ].join("\n");
   const run = await runNode(script);
   if (run.status !== 0) throw new Error(run.err);
-  const got = JSON.parse(run.out) as { specifiers: string[]; contracts: string[] };
+  const got = JSON.parse(run.out) as { specifiers: string[]; contracts: string[]; lists: Record<string, string[]> };
   expect(got.specifiers.length > 0).toBe(true);
   for (const s of got.specifiers) expect(got.contracts.includes(s), s).toBe(false);
+  // PACK_IMPORTS and NODE_API name modules their packages export; PACK_IMPORTS is disjoint from the other contract
+  // lists and PACK_BUNDLED, NODE_API from every contract list.
+  const l = got.lists;
+  expect(l.PACK_IMPORTS.length > 0 && l.NODE_API.length > 0).toBe(true);
+  expect(l.unexported, "exported by their packages").toEqual([]);
+  const others = [...l.SHELL_IMPORTS, ...l.UI_IMPORTS, ...l.CLI_UI_IMPORTS];
+  for (const s of l.PACK_IMPORTS) {
+    expect(others.includes(s) || got.specifiers.includes(s), s).toBe(false);
+  }
+  for (const s of l.NODE_API) expect([...others, ...l.PACK_IMPORTS].includes(s), s).toBe(false);
 });
 
 test("a half importing the CLI's UI contracts (@retroplug/ui/format) builds, the import left external", async () => {
