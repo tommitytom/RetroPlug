@@ -1,0 +1,12 @@
+{
+  "name": "@retroplug-test/console-fixture-tracker",
+  "private": true,
+  "retroplug": {
+    "app": "ts/app.ts",
+    "protocol": {
+      "module": "ts/protocol.ts",
+      "nodes": [{ "type": "rp.trackfix.sync", "midiIn": null, "writes": ["bytes"] }],
+      "roles": { "trackfix-sync": "rp.trackfix.sync" }
+    }
+  }
+}

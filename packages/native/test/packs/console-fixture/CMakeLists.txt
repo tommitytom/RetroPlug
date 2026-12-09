@@ -52,6 +52,34 @@ if(TARGET retroplug-consolefix-cart-pack-halves)
     add_dependencies(retroplug-consolefix-cart-pack retroplug-consolefix-cart-pack-halves)
 endif()
 
+# trackfix, the fixture tracker cart (tracker/): a TS-only pack on the fixture console like the cart above, with two
+# generated tracker ROMs (flags battery and tracker) and, unlike the cart, an archive built unconditionally: the CLI
+# pack mode and PackInstall install build/packs/trackfix-1.0.0.rppack.
+set(_tracker_roms "${CMAKE_CURRENT_BINARY_DIR}/tracker-roms")
+add_custom_command(
+    OUTPUT "${_tracker_roms}/trackfix.rpfix" "${_tracker_roms}/trackfix-2.rpfix"
+    COMMAND ${NODE_EXECUTABLE} "${_make_rom}" "${_tracker_roms}/trackfix.rpfix" "TRAKFIX1" --battery --tracker
+    COMMAND ${NODE_EXECUTABLE} "${_make_rom}" "${_tracker_roms}/trackfix-2.rpfix" "TRAKFIX2" --battery --tracker
+    DEPENDS "${_make_rom}"
+    COMMENT "Writing the fixture tracker cart's ROMs"
+    VERBATIM)
+add_custom_target(retroplug-trackfix-rom-files
+    DEPENDS "${_tracker_roms}/trackfix.rpfix" "${_tracker_roms}/trackfix-2.rpfix")
+retroplug_pack_module(retroplug-trackfix-pack
+    MANIFEST  ${CMAKE_CURRENT_SOURCE_DIR}/tracker/pack.json
+    NO_LIBRARY
+    TS_HALVES ${CMAKE_CURRENT_SOURCE_DIR}/tracker
+    ROMS      "${_tracker_roms}/trackfix.rpfix" "${_tracker_roms}/trackfix-2.rpfix"
+              "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
+if(TARGET retroplug-trackfix-pack-roms)
+    add_dependencies(retroplug-trackfix-pack-roms retroplug-trackfix-rom-files)
+endif()
+if(TARGET retroplug-trackfix-pack-halves)
+    add_custom_target(retroplug-trackfix-pack)
+    add_dependencies(retroplug-trackfix-pack retroplug-trackfix-pack-halves)
+endif()
+_retroplug_pack_archive(retroplug-trackfix-pack ${CMAKE_CURRENT_SOURCE_DIR}/tracker/pack.json)
+
 # The core's own cases, built against the static twin.
 retroplug_add_test_binary(
     NAME    retroplug-consolefix-test

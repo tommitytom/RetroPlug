@@ -1,0 +1,22 @@
+{
+  "id": "trackfix",
+  "name": "Tracker fixture",
+  "version": "1.0.0",
+  "license": "MIT",
+  "source": "packages/native/test/packs/console-fixture/tracker",
+  "requires": {
+    "packs": [],
+    "platforms": ["fixture"]
+  },
+  "provides": {
+    "platforms": [],
+    "nodeTypes": ["rp.trackfix.sync"],
+    "roles": ["trackfix", "trackfix-assets", "trackfix-sync"]
+  },
+  "romRules": [{ "extensions": [".rpfix"], "find": { "text": "TRAKFIX", "within": [8, 16] } }],
+  "roms": [
+    { "file": "roms/trackfix.rpfix", "name": "Tracker fixture", "license": "MIT", "licenseFile": "roms/LICENSE" },
+    { "file": "roms/trackfix-2.rpfix", "name": "Tracker fixture 2", "license": "MIT", "licenseFile": "roms/LICENSE" }
+  ],
+  "halves": {}
+}

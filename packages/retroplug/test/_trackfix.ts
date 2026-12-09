@@ -1,0 +1,63 @@
+// A pure-tier test's trackfix: the fixture tracker cart on the fixture console
+// (packages/native/test/packs/console-fixture), committed to the live registries as a pack's halves are at load, once
+// per bundle and synchronously. A test that needs trackfix imports this module first.
+//
+// What is committed: the console's consoles half (TONE), its app half and trackfix's app half through the shell's own
+// builders (APP_BUILDERS), and the two packages' protocol tables as plain registry items, as
+// test/graph/protocol-live.test.ts commits them. Not through protocolAdditions: it holds each wired node to the
+// descriptor the host's trial load read, and the pure tier has no host to read one from (both rp.consolefix.midi and
+// rp.trackfix.sync are wired).
+import { APP_BUILDERS } from "../src/packs/loadPacks";
+import { commitContributions } from "../src/contributions/registry";
+import { protocolNodesRegistry, roleNodesRegistry } from "../src/contributions/protocolRegistries";
+import type { ProtocolNodeEntry, RoleNodeEntry } from "../src/graph/protocolSpec";
+import consolefixConsoles from "../../native/test/packs/console-fixture/ts/consoles";
+import consolefixApp from "../../native/test/packs/console-fixture/ts/app";
+import trackfixApp from "../../native/test/packs/console-fixture/tracker/ts/app";
+import consolefixManifest from "../../native/test/packs/console-fixture/package.json";
+import trackfixManifest from "../../native/test/packs/console-fixture/tracker/package.json";
+
+interface ProtocolMember {
+  nodes: ProtocolNodeEntry[];
+  roles: Record<string, string>;
+}
+
+const protocolOf = (manifest: { retroplug: { protocol: unknown } }): ProtocolMember =>
+  manifest.retroplug.protocol as ProtocolMember;
+const roleEntries = (member: ProtocolMember): RoleNodeEntry[] =>
+  Object.entries(member.roles).map(([kind, node]) => ({ kind, node }));
+
+const consolefixProtocol = protocolOf(consolefixManifest);
+const trackfixProtocol = protocolOf(trackfixManifest);
+
+commitContributions([
+  ...APP_BUILDERS.consoles!("consolefix", consolefixConsoles),
+  ...APP_BUILDERS.app!("consolefix", consolefixApp),
+  ...APP_BUILDERS.app!("trackfix", trackfixApp),
+  { registry: protocolNodesRegistry, pkg: "consolefix", items: consolefixProtocol.nodes },
+  { registry: roleNodesRegistry, pkg: "consolefix", items: roleEntries(consolefixProtocol) },
+  { registry: protocolNodesRegistry, pkg: "trackfix", items: trackfixProtocol.nodes },
+  { registry: roleNodesRegistry, pkg: "trackfix", items: roleEntries(trackfixProtocol) },
+]);
+
+export {
+  blankSav,
+  decodePatch,
+  decodeSlots,
+  decodeSongFile,
+  encodePatch,
+  encodeSongFile,
+  imageOf,
+  imageWrites,
+  isBlankSav,
+  isTrackfixRom,
+  isValidSav,
+  packSongs,
+  ramOf as trackfixRam,
+  trackfixRom,
+  withTracked,
+  writeSlot,
+} from "../../native/test/packs/console-fixture/tracker/ts/format";
+export { trackfixIntegration } from "../../native/test/packs/console-fixture/tracker/ts/integration";
+export { trackfixSongCatalog } from "../../native/test/packs/console-fixture/tracker/ts/catalog";
+export { trackfixSyncNode } from "../../native/test/packs/console-fixture/tracker/ts/syncNode";

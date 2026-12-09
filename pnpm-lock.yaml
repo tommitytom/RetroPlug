@@ -357,6 +357,15 @@ importers:
       '@retroplug/testing':
         specifier: workspace:*
         version: link:../testing
+      '@retroplug/tracker':
+        specifier: workspace:*
+        version: link:../tracker
+      '@retroplug/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@retroplug/ui-react':
+        specifier: workspace:*
+        version: link:../ui-react
 
   packages/node-sdk: {}
 

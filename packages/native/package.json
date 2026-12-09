@@ -16,7 +16,10 @@
     "@retroplug/launchpad": "workspace:*",
     "@retroplug/mgb": "workspace:*",
     "@retroplug/n8": "workspace:*",
-    "@retroplug/testing": "workspace:*"
+    "@retroplug/testing": "workspace:*",
+    "@retroplug/tracker": "workspace:*",
+    "@retroplug/ui": "workspace:*",
+    "@retroplug/ui-react": "workspace:*"
   },
   "retroplug": {
     "native": { "target": "retroplug-backend" }
