@@ -12,6 +12,7 @@ import { expandRomSpec, type RomParameter } from "@retroplug/core/romParameters"
 import { buildAppRegistry } from "../../src/appHost";
 import {
   CC_SLOTS_PER_SYSTEM,
+  MAX_PARAMETER_SYSTEMS,
   projectParameterMap,
   type ParameterSystem,
 } from "../../src/parameterMap";
@@ -146,4 +147,18 @@ test("an unreachable voice leaves its slot unclaimed rather than mis-routing", (
 test("claimed slots pack from 0 with no gaps, so dropping one does not shift the rest apart", () => {
   const map = projectParameterMap([bt("vrc7")], MidiRouting.FourChannelsPerInstance, registry);
   expect(map.map((s) => s.slot)).toEqual(map.map((_, i) => i));
+});
+
+// The bounds check on the real tables, as parameterMap.test.ts ran it before 81f58bc96 (the shell file runs it on a
+// test-local table now): the VRC7, MMC5 and N163 builds beside mGB.
+const mgb: ParameterSystem = { roles: [{ kind: "mgb" }] };
+
+test("every claimed slot stays inside the pool and is claimed once", () => {
+  const map = projectParameterMap([bt("vrc7"), bt("mmc5"), mgb, bt("n163")], MidiRouting.SendToAll, registry);
+  for (const s of map) {
+    expect(s.slot >= 0 && s.slot < MAX_PARAMETER_SYSTEMS * CC_SLOTS_PER_SYSTEM).toEqual(true);
+    expect(s.cc >= 0 && s.cc <= 127).toEqual(true);
+    expect(s.channel >= 0 && s.channel <= 15).toEqual(true);
+  }
+  expect(new Set(map.map((s) => s.slot)).size).toEqual(map.length);
 });
