@@ -1,5 +1,5 @@
-// The TypeScript kit compiler's pure parts (the carts' kit formats and dsp's shared half,
-// docs/modular-graph-phase-d2-design.md section 5), with no host:
+// The TypeScript kit compiler's pure parts (LSDj's kit format, the NES DMC compile of ./nesDmcKit and dsp's shared
+// half, docs/modular-graph-phase-d2-design.md section 5), with no host:
 // the 4-bit level-to-code inversion over every level the dither node produces, the trim, the nibble pack with and
 // without rotate against an independent transcription of the LSDj nibble format, the DMC bit pack, pad and truncation,
 // the spec's refusals and their messages, the segment split at normalising gains and the documents each pass runs, the
@@ -33,7 +33,7 @@ import {
 } from "@retroplug/dsp/chain";
 import type { KitJobRunner } from "@retroplug/dsp/kitContract";
 import { compileLsdjKit } from "@retroplug/lsdj/kitFormat";
-import { compileRisaKit } from "@retroplug/risa/kitFormat";
+import { compileNesDmcKit } from "./nesDmcKit";
 import { buildKitBank } from "@retroplug/lsdj/rom/buildKit";
 import { assembleKitBank } from "@retroplug/tracker/nes/kitBank";
 import type { KitEffect } from "@retroplug/dsp/kitEffect";
@@ -339,7 +339,7 @@ test("the LSDj assembler writes names by the bank layout's byte rule: the UTF-8 
   expect(name(buildKitBank("ab", []), 0x52, 6)).toEqual([0x41, 0x42, 0x20, 0x20, 0x20, 0x20]);
 });
 
-test("the risa assembler filters names byte by byte by the bank layout's rule", () => {
+test("the NES DMC assembler filters names byte by byte by the bank layout's rule", () => {
   const bank = assembleKitBank("straße", [{ dpcm: new Uint8Array(17), rate: 12, loop: false, name: "ßk" }]);
   // The rule keeps A-Z, 0-9 and '-' of the name's uppercased bytes, so the two bytes of the eszett are dropped whole
   // (JavaScript's toUpperCase would have made it "SS").
@@ -467,12 +467,12 @@ test("an LSDj slot that resamples to under one wave frame, or is empty, submits 
   expect(String.fromCharCode(kit.bytes[0x22], kit.bytes[0x25])).toBe("SE");
 });
 
-test("a risa slot that resamples to no frames is the one-byte {0}, and one that does takes the DMC pass", async () => {
+test("a NES DMC slot that resamples to no frames is the one-byte {0}, one that does takes the DMC pass", async () => {
   const levels = Float32Array.from({ length: 2000 }, (_, i) => (i % 3 ? 1 : -1));
   const runner = scriptedRunner({
     files: { "/tiny.wav": { samples: new Float32Array(3), rate: 48000 }, "/b.wav": { samples: levels, rate: 22050 } },
   });
-  const kit = await compileRisaKit(runner, {
+  const kit = await compileNesDmcKit(runner, {
     name: "R",
     samples: [
       { path: "/tiny.wav", name: "T", effects: [], rate: 0 },
@@ -530,7 +530,7 @@ test("a failed slot is left empty with its reason, and the rest of the kit compi
   expect([entry(1), entry(2), entry(3)]).toEqual([0x4060, 0x4060, 0x4060]);
   expect(entry(4)).toBeGreaterThan(0x4060);
   // risa leaves a failed slot's index entry empty instead.
-  const dmc = await compileRisaKit(runner, { name: "R", samples: [samples[0], samples[3]] });
+  const dmc = await compileNesDmcKit(runner, { name: "R", samples: [samples[0], samples[3]] });
   expect(dmc.errors).toEqual(["/missing.wav could not be read or decoded", null]);
   expect([dmc.bytes[0x1f00], dmc.bytes[0x1f04]]).toEqual([0xff, 0]);
 });
@@ -633,7 +633,7 @@ test("a sample the bank does not hold whole says so: clipped, no room, or not fi
     `the kit's 16288 bytes of sample space are full, so none of this sample's ${packed} bytes fit`,
   ]);
   // risa: the encode at the slowest rate is cut at 4081 bytes, and a second one finds no room after it.
-  const dmc = await compileRisaKit(runner, {
+  const dmc = await compileNesDmcKit(runner, {
     name: "R",
     samples: [
       { path: "/dmc.wav", name: "A", effects: [], rate: 15 },
@@ -655,7 +655,7 @@ test("samples past the bank's slot count are not compiled, and say so", async ()
   expect(kit.errors[15]).toBe("the LSDj kit bank holds 15 samples, so this one is dropped");
   expect(runner.requests.length).toBe(15);
   const seventeen = [...sixteen, { path: "/e.wav", name: "X", effects: [] }];
-  const dmc = await compileRisaKit(runner, { name: "R", samples: seventeen });
+  const dmc = await compileNesDmcKit(runner, { name: "R", samples: seventeen });
   expect(dmc.errors[16]).toBe("the risa kit bank holds 16 samples, so this one is dropped");
 });
 

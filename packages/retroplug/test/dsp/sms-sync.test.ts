@@ -8,6 +8,7 @@
 import { test, expect } from "@retroplug/testing";
 import { RoleRegistry } from "@retroplug/core/systemRoles";
 import { registerFeatureRoles } from "../_featureRoles";
+import { SMS_SYNC_ROLE } from "@retroplug/smsggdj/app";
 import { registerRomProviders } from "../../src/romProviders";
 import {
   isSmsggdjRom,
@@ -71,6 +72,7 @@ test("the marker must be inside the prefix the caller actually read", () => {
 test("the provider attaches sms-sync to smsggdj only, on both machines", () => {
   const reg = new RoleRegistry();
   registerFeatureRoles(reg);
+  reg.registerRole(SMS_SYNC_ROLE);
   registerRomProviders(reg);
   const kinds = (platform: string, header: Uint8Array) =>
     reg.defaultRoles("mesen" as never, platform as never, header, "").map((r) => r.kind);
@@ -97,6 +99,7 @@ test("the provider tags each machine with its own wire format", () => {
   // EXT port: pins the ROM does not read, so it would arm and then sit in WAIT forever.
   const reg = new RoleRegistry();
   registerFeatureRoles(reg);
+  reg.registerRole(SMS_SYNC_ROLE);
   registerRomProviders(reg);
   const marked = new Uint8Array(0x8200);
   for (let i = 0; i < "SMSGGDJ".length; i++) marked[0x3640 + i] = "SMSGGDJ".charCodeAt(i);

@@ -75,8 +75,6 @@ test("the script-node bundle imports no zod module", async () => {
   for (const node of [
     "../mgb/ts/mgbMidiNode.ts",
     "../n8/ts/n8MidiToFifoNode.ts",
-    "../risa/ts/risaSyncNode.ts",
-    "../smsggdj/ts/smsSyncNode.ts",
     "../lsdj/ts/lsdjSyncNode.ts",
     "../lsdj/ts/lsdjSerialOutNode.ts",
     "../launchpad/ts/controllerSession.ts",

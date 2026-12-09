@@ -26,8 +26,8 @@ import { MIDI_ROUTE_NODE_TYPE } from "@retroplug/core/midiRoute";
 import { CONTROLLER_SESSION_NODE_TYPE } from "@retroplug/launchpad/controllerSession";
 import { MGB_MIDI_NODE_TYPE } from "@retroplug/mgb/mgbMidiNode";
 import { N8_MIDI_TO_FIFO_NODE_TYPE } from "@retroplug/n8/n8MidiToFifoNode";
-import { RISA_SYNC_NODE_TYPE } from "@retroplug/risa/risaSyncNode";
-import { SMS_SYNC_NODE_TYPE } from "@retroplug/smsggdj/smsSyncNode";
+import "../_trackfix";
+import { TRACKFIX_SYNC_NODE_TYPE } from "../../../native/test/packs/console-fixture/tracker/ts/syncNode";
 import { LSDJ_SYNC_NODE_TYPE } from "@retroplug/lsdj/lsdjSyncNode";
 import { LSDJ_SERIAL_OUT_NODE_TYPE } from "@retroplug/lsdj/lsdjSerialOutNode";
 import { type AudioRouting } from "../../src/settingsEnums";
@@ -261,8 +261,10 @@ test("the tap is armed for a lone NES under a split routing, and for nothing els
 const role = (kind: string, config: Record<string, unknown> = {}): ProtocolRole => protocolPipeline([{ kind, config }])[0];
 const MGB = role("mgb");
 const N8 = role("nes-n8-midi");
-const RISA = role("risa-sync");
-const SMS = role("sms-sync", { machine: "gg" });
+// The fixture tracker's sync role writes the system's `bytes` input, as a cart's host-sync node does: the two instances
+// stand for two carts' sync roles on two systems.
+const TRACKFIX = role("trackfix-sync");
+const TRACKFIX_B = role("trackfix-sync", { note: 72 });
 const LSDJ = (mode = "midiSync"): ProtocolRole => role("lsdj-sync", { mode, tempoDivisor: 1, autoStart: false });
 const sms = (id: number, pipeline: ProtocolRole[] = []): GraphSystem => ({ id, platform: "sms", type: "rp.mesen.sms", linkGroup: 0, exportMode: 0, resources: { rom: id }, romName: `rom${id}`, pipeline });
 
@@ -274,19 +276,27 @@ const withController = (over: Partial<GraphController> = {}): Project => ({ midi
 
 test("each type buildGraph places is the id its node module registers", () => {
   const types = (g: ReturnType<typeof built>) => g.document.nodes.map((n) => n.type);
-  const g = built([gb(1, 0, [MGB]), nes(2, 0, [N8, RISA]), sms(3, [SMS]), gb(4, 0, [LSDJ()])], "stereo", multi(2), withController());
-  for (const type of [MIDI_ROUTE_NODE_TYPE, CONTROLLER_SESSION_NODE_TYPE, MGB_MIDI_NODE_TYPE, N8_MIDI_TO_FIFO_NODE_TYPE, RISA_SYNC_NODE_TYPE, SMS_SYNC_NODE_TYPE, LSDJ_SYNC_NODE_TYPE, LSDJ_SERIAL_OUT_NODE_TYPE])
+  const systems = [gb(1, 0, [MGB]), nes(2, 0, [N8, TRACKFIX]), sms(3, [TRACKFIX_B]), gb(4, 0, [LSDJ()])];
+  const g = built(systems, "stereo", multi(2), withController());
+  for (const type of [
+    MIDI_ROUTE_NODE_TYPE, CONTROLLER_SESSION_NODE_TYPE, MGB_MIDI_NODE_TYPE, N8_MIDI_TO_FIFO_NODE_TYPE,
+    TRACKFIX_SYNC_NODE_TYPE, LSDJ_SYNC_NODE_TYPE, LSDJ_SERIAL_OUT_NODE_TYPE,
+  ])
     expect(types(g).includes(type)).toBe(true);
-  expect(protocolPipeline([{ kind: "sameboy", config: {} }, { kind: "lsdj-assets", config: {} }, { kind: "risa", config: {} }])).toEqual([]);
+  const markers = [
+    { kind: "sameboy", config: {} }, { kind: "lsdj-assets", config: {} }, { kind: "trackfix", config: {} },
+  ];
+  expect(protocolPipeline(markers)).toEqual([]);
 });
 
 test("the script nodes that feed the systems go before them, in slot then pipeline order, and LSDj's decoder after them", () => {
   // Slot order, not the sum order a link group gives the systems themselves: the surface in, the routing, the
   // controller, each system's protocol nodes, the systems and their link cable, then each node that reads what a system
   // sent, before the cart node and the host outputs, and the surface out last.
-  const g = built([gb(1, 1, [MGB]), nes(2, 0, [N8, RISA]), gb(3, 1, [LSDJ()])], "stereo", multi(2), withController());
+  const systems = [gb(1, 1, [MGB]), nes(2, 0, [N8, TRACKFIX]), gb(3, 1, [LSDJ()])];
+  const g = built(systems, "stereo", multi(2), withController());
   expect(g.nodeOrder.slice(0, 15)).toEqual([
-    "midi-in", "surface-in", "routing", "controller", "sys-1/mgb", "sys-2/nes-n8-midi", "sys-2/risa-sync",
+    "midi-in", "surface-in", "routing", "controller", "sys-1/mgb", "sys-2/nes-n8-midi", "sys-2/trackfix-sync",
     "sys-3/lsdj-sync", "sys-2", "sys-1", "sys-3", "sys-3/lsdj-sync/out", "cart-2", "midi-out", "surface-out",
   ]);
   // Each protocol node takes its role's config as its settings.
@@ -298,9 +308,8 @@ test("the script nodes that feed the systems go before them, in slot then pipeli
 });
 
 test("the routing fans the host's MIDI out to the systems in slot order, into each node that reads it", () => {
-  const g = built([gb(1, 1, [MGB]), nes(2, 0, [N8, RISA]), gb(3, 1), sms(4, [SMS]), gb(5, 0, [LSDJ()])], "stereo", multi(2), {
-    midiRouting: "oneChannelPerInstance",
-  });
+  const systems = [gb(1, 1, [MGB]), nes(2, 0, [N8, TRACKFIX]), gb(3, 1), sms(4, [TRACKFIX_B]), gb(5, 0, [LSDJ()])];
+  const g = built(systems, "stereo", multi(2), { midiRouting: "oneChannelPerInstance" });
   expect(g.node("routing")?.settings).toEqual({ mode: "oneChannelPerInstance", systems: [1, 2, 3, 4, 5] });
   expect(g.into("routing.midiIn")).toEqual(["midi-in.midi"]);
   expect(g.into("sys-1/mgb.midi")).toEqual(["routing.sys-1"]);
@@ -316,11 +325,12 @@ test("the routing fans the host's MIDI out to the systems in slot order, into ea
 });
 
 test("each protocol node feeds its system's inputs of the same name, and a system with none has no input wired", () => {
-  const g = built([gb(1, 0, [MGB]), nes(2, 0, [N8, RISA]), sms(3, [SMS]), gb(4, 0, [LSDJ()]), gb(5)], "stereo", multi(2), { midiRouting: "sendToAll" });
+  const systems = [gb(1, 0, [MGB]), nes(2, 0, [N8, TRACKFIX]), sms(3, [TRACKFIX_B]), gb(4, 0, [LSDJ()]), gb(5)];
+  const g = built(systems, "stereo", multi(2), { midiRouting: "sendToAll" });
   const inputs = (id: number) => ["serialIn", "midi", "bytes", "buttons"].map((p) => g.into(`sys-${id}.${p}`));
   expect(inputs(1)).toEqual([["sys-1/mgb.serialIn"], [], [], []]);
-  expect(inputs(2)).toEqual([[], ["sys-2/nes-n8-midi.midi"], ["sys-2/risa-sync.bytes"], []]);
-  expect(inputs(3)).toEqual([[], [], ["sys-3/sms-sync.bytes"], []]);
+  expect(inputs(2)).toEqual([[], ["sys-2/nes-n8-midi.midi"], ["sys-2/trackfix-sync.bytes"], []]);
+  expect(inputs(3)).toEqual([[], [], ["sys-3/trackfix-sync.bytes"], []]);
   expect(inputs(4)).toEqual([["sys-4/lsdj-sync.serialIn"], [], [], ["sys-4/lsdj-sync.buttons"]]);
   expect(inputs(5)).toEqual([[], [], [], []]);
 });
@@ -348,8 +358,8 @@ test("of two roles whose nodes write one system input, the first in role order i
   // The other order places lsdj-sync; nodes that write different inputs are all placed, and nothing is left out.
   expect(protocolPipeline([{ kind: "lsdj-sync", config: LSDJ().config }, { kind: "mgb", config: {} }])).toEqual([LSDJ()]);
   const none: LeftOutRole[] = [];
-  const nesRoles = [{ kind: "nes-n8-midi", config: {} }, { kind: "risa-sync", config: {} }];
-  expect(protocolPipeline(nesRoles, (r) => none.push(r))).toEqual([N8, RISA]);
+  const nesRoles = [{ kind: "nes-n8-midi", config: {} }, { kind: "trackfix-sync", config: {} }];
+  expect(protocolPipeline(nesRoles, (r) => none.push(r))).toEqual([N8, TRACKFIX]);
   expect(none).toEqual([]);
 });
 
@@ -464,14 +474,14 @@ test("host MIDI out takes the controller's first, then each LSDj decoder's in sl
 });
 
 test("the cart node is the first NES in slot order that drives one, fanned out from what feeds its core", () => {
-  const g = built([gb(1), nes(9, 0, [N8, RISA]), nes(3, 0, [N8])]);
+  const g = built([gb(1), nes(9, 0, [N8, TRACKFIX]), nes(3, 0, [N8])]);
   expect(g.node("cart-9")).toEqual({ id: "cart-9", type: "rp.n8.nes" });
   expect(g.into("cart-9.midi")).toEqual(["sys-9/nes-n8-midi.midi"]);
-  expect(g.into("cart-9.bytes")).toEqual(["sys-9/risa-sync.bytes"]);
+  expect(g.into("cart-9.bytes")).toEqual(["sys-9/trackfix-sync.bytes"]);
   // The emulated node takes the same wires: emulated, real or both is plain fan-out.
   expect(g.into("sys-9.midi")).toEqual(["sys-9/nes-n8-midi.midi"]);
-  expect(g.into("sys-9.bytes")).toEqual(["sys-9/risa-sync.bytes"]);
-  // A NES with no risa-sync sends its cart no bytes; one with no protocol node at all, nothing.
+  expect(g.into("sys-9.bytes")).toEqual(["sys-9/trackfix-sync.bytes"]);
+  // A NES with no trackfix-sync sends its cart no bytes; one with no protocol node at all, nothing.
   expect(built([nes(4, 0, [N8])]).into("cart-4.bytes")).toEqual([]);
   expect(built([nes(4)]).document.wires.some((w) => w.to.startsWith("cart-"))).toBe(false);
   // A system that does not drive one gets no node (and only one NES ever does: the type is unique).

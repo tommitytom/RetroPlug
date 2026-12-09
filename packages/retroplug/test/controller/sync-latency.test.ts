@@ -4,6 +4,7 @@
 // behind it - and the placement rule (a role the pipeline leaves out adds nothing) is pinned end to end by
 // test-native/plugin-controlplane.test.ts.
 import { test, expect } from "@retroplug/testing";
+import "../_trackfix";
 import { buildAppRegistry } from "../../src/appHost";
 import { syncLatencyMs } from "../../src/syncLatency";
 import { LSDJ_MODE_VALUES } from "@retroplug/lsdj/enums";
@@ -35,8 +36,9 @@ test("a hook's non-finite or negative answer is ignored, so the host is never ha
 });
 
 test("a role that adds no latency declares no hook", () => {
-  // The consoles' own roles, mGB's, risa's and smsggdj's sync roles: no host-locked playback, so nothing to compensate.
-  for (const kind of ["sameboy", "mesen", "mgb", "risa-sync", "sms-sync"]) {
+  // The consoles' own roles, mGB's and the fixture tracker's sync role: no host-locked playback, so nothing to
+  // compensate. A cart's sync role that adds none is the same case.
+  for (const kind of ["sameboy", "mesen", "mgb", "trackfix-sync"]) {
     expect(latencyOf(kind, { mode: "midiSync" })).toBe(undefined);
   }
 });

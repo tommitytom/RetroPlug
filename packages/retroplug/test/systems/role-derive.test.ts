@@ -1,29 +1,72 @@
-// A role's ROM-derived config (docs/modular-graph-phase-f4a-design.md section 4.5): BlipToaster's `chip` is a fact
-// about the ROM FILE, so the store re-derives it at every build - the role says how much of the file it needs, and the
-// read happens only for a role that asks for it. Today that role is `bliptoaster`: a tagged ROM names its build in the
-// short SIG block, an untagged one only in the on-screen label inside the PRG region, and a ROM that is not BlipToaster
-// at all is never read deeper than the short header.
+// A role's ROM-derived config (docs/modular-graph-phase-f4a-design.md section 4.5): a fact about the ROM FILE (a cart's
+// build, BlipToaster's `chip` being the real one) is re-derived by the store at every build - the role says how much of
+// the file it needs, and the read happens only for a role that asks for it. The vehicle is a test-local role,
+// `derivefix`: a ROM marked DERIV at the header's byte 0x10 names its tag in the short header (mode T), or only in a
+// label deep inside the file (mode L, which costs the deep read), and a ROM that is not marked is never read deeper
+// than the short header.
+// BlipToaster's own role over its own ROMs is the cart's (systems/store-role-union-carts.test.ts holds its chip cases).
 //
-// The behaviour held here is the one the provider's header read had: a fresh load of an untagged S5B build gets `s5b`
-// (not the ambiguous mapper's fallback), and a cart that is not BlipToaster pays no deep read. What changed is WHERE it
-// is decided (the role's hook, not a NES branch in the shell) and that a fresh build now derives through the same
-// function a loaded project does.
+// The behaviour held here is the one the provider's header read had: a fresh load of a labelled ROM gets the label's
+// tag, and a cart that is not the role's pays no deep read. What changed is WHERE it is decided (the role's hook, not a
+// NES branch in the shell) and that a fresh build now derives through the same function a loaded project does.
 import { test, expect } from "@retroplug/testing";
+import { z } from "zod";
 import { MockBackend } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";
-import { RoleRegistry } from "@retroplug/core/systemRoles";
+import { RoleRegistry, type RoleType } from "@retroplug/core/systemRoles";
 import { registerCoreRoles } from "../_coreRoles";
 import { registerFeatureRoles } from "../_featureRoles";
-import { registerBlipToasterRole } from "@retroplug/bliptoaster/bliptoasterRole";
-import { registerBlipToasterAssetsRole } from "@retroplug/bliptoaster/bliptoasterAssetsRole";
 import { registerRomProviders } from "../../src/romProviders";
 import { nesRom } from "./fixtures";
-import { blipToasterRom } from "./cartFixtures";
 
 /** The shell's short header: the most a provider is shown for a console whose header sits at the start of the file. */
 const ROLE_HEADER_LEN = 0x150;
-/** The deep prefix an untagged BlipToaster ROM's build label needs (its linker's RODATA, inside the PRG region). */
-const CHIP_SCAN_LEN = 0x4010;
+/** The deep prefix a labelled ROM's tag needs. */
+const LABEL_SCAN_LEN = 0x4010;
+const MARKER_AT = 0x10; // "DERIV", then the mode byte, then (mode T) the 4-byte tag
+const MODE_AT = MARKER_AT + 5;
+const TAG_AT = MARKER_AT + 6;
+const LABEL_AT = 0x2f00; // a NUL-terminated tag (mode L)
+
+const text = (bytes: Uint8Array, from: number, to: number): string => {
+  let out = "";
+  for (let i = from; i < to && bytes[i] !== 0; i++) out += String.fromCharCode(bytes[i]);
+  return out;
+};
+
+const isLabelled = (header: Uint8Array): boolean => header[MODE_AT] === "L".charCodeAt(0);
+
+/** The test-local role: its tag is derived from the file, never written by the provider. */
+const DERIVEFIX_ROLE: RoleType = {
+  kind: "derivefix",
+  category: "feature",
+  schema: z.object({ tag: z.string().default("") }),
+  deriveConfig: {
+    headerBytes: (short) => (isLabelled(short) ? Math.max(LABEL_SCAN_LEN, short.length) : short.length),
+    derive: (header, config) => ({
+      ...config,
+      tag: isLabelled(header) ? text(header, LABEL_AT, header.length) : text(header, TAG_AT, TAG_AT + 4),
+    }),
+  },
+};
+
+/** The provider: a NES ROM marked DERIV earns the role. */
+function registerDerivefix(reg: RoleRegistry): void {
+  reg.registerRole(DERIVEFIX_ROLE);
+  reg.registerRomProvider(({ platform, header }) =>
+    platform === "nes" && text(header, MARKER_AT, MARKER_AT + 5) === "DERIV" ? [{ kind: "derivefix", config: {} }] : [],
+  );
+}
+
+/** A marked ROM: mode T carries `tag` in the header, mode L carries it at the label offset. */
+function derivRom(mode: "T" | "L", tag: string): Uint8Array {
+  const b = nesRom();
+  for (let i = 0; i < 5; i++) b[MARKER_AT + i] = "DERIV".charCodeAt(i);
+  b[MODE_AT] = mode.charCodeAt(0);
+  const at = mode === "T" ? TAG_AT : LABEL_AT;
+  for (let i = 0; i < tag.length; i++) b[at + i] = tag.charCodeAt(i);
+  return b;
+}
 
 /** A backend that records the longest prefix each ROM path was read at: the proof a deep read did or did not happen. */
 class CountingBackend extends MockBackend {
@@ -43,89 +86,63 @@ function newStore() {
   const reg = new RoleRegistry();
   registerCoreRoles(reg); // the mesen system role
   registerFeatureRoles(reg); // the feature roles with a protocol node
-  registerBlipToasterRole(reg); // the marker whose `deriveConfig` this file is about
-  registerBlipToasterAssetsRole(reg);
-  registerRomProviders(reg); // BlipToaster's marker, LSDj's, mGB's
+  registerDerivefix(reg); // the role whose `deriveConfig` this file is about
+  registerRomProviders(reg); // the product's providers
   return { be, store: new SystemsStore(be, () => {}, reg) };
 }
 
-/** The fixture ROM with its iNES mapper number rewritten (FME-7, 69, is the pair the label has to separate). */
-function withMapper(rom: Uint8Array, mapper: number): Uint8Array {
-  const b = rom.slice();
-  b[6] = (b[6] & 0x0f) | ((mapper & 0x0f) << 4);
-  b[7] = (b[7] & 0x0f) | (mapper & 0xf0);
-  return b;
+/** The tag a built system's derivefix role carries. */
+function tagOf(store: SystemsStore): unknown {
+  return (store.view()[0].roles.find((r) => r.kind === "derivefix")?.config as { tag?: unknown } | undefined)?.tag;
 }
 
-/** Write the 4-byte SIG chip tag at +14 from the marker, as the cart's own sig.s bakes it. */
-function withSigChip(rom: Uint8Array, tag: string, markerAt = 0x10): Uint8Array {
-  const b = rom.slice();
-  for (let i = 0; i < 4; i++) b[markerAt + 14 + i] = i < tag.length ? tag.charCodeAt(i) : 0;
-  return b;
-}
-
-/** Write the NUL-terminated on-screen chip label where the cart's RODATA carries it (an untagged ROM's only source). */
-function withLabel(rom: Uint8Array, label: string, at = 0x2f00): Uint8Array {
-  const b = rom.slice();
-  for (let i = 0; i < label.length; i++) b[at + i] = label.charCodeAt(i);
-  b[at + label.length] = 0;
-  return b;
-}
-
-/** The chip a built system's bliptoaster role carries. */
-function chipOf(store: SystemsStore): unknown {
-  return (store.view()[0].roles.find((r) => r.kind === "bliptoaster")?.config as { chip?: unknown } | undefined)?.chip;
-}
-
-test("a fresh load of an untagged S5B build derives s5b, from the deep read its role asks for", () => {
-  // The fixture predates the SIG chip tag, and FME-7 (69) is BOTH the base build's mapper and the Sunsoft 5B's, so the
-  // header alone cannot say: the label inside the PRG region is the only source, and the store reads that far.
+test("a fresh load of a labelled ROM derives its tag, from the deep read its role asks for", () => {
+  // The tag is in neither the header nor anything the provider sees, so the label deep in the file is the only source,
+  // and the store reads that far.
   const { be, store } = newStore();
-  const rom = withLabel(withMapper(blipToasterRom(), 69), "S5B");
-  be.seed("/roms/bt-s5b.nes", rom);
-  expect(store.addSystem("/roms/bt-s5b.nes")).toBeTruthy();
-  expect(chipOf(store)).toBe("s5b");
-  expect(be.longestFor("/roms/bt-s5b.nes") >= CHIP_SCAN_LEN).toBe(true);
+  be.seed("/roms/dv-label.nes", derivRom("L", "LBL"));
+  expect(store.addSystem("/roms/dv-label.nes")).toBeTruthy();
+  expect(tagOf(store)).toBe("LBL");
+  expect(be.longestFor("/roms/dv-label.nes") >= LABEL_SCAN_LEN).toBe(true);
 });
 
-test("a tagged build derives its tag, and pays no deep read", () => {
+test("a ROM that names its tag in the header derives it, and pays no deep read", () => {
   const { be, store } = newStore();
-  be.seed("/roms/bt-tagged.nes", withSigChip(withMapper(blipToasterRom(), 69), "S5B"));
-  expect(store.addSystem("/roms/bt-tagged.nes")).toBeTruthy();
-  expect(chipOf(store)).toBe("s5b");
-  expect(be.longestFor("/roms/bt-tagged.nes")).toBe(ROLE_HEADER_LEN); // the SIG block is inside the short header
+  be.seed("/roms/dv-tagged.nes", derivRom("T", "HDR"));
+  expect(store.addSystem("/roms/dv-tagged.nes")).toBeTruthy();
+  expect(tagOf(store)).toBe("HDR");
+  expect(be.longestFor("/roms/dv-tagged.nes")).toBe(ROLE_HEADER_LEN); // the tag is inside the short header
 });
 
-test("a cart that is not BlipToaster is never read deeper than the short header", () => {
+test("a cart that is not the role's is never read deeper than the short header", () => {
   // No role asks for more, so no NES cart pays the 16 KB read: the provider's header is all anything reads.
   const { be, store } = newStore();
   be.seed("/roms/game.nes", nesRom());
   expect(store.addSystem("/roms/game.nes")).toBeTruthy();
-  expect(store.view()[0].roles.some((r) => r.kind === "bliptoaster")).toBe(false);
+  expect(store.view()[0].roles.some((r) => r.kind === "derivefix")).toBe(false);
   expect(be.longestFor("/roms/game.nes")).toBe(ROLE_HEADER_LEN);
 });
 
-test("a loaded project re-derives the chip from the ROM on disk, over the stored value", () => {
-  // The loaded path runs the same derivation: a project stored while the chip was the ambiguous mapper's fallback (or
-  // before the field existed) reads the build the ROM is today, in the same construct.
+test("a loaded project re-derives the tag from the ROM on disk, over the stored value", () => {
+  // The loaded path runs the same derivation: a project stored before the field existed, or with a stale value, reads
+  // what the ROM says today, in the same construct.
   const { be, store } = newStore();
-  be.seed("/roms/bt-late.nes", withLabel(withMapper(blipToasterRom(), 69), "S5B"));
+  be.seed("/roms/dv-late.nes", derivRom("L", "NEW"));
   const id = store.adopt({
     core: "mesen",
-    romPath: "/roms/bt-late.nes",
+    romPath: "/roms/dv-late.nes",
     roles: [
       { kind: "mesen", config: {} },
-      { kind: "bliptoaster", config: { chip: "2a03" } },
-      { kind: "bliptoaster-assets", config: { overrides: [] } },
+      { kind: "derivefix", config: { tag: "OLD" } },
     ],
   });
   expect(id).toBeTruthy();
-  expect(chipOf(store)).toBe("s5b");
+  expect(tagOf(store)).toBe("NEW");
 });
 
-test("a stored chip survives a ROM the backend cannot read", () => {
+test("a stored tag survives a ROM the backend cannot read", () => {
   // The old load path returned the stored roles unchanged when the read came back empty, and it must still: a
-  // derivation run on zero bytes would write the fallback (2a03) over the chip the project stored. Only a Sega platform
+  // derivation run on zero bytes would write the fallback over the tag the project stored. Only a Sega platform
   // classifies from the extension alone, so that is where a missing file reaches the roles with nothing to read.
   const { store } = newStore();
   let handed: readonly { kind: string; config: Record<string, unknown> }[] = [];
@@ -135,13 +152,12 @@ test("a stored chip survives a ROM the backend cannot read", () => {
   };
   const id = store.adopt({
     core: "mesen",
-    romPath: "/roms/bt-gone.sms",
+    romPath: "/roms/dv-gone.sms",
     roles: [
       { kind: "mesen", config: {} },
-      { kind: "bliptoaster", config: { chip: "vrc7" } },
-      { kind: "bliptoaster-assets", config: { overrides: [] } },
+      { kind: "derivefix", config: { tag: "KEEP" } },
     ],
   });
   expect(id === null).toBe(true); // the intercepted boot placed nothing; the roles it was handed are what this pins
-  expect(handed.find((r) => r.kind === "bliptoaster")?.config.chip).toBe("vrc7");
+  expect(handed.find((r) => r.kind === "derivefix")?.config.tag).toBe("KEEP");
 });

@@ -35,8 +35,61 @@ import { lsdjSyncNode } from "@retroplug/lsdj/lsdjSyncNode";
 // of the script host's contexts.
 import "../../src/script/bundle";
 import { warned } from "../_warnings";
-import { gbRom, lsdjRom, nesRom } from "./fixtures";
-import { blipToasterRom, risaRom, smsggdjRom } from "./cartFixtures";
+import { gbRom, ggRom, lsdjRom, nesRom } from "./fixtures";
+import {
+  TRACKFIX_ASSETS_ROLE,
+  trackfixAssetCatalog,
+  trackfixIntegration,
+  trackfixRom,
+  trackfixSongCatalog,
+} from "../_trackfix";
+import consolefixProtocolNodes from "../../../native/test/packs/console-fixture/ts/protocol";
+import trackfixProtocolNodes from "../../../native/test/packs/console-fixture/tracker/ts/protocol";
+import { definePackage } from "@retroplug/core/definePackage";
+import { APP_BUILDERS } from "../../src/packs/loadPacks";
+import { commitContributions } from "../../src/contributions/registry";
+import { roleNodesRegistry } from "../../src/contributions/protocolRegistries";
+
+// A second tracker on the fixture console, test-local: its own marker and assets roles, a provider that claims a ROM
+// titled OTHERFX, and an integration over trackfix's catalogs with its own marker. The two-marker cases need two
+// trackers whose markers have no protocol node, and the fixture console is the platform both can stand on.
+const OTHERFX_TITLE = "OTHERFX";
+const otherfixRom = (): Uint8Array => trackfixRom(`${OTHERFX_TITLE}1`);
+commitContributions(
+  APP_BUILDERS.app!(
+    "otherfix",
+    definePackage({
+      roles: [
+        { kind: "otherfix", category: "feature", schema: { parse: () => ({}) } },
+        { ...TRACKFIX_ASSETS_ROLE, kind: "otherfix-assets" },
+      ],
+      romProviders: [
+        (rom) => {
+          const title = String.fromCharCode(...rom.header.subarray(8, 8 + OTHERFX_TITLE.length));
+          return rom.platform === "fixture" && title === OTHERFX_TITLE
+            ? [{ kind: "otherfix", config: {} }, { kind: "otherfix-assets", config: { overrides: [] } }]
+            : [];
+        },
+      ],
+      trackerIntegrations: [
+        {
+          ...trackfixIntegration,
+          id: "otherfix",
+          label: "Otherfix",
+          markerRole: "otherfix",
+          songs: { ...trackfixSongCatalog, markerRole: "otherfix" },
+          assets: { ...trackfixAssetCatalog, assetRole: "otherfix-assets" },
+          romName: () => "otherfx1",
+          batteryListing: undefined,
+        },
+      ],
+    }),
+  ),
+);
+
+// The packages whose protocol roles the shell cases below cover: the shell's own and the fixtures'. The product's other
+// packages are carts, whose sync roles are systems/store-graph-carts.test.ts's.
+const OWN_PACKAGES = new Set(["sameboy", "mesen", "mgb", "lsdj", "n8", "consolefix", "trackfix"]);
 
 /** The project section the Launchpad pack contributes: a case sets it through the store, as the menu does. */
 const CONTROLLER_SECTION = "controller";
@@ -828,17 +881,17 @@ test("a load hands the document its project's MIDI routing and controller in the
 
 test("an asset-role edit publishes nothing: no asset role has a protocol node, so the document carries none", () => {
   const { be, p, sys } = project();
-  be.seed("/roms/bt.nes", blipToasterRom());
+  be.seed("/roms/t.rpfix", trackfixRom("TRAKFIX1"));
   const lsdj = sys.addSystem("/roms/lsdj.gb")!;
-  const bt = sys.addSystem("/roms/bt.nes")!;
+  const tf = sys.addSystem("/roms/t.rpfix")!;
   const roles = sys.view().map((v) => v.roles.map((r) => r.kind));
   expect(roles[0].includes("lsdj-assets")).toBe(true);
-  expect(roles[1].includes("bliptoaster-assets")).toBe(true);
+  expect(roles[1].includes("trackfix-assets")).toBe(true);
   const publishes = countPublishes(p.graph);
   const n = be.graphRequests.length;
   const overrides = [{ type: "kit", slot: 0, name: "NEWK", path: "/kits/new.kit" }];
   expect(sys.setRoleConfig(lsdj, "lsdj-assets", { overrides })).toBe(true);
-  expect(sys.setRoleConfig(bt, "bliptoaster-assets", { settings: { theme: 7 } })).toBe(true);
+  expect(sys.setRoleConfig(tf, "trackfix-assets", { overrides: [{ type: "patch", slot: 2, name: "ZAP" }] })).toBe(true);
   expect(publishes.n).toBe(0); // not even a document for the dedupe to drop
   expect(since(be, n)).toEqual([]);
   // The edit is kept on the system, for the reload that applies it.
@@ -883,14 +936,21 @@ test("a systems store without a registry places the same protocol nodes, and an 
 });
 
 // The script node types the engine registers, read from the bundle, each with the settings check its script host runs.
+// The production bundle's node types, and the two fixture packs' protocol nodes (a pack's nodes are its own, not the
+// bundle's).
 const SCRIPT_NODES = new Map(
-  ((globalThis as Record<string, unknown>)[SCRIPT_NODES_GLOBAL] as DefinedNode<any>[]).map((d) => [d.id, d]),
+  [
+    ...((globalThis as Record<string, unknown>)[SCRIPT_NODES_GLOBAL] as DefinedNode<any>[]),
+    ...consolefixProtocolNodes,
+    ...trackfixProtocolNodes,
+  ].map((d) => [d.id, d]),
 );
 // The C++ node types buildGraph places. A type in neither this nor the bundle is one the engine registers nowhere.
 const NATIVE_TYPES = new Set([
   "rp.host.midi-in", "rp.host.midi-out", "rp.host.audio-out", "rp.core.split", "rp.core.add",
   "rp.launchpad.surface-in", "rp.launchpad.surface-out", "rp.n8.nes",
   "rp.sameboy.gb", "rp.mesen.nes", "rp.mesen.gba", "rp.mesen.sms",
+  "rp.consolefix.tone", // the fixture console's system node, native in its pack
 ]);
 
 // What the engine's planner would refuse `doc` for, of the refusals a document TS builds can earn it: a node id used
@@ -947,6 +1007,10 @@ const ADVERSARIAL: unknown[] = [
   { mode: null, tempoDivisor: null, autoStart: null, machine: null },
   { mode: ["midiOut"], tempoDivisor: { n: 2 }, machine: { gg: true } },
   { mode: "midiOut", machine: "gg", futureKnob: 3 },
+  { note: 500 },
+  { note: -1 },
+  { note: "C4" },
+  { note: Number.NaN },
   [],
 ];
 
@@ -954,15 +1018,17 @@ test("whatever a loaded project stores for a protocol role, the store hands its 
   // What a load's repair rests on: each role's schema, and the fallback when it refuses, yield settings its node's
   // strict schema takes, for every kind with a protocol node. A kind added to the table without a cart here fails.
   const { be, sys } = project();
-  be.seed("/roms/smsggdj.sms", smsggdjRom());
+  be.seed("/roms/t.rpfix", trackfixRom("TRAKFIX1"));
   const carts: Record<string, { romPath?: string; embeddedRom?: string }> = {
     mgb: { embeddedRom: "mgb" },
     "nes-n8-midi": { romPath: "/roms/c.nes" },
-    "risa-sync": { romPath: "/roms/c.nes" },
-    "sms-sync": { romPath: "/roms/smsggdj.sms" },
+    "consolefix-midi": { romPath: "/roms/t.rpfix" },
+    "trackfix-sync": { romPath: "/roms/t.rpfix" },
     "lsdj-sync": { romPath: "/roms/lsdj.gb" },
   };
-  expect(Object.keys(carts).sort()).toEqual(Object.keys(roleNodesTable()).sort());
+  const own = roleNodesRegistry.entries().filter((e) => OWN_PACKAGES.has(e.pkg)).map((e) => e.item.kind);
+  expect(Object.keys(carts).sort()).toEqual(own.sort());
+  for (const kind of own) expect(roleNodesTable()[kind] !== undefined, kind).toBe(true);
   for (const [kind, cart] of Object.entries(carts)) {
     for (const config of ADVERSARIAL) {
       const what = `${kind} ${JSON.stringify(config)}`;
@@ -1063,41 +1129,42 @@ test("of two colliding roles neither of which the ROM calls for, the first in ro
 });
 
 test("of two tracker markers, a loaded system resolves the one its ROM earns, and keeps the stale one", () => {
-  // risa's and BlipToaster's marker roles have no protocol node, so both count as placed whenever they are stored, and
-  // resolveTracker took the first in PRODUCT order: a NES project stored with risa whose path now holds BlipToaster kept
-  // resolving risa whatever the file was. The marker the ROM earns moves ahead of the stale one, as a colliding protocol
-  // role does, and resolveTracker reads the system's own order. Nothing is deleted, so a ROM swapped back swaps back.
+  // Two trackers' marker roles have no protocol node, so both count as placed whenever they are stored, and
+  // resolveTracker took the first in PRODUCT order: a project stored with one tracker whose path now holds the other's
+  // ROM kept resolving the stale one whatever the file was. The marker the ROM earns moves ahead of the stale one, as a
+  // colliding protocol role does, and resolveTracker reads the system's own order. Nothing is deleted, so a ROM swapped
+  // back swaps back.
   const { be, sys } = project();
-  be.seed("/roms/bliptoaster.nes", blipToasterRom());
-  be.seed("/roms/risa.nes", risaRom());
-  const mesen: RoleInstance = { kind: "mesen", config: {} };
-  const risaOverride = { type: "theme", slot: 3, name: "OLD" };
-  const risa: RoleInstance[] = [
-    { kind: "risa", config: {} },
-    { kind: "risa-assets", config: { overrides: [risaOverride] } },
+  be.seed("/roms/other.rpfix", otherfixRom());
+  be.seed("/roms/track.rpfix", trackfixRom("TRAKFIX1"));
+  const fixture: RoleInstance = { kind: "consolefix", config: {} };
+  const trackfixOverride = { type: "patch", slot: 3, name: "OLD" };
+  const trackfix: RoleInstance[] = [
+    { kind: "trackfix", config: {} },
+    { kind: "trackfix-assets", config: { overrides: [trackfixOverride] } },
   ];
-  const blipOverride = { type: "theme", slot: 5, name: "OLD" };
-  const blip: RoleInstance[] = [
-    { kind: "bliptoaster", config: {} },
-    { kind: "bliptoaster-assets", config: { overrides: [blipOverride] } },
+  const otherOverride = { type: "patch", slot: 5, name: "OLD" };
+  const other: RoleInstance[] = [
+    { kind: "otherfix", config: {} },
+    { kind: "otherfix-assets", config: { overrides: [otherOverride] } },
   ];
   const cases: [string, RoleInstance[], string][] = [
-    ["/roms/bliptoaster.nes", [mesen, ...risa], "bliptoaster"],
-    ["/roms/risa.nes", [mesen, ...blip], "risa"],
+    ["/roms/other.rpfix", [fixture, ...trackfix], "otherfix"],
+    ["/roms/track.rpfix", [fixture, ...other], "trackfix"],
   ];
   for (const [romPath, roles, earned] of cases) {
-    const { result: id } = warned(() => sys.adopt({ romPath, core: "mesen", roles })!);
+    const { result: id } = warned(() => sys.adopt({ romPath, core: "consolefix", roles })!);
     const stored = sys.view().find((v) => v.id === id)!.roles;
     expect(resolveTracker(stored)?.id).toBe(earned);
     // The stale marker and the asset overrides it holds stay on the system, in the stored order, after the earned
     // marker (which the load moved ahead of them) and before the roles the load appended; a save writes the order the
     // file stored.
-    const stale = earned === "bliptoaster" ? "risa" : "bliptoaster";
+    const stale = earned === "otherfix" ? "trackfix" : "otherfix";
     const kinds = stored.map((r) => r.kind);
     expect(kinds.indexOf(earned) < kinds.indexOf(stale)).toBe(true);
     expect(kinds.filter((k) => k === stale || k === `${stale}-assets`)).toEqual([stale, `${stale}-assets`]);
     expect(stored.find((r) => r.kind === `${stale}-assets`)?.config.overrides).toEqual([
-      earned === "bliptoaster" ? risaOverride : blipOverride,
+      earned === "otherfix" ? trackfixOverride : otherOverride,
     ]);
     sys.removeSystem(id!);
   }
@@ -1111,17 +1178,17 @@ test(
     // the earned marker ahead in memory while the file keeps the order it had, so loading that save again resolves the
     // same cart.
     const { be, p, sys } = project();
-    be.seed("/roms/bliptoaster.nes", blipToasterRom());
+    be.seed("/roms/other.rpfix", otherfixRom());
     const systems = [
       {
-        platform: "nes",
-        core: "mesen",
-        romPath: "/roms/bliptoaster.nes",
+        platform: "fixture",
+        core: "consolefix",
+        romPath: "/roms/other.rpfix",
         roles: [
-          { kind: "mesen", config: {} },
-          { kind: "risa", config: {} },
-          { kind: "risa-assets", config: { overrides: [] } },
-          { kind: "bliptoaster", config: {} },
+          { kind: "consolefix", config: {} },
+          { kind: "trackfix", config: {} },
+          { kind: "trackfix-assets", config: { overrides: [] } },
+          { kind: "otherfix", config: {} },
         ],
       },
     ];
@@ -1133,10 +1200,10 @@ test(
       const [entry] = sys.systems();
       return sys.view().find((v) => v.id === entry.id)!.roles;
     };
-    const moved = ["mesen", "bliptoaster", "risa", "risa-assets"];
+    const moved = ["consolefix", "otherfix", "trackfix", "trackfix-assets"];
     const first = settle("/proj/stale.rplg");
     expect(first.map((r) => r.kind).slice(0, 4)).toEqual(moved);
-    expect(resolveTracker(first)?.id).toBe("bliptoaster");
+    expect(resolveTracker(first)?.id).toBe("otherfix");
     expect(p.save("/proj/stale-saved.rplg")).toBe(true);
     // The saved document ITSELF: a second load re-runs suggestedFirst, so it agrees with the first load either way.
     // The file keeps the order it had, so its role order is the one pinned: the four stored roles come first, as
@@ -1145,14 +1212,14 @@ test(
       systems: { roles: { kind: string }[] }[];
     };
     expect(saved.systems[0].roles.map((r) => r.kind).slice(0, 4)).toEqual([
-      "mesen",
-      "risa",
-      "risa-assets",
-      "bliptoaster",
+      "consolefix",
+      "trackfix",
+      "trackfix-assets",
+      "otherfix",
     ]);
     const again = settle("/proj/stale-saved.rplg");
     expect(again.map((r) => r.kind)).toEqual(first.map((r) => r.kind));
-    expect(resolveTracker(again)?.id).toBe("bliptoaster");
+    expect(resolveTracker(again)?.id).toBe("otherfix");
   },
 );
 
@@ -1166,8 +1233,8 @@ test("a ROM that earns no tracker marker leaves the stored marker order standing
   const mesen: RoleInstance = { kind: "mesen", config: {} };
   const sameboy: RoleInstance = { kind: "sameboy", config: {} };
   const orders: RoleInstance[][] = [
-    [{ kind: "risa", config: {} }, { kind: "bliptoaster", config: {} }],
-    [{ kind: "bliptoaster", config: {} }, { kind: "risa", config: {} }],
+    [{ kind: "trackfix", config: {} }, { kind: "otherfix", config: {} }],
+    [{ kind: "otherfix", config: {} }, { kind: "trackfix", config: {} }],
   ];
   be.seed("/roms/plain.nes", nesRom());
   for (const order of orders) {
@@ -1362,9 +1429,7 @@ test("a stored core config value the system node would refuse is noted, so a dro
 
 test("an adopt never reports a key its document supplies itself (a Game Gear's gameGear)", () => {
   const { be, sys } = project();
-  const gg = smsggdjRom();
-  gg[0x7ff0 + 0xf] = 0x50; // the region nibble says Game Gear
-  be.seed("/roms/a.gg", gg);
+  be.seed("/roms/a.gg", ggRom()); // the region nibble says Game Gear
   const { result, warnings } = warned(() =>
     sys.adopt({
       romPath: "/roms/a.gg",

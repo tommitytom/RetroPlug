@@ -1,17 +1,22 @@
 // The kit bank formats a product registers (src/kitFormats.ts, docs/modular-graph-phase-f1-design.md section 3).
 // Which format an id names is a package's app contribution, so the driver resolves it through the generated list
-// rather than importing a cart's assembler; here: the two ids the driver dispatches with resolve to the shell's
-// formats, an id nothing registers is refused, and an id two formats name is refused rather than resolved by luck.
+// rather than importing a cart's assembler; here: the id the driver dispatches LSDj with resolves to LSDj's format, an
+// id nothing registers is refused, an id two formats name is refused rather than resolved by luck, and a test-local
+// format resolves by its own id beside LSDj's.
 import { test, expect } from "@retroplug/testing";
 import { kitFormats, kitFormat, resolveKitFormat } from "../../src/kitFormats";
 import type { KitFormat } from "@retroplug/dsp/kitContract";
 import { LSDJ_KIT_FORMAT } from "@retroplug/lsdj/kitFormat";
-import { RISA_KIT_FORMAT } from "@retroplug/risa/kitFormat";
 
-test("the driver's two ids resolve to the shell's kit formats", () => {
-  expect(kitFormats().length).toBe(2);
+const localFormat = (id: string): KitFormat<unknown> => ({
+  id,
+  compile: async () => ({ bytes: new Uint8Array(), errors: [] }),
+});
+
+test("the driver's id for LSDj resolves to LSDj's kit format, and the product registers each id once", () => {
   expect(kitFormat("lsdj") === LSDJ_KIT_FORMAT).toBe(true);
-  expect(kitFormat("risa") === RISA_KIT_FORMAT).toBe(true);
+  const ids = kitFormats().map((f) => f.id);
+  expect(new Set(ids).size).toBe(ids.length);
 });
 
 test("an id no package registers is refused, naming it", () => {
@@ -19,11 +24,13 @@ test("an id no package registers is refused, naming it", () => {
 });
 
 test("an id two formats name is refused, naming it", () => {
-  const format: KitFormat<unknown> = {
-    id: "risa",
-    compile: async () => ({ bytes: new Uint8Array(), errors: [] }),
-  };
-  expect(() => resolveKitFormat("risa", [RISA_KIT_FORMAT, format])).toThrow(
-    'two packages register the kit format "risa"',
+  expect(() => resolveKitFormat("lsdj", [LSDJ_KIT_FORMAT, localFormat("lsdj")])).toThrow(
+    'two packages register the kit format "lsdj"',
   );
+});
+
+test("a test-local format resolves by its own id beside LSDj's, and neither shadows the other", () => {
+  const local = localFormat("localfmt");
+  expect(resolveKitFormat("localfmt", [LSDJ_KIT_FORMAT, local]) === local).toBe(true);
+  expect(resolveKitFormat("lsdj", [LSDJ_KIT_FORMAT, local]) === LSDJ_KIT_FORMAT).toBe(true);
 });

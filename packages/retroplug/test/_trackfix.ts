@@ -71,6 +71,7 @@ export {
   withTracked,
   writeSlot,
 } from "../../native/test/packs/console-fixture/tracker/ts/format";
+export { TRACKFIX_ASSETS_ROLE, trackfixAssetCatalog } from "../../native/test/packs/console-fixture/tracker/ts/assets";
 export { trackfixIntegration } from "../../native/test/packs/console-fixture/tracker/ts/integration";
 export { trackfixSongCatalog } from "../../native/test/packs/console-fixture/tracker/ts/catalog";
 export { trackfixSyncNode } from "../../native/test/packs/console-fixture/tracker/ts/syncNode";

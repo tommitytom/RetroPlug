@@ -2,12 +2,14 @@
 // + ROM providers (feature roles by ROM header). The core registers the built-in
 // backend "system" roles via registerCoreRoles; a FAKE feature extension proves the
 // mechanism with zero LSDj knowledge in the core. A role's behaviour is its
-// protocol node (script/nodes/), not a RoleType field, so none is exercised here.
+// protocol node (script/nodes/), not a RoleType field, so none is exercised here. The carts' own roles and providers
+// are system-settings/registry-carts.test.ts; the order cases here ride the fixture tracker cart.
 import { test, expect } from "@retroplug/testing";
 import { RoleRegistry, type RoleType } from "@retroplug/core/systemRoles";
 import { buildAppRegistry } from "../../src/appHost";
 import { rolesRegistry } from "../../src/contributions/app";
 import { protocolNodeOf } from "../../src/graph/protocolNodes";
+import "../_trackfix";
 import { registerCoreRoles } from "../_coreRoles";
 import { registerFeatureRoles } from "../_featureRoles";
 import { z } from "zod";
@@ -15,15 +17,13 @@ import { clampedInt } from "@retroplug/core/configFields";
 import { systemKnobs } from "../../src/graph/buildGraph";
 import type { SystemNodeType } from "../../src/platform";
 import { gbRom, gbaRom, lsdjRom, nesRom, sameboyRoleConfig } from "../systems/fixtures";
-import { blipToasterRom, risaRom, smsggdjRom } from "../systems/cartFixtures";
+import { trackfixRom } from "../_trackfix";
 
-// risa's host-sync capability tag ("RISA230") in the header prefix, which a real 2.3.0+ build carries.
-function risaRomWithSyncMarker(): Uint8Array {
-  const rom = risaRom();
-  const marker = "RISA230";
-  for (let i = 0; i < marker.length; i++) rom[0x10 + i] = marker.charCodeAt(i);
-  return rom;
-}
+// The packages whose roles this file reads: the shell's own and the fixtures'. The product's other packages are carts,
+// whose roles are system-settings/registry-carts.test.ts's.
+const OWN_PACKAGES = new Set(["sameboy", "mesen", "mgb", "lsdj", "n8", "consolefix", "trackfix"]);
+const ownKinds = (): string[] =>
+  rolesRegistry.entries().filter((e) => OWN_PACKAGES.has(e.pkg)).map((e) => e.item.kind);
 
 // A ROM header (0x150 bytes) carrying an ASCII cartridge title at 0x134.
 function headerWithTitle(title: string): Uint8Array {
@@ -64,32 +64,31 @@ test("the app's roles are the product's kinds, and a duplicate is what the gener
   // The registry holds roles in a Map keyed by kind and never iterates it, so the order the app registers them in is
   // unobservable: the generated module checks that each kind appears once, and that is the property this pins. A kind
   // lost by a package's app contribution would still show here, whatever order the list is in.
-  expect(rolesRegistry.items().map((role) => role.kind).sort()).toEqual([
-    "bliptoaster", "bliptoaster-assets", "lsdj-assets", "lsdj-sync", "mesen", "mgb", "nes-n8-midi",
-    "risa", "risa-assets", "risa-sync", "sameboy", "sms-sync",
+  expect(ownKinds().sort()).toEqual([
+    "consolefix", "consolefix-midi", "consolefix-ring", "lsdj-assets", "lsdj-sync", "mesen", "mgb", "nes-n8-midi",
+    "sameboy", "trackfix", "trackfix-assets", "trackfix-sync",
   ]);
+  const all = rolesRegistry.items().map((role) => role.kind);
+  expect(new Set(all).size, "a kind appears once across the whole product").toBe(all.length);
 });
 
 test("the product's ROM providers fix a system's role-list order", () => {
   // A ROM provider's place in the product list IS behaviour: defaultRoles walks the providers in that order, and the
   // first to match a ROM fixes its feature roles' order. The n8 package's always-on NES provider stands before the
-  // carts' (risa's and BlipToaster's), so a NES gets the MIDI passthrough ahead of whatever the cart contributes.
+  // carts', so a NES gets the MIDI passthrough ahead of whatever the cart contributes; the fixture console's MIDI role
+  // likewise stands ahead of trackfix's three.
   const reg = buildAppRegistry();
   const kinds = (core: string, platform: string, rom: Uint8Array): string[] =>
     reg.defaultRoles(core as never, platform as never, rom).map((role) => role.kind);
 
   expect(kinds("mesen", "nes", nesRom())).toEqual(["mesen", "nes-n8-midi"]);
-  expect(kinds("mesen", "nes", blipToasterRom())).toEqual([
-    "mesen", "nes-n8-midi", "bliptoaster", "bliptoaster-assets",
-  ]);
-  expect(kinds("mesen", "nes", risaRom())).toEqual(["mesen", "nes-n8-midi", "risa", "risa-assets"]);
-  // A sync-capable build adds risa-sync after the two roles risa's provider attaches first.
-  expect(kinds("mesen", "nes", risaRomWithSyncMarker())).toEqual([
-    "mesen", "nes-n8-midi", "risa", "risa-assets", "risa-sync",
+  expect(kinds("consolefix", "fixture", trackfixRom("TONE", 1))).toEqual(["consolefix", "consolefix-midi"]);
+  // A tracker ROM adds the marker, its assets and its sync role, in the order its provider attaches them.
+  expect(kinds("consolefix", "fixture", trackfixRom("TRAKFIX1"))).toEqual([
+    "consolefix", "consolefix-midi", "trackfix", "trackfix-assets", "trackfix-sync",
   ]);
   expect(kinds("sameboy", "gb", lsdjRom())).toEqual(["sameboy", "lsdj-sync", "lsdj-assets"]);
   expect(kinds("sameboy", "gb", gbRom())).toEqual(["sameboy"]);
-  expect(kinds("mesen", "sms", smsggdjRom())).toEqual(["mesen", "sms-sync"]);
   expect(kinds("mesen", "gba", gbaRom())).toEqual(["mesen"]);
 });
 
@@ -206,13 +205,15 @@ function kindsRegisteredBy(register: () => void): RoleType[] {
 
 test("the protocol-node table names a node for exactly the feature roles that have one", () => {
   // The stores place what graph/protocolNodes.ts says, not what a registry says, so the two must agree for every role
-  // the app registers: each kind registerFeatureRoles registers (the roles whose work is the audio thread's) has a
-  // node, and no other kind the app registers does: not a core's config role, not a feature with none (an asset
-  // override, a ROM's facts). A role registered there with no node, a node for a role registered elsewhere, or a kind
-  // renamed on either side fails here.
-  const dsp = kindsRegisteredBy(() => registerFeatureRoles(new RoleRegistry())).map((t) => t.kind);
-  expect(dsp).toEqual(["mgb", "nes-n8-midi", "risa-sync", "sms-sync", "lsdj-sync"]);
-  const app = kindsRegisteredBy(() => buildAppRegistry());
+  // the app registers: each kind registerFeatureRoles registers (the roles whose work is the audio thread's), and the
+  // two fixture roles that run a node (the console's MIDI and trackfix's sync), has a node, and no other kind the app
+  // registers does: not a core's config role, not a feature with none (an asset override, a ROM's facts). A role
+  // registered there with no node, a node for a role registered elsewhere, or a kind renamed on either side fails here.
+  const registered = kindsRegisteredBy(() => registerFeatureRoles(new RoleRegistry())).map((t) => t.kind);
+  expect(registered).toEqual(["mgb", "nes-n8-midi", "lsdj-sync"]);
+  const dsp = [...registered, "consolefix-midi", "trackfix-sync"];
+  const own = new Set(ownKinds());
+  const app = kindsRegisteredBy(() => buildAppRegistry()).filter((t) => own.has(t.kind));
   expect(app.length).toBeGreaterThan(10);
   for (const t of app) expect(protocolNodeOf(t.kind) !== undefined, t.kind).toBe(dsp.includes(t.kind));
   for (const kind of dsp) expect(app.some((t) => t.kind === kind && t.category === "feature"), kind).toBe(true);

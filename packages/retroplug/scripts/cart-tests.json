@@ -7,7 +7,10 @@
         "packages/retroplug/test/menu/asset-file-actions-carts.test.ts",
         "packages/retroplug/test/menu/bliptoaster.test.ts",
         "packages/retroplug/test/menu/rom-patch-bliptoaster.test.ts",
-        "packages/retroplug/test/systems/bliptoaster-assets.test.ts"
+        "packages/retroplug/test/midi/parameterMap-bliptoaster.test.ts",
+        "packages/retroplug/test/system-settings/registry-carts.test.ts",
+        "packages/retroplug/test/systems/bliptoaster-assets.test.ts",
+        "packages/retroplug/test/systems/store-role-union-carts.test.ts"
       ],
       "native": [
         "packages/retroplug/test-native/bliptoaster-rom-cli.test.ts",
@@ -26,6 +29,9 @@
       "ts": [
         "packages/retroplug/test/dsp/sms-sync.test.ts",
         "packages/retroplug/test/script/build-pack-halves.test.ts",
+        "packages/retroplug/test/system-settings/registry-carts.test.ts",
+        "packages/retroplug/test/systems/store-graph-carts.test.ts",
+        "packages/retroplug/test/systems/store-role-union-carts.test.ts",
         "packages/retroplug/test/tracker/smsggdj-catalog.test.ts",
         "packages/retroplug/test/tracker/working-song-fuzz.test.ts",
         "packages/retroplug/test/tracker/working-song-save.test.ts"
@@ -58,14 +64,17 @@
     "risa": {
       "ts": [
         "packages/retroplug/test/hosts/battery-listing-risa.test.ts",
+        "packages/retroplug/test/kit/kit-formats-risa.test.ts",
         "packages/retroplug/test/menu/asset-file-actions-carts.test.ts",
         "packages/retroplug/test/menu/risa.test.ts",
         "packages/retroplug/test/render/render-classify-risa.test.ts",
         "packages/retroplug/test/render/risa-autodetect.test.ts",
         "packages/retroplug/test/risa/detect.test.ts",
         "packages/retroplug/test/script/build-pack-halves.test.ts",
+        "packages/retroplug/test/system-settings/registry-carts.test.ts",
         "packages/retroplug/test/systems/bliptoaster-assets.test.ts",
         "packages/retroplug/test/systems/risa-assets.test.ts",
+        "packages/retroplug/test/systems/store-graph-carts.test.ts",
         "packages/retroplug/test/tracker/risa-catalogs.test.ts",
         "packages/retroplug/test/tracker/risa-working-song.test.ts",
         "packages/retroplug/test/tracker/smsggdj-catalog.test.ts"
@@ -103,17 +112,7 @@
   },
   "pending": {
     "ts": [
-      "packages/retroplug/test/controller/sync-latency.test.ts",
-      "packages/retroplug/test/graph/build-graph-role-goldens.test.ts",
-      "packages/retroplug/test/graph/build-graph.test.ts",
-      "packages/retroplug/test/graph/protocol-nodes.test.ts",
-      "packages/retroplug/test/kit/kit-formats.test.ts",
-      "packages/retroplug/test/kit/kit.test.ts",
-      "packages/retroplug/test/midi/parameterMap.test.ts",
-      "packages/retroplug/test/system-settings/registry.test.ts",
-      "packages/retroplug/test/systems/role-derive.test.ts",
-      "packages/retroplug/test/systems/store-graph.test.ts",
-      "packages/retroplug/test/systems/store-role-union.test.ts"
+      "packages/retroplug/test/graph/build-graph-role-goldens.test.ts"
     ],
     "native": [
       "packages/retroplug/test-native/kit-baseline.test.ts",
@@ -133,8 +132,7 @@
     ],
     "helpers": [
       "packages/retroplug/test-native/parity/scenes.ts",
-      "packages/retroplug/test-native/render-cases.ts",
-      "packages/retroplug/test/_featureRoles.ts"
+      "packages/retroplug/test-native/render-cases.ts"
     ]
   },
   "mentions": [
