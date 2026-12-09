@@ -414,6 +414,15 @@ export async function buildPackHalves({ packageDir, outDir, template, only, mqjs
       throw new Error(problems.map((p) => `${pack.id}: pack.json's romRules: ${p}`).join("\n"));
     }
   }
+  // A pack's node types carry its id (docs/downloadable-packs-part6-design.md section 1): every half's types are held
+  // to provides.nodeTypes below, so holding that list holds them all. The loader refuses the same (PackManifest.cpp).
+  const own = `rp.${pack.id}.`;
+  for (const type of pack.provides?.nodeTypes ?? []) {
+    if (typeof type !== "string" || !type.startsWith(own) || type.length === own.length) {
+      throw new Error(`${pack.id}: pack.json's provides.nodeTypes names ${type}, which does not begin ${own} ` +
+        "(a pack's node types carry its id)");
+    }
+  }
   // A script member a template carries is replaced when the half is built and dropped when it is not.
   delete pack.script;
   delete pack.protocol;
