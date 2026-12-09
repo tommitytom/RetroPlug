@@ -29,6 +29,47 @@ import { warned } from "../_warnings";
 import "../_trackfix";
 import { trackfixRom } from "../_trackfix";
 import { gbRom, lsdjRom } from "./fixtures";
+import { definePackage } from "@retroplug/core/definePackage";
+import { APP_BUILDERS } from "../../src/packs/loadPacks";
+import { commitContributions } from "../../src/contributions/registry";
+import { roleNodesRegistry } from "../../src/contributions/protocolRegistries";
+
+// A test-local sync role on the fixture console, `refusefix-sync`, for the refused-config fallbacks: its `mode` is an
+// enum with no per-field fallback, so a value it does not know refuses the whole config, and its provider suggests a
+// mode ("b", for a ROM titled REFUSEB) that differs from the schema's default ("a"). It is placed as trackfix's sync
+// node, since a stored config is parsed only for a role with a protocol node; a ROM titled REFUSEA gets no suggestion.
+const REFUSE_MODES: readonly unknown[] = ["a", "b"];
+const REFUSE_TITLE = "REFUSE";
+commitContributions([
+  ...APP_BUILDERS.app!(
+    "refusefix",
+    definePackage({
+      roles: [
+        {
+          kind: "refusefix-sync",
+          category: "feature",
+          schema: {
+            parse: (raw: unknown) => {
+              const given = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>).mode : undefined;
+              const mode = given === undefined ? "a" : given;
+              if (!REFUSE_MODES.includes(mode)) throw new Error(`refusefix-sync: no mode ${JSON.stringify(mode)}`);
+              return { mode };
+            },
+          },
+        },
+      ],
+      romProviders: [
+        (rom) => {
+          const title = String.fromCharCode(...rom.header.subarray(8, 8 + REFUSE_TITLE.length + 1));
+          return rom.platform === "fixture" && title === `${REFUSE_TITLE}B`
+            ? [{ kind: "refusefix-sync", config: { mode: "b" } }]
+            : [];
+        },
+      ],
+    }),
+  ),
+  { registry: roleNodesRegistry, pkg: "refusefix", items: [{ kind: "refusefix-sync", node: "rp.trackfix.sync" }] },
+]);
 
 function newStore() {
   const be = new MockBackend("/cfg");
@@ -180,6 +221,38 @@ test("a trackfix ROM's stored sync note out of range is clamped by the parse, no
   ] });
   const sync = store.view().find((v) => v.id === id)!.roles.find((r) => r.kind === "trackfix-sync")!;
   expect(sync.config).toEqual({ note: 127 });
+});
+
+const refusefixOf = (store: SystemsStore, id: number | null) =>
+  store.view().find((v) => v.id === id)!.roles.find((r) => r.kind === "refusefix-sync")!;
+
+test("a stored config its schema refuses outright falls back to the role's defaults, logged once", () => {
+  // refusefix-sync's mode has no per-field fallback, so a value it does not know refuses the whole config. No provider
+  // suggests the role for a ROM titled REFUSEA, so the fallback is the schema's defaults.
+  const { be, store } = newAppStore();
+  be.seed("/roms/plain.rpfix", trackfixRom(`${REFUSE_TITLE}A1`));
+  const { result: id, warnings } = warned(() => store.adopt({ romPath: "/roms/plain.rpfix", core: "consolefix",
+    roles: [
+      { kind: "consolefix", config: {} },
+      { kind: "refusefix-sync", config: { mode: "z" } },
+    ] }));
+  expect(refusefixOf(store, id).config).toEqual({ mode: "a" });
+  expect(warnings.length).toBe(1);
+  expect(warnings[0].includes("using the defaults")).toBe(true);
+});
+
+test("a refused config falls back to what this ROM's provider suggests, before the schema's defaults", () => {
+  // A ROM titled REFUSEB has its provider suggest mode "b", where the schema's own default is "a": falling back to the
+  // default would drop what this ROM calls for.
+  const { be, store } = newAppStore();
+  be.seed("/roms/b.rpfix", trackfixRom(`${REFUSE_TITLE}B1`));
+  const { result: id, warnings } = warned(() => store.adopt({ romPath: "/roms/b.rpfix", core: "consolefix", roles: [
+    { kind: "consolefix", config: {} },
+    { kind: "refusefix-sync", config: { mode: "z" } },
+  ] }));
+  expect(refusefixOf(store, id).config).toEqual({ mode: "b" });
+  expect(warnings.length).toBe(1);
+  expect(warnings[0].includes("using what this ROM calls for")).toBe(true);
 });
 
 // --- a stored config, parsed for its protocol node -----------------------------------------------

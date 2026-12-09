@@ -50,9 +50,17 @@ const DERIVEFIX_ROLE: RoleType = {
   },
 };
 
+/** A sibling role the provider does not suggest, so a stored one is kept as written: the re-derive must not reach it. */
+const DERIVEFIX_SIDE_ROLE: RoleType = {
+  kind: "derivefix-side",
+  category: "feature",
+  schema: z.object({ overrides: z.array(z.unknown()).default([]) }),
+};
+
 /** The provider: a NES ROM marked DERIV earns the role. */
 function registerDerivefix(reg: RoleRegistry): void {
   reg.registerRole(DERIVEFIX_ROLE);
+  reg.registerRole(DERIVEFIX_SIDE_ROLE);
   reg.registerRomProvider(({ platform, header }) =>
     platform === "nes" && text(header, MARKER_AT, MARKER_AT + 5) === "DERIV" ? [{ kind: "derivefix", config: {} }] : [],
   );
@@ -138,6 +146,26 @@ test("a loaded project re-derives the tag from the ROM on disk, over the stored 
   });
   expect(id).toBeTruthy();
   expect(tagOf(store)).toBe("NEW");
+});
+
+test("re-deriving the tag leaves the rest of that role's config alone, and a sibling role's untouched", () => {
+  // The derive replaces the field that is a fact about the file and nothing else: a key the role's config carries
+  // beside it survives, and a sibling role's stored config is not re-derived at all.
+  const { be, store } = newStore();
+  be.seed("/roms/dv-keep.nes", derivRom("T", "NEW"));
+  const id = store.adopt({
+    core: "mesen",
+    romPath: "/roms/dv-keep.nes",
+    roles: [
+      { kind: "mesen", config: {} },
+      { kind: "derivefix", config: { tag: "OLD", keepMe: 7 } },
+      { kind: "derivefix-side", config: { overrides: [{ type: "kit", slot: 3 }] } },
+    ],
+  });
+  expect(id).toBeTruthy();
+  const roles = store.view()[0].roles;
+  expect(roles.find((r) => r.kind === "derivefix")?.config).toEqual({ tag: "NEW", keepMe: 7 });
+  expect(roles.find((r) => r.kind === "derivefix-side")?.config).toEqual({ overrides: [{ type: "kit", slot: 3 }] });
 });
 
 test("a stored tag survives a ROM the backend cannot read", () => {

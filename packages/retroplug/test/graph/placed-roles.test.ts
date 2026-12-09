@@ -115,3 +115,30 @@ test("the DAW lanes are the first placed role's with a table: an LSDj cart stori
   expect(lanes(LSDJ_CART)).toEqual([]);
   expect(lanes(MGB_CART).length).toBe(MGB_PARAMETERS.length);
 });
+
+test("a role with no node keeps its DAW lane table beside a placed node of another kind", () => {
+  // A test-local role with a lane table and no protocol node (a cart's chip table is this shape), beside the fixture
+  // console's MIDI node: the node is placed, the role is present, so its table is the system's lanes.
+  const LANEFIX_TABLE = [
+    { channel: 0, cc: 20, name: "Lane A", shortName: "A" },
+    { channel: 1, cc: 21, name: "Lane B", shortName: "B" },
+  ];
+  const lanefix: RoleType = {
+    kind: "lanefix",
+    category: "feature",
+    schema: { parse: () => ({}) },
+    parameters: () => LANEFIX_TABLE,
+  };
+  const registry = buildAppRegistry();
+  registry.registerRole(lanefix);
+  const roles: RoleInstance[] = [
+    { kind: "consolefix", config: {} },
+    { kind: "consolefix-midi", config: {} },
+    { kind: "lanefix", config: {} },
+  ];
+  expect(protocolNodeOf("consolefix-midi") !== undefined).toBe(true);
+  expect(protocolNodeOf("lanefix")).toBe(undefined);
+  expect(placedKinds(roles)).toEqual(["consolefix", "consolefix-midi", "lanefix"]);
+  const lanes = projectParameterMap([{ roles }], MidiRouting.SendToAll, registry);
+  expect(lanes.map((l) => l.name)).toEqual(["Lane A", "Lane B"]);
+});

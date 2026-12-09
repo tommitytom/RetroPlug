@@ -22,8 +22,50 @@ import {
   type RenderOpts,
 } from "../../src/render";
 import { gbRom, lsdjRom } from "../systems/fixtures";
-import { packSongs, trackfixRom } from "../_trackfix";
+import { packSongs, trackfixIntegration, trackfixRom, trackfixSongCatalog } from "../_trackfix";
 import { savBytes as lsdjSav } from "@retroplug/lsdj/testFixtures";
+import { definePackage } from "@retroplug/core/definePackage";
+import { APP_BUILDERS } from "../../src/packs/loadPacks";
+import { commitContributions } from "../../src/contributions/registry";
+
+// Two test-local trackers on the fixture console whose render seeds the chosen song into the SRAM the system boots
+// from, and whose seed cannot promote any song (seedSong answers null): `seedfix` says why in its own words
+// (seedRefusal), `seedfix-plain` leaves the sentence to the render. Each lists trackfix's songs, so a song flag
+// resolves a slot before the seed is asked. A ROM titled SEEDFXA is the first's, SEEDFXB the second's.
+const SEED_REFUSAL = (index: number): string => `seedfix: song ${index} cannot be promoted`;
+function commitSeedfix(id: string, label: string, title: string, refusal?: (index: number) => string): void {
+  commitContributions(
+    APP_BUILDERS.app!(
+      id,
+      definePackage({
+        roles: [{ kind: id, category: "feature", schema: { parse: () => ({}) } }],
+        romProviders: [
+          (rom) => {
+            const named = String.fromCharCode(...rom.header.subarray(8, 8 + title.length));
+            return rom.platform === "fixture" && named === title ? [{ kind: id, config: {} }] : [];
+          },
+        ],
+        trackerIntegrations: [
+          {
+            ...trackfixIntegration,
+            id,
+            label,
+            markerRole: id,
+            songs: { ...trackfixSongCatalog, markerRole: id },
+            batteryListing: undefined,
+            render: {
+              listSongs: (sav) => trackfixSongCatalog.list(sav),
+              seedSong: () => null,
+              ...(refusal ? { seedRefusal: refusal } : {}),
+            },
+          },
+        ],
+      }),
+    ),
+  );
+}
+commitSeedfix("seedfix", "Seedfix", "SEEDFXA", SEED_REFUSAL);
+commitSeedfix("seedfix-plain", "Seedfix Plain", "SEEDFXB");
 
 const SR = 44100;
 const NR52 = 0x80;
@@ -172,6 +214,31 @@ test("a song the cart lists no slot for refuses the render before the boot, nami
     }),
   ).toThrow('render: no song named "NOPE"; songs: ');
   expect(boots).toBe(0); // refused before anything booted
+});
+
+test("a song the cart cannot promote refuses the render before the boot, in the cart's words", () => {
+  // The seed answers null for a slot the cart's own list holds: dropping the null would boot the battery's own working
+  // song and name the file after another (the silent-wrong-song bug this guards). With seedRefusal the sentence is the
+  // cart's; without it, the render's own, naming the cart and the battery.
+  for (const [title, words] of [
+    ["SEEDFXA", SEED_REFUSAL(0)],
+    ["SEEDFXB", "render: could not seed song 0 (Seedfix Plain) from /roms/cart.sav"],
+  ] as const) {
+    const backend = new MockBackend("/config");
+    backend.seed("/roms/cart.rpfix", trackfixRom(`${title}1`));
+    backend.seed("/roms/cart.sav", packSongs([{ name: "PING", note: 69 }]));
+    let boots = 0;
+    const ctx = ctxOf(backend, silentAudio());
+    ctx.project.systems.adopt = () => { boots++; return 1; };
+    ctx.project.systems.addSystem = () => { boots++; return 1; };
+    expect(() =>
+      runRenderJob(ctx, opts({ rom: "/roms/cart.rpfix", songIndex: 0, durationMs: 50 }), {
+        log: () => {},
+        warn: () => {},
+      }),
+    ).toThrow(words);
+    expect(boots, title).toBe(0); // refused before anything booted
+  }
 });
 
 test("LSDj's --song matches a cart's 8-character name from a longer request", () => {
