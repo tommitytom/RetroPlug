@@ -648,3 +648,9 @@ jobs:
 
       - name: The pack template, built and tested against this run's SDK
         run: '"$RUNNER_TEMP/example/tools/ci.sh" "$RUNNER_TEMP/retroplug-sdk" "$RUNNER_TEMP/example-build"'
+
+      # Approach C (docs/downloadable-packs-part6-design.md section 2): a TS-only pack built outside the tree against
+      # this run's SDK bundles core's node API and dsp's packing from the SDK's source and imports the host's kit jobs,
+      # kit chain and N8 bridge, and the SDK's CLI loads it and runs its app half.
+      - name: Approach C, a TS-only pack built against this run's SDK
+        run: tools/fixtures/approach-c-pack/tools/ci.sh "$RUNNER_TEMP/retroplug-sdk" "$RUNNER_TEMP/approach-c-build"

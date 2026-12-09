@@ -1,0 +1,17 @@
+{
+  "id": "approach-c",
+  "name": "approach-c",
+  "version": "0.1.0",
+  "license": "MIT",
+  "source": "https://github.com/tommitytom/RetroPlug/tree/main/tools/fixtures/approach-c-pack",
+  "requires": {
+    "packs": [],
+    "platforms": []
+  },
+  "provides": {
+    "platforms": [],
+    "nodeTypes": ["rp.approach-c.pulse"],
+    "roles": []
+  },
+  "halves": {}
+}

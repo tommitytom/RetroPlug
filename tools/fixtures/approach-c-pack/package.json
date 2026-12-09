@@ -1,0 +1,16 @@
+{
+  "name": "retroplug-approach-c",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A TS-only RetroPlug pack: bundles the node API and dsp's packing, imports the host's contracts.",
+  "type": "module",
+  "retroplug": {
+    "requires": ["@retroplug/core", "@retroplug/dsp", "@retroplug/tracker", "@retroplug/n8"],
+    "app": "ts/app.ts",
+    "cli": "ts/cli.ts",
+    "protocol": {
+      "module": "ts/protocol.ts",
+      "nodes": [{ "type": "rp.approach-c.pulse" }]
+    }
+  }
+}
