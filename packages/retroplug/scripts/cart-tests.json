@@ -19,8 +19,7 @@
       ],
       "ui": [
         "packages/retroplug/test-ui/bliptoaster-settings.test.ts",
-        "packages/retroplug/test-ui/menu-action-cycler-bliptoaster.test.ts",
-        "packages/retroplug/test-ui/packs-settings.test.ts"
+        "packages/retroplug/test-ui/menu-action-cycler-bliptoaster.test.ts"
       ],
       "cli": [
         "tools/fixtures/ts-harness-console/tests/cart-roles.test.ts"

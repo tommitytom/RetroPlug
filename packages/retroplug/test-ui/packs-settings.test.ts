@@ -1,9 +1,9 @@
 // Settings > Packs in the real app on the headless display (docs/downloadable-packs-m4b-design.md section 3): the page
 // lists the packs, Install from File... installs the TS fixture pack's archive and loads it now, a second version waits
 // for the next launch, Remove then Keep round-trip, and the same version again is refused. The runner stages the
-// archives under ui.romDir() (run-ui-tests.mjs, PACK_FILES). The test holds the page to the mode's packs plus the
-// fixture console this file runs with (the runner composes __MODE_PACKS__ from MODE.packs and PACK_TESTS): the fixture
-// console is listed by its name, BlipToaster only in the pack mode (the default mode links it).
+// archives under ui.romDir() (run-ui-tests.mjs, PACK_FILES). The test holds the page to every pack the mode loaded,
+// each by its own name and version from the host's pack list (the runner composes the mode's packs, this file's
+// fixture console and any cart it routes), and to the packages every desktop build links being no pack row.
 import { test, expect, ui, navTo, Key } from "ui-harness";
 
 declare const __MODE_PACKS__: string[]; // the runner's MODE.packs plus PACK_TESTS: what must have loaded
@@ -11,6 +11,9 @@ declare const __MODE_PACKS__: string[]; // the runner's MODE.packs plus PACK_TES
 const g = globalThis as Record<string, unknown>;
 type Status = { loaded: Record<string, string[]> };
 const status = (): Status => (g.__rp_packStatus as () => Status)();
+/** The packs the host loaded, as the page reads them (src/packs/packHost.ts's PackInfo, the fields this test needs). */
+const packList = (): { id: string; name?: string; version: string }[] =>
+  JSON.parse((g.__rp_packList as () => string)());
 
 /** The next file dialog answers `path`. */
 function pickNext(path: string): void {
@@ -46,8 +49,16 @@ test("Settings > Packs installs now, waits for the next launch, removes and keep
   ui.pump(30);
   expect(Object.keys(status().loaded).sort()).toEqual([...__MODE_PACKS__].sort());
   showPacks();
-  expect(ui.findByTextContaining("Console fixture 1.0.0") != null).toBeTruthy();
-  expect(ui.findByTextContaining("BlipToaster 0.") != null).toBe(__MODE_PACKS__.includes("bliptoaster"));
+  // Every loaded pack is a row by its own name and version.
+  const loaded = packList();
+  expect(loaded.map((p) => p.id).sort()).toEqual([...__MODE_PACKS__].sort());
+  for (const p of loaded) {
+    expect(ui.findByTextContaining(`${p.name ?? p.id} ${p.version}`) != null, `${p.id} has no row`).toBeTruthy();
+  }
+  // A package every desktop build links is no pack row. The harness has no find-all, so two of them are named.
+  for (const linked of ["LSDj", "Launchpad"]) {
+    expect(ui.findByTextContaining(linked) == null, `${linked} is linked, so no pack row`).toBeTruthy();
+  }
   expect(ui.findByText("(No Packs)") == null).toBeTruthy();
   expect(ui.findByText("TS Fixture Row") == null).toBeTruthy();
 
