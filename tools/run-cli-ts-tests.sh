@@ -892,6 +892,11 @@ absent "packs: the kinds fixture pack is refused nowhere" "$TMP/packs-help.err" 
 absent "packs: ...and its folder was found" "$TMP/packs-help.err" "tsfix-kind/1.0.0"
 RETROPLUG_PACK_PATH="$(packpath "$PACKPATH")" "$CLI" tsfix-hello >"$TMP/packs-run.out" 2>/dev/null
 check "packs: a pack's tool runs" 0 $?
+# A pack's tool is the pack's: with no pack installed or on the path, --help lists none of it (the pack mode's binary
+# links no cart, so its carts' tools are absent the same way: section 9).
+RETROPLUG_PACKS_DIR="$TMP/no-packs-8" RETROPLUG_PACK_PATH="" "$CLI" --help >"$TMP/nopack-tsfix-help.out" 2>&1
+check "packs: --help with no pack exits 0" 0 $?
+absent "packs: ...and lists no pack's tool" "$TMP/nopack-tsfix-help.out" "tsfix-hello"
 contains "packs: the tool's output" "$TMP/packs-run.out" "hello from the ts fixture pack"
 RETROPLUG_PACK_PATH="$(packpath "$PACKPATH")" "$CLI" render --help >/dev/null 2>&1
 check "packs: a built-in command still routes beside them" 0 $?
@@ -1036,7 +1041,14 @@ contains "consoles: ...both cases passed" "$TMP/cart-roles.out" "# 2 passed, 0 s
 check "consoles: bliptoaster-rom info exits 0" 0 $?
 contains "consoles: ...it reads the ROM's themes" "$TMP/blip-info.out" "themes: 16"
 contains "consoles: ...and its kit banks" "$TMP/blip-info.out" "kits: 16 populated / 16 banks"
-# The pack mode's "--help lists a pack's tool only once it is installed" rule is held by tsfix-hello (section 8).
+if [ "$PACKS_MODE" = 1 ]; then
+	# The tool above is the pack's: with no pack installed or on the path the binary has no BlipToaster command at all.
+	RETROPLUG_PACKS_DIR="$TMP/no-packs" RETROPLUG_PACK_PATH="" "$CLI" --help >"$TMP/nopack-help.out" 2>&1
+	check "pack mode: --help with no pack exits 0" 0 $?
+	absent "pack mode: the binary links no bliptoaster-rom" "$TMP/nopack-help.out" "bliptoaster-rom"
+	contains "pack mode: ...and lists it with the packs installed" "$TMP/packs-help.out" "bliptoaster-rom"
+fi
+# The same rule with no cart named is held by tsfix-hello (section 8), in both modes.
 
 # 9b. The fixture console, RetroPlug's own: a session boots its ROM on a CLI that links no console, from the pack on the
 #     pack path (the default mode) or installed from its archive (the pack mode). Nothing outside RetroPlug is needed.

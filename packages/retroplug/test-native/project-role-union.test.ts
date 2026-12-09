@@ -33,6 +33,10 @@ const peak = (a: Float32Array): number => {
   return m;
 };
 
+/** The console's core config as the stale project stores it, away from its defaults (a transpose of 5; layout's own
+ *  default is "mix"): the union must leave it as written. */
+const STORED_CORE_CONFIG = { layout: "mix", transpose: 5 };
+
 /** A project stamped current but written before `trackfix-sync` existed: the console's roles and trackfix's marker
  *  and assets, and no sync role. */
 function staleProjectJson(romPath: string): string {
@@ -45,7 +49,7 @@ function staleProjectJson(romPath: string): string {
         core: "consolefix",
         romPath,
         roles: [
-          { kind: "consolefix", config: {} },
+          { kind: "consolefix", config: STORED_CORE_CONFIG },
           { kind: "trackfix", config: {} },
           { kind: "trackfix-assets", config: {} },
         ],
@@ -74,6 +78,8 @@ test("a project saved before trackfix-sync existed loads WITH it, and the DAW ca
   expect(kinds.includes("trackfix-sync")).toBeTruthy(); // ...and the missing one was attached
   // With the config the provider suggests, not an empty one.
   expect(view[0].roles.find((r) => r.kind === "trackfix-sync")!.config.note).toBe(60);
+  // The stored core config is untouched - the union must not have re-derived over it.
+  expect(view[0].roles.find((r) => r.kind === "consolefix")!.config).toEqual(STORED_CORE_CONFIG);
 
   // --- and it actually syncs ---
   const id = view[0].id;
