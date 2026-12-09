@@ -45,6 +45,7 @@ import {
 } from "../_trackfix";
 import consolefixProtocolNodes from "../../../native/test/packs/console-fixture/ts/protocol";
 import trackfixProtocolNodes from "../../../native/test/packs/console-fixture/tracker/ts/protocol";
+import { isNotCart } from "../_cartPackages";
 import { definePackage } from "@retroplug/core/definePackage";
 import { APP_BUILDERS } from "../../src/packs/loadPacks";
 import { commitContributions } from "../../src/contributions/registry";
@@ -87,9 +88,8 @@ commitContributions(
   ),
 );
 
-// The packages whose protocol roles the shell cases below cover: the shell's own and the fixtures'. The product's other
-// packages are carts, whose sync roles are systems/store-graph-carts.test.ts's.
-const OWN_PACKAGES = new Set(["sameboy", "mesen", "mgb", "lsdj", "n8", "consolefix", "trackfix"]);
+// The protocol roles the shell cases below cover are every package's but the carts' (read as isNotCart), whose sync
+// roles are systems/store-graph-carts.test.ts's.
 
 /** The project section the Launchpad pack contributes: a case sets it through the store, as the menu does. */
 const CONTROLLER_SECTION = "controller";
@@ -1026,7 +1026,7 @@ test("whatever a loaded project stores for a protocol role, the store hands its 
     "trackfix-sync": { romPath: "/roms/t.rpfix" },
     "lsdj-sync": { romPath: "/roms/lsdj.gb" },
   };
-  const own = roleNodesRegistry.entries().filter((e) => OWN_PACKAGES.has(e.pkg)).map((e) => e.item.kind);
+  const own = roleNodesRegistry.entries().filter((e) => isNotCart(e.pkg)).map((e) => e.item.kind);
   expect(Object.keys(carts).sort()).toEqual(own.sort());
   for (const kind of own) expect(roleNodesTable()[kind] !== undefined, kind).toBe(true);
   for (const [kind, cart] of Object.entries(carts)) {

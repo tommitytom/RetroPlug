@@ -10,6 +10,7 @@ import { buildAppRegistry } from "../../src/appHost";
 import { rolesRegistry } from "../../src/contributions/app";
 import { protocolNodeOf } from "../../src/graph/protocolNodes";
 import "../_trackfix";
+import { isNotCart } from "../_cartPackages";
 import { registerCoreRoles } from "../_coreRoles";
 import { registerFeatureRoles } from "../_featureRoles";
 import { z } from "zod";
@@ -19,11 +20,9 @@ import type { SystemNodeType } from "../../src/platform";
 import { gbRom, gbaRom, lsdjRom, nesRom, sameboyRoleConfig } from "../systems/fixtures";
 import { trackfixRom } from "../_trackfix";
 
-// The packages whose roles this file reads: the shell's own and the fixtures'. The product's other packages are carts,
-// whose roles are system-settings/registry-carts.test.ts's.
-const OWN_PACKAGES = new Set(["sameboy", "mesen", "mgb", "lsdj", "n8", "consolefix", "trackfix"]);
-const ownKinds = (): string[] =>
-  rolesRegistry.entries().filter((e) => OWN_PACKAGES.has(e.pkg)).map((e) => e.item.kind);
+// The roles this file reads: every package's but the carts' (their ids come from the inventory), so a package added
+// later is checked too. The carts' roles are system-settings/registry-carts.test.ts's.
+const ownKinds = (): string[] => rolesRegistry.entries().filter((e) => isNotCart(e.pkg)).map((e) => e.item.kind);
 
 // A ROM header (0x150 bytes) carrying an ASCII cartridge title at 0x134.
 function headerWithTitle(title: string): Uint8Array {
