@@ -1,7 +1,8 @@
 # Downloadable packs, part 6: cart code moves out
 
-**Status (2026-12-09):** designed; 6a-1 ([its plan](downloadable-packs-part6a1-plan.md)) and 6a-2, pack-carried ROMs
-([its plan](downloadable-packs-part6a2-plan.md)), are built, the rest is not.
+**Status (2026-12-09):** designed; 6a-1 ([its plan](downloadable-packs-part6a1-plan.md)), 6a-2, pack-carried ROMs
+([its plan](downloadable-packs-part6a2-plan.md)), and 6a-3a, the fixture tracker cart and the shell's tests off the
+carts ([its plan](downloadable-packs-part6a3-plan.md)), are built, the rest is not.
 
 Part 6 of [the loading design](downloadable-packs-loading-design.md)'s road: the cart integrations that ride Mesen's
 platforms (BlipToaster, smsggdj and risa) leave RetroPlug's binaries and its tree, and reach users as packs from the
@@ -127,6 +128,12 @@ rules and set installs. It is built in four milestones: 6a (the groundwork in Re
 - **The shell-subject tests that rode a cart** are rewritten on LSDj, mGB or the fixture cart, by part 3b's rule ("No
   RetroPlug test depends on an outside console pack"). The cart-subject tests (a cart's sav codec, its catalog, its
   roles, its CLI tool) stay with their package and leave with it.
+  *Built (6a-3a):* the cart is `trackfix`, a TS-only pack on the fixture console (the console's tracker flag gives it a
+  boot latch, a play toggle and a battery the core never writes); its songs live in work RAM, as smsggdj's do, and its
+  play gate is its own (RAM byte 1). Cart-only test files stay where they are, beside their carts, and
+  `packages/retroplug/scripts/cart-tests.json` lists every test that rides a cart, held by a test, so 6b to 6d delete
+  a cart's tests by reading one list. The render baseline's five CI cases are four trackfix ones and the SGB jingle,
+  and the kit goldens' NES DMC cases are keyed `nes-dmc` (risa's own render rows are a cart file).
 - **`retroplug-part6-goldens-test` is deleted** with its `BuildGraphGoldens` Mesen rows; `retroplug-products-test`'s
   golden moves as the product lists change.
 

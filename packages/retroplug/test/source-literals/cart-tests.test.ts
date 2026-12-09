@@ -1,6 +1,6 @@
 // The tests that ride a cart (BlipToaster, smsggdj, risa) are DATA: packages/retroplug/scripts/cart-tests.json lists
-// them per cart and tier, lists the shell files not yet rewritten off the carts under `pending`, and lists the few
-// files that may spell a cart id as data under `mentions`. This test holds the list to the tree, so a cart's
+// them per cart and tier, and lists the few files that may spell a cart id as data under `mentions`. There is no
+// `pending` list: every shell test is off the carts, and a test that rides one without being listed fails below. This test holds the list to the tree, so a cart's
 // tests are removed (milestones 6b to 6d) by reading one list, and a test that starts to ride a cart cannot do so
 // unnoticed.
 //
@@ -31,7 +31,6 @@ type TierLists = Record<Tier, string[]>;
 
 interface CartTests {
   carts: Record<string, TierLists>;
-  pending: TierLists;
   mentions: string[];
 }
 
@@ -82,7 +81,6 @@ function listedIn(data: CartTests): Set<string> {
   for (const cart of Object.values(data.carts)) {
     for (const tier of TIERS) for (const path of cart[tier]) listed.add(path);
   }
-  for (const tier of TIERS) for (const path of data.pending[tier]) listed.add(path);
   for (const path of data.mentions) listed.add(path);
   return listed;
 }
@@ -101,8 +99,9 @@ test("every listed path exists", async () => {
   expect(missing).toEqual([]);
 });
 
-test("no path is in two of pending, mentions and the carts' lists, or twice in one cart", async () => {
+test("no path is in two of mentions and the carts' lists, or twice in one cart, and `pending` is gone", async () => {
   const { data } = await scanned;
+  expect(Object.keys(data).sort()).toEqual(["carts", "mentions"]);
   const where = new Map<string, string[]>();
   const note = (path: string, place: string) => where.set(path, [...(where.get(path) ?? []), place]);
   for (const [id, cart] of Object.entries(data.carts)) {
@@ -115,12 +114,9 @@ test("no path is in two of pending, mentions and the carts' lists, or twice in o
     }
     for (const path of own) note(path, `carts.${id}`);
   }
-  const pending = new Set<string>();
-  for (const tier of TIERS) for (const path of data.pending[tier]) pending.add(path);
-  for (const path of pending) note(path, "pending");
   for (const path of new Set(data.mentions)) note(path, "mentions");
   const clashes = [...where.entries()]
-    .filter(([, places]) => places.some((place) => place === "pending" || place === "mentions") && places.length > 1)
+    .filter(([, places]) => places.some((place) => place === "mentions") && places.length > 1)
     .map(([path, places]) => `${path}: ${places.join(", ")}`);
   expect(clashes).toEqual([]);
 });

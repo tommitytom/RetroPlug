@@ -120,13 +120,6 @@
       ]
     }
   },
-  "pending": {
-    "ts": [],
-    "native": [],
-    "ui": [],
-    "cli": [],
-    "helpers": []
-  },
   "mentions": [
     "packages/retroplug/test-native/nes-bench.test.ts",
     "packages/retroplug/test/project/migrate-role-rename.test.ts",

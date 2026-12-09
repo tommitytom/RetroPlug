@@ -37,7 +37,10 @@ and build:
 6. **Cart code moves to its own repos**, BlipToaster first. Designed ([its design](downloadable-packs-part6-design.md));
    6a-1 (node types carry their pack id, the box policy is n8's, the SDK carries core's and dsp's sources, the
    out-of-tree proof) is built ([its plan](downloadable-packs-part6a1-plan.md)), as is 6a-2 (a pack carries ROMs:
-   `roms`, From Installed Packs, `pack roms`; [its plan](downloadable-packs-part6a2-plan.md)).
+   `roms`, From Installed Packs, `pack roms`; [its plan](downloadable-packs-part6a2-plan.md)), and 6a-3a (the
+   fixture tracker cart `trackfix` and the shell's tests off the carts; [its plan](downloadable-packs-part6a3-plan.md)).
+   *Built:* trackfix's songs live in work RAM and it has its own play gate; cart-only test files stay beside their
+   carts, listed in `cart-tests.json`; the render baseline keeps five CI cases and the kit goldens are keyed `nes-dmc`.
 
 Part 2 is built in two milestones. **Built (2a):** the shipped binaries carry no Mesen, and every host reads `packs/`
 beside its binary ([its plan](downloadable-packs-part2a-plan.md)); 2b moves the repo.

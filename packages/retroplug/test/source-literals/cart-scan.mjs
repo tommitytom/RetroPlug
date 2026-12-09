@@ -3,8 +3,7 @@
 // A file RIDES a cart when, with its comments stripped, it
 //   - imports a specifier beginning `@retroplug/bliptoaster`, `@retroplug/smsggdj` or `@retroplug/risa`;
 //   - imports a cart helper: a relative import that resolves to a path in some `carts.<id>.helpers` of
-//     packages/retroplug/scripts/cart-tests.json (a `pending.helpers` file is no cart helper, so importing one of those
-//     makes no file ride; the helper itself rides when its own text says so);
+//     packages/retroplug/scripts/cart-tests.json (the helper itself rides when its own text says so);
 //   - holds a string literal that names a cart's ROM or source: containing `bliptoaster` and ending `.nes`, containing
 //     `smsggdj_v0_45`, containing `/roms/risa`, equal to `risa.nes` or ending `/risa.nes` (the UI tier joins the ROM
 //     directory to the name), or the identifier `__RISA_SRC__`;
@@ -260,7 +259,6 @@ for (const file of files.sort()) {
 }
 const listed = [];
 for (const cart of Object.values(data.carts ?? {})) for (const list of Object.values(cart)) listed.push(...list);
-for (const list of Object.values(data.pending ?? {})) listed.push(...list);
 listed.push(...(data.mentions ?? []));
 const missing = [...new Set(listed)].filter((path) => !existsSync(join(root, path))).sort();
 console.log(JSON.stringify({ riding, data, missing }));

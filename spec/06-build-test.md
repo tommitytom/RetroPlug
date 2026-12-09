@@ -572,6 +572,18 @@ cart pack
 holds the ROM format and the commands that write the committed bytes. It is not a demo and not a template for an
 outside pack.
 
+The shell's tracker features have a fixture-free vehicle too: **`trackfix`**, a TS-only pack beside `consolefix-cart`
+(`packages/native/test/packs/console-fixture/tracker/`, platform `fixture`, built by `retroplug-trackfix-pack` and
+archived as `build/packs/trackfix-1.0.0.rppack`, which the CLI's pack mode and `PackInstall` install). Its ROMs are
+generated at build time (`make-rom.mjs --tracker`; nothing binary is committed) and set the console's **tracker flag**
+(ROM flags bit 1), which turns on a boot latch in RAM, a play toggle on button 0, a battery the core never writes and
+the 68-byte `RPFXST02` state (the README's "Tracker ROMs" holds the rules). On it trackfix puts a song catalog whose
+working song lives in work RAM (as smsggdj's does, so the song request, the owed Recent row, the close prompt's song
+item and the reset carry have a vehicle), a patch asset list with action-cycler rows and ROM patching, render hooks, a
+`trackfix-sync` metronome node the host transport drives, and the Songs and Patches menus with a debug overlay. A test
+reaches it through `test/_trackfix.ts` (pure tier), the runner's fixture route (`CONSOLE_FIXTURE_FILES` with
+`["consolefix", "trackfix"]`) or `PACK_TESTS` / `MUST_LOAD` (UI).
+
 It ships nowhere. Its targets are `EXCLUDE_FROM_ALL` (`packages/native/cmake/tests.cmake`), so a plain
 `cmake --build build` does not build it: `retroplug-consolefix-pack`, `retroplug-consolefix-cart-pack` and
 `retroplug-consolefix-test` (the core's own Catch2 cases) are built by name, and the runners that need it say so when
@@ -1148,6 +1160,14 @@ spawns on Windows. Without it the scripts die on `spawnSync cmake ENOENT`, which
 
 ### Skips are reported, and ratcheted
 
+A test that rides a BlipToaster, smsggdj or risa cart is not a shell test, and the rule for it is data:
+[scripts/cart-tests.json](../packages/retroplug/scripts/cart-tests.json) lists every such file per cart and tier
+(`carts.<id>.{ts,native,ui,cli,helpers}`), plus the few `mentions` allowed to spell a cart id as data, and
+`test/source-literals/cart-tests.test.ts` (scanning with `cart-scan.mjs`, whose header defines "rides") fails on a
+riding file in no list, a cart file missing from a cart its imports or literals name, a listed file that does not
+exist, a path in two lists, and a `pending` key (every shell test is off the carts). A shell test uses LSDj, mGB or
+`trackfix` instead; a cart's tests leave with the cart by deleting that cart's list and its files.
+
 A case that cannot run — a fixture that is not checked out, a counter only a profile host exposes —
 calls `skip(reason)` from [testing/harness.ts](../packages/testing/ts/harness.ts) (the CLI SDK exports it too) and is
 reported as TAP `ok N - name # SKIP reason`, counted separately from a pass. It **throws**, so it
@@ -1354,7 +1374,9 @@ through real offline jobs before any caller moved, and they are still the oracle
   every rate and through a dither, a negative gain, each of the eight filters, a 10 Hz high-pass at Q 20 and a 30 dB
   shelf, each of the five dithers, rotate on and off, a filter-gain-dither chain, the short source and a two-slot
   bank; the NES DMC bank (cases keyed `nes-dmc/*`, compiled from the shared modules alone by
-  [nesDmcKit.ts](../packages/retroplug/test/kit/nesDmcKit.ts)) has five DMC rate indices, normalise off, loop on,
+  [nesDmcKit.ts](../packages/retroplug/test/kit/nesDmcKit.ts), the composition risa's kit format makes, so the dsp DMC
+  pass keeps its byte baseline once risa has left; the records are the ones the `risa/*` keys held) has five DMC
+  rate indices, normalise off, loop on,
   a silent normalise at two rates, the short source and a two-slot bank. The two-slot banks add a second sample named
   SNR with its own effects (on the DMC bank, a rate index of its own too) and, on the LSDj one, a lowercase over-long
   bank name, so the assembler's offset accumulation past slot 0, a second sample name and `writeString`'s uppercase and
