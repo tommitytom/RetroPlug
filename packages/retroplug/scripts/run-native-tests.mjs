@@ -79,15 +79,22 @@ const BLIPTOASTER_PACK = join(PACKS_BUILD_ROOT, "bliptoaster", BLIPTOASTER_VERSI
 const CONSOLEFIX_PACK = join(PACKS_BUILD_ROOT, "consolefix", "1.0.0");
 const CONSOLEFIX_CART_PACK = join(PACKS_BUILD_ROOT, "consolefix-cart", "1.0.0");
 const CONSOLEFIX_ROMS = join(REPO, "packages/native/test/packs/console-fixture/roms");
+// trackfix, the fixture tracker cart on that console (console-fixture/tracker): a TS-only pack the files that ride a
+// tracker load beside consolefix.
+const TRACKFIX_PACK = join(PACKS_BUILD_ROOT, "trackfix", "1.0.0");
 // The files that run with the fixture console on the pack path (and in the bundle's __MODE_PACKS__). The packless files
 // load it themselves and take only the defines.
-const CONSOLE_FIXTURE_FILES = new Set([
-  "param-republish",
-  "app-construct-edit",
-  "stage-node-midi",
-  "app-empty-sav",
-  "insert-ring",
+// Each slug maps to the packs it loads, in id names (consolefix first, though the table orders by requires.platforms).
+const CONSOLE_FIXTURE_FILES = new Map([
+  ["param-republish", ["consolefix"]],
+  ["app-construct-edit", ["consolefix"]],
+  ["stage-node-midi", ["consolefix"]],
+  ["app-empty-sav", ["consolefix"]],
+  ["insert-ring", ["consolefix"]],
+  ["trackfix-boot", ["consolefix", "trackfix"]],
 ]);
+const FIXTURE_PACK_DIRS = { consolefix: CONSOLEFIX_PACK, trackfix: TRACKFIX_PACK };
+const fixtureDirs = (slug) => (CONSOLE_FIXTURE_FILES.get(slug) ?? []).map((id) => FIXTURE_PACK_DIRS[id]);
 const SEP = process.platform === "win32" ? ";" : ":";
 const PRODUCT_TREE = join(REPO, "build/products", MODE.product, "packages/retroplug");
 const PRELUDE = join(TEST_DIR, "_packsPrelude.ts");
@@ -193,12 +200,13 @@ if (!tests.length) {
 // The fixture console's packs are needed by the files that load them, and by a packless file; a run of other files
 // (tools/run-sanitizer.sh, tools/run-profile.sh) needs neither built.
 if (tests.some((t) => CONSOLE_FIXTURE_FILES.has(t.slug) || (PACKS && t.slug.startsWith(PACKLESS)))) {
-  for (const dir of [CONSOLEFIX_PACK, CONSOLEFIX_CART_PACK]) {
+  const needsTrackfix = tests.some((t) => CONSOLE_FIXTURE_FILES.get(t.slug)?.includes("trackfix"));
+  for (const dir of [CONSOLEFIX_PACK, CONSOLEFIX_CART_PACK, ...(needsTrackfix ? [TRACKFIX_PACK] : [])]) {
     if (!existsSync(join(dir, "pack.json"))) {
       console.error(
         `the fixture console pack is not built: ${dir}\n` +
           `build it:  cmake --build ${buildName} --target retroplug-consolefix-pack ` +
-          "retroplug-consolefix-cart-pack -j$(nproc)",
+          "retroplug-consolefix-cart-pack retroplug-trackfix-pack -j$(nproc)",
       );
       process.exit(1);
     }
@@ -215,6 +223,7 @@ async function runOne({ file, slug }) {
   const cfgDir = mkdtempSync(join(tmpdir(), "rp-")).replaceAll("\\", "/");
   const packless = PACKS && slug.startsWith(PACKLESS);
   const fixture = CONSOLE_FIXTURE_FILES.has(slug);
+  const fixtureIds = CONSOLE_FIXTURE_FILES.get(slug) ?? [];
 
   try {
     // esbuild refuses entryPoints beside stdin, so every bundle goes through the stdin form.
@@ -241,7 +250,7 @@ async function runOne({ file, slug }) {
       outfile: outFile,
       define: {
         "process.env.NODE_ENV": '"production"',
-        __MODE_PACKS__: JSON.stringify(fixture ? [...MODE.packs, "consolefix"] : MODE.packs),
+        __MODE_PACKS__: JSON.stringify([...MODE.packs, ...fixtureIds]),
         __CONFIG_DIR__: JSON.stringify(cfgDir),
         __RESOURCES_DIR__: JSON.stringify(RESOURCES_DIR),
         __REPO_RESOURCES_DIR__: JSON.stringify(REPO_RESOURCES_DIR),
@@ -251,6 +260,7 @@ async function runOne({ file, slug }) {
         __MESEN_PACK__: JSON.stringify(MESEN_PACK.replaceAll("\\", "/")),
         __BLIPTOASTER_PACK__: JSON.stringify(BLIPTOASTER_PACK.replaceAll("\\", "/")),
         __CONSOLEFIX_PACK__: JSON.stringify(CONSOLEFIX_PACK.replaceAll("\\", "/")),
+        __TRACKFIX_PACK__: JSON.stringify(TRACKFIX_PACK.replaceAll("\\", "/")),
         __CONSOLEFIX_CART_PACK__: JSON.stringify(CONSOLEFIX_CART_PACK.replaceAll("\\", "/")),
         __CONSOLEFIX_ROMS__: JSON.stringify(CONSOLEFIX_ROMS.replaceAll("\\", "/")),
         __PACKS_BUILD_DIR__: JSON.stringify(PACKS_BUILD_DIR.replaceAll("\\", "/")),
@@ -299,11 +309,11 @@ async function runOne({ file, slug }) {
   if (PACKS) {
     // BlipToaster first, as a packs folder lists them (by id): the table loads it after Mesen, whose consoles bring the
     // NES it requires (requires.platforms), so every pack-mode run holds that order.
-    env.RETROPLUG_PACK_PATH = [BLIPTOASTER_PACK, MESEN_PACK, ...(fixture ? [CONSOLEFIX_PACK] : [])].join(SEP);
+    env.RETROPLUG_PACK_PATH = [BLIPTOASTER_PACK, MESEN_PACK, ...fixtureDirs(slug)].join(SEP);
     if (packless) delete env.RETROPLUG_PACK_PATH;
     env.RETROPLUG_NO_BUNDLED_PACKS = "1";
   } else {
-    if (fixture) env.RETROPLUG_PACK_PATH = CONSOLEFIX_PACK;
+    if (fixture) env.RETROPLUG_PACK_PATH = fixtureDirs(slug).join(SEP);
     else delete env.RETROPLUG_PACK_PATH;
     if (WITHOUT_PACK) env.RETROPLUG_NO_BUNDLED_PACKS = "1";
     else delete env.RETROPLUG_NO_BUNDLED_PACKS;
