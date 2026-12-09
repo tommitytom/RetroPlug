@@ -51,7 +51,8 @@
         "packages/retroplug/test-native/sms-repaint.test.ts",
         "packages/retroplug/test-native/sms-sram.test.ts",
         "packages/retroplug/test-native/sms-working-song-dirty.test.ts",
-        "packages/retroplug/test-native/sms-working-song-save.test.ts"
+        "packages/retroplug/test-native/sms-working-song-save.test.ts",
+        "packages/retroplug/test-native/smsggdj-render-baseline.test.ts"
       ],
       "ui": [
         "packages/retroplug/test-ui/recent-smsggdj.test.ts",
@@ -64,6 +65,7 @@
         "packages/retroplug/test-native/author-sms-rplg.ts",
         "packages/retroplug/test-native/parity/cartScenes.ts",
         "packages/retroplug/test-native/smsSyncSong.ts",
+        "packages/retroplug/test-native/smsggdj-render-cases.ts",
         "packages/retroplug/test/systems/cartFixtures.ts"
       ]
     },

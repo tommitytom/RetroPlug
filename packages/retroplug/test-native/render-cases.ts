@@ -9,7 +9,8 @@
 // Boy, whose boot jingle sounds with no MIDI. The jingle is the SGB BIOS's own (SameBoy's sgb.c), mixed after the APU,
 // so it reaches the mix and no stem: a Game Boy split render and every NES render still need a fixture, or a render
 // that plays MIDI (design section 8). The fixture tree adds LSDj (tripledipper's working song, fixed; telemelt's songs
-// to their HFF stop, picked by name and by index); risa's cases are risa-render-cases.ts's, a cart file. The GBA
+// to their HFF stop, picked by name and by index); risa's cases are risa-render-cases.ts's and smsggdj's are
+// smsggdj-render-cases.ts's, cart files. The GBA
 // fixture (nanoloop) renders silence without a BIOS, so no GBA case is here.
 import { createRealBackend } from "../src/realBackend";
 import type { EngineRunResult } from "../src/offline";

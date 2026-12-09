@@ -1,0 +1,29 @@
+{
+  "target": "linux-x64-gnu13",
+  "cases": {
+    "smsggdj/gg/index-1/mix": {
+      "ms": 3000,
+      "files": [
+        { "file": "", "hash": "0404a43ce8216dfe", "size": 529244 }
+      ]
+    },
+    "smsggdj/sms/index-0/mix": {
+      "ms": 4000,
+      "files": [
+        { "file": "", "hash": "c309fbacf1c2803a", "size": 705644 }
+      ]
+    },
+    "smsggdj/sms/name-chord/mix-48000": {
+      "ms": 3000,
+      "files": [
+        { "file": "", "hash": "e418e50d3668e64a", "size": 576044 }
+      ]
+    },
+    "smsggdj/sms/sync-in24/transport-120bpm": {
+      "ms": 4000,
+      "files": [
+        { "file": "", "hash": "751568bed2d8e02e", "size": 705644 }
+      ]
+    }
+  }
+}

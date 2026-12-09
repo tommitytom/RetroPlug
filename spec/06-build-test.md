@@ -1427,7 +1427,12 @@ section 10) and these files hold what it writes.
   and, through a carried region role, NTSC; blumarbl fixed 3 s as channels and pins) are a cart file's
   ([risa-render-cases.ts](../packages/retroplug/test-native/risa-render-cases.ts),
   [risa-render-baseline.test.ts](../packages/retroplug/test-native/risa-render-baseline.test.ts)), held to
-  `golden/risa-render-baseline.json` under the same rules and leaving with risa. The hash is the kit baseline's
+  `golden/risa-render-baseline.json` under the same rules and leaving with risa. smsggdj's 4 rows (songs authored into
+  its battery, loaded by index and by name on an SMS and a Game Gear, one host-synced) and its 2 chunk cases are a cart
+  file's too ([smsggdj-render-cases.ts](../packages/retroplug/test-native/smsggdj-render-cases.ts),
+  [smsggdj-render-baseline.test.ts](../packages/retroplug/test-native/smsggdj-render-baseline.test.ts)), held to
+  `golden/smsggdj-render-baseline.json`, whose records are the ones `render-baseline.json` held for them; they need
+  only the repo's ROMs, so they run on CI. The hash is the kit baseline's
   FNV-1a-64 over the
   whole WAV, header included. Every case must sound (and every file, but the ones a case lists as silent).
 - **Targets.** Length and size are compared everywhere; the hash only on `linux-x64-gnu13`, elsewhere a case renders

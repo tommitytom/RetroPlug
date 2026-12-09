@@ -18,7 +18,7 @@
 //
 // The cores power on in a fixed state (the runner sets RETROPLUG_DETERMINISTIC for this file). The trackfix renders
 // need no fixture; the LSDj ones read the fixture tree (RETROPLUG_RESOURCES_DIR) and SKIP without it. risa's case is
-// risa-render-baseline.test.ts's, a cart file.
+// risa-render-baseline.test.ts's and smsggdj's two are smsggdj-render-baseline.test.ts's, cart files.
 import { test, expect, skip } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
