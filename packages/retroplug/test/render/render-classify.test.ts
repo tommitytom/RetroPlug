@@ -25,6 +25,8 @@ import { gbRom, lsdjRom } from "../systems/fixtures";
 import { packSongs, trackfixIntegration, trackfixRom, trackfixSongCatalog } from "../_trackfix";
 import { savBytes as lsdjSav } from "@retroplug/lsdj/testFixtures";
 import { definePackage } from "@retroplug/core/definePackage";
+import { trackerIntegrations } from "../../src/trackerRegistry";
+import { consoleOfPlatform, registeredPlatforms } from "../../src/consoles";
 import { APP_BUILDERS } from "../../src/packs/loadPacks";
 import { commitContributions } from "../../src/contributions/registry";
 
@@ -122,6 +124,42 @@ const opts = (over: Partial<RenderOpts> & { rom: string }): RenderOpts => ({
   ...over,
 });
 
+/** What `fn` throws, as its message (the refusals are held to their whole sentence). */
+function messageOf(fn: () => unknown): string {
+  try {
+    fn();
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+  throw new Error("expected a throw");
+}
+
+// The sentences name what the registries hold, so they are rebuilt here from the registries, as
+// hosts/battery-listing.test.ts builds its refusal: a cart added to or removed from the products changes the sentence
+// without changing this test. Each list is held to name what this file registers and the shell's own LSDj.
+
+/** The trackers whose render can play a saved song, by label, in product order. */
+function songCarts(): string {
+  const labels = trackerIntegrations()
+    .filter((t) => t.render?.seedSong !== undefined || t.render?.loadSong !== undefined)
+    .map((t) => t.label);
+  for (const label of ["LSDj", "Trackfix", "Seedfix", "Seedfix Plain"]) {
+    expect(labels.includes(label), label).toBe(true);
+  }
+  return labels.join(", ");
+}
+
+/** The consoles whose descriptor declares `split`, by label, in product order. */
+function splitConsoles(split: "pins" | "channels"): string {
+  const labels = registeredPlatforms()
+    .filter((p) => consoleOfPlatform(p.id)?.splits?.[split] !== undefined)
+    .map((p) => p.label);
+  const want = split === "pins" ? ["NES", "Fixture Console"] : ["Game Boy", "NES", "Fixture Console"];
+  for (const label of want) expect(labels.includes(label), `${split}: ${label}`).toBe(true);
+  expect(labels.includes("Game Boy Advance"), `${split}: no GBA`).toBe(false);
+  return labels.join(" or ");
+}
+
 test("E1: a Game Boy ROM under a .bin extension renders its channels, because the content decides", () => {
   const backend = new MockBackend("/config");
   backend.seed("/roms/cart.bin", gbRom());
@@ -201,18 +239,11 @@ test("a song the cart lists no slot for refuses the render before the boot, nami
   const ctx = ctxOf(backend, silentAudio());
   ctx.project.systems.adopt = () => { boots++; return 1; };
   ctx.project.systems.addSystem = () => { boots++; return 1; };
-  expect(() =>
-    runRenderJob(ctx, opts({ rom: "/roms/cart.rpfix", songIndex: 1, durationMs: 50 }), {
-      log: () => {},
-      warn: () => {},
-    }),
-  ).toThrow("render: slot 1 is empty; songs: ");
-  expect(() =>
-    runRenderJob(ctx, opts({ rom: "/roms/cart.rpfix", song: "NOPE", durationMs: 50 }), {
-      log: () => {},
-      warn: () => {},
-    }),
-  ).toThrow('render: no song named "NOPE"; songs: ');
+  const quiet = { log: () => {}, warn: () => {} };
+  expect(messageOf(() => runRenderJob(ctx, opts({ rom: "/roms/cart.rpfix", songIndex: 1, durationMs: 50 }), quiet)))
+    .toBe("render: slot 1 is empty; songs: 0: PING");
+  expect(messageOf(() => runRenderJob(ctx, opts({ rom: "/roms/cart.rpfix", song: "NOPE", durationMs: 50 }), quiet)))
+    .toBe('render: no song named "NOPE"; songs: 0: PING');
   expect(boots).toBe(0); // refused before anything booted
 });
 
@@ -266,10 +297,10 @@ test("E4: --song on a ROM whose cart has no song hooks is refused, naming what t
   const ctx = ctxOf(backend, silentAudio());
   ctx.project.systems.adopt = () => { boots++; return 1; };
   ctx.project.systems.addSystem = () => { boots++; return 1; };
-  expect(() =>
-    runRenderJob(ctx, opts({ rom: "/roms/song.gb", songIndex: 0, durationMs: 50 }), { log: () => {}, warn: () => {} }),
-  ).toThrow(
-    /render: --song\/--song-index is a feature of .*LSDj.*\(this ROM runs no tracker: its console is Game Boy\)/,
+  const quiet = { log: () => {}, warn: () => {} };
+  expect(messageOf(() => runRenderJob(ctx, opts({ rom: "/roms/song.gb", songIndex: 0, durationMs: 50 }), quiet))).toBe(
+    `render: --song/--song-index is a feature of ${songCarts()} ` +
+      "(this ROM runs no tracker: its console is Game Boy)",
   );
   expect(boots).toBe(0); // refused before anything booted
 });
@@ -279,8 +310,8 @@ test("E4: --list-songs on the same ROM is refused the same way", () => {
   const backend = new MockBackend("/config");
   backend.seed("/roms/song.gb", gbRom());
   backend.seed("/roms/song.sav", lsdjSav("lsdj499"));
-  expect(() => renderSongs(ctxOf(backend, silentAudio()), opts({ rom: "/roms/song.gb" }))).toThrow(
-    /render: --list-songs is a feature of .*LSDj.*\(this ROM runs no tracker: its console is Game Boy\)/,
+  expect(messageOf(() => renderSongs(ctxOf(backend, silentAudio()), opts({ rom: "/roms/song.gb" })))).toBe(
+    `render: --list-songs is a feature of ${songCarts()} (this ROM runs no tracker: its console is Game Boy)`,
   );
 });
 
@@ -292,15 +323,17 @@ test("E8: a ROM that cannot be read refuses the song flags, saying the file coul
   const backend = new MockBackend("/config");
   backend.seed("/roms/missing.sav", lsdjSav("lsdj499"));
   const ctx = ctxOf(backend, silentAudio());
-  expect(() => renderSongs(ctx, opts({ rom: "/roms/missing.gb" }))).toThrow(
-    /render: --list-songs is a feature of .*LSDj.*\(this ROM could not be read\)/,
+  expect(messageOf(() => renderSongs(ctx, opts({ rom: "/roms/missing.gb" })))).toBe(
+    `render: --list-songs is a feature of ${songCarts()} (this ROM could not be read)`,
   );
-  expect(() =>
-    runRenderJob(ctx, opts({ rom: "/roms/missing.gb", songIndex: 0, durationMs: 50 }), {
-      log: () => {},
-      warn: () => {},
-    }),
-  ).toThrow(/render: --song\/--song-index is a feature of .*LSDj.*\(this ROM could not be read\)/);
+  expect(
+    messageOf(() =>
+      runRenderJob(ctx, opts({ rom: "/roms/missing.gb", songIndex: 0, durationMs: 50 }), {
+        log: () => {},
+        warn: () => {},
+      }),
+    ),
+  ).toBe(`render: --song/--song-index is a feature of ${songCarts()} (this ROM could not be read)`);
 });
 
 test("LSDj's song flags read the battery through the codec, so a malformed image is refused in its words", () => {
@@ -320,19 +353,21 @@ test("the --split refusals are rebuilt from the descriptors, so today's consoles
   // The sentence names the consoles that DECLARE the split (a NES for pins; a Game Boy and a NES for channels; the
   // fixture console, which this file registers through trackfix, declares them too), so it is the platform switch's
   // text with nothing shell-side spelling a console.
-  expect(() => validateRenderOpts(opts({ rom: "/roms/cart.gb", split: "pins" }), "gb")).toThrow(
-    /render: --split pins is NES.*-only \(got gb\)/,
+  const pins = splitConsoles("pins");
+  const channels = splitConsoles("channels");
+  expect(messageOf(() => validateRenderOpts(opts({ rom: "/roms/cart.gb", split: "pins" }), "gb"))).toBe(
+    `render: --split pins is ${pins}-only (got gb)`,
   );
-  expect(() => validateRenderOpts(opts({ rom: "/roms/cart.gba", split: "channels" }), "gba")).toThrow(
-    /render: --split channels needs a Game Boy.*NES.* ROM \(got gba\)/,
+  expect(messageOf(() => validateRenderOpts(opts({ rom: "/roms/cart.gba", split: "channels" }), "gba"))).toBe(
+    `render: --split channels needs a ${channels} ROM (got gba)`,
   );
-  expect(() => validateRenderOpts(opts({ rom: "/roms/cart.sms", split: "pins" }), "sms")).toThrow(
-    /render: --split pins is NES.*-only \(got sms\)/,
+  expect(messageOf(() => validateRenderOpts(opts({ rom: "/roms/cart.sms", split: "pins" }), "sms"))).toBe(
+    `render: --split pins is ${pins}-only (got sms)`,
   );
   // A file nothing classifies prints the word the render's own union gave it, as it always has: this refusal did not
   // change when classification moved to the registry.
-  expect(() => validateRenderOpts(opts({ rom: "/roms/cart.bin", split: "pins" }), "unknown")).toThrow(
-    /render: --split pins is NES.*-only \(got other\)/,
+  expect(messageOf(() => validateRenderOpts(opts({ rom: "/roms/cart.bin", split: "pins" }), "unknown"))).toBe(
+    `render: --split pins is ${pins}-only (got other)`,
   );
 });
 
