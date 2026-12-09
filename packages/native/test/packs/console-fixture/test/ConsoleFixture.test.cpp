@@ -662,6 +662,192 @@ TEST_CASE("button 0 does nothing before a note has sounded", "[consolefix]") {
     CHECK(ram[kRamButtons] == 1);
 }
 
+namespace {
+
+// A tracker ROM: the battery ROM with flags bit 1 set too (0x03), as the fixture tracker cart's ROMs are written.
+std::vector<std::uint8_t> trackerRom() {
+    auto rom = romFile("tone-battery.rpfix");
+    rom[6] |= 2;
+    return rom;
+}
+
+void writeRam(SystemBase& core, std::size_t at, std::initializer_list<std::uint8_t> bytes) {
+    auto ram = core.getMemory(rp::MemoryType::Ram, rp::AccessType::ReadWrite);
+    std::size_t i = at;
+    for (const std::uint8_t byte : bytes) ram.write(i++, byte);
+}
+
+// Renders blocks of `frames` until `total` frames have run.
+void renderFrames(SystemBase& core, std::uint32_t total, std::uint32_t frames) {
+    for (std::uint32_t done = 0; done < total; done += frames) render(core, 2, frames);
+}
+
+// A plain (64-byte, RPFXST01) state as a non-tracker ROM writes it, built by hand: the phase, note, gate, transpose
+// and level at 8 to 15, the 32-byte battery, the 16-byte RAM.
+std::vector<std::uint8_t> plainState(const std::array<std::uint8_t, kRamSize>& ram) {
+    std::vector<std::uint8_t> state(kStateSize, 0);
+    std::memcpy(state.data(), "RPFXST01", 8);
+    state[15] = 100;
+    std::copy(ram.begin(), ram.end(), state.begin() + 16 + static_cast<std::ptrdiff_t>(kSramSize));
+    return state;
+}
+
+}  // namespace
+
+TEST_CASE("a tracker ROM's boot latch rises at the end of the block that reaches frame 9600", "[consolefix][tracker]") {
+    struct Plan {
+        std::uint32_t block;
+        std::uint32_t lastZero;  // the count of blocks after which RAM 9 still reads 0
+    };
+    for (const Plan plan : {Plan{64, 149}, Plan{1000, 9}, Plan{12000, 0}}) {
+        auto b = build(trackerRom());
+        REQUIRE(b.core);
+        CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[9] == 0);
+        for (std::uint32_t i = 0; i < plan.lastZero; ++i) render(*b.core, 2, plan.block);
+        CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[9] == 0);
+        render(*b.core, 2, plan.block);
+        CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[9] == 1);
+    }
+}
+
+TEST_CASE("a tracker ROM's boot erases the working song, even one written inside the window", "[consolefix][tracker]") {
+    auto b = build(trackerRom());
+    REQUIRE(b.core);
+    writeRam(*b.core, 10, {1, 'A', 'B', 'C', 'D', 64});
+    renderFrames(*b.core, 4000, 1000);
+    CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[15] == 64);  // untouched until the latch
+    renderFrames(*b.core, 6000, 1000);
+    const auto ram = bytesOf(*b.core, rp::MemoryType::Ram);
+    CHECK(ram[9] == 1);
+    for (std::size_t i = 10; i < 16; ++i) CHECK(ram[i] == 0);
+}
+
+TEST_CASE("a tracker ROM's button 0 toggles its working song's note", "[consolefix][tracker]") {
+    auto b = build(trackerRom());
+    REQUIRE(b.core);
+    renderFrames(*b.core, 10000, 1000);
+    writeRam(*b.core, 15, {64});
+
+    b.core->pressButton(0, true);
+    const auto first = render(*b.core, 2, 1000);
+    auto ram = bytesOf(*b.core, rp::MemoryType::Ram);
+    CHECK(ram[kRamNote] == 64);
+    CHECK(ram[kRamGate] == 1);
+    CHECK_FALSE(silent(first[0]));
+
+    b.core->pressButton(0, false);  // a release does nothing
+    CHECK_FALSE(silent(render(*b.core, 2, 1000)[0]));
+    CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[kRamGate] == 1);
+
+    b.core->pressButton(0, true);  // the second press stops it
+    CHECK(silent(render(*b.core, 2, 1000)[0]));
+    CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[kRamGate] == 0);
+    b.core->pressButton(0, false);
+    CHECK(silent(render(*b.core, 2, 1000)[0]));
+}
+
+TEST_CASE("a tracker ROM with no song sounds nothing on button 0", "[consolefix][tracker]") {
+    auto b = build(trackerRom());
+    REQUIRE(b.core);
+    renderFrames(*b.core, 10000, 1000);
+    b.core->pressButton(0, true);
+    CHECK(silent(render(*b.core, 2, 1000)[0]));
+    CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[kRamGate] == 0);
+}
+
+TEST_CASE("a tracker ROM's battery is never written by the core", "[consolefix][tracker]") {
+    std::vector<std::uint8_t> seeded(kSramSize);
+    for (std::size_t i = 0; i < seeded.size(); ++i) seeded[i] = static_cast<std::uint8_t>(0xa0 + i);
+    auto b = build(trackerRom(), Layout::Mix, 0, seeded);
+    REQUIRE(b.core);
+    REQUIRE(b.core->sram() != nullptr);
+    renderFrames(*b.core, 10000, 1000);
+    writeRam(*b.core, 15, {64});
+    b.core->pressButton(0, true);
+    render(*b.core, 2, 1000);
+    b.core->pressButton(0, false);
+    noteOn(*b.core, 67);
+    send(*b.core, 0x80, 67, 0);
+    noteOn(*b.core, 70);
+    render(*b.core, 2, 1000);
+    CHECK(bytesOf(*b.core, rp::MemoryType::Sram) == seeded);
+    CHECK(b.core->saveSramBytes() == seeded);
+}
+
+TEST_CASE("a tracker ROM's savestate is RPFXST02 with the frame count, and a plain one loads booted",
+          "[consolefix][tracker]") {
+    auto a = build(trackerRom());
+    REQUIRE(a.core);
+    renderFrames(*a.core, 10000, 1000);
+    writeRam(*a.core, 10, {1, 'S', 'O', 'N', 'G', 64});
+    const auto state = a.core->saveStateBytes();
+    REQUIRE(state.size() == kTrackerStateSize);
+    CHECK(std::memcmp(state.data(), "RPFXST02", 8) == 0);
+    CHECK(state[kStateSize] == (10000 & 0xff));  // 10000 = 0x2710, little endian
+    CHECK(state[kStateSize + 1] == 0x27);
+
+    auto fresh = build(trackerRom(), Layout::Mix, 0, {}, state);
+    REQUIRE(fresh.core);
+    const auto ram = bytesOf(*fresh.core, rp::MemoryType::Ram);
+    CHECK(ram == bytesOf(*a.core, rp::MemoryType::Ram));
+    CHECK(ram[9] == 1);
+    render(*fresh.core, 2, 1000);
+    CHECK(bytesOf(*fresh.core, rp::MemoryType::Ram)[15] == 64);  // no second flip
+
+    // A plain record from a booted ROM: booted, and no flip either.
+    std::array<std::uint8_t, kRamSize> ramImage{};
+    ramImage[9] = 1;
+    ramImage[15] = 60;
+    auto plain = build(trackerRom(), Layout::Mix, 0, {}, plainState(ramImage));
+    REQUIRE(plain.core);
+    render(*plain.core, 2, 1000);
+    CHECK(bytesOf(*plain.core, rp::MemoryType::Ram)[9] == 1);
+    CHECK(bytesOf(*plain.core, rp::MemoryType::Ram)[15] == 60);
+
+    // A plain record from before the latch: not booted, and the latch rises on its own.
+    ramImage[9] = 0;
+    auto early = build(trackerRom(), Layout::Mix, 0, {}, plainState(ramImage));
+    REQUIRE(early.core);
+    CHECK(bytesOf(*early.core, rp::MemoryType::Ram)[9] == 0);
+    renderFrames(*early.core, 10000, 1000);
+    CHECK(bytesOf(*early.core, rp::MemoryType::Ram)[9] == 1);
+    CHECK(bytesOf(*early.core, rp::MemoryType::Ram)[15] == 0);
+
+    // A tracker record on a plain ROM is refused: the plain ROM reads RPFXST01 and 64 bytes alone.
+    auto refused = build(romFile("tone-battery.rpfix"), Layout::Mix, 0, {}, state);
+    REQUIRE(refused.core);
+    CHECK(bytesOf(*refused.core, rp::MemoryType::Ram)[15] == 0);
+}
+
+TEST_CASE("a ROM without the tracker flag keeps its state, battery count and retrigger as they were",
+          "[consolefix][tracker]") {
+    auto b = build(romFile("tone-battery.rpfix"));
+    REQUIRE(b.core);
+    renderFrames(*b.core, 12000, 1000);
+    CHECK(bytesOf(*b.core, rp::MemoryType::Ram)[9] == 0);  // no latch, ever
+    const auto state = b.core->saveStateBytes();
+    CHECK(state.size() == kStateSize);
+    CHECK(std::memcmp(state.data(), "RPFXST01", 8) == 0);
+
+    writeRam(*b.core, 15, {60});
+    b.core->pressButton(0, true);
+    CHECK(silent(render(*b.core, 2, 1000)[0]));  // no note has sounded: nothing to retrigger
+    b.core->pressButton(0, false);
+    render(*b.core, 2, 1000);
+
+    noteOn(*b.core, 69);
+    CHECK(bytesOf(*b.core, rp::MemoryType::Sram)[0] == 0);  // the count lands when the block consumes the note
+    render(*b.core, 2, 1000);
+    CHECK(bytesOf(*b.core, rp::MemoryType::Sram)[0] == 1);
+    send(*b.core, 0x80, 69, 0);
+    CHECK(silent(render(*b.core, 2, 1000)[0]));
+    b.core->pressButton(0, true);
+    CHECK_FALSE(silent(render(*b.core, 2, 1000)[0]));  // retriggers while held
+    b.core->pressButton(0, false);
+    CHECK(silent(render(*b.core, 2, 1000)[0]));  // the release closes it
+    CHECK(bytesOf(*b.core, rp::MemoryType::Sram)[0] == 1);  // the retrigger is no note-on
+}
+
 TEST_CASE("the state ceiling is 512 KiB over a 64-byte live state, and publishing it allocates nothing",
           "[consolefix]") {
     auto b = build(romFile("tone.rpfix"));

@@ -36,6 +36,11 @@ inline constexpr std::size_t kRomSize = 16;
 inline constexpr std::size_t kSramSize = 32;
 inline constexpr std::size_t kRamSize = 16;
 inline constexpr std::size_t kStateSize = 64;
+// A tracker ROM's state (flags bit 1) is the 64 bytes and the frame count, little endian, so the boot latch survives a
+// savestate; every other ROM keeps the 64-byte record.
+inline constexpr std::size_t kTrackerStateSize = 68;
+// The frame count at whose block's end a tracker ROM's boot latch (RAM byte 9) rises.
+inline constexpr std::uint64_t kTrackerBootFrames = 9600;
 // The snapshot ceiling stateSnapshotSize() answers: above a Game Boy's state, over the 64-byte live record.
 inline constexpr std::size_t kStateCeiling = 512 * 1024;
 inline constexpr std::uint32_t kScreenWidth = 160;
@@ -52,6 +57,9 @@ enum RamByte : std::size_t {
     kRamMessages = 6,   // the count of runs received, mod 256
     kRamButtons = 7,    // the held-button mask: bit n for button n < 8
     kRamGainDb = 8,     // the applied gain in dB, rounded and clamped to int8
+    kRamBooted = 9,     // a tracker ROM's boot latch: 0, then 1 once the frame count reaches kTrackerBootFrames
+    kRamEdited = 10,    // a tracker ROM's working song starts here: bytes 10 to 15 are the cart's alone
+    kRamSongNote = 15,  // a tracker ROM's working song's note: 0 is no song, else button 0 plays it
 };
 
 // The tap modes, numbered as the NES's export modes are.
@@ -172,6 +180,8 @@ public:
     std::uint32_t exportMode() const { return exportMode_; }
     std::size_t blockLanes() const { return blockLanes_; }
     bool hasBattery() const { return battery_; }
+    // True for a ROM with flags bit 1: a tracker, whose battery the core never writes.
+    bool isTracker() const { return tracker_; }
     // The ROM's name as the build request gave it, kept in the core's own heap block when it is long.
     const std::string& romName() const { return romName_; }
 
@@ -194,6 +204,8 @@ private:
     bool captureStateSnapshot(std::vector<std::uint8_t>& dst) override;
     bool loadStateBytes(const std::vector<std::uint8_t>& bytes) override;
     void encodeState(std::uint8_t* out) const;
+    // The state's length for this ROM: kStateSize, or kTrackerStateSize for a tracker.
+    std::size_t stateSize() const { return tracker_ ? kTrackerStateSize : kStateSize; }
 
     // One input run, queued whole for the block; a run that does not fit is dropped whole and counted.
     void queueRun(std::uint32_t frame, const std::uint8_t* data, std::size_t size);
@@ -215,6 +227,9 @@ private:
     std::uint32_t exportMode_;
     std::size_t blockLanes_ = 2;
     bool battery_ = false;
+    bool tracker_ = false;       // flags bit 1: the boot latch, the blank working song and button 0 as a play toggle
+    bool booted_ = false;        // a tracker ROM's latch has risen (RAM byte 9 is 1)
+    std::uint64_t framesRun_ = 0;  // the frames every block has advanced, which the latch counts against
     std::uint32_t phase_ = 0;
     std::uint32_t increment_ = 0;
     std::uint8_t note_ = 0;

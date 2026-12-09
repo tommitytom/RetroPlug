@@ -24,6 +24,8 @@ namespace {
 
 constexpr std::array<std::uint8_t, 5> kMagic = {'R', 'P', 'F', 'X', 0x1a};
 constexpr std::array<std::uint8_t, 8> kStateMagic = {'R', 'P', 'F', 'X', 'S', 'T', '0', '1'};
+// A tracker ROM writes this one: the same 64 bytes, then the frame count.
+constexpr std::array<std::uint8_t, 8> kTrackerStateMagic = {'R', 'P', 'F', 'X', 'S', 'T', '0', '2'};
 constexpr std::uint32_t kHalfCycle = 0x80000000u;
 
 std::uint8_t clampedLevel(int percent) { return static_cast<std::uint8_t>(std::clamp(percent, 0, 200)); }
@@ -34,6 +36,7 @@ ToneSystem::ToneSystem(SystemId id, ToneConfig config, std::vector<std::uint8_t>
     : SystemBase(id),
       exportMode_(config.layout <= static_cast<std::uint32_t>(Layout::Voices) ? config.layout : 0),
       battery_(rom.size() > 6 && (rom[6] & 1) != 0),
+      tracker_(rom.size() > 6 && (rom[6] & 2) != 0),
       transpose_(static_cast<std::int8_t>(std::clamp(config.transpose, -24, 24))),
       romName_(std::move(romName)),
       rom_(std::move(rom)) {
@@ -123,6 +126,16 @@ void ToneSystem::finishBlock(const AudioBlockInfo& info, float* const* outs, std
             phase_ += increment_;
         }
     }
+    if (tracker_) {
+        // The boot latch is a block-end check: the frame count has to reach the constant, and the engine runs whole
+        // blocks, so a render sees the same flip at every pull size. The cart's boot erases the working song.
+        framesRun_ += info.frames;
+        if (!booted_ && framesRun_ >= kTrackerBootFrames) {
+            std::fill(ram_.begin() + kRamEdited, ram_.end(), std::uint8_t{0});
+            ram_[kRamBooted] = 1;
+            booted_ = true;
+        }
+    }
     writeFrame();
     frames_.publish();
     publishStateSnapshot(info.frames, sampleRate_);
@@ -165,7 +178,9 @@ void ToneSystem::pressButton(std::uint8_t button, bool down) {
 }
 
 // Button 0 is the audible one: down re-opens the gate on the last note from phase 0 (once a note has sounded), up
-// closes it. The others are counted and sound nothing. The mask in RAM byte 7 holds every button below 8.
+// closes it. The others are counted and sound nothing. The mask in RAM byte 7 holds every button below 8. On a tracker
+// ROM button 0 is a play toggle instead, as a tracker's Start is: a press with the gate open closes it, a press with
+// it closed starts the working song's note (RAM byte 15) when there is one, and a release does nothing.
 void ToneSystem::applyPresses() {
     for (const Press& press : presses_) {
         if (press.button < 8) {
@@ -173,6 +188,20 @@ void ToneSystem::applyPresses() {
             buttons_ = static_cast<std::uint8_t>(press.down ? (buttons_ | bit) : (buttons_ & ~bit));
         }
         if (press.button != 0) continue;
+        if (tracker_) {
+            if (!press.down) continue;
+            if (gate_) {
+                gate_ = false;
+            } else if ((ram_[kRamSongNote] & 0x7f) != 0) {
+                note_ = ram_[kRamSongNote] & 0x7f;
+                played_ = true;
+                gate_ = true;
+                phase_ = 0;
+                retune();
+                mirror();
+            }
+            continue;
+        }
         if (!press.down) {
             gate_ = false;
         } else if (played_) {
@@ -245,7 +274,8 @@ void ToneSystem::noteOn(std::uint8_t note) {
     note_ = note;
     played_ = true;
     gate_ = true;
-    if (battery_) {
+    // A tracker ROM's battery is the cart's alone, as a real tracker's Play writes no save.
+    if (battery_ && !tracker_) {
         const std::uint32_t count = static_cast<std::uint32_t>(sram_[0]) | (static_cast<std::uint32_t>(sram_[1]) << 8);
         const std::uint32_t next = (count + 1) & 0xffffu;
         sram_[0] = static_cast<std::uint8_t>(next & 0xffu);
@@ -329,7 +359,8 @@ rp::MemoryAccessor ToneSystem::getMemory(rp::MemoryType type, rp::AccessType acc
 // The savestate: the magic, the phase (little endian), the note, the gate, the transpose and the level, then the
 // battery and the work RAM, in a fixed size.
 void ToneSystem::encodeState(std::uint8_t* state) const {
-    std::copy(kStateMagic.begin(), kStateMagic.end(), state);
+    const auto& magic = tracker_ ? kTrackerStateMagic : kStateMagic;
+    std::copy(magic.begin(), magic.end(), state);
     for (std::size_t i = 0; i < 4; ++i) state[8 + i] = static_cast<std::uint8_t>((phase_ >> (8 * i)) & 0xffu);
     state[12] = note_;
     state[13] = gate_ ? 1 : 0;
@@ -337,23 +368,35 @@ void ToneSystem::encodeState(std::uint8_t* state) const {
     state[15] = level_;
     std::copy(sram_.begin(), sram_.end(), state + 16);
     std::copy(ram_.begin(), ram_.end(), state + 16 + kSramSize);
+    if (tracker_) {
+        // The frame count, saturating at 32 bits.
+        const auto count = static_cast<std::uint32_t>(std::min<std::uint64_t>(framesRun_, 0xffffffffu));
+        for (std::size_t i = 0; i < 4; ++i) {
+            state[kStateSize + i] = static_cast<std::uint8_t>((count >> (8 * i)) & 0xffu);
+        }
+    }
 }
 
 void ToneSystem::saveStateInto(rp::ByteSink out) const {
-    std::array<std::uint8_t, kStateSize> state{};
+    std::array<std::uint8_t, kTrackerStateSize> state{};
     encodeState(state.data());
-    out(state.data(), state.size());
+    out(state.data(), stateSize());
 }
 
 // Called on the audio thread: the scratch is resized to a fixed size, so it allocates once and never again.
 bool ToneSystem::captureStateSnapshot(std::vector<std::uint8_t>& dst) {
-    dst.resize(kStateSize);
+    dst.resize(stateSize());
     encodeState(dst.data());
     return true;
 }
 
 bool ToneSystem::loadStateBytes(const std::vector<std::uint8_t>& bytes) {
-    if (bytes.size() != kStateSize || !std::equal(kStateMagic.begin(), kStateMagic.end(), bytes.begin())) return false;
+    // A tracker ROM reads its own record (68 bytes, the count at 64) or a plain one (64 bytes, whose count is the
+    // boot window's end when its RAM says the latch had risen); any other ROM reads the plain record alone.
+    const bool plain = bytes.size() == kStateSize && std::equal(kStateMagic.begin(), kStateMagic.end(), bytes.begin());
+    const bool counted = tracker_ && bytes.size() == kTrackerStateSize &&
+                         std::equal(kTrackerStateMagic.begin(), kTrackerStateMagic.end(), bytes.begin());
+    if (!plain && !counted) return false;
     phase_ = 0;
     for (std::size_t i = 0; i < 4; ++i) phase_ |= static_cast<std::uint32_t>(bytes[8 + i]) << (8 * i);
     note_ = bytes[12] & 0x7f;
@@ -364,6 +407,17 @@ bool ToneSystem::loadStateBytes(const std::vector<std::uint8_t>& bytes) {
     if (battery_) std::copy_n(bytes.begin() + 16, kSramSize, sram_.begin());
     std::copy_n(bytes.begin() + 16 + static_cast<std::ptrdiff_t>(kSramSize), kRamSize, ram_.begin());
     buttons_ = ram_[kRamButtons];
+    if (tracker_) {
+        booted_ = ram_[kRamBooted] != 0;
+        if (counted) {
+            framesRun_ = 0;
+            for (std::size_t i = 0; i < 4; ++i) {
+                framesRun_ |= static_cast<std::uint64_t>(bytes[kStateSize + i]) << (8 * i);
+            }
+        } else {
+            framesRun_ = booted_ ? kTrackerBootFrames : 0;
+        }
+    }
     retune();
     mirror();
     return true;

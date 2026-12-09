@@ -49,6 +49,7 @@ A mode wider than the host's lanes writes the mix. `setExportMode` is a store: n
 | 6 | the count of runs received, mod 256 |
 | 7 | the held-button mask (bit n for button n < 8) |
 | 8 | the applied gain in dB, rounded and clamped to int8 |
+| 9 to 15 | a tracker ROM's: the boot latch (9) and the cart's working song (10 to 15); unused for any other ROM |
 
 MIDI (`onMidi`) and raw bytes (`pushCoreBytes`) share one allocation-free queue, sized to the midi and bytes inputs'
 capacities and consumed when the block runs: the runs are sorted by frame (stably) and parsed message by message, so a
@@ -59,9 +60,10 @@ counted and does nothing. `gainDb()` reads back the dB `setGainDb` last applied.
 
 ## The ROM
 
-16 bytes: `"RPFX" 0x1A`, version (1 builds; anything else is refused), flags (bit 0 = battery), 0, then an 8-byte ASCII
-title. The four ROMs are written with this command, and the committed bytes are its output (`tone-ring.rpfix` is the one
-a ROM provider attaches the `consolefix-ring` audio insert to, so no other ROM's role list carries it):
+16 bytes: `"RPFX" 0x1A`, version (1 builds; anything else is refused), flags (bit 0 = battery, bit 1 = tracker), 0, then
+an 8-byte ASCII title. The four ROMs are written with this command, and the committed bytes are its output
+(`tone-ring.rpfix` is the one a ROM provider attaches the `consolefix-ring` audio insert to, so no other ROM's role
+list carries it):
 
 ```sh
 printf 'RPFX\x1a\x01\x00\x00TONERING' > roms/tone-ring.rpfix
@@ -71,8 +73,26 @@ printf 'RPFX\x1a\x00\x00\x00REFUSED ' > roms/refused.rpfix
 ```
 
 The cart's two ROMs (`cartfix.rpfix`, `cartfix-battery.rpfix`) are written at build time by
-`cart/tools/make-rom.mjs`, and its pack build stages them into `roms/` with the fixture's `LICENSE` (no ROM of the cart
-is committed).
+`cart/tools/make-rom.mjs` (`--battery` sets bit 0, `--tracker` bit 1), and its pack build stages them into `roms/` with
+the fixture's `LICENSE` (no ROM of the cart is committed).
+
+### Tracker ROMs
+
+A ROM with flags bit 1 behaves as a tracker cart does, and nothing else changes for a ROM without it:
+
+- **A boot latch.** RAM byte 9 reads 0 from construction until the end of the block in which the core's frame count
+  reaches `kTrackerBootFrames` (9600); then the core zeroes RAM bytes 10 to 15 (a blank working song, as a cart's
+  `song_new` does, so a write inside the window is erased) and sets byte 9 to 1. The check is at a block's end, so a
+  render sees the same flip at every pull size.
+- **Button 0 is a play toggle.** With the gate closed and `RAM[15] & 0x7f` non-zero, a press opens the gate on that note
+  (no MIDI); a press with the gate open closes it; a release does nothing. With no song a press sounds nothing.
+- **The battery is the cart's alone.** The core writes none of it: no note-on count, from the toggle or from MIDI, as a
+  real tracker's Play writes no save. MIDI note-on and note-off otherwise act as for any ROM.
+- **The state is `RPFXST02`, 68 bytes**: the 64-byte record and the frame count, LE32 at 64, saturating. Loading a
+  64-byte `RPFXST01` state takes the count as 9600 when RAM 9 is 1, else 0. Every other ROM keeps the 64-byte
+  `RPFXST01` record.
+
+Bytes 10 to 15 of the RAM are the cart's (the working song); the core never writes them after the latch.
 
 ## Build
 
@@ -84,8 +104,8 @@ build/bin/retroplug-consolefix-test
 ## The state ceiling, the debug target and the ROM name
 
 `stateSnapshotSize()` is a ceiling, `kStateCeiling` (512 KiB, above a Game Boy's state); the live state stays the
-64-byte `RPFXST01` record. The core keeps the request's ROM name as `romName()`, in its own heap block when the name is
-long.
+64-byte `RPFXST01` record (a tracker ROM's is the 68-byte `RPFXST02`). The core keeps the request's ROM name as
+`romName()`, in its own heap block when the name is long.
 
 `debugTarget()` is a whole `IDebugTarget` over a pretend CPU whose payloads are heap-sized, so a test that counts what
 crosses a pack's boundary has blocks to count. The program is the ROM's 16 bytes; the program counter steps once per
