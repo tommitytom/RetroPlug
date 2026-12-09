@@ -30,6 +30,7 @@
     "smsggdj": {
       "ts": [
         "packages/retroplug/test/dsp/sms-sync.test.ts",
+        "packages/retroplug/test/graph/build-graph-role-goldens-carts.test.ts",
         "packages/retroplug/test/script/build-pack-halves.test.ts",
         "packages/retroplug/test/system-settings/registry-carts.test.ts",
         "packages/retroplug/test/systems/store-graph-carts.test.ts",
@@ -71,6 +72,7 @@
     },
     "risa": {
       "ts": [
+        "packages/retroplug/test/graph/build-graph-role-goldens-carts.test.ts",
         "packages/retroplug/test/hosts/battery-listing-risa.test.ts",
         "packages/retroplug/test/kit/kit-formats-risa.test.ts",
         "packages/retroplug/test/menu/asset-file-actions-carts.test.ts",

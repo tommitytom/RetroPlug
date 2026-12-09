@@ -144,6 +144,16 @@ list(JOIN _rp_settings_ts_sources "\n" _rp_settings_ts_text)
 set(_rp_settings_ts_list "${CMAKE_CURRENT_BINARY_DIR}/settings-ts.txt")
 file(CONFIGURE OUTPUT "${_rp_settings_ts_list}" CONTENT "${_rp_settings_ts_text}\n")
 
+# The carts' role goldens (build-graph-roles-carts.json, recorded by build-graph-role-goldens-carts.test.ts): while the
+# file exists, ProtocolNodes.test.cpp reads its cases beside the shell's and builds its carts' case. It leaves with risa
+# and smsggdj, so the define (and the case) go with it; a configure re-runs when the file goes.
+set(_rp_cart_role_goldens "${CMAKE_SOURCE_DIR}/packages/retroplug/test/graph/golden/build-graph-roles-carts.json")
+set(_rp_cart_role_goldens_def)
+if(EXISTS "${_rp_cart_role_goldens}")
+    set(_rp_cart_role_goldens_def RP_BUILD_GRAPH_CART_ROLE_GOLDENS_PATH="${_rp_cart_role_goldens}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_rp_cart_role_goldens}")
+endif()
+
 # Guards the engine's graph (docs/modular-graph-phase-b1-design.md, -b2-design.md, -b3a-design.md, -b3b-design.md,
 # -c2-design.md): each system node renders exactly what its core renders driven directly, its inputs and its settings'
 # knobs included, the engine places, re-arms and frees what the documents TS builds say, the host MIDI I/O nodes move
@@ -203,6 +213,7 @@ retroplug_add_test_binary(
              RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms"
              RP_BUILD_GRAPH_GOLDENS_PATH="${CMAKE_SOURCE_DIR}/packages/retroplug/test/graph/golden/build-graph.json"
              RP_BUILD_GRAPH_ROLE_GOLDENS_PATH="${CMAKE_SOURCE_DIR}/packages/retroplug/test/graph/golden/build-graph-roles.json"
+             ${_rp_cart_role_goldens_def}                   # the carts' role goldens, while they exist (above)
              RP_SETTINGS_TS_LIST="${_rp_settings_ts_list}"  # the TS the [settings] oracle reads, written above
              RP_SETTINGS_TS_ROOT="${CMAKE_SOURCE_DIR}"      # and the root its repo-relative names resolve against
              RP_PORTS_TS_PATH="${CMAKE_SOURCE_DIR}/packages/core/ts/ports.ts"  # the queue capacities
