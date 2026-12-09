@@ -43,6 +43,13 @@
         { "file": "", "hash": "383a3e50ae246fc2", "size": 705644 }
       ]
     },
+    "trackfix/index-0/pins": {
+      "ms": 3000,
+      "files": [
+        { "file": "_a", "hash": "0bb0d853c647d9b1", "size": 529244 },
+        { "file": "_b", "hash": "582e895c8f9a7f31", "size": 529244 }
+      ]
+    },
     "trackfix/index-1/channels": {
       "ms": 3000,
       "files": [

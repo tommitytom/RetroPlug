@@ -55,6 +55,11 @@ test("a fixed-length trackfix render (its song loaded and played) writes the sam
   sameFiles(name, await atPulls(name, PULLS));
 });
 
+test("a fixed-length trackfix split render (its play toggle pressed) writes the same pins at every pull", async () => {
+  const name = "trackfix/index-0/pins";
+  sameFiles(name, await atPulls(name, PULLS));
+});
+
 test("a fixed-length LSDj split render (Start pressed) writes the same stems at every pull", async () => {
   const missing = missingFixture(be, "lsdj");
   if (missing) skip(`render-chunks: ${missing}`);

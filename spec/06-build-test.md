@@ -1414,12 +1414,13 @@ Exact render bytes, the way the kit baseline holds kit bytes. A render is an eng
 ([11-ui-rendering.md](11-ui-rendering.md), [modular-graph-phase-d3-design.md](../docs/modular-graph-phase-d3-design.md)
 section 10) and these files hold what it writes.
 
-- **Matrix.** [render-cases.ts](../packages/retroplug/test-native/render-cases.ts) defines 9 cases and
+- **Matrix.** [render-cases.ts](../packages/retroplug/test-native/render-cases.ts) defines 10 cases and
   [render-baseline.test.ts](../packages/retroplug/test-native/render-baseline.test.ts) renders each through `engineRun`,
   reads the WAVs back and compares each with `golden/render-baseline.json` (`{ms, files: [{file, hash, size}]}` a case):
-  5 fixture-free (trackfix, the fixture tracker cart on the fixture console
+  6 fixture-free (trackfix, the fixture tracker cart on the fixture console
   ([spec/02](02-native-host.md)), playing songs written into its battery: `trackfix/index-0/mix`,
-  `trackfix/name-ping/mix-48000`, `trackfix/index-1/channels` and the host-synced
+  `trackfix/name-ping/mix-48000`, `trackfix/index-1/channels`, `trackfix/index-0/pins` (the console's pins split, the
+  one fixture-free pins render) and the host-synced
   `trackfix/sync/transport-120bpm` (the `trackfix-sync` metronome, no song), and `sameboy/mgb-sgb/no-start/mix`, mGB
   as a Super Game Boy whose boot jingle sounds with no MIDI) and 4 LSDj (tripledipper fixed 5 s as mix and 4 stems;
   telemelt's MACHETE auto-detected, by name as a mix and by index as 4 stems). risa's 4 rows (ecoli_soul HFF on PAL
@@ -1436,13 +1437,13 @@ section 10) and these files hold what it writes.
   (`pnpm test:native render-baseline`) and is refused off the target, for a case that disagrees with itself and for a
   run that did not render every case (fixtures absent). The runner gives these files `RETROPLUG_DETERMINISTIC=1`.
 - **Fixtures and CI.** The LSDj cases (and risa's file) need `RETROPLUG_RESOURCES_DIR` (`__RESOURCES_DIR__`), so
-  CI runs the 5 fixture-free cases (2 of the 4 test cases in the file; the rest skip, counted in the skip baseline),
+  CI runs the 6 fixture-free cases (2 of the 4 test cases in the file; the rest skip, counted in the skip baseline),
   and a change to the render path is accepted on a run with fixtures and `RP_FAIL_ON_SKIP=1`. CI's coverage of the
   continuous path in this suite is trackfix and the SGB jingle only (none of a NES, a split render or a Game Boy's
   stems until renders can be fed MIDI); CI's one fixture-free per-channel render is C++'s, `[engine-jobs]` rendering
   mGB's stems driven through `rp.mgb.midi` (`EngineJobs.test.cpp`).
-- **`render-chunks`** holds the chunk independence (4 cases): the host-synced trackfix render, a fixed trackfix render,
-  and LSDj stems each write the same files (risa's pins are `risa-render-baseline`'s) at pulls of 100, 37 and 250 ms
+- **`render-chunks`** holds the chunk independence (5 cases): the host-synced trackfix render, a fixed trackfix render,
+  its pins split, and LSDj stems each write the same files (risa's pins are `risa-render-baseline`'s) at pulls of 100, 37 and 250 ms
   (`RenderOpts.pullMs`), and an
   auto-detect render writes the same samples and ends within one pull. Forcing engine jobs back to exact blocks fails
   exactly the host-synced case. **`render-cli`** (6 cases) runs the CLI's `render` tool in the test host against the

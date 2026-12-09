@@ -186,7 +186,7 @@
   },
   "render-chunks": {
    "skipped": 2,
-   "total": 4
+   "total": 5
   },
   "render-cli": {
    "skipped": 1,
@@ -448,7 +448,7 @@
   },
   "render-chunks": {
    "skipped": 2,
-   "total": 4
+   "total": 5
   },
   "render-cli": {
    "skipped": 1,

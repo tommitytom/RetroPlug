@@ -45,6 +45,7 @@ const TELEMELT = __RESOURCES_DIR__ + "/roms/lsdj942telemelt_5songs.gbc"; // five
 const TRACKFIX_ROM = __TRACKFIX_PACK__ + "/roms/trackfix.rpfix";
 
 const TRACKFIX_STEMS = ["_a", "_b", "_c", "_d", "_e"]; // the fixture console's channel split
+const TRACKFIX_PINS = ["_a", "_b"]; // ...and its pins split
 const GB_STEMS = ["_pulse1", "_pulse2", "_wave", "_noise"];
 
 // trackfix's ROM, copied beside its battery under this run's scratch prefix, and the battery: two songs, PING (note 69)
@@ -74,6 +75,14 @@ export const CASES: RenderCase[] = [
     fixture: "none",
     spec: (d) => ({ rom: trackfixRom(d), sav: trackfixSav(d), songIndex: 1, durationMs: 3000, split: "channels" }),
     outputs: TRACKFIX_STEMS,
+  },
+  {
+    // The console's pins split (its two voices, the descriptor's `pins` names), which a NES split render is otherwise
+    // the only vehicle of.
+    name: "trackfix/index-0/pins",
+    fixture: "none",
+    spec: (d) => ({ rom: trackfixRom(d), sav: trackfixSav(d), songIndex: 0, durationMs: 3000, split: "pins" }),
+    outputs: TRACKFIX_PINS,
   },
   {
     // The cart clocked by the host: its sync node turns the running transport into a metronome, block by block. No song
