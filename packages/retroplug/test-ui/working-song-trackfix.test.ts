@@ -69,8 +69,9 @@ test("an unsaved trackfix song survives a rebuild, is named on close, and Save &
   expect(be.writeRam(before, TF_RAM.EDITED, Uint8Array.of(1))).toBeTruthy();
   ui.advance(300);
 
-  // System > Reset rebuilds the cart, and the reset carries the song across (a construct-time field of the console's
-  // would do the same; none is reachable from the menu, so the reset itself is the vehicle).
+  // System > Reset rebuilds the cart, and the reset carries the song across. A construct-time field of the console's
+  // carries it through setRoleConfig's own rebuild, a separate entry to the carry; none is reachable from the menu, so
+  // the reset is the vehicle here and test-native/trackfix-construct-carry.test.ts drives the layout edit's.
   openInstanceMenuFresh();
   expect(navTo("System")).toBeTruthy();
   ui.tapKey(Key.Enter);
