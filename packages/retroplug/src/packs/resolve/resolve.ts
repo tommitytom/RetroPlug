@@ -3,6 +3,7 @@
 import { chooseVersion } from "../index/chooseVersion";
 import type { IndexEntry, IndexVersion, PackIndex } from "../index/indexFormat";
 import { comparePackVersions } from "../index/packVersion";
+import type { RomLicence } from "../packRoms";
 import type { MissingPack } from "../needs";
 import { cachingReader, matchRules, type RomReader } from "./matchRom";
 
@@ -24,6 +25,8 @@ export interface SetMember {
   readonly version: string;
   readonly license: string;
   readonly source: string;
+  /** The ROMs the chosen version carries, when it carries any. */
+  readonly roms?: readonly RomLicence[];
 }
 export type SetAnswer =
   | {
@@ -187,6 +190,7 @@ export function installSet(
       version: fit.version.version,
       license: entry.license,
       source: entry.source,
+      ...(fit.version.roms ? { roms: fit.version.roms } : {}),
     });
   };
 

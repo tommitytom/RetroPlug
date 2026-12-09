@@ -20,6 +20,7 @@ interface StagedManifest {
   provides?: { platforms?: string[] };
   requires?: { platforms?: string[]; packs?: string[] };
   romRules?: unknown[];
+  roms?: { name: string; license: string }[];
 }
 
 /** The manifest the runner staged for `id` at `version` (run-ui-tests.mjs, PACK_FILES): the generated API level
@@ -58,6 +59,7 @@ export async function serveIndex(
       provides: { platforms: manifest.provides?.platforms ?? [] },
       requires: { platforms: manifest.requires?.platforms ?? [], packs: manifest.requires?.packs ?? [] },
       romRules: manifest.romRules ?? [],
+      ...(manifest.roms ? { roms: manifest.roms.map((r) => ({ name: r.name, license: r.license })) } : {}),
       archives: { [platform]: { url: `${server.base}/${name}`, sha256, size: bytes.length } },
     });
   }

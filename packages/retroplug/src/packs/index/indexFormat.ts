@@ -3,6 +3,7 @@
 // ignored, and so is an archive under a platform name it does not know, so a fifth platform cannot break an older
 // client.
 import { comparePackVersions, isIndexPackId, isPackVersion } from "./packVersion";
+import { parseRomLicences, type RomLicence } from "../packRoms";
 import { PLATFORM_ID, parseRomRules, type RomRule } from "../resolve/romRules";
 
 export const INDEX_PLATFORMS = ["linux-x64", "linux-arm64", "macos-universal", "windows-x64"] as const;
@@ -20,6 +21,8 @@ export interface IndexVersion {
   readonly provides: { readonly platforms: readonly string[] };
   readonly requires: { readonly platforms: readonly string[]; readonly packs: readonly string[] };
   readonly romRules: readonly RomRule[];
+  /** The ROMs the pack carries, as the index states their licences; absent when it carries none. */
+  readonly roms?: readonly RomLicence[];
 }
 
 export interface IndexEntry {
@@ -105,6 +108,7 @@ function version(v: unknown, path: string, opts: ParseOptions): IndexVersion {
   const requires = v.requires === undefined ? {} : v.requires;
   if (!isRecord(provides) || !isRecord(requires)) throw new DropVersion();
   const platforms = idList(provides, "platforms", (s) => PLATFORM_ID.test(s));
+  const roms = parseRomLicences(v.roms);
   return {
     version: ver,
     apiLevel,
@@ -115,6 +119,7 @@ function version(v: unknown, path: string, opts: ParseOptions): IndexVersion {
       packs: idList(requires, "packs", isIndexPackId),
     },
     romRules: parseRomRules(v.romRules, platforms),
+    ...(roms.length > 0 ? { roms } : {}),
   };
 }
 

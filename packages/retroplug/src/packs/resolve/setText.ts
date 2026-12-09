@@ -17,5 +17,8 @@ export function setLines(answer: SetAnswer): string[] {
   const names = answer.members.map((m) => `${m.id} ${m.version}`);
   const nameW = Math.max(0, ...names.map((n) => n.length));
   const licW = Math.max(0, ...answer.members.map((m) => m.license.length));
-  return answer.members.map((m, i) => `${names[i].padEnd(nameW)}  ${m.license.padEnd(licW)}  ${m.source}`);
+  return answer.members.flatMap((m, i) => [
+    `${names[i].padEnd(nameW)}  ${m.license.padEnd(licW)}  ${m.source}`,
+    ...(m.roms ?? []).map((r) => `  ROM: ${r.name} (${r.license})`),
+  ]);
 }

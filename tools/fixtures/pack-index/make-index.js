@@ -8,8 +8,9 @@
 // under all four platforms. Prints `key <base64 raw public key>`, the value RETROPLUG_PACK_INDEX_KEY takes.
 //
 // An archive with a `<archive>.pack.json` beside it (a copy of the pack's own pack.json) gives its version the pack's
-// `provides.platforms`, `requires.platforms`, `requires.packs` and `romRules`, as the real index carries them, and the
-// entry its `name`; without one, a version has none of them and the entry's name is the id.
+// `provides.platforms`, `requires.platforms`, `requires.packs`, `romRules` and `roms` (each ROM's name and
+// license), as the real index carries them, and the entry its `name`; without one, a version has none of them
+// and the entry's name is the id.
 const PLATFORMS = ["linux-x64", "linux-arm64", "macos-universal", "windows-x64"];
 
 // The launcher's arguments, as cli/session.ts hostArgs() reads them.
@@ -83,6 +84,7 @@ async function main() {
 			if (meta.requires && meta.requires.packs) req.packs = meta.requires.packs;
 			if (Object.keys(req).length > 0) v.requires = req;
 			if (meta.romRules) v.romRules = meta.romRules;
+			if (meta.roms) v.roms = meta.roms.map((r) => ({ name: r.name, license: r.license }));
 		}
 		entries.get(id).versions.push(v);
 	}

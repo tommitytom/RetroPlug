@@ -44,6 +44,17 @@ const base = idx(
   pack("cart", v("1.0.0", { platforms: ["fixture"] })),
 );
 
+test("installSet: a member's roms come from its chosen version, and are absent with none", () => {
+  const roms = [{ name: "Cart", license: "MIT" }];
+  const withRoms = idx(
+    pack("console", v("1.0.0", { provides: ["fixture"] })),
+    pack("cart", { ...v("1.0.0", { platforms: ["fixture"] }), roms }),
+  );
+  expect(installSet(withRoms, ctx(), "cart")).toEqual({
+    members: [member("console"), { ...member("cart"), roms }],
+  });
+});
+
 test("installSet: providers first, then the asked pack", () => {
   expect(installSet(base, ctx(), "cart")).toEqual({ members: [member("console"), member("cart")] });
 });

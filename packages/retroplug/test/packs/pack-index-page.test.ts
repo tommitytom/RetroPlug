@@ -86,6 +86,16 @@ test("an index without a time reads as just checked", () => {
   expect(p.state).toBe("Index: checked less than a minute ago");
 });
 
+test("an available row's details end with the chosen version's ROM lines", () => {
+  const roms = [{ name: "Cart", license: "MIT" }, { name: "Cart (battery)", license: "GPL-3.0" }];
+  const e = entry("a", [ver("1.0.0"), { ...ver("1.2.0"), roms }], { name: "Alpha" });
+  const p = indexPage(st({ index: index(e), at: NOW }), listing(), P, NOW);
+  expect(p.available[0].details).toEqual([
+    "a description", "License: MIT", "Source: https://example.test/src", "ROM: Cart (MIT)",
+    "ROM: Cart (battery) (GPL-3.0)",
+  ]);
+});
+
 test("an available row has its label, details and version", () => {
   const e = entry("a", [ver("1.0.0"), ver("1.2.0")], { name: "Alpha" });
   const p = indexPage(st({ index: index(e), at: NOW }), listing(), P, NOW);

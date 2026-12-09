@@ -35,7 +35,12 @@ export function setInstallNotice(
 
 /** A member's rows in the offer: its name and version, then its licence and source, as the index states them. */
 export function memberRows(m: SetMember): string[] {
-  return [`${plain(m.name)} ${plain(m.version)}`, `License: ${plain(m.license)}`, `Source: ${plain(m.source)}`];
+  return [
+    `${plain(m.name)} ${plain(m.version)}`,
+    `License: ${plain(m.license)}`,
+    `Source: ${plain(m.source)}`,
+    ...(m.roms ?? []).map((r) => `ROM: ${plain(r.name)} (${plain(r.license)})`),
+  ];
 }
 
 /** The lead over a choice of providers. */

@@ -1,5 +1,6 @@
 // src/packs/resolve/offerText.ts: the UI's texts for a set.
 import { test, expect } from "@retroplug/testing";
+import { setLines } from "../../src/packs/resolve/setText";
 import { choiceLead, memberRows, romOfferLead, setInstallNotice } from "../../src/packs/resolve/offerText";
 
 const live = { id: "a", version: "1.0.0", dir: "/d/a", takesEffect: "now" as const, load: { loaded: "a" } };
@@ -52,6 +53,22 @@ test("installedAsked adds its line", () => {
   expect(n.body).toBe(
     "b 2.0.0 takes effect at the next launch.\nq 3.0.0 is installed already; it loads at the next launch.",
   );
+});
+
+test("member rows and set lines carry the ROMs' licences", () => {
+  const m = {
+    id: "a", name: "A Pack", version: "1.2.0", license: "MIT", source: "https://x/y",
+    roms: [{ name: "Cart", license: "MIT" }, { name: "Cart (battery)", license: "GPL-3.0" }],
+  };
+  expect(memberRows(m)).toEqual([
+    "A Pack 1.2.0", "License: MIT", "Source: https://x/y", "ROM: Cart (MIT)", "ROM: Cart (battery) (GPL-3.0)",
+  ]);
+  expect(setLines({ members: [m, { ...m, id: "b", roms: undefined }] })).toEqual([
+    "a 1.2.0  MIT  https://x/y",
+    "  ROM: Cart (MIT)",
+    "  ROM: Cart (battery) (GPL-3.0)",
+    "b 1.2.0  MIT  https://x/y",
+  ]);
 });
 
 test("member rows, choice lead and ROM offer lead", () => {

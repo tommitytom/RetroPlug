@@ -31,6 +31,8 @@ test("Install of the cart pack offers it with the console it needs, installs bot
     open("Console fixture cart 1.0.0");
     expect(ui.findByTextContaining("Console fixture 1.0.0") != null).toBeTruthy();
     expect(ui.findByTextContaining("License: MIT") != null).toBeTruthy();
+    expect(ui.findByTextContaining("ROM: Cart fixture (MIT)") != null).toBeTruthy();
+    expect(ui.findByTextContaining("ROM: Cart fixture (battery) (MIT)") != null).toBeTruthy();
     open("Install 2 Packs");
     await pumpUntil(() => ui.findByText("Packs Installed") != null, "the install");
     expect(ui.findByTextContaining("consolefix 1.0.0 is installed and loaded.") != null).toBeTruthy();

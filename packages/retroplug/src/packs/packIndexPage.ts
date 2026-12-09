@@ -97,6 +97,10 @@ export function indexPage(s: IndexState, listing: PackListing, platform: string,
       const name = plain(e.name);
       const details = [plain(e.description), `License: ${plain(e.license)}`, `Source: ${plain(e.source)}`];
       const chosen = chooseVersion(e, undefined, platform);
+      if (!("refused" in chosen)) {
+        const roms = e.versions.find((v) => v.version === chosen.version)?.roms ?? [];
+        for (const r of roms) details.push(`ROM: ${plain(r.name)} (${plain(r.license)})`);
+      }
       const percent = s.download?.ids.includes(e.id) ? s.download.percent : undefined;
       const base = "refused" in chosen
         ? { id: e.id, label: name, details, reason: plain(chosen.refused) }

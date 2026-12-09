@@ -48,6 +48,20 @@ test("a version with all three reads them back", () => {
   expect(v.romRules).toEqual([rule]);
 });
 
+test("a version's roms read as written, a bad entry is dropped, an unknown key is ignored", () => {
+  const good = { name: "Cart", license: "MIT" };
+  const v = read([
+    pack("a", [
+      version("1.0.0", { roms: [good, { name: "n".repeat(65), license: "MIT" }, { ...good, size: 3 }] }),
+      version("1.1.0", { roms: "x" }),
+      version("1.2.0"),
+    ]),
+  ]).packs[0].versions;
+  expect(v.find((x) => x.version === "1.0.0")!.roms).toEqual([good, good]);
+  expect(v.find((x) => x.version === "1.1.0")!.roms).toBe(undefined);
+  expect(v.find((x) => x.version === "1.2.0")!.roms).toBe(undefined);
+});
+
 test("a malformed provides or requires drops that version only", () => {
   for (const bad of [
     { provides: "x" },

@@ -1276,6 +1276,8 @@ RETROPLUG_PACK_INDEX="$IDX5C" pki pack install consolefix-cart </dev/null >"$TMP
 check "pack install <id>: a set off a terminal without --yes exits 1" 1 $?
 contains "pack install <id>: ...says to run again with --yes" "$TMP/p5-noyes.err" \
 	"needs more packs; run again with --yes"
+contains_line "pack install <id>: ...the confirm lists the ROM under its pack" "$TMP/p5-noyes.out" \
+	"  ROM: Cart fixture (MIT)"
 (cd "$PK2" && find . | sort) >"$TMP/p5-after.txt"
 if [ -n "$(ls -A "$PK2C/.downloads" 2>/dev/null)" ]; then
 	echo "FAIL - pack install <id>: a refused set install left .downloads not empty"
