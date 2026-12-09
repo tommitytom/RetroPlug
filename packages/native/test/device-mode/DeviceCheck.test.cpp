@@ -162,8 +162,9 @@ const rp_package* imageScriptPackage(const rp_mqjs_pack_source& source,
     return p;
 }
 
-// What a script pack's registration runs at in the image: devtest's at the image's own heap, RP_DEVICE_CHECK_SCRIPT_HEAP_BYTES
-// (device-check/CMakeLists.txt), every other pack at its manifest's heap (n8's policy, the box's figure).
+// What a script pack's registration runs at in the image: devtest's at the image's own heap,
+// RP_DEVICE_CHECK_SCRIPT_HEAP_BYTES (device-check/CMakeLists.txt), every other pack at its manifest's heap
+// (n8's policy, the box's figure).
 std::uint32_t imageHeapBytes(const CheckedEntry& e) {
     return std::string(e.entry.package) == "devtest" ? RP_DEVICE_CHECK_SCRIPT_HEAP_BYTES : e.script->heap_bytes;
 }

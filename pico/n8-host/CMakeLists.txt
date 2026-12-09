@@ -61,9 +61,9 @@ get_filename_component(RP_DESKTOP_BUILD_DIR "${RP_DESKTOP_BUILD_DIR}" DIRECTORY)
 # --- the packages, as a device builds them (docs/modular-graph-phase-e2-design.md section 8, the E3 design's section
 # 5, the E4 design's sections 3 and 5): the N8 pack (packages/n8: its one Edio, the menu commands and operations,
 # rp.n8.nes and, as a script pack, the cart's MIDI policy, rp.n8.midi-policy) and the packages the built-in plan names
-# beside it (device-io, for rp.device.midi-in; core is the box's too, for rp.core's types),
-# compiled as rp-device-check compiles its packages (cmake/packages.cmake's device mode: RP_DEVICE, no exceptions, no
-# RTTI, the SDK's code-generation flags), with reflect-cpp's headers at the desktop's pin for graph/node.hpp. node-sdk
+# beside it (device-io, for rp.device.midi-in; core is the box's too, for rp.core's types), compiled as rp-device-check
+# compiles its packages (cmake/packages.cmake's device mode: RP_DEVICE, no exceptions, no RTTI, the SDK's
+# code-generation flags), with reflect-cpp's headers at the desktop's pin for graph/node.hpp. node-sdk
 # is what every package builds on; graph-runtime carries the executor, the plan loader, the product registration's
 # header and, for the script pack, the MicroQuickJS host and engine.
 #

@@ -292,9 +292,9 @@ include(cmake/test-binary.cmake)
 # then the types still in packages/native, then the device script packs, rp.bliptoaster last. A package's script pack
 # registers with its native entries, in the list's order (rp.n8.midi-policy after rp.n8.nes), and only the
 # registration golden reads the order. In the generator it is the order that product's TS contributions concatenate
-# in. There it is behaviour for the ROM providers alone (the first to match a ROM fixes a system's role-list order); roles, kit formats
-# and tracker integrations are looked up by kind, id or an exclusive marker role, so a duplicate of one of those is
-# what the generated module refuses, not a reordering.
+# in. There it is behaviour for the ROM providers alone (the first to match a ROM fixes a system's role-list order);
+# roles, kit formats and tracker integrations are looked up by kind, id or an exclusive marker role, so a duplicate of
+# one of those is what the generated module refuses, not a reordering.
 set(_rp_root_manifest "${CMAKE_SOURCE_DIR}/package.json")
 # A configure input, so editing a list re-runs the configure retroplug_product() needs before it reads it. The whole
 # file is the input (CMake cannot depend on one JSON member), so an edit to its scripts reconfigures too; that is the

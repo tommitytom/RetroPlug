@@ -308,8 +308,9 @@ No test refuses an id before its library opens (an API-level refusal) and then i
 three or more kinds has no seed regression test; the protocol span-label case runs only in a `RETROPLUG_PROFILE` build,
 which no CI leg builds; and `packs-cart-hint` checks the Suggested Pack row by name, since the UI harness cannot count
 rows by text. The device check's `rp.n8.midi-policy` type case (the n8 script pack joined the check's image) is
-unproven on hardware until the next rig run. ([M4a's plan](../docs/downloadable-packs-m4a-plan.md), [M2f's](../docs/downloadable-packs-m2f-plan.md),
-[M2e's](../docs/downloadable-packs-m2e-plan.md), [5b's](../docs/downloadable-packs-part5b-plan.md).)
+unproven on hardware until the next rig run. ([M4a's plan](../docs/downloadable-packs-m4a-plan.md),
+[M2f's](../docs/downloadable-packs-m2f-plan.md), [M2e's](../docs/downloadable-packs-m2e-plan.md),
+[5b's](../docs/downloadable-packs-part5b-plan.md), [6a-1's](../docs/downloadable-packs-part6a1-plan.md).)
 
 ### The device-pack toolchain compiles against upstream's library
 

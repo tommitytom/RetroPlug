@@ -1,6 +1,5 @@
-// The n8 script pack (packages/n8, docs/modular-graph-phase-e4-design.md sections 6 and 7): its one
-// node, rp.n8.midi-policy, on both builds of the MicroQuickJS host, against rp.core.midi-filter on both of
-// its builds.
+// The n8 script pack (packages/n8, docs/modular-graph-phase-e4-design.md sections 6 and 7): its one node,
+// rp.n8.midi-policy, on both builds of the MicroQuickJS host, against rp.core.midi-filter on both of its builds.
 //
 // - The twin: the policy drops exactly what the filter drops with the box's list (polyAftertouch,
 //   channelAftertouch, systemCommon, realtime) and passes every other message as it came, its frame, flags and bytes,
@@ -190,8 +189,7 @@ std::vector<std::vector<Message>> stream(std::uint32_t seeded) {
 
 }  // namespace
 
-TEST_CASE("rp.n8.midi-policy drops what rp.core.midi-filter drops with the box's list, message for "
-          "message",
+TEST_CASE("rp.n8.midi-policy drops what rp.core.midi-filter drops with the box's list, message for message",
           "[device-mode][script-pack][n8-policy]") {
     struct Pair {
         const char*       name;
@@ -279,8 +277,7 @@ TEST_CASE("the n8 script pack's heap holds its policy behind the box's input, fu
         REQUIRE(heap->use(policy.node, true, &use));
         const std::uint32_t declared = rp_script_n8.heap_bytes;
         INFO("n8's heap at 64 bits after 64 full blocks: " << use.fixed + use.heap << " live of "
-                                                                    << use.bytes << " (declared " << declared
-                                                                    << ", the box's)");
+                                                      << use.bytes << " (declared " << declared << ", the box's)");
         // The device's build gives the context the toolchain check's 3/2 of the box's figure (kDeviceHalves), and
         // what the policy holds after full blocks fits it; the desktop's gives it far more (desktopContextBytes()).
         const std::size_t checked = std::size_t{declared} * rp::mqjs::kDeviceHalves / 2;

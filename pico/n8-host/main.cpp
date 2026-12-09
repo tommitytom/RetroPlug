@@ -3,7 +3,7 @@
 // One Pico does the whole thing, as a graph host (docs/modular-graph-phase-e3-design.md section 5). MIDI comes in on a
 // hardware UART (UART1/GP5, the stage-1 6N138 opto circuit) and is parsed and staged by the generic box host
 // (../host: the UART's ring, ../midi-in's parser, the staging); the box's built-in plan (plan.json, exported when the
-// firmware is built and embedded in it) takes it into rp.device.midi-in, drops what BlipToaster does not want
+// firmware is built and embedded in it) takes it into rp.device.midi-in, drops what the cart's FIFO is not fed
 // (rp.n8.midi-policy, a TypeScript node of the n8 pack on MicroQuickJS) and hands the rest to
 // rp.n8.nes, whose cart link (BoxCartLink) the main loop drains into the N8's cart FIFO via Edio fifoWR (= memWR to
 // 0x1810000). The N8 is hosted over PIO-USB and driven with the N8 pack's

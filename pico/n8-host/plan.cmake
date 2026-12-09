@@ -5,8 +5,8 @@
 #
 # plan.json is the bridge, MIDI in to the cart: rp.device.midi-in (the MIDI the box parses and stages, every message
 # as it came), rp.n8.midi-policy, the cart's MIDI policy as a TypeScript node (packages/n8, a device script pack,
-# docs/modular-graph-phase-e4-design.md section 6), dropping what the cart's FIFO is not fed (poly
-# aftertouch and channel pressure, high-rate streams a Launchpad floods and no ROM here reads, and system common and
+# docs/modular-graph-phase-e4-design.md section 6), dropping what the cart's FIFO is not fed (poly aftertouch and
+# channel pressure, high-rate streams a Launchpad floods and no ROM here reads, and system common and
 # real time, which the bridge never forwarded), and rp.n8.nes, the cart. A graph document takes no comment, so the why
 # is here.
 #
