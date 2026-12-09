@@ -1,0 +1,142 @@
+// The trackfix instance submenu (packages/native/test/packs/console-fixture/tracker): gated on the `trackfix` marker
+// role the ROM provider attaches, with a Songs submenu over the 32-byte battery and a Patches asset submenu of
+// action-cycler rows. trackfix is the fixture-free vehicle for the shell's tracker menus, so this proves the shell
+// builds them from a pack's ui half alone: the rows, the verbs each offers, the load guard of a working song outside
+// the battery, and the two whole-ROM bake rows.
+import { test, expect } from "@retroplug/testing";
+import { MockBackend } from "../../testing/mockBackend";
+import { composeAppStores, type AppStores } from "../../src/appStores";
+import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
+import type { MenuAction, MenuItem } from "@retroplug/ui/menu";
+import { commitTrackfixUi, packSongs, trackfixRam, trackfixRom } from "../_trackfix";
+import { nesRom } from "../systems/fixtures";
+
+commitTrackfixUi();
+
+function ctxOf(stores: AppStores): MenuContext {
+  return {
+    stores,
+    settings: stores.project.settings(),
+    userConfig: stores.userConfig.config(),
+    bindings: stores.bindings.resolvedBindings(),
+    systems: stores.project.systems.view(),
+    recent: stores.recent.view(),
+    version: "",
+    newProject: () => {},
+    loadProject: () => {},
+    loadRomAsProject: () => {},
+    beginSongImport: () => {},
+    requestExit: () => {},
+  };
+}
+const findItem = (items: MenuItem[], id: string) => items.find((i) => i.id === id);
+function submenuChildren(items: MenuItem[], id: string): MenuItem[] {
+  const sm = items.find((i) => i.id === id);
+  return sm && sm.kind === "submenu" ? (sm.children ?? []) : [];
+}
+/** An inline action-cycler row's verbs: the form every asset row takes. */
+function verbsOf(items: MenuItem[], id: string): MenuAction[] {
+  const row = items.find((i) => i.id === id);
+  return row && row.kind === "actionCycler" ? (row.actions ?? []) : [];
+}
+const labels = (verbs: MenuAction[]): string[] => verbs.map((v) => v.label);
+
+const battery = () => packSongs([{ name: "ONE", note: 60 }, { name: "TWO", note: 62 }]);
+
+function trackfixSystem(be: MockBackend, stores: AppStores): { id: number; items: () => MenuItem[] } {
+  be.seed("/roms/t.rpfix", trackfixRom("TRAKFIX1"));
+  const id = stores.project.systems.addSystem("/roms/t.rpfix")!;
+  be.setSram(id, battery());
+  const items = () => {
+    const sys = stores.project.systems.view().find((s) => s.id === id)!;
+    return buildInstanceMenu({ ...ctxOf(stores), system: sys }).items;
+  };
+  return { id, items };
+}
+
+test("the Trackfix submenu appears only for a trackfix ROM and holds Songs and Patches", () => {
+  const be = new MockBackend("/cfg");
+  const stores = composeAppStores({ backend: be });
+  be.seed("/roms/plain.nes", nesRom());
+  const plainId = stores.project.systems.addSystem("/roms/plain.nes")!;
+  const plain = stores.project.systems.view().find((s) => s.id === plainId)!;
+  expect(findItem(buildInstanceMenu({ ...ctxOf(stores), system: plain }).items, "inst-trackfix")).toBe(undefined);
+
+  const { items } = trackfixSystem(be, stores);
+  const sub = findItem(items(), "inst-trackfix")!;
+  expect(sub.kind).toBe("submenu");
+  expect(sub.label).toBe("Trackfix");
+  const kids = submenuChildren(items(), "inst-trackfix");
+  expect(findItem(kids, "trackfix-songs")?.kind).toBe("submenu");
+  expect(findItem(kids, "trackfix-patchs")?.kind).toBe("submenu");
+  expect(findItem(kids, "trackfix-patchs")?.label).toBe("Patches");
+});
+
+test("Songs leads with Add... and lists the battery's slots, each with its verbs", () => {
+  const be = new MockBackend("/cfg");
+  const stores = composeAppStores({ backend: be });
+  const { items } = trackfixSystem(be, stores);
+  const songs = submenuChildren(submenuChildren(items(), "inst-trackfix"), "trackfix-songs");
+  expect(findItem(songs, "trackfix-song-add")?.kind).toBe("action");
+  expect(songs.filter((s) => s.kind === "submenu").map((s) => s.label)).toEqual(["[0] ONE", "[1] TWO"]);
+  const row = submenuChildren(songs, "trackfix-song-1");
+  expect(findItem(row, "trackfix-song-1-load")?.kind).toBe("action"); // the working song is clean
+  expect(findItem(row, "trackfix-song-1-export")?.kind).toBe("action");
+  expect(findItem(row, "trackfix-song-1-replace")?.kind).toBe("prompt");
+  expect(findItem(row, "trackfix-song-1-delete")?.kind).toBe("prompt");
+  expect(findItem(row, "trackfix-song-1-up")?.kind).toBe("action");
+  expect(findItem(row, "trackfix-song-1-down")?.disabled).toBe(true); // the last song cannot move down
+  expect(findItem(submenuChildren(songs, "trackfix-song-0"), "trackfix-song-0-up")?.disabled).toBe(true);
+  // This cart's working song is work RAM, so the menu builds no [working] row.
+  expect(songs.some((s) => s.id === "trackfix-song-working")).toBe(false);
+});
+
+test("an unsaved working song in RAM turns Load into the discard guard, because it lives outside the battery", () => {
+  const be = new MockBackend("/cfg");
+  const stores = composeAppStores({ backend: be });
+  const { id, items } = trackfixSystem(be, stores);
+  const loadOf = () => {
+    const songs = submenuChildren(submenuChildren(items(), "inst-trackfix"), "trackfix-songs");
+    return findItem(submenuChildren(songs, "trackfix-song-0"), "trackfix-song-0-load")!;
+  };
+  be.setRam(id, trackfixRam({ booted: true, edited: true, name: "NEW", note: 70 }));
+  expect(loadOf().kind).toBe("submenu"); // dirty: the two real answers
+  be.setRam(id, trackfixRam({ booted: true, edited: false, name: "NEW", note: 70 }));
+  expect(loadOf().kind).toBe("action"); // clean: load outright
+  be.setRam(id, trackfixRam({ booted: true, edited: true, name: "ONE", note: 60 }));
+  expect(loadOf().kind).toBe("action"); // edited but already saved in a slot
+});
+
+test("Patches shows [0] SQR and [1] PLS as action cyclers with Export, Replace, Delete, and Add... first", () => {
+  const be = new MockBackend("/cfg");
+  const stores = composeAppStores({ backend: be });
+  const { items } = trackfixSystem(be, stores);
+  const patches = submenuChildren(submenuChildren(items(), "inst-trackfix"), "trackfix-patchs");
+  expect(patches[0].id).toBe("trackfix-patch-add");
+  expect(patches[0].label).toBe("Add...");
+  const rows = patches.filter((i) => i.kind === "actionCycler");
+  expect(rows.map((r) => r.label)).toEqual(["[0] SQR", "[1] PLS"]);
+  expect(labels(verbsOf(patches, "trackfix-patch-0"))).toEqual(["Export...", "Replace...", "Delete"]);
+  expect(labels(verbsOf(patches, "trackfix-patch-1"))).toEqual(["Export...", "Replace...", "Delete"]);
+});
+
+test("an override adds Remove Override and a mark, and wakes the two whole-ROM rows", () => {
+  const be = new MockBackend("/cfg");
+  const stores = composeAppStores({ backend: be });
+  const { id, items } = trackfixSystem(be, stores);
+  const tracker = () => submenuChildren(items(), "inst-trackfix");
+  // With nothing overridden the bake rows exist and are greyed.
+  expect(findItem(tracker(), "trackfix-patch-rom")?.label).toBe("Patch ROM in Place");
+  expect(findItem(tracker(), "trackfix-patch-rom")?.disabled).toBe(true);
+  expect(findItem(tracker(), "trackfix-export-patched-rom")?.label).toBe("Export Patched ROM...");
+  expect(findItem(tracker(), "trackfix-export-patched-rom")?.disabled).toBe(true);
+
+  stores.project.systems.setRoleConfig(id, "trackfix-assets", { overrides: [{ type: "patch", slot: 1, name: "ZAP" }] });
+  const patches = () => submenuChildren(tracker(), "trackfix-patchs");
+  expect(patches().filter((i) => i.kind === "actionCycler").map((r) => r.label)).toEqual(["[0] SQR", "[1] ZAP ~"]);
+  const overridden = labels(verbsOf(patches(), "trackfix-patch-1"));
+  expect(overridden).toEqual(["Export...", "Replace...", "Delete", "Remove Override"]);
+  expect(labels(verbsOf(patches(), "trackfix-patch-0"))).toEqual(["Export...", "Replace...", "Delete"]);
+  expect(findItem(tracker(), "trackfix-patch-rom")?.disabled).toBeFalsy();
+  expect(findItem(tracker(), "trackfix-export-patched-rom")?.disabled).toBeFalsy();
+});

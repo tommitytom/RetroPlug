@@ -22,6 +22,7 @@ import {
 import { TRACKFIX_ROM_PROVIDER } from "../../../native/test/packs/console-fixture/tracker/ts/roles";
 import { resolveAssetCatalog, resolveSongCatalog, resolveTracker } from "../../src/trackerRegistry";
 import { encodeWorkingSong, decodeWorkingSong } from "@retroplug/tracker/workingSongBlob";
+import { overlayLine } from "../../../native/test/packs/console-fixture/tracker/ts/ui/overlay";
 import { NodeRig } from "../script/nodes/_rig";
 
 const ROM = trackfixRom("TRAKFIX1");
@@ -304,4 +305,10 @@ test("the assets patcher counts the effective patches into byte 7 and skips an u
   expect(missing[7]).toBe(2);
   expect(skipped[1]).toBe("3: the file cannot be read");
   expect(apply(trackfixRom("CARTFIX "), { overrides: [{ type: "patch", slot: 2 }] }, host)[7]).toBe(0);
+});
+
+test("the debug overlay reads the name from RAM once the cart has booted", () => {
+  expect(overlayLine(trackfixRam({ booted: false, name: "ABCD", note: 64 }))).toBe("TRACKFIX --");
+  expect(overlayLine(trackfixRam({ booted: true, name: "ABCD", note: 64 }))).toBe("TRACKFIX ABCD");
+  expect(overlayLine(trackfixRam({ booted: true }))).toBe("TRACKFIX (unnamed)");
 });

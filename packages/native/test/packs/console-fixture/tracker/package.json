@@ -3,6 +3,8 @@
   "private": true,
   "retroplug": {
     "app": "ts/app.ts",
+    "ui": "ts/ui/index.ts",
+    "views": "ts/ui/views.ts",
     "protocol": {
       "module": "ts/protocol.ts",
       "nodes": [{ "type": "rp.trackfix.sync", "midiIn": null, "writes": ["bytes"] }],

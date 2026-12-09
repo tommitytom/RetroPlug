@@ -11,6 +11,9 @@ import { APP_BUILDERS } from "../src/packs/loadPacks";
 import { commitContributions } from "../src/contributions/registry";
 import { protocolNodesRegistry, roleNodesRegistry } from "../src/contributions/protocolRegistries";
 import type { ProtocolNodeEntry, RoleNodeEntry } from "../src/graph/protocolSpec";
+import { uiRegistry, viewsRegistry } from "../ui/contributions/uiRegistries";
+import trackfixUi from "../../native/test/packs/console-fixture/tracker/ts/ui/index";
+import trackfixViews from "../../native/test/packs/console-fixture/tracker/ts/ui/views";
 import consolefixConsoles from "../../native/test/packs/console-fixture/ts/consoles";
 import consolefixApp from "../../native/test/packs/console-fixture/ts/app";
 import trackfixApp from "../../native/test/packs/console-fixture/tracker/ts/app";
@@ -39,6 +42,15 @@ commitContributions([
   { registry: protocolNodesRegistry, pkg: "trackfix", items: trackfixProtocol.nodes },
   { registry: roleNodesRegistry, pkg: "trackfix", items: roleEntries(trackfixProtocol) },
 ]);
+
+/** Commit trackfix's ui and views halves, as the UI's loader does (ui/packs/uiPacks.ts): a menu or overlay test
+ *  calls it after importing this module, which has committed the app half. */
+export function commitTrackfixUi(): void {
+  commitContributions([
+    { registry: uiRegistry, pkg: "trackfix", items: [trackfixUi] },
+    { registry: viewsRegistry, pkg: "trackfix", items: trackfixViews.views ?? [] },
+  ]);
+}
 
 export {
   blankSav,

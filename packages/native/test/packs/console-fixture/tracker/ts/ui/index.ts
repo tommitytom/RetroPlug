@@ -1,0 +1,115 @@
+// A TEST FIXTURE: trackfix's UI contribution, its Songs and Patches specs with the file-dialog actions that own its
+// formats (`.tfsong`, `.tfpatch`), and the debug overlay's action. It exists so the shell's menus (the Songs submenu,
+// the action-cycler asset rows, Patch ROM in Place) have a vehicle with no real cart; it copies smsggdj's song spec and
+// BlipToaster's asset spec, over formats that fit in a few bytes. The callbacks reach the shell through the UI host's
+// groups only.
+import type { FileBrowserOpts, Host, SystemInfo } from "@retroplug/core/host";
+import { SAV_PATTERNS, isSavPath, sanitizeName, stem } from "@retroplug/core/path";
+import { roleConfig } from "@retroplug/core/systemRoles";
+import { browseThen } from "@retroplug/ui/menu";
+import { defineUi, type AssetMenuSpec, type SongMenuSpec, type TrackerUi } from "@retroplug/ui/contribution";
+import { readAssetOverrides } from "@retroplug/tracker/assetCatalog";
+import { trackfixAssetCatalog, type TrackfixOverride } from "../assets";
+import { trackfixSongCatalog } from "../catalog";
+import {
+  TF_SAV,
+  decodePatch,
+  decodeSongFile,
+  encodePatch,
+  encodeSongFile,
+  packSongs,
+  songsOf,
+  trackedSlot,
+} from "../format";
+import { trackfixDebugOverlay } from "./debugOverlay";
+
+/** The host groups this cart's rows reach: narrowed to what they use. */
+type TrackfixUiHost = Host<"files" | "systems" | "liveSongs" | "dialogs">;
+
+function exportSong(host: TrackfixUiHost, sys: SystemInfo, index: number, name: string): void {
+  const opts: FileBrowserOpts = {
+    title: `Export song ${index}`,
+    patterns: ["*.tfsong"],
+    saving: true,
+    defaultName: `${sanitizeName(name)}.tfsong`,
+  };
+  browseThen(host, opts, (path) => {
+    const sav = host.systems.readSram(sys.id);
+    const song = sav ? songsOf(sav)[index] : undefined;
+    if (song) host.files.writeFileAtomic(path, encodeSongFile(song));
+  });
+}
+
+function replaceSong(host: TrackfixUiHost, sys: SystemInfo, index: number): void {
+  browseThen(host, { title: `Replace song ${index}`, patterns: ["*.tfsong"] }, (path) => {
+    const data = host.files.readFile(path);
+    const song = data ? decodeSongFile(data) : null;
+    if (!song) return; // a wrong magic or length is refused rather than imported
+    host.liveSongs.mutate(sys, (sav) => {
+      const songs = songsOf(sav);
+      if (!songs[index]) return null;
+      songs[index] = song;
+      return packSongs(songs, trackedSlot(sav), sav);
+    });
+  });
+}
+
+function addSong(host: TrackfixUiHost, sys: SystemInfo): void {
+  browseThen(host, { title: "Add Song", patterns: ["*.tfsong", ...SAV_PATTERNS] }, (path) => {
+    const data = host.files.readFile(path);
+    if (!data) return;
+    if (isSavPath(path)) {
+      host.liveSongs.beginImport(sys, data); // a whole .sav/.srm -> the checkbox picker
+      return;
+    }
+    const song = decodeSongFile(data);
+    if (!song) return;
+    host.liveSongs.mutate(sys, (sav) => {
+      const songs = songsOf(sav);
+      if (songs.length >= TF_SAV.SLOT_COUNT) return null; // no room
+      return packSongs([...songs, song], trackedSlot(sav), sav);
+    });
+  });
+}
+
+// No working-song rows: the working song is work RAM, so the catalog reports no unsaved working song to export or
+// promote (as smsggdj's).
+const songSpec: SongMenuSpec = { id: "trackfix", catalog: trackfixSongCatalog, exportSong, replaceSong, addSong };
+
+const overrides = (sys: SystemInfo): TrackfixOverride[] =>
+  readAssetOverrides(roleConfig(sys.roles, "trackfix-assets")) as TrackfixOverride[];
+
+const assetSpec: AssetMenuSpec = {
+  id: "trackfix",
+  catalog: trackfixAssetCatalog,
+  // The override's linked file when it has one, else a patch file named for the slot's label.
+  exportAsset: (host, sys, type, slot, label) => {
+    const opts: FileBrowserOpts = {
+      title: `Export ${type.kind} ${slot}`,
+      patterns: type.patterns,
+      saving: true,
+      defaultName: `${sanitizeName(label)}${type.ext}`,
+    };
+    browseThen(host, opts, (path) => {
+      const ov = overrides(sys).find((o) => o.type === type.kind && o.slot === slot);
+      const linked = ov?.path ? host.files.readFile(ov.path) : null;
+      host.files.writeFileAtomic(path, linked ?? encodePatch(label));
+    });
+  },
+  // Validated, recorded by PATH in the role's override list, and the system reloaded; the base ROM is never written.
+  replaceAsset: (host, sys, type, slot) => {
+    browseThen(host, { title: `Replace ${type.kind} ${slot}`, patterns: type.patterns }, (path) => {
+      const data = host.files.readFile(path);
+      const patch = data ? decodePatch(data) : null;
+      if (!patch) return;
+      const entry: TrackfixOverride = { type: type.kind, slot, name: patch.name || stem(path), path };
+      const list = [...overrides(sys).filter((o) => !(o.type === type.kind && o.slot === slot)), entry];
+      host.systems.setRoleConfig(sys.id, "trackfix-assets", { overrides: list });
+      host.systems.reload(sys.id);
+    });
+  },
+};
+
+export const TRACKFIX_TRACKER_UI: TrackerUi = { id: "trackfix", song: songSpec, asset: assetSpec };
+
+export default defineUi({ trackers: [TRACKFIX_TRACKER_UI], actions: [trackfixDebugOverlay] });
