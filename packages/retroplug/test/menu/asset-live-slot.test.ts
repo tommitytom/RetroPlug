@@ -123,20 +123,24 @@ function submenuChildren(items: MenuItem[], id: string): MenuItem[] {
   return sm && sm.kind === "submenu" ? (sm.children ?? []) : [];
 }
 
-function livefix(): { stores: AppStores; id: number; tones: () => MenuItem[] } {
+function livefix(path = "/roms/live.rpfix"): {
+  be: MockBackend;
+  stores: AppStores;
+  id: number;
+  inst: () => MenuItem[];
+  tones: () => MenuItem[];
+} {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
-  be.seed("/roms/live.rpfix", trackfixRom(`${TITLE}1`));
-  const id = stores.project.systems.addSystem("/roms/live.rpfix")!;
-  const tones = () =>
+  be.seed(path, trackfixRom(`${TITLE}1`));
+  const id = stores.project.systems.addSystem(path)!;
+  const inst = () =>
     submenuChildren(
-      submenuChildren(
-        buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items,
-        "inst-livefix",
-      ),
-      "livefix-tones",
+      buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items,
+      "inst-livefix",
     );
-  return { stores, id, tones };
+  const tones = () => submenuChildren(inst(), "livefix-tones");
+  return { be, stores, id, inst, tones };
 }
 
 const verbsOf = (row: MenuItem | undefined): string[] =>
@@ -172,4 +176,49 @@ test("a live row that is also overridden carries both marks, `*~`, and its Remov
   const rows = tones();
   expect(rows[1].label).toBe("[1] MINE *~");
   expect(verbsOf(rows[1])).toEqual(["Export...", "Replace...", "Remove Override"]);
+});
+
+test("an asset-only tracker builds its asset submenu and no Songs", () => {
+  // livefix declares an asset list and no song spec, so its instance submenu holds the tones and nothing to switch
+  // songs in (menuDefs: the Songs submenu is built from a `song` spec).
+  const { inst } = livefix();
+  const ids = inst().map((i) => i.id);
+  expect(ids.includes("livefix-tones")).toBe(true);
+  expect(ids.includes("livefix-songs")).toBe(false);
+  expect(inst().find((i) => i.id === "livefix-tones")?.kind).toBe("submenu");
+});
+
+test("a row's Export... closes the menu, its Select does not", () => {
+  // Export opens a dialog the menu should get out of the way of; Select auditions a slot, so a run of them can be tried
+  // without reopening the menu.
+  const { tones } = livefix();
+  const actions = (tones()[0] as { actions?: MenuAction[] }).actions!;
+  expect(actions.find((a) => a.label === "Export...")!.keepOpen).toBe(undefined);
+  expect(actions.find((a) => a.label === "Select")!.keepOpen).toBe(true);
+});
+
+test("a rebuild reads the asset ROM once, from the menu's cache", () => {
+  // The `*` marker is read once per ROW, so reading the file there copied the whole image for every row on every menu
+  // build (a synchronous native RPC in the plugin). The rows go through the shell's per-path cache, so a warm rebuild
+  // reads nothing. The path is one no earlier case warmed (the cache is per path, per process).
+  const path = "/roms/live-cache.rpfix";
+  const be = new MockBackend("/cfg");
+  const stores = composeAppStores({ backend: be });
+  be.seed(path, trackfixRom(`${TITLE}1`));
+  stores.project.systems.addSystem(path);
+  let reads = 0;
+  const read = be.readFile.bind(be);
+  be.readFile = (p: string): Uint8Array | null => {
+    if (p === path) reads++;
+    return read(p);
+  };
+  const build = () =>
+    buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items;
+  build();
+  // The positive control: the first build does read the file, so a count of zero below is the cache, not a dead hook.
+  expect(reads >= 1).toBe(true);
+  reads = 0;
+  build();
+  build();
+  expect(reads).toBe(0);
 });

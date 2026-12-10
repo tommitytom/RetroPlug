@@ -17,6 +17,8 @@ import type { ConstructSpec, SetGraphResult } from "../../src/backend";
 import { warned } from "../_warnings";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
 import { gbRom, nesRom } from "./fixtures";
+import "../_trackfix";
+import { trackfixRom } from "../_trackfix";
 
 // A store with the real role registry: a system's core-config role is what carries a construct-time field.
 function newStore() {
@@ -139,6 +141,24 @@ test("duplicate: re-reads the ROM and seeds the clone from its live state", () =
   expect(be.resource(clone.resources.rom)).toBeTruthy();
   store.removeSystem(copy);
   expect(be.resource(clone.resources.rom)).toBe(undefined);
+});
+
+test("duplicate: the clone boots from the source's patched ROM, not the base one", () => {
+  // The clone boots from the source's savestate, captured running the PATCHED image (an asset role's construct-time
+  // fold); booting it under the base image would run that state against bytes it was never captured with.
+  const { be, store } = newStore();
+  be.seed("/roms/dup.rpfix", trackfixRom("TRAKFIX1"));
+  const id = store.addSystem("/roms/dup.rpfix")!;
+  store.setRoleConfig(id, "trackfix-assets", { overrides: [{ type: "patch", slot: 2, name: "ZAP" }] });
+  const src = store.reloadSystem(id)!;
+  const patched = be.lastBoot()!.romBytes!;
+  expect(patched[7]).toBe(3);
+  const dup = store.duplicateSystem(src);
+  expect(dup).toBeTruthy();
+  const call = be.lastBoot()!;
+  expect(call.state != null).toBeTruthy();
+  expect(call.romBytes != null).toBeTruthy();
+  expect(Array.from(call.rom!.bytes)).toEqual(Array.from(patched));
 });
 
 test("every put is balanced by a release once every system is gone", () => {

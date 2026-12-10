@@ -4,7 +4,7 @@
 // `derivefix`: a ROM marked DERIV at the header's byte 0x10 names its tag in the short header (mode T), or only in a
 // label deep inside the file (mode L, which costs the deep read), and a ROM that is not marked is never read deeper
 // than the short header.
-// BlipToaster's own role over its own ROMs is the cart's (systems/store-role-union-carts.test.ts holds its chip cases).
+// BlipToaster's own role over its own ROMs is the cart's (its pack's test/cli/roles.test.ts).
 //
 // The behaviour held here is the one the provider's header read had: a fresh load of a labelled ROM gets the label's
 // tag, and a cart that is not the role's pays no deep read. What changed is WHERE it is decided (the role's hook, not a
@@ -17,6 +17,7 @@ import { RoleRegistry, type RoleType } from "@retroplug/core/systemRoles";
 import { registerCoreRoles } from "../_coreRoles";
 import { registerFeatureRoles } from "../_featureRoles";
 import { registerRomProviders } from "../../src/romProviders";
+import { rolesForRom } from "../../src/rolesForRom";
 import { nesRom } from "./fixtures";
 
 /** The shell's short header: the most a provider is shown for a console whose header sits at the start of the file. */
@@ -129,6 +130,39 @@ test("a cart that is not the role's is never read deeper than the short header",
   expect(store.addSystem("/roms/game.nes")).toBeTruthy();
   expect(store.view()[0].roles.some((r) => r.kind === "derivefix")).toBe(false);
   expect(be.longestFor("/roms/game.nes")).toBe(ROLE_HEADER_LEN);
+});
+
+test("rolesForRom, the render's entry to the derive, gives a marked ROM its tag and an unmarked one no role", () => {
+  // src/rolesForRom.ts is what both a fresh system's build and a render's classification call; the reader here serves
+  // whatever length is asked for, as the render's does, so the labelled ROM's deep read lands.
+  const reg = new RoleRegistry();
+  registerCoreRoles(reg);
+  registerFeatureRoles(reg);
+  registerDerivefix(reg);
+  registerRomProviders(reg);
+  const rolesOf = (rom: Uint8Array) =>
+    rolesForRom(reg, { readFilePrefix: (_path, length) => rom.subarray(0, length) },
+      { core: "mesen", platform: "nes", romPath: "/roms/synth.nes" });
+  const tag = (rom: Uint8Array): unknown =>
+    (rolesOf(rom).find((r) => r.kind === "derivefix")?.config as { tag?: unknown } | undefined)?.tag;
+  expect(tag(derivRom("L", "LBL"))).toBe("LBL");
+  expect(tag(derivRom("T", "HDR"))).toBe("HDR");
+  expect(rolesOf(nesRom()).some((r) => r.kind === "derivefix")).toBe(false);
+});
+
+test("a project saved before the tag existed derives it on load", () => {
+  const { be, store } = newStore();
+  be.seed("/roms/dv-before.nes", derivRom("T", "NEW"));
+  const id = store.adopt({
+    core: "mesen",
+    romPath: "/roms/dv-before.nes",
+    roles: [
+      { kind: "mesen", config: {} },
+      { kind: "derivefix", config: {} },
+    ],
+  });
+  expect(id).toBeTruthy();
+  expect(tagOf(store)).toBe("NEW");
 });
 
 test("a loaded project re-derives the tag from the ROM on disk, over the stored value", () => {

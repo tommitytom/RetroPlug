@@ -35,6 +35,16 @@ const SPECS: Record<string, RomSpec> = {
     ],
   },
 };
+// A build whose table is exactly the per-system budget: thirteen CCs over all twelve voices (156 lanes) and a
+// fourteenth over the first four (4 more).
+const ALL_TWELVE = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+SPECS.full = {
+  voices: VOICES,
+  ccs: [
+    ...Array.from({ length: 13 }, (_, i) => ({ cc: 20 + i, name: `Ctl ${i}`, short: `C${i}`, channels: ALL_TWELVE })),
+    { cc: 40, name: "Ctl 13", short: "C13", channels: [0, 1, 2, 3] },
+  ],
+};
 const PARAMFIX_ROLE: RoleType = {
   kind: "paramfix",
   category: "feature",
@@ -84,6 +94,16 @@ test("no ROM table overflows its system's slot budget", () => {
     if (n > CC_SLOTS_PER_SYSTEM) throw new Error(`${name} needs ${n} lanes, budget is ${CC_SLOTS_PER_SYSTEM}`);
     expect(n > 0).toEqual(true);
   }
+});
+
+test("the lane budget is 160 per system, and a table at exactly the budget keeps every lane", () => {
+  // A pack sizes its lane table against this (BlipToaster's VRC7 build is about 130); a change is a decision its packs
+  // hear about.
+  expect(CC_SLOTS_PER_SYSTEM).toBe(160);
+  expect(expandRomSpec(SPECS.full).length).toBe(CC_SLOTS_PER_SYSTEM);
+  const map = projectParameterMap([pf("full")], MidiRouting.SendToAll, registry);
+  expect(map.length).toBe(160);
+  expect(map.map((m) => m.slot)).toEqual(Array.from({ length: 160 }, (_, i) => i));
 });
 
 test("a role's config picks its set, and an unknown or absent one falls back to the base set", () => {
