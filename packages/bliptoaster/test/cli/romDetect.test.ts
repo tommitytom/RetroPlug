@@ -1,16 +1,19 @@
 // BlipToaster SIG-block detection: find the "bliptoaster" head marker + read its semver, and reject non-BlipToaster
 // buffers. Pure byte-level - no emulator or real ROM. The shell's half (what the ROM's ROLES carry, through rolesForRom)
-// is test/bliptoaster/rolesForRom.test.ts: a package test may not reach the shell.
-import { test, expect } from "@retroplug/testing";
-import {
+// is the shell's test/systems/role-derive.test.ts, and this folder's roles.test.ts: a pack test reaches only the SDK.
+import { test, expect } from "retroplug-cli";
+import { app } from "./rig.js";
+import { blipToasterRom } from "./fixtures.js";
+
+const {
   blipToasterInfo,
   isBlipToasterRomHeader,
   blipToasterChip,
+  inesMapper,
   BLIPTOASTER_MARKER,
   BLIPTOASTER_CHIP_SCAN_LEN,
   needsChipLabelScan,
-} from "../romDetect";
-import { blipToasterRom } from "../fixtures";
+} = await app();
 
 /** A NES buffer with no BlipToaster marker: iNES magic and nothing behind it. */
 function nesRom(): Uint8Array {
@@ -205,4 +208,25 @@ test("the $FF padding after the declared fields is ignored", () => {
   h[p++] = 0; h[p++] = 1; h[p++] = 0;
   h.fill(0xff, p, 0x10 + 20); // pad to the fixed 20-byte block
   expect(blipToasterInfo(h)).toEqual({ semver: [0, 1, 0], chip: null });
+});
+
+// An iNES header prefix with the given mapper number.
+const inesHeader = (mapper: number): Uint8Array => {
+  const h = new Uint8Array(16);
+  h[0] = 0x4e; h[1] = 0x45; h[2] = 0x53; h[3] = 0x1a;
+  h[6] = (mapper & 0x0f) << 4;
+  h[7] = mapper & 0xf0;
+  return h;
+};
+
+test("the chip comes off the iNES mapper, with 69 resolving to the base build", () => {
+  expect(inesMapper(inesHeader(85))).toEqual(85);
+  expect(blipToasterChip(inesHeader(5))).toEqual("mmc5");
+  expect(blipToasterChip(inesHeader(19))).toEqual("n163");
+  expect(blipToasterChip(inesHeader(24))).toEqual("vrc6");
+  expect(blipToasterChip(inesHeader(85))).toEqual("vrc7");
+  // FME-7 is BOTH the base build's kit-banking mapper and the Sunsoft 5B mapper, and the two ROMs are
+  // otherwise header-identical, so it resolves to the subset that is never wrong.
+  expect(blipToasterChip(inesHeader(69))).toEqual("2a03");
+  expect(blipToasterChip(inesHeader(0))).toEqual("2a03");
 });

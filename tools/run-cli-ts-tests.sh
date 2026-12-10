@@ -22,6 +22,7 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) PSEP=";" ;; *) PSEP=":" ;; esac
 # the CLI's product does not link the cart. RETROPLUG_CLI names another binary in either mode, which is how section
 # 6h's exit cases are also run against an assertions build (build-dbg): a JS reference the exit paths leak aborts
 # JS_FreeRuntime's gc_obj_list check there, at exit, where the release build cannot see it.
+# A cart's own tests (packages/mesen/test/cli, packages/bliptoaster/test/cli) run from its folder, as its repo does.
 PACKS_MODE=0
 if [ "${1:-}" = "--packs" ]; then
 	PACKS_MODE=1
@@ -1117,6 +1118,19 @@ RETROPLUG_PACKS_DIR="$TMP/no-packs" RETROPLUG_PACK_PATH="$(packpath "$PACKS/cons
 	"$CLI" test "$MR/tests" --out "$TMP/build-menu-refused" --fail-on-skip >"$TMP/menu-refused.out" 2>&1
 check "menu model: a pack whose ui half fails is named in the refusal" 0 $?
 contains "menu model: ...the refusal case passed" "$TMP/menu-refused.out" "# 1 passed, 0 skipped, 0 failed"
+
+# 9d. BlipToaster's own tests (packages/bliptoaster/test/cli), SDK-only, run as its repo will run them: from the pack's
+#     folder (a case reads pack.json and its records there, relative to the working directory: --out copies no JSON,
+#     so a run from elsewhere fails, as packFile's error says), on Mesen (beside the CLI, or installed in the pack
+#     mode) and the in-tree BlipToaster pack on the path, with RetroPlug's committed ROMs. The tool's cases spawn this
+#     CLI, which inherits the path.
+BTD="$REPO/packages/bliptoaster"
+(cd "$BTD" && RETROPLUG_PACK_PATH="$(packpath "$(cart_path bliptoaster)")" \
+	"$CLI" test test/cli --out "$TMP/build-bliptoaster" --fail-on-skip -- --roms "$REPO/resources/roms") \
+	>"$TMP/bliptoaster.out" 2>&1
+check "bliptoaster: the pack's own tests pass" 0 $?
+contains "bliptoaster: ...every file ran" "$TMP/bliptoaster.out" "test file(s) ok"
+absent "bliptoaster: ...and none was skipped" "$TMP/bliptoaster.out" "SKIP"
 
 # 10. Installing packs (docs/downloadable-packs-m4a-plan.md): the TS fixture pack's archive installed into a scratch
 #     data root and loaded, a second version waiting for the next launch, a remove, a refused archive leaving nothing,

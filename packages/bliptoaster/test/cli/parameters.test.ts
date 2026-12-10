@@ -3,12 +3,15 @@
 // The recording below was taken from the design commit's parameterMap.ts before the table moved, so this pins the
 // MOVED table lane for lane: a lane added, dropped, renamed or renumbered changes what a host lists, and nothing else
 // would notice.
-import { test, expect } from "@retroplug/testing";
-import type { RomParameter } from "@retroplug/core/romParameters";
-import { blipToasterParameters } from "../parameters";
+import { test, expect } from "retroplug-cli";
+import { app } from "./rig.js";
+
+const { blipToasterParameters } = await app();
+
+type Lane = { channel: number; cc: number; name: string; shortName: string };
 
 /** The lanes as the shell expanded them before the move, recorded from 96d748e5c's parameterMap.ts. */
-const RECORDED_LANES: Readonly<Record<string, readonly RomParameter[]>> = {
+const RECORDED_LANES: Readonly<Record<string, readonly Lane[]>> = {
   "2a03": [
     { channel: 0, cc: 1, name: "Pulse 1 Duty", shortName: "P1 Duty" },
     { channel: 0, cc: 7, name: "Pulse 1 Volume", shortName: "P1 Vol" },

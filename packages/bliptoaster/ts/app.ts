@@ -24,3 +24,17 @@ export default definePackage({
   // The kit bank format its tool and a patch that builds a kit compile through.
   kitFormats: [BLIPTOASTER_KIT_FORMAT],
 });
+
+// The cart's own code, as named exports of this half: its CLI tests (test/cli) import only the SDK and the pack's
+// halves, never a path into ts/, so what they hold is what the pack ships.
+export { BlipToasterRom } from "./rom/rom";
+export {
+  BLIPTOASTER_CHIP_SCAN_LEN, BLIPTOASTER_MARKER, blipToasterChip, blipToasterInfo, inesMapper, isBlipToasterRomHeader,
+  needsChipLabelScan,
+} from "./romDetect";
+export { BLIPTOASTER_SPECS, blipToasterParameters } from "./parameters";
+export { BLIPTOASTER_ROLE } from "./bliptoasterRole";
+export { BLIPTOASTER_ASSETS_ROLE, applyConfigToRom, readOverrides, readSettings } from "./bliptoasterAssetsRole";
+export { BLIPTOASTER_KIT_FORMAT_ID } from "./kitFormat";
+export { bankToModel, isBankPopulated } from "@retroplug/tracker/nes/kitBank";
+export { decodeThemeFromRom, parseRit, serializeRit } from "@retroplug/tracker/nes/theme";

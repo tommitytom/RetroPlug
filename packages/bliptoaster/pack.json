@@ -13,5 +13,6 @@
     "nodeTypes": [],
     "roles": ["bliptoaster", "bliptoaster-assets"]
   },
+  "romRules": [{ "extensions": [".nes"], "bytes": [{ "at": 16, "hex": "626c6970746f6173746572" }] }],
   "halves": {}
 }

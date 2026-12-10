@@ -1,12 +1,12 @@
 // BlipToaster ROM asset view/patch layer - pure byte-level tests. Mirrors packages/risa/ts/test/rom.test.ts: read the
 // kit + font, prove setKit/setChrFontSlot splice ONLY the intended bytes (byte-diff), and that isBlipToaster accepts a
 // full ROM but rejects a marker-less / truncated / garbage buffer. No emulator or real ROM needed.
-import { test, expect } from "@retroplug/testing";
-import { blipToasterRom, blipToasterMultiKitRom, blipToasterThemeTable, blipToasterSettingsBlock } from "../fixtures";
-import { BlipToasterRom } from "../rom";
-// The .rit theme format is the neutral NES codec's (packages/tracker/ts/nes/theme.ts, which risa's rom barrel
-// re-exports), so this test needs no cart-to-cart dependency: BlipToaster's own code reaches the same helpers.
-import { serializeRit, parseRit } from "@retroplug/tracker/nes/theme";
+import { test, expect } from "retroplug-cli";
+import { app } from "./rig.js";
+import { blipToasterRom, blipToasterMultiKitRom, blipToasterThemeTable, blipToasterSettingsBlock } from "./fixtures.js";
+// The .rit theme format is the neutral NES codec's (packages/tracker/ts/nes/theme.ts), which the pack's app half
+// re-exports beside its own code.
+const { BlipToasterRom, serializeRit, parseRit } = await app();
 
 /** A NES buffer with no BlipToaster marker: iNES magic and nothing behind it. */
 function plainNesRom(): Uint8Array {
