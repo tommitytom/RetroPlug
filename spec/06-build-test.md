@@ -1469,7 +1469,7 @@ section 10) and these files hold what it writes.
   [risa-render-baseline.test.ts](../packages/retroplug/test-native/risa-render-baseline.test.ts)), held to
   `golden/risa-render-baseline.json` under the same rules and leaving with risa. smsggdj's 4 rows (songs authored into
   its battery, loaded by index and by name on an SMS and a Game Gear, one host-synced) are its pack's own
-  ([render-baseline.test.ts](../packages/smsggdj/test/parity/render-baseline.test.ts), spawning the CLI's `render`
+  ([render-baseline.test.ts](https://github.com/tommitytom/RetroPlug-smsggdj/blob/main/test/parity/render-baseline.test.ts), spawning the CLI's `render`
   with `RETROPLUG_DETERMINISTIC=1`), held to `packages/smsggdj/test/parity/golden/render-baseline.json`, whose records
   are the ones the old golden held, on the same target and variables; its two pull cases are `render-chunks`' trackfix
   ones (the CLI has no `--pull`). They need only the repo's ROMs, and run in the CLI tier. The hash is the kit

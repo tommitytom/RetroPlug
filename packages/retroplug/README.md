@@ -44,7 +44,7 @@ config / SRAM / kits) is testable with no emulator in the loop.
 |---|---|
 | `@retroplug/core`, `@retroplug/dsp`, `@retroplug/tracker` | The TS libraries: the node contract and role contract, the DSP kernels and kit chain, the tracker layer's catalogs and neutral console helpers. |
 | `@retroplug/sameboy`, `@retroplug/mesen` | The consoles' roles and their settings enums (their native halves are still `packages/native`'s until F2). |
-| `@retroplug/lsdj`, `@retroplug/mgb`, `@retroplug/risa`, `@retroplug/smsggdj` | The carts: their codecs, catalogs, roles, ROM providers, kit formats and protocol nodes. |
+| `@retroplug/lsdj`, `@retroplug/mgb`, `@retroplug/risa` | The carts: their codecs, catalogs, roles, ROM providers, kit formats and protocol nodes. |
 | `@retroplug/n8` | The Everdrive N8 Pro's node types, its Edio and link, and the NES host-MIDI role. |
 | `@retroplug/graph-runtime`, `@retroplug/node-sdk`, `@retroplug/device-io`, `@retroplug/devtest` | The engine and node SDK, the box's device nodes, and the device check's test nodes. |
 | `@retroplug/testing` | The TAP harness, the script-node rig and the shared byte/deep-equal helpers. |

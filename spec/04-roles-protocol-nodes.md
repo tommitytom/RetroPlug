@@ -189,7 +189,7 @@ drop count ([09](09-cli-debugging.md)).
 **Roles with a protocol node**: each is its package's `app` module contribution
 (`mgb` in [@retroplug/mgb](../packages/mgb/ts/app.ts), `nes-n8-midi` in [@retroplug/n8](../packages/n8/ts/app.ts),
 `risa-sync` in [@retroplug/risa](../packages/risa/ts/app.ts), `sms-sync` in
-[@retroplug/smsggdj](../packages/smsggdj/ts/app.ts), `lsdj-sync` in [@retroplug/lsdj](../packages/lsdj/ts/app.ts)),
+[@retroplug/smsggdj](https://github.com/tommitytom/RetroPlug-smsggdj/blob/main/ts/app.ts), `lsdj-sync` in [@retroplug/lsdj](../packages/lsdj/ts/app.ts)),
 and each states its kind, its zod config schema (the shape the stores parse, persist and hand the node as its
 settings) and, for LSDj, the seed hook. What each does on the audio thread is its node's
 ([The protocol nodes](#the-protocol-nodes)):
@@ -584,10 +584,10 @@ TypeScript ([packages/retroplug/src/](../packages/retroplug/src/)):
 - [packages/sameboy/ts/app.ts](../packages/sameboy/ts/app.ts) and [packages/mesen/ts/app.ts](../packages/mesen/ts/app.ts): the
   `sameboy` and `mesen` system-roles, each contributed by the package whose core it configures.
 - the sync roles, each in its package's `app` module: [mgb](../packages/mgb/ts/app.ts),
-  [n8](../packages/n8/ts/app.ts), [risa](../packages/risa/ts/app.ts), [smsggdj](../packages/smsggdj/ts/app.ts) and
+  [n8](../packages/n8/ts/app.ts), [risa](../packages/risa/ts/app.ts), [smsggdj](https://github.com/tommitytom/RetroPlug-smsggdj/blob/main/ts/app.ts) and
   [lsdj](../packages/lsdj/ts/app.ts) (which also carries the `onConstruct` seed). Their nodes are the same packages'
   protocol modules ([mgb](../packages/mgb/ts/protocol.ts), [n8](../packages/n8/ts/protocol.ts),
-  [risa](../packages/risa/ts/protocol.ts), [smsggdj](../packages/smsggdj/ts/protocol.ts),
+  [risa](../packages/risa/ts/protocol.ts), [smsggdj](https://github.com/tommitytom/RetroPlug-smsggdj/blob/main/ts/protocol.ts),
   [lsdj](../packages/lsdj/ts/protocol.ts)), which the manifests' span labels order.
 - [romProviders.ts](../packages/retroplug/src/romProviders.ts): feature-role attachment by ROM identity, over the
   live `romProviders` registry.

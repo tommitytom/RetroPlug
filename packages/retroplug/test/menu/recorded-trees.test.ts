@@ -8,7 +8,7 @@
 // rows the old menu drew as dead rows - setRoleConfig refuses an absent role). The real carts' cases (risa's)
 // are recorded-trees-carts.test.ts's, a cart file, held to recorded-matrix-carts.json; BlipToaster's are its pack's
 // (BlipToaster's repo: retroplug/test/cli/menu-recorded.test.ts) and smsggdj's its pack's too
-// (packages/smsggdj/test/cli/menu-recorded.test.ts).
+// (smsggdj's repo: `test/cli/menu-recorded.test.ts`).
 //
 // ./recorded-matrix.json was recorded from 8a74339b9's menu code before F4b moved any of it: a `git archive 8a74339b9`
 // tree, over the same ./recorded-cases.ts this test replays, printed `collect()`'s JSON from a throwaway recorder test

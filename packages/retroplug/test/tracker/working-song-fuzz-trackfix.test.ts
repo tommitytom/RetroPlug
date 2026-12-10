@@ -4,8 +4,8 @@
 // layout rebuild / Swap ROM, the Songs-menu rows that cold-boot the cart, Load SRAM / Load State / New SRAM, song
 // requests (by index from the menu, by name from Recent), project export and import, and two instances side by side.
 //
-// This is smsggdj's working-song fuzz frame over a model of trackfix; that fuzz stays whole as its pack's own
-// (packages/smsggdj/test/cli/working-song-fuzz.test.ts). Its model of a FILES LOAD unpacking over several blocks and
+// This is smsggdj's working-song fuzz frame over a model of trackfix; that fuzz stays whole as its repo's own
+// (`test/cli/working-song-fuzz.test.ts`). Its model of a FILES LOAD unpacking over several blocks and
 // its CONT / echo bookkeeping are that cart's behaviour and have no trackfix form; its playback drift and its battery
 // routines do: the groove bit and the busy byte, in the second run.
 // trackfix writes a slot in one block, so the cart's multi-block routines here are only the delay before it clears its

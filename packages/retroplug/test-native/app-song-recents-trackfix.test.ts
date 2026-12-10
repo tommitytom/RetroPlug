@@ -1,6 +1,6 @@
 // Song rows in the Recent list for a trackfix project, proven against a REAL fixture core: the twin of
 // smsggdj's app-song-recents case, whose proof was the shipped smsggdj v0.45 boot (its multi-second timing is held by
-// its pack's boot-timeline test in packages/smsggdj/test/cli). trackfix is the fixture tracker cart, so this needs no
+// smsggdj's repo (`test/cli/<file>`)). trackfix is the fixture tracker cart, so this needs no
 // ROM outside the repo.
 //
 // trackfix's working song is work RAM, and the cart boots for a window (9600 core frames, about 0.2 s) before that RAM

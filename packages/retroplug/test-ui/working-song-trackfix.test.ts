@@ -1,7 +1,7 @@
 // An unsaved trackfix working song, end to end in the real app on the headless display: it survives a construct-time
 // rebuild (System > Reset), the close prompt names it, and Save & Quit puts it in the `.sav`. The twin of
 // smsggdj's working-song case, which held the same flow on the shipped smsggdj v0.45 (the cart's real work RAM and
-// FILES SAVE; now its pack's working-song save test in packages/smsggdj/test/cli). trackfix is the fixture tracker
+// FILES SAVE; now its repo's working-song save test, `test/cli/<file>`). trackfix is the fixture tracker
 // cart the runner puts on the pack path.
 //
 // The working song is the cart's work RAM - in neither the battery nor the project - so a construct-time edit (a reset

@@ -1,7 +1,7 @@
 // The carts' halves built as packs (tools/build-pack-halves.mjs, docs/downloadable-packs-part6a3b-plan.md): risa
 // builds whole from its real package, the protocol half carries no import and no zod, and the helpers risa's app needs
 // are imported from the contracts or bundled in. A cart file (cart-tests.json), moved here verbatim from
-// build-pack-halves.test.ts. smsggdj's build is held by its pack (packages/smsggdj/test/cli/sync-node.test.ts).
+// build-pack-halves.test.ts. smsggdj's build is held by its repo (`test/cli/sync-node.test.ts`).
 import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 

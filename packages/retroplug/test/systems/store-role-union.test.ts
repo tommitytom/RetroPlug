@@ -15,7 +15,7 @@
 // removed role. Whoever adds removal has to add a tombstone; there is nothing to tombstone today.
 //
 // LSDj and the fixture tracker cart (trackfix) are the vehicles; the carts' own cases (smsggdj's sync role and its
-// wire-format fallback) are its pack's (packages/smsggdj/test/cli/roles.test.ts), and BlipToaster's chip is its
+// wire-format fallback) are its repo's (`test/cli/roles.test.ts`), and BlipToaster's chip is its
 // pack's (BlipToaster's repo: retroplug/test/cli/roles.test.ts).
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";

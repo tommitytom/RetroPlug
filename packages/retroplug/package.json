@@ -29,7 +29,6 @@
   },
   "devDependencies": {
     "@retroplug/risa": "workspace:*",
-    "@retroplug/smsggdj": "workspace:*",
     "@retroplug/testing": "workspace:*",
     "typescript": "^7.0.2"
   },

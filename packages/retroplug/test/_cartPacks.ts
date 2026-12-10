@@ -1,6 +1,6 @@
 // A pure-tier test's cart: risa, committed to the live registries as a pack's halves are at load, once per bundle and
 // synchronously, when the dev list does not link it. A cart test imports this module first, as test/_trackfix.ts's
-// tests do for trackfix. smsggdj's tests are its pack's (packages/smsggdj/test), not the shell's.
+// tests do for trackfix. smsggdj's tests are its repo's (`test/cli/<file>`), not the shell's.
 //
 // A cart the dev list still links is skipped: the generated registries have already committed it, and the registries
 // refuse a second claim of a role. So the module is a no-op while a product's dev list holds the cart.

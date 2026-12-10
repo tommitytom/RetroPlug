@@ -1,15 +1,5 @@
 {
   "carts": {
-    "smsggdj": {
-      "ts": [],
-      "native": [],
-      "ui": [],
-      "cli": [],
-      "helpers": [
-        "packages/retroplug/test-native/author-sms-rplg.ts",
-        "packages/retroplug/test-native/smsSyncSong.ts"
-      ]
-    },
     "risa": {
       "ts": [
         "packages/retroplug/test/cli/cli-carts.test.ts",
@@ -70,6 +60,7 @@
     }
   },
   "mentions": [
+    "packages/retroplug/test-native/author-sms-rplg.ts",
     "packages/retroplug/test-native/nes-bench.test.ts",
     "packages/retroplug/test/project/migrate-role-rename.test.ts",
     "packages/retroplug/test/source-literals/cart-tests.test.ts",

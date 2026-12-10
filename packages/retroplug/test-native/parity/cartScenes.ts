@@ -1,5 +1,5 @@
 // The cart scenes the parity groups share (a cart helper, listed under risa): how risa is brought up through the
-// stores and made to sound. The shell's scenes are scenes.ts; smsggdj's are its pack's (packages/smsggdj/test/parity).
+// stores and made to sound. The shell's scenes are scenes.ts; smsggdj's are its repo's (`test/parity/<file>`).
 import type { Rig } from "./rig";
 
 declare const __RESOURCES_DIR__: string;

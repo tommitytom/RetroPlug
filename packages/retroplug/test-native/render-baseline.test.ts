@@ -17,7 +17,7 @@
 // cases need no fixture and run on CI; the LSDj cases need the fixture tree (RETROPLUG_RESOURCES_DIR) and SKIP without
 // it, so this baseline is held whole only on a run with the fixtures and RP_FAIL_ON_SKIP=1. risa's cases are
 // risa-render-baseline.test.ts's, a cart file, has a golden of its own, and smsggdj's is its pack's
-// (packages/smsggdj/test/parity/render-baseline.test.ts).
+// (smsggdj's repo: `test/parity/render-baseline.test.ts`).
 //
 // RP_RENDER_GOLDEN_UPDATE=1 re-records the golden, refused anywhere but the target, for any case whose two renders
 // disagree, and for a run missing any case (fixtures absent): its last case writes the file, through a sibling temp

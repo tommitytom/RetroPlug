@@ -1,7 +1,7 @@
 // The reported flow, end to end in the real app on the headless display: a trackfix project (the fixture tracker cart,
 // on the pack path) in the Recent list, from the first open through reopening it by its song row. The twin of
 // smsggdj's recent case, which held the same flow on the shipped smsggdj v0.45 (the real ROM's boot timing is now its
-// pack's boot-timeline test in packages/smsggdj/test/cli).
+// smsggdj's repo's boot-timeline test, `test/cli/<file>`).
 //
 // What used to happen: the project row went in SONGLESS the instant the ROM was dropped (the cart had not booted, so it
 // could name no song), a song loaded from the Songs menu added a second row, and picking that row on the start menu

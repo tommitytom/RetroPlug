@@ -18,11 +18,12 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) PSEP=";" ;; *) PSEP=":" ;; esac
 # --packs: the pack mode (docs/downloadable-packs-cli-plan.md). The CLI is retroplug-cli-packs, built for the desktop list
 # (which links no cart, as the default CLI), and the packs are installed from their archives into the
 # scratch data root, which every command reads; a case that sets a pack path of its own adds to the installed packs
-# (packpath). A cart's leg is not installed: it puts its cart's in-tree pack on its own path (cart_path), only where
-# the CLI's product does not link the cart. RETROPLUG_CLI names another binary in either mode, which is how section
+# (packpath). A cart's leg is not installed: it puts its cart's pack on its own path (risa's runs on its in-tree pack
+# until 6d). RETROPLUG_CLI names another binary in either mode, which is how section
 # 6h's exit cases are also run against an assertions build (build-dbg): a JS reference the exit paths leak aborts
 # JS_FreeRuntime's gc_obj_list check there, at exit, where the release build cannot see it.
-# A cart's own tests (packages/mesen/test/cli, packages/smsggdj/test/cli) run from its folder, as its repo does.
+# A cart's own tests (packages/mesen/test/cli) run from its folder, as its repo does; smsggdj's tests run in its own
+# repo's CI and in build.yml's smsggdj-downstream.
 # BlipToaster's own tests run in its repo's CI and its canary.
 PACKS_MODE=0
 if [ "${1:-}" = "--packs" ]; then
@@ -59,11 +60,6 @@ if [ "$PACKS_MODE" = 1 ]; then
 fi
 # packpath <path>: a case's own pack path (the pack mode's packs are installed, not on the path).
 packpath() { printf '%s' "${BASE_PACKS:+$BASE_PACKS${1:+$PSEP}}$1"; }
-# cart_path <id>...: the staged in-tree pack folders of the carts among the ids the CLI's product does not link
-# (packages/retroplug/scripts/lib/cartTests.mjs, the one definition of the routing), joined by the path separator: the
-# desktop list links no cart, so every cart named gets its pack.
-CART_PRODUCT=desktop
-cart_path() { node "$REPO/packages/retroplug/scripts/lib/cartTests.mjs" "$CART_PRODUCT" "$REPO/build/packs" "$@"; }
 
 if [ ! -x "$CLI" ]; then
 	echo "error: $CLI not found (cmake --build build --target $CLI_TARGET)" >&2
@@ -1038,7 +1034,7 @@ fi
 # 9. The consoles a product links or loads as packs (docs/downloadable-packs-cli-plan.md): a session file builds NES
 #    and SMS systems. Run in both modes: both CLIs link no cart, and the default gets Mesen from the pack beside it and
 #    the pack mode's from its install. The Mesen half boots two images this leg writes (a loadable iNES ROM, a Sega ROM
-#    with its header), so it needs no cart. smsggdj's own tests are 9d's, and BlipToaster's run in its repo's CI.
+#    with its header), so it needs no cart. smsggdj's own tests are its repo's, and BlipToaster's run in its repo's CI.
 CS="$TMP/console-session"
 mkdir -p "$CS/tests"
 cp "$FIX/ts-harness-console/tests/console.test.ts" "$CS/tests/"
@@ -1093,28 +1089,6 @@ RETROPLUG_PACKS_DIR="$TMP/no-packs" RETROPLUG_PACK_PATH="$(packpath "$PACKS/cons
 	"$CLI" test "$MR/tests" --out "$TMP/build-menu-refused" --fail-on-skip >"$TMP/menu-refused.out" 2>&1
 check "menu model: a pack whose ui half fails is named in the refusal" 0 $?
 contains "menu model: ...the refusal case passed" "$TMP/menu-refused.out" "# 1 passed, 0 skipped, 0 failed"
-
-# 9d. smsggdj's own tests (packages/smsggdj/test/cli), SDK-only, run as its repo will run them: from the pack's folder
-#     (a case reads pack.json, package.json and its records there, relative to the working directory), on Mesen (beside
-#     the CLI, or installed in the pack mode) with the in-tree smsggdj pack on the path, and RetroPlug's committed ROMs.
-#     A case that spawns the CLI (its render tool) hands the child the same path.
-SMD="$REPO/packages/smsggdj"
-SMP="$(packpath "$(cart_path smsggdj)")"
-(cd "$SMD" && RETROPLUG_PACK_PATH="$SMP" \
-	"$CLI" test test/cli --out "$TMP/build-smsggdj" --fail-on-skip -- --roms "$REPO/resources/roms") \
-	>"$TMP/smsggdj.out" 2>&1
-check "smsggdj: the pack's own tests pass" 0 $?
-contains "smsggdj: ...every file ran" "$TMP/smsggdj.out" "PASS: 21/21 test file(s) ok"
-absent "smsggdj: ...and none was skipped" "$TMP/smsggdj.out" "SKIP"
-
-# ...and its exact goldens (test/parity: the sync-sms parity group and the render baseline), whose cores power on in a
-# fixed state; CI's linux x64 job is their target and sets the REQUIRE_TARGET variables.
-(cd "$SMD" && RETROPLUG_DETERMINISTIC=1 RETROPLUG_PACK_PATH="$SMP" \
-	"$CLI" test test/parity --out "$TMP/build-smsggdj-parity" --fail-on-skip -- --roms "$REPO/resources/roms") \
-	>"$TMP/smsggdj-parity.out" 2>&1
-check "smsggdj: the pack's exact goldens hold" 0 $?
-contains "smsggdj: ...both files ran" "$TMP/smsggdj-parity.out" "PASS: 2/2 test file(s) ok"
-absent "smsggdj: ...and none was skipped" "$TMP/smsggdj-parity.out" "SKIP"
 
 # 9e. The SDK's node rig (NodeRig) on a pack's protocol half, imported as a module (pack:<id>/protocol): trackfix's
 #     sync node, on the path in the default mode and installed in the pack mode.

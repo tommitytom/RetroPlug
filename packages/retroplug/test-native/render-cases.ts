@@ -10,7 +10,7 @@
 // so it reaches the mix and no stem: a Game Boy split render and every NES render still need a fixture, or a render
 // that plays MIDI (design section 8). The fixture tree adds LSDj (tripledipper's working song, fixed; telemelt's songs
 // to their HFF stop, picked by name and by index); risa's cases are risa-render-cases.ts's, a cart file, and
-// smsggdj's are its pack's (packages/smsggdj/test/parity/render-baseline.test.ts). The GBA fixture (nanoloop) renders
+// smsggdj's are its repo's (`test/parity/render-baseline.test.ts`). The GBA fixture (nanoloop) renders
 // silence without a BIOS, so no GBA case is here.
 import { createRealBackend } from "../src/realBackend";
 import type { EngineRunResult } from "../src/offline";
