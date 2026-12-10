@@ -130,10 +130,21 @@ const assetSpec: AssetMenuSpec = {
   },
 };
 
+const LAYOUTS = ["mix", "split", "splitRef", "voices"] as const;
+const LAYOUT_LABELS = ["MIX", "SPLIT", "SPLITREF", "VOICES"];
+/** The 8-character title a trackfix ROM carries at byte 8. */
+const titleOf = (rom: Uint8Array): string => String.fromCharCode(...rom.subarray(8, 16));
+/** The index of the system's fixture-console layout (its construct-time field), the fallback `mix` when unset. */
+function layoutIndex(sys: SystemInfo): number {
+  const at = LAYOUTS.indexOf(roleConfig(sys.roles, "consolefix")?.layout as (typeof LAYOUTS)[number]);
+  return at < 0 ? 0 : at;
+}
+
 /** The one setting trackfix has, as rows at the top of its submenu: a `Live Wave` cycler over the role config's
  *  `settings.wave` (written like the Waves picker's select, no reload) and, while the saw is pinned, a Reset row. They
  *  exist so the UI tier holds a pack's cycler writing role config and a pack row inserted into, and removed from, the
- *  open menu live (the area of the `insertChildBefore` gotcha). A ROM that is not a trackfix image builds none. */
+ *  open menu live (the area of the `insertChildBefore` gotcha) and, for a `TRAKFIXL` ROM, a construct-time `Tap Layout`
+ *  row. A ROM that is not a trackfix image builds none. */
 function settingsBuild(host: TrackfixUiHost, sys: SystemInfo, ctx: MenuBuildContext): MenuItem[] {
   const rom = ctx.assetRom(sys.romPath);
   if (!rom || !isTrackfixRom(rom)) return [];
@@ -151,6 +162,16 @@ function settingsBuild(host: TrackfixUiHost, sys: SystemInfo, ctx: MenuBuildCont
           action("trackfix-set-reset", "Reset Live Wave", () => {
             host.systems.setRoleConfig(sys.id, "trackfix-assets", { settings: { wave: 0 } });
             host.systems.reload(sys.id);
+          }),
+        ]
+      : []),
+    // The fixture console's construct-time field as a row, for a ROM titled TRAKFIXL alone: a change rebuilds the
+    // system under a new id (the console's node is built per layout), which the open menu has to follow. It stands for
+    // a console's construct-time setting row (Mesen's FM Audio); the title keeps every other trackfix menu as it was.
+    ...(titleOf(rom) === "TRAKFIXL"
+      ? [
+          cycler("trackfix-set-layout", "Tap Layout", LAYOUT_LABELS, layoutIndex(sys), (i) => {
+            host.systems.setRoleConfig(sys.id, "consolefix", { layout: LAYOUTS[i] });
           }),
         ]
       : []),

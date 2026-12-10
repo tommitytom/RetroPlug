@@ -162,6 +162,7 @@ const PACK_TESTS = {
   // trackfix, the fixture tracker cart (console-fixture/tracker), a TS-only pack on the fixture console.
   "trackfix-menu": ["consolefix", "trackfix"],
   "trackfix-settings": ["consolefix", "trackfix"],
+  "trackfix-construct-row": ["consolefix", "trackfix"],
   "menu-action-cycler": ["consolefix", "trackfix"],
   "menu-action-cycler-mouse": ["consolefix", "trackfix"],
   "overlay-actions": ["consolefix", "trackfix"],
@@ -175,6 +176,7 @@ const MUST_LOAD = {
   "packs-rom-pick": ["consolefix", "consolefix-cart"],
   "trackfix-menu": ["consolefix", "trackfix"],
   "trackfix-settings": ["consolefix", "trackfix"],
+  "trackfix-construct-row": ["consolefix", "trackfix"],
   "menu-action-cycler": ["consolefix", "trackfix"],
   "menu-action-cycler-mouse": ["consolefix", "trackfix"],
   "overlay-actions": ["consolefix", "trackfix"],
