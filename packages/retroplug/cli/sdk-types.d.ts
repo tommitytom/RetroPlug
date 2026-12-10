@@ -938,6 +938,201 @@ export interface MenuModel {
  *  absent (as a first launch does). The Node addon's SDK has no menu model and rejects. */
 export declare function menuModel(session: Session): Promise<MenuModel>;
 
+// ─── Mock projects (mockProjects). ───────────────────────────────────────────────────────────────────
+
+/** Which saved slot a working song belongs to: its index AND a fingerprint of the song that slot held when it was
+ *  tracked (a cart's own FILES screen deletes and renumbers, so a slot only counts while it still holds that song). */
+export interface TrackedSlot {
+  index: number;
+  fingerprint: number;
+  /** How many songs the catalog held when this was tracked. Absent: never relocate. */
+  count?: number;
+  /** A fingerprint of the slots above `index` when tracked. Absent: never relocate. */
+  above?: number;}
+
+/** A tracker cart's working song as a value: lifted out of work RAM, it outlives the core it was read from. */
+export interface WorkingSongImage {
+  block: Uint8Array;
+  /** The cart's raw name bytes, verbatim (padding included). */
+  name: Uint8Array;
+  echo: Uint8Array;
+  /** The cart's "changed since the last save or load" flag. */
+  edited: boolean;
+  /** The cart's live options (palette, sync, ...), which its own SAVE persists alongside the song. */
+  settings?: Uint8Array;
+  /** Whether the cart's transport was running when this was read. */
+  playing?: boolean;
+  /** The saved slot this song was loaded from or last saved into, when the host knows it. */
+  slot?: TrackedSlot;
+}
+
+/** The per-system fields a live-sav edit needs. */
+export interface LiveSavTarget {
+  id: number;
+  romPath: string;
+  /** The paired-save override ("" = the suffix sibling). */
+  savPath: string;
+  savSuffix: number;
+  roles: readonly { kind: string; config: Record<string, unknown> }[];
+}
+
+/** What saving one system's working song into its battery did: "clean" when there is nothing to save, "saved" when it
+ *  is in the live battery (`index`, and whether it `replaced` a slot), otherwise why it could not be. */
+export type WorkingSongSave =
+  | { kind: "clean" }
+  | { kind: "saved"; index: number; replaced: boolean }
+  | { kind: "refused"; reason: "full" | "format" | "corrupt" | "unwritable" | "busy" };
+
+/** One unsaved thing: the project file, or one system's battery or working song. `path` is "" for a project that has
+ *  never been saved; `isNew` marks a battery whose `.sav` is not on disk yet; `newSlot` says Save will add a song as a
+ *  new slot; `blocked` is why Save cannot store it. */
+export type UnsavedItem =
+  | { kind: "project"; path: string }
+  | { kind: "sram"; id: number; savPath: string; isNew: boolean }
+  | {
+    kind: "song";
+    id: number;
+    name: string;
+    savPath: string;
+    newSlot: boolean;
+    blocked?: "full" | "format" | "corrupt";
+  };
+
+/** What the mock recorded of a system it built: the savestate and battery it was seeded with. */
+export interface MockBootView {
+  readonly stateBytes?: Uint8Array;
+  readonly sramBytes?: Uint8Array;
+}
+
+/** The mock backend: the control plane's file, memory and graph calls (a test may wrap any of them), and the mock's own
+ *  seeding of files and of each system's work RAM and battery. */
+export interface MockBackendView {
+  readFile(path: string): Uint8Array | null;
+  readRam(id: number): Uint8Array | null;
+  readSram(id: number): Uint8Array | null;
+  writeRam(id: number, offset: number, bytes: Uint8Array): boolean;
+  /** `expect`, when given, makes the write conditional on the battery still being exactly those bytes. */
+  writeSram(id: number, offset: number, bytes: Uint8Array, expect?: Uint8Array): boolean;
+  /** Apply a graph document; `slots` are the systems in slot order. */
+  setGraph(request: { readonly slots: readonly number[] }): { ok: boolean };
+  readState(id: number): Uint8Array | null;
+  unzip(bytes: Uint8Array): { name: string; bytes: Uint8Array }[] | null;
+  /** Put a file at `path`. */
+  seed(path: string, contents: string | Uint8Array): void;
+  /** Set a system's work RAM / battery, as the cart would have left it. */
+  setRam(id: number, bytes: Uint8Array): void;
+  setSram(id: number, bytes: Uint8Array): void;
+  bootOf(system: number): MockBootView | undefined;
+}
+
+/** A system of a mock project, as the systems store lists it: the fields a tracker-host model reads. */
+export interface MockSystemEntry extends LiveSavTarget {
+  /** The saved song slot a work-RAM working song came from, when known. */
+  workingSlot?: TrackedSlot;
+}
+
+/** The systems store's members a tracker-host model drives. */
+export interface MockSystemsStore {
+  /** Load exactly `romPath` as a fresh system; its id, or null on failure. */
+  addSystem(romPath: string, opts?: { explicitSav?: string }): number | null;
+  /** The id `id` goes by now (a rebuild gives a system a new one); null once it is gone. */
+  currentId(id: number): number | null;
+  /** True while a working song is being carried across a reboot. */
+  hasCarries(): boolean;
+  /** True while a reset is restoring `id`'s working song. */
+  isRestoringSong(id: number): boolean;
+  /** Reboot `id` from the battery file at `path`; the new id, or null. */
+  loadSram(id: number, path: string): number | null;
+  /** Reboot `id` from the savestate file at `path`; the new id, or null. */
+  loadState(id: number, path: string): number | null;
+  /** Make `savPath` the battery file of `id` and reboot it from it; the new id, or null. */
+  newSramAs(id: number, savPath: string): number | null;
+  /** Look at every system's working song, tracking the slot an unedited one matches. */
+  observeWorkingSongs(): void;
+  /** The working song `id` is carrying across a reboot, or null. */
+  pendingCarry(id: number): WorkingSongImage | null;
+  /** The focused system, if any. */
+  primary(): MockSystemEntry | undefined;
+  /** Rebuild `id` in place from its sources; the new id, or null. */
+  reloadSystem(id: number): number | null;
+  /** Reboot `id` in place, carrying its battery forward; the new id, or null. */
+  reset(id: number): number | null;
+  /** Write `id`'s savestate to `path`. */
+  saveState(id: number, path: string): boolean;
+  /** Focus `id`. */
+  setFocus(id: number): boolean;
+  /** Edit one of a system's role configs. */
+  setRoleConfig(id: number, roleKind: string, partial: Record<string, unknown>): boolean;
+  /** Finish the working-song carries that have settled. */
+  settleCarries(): void;
+  /** Replace `id`'s ROM with the one at `romPath`; the new id, or null. */
+  swapRom(id: number, romPath: string): number | null;
+  /** The live systems, in project order. */
+  systems(): MockSystemEntry[];
+  /** `id`'s working song as an image, including one a reset is still carrying; null when it has none. */
+  workingSongImage(id: number): WorkingSongImage | null;
+}
+
+/** A song the user asked to have loaded into the primary cart, parked until the cart can take it. */
+export interface SongRequest {
+  name?: string;
+  index?: number;
+  /** The system to load into; unset means the primary one. */
+  systemId?: number;
+  /** Whether discarding unsaved working-song work has already been agreed to. */
+  confirmed: boolean;
+}
+
+/** What settling the parked song request did this time. */
+export type SongSettle =
+  | "idle"
+  | "waiting"
+  | "loaded"
+  | "dropped"
+  | { kind: "discard"; song: string; working: string };
+
+/** The project store's members a tracker-host model drives, with its systems store. */
+export interface MockProjectStore {
+  readonly systems: MockSystemsStore;
+  /** Write the project to `path`. */
+  save(path: string): boolean;
+  /** The project as an export archive; null when it cannot be built. */
+  exportBytes(): Uint8Array | null;
+  loadBytes(bytes: Uint8Array, baseDir?: string): LoadOutcome;
+  requestSong(req: SongRequest): void;
+  settleSong(): SongSettle;
+  confirmSong(): void;
+  cancelSong(): void;
+  hasSongRequest(): boolean;
+}
+
+/** One mock project: its backend, its stores, and the tracker host's verbs bound to them. */
+export interface MockProject {
+  readonly backend: MockBackendView;
+  readonly project: MockProjectStore;
+  /** Save `sys`'s working song into its battery, as the unsaved-changes prompt's Save does. */
+  saveWorkingSong(sys: LiveSavTarget): Promise<WorkingSongSave>;
+  /** Apply a byte-level transform to `sys`'s live battery and reboot the cart from the result; false when it
+   *  declines. */
+  mutateLiveSav(sys: LiveSavTarget, fn: (sav: Uint8Array) => Uint8Array | null): boolean;
+  /** True when a battery edit of `sys` would discard unsaved working-song work. */
+  savEditWouldDiscard(sys: LiveSavTarget): boolean;
+  /** True when loading a song into `sys` would discard unsaved working-song work. */
+  songLoadWouldDiscard(sys: LiveSavTarget): boolean;
+  unsavedChanges(): UnsavedItem[];
+  hasUnsavedChanges(): boolean;
+}
+
+/** A session's mock projects: each `create()` a fresh backend and store graph, over the packs this context loaded. */
+export interface MockProjects {
+  create(): MockProject;
+}
+
+/** Mock projects: a store graph over an in-memory backend that runs no core, with the tracker host's verbs bound to it,
+ *  for a test that models a tracker cart (writes its work RAM and battery itself) against the host (spec/09). The
+ *  CLI binary serves them; the Node addon's SDK has none and rejects. */
+export declare function mockProjects(session: Session): Promise<MockProjects>;
+
 // ─── Timed-event scripting (Timeline + renderTimeline). ──────────────────────────────────────────────
 
 /** Note options — `channel` is 1-based (default 1); `velocity` 0..127 (default 100). */

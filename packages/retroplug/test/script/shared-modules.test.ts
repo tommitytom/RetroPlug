@@ -104,18 +104,24 @@ test("the plugin's app set is built from its own generated tree", async () => {
   expect(cp.some((p) => p.includes("/packages/launchpad/")), "the plugin's control plane reaches the Launchpad").toBe(false);
 });
 
-test("the cli set holds the shape, its dispatcher and SDK reach no UI, and its menu host is in the table", async () => {
+test("the cli set holds the shape, its dispatcher and SDK reach no UI, and its menu and mock hosts are in the table",
+  async () => {
   const d = await describe("cli");
   holdsTheShape(d);
-  expect(d.hosts.map((h) => h.name)).toEqual(["rp:cli", "rp:sdk", "rp:menu"]);
-  expect(d.table.at(-1)).toBe("rp:menu");
-  expect(d.table.includes("rp:cli") || d.table.includes("rp:sdk"), "only the menu host joins the table").toBe(false);
+  expect(d.hosts.map((h) => h.name)).toEqual(["rp:cli", "rp:sdk", "rp:menu", "rp:mock"]);
+  expect(d.table.slice(-2)).toEqual(["rp:menu", "rp:mock"]);
+  expect(d.table.includes("rp:cli") || d.table.includes("rp:sdk"), "only the menu and mock hosts join the table")
+    .toBe(false);
   const at = new Map(d.table.map((n, i) => [n, i]));
-  const menu = d.hosts.find((h) => h.name === "rp:menu")!;
-  for (const imp of menu.imports) {
-    expect(at.has(imp) ? at.get(imp)! < at.get("rp:menu")! : ALLOWED_EXTERNAL.has(imp),
-      `rp:menu imports ${imp}, which is neither earlier in the table nor external`).toBe(true);
+  for (const name of ["rp:menu", "rp:mock"]) {
+    const host = d.hosts.find((h) => h.name === name)!;
+    for (const imp of host.imports) {
+      expect(at.has(imp) ? at.get(imp)! < at.get(name)! : ALLOWED_EXTERNAL.has(imp),
+        `${name} imports ${imp}, which is neither earlier in the table nor external`).toBe(true);
+    }
   }
+  expect(d.closures["rp:sdk"].some((p) => p.endsWith("/testing/mockBackend.ts")),
+    "the SDK's own module carries no mock backend").toBe(false);
   expect(d.closures["rp:menu"].some((p) => p.endsWith("/ui/screens/menu/menuDefs.ts"))).toBe(true);
   expect(d.closures["rp:menu"].some((p) => p.includes("/node_modules/react/")), "the menu host carries React")
     .toBe(false);

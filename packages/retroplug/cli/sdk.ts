@@ -10,6 +10,7 @@ import { openN8Device, type N8ConnectOptions, type N8Device } from "@retroplug/n
 import { makeCall } from "../src/rpcClient";
 import type { Session } from "./session";
 import type { MenuModel } from "../src/menuModelTypes";
+import type { MockProjects } from "../src/mockProjectTypes";
 
 // `runSession` is for a SESSION FILE run by path (`retroplug-cli <file>.js`), which is how the example sessions are
 // written: it boots the control plane, runs the callback and exits with its outcome. A TEST file must not call it - it
@@ -79,6 +80,24 @@ export async function menuModel(session: Session): Promise<MenuModel> {
 export type {
   MenuDialog, MenuModel, MenuNode, MenuPrompt, MenuRunOptions, MenuRunResult, MenuSnapshot, MenuStaged, MenuVerb,
 } from "../src/menuModelTypes";
+
+// Mock projects (docs/downloadable-packs-part6c1-plan.md): a store graph over an in-memory backend that runs no core,
+// with the tracker host's verbs bound to it, for a test that models a tracker cart against the host. Its host, rp:mock
+// (testing/mockHost.ts), sits in the CLI's module table and is imported by name, as rp:menu is; the Node addon's SDK
+// has none and rejects.
+export async function mockProjects(session: Session): Promise<MockProjects> {
+  let host: { openMockProjects(session: Session): Promise<MockProjects> };
+  try {
+    host = (await importByName("rp:mock")) as typeof host;
+  } catch (e) {
+    throw new Error("mockProjects: this host serves no mock projects (the retroplug-cli binary's rp:mock does; the " +
+      `Node addon's SDK has none): ${e instanceof Error ? e.message : String(e)}`);
+  }
+  return host.openMockProjects(session);
+}
+export type {
+  MockBackendView, MockBootView, MockProject, MockProjects, MockProjectStore, MockSystemsStore,
+} from "../src/mockProjectTypes";
 
 // Audio analysis DSP for tuning/timbre verification (F2-F7). Pure TS over rendered PCM; prefer the decoded
 // Hz readouts (getExpansionAudioState().frequency / getApuState) for pitch when available - these are the

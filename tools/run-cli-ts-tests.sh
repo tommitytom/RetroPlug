@@ -1115,6 +1115,16 @@ RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" \
 check "node rig: a test drives trackfix's protocol node through the SDK" 0 $?
 contains "node rig: ...every case passed" "$TMP/node-rig.out" "# 2 passed, 0 skipped, 0 failed"
 
+# 9f. The SDK's mock projects (mockProjects, over the rp:mock host): a store graph with no core, on trackfix (on the
+#     path in the default mode, installed in the pack mode).
+MP="$TMP/mock-projects"
+mkdir -p "$MP/tests"
+cp "$FIX/ts-harness-console/tests/mock-projects.test.ts" "$MP/tests/"
+RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" \
+	"$CLI" test "$MP/tests" --out "$TMP/build-mock-projects" --fail-on-skip >"$TMP/mock-projects.out" 2>&1
+check "mock projects: a session's tracker host saves trackfix's song with no core" 0 $?
+contains "mock projects: ...every case passed" "$TMP/mock-projects.out" "# 2 passed, 0 skipped, 0 failed"
+
 # 10. Installing packs (docs/downloadable-packs-m4a-plan.md): the TS fixture pack's archive installed into a scratch
 #     data root and loaded, a second version waiting for the next launch, a remove, a refused archive leaving nothing,
 #     and --pack loading a development folder, standing in for an installed one and reaching a session child. The

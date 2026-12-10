@@ -110,8 +110,9 @@ the host arrays `rp_cp_bundle` / `rp_ui_bundle` (`rp_cli_bundle`, `rp_render_bun
 `rp:sdk` (entry [cli/sdkModule.ts](../packages/retroplug/cli/sdkModule.ts): a top-level `await loadAppPacks()`, then
 `export * from "./sdk"`, which only the cli set's esbuild run allows) is emitted the same way as `rp_retroplug_cli`
 (`retroplug-modc array -s retroplug-cli rp_retroplug_cli`), the bytecode a session's bare `retroplug-cli` import
-resolves to; the third, `rp:menu` ([ui/headless/menuHost.ts](../packages/retroplug/ui/headless/menuHost.ts), the SDK's
-`menuModel` host), is an entry of the set's table, registered with the shared modules and imported by name, and no
+resolves to; the third and fourth, `rp:menu` ([ui/headless/menuHost.ts](../packages/retroplug/ui/headless/menuHost.ts),
+the SDK's `menuModel` host) and `rp:mock` ([testing/mockHost.ts](../packages/retroplug/testing/mockHost.ts), the SDK's
+`mockProjects` host), are entries of the set's table, registered with the shared modules and imported by name, and no
 array. A host calls `rp::host::registerSharedModules`
 ([host/js/SharedModules](../packages/native/src/host/js/SharedModules.hpp), in `retroplug-backend`, since `RenderHost`
 uses it; it needs QuickJS alone) on its context before it evaluates: each module is deserialised unevaluated,

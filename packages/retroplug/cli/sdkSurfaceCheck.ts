@@ -24,6 +24,10 @@ import type * as Dts from "retroplug-cli";
 import type * as Sdk from "./sdk";
 import type { ConstructSpec as RealConstructSpec } from "../src/backend";
 import type { EngineGraph as RealEngineGraph } from "../src/engineGraph";
+import type { SongRequest as RealSongRequest, SongSettle as RealSongSettle } from "../src/projectStore";
+import type { LiveSavTarget as RealLiveSavTarget, WorkingSongSave as RealWorkingSongSave } from "../src/tracker/liveSav";
+import type { UnsavedItem as RealUnsavedItem } from "../src/unsavedChanges";
+import type { TrackedSlot as RealTrackedSlot, WorkingSongImage as RealWorkingSongImage } from "@retroplug/tracker/songCatalog";
 import { bootSession as realBootSession, DirectGraph } from "./sdk";
 import { consoleDescriptors, registeredRealCarts } from "../src/consoles";
 import {
@@ -38,6 +42,7 @@ import {
   connectN8,
   keepAlive,
   menuModel,
+  mockProjects,
   type AudioRouting,
   type BreakHitBatch,
   type CoreTransportStats,
@@ -133,6 +138,22 @@ export type _MenuDialog = Assert<Exact<Sdk.MenuDialog, Dts.MenuDialog, "MenuDial
 export type _MenuStaged = Assert<Exact<Sdk.MenuStaged, Dts.MenuStaged, "MenuStaged">>;
 export type _MenuRunResult = Assert<Exact<Sdk.MenuRunResult, Dts.MenuRunResult, "MenuRunResult">>;
 export type _MenuModel = Assert<Exact<Sdk.MenuModel, Dts.MenuModel, "MenuModel">>;
+// Mock projects: the real shapes cover the declared ones (the declaration is a curated view: a store member's real
+// parameter types are wider than the views it declares), and the function by its use below.
+// The plain data shapes are held exactly, from their own source files (none of them is exported by cli/sdk.ts).
+export type _TrackedSlot = Assert<Exact<RealTrackedSlot, Dts.TrackedSlot, "TrackedSlot">>;
+export type _WorkingSongImage = Assert<Exact<RealWorkingSongImage, Dts.WorkingSongImage, "WorkingSongImage">>;
+export type _LiveSavTarget = Assert<Exact<RealLiveSavTarget, Dts.LiveSavTarget, "LiveSavTarget">>;
+export type _WorkingSongSave = Assert<Exact<RealWorkingSongSave, Dts.WorkingSongSave, "WorkingSongSave">>;
+export type _UnsavedItem = Assert<Exact<RealUnsavedItem, Dts.UnsavedItem, "UnsavedItem">>;
+export type _SongRequest = Assert<Exact<RealSongRequest, Dts.SongRequest, "SongRequest">>;
+export type _SongSettle = Assert<Exact<RealSongSettle, Dts.SongSettle, "SongSettle">>;
+export type _MockProjects = Assert<
+  Covers<Sdk.MockProjects, Dts.MockProjects, "MockProjects: the declaration describes a member the host does not build">
+>;
+export type _MockProject = Assert<
+  Covers<Sdk.MockProject, Dts.MockProject, "MockProject: the declaration describes a member the host does not build">
+>;
 // The node rig: its data shapes exactly, the class and the definition it drives one-way (the declaration is a curated
 // view of core's defineNode types, which cli/ may not import: the real definition type is read off the class).
 type RealDefinedNode = ConstructorParameters<typeof Sdk.NodeRig<{ machine: string }>>[0];
@@ -280,6 +301,9 @@ export function sdkSurfaceCheck(): void {
     const settings: Record<string, unknown> = menu.projectSettings();
     void settings;
   })();
+
+  // Mock projects (spec/09): a project's stores and verbs, through the declared types.
+  void mockProjects(s).then((m) => m.create().project.systems.systems());
 
   // The transport readouts (spec/09).
   const stats: CoreTransportStats = s.backend.getCoreTransportStats(id);

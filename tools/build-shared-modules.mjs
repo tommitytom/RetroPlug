@@ -5,8 +5,9 @@
 //   app: the control plane (rp:cp) and the UI (rp:ui) and every contract specifier (SHELL_IMPORTS, UI_IMPORTS,
 //        CLI_UI_IMPORTS and the host modules), for the context the two share in the plugin, the SDL standalone and the
 //        UI test harness.
-//   cli: the CLI's dispatcher (rp:cli), the SDK a session imports (rp:sdk), the SDK's menu host (rp:menu, in the set's
-//        table: registered with the shared modules, since the SDK imports it by name) and SHELL_IMPORTS.
+//   cli: the CLI's dispatcher (rp:cli), the SDK a session imports (rp:sdk), the SDK's menu and mock hosts (rp:menu and
+//        rp:mock, in the set's table: registered with the shared modules, since the SDK imports them by name) and
+//        SHELL_IMPORTS.
 //   render: the render worker (rp:render) and SHELL_IMPORTS, for a render job's bare QuickJS runtime.
 //
 // The names: a contract module is named by its specifier, so a bare import of it needs no import map (txiki's
@@ -66,6 +67,8 @@ function setOf(name) {
         // The SDK's menu host (ui/headless/menuHost.ts): in the set's table, since the SDK imports it by name and no
         // array of its own registers it.
         { name: "rp:menu", entry: path.join(SHELL, "ui/headless/menuHost.ts"), table: true },
+        // The SDK's mock host (testing/mockHost.ts): in the set's table, imported by name, as rp:menu.
+        { name: "rp:mock", entry: path.join(SHELL, "testing/mockHost.ts"), table: true },
       ],
       contracts: [...new Set([
         ...SHELL_IMPORTS.map((e) => e.specifier),

@@ -70,6 +70,10 @@ TS session at build time; the binary runs the JS). See the CLI scaffold in
   half (`(await import("pack:<id>/protocol")).default`, in the manifest's order); the SDK declares the node types it
   drives (`DefinedNode`, `NodeBlock`, ...) and defines no node. `DirectGraph.setPipeline(id, roles)` places a directly
   built system's protocol roles (`[]` removes them).
+- **Mock projects**: `mockProjects(session)` hands a test fresh projects over an in-memory backend that runs no core
+  (`create()`), with the tracker host's verbs bound to each (`saveWorkingSong`, `mutateLiveSav`, `savEditWouldDiscard`,
+  `songLoadWouldDiscard`, `unsavedChanges`, `hasUnsavedChanges`): a test that models a tracker cart writes its work RAM
+  and battery itself (`backend.setRam`, `setSram`) and drives the stores. The Node SDK rejects.
 - **A pack's ROM rules**: `parseRomRules` and `romRulesProblems` (the `pack.json` `romRules` grammar, each taking the
   pack's platforms) and `matchRules` and `memoryReader` (the matcher the offers run), with the `RomRule`, `BytesTest`,
   `FindTest` and `RomReader` types, so a pack's own test holds its rules to its detectors
