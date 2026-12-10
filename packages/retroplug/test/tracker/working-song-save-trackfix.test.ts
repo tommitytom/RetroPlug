@@ -2,10 +2,10 @@
 // in neither the project file nor the `.sav`, so three things could throw it away without a word: closing the window,
 // a reset, and the rows that replace what the cart holds. This is the host side of all three over the mock backend, on
 // trackfix: the catalog's commit, saving the song INTO the battery, the unsaved-changes list, a reset carrying the song
-// across the reboot, the tracked slot, and the project archive's working-song image. It is the shell half of
-// working-song-save.test.ts, which stays whole as smsggdj's own (its SMDJ4 directory, echo, OPTIONS, hole packing and
-// relocation after an in-cart CLEAR are that cart's format and have no trackfix form). The real-core proofs are
-// test-native/trackfix-boot and sms-working-song-save.
+// across the reboot, the tracked slot, and the project archive's working-song image. It is the shell's half of what
+// smsggdj's working-song tests held (their catalog answers are that cart's own tests, in its pack); the
+// playback-drift hold, the busy wait and an explicit Load onto a twin are held here on trackfix's groove bit and busy
+// byte. The real-core proofs are test-native/trackfix-boot and sms-working-song-save.
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
@@ -26,10 +26,12 @@ import {
   commitTrackfixUi,
   decodeSlots,
   imageOf,
+  isBusy,
   packSongs,
   trackfixRam,
   trackfixRom,
   trackfixSongCatalog as tf,
+  withBusy,
   type TfSlot,
 } from "../_trackfix";
 
@@ -47,12 +49,21 @@ interface Song {
   name: string;
   note: number;
   edited?: boolean;
+  groove?: boolean;
+  playing?: boolean;
 }
 const image = (name: string, note: number, edited = true): WorkingSongImage => imageOf(name, note, edited);
 
 /** Work RAM holding `song` the way the cart holds it, booted unless `booted` says otherwise. */
 const ramWith = (song: Song, booted = true): Uint8Array =>
-  trackfixRam({ booted, edited: song.edited ?? true, name: song.name, note: song.note });
+  trackfixRam({
+    booted,
+    edited: song.edited ?? true,
+    name: song.name,
+    note: song.note,
+    groove: song.groove,
+    playing: song.playing,
+  });
 
 const names = (sav: Uint8Array): string[] => decodeSlots(sav).flatMap((s) => (s ? [s.name] : []));
 const notes = (sav: Uint8Array): number[] => decodeSlots(sav).flatMap((s) => (s ? [s.note] : []));
@@ -778,4 +789,160 @@ test("a re-asked menu load still asks when the working song merely shares the ta
   project.requestSong({ index: 0, confirmed: false, systemId: id });
   const r = project.settleSong();
   expect(typeof r === "object" && r.kind === "discard").toBe(true);
+});
+
+// --- playback drift (SystemsStore.observeWorkingSongs, slotStillFits) ------------------------------------------
+
+test("playback rewriting the groove keeps the tracked slot, and the same change on a stopped cart drops it", () => {
+  // The cart's playback rewrites the song's groove without setting its unsaved flag; read as a new song, the tracking
+  // was dropped and the next Save appended a copy. Only while the cart plays, though: a stopped cart's groove change
+  // looks exactly like an in-cart NEW over a groove template.
+  const { be, systems, id } = tfProject();
+  be.setSram(id, packSongs([ALFA]));
+  be.setRam(id, ramWith({ name: "ALFA", note: 60, edited: false }));
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot?.index).toBe(0);
+  be.setRam(id, ramWith({ name: "ALFA", note: 60, edited: false, groove: true })); // stopped
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot).toBe(undefined);
+  be.setRam(id, ramWith({ name: "ALFA", note: 60, edited: false })); // back to the saved song: tracked again
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot?.index).toBe(0);
+  be.setRam(id, ramWith({ name: "ALFA", note: 60, edited: false, groove: true, playing: true }));
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot?.index).toBe(0);
+  // ...whereas an in-cart NEW (a different song, still clean, still playing) drops it.
+  be.setRam(id, ramWith({ name: "", note: 77, edited: false, playing: true }));
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot).toBe(undefined);
+});
+
+test("playback drift onto an older version's exact groove keeps tracking the version being played", () => {
+  // v1 (slot 0) and v2 (slot 1) differ only in their groove. Playing v2, playback sets v1's groove: the song is now
+  // identical to v1, which a plain match took for an in-cart LOAD of v1, so the next edit and Save overwrote v1. The
+  // directory did not move, so it was playback.
+  const { be, systems, id } = tfProject();
+  be.setSram(id, packSongs([{ name: "SONG", note: 60 }, { name: "SONG", note: 60, groove: true }]));
+  be.setRam(id, ramWith({ name: "SONG", note: 60, edited: false, groove: true }));
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot!.index).toBe(1);
+  be.setRam(id, ramWith({ name: "SONG", note: 60, edited: false, playing: true }));
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot!.index).toBe(1);
+});
+
+test("a drifted song the cart saves to a new row moves the tracking there", async () => {
+  // With playback drift first, the cart's own save of the drifted song to a new row changes the battery and not the
+  // working song: the directory moved, so it is a save and not drift, and the exact match is where it went. Tracking
+  // left on the old row would have Save overwrite the original with its groove changed.
+  const { be, systems, id } = tfProject();
+  be.setSram(id, packSongs([ALFA]));
+  be.setRam(id, ramWith({ name: "ALFA", note: 60, edited: false }));
+  systems.observeWorkingSongs(); // tracked at 0
+  be.setRam(id, ramWith({ name: "ALFA", note: 60, edited: false, groove: true, playing: true }));
+  systems.observeWorkingSongs(); // drift: tracking held at 0
+  expect(systems.workingSongImage(id)!.slot!.index).toBe(0);
+  be.setSram(id, packSongs([ALFA, { name: "ALFA", note: 60, groove: true }])); // the cart's own SAVE to a new row
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot!.index).toBe(1);
+  be.setRam(id, ramWith({ name: "ALFA", note: 70, groove: true, playing: true })); // edited
+  expect((await saveWorkingSong(be, systems, systems.systems()[0])).kind).toBe("saved");
+  expect(decodeSlots(be.readSram(id)!)[0]).toEqual(ALFA); // the original, groove and all
+});
+
+test("a song restored without its transport keeps the slot its groove drifted from", () => {
+  // slotStillFits' second half: a carried or loaded song that work RAM already holds keeps the slot it belongs to when
+  // it differs from that slot only by its groove, though a restore does not carry the transport (the drift happened
+  // before the reboot). Here RAM holds v1's content, which a plain match tracks to row 0, and the song the host expects
+  // is v2's.
+  const { be, systems, id } = tfProject();
+  const sav = packSongs([{ name: "SONG", note: 60 }, { name: "SONG", note: 60, groove: true }]);
+  be.setSram(id, sav);
+  be.setRam(id, ramWith({ name: "SONG", note: 60, edited: false }));
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot!.index).toBe(0);
+  systems.expectSong(id, { ...image("SONG", 60, false), slot: tf.trackSlot!(sav, 1)! }, be.readRam(id)!);
+  expect(systems.workingSongImage(id)!.slot!.index).toBe(1);
+});
+
+test("an explicit Load of a row the cart already matches tracks that row, not a twin elsewhere", () => {
+  // Playing v2 (tracked 1), drift made the song identical to row 0, and the user then Loaded row 0 from the Songs menu:
+  // once the load landed nothing told the tracking, which drift kept on row 1. The cart already holds the row's
+  // content, so there are no writes to wait for: the Load's own target becomes the tracking at once (expectSong's
+  // already-holds branch).
+  const { be, systems, id } = tfProject();
+  be.setSram(id, packSongs([{ name: "SONG", note: 60 }, { name: "SONG", note: 60, groove: true }]));
+  be.setRam(id, ramWith({ name: "SONG", note: 60, edited: false, groove: true }));
+  systems.observeWorkingSongs();
+  be.setRam(id, ramWith({ name: "SONG", note: 60, edited: false, playing: true }));
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot!.index).toBe(1); // drift: still v2
+  expect(loadSongLive(be, systems, systems.systems()[0], 0)).toBe(true);
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot!.index).toBe(0); // the user asked for row 0
+});
+
+test("an explicit Load of a row whose twin is tracked tracks the row asked for", () => {
+  // Two byte-identical rows: the watcher's match takes the first. A Load of the second, onto a cart already holding
+  // its content, tracks the second (there is nothing to wait for, so the target is tracked at once).
+  const { be, systems, id } = tfProject();
+  be.setSram(id, packSongs([ALFA, ALFA]));
+  be.setRam(id, ramWith({ name: "ALFA", note: 60, edited: false }));
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot!.index).toBe(0);
+  expect(loadSongLive(be, systems, systems.systems()[0], 1)).toBe(true);
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot!.index).toBe(1);
+});
+
+test("an explicit Load whose writes are seen to land beats playback drift that would keep the old row", () => {
+  // Playing v2 (tracked 1), the user Loads row 0 while RAM still holds v2: a landing window opens. When the cart's
+  // load lands, RAM is v1's content while playing, which drift alone would read as v2 drifting: the Load's target
+  // wins, as the writes were seen to land.
+  const { be, systems, id } = tfProject();
+  be.setSram(id, packSongs([{ name: "SONG", note: 60 }, { name: "SONG", note: 60, groove: true }]));
+  be.setRam(id, ramWith({ name: "SONG", note: 60, edited: false, groove: true, playing: true }));
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot!.index).toBe(1);
+  expect(loadSongLive(be, systems, systems.systems()[0], 0)).toBe(true);
+  be.setRam(id, ramWith({ name: "SONG", note: 60, edited: false, playing: true })); // the load lands
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot!.index).toBe(0);
+});
+
+test("expectSong does not track a slot that no longer holds the song the cart already has", () => {
+  // The slotStillFits guard of the already-holds branch: a clean song handed over with a slot whose content differs
+  // (and is no playback drift of it) leaves the tracking where the watcher put it.
+  const { be, systems, id } = tfProject();
+  const sav = packSongs([ALFA, BETA]);
+  be.setSram(id, sav);
+  be.setRam(id, ramWith({ name: "ALFA", note: 60, edited: false }));
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot!.index).toBe(0);
+  systems.expectSong(id, { ...image("ALFA", 60, false), slot: tf.trackSlot!(sav, 1)! }, be.readRam(id)!);
+  expect(systems.workingSongImage(id)!.slot!.index).toBe(0);
+});
+
+// --- the cart's own battery routine (SongCatalog.isBatteryBusy) ----------------------------------------------------
+
+test("a host Save waits out the cart's own battery routine, then saves", async () => {
+  // A cart part-way through a battery routine of its own (smsggdj's FILES SAVE frees the old copy before writing the
+  // new one) must not have the battery rebuilt under it: Save waits until the routine is done. trackfix's busy byte
+  // stands for the routine, and the cart clears it 100 ms on.
+  const { be, systems, id } = tfProject();
+  be.setSram(id, withBusy(packSongs([ALFA]), true));
+  be.setRam(id, ramWith({ name: "LIVE", note: 70 }));
+  const busyAtWrite: boolean[] = [];
+  const real = be.writeSram.bind(be);
+  be.writeSram = (i, off, bytes, expect) => {
+    busyAtWrite.push(isBusy(be.readSram(i)!));
+    return real(i, off, bytes, expect);
+  };
+  const timers = globalThis as unknown as { setTimeout: (f: () => void, ms: number) => void };
+  timers.setTimeout(() => be.setSram(id, withBusy(be.readSram(id)!, false)), 100);
+  const saved = await saveWorkingSong(be, systems, systems.systems()[0]);
+  expect(saved).toEqual({ kind: "saved", index: 1, replaced: false });
+  expect(busyAtWrite.length > 0).toBe(true);
+  expect(busyAtWrite.every((busy) => !busy)).toBe(true); // nothing was written while the cart was busy
+  expect(names(be.readSram(id)!)).toEqual(["ALFA", "LIVE"]);
 });
