@@ -265,7 +265,7 @@ Two small pieces mirroring risa:
 2. **Detection + attach** ([romProviders.ts](../packages/retroplug/src/romProviders.ts)): bake a
    marker (e.g. `NFXSYNC`) into the patched ROM at a fixed offset and add a detector
    (`isNesflixSyncRom`) + one provider line, mirroring `isEverMidiRomHeader`
-   ([bliptoaster/romDetect.ts](../packages/bliptoaster/ts/romDetect.ts)) and `isRisaSyncRom`
+   (`retroplug/ts/romDetect.ts` in BlipToaster's repo) and `isRisaSyncRom`
    ([risa/index.ts](../packages/risa/ts/index.ts)):
 
    ```ts

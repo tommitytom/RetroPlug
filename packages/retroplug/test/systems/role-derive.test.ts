@@ -4,7 +4,7 @@
 // `derivefix`: a ROM marked DERIV at the header's byte 0x10 names its tag in the short header (mode T), or only in a
 // label deep inside the file (mode L, which costs the deep read), and a ROM that is not marked is never read deeper
 // than the short header.
-// BlipToaster's own role over its own ROMs is the cart's (its pack's test/cli/roles.test.ts).
+// BlipToaster's own role over its own ROMs is the cart's (BlipToaster's repo: retroplug/test/cli/roles.test.ts).
 //
 // The behaviour held here is the one the provider's header read had: a fresh load of a labelled ROM gets the label's
 // tag, and a cart that is not the role's pays no deep read. What changed is WHERE it is decided (the role's hook, not a

@@ -2,7 +2,7 @@
 // and trackfix): smsggdj's sync role gained by a project saved before it existed, and a stored sms-sync config its
 // schema refuses outright falling back to what this ROM's provider suggests (the wire format of each machine). Their
 // subjects are the cart's own roles, so they stay with it. BlipToaster's chip cases are its pack's
-// (packages/bliptoaster/test/cli/roles.test.ts).
+// (BlipToaster's repo: retroplug/test/cli/roles.test.ts).
 import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";

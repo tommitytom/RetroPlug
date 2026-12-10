@@ -1,7 +1,7 @@
 // The per-ROM DAW parameter projection (spec/12-dynamic-parameters.md). Locks the slot arithmetic, the
 // routing-mode reachability rule (a lane that cannot reach the ROM must not be claimed), the per-system
 // budget, and the invariants the native side depends on, over mGB's table and a test-local role's. BlipToaster's
-// per-chip sets and their reachability are packages/bliptoaster/test/cli/parameters.test.ts.
+// per-chip sets and their reachability are BlipToaster's repo's (retroplug/test/cli/parameters.test.ts).
 import { test, expect } from "@retroplug/testing";
 import { MidiRouting } from "@retroplug/core/midiRouting";
 

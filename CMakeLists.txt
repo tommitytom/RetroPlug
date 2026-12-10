@@ -400,8 +400,8 @@ option(RETROPLUG_DEV_PACKS "Stage the packs this build makes beside its binaries
 set(_rp_first_packages node-sdk)          # first: every other package's library is built on it
 set(_rp_test_packages testing)            # no product lists it: the test binaries' shared helpers
 set(_rp_last_packages device-io devtest)  # after the list: a script pack needs graph-runtime's host
-set(_rp_cart_packages bliptoaster smsggdj risa)  # in no product: built only as the packs the tests load, until part 6
-                                                  # moves each out
+set(_rp_cart_packages smsggdj risa)  # in no product: built only as the packs the tests load, until part 6 moves each
+                                     # out
 foreach(_rp_package IN LISTS _rp_first_packages _rp_test_packages RP_DEV_PACKAGES _rp_last_packages
                              _rp_cart_packages)
     retroplug_package(${_rp_package})
@@ -418,9 +418,8 @@ if(NOT RETROPLUG_DEV_PACKS)
 endif()
 
 # The packages built as packs that have no native/CMakeLists.txt to call retroplug_pack() from: the cart packages
-# (BlipToaster, smsggdj and risa), built as packs the tests load where no product links them; part 6 moves them out of
-# this tree (docs/downloadable-packs-m5c-plan.md).
-retroplug_pack(bliptoaster TS_HALVES)
+# (smsggdj and risa), built as packs the tests load where no product links them; part 6 moves them out of this tree
+# (docs/downloadable-packs-m5c-plan.md). BlipToaster's pack is a private dev pack in its own ROM repo since part 6b-2.
 retroplug_pack(smsggdj TS_HALVES)
 retroplug_pack(risa TS_HALVES)
 

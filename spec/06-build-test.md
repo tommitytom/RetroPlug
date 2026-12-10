@@ -1496,7 +1496,7 @@ host with none. `retroplug-host` loads the launch packs in both.
 
 **What still loads Mesen.** Only the cases of the part 6 packages (risa, smsggdj, BlipToaster), whose packages are still
 in this tree, so they run here against the Mesen pack until part 6 moves them (BlipToaster's are its pack's own,
-[`packages/bliptoaster/test/cli`](../packages/bliptoaster/test/cli): SDK-only, run by `tools/run-cli-ts-tests.sh`
+`packages/bliptoaster/test/cli`: SDK-only, run by `tools/run-cli-ts-tests.sh`
 section 9d in both CLI modes, from the pack's folder with `-- --roms resources/roms`; risa's and smsggdj's still run
 as listed cart tests); every other case that touched a NES, SMS or GBA either
 moved to the Mesen repo's own tests or rides mGB or [`consolefix`](#the-fixture-console-consolefix), so

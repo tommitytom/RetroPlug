@@ -294,7 +294,7 @@ the user changed. Additive with a `.default({})`, so it needed no migration step
 edit are folded onto the base ROM in memory by the one patcher (`applyConfigToRom`), which is also
 what the menu's bake rows write out, so the image the cart runs and the image "Patch ROM in Place"
 writes cannot drift apart. The block's format is in
-[bliptoaster/rom/settings.ts](../packages/bliptoaster/ts/rom/settings.ts); feature roles
+`retroplug/ts/rom/settings.ts` in BlipToaster's repo; feature roles
 and their construct hooks are [04-roles-protocol-nodes.md](04-roles-protocol-nodes.md).
 
 Additive-only changes still need no step: the strict zod schemas fill a missing field from

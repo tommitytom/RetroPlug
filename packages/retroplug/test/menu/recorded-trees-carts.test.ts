@@ -3,7 +3,8 @@
 // is replayed through recorded-cases.ts's recorder and held to ./recorded-matrix-carts.json, whose three records are
 // the ones recorded-matrix.json held before 6ce5ff231 (taken from 8a74339b9's tree as the rest were), byte for byte.
 // BlipToaster's three (its menu, a pinned setting, and beside a plain NES) are its pack's, as subtrees, in
-// packages/bliptoaster/test/cli/menu-recorded.test.ts. A cart file: it leaves with its carts, one case at a time.
+// BlipToaster's repo (retroplug/test/cli/menu-recorded.test.ts). A cart file: it leaves with its carts, one case at a
+// time.
 //
 // A re-record is taken one named case at a time, as the shell file's:
 // `RP_MENU_MATRIX_UPDATE=<case>[,<case>...] pnpm test menu/recorded-trees-carts`.

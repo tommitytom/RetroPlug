@@ -14,8 +14,8 @@
 //
 // The second case holds "ragged when two asset lists are expanded": trackfix's Patches and Waves lists open at once,
 // the Waves list a picker (a live `*` row, two verbs, the wrap), with the arrows in the same columns across both. The
-// verb lists of BlipToaster's Kits and Fonts are its pack's (packages/bliptoaster/test/cli/menu.test.ts), and the
-// builder's rules for a live slot with no cart are test/menu/asset-live-slot.test.ts's.
+// verb lists of BlipToaster's Kits and Fonts are its pack's (BlipToaster's repo: retroplug/test/cli/menu.test.ts), and
+// the builder's rules for a live slot with no cart are test/menu/asset-live-slot.test.ts's.
 import { test, expect, ui, navTo, Key } from "ui-harness";
 
 const TRACKFIX = () => ui.romDir() + "/trackfix.rpfix";

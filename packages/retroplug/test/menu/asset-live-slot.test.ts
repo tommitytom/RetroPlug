@@ -2,8 +2,8 @@
 // the live row is marked `*` (and `*~` when it is also overridden), it offers no Select (there is nothing to select)
 // while every other row leads with one, a list that is not addable carries no Delete, so a live row's verbs are Export
 // and Replace alone, and Select moves the mark. BlipToaster's themes and fonts are such lists
-// (packages/bliptoaster/test/cli/menu.test.ts drives its Fonts list on the menu model); this file holds the builder's
-// rules with no cart, on a test-local tracker.
+// (BlipToaster's repo: retroplug/test/cli/menu.test.ts drives its Fonts list on the menu model); this file holds the
+// builder's rules with no cart, on a test-local tracker.
 //
 // `livefix` is that tracker on the fixture console: one asset kind, "tone", three base slots, not addable, and a live
 // slot its assets role stores as `live` (1 when unset). A ROM titled LIVEFIX is its.

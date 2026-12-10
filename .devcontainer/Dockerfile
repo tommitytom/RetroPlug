@@ -187,7 +187,7 @@ RUN set -eux; \
 	cd / && rm -rf /tmp/cc65; \
 	cc65 --version
 # cc65 tools locate their headers / libs / macro packages (e.g. longbranch.mac) via CC65_HOME; without it
-# a /usr/local install can't find asminc and the build fails. The bliptoaster rom/Makefile assumes this path.
+# a /usr/local install can't find asminc and the build fails. The ROM repo's Makefile assumes this path.
 ENV CC65_HOME=/usr/local/share/cc65
 
 # --- RP2040 / Raspberry Pi Pico firmware toolchain --------------------------

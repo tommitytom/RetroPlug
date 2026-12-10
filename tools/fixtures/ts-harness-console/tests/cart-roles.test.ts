@@ -1,7 +1,7 @@
 // A cart's own roles reach a system built on its console (docs/downloadable-packs-cli-plan.md): smsggdj on the SMS.
-// BlipToaster's is its pack's own test now (packages/bliptoaster/test/cli/roles.test.ts). A cart test: it leaves with
-// its carts. Run by tools/run-cli-ts-tests.sh section 9 against the desktop CLI and, in its pack mode, against one that
-// links none, so a session child that loaded no pack fails here. RP_SMS_ROM names the ROM.
+// BlipToaster's is its pack's own test now (BlipToaster's repo: retroplug/test/cli/roles.test.ts). A cart test: it
+// leaves with its carts. Run by tools/run-cli-ts-tests.sh section 9 against the desktop CLI and, in its pack mode,
+// against one that links none, so a session child that loaded no pack fails here. RP_SMS_ROM names the ROM.
 import { test, expect, bootSession } from "retroplug-cli";
 
 declare const tjs: { env: Record<string, string | undefined> };

@@ -1,7 +1,7 @@
 // CHARACTERIZATION of the asset Export / Replace file actions, for risa: the cart-kind half (themes carried inline, a
 // .chr font bank, a kit bank) of menu/asset-file-actions.test.ts, which holds the shell's half on trackfix's patches.
 // These cases stay with the cart because their subject is its own asset kinds. BlipToaster's ten are its pack's
-// (packages/bliptoaster/test/cli/menu-files.test.ts).
+// (BlipToaster's repo: retroplug/test/cli/menu-files.test.ts).
 //
 // The tracker consoles' four functions in menuDefs.ts differ by RENAMES ONLY: every validation constant,
 // every branch and every error path is byte-identical, and they are about to be collapsed onto one

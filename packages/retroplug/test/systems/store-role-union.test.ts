@@ -16,7 +16,7 @@
 //
 // LSDj and the fixture tracker cart (trackfix) are the vehicles; the carts' own cases (smsggdj's sync role and its
 // wire-format fallback) are systems/store-role-union-carts.test.ts, and BlipToaster's chip is its pack's
-// (packages/bliptoaster/test/cli/roles.test.ts).
+// (BlipToaster's repo: retroplug/test/cli/roles.test.ts).
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";

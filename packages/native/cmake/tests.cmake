@@ -271,7 +271,7 @@ add_subdirectory("${_rp_tplcheck_out}" ${CMAKE_BINARY_DIR}/packages/tplcheck EXC
 # model on a temporary root, the loader's every refusal against the fixture pack's variants (test/packs/fixture), a pack
 # reaching a running Engine, two Engines sharing one load, a live load while an audio thread renders (its
 # ThreadSanitizer run is tools/run-sanitizer.sh thread's), and the fixture console built as a pack and booted beside
-# its static build. Its product is the packs-host list, the plugin's list without bliptoaster, plus the controller
+# its static build. Its product is the packs-host list, the plugin's list, plus the controller
 # packages; it links the static retroplug-consolefix-nodes too, which no engine of its registers until a case hands it
 # over (Engine::addNodePackage), so the two builds render side by side in one process.
 retroplug_add_test_binary(

@@ -1,7 +1,8 @@
 // The carts' CLI tools (risa-rom and n8-sync), which come with their packs' cli halves: the shell's own cli.test.ts
 // holds the registry without them. The halves are committed as the CLI's loader commits a pack's, so the tools land
 // after the shell's and the packages', and their summaries, help and index rows are the recorded ones, moved verbatim
-// from the shell's records. BlipToaster's tool is its pack's own test now (packages/bliptoaster/test/cli/tool.test.ts).
+// from the shell's records. BlipToaster's tool is its pack's own test now (BlipToaster's repo:
+// retroplug/test/cli/tool.test.ts).
 import { commitCartCli } from "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { topLevelHelp, tools } from "../../cli/tools";

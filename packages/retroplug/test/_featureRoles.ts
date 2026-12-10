@@ -2,8 +2,8 @@
 // now, in the order the app's list always registered them (mgb, nes-n8-midi, lsdj-sync). Same as test/_coreRoles.ts: a
 // helper for the test tree, not an app module, so a test that needs "a registry with the feature roles" keeps one
 // list. The carts' sync roles are not in it: a cart test that needs one registers it beside this call. lsdj-assets,
-// risa-assets and bliptoaster's two have no protocol node and a test registers them by name (registerLsdjAssetsRole,
-// registerRisaAssetsRole, registerBlipToasterRole).
+// and risa-assets have no protocol node and a test registers them by name (registerLsdjAssetsRole,
+// registerRisaAssetsRole).
 import type { RoleRegistry } from "@retroplug/core/systemRoles";
 import { NES_N8_MIDI_ROLE } from "@retroplug/n8/app";
 import { MGB_ROLE } from "@retroplug/mgb/app";

@@ -28,7 +28,6 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@retroplug/bliptoaster": "workspace:*",
     "@retroplug/risa": "workspace:*",
     "@retroplug/smsggdj": "workspace:*",
     "@retroplug/testing": "workspace:*",

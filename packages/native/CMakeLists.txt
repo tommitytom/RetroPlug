@@ -292,7 +292,7 @@ retroplug_cli(retroplug-cli-packs desktop EXCLUDE_FROM_ALL)
 if(TARGET retroplug-pack-template)
     add_dependencies(retroplug-cli-packs retroplug-pack-template)  # `pack new` reads build/templates/pack
 endif()
-foreach(_pack retroplug-mesen-pack retroplug-bliptoaster-pack retroplug-smsggdj-pack retroplug-risa-pack)
+foreach(_pack retroplug-mesen-pack retroplug-smsggdj-pack retroplug-risa-pack)
     if(TARGET ${_pack})
         add_dependencies(retroplug-cli-packs ${_pack})  # the packs its suite loads
     endif()

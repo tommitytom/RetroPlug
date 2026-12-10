@@ -22,10 +22,8 @@ import { consoleDescriptors } from "../../src/consoles";
 import { PACKAGE_IDS } from "../../src/generated/packages";
 import { embedsRegistry, kitFormatsRegistry, trackerIntegrationsRegistry } from "../../src/contributions/app";
 import { declaredNodeTypes } from "../../src/graph/protocolNodes";
-import blipToasterPack from "../../../bliptoaster/pack.json";
 import smsggdjPack from "../../../smsggdj/pack.json";
 import risaPack from "../../../risa/pack.json";
-import blipToasterApp from "../../../bliptoaster/ts/app";
 import smsggdjApp from "../../../smsggdj/ts/app";
 import risaApp from "../../../risa/ts/app";
 
@@ -34,11 +32,17 @@ import risaApp from "../../../risa/ts/app";
  *  guard reads each one's own knowledge from its pack.json and its app half instead: its id, role kinds, node types
  *  and prefix, tracker integration id and kit-format id. The shell stays held against spelling any of them. */
 const CART_PACKS: Record<string, { id: string; provides: { nodeTypes: string[]; roles: string[] } }> = {
-  bliptoaster: blipToasterPack,
   smsggdj: smsggdjPack,
   risa: risaPack,
 };
-const CART_APPS = { bliptoaster: blipToasterApp, smsggdj: smsggdjApp, risa: risaApp } as const;
+const CART_APPS = { smsggdj: smsggdjApp, risa: risaApp } as const;
+/** The carts that left this tree, with the ids their packs register (pack id, role kinds, tracker integration and kit
+ *  format ids), frozen as they stood when they left: the shell still spells none of them, and the v3 to v4 migration's
+ *  frozen keys below must name a guarded literal. BlipToaster's pack is a private dev pack in its own ROM repo since
+ *  part 6b-2. */
+const DEPARTED_CARTS: Record<string, readonly string[]> = {
+  bliptoaster: ["bliptoaster", "bliptoaster-assets"],
+};
 const CART_LIST = Object.keys(CART_PACKS).sort();
 const cartApp = (id: string) => CART_APPS[id as keyof typeof CART_APPS];
 const CART_NODE_TYPES = CART_LIST.flatMap((id) => CART_PACKS[id].provides.nodeTypes);
@@ -47,7 +51,7 @@ const CART_KNOWLEDGE = CART_LIST.flatMap((id) => [
   ...CART_PACKS[id].provides.roles,
   ...(cartApp(id).trackerIntegrations ?? []).map((integration) => integration.id),
   ...(cartApp(id).kitFormats ?? []).map((format) => format.id),
-]);
+]).concat(Object.values(DEPARTED_CARTS).flat());
 
 /** The console registry's platform ids, ROM extensions, cores and node types: the descriptors' own, so nothing here is a
  *  second copy. */
@@ -82,7 +86,7 @@ const SHELL_NODE_PACKAGES = ["core", "dsp", "host-io"];
  *  manifest declares that type. A few packages' nodes are named for a console instead (smsggdj's rp.smsggdj.sync); the
  *  console descriptors and the manifests' own types cover those. */
 const NODE_PREFIXES = PACKAGE_IDS.filter((id) => !SHELL_NODE_PACKAGES.includes(id))
-  .concat(CART_LIST)
+  .concat(CART_LIST, Object.keys(DEPARTED_CARTS))
   .map((id) => `rp.${id}.`)
   .sort();
 /** The packages' own ids: what a kit is compiled by, an embedded ROM is loaded by and an integration is looked up by.
