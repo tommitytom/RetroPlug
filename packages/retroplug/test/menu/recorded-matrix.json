@@ -46763,6 +46763,16 @@
     "label": "Trackfix",
     "children": [
      {
+      "id": "trackfix-set-wave",
+      "kind": "cycler",
+      "label": "Live Wave: SINE"
+     },
+     {
+      "id": "trackfix-settings-sep",
+      "kind": "separator",
+      "label": ""
+     },
+     {
       "id": "trackfix-songs",
       "kind": "submenu",
       "label": "Songs",
@@ -47403,6 +47413,27 @@
    }
   ],
   "rows": {
+   "trackfix-set-wave": {
+    "default": "Live Wave: SINE",
+    "steps": [
+     {
+      "label": "Live Wave: SAW",
+      "stored": {
+       "systems.sys0.roles.3.config.settings": {
+        "wave": 1
+       }
+      },
+      "staged": []
+     },
+     {
+      "label": "Live Wave: SINE",
+      "stored": {
+       "systems.sys0.roles.3.config.settings": "<absent>"
+      },
+      "staged": []
+     }
+    ]
+   },
    "sys-render-ifexists": {
     "default": "If Exists: Overwrite",
     "steps": [
@@ -48269,6 +48300,16 @@
     "label": "Trackfix",
     "children": [
      {
+      "id": "trackfix-set-wave",
+      "kind": "cycler",
+      "label": "Live Wave: SINE"
+     },
+     {
+      "id": "trackfix-settings-sep",
+      "kind": "separator",
+      "label": ""
+     },
+     {
       "id": "trackfix-songs",
       "kind": "submenu",
       "label": "Songs",
@@ -48979,6 +49020,27 @@
    }
   ],
   "rows": {
+   "trackfix-set-wave": {
+    "default": "Live Wave: SINE",
+    "steps": [
+     {
+      "label": "Live Wave: SAW",
+      "stored": {
+       "systems.sys0.roles.3.config.settings": {
+        "wave": 1
+       }
+      },
+      "staged": []
+     },
+     {
+      "label": "Live Wave: SINE",
+      "stored": {
+       "systems.sys0.roles.3.config.settings": "<absent>"
+      },
+      "staged": []
+     }
+    ]
+   },
    "sys-render-ifexists": {
     "default": "If Exists: Overwrite",
     "steps": [
@@ -49845,6 +49907,16 @@
     "label": "Trackfix",
     "children": [
      {
+      "id": "trackfix-set-wave",
+      "kind": "cycler",
+      "label": "Live Wave: SINE"
+     },
+     {
+      "id": "trackfix-settings-sep",
+      "kind": "separator",
+      "label": ""
+     },
+     {
       "id": "trackfix-songs",
       "kind": "submenu",
       "label": "Songs",
@@ -50483,6 +50555,27 @@
    }
   ],
   "rows": {
+   "trackfix-set-wave": {
+    "default": "Live Wave: SINE",
+    "steps": [
+     {
+      "label": "Live Wave: SAW",
+      "stored": {
+       "systems.sys0.roles.3.config.settings": {
+        "wave": 1
+       }
+      },
+      "staged": []
+     },
+     {
+      "label": "Live Wave: SINE",
+      "stored": {
+       "systems.sys0.roles.3.config.settings": "<absent>"
+      },
+      "staged": []
+     }
+    ]
+   },
    "sys-render-ifexists": {
     "default": "If Exists: Overwrite",
     "steps": [
@@ -51349,6 +51442,16 @@
     "label": "Trackfix",
     "children": [
      {
+      "id": "trackfix-set-wave",
+      "kind": "cycler",
+      "label": "Live Wave: SINE"
+     },
+     {
+      "id": "trackfix-settings-sep",
+      "kind": "separator",
+      "label": ""
+     },
+     {
       "id": "trackfix-songs",
       "kind": "submenu",
       "label": "Songs",
@@ -51999,6 +52102,27 @@
    }
   ],
   "rows": {
+   "trackfix-set-wave": {
+    "default": "Live Wave: SINE",
+    "steps": [
+     {
+      "label": "Live Wave: SAW",
+      "stored": {
+       "systems.sys0.roles.3.config.settings": {
+        "wave": 1
+       }
+      },
+      "staged": []
+     },
+     {
+      "label": "Live Wave: SINE",
+      "stored": {
+       "systems.sys0.roles.3.config.settings": "<absent>"
+      },
+      "staged": []
+     }
+    ]
+   },
    "sys-render-ifexists": {
     "default": "If Exists: Overwrite",
     "steps": [

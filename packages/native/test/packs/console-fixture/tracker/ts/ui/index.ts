@@ -7,8 +7,14 @@
 import type { FileBrowserOpts, Host, SystemInfo } from "@retroplug/core/host";
 import { SAV_PATTERNS, isSavPath, sanitizeName, stem } from "@retroplug/core/path";
 import { roleConfig } from "@retroplug/core/systemRoles";
-import { browseThen } from "@retroplug/ui/menu";
-import { defineUi, type AssetMenuSpec, type SongMenuSpec, type TrackerUi } from "@retroplug/ui/contribution";
+import { action, browseThen, cycler, separator, type MenuItem } from "@retroplug/ui/menu";
+import {
+  defineUi,
+  type AssetMenuSpec,
+  type MenuBuildContext,
+  type SongMenuSpec,
+  type TrackerUi,
+} from "@retroplug/ui/contribution";
 import { readAssetOverrides } from "@retroplug/tracker/assetCatalog";
 import { liveWave, trackfixAssetCatalog, type TrackfixOverride } from "../assets";
 import { trackfixSongCatalog } from "../catalog";
@@ -20,6 +26,7 @@ import {
   encodePatch,
   encodeSongFile,
   encodeWave,
+  isTrackfixRom,
   packSongs,
   songsOf,
   trackedSlot,
@@ -123,6 +130,39 @@ const assetSpec: AssetMenuSpec = {
   },
 };
 
-export const TRACKFIX_TRACKER_UI: TrackerUi = { id: "trackfix", song: songSpec, asset: assetSpec };
+/** The one setting trackfix has, as rows at the top of its submenu: a `Live Wave` cycler over the role config's
+ *  `settings.wave` (written like the Waves picker's select, no reload) and, while the saw is pinned, a Reset row. They
+ *  exist so the UI tier holds a pack's cycler writing role config and a pack row inserted into, and removed from, the
+ *  open menu live (the area of the `insertChildBefore` gotcha). A ROM that is not a trackfix image builds none. */
+function settingsBuild(host: TrackfixUiHost, sys: SystemInfo, ctx: MenuBuildContext): MenuItem[] {
+  const rom = ctx.assetRom(sys.romPath);
+  if (!rom || !isTrackfixRom(rom)) return [];
+  const live = liveWave(roleConfig(sys.roles, "trackfix-assets"));
+  const pin = (wave: number): void => {
+    host.systems.setRoleConfig(sys.id, "trackfix-assets", { settings: { wave } });
+  };
+  return [
+    cycler("trackfix-set-wave", "Live Wave", ["SINE", "SAW"], live, pin),
+    ...(live === 1
+      ? [
+          separator("trackfix-set-sep"),
+          // Reset drops the pin (the schema stores no wave 0) and reloads the system; the menu closes because this is
+          // an action row without keepOpen, as every pack action is.
+          action("trackfix-set-reset", "Reset Live Wave", () => {
+            host.systems.setRoleConfig(sys.id, "trackfix-assets", { settings: { wave: 0 } });
+            host.systems.reload(sys.id);
+          }),
+        ]
+      : []),
+    separator("trackfix-settings-sep"),
+  ];
+}
+
+export const TRACKFIX_TRACKER_UI: TrackerUi = {
+  id: "trackfix",
+  song: songSpec,
+  asset: assetSpec,
+  extras: { build: settingsBuild },
+};
 
 export default defineUi({ trackers: [TRACKFIX_TRACKER_UI], actions: [trackfixDebugOverlay] });

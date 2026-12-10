@@ -228,7 +228,7 @@ case keeps its name in its new home unless the row says otherwise.
 
 | Old case | New home |
 |---|---|
-| `test-ui/bliptoaster-settings.test.ts` (1 case) | the model's half: bt `menu.test.ts` "the Settings rows cycle both ways, Reset appears once a field is pinned and closes the menu, and Select moves the star and stays open" (on `resources/roms/bliptoaster.nes`, as the UI test); the renderer's half: shell, new: `test-ui/trackfix-menu.test.ts` "a pack's settings cycler writes its role and steps both ways, and its Reset row appears and leaves in the open menu" (Task 5b: a pack cycler writing role config, a row inserted and removed live, a row that closes the menu); held: the composed `[2] NEON < Select >` text and a picker's Select keeping the menu open by `test-ui/menu-action-cycler.test.ts:120` |
+| `test-ui/bliptoaster-settings.test.ts` (1 case) | the model's half: bt `menu.test.ts` "the Settings rows cycle both ways, Reset appears once a field is pinned and closes the menu, and Select moves the star and stays open" (on `resources/roms/bliptoaster.nes`, as the UI test); the renderer's half: shell, new: `test-ui/trackfix-settings.test.ts` "a pack's settings cycler writes its role and steps both ways, and its Reset row appears and leaves in the open menu" (Task 5b: a pack cycler writing role config, a row inserted and removed live, a row that closes the menu); held: the composed `[2] NEON < Select >` text and a picker's Select keeping the menu open by `test-ui/menu-action-cycler.test.ts:120` |
 | `test-ui/menu-action-cycler-bliptoaster.test.ts` (1 case): the Kits leg | shell, held: `test-ui/menu-action-cycler.test.ts:43` (the same assertions on trackfix's Patches) |
 | ... the Fonts leg (a live `*` row whose list is its picker, a two-verb list that wraps, arrows in the same columns across two lists) | shell, held: `test-ui/menu-action-cycler.test.ts:120` (trackfix's Waves under Patches: `[0] SINE * < Export... >`, the wrap, the box equal across lists, and a live row below a non-live one after Select); the verb lists: bt `menu.test.ts` "the Kits + Fonts submenus list the base ROM's assets ..." |
 
@@ -1185,7 +1185,8 @@ test("duplicate: the clone boots from the source's patched ROM, not the base one
 **Files:**
 - Modify `packages/native/test/packs/console-fixture/tracker/ts/ui/index.ts` (and `assets.ts` if the reset needs a
   helper), `packages/native/test/packs/console-fixture/README.md` if it lists trackfix's rows,
-  `packages/retroplug/test-ui/trackfix-menu.test.ts`, `packages/retroplug/test/menu/trackfix.test.ts`,
+  `packages/retroplug/test-ui/trackfix-settings.test.ts` (new, with its row in `run-ui-tests.mjs`'s PACK_TESTS and
+  MUST_LOAD), `packages/retroplug/test/menu/trackfix.test.ts`,
   `packages/retroplug/test/menu/recorded-matrix.json` (the trackfix records).
 
 The renderer inserting a pack's row into the open menu after a value changes, and a pack's `cycler` writing role
@@ -1205,8 +1206,9 @@ That is the area of AGENTS.md's `insertChildBefore` gotcha, so it is held on tra
     the menu closes on it;
   - then `separator("trackfix-settings-sep")` before the existing rows.
   A ROM that is not a trackfix image builds none. The header comment says what the rows exist to reach.
-- [ ] **The UI case** (`test-ui/trackfix-menu.test.ts`), "a pack's settings cycler writes its role and steps both
-  ways, and its Reset row appears and leaves in the open menu": open Trackfix: `Live Wave: SINE` and no
+- [ ] **The UI case** (`test-ui/trackfix-settings.test.ts`, its own file so it depends on no other case), "a pack's
+  settings cycler writes its role and steps both ways, and its Reset row appears and leaves in the open menu": open
+  Trackfix: `Live Wave: SINE` and no
   `Reset Live Wave`; Right: `Live Wave: SAW` and, with no reopen, `Reset Live Wave` on screen; Left: `Live Wave:
   SINE` and Reset gone from the open menu (a row removed live, the other half of the `insertChildBefore` area, which
   the old BlipToaster case never held); Right again: Reset back; Enter on Reset: the grid (`tile-0`); reopen: `Live
@@ -1219,8 +1221,8 @@ That is the area of AGENTS.md's `insertChildBefore` gotcha, so it is held on tra
   steps (one storing `settings.wave: 1`, the next dropping `settings`); anything else moving is reported, not
   committed.
 - [ ] **Verify** (exit 0): `cmake --build build --target retroplug-trackfix-pack retroplug-trackfix-pack-archive
-  -j"$(nproc)"`; `pnpm test fixtures-console`; `pnpm test menu`; `pnpm test:ui trackfix-menu`; `pnpm test:ui:packs
-  trackfix-menu`; `pnpm test:ui menu-action-cycler` (its row positions on trackfix); `pnpm test:ui`;
+  -j"$(nproc)"`; `pnpm test fixtures-console`; `pnpm test menu`; `pnpm test:ui trackfix-settings`; `pnpm test:ui:packs
+  trackfix-settings`; `pnpm test:ui menu-action-cycler` (its row positions on trackfix); `pnpm test:ui`;
   `pnpm test:cli-ts` (section 9c's trackfix menu); `pnpm test:native:packs` (the pack mode stages trackfix's pack);
   `pnpm typecheck`.
 - [ ] **Commit:** `test: trackfix gains a settings cycler and a Reset row, so the UI tier holds a pack row inserted

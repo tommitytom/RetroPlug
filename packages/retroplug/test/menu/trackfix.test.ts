@@ -167,3 +167,49 @@ test("Waves is a picker list: the live row has no Select, the other leads with i
   expect(waves().map((r) => r.label)).toEqual(["[0] ZZZZ ~", "[1] SAW *"]);
   expect(labels(verbsOf(waves(), "trackfix-wave-0"))).toEqual(["Select", "Export...", "Replace...", "Remove Override"]);
 });
+
+test("Trackfix leads with a Live Wave cycler, and its Reset row exists exactly while the saw is pinned", () => {
+  const be = new MockBackend("/cfg");
+  const stores = composeAppStores({ backend: be });
+  const { id, items } = trackfixSystem(be, stores);
+  const tracker = () => submenuChildren(items(), "inst-trackfix");
+  const wave = () => findItem(tracker(), "trackfix-set-wave")!;
+  const roleConfigOf = () =>
+    stores.project.systems.view().find((s) => s.id === id)!.roles.find((r) => r.kind === "trackfix-assets")!.config;
+
+  // The rows lead the submenu, ahead of Songs and the asset lists, fenced off by their separator.
+  expect(tracker().slice(0, 2).map((i) => i.id)).toEqual(["trackfix-set-wave", "trackfix-settings-sep"]);
+  expect(wave().kind).toBe("cycler");
+  expect(wave().label).toBe("Live Wave: SINE");
+  expect(findItem(tracker(), "trackfix-set-reset")).toBe(undefined);
+
+  // Stepping writes the role config, and Reset (with its own separator) appears while the saw is pinned.
+  wave().onSelect!();
+  expect(roleConfigOf()).toEqual({ overrides: [], settings: { wave: 1 } });
+  expect(wave().label).toBe("Live Wave: SAW");
+  expect(tracker().slice(0, 4).map((i) => i.id)).toEqual([
+    "trackfix-set-wave",
+    "trackfix-set-sep",
+    "trackfix-set-reset",
+    "trackfix-settings-sep",
+  ]);
+  const reset = findItem(tracker(), "trackfix-set-reset")!;
+  expect(reset.label).toBe("Reset Live Wave");
+  expect(reset.kind).toBe("action");
+  expect(reset.keepOpen).toBeFalsy(); // an action row without keepOpen: the menu closes on it
+
+  // The cycler steps back too, and the schema stores no wave 0, so Reset leaves with the pin.
+  wave().onCycle!(-1);
+  expect(wave().label).toBe("Live Wave: SINE");
+  expect(roleConfigOf()).toEqual({ overrides: [] });
+  expect(findItem(tracker(), "trackfix-set-reset")).toBe(undefined);
+
+  // Reset itself clears the pin and reloads the system, which takes a new id, so the config is read off the only one.
+  wave().onSelect!();
+  findItem(tracker(), "trackfix-set-reset")!.onSelect!();
+  const reloadedViews = stores.project.systems.view();
+  expect(reloadedViews.length).toBe(1);
+  const reloaded = reloadedViews[0];
+  expect(reloaded.id === id).toBe(false); // Reset reloaded the system, which took a new id
+  expect(reloaded.roles.find((r) => r.kind === "trackfix-assets")!.config).toEqual({ overrides: [] });
+});
