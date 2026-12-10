@@ -227,6 +227,35 @@ reads), held to its detector by a test; `requires.platforms: ["sms", "gg"]`. Its
 `sms-sync` role over Mesen are recorded there. RetroPlug deletes `packages/smsggdj`, adds `smsggdj-downstream`, and the
 live workflow checks its rule.
 
+**Decided after the 6c survey** (`.superpowers/part6/survey-6c.md`; the user, 2026-12-10): 6c is two milestones, as 6b
+was. 6c-1, in RetroPlug, readies the move:
+
+- **The SDK serves the node API and `NodeRig` to tests**, and a test may import a pack's protocol half
+  (`pack:<id>/protocol`), so smsggdj's node unit tests move as written and risa's can follow. The SDK's `DirectGraph`
+  gains `setPipeline`, for the sync tests' negative control and the drift test.
+- **The shell paths only smsggdj's tests held move onto trackfix**: it gains a busy byte (`isBatteryBusy`) and a drift
+  byte its playback rewrites (`isPlaybackDrift`), and a case loads a row onto a cart already holding its twin. The two
+  `writeSram` cases become a shell file of their own on mGB.
+- **smsggdj's tests are rewritten in the SDK-only form** while still in the tree. A file whose shell flow a trackfix
+  twin already holds, and whose cart content a moved test holds, is not carried over; the coverage review checks each
+  one.
+- **`pack.json`** gains its cart rule (`.sms` and `.gg`, `find "SMSGGDJ"` within the first 0x8000 bytes), held to
+  `romDetect.ts` by a test as Mesen's are; its `requires.packs` names core, tracker and ui; it gains a LICENSE.
+
+6c-2 moves the package to `tommitytom/RetroPlug-smsggdj`, built by hand from the approach-c fixture's shape (the
+`pack new` template stays native-only):
+
+- **Its CI** tests on all four platforms against the `sdk.json` SDK and the `mesen.json` Mesen release (`{ repo,
+  version, sha256: { <platform>: hex } }`, fetched from public release assets with no token), and a `v*` tag releases
+  the one archive from the linux-x64 leg. Its ROM fixtures and their `LICENSE-smsggdj` are committed. The render and
+  parity goldens are exact on the SDK's `linux-x64-gnu13` compiler only, trusting the pinned Mesen release.
+- **RetroPlug** pins the cart's commit in `.github/downstream/smsggdj.json` (an AGENTS.md rule says how it is bumped),
+  and `smsggdj-downstream` runs its CI against this run's SDK and the Mesen pack `mesen-downstream` built, with the
+  exactness gate on. The live workflow's bare Mesen install becomes `pack for-rom` on the smsggdj ROM (the cart and the
+  set `mesen` + `smsggdj`), then `pack install smsggdj --yes`, both found loaded. The Reaper `sms-sync` and `gg-sync`
+  legs stay, through `tools/smsggdj-pack.sh` (`SMSGGDJ_REPO`), and RetroPlug keeps its smsggdj ROMs with
+  `LICENSE-smsggdj` beside them.
+
 ## 8. risa (6d)
 
 `tommitytom/RetroPlug-risa`, the same shape, on the contracts of section 2. Its rule: `.nes` with `find "RISA"` in the
