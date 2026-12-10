@@ -127,6 +127,21 @@ test("readWorkingSong lifts the block, name, echo and flag - and nothing from a 
   expect(smsggdjSongCatalog.readWorkingSong!(ramWith(img, false))).toBe(null);
 });
 
+test("the carry's restore writes the block, name, echo and edited flag, and repaints every row", () => {
+  // What settleCarries applies once the reset cart is up: the song read before the reset, put back into a blank boot.
+  const echo = Uint8Array.of(2, 3, 4, 0, 0, 0, 0, 0);
+  const song = read(ramWith(image(8, "CARRIED", true, echo)));
+  const ram = smsggdjRam(layout); // the cart is up, blank, as song_new leaves it
+  const writes = smsggdjIntegration.restoreWorkingSong!(smsggdjRom("0.45"), song, ram)!;
+  expect(writes != null).toBe(true);
+  for (const w of writes) ram.set(w.bytes, w.offset);
+  expect(ram.subarray(layout.song, layout.song + SMDJ4_BLOCK_LEN)).toEqual(block(8));
+  expect(ram.subarray(layout.name, layout.name + 8)).toEqual(nameBytes("CARRIED"));
+  expect(ram.subarray(layout.echo, layout.echo + 3)).toEqual(echo.subarray(0, 3));
+  expect(ram[layout.edited]).toBe(1); // still unsaved after the reset: a reset is not a save
+  expect(ram.subarray(layout.dirtyRows, layout.dirtyRows + layout.dirtyRowsLen).every((b) => b === 1)).toBe(true);
+});
+
 test("commitWorkingSong appends to a fresh cart, and marks the song as the loaded one", () => {
   const r = smsggdjSongCatalog.commitWorkingSong!(freshBattery(), image(7, "NEWSONG"));
   if (!r.ok) throw new Error(`refused: ${r.reason}`);

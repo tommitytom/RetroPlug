@@ -61,6 +61,13 @@ test("smsggdj boots on the SMS with its sync role", () => {
   });
 });
 
+test("the pack contributes exactly one role, sms-sync, in the feature category", async () => {
+  // The category is how the app files the role (a cart's feature, not Mesen's own or a protocol node's).
+  const roles = (await app()).default.roles as { kind: string; category: string }[];
+  expect(roles.map((r) => r.kind)).toEqual(["sms-sync"]);
+  expect(roles[0].category).toBe("feature");
+});
+
 test("smsggdj boots on the Game Gear, its sync role tagged gg", () => {
   booted(stage(s, "cart.gg", romBytes(s, "smsggdj_v0_45.gg")), (v) => {
     expect(v.platform).toBe("gg");

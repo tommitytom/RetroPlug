@@ -1526,7 +1526,9 @@ against the SDK). smsggdj's tests are its pack's own too, in its package (`packa
 exists. `tools/run-cli-ts-tests.sh` section 9d runs them in both modes from the pack's folder, as its repo will, with
 `-- --roms resources/roms` and `test/parity` under `RETROPLUG_DETERMINISTIC=1` (and `RP_PARITY_REQUIRE_TARGET`,
 `RP_RENDER_GOLDEN_REQUIRE_TARGET` on CI's linux x64 job); the CLI tier runs on that job alone, so until the cart's own
-CI (all four platforms) its real-core cases and its goldens' off-target self-agreement run there only
+CI (all four platforms) ALL of smsggdj's tests run there only: its real-core cases and its goldens' off-target
+self-agreement, and its formerly pure-tier codec, catalog, working-song, role-union and fuzz cases, which ran on every
+platform's `pnpm test`
 ([the part 6 design](../docs/downloadable-packs-part6-design.md) section 7). Every other case that
 touched a NES, SMS or GBA either
 moved to the Mesen repo's own tests or rides mGB or [`consolefix`](#the-fixture-console-consolefix), so

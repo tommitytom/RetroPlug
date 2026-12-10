@@ -272,9 +272,10 @@ baseline and the render golden moved byte for byte, and its randomized fuzz runs
 (`@retroplug/core`, `tracker` and `ui`: what this section's "requires.packs" meant, since those are RetroPlug packages
 and no packs) and RetroPlug's MIT LICENSE. The SDK serves no node API values: a node test drives its pack's own
 protocol node, which carries the node API the pack ships, so `NodeRig` and the declared node types are all a test needs
-(risa's node test takes the same form in 6d). A known gap until 6c-2, accepted by the user: smsggdj's real-core cases
-and its goldens' off-target self-agreement run in RetroPlug's CLI tier, which CI runs on linux x64 alone, where they ran
-on four platforms in the native and UI tiers; 6c-2's cart CI, on all four, restores them.
+(risa's node test takes the same form in 6d). A known gap until 6c-2, accepted by the user: ALL of smsggdj's tests run in
+RetroPlug's CLI tier (`test:cli-ts`), which CI runs on the linux x64 job alone. That covers its real-core cases and its
+goldens' off-target self-agreement, and also its formerly pure-tier codec, catalog, working-song, role-union and fuzz
+cases, which ran on every platform's `pnpm test`; 6c-2's cart CI, on all four platforms, restores them.
 
 ## 8. risa (6d)
 

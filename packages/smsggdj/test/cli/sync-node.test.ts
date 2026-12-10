@@ -26,6 +26,30 @@ test("the protocol half defines rp.smsggdj.sync alone, which sms-sync places", a
   expect(packFile(s, "package.json").retroplug.protocol.roles).toEqual({ "sms-sync": "rp.smsggdj.sync" });
 });
 
+test("the built pack has exactly the halves app, protocol and ui: a stray cli half would fail", async () => {
+  // The loader serves a half the built pack.json names; one it does not name does not resolve.
+  for (const half of ["app", "protocol", "ui"]) {
+    expect(await import(`pack:smsggdj/${half}`), half).toBeTruthy();
+  }
+  let stray: unknown = null;
+  try {
+    await import("pack:smsggdj/cli");
+  } catch (e) {
+    stray = e;
+  }
+  expect(stray !== null, "pack:smsggdj/cli resolved: the pack has a cli half").toBe(true);
+  let unknown: unknown = null;
+  try {
+    await import("pack:smsggdj/views");
+  } catch (e) {
+    unknown = e;
+  }
+  expect(unknown !== null, "pack:smsggdj/views resolved").toBe(true);
+  // And the halves the pack build reads are exactly these three, whatever a stray one would be called.
+  const halves = Object.keys(packFile(s, "package.json").retroplug).filter((k) => k !== "requires").sort();
+  expect(halves).toEqual(["app", "protocol", "ui"]);
+});
+
 test("its ports are the protocol entry package.json declares: one bytes output into its system, no MIDI in", () => {
   expect(packFile(s, "package.json").retroplug.protocol.nodes).toEqual([
     { type: "rp.smsggdj.sync", midiIn: null, writes: ["bytes"] },
