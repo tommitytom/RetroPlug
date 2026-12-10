@@ -571,4 +571,8 @@ test("the bliptoaster role serves a lane table for every build, and declares no 
     expect(served.length > 0, chip).toEqual(true);
     expect(served).toEqual(blipToasterParameters({ chip }));
   }
+  // The registered role's own fallback: an unknown chip or none reads the 2A03 core through the role, not only the
+  // function it wraps.
+  expect(BLIPTOASTER_ROLE.parameters!({ chip: "fictional" })).toEqual(RECORDED_LANES["2a03"]);
+  expect(BLIPTOASTER_ROLE.parameters!({})).toEqual(RECORDED_LANES["2a03"]);
 });

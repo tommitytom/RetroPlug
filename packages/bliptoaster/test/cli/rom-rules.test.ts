@@ -60,3 +60,9 @@ test("the pack declares no node type and no protocol half", () => {
   expect(pack.provides.nodeTypes).toEqual([]);
   expect(packFile(s, "package.json").retroplug.protocol).toBe(undefined);
 });
+
+test("both roles are features, which place no node of their own", async () => {
+  const { BLIPTOASTER_ROLE, BLIPTOASTER_ASSETS_ROLE } = await app();
+  expect(BLIPTOASTER_ROLE.category).toBe("feature");
+  expect(BLIPTOASTER_ASSETS_ROLE.category).toBe("feature");
+});

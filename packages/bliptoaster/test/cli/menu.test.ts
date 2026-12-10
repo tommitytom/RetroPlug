@@ -336,6 +336,8 @@ test("the live theme's marker reads the same cached ROM the rows do: a rebuild r
       };
       try {
         menu.instance(now()); // the first build seeds the per-path caches
+        // The positive control: the counter sees this path's reads, so the zeros below are a cache and not a dead hook.
+        expect(romReads).toBeGreaterThanOrEqual(1);
         romReads = 0;
         menu.instance(now());
         menu.instance(now());

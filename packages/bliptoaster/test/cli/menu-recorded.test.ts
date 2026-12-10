@@ -82,6 +82,30 @@ function snapshot(): unknown {
   return { systems: out };
 }
 
+/** The user state a menu row must not touch: every file under the config folder (user config, bindings, the staged
+ *  ROMs), by relative path, as a length and a checksum of its bytes. The SDK does not expose the project's own settings
+ *  (no serialise or settings read on a session), so that half of what the shell's recorder diffed is not expressible
+ *  here. */
+function userFiles(): Record<string, string> {
+  const root = s.backend.configDir();
+  const out: Record<string, string> = {};
+  const scan = (rel: string): void => {
+    for (const name of s.backend.listDir(rel ? `${root}/${rel}` : root)) {
+      const sub = rel ? `${rel}/${name}` : name;
+      if (name.endsWith("/")) {
+        scan(sub.slice(0, -1));
+        continue;
+      }
+      const bytes = s.backend.readFile(`${root}/${sub}`);
+      let sum = 2166136261;
+      for (const b of bytes ?? []) sum = Math.imul(sum ^ b, 16777619) >>> 0;
+      out[sub] = bytes ? `${bytes.length}:${sum}` : "<unreadable>";
+    }
+  };
+  scan("");
+  return out;
+}
+
 /** A staging target by POSITION rather than by the id a run happened to allocate, so the record replays anywhere: a
  *  node a call aims at names its system ("sys-<id>", "cart-<id>"), and the record's system is its slot. */
 function nodeKey(nodeId: string): string {
@@ -127,9 +151,16 @@ async function recordCase(c: Case): Promise<Recorded> {
       for (let n = 0; n < 60; n++) {
         if (!walk([sub()]).find((i) => i.id === id)) break;
         const before = snapshot();
+        const filesBefore = userFiles();
         const r = await menu.cycle(systems.view()[0].id, id, 1);
         const stored: Record<string, unknown> = {};
         diff(before, snapshot(), "", stored);
+        // A row writes the project's roles (recorded above) and nothing of the user's: any file change here is a row
+        // that wrote what the record does not list.
+        const touched: Record<string, unknown> = {};
+        diff(filesBefore, userFiles(), "", touched);
+        if (Object.keys(touched).length > 0)
+          throw new Error(`${c.name} ${id} wrote user files: ${JSON.stringify(touched)}`);
         const staged = r.staged.map((call) => ({ nodeId: nodeKey(call.nodeId), bytes: call.bytes }));
         const next = walk([sub()]).find((i) => i.id === id);
         if (!next) {
