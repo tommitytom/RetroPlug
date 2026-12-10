@@ -5,11 +5,12 @@
 // requests (by index from the menu, by name from Recent), project export and import, and two instances side by side.
 //
 // This is working-song-fuzz.test.ts's frame over a model of trackfix, which stays whole as smsggdj's own (its model of
-// FILES SAVE freeing the old copy first, a FILES LOAD unpacking over several blocks, playback drift in the groove
-// table and CONT / echo bookkeeping are that cart's behaviour and have no trackfix form). trackfix writes a slot in one
-// block, so the cart's multi-block routines here are only the delay before it clears its edited flag after a save or
-// a load. The model keeps its OWN ground truth - which song the user has, whether it is unsaved, which battery row it
-// came from - and after every step checks the host against it:
+// a FILES LOAD unpacking over several blocks and its CONT / echo bookkeeping are that cart's behaviour and have no
+// trackfix form; its playback drift and its battery routines do: the groove bit and the busy byte, in the second run).
+// trackfix writes a slot in one block, so the cart's multi-block routines here are only the delay before it clears its
+// edited flag after a save or a load, and (second run) the busy byte's few blocks up. The model keeps its OWN
+// ground truth - which song the user has, whether it is unsaved, which battery row it came from - and after every
+// step checks the host against it:
 //
 //   1. no silent loss - unsaved work in no slot is reported, and every host op that destroyed it asked first
 //   2. no clobber - a host Save overwrites only the row the song came from (or a copy, or the blank song)
@@ -20,8 +21,10 @@
 //
 // The fixed seeds below run in `pnpm test`. FUZZ_ITER=<n> runs n random sequences instead, shrinks every
 // distinct violation to a minimal sequence and prints it (FUZZ_SEED, FUZZ_LEN, FUZZ_STALL and FUZZ_MS tune
-// it; FUZZ_KNOWN=1 steps around the bugs already found, FUZZ_STRICT_FLAG=1 fails on a saved song the cart still calls
-// UNSAVED). FUZZ_REPLAY=<json> traces one sequence; FUZZ_SCAN=<n> reports which of the first n permanent seeds pass.
+// it; FUZZ_EXTRA=1 adds the drift and cbusy ops to the long run's weights; FUZZ_KNOWN=1 steps around the bugs already
+// found, FUZZ_STRICT_FLAG=1 fails on a saved song the cart still calls UNSAVED). FUZZ_REPLAY=<json> traces one
+// sequence; FUZZ_SCAN=<n> reports which of the first n permanent seeds pass (and FUZZ_PERM=<seed>,<stall> traces one);
+// with FUZZ_EXTRA=1 those two use the second run's seed base and weights.
 import "../_trackfix";
 import { test } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
@@ -36,10 +39,12 @@ import {
   decodeSlots,
   decodeSongFile,
   encodeSongFile,
+  isBusy,
   packSongs,
   trackfixRam,
   trackfixRom,
   trackfixSongCatalog as tf,
+  withBusy,
   writeSlot,
   type TfSlot,
 } from "../_trackfix";
@@ -75,22 +80,35 @@ const SAVS = ["/roms/trackfix.sav", "/roms/trackfix-2.sav"];
 interface Song {
   tag: number; // the note's pattern, 1 to 3 (note 60 + tag - 1); 0 is the boot's blank song
   name: string;
+  groove?: boolean; // bit 7 of the note byte: what the cart's playback rewrites (the second run's drift op)
 }
 interface Truth extends Song {
   edited: boolean; // the user has unsaved work in it
 }
 const BLANK: Song = { tag: 0, name: "" };
-const key = (s: Song): string => `${s.tag}${s.name || "_"}`;
+const key = (s: Song): string => `${s.tag}${s.name || "_"}${s.groove ? "~" : ""}`;
 const same = (a: Song, b: Song): boolean => key(a) === key(b);
-const contentOf = (s: Song): Song => ({ tag: s.tag, name: s.name });
+const contentOf = (s: Song): Song => ({ tag: s.tag, name: s.name, ...(s.groove ? { groove: true } : {}) });
 const noteOf = (tag: number): number => (tag ? 59 + tag : 0);
 const tagOfNote = (note: number): number => (note ? note - 59 : 0);
-const slotOf = (s: Song): TfSlot => ({ name: s.name, note: noteOf(s.tag) });
-const songOfSlot = (s: TfSlot): Song => ({ tag: tagOfNote(s.note), name: s.name });
+const slotOf = (s: Song): TfSlot => ({
+  name: s.name,
+  note: noteOf(s.tag),
+  ...(s.groove ? { groove: true as const } : {}),
+});
+const songOfSlot = (s: TfSlot): Song => ({
+  tag: tagOfNote(s.note),
+  name: s.name,
+  ...(s.groove ? { groove: true } : {}),
+});
 const songOfImage = (img: WorkingSongImage): Song => {
   let name = "";
   for (let i = 0; i < 4 && img.name[i] !== 0; i++) name += String.fromCharCode(img.name[i]);
-  return { tag: tagOfNote(img.block[0]), name: name.replace(/ +$/, "") };
+  return {
+    tag: tagOfNote(img.block[0] & 0x7f),
+    name: name.replace(/ +$/, ""),
+    ...((img.block[0] & 0x80) !== 0 ? { groove: true } : {}),
+  };
 };
 
 // --- work RAM and the battery ---------------------------------------------------------------------------
@@ -102,7 +120,13 @@ interface Ram {
   playing: boolean; // the play gate: the cart's play toggle, which writes no song and no battery
 }
 function encodeRam(r: Ram): Uint8Array {
-  const ram = trackfixRam({ booted: r.booted, edited: r.edited, name: r.song.name, note: noteOf(r.song.tag) });
+  const ram = trackfixRam({
+    booted: r.booted,
+    edited: r.edited,
+    name: r.song.name,
+    note: noteOf(r.song.tag),
+    groove: r.song.groove,
+  });
   ram[GATE] = r.playing ? 1 : 0;
   return ram;
 }
@@ -110,7 +134,11 @@ function decodeRam(ram: Uint8Array): Ram {
   let name = "";
   for (let i = 0; i < 4 && ram[11 + i] !== 0; i++) name += String.fromCharCode(ram[11 + i]);
   return {
-    song: { tag: tagOfNote(ram[NOTE]), name: name.replace(/ +$/, "") },
+    song: {
+      tag: tagOfNote(ram[NOTE] & 0x7f),
+      name: name.replace(/ +$/, ""),
+      ...((ram[NOTE] & 0x80) !== 0 ? { groove: true } : {}),
+    },
     edited: ram[EDITED] !== 0,
     booted: ram[9] === 1,
     playing: ram[GATE] !== 0,
@@ -159,7 +187,10 @@ const WEIGHTS: [string, number][] = [
   ["hlsram", 1], ["hlstate", 1], ["hsstate", 1], ["hnsram", 1], ["hreset", 2], ["hreload", 1], ["hlayout", 1],
   ["hswap", 1], ["export", 2], ["focus", 2], ["prompt", 1],
 ];
-const TOTAL = WEIGHTS.reduce((n, [, w]) => n + w, 0);
+// The second run's weights: the same ops, plus the cart's playback rewriting the groove and its battery routine.
+// Drift is weighted high: one that matters needs two of them around an in-cart save, and at 2 or 6 a 300-sequence long
+// run never built one with isPlaybackDrift dead (at 12 it did; the pinned sequences below hold it in every run).
+const WEIGHTS_EXTRA: [string, number][] = [...WEIGHTS, ["drift", 12], ["cbusy", 1]];
 interface Step {
   k: string;
   i: number; // which instance
@@ -167,12 +198,13 @@ interface Step {
   b: number;
   c: number;
 }
-function gen(r: () => number, n: number): Step[] {
+function gen(r: () => number, n: number, weights: [string, number][] = WEIGHTS): Step[] {
+  const total = weights.reduce((t, [, w]) => t + w, 0);
   const out: Step[] = [];
   for (let s = 0; s < n; s++) {
-    let x = r() * TOTAL;
-    let k = WEIGHTS[0][0];
-    for (const [kind, w] of WEIGHTS) {
+    let x = r() * total;
+    let k = weights[0][0];
+    for (const [kind, w] of weights) {
       if ((x -= w) < 0) {
         k = kind;
         break;
@@ -655,8 +687,19 @@ class World {
     const saving = img ? songOfImage(img) : null;
     const risk = this.atRisk(inst);
     const t = inst.truth;
+    // The cart mid-way through a battery routine: Save waits for it, and with no timer pumped here it refuses at once.
+    const busyBefore = isBusy(this.be.readSram(inst.id)!);
+    const sramBefore = this.be.readSram(inst.id)!.slice();
     const r = await saveWorkingSong(this.be, this.systems, this.sys(inst));
     const out = `${why} -> ${JSON.stringify(r)}`;
+    if (busyBefore) {
+      if (r.kind !== "refused" || r.reason !== "busy")
+        throw new Violation("INV3-busy", `Save answered ${JSON.stringify(r)} while the cart was in a battery routine`);
+      const after = this.be.readSram(inst.id)!;
+      if (after.length !== sramBefore.length || after.some((v, i) => v !== sramBefore[i]))
+        throw new Violation("INV3-busy", "Save wrote the battery while the cart was in a battery routine");
+      return out;
+    }
     const isTruth = !!saving && same(saving, t);
     if (r.kind === "clean") {
       if (risk && isTruth)
@@ -808,7 +851,7 @@ class World {
         this.settleCart(inst);
         const t = inst.truth;
         let next: Song = contentOf(t);
-        if (s.k === "edit") next = { ...next, tag: 1 + (s.a % 3) };
+        if (s.k === "edit") next = { ...next, tag: 1 + (s.a % 3), groove: false };
         else if (s.k === "name") {
           // A name with no song is nothing the cart keeps: the blank song has no name.
           if (t.tag === 0) return "name (no song)";
@@ -830,6 +873,40 @@ class World {
         this.settleCart(inst);
         this.setRam(inst, (r) => (r.playing = !r.playing));
         return `play [${inst.k}]`;
+      }
+      case "drift": {
+        // The cart's playback rewriting the song's groove (bit 7 of trackfix's note byte): only while it plays, and
+        // never setting the edited flag, so unsaved work stays as it was and the song is the one it was.
+        this.settleCart(inst);
+        const t = inst.truth;
+        if (t.tag === 0) return "drift (no song)"; // the blank song has no groove to rewrite
+        const next: Song = { ...contentOf(t), groove: !t.groove };
+        this.setRam(inst, (r) => {
+          r.song = next;
+          r.playing = true;
+        });
+        inst.truth = { ...next, edited: t.edited };
+        return `drift [${inst.k}] -> ${key(next)}`;
+      }
+      case "cbusy": {
+        // The cart in a battery routine of its own (smsggdj's FILES SAVE frees the old copy before it writes the new
+        // one): trackfix's busy byte is up for a few blocks, then down, and no other battery byte moves. A host Save in
+        // that window must refuse (`busy`) and write nothing (hostSave checks it).
+        this.settleCart(inst);
+        const sram = be.readSram(inst.id)!;
+        if (!isBusy(withBusy(sram, true))) return "cbusy (no directory)"; // a battery with no magic has no routine
+        be.setSram(inst.id, withBusy(sram, true));
+        const ops: Op[] = [];
+        for (let n = 1 + (s.a % 4); n > 0; n--) ops.push({ label: "busy", run: () => {} });
+        ops.push({
+          label: "done",
+          run: () => {
+            const now = be.readSram(inst.id);
+            if (now) be.setSram(inst.id, withBusy(now, false));
+          },
+        });
+        inst.ops = ops;
+        return `cbusy [${inst.k}] for ${ops.length - 1} blocks`;
       }
       case "csave": {
         this.settleCart(inst);
@@ -1329,6 +1406,57 @@ if (!ITER) {
   });
 }
 
+// The same frame with playback drift and the cart's own battery routine among its ops (smsggdj's model had both): its
+// own weights, so the run above keeps its sequences, and its own seed offset.
+const EXTRA_SEED = 0x5d1f7;
+
+// Sequences the long run shrank with a hook removed, held in every run: playback drift onto an older version's twin
+// after an in-cart save (isPlaybackDrift), and a host Save inside the cart's battery routine (isBatteryBusy).
+const PINNED_EXTRA: Step[][] = [
+  [
+    { k: "cnew", i: 0, a: 990, b: 723, c: 517 },
+    { k: "drift", i: 1, a: 142, b: 947, c: 987 },
+    { k: "csave", i: 1, a: 154, b: 869, c: 120 },
+    { k: "drift", i: 1, a: 656, b: 325, c: 244 },
+    { k: "edit", i: 1, a: 911, b: 705, c: 144 },
+    { k: "hsave", i: 1, a: 500, b: 197, c: 525 },
+  ],
+  [
+    { k: "cbusy", i: 0, a: 375, b: 365, c: 370 },
+    { k: "hsave", i: 0, a: 492, b: 217, c: 180 },
+  ],
+];
+
+if (!ITER) {
+  test("the working song survives playback drift and the cart's battery routine, across two instances", async () => {
+    const notes: Notes = {};
+    const started = realNow();
+    let steps = 0;
+    for (const [n, seq] of PINNED_EXTRA.entries()) {
+      const out = await run(seq, notes, 0);
+      steps += out.steps;
+      if (out.inv) {
+        const trace: string[] = [];
+        await run(seq, {}, 0, trace);
+        throw new Error(`pinned sequence ${n}: ${out.msg}\n${trace.slice(-25).join("\n")}`);
+      }
+    }
+    for (const seed of SEEDS) {
+      for (const stall of STALLS) {
+        const seq = gen(rng(seed + stall * 7777 + EXTRA_SEED), LEN, WEIGHTS_EXTRA);
+        const out = await run(seq, notes, stall);
+        steps += out.steps;
+        if (out.inv) {
+          const trace: string[] = [];
+          await run(seq, {}, stall, trace);
+          throw new Error(`extra seed ${seed} stall ${stall}: ${out.msg}\n${trace.slice(-25).join("\n")}`);
+        }
+      }
+    }
+    console.log(`# ${steps} steps clean (drift, busy) in ${realNow() - started} ms; notes ${JSON.stringify(notes)}`);
+  });
+}
+
 // --- the long run ------------------------------------------------------------------------------------------------
 
 if (ITER) {
@@ -1337,6 +1465,8 @@ if (ITER) {
     const len = Number(env.FUZZ_LEN ?? 120);
     const stall = Number(env.FUZZ_STALL ?? 0);
     const budget = Number(env.FUZZ_MS ?? 800_000);
+    const extra = env.FUZZ_EXTRA === "1";
+    const weights = extra ? WEIGHTS_EXTRA : WEIGHTS;
     STRICT_FLAG = env.FUZZ_STRICT_FLAG === "1";
     KNOWN = env.FUZZ_KNOWN === "1";
     if (env.FUZZ_SCAN) {
@@ -1345,7 +1475,7 @@ if (ITER) {
       for (let i = 0; i < Number(env.FUZZ_SCAN); i++) {
         const fails: string[] = [];
         for (const st of STALLS) {
-          const out = await run(gen(rng(i + st * 7777), LEN), {}, st);
+          const out = await run(gen(rng(i + st * 7777 + (extra ? EXTRA_SEED : 0)), LEN, weights), {}, st);
           if (out.inv) fails.push(`stall ${st}: ${out.msg.slice(0, 120)}`);
         }
         if (fails.length) console.log(`# seed ${i} FAILS ${fails.join(" | ")}`);
@@ -1357,7 +1487,7 @@ if (ITER) {
     if (env.FUZZ_PERM) {
       const [sd, st] = env.FUZZ_PERM.split(",").map(Number);
       const trace: string[] = [];
-      const out = await run(gen(rng(sd + st * 7777), LEN), {}, st, trace);
+      const out = await run(gen(rng(sd + st * 7777 + (extra ? EXTRA_SEED : 0)), LEN, weights), {}, st, trace);
       for (const t of trace.slice(-14)) console.log(`#   ${t}`);
       console.log(`#   !! ${out.inv ? out.msg : "clean"}`);
       return;
@@ -1377,7 +1507,7 @@ if (ITER) {
     let it = 0;
     for (; it < ITER && realNow() - started < budget; it++) {
       const seed = seed0 * 1_000_003 + it;
-      const seq = gen(rng(seed), len);
+      const seq = gen(rng(seed), len, weights);
       const out = await run(seq, notes, stall);
       steps += out.steps;
       if (!out.inv) {
