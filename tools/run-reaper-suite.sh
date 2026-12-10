@@ -12,7 +12,10 @@
 # Usage:
 #   tools/run-reaper-suite.sh                 # build + author + run all 15
 #   RP_SUITE_JOBS=4 tools/run-reaper-suite.sh # force concurrency 4 (default: what /dev/shm fits, max 8)
-#   RP_SUITE_NO_BUILD=1 tools/run-reaper-suite.sh   # skip the plugin build + fixture regen
+#   RP_SUITE_NO_BUILD=1 tools/run-reaper-suite.sh   # skip the plugin build + fixture regen (params-vrc7 then FAILS:
+#                                                   # it needs the BlipToaster pack the build block makes)
+#   BLIPTOASTER_REPO=<checkout> tools/run-reaper-suite.sh   # the BlipToaster repo params-vrc7's pack is built from
+#                                                   # (default ../bliptoaster)
 #
 # Wired as `pnpm reaper:all`.
 
@@ -67,6 +70,10 @@ declare -A AUTHOR_LUA FIXTURE RPP WAV JACKP SCEN_ENV ANALYZE
 # Scenarios whose fixture the author could not make because its ROM is not in the resources tree: a resource-less
 # checkout SKIPS them rather than failing, since nothing about the code is under test when the fixture is absent.
 declare -A FIXTURE_SKIPPED
+# Scenarios whose prerequisite the build block could not make (a cart pack): they FAIL with the reason, not skip.
+declare -A LEG_BROKEN
+# The cart pack folder an editor scenario loads (RP_CART_PACKS), kept apart from EDITOR_ENV so a path may hold a space.
+declare -A EDITOR_PACKS
 
 # The cart pack each cart scenario's fixture rides (no product links a cart): the staged folder, exported to Reaper as
 # RETROPLUG_PACK_PATH by the author and render wrappers. It leaves with the cart.
@@ -204,7 +211,7 @@ run_render() {
 run_editor() {
     local n="$1"
     # shellcheck disable=SC2086
-    env RP_JOB_TAG="suite-$n" ${EDITOR_ENV[$n]:-} "${EDITOR_SCRIPT[$n]}"
+    env RP_JOB_TAG="suite-$n" ${EDITOR_ENV[$n]:-} RP_CART_PACKS="${EDITOR_PACKS[$n]:-}" "${EDITOR_SCRIPT[$n]}"
 }
 
 # Dispatch one scenario by name, recording rc + a one-line verdict for the summary.
@@ -214,6 +221,12 @@ run_one() {
         echo "SKIP: ${FIXTURE[$n]} was not authored (its ROM is not in the resources tree)" >"$RESULTS_DIR/$n.log"
         echo 2 >"$RESULTS_DIR/$n.rc"
         echo "  - $n (skipped: no fixture)"
+        return
+    fi
+    if [ -n "${LEG_BROKEN[$n]:-}" ]; then
+        echo "FAIL: ${LEG_BROKEN[$n]}" >"$RESULTS_DIR/$n.log"
+        echo 1 >"$RESULTS_DIR/$n.rc"
+        echo "  ✗ $n (rc=1)"
         return
     fi
     if [ -n "${EDITOR_SCRIPT[$n]:-}" ]; then
@@ -226,10 +239,19 @@ run_one() {
 }
 
 # ---- build + author once --------------------------------------------------------------------
+LEG_BROKEN[params-vrc7]="the BlipToaster pack was not built (RP_SUITE_NO_BUILD=1)"
 if [ "${RP_SUITE_NO_BUILD:-0}" != "1" ]; then
     echo "[suite] building retroplug-vst3 + retroplug-clap …"
     node scripts/cmake-build.js retroplug-vst3 retroplug-clap retroplug-risa-pack retroplug-smsggdj-pack \
         retroplug-dev-packs || { echo "[suite] build failed" >&2; exit 1; }
+    # BlipToaster's pack, from its repo's checkout, for params-vrc7 alone: without it that leg fails, not the suite.
+    if BT_PACK="$(tools/bliptoaster-pack.sh "${BLIPTOASTER_REPO:-../bliptoaster}" resources/roms \
+        2>"$RESULTS_DIR/bt-pack.log" | tail -n 1)" && [ -f "$BT_PACK/pack.json" ]; then
+        EDITOR_PACKS[params-vrc7]="$BT_PACK"
+        unset 'LEG_BROKEN[params-vrc7]'
+    else
+        LEG_BROKEN[params-vrc7]="the BlipToaster pack did not build (BLIPTOASTER_REPO; $RESULTS_DIR/bt-pack.log)"
+    fi
     echo "[suite] regenerating autoload fixtures …"
     node tools/author-rplg.js            >"$RESULTS_DIR/fixture-mgb.log" 2>&1 || { echo "[suite] mgb fixture failed" >&2; exit 1; }
     node tools/author-nes-rplg.js        >"$RESULTS_DIR/fixture-nes.log" 2>&1 || { echo "[suite] nes fixture failed" >&2; exit 1; }
