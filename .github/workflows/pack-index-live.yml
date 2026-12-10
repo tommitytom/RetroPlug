@@ -1,4 +1,5 @@
-# The live proof of the pack index: RetroPlug's CLI installs Mesen from the published index and plays it.
+# The live proof of the pack index: RetroPlug's CLI resolves an smsggdj ROM to its set in the published index, installs
+# it (Mesen comes with it), plays NES on the installed Mesen and runs the cart's roles test on the installed pair.
 #
 # A workflow of its own, not a job of build.yml, because it needs the network and a PUBLISHED Mesen at RetroPlug's API
 # level: a future RP_API_LEVEL bump fails it until Mesen republishes at the new level, and that failure is the
@@ -6,9 +7,9 @@
 # build.yml run on `sdk_branch` whose artifact has not expired, so it never rebuilds RetroPlug.
 #
 # The steps are what a user does: fresh pack roots, no index or key override (the built-in index URL and key),
-# `pack install mesen` (which also probes GitHub's release redirect through txiki's fetch on each platform), then the
-# Mesen repo's own app-play-nes CLI test, at the tag the index serves, run against the INSTALLED pack alone (no --pack,
-# no bundled packs).
+# `pack for-rom` on the cart's ROM, then `pack install smsggdj --yes` (which also probes GitHub's release redirect
+# through txiki's fetch on each platform), then the Mesen repo's own app-play-nes CLI test and the cart's roles test,
+# each at the tag the index serves, run against the INSTALLED packs alone (no --pack, no bundled packs).
 #
 # The `push` trigger on this file's own path runs it on the branch that adds it. The `schedule` only fires once this
 # file is on the default branch (GitHub reads schedules from there alone).
@@ -49,6 +50,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       SDK_BRANCH: ${{ inputs.sdk_branch || 'feature/modularize' }}
       MESEN_TAG: v0.2.0
+      SMSGGDJ_TAG: v0.1.0
     steps:
       - name: Install the CLI's run-time libraries (Linux)
         if: runner.os == 'Linux'
@@ -83,7 +85,14 @@ jobs:
           ref: ${{ env.MESEN_TAG }}
           path: mesen
 
-      - name: Search and install Mesen from the live index
+      - name: Check out smsggdj at the release tag
+        uses: actions/checkout@v4
+        with:
+          repository: tommitytom/RetroPlug-smsggdj
+          ref: ${{ env.SMSGGDJ_TAG }}
+          path: smsggdj
+
+      - name: Search, resolve and install the smsggdj set from the live index
         run: |
           exe=""
           if [ "${{ matrix.platform }}" = windows-x64 ]; then exe=".exe"; fi
@@ -106,10 +115,27 @@ jobs:
           # without a match, so the grep is the proof.
           "$cli" pack for-rom mesen/test/roms/bliptoaster.nes | tee "$home/for-rom.txt"
           grep -q "mesen opens .* as nes" "$home/for-rom.txt"
-          "$cli" pack install mesen | tee "$home/install.txt"
-          grep -q "mesen 0.2.0 installed" "$home/install.txt"
+          # The cart's ROM before anything is installed: the cart's rule names smsggdj, with Mesen in its set (once
+          # Mesen is installed, sms is provided and no set prints).
+          sms_ver="${SMSGGDJ_TAG#v}"
+          mesen_ver="${MESEN_TAG#v}"
+          "$cli" pack for-rom smsggdj/test/roms/smsggdj_v0_45.sms | tee "$home/for-rom-sms.txt"
+          # The cart's own block alone, from its head to its install line: Mesen's console block ("mesen opens ... as
+          # sms") lists Mesen too, so a grep over the whole output would not prove the cart's set holds it.
+          awk '/^smsggdj matches .* as its cart$/ { f = 1 } f { print } f && /^  install: / { exit }' \
+            "$home/for-rom-sms.txt" > "$home/cart-block.txt"
+          grep -q "smsggdj matches .* as its cart" "$home/cart-block.txt"
+          grep -Eq "^  mesen $mesen_ver " "$home/cart-block.txt"
+          grep -Eq "^  smsggdj $sms_ver " "$home/cart-block.txt"
+          grep -qx "  install: retroplug-cli pack install smsggdj" "$home/cart-block.txt"
+          # A set install from CI takes --yes (a non-TTY stdin without it is refused).
+          "$cli" pack install smsggdj --yes | tee "$home/install.txt"
+          grep -q "installing smsggdj needs:" "$home/install.txt"
+          grep -q "mesen $mesen_ver installed" "$home/install.txt"
+          grep -q "smsggdj $sms_ver installed" "$home/install.txt"
           "$cli" pack list | tee "$home/list.txt"
           grep -i mesen "$home/list.txt" | grep -qi loaded
+          grep -i smsggdj "$home/list.txt" | grep -qi loaded
 
       - name: Play NES through the installed pack (Mesen's app-play-nes)
         working-directory: mesen
@@ -119,3 +145,12 @@ jobs:
           # No --pack and no RETROPLUG_PACK_PATH: the pack in play is the one the install put in RETROPLUG_PACKS_DIR.
           "$RUNNER_TEMP/sdk/bin/retroplug-cli$exe" test test/cli app-play-nes.test \
             --out "$RUNNER_TEMP/play-out" --fail-on-skip
+
+      - name: smsggdj's roles on the installed pair (the cart's own test)
+        working-directory: smsggdj
+        run: |
+          exe=""
+          if [ "${{ matrix.platform }}" = windows-x64 ]; then exe=".exe"; fi
+          # No --pack: smsggdj and Mesen are the ones the set install put in RETROPLUG_PACKS_DIR.
+          "$RUNNER_TEMP/sdk/bin/retroplug-cli$exe" test test/cli roles --out "$RUNNER_TEMP/roles-out" \
+            --fail-on-skip -- --roms test/roms
