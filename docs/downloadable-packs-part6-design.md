@@ -3,7 +3,7 @@
 **Status (2026-12-09):** 6a is built: 6a-1 ([its plan](downloadable-packs-part6a1-plan.md)), 6a-2, pack-carried ROMs
 ([its plan](downloadable-packs-part6a2-plan.md)), 6a-3a, the fixture tracker cart and the shell's tests off the carts
 ([its plan](downloadable-packs-part6a3-plan.md)), and 6a-3b, the carts out of every product and Mesen 0.2.0 ([its
-plan](downloadable-packs-part6a3b-plan.md)). 6b (BlipToaster) is next.
+plan](downloadable-packs-part6a3b-plan.md)). 6b (BlipToaster) is next, as 6b-1 and 6b-2 (section 6).
 
 Part 6 of [the loading design](downloadable-packs-loading-design.md)'s road: the cart integrations that ride Mesen's
 platforms (BlipToaster, smsggdj and risa) leave RetroPlug's binaries and its tree, and reach users as packs from the
@@ -158,6 +158,17 @@ rules and set installs. It is built in four milestones: 6a (the groundwork in Re
   `main` in that window.
 
 ## 6. BlipToaster (6b)
+
+**Decided after the 6b survey** (`.superpowers/part6/survey-6b.md`; the user, 2026-12-10): 6b is two milestones.
+6b-1, in RetroPlug, readies the move: the CLI SDK gains a headless menu model (a pack repo tests the instance menu its
+ui half contributes, composed as the user sees it), so BlipToaster's menu tests move nearly as written; the NES DMC kit
+format becomes tracker's (`@retroplug/tracker/nes/dmcKitFormat`, `PACK_BUNDLED`), which risa registers as `risa` and
+BlipToaster as `bliptoaster`, so `bliptoaster-rom` no longer needs risa's pack; the shell coverage only BlipToaster
+gave (the action-cycler's Fonts leg, and the shell's parts of its parameter-map, role and store tests) moves onto
+`trackfix` and the fixtures; and BlipToaster's own tests are rewritten in the SDK-only form (`retroplug-cli`,
+`pack:bliptoaster/*`, `pack:mesen/*`) while still in the tree. 6b-2 moves the folder, builds its CI and release, and
+does the public steps. The history pass found no secret, ROM or credential; the commit messages' `Co-Authored-By`
+trailers are stripped on a branch the agent prepares and the user reviews and force-pushes.
 
 **In the bliptoaster repo**, a `retroplug/` folder in the template's shape: `pack.json`, `package.json`, the app, ui
 and cli halves (`bliptoaster-rom` goes with it), `sdk.json`, `mesen.json` (the Mesen release its tests run on),
