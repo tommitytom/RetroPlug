@@ -500,8 +500,8 @@ test("a half whose bundle reaches another package's file that PACK_BUNDLED does 
     'const work = fs.mkdtempSync(path.join(os.tmpdir(), "rp-pack-reach-"));',
     'fs.mkdirSync(path.join(work, "pkg/ts"), { recursive: true });',
     'fs.writeFileSync(path.join(work, "pkg/package.json"), JSON.stringify({ retroplug: { app: "ts/app.ts" } }));',
-    'const font = path.join(repo, "packages/tracker/ts/nes/kitSpec.ts");',
-    'fs.writeFileSync(path.join(work, "pkg/ts/app.ts"), `import * as f from ${JSON.stringify(font)}; export default { roles: [], f };`);',
+    'const unlisted = path.join(repo, "packages/tracker/ts/playbackModel.ts");',
+    'fs.writeFileSync(path.join(work, "pkg/ts/app.ts"), `import * as f from ${JSON.stringify(unlisted)}; export default { roles: [], f };`);',
     'fs.writeFileSync(path.join(work, "pack.json"), JSON.stringify({ id: "x", halves: {} }));',
     'import(url.pathToFileURL(path.join(repo, "tools/build-pack-halves.mjs")).href)',
     '  .then((m) => m.buildPackHalves({ packageDir: path.join(work, "pkg"), outDir: path.join(work, "out"),',
@@ -510,7 +510,7 @@ test("a half whose bundle reaches another package's file that PACK_BUNDLED does 
     '  .finally(() => fs.rmSync(work, { recursive: true, force: true }));',
   ].join("\n");
   const run = await runNode(script);
-  expect(run.out.includes("packages/tracker/ts/nes/kitSpec.ts"), run.out).toBe(true);
+  expect(run.out.includes("packages/tracker/ts/playbackModel.ts"), run.out).toBe(true);
   expect(run.out.includes("ts/app.ts"), run.out).toBe(true);
   expect(run.out.includes("PACK_BUNDLED"), run.out).toBe(true);
 });

@@ -1368,7 +1368,8 @@ through real offline jobs before any caller moved, and they are still the oracle
 ([modular-graph-phase-d1-design.md](../docs/modular-graph-phase-d1-design.md),
 [modular-graph-phase-d2-design.md](../docs/modular-graph-phase-d2-design.md) section 11).
 
-- **The compiler.** Each cart's [`ts/kitFormat.ts`](../packages/lsdj/ts/kitFormat.ts) (over dsp's
+- **The compiler.** LSDj's [`ts/kitFormat.ts`](../packages/lsdj/ts/kitFormat.ts) and tracker's
+  [`nes/dmcKitFormat.ts`](../packages/tracker/ts/nes/dmcKitFormat.ts) (over dsp's
   [`kitJobs.ts`](../packages/dsp/ts/kitJobs.ts)) compiles a spec as chains of offline graph jobs (D2):
   each pass of a slot is a graph document the `rp.dsp` nodes run, native does every float the bytes depend on, and
   TypeScript cuts the buffers, packs the codes and bits and assembles the bank.
@@ -1381,8 +1382,8 @@ through real offline jobs before any caller moved, and they are still the oracle
   every rate and through a dither, a negative gain, each of the eight filters, a 10 Hz high-pass at Q 20 and a 30 dB
   shelf, each of the five dithers, rotate on and off, a filter-gain-dither chain, the short source and a two-slot
   bank; the NES DMC bank (cases keyed `nes-dmc/*`, compiled from the shared modules alone by
-  [nesDmcKit.ts](../packages/retroplug/test/kit/nesDmcKit.ts), the composition risa's kit format makes, so the dsp DMC
-  pass keeps its byte baseline once risa has left; the records are the ones the `risa/*` keys held) has five DMC
+  [dmcKitFormat.ts](../packages/tracker/ts/nes/dmcKitFormat.ts), the module risa and BlipToaster register; the
+  records are the ones the `risa/*` keys held) has five DMC
   rate indices, normalise off, loop on,
   a silent normalise at two rates, the short source and a two-slot bank. The two-slot banks add a second sample named
   SNR with its own effects (on the DMC bank, a rate index of its own too) and, on the LSDj one, a lowercase over-long

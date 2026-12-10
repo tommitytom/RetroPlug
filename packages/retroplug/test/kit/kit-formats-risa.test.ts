@@ -11,7 +11,7 @@ import { RISA_KIT_FORMAT, compileRisaKit } from "@retroplug/risa/kitFormat";
 import type { KitJobRunner } from "@retroplug/dsp/kitContract";
 import type { NesDmcSampleSpec } from "@retroplug/tracker/nes/kitSpec";
 import { OfflineRunError, type OfflineRunRequest, type OfflineRunResult } from "../../src/offline";
-import { compileNesDmcKit } from "./nesDmcKit";
+import { compileNesDmcKit } from "@retroplug/tracker/nes/dmcKitFormat";
 
 test("the driver's two ids resolve to the shell's kit formats", () => {
   expect(kitFormats().length).toBe(2);
@@ -30,10 +30,10 @@ test("an id two formats name is refused, naming it", () => {
 });
 
 // The kit goldens (test-native's kit-baseline and kit-compile, test/kit/kit.test.ts) compile the DMC bank through the
-// test's own copy of the composition, test/kit/nesDmcKit.ts, so they outlive the cart. risa's shipped compiler is held
-// to that copy here: over a scripted runner (kit.test.ts's), it submits the same jobs and writes the same bank and the
-// same reasons, the dropped slot's label alone being its own. test-native/risa-kit-parity holds the two to the same
-// bytes on the real engine.
+// shipped tracker module (nes/dmcKitFormat), which risa and BlipToaster register. risa's registered format is held
+// to that module here: over a scripted runner (kit.test.ts's), it submits the same jobs and writes the same bank and
+// the same reasons, the dropped slot's label alone being its own (risa's id words it). test-native/risa-kit-parity
+// holds the registration to the kit-edges.json bytes on the real engine.
 
 // A runner that records each request and answers it: a load with the scripted file, a pass by echoing its input
 // resized to the output's frames.

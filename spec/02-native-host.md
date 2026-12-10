@@ -1842,7 +1842,8 @@ declaring directory's binary dir, never in the packs' folder.
 **`PACK_BUNDLED`** ([contracts.mjs](../packages/retroplug/scripts/lib/contracts.mjs)) lists the modules a pack's halves
 may bundle their own copy of: pure code of a built-in package that holds no state (the NES ROM helpers
 `@retroplug/tracker/nes/{constants,find,kitBank,theme}`, `ritAssets` and `ritAssetOps`, which risa's and BlipToaster's
-asset views and patchers share; `nes/font`, `nes/chrImage` and `nes/types`, which risa's halves reach; and
+asset views and patchers share; `nes/font`, `nes/chrImage` and `nes/types`, which risa's halves reach; `nes/kitSpec`
+and `nes/dmcKitFormat` (the DMC bank format each NES cart registers under its own id); and
 `@retroplug/dsp/pack`, sample-format arithmetic with no imports). `build-pack-halves.mjs` bundles each through its
 package's exports map, and its inputs check refuses a half whose bundle holds any file that is not the pack's own
 package, an npm library or a listed module (so a listed module cannot pull in an unlisted one), naming each file and
@@ -1899,9 +1900,9 @@ staged beside them.
 
 ### Kit reproducibility
 
-A kit compiles to the same bytes every time. The compiler is TypeScript (each cart's `ts/kitFormat.ts` over
-`@retroplug/dsp/kitJobs`): it builds each pass of a slot's chain as a graph document and packs the bank, and native does
-every float the bytes depend on,
+A kit compiles to the same bytes every time. The compiler is TypeScript (LSDj's `ts/kitFormat.ts` and tracker's
+`nes/dmcKitFormat.ts`, over `@retroplug/dsp/kitJobs`): it builds each pass of a slot's chain as a graph document and
+packs the bank, and native does every float the bytes depend on,
 through the `rp.dsp` nodes in offline jobs (the seam below). The two TPDF dither algorithms seed their `std::mt19937`
 from `rp::dsp::inputSeed` over the resampled, pre-trim sample the dither receives, salted with a per-algorithm constant,
 and the other three algorithms are deterministic already. The kit baseline

@@ -27,7 +27,8 @@ import/export paths are written once:
 - **`trackerIntegrations`** - the live registry (`src/contributions/appRegistries.ts`) that maps a system to its catalogs.
 - **`liveSav`** — reads the battery out of the *running* core rather than off disk, which is why
   the Songs menu acts on what the cart currently has.
-- **Kit compiles** are TypeScript (a cart's [`ts/kitFormat.ts`](../packages/lsdj/ts/kitFormat.ts) over dsp's
+- **Kit compiles** are TypeScript (LSDj's [`ts/kitFormat.ts`](../packages/lsdj/ts/kitFormat.ts) and tracker's
+  [`nes/dmcKitFormat.ts`](../packages/tracker/ts/nes/dmcKitFormat.ts), over dsp's
   [`kitJobs.ts`](../packages/dsp/ts/kitJobs.ts)): each slot is a chain of offline graph
   jobs whose passes are `rp.dsp` documents (the effects and resample kernels in `packages/dsp/native/src/dsp/`, which
   those nodes wrap), and TypeScript packs the codes and bits and assembles the bank. TPDF dither seeds from a hash of

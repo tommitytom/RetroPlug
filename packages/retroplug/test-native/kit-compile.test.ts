@@ -21,7 +21,7 @@ import type { KitEffect } from "@retroplug/dsp/kitEffect";
 import type { KitCompileResult, KitSampleSpec } from "@retroplug/dsp/kitContract";
 import { compileLsdjKit } from "@retroplug/lsdj/kitFormat";
 import type { NesDmcSampleSpec } from "@retroplug/tracker/nes/kitSpec";
-import { compileNesDmcKit } from "../test/kit/nesDmcKit";
+import { compileNesDmcKit } from "@retroplug/tracker/nes/dmcKitFormat";
 import { fnv1a64Hex, floatWav, signalSamples } from "./kit/sources";
 
 declare const __KIT_EDGES_GOLDEN__: string;

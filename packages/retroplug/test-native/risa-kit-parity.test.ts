@@ -1,10 +1,11 @@
 // risa's shipped kit compiler (packages/risa/ts/kitFormat.ts, compileRisaKit) held to the bytes the kit goldens record.
-// The goldens' DMC cases compile through the test's own copy of the composition (test/kit/nesDmcKit.ts, keyed
-// "nes-dmc"), so they outlive the cart; their records were taken from compileRisaKit itself (kit-edges.json's
-// "risa/edges" and "risa/seventeen" before 39f15fae9 carry the same hashes). This file compiles two of kit-compile's
-// kits through compileRisaKit on this host's real engine and holds each bank to its kit-edges.json record (its size
-// everywhere, its hash on `linux-x64-gnu13`), and to the shared copy's bank byte for byte. A cart file: it leaves with
-// risa. The sources are synthesised, as kit-compile's are, so it needs no fixtures.
+// risa's registered format is tracker's nes/dmcKitFormat under risa's id, and this file holds that registration to the
+// kit-edges.json bytes. The goldens' DMC cases (keyed "nes-dmc") compile through the module itself; their records were
+// taken from compileRisaKit (kit-edges.json's "risa/edges" and "risa/seventeen" before 39f15fae9 carry the same
+// hashes). This file compiles two of kit-compile's kits through compileRisaKit on this host's real engine and holds
+// each bank to its kit-edges.json record (its size everywhere, its hash on `linux-x64-gnu13`), and to the module's own
+// bank byte for byte. A cart file: it leaves with risa. The sources are synthesised, as kit-compile's are, so it needs
+// no fixtures.
 import { test, expect } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
@@ -12,7 +13,7 @@ import type { KitEffect } from "@retroplug/dsp/kitEffect";
 import type { KitCompileResult } from "@retroplug/dsp/kitContract";
 import type { NesDmcSampleSpec } from "@retroplug/tracker/nes/kitSpec";
 import { compileRisaKit } from "@retroplug/risa/kitFormat";
-import { compileNesDmcKit } from "../test/kit/nesDmcKit";
+import { compileNesDmcKit } from "@retroplug/tracker/nes/dmcKitFormat";
 import { fnv1a64Hex, floatWav, signalSamples } from "./kit/sources";
 
 declare const __KIT_EDGES_GOLDEN__: string;
@@ -60,13 +61,13 @@ const filter = (filterType: FilterType, frequency: number, q: number, gainDb = 0
 });
 const dither = (ditherType: DitherType): KitEffect => ({ type: "dither", ditherType });
 
-/** Compile `spec` through both compilers and hold risa's bank to `record` and to the shared copy's bank. */
+/** Compile `spec` through both compilers and hold risa's bank to `record` and to the module's own bank. */
 async function heldToRecord(record: string, spec: { name: string; samples: NesDmcSampleSpec[] }): Promise<void> {
   if (REQUIRE_TARGET && !ON_TARGET)
     throw new Error(`this host is ${HOST} but kit-edges.json was recorded on ${BASELINE_TARGET}`);
   const shipped: KitCompileResult = await compileRisaKit(be, spec);
   const shared: KitCompileResult = await compileNesDmcKit(be, spec);
-  expect([...shipped.bytes], `${record}: risa's bank is the shared copy's`).toEqual([...shared.bytes]);
+  expect([...shipped.bytes], `${record}: risa's bank is the module's`).toEqual([...shared.bytes]);
   const expected = golden.cases[record];
   expect(expected !== undefined, `${record} is in kit-edges.json`).toBe(true);
   expect(shipped.bytes.length, `${record}'s size`).toBe(expected.size);

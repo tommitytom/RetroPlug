@@ -1,8 +1,9 @@
 // What a kit compiler does around a format's own slot, apart from the slot itself
 // (docs/modular-graph-phase-d2-design.md section 5): decode and window a source natively, run its effect chain and each
 // pass, hold every pass and every slot to "the bytes are the kernels'", and start every honoured slot's chain at once
-// so the engine's offline pool runs them in parallel. A cart's format (its package's kitFormat.ts) supplies the slot:
-// which chain to resolve, what to quantise and how to pack it, then assembles the bank.
+// so the engine's offline pool runs them in parallel. A format (LSDj's own kitFormat.ts, or tracker's nes/dmcKitFormat
+// under a NES cart's id) supplies the slot: which chain to resolve, what to quantise and how to pack it, then assembles
+// the bank.
 //
 // A slot that fails is left empty and the kit still compiles, never refusing the kit as a whole: a source that cannot be
 // read or decoded, a window with a sample that is not finite, a spec the nodes cannot carry (chain.ts's refusals), a

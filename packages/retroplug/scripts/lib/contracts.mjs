@@ -115,7 +115,8 @@ export const SHARED_LIBRARIES = [
  *  bundle holds any other file outside the pack's own package and its npm libraries. This is no contract: the shell
  *  is not held to it, no shared module set builds it, and an entry here changes no API level. */
 export const PACK_BUNDLED = [
-  // The NES ROM helpers the NES carts' asset views and patchers share (risa's, BlipToaster's).
+  // The NES ROM helpers and the DMC kit format the NES carts' asset views, patchers and tools share (risa's,
+  // BlipToaster's).
   { specifier: "@retroplug/tracker/nes/constants", reason: "the iNES asset formats' sizes, the theme record and the NES palette" },
   { specifier: "@retroplug/tracker/nes/find", reason: "the marker scanner a NES cart's ROM view finds its tables with" },
   { specifier: "@retroplug/tracker/nes/kitBank", reason: "the DPCM kit-bank reader and packer" },
@@ -125,6 +126,9 @@ export const PACK_BUNDLED = [
   { specifier: "@retroplug/tracker/nes/font", reason: "the CHR tile codec" },
   { specifier: "@retroplug/tracker/nes/chrImage", reason: "the CHR bank as an image" },
   { specifier: "@retroplug/tracker/nes/types", reason: "the NES asset types, which a cart's ROM view re-exports" },
+  { specifier: "@retroplug/tracker/nes/kitSpec", reason: "the DMC kit-compile spec a NES cart's tool builds" },
+  { specifier: "@retroplug/tracker/nes/dmcKitFormat",
+    reason: "the DMC kit bank format each NES cart registers under its own id" },
   // The sample packing any kit format shares.
   { specifier: "@retroplug/dsp/pack", reason: "the LSDj and DMC sample packing and the PAL DMC rates" },
 ];

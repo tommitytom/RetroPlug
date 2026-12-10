@@ -41,7 +41,7 @@ export interface KitJobRunner {
 
 /** One kit bank format a cart contributes (its package's app's `kitFormats`): the compiler an id names, so the
  *  driver dispatches by what the product registered rather than by importing a cart's assembler itself. `id` is the
- *  format's, not the cart's: risa and BlipToaster share "risa", one DMC bank. */
+ *  format's own name: each NES cart registers tracker's DMC bank under its own id (`nes/dmcKitFormat`). */
 export interface KitFormat<S = unknown> {
   readonly id: string;
   compile(runner: KitJobRunner, spec: S): Promise<KitCompileResult>;

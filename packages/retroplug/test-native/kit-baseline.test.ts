@@ -30,7 +30,7 @@ import { createAudioDriver } from "../src/audioDriver";
 import type { KitEffect } from "@retroplug/dsp/kitEffect";
 import type { KitCompileResult } from "@retroplug/dsp/kitContract";
 import { compileLsdjKit } from "@retroplug/lsdj/kitFormat";
-import { compileNesDmcKit } from "../test/kit/nesDmcKit";
+import { compileNesDmcKit } from "@retroplug/tracker/nes/dmcKitFormat";
 import {
   SOURCE_HASHES,
   fnv1a64Hex,

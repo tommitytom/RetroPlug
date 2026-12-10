@@ -1,5 +1,5 @@
-// The TypeScript kit compiler's pure parts (LSDj's kit format, the NES DMC compile of ./nesDmcKit and dsp's shared
-// half, docs/modular-graph-phase-d2-design.md section 5), with no host:
+// The TypeScript kit compiler's pure parts (LSDj's kit format, the NES DMC compile of tracker's nes/dmcKitFormat and
+// dsp's shared half, docs/modular-graph-phase-d2-design.md section 5), with no host:
 // the 4-bit level-to-code inversion over every level the dither node produces, the trim, the nibble pack with and
 // without rotate against an independent transcription of the LSDj nibble format, the DMC bit pack, pad and truncation,
 // the spec's refusals and their messages, the segment split at normalising gains and the documents each pass runs, the
@@ -33,7 +33,7 @@ import {
 } from "@retroplug/dsp/chain";
 import type { KitJobRunner } from "@retroplug/dsp/kitContract";
 import { compileLsdjKit } from "@retroplug/lsdj/kitFormat";
-import { compileNesDmcKit } from "./nesDmcKit";
+import { compileNesDmcKit } from "@retroplug/tracker/nes/dmcKitFormat";
 import { buildKitBank } from "@retroplug/lsdj/rom/buildKit";
 import { assembleKitBank } from "@retroplug/tracker/nes/kitBank";
 import type { KitEffect } from "@retroplug/dsp/kitEffect";
