@@ -1,12 +1,16 @@
 // smsggdj's render hooks over a fake emulator host: what the shell's render library asks of the cart, without a core,
 // an engine or a WAV. smsggdj writes a song into work RAM after the boot and verifies it held, presses Pause only on a
 // build it recognises and while the transport is stopped, and says what a render of it cannot do.
-import { test, expect } from "@retroplug/testing";
-import type { EmulatorHost, Host } from "@retroplug/core/host";
-import type { RenderFacts, RenderPlaySink } from "@retroplug/tracker/trackerRender";
-import { smsggdjIntegration } from "../smsggdjIntegration";
-import { SMDJ4_BLOCK_LEN, buildSav, readSongBlock } from "../codec/sav";
-import { resolveSmsggdjLayout } from "../runtime/layout";
+import { test, expect } from "retroplug-cli";
+import { app } from "./rig.js";
+
+// The host's shapes, as far as the hooks use them (the app half's integration is what is under test).
+type EmulatorHost = any;
+type Host<_K extends string> = any;
+type RenderFacts = any;
+type RenderPlaySink = { renderChunk(ms: number): Float32Array[] };
+
+const { smsggdjIntegration, SMDJ4_BLOCK_LEN, buildSav, readSongBlock, resolveSmsggdjLayout } = await app();
 
 const SMSGGDJ = smsggdjIntegration.render!;
 
@@ -23,15 +27,15 @@ function fakeHost(over: Partial<EmulatorHost> & { ram?: Uint8Array } = {}): {
   const audioMs: number[] = [];
   const host: Host<"emulator"> = {
     emulator: {
-      renderAudio: (ms) => audioMs.push(ms),
+      renderAudio: (ms: number) => audioMs.push(ms),
       readCpu: () => null,
       readRam: () => ram,
-      writeRam: (_id, offset, bytes) => {
+      writeRam: (_id: number, offset: number, bytes: Uint8Array) => {
         if (offset < 0 || offset + bytes.length > ram.length) return false;
         ram.set(bytes, offset);
         return true;
       },
-      pressButton: (_id, button, down) => buttons.push([button, down]),
+      pressButton: (_id: number, button: number, down: boolean) => buttons.push([button, down]),
       ...over,
     },
   };
@@ -130,7 +134,7 @@ test("smsggdj says what a render of it cannot do: no end marker, and a blank boo
   // Where a probe that can find the end would have answered: no pinned length, so the cap is what the WAV gets.
   const probeSays = (f: RenderFacts): string[] => {
     const out: string[] = [];
-    SMSGGDJ.playingProbe!(fakeHost().host, 1, rom, f, (m) => out.push(m));
+    SMSGGDJ.playingProbe!(fakeHost().host, 1, rom, f, (m: string) => out.push(m));
     return out;
   };
   const noEnd = probeSays(smsFacts());
@@ -144,7 +148,7 @@ test("smsggdj says what a render of it cannot do: no end marker, and a blank boo
   // The boot state: a blank boot is silence unless a song was selected or a savestate carries the working song.
   const said = (f: RenderFacts): string[] => {
     const out: string[] = [];
-    SMSGGDJ.warnings!(f, (m) => out.push(m));
+    SMSGGDJ.warnings!(f, (m: string) => out.push(m));
     return out;
   };
   const blank = said(smsFacts());

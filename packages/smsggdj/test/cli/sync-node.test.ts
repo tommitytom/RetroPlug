@@ -1,14 +1,16 @@
-// rp.smsggdj.sync (../smsSyncNode.ts): the DAW transport as smsggdj's sync transport, a 2-bit counter held on
-// two port lines at 24 PPQN, each step a LEVEL WORD on its `bytes` output. Both machines: a Master System's controller
-// port 2 (TR + TH), a Game Gear's EXT port (PC4/PC5 + PC6), picked by `machine`. The cases the DSP kernel's sms-sync
-// role was held to until B3b, at the node; the encoding's pure cases and the ROM provider's are
-// test/dsp/sms-sync.test.ts's.
+// rp.smsggdj.sync (ts/smsSyncNode.ts) as this pack's protocol half ships it, driven through the SDK's NodeRig: the
+// DAW transport as smsggdj's sync transport, a 2-bit counter held on two port lines at 24 PPQN, each step a LEVEL WORD
+// on its `bytes` output. Both machines: a Master System's controller port 2 (TR + TH), a Game Gear's EXT port
+// (PC4/PC5 + PC6), picked by `machine`. The encoding's pure cases and the ROM provider's are ./sms-sync.test.ts's.
 //
 // Protocol reference: smsggdj's GGSYNC.md and src/engine.asm:576-590 / :646-661.
-import { test, expect } from "@retroplug/testing";
-import { SMS_SYNC_NODE_TYPE, smsSyncNode } from "../smsSyncNode";
-import { ggSyncLevels, smsSyncLevels, SMS_SYNC_MAX_CLOCKS_PER_POLL, SMS_SYNC_PPQN } from "../smsSync";
-import { NodeRig, type BlockSpec, type Sent } from "@retroplug/testing/rig";
+import { test, expect, bootSession, NodeRig, type BlockSpec, type Sent } from "retroplug-cli";
+import { app, packFile, protocolNodes } from "./rig.js";
+
+const s = bootSession();
+const [smsSyncNode] = await protocolNodes();
+const SMS_SYNC_NODE_TYPE: string = packFile(s, "pack.json").provides.nodeTypes[0];
+const { ggSyncLevels, smsSyncLevels, SMS_SYNC_MAX_CLOCKS_PER_POLL, SMS_SYNC_PPQN } = await app();
 
 const machine = (m: "sms" | "gg") => new NodeRig(smsSyncNode, { machine: m });
 const sms = () => machine("sms");
@@ -16,6 +18,21 @@ const gg = () => machine("gg");
 // 22050 frames @ 44100 / 120 bpm = exactly 1 beat (24 ticks at 24 PPQN).
 const beat = (over: Partial<BlockSpec> = {}): BlockSpec => ({ frames: 22050, ...over });
 const levels = (sent: Sent[]): number[] => sent.map((s) => s.data[0]);
+
+test("the protocol half defines rp.smsggdj.sync alone, which sms-sync places", async () => {
+  // The halves tool builds the half from package.json's protocol member; pack.json provides the type it defines.
+  expect((await protocolNodes()).map((n) => n.id)).toEqual(["rp.smsggdj.sync"]);
+  expect(packFile(s, "pack.json").provides.nodeTypes).toEqual(["rp.smsggdj.sync"]);
+  expect(packFile(s, "package.json").retroplug.protocol.roles).toEqual({ "sms-sync": "rp.smsggdj.sync" });
+});
+
+test("its ports are the protocol entry package.json declares: one bytes output into its system, no MIDI in", () => {
+  expect(packFile(s, "package.json").retroplug.protocol.nodes).toEqual([
+    { type: "rp.smsggdj.sync", midiIn: null, writes: ["bytes"] },
+  ]);
+  const port = (p: { dir: string; kind: string; id: string }) => `${p.dir} ${p.kind} ${p.id}`;
+  expect(smsSyncNode.descriptor().ports.map(port)).toEqual(["out bytes bytes"]);
+});
 
 test("one output, the core's byte input, sized as the kernel's core-bytes port; machine defaults to sms", () => {
   expect(sms().ports()).toEqual(["out bytes bytes"]);

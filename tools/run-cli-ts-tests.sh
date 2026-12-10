@@ -22,8 +22,8 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) PSEP=";" ;; *) PSEP=":" ;; esac
 # the CLI's product does not link the cart. RETROPLUG_CLI names another binary in either mode, which is how section
 # 6h's exit cases are also run against an assertions build (build-dbg): a JS reference the exit paths leak aborts
 # JS_FreeRuntime's gc_obj_list check there, at exit, where the release build cannot see it.
-# A cart's own tests (packages/mesen/test/cli) run from its folder, as its repo does. BlipToaster's own tests run in its
-# repo's CI and its canary.
+# A cart's own tests (packages/mesen/test/cli, packages/smsggdj/test/cli) run from its folder, as its repo does.
+# BlipToaster's own tests run in its repo's CI and its canary.
 PACKS_MODE=0
 if [ "${1:-}" = "--packs" ]; then
 	PACKS_MODE=1
@@ -1104,6 +1104,19 @@ RETROPLUG_PACKS_DIR="$TMP/no-packs" RETROPLUG_PACK_PATH="$(packpath "$PACKS/cons
 	"$CLI" test "$MR/tests" --out "$TMP/build-menu-refused" --fail-on-skip >"$TMP/menu-refused.out" 2>&1
 check "menu model: a pack whose ui half fails is named in the refusal" 0 $?
 contains "menu model: ...the refusal case passed" "$TMP/menu-refused.out" "# 1 passed, 0 skipped, 0 failed"
+
+# 9d. smsggdj's own tests (packages/smsggdj/test/cli), SDK-only, run as its repo will run them: from the pack's folder
+#     (a case reads pack.json, package.json and its records there, relative to the working directory), on Mesen (beside
+#     the CLI, or installed in the pack mode) with the in-tree smsggdj pack on the path, and RetroPlug's committed ROMs.
+#     A case that spawns the CLI (its render tool) hands the child the same path.
+SMD="$REPO/packages/smsggdj"
+SMP="$(packpath "$(cart_path smsggdj)")"
+(cd "$SMD" && RETROPLUG_PACK_PATH="$SMP" \
+	"$CLI" test test/cli --out "$TMP/build-smsggdj" --fail-on-skip -- --roms "$REPO/resources/roms") \
+	>"$TMP/smsggdj.out" 2>&1
+check "smsggdj: the pack's own tests pass" 0 $?
+contains "smsggdj: ...every file ran" "$TMP/smsggdj.out" "PASS: 5/5 test file(s) ok"
+absent "smsggdj: ...and none was skipped" "$TMP/smsggdj.out" "SKIP"
 
 # 9e. The SDK's node rig (NodeRig) on a pack's protocol half, imported as a module (pack:<id>/protocol): trackfix's
 #     sync node, on the path in the default mode and installed in the pack mode.

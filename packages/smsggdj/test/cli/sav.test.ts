@@ -5,8 +5,10 @@
 // carts - and the oracle's `readSav` reads images this module writes. What is pinned here is the
 // behaviour that certification cannot cover: the incremental ops (delete / reorder / import / add),
 // which the oracle has no equivalent of, and the invariants a rebuild is easy to break.
-import { test, expect } from "@retroplug/testing";
-import {
+import { test, expect } from "retroplug-cli";
+import { app } from "./rig.js";
+
+const {
   SMDJ4_BLOCK_LEN,
   isSmsggdjSav,
   listSongs,
@@ -21,7 +23,7 @@ import {
   renameSong,
   replaceSong,
   buildSav,
-} from "../codec/sav";
+} = await app();
 
 const CART = 32 * 1024;
 const CFG_OFF = 0x3f60;

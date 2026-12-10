@@ -37,11 +37,11 @@ export const SMS_SYNC_PPQN = 24;
 // version right after it at $367B). Sega carts carry no title field - the header is 16 bytes of magic,
 // checksum, product code and region at the END of a bank - so a build marker is the only identity
 // available, exactly as it is for risa on the NES.
-const SMSGGDJ_MARKER = "SMSGGDJ";
+export const SMSGGDJ_MARKER = "SMSGGDJ";
 
 // How far in to look. The marker sits well past any header, so the caller has to have read a deep
 // prefix (SEGA_SNIFF_LEN); a short buffer simply fails to match rather than throwing.
-const MARKER_SEARCH_LEN = 0x8000;
+export const MARKER_SEARCH_LEN = 0x8000;
 
 /** True when `rom` is an smsggdj build, by its baked-in ASCII marker. Used for both machines - the
  *  marker is in the shared source, so the `.gg` build carries it too.

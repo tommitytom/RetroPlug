@@ -13,5 +13,6 @@
     "nodeTypes": ["rp.smsggdj.sync"],
     "roles": ["sms-sync"]
   },
+  "romRules": [{ "extensions": [".sms", ".gg"], "find": { "text": "SMSGGDJ", "within": [0, 32768] } }],
   "halves": {}
 }

@@ -9,8 +9,10 @@
 // Why byte-identity rather than just round-tripping: the cart decodes anything well-formed, so a
 // "better" packer would appear to work here and produce streams `tools/savetool.html` and the on-cart
 // Z80 decoder might not read the same way. Interop is the requirement, not compression ratio.
-import { test, expect } from "@retroplug/testing";
-import { rleCompress, rleDecompress, rlePack, RLE_UNIT } from "../codec/rle";
+import { test, expect } from "retroplug-cli";
+import { app } from "./rig.js";
+
+const { rleCompress, rleDecompress, rlePack, RLE_UNIT } = await app();
 
 const U = (arr: number[][]): Uint8Array => Uint8Array.from(arr.flat());
 const rep = (unit: number[], n: number): Uint8Array => U(Array.from({ length: n }, () => unit));

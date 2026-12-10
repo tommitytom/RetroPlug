@@ -26,16 +26,13 @@
     "./ui": "./ts/ui/index.ts"
   },
   "dependencies": {
-    "@retroplug/core": "workspace:*",
-    "@retroplug/tracker": "workspace:*",
-    "@retroplug/ui": "workspace:*",
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@retroplug/testing": "workspace:*",
     "typescript": "^7.0.2"
   },
   "retroplug": {
+    "requires": ["@retroplug/core", "@retroplug/tracker", "@retroplug/ui"],
     "app": "ts/app.ts",
     "ui": "ts/ui/index.ts",
     "protocol": {
