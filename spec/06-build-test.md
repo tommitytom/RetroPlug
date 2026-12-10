@@ -97,22 +97,27 @@ stereo pairs `out_1..4` ([10-multichannel-audio-out.md](10-multichannel-audio-ou
 
 The control plane and the UI are the two hosts of the app's **shared module set**; the CLI's dispatcher is the host of
 the `cli` set, and a render job's worker the host of the `render` set (`rp:render`, from `src/render/worker.ts`, and
-`SHELL_IMPORTS`, as the `cli` set). [tools/build-shared-modules.mjs](../tools/build-shared-modules.mjs) runs one esbuild code-splitting
-build per set over the host entries and every contract module (`SHELL_IMPORTS`, `UI_IMPORTS` and the host modules,
-[scripts/lib/contracts.mjs](../packages/retroplug/scripts/lib/contracts.mjs); the `app` set takes all three, the `cli`
-set `SHELL_IMPORTS`). Each output is a named ES module: a contract by its specifier (`@retroplug/core/definePackage`),
-a host `rp:cp` / `rp:ui` / `rp:cli`, a chunk `rp:chunks/<name>-<hash>`, and every import between them is a bare name
-(a relative one is unsafe on Windows). `react` and `react/jsx-runtime` are CommonJS, so the build serves an ESM facade
-of each from memory. `retroplug-modc` ([packages/native/modc](../packages/native/modc/modc.c), RetroPlug's own module
-compiler: stock `tjsc` refuses a module with external imports) compiles them into the ordered table `rp_app_modules`
-(`rp_cli_modules`, `rp_render_modules`) and the host arrays `rp_cp_bundle` / `rp_ui_bundle` (`rp_cli_bundle`,
-`rp_render_bundle`); the cli set's second host `rp:sdk` (entry [cli/sdkModule.ts](../packages/retroplug/cli/sdkModule.ts): a top-level `await loadAppPacks()`, then `export * from "./sdk"`, which only the cli set's esbuild run allows) is emitted the same way as `rp_retroplug_cli` (`retroplug-modc array -s retroplug-cli rp_retroplug_cli`), the bytecode a session's bare `retroplug-cli` import resolves to. A host calls
-`rp::host::registerSharedModules` ([host/js/SharedModules](../packages/native/src/host/js/SharedModules.hpp), in `retroplug-backend`, since `RenderHost`
-uses it; it needs QuickJS alone) on its
-context before it evaluates: each module is deserialised unevaluated, dependencies first, into the loaded-module
-table and runs the first time something imports it, so the context holds one copy of every module (one set of
-registries, one React). Registering is idempotent per context. The script host runs global code
-on bare QuickJS and is not a set.
+`SHELL_IMPORTS`, as the `cli` set). [tools/build-shared-modules.mjs](../tools/build-shared-modules.mjs) runs one esbuild
+code-splitting build per set over the host entries and every contract module (`SHELL_IMPORTS`, `UI_IMPORTS` and the host
+modules, [scripts/lib/contracts.mjs](../packages/retroplug/scripts/lib/contracts.mjs); the `app` set takes all three,
+the `cli` set `SHELL_IMPORTS`). Each output is a named ES module: a contract by its specifier
+(`@retroplug/core/definePackage`), a host `rp:cp` / `rp:ui` / `rp:cli`, a chunk `rp:chunks/<name>-<hash>`, and every
+import between them is a bare name (a relative one is unsafe on Windows). `react` and `react/jsx-runtime` are CommonJS,
+so the build serves an ESM facade of each from memory. `retroplug-modc`
+([packages/native/modc](../packages/native/modc/modc.c), RetroPlug's own module compiler: stock `tjsc` refuses a module
+with external imports) compiles them into the ordered table `rp_app_modules` (`rp_cli_modules`, `rp_render_modules`) and
+the host arrays `rp_cp_bundle` / `rp_ui_bundle` (`rp_cli_bundle`, `rp_render_bundle`); the cli set's second host
+`rp:sdk` (entry [cli/sdkModule.ts](../packages/retroplug/cli/sdkModule.ts): a top-level `await loadAppPacks()`, then
+`export * from "./sdk"`, which only the cli set's esbuild run allows) is emitted the same way as `rp_retroplug_cli`
+(`retroplug-modc array -s retroplug-cli rp_retroplug_cli`), the bytecode a session's bare `retroplug-cli` import
+resolves to; the third, `rp:menu` ([ui/headless/menuHost.ts](../packages/retroplug/ui/headless/menuHost.ts), the SDK's
+`menuModel` host), is an entry of the set's table, registered with the shared modules and imported by name, and no
+array. A host calls `rp::host::registerSharedModules`
+([host/js/SharedModules](../packages/native/src/host/js/SharedModules.hpp), in `retroplug-backend`, since `RenderHost`
+uses it; it needs QuickJS alone) on its context before it evaluates: each module is deserialised unevaluated,
+dependencies first, into the loaded-module table and runs the first time something imports it, so the context holds one
+copy of every module (one set of registries, one React). Registering is idempotent per context. The script host runs
+global code on bare QuickJS and is not a set.
 
 esbuild may reorder evaluation across chunks, so the generated seeds check their own order: `packages.ts` throws if
 the console and placer registries are not seeded when it runs, and `menus.ts` if the roles are not. A cross build runs
@@ -520,8 +525,9 @@ types added for the cases that moved out of this repo are:
 
 The CLI also serves `@retroplug/ui/contribution`, `@retroplug/ui/menu` and `@retroplug/ui/format` (`CLI_UI_IMPORTS` in
 [scripts/lib/contracts.mjs](../packages/retroplug/scripts/lib/contracts.mjs)), plain TS with no React, so a pack's `ui`
-half imports under it and a pack's UI test runs on the CLI. The app's shared-module set carries them too, so the same
-`ui` half resolves them in the UI host. `@retroplug/ui-react` stays the UI host's alone.
+half imports under it and a pack's UI test runs on the CLI, and a test composes the menu too (`menuModel`). The app's
+shared-module set carries them too, so the same `ui` half resolves them in the UI host. `@retroplug/ui-react` stays the
+UI host's alone.
 
 **The pack template.** [`templates/pack/`](../templates/pack) is a whole pack repo with `__ID__` placeholders: a native
 ring-modulator node (`rp.__ID__.ring`) with its Catch2 test, an `__ID__` role declared as the audio insert that puts it

@@ -1098,6 +1098,26 @@ RETROPLUG_PACK_PATH="$(packpath "$PACKS/consolefix/1.0.0")" RP_FIX_ROM="$FIXDIR/
 check "fixture console: a session boots it and a note sounds" 0 $?
 contains "fixture console: ...the case passed" "$TMP/fixture-console.out" "# 1 passed, 0 skipped, 0 failed"
 
+# 9c. The SDK's headless menu model (menuModel): a session composes trackfix's instance menu from its pack's ui half (on
+#     the path in the default mode, installed in the pack mode) and runs its rows, on the real backend.
+MM="$TMP/menu-model"
+mkdir -p "$MM/tests"
+cp "$FIX/ts-harness-console/tests/menu-model.test.ts" "$MM/tests/"
+RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" RP_TF_ROM="$TF_ROM" RP_FIX_ROM="$FIXDIR/roms/tone.rpfix" \
+	"$CLI" test "$MM/tests" --out "$TMP/build-menu-model" --fail-on-skip >"$TMP/menu-model.out" 2>&1
+check "menu model: a session composes trackfix's instance menu and runs its rows" 0 $?
+contains "menu model: ...every case passed" "$TMP/menu-model.out" "# 5 passed, 0 skipped, 0 failed"
+# ...and refuses a pack whose ui half did not load: a copy of trackfix whose ui.js throws, beside the console.
+MR="$TMP/menu-refused"
+mkdir -p "$MR/tests" "$MR/trackfix"
+cp "$FIX/ts-harness-console/tests/menu-model-refused.test.ts" "$MR/tests/"
+cp -R "$PACKS/trackfix/1.0.0/." "$MR/trackfix/"
+printf 'throw new Error("this ui half is broken on purpose");\nexport default {};\n' >"$MR/trackfix/js/ui.js"
+RETROPLUG_PACKS_DIR="$TMP/no-packs" RETROPLUG_PACK_PATH="$(packpath "$PACKS/consolefix/1.0.0$PSEP$MR/trackfix")" \
+	"$CLI" test "$MR/tests" --out "$TMP/build-menu-refused" --fail-on-skip >"$TMP/menu-refused.out" 2>&1
+check "menu model: a pack whose ui half fails is named in the refusal" 0 $?
+contains "menu model: ...the refusal case passed" "$TMP/menu-refused.out" "# 1 passed, 0 skipped, 0 failed"
+
 # 10. Installing packs (docs/downloadable-packs-m4a-plan.md): the TS fixture pack's archive installed into a scratch
 #     data root and loaded, a second version waiting for the next launch, a remove, a refused archive leaving nothing,
 #     and --pack loading a development folder, standing in for an installed one and reaching a session child. The

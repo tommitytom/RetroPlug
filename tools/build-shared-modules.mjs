@@ -5,7 +5,8 @@
 //   app: the control plane (rp:cp) and the UI (rp:ui) and every contract specifier (SHELL_IMPORTS, UI_IMPORTS,
 //        CLI_UI_IMPORTS and the host modules), for the context the two share in the plugin, the SDL standalone and the
 //        UI test harness.
-//   cli: the CLI's dispatcher (rp:cli), the SDK a session imports (rp:sdk) and SHELL_IMPORTS.
+//   cli: the CLI's dispatcher (rp:cli), the SDK a session imports (rp:sdk), the SDK's menu host (rp:menu, in the set's
+//        table: registered with the shared modules, since the SDK imports it by name) and SHELL_IMPORTS.
 //   render: the render worker (rp:render) and SHELL_IMPORTS, for a render job's bare QuickJS runtime.
 //
 // The names: a contract module is named by its specifier, so a bare import of it needs no import map (txiki's
@@ -18,8 +19,8 @@
 //   node tools/build-shared-modules.mjs <app|cli|render> <out-dir> [--product-dir <dir>]
 //
 // writes <out-dir>/js/** (the rewritten outputs), <out-dir>/shared.tsv (one "<name>\t<file>" per shared module, in load
-// order) and <out-dir>/hosts.tsv (the hosts), which CMake hands to retroplug-modc. buildSharedModules() is the same build
-// for the tests, in memory when `write` is false.
+// order, then any host flagged `table`, which is registered with them) and <out-dir>/hosts.tsv (the hosts), which CMake
+// hands to retroplug-modc. buildSharedModules() is the same build for the tests, in memory when `write` is false.
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -62,6 +63,9 @@ function setOf(name) {
         { name: "rp:cli", entry: path.join(SHELL, "cli/cli.ts") },
         // The SDK a session file imports (cli/sdkModule.ts): cli/main.cpp registers its bytecode as `retroplug-cli`.
         { name: "rp:sdk", entry: path.join(SHELL, "cli/sdkModule.ts") },
+        // The SDK's menu host (ui/headless/menuHost.ts): in the set's table, since the SDK imports it by name and no
+        // array of its own registers it.
+        { name: "rp:menu", entry: path.join(SHELL, "ui/headless/menuHost.ts"), table: true },
       ],
       contracts: [...new Set([
         ...SHELL_IMPORTS.map((e) => e.specifier),
@@ -266,6 +270,8 @@ export async function buildSharedModules({ set, outDir, productDir, write = true
   });
   const shared = order.filter((abs) => !isHost(abs)).map(moduleOf);
   const hosts = spec.hosts.map((h) => moduleOf([...nameOf].find(([, n]) => n === h.name)[0]));
+  // A host flagged `table` is registered with the shared modules (after them, so its imports are already there).
+  const table = [...shared, ...hosts.filter((m) => spec.hosts.some((h) => h.name === m.name && h.table === true))];
 
   // Each host's closure: the source inputs of every output it reaches.
   const inputsOf = new Map(outputs.map(([o, meta]) => [path.resolve(base.absWorkingDir ?? REPO, o), Object.keys(meta.inputs)]));
@@ -288,10 +294,10 @@ export async function buildSharedModules({ set, outDir, productDir, write = true
       fs.mkdirSync(path.dirname(m.file), { recursive: true });
       fs.writeFileSync(m.file, m.text);
     }
-    fs.writeFileSync(path.join(outDir, "shared.tsv"), shared.map((m) => `${m.name}\t${m.file}`).join("\n") + "\n");
+    fs.writeFileSync(path.join(outDir, "shared.tsv"), table.map((m) => `${m.name}\t${m.file}`).join("\n") + "\n");
     fs.writeFileSync(path.join(outDir, "hosts.tsv"), hosts.map((m) => `${m.name}\t${m.file}`).join("\n") + "\n");
   }
-  return { shared, hosts, closures, metafile: result.metafile };
+  return { shared, hosts, table: table.map((m) => m.name), closures, metafile: result.metafile };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

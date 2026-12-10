@@ -34,6 +34,7 @@ try {
   walk(a.hosts[0].name);
   process.stdout.write(JSON.stringify({
     shared: a.shared.map((m) => ({ name: m.name, imports: m.imports, exports: m.exports })),
+    table: a.table,
     hosts: a.hosts.map((m) => ({ name: m.name, imports: m.imports, exports: m.exports })),
     deterministic: JSON.stringify([a.shared, a.hosts].map((l) => l.map((m) => [m.name, m.text])))
       === JSON.stringify([b.shared, b.hosts].map((l) => l.map((m) => [m.name, m.text]))),

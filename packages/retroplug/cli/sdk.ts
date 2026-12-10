@@ -8,6 +8,8 @@
 
 import { openN8Device, type N8ConnectOptions, type N8Device } from "@retroplug/n8/device";
 import { makeCall } from "../src/rpcClient";
+import type { Session } from "./session";
+import type { MenuModel } from "../src/menuModelTypes";
 
 // `runSession` is for a SESSION FILE run by path (`retroplug-cli <file>.js`), which is how the example sessions are
 // written: it boots the control plane, runs the callback and exits with its outcome. A TEST file must not call it - it
@@ -51,6 +53,25 @@ export type { N8ConnectOptions, N8Device, N8LoadOptions, N8DirEntry } from "@ret
 export { keepAlive } from "./session";
 export { loadPackNow } from "../src/packs/loadPackNow";
 export type { LoadPackNowResult } from "../src/packs/loadPackNow";
+
+// The instance menu the UI composes, as data, with its rows run (docs/downloadable-packs-part6b1-plan.md). Its host,
+// rp:menu (ui/headless/menuHost.ts), sits in the CLI's module table and is imported by name, so this module carries
+// no UI code and a session that never asks pays only its deserialise. The Node addon's SDK has no such host and
+// rejects.
+const importByName = (name: string): Promise<unknown> => import(name);
+export async function menuModel(session: Session): Promise<MenuModel> {
+  let host: { openMenuModel(session: Session): Promise<MenuModel> };
+  try {
+    host = (await importByName("rp:menu")) as typeof host;
+  } catch (e) {
+    throw new Error("menuModel: this host serves no menu model (the retroplug-cli binary's rp:menu does; the Node " +
+      `addon's SDK has none): ${e instanceof Error ? e.message : String(e)}`);
+  }
+  return host.openMenuModel(session);
+}
+export type {
+  MenuDialog, MenuModel, MenuNode, MenuPrompt, MenuRunOptions, MenuRunResult, MenuSnapshot, MenuStaged, MenuVerb,
+} from "../src/menuModelTypes";
 
 // Audio analysis DSP for tuning/timbre verification (F2-F7). Pure TS over rendered PCM; prefer the decoded
 // Hz readouts (getExpansionAudioState().frequency / getApuState) for pitch when available - these are the

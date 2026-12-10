@@ -3,10 +3,10 @@
 // and the UI carries no CLI code. Two generated modules make the split possible and would undo it silently:
 // ui/generated/menus.ts (the packages' menu contributions) and cli/generated/tools.ts (their CLI tools), and beside
 // them the packages' own `ts/ui/` and `ts/cli/` trees, reached through their `./ui` and `./cli` entries. The control
-// plane, the render worker, the script nodes, the SDK, the CLI dispatcher and the planner must carry no `ui` module
-// (the package, the React kit, any package's `ts/ui/`, the menus), nor a package's view; the UI must carry no CLI one
-// (any package's `ts/cli/`, the tool contract, the tools). The dispatcher is the bundle that carries the tools, which is
-// why it is named here.
+// plane, the render worker, the script nodes, the SDK and its host module (rp:sdk), the CLI dispatcher and the planner
+// must carry no `ui` module (the package, the React kit, any package's `ts/ui/`, the menus), nor a package's view; the
+// UI must carry no CLI one (any package's `ts/cli/`, the tool contract, the tools). The dispatcher is the bundle that
+// carries the tools, which is why it is named here.
 //
 // The bundles are built as the build builds them, in memory: the control plane, the UI and the dispatcher are read from
 // the shared sets' closures (tools/build-shared-modules.mjs), the rest through tools/build-session.js's bundleInputs
@@ -87,7 +87,9 @@ const isCli = (path: string): boolean =>
   /\/packages\/[^/]+\/ts\/cli\//.test(path) ||
   /\/packages\/core\/ts\/cliTool\.ts$/.test(path);
 
-const NON_UI = ["control-plane", "render-worker", "script-nodes", "cli-sdk", "cli-dispatcher", "planner"];
+const NON_UI = [
+  "control-plane", "render-worker", "script-nodes", "cli-sdk", "cli-sdk-host", "cli-dispatcher", "planner",
+];
 
 test("the plugin's product bundles carry no Launchpad module, and the dev list's carry both", async () => {
   // The plugin is the first product whose package list differs from the dev list's, and this is the whole point of the
@@ -179,4 +181,19 @@ test("the CLI dispatcher carries the generated tool table, and the planner the g
   const built = await bundles();
   expect(built["cli-dispatcher"]!.some(isCli)).toBe(true);
   expect(built.planner!.some((path) => /\/src\/generated\/protocol\.ts$/.test(path))).toBe(true);
+});
+
+test("the SDK's menu host carries the menus and the product's ui modules, and no React, view or CLI tool", async () => {
+  // rp:menu (ui/headless/menuHost.ts) is the one CLI-set host that composes the instance menu: it must carry the
+  // generated menu table and the menu's own modules, and nothing of the renderer, the views or the dispatcher's tools.
+  const built = await bundles();
+  const menu = built["cli-menu"]!;
+  expect(menu.some((path) => /\/ui\/generated\/menus\.ts$/.test(path)), "no generated menu table").toBe(true);
+  expect(menu.some((path) => /\/ui\/screens\/menu\/menuDefs\.ts$/.test(path)), "no menuDefs").toBe(true);
+  expect(menu.filter((p) => /\/node_modules\/react\//.test(p)), "React").toEqual([]);
+  expect(menu.filter((p) => /\/packages\/ui-react\//.test(p)), "the React kit").toEqual([]);
+  expect(menu.filter((p) => p.includes("lv_binding_js")), "the LVGL binding").toEqual([]);
+  expect(menu.filter((p) => /\/ui\/generated\/views\.ts$/.test(p)), "the view table").toEqual([]);
+  expect(menu.filter((p) => /\/packages\/[^/]+\/ts\/ui\/views\.ts$/.test(p)), "a package's views").toEqual([]);
+  expect(menu.filter(isCli), "a CLI tool").toEqual([]);
 });

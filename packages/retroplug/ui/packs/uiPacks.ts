@@ -3,14 +3,15 @@
 // the load runs beside the first render rather than before it.
 import "../contributions/menus";
 import "../contributions/views";
-import { uiRegistry, viewsRegistry } from "../contributions/uiRegistries";
+import { viewsRegistry } from "../contributions/uiRegistries";
 import { APP_BUILDERS, loadPacks, objectExport, type HalfBuilder } from "../../src/packs/loadPacks";
 import { nativePackHost, type HalfKind } from "../../src/packs/packHost";
-import type { UiContribution, ViewsContribution } from "@retroplug/ui/contribution";
+import type { ViewsContribution } from "@retroplug/ui/contribution";
+import { UI_HALF } from "./uiHalf";
 
 export const UI_BUILDERS: Partial<Record<HalfKind, HalfBuilder>> = {
   ...APP_BUILDERS,
-  ui: (pkg, exported) => [{ registry: uiRegistry, pkg, items: [objectExport("ui", exported) as unknown as UiContribution] }],
+  ui: UI_HALF,
   views: (pkg, exported) => [
     { registry: viewsRegistry, pkg, items: (objectExport("views", exported) as unknown as ViewsContribution).views ?? [] },
   ],

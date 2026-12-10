@@ -60,6 +60,10 @@ TS session at build time; the binary runs the JS). See the CLI scaffold in
   addon's SDK loads no pack and answers a refusal
   ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)). `renderAudioPerSystem` returns one buffer
   per project slot, an empty slot's silent.
+- **The menu model**: `menuModel(session)` composes each system's instance menu as the UI does (every loaded pack's ui
+  half included), as data, and runs its rows: `instance`, `select`, `cycle`, `confirm`, with file dialogs answered
+  from `browse` and the dialogs and staged MIDI each run caused returned. A host with no devices; it writes the user
+  config when absent; the Node SDK rejects. The start menu, capture rows and Delete on a row are not modelled.
 - **A pack's ROM rules**: `parseRomRules` and `romRulesProblems` (the `pack.json` `romRules` grammar, each taking the
   pack's platforms) and `matchRules` and `memoryReader` (the matcher the offers run), with the `RomRule`, `BytesTest`,
   `FindTest` and `RomReader` types, so a pack's own test holds its rules to its detectors
@@ -86,6 +90,7 @@ The current session verb vocabulary (all on the booted `Session`):
 | Render | `audio.renderAudio(ms): Float32Array` |
 | Observe — media/state | `audio.screenshot(id, path)`, `backend.readState/readSram(id)`, `backend.getFrame(id)` |
 | Observe — debug (NES) | `backend.getApuState(id)`, `getExpansionAudioState(id)`, `getPpuState(id)`, `drainEvents(id)`, `drainCoreBytes(id)`, `readCpu(id, addr)`, `readMemory(id, region)`, `getCpuRegisters(id)`, `setCpuRegister`, `stepInstruction`/`runUntilPc`, `setBreakpoints`/`runUntilBreak`, `setTrace`/`readTrace`, `stepInto`/`stepOver`/`stepOut`, `loadLabels`/`symbolAddress`, `beginProfile`/`readProfile`, `disassemble`, `getCallStack` |
+| Menu | `menuModel(session)`, then `instance` / `select` / `cycle` / `confirm` |
 | Schedule / assert | `Timeline` (+ `.at(ms, fn)` — the observe/assert hook) + `renderTimeline` |
 
 Example sessions are their cart's: `mgb-smoke.ts`, `analyze-mgb.ts` and `export-mgb-channels.ts` in

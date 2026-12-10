@@ -69,6 +69,8 @@ try {
     if (!productName) {
         const cli = await buildSharedModules({ set: "cli", outDir: unused, write: false });
         out["cli-dispatcher"] = cli.closures["rp:cli"];
+        out["cli-sdk-host"] = cli.closures["rp:sdk"];
+        out["cli-menu"] = cli.closures["rp:menu"];
     }
 } finally {
     // A product's tree is this run's alone; a leaked temp directory per case is what the suite had before.

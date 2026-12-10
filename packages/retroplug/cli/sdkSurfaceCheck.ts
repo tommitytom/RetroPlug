@@ -37,6 +37,7 @@ import {
   deinterleaveStereo,
   connectN8,
   keepAlive,
+  menuModel,
   type AudioRouting,
   type BreakHitBatch,
   type CoreTransportStats,
@@ -122,6 +123,16 @@ export type _romRulesProblems = Assert<
   Exact<typeof Sdk.romRulesProblems, typeof Dts.romRulesProblems, "romRulesProblems">>;
 export type _matchRules = Assert<Exact<typeof Sdk.matchRules, typeof Dts.matchRules, "matchRules">>;
 export type _memoryReader = Assert<Exact<typeof Sdk.memoryReader, typeof Dts.memoryReader, "memoryReader">>;
+// The menu model: its shapes exactly; the function by its use below, since its session is the declared one there.
+export type _MenuVerb = Assert<Exact<Sdk.MenuVerb, Dts.MenuVerb, "MenuVerb">>;
+export type _MenuPrompt = Assert<Exact<Sdk.MenuPrompt, Dts.MenuPrompt, "MenuPrompt">>;
+export type _MenuNode = Assert<Exact<Sdk.MenuNode, Dts.MenuNode, "MenuNode">>;
+export type _MenuSnapshot = Assert<Exact<Sdk.MenuSnapshot, Dts.MenuSnapshot, "MenuSnapshot">>;
+export type _MenuRunOptions = Assert<Exact<Sdk.MenuRunOptions, Dts.MenuRunOptions, "MenuRunOptions">>;
+export type _MenuDialog = Assert<Exact<Sdk.MenuDialog, Dts.MenuDialog, "MenuDialog">>;
+export type _MenuStaged = Assert<Exact<Sdk.MenuStaged, Dts.MenuStaged, "MenuStaged">>;
+export type _MenuRunResult = Assert<Exact<Sdk.MenuRunResult, Dts.MenuRunResult, "MenuRunResult">>;
+export type _MenuModel = Assert<Exact<Sdk.MenuModel, Dts.MenuModel, "MenuModel">>;
 
 // The class, the spec, the graph type and the three callables are compared shape by shape rather than name by name.
 // The class is one-way (the declaration is a curated view: `setRouting` widens the real routing union to `string`),
@@ -231,6 +242,16 @@ export function sdkSurfaceCheck(): void {
   const s = bootSession();
   const rom = hostArgs()[0];
   const id = s.project.systems.addSystem(rom)!;
+
+  // The menu model (spec/09): a snapshot, a row run with a browse answer, a cycler, a prompt.
+  void (async () => {
+    const menu: Dts.MenuModel = await menuModel(bootSession());
+    const t: Dts.MenuSnapshot = menu.instance(1);
+    const r: Dts.MenuRunResult = await menu.select(1, t.items[0]?.id ?? "", { browse: ["/a", null] });
+    void r.staged;
+    void (await menu.cycle(1, "x", -1)).keepOpen;
+    void (await menu.confirm(1, "y", "NAME")).error;
+  })();
 
   // The transport readouts (spec/09).
   const stats: CoreTransportStats = s.backend.getCoreTransportStats(id);
