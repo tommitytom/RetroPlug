@@ -4,7 +4,8 @@
 ([its plan](downloadable-packs-part6a2-plan.md)), 6a-3a, the fixture tracker cart and the shell's tests off the carts
 ([its plan](downloadable-packs-part6a3-plan.md)), and 6a-3b, the carts out of every product and Mesen 0.2.0 ([its
 plan](downloadable-packs-part6a3b-plan.md)). 6b (BlipToaster) is built, as 6b-1 ([its
-plan](downloadable-packs-part6b1-plan.md)) and 6b-2 (section 6).
+plan](downloadable-packs-part6b1-plan.md)) and 6b-2 (section 6). 6c-1 (smsggdj readied to move, section 7;
+[its plan](downloadable-packs-part6c1-plan.md)) is built.
 
 Part 6 of [the loading design](downloadable-packs-loading-design.md)'s road: the cart integrations that ride Mesen's
 platforms (BlipToaster, smsggdj and risa) leave RetroPlug's binaries and its tree, and reach users as packs from the
@@ -255,6 +256,25 @@ was. 6c-1, in RetroPlug, readies the move:
   set `mesen` + `smsggdj`), then `pack install smsggdj --yes`, both found loaded. The Reaper `sms-sync` and `gg-sync`
   legs stay, through `tools/smsggdj-pack.sh` (`SMSGGDJ_REPO`), and RetroPlug keeps its smsggdj ROMs with
   `LICENSE-smsggdj` beside them.
+- **The cart repo's CI typechecks its `test/cli` and `test/parity`** against the SDK: in RetroPlug's tree they are in
+  no tsconfig, so nothing checks their types until the repo does.
+
+*Built (6c-1):* `pack:<id>/protocol` is served to a test as a module of its node definitions (the bundle run against a
+list of its own), and the SDK serves `NodeRig` and declares the node types and `DirectGraph.setPipeline`; trackfix
+gained a busy byte (26) and a groove bit (bit 7 of the note byte) that playback rewrites while its play toggle runs, so
+the shell's drift hold, busy wait and explicit Load onto a twin are held on it (and the trackfix fuzz runs drift and the
+busy byte as a run of its own); a construct-time `Tap Layout` row on trackfix holds the open menu following a rebuild;
+the live battery write is a shell test on mGB, and the store's Save and carry of a work-RAM song a real-core one on
+trackfix; smsggdj's tests are SDK-only in `packages/smsggdj/test/cli` (21 files) and `test/parity` (2), the sync-sms
+baseline and the render golden moved byte for byte, and its randomized fuzz runs over the SDK's mock projects
+(`mockProjects`, a store graph with no core and the tracker host's verbs, over an `rp:mock` host imported by name as
+`rp:menu` is); `pack.json` has its cart rule, held to `isSmsggdjRom`, the package its `retroplug.requires`
+(`@retroplug/core`, `tracker` and `ui`: what this section's "requires.packs" meant, since those are RetroPlug packages
+and no packs) and RetroPlug's MIT LICENSE. The SDK serves no node API values: a node test drives its pack's own
+protocol node, which carries the node API the pack ships, so `NodeRig` and the declared node types are all a test needs
+(risa's node test takes the same form in 6d). A known gap until 6c-2, accepted by the user: smsggdj's real-core cases
+and its goldens' off-target self-agreement run in RetroPlug's CLI tier, which CI runs on linux x64 alone, where they ran
+on four platforms in the native and UI tiers; 6c-2's cart CI, on all four, restores them.
 
 ## 8. risa (6d)
 

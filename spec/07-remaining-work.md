@@ -23,6 +23,8 @@ than work.
 - [ ] [BlipToaster's README says its RetroPlug features are unreleased](#bliptoasters-readme-says-its-retroplug-features-are-unreleased)
 - [ ] [BlipToaster's harness on the SDK](#bliptoasters-harness-on-the-sdk)
 - [ ] [The cart side of the N8 path outside RetroPlug](#the-cart-side-of-the-n8-path-outside-retroplug)
+- [ ] [A Mesen test that failed once in CI](#a-mesen-test-that-failed-once-in-ci)
+- [ ] [smsggdj's Save after a reboot cut off its own save](#smsggdjs-save-after-a-reboot-cut-off-its-own-save)
 - [ ] [No test plans every golden NES document on Mesen](#no-test-plans-every-golden-nes-document-on-mesen)
 - [ ] [The Windows Reaper wrappers and the cart packs](#the-windows-reaper-wrappers-and-the-cart-packs)
 - [ ] [A UI test that depends on case order](#a-ui-test-that-depends-on-case-order)
@@ -204,14 +206,17 @@ plan; the accepted limits are in the owning spec docs
 
 ### Part 6: cart code moves out
 
-Cart code moves to repos of its own, BlipToaster first, then risa and smsggdj, as Mesen did in part 2
+Cart code moves to repos of its own, BlipToaster first, then smsggdj, then risa, as Mesen did in part 2
 ([the road](../docs/downloadable-packs-loading-design.md#the-road-and-where-this-part-sits)). The Mesen goldens leave
 with their roles. 6a is built (the fixture tracker cart `trackfix`, no shell test on a cart, the carts out of every
 product as in-tree packs, Mesen 0.2.0 at API level 5); 6b is built (the SDK's `menuModel(session)`, the NES DMC kit
 format in tracker; BlipToaster's pack is a private dev pack in its own ROM repo, released privately as 0.1.0 with its
-six ROMs, with no index entry and no downstream job). The live workflow's first cart-rule and set-install check moves
-to 6c (smsggdj). Smsggdj and risa are next, and a dev standalone has no cart until 6d.
-([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
+six ROMs, with no index entry and no downstream job); 6c-1 is built (a test imports a pack's protocol half and drives
+it with the SDK's `NodeRig`; trackfix holds the drift hold, the busy wait and an explicit Load onto a twin; smsggdj's
+tests are SDK-only in its package, its goldens moved unchanged; its cart rule). 6c-2 (the repo, its CI and release,
+the downstream job, the live workflow's cart-rule check, the index entry) is next, and risa after it; a dev standalone
+has no cart until 6d. The cart repo's CI must typecheck its `test/cli` and `test/parity` against the SDK: in this tree
+they are in no tsconfig. ([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
 
 ### BlipToaster's README says its RetroPlug features are unreleased
 
@@ -232,6 +237,20 @@ Mesen's `n8-fifo-routed` holds a routed NES's N8 FIFO against what the emulation
 records what `rp.n8.nes` pushed to its `CartLink`: the recording link is the C++ test's `RecordingCart`. The CLI needs
 an env-selected fake provider and an accessor for the bytes `rp.n8.nes` pushed, so the Mesen repo can hold the cart
 node's pushes against the FIFO it already holds. ([6a-3b's plan](../docs/downloadable-packs-part6a3b-plan.md).)
+
+### A Mesen test that failed once in CI
+
+Mesen's `test/cli/nes-capture-mix-drain.test.ts` case "a NES split export's 1500 ms mix settle is the unarmed mix's, so
+the render does not drift" failed once in CI (run 48557648483, `mesen-downstream`: the armed and the plain post-settle
+mix first differing at sample 314 of 88200) and passed on rerun. It assumes two Mesen cores' sound is bit-identical
+despite the NES's random power-on RAM. Work: find the nondeterminism and make the case deterministic, in the Mesen repo,
+never by loosening it.
+
+### smsggdj's Save after a reboot cut off its own save
+
+A reboot that cuts off the cart's own FILES SAVE routine leaves a hole in its song directory, so `isBatteryBusy` stays
+true and the shell's Save refuses until the cart rewrites its directory. Work: decide and implement how the shell
+recovers (for example, treat a hole present at boot as not busy), with a test; this moves with the cart in 6c-2.
 
 ### No test plans every golden NES document on Mesen
 
@@ -638,8 +657,8 @@ section 11.8.)
 - `packages/native/src/lsdj/OffsetLookup.hpp` is dead (nothing includes it); `src/lsdj/` is otherwise test-reference
   code.
 - The vendored `deps/enkiTS` is tracked but neither built nor linked; a cleanup decides whether it goes.
-- Some test-native case names still say "the kernel" (in `dsp-lsdj-midisync`, `dsp-risa-sync`, `dsp-sms-sync` and
-  `plugin-controlplane`) where they mean the protocol nodes; B3b kept every test identity it did not have to change.
+- Some test-native case names still say "the kernel" (in `dsp-lsdj-midisync`, `dsp-risa-sync`, smsggdj's
+  `packages/smsggdj/test/cli/dsp-sms-sync` and `plugin-controlplane`) where they mean the protocol nodes; B3b kept every test identity it did not have to change.
 
 ([B3b design](../docs/modular-graph-phase-b3b-design.md) sections 1 and 7,
 [D2](../docs/modular-graph-phase-d2-design.md) sections 9 and 11.)
@@ -835,8 +854,9 @@ The D3 design's residual list, extended after its final review:
 
 ### The behavioural render tests run in-process
 
-Some behavioural render tests (among them `risa-render`, `sms-render`, and the pure tier's `start-truncation` and
-`risa-autodetect`) call `runRenderJob` on an exact-blocks engine, and `audio-render` and `render-guard` drive the audio
+Some behavioural render tests (among them `risa-render` and the pure tier's `start-truncation` and
+`risa-autodetect`) call `runRenderJob` on an exact-blocks engine (smsggdj's, `packages/smsggdj/test/cli/sms-render`,
+spawns the CLI's `render` instead), and `audio-render` and `render-guard` drive the audio
 driver's renders in-process: paths no production caller uses. Their assertions reach engine jobs only through the render
 baseline and `engine-run`. ([D3 design](../docs/modular-graph-phase-d3-design.md) section 10.)
 

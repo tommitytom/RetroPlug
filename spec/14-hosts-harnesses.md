@@ -227,13 +227,16 @@ consumer's ROMs and its own pack (`tools/bliptoaster-pack.sh`, from the consumer
 The harness's own check is `pnpm test:cli-ts`,
 which CI runs on the linux job, and `pnpm test:cli-ts:packs`, its pack mode: the suite on `retroplug-cli-packs` (the
 `desktop` CLI again, linking no cart code and no Mesen) with three packs (Mesen, the fixture
-console and its tracker cart `trackfix`) installed from their archives, the beside-the-binary lookup off, and a cart
-test's cart (smsggdj) on the path from its in-tree folder. Its console
-section (9) has two halves: a Mesen half that boots two images the leg writes (a loadable iNES ROM, which gets the
-`nes-n8-midi` role, and a Sega ROM with its header) and a cart half (`cart-roles.test.ts`: smsggdj on SMS). Section 9c
+console and its tracker cart `trackfix`) installed from their archives, the beside-the-binary lookup off, and
+smsggdj's pack, on the path of its own tests, from its in-tree folder. Its console
+section (9) is the Mesen half: it boots two images the leg writes (a loadable iNES ROM, which gets the
+`nes-n8-midi` role, and a Sega ROM with its header). Section 9c
 is the SDK's menu model on trackfix (`menu-model.test.ts`: `menuModel(session)` composes trackfix's instance menu from
-its pack's ui half and runs its rows, and a copy whose ui half throws is named in the refusal), (BlipToaster's own
-tests are its repo's, run by its CI against the SDK).
+its pack's ui half and runs its rows, and a copy whose ui half throws is named in the refusal). Section 9d is
+smsggdj's own tests, run from its pack's folder as its repo will run them (`packages/smsggdj/test/cli`, then
+`test/parity` under `RETROPLUG_DETERMINISTIC=1`, with `-- --roms resources/roms`). Section 9e is the node rig
+(`NodeRig`) on trackfix's protocol half, imported as a module (`pack:<id>/protocol`), and 9f the SDK's mock projects
+on trackfix (BlipToaster's own tests are its repo's, run by its CI against the SDK).
 The section 8 pack-render legs (a render beside the render fixture pack, one beside a pack
 whose half throws, and the protocol fixture's `proto_render_leg`) render `trackfix`'s song, a battery
 `make-sav.mjs` writes beside a copy of its ROM and `--song-index 0` (a blank one renders silence), with the console
