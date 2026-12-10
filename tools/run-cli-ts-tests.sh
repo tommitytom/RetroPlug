@@ -1115,7 +1115,7 @@ SMP="$(packpath "$(cart_path smsggdj)")"
 	"$CLI" test test/cli --out "$TMP/build-smsggdj" --fail-on-skip -- --roms "$REPO/resources/roms") \
 	>"$TMP/smsggdj.out" 2>&1
 check "smsggdj: the pack's own tests pass" 0 $?
-contains "smsggdj: ...every file ran" "$TMP/smsggdj.out" "PASS: 8/8 test file(s) ok"
+contains "smsggdj: ...every file ran" "$TMP/smsggdj.out" "PASS: 9/9 test file(s) ok"
 absent "smsggdj: ...and none was skipped" "$TMP/smsggdj.out" "SKIP"
 
 # 9e. The SDK's node rig (NodeRig) on a pack's protocol half, imported as a module (pack:<id>/protocol): trackfix's

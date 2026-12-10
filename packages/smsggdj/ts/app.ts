@@ -39,8 +39,9 @@ export { smsggdjSongCatalog } from "./smsggdjSongCatalog";
 export { smsggdjIntegration } from "./smsggdjIntegration";
 export {
   GLIDE_GROOVE_SEL, SMDJ4_BLOCK_LEN, addSong, blockChecksum, buildSav, curSlot, deleteSong, ensureSongDirectory,
-  hasDirectoryHoles, importSongs, isGrooveEmpty, isSmsggdjSav, isSongSaved, listSongs, packDirectory, readSongBlock,
-  readSongEcho, renameSong, reorderSongs, replaceSong, sanitizeEcho, setCurSlot, songLengthRows,
+  hasDirectoryHoles, importSongs, isGrooveEmpty, isSmsggdjSav, isSongSaved, listSongs, packDirectory, readConfig,
+  readSongBlock, readSongEcho, renameSong, reorderSongs, replaceSong, sanitizeEcho, setCurSlot, songLengthRows,
+  unwrapSong, wrapSong,
 } from "./codec/sav";
 export { RLE_UNIT, rleCompress, rleDecompress, rlePack } from "./codec/rle";
 export {
