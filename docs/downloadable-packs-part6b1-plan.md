@@ -1854,12 +1854,14 @@ run bt-on-sdk bash -c 'cd packages/bliptoaster && "$0/bin/retroplug-cli" --pack 
 	"$PWD/.superpowers/part6/gateb1-mesen-build/packs/mesen/$mesen_ver" "$PWD/build/packs/bliptoaster/0.1.0" \
 	"$PWD/$bt/cli-out" "$PWD/resources/roms"
 # The menu model on the SDK's CLI: the same trackfix leg as section 9c, on the binary a pack repo gets.
-run menu-on-sdk bash -c 'd="$3/menu"; rm -rf "$d"; mkdir -p "$d/tests"
+# Its NES case needs Mesen, which no SDK carries: mesen-downstream's pack, as BlipToaster's run above takes it.
+run menu-on-sdk bash -c 'd="$2/menu"; rm -rf "$d"; mkdir -p "$d/tests"
 	cp tools/fixtures/ts-harness-console/tests/menu-model.test.ts "$d/tests/"
 	RP_TF_ROM="$1/trackfix/1.0.0/roms/trackfix.rpfix" \
 	RP_FIX_ROM="$PWD/packages/native/test/packs/console-fixture/roms/tone.rpfix" \
-	"$0/bin/retroplug-cli" --pack "$1/consolefix/1.0.0" --pack "$1/trackfix/1.0.0" test "$d/tests" --fail-on-skip' \
-	"$PWD/$sdk" "$PWD/build/packs" "$PWD/$bt"
+	"$0/bin/retroplug-cli" --pack "$1/consolefix/1.0.0" --pack "$1/trackfix/1.0.0" --pack "$3" \
+	test "$d/tests" --out "$d/out" --fail-on-skip' \
+	"$PWD/$sdk" "$PWD/build/packs" "$PWD/$bt" "$PWD/.superpowers/part6/gateb1-mesen-build/packs/mesen/$mesen_ver"
 echo done >> "$out"
 ```
 
