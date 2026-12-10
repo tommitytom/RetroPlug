@@ -1105,6 +1105,16 @@ RETROPLUG_PACKS_DIR="$TMP/no-packs" RETROPLUG_PACK_PATH="$(packpath "$PACKS/cons
 check "menu model: a pack whose ui half fails is named in the refusal" 0 $?
 contains "menu model: ...the refusal case passed" "$TMP/menu-refused.out" "# 1 passed, 0 skipped, 0 failed"
 
+# 9e. The SDK's node rig (NodeRig) on a pack's protocol half, imported as a module (pack:<id>/protocol): trackfix's
+#     sync node, on the path in the default mode and installed in the pack mode.
+NR="$TMP/node-rig"
+mkdir -p "$NR/tests"
+cp "$FIX/ts-harness-console/tests/node-rig.test.ts" "$NR/tests/"
+RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" \
+	"$CLI" test "$NR/tests" --out "$TMP/build-node-rig" --fail-on-skip >"$TMP/node-rig.out" 2>&1
+check "node rig: a test drives trackfix's protocol node through the SDK" 0 $?
+contains "node rig: ...every case passed" "$TMP/node-rig.out" "# 2 passed, 0 skipped, 0 failed"
+
 # 10. Installing packs (docs/downloadable-packs-m4a-plan.md): the TS fixture pack's archive installed into a scratch
 #     data root and loaded, a second version waiting for the next launch, a remove, a refused archive leaving nothing,
 #     and --pack loading a development folder, standing in for an installed one and reaching a session child. The

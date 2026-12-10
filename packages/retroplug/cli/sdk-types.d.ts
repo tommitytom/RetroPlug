@@ -683,6 +683,16 @@ export declare class DirectGraph {
   replace(oldId: number, spec: ConstructSpec, id: number): boolean;
   remove(id: number): boolean;
   setRouting(routing: string): boolean;
+  /** System `id`'s roles, in order, placed as the protocol nodes their kinds have, each role's config its node's
+   *  settings (a role kept from the last call keeps its node and its state). A role with no node is left out, and so
+   *  is one whose kind is already placed or whose node would write an input an earlier role's node writes, which
+   *  `leftOut` hears of. `[]` removes every protocol node the system had. False when `id` is not placed here, or the
+   *  document did not plan. */
+  setPipeline(
+    id: number,
+    roles: { kind: string; config: Record<string, unknown> }[],
+    leftOut?: (role: { kind: string; input: string | null; by: string }) => void,
+  ): boolean;
   setMidiRouting(mode: string | null): boolean;
   setCoreConfig(id: number, partial: Record<string, unknown>): boolean;
   setParam(id: number, param: string, value: number): boolean;
@@ -710,6 +720,126 @@ export declare function runSession(main: (session: Session) => void | Promise<vo
  *  refusal. */
 export type LoadPackNowResult = { loaded: string } | { refused: string };
 export declare function loadPackNow(dir: string): Promise<LoadPackNowResult>;
+
+// ─── Script-node tests (NodeRig over a pack's protocol half). ──────────────────────────────────────────
+
+/** The transport a block carries: its sample rate, tempo, position at the block's start, and whether it plays. */
+export interface NodeTransport {
+  sampleRate: number;
+  tempo: number;
+  ppq: number;
+  playing: boolean;
+}
+
+/** A message an events or bytes input hands a node; `data` is valid only during the process call. */
+export interface NodeMessage {
+  frame: number;
+  data: Uint8Array;
+  flags: number;
+}
+
+/** A control input's or a param's stream for one block: its start value, then its frame-ordered changes. */
+export interface ControlStream {
+  start: number;
+  changes: readonly { frame: number; value: number }[];
+}
+
+/** The block a node's process call is handed (packages/core/ts/defineNode.ts's Block). */
+export interface NodeBlock {
+  frames: number;
+  transport: NodeTransport;
+  audio(port: string): Float32Array[];
+  messages(port: string): readonly NodeMessage[];
+  send(port: string, frame: number, data: ArrayLike<number>, flags?: number): boolean;
+  forward(port: string, message: { frame: number; data: ArrayLike<number>; flags?: number }): boolean;
+  control(id: string): ControlStream;
+  emit(port: string, frame: number, value: number): boolean;
+}
+
+/** A node instance its definition's create made. */
+export interface NodeInstance<S = unknown> {
+  process(block: NodeBlock): void | "fault";
+  activate?(sampleRate: number, maxFrames: number): boolean | void;
+  portsChanged?(connected: readonly boolean[]): void;
+  onSettings?(settings: S): void;
+}
+
+/** One port of a node's resolved layout. */
+export interface NodePort {
+  id: string;
+  dir: string;
+  kind: string;
+  /** The queue size an events or bytes output declares (core's QueueCapacity: sizes, or one that follows an input). */
+  capacity?:
+    | { messages?: number; bytes?: number; match?: never }
+    | { match: string; messages?: never; bytes?: never };
+}
+
+/** A node definition as core's defineNode returns it, the view a test drives: a pack's protocol half
+ *  (a dynamic import of `pack:<id>/protocol`) default-exports a list of them, in its manifest's order. */
+export interface DefinedNode<S> {
+  id: string;
+  reshapes?: true;
+  parseSettings(raw: unknown): S;
+  layout(settings: S): { ports: NodePort[]; params: unknown[] };
+  descriptor(): { id: string; ports: NodePort[]; settings?: unknown };
+  create(ctx: { settings: S; sampleRate: number; maxFrames: number }): NodeInstance<S>;
+}
+
+/** An input message as a test writes it. */
+export interface In {
+  frame: number;
+  data: number[];
+  flags?: number;
+}
+
+/** One send, in the order the node made it. */
+export interface Sent {
+  port: string;
+  /** The frame the node sent. */
+  frame: number;
+  /** The frame the port's queue holds it at: raised to the last one sent on the port this block. */
+  queued: number;
+  data: number[];
+  flags: number;
+}
+
+/** One block a test runs: its length, its transport (stopped at 0 ppq, 120 bpm and 44.1 kHz unless given), its inputs'
+ *  messages and its controls' streams, by port. */
+export interface BlockSpec {
+  frames: number;
+  playing?: boolean;
+  ppq?: number;
+  tempo?: number;
+  sampleRate?: number;
+  inputs?: Record<string, readonly In[]>;
+  controls?: Record<string, ControlStream>;
+}
+
+/** A script node driven as the script host drives one, over a stand-in for its Block (packages/testing/ts/rig.ts):
+ *  settings parsed on the control side and crossed as JSON, a plan swap's onSettings only when they changed, a block
+ *  that holds the node to its layout and throws once its process call has returned, and every send recorded. */
+export declare class NodeRig<S> {
+  node: NodeInstance<S>;
+  settings: S;
+  /** How many instances create made: 1, and one more for each settings change the definition does not reshape. */
+  creates: number;
+  /** The last block's sends, kept when its process threw. */
+  last: Sent[];
+  /** What each of the last block's sends was handed, index for index with `last`. */
+  sources: ArrayLike<number>[];
+  readonly def: DefinedNode<S>;
+  readonly sampleRate: number;
+  readonly maxFrames: number;
+  constructor(def: DefinedNode<S>, raw?: unknown, sampleRate?: number, maxFrames?: number);
+  /** New settings at a plan swap; true when the node saw the change (settings unchanged by their JSON reach no hook,
+   *  and a changed layout without `reshapes` is a new instance). */
+  set(raw: unknown): boolean;
+  /** The layout's ports, each as `dir kind id`. */
+  ports(): string[];
+  /** One block, and every send it made; a throw from process is the caller's, the sends before it kept in `last`. */
+  run(spec: BlockSpec): Sent[];
+}
 
 // ─── The menu model (menuModel). ─────────────────────────────────────────────────────────────────────
 

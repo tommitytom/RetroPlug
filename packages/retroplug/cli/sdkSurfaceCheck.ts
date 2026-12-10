@@ -133,6 +133,28 @@ export type _MenuDialog = Assert<Exact<Sdk.MenuDialog, Dts.MenuDialog, "MenuDial
 export type _MenuStaged = Assert<Exact<Sdk.MenuStaged, Dts.MenuStaged, "MenuStaged">>;
 export type _MenuRunResult = Assert<Exact<Sdk.MenuRunResult, Dts.MenuRunResult, "MenuRunResult">>;
 export type _MenuModel = Assert<Exact<Sdk.MenuModel, Dts.MenuModel, "MenuModel">>;
+// The node rig: its data shapes exactly, the class and the definition it drives one-way (the declaration is a curated
+// view of core's defineNode types, which cli/ may not import: the real definition type is read off the class).
+type RealDefinedNode = ConstructorParameters<typeof Sdk.NodeRig<{ machine: string }>>[0];
+export type _In = Assert<Exact<Sdk.In, Dts.In, "In">>;
+export type _Sent = Assert<Exact<Sdk.Sent, Dts.Sent, "Sent">>;
+export type _BlockSpec = Assert<Exact<Sdk.BlockSpec, Dts.BlockSpec, "BlockSpec">>;
+export type _DefinedNode = Assert<
+  Covers<RealDefinedNode, Dts.DefinedNode<{ machine: string }>,
+    "DefinedNode: the declaration describes a member core's node definitions do not have">
+>;
+export type _NodePortCapacity = Assert<
+  Exact<NonNullable<ReturnType<RealDefinedNode["layout"]>["ports"][number]["capacity"]>,
+    NonNullable<Dts.NodePort["capacity"]>, "NodePort.capacity">
+>;
+export type _NodeRig = Assert<
+  Covers<InstanceType<typeof Sdk.NodeRig>, InstanceType<typeof Dts.NodeRig>,
+    "NodeRig: the declaration describes a member the class does not have">
+>;
+export type _NodeRigCtorArity = Assert<
+  Exact<ConstructorParameters<typeof Sdk.NodeRig>["length"], ConstructorParameters<typeof Dts.NodeRig>["length"],
+    "NodeRig's constructor takes a different number of arguments than the declaration says">
+>;
 
 // The class, the spec, the graph type and the three callables are compared shape by shape rather than name by name.
 // The class is one-way (the declaration is a curated view: `setRouting` widens the real routing union to `string`),
@@ -182,6 +204,10 @@ export type _RunSessionReturn = Assert<
 export type _RunSessionArg = Assert<
   Covers<Parameters<typeof Dts.runSession>, Parameters<typeof Sdk.runSession>,
     "runSession: the declaration's callback does not match the implementation's">
+>;
+export type _DirectGraphSetPipelineArgs = Assert<
+  Covers<Parameters<Dts.DirectGraph["setPipeline"]>, Parameters<Sdk.DirectGraph["setPipeline"]>,
+    "DirectGraph.setPipeline: the declaration's arguments do not match the implementation's">
 >;
 export type _Interleave = Assert<
   Exact<Parameters<typeof Sdk.interleaveStereoStreams>, Parameters<typeof Dts.interleaveStereoStreams>,
