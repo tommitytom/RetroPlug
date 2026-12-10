@@ -45,6 +45,7 @@ test("risa catalog lists the RSAV catalog + reads the working-song name after a 
   const loaded = loadSongToWorkingInSav(battery, 0)!;
   expect(loaded).toBeTruthy();
   expect(risaSongCatalog.workingName(loaded)).toBe("BLUMARBL");
+  expect(risaSongCatalog.workingSongOutsideBattery).toBe(undefined); // as LSDj's: part of the battery image
 });
 
 test("risaSongCatalog.workingSong reports name + LINK state, and leaves the show/hide call to workingSongDirty", () => {

@@ -5,7 +5,7 @@
 // across the reboot, the tracked slot, and the project archive's working-song image. It is the shell's half of what
 // smsggdj's working-song tests held (their catalog answers are that cart's own tests, in its pack); the
 // playback-drift hold, the busy wait and an explicit Load onto a twin are held here on trackfix's groove bit and busy
-// byte. The real-core proofs are test-native/trackfix-boot and sms-working-song-save.
+// byte. The real-core proofs are test-native/trackfix-boot and trackfix-working-song-save.
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";

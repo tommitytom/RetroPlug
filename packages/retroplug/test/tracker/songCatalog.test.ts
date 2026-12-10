@@ -24,6 +24,8 @@ test("lsdj catalog lists projects + reads the active (working) song name", () =>
   const sav = savFrom({ activeProjectIndex: 0, projects: [{ name: "HELLO", version: 0, song }] } as SavInput);
   expect(lsdjSongCatalog.list(sav).some((s) => s.index === 0 && s.name === "HELLO")).toBe(true);
   expect(lsdjSongCatalog.workingName(sav)).toBe("HELLO");
+  // its working song is part of the battery image an edit rewrites
+  expect(lsdjSongCatalog.workingSongOutsideBattery).toBe(undefined);
 });
 
 test("trackfix catalog lists the battery's songs and reads the working name from the booted cart's RAM", () => {
