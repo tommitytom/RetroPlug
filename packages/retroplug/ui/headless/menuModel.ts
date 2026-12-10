@@ -178,6 +178,7 @@ export function headlessMenu(stores: AppStores): MenuModel {
   }
 
   return {
+    projectSettings: () => JSON.parse(JSON.stringify(own.project.settings())) as Record<string, unknown>,
     instance(systemId: number): MenuSnapshot {
       const t = tree(systemId);
       return { title: t.title, items: t.items.map(serialise) };

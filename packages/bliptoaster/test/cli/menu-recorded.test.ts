@@ -83,9 +83,8 @@ function snapshot(): unknown {
 }
 
 /** The user state a menu row must not touch: every file under the config folder (user config, bindings, the staged
- *  ROMs), by relative path, as a length and a checksum of its bytes. The SDK does not expose the project's own settings
- *  (no serialise or settings read on a session), so that half of what the shell's recorder diffed is not expressible
- *  here. */
+ *  ROMs), by relative path, as a length and a checksum of its bytes. The project's own settings are held beside it by
+ *  the model's `projectSettings()`. */
 function userFiles(): Record<string, string> {
   const root = s.backend.configDir();
   const out: Record<string, string> = {};
@@ -152,6 +151,7 @@ async function recordCase(c: Case): Promise<Recorded> {
         if (!walk([sub()]).find((i) => i.id === id)) break;
         const before = snapshot();
         const filesBefore = userFiles();
+        const projectBefore = menu.projectSettings();
         const r = await menu.cycle(systems.view()[0].id, id, 1);
         const stored: Record<string, unknown> = {};
         diff(before, snapshot(), "", stored);
@@ -161,6 +161,10 @@ async function recordCase(c: Case): Promise<Recorded> {
         diff(filesBefore, userFiles(), "", touched);
         if (Object.keys(touched).length > 0)
           throw new Error(`${c.name} ${id} wrote user files: ${JSON.stringify(touched)}`);
+        const projectTouched: Record<string, unknown> = {};
+        diff(projectBefore, menu.projectSettings(), "", projectTouched);
+        if (Object.keys(projectTouched).length > 0)
+          throw new Error(`${c.name} ${id} wrote project settings: ${JSON.stringify(projectTouched)}`);
         const staged = r.staged.map((call) => ({ nodeId: nodeKey(call.nodeId), bytes: call.bytes }));
         const next = walk([sub()]).find((i) => i.id === id);
         if (!next) {

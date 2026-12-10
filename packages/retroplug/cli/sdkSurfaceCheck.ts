@@ -251,6 +251,8 @@ export function sdkSurfaceCheck(): void {
     void r.staged;
     void (await menu.cycle(1, "x", -1)).keepOpen;
     void (await menu.confirm(1, "y", "NAME")).error;
+    const settings: Record<string, unknown> = menu.projectSettings();
+    void settings;
   })();
 
   // The transport readouts (spec/09).

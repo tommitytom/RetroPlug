@@ -62,7 +62,8 @@ TS session at build time; the binary runs the JS). See the CLI scaffold in
   per project slot, an empty slot's silent.
 - **The menu model**: `menuModel(session)` composes each system's instance menu as the UI does (every loaded pack's ui
   half included), as data, and runs its rows: `instance`, `select`, `cycle`, `confirm`, with file dialogs answered
-  from `browse` and the dialogs and staged MIDI each run caused returned. A host with no devices; it writes the user
+  from `browse` and the dialogs and staged MIDI each run caused returned; `projectSettings()` is a read-only JSON copy
+  of the project's own settings, so a test can hold that a row wrote none. A host with no devices; it writes the user
   config when absent; the Node SDK rejects. The start menu, capture rows and Delete on a row are not modelled.
 - **A pack's ROM rules**: `parseRomRules` and `romRulesProblems` (the `pack.json` `romRules` grammar, each taking the
   pack's platforms) and `matchRules` and `memoryReader` (the matcher the offers run), with the `RomRule`, `BytesTest`,

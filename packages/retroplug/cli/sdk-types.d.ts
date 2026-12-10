@@ -796,6 +796,9 @@ export interface MenuModel {
    *  (as if it had been cleared first); a yes/no prompt takes no keys, so it confirms its `initial` (or "") whatever
    *  `value` is. */
   confirm(systemId: number, id: string, value: string, opts?: MenuRunOptions): Promise<MenuRunResult>;
+  /** The project's own settings (layout, routings, zoom, its sections), as a plain JSON copy: read-only, so a test can
+   *  hold that a row wrote none. */
+  projectSettings(): Record<string, unknown>;
 }
 
 /** The instance menus the UI composes for this session's systems, as data, with their rows run as the menu runs them

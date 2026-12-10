@@ -39,6 +39,8 @@ function ctxOf(stores: AppStores): MenuContext {
   };
 }
 
+// The stores of the case running: the zoom row writes a project setting through them.
+let stores_: AppStores;
 let level = 0;
 let offRan = false;
 let named: string | null = null;
@@ -66,6 +68,9 @@ commitContributions([
                     }),
                     cycler("menufix-level", "Level", ["A", "B", "C"], level, (n) => {
                       level = n;
+                    }),
+                    action("menufix-zoom", "Zoom", () => {
+                      stores_.project.setZoom(stores_.project.settings().zoom === 2 ? 3 : 2);
                     }),
                     action("menufix-off", "Off", () => {
                       offRan = true;
@@ -113,6 +118,7 @@ function boot(name: string): { be: MockBackend; stores: AppStores; id: number; m
   const stores = composeAppStores({ backend: be });
   be.seed(`/roms/${name}.rpfix`, trackfixRom("TRAKFIX1"));
   const id = stores.project.systems.addSystem(`/roms/${name}.rpfix`)!;
+  stores_ = stores;
   return { be, stores, id, menu: headlessMenu(stores) };
 }
 
@@ -189,6 +195,21 @@ test("instance mirrors buildInstanceMenu field for field, a flag present only wh
   snap.items.forEach((n, i) => compare(n, real.items[i]));
   expect(rowOf(snap.items, "menufix-off")?.disabled).toBe(true);
   expect(rowOf(snap.items, "menufix-sure")?.prompt?.confirm).toBe(true);
+});
+
+test("projectSettings shows a row's write to the project's settings, and a plain read changes none", async () => {
+  const { stores, id, menu } = boot("projset");
+  const before = menu.projectSettings();
+  expect(typeof before).toBe("object");
+  menu.instance(id);
+  expect(menu.projectSettings()).toEqual(before);
+  await menu.select(id, "menufix-zoom");
+  const after = menu.projectSettings();
+  expect(after.zoom).toBe(stores.project.settings().zoom);
+  expect(JSON.stringify(after) === JSON.stringify(before)).toBe(false);
+  // A copy: writing it does not reach the store.
+  after.zoom = 99;
+  expect(stores.project.settings().zoom === 99).toBe(false);
 });
 
 test("select runs a verb by its id, and an action cycler's row by its first verb", async () => {

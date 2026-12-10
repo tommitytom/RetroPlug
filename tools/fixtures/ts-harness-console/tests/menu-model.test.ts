@@ -79,6 +79,7 @@ test("menuModel loads the packs' ui halves, and pins the devices off", async () 
   const nesId = load(nesPath);
   try {
     const mark = methods.length;
+    expect(typeof menu.projectSettings()).toBe("object");
     const own = ids(menu.instance(tf.id).items);
     expect(own.includes("inst-trackfix")).toBe(true);
     const sub = rowOf(menu.instance(tf.id).items, "inst-trackfix")!;
