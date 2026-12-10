@@ -509,10 +509,10 @@ equality: the same `pack.json` and JS halves, and an SMS song rendered to the sa
 its pack at the root, built and tested by its own CI on all four platforms against the SDK its `sdk.json` pins and the
 Mesen release its `mesen.json` pins, and released from a `v*` tag as one archive the index lists under every platform.
 `mesen.json` is `{ repo, version, sha256: { <platform>: <hex> } }` (the index's hashes), fetched with no token by the
-cart's `tools/fetch-mesen.sh`. RetroPlug pins the cart's commit in `.github/downstream/<cart>.json`
-(`{ repo, commit }`), and `<cart>-downstream` runs the cart's `tools/ci.sh` against the run's SDK and the Mesen `mesen-downstream` built
-(`RETROPLUG_MESEN_PACK`), with the goldens exact; the dev tools that need the pack build it with `tools/<cart>-pack.sh`,
-from that pin or a local checkout. The pin moves as AGENTS.md says.
+cart's `tools/fetch-mesen.sh`. RetroPlug pins the cart's commit in `.github/downstream/<cart>.json` (`{ repo, commit
+}`), and `<cart>-downstream` runs the cart's `tools/ci.sh` against the run's SDK and the Mesen `mesen-downstream`
+built (`RETROPLUG_MESEN_PACK`), with the goldens exact; the dev tools that need the pack build it with
+`tools/<cart>-pack.sh`, from that pin or a local checkout. The pin moves as AGENTS.md says.
 
 **A private cart.** A cart whose repo is private (BlipToaster is the one today) keeps its pack in `retroplug/` (the
 template's in-repo layout), and its own CI builds and tests the `.rppack` against the SDK its `sdk.json` pins (and the
