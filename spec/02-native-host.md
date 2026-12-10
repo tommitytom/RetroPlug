@@ -1704,7 +1704,10 @@ declare, or the reverse. Every Engine then loads the bytecode at `syncPacks` wit
 pack is never reloaded (`loadAppPack` refuses an id already current), and the host holds a loaded pack's types to its id's
 prefix except an app pack's, whose protocol nodes are named by the pack (`rp.risa.sync`). Its types take the script host's
 next span labels ([08](08-profiling.md)), a render job's Engine included. The Engine refusing it (an id or type its registry
-holds) frees it there and leaves the others running. Both module loaders refuse `pack:<id>/protocol`, as they refuse `script`.
+holds) frees it there and leaves the others running. Both module loaders serve `pack:<id>/protocol` to a test as a
+module whose default export is the half's definitions (the bundle runs against a list of its own, and the context's
+`__rp_scriptNodes` is put back); the shell never imports one (the loader commits the data halves from the pack list),
+and `script`, `native` and `kinds` stay refused.
 The wiring and the optional `placer` half (an ES module whose default export is a `GraphPlacer`) commit in the TS loader.
 
 **A pack's kinds half** is the runtime of the items a pack contributes to a contribution kind a built-in package declares

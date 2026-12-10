@@ -1,7 +1,8 @@
 // A pack's protocol half (docs/downloadable-packs-m2e-plan.md): its global-code node bundle compiled and trial-loaded
 // once by the table, beside the built-in script nodes, and refused for a type it does not declare, one it declares and
-// does not define, a clash, a bundle that does not compile or throws; its data in the pack list the TS loader reads.
-// Every Engine's own load of it (Engine::syncPacks) is tested with the Engine.
+// does not define, a clash, a bundle that does not compile or throws; its data in the pack list the TS loader reads;
+// and the half served to a test as a module of its definitions. Every Engine's own load of it (Engine::syncPacks) is
+// tested with the Engine.
 //
 // Run via `pnpm test:plugin packs-test` or `build/bin/retroplug-packs-test "[packs-protocol]"`.
 #include <catch2/catch_test_macros.hpp>
@@ -109,7 +110,9 @@ TEST_CASE("a pack naming another pack's type is refused by its prefix", "[packs-
     CHECK(table.find("protofix-again") == nullptr);
 }
 
-TEST_CASE("the pack list carries a protocol half's data, and pack:<id>/protocol is no module", "[packs-protocol]") {
+TEST_CASE("the pack list carries a protocol half's data, and pack:<id>/protocol is a module of its definitions "
+          "that registers none",
+          "[packs-protocol]") {
     PackTable table;
     withTrial(table);
     REQUIRE(table.load(fixture("protofix")));
@@ -124,7 +127,20 @@ TEST_CASE("the pack list carries a protocol half's data, and pack:<id>/protocol 
         R"("protocol":{"nodes":[{"midiIn":"in","midiOut":true,"type":"rp.protofix.up","writes":[]},{"type":"rp.protofix.idle"}],"roles":{},"descriptors":{"rp.protofix.up":{)";
     CHECK(list.find(expected, halves) != std::string::npos);
 
-    CHECK(rt.importResult("pack:protofix/protocol").rfind("error could not load 'pack:protofix/protocol'", 0) == 0);
+    // A test imports the half as a module: its default export is the definitions, in the manifest's order, and the
+    // context's own list is untouched (none here before, none after).
+    CHECK(rt.eval("import('pack:protofix/protocol').then((m) => { globalThis.__pt = m.default.map((n) => n.id).join(); "
+                  "}, (e) => { globalThis.__pt = 'error ' + e.message; });",
+                  JS_EVAL_TYPE_MODULE) == "rp.protofix.up,rp.protofix.idle");
+    CHECK(rt.eval("globalThis.__pt = String(Object.prototype.hasOwnProperty.call(globalThis, '__rp_scriptNodes'));",
+                  JS_EVAL_TYPE_GLOBAL) == "false");
+    // A context that already holds a list keeps it, and its contents.
+    BareRuntime other;
+    rp::host::installBarePackLoader(other.ctx, table, nullptr, 0);
+    CHECK(other.eval("globalThis.__rp_scriptNodes = ['kept']; import('pack:protofix/protocol').then((m) => { "
+                     "globalThis.__pt = m.default.length + ' ' + globalThis.__rp_scriptNodes.join(); }, (e) => { "
+                     "globalThis.__pt = 'error ' + e.message; });",
+                     JS_EVAL_TYPE_MODULE) == "2 kept");
 }
 
 TEST_CASE("an app pack is loaded once and never reloaded", "[packs-protocol]") {

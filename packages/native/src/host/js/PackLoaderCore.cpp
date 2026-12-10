@@ -55,6 +55,27 @@ JSModuleDef* notFound(JSContext* ctx, const char* name) {
     return nullptr;
 }
 
+// A protocol half is global code, the IIFE tools/build-pack-halves.mjs writes: it appends its definitions to
+// __rp_scriptNodes for the script host, and is no ES module. A test imports it as one
+// (docs/downloadable-packs-part6c1-plan.md) whose default export is those definitions, in the order the bundle
+// registers them (the manifest's): the bundle runs against a list of its own, and whatever the context held under the
+// name is put back, so the import registers nothing there. A bundle that throws fails the import with its throw.
+std::string protocolModule(const std::string& bundle) {
+    std::string out =
+        "const __rp_held = Object.getOwnPropertyDescriptor(globalThis, \"__rp_scriptNodes\");\n"
+        "const __rp_nodes = [];\n"
+        "globalThis.__rp_scriptNodes = __rp_nodes;\n"
+        "try {\n";
+    out += bundle;
+    out +=
+        "\n} finally {\n"
+        "  if (__rp_held) Object.defineProperty(globalThis, \"__rp_scriptNodes\", __rp_held);\n"
+        "  else delete globalThis.__rp_scriptNodes;\n"
+        "}\n"
+        "export default Object.freeze(__rp_nodes.slice());\n";
+    return out;
+}
+
 // A `pack:<id>/<half>` name's module, compiled; `setMeta`, when given, is txiki's import.meta hook.
 JSModuleDef* loadPackHalfImpl(JSContext* ctx, const char* name, PackMetaFn setMeta) {
     const std::string_view rest(name + std::strlen(kPackPrefix));
@@ -63,8 +84,9 @@ JSModuleDef* loadPackHalfImpl(JSContext* ctx, const char* name, PackMetaFn setMe
     if (slash == std::string_view::npos || !table) return notFound(ctx, name);
     const packs::LoadedPack* pack = table->find(rest.substr(0, slash));
     const std::string half(rest.substr(slash + 1));
-    if (!pack || half == "native" || half == "script" || half == "protocol" || half == "kinds")
-        return notFound(ctx, name);
+    // `native` (a library), `script` (a device bundle) and `kinds` (registrations into the built-in script contexts)
+    // are no modules; a protocol half is served wrapped (protocolModule).
+    if (!pack || half == "native" || half == "script" || half == "kinds") return notFound(ctx, name);
     const auto file = pack->manifest.halves.find(half);
     if (file == pack->manifest.halves.end()) return notFound(ctx, name);
 
@@ -73,7 +95,9 @@ JSModuleDef* loadPackHalfImpl(JSContext* ctx, const char* name, PackMetaFn setMe
         JS_ThrowReferenceError(ctx, "could not load '%s': %s cannot be read", name, file->second.c_str());
         return nullptr;
     }
-    const std::string source((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const std::string read((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    // A protocol half is wrapped as a module of its definitions (protocolModule); every other half is one already.
+    const std::string source = half == "protocol" ? protocolModule(read) : read;
     // Compiled, not evaluated or resolved: QuickJS resolves its imports once this returns, through the guard above
     // with this module's name as their base; a refused one fails the import, and QuickJS frees every module of the
     // context not yet resolved (this one: the shared sets are resolved at registration, SharedModules.cpp).
@@ -161,8 +185,9 @@ JSValue packList(JSContext* ctx, JSValueConst, int, JSValueConst*) {
                 if (kind != "native") halves.push_back(kind);
             if (halves.empty()) continue;
             const packs::PackManifest& m = pack->manifest;
-            // A protocol half's data (the TS loader commits it; the half is global code and no module): its wiring as the
-            // manifest holds it, and each node's descriptor from the table's trial.
+            // A protocol half's data (the TS loader commits it from here; the half is global code, served as a module
+            // only to a test, protocolModule): its wiring as the manifest holds it, and each node's descriptor from the
+            // table's trial.
             std::string protocol;
             if (m.protocol && pack->protocol) {
                 std::string roles, descriptors;
