@@ -1,19 +1,17 @@
 // The carts' half of the protocol node table's checks (graph/protocol-nodes.test.ts holds the shell's, over every
-// package's entries but the carts'): risa's and smsggdj's entries name exactly the ports their node modules declare, in
-// the direction buildGraph wires each, and their role kinds are placed as types the script-node bundle registers. The
-// checks as protocol-nodes.test.ts ran them over the whole table before 81f58bc96. A cart file: it leaves with its
-// carts.
+// package's entries but the carts'): risa's entry names exactly the ports its node module declares, in the direction
+// buildGraph wires it, and its role kind is placed as a type the script-node bundle registers. The checks as
+// protocol-nodes.test.ts ran them over the whole table before 81f58bc96. A cart file: it leaves with its cart.
 import { cartProtocolNodes } from "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import type { DefinedNode } from "@retroplug/core/defineNode";
 import { protocolNodes, roleNodes, protocolNodeOf, type ProtocolNodeSpec } from "../../src/graph/protocolNodes";
 import { portKey, portsOf } from "../../src/graph/protocolSpec";
 import { risaSyncNode } from "@retroplug/risa/risaSyncNode";
-import { smsSyncNode } from "@retroplug/smsggdj/smsSyncNode";
 import { CART_PACKAGES } from "../_cartPackages";
 import { protocolNodesRegistry } from "../../src/contributions/protocolRegistries";
 
-const CART_MODULES: readonly DefinedNode<any>[] = [risaSyncNode, smsSyncNode];
+const CART_MODULES: readonly DefinedNode<any>[] = [risaSyncNode];
 
 const cartTypes = new Set(
   protocolNodesRegistry.entries().filter((e) => CART_PACKAGES.has(e.pkg)).map((e) => e.item.type),
@@ -36,14 +34,11 @@ test("the carts' sync roles are placed as their node types, and the script bundl
   // product's bundle carries them).
   const registered = new Set(cartProtocolNodes.map((d) => d.id));
   const placed = Object.entries(roleNodes()).filter(([, type]) => cartTypes.has(type));
-  expect(placed.sort()).toEqual([
-    ["risa-sync", "rp.risa.sync"],
-    ["sms-sync", "rp.smsggdj.sync"],
-  ]);
+  expect(placed.sort()).toEqual([["risa-sync", "rp.risa.sync"]]);
   for (const [kind, type] of placed) {
     expect(registered.has(type), `${kind} -> ${type}`).toBe(true);
     expect(protocolNodeOf(kind)).toBe(type);
   }
-  // Neither is an `out` (placed after its system): each writes its system's bytes, before it.
+  // It is no `out` (placed after its system): it writes its system's bytes, before it.
   for (const [type, spec] of cartTable()) expect(spec.out, type).toBe(undefined);
 });

@@ -1,10 +1,10 @@
 // The carts' cases of the recorded menu matrix (menu/recorded-trees.test.ts holds the shell's, and its header says how
-// a record is taken and re-taken): risa's and smsggdj's instance menus, and risa's Songs over a battery of songs. Each
-// is replayed through recorded-cases.ts's recorder and held to ./recorded-matrix-carts.json, whose three records are
-// the ones recorded-matrix.json held before 6ce5ff231 (taken from 8a74339b9's tree as the rest were), byte for byte.
+// a record is taken and re-taken): risa's instance menu, and risa's Songs over a battery of songs. Each is replayed
+// through recorded-cases.ts's recorder and held to ./recorded-matrix-carts.json, whose records are the ones
+// recorded-matrix.json held before 6ce5ff231 (taken from 8a74339b9's tree as the rest were), byte for byte.
 // BlipToaster's three (its menu, a pinned setting, and beside a plain NES) are its pack's, as subtrees, in
-// BlipToaster's repo (retroplug/test/cli/menu-recorded.test.ts). A cart file: it leaves with its carts, one case at a
-// time.
+// BlipToaster's repo (retroplug/test/cli/menu-recorded.test.ts), and smsggdj's is its pack's
+// (packages/smsggdj/test/cli/menu-recorded.test.ts). A cart file: it leaves with its carts, one case at a time.
 //
 // A re-record is taken one named case at a time, as the shell file's:
 // `RP_MENU_MATRIX_UPDATE=<case>[,<case>...] pnpm test menu/recorded-trees-carts`.
@@ -12,7 +12,7 @@ import { commitCartUi } from "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import recorded from "./recorded-matrix-carts.json";
 import { add, collect, type RecordedCase, type RecordedMatrix } from "./recorded-cases";
-import { risaRom, smsggdjRom } from "../systems/cartFixtures";
+import { risaRom } from "../systems/cartFixtures";
 import { normalizeSaveContainer } from "@retroplug/risa/risaSav";
 import { savBytes as risaSav } from "@retroplug/risa/testFixtures";
 
@@ -22,7 +22,6 @@ declare const tjs: { env: Record<string, string | undefined>; writeFile(path: st
 
 const CART_CASES: readonly RecordedCase[] = [
   { name: "risa", menu: "instance", build: (be, s) => void add(be, s, "/roms/r.nes", risaRom()) },
-  { name: "smsggdj", menu: "instance", build: (be, s) => void add(be, s, "/roms/s.sms", smsggdjRom()) },
   {
     name: "risa-songs",
     menu: "instance",
@@ -47,7 +46,10 @@ if (updateCases.length > 0) {
     for (const name of updateCases)
       if (!known.has(name)) throw new Error(`no recorded cart case is called ${name}`);
     const fresh = matrix();
-    const merged = { ...(recorded as unknown as Record<string, unknown>) };
+    // A record whose case left is dropped by the next re-record.
+    const merged = Object.fromEntries(
+      Object.entries(recorded as unknown as Record<string, unknown>).filter(([name]) => known.has(name)),
+    );
     for (const name of updateCases) merged[name] = fresh[name];
     await tjs.writeFile("test/menu/recorded-matrix-carts.json", JSON.stringify(merged, null, 1) + "\n");
   });

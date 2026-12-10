@@ -1,6 +1,6 @@
 // A construct-time role-config edit carries a work-RAM working song across the rebuild it causes, on a REAL fixture
 // core: the path SystemsStore.setRoleConfig takes when a field the node reads only at construct moves (the consolefix
-// role's `layout` here; smsggdj's FM Audio is the cart case), which is its own entry to the carry, beside the System
+// role's `layout` here; smsggdj's FM Audio was the cart case), which is its own entry to the carry, beside the System
 // menu's Reset that test-ui/working-song-trackfix.test.ts drives. The song is written into the booted cart's RAM, the
 // layout moves, and the rebuilt cart (a new id) holds the song once its boot latch is up, still unsaved.
 //

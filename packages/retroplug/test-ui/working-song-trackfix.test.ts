@@ -1,12 +1,13 @@
 // An unsaved trackfix working song, end to end in the real app on the headless display: it survives a construct-time
 // rebuild (System > Reset), the close prompt names it, and Save & Quit puts it in the `.sav`. The twin of
-// working-song-smsggdj, which holds the same flow on the shipped smsggdj v0.45 (the cart's real work RAM and FILES
-// SAVE; a cart test). trackfix is the fixture tracker cart the runner puts on the pack path.
+// smsggdj's working-song case, which held the same flow on the shipped smsggdj v0.45 (the cart's real work RAM and
+// FILES SAVE; now its pack's working-song save test in packages/smsggdj/test/cli). trackfix is the fixture tracker
+// cart the runner puts on the pack path.
 //
 // The working song is the cart's work RAM - in neither the battery nor the project - so a construct-time edit (a reset
 // that has to take effect) and the close both lost it without a word. The song is composed by poking the cart's RAM
 // through the real backend, which shares the app's native engine; the id is found the same way, since the headless
-// harness exposes no stores. The smsggdj twin's FM toggle is a construct-time field of the Mesen role; the fixture
+// harness exposes no stores. The smsggdj twin's FM toggle was a construct-time field of the Mesen role; the fixture
 // console's twin (its `layout`) is not reachable from the menu, so a plain System > Reset is the rebuild here.
 import { test, expect, ui, navTo, Key } from "ui-harness";
 import { createRealBackend } from "../src/realBackend";

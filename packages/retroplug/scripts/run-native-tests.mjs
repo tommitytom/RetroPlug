@@ -135,7 +135,6 @@ const DETERMINISTIC_FILES = new Set([
   "render-chunks",
   "render-cli",
   "risa-render-baseline",
-  "smsggdj-render-baseline",
   "insert-ring",
 ]);
 
@@ -296,10 +295,6 @@ async function runOne({ file, slug }) {
         // risa's rows of it (risa-render-baseline.test.ts, a cart file), recorded beside it under the same variable.
         __RISA_RENDER_GOLDEN__: JSON.stringify(
           join(TEST_DIR, "golden/risa-render-baseline.json").replaceAll("\\", "/"),
-        ),
-        // ...and smsggdj's (smsggdj-render-baseline.test.ts, a cart file), the same.
-        __SMSGGDJ_RENDER_GOLDEN__: JSON.stringify(
-          join(TEST_DIR, "golden/smsggdj-render-baseline.json").replaceAll("\\", "/"),
         ),
         // The battery tools/make-sav.mjs writes for the CLI's render leg (run once, above), which render-cli holds to
         // the baseline's trackfix battery.

@@ -1,50 +1,13 @@
 {
   "carts": {
     "smsggdj": {
-      "ts": [
-        "packages/retroplug/test/controller/sync-latency-carts.test.ts",
-        "packages/retroplug/test/dsp/sms-sync.test.ts",
-        "packages/retroplug/test/graph/build-graph-role-goldens-carts.test.ts",
-        "packages/retroplug/test/graph/protocol-nodes-carts.test.ts",
-        "packages/retroplug/test/menu/recorded-trees-carts.test.ts",
-        "packages/retroplug/test/script/build-pack-halves-carts.test.ts",
-        "packages/retroplug/test/system-settings/registry-carts.test.ts",
-        "packages/retroplug/test/systems/store-graph-carts.test.ts",
-        "packages/retroplug/test/systems/store-role-union-carts.test.ts",
-        "packages/retroplug/test/tracker/smsggdj-catalog.test.ts",
-        "packages/retroplug/test/tracker/working-song-fuzz.test.ts",
-        "packages/retroplug/test/tracker/working-song-save.test.ts"
-      ],
-      "native": [
-        "packages/retroplug/test-native/app-song-recents-sms.test.ts",
-        "packages/retroplug/test-native/dsp-sms-sync-drift.test.ts",
-        "packages/retroplug/test-native/dsp-sms-sync.test.ts",
-        "packages/retroplug/test-native/parity/sync-sms.test.ts",
-        "packages/retroplug/test-native/project-role-union-sms.test.ts",
-        "packages/retroplug/test-native/sms-boot-timeline.test.ts",
-        "packages/retroplug/test-native/sms-layout.test.ts",
-        "packages/retroplug/test-native/sms-live-song-load.test.ts",
-        "packages/retroplug/test-native/sms-render.test.ts",
-        "packages/retroplug/test-native/sms-repaint.test.ts",
-        "packages/retroplug/test-native/sms-sram.test.ts",
-        "packages/retroplug/test-native/sms-working-song-dirty.test.ts",
-        "packages/retroplug/test-native/sms-working-song-save.test.ts",
-        "packages/retroplug/test-native/smsggdj-render-baseline.test.ts"
-      ],
-      "ui": [
-        "packages/retroplug/test-ui/recent-smsggdj.test.ts",
-        "packages/retroplug/test-ui/working-song-smsggdj.test.ts"
-      ],
-      "cli": [
-        "tools/fixtures/ts-harness-console/tests/cart-roles.test.ts"
-      ],
+      "ts": [],
+      "native": [],
+      "ui": [],
+      "cli": [],
       "helpers": [
         "packages/retroplug/test-native/author-sms-rplg.ts",
-        "packages/retroplug/test-native/parity/cartScenes.ts",
-        "packages/retroplug/test-native/smsSyncSong.ts",
-        "packages/retroplug/test-native/smsggdj-render-cases.ts",
-        "packages/retroplug/test/_cartPacks.ts",
-        "packages/retroplug/test/systems/cartFixtures.ts"
+        "packages/retroplug/test-native/smsSyncSong.ts"
       ]
     },
     "risa": {
@@ -68,8 +31,7 @@
         "packages/retroplug/test/systems/risa-assets.test.ts",
         "packages/retroplug/test/systems/store-graph-carts.test.ts",
         "packages/retroplug/test/tracker/risa-catalogs.test.ts",
-        "packages/retroplug/test/tracker/risa-working-song.test.ts",
-        "packages/retroplug/test/tracker/smsggdj-catalog.test.ts"
+        "packages/retroplug/test/tracker/risa-working-song.test.ts"
       ],
       "native": [
         "packages/retroplug/test-native/dsp-risa-sync-grid.test.ts",

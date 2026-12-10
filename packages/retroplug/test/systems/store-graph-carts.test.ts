@@ -1,7 +1,7 @@
 // The carts' half of what a loaded project hands a protocol role's node (systems/store-graph.test.ts holds the shell's,
-// over LSDj, mGB, NES and the fixtures): risa's and smsggdj's sync roles, whatever a stored config of theirs holds,
-// reach their node as settings its strict schema takes, and the document the planner would see has no refusal. Their
-// subjects are the carts' own roles, so they stay with the carts.
+// over LSDj, mGB, NES and the fixtures): risa's sync role, whatever a stored config of its holds,
+// reaches its node as settings its strict schema takes, and the document the planner would see has no refusal. Its
+// subject is the cart's own role, so it stays with the cart.
 import { cartProtocolNodes } from "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
@@ -17,7 +17,6 @@ import { SCRIPT_NODES_GLOBAL } from "@retroplug/core/register";
 import "../../src/script/bundle";
 import { warned } from "../_warnings";
 import { nesRom } from "./fixtures";
-import { smsggdjRom } from "./cartFixtures";
 
 function project() {
   const be = new MockBackend("/cfg");
@@ -90,10 +89,8 @@ test("whatever a loaded project stores for a cart's sync role, its node is hande
   // What a load's repair rests on: each role's schema, and the fallback when it refuses, yield settings its node's
   // strict schema takes, for each of the carts' kinds with a protocol node.
   const { be, sys } = project();
-  be.seed("/roms/smsggdj.sms", smsggdjRom());
   const carts: Record<string, { romPath?: string; embeddedRom?: string }> = {
     "risa-sync": { romPath: "/roms/c.nes" },
-    "sms-sync": { romPath: "/roms/smsggdj.sms" },
   };
   for (const kind of Object.keys(carts)) expect(roleNodesTable()[kind] !== undefined, kind).toBe(true);
   for (const [kind, cart] of Object.entries(carts)) {

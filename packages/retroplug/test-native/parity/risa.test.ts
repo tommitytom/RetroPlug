@@ -1,7 +1,8 @@
 // risa (NES / MMC5) following the host transport: the risa-sync role turns it into risa's arm / start /
-// 24-PPQN clock / stop byte stream on the N8 FIFO. A transport script like sync-sms's (start, bpm change,
-// stop, a loop wrap), and risa under PinSplit. Unlike sync-sms, the wrap here sits ON the tick grid: risa's
-// arm carries the position, so the locate is still observed. Needs the sibling risa fixtures, so these skip in CI.
+// 24-PPQN clock / stop byte stream on the N8 FIFO. A transport script like smsggdj's sync-sms (start, bpm
+// change, stop, a loop wrap; now its pack's test/parity), and risa under PinSplit. Unlike sync-sms, the wrap here
+// sits ON the tick grid: risa's arm carries the position, so the locate is still observed. Needs the sibling risa
+// fixtures, so these skip in CI.
 import { runGroup, type ParityCase } from "./group";
 import { even } from "./rig";
 import { frames } from "./scenes";

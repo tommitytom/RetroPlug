@@ -1035,11 +1035,10 @@ if [ -f "$TF_ROM" ] && command -v node >/dev/null 2>&1; then
 	sounds "packs: the trackfix render the protocol fixture rides sounds" "$RP/plain.wav"
 fi
 
-# 9. The consoles and carts a product links or loads as packs (docs/downloadable-packs-cli-plan.md): a session file
-#    builds NES and SMS systems, and smsggdj's roles reach the SMS one. Run in both modes: both CLIs link no cart, the
-#    default gets Mesen from the pack beside it and the pack mode's from its install, and smsggdj's pack comes from the
-#    path alone in both. The Mesen half boots two images this leg writes (a loadable iNES ROM, a Sega ROM with its
-#    header), so it needs no cart; the cart half boots smsggdj's own ROM. BlipToaster's own tests run in its repo's CI.
+# 9. The consoles a product links or loads as packs (docs/downloadable-packs-cli-plan.md): a session file builds NES
+#    and SMS systems. Run in both modes: both CLIs link no cart, and the default gets Mesen from the pack beside it and
+#    the pack mode's from its install. The Mesen half boots two images this leg writes (a loadable iNES ROM, a Sega ROM
+#    with its header), so it needs no cart. smsggdj's own tests are 9d's, and BlipToaster's run in its repo's CI.
 CS="$TMP/console-session"
 mkdir -p "$CS/tests"
 cp "$FIX/ts-harness-console/tests/console.test.ts" "$CS/tests/"
@@ -1063,16 +1062,6 @@ fs.writeFileSync(process.argv[2], sms);
 else
 	echo "skip - consoles: node is absent, so the leg cannot write its NES and SMS images"
 fi
-CR="$TMP/cart-roles-session"
-mkdir -p "$CR/tests"
-cp "$FIX/ts-harness-console/tests/cart-roles.test.ts" "$CR/tests/"
-CARTS_PATH="$(cart_path smsggdj)"
-RETROPLUG_PACK_PATH="$(packpath "$CARTS_PATH")" RP_SMS_ROM="$REPO/resources/roms/smsggdj_v0_45.sms" \
-	"$CLI" test "$CR/tests" >"$TMP/cart-roles.out" 2>&1
-check "consoles: a session boots smsggdj" 0 $?
-contains "consoles: ...its case passed" "$TMP/cart-roles.out" "# 1 passed, 0 skipped, 0 failed"
-# A pack's tool is the pack's, present only with its pack: held by tsfix-hello (section 8) in both modes, and for
-# BlipToaster's own tool by its pack's tests, in its repo's CI.
 
 # 9b. The fixture console, RetroPlug's own: a session boots its ROM on a CLI that links no console, from the pack on the
 #     pack path (the default mode) or installed from its archive (the pack mode). Nothing outside RetroPlug is needed.

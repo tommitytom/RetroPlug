@@ -99,11 +99,11 @@ export class Rig {
    *  committed .sav. No battery beside `src` is copied: a fixture tree can hold stray, untracked ones (a
    *  .sav an earlier session flushed beside the ROM), and the store prefers .sav over .srm, so a copied
    *  stray would shadow the battery a case writes and the baseline would depend on it. A case that needs a
-   *  battery writes it next to the copy (smsggdj, lsdj and risa do). `prefix` names the copy apart from
+   *  battery writes it next to the copy (lsdj and risa do). `prefix` names the copy apart from
    *  others of the same ROM: a second instance of one path gets the "-2.sav" battery slot, which a case
-   *  cannot seed in advance, so two systems that each need a battery each need their own copy. The .sms and
-   *  .gg smsggdj builds share one battery stem ("smsggdj_v0_45.sav"), so a case mixing them needs prefixes
-   *  too. `prefix` is a file-name prefix, never a path: the reset wipes files only. */
+   *  cannot seed in advance, so two systems that each need a battery each need their own copy. Two ROMs
+   *  that share one battery stem (an .sms and a .gg build of one name) need prefixes too.
+   *  `prefix` is a file-name prefix, never a path: the reset wipes files only. */
   rom(src: string, prefix = ""): string {
     if (prefix.includes("/")) throw new Error(`rom prefix "${prefix}" must not contain "/"`);
     // Either separator: a source under the repository (an embedded ROM's path) is a Windows path there.

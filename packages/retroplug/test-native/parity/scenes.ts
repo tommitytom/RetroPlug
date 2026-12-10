@@ -1,6 +1,6 @@
 // The systems and stimuli the parity groups share: how each ROM that is not a cart's is brought up through the stores
 // and made to sound. The stimulus helper (`phrase`) takes the case's sample rate, so the same scene can be rendered in
-// any host block size. The cart scenes (smsggdj, risa) are cartScenes.ts, a cart helper.
+// any host block size. risa's cart scene is cartScenes.ts, a cart helper.
 import type { Rig } from "./rig";
 
 declare const __MGB_ROM__: string;

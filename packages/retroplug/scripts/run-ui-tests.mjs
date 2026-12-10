@@ -324,10 +324,6 @@ async function runOne({ file, slug }) {
     const src = join(REPO, "build/packs/trackfix/1.0.0/roms", rom);
     if (existsSync(src)) copyFileSync(src, join(romsDir, rom));
   }
-  // The smsggdj tracker (committed), for the Recent-list test that needs a cart whose working song lives
-  // in work RAM and takes seconds to boot. The test writes the `.sav` beside it itself (the SMDJ4 codec is
-  // TS, and the test runs in the app's own context), so only the ROM is staged.
-  copyFileSync(join(REPO, "resources/roms/smsggdj_v0_45.sms"), join(romsDir, "smsggdj_v0_45.sms"));
   // Stage an LSDj ROM too when one is present (local or the sibling resources tree) — the LSDj-overlay
   // test drops it; absent, that test SKIPs. It's a large external asset, so this is best-effort.
   // The sibling resources tree, via the same override the native runner uses — so a fixture-less run

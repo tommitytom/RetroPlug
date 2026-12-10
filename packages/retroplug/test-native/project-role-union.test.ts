@@ -4,8 +4,8 @@
 // The pure counterpart (test/systems/store-role-union) proves the store logic over a mock backend. This proves the
 // thing the user actually met: an smsggdj project carried `roles: [mesen]` and no `sms-sync` because it predated that
 // role, so the cart loaded, booted, armed, showed WAIT and ignored the DAW transport forever (the cart's own half,
-// with the real ROM's sequencer, is the smsggdj cart tests'). Reconstructed here on trackfix, the fixture tracker cart,
-// whose sync role is a metronome the host transport drives.
+// with the real ROM's sequencer, is its pack's test/cli/roles.test.ts). Reconstructed here on trackfix, the fixture
+// tracker cart, whose sync role is a metronome the host transport drives.
 //
 // The second half is what makes this more than a duplicate: it does not stop at "the role is attached", it runs the
 // sync node and the transport and asserts the metronome SOUNDS. A union that produced a correctly-named role with a

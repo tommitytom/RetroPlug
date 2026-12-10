@@ -4,7 +4,7 @@
 // wait for it), and a run whose mode's packs did not load fails here, naming why, rather than in whichever case first
 // needs a NES.
 // The UI tier needs it too: a UI test's bundle runs in the UI's own context, and a file that imports the shell's stores
-// (working-song-smsggdj, recent-smsggdj, kit-compile, scriptedRenders.ts's users) carries its own copy of the
+// (working-song-trackfix, recent-trackfix, kit-compile, scriptedRenders.ts's users) carries its own copy of the
 // registries, apart from the UI bundle's, which loadUiPacks() fills.
 import { loadAppPacks, packStatus } from "../src/packs/loadPacks";
 

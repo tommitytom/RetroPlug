@@ -8,7 +8,7 @@ import { buildAppRegistry } from "../../src/appHost";
 import { rolesRegistry } from "../../src/contributions/app";
 import { protocolNodeOf } from "../../src/graph/protocolNodes";
 import { gbRom, gbaRom, lsdjRom, nesRom } from "../systems/fixtures";
-import { risaRom, smsggdjRom } from "../systems/cartFixtures";
+import { risaRom } from "../systems/cartFixtures";
 
 // risa's host-sync capability tag ("RISA230") in the header prefix, which a real 2.3.0+ build carries.
 function risaRomWithSyncMarker(): Uint8Array {
@@ -40,7 +40,6 @@ test("the app's roles are the product's kinds, and a duplicate is what the gener
   // lost by a package's app contribution would still show here, whatever order the list is in.
   expect(rolesRegistry.items().map((role) => role.kind).sort()).toEqual([
     "lsdj-assets", "lsdj-sync", "mesen", "mgb", "nes-n8-midi", "risa", "risa-assets", "risa-sync", "sameboy",
-    "sms-sync",
   ]);
 });
 
@@ -60,17 +59,16 @@ test("the product's ROM providers fix a system's role-list order", () => {
   ]);
   expect(kinds("sameboy", "gb", lsdjRom())).toEqual(["sameboy", "lsdj-sync", "lsdj-assets"]);
   expect(kinds("sameboy", "gb", gbRom())).toEqual(["sameboy"]);
-  expect(kinds("mesen", "sms", smsggdjRom())).toEqual(["mesen", "sms-sync"]);
   expect(kinds("mesen", "gba", gbaRom())).toEqual(["mesen"]);
 });
 
 test("the protocol-node table names a node for the carts' sync roles and for none of their other roles", () => {
-  // The stores place what graph/protocolNodes.ts says, not what a registry says: risa's and smsggdj's sync roles have a
-  // node (their work is the audio thread's), and the carts' marker and asset roles have none.
+  // The stores place what graph/protocolNodes.ts says, not what a registry says: risa's sync role has a node
+  // (its work is the audio thread's), and the carts' marker and asset roles have none.
   const app = kindsRegisteredBy(() => buildAppRegistry());
-  const cartKinds = ["risa", "risa-assets", "risa-sync", "sms-sync"];
+  const cartKinds = ["risa", "risa-assets", "risa-sync"];
   for (const kind of cartKinds) {
     expect(app.some((t) => t.kind === kind && t.category === "feature"), kind).toBe(true);
-    expect(protocolNodeOf(kind) !== undefined, kind).toBe(kind === "risa-sync" || kind === "sms-sync");
+    expect(protocolNodeOf(kind) !== undefined, kind).toBe(kind === "risa-sync");
   }
 });
