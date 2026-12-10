@@ -5,6 +5,7 @@
         "packages/retroplug/test/bliptoaster/rolesForRom.test.ts",
         "packages/retroplug/test/cli/cli-carts.test.ts",
         "packages/retroplug/test/graph/placed-roles-bliptoaster.test.ts",
+        "packages/retroplug/test/kit/kit-formats-risa.test.ts",
         "packages/retroplug/test/menu/asset-file-actions-carts.test.ts",
         "packages/retroplug/test/menu/bliptoaster.test.ts",
         "packages/retroplug/test/menu/recorded-trees-carts.test.ts",
