@@ -456,41 +456,58 @@ test("a package declaring a contribution kind of its own, and a runtime reaching
     "__rp_registerKindItems, never the kind's own registry"), got.transitive).toBe(true);
 });
 
-test("BlipToaster's app, ui and cli halves bundle the tracker modules PACK_BUNDLED lists and import only contracts", async () => {
+const nesApp = [
+  'import { definePackage } from "@retroplug/core/definePackage";',
+  'import { nesDmcKitFormat } from "@retroplug/tracker/nes/dmcKitFormat";',
+  'import type { NesDmcKitSpec } from "@retroplug/tracker/nes/kitSpec";',
+  'import { findMagicInRange } from "@retroplug/tracker/nes/find";',
+  'import { decodeThemeFromRom } from "@retroplug/tracker/nes/theme";',
+  "export const helpers = { findMagicInRange, decodeThemeFromRom };",
+  "export type Spec = NesDmcKitSpec;",
+  'export default definePackage({ kitFormats: [nesDmcKitFormat("nesfix")] });',
+].join("\n") + "\n";
+
+test("a half bundles the NES modules PACK_BUNDLED lists, the DMC kit format included, and imports only " +
+  "contracts", async () => {
   const script = [
     'const fs = require("fs"), os = require("os"), path = require("path"), url = require("url");',
     'const repo = path.resolve(process.cwd(), "../..");',
-    'const work = fs.mkdtempSync(path.join(os.tmpdir(), "rp-pack-bt-"));',
+    'const work = fs.mkdtempSync(path.join(os.tmpdir(), "rp-pack-nes-"));',
+    'const pkg = path.join(work, "pkg");',
+    'fs.mkdirSync(path.join(pkg, "ts"), { recursive: true });',
+    'fs.writeFileSync(path.join(pkg, "package.json"), JSON.stringify({ name: "nesfix", private: true,',
+    '  retroplug: { app: "ts/app.ts" } }));',
+    `fs.writeFileSync(path.join(pkg, "ts/app.ts"), ${JSON.stringify(nesApp)});`,
     'const template = path.join(work, "template.json");',
-    'fs.writeFileSync(template, JSON.stringify({ id: "bliptoaster", name: "x", version: "0.1.0", apiLevel: 0,',
+    'fs.writeFileSync(template, JSON.stringify({ id: "nesfix", name: "x", version: "0.1.0", apiLevel: 0,',
     '  license: "MIT", source: "x", requires: { packs: [], platforms: ["nes"] },',
-    '  provides: { platforms: [], nodeTypes: [], roles: ["bliptoaster", "bliptoaster-assets"] }, halves: {} }));',
+    '  provides: { platforms: [], nodeTypes: [], roles: [] }, halves: {} }));',
     'import(url.pathToFileURL(path.join(repo, "tools/build-pack-halves.mjs")).href).then(async (m) => {',
-    '  const pack = await m.buildPackHalves({ packageDir: path.join(repo, "packages/bliptoaster"), outDir: path.join(work, "v"),',
-    '    template, only: ["app", "ui", "cli"] });',
-    '  const imports = {}, src = {};',
-    '  for (const half of Object.keys(pack.halves)) {',
-    '    src[half] = fs.readFileSync(path.join(work, "v", pack.halves[half]), "utf8");',
-    '    imports[half] = [...src[half].matchAll(/^import[^"\']*["\']([^"\']+)["\']/gm)].map((x) => x[1]);',
-    '  }',
+    '  const pack = await m.buildPackHalves({ packageDir: pkg, outDir: path.join(work, "v"), template });',
+    '  const src = fs.readFileSync(path.join(work, "v", pack.halves.app), "utf8");',
+    '  const imports = [...src.matchAll(/^import[^"\']*["\']([^"\']+)["\']/gm)].map((x) => x[1]);',
     '  const contracts = m.packExternals();',
     '  fs.rmSync(work, { recursive: true, force: true });',
     '  process.stdout.write(JSON.stringify({ halves: pack.halves, imports, contracts,',
-    '    findBundled: /function findMagicInRange\\b/.test(src.app), themeBundled: /function decodeThemeFromRom\\b/.test(src.ui) }));',
+    '    findBundled: /function findMagicInRange\\b/.test(src),',
+    '    themeBundled: /function decodeThemeFromRom\\b/.test(src),',
+    '    kitBundled: /function compileNesDmcKit\\b/.test(src) }));',
     '}).catch((e) => { process.stderr.write(String(e && e.stack || e)); process.exit(1); });',
   ].join("\n");
   const run = await runNode(script);
   if (run.status !== 0) throw new Error(run.err);
-  const got = JSON.parse(run.out) as { halves: Record<string, string>; imports: Record<string, string[]>; contracts: string[];
-    findBundled: boolean; themeBundled: boolean };
-  expect(got.halves).toEqual({ app: "js/app.js", ui: "js/ui.js", cli: "js/cli.js" });
-  for (const [half, list] of Object.entries(got.imports)) {
-    for (const name of list) {
-      if (!got.contracts.includes(name)) throw new Error(`${half} imports ${name}, which is not a contract`);
-    }
+  const got = JSON.parse(run.out) as { halves: Record<string, string>; imports: string[]; contracts: string[];
+    findBundled: boolean; themeBundled: boolean; kitBundled: boolean };
+  expect(got.halves).toEqual({ app: "js/app.js" });
+  for (const name of got.imports) {
+    if (!got.contracts.includes(name)) throw new Error(`app imports ${name}, which is not a contract`);
   }
+  expect(got.imports.includes("@retroplug/dsp/kitJobs")).toBe(true);
+  expect(got.imports.includes("@retroplug/dsp/chain")).toBe(true);
+  expect(got.imports.some((n) => n.startsWith("@retroplug/tracker/"))).toBe(false);
   expect(got.findBundled).toBe(true);
   expect(got.themeBundled).toBe(true);
+  expect(got.kitBundled).toBe(true);
 });
 
 test("a half whose bundle reaches another package's file that PACK_BUNDLED does not list is refused, naming it", async () => {

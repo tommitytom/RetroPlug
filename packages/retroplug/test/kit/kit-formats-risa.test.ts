@@ -14,9 +14,11 @@ import { OfflineRunError, type OfflineRunRequest, type OfflineRunResult } from "
 import { compileNesDmcKit } from "@retroplug/tracker/nes/dmcKitFormat";
 
 test("the driver's two ids resolve to the shell's kit formats", () => {
-  expect(kitFormats().length).toBe(2);
+  // LSDj's, risa's and the third cart's, which `_cartPacks` commits beside it until its tests move into its pack.
+  expect(kitFormats().length).toBe(3);
   expect(kitFormat("lsdj") === LSDJ_KIT_FORMAT).toBe(true);
   expect(kitFormat("risa") === RISA_KIT_FORMAT).toBe(true);
+  expect(kitFormat("bliptoaster")?.id).toBe("bliptoaster");
 });
 
 test("an id two formats name is refused, naming it", () => {

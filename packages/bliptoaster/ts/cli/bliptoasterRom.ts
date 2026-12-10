@@ -2,8 +2,9 @@
 // the CHR font) inside a BlipToaster `.nes` ROM, headlessly. The BlipToaster twin of ./risa-rom.ts (BlipToaster is
 // also NES/DMC, so it reuses the exact same risa asset codecs), backed by the pure-TS @retroplug/bliptoaster/rom
 // module; this is just the CLI surface (arg parsing + file I/O + WAV/JSON output). Kit compile is the
-// TypeScript kit compiler (host.kits.compile with risa's DMC format); sample splicing re-packs existing
-// DPCM + a freshly-compiled slot via assembleKitBank (byte-identical to a whole-kit recompile).
+// TypeScript kit compiler (host.kits.compile with BlipToaster's own DMC format, tracker's bank under its id); sample
+// splicing re-packs existing DPCM + a freshly-compiled slot via assembleKitBank (byte-identical to a whole-kit
+// recompile).
 //
 // BlipToaster has up to 16 SWITCHABLE kit banks on the banking builds (VRC6/VRC7/S5B/FME-7/N163) and a single
 // kit on NROM — kit indices are bounded by rom.kitBankCapacity(). It also bakes 16 themes (bounded by
@@ -20,10 +21,10 @@
 //   retroplug-cli bliptoaster-rom export-font   / import-font    (.chr raw 8 KB CHR banks)
 //   retroplug-cli bliptoaster-rom export-kit    / import-kit     (.rkit raw 8 KB DPCM banks)
 import type { CliHost, CliTool } from "@retroplug/core/cliTool";
-import type { KitEffect } from "@retroplug/dsp/kitEffect";
 import type { NesDmcKitSpec, NesDmcSampleSpec } from "@retroplug/tracker/nes/kitSpec";
-import { NO_SLOT_REASON } from "@retroplug/dsp/kitContract";
+import { NO_SLOT_REASON, type KitEffect } from "@retroplug/dsp/kitContract";
 import { encodeWav } from "@retroplug/dsp/wav";
+import { BLIPTOASTER_KIT_FORMAT_ID } from "../kitFormat";
 import {
   BlipToasterRom,
   SETTINGS_THEME_COUNT,
@@ -152,7 +153,7 @@ async function compileKitBank(host: CliHost, name: string, build: BuildSource[],
     loop: sm.loop ?? fb.loop,
     normalize: sm.normalize ?? fb.normalize,
   }));
-  const { bytes: bank, errors } = await host.kits.compile<NesDmcKitSpec>("risa", { name, samples });
+  const { bytes: bank, errors } = await host.kits.compile<NesDmcKitSpec>(BLIPTOASTER_KIT_FORMAT_ID, { name, samples });
   if (bank.length !== KIT_BANK_SIZE) throw new Error("the kit compiler returned an unexpected bank size");
   const model = bankToModel(bank);
   sources.forEach((sm, i) => {
@@ -391,7 +392,7 @@ async function importSample(host: CliHost, args: string[]): Promise<void> {
   const fb = fallbacks(args);
 
   // Compile the one sample (a throwaway 1-sample bank) and pull its DPCM back out.
-  const one = await host.kits.compile<NesDmcKitSpec>("risa", {
+  const one = await host.kits.compile<NesDmcKitSpec>(BLIPTOASTER_KIT_FORMAT_ID, {
     name: "",
     samples: [{ path: audio, name, effects: fb.effects, rate: fb.rate, loop: fb.loop, normalize: fb.normalize }],
   });
