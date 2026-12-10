@@ -223,10 +223,15 @@ modules' runtime dependencies listed at the end; no SDK file goes over. The harn
 which CI runs on the linux job, and `pnpm test:cli-ts:packs`, its pack mode: the suite on `retroplug-cli-packs` (the
 `desktop` CLI again, linking no cart code and no Mesen) with three packs (Mesen, the fixture
 console and its tracker cart `trackfix`) installed from their archives, the beside-the-binary lookup off, and a cart
-test's cart (BlipToaster, smsggdj) on the path from its in-tree folder. Its console
+test's cart (smsggdj) on the path from its in-tree folder. Its console
 section (9) has two halves: a Mesen half that boots two images the leg writes (a loadable iNES ROM, which gets the
-`nes-n8-midi` role, and a Sega ROM with its header) and a cart half (`cart-roles.test.ts`: BlipToaster's ROM on
-NES/mesen, smsggdj on SMS). The section 8 pack-render legs (a render beside the render fixture pack, one beside a pack
+`nes-n8-midi` role, and a Sega ROM with its header) and a cart half (`cart-roles.test.ts`: smsggdj on SMS). Section 9c
+is the SDK's menu model on trackfix (`menu-model.test.ts`: `menuModel(session)` composes trackfix's instance menu from
+its pack's ui half and runs its rows, and a copy whose ui half throws is named in the refusal), and section 9d is
+BlipToaster's own tests (`packages/bliptoaster/test/cli`, 11 files): SDK-only, run in both modes from the pack's folder
+with `-- --roms <repo>/resources/roms`, its pack on the path and Mesen beside the CLI or installed; its tool's cases
+spawn the CLI, which inherits the path.
+The section 8 pack-render legs (a render beside the render fixture pack, one beside a pack
 whose half throws, and the protocol fixture's `proto_render_leg`) render `trackfix`'s song, a battery
 `make-sav.mjs` writes beside a copy of its ROM and `--song-index 0` (a blank one renders silence), with the console
 and trackfix on the pack path of every invocation, so the byte comparisons are of real audio. That a CLI lists a pack's

@@ -228,9 +228,10 @@ the `.rppack` `retroplug_pack()` writes and the three hooks' JSON. The TS side i
 `pack-listing.test.ts` and `cli/pack-tool.test.ts` under `packages/retroplug/test`, and the editor's latency report
 (`LatencyReport.hpp`) is `LatencyReport.test.cpp`.
 
-**`test:cli-ts:packs` installs, it does not point.** Each run builds the three archives (Mesen, BlipToaster and
-`consolefix`), and the harness installs them with `retroplug-cli-packs pack install` into its scratch data root (Mesen
-first: BlipToaster's TS half requires the `nes` platform, and a live load in one process sees only what it has loaded),
+**`test:cli-ts:packs` installs, it does not point.** Each run builds the three archives (Mesen, `consolefix` and
+`trackfix`), and the harness installs them with `retroplug-cli-packs pack install` into its scratch data root (Mesen
+first: a cart's TS half requires the platform Mesen brings, and a live load in one process sees only what it has
+loaded),
 so the pack mode runs on installed packs and a case that needs another pack adds a pack path of its own (`packpath`).
 Section 10 of `tools/run-cli-ts-tests.sh` runs in both modes: the TS fixture pack's archive installed and loaded, a
 second version waiting for the next launch (and the settle that deleted the first), the same version refused, a remove
@@ -1178,7 +1179,8 @@ A listed file gets its cart's in-tree pack (`build/packs/<id>/<pack.json version
 where the mode's product list does not link the cart, which is every mode now. Each tier routes by the same rule: the
 runners take it from `packages/retroplug/scripts/lib/cartTests.mjs` and the pure tier from the test helper
 `_cartPacks.ts` (it commits the cart's UI and CLI halves and exports the cart's protocol nodes), so a cart test loads
-its cart for itself alone. A dev standalone has no cart pack of its own: one is added as a development pack
+its cart for itself alone; `cartPackDir` refuses, naming the entry, a `cart-tests.json` entry whose
+`packages/<id>/pack.json` is gone. A dev standalone has no cart pack of its own: one is added as a development pack
 (`build/packs/<id>/<version>` in Settings > Packs) until 6d.
 
 A case that cannot run — a fixture that is not checked out, a counter only a profile host exposes —
@@ -1493,8 +1495,11 @@ Mesen (and a cart test's cart) on `RETROPLUG_PACK_PATH` and `RETROPLUG_NO_BUNDLE
 host with none. `retroplug-host` loads the launch packs in both.
 
 **What still loads Mesen.** Only the cases of the part 6 packages (risa, smsggdj, BlipToaster), whose packages are still
-in this tree, so they run here against the Mesen pack until part 6 moves them; every other case that touched a NES, SMS
-or GBA either moved to the Mesen repo's own tests or rides mGB or [`consolefix`](#the-fixture-console-consolefix), so
+in this tree, so they run here against the Mesen pack until part 6 moves them (BlipToaster's are its pack's own,
+[`packages/bliptoaster/test/cli`](../packages/bliptoaster/test/cli): SDK-only, run by `tools/run-cli-ts-tests.sh`
+section 9d in both CLI modes, from the pack's folder with `-- --roms resources/roms`; risa's and smsggdj's still run
+as listed cart tests); every other case that touched a NES, SMS or GBA either
+moved to the Mesen repo's own tests or rides mGB or [`consolefix`](#the-fixture-console-consolefix), so
 no RetroPlug test depends on an outside console pack. `RP_TEST_WITHOUT_PACK=mesen pnpm test:native` (or `test:ui`)
 is the proof, by hand and in the default mode only: the runner leaves the pack out (from the files' must-load list,
 and the staged copy beside the host unread), so the files that fail are the ones that still need it. Under `--packs`
@@ -1598,7 +1603,7 @@ Root [package.json](../package.json). Each builds its CMake target(s) first, the
 | `sdl:pipewire` | `retroplug-sdl` | [tools/run-sdl-pipewire.sh](../tools/run-sdl-pipewire.sh): stands up a private PipeWire server (its own `XDG_RUNTIME_DIR`, three null sinks, a `default` metadata object, no session manager) and asserts WHICH output device the host opens in BOTH audio modes - an AUTO leg first (no backend flag, the section `auto`, the state a user's config is in: PortAudio's PipeWire host API on the session default), then PortAudio's session-default / explicit-pick / stale-warn / explicit-driver cases, a libpipewire-less run degrading (its `default` a private `ALSA_CONFIG_PATH` config's null PCM; here the host falls back to `null` with a status, and the leg holds exactly that: no card's playback node attempted), 8 channels against a stereo sink (PortAudio: 8 ports, pair 1 linked; SDL reports 8 at the API but its PipeWire node shows 2 ports (only pair 1 reaches the sink), which the backend warns about), and a live menu build over a running SDL stream. The configuration is a `config.json` `audio` block (additive, so unstamped); a leg pins its backend with `--audio-backend`. The SDL and wide legs start wireplumber on a private dbus with its ALSA, v4l2 and libcamera device monitors disabled (the script checks the copied config, and the daemon's log for a loaded one: those monitors are what would open the capture card on `/dev/video0` and mirror the MIDI interfaces), and a missing wireplumber is reported as SKIP (counted, not silent). The whole script runs under the tracked device guard ([tools/sdl-audio-guard](../tools/sdl-audio-guard)) with `NOSND_LOG`, which records every refused device path and every audio-library dlopen, so the run proves no real sound card, capture card or serial device was opened; the guard is built from its source into the run's own scratch directory and self-tests before anything starts. The kit runs it as the guarded `pipewire` leg. Not in CI (the runners have no PipeWire). |
 | `audiolink` (`pnpm check:audio-linkage`) | `retroplug-cli`, `retroplug-host`, the Node addon, `retroplug-ui-test`, `retroplug-render-host-test` | [tools/check-audio-linkage.sh](../tools/check-audio-linkage.sh): `readelf -d`/`otool -L` plus `nm -g` hold the products that name no audio backend to naming neither backend (no `rp_portaudio_backend` / `rp_sdl_backend` factory symbol and no `Pa_*`, no audio-library dependency - SDL2 alone would prove nothing, since the window needs it), and `retroplug-sdl`'s backends to staying static. A binary with an empty symbol table fails rather than passing vacuously. |
 | `test:cli-ts` | `retroplug-cli` | Runs a directory of `.ts` tests through the CLI's own embedded stripper + harness - the consumer-kit path ([09-cli-debugging.md](09-cli-debugging.md)); the CLI gets Mesen from `build/bin/packs/`. In CI. |
-| `test:cli-ts:packs` | `retroplug-cli-packs`, the three packs (Mesen, BlipToaster, `consolefix`), the fixture packs | `tools/run-cli-ts-tests.sh --packs`: the same suite on the `desktop` CLI again (with `RETROPLUG_NO_BUNDLED_PACKS=1`), with the BlipToaster, Mesen and fixture console packs installed from their `.rppack` archives (at their `pack.json` versions) into its scratch data root, so a session's console and BlipToaster cases (section 9) run on pack-loaded code, and the smsggdj render golden holds on the installed Mesen pack; section 10 ([the pack archive](#the-pack-archive)) runs in both modes. In CI, on the linux x86 job (`RP_RENDER_GOLDEN_REQUIRE_TARGET=1`). |
+| `test:cli-ts:packs` | `retroplug-cli-packs`, the three packs (Mesen, `consolefix`, `trackfix`), the fixture packs | `tools/run-cli-ts-tests.sh --packs`: the same suite on the `desktop` CLI again (with `RETROPLUG_NO_BUNDLED_PACKS=1`), with the Mesen, fixture console and `trackfix` packs installed from their `.rppack` archives (at their `pack.json` versions) into its scratch data root, so a session's console and menu-model cases (section 9) run on pack-loaded code, BlipToaster's own tests (section 9d) run on the installed Mesen, and the smsggdj render golden holds on the installed Mesen pack; section 10 ([the pack archive](#the-pack-archive)) runs in both modes. In CI, on the linux x86 job (`RP_RENDER_GOLDEN_REQUIRE_TARGET=1`). |
 | `validate` | `-clap` + `-vst3` | `clap-validator` + `pluginval` against the built binaries via the shared [validate-plugins.sh](../tools/validate-plugins.sh). Fails if a validator is missing rather than skipping it. |
 | `reaper:mgb-smoke-author` | `-vst3` | Authors + bakes the `.rplg` fixture for the Reaper render. |
 | `reaper:mgb-smoke` | `-vst3` | Renders `examples/reaper/mgb_smoke.rpp` through real Reaper — end-to-end DAW proof. The `.rpp` fixtures are gitignored and derived: every `reaper:*` run re-authors its own before rendering, so a fresh clone needs no `examples/`. |

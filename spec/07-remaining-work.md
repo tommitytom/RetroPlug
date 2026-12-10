@@ -205,8 +205,11 @@ plan; the accepted limits are in the owning spec docs
 Cart code moves to repos of its own, BlipToaster first, then risa and smsggdj, as Mesen did in part 2
 ([the road](../docs/downloadable-packs-loading-design.md#the-road-and-where-this-part-sits)). The Mesen goldens leave
 with their roles. 6a is built (the fixture tracker cart `trackfix`, no shell test on a cart, the carts out of every
-product as in-tree packs, Mesen 0.2.0 at API level 5); 6b (BlipToaster's repo) is next, then risa and smsggdj, and a
-dev standalone has no cart until 6d. ([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
+product as in-tree packs, Mesen 0.2.0 at API level 5); 6b-1 is built (the SDK's `menuModel(session)`, the NES DMC kit
+format in tracker, BlipToaster's tests SDK-only in `packages/bliptoaster/test/cli`, its pack's cart rule); 6b-2 (the
+move, its CI and release, the public steps) is next, then risa and smsggdj, and a dev standalone has no cart until 6d.
+BlipToaster's `test/cli` files get no typecheck yet, only the leg run: 6b-2's `tools/ci.sh` adds it.
+([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
 
 ### The cart side of the N8 path outside RetroPlug
 

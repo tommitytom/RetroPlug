@@ -3,7 +3,8 @@
 **Status (2026-12-09):** 6a is built: 6a-1 ([its plan](downloadable-packs-part6a1-plan.md)), 6a-2, pack-carried ROMs
 ([its plan](downloadable-packs-part6a2-plan.md)), 6a-3a, the fixture tracker cart and the shell's tests off the carts
 ([its plan](downloadable-packs-part6a3-plan.md)), and 6a-3b, the carts out of every product and Mesen 0.2.0 ([its
-plan](downloadable-packs-part6a3b-plan.md)). 6b (BlipToaster) is next, as 6b-1 and 6b-2 (section 6).
+plan](downloadable-packs-part6a3b-plan.md)). 6b (BlipToaster) is next, as 6b-1 and 6b-2 (section 6); 6b-1 is built
+([its plan](downloadable-packs-part6b1-plan.md)).
 
 Part 6 of [the loading design](downloadable-packs-loading-design.md)'s road: the cart integrations that ride Mesen's
 platforms (BlipToaster, smsggdj and risa) leave RetroPlug's binaries and its tree, and reach users as packs from the
@@ -169,6 +170,15 @@ gave (the action-cycler's Fonts leg, and the shell's parts of its parameter-map,
 `pack:bliptoaster/*`, `pack:mesen/*`) while still in the tree. 6b-2 moves the folder, builds its CI and release, and
 does the public steps. The history pass found no secret, ROM or credential; the commit messages' `Co-Authored-By`
 trailers are stripped on a branch the agent prepares and the user reviews and force-pushes.
+
+*Built (6b-1):* the menu model is the SDK's `menuModel(session)`, over a third host of the CLI's module set
+(`rp:menu`) that the SDK imports by name; tracker's `nes/dmcKitFormat` is a factory each NES cart registers under its
+own id (`risa`, `bliptoaster`), and the kit goldens compile through it; nine shell properties BlipToaster's tests alone
+had held (a direct `rolesForRom` derive and a field derived on load, a duplicate of a patched ROM, the menu's asset-ROM
+cache, an asset-only tracker's missing Songs, the UI host's staging seam, Export closing the menu, the lane budget, and
+a pack row inserted live in the rendered menu) are held on test-local roles and trackfix, which gained a settings
+cycler and a Reset row; the moved tests read a booted system's image back (PRG and CHR), so the bake's byte equality
+survived; `pack.json` has its cart rule, held to `romDetect.ts`.
 
 **In the bliptoaster repo**, a `retroplug/` folder in the template's shape: `pack.json`, `package.json`, the app, ui
 and cli halves (`bliptoaster-rom` goes with it), `sdk.json`, `mesen.json` (the Mesen release its tests run on),
