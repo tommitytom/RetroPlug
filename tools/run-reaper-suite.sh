@@ -12,8 +12,9 @@
 # Usage:
 #   tools/run-reaper-suite.sh                 # build + author + run all 15
 #   RP_SUITE_JOBS=4 tools/run-reaper-suite.sh # force concurrency 4 (default: what /dev/shm fits, max 8)
-#   RP_SUITE_NO_BUILD=1 tools/run-reaper-suite.sh   # skip the plugin build + fixture regen (params-vrc7 then FAILS:
-#                                                   # it needs the BlipToaster pack the build block makes)
+#   RP_SUITE_NO_BUILD=1 tools/run-reaper-suite.sh   # skip the plugin build + fixture regen (params-vrc7, sms-sync and
+#                                                   # gg-sync then FAIL: they need the BlipToaster and smsggdj
+#                                                   # packs the build block makes)
 #   BLIPTOASTER_REPO=<checkout> tools/run-reaper-suite.sh   # the BlipToaster repo params-vrc7's pack is built from
 #                                                   # (default ../bliptoaster)
 #
@@ -79,8 +80,6 @@ declare -A EDITOR_PACKS
 # RETROPLUG_PACK_PATH by the author and render wrappers. It leaves with the cart.
 declare -A CART_PACKS
 CART_PACKS[risa-sync]="$PWD/build/packs/risa/0.1.0"
-CART_PACKS[sms-sync]="$PWD/build/packs/smsggdj/0.1.0"
-CART_PACKS[gg-sync]="$PWD/build/packs/smsggdj/0.1.0"
 
 RENDER_SCENARIOS=(mgb-smoke mgb-midi-timing n8-midi-timing lsdj-midi-metro lsdj-arduinoboy-metro lsdj-midi-drift risa-sync sms-sync gg-sync)
 
@@ -240,9 +239,11 @@ run_one() {
 
 # ---- build + author once --------------------------------------------------------------------
 LEG_BROKEN[params-vrc7]="the BlipToaster pack was not built (RP_SUITE_NO_BUILD=1)"
+LEG_BROKEN[sms-sync]="the smsggdj pack was not built (RP_SUITE_NO_BUILD=1)"
+LEG_BROKEN[gg-sync]="${LEG_BROKEN[sms-sync]}"
 if [ "${RP_SUITE_NO_BUILD:-0}" != "1" ]; then
     echo "[suite] building retroplug-vst3 + retroplug-clap …"
-    node scripts/cmake-build.js retroplug-vst3 retroplug-clap retroplug-risa-pack retroplug-smsggdj-pack \
+    node scripts/cmake-build.js retroplug-vst3 retroplug-clap retroplug-risa-pack \
         retroplug-dev-packs || { echo "[suite] build failed" >&2; exit 1; }
     # BlipToaster's pack, from its repo's checkout, for params-vrc7 alone: without it that leg fails, not the suite.
     if BT_PACK="$(tools/bliptoaster-pack.sh "${BLIPTOASTER_REPO:-../bliptoaster}" resources/roms \
@@ -252,14 +253,31 @@ if [ "${RP_SUITE_NO_BUILD:-0}" != "1" ]; then
     else
         LEG_BROKEN[params-vrc7]="the BlipToaster pack did not build (BLIPTOASTER_REPO; $RESULTS_DIR/bt-pack.log)"
     fi
+    # smsggdj's pack, from its repo (RetroPlug's pin, or SMSGGDJ_REPO), for sms-sync and gg-sync alone: without it those
+    # two legs fail, not the suite.
+    if SMS_PACK="$(tools/smsggdj-pack.sh 2>"$RESULTS_DIR/smsggdj-pack.log" | tail -n 1)" &&
+        [ -f "$SMS_PACK/pack.json" ]; then
+        CART_PACKS[sms-sync]="$SMS_PACK"
+        CART_PACKS[gg-sync]="$SMS_PACK"
+        unset 'LEG_BROKEN[sms-sync]' 'LEG_BROKEN[gg-sync]'
+    else
+        LEG_BROKEN[sms-sync]="the smsggdj pack did not build ($RESULTS_DIR/smsggdj-pack.log)"
+        LEG_BROKEN[gg-sync]="${LEG_BROKEN[sms-sync]}"
+    fi
     echo "[suite] regenerating autoload fixtures …"
     node tools/author-rplg.js            >"$RESULTS_DIR/fixture-mgb.log" 2>&1 || { echo "[suite] mgb fixture failed" >&2; exit 1; }
     node tools/author-nes-rplg.js        >"$RESULTS_DIR/fixture-nes.log" 2>&1 || { echo "[suite] nes fixture failed" >&2; exit 1; }
     node tools/author-risa-rplg.js       >"$RESULTS_DIR/fixture-risa.log" 2>&1 || { echo "[suite] risa fixture failed" >&2; exit 1; }
     grep -q "SKIP: risa ROM not found" "$RESULTS_DIR/fixture-risa.log" && FIXTURE_SKIPPED[risa-sync]=1
-    node tools/author-sms-rplg.js        >"$RESULTS_DIR/fixture-sms.log" 2>&1 || { echo "[suite] sms fixture failed" >&2; exit 1; }
-    node tools/author-sms-rplg.js resources/roms/smsggdj_v0_45.gg \
-                                         >"$RESULTS_DIR/fixture-gg.log"  2>&1 || { echo "[suite] gg fixture failed"  >&2; exit 1; }
+    # smsggdj's two authors need its pack; a failure breaks only that leg, with the author's log named.
+    if [ -z "${LEG_BROKEN[sms-sync]:-}" ]; then
+        RP_CART_PACKS="${CART_PACKS[sms-sync]:-}" node tools/author-sms-rplg.js \
+            >"$RESULTS_DIR/fixture-sms.log" 2>&1 ||
+            LEG_BROKEN[sms-sync]="the sms fixture failed to author ($RESULTS_DIR/fixture-sms.log)"
+        RP_CART_PACKS="${CART_PACKS[gg-sync]:-}" node tools/author-sms-rplg.js resources/roms/smsggdj_v0_45.gg \
+            >"$RESULTS_DIR/fixture-gg.log" 2>&1 ||
+            LEG_BROKEN[gg-sync]="the gg fixture failed to author ($RESULTS_DIR/fixture-gg.log)"
+    fi
     for s in midi-metro arduinoboy-metro midi-drift; do
         node tools/author-lsdj-rplg.js "$s" >"$RESULTS_DIR/fixture-lsdj-$s.log" 2>&1 || { echo "[suite] lsdj $s fixture failed" >&2; exit 1; }
         grep -q "SKIP: lsdj ROM not found" "$RESULTS_DIR/fixture-lsdj-$s.log" && FIXTURE_SKIPPED[lsdj-$s]=1
