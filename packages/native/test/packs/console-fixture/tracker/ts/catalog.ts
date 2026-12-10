@@ -1,9 +1,10 @@
 // A TEST FIXTURE: trackfix's song catalog, over the fixture console's 16-byte RAM and 32-byte battery (./format). It
 // exists to give the shell's song features a vehicle with the model smsggdj's catalog has (a working song in work RAM,
 // outside the battery, behind a boot latch) at a size a test writes by hand. Every SongCatalog member the shell's
-// tracker code calls is here, except `isBatteryBusy` and `isPlaybackDrift` (a slot is one write and playback rewrites
-// nothing) and `workingSong` / `saveWorkingToSlot` (they describe a working song that lives in the battery, as
-// risa's does; this one is in RAM).
+// tracker code calls is here, except `workingSong` / `saveWorkingToSlot` (they describe a working song that lives in
+// the battery, as risa's does; this one is in RAM). Its busy byte and groove bit stand for the multi-block routines and
+// the playback rewrites a real cart has (smsggdj's FILES SAVE and `T` command), so the shell's busy wait and drift
+// hold have a vehicle; the fixture core writes neither, and a test sets them.
 import type {
   SongCatalog,
   SongInfo,
@@ -16,6 +17,7 @@ import {
   TF_SAV,
   fnv,
   imageOf,
+  isBusy,
   isValidSav,
   nameBytes,
   nameOf,
@@ -30,9 +32,9 @@ function isBooted(ram?: Uint8Array): boolean {
   return !!ram && ram.length >= TF_RAM.LEN && ram[TF_RAM.BOOTED] === 1;
 }
 
-/** The slot's identity: its name and note, so a tracked slot only counts while it holds the song it held. */
+/** The slot's identity: its name, note and groove, so a tracked slot only counts while it holds the song it held. */
 function slotPrint(slot: TfSlot): number {
-  return fnv([...nameBytes(slot.name), slot.note]);
+  return fnv([...nameBytes(slot.name), (slot.note & 0x7f) | (slot.groove ? TF_RAM.GROOVE : 0)]);
 }
 
 /** The cart's name field read from RAM, or null when it is not printable text. */
@@ -44,20 +46,26 @@ function ramName(ram: Uint8Array): string | null {
 
 function readWorkingSong(ram: Uint8Array): WorkingSongImage | null {
   if (!isBooted(ram)) return null;
-  return imageOf(ram.subarray(TF_RAM.NAME, TF_RAM.NAME + TF_RAM.NAME_LEN), ram[TF_RAM.NOTE], ram[TF_RAM.EDITED] !== 0);
+  const note = ram[TF_RAM.NOTE];
+  const name = ram.subarray(TF_RAM.NAME, TF_RAM.NAME + TF_RAM.NAME_LEN);
+  const image = imageOf(name, note & 0x7f, ram[TF_RAM.EDITED] !== 0, (note & TF_RAM.GROOVE) !== 0);
+  // The play toggle's state (RAM 1 for a tracker ROM): only while it runs can a groove change be playback's.
+  return ram[TF_RAM.GATE] !== 0 ? { ...image, playing: true } : image;
 }
 
 const noteOf = (song: WorkingSongImage): number => (song.block[0] ?? 0) & 0x7f;
+const grooveOf = (song: WorkingSongImage): boolean => ((song.block[0] ?? 0) & TF_RAM.GROOVE) !== 0;
 
 /** The song an image holds, as a slot. */
 const slotOfImage = (song: WorkingSongImage): TfSlot => ({
   name: nameOf(song.name.subarray(0, TF_RAM.NAME_LEN)),
   note: noteOf(song),
+  ...(grooveOf(song) ? { groove: true as const } : {}),
 });
 
-/** The index of a slot holding exactly `song` (name and note), or -1. Indices are positions in `list`. */
+/** The index of a slot holding exactly `song` (name, note and groove), or -1. Indices are positions in `list`. */
 function savedSlotOf(sav: Uint8Array, song: TfSlot): number {
-  return songsOf(sav).findIndex((s) => s.note === song.note && s.name === song.name);
+  return songsOf(sav).findIndex((s) => s.note === song.note && s.name === song.name && !!s.groove === !!song.groove);
 }
 
 function trackSlot(sav: Uint8Array, index: number): TrackedSlot | null {
@@ -148,9 +156,23 @@ export const trackfixSongCatalog: SongCatalog = {
   // Every byte that makes a slot or the tracked slot what it is, and none of the reserved ones.
   directorySignal: (sav) => fnv(sav, TF_SAV.MAGIC_AT, TF_SAV.TRACKED_AT + 1),
 
+  // The busy byte (battery 26): set while the cart is mid-way through its own battery routine, so a host save waits it
+  // out rather than rebuilding the battery under it (liveSav's saveWorkingSong).
+  isBatteryBusy: (sav) => isBusy(sav),
+  // The tracked slot still holds the song it held when tracked, and the working song is that song but for its groove
+  // bit, which playback rewrites: only while the cart plays, unless `anyTransport` asks for the content alone (a song
+  // restored across a reboot, whose transport the restore does not carry).
+  isPlaybackDrift: (sav, slot, song, anyTransport) => {
+    if (!song.playing && !anyTransport) return false;
+    const held = songsOf(sav)[slot.index];
+    if (!held || slotPrint(held) !== slot.fingerprint) return false;
+    const mine = slotOfImage(song);
+    return held.name === mine.name && held.note === mine.note;
+  },
+
   slotImage: (sav, index) => {
     const song = songsOf(sav)[index];
-    return song ? imageOf(song.name, song.note, false) : null;
+    return song ? imageOf(song.name, song.note, false, !!song.groove) : null;
   },
 
   // `song_edited = 0`, as the cart's own save does.

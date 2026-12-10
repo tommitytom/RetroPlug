@@ -50,7 +50,7 @@ A mode wider than the host's lanes writes the mix. `setExportMode` is a store: n
 | 6 | the count of runs received, mod 256 |
 | 7 | the held-button mask (bit n for button n < 8) |
 | 8 | the applied gain in dB, rounded and clamped to int8 |
-| 9 to 15 | a tracker ROM's: the boot latch (9) and the cart's working song (10 to 15); unused for any other ROM |
+| 9 to 15 | tracker ROMs only: boot latch (9), working song (10 to 15; 15's bit 7 is a groove the core ignores) |
 
 MIDI (`onMidi`) and raw bytes (`pushCoreBytes`) share one allocation-free queue, sized to the midi and bytes inputs'
 capacities and consumed when the block runs: the runs are sorted by frame (stably) and parsed message by message, so a

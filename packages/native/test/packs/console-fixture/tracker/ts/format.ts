@@ -5,15 +5,28 @@
 // use it.
 //
 // RAM (the fixture console's 16 bytes; bytes 0 to 8 are the console's own):
-//   9 booted (the boot latch), 10 edited (1 = unsaved changes), 11 to 14 name (4 ASCII), 15 note (0 = no song)
+//   9 booted (the boot latch), 10 edited (1 = unsaved changes), 11 to 14 name (4 ASCII), 15 note (bits 0 to 6; 0 = no
+//   song) and its groove (bit 7: what the cart's playback rewrites, which no edit and no save flag records; the core
+//   reads bits 0 to 6 alone, so the groove sounds nothing)
 // A list's song indices are dense (the catalog packs the songs from slot 0), while writeSlot and the tracked byte 25
 // use physical slots: a hand-built battery with an empty slot in the middle compacts on the first load or commit, so a
 // test builds its batteries with packSongs.
 // Battery (32 bytes):
 //   0 to 2 reserved, never read by the cart; 3 to 4 the magic "TF"; 5 to 24 four slots of 5 bytes (name 4, note 1; a
-//   slot is empty when its note is 0); 25 the tracked slot (0xFF none); 26 to 31 zero. Blank is bytes 3 to 31 all zero.
+//   slot is empty when its note is 0; a slot's note byte carries its song's groove in bit 7, as RAM 15 does); 25 the
+//   tracked slot (0xFF none); 26 busy (non-zero while the cart is mid-way through its own battery routine: a host save
+//   waits it out); 27 to 31 zero. Blank is bytes 3 to 31 all zero.
 
-export const TF_RAM = { LEN: 16, BOOTED: 9, EDITED: 10, NAME: 11, NAME_LEN: 4, NOTE: 15, GATE: 1 } as const;
+export const TF_RAM = {
+  LEN: 16,
+  BOOTED: 9,
+  EDITED: 10,
+  NAME: 11,
+  NAME_LEN: 4,
+  NOTE: 15,
+  GATE: 1,
+  GROOVE: 0x80,
+} as const;
 
 export const TF_SAV = {
   LEN: 32,
@@ -22,6 +35,7 @@ export const TF_SAV = {
   SLOT_LEN: 5,
   SLOT_COUNT: 4,
   TRACKED_AT: 25,
+  BUSY_AT: 26,
   NONE: 0xff,
 } as const;
 
@@ -32,6 +46,8 @@ export const IMAGE_NAME_LEN = 8;
 export interface TfSlot {
   name: string;
   note: number;
+  /** The song's groove bit, present only when set. */
+  groove?: true;
 }
 
 /** What a working song is, in the shape of the shell's WorkingSongImage (packages/tracker/ts/songCatalog.ts). */
@@ -105,7 +121,7 @@ export function isValidSav(sav: ArrayLike<number>): boolean {
 }
 
 export function encodeSlot(slot: TfSlot): Uint8Array {
-  return Uint8Array.from([...nameBytes(slot.name), slot.note & 0x7f]);
+  return Uint8Array.from([...nameBytes(slot.name), (slot.note & 0x7f) | (slot.groove ? TF_RAM.GROOVE : 0)]);
 }
 
 /** The four physical slots, null where empty (note 0). Bytes of a battery with no magic read as no slots. */
@@ -113,8 +129,13 @@ export function decodeSlots(sav: Uint8Array): (TfSlot | null)[] {
   const out: (TfSlot | null)[] = [];
   for (let i = 0; i < TF_SAV.SLOT_COUNT; i++) {
     const at = TF_SAV.SLOTS_AT + i * TF_SAV.SLOT_LEN;
-    const note = hasMagic(sav) ? sav[at + 4] & 0x7f : 0;
-    out.push(note === 0 ? null : { name: nameOf(sav.subarray(at, at + 4)), note });
+    const byte = hasMagic(sav) ? sav[at + 4] : 0;
+    const note = byte & 0x7f;
+    out.push(
+      note === 0
+        ? null
+        : { name: nameOf(sav.subarray(at, at + 4)), note, ...(byte & TF_RAM.GROOVE ? { groove: true as const } : {}) },
+    );
   }
   return out;
 }
@@ -143,6 +164,18 @@ export function withTracked(sav: Uint8Array, index: number | null): Uint8Array {
   return out;
 }
 
+/** Whether the cart is mid-way through its own battery routine (byte 26): a battery with no magic never is. */
+export function isBusy(sav: Uint8Array): boolean {
+  return hasMagic(sav) && sav[TF_SAV.BUSY_AT] !== 0;
+}
+
+/** A copy of `sav` with the busy byte set or cleared. */
+export function withBusy(sav: Uint8Array, busy: boolean): Uint8Array {
+  const out = sav.slice();
+  out[TF_SAV.BUSY_AT] = busy ? 1 : 0;
+  return out;
+}
+
 /** The songs of a battery as a dense list, in slot order. */
 export function songsOf(sav: Uint8Array): TfSlot[] {
   return decodeSlots(sav).filter((s): s is TfSlot => s !== null);
@@ -165,8 +198,11 @@ export function encodeSongFile(slot: TfSlot): Uint8Array {
 
 export function decodeSongFile(bytes: Uint8Array): TfSlot | null {
   if (bytes.length !== 9 || !ascii(SONG_FILE_MAGIC).every((v, i) => bytes[i] === v)) return null;
-  const note = bytes[8] & 0x7f;
-  return note === 0 ? null : { name: nameOf(bytes.subarray(4, 8)), note };
+  const byte = bytes[8];
+  const note = byte & 0x7f;
+  return note === 0
+    ? null
+    : { name: nameOf(bytes.subarray(4, 8)), note, ...(byte & TF_RAM.GROOVE ? { groove: true as const } : {}) };
 }
 
 /** A patch file (.tfpatch): "TFPA" then a 4-character name. */
@@ -190,12 +226,13 @@ export function decodeWave(bytes: Uint8Array): { name: string } | null {
 }
 
 /** The working-song image of a name, a note and the edited flag: a 1-byte block, the name padded with spaces to 8, an
- *  8-byte zero echo (what encodeWorkingSong round-trips byte for byte). */
-export function imageOf(name: string | ArrayLike<number>, note: number, edited: boolean): TfImage {
+ *  8-byte zero echo (what encodeWorkingSong round-trips byte for byte). The block's bit 7 is the groove. */
+export function imageOf(name: string | ArrayLike<number>, note: number, edited: boolean, groove = false): TfImage {
   const raw = typeof name === "string" ? nameBytes(name) : Uint8Array.from(name).subarray(0, TF_RAM.NAME_LEN);
   const padded = new Uint8Array(IMAGE_NAME_LEN).fill(0x20);
   padded.set(raw, 0);
-  return { block: Uint8Array.of(note & 0x7f), name: padded, echo: new Uint8Array(8), edited };
+  const block = Uint8Array.of((note & 0x7f) | (groove ? TF_RAM.GROOVE : 0));
+  return { block, name: padded, echo: new Uint8Array(8), edited };
 }
 
 /** The RAM writes that put an image into a booted cart: bytes 10 to 15 as one write (edited, the name, the note). */
@@ -206,17 +243,21 @@ export function imageWrites(image: { block: Uint8Array; name: Uint8Array; edited
   const bytes = new Uint8Array(TF_RAM.LEN - TF_RAM.EDITED);
   bytes[0] = image.edited ? 1 : 0;
   bytes.set(image.name.subarray(0, TF_RAM.NAME_LEN), TF_RAM.NAME - TF_RAM.EDITED);
-  bytes[TF_RAM.NOTE - TF_RAM.EDITED] = (image.block[0] ?? 0) & 0x7f;
+  bytes[TF_RAM.NOTE - TF_RAM.EDITED] = image.block[0] ?? 0;
   return [{ offset: TF_RAM.EDITED, bytes }];
 }
 
-/** A 16-byte fixture RAM as a test's MockBackend sets it: the latch, the edited flag, the name and the note. */
-export function ramOf(o: { booted?: boolean; edited?: boolean; name?: string; note?: number } = {}): Uint8Array {
+/** A 16-byte fixture RAM as a test's MockBackend sets it: the latch, the edited flag, the name, the note and its
+ *  groove, and the play state (RAM 1). */
+export function ramOf(
+  o: { booted?: boolean; edited?: boolean; name?: string; note?: number; groove?: boolean; playing?: boolean } = {},
+): Uint8Array {
   const ram = new Uint8Array(TF_RAM.LEN);
   ram[TF_RAM.BOOTED] = o.booted ? 1 : 0;
   ram[TF_RAM.EDITED] = o.edited ? 1 : 0;
   ram.set(nameBytes(o.name ?? ""), TF_RAM.NAME);
-  ram[TF_RAM.NOTE] = (o.note ?? 0) & 0x7f;
+  ram[TF_RAM.NOTE] = ((o.note ?? 0) & 0x7f) | (o.groove ? TF_RAM.GROOVE : 0);
+  ram[TF_RAM.GATE] = o.playing ? 1 : 0;
   return ram;
 }
 

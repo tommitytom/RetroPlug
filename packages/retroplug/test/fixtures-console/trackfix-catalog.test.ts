@@ -7,6 +7,8 @@ import { test, expect } from "@retroplug/testing";
 import {
   blankSav,
   decodeSlots,
+  decodeSongFile,
+  encodeSongFile,
   encodePatch,
   imageOf,
   imageWrites,
@@ -16,6 +18,7 @@ import {
   trackfixRom,
   trackfixSongCatalog as cat,
   trackfixSyncNode,
+  withBusy,
   withTracked,
   writeSlot,
 } from "../_trackfix";
@@ -311,4 +314,42 @@ test("the debug overlay reads the name from RAM once the cart has booted", () =>
   expect(overlayLine(trackfixRam({ booted: false, name: "ABCD", note: 64 }))).toBe("TRACKFIX --");
   expect(overlayLine(trackfixRam({ booted: true, name: "ABCD", note: 64 }))).toBe("TRACKFIX ABCD");
   expect(overlayLine(trackfixRam({ booted: true }))).toBe("TRACKFIX (unnamed)");
+});
+
+test("isBatteryBusy reads the busy byte, and isPlaybackDrift holds a groove-only change while the cart plays", () => {
+  const sav = packSongs([{ name: "SONG", note: 60 }, { name: "SONG", note: 60, groove: true }]);
+  expect(cat.isBatteryBusy!(sav)).toBe(false);
+  expect(cat.isBatteryBusy!(withBusy(sav, true))).toBe(true);
+  expect(cat.isBatteryBusy!(withBusy(blankSav(), true))).toBe(false); // no magic: no cart routine to wait on
+  // The groove is part of a slot: two versions of a song that differ only in it are two slots, and a song tracks the
+  // one it is.
+  expect(decodeSlots(sav)[1]).toEqual({ name: "SONG", note: 60, groove: true });
+  const v1 = cat.trackSlot!(sav, 0)!;
+  const ram = (o: { note: number; name?: string; groove?: boolean; playing?: boolean }) =>
+    trackfixRam({ booted: true, name: "SONG", ...o });
+  const played = cat.readWorkingSong!(ram({ note: 60, groove: true, playing: true }))!;
+  expect(played.playing).toBe(true);
+  expect(played.block).toEqual(Uint8Array.of(60 | 0x80));
+  expect(cat.slotOfCleanSong!(sav, played)!.index).toBe(1); // a plain match finds the other version
+  expect(cat.isPlaybackDrift!(sav, v1, played)).toBe(true); // ...while drift keeps the one tracked
+  const stopped = cat.readWorkingSong!(ram({ note: 60, groove: true }))!;
+  expect(stopped.playing).toBe(undefined);
+  expect(cat.isPlaybackDrift!(sav, v1, stopped)).toBe(false);
+  expect(cat.isPlaybackDrift!(sav, v1, stopped, true)).toBe(true);
+  const other = cat.readWorkingSong!(ram({ note: 61, playing: true }))!;
+  expect(cat.isPlaybackDrift!(sav, v1, other)).toBe(false); // a new note is no drift
+  const renamed = cat.readWorkingSong!(ram({ note: 60, name: "OTHR", playing: true }))!;
+  expect(cat.isPlaybackDrift!(sav, v1, renamed)).toBe(false); // a different song is no drift
+  // The tracked slot no longer holds what it held: no drift.
+  expect(cat.isPlaybackDrift!(packSongs([{ name: "SONG", note: 60, groove: true }]), v1, played)).toBe(false);
+  // The groove travels with a slot's image and with a song file.
+  expect(cat.slotImage!(sav, 1)!.block).toEqual(Uint8Array.of(60 | 0x80));
+  expect(decodeSongFile(encodeSongFile({ name: "SONG", note: 60, groove: true }))).toEqual({
+    name: "SONG",
+    note: 60,
+    groove: true,
+  });
+  expect(decodeSongFile(encodeSongFile({ name: "SONG", note: 60 }))).toEqual({ name: "SONG", note: 60 });
+  // A carry writes the groove back with the note.
+  expect(imageWrites(played)[0].bytes[15 - 10]).toBe(60 | 0x80);
 });
