@@ -85,6 +85,11 @@ export function envWithPackPath(folders: string[]): Record<string, string> {
   return env;
 }
 
+/** An environment variable of this run, or undefined. */
+export function envVar(name: string): string | undefined {
+  return tjs.env[name];
+}
+
 /** The folders on the pack path this run was given (`RETROPLUG_PACK_PATH`, split on `:` and `;`). */
 export function packPathFolders(): string[] {
   return (tjs.env.RETROPLUG_PACK_PATH ?? "").split(/[:;]/).filter((p) => p !== "");

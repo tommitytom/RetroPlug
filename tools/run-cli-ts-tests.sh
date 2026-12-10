@@ -1129,7 +1129,7 @@ BTD="$REPO/packages/bliptoaster"
 	"$CLI" test test/cli --out "$TMP/build-bliptoaster" --fail-on-skip -- --roms "$REPO/resources/roms") \
 	>"$TMP/bliptoaster.out" 2>&1
 check "bliptoaster: the pack's own tests pass" 0 $?
-contains "bliptoaster: ...every file ran" "$TMP/bliptoaster.out" "test file(s) ok"
+contains "bliptoaster: ...every file ran" "$TMP/bliptoaster.out" "PASS: 11/11 test file(s) ok"
 absent "bliptoaster: ...and none was skipped" "$TMP/bliptoaster.out" "SKIP"
 
 # 10. Installing packs (docs/downloadable-packs-m4a-plan.md): the TS fixture pack's archive installed into a scratch
