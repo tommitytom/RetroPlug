@@ -9,12 +9,15 @@ import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
 import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
 import { action, type MenuItem } from "@retroplug/ui/menu";
-import { defineUi } from "@retroplug/ui/contribution";
+import { defineUi, type UiHost } from "@retroplug/ui/contribution";
 import { commitContributions } from "../../src/contributions/registry";
 import { uiRegistry } from "../../ui/contributions/uiRegistries";
 import { nesRom } from "../systems/fixtures";
 
 const STAGED = [0xf0, 0x7d, 0x02, 0xf7];
+// The host the footer's build last received: a case asks it what drives the cart directly, since a message staged at an
+// unplaced node is dropped by the backend and so cannot tell the two rules apart.
+let seen: UiHost | null = null;
 
 commitContributions([
   {
@@ -27,6 +30,7 @@ commitContributions([
             placement: "instance.footer",
             build: (host, sys) => {
               if (!sys) return [];
+              seen = host;
               return [
                 action("stagefix-stage", "Stage", () => {
                   host.systems.stageNodeMidi(host.systems.nodeIdOf(sys.id), STAGED);
@@ -70,7 +74,7 @@ function boot(paths: string[]): { be: MockBackend; stores: AppStores; ids: numbe
 }
 
 /** Run system `id`'s Stage row, built from the store's CURRENT view (a role edit may have rebuilt the system). */
-function stage(stores: AppStores, id: number): void {
+function stage(stores: AppStores, id: number): UiHost {
   const system = stores.project.systems.view().find((s) => s.id === id);
   expect(system !== undefined).toBe(true);
   const row = buildInstanceMenu({ ...ctxOf(stores), system: system! }).items.find(
@@ -78,6 +82,7 @@ function stage(stores: AppStores, id: number): void {
   );
   expect(row !== undefined).toBe(true);
   row!.onSelect!();
+  return seen!;
 }
 
 const nodes = (be: MockBackend): string[] => be.stageNodeMidiCalls.map((c) => c.nodeId);
@@ -86,7 +91,8 @@ test("one NES stages at its own node and at the cart node it drives", () => {
   const { be, stores, ids } = boot(["/roms/one.nes"]);
   const [id] = ids;
   expect(stores.project.systems.view().length).toBe(1);
-  stage(stores, id);
+  const host = stage(stores, id);
+  expect(host.systems.drivenCart()).toEqual({ id, nodeId: `cart-${id}` });
   expect(nodes(be)).toEqual([`sys-${id}`, `cart-${id}`]);
   expect(be.stageNodeMidiCalls.every((c) => c.bytes.join() === STAGED.join())).toBe(true);
 });
@@ -95,7 +101,8 @@ test("with two NES systems the second stages at its own node only, and the first
   const { be, stores, ids } = boot(["/roms/first.nes", "/roms/second.nes"]);
   const [first, second] = ids;
   // The cart belongs to the first NES in slot order: the second must not reach it.
-  stage(stores, second);
+  const host = stage(stores, second);
+  expect(host.systems.drivenCart()?.id).toBe(first);
   expect(nodes(be)).toEqual([`sys-${second}`]);
   expect(nodes(be).some((n) => n === `cart-${first}` || n === `cart-${second}`)).toBe(false);
   // The first one still drives it: its row reaches both nodes.
@@ -109,6 +116,7 @@ test("a system that opts out of the cart stages at its own node only", () => {
   const [id] = ids;
   stores.project.systems.setRoleConfig(id, "mesen", { driveRealCart: false });
   const now = stores.project.systems.view()[0].id;
-  stage(stores, now);
+  const host = stage(stores, now);
+  expect(host.systems.drivenCart()).toBe(null);
   expect(nodes(be)).toEqual([`sys-${now}`]);
 });

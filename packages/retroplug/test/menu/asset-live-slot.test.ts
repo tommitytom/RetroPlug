@@ -202,18 +202,14 @@ test("a rebuild reads the asset ROM once, from the menu's cache", () => {
   // build (a synchronous native RPC in the plugin). The rows go through the shell's per-path cache, so a warm rebuild
   // reads nothing. The path is one no earlier case warmed (the cache is per path, per process).
   const path = "/roms/live-cache.rpfix";
-  const be = new MockBackend("/cfg");
-  const stores = composeAppStores({ backend: be });
-  be.seed(path, trackfixRom(`${TITLE}1`));
-  stores.project.systems.addSystem(path);
+  const { be, inst } = livefix(path);
   let reads = 0;
   const read = be.readFile.bind(be);
   be.readFile = (p: string): Uint8Array | null => {
     if (p === path) reads++;
     return read(p);
   };
-  const build = () =>
-    buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items;
+  const build = inst;
   build();
   // The positive control: the first build does read the file, so a count of zero below is the cache, not a dead hook.
   expect(reads >= 1).toBe(true);
