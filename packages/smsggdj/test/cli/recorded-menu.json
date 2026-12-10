@@ -1,0 +1,51 @@
+{
+ "smsggdj": {
+  "tree": {
+   "id": "inst-smsggdj",
+   "kind": "submenu",
+   "label": "SMSGGDJ",
+   "children": [
+    {
+     "id": "smsggdj-songs",
+     "kind": "submenu",
+     "label": "Songs",
+     "children": [
+      {
+       "id": "smsggdj-song-add",
+       "kind": "action",
+       "label": "Add..."
+      },
+      {
+       "id": "smsggdj-song-add-sep",
+       "kind": "separator",
+       "label": ""
+      },
+      {
+       "id": "smsggdj-song-none",
+       "kind": "action",
+       "label": "(no saved songs)",
+       "disabled": true
+      }
+     ]
+    },
+    {
+     "id": "smsggdj-patch-sep",
+     "kind": "separator",
+     "label": ""
+    },
+    {
+     "id": "smsggdj-patch-rom",
+     "kind": "prompt",
+     "label": "Patch ROM in Place",
+     "disabled": true
+    },
+    {
+     "id": "smsggdj-export-patched-rom",
+     "kind": "action",
+     "label": "Export Patched ROM...",
+     "disabled": true
+    }
+   ]
+  }
+ }
+}
