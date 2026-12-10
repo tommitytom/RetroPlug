@@ -147,6 +147,9 @@ submenu named after it. What that submenu holds depends on the cart:
 BlipToaster's support is a separate private pack (`bliptoaster`), built in BlipToaster's own repo and installed from its
 file (Settings > Packs > Install from File); it is not in the pack index.
 
+smsggdj's support is a pack (`smsggdj`) from the pack index: RetroPlug offers it when an smsggdj ROM is opened, or
+`retroplug-cli pack install smsggdj`.
+
 Unlike LSDj, risa and smsggdj need no sync mode picked: they follow the host transport
 directly, so pressing play in your DAW plays the cart in time.
 

@@ -188,8 +188,8 @@ drop count ([09](09-cli-debugging.md)).
 
 **Roles with a protocol node**: each is its package's `app` module contribution
 (`mgb` in [@retroplug/mgb](../packages/mgb/ts/app.ts), `nes-n8-midi` in [@retroplug/n8](../packages/n8/ts/app.ts),
-`risa-sync` in [@retroplug/risa](../packages/risa/ts/app.ts), `sms-sync` in
-[@retroplug/smsggdj](https://github.com/tommitytom/RetroPlug-smsggdj/blob/main/ts/app.ts), `lsdj-sync` in [@retroplug/lsdj](../packages/lsdj/ts/app.ts)),
+`risa-sync` in [@retroplug/risa](../packages/risa/ts/app.ts), `sms-sync` in smsggdj's pack
+([its repo](https://github.com/tommitytom/RetroPlug-smsggdj/blob/main/ts/app.ts)), `lsdj-sync` in [@retroplug/lsdj](../packages/lsdj/ts/app.ts)),
 and each states its kind, its zod config schema (the shape the stores parse, persist and hand the node as its
 settings) and, for LSDj, the seed hook. What each does on the audio thread is its node's
 ([The protocol nodes](#the-protocol-nodes)):

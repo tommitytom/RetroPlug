@@ -1,11 +1,12 @@
 # Downloadable packs, part 6: cart code moves out
 
-**Status (2026-12-09):** 6a is built: 6a-1 ([its plan](downloadable-packs-part6a1-plan.md)), 6a-2, pack-carried ROMs
+**Status (2026-12-11):** 6a is built: 6a-1 ([its plan](downloadable-packs-part6a1-plan.md)), 6a-2, pack-carried ROMs
 ([its plan](downloadable-packs-part6a2-plan.md)), 6a-3a, the fixture tracker cart and the shell's tests off the carts
 ([its plan](downloadable-packs-part6a3-plan.md)), and 6a-3b, the carts out of every product and Mesen 0.2.0 ([its
 plan](downloadable-packs-part6a3b-plan.md)). 6b (BlipToaster) is built, as 6b-1 ([its
 plan](downloadable-packs-part6b1-plan.md)) and 6b-2 (section 6). 6c-1 (smsggdj readied to move, section 7;
-[its plan](downloadable-packs-part6c1-plan.md)) is built.
+[its plan](downloadable-packs-part6c1-plan.md)) and 6c-2 (smsggdj in its own public repo, in the index, section 7;
+[its plan](downloadable-packs-part6c2-plan.md)) are built.
 
 Part 6 of [the loading design](downloadable-packs-loading-design.md)'s road: the cart integrations that ride Mesen's
 platforms (BlipToaster, smsggdj and risa) leave RetroPlug's binaries and its tree, and reach users as packs from the
@@ -276,6 +277,22 @@ protocol node, which carries the node API the pack ships, so `NodeRig` and the d
 RetroPlug's CLI tier (`test:cli-ts`), which CI runs on the linux x64 job alone. That covers its real-core cases and its
 goldens' off-target self-agreement, and also its formerly pure-tier codec, catalog, working-song, role-union and fuzz
 cases, which ran on every platform's `pnpm test`; 6c-2's cart CI, on all four platforms, restores them.
+
+*Built (6c-2):* smsggdj's pack is the public repo `tommitytom/RetroPlug-smsggdj`, a byte copy of the package at its root
+with a fresh history. Its CI (`ci.yml`, `tools/ci.sh`) typechecks `ts/` and the tests against the SDK its `sdk.json`
+pins, builds the pack, and runs all 23 test files (`test/cli` and the exact goldens of `test/parity`) on the pinned
+Mesen release (`mesen.json`, fetched by `tools/fetch-mesen.sh`) on all four platforms, with RetroPlug's case counts, so
+the interim platform gap is closed. `v0.1.0` is released (one `.rppack`, listed under every platform) and in the
+index (`packs/smsggdj.json`, API level 5). The tests needed ten type annotations once checked against the SDK's
+declarations, and one finding: on Windows the render tests hit the CLI's bounded pump (about 10 s of waiting on a child
+ends a session that has not called `keepAlive()`), so the cart's `cli()` helpers call `keepAlive()` first. RetroPlug
+pins the cart's commit in `.github/downstream/smsggdj.json` (AGENTS.md holds the rule for moving it) and
+`smsggdj-downstream` runs the cart's `tools/ci.sh` against each run's SDK and the Mesen pack `mesen-downstream` builds,
+with the goldens exact. The live workflow resolves an smsggdj ROM to the cart and the set `mesen` + `smsggdj`, installs
+it with `pack install smsggdj --yes`, plays NES on the installed Mesen and runs the cart's `roles` test on the
+installed pair. `tools/smsggdj-pack.sh` builds the pack for the Reaper `sms-sync` and `gg-sync` legs from the pinned
+commit, and `resources/roms` gained `LICENSE-smsggdj`. `packages/smsggdj`, its generator script and its entry in
+`cart-tests.json` are gone, the departed cart held by `no-cart-literals`.
 
 ## 8. risa (6d)
 

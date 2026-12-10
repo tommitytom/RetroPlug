@@ -20,11 +20,14 @@ than work.
 - [ ] [Gamepad axis tokens as action bindings](#gamepad-axis-tokens-as-action-bindings)
 - [ ] [Downloadable packs](#downloadable-packs)
 - [ ] [Part 6: cart code moves out](#part-6-cart-code-moves-out)
-- [ ] [BlipToaster's README says its RetroPlug features are unreleased](#bliptoasters-readme-says-its-retroplug-features-are-unreleased)
+- [ ] [The cart repos say RetroPlug's pack support is unreleased](#the-cart-repos-say-retroplugs-pack-support-is-unreleased)
 - [ ] [BlipToaster's harness on the SDK](#bliptoasters-harness-on-the-sdk)
 - [ ] [The cart side of the N8 path outside RetroPlug](#the-cart-side-of-the-n8-path-outside-retroplug)
 - [ ] [A Mesen test that failed once in CI](#a-mesen-test-that-failed-once-in-ci)
 - [ ] [smsggdj's Save after a reboot cut off its own save](#smsggdjs-save-after-a-reboot-cut-off-its-own-save)
+- [ ] [smsggdj's fuzz takes an append for a write-back](#smsggdjs-fuzz-takes-an-append-for-a-write-back)
+- [ ] [The pack template has no .gitattributes](#the-pack-template-has-no-gitattributes)
+- [ ] [A CLI test waiting on a child needs keepAlive()](#a-cli-test-waiting-on-a-child-needs-keepalive)
 - [ ] [No test plans every golden NES document on Mesen](#no-test-plans-every-golden-nes-document-on-mesen)
 - [ ] [The Windows Reaper wrappers and the cart packs](#the-windows-reaper-wrappers-and-the-cart-packs)
 - [ ] [A UI test that depends on case order](#a-ui-test-that-depends-on-case-order)
@@ -213,17 +216,17 @@ product as in-tree packs, Mesen 0.2.0 at API level 5); 6b is built (the SDK's `m
 format in tracker; BlipToaster's pack is a private dev pack in its own ROM repo, released privately as 0.1.0 with its
 six ROMs, with no index entry and no downstream job); 6c-1 is built (a test imports a pack's protocol half and drives
 it with the SDK's `NodeRig`; trackfix holds the drift hold, the busy wait and an explicit Load onto a twin; smsggdj's
-tests are SDK-only in its package, its goldens moved unchanged; its cart rule). 6c-2 (the repo, its CI and release,
-the downstream job, the live workflow's cart-rule check, the index entry) is next, and risa after it; a dev standalone
-has no cart until 6d. The cart repo's CI must typecheck its `test/cli` and `test/parity` against the SDK: in this tree
-they are in no tsconfig. ([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
+tests are SDK-only in its package, its goldens moved unchanged; its cart rule); 6c-2 is built (smsggdj's pack is a
+public pack in its own repo, in the index at 0.1.0, `smsggdj-downstream` in `build.yml`, and the live workflow's first
+cart-rule and set-install check). Risa (6d) is next; a dev standalone has no cart until then.
+([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
 
-### BlipToaster's README says its RetroPlug features are unreleased
+### The cart repos say RetroPlug's pack support is unreleased
 
-The BlipToaster repo's README (and its release notes) say the NES through the Mesen pack, the N8 bridge and the
-BlipToaster pack with `bliptoaster-rom` are in RetroPlug's development branch and not in a release. The first RetroPlug
-release that carries them is followed by a commit there that removes the note. ([The part 6
-design](../docs/downloadable-packs-part6-design.md) section 6.)
+BlipToaster's README and release notes say the NES through the Mesen pack, the N8 bridge and the BlipToaster pack with
+`bliptoaster-rom` are in RetroPlug's development branch and not in a release; smsggdj's README and release notes say
+the same of RetroPlug's pack support. The first RetroPlug release that carries it is followed by a commit in each repo
+that removes the note. ([The part 6 design](../docs/downloadable-packs-part6-design.md) section 6.)
 
 ### BlipToaster's harness on the SDK
 
@@ -249,8 +252,31 @@ never by loosening it.
 ### smsggdj's Save after a reboot cut off its own save
 
 A reboot that cuts off the cart's own FILES SAVE routine leaves a hole in its song directory, so `isBatteryBusy` stays
-true and the shell's Save refuses until the cart rewrites its directory. Work: decide and implement how the shell
-recovers (for example, treat a hole present at boot as not busy), with a test; this moves with the cart in 6c-2.
+true and the shell's Save refuses until the cart rewrites its directory. Work: decide and implement how the pack
+recovers (for example, treat a hole present at boot as not busy): the fix is in smsggdj's repo (its catalog's
+`isBatteryBusy`, with a test in its `test/cli`), released as a new version and indexed.
+
+### smsggdj's fuzz takes an append for a write-back
+
+Its `working-song-fuzz` accepts a host Save of a clean tracked song that appends (`replaced: false`) where it should
+replace the song's slot, so a lost tracking (as a dead `isPlaybackDrift` causes) passes it; the deterministic
+working-song cases hold drift today. Work: an invariant that such a Save replaces its slot would let the fuzz hold it
+too, in smsggdj's repo.
+
+### The pack template has no .gitattributes
+
+`templates/pack/` (and so every `pack new` scaffold) and the approach-c fixture ship `tools/*.sh` with no
+`*.sh text eol=lf`, so a scaffolded repo's Windows CI checks them out CRLF and bash fails at their first line, as
+Mesen's did before its `44c6883` and as smsggdj's repo avoids with its own file. Work: the template gains Mesen's lines
+(and `pack new` copies them), with a test that the scaffold carries them.
+
+### A CLI test waiting on a child needs keepAlive()
+
+A `retroplug-cli test` file that awaits a spawned child (or any wait outside its pumps) without `keepAlive()` ends with
+"session did not complete" after about 10 s on a slow host: the CLI's bounded pump gives up on a session that has not
+asked to be kept alive. smsggdj's repo met it on Windows, where its render tests wait on the CLI's `render` child, and
+its `cli()` helpers now call `keepAlive()` first. Work: sweep RetroPlug's own CLI tests that spawn children, or have
+the SDK's harness opt in itself when a case awaits a spawn.
 
 ### No test plans every golden NES document on Mesen
 
@@ -262,7 +288,9 @@ plan](../docs/downloadable-packs-part6a3b-plan.md).)
 ### The Windows Reaper wrappers and the cart packs
 
 `run-reaper-render.ps1`, `run-reaper-author.ps1` and `run-reaper-suite.ps1` do not carry `RP_CART_PACKS`, so a cart's
-Reaper leg on Windows loads no cart pack; `run-reaper-params.ps1` takes it but was never syntax-checked, as the dev box
+Reaper leg on Windows loads no cart pack (the `sms-sync` and `gg-sync` authors need the pack too now, so those two legs
+fail at their author on Windows until the wrapper builds it with `tools/smsggdj-pack.sh`);
+`run-reaper-params.ps1` takes it but was never syntax-checked, as the dev box
 has no pwsh. ([6a-3b's plan](../docs/downloadable-packs-part6a3b-plan.md).)
 
 ### A UI test that depends on case order
@@ -486,8 +514,9 @@ The Node addon (`packages/native/node`) and the Node SDK (`build/cli-sdk`) load 
 none. A native load is the launch's (`ensureLaunchPacks` on the addon's own process, before its first Engine); the TS
 halves need a `module.register` hook that resolves a pack's halves, whose `pack:<id>/<half>` imports and shared
 modules (`react`, `zod`, the contract modules) it points at the shell's own copies, as the txiki hosts' loader does; and
-the proof is a PCM parity case: the addon with Mesen and a cart pack it can reach (the in-tree smsggdj pack, or a local
-BlipToaster build, since BlipToaster's pack is no longer built here) renders what QuickJS renders with them,
+the proof is a PCM parity case: the addon with Mesen and a cart pack it can reach (smsggdj's, built by
+`tools/smsggdj-pack.sh`, risa's in-tree one, or a local BlipToaster build, since BlipToaster's pack is not built here)
+renders what QuickJS renders with them,
 bit for bit, as it does built in (the parity case runs two mGBs today, its NES leg having gone with the NES in the
 packs). `feature/web` calls `ensureAppLaunchPacks` where it calls the launch load at its merge, which stays where it is.
 ([The loading design](../docs/downloadable-packs-loading-design.md) section 5's "Each host", [M5d's
@@ -658,7 +687,8 @@ section 11.8.)
   code.
 - The vendored `deps/enkiTS` is tracked but neither built nor linked; a cleanup decides whether it goes.
 - Some test-native case names still say "the kernel" (in `dsp-lsdj-midisync`, `dsp-risa-sync`, smsggdj's
-  `packages/smsggdj/test/cli/dsp-sms-sync` and `plugin-controlplane`) where they mean the protocol nodes; B3b kept every test identity it did not have to change.
+  `test/cli/dsp-sms-sync` and `plugin-controlplane`, in its repo) where they mean the protocol nodes; B3b kept every
+  test identity it did not have to change.
 
 ([B3b design](../docs/modular-graph-phase-b3b-design.md) sections 1 and 7,
 [D2](../docs/modular-graph-phase-d2-design.md) sections 9 and 11.)
@@ -855,7 +885,7 @@ The D3 design's residual list, extended after its final review:
 ### The behavioural render tests run in-process
 
 Some behavioural render tests (among them `risa-render` and the pure tier's `start-truncation` and
-`risa-autodetect`) call `runRenderJob` on an exact-blocks engine (smsggdj's, `packages/smsggdj/test/cli/sms-render`,
+`risa-autodetect`) call `runRenderJob` on an exact-blocks engine (smsggdj's, `test/cli/sms-render` in its repo,
 spawns the CLI's `render` instead), and `audio-render` and `render-guard` drive the audio
 driver's renders in-process: paths no production caller uses. Their assertions reach engine jobs only through the render
 baseline and `engine-run`. ([D3 design](../docs/modular-graph-phase-d3-design.md) section 10.)

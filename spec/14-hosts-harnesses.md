@@ -21,8 +21,12 @@ where ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)).
 
 **The cart legs name their cart pack.** No product links BlipToaster, smsggdj or risa, so a leg that rides one puts
 its pack folder on `RETROPLUG_PACK_PATH`: the in-tree pack (`build/packs/<id>/<pack.json version>`) for
-`reaper:sms-sync` and `reaper:gg-sync` (smsggdj) and `reaper:risa-sync` (risa), each with its `-author` twin, and the
-same scenarios of `reaper:all`; for `reaper:params-vrc7` / `reaper:win-params` (BlipToaster) the pack is built by
+`reaper:risa-sync` (risa), and for `reaper:sms-sync` and `reaper:gg-sync` (smsggdj) the pack
+[tools/smsggdj-pack.sh](../tools/smsggdj-pack.sh) builds from the commit `.github/downstream/smsggdj.json` pins (or
+a checkout, `SMSGGDJ_REPO`), each with its `-author` twin, and the same scenarios of `reaper:all`; without the pack the
+two sync legs fail alone, and the helper fetches the SDK's esbuild with npm and rebuilds the pack on every call, so
+these legs need GitHub (for the pinned commit) and the npm registry; for `reaper:params-vrc7` / `reaper:win-params`
+(BlipToaster) the pack is built by
 [tools/bliptoaster-pack.sh](../tools/bliptoaster-pack.sh) from a BlipToaster checkout (`BLIPTOASTER_REPO`, else
 `../bliptoaster`) and RetroPlug's `resources/roms`, and without one `params-vrc7` fails alone while the suite's other
 legs run. The wrappers (`run-reaper-render.sh`,
@@ -228,13 +232,12 @@ The harness's own check is `pnpm test:cli-ts`,
 which CI runs on the linux job, and `pnpm test:cli-ts:packs`, its pack mode: the suite on `retroplug-cli-packs` (the
 `desktop` CLI again, linking no cart code and no Mesen) with three packs (Mesen, the fixture
 console and its tracker cart `trackfix`) installed from their archives, the beside-the-binary lookup off, and
-smsggdj's pack, on the path of its own tests, from its in-tree folder. Its console
+no smsggdj pack: its tests are its repo's. Its console
 section (9) is the Mesen half: it boots two images the leg writes (a loadable iNES ROM, which gets the
 `nes-n8-midi` role, and a Sega ROM with its header). Section 9c
 is the SDK's menu model on trackfix (`menu-model.test.ts`: `menuModel(session)` composes trackfix's instance menu from
-its pack's ui half and runs its rows, and a copy whose ui half throws is named in the refusal). Section 9d is
-smsggdj's own tests, run from its pack's folder as its repo will run them (`packages/smsggdj/test/cli`, then
-`test/parity` under `RETROPLUG_DETERMINISTIC=1`, with `-- --roms resources/roms`). Section 9e is the node rig
+its pack's ui half and runs its rows, and a copy whose ui half throws is named in the refusal). Section 9d is gone:
+smsggdj's tests are its repo's, run by its CI and by `smsggdj-downstream`. Section 9e is the node rig
 (`NodeRig`) on trackfix's protocol half, imported as a module (`pack:<id>/protocol`), and 9f the SDK's mock projects
 on trackfix (BlipToaster's own tests are its repo's, run by its CI against the SDK).
 The section 8 pack-render legs (a render beside the render fixture pack, one beside a pack

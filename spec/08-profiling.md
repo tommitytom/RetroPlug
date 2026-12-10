@@ -337,8 +337,8 @@ modes are out.
   (a script node's span labelled by its type, holding `marshal` then `js-call` and closed every way a call
   ends; nodes of one type sharing its label and each type labelled in load order; the calls refused while
   the audio thread runs and the trace reads reading nothing then; a type past the name table traced as
-  `script-node`; the desktop bundle's types labelled 16 to 23 in order, `rp.smsggdj.sync` 23 (a product's list is
-  its own positions: the plugin numbers that type 22); and an
+  `script-node`; the desktop bundle's six types labelled 16 to 21, `rp.launchpad.session` 20 and `rp.lsdj.serial-out`
+  21 (a product's list is its own positions, and a cart's pack numbers its node when it loads); and an
   Engine's `apu-render` spanning its plan's whole run, each block's holding the process spans of a script node
   before its Game Boy and of one after it, the first ending before the second starts; and two pack cases: a type's
   label kept across its pack's reloads, and a freed generation's share taken off the live heap, quiescent and under an audio thread). Nothing else runs them:

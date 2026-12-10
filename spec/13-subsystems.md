@@ -65,12 +65,11 @@ The SMS/GG tracker, on the Mesen SMS core. Like risa it follows the DAW transpor
 `sms-sync` drives a 2-bit counter on controller port 2. The Game Gear build is the same project
 shape one layer down — it reads its EXT parallel port (`$01`/PC4-PC6) instead.
 
-- Code: `packages/smsggdj/ts/smsSync.ts`, `smsggdjSongCatalog.ts` and `smsggdjAssetCatalog.ts` (until its repo
-  exists); the core is `packages/mesen/native/src/system/mesen/MesenSmsSystem.*`.
-- **Prove a change:** smsggdj's leg by hand, from the pack's folder
-  (`(cd packages/smsggdj && ../../build/bin/retroplug-cli --pack ../../build/packs/smsggdj/0.1.0 test test/cli
-  dsp-sms-sync-drift -- --roms ../../resources/roms)`, which measures the ROM's own row counter; `pnpm test:cli-ts`
-  runs the whole folder), then `pnpm reaper:sms-sync` / `reaper:gg-sync` for the real-DAW halves.
+- Code: its repo's (a public pack, in the pack index), `ts/smsSync.ts`, `smsggdjSongCatalog.ts` and
+  `smsggdjAssetCatalog.ts`; the core is `packages/mesen/native/src/system/mesen/MesenSmsSystem.*`.
+- **Prove a change:** the cart's `tools/ci.sh` in its repo (or `dsp-sms-sync-drift` alone, which measures the ROM's own
+  row counter), and `smsggdj-downstream` here, which runs it against each run's SDK and Mesen; then
+  `pnpm reaper:sms-sync` / `reaper:gg-sync` for the real-DAW halves.
 - Deeper: [docs/sms-support.md](../docs/sms-support.md).
 
 ### The LSDj HD player
