@@ -10,7 +10,7 @@ interface ByteStream {
 declare const tjs: {
   exePath: string;
   env: Record<string, string | undefined>;
-  spawn(args: string[], opts: { stdout: "pipe"; stderr: "pipe" }): {
+  spawn(args: string[], opts: { stdout: "pipe"; stderr: "pipe"; env?: Record<string, string> }): {
     stdout: ByteStream | null;
     stderr: ByteStream | null;
     wait(): Promise<{ exit_status: number; term_signal: string | null }>;
@@ -62,9 +62,32 @@ async function text(stream: ByteStream | null): Promise<string> {
 /** `retroplug-cli bliptoaster-rom <args>` as a child of this test: the same binary, its pack path inherited. A throw in
  *  the tool is exit 1 with its message on stderr. */
 export async function tool(args: string[]): Promise<{ status: number; out: string; err: string }> {
-  const child = tjs.spawn([tjs.exePath, "bliptoaster-rom", ...args], { stdout: "pipe", stderr: "pipe" });
+  return cli(["bliptoaster-rom", ...args]);
+}
+
+/** `retroplug-cli <args>` as a child of this test (its index, a subcommand), under the same environment, or under
+ *  `env` (the whole environment of the child) when given. */
+export async function cli(
+  args: string[],
+  env?: Record<string, string>,
+): Promise<{ status: number; out: string; err: string }> {
+  const opts = { stdout: "pipe" as const, stderr: "pipe" as const };
+  const child = tjs.spawn([tjs.exePath, ...args], env ? { ...opts, env } : opts);
   const [out, err, st] = await Promise.all([text(child.stdout), text(child.stderr), child.wait()]);
   return { status: st.term_signal ? -1 : st.exit_status, out, err };
+}
+
+/** This run's environment with `RETROPLUG_PACK_PATH` replaced by `folders`, for a child that must not see the rest. */
+export function envWithPackPath(folders: string[]): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [k, v] of Object.entries(tjs.env)) if (v !== undefined) env[k] = v;
+  env.RETROPLUG_PACK_PATH = folders.join(":");
+  return env;
+}
+
+/** The folders on the pack path this run was given (`RETROPLUG_PACK_PATH`, split on `:` and `;`). */
+export function packPathFolders(): string[] {
+  return (tjs.env.RETROPLUG_PACK_PATH ?? "").split(/[:;]/).filter((p) => p !== "");
 }
 
 /** The image system `id` is running: `file`'s 16-byte header, then the PRG and the CHR-ROM read back from the core. A
