@@ -3,10 +3,10 @@
 // The recording below was taken from the design commit's parameterMap.ts before the table moved, so this pins the
 // MOVED table lane for lane: a lane added, dropped, renamed or renumbered changes what a host lists, and nothing else
 // would notice.
-import { test, expect } from "retroplug-cli";
-import { app } from "./rig.js";
+import { test, expect, bootSession } from "retroplug-cli";
+import { app, packFile } from "./rig.js";
 
-const { blipToasterParameters } = await app();
+const { blipToasterParameters, BLIPTOASTER_SPECS } = await app();
 
 type Lane = { channel: number; cc: number; name: string; shortName: string };
 
@@ -466,4 +466,109 @@ test("an unknown chip, or none, serves the 2A03 core's lanes", () => {
   // only narrower.
   expect(blipToasterParameters({ chip: "fictional" })).toEqual(RECORDED_LANES["2a03"]);
   expect(blipToasterParameters({})).toEqual(RECORDED_LANES["2a03"]);
+});
+
+// --- the per-chip behaviour of the tables (the cart's half of what the shell's slot projection reads) --------------
+
+const lanes = (chip: string): Lane[] => blipToasterParameters({ chip });
+
+test("BlipToaster 2A03 exposes the full core CC set, not a curated pick", () => {
+  const names = lanes("2a03").map((p) => p.name);
+  // the ones the first cut dropped
+  for (const n of [
+    "Pulse 1 MOD Hack", "Pulse 1 MOD Rate", "Pulse 1 Fine Bend", "Pulse 1 Envelope Mode",
+    "Pulse 1 Gate Length", "Pulse 1 Sweep Direction", "Pulse 1 Velocity Curve", "Pulse 1 Sustain Pedal",
+    "Triangle Linear Reload", "Noise Envelope Rate", "DMC Wave Traveler", "DMC Traveler Speed",
+    "DMC Traveler Step", "DMC Address Override", "DMC Start Address", "DMC Direct PCM", "DMC DAC Value",
+  ])
+    expect(names.includes(n), n).toEqual(true);
+  // ...and the ones that must never become lanes: panic messages and the RPN handshake
+  for (const cc of [120, 121, 123, 100, 101, 6, 38])
+    expect(lanes("2a03").some((p) => p.cc === cc), `CC${cc}`).toEqual(false);
+});
+
+test("triangle has no volume and pulses have no linear reload", () => {
+  const core = lanes("2a03");
+  expect(core.some((p) => p.name === "Triangle Volume")).toEqual(false);
+  expect(core.some((p) => p.name === "Pulse 1 Linear Reload")).toEqual(false);
+  expect(core.some((p) => p.name === "Triangle Linear Reload")).toEqual(true);
+});
+
+test("each BlipToaster build adds its own voices and controls", () => {
+  const named = (chip: string) => lanes(chip).map((p) => p.name);
+  expect(named("vrc6").includes("VRC6 Saw Overdrive")).toEqual(true);
+  expect(named("vrc7").includes("FM 3 Volume")).toEqual(true);
+  expect(named("s5b").includes("Square C Volume")).toEqual(true);
+  expect(named("n163").includes("Wave 3 Volume")).toEqual(true);
+  expect(named("mmc5").includes("MMC5 Pulse 2 Envelope Mode")).toEqual(true);
+  // MMC5's squares have no sweep, unlike the 2A03 pulses they mirror
+  expect(named("mmc5").includes("MMC5 Pulse 1 Sweep Rate")).toEqual(false);
+  // the base build has none of them
+  expect(named("2a03").some((n) => /VRC6|FM |Square [ABC]|Wave \d|MMC5/.test(n))).toEqual(false);
+});
+
+test("chip-global controls get ONE lane, not one per voice", () => {
+  // The VRC7 custom patch is a single shared user instrument (OPLL has only one), and the S5B envelope + noise
+  // generator are chip-wide. Duplicating them per voice would be a lie.
+  const vrc7 = lanes("vrc7");
+  expect(vrc7.filter((p) => p.name === "FM Attack").length).toEqual(1);
+  expect(vrc7.filter((p) => p.cc === 73).length).toEqual(1);
+  const s5b = lanes("s5b");
+  expect(s5b.filter((p) => p.cc === 29).length).toEqual(1);
+  // ...while a genuinely per-voice control is repeated
+  expect(vrc7.filter((p) => p.cc === 7 && p.name.startsWith("FM ")).length).toEqual(6);
+});
+
+test("no lane for CC76-79, or for CC1 on the VRC7 FM / S5B voices: the ROM no longer has an LFO", () => {
+  // BlipToaster dropped its software vibrato/tremolo LFO (2026-10-22): CC76-79 do nothing, and CC1 was an alias of its
+  // vibrato depth on the FM and 5B voices. Vibrato and tremolo are the DAW's to play, as pitch bend and CC7, and a
+  // lane that moves nothing is worse than none.
+  for (const chip of Object.keys(BLIPTOASTER_SPECS)) {
+    expect(lanes(chip).some((p) => p.cc >= 76 && p.cc <= 79), chip).toEqual(false);
+  }
+  const fmOrPoly = (p: Lane): boolean => p.name.startsWith("FM ") || p.name.startsWith("Poly");
+  expect(lanes("vrc7").some((p) => p.cc === 1 && fmOrPoly(p))).toEqual(false);
+  expect(lanes("s5b").some((p) => p.cc === 1 && p.name.startsWith("Square "))).toEqual(false);
+  // ...while the 2A03 pulses keep CC1 as duty
+  expect(lanes("2a03").some((p) => p.cc === 1)).toEqual(true);
+});
+
+test("VRC7 drops CC15, which that build does not implement", () => {
+  expect(lanes("vrc7").some((p) => p.cc === 15)).toEqual(false);
+  expect(lanes("2a03").some((p) => p.cc === 15)).toEqual(true);
+});
+
+test("no ROM table overflows its system's slot budget", () => {
+  // RetroPlug's CC_SLOTS_PER_SYSTEM (src/parameterMap.ts), a host constant the SDK does not export; RetroPlug's own
+  // parameterMap test pins it. The projection truncates, so an over-long table silently loses entries instead of
+  // failing. mGB's table is RetroPlug's, which this pack cannot reach: the six builds only.
+  const CC_SLOTS_PER_SYSTEM = 160;
+  const chips = Object.keys(BLIPTOASTER_SPECS);
+  expect(chips.length).toEqual(6);
+  for (const chip of chips) {
+    const n = lanes(chip).length;
+    if (n > CC_SLOTS_PER_SYSTEM) throw new Error(`${chip} needs ${n} lanes, budget is ${CC_SLOTS_PER_SYSTEM}`);
+    expect(n > 0, chip).toEqual(true);
+  }
+});
+
+test("the DMC and FM lanes sit past the fourth voice, where only SendToAll reaches", () => {
+  // FourChannelsPerInstance cannot address a ROM's fifth voice onward, so DMC and every VRC7 FM lane go from a DAW's
+  // table there (the shell's parameterMap test holds the projection); here, the lanes' channels say which they are.
+  const vrc7 = lanes("vrc7");
+  const past = vrc7.filter((p) => p.name.startsWith("DMC ") || p.name.startsWith("FM "));
+  expect(past.length > 0).toEqual(true);
+  for (const p of past) expect(p.channel >= 4, p.name).toEqual(true);
+  const first = vrc7.filter((p) => p.name.startsWith("Pulse 1 "));
+  expect(first.some((p) => p.channel === 0)).toEqual(true);
+});
+
+test("the bliptoaster role serves a lane table for every build, and declares no node", async () => {
+  const { BLIPTOASTER_ROLE } = await app();
+  expect(packFile(bootSession(), "pack.json").provides.nodeTypes).toEqual([]);
+  for (const chip of Object.keys(BLIPTOASTER_SPECS)) {
+    const served: Lane[] = BLIPTOASTER_ROLE.parameters!({ chip });
+    expect(served.length > 0, chip).toEqual(true);
+    expect(served).toEqual(blipToasterParameters({ chip }));
+  }
 });
