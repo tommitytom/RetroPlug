@@ -1,7 +1,7 @@
 // Baking the asset overrides into the ROM: the tracker submenu's two whole-ROM rows (Patch ROM in Place /
 // Export Patched ROM...), built once for every tracker off the AssetMenuSpec (LSDj's and trackfix's here, and a
 // test-local editfix's settings pin for the catalog's hasEdits branch; BlipToaster's own settings pin is
-// menu/rom-patch-bliptoaster.test.ts). The overrides are otherwise
+// packages/bliptoaster/test/cli/menu.test.ts). The overrides are otherwise
 // non-destructive (folded onto the base ROM in memory at construct), which leaves a project depending on asset
 // files spread around the disk; these rows write the EFFECTIVE ROM out so the cart stands alone. Same harness
 // shape as menu/lsdj-assets.test.ts: build the MenuContext the way App.tsx does, drive the rows, assert the

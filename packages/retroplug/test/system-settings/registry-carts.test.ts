@@ -8,7 +8,7 @@ import { buildAppRegistry } from "../../src/appHost";
 import { rolesRegistry } from "../../src/contributions/app";
 import { protocolNodeOf } from "../../src/graph/protocolNodes";
 import { gbRom, gbaRom, lsdjRom, nesRom } from "../systems/fixtures";
-import { blipToasterRom, risaRom, smsggdjRom } from "../systems/cartFixtures";
+import { risaRom, smsggdjRom } from "../systems/cartFixtures";
 
 // risa's host-sync capability tag ("RISA230") in the header prefix, which a real 2.3.0+ build carries.
 function risaRomWithSyncMarker(): Uint8Array {
@@ -39,23 +39,20 @@ test("the app's roles are the product's kinds, and a duplicate is what the gener
   // unobservable: the generated module checks that each kind appears once, and that is the property this pins. A kind
   // lost by a package's app contribution would still show here, whatever order the list is in.
   expect(rolesRegistry.items().map((role) => role.kind).sort()).toEqual([
-    "bliptoaster", "bliptoaster-assets", "lsdj-assets", "lsdj-sync", "mesen", "mgb", "nes-n8-midi",
-    "risa", "risa-assets", "risa-sync", "sameboy", "sms-sync",
+    "lsdj-assets", "lsdj-sync", "mesen", "mgb", "nes-n8-midi", "risa", "risa-assets", "risa-sync", "sameboy",
+    "sms-sync",
   ]);
 });
 
 test("the product's ROM providers fix a system's role-list order", () => {
   // A ROM provider's place in the product list IS behaviour: defaultRoles walks the providers in that order, and the
   // first to match a ROM fixes its feature roles' order. The n8 package's always-on NES provider stands before the
-  // carts' (risa's and BlipToaster's), so a NES gets the MIDI passthrough ahead of whatever the cart contributes.
+  // carts' (risa's), so a NES gets the MIDI passthrough ahead of whatever the cart contributes.
   const reg = buildAppRegistry();
   const kinds = (core: string, platform: string, rom: Uint8Array): string[] =>
     reg.defaultRoles(core as never, platform as never, rom).map((role) => role.kind);
 
   expect(kinds("mesen", "nes", nesRom())).toEqual(["mesen", "nes-n8-midi"]);
-  expect(kinds("mesen", "nes", blipToasterRom())).toEqual([
-    "mesen", "nes-n8-midi", "bliptoaster", "bliptoaster-assets",
-  ]);
   expect(kinds("mesen", "nes", risaRom())).toEqual(["mesen", "nes-n8-midi", "risa", "risa-assets"]);
   // A sync-capable build adds risa-sync after the two roles risa's provider attaches first.
   expect(kinds("mesen", "nes", risaRomWithSyncMarker())).toEqual([
@@ -71,7 +68,7 @@ test("the protocol-node table names a node for the carts' sync roles and for non
   // The stores place what graph/protocolNodes.ts says, not what a registry says: risa's and smsggdj's sync roles have a
   // node (their work is the audio thread's), and the carts' marker and asset roles have none.
   const app = kindsRegisteredBy(() => buildAppRegistry());
-  const cartKinds = ["bliptoaster", "bliptoaster-assets", "risa", "risa-assets", "risa-sync", "sms-sync"];
+  const cartKinds = ["risa", "risa-assets", "risa-sync", "sms-sync"];
   for (const kind of cartKinds) {
     expect(app.some((t) => t.kind === kind && t.category === "feature"), kind).toBe(true);
     expect(protocolNodeOf(kind) !== undefined, kind).toBe(kind === "risa-sync" || kind === "sms-sync");

@@ -41,6 +41,7 @@ interface Scan {
   riding: Record<string, string[]>;
   data: CartTests;
   missing: string[];
+  orphans: string[];
 }
 
 async function text(stream: ByteStream | null): Promise<string> {
@@ -100,6 +101,11 @@ test("every file that rides a cart is listed, with the reasons it rides", async 
 test("every listed path exists", async () => {
   const { missing } = await scanned;
   expect(missing).toEqual([]);
+});
+
+test("every listed cart's package is in the tree", async () => {
+  const { orphans } = await scanned;
+  expect(orphans).toEqual([]);
 });
 
 test("no path is in two of mentions and the carts' lists, or twice in one cart, and `pending` is gone", async () => {

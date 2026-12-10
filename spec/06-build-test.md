@@ -840,10 +840,10 @@ imported by the UI alone and the tools by the dispatcher alone, and the bundle c
 package's `tsconfig` and keeps its fixtures and goldens beside it
 ([packages/lsdj/ts/test/golden](../packages/lsdj/ts/test/golden) and the `.sav` corpus under `ts/test/savs`,
 [packages/risa/ts/test/golden](../packages/risa/ts/test/golden)); the runner's slug for one is `<package>/<path>`
-(`lsdj/sav`, `risa/record`, `bliptoaster/rom`, `smsggdj/rle`, `n8/n8MidiToFifo`), so a filter's spelling follows the
+(`lsdj/sav`, `risa/record`, `smsggdj/rle`, `n8/n8MidiToFifo`), so a filter's spelling follows the
 move. Tests of the stores, the menus, `buildGraph`, the engine, `test-native` and `test-ui` stay with the shell, as do
-the ones that drive its registry (`test/system-settings/*`, `test/risa/detect`, `test/bliptoaster/romDetect`,
-`test/dsp/sms-sync`), whose subjects are the shell's provider dispatch and live registries. The skip baseline
+the ones that drive its registry (`test/system-settings/*`, `test/risa/detect`, `test/dsp/sms-sync`), whose subjects
+are the shell's provider dispatch and live registries. The skip baseline
 ([scripts/skip-baseline.json](../packages/retroplug/scripts/skip-baseline.json)) records one ts-tier file,
 `lsdj/ui-views` (one of its five cases skips), so moving a file that has an entry (today only that one) moves its entry
 to the new slug.

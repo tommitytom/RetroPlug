@@ -1,9 +1,10 @@
-// CHARACTERIZATION of the asset Export / Replace file actions, for risa and BlipToaster: the cart-kind half (themes
-// carried inline, a .chr font bank, a kit bank) of menu/asset-file-actions.test.ts, which holds the shell's half on
-// trackfix's patches. These cases stay with the carts because their subjects are the carts' own asset kinds.
+// CHARACTERIZATION of the asset Export / Replace file actions, for risa: the cart-kind half (themes carried inline, a
+// .chr font bank, a kit bank) of menu/asset-file-actions.test.ts, which holds the shell's half on trackfix's patches.
+// These cases stay with the cart because their subject is its own asset kinds. BlipToaster's ten are its pack's
+// (packages/bliptoaster/test/cli/menu-files.test.ts).
 //
-// These two consoles' four functions in menuDefs.ts differ by RENAMES ONLY — every validation constant,
-// every branch and every error path is byte-identical — and they are about to be collapsed onto one
+// The tracker consoles' four functions in menuDefs.ts differ by RENAMES ONLY: every validation constant,
+// every branch and every error path is byte-identical, and they are about to be collapsed onto one
 // AssetMenuSpec. Before this file there was no safety net for that at all: the menu suites assert row
 // IDS and labels, the systems suites reach past the menu via setRoleConfig, and no UI test drives asset
 // Export/Replace through the file browser. The whole browse -> read -> validate -> build-override ->
@@ -19,7 +20,7 @@ import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
 import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
 import type { MenuAction, MenuItem } from "@retroplug/ui/menu";
-import { risaRomFull, blipToasterRom } from "../systems/cartFixtures";
+import { risaRomFull } from "../systems/cartFixtures";
 
 commitCartUi();
 
@@ -54,10 +55,9 @@ const verbs = (items: MenuItem[], id: string): MenuAction[] => {
   return row && row.kind === "actionCycler" ? row.actions ?? [] : [];
 };
 
-/** The two consoles, driven through the identical seam — which is the point: every case below runs twice. */
+/** The consoles this file drives through the one seam: risa's alone now. */
 const CONSOLES = [
   { id: "risa", role: "risa-assets", rom: risaRomFull, path: "/roms/full.nes", kitExt: ".rkit" },
-  { id: "bliptoaster", role: "bliptoaster-assets", rom: blipToasterRom, path: "/roms/synth.nes", kitExt: ".rkit" },
 ] as const;
 
 type Harness = {

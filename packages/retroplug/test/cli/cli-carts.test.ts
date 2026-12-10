@@ -1,8 +1,7 @@
-// The carts' CLI tools (risa-rom, n8-sync and bliptoaster-rom), which come with their packs' cli halves: the
-// shell's own cli.test.ts holds the registry without them. The halves are committed as the CLI's loader commits a
-// pack's, so the tools land after the shell's and the packages' (the dev list's old order for the carts: risa, then
-// BlipToaster), and their summaries, help and index rows are the recorded ones, moved verbatim from the shell's
-// records.
+// The carts' CLI tools (risa-rom and n8-sync), which come with their packs' cli halves: the shell's own cli.test.ts
+// holds the registry without them. The halves are committed as the CLI's loader commits a pack's, so the tools land
+// after the shell's and the packages', and their summaries, help and index rows are the recorded ones, moved verbatim
+// from the shell's records. BlipToaster's tool is its pack's own test now (packages/bliptoaster/test/cli/tool.test.ts).
 import { commitCartCli } from "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { topLevelHelp, tools } from "../../cli/tools";
@@ -10,7 +9,7 @@ import recorded from "./recorded-help-carts.json";
 
 commitCartCli();
 
-const CART_TOOLS = ["risa-rom", "n8-sync", "bliptoaster-rom"];
+const CART_TOOLS = ["risa-rom", "n8-sync"];
 
 test("cli carts: the carts' tools follow the shell's and the packages' in the registry", () => {
   const names = tools().map((tool) => tool.name);

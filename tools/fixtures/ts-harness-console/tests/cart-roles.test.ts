@@ -1,7 +1,7 @@
-// A cart's own roles reach a system built on its console (docs/downloadable-packs-cli-plan.md): the BlipToaster cart
-// on the NES (Mesen's console, BlipToaster's roles) and smsggdj on the SMS. A cart test: it leaves with its carts. Run
-// by tools/run-cli-ts-tests.sh section 9 against the desktop CLI and, in its pack mode, against one that links
-// neither, so a session child that loaded no pack fails here. RP_NES_ROM and RP_SMS_ROM name the ROMs.
+// A cart's own roles reach a system built on its console (docs/downloadable-packs-cli-plan.md): smsggdj on the SMS.
+// BlipToaster's is its pack's own test now (packages/bliptoaster/test/cli/roles.test.ts). A cart test: it leaves with
+// its carts. Run by tools/run-cli-ts-tests.sh section 9 against the desktop CLI and, in its pack mode, against one that
+// links none, so a session child that loaded no pack fails here. RP_SMS_ROM names the ROM.
 import { test, expect, bootSession } from "retroplug-cli";
 
 declare const tjs: { env: Record<string, string | undefined> };
@@ -23,15 +23,6 @@ function booted(rom: string | undefined, check: (v: ConsoleView) => void): void 
     s.project.systems.removeSystem(loaded.system);
   }
 }
-
-test("the BlipToaster cart boots on the NES with BlipToaster's roles", () => {
-  booted(tjs.env.RP_NES_ROM, (v) => {
-    expect(v.platform).toBe("nes");
-    expect(v.core).toBe("mesen");
-    expect(v.kinds.includes("bliptoaster")).toBe(true);
-    expect(v.kinds.includes("bliptoaster-assets")).toBe(true);
-  });
-});
 
 test("smsggdj boots on the SMS with its sync role", () => {
   booted(tjs.env.RP_SMS_ROM, (v) => {

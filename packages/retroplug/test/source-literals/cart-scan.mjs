@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // Finds the test files that ride a cart (BlipToaster, smsggdj or risa), for test/source-literals/cart-tests.test.ts.
+// BlipToaster's tests left the shell in 6b-1 for packages/bliptoaster/test/cli, so no list names it any more; the scan
+// still knows its names, so a shell test that starts riding the cart fails as unlisted.
 // A file RIDES a cart when, with its comments stripped, it
 //   - imports a specifier beginning `@retroplug/bliptoaster`, `@retroplug/smsggdj` or `@retroplug/risa`;
 //   - imports a cart helper: a relative import that resolves to a path in some `carts.<id>.helpers` of
@@ -10,10 +12,11 @@
 //   - holds a string literal equal to a cart's pack id, role kind or node type (`bliptoaster`, `bliptoaster-assets`,
 //     `smsggdj`, `sms-sync`, `risa`, `risa-assets`, `risa-sync`, `rp.risa.sync`, `rp.smsggdj.sync`).
 // It walks packages/retroplug/{test,test-native,test-ui} and tools/fixtures/ts-harness-*/tests for .ts and .tsx files
-// and prints one JSON line: { riding, data, missing }: `data` is cart-tests.json as read and `missing` the listed paths
-// that do not exist; `riding` is { "<repo-relative path>": ["<reason>", ...] }. A reason is `import:<specifier>`,
-// `helper:<path>`, `literal:<value>` or `name:<identifier>`, and the cart it names (when it names one) follows as
-// `cart:<id>` in the same list, so the caller reads which carts a file needs without parsing a reason.
+// and prints one JSON line: { riding, data, missing, orphans }: `data` is cart-tests.json as read, `missing` the listed
+// paths that do not exist and `orphans` the ids of `data.carts` with no packages/<id>/pack.json under the root;
+// `riding` is { "<repo-relative path>": ["<reason>", ...] }. A reason is `import:<specifier>`, `helper:<path>`,
+// `literal:<value>` or `name:<identifier>`, and the cart it names (when it names one) follows as `cart:<id>` in the
+// same list, so the caller reads which carts a file needs without parsing a reason.
 //
 // It is a scan and not a compiler pass because these trees are not judged by the boundary check (check-boundaries.mjs
 // holds the shell and the packages to their import rules, and leaves test trees to their own guards): a small state
@@ -262,4 +265,7 @@ const listed = [];
 for (const cart of Object.values(data.carts ?? {})) for (const list of Object.values(cart)) listed.push(...list);
 listed.push(...(data.mentions ?? []));
 const missing = [...new Set(listed)].filter((path) => !existsSync(join(root, path))).sort();
-console.log(JSON.stringify({ riding, data, missing }));
+const orphans = Object.keys(data.carts ?? {})
+  .filter((id) => !existsSync(join(root, "packages", id, "pack.json")))
+  .sort();
+console.log(JSON.stringify({ riding, data, missing, orphans }));

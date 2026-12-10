@@ -15,7 +15,6 @@
     "./bliptoasterIntegration": "./ts/bliptoasterIntegration.ts",
     "./bliptoasterRole": "./ts/bliptoasterRole.ts",
     "./parameters": "./ts/parameters.ts",
-    "./testFixtures": "./ts/fixtures.ts",
     "./rom": "./ts/rom/index.ts",
     "./rom/rom": "./ts/rom/rom.ts",
     "./rom/settings": "./ts/rom/settings.ts",
@@ -31,7 +30,6 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@retroplug/testing": "workspace:*",
     "typescript": "^7.0.2"
   },
   "retroplug": {

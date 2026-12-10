@@ -22,7 +22,6 @@ import { consoleDescriptors } from "../../src/consoles";
 import { PACKAGE_IDS } from "../../src/generated/packages";
 import { embedsRegistry, kitFormatsRegistry, trackerIntegrationsRegistry } from "../../src/contributions/app";
 import { declaredNodeTypes } from "../../src/graph/protocolNodes";
-import cartData from "../../scripts/cart-tests.json";
 import blipToasterPack from "../../../bliptoaster/pack.json";
 import smsggdjPack from "../../../smsggdj/pack.json";
 import risaPack from "../../../risa/pack.json";
@@ -30,8 +29,9 @@ import blipToasterApp from "../../../bliptoaster/ts/app";
 import smsggdjApp from "../../../smsggdj/ts/app";
 import risaApp from "../../../risa/ts/app";
 
-/** The carts cart-tests.json names, which no product links (they are packs, and the registries hold none of them), so
- *  the guard reads each one's own knowledge from its pack.json and its app half instead: its id, role kinds, node types
+/** The cart packages still in this tree, whatever cart-tests.json lists: a cart whose tests left keeps its ids guarded
+ *  until its package leaves. No product links them (they are packs, and the registries hold none of them), so the
+ *  guard reads each one's own knowledge from its pack.json and its app half instead: its id, role kinds, node types
  *  and prefix, tracker integration id and kit-format id. The shell stays held against spelling any of them. */
 const CART_PACKS: Record<string, { id: string; provides: { nodeTypes: string[]; roles: string[] } }> = {
   bliptoaster: blipToasterPack,
@@ -39,7 +39,7 @@ const CART_PACKS: Record<string, { id: string; provides: { nodeTypes: string[]; 
   risa: risaPack,
 };
 const CART_APPS = { bliptoaster: blipToasterApp, smsggdj: smsggdjApp, risa: risaApp } as const;
-const CART_LIST = Object.keys(cartData.carts).sort();
+const CART_LIST = Object.keys(CART_PACKS).sort();
 const cartApp = (id: string) => CART_APPS[id as keyof typeof CART_APPS];
 const CART_NODE_TYPES = CART_LIST.flatMap((id) => CART_PACKS[id].provides.nodeTypes);
 const CART_KNOWLEDGE = CART_LIST.flatMap((id) => [

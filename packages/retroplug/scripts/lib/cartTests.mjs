@@ -33,10 +33,15 @@ export function cartPacksFor(relPath, list) {
     .map(([id]) => id);
 }
 
-/** The folder a cart's pack is staged in: <buildRoot>/<id>/<version of packages/<id>/pack.json>. */
+/** The folder a cart's pack is staged in: <buildRoot>/<id>/<version of packages/<id>/pack.json>. It refuses, naming the
+ *  entry, a cart whose pack.json is gone: a cart that leaves the tree takes its cart-tests.json entry with it. */
 export function cartPackDir(id, buildRoot) {
-  const version = JSON.parse(readFileSync(join(REPO, "packages", id, "pack.json"), "utf8")).version;
-  return join(buildRoot, id, version);
+  const manifest = join(REPO, "packages", id, "pack.json");
+  if (!existsSync(manifest)) {
+    throw new Error(`cart-tests.json lists tests under carts.${id}, but packages/${id}/pack.json is gone: a cart ` +
+      "that leaves the tree takes its entry with it");
+  }
+  return join(buildRoot, id, JSON.parse(readFileSync(manifest, "utf8")).version);
 }
 
 /** The slug-to-ids map of a tier's files ("native" or "ui"), for the cart ids absent from `list`. A slug is the

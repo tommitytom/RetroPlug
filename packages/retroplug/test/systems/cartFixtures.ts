@@ -8,16 +8,6 @@ import { resolveSmsggdjLayout } from "@retroplug/smsggdj/runtime/layout";
 // kit bank and version marker), re-exported here so this tree's store, menu and registry tests keep one import.
 export { risaRom, risaRomFull, setRisaVersionMarker } from "@retroplug/risa/testFixtures";
 
-// The BlipToaster ROM fixtures are @retroplug/bliptoaster's (a synthetic BlipToaster image is that cart's own
-// knowledge: its SIG block, theme table stride and bank geometry), re-exported here so this tree's store, menu and
-// registry tests keep one import.
-export {
-  blipToasterRom,
-  blipToasterMultiKitRom,
-  blipToasterThemeTable,
-  blipToasterSettingsBlock,
-} from "@retroplug/bliptoaster/testFixtures";
-
 /** An smsggdj build's ROM as the providers and the version gate see it: a "TMR SEGA" header whose region
  *  nibble says SMS (4) or Game Gear (6), the SMSGGDJ marker at $3640 and a `V<version>` string at $367B -
  *  where the real v0.45 build puts them (the version is NOT adjacent to the marker; the UI string table sits

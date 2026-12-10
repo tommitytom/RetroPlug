@@ -1,8 +1,8 @@
 // The carts' half of a project that gains a role on load (systems/store-role-union.test.ts holds the shell's, on LSDj
 // and trackfix): smsggdj's sync role gained by a project saved before it existed, and a stored sms-sync config its
-// schema refuses outright falling back to what this ROM's provider suggests (the wire format of each machine); and
-// BlipToaster's chip, a fact about the ROM that a stored config must not outlive. Their subjects are the carts' own
-// roles, so they stay with the carts.
+// schema refuses outright falling back to what this ROM's provider suggests (the wire format of each machine). Their
+// subjects are the cart's own roles, so they stay with it. BlipToaster's chip cases are its pack's
+// (packages/bliptoaster/test/cli/roles.test.ts).
 import "../_cartPacks";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
@@ -13,9 +13,8 @@ import { registerCoreRoles } from "../_coreRoles";
 import { registerFeatureRoles } from "../_featureRoles";
 import { registerLsdjAssetsRole } from "@retroplug/lsdj/lsdjAssetsRole";
 import { registerRomProviders } from "../../src/romProviders";
-import { buildAppRegistry } from "../../src/appHost";
 import { warned } from "../_warnings";
-import { blipToasterRom, smsggdjRom } from "./cartFixtures";
+import { smsggdjRom } from "./cartFixtures";
 
 function newStore() {
   const be = new MockBackend("/cfg");
@@ -77,100 +76,4 @@ test("a refused config falls back to what this ROM's provider suggests, before t
   const sync = store.view().find((v) => v.id === id)!.roles.find((r) => r.kind === "sms-sync")!;
   expect(sync.config).toEqual({ machine: "gg" });
   expect(warnings.length).toBe(1);
-});
-
-
-// --- derived facts vs stored configuration -------------------------------------------------------
-//
-// The union rule above ("a stored role is never touched") protects CONFIGURATION. It must not protect
-// a field that is a fact about the ROM file, because then a project can outlive the truth. That is the
-// case for `bliptoaster.chip`, which says which expansion build the ROM is and decides the entire DAW
-// parameter map (src/parameterMap.ts): a project written before the field existed stores no chip, and
-// reading it as the 2A03 default silently hides every VRC7 / VRC6 / N163 / MMC5 lane.
-
-/** A BlipToaster ROM fixture with its iNES mapper rewritten (85 = VRC7, 24 = VRC6, 0 = base). */
-function blipToasterWithMapper(mapper: number): Uint8Array {
-  const rom = blipToasterRom();
-  rom[6] = (rom[6] & 0x0f) | ((mapper & 0x0f) << 4);
-  rom[7] = (rom[7] & 0x0f) | (mapper & 0xf0);
-  return rom;
-}
-
-function newAppStore() {
-  const be = new MockBackend("/cfg");
-  return { be, store: new SystemsStore(be, undefined, buildAppRegistry()) };
-}
-
-const chipOf = (store: SystemsStore, id: number): string | undefined =>
-  (store.view().find((v) => v.id === id)?.roles.find((r) => r.kind === "bliptoaster")?.config as
-    | { chip?: string }
-    | undefined)?.chip;
-
-test("a project saved before `chip` existed re-derives it from the ROM", () => {
-  const { be, store } = newAppStore();
-  be.seed("/roms/bt.nes", blipToasterWithMapper(85));
-  // Exactly what a pre-field project holds: the role, with an empty config.
-  const id = store.adopt({ romPath: "/roms/bt.nes", core: "mesen", roles: [
-    { kind: "mesen", config: {} },
-    { kind: "bliptoaster", config: {} },
-  ] });
-  expect(id != null).toBeTruthy();
-  expect(chipOf(store, id!)).toBe("vrc7");
-});
-
-test("a stale `chip` is corrected when the ROM at that path is a different build", () => {
-  const { be, store } = newAppStore();
-  be.seed("/roms/bt.nes", blipToasterWithMapper(24));
-  const id = store.adopt({ romPath: "/roms/bt.nes", core: "mesen", roles: [
-    { kind: "mesen", config: {} },
-    { kind: "bliptoaster", config: { chip: "vrc7" } }, // the ROM was swapped since this was written
-  ] });
-  expect(chipOf(store, id!)).toBe("vrc6");
-});
-
-// The two mapper-69 builds are the case the mapper alone cannot serve. Both routes to the answer have
-// to survive the store's tiered read: a current ROM declares its build in the SIG block (inside the
-// short prefix), an older one only in the on-screen label (which costs the deep read).
-test("both mapper-69 builds resolve through the store, tagged or not", () => {
-  const withSigChip = (mapper: number, tag: string): Uint8Array => {
-    const rom = blipToasterWithMapper(mapper);
-    for (let i = 0; i < 4; i++) rom[0x10 + 14 + i] = i < tag.length ? tag.charCodeAt(i) : 0;
-    return rom;
-  };
-  const withLabel = (mapper: number, label: string): Uint8Array => {
-    const rom = blipToasterWithMapper(mapper);
-    for (let i = 0; i < label.length; i++) rom[0x2f00 + i] = label.charCodeAt(i);
-    rom[0x2f00 + label.length] = 0;
-    return rom;
-  };
-  const adopt = (rom: Uint8Array): string | undefined => {
-    const { be, store } = newAppStore();
-    be.seed("/roms/bt.nes", rom);
-    const id = store.adopt({ romPath: "/roms/bt.nes", core: "mesen", roles: [
-      { kind: "mesen", config: {} },
-      { kind: "bliptoaster", config: {} },
-    ] });
-    return chipOf(store, id!);
-  };
-
-  expect(adopt(withSigChip(69, "S5B"))).toBe("s5b");
-  expect(adopt(withSigChip(69, "2A03"))).toBe("2a03");
-  expect(adopt(withLabel(69, "S5B"))).toBe("s5b"); // pre-tag ROM, found by the deep read
-  expect(adopt(withLabel(69, "2A03"))).toBe("2a03");
-  expect(adopt(blipToasterWithMapper(69))).toBe("2a03"); // neither: the subset that can't be wrong
-});
-
-test("re-deriving the chip leaves the rest of that role's config alone", () => {
-  const { be, store } = newAppStore();
-  be.seed("/roms/bt.nes", blipToasterWithMapper(85));
-  const id = store.adopt({ romPath: "/roms/bt.nes", core: "mesen", roles: [
-    { kind: "mesen", config: {} },
-    { kind: "bliptoaster", config: { chip: "2a03", keepMe: 7 } },
-    { kind: "bliptoaster-assets", config: { overrides: [{ type: "kit", slot: 3 }] } },
-  ] });
-  const roles = store.view().find((v) => v.id === id)!.roles;
-  expect((roles.find((r) => r.kind === "bliptoaster")!.config as { keepMe?: number }).keepMe).toBe(7);
-  // ...and a sibling role's stored config is untouched: this is not a general re-derive
-  const assets = roles.find((r) => r.kind === "bliptoaster-assets")!.config as { overrides: unknown[] };
-  expect(assets.overrides.length).toBe(1);
 });

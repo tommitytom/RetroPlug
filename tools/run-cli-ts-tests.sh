@@ -921,7 +921,7 @@ absent "packs: ...and its folder was found" "$TMP/packs-help.err" "tsfix-kind/1.
 RETROPLUG_PACK_PATH="$(packpath "$PACKPATH")" "$CLI" tsfix-hello >"$TMP/packs-run.out" 2>/dev/null
 check "packs: a pack's tool runs" 0 $?
 # A pack's tool is the pack's: with no pack installed or on the path, --help lists none of it (the pack mode's binary
-# links no cart, so its carts' tools are absent the same way: section 9).
+# links no cart (_rp_cart_packages in CMakeLists.txt), so its carts' tools are absent the same way).
 RETROPLUG_PACKS_DIR="$TMP/no-packs-8" RETROPLUG_PACK_PATH="" "$CLI" --help >"$TMP/nopack-tsfix-help.out" 2>&1
 check "packs: --help with no pack exits 0" 0 $?
 absent "packs: ...and lists no pack's tool" "$TMP/nopack-tsfix-help.out" "tsfix-hello"
@@ -1035,11 +1035,10 @@ if [ -f "$TF_ROM" ] && command -v node >/dev/null 2>&1; then
 fi
 
 # 9. The consoles and carts a product links or loads as packs (docs/downloadable-packs-cli-plan.md): a session file
-#    builds NES and SMS systems, and BlipToaster's cli half is a command. Run in both modes: both CLIs link no cart,
-#    the default gets Mesen from the pack beside it and the pack mode's from its install, and BlipToaster's pack
-#    comes from the path alone in both. The Mesen half
-#    boots two images this leg writes (a loadable iNES ROM, a Sega ROM with its header), so it needs no cart; the
-#    cart half boots the carts' own ROMs.
+#    builds NES and SMS systems, and smsggdj's roles reach the SMS one. Run in both modes: both CLIs link no cart, the
+#    default gets Mesen from the pack beside it and the pack mode's from its install, and smsggdj's pack comes from the
+#    path alone in both. The Mesen half boots two images this leg writes (a loadable iNES ROM, a Sega ROM with its
+#    header), so it needs no cart; the cart half boots smsggdj's own ROM. BlipToaster's own tests are 9d's.
 CS="$TMP/console-session"
 mkdir -p "$CS/tests"
 cp "$FIX/ts-harness-console/tests/console.test.ts" "$CS/tests/"
@@ -1066,27 +1065,13 @@ fi
 CR="$TMP/cart-roles-session"
 mkdir -p "$CR/tests"
 cp "$FIX/ts-harness-console/tests/cart-roles.test.ts" "$CR/tests/"
-CARTS_PATH="$(cart_path bliptoaster smsggdj)"
-RETROPLUG_PACK_PATH="$(packpath "$CARTS_PATH")" \
-	RP_NES_ROM="$REPO/resources/roms/bliptoaster.nes" RP_SMS_ROM="$REPO/resources/roms/smsggdj_v0_45.sms" \
+CARTS_PATH="$(cart_path smsggdj)"
+RETROPLUG_PACK_PATH="$(packpath "$CARTS_PATH")" RP_SMS_ROM="$REPO/resources/roms/smsggdj_v0_45.sms" \
 	"$CLI" test "$CR/tests" >"$TMP/cart-roles.out" 2>&1
-check "consoles: a session boots the BlipToaster cart and smsggdj" 0 $?
-contains "consoles: ...both cases passed" "$TMP/cart-roles.out" "# 2 passed, 0 skipped, 0 failed"
-RETROPLUG_PACK_PATH="$(packpath "$CARTS_PATH")" \
-	"$CLI" bliptoaster-rom info "$REPO/resources/roms/bliptoaster.nes" >"$TMP/blip-info.out" 2>"$TMP/blip-info.err"
-check "consoles: bliptoaster-rom info exits 0" 0 $?
-contains "consoles: ...it reads the ROM's themes" "$TMP/blip-info.out" "themes: 16"
-contains "consoles: ...and its kit banks" "$TMP/blip-info.out" "kits: 16 populated / 16 banks"
-if [ "$PACKS_MODE" = 1 ]; then
-	# The tool above is the pack's: with no pack installed or on the path the binary has no BlipToaster command at all.
-	RETROPLUG_PACKS_DIR="$TMP/no-packs" RETROPLUG_PACK_PATH="" "$CLI" --help >"$TMP/nopack-help.out" 2>&1
-	check "pack mode: --help with no pack exits 0" 0 $?
-	absent "pack mode: the binary links no bliptoaster-rom" "$TMP/nopack-help.out" "bliptoaster-rom"
-	# ...and the cart's own folder on the path brings it back (it is not installed, so no other case sees it).
-	RETROPLUG_PACK_PATH="$(packpath "$(cart_path bliptoaster)")" "$CLI" --help >"$TMP/cart-help.out" 2>&1
-	contains "pack mode: ...and lists it with the cart's folder on the path" "$TMP/cart-help.out" "bliptoaster-rom"
-fi
-# The same rule with no cart named is held by tsfix-hello (section 8), in both modes.
+check "consoles: a session boots smsggdj" 0 $?
+contains "consoles: ...its case passed" "$TMP/cart-roles.out" "# 1 passed, 0 skipped, 0 failed"
+# A pack's tool is the pack's, present only with its pack: held by tsfix-hello (section 8) in both modes, and for
+# BlipToaster's own tool by its pack's tests (9d).
 
 # 9b. The fixture console, RetroPlug's own: a session boots its ROM on a CLI that links no console, from the pack on the
 #     pack path (the default mode) or installed from its archive (the pack mode). Nothing outside RetroPlug is needed.

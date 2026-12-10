@@ -1,7 +1,7 @@
 // The DAW slot projection reaches a cart's parameter lanes through the registry (docs/modular-graph-phase-f4a-design.md
 // section 4.5): the tables themselves are their packages' (mgb/ts/test/parameters.test.ts and
-// bliptoaster/ts/test/parameters.test.ts hold them to the pre-move expansion), and what stays here is the shell's half -
-// a system's roles in, the claimed pool slots out.
+// bliptoaster/test/cli/parameters.test.ts hold them to the pre-move expansion), and what stays here is the shell's
+// half - a system's roles in, the claimed pool slots out.
 import { test, expect } from "@retroplug/testing";
 import { buildAppRegistry } from "../../src/appHost";
 import { projectParameterMap } from "../../src/parameterMap";
