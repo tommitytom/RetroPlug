@@ -18,8 +18,7 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) PSEP=";" ;; *) PSEP=":" ;; esac
 # --packs: the pack mode (docs/downloadable-packs-cli-plan.md). The CLI is retroplug-cli-packs, built for the desktop list
 # (which links no cart, as the default CLI), and the packs are installed from their archives into the
 # scratch data root, which every command reads; a case that sets a pack path of its own adds to the installed packs
-# (packpath). A cart's leg is not installed: it puts its cart's pack on its own path (risa's runs on its in-tree pack
-# until 6d). RETROPLUG_CLI names another binary in either mode, which is how section
+# (packpath). RETROPLUG_CLI names another binary in either mode, which is how section
 # 6h's exit cases are also run against an assertions build (build-dbg): a JS reference the exit paths leak aborts
 # JS_FreeRuntime's gc_obj_list check there, at exit, where the release build cannot see it.
 # A cart's own tests (packages/mesen/test/cli) run from its folder, as its repo does; smsggdj's tests run in its own
