@@ -15,7 +15,8 @@ is unimportant.
 
 ### `@retroplug/tracker` - the common tracker interface
 
-The four music carts RetroPlug knows (LSDj, risa, smsggdj, BlipToaster) each have songs in a
+The four music carts RetroPlug knows (LSDj, risa, smsggdj and, as a separate private pack from its own repo,
+BlipToaster) each have songs in a
 battery and swappable ROM assets. `packages/tracker/ts/` is the shape they share, so the menus and the
 import/export paths are written once:
 

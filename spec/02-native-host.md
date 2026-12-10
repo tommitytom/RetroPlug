@@ -1669,8 +1669,8 @@ back to a placeholder instead, and on a system that was live before the re-resol
 refusal of its own node keeps it with a warning. A refusal naming no node discards nothing: it is logged, and the store
 keeps listing systems the engine does not run.
 
-**A pack's script half** is a device script pack (MicroQuickJS nodes, as BlipToaster's is), shipped as the ES5 source the
-device-pack toolchain writes ([06](06-build-test.md#the-ts-loader-and-its-fixture-packs)). The manifest's `halves.script`
+**A pack's script half** is a device script pack (MicroQuickJS nodes, as n8's is: `rp.n8.midi-policy`),
+shipped as the ES5 source the device-pack toolchain writes ([06](06-build-test.md#the-ts-loader-and-its-fixture-packs)). The manifest's `halves.script`
 is the whole pack's file (the one the desktop's control context runs) and its `script` member is
 `{ runtime, heapBytes, nodeTypes }`: the runtime's file (what every node runs), the package manifest's `heapBytes`, and the
 ids the definitions register, in their order; each id is in `provides.nodeTypes`, and either member without the other is
@@ -1828,14 +1828,15 @@ desktop-product case holds every cart there active, a typo guard). zod is a shar
 schemas with one instance and a pack's app half carries no copy (Mesen's went from about 550 KB to about 6 KB);
 `RP_API_LEVEL` is 3 for it. A pack folder has one `pack.json` writer: `retroplug_pack(<id> TS_HALVES)` builds the native
 module and runs `tools/build-pack-halves.mjs` on the manifest template the configure stamps, so
-`build/packs/mesen/<version>` names the native, app, consoles and ui halves (and `build/packs/bliptoaster/0.1.0`, `smsggdj/0.1.0` and
+`build/packs/mesen/<version>` names the native, app, consoles and ui halves (and `build/packs/smsggdj/0.1.0` and
 `risa/0.1.0`, the cart packs), and a depfile re-runs the halves when a source they bundle changes. A script pack the
 package declares (`retroplug.script`) is the pack's script half, copied from the package's own toolchain output
 (`build/packages/<package>/script`, through `--script-from`) rather than rebuilt, so the pack's bundles are the static
 build's bytes; the pack's id must be the package's name, which the toolchain names its files after. A pack with no
 native half is `retroplug_pack(<package> TS_HALVES)`, called from the root for a package with no `native/` folder
-(BlipToaster's: app, ui and cli halves, `requires.platforms: ["nes"]`; smsggdj's and risa's are built the same way, with a
-protocol half each, in no product and loaded for their cart tests alone); its folder is the halves build's alone. A
+(smsggdj's and risa's are built this way, with a protocol half each, in no product and loaded for their cart tests
+alone; BlipToaster's, app, ui and cli halves with `requires.platforms: ["nes"]`, is built the same way out of tree, in
+its own repo); its folder is the halves build's alone. A
 pack's work files (its stamped template, depfile, entry and export list) live in `pack-work/` under the
 declaring directory's binary dir, never in the packs' folder.
 

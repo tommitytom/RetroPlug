@@ -20,12 +20,15 @@ consumer's CLI from its synced `bin/packs/`. `RETROPLUG_PACKS_VERBOSE=1` prints 
 where ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)).
 
 **The cart legs name their cart pack.** No product links BlipToaster, smsggdj or risa, so a leg that rides one puts
-its in-tree pack (`build/packs/<id>/<pack.json version>`) on `RETROPLUG_PACK_PATH`: `reaper:sms-sync` and
-`reaper:gg-sync` (smsggdj), `reaper:risa-sync` (risa) and `reaper:params-vrc7` / `reaper:win-params` (BlipToaster),
-each with its `-author` twin, and the same scenarios of `reaper:all`. The wrappers (`run-reaper-render.sh`,
+its pack folder on `RETROPLUG_PACK_PATH`: the in-tree pack (`build/packs/<id>/<pack.json version>`) for
+`reaper:sms-sync` and `reaper:gg-sync` (smsggdj) and `reaper:risa-sync` (risa), each with its `-author` twin, and the
+same scenarios of `reaper:all`; for `reaper:params-vrc7` / `reaper:win-params` (BlipToaster) the pack is built by
+[tools/bliptoaster-pack.sh](../tools/bliptoaster-pack.sh) from a BlipToaster checkout (`BLIPTOASTER_REPO`, else
+`../bliptoaster`) and RetroPlug's `resources/roms`, and without one `params-vrc7` fails alone while the suite's other
+legs run. The wrappers (`run-reaper-render.sh`,
 `run-reaper-author.sh`, `run-reaper-params.sh` / `.ps1`) take the folders as `RP_CART_PACKS` and export it as
-`RETROPLUG_PACK_PATH` after `reaper_env_up` has cleared it; each npm entry builds `retroplug-<cart>-pack` and
-`retroplug-dev-packs` first. The authors (`tools/author-sms-rplg.js`, `tools/author-risa-rplg.js`) bundle through
+`RETROPLUG_PACK_PATH` after `reaper_env_up` has cleared it; each in-tree cart's npm entry builds
+`retroplug-<cart>-pack` and `retroplug-dev-packs` first. The authors (`tools/author-sms-rplg.js`, `tools/author-risa-rplg.js`) bundle through
 `packages/retroplug/scripts/lib/nativeBundle.mjs`, the native runner's own step, with `__MODE_PACKS__` `["mesen",
 "<cart>"]`, and run the host with the cart's folder on the path. A cart's legs leave with the cart, when its pack moves
 to its own repo (6b to 6d). The Windows suite (`run-reaper-suite.ps1` through its render and author wrappers) does not
@@ -218,8 +221,10 @@ file, so a consumer repo (BlipToaster) needs no Node, npm, esbuild or node_modul
 and nothing else. [tools/sync-cli-to-bliptoaster.sh](../tools/sync-cli-to-bliptoaster.sh) is the sync step, a
 copy of two binaries, `retroplug-cli` and `retroplug-n8-hwtest` (the bare N8 device access the
 nes-hardware-lab skill uses), into the consumer's `retroplug-cli/bin/`, and of the packs the dev build stages
-(`build/bin/packs/`: Mesen, which the CLI loads from beside itself) into `bin/packs/`, replaced whole, with the pack
-modules' runtime dependencies listed at the end; no SDK file goes over. The harness's own check is `pnpm test:cli-ts`,
+(`build/bin/packs/`: Mesen, which the CLI loads from beside itself) into `bin/packs/`, replaced whole, and builds the
+consumer's ROMs and its own pack (`tools/bliptoaster-pack.sh`, from the consumer's `retroplug/` folder) into
+`bin/packs/bliptoaster/`, with the pack modules' runtime dependencies listed at the end; no SDK file goes over.
+The harness's own check is `pnpm test:cli-ts`,
 which CI runs on the linux job, and `pnpm test:cli-ts:packs`, its pack mode: the suite on `retroplug-cli-packs` (the
 `desktop` CLI again, linking no cart code and no Mesen) with three packs (Mesen, the fixture
 console and its tracker cart `trackfix`) installed from their archives, the beside-the-binary lookup off, and a cart
@@ -227,10 +232,8 @@ test's cart (smsggdj) on the path from its in-tree folder. Its console
 section (9) has two halves: a Mesen half that boots two images the leg writes (a loadable iNES ROM, which gets the
 `nes-n8-midi` role, and a Sega ROM with its header) and a cart half (`cart-roles.test.ts`: smsggdj on SMS). Section 9c
 is the SDK's menu model on trackfix (`menu-model.test.ts`: `menuModel(session)` composes trackfix's instance menu from
-its pack's ui half and runs its rows, and a copy whose ui half throws is named in the refusal), and section 9d is
-BlipToaster's own tests (`packages/bliptoaster/test/cli`, 11 files): SDK-only, run in both modes from the pack's folder
-with `-- --roms <repo>/resources/roms`, its pack on the path and Mesen beside the CLI or installed; its tool's cases
-spawn the CLI, which inherits the path.
+its pack's ui half and runs its rows, and a copy whose ui half throws is named in the refusal), (BlipToaster's own
+tests are its repo's, run by its CI against the SDK).
 The section 8 pack-render legs (a render beside the render fixture pack, one beside a pack
 whose half throws, and the protocol fixture's `proto_render_leg`) render `trackfix`'s song, a battery
 `make-sav.mjs` writes beside a copy of its ROM and `--song-index 0` (a blank one renders silence), with the console

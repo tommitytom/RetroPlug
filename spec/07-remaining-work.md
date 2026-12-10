@@ -20,6 +20,8 @@ than work.
 - [ ] [Gamepad axis tokens as action bindings](#gamepad-axis-tokens-as-action-bindings)
 - [ ] [Downloadable packs](#downloadable-packs)
 - [ ] [Part 6: cart code moves out](#part-6-cart-code-moves-out)
+- [ ] [BlipToaster's README says its RetroPlug features are unreleased](#bliptoasters-readme-says-its-retroplug-features-are-unreleased)
+- [ ] [BlipToaster's harness on the SDK](#bliptoasters-harness-on-the-sdk)
 - [ ] [The cart side of the N8 path outside RetroPlug](#the-cart-side-of-the-n8-path-outside-retroplug)
 - [ ] [No test plans every golden NES document on Mesen](#no-test-plans-every-golden-nes-document-on-mesen)
 - [ ] [The Windows Reaper wrappers and the cart packs](#the-windows-reaper-wrappers-and-the-cart-packs)
@@ -205,11 +207,24 @@ plan; the accepted limits are in the owning spec docs
 Cart code moves to repos of its own, BlipToaster first, then risa and smsggdj, as Mesen did in part 2
 ([the road](../docs/downloadable-packs-loading-design.md#the-road-and-where-this-part-sits)). The Mesen goldens leave
 with their roles. 6a is built (the fixture tracker cart `trackfix`, no shell test on a cart, the carts out of every
-product as in-tree packs, Mesen 0.2.0 at API level 5); 6b-1 is built (the SDK's `menuModel(session)`, the NES DMC kit
-format in tracker, BlipToaster's tests SDK-only in `packages/bliptoaster/test/cli`, its pack's cart rule); 6b-2 (the
-move, its CI and release, the public steps) is next, then risa and smsggdj, and a dev standalone has no cart until 6d.
-BlipToaster's `test/cli` files get no typecheck yet, only the leg run: 6b-2's `tools/ci.sh` adds it.
+product as in-tree packs, Mesen 0.2.0 at API level 5); 6b is built (the SDK's `menuModel(session)`, the NES DMC kit
+format in tracker; BlipToaster's pack is a private dev pack in its own ROM repo, released privately as 0.1.0 with its
+six ROMs, with no index entry and no downstream job). The live workflow's first cart-rule and set-install check moves
+to 6c (smsggdj). Smsggdj and risa are next, and a dev standalone has no cart until 6d.
 ([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
+
+### BlipToaster's README says its RetroPlug features are unreleased
+
+The BlipToaster repo's README (and its release notes) say the NES through the Mesen pack, the N8 bridge and the
+BlipToaster pack with `bliptoaster-rom` are in RetroPlug's development branch and not in a release. The first RetroPlug
+release that carries them is followed by a commit there that removes the note. ([The part 6
+design](../docs/downloadable-packs-part6-design.md) section 6.)
+
+### BlipToaster's harness on the SDK
+
+Its `retroplug-cli/` harness runs on a CLI and packs `tools/sync-cli-to-bliptoaster.sh` copies from a RetroPlug
+checkout, so its ROM tests cannot run in its CI. On the SDK its `retroplug/sdk.json` pins (as the pack's tests run) they
+could, and the sync would retire. ([The part 6 design](../docs/downloadable-packs-part6-design.md) section 6.)
 
 ### The cart side of the N8 path outside RetroPlug
 
@@ -452,7 +467,8 @@ The Node addon (`packages/native/node`) and the Node SDK (`build/cli-sdk`) load 
 none. A native load is the launch's (`ensureLaunchPacks` on the addon's own process, before its first Engine); the TS
 halves need a `module.register` hook that resolves a pack's halves, whose `pack:<id>/<half>` imports and shared
 modules (`react`, `zod`, the contract modules) it points at the shell's own copies, as the txiki hosts' loader does; and
-the proof is a PCM parity case: the addon with Mesen and BlipToaster as packs renders what QuickJS renders with them,
+the proof is a PCM parity case: the addon with Mesen and a cart pack it can reach (the in-tree smsggdj pack, or a local
+BlipToaster build, since BlipToaster's pack is no longer built here) renders what QuickJS renders with them,
 bit for bit, as it does built in (the parity case runs two mGBs today, its NES leg having gone with the NES in the
 packs). `feature/web` calls `ensureAppLaunchPacks` where it calls the launch load at its merge, which stays where it is.
 ([The loading design](../docs/downloadable-packs-loading-design.md) section 5's "Each host", [M5d's

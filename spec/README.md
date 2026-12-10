@@ -6,8 +6,9 @@ This directory is the single source of truth for the RetroPlug architecture - th
 [`dsp`](../packages/dsp), the consoles' contract and halves in [`system`](../packages/system),
 [`sameboy`](../packages/sameboy) and [`mesen`](../packages/mesen) with the host MIDI nodes in
 [`host-io`](../packages/host-io), the box's device nodes [`device-io`](../packages/device-io), the test nodes
-[`devtest`](../packages/devtest), the BlipToaster pack `bliptoaster` and the Everdrive N8
-pack [`n8`](../packages/n8), and [`packages/retroplug/`](../packages/retroplug) (TypeScript + React/LVGL UI).
+[`devtest`](../packages/devtest) and the Everdrive N8 pack [`n8`](../packages/n8) (BlipToaster's pack is a separate
+private dev pack in its own ROM repo, not in this tree), and [`packages/retroplug/`](../packages/retroplug) (TypeScript
++ React/LVGL UI).
 
 The guiding principle is one sentence:
 

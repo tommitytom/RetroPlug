@@ -144,6 +144,9 @@ submenu named after it. What that submenu holds depends on the cart:
 | smsggdj | Master System / Game Gear | follows the DAW transport | yes | not yet |
 | BlipToaster | NES | MIDI synth (no sequencer) | - | Kits, Themes, Fonts |
 
+BlipToaster's support is a separate private pack (`bliptoaster`), built in BlipToaster's own repo and installed from its
+file (Settings > Packs > Install from File); it is not in the pack index.
+
 Unlike LSDj, risa and smsggdj need no sync mode picked: they follow the host transport
 directly, so pressing play in your DAW plays the cart in time.
 
@@ -279,7 +282,7 @@ build/bin/retroplug-cli render song.gbc        # LSDj: auto-length stereo mix ->
 | `n8-load` / `n8-bridge` / `n8-play` | Drive a physical Everdrive N8 Pro over USB |
 | `risa-rom` | Inspect, extract and patch a risa cart's kits, themes and fonts |
 | `n8-sync` | Drive risa host-sync on a physical Everdrive N8 Pro from a MIDI clock |
-| `bliptoaster-rom` | Inspect, extract and edit a BlipToaster ROM's kits, theme and font |
+| `bliptoaster-rom` | Inspect, extract and edit a BlipToaster ROM's kits, theme and font (the BlipToaster pack's) |
 
 ### Rendering from the command line
 The `render` command boots a Game Boy (`.gb` / `.gbc`), NES (`.nes`), GBA (`.gba`),

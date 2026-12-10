@@ -295,8 +295,8 @@ staging, the SysEx `7D 50` pick). Notes for running it:
   bare flash with no `--rom` boots that file if it is on the card.
 - **The boot line to match.** The console prints `[n8-host] USB host up (PIO-USB D+=GP2, D-=GP3)
   ...`, then `[host] plan loaded: 3 nodes, <N> of 65536 arena bytes, 48000 Hz, 256 frames a block` (N near 57,150), a
-  `[host] node ...` line per node (three spaces after `[host]`), `[host]   pack bliptoaster, 32016 bytes` and, after
-  the first block, `[host]   pack bliptoaster: heap <X> of 24576 bytes in use after the first block; the load took <us>
+  `[host] node ...` line per node (three spaces after `[host]`), `[host]   pack n8, 32016 bytes` and, after
+  the first block, `[host]   pack n8: heap <X> of 24576 bytes in use after the first block; the load took <us>
   us and the first block <us> us` (X near 11,600, about 10.7 ms and 1.0 ms): the box runs its bridge as a built-in plan,
   and its MIDI policy is a TypeScript node on MicroQuickJS, so a node that faults prints `[host] node ... faulted` and
   its words on the next `[host]` line (a refused plan prints `the built-in plan was
