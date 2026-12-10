@@ -139,18 +139,19 @@ jobs:
         run: pnpm sdl:smoke
 
       - name: CLI TypeScript harness
-        # The render leg compares the CLI's WAV hash to the golden's only on the golden's build target; this job is
-        # that target, so a foreign build fails here instead of skipping.
+        # The render legs and smsggdj's pack tests compare WAV hashes and parity digests to their goldens only on the
+        # goldens' build target; this job is that target, so a foreign build fails here instead of skipping.
         env:
           RP_RENDER_GOLDEN_REQUIRE_TARGET: "1"
+          RP_PARITY_REQUIRE_TARGET: "1"
         run: pnpm test:cli-ts
 
       - name: CLI TypeScript harness with Mesen and the carts loaded as packs
         # The same suite on retroplug-cli-packs, which links no cart, with Mesen installed and a cart's pack on the
-        # path of the cases that boot it; its
-        # smsggdj render runs on the Mesen pack and is held to the same golden (docs/downloadable-packs-cli-plan.md).
+        # path of the cases that boot it; smsggdj's goldens hold on the installed Mesen pack too.
         env:
           RP_RENDER_GOLDEN_REQUIRE_TARGET: "1"
+          RP_PARITY_REQUIRE_TARGET: "1"
         run: pnpm test:cli-ts:packs
 
       # retroplug-sdl is in the default `all` target, so the Build step compiles and links it on

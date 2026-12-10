@@ -1118,6 +1118,15 @@ check "smsggdj: the pack's own tests pass" 0 $?
 contains "smsggdj: ...every file ran" "$TMP/smsggdj.out" "PASS: 21/21 test file(s) ok"
 absent "smsggdj: ...and none was skipped" "$TMP/smsggdj.out" "SKIP"
 
+# ...and its exact goldens (test/parity: the sync-sms parity group and the render baseline), whose cores power on in a
+# fixed state; CI's linux x64 job is their target and sets the REQUIRE_TARGET variables.
+(cd "$SMD" && RETROPLUG_DETERMINISTIC=1 RETROPLUG_PACK_PATH="$SMP" \
+	"$CLI" test test/parity --out "$TMP/build-smsggdj-parity" --fail-on-skip -- --roms "$REPO/resources/roms") \
+	>"$TMP/smsggdj-parity.out" 2>&1
+check "smsggdj: the pack's exact goldens hold" 0 $?
+contains "smsggdj: ...both files ran" "$TMP/smsggdj-parity.out" "PASS: 2/2 test file(s) ok"
+absent "smsggdj: ...and none was skipped" "$TMP/smsggdj-parity.out" "SKIP"
+
 # 9e. The SDK's node rig (NodeRig) on a pack's protocol half, imported as a module (pack:<id>/protocol): trackfix's
 #     sync node, on the path in the default mode and installed in the pack mode.
 NR="$TMP/node-rig"

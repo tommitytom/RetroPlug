@@ -1,0 +1,253 @@
+{
+ "cases": {
+  "gg-transport": {
+   "midiOut": {
+    "count": 0,
+    "fnv": "811c9dc5"
+   },
+   "ram": {
+    "0": {
+     "fnv": "2dd421a4",
+     "length": 8192
+    }
+   },
+   "segments": [
+    {
+     "frames": 144000,
+     "lanes": [
+      "9ae7a5c5 0",
+      "9ae7a5c5 0"
+     ]
+    },
+    {
+     "frames": 4800,
+     "lanes": [
+      "b952d9c5 0",
+      "b952d9c5 0"
+     ]
+    },
+    {
+     "frames": 4800,
+     "lanes": [
+      "b952d9c5 0",
+      "b952d9c5 0"
+     ]
+    },
+    {
+     "frames": 72000,
+     "lanes": [
+      "8cd57c5f 0.06515",
+      "8cd57c5f 0.06515"
+     ]
+    },
+    {
+     "frames": 24000,
+     "lanes": [
+      "62e3a04e 0.05201",
+      "62e3a04e 0.05201"
+     ]
+    },
+    {
+     "frames": 72300,
+     "lanes": [
+      "3ba8b795 0.05567",
+      "3ba8b795 0.05567"
+     ]
+    }
+   ],
+   "sram": {
+    "0": {
+     "fnv": "1aaf53d6",
+     "length": 32768
+    }
+   }
+  },
+  "gg-transport-44100-8192": {
+   "midiOut": {
+    "count": 0,
+    "fnv": "811c9dc5"
+   },
+   "ram": {
+    "0": {
+     "fnv": "5f59c547",
+     "length": 8192
+    }
+   },
+   "segments": [
+    {
+     "frames": 132300,
+     "lanes": [
+      "03d5db85 0",
+      "03d5db85 0"
+     ]
+    },
+    {
+     "frames": 4410,
+     "lanes": [
+      "cc1f9ee5 0",
+      "cc1f9ee5 0"
+     ]
+    },
+    {
+     "frames": 4410,
+     "lanes": [
+      "cc1f9ee5 0",
+      "cc1f9ee5 0"
+     ]
+    },
+    {
+     "frames": 66150,
+     "lanes": [
+      "694964fc 0.06618",
+      "694964fc 0.06618"
+     ]
+    },
+    {
+     "frames": 22050,
+     "lanes": [
+      "c96ccab4 0.01087",
+      "c96ccab4 0.01087"
+     ]
+    },
+    {
+     "frames": 66450,
+     "lanes": [
+      "c65e36c1 0.05548",
+      "c65e36c1 0.05548"
+     ]
+    }
+   ],
+   "sram": {
+    "0": {
+     "fnv": "1aaf53d6",
+     "length": 32768
+    }
+   }
+  },
+  "sms-transport": {
+   "midiOut": {
+    "count": 0,
+    "fnv": "811c9dc5"
+   },
+   "ram": {
+    "0": {
+     "fnv": "c00e2b04",
+     "length": 8192
+    }
+   },
+   "segments": [
+    {
+     "frames": 144000,
+     "lanes": [
+      "9ae7a5c5 0",
+      "9ae7a5c5 0"
+     ]
+    },
+    {
+     "frames": 4800,
+     "lanes": [
+      "b952d9c5 0",
+      "b952d9c5 0"
+     ]
+    },
+    {
+     "frames": 4800,
+     "lanes": [
+      "b952d9c5 0",
+      "b952d9c5 0"
+     ]
+    },
+    {
+     "frames": 72000,
+     "lanes": [
+      "80469246 0.06528",
+      "80469246 0.06528"
+     ]
+    },
+    {
+     "frames": 24000,
+     "lanes": [
+      "9d3341f0 0.05197",
+      "9d3341f0 0.05197"
+     ]
+    },
+    {
+     "frames": 72300,
+     "lanes": [
+      "43d32f75 0.05576",
+      "43d32f75 0.05576"
+     ]
+    }
+   ],
+   "sram": {
+    "0": {
+     "fnv": "1aaf53d6",
+     "length": 32768
+    }
+   }
+  },
+  "sms-transport-44100-8192": {
+   "midiOut": {
+    "count": 0,
+    "fnv": "811c9dc5"
+   },
+   "ram": {
+    "0": {
+     "fnv": "41da3fef",
+     "length": 8192
+    }
+   },
+   "segments": [
+    {
+     "frames": 132300,
+     "lanes": [
+      "03d5db85 0",
+      "03d5db85 0"
+     ]
+    },
+    {
+     "frames": 4410,
+     "lanes": [
+      "cc1f9ee5 0",
+      "cc1f9ee5 0"
+     ]
+    },
+    {
+     "frames": 4410,
+     "lanes": [
+      "cc1f9ee5 0",
+      "cc1f9ee5 0"
+     ]
+    },
+    {
+     "frames": 66150,
+     "lanes": [
+      "efc63382 0.06635",
+      "efc63382 0.06635"
+     ]
+    },
+    {
+     "frames": 22050,
+     "lanes": [
+      "caa37e97 0.01217",
+      "caa37e97 0.01217"
+     ]
+    },
+    {
+     "frames": 66450,
+     "lanes": [
+      "371d5bf1 0.05579",
+      "371d5bf1 0.05579"
+     ]
+    }
+   ],
+   "sram": {
+    "0": {
+     "fnv": "1aaf53d6",
+     "length": 32768
+    }
+   }
+  }
+ },
+ "target": "linux-x64-gnu13"
+}
