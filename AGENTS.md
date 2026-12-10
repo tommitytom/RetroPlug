@@ -32,6 +32,10 @@ topic, and a line here links to it. Keep it under 200 lines; a new rule cuts or 
 - **Mesen is the `packages/mesen` submodule (RetroPlug-mesen)**: its rules (the `RetroPlug:` markers, the upstream
   merge and `build:mesen-all`'s two modes, LTO) are [its AGENTS.md](packages/mesen/AGENTS.md), and its pointer is bumped
   like any submodule's ([spec/06](spec/06-build-test.md#build-gotchas)).
+- **`.github/downstream/<cart>.json` pins the commit of a public cart's repo that `build.yml`'s `<cart>-downstream`
+  job builds** (smsggdj's today): bump it as a submodule pointer is, only to a commit whose own CI is green; a RetroPlug
+  change that moves a cart's goldens points it at a cart branch re-recorded against that change, which merges once
+  RetroPlug's run is green ([The pack SDK](spec/06-build-test.md#the-pack-sdk)).
 - **`deps/mquickjs` is upstream's, unpatched: a fix is a wrapper in `rp_mqjs_engine.c`**, and a pin bump that fails
   the configure's hash guard means regenerating the wrapper, not loosening the guard
   ([The device build](spec/06-build-test.md#the-device-build)).

@@ -637,6 +637,15 @@ jobs:
           packages/mesen/tools/fetch-sdk.sh "$RUNNER_TEMP/retroplug-sdk" linux-x64
           packages/mesen/tools/ci.sh "$RUNNER_TEMP/retroplug-sdk" "$RUNNER_TEMP/mesen-build"
 
+      # The Mesen pack this run's packages/mesen builds, for smsggdj-downstream: a cart's goldens ride the Mesen its
+      # RetroPlug commit points at, not the release its own repo pins.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mesen-downstream-pack
+          path: ${{ runner.temp }}/mesen-build/packs/mesen-*.rppack
+          if-no-files-found: error
+          retention-days: 1
+
       # The job also proves the pack template: the SDK's own CLI scaffolds it, the scaffold records this run's commit,
       # and its own tools/ci.sh builds and tests it against the same SDK (docs/downloadable-packs-part3c-plan.md).
       - name: The pack template, scaffolded from this run's SDK
@@ -656,3 +665,65 @@ jobs:
       # kit chain and N8 bridge, and the SDK's CLI loads it and runs its app half.
       - name: Approach C, a TS-only pack built against this run's SDK
         run: tools/fixtures/approach-c-pack/tools/ci.sh "$RUNNER_TEMP/retroplug-sdk" "$RUNNER_TEMP/approach-c-build"
+
+  # smsggdj's pack, from its own repo at the commit .github/downstream/smsggdj.json pins, built and tested by its own
+  # tools/ci.sh against this run's SDK and the Mesen pack mesen-downstream built, with its goldens exact: a RetroPlug
+  # change that breaks the cart, or moves its audio, fails here (AGENTS.md says how the pin moves). A failed
+  # mesen-downstream skips this job rather than failing it: the run is red either way, but its cart result is missing.
+  smsggdj-downstream:
+    needs: [linux, mesen-downstream]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: false
+
+      - name: Read the pin
+        id: pin
+        run: |
+          echo "repo=$(jq -r .repo .github/downstream/smsggdj.json)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(jq -r .commit .github/downstream/smsggdj.json)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ steps.pin.outputs.repo }}
+          ref: ${{ steps.pin.outputs.commit }}
+          path: smsggdj
+
+      - name: Install build tools (and the CLI's libasound, libffi)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -yqq --no-install-recommends cmake ninja-build libasound2t64 libffi8
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: retroplug-sdk-linux-x64
+          path: ${{ runner.temp }}/sdk-archive
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: mesen-downstream-pack
+          path: ${{ runner.temp }}/mesen-archive
+
+      - name: smsggdj, at its pin, against this run's SDK and Mesen
+        env:
+          RETROPLUG_SDK_ARCHIVE: ${{ runner.temp }}/sdk-archive/retroplug-sdk-linux-x64.tar.gz
+          RP_PARITY_REQUIRE_TARGET: "1"
+          RP_RENDER_GOLDEN_REQUIRE_TARGET: "1"
+        run: |
+          set -euo pipefail
+          # The archive unpacked as the version folder --pack takes: <tmp>/mesen/<version>.
+          archive="$(ls "$RUNNER_TEMP"/mesen-archive/mesen-*.rppack)"
+          unpacked="$RUNNER_TEMP/mesen-unpacked"
+          mkdir -p "$unpacked"
+          (cd "$unpacked" && cmake -E tar xf "$archive")
+          version="$(jq -r .version "$unpacked/pack.json")"
+          mkdir -p "$RUNNER_TEMP/mesen"
+          mv "$unpacked" "$RUNNER_TEMP/mesen/$version"
+          smsggdj/tools/fetch-sdk.sh "$RUNNER_TEMP/retroplug-sdk" linux-x64
+          RETROPLUG_MESEN_PACK="$RUNNER_TEMP/mesen/$version" \
+            smsggdj/tools/ci.sh "$RUNNER_TEMP/retroplug-sdk" "$RUNNER_TEMP/smsggdj-build"
