@@ -308,6 +308,19 @@ is published under its own licence and gets an index entry like smsggdj's. risa 
 its source snapshot, no ROM, no kit or other asset copied out of it goes into the cart repo, its releases or any test
 fixture; tests that need a risa ROM keep reading it from a local resources tree.
 
+**Decided after the 6d survey** (`.superpowers/part6/survey-6d.md`; the user, 2026-12-12):
+
+- **The risa save data RetroPlug already carries** (test fixtures holding saves from the source snapshot, two of them
+  byte copies, and the goldens quoting them) is removed from the tree in 6d and moves to the local resources tree;
+  the cases that read it read it from there, and the structural cases are rebuilt on synthetic saves. Git history keeps
+  it; the user checks with risa's author whether that is acceptable, and history is rewritten only if they ask.
+- **The Reaper `risa-sync` leg is deleted** with the package (spec/14's rule: a cart's legs leave with the cart); the
+  cart repo's sync and drift tests are its headless twins.
+- **The cart rule is the iNES header's exact bytes** risa's releases share (the survey's section 6), not
+  `find "RISA"`, which only 2.3.0 carries; its test holds it to `romDetect.ts` on synthetic headers.
+- **6d is two milestones**, as 6c was: 6d-1 readies the package in RetroPlug (the rule, the test data split, the shell
+  paths only risa held moved onto the fixtures, the SDK additions, the tests rewritten SDK-only), and 6d-2 moves it.
+
 ## 9. Gates
 
 Each milestone ends with a local gate script, `build.yml` green on every platform, and the live workflow green.
