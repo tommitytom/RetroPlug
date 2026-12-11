@@ -299,9 +299,14 @@ commit, and `resources/roms` gained `LICENSE-smsggdj`. `packages/smsggdj`, its g
 `tommitytom/RetroPlug-risa`, the same shape, on the contracts of section 2. Its rule: `.nes` with `find "RISA"` in the
 first 0x150 bytes (the grammar cannot express its header's bit masks; the test holds the rule to `romDetect.ts` on
 synthetic headers, since no risa ROM can be redistributed). Its emulator cases need a risa ROM, so they skip in its CI
-as they do in RetroPlug's today, and run where the user's resources tree is. **Its index entry waits on the risa
-licence question**, which the user answers; the repo, its CI and its release can be built first. RetroPlug deletes
-`packages/risa` and adds `risa-downstream`.
+as they do in RetroPlug's today, and run where the user's resources tree is. RetroPlug deletes `packages/risa` and
+adds `risa-downstream`.
+
+**Decided (the user, 2026-12-11): the licence.** The pack's code that was ported from risa's own source (the save
+codec from its ROM patcher, the generated RAM symbols, the ROM layout constants) is used with permission, so the pack
+is published under its own licence and gets an index entry like smsggdj's. risa itself is never published: no file of
+its source snapshot, no ROM, no kit or other asset copied out of it goes into the cart repo, its releases or any test
+fixture; tests that need a risa ROM keep reading it from a local resources tree.
 
 ## 9. Gates
 
@@ -315,12 +320,12 @@ Each milestone ends with a local gate script, `build.yml` green on every platfor
   and installed by the live workflow.
 - **6b**: the cart repo's CI green, its private release made, its scheduled check green once.
 - **6c, 6d**: the cart repo's CI green and its release published; its downstream job green; its index entry
-  merged (risa's when its licence allows); the live workflow's `pack for-rom` check of its rule green.
+  merged; the live workflow's `pack for-rom` check of its rule green.
 
 ## 10. Open items for the user
 
-- risa's licence, before its index entry.
-- Merging the index PRs: Mesen 0.2.0, smsggdj, risa.
+- Merging the index PRs: Mesen 0.2.0, smsggdj and risa (the agent merges each on a green check, the user's standing
+  approval).
 
 ## 11. Risks
 
