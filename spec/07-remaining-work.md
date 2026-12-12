@@ -218,7 +218,10 @@ six ROMs, with no index entry and no downstream job); 6c-1 is built (a test impo
 it with the SDK's `NodeRig`; trackfix holds the drift hold, the busy wait and an explicit Load onto a twin; smsggdj's
 tests are SDK-only in its package, its goldens moved unchanged; its cart rule); 6c-2 is built (smsggdj's pack is a
 public pack in its own repo, in the index at 0.1.0, `smsggdj-downstream` in `build.yml`, and the live workflow's first
-cart-rule and set-install check). Risa (6d) is next; a dev standalone has no cart until then.
+cart-rule and set-install check). Risa: 6d-1 is built (risa's tests are SDK-only in its package, its real save data
+left the tree for the local resources tree, the shell paths it held are trackfix's); 6d-2 (the repo, its CI and
+release, the downstream job, the live workflow's check, the index entry, the package and the Reaper leg leaving) is
+next; a dev standalone has no cart until then.
 ([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
 
 ### The cart repos say RetroPlug's pack support is unreleased
@@ -686,8 +689,9 @@ section 11.8.)
 - `packages/native/src/lsdj/OffsetLookup.hpp` is dead (nothing includes it); `src/lsdj/` is otherwise test-reference
   code.
 - The vendored `deps/enkiTS` is tracked but neither built nor linked; a cleanup decides whether it goes.
-- Some test-native case names still say "the kernel" (in `dsp-lsdj-midisync`, `dsp-risa-sync`, smsggdj's
-  `test/cli/dsp-sms-sync` and `plugin-controlplane`, in its repo) where they mean the protocol nodes; B3b kept every
+- Some test-native case names still say "the kernel" (in `dsp-lsdj-midisync`,
+  risa's `test/cli/dsp-risa-sync` in its pack, smsggdj's `test/cli/dsp-sms-sync` and `plugin-controlplane`, in its
+  repo) where they mean the protocol nodes; B3b kept every
   test identity it did not have to change.
 
 ([B3b design](../docs/modular-graph-phase-b3b-design.md) sections 1 and 7,
@@ -884,8 +888,8 @@ The D3 design's residual list, extended after its final review:
 
 ### The behavioural render tests run in-process
 
-Some behavioural render tests (among them `risa-render` and the pure tier's `start-truncation` and
-`risa-autodetect`) call `runRenderJob` on an exact-blocks engine (smsggdj's, `test/cli/sms-render` in its repo,
+Some behavioural render tests (among them the pure tier's `start-truncation` and `render/autodetect`) call
+`runRenderJob` on an exact-blocks engine (smsggdj's, `test/cli/sms-render` in its repo,
 spawns the CLI's `render` instead), and `audio-render` and `render-guard` drive the audio
 driver's renders in-process: paths no production caller uses. Their assertions reach engine jobs only through the render
 baseline and `engine-run`. ([D3 design](../docs/modular-graph-phase-d3-design.md) section 10.)

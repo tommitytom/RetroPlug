@@ -1837,7 +1837,8 @@ package declares (`retroplug.script`) is the pack's script half, copied from the
 (`build/packages/<package>/script`, through `--script-from`) rather than rebuilt, so the pack's bundles are the static
 build's bytes; the pack's id must be the package's name, which the toolchain names its files after. A pack with no
 native half is `retroplug_pack(<package> TS_HALVES)`, called from the root for a package with no `native/` folder
-(risa's in-tree pack is built this way, with a protocol half, in no product, loaded for its cart tests alone;
+(risa's in-tree pack is built this way, with a protocol half, in no product, loaded for its own tests' CLI leg
+(section 9d) alone, no shell cart test riding it any more;
 BlipToaster's, app, ui and cli halves with `requires.platforms: ["nes"]`, and smsggdj's, with a protocol half too, are
 built the same way out of tree, each in its own repo); its folder is the halves build's alone. A
 pack's work files (its stamped template, depfile, entry and export list) live in `pack-work/` under the

@@ -6,7 +6,8 @@
 plan](downloadable-packs-part6a3b-plan.md)). 6b (BlipToaster) is built, as 6b-1 ([its
 plan](downloadable-packs-part6b1-plan.md)) and 6b-2 (section 6). 6c-1 (smsggdj readied to move, section 7;
 [its plan](downloadable-packs-part6c1-plan.md)) and 6c-2 (smsggdj in its own public repo, in the index, section 7;
-[its plan](downloadable-packs-part6c2-plan.md)) are built.
+[its plan](downloadable-packs-part6c2-plan.md)) are built. 6d-1 (risa readied to move, section 8; [its
+plan](downloadable-packs-part6d1-plan.md)) is built.
 
 Part 6 of [the loading design](downloadable-packs-loading-design.md)'s road: the cart integrations that ride Mesen's
 platforms (BlipToaster, smsggdj and risa) leave RetroPlug's binaries and its tree, and reach users as packs from the
@@ -320,6 +321,29 @@ fixture; tests that need a risa ROM keep reading it from a local resources tree.
   `find "RISA"`, which only 2.3.0 carries; its test holds it to `romDetect.ts` on synthetic headers.
 - **6d is two milestones**, as 6c was: 6d-1 readies the package in RetroPlug (the rule, the test data split, the shell
   paths only risa held moved onto the fixtures, the SDK additions, the tests rewritten SDK-only), and 6d-2 moves it.
+
+*Built (6d-1):* [its plan](downloadable-packs-part6d1-plan.md). The halves tool names its TypeScript options for every
+half, so a pack's bytes no longer depend on a tsconfig (risa's class fields exposed it). trackfix registers tracker's
+DMC kit format, which holds the driver's dispatch to a pack's format, the slot re-assembly and the kit externals of a
+real built half; its build 0 holds the `(Unsupported Version)` row, a pack's CLI tools closing the index is held on
+tsfix, and the views-half toggle runs fixture-free on trackfix. The SDK declares `AudioDriver.compileKitFormat` and
+`Backend.offlineRun`, and `retroplug-cli render` takes `--role` and `--pull-ms`, so risa's render cases moved whole.
+The shell's tests name no song risa's saves hold. risa's tests are SDK-only in `packages/risa/test/cli` (42 files) and
+`test/parity` (4): the structural cases run on synthetic saves the pack's codec writes at the real saves' record
+versions, and the 15 oracle cases and every ROM case read the local resources tree through `--resources`, skipping,
+counted, without it. That tree is a plain folder next to the repo (`roms/risa`: the released ROMs and `fixtures/`), in
+no repo; a by-hand full run hands it over and allows no skip, from the pack's folder, with `test/parity` exact on
+`linux-x64-gnu13` (spec/06's CLI tier has the commands and the local cost). risa's real save data (three batteries,
+risa's tool output, a song record, five goldens, a menu record) left the tree for that folder's `fixtures/` (git
+history keeps it), and the data rule holds: no tracked file takes a byte of risa's saves, ROMs or source, nor a song
+name one of them holds, a name appearing only as a local resources file's own name in a path; a value measured by
+booting or rendering them (a render length, a hash) is derived and may stay a literal in a gated test. `pack.json` has
+the header-bytes cart rule, held to `isRisaRomHeader`; the package has its `retroplug.requires` and RetroPlug's MIT
+LICENSE. **A known gap until 6d-2, accepted by the user:** three groups that ran on all four CI platforms run on linux
+x64 alone, in RetroPlug's CLI tier: risa's own 112 pure cases, the 20 shell pure-tier risa files, and 7 native cases
+(risa-kit's two, risa-kit-parity's two, the two parity groups' baseline cases and the render baseline's matrix case).
+Nothing that needs a risa ROM or a risa-written save has ever run in a CI. 6d-2's cart CI, on all four platforms,
+restores the three groups.
 
 ## 9. Gates
 

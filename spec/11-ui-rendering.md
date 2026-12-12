@@ -176,12 +176,13 @@ SameBoy's `Core/random.c`, `camera.c` and `sgb.c` statics are patched
   delete theirs; a snapshot that cannot be written refuses the render; a render whose snapshot went refuses to boot),
   the startup sweep (`snapshot-sweep`),
   `pickActiveRenderJob`, `renderBadgeLabel`, `validSplits`/`formatDuration`, the `userConfig.render` setters/clamps,
-  and (in `risa-autodetect`) that `onRendered` reports real audio time: monotonic, stepping by the render chunk,
-  settling on the length written.
+  and (in `render/autodetect`, on trackfix) that `onRendered` reports real audio time: monotonic, stepping by the
+  render chunk, settling on the length written.
 - **Badge + menu:** `pnpm test:ui render-badge` (tile badge) and `pnpm test:ui render-menu` (the Split /
   Sample Rate / Max-Duration selectors + PageUp/PageDown coarse step + Render… → a submitted engine job), both on
   the real LVGL display via a file-dropped ROM.
-- **Carried configuration:** `pnpm test:native risa-render` — a carried `region` moves the DETECTED song
+- **Carried configuration:** risa's pack's `render.test.ts` (`test/cli`, gated on the local resources tree, section 9d
+  of the CLI tier): a carried `region` moves the DETECTED song
   length (PAL 59000 ms → NTSC 49800 ms, the 50/60 clock ratio), and a carried `gainDb` / role knob lands on
   the system the job builds. It has to be measured structurally like that: risa boots with randomized NES
   RAM, so two renders of one song differ by ~3 dB and no LEVEL comparison across renders means anything. What
@@ -198,5 +199,5 @@ SameBoy's `Core/random.c`, `camera.c` and `sgb.c` statics are patched
 - **Embedded-ROM render** (mGB with no on-disk path) — gated out; would need the `embeddedRom` marker
   threaded through the worker spec.
 - **MIDI-driven renders** - a render sends no MIDI, so mGB and BlipToaster render silence; with them, CI would cover
-  SameBoy's stems and the NES fixture-free. The render baseline's LSDj and risa cases need fixtures, so CI's coverage of
+  SameBoy's stems and the NES fixture-free. The render baseline's LSDj cases need fixtures, so CI's coverage of
   the continuous path is smsggdj and the SGB jingle only.

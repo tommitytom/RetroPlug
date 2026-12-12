@@ -236,15 +236,20 @@ no smsggdj pack: its tests are its repo's. Its console
 section (9) is the Mesen half: it boots two images the leg writes (a loadable iNES ROM, which gets the
 `nes-n8-midi` role, and a Sega ROM with its header). Section 9c
 is the SDK's menu model on trackfix (`menu-model.test.ts`: `menuModel(session)` composes trackfix's instance menu from
-its pack's ui half and runs its rows, and a copy whose ui half throws is named in the refusal). Section 9d is gone:
+its pack's ui half and runs its rows, and a copy whose ui half throws is named in the refusal). Section 9d is risa's
+own tests, run from `packages/risa` (`test/cli`, 42 files, then `test/parity`, 4, with `RETROPLUG_DETERMINISTIC=1`) on
+Mesen and the in-tree risa pack: `--resources` is handed when the local resources tree holds `roms/risa`, and each
+gated file is allowed its count of skips (`RISA_CLI_SKIPS`, `RISA_PARITY_SKIPS`), so CI runs the public set;
 smsggdj's tests are its repo's, run by its CI and by `smsggdj-downstream`. Section 9e is the node rig
 (`NodeRig`) on trackfix's protocol half, imported as a module (`pack:<id>/protocol`), and 9f the SDK's mock projects
-on trackfix (BlipToaster's own tests are its repo's, run by its CI against the SDK).
+on trackfix (BlipToaster's own tests are its repo's, run by its CI against the SDK), and 9g the SDK's kit compile
+(`compileKitFormat` dispatching to trackfix's registered DMC format).
 The section 8 pack-render legs (a render beside the render fixture pack, one beside a pack
 whose half throws, and the protocol fixture's `proto_render_leg`) render `trackfix`'s song, a battery
 `make-sav.mjs` writes beside a copy of its ROM and `--song-index 0` (a blank one renders silence), with the console
 and trackfix on the pack path of every invocation, so the byte comparisons are of real audio. That a CLI lists a pack's
-tool only once the pack is installed is held by `tsfix-hello` (section 8). CI runs it on the linux x86 job. A session
+tool only once the pack is installed, and after the shell's six commands, is held by `tsfix-hello` (section 8). CI
+runs it on the linux x86 job. A session
 file loads the launch packs like the dispatcher does.
 
 Both modes also run a fixture console leg (section 9b of the script): a session boots RetroPlug's own fixture console

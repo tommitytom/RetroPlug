@@ -54,8 +54,14 @@ the emulated EverDrive N8 FIFO. Layout support covers risa 2.3.0.
 - Code: `packages/risa/ts/` (codec + ROM + runtime), `risaRole.ts`, `risaSync.ts`, `risaSongCatalog.ts` and
   `risaAssetCatalog.ts`. The DMC kit encode is `rp.dsp.dpcm` in the kit chain, and the bank packer is
   `ts/rom/kit.ts`; there is no native risa codec.
-- **Prove a change:** `pnpm test risa` / `pnpm test:native risa`, and `pnpm reaper:risa-sync` for
-  the real-DAW drift render (not in CI).
+- **Prove a change:** risa's tests are its pack's own (`packages/risa/test/{cli,parity}`, SDK-only): build
+  `retroplug-cli` and `retroplug-risa-pack`, run `pnpm test:cli-ts` with `RETROPLUG_RESOURCES_DIR` naming an empty
+  folder (the public set, as CI runs it: section 9d of `tools/run-cli-ts-tests.sh`), then the full set from the pack's
+  folder with the local resources tree (`retroplug-cli test test/cli --fail-on-skip -- --resources <tree>`, the tree
+  holding `roms/risa`, then `test/parity` with `RETROPLUG_DETERMINISTIC=1`; `RETROPLUG_PACK_PATH` names the in-tree
+  risa pack; no skip allowed, the goldens exact on `linux-x64-gnu13`), then
+  `pnpm reaper:risa-sync` for the real-DAW drift render (not in CI). The tier's rules are in
+  [spec/06](06-build-test.md#the-test-tiers).
 - Deeper: [docs/risa-integration-plan.md](../docs/risa-integration-plan.md) (design rationale; the
   work shipped).
 
