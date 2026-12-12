@@ -36,8 +36,8 @@ export interface RenderOpts {
   // How the instance is CONFIGURED, carried verbatim from the live system by the UI's System > Render. A
   // render boots a fresh core from the ROM on disk, so without these it would use each role's schema
   // DEFAULTS — rendering a PAL project at NTSC, a cart with a replaced DMC kit from its original samples, an
-  // expansion chip at unity however the instance is set. Absent from a CLI render, which has no project to
-  // take them from and correctly boots the ROM as it ships.
+  // expansion chip at unity however the instance is set. Absent from a CLI render unless it passes `--role`: it
+  // has no project to take them from and otherwise boots the ROM as it ships.
   roles?: RoleInstance[]; // the live system's roles (system + feature), configs included
   gainDb?: number; // the instance's own gain (CommonSettings.gainDb); 0 / absent = unity
   // How much audio each pull of the render's stream asks for, in ms: 100 when absent, as every caller but

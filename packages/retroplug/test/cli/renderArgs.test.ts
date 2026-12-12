@@ -99,3 +99,24 @@ test("render args: an unknown flag throws", () => {
 test("render args: a value flag with no value throws", () => {
   expect(() => parseRenderArgs(["r.gb", "--sav"])).toThrow("--sav");
 });
+
+test("render args: --role sets a role's fields, merging one kind's in first-seen order", () => {
+  const o = parseRenderArgs([
+    "r.nes", "--role", "a.x=1", "--role", "b.y=true", "--role", 'a.z="s"', "--role", "a.w=text", "--role", "a.n=null",
+  ]);
+  expect(JSON.stringify(o.roles)).toBe(
+    JSON.stringify([{ kind: "a", config: { x: 1, z: "s", w: "text", n: null } }, { kind: "b", config: { y: true } }]),
+  );
+});
+
+test("render args: without --role and --pull-ms neither is set, and --pull-ms sets the pull", () => {
+  const bare = parseRenderArgs(["r.nes"]);
+  expect("roles" in bare).toBe(false);
+  expect("pullMs" in bare).toBe(false);
+  expect(parseRenderArgs(["r.nes", "--pull-ms", "37"]).pullMs).toBe(37);
+});
+
+test("render args: a malformed --role or --pull-ms is refused", () => {
+  const bads = [["--role", "nodot"], ["--role", "k.f"], ["--role", ".f=1"], ["--pull-ms", "0"], ["--pull-ms", "x"], ["--role"]];
+  for (const bad of bads) expect(() => parseRenderArgs(["r.nes", ...bad])).toThrow("render:");
+});

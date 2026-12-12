@@ -5,6 +5,7 @@
 //
 //   retroplug-cli render <rom> [--sav f] [--state f] [--out f] [--duration t] [--sample-rate hz]
 //                              [--split mix|channels|pins] [--bpm n] [--transport] [--no-start]
+//                              [--role k.f=v ...] [--pull-ms n]
 //
 // This is a thin CLI front: parseRenderArgs turns argv into a RenderOpts, which goes to the engine as a render
 // job (backend.engineRun) - the same job the UI's System > Render submits, run by the render library on a worker

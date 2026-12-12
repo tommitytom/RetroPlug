@@ -2,11 +2,13 @@
 // unit-testable in the mock suite. render.ts imports parseRenderArgs and drives the render off the result.
 //
 //   render <rom> [--sav f] [--state f] [--out f] [--duration t] [--split mix|channels|pins]
-//                [--bpm n] [--transport] [--no-start] [--song name | --song-index n] [--list-songs]
+//                [--bpm n] [--transport] [--no-start] [--role k.f=v ...] [--pull-ms n]
+//                [--song name | --song-index n] [--list-songs]
 
 // The render request contract (RenderOpts) + SplitMode live in the shared render library; parseRenderArgs
 // is the CLI-only front that produces a RenderOpts from argv. Re-exported so existing importers/tests keep
 // resolving them from here.
+import type { RoleInstance } from "@retroplug/core/systemRoles";
 import { type RenderOpts, type SplitMode } from "../src/render/types";
 export type { RenderOpts, SplitMode };
 
@@ -58,6 +60,13 @@ Options:
   --bpm <n>              Host tempo (BPM) for tempo-synced playback. Use with --transport.
   --transport            Run the host transport (play), so tempo-synced ROMs advance. Default: off.
   --no-start             Do NOT press Start on boot; render the raw boot/menu audio.
+  --role <kind>.<field>=<value>
+                         Set one field of a role's config on the system the render builds, as a project's
+                         instance carries it (repeatable; e.g. a console's region). The value is a number,
+                         true, false, null or a quoted string when it parses as one, else the text as given.
+  --pull-ms <ms>         How much audio each pull asks the engine for (default: 100). A test knob: with a fixed
+                         --duration a render's bytes do not depend on it; an auto-length render polls for the
+                         song's end once a pull, so its detected end can move by up to a pull.
   --song <name>          LSDj / risa / smsggdj: play a saved song, by name (case-insensitive). LSDj and
                          risa promote it to the working song in the battery before boot; smsggdj has no
                          working song in its battery, so it is written into the booted cart's work RAM.
@@ -91,6 +100,25 @@ function parseDuration(flag: string, raw: string): number {
   return Math.round(value);
 }
 
+/** One `--role <kind>.<field>=<value>`, merged into `roles`: one entry per kind, in first-seen order, as a project's
+ *  instance carries its roles. The value is a JSON scalar when it parses as one (a number, true, false, null, a quoted
+ *  string), else the text as given. */
+function addRole(roles: RoleInstance[], raw: string): void {
+  const m = /^([^.=\s]+)\.([^=\s]+)=([\s\S]*)$/.exec(raw);
+  if (!m) throw new Error(`render: --role needs <kind>.<field>=<value> (got ${raw})`);
+  const [, kind, field, text] = m;
+  let value: unknown = text;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (parsed === null || ["number", "boolean", "string"].includes(typeof parsed)) value = parsed;
+  } catch {
+    // not JSON: the text as given
+  }
+  let role = roles.find((r) => r.kind === kind);
+  if (!role) roles.push((role = { kind, config: {} }));
+  role.config[field] = value;
+}
+
 /** Parse a render argv (the tokens AFTER the `render` subcommand). Throws on bad usage. */
 export function parseRenderArgs(argv: string[]): RenderOpts {
   let rom: string | undefined;
@@ -107,6 +135,8 @@ export function parseRenderArgs(argv: string[]): RenderOpts {
   let song: string | undefined;
   let songIndex: number | undefined;
   let listSongs = false;
+  const roles: RoleInstance[] = [];
+  let pullMs: number | undefined;
 
   // A flag's value is the next token; missing → error via undefined feeding the validators.
   const next = (i: number, flag: string): string => {
@@ -145,6 +175,8 @@ export function parseRenderArgs(argv: string[]): RenderOpts {
       case "--transport": transport = true; break;
       case "--start": start = true; break;
       case "--no-start": start = false; break;
+      case "--role": addRole(roles, next(i, a)); i++; break;
+      case "--pull-ms": pullMs = intValue(a, next(i, a)); i++; break;
       default:
         if (a.startsWith("--")) throw new Error(`render: unknown flag ${a} — ${RENDER_HINT}`);
         if (rom !== undefined) throw new Error(`render: unexpected extra argument ${a} — ${RENDER_HINT}`);
@@ -155,5 +187,9 @@ export function parseRenderArgs(argv: string[]): RenderOpts {
   if (!rom) throw new Error(`render: missing <rom> — ${RENDER_HINT}`);
   if (song !== undefined && songIndex !== undefined)
     throw new Error("render: --song and --song-index are mutually exclusive");
-  return { rom, sav, state, out, durationMs, maxDurationMs, sampleRate, split, bpm, transport, start, song, songIndex, listSongs };
+  return {
+    rom, sav, state, out, durationMs, maxDurationMs, sampleRate, split, bpm, transport, start, song, songIndex, listSongs,
+    ...(roles.length ? { roles } : {}),
+    ...(pullMs !== undefined ? { pullMs } : {}),
+  };
 }

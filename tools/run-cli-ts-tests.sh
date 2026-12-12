@@ -500,6 +500,31 @@ console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).targ
 		echo "skip - the CLI's WAV hash: this build is $have_target, the golden's target is $want_target"
 	fi
 
+	# --role and --pull-ms reach the render: a live field of the fixture console's role (its transpose) moves the audio,
+	# and on a fixed --duration the pull size moves no byte (render-chunks' property, through the binary).
+	(cd "$RD" && RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" RETROPLUG_DETERMINISTIC=1 "$CLI" render trackfix.rpfix \
+		--sav metro.sav --song-index 0 --duration 4s --role consolefix.transpose=12 --out metro-up.wav \
+		>"$TMP/render-role.out" 2>&1)
+	check "render --role exits 0" 0 $?
+	(cd "$RD" && RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" RETROPLUG_DETERMINISTIC=1 "$CLI" render trackfix.rpfix \
+		--sav metro.sav --song-index 0 --duration 4s --pull-ms 37 --out metro-37.wav >"$TMP/render-pull.out" 2>&1)
+	check "render --pull-ms exits 0" 0 $?
+	if cmp -s "$RD/metro.wav" "$RD/metro-up.wav"; then
+		echo "FAIL - render --role consolefix.transpose=12 wrote the same WAV as no role"
+		fails=$((fails + 1))
+	else
+		echo "ok   - render --role reaches the system the render builds (the WAV moved)"
+	fi
+	if cmp -s "$RD/metro.wav" "$RD/metro-37.wav"; then
+		echo "ok   - render --pull-ms 37 writes the same bytes as the default pull"
+	else
+		echo "FAIL - render --pull-ms 37 changed the WAV"
+		fails=$((fails + 1))
+	fi
+	(cd "$RD" && "$CLI" render trackfix.rpfix --role nodot >"$TMP/render-badrole.out" 2>&1)
+	check "render --role without <kind>.<field>=<value> is refused" 1 $?
+	contains "...naming the form" "$TMP/render-badrole.out" "--role needs <kind>.<field>=<value>"
+
 	# A failed render and a usage error exit 1 with their messages, naming the path as typed.
 	(cd "$RD" && RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" "$CLI" render nope.rpfix --duration 1s \
 		>"$TMP/render-bad.out" 2>"$TMP/render-bad.err")

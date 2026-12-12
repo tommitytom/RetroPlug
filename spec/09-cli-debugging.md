@@ -134,8 +134,15 @@ export already at the path left as it was) and a second kills the process:
 ```
 retroplug-cli render <rom> [--sav f] [--state f] [--out f] [--duration t] [--max-duration t]
                           [--sample-rate hz] [--split mix|channels|pins] [--bpm n] [--transport]
-                          [--no-start] [--song name | --song-index n] [--list-songs]
+                          [--no-start] [--role kind.field=value ...] [--pull-ms n]
+                          [--song name | --song-index n] [--list-songs]
 ```
+
+`--role <kind>.<field>=<value>` (repeatable) sets one field of a role's config on the system the render builds, as a
+project's instance carries it (a console's region, say); the fields of one kind merge into one role, and the value is
+a number, `true`, `false`, `null` or a quoted string when it parses as one, else the text as given. `--pull-ms <ms>`
+is a test knob (how much audio each pull asks for, default 100): no byte moves with a fixed `--duration`, and an
+auto-length render's detected end can move by a pull.
 
 A missing `--sav` auto-pairs the sibling `<rom>.sav` (TS `siblingSavPath`); by default it presses
 Start on boot so a saved song (LSDj) actually plays (`--no-start` for raw boot audio). `--duration`

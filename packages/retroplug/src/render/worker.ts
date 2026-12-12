@@ -38,8 +38,8 @@ function normalize(spec: RenderJobSpec): RenderOpts {
     start: spec.start ?? true,
     song: spec.song,
     songIndex: spec.songIndex,
-    // How the instance is configured, when the caller had one to copy (the UI's System > Render). Absent
-    // for a CLI render, which boots the ROM as it ships.
+    // How the instance is configured, when the caller had one to copy (the UI's System > Render). Absent for a
+    // CLI render unless it passes `--role`; otherwise the ROM boots as it ships.
     roles: spec.roles,
     gainDb: spec.gainDb,
     pullMs: spec.pullMs, // a test knob (RenderOpts.pullMs)
