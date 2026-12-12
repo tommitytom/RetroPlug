@@ -1155,7 +1155,7 @@ for a in $RISA_CLI_SKIPS; do RISA_ALLOW+=(--allow-skip "$a"); done
 (cd "$RSD" && RETROPLUG_PACK_PATH="$RSP" "$CLI" test test/cli --out "$TMP/build-risa" --fail-on-skip \
 	${RISA_ALLOW[@]+"${RISA_ALLOW[@]}"} ${RES_ARGS[@]+"${RES_ARGS[@]}"}) >"$TMP/risa.out" 2>&1
 check "risa: the pack's own tests pass" 0 $?
-contains "risa: ...every file ran" "$TMP/risa.out" "PASS: 18/18 test file(s) ok"
+contains "risa: ...every file ran" "$TMP/risa.out" "PASS: 20/20 test file(s) ok"
 
 # 9e. The SDK's node rig (NodeRig) on a pack's protocol half, imported as a module (pack:<id>/protocol): trackfix's
 #     sync node, on the path in the default mode and installed in the pack mode.
