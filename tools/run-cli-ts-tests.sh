@@ -898,6 +898,17 @@ PACKPATH="$PACKPATH${PSEP}$PACKS/tsfix-kind/1.0.0${PSEP}$PACKS/kindfix-taken/1.0
 RETROPLUG_PACK_PATH="$(packpath "$PACKPATH")" "$CLI" --help >"$TMP/packs-help.out" 2>"$TMP/packs-help.err"
 check "packs: --help with the fixture packs" 0 $?
 contains "packs: a pack's tool is in the index" "$TMP/packs-help.out" "tsfix-hello"
+# ...and it closes the index: the shell's six commands first, then the packages' tools, then the pack's (cli/tools.ts
+# composes a pack's tools after everything the binary links).
+order="$(awk '/^commands:/ { on = 1; next } on && NF == 0 { exit } on { print $1 }' "$TMP/packs-help.out" |
+	tr '\n' ' ')"
+case "$order" in
+"test run render analyze-capture grab-frame pack "*"tsfix-hello ")
+	echo "ok   - packs: the pack's tool closes the index, after the shell's and the packages'" ;;
+*)
+	echo "FAIL - packs: the index's order is: $order"
+	fails=$((fails + 1)) ;;
+esac
 contains "packs: a tool named after a built-in is refused" "$TMP/packs-help.err" \
 	"[packs] pack tsfix-cliclash is refused:"
 contains "packs: a role its manifest does not declare is refused" "$TMP/packs-help.err" \
