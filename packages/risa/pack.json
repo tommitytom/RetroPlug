@@ -13,5 +13,7 @@
     "nodeTypes": ["rp.risa.sync"],
     "roles": ["risa", "risa-assets", "risa-sync"]
   },
+  "romRules": [{ "extensions": [".nes"],
+    "bytes": [{ "at": 0, "hex": "4e45531a" }, { "at": 6, "hex": "5308" }, { "at": 10, "hex": "a0" }] }],
   "halves": {}
 }

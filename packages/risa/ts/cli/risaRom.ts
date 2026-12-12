@@ -17,7 +17,7 @@
 //   retroplug-cli risa-rom export-font   / import-font    (.chr raw 8 KB CHR banks)
 //   retroplug-cli risa-rom export-kit    / import-kit     (.rkit raw 8 KB DPCM banks)
 import type { CliHost, CliTool } from "@retroplug/core/cliTool";
-import type { KitEffect } from "@retroplug/dsp/kitEffect";
+import type { KitEffect } from "@retroplug/dsp/kitContract";
 import type { RisaDmcSampleSpec, RisaKitCompileSpec } from "../kitFormat";
 import { NO_SLOT_REASON } from "@retroplug/dsp/kitContract";
 import { encodeWav } from "@retroplug/dsp/wav";

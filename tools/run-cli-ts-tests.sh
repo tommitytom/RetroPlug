@@ -21,8 +21,8 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) PSEP=";" ;; *) PSEP=":" ;; esac
 # (packpath). RETROPLUG_CLI names another binary in either mode, which is how section
 # 6h's exit cases are also run against an assertions build (build-dbg): a JS reference the exit paths leak aborts
 # JS_FreeRuntime's gc_obj_list check there, at exit, where the release build cannot see it.
-# A cart's own tests (packages/mesen/test/cli) run from its folder, as its repo does; smsggdj's tests run in its own
-# repo's CI and in build.yml's smsggdj-downstream.
+# A cart's own tests (packages/mesen/test/cli, packages/risa/test/cli) run from its folder, as its repo does;
+# smsggdj's tests run in its own repo's CI and in build.yml's smsggdj-downstream.
 # BlipToaster's own tests run in its repo's CI and its canary.
 PACKS_MODE=0
 if [ "${1:-}" = "--packs" ]; then
@@ -1135,6 +1135,27 @@ RETROPLUG_PACKS_DIR="$TMP/no-packs" RETROPLUG_PACK_PATH="$(packpath "$PACKS/cons
 	"$CLI" test "$MR/tests" --out "$TMP/build-menu-refused" --fail-on-skip >"$TMP/menu-refused.out" 2>&1
 check "menu model: a pack whose ui half fails is named in the refusal" 0 $?
 contains "menu model: ...the refusal case passed" "$TMP/menu-refused.out" "# 1 passed, 0 skipped, 0 failed"
+
+# 9d. risa's own tests (packages/risa/test/cli, then test/parity), SDK-only, run as its repo will run them: from the
+#     pack's folder (a case reads pack.json, package.json and its records there), on Mesen (beside the CLI, or installed
+#     in the pack mode) with the in-tree risa pack on the path. risa's ROMs and the risa-written saves its oracle cases
+#     read are in no repo: they are the local resources tree (RETROPLUG_RESOURCES_DIR, else ../resources), handed over
+#     as `-- --resources <dir>` only where it holds roms/risa. Each file whose cases need it may skip its count
+#     (RISA_CLI_SKIPS, RISA_PARITY_SKIPS), so a run without the tree (CI's) runs the public set and any other skip
+#     fails; a by-hand full run passes the tree and allows none (spec/06).
+RISA_CLI_SKIPS="rom-rules=1"
+RISA_PARITY_SKIPS=""
+RSD="$REPO/packages/risa"
+RSP="$(packpath "$PACKS/risa/$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$RSD/pack.json" | head -1)")"
+RES_DIR="${RETROPLUG_RESOURCES_DIR:-$REPO/../resources}"
+RES_ARGS=()
+if [ -d "$RES_DIR/roms/risa" ]; then RES_ARGS=(-- --resources "$(cd "$RES_DIR" && pwd)"); fi
+RISA_ALLOW=()
+for a in $RISA_CLI_SKIPS; do RISA_ALLOW+=(--allow-skip "$a"); done
+(cd "$RSD" && RETROPLUG_PACK_PATH="$RSP" "$CLI" test test/cli --out "$TMP/build-risa" --fail-on-skip \
+	${RISA_ALLOW[@]+"${RISA_ALLOW[@]}"} ${RES_ARGS[@]+"${RES_ARGS[@]}"}) >"$TMP/risa.out" 2>&1
+check "risa: the pack's own tests pass" 0 $?
+contains "risa: ...every file ran" "$TMP/risa.out" "PASS: 2/2 test file(s) ok"
 
 # 9e. The SDK's node rig (NodeRig) on a pack's protocol half, imported as a module (pack:<id>/protocol): trackfix's
 #     sync node, on the path in the default mode and installed in the pack mode.
