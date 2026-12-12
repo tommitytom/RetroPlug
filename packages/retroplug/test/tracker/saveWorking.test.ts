@@ -76,12 +76,12 @@ test("workingSongTargets matches by name only, case/padding-insensitively, and i
     ({ workingName: () => working, list: () => names.map((name, index) => ({ index, name })) }) as unknown as SongCatalog;
   const sav = new Uint8Array(0);
 
-  expect(workingSongTargets(stub("ECOLISOL", ["DBZ", "ECOLISOL", "FUNK0"]), sav)).toEqual([{ index: 1, name: "ECOLISOL" }]);
-  expect(workingSongTargets(stub("ecolisol ", ["ECOLISOL "]), sav)).toEqual([{ index: 0, name: "ECOLISOL " }]);
-  expect(workingSongTargets(stub("ECOLISOL", ["DBZ", "FUNK0"]), sav)).toEqual([]); // nothing to overwrite
-  expect(workingSongTargets(stub(null, ["DBZ"]), sav)).toEqual([]); // no name to match on
+  expect(workingSongTargets(stub("SUNDOWNS", ["OAK", "SUNDOWNS", "PINE0"]), sav)).toEqual([{ index: 1, name: "SUNDOWNS" }]);
+  expect(workingSongTargets(stub("sundowns ", ["SUNDOWNS "]), sav)).toEqual([{ index: 0, name: "SUNDOWNS " }]);
+  expect(workingSongTargets(stub("SUNDOWNS", ["OAK", "PINE0"]), sav)).toEqual([]); // nothing to overwrite
+  expect(workingSongTargets(stub(null, ["OAK"]), sav)).toEqual([]); // no name to match on
   // Names are 8 chars and NOT unique. Both are offered; nothing picks between them.
-  expect(workingSongTargets(stub("DBZ", ["DBZ", "FUNK0", "DBZ"]), sav).map((s) => s.index)).toEqual([0, 2]);
+  expect(workingSongTargets(stub("OAK", ["OAK", "PINE0", "OAK"]), sav).map((s) => s.index)).toEqual([0, 2]);
 });
 
 test("lsdj: an unlinked save with no name declines rather than creating a blank-named slot", () => {

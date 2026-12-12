@@ -110,7 +110,7 @@ export interface SongCatalog {
    *  It does NOT decide whether the row is shown - `workingSongDirty` below does, and the menu calls this
    *  only once that has said yes. Splitting it that way is deliberate: the two questions were previously
    *  answered from different facts, and the row asked the wrong one. Gating on the LINK byte alone put a
-   *  "[working] BLUMARBL" row next to an identical "[0] BLUMARBL" after every host-side load (content the
+   *  "[working] MYSONG" row next to an identical "[0] MYSONG" after every host-side load (content the
    *  same, link cleared), while the case that actually matters - linked, and edited for an hour - got no row
    *  at all. Content decides both, so the row now appears exactly when there is work to lose.
    *

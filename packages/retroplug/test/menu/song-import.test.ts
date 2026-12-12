@@ -50,12 +50,12 @@ function lsdjSource(): Uint8Array {
   return s;
 }
 
-// A trackfix battery holding all four slots: HOU8, HOU, DBZ, FUNK.
+// A trackfix battery holding all four slots: KIT8, KIT, OAK, PINE.
 const TF_SONGS = [
-  { name: "HOU8", note: 60 },
-  { name: "HOU", note: 62 },
-  { name: "DBZ", note: 64 },
-  { name: "FUNK", note: 65 },
+  { name: "KIT8", note: 60 },
+  { name: "KIT", note: 62 },
+  { name: "OAK", note: 64 },
+  { name: "PINE", note: 65 },
 ];
 const TF_CATALOG = () => packSongs(TF_SONGS);
 
@@ -162,10 +162,10 @@ test("applyImport appends only the checked trackfix songs into the live catalog"
   const target = packSongs(TF_SONGS.slice(0, 2)); // two of the four slots are free
   const { be, stores, sys } = trackfixSystem(target);
   const pick = planImport(sys(), TF_CATALOG()) as PickState;
-  const subset: PickState = { ...pick, checked: new Set([0, 2]) }; // HOU8 + DBZ
+  const subset: PickState = { ...pick, checked: new Set([0, 2]) }; // KIT8 + OAK
 
   expect(applyImport(stores, subset)).toEqual({ requested: 2, imported: 2 });
-  expect(trackfixSongCatalog.list(lastSram(be)).map((s) => s.name)).toEqual(["HOU8", "HOU", "HOU8", "DBZ"]);
+  expect(trackfixSongCatalog.list(lastSram(be)).map((s) => s.name)).toEqual(["KIT8", "KIT", "KIT8", "OAK"]);
 });
 
 test("applyImport into a full trackfix battery reports the shortfall (imported < requested)", () => {
