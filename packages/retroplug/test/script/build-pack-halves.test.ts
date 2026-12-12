@@ -549,6 +549,37 @@ test("a half bundles the NES modules PACK_BUNDLED lists, the DMC kit format incl
   expect(got.kitBundled).toBe(true);
 });
 
+test("trackfix's app half imports the kit contracts and bundles the DMC helpers, as a NES cart's does", async () => {
+  // RetroPlug's own fixture cart, built whole: the in-tree package whose half proves the PACK_IMPORTS externals a NES
+  // cart's kit format reaches (dsp/kitJobs, dsp/chain) stay imports, and tracker's DMC module is bundled.
+  const script = [
+    'const fs = require("fs"), os = require("os"), path = require("path"), url = require("url");',
+    'const repo = path.resolve(process.cwd(), "../..");',
+    'const work = fs.mkdtempSync(path.join(os.tmpdir(), "rp-pack-trackfix-"));',
+    'const pkg = path.join(repo, "packages/native/test/packs/console-fixture/tracker");',
+    'import(url.pathToFileURL(path.join(repo, "tools/build-pack-halves.mjs")).href).then(async (m) => {',
+    '  await m.buildPackHalves({ packageDir: pkg, outDir: work, template: path.join(pkg, "pack.json") });',
+    '  const src = fs.readFileSync(path.join(work, "js/app.js"), "utf8");',
+    '  const imports = [...src.matchAll(/^import[^"\']*["\']([^"\']+)["\']/gm)].map((x) => x[1]);',
+    '  process.stdout.write(JSON.stringify({ imports, contracts: m.packExternals(),',
+    '    kitBundled: /function compileNesDmcKit\\b/.test(src) }));',
+    '  fs.rmSync(work, { recursive: true, force: true });',
+    '}).catch((e) => { process.stderr.write(String(e && e.stack || e)); process.exit(1); });',
+  ].join("\n");
+  const run = await runNode(script);
+  if (run.status !== 0) throw new Error(run.err);
+  const got = JSON.parse(run.out) as { imports: string[]; contracts: string[]; kitBundled: boolean };
+  for (const name of got.imports) {
+    if (!got.contracts.includes(name)) throw new Error(`app imports ${name}, which is not a contract`);
+  }
+  expect(got.imports.includes("@retroplug/dsp/kitJobs")).toBe(true);
+  expect(got.imports.includes("@retroplug/dsp/chain")).toBe(true);
+  // trackfix's integration imports tracker's contract modules (assetCatalog, trackerRender), which stay imports; the
+  // NES helpers are what must be bundled.
+  expect(got.imports.some((n) => n === "@retroplug/dsp/pack" || n.startsWith("@retroplug/tracker/nes/"))).toBe(false);
+  expect(got.kitBundled).toBe(true);
+});
+
 test("a half whose bundle reaches another package's file that PACK_BUNDLED does not list is refused, naming it", async () => {
   const script = [
     'const fs = require("fs"), os = require("os"), path = require("path"), url = require("url");',

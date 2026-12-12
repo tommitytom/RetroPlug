@@ -126,6 +126,9 @@ A ROM with flags bit 1 behaves as a tracker cart does, and nothing else changes 
 
 Bytes 10 to 15 of the RAM are the cart's (the working song); the core never writes them after the latch.
 
+trackfix's app half also registers tracker's NES DMC kit format under its own id, the shell's pack-registered kit format
+(`test-native/trackfix-kit`).
+
 ## Build
 
 ```sh
