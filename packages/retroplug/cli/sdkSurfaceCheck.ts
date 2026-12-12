@@ -121,7 +121,7 @@ export type _OfflineInputReport = Assert<
 >;
 export type _OfflineRunResult = Assert<Exact<Sdk.OfflineRunResult, Dts.OfflineRunResult, "OfflineRunResult">>;
 export type _OfflineRunHandle = Assert<Exact<Sdk.OfflineRunHandle, Dts.OfflineRunHandle, "OfflineRunHandle">>;
-export type _MidiRouting =Assert<Exact<Sdk.MidiRouting, Dts.MidiRouting, "MidiRouting">>;
+export type _MidiRouting = Assert<Exact<Sdk.MidiRouting, Dts.MidiRouting, "MidiRouting">>;
 export type _SystemResources = Assert<Exact<Sdk.SystemResources, Dts.SystemResources, "SystemResources">>;
 export type _LoadOutcome = Assert<Exact<Sdk.LoadOutcome, Dts.LoadOutcome, "LoadOutcome">>;
 export type _MissingFile = Assert<Exact<Sdk.MissingFile, Dts.MissingFile, "MissingFile">>;

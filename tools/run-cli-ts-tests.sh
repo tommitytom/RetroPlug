@@ -501,11 +501,22 @@ console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).targ
 	fi
 
 	# --role and --pull-ms reach the render: a live field of the fixture console's role (its transpose) moves the audio,
+	# the same role at its default value moves none (so the role merged with the provider's and the song still loaded),
 	# and on a fixed --duration the pull size moves no byte (render-chunks' property, through the binary).
 	(cd "$RD" && RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" RETROPLUG_DETERMINISTIC=1 "$CLI" render trackfix.rpfix \
 		--sav metro.sav --song-index 0 --duration 4s --role consolefix.transpose=12 --out metro-up.wav \
 		>"$TMP/render-role.out" 2>&1)
 	check "render --role exits 0" 0 $?
+	(cd "$RD" && RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" RETROPLUG_DETERMINISTIC=1 "$CLI" render trackfix.rpfix \
+		--sav metro.sav --song-index 0 --duration 4s --role consolefix.transpose=0 --out metro-zero.wav \
+		>"$TMP/render-role0.out" 2>&1)
+	check "render --role at the field's default exits 0" 0 $?
+	if cmp -s "$RD/metro.wav" "$RD/metro-zero.wav"; then
+		echo "ok   - render --role consolefix.transpose=0 writes the no-role bytes (the role merged; the song loaded)"
+	else
+		echo "FAIL - render --role consolefix.transpose=0 differs from no role: the role replaced the provider's"
+		fails=$((fails + 1))
+	fi
 	(cd "$RD" && RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" RETROPLUG_DETERMINISTIC=1 "$CLI" render trackfix.rpfix \
 		--sav metro.sav --song-index 0 --duration 4s --pull-ms 37 --out metro-37.wav >"$TMP/render-pull.out" 2>&1)
 	check "render --pull-ms exits 0" 0 $?

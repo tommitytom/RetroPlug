@@ -1,7 +1,7 @@
-// A pack's views half on trackfix alone, fixture-free: its overlay is hidden by default, one backtick shows it, a second
-// hides it. overlay-actions toggles the same overlay only after LSDj's ROM loads (it skips without one), so this is the
-// toggle that runs wherever the fixture packs do. The runner puts consolefix and trackfix on RETROPLUG_PACK_PATH for
-// this file (run-ui-tests.mjs).
+// A pack's views half on trackfix alone, fixture-free: its overlay is hidden by default, one backtick shows it, a
+// second hides it. overlay-actions toggles the same overlay only after LSDj's ROM loads (it skips without one), so
+// this is the toggle that runs wherever the fixture packs do. The runner puts consolefix and trackfix on
+// RETROPLUG_PACK_PATH for this file (run-ui-tests.mjs).
 import { test, expect, ui, navTo, Key } from "ui-harness";
 import { createRealBackend } from "../src/realBackend";
 import { trackfixRom } from "../../native/test/packs/console-fixture/tracker/ts/format";

@@ -117,6 +117,8 @@ test("render args: without --role and --pull-ms neither is set, and --pull-ms se
 });
 
 test("render args: a malformed --role or --pull-ms is refused", () => {
-  const bads = [["--role", "nodot"], ["--role", "k.f"], ["--role", ".f=1"], ["--pull-ms", "0"], ["--pull-ms", "x"], ["--role"]];
+  const bads = [
+    ["--role", "nodot"], ["--role", "k.f"], ["--role", ".f=1"], ["--pull-ms", "0"], ["--pull-ms", "x"], ["--role"],
+  ];
   for (const bad of bads) expect(() => parseRenderArgs(["r.nes", ...bad])).toThrow("render:");
 });

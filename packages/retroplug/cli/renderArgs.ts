@@ -61,9 +61,10 @@ Options:
   --transport            Run the host transport (play), so tempo-synced ROMs advance. Default: off.
   --no-start             Do NOT press Start on boot; render the raw boot/menu audio.
   --role <kind>.<field>=<value>
-                         Set one field of a role's config on the system the render builds, as a project's
-                         instance carries it (repeatable; e.g. a console's region). The value is a number,
-                         true, false, null or a quoted string when it parses as one, else the text as given.
+                         Set a field of a role's config on the system the render builds, as a project's
+                         instance carries it (repeatable; e.g. a console's region). The role's other fields
+                         take its schema's defaults, not what the ROM's provider suggests. The value is a
+                         number, true, false, null or a quoted string when it parses as one, else the text.
   --pull-ms <ms>         How much audio each pull asks the engine for (default: 100). A test knob: with a fixed
                          --duration a render's bytes do not depend on it; an auto-length render polls for the
                          song's end once a pull, so its detected end can move by up to a pull.
@@ -188,7 +189,8 @@ export function parseRenderArgs(argv: string[]): RenderOpts {
   if (song !== undefined && songIndex !== undefined)
     throw new Error("render: --song and --song-index are mutually exclusive");
   return {
-    rom, sav, state, out, durationMs, maxDurationMs, sampleRate, split, bpm, transport, start, song, songIndex, listSongs,
+    rom, sav, state, out, durationMs, maxDurationMs, sampleRate, split, bpm, transport, start, song, songIndex,
+    listSongs,
     ...(roles.length ? { roles } : {}),
     ...(pullMs !== undefined ? { pullMs } : {}),
   };
