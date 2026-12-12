@@ -448,7 +448,11 @@ test("checkNow during a check returns that check's promise", async () => {
     expect(a).toBe(b);
     await a;
     expect(indexHits(r)).toBe(1);
-    expect(checkNow() === a).toBe(false);
+    // A third call after the first settled starts a new check. It is awaited here: left in flight, it could settle
+    // after the next case's reset and hand that case a held index it never fetched.
+    const c = checkNow();
+    expect(c === a).toBe(false);
+    await c;
   });
 });
 
