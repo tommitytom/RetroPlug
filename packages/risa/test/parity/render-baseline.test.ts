@@ -42,26 +42,27 @@ interface CaseSpec {
   silent?: string[];
 }
 
-const ECOLI = "roms/risa/ecoli_soul.srm"; // a song whose last track HFFs (59 s at PAL)
-const SPLIT_SONG = "roms/risa/fixtures/v2_blumarbl.bin"; // the split renders' battery (its case names are the golden's)
+// The resources tree's file names are its own; the case names stay neutral (no song's name is tracked here).
+const HFF_SONG = "roms/risa/ecoli_soul.srm"; // a song whose last track HFFs (59 s at PAL)
+const SPLIT_SONG = "roms/risa/fixtures/v2_blumarbl.bin"; // the split renders' battery
 
 const CASES: CaseSpec[] = [
   {
-    name: "risa/ecoli/hff/mix",
-    sav: ECOLI,
+    name: "risa/hff-song/hff/mix",
+    sav: HFF_SONG,
     flags: [],
     fixedMs: null,
     outputs: [""],
   },
   {
-    name: "risa/ecoli/hff/region-ntsc/mix",
-    sav: ECOLI,
+    name: "risa/hff-song/hff/region-ntsc/mix",
+    sav: HFF_SONG,
     flags: ["--role", "mesen.region=ntsc"],
     fixedMs: null,
     outputs: [""],
   },
   {
-    name: "risa/blumarbl/fixed-3s/channels",
+    name: "risa/split-song/fixed-3s/channels",
     sav: SPLIT_SONG,
     flags: ["--song-index", "0", "--duration", "3000ms", "--split", "channels"],
     fixedMs: 3000,
@@ -69,7 +70,7 @@ const CASES: CaseSpec[] = [
     silent: ["_square1", "_triangle", "_dmc"], // its first three seconds play on the other two
   },
   {
-    name: "risa/blumarbl/fixed-3s/pins",
+    name: "risa/split-song/fixed-3s/pins",
     sav: SPLIT_SONG,
     flags: ["--song-index", "0", "--duration", "3000ms", "--split", "pins"],
     fixedMs: 3000,
@@ -259,7 +260,7 @@ test("risa renders to the files the golden records", async () => {
 // pressed, writes the same pins at every pull.
 test("a fixed-length risa split render (its three gestures pressed) writes the same pins at every pull", async () => {
   const fixtures = stageFixtures();
-  const name = "risa/blumarbl/fixed-3s/pins";
+  const name = "risa/split-song/fixed-3s/pins";
   const pulls = [100, 37, 250]; // ms: the default, one no block length divides, and one longer than the hold gestures
   const rendered: Rendered[] = [];
   for (const pullMs of pulls) rendered.push(await renderCase(fixtures, caseNamed(name), `pull${pullMs}`, pullMs));

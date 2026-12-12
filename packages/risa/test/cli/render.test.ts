@@ -15,7 +15,7 @@ const s = bootSession();
 // is the one that proves seq_mode -> STOPPED end-detection over the real core. Its detected PAL length on the released
 // ROM is a measured value, pinned from both sides: the hff case MEASURES it, and the region case uses it as the PAL leg
 // of its ratio instead of rendering the same 59 s twice.
-const ECOLI_PAL_MS = 59000;
+const HFF_PAL_MS = 59000;
 
 const rms = (a: Float32Array): number => {
   let sum = 0;
@@ -88,9 +88,9 @@ test("render auto-detects a real risa song's HFF stop (hff true) and trims to it
   expect(res.hff).toBe(true); // the song's HFF end drove seq_mode -> STOPPED, detected over the real core
   expect(res.lengthMs > 55000 && res.lengthMs < 63000).toBe(true); // ~59 s, well under the 65 s cap
 
-  // Pin the exact figure too, not just the window: the region case uses ECOLI_PAL_MS as the PAL leg of its ratio
+  // Pin the exact figure too, not just the window: the region case uses HFF_PAL_MS as the PAL leg of its ratio
   // rather than re-rendering this same 59 s. This assertion is what stops that reference going stale.
-  expect(res.lengthMs, "the PAL reference the region case compares against").toBeCloseTo(ECOLI_PAL_MS, 1000);
+  expect(res.lengthMs, "the PAL reference the region case compares against").toBeCloseTo(HFF_PAL_MS, 1000);
 
   const pcm = wavSamples(s.backend.readFile(out)!);
   expect(pcm.length).toBe(res.frames); // the WAV is trimmed exactly to the detected stop (no silent tail)
@@ -101,7 +101,7 @@ test("a carried role config configures the render's core (region moves the detec
   // This cart boots with RANDOMIZED NES RAM, so two renders of the same song differ by ~3 dB and no level comparison
   // here means anything. The console clock is structural instead: PAL's 50 Hz against NTSC's 60 makes the same song
   // play ~16% faster, which the HFF end-detection reads off the cart's own sequencer rather than off the audio. Only
-  // the NTSC leg is rendered; the PAL leg is ECOLI_PAL_MS, measured and asserted by the hff case.
+  // the NTSC leg is rendered; the PAL leg is HFF_PAL_MS, measured and asserted by the hff case.
   const { rom, sav } = staged("region", resource(s, "roms/risa/ecoli_soul.srm"));
   const run = await cli([
     "render", rom, "--sav", sav, "--max-duration", "80s", "--out", wavPath("region-ntsc.wav"),
@@ -112,9 +112,9 @@ test("a carried role config configures the render's core (region moves the detec
   expect(res.hff, "ntsc: the song's HFF end was detected").toBe(true);
 
   const ntsc = res.lengthMs;
-  const ratio = ntsc / ECOLI_PAL_MS;
+  const ratio = ntsc / HFF_PAL_MS;
   console.log(
-    `[risa-render-region] carried region: pal ${ECOLI_PAL_MS} ms (ref) -> ntsc ${ntsc} ms (ratio ${ratio.toFixed(3)})`,
+    `[risa-render-region] carried region: pal ${HFF_PAL_MS} ms (ref) -> ntsc ${ntsc} ms (ratio ${ratio.toFixed(3)})`,
   );
 
   // 50/60 = 0.833 at the frame rate the cart sequences on; the detection granularity is a render chunk, so allow a
