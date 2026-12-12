@@ -1,0 +1,381 @@
+{
+ "risa": {
+  "tree": {
+   "id": "inst-risa",
+   "kind": "submenu",
+   "label": "Risa",
+   "children": [
+    {
+     "id": "risa-songs",
+     "kind": "submenu",
+     "label": "Songs",
+     "children": [
+      {
+       "id": "risa-song-add",
+       "kind": "action",
+       "label": "Add..."
+      },
+      {
+       "id": "risa-song-add-sep",
+       "kind": "separator",
+       "label": ""
+      },
+      {
+       "id": "risa-song-none",
+       "kind": "action",
+       "label": "(no saved songs)",
+       "disabled": true
+      }
+     ]
+    },
+    {
+     "id": "risa-themes",
+     "kind": "submenu",
+     "label": "Themes",
+     "children": []
+    },
+    {
+     "id": "risa-fonts",
+     "kind": "submenu",
+     "label": "Fonts",
+     "children": [
+      {
+       "id": "risa-font-0",
+       "kind": "actionCycler",
+       "label": "[0] Font 0"
+      },
+      {
+       "id": "risa-font-1",
+       "kind": "actionCycler",
+       "label": "[1] Font 1"
+      },
+      {
+       "id": "risa-font-2",
+       "kind": "actionCycler",
+       "label": "[2] Font 2"
+      },
+      {
+       "id": "risa-font-3",
+       "kind": "actionCycler",
+       "label": "[3] Font 3"
+      }
+     ]
+    },
+    {
+     "id": "risa-kits",
+     "kind": "submenu",
+     "label": "Kits",
+     "children": [
+      {
+       "id": "risa-kit-add",
+       "kind": "action",
+       "label": "Add..."
+      },
+      {
+       "id": "risa-kit-add-sep",
+       "kind": "separator",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "id": "risa-patch-sep",
+     "kind": "separator",
+     "label": ""
+    },
+    {
+     "id": "risa-patch-rom",
+     "kind": "prompt",
+     "label": "Patch ROM in Place",
+     "disabled": true
+    },
+    {
+     "id": "risa-export-patched-rom",
+     "kind": "action",
+     "label": "Export Patched ROM...",
+     "disabled": true
+    }
+   ]
+  }
+ },
+ "risa-songs": {
+  "tree": {
+   "id": "inst-risa",
+   "kind": "submenu",
+   "label": "Risa",
+   "children": [
+    {
+     "id": "risa-songs",
+     "kind": "submenu",
+     "label": "Songs",
+     "children": [
+      {
+       "id": "risa-song-add",
+       "kind": "action",
+       "label": "Add..."
+      },
+      {
+       "id": "risa-song-add-sep",
+       "kind": "separator",
+       "label": ""
+      },
+      {
+       "id": "risa-song-0",
+       "kind": "submenu",
+       "label": "[0] ALPHA",
+       "children": [
+        {
+         "id": "risa-song-0-load",
+         "kind": "action",
+         "label": "Load..."
+        },
+        {
+         "id": "risa-song-0-export",
+         "kind": "action",
+         "label": "Export..."
+        },
+        {
+         "id": "risa-song-0-replace",
+         "kind": "prompt",
+         "label": "Replace..."
+        },
+        {
+         "id": "risa-song-0-up",
+         "kind": "action",
+         "label": "Move Up",
+         "disabled": true
+        },
+        {
+         "id": "risa-song-0-down",
+         "kind": "action",
+         "label": "Move Down"
+        },
+        {
+         "id": "risa-song-0-delete",
+         "kind": "prompt",
+         "label": "Delete"
+        }
+       ]
+      },
+      {
+       "id": "risa-song-1",
+       "kind": "submenu",
+       "label": "[1] BRAVO",
+       "children": [
+        {
+         "id": "risa-song-1-load",
+         "kind": "action",
+         "label": "Load..."
+        },
+        {
+         "id": "risa-song-1-export",
+         "kind": "action",
+         "label": "Export..."
+        },
+        {
+         "id": "risa-song-1-replace",
+         "kind": "prompt",
+         "label": "Replace..."
+        },
+        {
+         "id": "risa-song-1-up",
+         "kind": "action",
+         "label": "Move Up"
+        },
+        {
+         "id": "risa-song-1-down",
+         "kind": "action",
+         "label": "Move Down"
+        },
+        {
+         "id": "risa-song-1-delete",
+         "kind": "prompt",
+         "label": "Delete"
+        }
+       ]
+      },
+      {
+       "id": "risa-song-2",
+       "kind": "submenu",
+       "label": "[2] CHARLIE",
+       "children": [
+        {
+         "id": "risa-song-2-load",
+         "kind": "action",
+         "label": "Load..."
+        },
+        {
+         "id": "risa-song-2-export",
+         "kind": "action",
+         "label": "Export..."
+        },
+        {
+         "id": "risa-song-2-replace",
+         "kind": "prompt",
+         "label": "Replace..."
+        },
+        {
+         "id": "risa-song-2-up",
+         "kind": "action",
+         "label": "Move Up"
+        },
+        {
+         "id": "risa-song-2-down",
+         "kind": "action",
+         "label": "Move Down"
+        },
+        {
+         "id": "risa-song-2-delete",
+         "kind": "prompt",
+         "label": "Delete"
+        }
+       ]
+      },
+      {
+       "id": "risa-song-3",
+       "kind": "submenu",
+       "label": "[3] DELTA",
+       "children": [
+        {
+         "id": "risa-song-3-load",
+         "kind": "action",
+         "label": "Load..."
+        },
+        {
+         "id": "risa-song-3-export",
+         "kind": "action",
+         "label": "Export..."
+        },
+        {
+         "id": "risa-song-3-replace",
+         "kind": "prompt",
+         "label": "Replace..."
+        },
+        {
+         "id": "risa-song-3-up",
+         "kind": "action",
+         "label": "Move Up"
+        },
+        {
+         "id": "risa-song-3-down",
+         "kind": "action",
+         "label": "Move Down"
+        },
+        {
+         "id": "risa-song-3-delete",
+         "kind": "prompt",
+         "label": "Delete"
+        }
+       ]
+      },
+      {
+       "id": "risa-song-4",
+       "kind": "submenu",
+       "label": "[4] ECHO",
+       "children": [
+        {
+         "id": "risa-song-4-load",
+         "kind": "action",
+         "label": "Load..."
+        },
+        {
+         "id": "risa-song-4-export",
+         "kind": "action",
+         "label": "Export..."
+        },
+        {
+         "id": "risa-song-4-replace",
+         "kind": "prompt",
+         "label": "Replace..."
+        },
+        {
+         "id": "risa-song-4-up",
+         "kind": "action",
+         "label": "Move Up"
+        },
+        {
+         "id": "risa-song-4-down",
+         "kind": "action",
+         "label": "Move Down",
+         "disabled": true
+        },
+        {
+         "id": "risa-song-4-delete",
+         "kind": "prompt",
+         "label": "Delete"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "risa-themes",
+     "kind": "submenu",
+     "label": "Themes",
+     "children": []
+    },
+    {
+     "id": "risa-fonts",
+     "kind": "submenu",
+     "label": "Fonts",
+     "children": [
+      {
+       "id": "risa-font-0",
+       "kind": "actionCycler",
+       "label": "[0] Font 0"
+      },
+      {
+       "id": "risa-font-1",
+       "kind": "actionCycler",
+       "label": "[1] Font 1"
+      },
+      {
+       "id": "risa-font-2",
+       "kind": "actionCycler",
+       "label": "[2] Font 2"
+      },
+      {
+       "id": "risa-font-3",
+       "kind": "actionCycler",
+       "label": "[3] Font 3"
+      }
+     ]
+    },
+    {
+     "id": "risa-kits",
+     "kind": "submenu",
+     "label": "Kits",
+     "children": [
+      {
+       "id": "risa-kit-add",
+       "kind": "action",
+       "label": "Add..."
+      },
+      {
+       "id": "risa-kit-add-sep",
+       "kind": "separator",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "id": "risa-patch-sep",
+     "kind": "separator",
+     "label": ""
+    },
+    {
+     "id": "risa-patch-rom",
+     "kind": "prompt",
+     "label": "Patch ROM in Place",
+     "disabled": true
+    },
+    {
+     "id": "risa-export-patched-rom",
+     "kind": "action",
+     "label": "Export Patched ROM...",
+     "disabled": true
+    }
+   ]
+  }
+ }
+}
