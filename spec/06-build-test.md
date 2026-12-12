@@ -1406,9 +1406,9 @@ nowhere (the user's decision, 2026-12-05).
   the 1-frame splits and for one message of 85, a clock, in each master-sync `fl256` case, whose byte the core
   completed at its block's first frame.
 - LSDj and the controller cases need the sibling fixtures (`RETROPLUG_RESOURCES_DIR`), so
-  those groups skip in CI, counted in the skip baseline. CI therefore runs only the 82 fixture-free cases
+  those groups skip in CI, counted in the skip baseline. CI therefore runs only the 118 fixture-free cases
   (every MIDI-out, controller and LSDj case is fixture-only, LSDj's link-cable cases among
-  them: 43 of the 125 skip without the fixtures, and one `render-blocks` case besides), so a Phase B step is
+  them: 38 of the 157 skip without the fixtures, and one `render-blocks` case besides), so a Phase B step is
   accepted only on a run with the fixtures present and `RP_FAIL_ON_SKIP=1`
   (`RP_FAIL_ON_SKIP=1 RETROPLUG_RESOURCES_DIR=<resources> pnpm test:native parity`).
 
