@@ -166,6 +166,7 @@ const PACK_TESTS = {
   "menu-action-cycler": ["consolefix", "trackfix"],
   "menu-action-cycler-mouse": ["consolefix", "trackfix"],
   "overlay-actions": ["consolefix", "trackfix"],
+  "trackfix-overlay": ["consolefix", "trackfix"],
   "recent-trackfix": ["consolefix", "trackfix"],
   "working-song-trackfix": ["consolefix", "trackfix"],
 };
@@ -180,6 +181,7 @@ const MUST_LOAD = {
   "menu-action-cycler": ["consolefix", "trackfix"],
   "menu-action-cycler-mouse": ["consolefix", "trackfix"],
   "overlay-actions": ["consolefix", "trackfix"],
+  "trackfix-overlay": ["consolefix", "trackfix"],
   "recent-trackfix": ["consolefix", "trackfix"],
   "working-song-trackfix": ["consolefix", "trackfix"],
 };
