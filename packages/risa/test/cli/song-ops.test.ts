@@ -5,7 +5,7 @@
 // Moved from packages/risa/ts/test/songOps.test.ts (part 6d-1).
 import { test, expect } from "retroplug-cli";
 import { app } from "./rig.js";
-import { FIVE, currentOne, extraRecord, legacyFive, songRecord } from "./saves.js";
+import { FIVE, currentOne, extraRecord, legacyFive, songRecord, srm } from "./saves.js";
 
 const {
   deleteSongInSav, moveSongInSav, addSongRecordToSav, replaceSongRecordInSav, songRecordBytes, workingSongRecord,
@@ -36,26 +36,26 @@ function reparses(sav: Uint8Array, before: Uint8Array, kept: [number, number][])
   }
 }
 
-test("deleteSongInSav removes+compacts a record, byte-identical to the risa oracle (synthetic catalog)", () => {
+test("deleteSongInSav removes+compacts a record and the edited catalog re-parses (synthetic catalog)", () => {
   const out = deleteSongInSav(MULTI(), 2);
   expect(names(out)).toEqual(["ALPHA", "BRAVO", "DELTA", "ECHO"]);
   reparses(out, MULTI(), [[0, 0], [1, 1], [3, 2], [4, 3]]);
 });
 
-test("moveSongInSav reorders records, byte-identical to the oracle (synthetic catalog)", () => {
+test("moveSongInSav reorders records and the edited catalog re-parses (synthetic catalog)", () => {
   const out = moveSongInSav(MULTI(), 0, 3);
   expect(names(out)).toEqual(["BRAVO", "CHARLIE", "DELTA", "ALPHA", "ECHO"]);
   reparses(out, MULTI(), [[1, 0], [2, 1], [3, 2], [0, 3], [4, 4]]);
 });
 
-test("addSongRecordToSav appends a record, byte-identical to the oracle (synthetic catalog)", () => {
+test("addSongRecordToSav appends a record and the edited catalog re-parses (synthetic catalog)", () => {
   const out = addSongRecordToSav(MULTI(), EXTRA());
   expect(names(out)).toEqual([...FIVE, "EXTRA"]);
   reparses(out, MULTI(), [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]]);
   sameBytes(songRecordBytes(out, 5)!, EXTRA(), "appended");
 });
 
-test("replaceSongRecordInSav overwrites a slot, byte-identical to the oracle (synthetic catalog)", () => {
+test("replaceSongRecordInSav overwrites a slot and the edited catalog re-parses (synthetic catalog)", () => {
   const out = replaceSongRecordInSav(MULTI(), 1, EXTRA());
   expect(names(out)).toEqual(["ALPHA", "EXTRA", "CHARLIE", "DELTA", "ECHO"]);
   reparses(out, MULTI(), [[0, 0], [2, 2], [3, 3], [4, 4]]);
@@ -102,7 +102,7 @@ test("replaceSongRecordInSav rejects a record whose length header lies", () => {
 });
 
 test("workingSongRecord encodes the LIVE working song as a catalog record (name preserved)", () => {
-  const rec = workingSongRecord(currentOne());
+  const rec = workingSongRecord(srm(currentOne())); // the cart's 65 KB .srm container
   expect(rec != null).toBe(true);
   expect(decodeRecord(rec!).name).toBe("MYSONG"); // banks 0-3 → a self-describing record
   expect(workingSongRecord(new Uint8Array(123))).toBe(null); // unrecognized container → null
@@ -110,7 +110,7 @@ test("workingSongRecord encodes the LIVE working song as a catalog record (name 
 
 test("saveWorkingToCatalog promotes an unsaved working song into a new saved slot + links it", () => {
   // Mimic a let_go-style battery: a real working song, unsaved (curEntry 0xFF), with an EMPTY catalog.
-  const base = normalizeSaveContainer(currentOne()).save;
+  const base = normalizeSaveContainer(srm(currentOne())).save;
   base[BANK_DATA * WRAM_BANK_SIZE + SAVE_CURRENT_ENTRY_OFFSET] = 0xff; // unlink the working song
   base.fill(0, CURRENT_LAYOUT.offset, kSaveSize); // wipe the catalog (banks 4-7); banks 0-3 (the song) untouched
   expect(listSongs(base).length).toBe(0);

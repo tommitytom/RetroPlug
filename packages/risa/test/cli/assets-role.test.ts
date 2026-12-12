@@ -9,7 +9,7 @@ import { app, bootedImage, stage } from "./rig.js";
 import { risaRomFull, withBootLoop } from "./fixtures.js";
 
 const s = bootSession();
-const { RisaRom, decodeThemeFromRom } = await app();
+const { RisaRom, decodeThemeFromRom, RISA_ASSETS_ROLE } = await app();
 const systems = s.project.systems;
 
 const THEME_NEON = {
@@ -42,12 +42,23 @@ function fold(id: number, config: Record<string, unknown>): number {
   return next;
 }
 
+/** What the role's construct hook hands the core for the ROM at `path` under `config`: the spec the core would be
+ *  given, with the role asked as the store asks it (a host that reads files off the backend). */
+function constructSpec(path: string, config: Record<string, unknown>): { romBytes?: Uint8Array } {
+  const spec = { romPath: path };
+  const host = { files: { readFile: (p: string) => s.backend.readFile(p) } };
+  return RISA_ASSETS_ROLE.onConstruct!(spec as any, host as any, config) as { romBytes?: Uint8Array };
+}
+
 const rom = (image: Uint8Array) => RisaRom.fromBytes(image);
 const same = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
 
 test("a risa system attaches an empty risa-assets role and constructs with no romBytes", () => {
   const file = baseImage();
-  withSystem("assets-empty.nes", file, (id) => {
+  withSystem("assets-empty.nes", file, (id, path) => {
+    // No overrides: construct hands the core no romBytes at all, not a copy equal to the base.
+    expect(constructSpec(path, {}).romBytes).toBe(undefined);
+    expect(constructSpec(path, { overrides: [] }).romBytes).toBe(undefined);
     const view = systems.view().find((v) => v.id === id)!;
     expect(view.roles.map((r) => r.kind).includes("risa-assets")).toBeTruthy();
     // No overrides: the core booted the file itself, so the image it runs equals the file.
@@ -139,10 +150,13 @@ test("a wrong-size .rkit kit override is skipped (leaves the base kit intact)", 
 
 test("Remove Override reverts the next construct to the base ROM (no romBytes)", () => {
   const base = baseImage();
-  withSystem("assets-remove.nes", base, (id) => {
-    const id2 = fold(id, { overrides: [{ type: "theme", slot: 0, name: "NEON", theme: THEME_NEON }] });
+  withSystem("assets-remove.nes", base, (id, path) => {
+    const pinned = { overrides: [{ type: "theme", slot: 0, name: "NEON", theme: THEME_NEON }] };
+    expect(constructSpec(path, pinned).romBytes != null).toBe(true); // the override hands the core patched bytes
+    const id2 = fold(id, pinned);
     expect(same(bootedImage(s, id2, base), base)).toBe(false); // the override changed what boots
 
+    expect(constructSpec(path, { overrides: [] }).romBytes).toBe(undefined); // removed: no romBytes again
     const id3 = fold(id2, { overrides: [] });
     expect([...bootedImage(s, id3, base)]).toEqual([...base]); // nothing pinned: the base image boots
   });

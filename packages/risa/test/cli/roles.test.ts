@@ -44,6 +44,16 @@ test("the pack's roles are risa, risa-assets, risa-sync", async () => {
   expect(roles.map((r) => r.kind)).toEqual(["risa", "risa-assets", "risa-sync"]);
 });
 
+test("each of risa's roles registers with category feature", async () => {
+  // The category is what the graph and the settings read to tell a core's config role from a cart's feature role.
+  const roles = (await app()).default.roles as { kind: string; category: string }[];
+  expect(roles.map((r) => [r.kind, r.category])).toEqual([
+    ["risa", "feature"],
+    ["risa-assets", "feature"],
+    ["risa-sync", "feature"],
+  ]);
+});
+
 test("a risa image's roles are Mesen's, the N8's, then risa's, and risa-sync only with the marker", () => {
   const plain = systems.addSystem(stage(s, "roles.nes", risaRomBoot()));
   expect(plain != null).toBe(true);

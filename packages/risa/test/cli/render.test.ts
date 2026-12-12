@@ -72,6 +72,10 @@ test("render auto-detects risa song length via seq_mode (HFF stop) over the real
   const res = lengthLine(run.out);
   console.log(`[risa-render] auto-detect: hff=${res.hff} lengthMs=${res.lengthMs} frames=${res.frames}`);
   expect(res.lengthMs !== undefined).toBe(true); // the auto-detect path engaged (a fixed render reports none)
+  // This song loops and never HFFs: the render ends at the cap, hff false, with everything kept (no trim). The length
+  // is the cap exactly only if the captured SELECT+START chunk is one 100 ms pull's worth, as the hooks case holds.
+  expect(res.hff, "a song that never HFFs ends at the cap").toBe(false);
+  expect(res.lengthMs, "the cap, untrimmed").toBe(3000);
   expect(res.frames > 0).toBe(true);
   expect(rms(wavSamples(s.backend.readFile(out)!)) > 0.001).toBe(true); // real audio, whether it HFF-stops or caps
 });

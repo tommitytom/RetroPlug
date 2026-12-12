@@ -8,7 +8,7 @@
 import { test, expect, bootSession, menuModel, type MenuNode } from "retroplug-cli";
 import { app, stage } from "./rig.js";
 import { plainNes, risaRomBoot, risaRomFull } from "./fixtures.js";
-import { currentOne, legacyFive, legacyOne, currentSave } from "./saves.js";
+import { currentOne, legacyFive, legacyOne, currentSave, srm } from "./saves.js";
 
 const s = bootSession();
 const {
@@ -244,6 +244,8 @@ test("risa: an unrecognized container or legacy layout answers instead of throwi
   expect(risaSongCatalog.workingSongDirty!(new Uint8Array(0x10000))).toBe(false);
   // Legacy layout overlaps the working-song banks, so there is nothing meaningful to compare.
   expect(risaSongCatalog.workingSongDirty!(legacyOne())).toBe(false);
+  // ... and in the cart's own 65 KB .srm container, where the container strip runs first.
+  expect(risaSongCatalog.workingSongDirty!(srm(legacyOne()))).toBe(false);
 });
 
 test("risa: a working song with NO catalog at all is dirty - it is committed nowhere by definition", () => {

@@ -1156,6 +1156,23 @@ for a in $RISA_CLI_SKIPS; do RISA_ALLOW+=(--allow-skip "$a"); done
 	${RISA_ALLOW[@]+"${RISA_ALLOW[@]}"} ${RES_ARGS[@]+"${RES_ARGS[@]}"}) >"$TMP/risa.out" 2>&1
 check "risa: the pack's own tests pass" 0 $?
 contains "risa: ...every file ran" "$TMP/risa.out" "PASS: 42/42 test file(s) ok"
+# ...and the built pack's own halves: the kit contracts are imported (the other packages' modules the host provides) and
+# the helpers are bundled, the cli half reaches the N8 bridge, and the protocol half is import-free, with its one node.
+RSJ="$PACKS/risa/$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$RSD/pack.json" | head -1)/js"
+grep -Eq 'from ?"@retroplug/dsp/kitJobs"' "$RSJ/app.js"
+check "risa: js/app.js imports @retroplug/dsp/kitJobs" 0 $?
+grep -Eq 'from ?"@retroplug/dsp/chain"' "$RSJ/app.js"
+check "risa: js/app.js imports @retroplug/dsp/chain" 0 $?
+grep -Eq 'from ?"@retroplug/dsp/pack"' "$RSJ/app.js"
+check "risa: js/app.js bundles @retroplug/dsp/pack (no import of it)" 1 $?
+grep -Eq 'from ?"@retroplug/tracker/nes/font"' "$RSJ/app.js"
+check "risa: js/app.js bundles @retroplug/tracker/nes/font (no import of it)" 1 $?
+grep -Eq 'from ?"@retroplug/n8/bridge"' "$RSJ/cli.js"
+check "risa: js/cli.js imports @retroplug/n8/bridge" 0 $?
+grep -Eq '(^|[^A-Za-z_])import[ {"(]' "$RSJ/protocol.js"
+check "risa: js/protocol.js holds no import" 1 $?
+grep -Eq 'rp\.risa\.sync' "$RSJ/protocol.js"
+check "risa: js/protocol.js registers rp.risa.sync" 0 $?
 # ...and its exact goldens (test/parity: the parity groups, the render baseline, the kit parity), whose cores power on
 # in a fixed state; CI's linux x64 job is their target and sets the REQUIRE_TARGET variables.
 RISA_PALLOW=()

@@ -374,3 +374,27 @@ test("risa Save & Load commits the working song then loads, in one cold boot", a
     expect(risaSongCatalog.workingSongDirty!(out)).toBe(false); // nothing left uncommitted
   });
 });
+
+/** The first node of `items` named `id`, searched through every submenu. */
+function deepFind(items: readonly MenuNode[], id: string): MenuNode | undefined {
+  for (const i of items) {
+    if (i.id === id) return i;
+    const hit = i.children && deepFind(i.children, id);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+test("the render filename row is named after the cart's working song", async () => {
+  // risa's workingName feeds the shell's Render > Filename row: the file a render writes is named for the song in the
+  // cart's working memory (the recorded whole-tree risa-songs row read "Filename: <that name>"). The name is read off
+  // the same battery at run time, never spelled here.
+  const battery = currentOne();
+  const expected = risaSongCatalog.workingName(battery);
+  expect(typeof expected === "string" && expected.length > 0, `workingName ${expected}`).toBe(true);
+  await withRisa("filename", battery, async (id) => {
+    const row = deepFind(menu.instance(id).items, "sys-render-filename");
+    expect(row != null, "no sys-render-filename row").toBe(true);
+    expect(row!.label).toBe(`Filename: ${expected}`);
+  });
+});

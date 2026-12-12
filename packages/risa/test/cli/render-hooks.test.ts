@@ -7,7 +7,7 @@
 import { test, expect, bootSession } from "retroplug-cli";
 import { app, cli, stage } from "./rig.js";
 import { risaRomBoot } from "./fixtures.js";
-import { currentOne, legacyFive } from "./saves.js";
+import { currentOne, legacyFive, srm } from "./saves.js";
 
 const { risaIntegration, risaSongCatalog, loadSongToWorkingInSav, RISA_RENDER } = await app();
 
@@ -69,7 +69,8 @@ const facts = (over: Record<string, unknown> = {}): any => ({
 });
 
 test("risa lists and seeds its catalog, and begins a song on SELECT+START", () => {
-  const sav = currentOne();
+  // The cart's own 65 KB .srm container, as a real battery file is handed to the render.
+  const sav = srm(currentOne());
   const songs = RISA.listSongs(sav);
   expect(songs.length > 0).toBe(true);
   expect(songs.map((x: { index: number; name: string }) => ({ index: x.index, name: x.name }))).toEqual(
@@ -89,6 +90,10 @@ test("risa lists and seeds its catalog, and begins a song on SELECT+START", () =
   expect(pulls.length).toBe(3);
   expect(leadIn.length).toBe(1);
   expect(leadIn[0][0].length / 2).toBe(pulls[2] * 44.1); // interleaved stereo: frames are halves
+  // The real chunk sizes: each pull is the shell's 100 ms play hold, so the captured chunk is 100 ms of audio. A
+  // render's first reported duration is that chunk plus the one default 100 ms pull after it: 200 ms.
+  expect(pulls).toEqual([100, 100, 100]);
+  expect(Math.round(((leadIn[0][0].length / 2) / 44100) * 1000) + 100).toBe(200);
   // Start down, Start up (the nudge), then SELECT and START together, then both released.
   expect(buttons).toEqual([
     [7, true],
