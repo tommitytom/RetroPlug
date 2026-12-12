@@ -89,7 +89,7 @@ commitContributions(
 );
 
 // The protocol roles the shell cases below cover are every package's but the carts' (read as isNotCart), whose sync
-// roles are systems/store-graph-carts.test.ts's.
+// roles are their packs' (risa's: packages/risa/test/cli/roles.test.ts).
 
 /** The project section the Launchpad pack contributes: a case sets it through the store, as the menu does. */
 const CONTROLLER_SECTION = "controller";

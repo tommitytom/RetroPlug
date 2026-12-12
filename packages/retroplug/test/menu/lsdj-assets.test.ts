@@ -1,5 +1,5 @@
 // The LSDj instance submenu's ASSET section (Kits / Fonts / Palettes) — closes a long-standing coverage gap:
-// the risa asset menu was structurally tested (menu/risa.test.ts) but the LSDj one wasn't. Both now render
+// the risa asset menu was structurally tested (now its pack's menu.test.ts) but the LSDj one wasn't. Both now render
 // through the generic assetMenu (src/tracker AssetCatalog), so this also guards the unified builder for LSDj.
 // Build the MenuContext the way App.tsx does, read the tree, and drive the no-dialog actions.
 import { test, expect } from "@retroplug/testing";

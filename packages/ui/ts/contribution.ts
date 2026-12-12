@@ -107,7 +107,7 @@ export type ViewBody =
 export type ComponentBody = Extract<ViewBody, { kind: "component" }>;
 
 interface ViewBase {
-  /** Also the view's test id: "lsdj-hd", "lsdj-overlay", "risa-overlay". Unique across the product. */
+  /** Also the view's test id: "lsdj-hd", "lsdj-overlay", a cart's overlay. Unique across the product. */
   readonly id: string;
   readonly label: string;
   /** The systems the view applies to; absent = every system. */

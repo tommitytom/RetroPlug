@@ -1,6 +1,6 @@
 // The shared `.rit` asset menu actions (ritAssetOps.ts): Export and Replace of a theme, a CHR font bank and a DMC kit
 // bank, for any cart that supplies a role kind and a ROM reader. The carts' menus drive these through their own ROMs
-// (retroplug's menu/asset-file-actions-carts.test.ts); this file drives them directly, with a test-local cart (a
+// (risa's pack's test/cli/asset-files.test.ts); this file drives them directly, with a test-local cart (a
 // role kind and a ROM reader built from the shared NES formats) over a fake host, so the actions are held with no
 // cart at all: what lands on disk, what override is recorded, the fallback from a dead link, and every refusal.
 import { test, expect } from "@retroplug/testing";

@@ -3,7 +3,7 @@
 // backend "system" roles via registerCoreRoles; a FAKE feature extension proves the
 // mechanism with zero LSDj knowledge in the core. A role's behaviour is its
 // protocol node (script/nodes/), not a RoleType field, so none is exercised here. The carts' own roles and providers
-// are system-settings/registry-carts.test.ts; the order cases here ride the fixture tracker cart.
+// are their packs' (risa's: packages/risa/test/cli/roles.test.ts); the order cases here ride the fixture tracker cart.
 import { test, expect } from "@retroplug/testing";
 import { RoleRegistry, type RoleType } from "@retroplug/core/systemRoles";
 import { buildAppRegistry } from "../../src/appHost";
@@ -21,7 +21,7 @@ import { gbRom, gbaRom, lsdjRom, nesRom, sameboyRoleConfig } from "../systems/fi
 import { trackfixRom } from "../_trackfix";
 
 // The roles this file reads: every package's but the carts' (their ids come from the inventory), so a package added
-// later is checked too. The carts' roles are system-settings/registry-carts.test.ts's.
+// later is checked too. The carts' roles are their packs' own.
 const ownKinds = (): string[] => rolesRegistry.entries().filter((e) => isNotCart(e.pkg)).map((e) => e.item.kind);
 
 // A ROM header (0x150 bytes) carrying an ASCII cartridge title at 0x134.

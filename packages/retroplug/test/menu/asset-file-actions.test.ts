@@ -6,7 +6,7 @@
 // disk, what override is recorded, and as much as anything what happens on the malformed inputs, since a silent
 // `return` is this code's entire error-handling strategy and a refactor that turned one into a throw or a write would
 // look green everywhere else. The cart kinds (an inline theme, a .chr font bank, a kit bank) are
-// menu/asset-file-actions-carts.test.ts.
+// risa's pack's (packages/risa/test/cli/asset-files.test.ts).
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";

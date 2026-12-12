@@ -867,13 +867,13 @@ imported by the UI alone and the tools by the dispatcher alone, and the bundle c
 
 **A package's tests are its own.** A test whose subject is wholly in a package lives in its `ts/test/`, runs on the
 package's `tsconfig` and keeps its fixtures and goldens beside it
-([packages/lsdj/ts/test/golden](../packages/lsdj/ts/test/golden) and the `.sav` corpus under `ts/test/savs`,
-[packages/risa/ts/test/golden](../packages/risa/ts/test/golden)); the runner's slug for one is `<package>/<path>`
-(`lsdj/sav`, `risa/record`, `n8/n8MidiToFifo`), so a filter's spelling follows the
+([packages/lsdj/ts/test/golden](../packages/lsdj/ts/test/golden) and the `.sav` corpus under `ts/test/savs`); the
+runner's slug for one is `<package>/<path>` (`lsdj/sav`, `n8/n8MidiToFifo`; risa's tests are its pack's, in
+[packages/risa/test](../packages/risa/test)), so a filter's spelling follows the
 move (the pure tier runs no smsggdj slug: its tests are its repo's own, run by its CI and by
 [`smsggdj-downstream`](#the-packages)). Tests of the stores, the menus, `buildGraph`, the engine, `test-native` and
 `test-ui`
-stay with the shell, as do the ones that drive its registry (`test/system-settings/*`, `test/risa/detect`), whose
+stay with the shell, as do the ones that drive its registry (`test/system-settings/*`), whose
 subjects are the shell's provider dispatch and live registries. The skip baseline
 ([scripts/skip-baseline.json](../packages/retroplug/scripts/skip-baseline.json)) records one ts-tier file,
 `lsdj/ui-views` (one of its five cases skips), so moving a file that has an entry (today only that one) moves its entry
@@ -1210,9 +1210,8 @@ gone with its package, and the Reaper author, which spells `sms-sync` as data, i
 
 A listed file gets its cart's in-tree pack (`build/packs/<id>/<pack.json version>`, built by `retroplug-<cart>-pack`)
 where the mode's product list does not link the cart, which is every mode now. Each tier routes by the same rule: the
-runners take it from `packages/retroplug/scripts/lib/cartTests.mjs` and the pure tier from the test helper
-`_cartPacks.ts` (it commits the cart's UI and CLI halves and exports the cart's protocol nodes), so a cart test loads
-its cart for itself alone; `cartPackDir` refuses, naming the entry, a `cart-tests.json` entry whose
+runners take it from `packages/retroplug/scripts/lib/cartTests.mjs` and the pure tier from its tests'
+own loading of the cart, so a cart test loads its cart for itself alone; `cartPackDir` refuses, naming the entry, a `cart-tests.json` entry whose
 `packages/<id>/pack.json` is gone. A dev standalone has no cart pack of its own: one is added as a development pack
 (`build/packs/<id>/<version>` in Settings > Packs) until 6d.
 
@@ -1476,11 +1475,10 @@ section 10) and these files hold what it writes.
   one fixture-free pins render) and the host-synced
   `trackfix/sync/transport-120bpm` (the `trackfix-sync` metronome, no song), and `sameboy/mgb-sgb/no-start/mix`, mGB
   as a Super Game Boy whose boot jingle sounds with no MIDI) and 4 LSDj (tripledipper fixed 5 s as mix and 4 stems;
-  telemelt's MACHETE auto-detected, by name as a mix and by index as 4 stems). risa's 4 rows (ecoli_soul HFF on PAL
-  and, through a carried region role, NTSC; blumarbl fixed 3 s as channels and pins) are a cart file's
-  ([risa-render-cases.ts](../packages/retroplug/test-native/risa-render-cases.ts),
-  [risa-render-baseline.test.ts](../packages/retroplug/test-native/risa-render-baseline.test.ts)), held to
-  `golden/risa-render-baseline.json` under the same rules and leaving with risa. smsggdj's 4 rows (songs authored into
+  telemelt's MACHETE auto-detected, by name as a mix and by index as 4 stems). risa's renders are its pack's
+  ([render-baseline.test.ts](../packages/risa/test/parity/render-baseline.test.ts): four cases, the NTSC one through
+  `--role`, and the pull case through `--pull-ms`), held to its own `golden/render-baseline.json` under the same
+  rules. smsggdj's 4 rows (songs authored into
   its battery, loaded by index and by name on an SMS and a Game Gear, one host-synced) are its repo's own
   ([render-baseline.test.ts](https://github.com/tommitytom/RetroPlug-smsggdj/blob/main/test/parity/render-baseline.test.ts),
   spawning the CLI's `render` with `RETROPLUG_DETERMINISTIC=1`), held to its `test/parity/golden/render-baseline.json`
@@ -1502,7 +1500,7 @@ section 10) and these files hold what it writes.
   stems until renders can be fed MIDI); CI's one fixture-free per-channel render is C++'s, `[engine-jobs]` rendering
   mGB's stems driven through `rp.mgb.midi` (`EngineJobs.test.cpp`).
 - **`render-chunks`** holds the chunk independence (5 cases): the host-synced trackfix render, a fixed trackfix render,
-  its pins split, and LSDj stems each write the same files (risa's pins are `risa-render-baseline`'s) at pulls of 100,
+  its pins split, and LSDj stems each write the same files (risa's pins are its pack's `render-baseline`) at pulls of 100,
   37 and 250 ms (`RenderOpts.pullMs`), and an
   auto-detect render writes the same samples and ends within one pull. Forcing engine jobs back to exact blocks fails
   exactly the host-synced case. **`render-cli`** (6 cases) runs the CLI's `render` tool in the test host against the

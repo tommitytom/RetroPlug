@@ -9,7 +9,7 @@ import type { RisaLayout } from "./types";
 // reader tracks between those builds — so rather than duplicate a symbol table (and need that version's
 // label file), alias the version to the one whose snapshot we have. 2.2.0 → 2.2.1 is verified empirically:
 // decoding a live 2.2.0 core with the 2.2.1 addresses yields a coherent state — seq_mode, tempo, screen,
-// and per-track playback positions all decode and advance correctly (test-native/risa-220-layout).
+// and per-track playback positions all decode and advance correctly (test/cli/layout-220.test.ts).
 const VERSION_ALIASES: Record<string, string> = { "2.2.0": "2.2.1" };
 
 // `version` is the ROM's real version (what a RisaState reports); `symbolsKey` is the snapshot the

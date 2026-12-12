@@ -5,7 +5,7 @@
 //
 // LSDj keeps its working song in the battery; trackfix (the fixture tracker cart) keeps it in work RAM, as smsggdj
 // does, and commits it into the battery's tracked slot or the first free one. risa's in-battery cases are in
-// risa-working-song.test.ts.
+// packages/risa/test/cli/catalog.test.ts.
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { workingSongTargets } from "@retroplug/tracker/songCatalog";

@@ -2,7 +2,8 @@
 // and the refusal line, as `n8-load --show-song` prints them. The LSDj listing was recorded from 8a74339b9's `n8-load`
 // `decodeAndPrint` before a cart's rows moved into its tracker integration, and its lines did not move with the code
 // that composes them; trackfix's is the fixture cart's own listing, the vehicle for the composition. A real cart's
-// listing is that cart's (hosts/battery-listing-risa.test.ts).
+// listing is that cart's (risa's is
+// packages/risa/test/cli/catalog.test.ts).
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { savBytes as lsdjSav } from "@retroplug/lsdj/testFixtures";

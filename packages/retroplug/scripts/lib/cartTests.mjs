@@ -1,6 +1,5 @@
 // The routing of a cart's tests to the cart's in-tree pack: the one definition every runner shares (the native and UI
-// runners, tools/run-cli-ts-tests.sh through its own call of this module, and the pure tier's test/_cartPacks.ts, which
-// reads the same rule in TypeScript).
+// runners and tools/run-cli-ts-tests.sh through its own call of this module).
 //
 // scripts/cart-tests.json lists, per cart, the test files that ride it (the cart's package.json names it; its pack is
 // built by retroplug_pack(<id> TS_HALVES) and staged under build/packs/<id>/<pack.json version>). A listed file gets

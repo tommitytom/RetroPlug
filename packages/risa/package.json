@@ -6,7 +6,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "type": "module",
-  "description": "risa's half of the app: the RSav catalog and song-payload codec, the .rkit-compatible ROM asset layer (kits, themes, fonts), the RAM-layout reader and drift detector, the risa, risa-assets and risa-sync roles, its Songs/Assets tracker integration, its DMC kit bank format, its ROM provider, its \"risa-overlay\" debug readout view with the \"risa.debug-overlay\" action that toggles it, and the rp.risa.sync protocol node that drives its host-sync receive path.",
+  "description": "risa's half of the app: the RSav catalog and song-payload codec, the .rkit-compatible ROM asset layer (kits, themes, fonts), the RAM-layout reader and drift detector, the risa, risa-assets and risa-sync roles, its Songs/Assets tracker integration, its DMC kit bank format, its ROM provider, its debug readout view with the \"risa.debug-overlay\" action that toggles it, and the rp.risa.sync protocol node that drives its host-sync receive path.",
   "exports": {
     ".": "./ts/index.ts",
     "./app": "./ts/app.ts",
@@ -15,7 +15,6 @@
     "./codec/record": "./ts/codec/record.ts",
     "./codec/sav": "./ts/codec/sav.ts",
     "./codec/working": "./ts/codec/working.ts",
-    "./testFixtures": "./ts/fixtures.ts",
     "./kitFormat": "./ts/kitFormat.ts",
     "./protocol": "./ts/protocol.ts",
     "./risaAssetCatalog": "./ts/risaAssetCatalog.ts",
@@ -48,7 +47,6 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@retroplug/testing": "workspace:*",
     "typescript": "^7.0.2"
   },
   "retroplug": {

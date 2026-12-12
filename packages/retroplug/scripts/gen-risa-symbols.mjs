@@ -12,7 +12,7 @@
 // Getting the .lbl files: `make all` in a risa source tree (needs cc65 + python3) writes
 // build/risa-pal.lbl + build/ntsc/risa-ntsc.lbl. A locally built ROM is NOT byte-identical to the
 // developer's shipped binary (different cc65 build), so the addresses this emits must then be
-// certified against the SHIPPED ROM on a real core: see test-native/risa-230-layout.test.ts, which
+// certified against the SHIPPED ROM on a real core: see packages/risa/test/cli/layout-230.test.ts, which
 // boots it and asserts the decode is coherent and advances. Symbols that decode garbage fail there.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 

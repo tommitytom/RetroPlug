@@ -1,6 +1,6 @@
 // The systems and stimuli the parity groups share: how each ROM that is not a cart's is brought up through the stores
 // and made to sound. The stimulus helper (`phrase`) takes the case's sample rate, so the same scene can be rendered in
-// any host block size. risa's cart scene is cartScenes.ts, a cart helper.
+// any host block size. risa's cart scene is its pack's (packages/risa/test/parity/scenes.ts).
 import type { Rig } from "./rig";
 
 declare const __MGB_ROM__: string;
@@ -8,7 +8,7 @@ declare const __RESOURCES_DIR__: string;
 
 export const ROMS = {
   mgb: __MGB_ROM__,
-  // Sibling fixtures: cases that need them skip in CI (the carts' are CART_ROMS in cartScenes.ts).
+  // Sibling fixtures: cases that need them skip in CI (a cart's are its pack's own).
   lsdj: __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_4_2.gb",
   arduinoboy: __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb",
 } as const;

@@ -8,8 +8,8 @@
 // the shared one and lands inside blocks.
 //
 // The mgb cases are here (blocks-tiny-mgb.test.ts; the nes ones are the Mesen repo's blocks-tiny-nes); the scenes
-// whose timing is a sync protocol, which need the sibling fixtures, are blocks-tiny-lsdj.test.ts and
-// blocks-tiny-risa.test.ts.
+// whose timing is a sync protocol, which need the sibling fixtures, are blocks-tiny-lsdj.test.ts and risa's own
+// (its pack's test/parity folder).
 import type { ParityCase } from "./group";
 import { cycle, even, type Segment } from "./rig";
 import { BOOT_MS, frames, mgb, MGB_CHANNELS, phrase, type Blocks } from "./scenes";

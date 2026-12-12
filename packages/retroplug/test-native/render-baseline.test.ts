@@ -15,9 +15,8 @@
 // The cores power on in a fixed state (the runner sets RETROPLUG_DETERMINISTIC for this file, which reaches the
 // engine job's own Engine: the variable is the process's), so two renders of one case agree. The trackfix and SGB
 // cases need no fixture and run on CI; the LSDj cases need the fixture tree (RETROPLUG_RESOURCES_DIR) and SKIP without
-// it, so this baseline is held whole only on a run with the fixtures and RP_FAIL_ON_SKIP=1. risa's cases are
-// risa-render-baseline.test.ts's, a cart file, has a golden of its own, and smsggdj's is its pack's
-// (smsggdj's repo: `test/parity/render-baseline.test.ts`).
+// it, so this baseline is held whole only on a run with the fixtures and RP_FAIL_ON_SKIP=1. risa's and
+// smsggdj's are their packs' (`test/parity/render-baseline.test.ts` in each, a golden of its own).
 //
 // RP_RENDER_GOLDEN_UPDATE=1 re-records the golden, refused anywhere but the target, for any case whose two renders
 // disagree, and for a run missing any case (fixtures absent): its last case writes the file, through a sibling temp

@@ -1,6 +1,6 @@
 // The tracker song-catalog layer: resolution by marker role + trackfix's list/workingName over a hand-built battery
 // and RAM. The LSDj workingName round-trips against a booted core are in test-native, and risa's own catalog cases
-// are in risa-catalogs.test.ts.
+// are in packages/risa/test/cli/catalog.test.ts.
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { lsdjSongCatalog } from "@retroplug/lsdj/lsdjSongCatalog";

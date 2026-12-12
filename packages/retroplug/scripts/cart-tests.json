@@ -1,61 +1,13 @@
 {
   "carts": {
     "risa": {
-      "ts": [
-        "packages/retroplug/test/cli/cli-carts.test.ts",
-        "packages/retroplug/test/controller/sync-latency-carts.test.ts",
-        "packages/retroplug/test/graph/build-graph-role-goldens-carts.test.ts",
-        "packages/retroplug/test/graph/protocol-nodes-carts.test.ts",
-        "packages/retroplug/test/hosts/battery-listing-risa.test.ts",
-        "packages/retroplug/test/kit/kit-formats-risa.test.ts",
-        "packages/retroplug/test/menu/asset-file-actions-carts.test.ts",
-        "packages/retroplug/test/menu/recorded-trees-carts.test.ts",
-        "packages/retroplug/test/menu/risa.test.ts",
-        "packages/retroplug/test/menu/rom-patch-risa.test.ts",
-        "packages/retroplug/test/menu/song-import-risa.test.ts",
-        "packages/retroplug/test/render/render-classify-risa.test.ts",
-        "packages/retroplug/test/render/risa-autodetect.test.ts",
-        "packages/retroplug/test/risa/detect.test.ts",
-        "packages/retroplug/test/script/build-pack-halves-carts.test.ts",
-        "packages/retroplug/test/system-settings/registry-carts.test.ts",
-        "packages/retroplug/test/systems/risa-assets.test.ts",
-        "packages/retroplug/test/systems/store-graph-carts.test.ts",
-        "packages/retroplug/test/tracker/risa-catalogs.test.ts",
-        "packages/retroplug/test/tracker/risa-working-song.test.ts"
-      ],
-      "native": [
-        "packages/retroplug/test-native/dsp-risa-sync-grid.test.ts",
-        "packages/retroplug/test-native/dsp-risa-sync-locate.test.ts",
-        "packages/retroplug/test-native/dsp-risa-sync.test.ts",
-        "packages/retroplug/test-native/parity/blocks-tiny-risa.test.ts",
-        "packages/retroplug/test-native/parity/risa.test.ts",
-        "packages/retroplug/test-native/risa-220-layout.test.ts",
-        "packages/retroplug/test-native/risa-230-layout.test.ts",
-        "packages/retroplug/test-native/risa-kit-parity.test.ts",
-        "packages/retroplug/test-native/risa-kit.test.ts",
-        "packages/retroplug/test-native/risa-load.test.ts",
-        "packages/retroplug/test-native/risa-render-baseline.test.ts",
-        "packages/retroplug/test-native/risa-render-hff.test.ts",
-        "packages/retroplug/test-native/risa-render-region.test.ts",
-        "packages/retroplug/test-native/risa-render.test.ts",
-        "packages/retroplug/test-native/risa-rom-cli.test.ts",
-        "packages/retroplug/test-native/risa-rom.test.ts",
-        "packages/retroplug/test-native/risa-runtime.test.ts",
-        "packages/retroplug/test-native/risa-songs.test.ts",
-        "packages/retroplug/test-native/risa-working-dirty.test.ts"
-      ],
-      "ui": [
-        "packages/retroplug/test-ui/risa-overlay.test.ts"
-      ],
+      "ts": [],
+      "native": [],
+      "ui": [],
       "cli": [],
       "helpers": [
         "packages/retroplug/test-native/author-risa-rplg.ts",
-        "packages/retroplug/test-native/parity/cartScenes.ts",
-        "packages/retroplug/test-native/risa-render-cases.ts",
-        "packages/retroplug/test-native/risa-render-lib.ts",
-        "packages/retroplug/test-native/risaSyncSong.ts",
-        "packages/retroplug/test/_cartPacks.ts",
-        "packages/retroplug/test/systems/cartFixtures.ts"
+        "packages/retroplug/test-native/risaSyncSong.ts"
       ]
     }
   },

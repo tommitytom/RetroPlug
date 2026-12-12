@@ -2,8 +2,8 @@
 // same-named slots it offers as overwrite targets (workingSongTargets, then the catalog's saveWorkingToSlot), the
 // "Save Changes" / "Save as New Song" label that follows the link, and the content gate that shows no row for a
 // working song a slot already holds (so the one save such a song could take is adopting that slot, never appending a
-// clone). The shell's half of what risa's battery does (menu/risa.test.ts and tracker/risa-working-song.test.ts hold
-// the cart's), on a test-local tracker with no real cart.
+// clone). The shell's half of what risa's battery does (risa's pack holds the cart's, in test/cli/menu.test.ts and
+// catalog.test.ts), on a test-local tracker with no real cart.
 //
 // `slotfix` is that tracker on the fixture console: trackfix's 32-byte battery (its four slots) with a working song in
 // the bytes trackfix leaves zero, 26 to 29 its name, 30 its note (0 = none) and 31 its link (0 = unlinked, else the

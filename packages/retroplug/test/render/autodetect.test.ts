@@ -7,7 +7,7 @@
 // (button 0), then a tone for SONG_MS, then the gate clears (RAM 1 -> 0). The render must trim at the stop - a length
 // well under the cap, hff true, and a WAV exactly as long as the reported frame count. A real-core version of the
 // toggle is test-native/trackfix-boot.test.ts. risa's own (the sequencer flag, its SELECT+START gesture) is
-// risa-autodetect.test.ts. Mirrors start-truncation.test.ts.
+// held in risa's pack (test/cli/render-hooks.test.ts). Mirrors start-truncation.test.ts.
 // It runs the library in-process, on an exact-blocks engine; the bytes users get are the render baseline's.
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";

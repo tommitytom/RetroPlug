@@ -8,7 +8,7 @@
 // test-native/tracker-working-dirty.test.ts.
 //
 // LSDj's working song is in its battery; trackfix's (the fixture tracker cart) is in work RAM beside it, so its verdict
-// reads both. risa's twins are in risa-working-song.test.ts.
+// reads both. risa's twins are in packages/risa/test/cli/catalog.test.ts.
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { lsdjSongCatalog } from "@retroplug/lsdj/lsdjSongCatalog";

@@ -1,5 +1,6 @@
 // The confirm-on-Load gate against REAL cores + REAL carts - the twin of test/tracker/workingSongDirty.test.ts
-// (which covers the byte-level corpus; risa's real-catalog half is risa-working-dirty, a cart test). The thing only a
+// (which covers the byte-level corpus; risa's real-catalog half is its pack's
+// working-dirty.test.ts). The thing only a
 // booted core can prove:
 //
 //   1. NO FALSE POSITIVES ON A LIVE CART. LSDj is documented as rewriting working RAM every frame

@@ -334,14 +334,6 @@ async function runOne({ file, slug }) {
   for (const src of [join(REPO, "resources/roms/lsdj/lsdj9_4_2.gb"), join(resourcesDir, "roms/lsdj/lsdj9_4_2.gb")]) {
     if (existsSync(src)) { copyFileSync(src, join(romsDir, "lsdj9_4_2.gb")); break; }
   }
-  // Stage a built risa ROM too when present (RISA_ROM env, resources, or the sibling risa source tree) —
-  // the risa-overlay test drops it; absent, that test SKIPs.
-  // RISA_SRC matches the native runner's override and scripts/gen-risa-symbols.mjs, so the sibling
-  // checkout is named in one place per runner rather than baked into a path literal here.
-  const risaSrc = process.env.RISA_SRC || "/workspaces/risa-v2.2.1-source";
-  for (const src of [process.env.RISA_ROM, join(REPO, "resources/roms/risa/risa.nes"), join(risaSrc, "build/risa-pal.nes")]) {
-    if (src && existsSync(src)) { copyFileSync(src, join(romsDir, "risa.nes")); break; }
-  }
 
   try {
     stagePackFiles(slug, cfgDir, romsDir);

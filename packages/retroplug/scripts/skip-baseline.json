@@ -28,18 +28,6 @@
    "skipped": 1,
    "total": 1
   },
-  "dsp-risa-sync": {
-   "skipped": 2,
-   "total": 2
-  },
-  "dsp-risa-sync-grid": {
-   "skipped": 1,
-   "total": 1
-  },
-  "dsp-risa-sync-locate": {
-   "skipped": 2,
-   "total": 2
-  },
   "dsp-threaded": {
    "skipped": 1,
    "total": 1
@@ -152,10 +140,6 @@
    "skipped": 6,
    "total": 7
   },
-  "parity/blocks-tiny-risa": {
-   "skipped": 3,
-   "total": 4
-  },
   "parity/controller": {
    "skipped": 1,
    "total": 2
@@ -176,10 +160,6 @@
    "skipped": 1,
    "total": 8
   },
-  "parity/risa": {
-   "skipped": 2,
-   "total": 3
-  },
   "render-baseline": {
    "skipped": 2,
    "total": 4
@@ -191,58 +171,6 @@
   "render-cli": {
    "skipped": 1,
    "total": 6
-  },
-  "risa-220-layout": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-230-layout": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-kit": {
-   "skipped": 2,
-   "total": 4
-  },
-  "risa-load": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-render": {
-   "skipped": 6,
-   "total": 6
-  },
-  "risa-render-baseline": {
-   "skipped": 2,
-   "total": 3
-  },
-  "risa-render-hff": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-render-region": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-rom": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-rom-cli": {
-   "skipped": 5,
-   "total": 5
-  },
-  "risa-runtime": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-songs": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-working-dirty": {
-   "skipped": 1,
-   "total": 1
   },
   "sameboy-state-model-switch": {
    "skipped": 3,
@@ -290,18 +218,6 @@
    "skipped": 1,
    "total": 1
   },
-  "dsp-risa-sync": {
-   "skipped": 2,
-   "total": 2
-  },
-  "dsp-risa-sync-grid": {
-   "skipped": 1,
-   "total": 1
-  },
-  "dsp-risa-sync-locate": {
-   "skipped": 2,
-   "total": 2
-  },
   "dsp-threaded": {
    "skipped": 1,
    "total": 1
@@ -414,10 +330,6 @@
    "skipped": 6,
    "total": 7
   },
-  "parity/blocks-tiny-risa": {
-   "skipped": 3,
-   "total": 4
-  },
   "parity/controller": {
    "skipped": 1,
    "total": 2
@@ -438,10 +350,6 @@
    "skipped": 1,
    "total": 8
   },
-  "parity/risa": {
-   "skipped": 2,
-   "total": 3
-  },
   "render-baseline": {
    "skipped": 2,
    "total": 4
@@ -453,58 +361,6 @@
   "render-cli": {
    "skipped": 1,
    "total": 6
-  },
-  "risa-220-layout": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-230-layout": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-kit": {
-   "skipped": 2,
-   "total": 4
-  },
-  "risa-load": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-render": {
-   "skipped": 6,
-   "total": 6
-  },
-  "risa-render-baseline": {
-   "skipped": 2,
-   "total": 3
-  },
-  "risa-render-hff": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-render-region": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-rom": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-rom-cli": {
-   "skipped": 5,
-   "total": 5
-  },
-  "risa-runtime": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-songs": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-working-dirty": {
-   "skipped": 1,
-   "total": 1
   },
   "sameboy-state-model-switch": {
    "skipped": 3,
@@ -557,10 +413,6 @@
   "overlay-survives-menu": {
    "skipped": 1,
    "total": 1
-  },
-  "risa-overlay": {
-   "skipped": 1,
-   "total": 1
   }
  },
  "ui-packs": {
@@ -589,10 +441,6 @@
    "total": 1
   },
   "overlay-survives-menu": {
-   "skipped": 1,
-   "total": 1
-  },
-  "risa-overlay": {
    "skipped": 1,
    "total": 1
   }

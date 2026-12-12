@@ -1,7 +1,7 @@
 // Backtick still flips BOTH debug overlays, and rebinding one leaves the other alone (docs/modular-graph-phase-f4c
 // design section 8.7): the two tracker packages (LSDj, and trackfix, the fixture tracker cart the runner puts on the
 // pack path) each own a flag and an action, and one press with the defaults carries both ids. SKIPs when the LSDj ROM
-// was not staged; risa's overlay keeps its own test (risa-overlay).
+// was not staged; risa's overlay toggle is held on trackfix (trackfix-overlay.test.ts).
 import { test, expect, skip, ui, navTo, Key } from "ui-harness";
 
 const LSDJ = () => ui.romDir() + "/lsdj9_4_2.gb";

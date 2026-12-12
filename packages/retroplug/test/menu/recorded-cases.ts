@@ -659,7 +659,7 @@ function recordCase(c: RecordedCase): RecordedCaseResult {
   }
 }
 
-/** The whole matrix (or `cases`, a cart file's own matrix: recorded-trees-carts.test.ts), in case order. */
+/** The whole matrix (or `cases`, a pack's own matrix), in case order. */
 export function collect(cases: readonly RecordedCase[] = CASES): RecordedMatrix {
   const out: Record<string, RecordedCaseResult> = {};
   for (const c of cases) out[c.name] = recordCase(c);

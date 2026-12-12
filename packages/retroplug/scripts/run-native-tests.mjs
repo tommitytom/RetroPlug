@@ -124,18 +124,12 @@ const REPO_RESOURCES_DIR = join(REPO, "resources");
 // The embedded mGB synth's ROM, which the mgb package owns (its manifest's `retroplug.embed`): a case that needs the
 // file reads it from the package, and a case that wants the bytes the build bakes in asks the backend for the marker.
 const MGB_ROM = join(REPO, "packages/mgb/rom/mGB.gb");
-// The risa tracker's source checkout. Nothing here vendors a built risa ROM, so tests reaching for one
-// SKIP without it — but the path was hard-coded in ten places, which is how the bliptoaster paths rotted
-// unnoticed. Same env override scripts/gen-risa-symbols.mjs already uses.
-const RISA_SRC = process.env.RISA_SRC || "/workspaces/risa-v2.2.1-source";
-
 // Files outside parity/ whose cores power on in a fixed state (below): the render baseline, its chunk test and the
 // CLI check.
 const DETERMINISTIC_FILES = new Set([
   "render-baseline",
   "render-chunks",
   "render-cli",
-  "risa-render-baseline",
   "insert-ring",
 ]);
 
@@ -270,7 +264,6 @@ async function runOne({ file, slug }) {
         __RESOURCES_DIR__: JSON.stringify(RESOURCES_DIR),
         __REPO_RESOURCES_DIR__: JSON.stringify(REPO_RESOURCES_DIR),
         __MGB_ROM__: JSON.stringify(MGB_ROM),
-        __RISA_SRC__: JSON.stringify(RISA_SRC),
         // The pack folders a packless file loads from (test-native/packless).
         __MESEN_PACK__: JSON.stringify(MESEN_PACK.replaceAll("\\", "/")),
         __CONSOLEFIX_PACK__: JSON.stringify(CONSOLEFIX_PACK.replaceAll("\\", "/")),
@@ -293,10 +286,6 @@ async function runOne({ file, slug }) {
         // The render baseline, the WAVs engine jobs write (render-baseline.test.ts reads it and, under
         // RP_RENDER_GOLDEN_UPDATE=1, records it).
         __RENDER_GOLDEN__: JSON.stringify(join(TEST_DIR, "golden/render-baseline.json").replaceAll("\\", "/")),
-        // risa's rows of it (risa-render-baseline.test.ts, a cart file), recorded beside it under the same variable.
-        __RISA_RENDER_GOLDEN__: JSON.stringify(
-          join(TEST_DIR, "golden/risa-render-baseline.json").replaceAll("\\", "/"),
-        ),
         // The battery tools/make-sav.mjs writes for the CLI's render leg (run once, above), which render-cli holds to
         // the baseline's trackfix battery.
         __TRACKFIX_RENDER_SAV__: JSON.stringify(TRACKFIX_RENDER_SAV.replaceAll("\\", "/")),
