@@ -412,6 +412,99 @@ export interface Backend {
   beginProfile(id: number): boolean;
   /** Read the accumulated per-function samples (exclusive/inclusive cycles, call counts). */
   readProfile(id: number): ProfiledFunction[];
+
+  // ── Offline jobs ──
+  /** Run an offline graph job (a document over sample or file inputs, for `frames` frames at `rate`) on this
+   *  session's shared offline queue, the one the kit compile runs on: it is the `KitJobRunner` a pack's DMC compiler
+   *  takes. The handle is the job's promise, and `cancel()` ends a job still held or running. */
+  offlineRun(request: OfflineRunRequest): OfflineRunHandle;
+}
+
+/** How a file input's frame cap scales a frame count at a kit rate to the decoded rate: LSDj's window computes it in
+ *  float with the ratio first ("float-ratio"), risa's in double with the product first ("double-scale"). */
+export type OfflineCapArithmetic = "float-ratio" | "double-scale";
+
+/** A file input's cap: at most `frames` frames at `rate`, scaled to the decoded rate as `arithmetic` says. */
+export interface OfflineCap {
+  frames: number;
+  rate: number;
+  arithmetic: OfflineCapArithmetic;
+}
+
+/** Audio the call carries: interleaved, `channels` wide, at `rate`. */
+export interface OfflineSamplesInput {
+  samples: Float32Array;
+  channels: number;
+  rate: number;
+}
+
+/** A file native decodes (the kit compiler's decode: mono, at the file's own rate) and windows: from `offset`
+ *  (clamped to the end), `length` frames (absent or 0: to the end), at most the cap. */
+export interface OfflineFileInput {
+  path: string;
+  offset?: number;
+  length?: number;
+  cap?: OfflineCap;
+}
+
+export type OfflineInput = OfflineSamplesInput | OfflineFileInput;
+
+/** An empty buffer the document's recorder writes. */
+export interface OfflineOutput {
+  channels: number;
+  frames: number;
+  rate: number;
+}
+
+/** A job: `document` (a graph document's JSON, as setGraph takes it; absent for none, so the job returns its inputs)
+ *  run for `frames` frames at `rate`, over its inputs then its outputs, which the document names res:1, res:2 and on
+ *  (offlineInputRef, offlineOutputRef). `returns` names the handles whose buffers come back, every output by
+ *  default. */
+export interface OfflineRunRequest {
+  document?: string;
+  inputs?: OfflineInput[];
+  outputs?: OfflineOutput[];
+  returns?: number[];
+  frames: number;
+  rate: number;
+}
+
+/** A returned buffer: interleaved, `channels` x `frames` at `rate`, and whether any sample is not finite (native reads
+ *  it as it copies the samples out, which is far cheaper than a scan here). */
+export interface OfflineBuffer {
+  handle: number;
+  channels: number;
+  frames: number;
+  rate: number;
+  samples: Float32Array;
+  nonFinite: boolean;
+}
+
+/** What a file input decoded to and kept: the decoded rate and length, the window's length (0: an empty window, an
+ *  input no resource names), and whether a sample the window kept is not finite. */
+export interface OfflineInputReport {
+  handle: number;
+  decodedRate: number;
+  decodedFrames: number;
+  frames: number;
+  nonFinite: boolean;
+}
+
+/** A finished job: the buffers `returns` named, in that order, and the file inputs' reports. */
+export interface OfflineRunResult {
+  buffers: OfflineBuffer[];
+  inputs: OfflineInputReport[];
+  /** How many times a node's guard replaced what its kernel would have computed during the run (a biquad reset, a
+   *  dither restart; native's rp.host.guards/1), and the first one's reason ("" for none). The job completed either
+   *  way: whether a guard's output is acceptable is the caller's call (a kit compile refuses it). */
+  guardsFired: number;
+  guardReason: string;
+}
+
+/** An offline job's promise, with a way to cancel it: true while there was a job to cancel (it then rejects with the
+ *  reason "cancelled"), false once it finished. */
+export interface OfflineRunHandle extends Promise<OfflineRunResult> {
+  cancel(): boolean;
 }
 
 // ─── Loading systems (Session.project.systems). ───────────────────────────────────────────────────────
@@ -571,6 +664,17 @@ export interface AudioDriver {
    *  frames going backwards, a bad output count, a `controller` entry, or the background audio thread running);
    *  nothing renders then. */
   renderBlocks(outputs: 2 | 4 | 6 | 8, blocks: RenderBlock[]): RenderBlocksResult;
+  /** Compile a kit bank through the format a package or a loaded pack registered under `id` (its app half's
+   *  `kitFormats`): LSDj's `"lsdj"`, a NES cart's DMC bank under the cart's id. `spec` is the format's own (a name and
+   *  its samples, each a source audio file and its effects). Resolves with the bank and, per sample, null or why it was
+   *  dropped; rejects naming an id nothing registers. What a pack's CLI tool compiles through. */
+  compileKitFormat<S>(id: string, spec: S): Promise<KitCompileResult>;
+}
+
+/** A compiled kit bank: its bytes, and per sample null or the reason it is not in the bank. */
+export interface KitCompileResult {
+  bytes: Uint8Array;
+  errors: (string | null)[];
 }
 
 /** One host block for `renderBlocks`: what a DAW hands the plugin per process call. */

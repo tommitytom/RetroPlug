@@ -1109,6 +1109,16 @@ RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" \
 check "mock projects: a session's tracker host saves trackfix's song with no core" 0 $?
 contains "mock projects: ...every case passed" "$TMP/mock-projects.out" "# 2 passed, 0 skipped, 0 failed"
 
+# 9g. The SDK's kit compile (AudioDriver.compileKitFormat) dispatching to a loaded pack's registered format: trackfix's
+#     NES DMC bank, on the path in the default mode and installed in the pack mode.
+KF="$TMP/kit-format"
+mkdir -p "$KF/tests"
+cp "$FIX/ts-harness-console/tests/kit-format.test.ts" "$KF/tests/"
+RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" \
+	"$CLI" test "$KF/tests" --out "$TMP/build-kit-format" --fail-on-skip >"$TMP/kit-format.out" 2>&1
+check "kit format: the SDK's compileKitFormat compiles trackfix's DMC bank" 0 $?
+contains "kit format: ...every case passed" "$TMP/kit-format.out" "# 3 passed, 0 skipped, 0 failed"
+
 # 10. Installing packs (docs/downloadable-packs-m4a-plan.md): the TS fixture pack's archive installed into a scratch
 #     data root and loaded, a second version waiting for the next launch, a remove, a refused archive leaving nothing,
 #     and --pack loading a development folder, standing in for an installed one and reaching a session child. The

@@ -103,7 +103,25 @@ export type _FrameData = Assert<Exact<Sdk.FrameData, Dts.FrameData, "FrameData">
 export type _RenderBlock = Assert<Exact<Sdk.RenderBlock, Dts.RenderBlock, "RenderBlock">>;
 export type _RenderBlocksResult = Assert<Exact<Sdk.RenderBlocksResult, Dts.RenderBlocksResult, "RenderBlocksResult">>;
 export type _AudioRouting = Assert<Exact<Sdk.AudioRouting, Dts.AudioRouting, "AudioRouting">>;
-export type _MidiRouting = Assert<Exact<Sdk.MidiRouting, Dts.MidiRouting, "MidiRouting">>;
+export type _KitCompileResult = Assert<Exact<Sdk.KitCompileResult, Dts.KitCompileResult, "KitCompileResult">>;
+export type _OfflineCapArithmetic = Assert<
+  Exact<Sdk.OfflineCapArithmetic, Dts.OfflineCapArithmetic, "OfflineCapArithmetic">
+>;
+export type _OfflineCap = Assert<Exact<Sdk.OfflineCap, Dts.OfflineCap, "OfflineCap">>;
+export type _OfflineSamplesInput = Assert<
+  Exact<Sdk.OfflineSamplesInput, Dts.OfflineSamplesInput, "OfflineSamplesInput">
+>;
+export type _OfflineFileInput = Assert<Exact<Sdk.OfflineFileInput, Dts.OfflineFileInput, "OfflineFileInput">>;
+export type _OfflineInput = Assert<Exact<Sdk.OfflineInput, Dts.OfflineInput, "OfflineInput">>;
+export type _OfflineOutput = Assert<Exact<Sdk.OfflineOutput, Dts.OfflineOutput, "OfflineOutput">>;
+export type _OfflineRunRequest = Assert<Exact<Sdk.OfflineRunRequest, Dts.OfflineRunRequest, "OfflineRunRequest">>;
+export type _OfflineBuffer = Assert<Exact<Sdk.OfflineBuffer, Dts.OfflineBuffer, "OfflineBuffer">>;
+export type _OfflineInputReport = Assert<
+  Exact<Sdk.OfflineInputReport, Dts.OfflineInputReport, "OfflineInputReport">
+>;
+export type _OfflineRunResult = Assert<Exact<Sdk.OfflineRunResult, Dts.OfflineRunResult, "OfflineRunResult">>;
+export type _OfflineRunHandle = Assert<Exact<Sdk.OfflineRunHandle, Dts.OfflineRunHandle, "OfflineRunHandle">>;
+export type _MidiRouting =Assert<Exact<Sdk.MidiRouting, Dts.MidiRouting, "MidiRouting">>;
 export type _SystemResources = Assert<Exact<Sdk.SystemResources, Dts.SystemResources, "SystemResources">>;
 export type _LoadOutcome = Assert<Exact<Sdk.LoadOutcome, Dts.LoadOutcome, "LoadOutcome">>;
 export type _MissingFile = Assert<Exact<Sdk.MissingFile, Dts.MissingFile, "MissingFile">>;

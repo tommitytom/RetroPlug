@@ -75,6 +75,12 @@ TS session at build time; the binary runs the JS). See the CLI scaffold in
   `songLoadWouldDiscard`, `unsavedChanges`, `hasUnsavedChanges`): a test that models a tracker cart writes its work RAM
   and battery itself (`backend.setRam`, `setSram`) and drives the stores; smsggdj's randomized working-song fuzz is
   its first user. The Node SDK rejects.
+- **The kit compile**: `audio.compileKitFormat(id, spec)` compiles a kit bank through the format registered under
+  `id`, as a pack's own CLI tool does, and rejects an id nothing registers. Under `retroplug-cli` that is a built-in
+  package's or a loaded pack's format (a NES cart's DMC bank under the cart's id); a Node SDK session loads no packs,
+  so it reaches only the built-in ones. `backend.offlineRun(request)` runs an offline graph job on the same queue: the
+  runner a pack's DMC compiler takes. It runs on both hosts (the Node host runs offline jobs too,
+  `packages/native/node/test/offline-yield.test.mjs`).
 - **A pack's ROM rules**: `parseRomRules` and `romRulesProblems` (the `pack.json` `romRules` grammar, each taking the
   pack's platforms) and `matchRules` and `memoryReader` (the matcher the offers run), with the `RomRule`, `BytesTest`,
   `FindTest` and `RomReader` types, so a pack's own test holds its rules to its detectors
@@ -103,6 +109,7 @@ The current session verb vocabulary (all on the booted `Session`):
 | Observe — debug (NES) | `backend.getApuState(id)`, `getExpansionAudioState(id)`, `getPpuState(id)`, `drainEvents(id)`, `drainCoreBytes(id)`, `readCpu(id, addr)`, `readMemory(id, region)`, `getCpuRegisters(id)`, `setCpuRegister`, `stepInstruction`/`runUntilPc`, `setBreakpoints`/`runUntilBreak`, `setTrace`/`readTrace`, `stepInto`/`stepOver`/`stepOut`, `loadLabels`/`symbolAddress`, `beginProfile`/`readProfile`, `disassemble`, `getCallStack` |
 | Menu | `menuModel(session)`, then `instance` / `select` / `cycle` / `confirm` |
 | Node tests | `new NodeRig(def, settings)`, then `run` / `set` / `ports` |
+| Kit compile | `audio.compileKitFormat(id, spec)`, `backend.offlineRun(request)` |
 | Schedule / assert | `Timeline` (+ `.at(ms, fn)` — the observe/assert hook) + `renderTimeline` |
 
 Example sessions are their cart's: `mgb-smoke.ts`, `analyze-mgb.ts` and `export-mgb-channels.ts` in

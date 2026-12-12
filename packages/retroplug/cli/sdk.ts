@@ -33,6 +33,14 @@ export type { MissingFile } from "../src/projectMissing";
 export type { MissingPack } from "../src/packs/needs";
 export type { AudioDriver, RenderBlock, RenderBlocksResult } from "../src/audioDriver";
 export type { AudioRouting } from "../src/settingsEnums";
+// The kit compile a pack's tool runs (audio.compileKitFormat) and the offline runner a pack's DMC compiler takes
+// (backend.offlineRun), with the job's request, result and handle types.
+export type { KitCompileResult } from "@retroplug/dsp/kitContract";
+export type {
+  OfflineBuffer, OfflineCap, OfflineCapArithmetic, OfflineFileInput, OfflineInput, OfflineInputReport, OfflineOutput,
+  OfflineRunRequest, OfflineRunResult, OfflineSamplesInput,
+} from "@retroplug/core/offlineJob";
+export type { OfflineRunHandle } from "../src/offline";
 export type { MidiRouting } from "@retroplug/core/midiRouting";
 export { MemoryRegion } from "../src/backend";
 
