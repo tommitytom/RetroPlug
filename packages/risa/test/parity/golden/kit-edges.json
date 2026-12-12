@@ -1,0 +1,7 @@
+{
+  "target": "linux-x64-gnu13",
+  "cases": {
+    "nes-dmc/edges": { "hash": "8ce2632d43b623da", "size": 8192 },
+    "nes-dmc/seventeen": { "hash": "da1afe7f0ef6060c", "size": 8192 }
+  }
+}

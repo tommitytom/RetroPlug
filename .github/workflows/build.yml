@@ -140,10 +140,12 @@ jobs:
 
       - name: CLI TypeScript harness
         # The render legs compare WAV hashes and parity digests to their goldens only on the goldens' build target;
-        # this job is that target, so a foreign build fails here instead of skipping.
+        # this job is that target, so a foreign build fails here instead of skipping (the kit golden's too, which
+        # risa's pack tests compare its DMC bank to).
         env:
           RP_RENDER_GOLDEN_REQUIRE_TARGET: "1"
           RP_PARITY_REQUIRE_TARGET: "1"
+          RP_KIT_GOLDEN_REQUIRE_TARGET: "1"
         run: pnpm test:cli-ts
 
       - name: CLI TypeScript harness with Mesen and the carts loaded as packs
@@ -152,6 +154,7 @@ jobs:
         env:
           RP_RENDER_GOLDEN_REQUIRE_TARGET: "1"
           RP_PARITY_REQUIRE_TARGET: "1"
+          RP_KIT_GOLDEN_REQUIRE_TARGET: "1"
         run: pnpm test:cli-ts:packs
 
       # retroplug-sdl is in the default `all` target, so the Build step compiles and links it on

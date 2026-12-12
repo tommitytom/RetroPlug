@@ -1144,7 +1144,7 @@ contains "menu model: ...the refusal case passed" "$TMP/menu-refused.out" "# 1 p
 #     (RISA_CLI_SKIPS, RISA_PARITY_SKIPS), so a run without the tree (CI's) runs the public set and any other skip
 #     fails; a by-hand full run passes the tree and allows none (spec/06).
 RISA_CLI_SKIPS="rom-rules=1 oracle=15 dsp-risa-sync=2 dsp-risa-sync-grid=1 dsp-risa-sync-locate=2 layout-220=1 layout-230=1 kit-boot=2 live-load=1 overlay-live=1 render=5 rom-boot=1 rom-tool-release=2 runtime-live=1 songs-live=1 working-dirty=1"
-RISA_PARITY_SKIPS=""
+RISA_PARITY_SKIPS="risa=2 blocks-tiny-risa=3 render-baseline=2"
 RSD="$REPO/packages/risa"
 RSP="$(packpath "$PACKS/risa/$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$RSD/pack.json" | head -1)")"
 RES_DIR="${RETROPLUG_RESOURCES_DIR:-$REPO/../resources}"
@@ -1156,6 +1156,15 @@ for a in $RISA_CLI_SKIPS; do RISA_ALLOW+=(--allow-skip "$a"); done
 	${RISA_ALLOW[@]+"${RISA_ALLOW[@]}"} ${RES_ARGS[@]+"${RES_ARGS[@]}"}) >"$TMP/risa.out" 2>&1
 check "risa: the pack's own tests pass" 0 $?
 contains "risa: ...every file ran" "$TMP/risa.out" "PASS: 42/42 test file(s) ok"
+# ...and its exact goldens (test/parity: the parity groups, the render baseline, the kit parity), whose cores power on
+# in a fixed state; CI's linux x64 job is their target and sets the REQUIRE_TARGET variables.
+RISA_PALLOW=()
+for a in $RISA_PARITY_SKIPS; do RISA_PALLOW+=(--allow-skip "$a"); done
+(cd "$RSD" && RETROPLUG_DETERMINISTIC=1 RETROPLUG_PACK_PATH="$RSP" "$CLI" test test/parity \
+	--out "$TMP/build-risa-parity" --fail-on-skip ${RISA_PALLOW[@]+"${RISA_PALLOW[@]}"} \
+	${RES_ARGS[@]+"${RES_ARGS[@]}"}) >"$TMP/risa-parity.out" 2>&1
+check "risa: the pack's exact goldens hold" 0 $?
+contains "risa: ...every parity file ran" "$TMP/risa-parity.out" "PASS: 4/4 test file(s) ok"
 
 # 9e. The SDK's node rig (NodeRig) on a pack's protocol half, imported as a module (pack:<id>/protocol): trackfix's
 #     sync node, on the path in the default mode and installed in the pack mode.
