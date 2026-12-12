@@ -2,7 +2,7 @@
 // the local tree holding risa's released ROMs, its demo batteries and the risa-written saves the oracle cases read,
 // which no repo carries), the CLI itself as a child (its render and risa-rom tools), the pack's halves by name, and a
 // file of the pack's folder. Not a *.test.ts, so the harness strips it beside the tests and runs none of it.
-import { hostArgs, keepAlive, skip, type Session } from "retroplug-cli";
+import { hostArgs, keepAlive, MemoryRegion, skip, type Session } from "retroplug-cli";
 
 interface ByteStream {
   getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> };
@@ -50,6 +50,20 @@ export function stage(s: Session, name: string, bytes: Uint8Array): string {
   const path = `${s.backend.configDir()}/${name}`;
   if (!s.backend.writeFile(path, bytes)) throw new Error(`cannot write ${path}`);
   return path;
+}
+
+/** The image system `id` is running: `file`'s 16-byte header, then the PRG and the CHR-ROM read back from the core. A
+ *  role's construct-time fold shows here after `reset(id)`, which boots what construct hands the core. */
+export function bootedImage(s: Session, id: number, file: Uint8Array): Uint8Array {
+  s.audio.renderAudio(20);
+  const prg = s.backend.readMemory(id, MemoryRegion.Rom);
+  const chr = s.backend.readMemory(id, MemoryRegion.Vram);
+  if (!prg || !chr) throw new Error(`system ${id} has no PRG or CHR to read`);
+  const out = new Uint8Array(16 + prg.length + chr.length);
+  out.set(file.subarray(0, 16), 0);
+  out.set(prg, 16);
+  out.set(chr, 16 + prg.length);
+  return out;
 }
 
 async function text(stream: ByteStream | null): Promise<string> {
