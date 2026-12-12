@@ -256,6 +256,7 @@ test("the integration: the ROM name, the listing and the assets", () => {
   expect(trackfixIntegration.romName(ROM)).toBe("trakfix1");
   expect(trackfixIntegration.romName(trackfixRom("CARTFIX "))).toBe(null);
   expect(trackfixIntegration.isVersionSupported!(ROM)).toBe(true);
+  expect(trackfixIntegration.isVersionSupported!(trackfixRom("TRAKFIX0"))).toBe(false);
   expect(trackfixIntegration.playback).toBe(undefined);
   expect(trackfixIntegration.markerRole).toBe("trackfix");
   const listing = trackfixIntegration.batteryListing!;

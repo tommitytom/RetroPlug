@@ -29,6 +29,12 @@ const PLAY_BUTTON = 0; // the console's play toggle
 
 const isRom = (rom: Uint8Array | null): boolean => rom !== null && isTrackfixRom(rom);
 
+/** The title of a trackfix build this integration has no layout for: the provider still attaches the cart (the title's
+ *  TRAKFIX prefix), and the shell greys its submenu out, as a NES cart's pack does for a release it has no layout
+ *  for. */
+const UNSUPPORTED_TITLE = "TRAKFIX0";
+const titleOf = (rom: Uint8Array): string => String.fromCharCode(...rom.subarray(8, 16));
+
 /** The hooks the render library asks of a tracker: its songs, the live load after the latch, the play gesture and the
  *  probe that says the song is still sounding. */
 export const TRACKFIX_RENDER: TrackerRender = {
@@ -87,7 +93,7 @@ export const trackfixIntegration: TrackerIntegration = {
   assets: trackfixAssetCatalog,
   // The title, trimmed and lowercased: "TRAKFIX1" reads "trakfix1".
   romName: (rom) => (isRom(rom) ? String.fromCharCode(...rom.subarray(8, 16)).trim().toLowerCase() : null),
-  isVersionSupported: () => true,
+  isVersionSupported: (rom) => !isRom(rom) || titleOf(rom) !== UNSUPPORTED_TITLE,
   render: TRACKFIX_RENDER,
   liveLoad,
   restoreWorkingSong,

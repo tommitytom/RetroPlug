@@ -126,6 +126,9 @@ A ROM with flags bit 1 behaves as a tracker cart does, and nothing else changes 
 
 Bytes 10 to 15 of the RAM are the cart's (the working song); the core never writes them after the latch.
 
+A trackfix ROM's title is its build marker (the provider matches the `TRAKFIX` prefix): `TRAKFIX0` is the build its
+integration does not support, so the shell greys the Trackfix submenu out as `Trackfix (Unsupported Version)`.
+
 trackfix's app half also registers tracker's NES DMC kit format under its own id, the shell's pack-registered kit format
 (`test-native/trackfix-kit`).
 

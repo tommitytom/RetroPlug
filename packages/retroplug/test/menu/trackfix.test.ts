@@ -72,6 +72,21 @@ test("the Trackfix submenu appears only for a trackfix ROM and holds Songs and P
   expect(findItem(kids, "trackfix-patchs")?.label).toBe("Patches");
 });
 
+test("an unsupported trackfix build greys the submenu out as a disabled '(Unsupported Version)' row", () => {
+  // The provider still attaches trackfix (the title's TRAKFIX prefix), so the cart is DETECTED; its integration has no
+  // layout for build 0, so the shell offers a disabled row rather than Songs and Patches rows that read nothing.
+  const be = new MockBackend("/cfg");
+  const stores = composeAppStores({ backend: be });
+  be.seed("/roms/old.rpfix", trackfixRom("TRAKFIX0"));
+  const id = stores.project.systems.addSystem("/roms/old.rpfix")!;
+  const sys = stores.project.systems.view().find((s) => s.id === id)!;
+  expect(sys.roles.map((r) => r.kind).includes("trackfix")).toBe(true);
+  const item = findItem(buildInstanceMenu({ ...ctxOf(stores), system: sys }).items, "inst-trackfix")!;
+  expect(item.kind).toBe("action"); // a disabled leaf, not the submenu
+  expect(item.label).toBe("Trackfix (Unsupported Version)");
+  expect(item.disabled).toBe(true);
+});
+
 test("Songs leads with Add... and lists the battery's slots, each with its verbs", () => {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
