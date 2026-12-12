@@ -462,6 +462,10 @@ export async function buildPackHalves({ packageDir, outDir, template, only, mqjs
       platform: "neutral",
       mainFields: ["module", "main"],
       target: "es2020",
+      // The TypeScript options are this build's own (tools/ts-options.js), as the protocol and kinds builds' are: with
+      // none named, esbuild reads the nearest tsconfig.json, so a pack built out of RetroPlug's tree lowered its class
+      // fields differently (a cart repo's ES2022 target is define semantics) and its bytes depended on that file.
+      tsconfigRaw: tsOptions(),
       outfile,
       external: externals.filter((name) => !name.startsWith("@retroplug/")),
       plugins: [refuseForeign],

@@ -101,6 +101,45 @@ test("Mesen's app half imports zod from the host rather than bundling it", async
   expect(got.bytes < 64 * 1024, `app.js is ${got.bytes} bytes`).toBe(true);
 });
 
+test("a half's class fields lower as the tool's own TypeScript options say, whatever tsconfig is nearest", async () => {
+  // A package whose own tsconfig asks for define semantics (ES2022, as a cart repo's may): the bundle still assigns
+  // its fields in the constructor, as every half in the tree does (tools/ts-options.js), so a pack's bytes do not
+  // depend on the tsconfig.json beside it.
+  const app = [
+    'import { definePackage } from "@retroplug/core/definePackage";',
+    "export class Held {",
+    "  kept = 1;",
+    "  constructor(readonly rom: number) {}",
+    "}",
+    "export default definePackage({});",
+  ].join("\n") + "\n";
+  const script = [
+    'const fs = require("fs"), os = require("os"), path = require("path"), url = require("url");',
+    'const repo = path.resolve(process.cwd(), "../..");',
+    'const work = fs.mkdtempSync(path.join(os.tmpdir(), "rp-pack-fields-"));',
+    'const pkg = path.join(work, "pkg");',
+    'fs.mkdirSync(path.join(pkg, "ts"), { recursive: true });',
+    'fs.writeFileSync(path.join(pkg, "package.json"), JSON.stringify({ name: "fieldfix", private: true,',
+    '  retroplug: { app: "ts/app.ts" } }));',
+    'fs.writeFileSync(path.join(pkg, "tsconfig.json"), JSON.stringify({ compilerOptions: { target: "ES2022" } }));',
+    `fs.writeFileSync(path.join(pkg, "ts/app.ts"), ${JSON.stringify(app)});`,
+    'const template = path.join(work, "template.json");',
+    'fs.writeFileSync(template, JSON.stringify({ id: "fieldfix", name: "x", version: "0.1.0", apiLevel: 0,',
+    '  license: "MIT", source: "x", requires: { packs: [], platforms: [] },',
+    '  provides: { platforms: [], nodeTypes: [], roles: [] }, halves: {} }));',
+    'import(url.pathToFileURL(path.join(repo, "tools/build-pack-halves.mjs")).href).then(async (m) => {',
+    '  await m.buildPackHalves({ packageDir: pkg, outDir: path.join(work, "v"), template });',
+    '  const src = fs.readFileSync(path.join(work, "v/js/app.js"), "utf8");',
+    '  fs.rmSync(work, { recursive: true, force: true });',
+    '  process.stdout.write(JSON.stringify({ defined: /__publicField/.test(src),',
+    '    assigned: /this\\.rom = rom/.test(src) && /this\\.kept = 1/.test(src) }));',
+    '}).catch((e) => { process.stderr.write(String(e && e.stack || e)); process.exit(1); });',
+  ].join("\n");
+  const run = await runNode(script);
+  if (run.status !== 0) throw new Error(run.err);
+  expect(JSON.parse(run.out)).toEqual({ defined: false, assigned: true });
+});
+
 test("a package importing another package's module is refused, naming it", async () => {
   const script = [
     'const fs = require("fs"), os = require("os"), path = require("path"), url = require("url");',
