@@ -104,8 +104,8 @@ documents the mapping:
 | `HOME=<cfg>` | `-cfgfile`, which on Windows relocates the whole resource tree (`Scripts/`, the plugin-scan cache), not just the ini |
 
 The one real loss is concurrency: a single desktop and a process-global audio device mean the Windows scenarios run
-sequentially, so budget the sum. A scenario whose ROM is absent (an LSDj build) reports SKIP, not FAIL. The analyzer needs a
-real Python with numpy; the `python.exe` on `PATH` under `WindowsApps` is a Store stub, not an interpreter.
+sequentially, so budget the sum. A scenario whose ROM is absent (an LSDj build) reports SKIP, not FAIL. The analyzer
+needs a real Python with numpy; the `python.exe` on `PATH` under `WindowsApps` is a Store stub, not an interpreter.
 
 ## Renoise
 
@@ -230,7 +230,8 @@ section (9) is the Mesen half: it boots two images the leg writes (a loadable iN
 is the SDK's menu model on trackfix (`menu-model.test.ts`: `menuModel(session)` composes trackfix's instance menu from
 its pack's ui half and runs its rows, and a copy whose ui half throws is named in the refusal). smsggdj's and
 risa's tests are their repos', run by their CI and by `smsggdj-downstream` and
-`risa-downstream`. Section 9e is the node rig (`NodeRig`) on trackfix's protocol half, imported as a module (`pack:<id>/protocol`), and 9f the SDK's mock projects
+`risa-downstream`. Section 9e is the node rig (`NodeRig`) on trackfix's protocol half, imported as a module
+(`pack:<id>/protocol`), and 9f the SDK's mock projects
 on trackfix (BlipToaster's own tests are its repo's, run by its CI against the SDK), and 9g the SDK's kit compile
 (`compileKitFormat` dispatching to trackfix's registered DMC format).
 The section 8 pack-render legs (a render beside the render fixture pack, one beside a pack

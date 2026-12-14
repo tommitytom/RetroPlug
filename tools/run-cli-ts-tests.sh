@@ -1136,7 +1136,7 @@ RETROPLUG_PACKS_DIR="$TMP/no-packs" RETROPLUG_PACK_PATH="$(packpath "$PACKS/cons
 check "menu model: a pack whose ui half fails is named in the refusal" 0 $?
 contains "menu model: ...the refusal case passed" "$TMP/menu-refused.out" "# 1 passed, 0 skipped, 0 failed"
 
-# 9e.The SDK's node rig (NodeRig) on a pack's protocol half, imported as a module (pack:<id>/protocol): trackfix's
+# 9e. The SDK's node rig (NodeRig) on a pack's protocol half, imported as a module (pack:<id>/protocol): trackfix's
 #     sync node, on the path in the default mode and installed in the pack mode.
 NR="$TMP/node-rig"
 mkdir -p "$NR/tests"

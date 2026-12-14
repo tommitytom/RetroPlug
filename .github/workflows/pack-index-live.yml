@@ -185,7 +185,7 @@ jobs:
           # No risa ROM can be published: a PAL release's 16-byte header (iNES 2.0, mapper 5 with its battery, 64 KB of
           # PRG-NVRAM; the rule reads bytes 0 to 3, 6, 7 and 10 alone), written by a relative name every platform's
           # CLI reads.
-          node -e 'require("fs").writeFileSync("risa-header.nes", Buffer.from("4e45531a200453080000a00001000000", "hex"))'
+          printf '\x4e\x45\x53\x1a\x20\x04\x53\x08\x00\x00\xa0\x00\x01\x00\x00\x00' > risa-header.nes
           "$cli" pack for-rom risa-header.nes | tee "$home/for-rom-risa.txt"
           # The cart's own block alone, from its head to its install line (Mesen's console block lists Mesen too).
           awk '/^risa matches .* as its cart$/ { f = 1 } f { print } f && /^  install: / { exit }' \
