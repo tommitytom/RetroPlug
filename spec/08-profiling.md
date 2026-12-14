@@ -55,7 +55,7 @@ length. What still allocates is work that makes something:
 
 | Site | Allocates |
 |---|---|
-| `rp.risa.sync`'s arm ([risaSync.ts](../packages/risa/ts/risaSync.ts)) | two objects on a start or a seek: `risaLocate`'s object and `risaArmPacket`'s array |
+| `rp.risa.sync`'s arm ([risaSync.ts](https://github.com/tommitytom/RetroPlug-risa/blob/main/ts/risaSync.ts)) | two objects on a start or a seek: `risaLocate`'s object and `risaArmPacket`'s array |
 | `rp.launchpad.session`'s surface diff and launches ([session.ts](../packages/launchpad/ts/session.ts)) | per LED change and per launch, while a surface is in use |
 
 **The cores.** Since C4 a system core allocates nothing in a warmed block either, Mesen's per-frame video and input

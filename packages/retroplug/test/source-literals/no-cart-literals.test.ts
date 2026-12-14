@@ -22,34 +22,17 @@ import { consoleDescriptors } from "../../src/consoles";
 import { PACKAGE_IDS } from "../../src/generated/packages";
 import { embedsRegistry, kitFormatsRegistry, trackerIntegrationsRegistry } from "../../src/contributions/app";
 import { declaredNodeTypes } from "../../src/graph/protocolNodes";
-import risaPack from "../../../risa/pack.json";
-import risaApp from "../../../risa/ts/app";
 
-/** The cart packages still in this tree, whatever cart-tests.json lists: a cart whose tests left keeps its ids guarded
- *  until its package leaves. No product links them (they are packs, and the registries hold none of them), so the
- *  guard reads each one's own knowledge from its pack.json and its app half instead: its id, role kinds, node types
- *  and prefix, tracker integration id and kit-format id. The shell stays held against spelling any of them. */
-const CART_PACKS: Record<string, { id: string; provides: { nodeTypes: string[]; roles: string[] } }> = {
-  risa: risaPack,
-};
-const CART_APPS = { risa: risaApp } as const;
 /** The carts that left this tree, with the ids their packs register (pack id, role kinds, tracker integration and kit
  *  format ids), frozen as they stood when they left: the shell still spells none of them, and the v3 to v4 migration's
  *  frozen keys below must name a guarded literal. BlipToaster's pack is a private dev pack in its own ROM repo since
- *  part 6b-2; smsggdj's pack is its own public repo's since part 6c-2. */
+ *  part 6b-2; smsggdj's pack is its own public repo's since part 6c-2, and risa's since part 6d-2. */
 const DEPARTED_CARTS: Record<string, readonly string[]> = {
   bliptoaster: ["bliptoaster", "bliptoaster-assets"],
   smsggdj: ["smsggdj", "sms-sync"],
+  risa: ["risa", "risa-assets", "risa-sync"],
 };
-const CART_LIST = Object.keys(CART_PACKS).sort();
-const cartApp = (id: string) => CART_APPS[id as keyof typeof CART_APPS];
-const CART_NODE_TYPES = CART_LIST.flatMap((id) => CART_PACKS[id].provides.nodeTypes);
-const CART_KNOWLEDGE = CART_LIST.flatMap((id) => [
-  id,
-  ...CART_PACKS[id].provides.roles,
-  ...(cartApp(id).trackerIntegrations ?? []).map((integration) => integration.id),
-  ...(cartApp(id).kitFormats ?? []).map((format) => format.id),
-]).concat(Object.values(DEPARTED_CARTS).flat());
+const CART_KNOWLEDGE = Object.values(DEPARTED_CARTS).flat();
 
 /** The console registry's platform ids, ROM extensions, cores and node types: the descriptors' own, so nothing here is a
  *  second copy. */
@@ -71,7 +54,6 @@ const SHELL_NODE_TYPES = ["rp.midi.route"];
 const NODE_TYPES = [
   ...new Set([...consoleDescriptors().map((console) => console.nodeType), ...declaredNodeTypes()]),
 ]
-  .concat(CART_NODE_TYPES)
   .filter((type) => !SHELL_NODE_TYPES.includes(type))
   .sort();
 /** The shell's own node vocabulary: the nodes it builds itself (rp.core.split and -add, rp.host.midi-in/-out and
@@ -83,7 +65,7 @@ const SHELL_NODE_PACKAGES = ["core", "dsp", "host-io"];
  *  package, so a shell file spelling rp.launchpad.surface-in (the Launchpad's device node) is a hit even though no
  *  manifest declares that type. The departed carts' prefixes are guarded through DEPARTED_CARTS. */
 const NODE_PREFIXES = PACKAGE_IDS.filter((id) => !SHELL_NODE_PACKAGES.includes(id))
-  .concat(CART_LIST, Object.keys(DEPARTED_CARTS))
+  .concat(Object.keys(DEPARTED_CARTS))
   .map((id) => `rp.${id}.`)
   .sort();
 /** The packages' own ids: what a kit is compiled by, an embedded ROM is loaded by and an integration is looked up by.

@@ -3,7 +3,7 @@
 // backend "system" roles via registerCoreRoles; a FAKE feature extension proves the
 // mechanism with zero LSDj knowledge in the core. A role's behaviour is its
 // protocol node (script/nodes/), not a RoleType field, so none is exercised here. The carts' own roles and providers
-// are their packs' (risa's: packages/risa/test/cli/roles.test.ts); the order cases here ride the fixture tracker cart.
+// are their packs' (risa's: its repo's test/cli/roles.test.ts); the order cases here ride the fixture tracker cart.
 import { test, expect } from "@retroplug/testing";
 import { RoleRegistry, type RoleType } from "@retroplug/core/systemRoles";
 import { buildAppRegistry } from "../../src/appHost";

@@ -239,8 +239,8 @@ int main(int argc, char** argv) try {
     argc = static_cast<int>(launch.argv.size() - 1);
     argv = const_cast<char**>(launch.argv.data());
 
-    // n8-load / n8-play / n8-bridge / n8-sync are TS tools (packages/n8/ts/cli/n8*.ts, n8-sync in
-    // packages/risa/ts/cli) over the N8 pack's facet and the MIDI facet: n8-load is a linear script, and the two
+    // n8-load / n8-play / n8-bridge / n8-sync are TS tools (packages/n8/ts/cli/n8*.ts; n8-sync is risa's pack's,
+    // its repo's ts/cli/n8Sync.ts) over the N8 pack's facet and the MIDI facet: n8-load is a linear script, and the two
     // bridges opt into the launcher's long-running pump (globalThis.__rp_keepAlive) so they ride it instead of a
     // native loop. Nothing to intercept here - they route through the dispatcher below.
 

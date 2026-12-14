@@ -398,37 +398,9 @@ importers:
         specifier: ^4.4.3
         version: 4.4.3
     devDependencies:
-      '@retroplug/risa':
-        specifier: workspace:*
-        version: link:../risa
       '@retroplug/testing':
         specifier: workspace:*
         version: link:../testing
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-
-  packages/risa:
-    dependencies:
-      '@retroplug/core':
-        specifier: workspace:*
-        version: link:../core
-      '@retroplug/dsp':
-        specifier: workspace:*
-        version: link:../dsp
-      '@retroplug/n8':
-        specifier: workspace:*
-        version: link:../n8
-      '@retroplug/tracker':
-        specifier: workspace:*
-        version: link:../tracker
-      '@retroplug/ui':
-        specifier: workspace:*
-        version: link:../ui
-      zod:
-        specifier: ^4.4.3
-        version: 4.4.3
-    devDependencies:
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

@@ -1,3 +1,0 @@
-# what retroplug-cli writes beside a test folder that imports its SDK (the declarations, for an editor)
-test/sdk/
-test/.rp-test-build/

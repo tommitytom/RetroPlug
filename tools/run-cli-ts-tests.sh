@@ -21,8 +21,8 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) PSEP=";" ;; *) PSEP=":" ;; esac
 # (packpath). RETROPLUG_CLI names another binary in either mode, which is how section
 # 6h's exit cases are also run against an assertions build (build-dbg): a JS reference the exit paths leak aborts
 # JS_FreeRuntime's gc_obj_list check there, at exit, where the release build cannot see it.
-# A cart's own tests (packages/mesen/test/cli, packages/risa/test/cli) run from its folder, as its repo does;
-# smsggdj's tests run in its own repo's CI and in build.yml's smsggdj-downstream.
+# Mesen's own tests (packages/mesen/test/cli) run from its folder, as its repo does; smsggdj's and risa's tests run in
+# their own repos' CI and in build.yml's smsggdj-downstream and risa-downstream.
 # BlipToaster's own tests run in its repo's CI and its canary.
 PACKS_MODE=0
 if [ "${1:-}" = "--packs" ]; then
@@ -964,7 +964,7 @@ absent "packs: ...and its folder was found" "$TMP/packs-help.err" "tsfix-kind/1.
 RETROPLUG_PACK_PATH="$(packpath "$PACKPATH")" "$CLI" tsfix-hello >"$TMP/packs-run.out" 2>/dev/null
 check "packs: a pack's tool runs" 0 $?
 # A pack's tool is the pack's: with no pack installed or on the path, --help lists none of it (the pack mode's binary
-# links no cart (_rp_cart_packages in CMakeLists.txt), so its carts' tools are absent the same way).
+# links no cart, so a cart's tools are absent the same way).
 RETROPLUG_PACKS_DIR="$TMP/no-packs-8" RETROPLUG_PACK_PATH="" "$CLI" --help >"$TMP/nopack-tsfix-help.out" 2>&1
 check "packs: --help with no pack exits 0" 0 $?
 absent "packs: ...and lists no pack's tool" "$TMP/nopack-tsfix-help.out" "tsfix-hello"
@@ -1136,54 +1136,7 @@ RETROPLUG_PACKS_DIR="$TMP/no-packs" RETROPLUG_PACK_PATH="$(packpath "$PACKS/cons
 check "menu model: a pack whose ui half fails is named in the refusal" 0 $?
 contains "menu model: ...the refusal case passed" "$TMP/menu-refused.out" "# 1 passed, 0 skipped, 0 failed"
 
-# 9d. risa's own tests (packages/risa/test/cli, then test/parity), SDK-only, run as its repo will run them: from the
-#     pack's folder (a case reads pack.json, package.json and its records there), on Mesen (beside the CLI, or installed
-#     in the pack mode) with the in-tree risa pack on the path. risa's ROMs and the risa-written saves its oracle cases
-#     read are in no repo: they are the local resources tree (RETROPLUG_RESOURCES_DIR, else ../resources), handed over
-#     as `-- --resources <dir>` only where it holds roms/risa. Each file whose cases need it may skip its count
-#     (RISA_CLI_SKIPS, RISA_PARITY_SKIPS), so a run without the tree (CI's) runs the public set and any other skip
-#     fails; a by-hand full run passes the tree and allows none (spec/06).
-RISA_CLI_SKIPS="rom-rules=1 oracle=15 dsp-risa-sync=2 dsp-risa-sync-grid=1 dsp-risa-sync-locate=2 layout-220=1 layout-230=1 kit-boot=2 live-load=1 overlay-live=1 render=5 rom-boot=1 rom-tool-release=2 runtime-live=1 songs-live=1 working-dirty=1"
-RISA_PARITY_SKIPS="risa=2 blocks-tiny-risa=3 render-baseline=2"
-RSD="$REPO/packages/risa"
-RSP="$(packpath "$PACKS/risa/$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$RSD/pack.json" | head -1)")"
-RES_DIR="${RETROPLUG_RESOURCES_DIR:-$REPO/../resources}"
-RES_ARGS=()
-if [ -d "$RES_DIR/roms/risa" ]; then RES_ARGS=(-- --resources "$(cd "$RES_DIR" && pwd)"); fi
-RISA_ALLOW=()
-for a in $RISA_CLI_SKIPS; do RISA_ALLOW+=(--allow-skip "$a"); done
-(cd "$RSD" && RETROPLUG_PACK_PATH="$RSP" "$CLI" test test/cli --out "$TMP/build-risa" --fail-on-skip \
-	${RISA_ALLOW[@]+"${RISA_ALLOW[@]}"} ${RES_ARGS[@]+"${RES_ARGS[@]}"}) >"$TMP/risa.out" 2>&1
-check "risa: the pack's own tests pass" 0 $?
-contains "risa: ...every file ran" "$TMP/risa.out" "PASS: 42/42 test file(s) ok"
-# ...and the built pack's own halves: the kit contracts are imported (the other packages' modules the host provides) and
-# the helpers are bundled, the cli half reaches the N8 bridge, and the protocol half is import-free, with its one node.
-RSJ="$PACKS/risa/$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$RSD/pack.json" | head -1)/js"
-grep -Eq 'from ?"@retroplug/dsp/kitJobs"' "$RSJ/app.js"
-check "risa: js/app.js imports @retroplug/dsp/kitJobs" 0 $?
-grep -Eq 'from ?"@retroplug/dsp/chain"' "$RSJ/app.js"
-check "risa: js/app.js imports @retroplug/dsp/chain" 0 $?
-grep -Eq 'from ?"@retroplug/dsp/pack"' "$RSJ/app.js"
-check "risa: js/app.js bundles @retroplug/dsp/pack (no import of it)" 1 $?
-grep -Eq 'from ?"@retroplug/tracker/nes/font"' "$RSJ/app.js"
-check "risa: js/app.js bundles @retroplug/tracker/nes/font (no import of it)" 1 $?
-grep -Eq 'from ?"@retroplug/n8/bridge"' "$RSJ/cli.js"
-check "risa: js/cli.js imports @retroplug/n8/bridge" 0 $?
-grep -Eq '(^|[^A-Za-z_])import[ {"(]' "$RSJ/protocol.js"
-check "risa: js/protocol.js holds no import" 1 $?
-grep -Eq 'rp\.risa\.sync' "$RSJ/protocol.js"
-check "risa: js/protocol.js registers rp.risa.sync" 0 $?
-# ...and its exact goldens (test/parity: the parity groups, the render baseline, the kit parity), whose cores power on
-# in a fixed state; CI's linux x64 job is their target and sets the REQUIRE_TARGET variables.
-RISA_PALLOW=()
-for a in $RISA_PARITY_SKIPS; do RISA_PALLOW+=(--allow-skip "$a"); done
-(cd "$RSD" && RETROPLUG_DETERMINISTIC=1 RETROPLUG_PACK_PATH="$RSP" "$CLI" test test/parity \
-	--out "$TMP/build-risa-parity" --fail-on-skip ${RISA_PALLOW[@]+"${RISA_PALLOW[@]}"} \
-	${RES_ARGS[@]+"${RES_ARGS[@]}"}) >"$TMP/risa-parity.out" 2>&1
-check "risa: the pack's exact goldens hold" 0 $?
-contains "risa: ...every parity file ran" "$TMP/risa-parity.out" "PASS: 4/4 test file(s) ok"
-
-# 9e. The SDK's node rig (NodeRig) on a pack's protocol half, imported as a module (pack:<id>/protocol): trackfix's
+# 9e.The SDK's node rig (NodeRig) on a pack's protocol half, imported as a module (pack:<id>/protocol): trackfix's
 #     sync node, on the path in the default mode and installed in the pack mode.
 NR="$TMP/node-rig"
 mkdir -p "$NR/tests"

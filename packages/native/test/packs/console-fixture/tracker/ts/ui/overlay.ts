@@ -1,6 +1,6 @@
 // A TEST FIXTURE: trackfix's debug overlay, one line `TRACKFIX <working name>` over every trackfix tile while its flag
 // is on. It exists so the shell's tile readouts have a vehicle with no real cart; it copies risa's overlay
-// (packages/risa/ts/ui/overlayView.ts): a readout whose sampler reads the system's RAM snapshot each frame. It is a
+// (risa's repo, ts/ui/overlayView.ts): a readout whose sampler reads the system's RAM snapshot each frame. It is a
 // readout, so it needs no React and its module is plain TypeScript.
 import type { Host } from "@retroplug/core/host";
 import { isPlaced } from "@retroplug/core/systemRoles";

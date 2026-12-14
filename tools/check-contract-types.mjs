@@ -10,10 +10,9 @@
 //   mesen/ts/{app,consoles,enums,index}.ts and mesen/ts/ui/index.ts
 //   ts-fixture/{ts/{app,ui,cli},render/ts/app,protocol/ts/{app,nodes,placer}}.ts
 //   mesen/test/cli/cli-labels.test.ts (retroplug-cli only)
-//   risa/ts/** but ts/test (until part 6d-2 moves the package: its halves import only contracts, PACK_BUNDLED modules,
-//   NODE_API (the protocol half) and zod)
 // smsggdj's ts/ is typechecked by its repo's tools/ci.sh, which build.yml's smsggdj-downstream runs against each
-// run's SDK; the protocol half's node API is still proven here by ts-fixture/protocol.
+// run's SDK; risa's ts/ is typechecked by its repo's tools/ci.sh, which build.yml's risa-downstream runs against each
+// run's SDK. The protocol half's node API is still proven here by ts-fixture/protocol.
 // BlipToaster's ts/ is typechecked by its repo's retroplug/tools/ci.sh. With it gone no half here imports a
 // PACK_BUNDLED module (@retroplug/tracker/nes/*, ritAssets), but all.ts still checks every PACK_BUNDLED declaration,
 // and approach C's tsc in mesen-downstream uses two of them (dsp/pack, tracker/nes/font) from a real half in
@@ -22,7 +21,7 @@
 // mesen/test/cli/ui.test.ts (it imports the `pack:` modules the CLI serves, which have no declarations here).
 import { spawnSync } from "node:child_process";
 import {
-  copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync,
+  copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -34,17 +33,6 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..");
 const require = createRequire(import.meta.url);
 const PACKS = "packages/native/test/packs";
-
-// Every .ts under a folder (relative to ROOT) but the test folder, sorted.
-function sources(dir) {
-  const out = [];
-  for (const e of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
-    const rel = `${dir}/${e.name}`;
-    if (e.isDirectory()) { if (e.name !== "test") out.push(...sources(rel)); }
-    else if (e.name.endsWith(".ts")) out.push(rel);
-  }
-  return out.sort();
-}
 
 const HALVES = [
   `${PACKS}/console-fixture/ts/app.ts`,
@@ -64,7 +52,6 @@ const HALVES = [
   `${PACKS}/ts-fixture/protocol/ts/nodes.ts`,
   `${PACKS}/ts-fixture/protocol/ts/placer.ts`,
   "packages/mesen/test/cli/cli-labels.test.ts",
-  ...sources("packages/risa/ts").filter((f) => !f.includes("/ts/test/")),
 ].map((p) => join(ROOT, p));
 
 const work = mkdtempSync(join(tmpdir(), "rp-contract-proof-"));

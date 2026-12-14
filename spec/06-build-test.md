@@ -875,7 +875,7 @@ imported by the UI alone and the tools by the dispatcher alone, and the bundle c
 package's `tsconfig` and keeps its fixtures and goldens beside it
 ([packages/lsdj/ts/test/golden](../packages/lsdj/ts/test/golden) and the `.sav` corpus under `ts/test/savs`); the
 runner's slug for one is `<package>/<path>` (`lsdj/sav`, `n8/n8MidiToFifo`; risa's tests are its pack's, in
-[packages/risa/test](../packages/risa/test)), so a filter's spelling follows the
+[packages/risa/test](https://github.com/tommitytom/RetroPlug-risa/blob/main/test)), so a filter's spelling follows the
 move (the pure tier runs no smsggdj slug: its tests are its repo's own, run by its CI and by
 [`smsggdj-downstream`](#the-packages)). Tests of the stores, the menus, `buildGraph`, the engine, `test-native` and
 `test-ui`
@@ -1466,7 +1466,7 @@ through real offline jobs before any caller moved, and they are still the oracle
 - **The SDK's kit compile.** `AudioDriver.compileKitFormat(id, spec)` (the format a pack registered under `id`) and
   `Backend.offlineRun(request)` (the offline job it runs on) are declared by `retroplug-cli`, so a pack's tests reach
   them. trackfix holds the shell's half (the dispatch to a pack's format, section 9g of the CLI leg); risa's
-  [kit-parity.test.ts](../packages/risa/test/parity/kit-parity.test.ts) compiles each spec through risa's registered
+  [kit-parity.test.ts](https://github.com/tommitytom/RetroPlug-risa/blob/main/test/parity/kit-parity.test.ts) compiles each spec through risa's registered
   format and through the app half's `compileNesDmcKit`, compares the two banks, then holds them to its copy of the
   edge golden's two `nes-dmc` rows, exact on the target as above and needing no resources tree
   (`RP_KIT_GOLDEN_REQUIRE_TARGET=1` in both CLI-tier CI steps).
@@ -1491,7 +1491,7 @@ section 10) and these files hold what it writes.
   `trackfix/sync/transport-120bpm` (the `trackfix-sync` metronome, no song), and `sameboy/mgb-sgb/no-start/mix`, mGB
   as a Super Game Boy whose boot jingle sounds with no MIDI) and 4 LSDj (tripledipper fixed 5 s as mix and 4 stems;
   telemelt's MACHETE auto-detected, by name as a mix and by index as 4 stems). risa's renders are its pack's
-  ([render-baseline.test.ts](../packages/risa/test/parity/render-baseline.test.ts): four cases, the NTSC one through
+  ([render-baseline.test.ts](https://github.com/tommitytom/RetroPlug-risa/blob/main/test/parity/render-baseline.test.ts): four cases, the NTSC one through
   `--role`, and the pull case through `--pull-ms`), held to its own `golden/render-baseline.json` under the same
   rules. smsggdj's 4 rows (songs authored into
   its battery, loaded by index and by name on an SMS and a Game Gear, one host-synced) are its repo's own

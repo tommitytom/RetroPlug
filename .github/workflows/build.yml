@@ -140,8 +140,7 @@ jobs:
 
       - name: CLI TypeScript harness
         # The render legs compare WAV hashes and parity digests to their goldens only on the goldens' build target;
-        # this job is that target, so a foreign build fails here instead of skipping (the kit golden's too, which
-        # risa's pack tests compare its DMC bank to).
+        # this job is that target, so a foreign build fails here instead of skipping.
         env:
           RP_RENDER_GOLDEN_REQUIRE_TARGET: "1"
           RP_PARITY_REQUIRE_TARGET: "1"

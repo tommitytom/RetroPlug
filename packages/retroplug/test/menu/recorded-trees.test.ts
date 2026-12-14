@@ -6,7 +6,7 @@
 // hand-edited project can hold, a project whose roles lack the system's own core role among them (the one case recorded
 // from the NEW code: its record is design section 6's E13 edge, and base's record of the same case showed the six core
 // rows the old menu drew as dead rows - setRoleConfig refuses an absent role). The real carts' cases are
-// their packs': risa's (packages/risa/test/cli/menu-recorded.test.ts), BlipToaster's
+// their packs': risa's (risa's repo: `test/cli/menu-recorded.test.ts`), BlipToaster's
 // (BlipToaster's repo: retroplug/test/cli/menu-recorded.test.ts) and smsggdj's
 // (smsggdj's repo: `test/cli/menu-recorded.test.ts`).
 //

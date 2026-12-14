@@ -28,7 +28,6 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@retroplug/risa": "workspace:*",
     "@retroplug/testing": "workspace:*",
     "typescript": "^7.0.2"
   },

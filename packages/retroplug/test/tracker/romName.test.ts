@@ -1,6 +1,6 @@
 // A tracker cart's OWN name — its internal ROM title / version marker, distinct from the on-disk filename.
 // LSDj reads the GB cartridge title at 0x134; trackfix reads its 8-character title (risa's marker scan is in
-// packages/risa/test/cli/catalog.test.ts).
+// risa's repo, test/cli/catalog.test.ts).
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { resolveTracker } from "../../src/trackerRegistry";
