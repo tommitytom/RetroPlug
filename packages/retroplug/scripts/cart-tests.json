@@ -1,16 +1,5 @@
 {
-  "carts": {
-    "risa": {
-      "ts": [],
-      "native": [],
-      "ui": [],
-      "cli": [],
-      "helpers": [
-        "packages/retroplug/test-native/author-risa-rplg.ts",
-        "packages/retroplug/test-native/risaSyncSong.ts"
-      ]
-    }
-  },
+  "carts": {},
   "mentions": [
     "packages/retroplug/test-native/author-sms-rplg.ts",
     "packages/retroplug/test-native/nes-bench.test.ts",

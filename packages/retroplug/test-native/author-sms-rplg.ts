@@ -1,6 +1,5 @@
 // Author an smsggdj `.rplg.zip` fixture (export = PKZIP, carrying the ROM + the authored battery AND a
-// savestate) for the real-Reaper host-sync render. The Master System counterpart of
-// author-risa-rplg.ts, and it needs one step the others do not.
+// savestate) for the real-Reaper host-sync render. It needs one step the other authors do not.
 //
 // smsggdj deliberately does NOT autoload a save (`song_new` boots blank; main.asm:238 - "a first
 // power-on should make sound"), so a `.rplg` carrying only the battery would restore a core with an

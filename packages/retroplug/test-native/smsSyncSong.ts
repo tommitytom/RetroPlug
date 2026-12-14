@@ -1,6 +1,7 @@
 // A minimal smsggdj SMDJ4 battery image carrying a one-hit-per-beat metronome, for the host-sync
-// guards and the real-Reaper drift render. The SMS twin of risaSyncSong.ts, and test-only for the same
-// reason: SMS has no Songs menu yet, so there is nothing in `src/` that would justify a shipping codec.
+// guards and the real-Reaper drift render. The SMS twin of risa's
+// metronome song (in its repo's test/cli), and test-only for the same reason: SMS has no Songs menu yet, so there is
+// nothing in `src/` that would justify a shipping codec.
 //
 // Format reference: smsggdj's SAVEFORMAT.md, with tools/smdj4.js as the executable oracle (its own
 // self-test prints ALL PASS). Every default written here is the ROM's, read off src/engine.asm's

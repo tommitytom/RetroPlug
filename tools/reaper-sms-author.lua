@@ -5,12 +5,12 @@
 -- port rather than controller port 2, which changes nothing on the DAW side.
 --
 -- Author the smsggdj host-sync DAW-timing project and save it. The Master System counterpart of
--- reaper-risa-author.lua, and structurally identical to it: SMS host sync is driven by the TRANSPORT
--- alone, so the plugin track carries NO MIDI item. RetroPlug's rom provider attaches `sms-sync` off the
+-- reaper-lsdj-author.lua's project shape: SMS host sync is driven by the TRANSPORT alone, so the
+-- plugin track carries NO MIDI item. RetroPlug's rom provider attaches `sms-sync` off the
 -- ROM's SMSGGDJ marker when the autoloaded .rplg constructs, and the role turns the transport into a
 -- 2-bit counter held on controller port 2's TR + TH lines at 24 PPQN.
 --
--- Two-track shape, as the LSDj and risa renders use: track 1 = the plugin ("RetroPlug", pan hard-L),
+-- Two-track shape, as the LSDj renders use: track 1 = the plugin ("RetroPlug", pan hard-L),
 -- track 2 = ReaSynth click (pan hard-R, one short C-5 per quarter beat), so the stereo analyzer
 -- separates the cart (L) from the DAW's beat grid (R). Letting Reaper add the FX by name captures the
 -- correct scanned VST3 GUID - hand-written GUIDs go stale whenever the plugin's output count changes,

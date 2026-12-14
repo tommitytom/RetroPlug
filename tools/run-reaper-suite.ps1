@@ -90,11 +90,6 @@ $scenarios = @(
        Rpp = 'examples/reaper/gg_sync.rpp'; Lua = 'tools/reaper-sms-author.lua'
        Rplg = 'build/gg.rplg.zip'; Stem = 'reaper-gg-sync'; Analyze = @('--drift')
        AuthorStem = 'reaper-gg-sync' }
-
-    @{ Tag = 'risa-sync'
-       Fixture = @('tools/author-risa-rplg.js')
-       Rpp = 'examples/reaper/risa_sync.rpp'; Lua = 'tools/reaper-risa-author.lua'
-       Rplg = 'build/risa.rplg.zip'; Stem = 'reaper-risa-sync'; Analyze = @('--drift') }
 )
 
 if ($List) { $scenarios | ForEach-Object { $_.Tag }; exit 0 }
@@ -128,8 +123,8 @@ foreach ($s in $selected) {
         & node @($s.Fixture) 2>&1 | Select-Object -Last 1 | Out-Host
         if ($LASTEXITCODE -ne 0) { throw "fixture step failed ($LASTEXITCODE)" }
 
-        # Several scenarios need a ROM that is not in the repo (risa, and any LSDj build the
-        # machine happens not to have). Those authoring tools print "SKIP: ... not found", write
+        # Several scenarios need a ROM that is not in the repo (any LSDj build the machine
+        # happens not to have). Those authoring tools print "SKIP: ... not found", write
         # no fixture, and exit 0 - so the absence of the .rplg is the signal, not the exit code.
         # Report that as SKIP: a missing third-party asset is not a failing test.
         if (-not (Test-Path (Join-Path $repo $s.Rplg))) {

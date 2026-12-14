@@ -19,9 +19,8 @@ stages `packs/` inside each plugin bundle), the SDL legs and the hardware lab's 
 consumer's CLI from its synced `bin/packs/`. `RETROPLUG_PACKS_VERBOSE=1` prints which pack each launch loaded and from
 where ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)).
 
-**The cart legs name their cart pack.** No product links BlipToaster, smsggdj or risa, so a leg that rides one puts
-its pack folder on `RETROPLUG_PACK_PATH`: the in-tree pack (`build/packs/<id>/<pack.json version>`) for
-`reaper:risa-sync` (risa), and for `reaper:sms-sync` and `reaper:gg-sync` (smsggdj) the pack
+**The cart legs name their cart pack.** No product links BlipToaster or smsggdj, so a leg that rides one puts
+its pack folder on `RETROPLUG_PACK_PATH`: for `reaper:sms-sync` and `reaper:gg-sync` (smsggdj) the pack
 [tools/smsggdj-pack.sh](../tools/smsggdj-pack.sh) builds from the commit `.github/downstream/smsggdj.json` pins (or
 a checkout, `SMSGGDJ_REPO`), each with its `-author` twin, and the same scenarios of `reaper:all`; without the pack the
 two sync legs fail alone, and the helper fetches the SDK's esbuild with npm and rebuilds the pack on every call, so
@@ -31,10 +30,9 @@ these legs need GitHub (for the pinned commit) and the npm registry; for `reaper
 `../bliptoaster`) and RetroPlug's `resources/roms`, and without one `params-vrc7` fails alone while the suite's other
 legs run. The wrappers (`run-reaper-render.sh`,
 `run-reaper-author.sh`, `run-reaper-params.sh` / `.ps1`) take the folders as `RP_CART_PACKS` and export it as
-`RETROPLUG_PACK_PATH` after `reaper_env_up` has cleared it; each in-tree cart's npm entry builds
-`retroplug-<cart>-pack` and `retroplug-dev-packs` first. The authors (`tools/author-sms-rplg.js`, `tools/author-risa-rplg.js`) bundle through
+`RETROPLUG_PACK_PATH` after `reaper_env_up` has cleared it. The author (`tools/author-sms-rplg.js`) bundles through
 `packages/retroplug/scripts/lib/nativeBundle.mjs`, the native runner's own step, with `__MODE_PACKS__` `["mesen",
-"<cart>"]`, and run the host with the cart's folder on the path. A cart's legs leave with the cart, when its pack moves
+"<cart>"]`, and runs the host with the cart's folder on the path. A cart's legs leave with the cart, when its pack moves
 to its own repo (6b to 6d). The Windows suite (`run-reaper-suite.ps1` through its render and author wrappers) does not
 carry `RP_CART_PACKS` yet.
 
@@ -89,11 +87,6 @@ the numbering is monotonic): each must report the pack loaded, no placeholders a
 realtime play. Reaper's cold scan leaves an instance alive that also autoloads and must catch up, so the instances
 judged are those reporting `editor=0`. It is by hand and not in CI.
 
-**risa's sync render.** `reaper:risa-sync` is the NES/risa twin of the LSDj drift render, judged by the same `--drift`
-analyzer ([tools/reaper-timing-analyze.py](../tools/reaper-timing-analyze.py)), whose labels are tracker-neutral for
-that reason. risa's host sync is driven by the DAW's transport alone, so its project carries no MIDI item at all
-([tools/reaper-risa-author.lua](../tools/reaper-risa-author.lua)).
-
 ### Reaper on Windows
 
 The same leg runs on Windows through PowerShell twins that reuse the `.rpp` fixtures, the `.lua` authors and the
@@ -111,7 +104,7 @@ documents the mapping:
 | `HOME=<cfg>` | `-cfgfile`, which on Windows relocates the whole resource tree (`Scripts/`, the plugin-scan cache), not just the ini |
 
 The one real loss is concurrency: a single desktop and a process-global audio device mean the Windows scenarios run
-sequentially, so budget the sum. A scenario whose ROM is absent (risa) reports SKIP, not FAIL. The analyzer needs a
+sequentially, so budget the sum. A scenario whose ROM is absent (an LSDj build) reports SKIP, not FAIL. The analyzer needs a
 real Python with numpy; the `python.exe` on `PATH` under `WindowsApps` is a Store stub, not an interpreter.
 
 ## Renoise

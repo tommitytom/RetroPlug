@@ -1,7 +1,7 @@
 // Author an smsggdj `.rplg.zip` fixture (ROM embedded + the authored battery + a savestate holding the
 // loaded, ARMED song) for the reaper SMS host-sync render: esbuild author-sms-rplg.ts (injecting the
 // ROM + output path) and run it on retroplug-host, which EXPORTS a PKZIP `.rplg.zip`. Counterpart of
-// tools/author-risa-rplg.js (risa) and tools/author-nes-rplg.js (n8-midi).
+// tools/author-nes-rplg.js (n8-midi).
 //
 // Authors either machine's fixture - smsggdj's Master System and Game Gear builds share the protocol
 // and differ only in which pins carry it, so the machine is derived from the ROM's extension.
@@ -10,7 +10,7 @@
 //     ROM   default resources/roms/smsggdj_v0_45.sms  (.gg authors the Game Gear fixture)
 //     OUT   default build/sms.rplg.zip
 //
-// Unlike the risa/LSDj ROMs this one is committed in-repo, so the usual "skip when the sibling
+// Unlike the LSDj ROMs this one is committed in-repo, so the usual "skip when the sibling
 // resources tree is absent" case does not arise - but the guard is kept so an explicit override to a
 // missing path still exits 0 rather than failing a render script.
 //

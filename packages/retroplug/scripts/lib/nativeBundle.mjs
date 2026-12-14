@@ -1,7 +1,7 @@
 // The native runner's bundle step, shared: one esbuild call that turns a TypeScript entry into the bundle the native
 // host (retroplug-host, retroplug-host-packs) evaluates. The native runner (scripts/run-native-tests.mjs) and the
-// carts' fixture authors (tools/author-sms-rplg.js, tools/author-risa-rplg.js) both build through it, so an author's bundle
-// meets the host exactly as a test's does.
+// cart's fixture author (tools/author-sms-rplg.js) both build through it, so the author's bundle meets the host
+// exactly as a test's does.
 //
 // The bundle reads its product's generated registries (build/products/<product>/packages/retroplug), leaves the host's
 // shared contract modules (the render set's names, zod among them) external so the entry and a pack's halves share one

@@ -1688,9 +1688,9 @@ explicitly by their own scripts.
 
 Each Reaper check boots its own headless stack (Xvfb + openbox + dummy JACK + isolated Reaper
 config + the built VST3). Individually those are the `reaper:*` scripts; to run the entire leg at
-once, `pnpm reaper:all` fans all fifteen out concurrently — the 9 render scenarios
+once, `pnpm reaper:all` fans all fourteen out concurrently — the 8 render scenarios
 (`mgb-smoke`, `mgb-midi-timing`, `n8-midi-timing`, `lsdj-midi-metro`, `lsdj-arduinoboy-metro`,
-`lsdj-midi-drift`, `risa-sync`, `sms-sync`, `gg-sync`) and the 6 editor/host ones (`editor`,
+`lsdj-midi-drift`, `sms-sync`, `gg-sync`) and the 6 editor/host ones (`editor`,
 `editor-reopen`, `editor-autoload`, `params-vst3`, `params-clap`, `params-vrc7`). The two
 multi-instance checks (`reaper:two-instances`, `-load`) are deliberately outside the suite: they
 stand up several plugin instances in one host and are run on their own. `sms-sync` and `gg-sync` build their pack
