@@ -37,7 +37,7 @@ topic, and a line here links to it. Keep it under 200 lines; a new rule cuts or 
   RetroPlug change that moves a cart's goldens points it at a cart branch re-recorded against that change, which merges
   once RetroPlug's run is green. **risa's ROM-gated cases and goldens run in no CI**: a change that moves Mesen's NES
   goldens, or touches the shell's sync, render or kit path risa rides, is also run on risa's repo by hand with the
-  local resources tree (its README's full run, on `linux-x64-gnu13`) before its pin moves
+  local resources tree (its README's full run, on `linux-x64-gnu13`) before it lands, and before risa's pin moves
   ([The pack SDK](spec/06-build-test.md#the-pack-sdk)).
 - **`deps/mquickjs` is upstream's, unpatched: a fix is a wrapper in `rp_mqjs_engine.c`**, and a pin bump that fails
   the configure's hash guard means regenerating the wrapper, not loosening the guard

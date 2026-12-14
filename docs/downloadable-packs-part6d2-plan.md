@@ -1862,8 +1862,9 @@ before the review is relayed.
   review checks the titles too (a renamed case is a finding).
 - [ ] **The CLI modes**: section 9d ran in both CLI modes (Mesen beside the default CLI, and installed for
   `retroplug-cli-packs`); the cart runs the SDK's CLI with `--pack` alone. The beside-the-CLI and installed paths are
-  pack-loading paths no cart owns, held by Mesen's own tiers (`test:cli-ts` and `:packs` run Mesen's tests both
-  ways), and the installed path for risa itself by the live workflow's roles step; recorded as such, not as a loss.
+  pack-loading paths no cart owns, held by the CLI tier's legs that run in both modes (its console sections, which
+  load Mesen beside the CLI and installed; Mesen's own tests run in `mesen-downstream` with `--pack`), and the
+  installed path for risa itself by the live workflow's roles step; recorded as such, not as a loss.
 - [ ] **The local full run** (a recorded change, not `held`): at `<P>` every local `pnpm test:cli-ts` on a machine whose
   `../resources` holds `roms/risa` ran risa's ROM-gated cases (`tools/run-cli-ts-tests.sh:1150-1152`). After 6d-2 they
   run only in the cart's full run, which AGENTS.md's new rule (Task 7) requires before the pin moves and the cart's
