@@ -218,7 +218,7 @@ set_target_properties(retroplug-host PROPERTIES
 )
 
 # retroplug-host-packs: the same test host on the desktop list (which links no cart), loading
-# the launch packs: the native tier's pack mode runs every file on it with Mesen and the carts loaded as packs from
+# the launch packs: the native tier's pack mode runs every file on it with Mesen loaded as a pack from
 # RETROPLUG_PACK_PATH (docs/downloadable-packs-m5b-plan.md, `pnpm test:native:packs`). Built by name.
 add_executable(retroplug-host-packs EXCLUDE_FROM_ALL src/main.cpp src/host/SessionPump.cpp)
 target_link_libraries(retroplug-host-packs PRIVATE retroplug-backend retroplug-tjs-runtime retroplug-launchpad-harness)
@@ -285,8 +285,8 @@ add_custom_command(
     VERBATIM)
 add_custom_target(retroplug-pack-template DEPENDS "${CMAKE_BINARY_DIR}/templates/pack.stamp")
 add_dependencies(retroplug-cli retroplug-pack-template)
-# retroplug-cli-packs: the CLI on the desktop list (the same list, which links no cart), loading Mesen and the carts as
-# packs, which gets the consoles beyond the Game Boy from their packs; `pnpm test:cli-ts:packs` runs the whole CLI
+# retroplug-cli-packs: the CLI on the desktop list (the same list, which links no cart), loading Mesen as a
+# pack, which gets the consoles beyond the Game Boy from it; `pnpm test:cli-ts:packs` runs the whole CLI
 # suite on it (docs/downloadable-packs-cli-plan.md). Built by name, never released.
 retroplug_cli(retroplug-cli-packs desktop EXCLUDE_FROM_ALL)
 if(TARGET retroplug-pack-template)
@@ -442,7 +442,7 @@ set_target_properties(retroplug-ui-test PROPERTIES
 add_dependencies(retroplug-ui-test ${RP_BUNDLE_desktop_UI_TARGET})
 
 # retroplug-ui-test-packs: the UI harness on the desktop list's app module set
-# and UI bundle, so the UI tier's pack mode runs every file with Mesen and the carts loaded as packs
+# and UI bundle, so the UI tier's pack mode runs every file with Mesen loaded as a pack
 # (docs/downloadable-packs-m5b-plan.md, `pnpm test:ui:packs`). The harness loads the launch packs already
 # (UiHarness.hpp). Built by name.
 retroplug_bundles(desktop)

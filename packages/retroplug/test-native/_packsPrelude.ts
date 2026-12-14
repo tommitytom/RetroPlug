@@ -5,8 +5,8 @@
 // needs a NES.
 import { loadAppPacks, packStatus } from "../src/packs/loadPacks";
 
-// The packs this run's mode must have loaded (the runner's MODE.packs): Mesen alone; a cart test's cart joins it through
-// the routing (scripts/lib/cartTests.mjs).
+// The packs this run's mode must have loaded (the runner's MODE.packs): Mesen alone, and a fixture file's fixture
+// packs.
 declare const __MODE_PACKS__: string[];
 
 await loadAppPacks();

@@ -18,7 +18,6 @@ import { n8MidiToFifoNode } from "@retroplug/n8/n8MidiToFifoNode";
 import { lsdjSyncNode } from "@retroplug/lsdj/lsdjSyncNode";
 import { lsdjSerialOutNode } from "@retroplug/lsdj/lsdjSerialOutNode";
 import "../_trackfix";
-import { isNotCart } from "../_cartPackages";
 import { protocolNodesRegistry } from "../../src/contributions/protocolRegistries";
 import consolefixProtocolNodes from "../../../native/test/packs/console-fixture/ts/protocol";
 import trackfixProtocolNodes from "../../../native/test/packs/console-fixture/tracker/ts/protocol";
@@ -32,11 +31,8 @@ const PROTOCOL_MODULES: readonly DefinedNode<any>[] = [
 ];
 const moduleOf = (type: string): DefinedNode<any> | undefined => PROTOCOL_MODULES.find((d) => d.id === type);
 
-// The nodes this file reads: every package's but the carts' (their ids come from the inventory), so a package added
-// later is checked too. The carts' nodes are theirs (their ports are held by their own packages' tests).
-const ownTypes = new Set(
-  protocolNodesRegistry.entries().filter((e) => isNotCart(e.pkg)).map((e) => e.item.type),
-);
+// The nodes this file reads: every package's, so a package added later is checked too.
+const ownTypes = new Set(protocolNodesRegistry.entries().map((e) => e.item.type));
 const ownTable = (): [string, ProtocolNodeSpec][] =>
   (Object.entries(protocolNodes()) as [string, ProtocolNodeSpec][]).filter(([type]) => ownTypes.has(type));
 const ownRoles = (): [string, string][] => Object.entries(roleNodes()).filter(([, type]) => ownTypes.has(type));

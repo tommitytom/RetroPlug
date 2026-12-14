@@ -23,7 +23,6 @@ import { execFileSync } from "node:child_process";
 import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush, parseTap } from "./lib/testPool.mjs";
 import { checkSkipBaseline } from "./lib/skipBaseline.mjs";
 import { generate } from "./lib/packages.mjs";
-import { cartPacksFor, cartPackDir, productList } from "./lib/cartTests.mjs";
 import { bundleNative } from "./lib/nativeBundle.mjs";
 
 const PKG = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -35,11 +34,11 @@ const TEST_DIR = join(PKG, "test-native");
 // external so the test and a pack's halves share one instance of each, and starts with a prelude that loads the launch
 // packs' halves and fails, naming why, when one of the mode's packs did not load.
 //   default  retroplug-host, built from the shipped desktop list: Mesen from the pack staged beside the binary
-//            (build/bin/packs/, which the host reads as a development pack); no cart is linked, so a cart test
-//            gets its cart's in-tree pack (scripts/lib/cartTests.mjs).
+//            (build/bin/packs/, which the host reads as a development pack); no cart is linked (each is a pack of
+//            its own repo).
 //   --packs  retroplug-host-packs, built from the desktop list again (no cart linked): Mesen from
 //            RETROPLUG_PACK_PATH, the bundled lookup off (RETROPLUG_NO_BUNDLED_PACKS=1), so a packless file meets
-//            a host with none; a cart test's cart from the path.
+//            a host with none.
 const PACKS = process.argv.slice(2).includes("--packs");
 const MODE = PACKS
   ? { product: "desktop", target: "retroplug-host-packs", hostEnv: "RETROPLUG_HOST_PACKS",
@@ -99,11 +98,6 @@ const CONSOLE_FIXTURE_FILES = new Map([
 ]);
 const FIXTURE_PACK_DIRS = { consolefix: CONSOLEFIX_PACK, trackfix: TRACKFIX_PACK };
 const fixtureDirs = (slug) => (CONSOLE_FIXTURE_FILES.get(slug) ?? []).map((id) => FIXTURE_PACK_DIRS[id]);
-// The carts a file rides whose package its mode's product does not link (scripts/cart-tests.json, the routing
-// scripts/lib/cartTests.mjs defines): each loads as its in-tree pack from the path. Empty while a product links them.
-const cartIds = (slug) =>
-  cartPacksFor(relative(REPO, join(TEST_DIR, `${slug}.test.ts`)), productList(MODE.product));
-const cartDirs = (slug) => cartIds(slug).map((id) => cartPackDir(id, PACKS_BUILD_ROOT));
 const SEP = process.platform === "win32" ? ";" : ":";
 // A file under packless/ runs in the pack mode only, with no pack on the path and no prelude: the host links neither
 // Mesen nor BlipToaster and loads nothing until the file does (docs/downloadable-packs-m3-plan.md).
@@ -227,18 +221,6 @@ if (tests.some((t) => CONSOLE_FIXTURE_FILES.has(t.slug) || (PACKS && t.slug.star
   }
 }
 
-// A cart a run's files ride is built as its pack (retroplug-<id>-pack); a missing one fails here, naming the target.
-for (const id of new Set(tests.flatMap((t) => cartIds(t.slug)))) {
-  const dir = cartPackDir(id, PACKS_BUILD_ROOT);
-  if (!existsSync(join(dir, "pack.json"))) {
-    console.error(
-      `the ${id} pack is not built: ${dir}\n` +
-        `build it:  cmake --build ${buildName} --target retroplug-${id}-pack -j$(nproc)`,
-    );
-    process.exit(1);
-  }
-}
-
 async function runOne({ file, slug }) {
   const outFile = join(OUT_DIR, `${slug}.js`);
   mkdirSync(dirname(outFile), { recursive: true });
@@ -256,7 +238,7 @@ async function runOne({ file, slug }) {
       file,
       outFile,
       product: MODE.product,
-      modePacks: [...new Set([...MODE.packs, ...fixtureIds, ...cartIds(slug)])],
+      modePacks: [...new Set([...MODE.packs, ...fixtureIds])],
       prelude: !packless,
       sourcefile: `${slug}.packs-entry.js`,
       defines: {
@@ -317,14 +299,12 @@ async function runOne({ file, slug }) {
   // A missing file, not the published index: no test reaches the network. A test that wants an index sets its own.
   env.RETROPLUG_PACK_INDEX = `${cfgDir}/no-index/index.json`;
   if (PACKS) {
-    // A cart this mode does not link joins the path after the fixtures (the table loads it after the console its
-    // requires.platforms names); the path holds each folder once.
-    env.RETROPLUG_PACK_PATH = [...new Set([MESEN_PACK, ...fixtureDirs(slug), ...cartDirs(slug)])].join(SEP);
+    env.RETROPLUG_PACK_PATH = [...new Set([MESEN_PACK, ...fixtureDirs(slug)])].join(SEP);
     if (packless) delete env.RETROPLUG_PACK_PATH;
     env.RETROPLUG_NO_BUNDLED_PACKS = "1";
   } else {
-    if (fixture || cartIds(slug).length) {
-      env.RETROPLUG_PACK_PATH = [...fixtureDirs(slug), ...cartDirs(slug)].join(SEP);
+    if (fixture) {
+      env.RETROPLUG_PACK_PATH = fixtureDirs(slug).join(SEP);
     } else {
       delete env.RETROPLUG_PACK_PATH;
     }
