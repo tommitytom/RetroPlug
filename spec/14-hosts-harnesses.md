@@ -183,10 +183,9 @@ hosts built on the `desktop` product again, which links no cart (and no Mesen, w
 `pnpm test:native:packs` and `pnpm test:ui:packs` (what they prove is [06](06-build-test.md#pnpm-scripts)'s). Each runs `ensureLaunchPacks` before
 any Engine exists; the native one also loads the pack host runtime, registers the product's render modules and installs
 the pack loader. Both are built by name, get no device (no audio, video or serial), and run on the Linux CI job only;
-`RETROPLUG_PACK_PATH` names `build/packs/mesen/<version>`, then the in-tree pack of each cart the file under
-test rides (`build/packs/<id>/<version>`), and `RETROPLUG_NO_BUNDLED_PACKS=1` turns the beside-the-binary lookup off.
-`pnpm test:native:packs` and `pnpm test:ui:packs` build the packs by name (`retroplug-mesen-pack` and the carts'
-`retroplug-<cart>-pack`) before they run.
+`RETROPLUG_PACK_PATH` names `build/packs/mesen/<version>`, and `RETROPLUG_NO_BUNDLED_PACKS=1` turns the
+beside-the-binary lookup off.
+`pnpm test:native:packs` and `pnpm test:ui:packs` build the packs by name (`retroplug-mesen-pack`) before they run.
 
 ### The device guard
 
@@ -229,12 +228,9 @@ no smsggdj pack: its tests are its repo's. Its console
 section (9) is the Mesen half: it boots two images the leg writes (a loadable iNES ROM, which gets the
 `nes-n8-midi` role, and a Sega ROM with its header). Section 9c
 is the SDK's menu model on trackfix (`menu-model.test.ts`: `menuModel(session)` composes trackfix's instance menu from
-its pack's ui half and runs its rows, and a copy whose ui half throws is named in the refusal). Section 9d is risa's
-own tests, run from `packages/risa` (`test/cli`, 42 files, then `test/parity`, 4, with `RETROPLUG_DETERMINISTIC=1`) on
-Mesen and the in-tree risa pack: `--resources` is handed when the local resources tree holds `roms/risa`, and each
-gated file is allowed its count of skips (`RISA_CLI_SKIPS`, `RISA_PARITY_SKIPS`), so CI runs the public set;
-smsggdj's tests are its repo's, run by its CI and by `smsggdj-downstream`. Section 9e is the node rig
-(`NodeRig`) on trackfix's protocol half, imported as a module (`pack:<id>/protocol`), and 9f the SDK's mock projects
+its pack's ui half and runs its rows, and a copy whose ui half throws is named in the refusal). smsggdj's and
+risa's tests are their repos', run by their CI and by `smsggdj-downstream` and
+`risa-downstream`. Section 9e is the node rig (`NodeRig`) on trackfix's protocol half, imported as a module (`pack:<id>/protocol`), and 9f the SDK's mock projects
 on trackfix (BlipToaster's own tests are its repo's, run by its CI against the SDK), and 9g the SDK's kit compile
 (`compileKitFormat` dispatching to trackfix's registered DMC format).
 The section 8 pack-render legs (a render beside the render fixture pack, one beside a pack

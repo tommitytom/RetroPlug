@@ -19,7 +19,6 @@ than work.
 - [ ] [A UI kit compile](#a-ui-kit-compile)
 - [ ] [Gamepad axis tokens as action bindings](#gamepad-axis-tokens-as-action-bindings)
 - [ ] [Downloadable packs](#downloadable-packs)
-- [ ] [Part 6: cart code moves out](#part-6-cart-code-moves-out)
 - [ ] [The cart repos say RetroPlug's pack support is unreleased](#the-cart-repos-say-retroplugs-pack-support-is-unreleased)
 - [ ] [BlipToaster's harness on the SDK](#bliptoasters-harness-on-the-sdk)
 - [ ] [The cart side of the N8 path outside RetroPlug](#the-cart-side-of-the-n8-path-outside-retroplug)
@@ -207,29 +206,12 @@ plan; the accepted limits are in the owning spec docs
 ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time),
 [03](03-ts-layer.md#placeholders-and-the-live-load), [06](06-build-test.md#the-index-client)).
 
-### Part 6: cart code moves out
-
-Cart code moves to repos of its own, BlipToaster first, then smsggdj, then risa, as Mesen did in part 2
-([the road](../docs/downloadable-packs-loading-design.md#the-road-and-where-this-part-sits)). The Mesen goldens leave
-with their roles. 6a is built (the fixture tracker cart `trackfix`, no shell test on a cart, the carts out of every
-product as in-tree packs, Mesen 0.2.0 at API level 5); 6b is built (the SDK's `menuModel(session)`, the NES DMC kit
-format in tracker; BlipToaster's pack is a private dev pack in its own ROM repo, released privately as 0.1.0 with its
-six ROMs, with no index entry and no downstream job); 6c-1 is built (a test imports a pack's protocol half and drives
-it with the SDK's `NodeRig`; trackfix holds the drift hold, the busy wait and an explicit Load onto a twin; smsggdj's
-tests are SDK-only in its package, its goldens moved unchanged; its cart rule); 6c-2 is built (smsggdj's pack is a
-public pack in its own repo, in the index at 0.1.0, `smsggdj-downstream` in `build.yml`, and the live workflow's first
-cart-rule and set-install check). Risa: 6d-1 is built (risa's tests are SDK-only in its package, its real save data
-left the tree for the local resources tree, the shell paths it held are trackfix's); 6d-2 (the repo, its CI and
-release, the downstream job, the live workflow's check, the index entry, the package and the Reaper leg leaving) is
-next; a dev standalone has no cart until then.
-([M2e's plan](../docs/downloadable-packs-m2e-plan.md).)
-
 ### The cart repos say RetroPlug's pack support is unreleased
 
 BlipToaster's README and release notes say the NES through the Mesen pack, the N8 bridge and the BlipToaster pack with
-`bliptoaster-rom` are in RetroPlug's development branch and not in a release; smsggdj's README and release notes say
-the same of RetroPlug's pack support. The first RetroPlug release that carries it is followed by a commit in each repo
-that removes the note. ([The part 6 design](../docs/downloadable-packs-part6-design.md) section 6.)
+`bliptoaster-rom` are in RetroPlug's development branch and not in a release; smsggdj's and risa's README and release
+notes say the same of RetroPlug's pack support. The first RetroPlug release that carries it is followed by a commit in
+each repo that removes the note. ([The part 6 design](../docs/downloadable-packs-part6-design.md) section 6.)
 
 ### BlipToaster's harness on the SDK
 
@@ -518,7 +500,7 @@ none. A native load is the launch's (`ensureLaunchPacks` on the addon's own proc
 halves need a `module.register` hook that resolves a pack's halves, whose `pack:<id>/<half>` imports and shared
 modules (`react`, `zod`, the contract modules) it points at the shell's own copies, as the txiki hosts' loader does; and
 the proof is a PCM parity case: the addon with Mesen and a cart pack it can reach (smsggdj's, built by
-`tools/smsggdj-pack.sh`, risa's in-tree one, or a local BlipToaster build, since BlipToaster's pack is not built here)
+`tools/smsggdj-pack.sh`, or a local BlipToaster build, since BlipToaster's pack is not built here)
 renders what QuickJS renders with them,
 bit for bit, as it does built in (the parity case runs two mGBs today, its NES leg having gone with the NES in the
 packs). `feature/web` calls `ensureAppLaunchPacks` where it calls the launch load at its merge, which stays where it is.
@@ -690,7 +672,7 @@ section 11.8.)
   code.
 - The vendored `deps/enkiTS` is tracked but neither built nor linked; a cleanup decides whether it goes.
 - Some test-native case names still say "the kernel" (in `dsp-lsdj-midisync`,
-  risa's `test/cli/dsp-risa-sync` in its pack, smsggdj's `test/cli/dsp-sms-sync` and `plugin-controlplane`, in its
+  risa's `test/cli/dsp-risa-sync` in its repo, smsggdj's `test/cli/dsp-sms-sync` and `plugin-controlplane`, in its
   repo) where they mean the protocol nodes; B3b kept every
   test identity it did not have to change.
 

@@ -51,15 +51,11 @@ DPCM, themes, fonts), and host sync — the cart follows the DAW **transport**, 
 the `risa-sync` role turns transport into risa's arm / start / 24-PPQN clock / stop byte stream over
 the emulated EverDrive N8 FIFO. Layout support covers risa 2.3.0.
 
-- Code: `packages/risa/ts/` (codec + ROM + runtime), `risaRole.ts`, `risaSync.ts`, `risaSongCatalog.ts` and
-  `risaAssetCatalog.ts`. The DMC kit encode is `rp.dsp.dpcm` in the kit chain, and the bank packer is
-  `ts/rom/kit.ts`; there is no native risa codec.
-- **Prove a change:** risa's tests are its pack's own (`packages/risa/test/{cli,parity}`, SDK-only): build
-  `retroplug-cli` and `retroplug-risa-pack`, run `pnpm test:cli-ts` with `RETROPLUG_RESOURCES_DIR` naming an empty
-  folder (the public set, as CI runs it: section 9d of `tools/run-cli-ts-tests.sh`), then the full set from the pack's
-  folder with the local resources tree (`retroplug-cli test test/cli --fail-on-skip -- --resources <tree>`, the tree
-  holding `roms/risa`, then `test/parity` with `RETROPLUG_DETERMINISTIC=1`; `RETROPLUG_PACK_PATH` names the in-tree
-  risa pack; no skip allowed, the goldens exact on `linux-x64-gnu13`). The tier's rules are in
+- Code: [its repo's](https://github.com/tommitytom/RetroPlug-risa) `ts/` (the codec, ROM and runtime,
+  `risaRole.ts`, `risaSync.ts`, `risaSongCatalog.ts` and `risaAssetCatalog.ts`), a public pack in the index. The DMC
+  kit encode is `rp.dsp.dpcm` in the kit chain, and the bank packer is `ts/rom/kit.ts`; there is no native risa codec.
+- **Prove a change:** the cart's `tools/ci.sh` (the public set) and its full run (`RISA_RESOURCES=<tree>`, no skip, the
+  goldens exact on `linux-x64-gnu13`), then `risa-downstream` here. The tier's rules are in
   [spec/06](06-build-test.md#the-test-tiers).
 - Deeper: [docs/risa-integration-plan.md](../docs/risa-integration-plan.md) (design rationale; the
   work shipped).

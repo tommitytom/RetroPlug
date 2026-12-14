@@ -150,6 +150,9 @@ file (Settings > Packs > Install from File); it is not in the pack index.
 smsggdj's support is a pack (`smsggdj`) from the pack index: RetroPlug offers it when an smsggdj ROM is opened, or
 `retroplug-cli pack install smsggdj`.
 
+risa's support is a pack (`risa`) from the pack index: RetroPlug offers it when a risa ROM is opened, or
+`retroplug-cli pack install risa`. risa itself is not included; get it from its own releases.
+
 Unlike LSDj, risa and smsggdj need no sync mode picked: they follow the host transport
 directly, so pressing play in your DAW plays the cart in time.
 
@@ -283,8 +286,8 @@ build/bin/retroplug-cli render song.gbc        # LSDj: auto-length stereo mix ->
 | `launchpad-probe` | Drive a real Launchpad and report what it sends back |
 | `lsdj-rom` | Inspect, extract and patch an LSDj cart's kits, palettes and fonts |
 | `n8-load` / `n8-bridge` / `n8-play` | Drive a physical Everdrive N8 Pro over USB |
-| `risa-rom` | Inspect, extract and patch a risa cart's kits, themes and fonts |
-| `n8-sync` | Drive risa host-sync on a physical Everdrive N8 Pro from a MIDI clock |
+| `risa-rom` | Inspect, extract and patch a risa cart's kits, themes and fonts (the risa pack's) |
+| `n8-sync` | Drive risa host-sync on a physical Everdrive N8 Pro from a MIDI clock (the risa pack's) |
 | `bliptoaster-rom` | Inspect, extract and edit a BlipToaster ROM's kits, theme and font (the BlipToaster pack's) |
 
 ### Rendering from the command line

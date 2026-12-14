@@ -40,7 +40,10 @@ and build:
    `roms`, From Installed Packs, `pack roms`; [its plan](downloadable-packs-part6a2-plan.md)), 6a-3a (the
    fixture tracker cart `trackfix` and the shell's tests off the carts; [its
    plan](downloadable-packs-part6a3-plan.md)) and 6a-3b (the carts out of every product as in-tree packs, Mesen 0.2.0;
-   [its plan](downloadable-packs-part6a3b-plan.md)): 6a is built, and 6b (BlipToaster) is next.
+   [its plan](downloadable-packs-part6a3b-plan.md)): 6a is built, and 6b to 6d are too (BlipToaster a private dev pack,
+   smsggdj and risa public packs in the index; plans: [6b-1](downloadable-packs-part6b1-plan.md),
+   [6c-1](downloadable-packs-part6c1-plan.md), [6c-2](downloadable-packs-part6c2-plan.md),
+   [6d-1](downloadable-packs-part6d1-plan.md), [6d-2](downloadable-packs-part6d2-plan.md)): part 6 is built.
    *Built:* trackfix's songs live in work RAM and it has its own play gate; cart-only test files stay beside their
    carts, listed in `cart-tests.json`; the render baseline keeps five CI cases and the kit goldens are keyed `nes-dmc`.
 

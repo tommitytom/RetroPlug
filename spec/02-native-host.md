@@ -1831,23 +1831,21 @@ desktop-product case holds every cart there active, a typo guard). zod is a shar
 schemas with one instance and a pack's app half carries no copy (Mesen's went from about 550 KB to about 6 KB);
 `RP_API_LEVEL` is 3 for it. A pack folder has one `pack.json` writer: `retroplug_pack(<id> TS_HALVES)` builds the native
 module and runs `tools/build-pack-halves.mjs` on the manifest template the configure stamps, so
-`build/packs/mesen/<version>` names the native, app, consoles and ui halves (and `build/packs/risa/0.1.0`, the cart
-pack), and a depfile re-runs the halves when a source they bundle changes. A script pack the
+`build/packs/mesen/<version>` names the native, app, consoles and ui halves, and a depfile re-runs the halves when a source they bundle changes. A script pack the
 package declares (`retroplug.script`) is the pack's script half, copied from the package's own toolchain output
 (`build/packages/<package>/script`, through `--script-from`) rather than rebuilt, so the pack's bundles are the static
 build's bytes; the pack's id must be the package's name, which the toolchain names its files after. A pack with no
-native half is `retroplug_pack(<package> TS_HALVES)`, called from the root for a package with no `native/` folder
-(risa's in-tree pack is built this way, with a protocol half, in no product, loaded for its own tests' CLI leg
-(section 9d) alone, no shell cart test riding it any more;
-BlipToaster's, app, ui and cli halves with `requires.platforms: ["nes"]`, and smsggdj's, with a protocol half too, are
-built the same way out of tree, each in its own repo); its folder is the halves build's alone. A
+native half is `retroplug_pack(<package> TS_HALVES)`, built in this tree for the fixture packs and out of tree, each in
+its own repo, for BlipToaster's (app, ui and cli halves with `requires.platforms: ["nes"]`), smsggdj's (with a
+protocol half too) and risa's (with views, cli and protocol halves); its folder is the halves build's alone. A
 pack's work files (its stamped template, depfile, entry and export list) live in `pack-work/` under the
 declaring directory's binary dir, never in the packs' folder.
 
 **`PACK_BUNDLED`** ([contracts.mjs](../packages/retroplug/scripts/lib/contracts.mjs)) lists the modules a pack's halves
 may bundle their own copy of: pure code of a built-in package that holds no state (the NES ROM helpers
-`@retroplug/tracker/nes/{constants,find,kitBank,theme}`, `ritAssets` and `ritAssetOps`, which risa's and BlipToaster's
-asset views and patchers share; `nes/font`, `nes/chrImage` and `nes/types`, which risa's halves reach; `nes/kitSpec`
+`@retroplug/tracker/nes/{constants,find,kitBank,theme}`, `ritAssets` and `ritAssetOps`, which the NES carts' packs
+(BlipToaster's, risa's), out of tree, share in their asset views and patchers; `nes/font`, `nes/chrImage` and
+`nes/types`, which the NES carts' packs reach; `nes/kitSpec`
 and `nes/dmcKitFormat` (the DMC bank format each NES cart registers under its own id); and
 `@retroplug/dsp/pack`, sample-format arithmetic with no imports). `build-pack-halves.mjs` bundles each through its
 package's exports map, and its inputs check refuses a half whose bundle holds any file that is not the pack's own

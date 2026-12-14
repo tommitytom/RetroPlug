@@ -181,8 +181,8 @@ SameBoy's `Core/random.c`, `camera.c` and `sgb.c` statics are patched
 - **Badge + menu:** `pnpm test:ui render-badge` (tile badge) and `pnpm test:ui render-menu` (the Split /
   Sample Rate / Max-Duration selectors + PageUp/PageDown coarse step + Render… → a submitted engine job), both on
   the real LVGL display via a file-dropped ROM.
-- **Carried configuration:** risa's pack's `render.test.ts` (`test/cli`, gated on the local resources tree, section 9d
-  of the CLI tier): a carried `region` moves the DETECTED song
+- **Carried configuration:** risa's repo's `render.test.ts` (`test/cli`, in its full run on the local resources
+  tree): a carried `region` moves the DETECTED song
   length (PAL 59000 ms → NTSC 49800 ms, the 50/60 clock ratio), and a carried `gainDb` / role knob lands on
   the system the job builds. It has to be measured structurally like that: risa boots with randomized NES
   RAM, so two renders of one song differ by ~3 dB and no LEVEL comparison across renders means anything. What

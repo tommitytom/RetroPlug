@@ -7,7 +7,8 @@ plan](downloadable-packs-part6a3b-plan.md)). 6b (BlipToaster) is built, as 6b-1 
 plan](downloadable-packs-part6b1-plan.md)) and 6b-2 (section 6). 6c-1 (smsggdj readied to move, section 7;
 [its plan](downloadable-packs-part6c1-plan.md)) and 6c-2 (smsggdj in its own public repo, in the index, section 7;
 [its plan](downloadable-packs-part6c2-plan.md)) are built. 6d-1 (risa readied to move, section 8; [its
-plan](downloadable-packs-part6d1-plan.md)) is built.
+plan](downloadable-packs-part6d1-plan.md)) is built, and 6d-2 (risa in its own public repo, in the index, section 8;
+[its plan](downloadable-packs-part6d2-plan.md)) is built: part 6 is built.
 
 Part 6 of [the loading design](downloadable-packs-loading-design.md)'s road: the cart integrations that ride Mesen's
 platforms (BlipToaster, smsggdj and risa) leave RetroPlug's binaries and its tree, and reach users as packs from the
@@ -307,7 +308,9 @@ adds `risa-downstream`.
 codec from its ROM patcher, the generated RAM symbols, the ROM layout constants) is used with permission, so the pack
 is published under its own licence and gets an index entry like smsggdj's. risa itself is never published: no file of
 its source snapshot, no ROM, no kit or other asset copied out of it goes into the cart repo, its releases or any test
-fixture; tests that need a risa ROM keep reading it from a local resources tree.
+fixture; tests that need a risa ROM keep reading it from a local resources tree. Decided (the user, 2026-12-14):
+risa's author's permission also covers BlipToaster's use of risa's kits, fonts, theme and ROM code in its ROMs, which
+RetroPlug and RetroPlug-mesen carry as test ROMs.
 
 **Decided after the 6d survey** (`.superpowers/part6/survey-6d.md`; the user, 2026-12-12):
 
@@ -345,6 +348,27 @@ x64 alone, in RetroPlug's CLI tier: risa's own 112 pure cases, the 20 shell pure
 Nothing that needs a risa ROM or a risa-written save has ever run in a CI. 6d-2's cart CI, on all four platforms,
 restores the three groups.
 
+*Built (6d-2):* risa's pack is the public repo `tommitytom/RetroPlug-risa`, a byte copy of the package at its root with
+a fresh history, carrying nothing of risa itself: a scan of its tree, its history, its release and its index entry for
+the song names risa's saves hold and for the local fixtures' bytes is clean. Its CI (`ci.yml`, `tools/ci.sh`)
+typechecks `ts/` and the tests against the SDK its `sdk.json` pins, builds the pack, checks what its halves import
+(the kit jobs, kit chain and N8 bridge the host provides) and runs its 47 test files (`test/cli`, 43, and
+`test/parity`, 4) on the pinned Mesen release on all four platforms: the public set, each file whose cases need risa's
+ROMs or saves allowed exactly its count of skips (the counts RetroPlug's CLI tier allowed), so 6d-1's interim platform
+gap is closed. Its first Windows run found a real bug the Linux-only runs could not: `risa-rom` treated only a leading
+`/` as an absolute path, fixed in the cart and held by a pure path-rules test. `RISA_RESOURCES=<tree> tools/ci.sh` is
+the full run: no skip, the goldens exact on `linux-x64-gnu13`. `v0.1.0` is released (one `.rppack`, listed under every
+platform) and in the index (`packs/risa.json`, API level 5, the header-bytes rule). RetroPlug pins the cart's commit in
+`.github/downstream/risa.json`, `risa-downstream` runs its `tools/ci.sh` against each run's SDK and Mesen with its
+public goldens exact, and AGENTS.md's pin rule names the ROM-gated goldens' by-hand run. The live workflow resolves a
+16-byte risa header to the set `mesen` + `risa` in a home of its own, installs it and runs risa's `roles` test on the
+installed pair. `packages/risa`, the Reaper `risa-sync` leg (its headless twins are the cart's `dsp-risa-sync`,
+`dsp-risa-sync-grid` and `dsp-risa-sync-locate` and its `risa` parity group), the CLI tier's section 9d and the in-tree
+cart routing (`cartTests.mjs`, `_rp_cart_packages`, `_cartPackages.ts`) are gone; `cart-tests.json` lists no cart and
+still guards the shell, and risa's ids are frozen in `DEPARTED_CARTS`. RetroPlug's tracked docs no longer spell a song
+name of risa's saves nor embed one (git history keeps them, as decided). Nothing that needs a risa ROM or save runs in
+any CI: its full run is by hand.
+
 ## 9. Gates
 
 Each milestone ends with a local gate script, `build.yml` green on every platform, and the live workflow green.
@@ -361,8 +385,7 @@ Each milestone ends with a local gate script, `build.yml` green on every platfor
 
 ## 10. Open items for the user
 
-- Merging the index PRs: Mesen 0.2.0, smsggdj and risa (the agent merges each on a green check, the user's standing
-  approval).
+None: the three index PRs (Mesen 0.2.0, smsggdj 0.1.0, risa 0.1.0) are merged.
 
 ## 11. Risks
 
