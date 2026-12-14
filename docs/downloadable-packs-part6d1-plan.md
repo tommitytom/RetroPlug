@@ -66,7 +66,7 @@ built and pushed (`feature/modularize` at `7756a2f79`, docs only since `bc374d18
   planning, untracked) reads the three fixture files at a commit through `git show` and writes the nine base64 entries
   as `<key>.bin`, the five goldens and the record generator: each `.bin` equals what the tracked TS decoders
   (`savBytes`, `opBytes`, `recordBytes`, bundled and run) produce, byte for byte; `multi_legacy.bin` equals the
-  snapshot's `test_save_corruption_fixture.sav` and `legacy_4xtreme.bin` its `infu-4xtreme.srm`; `--check` passes.
+  snapshot's `test_save_corruption_fixture.sav` and `legacy_extra.bin` its `infu-extra.srm`; `--check` passes.
 - **Synthetic saves round-trip through the pack's codec** (`.superpowers/part6/d1-synth/synth.ts`, 23 checks, exit 0):
   a synthetic v7 record through `encodeRecord(decodeRecord())` and `readWorking(writeWorking())`; a current five-song
   catalog and a legacy one (the RSAV header written at 0x6000 with version 1, records by `writeRecord(...,
@@ -98,7 +98,7 @@ built and pushed (`feature/modularize` at `7756a2f79`, docs only since `bc374d18
   `4e45531a200453080000a0000X`, X 00 for NTSC and 01 for PAL (0.9.1: byte 5 `01`), and each header Task 7's rule test
   writes gets the answer the test expects from `isRisaRomHeader` and from the rule's bytes.
 - **The song names risa's real saves hold** (listed from the local batteries with the pack's codec, `d1-names/`):
-  `4XTREME BLUMARBL DBZ DBZ2-F ECOLISOL FUNK0 HEVY HOU HOU8 LETGO`, and the record's `RAVER`; outside the files 6d-1
+  `EXTRA MYSONG CHARLIE DELTA GOLF ECHO HOTEL BRAVO ALPHA INDIA`, and the record's `RECORD`; outside the files 6d-1
   deletes, four tracked files still name some (`test/menu/song-import.test.ts`, `test/tracker/saveWorking.test.ts`,
   `ui/screens/menu/menuDefs.ts:1007`, `packages/tracker/ts/songCatalog.ts:113`).
 - **The extraction refuses to replace another file**: a target folder holding a different file of one of its names
@@ -172,8 +172,8 @@ cmake --build build --target retroplug-cli retroplug-risa-pack -j"$(nproc)"
   import (`app` from `./rig.js`); a views or ui half export is `await viewsHalf()` / `await uiHalf()`; a protocol node
   comes from `await protocolNodes()`; `../systems/cartFixtures` and `../fixtures` (the ROM builders) become
   `./fixtures.js`; a type from `@retroplug/*` becomes a local `type` (or `any` where it only named a stand-in's shape).
-- **The saves**: `savBytes("v2_blumarbl")` becomes `currentOne()`, `savBytes("multi_legacy")` `legacyFive()`,
-  `savBytes("legacy_4xtreme")` `legacyOne()`, `opBytes("xtreme_record")` `extraRecord()` (all `./saves.js`). Where the
+- **The saves**: `savBytes("v2_mysong")` becomes `currentOne()`, `savBytes("multi_legacy")` `legacyFive()`,
+  `savBytes("legacy_extra")` `legacyOne()`, `opBytes("xtreme_record")` `extraRecord()` (all `./saves.js`). Where the
   old case passed the raw fixture (66560 bytes, a 65 KB `.srm`) rather than its normalized image, the port passes
   `srm(...)` of the stand-in. Names follow the stand-in: the five-song legacy catalog's become `ALPHA, BRAVO, CHARLIE,
   DELTA, ECHO` in catalog order, the current battery's song `MYSONG`, the lone record's `EXTRA`. A length, version or
@@ -203,8 +203,8 @@ cmake --build build --target retroplug-cli retroplug-risa-pack -j"$(nproc)"
 - **The data rule** (the implementer rules repeat it word for word): no tracked file takes a byte of risa's saves,
   ROMs or source snapshot, nor a song name one of them holds (the list in Where this sits). A test that loads such a
   save reads the name it asserts from that save at run time (`listSongs(battery)[0].name`, or the golden row
-  `oracleJson` reads), and an identifier or comment that spelled one becomes neutral (`LETGO` becomes `SYNC_BATTERY`,
-  "Play LETGO" becomes "play the song"). A value measured by booting or rendering them (a render length such as
+  `oracleJson` reads), and an identifier or comment that spelled one becomes neutral (`INDIA` becomes `SYNC_BATTERY`,
+  "Play INDIA" becomes "play the song"). A value measured by booting or rendering them (a render length such as
   `ECOLI_PAL_MS = 59000`, the hff window 55000 to 63000, a hash, an RMS) is derived, not risa data, and may stay a
   literal in a gated test, as the render golden's hashes do; Task 16 asks the user once to confirm that. A file name
   of the resources tree in a path is fine.
@@ -222,8 +222,8 @@ cmake --build build --target retroplug-cli retroplug-risa-pack -j"$(nproc)"
 
 - **The data leaves as plain files, extracted at a commit.** The controller runs the untracked extraction script once,
   at Task 0's commit, into `/workspaces/resources/roms/risa/fixtures/` (a plain folder, never a repo): `<key>.bin` for
-  `v2_blumarbl`, `legacy_4xtreme`, `multi_legacy`, `xtreme_record`, `del_multi_2`, `move_multi_0to3`,
-  `append_multi_4x`, `replace_multi_1_4x` and `raver_v7`; `golden/<name>.json` for the five goldens; and
+  `v2_mysong`, `legacy_extra`, `multi_legacy`, `xtreme_record`, `del_multi_2`, `move_multi_0to3`,
+  `append_multi_4x`, `replace_multi_1_4x` and `record_v7`; `golden/<name>.json` for the five goldens; and
   `tools/gen-risa-record-fixtures.mjs`, a byte copy of the script that made `recordFixtures.ts` (never run: it invokes
   Python). Task 14 deletes the tracked copies. Git history is not rewritten. The script refuses to replace a different
   file already there (exit 2, naming it, nothing written) unless `--force`, writes each file through `<name>.tmp` and a
@@ -295,7 +295,7 @@ cmake --build build --target retroplug-cli retroplug-risa-pack -j"$(nproc)"
   ROMs read from the resources tree.
 - **Goldens move byte for byte** (`parity/baseline/risa.json`, `blocks-tiny-risa.json`, the whole render golden,
   kit-edges' two `nes-dmc` rows), re-recorded only by their own recorders and only if a task's run proves the
-  release-ROM port differs, which is reported, not committed silently. The render golden's blumarbl rows are hashes of
+  release-ROM port differs, which is reported, not committed silently. The render golden's mysong rows are hashes of
   audio rendered from a snapshot-derived save: derived values, public by the survey's verdict (survey :685-686) and
   the data rule (Global rules), which also keeps measured lengths and windows as literals; Task 16 asks the user once,
   one question for both, and records the answer.
@@ -346,20 +346,20 @@ its old name unless the row gives one.
 | `risa-sync-translator.test.ts`, 5 | rc `sync-translator.test.ts`, same names |
 | `sync-locate.test.ts`, 5 | rc `sync-locate.test.ts`, same names |
 | `ui-views.test.ts`, 3 | rc `ui-views.test.ts`, same names; `overlayView`, `risaDebug`, `risaDebugOverlay` from the views half's named exports |
-| `renderHooks.test.ts:68` (v2_blumarbl) | rc `render-hooks.test.ts`, same name, on `currentOne()` |
+| `renderHooks.test.ts:68` (v2_mysong) | rc `render-hooks.test.ts`, same name, on `currentOne()` |
 | `renderHooks.test.ts:98`, `:109` | rc `render-hooks.test.ts`, same names |
 | `load.test.ts:15`, `:36`, `:43`, `:49`, `:55` | rc `load.test.ts`, same names: `:15`, `:36` on `currentOne()`'s normalized image, `:43` on `srm(currentOne())`, `:49` on `srm(legacyFive())`, `:55` verbatim |
-| `record.test.ts:63`, `:71`, `:76`, `:83` (RAVER v7 and blumarbl v5 against risa's own parser) | or, same names (`raver_v7.bin`, `v2_blumarbl.bin`, `golden/record_raver_v7.json`, `golden/record_blumarbl_v5.json`) |
+| `record.test.ts:63`, `:71`, `:76`, `:83` (RECORD v7 and mysong v5 against risa's own parser) | or, same names (`record_v7.bin`, `v2_mysong.bin`, `golden/record_record_v7.json`, `golden/record_mysong_v5.json`) |
 | `record.test.ts:88`, `:93` (length mismatches) | rc `record.test.ts`, same names, on `extraRecord()` (v5); plus new "every record version 2 to 7 round-trips through encodeRecord/decodeRecord byte for byte" (a `songModel` per version: decoded at its version, re-encoded identical, expanded to a 32 KB working image) |
 | `sav.test.ts:22`, `:47`, `:53` (listings against risa's analyzer goldens) | or, same names (names, versions, lengths read from the goldens) |
 | `sav.test.ts:31` (workingSongInfo) | rc `sav.test.ts`, same name, on `currentOne()` (`{ name: "MYSONG", unsaved: false }`, then unlinked, then no magic) |
 | `sav.test.ts:61` (chooseCatalogLayout per fixture) | rc `sav.test.ts`, same name, on `currentOne()` and `legacyOne()`; and or "chooseCatalogLayout picks current over legacy and the right region per fixture (risa's own bytes)" on the two real batteries |
 | `sav.test.ts:68`, `:82`, `:94`, `:104` | rc `sav.test.ts`, same names, verbatim |
 | `sav.test.ts:74` (container sizes; one line on the 65 KB+tail fixture) | rc `sav.test.ts`, same name, that line on `srm(currentOne())` |
-| `working.test.ts:39` (RAVER round trip, byte for byte) | or, same name |
+| `working.test.ts:39` (RECORD round trip, byte for byte) | or, same name |
 | `working.test.ts:45` | rc `working.test.ts`, same name, verbatim |
-| `working.test.ts:56`, `:110`, `:145`, `:156`, `:170` (RAVER only as a base record) | rc `working.test.ts`, same names, on `songModel("MYSONG", 7)` (a record with settings, a song cell, a chain and a phrase row, which `:56` reads) |
-| `working.test.ts:75` (v5 blumarbl instrument upgrade) | or, same name; and rc `working.test.ts` new "writeWorking upgrades a pre-v7 pulse instrument's envelope in place, every branch" (a model with `recordVersion` 5 and a pulse instrument per branch of `:83-96`: env 0, 8, below 8, above 8) and new "a pre-v4 DMC instrument's kit index moves to byte 10 on expansion" (a v3 `songModel`'s DMC instrument, expanded) |
+| `working.test.ts:56`, `:110`, `:145`, `:156`, `:170` (RECORD only as a base record) | rc `working.test.ts`, same names, on `songModel("MYSONG", 7)` (a record with settings, a song cell, a chain and a phrase row, which `:56` reads) |
+| `working.test.ts:75` (v5 mysong instrument upgrade) | or, same name; and rc `working.test.ts` new "writeWorking upgrades a pre-v7 pulse instrument's envelope in place, every branch" (a model with `recordVersion` 5 and a pulse instrument per branch of `:83-96`: env 0, 8, below 8, above 8) and new "a pre-v4 DMC instrument's kit index moves to byte 10 on expansion" (a v3 `songModel`'s DMC instrument, expanded) |
 | `songOps.test.ts:30`, `:36`, `:42`, `:48` (byte-identical to risa's tool) | or, same names (`multi_legacy.bin`, `xtreme_record.bin`, the four op outputs); the names after each op derived from the input's listing; and rc `song-ops.test.ts` four new "... (synthetic catalog)" twins asserting the names and a re-parse on `legacyFive()` / `extraRecord()` |
 | `songOps.test.ts:54`, `:65`, `:72`, `:79`, `:87` | rc `song-ops.test.ts`, same names, on `legacyFive()` and `extraRecord()` (`:54`'s length is `CHARLIE`'s own record length) |
 | `songOps.test.ts:93`, `:100` | rc `song-ops.test.ts`, same names, on `currentOne()` (`MYSONG`) |
@@ -1155,15 +1155,15 @@ function addRole(roles: RoleInstance[], raw: string): void {
 (`:1007`, a comment), `packages/tracker/ts/songCatalog.ts` (`:113`, a comment).
 
 The song names risa's real saves hold (Where this sits) appear in four files that outlive 6d-1. Each becomes an
-invented one of the same shape: in `song-import.test.ts` (trackfix's four-character names) `HOU8` becomes `KIT8`, `HOU`
-`KIT`, `DBZ` `OAK` and the comment's `FUNK` `PINE`; in `saveWorking.test.ts` `ECOLISOL` becomes `SUNDOWNS` (its
-lowercase, space-padded variant `sundowns `), `DBZ` `OAK`, `FUNK0` `PINE0`; `menuDefs.ts:1007`'s `ECOLISOL`
-`SUNDOWNS`; `songCatalog.ts:113`'s `BLUMARBL` `MYSONG`. Nothing else in any assertion changes: every list, index,
+invented one of the same shape: in `song-import.test.ts` (trackfix's four-character names) `ALPHA` becomes `KIT8`, `BRAVO`
+`KIT`, `CHARLIE` `OAK` and the comment's `FOXTROT` `PINE`; in `saveWorking.test.ts` `GOLF` becomes `SUNDOWNS` (its
+lowercase, space-padded variant `sundowns `), `CHARLIE` `OAK`, `ECHO` `PINE0`; `menuDefs.ts:1007`'s `GOLF`
+`SUNDOWNS`; `songCatalog.ts:113`'s `MYSONG` `MYSONG`. Nothing else in any assertion changes: every list, index,
 case and padding stays.
 
 - [ ] **The renames**, by Edit, each occurrence.
 - [ ] **Nothing left outside what Task 14 deletes**: `git grep -l -w -E
-  'HOU8|HOU|DBZ|DBZ2-F|FUNK0|4XTREME|BLUMARBL|RAVER|ECOLISOL|HEVY|LETGO' -- ':!docs'` lists only files Task 14 deletes
+  'ALPHA|BRAVO|CHARLIE|DELTA|ECHO|EXTRA|MYSONG|RECORD|GOLF|HOTEL|INDIA' -- ':!docs'` lists only files Task 14 deletes
   (those `carts.risa` lists, `packages/risa/ts/test/`, `packages/risa/ts/fixtures.ts`,
   `packages/retroplug/test/menu/recorded-matrix-carts.json`, `packages/retroplug/scripts/gen-risa-record-fixtures.mjs`);
   read the list.
@@ -1700,11 +1700,11 @@ oracle}.test.ts`; modify `tools/run-cli-ts-tests.sh` (the count, 18; `oracle=15`
   assertion kept. `savBytes(k)` becomes `oracleFile(s, `${k}.bin`)`, `opBytes(k)` and `recordBytes(k)` the same, the
   goldens `oracleJson(s, "<name>")`; a literal of the real save becomes its golden's field or a value derived from the
   input's own listing (`:30`'s expected names are `names(MULTI)` less index 2). `record.test.ts`'s `summarize` comes
-  along unchanged, and both files' `blumarblRecord` as `v5Record` (the same body). All 15 are written here, the
+  along unchanged, and both files' `mysongRecord` as `v5Record` (the same body). All 15 are written here, the
   battery listing's real form (`battery-listing-risa.test.ts:10` + " (risa's own bytes)": its row's name, version and
   length from `golden/v2_blumarbl.json`) included; Task 10 writes only the public form.
 - [ ] **No risa data in the files**: `git grep -n -w -E
-  'HOU8|HOU|DBZ|DBZ2-F|FUNK0|4XTREME|BLUMARBL|RAVER|ECOLISOL|HEVY|LETGO|6905|3226|1649|2262' -- packages/risa/test`
+  'ALPHA|BRAVO|CHARLIE|DELTA|ECHO|EXTRA|MYSONG|RECORD|GOLF|HOTEL|INDIA|6905|3226|1649|2262' -- packages/risa/test`
   prints nothing (a hit is a literal to derive).
 - [ ] **The oracle cases are real**, once: `.superpowers/part6/d1-risa-leg.sh full oracle` passes 15 with no skip.
   Then a mutated tree: `M=.superpowers/part6/d1-res-mut; mkdir -p $M/roms/risa && cp -r
@@ -1827,9 +1827,9 @@ working-dirty=1`).
   by the porting rules: ROMs by `releasedRom(s, "2.3.0")` / `"2.2.0"` / `"2.2.1"`, batteries by `resource(s,
   "roms/risa/<name>.srm")` or `oracleFile(s, "v2_blumarbl.bin")`, each staged into the config folder before it boots
   (a battery cart is never booted from the resources tree, which a flush would write). By the data rule: a song name
-  the old case wrote as a literal (`BLUMARBL` at `risa-load.test.ts:38`, `:61`, `:62`, `risa-render.test.ts:29`,
+  the old case wrote as a literal (`MYSONG` at `risa-load.test.ts:38`, `:61`, `:62`, `risa-render.test.ts:29`,
   `risa-songs.test.ts:42`) is read at run time from the battery the case loads (`listSongs(battery)[0].name`, or
-  `oracleJson(s, "v2_blumarbl")[0].name` for `v2_blumarbl.bin`); the identifier and comments `LETGO`
+  `oracleJson(s, "v2_mysong")[0].name` for `v2_mysong.bin`); the identifier and comments `INDIA`
   (`dsp-risa-sync.test.ts:20`, `risa-220-layout.test.ts:18`, `:41`, `risa-230-layout.test.ts:21`, `:46`) become
   `SYNC_BATTERY` and "the song"; measured values (`ECOLI_PAL_MS`, the hff window) stay literals. `render.test.ts` holds
   `risa-render.test.ts:22`, `:32`, `:73`, `risa-render-hff.test.ts:13` and `risa-render-region.test.ts:22`, each a
@@ -1844,7 +1844,7 @@ working-dirty=1`).
   `risa-rom`, `risa-rom-cli`, `risa-runtime`, `risa-songs`, `risa-kit`'s boots) is re-measured there: the report lists
   each such literal, its old value and its value on the release, and changes only those that differ.
 - [ ] **Verify** (exit 0 each): Task 9's names grep, run again over every file this task wrote: `git grep -n -w -E
-  'HOU8|HOU|DBZ|DBZ2-F|FUNK0|4XTREME|BLUMARBL|RAVER|ECOLISOL|HEVY|LETGO|6905|3226|1649|2262' -- packages/risa/test`
+  'ALPHA|BRAVO|CHARLIE|DELTA|ECHO|EXTRA|MYSONG|RECORD|GOLF|HOTEL|INDIA|6905|3226|1649|2262' -- packages/risa/test`
   prints nothing; the leg by hand, `public` (42 files, 38 skips in the listed files alone) and `full`;
   `.superpowers/part6/d1-tc.sh`; `pnpm test:cli-ts`; `pnpm test:cli-ts:packs`; and the old native files with the
   fixtures still pass: `RETROPLUG_RESOURCES_DIR=/workspaces/resources pnpm test:native risa`.
@@ -1981,8 +1981,8 @@ git grep -n -E -e 'test-native/(risa-|dsp-risa-sync)|parity/(risa|blocks-tiny-ri
   names `risa-working-dirty` with no path, and the bare pattern catches it.)
 - [ ] **Scratch copies of risa's data go**: `rm -rf .superpowers/part6/d1-extract/out .superpowers/part6/d1-res-mut`
   (gitignored, but copies on disk in the worktree); the resources tree's folder stays the only copy outside history.
-- [ ] **No risa data left in the tree**: `git grep -n -I -E 'v2_blumarbl|legacy_4xtreme|multi_legacy|xtreme_record|
-  raver_v7|del_multi_2|move_multi_0to3|append_multi_4x|replace_multi_1_4x' -- ':!docs' ':!spec'` prints only
+- [ ] **No risa data left in the tree**: `git grep -n -I -E 'v2_mysong|legacy_extra|multi_legacy|xtreme_record|
+  record_v7|del_multi_2|move_multi_0to3|append_multi_4x|replace_multi_1_4x' -- ':!docs' ':!spec'` prints only
   `packages/risa/test/cli/oracle.test.ts` and the other test files that read those files by name (file names, not
   bytes), and `git ls-files | xargs sha256sum` shares no hash with `/workspaces/resources/roms/risa/fixtures/*.bin`
   (a `node` one-liner comparing the two sets; it prints `0 shared`).
@@ -2068,7 +2068,7 @@ spec/14 (section 9's list), `README.md` (check), `packages/native/test/packs/con
 - [ ] **Act on it**: every `weaker` or `lost` line is a fix task (a stronger case in the new home, or a shell case),
   committed before P2, or a line the user accepts in writing. With the review, the user is asked one question: that
   values measured by booting or rendering risa's ROMs and saves (the gated tests' literals such as `ECOLI_PAL_MS` and
-  the hff window) and the blumarbl golden hashes (audio rendered from a snapshot-derived save) stay public, as the data
+  the hff window) and the mysong golden hashes (audio rendered from a snapshot-derived save) stay public, as the data
   rule and the survey's verdict hold; the answer is recorded (no change if they do). The review's file, that answer
   and the fixes' commits go in the gate's notes.
 
@@ -2137,7 +2137,7 @@ run no-risa-bytes node -e '
 # The song names risa's real saves hold appear nowhere in the tree outside docs/ (Task 6c renamed the shell's, Task 14
 # deleted the rest). The render golden's lowercase case names are battery file names and stay.
 run no-risa-names bash -c '! git grep -n -I -w -E \
-	"HOU8|HOU|DBZ|DBZ2-F|FUNK0|4XTREME|BLUMARBL|RAVER|ECOLISOL|HEVY|LETGO" -- ":!docs"'
+	"ALPHA|BRAVO|CHARLIE|DELTA|ECHO|EXTRA|MYSONG|RECORD|GOLF|HOTEL|INDIA" -- ":!docs"'
 # risa's entry holds only what 6d-2 owns: the Reaper author's two files (Task 14).
 run risa-entry node -e '
 	const c = require("./packages/retroplug/scripts/cart-tests.json").carts.risa;
@@ -2239,7 +2239,7 @@ echo done >> "$out"
   (`risa-full-on-sdk` runs `test/cli` without `RETROPLUG_DETERMINISTIC` in 6c-1's form if a case there needs the
   random power-on; if so, split the loop and say so.)
 - [ ] **The gate's notes** (`.superpowers/part6/gate-d1-notes.txt`): the coverage review's file and its fix commits,
-  the user's answer on measured values and the blumarbl golden hashes, and the accepted CI gap stated whole (the
+  the user's answer on measured values and the mysong golden hashes, and the accepted CI gap stated whole (the
   three groups of "Not in 6d-1", with their counts). After the gate, `ls .superpowers/part6/d1-extract/out
   .superpowers/part6/d1-res-mut` fails (no scratch copy of risa's data is left in the worktree; Task 14 removed them,
   and a gate run made none).
@@ -2257,7 +2257,7 @@ Every line of `gate-d1-local.txt` exits 0; `build.yml` green on P1's and P2's ti
 ## Open questions
 
 - For the user, at Task 16, one question: whether values measured by booting or rendering risa's ROMs and saves and
-  the blumarbl golden hashes stay public, as the data rule and the survey judged; and the two compositions the
+  the mysong golden hashes stay public, as the data rule and the survey judged; and the two compositions the
   mapping table names, if the reviewer calls either `weaker`.
 - Settled by running, each task saying what to do either way: whether a value recorded on the snapshot's local build
   holds on the released ROM (Task 12), whether the real store warns more than the mock did for a stored `risa-sync`
@@ -2277,7 +2277,7 @@ Every line of `gate-d1-local.txt` exits 0; `build.yml` green on P1's and P2's ti
 - The data rule: no tracked file takes a byte of risa's saves, ROMs or source snapshot, nor a song name one of them
   holds (the list in Where this sits). A test that loads such a save reads the name it asserts from that save at run
   time (`listSongs(battery)[0].name`, or the golden row `oracleJson` reads), and an identifier or comment that spelled
-  one becomes neutral (`LETGO` becomes `SYNC_BATTERY`, "Play LETGO" becomes "play the song"). A value measured by
+  one becomes neutral (`INDIA` becomes `SYNC_BATTERY`, "Play INDIA" becomes "play the song"). A value measured by
   booting or rendering them (a render length such as `ECOLI_PAL_MS = 59000`, the hff window 55000 to 63000, a hash, an
   RMS) is derived, not risa data, and may stay a literal in a gated test, as the render golden's hashes do; Task 16
   asks the user once to confirm that. A file name of the resources tree in a path is fine. Synthetic saves use the
