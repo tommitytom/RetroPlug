@@ -6177,28 +6177,28 @@ index 4f4ed1c3..e30144dc 100644
 @@ -158,9 +158,9 @@ test("Delete confirms then removes the song end-to-end (readSram -> op -> loadSr
  
    // The op wrote the edited catalog back and cold-booted the core from it: the last construct carries a
-   // 4-song catalog (DBZ gone).
+   // 4-song catalog (CHARLIE gone).
 -  const spec = be.buildCalls[be.buildCalls.length - 1];
 +  const spec = be.lastBoot()!;
    expect(be.replacedBy(spec)).toBe(id);
--  expect(listSongs(new Uint8Array(spec.sramBytes!)).map((s) => s.name)).toEqual(["HOU8", "HOU", "DBZ2-F", "FUNK0"]);
-+  expect(listSongs(new Uint8Array(spec.sram!.bytes)).map((s) => s.name)).toEqual(["HOU8", "HOU", "DBZ2-F", "FUNK0"]);
+-  expect(listSongs(new Uint8Array(spec.sramBytes!)).map((s) => s.name)).toEqual(["ALPHA", "BRAVO", "DELTA", "ECHO"]);
++  expect(listSongs(new Uint8Array(spec.sram!.bytes)).map((s) => s.name)).toEqual(["ALPHA", "BRAVO", "DELTA", "ECHO"]);
  });
  
  test("Move Down reorders the catalog end-to-end", () => {
 @@ -170,8 +170,8 @@ test("Move Down reorders the catalog end-to-end", () => {
    const songRows = submenuChildren(submenuChildren(items(), "inst-risa"), "risa-songs");
  
-   findItem(submenuChildren(songRows, "risa-song-0"), "risa-song-0-down")!.onSelect!(); // HOU8 down one
+   findItem(submenuChildren(songRows, "risa-song-0"), "risa-song-0-down")!.onSelect!(); // ALPHA down one
 -  const spec = be.buildCalls[be.buildCalls.length - 1];
--  expect(listSongs(new Uint8Array(spec.sramBytes!)).map((s) => s.name)).toEqual(["HOU", "HOU8", "DBZ", "DBZ2-F", "FUNK0"]);
+-  expect(listSongs(new Uint8Array(spec.sramBytes!)).map((s) => s.name)).toEqual(["BRAVO", "ALPHA", "CHARLIE", "DELTA", "ECHO"]);
 +  const spec = be.lastBoot()!;
-+  expect(listSongs(new Uint8Array(spec.sram!.bytes)).map((s) => s.name)).toEqual(["HOU", "HOU8", "DBZ", "DBZ2-F", "FUNK0"]);
++  expect(listSongs(new Uint8Array(spec.sram!.bytes)).map((s) => s.name)).toEqual(["BRAVO", "ALPHA", "CHARLIE", "DELTA", "ECHO"]);
  });
  
  test("Load expands the selected song into working memory end-to-end (current-layout catalog)", () => {
 @@ -197,9 +197,9 @@ test("Load expands the selected song into working memory end-to-end (current-lay
-   // The cold-booted core carries a battery whose working song (banks 0-3) is the expanded BLUMARBL, and
+   // The cold-booted core carries a battery whose working song (banks 0-3) is the expanded MYSONG, and
    // whose catalog (banks 4-7) is unchanged. The one byte that differs from a bare record expansion is the
    // 'current entry' link at 0x3E94, which Load stamps with the slot it came from (0), as the cart does.
 -  const spec = be.buildCalls[be.buildCalls.length - 1];
@@ -6243,7 +6243,7 @@ index 4f4ed1c3..e30144dc 100644
    expect(be.replacedBy(spec)).toBe(id);
 -  const out = new Uint8Array(spec.sramBytes!);
 +  const out = new Uint8Array(spec.sram!.bytes);
-   expect(listSongs(out).map((s) => s.name)).toEqual(["BLUMARBL"]);
+   expect(listSongs(out).map((s) => s.name)).toEqual(["MYSONG"]);
    expect(risaSongCatalog.workingSongDirty!(out)).toBe(false); // committed, so the row drops
  });
 @@ -389,9 +389,9 @@ test("Save to Catalog promotes the working song end-to-end (readSram -> op -> co
@@ -6253,8 +6253,8 @@ index 4f4ed1c3..e30144dc 100644
 -  const spec = be.buildCalls[be.buildCalls.length - 1];
 +  const spec = be.lastBoot()!;
    expect(be.replacedBy(spec)).toBe(id);
--  expect(listSongs(new Uint8Array(spec.sramBytes!)).map((s) => s.name)).toEqual(["BLUMARBL"]); // now a real slot
-+  expect(listSongs(new Uint8Array(spec.sram!.bytes)).map((s) => s.name)).toEqual(["BLUMARBL"]); // now a real slot
+-  expect(listSongs(new Uint8Array(spec.sramBytes!)).map((s) => s.name)).toEqual(["MYSONG"]); // now a real slot
++  expect(listSongs(new Uint8Array(spec.sram!.bytes)).map((s) => s.name)).toEqual(["MYSONG"]); // now a real slot
  });
  
  test("Export... on the working row writes the working song as a .risong", async () => {

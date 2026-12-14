@@ -15124,7 +15124,7 @@ index ecbf2912..75447573 100644
 --- a/packages/retroplug/test-native/risa-220-layout.test.ts
 +++ b/packages/retroplug/test-native/risa-220-layout.test.ts
 @@ -7,15 +7,12 @@
- // SKIPs when the 2.2.0 ROM / LETGO sav aren't present, like the other risa native tests.
+ // SKIPs when the 2.2.0 ROM / INDIA sav aren't present, like the other risa native tests.
  import { test, expect, skip } from "../testing/harness";
  import { createRealBackend } from "../src/realBackend";
 -import { createDspRuntime } from "../src/dspRuntime";
@@ -15139,7 +15139,7 @@ index ecbf2912..75447573 100644
 -
  declare const __RESOURCES_DIR__: string;
  const ROM_220 = __RESOURCES_DIR__ + "/roms/risa/risa-v2.2.0/risa-2.2.0-pal.nes";
- const LETGO = __RESOURCES_DIR__ + "/roms/risa/let_go.srm";
+ const INDIA = __RESOURCES_DIR__ + "/roms/risa/let_go.srm";
 @@ -33,10 +30,7 @@ test("risa 2.2.0 aliases the 2.2.1 layout — a live 2.2.0 core decodes coherent
    expect(layout!.seqMode).toBe(runtime.resolveRisaLayout("2.2.1")!.seqMode);
  
@@ -15148,7 +15148,7 @@ index ecbf2912..75447573 100644
    const audio = createAudioDriver();
 -  expect(dsp.loadKernel(dsp.compileScript(__DSP_KERNEL_BUNDLE__)!)).toBeTruthy();
 -  project.setOnSystemsChange(() => syncDspFromStore(project, dsp));
-   const id = (project.systems.loadRom(ROM_220, { explicitSav: LETGO }) as { system: number }).system;
+   const id = (project.systems.loadRom(ROM_220, { explicitSav: INDIA }) as { system: number }).system;
    audio.renderAudio(1500);
  
 diff --git a/packages/retroplug/test-native/risa-230-layout.test.ts b/packages/retroplug/test-native/risa-230-layout.test.ts
@@ -15156,7 +15156,7 @@ index b9fa9306..52f2a260 100644
 --- a/packages/retroplug/test-native/risa-230-layout.test.ts
 +++ b/packages/retroplug/test-native/risa-230-layout.test.ts
 @@ -10,15 +10,12 @@
- // SKIPs when the 2.3.0 ROM / LETGO sav aren't present, like the other risa native tests.
+ // SKIPs when the 2.3.0 ROM / INDIA sav aren't present, like the other risa native tests.
  import { test, expect, skip } from "../testing/harness";
  import { createRealBackend } from "../src/realBackend";
 -import { createDspRuntime } from "../src/dspRuntime";
@@ -15171,7 +15171,7 @@ index b9fa9306..52f2a260 100644
 -
  declare const __RESOURCES_DIR__: string;
  const ROM_230 = __RESOURCES_DIR__ + "/roms/risa/risa-v2.3.0/risa-2.3.0-pal.nes";
- const LETGO = __RESOURCES_DIR__ + "/roms/risa/let_go.srm";
+ const INDIA = __RESOURCES_DIR__ + "/roms/risa/let_go.srm";
 @@ -38,10 +35,7 @@ test("risa 2.3.0 has its own layout - the released ROM decodes coherently", () =
    expect(layout!.seqMode !== runtime.resolveRisaLayout("2.2.1")!.seqMode).toBe(true);
  
@@ -15180,7 +15180,7 @@ index b9fa9306..52f2a260 100644
    const audio = createAudioDriver();
 -  expect(dsp.loadKernel(dsp.compileScript(__DSP_KERNEL_BUNDLE__)!)).toBeTruthy();
 -  project.setOnSystemsChange(() => syncDspFromStore(project, dsp));
-   const id = (project.systems.loadRom(ROM_230, { explicitSav: LETGO }) as { system: number }).system;
+   const id = (project.systems.loadRom(ROM_230, { explicitSav: INDIA }) as { system: number }).system;
    audio.renderAudio(1500);
  
 diff --git a/packages/retroplug/test-native/risa-load.test.ts b/packages/retroplug/test-native/risa-load.test.ts
@@ -15336,7 +15336,7 @@ index f57d8915..6ef9f2df 100644
 -
  declare const __RISA_SRC__: string;
  const RISA_ROM = __RISA_SRC__ + "/build/risa-pal.nes";
- const SAV_PATH = "/tmp/rp-risa-v2-blumarbl.sav";
+ const SAV_PATH = "/tmp/rp-risa-v2-mysong.sav";
 @@ -26,10 +23,7 @@ test("risa catalog reader lists songs from a live battery via readSram", () => {
    expect(be.writeFile(SAV_PATH, battery)).toBeTruthy();
  
@@ -15864,7 +15864,7 @@ index 4a49c37d..46c9c2b8 100644
 -
  declare const __RESOURCES_DIR__: string;
  const ROM_230 = __RESOURCES_DIR__ + "/roms/risa/risa-v2.3.0/risa-2.3.0-pal.nes";
- const LETGO = __RESOURCES_DIR__ + "/roms/risa/let_go.srm";
+ const INDIA = __RESOURCES_DIR__ + "/roms/risa/let_go.srm";
  
  // This system's pipeline: the sync role, or nothing at all (the negative control).
 -const withSync = (id: number) => ({ systems: [{ id, pipeline: [{ kind: "risa-sync", config: {} }] }] });
@@ -15905,13 +15905,13 @@ index 4a49c37d..46c9c2b8 100644
    console.log(`[dsp-risa-sync] neg=${neg.toFixed(5)} pos=${pos.toFixed(5)}`);
 @@ -80,14 +74,12 @@ test("stopping the transport stops risa, and restarting it plays again", () => {
    const be = createRealBackend();
-   if (!be.fileExists(ROM_230) || !be.fileExists(LETGO)) skip(`dsp-risa-sync: missing ${ROM_230} or ${LETGO}`);
+   if (!be.fileExists(ROM_230) || !be.fileExists(INDIA)) skip(`dsp-risa-sync: missing ${ROM_230} or ${INDIA}`);
  
 -  const dsp = createDspRuntime();
    const audio = createAudioDriver();
    const id = 1;
    expect(graph.add({
-     romPath: ROM_230, platform: "nes", core: "mesen", embeddedRom: "", savPath: LETGO, statePath: null,
+     romPath: ROM_230, platform: "nes", core: "mesen", embeddedRom: "", savPath: INDIA, statePath: null,
    }, id)).toBeTruthy();
 -  expect(dsp.loadKernel(dsp.compileScript(__DSP_KERNEL_BUNDLE__)!)).toBeTruthy();
 -  expect(dsp.setSystems(withSync(id))).toBeTruthy();

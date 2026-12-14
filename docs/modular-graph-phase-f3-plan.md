@@ -43,7 +43,7 @@ the Pico SDK only where Task 6 rebuilds the device images. No submodule moves, n
 ([modular-graph-phase-f1-design.md](modular-graph-phase-f1-design.md) section 11 and spec/06's "Adding a package"), the
 shape it copies is the N8 pack's ([modular-graph-phase-e2-design.md](modular-graph-phase-e2-design.md)), the toolchain's
 scenario mode extends [modular-graph-phase-e4-design.md](modular-graph-phase-e4-design.md),
-[modular-graph-phase-f1-plan.md](modular-graph-phase-f1-plan.md) is the plan executed the way this one is, and
+the phase F1 plan (removed in part 6d-2: it embedded a risa battery) is the plan executed the way this one is, and
 [launchpad-plan.md](launchpad-plan.md) is the branch's own design (its section 8.6 is the controller contract).
 
 **Provenance:** every code block below was built and run before this plan was written, on the scratch branch

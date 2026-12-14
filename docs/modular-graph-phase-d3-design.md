@@ -300,12 +300,12 @@ made them false (chunking, the worker budget, the carry's rules).
     `sameboy/mgb-sgb/no-start/mix` (mGB as a Super Game Boy, whose boot jingle sounds with no MIDI).
   - LSDj fixtures: tripledipper fixed 5 s (mix and 4 stems) and telemelt's MACHETE auto-detected by name (mix) and by
     index (4 stems). Risa fixtures (risa-2.2.1-pal.nes): ecoli_soul HFF on PAL (59000 ms) and on NTSC through a carried
-    region role (49800 ms), and blumarbl fixed 3 s as channels and pins. There is no GBA case: the repo's GBA ROM
+    region role (49800 ms), and mysong fixed 3 s as channels and pins. There is no GBA case: the repo's GBA ROM
     renders exact silence without a BIOS.
   - Rules: length and sizes are compared everywhere; hashes only on `linux-x64-gnu13`, elsewhere a case renders twice
     and must agree with itself; `RP_RENDER_GOLDEN_REQUIRE_TARGET=1` makes a foreign host fail (CI's linux-x64
     `test:native` step sets it); `RP_RENDER_GOLDEN_UPDATE=1` is refused off the target, for a self-disagreeing case and
-    for a run missing any case; every case and file must sound, except the files a case lists as silent (blumarbl's
+    for a run missing any case; every case and file must sound, except the files a case lists as silent (mysong's
     first 3 s leave square1, triangle and dmc silent). The test-native runner sets `RETROPLUG_DETERMINISTIC=1` for
     `render-baseline`, `render-chunks` and `render-cli` (`DETERMINISTIC_FILES`), as it does for `parity/`; the variable
     is process-wide, so it reaches every engine job's own `Engine`.

@@ -7667,12 +7667,12 @@ index baf7a8a2f..0f928f93d 100644
 +test("render --list-songs lists the risa catalog through the ROM's integration (renderSongs)", () => {
    const be = createRealBackend();
    if (!be.fileExists(RISA_ROM)) skip(`risa-render: no ROM at ${RISA_ROM}`);
-   expect(be.writeFile(SAV, savBytes("v2_blumarbl"))).toBeTruthy(); // current v2 catalog, one song: BLUMARBL
+   expect(be.writeFile(SAV, savBytes("v2_mysong"))).toBeTruthy(); // current v2 catalog, one song: MYSONG
 -  const { songs } = readRisaSongs(newCtx(be), opts({}));
 +  const { songs } = renderSongs(newCtx(be), opts({}));
    expect(songs.length).toBe(1);
    expect(songs[0].index).toBe(0);
-   expect(songs[0].name).toBe("BLUMARBL");
+   expect(songs[0].name).toBe("MYSONG");
 diff --git a/packages/retroplug/test-native/sms-render.test.ts b/packages/retroplug/test-native/sms-render.test.ts
 index c629d3e93..01e751d46 100644
 --- a/packages/retroplug/test-native/sms-render.test.ts
@@ -8214,7 +8214,7 @@ test("LSDj's end-of-song probe is NR52's sound-enable bit", () => {
 // ---- risa ---------------------------------------------------------------------------------------------------------
 
 test("risa lists and seeds its catalog, and begins a song on SELECT+START", () => {
-  const sav = risaSav("v2_blumarbl");
+  const sav = risaSav("v2_mysong");
   const songs = RISA.listSongs(sav);
   expect(songs.length > 0).toBe(true);
   expect(songs.map((s) => ({ index: s.index, name: s.name }))).toEqual(risaSongCatalog.list(sav));
@@ -10100,7 +10100,7 @@ const ABSENT: TrackerPlayback = {
 };
 
 /** A 64 KiB battery no cart's (risa's v2 catalog): past LSDj's song bank, short of a full LSDj image. */
-const otherCart = risaSav("v2_blumarbl");
+const otherCart = risaSav("v2_mysong");
 /** A full-size image that carries no LSDj 'jk' magic: the size `workingSongSignature` hashes, and `decodeSav` refuses. */
 const unrecognised = new Uint8Array(0x20000);
 
@@ -17472,7 +17472,7 @@ index 7e4d42396..b2d82d10f 100644
 -// ---- risa ---------------------------------------------------------------------------------------------------------
 -
 -test("risa lists and seeds its catalog, and begins a song on SELECT+START", () => {
--  const sav = risaSav("v2_blumarbl");
+-  const sav = risaSav("v2_mysong");
 -  const songs = RISA.listSongs(sav);
 -  expect(songs.length > 0).toBe(true);
 -  expect(songs.map((s) => ({ index: s.index, name: s.name }))).toEqual(risaSongCatalog.list(sav));
@@ -18569,7 +18569,7 @@ const facts = (over: Partial<RenderFacts> = {}): RenderFacts => ({
 });
 
 test("risa lists and seeds its catalog, and begins a song on SELECT+START", () => {
-  const sav = risaSav("v2_blumarbl");
+  const sav = risaSav("v2_mysong");
   const songs = RISA.listSongs(sav);
   expect(songs.length > 0).toBe(true);
   expect(songs.map((s) => ({ index: s.index, name: s.name }))).toEqual(risaSongCatalog.list(sav));

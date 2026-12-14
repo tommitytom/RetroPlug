@@ -3439,9 +3439,9 @@ import { batteryListing } from "../../src/batteryListing";
 test("a risa battery lists its songs as the old listing did", () => {
   // Recorded from the old code: the header names the cart, and each row is the slot, the name, the record version and
   // its length.
-  expect(batteryListing(risaSav("v2_blumarbl"))).toEqual([
+  expect(batteryListing(risaSav("v2_mysong"))).toEqual([
     "risa battery - 1 song(s):",
-    "  [ 0] BLUMARBL  v5  6905B",
+    "  [ 0] MYSONG  v5  6905B",
   ]);
 });
 
@@ -3580,7 +3580,7 @@ function decodeAndPrint(sram) {
   return out;
 }
 const inputs = {
-  risa: risaSav("v2_blumarbl"),
+  risa: risaSav("v2_mysong"),
   lsdj: lsdjSav("lsdj888"),
   blank: new Uint8Array(0x8000),
 };
@@ -3599,7 +3599,7 @@ Expected: the three lines' JSON, one array per input:
 {
   "risa": [
     "risa battery - 1 song(s):",
-    "  [ 0] BLUMARBL  v5  6905B"
+    "  [ 0] MYSONG  v5  6905B"
   ],
   "lsdj": [
     "LSDj battery - 1 project(s):",

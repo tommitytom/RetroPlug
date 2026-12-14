@@ -4618,7 +4618,7 @@ Create `packages/retroplug/test-native/render-cases.ts`:
 // BIOS's own (SameBoy's sgb.c), mixed after the APU, so it reaches the mix and no stem: a Game Boy split render and
 // every NES render still need a fixture, or a render that plays MIDI (design section 8). The fixture tree adds LSDj
 // (tripledipper's working song, fixed; telemelt's songs to their HFF stop, picked by name and by index) and risa
-// (ecoli_soul to its HFF stop, at PAL and NTSC; blumarbl's split renders, fixed). The GBA fixture (nanoloop) renders
+// (ecoli_soul to its HFF stop, at PAL and NTSC; mysong's split renders, fixed). The GBA fixture (nanoloop) renders
 // silence without a BIOS, so no GBA case is here.
 import { createRealBackend } from "../src/realBackend";
 import { buildSav } from "../src/smsggdj/codec/sav";
@@ -4671,7 +4671,7 @@ const NES_PINS = ["_pulse", "_tnd", "_expansion"];
 
 const smsSav = (scratch: string) => `${scratch}-smsggdj.sav`;
 const smsSyncSav = (scratch: string) => `${scratch}-smsggdj-sync.sav`;
-const blumarblSav = (scratch: string) => `${scratch}-blumarbl.srm`;
+const mysongSav = (scratch: string) => `${scratch}-mysong.srm`;
 
 export const CASES: RenderCase[] = [
   {
@@ -4751,16 +4751,16 @@ export const CASES: RenderCase[] = [
     outputs: [""],
   },
   {
-    name: "risa/blumarbl/fixed-3s/channels",
+    name: "risa/mysong/fixed-3s/channels",
     fixture: "risa",
-    spec: (d) => ({ rom: RISA, sav: blumarblSav(d), songIndex: 0, durationMs: 3000, split: "channels" }),
+    spec: (d) => ({ rom: RISA, sav: mysongSav(d), songIndex: 0, durationMs: 3000, split: "channels" }),
     outputs: NES_CHANNELS,
     silent: ["_square1", "_triangle", "_dmc"], // its first three seconds play on the other two
   },
   {
-    name: "risa/blumarbl/fixed-3s/pins",
+    name: "risa/mysong/fixed-3s/pins",
     fixture: "risa",
-    spec: (d) => ({ rom: RISA, sav: blumarblSav(d), songIndex: 0, durationMs: 3000, split: "pins" }),
+    spec: (d) => ({ rom: RISA, sav: mysongSav(d), songIndex: 0, durationMs: 3000, split: "pins" }),
     outputs: NES_PINS,
   },
 ];
@@ -4803,8 +4803,8 @@ export function writeScratch(be: Backend, scratch: string): void {
   // The metronome alone, its OPTIONS block set to IN24: the cart waits for the host's clock, 24 a quarter note.
   const sync = buildSav([{ block: buildMetronomeBlock(), name: "METRO" }], 32 * 1024, buildConfigBlock(SMS_SYNC_IN24))!;
   if (!be.writeFile(smsSyncSav(scratch), sync)) throw new Error(`cannot write ${smsSyncSav(scratch)}`);
-  if (!be.writeFile(blumarblSav(scratch), savBytes("v2_blumarbl")))
-    throw new Error(`cannot write ${blumarblSav(scratch)}`);
+  if (!be.writeFile(mysongSav(scratch), savBytes("v2_mysong")))
+    throw new Error(`cannot write ${mysongSav(scratch)}`);
 }
 
 /** One file a render wrote: its suffix, FNV-1a-64 and size, whether its samples are not all zero, and, when asked
@@ -5192,7 +5192,7 @@ test("a fixed-length LSDj split render (Start pressed) writes the same stems at 
 test("a fixed-length risa split render (its three gestures pressed) writes the same pins at every pull", async () => {
   const missing = missingFixture(be, "risa");
   if (missing) skip(`render-chunks: ${missing}`);
-  const name = "risa/blumarbl/fixed-3s/pins";
+  const name = "risa/mysong/fixed-3s/pins";
   sameFiles(name, await atPulls(name, PULLS));
 });
 
@@ -5257,7 +5257,7 @@ Create `packages/retroplug/test-native/golden/render-baseline.json`:
         { "file": "", "hash": "c24700eaccee81f6", "size": 882044 }
       ]
     },
-    "risa/blumarbl/fixed-3s/channels": {
+    "risa/mysong/fixed-3s/channels": {
       "ms": 3000,
       "files": [
         { "file": "_square1", "hash": "6889b817fb4b0293", "size": 264644 },
@@ -5267,7 +5267,7 @@ Create `packages/retroplug/test-native/golden/render-baseline.json`:
         { "file": "_dmc", "hash": "6889b817fb4b0293", "size": 264644 }
       ]
     },
-    "risa/blumarbl/fixed-3s/pins": {
+    "risa/mysong/fixed-3s/pins": {
       "ms": 3000,
       "files": [
         { "file": "_pulse", "hash": "e63a67eb0bcb53ff", "size": 264644 },
@@ -9010,12 +9010,12 @@ index c4bcf255a..b6186975c 100644
 +    `sameboy/mgb-sgb/no-start/mix` (mGB as a Super Game Boy, whose boot jingle sounds with no MIDI).
 +  - LSDj fixtures: tripledipper fixed 5 s (mix and 4 stems) and telemelt's MACHETE auto-detected by name (mix) and by
 +    index (4 stems). Risa fixtures (risa-2.2.1-pal.nes): ecoli_soul HFF on PAL (59000 ms) and on NTSC through a carried
-+    region role (49800 ms), and blumarbl fixed 3 s as channels and pins. There is no GBA case: the repo's GBA ROM
++    region role (49800 ms), and mysong fixed 3 s as channels and pins. There is no GBA case: the repo's GBA ROM
 +    renders exact silence without a BIOS.
 +  - Rules: length and sizes are compared everywhere; hashes only on `linux-x64-gnu13`, elsewhere a case renders twice
 +    and must agree with itself; `RP_RENDER_GOLDEN_REQUIRE_TARGET=1` makes a foreign host fail (CI's linux-x64
 +    `test:native` step sets it); `RP_RENDER_GOLDEN_UPDATE=1` is refused off the target, for a self-disagreeing case and
-+    for a run missing any case; every case and file must sound, except the files a case lists as silent (blumarbl's
++    for a run missing any case; every case and file must sound, except the files a case lists as silent (mysong's
 +    first 3 s leave square1, triangle and dmc silent). The test-native runner sets `RETROPLUG_DETERMINISTIC=1` for
 +    `render-baseline`, `render-chunks` and `render-cli` (`DETERMINISTIC_FILES`), as it does for `parity/`; the variable
 +    is process-wide, so it reaches every engine job's own `Engine`.
@@ -9325,7 +9325,7 @@ index 29faf20a4..0576ccd5b 100644
 +  `smsggdj/sms/sync-in24/transport-120bpm`, and `sameboy/mgb-sgb/no-start/mix`, mGB as a
 +  Super Game Boy whose boot jingle sounds with no MIDI), 4 LSDj (tripledipper fixed 5 s as mix and 4 stems; telemelt's
 +  MACHETE auto-detected, by name as a mix and by index as 4 stems) and 4 risa (ecoli_soul HFF on PAL and, through a
-+  carried region role, NTSC; blumarbl fixed 3 s as channels and pins). The hash is the kit baseline's FNV-1a-64 over the
++  carried region role, NTSC; mysong fixed 3 s as channels and pins). The hash is the kit baseline's FNV-1a-64 over the
 +  whole WAV, header included. Every case must sound (and every file, but the ones a case lists as silent).
 +- **Targets.** Length and size are compared everywhere; the hash only on `linux-x64-gnu13`, elsewhere a case renders
 +  twice and must agree with itself. `RP_RENDER_GOLDEN_REQUIRE_TARGET=1` makes a foreign host fail instead; CI's

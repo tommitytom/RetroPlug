@@ -41,7 +41,7 @@ generator (`packages/retroplug/scripts/lib/packages.mjs`). No submodule moves, n
 package" and "A console package's native half"), the shape it copies is the N8 pack's
 ([modular-graph-phase-e2-design.md](modular-graph-phase-e2-design.md)), the seam it replaces is C4's
 ([modular-graph-phase-c4-design.md](modular-graph-phase-c4-design.md) section 6, which Task 1 corrects in place), and
-[modular-graph-phase-f1-plan.md](modular-graph-phase-f1-plan.md) is a plan executed the way this one is.
+the phase F1 plan (removed in part 6d-2: it embedded a risa battery) is a plan executed the way this one is.
 
 **Provenance:** every code block below was built and run before this plan was written, on the scratch branch
 `proto/f2-native` in this worktree, on top of the design commit `a1373899d`: five commits, one per task (Task 6 is the

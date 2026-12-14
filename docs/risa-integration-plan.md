@@ -410,7 +410,7 @@ Answer the three blocking unknowns before writing code. **Deliverables:** load a
 
 ### M1 — Save catalog codec (read-only) + Songs list (TS-only)
 
-**Deliverables:** `risa/codec/sav.ts` container normalization + RSAV header parse + `listSongs` (cheap: walk record headers for name/version/length, no payload decode); `risaSav.ts` barrel; risa ROM `identify.ts` + a `romProvider`. **Analog:** `sav.ts listProjects` + `romProviders`. **Split:** TS. **Verify:** `pnpm test risa` (golden: parse `RAVER.risong`/a real `.sav`, assert count/names/lengths, cross-check against `risa_save.py`); `test:native` boots a risa system and lists catalog songs via `readSram`.
+**Deliverables:** `risa/codec/sav.ts` container normalization + RSAV header parse + `listSongs` (cheap: walk record headers for name/version/length, no payload decode); `risaSav.ts` barrel; risa ROM `identify.ts` + a `romProvider`. **Analog:** `sav.ts listProjects` + `romProviders`. **Split:** TS. **Verify:** `pnpm test risa` (golden: parse `RECORD.risong`/a real `.sav`, assert count/names/lengths, cross-check against `risa_save.py`); `test:native` boots a risa system and lists catalog songs via `readSram`.
 
 ### M2 — Song load / export / import / delete / reorder + `.risong` (TS-only)
 

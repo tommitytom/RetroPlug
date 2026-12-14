@@ -19733,11 +19733,11 @@ timing of its own).
 Run: `fuser /dev/ttyACM0; build/bin/retroplug-cli n8-load --info && build/bin/retroplug-cli grab-frame /tmp/c5-hw-menu.png`
 Expected: no process holds the port; the N8's serial, firmware, bootloader, form factor, flash and voltages print; the PNG is the N8's file-browser menu (read it). If it is not the menu, power-cycle (`/workspaces/.nes-power.sh reset`, then `sleep 40`) and grab again before any other command.
 
-Run: `time build/bin/retroplug-n8-hwtest dump risa-BU-Hous_Funk.nes /tmp/c5-hw-bram.srm; cmp /tmp/c5-hw-bram.srm /tmp/c5pro/hw-bram-sd.srm`
+Run: `time build/bin/retroplug-n8-hwtest dump risa-BU-Hous_foxtrot.nes /tmp/c5-hw-bram.srm; cmp /tmp/c5-hw-bram.srm /tmp/c5pro/hw-bram-sd.srm`
 Expected: the harness's progress line and `OK: 66560 bytes -> /tmp/c5-hw-bram.srm`, `time` about 62 s, and a silent `cmp`: the dump equals the prototype's `/tmp/c5pro/hw-bram-sd.srm`. A difference is not a failure (the user may have played the game since that dump): keep this dump as the restore's source and say so. This is READ ONLY: the existing save and ROM are not written. The prototype's harness measured `DONE in **62,088 ms**` for 66,560 bytes with 130 block progress reports.
 
-Run: `cp /tmp/c5pro/hw/risa-BU-Hous_Funk.nes /tmp/rp-c5-risa.nes && time build/bin/retroplug-n8-hwtest restore rp-c5-risa.nes /tmp/c5-hw-bram.srm`
-Expected: the restore's result names the SCRATCH folder `EDN8/gamedata/rp-c5-risa.nes/bram.srm` and `time` about 716 ms. The ROM copied above is the read-only BU-Hous_Funk build the save belongs to (1,056,784 bytes; s3 recorded that it matches none of the resources tree's risa ROMs), copied under a scratch name so the upload and the save folder both say `rp-c5-risa.nes`. If that copy is gone, fetch the card's own copy read-only with `build/bin/retroplug-cli n8-load --get-file risa-BU-Hous_Funk.nes /tmp/rp-c5-risa.nes` (about 17 minutes at the menu).
+Run: `cp /tmp/c5pro/hw/risa-BU-Hous_foxtrot.nes /tmp/rp-c5-risa.nes && time build/bin/retroplug-n8-hwtest restore rp-c5-risa.nes /tmp/c5-hw-bram.srm`
+Expected: the restore's result names the SCRATCH folder `EDN8/gamedata/rp-c5-risa.nes/bram.srm` and `time` about 716 ms. The ROM copied above is the read-only BU-Hous_foxtrot build the save belongs to (1,056,784 bytes; s3 recorded that it matches none of the resources tree's risa ROMs), copied under a scratch name so the upload and the save folder both say `rp-c5-risa.nes`. If that copy is gone, fetch the card's own copy read-only with `build/bin/retroplug-cli n8-load --get-file risa-BU-Hous_foxtrot.nes /tmp/rp-c5-risa.nes` (about 17 minutes at the menu).
 
 Run: `time build/bin/retroplug-n8-hwtest dump rp-c5-risa.nes /tmp/c5-hw-bram-restored.srm && cmp /tmp/c5-hw-bram.srm /tmp/c5-hw-bram-restored.srm`
 Expected: the scratch file dumps as 66,560 bytes in about the source dump's time and `cmp` is silent: the restored save reads back byte-identical to the source before the ROM is loaded, which is the round trip design section 7 asks for.
@@ -19778,7 +19778,7 @@ Run: `pgrep -af build/bin/retroplug-sdl; sleep 1`
 Expected: no process printed: the app exited on its frame budget. If one is listed, close it (SIGTERM, then SIGKILL if it is still there after 2 s) before any `n8-load` command: it holds `/dev/ttyACM0`.
 
 **Cleanup.** Power-cycle to a fresh menu, delete every scratch file on the card and under `/tmp`, and leave the rig as
-it was. The existing `risa-BU-Hous_Funk.nes` save and ROM were only read.
+it was. The existing `risa-BU-Hous_foxtrot.nes` save and ROM were only read.
 
 Run: `/workspaces/.nes-power.sh reset; sleep 40; fuser /dev/ttyACM0; build/bin/retroplug-cli grab-frame /tmp/c5-hw-menu2.png`
 Expected: no process holds the port and the PNG shows the N8's menu again.
@@ -19793,7 +19793,7 @@ Run: `build/bin/retroplug-cli n8-load --rm EDN8/gamedata/rp-c5-risa.nes`
 Expected: exit 0: the scratch save folder is gone.
 
 Run: `build/bin/retroplug-cli n8-load --ls usb-games; build/bin/retroplug-cli n8-load --ls EDN8/gamedata`
-Expected: no `rp-c5` entry in either listing, and the card's existing files are as they were (`risa-BU-Hous_Funk.nes` and its save are still there).
+Expected: no `rp-c5` entry in either listing, and the card's existing files are as they were (`risa-BU-Hous_foxtrot.nes` and its save are still there).
 
 Run: `rm -rf /tmp/c5-hw-cfg /tmp/c5-hw-bram.srm /tmp/c5-hw-bram-restored.srm /tmp/c5-hw-midi.wav /tmp/c5-hw-menu.png /tmp/c5-hw-menu2.png /tmp/c5-hw-risa.png /tmp/c5-hw-sdl.log /tmp/c5-hw-a4.mid /tmp/rp-c5-risa.nes`
 Expected: nothing printed, and `/tmp/c5pro/hw-bram-sd.srm` (the prototype's reference dump) is not touched.

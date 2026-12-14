@@ -11492,7 +11492,7 @@ diff --git a/packages/retroplug/test/tracker/playback-absent.test.ts b/packages/
 index 46217c494..41eae11bd 100644
 --- a/packages/retroplug/test/tracker/playback-absent.test.ts
 +++ b/packages/retroplug/test/tracker/playback-absent.test.ts
-@@ -28,6 +28,11 @@ const otherCart = risaSav("v2_blumarbl");
+@@ -28,6 +28,11 @@ const otherCart = risaSav("v2_mysong");
  /** A full-size image that carries no LSDj 'jk' magic: the size `workingSongSignature` hashes, and `decodeSav` refuses. */
  const unrecognised = new Uint8Array(0x20000);
  
