@@ -133,22 +133,24 @@ Two nodes present it now:
 A third view kind in `@retroplug/ui`'s contract, beside `window` and `tile`:
 
 ```ts
-/** A view in a grid cell of its own, right after the tile of each system `when` accepts. */
+/** A view in a grid cell of its own, right after the tile of each system it is open beside. */
 export interface SideView extends ViewBase {
   readonly placement: "side";
-  /** Shown only while true; absent = always. A hidden side view takes no cell and opens no session. */
-  readonly visible?: Readable<boolean>;
+  /** The systems it is open beside, by the id each had when it was opened; a closed one takes no cell and opens no
+   *  session. Per system, so one system's panel opens without the others'. */
+  readonly openFor: Readable<readonly number[]>;
 }
 export type ViewDef = WindowView | TileView | SideView;
 ```
 
-- The grid's layout (`ui/screens/grid/layout.ts`) places a shown side view's cell right after its system's tile, so
-  the cell count is the tiles plus the shown side views; `SystemGrid.tsx` draws it through a `SideViews` component.
-- A side view addresses its system by the id it was opened with, followed through `systems.currentId`, so a rebuild
-  (an SD card pick) keeps it beside the same system.
-- The views generator, its golden and `viewContributions.ts` take the new kind; spec/03's views section describes it.
-- Tests: `test/ui/grid-cells.test.ts` (the cell order with one, two and no side views, and a hidden one taking none),
-  the generator golden, and the recorded menu matrix.
+- The grid's layout (`ui/screens/grid/layout.ts`) places each open side view's cell right after its system's tile, so
+  the cell count is the tiles plus the open side views; `SystemGrid.tsx` draws it through a `SideViews` component.
+- `openFor`'s ids are followed through `systems.currentId` (`SystemsHost` gains it), so a rebuild (an SD card pick)
+  keeps the panel beside the same system.
+- The views registry's checks (`ui/contributions/uiRegistries.ts`) take the new placement and refuse a side view with
+  no `openFor`; `viewContributions.ts` lists the side views; spec/03's views section describes them.
+- Tests: `test/ui/grid-cells.test.ts` (the cell order with one, two and no open side views, and the hit test over the
+  cells), the registry's refusals in `packages-generator.test.ts`, and the recorded menu matrix.
 
 ### 4.4 Files (RetroPlug's shell)
 
