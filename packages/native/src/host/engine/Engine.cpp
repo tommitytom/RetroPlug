@@ -11,6 +11,7 @@
 #include <string>
 #include <utility>
 
+#include "host/engine/HostFolderStorage.hpp"
 #include "host/engine/OfflineJobs.hpp"  // the pool Engine holds behind a forward declaration
 #include "system/ChannelTap.hpp"  // the capability SyncTap arms
 #include "system/SystemBase.hpp"
@@ -1135,6 +1136,12 @@ rp::host::JobSubmit Engine::submitJob(rp::host::JobRequest r) {
     if (jobsOutstanding() >= kMaxJobs)
         return refuse("busy: " + std::to_string(kMaxJobs) + " jobs are outstanding; drain their completions first");
     if (!graph_->host->node(r.nodeId)) return refuse("the running graph has no node " + r.nodeId);
+    if (r.capability == RP_SYSTEM_STORAGE_INTERFACE) {
+        if (r.name.find('\0') != std::string::npos || !rp_storage_path_ok(r.name.c_str()))
+            return refuse("a storage path is relative to its root, with no '.' or '..' part: " + r.name);
+        if (r.bytes.size() > RP_STORAGE_MAX_FILE)
+            return refuse("a write takes at most " + std::to_string(RP_STORAGE_MAX_FILE) + " bytes");
+    }
     const rp::host::SystemEntry* entry = publishedSystem(r.nodeId);
     if (!entry) return submitDeviceJob(r);
     SystemBase* core = entry->core;
@@ -1241,6 +1248,13 @@ rp::host::JobSubmit Engine::submitJob(rp::host::JobRequest r) {
         }
         return noOp();
     }
+    if (r.capability == RP_SYSTEM_STORAGE_INTERFACE) {
+        const std::string root = core ? core->storageRoot() : std::string();
+        if (root.empty()) return presentsNo();
+        auto answer = rp::host::hostFolderStorage(root, core->storageLabel(), r.op, r.name, r.bytes);
+        if (!answer.ok) return refuse(std::move(answer.error));
+        return completeNow(std::move(answer.bytes));
+    }
     return refuse("unknown capability " + r.capability);
 }
 
@@ -1256,7 +1270,7 @@ rp::host::JobSubmit Engine::submitDeviceJob(const rp::host::JobRequest& r) {
     // capability came from outside (the RPC), so an id the node answers for something else (rp.step/1) must never
     // reach the cast below.
     if (r.capability != RP_SYSTEM_MEMORY_INTERFACE && r.capability != RP_SYSTEM_SRAM_INTERFACE &&
-        r.capability != RP_SYSTEM_ROM_INTERFACE)
+        r.capability != RP_SYSTEM_ROM_INTERFACE && r.capability != RP_SYSTEM_STORAGE_INTERFACE)
         return {0, "unknown capability " + r.capability};
     rp_node* node = graph_->host->node(r.nodeId);
     const auto* jobs =

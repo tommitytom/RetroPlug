@@ -162,9 +162,12 @@ TEST_CASE("no heap block crosses the boundary: a fixture pack with a heap of its
         REQUIRE(batterySeed != 0);
         REQUIRE(batteryRom != 0);
         rp::host::test::Roms   roms;
+        // System 2 reports a storage folder, a name past any short-string buffer, so the string the core writes into
+        // the host's sink is a heap block of the pack's side that the host reads and frees on its own.
+        const std::string sdRoot = "/rp-heap-test/a-storage-folder-whose-name-is-well-past-any-short-string-buffer";
         std::vector<DocSystem> systems{
             {1, rp::host::test::kFixtureType, batteryRom, res("sram", batterySeed) + "," + kLongRomName, ""},
-            {2, rp::host::test::kFixtureType, 0, kLongRomName, ""},
+            {2, rp::host::test::kFixtureType, 0, std::string(kLongRomName) + R"(,"sdRoot":")" + sdRoot + "\"", ""},
             {3, rp::host::test::kFixtureType, 0, R"("layout":"voices")", ""}};
         rp::host::test::withRoms(e, systems, roms);
         const rp::host::test::DocExtras midiIn{{rp::host::test::docNode("midi-in", "rp.host.midi-in")},
@@ -189,6 +192,8 @@ TEST_CASE("no heap block crosses the boundary: a fixture pack with a heap of its
             CHECK_FALSE(e.findSystem(id)->channelLayout().empty());
         }
         CHECK(e.findSystem(3)->channelLayout().size() == 5);
+        CHECK(e.findSystem(2)->storageRoot() == sdRoot);
+        CHECK(e.findSystem(1)->storageRoot().empty());
         rp::host::JobRequest title;
         title.nodeId = "sys-3";
         title.capability = RP_SYSTEM_ROM_INTERFACE;

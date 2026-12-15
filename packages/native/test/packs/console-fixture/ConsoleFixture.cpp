@@ -36,6 +36,7 @@ std::uint8_t clampedLevel(int percent) { return static_cast<std::uint8_t>(std::c
 ToneSystem::ToneSystem(SystemId id, ToneConfig config, std::vector<std::uint8_t> rom, std::string romName)
     : SystemBase(id),
       exportMode_(config.layout <= static_cast<std::uint32_t>(Layout::Voices) ? config.layout : 0),
+      sdRoot_(std::move(config.sdRoot)),
       battery_(rom.size() > 6 && (rom[6] & 1) != 0),
       tracker_(rom.size() > 6 && (rom[6] & 2) != 0),
       transpose_(static_cast<std::int8_t>(std::clamp(config.transpose, -24, 24))),
@@ -489,15 +490,17 @@ struct ToneSettings {
     std::optional<std::string> romName;
     std::optional<Transpose>   transpose;
     std::optional<knobs::Label<cf::Layout>> layout;
+    std::optional<std::string> sdRoot;  // the folder the core reports as its emulated storage (construct-time)
 
     struct Key {
         std::uint64_t              system = 0;
         std::optional<std::string> romName;
         std::optional<int>         layout;  // a label compared by its ordinal
+        std::optional<std::string> sdRoot;
         bool operator==(const Key&) const = default;
     };
     Key key() const {
-        return {system, romName, layout ? std::optional<int>(static_cast<int>(layout->value())) : std::nullopt};
+        return {system, romName, layout ? std::optional<int>(static_cast<int>(layout->value())) : std::nullopt, sdRoot};
     }
 
     struct Applied {
@@ -557,6 +560,7 @@ struct ToneNode : SystemNode<ToneNode, cf::ToneSystem, ToneSettings> {
         cf::ToneConfig c;
         if (s.layout) c.layout = static_cast<std::uint32_t>(knobs::valueOf<cf::Layout>(*s.layout));
         if (s.transpose) c.transpose = s.transpose->value();
+        if (s.sdRoot) c.sdRoot = *s.sdRoot;
         return c;
     }
 

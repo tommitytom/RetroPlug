@@ -168,6 +168,7 @@ retroplug_add_test_binary(
              test/engine-graph/DeviceAbi.test.cpp      # graph/rp_device.h, rp_jobs.h and rp_stage.h, as C++ and C:
              test/engine-graph/DeviceAbi.c             # the same three headers compiled as C, a C node's use of them
              test/engine-graph/Capabilities.test.cpp   # rp.system.memory/1, sram/1, rom/1 as asynchronous jobs
+             test/engine-graph/HostFolderStorage.test.cpp  # rp.system.storage/1 over a host folder
              test/engine-graph/OfflineJobs.test.cpp    # a document run to completion on a worker host of its own
              test/engine-graph/EngineJobs.test.cpp     # a render run on the same pool by a RenderHost of its own
              test/engine-graph/N8Node.test.cpp         # rp.n8.nes: the real cart as a node, its jobs on the link

@@ -13,6 +13,8 @@
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <optional>
 #include <thread>
 #include <string>
@@ -79,6 +81,17 @@ struct Rig {
         q.region = std::move(region);
         q.offset = offset;
         q.length = length;
+        q.bytes = std::move(bytes);
+        return e.submitJob(std::move(q));
+    }
+    // A storage job: `name` the card-relative path, `bytes` a write's content.
+    rp::host::JobSubmit submitNamed(const std::string& node, const std::string& op, std::string name,
+                                    std::vector<std::uint8_t> bytes = {}) {
+        rp::host::JobRequest q;
+        q.nodeId = node;
+        q.capability = RP_SYSTEM_STORAGE_INTERFACE;
+        q.op = op;
+        q.name = std::move(name);
         q.bytes = std::move(bytes);
         return e.submitJob(std::move(q));
     }
@@ -403,6 +416,40 @@ TEST_CASE("the jobs outstanding are bounded: a submission past the bound is refu
     CHECK(rest[1].done);
     audio.stopNow();
     CHECK(rig.e.jobsOutstanding() == 0);
+}
+
+TEST_CASE("an emulated system's storage is its core's folder, answered at once; one with none presents none",
+          "[engine-graph][capability][storage]") {
+    namespace fs = std::filesystem;
+    const fs::path card = fs::temp_directory_path() / "rp-capability-card";
+    fs::remove_all(card);
+    fs::create_directories(card / "clips");
+    std::ofstream(card / "clips/a.raw", std::ios::binary) << "abc";
+
+    Rig rig;
+    rp::host::test::addFixture(rig.e);
+    DocSystem withCard{1, rp::host::test::kFixtureType};
+    withCard.extra = "\"sdRoot\":\"" + card.generic_string() + "\"";
+    DocSystem without{2, rp::host::test::kFixtureType};
+    REQUIRE(rig.plan({withCard, without}));
+
+    const auto listed = rig.now(rig.submitNamed("sys-1", "list", ""));
+    CHECK(std::string(listed.begin(), listed.end()) == R"([{"name":"clips","size":0,"isDir":true}])");
+    CHECK(rig.now(rig.submitNamed("sys-1", "list", "clips")) ==
+          bytesOf(std::string(R"([{"name":"a.raw","size":3,"isDir":false}])")));
+    CHECK(rig.now(rig.submitNamed("sys-1", "write", "clips/b.raw", bytesOf(std::string("xyz")))).empty());
+    CHECK(rig.now(rig.submitNamed("sys-1", "read", "clips/b.raw")) == bytesOf(std::string("xyz")));
+    const auto info = rig.now(rig.submitNamed("sys-1", "info", ""));
+    CHECK(std::string(info.begin(), info.end()).find(R"("label":"Fixture Card")") != std::string::npos);
+
+    const auto none = rig.submitNamed("sys-2", "list", "");
+    CHECK(none.id == 0);
+    CHECK(none.error == "node sys-2 presents no rp.system.storage/1");
+    const auto escape = rig.submitNamed("sys-1", "read", "../x");
+    CHECK(escape.id == 0);
+    CHECK(escape.error == "a storage path is relative to its root, with no '.' or '..' part: ../x");
+    CHECK(rig.e.jobsOutstanding() == 0);
+    fs::remove_all(card);
 }
 
 TEST_CASE("a submission is refused, at once and with the reason, for what it cannot do", "[engine-graph][capability]") {

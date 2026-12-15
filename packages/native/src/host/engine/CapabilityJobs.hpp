@@ -53,13 +53,15 @@ struct JobRequest {
     std::string               nodeId;      // a node of the last published plan
     std::string               capability;  // one of graph/rp_jobs.h's capability ids
     std::string               op;          // memory: regions, read, write; sram: dump, restore; rom: header, title,
-                                           // upload (a device's node only)
+                                           // upload (a device's node only); storage: info, list, read, write,
+                                           // mkdir, delete
     std::string               region;      // memory: the region's name
     std::uint32_t             offset = 0;  // memory: where a read or write starts in the region
     std::uint32_t             length = 0;  // memory read, rom header: how many bytes (0: to the end)
-    std::vector<std::uint8_t> bytes;       // memory write, sram restore, rom upload
+    std::vector<std::uint8_t> bytes;       // memory write, sram restore, rom upload, storage write
     std::string               name;        // rom upload: the file name the image is stored under on the device;
-                                           // sram on a cart: the ROM file name whose battery file the job reaches
+                                           // sram on a cart: the ROM file name whose battery file the job reaches;
+                                           // storage: the path under the storage's root
 };
 
 // submitJob's answer: the job's id (counting up from 1, never reused), or 0 with the refusal in `error`.

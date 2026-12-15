@@ -25,11 +25,44 @@
 extern "C" {
 #endif
 
-/* The three capabilities a job may name, as the descriptors spell them: a node presents an rp_device_jobs under each it
+/* The four capabilities a job may name, as the descriptors spell them: a node presents an rp_device_jobs under each it
  * answers, through its get_interface. */
 #define RP_SYSTEM_MEMORY_INTERFACE "rp.system.memory/1"
 #define RP_SYSTEM_SRAM_INTERFACE "rp.system.sram/1"
 #define RP_SYSTEM_ROM_INTERFACE "rp.system.rom/1"
+#define RP_SYSTEM_STORAGE_INTERFACE "rp.system.storage/1"
+
+/* rp.system.storage/1: a file system a node reaches (an emulated cart's card, a real cart's). Ops: info (answers
+ * {"label","free","hostPath"} as JSON; free and hostPath may be null), list (`name` a folder: a JSON array of
+ * {"name","size","isDir"}), read (`name` a file: its bytes), write (`name`, `bytes`: the file written whole, its parent
+ * folders made), mkdir (`name`; one that exists is done), delete (`name`: a file or an empty folder). A path is
+ * relative to the storage's root (rp_storage_path_ok); a file past RP_STORAGE_MAX_FILE is refused either way. */
+#define RP_STORAGE_MAX_FILE (256u * 1024u * 1024u)
+
+/* Whether `p` is a storage path: "" (the root), or segments joined by '/', none empty, "." or "..", with no '\', no
+ * leading or trailing '/', and at most 1024 bytes. Both sides check it: the host before a job reaches a node, and a
+ * node before it touches a file. */
+static inline bool rp_storage_path_ok(const char* p) {
+    if (!p) return false;
+    size_t n = 0;
+    size_t seg = 0;   /* the current segment's length */
+    int    dots = 0;  /* the current segment's leading dots, while it is all dots */
+    for (; p[n] != '\0'; ++n) {
+        if (n >= 1024) return false;
+        const char c = p[n];
+        if (c == '\\') return false;
+        if (c == '/') {
+            if (seg == 0 || (seg == (size_t)dots && dots <= 2)) return false;
+            seg = 0;
+            dots = 0;
+            continue;
+        }
+        if (c == '.' && seg == (size_t)dots) ++dots;
+        ++seg;
+    }
+    if (n == 0) return true;
+    return seg != 0 && !(seg == (size_t)dots && dots <= 2);
+}
 
 /* What the control plane asks for, valid for the length of the submit call only: a device that needs any of it later
  * (the bytes it uploads, the file name it reaches) copies it. Every string is non-null, NUL-terminated and UTF-8, empty
@@ -38,19 +71,19 @@ extern "C" {
  * byte rather than build one of these from it: a C string ends there, so the device would read a battery name "a\0b"
  * as "a" and reach another game's file.
  *
- * Versioning: the three capability ids below version this struct and rp_device_jobs, each presented under its own id;
+ * Versioning: the four capability ids below version this struct and rp_device_jobs, each presented under its own id;
  * rp.host.jobs/1 versions the report table alone. A field added to either struct is a new version of the capability
  * ids, never an edit under the old ones. */
 typedef struct rp_job_request {
     const char*    node_id;     /* a node of the host's last published plan */
     const char*    capability;  /* one of the ids above */
-    const char*    op;          /* memory: regions, read, write; sram: dump, restore; rom: header, title, upload */
+    const char*    op;          /* memory: regions, read, write; sram: dump, restore; rom: header, title, upload; storage: info, list, read, write, mkdir, delete */
     const char*    region;      /* memory: the region's name */
     const char*    name;        /* rom upload: the file name the image is stored under on the device; sram on a cart:
-                                   the ROM file name whose battery file the job reaches */
+                                   the ROM file name whose battery file the job reaches; storage: the path */
     uint32_t       offset;      /* memory: where a read or write starts in the region */
     uint32_t       length;      /* memory read, rom header: how many bytes (0: to the end) */
-    const uint8_t* bytes;       /* memory write, sram restore, rom upload */
+    const uint8_t* bytes;       /* memory write, sram restore, rom upload, storage write */
     size_t         size;
 } rp_job_request;
 

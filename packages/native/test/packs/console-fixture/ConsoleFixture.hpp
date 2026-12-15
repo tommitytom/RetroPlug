@@ -72,6 +72,7 @@ enum class Layout : std::uint32_t { Mix = 0, Split = 1, SplitRef = 2, Voices = 3
 struct ToneConfig {
     std::uint32_t layout = 0;
     std::int32_t transpose = 0;
+    std::string sdRoot;  // the host folder the core reports as its emulated storage; empty presents none
 };
 
 class ToneSystem;
@@ -209,6 +210,11 @@ public:
     void coreCountersInto(rp::Sink<CoreCounter> out) const override {
         out(CoreCounter{"consolefix.blocks", blocks_.load(std::memory_order_relaxed)});
     }
+    // The emulated card's folder (empty: no storage), and its title.
+    void storageRootInto(rp::ByteSink out) const override {
+        out(reinterpret_cast<const std::uint8_t*>(sdRoot_.data()), sdRoot_.size());
+    }
+    const char* storageLabel() const override { return "Fixture Card"; }
 
 private:
     friend class ToneDebug;
@@ -242,6 +248,7 @@ private:
 
     // The core's state, in plain members: the RAM mirror is derived from them.
     std::uint32_t exportMode_;
+    std::string   sdRoot_;  // the folder storageRootInto reports
     std::size_t blockLanes_ = 2;
     bool battery_ = false;
     bool tracker_ = false;       // flags bit 1: the boot latch, the blank working song and button 0 as a play toggle

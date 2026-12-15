@@ -6,6 +6,7 @@
 #include <cstring>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -327,6 +328,18 @@ public:
     virtual rp::MemoryCapability* memory() { return nullptr; }
     virtual rp::SramCapability*   sram() { return nullptr; }
     virtual rp::RomCapability*    rom() { return nullptr; }
+
+    // [control] The host folder an emulated storage maps to (an NES's emulated SD card), written whole into `out`;
+    // nothing for a core with none. The engine serves rp.system.storage/1 over it (HostFolderStorage), so a core
+    // reports a folder and no file work. The non-virtual storageRoot() gives the caller a string of its own.
+    virtual void storageRootInto(rp::ByteSink /*out*/) const {}
+    std::string storageRoot() const {
+        std::vector<std::uint8_t> bytes;
+        storageRootInto(rp::appendBytesTo(bytes));
+        return std::string(bytes.begin(), bytes.end());
+    }
+    // [any] What the Files view titles that storage ("SD Card"): a string with static storage.
+    virtual const char* storageLabel() const { return "Storage"; }
 
     // -- Debugger / profiler ------------------------------------------------
     //
