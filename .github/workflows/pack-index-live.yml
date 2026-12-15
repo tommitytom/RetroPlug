@@ -54,9 +54,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       SDK_BRANCH: ${{ inputs.sdk_branch || 'feature/modularize' }}
-      MESEN_TAG: v0.2.0
-      SMSGGDJ_TAG: v0.1.0
-      RISA_TAG: v0.1.0
+      MESEN_TAG: v0.3.1
+      SMSGGDJ_TAG: v0.1.1
+      RISA_TAG: v0.1.1
     steps:
       - name: Install the CLI's run-time libraries (Linux)
         if: runner.os == 'Linux'
