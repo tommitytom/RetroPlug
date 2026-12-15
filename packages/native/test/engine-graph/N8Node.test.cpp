@@ -481,6 +481,14 @@ TEST_CASE("rp.n8.nes's jobs: one at a time, none while disconnected, streaming p
         CHECK(cart.lastRequest.op.empty());  // the cart was never asked
     }
 
+    // The cart's card is a storage: its info reaches the device as a request of its own, not a refusal of the node.
+    const auto storageInfo = e.submitJob(request(RP_SYSTEM_STORAGE_INTERFACE, "info"));
+    REQUIRE(storageInfo.id != 0);
+    CHECK(cart.lastRequest.capability == RP_SYSTEM_STORAGE_INTERFACE);
+    CHECK(cart.lastRequest.op == "info");
+    cart.finish(Bytes{});
+    (void)e.drainJobs();
+
     // Detached: refused at once.
     cart.attached = false;
     const auto detached = e.submitJob(request(RP_SYSTEM_SRAM_INTERFACE, "dump"));

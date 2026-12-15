@@ -348,8 +348,25 @@ TEST_CASE("at the menu the card is listed, written, read back, a folder made, an
         CHECK(job.total.load() == 4);
         CHECK(job.progress.load() == 4);
     }
-    CHECK(run(storage("read", "nesvj/b.raw")) == std::string("\x09\x08\x07\x06", 4));
+    {
+        Job job;
+        REQUIRE(rig.submit(storage("read", "nesvj/b.raw"), job));
+        REQUIRE(waitUntil([&] { return job.finished(); }));
+        REQUIRE(job.state.load() == Job::Done);
+        CHECK(std::string(job.result.begin(), job.result.end()) == std::string("\x09\x08\x07\x06", 4));
+        CHECK(job.total.load() == 4);
+        CHECK(job.progress.load() == 4);
+    }
     run(storage("mkdir", "clips"));
+    // A nested folder makes each missing prefix, as the emulated card's does: the card's own mkdir needs its parent.
+    run(storage("mkdir", "x/y"));
+    {
+        std::lock_guard<std::mutex> l(rig.dev.mu);
+        CHECK(rig.dev.dirs.count("x") == 1);
+        CHECK(rig.dev.dirs.count("x/y") == 1);
+    }
+    run(storage("delete", "x/y"));
+    run(storage("delete", "x"));
     {
         // A folder with files in it is not deleted, and the refusal says why.
         Job job;
@@ -365,16 +382,56 @@ TEST_CASE("at the menu the card is listed, written, read back, a folder made, an
     CHECK(rig.dev.dirs.count("clips") == 0);
 }
 
-TEST_CASE("a running game refuses every storage op but info; a bad path and a large write are refused",
+TEST_CASE("a failed read or write leaves no file open on the card, and a write that failed says the file is incomplete",
           "[n8][cart-jobs][storage]") {
     Rig rig;
     rig.connect();
     {
         std::lock_guard<std::mutex> l(rig.dev.mu);
-        rig.dev.menu = false;  // a game is running
+        rig.dev.files["f.raw"] = Bytes(2000, 5);
+        rig.dev.failNextRead   = true;
     }
+    Job read;
+    REQUIRE(rig.submit(storage("read", "f.raw"), read));
+    REQUIRE(waitUntil([&] { return read.finished(); }));
+    CHECK(read.state.load() == Job::Failed);
+    {
+        std::lock_guard<std::mutex> l(rig.dev.mu);
+        CHECK(rig.dev.filesOpen == 0);
+        rig.dev.failNextWrite = true;
+    }
+    auto w = storage("write", "g.raw");
+    w.bytes = Bytes(2000, 6);
+    Job write;
+    REQUIRE(rig.submit(w, write));
+    REQUIRE(waitUntil([&] { return write.finished(); }));
+    CHECK(write.state.load() == Job::Failed);
+    CHECK(write.error.find("g.raw was replaced and is incomplete: write it again (") == 0);
+    {
+        std::lock_guard<std::mutex> l(rig.dev.mu);
+        CHECK(rig.dev.filesOpen == 0);
+    }
+    // Nothing holds the file: a delete of it goes through.
+    Job del;
+    REQUIRE(rig.submit(storage("delete", "g.raw"), del));
+    REQUIRE(waitUntil([&] { return del.finished(); }));
+    CHECK(del.state.load() == Job::Done);
+}
+
+TEST_CASE("a running game refuses every storage op but info; a bad path and an oversized write are refused",
+          "[n8][cart-jobs][storage]") {
+    Rig rig;
+    rig.connect();
     Job job;
     std::string why;
+    auto big = storage("write", "big.raw");
+    big.bytes.resize(static_cast<std::size_t>(RP_STORAGE_MAX_FILE) + 1);
+    CHECK_FALSE(rig.submit(big, job, &why));
+    CHECK(why == "a write takes at most 268435456 bytes");
+    {
+        std::lock_guard<std::mutex> l(rig.dev.mu);
+        rig.dev.menu = false;  // a game is running
+    }
     CHECK_FALSE(rig.submit(storage("list"), job, &why));
     CHECK(why == "the card can only be reached at the N8 menu: reset or power-cycle the console to it first");
     CHECK_FALSE(rig.submit(storage("read", "../x"), job, &why));

@@ -135,8 +135,11 @@ public:
     //   delete                     to the card's root (rp_storage_path_ok, checked again here). list answers a JSON
     //                              array of {"name","size","isDir"}; read the file's bytes (past RP_STORAGE_MAX_FILE
     //                              refused before the open); write puts `bytes` as the file, its parent folders made;
-    //                              mkdir makes a folder (one that exists is done); delete removes a file or an empty
-    //                              folder, and a folder that holds anything fails "the folder <name> is not empty".
+    //                              mkdir makes a folder and each missing parent (one that exists is done); delete
+    //                              removes a file or an empty folder, and a folder that holds anything fails "the
+    //                              folder <name> is not empty" (the card's FR_DENIED, then the folder's listing).
+    //                              A listing's "." and ".." entries are skipped. A write or read that fails closes
+    //                              its file, and a write that fails after its open says the file is incomplete.
     //                              A transfer reports its bytes, and the stream resumes after every one: nothing was
     //                              booted.
     //   rp.system.rom/1 upload     `bytes` (an iNES image) to usb-games/<name> in 8 KB chunks (progress in bytes), then

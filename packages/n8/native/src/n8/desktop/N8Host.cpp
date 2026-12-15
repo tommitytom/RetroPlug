@@ -466,19 +466,19 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
     const bool dump    = sram && r.op == "dump";
     const bool restore = sram && r.op == "restore";
     const bool upload  = rom && r.op == "upload";
-    const bool list    = storage && r.op == "list";
-    const bool read    = storage && r.op == "read";
-    const bool write   = storage && r.op == "write";
-    const bool mkdir   = storage && r.op == "mkdir";
-    const bool del     = storage && r.op == "delete";
-    if (!dump && !restore && !upload && !list && !read && !write && !mkdir && !del)
+    const bool isList   = storage && r.op == "list";
+    const bool isRead   = storage && r.op == "read";
+    const bool isWrite  = storage && r.op == "write";
+    const bool isMkdir  = storage && r.op == "mkdir";
+    const bool isDelete = storage && r.op == "delete";
+    if (!dump && !restore && !upload && !isList && !isRead && !isWrite && !isMkdir && !isDelete)
         return refuse(r.capability + " has no operation '" + r.op + "'");
     if (storage && !rp_storage_path_ok(r.name.c_str()))
         return refuse("a storage path is relative to its root, with no '.' or '..' part: " + r.name);
-    if (write && r.bytes.size() > RP_STORAGE_MAX_FILE)
+    if (isWrite && r.bytes.size() > RP_STORAGE_MAX_FILE)
         return refuse("a write takes at most " + std::to_string(RP_STORAGE_MAX_FILE) + " bytes");
-    if (write && r.name.empty()) return refuse("a write names a file");
-    if (del && r.name.empty()) return refuse("the storage's root cannot be deleted");
+    if (isWrite && r.name.empty()) return refuse("a write names a file");
+    if (isDelete && r.name.empty()) return refuse("the storage's root cannot be deleted");
     if (restore && (r.bytes.empty() || r.bytes.size() > kMaxBatteryFile))
         return refuse("a battery restore takes 1 to " + std::to_string(kMaxBatteryFile) + " bytes");
     if (upload && inesMapper(r.bytes) < 0) return refuse("the upload is not an iNES image");
@@ -661,6 +661,7 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
                     std::string json = "[";
                     check(edio->listDir(name,
                                         [&](const rp::n8::DirEntry& e) {
+                                            if (e.name == "." || e.name == "..") return;
                                             if (json.size() > 1) json += ',';
                                             json += "{\"name\":\"" + jsonString(std::string(e.name)) +
                                                     "\",\"size\":" + std::to_string(e.size) +
@@ -692,24 +693,48 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
                         throw std::runtime_error(name + " holds " + std::to_string(sink.tooLarge) +
                                                  " bytes, past the " + std::to_string(RP_STORAGE_MAX_FILE) +
                                                  " a copy takes");
+                    if (!result.ok() && result.step != rp::n8::Step::List) (void)edio->fileClose();  // best-effort
                     check(result, *edio, name);
                 } else if (op == "write") {
                     const rp::n8::Status result =
                         rp::n8::writeFile(*edio, name, rp::n8::ByteView{data.data(), data.size()},
                                           rp::n8::progressOf(step));
                     if (result.code == rp::n8::Code::Cancelled && stopped) throw std::runtime_error(stopped);
-                    check(result, *edio, name);
+                    if (!result.ok()) {
+                        // A failed call leaves the file open for its caller to close (best-effort), and the open
+                        // emptied the file there was: past the open, what is on the card is neither file.
+                        (void)edio->fileClose();
+                        const std::string why = failureText(result, *edio, name);
+                        if (result.step == rp::n8::Step::Data || result.step == rp::n8::Step::Close)
+                            throw std::runtime_error(name + " was replaced and is incomplete: write it again (" + why +
+                                                     ")");
+                        throw std::runtime_error(why);
+                    }
                 } else if (op == "mkdir") {
-                    if (!name.empty()) check(edio->dirMake(name), *edio, name);  // the root is there already
+                    // Each missing prefix, as the emulated card's mkdir makes them: the card's own needs its parent
+                    // (FatFs's FR_NO_PATH), and dirMake takes a folder that exists as done.
+                    for (std::size_t at = name.find('/'); !name.empty(); at = name.find('/', at + 1)) {
+                        check(edio->dirMake(name.substr(0, at)), *edio, name.substr(0, at));
+                        if (at == std::string::npos) break;
+                    }
                 } else {
                     const rp::n8::Status deleted = edio->fileDelete(name);
                     if (!deleted.ok()) {
                         const std::string why = failureText(deleted, *edio, name);
-                        // FatFs refuses a folder that holds anything (FR_DENIED), as it refuses other things: the
-                        // folder's own listing says which this is.
-                        std::size_t entries = 0;
-                        const bool  listed  = edio->listDir(name, [&](const rp::n8::DirEntry&) { ++entries; }).ok();
-                        if (listed && entries != 0) throw std::runtime_error("the folder " + name + " is not empty");
+                        // Only FatFs's FR_DENIED may be a folder that holds something (it is also a read-only
+                        // card's): the folder's own listing says which. Any other failure may have left the link out
+                        // of step, so it sends nothing more.
+                        if (deleted.code == rp::n8::Code::Device && deleted.device == 0x07) {
+                            std::size_t entries = 0;
+                            const bool  listed =
+                                edio->listDir(name,
+                                              [&](const rp::n8::DirEntry& e) {
+                                                  if (e.name != "." && e.name != "..") ++entries;
+                                              })
+                                    .ok();
+                            if (listed && entries != 0)
+                                throw std::runtime_error("the folder " + name + " is not empty");
+                        }
                         throw std::runtime_error(why);
                     }
                 }
