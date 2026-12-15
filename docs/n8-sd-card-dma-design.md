@@ -12,9 +12,11 @@ cherry-picked:
 | `5d1aeb683` | `CMD_F_FRD_MEM` from a running game writes PRG as well as CHR | RetroPlug-mesen |
 | `01af81f96` | an `F_FRD_MEM` transfer holds the cart bus; reads inside it counted | RetroPlug-mesen, RetroPlug |
 | `31ba64825` | System > `SD Card: <folder>` picks the `mesen` role's `sdRoot` | RetroPlug-mesen (its UI half) |
-| `667c0e978` | side views, and the SD card's file list beside the game | RetroPlug, RetroPlug-mesen |
+| `667c0e978` | side views, and the SD card's file list beside the game | RetroPlug, RetroPlug-mesen, the n8 pack |
 
-The work ships as one RetroPlug change on `feature/modularize` plus one Mesen release, at a new API level.
+The last one grows on the way: the SD card's read-only list becomes a generic Files side view, browsing and managing
+any storage a system's nodes present (section 4), the emulated card and the physical N8 Pro's alike. The work ships as
+one RetroPlug change on `feature/modularize` plus one Mesen release, at a new API level.
 
 ## 2. The emulation (RetroPlug-mesen)
 
@@ -61,8 +63,8 @@ channel carries a core's own number to the SDK without a contract change. The ch
   through `backend.ts`, `realBackend.ts`, the mock backend, `sdk-types.d.ts` and `sdkSurfaceCheck.ts`; spec/09's
   transport row names it.
 - `CoreTransportStats` is unchanged. The next core-specific counter is a new name, not a new level.
-- `FilesHost` gains `listDir(dir: string): string[]` (section 4.3), the backend's existing cross-host call, in the same
-  bump.
+- The same bump carries the storage capability (section 4.2): its id in `rp_jobs.h`, the engine's capability list,
+  the TS operation table and `systems.storages()`.
 
 `RP_API_LEVEL` goes from 5 to 6. A pack loads only at exactly its host's level, so every pack is rebuilt at 6:
 
@@ -85,7 +87,45 @@ A `system.settings` builder in `packages/mesen/ts/ui/index.ts`, drawn for an NES
 card at boot reads the new one. It uses only the existing contract. Tested in `test/menu/leaves.test.ts` (both rows,
 the label, and the `setRoleConfig` each sends).
 
-### 4.2 Side views (RetroPlug's shell)
+### 4.2 The storage capability
+
+A storage is a file system a node of the running graph reaches: an emulated cart's card, a real cart's card, later any
+device's. It is a fourth capability beside memory, sram and rom (docs/modular-graph-phase-c5-design.md section 6),
+`rp.system.storage/1`, run through the same job model: `systems.capability(nodeId, op, args, onProgress)`, one job at
+a time per device, progress reported as it goes.
+
+| Op | Args | Answers |
+|---|---|---|
+| `storage.info` | | `{ label, free, hostPath }` (below) |
+| `storage.list` | `name` = a folder | `{ name, size, isDir }[]` |
+| `storage.read` | `name` = a file | its bytes |
+| `storage.write` | `name`, `bytes` | the file written whole, its parent folders made |
+| `storage.mkdir` | `name` | the folder made ("already exists" is done) |
+| `storage.delete` | `name` | a file or an empty folder removed (the N8's own rule) |
+
+- `storage.info` answers what the Files view titles the storage, its free bytes (`null` when unknown), and the host
+  folder behind it (`null` for a device's card).
+- Every path is relative to the storage's root, `/`-separated; an absolute path, a `..` part or a NUL is refused at
+  submission, so no storage reaches outside its root.
+- `rp_job_request` keeps its fields: `name` carries the path, `bytes`/`size` the content. A result a job answers goes
+  back as the existing ops' do (a list as `memory.regions`'s, bytes as `memory.read`'s).
+- `systems.storages(): { systemId, nodeId, label }[]` lists every node of the published plan that presents the
+  capability (asked through its `get_interface`), so the shell names no platform, core or cart.
+- A transfer holds the file in memory, as `rom.upload` does, and refuses one past 256 MB with that reason; a streamed
+  copy (a full-length clip) is later work.
+
+Two nodes present it now:
+
+- **Mesen's NES node, while the N8 FIFO role is attached**: the emulated card, the `sdRoot` folder or the per-process
+  scratch card. It answers at once on the control thread through the host's file calls; `hostPath` is the folder.
+- **The n8 pack's `rp.n8.nes`**: the physical card, as link jobs like `rom.upload` (the link pauses, streaming
+  resumes after), through `Edio`'s `listDir`, `readFile`, `writeFile`, `dirMake`, `fileDelete` and `freeSpace`.
+  `storage.list` and `storage.info` run with a game running (`DIR_LD` / `DIR_GET` from a running game are verified on
+  a real N8 Pro). `storage.write`, `.mkdir` and `.delete` run at the cart's menu and are refused while a game runs
+  ("a game is running: writes need the cart at its menu"), unless the gate's hardware check (section 6) shows them
+  safe there, in which case the refusal goes and this paragraph records the measurement.
+
+### 4.3 Side views (RetroPlug's shell)
 
 A third view kind in `@retroplug/ui`'s contract, beside `window` and `tile`:
 
@@ -107,26 +147,45 @@ export type ViewDef = WindowView | TileView | SideView;
 - Tests: `test/ui/grid-cells.test.ts` (the cell order with one, two and no side views, and a hidden one taking none),
   the generator golden, and the recorded menu matrix.
 
-### 4.3 SD Card Files (Mesen's views module)
+### 4.4 Files (RetroPlug's shell)
 
-The first side view, `mesen.sd-card-files`, for an NES system:
+The first side view, the shell's own `files`, for any system with a storage (`systems.storages()`): its own node's,
+and the driven cart's when the system drives one.
 
-- A System menu row `SD Card Files` toggles it, per system, as session state (a project does not reopen it).
-- It lists the card's folder, folders first and then files, each by name ignoring case, two levels deep (where a ROM
-  keeps its data), hidden names left out, at most 256 entries; it reads through `FilesHost.listDir`, the backend's
-  `listDir` (a trailing `/` marks a folder).
-- It re-reads the listing every 30 frames while shown, so a file a host tool writes onto the card appears without a
-  reopen.
-- The listing is plain TypeScript (`ts/ui/sdCard.ts`), tested without a UI; `test-ui/sd-card-files.test.ts` boots an
-  NES on a fixture card, opens the view, checks the listing, then picks another card and checks the view followed the
-  rebuilt system.
+- A System menu row `Files` toggles it, per system, as session state (a project does not reopen it).
+- **It is the in-app file browser's listing, shared.** `screens/menu/fileBrowserMenu.ts`'s builder is split into
+  `buildBrowseTree(list, dir, mode, actions)`, which the modal picker and this view both call: the same navigation
+  (a folder opens, `..` goes up), the same sort (folders first, then files, by name ignoring case), the same path
+  joins, rendered by the `Menu` component that already draws inside a tile (`SystemGrid.tsx`). A system with two
+  storages starts at a row per storage.
+- **In each folder**, above its entries: `Add File...` (the file dialog, then `storage.write` into this folder),
+  `New Folder...` (a name prompt, then `storage.mkdir`), `Refresh`, `Open in File Manager` (only a storage with a
+  `hostPath`) and the free space.
+- **On a file**: `Copy to Computer...` (a save dialog named as the file, then `storage.read` and `files.writeFile`)
+  and `Delete` (a confirm, then `storage.delete`). **On a folder**: open, and `Delete` (a confirm; an empty one only,
+  and the refusal says so).
+- A job in flight shows as a row with its progress and blocks a second action on that storage; a refusal or failure
+  shows its reason in the row until the next action.
+- It re-lists on entering a folder, on `Refresh` and after an action. A storage with a `hostPath` (the emulated card)
+  also re-lists about once a second while shown, so a clip a host tool writes appears on its own; a device's is never
+  polled, to keep its USB link quiet.
+- Tests: `buildBrowseTree`'s unit tests (both modes, the action rows by storage kind), the modal picker's existing
+  cases unchanged, and `test-ui/files.test.ts`: an NES on a fixture card, the view opened, every action run against
+  the emulated card and checked on disk, then a new card picked and the view checked to follow the rebuilt system.
+
+### 4.5 What Mesen and the n8 pack contribute
+
+- Mesen: the picker (4.1) and the storage on its NES node (4.2). No view of its own.
+- The n8 pack: the storage on `rp.n8.nes` (4.2), tested over `FakeN8` in `[cart-jobs]` (each op, a refusal while a
+  game runs, a path outside the root refused, a job's progress), and its card submenu unchanged.
 
 ## 5. Order and repos
 
 1. RetroPlug-mesen, on a branch: the core hook, the FIFO's PRG backing and bus model, `coreCountersInto`'s override,
-   the picker and the SD Card Files view, against an SDK built from the RetroPlug branch below.
-2. RetroPlug `feature/modularize`: the level bump, `CoreCounter` and `getCoreCounters`, `FilesHost.listDir`, side
-   views, the spec updates, and the `packages/mesen` pointer at the Mesen branch.
+   the picker and the NES node's storage, against an SDK built from the RetroPlug branch below.
+2. RetroPlug `feature/modularize`: the level bump, `CoreCounter` and `getCoreCounters`, the storage capability and
+   `systems.storages()`, the n8 pack's storage, side views, `buildBrowseTree` and Files, the spec updates, and the
+   `packages/mesen` pointer at the Mesen branch.
 3. Mesen 0.3.0 released from that branch merged, and its index entry; then smsggdj's and risa's patch releases at
    level 6, their index entries, and their downstream pins.
 
@@ -134,8 +193,12 @@ The first side view, `mesen.sd-card-files`, for an NES system:
 
 - `build.yml` green on every leg with the new `packages/mesen` pointer and the moved downstream pins.
 - The NES goldens unchanged, and risa's full run on `linux-x64-gnu13` passing at the new Mesen.
-- A real-hardware check is not needed: the model describes what nesvj measured on the console (its
-  `docs/audio.md`), and nothing here talks to the device.
+- The bus model needs no hardware run: it describes what was measured on the console. The physical card's storage
+  does, on the lab's N8 Pro (BlipToaster booted, never `n8-midi.nes`), driven through the app's Files view:
+  - with a game running: the card listed and its free space read, the game still running after (a video frame);
+  - at the menu: a file added, read back byte for byte, a folder made, both deleted;
+  - with a game running, once, on a throwaway file: whether `storage.write` and `.delete` land and leave the game
+    running. Section 4.2's refusal stays or goes on that answer, which the spec records.
 
 ## 7. Not in this work
 
@@ -143,3 +206,4 @@ The first side view, `mesen.sd-card-files`, for an NES system:
 - `feature/nesvj-2` itself stays as it is: superseded, not merged.
 - The rest of the capability split (spec/07, P7), which would make `coreCountersInto` a capability; it is not needed
   for one readout.
+- A streamed copy past 256 MB, renaming and moving files, and a storage beyond the two N8 cards.
