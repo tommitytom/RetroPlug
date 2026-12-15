@@ -148,8 +148,8 @@ export interface SystemsHost {
     onProgress?: (p: CapabilityProgress) => void,
   ): Promise<CapabilityResults[O]>;
   /** The storages system `systemId`'s nodes present (rp.system.storage/1): its own node's (an emulated card), then the
-   *  driven cart's when this system drives one (the real card). Each is asked `storage.info`; one that refuses is
-   *  left out. */
+   *  driven cart's when this system drives one (the real card). Each is asked `storage.info`; one that refuses or
+   *  fails is left out. */
   storages(systemId: number): Promise<StorageRef[]>;
   /** The id `id` names now: a rebuild (a reset, an SD card pick) builds the replacement under a new id in the same
    *  slot. null when it is gone for good. */

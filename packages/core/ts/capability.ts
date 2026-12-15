@@ -25,8 +25,8 @@ export type CapabilityOp =
  * (absent or 0: to the region's end) or `bytes` for a write; sram: `bytes` for a restore; rom: `length` for a header
  * (absent or 0: the whole image), and `bytes` and `name` (the file it is stored under) for an upload, which only a
  * device's node (rp.n8.nes) performs. On that node `name` also names the ROM whose battery file (EDN8/gamedata/<rom>/
- * bram.srm on its SD card) sram.dump and sram.restore reach, defaulting to the ROM this host last booted. storage: `name`
- * is the card-relative path, `bytes` a write's content. */
+ * bram.srm on its SD card) sram.dump and sram.restore reach, defaulting to the ROM this host last booted. storage:
+ * `name` is the card-relative path, `bytes` a write's content. */
 export interface CapabilityArgs {
   region?: string;
   offset?: number;

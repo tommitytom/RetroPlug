@@ -32,6 +32,40 @@ test("each storage op is decoded: info and list as JSON, read as bytes, the rest
   expect((await be.capability(node, "storage.list", { name: "clips" })).map((e) => e.name)).toEqual(["a.raw"]);
 });
 
+async function refusal(promise: Promise<unknown>): Promise<string> {
+  try {
+    await promise;
+  } catch (e) {
+    return (e as Error).message;
+  }
+  return "";
+}
+
+// Both halves of the mock keep folders and refuse as the engine's HostFolderStorage does.
+for (const half of ["emulated", "cart"] as const) {
+  test(`the ${half} card keeps folders and refuses with the engine's texts`, async () => {
+    const { be, id, node, cart } = nes();
+    be.storageRoots.set(id, "/card");
+    const n = half === "emulated" ? node : cart;
+    await be.capability(n, "storage.mkdir", { name: "a/b" });
+    expect(await be.capability(n, "storage.list", { name: "" })).toEqual([{ name: "a", size: 0, isDir: true }]);
+    expect(await be.capability(n, "storage.list", { name: "a" })).toEqual([{ name: "b", size: 0, isDir: true }]);
+    expect(await be.capability(n, "storage.list", { name: "a/b" })).toEqual([]);
+    expect(await refusal(be.capability(n, "storage.delete", { name: "a" }))).toBe("the folder a is not empty");
+    await be.capability(n, "storage.delete", { name: "a/b" });
+    expect(await be.capability(n, "storage.list", { name: "a" })).toEqual([]);
+    expect(await refusal(be.capability(n, "storage.delete", { name: "a/b" }))).toBe("no file or folder a/b");
+    expect(await refusal(be.capability(n, "storage.list", { name: "nope" }))).toBe("no folder nope");
+    expect(await refusal(be.capability(n, "storage.read", { name: "../x" }))).toBe(
+      "a storage path is relative to its root, with no '.' or '..' part: ../x",
+    );
+    expect(await refusal(be.capability(n, "storage.write", { name: "", bytes: new Uint8Array([1]) }))).toBe(
+      "a write names a file",
+    );
+    expect(be.log.includes("listDir")).toBe(false);
+  });
+}
+
 test("a node with no storage root refuses, and a cart's card is refused while it is not connected", async () => {
   const { be, node, cart } = nes();
   let message = "";
@@ -71,6 +105,9 @@ test("storages lists the system's own card, and the driven cart's when it drives
   expect(both.map((s) => [s.nodeId, s.label])).toEqual([[systemNodeId(id), "SD Card"], [cart, "N8 SD Card"]]);
   const alone = await listStorages(id, { ...deps, drivenCart: () => null });
   expect(alone.map((s) => s.nodeId)).toEqual([systemNodeId(id)]);
+  // A cart that drives another system's is not this system's storage.
+  const other = await listStorages(id, { ...deps, drivenCart: () => ({ id: id + 1, nodeId: cart }) });
+  expect(other.map((s) => s.nodeId)).toEqual([systemNodeId(id)]);
   be.storageRoots.delete(id);
   expect((await listStorages(id, { ...deps, drivenCart: () => null })).length).toBe(0);
 });

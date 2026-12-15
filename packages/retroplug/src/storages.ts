@@ -1,6 +1,7 @@
 // The storages a system's nodes present (rp.system.storage/1): its own node's, then the driven cart's when the system
-// drives one, each asked storage.info and kept when it answers (docs/n8-sd-card-dma-design.md section 4.2). The UI
-// host's systems.storages is this over the backend; tests give it the mock's.
+// drives one, each asked storage.info and kept when it answers; one that refuses or fails is left out
+// (docs/n8-sd-card-dma-design.md section 4.2). The UI host's systems.storages is this over the backend; tests give it
+// the mock's.
 import type { CapabilityArgs, CapabilityOp, CapabilityResults, StorageRef } from "./capability";
 import { systemNodeId } from "./graph/buildGraph";
 

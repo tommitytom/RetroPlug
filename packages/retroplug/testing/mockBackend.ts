@@ -30,6 +30,74 @@ import {
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
+// The engine's storage path rule (rp_storage_path_ok): "" is the root, else "/"-separated segments, none empty, none
+// "." or "..", no "\" and at most 1024 bytes.
+function storagePathOk(name: string): boolean {
+  if (name === "") return true;
+  if (name.length > 1024 || name.includes("\\")) return false;
+  return name.split("/").every((s) => s !== "" && s !== "." && s !== "..");
+}
+
+/** One rp.system.storage/1 op over a file map and a folder set whose keys are `prefix` + the card-relative path: the
+ *  engine's behaviour and texts (HostFolderStorage.cpp), as bytes to answer or an error. A folder exists when it was
+ *  made or a file is under it. */
+function storageOp(
+  files: Map<string, Uint8Array>,
+  dirs: Set<string>,
+  prefix: string,
+  op: string,
+  name: string,
+  bytes: Uint8Array | undefined,
+): Uint8Array | { error: string } {
+  if (!storagePathOk(name))
+    return { error: `a storage path is relative to its root, with no '.' or '..' part: ${name}` };
+  const at = prefix + name;
+  const under = (dir: string) => [...files.keys(), ...dirs].some((k) => k.startsWith(`${dir}/`));
+  const isFolder = (dir: string) => dir === prefix || dirs.has(dir) || under(dir);
+  const empty = new Uint8Array(0);
+  switch (op) {
+    case "list": {
+      if (!isFolder(at)) return { error: `no folder ${name}` };
+      const from = at === prefix ? prefix : `${at}/`;
+      const seen = new Map<string, { name: string; size: number; isDir: boolean }>();
+      const add = (key: string, size: number, isFile: boolean) => {
+        if (!key.startsWith(from) || key === at) return;
+        const rest = key.slice(from.length);
+        const slash = rest.indexOf("/");
+        if (slash < 0) {
+          if (isFile) seen.set(rest, { name: rest, size, isDir: false });
+          else if (!seen.has(rest)) seen.set(rest, { name: rest, size: 0, isDir: true });
+        } else seen.set(rest.slice(0, slash), { name: rest.slice(0, slash), size: 0, isDir: true });
+      };
+      for (const [k, v] of files) add(k, v.length, true);
+      for (const d of dirs) add(d, 0, false);
+      const entries = [...seen.values()].sort((a, b) => (a.name < b.name ? -1 : 1));
+      return enc.encode(JSON.stringify(entries));
+    }
+    case "read": {
+      const file = files.get(at);
+      return file ? file.slice() : { error: `no file ${name}` };
+    }
+    case "write":
+      if (!name) return { error: "a write names a file" };
+      files.set(at, new Uint8Array(bytes ?? empty));
+      return empty;
+    case "mkdir": {
+      const parts = name.split("/");
+      for (let i = 1; i <= parts.length && name; i++) dirs.add(prefix + parts.slice(0, i).join("/"));
+      return empty;
+    }
+    case "delete":
+      if (files.delete(at)) return empty;
+      if (!name || !isFolder(at)) return { error: `no file or folder ${name}` };
+      if (under(at)) return { error: `the folder ${name} is not empty` };
+      dirs.delete(at);
+      return empty;
+    default:
+      return { error: `rp.system.storage/1 has no operation '${op}'` };
+  }
+}
+
 // Local zip magic + a trivial, faithful-inverse entry encoding for the mock's
 // zip/unzip (real native uses miniz DEFLATE; the mock just needs round-trip fidelity).
 const PK_MAGIC = [0x50, 0x4b, 0x03, 0x04];
@@ -640,6 +708,9 @@ export class MockBackend implements Backend {
   /** A system id to the folder of the fake disk its emulated card is (rp.system.storage/1); a system with none
    *  presents no storage. */
   storageRoots = new Map<number, string>();
+  /** The folders the emulated cards made (rp.system.storage/1 mkdir), as canonical paths on the fake disk: a folder
+   *  with no file in it still lists. */
+  private storageDirs = new Set<string>();
   /** The cart's own card (rp.system.storage/1), as an in-memory file map: card-relative path to bytes, and the
    *  folders made empty. */
   private cartCard = new Map<string, Uint8Array>();
@@ -711,33 +782,18 @@ export class MockBackend implements Backend {
     if (request.capability === "rp.system.storage/1") {
       const root = this.storageRoots.get(system);
       if (root === undefined) return refuse(`node ${request.nodeId} presents no rp.system.storage/1`);
-      const name = request.name ?? "";
-      const at = name ? `${root}/${name}` : root;
-      switch (request.op) {
-        case "info":
-          return now(enc.encode(JSON.stringify({ label: "SD Card", free: null, hostPath: root })));
-        case "list": {
-          const entries = this.listDir(at).map((n) => {
-            const isDir = n.endsWith("/");
-            const base = isDir ? n.slice(0, -1) : n;
-            return { name: base, size: isDir ? 0 : this.files.get(this.canonicalize(`${at}/${base}`))?.length ?? 0, isDir };
-          });
-          return now(enc.encode(JSON.stringify(entries)));
-        }
-        case "read": {
-          const bytes = this.files.get(this.canonicalize(at));
-          return bytes ? now(bytes.slice()) : refuse(`no file ${name}`);
-        }
-        case "write":
-          this.files.set(this.canonicalize(at), new Uint8Array(request.bytes ?? new Uint8Array(0)));
-          return now(new Uint8Array(0));
-        case "mkdir":
-          return now(new Uint8Array(0)); // a folder exists once a file is in it
-        case "delete":
-          return this.files.delete(this.canonicalize(at)) ? now(new Uint8Array(0)) : refuse(`no file ${name}`);
-        default:
-          return refuse(`rp.system.storage/1 has no operation '${request.op}'`);
-      }
+      if (request.op === "info")
+        return now(enc.encode(JSON.stringify({ label: "SD Card", free: null, hostPath: root })));
+      // The card's folder is read off the model's own maps (not the logging listDir).
+      const result = storageOp(
+        this.files,
+        this.storageDirs,
+        `${this.canonicalize(root)}/`,
+        request.op,
+        request.name ?? "",
+        request.bytes,
+      );
+      return "error" in result ? refuse(result.error) : now(result);
     }
     if (key === "rp.system.memory/1 regions")
       return now(enc.encode(JSON.stringify([{ name: "ram", size: ram?.length ?? 0 }])));
@@ -837,44 +893,10 @@ export class MockBackend implements Backend {
 
   /** A storage job on the connected cart's own card, over the in-memory `cartCard`. */
   private cartStorageJob(request: JobRequest): JobSubmitResult {
-    const name = request.name ?? "";
-    const empty = new Uint8Array(0);
-    switch (request.op) {
-      case "info":
-        return this.nowJob(enc.encode(JSON.stringify({ label: "N8 SD Card", free: null, hostPath: null })));
-      case "list": {
-        const prefix = name ? `${name}/` : "";
-        const seen = new Map<string, { name: string; size: number; isDir: boolean }>();
-        for (const [path, bytes] of this.cartCard) {
-          if (!path.startsWith(prefix)) continue;
-          const rest = path.slice(prefix.length);
-          const slash = rest.indexOf("/");
-          if (slash < 0) seen.set(rest, { name: rest, size: bytes.length, isDir: false });
-          else seen.set(rest.slice(0, slash), { name: rest.slice(0, slash), size: 0, isDir: true });
-        }
-        for (const dir of this.cartCardDirs) {
-          if (!dir.startsWith(prefix) || dir === name) continue;
-          const first = dir.slice(prefix.length).split("/")[0];
-          if (!seen.has(first)) seen.set(first, { name: first, size: 0, isDir: true });
-        }
-        return this.nowJob(enc.encode(JSON.stringify([...seen.values()].sort((a, b) => (a.name < b.name ? -1 : 1)))));
-      }
-      case "read": {
-        const bytes = this.cartCard.get(name);
-        return bytes ? this.nowJob(bytes.slice()) : { error: `no file ${name}` };
-      }
-      case "write":
-        this.cartCard.set(name, new Uint8Array(request.bytes ?? empty));
-        return this.nowJob(empty);
-      case "mkdir":
-        this.cartCardDirs.add(name);
-        return this.nowJob(empty);
-      case "delete":
-        if (this.cartCard.delete(name) || this.cartCardDirs.delete(name)) return this.nowJob(empty);
-        return { error: `no file ${name}` };
-      default:
-        return { error: `rp.system.storage/1 has no operation '${request.op}'` };
-    }
+    if (request.op === "info")
+      return this.nowJob(enc.encode(JSON.stringify({ label: "N8 SD Card", free: null, hostPath: null })));
+    const result = storageOp(this.cartCard, this.cartCardDirs, "", request.op, request.name ?? "", request.bytes);
+    return "error" in result ? { error: result.error } : this.nowJob(result);
   }
 
   /** A cart job: completed at once (and its write applied), or held for runCartJob(). An id is taken only when the
