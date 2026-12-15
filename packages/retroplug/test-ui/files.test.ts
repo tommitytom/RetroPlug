@@ -10,7 +10,7 @@ test("Files lists the NES's SD card beside it, adds, copies out, makes a folder 
   const card = be.configDir() + "/files-ui-card";
   const src = be.configDir() + "/files-ui-src.bin";
   const out = be.configDir() + "/files-ui-out.bin";
-  for (const p of [card + "/nesvj/a.raw", card + "/nesvj/b.raw", card + "/clips", src, out]) be.deleteFile(p);
+  for (const p of [card + "/nesvj/a.raw", src, out]) be.deleteFile(p);
   expect(be.writeFile(card + "/nesvj/a.raw", new Uint8Array([1, 2, 3]))).toBeTruthy();
   expect(be.writeFile(src, new Uint8Array([9, 8, 7, 6]))).toBeTruthy();
 
@@ -26,8 +26,8 @@ test("Files lists the NES's SD card beside it, adds, copies out, makes a folder 
   ui.fileDrop(ui.romDir() + "/bliptoaster.nes", 0, 0);
   ui.pump(60);
   expect(ui.findByTestId("tile-0") != null).toBeTruthy();
-  // The instance menu opens on a drop; Esc closes it when it is open, then System opens its submenu (whose onOpen
-  // asks the system's storages, so the Files row shows a few frames later).
+  // Esc opens the instance menu unless it is already up (a pick leaves it open, at its root); then System opens its
+  // submenu, whose onOpen asks the system's storages, so the Files row shows a few frames later.
   const openSystem = (): void => {
     if (ui.findByTextContaining("RetroPlug") == null) {
       ui.tapKey(Key.Esc);
@@ -83,6 +83,7 @@ test("Files lists the NES's SD card beside it, adds, copies out, makes a folder 
   ui.tapKey(Key.Enter);
   ui.pump(60);
   expect(be.fileExists(card + "/nesvj/a.raw")).toBe(false);
+  expect(be.fileExists(card + "/nesvj/files-ui-src.bin")).toBe(true);
 
   // New Folder, typed through its prompt, then deleted from inside it.
   expect(navTo("New Folder...", 40)).toBeTruthy();
@@ -101,7 +102,7 @@ test("Files lists the NES's SD card beside it, adds, copies out, makes a folder 
   ui.tapKey(Key.Enter);
   ui.pump(60);
   expect(be.listDir(card + "/nesvj").includes("made/")).toBe(false);
-  expect(ui.findByTextContaining("Files: SD Card: /nesvj") != null).toBeTruthy(); // back in its parent
+  expect(ui.findByText("Files: SD Card: /nesvj") != null).toBeTruthy(); // back in its parent
 
   // A file a host tool writes appears on its own (the emulated card is re-listed while shown).
   expect(be.writeFile(card + "/nesvj/dropped.raw", new Uint8Array([5]))).toBeTruthy();
