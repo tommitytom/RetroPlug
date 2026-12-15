@@ -2,28 +2,17 @@
 // nav, scrolling, the insertChildBefore workaround) — a browser is just a list that rebuilds as you navigate.
 // Directories become "navigate" rows (rebuild the tree for the new dir), files become "pick" rows, and a save
 // dialog adds a filename prompt at the top. The current directory is React state in App; navigate() advances
-// it. Backed by the cross-host listDir RPC (dirs carry a trailing '/').
+// it. Backed by the cross-host listDir RPC (dirs carry a trailing '/'). The listing itself is buildBrowseTree's,
+// shared with the Files view.
 
 import type { FileBrowserOpts } from "../../../src/backend";
 import { matchesPatterns } from "../../../src/fileBrowser";
-import { button, infoRow, separator, type MenuItem, type MenuTree } from "@retroplug/ui/menu";
+import { button, separator, type MenuItem, type MenuTree } from "@retroplug/ui/menu";
+import { ABSOLUTE, buildBrowseTree } from "./browseTree";
 
 export interface FileBrowserActions {
   navigate: (dir: string) => void; // enter a directory (App re-renders with the new dir)
   pick: (path: string | null) => void; // settle the browse: an absolute path, or null to cancel
-}
-
-/** Join `name` (possibly a "dir/" entry) onto `dir` into an absolute path, dropping any trailing slash. */
-function joinPath(dir: string, name: string): string {
-  const clean = name.endsWith("/") ? name.slice(0, -1) : name;
-  return dir === "/" ? "/" + clean : dir.replace(/\/+$/, "") + "/" + clean;
-}
-
-/** The parent of `dir` ("/" at the root). */
-function parentDir(dir: string): string {
-  const norm = dir.replace(/\/+$/, "");
-  const i = norm.lastIndexOf("/");
-  return i <= 0 ? "/" : norm.slice(0, i);
 }
 
 export function buildFileBrowserMenu(
@@ -32,24 +21,17 @@ export function buildFileBrowserMenu(
   dir: string,
   h: FileBrowserActions,
 ): MenuTree {
-  const entries = listDir(dir);
-  const dirs = entries.filter((e) => e.endsWith("/")).sort((a, b) => a.localeCompare(b));
-  // A folder picker (opts.directory, e.g. the render Output Dir) navigates subdirectories only — no files.
-  const files = opts.directory
-    ? []
-    : entries.filter((e) => !e.endsWith("/") && matchesPatterns(e, opts.patterns)).sort((a, b) => a.localeCompare(b));
-
-  const items: MenuItem[] = [];
+  const head: MenuItem[] = [];
 
   // Folder-pick mode: a row that selects the CURRENT directory. Navigate into subdirs, then choose here.
   if (opts.directory) {
-    items.push(button("fb-choose-dir", "[Choose this folder]", () => h.pick(dir)));
-    items.push(separator("fb-sep-dir"));
+    head.push(button("fb-choose-dir", "[Choose this folder]", () => h.pick(dir)));
+    head.push(separator("fb-sep-dir"));
   }
 
   // Save mode: a filename prompt (pre-filled with the suggested default) at the top. Confirm → pick the path.
   if (opts.saving) {
-    items.push({
+    head.push({
       id: "fb-saveas",
       label: `Save as: ${opts.defaultName ?? ""}`,
       kind: "prompt",
@@ -60,30 +42,27 @@ export function buildFileBrowserMenu(
         onConfirm: (v: string) => {
           const name = v.trim();
           if (!name) return "Enter a filename.";
-          h.pick(joinPath(dir, name));
+          h.pick(ABSOLUTE.join(dir, name));
           return null;
         },
       },
     });
-    items.push(separator("fb-sep-save"));
+    head.push(separator("fb-sep-save"));
   }
 
-  // Parent nav (unless at the filesystem root).
-  if (dir !== "/")
-    items.push(button("fb-up", "..", () => h.navigate(parentDir(dir))));
-
-  // Directories — navigate into.
-  for (const d of dirs) {
-    const name = d.slice(0, -1);
-    items.push(button(`fb-d-${name}`, `${name}/`, () => h.navigate(joinPath(dir, d))));
-  }
-
-  // Files — pick to open (or overwrite in save mode).
-  for (const f of files)
-    items.push(button(`fb-f-${f}`, f, () => h.pick(joinPath(dir, f))));
-
-  if (!opts.directory && dirs.length === 0 && files.length === 0)
-    items.push(infoRow("fb-empty", opts.saving ? "(empty)" : "(no matching files)"));
-
-  return { title: `${opts.title}: ${dir}`, items };
+  return buildBrowseTree({
+    idPrefix: "fb",
+    title: `${opts.title}: ${dir}`,
+    dir,
+    paths: ABSOLUTE,
+    entries: listDir(dir).map((e) => ({ name: e.endsWith("/") ? e.slice(0, -1) : e, isDir: e.endsWith("/") })),
+    head,
+    onNavigate: h.navigate,
+    // A folder picker (opts.directory, e.g. the render Output Dir) navigates subdirectories only: no files.
+    fileRow: (e, path) =>
+      opts.directory || !matchesPatterns(e.name, opts.patterns)
+        ? null
+        : button(`fb-f-${e.name}`, e.name, () => h.pick(path)),
+    empty: opts.directory ? null : opts.saving ? "(empty)" : "(no matching files)",
+  });
 }
