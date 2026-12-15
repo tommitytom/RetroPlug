@@ -2,7 +2,7 @@
 // views registry, seeded by the generated module in product order, is the one place a package's views are read from. Apart from menuContributions' menus
 // module on purpose: a component view imports React, and only the UI bundle resolves it, so a menu module that reached
 // this one would put React in every pure-tier test that builds a menu.
-import type { TileView, ViewDef, WindowView } from "@retroplug/ui/contribution";
+import type { SideView, TileView, ViewDef, WindowView } from "@retroplug/ui/contribution";
 import { viewsRegistry } from "../contributions/views";
 import { derivedList } from "../../src/contributions/registry";
 
@@ -24,6 +24,10 @@ const TILE_VIEWS = derivedList((): readonly { pkg: string; view: TileView }[] =>
   VIEWS().filter((entry): entry is { pkg: string; view: TileView } => entry.view.placement === "tile"),
 );
 
+const SIDE_VIEWS = derivedList((): readonly { pkg: string; view: SideView }[] =>
+  VIEWS().filter((entry): entry is { pkg: string; view: SideView } => entry.view.placement === "side"),
+);
+
 /** The view a package registers under `id`, with the package it came from, or undefined. The registry's check has
  *  already refused a duplicate id, so the first match is the only one. */
 export function viewById(id: string): { pkg: string; view: ViewDef } | undefined {
@@ -43,7 +47,7 @@ export function windowViewOf(id: string): WindowView | undefined {
 export function windowViewOrReport(id: string): { view: WindowView } | { report: string } {
   const entry = viewById(id);
   if (!entry) return { report: `[views] no view is registered under the id ${id}` };
-  if (entry.view.placement !== "window") return { report: `[views] ${id} is a tile view, which opens no window` };
+  if (entry.view.placement !== "window") return { report: `[views] ${id} is a ${entry.view.placement} view, which opens no window` };
   return { view: entry.view };
 }
 
@@ -51,4 +55,10 @@ export function windowViewOrReport(id: string): { view: WindowView } | { report:
  *  whose system the view's `when` accepts. */
 export function tileViews(): readonly { pkg: string; view: TileView }[] {
   return TILE_VIEWS();
+}
+
+/** Every side view, in product order, with the package it came from: each takes a grid cell of its own right after the
+ *  tile of every system its `openFor` names. */
+export function sideViews(): readonly { pkg: string; view: SideView }[] {
+  return SIDE_VIEWS();
 }

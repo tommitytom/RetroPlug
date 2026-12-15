@@ -26,7 +26,7 @@ export function PixelView({
   height: number;
   /** Where the view sits: only a window view shows the body's `unsupported` text, since a tile view whose open was
    *  refused draws nothing (the contract says so, and the overlays' own null render was that). */
-  placement: "window" | "tile";
+  placement: "window" | "tile" | "side";
   /** The view's own visibility, as the slot above read it (a window view is shown whenever it is open). */
   shown: boolean;
 }) {

@@ -148,7 +148,7 @@ export const uiRegistry = new Registry<UiContribution>("ui", (entries, view) => 
  *  the product; its placement and its body's kind are the two data fields the type cannot hold a package to at load. */
 export const viewsRegistry = new Registry<ViewDef>("views", (entries) => {
   const viewOwners = new Map<string, string>();
-  const viewPlacements = new Set<string>(["window", "tile"]);
+  const viewPlacements = new Set<string>(["window", "tile", "side"]);
   const bodyKinds = new Set<string>(["pixels", "readout", "component"]);
   for (const { pkg, item: view } of entries) {
     const owner = viewOwners.get(view.id);
@@ -160,7 +160,7 @@ export const viewsRegistry = new Registry<ViewDef>("views", (entries) => {
     viewOwners.set(view.id, pkg);
     if (!viewPlacements.has(view.placement)) {
       throw new Error(`the package ${pkg} declares the view ${view.id} at the placement ${view.placement}, ` +
-        `which is no placement (the placements are window, tile)`);
+        `which is no placement (the placements are window, tile, side)`);
     }
     const kind = view.body?.kind;
     if (!bodyKinds.has(kind)) {
@@ -180,6 +180,10 @@ export const viewsRegistry = new Registry<ViewDef>("views", (entries) => {
     if (view.placement !== "tile" && (view as { readonly visible?: unknown }).visible !== undefined) {
       throw new Error(`the package ${pkg} declares the window view ${view.id} with a visible flag, which only ` +
         `a tile view has`);
+    }
+    if (view.placement === "side" && (view as { readonly openFor?: unknown }).openFor === undefined) {
+      throw new Error(`the package ${pkg} declares the side view ${view.id} with no openFor, which says the ` +
+        `systems it is open beside`);
     }
   }
 });

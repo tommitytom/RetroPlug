@@ -127,7 +127,15 @@ export interface TileView extends ViewBase {
   readonly visible?: Readable<boolean>;
 }
 
-export type ViewDef = WindowView | TileView;
+/** A view in a grid cell of its own, right after the tile of each system it is open beside (the shell's Files). */
+export interface SideView extends ViewBase {
+  readonly placement: "side";
+  /** The systems it is open beside, by the id each had when it was opened (the shell follows each through a rebuild,
+   *  systems.currentId); a closed one takes no cell and opens no session. */
+  readonly openFor: Readable<readonly number[]>;
+}
+
+export type ViewDef = WindowView | TileView | SideView;
 
 /** One choice of a config row: the value the role schema stores and the label the cycler shows. */
 export interface ConfigChoice {
@@ -313,7 +321,7 @@ export function defineUi(contribution: UiContribution): UiContribution {
   return contribution;
 }
 
-/** What a package's views module contributes: the window and tile views it draws (declarative: the shell renders
+/** What a package's views module contributes: the window, tile and side views it draws (declarative: the shell renders
  *  pixels and readout, and mounts a component the package built with @retroplug/ui-react). A package may declare one
  *  and no `ui` contribution, or the reverse. */
 export interface ViewsContribution {

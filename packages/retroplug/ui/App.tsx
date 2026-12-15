@@ -46,6 +46,7 @@ import { windowViewOrReport, windowViewOf } from "./host/viewContributions";
 import { runActions } from "./input/appActions";
 import { withActionDefaults } from "../src/bindingMap";
 import { ViewWindow } from "./views/ViewWindow";
+import { useGridCells } from "./views/SideViews";
 import { viewAppliesTo } from "./views/viewSession";
 import { resolveTracker } from "../src/trackerRegistry";
 
@@ -58,6 +59,7 @@ export function App() {
   useContributionsVersion();
   usePackStatusRevision(); // an install, remove or keep re-renders: Settings > Packs draws what is true now
   const systems = useSystems();
+  const cells = useGridCells(systems);
   usePackHints(systems); // a ROM a cart pack matches gets a Suggested Pack row; the row's data re-renders the app
   const settings = useProjectSettings();
   const userConfig = useUserConfig();
@@ -204,9 +206,9 @@ export function App() {
   // pre-map by the editor (PluginUI::applyInitialWindowSize) so the window opens correct.
   useEffect(() => {
     if (empty || isWindowSizeControlled()) return;
-    const { width, height } = gridContentSize(systems.length, settings.layout as SystemLayout, resolvedZoom);
+    const { width, height } = gridContentSize(cells.length, settings.layout as SystemLayout, resolvedZoom);
     requestWindowSize(width, height);
-  }, [empty, systems.length, settings.layout, resolvedZoom]);
+  }, [empty, cells.length, settings.layout, resolvedZoom]);
 
   // Keep the OS window title in sync with the project name / version.
   useEffect(() => setWindowTitle(windowTitle), [windowTitle]);
@@ -275,9 +277,9 @@ export function App() {
   useNativeEvent("mouse", (button, press, x, y) => {
     if (button !== MOUSE_BUTTON_RIGHT || !press) return;
     if (empty || isMenuModalActive() || overlay) return;
-    const idx = hitTestTile(x, y, systems.length, settings.layout as SystemLayout, settings.zoom, userConfig.defaultZoom, windowSize);
+    const idx = hitTestTile(x, y, cells.length, settings.layout as SystemLayout, settings.zoom, userConfig.defaultZoom, windowSize);
     if (idx == null) return; // must land on an instance
-    const targetId = systems[idx].id;
+    const targetId = cells[idx].system.id; // a side panel anchors its own system's menu
     stores.project.systems.setFocus(targetId); // focus the right-clicked instance, then anchor its menu
     setMenuSystemId(targetId);
     setMenuOpen(true);
@@ -297,8 +299,10 @@ export function App() {
   });
   // Assigned during render on purpose: the handler must read this render's systems, and nothing renders from it.
   dropRef.current = (paths, x, y, offer) => {
-    const idx = hitTestTile(x, y, systems.length, settings.layout as SystemLayout, settings.zoom, userConfig.defaultZoom, windowSize);
-    const targetId = idx != null ? systems[idx].id : stores.project.systems.focused();
+    // A drop onto a side panel counts as no tile (a ROM replaces a system, never a panel): the focused tile takes it.
+    const hit = hitTestTile(x, y, cells.length, settings.layout as SystemLayout, settings.zoom, userConfig.defaultZoom, windowSize);
+    const idx = hit != null && cells[hit].kind === "system" ? hit : null;
+    const targetId = idx != null ? cells[idx].system.id : stores.project.systems.focused();
     const target = systems.find((s) => s.id === targetId);
     const action = resolveDropAction(
       stores.backend,

@@ -11,7 +11,7 @@
 // reader, its `signature` and its `close` all run inside the shell's render or its frame loop, and a throw in one of
 // them must cost that view only. A guard reports and then answers what "no" answers, so the rest of the UI carries on.
 import type { SystemInfo } from "@retroplug/core/host";
-import type { PixelSession, ReadoutFrame, ReadoutSampler, UiHost, ViewDef } from "@retroplug/ui/contribution";
+import type { PixelSession, ReadoutFrame, ReadoutSampler, SideView, UiHost, ViewDef } from "@retroplug/ui/contribution";
 
 /** What a session can do on close; both contracts make it optional. */
 export interface ViewSession {
@@ -101,6 +101,21 @@ export function subscribeViewShown(view: ViewDef, onChange: () => void): () => v
     reportOnce(view, "visible", `[views] ${view.id}: its visible threw: ${message(error)}`);
     return () => {};
   }
+}
+
+/** The ids a side view is open beside, as its `openFor` says now: [] when the read throws (reported once). */
+export function sideOpenFor(view: SideView): readonly number[] {
+  try {
+    return view.openFor.get();
+  } catch (e) {
+    reportOnce(view, "openFor", `[views] ${view.id}'s openFor threw: ${String(e)}`);
+    return [];
+  }
+}
+
+/** Subscribe to a side view's openness. */
+export function subscribeSideOpenFor(view: SideView, onChange: () => void): () => void {
+  return view.openFor.subscribe(onChange);
 }
 
 /** Open a view body's session, reporting a throw and answering null for it: the system is left with no session rather
