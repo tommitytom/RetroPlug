@@ -205,6 +205,7 @@ public:
     // Every run the core consumed since the last drain, in the order it consumed them: the block thread appends under
     // the mutex, to an arena reserved at construction, and a run past its bound is not echoed.
     void drainCoreBytesInto(rp::ByteSink out) override;
+    // One counter, consolefix.blocks: the blocks finishBlock has rendered since the core was built.
     void coreCountersInto(rp::Sink<CoreCounter> out) const override {
         out(CoreCounter{"consolefix.blocks", blocks_.load(std::memory_order_relaxed)});
     }

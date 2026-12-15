@@ -38,8 +38,9 @@ struct CoreTransportStats {
 };
 
 // One number a core keeps of itself, under a dotted name of its own ("n8.dmcFetchesDuringDma"): what a test or a tool
-// reads of a pack's core without a contract change per number (coreCountersInto). `name` has static storage (a
-// literal), so the item crosses the pack boundary as two plain values.
+// reads of a pack's core without a contract change per number (coreCountersInto). `name` is a literal of the core's own
+// module, so the item crosses the pack boundary as two plain values and `name` is valid only while the core is: a
+// caller that keeps a name copies it (as DebugRpcService does).
 struct CoreCounter {
     const char*   name  = "";
     std::uint64_t value = 0;
