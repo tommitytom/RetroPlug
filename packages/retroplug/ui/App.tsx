@@ -7,7 +7,7 @@
 // start menu (empty project) is always open. When the grid shows without a menu, the keypad is pointed at
 // the sink group so arrow keys don't leak into the clickable tiles.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { setKeyboardGroup } from "lvgljs";
 
 import type { SystemInfo } from "@retroplug/core/host";
@@ -47,6 +47,7 @@ import { runActions } from "./input/appActions";
 import { withActionDefaults } from "../src/bindingMap";
 import { ViewWindow } from "./views/ViewWindow";
 import { useGridCells } from "./views/SideViews";
+import { filesFocus, filesHeld, filesOpen, pruneFiles, storagesKnown } from "./views/files/filesState";
 import { viewAppliesTo } from "./views/viewSession";
 import { resolveTracker } from "../src/trackerRegistry";
 
@@ -60,6 +61,14 @@ export function App() {
   usePackStatusRevision(); // an install, remove or keep re-renders: Settings > Packs draws what is true now
   const systems = useSystems();
   const cells = useGridCells(systems);
+  // The Files view's session state: the cell that has the keyboard (held), which cells are open, and the storage
+  // answers the System submenu's rows are built from (the menu rebuilds when one arrives).
+  useSyncExternalStore(filesFocus.subscribe, filesFocus.get);
+  useSyncExternalStore(filesOpen.subscribe, filesOpen.get);
+  useSyncExternalStore(storagesKnown.subscribe, storagesKnown.get);
+  const held = filesHeld((id) => stores.project.systems.currentId(id));
+  // A project dropped on the window or a removed system must not leave a stale focus that swallows every key.
+  useEffect(() => pruneFiles((id) => stores.project.systems.currentId(id)), [stores, systems]);
   usePackHints(systems); // a ROM a cart pack matches gets a Suggested Pack row; the row's data re-renders the app
   const settings = useProjectSettings();
   const userConfig = useUserConfig();
@@ -136,7 +145,7 @@ export function App() {
   const overlay = topOverlay([browser, closeGuard, modals, songImport]);
   const overlayActive = overlay !== null; // a stable effect dep (the hooks return a fresh object each render)
   // "In play": a tile is showing and no menu/overlay owns input. Gates game input AND the cycle actions.
-  const playing = !empty && !menuOpen && !overlay;
+  const playing = !empty && !menuOpen && !overlay && !held;
   // App-action lookups (open menu / cycle instances, and each package's contributed actions), rebuilt only when the
   // profile changes. The profile is filled with the contributed actions' defaults first (design 5.6), so an id the
   // user has never edited reads its default; a `[]` the user wrote stays empty. The value is a LIST per key: one press
@@ -195,8 +204,8 @@ export function App() {
   // Idle: point the keypad at the sink when the grid shows without a menu. Not while a modal overlay owns
   // the keypad (close prompt / project modal) — else closing the menu to raise one steals its focus.
   useEffect(() => {
-    if (!empty && !menuOpen && !overlayActive && sink) setKeyboardGroup(sink);
-  }, [empty, menuOpen, sink, overlayActive]);
+    if (!empty && !menuOpen && !overlayActive && !held && sink) setKeyboardGroup(sink);
+  }, [empty, menuOpen, sink, overlayActive, held]);
 
   // Fit the window to the grid when the instance count / zoom / layout changes. Deliberately NOT reactive to
   // windowSize: re-asserting the size on every observed resize fights a host/compositor that reverts our
@@ -223,6 +232,7 @@ export function App() {
       setMenuOpen(false);
       setMenuSystemId(null);
     } else {
+      filesFocus.set(null); // the menu takes the keyboard; a Files cell does not keep it
       setMenuSystemId(stores.project.systems.focused());
       setMenuOpen(true);
     }
@@ -260,13 +270,14 @@ export function App() {
       if (openView != null) return void setOpenView(null); // a window view → back to the grid
     }
     if (overlay) return; // an overlay owns input; actions don't fire under it
+    if (held) return; // a Files cell owns the keys (Esc included: its Menu takes it and clears the focus)
     runResolved(keyToAction.get(key) ?? []);
   });
   // Gamepad app actions. Overlays (close prompt / project modal) render a <Menu>, so they're cancelled by the
   // Menu B button — the gamepad handler just defers under them.
   useNativeEvent("gamepad-button", (_pad, name, press) => {
     if (!press) return;
-    if (overlay) return;
+    if (overlay || held) return;
     runResolved(padToAction.get(name) ?? []);
   });
 
@@ -281,6 +292,7 @@ export function App() {
     if (idx == null) return; // must land on an instance
     const targetId = cells[idx].system.id; // a side panel anchors its own system's menu
     stores.project.systems.setFocus(targetId); // focus the right-clicked instance, then anchor its menu
+    filesFocus.set(null);
     setMenuSystemId(targetId);
     setMenuOpen(true);
   });

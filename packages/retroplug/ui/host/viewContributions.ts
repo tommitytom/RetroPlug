@@ -5,6 +5,7 @@
 import type { SideView, TileView, ViewDef, WindowView } from "@retroplug/ui/contribution";
 import { viewsRegistry } from "../contributions/views";
 import { derivedList } from "../../src/contributions/registry";
+import { FILES_VIEW } from "../views/files/filesViewDef";
 
 const viewWrappers = new WeakMap<object, { pkg: string; view: ViewDef }>();
 
@@ -24,9 +25,12 @@ const TILE_VIEWS = derivedList((): readonly { pkg: string; view: TileView }[] =>
   VIEWS().filter((entry): entry is { pkg: string; view: TileView } => entry.view.placement === "tile"),
 );
 
-const SIDE_VIEWS = derivedList((): readonly { pkg: string; view: SideView }[] =>
-  VIEWS().filter((entry): entry is { pkg: string; view: SideView } => entry.view.placement === "side"),
-);
+const FILES_ENTRY: { pkg: string; view: SideView } = { pkg: "retroplug", view: FILES_VIEW };
+
+const SIDE_VIEWS = derivedList((): readonly { pkg: string; view: SideView }[] => [
+  ...VIEWS().filter((entry): entry is { pkg: string; view: SideView } => entry.view.placement === "side"),
+  FILES_ENTRY,
+]);
 
 /** The view a package registers under `id`, with the package it came from, or undefined. The registry's check has
  *  already refused a duplicate id, so the first match is the only one. */

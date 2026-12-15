@@ -25,14 +25,18 @@ export interface FocusGroupOptions {
   deps: unknown[];
   /** Which ref to focus after (re)building, given the ordered refs. Defaults to the first. */
   focusTarget?: (refs: unknown[]) => unknown;
+  /** Whether the surface claims the keypad at all (default true). While false no group is made, and the claim is
+   *  made when it turns true. */
+  active?: boolean;
 }
 
 /** Returns a stable `focus(ref)` so the surface can move keypad focus (arrow nav) within its group. */
-export function useFocusGroup(getRefs: () => unknown[], { deps, focusTarget }: FocusGroupOptions): (ref: unknown) => void {
+export function useFocusGroup(getRefs: () => unknown[], { deps, focusTarget, active = true }: FocusGroupOptions): (ref: unknown) => void {
   const sink = useSinkGroup();
   const groupRef = useRef<Group | null>(null);
 
   useLayoutEffect(() => {
+    if (!active) return undefined;
     const group = createGroup();
     groupRef.current = group;
     const refs = getRefs().filter((r) => r != null);
@@ -46,7 +50,7 @@ export function useFocusGroup(getRefs: () => unknown[], { deps, focusTarget }: F
       groupRef.current = null;
     };
     // Rebuild is keyed on `deps` (+ the sink), not on the getRefs/focusTarget closures.
-  }, [sink, ...deps]);
+  }, [sink, active, ...deps]);
 
   return useCallback((ref: unknown) => {
     if (ref) groupRef.current?.focus(ref);

@@ -67,6 +67,7 @@ import { SONG_BLOCKED } from "../../app/unsavedRows";
 import type { AssetMenuSpec, MenuBuildContext, SongMenuSpec } from "@retroplug/ui/contribution";
 import type { MenuAction, MenuItem, MenuTree } from "@retroplug/ui/menu";
 import { roleConfig } from "@retroplug/core/systemRoles";
+import { hasStorage, noteStorages, openFiles } from "../../views/files/filesState";
 import {
   action,
   actionCycler,
@@ -475,6 +476,9 @@ function systemChildren(ctx: MenuContext, sys: SystemView): MenuItem[] {
     // SD card).
     ...menuPlacement("system.settings", hostOf(ctx), sys, buildContext(ctx)),
   );
+  // The Files view's row (a shell action): the storage cache is filled by the System submenu's onOpen. A row that
+  // leaves the menu (keepOpen absent) closes it, and the cell then has the keyboard.
+  if (hasStorage(sys.id)) items.push(action("sys-files", "Files...", () => openFiles(sys.id)));
   // Save/Load SRAM + State. The quick "Save SRAM"/"Save State" write to the ROM's sibling path with no
   // dialog (a real ROM only — the embedded synth has no on-disk target); the "As…" variants browse. The
   // store reads/writes the resolved path (the registry read is safe while playing; load reconstructs the
@@ -1535,7 +1539,12 @@ export function buildInstanceMenu(ctx: MenuContext): MenuTree {
       // separator on each side (the one below here, and inst-sep-top). The fence appears when anything in it does.
       ...(block.length > 0 ? [separator("inst-sep-tracker"), ...block] : []),
       separator("inst-sep-top"),
-      submenu("inst-system", "System", systemChildren(ctx, sys)),
+      submenu("inst-system", "System", systemChildren(ctx, sys), () => {
+        // Ask which storages the system presents; the menu rebuilds when the answer changes the cache.
+        hostOf(ctx)
+          .systems.storages(sys.id)
+          .then((list) => noteStorages(sys.id, list.length), () => noteStorages(sys.id, 0));
+      }),
       submenu("inst-project", "Project", projectChildren(ctx)),
       submenu("inst-settings", "Settings", settingsChildren(ctx)),
       // The host-transport readout (the MIDI Clock submenu) fences itself and sits BETWEEN the two groups, belonging to

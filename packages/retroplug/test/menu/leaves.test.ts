@@ -1905,3 +1905,39 @@ test("Settings -> Audio: a muted device re-applies a clean draft, and the no-op 
   fake.uninstall();
   delete g.__rp_isStandalone;
 });
+
+test("the System submenu offers Files... only for a system that presents a storage, once it has asked", async () => {
+  const { storagesKnown, filesOpen, filesFocus } = await import("../../ui/views/files/filesState");
+  storagesKnown.set(new Map());
+  filesOpen.set([]);
+  filesFocus.set(null);
+  const be = new MockBackend("/cfg");
+  const stores = composeAppStores({ backend: be, notify: () => {} });
+  be.seed("/roms/a.nes", nesRom());
+  be.seed("/roms/b.nes", nesRom());
+  const withCard = stores.project.systems.addSystem("/roms/a.nes")!;
+  const without = stores.project.systems.addSystem("/roms/b.nes")!;
+  be.storageRoots.set(withCard, "/card");
+  const system = (id: number) => {
+    const sys = stores.project.systems.view().find((s) => s.id === id)!;
+    return buildInstanceMenu({ ...ctxOf(stores), system: sys }).items.find((i) => i.id === "inst-system")!;
+  };
+
+  // Before the submenu opens nothing has asked, so no row.
+  expect(findItem(system(withCard).children!, "sys-files")).toBe(undefined);
+  for (const id of [withCard, without]) {
+    system(id).onOpen!();
+    await flush();
+  }
+  const row = findItem(system(withCard).children!, "sys-files");
+  expect(row?.label).toBe("Files...");
+  expect(findItem(system(without).children!, "sys-files")).toBe(undefined);
+
+  // Choosing it opens the Files cell beside that system and gives it the keyboard.
+  row!.onSelect!();
+  expect(filesOpen.get()).toEqual([withCard]);
+  expect(filesFocus.get()).toBe(withCard);
+  storagesKnown.set(new Map());
+  filesOpen.set([]);
+  filesFocus.set(null);
+});

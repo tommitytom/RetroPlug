@@ -107,9 +107,14 @@ export interface MenuProps {
   zoom: number; // integer 1..6
   tree: MenuTree;
   onClose: () => void;
+  /** Whether this menu takes keys and pad input (default true). A side cell's menu (Files) takes it only while its
+   *  cell has focus, so it never steals the game's keys. */
+  inputActive?: boolean;
 }
 
-export function Menu({ width, height, zoom, tree, onClose }: MenuProps) {
+export function Menu({ width, height, zoom, tree, onClose, inputActive = true }: MenuProps) {
+  const inputActiveRef = useRef(inputActive);
+  inputActiveRef.current = inputActive;
   const s = zoom / 3;
   const r = (x: number) => Math.round(x * s);
   const titleFont = r(TITLE_FONT_BASE);
@@ -233,7 +238,7 @@ export function Menu({ width, height, zoom, tree, onClose }: MenuProps) {
     return id ? refsByIdRef.current.get(id) : undefined;
   }, []);
 
-  const focus = useFocusGroup(orderedRefs, { deps: [focusableKey], focusTarget });
+  const focus = useFocusGroup(orderedRefs, { deps: [focusableKey], focusTarget, active: inputActive });
 
   const activate = useCallback(
     (item: MenuItem) => {
@@ -354,6 +359,7 @@ export function Menu({ width, height, zoom, tree, onClose }: MenuProps) {
   // not through LVGL's focus-group nav — so arm / type / bind live here. Esc cancels the armed modal;
   // App's Esc handler defers while one is active (menuModal), so the menu stays open.
   useNativeEvent("key", (code, press, mod = 0) => {
+    if (!inputActiveRef.current) return;
     // Arrow hold-tracking for edge-wrap (the LVGL keypad nav it arms runs a beat later, off the indev):
     // the first press of a hold arms a one-shot wrap for its direction; the release disarms it.
     if (code === KEY_UP || code === KEY_DOWN) {
@@ -464,6 +470,7 @@ export function Menu({ width, height, zoom, tree, onClose }: MenuProps) {
   // Gamepad: bind a rebind row when one is armed, else navigate the menu like the keyboard. menuOpen already
   // gates useGamepadInput off while the menu is up, so game routing never competes for these events.
   useNativeEvent("gamepad-button", (pad, name, press) => {
+    if (!inputActiveRef.current) return;
     const slot = `${pad}:${name}`;
     if (!press) {
       // A release stops THAT button's repeat (any other still-held button's repeat keeps running).
@@ -503,6 +510,7 @@ export function Menu({ width, height, zoom, tree, onClose }: MenuProps) {
     }
   });
   useNativeEvent("gamepad-axis", (pad, axisName, value) => {
+    if (!inputActiveRef.current) return;
 
     // 1. An armed gamepad-source row binds a deliberate stick flick as a half-axis token.
     const armed = capturingIdRef.current;
