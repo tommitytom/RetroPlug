@@ -170,7 +170,8 @@ export type RoleRow = ConfigRow & {
  *  the host-transport block between the instance's own groups (the MIDI Clock submenu); "settings.audio" and
  *  "settings.midi" are the insides of Settings' two device containers, which the shell keeps. The list is data so
  *  the live registry reads the same one the type is built from: a placement added here reaches its check without
- *  a second copy to update. */
+ *  a second copy to update. A builder at "system.settings" is drawn right after the rows, for rows a cycler cannot
+ *  hold. */
 export const PLACEMENTS = [
   "instance.tracker",
   "instance.devices",

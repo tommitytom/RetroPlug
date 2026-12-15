@@ -6395,6 +6395,11 @@
       "label": "Drive Real Cart: On"
      },
      {
+      "id": "sys-nes-sdroot",
+      "kind": "action",
+      "label": "SD Card: Scratch"
+     },
+     {
       "id": "sys-sep-state",
       "kind": "separator",
       "label": ""
@@ -10878,6 +10883,11 @@
       "label": "Drive Real Cart: On"
      },
      {
+      "id": "sys-nes-sdroot",
+      "kind": "action",
+      "label": "SD Card: Scratch"
+     },
+     {
       "id": "sys-sep-state",
       "kind": "separator",
       "label": ""
@@ -12606,6 +12616,11 @@
       "id": "sys-nes-drive-cart",
       "kind": "cycler",
       "label": "Drive Real Cart: On"
+     },
+     {
+      "id": "sys-nes-sdroot",
+      "kind": "action",
+      "label": "SD Card: Scratch"
      },
      {
       "id": "sys-sep-state",
@@ -18361,6 +18376,11 @@
       "id": "sys-nes-drive-cart",
       "kind": "cycler",
       "label": "Drive Real Cart: On"
+     },
+     {
+      "id": "sys-nes-sdroot",
+      "kind": "action",
+      "label": "SD Card: Scratch"
      },
      {
       "id": "sys-sep-state",
@@ -28768,6 +28788,11 @@
       "label": "Drive Real Cart: On"
      },
      {
+      "id": "sys-nes-sdroot",
+      "kind": "action",
+      "label": "SD Card: Scratch"
+     },
+     {
       "id": "sys-sep-state",
       "kind": "separator",
       "label": ""
@@ -38659,6 +38684,11 @@
       "label": "Drive Real Cart: On"
      },
      {
+      "id": "sys-nes-sdroot",
+      "kind": "action",
+      "label": "SD Card: Scratch"
+     },
+     {
       "id": "sys-sep-state",
       "kind": "separator",
       "label": ""
@@ -41607,6 +41637,11 @@
       "label": "Drive Real Cart: On"
      },
      {
+      "id": "sys-nes-sdroot",
+      "kind": "action",
+      "label": "SD Card: Scratch"
+     },
+     {
       "id": "sys-sep-state",
       "kind": "separator",
       "label": ""
@@ -43582,6 +43617,11 @@
       "id": "sys-nes-drive-cart",
       "kind": "cycler",
       "label": "Drive Real Cart: On"
+     },
+     {
+      "id": "sys-nes-sdroot",
+      "kind": "action",
+      "label": "SD Card: Scratch"
      },
      {
       "id": "sys-sep-state",
