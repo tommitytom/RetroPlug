@@ -421,7 +421,33 @@ TEST_CASE("a failed read or write leaves no file open on the card, and a write t
     CHECK(del.state.load() == Job::Done);
 }
 
-TEST_CASE("a running game refuses every storage op but info; a bad path and an oversized write are refused",
+TEST_CASE("the card's transfers stop at 4 MiB: a write is refused at submission, a read before its open",
+          "[n8][cart-jobs][storage]") {
+    Rig rig;
+    rig.connect();
+    const std::string cap = "the N8's card moves at most 4194304 bytes a transfer (about an hour at the menu's "
+                            "measured rate of about 1 KB/s)";
+    auto big = storage("write", "big.raw");
+    big.bytes.resize((4u << 20) + 1);
+    Job none;
+    std::string why;
+    CHECK_FALSE(rig.submit(big, none, &why));
+    CHECK(why == cap);
+    {
+        std::lock_guard<std::mutex> l(rig.dev.mu);
+        rig.dev.files["d/huge.raw"] = Bytes((4u << 20) + 1, 1);
+        rig.dev.dirs.insert("d");
+    }
+    Job job;
+    REQUIRE(rig.submit(storage("read", "d/huge.raw"), job));
+    REQUIRE(waitUntil([&] { return job.finished(); }));
+    CHECK(job.state.load() == Job::Failed);
+    CHECK(job.error.find(cap) != std::string::npos);
+    std::lock_guard<std::mutex> l(rig.dev.mu);
+    CHECK(rig.dev.filesOpen == 0);  // refused by the listing's size: nothing was opened
+}
+
+TEST_CASE("a running game lists the card, and refuses every other storage op; a bad path is refused",
           "[n8][cart-jobs][storage]") {
     Rig rig;
     rig.connect();
@@ -430,13 +456,28 @@ TEST_CASE("a running game refuses every storage op but info; a bad path and an o
     auto big = storage("write", "big.raw");
     big.bytes.resize(static_cast<std::size_t>(RP_STORAGE_MAX_FILE) + 1);
     CHECK_FALSE(rig.submit(big, job, &why));
-    CHECK(why == "a write takes at most 268435456 bytes");
     {
         std::lock_guard<std::mutex> l(rig.dev.mu);
+        rig.dev.files["d/a.raw"] = Bytes{1, 2, 3};
+        rig.dev.dirs.insert("d");
         rig.dev.menu = false;  // a game is running
     }
-    CHECK_FALSE(rig.submit(storage("list"), job, &why));
-    CHECK(why == "the card can only be reached at the N8 menu: reset or power-cycle the console to it first");
+    // A listing answers with a game running, measured on the real card: it asks nothing of the game's FIFO.
+    Job listed;
+    REQUIRE(rig.submit(storage("list", "d"), listed));
+    REQUIRE(waitUntil([&] { return listed.finished(); }));
+    CHECK(listed.state.load() == Job::Done);
+    CHECK(std::string(listed.result.begin(), listed.result.end()) == R"([{"name":"a.raw","size":3,"isDir":false}])");
+    const std::string atGame =
+        "the card can only be reached at the N8 menu: reset or power-cycle the console to it first";
+    for (const char* op : {"read", "mkdir", "delete"}) {
+        CHECK_FALSE(rig.submit(storage(op, "d/a.raw"), job, &why));
+        CHECK(why == atGame);
+    }
+    auto w = storage("write", "d/b.raw");
+    w.bytes = Bytes{1};
+    CHECK_FALSE(rig.submit(w, job, &why));
+    CHECK(why == atGame);
     CHECK_FALSE(rig.submit(storage("read", "../x"), job, &why));
     CHECK(why == std::string(RP_STORAGE_PATH_REFUSAL) + "../x");
     CHECK_FALSE(rig.submit(storage("erase", "x"), job, &why));

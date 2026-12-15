@@ -130,13 +130,16 @@ Two nodes present it now:
   not used: the card's free space is not reported).
   `storage.info` answers at once, from nothing on the card (its label; `free` and `hostPath` null), while the cart's
   link is connected, and refuses `not connected` otherwise: an NES that drives a cart (the default) with none plugged
-  in lists no second storage. Every other operation runs at the cart's menu and is refused while a game runs, as the
-  battery jobs are: the n8 pack's own rule is that the host reaches the card through the menu's file API, and a
-  running game has no menu. (A running ROM lists the card itself through its FIFO, which nesvj measured; the host's
-  USB listing of a running game is not measured.)
-  The gate's hardware check (section 6) measures it, and the menu's read and write rates (the pack's comments measure
-  the read at about a kilobyte a second, so a large copy off the real card is slow and shows its progress); a listing
-  that proves safe with a game running loses its refusal, and this paragraph records the measurement.
+  in lists no second storage. A listing answers with a game running: the gate's hardware check measured it on the
+  lab's N8 Pro, on BlipToaster idle and on nesvj streaming video by DMA, and both games kept running, also through
+  the app path's menu probes, so a listing is not refused and is not probed for. Every other operation runs at the
+  cart's menu and is refused while a game runs, as the battery jobs are: the n8 pack's own rule is that the host
+  reaches the card through the menu's file API, and a running game has no menu, and only a listing was measured safe.
+  The menu's rates were measured on the same card: about 1 KB/s reading (4 KB in 4.0 s) and about 1.9 KB/s writing
+  (4 KB in 2.2 s), so a large copy off the real card is slow and shows its progress. The physical card's transfers
+  are capped at 4 MiB (about an hour at the menu's read rate), a write refused at submission and a read by its
+  listing's size before the open, with the reason `the N8's card moves at most 4194304 bytes a transfer (about an
+  hour at the menu's measured rate of about 1 KB/s)`; the engine's 256 MiB bound stays for the emulated card.
 
 ### 4.3 Side views (RetroPlug's shell)
 
@@ -222,9 +225,11 @@ and the driven cart's when the system drives one.
   drive them):
   - at the menu: the card listed, a file added and read back byte for byte, a folder made, both deleted, and the
     write and read rates of a 64 KB file timed;
-  - with a game running: every operation refused with its reason, the game still running after (a video frame);
-  - with a game running, once, by `retroplug-cli n8-load --ls /` outside the app: whether a USB listing answers and
-    leaves the game running. Section 4.2's refusal of a listing stays or goes on that answer, which the spec records.
+  - with a game running: every operation but a listing refused with its reason, the game still running after (a
+    video frame);
+  - with a game running, a USB listing: measured on the lab's N8 Pro, it answers and leaves the game running, on
+    BlipToaster idle and on a streaming nesvj, also through the app path's menu probes. Section 4.2's refusal of a
+    listing is lifted, and the rates and the 4 MiB device cap it sets are recorded there.
 
 ## 7. Not in this work
 

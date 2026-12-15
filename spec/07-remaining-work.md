@@ -1104,15 +1104,15 @@ on the real card's side, which the menu's file API serves. The emulated card has
 synchronously on the control thread, so a copy of a file near the 256 MiB cap stalls that thread for its whole length
 (and Files' one-second poll costs a FIFO-mutex take and a folder listing); a streamed copy would also lift that.
 
-- **No cancel.** A job on the cart's link has no cancel, and the menu's file read runs at about 1 KB/s (the pack's own
-  measurement), so a 256 MiB read would pause the cart's link for days. A lower device cap, or a cancel, is owed.
-- **A running game refuses every op.** The pack's rule is that the host reaches the card through the menu's file API,
-  which a running game has no menu for. The host's USB listing of a running game is unmeasured, so the rule waits on
-  the gate's hardware check, which measures whether a listing answers and leaves the game running; a listing that
-  proves safe loses its refusal and the answer is recorded here and in the design's section 4.2.
-- **The real card's rates** (the menu's write and read of a 64 KB file) are the same check's to time; the read is
-  about 1 KB/s by the pack's own measurement, so a large copy off the real card is slow either way, and the check's
-  numbers decide the device cap above.
+- **No cancel.** A job on the cart's link has no cancel, and the menu's file read runs at about 1 KB/s, so a read at
+  the 4 MiB device cap still pauses the cart's link for about an hour. A cancel is owed.
+- **A running game still refuses read, write, mkdir and delete.** The pack's rule is that the host reaches the card
+  through the menu's file API, which a running game has no menu for. A USB listing was measured safe with a game
+  running (it answers, and the game keeps running), so `list` is allowed there; the other four are unmeasured and stay
+  menu-only until a hardware check shows them safe too.
+- **The real card's rates**, measured on an N8 Pro: the menu reads about 1 KB/s (4 KB in 4.0 s) and writes about
+  1.9 KB/s (4 KB in 2.2 s). The physical card's transfers are capped at 4 MiB for that, a write refused at submission
+  and a read by its listing's size before the open; a streamed copy and a cancel would lift the cap's reason.
 
 ([The SD card and DMA design](../docs/n8-sd-card-dma-design.md) sections 4.2, 6 and 7.)
 

@@ -136,11 +136,20 @@ constexpr const char* kBatteryAtGame =
 constexpr const char* kUploadAtGame =
     "the cart is running a game, which has no menu to load a ROM: reset or power-cycle the console to its menu first";
 
-// Why a storage job refuses a running game: the host reaches the card through the menu's file API, as the battery
-// jobs do, and a running game has no menu. (A running ROM lists the card itself, through its FIFO; the host's USB
-// listing of a running game is unmeasured, docs/n8-sd-card-dma-design.md section 4.2.)
+// Why a storage job but a listing refuses a running game: the host reaches the card through the menu's file API, as
+// the battery jobs do, and a running game has no menu. A USB listing was measured on the real card with a game
+// running (BlipToaster idle, a video streaming by DMA): it answers and the game keeps running, so a listing is not
+// refused and asks nothing of the game's FIFO; a read, write, mkdir or delete is unmeasured and stays at the menu
+// (docs/n8-sd-card-dma-design.md section 4.2).
 constexpr const char* kStorageAtGame =
     "the card can only be reached at the N8 menu: reset or power-cycle the console to it first";
+
+// The largest file the physical card's transfers take: the menu moves about 1 KB/s reading and 1.9 KB/s writing
+// (measured), so this is about an hour at the menu. The engine's RP_STORAGE_MAX_FILE stays for the emulated card.
+constexpr std::size_t kMaxDeviceStorageFile = 4u << 20;
+const std::string     kDeviceStorageCap =
+    "the N8's card moves at most " + std::to_string(kMaxDeviceStorageFile) +
+    " bytes a transfer (about an hour at the menu's measured rate of about 1 KB/s)";
 
 // The largest battery file a restore takes: far past any the N8 writes (a 64 KB battery is a 66,560-byte file), so
 // only a mistake is refused.
@@ -477,6 +486,7 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
         return refuse(std::string(RP_STORAGE_PATH_REFUSAL) + r.name);
     if (isWrite && r.bytes.size() > RP_STORAGE_MAX_FILE)
         return refuse("a write takes at most " + std::to_string(RP_STORAGE_MAX_FILE) + " bytes");
+    if (isWrite && r.bytes.size() > kMaxDeviceStorageFile) return refuse(kDeviceStorageCap);
     if (isWrite && r.name.empty()) return refuse("a write names a file");
     if (isDelete && r.name.empty()) return refuse("the storage's root cannot be deleted");
     if (restore && (r.bytes.empty() || r.bytes.size() > kMaxBatteryFile))
@@ -503,7 +513,9 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
     // Where the cart is, before any pause: the transfers run at the menu only, so one a running game will refuse is
     // refused here, and the stream never pauses for it (every note-on pushed during such a pause was lost; note-offs
     // are owed, note-ons are not). The job checks again at its first step, for a cart that changed in between.
-    const int menu = probeMenu();
+    // A listing is the exception: it answers with a game running, so it is not probed for (one SysEx less into a
+    // running game's FIFO) and runs wherever the cart is.
+    const int menu = isList ? 1 : probeMenu();
     if (menu == kProbeLinkDown) return refuse("not connected");
     if (menu == kProbeLinkBusy)
         return refuse(link_.reliable() ? "the reliable link never went quiet for the menu's probe: the cart kept "
@@ -648,7 +660,8 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
             }
             try {
                 checkStop();
-                if (!atMenu(*edio)) throw std::runtime_error(kStorageAtGame);
+                // A listing runs wherever the cart is, and asks nothing of a game's FIFO; the rest need the menu.
+                if (op != "list" && !atMenu(*edio)) throw std::runtime_error(kStorageAtGame);
                 // A transfer reports its bytes and may stop between blocks (a read changes nothing on the card; a
                 // write once started runs to the end of its block).
                 const char* stopped = nullptr;
@@ -678,7 +691,7 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
                     const rp::n8::FileSink into{
                         [](void* ctx, std::size_t size) -> std::uint8_t* {
                             auto* s = static_cast<Sink*>(ctx);
-                            if (size > RP_STORAGE_MAX_FILE) {
+                            if (size > kMaxDeviceStorageFile) {
                                 s->tooLarge = size;
                                 return nullptr;  // refused before the open: a file this size is not read
                             }
@@ -690,9 +703,8 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
                     const rp::n8::Status result = rp::n8::readFile(*edio, name, into, &size, rp::n8::progressOf(step));
                     if (result.code == rp::n8::Code::Cancelled && stopped) throw std::runtime_error(stopped);
                     if (sink.tooLarge != 0)
-                        throw std::runtime_error(name + " holds " + std::to_string(sink.tooLarge) +
-                                                 " bytes, past the " + std::to_string(RP_STORAGE_MAX_FILE) +
-                                                 " a copy takes");
+                        throw std::runtime_error(name + " holds " + std::to_string(sink.tooLarge) + " bytes: " +
+                                                 kDeviceStorageCap);
                     if (!result.ok()) {
                         // The text first: the best-effort close below must not overwrite the port's last error.
                         const std::string why = failureText(result, *edio, name);
