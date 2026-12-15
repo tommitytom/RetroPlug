@@ -5,6 +5,7 @@
 // Run via `pnpm test:plugin engine-graph`, or `build/bin/retroplug-engine-graph-test "[storage]"`.
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <string>
 #include <vector>
 #include <catch2/catch_test_macros.hpp>
@@ -18,7 +19,9 @@ using rp::host::StorageAnswer;
 namespace {
 struct Scratch {
     fs::path root;
-    explicit Scratch(const char* tag) : root(fs::temp_directory_path() / (std::string("rp-hfs-") + tag)) {
+    explicit Scratch(const char* tag)
+        : root(fs::temp_directory_path() /
+               (std::string("rp-hfs-") + tag + "-" + std::to_string(std::random_device{}()))) {
         fs::remove_all(root);
         fs::create_directories(root);
     }
@@ -122,11 +125,17 @@ TEST_CASE("what a storage refuses, with its reason", "[engine-graph][storage]") 
     CHECK_FALSE(noOp.ok);
     CHECK(noOp.error == "rp.system.storage/1 has no operation 'erase'");
 #ifndef _WIN32
-    fs::create_directories(s.root.parent_path() / "rp-hfs-outside");
-    fs::create_directory_symlink(s.root.parent_path() / "rp-hfs-outside", s.root / "link");
+    Scratch outside("outside");
+    fs::create_directory_symlink(outside.root, s.root / "link");
     const auto escape = run(s, "write", "link/x", "x");
     CHECK_FALSE(escape.ok);
     CHECK(escape.error == "link/x leaves the storage's folder");
-    fs::remove_all(s.root.parent_path() / "rp-hfs-outside");
+    CHECK_FALSE(fs::exists(outside.root / "x"));
+    // A link whose target does not exist yet would be created through by a write.
+    fs::create_symlink(outside.root / "escaped.txt", s.root / "dangle");
+    const auto dangling = run(s, "write", "dangle", "x");
+    CHECK_FALSE(dangling.ok);
+    CHECK(dangling.error == "dangle leaves the storage's folder");
+    CHECK_FALSE(fs::exists(outside.root / "escaped.txt"));
 #endif
 }

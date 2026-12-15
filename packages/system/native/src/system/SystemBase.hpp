@@ -338,7 +338,8 @@ public:
         storageRootInto(rp::appendBytesTo(bytes));
         return std::string(bytes.begin(), bytes.end());
     }
-    // [any] What the Files view titles that storage ("SD Card"): a string with static storage.
+    // [any] What the Files view titles that storage ("SD Card"): a literal of the core's own
+    // module, valid while the core is; a caller that keeps it copies it.
     virtual const char* storageLabel() const { return "Storage"; }
 
     // -- Debugger / profiler ------------------------------------------------

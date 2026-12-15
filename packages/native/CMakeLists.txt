@@ -136,7 +136,7 @@ add_library(retroplug-backend STATIC
     src/host/rpc/EngineRpcService.cpp       # emulator surface over Engine + Invoker
     src/host/rpc/DebugRpcService.cpp        # live-core inspection over Engine (CLI-only facet)
     src/host/rpc/AudioDriverRpcService.cpp  # background audio thread + observation atomics
-    src/host/engine/HostFolderStorage.cpp    # rp.system.storage/1 over a core's host folder
+    src/host/engine/HostFolderStorage.cpp   # rp.system.storage/1 over a core's host folder
     src/host/engine/Engine.cpp              # the engine: the graph + the script host + the staged MIDI, runs blocks
     src/host/engine/SnapshotRegistry.cpp    # owned id-keyed frame/state/SRAM store — the control plane's one read door
     src/host/engine/EngineInvoker.cpp       # QueuedInvoker - the one mutation path to the Engine

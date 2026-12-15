@@ -16,6 +16,7 @@
 #include <filesystem>
 #include <fstream>
 #include <optional>
+#include <random>
 #include <thread>
 #include <string>
 #include <vector>
@@ -421,8 +422,12 @@ TEST_CASE("the jobs outstanding are bounded: a submission past the bound is refu
 TEST_CASE("an emulated system's storage is its core's folder, answered at once; one with none presents none",
           "[engine-graph][capability][storage]") {
     namespace fs = std::filesystem;
-    const fs::path card = fs::temp_directory_path() / "rp-capability-card";
-    fs::remove_all(card);
+    struct Card {
+        fs::path path = fs::temp_directory_path() / ("rp-capability-card-" + std::to_string(std::random_device{}()));
+        Card() { fs::remove_all(path); }
+        ~Card() { std::error_code ec; fs::remove_all(path, ec); }
+    } guard;
+    const fs::path& card = guard.path;
     fs::create_directories(card / "clips");
     std::ofstream(card / "clips/a.raw", std::ios::binary) << "abc";
 
@@ -449,7 +454,6 @@ TEST_CASE("an emulated system's storage is its core's folder, answered at once; 
     CHECK(escape.id == 0);
     CHECK(escape.error == "a storage path is relative to its root, with no '.' or '..' part: ../x");
     CHECK(rig.e.jobsOutstanding() == 0);
-    fs::remove_all(card);
 }
 
 TEST_CASE("a submission is refused, at once and with the reason, for what it cannot do", "[engine-graph][capability]") {

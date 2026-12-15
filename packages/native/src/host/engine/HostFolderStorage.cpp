@@ -55,6 +55,16 @@ fs::path resolve(const fs::path& root, const std::string& rel) {
     auto f = full.begin();
     for (; b != base.end(); ++b, ++f)
         if (f == full.end() || *f != *b) return {};
+    // weakly_canonical leaves a component that does not exist unresolved, and a symlink whose target is absent counts
+    // as one: a write through it would create the target, wherever it points. So the first component the path reaches
+    // that does not exist must not be a symlink.
+    fs::path walked = base;
+    for (const auto& part : utf8Path(rel)) {
+        walked /= part;
+        if (fs::exists(walked, ec)) continue;
+        if (fs::is_symlink(fs::symlink_status(walked, ec))) return {};
+        break;
+    }
     return full;
 }
 
@@ -81,13 +91,19 @@ StorageAnswer hostFolderStorage(const std::string& rootText, std::string_view la
     if (op == "list") {
         if (!fs::is_directory(path, ec)) return fail("no folder " + (name.empty() ? std::string("at the root") : name));
         std::string json = "[";
-        for (const auto& e : fs::directory_iterator(path, ec)) {
-            const bool dir = e.is_directory(ec);
-            const std::uintmax_t size = dir ? 0 : e.file_size(ec);
+        // Iterated by hand: the range-for's increment throws on a read error, and this reports by error code.
+        fs::directory_iterator it(path, ec);
+        if (ec) return fail("the folder " + (name.empty() ? std::string("at the root") : name) + " cannot be listed");
+        for (const fs::directory_iterator end; it != end; it.increment(ec)) {
+            if (ec) break;
+            const bool dir = it->is_directory(ec);
+            const std::uintmax_t size = dir ? 0 : it->file_size(ec);
             if (json.size() > 1) json += ",";
-            json += "{\"name\":" + jsonString(utf8Of(e.path().filename())) + ",\"size\":" +
+            json += "{\"name\":" + jsonString(utf8Of(it->path().filename())) + ",\"size\":" +
                     std::to_string(ec ? 0 : size) + ",\"isDir\":" + (dir ? "true" : "false") + "}";
+            ec.clear();
         }
+        if (ec) return fail("the folder " + (name.empty() ? std::string("at the root") : name) + " cannot be listed");
         return done(json + "]");
     }
     if (op == "read") {
@@ -112,6 +128,8 @@ StorageAnswer hostFolderStorage(const std::string& rootText, std::string_view la
         std::ofstream out(path, std::ios::binary | std::ios::trunc);
         if (!out || !out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size())))
             return fail(name + " cannot be written");
+        out.close();  // the flush is where a full disk shows
+        if (!out) return fail(name + " cannot be written");
         return done();
     }
     if (op == "mkdir") {

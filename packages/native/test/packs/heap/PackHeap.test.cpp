@@ -162,8 +162,8 @@ TEST_CASE("no heap block crosses the boundary: a fixture pack with a heap of its
         REQUIRE(batterySeed != 0);
         REQUIRE(batteryRom != 0);
         rp::host::test::Roms   roms;
-        // System 2 reports a storage folder, a name past any short-string buffer, so the string the core writes into
-        // the host's sink is a heap block of the pack's side that the host reads and frees on its own.
+        // System 2 reports a storage folder, a name past any short-string buffer, so sdRoot_ is a heap block of the
+        // pack's; the host reads it through its own sink into a buffer it allocates and frees itself.
         const std::string sdRoot = "/rp-heap-test/a-storage-folder-whose-name-is-well-past-any-short-string-buffer";
         std::vector<DocSystem> systems{
             {1, rp::host::test::kFixtureType, batteryRom, res("sram", batterySeed) + "," + kLongRomName, ""},

@@ -77,7 +77,8 @@ static inline bool rp_storage_path_ok(const char* p) {
 typedef struct rp_job_request {
     const char*    node_id;     /* a node of the host's last published plan */
     const char*    capability;  /* one of the ids above */
-    const char*    op;          /* memory: regions, read, write; sram: dump, restore; rom: header, title, upload; storage: info, list, read, write, mkdir, delete */
+    const char*    op;          /* memory: regions, read, write; sram: dump, restore; rom: header, title, upload;
+                                   storage: info, list, read, write, mkdir, delete */
     const char*    region;      /* memory: the region's name */
     const char*    name;        /* rom upload: the file name the image is stored under on the device; sram on a cart:
                                    the ROM file name whose battery file the job reaches; storage: the path */
