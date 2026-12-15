@@ -157,7 +157,11 @@ export type ViewDef = WindowView | TileView | SideView;
 The first side view, the shell's own `files`, for any system with a storage (`systems.storages()`): its own node's,
 and the driven cart's when the system drives one.
 
-- A System menu row `Files` toggles it, per system, as session state (a project does not reopen it).
+- A System menu row `Files...` opens it beside that system and gives it the keyboard (the menu closes); its own
+  `Close Files` row closes it. Per system, as session state (a project does not reopen it).
+- **Input**: the cell's menu takes keys and pad input only while the cell has focus (opened, or clicked); Esc hands
+  focus back to play and the cell stays. While it has focus, game input and the app's own key actions are off, as
+  they are under the instance menu, so no press reaches both.
 - **It is the in-app file browser's listing, shared.** `screens/menu/fileBrowserMenu.ts`'s builder is split into
   `buildBrowseTree(list, dir, mode, actions)`, which the modal picker and this view both call: the same navigation
   (a folder opens, `..` goes up), the same sort (folders first, then files, by name ignoring case), the same path
