@@ -127,6 +127,18 @@ public:
     //                              written. A write that FAILS after the open leaves the file replaced and incomplete,
     //                              the old save already gone: the job says so ("restore again") and closes the file.
     //
+    //   rp.system.storage/1 info   {"label":"N8 SD Card","free":null,"hostPath":null}, answered at once while the
+    //                              link is connected ("not connected" otherwise, so a system that drives no cart
+    //                              lists no second storage); the free space would cost a USB transfer, so it is null.
+    //   rp.system.storage/1 list   the card's own files, by the menu's file API, at the menu only (a running game is
+    //   read, write, mkdir,        refused, "the card can only be reached at the N8 menu"). `name` is a path relative
+    //   delete                     to the card's root (rp_storage_path_ok, checked again here). list answers a JSON
+    //                              array of {"name","size","isDir"}; read the file's bytes (past RP_STORAGE_MAX_FILE
+    //                              refused before the open); write puts `bytes` as the file, its parent folders made;
+    //                              mkdir makes a folder (one that exists is done); delete removes a file or an empty
+    //                              folder, and a folder that holds anything fails "the folder <name> is not empty".
+    //                              A transfer reports its bytes, and the stream resumes after every one: nothing was
+    //                              booted.
     //   rp.system.rom/1 upload     `bytes` (an iNES image) to usb-games/<name> in 8 KB chunks (progress in bytes), then
     //                              installed and booted by the cart's menu, which must be showing (a running game is
     //                              refused before any byte reaches its FIFO). A boot STOPS streaming and clears the

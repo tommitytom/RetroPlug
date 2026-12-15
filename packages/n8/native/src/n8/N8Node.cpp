@@ -116,7 +116,10 @@ struct N8Nes {
 
     const void* get_interface(std::string_view want) noexcept {
         if (want == RP_STAGE_INTERFACE) return &staged;
-        return want == RP_SYSTEM_SRAM_INTERFACE || want == RP_SYSTEM_ROM_INTERFACE ? &jobs : nullptr;
+        return want == RP_SYSTEM_SRAM_INTERFACE || want == RP_SYSTEM_ROM_INTERFACE ||
+                       want == RP_SYSTEM_STORAGE_INTERFACE
+                   ? &jobs
+                   : nullptr;
     }
     static bool submitJob(void* ctx, const rp_job_request* request, rp_job* job, char* error, std::size_t errorCap) {
         auto* self = static_cast<N8Nes*>(ctx);

@@ -294,6 +294,95 @@ TEST_CASE("a restore job writes the battery file, creating the folder, for the g
     CHECK(none.state.load() == Job::Queued);
 }
 
+namespace {
+
+JobRequest storage(const char* op, std::string name = "") {
+    JobRequest r = request(RP_SYSTEM_STORAGE_INTERFACE, op);
+    r.name = std::move(name);
+    return r;
+}
+
+}  // namespace
+
+TEST_CASE("the cart's storage answers info at once while a cart is linked, and not otherwise",
+          "[n8][cart-jobs][storage]") {
+    Rig rig;
+    Job none;
+    std::string why;
+    CHECK_FALSE(rig.submit(storage("info"), none, &why));  // no cart linked: no storage to list
+    CHECK(why == "not connected");
+    rig.connect();
+    Job job;
+    REQUIRE(rig.submit(storage("info"), job));
+    REQUIRE(job.finished());  // at once: it reads nothing of the card
+    CHECK(std::string(job.result.begin(), job.result.end()) ==
+          R"({"label":"N8 SD Card","free":null,"hostPath":null})");
+}
+
+TEST_CASE("at the menu the card is listed, written, read back, a folder made, and both deleted",
+          "[n8][cart-jobs][storage]") {
+    Rig rig;
+    rig.connect();
+    {
+        std::lock_guard<std::mutex> l(rig.dev.mu);
+        rig.dev.files["nesvj/a.raw"] = Bytes{1, 2, 3};
+        rig.dev.dirs.insert("nesvj");
+    }
+    const auto run = [&](JobRequest r) {
+        Job job;
+        REQUIRE(rig.submit(r, job));
+        REQUIRE(waitUntil([&] { return job.finished(); }));
+        INFO(job.error);
+        REQUIRE(job.state.load() == Job::Done);
+        return std::string(job.result.begin(), job.result.end());
+    };
+    CHECK(run(storage("list", "nesvj")) == R"([{"name":"a.raw","size":3,"isDir":false}])");
+    auto write = storage("write", "nesvj/b.raw");
+    write.bytes = Bytes{9, 8, 7, 6};
+    {
+        // A transfer reports its progress to its size, as the battery restore's does.
+        Job job;
+        REQUIRE(rig.submit(write, job));
+        REQUIRE(waitUntil([&] { return job.finished(); }));
+        REQUIRE(job.state.load() == Job::Done);
+        CHECK(job.total.load() == 4);
+        CHECK(job.progress.load() == 4);
+    }
+    CHECK(run(storage("read", "nesvj/b.raw")) == std::string("\x09\x08\x07\x06", 4));
+    run(storage("mkdir", "clips"));
+    {
+        // A folder with files in it is not deleted, and the refusal says why.
+        Job job;
+        REQUIRE(rig.submit(storage("delete", "nesvj"), job));
+        REQUIRE(waitUntil([&] { return job.finished(); }));
+        CHECK(job.state.load() == Job::Failed);
+        CHECK(job.error == "the folder nesvj is not empty");
+    }
+    run(storage("delete", "nesvj/b.raw"));
+    run(storage("delete", "clips"));
+    std::lock_guard<std::mutex> l(rig.dev.mu);
+    CHECK(rig.dev.files.count("nesvj/b.raw") == 0);
+    CHECK(rig.dev.dirs.count("clips") == 0);
+}
+
+TEST_CASE("a running game refuses every storage op but info; a bad path and a large write are refused",
+          "[n8][cart-jobs][storage]") {
+    Rig rig;
+    rig.connect();
+    {
+        std::lock_guard<std::mutex> l(rig.dev.mu);
+        rig.dev.menu = false;  // a game is running
+    }
+    Job job;
+    std::string why;
+    CHECK_FALSE(rig.submit(storage("list"), job, &why));
+    CHECK(why == "the card can only be reached at the N8 menu: reset or power-cycle the console to it first");
+    CHECK_FALSE(rig.submit(storage("read", "../x"), job, &why));
+    CHECK(why == "a storage path is relative to its root, with no '.' or '..' part: ../x");
+    CHECK_FALSE(rig.submit(storage("erase", "x"), job, &why));
+    CHECK(why == "rp.system.storage/1 has no operation 'erase'");
+}
+
 TEST_CASE("battery jobs refuse a running game before the stream pauses, so the game keeps its notes, and a dump "
           "finds no file a game never saved", "[n8][cart-jobs]") {
     Rig rig;

@@ -273,6 +273,16 @@ struct FakeN8Port : PortTransport {
     }
 
 private:
+    // Whether a file or a folder is made under `path` on the card.
+    bool holdsEntries(const std::string& path) const {
+        const std::string under = path + "/";
+        for (const auto& [p, bytes] : dev_.files)
+            if (p.rfind(under, 0) == 0) return true;
+        for (const std::string& d : dev_.dirs)
+            if (d.rfind(under, 0) == 0) return true;
+        return false;
+    }
+
     // The device addresses as the command frames carry them (32 bits, unsigned), so no comparison below mixes them with
     // Edio's signed constants.
     static constexpr std::uint32_t kSrm    = static_cast<std::uint32_t>(Edio::ADDR_SRM);
@@ -492,6 +502,9 @@ private:
                 if (!heldPath_.empty() && path == heldPath_) {  // FatFs refuses a file that is still open
                     status_ = 0x10;                             // FR_LOCKED
                     dev_.log.push_back("file-del-locked:" + path);
+                } else if (holdsEntries(path)) {  // FatFs's f_unlink refuses a folder that still holds an entry
+                    status_ = 0x07;               // FR_DENIED
+                    dev_.log.push_back("dir-del-denied:" + path);
                 } else {
                     if (dev_.files.erase(path) + dev_.dirs.erase(path) == 0) status_ = 0x04;  // FR_NO_FILE
                     dev_.log.push_back("file-del:" + path);

@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "n8/Menu.hpp"
+#include "n8/Ops.hpp"
 #include "n8/desktop/PortTransport.hpp"
 
 namespace retroplug {
@@ -134,6 +135,12 @@ constexpr const char* kBatteryAtGame =
 // install into.
 constexpr const char* kUploadAtGame =
     "the cart is running a game, which has no menu to load a ROM: reset or power-cycle the console to its menu first";
+
+// Why a storage job refuses a running game: the host reaches the card through the menu's file API, as the battery
+// jobs do, and a running game has no menu. (A running ROM lists the card itself, through its FIFO; the host's USB
+// listing of a running game is unmeasured, docs/n8-sd-card-dma-design.md section 4.2.)
+constexpr const char* kStorageAtGame =
+    "the card can only be reached at the N8 menu: reset or power-cycle the console to it first";
 
 // The largest battery file a restore takes: far past any the N8 writes (a 64 KB battery is a 66,560-byte file), so
 // only a mistake is refused.
@@ -428,7 +435,8 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
                                       : std::span<const std::uint8_t>{}};
     const bool sram = r.capability == RP_SYSTEM_SRAM_INTERFACE;
     const bool rom  = r.capability == RP_SYSTEM_ROM_INTERFACE;
-    if (!sram && !rom) return refuse("the cart presents no " + r.capability);
+    const bool storage = r.capability == RP_SYSTEM_STORAGE_INTERFACE;
+    if (!sram && !rom && !storage) return refuse("the cart presents no " + r.capability);
 
     // What this host booted on the cart: kept here, so answered at once, with no transfer, whatever the link is doing.
     // Every connect checks it against the mapper the cart says it runs, and forgets it on a mismatch (a power-cycle,
@@ -446,10 +454,31 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
         return true;
     }
 
+    // The card's own answer for what it is: nothing is read of it, so it needs the link and no menu, and a system that
+    // drives no plugged-in cart lists no second storage.
+    if (storage && r.op == "info") {
+        if (!link_.isConnected()) return refuse("not connected");
+        static constexpr std::string_view kInfo = R"({"label":"N8 SD Card","free":null,"hostPath":null})";
+        reports->succeed(job, reinterpret_cast<const std::uint8_t*>(kInfo.data()), kInfo.size());
+        return true;
+    }
+
     const bool dump    = sram && r.op == "dump";
     const bool restore = sram && r.op == "restore";
     const bool upload  = rom && r.op == "upload";
-    if (!dump && !restore && !upload) return refuse(r.capability + " has no operation '" + r.op + "'");
+    const bool list    = storage && r.op == "list";
+    const bool read    = storage && r.op == "read";
+    const bool write   = storage && r.op == "write";
+    const bool mkdir   = storage && r.op == "mkdir";
+    const bool del     = storage && r.op == "delete";
+    if (!dump && !restore && !upload && !list && !read && !write && !mkdir && !del)
+        return refuse(r.capability + " has no operation '" + r.op + "'");
+    if (storage && !rp_storage_path_ok(r.name.c_str()))
+        return refuse("a storage path is relative to its root, with no '.' or '..' part: " + r.name);
+    if (write && r.bytes.size() > RP_STORAGE_MAX_FILE)
+        return refuse("a write takes at most " + std::to_string(RP_STORAGE_MAX_FILE) + " bytes");
+    if (write && r.name.empty()) return refuse("a write names a file");
+    if (del && r.name.empty()) return refuse("the storage's root cannot be deleted");
     if (restore && (r.bytes.empty() || r.bytes.size() > kMaxBatteryFile))
         return refuse("a battery restore takes 1 to " + std::to_string(kMaxBatteryFile) + " bytes");
     if (upload && inesMapper(r.bytes) < 0) return refuse("the upload is not an iNES image");
@@ -481,7 +510,7 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
                                          "acknowledging the stream"
                                        : "the stream left a message open, so the menu's probe had no gap to go in");
     if (menu < 0) return refuse("the cart's port failed the menu's probe");
-    if (menu != 1) return refuse(dump || restore ? kBatteryAtGame : kUploadAtGame);
+    if (menu != 1) return refuse(storage ? kStorageAtGame : dump || restore ? kBatteryAtGame : kUploadAtGame);
     if (!cartJob_.claim(reports, job, owner)) return refuse("busy: the cart is running another job");
 
     // The job's outcome, which `run` fills and `done` posts once streaming is back: both on the serial thread, one
@@ -605,6 +634,88 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
                                      e.what() + ")";
                     (void)edio->fileClose();
                 }
+            }
+            return AfterJob::Resume;
+        };
+    } else if (storage) {
+        // The bytes a write puts on the card, copied once, after every refusal, as the restore's are.
+        std::vector<std::uint8_t> written(r.bytes.begin(), r.bytes.end());
+        paused.run = [this, outcome, stopReason, checkStop, atMenu, op = r.op, name = r.name,
+                      data = std::move(written)](Edio* edio) {
+            if (!edio) {
+                outcome->error = "the link went down before the job ran";
+                return AfterJob::Resume;
+            }
+            try {
+                checkStop();
+                if (!atMenu(*edio)) throw std::runtime_error(kStorageAtGame);
+                // A transfer reports its bytes and may stop between blocks (a read changes nothing on the card; a
+                // write once started runs to the end of its block).
+                const char* stopped = nullptr;
+                auto        step    = [&](std::uint32_t done, std::uint32_t total) {
+                    cartJob_.progress(done, total);
+                    stopped = stopReason();
+                    return stopped == nullptr;
+                };
+                if (op == "list") {
+                    std::string json = "[";
+                    check(edio->listDir(name,
+                                        [&](const rp::n8::DirEntry& e) {
+                                            if (json.size() > 1) json += ',';
+                                            json += "{\"name\":\"" + jsonString(std::string(e.name)) +
+                                                    "\",\"size\":" + std::to_string(e.size) +
+                                                    ",\"isDir\":" + (e.isDir ? "true" : "false") + "}";
+                                        }),
+                          *edio, name);
+                    json += ']';
+                    outcome->bytes.assign(json.begin(), json.end());
+                } else if (op == "read") {
+                    struct Sink {
+                        std::vector<std::uint8_t>* bytes;
+                        std::size_t                tooLarge = 0;
+                    } sink{&outcome->bytes};
+                    const rp::n8::FileSink into{
+                        [](void* ctx, std::size_t size) -> std::uint8_t* {
+                            auto* s = static_cast<Sink*>(ctx);
+                            if (size > RP_STORAGE_MAX_FILE) {
+                                s->tooLarge = size;
+                                return nullptr;  // refused before the open: a file this size is not read
+                            }
+                            s->bytes->resize(size);
+                            return s->bytes->data();
+                        },
+                        &sink};
+                    std::size_t          size   = 0;
+                    const rp::n8::Status result = rp::n8::readFile(*edio, name, into, &size, rp::n8::progressOf(step));
+                    if (result.code == rp::n8::Code::Cancelled && stopped) throw std::runtime_error(stopped);
+                    if (sink.tooLarge != 0)
+                        throw std::runtime_error(name + " holds " + std::to_string(sink.tooLarge) +
+                                                 " bytes, past the " + std::to_string(RP_STORAGE_MAX_FILE) +
+                                                 " a copy takes");
+                    check(result, *edio, name);
+                } else if (op == "write") {
+                    const rp::n8::Status result =
+                        rp::n8::writeFile(*edio, name, rp::n8::ByteView{data.data(), data.size()},
+                                          rp::n8::progressOf(step));
+                    if (result.code == rp::n8::Code::Cancelled && stopped) throw std::runtime_error(stopped);
+                    check(result, *edio, name);
+                } else if (op == "mkdir") {
+                    if (!name.empty()) check(edio->dirMake(name), *edio, name);  // the root is there already
+                } else {
+                    const rp::n8::Status deleted = edio->fileDelete(name);
+                    if (!deleted.ok()) {
+                        const std::string why = failureText(deleted, *edio, name);
+                        // FatFs refuses a folder that holds anything (FR_DENIED), as it refuses other things: the
+                        // folder's own listing says which this is.
+                        std::size_t entries = 0;
+                        const bool  listed  = edio->listDir(name, [&](const rp::n8::DirEntry&) { ++entries; }).ok();
+                        if (listed && entries != 0) throw std::runtime_error("the folder " + name + " is not empty");
+                        throw std::runtime_error(why);
+                    }
+                }
+                outcome->ok = true;
+            } catch (const std::exception& e) {
+                outcome->error = e.what();
             }
             return AfterJob::Resume;
         };
