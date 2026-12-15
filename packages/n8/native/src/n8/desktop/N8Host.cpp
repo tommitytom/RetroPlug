@@ -693,8 +693,12 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
                         throw std::runtime_error(name + " holds " + std::to_string(sink.tooLarge) +
                                                  " bytes, past the " + std::to_string(RP_STORAGE_MAX_FILE) +
                                                  " a copy takes");
-                    if (!result.ok() && result.step != rp::n8::Step::List) (void)edio->fileClose();  // best-effort
-                    check(result, *edio, name);
+                    if (!result.ok()) {
+                        // The text first: the best-effort close below must not overwrite the port's last error.
+                        const std::string why = failureText(result, *edio, name);
+                        if (result.step != rp::n8::Step::List) (void)edio->fileClose();
+                        throw std::runtime_error(why);
+                    }
                 } else if (op == "write") {
                     const rp::n8::Status result =
                         rp::n8::writeFile(*edio, name, rp::n8::ByteView{data.data(), data.size()},
@@ -703,8 +707,8 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
                     if (!result.ok()) {
                         // A failed call leaves the file open for its caller to close (best-effort), and the open
                         // emptied the file there was: past the open, what is on the card is neither file.
-                        (void)edio->fileClose();
                         const std::string why = failureText(result, *edio, name);
+                        (void)edio->fileClose();
                         if (result.step == rp::n8::Step::Data || result.step == rp::n8::Step::Close)
                             throw std::runtime_error(name + " was replaced and is incomplete: write it again (" + why +
                                                      ")");

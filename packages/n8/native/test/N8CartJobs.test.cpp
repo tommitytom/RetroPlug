@@ -388,15 +388,18 @@ TEST_CASE("a failed read or write leaves no file open on the card, and a write t
     rig.connect();
     {
         std::lock_guard<std::mutex> l(rig.dev.mu);
-        rig.dev.files["f.raw"] = Bytes(2000, 5);
-        rig.dev.failNextRead   = true;
+        rig.dev.files["d/f.raw"] = Bytes(2000, 5);
+        rig.dev.dirs.insert("d");
+        rig.dev.failNextRead = true;
     }
     Job read;
-    REQUIRE(rig.submit(storage("read", "f.raw"), read));
+    REQUIRE(rig.submit(storage("read", "d/f.raw"), read));
     REQUIRE(waitUntil([&] { return read.finished(); }));
     CHECK(read.state.load() == Job::Failed);
+    CHECK(read.error == "Edio: file read error 0x01");  // it reached the open file, and the text survives the close
     {
         std::lock_guard<std::mutex> l(rig.dev.mu);
+        CHECK_FALSE(rig.dev.failNextRead);
         CHECK(rig.dev.filesOpen == 0);
         rig.dev.failNextWrite = true;
     }
