@@ -201,8 +201,8 @@ and the driven cart's when the system drives one.
   - at the menu: the card listed, a file added and read back byte for byte, a folder made, both deleted, and the
     write and read rates of a 64 KB file timed;
   - with a game running: every operation refused with its reason, the game still running after (a video frame);
-  - with a game running, once, by `retroplug-n8-hwtest` outside the app: whether a USB listing answers and leaves
-    the game running. Section 4.2's refusal of a listing stays or goes on that answer, which the spec records.
+  - with a game running, once, by `retroplug-cli n8-load --ls /` outside the app: whether a USB listing answers and
+    leaves the game running. Section 4.2's refusal of a listing stays or goes on that answer, which the spec records.
 
 ## 7. Not in this work
 
