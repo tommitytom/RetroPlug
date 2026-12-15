@@ -51,7 +51,8 @@ export function FilesView({ host, systemId, width, height }: ViewComponentProps)
 
   // The Menu claims the keypad a frame after the cell is focused, not in the commit that focuses it: `Files...` is
   // an Enter that LVGL is still processing (its release is what clicks the row), and a keypad group swapped inside
-  // that leaves the indev on the sink group with nothing in it.
+  // that leaves the indev on the sink group with nothing in it. Only the claim is late: the release is at once
+  // (`armed && focused`), so a menu that opens over a focused cell is not handed back to the sink a frame later.
   const [armed, setArmed] = useState(false);
   const focusedRef = useRef(focused);
   focusedRef.current = focused;
@@ -213,7 +214,7 @@ export function FilesView({ host, systemId, width, height }: ViewComponentProps)
         zoom={Math.max(1, Math.round(width / 160))}
         tree={tree}
         onClose={() => filesFocus.set(null)}
-        inputActive={armed}
+        inputActive={armed && focused}
       />
     </Box>
   );
