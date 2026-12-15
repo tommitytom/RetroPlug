@@ -1,16 +1,16 @@
-// The emulator grid: one slot per cell (a system's tile, a placeholder's card, or a side view's panel), laid out from the
-// store's slot view and the side views open beside it (useGridCells).
+// The emulator grid: one slot per cell (a system's tile, a placeholder's card, or a side view's panel), laid out from
+// the store's slot view and the side views open beside it (useGridCells).
 //
 // Reads useSystems() for the tiles and useProjectSettings()/useUserConfig() for layout + zoom, and
-// mutates through useStores() (setFocus) with no action wrapper. Every cell is a StableSlot (the insertChildBefore-append
-// workaround) keyed by what it SHOWS (`tile-${id}` for a system, `side-${view}-${id}` for a panel), all children of one
+// mutates through useStores() (setFocus) with no action wrapper. Every cell is a StableSlot (the
+// insertChildBefore-append workaround) keyed by what it SHOWS (`tile-${id}` for a system, `side-${view}-${id}` for a panel), all children of one
 // non-flex container and each placed absolutely at its cell's grid position. So a panel opening or closing, or a cell
 // changing row, only adds, removes or moves slots: every other tile and panel keeps its React identity, and so its
 // native widget, its views' sessions and a panel's own state. lv_binding_js appends a slot a render adds in the
 // middle of the list, which would put it last in a flex row; absolute placement makes the child order irrelevant, as
 // nothing overlaps. The slot whose id matches `menuSystemId` swaps its child from the EmulatorTile to the instance
 // <Menu>, so sibling tiles keep rendering. The tile zoom is capped (fitZoom) to fit the whole grid in the current
-// window — App resizes the window to the grid, but a tiling WM may clamp it, so the cap keeps everything visible
+// window: App resizes the window to the grid, but a tiling WM may clamp it, so the cap keeps everything visible
 // either way. Empty projects and the add/duplicate actions are handled by the menu (App), not here.
 
 import { EAlignType } from "lvgljs-ui";
@@ -59,8 +59,8 @@ export function SystemGrid({
 
   return (
     <Box style={{ width: display.width, height: display.height, "background-color": "#000000", display: "flex", "flex-direction": "column", "align-items": "center", "justify-content": "center" }}>
-      {/* The container is transparent and not a flex: each slot is placed by its own align, so only the dark root and the
-          cells show, and the order LVGL holds the slots in does not matter. */}
+      {/* The container is transparent and not a flex: each slot is placed by its own align, so only the dark root
+          and the cells show, and the order LVGL holds the slots in does not matter. */}
       <Box style={{ width: shape.cols * tw, height: shape.rows * th, "background-opacity": 0 }}>
         {cells.map((cell, i) => {
           const align = {

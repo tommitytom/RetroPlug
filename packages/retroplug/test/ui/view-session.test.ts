@@ -4,7 +4,7 @@
 import { test, expect } from "@retroplug/testing";
 import type { SystemInfo } from "@retroplug/core/host";
 import type {
-  PixelSession, ReadoutFrame, Signal, TileView, UiHost, ViewDef, WindowView,
+  PixelSession, ReadoutFrame, SideView, Signal, TileView, UiHost, ViewDef, WindowView,
 } from "@retroplug/ui/contribution";
 import { createSignal } from "@retroplug/ui/menu";
 
@@ -18,6 +18,8 @@ import {
   reopenKey,
   sameReopenKey,
   shownSession,
+  sideOpenFor,
+  subscribeSideOpenFor,
   subscribeViewShown,
   ViewSessionController,
   viewAppliesTo,
@@ -352,6 +354,40 @@ test("a throwing when reads as no and a throwing visible as hidden, each reporte
   });
   expect(again.warnings).toEqual([]);
   expect(whenCalls).toBe(2);
+});
+
+function sideView(id: string, openFor: unknown): SideView {
+  return { id, label: id, placement: "side", openFor, body: { kind: "readout", open: () => null } } as SideView;
+}
+
+test("a side view's openFor that throws or answers no list reads as open beside nothing, reported", () => {
+  const throwing = sideView("side-throws", {
+    get: () => {
+      throw new Error("the read is broken");
+    },
+    subscribe: () => () => {},
+  });
+  const notList = sideView("side-not-list", { get: () => 7, subscribe: () => () => {} });
+  const { result, warnings } = warned(() => ({ a: sideOpenFor(throwing), b: sideOpenFor(notList) }));
+  expect(result.a).toEqual([]);
+  expect(result.b).toEqual([]);
+  expect(warnings).toEqual([
+    "[views] side-throws: its openFor threw: the read is broken",
+    "[views] side-not-list: its openFor answered no list",
+  ]);
+});
+
+test("a side view's subscribe that throws is reported and leaves nothing to watch", () => {
+  const view = sideView("side-sub-throws", {
+    get: () => [],
+    subscribe: () => {
+      throw new Error("the watch is broken");
+    },
+  });
+  const { result, warnings } = warned(() => subscribeSideOpenFor(view, () => {}));
+  expect(typeof result).toBe("function");
+  expect(result()).toBe(undefined);
+  expect(warnings).toEqual(["[views] side-sub-throws: its openFor threw: the watch is broken"]);
 });
 
 test("a throwing signature is reported once and the default over the lines and the flag is taken", () => {

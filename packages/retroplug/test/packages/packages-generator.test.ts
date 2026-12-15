@@ -296,6 +296,14 @@ test("the generated menus module refuses a side view with no openFor", async () 
   );
 });
 
+test("the generated menus module refuses a side view whose openFor is not a Readable", async () => {
+  const { error } = await drive("views-side-bad-openfor");
+  console.log(`# side view bad openFor: ${error}`);
+  expect(error).toBe(
+    "the package alpha declares the side view bad with no openFor, which says the systems it is open beside",
+  );
+});
+
 test("the generator refuses a views module named outside the package's ts/ui/ tree", async () => {
   // A views module is UI code, and the tree rule 3 admits a React host module from is ts/ui/: a views module beside it
   // would be a second, unjudged door for one.
