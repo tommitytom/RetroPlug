@@ -120,10 +120,13 @@ Two nodes present it now:
   scratch card. It answers at once on the control thread through the host's file calls; `hostPath` is the folder.
 - **The n8 pack's `rp.n8.nes`**: the physical card, as link jobs like `rom.upload` (the link pauses, streaming
   resumes after), through `Edio`'s `listDir`, `readFile`, `writeFile`, `dirMake`, `fileDelete` and `freeSpace`.
-  `storage.list` and `storage.info` run with a game running (`DIR_LD` / `DIR_GET` from a running game are verified on
-  a real N8 Pro). `storage.write`, `.mkdir` and `.delete` run at the cart's menu and are refused while a game runs
-  ("a game is running: writes need the cart at its menu"), unless the gate's hardware check (section 6) shows them
-  safe there, in which case the refusal goes and this paragraph records the measurement.
+  `storage.info` answers at once, from nothing on the card (its label; `free` and `hostPath` null). Every other
+  operation runs at the cart's menu and is refused while a game runs, as the battery jobs are: the n8 pack's own rule
+  is that the host reaches the card through the menu's file API, and a running game has no menu. (A running ROM lists
+  the card itself through its FIFO, which nesvj measured; the host's USB listing of a running game is not measured.)
+  The gate's hardware check (section 6) measures it, and the menu's read and write rates (the pack's comments measure
+  the read at about a kilobyte a second, so a large copy off the real card is slow and shows its progress); a listing
+  that proves safe with a game running loses its refusal, and this paragraph records the measurement.
 
 ### 4.3 Side views (RetroPlug's shell)
 
@@ -195,10 +198,11 @@ and the driven cart's when the system drives one.
 - The NES goldens unchanged, and risa's full run on `linux-x64-gnu13` passing at the new Mesen.
 - The bus model needs no hardware run: it describes what was measured on the console. The physical card's storage
   does, on the lab's N8 Pro (BlipToaster booted, never `n8-midi.nes`), driven through the app's Files view:
-  - with a game running: the card listed and its free space read, the game still running after (a video frame);
-  - at the menu: a file added, read back byte for byte, a folder made, both deleted;
-  - with a game running, once, on a throwaway file: whether `storage.write` and `.delete` land and leave the game
-    running. Section 4.2's refusal stays or goes on that answer, which the spec records.
+  - at the menu: the card listed, a file added and read back byte for byte, a folder made, both deleted, and the
+    write and read rates of a 64 KB file timed;
+  - with a game running: every operation refused with its reason, the game still running after (a video frame);
+  - with a game running, once, by `retroplug-n8-hwtest` outside the app: whether a USB listing answers and leaves
+    the game running. Section 4.2's refusal of a listing stays or goes on that answer, which the spec records.
 
 ## 7. Not in this work
 
