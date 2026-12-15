@@ -60,7 +60,7 @@ export interface BrowseTreeSpec {
 export function sortEntries(entries: readonly BrowseEntry[]): BrowseEntry[] {
   const key = (e: BrowseEntry) => e.name.toLowerCase();
   return [...entries].sort((a, b) =>
-    a.isDir !== b.isDir ? (a.isDir ? -1 : 1) : key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : a.name < b.name ? -1 : 1,
+    a.isDir !== b.isDir ? (a.isDir ? -1 : 1) : key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
   );
 }
 

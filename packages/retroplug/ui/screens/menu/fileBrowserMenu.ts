@@ -1,5 +1,5 @@
 // The in-app file browser rendered AS a MenuTree, so it reuses the whole Menu component (keyboard + gamepad
-// nav, scrolling, the insertChildBefore workaround) — a browser is just a list that rebuilds as you navigate.
+// nav, scrolling, the insertChildBefore workaround): a browser is just a list that rebuilds as you navigate.
 // Directories become "navigate" rows (rebuild the tree for the new dir), files become "pick" rows, and a save
 // dialog adds a filename prompt at the top. The current directory is React state in App; navigate() advances
 // it. Backed by the cross-host listDir RPC (dirs carry a trailing '/'). The listing itself is buildBrowseTree's,
@@ -29,7 +29,7 @@ export function buildFileBrowserMenu(
     head.push(separator("fb-sep-dir"));
   }
 
-  // Save mode: a filename prompt (pre-filled with the suggested default) at the top. Confirm → pick the path.
+  // Save mode: a filename prompt (pre-filled with the suggested default) at the top. Confirming picks the path.
   if (opts.saving) {
     head.push({
       id: "fb-saveas",

@@ -3,15 +3,16 @@
 //
 // Reads useSystems() for the tiles and useProjectSettings()/useUserConfig() for layout + zoom, and
 // mutates through useStores() (setFocus) with no action wrapper. Every cell is a StableSlot (the
-// insertChildBefore-append workaround) keyed by what it SHOWS (`tile-${id}` for a system, `side-${view}-${id}` for a panel), all children of one
-// non-flex container and each placed absolutely at its cell's grid position. So a panel opening or closing, or a cell
-// changing row, only adds, removes or moves slots: every other tile and panel keeps its React identity, and so its
-// native widget, its views' sessions and a panel's own state. lv_binding_js appends a slot a render adds in the
-// middle of the list, which would put it last in a flex row; absolute placement makes the child order irrelevant, as
-// nothing overlaps. The slot whose id matches `menuSystemId` swaps its child from the EmulatorTile to the instance
-// <Menu>, so sibling tiles keep rendering. The tile zoom is capped (fitZoom) to fit the whole grid in the current
-// window: App resizes the window to the grid, but a tiling WM may clamp it, so the cap keeps everything visible
-// either way. Empty projects and the add/duplicate actions are handled by the menu (App), not here.
+// insertChildBefore-append workaround) keyed by what it SHOWS (`tile-${id}` for a system, `side-${view}-${id}` for a
+// panel), all children of one non-flex container and each placed absolutely at its cell's grid position. So a panel
+// opening or closing, or a cell changing row, only adds, removes or moves slots: every other tile and panel keeps its
+// React identity, and so its native widget, its views' sessions and a panel's own state.
+// lv_binding_js appends a slot a render adds in the middle of the list, which would put it last in a flex row;
+// absolute placement makes the child order irrelevant, as nothing overlaps. The slot whose id matches `menuSystemId`
+// swaps its child from the EmulatorTile to the instance <Menu>, so sibling tiles keep rendering. The tile zoom is
+// capped (fitZoom) to fit the whole grid in the current window: App resizes the window to the grid, but a tiling WM
+// may clamp it, so the cap keeps everything visible either way.
+// Empty projects and the add/duplicate actions are handled by the menu (App), not here.
 
 import { EAlignType } from "lvgljs-ui";
 import { useContributionsVersion } from "../../stores/useContributions";

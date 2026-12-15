@@ -40,7 +40,8 @@
 //   ui | ui-duplicate-row | ui-unknown-placement | ui-role-undeclared | ui-unknown-key | ui-unknown-when-key |
 //   ui-unknown-tracker | ui-duplicate-tracker | ui-duplicate-service | views | views-duplicate-id |
 //   views-duplicate-across | views-bad-placement | views-bad-kind | views-no-body | views-no-open |
-//   views-no-component | views-window-visible | views-side-no-openfor | views-side-bad-openfor | views-outside-ui | ui-outside-ui
+//   views-no-component | views-window-visible | views-side-no-openfor | views-side-bad-openfor |
+//   views-outside-ui | ui-outside-ui
 //   cli | cli-duplicate-tool | cli-missing-module | examples-outside | examples-tsconfig-missing |
 //   examples-tsconfig-unextended | examples-tsconfig-extended | examples-duplicate-name | examples-shell-name |
 //   examples-unsafe-name | host-unknown | host-known | react-tsconfig-missing | react-tsconfig-unextended |
