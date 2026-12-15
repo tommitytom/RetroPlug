@@ -31,7 +31,10 @@ export interface FocusGroupOptions {
 }
 
 /** Returns a stable `focus(ref)` so the surface can move keypad focus (arrow nav) within its group. */
-export function useFocusGroup(getRefs: () => unknown[], { deps, focusTarget, active = true }: FocusGroupOptions): (ref: unknown) => void {
+export function useFocusGroup(
+  getRefs: () => unknown[],
+  { deps, focusTarget, active = true }: FocusGroupOptions,
+): (ref: unknown) => void {
   const sink = useSinkGroup();
   const groupRef = useRef<Group | null>(null);
 

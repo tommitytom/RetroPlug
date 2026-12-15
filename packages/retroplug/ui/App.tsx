@@ -195,6 +195,15 @@ export function App() {
     }
   }, [menuOpen, menuSystemId, systems, empty]);
 
+  // Only one Menu takes input: a Files cell that gets the keyboard while the instance menu is open (a click on it)
+  // closes the instance menu, so the cell's Menu claims the keypad in the commit that removes the other.
+  useEffect(() => {
+    if (held && menuOpen && !empty) {
+      setMenuOpen(false);
+      setMenuSystemId(null);
+    }
+  }, [held, menuOpen, empty]);
+
   // Close any window view whose system goes away (removed, or the project reloaded): a stale id would otherwise
   // strand the UI on a screen with nothing to draw. The check is generic over the open view, not the HD player alone.
   useEffect(() => {
@@ -270,7 +279,12 @@ export function App() {
       if (openView != null) return void setOpenView(null); // a window view → back to the grid
     }
     if (overlay) return; // an overlay owns input; actions don't fire under it
-    if (held) return; // a Files cell owns the keys (Esc included: its Menu takes it and clears the focus)
+    if (held) {
+      // A Files cell owns the keys. Menu has no keyboard Esc of its own, so Esc hands the keyboard back here, unless
+      // a prompt open in the cell's Menu is the one to take it (it cancels the prompt and keeps the focus).
+      if (key === KEY_ESCAPE && !isMenuModalActive()) filesFocus.set(null);
+      return;
+    }
     runResolved(keyToAction.get(key) ?? []);
   });
   // Gamepad app actions. Overlays (close prompt / project modal) render a <Menu>, so they're cancelled by the

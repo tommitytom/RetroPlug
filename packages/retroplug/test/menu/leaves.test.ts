@@ -1931,6 +1931,7 @@ test("the System submenu offers Files... only for a system that presents a stora
   }
   const row = findItem(system(withCard).children!, "sys-files");
   expect(row?.label).toBe("Files...");
+  expect(row!.keepOpen).toBeFalsy(); // the row leaves the menu, so the cell can take the keyboard
   expect(findItem(system(without).children!, "sys-files")).toBe(undefined);
 
   // Choosing it opens the Files cell beside that system and gives it the keyboard.

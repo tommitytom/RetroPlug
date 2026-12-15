@@ -1,7 +1,8 @@
 // The Files view's session state: open and close per system across a rebuild, a stale focus pruned, the storage cache.
 import { test, expect } from "@retroplug/testing";
 import {
-  closeFiles, filesFocus, filesHeld, filesOpen, hasStorage, noteStorages, openFiles, pruneFiles, storagesKnown,
+  closeFiles, EMPTY_PLACE, filesFocus, filesHeld, filesOpen, filesPlaces, hasStorage, noteStorages, openFiles, placeOf,
+  pruneFiles, setPlace, storagesKnown,
 } from "../../ui/views/files/filesState";
 
 const reset = () => {
@@ -33,6 +34,23 @@ test("a focus whose system is gone, or whose cell closed, is pruned", () => {
   filesFocus.set(4); // a focus with no open cell
   pruneFiles((id) => id);
   expect(filesFocus.get()).toBe(null);
+});
+
+test("a cell's place is kept per system, dropped on close, and pruned with the cache for a gone system", () => {
+  reset();
+  filesPlaces.set(new Map());
+  setPlace(3, { storage: 0, dir: "nesvj", busy: true });
+  expect(placeOf(3)).toEqual({ storage: 0, dir: "nesvj", status: "", busy: true });
+  expect(placeOf(4)).toEqual(EMPTY_PLACE);
+  noteStorages(3, 1);
+  noteStorages(5, 1);
+  setPlace(5, { dir: "x" });
+  pruneFiles((id) => (id === 3 ? 3 : null)); // system 5 is gone
+  expect(filesPlaces.get().has(5)).toBe(false);
+  expect(filesPlaces.get().has(3)).toBe(true);
+  expect(storagesKnown.get().has(5)).toBe(false);
+  closeFiles(3, (id) => id);
+  expect(filesPlaces.get().has(3)).toBe(false);
 });
 
 test("the storage cache says which systems offer Files", () => {

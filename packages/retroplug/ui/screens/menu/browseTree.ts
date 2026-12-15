@@ -59,8 +59,9 @@ export interface BrowseTreeSpec {
 /** Folders first, then files, each by name ignoring case (ties by the exact name, so the order is total). */
 export function sortEntries(entries: readonly BrowseEntry[]): BrowseEntry[] {
   const key = (e: BrowseEntry) => e.name.toLowerCase();
+  const order = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0);
   return [...entries].sort((a, b) =>
-    a.isDir !== b.isDir ? (a.isDir ? -1 : 1) : key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+    a.isDir !== b.isDir ? (a.isDir ? -1 : 1) : order(key(a), key(b)) || order(a.name, b.name),
   );
 }
 
