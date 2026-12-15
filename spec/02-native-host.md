@@ -528,15 +528,16 @@ read by each storage. An emulated system's storage is served by the engine at on
 or a dangling link out of the folder is refused, a root that does not exist lists empty, a write makes the parent
 folders, and a delete takes a file or an empty folder only (a dangling link inside the card cannot be deleted). A
 device's storage goes through its node: the n8 pack's `rp.n8.nes` serves the cart's card as link jobs, `info` at once
-while the link is connected (else "not connected"), `list` wherever the cart is (measured on the real card: a USB
-listing answers with a game running and leaves it running, so it is not probed for), every other op at the cart's
-menu only and refused while a game runs (the host reaches the card through the menu's file API, which a running game
-has no menu for; only a listing was measured safe). A transfer is capped at 4 MiB on the physical card (a write refused
-at submission, a read by its listing's size before the open), where the engine's 256 MiB stays for the emulated card.
-A failed transfer closes its file, a write that failed past its open leaves
-a replaced, incomplete file, `mkdir` makes nested folders and a delete of a non-empty folder is refused as the card
-refuses it. The menu's file read runs at about 1 KB/s (the pack's own measurement), so a large copy off the real card
-is slow, and nothing cancels it yet ([spec/07](07-remaining-work.md#files-streamed-copies-rename-and-move)).
+while the link is connected or a job holds it (else "not connected"), `list` wherever the cart is (measured on the
+real card: a USB listing answers with a game running and leaves it running, so it is not probed for; it pauses the
+stream for about 200 ms, and a note-on pushed meanwhile is dropped), every other op at the cart's menu only and refused
+while a game runs (the host reaches the card through the menu's file API, which a running game has no menu for; only a
+listing was measured safe). A transfer is capped at 4 MiB on the physical card (a write refused at submission, a read
+by its listing's size before the open), where the engine's 256 MiB stays for the emulated card. A failed transfer
+closes its file, a write that failed past its open leaves a replaced, incomplete file, `mkdir` makes nested folders
+and a delete of a non-empty folder is refused as the card refuses it. The card's measured rates are about 1 KB/s
+reading and 1.9 KB/s writing, so a large copy off the real card is slow, and nothing cancels it yet
+([spec/07](07-remaining-work.md#files-streamed-copies-rename-and-move)).
 
 ### The system nodes' settings and params
 

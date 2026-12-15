@@ -464,9 +464,10 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
     }
 
     // The card's own answer for what it is: nothing is read of it, so it needs the link and no menu, and a system that
-    // drives no plugged-in cart lists no second storage.
+    // drives no plugged-in cart lists no second storage. The link reads disconnected for a paused job's whole length,
+    // and the card is still the cart's then: a transfer in flight keeps it listed.
     if (storage && r.op == "info") {
-        if (!link_.isConnected()) return refuse("not connected");
+        if (!link_.isConnected() && !cartJobBusy()) return refuse("not connected");
         static constexpr std::string_view kInfo = R"({"label":"N8 SD Card","free":null,"hostPath":null})";
         reports->succeed(job, reinterpret_cast<const std::uint8_t*>(kInfo.data()), kInfo.size());
         return true;
@@ -514,7 +515,8 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
     // refused here, and the stream never pauses for it (every note-on pushed during such a pause was lost; note-offs
     // are owed, note-ons are not). The job checks again at its first step, for a cart that changed in between.
     // A listing is the exception: it answers with a game running, so it is not probed for (one SysEx less into a
-    // running game's FIFO) and runs wherever the cart is.
+    // running game's FIFO) and runs wherever the cart is. It still pauses the stream for its length (about 200 ms
+    // measured), so a note-on pushed meanwhile is dropped and counted; note-offs are owed and still sent.
     const int menu = isList ? 1 : probeMenu();
     if (menu == kProbeLinkDown) return refuse("not connected");
     if (menu == kProbeLinkBusy)

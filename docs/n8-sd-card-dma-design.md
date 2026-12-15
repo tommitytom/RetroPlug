@@ -224,7 +224,7 @@ and the driven cart's when the system drives one.
   for a device's card, its progress, refusal and busy rows, are held by files-tree's unit tests, and the mock does not
   drive them):
   - at the menu: the card listed, a file added and read back byte for byte, a folder made, both deleted, and the
-    write and read rates of a 64 KB file timed;
+    write and read rates of a 4 KB file timed;
   - with a game running: every operation but a listing refused with its reason, the game still running after (a
     video frame);
   - with a game running, a USB listing: measured on the lab's N8 Pro, it answers and leaves the game running, on

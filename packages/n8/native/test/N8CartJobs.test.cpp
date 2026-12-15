@@ -421,6 +421,26 @@ TEST_CASE("a failed read or write leaves no file open on the card, and a write t
     CHECK(del.state.load() == Job::Done);
 }
 
+TEST_CASE("the card stays listed while a transfer holds the link", "[n8][cart-jobs][storage]") {
+    Rig rig;
+    rig.connect();
+    rig.dev.fileDelayMs = 40;  // each block of the write takes a while
+    auto w = storage("write", "slow.raw");
+    w.bytes = Bytes(4096, 3);
+    Job slow;
+    REQUIRE(rig.submit(w, slow));
+    // The link reads disconnected for the whole paused job, and the card is still the cart's.
+    REQUIRE(waitUntil([&] { return !rig.host.link().isConnected() || slow.finished(); }));
+    REQUIRE_FALSE(slow.finished());
+    Job info;
+    REQUIRE(rig.submit(storage("info"), info));
+    CHECK(info.finished());
+    CHECK(std::string(info.result.begin(), info.result.end()) ==
+          R"({"label":"N8 SD Card","free":null,"hostPath":null})");
+    REQUIRE(waitUntil([&] { return slow.finished(); }));
+    CHECK(slow.state.load() == Job::Done);
+}
+
 TEST_CASE("the card's transfers stop at 4 MiB: a write is refused at submission, a read before its open",
           "[n8][cart-jobs][storage]") {
     Rig rig;
@@ -453,9 +473,6 @@ TEST_CASE("a running game lists the card, and refuses every other storage op; a 
     rig.connect();
     Job job;
     std::string why;
-    auto big = storage("write", "big.raw");
-    big.bytes.resize(static_cast<std::size_t>(RP_STORAGE_MAX_FILE) + 1);
-    CHECK_FALSE(rig.submit(big, job, &why));
     {
         std::lock_guard<std::mutex> l(rig.dev.mu);
         rig.dev.files["d/a.raw"] = Bytes{1, 2, 3};

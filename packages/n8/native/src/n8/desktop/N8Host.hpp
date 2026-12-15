@@ -128,24 +128,25 @@ public:
     //                              the old save already gone: the job says so ("restore again") and closes the file.
     //
     //   rp.system.storage/1 info   {"label":"N8 SD Card","free":null,"hostPath":null}, answered at once while the
-    //                              link is connected ("not connected" otherwise, so a system that drives no cart
-    //                              lists no second storage); the free space would cost a USB transfer, so it is null.
+    //                              link is connected or a job holds it ("not connected" otherwise, so a system that
+    //                              drives no cart lists no second storage); the free space would cost a USB transfer,
+    //                              so it is null.
     //   rp.system.storage/1 list   the card's own files, by the menu's file API. A listing runs with a game running
     //   read, write, mkdir,        too (measured on the real card: it answers and the game keeps running), with no
-    //   delete                     menu probe; the rest run at the menu only (a running game is refused, "the card can
-    //                              only be reached at the N8 menu"). `name` is a path relative to the card's root
-    //                              (rp_storage_path_ok, checked again here). A transfer past 4 MiB is refused (a write
-    //                              at submission, a read by the listing's size before the open): the menu moves about
-    //                              1 KB/s, so that is about an hour. list answers a JSON
-    //                              array of {"name","size","isDir"}; read the file's bytes;
-    //                              write puts `bytes` as the file, its parent folders made;
-    //                              mkdir makes a folder and each missing parent (one that exists is done); delete
-    //                              removes a file or an empty folder, and a folder that holds anything fails "the
-    //                              folder <name> is not empty" (the card's FR_DENIED, then the folder's listing).
-    //                              A listing's "." and ".." entries are skipped. A write or read that fails closes
-    //                              its file, and a write that fails after its open says the file is incomplete.
-    //                              A transfer reports its bytes, and the stream resumes after every one: nothing was
-    //                              booted.
+    //   delete                     menu probe, though it pauses the stream for about 200 ms and a note-on pushed
+    //                              meanwhile is dropped (note-offs are still sent); the rest run at the menu only (a
+    //                              running game is refused, "the card can only be reached at the N8 menu"). `name` is
+    //                              a path relative to the card's root (rp_storage_path_ok, checked again here). A
+    //                              transfer past 4 MiB is refused (a write at submission, a read by the listing's
+    //                              size before the open): the menu moves about 1 KB/s, so that is about an hour. list
+    //                              answers a JSON array of {"name","size","isDir"}; read the file's bytes; write puts
+    //                              `bytes` as the file, its parent folders made; mkdir makes a folder and each missing
+    //                              parent (one that exists is done); delete removes a file or an empty folder, and a
+    //                              folder that holds anything fails "the folder <name> is not empty" (the card's
+    //                              FR_DENIED, then the folder's listing). A listing's "." and ".." entries are
+    //                              skipped. A write or read that fails closes its file, and a write that fails after
+    //                              its open says the file is incomplete. A transfer reports its bytes, and the stream
+    //                              resumes after every one: nothing was booted.
     //   rp.system.rom/1 upload     `bytes` (an iNES image) to usb-games/<name> in 8 KB chunks (progress in bytes), then
     //                              installed and booted by the cart's menu, which must be showing (a running game is
     //                              refused before any byte reaches its FIFO). A boot STOPS streaming and clears the
