@@ -34,7 +34,7 @@ const dec = new TextDecoder();
 // "." or "..", no "\" and at most 1024 bytes.
 function storagePathOk(name: string): boolean {
   if (name === "") return true;
-  if (name.length > 1024 || name.includes("\\")) return false;
+  if (enc.encode(name).length > 1024 || name.includes("\\") || name.includes("\0")) return false;
   return name.split("/").every((s) => s !== "" && s !== "." && s !== "..");
 }
 
@@ -80,6 +80,8 @@ function storageOp(
     }
     case "write":
       if (!name) return { error: "a write names a file" };
+      // The engine's write makes the parent folders, so they outlive the file.
+      for (let i = 1, parts = name.split("/"); i < parts.length; i++) dirs.add(prefix + parts.slice(0, i).join("/"));
       files.set(at, new Uint8Array(bytes ?? empty));
       return empty;
     case "mkdir": {
@@ -88,8 +90,9 @@ function storageOp(
       return empty;
     }
     case "delete":
+      if (!name) return { error: "the storage's root cannot be deleted" };
       if (files.delete(at)) return empty;
-      if (!name || !isFolder(at)) return { error: `no file or folder ${name}` };
+      if (!isFolder(at)) return { error: `no file or folder ${name}` };
       if (under(at)) return { error: `the folder ${name} is not empty` };
       dirs.delete(at);
       return empty;

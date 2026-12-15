@@ -62,6 +62,18 @@ for (const half of ["emulated", "cart"] as const) {
     expect(await refusal(be.capability(n, "storage.write", { name: "", bytes: new Uint8Array([1]) }))).toBe(
       "a write names a file",
     );
+    // A write makes its parent folders, which stay when the file goes.
+    await be.capability(n, "storage.write", { name: "w/x/f.raw", bytes: new Uint8Array([1]) });
+    await be.capability(n, "storage.delete", { name: "w/x/f.raw" });
+    expect(await be.capability(n, "storage.list", { name: "w" })).toEqual([{ name: "x", size: 0, isDir: true }]);
+    expect(await refusal(be.capability(n, "storage.delete", { name: "" }))).toBe(
+      "the storage's root cannot be deleted",
+    );
+    // The length limit counts UTF-8 bytes (600 two-byte characters are 1200), and a NUL is refused.
+    const rule = "a storage path is relative to its root, with no '.' or '..' part: ";
+    const wide = "é".repeat(600);
+    expect(await refusal(be.capability(n, "storage.read", { name: wide }))).toBe(rule + wide);
+    expect(await refusal(be.capability(n, "storage.read", { name: "a\0b" }))).toBe(`${rule}a\0b`);
     expect(be.log.includes("listDir")).toBe(false);
   });
 }
