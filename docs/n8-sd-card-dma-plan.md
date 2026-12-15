@@ -2535,8 +2535,8 @@ test("the storage cache says which systems offer Files", () => {
   boolean;`. With it false, every `useNativeEvent` handler for `"key"`, `"gamepad-button"` and `"gamepad-axis"`
   returns at once, and the focus group is not made the keyboard's; when it turns true the menu claims the group
   (`useFocusGroup`'s deps include `inputActive`, so its layout effect re-runs then: read
-  `ui/lvgl/useFocusGroup.ts:31-55` and add the flag with the smaller change). The `"frame"` handler still runs, so the rows render. A prompt opened in
-  an active menu keeps `setMenuModalActive` as today.
+  `ui/lvgl/useFocusGroup.ts:31-55` and add the flag with the smaller change). The `"frame"` handler still runs, so
+  the rows render. A prompt opened in an active menu keeps `setMenuModalActive` as today.
 - [ ] **`FilesView.tsx`** (`reactView(FilesView)` is the body): props `{ host, systemId, width, height }`
   (`ViewComponentProps`). It:
   - keeps a `FilesModel` in state, reset when `systemId` changes;
