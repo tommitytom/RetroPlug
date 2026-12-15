@@ -76,6 +76,8 @@ function hostWith(state: {
       drivenCart: unused,
       stageNodeMidi: unused,
       capability: unused,
+      storages: unused,
+      currentId: unused,
     },
   };
 }

@@ -637,6 +637,13 @@ export class MockBackend implements Backend {
   cartBattery: Uint8Array | null = new Uint8Array(66_560);
   /** Whether a cart is attached; a job while not fails "not connected". */
   cartConnected = true;
+  /** A system id to the folder of the fake disk its emulated card is (rp.system.storage/1); a system with none
+   *  presents no storage. */
+  storageRoots = new Map<number, string>();
+  /** The cart's own card (rp.system.storage/1), as an in-memory file map: card-relative path to bytes, and the
+   *  folders made empty. */
+  private cartCard = new Map<string, Uint8Array>();
+  private cartCardDirs = new Set<string>();
   /** Hold a card job open until runCartJob(), reporting `cartProgress` first: a test's long USB transfer, whose busy
    *  state and progress row it can watch. */
   holdCartJobs = false;
@@ -701,6 +708,37 @@ export class MockBackend implements Backend {
     const refuse = (error: string): JobSubmitResult => ({ error });
     const ram = this.ramOverrides.get(system);
     const key = `${request.capability} ${request.op}`;
+    if (request.capability === "rp.system.storage/1") {
+      const root = this.storageRoots.get(system);
+      if (root === undefined) return refuse(`node ${request.nodeId} presents no rp.system.storage/1`);
+      const name = request.name ?? "";
+      const at = name ? `${root}/${name}` : root;
+      switch (request.op) {
+        case "info":
+          return now(enc.encode(JSON.stringify({ label: "SD Card", free: null, hostPath: root })));
+        case "list": {
+          const entries = this.listDir(at).map((n) => {
+            const isDir = n.endsWith("/");
+            const base = isDir ? n.slice(0, -1) : n;
+            return { name: base, size: isDir ? 0 : this.files.get(this.canonicalize(`${at}/${base}`))?.length ?? 0, isDir };
+          });
+          return now(enc.encode(JSON.stringify(entries)));
+        }
+        case "read": {
+          const bytes = this.files.get(this.canonicalize(at));
+          return bytes ? now(bytes.slice()) : refuse(`no file ${name}`);
+        }
+        case "write":
+          this.files.set(this.canonicalize(at), new Uint8Array(request.bytes ?? new Uint8Array(0)));
+          return now(new Uint8Array(0));
+        case "mkdir":
+          return now(new Uint8Array(0)); // a folder exists once a file is in it
+        case "delete":
+          return this.files.delete(this.canonicalize(at)) ? now(new Uint8Array(0)) : refuse(`no file ${name}`);
+        default:
+          return refuse(`rp.system.storage/1 has no operation '${request.op}'`);
+      }
+    }
     if (key === "rp.system.memory/1 regions")
       return now(enc.encode(JSON.stringify([{ name: "ram", size: ram?.length ?? 0 }])));
     if (key === "rp.system.memory/1 read" || key === "rp.system.memory/1 write") {
@@ -751,6 +789,7 @@ export class MockBackend implements Backend {
     if (!this.cartConnected) return refuse("not connected");
     if (this.heldCartJob) return refuse("busy: the cart is running another job");
     const key = `${request.capability} ${request.op}`;
+    if (request.capability === "rp.system.storage/1") return this.cartStorageJob(request);
     const name = request.name || this.cartRom?.name || "";
     const battery = key === "rp.system.sram/1 dump" || key === "rp.system.sram/1 restore";
     // As native: a battery job reaches the ROM whose file it names, else the one this host last booted through an
@@ -794,6 +833,48 @@ export class MockBackend implements Backend {
     }
     if (key === "rp.system.rom/1 title") return this.nowJob(enc.encode(this.cartRom?.name ?? ""));
     return refuse(`unknown capability ${request.capability}`);
+  }
+
+  /** A storage job on the connected cart's own card, over the in-memory `cartCard`. */
+  private cartStorageJob(request: JobRequest): JobSubmitResult {
+    const name = request.name ?? "";
+    const empty = new Uint8Array(0);
+    switch (request.op) {
+      case "info":
+        return this.nowJob(enc.encode(JSON.stringify({ label: "N8 SD Card", free: null, hostPath: null })));
+      case "list": {
+        const prefix = name ? `${name}/` : "";
+        const seen = new Map<string, { name: string; size: number; isDir: boolean }>();
+        for (const [path, bytes] of this.cartCard) {
+          if (!path.startsWith(prefix)) continue;
+          const rest = path.slice(prefix.length);
+          const slash = rest.indexOf("/");
+          if (slash < 0) seen.set(rest, { name: rest, size: bytes.length, isDir: false });
+          else seen.set(rest.slice(0, slash), { name: rest.slice(0, slash), size: 0, isDir: true });
+        }
+        for (const dir of this.cartCardDirs) {
+          if (!dir.startsWith(prefix) || dir === name) continue;
+          const first = dir.slice(prefix.length).split("/")[0];
+          if (!seen.has(first)) seen.set(first, { name: first, size: 0, isDir: true });
+        }
+        return this.nowJob(enc.encode(JSON.stringify([...seen.values()].sort((a, b) => (a.name < b.name ? -1 : 1)))));
+      }
+      case "read": {
+        const bytes = this.cartCard.get(name);
+        return bytes ? this.nowJob(bytes.slice()) : { error: `no file ${name}` };
+      }
+      case "write":
+        this.cartCard.set(name, new Uint8Array(request.bytes ?? empty));
+        return this.nowJob(empty);
+      case "mkdir":
+        this.cartCardDirs.add(name);
+        return this.nowJob(empty);
+      case "delete":
+        if (this.cartCard.delete(name) || this.cartCardDirs.delete(name)) return this.nowJob(empty);
+        return { error: `no file ${name}` };
+      default:
+        return { error: `rp.system.storage/1 has no operation '${request.op}'` };
+    }
   }
 
   /** A cart job: completed at once (and its write applied), or held for runCartJob(). An id is taken only when the

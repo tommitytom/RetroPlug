@@ -26,6 +26,9 @@ export type {
   MemoryRegion,
   RomUpload,
   SramRestore,
+  StorageEntry,
+  StorageInfo,
+  StorageRef,
 } from "@retroplug/core/capability";
 
 // The wire shapes (native BackendTypes.hpp: RpcJobRequest, RpcJobSubmitResult, RpcJobCompletion).
@@ -63,9 +66,13 @@ const INTERFACES: Record<string, string> = {
   memory: "rp.system.memory/1",
   sram: "rp.system.sram/1",
   rom: "rp.system.rom/1",
+  storage: "rp.system.storage/1",
 };
 
 function decode<O extends CapabilityOp>(op: O, bytes: Uint8Array): CapabilityResults[O] {
+  if (op === "storage.info" || op === "storage.list") return JSON.parse(utf8(bytes)) as CapabilityResults[O];
+  if (op === "storage.write" || op === "storage.mkdir" || op === "storage.delete")
+    return undefined as CapabilityResults[O];
   // A JSON result carries the file names a device answered with, which are UTF-8 (the card's own encoding), while a
   // title is a raw byte field of the image, so one byte is one character there.
   if (op === "memory.regions" || op === "rom.upload") return JSON.parse(utf8(bytes)) as CapabilityResults[O];

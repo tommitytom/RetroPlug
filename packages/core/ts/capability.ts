@@ -13,13 +13,20 @@ export type CapabilityOp =
   | "sram.restore"
   | "rom.header"
   | "rom.title"
-  | "rom.upload";
+  | "rom.upload"
+  | "storage.info"
+  | "storage.list"
+  | "storage.read"
+  | "storage.write"
+  | "storage.mkdir"
+  | "storage.delete";
 
 /** The arguments an operation reads; the rest are ignored. memory: `region` by name, `offset`, and `length` for a read
  * (absent or 0: to the region's end) or `bytes` for a write; sram: `bytes` for a restore; rom: `length` for a header
  * (absent or 0: the whole image), and `bytes` and `name` (the file it is stored under) for an upload, which only a
  * device's node (rp.n8.nes) performs. On that node `name` also names the ROM whose battery file (EDN8/gamedata/<rom>/
- * bram.srm on its SD card) sram.dump and sram.restore reach, defaulting to the ROM this host last booted. */
+ * bram.srm on its SD card) sram.dump and sram.restore reach, defaulting to the ROM this host last booted. storage: `name`
+ * is the card-relative path, `bytes` a write's content. */
 export interface CapabilityArgs {
   region?: string;
   offset?: number;
@@ -49,6 +56,26 @@ export interface MemoryRegion {
   size: number;
 }
 
+/** What `storage.info` answers: the storage's title in the Files view, its free bytes (null when unknown: a real
+ *  cart's would need a transfer), and the host folder behind it (null for a device's card). */
+export interface StorageInfo {
+  label: string;
+  free: number | null;
+  hostPath: string | null;
+}
+
+/** One entry `storage.list` answers. */
+export interface StorageEntry {
+  name: string;
+  size: number;
+  isDir: boolean;
+}
+
+/** A storage a system's nodes present, as `systems.storages` lists it. */
+export interface StorageRef extends StorageInfo {
+  nodeId: string;
+}
+
 /** What each operation's promise resolves with. */
 export interface CapabilityResults {
   "memory.regions": MemoryRegion[];
@@ -59,6 +86,12 @@ export interface CapabilityResults {
   "rom.header": Uint8Array;
   "rom.title": string;
   "rom.upload": RomUpload;
+  "storage.info": StorageInfo;
+  "storage.list": StorageEntry[];
+  "storage.read": Uint8Array;
+  "storage.write": void;
+  "storage.mkdir": void;
+  "storage.delete": void;
 }
 
 /** A long job's progress: `progress` of `total` (units the job chooses: bytes for a transfer). */

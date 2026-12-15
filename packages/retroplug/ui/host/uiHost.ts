@@ -14,6 +14,7 @@ import { roleConfig } from "@retroplug/core/systemRoles";
 import { filesPngHost } from "../../src/hostGroups";
 import { resolveSavPath } from "../../src/savPaths";
 import { cartNodeId, drivenCartSystem, systemNodeId } from "../../src/graph/buildGraph";
+import { listStorages } from "../../src/storages";
 import { mutateLiveSav } from "../../src/tracker/liveSav";
 import { makeCall } from "../../src/rpcClient";
 import { createMidiClient } from "../../src/realBackend";
@@ -133,6 +134,16 @@ function midiDeviceHost(): MidiDeviceHost | undefined {
 /** The live systems of a project: the view, the battery, the role edits and the nodes the graph places them at. */
 function systemsHost(backend: ControlPlaneBackend, systems: SystemsStore): SystemsHost {
   const view = () => systems.view();
+  const drivenCart = () => {
+    const cart = drivenCartSystem(
+      view().map((system) => ({
+        system,
+        platform: system.platform,
+        coreConfig: roleConfig(system.roles, system.core),
+      })),
+    );
+    return cart ? { id: cart.system.id, nodeId: cartNodeId(cart.system.id) } : null;
+  };
   return {
     view,
     setRoleConfig: (id, kind, config) => systems.setRoleConfig(id, kind, config),
@@ -147,17 +158,14 @@ function systemsHost(backend: ControlPlaneBackend, systems: SystemsStore): Syste
       return sys ? resolveSavPath(sys.romPath, sys.savSuffix, sys.savPath) : null;
     },
     nodeIdOf: (id) => systemNodeId(id),
-    drivenCart: () => {
-      const cart = drivenCartSystem(
-        view().map((system) => ({
-          system,
-          platform: system.platform,
-          coreConfig: roleConfig(system.roles, system.core),
-        })),
-      );
-      return cart ? { id: cart.system.id, nodeId: cartNodeId(cart.system.id) } : null;
-    },
+    drivenCart,
     stageNodeMidi: (nodeId, bytes) => backend.stageNodeMidi(nodeId, bytes),
     capability: (nodeId, op, args, onProgress) => backend.capability(nodeId, op, args, onProgress),
+    storages: (id) =>
+      listStorages(id, {
+        capability: (nodeId, op, args) => backend.capability(nodeId, op, args),
+        drivenCart: () => drivenCart(),
+      }),
+    currentId: (id) => systems.currentId(id),
   };
 }

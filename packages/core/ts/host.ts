@@ -15,6 +15,7 @@ import type {
   CapabilityOp,
   CapabilityProgress,
   CapabilityResults,
+  StorageRef,
 } from "./capability";
 
 /** A raw RGBA8888 image: `rgba` is `width*height*4` bytes, row-major, top-to-bottom (the output of a PNG decode and
@@ -146,6 +147,13 @@ export interface SystemsHost {
     args: CapabilityArgs,
     onProgress?: (p: CapabilityProgress) => void,
   ): Promise<CapabilityResults[O]>;
+  /** The storages system `systemId`'s nodes present (rp.system.storage/1): its own node's (an emulated card), then the
+   *  driven cart's when this system drives one (the real card). Each is asked `storage.info`; one that refuses is
+   *  left out. */
+  storages(systemId: number): Promise<StorageRef[]>;
+  /** The id `id` names now: a rebuild (a reset, an SD card pick) builds the replacement under a new id in the same
+   *  slot. null when it is gone for good. */
+  currentId(id: number): number | null;
 }
 
 /** The saved songs of a battery image as LINES to print: a CLI host prints them as they are, so a tool's output stays

@@ -1,0 +1,76 @@
+// rp.system.storage/1 in the shell: the job pump decodes each op, and systems.storages lists a system's own storage
+// and its driven cart's (docs/n8-sd-card-dma-design.md section 4.2), over the mock backend's card folders.
+import { test, expect } from "@retroplug/testing";
+import { MockBackend } from "../../testing/mockBackend";
+import { ProjectStore } from "../../src/projectStore";
+import { RecentStore } from "../../src/recentStore";
+import { buildAppRegistry } from "../../src/appHost";
+import { cartNodeId, systemNodeId } from "../../src/graph/buildGraph";
+import { listStorages } from "../../src/storages";
+import { nesRom } from "../systems/fixtures";
+
+// A mock with one NES system placed through the project store, so the graph places its node and its cart's.
+function nes() {
+  const be = new MockBackend("/cfg");
+  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
+  be.seed("/roms/g.nes", nesRom());
+  const id = project.systems.addSystem("/roms/g.nes")!;
+  return { be, project, id, node: systemNodeId(id), cart: cartNodeId(id) };
+}
+
+test("each storage op is decoded: info and list as JSON, read as bytes, the rest as void", async () => {
+  const { be, id, node } = nes();
+  be.storageRoots.set(id, "/card");
+  be.seed("/card/clips/a.raw", new Uint8Array([1, 2, 3]));
+  expect(await be.capability(node, "storage.info", {})).toEqual({ label: "SD Card", free: null, hostPath: "/card" });
+  expect(await be.capability(node, "storage.list", { name: "clips" })).toEqual([
+    { name: "a.raw", size: 3, isDir: false },
+  ]);
+  await be.capability(node, "storage.write", { name: "clips/b.raw", bytes: new Uint8Array([9]) });
+  expect(Array.from(await be.capability(node, "storage.read", { name: "clips/b.raw" }))).toEqual([9]);
+  await be.capability(node, "storage.delete", { name: "clips/b.raw" });
+  expect((await be.capability(node, "storage.list", { name: "clips" })).map((e) => e.name)).toEqual(["a.raw"]);
+});
+
+test("a node with no storage root refuses, and a cart's card is refused while it is not connected", async () => {
+  const { be, node, cart } = nes();
+  let message = "";
+  try {
+    await be.capability(node, "storage.info", {});
+  } catch (e) {
+    message = (e as Error).message;
+  }
+  expect(message).toBe(`node ${node} presents no rp.system.storage/1`);
+  be.cartConnected = false;
+  message = "";
+  try {
+    await be.capability(cart, "storage.info", {});
+  } catch (e) {
+    message = (e as Error).message;
+  }
+  expect(message).toBe("not connected");
+  be.cartConnected = true;
+  await be.capability(cart, "storage.mkdir", { name: "d" });
+  await be.capability(cart, "storage.write", { name: "d/x.raw", bytes: new Uint8Array([7, 8]) });
+  expect(await be.capability(cart, "storage.list", { name: "d" })).toEqual([{ name: "x.raw", size: 2, isDir: false }]);
+  expect(await be.capability(cart, "storage.list", { name: "" })).toEqual([{ name: "d", size: 0, isDir: true }]);
+});
+
+test("storages lists the system's own card, and the driven cart's when it drives one", async () => {
+  const { be, id, cart } = nes();
+  be.storageRoots.set(id, "/card");
+  const deps = {
+    capability: be.capability.bind(be),
+    drivenCart: () => ({ id, nodeId: cart }),
+  };
+  // No cart linked: the real card is not listed (its info refuses "not connected").
+  be.cartConnected = false;
+  expect((await listStorages(id, deps)).map((s) => s.nodeId)).toEqual([systemNodeId(id)]);
+  be.cartConnected = true;
+  const both = await listStorages(id, deps);
+  expect(both.map((s) => [s.nodeId, s.label])).toEqual([[systemNodeId(id), "SD Card"], [cart, "N8 SD Card"]]);
+  const alone = await listStorages(id, { ...deps, drivenCart: () => null });
+  expect(alone.map((s) => s.nodeId)).toEqual([systemNodeId(id)]);
+  be.storageRoots.delete(id);
+  expect((await listStorages(id, { ...deps, drivenCart: () => null })).length).toBe(0);
+});

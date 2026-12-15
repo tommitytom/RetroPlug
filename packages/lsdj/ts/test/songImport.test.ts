@@ -60,6 +60,8 @@ class FakeHost {
         drivenCart: () => null,
         stageNodeMidi: () => false,
         capability: () => Promise.reject(new Error("a song import runs no capability job")),
+        storages: () => Promise.resolve([]),
+        currentId: (id) => id,
       },
     };
   }
