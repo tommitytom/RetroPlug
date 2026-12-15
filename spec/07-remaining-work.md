@@ -134,6 +134,7 @@ than work.
 - [ ] [No DAW check records LSDj's MIDI out](#no-daw-check-records-lsdjs-midi-out)
 - [ ] [A plain-ROM controller target](#a-plain-rom-controller-target)
 - [ ] [DAW MIDI to a cart with no NES system](#daw-midi-to-a-cart-with-no-nes-system)
+- [ ] [Files: streamed copies, rename and move](#files-streamed-copies-rename-and-move)
 
 ## Before merge
 
@@ -1093,6 +1094,24 @@ design](../docs/known-bugs-batch-2-design.md) section 5.)
 No project-level fallback forwards DAW MIDI to the real cart without a NES system: a card job addresses a node, and a
 project with no system places none, so driving a MIDI cart with no NES in the project has no UI path. ([C5
 design](../docs/modular-graph-phase-c5-design.md) section 10.)
+
+### Files: streamed copies, rename and move
+
+A storage job holds its file whole in memory and `RP_STORAGE_MAX_FILE` is 256 MiB, so a copy past that (a full-length
+video clip) needs a streamed transfer through the storage capability, in pieces with progress. Files has no rename or
+move either (a file is copied out and deleted, or added again), and it browses the two N8 cards only. Three gaps sit
+on the real card's side, which the menu's file API serves:
+
+- **No cancel.** A job on the cart's link has no cancel, and the menu's file read runs at about 1 KB/s (the pack's own
+  measurement), so a 256 MiB read would pause the cart's link for days. A lower device cap, or a cancel, is owed.
+- **A running game refuses every op.** The pack's rule is that the host reaches the card through the menu's file API,
+  which a running game has no menu for. The host's USB listing of a running game is unmeasured, so the rule waits on
+  the gate's hardware check, which measures whether a listing answers and leaves the game running; a listing that
+  proves safe loses its refusal and the answer is recorded here and in the design's section 4.2.
+- **The real card's rates** (the menu's write and read of a 64 KB file) are the same check's, so a large copy off it
+  is slow until they are known.
+
+([The SD card and DMA design](../docs/n8-sd-card-dma-design.md) sections 4.2, 6 and 7.)
 
 ## Deferred
 

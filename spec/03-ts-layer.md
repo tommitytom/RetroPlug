@@ -509,8 +509,9 @@ instance/zoom change unless a tiling WM owns geometry (`isWindowSizeControlled()
   `placeholder: { needs }`); a placeholder's slot renders a `PlaceholderTile`
   ([PlaceholderTile.tsx](../packages/retroplug/ui/screens/grid/PlaceholderTile.tsx)).
   `fitZoom` ([SystemGrid.tsx:25](../packages/retroplug/ui/screens/grid/SystemGrid.tsx#L25)) caps zoom to keep the whole
-  grid visible. Each tile is wrapped in a `StableSlot key={slot-${sys.id}}`; the slot matching
-  `menuSystemId` swaps its single child EmulatorTile↔`<Menu>` so sibling tiles keep rendering.
+  grid visible. The grid renders one absolutely placed `StableSlot` per cell, keyed by what it shows (`tile-${sys.id}`,
+  `side-${view}-${sys.id}`), so a panel opening or closing remounts no tile; the slot matching `menuSystemId` swaps its
+  single child EmulatorTile↔`<Menu>` so sibling tiles keep rendering.
 - [`EmulatorTile.tsx`](../packages/retroplug/ui/screens/grid/EmulatorTile.tsx) pulls `backend.getFrame(systemId)` on
   each native `"frame"` event and blits it into an LVGL `Canvas` via `setBuffer`
   ([EmulatorTile.tsx:50](../packages/retroplug/ui/screens/grid/EmulatorTile.tsx#L50)). Click → `setFocus`; an unfocused
@@ -521,7 +522,35 @@ instance/zoom change unless a tiling WM owns geometry (`isWindowSizeControlled()
   their carts' packages now (`lsdj-overlay`, `risa-overlay`), and the slot's fixed place is what keeps a strip that
   appears late from landing over the border and the render badge.
 - [`layout.ts`](../packages/retroplug/ui/screens/grid/layout.ts) is pure grid math (`GB_NATIVE_W/H`, `shapeFor`,
-  `gridContentSize`, `getTileBounds`).
+  `gridContentSize`, `getTileBounds`, and `gridCells`, which places each open side view's cell right after its
+  system's tile, so the cell count is the tiles plus the open side views).
+- **Side views** (`placement: "side"`, a third kind beside `window` and `tile` in `@retroplug/ui`'s contract): a panel
+  in a grid cell of its own, beside the tile of each system its `openFor` (a `Readable` of system ids) names, so one
+  system's panel opens without the others'. A view with no `openFor` is refused by the views registry
+  ([`uiRegistries.ts`](../packages/retroplug/ui/contributions/uiRegistries.ts)).
+  [`SideViews.tsx`](../packages/retroplug/ui/views/SideViews.tsx) builds the cell list (`useGridCells`, which follows
+  each `openFor` id through `systems.currentId`, so a rebuilt system, an SD card pick for one, keeps its panel beside
+  it) and draws a cell's panel on black; a click on it focuses its system. The grid, the window fit and the hit tests
+  all read that one list, and the cell's `StableSlot` is keyed by the view and the system.
+  [`viewContributions.ts`](../packages/retroplug/ui/host/viewContributions.ts) lists the side views.
+- **Files** ([`ui/views/files/`](../packages/retroplug/ui/views/files): `filesState.ts`, `filesTree.ts`,
+  `FilesView.tsx`, `filesViewDef.ts`) is the shell's own side view over a system's storages
+  ([02](02-native-host.md#device-nodes-their-links-and-capability-jobs)). Its row is a shell action, `Files...`, in the
+  System submenu, shown for a system whose storages are known non-empty: the submenu's `onOpen` asks
+  `systems.storages(id)` (every storage answers `info`, so the shell names no platform, core or cart), and the menu
+  rebuilds when the answer lands. It opens beside the system and takes the keyboard. **Focus**: `filesFocus` names the
+  system whose cell has it; `App` counts it as held only while it names a live system whose cell is open, and an
+  effect clears a stale one. While held, game input and the app's key actions are off and the instance menu closes, so
+  no press reaches both, and the cell's `Menu` takes input (`inputActive`, its focus group claimed when it gains it).
+  The claim waits a frame, because LVGL is still handling the Enter that opened the cell, and is given up at once; Esc
+  (the menu's `onClose`) hands focus back to play and the cell stays. Each system's place (storage, folder, status,
+  busy) survives a remount and the menu's toggles. The tree is `buildBrowseTree`
+  ([`browseTree.ts`](../packages/retroplug/ui/screens/menu/browseTree.ts)): a folder opens on its row, a file's row is
+  a submenu (`Copy to Computer...`, `Delete File`), and each folder has `Add File...`, `New Folder...`, `Refresh`,
+  `Open in File Manager` (a storage with a `hostPath`), the free space, and below the root `Delete This Folder`. A job
+  in flight shows as a progress row and blocks a second action on its storage. **Polling**: a host-folder storage
+  re-lists every 60 frames while shown, so a clip a host tool writes appears on its own; a device's card is never
+  polled, to keep its USB link quiet.
 
 **Why `StableSlot`.** lv_binding_js always appends ([Framework gotchas](#framework-gotchas)), and
 [`StableSlot.tsx`](../packages/retroplug/ui/lvgl/StableSlot.tsx) is the workaround: a fixed-position wrapper whose
@@ -749,7 +778,11 @@ this
   for stray focus events to corrupt. It flattens depth-first into open submenus and **re-keys the inner scrollable View
   on `visibleKey`** ([Menu.tsx:590](../packages/retroplug/ui/screens/menu/Menu.tsx#L590)) - the same append workaround,
   forcing a full remount so every row mounts in JSX order. `useFocusGroup` claims the keypad; Enter → activate, Up/Down
-  move the cursor, Left/Right → `onCycle(±1)`.
+  move the cursor, Left/Right → `onCycle(±1)`. `inputActive` (default true) holds the keys and the focus claim off
+  for a `Menu` that is not the one with the keyboard (the Files cell).
+- The in-app file picker ([`fileBrowserMenu.ts`](../packages/retroplug/ui/screens/menu/fileBrowserMenu.ts)) builds its
+  listing with `buildBrowseTree` (`browseTree.ts`), the builder Files shares: folders first, then files, each by name
+  ignoring case, `..` up from below the root, and the picker's own header and `[Choose this folder]` row on top.
 
 ### The LVGL kit - [`@retroplug/ui-react`](../packages/ui-react)
 

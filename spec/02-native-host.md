@@ -165,7 +165,7 @@ read of a core's state routes through the `SnapshotRegistry`. No method walks a 
 | `setTransport` / `setBpm` | `→ bool` | queued transport ops |
 | `stageMidiIn` | `(vector<uint8> bytes, uint32 frame) → bool` | any non-empty length: a channel message, a SysEx, or several messages as one run, at intra-block `frame` (TS defaults it to 0, and refuses one that is not an integer from 0 to 1023 before sending, since rpcpp would truncate it); false for a frame past `renderAudio`'s 1024-frame block |
 | `stageNodeMidi` | `(string nodeId, vector<uint8> bytes) → bool` | the UI's staged message, at the node the running plan places under `nodeId` (`rp.stage/1`): a system node hands it to its core's ingress, the cart node pushes it at its link. False for an empty message; the id resolves at the drain against the plan that runs, and a message no node there takes (an id the plan does not place, a node that stages nothing) is dropped there |
-| `submitJob` | `(RpcJobRequest) → RpcJobSubmitResult` | a capability job for a node of the last published plan: `{id}` when it was taken, `{error}` when it was refused (a capability the node does not present, an operation it does not have, a device's "busy" or "not connected", the engine's 64-outstanding bound, an emulated restore). A read or a ROM header completes before it returns; a write at the next block boundary, or at once while no audio thread runs (the CLI between renders); a device's job on its own thread, after a cart submission has waited on the calling thread (the DAW's main thread in the plugin) up to the probe's 1 s bound for the cart's menu check, usually one USB round trip |
+| `submitJob` | `(RpcJobRequest) → RpcJobSubmitResult` | a capability job for a node of the last published plan: `{id}` when it was taken, `{error}` when it was refused (a capability the node does not present, an operation it does not have, a device's "busy" or "not connected", the engine's 64-outstanding bound, an emulated restore). A read or a ROM header completes before it returns, and so does every storage job of an emulated system's card (the engine serves it over its core's folder, on the calling thread); a write at the next block boundary, or at once while no audio thread runs (the CLI between renders); a device's job on its own thread, after a cart submission has waited on the calling thread (the DAW's main thread in the plugin) up to the probe's 1 s bound for the cart's menu check, usually one USB round trip |
 | `drainJobs` | `→ vector<RpcJobCompletion>` | what finished since the last drain (`done`, `ok`, the result's bytes or the error) and every running job whose progress changed, with `progress` of `total` |
 | `submitOfflineJob` | `(RpcOfflineRequest) → RpcOfflineSubmitResult` | a graph document run to completion on a host of the engine's offline pool (`Engine::submitOfflineJob`): `{id}`, or `{error}` for a rate a `GraphHost` refuses, more than 64 inputs and outputs, an input that is neither samples nor a file, an output of no frames, a return naming no handle, or 64 jobs outstanding. A document may name only the built-in C++ packages. What fails once it runs (a file that will not decode, a planner refusal, an activate error, a node fault, a cancel) is the completion's error |
 | `submitEngineJob` | `(RpcEngineJobRequest) → RpcOfflineSubmitResult` | an engine job (D3): `{kind, spec, discardFiles}` with `kind` exactly `"render"` and `spec` the render job JSON, run on a pool worker by a `RenderHost` and an `Engine` of its own (`Engine::submitEngineJob`). `{id}`, or `{error}` for an unknown kind (naming it) or 64 jobs outstanding; a bad spec is the job's own error. Ids are shared with graph jobs. `discardFiles` is the submission's own files, which the pool deletes however the job ends (the offline pool, below) |
@@ -180,8 +180,8 @@ The table is a selection. The facets
 capability jobs, the offline and engine jobs and the node staging), 20 `harness` (the renders, transport
 and sample rate, staged
 MIDI in and MIDI out, `droppedMessages`, `buildTarget`, and the audio runtimes' profiling calls),
-27 `debug` and
-6 `driver`: 92 in the union. There is no call for what the roles do on the audio thread: their protocol
+28 `debug` (`getCoreCounters`, a core's own counters by name, among them) and
+6 `driver`: 93 in the union. There is no call for what the roles do on the audio thread: their protocol
 nodes are script node types every Engine embeds, and each node's settings ride the documents `setGraph`
 plans. Nor is there one for a system's knobs: they are its system node's settings, in the same documents,
 and its params, whose live edits are `setParam`
@@ -508,8 +508,28 @@ there too). A node leaving the plan mid-note therefore leaves no tone on the con
 a frame of the swap where the host has an idle tick (the plugin with its editor open, the SDL standalone), and at the
 next publish or deactivate in a plugin whose editor is closed. The engine keeps at most `kMaxJobs` (64) outstanding,
 engine-wide back-pressure that leaves room for every completion, and a request names a capability from the one reserved
-id space (`rp.system.memory/1`, `rp.system.sram/1`, `rp.system.rom/1`, in `rp_jobs.h`), so the engine asks a node only
-by an id it knows and never casts an answer.
+id space (`rp.system.memory/1`, `rp.system.sram/1`, `rp.system.rom/1`, `rp.system.storage/1`, in `rp_jobs.h`), so the
+engine asks a node only by an id it knows and never casts an answer.
+
+**Storage** (`rp.system.storage/1`) is a file system a node reaches: an emulated cart's card, a real cart's. Its six
+ops are `info` (`{ label, free, hostPath }`, `free` and `hostPath` null where unknown), `list`
+(`{ name, size, isDir }[]`), `read`, `write` (the file whole), `mkdir` and `delete`, the request's `name` the path and
+its `bytes` a write's content. A path is relative to the storage's root and passes `rp_storage_path_ok`
+(`rp_jobs.h`): `""` is the root, otherwise `/`-separated segments, none empty, `.` or `..`, no leading or trailing `/`,
+no `\`, at most 1024 bytes; the engine checks it before any storage job and the n8 pack again. A file past
+`RP_STORAGE_MAX_FILE` (256 MiB, held whole in memory as `rom.upload` is) is refused on a write by the engine and on a
+read by each storage. An emulated system's storage is served by the engine at once over the folder its core reports
+(`SystemBase::storageRootInto`, titled by `storageLabel`), so a core does no file work
+([HostFolderStorage.cpp](../packages/native/src/host/engine/HostFolderStorage.cpp)): a path resolved through a symlink
+or a dangling link out of the folder is refused, a root that does not exist lists empty, a write makes the parent
+folders, and a delete takes a file or an empty folder only (a dangling link inside the card cannot be deleted). A
+device's storage goes through its node: the n8 pack's `rp.n8.nes` serves the cart's card as link jobs, `info` at once
+while the link is connected (else "not connected"), every other op at the cart's menu only and refused while a game
+runs (the host reaches the card through the menu's file API, which a running game has no menu for; the host's USB
+listing of a running game is unmeasured). A failed transfer closes its file, a write that failed past its open leaves
+a replaced, incomplete file, `mkdir` makes nested folders and a delete of a non-empty folder is refused as the card
+refuses it. The menu's file read runs at about 1 KB/s (the pack's own measurement), so a large copy off the real card
+is slow, and nothing cancels it yet ([spec/07](07-remaining-work.md#files-streamed-copies-rename-and-move)).
 
 ### The system nodes' settings and params
 
@@ -1395,7 +1415,9 @@ of the manifest is parsed (a manifest of another level may spell its other membe
 then the entry's, which is read only after the library's static constructors ran. A top-level member this host does not
 know is ignored, because a member added at the same level is additive; one whose absence would leave a pack's feature
 dead on an older host bumps the level instead, which that host refuses whole (level 4 added `inserts`, below;
-level 5 holds a pack's node types to its id, so a pack a level-4 host loaded may be refused).
+level 5 holds a pack's node types to its id, so a pack a level-4 host loaded may be refused; level 6 adds
+`SystemBase`'s `coreCountersInto`, `storageRootInto` and `storageLabel` and the storage capability, so a level-5
+pack's core is refused).
 
 A pack declares **audio inserts** in its package's `retroplug.inserts` (`{ "<kind>": { node, input, output, enable?,
 params? } }`), which `tools/build-pack-halves.mjs` copies into the stamped `pack.json`. `PackManifest` holds the

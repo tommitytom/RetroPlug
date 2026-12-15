@@ -169,14 +169,34 @@ it: code written against the old contract may still issue one, and a reset of th
 ([03](03-ts-layer.md) has the construct-time paragraph and the forwarding). (`region` is read at construct too, and
 is also a knob: a live edit resets the core, as switching a console's region would.) `sdRoot` is the host directory the
 emulated EverDrive N8 SD card maps to (`"/"` on the card), for a NES ROM that pulls its data off the cartridge;
-empty means a per-process scratch directory, not the working directory. Reading back what such a ROM sends
+empty means the core's own scratch card: each build takes a fresh one, so a rebuild (a reset included) empties it, and
+a card worth keeping is a picked folder. The System submenu's `SD Card: <folder>` row (`Scratch` when unset) opens the
+host's folder dialog and sets `sdRoot`, and `Use Scratch SD Card`, shown only with a folder set, empties it; both are
+Mesen's `system.settings` rows, shown for an NES system whose `mesen` role is attached. The NES's storage
+(`rp.system.storage/1`, [02](02-native-host.md#device-nodes-their-links-and-capability-jobs)) is that card,
+the N8 FIFO's folder, labelled "SD Card", and Files browses it. Reading back what such a ROM sends
 is `drainCoreBytes` ([09](09-cli-debugging.md)). A ROM can also skip the CPU entirely: `CMD_F_FRD_MEM` has
 the emulated MCU read the open file straight into cartridge memory over the PI bus, which `MesenNesSystem`
-backs for the CHR-RAM window (PI `0xC00000`) only. That transfer's duration is modelled from the rate
+backs for two windows: the CHR-RAM window (PI `0xC00000`) and PRG, flat from the PRG chip's base whatever the mapper
+banks (PI offset N is PRG offset N, so a 64 KB PRG's fixed bank 3 is at `+0xC000`). SRAM and CHR-ROM are refused.
+A PRG write is a plain write into Mesen's PRG buffer, as the N8's core makes, never through the CPU bus; it bypasses
+Mesen's debugger, so its disassembly cache and CDL go stale if DMA'd code is traced, and a savestate keeps DMA'd PRG
+only on the mappers that flash themselves. That transfer's duration is modelled from the rate
 measured on real hardware, so the ROM's wait loop spins about as long here as it does on a console. The whole
 range the ROM asks for is validated before a byte moves, so a request that overruns the window answers an Edio
 error (`0x13`) and leaves both the cartridge and the file pointer untouched, even when the file would have run out
 first.
+
+While that transfer is in flight the MCU holds the cartridge bus, as on a console (measured on PAL: a free-running DMC
+tone is damaged in proportion to the DMA rate, a stopped DMC is clean). A DMC sample fetch from cartridge space inside
+the modelled window is answered `$00` (an assumption: the real value is unmeasured) and counted in
+`n8.dmcFetchesDuringDma`; an ordinary CPU read from cartridge space (`$4020`-`$FFFF`, not the FIFO registers) is only
+counted, in `n8.cartReadsDuringDma`, never corrupted, so a ROM that waits on `$40FF` from a loop in PRG still works
+while a test can assert the loop runs from RAM. Both are cumulative `getCoreCounters` entries
+([09](09-cli-debugging.md)), fed by a read observer (`NesMemoryManager::SetCartReadHook`) the FIFO role installs. The
+hook is installed only while a transfer's window is open (always on it cost the render about 4%, now 0.5%) and is
+switched only on the core's thread, and a region reset closes an open window. A DMA with no clock source has no window,
+so it counts nothing.
 
 `fifo` (plus the `fifoDepth` / `fifoBytesPerSecond` overrides) says how faithfully that FIFO behaves
 like the cartridge's. It defaults to `"instant"` (unbounded and delivered immediately, which is what
