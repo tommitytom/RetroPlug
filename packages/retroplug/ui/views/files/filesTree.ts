@@ -78,6 +78,8 @@ export function buildFilesTree(m: FilesModel, h: FilesHandlers): MenuTree {
           const name = v.trim();
           if (!name) return "Enter a folder name.";
           if (name.includes("/")) return "A folder name has no '/'.";
+          if (name === "." || name === "..") return "A folder name is not '.' or '..'.";
+          if (name.includes("\\") || name.includes(":")) return "A folder name has no '\\' or ':'.";
           return h.mkdir(name);
         },
       },

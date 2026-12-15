@@ -39,29 +39,43 @@ extern "C" {
  * relative to the storage's root (rp_storage_path_ok); a file past RP_STORAGE_MAX_FILE is refused either way. */
 #define RP_STORAGE_MAX_FILE (256u * 1024u * 1024u)
 
-/* Whether `p` is a storage path: "" (the root), or segments joined by '/', none empty, "." or "..", with no '\', no
- * leading or trailing '/', and at most 1024 bytes. Both sides check it: the host before a job reaches a node, and a
- * node before it touches a file. */
+/* Whether the segment [s, s + len) is a Windows device name (CON, PRN, AUX, NUL, COM1-9, LPT1-9), alone or before a
+ * dot (what follows the first dot is an extension to Windows), in any case, trailing spaces before the dot ignored. */
+static inline bool rp_storage_device_name(const char* s, size_t len) {
+    size_t base = 0;
+    while (base < len && s[base] != '.') ++base;
+    while (base > 0 && s[base - 1] == ' ') --base;
+    if (base != 3 && base != 4) return false;
+    char u[4];
+    for (size_t i = 0; i < base; ++i) u[i] = (s[i] >= 'a' && s[i] <= 'z') ? (char)(s[i] - 'a' + 'A') : s[i];
+    if (base == 3)
+        return (u[0] == 'C' && u[1] == 'O' && u[2] == 'N') || (u[0] == 'P' && u[1] == 'R' && u[2] == 'N') ||
+               (u[0] == 'A' && u[1] == 'U' && u[2] == 'X') || (u[0] == 'N' && u[1] == 'U' && u[2] == 'L');
+    return ((u[0] == 'C' && u[1] == 'O' && u[2] == 'M') || (u[0] == 'L' && u[1] == 'P' && u[2] == 'T')) &&
+           u[3] >= '1' && u[3] <= '9';
+}
+
+/* Whether `p` is a storage path: "" (the root), or segments joined by '/', at most 1024 bytes, no leading or trailing
+ * '/', and no segment that is empty or ends in '.' (so none is "." or ".."; Windows strips a trailing dot) or in a
+ * space, or is a Windows device name. No '\', ':' (a drive, an NTFS stream) or control character (below 0x20) anywhere.
+ * Both sides check it: the host before a job reaches a node, and a node before it touches a file. The real card's FatFs
+ * refuses the same names, so the rule loses nothing on a device. */
 static inline bool rp_storage_path_ok(const char* p) {
     if (!p) return false;
     size_t n = 0;
-    size_t seg = 0;   /* the current segment's length */
-    int    dots = 0;  /* the current segment's leading dots, while it is all dots */
+    size_t start = 0;  /* where the current segment begins */
     for (; p[n] != '\0'; ++n) {
         if (n >= 1024) return false;
         const char c = p[n];
-        if (c == '\\') return false;
+        if (c == '\\' || c == ':' || (unsigned char)c < 0x20) return false;
         if (c == '/') {
-            if (seg == 0 || (seg == (size_t)dots && dots <= 2)) return false;
-            seg = 0;
-            dots = 0;
-            continue;
+            if (n == start || p[n - 1] == '.' || p[n - 1] == ' ' || rp_storage_device_name(p + start, n - start))
+                return false;
+            start = n + 1;
         }
-        if (c == '.' && seg == (size_t)dots) ++dots;
-        ++seg;
     }
     if (n == 0) return true;
-    return seg != 0 && !(seg == (size_t)dots && dots <= 2);
+    return n != start && p[n - 1] != '.' && p[n - 1] != ' ' && !rp_storage_device_name(p + start, n - start);
 }
 
 /* What the control plane asks for, valid for the length of the submit call only: a device that needs any of it later

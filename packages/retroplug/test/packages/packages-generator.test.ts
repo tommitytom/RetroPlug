@@ -228,6 +228,12 @@ test("the generated menus module refuses a view id one package declares twice", 
   expect(error).toBe("the package alpha declares the view same-view twice");
 });
 
+test("the generated menus module refuses a package view named for the shell's own", async () => {
+  const { error } = await drive("views-shell-id");
+  console.log(`# shell view id: ${error}`);
+  expect(error).toBe("the package alpha declares the view files, which is the shell's own");
+});
+
 test("the generated menus module refuses a view id two packages declare", async () => {
   const { error } = await drive("views-duplicate-across");
   console.log(`# view id across packages: ${error}`);

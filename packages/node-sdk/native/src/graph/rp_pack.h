@@ -33,7 +33,11 @@ extern "C" {
  * must begin rp.<pack id>.), so a pack a level-4 host loaded may be refused;
  * and the pack contracts gained @retroplug/dsp/kitJobs, /chain and @retroplug/n8/bridge (contracts.mjs' PACK_IMPORTS).
  * 6: SystemBase gained coreCountersInto, storageRootInto and storageLabel, and the capability jobs gained
- * rp.system.storage/1, so a level-5 pack's core and a level-6 host disagree about SystemBase's vtable. */
+ * rp.system.storage/1, so a level-5 pack's core and a level-6 host disagree about SystemBase's vtable; and the TS
+ * contract modules a pack sees changed: @retroplug/core/host's SystemsHost gained the required storages and currentId
+ * (a pack that builds a SystemsHost breaks), @retroplug/core/capability the six storage ops and the StorageInfo,
+ * StorageEntry and StorageRef types, and @retroplug/ui/contribution's ViewDef the SideView (placement "side"); the
+ * shell now also composes the system.settings placement. */
 #define RP_API_LEVEL 6u
 
 /* The symbol a pack's library exports (an rp_pack_entry_fn). */

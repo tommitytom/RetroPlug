@@ -39,8 +39,10 @@ playing across one hears a buzz, because the DMC's sample fetches from cartridge
 - A `RetroPlug:`-marked hook in the vendored core, `NesMemoryManager::SetCartReadHook(hook, ctx)`: one null check per
   read; when set, it sees every read at `$4020` and up, with the value the mapper answered, and whether it is a DMC
   fetch. It may replace the value.
-- `NesN8FifoRole` installs the hook to its `NesEverdriveFifo` on attach. Without the role there is no hook, so no cart
-  but an N8 one can see a difference.
+- `NesN8FifoRole` attaches the FIFO (every NES does) and gives it a bus switch, which installs the hook only while a
+  transfer's window is open: always on, the hook cost the render about 4%, installed on demand it costs 0.5%. The switch
+  runs on the core's thread only, and a region reset closes an open window. Outside a window there is no hook, so
+  nothing but a transfer can see a difference.
 - While the FIFO's modelled transfer window (the `$40FF` wait it already models from the hardware rate) is open, a DMC
   fetch from cartridge space answers `$00`, an assumption, and is counted; an ordinary CPU read is counted and
   answered as normal. Outside the window, nothing changes.
@@ -124,7 +126,8 @@ Two nodes present it now:
   a card worth keeping is a picked folder). The engine answers at once on the control thread through the host's file
   calls; `hostPath` is the folder.
 - **The n8 pack's `rp.n8.nes`**: the physical card, as link jobs like `rom.upload` (the link pauses, streaming
-  resumes after), through `Edio`'s `listDir`, `readFile`, `writeFile`, `dirMake`, `fileDelete` and `freeSpace`.
+  resumes after), through `Edio`'s `listDir`, `readFile`, `writeFile`, `dirMake` and `fileDelete` (`freeSpace` is
+  not used: the card's free space is not reported).
   `storage.info` answers at once, from nothing on the card (its label; `free` and `hostPath` null), while the cart's
   link is connected, and refuses `not connected` otherwise: an NES that drives a cart (the default) with none plugged
   in lists no second storage. Every other operation runs at the cart's menu and is refused while a game runs, as the
@@ -215,7 +218,8 @@ and the driven cart's when the system drives one.
 - The bus model needs no hardware run: it describes what was measured on the console. The physical card's storage
   does, on the lab's N8 Pro (BlipToaster booted, never `n8-midi.nes`), through the app's own job path (a CLI session
   that places an NES driving the cart and runs the cart node's storage jobs, as the Files view does; the view's rows
-  for a device's card, its progress, refusal and busy rows, are held by its unit tests and the mock):
+  for a device's card, its progress, refusal and busy rows, are held by files-tree's unit tests, and the mock does not
+  drive them):
   - at the menu: the card listed, a file added and read back byte for byte, a folder made, both deleted, and the
     write and read rates of a 64 KB file timed;
   - with a game running: every operation refused with its reason, the game still running after (a video frame);

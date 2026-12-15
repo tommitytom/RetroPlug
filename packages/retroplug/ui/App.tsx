@@ -302,7 +302,9 @@ export function App() {
   useNativeEvent("mouse", (button, press, x, y) => {
     if (button !== MOUSE_BUTTON_RIGHT || !press) return;
     if (empty || isMenuModalActive() || overlay) return;
-    const idx = hitTestTile(x, y, cells.length, settings.layout as SystemLayout, settings.zoom, userConfig.defaultZoom, windowSize);
+    const idx = hitTestTile(
+      x, y, cells.length, settings.layout as SystemLayout, settings.zoom, userConfig.defaultZoom, windowSize,
+    );
     if (idx == null) return; // must land on an instance
     const targetId = cells[idx].system.id; // a side panel anchors its own system's menu
     stores.project.systems.setFocus(targetId); // focus the right-clicked instance, then anchor its menu
@@ -326,7 +328,9 @@ export function App() {
   // Assigned during render on purpose: the handler must read this render's systems, and nothing renders from it.
   dropRef.current = (paths, x, y, offer) => {
     // A drop onto a side panel counts as no tile (a ROM replaces a system, never a panel): the focused tile takes it.
-    const hit = hitTestTile(x, y, cells.length, settings.layout as SystemLayout, settings.zoom, userConfig.defaultZoom, windowSize);
+    const hit = hitTestTile(
+      x, y, cells.length, settings.layout as SystemLayout, settings.zoom, userConfig.defaultZoom, windowSize,
+    );
     const idx = hit != null && cells[hit].kind === "system" ? hit : null;
     const targetId = idx != null ? cells[idx].system.id : stores.project.systems.focused();
     const target = systems.find((s) => s.id === targetId);

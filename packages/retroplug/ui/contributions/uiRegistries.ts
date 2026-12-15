@@ -144,14 +144,21 @@ export const uiRegistry = new Registry<UiContribution>("ui", (entries, view) => 
   }
 });
 
+/** The views the shell draws itself, outside the registry (ui/host/viewContributions.ts appends them): their ids are
+ *  reserved, so a package's view cannot answer to one. */
+const SHELL_VIEW_IDS: readonly string[] = ["files"];
+
 /** Every view, one item per view. A view's id is its test id and the id host.views.open names, so it is unique across
  *  the product; its placement and its body's kind are the two data fields the type cannot hold a package to at load. */
 export const viewsRegistry = new Registry<ViewDef>("views", (entries) => {
-  const viewOwners = new Map<string, string>();
+  const viewOwners = new Map<string, string>(SHELL_VIEW_IDS.map((id) => [id, "the shell"]));
   const viewPlacements = new Set<string>(["window", "tile", "side"]);
   const bodyKinds = new Set<string>(["pixels", "readout", "component"]);
   for (const { pkg, item: view } of entries) {
     const owner = viewOwners.get(view.id);
+    if (owner === "the shell") {
+      throw new Error(`the package ${pkg} declares the view ${view.id}, which is the shell's own`);
+    }
     if (owner !== undefined) {
       throw new Error(owner === pkg
         ? `the package ${pkg} declares the view ${view.id} twice`
@@ -178,8 +185,8 @@ export const viewsRegistry = new Registry<ViewDef>("views", (entries) => {
         `(a ${kind} body's open is what the shell calls)`);
     }
     if (view.placement !== "tile" && (view as { readonly visible?: unknown }).visible !== undefined) {
-      throw new Error(`the package ${pkg} declares the ${view.placement} view ${view.id} with a visible flag, which only ` +
-        `a tile view has`);
+      throw new Error(`the package ${pkg} declares the ${view.placement} view ${view.id} with a visible flag, ` +
+        `which only a tile view has`);
     }
     if (view.placement === "side") {
       const openFor = (view as { readonly openFor?: { get?: unknown; subscribe?: unknown } | null }).openFor;

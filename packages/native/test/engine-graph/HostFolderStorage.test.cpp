@@ -40,11 +40,18 @@ StorageAnswer run(const Scratch& s, const char* op, const std::string& name, con
 }  // namespace
 
 TEST_CASE("the path rule takes the root and plain relative paths, and nothing else", "[engine-graph][storage]") {
-    for (const char* ok : {"", "a", "a/b.raw", "nesvj/clip.raw", "...", "a..b", ".hidden"}) {
+    for (const char* ok : {"", "a", "a/b.raw", "nesvj/clip.raw", "a..b", ".hidden", "console.raw", "com10", "com0",
+                           "lpt", "nu", "a b", "x/auxiliary", "con-1", "a.b", "a/b/c.d"}) {
         INFO(ok);
         CHECK(rp_storage_path_ok(ok));
     }
-    for (const char* bad : {"/", "/a", "a/", "a//b", ".", "..", "a/../b", "a/./b", "../a", "a\\b"}) {
+    for (const char* bad : {"/", "/a", "a/", "a//b", ".", "..", "a/../b", "a/./b", "../a", "a\\b",
+                            // a colon (a drive, an NTFS stream), a control character
+                            "a:b", "C:x", "a/b:s", "a\x01" "b", "a\tb", "a\x1f",
+                            // a segment ending in a dot or a space, which Windows strips
+                            "...", "a.", "a/b.", "a /b", "a/b ",
+                            // a device name alone or before a dot, in any case
+                            "CON", "nul", "a/Prn.txt", "aux.x.y", "COM1", "com9.raw", "LPT5", "lpt1 .txt"}) {
         INFO(bad);
         CHECK_FALSE(rp_storage_path_ok(bad));
     }

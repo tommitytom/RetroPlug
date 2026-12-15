@@ -90,6 +90,11 @@ test("New Folder refuses an empty name or one with a slash, and makes a plain on
   const mk = tree.items.find((i) => i.id === "files-mkdir")!;
   expect(mk.prompt!.onConfirm("")).toBe("Enter a folder name.");
   expect(mk.prompt!.onConfirm("a/b")).toBe("A folder name has no '/'.");
+  expect(mk.prompt!.onConfirm(".")).toBe("A folder name is not '.' or '..'.");
+  expect(mk.prompt!.onConfirm(" .. ")).toBe("A folder name is not '.' or '..'.");
+  expect(mk.prompt!.onConfirm("a\\b")).toBe("A folder name has no '\\' or ':'.");
+  expect(mk.prompt!.onConfirm("c:x")).toBe("A folder name has no '\\' or ':'.");
+  expect(log).toEqual([]);
   expect(mk.prompt!.onConfirm(" clips ")).toBe(null);
   expect(log).toEqual(["mkdir clips"]);
 });

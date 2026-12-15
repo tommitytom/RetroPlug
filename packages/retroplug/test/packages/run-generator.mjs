@@ -39,7 +39,7 @@
 //                   { error: <the generator's message, or null when it did not refuse> }
 //   ui | ui-duplicate-row | ui-unknown-placement | ui-role-undeclared | ui-unknown-key | ui-unknown-when-key |
 //   ui-unknown-tracker | ui-duplicate-tracker | ui-duplicate-service | views | views-duplicate-id |
-//   views-duplicate-across | views-bad-placement | views-bad-kind | views-no-body | views-no-open |
+//   views-duplicate-across | views-shell-id | views-bad-placement | views-bad-kind | views-no-body | views-no-open |
 //   views-no-component | views-window-visible | views-side-no-openfor | views-side-bad-openfor |
 //   views-outside-ui | ui-outside-ui
 //   cli | cli-duplicate-tool | cli-missing-module | examples-outside | examples-tsconfig-missing |
@@ -723,6 +723,20 @@ try {
           '  { id: "same-view", label: "First", placement: "tile", body: { kind: "readout", open: () => null } },\n' +
           '  { id: "same-view", label: "Second", placement: "window", body: { kind: "pixels", open: () => null } },\n' +
           '] };\n',
+      );
+      generate({ root });
+      try {
+        result = { views: await loadViews() };
+      } catch (e) {
+        result = { error: e.message };
+      }
+      break;
+    case "views-shell-id":
+      // The shell's own Files view is outside the registry, so its id has to be reserved in it.
+      viewsModule(
+        "alpha",
+        'export default { views: [{ id: "files", label: "Files", placement: "tile", ' +
+          'body: { kind: "readout", open: () => null } }] };\n',
       );
       generate({ root });
       try {

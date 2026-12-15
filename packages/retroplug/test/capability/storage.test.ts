@@ -74,6 +74,19 @@ for (const half of ["emulated", "cart"] as const) {
     const wide = "é".repeat(600);
     expect(await refusal(be.capability(n, "storage.read", { name: wide }))).toBe(rule + wide);
     expect(await refusal(be.capability(n, "storage.read", { name: "a\0b" }))).toBe(`${rule}a\0b`);
+    // What Windows treats specially is refused: a colon, a control character, a segment ending in a dot or a space,
+    // and a device name alone or before a dot, in any case.
+    for (const bad of ["a:b", "C:x", "a/b:s", "a\u0001b", "a\tb", "a.", "a/b.", "a /b", "a/b ", "...", "CON", "nul",
+      "a/Prn.txt", "aux.x.y", "COM1", "com9.raw", "LPT5", "lpt1 .txt"]) {
+      expect(await refusal(be.capability(n, "storage.mkdir", { name: bad })), JSON.stringify(bad)).toBe(rule + bad);
+    }
+    // And its look-alikes are taken.
+    for (const ok of ["console.raw", "com10", "com0", "lpt", "a.b", ".hidden", "nu", "a b", "x/auxiliary", "con-1"]) {
+      await be.capability(n, "storage.mkdir", { name: `ok/${ok}` });
+    }
+    expect((await be.capability(n, "storage.list", { name: "ok" })).map((e) => e.name).sort()).toEqual(
+      ["a b", "a.b", ".hidden", "com0", "com10", "con-1", "console.raw", "lpt", "nu", "x"].sort(),
+    );
     expect(be.log.includes("listDir")).toBe(false);
   });
 }
@@ -100,6 +113,28 @@ test("a node with no storage root refuses, and a cart's card is refused while it
   await be.capability(cart, "storage.write", { name: "d/x.raw", bytes: new Uint8Array([7, 8]) });
   expect(await be.capability(cart, "storage.list", { name: "d" })).toEqual([{ name: "x.raw", size: 2, isDir: false }]);
   expect(await be.capability(cart, "storage.list", { name: "" })).toEqual([{ name: "d", size: 0, isDir: true }]);
+});
+
+test("a held cart storage write reports progress, and the info still answers while it is held", async () => {
+  const { be, cart } = nes();
+  be.holdCartJobs = true;
+  be.cartProgress = [{ progress: 1, total: 4 }, { progress: 3, total: 4 }];
+  const seen: number[] = [];
+  const write = be.capability(cart, "storage.write", { name: "d/x.raw", bytes: new Uint8Array([7, 8]) }, (p) => {
+    seen.push(p.progress);
+  });
+  be.pumpJobs();
+  expect(seen).toEqual([1, 3]);
+  // Another job is busy, but the info is answered before the busy check, as the n8 pack does.
+  expect(await refusal(be.capability(cart, "storage.list", { name: "" }))).toBe("busy: the cart is running another job");
+  const info = be.capability(cart, "storage.info", {});
+  be.pumpJobs();
+  expect(await info).toEqual({ label: "N8 SD Card", free: null, hostPath: null });
+  be.runCartJob();
+  be.pumpJobs();
+  await write;
+  be.holdCartJobs = false;
+  expect(await be.capability(cart, "storage.list", { name: "d" })).toEqual([{ name: "x.raw", size: 2, isDir: false }]);
 });
 
 test("storages lists the system's own card, and the driven cart's when it drives one", async () => {

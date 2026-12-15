@@ -34,8 +34,14 @@ const dec = new TextDecoder();
 // "." or "..", no "\" and at most 1024 bytes.
 function storagePathOk(name: string): boolean {
   if (name === "") return true;
-  if (enc.encode(name).length > 1024 || name.includes("\\") || name.includes("\0")) return false;
-  return name.split("/").every((s) => s !== "" && s !== "." && s !== "..");
+  if (enc.encode(name).length > 1024) return false;
+  // eslint-disable-next-line no-control-regex
+  if (/[\\:\u0000-\u001f]/.test(name)) return false;
+  // A segment: not empty, no trailing dot (so not "." or "..") or space, and not a Windows device name, alone or
+  // before a dot. The same rule as rp_storage_path_ok.
+  return name
+    .split("/")
+    .every((s) => s !== "" && !/[. ]$/.test(s) && !/^(con|prn|aux|nul|com[1-9]|lpt[1-9]) *(\.|$)/i.test(s));
 }
 
 /** One rp.system.storage/1 op over a file map and a folder set whose keys are `prefix` + the card-relative path: the
@@ -846,6 +852,9 @@ export class MockBackend implements Backend {
   private submitCartJob(request: JobRequest): JobSubmitResult {
     const refuse = (error: string): JobSubmitResult => ({ error });
     if (!this.cartConnected) return refuse("not connected");
+    // As the n8 pack: a storage info is answered before the busy check, from nothing on the card.
+    if (request.capability === "rp.system.storage/1" && request.op === "info")
+      return this.nowJob(enc.encode(JSON.stringify({ label: "N8 SD Card", free: null, hostPath: null })));
     if (this.heldCartJob) return refuse("busy: the cart is running another job");
     const key = `${request.capability} ${request.op}`;
     if (request.capability === "rp.system.storage/1") return this.cartStorageJob(request);
@@ -894,12 +903,12 @@ export class MockBackend implements Backend {
     return refuse(`unknown capability ${request.capability}`);
   }
 
-  /** A storage job on the connected cart's own card, over the in-memory `cartCard`. */
+  /** A storage job (any op but info, answered before) on the connected cart's own card, over the in-memory `cartCard`:
+   *  a refusal at once, else a cart job like the battery's, so holdCartJobs holds it and cartProgress reports. What it
+   *  changes lands when it is submitted. */
   private cartStorageJob(request: JobRequest): JobSubmitResult {
-    if (request.op === "info")
-      return this.nowJob(enc.encode(JSON.stringify({ label: "N8 SD Card", free: null, hostPath: null })));
     const result = storageOp(this.cartCard, this.cartCardDirs, "", request.op, request.name ?? "", request.bytes);
-    return "error" in result ? { error: result.error } : this.nowJob(result);
+    return "error" in result ? { error: result.error } : this.cartJob(result, () => {});
   }
 
   /** A cart job: completed at once (and its write applied), or held for runCartJob(). An id is taken only when the
