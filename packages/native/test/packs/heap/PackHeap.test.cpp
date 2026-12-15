@@ -202,6 +202,9 @@ TEST_CASE("no heap block crosses the boundary: a fixture pack with a heap of its
         CHECK(debug.loadLabels(1, RP_CONSOLEFIX_ROMS_DIR "/tone.labels"));
         CHECK(debug.symbolAddress(1, "fixture_console_reset_vector") == 0);
         CHECK_FALSE(debug.getCpuRegisters(1).empty());
+        const auto counters = debug.getCoreCounters(1);
+        REQUIRE_FALSE(counters.empty());
+        CHECK(counters[0].name == "consolefix.blocks");
         CHECK_FALSE(debug.drainCoreBytes(1).empty());
         (void)debug.getApuState(1);
         CHECK_FALSE(debug.getExpansionAudioState(1).channels.empty());

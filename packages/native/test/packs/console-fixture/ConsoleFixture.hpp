@@ -7,6 +7,7 @@
 // (test/ConsoleFixture.test.cpp) drives directly, as Mesen's tests drive its build functions.
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -204,9 +205,14 @@ public:
     // Every run the core consumed since the last drain, in the order it consumed them: the block thread appends under
     // the mutex, to an arena reserved at construction, and a run past its bound is not echoed.
     void drainCoreBytesInto(rp::ByteSink out) override;
+    void coreCountersInto(rp::Sink<CoreCounter> out) const override {
+        out(CoreCounter{"consolefix.blocks", blocks_.load(std::memory_order_relaxed)});
+    }
 
 private:
     friend class ToneDebug;
+
+    std::atomic<std::uint64_t> blocks_{0};  // the blocks finishBlock has rendered
 
     // The snapshot hooks and the build seed's restore, private as SystemBase keeps them. The live state is
     // kStateSize bytes; the ceiling is what the registry's slot is sized to.

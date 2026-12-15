@@ -373,6 +373,9 @@ export interface Backend {
    *  and reading does not clear it, so a timeline can sample it repeatedly. All zero when the id is
    *  gone or the core has no such transport (SameBoy/GBA). */
   getCoreTransportStats(id: number): CoreTransportStats;
+  /** A core's own counters by name (SystemBase::coreCountersInto): `{}` for a core that keeps none, or a gone id.
+   *  Cumulative, so sample and subtract. Mesen's NES: `n8.dmcFetchesDuringDma`, `n8.cartReadsDuringDma` (spec/09). */
+  getCoreCounters(id: number): Record<string, number>;
 
   /** Load a cc65 `.dbg` symbol file (by path) so profiler/disassembly output shows function names.
    *  Returns false when the id is gone, the core has no NES debug target (SameBoy/GBA), or the file
@@ -497,7 +500,7 @@ export type EmulatorBackend = Pick<
 export type DebugBackend = Pick<
   Backend,
   | "getApuState" | "getExpansionAudioState" | "getPpuState" | "readCpu" | "writeCpu" | "readMemory" | "getCpuRegisters"
-  | "getCoreTransportStats"
+  | "getCoreTransportStats" | "getCoreCounters"
   | "stepInstruction" | "drainEvents" | "drainCoreBytes" | "loadLabels" | "symbolAddress" | "setCpuRegister"
   | "runUntilPc" | "setBreakpoints" | "runUntilBreak" | "drainBreakHits" | "setTrace" | "readTrace" | "stepInto"
   | "stepOver" | "stepOut"

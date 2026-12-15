@@ -103,6 +103,7 @@ void ToneSystem::setExportMode(std::uint32_t mode) {
 
 void ToneSystem::finishBlock(const AudioBlockInfo& info, float* const* outs, std::size_t laneCount) {
     consumeInput();
+    blocks_.fetch_add(1, std::memory_order_relaxed);
     // The live mode's streams, when the host has the lanes for them; otherwise the mix, as the NES falls back.
     const std::size_t streams = exportMode_ == 1 ? 2 : exportMode_ == 2 ? 3 : exportMode_ == 3 ? 5 : 0;
     const bool tapped = streams != 0 && laneCount >= 2 * streams;

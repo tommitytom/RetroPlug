@@ -7,6 +7,7 @@
 
 #include <rfl/Bytestring.hpp>
 
+#include "host/rpc/BackendTypes.hpp" // RpcCoreCounter
 #include "system/CpuState.hpp"    // rp::CpuRegister
 #include "system/DebugTarget.hpp" // rp::ApuState / PpuState / DebugEvent / TraceLine / BreakInfo /
                                   // BreakpointSpec / ProfiledFunction / DisasmLine / CallFrame
@@ -48,6 +49,8 @@ public:
     // than infer it from garbled output: the emulated queue is permissive by default, and a lossy
     // one is opted into with the "mesen" role's `fifo` profile. Zeroes on cores without a transport.
     CoreTransportStats           getCoreTransportStats(std::uint32_t id);
+    // A core's own counters by name (SystemBase::coreCountersInto): empty for a core that keeps none, or a gone id.
+    std::vector<RpcCoreCounter>  getCoreCounters(std::uint32_t id);
 
     // Load a cc65 `.dbg` symbol file so profiler/disassembly output shows function names. Needs a Mesen
     // NES debug target (false on SameBoy/GBA, a gone id, or read/parse failure).

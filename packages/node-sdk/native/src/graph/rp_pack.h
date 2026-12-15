@@ -31,8 +31,10 @@ extern "C" {
  * History: 4 added pack.json's `inserts` member (a role kind's audio effect node); a level-3 host would load such a
  * pack with the effect dead, so the level refuses it whole. 5: a pack's node types carry its id (provides.nodeTypes
  * must begin rp.<pack id>.), so a pack a level-4 host loaded may be refused;
- * and the pack contracts gained @retroplug/dsp/kitJobs, /chain and @retroplug/n8/bridge (contracts.mjs' PACK_IMPORTS). */
-#define RP_API_LEVEL 5u
+ * and the pack contracts gained @retroplug/dsp/kitJobs, /chain and @retroplug/n8/bridge (contracts.mjs' PACK_IMPORTS).
+ * 6: SystemBase gained coreCountersInto, storageRootInto and storageLabel, and the capability jobs gained
+ * rp.system.storage/1, so a level-5 pack's core and a level-6 host disagree about SystemBase's vtable. */
+#define RP_API_LEVEL 6u
 
 /* The symbol a pack's library exports (an rp_pack_entry_fn). */
 #define RP_PACK_ENTRY_SYMBOL "rp_pack_entry"

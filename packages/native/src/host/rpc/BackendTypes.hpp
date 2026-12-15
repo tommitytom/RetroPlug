@@ -29,6 +29,10 @@ struct AudioCaptured { double energy; std::uint64_t frames; };
 // concurrent FrameBufferTriple, so it is safe to fetch while the audio thread renders.
 struct RpcFrame { std::uint32_t width; std::uint32_t height; bool published; rfl::Bytestring data; };
 
+// One of a core's counters (SystemBase::coreCountersInto), by name; getCoreCounters answers a list of them, which the
+// TS backend folds into a record.
+struct RpcCoreCounter { std::string name; std::uint64_t value; };
+
 // One host MIDI-out message, under the system whose node sent it (an LSDj's rp.lsdj.serial-out, decoding MI.OUT or
 // master sync, or the controller session driving a real Game Boy). `data` is the raw MIDI bytes (msgpack BIN -> JS
 // Uint8Array). Accumulated across a renderAudio loop and returned by drainMidiOut for headless tests; the plugin

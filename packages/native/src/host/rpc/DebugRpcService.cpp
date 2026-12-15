@@ -97,6 +97,14 @@ CoreTransportStats DebugRpcService::getCoreTransportStats(std::uint32_t id) {
     return sys->coreTransportStats();  // all-zero on cores with no host<->cart transport
 }
 
+std::vector<RpcCoreCounter> DebugRpcService::getCoreCounters(std::uint32_t id) {
+    std::vector<RpcCoreCounter> out;
+    SystemBase* sys = engine_.findSystem(id);
+    if (!sys) return out;
+    for (const CoreCounter& c : sys->coreCounters()) out.push_back({c.name ? c.name : "", c.value});
+    return out;
+}
+
 bool DebugRpcService::loadLabels(std::uint32_t id, std::string path) {
     SystemBase* sys = engine_.findSystem(id);
     if (!sys) return false;

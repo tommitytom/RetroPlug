@@ -970,6 +970,11 @@ export class MockBackend implements Backend {
     return { rxDepth: 0, rxCapacity: 0, droppedBytes: 0, wirePending: 0, txDepth: 0, linkFrames: 0, linkResent: 0 };
   }
 
+  getCoreCounters(_id: number): Record<string, number> {
+    this.log.push("getCoreCounters");
+    return {}; // no real core, so nothing counted
+  }
+
   loadLabels(_id: number, _path: string): boolean {
     this.log.push("loadLabels");
     return false; // the mock has no NES debug target, so no symbol file is ever loaded

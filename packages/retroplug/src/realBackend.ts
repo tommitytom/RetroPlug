@@ -211,6 +211,12 @@ export function createDebugClient(): DebugBackend {
     getCoreTransportStats: (id) =>
       (call("getCoreTransportStats", id) as CoreTransportStats | null | undefined) ??
       { rxDepth: 0, rxCapacity: 0, droppedBytes: 0, wirePending: 0, txDepth: 0, linkFrames: 0, linkResent: 0 },
+    getCoreCounters: (id) => {
+      const list = call("getCoreCounters", id) as { name: string; value: number }[] | null | undefined;
+      const out: Record<string, number> = {};
+      for (const c of list ?? []) out[c.name] = c.value;
+      return out;
+    },
     loadLabels: (id, path) => call("loadLabels", id, path) as boolean,
     symbolAddress: (id, name) => (call("symbolAddress", id, name) as number | null | undefined) ?? null,
     setCpuRegister: (id, name, value) => call("setCpuRegister", id, name, value) as boolean,

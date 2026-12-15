@@ -107,6 +107,7 @@ const std::set<std::string> kPlainReturns = {
     "std::string_view", "std::span<const std::uint8_t>", "std::span<const Region>", "CoreTransportStats",
     "rp::MemoryAccessor", "ApuState", "BreakInfo", "WriteResult"};
 static_assert(std::is_trivially_copyable_v<CoreTransportStats>);
+static_assert(std::is_trivially_copyable_v<CoreCounter>);
 static_assert(std::is_trivially_copyable_v<rp::MemoryAccessor>);
 static_assert(std::is_trivially_copyable_v<rp::ApuState>);
 static_assert(std::is_trivially_copyable_v<rp::BreakInfo>);
@@ -311,7 +312,7 @@ TEST_CASE("the contract headers hand no heap ownership across a pack's boundary"
     CHECK(nonPublic == kNonPublic);
     // The count moves only when an interface gains or loses a virtual (a conversion renames a virtual but adds and
     // removes none; if one does change the count, that task updates this number).
-    CHECK(publicVirtuals == 61);
+    CHECK(publicVirtuals == 62);
     UNSCOPED_INFO("public virtuals scanned: " << publicVirtuals);
     for (const auto& f : found) UNSCOPED_INFO(f);
     CHECK(found.empty());

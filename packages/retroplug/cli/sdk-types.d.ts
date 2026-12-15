@@ -372,6 +372,9 @@ export interface Backend {
    *  "hardware" })` rebuilds the system with it, under a NEW id (read it from `systems()`), so ask for the
    *  stats of the id the rebuild produced. `droppedBytes` never resets, so sample it and subtract. */
   getCoreTransportStats(id: number): CoreTransportStats;
+  /** A core's own counters by name (SystemBase::coreCountersInto): `{}` for a core that keeps none, or a gone id.
+   *  Cumulative, so sample and subtract. Mesen's NES: `n8.dmcFetchesDuringDma`, `n8.cartReadsDuringDma` (spec/09). */
+  getCoreCounters(id: number): Record<string, number>;
   /** Load a cc65 `.dbg` symbol file so profiling / breakpoints / disassembly / call stack show names. */
   loadLabels(id: number, path: string): boolean;
   /** The CPU address of a symbol from the loaded `.dbg`, by name: a C name (`g_frame`, and a file-scope

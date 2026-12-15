@@ -37,6 +37,14 @@ struct CoreTransportStats {
     std::uint64_t linkResent   = 0;
 };
 
+// One number a core keeps of itself, under a dotted name of its own ("n8.dmcFetchesDuringDma"): what a test or a tool
+// reads of a pack's core without a contract change per number (coreCountersInto). `name` has static storage (a
+// literal), so the item crosses the pack boundary as two plain values.
+struct CoreCounter {
+    const char*   name  = "";
+    std::uint64_t value = 0;
+};
+
 // The boundary rule (docs/downloadable-packs-m5a-plan.md): a core may be a pack's, with a heap of its own, so no public
 // virtual here returns an owning type or takes one but by const reference. A result goes to a sink the caller made
 // (system/Sink.hpp), and the non-virtual helper beside it gives the caller a vector of its own. `[packs-boundary]`
@@ -165,6 +173,16 @@ public:
     // that the transport lost something rather than infer it from garbled output. All zero for a core
     // with no such transport. Control-thread read; the NES implementation is mutex-guarded.
     virtual CoreTransportStats coreTransportStats() { return {}; }
+    // [control] The core's own counters, each once, into `out`; nothing for a core that keeps none. Cumulative for the
+    // core's life unless a counter's own doc says otherwise.
+    virtual void coreCountersInto(rp::Sink<CoreCounter> /*out*/) const {}
+    // coreCountersInto's items, in a vector of the caller's. Inline and not virtual, so the vector is the calling
+    // module's.
+    std::vector<CoreCounter> coreCounters() const {
+        std::vector<CoreCounter> counters;
+        coreCountersInto(rp::appendTo(counters));
+        return counters;
+    }
 
     // What this core's ingress queues have taken and dropped since it was built: bytes for the serial / N8
     // byte queues, presses for a button queue. A test reads these to hold that staged input reached the core and
