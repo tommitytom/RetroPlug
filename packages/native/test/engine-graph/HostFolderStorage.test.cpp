@@ -137,5 +137,11 @@ TEST_CASE("what a storage refuses, with its reason", "[engine-graph][storage]") 
     CHECK_FALSE(dangling.ok);
     CHECK(dangling.error == "dangle leaves the storage's folder");
     CHECK_FALSE(fs::exists(outside.root / "escaped.txt"));
+    // The same link as a middle component.
+    fs::create_directory_symlink(outside.root / "later", s.root / "dangle2");
+    const auto middle = run(s, "write", "dangle2/x", "x");
+    CHECK_FALSE(middle.ok);
+    CHECK(middle.error == "dangle2/x leaves the storage's folder");
+    CHECK_FALSE(fs::exists(outside.root / "later"));
 #endif
 }
