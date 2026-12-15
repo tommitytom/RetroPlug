@@ -178,12 +178,16 @@ export const viewsRegistry = new Registry<ViewDef>("views", (entries) => {
         `(a ${kind} body's open is what the shell calls)`);
     }
     if (view.placement !== "tile" && (view as { readonly visible?: unknown }).visible !== undefined) {
-      throw new Error(`the package ${pkg} declares the window view ${view.id} with a visible flag, which only ` +
+      throw new Error(`the package ${pkg} declares the ${view.placement} view ${view.id} with a visible flag, which only ` +
         `a tile view has`);
     }
-    if (view.placement === "side" && (view as { readonly openFor?: unknown }).openFor === undefined) {
-      throw new Error(`the package ${pkg} declares the side view ${view.id} with no openFor, which says the ` +
-        `systems it is open beside`);
+    if (view.placement === "side") {
+      const openFor = (view as { readonly openFor?: { get?: unknown; subscribe?: unknown } | null }).openFor;
+      if (openFor === undefined || openFor === null || typeof openFor.get !== "function" ||
+        typeof openFor.subscribe !== "function") {
+        throw new Error(`the package ${pkg} declares the side view ${view.id} with no openFor, which says the ` +
+          `systems it is open beside`);
+      }
     }
   }
 });

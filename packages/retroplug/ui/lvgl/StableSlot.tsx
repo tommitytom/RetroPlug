@@ -18,15 +18,19 @@ export function StableSlot({
   testId,
   width,
   height,
+  align,
   children,
 }: {
   testId: string;
   width: number;
   height: number;
+  /** Where the slot sits in a non-flex parent (the grid places every cell this way, so the order LVGL holds the slots
+   *  in does not matter); absent = the parent's own layout places it. */
+  align?: { type: number; pos: [number, number] };
   children: ReactNode;
 }) {
   return (
-    <Box innerRef={tagTestId(testId)} style={{ width, height, "background-opacity": 0 }}>
+    <Box innerRef={tagTestId(testId)} align={align} style={{ width, height, "background-opacity": 0 }}>
       {children}
     </Box>
   );

@@ -103,19 +103,28 @@ export function subscribeViewShown(view: ViewDef, onChange: () => void): () => v
   }
 }
 
-/** The ids a side view is open beside, as its `openFor` says now: [] when the read throws (reported once). */
+/** The ids a side view is open beside, as its `openFor` says now: [] when the read throws or answers no list (reported
+ *  once). */
 export function sideOpenFor(view: SideView): readonly number[] {
   try {
-    return view.openFor.get();
-  } catch (e) {
-    reportOnce(view, "openFor", `[views] ${view.id}'s openFor threw: ${String(e)}`);
+    const ids = view.openFor.get();
+    if (Array.isArray(ids)) return ids;
+    reportOnce(view, "openFor", `[views] ${view.id}: its openFor answered no list`);
+    return [];
+  } catch (error) {
+    reportOnce(view, "openFor", `[views] ${view.id}: its openFor threw: ${message(error)}`);
     return [];
   }
 }
 
-/** Subscribe to a side view's openness. */
+/** Subscribe to a side view's openness, a throwing subscribe reported and treated as "nothing to watch". */
 export function subscribeSideOpenFor(view: SideView, onChange: () => void): () => void {
-  return view.openFor.subscribe(onChange);
+  try {
+    return view.openFor.subscribe(onChange);
+  } catch (error) {
+    reportOnce(view, "openFor", `[views] ${view.id}: its openFor threw: ${message(error)}`);
+    return () => {};
+  }
 }
 
 /** Open a view body's session, reporting a throw and answering null for it: the system is left with no session rather

@@ -1,12 +1,13 @@
 // The side views: a package's panel in a grid cell of its own, right after the tile of each system its `openFor` names
 // (the shell's Files list beside a system's tile). The grid's cells are the systems' and these together, so the layout,
 // the window fit and the hit tests read the one list `useGridCells` builds.
-import { useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 import type { SideView, UiHost } from "@retroplug/ui/contribution";
 import { Box, tagTestId } from "@retroplug/ui-react";
 import type { SystemView } from "../../src/systemsStore";
 import { useStores } from "../stores/useStores";
+import { useContributionsVersion } from "../stores/useContributions";
 import { sideViews } from "../host/viewContributions";
 import { gridCells, type GridCell } from "../screens/grid/layout";
 import { ComponentView } from "./ComponentView";
@@ -34,7 +35,10 @@ function openSignature(): string {
 /** The grid's cells for `systems`: each tile, then the side views open beside it, in product order. */
 export function useGridCells(systems: readonly SystemView[]): Cell[] {
   const stores = useStores();
-  const signature = useSyncExternalStore(subscribeAll, openSignature);
+  // Re-subscribed on a contributions commit, which can add a side view the earlier subscription never saw.
+  const version = useContributionsVersion();
+  const subscribe = useCallback((onChange: () => void) => subscribeAll(onChange), [version]);
+  const signature = useSyncExternalStore(subscribe, openSignature);
   return useMemo(() => {
     // Each view's ids followed to the systems they name now, so a rebuilt system keeps its panel open.
     const open = sideViews().map(({ view }) => ({

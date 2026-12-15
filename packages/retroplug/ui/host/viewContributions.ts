@@ -47,7 +47,9 @@ export function windowViewOf(id: string): WindowView | undefined {
 export function windowViewOrReport(id: string): { view: WindowView } | { report: string } {
   const entry = viewById(id);
   if (!entry) return { report: `[views] no view is registered under the id ${id}` };
-  if (entry.view.placement !== "window") return { report: `[views] ${id} is a ${entry.view.placement} view, which opens no window` };
+  if (entry.view.placement !== "window") {
+    return { report: `[views] ${id} is a ${entry.view.placement} view, which opens no window` };
+  }
   return { view: entry.view };
 }
 
