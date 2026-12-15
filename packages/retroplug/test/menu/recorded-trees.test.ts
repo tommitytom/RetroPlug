@@ -69,6 +69,8 @@ function matrix(): RecordedMatrix {
 // the old tree's record. The F5b seam cases' record (docs/modular-graph-phase-f5b-design.md section 6.8) was taken this
 // way, and it also carries the MIDI Clock submenu's rows in standalone-instance and standalone-scan: the fixtures now
 // install the midi package's fake transport, which is a fixture change rather than a behaviour one.
+// An update run fails the cases it rewrites (the matrix is a static import, read before the write), so the plain rerun
+// is the check.
 const updateCases = (tjs.env.RP_MENU_MATRIX_UPDATE ?? "").split(",").map((s) => s.trim()).filter((s) => s !== "");
 
 if (updateCases.length > 0) {
