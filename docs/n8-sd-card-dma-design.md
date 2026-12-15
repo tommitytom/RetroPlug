@@ -64,7 +64,8 @@ channel carries a core's own number to the SDK without a contract change. The ch
   transport row names it.
 - `CoreTransportStats` is unchanged. The next core-specific counter is a new name, not a new level.
 - The same bump carries the storage capability (section 4.2): its id in `rp_jobs.h`, the engine's capability list,
-  the TS operation table and `systems.storages()`.
+  `SystemBase`'s `storageRootInto` and `storageLabel` (the folder and the title an emulated core's storage has), the
+  TS operation table, and `systems.storages(systemId)` and `systems.currentId(id)` on the UI host.
 
 `RP_API_LEVEL` goes from 5 to 6. A pack loads only at exactly its host's level, so every pack is rebuilt at 6:
 
@@ -109,21 +110,27 @@ a time per device, progress reported as it goes.
   submission, so no storage reaches outside its root.
 - `rp_job_request` keeps its fields: `name` carries the path, `bytes`/`size` the content. A result a job answers goes
   back as the existing ops' do (a list as `memory.regions`'s, bytes as `memory.read`'s).
-- `systems.storages(): { systemId, nodeId, label }[]` lists every node of the published plan that presents the
-  capability (asked through its `get_interface`), so the shell names no platform, core or cart.
+- `systems.storages(systemId): Promise<{ nodeId, label, free, hostPath }[]>` lists the storages a system's nodes
+  present: it asks `storage.info` of the system's own node (`sys-<id>`) and, when the system drives a cart, of the
+  cart's node, and keeps what answers. The shell cannot ask a node's `get_interface`, and `info` is the one question
+  every storage answers, so the shell names no platform, core or cart.
 - A transfer holds the file in memory, as `rom.upload` does, and refuses one past 256 MB with that reason; a streamed
   copy (a full-length clip) is later work.
 
 Two nodes present it now:
 
-- **Mesen's NES node, while the N8 FIFO role is attached**: the emulated card, the `sdRoot` folder or the per-process
-  scratch card. It answers at once on the control thread through the host's file calls; `hostPath` is the folder.
+- **Mesen's NES node, while the N8 FIFO role is attached**: the emulated card, the `sdRoot` folder or, with none
+  picked, a scratch card of the core's own (each build takes a fresh one, so a rebuild, a reset included, empties it:
+  a card worth keeping is a picked folder). The engine answers at once on the control thread through the host's file
+  calls; `hostPath` is the folder.
 - **The n8 pack's `rp.n8.nes`**: the physical card, as link jobs like `rom.upload` (the link pauses, streaming
   resumes after), through `Edio`'s `listDir`, `readFile`, `writeFile`, `dirMake`, `fileDelete` and `freeSpace`.
-  `storage.info` answers at once, from nothing on the card (its label; `free` and `hostPath` null). Every other
-  operation runs at the cart's menu and is refused while a game runs, as the battery jobs are: the n8 pack's own rule
-  is that the host reaches the card through the menu's file API, and a running game has no menu. (A running ROM lists
-  the card itself through its FIFO, which nesvj measured; the host's USB listing of a running game is not measured.)
+  `storage.info` answers at once, from nothing on the card (its label; `free` and `hostPath` null), while the cart's
+  link is connected, and refuses `not connected` otherwise: an NES that drives a cart (the default) with none plugged
+  in lists no second storage. Every other operation runs at the cart's menu and is refused while a game runs, as the
+  battery jobs are: the n8 pack's own rule is that the host reaches the card through the menu's file API, and a
+  running game has no menu. (A running ROM lists the card itself through its FIFO, which nesvj measured; the host's
+  USB listing of a running game is not measured.)
   The gate's hardware check (section 6) measures it, and the menu's read and write rates (the pack's comments measure
   the read at about a kilobyte a second, so a large copy off the real card is slow and shows its progress); a listing
   that proves safe with a game running loses its refusal, and this paragraph records the measurement.
@@ -157,8 +164,10 @@ export type ViewDef = WindowView | TileView | SideView;
 The first side view, the shell's own `files`, for any system with a storage (`systems.storages()`): its own node's,
 and the driven cart's when the system drives one.
 
-- A System menu row `Files...` opens it beside that system and gives it the keyboard (the menu closes); its own
-  `Close Files` row closes it. Per system, as session state (a project does not reopen it).
+- A System menu row `Files...`, shown for a system with a storage, opens it beside that system and gives it the
+  keyboard (the menu closes); its own `Close Files` row closes it. Per system, as session state (a project does not
+  reopen it). `storages()` is asynchronous and a menu builds synchronously, so the System submenu asks it as it opens
+  and the row appears once a storage answers.
 - **Input**: the cell's menu takes keys and pad input only while the cell has focus (opened, or clicked); Esc hands
   focus back to play and the cell stays. While it has focus, game input and the app's own key actions are off, as
   they are under the instance menu, so no press reaches both.
@@ -171,8 +180,9 @@ and the driven cart's when the system drives one.
   `New Folder...` (a name prompt, then `storage.mkdir`), `Refresh`, `Open in File Manager` (only a storage with a
   `hostPath`) and the free space.
 - **On a file**: `Copy to Computer...` (a save dialog named as the file, then `storage.read` and `files.writeFile`)
-  and `Delete` (a confirm, then `storage.delete`). **On a folder**: open, and `Delete` (a confirm; an empty one only,
-  and the refusal says so).
+  and `Delete File` (a confirm, then `storage.delete`). **A folder** opens on its row (a row with two actions would
+  need a submenu for every folder); inside it, `Delete This Folder` (a confirm; an empty one only, and the refusal
+  says so).
 - A job in flight shows as a row with its progress and blocks a second action on that storage; a refusal or failure
   shows its reason in the row until the next action.
 - It re-lists on entering a folder, on `Refresh` and after an action. A storage with a `hostPath` (the emulated card)
@@ -203,7 +213,9 @@ and the driven cart's when the system drives one.
 - `build.yml` green on every leg with the new `packages/mesen` pointer and the moved downstream pins.
 - The NES goldens unchanged, and risa's full run on `linux-x64-gnu13` passing at the new Mesen.
 - The bus model needs no hardware run: it describes what was measured on the console. The physical card's storage
-  does, on the lab's N8 Pro (BlipToaster booted, never `n8-midi.nes`), driven through the app's Files view:
+  does, on the lab's N8 Pro (BlipToaster booted, never `n8-midi.nes`), through the app's own job path (a CLI session
+  that places an NES driving the cart and runs the cart node's storage jobs, as the Files view does; the view's rows
+  for a device's card, its progress, refusal and busy rows, are held by its unit tests and the mock):
   - at the menu: the card listed, a file added and read back byte for byte, a folder made, both deleted, and the
     write and read rates of a 64 KB file timed;
   - with a game running: every operation refused with its reason, the game still running after (a video frame);
