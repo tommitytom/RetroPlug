@@ -57,7 +57,8 @@ for (const half of ["emulated", "cart"] as const) {
     expect(await refusal(be.capability(n, "storage.delete", { name: "a/b" }))).toBe("no file or folder a/b");
     expect(await refusal(be.capability(n, "storage.list", { name: "nope" }))).toBe("no folder nope");
     expect(await refusal(be.capability(n, "storage.read", { name: "../x" }))).toBe(
-      "a storage path is relative to its root, with no '.' or '..' part: ../x",
+      "a storage path is relative to its root: no '.' or '..' part, no '\\', ':' or control character, " +
+        "no segment ending in '.' or a space, no Windows device name: ../x",
     );
     expect(await refusal(be.capability(n, "storage.write", { name: "", bytes: new Uint8Array([1]) }))).toBe(
       "a write names a file",
@@ -70,7 +71,9 @@ for (const half of ["emulated", "cart"] as const) {
       "the storage's root cannot be deleted",
     );
     // The length limit counts UTF-8 bytes (600 two-byte characters are 1200), and a NUL is refused.
-    const rule = "a storage path is relative to its root, with no '.' or '..' part: ";
+    const rule =
+      "a storage path is relative to its root: no '.' or '..' part, no '\\', ':' or control character, " +
+      "no segment ending in '.' or a space, no Windows device name: ";
     const wide = "é".repeat(600);
     expect(await refusal(be.capability(n, "storage.read", { name: wide }))).toBe(rule + wide);
     expect(await refusal(be.capability(n, "storage.read", { name: "a\0b" }))).toBe(`${rule}a\0b`);
@@ -126,7 +129,9 @@ test("a held cart storage write reports progress, and the info still answers whi
   be.pumpJobs();
   expect(seen).toEqual([1, 3]);
   // Another job is busy, but the info is answered before the busy check, as the n8 pack does.
-  expect(await refusal(be.capability(cart, "storage.list", { name: "" }))).toBe("busy: the cart is running another job");
+  expect(await refusal(be.capability(cart, "storage.list", { name: "" }))).toBe(
+    "busy: the cart is running another job",
+  );
   const info = be.capability(cart, "storage.info", {});
   be.pumpJobs();
   expect(await info).toEqual({ label: "N8 SD Card", free: null, hostPath: null });

@@ -30,8 +30,14 @@ import {
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-// The engine's storage path rule (rp_storage_path_ok): "" is the root, else "/"-separated segments, none empty, none
-// "." or "..", no "\" and at most 1024 bytes.
+/** What every refusal of a path says, the name following: RP_STORAGE_PATH_REFUSAL's wording (rp_jobs.h). */
+export const STORAGE_PATH_REFUSAL =
+  "a storage path is relative to its root: no '.' or '..' part, no '\\', ':' or control character, " +
+  "no segment ending in '.' or a space, no Windows device name: ";
+
+// The engine's storage path rule (rp_storage_path_ok): "" is the root, else "/"-separated segments of at most 1024
+// bytes in all, none empty, none ending in "." or a space, none a Windows device name, and no "\", ":" or control
+// character anywhere.
 function storagePathOk(name: string): boolean {
   if (name === "") return true;
   if (enc.encode(name).length > 1024) return false;
@@ -56,7 +62,7 @@ function storageOp(
   bytes: Uint8Array | undefined,
 ): Uint8Array | { error: string } {
   if (!storagePathOk(name))
-    return { error: `a storage path is relative to its root, with no '.' or '..' part: ${name}` };
+    return { error: `${STORAGE_PATH_REFUSAL}${name}` };
   const at = prefix + name;
   const under = (dir: string) => [...files.keys(), ...dirs].some((k) => k.startsWith(`${dir}/`));
   const isFolder = (dir: string) => dir === prefix || dirs.has(dir) || under(dir);

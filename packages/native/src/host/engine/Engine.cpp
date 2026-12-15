@@ -1138,7 +1138,7 @@ rp::host::JobSubmit Engine::submitJob(rp::host::JobRequest r) {
     if (!graph_->host->node(r.nodeId)) return refuse("the running graph has no node " + r.nodeId);
     if (r.capability == RP_SYSTEM_STORAGE_INTERFACE) {
         if (r.name.find('\0') != std::string::npos || !rp_storage_path_ok(r.name.c_str()))
-            return refuse("a storage path is relative to its root, with no '.' or '..' part: " + r.name);
+            return refuse(std::string(RP_STORAGE_PATH_REFUSAL) + r.name);
         if (r.bytes.size() > RP_STORAGE_MAX_FILE)
             return refuse("a write takes at most " + std::to_string(RP_STORAGE_MAX_FILE) + " bytes");
     }

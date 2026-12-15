@@ -1100,7 +1100,9 @@ design](../docs/modular-graph-phase-c5-design.md) section 10.)
 A storage job holds its file whole in memory and `RP_STORAGE_MAX_FILE` is 256 MiB, so a copy past that (a full-length
 video clip) needs a streamed transfer through the storage capability, in pieces with progress. Files has no rename or
 move either (a file is copied out and deleted, or added again), and it browses the two N8 cards only. Three gaps sit
-on the real card's side, which the menu's file API serves:
+on the real card's side, which the menu's file API serves. The emulated card has one of its own: its ops run
+synchronously on the control thread, so a copy of a file near the 256 MiB cap stalls that thread for its whole length
+(and Files' one-second poll costs a FIFO-mutex take and a folder listing); a streamed copy would also lift that.
 
 - **No cancel.** A job on the cart's link has no cancel, and the menu's file read runs at about 1 KB/s (the pack's own
   measurement), so a 256 MiB read would pause the cart's link for days. A lower device cap, or a cancel, is owed.

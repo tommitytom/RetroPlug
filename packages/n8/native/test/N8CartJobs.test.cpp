@@ -438,7 +438,7 @@ TEST_CASE("a running game refuses every storage op but info; a bad path and an o
     CHECK_FALSE(rig.submit(storage("list"), job, &why));
     CHECK(why == "the card can only be reached at the N8 menu: reset or power-cycle the console to it first");
     CHECK_FALSE(rig.submit(storage("read", "../x"), job, &why));
-    CHECK(why == "a storage path is relative to its root, with no '.' or '..' part: ../x");
+    CHECK(why == std::string(RP_STORAGE_PATH_REFUSAL) + "../x");
     CHECK_FALSE(rig.submit(storage("erase", "x"), job, &why));
     CHECK(why == "rp.system.storage/1 has no operation 'erase'");
 }

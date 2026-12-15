@@ -127,7 +127,10 @@ TEST_CASE("what a storage refuses, with its reason", "[engine-graph][storage]") 
     CHECK(missing.error == "no file nope.raw");
     const auto badPath = run(s, "read", "../x");
     CHECK_FALSE(badPath.ok);
-    CHECK(badPath.error == "a storage path is relative to its root, with no '.' or '..' part: ../x");
+    // The wording itself is pinned here, once; the engine's, the n8 pack's and the mock's share it.
+    CHECK(badPath.error ==
+          "a storage path is relative to its root: no '.' or '..' part, no '\\', ':' or control character, no segment "
+          "ending in '.' or a space, no Windows device name: ../x");
     const auto noOp = run(s, "erase", "x");
     CHECK_FALSE(noOp.ok);
     CHECK(noOp.error == "rp.system.storage/1 has no operation 'erase'");

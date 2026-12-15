@@ -516,8 +516,11 @@ engine asks a node only by an id it knows and never casts an answer.
 ops are `info` (`{ label, free, hostPath }`, `free` and `hostPath` null where unknown), `list`
 (`{ name, size, isDir }[]`), `read`, `write` (the file whole), `mkdir` and `delete`, the request's `name` the path and
 its `bytes` a write's content. A path is relative to the storage's root and passes `rp_storage_path_ok`
-(`rp_jobs.h`): `""` is the root, otherwise `/`-separated segments, none empty, `.` or `..`, no leading or trailing `/`,
-no `\`, at most 1024 bytes; the engine checks it before any storage job and the n8 pack again. A file past
+(`rp_jobs.h`): `""` is the root, otherwise `/`-separated segments, none empty, none ending in `.` (so none `.` or `..`)
+or a space, none a Windows device name (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`9`, `LPT1`-`9`, alone or before a dot, in
+any case), no leading or trailing `/`, no `\`, `:` or control character, at most 1024 bytes; a refusal answers
+`RP_STORAGE_PATH_REFUSAL`'s one wording, in the engine, the n8 pack and the mock. The engine checks it before any
+storage job and the n8 pack again. A file past
 `RP_STORAGE_MAX_FILE` (256 MiB, held whole in memory as `rom.upload` is) is refused on a write by the engine and on a
 read by each storage. An emulated system's storage is served by the engine at once over the folder its core reports
 (`SystemBase::storageRootInto`, titled by `storageLabel`), so a core does no file work

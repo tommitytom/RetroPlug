@@ -40,7 +40,8 @@ test("a side panel opens right after its tile and no other tile or panel remount
         body: { kind: "readout", open: (_host: unknown, id: number) => (opened.push(id), null) },
       },
       {
-        id: "sidefixture-panel", label: "Panel", placement: "side", openFor, body: { kind: "readout", open: () => null },
+        id: "sidefixture-panel", label: "Panel", placement: "side", openFor,
+        body: { kind: "readout", open: () => null },
       },
     ],
   }]);

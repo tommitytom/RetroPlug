@@ -83,7 +83,7 @@ StorageAnswer hostFolderStorage(const std::string& rootText, std::string_view la
     if (op != "list" && op != "read" && op != "write" && op != "mkdir" && op != "delete")
         return fail(std::string(RP_SYSTEM_STORAGE_INTERFACE) + " has no operation '" + op + "'");
     if (!rp_storage_path_ok(name.c_str()))
-        return fail("a storage path is relative to its root, with no '.' or '..' part: " + name);
+        return fail(std::string(RP_STORAGE_PATH_REFUSAL) + name);
     if (op == "list" && name.empty() && !fs::exists(root, ec)) return done("[]");
     const fs::path path = resolve(root, name);
     if (path.empty()) return fail(name + " leaves the storage's folder");

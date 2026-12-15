@@ -452,7 +452,7 @@ TEST_CASE("an emulated system's storage is its core's folder, answered at once; 
     CHECK(none.error == "node sys-2 presents no rp.system.storage/1");
     const auto escape = rig.submitNamed("sys-1", "read", "../x");
     CHECK(escape.id == 0);
-    CHECK(escape.error == "a storage path is relative to its root, with no '.' or '..' part: ../x");
+    CHECK(escape.error == std::string(RP_STORAGE_PATH_REFUSAL) + "../x");
     CHECK(rig.e.jobsOutstanding() == 0);
 }
 

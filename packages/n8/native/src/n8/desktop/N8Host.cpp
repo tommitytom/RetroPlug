@@ -474,7 +474,7 @@ bool N8Host::submitCartJob(const rp_job_request& request, rp_job* job, const rp_
     if (!dump && !restore && !upload && !isList && !isRead && !isWrite && !isMkdir && !isDelete)
         return refuse(r.capability + " has no operation '" + r.op + "'");
     if (storage && !rp_storage_path_ok(r.name.c_str()))
-        return refuse("a storage path is relative to its root, with no '.' or '..' part: " + r.name);
+        return refuse(std::string(RP_STORAGE_PATH_REFUSAL) + r.name);
     if (isWrite && r.bytes.size() > RP_STORAGE_MAX_FILE)
         return refuse("a write takes at most " + std::to_string(RP_STORAGE_MAX_FILE) + " bytes");
     if (isWrite && r.name.empty()) return refuse("a write names a file");

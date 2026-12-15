@@ -170,7 +170,16 @@ it: code written against the old contract may still issue one, and a reset of th
 is also a knob: a live edit resets the core, as switching a console's region would.) `sdRoot` is the host directory the
 emulated EverDrive N8 SD card maps to (`"/"` on the card), for a NES ROM that pulls its data off the cartridge;
 empty means the core's own scratch card: each build takes a fresh one, so a rebuild (a reset included) empties it, and
-a card worth keeping is a picked folder. The System submenu's `SD Card: <folder>` row (`Scratch` when unset) opens the
+a card worth keeping is a picked folder. The scratch card is `retroplug-sd-<pid>-<random>` under the system temp
+directory, made with the FIFO by exclusive creation (a name or symlink already there is refused and another suffix
+tried; mode 0700) and removed when the FIFO is destroyed; each new FIFO also sweeps the scratch cards of pids that are
+gone (a killed host never runs a destructor), as the Mesen scratch root is. With no temp directory the card is empty and
+every path of it is refused, never the working directory. A running ROM is held to the card as the host's own route is:
+`NesEverdriveFifo::toHostPath` refuses (open, info and delete answer `FAT_NO_FILE`, dir-load and mkdir `FAT_NO_PATH`) a
+path with a `..` part, a second leading `/`, a `\`, `:` or control character, a segment ending in `.` or a space or a
+Windows device name, one that resolves outside the card by `weakly_canonical` (a symlink out), or one that reaches a
+dangling symlink (a write would create its target); and a delete of the card's root (an empty or `/` path) answers
+`FAT_NO_FILE`. The System submenu's `SD Card: <folder>` row (`Scratch` when unset) opens the
 host's folder dialog and sets `sdRoot`, and `Use Scratch SD Card`, shown only with a folder set, empties it; both are
 Mesen's `system.settings` rows, shown for an NES system whose `mesen` role is attached. The NES's storage
 (`rp.system.storage/1`, [02](02-native-host.md#device-nodes-their-links-and-capability-jobs)) is that card,

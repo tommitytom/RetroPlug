@@ -39,6 +39,11 @@ extern "C" {
  * relative to the storage's root (rp_storage_path_ok); a file past RP_STORAGE_MAX_FILE is refused either way. */
 #define RP_STORAGE_MAX_FILE (256u * 1024u * 1024u)
 
+/* What every refusal of a path says, the name following: the engine's, the n8 pack's and the mock's (one wording). */
+#define RP_STORAGE_PATH_REFUSAL                                                                                     \
+    "a storage path is relative to its root: no '.' or '..' part, no '\\', ':' or control character, no segment " \
+    "ending in '.' or a space, no Windows device name: "
+
 /* Whether the segment [s, s + len) is a Windows device name (CON, PRN, AUX, NUL, COM1-9, LPT1-9), alone or before a
  * dot (what follows the first dot is an extension to Windows), in any case, trailing spaces before the dot ignored. */
 static inline bool rp_storage_device_name(const char* s, size_t len) {
