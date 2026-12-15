@@ -11,7 +11,7 @@
 #include "host/rpc/EngineRpcService.hpp"
 #include "host/rpc/HostRpcService.hpp"
 
-// --- host: filesystem / config / codec (20) ---
+// --- host: filesystem / config / codec (21) ---
 template <class Server>
 void registerHostRpc(Server& s, HostRpcService& h) {
     s.template addMethod<&HostRpcService::readFile>(h);
@@ -38,7 +38,7 @@ void registerHostRpc(Server& s, HostRpcService& h) {
 }
 
 // --- emulator: resources / lifecycle / script packs / live params / snapshot reads / capability jobs / offline jobs /
-// input (19) ---
+// input (20) ---
 template <class Server>
 void registerEmulatorRpc(Server& s, EngineRpcService& e) {
     s.template addMethod<&EngineRpcService::putResource>(e);
@@ -90,7 +90,7 @@ void registerHarnessRpc(Server& s, EngineRpcService& e) {
     s.template addMethod<&EngineRpcService::dspTraceNames>(e);
 }
 
-// --- debug: live-core inspection / stepping / breakpoints / profiler (27; CLI only, spec/09) ---
+// --- debug: live-core inspection / stepping / breakpoints / profiler (28; CLI only, spec/09) ---
 template <class Server>
 void registerDebugRpc(Server& s, DebugRpcService& d) {
     s.template addMethod<&DebugRpcService::getApuState>(d);
@@ -134,7 +134,7 @@ void registerDriverRpc(Server& s, AudioDriverRpcService& d) {
     s.template addMethod<&AudioDriverRpcService::drainReleased>(d);
 }
 
-// The full union (92 methods) + discovery - every facet mounted. Hosts that expose the whole surface
+// The full union (96 methods) + discovery - every facet mounted. Hosts that expose the whole surface
 // (the CLI + test host) use this; scoped hosts call the individual register functions they're allowed to.
 template <class Server>
 void registerAllBackendRpc(Server& s, HostRpcService& host, EngineRpcService& engine,

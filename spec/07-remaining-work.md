@@ -1108,8 +1108,9 @@ on the real card's side, which the menu's file API serves:
   which a running game has no menu for. The host's USB listing of a running game is unmeasured, so the rule waits on
   the gate's hardware check, which measures whether a listing answers and leaves the game running; a listing that
   proves safe loses its refusal and the answer is recorded here and in the design's section 4.2.
-- **The real card's rates** (the menu's write and read of a 64 KB file) are the same check's, so a large copy off it
-  is slow until they are known.
+- **The real card's rates** (the menu's write and read of a 64 KB file) are the same check's to time; the read is
+  about 1 KB/s by the pack's own measurement, so a large copy off the real card is slow either way, and the check's
+  numbers decide the device cap above.
 
 ([The SD card and DMA design](../docs/n8-sd-card-dma-design.md) sections 4.2, 6 and 7.)
 

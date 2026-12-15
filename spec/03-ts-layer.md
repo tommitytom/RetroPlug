@@ -543,7 +543,10 @@ instance/zoom change unless a tiling WM owns geometry (`isWindowSizeControlled()
   effect clears a stale one. While held, game input and the app's key actions are off and the instance menu closes, so
   no press reaches both, and the cell's `Menu` takes input (`inputActive`, its focus group claimed when it gains it).
   The claim waits a frame, because LVGL is still handling the Enter that opened the cell, and is given up at once; Esc
-  (the menu's `onClose`) hands focus back to play and the cell stays. Each system's place (storage, folder, status,
+  (App's key handler, unless a prompt in the cell's Menu takes it) or the pad's Back (the cell Menu's `onClose`) hands
+  focus back to play and the cell stays. A system with two storages (an NES driving a connected cart) starts at a row
+  per storage and has `Other Storage...`; every screen has `Close Files`; the free-space row shows only where `free` is
+  known, so never on the real card. Each system's place (storage, folder, status,
   busy) survives a remount and the menu's toggles. The tree is `buildBrowseTree`
   ([`browseTree.ts`](../packages/retroplug/ui/screens/menu/browseTree.ts)): a folder opens on its row, a file's row is
   a submenu (`Copy to Computer...`, `Delete File`), and each folder has `Add File...`, `New Folder...`, `Refresh`,

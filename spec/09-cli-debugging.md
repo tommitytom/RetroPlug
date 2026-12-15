@@ -105,8 +105,8 @@ The current session verb vocabulary (all on the booted `Session`):
 | Load | `project.systems.addSystem(romPath)` / `loadEmbedded("mgb")` |
 | Drive | `audio.stageMidiIn(bytes)`, `audio.pressButton(id, button, down)`, `audio.setBpm(v)`, `audio.setTransport(running)` |
 | Render | `audio.renderAudio(ms): Float32Array` |
-| Observe — media/state | `audio.screenshot(id, path)`, `backend.readState/readSram(id)`, `backend.getFrame(id)` |
-| Observe — debug (NES) | `backend.getApuState(id)`, `getExpansionAudioState(id)`, `getPpuState(id)`, `drainEvents(id)`, `drainCoreBytes(id)`, `getCoreCounters(id)`, `readCpu(id, addr)`, `readMemory(id, region)`, `getCpuRegisters(id)`, `setCpuRegister`, `stepInstruction`/`runUntilPc`, `setBreakpoints`/`runUntilBreak`, `setTrace`/`readTrace`, `stepInto`/`stepOver`/`stepOut`, `loadLabels`/`symbolAddress`, `beginProfile`/`readProfile`, `disassemble`, `getCallStack` |
+| Observe: media/state | `audio.screenshot(id, path)`, `backend.readState/readSram(id)`, `backend.getFrame(id)` |
+| Observe: debug (NES) | `backend.getApuState(id)`, `getExpansionAudioState(id)`, `getPpuState(id)`, `drainEvents(id)`, `drainCoreBytes(id)`, `getCoreCounters(id)`, `readCpu(id, addr)`, `readMemory(id, region)`, `getCpuRegisters(id)`, `setCpuRegister`, `stepInstruction`/`runUntilPc`, `setBreakpoints`/`runUntilBreak`, `setTrace`/`readTrace`, `stepInto`/`stepOver`/`stepOut`, `loadLabels`/`symbolAddress`, `beginProfile`/`readProfile`, `disassemble`, `getCallStack` |
 | Menu | `menuModel(session)`, then `instance` / `select` / `cycle` / `confirm` |
 | Node tests | `new NodeRig(def, settings)`, then `run` / `set` / `ports` |
 | Kit compile | `audio.compileKitFormat(id, spec)`, `backend.offlineRun(request)` |

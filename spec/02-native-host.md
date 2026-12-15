@@ -175,13 +175,14 @@ read of a core's state routes through the `SnapshotRegistry`. No method walks a 
 | `droppedMessages` | `→ uint32` | messages dropped so far (`Engine::droppedMessages`) by the plan's full output queues; never reset, and it wraps, so a test compares two reads |
 
 The table is a selection. The facets
-([`BackendRpcRegistration.hpp`](../packages/native/src/host/rpc/BackendRpcRegistration.hpp)) hold 20
-`host` methods, 19 `emulator` (the resources, the graph and script packs, the snapshot reads and writes, the
-capability jobs, the offline and engine jobs and the node staging), 20 `harness` (the renders, transport
+([`BackendRpcRegistration.hpp`](../packages/native/src/host/rpc/BackendRpcRegistration.hpp)) hold 21
+`host` methods (the PNG pair among them), 20 `emulator` (the resources, the graph and script packs, the snapshot reads
+and writes, the frame and button calls, the capability jobs, the offline and engine jobs and the node staging), 21
+`harness` (the renders, transport
 and sample rate, staged
 MIDI in and MIDI out, `droppedMessages`, `buildTarget`, and the audio runtimes' profiling calls),
 28 `debug` (`getCoreCounters`, a core's own counters by name, among them) and
-6 `driver`: 93 in the union. There is no call for what the roles do on the audio thread: their protocol
+6 `driver`: 96 in the union. There is no call for what the roles do on the audio thread: their protocol
 nodes are script node types every Engine embeds, and each node's settings ride the documents `setGraph`
 plans. Nor is there one for a system's knobs: they are its system node's settings, in the same documents,
 and its params, whose live edits are `setParam`
@@ -1416,8 +1417,8 @@ then the entry's, which is read only after the library's static constructors ran
 know is ignored, because a member added at the same level is additive; one whose absence would leave a pack's feature
 dead on an older host bumps the level instead, which that host refuses whole (level 4 added `inserts`, below;
 level 5 holds a pack's node types to its id, so a pack a level-4 host loaded may be refused; level 6 adds
-`SystemBase`'s `coreCountersInto`, `storageRootInto` and `storageLabel` and the storage capability, so a level-5
-pack's core is refused).
+`SystemBase`'s `coreCountersInto`, `storageRootInto` and `storageLabel` and the storage capability, so every level-5
+pack is refused, a cart pack with no core included).
 
 A pack declares **audio inserts** in its package's `retroplug.inserts` (`{ "<kind>": { node, input, output, enable?,
 params? } }`), which `tools/build-pack-halves.mjs` copies into the stamped `pack.json`. `PackManifest` holds the
