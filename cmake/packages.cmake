@@ -192,18 +192,26 @@ function(_retroplug_read_manifest name _manifest)
     string(JSON _kind ERROR_VARIABLE _err TYPE "${_json}" retroplug native)
     if(_err)
         get_property(_script GLOBAL PROPERTY RP_PACKAGE_${name}_SCRIPT_ENTRY)
-        # A package may contribute to the app and carry no native part at all: a TS-only package (every cart's in F1)
-        # has an `app` member, a `protocol` member or both, and a product carries its contribution through the
-        # generated TS registries (docs/modular-graph-phase-f1-design.md section 3). It registers nothing here and
-        # adds no target; what it names is the TS generator's to read, not this file's.
-        string(JSON _appKind ERROR_VARIABLE _noApp TYPE "${_json}" retroplug app)
+        # A package may contribute and carry no native part at all: a TS-only package (every cart's in F1) has a TS
+        # half (`app`, `consoles`, `ui`, `views` or `cli`, the halves a pack's are built as), a `protocol` member, or
+        # several, and a product carries its contribution through the generated TS registries
+        # (docs/modular-graph-phase-f1-design.md section 3). It registers nothing here and adds no target; what it
+        # names is the TS generator's to read, not this file's. A CLI tool alone is a whole contribution: a pack whose
+        # only half is `cli` adds a subcommand and nothing else.
+        set(_tsHalf FALSE)
+        foreach(_half app consoles ui views cli)
+            string(JSON _halfKind ERROR_VARIABLE _noHalf TYPE "${_json}" retroplug ${_half})
+            if(NOT _noHalf)
+                set(_tsHalf TRUE)
+            endif()
+        endforeach()
         string(JSON _protocolKind ERROR_VARIABLE _noProtocol TYPE "${_json}" retroplug protocol)
         # An `embed` alone is a contribution too: `mgb` is a ROM a product carries, and needs no target of its own
         # beyond the one its bytes make.
-        if(NOT _script AND NOT _embedIds AND _noApp AND _noProtocol)
+        if(NOT _script AND NOT _embedIds AND NOT _tsHalf AND _noProtocol)
             message(FATAL_ERROR "retroplug_package(${name}): ${_manifest} has none of a retroplug.native, "
-                                "retroplug.script, retroplug.app, retroplug.protocol or retroplug.embed field "
-                                "(${_err})")
+                                "retroplug.script, retroplug.protocol or retroplug.embed field, nor a TS half "
+                                "(retroplug.app, consoles, ui, views or cli) (${_err})")
         endif()
         # No native entry: no targets, no entries, whatever else the manifest contributes.
         set_property(GLOBAL APPEND PROPERTY RP_PACKAGES ${name})

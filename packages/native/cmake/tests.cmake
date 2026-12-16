@@ -368,15 +368,16 @@ endif()
 # refused by the reader retroplug_package() runs (cmake/packages.cmake's _retroplug_read_manifest, run here in script
 # mode by cmake/check-manifest.cmake) with its own reason, so a rule that stopped firing fails the configure rather than
 # going unnoticed; and the manifests that must read do: the N8 pack's, whose desktop entry names a provider and its
-# facet, devtest's, with a native entry and a script pack, a scratch package that is a script pack alone, and one
-# whose contributions are its app and protocol members, the TS half with no native part.
+# facet, devtest's, with a native entry and a script pack, a scratch package that is a script pack alone, one whose
+# contributions are its app and protocol members, the TS half with no native part, one whose only half is a CLI tool,
+# and one that is an embed alone.
 set(_rp_refused_manifests
     "ProviderOnDevice|entry rp_scratch_package is `device` and names a provider or an rpc"
     "RpcOnDevice|entry scratch-desktop is `device` and names a provider or an rpc"
     "RpcWithoutProvider|entry scratch-desktop names an rpc and no provider"
     "ProviderWithoutDevice|entry scratch-desktop needs \"device\": true or false"
     "EntryWithProvider|would drop the node type with the service"
-    "NoContributionMember|has none of a retroplug.native, retroplug.script, retroplug.app, retroplug.protocol or retroplug.embed field"
+    "NoContributionMember|has none of a retroplug.native, retroplug.script, retroplug.protocol or retroplug.embed field, nor a TS half"
     "ScriptNotObject|retroplug.script is a STRING, not an object"
     "ScriptWithoutEntry|retroplug.script needs an \"entry\""
     "ScriptEntryMissing|retroplug.script's entry nope.ts does not exist"
@@ -430,6 +431,8 @@ foreach(_rp_read IN ITEMS "${CMAKE_SOURCE_DIR}/packages/n8/package.json"
                           "${CMAKE_SOURCE_DIR}/packages/devtest/package.json"
                           "${CMAKE_CURRENT_SOURCE_DIR}/test/packages/read/ScriptOnly.json"
                           "${CMAKE_CURRENT_SOURCE_DIR}/test/packages/read/AppAndProtocolOnly.json"
+                          # A CLI tool alone is a package: a pack whose one half is a subcommand.
+                          "${CMAKE_CURRENT_SOURCE_DIR}/test/packages/read/CliOnly.json"
                           # An `embed` alone is a package: mgb's ROM needs nothing else of it.
                           "${CMAKE_CURRENT_SOURCE_DIR}/test/packages/read/EmbedOnly.json")
     execute_process(

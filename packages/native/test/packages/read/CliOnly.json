@@ -1,0 +1,7 @@
+{
+  "name": "@retroplug/read-cli-only",
+  "private": true,
+  "retroplug": {
+    "cli": "cli.ts"
+  }
+}
