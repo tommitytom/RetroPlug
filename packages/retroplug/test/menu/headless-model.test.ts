@@ -1,3 +1,4 @@
+// @rp-test-product desktop
 // The headless menu model (ui/headless/menuModel.ts, docs/downloadable-packs-part6b1-plan.md): the instance menu
 // buildInstanceMenu composes, as data, and its rows run the way Menu.tsx runs them, over MockBackend. It runs on
 // trackfix (commitTrackfixUi) and on a test-local contribution `menufix` whose footer rows give what trackfix has no
@@ -17,7 +18,7 @@ import { commitTrackfixUi, decodePatch, trackfixRom } from "../_trackfix";
 import { setN8LinkClient } from "@retroplug/n8/ui";
 import { setLaunchpadClient } from "@retroplug/launchpad/ui";
 import { roleConfig } from "@retroplug/core/systemRoles";
-import { nesRom } from "../systems/fixtures";
+import { stubNesRom } from "../_stubNes";
 
 commitTrackfixUi();
 
@@ -347,7 +348,7 @@ test("the model reaches no N8 or Launchpad client while it builds and runs the m
   try {
     const { be, stores, id, menu } = boot("devices");
     menu.instance(id);
-    be.seed("/roms/devices.nes", nesRom());
+    be.seed("/roms/devices.nes", stubNesRom());
     const nes = stores.project.systems.addSystem("/roms/devices.nes")!;
     menu.instance(nes);
     await menu.select(id, "trackfix-patch-0-export", { browse: "/out/d.tfpatch" });
