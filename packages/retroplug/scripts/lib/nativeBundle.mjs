@@ -13,6 +13,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { setContracts } from "../../../../tools/build-shared-modules.mjs";
+import { UNION } from "./packages.mjs";
 
 const { productGenerated } = createRequire(import.meta.url)("../../../../tools/product-generated.js");
 
@@ -26,8 +27,10 @@ export const PRELUDE = join(TEST_DIR, "_packsPrelude.ts");
 /** The host's shared contract modules, which a bundle leaves external. */
 export const EXTERNALS = setContracts("render");
 
-/** The generated registries of `product`, which a bundle reads in place of src/generated. */
-export const productTree = (product) => join(REPO, "build/products", product, "packages/retroplug");
+/** The generated registries of `product`, which a bundle reads in place of src/generated; none for the union list,
+ *  whose registries are the shell's own src/generated. */
+export const productTree = (product) =>
+  product === UNION ? undefined : join(REPO, "build/products", product, "packages/retroplug");
 
 /**
  * Bundle `file` (an absolute path) into `outFile`.
@@ -49,7 +52,7 @@ export async function bundleNative({ file, outFile, product, modePacks, defines 
       loader: "js",
     },
     external: EXTERNALS,
-    plugins: [productGenerated({ dir: productTree(product) })],
+    plugins: [productGenerated({ dir: productTree(product) })].filter(Boolean),
     bundle: true,
     format: "esm",
     platform: "neutral",

@@ -237,7 +237,7 @@ set_target_properties(retroplug-host-packs PROPERTIES
 # build-tsan/ and build-asan/. EXCLUDE_FROM_ALL: built by name, not part of a normal build.
 add_executable(retroplug-render-host-test EXCLUDE_FROM_ALL test/render-host-main.cpp)
 target_link_libraries(retroplug-render-host-test PRIVATE retroplug-backend)
-retroplug_product(retroplug-render-host-test PACKAGES ${RP_DEV_PACKAGES})
+retroplug_product(retroplug-render-host-test PACKAGES ${RP_DESKTOP_PACKAGES})
 set_target_properties(retroplug-render-host-test PROPERTIES
     CXX_STANDARD 20
     CXX_STANDARD_REQUIRED ON
@@ -330,7 +330,7 @@ add_custom_target(retroplug-example-session ALL
     VERBATIM)
 # An example session imports the shell's modules, which import src/generated: a fresh tree's parallel build can reach
 # the session before the generator has written them.
-add_dependencies(retroplug-example-session ${RP_BUNDLE_dev_GENERATOR})
+add_dependencies(retroplug-example-session ${RP_BUNDLE_desktop_GENERATOR})
 
 # The embedded control-plane, React-UI and script-node bytecode bundles.
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/bundles.cmake)
@@ -453,40 +453,6 @@ set_target_properties(retroplug-ui-test-packs PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 add_dependencies(retroplug-ui-test-packs ${RP_BUNDLE_desktop_UI_TARGET})  # the bundle must exist before it compiles
 
-# --- The development packs beside the dev build's binaries (docs/downloadable-packs-part2-design.md section 2). Every
-# host loads the version folders under <its binary's folder>/packs/ as development packs (bundledPackDirs), and no
-# shipped list links Mesen, so the dev build stages the Mesen pack in build/bin/packs/ and in the binary folder of each
-# format of the main plugin: every binary of the dev loop, every test host and every Reaper leg has the NES and the SMS
-# with no environment and no by-hand step. retroplug-plugin-packs gets none (its Reaper leg loads Mesen live). The
-# folders are written at generate time, so this target depends on no binary and each binary depends on it. A release
-# configures RETROPLUG_DEV_PACKS=OFF (release.yml) and ships no pack.
-if(RETROPLUG_DEV_PACKS AND TARGET retroplug-mesen-pack)
-    get_target_property(_rp_mesen_pack_dir retroplug-mesen-pack RP_PACK_DIR)
-    set(_rp_dev_pack_binaries retroplug-host retroplug-cli retroplug-sdl retroplug-ui-test)
-    foreach(_rp_format clap vst3 vst2 au jack)
-        if(TARGET retroplug-${_rp_format})
-            list(APPEND _rp_dev_pack_binaries retroplug-${_rp_format})
-        endif()
-    endforeach()
-    set(_rp_dev_pack_folders "")
-    foreach(_rp_binary IN LISTS _rp_dev_pack_binaries)
-        string(APPEND _rp_dev_pack_folders "$<TARGET_FILE_DIR:${_rp_binary}>\n")
-    endforeach()
-    file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/dev-pack-folders-$<CONFIG>.txt" CONTENT "${_rp_dev_pack_folders}")
-    add_custom_target(retroplug-dev-packs ALL
-        COMMAND ${CMAKE_COMMAND} "-DSRC=${_rp_mesen_pack_dir}"
-                "-DDESTS=${CMAKE_BINARY_DIR}/dev-pack-folders-$<CONFIG>.txt"
-                -P "${CMAKE_SOURCE_DIR}/cmake/stage-dev-packs.cmake"
-        COMMENT "Staging the Mesen pack beside the dev build's binaries"
-        VERBATIM)
-    add_dependencies(retroplug-dev-packs retroplug-mesen-pack)
-    foreach(_rp_binary IN LISTS _rp_dev_pack_binaries)
-        add_dependencies(${_rp_binary} retroplug-dev-packs)
-    endforeach()
-elseif(RETROPLUG_DEV_PACKS)
-    message(STATUS "no Mesen pack on this platform: the dev build's binaries have no NES, GBA or SMS")
-endif()
-
 # The shell's nine native test binaries (EXCLUDE_FROM_ALL; built by name), and the configure checks the packages'
 # manifests, boundary fixtures and device entries are held to.
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/tests.cmake)
@@ -494,10 +460,6 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/tests.cmake)
 # Every product declared above, with its packages' entries, for the registration golden (test/engine-graph/
 # Packages.test.cpp). After the last retroplug_product(), which tests.cmake and plugin.cmake hold.
 retroplug_product_table(retroplug-products-test)
-
-# The products a release packages link no package only the dev list carries (Mesen): retroplug-sdl too, which is built
-# by `all` and ships once the standalone is release-ready.
-retroplug_check_shipped(retroplug retroplug-cli retroplug-sdl)
 
 # Every binary that reaches the engine is a product, refused if it is not (cmake/packages.cmake). Deferred to the end of
 # the root's CMakeLists, so a binary defined after this line, in any directory, is checked too. The carriers are

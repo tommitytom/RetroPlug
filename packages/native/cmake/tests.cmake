@@ -113,7 +113,7 @@ retroplug_add_test_binary(
     LIBS     retroplug-backend                         # Engine, the graph and the script host
              retroplug-consolefix-nodes                # the fixture console, statically (GraphDocs.hpp addFixture)
              retroplug-dsp-kernels                     # Effects.cpp's wrappers call these
-    PACKAGES ${RP_PRODUCT_PACKAGES_desktop}            # the dev list without mesen: it loads no Mesen core
+    PACKAGES ${RP_PRODUCT_PACKAGES_desktop}            # the desktop list
     DEFS     RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
              RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
              RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms")
@@ -192,7 +192,7 @@ retroplug_add_test_binary(
              rpcpp                                     # the server Providers.test.cpp mounts the facets on (QjsRpc.hpp)
              retroplug-launchpad-desktop                # the generated header naming the launchpad provider (below)
              retroplug-launchpad-harness                # HarnessSurfaceLink, which the RPC engine stages into
-    PACKAGES ${RP_PRODUCT_PACKAGES_desktop}        # the dev list without mesen: it loads no Mesen core
+    PACKAGES ${RP_PRODUCT_PACKAGES_desktop}        # the desktop list
     PROVIDERS n8                                   # and the launchpad pack carried for its nodes alone (below)
     INCLUDES ${RP_QUICKJS_INCLUDE}
              ${CMAKE_SOURCE_DIR}/packages/n8/native/test   # FakeN8.hpp (N8Adapters.test.cpp), QjsRpc.hpp
@@ -215,14 +215,13 @@ add_dependencies(retroplug-engine-graph-test retroplug-script-test-bundle)  # th
 add_dependencies(retroplug-engine-graph-test retroplug-consolefix-pack retroplug-trackfix-pack)
 
 # The product table and its golden (test/engine-graph/Packages.test.cpp): a binary of its own, since the table must link
-# every package any product names (cmake/packages.cmake, retroplug_product_table), Mesen's statically among them to
-# call rp_mesen_package for a registration row. It runs no core: it reads each product's registration and constructs
-# an Engine that holds one product's packages. It outlives part 6.
+# every package any product names (cmake/packages.cmake, retroplug_product_table). It runs no core: it reads each
+# product's registration and constructs an Engine that holds one product's packages.
 retroplug_add_test_binary(
     NAME     retroplug-products-test
     SOURCES  test/engine-graph/Packages.test.cpp       # each product registers the node types its golden row holds
     LIBS     retroplug-backend                         # Engine, the graph and the script host
-    PACKAGES ${RP_DEV_PACKAGES}
+    PACKAGES ${RP_DESKTOP_PACKAGES}
     DEFS     RP_PRODUCT_REGISTRATIONS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/test/engine-graph/golden/product-registrations.json")
 
 # The providers headers retroplug_product() would generate for two products over this binary's own package list, which
@@ -705,8 +704,7 @@ set(_rp_list_cases
     "backend-unknown|refused|AUDIO_BACKENDS names `nowhere`, which no manifest declares"
     "backend-twice|refused|AUDIO_BACKENDS names `alpha-audio` twice"
     "backend-not-listed|refused|names `gamma-audio`, whose package `gamma` this product does not list"
-    "device-with-backends|refused|a device product links no audio backend, so AUDIO_BACKENDS names nothing it could"
-    "shipped-dev-only|refused|carries beta, which only retroplug.products.dev lists")
+    "device-with-backends|refused|a device product links no audio backend, so AUDIO_BACKENDS names nothing it could")
 foreach(_rp_case IN LISTS _rp_list_cases)
     string(REPLACE "|" ";" _rp_case "${_rp_case}")
     list(GET _rp_case 0 _rp_name)

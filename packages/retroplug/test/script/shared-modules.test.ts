@@ -129,13 +129,3 @@ test("the cli set holds the shape, its dispatcher and SDK reach no UI, and its m
   expect(d.closures["rp:sdk"].some((p) => p.includes("/packages/retroplug/ui/"))).toBe(false);
   expect(d.closures["rp:cli"].some((p) => p.includes("/packages/retroplug/ui/"))).toBe(false);
 });
-
-test("the desktop cli set is built from its own generated tree and carries no tool its list leaves out", async () => {
-  const d = await describe("cli", "desktop");
-  holdsTheShape(d);
-  const cli = d.closures["rp:cli"];
-  expect(cli.some((p) => p.includes("/products/desktop/packages/retroplug/cli/generated/tools.ts"))).toBe(true);
-  const own = "/products/desktop/packages/retroplug/cli/generated/";
-  expect(cli.some((p) => p.includes("/packages/retroplug/cli/generated/") && !p.includes(own)), "the dev list's tools")
-    .toBe(false);
-});

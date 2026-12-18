@@ -70,8 +70,6 @@
   },
   "retroplug": {
     "products": {
-      "dev": ["core", "audio", "audio-portaudio", "audio-sdl", "midi", "launchpad", "system", "sameboy", "dsp",
-              "mgb", "lsdj", "lsdj-launchpad", "graph-runtime", "n8-wire", "n8", "mesen", "host-io", "native"],
       "desktop": ["core", "audio", "audio-portaudio", "audio-sdl", "midi", "launchpad", "system", "sameboy", "dsp",
                   "mgb", "lsdj", "lsdj-launchpad", "graph-runtime", "n8-wire", "n8", "host-io", "native"],
       "plugin": ["core", "system", "sameboy", "dsp", "mgb", "lsdj", "graph-runtime", "n8-wire", "n8", "host-io",

@@ -10,7 +10,7 @@
 #                           # built by name by `pnpm test:plugin`. Nothing in RetroPlug's
 #                           # CMake reads BUILD_TESTING; the flag is kept for convention.
 #   ./build.sh -D<var>=<v>  # extra cache entries for the configure, e.g.
-#                           # -DRETROPLUG_MESEN_LTO=ON (what release.yml passes)
+#                           # -DRETROPLUG_NODE_ADDON=ON (the opt-in Node addon)
 #
 # Flags combine, e.g. ./build.sh --clean --tests
 #

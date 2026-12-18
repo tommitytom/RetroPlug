@@ -5,7 +5,7 @@ pack so a test that needs SOME console pack, or one with a construct-time field,
 does not depend on an outside one. It is not a demo and not the template for an outside pack's author.
 
 It ships nowhere. Its targets are `EXCLUDE_FROM_ALL` (`packages/native/cmake/tests.cmake`), it is in no product list and
-it is never staged beside a binary (not in `retroplug-dev-packs`): a test puts `build/packs/consolefix/1.0.0` on its
+it is never staged beside a binary: a test puts `build/packs/consolefix/1.0.0` on its
 pack path or loads it with `loadPackNow`. A plain `cmake --build build` does not build it.
 
 `tools/ci.sh <sdk dir> <build dir>` builds the same three packs and the core's Catch2 binary OUT of RetroPlug's tree,

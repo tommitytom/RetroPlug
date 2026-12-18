@@ -367,9 +367,6 @@ importers:
       '@retroplug/lsdj-launchpad':
         specifier: workspace:*
         version: link:../lsdj-launchpad
-      '@retroplug/mesen':
-        specifier: workspace:*
-        version: link:../mesen
       '@retroplug/mgb':
         specifier: workspace:*
         version: link:../mgb

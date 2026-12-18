@@ -67,7 +67,7 @@ async function bundle(entry: string, product?: string): Promise<{ inputs: string
 /** The repo-relative paths of every module that defines protocol nodes: each listed manifest's `protocol.module`, and
  *  core's `defineNode` helper, which a node module reaches. Read from the manifests, so a package added to the product
  *  has its node module refused here without editing this test. */
-async function nodeModules(product = "dev"): Promise<string[]> {
+async function nodeModules(product = "desktop"): Promise<string[]> {
   const script =
     'const fs = require("fs"), path = require("path");' +
     'const ids = JSON.parse(fs.readFileSync("../../package.json", "utf8")).retroplug.products[' +

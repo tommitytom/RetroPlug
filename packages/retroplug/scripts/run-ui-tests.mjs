@@ -20,7 +20,7 @@ import { tmpdir } from "node:os";
 import { build } from "esbuild";
 import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush, parseTap } from "./lib/testPool.mjs";
 import { checkSkipBaseline } from "./lib/skipBaseline.mjs";
-import { generate } from "./lib/packages.mjs";
+import { generate, UNION } from "./lib/packages.mjs";
 import { setContracts } from "../../../tools/build-shared-modules.mjs";
 
 const { productGenerated } = createRequire(import.meta.url)("../../../tools/product-generated.js");
@@ -44,7 +44,8 @@ const MODE = PACKS
   ? { product: "desktop", target: "retroplug-ui-test-packs", hostEnv: "RETROPLUG_UI_TEST_PACKS",
       packs: ["consolefix"] }
   : { product: "desktop", target: "retroplug-ui-test", hostEnv: "RETROPLUG_UI_TEST", packs: [] };
-const PRODUCT_TREE = join(REPO, "build/products", MODE.product, "packages/retroplug");
+const PRODUCT_TREE =
+  MODE.product === UNION ? undefined : join(REPO, "build/products", MODE.product, "packages/retroplug");
 const PRELUDE = join(TEST_DIR, "_packsPrelude.ts");
 const OUT_DIR = join(PKG, PACKS ? ".ui-build-packs" : ".ui-build");
 
@@ -244,7 +245,7 @@ async function reachesShellSrc(file) {
     alias: { "ui-harness": UI_HARNESS },
     define: { "process.env.NODE_ENV": '"production"' },
     external: setContracts("app"),
-    plugins: [productGenerated({ dir: PRODUCT_TREE })],
+    plugins: [productGenerated({ dir: PRODUCT_TREE })].filter(Boolean),
     logLevel: "silent",
   });
   return Object.keys(result.metafile.inputs).some((input) => {
@@ -303,7 +304,7 @@ async function runOne({ file, slug }) {
         loader: "js",
       },
       external: setContracts("app"),
-      plugins: [productGenerated({ dir: PRODUCT_TREE })],
+      plugins: [productGenerated({ dir: PRODUCT_TREE })].filter(Boolean),
     };
     await build({
       ...entry,

@@ -17,7 +17,6 @@
 // tests under it.
 
 import { readdirSync, mkdirSync, existsSync, mkdtempSync, rmSync } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve, relative } from "node:path";
@@ -52,16 +51,9 @@ process.on("exit", () => rmSync(PACKS_SCRATCH, { recursive: true, force: true })
 
 // The generated package registries first (src/generated, docs/modular-graph-phase-f1-design.md section 3): the tests
 // bundle src, which imports them, so they must exist before the first esbuild run. A fresh checkout has none.
+// The pure tier bundles against the shell's own generated tree, the desktop list's (the union every product is held
+// to): test/_stubNes.ts claims `nes` there with no other console claiming it.
 generate();
-
-// Every file is bundled against the desktop product's registries (the dev list without the console packs only it
-// links), through the resolver the per-product bundles use: the pure tier holds the shell to the consoles RetroPlug's
-// own packages and test fixtures register, and test/_stubNes.ts claims `nes` with no other console claiming it.
-generate({ product: "desktop" });
-const { productGenerated } = createRequire(import.meta.url)("../../../tools/product-generated.js");
-const DESKTOP_TREE = join(REPO, "build/products/desktop/packages/retroplug");
-// A test file (and the shared mock) imports some generated modules directly: those imports are redirected too.
-const IMPORTERS = [join(PKG, "test"), join(PKG, "testing")];
 
 // The packages' boundaries next (scripts/check-boundaries.mjs, docs/modular-graph-phase-f1-design.md section 4): a
 // package that imports what it does not declare, or the shell at all, is refused by name here, before a file bundles and
@@ -152,7 +144,6 @@ async function runOne({ file, slug }) {
       mainFields: ["module", "main"],
       target: "es2020",
       outfile: outFile,
-      plugins: [productGenerated({ dir: DESKTOP_TREE, alsoFrom: IMPORTERS })],
       define: {
         "process.env.NODE_ENV": '"production"',
         __RESOURCES_DIR__: JSON.stringify(RESOURCES_DIR),

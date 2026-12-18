@@ -52,10 +52,9 @@ std::filesystem::path moduleDir();
 // an installed root share. A missing folder, a file, and a name starting with '.' are skipped.
 std::vector<std::filesystem::path> packsBeside(const std::filesystem::path& dir);
 
-// packsBeside(moduleDir()): the development packs a build stages beside its binaries (build/bin/packs/, and a copy in
-// each dev plugin bundle) and a consumer's CLI kit carries beside its binary (docs/downloadable-packs-part2-design.md
-// section 2). RETROPLUG_NO_BUNDLED_PACKS=1 answers none, for a host that must start without them (the pack modes'
-// hosts, which stage their own pack set, and a test of a missing pack).
+// packsBeside(moduleDir()): the development packs a consumer's CLI kit carries beside its binary
+// (docs/downloadable-packs-part2-design.md section 2; no RetroPlug build stages any). RETROPLUG_NO_BUNDLED_PACKS=1
+// answers none, for a host that must start without them (every test tier's hosts, and a test of a missing pack).
 std::vector<std::filesystem::path> bundledPackDirs();
 
 // The same for the packs beside `binaryDir`: packsBeside(binaryDir), or none when RETROPLUG_NO_BUNDLED_PACKS is "1".
