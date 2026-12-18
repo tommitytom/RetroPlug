@@ -2590,6 +2590,8 @@ documents are buildGraph's own and the next change is a re-record.
   the helpers `:52-73`, `CORE_ROLES` `:135-145`, `everyNode` `:147-162`, two `CASES` entries, the protocol-node list
   `:412-417`), `test/graph/golden/build-graph-roles.json`
 - Modify: `packages/retroplug/test/_coreRoles.ts` (drop `MESEN_ROLE`)
+- Modify: `packages/retroplug/test/system-settings/registry.test.ts` (drop Task 5's interim `&& t.kind !== "mesen"`
+  filter and its comment in "every field a system role's schema fills reaches some system node")
 - Modify: `packages/native/test/engine-graph/ProtocolNodes.test.cpp:225`,
   `packages/native/test/engine-graph/BuildGraphGoldens.test.cpp:36-38,226-240,538-539,561,602`
 
@@ -2738,7 +2740,11 @@ Mesen's, and its Mesen filter goes: after this task no golden row names `rp.mese
     registry.registerRole(CONSOLEFIX_ROLE);
   }
   ```
-  Then `grep -rn "\"mesen\"" packages/retroplug/test/graph packages/retroplug/test/_coreRoles.ts` must print nothing.
+  In `packages/retroplug/test/system-settings/registry.test.ts`, case "every field a system role's schema fills
+  reaches some system node", delete Task 5's interim `&& t.kind !== "mesen"` from the `.filter` and the two-line
+  comment above it that explains it (mesen's role is no longer registered, so the filter is dead and its comment false).
+  Then `grep -rn "\"mesen\"" packages/retroplug/test/graph packages/retroplug/test/_coreRoles.ts
+  packages/retroplug/test/system-settings/registry.test.ts` must print nothing.
 - [ ] **Step 7: Re-record and compare.**
   ```sh
   RP_GOLDEN_UPDATE=1 pnpm test graph/build-graph-role-goldens
@@ -2813,6 +2819,7 @@ Mesen's, and its Mesen filter goes: after this task no golden row names `rp.mese
   ```sh
   git add packages/retroplug/test/graph/build-graph-role-goldens.test.ts \
     packages/retroplug/test/graph/golden/build-graph-roles.json packages/retroplug/test/_coreRoles.ts \
+    packages/retroplug/test/system-settings/registry.test.ts \
     packages/native/test/engine-graph/ProtocolNodes.test.cpp packages/native/test/engine-graph/BuildGraphGoldens.test.cpp
   git commit -m "test(graph): role goldens' N8 rows on the stub nes, split rows on the fixture; engine skips stub rows"
   ```
