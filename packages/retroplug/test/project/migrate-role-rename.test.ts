@@ -1,8 +1,10 @@
+// @rp-test-product desktop
 // The v3→v4 project migration: the EverMIDI project renamed to BlipToaster, and the two role kinds it owns
 // are persisted verbatim as `systems[].roles[].kind`, so every project saved before the rename carries the
 // old spelling. On load those kinds are rewritten; everything else (the role CONFIG, other roles, other
 // systems) is left exactly as it was.
 import { test, expect } from "@retroplug/testing";
+import "../_stubNes";
 import { parseConfig, serializeConfig, buildConfig, DEFAULT_SETTINGS, K_PROJECT } from "../../src/projectConfig";
 import type { SystemEntry } from "../../src/systemsList";
 
@@ -16,7 +18,7 @@ const v3Project = (version = "3") =>
     systems: [
       {
         platform: "nes",
-        core: "mesen",
+        core: "stubnes",
         romPath: "/bliptoaster.nes",
         roles: [
           { kind: "mesen", config: { region: "ntsc" } },
@@ -59,7 +61,7 @@ test("the step is idempotent-safe: an already-renamed v4 config is untouched", (
     systems: [
       {
         platform: "nes",
-        core: "mesen",
+        core: "stubnes",
         romPath: "/bliptoaster.nes",
         roles: [
           { kind: "bliptoaster", config: {} },
@@ -78,7 +80,7 @@ test("unrelated role kinds that merely contain the old name are NOT rewritten", 
   const raw = JSON.stringify({
     schemaVersion: "3",
     settings: {},
-    systems: [{ platform: "nes", core: "mesen", romPath: "/a.nes", roles: [{ kind: "nes-n8-midi", config: {} }] }],
+    systems: [{ platform: "nes", core: "stubnes", romPath: "/a.nes", roles: [{ kind: "nes-n8-midi", config: {} }] }],
   });
   expect(parseConfig(raw).systems[0].roles!.map((r) => r.kind)).toEqual(["nes-n8-midi"]);
 });
@@ -87,7 +89,7 @@ test("a renamed project round-trips through save/load, stamped v4", () => {
   const entry = {
     id: 1,
     platform: "nes",
-    core: "mesen",
+    core: "stubnes",
     romPath: "/bliptoaster.nes",
     roles: [
       { kind: "bliptoaster", config: {} },
