@@ -52,7 +52,7 @@ async function text(stream: ByteStream | null): Promise<string> {
 }
 
 /** One entry's inputs and size, bundled as the build bundles a session (the suite runs from packages/retroplug), for
- *  the dev list or for a product's generated tree (whose file the shell's `../generated/*` imports resolve to). */
+ *  the desktop list or for a product's generated tree (whose file the shell's `../generated/*` imports resolve to). */
 async function bundle(entry: string, product?: string): Promise<{ inputs: string[]; bytes: number }> {
   const script =
     `require("../../tools/build-session.js").bundleInputs(${JSON.stringify(entry)}, "esm", ` +
