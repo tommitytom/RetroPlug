@@ -305,8 +305,8 @@ past `renderAudio`'s 1024-frame block).
   assertion would need another trigger. (The runtime's peak heap cannot be the proof: it is never reset, and the
   bundle's load puts ~300 KB in it before the window opens.) Skips (a counted `skip`) under a non-profile host so
   the normal sweep stays fast and green;
-  [test-native/nes-bench.test.ts](../packages/retroplug/test-native/nes-bench.test.ts) is its NES twin, on
-  the Mesen core and the `nes-n8-midi` role's node, and does the same. After the mGB window, the mGB systems gone,
+  `test-native/nes-bench.test.ts` was its NES twin, on the Mesen core and the `nes-n8-midi` role's node (retired
+  with Mesen's departure; in history at `e337fdcac`). After the mGB window, the mGB systems gone,
   dsp-bench has a window each on a real LSDj, playing, its `rp.lsdj.serial-out` decoding what it clocks out: master
   sync (a stock LSDj in SYNC=LSDj, captured in `listen`) and MI.OUT (an Arduinoboy build in SYNC=MI.OUT, captured in
   `drive`), each over `max(100, min(RP_BENCH_BLOCKS, 400))` blocks after the same warmup (MI.OUT's clocks come

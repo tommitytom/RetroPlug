@@ -21,7 +21,7 @@ where ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)).
 
 **The cart legs name their cart pack.** No product links BlipToaster or smsggdj, so a leg that rides one puts
 its pack folder on `RETROPLUG_PACK_PATH`: for `reaper:sms-sync` and `reaper:gg-sync` (smsggdj) the pack
-[tools/smsggdj-pack.sh](../tools/smsggdj-pack.sh) builds from the commit `.github/downstream/smsggdj.json` pins (or
+`tools/smsggdj-pack.sh` (retired with those legs; in history at `e337fdcac`) built from the commit `.github/downstream/smsggdj.json` pins (or
 a checkout, `SMSGGDJ_REPO`), each with its `-author` twin, and the same scenarios of `reaper:all`; without the pack the
 two sync legs fail alone, and the helper fetches the SDK's esbuild with npm and rebuilds the pack on every call, so
 these legs need GitHub (for the pinned commit) and the npm registry; for `reaper:params-vrc7` / `reaper:win-params`
