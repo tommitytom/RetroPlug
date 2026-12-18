@@ -536,7 +536,7 @@ wire could drive; everything else, display knobs, accuracy switches and latencie
 
 | Node | Settings | Params |
 |---|---|---|
-| `rp.sameboy.gb` | `system`, `rom`, `sram`, `state`, `romName`, `model`, `fastBoot`, `highpass`, `colorCorrection`, `dmgPalette`, `lightTemperature`, `serialOutCapture` | `gain` |
+| `rp.sameboy.gb` | `system`, `rom`, `sram`, `state`, `romName`, `model`, `fastBoot`, `idleSkip`, `highpass`, `colorCorrection`, `dmgPalette`, `lightTemperature`, `serialOutCapture` | `gain` |
 
 A console pack's system node declares its own settings and params the same way, on the same template (the Mesen
 pack's NES, GBA and SMS nodes, in its own repo).
@@ -561,7 +561,10 @@ pack's NES, GBA and SMS nodes, in its own repo).
   the document, never clamped. A field the type does not know is ignored (the settings reader takes extra fields, as
   every C++ node's does), so a misspelt knob plans and does nothing (a strict reader would refuse it at plan time); that
   is why `BuildGraphGoldens.test.cpp` holds every golden document's system nodes to the fields their types' schemas
-  list. `serialOutCapture` is `off`, `listen` (master sync) or `drive` (MI.OUT). `gain` is dB from -90 to 12, default 0;
+  list. `serialOutCapture` is `off`, `listen` (master sync) or `drive` (MI.OUT); `idleSkip` is `off` or `on` (the Game
+  Boy's wait-loop skip, [handheld-perf-design.md](../docs/handheld-perf-design.md) section 5: the role's `auto` never
+  reaches the node, the graph build resolves it), and it is live: a change reaches the core at its next block without
+  a restart, as the display knobs do. `gain` is dB from -90 to 12, default 0;
   `expansionVolume` an int param, whole percent of unity from 0 to 200, default 100, as the core takes it. The
   construct-time fields are the ones the core reads as it boots and has no setter for: the Game Boy has none, and a
   console pack's node names its own (the Mesen pack's NES its `sdRoot`, FIFO and N8 link fields and

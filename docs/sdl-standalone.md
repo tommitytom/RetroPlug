@@ -353,6 +353,28 @@ host. `auto` is resolved as the graph document is built
 The menu shows a speed knob as a plain row, `Auto` first, with no description line under it; what a console's knob
 trades is described here, beside its console.
 
+**Idle Skip (Game Boy).** On replays a verified wait loop instead of emulating it. When the CPU circles a loop that
+reads only ROM, WRAM or HRAM and writes nothing, with interrupts enabled and none pending, SameBoy records one
+iteration's instructions and from then on advances the clock by each recorded instruction's cycles instead of
+executing it, stopping on the instruction boundary where an interrupt, a queued button or a host serial byte is due.
+The replay never runs past the end of the block being rendered, and a verdict is cached by the loop's head state and
+the clock speed, so a switch between normal and double speed re-verifies. It is exact in output: the same audio
+register writes land at the same samples as with Off. A Game Boy on a link cable always runs Off, whatever the row
+says. ([handheld-perf-design.md](handheld-perf-design.md) section 5.)
+
+## Diagnostics
+
+Two environment variables make a run print its own numbers. Both are off by default and both are diagnostics: neither
+changes what plays, and both print to stderr, so a device run (which is killed at the end, so no destructor log would
+print) carries its own evidence.
+
+- `RETROPLUG_SDL_AUDIO_STATS=1`: `AudioHost` prints one line every few seconds with the audio thread's load, its worst
+  block, the real frames/s the backend pulled and the underrun count. This is the line a device run is judged on
+  ("~48k frames/s and 0 underruns").
+- `RETROPLUG_IDLE_STATS=1`: `SameBoySystem` prints `[SameBoySystem] idle skip: N instructions replayed, N loops
+  accepted, N rejected` every 500 blocks (about 5 s at 48 kHz and 512-frame blocks), per Game Boy: the Idle Skip's
+  evidence on a device.
+
 ## Build / run
 
 ```bash

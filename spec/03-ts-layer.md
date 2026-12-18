@@ -313,13 +313,13 @@ backend took it, so the next document lands the store's value).
 
 The publisher also carries the host's **performance defaults** (`setPerfDefaults(on)`, a republish like a shape
 change). `buildGraph`'s `perfDefaults` resolves a speed knob (a setting field a console lists in its descriptor's
-`speedKnobs`) that a core config leaves at `auto`, or names not at all, to the knob's fast value
-([speedKnobs.ts](../packages/retroplug/src/graph/speedKnobs.ts)); off, `auto` is the exact value and an absent field is
-written as nothing until the defaults have once been on, after which it is written exact so a core that went fast goes
-back. A stored concrete value wins on every host, and a knob marked `exactWhenLinked` is exact for a system in a
-link-cable group. Only `retroplug-sdl --perf-defaults` turns the defaults on, through the control plane's
-`__rp_setPerfDefaults`; `runRenderJob` turns them off for its own graph, so an offline render is the reference. Native
-never sees `auto`.
+`speedKnobs`, such as the Game Boy's `idleSkip`) that a core config leaves at `auto`, or names not at all, to the
+knob's fast value ([speedKnobs.ts](../packages/retroplug/src/graph/speedKnobs.ts)); off, `auto` is the exact value and
+an absent field is written as nothing until the defaults have once been on, after which it is written exact so a core
+that went fast goes back. A stored concrete value wins on every host, and a knob marked `exactWhenLinked` is exact for
+a system in a link-cable group. Only `retroplug-sdl --perf-defaults` turns the defaults on, through the control
+plane's `__rp_setPerfDefaults`; `runRenderJob` turns them off for its own graph, so an offline render is the
+reference. Native never sees `auto`.
 
 [`DirectGraph`](../packages/retroplug/src/graph/directGraph.ts) is the publisher for callers with no stores (the native
 tests, the CLI's `analyze-lsdj-sync` session and the `lsdj-detect-offsets` tool; one per process, `directGraph()`). Its
