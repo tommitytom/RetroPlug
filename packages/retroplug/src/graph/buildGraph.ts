@@ -28,6 +28,7 @@ import {
   type SystemInput,
 } from "./protocolNodes";
 import { serialOutCaptureFor, type SerialOutCaptureMode } from "./serialCapture";
+import { resolveSpeedKnob } from "./speedKnobs";
 import type { GraphPlacer, PlaceContext, Placement, Placed } from "@retroplug/core/placer";
 import { placerEntries } from "../contributions/placers";
 import { kindData } from "../contributions/kindRegistries";
@@ -127,6 +128,14 @@ export interface GraphModel {
    *  one-system tests count, so a system keeps its numbers while a slot before it is empty. An empty slot places
    *  nothing. Absent, or missing a system's id: the systems' own ids, today's numbering. */
   slots?: readonly number[];
+  /** The host's performance defaults (graph/speedKnobs.ts): true resolves every speed knob a system's core config
+   *  leaves at `auto`, or names not at all, to its fast value. Absent or false: exact. The publisher's, not the
+   *  project's: EngineGraph carries it beside the host shape. */
+  perfDefaults?: boolean;
+  /** The performance defaults have been on at some point in this graph's life (EngineGraph): an absent knob field that
+   *  resolves exact is then written as the exact value rather than as nothing, since the node never applies a field
+   *  missing from the document and the core may be running fast. */
+  perfDefaultsEverOn?: boolean;
 }
 
 /** The NES tap the engine arms for a lone NES under a split routing: its pins (1) or its five channels (3).
@@ -217,6 +226,7 @@ const finite = (v: unknown): v is number => typeof v === "number" && Number.isFi
 const settingFieldsOf = (type: SystemNodeType) => consoleFor(type)?.settingFields ?? {};
 const constructFieldsOf = (type: SystemNodeType) => consoleFor(type)?.constructFields ?? {};
 const configParamsOf = (type: SystemNodeType) => consoleFor(type)?.configParams ?? [];
+const speedKnobsOf = (type: SystemNodeType) => consoleFor(type)?.speedKnobs ?? {};
 
 /** What `type`'s node can be asked for beyond its knobs (a link cable, a serial-out capture, the engine's tap). */
 export const capabilitiesOf = (type: SystemNodeType): ConsoleCapabilities => consoleFor(type)?.capabilities ?? {};
@@ -357,8 +367,13 @@ function mixOf(system: GraphSystem): string {
 }
 
 /** A system's node: its system id, the resources its core boots from, its ROM's name, its construct-time fields, its
- *  knobs and, on a Game Boy, `capture`. */
-function systemNode(system: GraphSystem, capture: SerialOutCaptureMode | null): NodeDoc {
+ *  knobs and, on a Game Boy, `capture`; its speed knobs resolved for the host (graph/speedKnobs.ts). */
+function systemNode(
+  system: GraphSystem,
+  capture: SerialOutCaptureMode | null,
+  perfDefaults: boolean,
+  everOn: boolean,
+): NodeDoc {
   const knobs = systemKnobs(system);
   const settings: Record<string, unknown> = {
     system: system.id,
@@ -373,6 +388,16 @@ function systemNode(system: GraphSystem, capture: SerialOutCaptureMode | null): 
   // the stored config's, so a document names the machine whatever state a hand-edited config is in.
   Object.assign(settings, platformEntry(system.platform)?.nodeSettings ?? {});
   if (capture !== null) settings.serialOutCapture = capture;
+  // The speed knobs' `auto`, resolved for this host. A system with no core config carries no live field, so it gets
+  // none of these either.
+  if (system.coreConfig !== undefined) {
+    const linked = system.linkGroup !== 0 && capabilitiesOf(system.type).linkCable !== undefined;
+    for (const [field, knob] of Object.entries(speedKnobsOf(system.type))) {
+      const value = resolveSpeedKnob(knob, knobs.settings[field], { perfDefaults, everOn, linked });
+      if (value === undefined) delete settings[field];
+      else settings[field] = value;
+    }
+  }
   const node: NodeDoc = { id: systemNodeId(system.id), type: system.type, settings };
   if (Object.keys(knobs.params).length > 0) node.params = knobs.params;
   return node;
@@ -442,6 +467,8 @@ export function buildGraph(
   placers: readonly { pkg: string; placer: GraphPlacer<any> }[] = placerEntries(),
 ): BuiltGraph {
   const { systems, routing, shape } = model;
+  const perfDefaults = model.perfDefaults === true;
+  const perfEverOn = perfDefaults || model.perfDefaultsEverOn === true;
   // Every slot's id, an empty one's included; a live system's number is its index here (slotOf).
   const given = model.slots;
   const slotIds: readonly number[] =
@@ -563,7 +590,7 @@ export function buildGraph(
     const mode = override ? override.settings.mode : undefined;
     const forced = typeof mode === "string" ? mode : null;
     const captures = capabilitiesOf(s.type).serialOut === true ? serialOutCaptureFor(s.pipeline, forced) : null;
-    nodes.push(systemNode(s, captures));
+    nodes.push(systemNode(s, captures, perfDefaults, perfEverOn));
   }
   for (const g of groups)
     for (let k = 1; k < g.length; ++k) {

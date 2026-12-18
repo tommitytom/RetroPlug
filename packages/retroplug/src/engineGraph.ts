@@ -18,13 +18,18 @@ import type { Backend, GraphError, SetGraphRequest, SetGraphResult } from "./bac
 export type GraphBackend = Pick<Backend, "setGraph">;
 
 /** What a publisher hands the graph: everything a document is built from but the host shape, which is the graph's. */
-export type PublishedModel = Omit<GraphModel, "shape">;
+export type PublishedModel = Omit<GraphModel, "shape" | "perfDefaults" | "perfDefaultsEverOn">;
 
 const sameShape = (a: HostShape, b: HostShape): boolean =>
   a.kind === b.kind && (a.kind !== "multi" || b.kind !== "multi" || a.channels === b.channels);
 
 export class EngineGraph {
   private shape_: HostShape = { kind: "multi", channels: 2 };
+  /** The host's performance defaults (graph/speedKnobs.ts), off until the host says otherwise. */
+  private perfDefaults_ = false;
+  /** The bit has been on at some point: the node never applies a field missing from the document, so once a core may
+   *  have gone fast, an absent knob resolving exact is written as its exact value. */
+  private perfDefaultsEverOn_ = false;
   private model: PublishedModel = { systems: [], routing: "stereo", midiRouting: null, models: {} };
   /** The canonical text and slots of the last document that planned; null before the first and after a refusal. */
   private sent: string | null = null;
@@ -44,6 +49,22 @@ export class EngineGraph {
 
   get shape(): HostShape {
     return { ...this.shape_ };
+  }
+
+  get perfDefaults(): boolean {
+    return this.perfDefaults_;
+  }
+
+  /** Set the host's performance defaults: whether a speed knob a system leaves at `auto` runs its fast value. Only
+   *  retroplug-sdl --perf-defaults turns it on (pluginControlPlane.ts __rp_setPerfDefaults); an offline render turns it
+   *  off for its own graph (render/render.ts). Rebuilds the model at the current shape and sends it, as setShape does;
+   *  a no-op when the bit does not move, unless a document that did not plan left the engine's own unknown. False when
+   *  the planner refused the rebuilt document (the bit is kept: the next document carries it). */
+  setPerfDefaults(on: boolean): boolean {
+    if (on === this.perfDefaults_ && !this.engineMayDiffer) return true;
+    this.perfDefaults_ = on;
+    if (on) this.perfDefaultsEverOn_ = true;
+    return this.send(this.shape_, false);
   }
 
   /** Build and send the graph for this model (its systems in slot order) at the current shape. Skipped when the
@@ -120,7 +141,12 @@ export class EngineGraph {
 
   private send(shape: HostShape, rearmTap: boolean): boolean {
     const rearm = rearmTap || this.rearmDue;
-    const built = buildGraph({ ...this.model, shape });
+    const built = buildGraph({
+      ...this.model,
+      shape,
+      perfDefaults: this.perfDefaults_,
+      perfDefaultsEverOn: this.perfDefaultsEverOn_,
+    });
     const document = toGraphJson(built.document);
     // The slots as well: native's slot table orders its snapshot publishes. (Two slot orders of a link group build
     // one document when nothing in it lists the systems in slot order, as the routing node does; the key holds

@@ -1,10 +1,134 @@
-// The speed knobs (docs/handheld-perf-design.md section 3): a console names which of its setting fields are speed knobs
-// and what their `auto` resolves to on each side, and the graph build resolves it per host.
+// The speed knobs' `auto` (docs/handheld-perf-design.md section 3), on the fixture console's `pace`: a console declares
+// which setting fields are speed knobs, a project stores `auto`, and the graph build resolves it per host: the knob's
+// fast value under the host's performance defaults (retroplug-sdl --perf-defaults, EngineGraph.setPerfDefaults), exact
+// everywhere else. A stored concrete value wins on every host. An absent field is `auto`, written as nothing where it
+// resolves exact until the defaults have once been on, so a document built before the knob existed is unchanged.
 import { test, expect } from "@retroplug/testing";
+import "../_trackfix";
 import type { ConsoleDescriptor, SpeedKnob } from "@retroplug/core/consoles";
+import { buildGraph, type GraphSystem } from "../../src/graph/buildGraph";
+import { resolveSpeedKnob } from "../../src/graph/speedKnobs";
+import { EngineGraph } from "../../src/engineGraph";
+import { consoleDescriptors, consoleFor } from "../../src/consoles";
+import type { SetGraphRequest, SetGraphResult } from "../../src/backend";
+
+const tone = (id: number, coreConfig?: Record<string, unknown>): GraphSystem => ({
+  id, platform: "fixture", type: "rp.consolefix.tone", linkGroup: 0, exportMode: 0, resources: { rom: id },
+  romName: `rom${id}`, pipeline: [], ...(coreConfig ? { coreConfig } : {}),
+});
+
+/** The settings `buildGraph` gives system `id`'s node, on a host with or without the performance defaults. */
+function settingsOf(
+  systems: GraphSystem[],
+  perfDefaults?: boolean,
+  perfDefaultsEverOn?: boolean,
+): Record<string, unknown> {
+  const { document } = buildGraph({
+    systems,
+    routing: "stereo",
+    shape: { kind: "multi", channels: 2 },
+    ...(perfDefaults === undefined ? {} : { perfDefaults }),
+    ...(perfDefaultsEverOn === undefined ? {} : { perfDefaultsEverOn }),
+  });
+  return (document.nodes.find((n) => n.id === "sys-1")?.settings ?? {}) as Record<string, unknown>;
+}
+
+/** An EngineGraph over a backend that records what it was sent and plans everything. */
+function recordingGraph(): { g: EngineGraph; sent: SetGraphRequest[] } {
+  const sent: SetGraphRequest[] = [];
+  const g = new EngineGraph({
+    setGraph: (r: SetGraphRequest): SetGraphResult => {
+      sent.push(r);
+      return { ok: true, errors: [] };
+    },
+  });
+  return { g, sent };
+}
+
+const nodeSettings = (r: SetGraphRequest): Record<string, unknown> =>
+  (JSON.parse(r.document) as { nodes: { id: string; settings?: Record<string, unknown> }[] }).nodes.find(
+    (n) => n.id === "sys-1",
+  )?.settings ?? {};
 
 test("a console descriptor may name speed knobs, each with its exact and its perf value", () => {
   const knob: SpeedKnob = { exact: "exact", perf: "fast", exactWhenLinked: true };
   const declared: Pick<ConsoleDescriptor, "speedKnobs"> = { speedKnobs: { pace: knob } };
   expect(declared.speedKnobs?.pace).toEqual({ exact: "exact", perf: "fast", exactWhenLinked: true });
+});
+
+test("every speed knob a console declares is a setting field that takes auto, its exact and its perf value", () => {
+  expect(consoleFor("rp.consolefix.tone")?.speedKnobs).toEqual({ pace: { exact: "exact", perf: "fast" } });
+  for (const d of consoleDescriptors()) {
+    for (const [field, knob] of Object.entries(d.speedKnobs ?? {})) {
+      const takes = d.settingFields?.[field];
+      expect(takes !== undefined, `${d.id} ${field}`).toBe(true);
+      for (const v of ["auto", knob.exact, knob.perf]) expect(takes!(v), `${d.id} ${field} ${v}`).toBe(true);
+    }
+  }
+});
+
+test("auto resolves exact on a host without the performance defaults, and fast on one with them", () => {
+  const auto = [tone(1, { pace: "auto" })];
+  expect(settingsOf(auto).pace).toBe("exact");
+  expect(settingsOf(auto, false).pace).toBe("exact");
+  expect(settingsOf(auto, true).pace).toBe("fast");
+});
+
+test("an explicit value wins on every host", () => {
+  expect(settingsOf([tone(1, { pace: "exact" })], true).pace).toBe("exact");
+  expect(settingsOf([tone(1, { pace: "fast" })], false).pace).toBe("fast");
+  expect(settingsOf([tone(1, { pace: "fast" })], true).pace).toBe("fast");
+});
+
+test("a config naming no speed knob is auto: nothing written on an exact host, the fast value on a perf host", () => {
+  const old = [tone(1, { transpose: 3 })];
+  expect("pace" in settingsOf(old)).toBe(false);
+  expect(settingsOf(old, true).pace).toBe("fast");
+  // Once the defaults have been on, an absent field resolving exact is written, so a core that went fast goes back.
+  expect(settingsOf(old, false, true).pace).toBe("exact");
+  // A value the node would refuse is left out by systemKnobs, so it reads as absent too.
+  expect(settingsOf([tone(1, { pace: "FAST" })], true).pace).toBe("fast");
+  // A system with no core config carries no live field at all, on either host.
+  expect("pace" in settingsOf([tone(1)], true)).toBe(false);
+});
+
+test("a knob declaring exactWhenLinked is exact for a linked system whatever the host or the stored value", () => {
+  const knob = { exact: "off", perf: "on", exactWhenLinked: true } as const;
+  expect(resolveSpeedKnob(knob, "on", { perfDefaults: true, linked: true })).toBe("off");
+  expect(resolveSpeedKnob(knob, "auto", { perfDefaults: true, linked: true })).toBe("off");
+  expect(resolveSpeedKnob(knob, undefined, { perfDefaults: true, linked: true })).toBe("off");
+  expect(resolveSpeedKnob(knob, undefined, { perfDefaults: false, linked: true })).toBe(undefined);
+  expect(resolveSpeedKnob(knob, "auto", { perfDefaults: true, linked: false })).toBe("on");
+  expect(resolveSpeedKnob(knob, "on", { perfDefaults: false, linked: false })).toBe("on");
+  // Without exactWhenLinked a link changes nothing.
+  expect(resolveSpeedKnob({ exact: "exact", perf: "fast" }, "auto", { perfDefaults: true, linked: true })).toBe("fast");
+});
+
+test("EngineGraph.setPerfDefaults republishes the model it holds, and only when the bit moves", () => {
+  const { g, sent } = recordingGraph();
+  const model = { systems: [tone(1, { pace: "auto" })], routing: "stereo" as const };
+  expect(g.perfDefaults).toBe(false);
+  expect(g.publish(model)).toBe(true);
+  expect(nodeSettings(sent[0]).pace).toBe("exact");
+  expect(g.setPerfDefaults(true)).toBe(true);
+  expect(g.perfDefaults).toBe(true);
+  expect(sent.length).toBe(2);
+  expect(nodeSettings(sent[1]).pace).toBe("fast");
+  expect(g.setPerfDefaults(true)).toBe(true);
+  expect(sent.length).toBe(2);
+  expect(g.publish(model)).toBe(true); // the same model at the same bit: nothing new to send
+  expect(sent.length).toBe(2);
+  expect(g.setPerfDefaults(false)).toBe(true);
+  expect(nodeSettings(sent[2]).pace).toBe("exact");
+});
+
+test("an absent knob field is written as exact, not omitted, once the bit has been on", () => {
+  const { g, sent } = recordingGraph();
+  const model = { systems: [tone(1, { transpose: 3 })], routing: "stereo" as const };
+  expect(g.publish(model)).toBe(true);
+  expect("pace" in nodeSettings(sent[0])).toBe(false); // never on: nothing written, every old document unchanged
+  expect(g.setPerfDefaults(true)).toBe(true);
+  expect(nodeSettings(sent[1]).pace).toBe("fast");
+  expect(g.setPerfDefaults(false)).toBe(true);
+  expect(nodeSettings(sent[2]).pace).toBe("exact"); // explicit, so the node switches the core back
 });
