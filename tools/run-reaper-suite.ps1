@@ -59,12 +59,6 @@ $scenarios = @(
        Rplg = 'build/mgb.rplg.zip'; Stem = 'reaper-mgb-midi-timing'; Period = '8192'
        Analyze = @('--midi-timing', '--from-ms', '2000', '--gap-ms', '136.05', '--tol-ms', '25') }
 
-    @{ Tag = 'n8-midi-timing'
-       Fixture = @('tools/author-nes-rplg.js')
-       Rpp = 'examples/reaper/nes_midi_timing.rpp'; Lua = 'tools/reaper-nes-timing-author.lua'
-       Rplg = 'build/nes.rplg.zip'; Stem = 'reaper-nes-midi-timing'; Period = '8192'
-       Analyze = @('--midi-timing', '--from-ms', '2000', '--gap-ms', '136.05', '--tol-ms', '30') }
-
     @{ Tag = 'lsdj-midi-metro'
        Fixture = @('tools/author-lsdj-rplg.js', 'midi-metro'); Scenario = 'midi-metro'
        Rpp = 'examples/reaper/lsdj_midi_metro.rpp'; Lua = 'tools/reaper-lsdj-author.lua'
@@ -79,17 +73,6 @@ $scenarios = @(
        Fixture = @('tools/author-lsdj-rplg.js', 'midi-drift'); Scenario = 'midi-drift'
        Rpp = 'examples/reaper/lsdj_midi_drift.rpp'; Lua = 'tools/reaper-lsdj-author.lua'
        Rplg = 'build/lsdj_midi-drift.rplg.zip'; Stem = 'reaper-lsdj-midi-drift'; Analyze = @('--drift') }
-
-    @{ Tag = 'sms-sync'
-       Fixture = @('tools/author-sms-rplg.js')
-       Rpp = 'examples/reaper/sms_sync.rpp'; Lua = 'tools/reaper-sms-author.lua'
-       Rplg = 'build/sms.rplg.zip'; Stem = 'reaper-sms-sync'; Analyze = @('--drift') }
-
-    @{ Tag = 'gg-sync'
-       Fixture = @('tools/author-sms-rplg.js', 'resources/roms/smsggdj_v0_45.gg')
-       Rpp = 'examples/reaper/gg_sync.rpp'; Lua = 'tools/reaper-sms-author.lua'
-       Rplg = 'build/gg.rplg.zip'; Stem = 'reaper-gg-sync'; Analyze = @('--drift')
-       AuthorStem = 'reaper-gg-sync' }
 )
 
 if ($List) { $scenarios | ForEach-Object { $_.Tag }; exit 0 }

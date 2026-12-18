@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Run the whole headless-Reaper leg CONCURRENTLY: build + author once, then fan out all fourteen
-# checks (8 audio renders + 6 editor/host checks) in parallel and print a PASS/FAIL summary.
+# Run the whole headless-Reaper leg CONCURRENTLY: build + author once, then fan out all eleven
+# checks (5 audio renders + 6 editor/host checks) in parallel and print a PASS/FAIL summary.
 #
 # Each check runs through the isolated harness (tools/reaper-env.sh) with a distinct RP_JOB_TAG,
 # so they don't share a JACK server, a Reaper config dir, an Xvfb display, or log files — which is
@@ -10,13 +10,9 @@
 # and wall-clock-independent, so parallel scheduling can't change the audio.
 #
 # Usage:
-#   tools/run-reaper-suite.sh                 # build + author + run all 14
+#   tools/run-reaper-suite.sh                 # build + author + run all 11
 #   RP_SUITE_JOBS=4 tools/run-reaper-suite.sh # force concurrency 4 (default: what /dev/shm fits, max 8)
-#   RP_SUITE_NO_BUILD=1 tools/run-reaper-suite.sh   # skip the plugin build + fixture regen (params-vrc7, sms-sync and
-#                                                   # gg-sync then FAIL: they need the BlipToaster and smsggdj
-#                                                   # packs the build block makes)
-#   BLIPTOASTER_REPO=<checkout> tools/run-reaper-suite.sh   # the BlipToaster repo params-vrc7's pack is built from
-#                                                   # (default ../bliptoaster)
+#   RP_SUITE_NO_BUILD=1 tools/run-reaper-suite.sh   # skip the plugin build + fixture regen
 #
 # Wired as `pnpm reaper:all`.
 
@@ -80,7 +76,7 @@ declare -A EDITOR_PACKS
 # RETROPLUG_PACK_PATH by the author and render wrappers. The build block below fills it.
 declare -A CART_PACKS
 
-RENDER_SCENARIOS=(mgb-smoke mgb-midi-timing n8-midi-timing lsdj-midi-metro lsdj-arduinoboy-metro lsdj-midi-drift sms-sync gg-sync)
+RENDER_SCENARIOS=(mgb-smoke mgb-midi-timing lsdj-midi-metro lsdj-arduinoboy-metro lsdj-midi-drift)
 
 AUTHOR_LUA[mgb-smoke]="tools/reaper-mgb-author.lua"
 FIXTURE[mgb-smoke]="build/mgb.rplg.zip"
@@ -95,13 +91,6 @@ RPP[mgb-midi-timing]="examples/reaper/mgb_midi_timing.rpp"
 WAV[mgb-midi-timing]="build/reaper-mgb-midi-timing.wav"
 JACKP[mgb-midi-timing]="8192"
 ANALYZE[mgb-midi-timing]='tools/reaper-timing-analyze.py --midi-timing --from-ms 2000 --gap-ms 136.05 --tol-ms 25 build/reaper-mgb-midi-timing.wav'
-
-AUTHOR_LUA[n8-midi-timing]="tools/reaper-nes-timing-author.lua"
-FIXTURE[n8-midi-timing]="build/nes.rplg.zip"
-RPP[n8-midi-timing]="examples/reaper/nes_midi_timing.rpp"
-WAV[n8-midi-timing]="build/reaper-nes-midi-timing.wav"
-JACKP[n8-midi-timing]="8192"
-ANALYZE[n8-midi-timing]='tools/reaper-timing-analyze.py --midi-timing --from-ms 2000 --gap-ms 136.05 --tol-ms 30 build/reaper-nes-midi-timing.wav'
 
 AUTHOR_LUA[lsdj-midi-metro]="tools/reaper-lsdj-author.lua"
 FIXTURE[lsdj-midi-metro]="build/lsdj_midi-metro.rplg.zip"
@@ -127,42 +116,20 @@ JACKP[lsdj-midi-drift]="1024"
 SCEN_ENV[lsdj-midi-drift]="RP_SCENARIO=midi-drift"
 ANALYZE[lsdj-midi-drift]='tools/reaper-timing-analyze.py build/reaper-lsdj-midi-drift.wav --drift'
 
-# smsggdj host sync: no MIDI item - the DAW TRANSPORT is the whole input, turned into a
-# 2-bit counter on controller port 2 by the sms-sync role. The headless twin of this render is
-# test-native/dsp-sms-sync-drift, which measures the ROM's row counter directly; this one is the only
-# check that a real DAW drives it.
-AUTHOR_LUA[sms-sync]="tools/reaper-sms-author.lua"
-FIXTURE[sms-sync]="build/sms.rplg.zip"
-RPP[sms-sync]="examples/reaper/sms_sync.rpp"
-WAV[sms-sync]="build/reaper-sms-sync.wav"
-JACKP[sms-sync]="1024"
-ANALYZE[sms-sync]='tools/reaper-timing-analyze.py build/reaper-sms-sync.wav --drift'
-
-# The Game Gear twin. Same project shape and the same author lua (REAPER_AUTHOR_STEM picks the stem);
-# what differs is entirely below the DAW - the GG build reads its EXT parallel port ($01/PC4-PC6)
-# rather than controller port 2, through the vendored SmsMemoryManager direction mask.
-AUTHOR_LUA[gg-sync]="tools/reaper-sms-author.lua"
-FIXTURE[gg-sync]="build/gg.rplg.zip"
-RPP[gg-sync]="examples/reaper/gg_sync.rpp"
-WAV[gg-sync]="build/reaper-gg-sync.wav"
-JACKP[gg-sync]="1024"
-SCEN_ENV[gg-sync]="REAPER_AUTHOR_STEM=reaper-gg-sync"
-ANALYZE[gg-sync]='tools/reaper-timing-analyze.py build/reaper-gg-sync.wav --drift'
-
 # Editor / host scenarios: name -> the standalone script (each already self-judges), plus any env
 # it needs. params-* is the per-ROM parameter-name check, run once per plugin format because CLAP and
 # VST3 take entirely different notification paths in DPF.
 declare -A EDITOR_SCRIPT EDITOR_ENV
-EDITOR_SCENARIOS=(editor editor-reopen editor-autoload params-vst3 params-clap params-vrc7)
+EDITOR_SCENARIOS=(editor editor-reopen editor-autoload params-vst3 params-clap params-autoload)
 EDITOR_SCRIPT[editor]="tools/run-reaper-editor.sh"
 EDITOR_SCRIPT[editor-reopen]="tools/run-reaper-editor-reopen.sh"
 EDITOR_SCRIPT[editor-autoload]="tools/run-reaper-editor-autoload.sh"
 EDITOR_SCRIPT[params-vst3]="tools/run-reaper-params.sh"
 EDITOR_SCRIPT[params-clap]="tools/run-reaper-params.sh"
-EDITOR_SCRIPT[params-vrc7]="tools/run-reaper-params.sh"
+EDITOR_SCRIPT[params-autoload]="tools/run-reaper-params.sh"
 EDITOR_ENV[params-vst3]="RP_PARAMS_FORMAT=vst3"
 EDITOR_ENV[params-clap]="RP_PARAMS_FORMAT=clap"
-EDITOR_ENV[params-vrc7]="RP_PARAMS_ROM=resources/roms/bliptoaster-vrc7.nes"
+EDITOR_ENV[params-autoload]="RP_PARAMS_ROM=packages/mgb/rom/mGB.gb"
 
 ALL_SCENARIOS=("${RENDER_SCENARIOS[@]}" "${EDITOR_SCENARIOS[@]}")
 
@@ -227,44 +194,11 @@ run_one() {
 }
 
 # ---- build + author once --------------------------------------------------------------------
-LEG_BROKEN[params-vrc7]="the BlipToaster pack was not built (RP_SUITE_NO_BUILD=1)"
-LEG_BROKEN[sms-sync]="the smsggdj pack was not built (RP_SUITE_NO_BUILD=1)"
-LEG_BROKEN[gg-sync]="${LEG_BROKEN[sms-sync]}"
 if [ "${RP_SUITE_NO_BUILD:-0}" != "1" ]; then
     echo "[suite] building retroplug-vst3 + retroplug-clap …"
-    node scripts/cmake-build.js retroplug-vst3 retroplug-clap \
-        retroplug-dev-packs || { echo "[suite] build failed" >&2; exit 1; }
-    # BlipToaster's pack, from its repo's checkout, for params-vrc7 alone: without it that leg fails, not the suite.
-    if BT_PACK="$(tools/bliptoaster-pack.sh "${BLIPTOASTER_REPO:-../bliptoaster}" resources/roms \
-        2>"$RESULTS_DIR/bt-pack.log" | tail -n 1)" && [ -f "$BT_PACK/pack.json" ]; then
-        EDITOR_PACKS[params-vrc7]="$BT_PACK"
-        unset 'LEG_BROKEN[params-vrc7]'
-    else
-        LEG_BROKEN[params-vrc7]="the BlipToaster pack did not build (BLIPTOASTER_REPO; $RESULTS_DIR/bt-pack.log)"
-    fi
-    # smsggdj's pack, from its repo (RetroPlug's pin, or SMSGGDJ_REPO), for sms-sync and gg-sync alone: without it those
-    # two legs fail, not the suite.
-    if SMS_PACK="$(tools/smsggdj-pack.sh 2>"$RESULTS_DIR/smsggdj-pack.log" | tail -n 1)" &&
-        [ -f "$SMS_PACK/pack.json" ]; then
-        CART_PACKS[sms-sync]="$SMS_PACK"
-        CART_PACKS[gg-sync]="$SMS_PACK"
-        unset 'LEG_BROKEN[sms-sync]' 'LEG_BROKEN[gg-sync]'
-    else
-        LEG_BROKEN[sms-sync]="the smsggdj pack did not build ($RESULTS_DIR/smsggdj-pack.log)"
-        LEG_BROKEN[gg-sync]="${LEG_BROKEN[sms-sync]}"
-    fi
+    node scripts/cmake-build.js retroplug-vst3 retroplug-clap || { echo "[suite] build failed" >&2; exit 1; }
     echo "[suite] regenerating autoload fixtures …"
     node tools/author-rplg.js            >"$RESULTS_DIR/fixture-mgb.log" 2>&1 || { echo "[suite] mgb fixture failed" >&2; exit 1; }
-    node tools/author-nes-rplg.js        >"$RESULTS_DIR/fixture-nes.log" 2>&1 || { echo "[suite] nes fixture failed" >&2; exit 1; }
-    # smsggdj's two authors need its pack; a failure breaks only that leg, with the author's log named.
-    if [ -z "${LEG_BROKEN[sms-sync]:-}" ]; then
-        RP_CART_PACKS="${CART_PACKS[sms-sync]:-}" node tools/author-sms-rplg.js \
-            >"$RESULTS_DIR/fixture-sms.log" 2>&1 ||
-            LEG_BROKEN[sms-sync]="the sms fixture failed to author ($RESULTS_DIR/fixture-sms.log)"
-        RP_CART_PACKS="${CART_PACKS[gg-sync]:-}" node tools/author-sms-rplg.js resources/roms/smsggdj_v0_45.gg \
-            >"$RESULTS_DIR/fixture-gg.log" 2>&1 ||
-            LEG_BROKEN[gg-sync]="the gg fixture failed to author ($RESULTS_DIR/fixture-gg.log)"
-    fi
     for s in midi-metro arduinoboy-metro midi-drift; do
         node tools/author-lsdj-rplg.js "$s" >"$RESULTS_DIR/fixture-lsdj-$s.log" 2>&1 || { echo "[suite] lsdj $s fixture failed" >&2; exit 1; }
         grep -q "SKIP: lsdj ROM not found" "$RESULTS_DIR/fixture-lsdj-$s.log" && FIXTURE_SKIPPED[lsdj-$s]=1

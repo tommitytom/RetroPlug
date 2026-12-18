@@ -4,7 +4,7 @@ counterpart of tools/run-reaper-params.sh.
 
     tools\run-reaper-params.ps1                          # vst3, mouse-driven "Load mGB"
     $env:RP_PARAMS_FORMAT='clap'; tools\run-reaper-params.ps1
-    $env:RP_PARAMS_ROM='resources\roms\bliptoaster-vrc7.nes'; tools\run-reaper-params.ps1
+    $env:RP_PARAMS_ROM='packages\mgb\rom\mGB.gb'; tools\run-reaper-params.ps1
 
 Two paths, and they differ in how the ROM gets into the plugin:
 
@@ -37,7 +37,7 @@ $fxToken = switch ($format) {
     default { throw "run-reaper-params: unknown RP_PARAMS_FORMAT '$format' (want vst3 or clap)" }
 }
 $expectLanes = if ($env:RP_PARAMS_EXPECT_LANES) { $env:RP_PARAMS_EXPECT_LANES }
-               else { 'Pulse 1 Duty;FM 1 Volume;FM 6 Volume;FM Attack;FM Key-Scale Rate;FM 3 LFO Shape;FM 3 Tremolo Depth' }
+               else { 'PU1 Pulse Width;PU2 Envelope;WAV Shape;WAV Shape Offset;Noise Envelope;Noise Sustain' }
 $gridMaxBytes = if ($env:RP_GRID_MAX_BYTES) { [int]$env:RP_GRID_MAX_BYTES } else { 2500 }
 $loadXOff = if ($env:RP_LOAD_X_OFF) { [int]$env:RP_LOAD_X_OFF } else { 135 }
 $loadYOff = if ($env:RP_LOAD_Y_OFF) { [int]$env:RP_LOAD_Y_OFF } else { 110 }
@@ -93,7 +93,7 @@ try {
     # to use until the click path is calibrated.
     if (-not $env:RP_PARAMS_ROM) {
         Write-Host 'SKIP: the mouse-driven "Load mGB" variant is not ported to Windows yet.' -ForegroundColor Yellow
-        Write-Host '      Set RP_PARAMS_ROM (e.g. resources\roms\bliptoaster-vrc7.nes) for the' -ForegroundColor Yellow
+        Write-Host '      Set RP_PARAMS_ROM (e.g. packages\mgb\rom\mGB.gb) for the' -ForegroundColor Yellow
         Write-Host '      deterministic autoload variant, which needs no clicking.' -ForegroundColor Yellow
         exit 2
     }
@@ -106,17 +106,13 @@ try {
         }
         $romAbs = (Resolve-Path $env:RP_PARAMS_ROM).Path
         $rplg = Join-Path $sigDir 'params.rplg'
-        $json = '{"schemaVersion":"4","settings":{},"systems":[{"platform":"nes","core":"mesen","romPath":"' +
+        $json = '{"schemaVersion":"4","settings":{},"systems":[{"platform":"gb","core":"sameboy","romPath":"' +
                 ($romAbs -replace '\\', '\\\\') + '"}]}'
         Set-Content -Path $rplg -Value $json -Encoding ASCII
         $env:RETROPLUG_AUTOLOAD_PROJECT = $rplg
         $env:RP_PARAMS_AUTOLOAD = '1'
         $romMode = $true
     }
-
-    # The cart packs the ROM's cart needs (no product links a cart): staged folders, ';'-separated. Set here, after the
-    # environment was brought up, which clears the variable for an isolated run.
-    if ($env:RP_CART_PACKS) { $env:RETROPLUG_PACK_PATH = $env:RP_CART_PACKS }
 
     $env:RETROPLUG_SCREENSHOT_PATH = $snap
     $env:RETROPLUG_SCREENSHOT_INTERVAL_MS = '400'

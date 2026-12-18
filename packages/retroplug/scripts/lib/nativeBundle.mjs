@@ -1,14 +1,12 @@
 // The native runner's bundle step, shared: one esbuild call that turns a TypeScript entry into the bundle the native
-// host (retroplug-host, retroplug-host-packs) evaluates. The native runner (scripts/run-native-tests.mjs) and the
-// cart's fixture author (tools/author-sms-rplg.js) both build through it, so the author's bundle meets the host
-// exactly as a test's does.
+// host (retroplug-host, retroplug-host-packs) evaluates. The native runner (scripts/run-native-tests.mjs) builds
+// through it.
 //
 // The bundle reads its product's generated registries (build/products/<product>/packages/retroplug), leaves the host's
 // shared contract modules (the render set's names, zod among them) external so the entry and a pack's halves share one
 // instance of each, and starts with a prelude (test-native/_packsPrelude.ts) that loads the launch packs' halves and
-// fails, naming why, when one of the `modePacks` did not load. `modePacks` is the one parameter that differs between a
-// mode (Mesen alone) and a cart's author (Mesen and the cart); the host finds each pack on RETROPLUG_PACK_PATH or
-// beside the binary.
+// fails, naming why, when one of the `modePacks` did not load. `modePacks` is what differs between the modes; the host
+// finds each pack on RETROPLUG_PACK_PATH or beside the binary.
 import { dirname, join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
