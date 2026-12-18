@@ -8,8 +8,7 @@
 // routing or the controller publishes too. And each system node carries its knobs
 // (docs/modular-graph-phase-c2-design.md section 5): an edit of a setting (a core config's setting field, an LSDj's
 // mode and with it its Game Boy's capture) publishes, an edit of a param (a gain, a console config's param: the
-// fixture's level or expansion volume) is set live
-// with no publish, and nothing else publishes.
+// fixture's level or expansion volume) is set live with no publish, and nothing else publishes.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { ProjectStore } from "../../src/projectStore";
@@ -239,6 +238,7 @@ test("a gain or expansion-volume edit sets its param live and publishes nothing"
   expect(p.graph.withShape({ kind: "perSystem" }, () => true)).toBe(true);
   expect(be.graphNode(`sys-${a}`)?.params).toEqual(canon({ gain: -6 }));
   expect(be.graphNode(`sys-${c}`)?.params).toEqual(canon({ gain: -90, level: 100, expansionVolume: 40 }));
+  expect(be.graphNode(`cart-${c}`)?.params).toEqual({ expansionVolume: 40 });
 });
 
 test("driving a real cart is placement, not a knob: its edit publishes the document and moves the cart node", () => {
@@ -757,7 +757,7 @@ test("a pinSplit project's lone fixture system arms the tap in the load's publis
   const n = be.graphRequests.length;
   expect(p.loadBytes(bytes, "/").kind).toBe("loaded");
   const [tone] = sys.systems().map((e) => e.id);
-  // an empty clear sends nothing
+  // An empty clear sends nothing.
   expect(since(be, n)).toEqual([{ slots: [tone], tap: { arm: { id: tone, mode: 1 } } }]);
 });
 
@@ -956,7 +956,9 @@ const NATIVE_TYPES = new Set([
   "rp.sameboy.gb",
   "rp.consolefix.tone", // the fixture console's system node, native in its pack
   "rp.consolefix.cart", // the committed cart is placed in the adversarial documents, and the check fails closed
-  "rp.stubnes.nes", "rp.n8.nes", // the stub console's system node, and the N8's cart it drives (nes-n8-midi's cart)
+  // The stub console's system node (registered by no engine: no core runs in this tier, so it is only placed) and the
+  // N8's cart it drives (nes-n8-midi's cart).
+  "rp.stubnes.nes", "rp.n8.nes",
 ]);
 
 // What the engine's planner would refuse `doc` for, of the refusals a document TS builds can earn it: a node id used
