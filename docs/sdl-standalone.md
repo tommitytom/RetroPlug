@@ -266,9 +266,13 @@ interleave into the pull's buffer. `AudioHost` calls it from the backend's callb
 pump thread at the block cadence when no device opens (so the emulator still advances headlessly and
 `pnpm sdl:smoke`'s transport/multi-out checks pass). A reconfigure is `AudioHost`'s one sequence - stop, release,
 open, prepare with what the device OBTAINED, start - keeping the `invoker.setAudioThreadOwns` handoff; a MIDI
-change stops no audio. The muOS launcher passes `--block-size 4096`, which WINS over the saved `audio` block for that
-run (E12): a Settings > Audio block pick on the handheld is saved but not used while the launcher passes the flag, and
-the Settings row says so ("This run: block 4096"). Its `SDL_AUDIODRIVER=alsa` is moot for audio. Verified: the smoke
+change stops no audio. The muOS launcher passes `--block-size 1024 --render-ahead 4096` (muOS's PipeWire locks a
+256-frame quantum, so blocks are rendered ahead into a ring and the callback only copies), and the block WINS over the
+saved `audio` block for that run (E12): a Settings > Audio block pick on the handheld is saved but not used while the
+launcher passes the flag, and the Settings row says so ("This run: block 1024"). The launcher also holds muOS out of
+idle for the life of the process (idle would drop the CPU to 480 MHz and mute Master after 120 s without input), exits
+with the app's status and never leaves the app running behind it. Its `SDL_AUDIODRIVER=alsa` is moot for audio.
+Verified: the smoke
 and the controller harness are green under the device guard (which refuses every card node but the sequencer and the
 timer, and every video, serial, HID and raw-USB node, and proves after preloading that it is live), and
 `pnpm sdl:pipewire` drives both real backends (an Auto leg included) on a private PipeWire server whose wireplumber has

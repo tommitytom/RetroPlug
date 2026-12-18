@@ -168,9 +168,9 @@ int main(int argc, char** argv) {
         else if (arg == "--width" && i + 1 < argc) app.width = static_cast<std::uint32_t>(std::atoi(argv[++i]));
         else if (arg == "--height" && i + 1 < argc) app.height = static_cast<std::uint32_t>(std::atoi(argv[++i]));
         // Default audio block size (frames). The compiled-in default is 512 (low latency); a low-power device passes a
-        // bigger buffer here (the muOS launcher uses 4096) so the callback keeps its deadline. It overrides the `audio`
-        // section's block for this run (design 6.2, E12), which is why it is kept beside the backend override
-        // and applied wherever the device is opened.
+        // bigger buffer here (the muOS launcher uses 1024, with --render-ahead 4096) so the callback keeps its
+        // deadline. It overrides the `audio` section's block for this run (design 6.2, E12), which is why it is kept
+        // beside the backend override and applied wherever the device is opened.
         else if (arg == "--block-size" && i + 1 < argc) {
             const int b = std::atoi(argv[++i]);
             if (b > 0) app.blockSizeOverride = b;
