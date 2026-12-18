@@ -1,5 +1,6 @@
 #include "host/engine/SnapshotRegistry.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
@@ -29,6 +30,13 @@ SnapshotRegistry::Slot* SnapshotRegistry::findFree() {
     return nullptr;
 }
 
+// Drop a slot's owned frame triple, first moving nextFrameSeq_ past every version it handed out (the next even value
+// above its current one), so the triple that replaces it for the same id continues the sequence.
+void SnapshotRegistry::retireFrame(Slot& s) {
+    if (s.frame) nextFrameSeq_ = std::max(nextFrameSeq_, (s.frame->version() | 1) + 1);
+    s.frame.reset();
+}
+
 bool SnapshotRegistry::claim(SystemId id, SystemBase& sys) {
     Slot* s = findFree();
     if (!s) {
@@ -38,18 +46,19 @@ bool SnapshotRegistry::claim(SystemId id, SystemBase& sys) {
 
     // Reset the slot; it may be a reused free one.
     s->width = s->height = 0;
-    s->frame.reset();
+    retireFrame(*s);
     s->state.reset();
     s->sram.reset();
     s->sramFromCore = false;
     s->sampleAccum = 0;
+    s->coreFrameVersion = 0;   // a reused slot: the new core's first published frame must be copied
 
     // Frame: sized from the core's framebuffer (absent → non-video system). Left UNpublished — the
     // core hasn't rendered yet, so getFrame reports published:false until publishSystem copies frame 1.
     if (FrameBufferTriple* fb = sys.framebuffer()) {
         s->width = fb->width();
         s->height = fb->height();
-        s->frame = std::make_unique<FrameBufferTriple>(s->width, s->height);
+        s->frame = std::make_unique<FrameBufferTriple>(s->width, s->height, nextFrameSeq_);
     }
 
     // State + SRAM: seed from the live savestate so a read right after construct (no block yet)
@@ -112,12 +121,20 @@ void SnapshotRegistry::publishSystem(SystemBase& system, std::uint32_t frames, d
     Slot* s = find(system.id());
     if (!s) return;   // e.g. a system built before this registry existed / pool was full
 
-    // Frame every block (cheap): copy the core's latest published frame into the owned triple.
+    // Frame: copy the core's latest published frame into the owned triple, only when the core has published a new
+    // one since the last copy. The core's triple is written on this same thread, so its version is stable here; a
+    // still screen (most blocks, for a tracker) costs no copy and leaves the owned version alone, which is what lets
+    // the UI skip its own copy and redraw.
     if (s->frame) {
         if (FrameBufferTriple* fb = system.framebuffer()) {
-            const std::uint32_t px = s->width * s->height;
-            if (fb->readInto(s->frame->writeSlot(), px))
-                s->frame->publish();
+            const std::uint64_t v = fb->version();
+            if (v != 0 && v != s->coreFrameVersion) {
+                const std::uint32_t px = s->width * s->height;
+                if (fb->readInto(s->frame->writeSlot(), px)) {
+                    s->frame->publish();
+                    s->coreFrameVersion = v;
+                }
+            }
         }
     }
 
@@ -188,14 +205,27 @@ void SnapshotRegistry::publishRam(SystemBase& system) {
 }
 
 SnapshotRegistry::Frame SnapshotRegistry::readFrame(SystemId id) {
+    return readFrameIfChanged(id, 0);
+}
+
+SnapshotRegistry::Frame SnapshotRegistry::readFrameIfChanged(SystemId id, std::uint64_t sinceVersion) {
     Frame out;
     Slot* s = find(id);
-    if (!s || !s->frame) return out;   // unknown / non-video → width 0
+    if (!s || !s->frame) return out;   // unknown, or no framebuffer: width 0
     out.width = s->width;
     out.height = s->height;
+    // The version is read BEFORE the copy: if a publish lands mid-copy the caller holds the older version and copies
+    // again next time, never a stale frame reported as current.
+    out.version = s->frame->version();
+    if (sinceVersion != 0 && out.version == sinceVersion) {
+        out.published = true;
+        out.unchanged = true;
+        return out;
+    }
     const std::size_t px = static_cast<std::size_t>(s->width) * s->height;
     std::vector<std::uint32_t> tmp(px);
     out.published = s->frame->readInto(tmp.data(), static_cast<std::uint32_t>(px));
+    if (!out.published) out.version = 0;   // no pixels, so no version a caller could store
     if (out.published) {
         const auto* p = reinterpret_cast<const std::uint8_t*>(tmp.data());
         out.data.assign(p, p + px * 4);
@@ -290,7 +320,7 @@ void SnapshotRegistry::release(SystemId id) {
     // release only runs once the system is out of the running plan (audio no longer publishes to
     // it), so this can't race an in-flight publishSystem.
     s->id.store(0, std::memory_order_release);
-    s->frame.reset();
+    retireFrame(*s);
     s->state.reset();
     s->sram.reset();
     s->ram.reset();

@@ -64,9 +64,13 @@ public:
         std::uint32_t             width = 0;
         std::uint32_t             height = 0;
         bool                      published = false;
+        std::uint64_t             version = 0;        // the owned frame's publish sequence; 0 with no pixels
+        bool                      unchanged = false;  // readFrameIfChanged: still the version asked about, no data
         std::vector<std::uint8_t> data;   // raw XRGB8888, width*height*4 bytes
     };
     Frame readFrame(SystemId id);
+    // readFrame, minus the copy when the frame is still the one at `sinceVersion` (unchanged = true). 0 always copies.
+    Frame readFrameIfChanged(SystemId id, std::uint64_t sinceVersion);
     std::optional<std::vector<std::uint8_t>> readState(SystemId id);   // whole savestate
     std::optional<std::vector<std::uint8_t>> readSram(SystemId id);    // SRAM (savestate slice or live core)
     std::optional<std::vector<std::uint8_t>> readRam(SystemId id);     // work RAM (WRAM), published EVERY block
@@ -99,6 +103,7 @@ private:
         std::uint32_t                         width = 0;
         std::uint32_t                         height = 0;
         std::unique_ptr<FrameBufferTriple>    frame;
+        std::uint64_t                         coreFrameVersion = 0; // the core frame last copied into frame
         std::unique_ptr<MemorySnapshotTriple> state;          // [len:4 LE][savestate][headroom tail]
         std::unique_ptr<MemorySnapshotTriple> sram;
         std::unique_ptr<MemorySnapshotTriple> ram;            // work RAM (WRAM), republished every block
@@ -108,6 +113,7 @@ private:
         bool                                  sramFromCore = false; // SRAM published live (saveSramBytes), not sliced
         std::uint64_t                         sampleAccum = 0;    // samples since the last state/sram publish
     };
+    void retireFrame(Slot& s);   // drop the slot's owned frame, retiring its versions (nextFrameSeq_)
 
     // The state slot stores a 4-byte little-endian length prefix ahead of the savestate, so a
     // variable-size savestate stays tear-free in one publish and the slot can carry headroom
@@ -133,6 +139,9 @@ private:
     static void writeSized(MemorySnapshotTriple& triple, const std::uint8_t* payload, std::size_t len);
 
     std::array<Slot, kMaxSlots> slots_;
+    // Where the next owned frame triple's versions start: above every version a dropped one handed out. A rebuilt
+    // system keeps its id, so a reader holding an old version must never see it again from the new core.
+    std::uint64_t               nextFrameSeq_ = 0;  // control thread
     std::vector<std::uint8_t>   stateReadScratch_;  // control-thread reuse for readState (strips the prefix)
     std::vector<std::uint8_t>   ramReadScratch_;    // control-thread reuse for readRam (strips the prefix)
 };
