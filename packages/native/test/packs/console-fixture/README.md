@@ -8,6 +8,11 @@ It ships nowhere. Its targets are `EXCLUDE_FROM_ALL` (`packages/native/cmake/tes
 it is never staged beside a binary (not in `retroplug-dev-packs`): a test puts `build/packs/consolefix/1.0.0` on its
 pack path or loads it with `loadPackNow`. A plain `cmake --build build` does not build it.
 
+`tools/ci.sh <sdk dir> <build dir>` builds the same three packs and the core's Catch2 binary OUT of RetroPlug's tree,
+against a pack SDK alone (`sdk/CMakeLists.txt` is that project), and runs the binary and the fixture's CLI cases
+(`tools/fixtures/ts-harness-console/tests`) through the SDK's own `retroplug-cli`: `build.yml`'s `sdk-fixture` job runs
+it on every build, so a file a pack's build needs and the SDK lacks fails before a merge.
+
 | Piece | What |
 |---|---|
 | `ConsoleFixture.hpp`, `.cpp` | the core (`ToneSystem`), its build function and the node type `rp.consolefix.tone` |

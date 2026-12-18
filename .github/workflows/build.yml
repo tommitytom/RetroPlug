@@ -599,6 +599,64 @@ jobs:
             build/bin/RetroPlug.vst
             build/bin/retroplug-sdl
 
+  # RetroPlug's fixture console (packages/native/test/packs/console-fixture: consolefix, its cart and trackfix) built
+  # and tested OUT OF TREE against the SDK this run's linux job made, through the SDK's own retroplug-cli: a pack built
+  # from the SDK alone loads and runs, proved on every run before a merge. A file a pack's build needs and the SDK
+  # lacks fails here (cmake/sdk/stage-sdk.cmake). The job also scaffolds the pack template from the SDK's CLI and
+  # builds and tests it, and builds approach C, a TS-only pack (docs/downloadable-packs-part6-design.md section 2).
+  # Linux x64 only: retroplug-packs' packs-ci builds the published packs against each commit's SDK.
+  sdk-fixture:
+    needs: linux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: false
+
+      - name: Install build tools (and the CLI's libasound, libffi)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -yqq --no-install-recommends cmake ninja-build libasound2t64 libffi8
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: retroplug-sdk-linux-x64
+          path: ${{ runner.temp }}/sdk-archive
+
+      - name: This run's SDK, unpacked by the template's fetch script
+        env:
+          RETROPLUG_SDK_ARCHIVE: ${{ runner.temp }}/sdk-archive/retroplug-sdk-linux-x64.tar.gz
+        run: templates/pack/tools/fetch-sdk.sh "$RUNNER_TEMP/retroplug-sdk" linux-x64
+
+      - name: The fixture console, out of tree, against this run's SDK
+        run: >-
+          packages/native/test/packs/console-fixture/tools/ci.sh "$RUNNER_TEMP/retroplug-sdk"
+          "$RUNNER_TEMP/consolefix-build"
+
+      # The SDK's own CLI scaffolds the template, the scaffold records this run's commit, and its own tools/ci.sh
+      # builds and tests it against the same SDK (docs/downloadable-packs-part3c-plan.md).
+      - name: The pack template, scaffolded from this run's SDK
+        run: |
+          "$RUNNER_TEMP/retroplug-sdk/bin/retroplug-cli" pack new example "$RUNNER_TEMP/example"
+          sdk_commit="$(node -e 'console.log(require(process.argv[1]).commit)' "$RUNNER_TEMP/example/sdk.json")"
+          if [ "$sdk_commit" != "${{ github.sha }}" ]; then
+            echo "the scaffold's sdk.json names $sdk_commit, this run is ${{ github.sha }}" >&2
+            exit 1
+          fi
+
+      - name: The pack template, built and tested against this run's SDK
+        run: '"$RUNNER_TEMP/example/tools/ci.sh" "$RUNNER_TEMP/retroplug-sdk" "$RUNNER_TEMP/example-build"'
+
+      # Approach C (docs/downloadable-packs-part6-design.md section 2): a TS-only pack built outside the tree against
+      # this run's SDK bundles core's node API and dsp's packing from the SDK's source and imports the host's kit jobs,
+      # kit chain and N8 bridge, and the SDK's CLI loads it and runs its app half.
+      - name: Approach C, a TS-only pack built against this run's SDK
+        run: tools/fixtures/approach-c-pack/tools/ci.sh "$RUNNER_TEMP/retroplug-sdk" "$RUNNER_TEMP/approach-c-build"
+
   # The first-party Mesen pack (the packages/mesen submodule, tommitytom/RetroPlug-mesen) built and tested out of tree
   # against the SDK this run's linux job made, with the scripts its own CI runs (tools/fetch-sdk.sh, tools/ci.sh), so
   # a change here that breaks Mesen fails here, and the SDK is proved self-contained on every run
@@ -646,26 +704,6 @@ jobs:
           path: ${{ runner.temp }}/mesen-build/packs/mesen-*.rppack
           if-no-files-found: error
           retention-days: 1
-
-      # The job also proves the pack template: the SDK's own CLI scaffolds it, the scaffold records this run's commit,
-      # and its own tools/ci.sh builds and tests it against the same SDK (docs/downloadable-packs-part3c-plan.md).
-      - name: The pack template, scaffolded from this run's SDK
-        run: |
-          "$RUNNER_TEMP/retroplug-sdk/bin/retroplug-cli" pack new example "$RUNNER_TEMP/example"
-          sdk_commit="$(node -e 'console.log(require(process.argv[1]).commit)' "$RUNNER_TEMP/example/sdk.json")"
-          if [ "$sdk_commit" != "${{ github.sha }}" ]; then
-            echo "the scaffold's sdk.json names $sdk_commit, this run is ${{ github.sha }}" >&2
-            exit 1
-          fi
-
-      - name: The pack template, built and tested against this run's SDK
-        run: '"$RUNNER_TEMP/example/tools/ci.sh" "$RUNNER_TEMP/retroplug-sdk" "$RUNNER_TEMP/example-build"'
-
-      # Approach C (docs/downloadable-packs-part6-design.md section 2): a TS-only pack built outside the tree against
-      # this run's SDK bundles core's node API and dsp's packing from the SDK's source and imports the host's kit jobs,
-      # kit chain and N8 bridge, and the SDK's CLI loads it and runs its app half.
-      - name: Approach C, a TS-only pack built against this run's SDK
-        run: tools/fixtures/approach-c-pack/tools/ci.sh "$RUNNER_TEMP/retroplug-sdk" "$RUNNER_TEMP/approach-c-build"
 
   # smsggdj's pack, from its own repo at the commit .github/downstream/smsggdj.json pins, built and tested by its own
   # tools/ci.sh against this run's SDK and the Mesen pack mesen-downstream built, with its goldens exact: a RetroPlug

@@ -9,4 +9,4 @@ listed by `retroplug-cli pack roms` and present in the archive.
 It builds only against a RetroPlug pack SDK, never the repo's tree. To run it, fetch an SDK
 (`RETROPLUG_SDK_ARCHIVE=<build>/sdk/retroplug-sdk-<platform>.tar.gz templates/pack/tools/fetch-sdk.sh <dir>
 <platform>`, the archive a RetroPlug build's `retroplug-sdk` target writes) and run `tools/ci.sh <sdk dir> <build
-dir>`. RetroPlug's CI does this on every build.
+dir>`. RetroPlug's CI does this on every build (`build.yml`'s `sdk-fixture` job).

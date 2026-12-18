@@ -7,7 +7,7 @@
 #
 # The folder keeps this repo's layout, so cmake/packages.cmake, cmake/packs.cmake and tools/build-pack-halves.mjs find
 # their neighbours from an SDK exactly as from the repo. What it holds is what a pack compiles against and nothing more;
-# a file a pack's build needs and this list lacks fails the out-of-tree build (RetroPlug CI's mesen-downstream job).
+# a file a pack's build needs and this list lacks fails the out-of-tree build (build.yml's sdk-fixture job).
 foreach(_v REPO OUT_DIR ARCHIVE PLATFORM CLI REFLECTCPP_SOURCE_DIR API_LEVEL COMPILER NODE)
     if(NOT DEFINED ${_v} OR "${${_v}}" STREQUAL "")
         message(FATAL_ERROR "stage-sdk.cmake: -D${_v}=... is required")
