@@ -246,7 +246,7 @@ TEST_CASE("a core re-rated to 44.1 kHz renders what one built at 44.1 kHz render
     // been built as, so this holds a Game Boy and the fixture console to it: one run built at 44.1 kHz and one built at
     // 48 kHz and re-rated before its first block, the same document and note, and the two streams identical sample for
     // sample. The fixture sounds from the note it is sent, so each system's own lanes carry sound and a console that
-    // went silent after a re-rate cannot pass as equal to itself. Mesen's NES holds the same in the Mesen repo.
+    // went silent after a re-rate cannot pass as equal to itself. A NES pack holds the same in its own repo.
     constexpr std::size_t kLane = 1024;  // one system's samples per block
     constexpr int         kOut = 4;      // the perSystem shape: slot 0 (the GB) on 0/1, slot 1 (the fixture) on 2/3
     constexpr int         kSend = 100;
@@ -356,7 +356,7 @@ TEST_CASE("setGraph over the RPC layer places a system a document's node builds"
 TEST_CASE("an RPC button above 255 drives no button", "[engine-graph][b2]") {
     // The RPC takes a uint32 and a press queue's button is a byte, so narrowing 260 made it 4: a value the wire cannot
     // hold drove A. A value the byte cannot hold is now 0xFF, which no console's table names (SameBoy bounds a byte at
-    // its button count, and each Mesen console's remap answers -1 for one past its own), so a malformed press drives
+    // its button count, and a console pack's remap answers -1 for one past its own), so a malformed press drives
     // nothing on any of them. 255 is a byte the pad does not have, and drives nothing either.
     Engine           e(kRate);
     rp::host::test::Roms roms;

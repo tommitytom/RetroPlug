@@ -19,7 +19,7 @@ class Engine;
 // Engine. Unlike the emulator snapshot reads (EngineRpcService), these resolve the LIVE core via
 // engine_.findSystem (NOT the snapshot registry), so — like dspAllocStats — they are only valid on the
 // control thread while the audio thread is not started: the CLI's single-threaded direct-render regime.
-// Most route through the system's rp::IDebugTarget (a Mesen NES target; null on SameBoy/GBA →
+// Most route through the system's rp::IDebugTarget (a NES pack's debug target; null on SameBoy →
 // empty/false); the CPU peek/poke/step and register/runUntilPc are plain SystemBase virtuals. Only the
 // CLI binds this facet (registerDebugRpc); the plugin/UI channels never expose it.
 class DebugRpcService {
@@ -27,7 +27,7 @@ public:
     explicit DebugRpcService(Engine& engine) : engine_(engine) {}
 
     // --- live-core reads ---
-    // getApuState/getPpuState/drainEvents need a Mesen NES debug target (empty on SameBoy/GBA); the CPU
+    // getApuState/getPpuState/drainEvents need a NES pack's debug target (empty on SameBoy); the CPU
     // peek + register/step reads are SystemBase virtuals (null/empty when a backend can't serve).
     rp::ApuState                 getApuState(std::uint32_t id);
     rp::ExpansionAudioState       getExpansionAudioState(std::uint32_t id);
@@ -47,13 +47,13 @@ public:
     // What that transport is holding and what it has lost: on the NES the N8 FIFO's two stages plus
     // its cumulative dropped-byte count. The only way a test can SEE the transport drop a byte rather
     // than infer it from garbled output: the emulated queue is permissive by default, and a lossy
-    // one is opted into with the "mesen" role's `fifo` profile. Zeroes on cores without a transport.
+    // one is opted into with a NES pack's core-config role's `fifo` profile. Zeroes on cores without a transport.
     CoreTransportStats           getCoreTransportStats(std::uint32_t id);
     // A core's own counters by name (SystemBase::coreCountersInto): empty for a core that keeps none, or a gone id.
     std::vector<RpcCoreCounter>  getCoreCounters(std::uint32_t id);
 
-    // Load a cc65 `.dbg` symbol file so profiler/disassembly output shows function names. Needs a Mesen
-    // NES debug target (false on SameBoy/GBA, a gone id, or read/parse failure).
+    // Load a cc65 `.dbg` symbol file so profiler/disassembly output shows function names. Needs a NES
+    // pack's debug target (false on SameBoy, a gone id, or read/parse failure).
     bool loadLabels(std::uint32_t id, std::string path);
     // A loaded symbol's CPU address by name (a C name incl. statics, or the assembler label); nullopt
     // (JS null) when nothing is loaded, the name is unknown, or there is no debug target.
@@ -64,22 +64,22 @@ public:
     bool setCpuRegister(std::uint32_t id, std::string name, std::uint32_t value);
     bool runUntilPc(std::uint32_t id, std::uint32_t target, std::uint64_t maxCycles);
 
-    // --- breakpoints / run-until-break (needs a Mesen NES debug target; false/empty on SameBoy/GBA) ---
+    // --- breakpoints / run-until-break (needs a NES pack's debug target; false/empty on SameBoy) ---
     // setBreakpoints installs the whole set at once (replacing any prior set); each spec is execute/read/
-    // write over [start,end] with an optional Mesen condition expression. runUntilBreak steps the core
+    // write over [start,end] with an optional condition expression. runUntilBreak steps the core
     // until a breakpoint fires or `maxCycles` elapses (broke=false + defaults on the cap / no target).
     bool          setBreakpoints(std::uint32_t id, std::vector<rp::BreakpointSpec> bps);
     rp::BreakInfo runUntilBreak(std::uint32_t id, std::uint64_t maxCycles);
 
     // The breakpoint firings recorded during ORDINARY rendering since the last call, oldest first:
     // the passive twin of runUntilBreak. Install a conditional watchpoint, render the timeline as
-    // usual, then ask what tripped: that makes a Mesen condition ("value > 15", "scanline < 240") a
+    // usual, then ask what tripped: that makes a condition ("value > 15", "scanline < 240") a
     // CONTINUOUS invariant rather than something only a single-stepping run can see. `overflow`
     // counts firings past the capture cap, which a badly-scoped watchpoint will hit.
     rp::BreakHitBatch drainBreakHits(std::uint32_t id);
 
-    // --- execution trace + single-step (needs a Mesen NES debug target; empty/false on SameBoy/GBA) ---
-    // setTrace toggles Mesen's per-instruction trace logger; readTrace returns up to `count` most-recent
+    // --- execution trace + single-step (needs a NES pack's debug target; empty/false on SameBoy) ---
+    // setTrace toggles the core's per-instruction trace logger; readTrace returns up to `count` most-recent
     // rows (each a pc + formatted disassembly). stepInto/Over/Out advance one instruction / over a call /
     // out of the current frame, returning the resulting BreakInfo (broke=false + defaults when unserved).
     bool                       setTrace(std::uint32_t id, bool on);
@@ -88,7 +88,7 @@ public:
     rp::BreakInfo              stepOver(std::uint32_t id);
     rp::BreakInfo              stepOut(std::uint32_t id);
 
-    // --- profiler + disassembler + call stack (needs a Mesen NES debug target; empty/false on else) ---
+    // --- profiler + disassembler + call stack (needs a NES pack's debug target; empty/false on else) ---
     // beginProfile inits the debugger + clears the profiler (drive execution via the render window, then
     // readProfile returns the per-function stats hottest-first). disassemble decodes `count` instructions
     // from `addr`. getCallStack returns the current frames (outermost first).

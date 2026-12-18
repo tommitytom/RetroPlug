@@ -21,8 +21,8 @@ test("folderKey: separators, trailing slashes, . and .. are spelled one way", ()
 
 const listing: PackListing = {
   rows: [
-    { id: "mesen", name: "Mesen", version: "0.1.0", origin: "installed", status: "loaded", dir: "/d/mesen/0.1.0",
-      license: "GPL-3.0-only", source: "https://example.org/mesen" },
+    { id: "consolefix", name: "Console Fixture", version: "0.1.0", origin: "installed", status: "loaded",
+      dir: "/d/consolefix/0.1.0", license: "GPL-3.0-only", source: "https://example.org/consolefix" },
     { id: "blip", name: "BlipToaster", version: "0.1.0", origin: "installed", status: "loaded", pending: "0.2.0" },
     { id: "gone", version: "1.0.0", origin: "installed", status: "loaded", remove: true },
     { id: "dev", name: "Dev", version: "1.0.0", origin: "development", status: "loaded", dir: "/work/dev/1.0.0",
@@ -37,7 +37,7 @@ const listing: PackListing = {
 test("a pack row's label, status, warning, details and actions", () => {
   const page = packSettingsPage(listing, ["/work/dev/1.0.0"]);
   expect(page.packs.map((p) => [p.label, p.warn, p.canRemove, p.canKeep])).toEqual([
-    ["Mesen 0.1.0 - loaded", false, true, false],
+    ["Console Fixture 0.1.0 - loaded", false, true, false],
     ["BlipToaster 0.1.0 - update at next launch", true, true, false],
     ["gone 1.0.0 - removed at next launch", true, false, true],
     ["Dev 1.0.0 - loaded", false, true, false],
@@ -45,7 +45,8 @@ test("a pack row's label, status, warning, details and actions", () => {
     ["later 2.0.0 - not loaded", true, true, false],
   ]);
   expect(page.packs[0].details).toEqual([
-    "Status: loaded", "Version: 0.1.0", "Licence: GPL-3.0-only", "Source: https://example.org/mesen", "From: installed",
+    "Status: loaded", "Version: 0.1.0", "Licence: GPL-3.0-only", "Source: https://example.org/consolefix",
+    "From: installed",
   ]);
   expect(page.packs[1].details.includes("Next launch: 0.2.0")).toBe(true);
   expect(page.packs[2].details.includes("Next launch: removed")).toBe(true);

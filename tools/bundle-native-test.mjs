@@ -34,7 +34,6 @@ await build({
     "process.env.NODE_ENV": '"production"',
     __CONFIG_DIR__: JSON.stringify(cfgDir),
     __RESOURCES_DIR__: JSON.stringify(RES),
-    __REPO_RESOURCES_DIR__: JSON.stringify(RES),
   },
 });
 console.log(`bundled ${slug} -> ${out} (configDir=${cfgDir})`);

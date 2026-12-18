@@ -378,7 +378,7 @@ export function sdkSurfaceCheck(): void {
   void interleaveStereoStreams([deinterleaveStereo(new Float32Array(4))[0]]);
   // `runSession` is not called here: it exits the process, which this compile-only check must not do.
 
-  // The calls the Mesen cases moving out of RetroPlug make (the run-time twin is
+  // The calls a console pack's cases make, the ones that moved out of RetroPlug (the run-time twin is
   // tools/fixtures/ts-harness-sdk/tests/surface-3b.test.ts).
   const dir: string = s.backend.configDir();
   const frame: FrameData | null = s.backend.getFrame(id);

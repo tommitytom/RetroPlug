@@ -1,17 +1,17 @@
-// Files end to end on the headless display (docs/n8-sd-card-dma-design.md section 4.4): an NES (BlipToaster on Mesen)
-// whose emulated SD card is picked through System > SD Card (the file dialog answered by a stub), its card listed in
-// the Files cell beside the tile, and every action run against the card, checked on disk. The cell has the keyboard
-// while it is focused, and the pick's rebuild keeps it beside the same system.
+// Files end to end on the headless display (docs/n8-sd-card-dma-design.md section 4.4): the fixture console
+// (consolefix, tone.rpfix) whose card is picked through System > SD Card (the file dialog answered by a stub), its
+// card listed in the Files cell beside the tile, and every action run against the card, checked on disk. The cell has
+// the keyboard while it is focused, and the pick's rebuild keeps it beside the same system.
 import { test, expect, ui, navTo, Key } from "ui-harness";
 import { createRealBackend } from "../src/realBackend";
 
-test("Files lists the NES's SD card beside it, adds, copies out, makes a folder and deletes", () => {
+test("Files lists the fixture console's card beside it, adds, copies out, makes a folder and deletes", () => {
   const be = createRealBackend();
   const card = be.configDir() + "/files-ui-card";
   const src = be.configDir() + "/files-ui-src.bin";
   const out = be.configDir() + "/files-ui-out.bin";
-  for (const p of [card + "/nesvj/a.raw", src, out]) be.deleteFile(p);
-  expect(be.writeFile(card + "/nesvj/a.raw", new Uint8Array([1, 2, 3]))).toBeTruthy();
+  for (const p of [card + "/cardfiles/a.raw", src, out]) be.deleteFile(p);
+  expect(be.writeFile(card + "/cardfiles/a.raw", new Uint8Array([1, 2, 3]))).toBeTruthy();
   expect(be.writeFile(src, new Uint8Array([9, 8, 7, 6]))).toBeTruthy();
 
   const g = globalThis as {
@@ -23,7 +23,7 @@ test("Files lists the NES's SD card beside it, adds, copies out, makes a folder 
 
   expect(ui.boot()).toBeTruthy();
   ui.pump(30);
-  ui.fileDrop(ui.romDir() + "/bliptoaster.nes", 0, 0);
+  ui.fileDrop(ui.romDir() + "/tone.rpfix", 0, 0);
   ui.pump(60);
   expect(ui.findByTestId("tile-0") != null).toBeTruthy();
   // Esc opens the instance menu unless it is already up (a pick leaves it open, at its root); then System opens its
@@ -38,9 +38,10 @@ test("Files lists the NES's SD card beside it, adds, copies out, makes a folder 
     ui.pump(60);
   };
 
-  // Pick the card: the system rebuilds under a new id.
+  // Pick the card: the system rebuilds under a new id. Until then the fixture has no card, so no Files row.
   openSystem();
-  expect(navTo("SD Card: Scratch", 40)).toBeTruthy();
+  expect(ui.findByTextContaining("Files...") == null).toBeTruthy();
+  expect(navTo("SD Card: None", 40)).toBeTruthy();
   ui.tapKey(Key.Enter);
   ui.pump(60);
 
@@ -53,10 +54,10 @@ test("Files lists the NES's SD card beside it, adds, copies out, makes a folder 
   const side = ui.findByTestId("side-files-0")!;
   expect(side != null).toBeTruthy();
   expect(side.x).toBe(tile.x + tile.width);
-  expect(ui.findByTextContaining("Files: SD Card: /") != null).toBeTruthy();
+  expect(ui.findByTextContaining("Files: Fixture Card: /") != null).toBeTruthy();
 
-  // Into nesvj/, then Add File: the stub answers the source file, which lands beside a.raw.
-  expect(navTo("nesvj/", 40)).toBeTruthy();
+  // Into cardfiles/, then Add File: the stub answers the source file, which lands beside a.raw.
+  expect(navTo("cardfiles/", 40)).toBeTruthy();
   ui.tapKey(Key.Enter);
   ui.pump(30);
   expect(ui.findByTextContaining("a.raw") != null).toBeTruthy();
@@ -64,7 +65,7 @@ test("Files lists the NES's SD card beside it, adds, copies out, makes a folder 
   expect(navTo("Add File...", 40)).toBeTruthy();
   ui.tapKey(Key.Enter);
   ui.pump(60);
-  expect(Array.from(be.readFile(card + "/nesvj/files-ui-src.bin") ?? [])).toEqual([9, 8, 7, 6]);
+  expect(Array.from(be.readFile(card + "/cardfiles/files-ui-src.bin") ?? [])).toEqual([9, 8, 7, 6]);
 
   // Copy a.raw out: the stub answers the destination.
   answer = out;
@@ -82,8 +83,8 @@ test("Files lists the NES's SD card beside it, adds, copies out, makes a folder 
   ui.pump(5);
   ui.tapKey(Key.Enter);
   ui.pump(60);
-  expect(be.fileExists(card + "/nesvj/a.raw")).toBe(false);
-  expect(be.fileExists(card + "/nesvj/files-ui-src.bin")).toBe(true);
+  expect(be.fileExists(card + "/cardfiles/a.raw")).toBe(false);
+  expect(be.fileExists(card + "/cardfiles/files-ui-src.bin")).toBe(true);
 
   // New Folder, typed through its prompt, then deleted from inside it.
   expect(navTo("New Folder...", 40)).toBeTruthy();
@@ -92,7 +93,7 @@ test("Files lists the NES's SD card beside it, adds, copies out, makes a folder 
   for (const ch of "made") ui.tapKey(ch.charCodeAt(0));
   ui.tapKey(Key.Enter);
   ui.pump(60);
-  expect(be.listDir(card + "/nesvj").includes("made/")).toBe(true);
+  expect(be.listDir(card + "/cardfiles").includes("made/")).toBe(true);
   expect(navTo("made/", 40)).toBeTruthy();
   ui.tapKey(Key.Enter);
   ui.pump(30);
@@ -101,11 +102,11 @@ test("Files lists the NES's SD card beside it, adds, copies out, makes a folder 
   ui.pump(5);
   ui.tapKey(Key.Enter);
   ui.pump(60);
-  expect(be.listDir(card + "/nesvj").includes("made/")).toBe(false);
-  expect(ui.findByText("Files: SD Card: /nesvj") != null).toBeTruthy(); // back in its parent
+  expect(be.listDir(card + "/cardfiles").includes("made/")).toBe(false);
+  expect(ui.findByText("Files: Fixture Card: /cardfiles") != null).toBeTruthy(); // back in its parent
 
   // A file a host tool writes appears on its own (the emulated card is re-listed while shown).
-  expect(be.writeFile(card + "/nesvj/dropped.raw", new Uint8Array([5]))).toBeTruthy();
+  expect(be.writeFile(card + "/cardfiles/dropped.raw", new Uint8Array([5]))).toBeTruthy();
   ui.pump(90);
   expect(ui.findByTextContaining("dropped.raw") != null).toBeTruthy();
 
@@ -130,7 +131,7 @@ test("Files lists the NES's SD card beside it, adds, copies out, makes a folder 
   expect(side2.x).toBe(ui.findByTestId("tile-0")!.x + ui.findByTestId("tile-0")!.width);
   expect(ui.findByTextContaining("other.raw") != null).toBeTruthy();
 
-  for (const p of [card + "/nesvj/files-ui-src.bin", card + "/nesvj/dropped.raw", card2 + "/other.raw", src, out]) {
+  for (const p of [card + "/cardfiles/files-ui-src.bin", card + "/cardfiles/dropped.raw", card2 + "/other.raw", src, out]) {
     be.deleteFile(p);
   }
 });

@@ -3,7 +3,7 @@
   "private": true,
   "retroplug": {
     "products": {
-      "dev": ["zeta", "alpha", "beta"],
+      "desktop": ["zeta", "alpha", "beta"],
       "solo": ["zeta"],
       "out-of-order": ["beta", "alpha"],
       "unknown-package": ["alpha", "nowhere"],

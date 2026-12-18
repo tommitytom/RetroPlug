@@ -51,6 +51,8 @@ process.on("exit", () => rmSync(PACKS_SCRATCH, { recursive: true, force: true })
 
 // The generated package registries first (src/generated, docs/modular-graph-phase-f1-design.md section 3): the tests
 // bundle src, which imports them, so they must exist before the first esbuild run. A fresh checkout has none.
+// The pure tier bundles against the shell's own generated tree, the desktop list's (the union every product is held
+// to): test/_stubNes.ts claims `nes` there with no other console claiming it.
 generate();
 
 // The packages' boundaries next (scripts/check-boundaries.mjs, docs/modular-graph-phase-f1-design.md section 4): a
@@ -133,7 +135,6 @@ if (!tests.length) {
 async function runOne({ file, slug }) {
   const outFile = join(OUT_DIR, `${slug}.js`);
   mkdirSync(dirname(outFile), { recursive: true });
-
   try {
     await build({
       entryPoints: [file],

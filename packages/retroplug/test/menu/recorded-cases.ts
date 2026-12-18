@@ -1,8 +1,9 @@
 // The case matrix the menu equality test records and replays (docs/modular-graph-phase-f4b-design.md section 7.5,
 // item 1). Every case builds a project over MockBackend, composes the app's stores and builds the tree the menu shows:
-// each console, each tracker cart with a readable ROM, a project that drives an N8 and one with a Launchpad running
-// MI.MAP, a two-system project (the Link Group row), the start menu and the settings menus. The record is taken from
-// the menu code before F4b moved any of it (a `git archive 8a74339b9` tree) and this module is the same code that
+// the Game Boy, the fixture console and test/_stubNes.ts's NES (for the N8), each tracker cart with a readable ROM, a
+// project that drives an N8 and one with a Launchpad running MI.MAP, a two-system project (the Link Group row), the
+// start menu and the settings menus. The record is taken from the menu code before F4b moved any of it (a
+// `git archive 8a74339b9` tree) and this module is the same code that
 // replays it, so a row that changes placement, label, gate, order or the value a step writes fails there.
 //
 // A tree is recorded flattened (id, kind, label, disabled, children, and an inline row's verb list). A cycler is
@@ -26,7 +27,8 @@ import type { LaunchpadClient } from "@retroplug/launchpad/client";
 import { ROM_SIZE, BANK_SIZE, PALETTE_SIZE, PALETTE_CHECK } from "@retroplug/lsdj/rom";
 import { loadSongToWorking, savFrom, injectSong } from "@retroplug/lsdj";
 import * as R from "@retroplug/lsdj/codec/regions";
-import { gbRom, gbRomBattery, gbaRom, lsdjRom, nesRom } from "../systems/fixtures";
+import { gbRom, gbRomBattery, lsdjRom, toneRom } from "../systems/fixtures";
+import { stubNesRom } from "../_stubNes";
 import { packSongs, trackfixRom } from "../_trackfix";
 import { commitContributions } from "../../src/contributions/registry";
 import { uiRegistry } from "../../ui/contributions/uiRegistries";
@@ -152,15 +154,6 @@ function fakeLaunchpad(connected = true): LaunchpadClient {
   } as unknown as LaunchpadClient;
 }
 
-/** A GG or SMS cart: the Sega header read from the first bank, its region nibble the console (an SMS is 4, a Game Gear
- *  is 6). Nothing else in the image is a ROM any core boots; the menu only classifies it. */
-function segaRom(region: number): Uint8Array {
-  const bytes = new Uint8Array(0x8000);
-  bytes.set([0x54, 0x4d, 0x52, 0x20, 0x53, 0x45, 0x47, 0x41], 0x7ff0); // "TMR SEGA"
-  bytes[0x7ff0 + 0xf] = region << 4;
-  return bytes;
-}
-
 /** Add a system at `path` from the backend's seeded bytes and return its id. */
 export function add(backend: MockBackend, stores: AppStores, path: string, rom: Uint8Array): number {
   backend.seed(path, rom);
@@ -243,22 +236,18 @@ export const CASES: readonly RecordedCase[] = [
       s.project.systems.setRoleConfig(id, "sameboy", { model: "sgb" });
     },
   },
-  { name: "gba", menu: "instance", build: (be, s) => void add(be, s, "/roms/g.gba", gbaRom()) },
-  { name: "nes", menu: "instance", build: (be, s) => void add(be, s, "/roms/g.nes", nesRom()) },
-  { name: "sms", menu: "instance", build: (be, s) => void add(be, s, "/roms/g.sms", segaRom(4)) },
-  { name: "gg", menu: "instance", build: (be, s) => void add(be, s, "/roms/g.gg", segaRom(6)) },
   {
     name: "nes-n8",
     menu: "instance",
     n8: true,
-    build: (be, s) => void add(be, s, "/roms/g.nes", nesRom()),
+    build: (be, s) => void add(be, s, "/roms/g.nes", stubNesRom()),
   },
   {
-    name: "nes-launchpad",
+    name: "gb-launchpad",
     menu: "instance",
     launchpad: true,
     build: (be, s) => {
-      add(be, s, "/roms/g.nes", nesRom());
+      add(be, s, "/roms/g.gb", gbRom());
       launchpadProject(s, "lsdj-midimap");
     },
   },
@@ -290,11 +279,11 @@ export const CASES: readonly RecordedCase[] = [
     },
   },
   {
-    name: "nes-multi",
+    name: "fixture-multi",
     menu: "instance",
     build: (be, s) => {
-      add(be, s, "/roms/a.nes", nesRom());
-      add(be, s, "/roms/b.nes", nesRom());
+      add(be, s, "/roms/a.rpfix", toneRom());
+      add(be, s, "/roms/b.rpfix", toneRom());
     },
   },
   { name: "lsdj", menu: "instance", build: (be, s) => void add(be, s, "/roms/l.gb", lsdjRom()) },
@@ -353,19 +342,6 @@ export const CASES: readonly RecordedCase[] = [
       // with the missing-role warning row (the M3 design's section 8).
       s.project.systems.adopt({ romPath: "/roms/h.gb", core: "sameboy", roles: [{ kind: "retro-role", config: {} }] });
     },
-  },
-  {
-    name: "hand-nes",
-    menu: "instance",
-    build: (be, s) =>
-      adoptHandEdited(be, s, "/roms/h.nes", nesRom(), "mesen", {
-        region: "no-such-region",
-        removeSpriteLimit: "yes",
-        apuLatencyMs: 99,
-        expansionVolume: -5,
-        driveRealCart: 1,
-        enableFm: "off",
-      }),
   },
   {
     name: "lsdj-songs",
@@ -437,14 +413,14 @@ export const CASES: readonly RecordedCase[] = [
     name: "start-n8",
     menu: "start",
     n8: true,
-    build: (be, s) => void add(be, s, "/roms/g.nes", nesRom()),
+    build: (be, s) => void add(be, s, "/roms/g.nes", stubNesRom()),
   },
   {
     name: "hand-controller",
     menu: "instance",
     launchpad: true,
     build: (be, s) => {
-      add(be, s, "/roms/g.nes", nesRom());
+      add(be, s, "/roms/g.gb", gbRom());
       // A project whose controller config was written by hand (or by an older build): the rows show what the app RUNS
       // for it, which is the schema's default for a value it does not know rather than the raw stored one.
       launchpadProject(s, "lsdj-midimap", { quantise: 3, follow: "yes" });
@@ -457,7 +433,7 @@ export const CASES: readonly RecordedCase[] = [
     midi: true,
     audio: true,
     n8: true,
-    build: (be, s) => void add(be, s, "/roms/g.nes", nesRom()),
+    build: (be, s) => void add(be, s, "/roms/g.nes", stubNesRom()),
   },
   {
     name: "standalone-instance",
@@ -466,7 +442,7 @@ export const CASES: readonly RecordedCase[] = [
     midi: true,
     launchpad: true,
     build: (be, s) => {
-      add(be, s, "/roms/g.nes", nesRom());
+      add(be, s, "/roms/g.gb", gbRom());
       launchpadProject(s, "lsdj-midimap");
     },
   },
@@ -478,7 +454,7 @@ export const CASES: readonly RecordedCase[] = [
     launchpad: true,
     scanning: true,
     build: (be, s) => {
-      add(be, s, "/roms/g.nes", nesRom());
+      add(be, s, "/roms/g.gb", gbRom());
       launchpadProject(s, "lsdj-midimap");
     },
   },

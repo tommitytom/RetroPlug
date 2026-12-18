@@ -28,7 +28,7 @@ re-explaining them. For the C++ script host the nodes run in, see [02-native-hos
 | Carries | a backend's live emulator knobs | a feature's settings (a sync mode, an asset override) |
 | Attached by | backend/core kind | ROM identity (a `RomProvider`) |
 | `category` | `"system"` | `"feature"` |
-| Examples today | `sameboy`, `mesen` | `mgb`, `lsdj-sync`, `risa-sync`, `lsdj-assets` |
+| Examples today | `sameboy` (and a console pack's, such as the Mesen pack's `mesen`) | `mgb`, `lsdj-sync`, `risa-sync`, `lsdj-assets` |
 | Config reaches the live core? | **yes**: the only role config that does, its live fields as its system node's settings and params | **no**: its config never gets a C++ struct |
 | Where behaviour lives | inside the core (its system node applies the fields) | its protocol node, when it has one; otherwise the control plane (an asset override is folded into the ROM there) |
 
@@ -149,71 +149,29 @@ console, cart and app that contributes a role has its own package, and the contr
 [@retroplug/lsdj-launchpad](../packages/lsdj-launchpad/ts/app.ts)'s, a bridge package that depends on the controller
 and on LSDj and is depended on by neither.
 
-**System roles** ([@retroplug/sameboy](../packages/sameboy/ts/app.ts),
-[@retroplug/mesen](../packages/mesen/ts/app.ts)), each owned by the package whose core it configures, keyed by core
-value, each enum a label mirroring a native enum (the label tuples in
-[@retroplug/sameboy/ts/enums.ts](../packages/sameboy/ts/enums.ts) and
-[@retroplug/mesen/ts/enums.ts](../packages/mesen/ts/enums.ts)), which is what a `.rplg` saves and what the system
+**System roles** ([@retroplug/sameboy](../packages/sameboy/ts/app.ts), and a console pack's own), each owned by the
+package whose core it configures, keyed by core value, each enum a label mirroring a native enum (the label tuples in
+[@retroplug/sameboy/ts/enums.ts](../packages/sameboy/ts/enums.ts)), which is what a `.rplg` saves and what the system
 node reads:
 
 | Role | Config (zod, defaults) |
 |---|---|
 | `sameboy` | `model` (`"cgbC"`), `highpass` (`"accurate"`), `linkGroupId` 0-255, `fastBoot` bool (true), plus the display group (`colorCorrection`, `dmgPalette`, `lightTemperature`) |
-| `mesen` | one role for every Mesen platform, so the knobs are per-platform and the menu gates each group. NES: `region`, `removeSpriteLimit`, `apuLatencyMs`, the cartridge-accuracy pair (`s5bNoise` / `mmc5PhaseReset`, both defaulting to `"n8"`), `expansionVolume` (the cartridge sound chip's level, percent of unity: the same value the cart node rescales into a connected N8's `master_vol`), `channelExportMode`, `sdRoot`. SMS/GG: `enableFm` |
 
-Not every system-role field is live. The live ones are the system node's knobs (below);
-`channelExportMode`, `sdRoot`, the FIFO profile and its two overrides, the N8 link and its round trip, and
-SMS `enableFm` are read only when the core is **constructed**, so an edit is a rebuild the same call makes:
-`setRoleConfig(id, …)` builds a new system under a new id with the battery carried, and no `reset(id)` follows
-it: code written against the old contract may still issue one, and a reset of the old id resets its replacement
-([03](03-ts-layer.md) has the construct-time paragraph and the forwarding). (`region` is read at construct too, and
-is also a knob: a live edit resets the core, as switching a console's region would.) `sdRoot` is the host directory the
-emulated EverDrive N8 SD card maps to (`"/"` on the card), for a NES ROM that pulls its data off the cartridge;
-empty means the core's own scratch card: each build takes a fresh one, so a rebuild (a reset included) empties it, and
-a card worth keeping is a picked folder. The scratch card is `retroplug-sd-<pid>-<random>` under the system temp
-directory, made with the FIFO by exclusive creation (a name or symlink already there is refused and another suffix
-tried; mode 0700) and removed when the FIFO is destroyed; each new FIFO also sweeps the scratch cards of pids that are
-gone (a killed host never runs a destructor), as the Mesen scratch root is. With no temp directory the card is empty and
-every path of it is refused, never the working directory. A running ROM is held to the card as the host's own route is:
-`NesEverdriveFifo::toHostPath` refuses (open, info and delete answer `FAT_NO_FILE`, dir-load and mkdir `FAT_NO_PATH`) a
-path with a `..` part, a second leading `/`, a `\`, `:` or control character, a segment ending in `.` or a space or a
-Windows device name, one that resolves outside the card by `weakly_canonical` (a symlink out), or one that reaches a
-dangling symlink (a write would create its target); and a delete of the card's root (an empty or `/` path) answers
-`FAT_NO_FILE`. The System submenu's `SD Card: <folder>` row (`Scratch` when unset) opens the
-host's folder dialog and sets `sdRoot`, and `Use Scratch SD Card`, shown only with a folder set, empties it; both are
-Mesen's `system.settings` rows, shown for an NES system whose `mesen` role is attached. The NES's storage
-(`rp.system.storage/1`, [02](02-native-host.md#device-nodes-their-links-and-capability-jobs)) is that card,
-the N8 FIFO's folder, labelled "SD Card", and Files browses it. Reading back what such a ROM sends
-is `drainCoreBytes` ([09](09-cli-debugging.md)). A ROM can also skip the CPU entirely: `CMD_F_FRD_MEM` has
-the emulated MCU read the open file straight into cartridge memory over the PI bus, which `MesenNesSystem`
-backs for two windows: the CHR-RAM window (PI `0xC00000`) and PRG, flat from the PRG chip's base whatever the mapper
-banks (PI offset N is PRG offset N, so a 64 KB PRG's fixed bank 3 is at `+0xC000`). SRAM and CHR-ROM are refused.
-A PRG write is a plain write into Mesen's PRG buffer, as the N8's core makes, never through the CPU bus; it bypasses
-Mesen's debugger, so its disassembly cache and CDL go stale if DMA'd code is traced, and a savestate keeps DMA'd PRG
-only on the mappers that flash themselves. That transfer's duration is modelled from the rate
-measured on real hardware, so the ROM's wait loop spins about as long here as it does on a console. The whole
-range the ROM asks for is validated before a byte moves, so a request that overruns the window answers an Edio
-error (`0x13`) and leaves both the cartridge and the file pointer untouched, even when the file would have run out
-first.
+A console pack's role is its pack's to document: the Mesen pack's `mesen` role (one for its NES, GBA and Master System /
+Game Gear, in [its repo](https://github.com/tommitytom/RetroPlug-mesen)) carries, among its knobs, the NES's
+`expansionVolume` (the cartridge sound chip's level, percent of unity: the same value the cart node rescales into a
+connected N8's `master_vol`) and `sdRoot`, the host directory its emulated EverDrive N8 SD card maps to.
 
-While that transfer is in flight the MCU holds the cartridge bus, as on a console (measured on PAL: a free-running DMC
-tone is damaged in proportion to the DMA rate, a stopped DMC is clean). A DMC sample fetch from cartridge space inside
-the modelled window is answered `$00` (an assumption: the real value is unmeasured) and counted in
-`n8.dmcFetchesDuringDma`; an ordinary CPU read from cartridge space (`$4020`-`$FFFF`, not the FIFO registers) is only
-counted, in `n8.cartReadsDuringDma`, never corrupted, so a ROM that waits on `$40FF` from a loop in PRG still works
-while a test can assert the loop runs from RAM. Both are cumulative `getCoreCounters` entries
-([09](09-cli-debugging.md)), fed by a read observer (`NesMemoryManager::SetCartReadHook`) the FIFO role installs. The
-hook is installed only while a transfer's window is open (always on it cost the render about 4%, now 0.5%) and is
-switched only on the core's thread, and a region reset closes an open window. A DMA with no clock source has no window,
-so it counts nothing.
-
-`fifo` (plus the `fifoDepth` / `fifoBytesPerSecond` overrides) says how faithfully that FIFO behaves
-like the cartridge's. It defaults to `"instant"` (unbounded and delivered immediately, which is what
-every existing test assumes), and `"hardware"` opts in to 2048 bytes deep, dropping when full, fed at
-the wire's ~150 KB/s. Both of those absences hide a bug class rather than being bugs: a ROM that
-cannot lose a byte never has its recovery path exercised, and one handed a whole chunk atomically is
-never starved mid-structure. `getCoreTransportStats` reports both queue depths and the cumulative
-drop count ([09](09-cli-debugging.md)).
+Not every system-role field is live. The live ones are the system node's knobs (below); a construct-time field (the
+Mesen pack's `channelExportMode`, `sdRoot`, FIFO profile, N8 link and `enableFm`, for example) is read only when the
+core is **constructed**, so an edit is a rebuild the same call makes: `setRoleConfig(id, …)` builds a new system under
+a new id with the battery carried, and no `reset(id)` follows it: code written against the old contract may still issue
+one, and a reset of the old id resets its replacement ([03](03-ts-layer.md) has the construct-time paragraph and the
+forwarding). (A field may be read at construct and also be a knob: a live edit of the Mesen pack's `region` resets the
+core, as switching a console's region would.) A console's storage (`rp.system.storage/1`,
+[02](02-native-host.md#device-nodes-their-links-and-capability-jobs)), such as the Mesen pack's NES SD card or the
+console fixture's card, is what Files browses, and the menu rows that set it are its pack's `system.settings` rows.
 
 **Roles with a protocol node**: each is its package's `app` module contribution
 (`mgb` in [@retroplug/mgb](../packages/mgb/ts/app.ts), `nes-n8-midi` in [@retroplug/n8](../packages/n8/ts/app.ts),
@@ -329,9 +287,9 @@ routing node's outputs follow the systems); a system removed and added again get
   node's test holds every mode to ([midi-route.test.ts](../packages/core/ts/test/midi-route.test.ts)).
 - **`rp.mgb.midi`** sends each routed message's bytes as one `serialIn` message at its frame, which is all
   mGB listens for (the system node applies a message's bytes in order at its frame).
-- **`rp.n8.midi-to-fifo`** sends each routed message whole to the NES core's `midi` input, which feeds the
-  always-attached N8 FIFO. Its input is `midiIn` because its output is named for the system input it
-  feeds, as every protocol node's is.
+- **`rp.n8.midi-to-fifo`** sends each routed message whole to the NES system's `midi` input, which a NES pack's core
+  feeds to its emulated N8 FIFO (the Mesen pack's NES has one always attached). Its input is `midiIn` because its
+  output is named for the system input it feeds, as every protocol node's is.
 - **`rp.risa.sync`** drives risa's N8-FIFO host-sync receive path from the transport alone: on a rise, or a
   ppq discontinuity while playing (a seek or a loop), a 5-byte arm+locate computed from the block-start
   ppq, flushing the FIFO (`RP_MESSAGE_FLUSH`), then START; on a fall, STOP; while playing, a 24-PPQN clock
@@ -610,8 +568,8 @@ TypeScript ([packages/retroplug/src/](../packages/retroplug/src/)):
   `RoleRegistry` / `RomProvider` / `onConstruct`.
 - [host.ts](../packages/core/ts/host.ts): the grouped `Host<G>` contract a hook asks a surface for, and the
   groups the three surfaces (UI, CLI, render) build.
-- [packages/sameboy/ts/app.ts](../packages/sameboy/ts/app.ts) and [packages/mesen/ts/app.ts](../packages/mesen/ts/app.ts): the
-  `sameboy` and `mesen` system-roles, each contributed by the package whose core it configures.
+- [packages/sameboy/ts/app.ts](../packages/sameboy/ts/app.ts): the `sameboy` system-role, contributed by the package
+  whose core it configures (a console pack contributes its own, as the Mesen pack does `mesen`).
 - the sync roles, each in its package's `app` module: [mgb](../packages/mgb/ts/app.ts),
   [n8](../packages/n8/ts/app.ts), [risa](https://github.com/tommitytom/RetroPlug-risa/blob/main/ts/app.ts), [smsggdj](https://github.com/tommitytom/RetroPlug-smsggdj/blob/main/ts/app.ts) and
   [lsdj](../packages/lsdj/ts/app.ts) (which also carries the `onConstruct` seed). Their nodes are the same packages'
@@ -650,7 +608,8 @@ Native ([packages/native/src/](../packages/native/src/)):
 - [ScriptHost.hpp](../packages/native/src/host/script/ScriptHost.hpp) /
   [ScriptHost.cpp](../packages/native/src/host/script/ScriptHost.cpp): the script-node runtime the
   protocol nodes run in.
-- [MesenNode.cpp](../packages/mesen/native/src/system/mesen/MesenNode.cpp): each system node's settings, params
+- [SystemNode.hpp](../packages/system/native/src/system/SystemNode.hpp) and
+  [SameBoyNode.cpp](../packages/sameboy/native/src/system/sameboy/SameBoyNode.cpp): each system node's settings, params
   and inputs, applied before its core runs.
 - [HostIoNodes.cpp](../packages/host-io/native/src/host/graph/HostIoNodes.cpp): the host MIDI I/O nodes the protocol
   nodes read from and send to; [N8Node.cpp](../packages/n8/native/src/n8/N8Node.cpp): the cart's node;

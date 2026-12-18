@@ -222,7 +222,9 @@ struct Structure {
     bool                       surface = false;
 };
 
-const std::set<std::string> kSystemTypes{"rp.sameboy.gb", "rp.mesen.nes", "rp.mesen.gba", "rp.mesen.sms"};
+// The system node types the rig's probes stand in for: the Game Boy, the fixture console, and the pure tier's stub NES
+// (packages/retroplug/test/_stubNes.ts), which the role goldens' N8 rows run on and no binary registers.
+const std::set<std::string> kSystemTypes{"rp.sameboy.gb", "rp.consolefix.tone", "rp.stubnes.nes"};
 const std::set<std::string> kLeftOut{"rp.core.split", "rp.core.add", "rp.host.audio-out", "rp.n8.nes"};
 
 Structure standIns(const GoldenCase& c, const Document& doc) {

@@ -3,8 +3,8 @@
 // The two halves of BlipToaster's reliable link test (transport/N8ReliableLink.hpp, the n8-wire package's): the ROM's
 // own rules as a model the sender can be driven against, and the little frame arithmetic a case compares the wire with.
 // The sender's half of the link is the N8 pack's own test binary's, and the emulated cart FIFO that speaks it from the
-// other side is the Mesen package's (system/mesen/roles/NesN8FifoRole.hpp), so the model lives here, in the test helper
-// library, and both test binaries link it: the N8 pack's and the Mesen package's.
+// other side is a NES pack's FIFO role, so the model lives here, in the test helper library, where both test binaries
+// can link it: the N8 pack's and a NES pack's.
 //
 // Why HERE and not beside the wire: the model is a test's DSL for the ROM's rules, not part of the wire, and both
 // binaries already link this library, so one target serves them; putting it in n8-wire would make that package carry a

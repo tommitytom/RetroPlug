@@ -1,6 +1,6 @@
 // F6 (cli/reg-decode.ts): decodeExpansionWrites reconstructs expansion-audio registers from a write log,
 // here from synthetic writes. The case that decodes a real VRC6 ROM's drainEvents log and checks freqReg
-// against the live decoded state runs in the Mesen repo (packages/mesen/test/cli/dsp-reg-decode).
+// against the live decoded state runs in a NES pack's repo.
 import { test, expect } from "@retroplug/testing";
 import { decodeExpansionWrites } from "../cli/reg-decode";
 import { type DebugEvent } from "../src/backend";
@@ -13,7 +13,7 @@ function mkWrites(pairs: [number, number][]): DebugEvent[] {
 }
 
 test("decodeExpansionWrites(vrc6) honors the masked $9003 mirror ($9007 -> shift/halt)", () => {
-  // $9007 masks to $9003 in Mesen (addr & 0xF003); an exact-address decode would miss the frequency shift.
+  // $9007 masks to $9003 in the NES core (addr & 0xF003); an exact-address decode would miss the frequency shift.
   const d = decodeExpansionWrites(mkWrites([[0x9000, 0x3f], [0x9001, 0xfd], [0x9002, 0x80], [0x9007, 0x02]]), "vrc6").vrc6!;
   expect(d[0].freqReg === 253 && d[0].enabled && d[0].duty === 3 && d[0].volume === 15).toBeTruthy();
   expect(d[0].freqShift === 4).toBeTruthy(); // $9007 (=$9003 mirror) bit1 -> shift 4

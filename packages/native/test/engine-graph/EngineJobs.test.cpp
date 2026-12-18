@@ -17,12 +17,13 @@
 // per-channel render's across its calls, on an eight-lane host), and a call of another shape, a renderBlocks run or a
 // rate change drops it; exact blocks carry nothing.
 //
-// Run via `pnpm test:plugin engine-graph`, or `build/bin/retroplug-engine-graph-test "[engine-jobs]"`. The ROMs are the
-// repo's own (resources/roms), which render silence through the render library with no song or MIDI but for an mGB
-// booted as a Super Game Boy with Start unpressed, whose boot jingle sounds: the back-to-back and parallel case renders
-// two, so on CI the job-against-direct comparison holds sound there and the WAV's header and length elsewhere. The case
-// that needs a sounding render of a song reads an LSDj one from the fixture tree (RETROPLUG_RESOURCES_DIR) and skips
-// without it. A few cases give the pool a body of their own (EngineJobBody) to hold its rules to an exact timeline.
+// Run via `pnpm test:plugin engine-graph`, or `build/bin/retroplug-engine-graph-test "[engine-jobs]"`. The ROM is the
+// repo's own (mGB, packages/mgb/rom), which renders silence through the render library with no song or MIDI but
+// for an mGB booted as a Super Game Boy with Start unpressed, whose boot jingle sounds: the back-to-back and
+// parallel case renders two, so on CI the job-against-direct comparison holds sound there and the WAV's header
+// and length elsewhere. The case that needs a sounding render of a song reads an LSDj one from the fixture tree
+// (RETROPLUG_RESOURCES_DIR) and skips without it. A few cases give the pool a body of their own (EngineJobBody)
+// to hold its rules to an exact timeline.
 // Every core in this binary powers on in a fixed state (Deterministic.cpp), so two renders of one spec agree, and
 // SameBoy's power-on generator is off.
 
@@ -564,8 +565,8 @@ TEST_CASE("renders run back to back on one reused worker and in parallel on seve
           "[engine-graph][engine-jobs]") {
     TempDir dir;
     // A Game Boy core, two Super Game Boys and an LSDj song when the fixtures are here: each core's process-wide and
-    // thread-local state is met by the renders after it on the same thread, and beside it on others. The Mesen consoles
-    // (a NES and an SMS) take the same rounds in the Mesen repo.
+    // thread-local state is met by the renders after it on the same thread, and beside it on others. The console packs'
+    // cores (a NES and an SMS) take the same rounds in their own repos.
     // The Super Game Boy is an mGB with the model set and Start left unpressed, which plays the boot jingle: the one
     // sound the repo's own ROMs make with no song or MIDI, so the comparison holds sound on CI too. The parallel round
     // runs first, so with the tag run alone its two jingles are the process's first, side by side: SameBoy's SGB sine

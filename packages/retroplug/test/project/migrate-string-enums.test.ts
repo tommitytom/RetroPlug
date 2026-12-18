@@ -3,6 +3,7 @@
 // on load; a v3 config is untouched; an unknown/out-of-range integer falls to the schema default. `zoom`
 // and the genuine-numeric role fields (linkGroupId, tempoDivisor) stay numeric.
 import { test, expect } from "@retroplug/testing";
+import "../_stubNes";
 import { parseConfig, serializeConfig, buildConfig, DEFAULT_SETTINGS, K_PROJECT } from "../../src/projectConfig";
 import type { ProjectSettings } from "../../src/projectConfig";
 import type { SystemEntry } from "../../src/systemsList";
@@ -43,7 +44,7 @@ test("v2→v3: integer role-config enums migrate to strings; numeric fields stay
       },
       {
         platform: "nes",
-        core: "mesen",
+        core: "stubnes",
         romPath: "/b.nes",
         roles: [{ kind: "mesen", config: { region: 2, removeSpriteLimit: false, channelExportMode: 3 } }],
       },

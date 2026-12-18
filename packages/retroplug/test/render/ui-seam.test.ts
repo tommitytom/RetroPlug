@@ -3,6 +3,7 @@
 // the tile's badge job. The render itself (an engine job) is proven separately, in C++ and in test-native.
 
 import "../_trackfix";
+import "../_stubNes";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { startSystemRender, renderBaseName, pickActiveRenderJob, renderBadgeLabel, validSplits, formatDuration, type RenderJobStatus } from "../../ui/host/render";
@@ -95,7 +96,7 @@ test("startSystemRender: the instance's configuration rides along, so the offlin
   backend.setSram(3, new Uint8Array([1]));
   const spy = spyStartRender();
   const roles = [
-    { kind: "mesen", config: { region: "pal", expansionVolume: 50 } },
+    { kind: "consolefix", config: { region: "pal", expansionVolume: 50 } },
     { kind: "trackfix-assets", config: { overrides: [{ type: "patch", slot: 1, path: "/patches/mine.tfpatch" }] } },
   ];
   startSystemRender(backend, spy.renders, sysView({ id: 3, romPath: "/roms/a.nes", battery: true, roles, settings: { gainDb: -6, reloadOnRomChange: false } }), { split: "mix" }, "/out/x.wav");
@@ -392,13 +393,12 @@ test("renderBadgeLabel: the elapsed rendered duration while rendering, the failu
 });
 
 test("validSplits: gates channels/pins on platform", () => {
-  // The console descriptor's own declaration decides: the Game Boy channels, the NES channels and pins, the GBA
-  // neither, whatever the core.
-  expect(validSplits({ platform: "gb" })).toEqual(["mix", "channels"]); // GB: no pins
-  expect(validSplits({ platform: "nes" })).toEqual(["mix", "channels", "pins"]); // NES: all
-  expect(validSplits({ platform: "gba" })).toEqual(["mix"]); // GBA: mix only
-  expect(validSplits({ platform: "sms" })).toEqual(["mix"]); // SMS: mix only
-  expect(validSplits({ platform: "gg" })).toEqual(["mix"]); // GG: mix only
+  // The console descriptor's own declaration decides: the Game Boy channels, the fixture console channels and pins, a
+  // registered console that declares no split (the stub NES) neither, and a platform no console registers neither.
+  expect(validSplits({ platform: "gb" })).toEqual(["mix", "channels"]);
+  expect(validSplits({ platform: "fixture" })).toEqual(["mix", "channels", "pins"]);
+  expect(validSplits({ platform: "nes" })).toEqual(["mix"]);
+  expect(validSplits({ platform: "none" })).toEqual(["mix"]);
 });
 
 test("formatDuration: seconds → M:SS", () => {

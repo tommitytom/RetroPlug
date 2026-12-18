@@ -8,7 +8,8 @@ import { MockBackend } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";
 import { RoleRegistry } from "@retroplug/core/systemRoles";
 import { registerCoreRoles } from "../_coreRoles";
-import { gbRom, nesRom } from "../systems/fixtures";
+import "../_trackfix";
+import { gbRom, toneRom } from "../systems/fixtures";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
 
 // `v` as a document carries it: canonical JSON, its keys sorted.
@@ -45,36 +46,29 @@ test("adopt gives the node the saved sameboy role config as its settings", () =>
   }));
 });
 
-test("adopt gives the node the saved mesen (NES) role config, its construct-time fields included", () => {
+test("adopt gives the node the saved consolefix role config, its construct-time fields included", () => {
   const { be, store } = makeStore();
-  be.seed("/roms/a.nes", nesRom());
+  be.seed("/roms/a.rpfix", toneRom());
 
-  // A saved NES system whose mesen role carries a non-default region (pal) and a construct-time FIFO profile. The store
-  // finds the role via r.kind === core, and a NES system's core is "mesen".
-  const roles = [{ kind: "mesen", config: { region: "pal", removeSpriteLimit: true, fifo: "hardware", sdRoot: "/sd" } }];
-  store.adopt({ romPath: "/roms/a.nes", roles });
+  // A saved fixture system whose consolefix role carries a non-default live field (transpose) and a construct-time
+  // one (sdRoot). The store finds the role via r.kind === core, and a fixture system's core is "consolefix".
+  const roles = [{ kind: "consolefix", config: { transpose: 5, sdRoot: "/sd" } }];
+  store.adopt({ romPath: "/roms/a.rpfix", roles });
 
   const id = store.view()[0].id;
   const boot = be.bootOf(id);
-  expect(boot?.type).toBe("rp.mesen.nes");
-  // The stored config's own fields, the construct-time ones among them: they are what its node builds the core with.
+  expect(boot?.type).toBe("rp.consolefix.tone");
   expect(canon(boot?.settings)).toEqual(canon({
     system: id,
     rom: "res:1",
     romName: "a",
-    region: "pal",
-    removeSpriteLimit: true,
+    transpose: 5,
     sdRoot: "/sd",
-    fifo: "hardware",
     // Every construct-time field the stored config leaves out is written at the node's default: an absent field and
     // one at its default are different rebuild keys, so a document must never depend on which it held.
-    fifoDepth: 0,
-    fifoBytesPerSecond: 0,
-    n8Link: "auto",
-    n8LinkRttUs: 2200,
-    channelExportMode: "mix",
+    layout: "mix",
   }));
-  expect("gameGear" in (boot?.settings ?? {})).toBe(false); // an SMS field: a NES node does not name it
+  expect("level" in (boot?.settings ?? {})).toBe(false); // a param rides the node's params, not its settings
 });
 
 test("a fresh add gives its node the role schema's defaults, which are the core's own", () => {

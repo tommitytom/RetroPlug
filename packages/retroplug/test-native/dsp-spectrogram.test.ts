@@ -1,7 +1,6 @@
 // F4 (cli/spectrogram.ts): the STFT locates a tone in time+frequency, the rendered image maps frequency to
 // the right rows (a tone row is brighter than an empty row), and the PNG path round-trips through the host's
-// native pngEncode/pngDecode. The stft case on a real emulator-rendered 2A03 note runs in the Mesen repo
-// (packages/mesen/test/cli/dsp-spectrogram).
+// native pngEncode/pngDecode. The stft case on a real emulator-rendered 2A03 note runs in a NES pack's repo.
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../cli/session";
 import { spectrogramImage, writeSpectrogramPng } from "../cli/spectrogram";

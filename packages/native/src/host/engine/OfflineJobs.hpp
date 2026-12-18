@@ -71,18 +71,18 @@
 // render job touches belongs to the engine that owns this pool: the RenderHost's Engine is its own, as are its resource
 // table, snapshot registry and script host. What it shares with other jobs, and with the live engine building cores on
 // its control thread and running them on its audio thread, is the process's:
-//   - Mesen's per-process home folder, under which each core's scratch paths (the SMS staged ROM, the GBA BIOS, the
-//     NES SD card) are numbered per core by atomic counters rather than by system id, which every job's Engine starts
-//     at 1;
-//   - Mesen's MessageManager, whose process-wide SimpleLock keeps its holder and count in atomics (two cores built on
-//     two threads at once raced on them as plain members);
-//   - Mesen's three lazily built process tables. The NES game database (GameDatabase, which every iNES load reaches)
+//   - a console pack's per-process home folder, under which each core's scratch paths (the SMS staged ROM, the GBA
+//     BIOS, the NES SD card) are numbered per core by atomic counters rather than by system id, which every job's
+//     Engine starts at 1;
+//   - its core's MessageManager, whose process-wide SimpleLock keeps its holder and count in atomics (two cores built
+//     on two threads at once raced on them as plain members);
+//   - its three lazily built process tables. The NES game database (GameDatabase, which every iNES load reaches)
 //     and the GBA CPU's dispatch tables (GbaConsole's constructor) sit behind double-checked flags whose flag is an
 //     atomic, loaded with acquire before the unlocked check and stored with release after the build, so a core that sees
 //     the build published also sees the table; the OPLL sound chip's (emu2413.cpp's ensureTables, which a VRC7 cart and
 //     every SMS/GG console's FM unit reach through OPLL_new) sit behind a block-scope static initialiser, which runs
 //     exactly once and makes every other thread reaching it wait for the build. All three are held by
-//     MesenShared.test.cpp's "[mesen-statics]" (the two flags red as plain bools under ThreadSanitizer);
+//     that pack's own tests (the two flags red as plain bools under ThreadSanitizer);
 //   - SameBoy's core statics, made safe by cmake/patches/sameboy-process-statics.patch: its random generator
 //     (Core/random.c, which runs at every reset for power-on RAM and during play for the Super Game Boy jingle's
 //     noise and a camera shoot) and the camera's noise seed (Core/camera.c) are read and written as relaxed atomics,
@@ -93,8 +93,9 @@
 //     the engine-graph test binary;
 //   - r8brain's statics, and the embedded bundle's bytes, which nothing writes.
 // A worker that ran one render runs the next on a clean thread: QuickJS keeps no thread-local state (its class ids are
-// per runtime, and a RenderHost registers no class), and the thread-local state Mesen keeps (its notification dispatch
-// buffers, which hold no reference past a send, and SimpleLock's thread id) is per thread by design.
+// per runtime, and a RenderHost registers no class), and the thread-local state a console pack's core keeps (its
+// notification dispatch buffers, which hold no reference past a send, and SimpleLock's thread id) is per thread by
+// design.
 //
 // An engine job reports as it runs: its script's progress (the milliseconds of audio rendered, RenderHost's
 // onRendered) and its console writes go into the job's EngineJobRecord under the record's own lock, which the worker

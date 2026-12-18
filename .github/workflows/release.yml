@@ -82,12 +82,8 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm install --frozen-lockfile -C deps/dpf.js/deps/lv_binding_js
 
-      # Nothing a release builds links Mesen now (it is a pack, and no pack ships yet): RETROPLUG_DEV_PACKS=OFF stages
-      # none beside the binaries and leaves the Mesen libraries out of `all`, so a release compiles none. The flag below
-      # is for the pack's own build once a release ships it: LTO the Mesen NES core, ~10% faster on the Cortex-A53
-      # handheld.
       - name: Build
-        run: ./build.sh -DRETROPLUG_MESEN_LTO=ON -DRETROPLUG_DEV_PACKS=OFF
+        run: ./build.sh
 
       - name: Package (one zip per target, each with the license bundle)
         run: |
@@ -106,8 +102,8 @@ jobs:
             cp packaging/licenses/*.txt "dist/$base/licenses/"
             (cd dist && zip -ry "$base.zip" "$base")
           done
-          # No pack ships in a release yet (docs/downloadable-packs-part2-design.md): a staged packs/ folder would put
-          # Mesen in the zip.
+          # No pack ships in a release yet (docs/downloadable-packs-part2-design.md): a packs/ folder
+          # in dist/ would put one in the zip.
           if find dist -type d -name packs | grep -q .; then echo "a packs folder reached dist/" >&2; exit 1; fi
 
       - uses: actions/upload-artifact@v7
@@ -162,9 +158,8 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm install --frozen-lockfile -C deps/dpf.js/deps/lv_binding_js
 
-      # Nothing this build links is Mesen (see the linux job's comment on RETROPLUG_DEV_PACKS).
       - name: Build
-        run: ./build.sh -DRETROPLUG_MESEN_LTO=ON -DRETROPLUG_DEV_PACKS=OFF
+        run: ./build.sh
 
       - name: Package (one zip per target, each with the license bundle)
         run: |
@@ -183,8 +178,8 @@ jobs:
             cp packaging/licenses/*.txt "dist/$base/licenses/"
             (cd dist && zip -ry "$base.zip" "$base")
           done
-          # No pack ships in a release yet (docs/downloadable-packs-part2-design.md): a staged packs/ folder would put
-          # Mesen in the zip.
+          # No pack ships in a release yet (docs/downloadable-packs-part2-design.md): a packs/ folder
+          # in dist/ would put one in the zip.
           if find dist -type d -name packs | grep -q .; then echo "a packs folder reached dist/" >&2; exit 1; fi
 
       - uses: actions/upload-artifact@v7
@@ -242,10 +237,9 @@ jobs:
         run: |
           & "$env:VCPKG_ROOT\vcpkg.exe" install sdl2:x64-windows-static libffi:x64-windows-static
 
-      # Nothing this build links is Mesen (see the linux job's comment on RETROPLUG_DEV_PACKS).
       - name: Build
         shell: cmd
-        run: build.bat -DRETROPLUG_MESEN_LTO=ON -DRETROPLUG_DEV_PACKS=OFF
+        run: build.bat
 
       - name: Package (one zip per target, each with the license bundle)
         shell: pwsh
@@ -268,8 +262,8 @@ jobs:
             Copy-Item packaging\licenses\*.txt -Destination "dist\$base\licenses"
             Compress-Archive -Path "dist\$base" -DestinationPath "dist\$base.zip"
           }
-          # No pack ships in a release yet (docs/downloadable-packs-part2-design.md): a staged packs folder would put
-          # Mesen in the zip.
+          # No pack ships in a release yet (docs/downloadable-packs-part2-design.md): a packs folder
+          # in dist/ would put one in the zip.
           if (Get-ChildItem dist -Recurse -Directory -Filter packs) { throw "a packs folder reached dist\" }
 
       - uses: actions/upload-artifact@v7
@@ -331,15 +325,12 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm install --frozen-lockfile -C deps/dpf.js/deps/lv_binding_js
 
-      # RETROPLUG_DEV_PACKS=OFF: nothing this build links is Mesen (see the linux job's comment).
       - name: Configure + build (universal)
         run: |
           set -eux
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
-            -DRETROPLUG_SDL2_FRAMEWORK=ON \
-            -DRETROPLUG_MESEN_LTO=ON \
-            -DRETROPLUG_DEV_PACKS=OFF
+            -DRETROPLUG_SDL2_FRAMEWORK=ON
           cmake --build build -j"$(sysctl -n hw.ncpu)"
 
       - name: Verify universal slices
@@ -496,8 +487,8 @@ jobs:
             # in xattrs (and it also usefully drops the quarantine flag).
             (cd dist && ditto -c -k --keepParent --noextattr --norsrc "$base" "$base.zip")
           done
-          # No pack ships in a release yet (docs/downloadable-packs-part2-design.md): a staged packs/ folder would put
-          # Mesen in the zip.
+          # No pack ships in a release yet (docs/downloadable-packs-part2-design.md): a packs/ folder
+          # in dist/ would put one in the zip.
           if find dist -type d -name packs | grep -q .; then echo "a packs folder reached dist/" >&2; exit 1; fi
 
       - uses: actions/upload-artifact@v7

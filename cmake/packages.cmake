@@ -1622,15 +1622,16 @@ function(_retroplug_embed_entries product outVar)
     set(${outVar} "${_entries}" PARENT_SCOPE)
 endfunction()
 
-# retroplug_check_product_lists(): every list but the dev list is its SUBSEQUENCE, in the same relative
-# order: the registration order and the set of packages the configure adds cannot then disagree with the dev list's own
-# order, and a product's script-node span labels are its own positions in that order (the TS generator refuses one out
-# of order, and a duplicate, with its own words). A list naming a package twice is refused here rather than as "out of
-# order" at the same index, which is what a plain increasing check would say. It reads the globals the root configure
-# sets from the manifest (RP_PRODUCT_LIST_NAMES and RP_PRODUCT_PACKAGES_<name>), so a configure-time fixture can call it.
+# retroplug_check_product_lists(): every list but the desktop list is its SUBSEQUENCE, in the same relative
+# order: the registration order and the set of packages the configure adds cannot then disagree with the desktop list's
+# own order, and a product's script-node span labels are its own positions in that order (the TS generator refuses one
+# out of order, and a duplicate, with its own words). A list naming a package twice is refused here rather than as "out
+# of order" at the same index, which is what a plain increasing check would say. It reads the globals the root
+# configure sets from the manifest (RP_PRODUCT_LIST_NAMES and RP_PRODUCT_PACKAGES_<name>), so a configure-time fixture
+# can call it.
 function(retroplug_check_product_lists)
     foreach(_rp_name IN LISTS RP_PRODUCT_LIST_NAMES)
-        if(_rp_name STREQUAL "dev")
+        if(_rp_name STREQUAL "desktop")
             continue()
         endif()
         set(_rp_seen -1)
@@ -1640,44 +1641,17 @@ function(retroplug_check_product_lists)
                 message(FATAL_ERROR "retroplug.products.${_rp_name} lists ${_rp_package} twice")
             endif()
             list(APPEND _rp_listed "${_rp_package}")
-            list(FIND RP_DEV_PACKAGES "${_rp_package}" _rp_at)
+            list(FIND RP_DESKTOP_PACKAGES "${_rp_package}" _rp_at)
             if(_rp_at EQUAL -1)
                 message(FATAL_ERROR "retroplug.products.${_rp_name} lists ${_rp_package}, which "
-                                    "retroplug.products.dev does not")
+                                    "retroplug.products.desktop does not")
             endif()
             if(_rp_at LESS_EQUAL _rp_seen)
                 message(FATAL_ERROR "retroplug.products.${_rp_name} lists ${_rp_package} out of the order "
-                                    "retroplug.products.dev has it in: a product list is a subsequence of the "
-                                    "dev list's")
+                                    "retroplug.products.desktop has it in: a product list is a subsequence of the "
+                                    "desktop list's")
             endif()
             set(_rp_seen ${_rp_at})
-        endforeach()
-    endforeach()
-endfunction()
-
-# retroplug_check_shipped(<product>...): a product a release packages (.github/workflows/release.yml) carries no package
-# that only retroplug.products.dev lists, the one the desktop's and the plugin's lists both leave out
-# (docs/downloadable-packs-part2-design.md section 1): Mesen, GPL, reaches a shipped binary as a pack and is never
-# linked into one. Reads the root configure's list globals and each product's packages, which retroplug_product records.
-function(retroplug_check_shipped)
-    set(_devOnly "")
-    foreach(_p IN LISTS RP_PRODUCT_PACKAGES_dev)
-        if(NOT _p IN_LIST RP_PRODUCT_PACKAGES_desktop AND NOT _p IN_LIST RP_PRODUCT_PACKAGES_plugin)
-            list(APPEND _devOnly ${_p})
-        endif()
-    endforeach()
-    get_property(_known GLOBAL PROPERTY RP_PRODUCTS)
-    foreach(_product IN LISTS ARGN)
-        if(NOT _product IN_LIST _known)
-            message(FATAL_ERROR "retroplug_check_shipped(${_product}): no such product (retroplug_product() "
-                                "declares one)")
-        endif()
-        get_property(_packages GLOBAL PROPERTY RP_PRODUCT_${_product}_PACKAGES)
-        foreach(_p IN LISTS _packages)
-            if(_p IN_LIST _devOnly)
-                message(FATAL_ERROR "retroplug_check_shipped(${_product}): the product carries ${_p}, which only "
-                                    "retroplug.products.dev lists: a shipped binary gets it as a pack, never linked")
-            endif()
         endforeach()
     endforeach()
 endfunction()
@@ -1686,7 +1660,7 @@ endfunction()
 #                    [DEVICE]): declares a product and the packages it carries, in registration order.
 #
 # LIST names one of the root package.json's retroplug.products lists (read into RP_PRODUCT_PACKAGES_<name>), and is how
-# a product says it carries a different set from the dev list's: its generated registries, its generated modules'
+# a product says it carries a different set from the desktop list's: its generated registries, its generated modules'
 # tree and its four embedded bundles are the list's (packages/native/cmake/product-bundles.cmake), so the plugin's
 # carry no Launchpad. Exactly one of LIST and PACKAGES is accepted. PACKAGES is the long form a product whose packages
 # are not in a list of their own writes out, and a non-DEVICE product's must equal one of the lists' contents: its four
@@ -2021,8 +1995,8 @@ ${_body}}${_embedSection}")
     set_property(GLOBAL PROPERTY RP_PRODUCT_${product}_PACKAGES "${P_PACKAGES}")
     # Its four embedded bundles, for the package list it carries: the two the backend declares extern (the script nodes
     # and the render worker) become target sources here, and a product whose packages equal a list's shares that list's
-    # set (every test binary naming RP_DEV_PACKAGES shares the dev list's). A product configured without the bundle
-    # machinery (a package's fixture child project) gets none: it constructs no engine.
+    # set (every test binary naming RP_DESKTOP_PACKAGES shares the desktop list's). A product configured without the
+    # bundle machinery (a package's fixture child project) gets none: it constructs no engine.
     if(COMMAND retroplug_bundles)
         string(REPLACE ";" "-" _content "${P_PACKAGES}")
         set(_bundleName "")
@@ -2672,7 +2646,7 @@ endfunction()
 function(retroplug_examples names_out entries_out)
     set(_names "")
     set(_entries "")
-    foreach(_package IN LISTS RP_DEV_PACKAGES)
+    foreach(_package IN LISTS RP_DESKTOP_PACKAGES)
         set(_manifest "${RP_PACKAGES_DIR}/${_package}/package.json")
         file(READ "${_manifest}" _json)
         string(JSON _type ERROR_VARIABLE _err TYPE "${_json}" retroplug examples)

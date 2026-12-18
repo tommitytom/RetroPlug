@@ -50,7 +50,7 @@ struct SystemBuildRequest {
     // SystemBase::reserveAudio on the reactivation that is quiescent with respect to the core.
     std::uint32_t maxBlockFrames = 0;
     // The node's package's build function, and the console config its settings made, which only that function reads (a
-    // SameBoyConfig, a MesenNesConfig): the node holds the config for the duration of the call. `build` null is a
+    // SameBoyConfig, or a pack's own): the node holds the config for the duration of the call. `build` null is a
     // request that names no console, which the host refuses before it claims anything.
     SystemBuildFn build  = nullptr;
     const void*   config = nullptr;

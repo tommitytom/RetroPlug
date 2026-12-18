@@ -115,7 +115,7 @@ export const structuralEdits: ParityCase[] = [
     ],
   },
   // Leaving a channel split restores the stereo routing's streams: the four stereo pairs fold back into one. The
-  // pin half (a NES leaving a pin split puts back the channel-export mode the split armed) is the Mesen repo's.
+  // pin half (a NES leaving a pin split puts back the channel-export mode the split armed) is a NES pack's.
   {
     name: "channelSplit-then-stereo",
     sampleRate: SR,

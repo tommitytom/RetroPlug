@@ -19,16 +19,11 @@ than work.
 - [ ] [A UI kit compile](#a-ui-kit-compile)
 - [ ] [Gamepad axis tokens as action bindings](#gamepad-axis-tokens-as-action-bindings)
 - [ ] [Downloadable packs](#downloadable-packs)
-- [ ] [The cart repos say RetroPlug's pack support is unreleased](#the-cart-repos-say-retroplugs-pack-support-is-unreleased)
+- [ ] [A DAW harness in the SDK](#a-daw-harness-in-the-sdk)
 - [ ] [BlipToaster's harness on the SDK](#bliptoasters-harness-on-the-sdk)
 - [ ] [The cart side of the N8 path outside RetroPlug](#the-cart-side-of-the-n8-path-outside-retroplug)
-- [ ] [A Mesen test that failed once in CI](#a-mesen-test-that-failed-once-in-ci)
-- [ ] [smsggdj's Save after a reboot cut off its own save](#smsggdjs-save-after-a-reboot-cut-off-its-own-save)
-- [ ] [smsggdj's fuzz takes an append for a write-back](#smsggdjs-fuzz-takes-an-append-for-a-write-back)
 - [ ] [The pack template has no .gitattributes](#the-pack-template-has-no-gitattributes)
 - [ ] [A CLI test waiting on a child needs keepAlive()](#a-cli-test-waiting-on-a-child-needs-keepalive)
-- [ ] [No test plans every golden NES document on Mesen](#no-test-plans-every-golden-nes-document-on-mesen)
-- [ ] [The Windows Reaper wrappers and the cart packs](#the-windows-reaper-wrappers-and-the-cart-packs)
 - [ ] [A UI test that depends on case order](#a-ui-test-that-depends-on-case-order)
 - [ ] [Native built-in node types hold no prefix](#native-built-in-node-types-hold-no-prefix)
 - [ ] [The authoring loop, and unloading a script pack](#the-authoring-loop-and-unloading-a-script-pack)
@@ -81,7 +76,6 @@ than work.
 - [ ] [The tap's mode bound](#the-taps-mode-bound)
 - [ ] [A narrow host still arms the tap](#a-narrow-host-still-arms-the-tap)
 - [ ] [Threaded engine cases are smoke runs](#threaded-engine-cases-are-smoke-runs)
-- [ ] [The NES split-render drift case fails on macOS now and then](#the-nes-split-render-drift-case-fails-on-macos-now-and-then)
 - [ ] [A plugin with its editor closed has no idle reclaim](#a-plugin-with-its-editor-closed-has-no-idle-reclaim)
 - [ ] [A silent plugin after an editor-close suspend](#a-silent-plugin-after-an-editor-close-suspend)
 - [ ] [A rate change with the editor closed parks the plugin](#a-rate-change-with-the-editor-closed-parks-the-plugin)
@@ -96,7 +90,6 @@ than work.
 - [ ] [A plugin kit row](#a-plugin-kit-row)
 - [ ] [The kit patcher's latency budget](#the-kit-patchers-latency-budget)
 - [ ] [CI sees 6 of 10 render cases](#ci-sees-6-of-10-render-cases)
-- [ ] [A GBA render case](#a-gba-render-case)
 - [ ] [A sanitizer leg for renders](#a-sanitizer-leg-for-renders)
 - [ ] [Render residuals](#render-residuals)
 - [ ] [The behavioural render tests run in-process](#the-behavioural-render-tests-run-in-process)
@@ -115,11 +108,9 @@ than work.
 - [ ] [Raw LSDj Keyboard sync mode](#raw-lsdj-keyboard-sync-mode)
 - [ ] [The CLI's N8 tools stream unframed and unguarded](#the-clis-n8-tools-stream-unframed-and-unguarded)
 - [ ] [The desktop N8 link stays raw on a late sync](#the-desktop-n8-link-stays-raw-on-a-late-sync)
-- [ ] [NES per-mapper expansion sub-channels](#nes-per-mapper-expansion-sub-channels)
 - [ ] [The standalone reopens the last project](#the-standalone-reopens-the-last-project)
 - [ ] [Live memory-region subscription](#live-memory-region-subscription)
 - [ ] [MIDI out past 4 bytes](#midi-out-past-4-bytes)
-- [ ] [Mesen .mlb labels in the CLI debugger](#mesen-mlb-labels-in-the-cli-debugger)
 - [ ] [SDL host MIDI out at block time](#sdl-host-midi-out-at-block-time)
 - [ ] [SDL MIDI-in at frame 0](#sdl-midi-in-at-frame-0)
 - [ ] [Per-device MIDI routing](#per-device-midi-routing)
@@ -207,54 +198,47 @@ plan; the accepted limits are in the owning spec docs
 ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time),
 [03](03-ts-layer.md#placeholders-and-the-live-load), [06](06-build-test.md#the-index-client)).
 
-### The cart repos say RetroPlug's pack support is unreleased
+### A DAW harness in the SDK
 
-BlipToaster's README and release notes say the NES through the Mesen pack, the N8 bridge and the BlipToaster pack with
-`bliptoaster-rom` are in RetroPlug's development branch and not in a release; smsggdj's and risa's README and release
-notes say the same of RetroPlug's pack support. The first RetroPlug release that carries it is followed by a commit in
-each repo that removes the note. ([The part 6 design](../docs/downloadable-packs-part6-design.md) section 6.)
+A pack's repo cannot run its own legs in a real DAW: the SDK ships no plugin binary (VST3, CLAP) and none of the
+Reaper harness, so the legs that drove a pack through the plugin left RetroPlug with the packs and run nowhere. They
+are `reaper:n8-midi-timing` (a NES's MIDI timing through the VST3, BlipToaster on the Mesen pack) and
+`reaper:sms-sync` / `reaper:gg-sync` (smsggdj's host sync on the Master System and the Game Gear). Work: the SDK
+gains the plugin binaries and the harness, [tools/reaper-env.sh](../tools/reaper-env.sh)'s per-job JACK, Xvfb and
+Reaper-config isolation (with its device guard) and a scenario runner (author a project with a pack on the path,
+render it, analyze the WAV), so a pack repo runs its own DAW legs; then `n8-midi-timing` returns in the Mesen repo and
+`sms-sync` / `gg-sync` in smsggdj's. Their scripts and fixtures were last in this tree at `e337fdcac`
+(`tools/author-nes-rplg.js`, `tools/author-sms-rplg.js`, `packages/retroplug/test-native/author-nes-rplg.ts`,
+`author-sms-rplg.ts`, `smsSyncSong.ts`, `tools/reaper-nes-timing-author.lua`, `tools/reaper-sms-author.lua`,
+`tools/smsggdj-pack.sh`, their `run-reaper-suite.sh` blocks and their `run-reaper-suite.ps1` entries), to recover
+from history. Until then the shell's DAW timing is held by
+`reaper:mgb-midi-timing` and the LSDj legs, and the plugin's parameter path by the `reaper:params*` legs on mGB
+([14](14-hosts-harnesses.md)). With the harness a cart pack's own parameter lanes also return to a real host: the
+per-chip tables `reaper:params-vrc7` once listed through BlipToaster's pack are held today only by that pack's own
+table tests, never by a host listing them.
 
 ### BlipToaster's harness on the SDK
 
-Its `retroplug-cli/` harness runs on a CLI and packs `tools/sync-cli-to-bliptoaster.sh` copies from a RetroPlug
-checkout, so its ROM tests cannot run in its CI. On the SDK its `retroplug/sdk.json` pins (as the pack's tests run) they
-could, and the sync would retire. ([The part 6 design](../docs/downloadable-packs-part6-design.md) section 6.)
+Its `retroplug-cli/` harness runs on a CLI, a NES pack and its own pack that `tools/sync-cli-to-bliptoaster.sh`
+gathers on a developer's machine, so its ROM tests cannot run in its CI. On the SDK its `retroplug/sdk.json` pins (as
+the pack's tests run) they could, and the sync would retire. ([The part 6
+design](../docs/downloadable-packs-part6-design.md) section 6.)
 
 ### The cart side of the N8 path outside RetroPlug
 
-Mesen's `n8-fifo-routed` holds a routed NES's N8 FIFO against what the emulation accepted, but nothing in the SDK
-records what `rp.n8.nes` pushed to its `CartLink`: the recording link is the C++ test's `RecordingCart`. The CLI needs
-an env-selected fake provider and an accessor for the bytes `rp.n8.nes` pushed, so the Mesen repo can hold the cart
-node's pushes against the FIFO it already holds. ([6a-3b's plan](../docs/downloadable-packs-part6a3b-plan.md).)
-
-### A Mesen test that failed once in CI
-
-Mesen's `test/cli/nes-capture-mix-drain.test.ts` case "a NES split export's 1500 ms mix settle is the unarmed mix's, so
-the render does not drift" failed once in CI (run 48557648483, `mesen-downstream`: the armed and the plain post-settle
-mix first differing at sample 314 of 88200) and passed on rerun. It assumes two Mesen cores' sound is bit-identical
-despite the NES's random power-on RAM. Work: find the nondeterminism and make the case deterministic, in the Mesen repo,
-never by loosening it.
-
-### smsggdj's Save after a reboot cut off its own save
-
-A reboot that cuts off the cart's own FILES SAVE routine leaves a hole in its song directory, so `isBatteryBusy` stays
-true and the shell's Save refuses until the cart rewrites its directory. Work: decide and implement how the pack
-recovers (for example, treat a hole present at boot as not busy): the fix is in smsggdj's repo (its catalog's
-`isBatteryBusy`, with a test in its `test/cli`), released as a new version and indexed.
-
-### smsggdj's fuzz takes an append for a write-back
-
-Its `working-song-fuzz` accepts a host Save of a clean tracked song that appends (`replaced: false`) where it should
-replace the song's slot, so a lost tracking (as a dead `isPlaybackDrift` causes) passes it; the deterministic
-working-song cases hold drift today. Work: an invariant that such a Save replaces its slot would let the fuzz hold it
-too, in smsggdj's repo.
+A NES pack can hold a routed NES's N8 FIFO against what its emulation accepted (the Mesen pack's `n8-fifo-routed`
+does), but nothing in the SDK records what `rp.n8.nes` pushed to its `CartLink`: the recording link is the C++ test's
+`RecordingCart`. The CLI needs an env-selected fake provider and an accessor for the bytes `rp.n8.nes` pushed, so a
+NES pack's repo can hold the cart node's pushes against the FIFO it already holds.
+([6a-3b's plan](../docs/downloadable-packs-part6a3b-plan.md).)
 
 ### The pack template has no .gitattributes
 
 `templates/pack/` (and so every `pack new` scaffold) and the approach-c fixture ship `tools/*.sh` with no
-`*.sh text eol=lf`, so a scaffolded repo's Windows CI checks them out CRLF and bash fails at their first line, as
-Mesen's did before its `44c6883` and as smsggdj's repo avoids with its own file. Work: the template gains Mesen's lines
-(and `pack new` copies them), with a test that the scaffold carries them.
+`*.sh text eol=lf`, so a scaffolded repo's Windows CI checks them out CRLF and bash fails at their first line, as the
+Mesen pack's repo met before its `44c6883` and as smsggdj's repo avoids with its own file. Work: the template gains a
+`.gitattributes` with the lines the Mesen pack's holds (`*.sh text eol=lf`, its ROMs `binary`, its sources `diff`),
+`pack new` copies it, and a test holds that the scaffold carries it.
 
 ### A CLI test waiting on a child needs keepAlive()
 
@@ -263,21 +247,6 @@ A `retroplug-cli test` file that awaits a spawned child (or any wait outside its
 asked to be kept alive. smsggdj's repo met it on Windows, where its render tests wait on the CLI's `render` child, and
 its `cli()` helpers now call `keepAlive()` first. Work: sweep RetroPlug's own CLI tests that spawn children, or have
 the SDK's harness opt in itself when a case awaits a spawn.
-
-### No test plans every golden NES document on Mesen
-
-Part 6 deleted the part 6 goldens binary, which planned each golden NES document on Mesen in one place. The Mesen
-sessions that remain plan a subset, so a document whose plan breaks on Mesen alone is not seen unless one of them
-carries it. A test that plans the whole set on Mesen is missing. ([6a-3b's
-plan](../docs/downloadable-packs-part6a3b-plan.md).)
-
-### The Windows Reaper wrappers and the cart packs
-
-`run-reaper-render.ps1`, `run-reaper-author.ps1` and `run-reaper-suite.ps1` do not carry `RP_CART_PACKS`, so a cart's
-Reaper leg on Windows loads no cart pack (the `sms-sync` and `gg-sync` authors need the pack too now, so those two legs
-fail at their author on Windows until the wrapper builds it with `tools/smsggdj-pack.sh`);
-`run-reaper-params.ps1` takes it but was never syntax-checked, as the dev box
-has no pwsh. ([6a-3b's plan](../docs/downloadable-packs-part6a3b-plan.md).)
 
 ### A UI test that depends on case order
 
@@ -434,9 +403,7 @@ plan](../docs/downloadable-packs-m4a-plan.md).)
 refused at the next launch; a dependency installed and refused at the version the index offers is skipped, so its
 dependant installs and is refused at its live load without saying why; and an unknown ROM dropped together with its
 `.sav` raises no offer (a pick pairs the save and offers). An `.sms` or `.gg` whose header names the other
-machine is offered under its extension's platform (a rule cannot read the region nibble; the same pack either way). An
-installed Mesen 0.1.0 provides nothing in the index's eyes (its index version has no fields) until it updates to 0.1.1,
-so `for-rom` can offer Mesen to someone who has 0.1.0 installed but not loaded.
+machine is offered under its extension's platform (a rule cannot read the region nibble; the same pack either way).
 ([5a's plan](../docs/downloadable-packs-part5a-plan.md),
 [5b's](../docs/downloadable-packs-part5b-plan.md).)
 
@@ -464,11 +431,10 @@ channel would cover both. ([M3's plan](../docs/downloadable-packs-m3-plan.md).)
 The SDK's `packages.cmake` cannot build a script half (`retroplug.script` runs `build-device-pack.mjs`, which the SDK
 does not carry); a TS-only pack is declared from the root, since a package with no `native/` has no CMakeLists to call
 `retroplug_pack()` from; a pack's own tests are not typechecked (the `pack:<id>/*` modules have no declarations); the
-halves tool ships as three files, not one bundled `.mjs`; the downstream job is Linux x64 only; the embedded SDK's hash
-follows the cli set's split, so a dispatcher-only change rewrites a consumer's `.d.ts` stamp; and `nes-bench` and
-`reaper:n8-midi-timing` stay here until the SDK carries a profiling CLI and a plugin. ([3a's
-plan](../docs/downloadable-packs-part3a-plan.md), [3c's](../docs/downloadable-packs-part3c-plan.md),
-[M5c's](../docs/downloadable-packs-m5c-plan.md), [the CLI plan](../docs/downloadable-packs-cli-plan.md).)
+halves tool ships as three files, not one bundled `.mjs`; and the embedded SDK's hash follows the cli set's split, so
+a dispatcher-only change rewrites a consumer's `.d.ts` stamp. ([3a's plan](../docs/downloadable-packs-part3a-plan.md),
+[3c's](../docs/downloadable-packs-part3c-plan.md), [M5c's](../docs/downloadable-packs-m5c-plan.md), [the CLI
+plan](../docs/downloadable-packs-cli-plan.md).)
 
 ### An audio insert per stream
 
@@ -483,10 +449,12 @@ call `python3`, against the no-Python rule. ([4a's plan](../docs/downloadable-pa
 
 ### The unmerged branches' Mesen and core commits
 
-The branches that edit Mesen (`feature/snes`, `feature/wonderswan`, `feature/mesen-sms`, `feature/web`) port their Mesen
-commits into the Mesen repo through `tools/mesen-history-filter.sh` and bump the pointer when they merge, and their
-cores take M5a's conversion (no heap ownership across the boundary, results through a sink). ([2b's
-plan](../docs/downloadable-packs-part2b-plan.md), [M5a's](../docs/downloadable-packs-m5a-plan.md).)
+The branches that edit Mesen (`feature/snes`, `feature/wonderswan`, `feature/mesen-sms`, `feature/web`) were cut
+while Mesen was the `packages/mesen` submodule. At each one's merge its Mesen commits go to the RetroPlug-mesen repo,
+ported into that repo's layout by hand (the history filter left with the submodule), and its RetroPlug half takes no
+tie to Mesen back: no submodule, and no build, test or CI step that names it. Their cores take M5a's conversion (no
+heap ownership across the boundary, results through a sink). ([2b's plan](../docs/downloadable-packs-part2b-plan.md),
+[M5a's](../docs/downloadable-packs-m5a-plan.md).)
 
 ### The first release that carries packs
 
@@ -499,14 +467,12 @@ plan](../docs/downloadable-packs-part3c-plan.md), [2a's](../docs/downloadable-pa
 The Node addon (`packages/native/node`) and the Node SDK (`build/cli-sdk`) load no pack, so the addon's sessions see
 none. A native load is the launch's (`ensureLaunchPacks` on the addon's own process, before its first Engine); the TS
 halves need a `module.register` hook that resolves a pack's halves, whose `pack:<id>/<half>` imports and shared
-modules (`react`, `zod`, the contract modules) it points at the shell's own copies, as the txiki hosts' loader does; and
-the proof is a PCM parity case: the addon with Mesen and a cart pack it can reach (smsggdj's, built by
-`tools/smsggdj-pack.sh`, or a local BlipToaster build, since BlipToaster's pack is not built here)
-renders what QuickJS renders with them,
-bit for bit, as it does built in (the parity case runs two mGBs today, its NES leg having gone with the NES in the
-packs). `feature/web` calls `ensureAppLaunchPacks` where it calls the launch load at its merge, which stays where it is.
-([The loading design](../docs/downloadable-packs-loading-design.md) section 5's "Each host", [M5d's
-design](../docs/downloadable-packs-m5d-design.md) section 5.)
+modules (`react`, `zod`, the contract modules) it points at the shell's own copies, as the txiki hosts' loader does.
+The proof is a PCM parity case: the addon with the console fixture's packs (`consolefix` and its cart pack) renders
+what QuickJS renders with them, bit for bit, as it does built in (the parity case runs two mGBs today, its NES leg
+having gone with the NES in the packs). `feature/web` calls `ensureAppLaunchPacks` where it calls the launch load at
+its merge, which stays where it is. ([The loading design](../docs/downloadable-packs-loading-design.md) section 5's
+"Each host", [M5d's design](../docs/downloadable-packs-m5d-design.md) section 5.)
 
 ### No app caller of loadScriptPack
 
@@ -568,9 +534,10 @@ design](../docs/modular-graph-phase-c2-design.md) section 9.)
 ### P3: cores borrow their pinned ROM
 
 Each system holds one more full copy of its ROM: the `rom` resource a node pins for the system's life is on top of the
-vector the build hands the core and Mesen's own copies, so a 32 MB GBA ROM is +32 MB per system, per plugin instance.
-Phase C's P3, cores borrowing their node's pinned ROM bytes, would remove it; it needs a regenerated SameBoy patch, and
-a Master System re-reads its staged file on reset. ([C3 design](../docs/modular-graph-phase-c3-design.md) section 11,
+vector the build hands the core and any copy the core keeps of its own, so a large ROM costs its size again per
+system, per plugin instance. Phase C's P3, cores borrowing their node's pinned ROM bytes, would remove it. It needs a
+regenerated SameBoy patch, and a pack's core can borrow only what the build seam hands it, so the seam's change is an
+SDK change under `RP_API_LEVEL`. ([C3 design](../docs/modular-graph-phase-c3-design.md) section 11,
 [C4](../docs/modular-graph-phase-c4-design.md) section 12.)
 
 ### P4: the snapshot registry's double copy
@@ -585,11 +552,10 @@ design](../docs/modular-graph-phase-c4-design.md) section 12.)
 
 C5 built three capabilities (`rp.system.memory/1`, `.sram/1`, `.rom/1`). P7's remainder is the rest of the `SystemBase`
 capability split: video, buttons and debug are still `SystemBase` virtuals (`framebuffer()`, `pressButton`,
-`getCpuRegisters` / `readCpuByte` / `debugTarget`), and `state/1` is still the system-id RPC (`readState(id)`), the tap
+`getCpuRegisters` / `readCpuByte` / `debugTarget`), `state/1` is still the system-id RPC (`readState(id)`), the tap
 is still `ChannelTap` rather than `rp.system.tap/1`, and there is one node file per package, not one node file per
-console (`MesenNode.cpp` holds all three Mesen consoles' nodes). ([Main design](../docs/modular-graph-design.md) section
-6.4, [C4](../docs/modular-graph-phase-c4-design.md) section 12, [C5](../docs/modular-graph-phase-c5-design.md) section
-11.)
+console. ([Main design](../docs/modular-graph-design.md) section 6.4, [C4](../docs/modular-graph-phase-c4-design.md)
+section 12, [C5](../docs/modular-graph-phase-c5-design.md) section 11.)
 
 ### SameBoy publishes a no-battery cart's RAM as its battery
 
@@ -608,13 +574,6 @@ fix needs no test to move beyond the `sram.dump` and `readSram` agreement.
 ### Allocations left on the block thread
 
 A warmed block allocates nothing; these are the exceptions:
-- A Mesen core's 0.5 s state publish allocates inside its streaming serializer, every 24 k frames at 48 kHz, so every
-  `[alloc]` case on an Engine-built Mesen core charges a whole interval uncounted first.
-- The N8 firmware's SD path still allocates, in the emulated cart (`std::string` and `std::filesystem` in its command
-  handlers, a bigger directory listing), and its `_txQueue`'s unbounded growth when a ROM writes `CMD_USB_WR` and no
-  host drains it is the other half; bounding it would change the "never drop a byte the device would deliver" contract.
-  No block test drives an SD command, so the SD path's allocations are ROM-dependent. The same queue is a `std::vector`
-  the debug `drainCoreBytes` RPC swaps empty, so a non-link ROM's next write after a drain grows it.
 - A Game Boy's `serialOutLog_` is cleared each block but grows to the largest block's capture while MI.OUT capture is
   armed (off the steady-state path the `[alloc]` cases hold).
 - `rp.host.midi-out` appends a `std::vector` per message to the engine's host output (`Engine::midiOut_`, the
@@ -672,10 +631,8 @@ section 11.8.)
 - `packages/native/src/lsdj/OffsetLookup.hpp` is dead (nothing includes it); `src/lsdj/` is otherwise test-reference
   code.
 - The vendored `deps/enkiTS` is tracked but neither built nor linked; a cleanup decides whether it goes.
-- Some test-native case names still say "the kernel" (in `dsp-lsdj-midisync`,
-  risa's `test/cli/dsp-risa-sync` in its repo, smsggdj's `test/cli/dsp-sms-sync` and `plugin-controlplane`, in its
-  repo) where they mean the protocol nodes; B3b kept every
-  test identity it did not have to change.
+- A test-native case name still says "the kernel" (in `dsp-lsdj-midisync`) where it means the protocol nodes; B3b
+  kept every test identity it did not have to change.
 
 ([B3b design](../docs/modular-graph-phase-b3b-design.md) sections 1 and 7,
 [D2](../docs/modular-graph-phase-d2-design.md) sections 9 and 11.)
@@ -695,24 +652,14 @@ a split and a tappable core). ([C4 design](../docs/modular-graph-phase-c4-design
 ### Threaded engine cases are smoke runs
 
 The engine-level threaded cases are smoke runs, not race detectors. Against a snapshot registry whose claim freed a
-buffer the publish wrote, `EngineGraph.test.cpp`'s GBA beside a publishing Game Boy reported nothing in three runs under
-each sanitizer, though ad hoc runs at 256-frame blocks caught it and the registry-level case fails on it. The C3 case (a
-system joining and leaving beside an audio thread) was never run against it, and alternates one Game Boy with an empty
-plan, so no claim grows beside a publishing plan. Why the GBA case stays silent is unproven: ThreadSanitizer sees an
-ordering between the `setGraph` path and the block thread (a probe written each block stopped racing at
-`GraphHost::reclaim`), but the pairing release was not found, so "an Engine hides the race" is a reading, not a finding,
-and until it is understood these are weak race detectors. ([D2 design](../docs/modular-graph-phase-d2-design.md) section
-11.)
-
-### The NES split-render drift case fails on macOS now and then
-
-`nes-capture-mix-drain`'s drift case (a NES split export's 1500 ms mix settle against an unarmed one) failed once on
-macOS CI (run 45833854438, first attempt: first difference at sample 314, expected none) and passed on the rerun, on
-three earlier macOS runs and 10 of 10 local Linux runs; it has since failed the same way once on Windows, in the Mesen
-repo's CI (the armed and plain mixes parted at sample 314 again; a rerun matched). The cause is not found. One reading is that NES work RAM powers
-on random and the case assumes it never reaches the sound, which this would be the first counterexample to; another is
-a real drift that depends on timing. Until it is run down a red macOS native tier on this case is not proof of a
-change, and is not proof of noise either.
+buffer the publish wrote, `EngineGraph.test.cpp`'s large claim beside a publishing Game Boy (a GBA then, the console
+fixture now, whose state ceiling is the larger) reported nothing in three runs under each sanitizer, though ad hoc
+runs at 256-frame blocks caught it and the registry-level case fails on it. The C3 case (a system joining and leaving
+beside an audio thread) was never run against it, and alternates one Game Boy with an empty plan, so no claim grows
+beside a publishing plan. Why the large-claim case stays silent is unproven: ThreadSanitizer sees an ordering between
+the `setGraph` path and the block thread (a probe written each block stopped racing at `GraphHost::reclaim`), but the
+pairing release was not found, so "an Engine hides the race" is a reading, not a finding, and until it is understood
+these are weak race detectors. ([D2 design](../docs/modular-graph-phase-d2-design.md) section 11.)
 
 ### A plugin with its editor closed has no idle reclaim
 
@@ -830,14 +777,8 @@ design](../docs/modular-graph-phase-d2-design.md) section 9.)
 ### CI sees 6 of 10 render cases
 
 CI sees 6 of 10 render-baseline cases (five trackfix ones and mGB as a Super Game Boy); the LSDj cases need
-fixtures, and nothing of a NES, a split render or a Game Boy's stems runs there. MIDI-driven renders (an mGB or
-BlipToaster render fed a MIDI file) would close it and are not built. ([D3
-design](../docs/modular-graph-phase-d3-design.md) section 10.)
-
-### A GBA render case
-
-A GBA render case is missing: without a BIOS the repo's GBA ROM renders exact silence. ([D3
-design](../docs/modular-graph-phase-d3-design.md) section 10.)
+fixtures, and nothing of a split render or a Game Boy's stems runs there. MIDI-driven renders (an mGB render fed a
+MIDI file) would close it and are not built. ([D3 design](../docs/modular-graph-phase-d3-design.md) section 10.)
 
 ### A sanitizer leg for renders
 
@@ -864,8 +805,8 @@ The D3 design's residual list, extended after its final review:
 - Wedged jobs: a script missing its cancel is interrupted after `RenderHost::kCancelGrace` (2 s), but a core wedged in
   one native call hangs the CLI (a second Ctrl-C kills it, possibly leaving its `.part` files) and an instance's
   teardown.
-- Cores print straight to the process: Mesen's load log goes to fd 1 while the job's console lines arrive through the
-  drain, so in the CLI the two can interleave differently.
+- Cores print straight to the process: a core's own log (a NES pack's load log, for one) goes to fd 1 while the
+  job's console lines arrive through the drain, so in the CLI the two can interleave differently.
 
 ([D3 design](../docs/modular-graph-phase-d3-design.md) sections 8 and 10.)
 
@@ -969,15 +910,6 @@ The desktop's `N8Link` stays raw if BlipToaster reads the connect's sync after t
 ([BoxCartLink.hpp](../pico/n8-host/BoxCartLink.hpp)) probes once more when it hears an ack on a raw link, `N8Link` does
 not.
 
-### NES per-mapper expansion sub-channels
-
-Per-console channel output ships end to end ([10-multichannel-audio-out.md](10-multichannel-audio-out.md), steps 1–7).
-The open piece is the per-mapper expansion voices (VRC6 pulse and saw, VRC7's six FM channels, N163, MMC5, FDS, S5B),
-which live inside each mapper's audio class before they sum into the chip's `AudioChannel` delta, so they need a
-per-mapper audio tap deeper than the `NesSoundMixer` edit; VRC7's emu2413 core is the one large tap. Test material is
-not the obstacle: `resources/roms/bliptoaster-{vrc6,vrc7,n163,mmc5,s5b}.nes` are committed, and `reaper:params-vrc7`
-drives one. ([10-multichannel-audio-out.md](10-multichannel-audio-out.md) section 3b.)
-
 ### The standalone reopens the last project
 
 In a DAW the host chunk is authoritative. The standalone starts empty unless `RETROPLUG_AUTOLOAD_PROJECT` seeds it;
@@ -1000,11 +932,6 @@ over `MidiEvent::kDataSize`. Lifting it is not one line: the plugin never sets `
 for a size over `kDataSize`, so removing the guard is a null dereference. It also buys little: VST2 drops over 4 bytes,
 CLAP drops over 3, VST3 drops SysEx regardless; only the JACK standalone gains. ([F3
 design](../docs/modular-graph-phase-f3-design.md) section 11.)
-
-### Mesen .mlb labels in the CLI debugger
-
-The debug facet is built out ([09-cli-debugging.md](09-cli-debugging.md)); the one remaining item is Mesen's native
-`.mlb` label files, which need a new parser (Mesen's C# one isn't vendored). A CLI-only nicety.
 
 ### SDL host MIDI out at block time
 
@@ -1135,9 +1062,5 @@ line.
 - **`MemoryType` stays a closed wire enum, F2's item**, of nine regions
   ([MemoryType.hpp](../packages/system/native/src/system/MemoryType.hpp)): a tenth changes the wire, the debug RPCs and
   the TS mirror together, and it is not a build seam ([F2 design](../docs/modular-graph-phase-f2-design.md) section 10).
-- **One Mesen library for every product**, built with the package's cache defaults: a product that wants fewer consoles,
-  or an embedder who wants SNES back, flips a cache variable (`tools/build-mesen-all-consoles.sh` proves the ON build);
-  a library per console set is a later question the compile-out filter's table is written to make cheap
-  ([F2 design](../docs/modular-graph-phase-f2-design.md) section 10).
 - **A standing note**: `deferredProject` in [systemsStore.ts](../packages/retroplug/src/systemsStore.ts) is the
   sibling-`.rplg` load-handoff concept, an intentional domain term, not incomplete work.

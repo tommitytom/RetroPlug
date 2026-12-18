@@ -16,7 +16,8 @@ import { z } from "zod";
 import { clampedInt } from "@retroplug/core/configFields";
 import { systemKnobs } from "../../src/graph/buildGraph";
 import type { SystemNodeType } from "../../src/platform";
-import { gbRom, gbaRom, lsdjRom, nesRom, sameboyRoleConfig } from "../systems/fixtures";
+import { gbRom, lsdjRom, sameboyRoleConfig } from "../systems/fixtures";
+import { stubNesRom } from "../_stubNes";
 import { trackfixRom } from "../_trackfix";
 
 // The roles this file reads: every package's, so a package added later is checked too. The carts' roles are their
@@ -44,7 +45,7 @@ function registerFakeExtension(reg: RoleRegistry): void {
   });
 }
 
-test("systemRoleFor: the core registers a SameBoy and a Mesen system role", () => {
+test("systemRoleFor: the core registers a SameBoy and a fixture-console system role", () => {
   const reg = new RoleRegistry();
   registerCoreRoles(reg);
   const sb = reg.systemRoleFor("sameboy");
@@ -52,10 +53,10 @@ test("systemRoleFor: the core registers a SameBoy and a Mesen system role", () =
   expect(sb?.category).toBe("system");
   expect(sb?.schema.parse({})).toEqual(sameboyRoleConfig());
 
-  const mesen = reg.systemRoleFor("mesen");
-  expect(mesen?.kind).toBe("mesen");
-  expect(mesen?.category).toBe("system");
-  expect(mesen?.schema.parse({})).toEqual({ region: "auto", removeSpriteLimit: false, enableFm: true, apuLatencyMs: 1.4, s5bNoise: "n8", mmc5PhaseReset: "n8", expansionVolume: 100, channelExportMode: "mix", sdRoot: "", fifo: "instant", fifoDepth: 0, fifoBytesPerSecond: 0, n8Link: "auto", n8LinkRttUs: 2200, driveRealCart: true });
+  const fixture = reg.systemRoleFor("consolefix");
+  expect(fixture?.kind).toBe("consolefix");
+  expect(fixture?.category).toBe("system");
+  expect(fixture?.schema.parse({})).toEqual({ transpose: 0, layout: "mix", level: 100 });
 });
 
 test("the app's roles are the product's kinds, and a duplicate is what the generated module refuses", () => {
@@ -63,8 +64,8 @@ test("the app's roles are the product's kinds, and a duplicate is what the gener
   // unobservable: the generated module checks that each kind appears once, and that is the property this pins. A kind
   // lost by a package's app contribution would still show here, whatever order the list is in.
   expect(ownKinds().sort()).toEqual([
-    "consolefix", "consolefix-midi", "consolefix-ring", "lsdj-assets", "lsdj-sync", "mesen", "mgb", "nes-n8-midi",
-    "sameboy", "trackfix", "trackfix-assets", "trackfix-sync",
+    "consolefix", "consolefix-midi", "consolefix-ring", "lsdj-assets", "lsdj-sync", "mgb", "nes-n8-midi", "sameboy",
+    "stubnes", "trackfix", "trackfix-assets", "trackfix-sync",
   ]);
   const all = rolesRegistry.items().map((role) => role.kind);
   expect(new Set(all).size, "a kind appears once across the whole product").toBe(all.length);
@@ -79,7 +80,7 @@ test("the product's ROM providers fix a system's role-list order", () => {
   const kinds = (core: string, platform: string, rom: Uint8Array): string[] =>
     reg.defaultRoles(core as never, platform as never, rom).map((role) => role.kind);
 
-  expect(kinds("mesen", "nes", nesRom())).toEqual(["mesen", "nes-n8-midi"]);
+  expect(kinds("stubnes", "nes", stubNesRom())).toEqual(["stubnes", "nes-n8-midi"]);
   expect(kinds("consolefix", "fixture", trackfixRom("TONE", 1))).toEqual(["consolefix", "consolefix-midi"]);
   // A tracker ROM adds the marker, its assets and its sync role, in the order its provider attaches them.
   expect(kinds("consolefix", "fixture", trackfixRom("TRAKFIX1"))).toEqual([
@@ -87,7 +88,6 @@ test("the product's ROM providers fix a system's role-list order", () => {
   ]);
   expect(kinds("sameboy", "gb", lsdjRom())).toEqual(["sameboy", "lsdj-sync", "lsdj-assets"]);
   expect(kinds("sameboy", "gb", gbRom())).toEqual(["sameboy"]);
-  expect(kinds("mesen", "gba", gbaRom())).toEqual(["mesen"]);
 });
 
 test("every field a system role's schema fills reaches some system node", () => {
@@ -95,16 +95,16 @@ test("every field a system role's schema fills reaches some system node", () => 
   // node applies live, a construct-time field it builds its core with, or a param. A field in neither table is dead -
   // a knob added to a role and forgotten there would never reach a core, and only a document would look right. The
   // registered kinds are read, not listed, so a new system role is covered too.
-  const types: SystemNodeType[] = ["rp.sameboy.gb", "rp.mesen.nes", "rp.mesen.gba", "rp.mesen.sms"];
+  const types: SystemNodeType[] = ["rp.sameboy.gb", "rp.consolefix.tone"];
   const system = kindsRegisteredBy(() => registerCoreRoles(new RoleRegistry())).filter((t) => t.category === "system");
-  expect(system.map((t) => t.kind)).toEqual(["sameboy", "mesen"]);
+  expect(system.map((t) => t.kind)).toEqual(["sameboy", "consolefix"]);
   const has = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
   for (const t of system) {
     const config = t.schema.parse({}) as Record<string, unknown>;
     for (const field of Object.keys(config)) {
       if (field === "linkGroupId") continue; // wiring (the link cable), not a node setting
-      // Placement, not a knob: whether the system drives a real cart decides whether buildGraph places its rp.n8.nes at
-      // all, and the node carries nothing from it (the cart's own knob is the system's expansionVolume).
+      // Placement, not a knob: whether the system drives a real cart decides whether buildGraph places its real cart's
+      // node at all, and the node carries nothing from it (the cart's own knob is the system's expansionVolume).
       if (field === "driveRealCart") continue;
       const taken = types.some((type) => {
         const knobs = systemKnobs({ type, coreConfig: config });
@@ -120,28 +120,6 @@ test("every field a system role's schema fills reaches some system node", () => 
         systemKnobs({ type }).construct,
       );
   }
-});
-
-test("mesen schema: fills defaults + defaults an unknown region", () => {
-  const reg = new RoleRegistry();
-  registerCoreRoles(reg);
-  const mesen = reg.roleType("mesen")!;
-  expect(mesen.schema.parse({ region: 99 })).toEqual({ region: "auto", removeSpriteLimit: false, enableFm: true, apuLatencyMs: 1.4, s5bNoise: "n8", mmc5PhaseReset: "n8", expansionVolume: 100, channelExportMode: "mix", sdRoot: "", fifo: "instant", fifoDepth: 0, fifoBytesPerSecond: 0, n8Link: "auto", n8LinkRttUs: 2200, driveRealCart: true });
-  expect(mesen.schema.parse({ removeSpriteLimit: true })).toEqual({ region: "auto", removeSpriteLimit: true, enableFm: true, apuLatencyMs: 1.4, s5bNoise: "n8", mmc5PhaseReset: "n8", expansionVolume: 100, channelExportMode: "mix", sdRoot: "", fifo: "instant", fifoDepth: 0, fifoBytesPerSecond: 0, n8Link: "auto", n8LinkRttUs: 2200, driveRealCart: true });
-});
-
-test("mesen schema: expansion volume is a whole percent, as its node takes it", () => {
-  // The node's param is an int: the planner rounds a document's value and the core takes whole percent, so the schema
-  // a store holds rounds too, to the whole percent the node would give the core.
-  const reg = new RoleRegistry();
-  registerCoreRoles(reg);
-  const mesen = reg.roleType("mesen")!;
-  const volume = (v: unknown): number => (mesen.schema.parse({ expansionVolume: v }) as { expansionVolume: number }).expansionVolume;
-  expect(volume(25.7)).toBe(26);
-  expect(volume(25.2)).toBe(25);
-  expect(volume(-5)).toBe(0);
-  expect(volume(250)).toBe(200);
-  expect(volume(Number.NaN)).toBe(100); // the helper's default, as a non-number gets
 });
 
 test("schema: fills defaults + defaults unknown enums, clamps numeric fields", () => {
@@ -179,9 +157,9 @@ test("defaultRoles: system role first, then provider-matched feature roles", () 
     { kind: "sameboy", config: sameboyRoleConfig() },
   ]);
 
-  // A NES system gets the Mesen system role (no feature provider registered in this reg → just it).
-  expect(reg.defaultRoles("mesen", "nes", headerWithTitle("SMB3"))).toEqual([
-    { kind: "mesen", config: { region: "auto", removeSpriteLimit: false, enableFm: true, apuLatencyMs: 1.4, s5bNoise: "n8", mmc5PhaseReset: "n8", expansionVolume: 100, channelExportMode: "mix", sdRoot: "", fifo: "instant", fifoDepth: 0, fifoBytesPerSecond: 0, n8Link: "auto", n8LinkRttUs: 2200, driveRealCart: true } },
+  // A fixture system gets the consolefix system role (no feature provider registered in this reg, so just it).
+  expect(reg.defaultRoles("consolefix", "fixture", headerWithTitle("SMB3"))).toEqual([
+    { kind: "consolefix", config: { transpose: 0, layout: "mix", level: 100 } },
   ]);
 });
 

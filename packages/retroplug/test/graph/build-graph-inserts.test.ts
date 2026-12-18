@@ -3,6 +3,7 @@
 import { test, expect } from "@retroplug/testing";
 import { buildGraph, type GraphInsert, type GraphSystem, type HostShape } from "../../src/graph/buildGraph";
 import type { AudioRouting } from "../../src/settingsEnums";
+import "../_trackfix";
 
 const ring = (kind = "ring", over: Partial<GraphInsert> = {}): GraphInsert => ({
   kind,
@@ -24,10 +25,10 @@ const gb = (id: number, inserts?: GraphInsert[], linkGroup = 0): GraphSystem => 
   pipeline: [],
   ...(inserts ? { inserts } : {}),
 });
-const nes = (id: number, inserts?: GraphInsert[]): GraphSystem => ({
+const tone = (id: number, inserts?: GraphInsert[]): GraphSystem => ({
   id,
-  platform: "nes",
-  type: "rp.mesen.nes",
+  platform: "fixture",
+  type: "rp.consolefix.tone",
   linkGroup: 0,
   exportMode: 0,
   resources: { rom: id },
@@ -85,11 +86,11 @@ test("two inserts chain in role order", () => {
 
 test("a split that fell back places the insert; a valid split and perChannel do not", () => {
   // Two systems: a split needs one, so the routing falls back to the stereo sum.
-  const fell = build([nes(1, [ring()]), nes(2)], "channelSplit", multi(16));
+  const fell = build([tone(1, [ring()]), tone(2)], "channelSplit", multi(16));
   expect(ids(fell).includes("sys-1/ring")).toBe(true);
   expect(wired(fell, "sys-1/ring.out", "split-1.in")).toBe(true);
   // One system with room: the split reads the streams.
-  const valid = build([nes(1, [ring()])], "channelSplit", multi(16));
+  const valid = build([tone(1, [ring()])], "channelSplit", multi(16));
   expect(valid.wires.some((w) => w.from.startsWith("sys-1.") && w.from !== "sys-1.mix" && /^(out|lane-)/.test(w.to))).toBe(
     true,
   );
@@ -97,13 +98,13 @@ test("a split that fell back places the insert; a valid split and perChannel do 
   expect(valid.wires.some((w) => w.from === "sys-1.mix")).toBe(false);
   expect(ids(valid).includes("sys-1/ring")).toBe(false);
   expect(valid.wires.some((w) => w.to.startsWith("sys-1/ring"))).toBe(false);
-  const perChannel = build([nes(1, [ring()])], "stereo", { kind: "perChannel" });
+  const perChannel = build([tone(1, [ring()])], "stereo", { kind: "perChannel" });
   expect(ids(perChannel).includes("sys-1/ring")).toBe(false);
   expect(perChannel.wires.some((w) => w.to.startsWith("sys-1/ring"))).toBe(false);
 });
 
 test("a split with no room, or a pin split on a console without pins, falls back and places the insert", () => {
-  const noRoom = build([nes(1, [ring()])], "channelSplit", multi(2));
+  const noRoom = build([tone(1, [ring()])], "channelSplit", multi(2));
   expect(wired(noRoom, "sys-1.mix", "sys-1/ring.in")).toBe(true);
   expect(wired(noRoom, "sys-1/ring.out", "split-1.in")).toBe(true);
   const noPins = build([gb(1, [ring()])], "pinSplit", multi(2));

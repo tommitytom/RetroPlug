@@ -81,14 +81,14 @@ TEST_CASE("state.json round-trips, is replaced atomically, and a newer one is le
     CHECK(empty->packs.empty());
 
     PackState state;
-    state.packs.push_back({"mesen", "1.2.0", "1.3.0", false});
+    state.packs.push_back({"consolefix", "1.2.0", "1.3.0", false});
     state.packs.push_back({"risa", "2.3.0", "", true});
     REQUIRE(writePackState(root, state, &why));
     const auto back = readPackState(root, &why);
     INFO(why);
     REQUIRE(back);
     REQUIRE(back->packs.size() == 2);
-    CHECK(back->find("mesen")->pending == "1.3.0");
+    CHECK(back->find("consolefix")->pending == "1.3.0");
     CHECK(back->find("risa")->remove);
     // Nothing but state.json and the lock every access holds is left beside it: the temporary file was renamed over it.
     std::vector<std::string> names;

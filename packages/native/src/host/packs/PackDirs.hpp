@@ -29,8 +29,8 @@ PackRoots defaultPackRoots();
 // macos-universal or windows-x64. Empty on a platform no pack is built for, where no pack with a native half loads.
 std::string_view currentPlatform();
 
-// The file a pack's native half named `name` (pack.json's halves.native) is, inside native/<platform>/: rp-mesen.so,
-// rp-mesen.dylib, rp-mesen.dll.
+// The file a pack's native half named `name` (pack.json's halves.native) is, inside native/<platform>/: <name>.so,
+// <name>.dylib, <name>.dll.
 std::string libraryFileName(std::string_view name);
 
 // The folders a RETROPLUG_PACK_PATH value names, in order: separated by ';' on Windows and ':' elsewhere, as PATH is,
@@ -52,10 +52,9 @@ std::filesystem::path moduleDir();
 // an installed root share. A missing folder, a file, and a name starting with '.' are skipped.
 std::vector<std::filesystem::path> packsBeside(const std::filesystem::path& dir);
 
-// packsBeside(moduleDir()): the development packs a build stages beside its binaries (build/bin/packs/, and a copy in
-// each dev plugin bundle) and a consumer's CLI kit carries beside its binary (docs/downloadable-packs-part2-design.md
-// section 2). RETROPLUG_NO_BUNDLED_PACKS=1 answers none, for a host that must start without them (the pack modes'
-// hosts, which stage their own pack set, and a test of a missing pack).
+// packsBeside(moduleDir()): the development packs a consumer's CLI kit carries beside its binary
+// (docs/downloadable-packs-part2-design.md section 2; no RetroPlug build stages any). RETROPLUG_NO_BUNDLED_PACKS=1
+// answers none, for a host that must start without them (every test tier's hosts, and a test of a missing pack).
 std::vector<std::filesystem::path> bundledPackDirs();
 
 // The same for the packs beside `binaryDir`: packsBeside(binaryDir), or none when RETROPLUG_NO_BUNDLED_PACKS is "1".

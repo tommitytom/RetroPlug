@@ -93,11 +93,9 @@ the live plugin. A drain reports every running job's progress and the console li
 (bounded: 256 lines and 64 KiB per job between drains); a completion is `done`, `cancelled` or `error`, with the files
 written. Engine jobs hold at most all but one of the pool's workers (one for a pool of one), queue first in, first out,
 and share the 64-job bound with graph jobs, so a kit compile always finds a worker. Process-wide state that parallel
-cores touch is made safe: Mesen's setup is a function-local static,
-initialised once whichever thread builds the first core
-([MesenGlobalInit](../packages/mesen/native/src/system/mesen/MesenGlobalInit.cpp)), its `SimpleLock` is atomic, and
-SameBoy's `Core/random.c`, `camera.c` and `sgb.c` statics are patched
-([06-build-test.md](06-build-test.md)).
+cores touch is made safe: SameBoy's `Core/random.c`, `camera.c` and `sgb.c` statics are patched
+([06-build-test.md](06-build-test.md)), and a pack's core is its own repo's to make safe (Mesen's setup is a
+function-local static, initialised once whichever thread builds the first core, and its `SimpleLock` is atomic).
 
 ## The UI seam
 
@@ -135,8 +133,10 @@ SameBoy's `Core/random.c`, `camera.c` and `sgb.c` statics are patched
   says. `buildSystem` therefore goes through `adopt` whenever roles/gain are carried (the same construct-time
   path a project load uses: the roles' construct-time fields reach the system node that builds the core, and the
   gain and the core config's knobs reach the core as its system node's params and settings in the document that
-  places it), and folds a NES split's `channelExportMode` INTO the carried `mesen` role rather than replacing the
-  list. A CLI render carries neither: it has no project to copy and correctly boots the ROM as it ships.
+  places it), and folds a split's `configPatch` INTO the carried core-config role (the role named after the core, a
+  NES pack's `channelExportMode` for one) rather than replacing the list. A CLI render carries neither: it has no
+  project to copy and
+  correctly boots the ROM as it ships.
 - **Menu** — `System > Render` holds selectors — **Audio Routing** (the split mode: Mix / Channels / Pins,
   gated on platform), **Sample Rate** (44100 / 48000 / 96000), **Max Duration** (Left/Right ±1s,
   PageUp/PageDown ±30s) — persisted
@@ -186,7 +186,8 @@ SameBoy's `Core/random.c`, `camera.c` and `sgb.c` statics are patched
   length (PAL 59000 ms → NTSC 49800 ms, the 50/60 clock ratio), and a carried `gainDb` / role knob lands on
   the system the job builds. It has to be measured structurally like that: risa boots with randomized NES
   RAM, so two renders of one song differ by ~3 dB and no LEVEL comparison across renders means anything. What
-  each knob then does to the audio is its own test (`pnpm test:native expansion-volume`). Mock tier,
+  each knob then does to the audio is its own pack's test (a NES's Expansion Volume is the Mesen repo's
+  `test/cli/expansion-volume.test.ts`). Mock tier,
   `pnpm test render`: `render-document` reads the document the store publishes and finds the carried gain on
   the system node's `params`.
 
@@ -198,6 +199,6 @@ SameBoy's `Core/random.c`, `camera.c` and `sgb.c` statics are patched
   now selectable; a pinned *fixed* duration separate from the max cap is not).
 - **Embedded-ROM render** (mGB with no on-disk path) — gated out; would need the `embeddedRom` marker
   threaded through the worker spec.
-- **MIDI-driven renders** - a render sends no MIDI, so mGB and BlipToaster render silence; with them, CI would cover
-  SameBoy's stems and the NES fixture-free. The render baseline's LSDj cases need fixtures, so CI's coverage of
-  the continuous path is smsggdj and the SGB jingle only.
+- **MIDI-driven renders** - a render sends no MIDI, so mGB renders silence; with it, CI would cover SameBoy's stems
+  fixture-free. The render baseline's LSDj cases need fixtures, so CI's coverage of the continuous path is trackfix's
+  songs and the SGB jingle only.

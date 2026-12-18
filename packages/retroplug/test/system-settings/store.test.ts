@@ -11,7 +11,8 @@ import { RoleRegistry } from "@retroplug/core/systemRoles";
 import { registerCoreRoles } from "../_coreRoles";
 import { z } from "zod";
 import { clampedInt } from "@retroplug/core/configFields";
-import { gbRom, nesRom, sameboyRoleConfig } from "../systems/fixtures";
+import "../_trackfix";
+import { gbRom, toneRom, sameboyRoleConfig } from "../systems/fixtures";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
 
 // `v` as a document carries it: canonical JSON, its keys sorted.
@@ -58,40 +59,26 @@ test("a SameBoy system auto-gets the sameboy system role + universal settings", 
   expect(v.roles).toEqual([{ kind: "sameboy", config: sameboyRoleConfig() }]);
 });
 
-test("a NES system auto-gets the mesen system role; editing region crosses to the emulator in the document", () => {
+test("a fixture system auto-gets the consolefix system role; editing transpose crosses to the emulator in the document", () => {
   const { be, store } = newStore();
-  be.seed("/roms/g.nes", nesRom());
-  const id = store.addSystem("/roms/g.nes") as number;
+  be.seed("/roms/g.rpfix", toneRom());
+  const id = store.addSystem("/roms/g.rpfix") as number;
   const v = store.view()[0];
-  expect(v.platform).toBe("nes");
-  expect(v.roles).toEqual([{ kind: "mesen", config: { region: "auto", removeSpriteLimit: false, enableFm: true, apuLatencyMs: 1.4, s5bNoise: "n8", mmc5PhaseReset: "n8", expansionVolume: 100, channelExportMode: "mix", sdRoot: "", fifo: "instant", fifoDepth: 0, fifoBytesPerSecond: 0, n8Link: "auto", n8LinkRttUs: 2200, driveRealCart: true } }]);
+  expect(v.platform).toBe("fixture");
+  expect(v.roles).toEqual([{ kind: "consolefix", config: { transpose: 0, layout: "mix", level: 100 } }]);
 
-  expect(store.setRoleConfig(id, "mesen", { region: "pal" })).toBeTruthy(); // PAL
-  expect(store.view()[0].roles[0].config.region).toBe("pal");
-  // Its node's settings, labels as the role spells them; its params, the gain and the expansion volume.
+  expect(store.setRoleConfig(id, "consolefix", { transpose: 5 })).toBeTruthy();
+  expect(store.view()[0].roles[0].config.transpose).toBe(5);
+  // Its node's settings, labels as the role spells them; its params, the gain and the level.
   expect(be.graphNode(`sys-${id}`)).toEqual(
     canon({
       id: `sys-${id}`,
-      type: "rp.mesen.nes",
+      type: "rp.consolefix.tone",
       settings: {
-        system: id,
-        rom: "res:1",
-        romName: "g",
-        region: "pal",
-        removeSpriteLimit: false,
-        apuLatencyMs: 1.4,
-        s5bNoise: "n8",
-        mmc5PhaseReset: "n8",
-        // The construct-time fields its node builds the core with.
-        sdRoot: "",
-        fifo: "instant",
-        fifoDepth: 0,
-        fifoBytesPerSecond: 0,
-        n8Link: "auto",
-        n8LinkRttUs: 2200,
-        channelExportMode: "mix",
+        system: id, rom: "res:1", romName: "g", transpose: 5,
+        layout: "mix", // the construct-time field its node builds the core with
       },
-      params: { gain: 0, expansionVolume: 100 },
+      params: { gain: 0, level: 100 },
     }),
   );
 });

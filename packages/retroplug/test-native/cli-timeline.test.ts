@@ -2,8 +2,8 @@
 // persistent engine consumes the staged MIDI on the chunk after the event), so the returned PCM is audible. Proves the
 // CLI event-scripting path end-to-end against a real core: mGB, the committed Game Boy ROM, loaded embedded, which
 // plays a note on MIDI channel 1 once its ~1.5 s boot is over, so the note is scheduled after that boot. (The pure
-// build() ordering/bytes are covered in the mock test/cli/timeline.test.ts; the NES Timeline smoke is the Mesen
-// repo's test/cli/pack.test.ts.)
+// build() ordering/bytes are covered in the mock test/cli/timeline.test.ts; the NES Timeline smoke is a NES
+// pack's own.)
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../cli/session";
 import { Timeline, renderTimeline } from "../cli/timeline";

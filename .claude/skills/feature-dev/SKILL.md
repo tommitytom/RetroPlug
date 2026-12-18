@@ -51,20 +51,24 @@ codec, persistence, tests) and a good template to pattern-match against.
 
 ## Subsystem map (where things live, what they own)
 
-- **Emulator cores + systems** - `packages/mesen/deps/mesen` (NES), `deps/sameboy` (GB); wrapped by
-  `packages/native/src/system/{mesen,sameboy}/` (`SystemBase`, per-console system + roles). New emulator
-  behavior for a console feature lives here.
+- **Emulator cores + systems** - `deps/sameboy` (GB), wrapped by `packages/sameboy/native/src/system/sameboy/`
+  (`SystemBase` from `packages/system`, the contract a console implements). The NES is a pack: Mesen lives in the
+  [RetroPlug-mesen](https://github.com/tommitytom/RetroPlug-mesen) repo, built against this repo's SDK, so new NES
+  emulator behavior lands there; what it needs from RetroPlug is an SDK change here (a contract header or module,
+  under `RP_API_LEVEL`).
 - **Audio / DSP** — `packages/native/src/host/{engine,dsp}/` (`Engine::processBlock`, per-system /
   per-channel mixing); roles are TS, each a `RoleType` its package's `ts/app.ts` exports (the generated
   `src/generated/packages.ts` applies them in product order), and each audio-thread role runs as a protocol script
   node in its package's `ts/protocol.ts` (placed by `src/graph/buildGraph.ts` from
   `src/graph/protocolNodes.ts`; the controller session is the shell's, in `src/script/`). Per-channel stems:
   spec/10. Offline render: `src/host/render` + `packages/retroplug/src/render/`.
-- **MIDI + transport** — host MIDI → `Engine::stageMidi` → the system's ingress (SameBoy serial; NES N8
-  FIFO role in `system/mesen/roles/`); routing in `packages/core/ts/midiRouting.ts`.
-- **Debug / introspection** (the consumer's observability) — `packages/native/src/system/DebugTarget.hpp`
-  + `system/mesen/MesenNesDebugSession` + `host/rpc/DebugRpcService` (`getApuState`,
-  `getExpansionAudioState`, `drainEvents`, `readCpu`, the debugger/profiler). See spec/09.
+- **MIDI + transport** - host MIDI → `Engine::stageMidi` → the system's ingress (SameBoy serial; a NES through the
+  N8's `rp.n8.midi-to-fifo` node, `packages/n8/ts/n8MidiToFifoNode.ts`, into the NES pack's emulated FIFO); routing
+  in `packages/core/ts/midiRouting.ts`.
+- **Debug / introspection** (the consumer's observability) - `packages/system/native/src/system/DebugTarget.hpp`
+  (the contract a console's debug session implements; the NES one, `MesenNesDebugSession`, is the RetroPlug-mesen
+  repo's) + `packages/native/src/host/rpc/DebugRpcService` (`getApuState`, `getExpansionAudioState`, `drainEvents`,
+  `readCpu`, the debugger/profiler). See spec/09.
 - **RPC + SDK surface** (what a consumer/CLI can call) — `packages/native/src/host/rpc/` (scoped capability
   facets) ↔ `packages/retroplug/src/{backend,realBackend}.ts` ↔ the CLI SDK
   `packages/retroplug/cli/{sdk-types.d.ts,sdk.ts}`. This seam is what a consumer feature most often extends.
@@ -85,18 +89,19 @@ codec, persistence, tests) and a good template to pattern-match against.
 ## Extension recipes (match the need to the layer)
 
 - **New introspection / readout a consumer test needs** → add a debug RPC: an `rp::` struct + defaulted
-  virtual in `DebugTarget.hpp` → the read in `MesenNesDebugSession.{hpp,cpp}` → the method in
+  virtual in `DebugTarget.hpp` (a contract header: a break bumps `RP_API_LEVEL`) → the method in
   `DebugRpcService.{hpp,cpp}` → register in `BackendRpcRegistration.hpp` → TS
-  `backend.ts`/`realBackend.ts`/`mockBackend.ts` → the CLI SDK `cli/{sdk-types.d.ts,sdk.ts}` → a
-  `test-native` guard. reflect-cpp auto-serializes; C++ field names must equal the TS keys.
+  `backend.ts`/`realBackend.ts`/`mockBackend.ts` → the CLI SDK `cli/{sdk-types.d.ts,sdk.ts}` → a `test-native`
+  guard on the console fixture. reflect-cpp auto-serializes; C++ field names must equal the TS keys. The NES read
+  (`MesenNesDebugSession`) then lands in the RetroPlug-mesen repo, against an SDK carrying the virtual.
 - **Expose an existing backend method to consumers** → declare it in `cli/sdk-types.d.ts` + re-export in
   `cli/sdk.ts` (`realBackend` may already implement it — the SDK surface is hand-maintained and can lag).
 - **New per-system audio/MIDI behavior** → a role in its package's `ts/app.ts` (the `app` manifest member) + any
   role-config, and its protocol script node in that package's `ts/protocol.ts` (the `protocol` member: its type,
   span label and kind), wired in `graph/protocolNodes.ts`. spec/04.
-- **New emulator behavior** → the core (Mesen: edit `packages/mesen/deps/mesen` in the Mesen submodule,
-  commit on a branch there and bump RetroPlug's pointer; `deps/sameboy` via its tracked patch) + the wrapping system.
-  Revert temporary instrumentation in the submodule before committing either.
+- **New emulator behavior** → the core and its wrapping system: SameBoy here, through `deps/sameboy`'s tracked
+  patch; the NES in the RetroPlug-mesen repo (edit its `deps/mesen` there, on a branch of that repo, and revert
+  temporary instrumentation before committing).
 - **New persisted state** → the TS persistence layer + a `migrate.ts` step if the change is breaking. spec/05.
 - **New render / output mode** → `packages/retroplug/src/render/` + the `RenderHost`. spec/10 / spec/11.
 
@@ -117,8 +122,8 @@ sanitizers) and add a regression test. If the feature adds a consumer-facing cap
   `cmake --build build --target retroplug-cli -j$(nproc)`. A throwaway script proves nothing twice;
   a subcommand is reviewable, reusable and shares the repo's DSP helpers with the tests.
 
-- `deps/sameboy`'s dirty tree is expected (patched at configure); `packages/mesen/deps/mesen` is in the Mesen
-  submodule - edit it there, bump RetroPlug's pointer, and revert instrumentation before committing either.
+- `deps/sameboy`'s dirty tree is expected (patched at configure). The NES core is not in this tree: Mesen is the
+  RetroPlug-mesen repo, a pack built against this repo's SDK; edit and test it there.
 - The CLI SDK surface (`cli/sdk-types.d.ts`) is hand-maintained and can lag `realBackend` — add missing
   methods when a consumer needs them. `cli/sdkSurfaceCheck.ts` compiles a sample consumer against that
   declaration file (through the same `retroplug-cli` `paths` entry a consumer uses), so drift is a

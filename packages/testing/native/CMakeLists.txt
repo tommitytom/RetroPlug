@@ -7,8 +7,8 @@
 # things to ask for. retroplug-testing is the headers (INTERFACE), and
 # src/ is their include root, so the helpers keep the paths they are included by ("graph/CountingAllocator.hpp",
 # "LinkRomModel.hpp") wherever a test sits. LinkRomModel.hpp is header-only: the reliable link's ROM rules, driven by
-# both halves' test binaries (the N8 pack's and the Mesen package's), and a test that wants nothing else links this
-# library alone.
+# both halves' test binaries (the N8 pack's here, and a NES pack's through the SDK), and a test that wants nothing
+# else links this library alone.
 #
 # retroplug-testing-allocator is the OBJECT library holding graph/CountingAllocator.cpp: an object library, not a
 # static one, because it replaces the global operator new and delete, and an archive member is linked only when it

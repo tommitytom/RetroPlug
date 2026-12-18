@@ -4,7 +4,7 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-pnpmfileChecksum: sha256-vxwua+xobjrQJcWu+IRnUmKrAnqxP8f1DY8+jFoYpsc=
+pnpmfileChecksum: sha256-jXzkE83n7wiLrxZK4FurlTHVvTUSR9S6HFs4VQ7XJok=
 
 importers:
 
@@ -196,34 +196,6 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  packages/mesen:
-    dependencies:
-      '@retroplug/core':
-        specifier: workspace:*
-        version: link:../core
-      '@retroplug/n8-wire':
-        specifier: workspace:*
-        version: link:../n8-wire
-      '@retroplug/node-sdk':
-        specifier: workspace:*
-        version: link:../node-sdk
-      '@retroplug/system':
-        specifier: workspace:*
-        version: link:../system
-      '@retroplug/ui':
-        specifier: workspace:*
-        version: link:../ui
-      zod:
-        specifier: ^4.4.3
-        version: 4.4.3
-    devDependencies:
-      '@retroplug/testing':
-        specifier: workspace:*
-        version: link:../testing
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-
   packages/mgb:
     dependencies:
       '@retroplug/core':
@@ -367,9 +339,6 @@ importers:
       '@retroplug/lsdj-launchpad':
         specifier: workspace:*
         version: link:../lsdj-launchpad
-      '@retroplug/mesen':
-        specifier: workspace:*
-        version: link:../mesen
       '@retroplug/mgb':
         specifier: workspace:*
         version: link:../mgb

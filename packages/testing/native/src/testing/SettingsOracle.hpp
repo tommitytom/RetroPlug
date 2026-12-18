@@ -7,7 +7,7 @@
 //
 // The sources are a file listing one path a line, which the oracle reads at run time (a package's new TS file rewrites
 // the list and leaves the test binary alone), and the root their repo-relative names resolve against: a `where` such as
-// "packages/mesen/ts/app.ts" or "src/systemSettings.ts" names the one listed source whose path, relative to the root,
+// "packages/sameboy/ts/app.ts" or "src/systemSettings.ts" names the one listed source whose path, relative to the root,
 // contains it. A path outside the root is matched whole.
 
 #include <algorithm>

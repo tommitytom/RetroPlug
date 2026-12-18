@@ -29,7 +29,7 @@ namespace rp::host {
 // installs.
 //
 // The package's entry, rp_host_io_package, is declared at the bottom: the generated registration calls it, and a test
-// that places the package by hand calls it too, as it calls the console packages' (SameBoyNode.hpp, MesenNode.hpp).
+// that places the package by hand calls it too, as it calls a console package's (SameBoyNode.hpp).
 // The node types themselves are this header's.
 
 // The most inputs rp.host.midi-out's systems form takes: it copies their ids into a fixed array at each commit, which

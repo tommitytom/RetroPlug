@@ -1,4 +1,4 @@
-// The split routings on a Game Boy, at every host width; split.ts has the why. The NES splits are the Mesen repo's.
+// The split routings on a Game Boy, at every host width; split.ts has the why. The NES splits are a NES pack's.
 import { runGroup, type ParityCase } from "./group";
 import { range, single, splitSegments, SR } from "./split";
 import { mgb, mgbFile } from "./scenes";

@@ -20,9 +20,15 @@
 // Documents with roles and a controller are buildGraph's own record, golden/build-graph-roles.json
 // (build-graph-role-goldens.test.ts). Not every golden document plans: the thirty-three systems under perSystem give
 // rp.host.audio-out 33 buses, past the 32 it takes.
-// The 84 rows of the old gba and sms sets now ride the fixture console (rp.consolefix.tone): fixture/ built in `mix`
-// and fixture-built-split/ built in `split`, so its split routings carry tap arms with no cart behind them. The
-// 420 NES rows stay on Mesen, with a cart, until part 6.
+// The 84 rows of the old gba and sms sets ride the fixture console (rp.consolefix.tone): fixture/ built in `mix` and
+// fixture-built-split/ built in `split`, so its split routings carry tap arms with no cart behind them. The NES rows
+// followed when the NES console left RetroPlug: nes/ and nes-built-pins/ went (fixture/ and
+// fixture-built-split/ are their shapes), nes-built-pins-ref/ and nes-built-channels/ became fixture-built-split-ref/
+// and fixture-built-voices/, gb-nes/ and lone-nes-id-4/ became gb-fixture/ and lone-fixture-id-4/, and every other
+// set's NES, GBA and Master System is a fixture console in the layout its export mode named. No fixture cart is
+// registered here, so no row places a cart: the cart's fan-out is build-graph-roles.json's (fixture/real-cart).
+// Since then buildGraph records this file: RP_GOLDEN_UPDATE=1 pnpm test graph/build-graph-goldens writes it from the
+// recorded models.
 // packages/native/test/engine-graph/BuildGraphGoldens.test.cpp plans every other one on the engine.
 import { test, expect } from "@retroplug/testing";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
@@ -46,11 +52,35 @@ interface GoldenCase {
 
 const goldens = golden as unknown as { documents: unknown[]; cases: GoldenCase[] };
 
+declare const tjs: { env: Record<string, string | undefined>; writeFile(path: string, data: string): Promise<void> };
+
+const GOLDEN_PATH = "test/graph/golden/build-graph.json";
+
+/** The file as buildGraph builds it from the recorded models, laid out as build-graph-roles.json is: each distinct
+ *  document once, in the order the cases first build it, one to a line, then the cases, one to a line, each naming
+ *  its document by index. */
+function record(cases: readonly GoldenCase[]): string {
+  const documents: string[] = [];
+  const out = cases.map(({ name, model }) => {
+    const built = buildGraph(model);
+    const doc = canonicalJson(built.document);
+    let index = documents.indexOf(doc);
+    if (index < 0) index = documents.push(doc) - 1;
+    return { name, model, document: index, slots: built.slots, tapArm: built.tapArm };
+  });
+  return `{"documents":[\n${documents.join(",\n")}\n],"cases":[\n${out.map((c) => canonicalJson(c)).join(",\n")}\n]}\n`;
+}
+
 test("the goldens cover the matrix", () => {
-  expect(goldens.cases.length).toBe(840);
+  expect(goldens.cases.length).toBe(756);
 });
 
-test("buildGraph builds the translator's document, slots and tap for every golden model", () => {
+test("buildGraph builds the translator's document, slots and tap for every golden model", async () => {
+  if (tjs.env.RP_GOLDEN_UPDATE === "1") {
+    await tjs.writeFile(GOLDEN_PATH, record(goldens.cases));
+    console.log(`# recorded ${goldens.cases.length} cases into ${GOLDEN_PATH}`);
+    return;
+  }
   const wrong: string[] = [];
   for (const c of goldens.cases) {
     const built = buildGraph(c.model);

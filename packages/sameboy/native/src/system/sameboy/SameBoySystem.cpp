@@ -610,7 +610,7 @@ void SameBoySystem::applyDisplayConfig() {
 void SameBoySystem::pressButton(std::uint8_t button, bool down) {
     // A byte the console has no button for drives nothing: SameBoy checks a key's index with an assert alone
     // (Core/joypad.c), so one of 8 or more would write past the pad's own arrays in a release build. It is still a
-    // press this core took, as a Mesen console answers for a byte outside its table, so it takes no slot, adds no
+    // press this core took, as a console pack's core answers for a byte outside its table, so it takes no slot, adds no
     // spacing and drives no bit.
     if (button >= static_cast<std::uint8_t>(GameboyButton::Count)) {
         ++pressesAccepted_;

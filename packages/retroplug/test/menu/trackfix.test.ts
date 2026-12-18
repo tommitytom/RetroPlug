@@ -9,7 +9,7 @@ import { composeAppStores, type AppStores } from "../../src/appStores";
 import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
 import type { MenuAction, MenuItem } from "@retroplug/ui/menu";
 import { commitTrackfixUi, packSongs, trackfixRam, trackfixRom } from "../_trackfix";
-import { nesRom } from "../systems/fixtures";
+import { toneRom } from "../systems/fixtures";
 
 commitTrackfixUi();
 
@@ -57,9 +57,10 @@ function trackfixSystem(be: MockBackend, stores: AppStores): { id: number; items
 test("the Trackfix submenu appears only for a trackfix ROM and holds Songs and Patches", () => {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
-  be.seed("/roms/plain.nes", nesRom());
-  const plainId = stores.project.systems.addSystem("/roms/plain.nes")!;
+  be.seed("/roms/plain.rpfix", toneRom());
+  const plainId = stores.project.systems.addSystem("/roms/plain.rpfix")!;
   const plain = stores.project.systems.view().find((s) => s.id === plainId)!;
+  expect(plain.platform).toBe("fixture");
   expect(findItem(buildInstanceMenu({ ...ctxOf(stores), system: plain }).items, "inst-trackfix")).toBe(undefined);
 
   const { items } = trackfixSystem(be, stores);

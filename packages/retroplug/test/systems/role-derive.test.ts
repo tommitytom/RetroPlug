@@ -18,7 +18,8 @@ import { registerCoreRoles } from "../_coreRoles";
 import { registerFeatureRoles } from "../_featureRoles";
 import { registerRomProviders } from "../../src/romProviders";
 import { rolesForRom } from "../../src/rolesForRom";
-import { nesRom } from "./fixtures";
+import "../_trackfix";
+import { toneRom } from "./fixtures";
 
 /** The shell's short header: the most a provider is shown for a console whose header sits at the start of the file. */
 const ROLE_HEADER_LEN = 0x150;
@@ -58,18 +59,21 @@ const DERIVEFIX_SIDE_ROLE: RoleType = {
   schema: z.object({ overrides: z.array(z.unknown()).default([]) }),
 };
 
-/** The provider: a NES ROM marked DERIV earns the role. */
+/** The provider: a fixture ROM marked DERIV earns the role. */
 function registerDerivefix(reg: RoleRegistry): void {
   reg.registerRole(DERIVEFIX_ROLE);
   reg.registerRole(DERIVEFIX_SIDE_ROLE);
   reg.registerRomProvider(({ platform, header }) =>
-    platform === "nes" && text(header, MARKER_AT, MARKER_AT + 5) === "DERIV" ? [{ kind: "derivefix", config: {} }] : [],
+    platform === "fixture" && text(header, MARKER_AT, MARKER_AT + 5) === "DERIV"
+      ? [{ kind: "derivefix", config: {} }]
+      : [],
   );
 }
 
 /** A marked ROM: mode T carries `tag` in the header, mode L carries it at the label offset. */
 function derivRom(mode: "T" | "L", tag: string): Uint8Array {
-  const b = nesRom();
+  const b = new Uint8Array(0x4000);
+  b.set(toneRom()); // the fixture header (bytes 0 to 15); DERIV sits just past it, at 0x10
   for (let i = 0; i < 5; i++) b[MARKER_AT + i] = "DERIV".charCodeAt(i);
   b[MODE_AT] = mode.charCodeAt(0);
   const at = mode === "T" ? TAG_AT : LABEL_AT;
@@ -90,10 +94,9 @@ class CountingBackend extends MockBackend {
   }
 }
 
-function newStore() {
-  const be = new CountingBackend("/cfg");
+function newStore(be: CountingBackend = new CountingBackend("/cfg")) {
   const reg = new RoleRegistry();
-  registerCoreRoles(reg); // the mesen system role
+  registerCoreRoles(reg); // the consolefix system role
   registerFeatureRoles(reg); // the feature roles with a protocol node
   registerDerivefix(reg); // the role whose `deriveConfig` this file is about
   registerRomProviders(reg); // the product's providers
@@ -109,27 +112,27 @@ test("a fresh load of a labelled ROM derives its tag, from the deep read its rol
   // The tag is in neither the header nor anything the provider sees, so the label deep in the file is the only source,
   // and the store reads that far.
   const { be, store } = newStore();
-  be.seed("/roms/dv-label.nes", derivRom("L", "LBL"));
-  expect(store.addSystem("/roms/dv-label.nes")).toBeTruthy();
+  be.seed("/roms/dv-label.rpfix", derivRom("L", "LBL"));
+  expect(store.addSystem("/roms/dv-label.rpfix")).toBeTruthy();
   expect(tagOf(store)).toBe("LBL");
-  expect(be.longestFor("/roms/dv-label.nes") >= LABEL_SCAN_LEN).toBe(true);
+  expect(be.longestFor("/roms/dv-label.rpfix") >= LABEL_SCAN_LEN).toBe(true);
 });
 
 test("a ROM that names its tag in the header derives it, and pays no deep read", () => {
   const { be, store } = newStore();
-  be.seed("/roms/dv-tagged.nes", derivRom("T", "HDR"));
-  expect(store.addSystem("/roms/dv-tagged.nes")).toBeTruthy();
+  be.seed("/roms/dv-tagged.rpfix", derivRom("T", "HDR"));
+  expect(store.addSystem("/roms/dv-tagged.rpfix")).toBeTruthy();
   expect(tagOf(store)).toBe("HDR");
-  expect(be.longestFor("/roms/dv-tagged.nes")).toBe(ROLE_HEADER_LEN); // the tag is inside the short header
+  expect(be.longestFor("/roms/dv-tagged.rpfix")).toBe(ROLE_HEADER_LEN); // the tag is inside the short header
 });
 
 test("a cart that is not the role's is never read deeper than the short header", () => {
-  // No role asks for more, so no NES cart pays the 16 KB read: the provider's header is all anything reads.
+  // No role asks for more, so no fixture cart pays the 16 KB read: the provider's header is all anything reads.
   const { be, store } = newStore();
-  be.seed("/roms/game.nes", nesRom());
-  expect(store.addSystem("/roms/game.nes")).toBeTruthy();
+  be.seed("/roms/game.rpfix", toneRom());
+  expect(store.addSystem("/roms/game.rpfix")).toBeTruthy();
   expect(store.view()[0].roles.some((r) => r.kind === "derivefix")).toBe(false);
-  expect(be.longestFor("/roms/game.nes")).toBe(ROLE_HEADER_LEN);
+  expect(be.longestFor("/roms/game.rpfix")).toBe(ROLE_HEADER_LEN);
 });
 
 test("rolesForRom, the render's entry to the derive, gives a marked ROM its tag and an unmarked one no role", () => {
@@ -142,22 +145,22 @@ test("rolesForRom, the render's entry to the derive, gives a marked ROM its tag 
   registerRomProviders(reg);
   const rolesOf = (rom: Uint8Array) =>
     rolesForRom(reg, { readFilePrefix: (_path, length) => rom.subarray(0, length) },
-      { core: "mesen", platform: "nes", romPath: "/roms/synth.nes" });
+      { core: "consolefix", platform: "fixture", romPath: "/roms/synth.rpfix" });
   const tag = (rom: Uint8Array): unknown =>
     (rolesOf(rom).find((r) => r.kind === "derivefix")?.config as { tag?: unknown } | undefined)?.tag;
   expect(tag(derivRom("L", "LBL"))).toBe("LBL");
   expect(tag(derivRom("T", "HDR"))).toBe("HDR");
-  expect(rolesOf(nesRom()).some((r) => r.kind === "derivefix")).toBe(false);
+  expect(rolesOf(toneRom()).some((r) => r.kind === "derivefix")).toBe(false);
 });
 
 test("a project saved before the tag existed derives it on load", () => {
   const { be, store } = newStore();
-  be.seed("/roms/dv-before.nes", derivRom("T", "NEW"));
+  be.seed("/roms/dv-before.rpfix", derivRom("T", "NEW"));
   const id = store.adopt({
-    core: "mesen",
-    romPath: "/roms/dv-before.nes",
+    core: "consolefix",
+    romPath: "/roms/dv-before.rpfix",
     roles: [
-      { kind: "mesen", config: {} },
+      { kind: "consolefix", config: {} },
       { kind: "derivefix", config: {} },
     ],
   });
@@ -169,12 +172,12 @@ test("a loaded project re-derives the tag from the ROM on disk, over the stored 
   // The loaded path runs the same derivation: a project stored before the field existed, or with a stale value, reads
   // what the ROM says today, in the same construct.
   const { be, store } = newStore();
-  be.seed("/roms/dv-late.nes", derivRom("L", "NEW"));
+  be.seed("/roms/dv-late.rpfix", derivRom("L", "NEW"));
   const id = store.adopt({
-    core: "mesen",
-    romPath: "/roms/dv-late.nes",
+    core: "consolefix",
+    romPath: "/roms/dv-late.rpfix",
     roles: [
-      { kind: "mesen", config: {} },
+      { kind: "consolefix", config: {} },
       { kind: "derivefix", config: { tag: "OLD" } },
     ],
   });
@@ -186,12 +189,12 @@ test("re-deriving the tag leaves the rest of that role's config alone, and a sib
   // The derive replaces the field that is a fact about the file and nothing else: a key the role's config carries
   // beside it survives, and a sibling role's stored config is not re-derived at all.
   const { be, store } = newStore();
-  be.seed("/roms/dv-keep.nes", derivRom("T", "NEW"));
+  be.seed("/roms/dv-keep.rpfix", derivRom("T", "NEW"));
   const id = store.adopt({
-    core: "mesen",
-    romPath: "/roms/dv-keep.nes",
+    core: "consolefix",
+    romPath: "/roms/dv-keep.rpfix",
     roles: [
-      { kind: "mesen", config: {} },
+      { kind: "consolefix", config: {} },
       { kind: "derivefix", config: { tag: "OLD", keepMe: 7 } },
       { kind: "derivefix-side", config: { overrides: [{ type: "kit", slot: 3 }] } },
     ],
@@ -202,21 +205,31 @@ test("re-deriving the tag leaves the rest of that role's config alone, and a sib
   expect(roles.find((r) => r.kind === "derivefix-side")?.config).toEqual({ overrides: [{ type: "kit", slot: 3 }] });
 });
 
+/** A backend that answers only the classification's read (the fixture console's 16-byte tier): every longer prefix,
+ *  the roles' header among them, comes back unreadable. */
+class ClassifyOnlyBackend extends CountingBackend {
+  override readFilePrefix(path: string, length: number): Uint8Array | null {
+    return length <= 16 ? super.readFilePrefix(path, length) : null;
+  }
+}
+
 test("a stored tag survives a ROM the backend cannot read", () => {
   // The old load path returned the stored roles unchanged when the read came back empty, and it must still: a
-  // derivation run on zero bytes would write the fallback over the tag the project stored. Only a Sega platform
-  // classifies from the extension alone, so that is where a missing file reaches the roles with nothing to read.
-  const { store } = newStore();
+  // derivation run on zero bytes would write the fallback over the tag the project stored. The file classifies, but
+  // no read past that lands, so it reaches the roles with nothing to read (the ROM on disk says NEW).
+  const be = new ClassifyOnlyBackend("/cfg");
+  const { store } = newStore(be);
+  be.seed("/roms/dv-gone.rpfix", derivRom("T", "NEW"));
   let handed: readonly { kind: string; config: Record<string, unknown> }[] = [];
   (store as unknown as { boot: (spec: unknown, entry: { roles: typeof handed }) => null }).boot = (_spec, entry) => {
     handed = entry.roles;
     return null;
   };
   const id = store.adopt({
-    core: "mesen",
-    romPath: "/roms/dv-gone.sms",
+    core: "consolefix",
+    romPath: "/roms/dv-gone.rpfix",
     roles: [
-      { kind: "mesen", config: {} },
+      { kind: "consolefix", config: {} },
       { kind: "derivefix", config: { tag: "KEEP" } },
     ],
   });

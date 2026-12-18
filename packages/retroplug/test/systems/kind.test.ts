@@ -4,7 +4,8 @@
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";
-import { gbRom, nesRom, gbaRom } from "./fixtures";
+import "../_trackfix";
+import { gbRom, toneRom } from "./fixtures";
 
 function makeStore() {
   const be = new MockBackend("/cfg");
@@ -14,8 +15,7 @@ function makeStore() {
 test("a system's classified platform picks the node it is placed as, and the core its entry names", () => {
   const cases: Array<[string, Uint8Array, string, string, string]> = [
     ["/roms/a.gb", gbRom(), "rp.sameboy.gb", "gb", "sameboy"],
-    ["/roms/a.nes", nesRom(), "rp.mesen.nes", "nes", "mesen"],
-    ["/roms/a.gba", gbaRom(), "rp.mesen.gba", "gba", "mesen"],
+    ["/roms/a.rpfix", toneRom(), "rp.consolefix.tone", "fixture", "consolefix"],
   ];
   for (const [path, bytes, type, platform, core] of cases) {
     const { be, store } = makeStore();

@@ -1,6 +1,6 @@
 // Guards that a host sample-rate change reaches ALREADY-LIVE cores. DPF's Plugin::sampleRateChanged (fired
 // only while deactivated) calls Engine::setSampleRate, which must re-rate every adopted system in place —
-// SameBoy's GB_set_sample_rate, Mesen's resampler — not just bake the new rate into cores built afterwards.
+// SameBoy's GB_set_sample_rate, a pack core's resampler: not just bake the new rate into cores built afterwards.
 // Regression guard for the wiring that was missing: Engine::setSampleRate only updated its own scalar, so a
 // loaded project kept rendering at its construct-time rate after the host switched (wrong pitch/tempo).
 // Drives a real Game Boy through the engine and reads the rate its core holds.

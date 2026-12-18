@@ -5,15 +5,20 @@ pack so a test that needs SOME console pack, or one with a construct-time field,
 does not depend on an outside one. It is not a demo and not the template for an outside pack's author.
 
 It ships nowhere. Its targets are `EXCLUDE_FROM_ALL` (`packages/native/cmake/tests.cmake`), it is in no product list and
-it is never staged beside a binary (not in `retroplug-dev-packs`): a test puts `build/packs/consolefix/1.0.0` on its
+it is never staged beside a binary: a test puts `build/packs/consolefix/1.0.0` on its
 pack path or loads it with `loadPackNow`. A plain `cmake --build build` does not build it.
+
+`tools/ci.sh <sdk dir> <build dir>` builds the same three packs and the core's Catch2 binary OUT of RetroPlug's tree,
+against a pack SDK alone (`sdk/CMakeLists.txt` is that project), and runs the binary and the fixture's CLI cases
+(`tools/fixtures/ts-harness-console/tests`) through the SDK's own `retroplug-cli`: `build.yml`'s `sdk-fixture` job runs
+it on every build, so a file a pack's build needs and the SDK lacks fails before a merge.
 
 | Piece | What |
 |---|---|
 | `ConsoleFixture.hpp`, `.cpp` | the core (`ToneSystem`), its build function and the node type `rp.consolefix.tone` |
 | `ConsoleFixtureDebug.cpp` | the core's debug target (`ToneDebug`), over a pretend CPU |
 | `FixtureCart.hpp`, `.cpp` | the real cart node `rp.consolefix.cart`, its process-wide log, and the bounded byte log |
-| `ts/` | the `app` (two roles, a ROM provider), `consoles` (one descriptor), `protocol` (`rp.consolefix.midi`) |
+| `ts/` | the `app` (two roles, a ROM provider), `consoles` (one descriptor), `protocol` (`rp.consolefix.midi`), `ui` (the System submenu's SD Card rows) |
 | `cart/` | `consolefix-cart`, a TS-only pack requiring the `fixture` platform, loaded after `consolefix`; two ROMs |
 | `roms/` | `tone.rpfix`, `tone-battery.rpfix`, `refused.rpfix`, `tone.labels` (the debug target's labels) |
 | `test/ConsoleFixture.test.cpp` | `retroplug-consolefix-test`, the core's own cases |
@@ -59,20 +64,29 @@ is dropped whole. `inputAccepted()` and `inputDropped()` count the bytes and pre
 Button 0 is audible: down re-opens the gate on the last note from phase 0, up closes it; any other button is
 counted and does nothing. `gainDb()` reads back the dB `setGainDb` last applied.
 
+## The card and the expansion volume
+
+`sdRoot`, a `consolefix` role field kept only when a config sets it and construct-time on the node, is the folder the
+core reports as its storage ("Fixture Card"); the UI half's "SD Card: ..." row picks it and "No SD Card" clears it,
+each rebuilding the system. `expansionVolume`, kept only when a config sets it (whole percent, 0 to 200), is a param of
+both `rp.consolefix.tone` (which ignores it: the fixture has no expansion chip) and `rp.consolefix.cart` (which logs
+it), since buildGraph gives a driven cart its system's own value. A config with neither moves no document.
+
 ## The real cart
 
 `rp.consolefix.cart` is the fixture console's stand-in for `rp.n8.nes`, so the shell's half of a real cart's path holds
-end to end with no Mesen and no N8. The N8's `RealCart` is registered for the `nes` platform alone, which only Mesen's
-consoles register, and the only emulated FIFO its bytes are held against is Mesen's. The shell's half is generic though:
+end to end with no Mesen and no N8. The N8's `RealCart` is registered for the `nes` platform alone, which only a NES pack
+registers, and the only emulated FIFO its bytes are held against is that pack's. The shell's half is generic though:
 the `RealCart` registry (`ConsolesContribution.realCarts`), the platform's `realCartOptOut` field, `drivenCartSystem`,
 `buildGraph`'s fan-out of each protocol node's `midi` and `bytes` to `cart-<id>`, and the planner. A cart on the
 `fixture` platform runs exactly that.
 
-- **The node** takes the inputs `rp.n8.nes` takes (`midi` and `bytes`), renders nothing and appends what each carries to
-  `rp::consolefix::fixtureCartLog()`, a mutex-guarded `{ midi, bytes }` pair (`clearFixtureCartLog()` empties it; one
-  log per process, as a document places one cart at most). A `midi` message longer than `MidiEvent::kDataSize` is filed
-  under `bytes`, as the system node hands it to `pushCoreBytes`, so the cart's two logs line up with the system's two by
-  construction.
+- **The node** takes the inputs `rp.n8.nes` takes (`midi` and `bytes`) and its `expansionVolume` param, renders nothing,
+  appends what each input carries to `rp::consolefix::fixtureCartLog()` and keeps the param's latest value there
+  (`expansionVolume`, NaN until one arrives). The log holds the cart's midi, bytes and expansion volume behind a mutex
+  (`clearFixtureCartLog()` empties it; one log per process, as a document places one cart at most). A `midi` message
+  longer than `MidiEvent::kDataSize` is filed under `bytes`, as the system node hands it to `pushCoreBytes`, so the
+  cart's two logs line up with the system's two by construction.
 - **The emulated FIFO's log** is `ToneSystem::acceptedMidi()` and `acceptedBytes()`: the bytes `onMidi` and
   `pushCoreBytes` took, each in arrival order and before any parsing (a byte the core ignores still counts, as the N8
   FIFO counts its bytes). Each keeps `kLogCap` (65536) bytes and counts the rest (`acceptedMidiOver()`,

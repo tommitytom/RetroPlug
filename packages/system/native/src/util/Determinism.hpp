@@ -2,8 +2,8 @@
 
 // RETROPLUG_DETERMINISTIC=1 powers every core on in a fixed state instead of a random one: SameBoy's
 // GB_random() returns 0 (it otherwise seeds from time(NULL), filling WRAM / HRAM / OAM / wave RAM at
-// reset), Mesen NES RAM powers on as all zeros (NesConfig defaults to Random), and the SMS/GG VDP starts
-// at scanline 0 (SmsConfig::RandomizeVdpStartScanline, a field RetroPlug adds to the vendored Mesen).
+// reset), a NES pack's RAM powers on as all zeros (its NesConfig defaults to Random), and an SMS/GG pack's VDP
+// starts at scanline 0 (SmsConfig::RandomizeVdpStartScanline, a field that pack adds to its vendored core).
 // Real hardware powers on unpredictably, which is what the app keeps. The test-native runner sets this for the
 // parity suite (test-native/parity) and for render-baseline, render-chunks and render-cli (its DETERMINISTIC_FILES),
 // and so for every engine job's Engine in those processes, so a recorded hash cannot depend on the wall clock; the C++

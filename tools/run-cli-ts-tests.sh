@@ -21,8 +21,7 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) PSEP=";" ;; *) PSEP=":" ;; esac
 # (packpath). RETROPLUG_CLI names another binary in either mode, which is how section
 # 6h's exit cases are also run against an assertions build (build-dbg): a JS reference the exit paths leak aborts
 # JS_FreeRuntime's gc_obj_list check there, at exit, where the release build cannot see it.
-# Mesen's own tests (packages/mesen/test/cli) run from its folder, as its repo does; smsggdj's and risa's tests run in
-# their own repos' CI and in build.yml's smsggdj-downstream and risa-downstream.
+# A published pack's own tests run in its own repo's CI and in retroplug-packs' packs-ci, against this repo's SDK.
 # BlipToaster's own tests run in its repo's CI and its canary.
 PACKS_MODE=0
 if [ "${1:-}" = "--packs" ]; then
@@ -32,21 +31,20 @@ fi
 CLI_TARGET=retroplug-cli
 if [ "$PACKS_MODE" = 1 ]; then CLI_TARGET=retroplug-cli-packs; fi
 
-# The pack mode installs its own pack set, so the packs staged beside the CLI are off; the default mode's CLI gets
-# Mesen from them (build/bin/packs/, docs/downloadable-packs-part2-design.md section 2).
-if [ "$PACKS_MODE" = 1 ]; then export RETROPLUG_NO_BUNDLED_PACKS=1; else unset RETROPLUG_NO_BUNDLED_PACKS; fi
+# No mode reads the packs beside the CLI (build/bin/packs/, which older builds staged): each case meets only the packs
+# its mode installs or its own pack path names.
+export RETROPLUG_NO_BUNDLED_PACKS=1
 CLI="${RETROPLUG_CLI:-$REPO/build/bin/$CLI_TARGET}"
 
 # The pack mode's packs, installed from the archives retroplug_pack() writes (docs/downloadable-packs-m4a-plan.md) into
-# the scratch data root below, Mesen first: a cart's TS half requires a platform Mesen brings, and a live load in one
-# process sees only what it has loaded. The fixture console's pack (RetroPlug's own, packages/native/test/packs/
-# console-fixture) and its tracker cart (trackfix) come last. A run without one built stops here, naming it.
+# the scratch data root below: the fixture console's pack (RetroPlug's own, packages/native/test/packs/console-fixture)
+# first, then its tracker cart (trackfix), which requires the platform the console brings. A run without one built
+# stops here, naming it.
 BASE_PACKS=""
 PACK_ARCHIVES=()
 if [ "$PACKS_MODE" = 1 ]; then
-	for id in mesen consolefix trackfix; do
-		manifest="$REPO/packages/$id/pack.json"
-		if [ "$id" = consolefix ]; then manifest="$REPO/packages/native/test/packs/console-fixture/pack.json"; fi
+	for id in consolefix trackfix; do
+		manifest="$REPO/packages/native/test/packs/console-fixture/pack.json"
 		if [ "$id" = trackfix ]; then manifest="$REPO/packages/native/test/packs/console-fixture/tracker/pack.json"; fi
 		ver="$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$manifest" | head -1)"
 		archive="$REPO/build/packs/$id-$ver.rppack"
@@ -269,8 +267,9 @@ out="$TMP/run-session.log"
 check "a test file calling runSession fails the run" 1 $?
 contains "the refusal says what to use instead" "$out" "runSession is for a session file run by path"
 
-# 5c. The calls the Mesen cases moved out of RetroPlug make, each called once on a live Game Boy: a declaration naming a
-#     member the session lacks fails here. A leg of its own, because section 5 copies one file by name.
+# 5c. The SDK calls the console packs' cases make (declared when they moved out of RetroPlug), each called once on a
+#     live Game Boy: a declaration naming a member the session lacks fails here. A leg of its own, because section 5
+#     copies one file by name.
 S3FIX="$TMP/surface3b"
 mkdir -p "$S3FIX/tests"
 cp "$FIX/ts-harness-sdk/tests/surface-3b.test.ts" "$S3FIX/tests/"
@@ -1085,34 +1084,6 @@ if [ -f "$TF_ROM" ] && command -v node >/dev/null 2>&1; then
 	proto_render_leg trackfix "$RP" rom.rpfix "$TF_PATH" --sav rom.sav --song-index 0
 	# The leg's comparison is of real audio only if the render sounds (mGB's, above, is silent by design).
 	sounds "packs: the trackfix render the protocol fixture rides sounds" "$RP/plain.wav"
-fi
-
-# 9. The consoles a product links or loads as packs (docs/downloadable-packs-cli-plan.md): a session file builds NES
-#    and SMS systems. Run in both modes: both CLIs link no cart, and the default gets Mesen from the pack beside it and
-#    the pack mode's from its install. The Mesen half boots two images this leg writes (a loadable iNES ROM, a Sega ROM
-#    with its header), so it needs no cart. smsggdj's own tests are its repo's, and BlipToaster's run in its repo's CI.
-CS="$TMP/console-session"
-mkdir -p "$CS/tests"
-cp "$FIX/ts-harness-console/tests/console.test.ts" "$CS/tests/"
-if command -v node >/dev/null 2>&1; then
-	node -e '
-const fs = require("fs");
-const nes = Buffer.alloc(0x10 + 0x4000);
-nes.set([0x4e, 0x45, 0x53, 0x1a, 0x01, 0x00, 0x12, 0x00], 0);
-nes.set([0x4c, 0x00, 0xc0], 0x10);
-nes.set([0x00, 0xc0], 0x10 + 0x3ffc);
-const sms = Buffer.alloc(0x8000);
-sms.write("TMR SEGA", 0x7ff0, "latin1");
-sms[0x7fff] = 0x40;
-fs.writeFileSync(process.argv[1], nes);
-fs.writeFileSync(process.argv[2], sms);
-' "$CS/image.nes" "$CS/image.sms"
-	check "consoles: the leg writes its NES and SMS images" 0 $?
-	RP_NES_ROM="$CS/image.nes" RP_SMS_ROM="$CS/image.sms" "$CLI" test "$CS/tests" >"$TMP/console.out" 2>&1
-	check "consoles: a session boots a NES image and an SMS image on Mesen" 0 $?
-	contains "consoles: ...both cases passed" "$TMP/console.out" "# 2 passed, 0 skipped, 0 failed"
-else
-	echo "skip - consoles: node is absent, so the leg cannot write its NES and SMS images"
 fi
 
 # 9b. The fixture console, RetroPlug's own: a session boots its ROM on a CLI that links no console, from the pack on the

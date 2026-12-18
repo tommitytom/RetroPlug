@@ -386,7 +386,7 @@ TEST_CASE("a launch reports a state.json that will not read once", "[packs-disco
     CHECK(table.size() == 0);
 }
 
-// A copy of a staged fixture at <tmp>/bin/packs/<id>/1.0.0, as the build stages a pack beside a binary.
+// A copy of a staged fixture at <tmp>/bin/packs/<id>/1.0.0, as a CLI kit carries a pack beside its binary.
 static fs::path bundle(const TempDir& tmp, const std::string& id) {
     const fs::path dir = tmp.path() / "bin" / "packs" / id / "1.0.0";
     fs::create_directories(dir.parent_path());

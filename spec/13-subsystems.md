@@ -55,22 +55,27 @@ the emulated EverDrive N8 FIFO. Layout support covers risa 2.3.0.
   `risaRole.ts`, `risaSync.ts`, `risaSongCatalog.ts` and `risaAssetCatalog.ts`), a public pack in the index. The DMC
   kit encode is `rp.dsp.dpcm` in the kit chain, and the bank packer is `ts/rom/kit.ts`; there is no native risa codec.
 - **Prove a change:** the cart's `tools/ci.sh` (the public set) and its full run (`RISA_RESOURCES=<tree>`, no skip, the
-  goldens exact on `linux-x64-gnu13`), then `risa-downstream` here. The tier's rules are in
+  goldens exact on `linux-x64-gnu13`), then retroplug-packs' `packs-ci`, which runs the public set against a RetroPlug
+  commit's SDK and the Mesen pack. The tier's rules are in
   [spec/06](06-build-test.md#the-test-tiers).
 - Deeper: [docs/risa-integration-plan.md](../docs/risa-integration-plan.md) (design rationale; the
   work shipped).
 
 ### smsggdj (Master System / Game Gear)
 
-The SMS/GG tracker, on the Mesen SMS core. Like risa it follows the DAW transport with no MIDI:
-`sms-sync` drives a 2-bit counter on controller port 2. The Game Gear build is the same project
-shape one layer down — it reads its EXT parallel port (`$01`/PC4-PC6) instead.
+The SMS/GG tracker, a cart pack that rides a pack providing the Master System and Game Gear consoles (Mesen's, in its
+own repo). Like risa it follows the DAW transport with no MIDI: `sms-sync` drives a 2-bit counter on controller port
+2. The Game Gear build is the same project shape one layer down: it reads its EXT parallel port (`$01`/PC4-PC6)
+instead.
 
 - Code: its repo's (a public pack, in the pack index), `ts/smsSync.ts`, `smsggdjSongCatalog.ts` and
-  `smsggdjAssetCatalog.ts`; the core is `packages/mesen/native/src/system/mesen/MesenSmsSystem.*`.
+  `smsggdjAssetCatalog.ts`; the core is the Mesen pack's `MesenSmsSystem`
+  ([RetroPlug-mesen](https://github.com/tommitytom/RetroPlug-mesen)).
 - **Prove a change:** the cart's `tools/ci.sh` in its repo (or `dsp-sms-sync-drift` alone, which measures the ROM's own
-  row counter), and `smsggdj-downstream` here, which runs it against each run's SDK and Mesen; then
-  `pnpm reaper:sms-sync` / `reaper:gg-sync` for the real-DAW halves.
+  row counter), and retroplug-packs' `packs-ci`, which runs it against a RetroPlug commit's SDK and the Mesen pack.
+  Its real-DAW legs (`reaper:sms-sync` / `reaper:gg-sync`) are parked until the SDK carries a DAW harness and they
+  return in its repo ([07](07-remaining-work.md#a-daw-harness-in-the-sdk)); RetroPlug's Reaper suite holds the
+  shell's DAW timing on mGB and LSDj.
 - Deeper: [docs/sms-support.md](../docs/sms-support.md).
 
 ### The LSDj HD player
@@ -98,8 +103,10 @@ Everdrive N8 Pro's cart FIFO, so the console itself plays. One-way, host to cart
   with no exceptions, beside the menu commands (`Menu`), the operations (`Ops`: `bootRom`, `readFile`, `writeFile`),
   `rp.n8.nes` and the `CartLink` it drives; and `native/src/n8/desktop/`, the desktop target `retroplug-n8-desktop` (the
   serial transport, `N8Link`, `N8Host`, the `N8CartLink`, the RPC facet `N8Rpc` and the provider `rp_n8_provider`); in
-  TS `packages/n8/ts` (`createN8Client`, the sniffer and the other decoders, the load helpers). The emulated twin is the
-  mesen package's `native/src/system/mesen/NesEverdriveFifo.hpp`, which every NES ROM gets at `$40F0`/`$40F1`.
+  TS `packages/n8/ts` (`createN8Client`, the sniffer and the other decoders, the load helpers). The emulated twin is a
+  NES pack's: Mesen's
+  [NesEverdriveFifo.hpp](https://github.com/tommitytom/RetroPlug-mesen/blob/main/native/src/system/mesen/NesEverdriveFifo.hpp),
+  which every NES ROM there gets at `$40F0`/`$40F1`.
 - Every product that lists the pack and includes its generated provider header starts it (the plugin, the SDL
   standalone, the headless host and the CLI, whose sessions use the facet's session half; a product's `PROVIDERS` list
   says which packs it starts). The Pico box (`pico/n8-host`) is the same Edio on TinyUSB. The box's MIDI policy
@@ -376,8 +383,9 @@ descriptors by shared golden files.
 [docs/modular-graph-phase-b1-design.md](../docs/modular-graph-phase-b1-design.md)):
 `Engine::processBlock` runs a `GraphHost` plan of the engine's own nodes: the host MIDI I/O nodes
 (`rp.host.midi-in`, `-midi-out`), the script nodes that feed the systems (and LSDj's serial-out
-decoder, which reads its Game Boy), one system node per core (`rp.sameboy.gb`, `rp.mesen.nes`,
-`rp.mesen.gba`, `rp.mesen.sms`) and, where a setting places them, the hardware nodes: `rp.n8.nes` feeding a
+decoder, which reads its Game Boy), one system node per core (`rp.sameboy.gb`, or a pack's own, as the Mesen pack's
+`rp.mesen.nes`, `rp.mesen.gba` and `rp.mesen.sms` are) and, where a setting places them, the hardware nodes:
+`rp.n8.nes` feeding a
 physical N8, and the control surface's `rp.launchpad.surface-in` / `-out`, mixed by `rp.core.split` /
 `rp.core.add` into `rp.host.audio-out`.
 **TS builds the graph** (Phase B2,

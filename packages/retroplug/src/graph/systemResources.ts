@@ -51,8 +51,9 @@ export function systemHandles(resources: SystemResources): number[] {
  *  that happens before any node exists, with every handle it had already taken given back. */
 export type BootResult = BootedSystem | { error: string };
 
-/** The ROM's name: the file's stem, or an embedded ROM's marker (`"mgb"`). Mesen stages a Master System or Game Gear
- *  ROM as a file and takes its battery stem from that name; every other console only needs a name that is its own. */
+/** The ROM's name: the file's stem, or an embedded ROM's marker (`"mgb"`). An SMS pack's core may stage a Master
+ *  System or Game Gear ROM as a file and take its battery stem from that name; any other core only needs a name that
+ *  is its own. */
 export function romNameOf(spec: Pick<ConstructSpec, "romPath" | "embeddedRom">): string {
   return spec.embeddedRom !== "" ? spec.embeddedRom : stem(spec.romPath);
 }

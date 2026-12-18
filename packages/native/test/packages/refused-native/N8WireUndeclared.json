@@ -1,5 +1,5 @@
 {
-  "package": "mesen",
+  "package": "console",
   "declared": [
     "node-sdk",
     "n8"
@@ -7,8 +7,8 @@
   "devDeclared": [],
   "test": false,
   "links": [
-    "retroplug-mesen=retroplug-node-sdk",
-    "retroplug-mesen=retroplug-n8-wire"
+    "retroplug-console=retroplug-node-sdk",
+    "retroplug-console=retroplug-n8-wire"
   ],
   "includes": [],
   "owners": [

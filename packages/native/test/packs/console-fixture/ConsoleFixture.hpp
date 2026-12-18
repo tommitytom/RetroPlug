@@ -4,7 +4,7 @@
 // format of its own, small enough to read whole and deterministic to the bit, so a test that needs SOME console pack
 // has one in this tree. ConsoleFixture.cpp is the node type and the pack's entry; this header is the core and its
 // build function, which the node's package carries and which the console's own test binary
-// (test/ConsoleFixture.test.cpp) drives directly, as Mesen's tests drive its build functions.
+// (test/ConsoleFixture.test.cpp) drives directly, as a console pack's tests drive its build functions.
 
 #include <array>
 #include <atomic>

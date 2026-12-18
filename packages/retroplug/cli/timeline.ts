@@ -112,7 +112,7 @@ export class Timeline {
 
 /** A continuous invariant to hold for the whole run. Name the variable with `symbol` (resolved through
  *  `symbolAddress`, so the test must have called `loadLabels` first) or give an `address`; bound it with
- *  `max` / `min` / `equals`, or pass a raw Mesen `condition` for anything those don't cover.
+ *  `max` / `min` / `equals`, or pass a raw debugger `condition` for anything those don't cover.
  *
  *  It compiles to a conditional WRITE watchpoint, so it is checked on every write the ROM makes rather
  *  than at the moments a test happens to sample, which is the difference between catching a transient
@@ -130,7 +130,7 @@ export interface TimelineInvariant {
   label?: string;
 }
 
-/** The Mesen expression that means "this invariant was VIOLATED": the watchpoint fires on the bad
+/** The debugger condition that means "this invariant was VIOLATED": the watchpoint fires on the bad
  *  case, so a hit is a failure. `value` is the byte being written. */
 function invariantCondition(inv: TimelineInvariant): string {
   if (inv.condition) return inv.condition;

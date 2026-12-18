@@ -16,14 +16,17 @@ import {
   getLaunchpadScan, resetLaunchpadScanForTest, setLaunchpadClient, setLaunchpadScanClock, startLaunchpadScan,
 } from "@retroplug/launchpad/ui";
 import type { LaunchpadClient } from "@retroplug/launchpad/client";
-import { nesRom } from "./systems/fixtures";
+import { gbRom } from "./systems/fixtures";
+import { stubNesRom } from "./_stubNes";
 
-/** A full UI host over a mock store graph, with a system that drives a cart. */
-function rig(): { stores: AppStores; host: UiHost } {
+/** A full UI host over a mock store graph with one system: a Game Boy, or with `drivesCart` the stub NES, which drives
+ *  the N8 cart. */
+function rig(drivesCart = false): { stores: AppStores; host: UiHost } {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
-  be.seed("/roms/a.nes", nesRom());
-  stores.project.systems.addSystem("/roms/a.nes");
+  const path = drivesCart ? "/roms/a.nes" : "/roms/a.gb";
+  be.seed(path, drivesCart ? stubNesRom() : gbRom());
+  stores.project.systems.addSystem(path);
   const host = createUiHost(stores, { views: { open: () => {} }, beginImport: () => {} });
   return { stores, host };
 }
@@ -78,7 +81,7 @@ test("the product contributes a card-row service and a control-surface service a
 });
 
 test("the N8 card poll repaints only when the job's snapshot moves, and a job does move it", () => {
-  const { host } = rig();
+  const { host } = rig(true);
   setN8LinkClient({
     linkConfig: () => ({
       ports: [],

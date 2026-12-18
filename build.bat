@@ -10,7 +10,7 @@ rem   build.bat --tests      # (re)configure with BUILD_TESTING=ON. NOTE: this d
 rem                          # build the Catch2 binaries - they are EXCLUDE_FROM_ALL and
 rem                          # built by name by `pnpm test:plugin`.
 rem   build.bat -D<var>=<v>  # extra cache entries for the configure, e.g.
-rem                          # -DRETROPLUG_MESEN_LTO=ON (what release.yml passes)
+rem                          # -DRETROPLUG_NODE_ADDON=ON (the opt-in Node addon)
 rem
 rem Flags combine, e.g. build.bat --clean --tests
 rem
@@ -164,7 +164,7 @@ echo   build.bat --clean      # remove build\ first, then full configure + build
 echo   build.bat --tests      # (re)configure with BUILD_TESTING=ON (does NOT build the
 echo                          # Catch2 binaries - `pnpm test:plugin` builds those by name)
 echo   build.bat -D^<var^>=^<v^>  # extra cache entries for the configure, e.g.
-echo                          # -DRETROPLUG_MESEN_LTO=ON (what release.yml passes)
+echo                          # -DRETROPLUG_NODE_ADDON=ON (the opt-in Node addon)
 echo.
 echo Flags combine, e.g. build.bat --clean --tests
 exit /b 0

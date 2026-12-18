@@ -130,16 +130,17 @@ TEST_CASE("the pack's folder names its native and TS halves, each present, and l
     REQUIRE(halves != std::string::npos);
     const auto end = json.find('}', halves);
     REQUIRE(end != std::string::npos);
-    // The halves member is a flat object, so its text is exactly the four members the pack carries (no ui half).
+    // The halves member is a flat object, so its text is exactly the five members the pack carries (its ui half the
+    // System submenu's SD Card rows).
     const std::string member = json.substr(halves, end - halves);
     for (const char* entry : {"\"native\": \"rp-consolefix\"", "\"app\": \"js/app.js\"",
-                              "\"consoles\": \"js/consoles.js\"", "\"protocol\": \"js/protocol.js\""}) {
+                              "\"consoles\": \"js/consoles.js\"", "\"protocol\": \"js/protocol.js\"",
+                              "\"ui\": \"js/ui.js\""}) {
         INFO(entry);
         CHECK(member.find(entry) != std::string::npos);
     }
-    CHECK(member.find("\"ui\"") == std::string::npos);
-    CHECK(std::count(member.begin(), member.end(), ':') == 5);  // "halves": and the four members
-    for (const char* js : {"js/app.js", "js/consoles.js", "js/protocol.js"}) {
+    CHECK(std::count(member.begin(), member.end(), ':') == 6);  // "halves": and the five members
+    for (const char* js : {"js/app.js", "js/consoles.js", "js/protocol.js", "js/ui.js"}) {
         INFO(js);
         CHECK(std::filesystem::exists(consolefixPack() / js));
     }

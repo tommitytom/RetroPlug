@@ -8,11 +8,6 @@ const GB_LOGO = [
   0xbb, 0xbb, 0x67, 0x63, 0x6e, 0x0e, 0xec, 0xcc, 0xdd, 0xdc, 0x99, 0x9f, 0xbb, 0xb9, 0x33, 0x3e,
 ];
 
-const GBA_LOGO = [
-  0x24, 0xff, 0xae, 0x51, 0x69, 0x9a, 0xa2, 0x21, 0x3d, 0x84, 0x82, 0x0a, 0x84, 0xe4, 0x09, 0xad,
-  0x11, 0x24, 0x8b, 0x98, 0xc0, 0x81, 0x7f, 0x21, 0xa3, 0x52, 0xbe, 0x19, 0x93, 0x09, 0xce, 0x20,
-];
-
 /** A buffer that classifies as a Game Boy ROM (Nintendo logo at 0x104). */
 export function gbRom(): Uint8Array {
   const b = new Uint8Array(0x8000);
@@ -39,64 +34,29 @@ export function lsdjRom(title = "LSDJ"): Uint8Array {
   return b;
 }
 
-/** A buffer that classifies as a GBA ROM (Nintendo logo at 0x04). */
-export function gbaRom(): Uint8Array {
-  const b = new Uint8Array(0x8000);
-  b.set(GBA_LOGO, 0x04);
-  return b;
-}
-
-/** A buffer that classifies as an NES ROM (iNES magic at 0). */
-export function nesRom(): Uint8Array {
-  const b = new Uint8Array(0x4000);
-  b.set([0x4e, 0x45, 0x53, 0x1a], 0);
-  return b;
-}
-
-/** A minimal but VALID iNES ROM (mapper 1 / MMC1, battery flag) that a real Mesen core boots and for
- *  which it allocates battery-backed save RAM — so saveSramBytes() / readSram() are non-empty. 16-byte
- *  header + one 16 KB PRG bank (CHR-RAM); PRG holds a JMP-to-self at the reset vector so the booted CPU
- *  idles instead of running off into garbage. (The mock ignores the header; this only matters for the
- *  native-host integration tests.) */
-export function nesRomBattery(): Uint8Array {
-  const PRG = 0x4000; // one 16 KB bank
-  const b = new Uint8Array(0x10 + PRG);
-  b.set([0x4e, 0x45, 0x53, 0x1a], 0); // "NES\x1A"
-  b[4] = 0x01; // 1 x 16 KB PRG
-  b[5] = 0x00; // 0 x 8 KB CHR → CHR-RAM
-  b[6] = 0x12; // flags6: mapper low nibble = 1 (MMC1) | bit1 battery
-  b[7] = 0x00; // flags7: mapper high nibble = 0, iNES v1
-  // A single 16 KB bank maps to $C000-$FFFF. Put `JMP $C000` at $C000 and point the reset vector at it.
-  b[0x10 + 0x0000] = 0x4c; // JMP abs
-  b[0x10 + 0x0001] = 0x00;
-  b[0x10 + 0x0002] = 0xc0; // → $C000 (infinite loop)
-  b[0x10 + 0x3ffc] = 0x00; // reset vector low  ($FFFC)
-  b[0x10 + 0x3ffd] = 0xc0; // reset vector high ($FFFD) → $C000
-  return b;
-}
-
-/** A buffer that classifies as a Sega cart: the "TMR SEGA" header at 0x7ff0 whose region nibble is the console.
- *  No marker, no version: nothing but the platform is classified. */
-function segaRom(region: number): Uint8Array {
-  const b = new Uint8Array(0x8000);
-  b.set([0x54, 0x4d, 0x52, 0x20, 0x53, 0x45, 0x47, 0x41], 0x7ff0);
-  b[0x7ff0 + 0xf] = region << 4;
-  return b;
-}
-
-/** A Master System ROM (region nibble 4). */
-export function smsRom(): Uint8Array {
-  return segaRom(4);
-}
-
-/** A Game Gear ROM (region nibble 6). */
-export function ggRom(): Uint8Array {
-  return segaRom(6);
-}
-
 /** A present-but-not-a-ROM buffer (classifies "unknown"). */
 export function garbage(): Uint8Array {
   return new Uint8Array(0x8000); // all zero
+}
+
+/** A fixture-console ROM (packages/native/test/packs/console-fixture, README "The ROM"): "RPFX" 0x1A, version 1, the
+ *  flags byte (bit 0 battery), 0, and an 8-byte ASCII title padded with spaces. Classifies as `fixture` once the
+ *  fixture console is committed (test/_trackfix.ts). */
+function fixtureRom(title: string, flags: number): Uint8Array {
+  const b = new Uint8Array(16);
+  b.set([0x52, 0x50, 0x46, 0x58, 0x1a, 0x01, flags, 0x00], 0);
+  for (let i = 0; i < 8; i++) b[8 + i] = i < title.length ? title.charCodeAt(i) : 0x20;
+  return b;
+}
+
+/** A plain fixture-console ROM: no battery, no tracker flag. */
+export function toneRom(title = "TONE"): Uint8Array {
+  return fixtureRom(title, 0x00);
+}
+
+/** A fixture-console ROM with the battery flag. */
+export function toneRomBattery(): Uint8Array {
+  return fixtureRom("TONEBATT", 0x01);
 }
 
 /** The "sameboy" system role's config as the schema fills it, with `overrides` applied on top.

@@ -4,13 +4,12 @@
 # a child scope and re-roots that variable, which is the trap this split is avoiding.)
 #
 # --- native test binaries ---------------------------------------------------------------------------
-# Eighteen Catch2 binaries, all EXCLUDE_FROM_ALL and built BY NAME (nothing reads BUILD_TESTING), which
-# `pnpm test:plugin` builds and runs: eleven here and the seven the packages declare (retroplug-sameboy-test and
-# retroplug-mesen-test in the console packages, retroplug-midi-test, retroplug-audio-host-test and
-# retroplug-launchpad-test in theirs, and the N8 pack's retroplug-n8-test and retroplug-serial-test, which
-# `pnpm test:n8` runs alone). The N8 pack's third, a harness that needs a real console on a USB port, is in no suite.
-# The shared shape lives in retroplug_add_test_binary(): see cmake/test-binary.cmake at the root; what is written out
-# here is only what differs per test.
+# Seventeen Catch2 binaries, all EXCLUDE_FROM_ALL and built BY NAME (nothing reads BUILD_TESTING), which
+# `pnpm test:plugin` builds and runs: eleven here and the six the packages declare (retroplug-sameboy-test in the
+# console package, retroplug-midi-test, retroplug-audio-host-test and retroplug-launchpad-test in theirs, and the N8
+# pack's retroplug-n8-test and retroplug-serial-test, which `pnpm test:n8` runs alone). The N8 pack's third, a harness
+# that needs a real console on a USB port, is in no suite. The shared shape lives in retroplug_add_test_binary(): see
+# cmake/test-binary.cmake at the root; what is written out here is only what differs per test.
 
 
 # Pure-C++ Catch2 checks for plugin/ mechanisms that need real JSContexts but no LVGL/txiki host —
@@ -93,8 +92,8 @@ target_compile_definitions(retroplug-classid-test PRIVATE RP_PACK_MODULES_FIXTUR
 # Guards the engine's audio paths across systems: the split routings through a real Engine over consolefix, a host
 # sample-rate change re-rating live cores, the offline teardown a staged-message payload rides, and the kit dithers.
 # Links retroplug-backend and the product's packages, which bring the Engine and the consoles. The console packages'
-# own audio cases are theirs (retroplug-sameboy-test, retroplug-mesen-test): a case that builds its core directly needs
-# no Engine and lives with the console.
+# own audio cases are theirs (retroplug-sameboy-test, and a console pack's own binary in its repo): a case that builds
+# its core directly needs no Engine and lives with the console.
 #
 # The ROM defines: the sample-rate case boots mGB from the file (the engine-graph tests take the same ROM's bytes from
 # the product's table), and the split routing cases boot the fixture console's ROM.
@@ -113,7 +112,7 @@ retroplug_add_test_binary(
     LIBS     retroplug-backend                         # Engine, the graph and the script host
              retroplug-consolefix-nodes                # the fixture console, statically (GraphDocs.hpp addFixture)
              retroplug-dsp-kernels                     # Effects.cpp's wrappers call these
-    PACKAGES ${RP_PRODUCT_PACKAGES_desktop}            # the dev list without mesen: it loads no Mesen core
+    PACKAGES ${RP_PRODUCT_PACKAGES_desktop}            # the desktop list
     DEFS     RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
              RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
              RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms")
@@ -192,7 +191,7 @@ retroplug_add_test_binary(
              rpcpp                                     # the server Providers.test.cpp mounts the facets on (QjsRpc.hpp)
              retroplug-launchpad-desktop                # the generated header naming the launchpad provider (below)
              retroplug-launchpad-harness                # HarnessSurfaceLink, which the RPC engine stages into
-    PACKAGES ${RP_PRODUCT_PACKAGES_desktop}        # the dev list without mesen: it loads no Mesen core
+    PACKAGES ${RP_PRODUCT_PACKAGES_desktop}        # the desktop list
     PROVIDERS n8                                   # and the launchpad pack carried for its nodes alone (below)
     INCLUDES ${RP_QUICKJS_INCLUDE}
              ${CMAKE_SOURCE_DIR}/packages/n8/native/test   # FakeN8.hpp (N8Adapters.test.cpp), QjsRpc.hpp
@@ -215,14 +214,13 @@ add_dependencies(retroplug-engine-graph-test retroplug-script-test-bundle)  # th
 add_dependencies(retroplug-engine-graph-test retroplug-consolefix-pack retroplug-trackfix-pack)
 
 # The product table and its golden (test/engine-graph/Packages.test.cpp): a binary of its own, since the table must link
-# every package any product names (cmake/packages.cmake, retroplug_product_table), Mesen's statically among them to
-# call rp_mesen_package for a registration row. It runs no core: it reads each product's registration and constructs
-# an Engine that holds one product's packages. It outlives part 6.
+# every package any product names (cmake/packages.cmake, retroplug_product_table). It runs no core: it reads each
+# product's registration and constructs an Engine that holds one product's packages.
 retroplug_add_test_binary(
     NAME     retroplug-products-test
     SOURCES  test/engine-graph/Packages.test.cpp       # each product registers the node types its golden row holds
     LIBS     retroplug-backend                         # Engine, the graph and the script host
-    PACKAGES ${RP_DEV_PACKAGES}
+    PACKAGES ${RP_DESKTOP_PACKAGES}
     DEFS     RP_PRODUCT_REGISTRATIONS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/test/engine-graph/golden/product-registrations.json")
 
 # The providers headers retroplug_product() would generate for two products over this binary's own package list, which
@@ -255,7 +253,7 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/test/packs/console-fixture ${CMAKE_
 # every leg, so /W4 /WX and Apple clang meet the template here before any pack developer does. Each file is written
 # into the build tree only when its content changed, and is configure input, so an edit to the template re-runs the
 # configure and the rebuild follows. The template's pack.json, root CMakeLists.txt and TS halves are not built here
-# (the downstream job scaffolds and builds the whole repo from the SDK).
+# (`build.yml`'s `sdk-fixture` job scaffolds and builds the whole repo from the SDK).
 set(_rp_tplcheck_id tplcheck)
 set(_rp_tplcheck_native "${CMAKE_SOURCE_DIR}/templates/pack/native")
 set(_rp_tplcheck_out "${CMAKE_BINARY_DIR}/tplcheck/native")
@@ -534,11 +532,11 @@ set(_rp_refused_native
     "UndeclaredSource|compiles ${CMAKE_SOURCE_DIR}/packages/graph-runtime/native/src/foo.cpp, which is in the graph-runtime package's tree"
     "ShellSource|compiles ${CMAKE_SOURCE_DIR}/packages/native/src/foo.cpp, which is in the shell (packages/native)"
     "Unjudged|which the boundary check cannot evaluate"
-    # A Mesen-shaped package reaching the N8 pack must declare it.
-    "MesenN8Undeclared|links retroplug-n8, a target of the n8 package, which mesen does not declare"
+    # A console package reaching the N8 pack must declare it.
+    "ConsoleN8Undeclared|links retroplug-n8, a target of the n8 package, which console does not declare"
     # And declaring the N8 pack grants nothing of n8-wire, which the N8 pack links: a declaration is not transitive, so
     # linking the wire is refused the same way.
-    "N8WireUndeclared|links retroplug-n8-wire, a target of the n8-wire package, which mesen does not declare"
+    "N8WireUndeclared|links retroplug-n8-wire, a target of the n8-wire package, which console does not declare"
     # A test target that opens a package's file by the path its manifest gives: a compile definition is a link by another
     # name, so it is judged like one (the same test, declared as a devDependency, holds below).
     "TestDefinesUndeclared|defines RP_ROM_PATH as ${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb, which is in the mgb package's tree, which scratch does not declare"
@@ -564,7 +562,7 @@ foreach(_rp_refused IN LISTS _rp_refused_native)
     endif()
 endforeach()
 foreach(_rp_read IN ITEMS DeclaredBoundaries RequiresDeclared DevRequiresTest TestDevDependency
-                        TestDefinesDevDeclared TestDefinesDevDeclaredQuoted MesenN8Declared MesenN8WireDeclared)
+                        TestDefinesDevDeclared TestDefinesDevDeclaredQuoted ConsoleN8Declared ConsoleN8WireDeclared)
     execute_process(
         COMMAND ${CMAKE_COMMAND} -DRP_BOUNDARY_FIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/test/packages/read/${_rp_read}.json
                 -P ${CMAKE_SOURCE_DIR}/cmake/check-native-boundaries.cmake
@@ -705,8 +703,7 @@ set(_rp_list_cases
     "backend-unknown|refused|AUDIO_BACKENDS names `nowhere`, which no manifest declares"
     "backend-twice|refused|AUDIO_BACKENDS names `alpha-audio` twice"
     "backend-not-listed|refused|names `gamma-audio`, whose package `gamma` this product does not list"
-    "device-with-backends|refused|a device product links no audio backend, so AUDIO_BACKENDS names nothing it could"
-    "shipped-dev-only|refused|carries beta, which only retroplug.products.dev lists")
+    "device-with-backends|refused|a device product links no audio backend, so AUDIO_BACKENDS names nothing it could")
 foreach(_rp_case IN LISTS _rp_list_cases)
     string(REPLACE "|" ";" _rp_case "${_rp_case}")
     list(GET _rp_case 0 _rp_name)

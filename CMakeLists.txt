@@ -92,9 +92,8 @@ message(STATUS "dpf.js framework: ${DPFJS_PATH}")
 # Third-party dep warnings are silenced inside dpf.js's own CMake (it owns the
 # lvgl / txiki / quickjs / libuv / mbedtls subtrees), and the genuine warnings in
 # the framework forks are fixed at source. The deps RetroPlug pulls in ITSELF are
-# quieted here instead - see retroplug_silence_dep_warnings below, plus the two
-# vendored cores that need more than a flag (SameBoy: cmake/sameboy.cmake;
-# Mesen: packages/mesen/deps/mesen/CMakeLists.txt).
+# quieted here instead - see retroplug_silence_dep_warnings below, plus the vendored
+# core that needs more than a flag (SameBoy: cmake/sameboy.cmake).
 add_subdirectory("${DPFJS_PATH}" dpfjs)
 
 # reflect-cpp (from rpcpp) carries a tracked patch for MSVC 14.52; needs the source dir CPM just set.
@@ -280,9 +279,9 @@ include(cmake/packs.cmake)
 # The shape every native test binary shares (see the file for why), for packages/native's and the packs' alike.
 include(cmake/test-binary.cmake)
 
-# The packages the dev list carries (retroplug_product); a product that differs from it lists its own.
-# The LIST is the root package.json's retroplug.products.dev, the one both languages hold every other list to (each is
-# its subsequence), so it is the union. CMake and the TS generator (packages/retroplug/scripts/lib/packages.mjs) read
+# The packages the desktop list carries (retroplug_product); a product that differs from it lists its own.
+# The LIST is the root package.json's retroplug.products.desktop, the one both languages hold every other list to (each
+# is its subsequence), so it is the union. CMake and the TS generator (packages/retroplug/scripts/lib/packages.mjs) read
 # the same lists, so the two languages cannot register different products, and a package follows the ones it depends
 # on (the generator refuses a list that does not).
 # The ORDER is load-bearing in both languages that read it. In CMake it is the order a product's node types register,
@@ -331,19 +330,16 @@ foreach(_rp_line IN LISTS _rp_product_lines)
     set(RP_PRODUCT_PACKAGES_${_rp_name} "${_rp_packages}")
     list(APPEND _rp_product_names "${_rp_name}")
 endforeach()
-if(NOT DEFINED RP_PRODUCT_PACKAGES_dev)
-    message(FATAL_ERROR "${_rp_root_manifest} has no retroplug.products.dev list")
-endif()
 if(NOT DEFINED RP_PRODUCT_PACKAGES_desktop)
     message(FATAL_ERROR "${_rp_root_manifest} has no retroplug.products.desktop list")
 endif()
-set(RP_DEV_PACKAGES "${RP_PRODUCT_PACKAGES_dev}")
-# The shipped desktop product's list (the standalone's hosts, the CLI, retroplug-sdl).
+# The shipped desktop product's list (the standalone's hosts, the CLI, retroplug-sdl), and the union every other list is
+# held to.
 set(RP_DESKTOP_PACKAGES "${RP_PRODUCT_PACKAGES_desktop}")
 # Every list's name, in the order the manifest declares them, for retroplug_product()'s content match: a product that
 # names no list shares the set of the list its packages equal.
 set(RP_PRODUCT_LIST_NAMES "${_rp_product_names}")
-# A list that is not the dev list is its subsequence, which packages.cmake's rule refuses otherwise (and the TS
+# A list that is not the desktop list is its subsequence, which packages.cmake's rule refuses otherwise (and the TS
 # generator does, with its own words, writing the product's tree from the list).
 retroplug_check_product_lists()
 
@@ -381,12 +377,7 @@ foreach(_rp_dir IN LISTS _rp_workspace_dirs)
     endif()
 endforeach()
 
-# Whether the dev build stages the packs it makes beside its binaries (packages/native/CMakeLists.txt's
-# retroplug-dev-packs). A release configures it OFF (release.yml) and ships no pack.
-option(RETROPLUG_DEV_PACKS "Stage the packs this build makes beside its binaries (build/bin/packs/, the plugin bundles)"
-       ON)
-
-# Every package the dev list names is registered by iterating that list, so a new package's registration is its
+# Every package the desktop list names is registered by iterating that list, so a new package's registration is its
 # manifest plus the list entry and no CMake edit a third-party pack can forget. The lists around it are the packages no
 # product lists and a device build needs, placed where the loop's own ordering requires them: the node SDK first,
 # because every other package's library is built on it; the native test helpers next, which no product lists (a test
@@ -400,19 +391,9 @@ option(RETROPLUG_DEV_PACKS "Stage the packs this build makes beside its binaries
 set(_rp_first_packages node-sdk)          # first: every other package's library is built on it
 set(_rp_test_packages testing)            # no product lists it: the test binaries' shared helpers
 set(_rp_last_packages device-io devtest)  # after the list: a script pack needs graph-runtime's host
-foreach(_rp_package IN LISTS _rp_first_packages _rp_test_packages RP_DEV_PACKAGES _rp_last_packages)
+foreach(_rp_package IN LISTS _rp_first_packages _rp_test_packages RP_DESKTOP_PACKAGES _rp_last_packages)
     retroplug_package(${_rp_package})
 endforeach()
-
-# A release links no Mesen (it is a pack, and none ships yet), so with the dev packs off its code is not built by `all`.
-# The dev-list binaries that do link it pull it back in: retroplug-products-test and retroplug-render-host-test when built by name, and the Node addon whenever RETROPLUG_NODE_ADDON=ON (opt-in).
-if(NOT RETROPLUG_DEV_PACKS)
-    foreach(_rp_mesen_target mesen retroplug-mesen)
-        if(TARGET ${_rp_mesen_target})
-            set_target_properties(${_rp_mesen_target} PROPERTIES EXCLUDE_FROM_ALL ON)
-        endif()
-    endforeach()
-endif()
 
 # The device check's case generator, a desktop tool listing what the RP2350 check registers (a device product of the
 # packages above); the check itself is packages/graph-runtime/device-check, a Pico SDK project of its own.
@@ -431,7 +412,7 @@ cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL retroplug_check_test_h
 
 # --- the native package: the shell (the Backend lib: the Engine, the graph and script hosts, the RPC services, the
 # txiki host) + the DPF plugin + the test host / cli / ui-test. The consoles, the host I/O nodes and the system contract
-# are packages (packages/sameboy, packages/mesen, packages/host-io, packages/system) added above.
+# are packages (packages/sameboy, packages/host-io, packages/system) added above.
 add_subdirectory(packages/native native)
 
 # SDL2 gamepad input: link onto the UI aggregator so every UI-bearing variant

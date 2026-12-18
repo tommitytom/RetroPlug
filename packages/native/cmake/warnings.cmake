@@ -9,7 +9,7 @@
 # stayed green. /W4 + /WX makes the windows job say so. (It already earned its keep: it caught a
 # std::string passed to a printf-style variadic in PluginDSP.cpp.)
 #
-# Scoped to RETROPLUG'S OWN targets -- never global: the vendored subtrees (mesen, sameboy,
+# Scoped to RETROPLUG'S OWN targets -- never global: the vendored subtrees (sameboy,
 # txiki/lvgl/libuv, portaudio, rtmidi, wjwwood/serial) warn freely and are silenced with per-number
 # /wd#### rather than fixed, so a global /W4 /WX would fail on code we do not own.
 #
@@ -32,9 +32,9 @@ if(MSVC)
         retroplug-dsp-kernels retroplug-dsp-resample retroplug-dsp-nodes retroplug-dsp-resample-nodes
         retroplug-n8 retroplug-n8-desktop retroplug-device-io-nodes retroplug-devtest-nodes
         # The console packages and the host I/O one: each core's own code, the build function, the node type.
-        retroplug-sameboy retroplug-mesen retroplug-host-io
-        # The console packages' test binaries, whose cases build their cores directly and link no shell target.
-        retroplug-sameboy-test retroplug-mesen-test
+        retroplug-sameboy retroplug-host-io
+        # The console package's test binary, whose cases build their cores directly and link no shell target.
+        retroplug-sameboy-test
         # The Launchpad pack: its transport and its facet (PortClaim.cpp is the one file whose Windows half only this
         # compiler ever sees), and its own test binary.
         retroplug-launchpad retroplug-launchpad-desktop retroplug-launchpad-test
@@ -93,7 +93,7 @@ if(MSVC)
     # reflect-cpp is header-heavy and its templates instantiate inside OUR TUs, so /W4 judges its
     # code wherever we include it (0.26 trips C4244 in rfl/Literal.hpp). Mark it SYSTEM: consumers
     # then see its include dirs as -external:I, which the -external:W0 already on the command line
-    # silences -- the same treatment sameboy/mesen/vcpkg get -- without a /wd4244 that would also
+    # silences -- the same treatment sameboy/vcpkg get -- without a /wd4244 that would also
     # hide narrowing in our own code.
     if(TARGET reflectcpp)
         set_target_properties(reflectcpp PROPERTIES SYSTEM ON)

@@ -16,6 +16,10 @@
 #   FAIL (exit 1): the host still reports the pre-load names, or the count changed
 #   SKIP (exit 2): couldn't click-load mGB (setup issue), result inconclusive
 #
+# With RP_PARAMS_ROM=<rom> (`pnpm reaper:params-autoload`, mGB's own ROM file) the plugin comes up with a thin
+# project naming that ROM instead, nothing is clicked, and the check is that the host lists the lanes
+# RP_PARAMS_EXPECT_LANES names (exit 0, 1 or 2 as above).
+#
 # Format is selectable: RP_PARAMS_FORMAT=vst3 (default) or clap. Both are worth running - they take
 # entirely different code paths in DPF, and CLAP is the only one that can defer to the main thread.
 #
@@ -39,11 +43,10 @@ W=1280; H=720
 # its 1-based system number - so these are the exact strings a host reports, prefix included.
 MGB_NAME="${RP_PARAMS_EXPECT:-1: PU1 Pulse Width}"
 POOL_NAME="1: CC 1"
-# Autoload mode only: `;`-separated lane names (without the "1: " system prefix) the loaded project's
-# ROM must expose. Defaults to a VRC7 spread - a core 2A03 lane, per-voice FM lanes (core CCs extended
-# onto the FM voices), and chip-global custom-patch lanes, so a build that silently fell back to the
-# 2A03 table fails here.
-RP_PARAMS_EXPECT_LANES="${RP_PARAMS_EXPECT_LANES:-Pulse 1 Duty;FM 1 Volume;FM 6 Volume;FM Attack;FM Key-Scale Rate;FM 3 Sustain Pedal;FM 3 Fine Bend}"
+# Autoload mode only: `;`-separated lane names (without the "1: " system prefix) the loaded project's ROM must expose.
+# Defaults to a spread of mGB's map (packages/mgb/ts/parameters.ts): a lane of each of its four voices, and the WAV
+# voice's own names for CC 1 and CC 2, so a table that fell back to another voice's names, or no table, fails here.
+RP_PARAMS_EXPECT_LANES="${RP_PARAMS_EXPECT_LANES:-PU1 Pulse Width;PU2 Envelope;WAV Shape;WAV Shape Offset;Noise Envelope;Noise Sustain}"
 
 : "${RP_JOB_TAG:=params-$FORMAT}"
 RP_SCREEN_W=$W RP_SCREEN_H=$H
@@ -51,12 +54,6 @@ export RP_SCREEN_W RP_SCREEN_H
 [ "$FORMAT" = "clap" ] && export RP_WANT_CLAP=1
 source "$SCRIPT_DIR/reaper-env.sh"
 reaper_env_up
-
-# The cart packs the ROM's cart needs (no product links a cart): staged folders, ':'-separated. Set after reaper_env_up,
-# which clears the variable for an isolated run.
-if [ -n "${RP_CART_PACKS:-}" ]; then
-    export RETROPLUG_PACK_PATH="$RP_CART_PACKS"
-fi
 
 SIGDIR="$RP_LOG_DIR"
 SNAP="$REPO_DIR/build/reaper-params-$FORMAT.png"
@@ -76,8 +73,7 @@ rm -f "$OUT" "$SNAP" "$SIGDIR/rp-params-lua.log" \
 
 # Autoload mode (RP_PARAMS_ROM=<rom>): the plugin comes up with the ROM already loaded, so there is
 # nothing to click and no before/after transition - the check is simply "does the host report the lanes
-# this ROM should have". Deterministic (no mouse), and the only coverage of the per-chip BlipToaster
-# parameter tables, which the click-driven mGB path never reaches.
+# this ROM should have". Deterministic (no mouse), and the one params path the Windows twin runs.
 #
 # The project is a hand-written THIN .rplg: JSON referencing the ROM by path, with no `roles` key, so
 # loading it re-runs the ROM providers - which is exactly the detection chain under test. No fixture
@@ -89,7 +85,7 @@ if [ -n "${RP_PARAMS_ROM:-}" ]; then
   fi
   rom_abs="$(cd "$(dirname "$RP_PARAMS_ROM")" && pwd)/$(basename "$RP_PARAMS_ROM")"
   RETROPLUG_AUTOLOAD_PROJECT="$SIGDIR/params.rplg"
-  printf '{"schemaVersion":"4","settings":{},"systems":[{"platform":"nes","core":"mesen","romPath":"%s"}]}\n' \
+  printf '{"schemaVersion":"4","settings":{},"systems":[{"platform":"gb","core":"sameboy","romPath":"%s"}]}\n' \
     "$rom_abs" >"$RETROPLUG_AUTOLOAD_PROJECT"
   export RETROPLUG_AUTOLOAD_PROJECT RP_PARAMS_AUTOLOAD=1
 fi
@@ -120,7 +116,7 @@ if [ -n "${RP_PARAMS_ROM:-}" ]; then
   IFS=';' read -r -a EXPECT <<<"$RP_PARAMS_EXPECT_LANES"
   for want in "${EXPECT[@]}"; do
     [ -n "$want" ] || continue
-    grep -qF "	1: $want" "$OUT" || { echo "FAIL: the host does not report '1: $want'." >&2; fail=1; }
+    grep -qP "\t1: \Q$want\E\$" "$OUT" || { echo "FAIL: the host does not report '1: $want'." >&2; fail=1; }
   done
   [ "$fail" = "0" ] || exit 1
   echo "PASS: the host reports this build's lanes ($claimed claimed)."

@@ -1,7 +1,7 @@
 // The capability job model on the emulated cores (docs/modular-graph-phase-c5-design.md section 6): rp.system.memory/1,
 // rp.system.sram/1 and rp.system.rom/1 through Engine::submitJob and Engine::drainJobs, held to what the system-id RPCs
 // return for the same system (readRam, readSram, writeRam, and the ROM file's own prefix, which TS reads with
-// readFilePrefix) bit for bit, on each console the suite builds (Mesen's own consoles are held in the Mesen repo); a
+// readFilePrefix) bit for bit, on each console the suite builds (a console pack's own consoles are held in its repo); a
 // write that completes once the block after its drain has published it, and before submitJob returns while no audio
 // thread runs; a job whose node leaves the plan, or that the engine discards, completing with an error; writes the
 // audio thread's stop flushes, and writes a block that runs nothing leaves for the next; a full command ring; the job
@@ -203,8 +203,8 @@ TEST_CASE("each capability answers what the system-id RPCs and the ROM file answ
         checkAgainstTheRpcs(rig, rom, title);
     }
     SECTION("a fixture console with a battery") {
-        // The engine's readSram against the core's battery, through the RPC: the shell half of what the Mesen repo's
-        // capability cases hold against Mesen's own batteries.
+        // The engine's readSram against the core's battery, through the RPC: the shell half of what a console pack's
+        // capability cases hold against its own batteries.
         Rig rig;
         rp::host::test::addFixture(rig.e);
         const auto rom = readFile(RP_CONSOLEFIX_ROMS_DIR "/tone-battery.rpfix");

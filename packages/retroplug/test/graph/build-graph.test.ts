@@ -6,7 +6,7 @@
 // section 4): the MIDI routing, the controller and each role's protocol node, wired as the DSP kernel's ports were; and
 // after the systems, LSDj's serial-out decoder (docs/lsdj-serial-out-design.md section 3). And each system node's knobs
 // (docs/modular-graph-phase-c2-design.md section 5): its core config's setting fields and a Game Boy's serial-out
-// capture as settings, its gain and a NES's expansion volume as params.
+// capture as settings, its gain and a console's config params (the fixture's level and expansion volume) as params.
 import { test, expect } from "@retroplug/testing";
 import {
   buildGraph,
@@ -27,6 +27,9 @@ import { CONTROLLER_SESSION_NODE_TYPE } from "@retroplug/launchpad/controllerSes
 import { MGB_MIDI_NODE_TYPE } from "@retroplug/mgb/mgbMidiNode";
 import { N8_MIDI_TO_FIFO_NODE_TYPE } from "@retroplug/n8/n8MidiToFifoNode";
 import "../_trackfix";
+import "../_stubNes";
+import { commitContributions } from "../../src/contributions/registry";
+import { realCartsRegistry } from "../../src/contributions/consoleRegistries";
 import { TRACKFIX_SYNC_NODE_TYPE } from "../../../native/test/packs/console-fixture/tracker/ts/syncNode";
 import { LSDJ_SYNC_NODE_TYPE } from "@retroplug/lsdj/lsdjSyncNode";
 import { LSDJ_SERIAL_OUT_NODE_TYPE } from "@retroplug/lsdj/lsdjSerialOutNode";
@@ -38,9 +41,19 @@ import { type MidiRouting } from "@retroplug/core/midiRouting";
 const gb = (id: number, linkGroup = 0, pipeline: ProtocolRole[] = []): GraphSystem => ({
   id, platform: "gb", type: "rp.sameboy.gb", linkGroup, exportMode: 0, resources: { rom: id }, romName: `rom${id}`, pipeline,
 });
-const nes = (id: number, exportMode = 0, pipeline: ProtocolRole[] = []): GraphSystem => ({
-  id, platform: "nes", type: "rp.mesen.nes", linkGroup: 0, exportMode, resources: { rom: id }, romName: `rom${id}`, pipeline,
+const tone = (id: number, exportMode = 0, pipeline: ProtocolRole[] = []): GraphSystem => ({
+  id, platform: "fixture", type: "rp.consolefix.tone", linkGroup: 0, exportMode, resources: { rom: id }, romName: `rom${id}`, pipeline,
 });
+// The N8 pipeline's subject only: a NES no core runs (test/_stubNes.ts), so the n8 package's role, node and cart are
+// live.
+const stubNes = (id: number, pipeline: ProtocolRole[] = []): GraphSystem => ({
+  id, platform: "nes", type: "rp.stubnes.nes", linkGroup: 0, exportMode: 0, resources: { rom: id }, romName: `rom${id}`, pipeline,
+});
+// The fixture's real cart, which no shipped half registers (as build-graph-role-goldens.test.ts commits it).
+const FIXTURE_CART_NODE = "rp.consolefix.cart";
+commitContributions([
+  { registry: realCartsRegistry, pkg: "consolefix", items: [{ platform: "fixture", cartNode: FIXTURE_CART_NODE }] },
+] as never);
 const multi = (channels: number): HostShape => ({ kind: "multi", channels });
 
 // The host's I/O, the surface and the cart's node, and the script nodes around the systems: the B1 tables below are
@@ -108,7 +121,7 @@ test("the empty project is the host's I/O: the routing when a mode is set, and n
 });
 
 test("Stereo sums every system into one pair, in slot order", () => {
-  const g = built([gb(1), nes(2), gb(3)]);
+  const g = built([gb(1), tone(2), gb(3)]);
   expect(g.audioOrder).toEqual(["sys-1", "sys-2", "sys-3", "split-1", "split-2", "split-3", "lane-0", "lane-1", "out"]);
   expect(g.lane(0)).toEqual(["split-1.out1", "split-2.out1", "split-3.out1"]);
   expect(g.lane(1)).toEqual(["split-1.out2", "split-2.out2", "split-3.out2"]);
@@ -117,7 +130,9 @@ test("Stereo sums every system into one pair, in slot order", () => {
 
 test("a system node names its core by its system id, and a Game Boy's its capture", () => {
   expect(built([gb(4)]).node("sys-4")).toEqual({ id: "sys-4", type: "rp.sameboy.gb", settings: { system: 4, rom: "res:4", romName: "rom4", serialOutCapture: "off" } });
-  expect(built([nes(5)]).node("sys-5")).toEqual({ id: "sys-5", type: "rp.mesen.nes", settings: { system: 5, rom: "res:5", romName: "rom5", ...NES_CONSTRUCT } });
+  expect(built([tone(5)]).node("sys-5")).toEqual({
+    id: "sys-5", type: "rp.consolefix.tone", settings: { system: 5, rom: "res:5", romName: "rom5", ...TONE_CONSTRUCT },
+  });
 });
 
 test("one system on a lane is wired straight in", () => {
@@ -160,7 +175,7 @@ test("linked Game Boys run after the unlinked ones, each group in slot order", (
 });
 
 test("only Game Boys link: a link group on any other system is ignored", () => {
-  const other: GraphSystem = { id: 2, platform: "nes", type: "rp.mesen.nes", linkGroup: 1, exportMode: 0, resources: { rom: 2 }, romName: "rom2", pipeline: [] };
+  const other: GraphSystem = { ...tone(2), linkGroup: 1 };
   const g = built([gb(1, 1), other]);
   expect(g.audioOrder.slice(0, 2)).toEqual(["sys-1", "sys-2"]);
   expect(g.document.wires.some((w) => w.to.endsWith(".link"))).toBe(false);
@@ -179,53 +194,54 @@ test("ChannelSplit fans a Game Boy's stems, or falls back to Stereo on a narrow 
   expect(narrow.lane(2)).toEqual([]);
 });
 
-test("a single NES splits into channels, pins, or pins on pairs", () => {
-  const channels = built([nes(1)], "channelSplit", multi(8));
-  expect(channels.lane(0)).toEqual(["sys-1.channels.sq1"]);
-  expect(channels.lane(4)).toEqual(["sys-1.channels.dmc"]);
+test("a single fixture console splits into channels, pins, or pins on pairs", () => {
+  const channels = built([tone(1)], "channelSplit", multi(8));
+  expect(channels.lane(0)).toEqual(["sys-1.channels.a"]);
+  expect(channels.lane(4)).toEqual(["sys-1.channels.e"]);
   expect(channels.lane(5)).toEqual([]);
-  const pins = built([nes(1)], "pinSplit", multi(8));
-  expect(pins.lane(0)).toEqual(["sys-1.pins.pulse"]);
-  expect(pins.lane(2)).toEqual(["sys-1.pins.expansion"]);
-  const pairs = built([nes(1)], "stereoPinSplit", multi(8));
-  expect(pairs.lane(2)).toEqual(["sys-1.pins.tnd"]);  // each pin mirrored onto both lanes of its pair
-  expect(pairs.lane(3)).toEqual(["sys-1.pins.tnd"]);
-  // Too narrow for its lanes: the mix feeds the host as in Stereo (the tap is still armed, the narrow-host defect).
-  expect(built([nes(1)], "stereoPinSplit", multi(4)).lane(0)).toEqual(["split-1.out1"]);
+  const pins = built([tone(1)], "pinSplit", multi(8));
+  expect(pins.lane(0)).toEqual(["sys-1.voice.a"]);
+  expect(pins.lane(1)).toEqual(["sys-1.voice.b"]);
+  expect(pins.lane(2)).toEqual([]);
+  const pairs = built([tone(1)], "stereoPinSplit", multi(8));
+  expect(pairs.lane(2)).toEqual(["sys-1.voice.b"]); // each pin mirrored onto both lanes of its pair
+  expect(pairs.lane(3)).toEqual(["sys-1.voice.b"]);
+  // Too narrow for its lanes (two pins on pairs need 4): the mix feeds the host as in Stereo (the tap is still armed,
+  // the narrow-host defect).
+  expect(built([tone(1)], "stereoPinSplit", multi(3)).lane(0)).toEqual(["split-1.out1"]);
   // Two systems: every split renders as Stereo.
-  expect(built([nes(1), gb(2)], "channelSplit", multi(8)).lane(0)).toEqual(["split-1.out1", "split-2.out1"]);
+  expect(built([tone(1), gb(2)], "channelSplit", multi(8)).lane(0)).toEqual(["split-1.out1", "split-2.out1"]);
 });
 
-test("every host lane of a lone NES is fed as the split routers fed it", () => {
+test("every host lane of a lone fixture console is fed as the split routers fed it", () => {
   // Stream k lands on lane (stride * k) mod N, with stride 1 for mono streams (2 under StereoPinSplit, which
   // mirrors the mono stem onto both lanes of its pair); unused lanes stay empty.
   const lanes = (routing: AudioRouting) => {
-    const g = built([nes(1)], routing, multi(8));
+    const g = built([tone(1)], routing, multi(8));
     return Array.from({ length: 8 }, (_, c) => g.lane(c));
   };
   expect(lanes("channelSplit")).toEqual([
-    ["sys-1.channels.sq1"], ["sys-1.channels.sq2"], ["sys-1.channels.tri"], ["sys-1.channels.noise"],
-    ["sys-1.channels.dmc"], [], [], [],
+    ["sys-1.channels.a"], ["sys-1.channels.b"], ["sys-1.channels.c"], ["sys-1.channels.d"],
+    ["sys-1.channels.e"], [], [], [],
   ]);
-  expect(lanes("pinSplit")).toEqual([["sys-1.pins.pulse"], ["sys-1.pins.tnd"], ["sys-1.pins.expansion"], [], [], [], [], []]);
+  expect(lanes("pinSplit")).toEqual([["sys-1.voice.a"], ["sys-1.voice.b"], [], [], [], [], [], []]);
   expect(lanes("stereoPinSplit")).toEqual([
-    ["sys-1.pins.pulse"], ["sys-1.pins.pulse"], ["sys-1.pins.tnd"], ["sys-1.pins.tnd"],
-    ["sys-1.pins.expansion"], ["sys-1.pins.expansion"], [], [],
+    ["sys-1.voice.a"], ["sys-1.voice.a"], ["sys-1.voice.b"], ["sys-1.voice.b"], [], [], [], [],
   ]);
 });
 
 test("PerSystem and PerChannel lay the shapes the render calls want", () => {
-  const perSystem = built([gb(1), nes(2)], "stereo", { kind: "perSystem" });
+  const perSystem = built([gb(1), tone(2)], "stereo", { kind: "perSystem" });
   expect(perSystem.from("out.out.1-2")).toBe("sys-1.mix");
   expect(perSystem.from("out.out.3-4")).toBe("sys-2.mix");
   expect(perSystem.buses).toEqual([2, 2]);
-  // ChannelSplit arms the lone NES's five channels, and PerChannel lays the armed streams.
-  const perChannel = built([nes(2)], "channelSplit", { kind: "perChannel" });
-  expect(perChannel.from("out.out.1")).toBe("sys-2.channels.sq1");
-  expect(perChannel.from("out.out.9")).toBe("sys-2.channels.dmc");
+  // ChannelSplit arms the lone console's five channels, and PerChannel lays the armed streams.
+  const perChannel = built([tone(2)], "channelSplit", { kind: "perChannel" });
+  expect(perChannel.from("out.out.1")).toBe("sys-2.channels.a");
+  expect(perChannel.from("out.out.9")).toBe("sys-2.channels.e");
   expect(perChannel.buses).toEqual(Array(10).fill(1));
-  // With no arm, the streams are the ones the core was built with.
-  expect(built([nes(2, 1)], "stereo", { kind: "perChannel" }).buses).toEqual(Array(6).fill(1));
+  // With no arm, the streams are the ones the core was built with (splitRef: three voices).
+  expect(built([tone(2, 2)], "stereo", { kind: "perChannel" }).buses).toEqual(Array(6).fill(1));
   expect(built([gb(1)], "stereo", { kind: "perChannel" }).buses).toEqual([2, 2, 2, 2]);
 });
 
@@ -247,13 +263,13 @@ test("systems are placed by slot, not by their place in the sum order, past a li
   expect(perSystem.slots).toEqual([1, 2, 3]);
 });
 
-test("the tap is armed for a lone NES under a split routing, and for nothing else", () => {
-  expect(built([nes(5)], "pinSplit").tapArm).toEqual({ id: 5, mode: 1 });
-  expect(built([nes(5)], "stereoPinSplit").tapArm).toEqual({ id: 5, mode: 1 });
-  expect(built([nes(5)], "channelSplit").tapArm).toEqual({ id: 5, mode: 3 });
-  expect(built([nes(5)], "stereo").tapArm).toBe(null);
+test("the tap is armed for a lone console under a split routing, and for nothing else", () => {
+  expect(built([tone(5)], "pinSplit").tapArm).toEqual({ id: 5, mode: 1 });
+  expect(built([tone(5)], "stereoPinSplit").tapArm).toEqual({ id: 5, mode: 1 });
+  expect(built([tone(5)], "channelSplit").tapArm).toEqual({ id: 5, mode: 3 });
+  expect(built([tone(5)], "stereo").tapArm).toBe(null);
   expect(built([gb(5)], "channelSplit").tapArm).toBe(null);
-  expect(built([nes(5), nes(6)], "pinSplit").tapArm).toBe(null);
+  expect(built([tone(5), tone(6)], "pinSplit").tapArm).toBe(null);
 });
 
 // --- the script nodes and the host's I/O (docs/modular-graph-phase-b3b-design.md section 4) -----------------
@@ -261,12 +277,12 @@ test("the tap is armed for a lone NES under a split routing, and for nothing els
 const role = (kind: string, config: Record<string, unknown> = {}): ProtocolRole => protocolPipeline([{ kind, config }])[0];
 const MGB = role("mgb");
 const N8 = role("nes-n8-midi");
+const CFX = role("consolefix-midi");
 // The fixture tracker's sync role writes the system's `bytes` input, as a cart's host-sync node does: the two instances
 // stand for two carts' sync roles on two systems.
 const TRACKFIX = role("trackfix-sync");
 const TRACKFIX_B = role("trackfix-sync", { note: 72 });
 const LSDJ = (mode = "midiSync"): ProtocolRole => role("lsdj-sync", { mode, tempoDivisor: 1, autoStart: false });
-const sms = (id: number, pipeline: ProtocolRole[] = []): GraphSystem => ({ id, platform: "sms", type: "rp.mesen.sms", linkGroup: 0, exportMode: 0, resources: { rom: id }, romName: `rom${id}`, pipeline });
 
 const CONTROLLER: GraphController = {
   app: "lsdj-midimap", target: "system", systemId: 0, appConfig: { quantise: "bar", follow: true, page: 0 },
@@ -276,7 +292,7 @@ const withController = (over: Partial<GraphController> = {}): Project => ({ midi
 
 test("each type buildGraph places is the id its node module registers", () => {
   const types = (g: ReturnType<typeof built>) => g.document.nodes.map((n) => n.type);
-  const systems = [gb(1, 0, [MGB]), nes(2, 0, [N8, TRACKFIX]), sms(3, [TRACKFIX_B]), gb(4, 0, [LSDJ()])];
+  const systems = [gb(1, 0, [MGB]), stubNes(2, [N8, TRACKFIX]), tone(3, 0, [TRACKFIX_B]), gb(4, 0, [LSDJ()])];
   const g = built(systems, "stereo", multi(2), withController());
   for (const type of [
     MIDI_ROUTE_NODE_TYPE, CONTROLLER_SESSION_NODE_TYPE, MGB_MIDI_NODE_TYPE, N8_MIDI_TO_FIFO_NODE_TYPE,
@@ -293,7 +309,7 @@ test("the script nodes that feed the systems go before them, in slot then pipeli
   // Slot order, not the sum order a link group gives the systems themselves: the surface in, the routing, the
   // controller, each system's protocol nodes, the systems and their link cable, then each node that reads what a system
   // sent, before the cart node and the host outputs, and the surface out last.
-  const systems = [gb(1, 1, [MGB]), nes(2, 0, [N8, TRACKFIX]), gb(3, 1, [LSDJ()])];
+  const systems = [gb(1, 1, [MGB]), stubNes(2, [N8, TRACKFIX]), gb(3, 1, [LSDJ()])];
   const g = built(systems, "stereo", multi(2), withController());
   expect(g.nodeOrder.slice(0, 15)).toEqual([
     "midi-in", "surface-in", "routing", "controller", "sys-1/mgb", "sys-2/nes-n8-midi", "sys-2/trackfix-sync",
@@ -308,7 +324,7 @@ test("the script nodes that feed the systems go before them, in slot then pipeli
 });
 
 test("the routing fans the host's MIDI out to the systems in slot order, into each node that reads it", () => {
-  const systems = [gb(1, 1, [MGB]), nes(2, 0, [N8, TRACKFIX]), gb(3, 1), sms(4, [TRACKFIX_B]), gb(5, 0, [LSDJ()])];
+  const systems = [gb(1, 1, [MGB]), stubNes(2, [N8, TRACKFIX]), gb(3, 1), tone(4, 0, [TRACKFIX_B]), gb(5, 0, [LSDJ()])];
   const g = built(systems, "stereo", multi(2), { midiRouting: "oneChannelPerInstance" });
   expect(g.node("routing")?.settings).toEqual({ mode: "oneChannelPerInstance", systems: [1, 2, 3, 4, 5] });
   expect(g.into("routing.midiIn")).toEqual(["midi-in.midi"]);
@@ -325,7 +341,7 @@ test("the routing fans the host's MIDI out to the systems in slot order, into ea
 });
 
 test("each protocol node feeds its system's inputs of the same name, and a system with none has no input wired", () => {
-  const systems = [gb(1, 0, [MGB]), nes(2, 0, [N8, TRACKFIX]), sms(3, [TRACKFIX_B]), gb(4, 0, [LSDJ()]), gb(5)];
+  const systems = [gb(1, 0, [MGB]), stubNes(2, [N8, TRACKFIX]), tone(3, 0, [TRACKFIX_B]), gb(4, 0, [LSDJ()]), gb(5)];
   const g = built(systems, "stereo", multi(2), { midiRouting: "sendToAll" });
   const inputs = (id: number) => ["serialIn", "midi", "bytes", "buttons"].map((p) => g.into(`sys-${id}.${p}`));
   expect(inputs(1)).toEqual([["sys-1/mgb.serialIn"], [], [], []]);
@@ -385,7 +401,7 @@ test("a Game Boy's serial out goes forward into its LSDj's decoder, whose host M
 test("LSDj's decoder is placed only on a Game Boy, the one system with a serial out to decode", () => {
   // A hand-edited project can hand lsdj-sync to another system: its rp.lsdj.sync is placed, and nothing reads a serial
   // out it has not got, so host MIDI out takes no input for it.
-  const g = built([nes(4, 0, [LSDJ("midiOut")])]);
+  const g = built([tone(4, 0, [LSDJ("midiOut")])]);
   expect(g.node("sys-4/lsdj-sync")?.type).toBe(LSDJ_SYNC_NODE_TYPE);
   expect(g.node("sys-4/lsdj-sync/out")).toBe(undefined);
   expect(g.node("midi-out")?.settings).toEqual({ systems: [] });
@@ -473,56 +489,95 @@ test("host MIDI out takes the controller's first, then each LSDj decoder's in sl
   expect(built([gb(1, 0, [MGB])]).node("midi-out")?.settings).toEqual({ systems: [] });
 });
 
-test("the cart node is the first NES in slot order that drives one, fanned out from what feeds its core", () => {
-  const g = built([gb(1), nes(9, 0, [N8, TRACKFIX]), nes(3, 0, [N8])]);
-  expect(g.node("cart-9")).toEqual({ id: "cart-9", type: "rp.n8.nes" });
-  expect(g.into("cart-9.midi")).toEqual(["sys-9/nes-n8-midi.midi"]);
+test("the cart node is the first system in slot order that drives one, fanned out from what feeds its core", () => {
+  const g = built([gb(1), tone(9, 0, [CFX, TRACKFIX]), tone(3, 0, [CFX])]);
+  expect(g.node("cart-9")).toEqual({ id: "cart-9", type: FIXTURE_CART_NODE });
+  expect(g.into("cart-9.midi")).toEqual(["sys-9/consolefix-midi.midi"]);
   expect(g.into("cart-9.bytes")).toEqual(["sys-9/trackfix-sync.bytes"]);
   // The emulated node takes the same wires: emulated, real or both is plain fan-out.
-  expect(g.into("sys-9.midi")).toEqual(["sys-9/nes-n8-midi.midi"]);
+  expect(g.into("sys-9.midi")).toEqual(["sys-9/consolefix-midi.midi"]);
   expect(g.into("sys-9.bytes")).toEqual(["sys-9/trackfix-sync.bytes"]);
-  // A NES with no trackfix-sync sends its cart no bytes; one with no protocol node at all, nothing.
-  expect(built([nes(4, 0, [N8])]).into("cart-4.bytes")).toEqual([]);
-  expect(built([nes(4)]).document.wires.some((w) => w.to.startsWith("cart-"))).toBe(false);
-  // A system that does not drive one gets no node (and only one NES ever does: the type is unique).
+  // A system with no trackfix-sync sends its cart no bytes; one with no protocol node at all, nothing.
+  expect(built([tone(4, 0, [CFX])]).into("cart-4.bytes")).toEqual([]);
+  expect(built([tone(4)]).document.wires.some((w) => w.to.startsWith("cart-"))).toBe(false);
+  // A system that does not drive one gets no node (and only one system ever does: the type is unique).
   expect(built([gb(1), gb(2)]).nodeOrder.some((id) => id.startsWith("cart-"))).toBe(false);
   expect(built([]).nodeOrder.some((id) => id.startsWith("cart-"))).toBe(false);
 });
 
-test("two NESes that both drive a cart still give one cart node, the first in slot order", () => {
-  const both = [nes(4, 0, [N8]), nes(7, 0, [N8])].map((s) => ({ ...s, coreConfig: { driveRealCart: true } }));
+test("two systems that both drive a cart still give one cart node, the first in slot order", () => {
+  const both = [tone(4, 0, [CFX]), tone(7, 0, [CFX])].map((s) => ({ ...s, coreConfig: { driveRealCart: true } }));
   const g = built(both);
   expect(g.nodeOrder.filter((id) => id.startsWith("cart-"))).toEqual(["cart-4"]);
-  expect(g.into("sys-7.midi")).toEqual(["sys-7/nes-n8-midi.midi"]); // the emulated core still hears its own
+  expect(g.into("sys-7.midi")).toEqual(["sys-7/consolefix-midi.midi"]); // the emulated core still hears its own
   expect(g.document.wires.some((w) => w.to.startsWith("cart-7"))).toBe(false);
-  // The first NES letting go hands the cart to the next one that drives one.
+  // The first system letting go hands the cart to the next one that drives one.
   const handed = [{ ...both[0], coreConfig: { driveRealCart: false } }, both[1]];
   expect(built(handed).nodeOrder.filter((id) => id.startsWith("cart-"))).toEqual(["cart-7"]);
   expect(built(handed).document.wires.some((w) => w.to.startsWith("cart-4"))).toBe(false);
-  // One that turns it off and no other NES drives one: no cart at all.
+  // One that turns it off and no other system drives one: no cart at all.
   const off = built([{ ...both[0], coreConfig: { driveRealCart: false } }]);
   expect(off.nodeOrder.some((id) => id.startsWith("cart-"))).toBe(false);
 });
 
 test("a platform with no registered cart has nothing to opt out of, so it drives one", () => {
-  // The GBA registers no cart, so the NES's opt-out field in its mesen config says nothing about it: the old walk of
+  // The Game Boy registers no cart, so the fixture's opt-out field drives one on a GB: the old walk of
   // the cart list skipped every other platform and answered true, which is what the narrowing form must still say.
-  expect(drivesRealCartOf({ driveRealCart: false }, "gba")).toBe(true);
-  expect(drivesRealCartOf({}, "gba")).toBe(true);
-  expect(drivesRealCartOf(undefined, "gba")).toBe(true);
+  expect(drivesRealCartOf({ driveRealCart: false }, "gb")).toBe(true);
+  expect(drivesRealCartOf({}, "gb")).toBe(true);
+  expect(drivesRealCartOf(undefined, "gb")).toBe(true);
   // The platform that does have one reads its own opt-out, which the list-walk form agrees with.
-  expect(drivesRealCartOf({ driveRealCart: false }, "nes")).toBe(false);
+  expect(drivesRealCartOf({ driveRealCart: false }, "fixture")).toBe(false);
   expect(drivesRealCartOf({ driveRealCart: false })).toBe(false);
-  expect(drivesRealCartOf({ driveRealCart: true }, "nes")).toBe(true);
+  expect(drivesRealCartOf({ driveRealCart: true }, "fixture")).toBe(true);
 });
 
 test("a cart node carries the system's expansion volume param, the same value its emulated node gets", () => {
   const withKnob = (volume: number) =>
-    built([{ ...nes(2, 0, [N8]), coreConfig: { expansionVolume: volume } }]);
+    built([{ ...tone(2, 0, [CFX]), coreConfig: { expansionVolume: volume } }]);
   expect(withKnob(40).node("cart-2")?.params).toEqual({ expansionVolume: 40 });
   expect(withKnob(40).node("sys-2")?.params).toEqual({ expansionVolume: 40 });
   // A config that names none: neither node carries the param, so both run at the node's own default.
-  expect(built([nes(2, 0, [N8])]).node("cart-2")?.params).toBe(undefined);
+  expect(built([tone(2, 0, [CFX])]).node("cart-2")?.params).toBe(undefined);
+});
+
+test("the N8's cart on a stub nes is placed, fed by its midi node, and carries the expansion volume", () => {
+  const g = built([{ ...stubNes(3, [N8]), coreConfig: { expansionVolume: 25 } }]);
+  expect(g.node("cart-3")?.type).toBe("rp.n8.nes");
+  expect(g.into("cart-3.midi")).toEqual(["sys-3/nes-n8-midi.midi"]);
+  expect(g.node("cart-3")?.params).toEqual({ expansionVolume: 25 });
+});
+
+test("a lone console declaring no splits or streams falls back to its stereo mix under a split, cart and all", () => {
+  // The stub nes declares no splits, no streams and no channel tap, so a split routing arms nothing for it. Under
+  // channelSplit its one stream is the stereo mix every console falls back to, fanned onto a pair as a stereo stem;
+  // under pinSplit, which needs a pins layout it does not declare, it is placed as in Stereo. The N8's cart is placed
+  // under both, wired from the system's nes-n8-midi node, as the routing does not move it.
+  const channels = built([stubNes(1, [N8])], "channelSplit", multi(8));
+  expect(channels.tapArm).toBe(null);
+  expect(channels.from("stem-1-0.in")).toBe("sys-1.mix");
+  expect(Array.from({ length: 4 }, (_, c) => channels.lane(c))).toEqual([["stem-1-0.out1"], ["stem-1-0.out2"], [], []]);
+  const pins = built([stubNes(1, [N8])], "pinSplit", multi(8));
+  expect(pins.tapArm).toBe(null);
+  expect(Array.from({ length: 4 }, (_, c) => pins.lane(c))).toEqual([["split-1.out1"], ["split-1.out2"], [], []]);
+  for (const g of [channels, pins]) {
+    expect(g.node("cart-1")?.type).toBe("rp.n8.nes");
+    expect(g.into("cart-1.midi")).toEqual(["sys-1/nes-n8-midi.midi"]);
+    expect(g.into("sys-1.midi")).toEqual(["sys-1/nes-n8-midi.midi"]);
+  }
+});
+
+test("the per-channel shape lays a console that declares no streams as one stereo bus, its mix", () => {
+  for (const routing of ["stereo", "channelSplit", "pinSplit"] as const) {
+    const g = built([stubNes(2, [N8])], routing, { kind: "perChannel" });
+    expect(g.buses, routing).toEqual([2]);
+    expect(g.from("out.out.1-2"), routing).toBe("sys-2.mix");
+    expect(g.node("cart-2")?.type, routing).toBe("rp.n8.nes");
+  }
+  // Beside a Game Boy, the shape lays no lone system's streams: no bus, and the cart still placed.
+  const pair = built([gb(1), stubNes(2, [N8])], "stereo", { kind: "perChannel" });
+  expect(pair.buses).toEqual([]);
+  expect(pair.node("cart-2")?.type).toBe("rp.n8.nes");
 });
 
 // --- the cart's sync mode under a controller ----------------------------------------------------------------
@@ -624,25 +679,23 @@ test("the override leaves the model's own pipeline as it was", () => {
 
 // --- the system nodes' knobs (docs/modular-graph-phase-c2-design.md sections 3 and 5) ----------------------------
 
-// A core-config role's config as a store holds it, its role's schema parsed (@retroplug/sameboy, @retroplug/mesen):
+// A core-config role's config as a store holds it, its role's schema parsed (@retroplug/sameboy, the fixture console's):
 // every field filled.
 const CORE_ROLES = new RoleRegistry();
 registerCoreRoles(CORE_ROLES);
-const coreConfig = (kind: "sameboy" | "mesen", over: Record<string, unknown> = {}): Record<string, unknown> =>
+const coreConfig = (kind: "sameboy" | "consolefix", over: Record<string, unknown> = {}): Record<string, unknown> =>
   CORE_ROLES.roleType(kind)!.schema.parse(over) as Record<string, unknown>;
-const gba = (id: number): GraphSystem => ({ id, platform: "gba", type: "rp.mesen.gba", linkGroup: 0, exportMode: 0, resources: { rom: id }, romName: `rom${id}`, pipeline: [] });
-// Every construct-time field of a NES node at its default: buildGraph writes them all, so a document never depends on
-// whether a stored config held one, and a re-publish of an unchanged config never moves its node's rebuild key.
-const NES_CONSTRUCT = { sdRoot: "", fifo: "instant", fifoDepth: 0, fifoBytesPerSecond: 0, n8Link: "auto", n8LinkRttUs: 2200, channelExportMode: "mix" };
+// Every construct-time field of a fixture node at its default (sdRoot's fallback is undefined, so a configless node
+// carries none): buildGraph writes them all, so a document never depends on whether a stored config held one.
+const TONE_CONSTRUCT = { layout: "mix" };
 
-test("each system node's settings carry its core config's setting fields, and its params its gain and a NES's expansion volume", () => {
+test("each system node's settings carry its core config's setting fields, and its params its gain and its console's config params", () => {
   const sameboy = coreConfig("sameboy", { model: "dmgB", highpass: "removeDcOffset", fastBoot: false, colorCorrection: "lowContrast", dmgPalette: "gbl", lightTemperature: -0.25, linkGroupId: 3 });
-  const mesen = coreConfig("mesen", { region: "pal", removeSpriteLimit: true, apuLatencyMs: 2.5, s5bNoise: "chip", expansionVolume: 40, enableFm: false, fifo: "hardware", sdRoot: "/sd" });
+  const fixture = coreConfig("consolefix", { transpose: -3, layout: "voices", level: 150, expansionVolume: 40, sdRoot: "/sd" });
   const g = built([
     { ...gb(1), coreConfig: sameboy, gainDb: -6 },
-    { ...nes(2), coreConfig: mesen, gainDb: 3 },
-    { ...gba(3), coreConfig: mesen, gainDb: -1.5 },
-    { ...sms(4), coreConfig: mesen, gainDb: 0 },
+    { ...tone(2), coreConfig: fixture, gainDb: 3 },
+    { ...gb(3), coreConfig: fixture, gainDb: -1.5 }, // another console's config reaches none of its fields
   ]);
   // The labels as the role config spells them, the construct-time fields among them (what the node builds its core
   // with) but nothing that is wiring (the link group).
@@ -653,34 +706,27 @@ test("each system node's settings carry its core config's setting fields, and it
     params: { gain: -6 },
   });
   expect(g.node("sys-2")).toEqual({
-    id: "sys-2",
-    type: "rp.mesen.nes",
-    settings: {
-      system: 2, rom: "res:2", romName: "rom2", region: "pal", removeSpriteLimit: true, apuLatencyMs: 2.5, s5bNoise: "chip",
-      mmc5PhaseReset: "n8", sdRoot: "/sd", fifo: "hardware", fifoDepth: 0, fifoBytesPerSecond: 0, n8Link: "auto",
-      n8LinkRttUs: 2200, channelExportMode: "mix",
-    },
-    params: { gain: 3, expansionVolume: 40 },
+    id: "sys-2", type: "rp.consolefix.tone",
+    settings: { system: 2, rom: "res:2", romName: "rom2", transpose: -3, layout: "voices", sdRoot: "/sd" },
+    params: { gain: 3, level: 150, expansionVolume: 40 },
   });
-  expect(g.node("sys-3")).toEqual({ id: "sys-3", type: "rp.mesen.gba", settings: { system: 3, rom: "res:3", romName: "rom3" }, params: { gain: -1.5 } });
-  expect(g.node("sys-4")).toEqual({ id: "sys-4", type: "rp.mesen.sms", settings: { system: 4, rom: "res:4", romName: "rom4", enableFm: false }, params: { gain: 0 } });
-  // A NES's model export mode and its core config's label name the same thing, and the node carries the label.
-  const exportLabel = "individualMono";
-  const configured = { ...nes(2, 3), coreConfig: coreConfig("mesen", { channelExportMode: exportLabel }) };
+  expect(g.node("sys-3")).toEqual({
+    id: "sys-3", type: "rp.sameboy.gb", settings: { system: 3, rom: "res:3", romName: "rom3", serialOutCapture: "off" },
+    params: { gain: -1.5 },
+  });
+  const exportLabel = "splitRef";
+  const configured = { ...tone(2, 2), coreConfig: coreConfig("consolefix", { layout: exportLabel }) };
   expect(exportModeOf(configured.type, configured.coreConfig)).toBe(configured.exportMode);
-  expect(built([configured]).node("sys-2")?.settings?.channelExportMode).toBe(exportLabel);
+  expect(built([configured]).node("sys-2")?.settings?.layout).toBe(exportLabel);
 });
 
 test("a system with no core config carries its construct-time fields at their defaults, and no knob or param", () => {
-  const g = built([gb(1), nes(2), gba(3), sms(4)]);
-  for (const id of [1, 2, 3, 4]) expect(g.node(`sys-${id}`)?.params, `sys-${id}`).toBe(undefined);
-  expect(g.node("sys-2")?.settings).toEqual({ system: 2, rom: "res:2", romName: "rom2", ...NES_CONSTRUCT });
-  expect(g.node("sys-4")?.settings).toEqual({ system: 4, rom: "res:4", romName: "rom4", enableFm: true });
-  // A config holding only some live fields gives the node those, and every construct-time field at its default.
-  expect(built([{ ...nes(2), coreConfig: { region: "dendy" } }]).node("sys-2")).toEqual({
-    id: "sys-2",
-    type: "rp.mesen.nes",
-    settings: { system: 2, rom: "res:2", romName: "rom2", region: "dendy", ...NES_CONSTRUCT },
+  const g = built([gb(1), tone(2)]);
+  for (const id of [1, 2]) expect(g.node(`sys-${id}`)?.params, `sys-${id}`).toBe(undefined);
+  expect(g.node("sys-2")?.settings).toEqual({ system: 2, rom: "res:2", romName: "rom2", ...TONE_CONSTRUCT });
+  expect(built([{ ...tone(2), coreConfig: { transpose: 5 } }]).node("sys-2")).toEqual({
+    id: "sys-2", type: "rp.consolefix.tone",
+    settings: { system: 2, rom: "res:2", romName: "rom2", transpose: 5, ...TONE_CONSTRUCT },
   });
 });
 
@@ -689,11 +735,13 @@ test("a knob the node would refuse is left out, so one stored config cannot refu
   // labels. The planner would refuse the whole document for it.
   const g = built([
     { ...gb(1), coreConfig: { model: "cgbF", highpass: 2, fastBoot: "yes", colorCorrection: null, dmgPalette: "gbl", lightTemperature: 1.5 }, gainDb: Number.NaN },
-    { ...nes(2), coreConfig: { region: "PAL", apuLatencyMs: 9, removeSpriteLimit: 1, s5bNoise: "n8", expansionVolume: "40" }, gainDb: 999 },
+    { ...tone(2), coreConfig: { transpose: 12, layout: "stereo", level: "150", expansionVolume: "40" }, gainDb: 999 },
+    { ...tone(3), coreConfig: { transpose: 2.5 } },
   ]);
   expect(g.node("sys-1")).toEqual({ id: "sys-1", type: "rp.sameboy.gb", settings: { system: 1, rom: "res:1", romName: "rom1", dmgPalette: "gbl", serialOutCapture: "off" } });
   // A param out of range is sent: the planner clamps it, as it clamps a live edit.
-  expect(g.node("sys-2")).toEqual({ id: "sys-2", type: "rp.mesen.nes", settings: { system: 2, rom: "res:2", romName: "rom2", s5bNoise: "n8", ...NES_CONSTRUCT }, params: { gain: 999 } });
+  expect(g.node("sys-2")).toEqual({ id: "sys-2", type: "rp.consolefix.tone", settings: { system: 2, rom: "res:2", romName: "rom2", transpose: 12, ...TONE_CONSTRUCT }, params: { gain: 999 } });
+  expect(g.node("sys-3")).toEqual({ id: "sys-3", type: "rp.consolefix.tone", settings: { system: 3, rom: "res:3", romName: "rom3", ...TONE_CONSTRUCT } });
 });
 
 test("a Game Boy captures its serial out for the mode its lsdj-sync node runs: drive for MI.OUT, listen for master sync, off otherwise", () => {
@@ -707,7 +755,7 @@ test("a Game Boy captures its serial out for the mode its lsdj-sync node runs: d
   expect(leftOut.map((r) => r.kind)).toEqual(["mgb"]);
   expect(capture(leftOut)).toBe("off");
   // Only a Game Boy has one.
-  expect(built([nes(2, 0, [N8])]).node("sys-2")?.settings?.serialOutCapture).toBe(undefined);
+  expect(built([tone(2, 0, [CFX])]).node("sys-2")?.settings?.serialOutCapture).toBe(undefined);
   expect(serialOutCaptureFor([LSDJ("midiOut")], "midiMap")).toBe("off");
 });
 
@@ -742,8 +790,8 @@ test("an empty slot keeps its number: the routing's positions, the per-system bu
   expect(perSystem.nodes.find((n) => n.id === "out")!.settings).toEqual({ buses: [2, 2, 2] });
 });
 
-test("a split and the NES tap need one slot, not one live system; a slot list missing a live id is ignored", () => {
-  const two = buildGraph({ systems: [nes(3)], routing: "channelSplit", shape: multi(8), slots: [3, 4] });
+test("a split and the tap need one slot, not one live system; a slot list missing a live id is ignored", () => {
+  const two = buildGraph({ systems: [tone(3)], routing: "channelSplit", shape: multi(8), slots: [3, 4] });
   expect(two.tapArm).toBe(null);
   expect(two.document.nodes.some((n) => n.id.startsWith("stem-"))).toBe(false);
   expect(two.document.wires.some((w) => w.from === "split-3.out1")).toBe(true);
@@ -770,7 +818,7 @@ test("a reordered slot list is ignored; one-per-instance lanes and the per-chann
   expect(one.wires.some((w) => w.from === "split-9.out2" && w.to.startsWith("lane-2."))).toBe(true);
 
   const perChannel = (slots: number[]) =>
-    buildGraph({ systems: [nes(3)], routing: "stereo", shape: { kind: "perChannel" }, slots }).document;
+    buildGraph({ systems: [tone(3)], routing: "stereo", shape: { kind: "perChannel" }, slots }).document;
   const toOut = (d: { wires: { to: string }[] }) => d.wires.filter((w) => w.to.startsWith("out.")).length;
   expect(toOut(perChannel([3]))).toBeGreaterThan(0);
   expect(toOut(perChannel([3, 4]))).toBe(0);

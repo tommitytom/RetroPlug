@@ -1,19 +1,19 @@
 // The native runner's bundle step, shared: one esbuild call that turns a TypeScript entry into the bundle the native
-// host (retroplug-host, retroplug-host-packs) evaluates. The native runner (scripts/run-native-tests.mjs) and the
-// cart's fixture author (tools/author-sms-rplg.js) both build through it, so the author's bundle meets the host
-// exactly as a test's does.
+// host (retroplug-host, retroplug-host-packs) evaluates. The native runner (scripts/run-native-tests.mjs) builds
+// through it.
 //
-// The bundle reads its product's generated registries (build/products/<product>/packages/retroplug), leaves the host's
-// shared contract modules (the render set's names, zod among them) external so the entry and a pack's halves share one
-// instance of each, and starts with a prelude (test-native/_packsPrelude.ts) that loads the launch packs' halves and
-// fails, naming why, when one of the `modePacks` did not load. `modePacks` is the one parameter that differs between a
-// mode (Mesen alone) and a cart's author (Mesen and the cart); the host finds each pack on RETROPLUG_PACK_PATH or
-// beside the binary.
+// The bundle reads its product's generated registries (the shell's own src/generated for the desktop list, the union;
+// build/products/<product>/packages/retroplug for any other), leaves the host's shared contract modules (the render
+// set's names, zod among them) external so the entry and a pack's halves share one instance of each, and starts with a
+// prelude (test-native/_packsPrelude.ts) that loads the launch packs' halves and fails, naming why, when one of the
+// `modePacks` did not load. `modePacks` is what differs between the modes (the fixture console in the pack mode, none
+// in the default) and a file's own fixture packs; the host finds each pack on RETROPLUG_PACK_PATH.
 import { dirname, join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { setContracts } from "../../../../tools/build-shared-modules.mjs";
+import { UNION } from "./packages.mjs";
 
 const { productGenerated } = createRequire(import.meta.url)("../../../../tools/product-generated.js");
 
@@ -27,8 +27,10 @@ export const PRELUDE = join(TEST_DIR, "_packsPrelude.ts");
 /** The host's shared contract modules, which a bundle leaves external. */
 export const EXTERNALS = setContracts("render");
 
-/** The generated registries of `product`, which a bundle reads in place of src/generated. */
-export const productTree = (product) => join(REPO, "build/products", product, "packages/retroplug");
+/** The generated registries of `product`, which a bundle reads in place of src/generated; none for the union list,
+ *  whose registries are the shell's own src/generated. */
+export const productTree = (product) =>
+  product === UNION ? undefined : join(REPO, "build/products", product, "packages/retroplug");
 
 /**
  * Bundle `file` (an absolute path) into `outFile`.
@@ -50,7 +52,7 @@ export async function bundleNative({ file, outFile, product, modePacks, defines 
       loader: "js",
     },
     external: EXTERNALS,
-    plugins: [productGenerated({ dir: productTree(product) })],
+    plugins: [productGenerated({ dir: productTree(product) })].filter(Boolean),
     bundle: true,
     format: "esm",
     platform: "neutral",

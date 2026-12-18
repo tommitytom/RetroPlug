@@ -1,9 +1,9 @@
 # 10 — Multi-channel audio output (per-console channel stems)
 
-**Status: built (§10 steps 1–7) — the host seam, the SameBoy GB tap, the CLI GB export, the plugin GB
-option, the NES stereo-mod pins, the NES 5-individual-mono core stems, and NES-in-plugin (mono-lane
-packing) are all in. The one open piece is the per-mapper expansion sub-channels (§3b /
-[07-remaining-work.md](07-remaining-work.md#nes-per-mapper-expansion-sub-channels)).**
+**Status: built (§10, items 1-7): the host seam, the SameBoy GB tap, the CLI GB export, the plugin GB
+option and NES-in-plugin (mono-lane packing) are RetroPlug's; the NES stereo-mod pins and the NES 5-individual-mono
+core stems are a NES pack's, built in Mesen's. The one open piece is the per-mapper expansion sub-channels (§3b),
+the Mesen repo's work.**
 This doc describes outputting the *individual console sound channels* of a single emulator instance
 instead of its mixed stereo — 8 outputs for a Game Boy (a stereo pair per channel), and 5 mono
 channels / the hardware "stereo-mod" pins for an NES. It builds on
@@ -25,21 +25,18 @@ Multi-channel output is achievable, and the codebase is partly pre-scaffolded fo
 - The plugin already declares **8 outputs as four stereo pairs** (`Out 1..4 L/R`,
   [PluginDSP.cpp](../packages/native/plugin/PluginDSP.cpp) `initAudioPort` / `DISTRHO_PLUGIN_NUM_OUTPUTS = 8`).
 - Each system node exposes its streams as output ports beside its `mix`: a Game Boy's `ch1`-`ch4`
-  (stereo), a NES's `pins.*` and `channels.*` taps (mono)
-  ([MesenNode.cpp](../packages/mesen/native/src/system/mesen/MesenNode.cpp)).
+  (stereo), a NES's `pins.*` and `channels.*` taps (mono, on a NES pack's node: Mesen's `rp.mesen.nes`).
 - Sample rates: **SameBoy renders at the host rate** (`GB_set_sample_rate`), so its per-channel streams
-  need no resampling. **The NES (Mesen) does NOT** — `NesSoundMixer` renders at a fixed **96 kHz** and the
-  *shared* `SoundMixer` resamples 96 kHz → host (a `HermiteResampler`; `audioCfg.SampleRate` is the
-  resampler *target*, not the render rate). So NES per-channel streams **must resample too**: each pin blip
-  runs at 96 kHz and takes its own `HermiteResampler` (96 kHz → host), mirroring the mix's path so the pins
-  stay sample-aligned with each other and re-sum. (r8brain is LSDj-kit-only, a separate path.)
+  need no resampling. **Mesen's NES does NOT**: its mixer renders at a fixed **96 kHz** and resamples to the host,
+  so its per-channel streams **must resample too**, each through its own resampler mirroring the mix's path so the
+  pins stay sample-aligned with each other and re-sum. (r8brain is LSDj-kit-only, a separate path.)
 
-Per-console feasibility (both facts verified against the vendored source):
+Per-console feasibility (both facts verified against each core's source):
 
 | Console | What's possible | Emulator edit |
 |---|---|---|
 | **Game Boy** (SameBoy) | 8 out = a faithful **stereo pair per channel** (Pulse1/Pulse2/Wave/Noise), matching the user's highpass mode | **Small tap recommended** (1× CPU). A mod-free fallback exists (4 muted lockstep instances, 4× CPU) but cannot honour the *Remove DC Offset* highpass mode — see §3. |
-| **NES** (Mesen) | 5+ mono stems, **or** the hardware stereo-mod pins (pulse \| TND) + expansion | **Small `NesSoundMixer` edit required** — no public per-channel audio getter exists. |
+| **NES** (a NES pack: Mesen's) | 5+ mono stems, **or** the hardware stereo-mod pins (pulse \| TND) + expansion | **The pack's own edit**: Mesen has no public per-channel audio getter, so its repo carries a small mixer edit. |
 
 The verified crux facts:
 
@@ -47,8 +44,8 @@ The verified crux facts:
   band-limited, NR51-panned + NR50-scaled `GB_sample_t channel_output` (via `band_limited_read`) and
   then does `output.left/right += channel_output.left/right`. The four discarded `channel_output`
   summands **are** the eight requested outputs, and they provably re-sum to `output`.
-- **Mesen `NesSoundMixer::GetOutputVolume`**
-  ([NesSoundMixer.cpp:179-191](../packages/mesen/deps/mesen/Core/NES/NesSoundMixer.cpp)) computes
+- **The NES mix** (Mesen's `NesSoundMixer::GetOutputVolume`, in
+  [its repo](https://github.com/tommitytom/RetroPlug-mesen/blob/main/deps/mesen/Core/NES/NesSoundMixer.cpp)) computes
   `squareVolume = f(Square1 + Square2)` and `tndVolume = g(DMC + 2.75·Triangle + 1.85·Noise)` as two
   **non-linear-DAC** terms, then adds the six expansion terms linearly and casts to `int16`. Those two terms are exactly
   the two 2A03 output pins the hardware "stereo mod" taps; the non-linear DACs over *group* sums are why the five
@@ -156,65 +153,55 @@ invalidates the patch fails loudly at configure rather than silently dropping pe
 different reason: it makes SameBoy's process-wide statics (the power-on random seed, the camera's noise seed, the SGB's
 `fm_sin` table) safe for parallel cores ([02-native-host.md](02-native-host.md)).
 
-## 3. NES design (Mesen) — secondary, CLI-first
+## 3. NES design (a NES pack's tap), secondary and CLI-first
 
-There is no public per-channel audio getter (the per-channel arrays, `GetChannelOutput`, and `EndFrame` are private, and
-the audio device only receives the post-mix stereo). A **small `NesSoundMixer` edit** is required for any faithful
-single-pass tap. The data is already separable: every channel funnels signed deltas keyed by `AudioChannel`
-([NesTypes.h:449](../packages/mesen/deps/mesen/Core/NES/NesTypes.h)) into `AddDelta`; the edit emits extra
-per-**stream** blip buffers alongside the existing mix. Each exposed stream needs its **own**
-`{ blip buffer, previous-output accumulator, blip_end_frame }` (`EndFrame` tracks a single one today), reset each frame,
-all band-limiting at the same fixed rate so they stay phase/rate-aligned with the mix. It stays behind a flag; the
-default mixed output is untouched. Mod-free fallback = N-pass solo via the public `NesConfig.ChannelVolumes[]` (Nx cost,
-still non-summing, offline-only): recommend the edit instead.
+The shell wires the streams a NES pack's system declares (below) and asks nothing else of it; how the pack taps them
+is its own. Mesen, the NES pack in [its own repo](https://github.com/tommitytom/RetroPlug-mesen), had no public
+per-channel audio getter, so it carries a small mixer edit (one of its `RetroPlug:`-marked edits): per-**stream**
+band-limited buffers beside the mix, all at the mix's rate so they stay phase/rate-aligned with it, behind a flag,
+with the default mixed output untouched.
 
-NES was **CLI-only in v1** — five mono streams cannot map onto four *stereo* pairs without more than 8
+NES was **CLI-only in v1**: five mono streams cannot map onto four *stereo* pairs without more than 8
 compile-time ports. **Now shipped in the plugin too** via the mono-lane packing that was the deferred
 follow-on: a mono stream takes ONE lane rather than a pair, so the 5 core channels fit lanes 0..4 and
 the 3 pins fit lanes 0..2, with no change to `DISTRHO_PLUGIN_NUM_OUTPUTS`. See §4.
 
 ### 3a. Stereo-mod mode (the flagship faithful NES output)
 
-Model the real hardware mod: the 2A03 emits on two pins with separate non-linear DACs — pin1 = the two
-pulse channels jointly, pin2 = TND (Triangle+Noise+DMC) jointly. Mesen already computes these as
-`squareVolume` and `tndVolume` ([NesSoundMixer.cpp:182-183](../packages/mesen/deps/mesen/Core/NES/NesSoundMixer.cpp)).
-Emit them as two mono streams; because they are the exact terms summed for the mono mix, `pulse + TND`
-reproduces the mix. Emit at the same scale/rounding as the mix path (mind the `*4` headroom and the
-`int16` clamp) and avoid the cosmetic stereo/panning post-effects. An optional 0..1 "separation" blend
-param mirrors the mod's stereo pot (open decision, §8).
+Model the real hardware mod: the 2A03 emits on two pins with separate non-linear DACs: pin1 = the two
+pulse channels jointly, pin2 = TND (Triangle+Noise+DMC) jointly. These are exactly the two non-linear-DAC terms the
+mono mix sums (§0), so a pack emits them as two mono streams and `pulse + TND` reproduces the mix. They are emitted
+at the same scale/rounding as the mix path, without the cosmetic stereo/panning post-effects. An optional 0..1
+"separation" blend param mirrors the mod's stereo pot (open decision, §8).
 
-- **Bit-exactness:** exact for a plain (non-expansion) ROM (`squareVolume` + `tndVolume` are `uint16`);
-  with expansion present, an independently-truncated expansion stream re-sums within ~1 LSB (the six
+- **Bit-exactness:** exact for a plain (non-expansion) ROM (`squareVolume` + `tndVolume` are `uint16` in Mesen's
+  mixer); with expansion present, an independently-truncated expansion stream re-sums within ~1 LSB (the six
   expansion terms are doubles truncated once in the combined `int16` cast).
 - **Expansion in stereo-mod mode = a single lumped channel (decision).** When an expansion mapper is
-  active, sum the six per-chip expansion terms (Mesen's coefficients: FDS×20, MMC5×43, N163×20, S5B×15,
+  active, the pack sums the six per-chip expansion terms (Mesen's coefficients: FDS×20, MMC5×43, N163×20, S5B×15,
   VRC6×5, VRC7×1) into **one** additional mono stream. Expansion mixes linearly on the cartridge side,
-  so summing is correct here. Gate on a mapper with expansion audio; silent (absent) for a plain ROM.
+  so summing is correct here. Gated on a mapper with expansion audio; silent (absent) for a plain ROM.
   So stereo-mod mode = **2 outs** (pulse | TND), or **3** (+ lumped expansion).
 
 ### 3b. Multiple-mono mode (each channel individually)
 
 Output every channel on its own mono stream:
 
-- The **5 core channels** (Pulse1, Pulse2, Triangle, Noise, DMC) — from the mixer's per-channel deltas.
+- The **5 core channels** (Pulse1, Pulse2, Triangle, Noise, DMC), from the mixer's per-channel levels.
   These are honest **pre-DAC linear levels** and are labelled **"does not sum"** (the non-linear DACs
-  over group sums mean channels sharing a pin cross-compress — a loud DMC ducks triangle/noise; SMB
+  over group sums mean channels sharing a pin cross-compress: a loud DMC ducks triangle/noise; SMB
   exploits this). Good for isolation/analysis, not a bit-exact decomposition.
-- **Each individual expansion sub-channel (decision: "a lot for VRC7 but that's ok").** Mesen's `AudioChannel` enum
-  is **per-chip** (`VRC6`, `VRC7`, … are single entries), so the individual expansion voices (VRC6 = 2 pulse + 1 saw;
-  VRC7 = 6 FM; N163 = up to 8; MMC5 = 2 square + PCM; FDS = 1; S5B = 3) live *inside* the mapper audio classes
-  ([Vrc6Pulse.h](../packages/mesen/deps/mesen/Core/NES/Mappers/Audio/Vrc6Pulse.h) /
-  [Vrc6Saw.h](../packages/mesen/deps/mesen/Core/NES/Mappers/Audio/Vrc6Saw.h) /
-  [Vrc7Audio.h](../packages/mesen/deps/mesen/Core/NES/Mappers/Audio/Vrc7Audio.h) / …), before they sum into the chip's
-  `AudioChannel` delta. Multiple-mono mode therefore requires a **per-mapper audio tap** (deeper than the mixer edit) to
-  surface each sub-channel. This is the higher-effort part of the NES work; because it is CLI-only, an arbitrary channel
-  count (e.g. 5 + 6 = 11 for a VRC7 ROM) is fine; the exact tap point per expansion chip is worked out at
-  implementation time. EPSM is a separate `NesConfig.EpsmVolume` path outside the `AudioChannel` enum (open decision).
+- **Each individual expansion sub-channel (decision: "a lot for VRC7 but that's ok").** The individual expansion
+  voices (VRC6 = 2 pulse + 1 saw; VRC7 = 6 FM; N163 = up to 8; MMC5 = 2 square + PCM; FDS = 1; S5B = 3) live inside
+  each chip's emulation before they sum into the chip's one output (Mesen's mixer keys its deltas per chip), so
+  surfacing them needs a **per-mapper audio tap**, deeper than the mixer edit. It is not built: it is the Mesen
+  repo's open work. Because it is CLI-only, an arbitrary channel count (e.g. 5 + 6 = 11 for a VRC7 ROM) is fine.
+  EPSM is a separate path outside the per-chip channels (open decision).
 
 ## 4. Plugin output option
 
-Three project-level `AudioRouting` values, all **single-system**. Menu rows: `Channels`, and (NES only)
-`Pins` + `Stereo Pins`. The first two match the `System > Render` submenu's `Mix / Channels / Pins`
+Three project-level `AudioRouting` values, all **single-system**. Menu rows: `Channels`, and (on a console with pins:
+a NES) `Pins` + `Stereo Pins`. The first two match the `System > Render` submenu's `Mix / Channels / Pins`
 vocabulary — same concept, same words. The old `Channels (1 GB)` label meant "one Game Boy" and read as
 a gigabyte.
 
@@ -235,7 +222,7 @@ a gigabyte.
     stream's stereo port. GB channel *k* → plugin stereo pair *k* over the 8 DPF lanes.
   - **stride 1, mono streams:** stream *k* → lane *k*. NES `Channels` → 5 lanes, `Pins` → 3. The node
     hands `finishBlock` a mono stream's two lanes as one buffer, which is safe because a mono-layout
-    backend writes only the L lane (`MesenNesSystem::finishBlock` fills `outs[2k]`).
+    backend writes only the L lane (Mesen's NES fills `outs[2k]`).
 
   `StereoPinSplit` is the one mode that overrides the layout: a MONO layout on stride 2, so each pin
   gets a real pair, its mono port wired to both lanes of the pair (a fan-out, so nothing is copied).
@@ -251,12 +238,12 @@ a gigabyte.
   only when `stride × streams` fits the host's channels, so a narrow host (an SDL 4-channel pick)
   still carries `Pins` (3 lanes) and falls back to Stereo wiring for `Channels` (5) and `Stereo Pins`
   (6) on its own.
-- **NES tap arming (the load-bearing part for NES).** `MesenNesSystem::channelLayout()` reports
-  per-channel streams only once `NesSoundMixer::SetChannelCapture` has run, and that was
-  **construct-only** (from the "mesen" role's `channelExportMode`), so a split mode would have silently
-  rendered a plain stereo mix. The `SyncTap` command arms it live via
-  `MesenNesSystem::setChannelExportMode` (either pin mode → 1, `ChannelSplit` → 3) **without rebuilding
-  the core**: a routing flip must not reset a playing game the way `setRegion` does. TS sends a re-arm
+- **Tap arming (the load-bearing part for NES).** A core's per-channel tap is the `ChannelTap` capability its system
+  hands over (`SystemBase::channelTap()`, [ChannelTap.hpp](../packages/system/native/src/system/ChannelTap.hpp)), its
+  mode the number the core config's `channelExportMode` carries. A NES's tap mode was **construct-only**, so a split
+  mode would have silently rendered a plain stereo mix. The `SyncTap` command arms it live through
+  `ChannelTap::setExportMode` (the split's `tapMode`: on a NES either pin mode → 1, `ChannelSplit` → 3) **without
+  rebuilding the core**: a routing flip must not reset a playing game the way a region change does. TS sends a re-arm
   on every edit that builds or drops a core and on every routing change (`buildGraph`'s `tapArm` names
   the NES and the mode), and the plan's swap command carries it as a `SyncTap` trailer, dispatched in
   the same pop right after the plan is adopted, so the arming lands with the wiring, against the plan
@@ -270,9 +257,10 @@ a gigabyte.
   the time the NES runs. It is a construct-time setting of the NES's node, not a live one (a change rebuilds the
   system), so routing is the single owner in a live host.
 - **Gating (authority in `buildGraph`).** It wires a split **only** when the routing is a split
-  mode and there is exactly one system; both pin modes additionally require it to be a NES, since
-  nothing else has output pins. Otherwise it wires the per-system routing (as Stereo) and the layout
-  is inert. A multi-instance project can never mis-route. (On a host too narrow for the split, the
+  mode and there is exactly one system; both pin modes additionally require its console to declare a pins layout
+  (a NES pack's does; the console fixture's does too, for the shell's own tests). Otherwise it wires the per-system
+  routing (as Stereo) and the layout is inert. A multi-instance project can never mis-route. (On a host too narrow
+  for the split, the
   `SyncTap` still arms a lone NES's tap while the wiring falls back to its mix. The core steps on the ring the
   block drains, so the host hears that mix, bit-identical to Stereo, at one block's latency: the drift design
   section 2.5 of [modular-graph-phase-b0-design.md](../docs/modular-graph-phase-b0-design.md) recorded is fixed
@@ -296,8 +284,9 @@ a gigabyte.
 One native pull-path RPC feeds all three export shapes; the WAV writer needs no structural change.
 
 - **Shared prerequisite:** the CLI leg is *not* decoupled from the plugin: both ride the §1 seam
-  (`channelLayout()`, the widened `finishBlock`, the system node's lane count) plus the SameBoy/Mesen
-  taps. `renderAudioPerChannel` is a thin RPC over that seam.
+  (`channelLayout()`, the widened `finishBlock`, the system node's lane count) plus the SameBoy tap and a NES pack's.
+  `renderAudioPerChannel` is a thin RPC over that
+  seam.
 - **RPC:** `EngineRpcService::renderAudioPerChannel(id, ms)`, modelled line-for-line on the existing
   `renderAudioPerSystem`: allocate per-**stream** block buffers, render through the `PerChannel` host
   shape that TS's audio wrapper sets around the call with `withShape` (each stream on its own pair, the
@@ -334,8 +323,8 @@ One native pull-path RPC feeds all three export shapes; the WAV writer needs no 
 `CORE TAP → BACKEND CAPTURE → SYSTEM NODE (lane count) → WIRING → SINK`, all at the host sample rate.
 
 1. **Core tap** — GB: SameBoy `render()`'s four per-stem (post-per-stem-highpass) pairs, read in the
-   same tick into four accum buffers alongside the mixed sample. NES: `NesSoundMixer::EndFrame`'s
-   per-stream blip buffers.
+   same tick into four accum buffers alongside the mixed sample. NES: the pack's per-stream buffers
+   (Mesen's mixer edit, §3).
 2. **Backend `finishBlock(info, outs, laneCount)`** — sums into caller-zeroed buses; `laneCount ≤ 2` →
    today's mixed stereo (byte-identical), `> 2` → the per-channel stems. `gainSmoother_.next()` is
    called **once per frame** and the same gain applied across all lanes (a per-channel `next()` would
@@ -454,39 +443,30 @@ reflect-cpp `DefaultIfMissing`-tolerant config that crosses to native), **not** 
    and the `routing-split` parity group (including a two-system project falling back);
    `app-audio-routing.test.ts` plans every routing and refuses an unknown one. Per-pair separation in a real DAW (an 8-channel bus via `RETROPLUG_AUTOLOAD_PROJECT`)
    is the manual confirmation — no headless harness captures the plugin's 8 audio outs yet.
-5. **NES stereo-mod pins - DONE (the flagship faithful mode).** A direct (vendored, no patch harness)
-   `NesSoundMixer` edit taps the two 2A03 output pins — **Pulse** (`squareVolume`) and **TND**
-   (`tndVolume`) — plus a **lumped Expansion** term, into three mono stream blips (each at 96 kHz →
-   its own `HermiteResampler` → host, mirroring the mix's path). Guarded behind a capture flag so the
-   mixed path stays byte-identical when off; the tap only READS `_currentOutput`. `MesenNesSystem`
-   reports a 3-mono `channelLayout()` (Pulse/TND/Expansion) under a new `MesenNesConfig.channelExportMode`
-   (set at construct via the "mesen" role blob: [@retroplug/mesen's app module](../packages/mesen/ts/app.ts)
-   `clampedInt(0,1,0)` → `MesenBackend` →
-   config; additive, no migration), gates the block pull loop on the capture streams for a block that drains them
-   (the lanes the node wires, `SystemBase::setBlockLanes`) and on the mix ring for one that does not, and fans them into
-   the lanes in `finishBlock`. CLI-only — `renderAudioPerChannel` needs no change (it sizes N from
-   `channelLayout()`; the mono pins ride the interleaved carrier with a silent R). `export-nes-channels.ts`
-   writes 3 mono WAVs + one 3-channel WAV. Guards: `app-play-nes-channels.test.ts` (real separation — a ch1
-   note lights the Pulse pin while TND + Expansion stay silent, R lanes silent) + `NesStems.test.cpp` (a
-   native-only mode-2 adds a 4th mix-reference stream through the identical per-stream resampler, so
-   Σ(pins) == the reference is exact by construction — the fidelity proof).
-6. **NES 5-mono - DONE (the "does not sum" isolation mode).** `channelExportMode == 3` (IndividualMono)
-   reports the 5 core channels (Square1/Square2/Triangle/Noise/DMC) as raw mono stems via a new
-   `NesSoundMixer::GetCoreChannelLevels` (each channel's `GetChannelOutput` — the pre-DAC linear level —
-   per-channel scaled ×1024 / ×128-for-DMC to ~½ int16, through the same 96k-blip→Hermite path). Reuses
-   the step-5 capture machinery (`SetChannelCapture` is now mode-driven; `MaxCaptureStreams`/
-   `kMaxChannelStreams` grew to 5); `finishBlock`/`renderAudioPerChannel`/`menuDefs` unchanged. TS clamp
-   widened to `clampedInt(0,3,0)`. `export-nes-mono.ts` writes 5 mono + one 5-channel WAV. Guarded by
-   `app-play-nes-mono.test.ts` (real isolation: ch1→Square1, ch3→Triangle, ch4→Noise each light only their
-   own stream). **Remaining:** the per-mapper expansion sub-channel taps (VRC6 pulse/saw, VRC7 6×FM, N163,
-   … inside each chip's `ClockAudio`) — deferred: no expansion-chip ROM is committed to test them, and
-   VRC7's emu2413 core is the one large tap.
+5. **NES stereo-mod pins - DONE (the flagship faithful mode), in the Mesen pack.** Mesen's mixer edit taps the two
+   2A03 output pins, **Pulse** (`squareVolume`) and **TND** (`tndVolume`), plus a **lumped Expansion** term, into
+   three mono streams, each resampled to the host as the mix is, behind a capture flag so the mixed path stays
+   byte-identical when off. Its NES system reports a 3-mono `channelLayout()` (Pulse/TND/Expansion) under its role's
+   `channelExportMode` (set at construct; additive, no migration), gates its block pull on the lanes the node wires
+   (`SystemBase::setBlockLanes`), and fans the streams into the lanes in `finishBlock`. The shell's side is CLI-only:
+   `renderAudioPerChannel` needs no change (it sizes N from `channelLayout()`; the mono pins ride the interleaved
+   carrier with a silent R). Mesen's `export-nes-channels.ts` example writes 3 mono WAVs + one 3-channel WAV, and its
+   repo's tests hold the separation (a ch1 note lights the Pulse pin while TND and Expansion stay silent, R lanes
+   silent) and the fidelity proof (a mix-reference stream through the same per-stream resampler, so Σ(pins) == the
+   reference exactly).
+6. **NES 5-mono - DONE (the "does not sum" isolation mode), in the Mesen pack.** `channelExportMode == 3`
+   (IndividualMono) reports the 5 core channels (Square1/Square2/Triangle/Noise/DMC) as raw mono stems, each
+   channel's pre-DAC linear level through the same per-stream path as the pins; the shell's
+   `finishBlock`/`renderAudioPerChannel`/`menuDefs` were unchanged. Mesen's `export-nes-mono.ts` example writes 5
+   mono + one 5-channel WAV, and its repo's tests hold the isolation (ch1→Square1, ch3→Triangle, ch4→Noise each
+   light only their own stream). **Remaining**, the Mesen repo's: the per-mapper expansion sub-channel taps (VRC6
+   pulse/saw, VRC7 6×FM, N163, … inside each chip's emulation; VRC7's FM core is the one large tap).
 7. **NES in the plugin - DONE (mono-lane packing).** The split wiring takes a lane stride: 2 keeps
    the GB pair-per-stream layout byte-identical, 1 gives a mono stream one lane, so the NES's 5 core
    channels fit lanes 0..4 and its 3 pins lanes 0..2 without widening
-   `DISTRHO_PLUGIN_NUM_OUTPUTS`. `pinSplit` and `stereoPinSplit` are the NES-only pin modes (`buildGraph`
-   falls back to Stereo for both on any other console); `channelSplit` now means "this system's
-   channels", GB or NES. Menu rows are `Channels`, `Pins` and `Stereo Pins` (`validAudioRoutings`),
+   `DISTRHO_PLUGIN_NUM_OUTPUTS`. `pinSplit` and `stereoPinSplit` are the pin modes, for a console that declares
+   pins (a NES; `buildGraph` falls back to Stereo for both on any other console); `channelSplit` now means "this
+   system's channels", GB or NES. Menu rows are `Channels`, `Pins` and `Stereo Pins` (`validAudioRoutings`),
    replacing the mis-read `Channels (1 GB)`. `Stereo Pins` spends a whole pair per pin (mirrored L=R, by
    the wiring so the CLI export keeps its silent R) because the plugin's outputs are stereo PAIRS: under
    the packed `Pins` layout, Pulse and TND share one DAW track and hosts that only bus whole pairs cannot
@@ -495,11 +475,11 @@ reflect-cpp `DefaultIfMissing`-tolerant config that crosses to native), **not** 
    counting a `channelLayout()` vector every block, and the `SyncTap` command arms the NES tap
    **live**: `channelExportMode` was construct-only, so without it a split mode silently rendered the
    plain mix. It restores what it armed on the way out, leaving the CLI/render construct-time path
-   untouched. Guards: `NesSplitRouting.test.cpp` (a real Mesen core through the Engine: the arm, the
-   3- and 5-lane fan-outs, the round-trip restore, and the fall-back when a second system arrives;
-   every case fails if the arming is removed), including the pair-per-pin layout, asserted as
-   bit-identical lanes within each pair, which fails if the mirror is dropped; plus `buildGraph`'s
-   NES split cases in `pnpm test graph` (channels and pins mono-packed, pins on pairs, and the
-   fall-back on a narrow host or a second system).
+   untouched. Guards: `FixtureSplitRouting.test.cpp` (the console fixture's tap through the Engine: armed live and
+   fanned across mono lanes, restored with the plain stereo mix on leaving the split, disarmed with a fall-back to
+   Stereo when a second system arrives, and a routing edit's plan and its arming landing in one ring slot), plus
+   `buildGraph`'s split cases in `pnpm test graph` (channels and pins mono-packed, pins on pairs, and the fall-back
+   on a narrow host or a second system); on a real NES core, the Mesen repo holds them (its `routing-split-nes`
+   parity group among them).
 8. **Follow-ons** (decisions permitting) — upstream-vs-diff for the SameBoy patch; the NES separation
    pot; EPSM; mode-aware plugin port relabeling; stereo-per-stem for the NES (needs > 8 ports).

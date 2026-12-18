@@ -197,7 +197,7 @@ boot segment rendering a split routing at 2 channels before their own shape rend
 records, the render library's NES split export, which builds its capture and settles 1500 ms through `renderAudio`
 with the mix wired, changed for the better with the fix: CLI `render --split pins|channels` and System > Render's NES
 exports now settle as an unarmed NES does, which the follow-up's
-[nes-capture-mix-drain.test.ts](../packages/mesen/test/cli/nes-capture-mix-drain.test.ts) holds (in the Mesen repo
+[nes-capture-mix-drain.test.ts](https://github.com/tommitytom/RetroPlug-mesen/blob/main/test/cli/nes-capture-mix-drain.test.ts) holds (in the Mesen repo
 since part 3b).
 
 A sixth defect was recorded as it was (§1), and has since been fixed: **LSDj master sync was broken at 48 kHz and

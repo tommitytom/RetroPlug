@@ -38,7 +38,6 @@ import {
 } from "../index";
 import { chrToPng, chrToPngColor, pngToChr } from "@retroplug/tracker/nes/chrImage";
 
-const DEFAULT_ROM = "resources/roms/bliptoaster.nes";
 const VALUE_FLAGS = new Set([
   "--sd-path", "--srm", "--dump-sram", "--ls", "--get-file", "--put-file", "--screenshot", "--sniff-raw",
   "--dump-chr", "--patch-chr", "--patch-prg", "--mkdir", "--rm", "--palette", "--savestate", "--serial",
@@ -181,7 +180,7 @@ const N8_LOAD_HELP = [
   "  firmware parses the ROM and sources the mapper core from its own SD, so no low-level FPGA/mapper",
   "  work happens here. Auto-detects the N8 (VID:PID 38df:0017).",
   "",
-  "  <rom.nes>          upload this local ROM to usb-games/ and boot it (default: resources/roms/bliptoaster.nes)",
+  "  <rom.nes>          upload this local ROM to usb-games/ and boot it",
   "  --sd-path <path>   instead, boot a ROM already on the N8 SD card by its SD path",
   "  --srm <save.srm>   restore this battery save on boot (written to EDN8/gamedata/<rom>/bram.srm)",
   "  --sram-only        with --srm: write the save STRAIGHT to cart SRAM (a running game; no reboot).",
@@ -294,7 +293,9 @@ export const n8LoadTool: CliTool = {
     const romPath =
       getFile != null || putFile != null || isPatch
         ? undefined
-        : positional(args) ?? (sdPath || readOnly ? undefined : DEFAULT_ROM);
+        : positional(args);
+    if (romPath === undefined && !sdPath && !readOnly && getFile == null && putFile == null && !isPatch)
+      throw new Error("n8-load needs a ROM to boot: n8-load <rom.nes>, or --sd-path <path> for one on the card");
     let romBytes: Uint8Array | undefined;
     let romName: string | undefined;
     if (romPath && !sdPath) {

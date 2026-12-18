@@ -1,5 +1,6 @@
-// The calls part 3b declared for the moved Mesen cases, each called once on a live Game Boy through the public SDK:
-// a declaration that names a member the session does not have fails here, at run time, as well as in the typecheck.
+// The calls part 3b declared for the cases that moved to a console pack, each called once on a live Game Boy through
+// the public SDK: a declaration that names a member the session does not have fails here, at run time, as well as in
+// the typecheck.
 import { test, expect, bootSession, MemoryRegion } from "retroplug-cli";
 
 test("the part 3b surface answers on a live system", () => {

@@ -79,18 +79,37 @@ test("the fixture's halves are built, each importing only contracts, and its pac
   expect(imports.app).toEqual(["@retroplug/core/definePackage"]);
 });
 
-test("Mesen's app half imports zod from the host rather than bundling it", async () => {
+test("an app half that imports zod imports it from the host rather than bundling it", async () => {
+  // zod is a SHARED_LIBRARIES entry (scripts/lib/contracts.mjs): one copy, the host's, so a pack's schemas and the
+  // shell's are one type system, and an app half stays small.
+  const app = [
+    'import { z } from "zod";',
+    'import { definePackage } from "@retroplug/core/definePackage";',
+    "export const schema = z.object({",
+    "  level: z.number().min(0).max(1).catch(0.5),",
+    '  mode: z.enum(["a", "b"]).catch("a"),',
+    "});",
+    "export default definePackage({});",
+  ].join("\n") + "\n";
   const script = [
     'const fs = require("fs"), os = require("os"), path = require("path"), url = require("url");',
     'const repo = path.resolve(process.cwd(), "../..");',
-    'const work = fs.mkdtempSync(path.join(os.tmpdir(), "rp-pack-mesen-"));',
-    'const mesen = path.join(repo, "packages/mesen");',
+    'const work = fs.mkdtempSync(path.join(os.tmpdir(), "rp-pack-zod-"));',
+    'const pkg = path.join(work, "pkg");',
+    'fs.mkdirSync(path.join(pkg, "ts"), { recursive: true });',
+    'fs.writeFileSync(path.join(pkg, "package.json"), JSON.stringify({ name: "zodfix", private: true,',
+    '  retroplug: { app: "ts/app.ts" } }));',
+    `fs.writeFileSync(path.join(pkg, "ts/app.ts"), ${JSON.stringify(app)});`,
+    'const template = path.join(work, "template.json");',
+    'fs.writeFileSync(template, JSON.stringify({ id: "zodfix", name: "x", version: "0.1.0", apiLevel: 0,',
+    '  license: "MIT", source: "x", requires: { packs: [], platforms: [] },',
+    '  provides: { platforms: [], nodeTypes: [], roles: [] }, halves: {} }));',
     'import(url.pathToFileURL(path.join(repo, "tools/build-pack-halves.mjs")).href).then(async (m) => {',
-    '  await m.buildPackHalves({ packageDir: mesen, outDir: work, template: path.join(mesen, "pack.json") });',
-    '  const src = fs.readFileSync(path.join(work, "js/app.js"), "utf8");',
-    '  process.stdout.write(JSON.stringify({ bytes: Buffer.byteLength(src),',
-    '    imports: /^import[^"\']*["\']zod["\']/m.test(src), bundled: /class ZodError|\$ZodError/.test(src) }));',
+    '  const pack = await m.buildPackHalves({ packageDir: pkg, outDir: path.join(work, "v"), template });',
+    '  const src = fs.readFileSync(path.join(work, "v", pack.halves.app), "utf8");',
     '  fs.rmSync(work, { recursive: true, force: true });',
+    '  process.stdout.write(JSON.stringify({ bytes: Buffer.byteLength(src),',
+    '    imports: /^import[^"\']*["\']zod["\']/m.test(src), bundled: /class ZodError|\\$ZodError/.test(src) }));',
     '}).catch((e) => { process.stderr.write(String(e && e.stack || e)); process.exit(1); });',
   ].join("\n");
   const run = await runNode(script);

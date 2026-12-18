@@ -160,7 +160,7 @@ read of a core's state routes through the `SnapshotRegistry`. No method walks a 
 | `readSram` | `(uint32 id) → optional<Bytestring>` | SRAM sliced from the published savestate |
 | `screenshot` | `(uint32 id, string path) → bool` | encodes the registry frame to PNG |
 | `getFrame` | `(uint32 id) → RpcFrame` | registry frame, raw XRGB8888 |
-| `pressButton` | `(uint32 id, uint32 button, bool down) → bool` | joypad transition → the addressed core. A `button` above 255 is sent as 0xFF, a byte no console's table names (SameBoy bounds one, each Mesen console's remap answers -1 for it), so a malformed value drives nothing rather than wrapping onto a real button |
+| `pressButton` | `(uint32 id, uint32 button, bool down) → bool` | joypad transition → the addressed core. A `button` above 255 is sent as 0xFF, a byte no console's table names (SameBoy bounds one, and a console pack's table names no button for it: each of the Mesen pack's consoles' remaps answers -1), so a malformed value drives nothing rather than wrapping onto a real button |
 | `renderAudio` | `(double ms) → Bytestring` | synchronous pull render, interleaved f32 L/R, into a graph TS built for 2 host channels; empty while the audio thread owns the engine or the running graph writes another width (as are `renderAudioPerSystem` / `renderAudioPerChannel`, for 2 channels per system or stream) |
 | `setTransport` / `setBpm` | `→ bool` | queued transport ops |
 | `stageMidiIn` | `(vector<uint8> bytes, uint32 frame) → bool` | any non-empty length: a channel message, a SysEx, or several messages as one run, at intra-block `frame` (TS defaults it to 0, and refuses one that is not an integer from 0 to 1023 before sending, since rpcpp would truncate it); false for a frame past `renderAudio`'s 1024-frame block |
@@ -255,9 +255,11 @@ allocates one vector per message on the block thread), the capability jobs and t
 transport fields, and the graph the systems run on: the `ScriptHost` its script
 nodes (the MIDI routing, the controller session and each role's protocol node) run in, a `NodeRegistry`
 holding the node packages (`rp.core`,
-`rp.host`, `rp.sameboy`, `rp.mesen`, `rp.host.io`, `rp.n8`, `rp.script`, and each script node pack
-`loadScriptPack` loaded), a `ResourceTable`, the category a system node is recognised by (its descriptor's), the
-[`GraphHost`](../packages/graph-runtime/native/src/graph/GraphHost.hpp) running the plan, and every live core by id. Every op
+`rp.host`, `rp.sameboy`, `rp.host.io`, `rp.n8`, `rp.script`, each loaded pack's native packages (the Mesen pack's
+`rp.mesen`), and each script node pack `loadScriptPack` loaded), a `ResourceTable`, the category a system node is
+recognised by (its descriptor's), the
+[`GraphHost`](../packages/graph-runtime/native/src/graph/GraphHost.hpp) running the plan, and every live core by id.
+Every op
 runs "now, on the calling thread"; it holds **no locks**: transport and the ppq clock are plain members mutated
 only by whichever thread owns it (the pull path or the audio loop, never concurrently). The Engine's own
 atomics are block-thread tallies the control thread reads (blocks too long to run and the last one's
@@ -289,7 +291,7 @@ staging and a staged node message handed to the node the running plan places und
       transport) at the **block-start** `ppq_`, and send that system node's `serialIn`, `midi`, `bytes` and
       `buttons` inputs and the session its host MIDI out to `rp.host.midi-out`.
    2. **The system nodes** ([SameBoyNode.cpp](../packages/sameboy/native/src/system/sameboy/SameBoyNode.cpp):
-      `rp.sameboy.gb`, `rp.mesen.nes`, `rp.mesen.gba`, `rp.mesen.sms`), each a `SystemNode<T>` over a
+      `rp.sameboy.gb`, and a console pack's, such as the Mesen pack's `rp.mesen.nes`), each a `SystemNode<T>` over a
       core's `prepareForBlock` / `stepIfBelowTarget` / `finishBlock`. Each applies its inputs first
       (below), then runs its core. An unlinked system is one `process()` call. Linked Game Boys run as
       one coupled group over `rp.step/1`, round-robin: prepare every member in order, then passes of
@@ -297,8 +299,9 @@ staging and a staged node message handed to the node the running plan places und
       cable stays in instruction lockstep. The node zeroes the buffers it hands `finishBlock` (which
       adds into them) and sets the lane count from which of its outputs are connected
       ([10-multichannel-audio-out.md](10-multichannel-audio-out.md) section 1), telling the core that count before
-      it steps (`SystemBase::setBlockLanes`): a core whose step gates on a ring of its own (the NES, which collects
-      its audio in a mix ring and, with the tap armed, tap rings too) fills the one the block drains, so a block
+      it steps (`SystemBase::setBlockLanes`): a core whose step gates on a ring of its own (a console pack's may: the
+      Mesen pack's NES collects its audio in a mix ring and, with the tap armed, tap rings too) fills the one the
+      block drains, so a block
       the wiring sends to the mix steps on the mix's clock; a Game Boy then writes its `serialOut`.
    3. **The script nodes that read the systems.** An LSDj's serial-out decoder (`rp.lsdj.serial-out`)
       reads its Game Boy's `serialOut` of this block, over a forward wire, and sends its host MIDI out to
@@ -379,8 +382,9 @@ before any of them steps), each in queue order, the inputs in this order:
 | `bytes` | bytes | `pushCoreBytes(frame, data, size, flush)`, the flush flag riding `RP_MESSAGE_FLUSH` (and each message handed to the sync trace) |
 | `buttons` | events | `pressButton(button, down)`, from a 2-byte payload `[button, down]` |
 
-The order shows only on the NES, where MIDI and bytes land in the same FIFO: a flushed byte message
-discards the MIDI queued ahead of it. A Game Boy's `midi` input has no effect (`SystemBase::onMidi`'s
+The order shows only on a core that lands MIDI and bytes in one queue, as a NES pack's N8 FIFO does (the Mesen
+pack's): a flushed byte message discards the MIDI queued ahead of it. A Game Boy's `midi` input has no effect
+(`SystemBase::onMidi`'s
 default is a no-op, as it is for the other consoles that take MIDI through a protocol node); mGB and LSDj
 hear MIDI through `serialIn`. The Game Boy also has a
 `serialOut` output (bytes): after `finishBlock`, while it is connected, the node copies the bytes its
@@ -403,34 +407,15 @@ The core side is bounded too, and fixed: each core sizes its ingress queues when
 block's input can deliver ([InputCapacity.hpp](../packages/system/native/src/system/InputCapacity.hpp), the
 capacities the sources' outputs above declare: `serialIn` and `midi` 4096 messages / 72 KiB, `bytes` 256 /
 1 KiB, `buttons` 64, a Game Boy's `serialOut` 8256 / 8256), so a block that carries host MIDI, raw bytes,
-serial-in bytes or presses allocates nothing in the core. The queues are a Mesen console's presses (320: a
-block's 64 plus `GraphHost::commandCapacity()`'s 256, a `static_assert` holding the two together; one entry
-a button, because the block applies the whole queue before the emulator polls its controller, so a
-transition for a button already queued replaces it and the button range is the real bound: no burst fills
-it, and a release is never dropped behind one; because that coalescing keys on the wire byte, each
-console's map names at most one button per byte, and a byte the console has no button for - a Master
-System's Select, a byte past any console's table - drives nothing), a Game
-Boy's presses (1024, sixteen blocks of a saturated buttons input, because presses are scheduled ahead; a Mesen
-console's presses coalesce, but these cannot, since each is scheduled and meant to be seen, so a quiescent session that
-pushes more than 1024 transitions between two blocks drops the tail, though never a held button's release, for
-which the queue keeps its last slots) and its serial-in (a run a message over a byte ring of two
-blocks' `serialIn` or one `serialOut`), a NES's N8
-runs (4352) and their bytes (74752), and a Master System's levels (74752, in bytes from both doors). A push
-past a bound is dropped rather than grown, and counted (a Mesen press queue has none to reach), and the
-sort a block's queued bytes or levels take is a merge through a scratch buffer sized with the queue (a second
-copy of its entries, 598016 bytes for a Master System role and 52224 for a NES role, held for the core's life; the NES
-role keeps a second, 17408-byte scratch for the run indices its rebase orders), so it
-allocates nothing and costs at most n * (ceil(log2 n) + 1) moves: the core reports `inputAccepted()` and
-`inputDropped()`, and the N8 FIFO's `coreTransportStats()` adds `droppedBytes`, the same vocabulary as a
-graph queue's overflow. The reliable link refuses nothing: a full 48-frame window gives up the window (its
-unacked frames) and re-syncs. The FIFO's permissive profile (`_rxCapacity == 0`) means no modelled depth, not no
-storage bound: fifo_a still refuses a reply past `_rxBound` (a block's input plus `FILE_READ_MAX`), its vector reserved
-to twice that because `pop` compacts the consumed prefix lazily. A reply that cannot fit answers
-`EDIO_INVALID_PARAMETER` (0x13) up front rather than being cut short mid-record, and that status is delivered even when
-the ROM's own backlog has filled fifo_a, one byte past the bound (one byte only, so a second refusal while the first
-is unread drops); a read stops at the chunk whose pushes start dropping; a modelled depth still truncates, as the
-device's fifo_a does. A `CMD_F_FRD_MEM` validates the range the ROM asked for, not the bytes the file held, and
-answers 0x13 when the cart cannot back it.
+serial-in bytes or presses allocates nothing in the core. A Game Boy's queues are its presses (1024, sixteen blocks of
+a saturated buttons input, because presses are scheduled ahead; they cannot coalesce, since each is scheduled and meant
+to be seen, so a quiescent session that pushes more than 1024 transitions between two blocks drops the tail, though
+never a held button's release, for which the queue keeps its last slots) and its serial-in (a run a message over a
+byte ring of two blocks' `serialIn` or one `serialOut`). A console pack's core sizes its own queues from the same
+header (the Mesen pack documents its consoles' in its own repo). A push past a bound is dropped rather than grown, and
+counted: the core reports `inputAccepted()` and `inputDropped()`, the same vocabulary as a graph queue's overflow. The
+reliable link (n8-wire's `N8ReliableLink.hpp`) refuses nothing: a full 48-frame window gives up the window (its
+unacked frames) and re-syncs.
 
 An events or bytes output may declare its queue's capacity (`rp::bytes_out::sized<rp::capacity{...}>` in C++,
 `events.out(capacity)` / `bytes.out(capacity)` in TS), by default 256 messages and 4096 bytes, at most 1 Mi messages
@@ -541,7 +526,8 @@ reading and 1.9 KB/s writing, so a large copy off the real card is slow, and not
 
 ### The system nodes' settings and params
 
-A system's live knobs are its node's ([MesenNode.cpp](../packages/mesen/native/src/system/mesen/MesenNode.cpp),
+A system's live knobs are its node's ([SameBoyNode.cpp](../packages/sameboy/native/src/system/sameboy/SameBoyNode.cpp),
+on [SystemNode.hpp](../packages/system/native/src/system/SystemNode.hpp)'s knob helpers,
 [modular-graph-phase-c2-design.md](../docs/modular-graph-phase-c2-design.md)): each is either a **setting**, in
 the document, which an edit publishes, or a **param**, its value in the document and its live edits through
 `setParam` (above). A param is what is worth playing, automating or modulating, so it is also a control input a
@@ -550,18 +536,18 @@ wire could drive; everything else, display knobs, accuracy switches and latencie
 | Node | Settings | Params |
 |---|---|---|
 | `rp.sameboy.gb` | `system`, `rom`, `sram`, `state`, `romName`, `model`, `fastBoot`, `highpass`, `colorCorrection`, `dmgPalette`, `lightTemperature`, `serialOutCapture` | `gain` |
-| `rp.mesen.nes` | `system`, `rom`, `sram`, `state`, `romName`, `region`, `removeSpriteLimit`, `apuLatencyMs`, `s5bNoise`, `mmc5PhaseReset`, `sdRoot`, `fifo`, `fifoDepth`, `fifoBytesPerSecond`, `n8Link`, `n8LinkRttUs`, `channelExportMode` | `gain`, `expansionVolume` |
-| `rp.mesen.gba` | `system`, `rom`, `sram`, `state`, `romName` | `gain` |
-| `rp.mesen.sms` | `system`, `rom`, `sram`, `state`, `romName`, `enableFm`, `gameGear` | `gain` |
+
+A console pack's system node declares its own settings and params the same way, on the same template (the Mesen
+pack's NES, GBA and SMS nodes, in its own repo).
 
 - **Values.** `system` is the TS system id whose core the node builds, and the node id must be `sys-<id>`; `rom`
   names a `rom` resource (`"res:N"`) and is required, `sram` and `state` optionally name their seeds (given both, the
-  savestate wins), and `romName` is the ROM's file stem, which Mesen stages a Master System or Game Gear ROM under
-  for its battery (a node that sends none stages under `system-<id>`). Every setting is optional: absent, the node
+  savestate wins), and `romName` is the ROM's file stem, for a core that stages its ROM under a name
+  for its battery (the Mesen pack's Master System and Game Gear do). Every setting is optional: absent, the node
   leaves the core as it was built, or as the last document that carried the field left it. A param is optional too:
   absent, the stream is left where it is (its default, at a new node's first block), so a node's gain starts at
-  0 dB and a NES's expansion volume at 100%. An enum is a label as the role configs spell it (the label tuples in
-  each package's `ts/enums.ts`: [sameboy](../packages/sameboy/ts/enums.ts), [mesen](../packages/mesen/ts/enums.ts),
+  0 dB and a NES pack's expansion volume at 100%. An enum is a label as the role configs spell it (the label tuples in
+  each package's `ts/enums.ts`: [sameboy](../packages/sameboy/ts/enums.ts),
   [lsdj](../packages/lsdj/ts/enums.ts), and the app's own [settingsEnums.ts](../packages/retroplug/src/settingsEnums.ts)
   for routing and layout), which is its C++ enumerator's name with the first
   letter lowercased (`SameBoyModel::CgbC` is `"cgbC"`, `SameBoyHighpass::RemoveDcOffset` is `"removeDcOffset"`):
@@ -570,17 +556,18 @@ wire could drive; everything else, display knobs, accuracy switches and latencie
   spelling of each label and a document and a saved `.rplg` carry the same word. node.hpp's `enum_param` labels are
   kebab-case (`"cgb-c"`), though, so the C++ side spells an enum two ways, and a knob moved from a setting to an enum
   param would change the word a document carries; no enum knob is a param. An ordinal, another spelling, or a number out
-  of its range (`lightTemperature` -1 to 1, `apuLatencyMs` 0.25 to 6, NaN included) refuses the settings, and with them
+  of its range (`lightTemperature` -1 to 1, NaN included) refuses the settings, and with them
   the document, never clamped. A field the type does not know is ignored (the settings reader takes extra fields, as
   every C++ node's does), so a misspelt knob plans and does nothing (a strict reader would refuse it at plan time); that
   is why `BuildGraphGoldens.test.cpp` holds every golden document's system nodes to the fields their types' schemas
   list. `serialOutCapture` is `off`, `listen` (master sync) or `drive` (MI.OUT). `gain` is dB from -90 to 12, default 0;
   `expansionVolume` an int param, whole percent of unity from 0 to 200, default 100, as the core takes it. The
-  construct-time fields are the ones the core reads as it boots and has no setter for: NES `sdRoot` (a string), `fifo`,
-  `n8Link` and `channelExportMode` (labels), `fifoDepth`, `fifoBytesPerSecond` and `n8LinkRttUs` (ints in the range the
-  store clamps them to), SMS `enableFm` and `gameGear` (flags). `buildGraph` writes every field the core-config role
-  carries, the node's default where the stored config holds no value the node takes; `gameGear` is the platform's,
-  written `true` for a Game Gear and left out otherwise, and a platform never changes under a live id. So a document
+  construct-time fields are the ones the core reads as it boots and has no setter for: the Game Boy has none, and a
+  console pack's node names its own (the Mesen pack's NES its `sdRoot`, FIFO and N8 link fields and
+  `channelExportMode`, its Master System `enableFm` and `gameGear`). `buildGraph` writes every field the core-config
+  role carries, the node's default where the stored config holds no value the node takes; a platform's own node
+  settings (a Game Gear's `gameGear`) are its descriptor's, written for that platform alone, and a platform never
+  changes under a live id. So a document
   never flips a field between absent and present under a system id (the key tells the two apart).
 - **Only a new core rebuilds.** The node keys its rebuild on `system`, `romName` and its construct-time fields
   (node.hpp's `rebuild_key`: prepare compares the new settings' key with the key the instance was created with, which
@@ -621,29 +608,21 @@ wire could drive; everything else, display knobs, accuracy switches and latencie
   stream where it was: at its default, on a new node.
 - **Allocation.** A warmed core's whole block allocates and frees nothing, emulation included: its audio ring and its
   per-block scratches are sized at activation (the block size arrives in the build request, `maxBlockFrames`, and a
-  later host growth re-activates the graph quiescently, where `reserveAudio` moves the sizes with no block in flight),
-  and Mesen's per-frame plumbing reuses its buffers: its notification dispatch iterates a `thread_local` copy, so a
-  console's first frame allocates nothing, and only a thread's first nested notification send allocates (the pool entry
-  for a listener that sends one of its own, `NotificationManager.cpp`, which RetroPlug's own code never registers). That
-  holds with a block's host input staged into it too: every ingress queue a press, a MIDI run, a serial byte or a raw
-  message lands in is bounded and sized when the core is built, and a push past its bound is dropped and counted
-  (above), so the counted window may carry what a node applies before the core's `prepareForBlock`. The cases that prove
-  it `SKIP` the GBA, counted, where its sibling fixture ROM is not present, as on CI, and cover it where the resources
-  tree is. What still allocates on the block thread is work that makes something: a Game Boy's model change restarts the
-  core (`GB_alloc` / `GB_init`), which allocates, as it did on the command ring; a NES's region change resets it, which
-  allocates too; the 0.5 s state-snapshot capture allocates inside Mesen's streaming serializer; and the N8 firmware's
-  SD path allocates in its command handlers, in a bigger directory listing and in an unbounded TX queue
+  later host growth re-activates the graph quiescently, where `reserveAudio` moves the sizes with no block in flight).
+  That holds with a block's host input staged into it too: every ingress queue a press, a MIDI run, a serial byte or a
+  raw message lands in is bounded and sized when the core is built, and a push past its bound is dropped and counted
+  (above), so the counted window may carry what a node applies before the core's `prepareForBlock`. What still
+  allocates on the block thread is work that makes something: a Game Boy's model change restarts the core
+  (`GB_alloc` / `GB_init`), which allocates, as it did on the command ring, and a console pack's core may have its own
+  (the Mesen pack's are its repo's to list)
   ([07-remaining-work.md](07-remaining-work.md#allocations-left-on-the-block-thread)). A Game Boy's knobs, the ones it
-  applies in place, a NES's setters but its region, and every param allocate nothing at all.
-- **A freshly built core's first block is the warmed block with one exception.** A Mesen core's controller snapshot, the
-  four persistent frame input copies and the video filter's output buffer are sized at activation, off the block thread,
-  so a core built directly has a first block that allocates and frees nothing. A core the Engine builds also arms its
-  boot savestate capture for the first block (`enableStateSnapshot`). A Mesen console's capture is a whole savestate
-  through Mesen's serializer, which allocates by nature, and it cannot move to activation without moving
-  `NesApu::EndFrame` with it; a Game Boy has none of that plumbing, and its capture is one `resize` of the scratch it
-  reuses, so its first block pays that one allocation and its periodic captures of the same model are free (a model
-  switch grows that scratch by the state delta, inside the restart's own allocations). Either way the first-block
-  case pins that block to exactly one capture and nothing else.
+  applies in place, and every param allocate nothing at all.
+- **A freshly built core's first block is the warmed block with one exception.** A core the Engine builds also arms its
+  boot savestate capture for the first block (`enableStateSnapshot`). A Game Boy's capture is one `resize` of the
+  scratch it reuses, so its first block pays that one allocation and its periodic captures of the same model are free
+  (a model switch grows that scratch by the state delta, inside the restart's own allocations); a console pack's
+  capture is its core's own (the Mesen pack's is a whole savestate through Mesen's serializer, which allocates by
+  nature). Either way the first-block case pins that block to exactly one capture and nothing else.
 - **A refused document** can still have given knobs to a node it reuses, since activation runs while it plans: a
   reused node's core keeps them, and the next document in the app carries the same. A core a refused plan's new node
   built is destroyed as that plan's instances unwind, with its snapshot slot and its resource pins.
@@ -661,8 +640,8 @@ name:
   handed back (the GraphHost's plans, the script host's released instances), then checks that the
   document's system nodes and the slots name the same systems, each node `sys-<id>` with settings naming
   its system (`"system": <id>`) and its ROM (`"rom": "res:N"`), that a tap arm names one of the slots and a mode
-  from 1 to 3 (the NES's own numbering, which the engine validates rather than the capability: the arm travels as a
-  byte TS numbers, and a NES's tap is the only one today), and that there is at most one `rp.host.midi-in`
+  from 1 to 3 (the numbering a NES pack's tap uses, the Mesen pack's, which the engine validates rather than the
+  capability: the arm travels as a byte TS numbers), and that there is at most one `rp.host.midi-in`
   (a second refuses the document before anything is built; the device nodes' `unique` flag is the planner's);
   builds the plan's `SystemTable` (a slot-ordered list of `{ id, SystemBase*, ChannelTap* }`, the tap filled
   from `SystemBase::channelTap()` and null for a core that offers none,
@@ -750,8 +729,9 @@ The document `buildGraph` writes:
   ([modular-graph-phase-c3-design.md](../docs/modular-graph-phase-c3-design.md) section 4).
 - **The system nodes' knobs** (`systemKnobs` in `buildGraph.ts`, the one table of which core-config field is a
   setting and which a param, which the store reads too). A system node's settings carry `system`, its `rom` and
-  seeds, `romName`, the setting fields of its system's core-config role (the role whose kind is its core, `sameboy`
-  or `mesen`) as that config spells them, its type's construct-time fields, and on a Game Boy `serialOutCapture`,
+  seeds, `romName`, the setting fields of its system's core-config role (the role whose kind is its core, `sameboy`,
+  or a console pack's such as the Mesen pack's `mesen`) as that config spells them, its type's construct-time
+  fields, and on a Game Boy `serialOutCapture`,
   for the mode its `lsdj-sync` node actually runs, after the MI.MAP controller's override (`serialOutCaptureFor`,
   [graph/serialCapture.ts](../packages/retroplug/src/graph/serialCapture.ts)): `drive` for MI.OUT, `listen` for master
   sync, and `off` otherwise, a Game Boy with no `lsdj-sync` placed included, since a capture left out would leave an
@@ -797,7 +777,8 @@ then, when the request names an arm, set that core's tap to its export mode (eit
 (`channelTap()` null) has nothing to arm, so the arm reaches nothing. TS sends it on every edit that builds or drops a
 core and on every routing change, even when the wanted mode is unchanged, and each run resets the capture streams;
 it rides the plan's swap, so no block runs between the two. `armedTap_` holds the tap's address as well as the id, so a
-duplicate id does not restore onto another core; a NES's tap is the core object, so the address differs from the core
+duplicate id does not restore onto another core; a core may be its own tap (the Mesen pack's NES is), so the
+address differs from the core
 pointer's by a per-class constant and, within one class, tap equality is core equality. A core allocated where the armed
 tap was freed still matches, since the record survives a drop and a reclaim; TS cannot reach that (its ids only go up,
 and every edit that drops a core re-arms), so it is left as it is and the suite pins only the new-id replacement (design
@@ -929,8 +910,7 @@ plan will run (`maxBlockFrames`, 0 for a build outside a plan). The block size i
 its per-block scratches to *before* it activates, so a 64-frame plan's core never holds an 8192-frame plan's buffers; no
 Engine host plans below 8192 today (`setMaxBlockFrames` only grows), so only a `GraphHost` built directly reaches that.
 A core built outside a plan keeps `SystemBase::kDefaultBlockFrames` (8192, held to
-`Engine::kDefaultMaxBlockFrames` by a test; Mesen cores size from `MesenAudioDevice::kDefaultBlockFrames`, held to the
-same constant, so two names stand for one contract until they collapse).
+`Engine::kDefaultMaxBlockFrames` by a test).
 
 `Engine::buildSystem` runs on the control thread (heavy, non-RT) and refuses, in this order, a build outside the
 `setGraph` that activates the node, 0, an id above a system id, an id that is live, a request that names no build
@@ -970,44 +950,13 @@ The cores are built **bare**: no feature behaviour is baked into C++. The DSP-th
 folding the overrides into the ROM in memory at construct, with no audio-thread part. See 04. The role
 model is 04's topic; a live knob reaches the core as its system node's settings (above).
 
-### The Mesen consoles' builds: `rp::mesen::build{Nes,Gba,Sms}Core`
+### A console pack's build
 
-[`MesenBackend.cpp`](../packages/mesen/native/src/system/mesen/MesenBackend.cpp) holds the Mesen core's build functions, one
-per console it runs, each reading its own config out of the request: `rp::mesen::buildNesCore` gates
-`rp::mesen::isNesRom` and builds a `MesenNesSystem`, `rp::mesen::buildGbaCore` gates `rp::mesen::isGbaRom` and builds a
-`MesenGbaSystem` (empty `biosPath` → HLE boot ROM), and `rp::mesen::buildSmsCore` refuses a ROM that is positively
-another console's (the NES magic, the GBA logo or the Game Boy logo) but accepts a headerless one (TS admits homebrew by
-its extension). Each gate checks its own console's signature alone, so a ROM carrying two consoles' magic is accepted by
-whichever node the document names; the TS side picks the node. The NES and GBA cores take their seeds through the
-config; the SMS takes the `romName` it stages its file under, and a node that sends none stages under `system-<id>`,
-which is unique within a Project but not across the several Projects one process holds, so two projects' unnamed system
-1 would share one battery (TS always sends a real `romName`). All three run the same tail, `reserveAudio` then
-`onActivate` then `enableStateSnapshot`, and refuse a boot Mesen's `LoadRom` rejected after the magic gate ("Mesen
-refused the ROM"), so NES/GBA/SMS cores publish a tear-free savestate for the registry / Duplicate just like SameBoy.
-
-Their audio arrives through [`MesenAudioDevice`](../packages/mesen/native/src/system/mesen/MesenAudioDevice.hpp), a
-fixed-capacity ring of interleaved stereo `int16` sized `maxBlockFrames + kMaxPlayBufferFrames` (32768: the most one
-Mesen `PlayBuffer` can carry, the whole of the mixer's own output buffer, `_sampleBuffer`'s 0x10000 `int16` stereo,
-which `PlayAudioBuffer` is given exactly as its output cap). `availableFrames()` is its fill, which is
-the block clock the step loops and the N8 FIFO's scheduling gate on; `PlayBuffer` writes at the tail, `drain` reads from
-the head, and a write past capacity drops the newest frames and counts them rather than moving the queued ones (the
-bound makes it unreachable; a debug build asserts). The ring grows only, keeping what it holds, so a host that raises
-its block size through `setMaxBlockFrames` never loses a queued frame. The NES's per-channel tap rings
-(`NesSoundMixer::_streamBuf`, one a stream) and its blips are sized and made with the same reserve.
-
-Mesen's core is in the Mesen repo, mounted at `packages/mesen` as a submodule, under `deps/mesen`; RetroPlug's edits to
-it are commits there, each marked `// RetroPlug:`. One matters to parallel cores: `Utilities/SimpleLock.{h,cpp}` keeps
-its holder thread id and re-entrancy count as relaxed atomics, because `MessageManager`'s process-wide lock is taken by
-every core build and a render builds cores on pool workers beside the live engine's; ThreadSanitizer found the
-plain-integer read racing (a count changes by a relaxed load and store, never a locked read-modify-write, and the ids
-are asserted lock-free). The other batch is the per-console compile-out (`packages/mesen/deps/mesen/CMakeLists.txt`,
-[docs/modular-graph-phase-f2-design.md](../docs/modular-graph-phase-f2-design.md) section 4): `MESEN_ENABLE_SNES` (the
-Super Nintendo and the Game Boy, which Super Game Boy couples), `-PCE` and `-WS` are ON as upstream builds them and OFF
-in the package's cache defaults, each dropping its `Core/<Dir>/` units and its CPUs' evaluators and guarding the call
-sites into them; NES, GBA and SMS are always built, and 288 of the 426 translation units remain. Built back in, the
-consoles RetroPlug does not run (PCE, SNES, WS) and Mesen's own Game Boy (`GbPpu`) still copy a frame's controller
-snapshot once more per emulated frame, through `RenderedFrame`'s by-value constructor; the NES, GBA and SMS refill a
-member instead.
+A console a pack carries builds through the same seam: its node's package, in the pack's native half, exports the build
+function, which gates the ROM on its own console's signature, reads its own config out of the request and returns an
+already-`onActivate`'d system, so the engine builds it exactly as it builds the Game Boy. The Mesen pack's builds (its
+NES, GBA and Master System / Game Gear) are its own repo's to document
+([RetroPlug-mesen](https://github.com/tommitytom/RetroPlug-mesen)).
 
 ## `ScriptHost` + `ScriptCompiler`: the script-node runtime
 
@@ -1228,7 +1177,8 @@ script host are the same `qjs`.
 ## The console packages' classes, as the host wraps them
 
 The host links no console: a product links the console packages it lists
-([`packages/sameboy`](../packages/sameboy), [`packages/mesen`](../packages/mesen)), and every one of them builds on the
+([`packages/sameboy`](../packages/sameboy), the one in this tree), a pack carries any other, and every one of them
+builds on the
 contract in [`packages/system`](../packages/system) (F2,
 [modular-graph-phase-f2-design.md](../docs/modular-graph-phase-f2-design.md) section 2). What the engine and its nodes
 wrap:
@@ -1237,7 +1187,7 @@ wrap:
 |---|---|
 | [`SystemBase`](../packages/system/native/src/system/SystemBase.hpp) | the abstract core; owned by its system node in the running plan (`SystemNode<T>`, [SystemNode.hpp](../packages/system/native/src/system/SystemNode.hpp)); drives `onActivate`/`onProcess`/`framebuffer`/`saveStateBytes`/`readStateSnapshot`/`stateRegions`/`enableStateSnapshot`/`pressButton`/`pushSerialIn`/`reserveAudio`. Its surface is what the engine and the nodes call: no battery-path accessors, no `fastBoot()` getter, no `clearSram`, no sub-block MIDI out, and no memory-snapshot arming (C4). The capabilities beside `debugTarget()` are `channelTap()` and, since C5, the nullable `memory()` / `sram()` / `rom()` accessors a system node presents to the capability job model (`system/SystemCapabilities.hpp`), and the per-block contract is `reserveAudio` plus `kDefaultBlockFrames`; its ingress queues report `inputAccepted()` / `inputDropped()` |
 | [`SameBoySystem`](../packages/sameboy/native/src/system/sameboy/SameBoySystem.hpp) | the GB core; its node gives it its knobs through value-guarded setters (`setModel`, `setHighpass`, the display group, `setSerialOutCapture`); its `linkPeers_` are the serial cable, set by its node's `rp.link/1` `set_peers` (the other members of its coupled group, in member order) |
-| [`MesenNesSystem` / `MesenGbaSystem` / `MesenSmsSystem`](../packages/mesen/native/src/system/mesen/) | the NES, GBA and SMS/GG cores; the NES is the one core with a [`ChannelTap`](../packages/system/native/src/system/ChannelTap.hpp) today (it implements the interface itself, `channelTap()` returning `this`), so it is the `SyncTap` target. The engine's tap names no console: it forward-declares `ChannelTap` and includes no core header, and with C5's cart node it has no console check at all |
+| A console pack's system classes | a pack's cores build on the same `SystemBase`, in the pack's native half (the Mesen pack's NES, GBA and SMS/GG). A core that implements [`ChannelTap`](../packages/system/native/src/system/ChannelTap.hpp) is a `SyncTap` target: the console fixture's (a member `Tap`) and the Mesen pack's NES (which implements the interface itself, `channelTap()` returning `this`). The engine's tap names no console: it forward-declares `ChannelTap` and includes no core header, and with C5's cart node it has no console check at all |
 | `SampleCache`, `util/MinizZip` | the offline seam's file decode (miniaudio, mono float at the file's own rate, the decode a kit compile reads its sources through) and `zip`/`unzip`. A baked-in ROM is not the shell's: a package embeds it (its manifest's `retroplug.embed`), and the product's generated `rp_embedded_resources()` answers `putResource`'s marker (both in [graph/Packages.hpp](../packages/graph-runtime/native/src/graph/Packages.hpp)). `lsdj/Effects` is the kit path's reference arithmetic now, compiled into the two test binaries that hold the DSP nodes to it, not into the core |
 | `FrameBufferTriple` / `MemorySnapshotTriple` | the transport **primitives** the snapshot registry is built on (the command and release rings use `SpscRing`, which lives in `packages/node-sdk`) |
 
@@ -1245,7 +1195,7 @@ The graph the engine runs on is its own packages too: the executor, planner and
 [`GraphHost`](../packages/graph-runtime/native/src/graph/GraphHost.hpp), with the `rp.host` package's
 `rp.host.audio-out`, are the `retroplug-graph` / `retroplug-graph-exec` libs (`packages/graph-runtime/`, over the node
 SDK in `packages/node-sdk/`); the `rp.core` mixing nodes are `retroplug-core-nodes` (`packages/core/`); the console
-nodes are their own packages' (`system/sameboy/SameBoyNode.cpp`, `system/mesen/MesenNode.cpp`), the host MIDI I/O the
+nodes are their own packages' (`system/sameboy/SameBoyNode.cpp`, and a pack's in its native half), the host MIDI I/O the
 host-io package's, the cart's node the N8 pack's and the control surface's two the Launchpad pack's; and the script host
 (`src/host/script/`), the engine and the RPC services are `retroplug-backend`, the shell.
 
@@ -1490,14 +1440,16 @@ installed one of its id, and a second development pack of one id is refused.
 **Discovery: the `packs/` folder beside the binary.** `bundledPackDirs()` (`PackDirs`) lists the version folders under
 `packs/<id>/<version>/` in `moduleDir()`, the folder of the binary the code is linked into: the executable for a
 standalone, the CLI or a test host, and the plugin module inside its bundle for a plugin (a symlinked module, a CLAP
-linked into `~/.clap`, resolves to its real file, so its packs are found beside that). The dev build stages the Mesen
-pack there (`retroplug-dev-packs`, [06](06-build-test.md#build-gotchas)), and a consumer's synced CLI kit carries the
-folder beside its binary ([14](14-hosts-harnesses.md#hosts-and-harnesses)). A bundled folder is a development pack, so
+linked into `~/.clap`, resolves to its real file, so its packs are found beside that). No build of this tree stages
+a pack
+there; a consumer's synced CLI kit carries the folder beside its binary
+([14](14-hosts-harnesses.md#retroplug-cli-as-a-test-harness)). A bundled folder is a development pack, so
 it stands in for an installed pack of its id, and it gives way silently, with no refusal, to an id an explicit folder
 (a host's or `RETROPLUG_PACK_PATH`'s) gave; two bundled folders of one id are refused as given twice.
-`RETROPLUG_NO_BUNDLED_PACKS=1` turns the lookup off, for a host that must start without them (the pack modes'
-hosts, which stage their own set, and a test of a missing pack). A shipped binary has no `packs/` folder, so it loads none until a
-release ships the pack. `loadLaunchPacks` settles, reads, discovers and takes its version locks in one
+`RETROPLUG_NO_BUNDLED_PACKS=1` turns the lookup off, for a host that must start without them (every test tier's
+hosts, which give their own set on `RETROPLUG_PACK_PATH`, and a test of a missing pack). A shipped binary has no
+`packs/` folder, so every pack it loads is an installed one or a development folder. `loadLaunchPacks` settles,
+reads, discovers and takes its version locks in one
 exclusive hold of `state.lock`, then loads with that let go, the table keeping the holds it was handed, so another
 launch's settle deletes a version folder either before this launch discovers it or not at all. Its refusals (an
 unreadable `state.json`, a development manifest that does not parse, a folder it could not hold) are recorded in the
@@ -1839,30 +1791,33 @@ its desktop entries as a MODULE (`retroplug-<package>-pack`, built by name) from
 entry, staged at `build/packs/<id>/<version>/`. The module keeps every symbol but the entry to itself (a version script
 on Linux, an exported-symbols list on macOS, `dllexport` on Windows) and Linux links it `--no-undefined`, so a pack
 imports nothing from RetroPlug and its copies of node-sdk, system, reflect-cpp and its core never bind to the host's
-(`[packs-loader]` and `[packs-mesen]` read the modules' dynamic symbols on Linux). The boundary between a pack's systems and the engine is C++ (`SystemBase`, its capability and debug interfaces, and
+(`[packs-loader]` and `[packs-consolefix]` read the modules' dynamic symbols on Linux). The boundary between a
+pack's systems and the engine is C++ (`SystemBase`, its capability and debug interfaces, and
 the build request), pinned by the toolchain and the API level, and no heap ownership crosses it, since a pack's
 library has a heap of its own wherever its C runtime is its own (Windows' `/MT`): a public virtual returns no owning
 type but hands its result to a sink of the caller's ([system/Sink.hpp](../packages/system/native/src/system/Sink.hpp)),
 with an inline helper of the old name giving the caller a vector; a parameter is a view or a const reference; the
 build request is views of what the node holds, and a refusal an `rp_error` (`rp.host.systems/3`). A core is the one
 object that crosses, deleted through its virtual destructor, which is the pack's. `[packs-boundary]` scans the
-contract headers for an owning return or parameter, and `retroplug-packs-heap-test` loads the Mesen package as a
-pack with a heap of its own (`-static-libstdc++` on Linux, `/MT` on Windows; macOS skips) under a tagging allocator
-on both sides and holds the blocks each frees to its own, through builds, refusals, snapshots, debug services and
-destruction. The host casts nothing by RTTI (`[packs-boundary]` scans every package's native
-source but Mesen's, and the shell's own source and hosts), and `[packs-mesen]` boots a NES through the Mesen package
-built as a pack beside its static build and holds the two to the same PCM and work RAM, bit for bit, on every platform.
+contract headers for an owning return or parameter, and `retroplug-packs-heap-test` loads the console fixture
+(`consolefix-heap`) as a pack with a heap of its own (`-static-libstdc++` on Linux, `/MT` on Windows; macOS skips)
+under a tagging allocator on both sides and holds the blocks each frees to its own, through builds, refusals,
+snapshots, debug services and destruction. The host casts nothing by RTTI (`[packs-boundary]` scans every package's
+native source, and the shell's own source and hosts), and `[packs-consolefix]` boots a fixture console through the
+console-fixture package built as a pack beside its static build and holds the two to the same PCM and work RAM, bit
+for bit.
 
-**A pack of whole halves, and the pack hosts.** Four things M5b added, so Mesen loads as a pack. A built-in REAL cart
-(the N8, whose platform only a console provides) whose platform no console registers is dormant: `src/consoles.ts` lists
-only the active carts, and the cart seeds when a pack's consoles register the platform, rather than throwing at seed (a
-desktop-product case holds every cart there active, a typo guard). zod is a shared library (`contracts.mjs`
-`SHARED_LIBRARIES`, in all three module sets and in `packExternals`), so a pack's halves and the shell build their
-schemas with one instance and a pack's app half carries no copy (Mesen's went from about 550 KB to about 6 KB);
-`RP_API_LEVEL` is 3 for it. A pack folder has one `pack.json` writer: `retroplug_pack(<id> TS_HALVES)` builds the native
-module and runs `tools/build-pack-halves.mjs` on the manifest template the configure stamps, so
-`build/packs/mesen/<version>` names the native, app, consoles and ui halves, and a depfile re-runs the halves when a
-source they bundle changes. A script pack the
+**A pack of whole halves, and the pack hosts.** Four things M5b added, so a console loads as a pack. A built-in REAL
+cart (the N8, whose platform only a console provides) whose platform no console registers is dormant: `src/consoles.ts`
+lists only the active carts, and the cart seeds when a pack's consoles register the platform, rather than throwing at
+seed (a case holds every cart active once a console claims each platform the carts name, a typo guard). zod is a shared
+library (`contracts.mjs` `SHARED_LIBRARIES`, in all three module sets and in `packExternals`), so a pack's halves and
+the shell build their schemas with one instance and a pack's app half carries no copy; M5b raised
+`RP_API_LEVEL` to 3 for it. A
+pack folder has one `pack.json` writer: `retroplug_pack(<id> TS_HALVES)` builds the native module and runs
+`tools/build-pack-halves.mjs` on the manifest template the configure stamps, so `build/packs/<id>/<version>` names the
+native, app, consoles and ui halves (a console pack's, which only an out-of-tree repo builds now, as the Mesen pack's
+does), and a depfile re-runs the halves when a source they bundle changes. A script pack the
 package declares (`retroplug.script`) is the pack's script half, copied from the package's own toolchain output
 (`build/packages/<package>/script`, through `--script-from`) rather than rebuilt, so the pack's bundles are the static
 build's bytes; the pack's id must be the package's name, which the toolchain names its files after. A pack with no
@@ -1898,8 +1853,8 @@ unchanged); the SDK declares them for the half's typecheck.
 The pack hosts are `retroplug-host-packs` and `retroplug-ui-test-packs`, the test hosts built on
 the `desktop` product (the pack mode builds on it again, no cart linked) (see [06](06-build-test.md#hosts--test-tiers) and
 [14](14-hosts-harnesses.md#the-pack-hosts)): each runs `ensureLaunchPacks` before an Engine exists. The default
-modes' hosts (`retroplug-host`, `retroplug-ui-test`) run it too, on the shipped `desktop` list with Mesen from the pack
-staged beside them.
+modes' hosts (`retroplug-host`, `retroplug-ui-test`) run it too, on the shipped `desktop` list, with no pack beside
+them; the pack modes load the console fixture (`consolefix`) from `RETROPLUG_PACK_PATH` for every file.
 
 **Known limits** (accepted; the open work is in [07](07-remaining-work.md#downloadable-packs)):
 
@@ -2062,9 +2017,9 @@ is one automatable parameter applied post-render across all 8 channels
 - [`Engine.hpp`](../packages/native/src/host/engine/Engine.hpp) / [`.cpp`](../packages/native/src/host/engine/Engine.cpp), [`OfflineJobs.hpp`](../packages/native/src/host/engine/OfflineJobs.hpp) / [`.cpp`](../packages/native/src/host/engine/OfflineJobs.cpp): the single-threaded owner of the graph (with its script host), the staged host MIDI, the host outputs, the registry and the offline job pool; `processBlock`, `setGraph`, `setParam`, `loadScriptPack`, `submitOfflineJob`, `drainOfflineJobs`, `cancelOfflineJob`, the command handler, `SyncTap`.
 - [`EngineInvoker.hpp`](../packages/native/src/host/engine/EngineInvoker.hpp) / [`.cpp`](../packages/native/src/host/engine/EngineInvoker.cpp): `QueuedInvoker`, the one command path; [`DspCommand.hpp`](../packages/native/src/host/engine/DspCommand.hpp).
 - [`host/graph/SystemTable.hpp`](../packages/native/src/host/graph/SystemTable.hpp): the plan's slots, by system id.
-  The node types are their packages': [`MesenNode.cpp`](../packages/mesen/native/src/system/mesen/MesenNode.cpp) (the
-  three Mesen consoles as nodes, with their settings and params), the Game Boy's beside it
-  ([`SameBoyNode.cpp`](../packages/sameboy/native/src/system/sameboy/SameBoyNode.cpp)), the host MIDI I/O nodes'
+  The node types are their packages': the Game Boy's
+  ([`SameBoyNode.cpp`](../packages/sameboy/native/src/system/sameboy/SameBoyNode.cpp), with its settings and params, on
+  [`SystemNode.hpp`](../packages/system/native/src/system/SystemNode.hpp)), the host MIDI I/O nodes'
   ([`HostIoNodes.cpp`](../packages/host-io/native/src/host/graph/HostIoNodes.cpp) and the service they read,
   [`HostServices.hpp`](../packages/host-io/native/src/host/graph/HostServices.hpp)), and the control surface's two
   ([`SurfaceNodes.cpp`](../packages/launchpad/native/src/launchpad/SurfaceNodes.cpp)).
@@ -2073,7 +2028,7 @@ is one automatable parameter applied post-render across all 8 channels
   [`rp_node.h`](../packages/node-sdk/native/src/graph/rp_node.h): the one ring, plan swap and reclaim; the node ABI
   (`layout_for` per type).
 - [`SnapshotRegistry.hpp`](../packages/native/src/host/engine/SnapshotRegistry.hpp) / [`.cpp`](../packages/native/src/host/engine/SnapshotRegistry.cpp) — the owned read door.
-- [`SystemBuild.hpp`](../packages/system/native/src/system/SystemBuild.hpp) - the build request and the build function its node's package carries; [`SameBoyBackend.cpp`](../packages/sameboy/native/src/system/sameboy/SameBoyBackend.cpp), [`MesenBackend.cpp`](../packages/mesen/native/src/system/mesen/MesenBackend.cpp) - the consoles' build functions.
+- [`SystemBuild.hpp`](../packages/system/native/src/system/SystemBuild.hpp) - the build request and the build function its node's package carries; [`SameBoyBackend.cpp`](../packages/sameboy/native/src/system/sameboy/SameBoyBackend.cpp) - the Game Boy's build function (a console pack's is in its own native half).
 - [`ScriptHost.hpp`](../packages/native/src/host/script/ScriptHost.hpp) / [`.cpp`](../packages/native/src/host/script/ScriptHost.cpp), [`ScriptCompiler.hpp`](../packages/native/src/host/dsp/ScriptCompiler.hpp): the script-node runtime and its packs, + the compiler a pack's source and the tests' toys go through; the generated `src/generated/scriptNodes.ts` with [`script/bundle.ts`](../packages/retroplug/src/script/bundle.ts) and [`@retroplug/core/register`](../packages/core/ts/register.ts): the bundle every Engine embeds and how it registers its nodes; and each package's `ts/protocol.ts` (with the controller's [`packages/launchpad/ts/nodes.ts`](../packages/launchpad/ts/nodes.ts)) for the script nodes themselves.
 - [`HostRpcService.cpp`](../packages/native/src/host/rpc/HostRpcService.cpp), [`EngineRpcService.cpp`](../packages/native/src/host/rpc/EngineRpcService.cpp), [`DebugRpcService.cpp`](../packages/native/src/host/rpc/DebugRpcService.cpp), [`AudioDriverRpcService.cpp`](../packages/native/src/host/rpc/AudioDriverRpcService.cpp) — the RPC services behind the facets.
 - [`plugin/PluginDSP.cpp`](../packages/native/plugin/PluginDSP.cpp), [`plugin/PluginShared.hpp`](../packages/native/plugin/PluginShared.hpp), [`src/main.cpp`](../packages/native/src/main.cpp), [`test/ui/UiHarness.hpp`](../packages/native/test/ui/UiHarness.hpp) — the three hosts.

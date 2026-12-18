@@ -98,7 +98,7 @@ export interface GraphSystem {
    *  read (never under a valid split or per-channel shape, which read streams). `settings` and `params` go to the node
    *  as given. */
   inserts?: readonly GraphInsert[];
-  /** The config of the system's core-config role, the one whose kind is its core (`sameboy` or `mesen`, the role each
+  /** The config of the system's core-config role, the one whose kind is its core (`sameboy` or a pack's, the role each
    *  package contributes): where its node's setting fields and a NES's expansionVolume come from (systemKnobs), and
    *  where a NES's "drive the real cart" setting decides whether the document places its rp.n8.nes at all. Absent for
    *  a system with none (a DirectGraph's, a store's with no registry, the B1 goldens' models), whose node carries none
@@ -164,7 +164,7 @@ export const protocolId = (system: number, kind: string): string => `${systemNod
 export const cartNodeId = (system: number): string => `cart-${system}`;
 
 /** Whether a system drives a physical cart: the core-config field its platform's console declares as the opt-out
- *  (`realCartOptOut`: a NES's `driveRealCart`, mesen's Mesen role) is not `false`. An absent value drives
+ *  (`realCartOptOut`: a NES's `driveRealCart`, in its pack's core-config role) is not `false`. An absent value drives
  *  one, which is what a project saved before the setting existed did - the first NES's traffic reached the cart whether
  *  or not one was plugged in - and what a DirectGraph's system, built from a spec with no core config, still does.
  *  `platform` narrows the question to that platform's cart, which is what places one; without it, a config opting out
@@ -172,7 +172,7 @@ export const cartNodeId = (system: number): string => `cart-${system}`;
  *  disagree). */
 export function drivesRealCartOf(config: Readonly<Record<string, unknown>> | undefined, platform?: Platform): boolean {
   // One cart per platform (the generated list's rule), so the narrowing form reads that cart and the other walks them.
-  // A platform with no cart has nothing to opt out of, so it drives one (a GBA's mesen config keeps the NES's field).
+  // A platform with no cart has nothing to opt out of, so it drives one (a GBA's core config keeps the NES's field).
   if (platform !== undefined) {
     const cart = realCartOf(platform);
     if (cart === undefined) return true;
@@ -191,7 +191,7 @@ export function drivesRealCartOf(config: Readonly<Record<string, unknown>> | und
  *  console list refuses otherwise, so a project has one cart and one link at most; everything that picks the node reads
  *  it here - buildGraph's placement, the menu's card jobs, the store's live expansion volume - so the document and the
  *  UI cannot disagree about which system's cart it is. A caller holds its systems as whatever it has, with the
- *  core-config role's config as `coreConfig` (a SystemView's is roleConfig(roles, "mesen")). */
+ *  core-config role's config as `coreConfig` (a SystemView's is roleConfig(roles, core)). */
 export function drivenCartSystem<T extends { platform: Platform; coreConfig?: Readonly<Record<string, unknown>> }>(
   systems: readonly T[],
 ): T | null {
@@ -201,9 +201,9 @@ export function drivenCartSystem<T extends { platform: Platform; coreConfig?: Re
 // ---- the system nodes' knobs ----------------------------------------------------------------------------------------
 //
 // A system node's knobs (docs/modular-graph-phase-c2-design.md section 3): the setting fields each type takes from its
-// core config, under the names and in the labels the role config spells them (the sameboy and mesen packages' role
+// core config, under the names and in the labels the role config spells them (the sameboy package's and a pack's role
 // schemas, whose enum lists the descriptors' tables read), which are what the C++ node reads (the console packages'
-// SameBoyNode.cpp and MesenNode.cpp), and the params it takes from the system. A value the node would refuse (another
+// SameBoyNode.cpp and a pack's own), and the params it takes from the system. A value the node would refuse (another
 // label, a number out of its range, another type) is left out rather than sent: the planner refuses the whole document
 // for one node's settings, and a loaded project keeps its core config as written (SystemsStore.adopt), so a hand edit
 // or a newer build's label would silence every system. Left out, the core keeps what it has. Params are not checked so:

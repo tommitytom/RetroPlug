@@ -1,7 +1,6 @@
 // The store picks a system's node from the platform it detects in the ROM's bytes, not from the file's extension
 // (a Game Boy ROM under a .nes name still builds a SameBoy core). The NES, GBA, SMS and Game Gear boot cases
-// (a published framebuffer through the stores, with the SMS and GG geometry) run in the Mesen repo
-// (packages/mesen/test/cli/app-cores).
+// (a published framebuffer through the stores, with the SMS and GG geometry) run in a console pack's repo.
 import { test, expect } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";

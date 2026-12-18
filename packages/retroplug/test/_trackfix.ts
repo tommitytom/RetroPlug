@@ -16,6 +16,7 @@ import trackfixUi from "../../native/test/packs/console-fixture/tracker/ts/ui/in
 import trackfixViews from "../../native/test/packs/console-fixture/tracker/ts/ui/views";
 import consolefixConsoles from "../../native/test/packs/console-fixture/ts/consoles";
 import consolefixApp from "../../native/test/packs/console-fixture/ts/app";
+import consolefixUi from "../../native/test/packs/console-fixture/ts/ui";
 import trackfixApp from "../../native/test/packs/console-fixture/tracker/ts/app";
 import consolefixManifest from "../../native/test/packs/console-fixture/package.json";
 import trackfixManifest from "../../native/test/packs/console-fixture/tracker/package.json";
@@ -50,6 +51,12 @@ export function commitTrackfixUi(): void {
     { registry: uiRegistry, pkg: "trackfix", items: [trackfixUi] },
     { registry: viewsRegistry, pkg: "trackfix", items: trackfixViews.views ?? [] },
   ]);
+}
+
+/** Commit the fixture console's ui half (its SD Card rows), as the UI's loader does: a menu test that reads them calls
+ *  it after importing this module. Not committed by default, so no recorded menu of a fixture system moves. */
+export function commitConsolefixUi(): void {
+  commitContributions([{ registry: uiRegistry, pkg: "consolefix", items: [consolefixUi] }]);
 }
 
 export type { TfSlot } from "../../native/test/packs/console-fixture/tracker/ts/format";

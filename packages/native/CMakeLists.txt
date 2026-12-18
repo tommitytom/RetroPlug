@@ -1,5 +1,5 @@
 # packages/native: the C++ side of RetroPlug. It is the shell, which is the backend static library, the hosts built on it, the
-# DPF plugin, and the shell's test binaries. A console lives in its package (packages/sameboy, packages/mesen), the
+# DPF plugin, and the shell's test binaries. A console lives in its package (packages/sameboy) or comes as a pack, the
 # host's I/O nodes in packages/host-io, the contract in packages/system.
 #
 # This file holds the libraries and the straightforward executables. The parts that are large or
@@ -193,8 +193,8 @@ set_target_properties(retroplug-backend PROPERTIES
 )
 
 # retroplug-host: the test host — the backend lib + a main() that evals a TS bundle over the
-# __rpcSend bridge. Output binary lands in build/bin/. It loads the launch packs (src/main.cpp): the native tier's
-# default mode, on the desktop list, gets Mesen from the pack staged beside it (retroplug-dev-packs, below).
+# __rpcSend bridge. Output binary lands in build/bin/. It loads the launch packs (src/main.cpp): the native tier
+# runs it with the bundled lookup off, so a file meets only the packs it puts on RETROPLUG_PACK_PATH.
 add_executable(retroplug-host src/main.cpp src/host/SessionPump.cpp)
 
 # The txiki host it runs its control plane on (src/main.cpp): its own library, not the backend's.
@@ -218,9 +218,9 @@ set_target_properties(retroplug-host PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 
-# retroplug-host-packs: the same test host on the desktop list (which links no cart), loading
-# the launch packs: the native tier's pack mode runs every file on it with Mesen loaded as a pack from
-# RETROPLUG_PACK_PATH (docs/downloadable-packs-m5b-plan.md, `pnpm test:native:packs`). Built by name.
+# retroplug-host-packs: the same test host on the desktop list, loading the launch packs: the native tier's pack mode
+# runs every file on it with RetroPlug's fixture console loaded as a pack from RETROPLUG_PACK_PATH
+# (docs/downloadable-packs-m5b-plan.md, `pnpm test:native:packs`). Built by name.
 add_executable(retroplug-host-packs EXCLUDE_FROM_ALL src/main.cpp src/host/SessionPump.cpp)
 target_link_libraries(retroplug-host-packs PRIVATE retroplug-backend retroplug-tjs-runtime retroplug-launchpad-harness)
 retroplug_product(retroplug-host-packs PACKAGES ${RP_PRODUCT_PACKAGES_desktop} PROVIDERS n8 launchpad midi)
@@ -231,16 +231,13 @@ set_target_properties(retroplug-host-packs PROPERTIES
     CXX_STANDARD 20
     CXX_STANDARD_REQUIRED ON
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
-if(TARGET retroplug-mesen-pack)
-    add_dependencies(retroplug-host-packs retroplug-mesen-pack)  # the pack its suite loads
-endif()
 
 # retroplug-render-host-test: submits renders from JSON job specs as engine jobs on an OfflineJobs pool (one,
 # several in parallel, or one cancelled), a manual smoke beside the [engine-jobs] cases and a binary to build in
 # build-tsan/ and build-asan/. EXCLUDE_FROM_ALL: built by name, not part of a normal build.
 add_executable(retroplug-render-host-test EXCLUDE_FROM_ALL test/render-host-main.cpp)
 target_link_libraries(retroplug-render-host-test PRIVATE retroplug-backend)
-retroplug_product(retroplug-render-host-test PACKAGES ${RP_DEV_PACKAGES})
+retroplug_product(retroplug-render-host-test PACKAGES ${RP_DESKTOP_PACKAGES})
 set_target_properties(retroplug-render-host-test PROPERTIES
     CXX_STANDARD 20
     CXX_STANDARD_REQUIRED ON
@@ -286,18 +283,13 @@ add_custom_command(
     VERBATIM)
 add_custom_target(retroplug-pack-template DEPENDS "${CMAKE_BINARY_DIR}/templates/pack.stamp")
 add_dependencies(retroplug-cli retroplug-pack-template)
-# retroplug-cli-packs: the CLI on the desktop list (the same list, which links no cart), loading Mesen as a
-# pack, which gets the consoles beyond the Game Boy from it; `pnpm test:cli-ts:packs` runs the whole CLI
-# suite on it (docs/downloadable-packs-cli-plan.md). Built by name, never released.
+# retroplug-cli-packs: the CLI on the desktop list, which installs its packs from their archives; `pnpm
+# test:cli-ts:packs` runs the whole CLI suite on it with the fixture console and trackfix installed
+# (docs/downloadable-packs-cli-plan.md). Built by name, never released.
 retroplug_cli(retroplug-cli-packs desktop EXCLUDE_FROM_ALL)
 if(TARGET retroplug-pack-template)
     add_dependencies(retroplug-cli-packs retroplug-pack-template)  # `pack new` reads build/templates/pack
 endif()
-foreach(_pack retroplug-mesen-pack)
-    if(TARGET ${_pack})
-        add_dependencies(retroplug-cli-packs ${_pack})  # the packs its suite loads
-    endif()
-endforeach()
 
 # The Node-API addon host (opt-in: -DRETROPLUG_NODE_ADDON=ON).
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/node-addon.cmake)
@@ -338,7 +330,7 @@ add_custom_target(retroplug-example-session ALL
     VERBATIM)
 # An example session imports the shell's modules, which import src/generated: a fresh tree's parallel build can reach
 # the session before the generator has written them.
-add_dependencies(retroplug-example-session ${RP_BUNDLE_dev_GENERATOR})
+add_dependencies(retroplug-example-session ${RP_BUNDLE_desktop_GENERATOR})
 
 # The embedded control-plane, React-UI and script-node bytecode bundles.
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/bundles.cmake)
@@ -442,10 +434,9 @@ set_target_properties(retroplug-ui-test PROPERTIES
 # The embedded bundle must exist before the test binary compiles it.
 add_dependencies(retroplug-ui-test ${RP_BUNDLE_desktop_UI_TARGET})
 
-# retroplug-ui-test-packs: the UI harness on the desktop list's app module set
-# and UI bundle, so the UI tier's pack mode runs every file with Mesen loaded as a pack
-# (docs/downloadable-packs-m5b-plan.md, `pnpm test:ui:packs`). The harness loads the launch packs already
-# (UiHarness.hpp). Built by name.
+# retroplug-ui-test-packs: the UI harness on the desktop list's app module set and UI bundle, so the UI tier's pack
+# mode runs every file with RetroPlug's fixture console loaded as a pack (docs/downloadable-packs-m5b-plan.md, `pnpm
+# test:ui:packs`). The harness loads the launch packs already (UiHarness.hpp). Built by name.
 retroplug_bundles(desktop)
 add_executable(retroplug-ui-test-packs EXCLUDE_FROM_ALL
     test/ui/UiRunner.cpp
@@ -461,43 +452,6 @@ set_target_properties(retroplug-ui-test-packs PROPERTIES
     CXX_STANDARD_REQUIRED ON
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 add_dependencies(retroplug-ui-test-packs ${RP_BUNDLE_desktop_UI_TARGET})  # the bundle must exist before it compiles
-if(TARGET retroplug-mesen-pack)
-    add_dependencies(retroplug-ui-test-packs retroplug-mesen-pack)
-endif()
-
-# --- The development packs beside the dev build's binaries (docs/downloadable-packs-part2-design.md section 2). Every
-# host loads the version folders under <its binary's folder>/packs/ as development packs (bundledPackDirs), and no
-# shipped list links Mesen, so the dev build stages the Mesen pack in build/bin/packs/ and in the binary folder of each
-# format of the main plugin: every binary of the dev loop, every test host and every Reaper leg has the NES and the SMS
-# with no environment and no by-hand step. retroplug-plugin-packs gets none (its Reaper leg loads Mesen live). The
-# folders are written at generate time, so this target depends on no binary and each binary depends on it. A release
-# configures RETROPLUG_DEV_PACKS=OFF (release.yml) and ships no pack.
-if(RETROPLUG_DEV_PACKS AND TARGET retroplug-mesen-pack)
-    get_target_property(_rp_mesen_pack_dir retroplug-mesen-pack RP_PACK_DIR)
-    set(_rp_dev_pack_binaries retroplug-host retroplug-cli retroplug-sdl retroplug-ui-test)
-    foreach(_rp_format clap vst3 vst2 au jack)
-        if(TARGET retroplug-${_rp_format})
-            list(APPEND _rp_dev_pack_binaries retroplug-${_rp_format})
-        endif()
-    endforeach()
-    set(_rp_dev_pack_folders "")
-    foreach(_rp_binary IN LISTS _rp_dev_pack_binaries)
-        string(APPEND _rp_dev_pack_folders "$<TARGET_FILE_DIR:${_rp_binary}>\n")
-    endforeach()
-    file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/dev-pack-folders-$<CONFIG>.txt" CONTENT "${_rp_dev_pack_folders}")
-    add_custom_target(retroplug-dev-packs ALL
-        COMMAND ${CMAKE_COMMAND} "-DSRC=${_rp_mesen_pack_dir}"
-                "-DDESTS=${CMAKE_BINARY_DIR}/dev-pack-folders-$<CONFIG>.txt"
-                -P "${CMAKE_SOURCE_DIR}/cmake/stage-dev-packs.cmake"
-        COMMENT "Staging the Mesen pack beside the dev build's binaries"
-        VERBATIM)
-    add_dependencies(retroplug-dev-packs retroplug-mesen-pack)
-    foreach(_rp_binary IN LISTS _rp_dev_pack_binaries)
-        add_dependencies(${_rp_binary} retroplug-dev-packs)
-    endforeach()
-elseif(RETROPLUG_DEV_PACKS)
-    message(STATUS "no Mesen pack on this platform: the dev build's binaries have no NES, GBA or SMS")
-endif()
 
 # The shell's nine native test binaries (EXCLUDE_FROM_ALL; built by name), and the configure checks the packages'
 # manifests, boundary fixtures and device entries are held to.
@@ -506,10 +460,6 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/tests.cmake)
 # Every product declared above, with its packages' entries, for the registration golden (test/engine-graph/
 # Packages.test.cpp). After the last retroplug_product(), which tests.cmake and plugin.cmake hold.
 retroplug_product_table(retroplug-products-test)
-
-# The products a release packages link no package only the dev list carries (Mesen): retroplug-sdl too, which is built
-# by `all` and ships once the standalone is release-ready.
-retroplug_check_shipped(retroplug retroplug-cli retroplug-sdl)
 
 # Every binary that reaches the engine is a product, refused if it is not (cmake/packages.cmake). Deferred to the end of
 # the root's CMakeLists, so a binary defined after this line, in any directory, is checked too. The carriers are

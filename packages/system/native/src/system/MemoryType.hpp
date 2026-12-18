@@ -9,13 +9,13 @@ namespace rp {
 // it actually backs onto its emulator's native region enum; unsupported
 // values return an empty MemoryAccessor.
 //
-// Lives in the `rp` namespace so the type doesn't collide with Mesen's
-// global `enum class MemoryType` in TUs that pull in both
-// (MesenNesSystem.cpp / MesenGbaSystem.cpp).
+// Lives in the `rp` namespace so the type doesn't collide with a pack core's
+// global `enum class MemoryType` in TUs that pull in both (a NES or GBA
+// pack's system sources).
 //
 // Per-system support matrix (concrete subclasses):
 //
-//   MemoryType     SameBoy (GB)     NES (Mesen)        GBA (Mesen)          SMS/GG (Mesen)
+//   MemoryType     SameBoy (GB)     NES (pack core)    GBA (pack core)      SMS/GG (pack core)
 //   ------------   --------------   ----------------   ------------------   --------------
 //   Ram            DIRECT_ACCESS_   NesInternalRam     GbaIntWorkRam (IWRAM) SmsWorkRam
 //                   RAM (WRAM)
@@ -36,7 +36,7 @@ namespace rp {
 //   NametableRam   (unsupported)    NesNametableRam    (unsupported)        (unsupported)
 //   ExtWorkRam     (unsupported)    (unsupported)      GbaExtWorkRam (EWRAM) (unsupported)
 //
-// Mesen exposes two more SMS regions with no tag here: SmsBootRom and the VDP's
+// An SMS pack's core exposes two more SMS regions with no tag here: SmsBootRom and the VDP's
 // colour RAM. Adding either means adding an enum member, and these integer
 // values are the RPC wire byte (mirrored in backend.ts and cli/sdk-types.d.ts)
 // with kMemoryTypeCount sizing SystemBase::StateRegionTable - so it is a

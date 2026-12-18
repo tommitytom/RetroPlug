@@ -7,7 +7,8 @@ import { MockBackend } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";
 import { RoleRegistry } from "@retroplug/core/systemRoles";
 import { registerCoreRoles } from "../_coreRoles";
-import { gbRom, gbRomBattery, nesRom, nesRomBattery, gbaRom } from "./fixtures";
+import "../_trackfix";
+import { gbRom, gbRomBattery, toneRom, toneRomBattery } from "./fixtures";
 
 // A raw GB header prefix carrying a given cartridge-type byte at $147.
 function gbHeader(cartType: number): Uint8Array {
@@ -15,10 +16,10 @@ function gbHeader(cartType: number): Uint8Array {
   b[0x147] = cartType;
   return b;
 }
-// A raw iNES header carrying a given flags6 byte (byte 6).
-function nesHeader(flags6: number): Uint8Array {
+// A raw fixture header carrying a given flags byte (byte 6).
+function toneHeader(flags: number): Uint8Array {
   const b = new Uint8Array(0x10);
-  b[6] = flags6;
+  b[6] = flags;
   return b;
 }
 
@@ -28,11 +29,11 @@ function reg(): RoleRegistry {
   return r;
 }
 
-test("romHasBattery: NES reads iNES flags6 bit 1", () => {
-  expect(romHasBattery(nesRom(), "nes")).toBe(false); // flags6 = 0
-  expect(romHasBattery(nesRomBattery(), "nes")).toBe(true); // flags6 = 0x12 (MMC1 | battery)
-  expect(romHasBattery(nesHeader(0x02), "nes")).toBe(true); // just the battery bit
-  expect(romHasBattery(nesHeader(0x01), "nes")).toBe(false); // a mapper bit, no battery
+test("romHasBattery: the fixture console reads header byte 6 bit 0", () => {
+  expect(romHasBattery(toneRom(), "fixture")).toBe(false); // flags = 0
+  expect(romHasBattery(toneRomBattery(), "fixture")).toBe(true); // flags bit 0
+  expect(romHasBattery(toneHeader(0x01), "fixture")).toBe(true); // just the battery bit
+  expect(romHasBattery(toneHeader(0x02), "fixture")).toBe(false); // another bit, no battery
 });
 
 test("romHasBattery: GB reads the cartridge type at $147", () => {
@@ -42,37 +43,34 @@ test("romHasBattery: GB reads the cartridge type at $147", () => {
   expect(romHasBattery(gbHeader(0x1b), "gb")).toBe(true); // MBC5+RAM+BATTERY (typical LSDj)
 });
 
-test("romHasBattery: GBA and short headers never wrongly grey a save", () => {
-  expect(romHasBattery(gbaRom(), "gba")).toBe(true); // GBA save-type detection is heuristic → default on
-  expect(romHasBattery(new Uint8Array(4), "nes")).toBe(false); // too short for byte 6
-  expect(romHasBattery(new Uint8Array(4), "gb")).toBe(false); // too short for $147
-});
-
-test("romHasBattery: SMS/GG default on - nothing in the header says otherwise", () => {
-  // Sega 8-bit carts carry NO battery bit: the cart either wires up SRAM or it doesn't, and the ROM
-  // can't say which. Pinned because smsggdj IS a battery cart and its songs live in that SRAM, so a
-  // regression to `false` here would grey out the only rows that can save a user's work.
-  expect(romHasBattery(new Uint8Array(0x8000), "sms")).toBe(true);
-  expect(romHasBattery(new Uint8Array(0x8000), "gg")).toBe(true);
-  expect(romHasBattery(new Uint8Array(0), "sms")).toBe(true); // even with no header read at all
-});
+test(
+  "romHasBattery: a platform with no battery rule defaults on, and a short header never wrongly greys a save",
+  () => {
+    // A platform no rule covers (a console that declares none, or one no console registers) cannot say a cart has no
+    // save, so a battery cart's save rows are never greyed: default on, even with no header read at all.
+    expect(romHasBattery(new Uint8Array(0x8000), "norule")).toBe(true);
+    expect(romHasBattery(new Uint8Array(0), "norule")).toBe(true);
+    expect(romHasBattery(new Uint8Array(4), "fixture")).toBe(false); // too short for byte 6
+    expect(romHasBattery(new Uint8Array(4), "gb")).toBe(false); // too short for $147
+  },
+);
 
 test("SystemView.battery is derived from the ROM header at construct", () => {
   const be = new MockBackend("/cfg");
-  be.seed("/roms/plain.nes", nesRom());
-  be.seed("/roms/batt.nes", nesRomBattery());
+  be.seed("/roms/plain.rpfix", toneRom());
+  be.seed("/roms/batt.rpfix", toneRomBattery());
   be.seed("/roms/plain.gb", gbRom());
   be.seed("/roms/batt.gb", gbRomBattery());
   const s = new SystemsStore(be, () => {}, reg());
   const byId = (id: number) => s.view().find((v) => v.id === id)!;
 
-  const plainNes = s.addSystem("/roms/plain.nes") as number;
-  const battNes = s.addSystem("/roms/batt.nes") as number;
+  const plainTone = s.addSystem("/roms/plain.rpfix") as number;
+  const battTone = s.addSystem("/roms/batt.rpfix") as number;
   const plainGb = s.addSystem("/roms/plain.gb") as number;
   const battGb = s.addSystem("/roms/batt.gb") as number;
 
-  expect(byId(plainNes).battery).toBe(false);
-  expect(byId(battNes).battery).toBe(true);
+  expect(byId(plainTone).battery).toBe(false);
+  expect(byId(battTone).battery).toBe(true);
   expect(byId(plainGb).battery).toBe(false);
   expect(byId(battGb).battery).toBe(true);
 });

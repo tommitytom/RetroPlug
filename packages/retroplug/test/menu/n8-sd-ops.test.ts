@@ -13,7 +13,8 @@ import { buildInstanceMenu, buildStartMenu, type MenuContext } from "../../ui/sc
 import type { MenuItem } from "@retroplug/ui/menu";
 import { getN8CartJob, n8RestoreSram, projectCart, resetN8CartJob, setN8LinkClient } from "@retroplug/n8/ui";
 import { importHost } from "../../ui/host/uiHost";
-import { nesRom, gbRom } from "../systems/fixtures";
+import { gbRom } from "../systems/fixtures";
+import { stubNesRom } from "../_stubNes";
 import { romPatterns } from "../../src/fileSelection";
 
 // The MenuContext App.tsx assembles from its hooks, minus React (mirrors leaves.test's ctxOf).
@@ -49,7 +50,7 @@ function submenuChildren(items: MenuItem[], id: string): MenuItem[] {
 // need a system that drives a cart, which a NES does by default.
 function n8Submenu(stores: AppStores, be: MockBackend): MenuItem[] {
   if (stores.project.systems.view().length === 0) {
-    be.seed("/roms/a.nes", nesRom());
+    be.seed("/roms/a.nes", stubNesRom());
     stores.project.systems.addSystem("/roms/a.nes");
   }
   const sys = stores.project.systems.view()[0];
@@ -120,7 +121,7 @@ test("N8 Pro (instance menu) shows the card rows when connected, and each browse
 
     // Load ROM: a ROM-only browser, then a rom.upload of the file's bytes under its own name. The filter is the
     // product's whole ROM list (every console's globs), exactly as it was before the row moved into this pack.
-    be.seed("/roms/game.nes", nesRom());
+    be.seed("/roms/game.nes", stubNesRom());
     be.queueBrowse("/roms/game.nes");
     findItem(rows, "n8-load-rom")!.onSelect!();
     await flush();
@@ -248,12 +249,12 @@ test("a handover to another NES keeps the ROM this runtime booted on the card", 
   try {
     const be = new MockBackend("/cfg");
     const stores = composeAppStores({ backend: be });
-    be.seed("/roms/a.nes", nesRom());
-    be.seed("/roms/b.nes", nesRom());
+    be.seed("/roms/a.nes", stubNesRom());
+    be.seed("/roms/b.nes", stubNesRom());
     const a = stores.project.systems.addSystem("/roms/a.nes")!;
     const b = stores.project.systems.addSystem("/roms/b.nes")!;
     // Boot a ROM through the menu: its name is what a later battery job reaches, on the cart, not on a node.
-    be.seed("/roms/game.nes", nesRom());
+    be.seed("/roms/game.nes", stubNesRom());
     be.queueBrowse("/roms/game.nes");
     findItem(n8Submenu(stores, be), "n8-load-rom")!.onSelect!();
     await flush();
@@ -261,7 +262,7 @@ test("a handover to another NES keeps the ROM this runtime booted on the card", 
     // The first NES stops driving: the second drives the cart now, so the document places cart-<b> and cart-<a> is
     // gone. The ROM booted on the card is still game.nes - the physical cart's state, not the old node's - so a dump
     // after the handover names it, not the new system's own ROM file.
-    stores.project.systems.setRoleConfig(a, "mesen", { driveRealCart: false });
+    stores.project.systems.setRoleConfig(a, "stubnes", { driveRealCart: false });
     expect(projectCart(hostOf(stores))!.nodeId).toBe(`cart-${b}`);
     be.queueBrowse("/saves/out.srm");
     findItem(n8Submenu(stores, be), "n8-dump-sram")!.onSelect!();
@@ -389,7 +390,7 @@ test("the whole N8 Pro submenu is hidden when no N8 is detected (no isN8 port)",
     expect(findItem(start, "start-n8")).toBe(undefined);
     expect(findItem(start, "start-sep-n8")).toBe(undefined);
     // Instance menu: seed a plain NES (no tracker) -> the whole tracker/N8 block collapses, no inst-n8.
-    be.seed("/roms/a.nes", nesRom());
+    be.seed("/roms/a.nes", stubNesRom());
     stores.project.systems.addSystem("/roms/a.nes");
     const sys = stores.project.systems.view()[0];
     const inst = buildInstanceMenu({ ...ctxOf(stores), system: sys }).items;
@@ -429,14 +430,16 @@ test("the expansion volume is NOT an N8 row: the driven cart's node carries it f
     const sys = stores.project.systems.view()[0];
     const id = sys.id;
     // The knob is a live param: both running nodes are set at once (the emulated core and the cart), and the next
-    // document carries the value in both nodes (a settings edit publishes one here). A live edit publishes nothing, so
+    // document carries the value in both nodes (adding a system publishes one here). A live edit publishes nothing, so
     // the cart's copy is what moves the real console's master volume.
-    stores.project.systems.setRoleConfig(id, "mesen", { expansionVolume: 50 });
+    stores.project.systems.setRoleConfig(id, "stubnes", { expansionVolume: 50 });
     expect(be.paramCalls.slice(-2)).toEqual([
       { nodeId: `sys-${id}`, paramId: "expansionVolume", value: 50 },
       { nodeId: `cart-${id}`, paramId: "expansionVolume", value: 50 },
     ]);
-    stores.project.systems.setRoleConfig(id, "mesen", { region: "pal" });
+    // A document-moving edit (a second system, which drives no cart) publishes the next document.
+    be.seed("/roms/b.gb", gbRom());
+    stores.project.systems.addSystem("/roms/b.gb");
     const doc = be.lastDocument()!;
     expect(doc.nodes.find((n) => n.id === `sys-${id}`)!.params!.expansionVolume).toBe(50);
     expect(doc.nodes.find((n) => n.id === `cart-${id}`)!.params).toEqual({ expansionVolume: 50 });

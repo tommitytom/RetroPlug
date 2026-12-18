@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Type-checks every non-dev product's generated tree (docs/modular-graph-phase-f5a-design.md sections 7.2 and 11,
-// item 5): for each list the root package.json's retroplug.products declares but the dev list's, the generator writes
+// Type-checks every non-desktop product's generated tree (docs/modular-graph-phase-f5a-design.md sections 7.2 and 11,
+// item 5): for each list the root package.json's retroplug.products declares but the desktop list, the generator writes
 // the product's modules, and its own tsconfig program checks them against the shell's real sources.
 //
 // The tree goes under the shell's `.products/` (gitignored), NOT under build/: build.sh and build.bat configure when
@@ -12,7 +12,7 @@ import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { generate } from "./lib/packages.mjs";
+import { generate, UNION } from "./lib/packages.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SHELL = resolve(HERE, "..");
@@ -27,8 +27,9 @@ const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
 const lists = Object.keys(manifest.retroplug?.products ?? {});
 let failed = false;
 for (const product of lists) {
-  // The dev list's tree is the shell's own, which the program this script runs beside (`tsc --noEmit`) already covers.
-  if (product === "dev") continue;
+  // The desktop list's tree is the shell's own, which the program this script runs beside (`tsc --noEmit`) already
+  // covers.
+  if (product === UNION) continue;
   generate({ root: ROOT, product, productsDir: PRODUCTS });
   const program = join(PRODUCTS, product, "tsconfig.json");
   console.log(`typecheck: the ${product} product's tree (${program})`);

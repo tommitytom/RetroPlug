@@ -10,6 +10,8 @@
 // projectConfig validates against, the splits' tap modes, a console that misdeclares itself, and the contributions the
 // generated list builds.
 import { test, expect } from "@retroplug/testing";
+import "../_trackfix";
+import { toneRom } from "../systems/fixtures";
 import { classifyRom } from "../../src/systemsStore";
 import { realCartsRegistry } from "../../src/contributions/consoleRegistries";
 import {
@@ -20,8 +22,6 @@ import {
   platformEntry,
   registeredCores,
   registeredPlatforms,
-  realCartOf,
-  registeredRealCarts,
   romHasBattery,
   sniffLengths,
 } from "../../src/consoles";
@@ -65,10 +65,12 @@ test("a ROM classifies through the tiered reader, with the answers and the reads
     const got = classifyRom(reader, path);
     const where = `${c.name}${c.ext === undefined ? "" : ` ${c.ext}`}`;
     if (got !== RECORDED_CLASSIFY[i]) wrong.push(`${where}: ${String(got)} (recorded ${RECORDED_CLASSIFY[i]})`);
-    // The cheap tier is the 0x134 detectors over the file's first 0x134 bytes: a file one of them claims costs that one
-    // read, and anything else pays the deep read too (the Sega header sits at a bank's end).
-    const cheap = detectPlatform(c.bytes.subarray(0, 0x134), undefined);
-    const want = cheap === "unknown" ? [0x134, 0x8200] : [0x134];
+    // The tiers are the registry's prefix lengths, shortest first: a file one tier's detectors claim costs the reads
+    // up to that tier, and anything else reads every tier.
+    const lengths = sniffLengths();
+    const tier = lengths.findIndex((n) => detectPlatform(c.bytes.subarray(0, n), undefined) !== "unknown");
+    const cheap = tier < 0 ? "unknown" : detectPlatform(c.bytes.subarray(0, lengths[tier]), undefined);
+    const want = tier < 0 ? [...lengths] : lengths.slice(0, tier + 1);
     if (JSON.stringify(reads) !== JSON.stringify(want)) {
       readWrong.push(`${where}: the reads ${reads.join(",")} (want ${want.join(",")})`);
     }
@@ -110,17 +112,17 @@ test("a ROM is read in two tiers, the cheap one first, and the deep one only whe
     return classifyRom(reader, path);
   };
 
-  // A Nintendo header answers in the first read and pays nothing more, whatever its extension says.
-  expect(load("/roms/cart.gb", bytesOf(gbLike(), 0x8000))).toBe("gb");
-  expect(reads).toEqual([0x134]);
-  // A Sega header sits at the end of a bank, so a file the cheap tier declines costs the deep read.
-  expect(load("/roms/cart.sms", bytesOf(segaLike(), 0x20000))).toBe("sms");
-  expect(reads).toEqual([0x134, 0x8200]);
-  // And a file carrying nothing at all is the second read's extension fallback.
-  expect(load("/roms/cart.gg", new Uint8Array(0x8000))).toBe("gg");
-  expect(reads).toEqual([0x134, 0x8200]);
+  // The fixture's magic answers in the first, 16-byte read and pays nothing more, whatever its extension says.
+  expect(load("/roms/cart.gb", toneRom())).toBe("fixture");
+  expect(reads).toEqual([16]);
+  // The Game Boy logo sits past the first tier, so a file the first tier declines costs the second read.
+  expect(load("/roms/cart.rpfix", bytesOf(gbLike(), 0x8000))).toBe("gb");
+  expect(reads).toEqual([16, 0x134]);
+  // And a file carrying nothing reads every tier, and no registered console takes it by its extension alone.
+  expect(load("/roms/cart.gb", new Uint8Array(0x8000))).toBe("unknown");
+  expect(reads).toEqual([16, 0x134]);
   // The registry's tiers are the descriptors' distinct prefix lengths, ascending.
-  expect(sniffLengths()).toEqual([0x134, 0x8200]);
+  expect(sniffLengths()).toEqual([16, 0x134]);
 });
 
 test("each system node's setting, construct-time and param fields are the ones the old tables kept", () => {
@@ -158,10 +160,9 @@ test("every stream layout the old streamsOf reported is the one buildGraph wires
   const wrong: string[] = [];
   const labels = ["mix", "stereoModPins", "pinsPlusRef", "individualMono"];
   for (const [type, mode, buses, ports] of RECORDED_STREAMS) {
-    // Reach each mode the way a store does: the pins and channels splits by the routing (the engine's arm), the pin
-    // reference layout by the stored export label. Only a NES reads either.
-    const split = type === "rp.mesen.nes" && (mode === 1 || mode === 3);
-    const routing = split ? (mode === 1 ? "pinSplit" : "channelSplit") : "onePerInstance";
+    // The recorded type (the Game Boy) declares no export modes, so every mode is reached under the one routing; a
+    // console's pins and channels splits are held by the build-graph goldens' fixture-console rows.
+    const routing = "onePerInstance";
     const system = {
       id: 1,
       platform: PLATFORM_OF[type],
@@ -199,9 +200,6 @@ test("every stream layout the old streamsOf reported is the one buildGraph wires
 // The platform each recorded node type runs, as the store places it: the model only needs one a console registers.
 const PLATFORM_OF: Readonly<Record<string, string>> = {
   "rp.sameboy.gb": "gb",
-  "rp.mesen.nes": "nes",
-  "rp.mesen.gba": "gba",
-  "rp.mesen.sms": "sms",
 };
 
 test("the fields cases.ts probes are the ones the descriptors hold, and a field another node owns is on none", () => {
@@ -250,14 +248,8 @@ test("the registry holds the consoles the product's packages contribute, each no
   // Every core a descriptor names is one the registry knows: the core-config role is named after its core, so a core
   // with no descriptor could not be configured by any role either.
   const cores = registeredCores();
-  expect(cores).toEqual(["sameboy", "mesen"]);
+  expect(cores).toEqual(["sameboy", "consolefix"]);
   expect(types.filter((d) => !cores.includes(d!.core)).map((d) => d!.core)).toEqual([]);
-  // The N8 is the one registered real cart, and it names a platform a descriptor registers.
-  const cart = realCartOf("nes");
-  expect(cart).toEqual({ platform: "nes", cartNode: "rp.n8.nes" });
-  expect(platformEntry(cart!.platform) !== undefined).toBe(true);
-  // The Game Gear is the one platform whose node needs a setting to be the right machine.
-  expect(platformEntry("gg")?.nodeSettings).toEqual({ gameGear: true });
 });
 
 test("each split's tap mode is the export mode its config patch names", () => {
@@ -287,7 +279,7 @@ test("a detector that answers a platform its own descriptor does not list is ref
   // classification's guard is exercised with the descriptor the registry would be handed.
   const misdeclared: ConsoleDescriptor = {
     id: "fixture.bad",
-    core: "mesen",
+    core: "consolefix",
     nodeType: "rp.fixture.bad",
     platforms: [{ id: "gb", label: "Game Boy", extensions: [".gb"] }],
     detect: { prefixBytes: 4, rank: 9, run: () => "n64" },
@@ -297,25 +289,37 @@ test("a detector that answers a platform its own descriptor does not list is ref
   expect(() => detectorAnswer(misdeclared, "n64")).toThrow("which its platforms do not list (gb)");
 });
 
+test("every real cart's platform is declared by a registered console, or is nes", () => {
+  // A cart whose platform no console registers is dormant, which hides a typo in a real cart's platform: the cart is
+  // simply never offered. The one platform a real cart may name with no console of this tree declaring it is `nes`,
+  // the N8's, which a pack's console provides; any other dormant cart is a typo. A pack's own carts are checked when
+  // the pack's consoles arrive.
+  const declared = registeredPlatforms().map((platform) => platform.id);
+  const carts = realCartsRegistry.items();
+  expect(carts.length).toBeGreaterThan(0);
+  const typos = carts.filter((cart) => cart.platform !== "nes" && !declared.includes(cart.platform));
+  expect(typos.map((cart) => `${cart.cartNode} (${cart.platform})`)).toEqual([]);
+});
+
 test("projectConfig refuses an unknown platform and core, naming the registered set", () => {
   const known = registeredPlatforms().map((p) => p.id);
-  // The order is the descriptors': the product's, then a package's own list (mesen declares its GBA before its NES, so
-  // the extension lists keep the order the shell's own lists had).
-  expect(known).toEqual(["gb", "gba", "nes", "sms", "gg"]);
-  expect(registeredCores()).toEqual(["sameboy", "mesen"]);
+  // The order is the descriptors': the product's, then each committed package's (this file commits the fixture
+  // console).
+  expect(known).toEqual(["gb", "fixture"]);
+  expect(registeredCores()).toEqual(["sameboy", "consolefix"]);
   const platform = platformSchema.safeParse("n64");
   expect(platform.success).toBe(false);
   expect(platform.error?.issues[0]?.message).toBe(`unknown platform "n64" (known: ${known.join(", ")})`);
   const core = coreSchema.safeParse("gambatte");
   expect(core.success).toBe(false);
-  expect(core.error?.issues[0]?.message).toBe(`unknown core "gambatte" (known: sameboy, mesen)`);
+  expect(core.error?.issues[0]?.message).toBe(`unknown core "gambatte" (known: sameboy, consolefix)`);
   // parseConfig keeps an entry that fails only on a platform or core no package registers as a placeholder
   // (docs/downloadable-packs-m3-design.md section 1), so a file with one such entry loads the others and saves it back.
   const loaded = parseConfig(
     JSON.stringify({
       schemaVersion: "4",
       systems: [
-        { platform: "n64", core: "mesen" },
+        { platform: "n64", core: "consolefix" },
         { platform: "gb", core: "sameboy" },
       ],
     }),
@@ -342,14 +346,3 @@ function gbLike(): { at: number; bytes: number[] } {
     ],
   };
 }
-function segaLike(): { at: number; bytes: number[] } {
-  return { at: 0x7ff0, bytes: [0x54, 0x4d, 0x52, 0x20, 0x53, 0x45, 0x47, 0x41] };
-}
-
-test("the dev product holds every real cart it registers active", () => {
-  // A cart dormant in the dev product names a platform no package of this tree declares: a typo, since the dev list
-  // links every console package; a pack's own carts are checked when the pack's consoles arrive.
-  const registered = realCartsRegistry.items().map((cart) => cart.cartNode);
-  expect(registeredRealCarts().map((cart) => cart.cartNode)).toEqual(registered);
-  expect(registered.length).toBeGreaterThan(0);
-});

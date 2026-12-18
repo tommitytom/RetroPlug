@@ -40,8 +40,8 @@ struct N8Nes {
     // One cart, one link: the planner refuses a second node of this type in a plan (buildGraph places one, for the
     // first NES whose "drive the real cart" setting is on).
     static constexpr bool unique = true;
-    // rp.mesen.nes's two inputs the cart's FIFO is fed from, shaped as that node's are, so a source wired to one wires
-    // to the other.
+    // A NES pack's system node's two inputs the cart's FIFO is fed from, shaped as that node's are, so a source wired
+    // to one wires to the other.
     struct {
         rp::events_in midi;
         rp::bytes_in  bytes;
@@ -60,7 +60,7 @@ struct N8Nes {
     rp_device_jobs jobs{this, &submitJob};
     // The volume the link was last given, in whole percent (NaN: none yet, so the first block gives it), and whether
     // the link read connected in the last block, so a reconnect gives it again.
-    double volumeSent = std::numeric_limits<double>::quiet_NaN();
+    double sentVolume = std::numeric_limits<double>::quiet_NaN();
     bool   wasConnected = false;
     // The notes the cart was sent a note-on for and no note-off yet (a channel's 128 notes a channel, 16 channels), and
     // of those, the ones whose note-off the link dropped (it was down, or a job held it). An owed note-off goes out at
@@ -141,7 +141,7 @@ struct N8Nes {
         // value is the last block's end.
         const double flag = connected ? 1.0 : 0.0;
         if (flag != outputs.connected.queue->start) outputs.connected.push(0, flag);
-        if (connected && !wasConnected) volumeSent = std::numeric_limits<double>::quiet_NaN();  // every connect again
+        if (connected && !wasConnected) sentVolume = std::numeric_limits<double>::quiet_NaN();  // every connect again
         wasConnected = connected;
         applyVolume();
         if (connected && owed.any()) payOwed(rate);
@@ -166,9 +166,9 @@ struct N8Nes {
         if (latest != latest) return;  // NaN reaches a param only over a wire, and moves nothing
         const double percent = static_cast<double>(std::lround(
             std::clamp(latest, static_cast<double>(kExpansionVolumeMin), static_cast<double>(kExpansionVolumeMax))));
-        if (percent == volumeSent) return;
+        if (percent == sentVolume) return;
         cart->setExpansionVolume(expansionVolumeRegister(percent));
-        volumeSent = percent;
+        sentVolume = percent;
     }
 
     // One MIDI message to the link, keeping the books on its notes. Whether it went is the push's own answer, so the

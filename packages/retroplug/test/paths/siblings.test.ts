@@ -5,6 +5,7 @@
 // list are pure kernels: they take predicates / return an ordered list, and the
 // systems domain wires them to the live systems + Backend later.
 import { test, expect } from "@retroplug/testing";
+import "../_trackfix";
 import {
   siblingPath,
   siblingSavPath,
@@ -76,10 +77,7 @@ test("siblingRomCandidates: exact stem first, every ROM extension in order", () 
   expect(siblingRomCandidates("/roms/game.sav")).toEqual([
     "/roms/game.gb",
     "/roms/game.gbc",
-    "/roms/game.gba",
-    "/roms/game.nes",
-    "/roms/game.sms",
-    "/roms/game.gg",
+    "/roms/game.rpfix",
   ]);
 });
 
@@ -87,16 +85,10 @@ test("siblingRomCandidates: a -<digits> slot also probes the base stem, after th
   expect(siblingRomCandidates("/roms/game-2.sav")).toEqual([
     "/roms/game-2.gb",
     "/roms/game-2.gbc",
-    "/roms/game-2.gba",
-    "/roms/game-2.nes",
-    "/roms/game-2.sms",
-    "/roms/game-2.gg",
+    "/roms/game-2.rpfix",
     "/roms/game.gb",
     "/roms/game.gbc",
-    "/roms/game.gba",
-    "/roms/game.nes",
-    "/roms/game.sms",
-    "/roms/game.gg",
+    "/roms/game.rpfix",
   ]);
 });
 
@@ -105,19 +97,13 @@ test("siblingRomCandidates: only a purely-numeric suffix adds the base stem", ()
   expect(siblingRomCandidates("/roms/game-2a.sav")).toEqual([
     "/roms/game-2a.gb",
     "/roms/game-2a.gbc",
-    "/roms/game-2a.gba",
-    "/roms/game-2a.nes",
-    "/roms/game-2a.sms",
-    "/roms/game-2a.gg",
+    "/roms/game-2a.rpfix",
   ]);
   // dangling dash (nothing after it) → no base stem
   expect(siblingRomCandidates("/roms/game-.sav")).toEqual([
     "/roms/game-.gb",
     "/roms/game-.gbc",
-    "/roms/game-.gba",
-    "/roms/game-.nes",
-    "/roms/game-.sms",
-    "/roms/game-.gg",
+    "/roms/game-.rpfix",
   ]);
 });
 
@@ -125,9 +111,6 @@ test("siblingRomCandidates: no directory yields bare relative candidates", () =>
   expect(siblingRomCandidates("game.sav")).toEqual([
     "game.gb",
     "game.gbc",
-    "game.gba",
-    "game.nes",
-    "game.sms",
-    "game.gg",
+    "game.rpfix",
   ]);
 });

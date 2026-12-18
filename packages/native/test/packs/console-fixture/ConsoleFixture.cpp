@@ -1,6 +1,6 @@
 // RetroPlug's fixture console (docs/downloadable-packs-part3b-plan.md): the core, its build function and its node type,
-// rp.consolefix.tone, on the generic SystemNode template as a console's package writes its own (the Mesen package's
-// MesenNode.cpp is the model). The ROM, the sound and the memory are described in ConsoleFixture.hpp and README.md.
+// rp.consolefix.tone, on the generic SystemNode template as a console's package writes its own (a console package's
+// node source is the model). The ROM, the sound and the memory are described in ConsoleFixture.hpp and README.md.
 
 #include "ConsoleFixture.hpp"
 
@@ -510,6 +510,11 @@ struct ToneSettings {
 };
 
 using LevelParam = rp::int_param<"Level", rp::range{0, 200, 100}, "%">;
+// The expansion volume a driven cart takes from its system (buildGraph gives the cart node the system's own knob), in
+// n8wire/ExpansionVolume.hpp's range, restated since the fixture links no n8 package. The fixture has no expansion
+// chip, so the core never reads it: the node declares it so a document carrying the knob plans, and the cart's twin
+// (FixtureCart.cpp) is what a test reads.
+using ExpansionVolumeParam = rp::int_param<"Expansion volume", rp::range{0, 200, 100}, "%">;
 
 struct ToneNode : SystemNode<ToneNode, cf::ToneSystem, ToneSettings> {
     static constexpr const char* id = "rp.consolefix.tone";
@@ -524,8 +529,9 @@ struct ToneNode : SystemNode<ToneNode, cf::ToneSystem, ToneSettings> {
     } inputs;
     struct { rp::audio_out<rp::stereo> mix; } outputs;
     struct {
-        GainParam  gain;
-        LevelParam level;
+        GainParam            gain;
+        LevelParam           level;
+        ExpansionVolumeParam expansionVolume;
     } params;
     double levelApplied = kUnapplied;  // the level param's value the core has
 

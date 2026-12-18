@@ -30,18 +30,12 @@ function entry(over: Partial<SystemEntry>): SystemEntry {
   } as SystemEntry;
 }
 
-test("a built-in package is recorded by its id, and by its pack.json name where it has one", () => {
+test("a built-in package is recorded by its id, which is its name where its pack.json gives none", () => {
   const [gb] = buildConfig(DEFAULT_SETTINGS, [entry({ roles: [{ kind: "sameboy", config: {} }] })]).systems;
   expect(gb.provenance).toEqual({
     platform: { id: "sameboy", name: "sameboy" },
     roles: { sameboy: { id: "sameboy", name: "sameboy" } },
   });
-  // The dev list links Mesen, whose pack.json names it: a project saved here names Mesen on a build where it is a pack.
-  const [nes] = buildConfig(DEFAULT_SETTINGS, [
-    entry({ platform: "nes", core: "mesen", romPath: "/roms/a.nes", roles: [{ kind: "mesen", config: {} }] }),
-  ]).systems;
-  expect(nes.provenance?.platform).toEqual({ id: "mesen", name: "Mesen" });
-  expect(nes.provenance?.roles?.mesen).toEqual({ id: "mesen", name: "Mesen" });
 });
 
 test("a pack is recorded with the name and version the pack list gives it", () => {

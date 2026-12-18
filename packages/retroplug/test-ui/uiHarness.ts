@@ -147,7 +147,7 @@ export const ui = {
   fileDrop(paths: string | string[], x: number, y: number): void {
     rp.fileDrop(Array.isArray(paths) ? paths.join("\n") : paths, x, y);
   },
-  /** The absolute resources/roms directory (so a test can drop a real, bootable ROM by path). */
+  /** The absolute staged ROMs directory (so a test can drop a real, bootable ROM by path). */
   romDir(): string { return rp.romDir(); },
   /** Advance the emulator by `ms` so tiles receive live frames (pump() only ticks LVGL). */
   advance(ms: number): void { rp.advance(ms); },

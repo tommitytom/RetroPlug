@@ -9,10 +9,10 @@ Scope is **CLAP and VST3**. LV2, VST2, AU, JACK and the standalone keep today's 
 they pass no callback, `Plugin::canUpdateParameterInfo()` is false there, and the pool keeps the names
 it was declared with.
 
-Verified against real Reaper in both formats (`pnpm reaper:params` / `reaper:params-clap`) and per
-BlipToaster build (`reaper:params-vrc7`). Section 1 describes DPF as it stood before the fork and section
-2 what the formats allow; sections 3-5 describe the design as built, and section 9 records where the
-build diverged from the original plan and why.
+Verified against real Reaper in both formats (`pnpm reaper:params` / `reaper:params-clap`), and by autoloading a ROM
+file (`reaper:params-autoload`, and `reaper:win-params` on Windows; section 6). Section 1 describes DPF as it stood
+before the fork and section 2 what the formats allow; sections 3-5 describe the design as built, and section 9
+records where the build diverged from the original plan and why.
 
 ## 1. Why upstream DPF could not do it
 
@@ -301,19 +301,21 @@ override would live in the project JSON, and per the config-migration rule that 
   ([test/plugin/DynamicParameters.test.cpp](../packages/native/test/plugin/DynamicParameters.test.cpp)),
   which drives `reinitParameters()` directly over a toy plugin with no plugin format built at all.
   It pins the classifier and, critically, that toggling hidden never writes `Parameter::hints`.
-- **Real hosts, per-chip.** `pnpm reaper:params-vrc7` autoloads a BlipToaster VRC7 ROM through a
-  hand-written thin `.rplg` (no `roles` key, so loading it re-runs the ROM providers - the detection
-  chain under test) and asserts the host reports that build's lanes: a core 2A03 lane, a per-voice FM
-  lane, and a chip-global custom-patch lane, so a build that silently fell back to the 2A03 table
-  fails. Deterministic, no mouse. It is the only coverage of the per-chip tables, which the mGB path
-  below never reaches. Point `RP_PARAMS_ROM` at any build to check another.
+- **Real hosts, autoloaded.** `pnpm reaper:params-autoload` (and `pnpm reaper:win-params`, its Windows twin through
+  [tools/run-reaper-params.ps1](../tools/run-reaper-params.ps1)) autoloads mGB's own ROM file
+  (`packages/mgb/rom/mGB.gb`) through a hand-written thin `.rplg` (no `roles` key, so loading it re-runs the ROM
+  providers - the detection chain under test) and asserts the host reports mGB's lanes: one of each voice, and the
+  WAV voice's own names for CC 1 and CC 2. Deterministic, no mouse, and the one params path Windows runs. Point
+  `RP_PARAMS_ROM` at another ROM, with `RP_PARAMS_EXPECT_LANES`, to check its table. Until the Mesen pack left this
+  tree, the leg autoloaded BlipToaster's VRC7 build on it; no real-host check reaches a NES cart's per-chip tables
+  now.
 - **Real hosts, re-labelling.** `pnpm reaper:params` (VST3) and `pnpm reaper:params-clap` (CLAP), both
   [tools/run-reaper-params.sh](../tools/run-reaper-params.sh) (the CLAP leg sets `RP_PARAMS_FORMAT=clap`), insert
   RetroPlug with no project, read every parameter name through ReaScript, click-load mGB **through the UI**,
   and re-read: the names must become mGB's map, `"1: CC 1"` must be gone, and the count must not have
   moved. This is the only check that proves a host acts on the flag the plugin raises, and loading
   through the UI also covers the editor idle poll. All three are in
-  [run-reaper-suite.sh](../tools/run-reaper-suite.sh) as `params-vst3` / `params-clap` / `params-vrc7`;
+  [run-reaper-suite.sh](../tools/run-reaper-suite.sh) as `params-vst3` / `params-clap` / `params-autoload`;
   none is in CI (they need a full DAW + X stack).
 - Run the re-labelling check per format (VST3 and CLAP): the two take different paths in DPF. The format is requested by
   its **prefixed** name (`"CLAPi: RetroPlug"`) and then re-checked against what Reaper actually loaded. A bare

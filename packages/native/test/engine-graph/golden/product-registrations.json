@@ -210,9 +210,6 @@
         "rp.host.audio-out",
         "rp.n8.nes",
         "rp.n8.midi-policy",
-        "rp.mesen.nes",
-        "rp.mesen.gba",
-        "rp.mesen.sms",
         "rp.host.midi-in",
         "rp.host.midi-out"
     ],
@@ -319,9 +316,6 @@
         "rp.host.audio-out",
         "rp.n8.nes",
         "rp.n8.midi-policy",
-        "rp.mesen.nes",
-        "rp.mesen.gba",
-        "rp.mesen.sms",
         "rp.host.midi-in",
         "rp.host.midi-out"
     ],
@@ -349,9 +343,6 @@
         "rp.host.audio-out",
         "rp.n8.nes",
         "rp.n8.midi-policy",
-        "rp.mesen.nes",
-        "rp.mesen.gba",
-        "rp.mesen.sms",
         "rp.host.midi-in",
         "rp.host.midi-out"
     ],

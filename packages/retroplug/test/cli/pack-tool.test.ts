@@ -17,7 +17,7 @@ test("the verbs and their arguments", () => {
   expect(parsePackArgs(["install", "a.rppack"])).toEqual({ verb: "install", arg: "a.rppack" });
   expect(parsePackArgs(["list"])).toEqual({ verb: "list", json: false });
   expect(parsePackArgs(["list", "--json"])).toEqual({ verb: "list", json: true });
-  expect(parsePackArgs(["remove", "mesen"])).toEqual({ verb: "remove", id: "mesen" });
+  expect(parsePackArgs(["remove", "consolefix"])).toEqual({ verb: "remove", id: "consolefix" });
   expect(() => parsePackArgs([])).toThrow(
     "pack: expected install <file.rppack|id[@version]>, for-rom <file>, search [text], update [id], list [--json], " +
       "roms [id], remove <id> or new <id> [dir]",
@@ -117,7 +117,8 @@ test("the listing table", () => {
   expect(formatListing({ rows: [] })).toBe("no packs");
   expect(formatListing({
     rows: [
-      { id: "mesen", name: "Mesen", version: "0.1.0", origin: "installed", status: "loaded", pending: "0.2.0" },
+      { id: "consolefix", name: "Console Fixture", version: "0.1.0", origin: "installed", status: "loaded",
+        pending: "0.2.0" },
       { id: "dev", version: "1.0.0", origin: "development", status: "refused", reason: "pack dev has no library" },
       { id: "gone", version: "2.0.0", origin: "installed", status: "loaded", remove: true },
       { id: "over", version: "1.0.0", origin: "development", status: "loaded", installed: "2.0.0" },
@@ -126,12 +127,12 @@ test("the listing table", () => {
     ],
     state: "state.json: newer",
   })).toBe([
-    "id     version  origin       status",
-    "mesen  0.1.0    installed    loaded   0.2.0 at the next launch",
-    "dev    1.0.0    development  refused  pack dev has no library",
-    "gone   2.0.0    installed    loaded   removed at the next launch",
-    "over   1.0.0    development  loaded   installed 2.0.0 waits behind it",
-    "both   1.0.0    development  loaded   overrides the installed one",
+    "id          version  origin       status",
+    "consolefix  0.1.0    installed    loaded   0.2.0 at the next launch",
+    "dev         1.0.0    development  refused  pack dev has no library",
+    "gone        2.0.0    installed    loaded   removed at the next launch",
+    "over        1.0.0    development  loaded   installed 2.0.0 waits behind it",
+    "both        1.0.0    development  loaded   overrides the installed one",
     "warning: state.json: newer",
   ].join("\n"));
 });

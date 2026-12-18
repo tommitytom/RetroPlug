@@ -1,7 +1,6 @@
 // F7 (cli/audio-assert.ts): the ergonomic assertions - assertInTune / assertPitchInTune throw only when out
 // of tune; spectralFingerprint is stable for identical audio and moves for different timbre; and a non-finite
-// render fails. The F1->F7 path on a real VRC6 core (decoded Hz -> assertInTune) runs in the Mesen repo
-// (packages/mesen/test/cli/dsp-audio-assert).
+// render fails. The F1->F7 path on a real VRC6 core (decoded Hz -> assertInTune) runs in a NES pack's repo.
 import { test, expect } from "@retroplug/testing";
 import { assertInTune, assertPitchInTune, spectralFingerprint, assertFingerprint } from "../cli/audio-assert";
 

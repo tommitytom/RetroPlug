@@ -8,7 +8,7 @@ import { composeAppStores, type AppStores } from "../../src/appStores";
 import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
 import type { MenuAction, MenuItem } from "@retroplug/ui/menu";
 import { ROM_SIZE, BANK_SIZE, PALETTE_SIZE, PALETTE_CHECK } from "@retroplug/lsdj/rom";
-import { gbRomBattery, nesRom } from "../systems/fixtures";
+import { gbRomBattery } from "../systems/fixtures";
 
 function ctxOf(stores: AppStores): MenuContext {
   return {
@@ -59,13 +59,13 @@ function lsdjKids(be: MockBackend, stores: AppStores, romPath: string): () => Me
   return () => submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj");
 }
 
-test("the LSDj submenu shows Kits / Fonts / Palettes asset submenus for a full ROM (not for a plain NES)", () => {
+test("the LSDj submenu shows Kits / Fonts / Palettes asset submenus for a full ROM (not for a plain Game Boy ROM)", () => {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
 
-  // A plain NES ROM → no lsdj-sync role → no LSDj submenu.
-  be.seed("/roms/plain.nes", nesRom());
-  const plainId = stores.project.systems.addSystem("/roms/plain.nes")!;
+  // A plain Game Boy ROM (no LSDJ title) → no lsdj-sync role → no LSDj submenu.
+  be.seed("/roms/plain.gb", gbRomBattery());
+  const plainId = stores.project.systems.addSystem("/roms/plain.gb")!;
   const plain = stores.project.systems.view().find((s) => s.id === plainId)!;
   expect(findItem(buildInstanceMenu({ ...ctxOf(stores), system: plain }).items, "inst-lsdj")).toBe(undefined);
   stores.project.systems.removeSystem(plainId);

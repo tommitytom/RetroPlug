@@ -16,7 +16,12 @@ import { ResourcePool, systemHandles } from "../../src/graph/systemResources";
 import type { ConstructSpec, SetGraphResult } from "../../src/backend";
 import { warned } from "../_warnings";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
-import { gbRom, nesRom } from "./fixtures";
+import { definePackage } from "@retroplug/core/definePackage";
+import { intIn, label, type ConsoleDescriptor } from "@retroplug/core/consoles";
+import type { RoleType } from "@retroplug/core/systemRoles";
+import { APP_BUILDERS } from "../../src/packs/loadPacks";
+import { commitContributions } from "../../src/contributions/registry";
+import { gbRom, toneRom } from "./fixtures";
 import "../_trackfix";
 import { trackfixRom } from "../_trackfix";
 
@@ -49,6 +54,48 @@ const canon = (v: unknown): unknown => JSON.parse(canonicalJson(v));
 // The ids a boot put that the engine still holds, in put order (a refusal's id 0 aside).
 const heldIds = (be: MockBackend): number[] =>
   be.putResourceCalls.map((c) => c.id).filter((id) => id > 0 && be.resource(id) !== undefined);
+
+// A console of this file's own, committed as a pack's halves are at load: the one shape the fixture console cannot
+// take, a construct-time field whose role schema repairs a stored value to one that is NOT the node's fallback. Its
+// `depth` is taken in 0..1<<20 with a fallback of 0, and its schema clamps into that range, so a stored 2_000_000 is
+// built at 0 and parses to 1<<20. `mode` is a live setting. Its own platform, magic, core and node type, so no other
+// case in this file classifies as it.
+const REPAIRFIX_CORE = "repairfix";
+const REPAIRFIX_MAGIC = [0x52, 0x50, 0x52, 0x50, 0x1a]; // "RPRP" 0x1A
+const REPAIRFIX_MODES = ["a", "b"] as const;
+const REPAIRFIX: ConsoleDescriptor = {
+  id: "repairfix.box",
+  core: REPAIRFIX_CORE,
+  nodeType: "rp.repairfix.box",
+  platforms: [{ id: "repairfix", label: "Repair Fixture", extensions: [".rprep"] }],
+  detect: { prefixBytes: 16, rank: 9, run: (b) => (REPAIRFIX_MAGIC.every((v, i) => b[i] === v) ? "repairfix" : null) },
+  hasBattery: () => false,
+  settingFields: { mode: label(REPAIRFIX_MODES) },
+  constructFields: { depth: { takes: intIn(0, 1 << 20), fallback: 0 } },
+};
+const REPAIRFIX_ROLE: RoleType = {
+  kind: REPAIRFIX_CORE,
+  category: "system",
+  schema: {
+    parse: (raw: unknown) => {
+      const o = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+      const depth = typeof o.depth === "number" && Number.isFinite(o.depth) ? Math.round(o.depth) : 0;
+      return {
+        mode: typeof o.mode === "string" && (REPAIRFIX_MODES as readonly string[]).includes(o.mode) ? o.mode : "a",
+        depth: Math.min(1 << 20, Math.max(0, depth)),
+      };
+    },
+  },
+};
+commitContributions([
+  ...APP_BUILDERS.consoles!(REPAIRFIX_CORE, { consoles: [REPAIRFIX] }),
+  ...APP_BUILDERS.app!(REPAIRFIX_CORE, definePackage({ roles: [REPAIRFIX_ROLE] })),
+]);
+const repairfixRom = (): Uint8Array => {
+  const b = new Uint8Array(16);
+  b.set(REPAIRFIX_MAGIC, 0);
+  return b;
+};
 
 test("add: puts the ROM and the battery seed, then publishes the document that names them", () => {
   const { be, store } = newStore();
@@ -165,9 +212,9 @@ test("every put is balanced by a release once every system is gone", () => {
   const { be, store } = newStore();
   be.seed("/roms/a.gb", gbRom());
   be.seed("/roms/a.sav", "battery");
-  be.seed("/roms/b.nes", nesRom());
+  be.seed("/roms/b.rpfix", toneRom());
   const a = store.addSystem("/roms/a.gb")!;
-  const b = store.addSystem("/roms/b.nes")!;
+  const b = store.addSystem("/roms/b.rpfix")!;
   store.duplicateSystem(a);
   store.reset(a);
   store.reloadSystem(b);
@@ -227,11 +274,11 @@ test("a put that throws partway through a boot gives back what it already put, a
 test("a project load drops the system a refusal names, with a note, and publishes the rest", () => {
   const be = new MockBackend("/cfg");
   be.seed("/roms/a.gb", gbRom());
-  be.seed("/roms/b.nes", nesRom());
+  be.seed("/roms/b.rpfix", toneRom());
   be.seed("/roms/c.gb", gbRom());
   const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
   project.systems.addSystem("/roms/a.gb");
-  project.systems.addSystem("/roms/b.nes");
+  project.systems.addSystem("/roms/b.rpfix");
   project.systems.addSystem("/roms/c.gb");
   const bytes = project.exportBytes()!;
 
@@ -244,7 +291,7 @@ test("a project load drops the system a refusal names, with a note, and publishe
     if (!bad && second !== undefined) {
       bad = second;
       be.graphRequests.push(request);
-      return { ok: false, errors: [{ nodeId: `sys-${second}`, port: "", code: "activate-failed", message: "the ROM is not a NES ROM" }] };
+      return { ok: false, errors: [{ nodeId: `sys-${second}`, port: "", code: "activate-failed", message: "the ROM is not a fixture ROM" }] };
     }
     return setGraph(request);
   };
@@ -385,11 +432,11 @@ test("a release that throws keeps its handle: the pool forgets it only once the 
 
 test("a construct-time edit resets the system: a new id, a re-read ROM, the battery carried, the new value", () => {
   const { be, store } = newStore();
-  be.seed("/roms/a.nes", nesRom());
-  const id = store.addSystem("/roms/a.nes")!;
+  be.seed("/roms/a.rpfix", toneRom());
+  const id = store.addSystem("/roms/a.rpfix")!;
   const before = store.systems()[0].resources;
   be.log.length = 0;
-  expect(store.setRoleConfig(id, "mesen", { fifo: "hardware", fifoDepth: 4096 })).toBe(true);
+  expect(store.setRoleConfig(id, "consolefix", { layout: "split", sdRoot: "/sd" })).toBe(true);
   const next = store.systems()[0].id;
   expect(next === id).toBe(false); // a construct-time field is read at the build, so the node is rebuilt
   expect(store.systems().length).toBe(1);
@@ -397,11 +444,11 @@ test("a construct-time edit resets the system: a new id, a re-read ROM, the batt
   // The live battery is carried: the seed is the old core's, read back rather than the .sav on disk. The ROM is read
   // again from its path, as every boot reads its own.
   expect(be.bootOf(next)!.sramBytes).toEqual(sramBytesFor(id));
-  expect(be.bootOf(next)!.rom!.spec).toEqual({ type: "rom", path: "/roms/a.nes" });
+  expect(be.bootOf(next)!.rom!.spec).toEqual({ type: "rom", path: "/roms/a.rpfix" });
   expect(store.systems()[0].resources.rom === before.rom).toBe(false);
   const settings = be.bootOf(next)!.settings;
-  expect(settings.fifo).toBe("hardware");
-  expect(settings.fifoDepth).toBe(4096);
+  expect(settings.layout).toBe("split");
+  expect(settings.sdRoot).toBe("/sd");
   // The ROM and the carried battery, made before the document that names them, then the old system's handle once it
   // planned (it held no seed: there was no .sav on disk).
   expect(order(be)).toEqual(["putResource", "putResource", "setGraph", "releaseResource"]);
@@ -410,9 +457,9 @@ test("a construct-time edit resets the system: a new id, a re-read ROM, the batt
 
 test("reset of the id a construct-time edit replaced resets what it became, carrying that system's battery", () => {
   const { be, store } = newStore();
-  be.seed("/roms/a.nes", nesRom());
-  const id = store.addSystem("/roms/a.nes")!;
-  expect(store.setRoleConfig(id, "mesen", { fifo: "hardware", fifoDepth: 4096 })).toBe(true);
+  be.seed("/roms/a.rpfix", toneRom());
+  const id = store.addSystem("/roms/a.rpfix")!;
+  expect(store.setRoleConfig(id, "consolefix", { layout: "split", sdRoot: "/sd" })).toBe(true);
   const rebuilt = store.systems()[0].id;
   expect(rebuilt === id).toBe(false);
   const replacement = store.systems()[0].resources;
@@ -426,8 +473,8 @@ test("reset of the id a construct-time edit replaced resets what it became, carr
   expect(store.focused()).toBe(next);
   // What it reset is the system the edit built: the new value is still its node's, and the battery it boots with is
   // the replacement's live one, not the system the caller's id named before the edit.
-  expect(be.bootOf(next as number)!.settings.fifo).toBe("hardware");
-  expect(be.bootOf(next as number)!.settings.fifoDepth).toBe(4096);
+  expect(be.bootOf(next as number)!.settings.layout).toBe("split");
+  expect(be.bootOf(next as number)!.settings.sdRoot).toBe("/sd");
   expect(be.bootOf(next as number)!.sramBytes).toEqual(sramBytesFor(rebuilt));
   // The replacement's own ROM and seed are the ones the document stopped naming, so they go after it planned.
   expect(order(be)).toEqual(["putResource", "putResource", "setGraph", "releaseResource", "releaseResource"]);
@@ -436,11 +483,11 @@ test("reset of the id a construct-time edit replaced resets what it became, carr
 
 test("reset follows a chain of rebuilds: the first id resets the live end of it", () => {
   const { be, store } = newStore();
-  be.seed("/roms/a.nes", nesRom());
-  const first = store.addSystem("/roms/a.nes")!;
-  expect(store.setRoleConfig(first, "mesen", { fifo: "hardware" })).toBe(true);
+  be.seed("/roms/a.rpfix", toneRom());
+  const first = store.addSystem("/roms/a.rpfix")!;
+  expect(store.setRoleConfig(first, "consolefix", { layout: "split" })).toBe(true);
   const second = store.systems()[0].id;
-  expect(store.setRoleConfig(second, "mesen", { fifoDepth: 4096 })).toBe(true);
+  expect(store.setRoleConfig(second, "consolefix", { sdRoot: "/sd" })).toBe(true);
   const third = store.systems()[0].id;
   expect(third === second).toBe(false);
   const next = store.reset(first);
@@ -448,37 +495,37 @@ test("reset follows a chain of rebuilds: the first id resets the live end of it"
   expect(next === third).toBe(false);
   expect(store.systems().map((e) => e.id)).toEqual([next as number]);
   // Both edits are still what its node names, and the battery carried is the live end's.
-  expect(be.bootOf(next as number)!.settings.fifo).toBe("hardware");
-  expect(be.bootOf(next as number)!.settings.fifoDepth).toBe(4096);
+  expect(be.bootOf(next as number)!.settings.layout).toBe("split");
+  expect(be.bootOf(next as number)!.settings.sdRoot).toBe("/sd");
   expect(be.bootOf(next as number)!.sramBytes).toEqual(sramBytesFor(third));
 });
 
 test("the replaced-id map is capped: a very old id stops resolving, the recent ones still do", () => {
   const { be, store } = newStore();
-  be.seed("/roms/a.nes", nesRom());
-  const first = store.addSystem("/roms/a.nes")!;
+  be.seed("/roms/a.rpfix", toneRom());
+  const first = store.addSystem("/roms/a.rpfix")!;
   // Every construct-time edit replaces the system, so a session that does this hundreds of times must not keep every
   // id that ever named it. The cap keeps the most recent ones, which is what code written against the old contract
   // holds: it reset the id it had just edited.
   for (let i = 0; i < 200; i++) {
     const id = store.systems()[0].id;
-    expect(store.setRoleConfig(id, "mesen", { fifo: "hardware", fifoDepth: 1000 + i })).toBe(true);
+    expect(store.setRoleConfig(id, "consolefix", { sdRoot: `/sd/${1000 + i}` })).toBe(true);
   }
   expect(store.systems().length).toBe(1);
   expect(store.reset(first)).toBe(null); // evicted long ago
   const recent = store.reset(first + 190);
   expect(recent === null).toBe(false);
   expect(store.systems().map((e) => e.id)).toEqual([recent as number]);
-  expect(be.bootOf(recent as number)!.settings.fifoDepth).toBe(1199); // the live system's own value
+  expect(be.bootOf(recent as number)!.settings.sdRoot).toBe("/sd/1199"); // the live system's own value
   store.removeSystem(recent as number);
   expect(store.reset(first + 190)).toBe(null); // its chain ended with it
 });
 
 test("reset of a replaced id whose live system was removed answers null", () => {
   const { be, store } = newStore();
-  be.seed("/roms/a.nes", nesRom());
-  const id = store.addSystem("/roms/a.nes")!;
-  expect(store.setRoleConfig(id, "mesen", { fifo: "hardware" })).toBe(true);
+  be.seed("/roms/a.rpfix", toneRom());
+  const id = store.addSystem("/roms/a.rpfix")!;
+  expect(store.setRoleConfig(id, "consolefix", { layout: "split" })).toBe(true);
   const rebuilt = store.systems()[0].id;
   expect(store.removeSystem(rebuilt)).toBe(true);
   expect(store.reset(id)).toBe(null);
@@ -489,9 +536,9 @@ test("reset of a replaced id whose live system was removed answers null", () => 
 
 test("only reset follows a replaced id: removeSystem of one does nothing, as it always has", () => {
   const { be, store } = newStore();
-  be.seed("/roms/a.nes", nesRom());
-  const id = store.addSystem("/roms/a.nes")!;
-  expect(store.setRoleConfig(id, "mesen", { fifo: "hardware" })).toBe(true);
+  be.seed("/roms/a.rpfix", toneRom());
+  const id = store.addSystem("/roms/a.rpfix")!;
+  expect(store.setRoleConfig(id, "consolefix", { layout: "split" })).toBe(true);
   const rebuilt = store.systems()[0].id;
   be.log.length = 0;
   expect(store.removeSystem(id)).toBe(false);
@@ -521,18 +568,18 @@ test("a user's ROM replacement is no rebuild: reset of the id it replaced answer
 
 test("a construct-time edit that moves nothing rebuilds nothing, and a live knob stays a document", () => {
   const { be, store } = newStore();
-  be.seed("/roms/a.nes", nesRom());
-  const id = store.addSystem("/roms/a.nes")!;
+  be.seed("/roms/a.rpfix", toneRom());
+  const id = store.addSystem("/roms/a.rpfix")!;
   const resources = store.systems()[0].resources;
   be.log.length = 0;
   // The stored config already names the field's value (every document writes it in full), so writing it again moves
   // no rebuild key: the same system, no put, no document.
-  expect(store.setRoleConfig(id, "mesen", { fifo: "instant" })).toBe(true);
+  expect(store.setRoleConfig(id, "consolefix", { layout: "mix" })).toBe(true);
   expect(order(be)).toEqual([]);
   expect(store.systems()[0].id).toBe(id);
   expect(store.systems()[0].resources).toEqual(resources);
   // A live setting is a document under the id the running node holds.
-  expect(store.setRoleConfig(id, "mesen", { region: "pal" })).toBe(true); // a live setting: a document
+  expect(store.setRoleConfig(id, "consolefix", { transpose: 5 })).toBe(true); // a live setting: a document
   expect(order(be)).toEqual(["setGraph"]);
   expect(store.systems()[0].id).toBe(id);
   expect(store.systems()[0].resources).toEqual(resources);
@@ -540,14 +587,14 @@ test("a construct-time edit that moves nothing rebuilds nothing, and a live knob
 
 test("a construct-time edit whose rebuild is refused leaves the system as it was", () => {
   const { be, store } = newStore();
-  be.seed("/roms/a.nes", nesRom());
-  const id = store.addSystem("/roms/a.nes")!;
+  be.seed("/roms/a.rpfix", toneRom());
+  const id = store.addSystem("/roms/a.rpfix")!;
   const before = store.systems()[0];
   const heldBefore = heldIds(be);
   refuse(be, 1);
-  expect(warned(() => store.setRoleConfig(id, "mesen", { fifo: "hardware" })).result).toBe(false);
+  expect(warned(() => store.setRoleConfig(id, "consolefix", { layout: "split" })).result).toBe(false);
   expect(store.systems()[0]).toEqual(before);
-  expect(store.systems()[0].roles[0].config.fifo).toBe("instant"); // the edit went with the refused rebuild
+  expect(store.systems()[0].roles[0].config.layout).toBe("mix"); // the edit went with the refused rebuild
   expect(heldIds(be)).toEqual(heldBefore);
 });
 
@@ -567,82 +614,83 @@ test("a refused setting edit leaves the role as it was", () => {
 
 test("a sparse stored core config keeps live edits live, and only a construct-time edit rebuilds", () => {
   const { be, store } = newStore();
-  be.seed("/roms/a.nes", nesRom());
-  // A project saved before the mesen role schema grew its construct-time fields: the stored config holds only what
-  // it knew. Every document names every construct-time field (the node's default where the stored config holds none),
-  // so what the running node was built from and what an edit writes are the same values.
+  be.seed("/roms/a.rpfix", toneRom());
+  // A project saved before the role schema grew its construct-time fields: the stored config holds only what it knew.
+  // Every document names every construct-time field (the node's default where the stored config holds none), so what
+  // the running node was built from and what an edit writes are the same values.
   const id = store.adopt({
-    romPath: "/roms/a.nes",
-    core: "mesen",
-    roles: [{ kind: "mesen", config: { region: "pal" } }],
+    romPath: "/roms/a.rpfix",
+    core: "consolefix",
+    roles: [{ kind: "consolefix", config: { transpose: 3 } }],
   })!;
   const resources = store.systems()[0].resources;
   // The document the adopt published already names them, so a live edit moves no rebuild key.
-  expect(be.graphNode(`sys-${id}`)?.settings?.fifo).toBe("instant");
-  expect(be.graphNode(`sys-${id}`)?.settings?.n8LinkRttUs).toBe(2200);
+  expect(be.graphNode(`sys-${id}`)?.settings?.layout).toBe("mix");
   be.log.length = 0;
-  expect(store.setRoleConfig(id, "mesen", { removeSpriteLimit: true })).toBe(true); // a live setting: a document
+  expect(store.setRoleConfig(id, "consolefix", { transpose: 5 })).toBe(true); // a live setting: a document
   expect(store.systems()[0].id).toBe(id);
   expect(store.systems()[0].resources).toEqual(resources);
   expect(order(be)).toEqual(["setGraph"]);
-  expect(be.graphNode(`sys-${id}`)?.settings?.removeSpriteLimit).toBe(true);
+  expect(be.graphNode(`sys-${id}`)?.settings?.transpose).toBe(5);
 
   be.log.length = 0;
-  expect(store.setRoleConfig(id, "mesen", { expansionVolume: 40 })).toBe(true); // a param: live, no document
+  expect(store.setRoleConfig(id, "consolefix", { level: 40 })).toBe(true); // a param: live, no document
   expect(store.systems()[0].id).toBe(id);
   expect(store.systems()[0].resources).toEqual(resources);
   expect(order(be)).toEqual([]);
-  expect(
-    be.paramCalls.some((c) => c.nodeId === `sys-${id}` && c.paramId === "expansionVolume" && c.value === 40),
-  ).toBe(true);
+  expect(be.paramCalls.some((c) => c.nodeId === `sys-${id}` && c.paramId === "level" && c.value === 40)).toBe(true);
   expect(be.releaseResourceCalls).toEqual([]);
 
   // A publish after the param-only edit names the whole config now, construct-time fields included: still the same
   // node, so the edit lands live rather than being refused.
   be.log.length = 0;
-  expect(store.setRoleConfig(id, "mesen", { region: "ntsc" })).toBe(true);
+  expect(store.setRoleConfig(id, "consolefix", { transpose: -2 })).toBe(true);
   expect(store.systems()[0].id).toBe(id);
   expect(order(be)).toEqual(["setGraph"]);
-  expect(be.graphNode(`sys-${id}`)?.settings?.region).toBe("ntsc");
+  expect(be.graphNode(`sys-${id}`)?.settings?.transpose).toBe(-2);
 
   // A construct-time field is the one edit that rebuilds, under a new id with the battery.
-  expect(store.setRoleConfig(id, "mesen", { fifo: "hardware" })).toBe(true);
+  expect(store.setRoleConfig(id, "consolefix", { layout: "split" })).toBe(true);
   const rebuilt = store.systems()[0].id;
   expect(rebuilt === id).toBe(false);
-  expect(be.graphNode(`sys-${rebuilt}`)?.settings?.fifo).toBe("hardware");
-  expect(be.graphNode(`sys-${rebuilt}`)?.settings?.removeSpriteLimit).toBe(true);
+  expect(be.graphNode(`sys-${rebuilt}`)?.settings?.layout).toBe("split");
+  expect(be.graphNode(`sys-${rebuilt}`)?.settings?.transpose).toBe(-2);
 });
 
 test("a stored construct value the schema repairs takes the rebuild it needs, rather than a refused document", () => {
   const { be, store } = newStore();
-  be.seed("/roms/a.nes", nesRom());
+  be.seed("/roms/a.rprep", repairfixRom());
   // The stored depth is out of the role schema's range: the node never took it, so the adopt's document names the
   // node's own default. An edit's schema parse clamps it, which is a different value from the one the live core was
   // built with, so the edit rebuilds rather than publishing a document that moves the key under a live id.
   const adopted = warned(() =>
     store.adopt({
-      romPath: "/roms/a.nes",
-      core: "mesen",
-      roles: [{ kind: "mesen", config: { fifoDepth: 2_000_000 } }],
+      romPath: "/roms/a.rprep",
+      core: REPAIRFIX_CORE,
+      roles: [{ kind: REPAIRFIX_CORE, config: { depth: 2_000_000 } }],
     }),
   );
   const id = adopted.result!;
-  expect(be.graphNode(`sys-${id}`)?.settings?.fifoDepth).toBe(0);
+  expect(be.graphNode(`sys-${id}`)?.type).toBe("rp.repairfix.box");
+  expect(be.graphNode(`sys-${id}`)?.settings?.depth).toBe(0);
   const resources = store.systems()[0].resources;
-  expect(store.setRoleConfig(id, "mesen", { region: "pal" })).toBe(true);
+  expect(store.setRoleConfig(id, REPAIRFIX_CORE, { mode: "b" })).toBe(true);
   const rebuilt = store.systems()[0].id;
   expect(rebuilt === id).toBe(false);
-  expect(be.graphNode(`sys-${rebuilt}`)?.settings?.fifoDepth).toBe(1 << 20); // the schema's clamp, in the document
-  expect(be.graphNode(`sys-${rebuilt}`)?.settings?.region).toBe("pal");
+  expect(be.graphNode(`sys-${rebuilt}`)?.settings?.depth).toBe(1 << 20); // the schema's clamp, in the document
+  expect(be.graphNode(`sys-${rebuilt}`)?.settings?.mode).toBe("b");
   expect(store.systems()[0].resources.rom === resources.rom).toBe(false);
+  // The stored config is the repaired one, so the document and the store agree from here on.
+  const stored = store.systems()[0].roles.find((r) => r.kind === REPAIRFIX_CORE)?.config;
+  expect(stored).toEqual({ mode: "b", depth: 1 << 20 });
 });
 
 test("clear publishes the empty document and then gives every system's resources back", () => {
   const { be, store } = newStore();
   be.seed("/roms/a.gb", gbRom());
-  be.seed("/roms/b.nes", nesRom());
+  be.seed("/roms/b.rpfix", toneRom());
   store.addSystem("/roms/a.gb");
-  store.addSystem("/roms/b.nes");
+  store.addSystem("/roms/b.rpfix");
   be.log.length = 0;
   store.clear();
   expect(order(be)).toEqual(["setGraph", "releaseResource", "releaseResource"]);
@@ -653,9 +701,9 @@ test("clear publishes the empty document and then gives every system's resources
 test("clear warns when the empty document is refused and still releases what it held", () => {
   const { be, store } = newStore();
   be.seed("/roms/a.gb", gbRom());
-  be.seed("/roms/b.nes", nesRom());
+  be.seed("/roms/b.rpfix", toneRom());
   store.addSystem("/roms/a.gb");
-  store.addSystem("/roms/b.nes");
+  store.addSystem("/roms/b.rpfix");
   refuse(be, 1);
   const { warnings } = warned(() => store.clear());
   expect(store.systems()).toEqual([]);
@@ -667,9 +715,9 @@ test("clear offers every handle it holds to the engine even when one release thr
   const { be, store } = newStore();
   be.seed("/roms/a.gb", gbRom());
   be.seed("/roms/a.sav", "battery");
-  be.seed("/roms/b.nes", nesRom());
+  be.seed("/roms/b.rpfix", toneRom());
   store.addSystem("/roms/a.gb"); // its ROM and the battery seed
-  store.addSystem("/roms/b.nes"); // its ROM alone
+  store.addSystem("/roms/b.rpfix"); // its ROM alone
   const held = heldIds(be);
   expect(held.length).toBe(3);
   const releaseResource = be.releaseResource.bind(be);
@@ -696,9 +744,9 @@ test("clear offers every handle it holds to the engine even when one release thr
 test("discard drops one system and its resources at once, publishing nothing", () => {
   const { be, store } = newStore();
   be.seed("/roms/a.gb", gbRom());
-  be.seed("/roms/b.nes", nesRom());
+  be.seed("/roms/b.rpfix", toneRom());
   const a = store.addSystem("/roms/a.gb")!;
-  const b = store.addSystem("/roms/b.nes")!;
+  const b = store.addSystem("/roms/b.rpfix")!;
   const doomed = store.systems().find((e) => e.id === a)!;
   be.log.length = 0;
   expect(store.discard(a)).toEqual(doomed);
@@ -714,9 +762,9 @@ test("discard offers every handle of the system it drops even when one release t
   const { be, store } = newStore();
   be.seed("/roms/a.gb", gbRom());
   be.seed("/roms/a.sav", "battery");
-  be.seed("/roms/b.nes", nesRom());
+  be.seed("/roms/b.rpfix", toneRom());
   const a = store.addSystem("/roms/a.gb")!;
-  const b = store.addSystem("/roms/b.nes")!;
+  const b = store.addSystem("/roms/b.rpfix")!;
   const doomed = store.systems().find((e) => e.id === a)!;
   const handles = systemHandles(doomed.resources);
   expect(handles.length).toBe(2); // its ROM and the battery seed
@@ -758,9 +806,9 @@ test("a restore republish that is refused too is reported, with the model still 
 test("DirectGraph puts each system's resources and releases them after the document that stopped naming them", () => {
   const be = new MockBackend("/cfg");
   be.seed("/roms/a.gb", gbRom());
-  be.seed("/roms/b.nes", nesRom());
+  be.seed("/roms/b.rpfix", toneRom());
   const g = new DirectGraph(be);
-  const spec = (romPath: string, platform: "gb" | "nes", core: "sameboy" | "mesen"): ConstructSpec => ({
+  const spec = (romPath: string, platform: "gb" | "fixture", core: "sameboy" | "consolefix"): ConstructSpec => ({
     romPath,
     platform,
     core,
@@ -773,7 +821,7 @@ test("DirectGraph puts each system's resources and releases them after the docum
   const first = be.bootOf(1)!;
   expect(order(be)).toEqual(["putResource", "setGraph"]);
   be.log.length = 0;
-  expect(g.replace(1, spec("/roms/b.nes", "nes", "mesen"), 2)).toBe(true);
+  expect(g.replace(1, spec("/roms/b.rpfix", "fixture", "consolefix"), 2)).toBe(true);
   // The replacing system's ROM is put before the document, the old one released only after it planned.
   expect(order(be)).toEqual(["putResource", "setGraph", "releaseResource"]);
   expect(be.releaseResourceCalls).toEqual([first.rom!.id]);
@@ -786,9 +834,9 @@ test("DirectGraph puts each system's resources and releases them after the docum
 test("DirectGraph puts a throwing publish back as a refused one, and sends the restored model", () => {
   const be = new MockBackend("/cfg");
   be.seed("/roms/a.gb", gbRom());
-  be.seed("/roms/b.nes", nesRom());
+  be.seed("/roms/b.rpfix", toneRom());
   const g = new DirectGraph(be);
-  const spec = (romPath: string, platform: "gb" | "nes", core: "sameboy" | "mesen"): ConstructSpec => ({
+  const spec = (romPath: string, platform: "gb" | "fixture", core: "sameboy" | "consolefix"): ConstructSpec => ({
     romPath,
     platform,
     core,
@@ -810,7 +858,7 @@ test("DirectGraph puts a throwing publish back as a refused one, and sends the r
   };
   const { result: failure, warnings } = warned(() => {
     try {
-      g.add(spec("/roms/b.nes", "nes", "mesen"), 2);
+      g.add(spec("/roms/b.rpfix", "fixture", "consolefix"), 2);
       return "";
     } catch (e) {
       return String(e);
@@ -831,7 +879,7 @@ test("DirectGraph puts a throwing publish back as a refused one, and sends the r
 test("DirectGraph gives back a refused change's resources and keeps the ones it still places", () => {
   const be = new MockBackend("/cfg");
   be.seed("/roms/a.gb", gbRom());
-  be.seed("/roms/b.nes", nesRom());
+  be.seed("/roms/b.rpfix", toneRom());
   const g = new DirectGraph(be);
   const gb: ConstructSpec = {
     romPath: "/roms/a.gb",
@@ -841,10 +889,10 @@ test("DirectGraph gives back a refused change's resources and keeps the ones it 
     savPath: null,
     statePath: null,
   };
-  const nes: ConstructSpec = {
-    romPath: "/roms/b.nes",
-    platform: "nes",
-    core: "mesen",
+  const tone: ConstructSpec = {
+    romPath: "/roms/b.rpfix",
+    platform: "fixture",
+    core: "consolefix",
     embeddedRom: "",
     savPath: null,
     statePath: null,
@@ -853,7 +901,7 @@ test("DirectGraph gives back a refused change's resources and keeps the ones it 
   const heldBefore = heldIds(be);
   be.log.length = 0;
   refuse(be, 1);
-  expect(g.add(nes, 2)).toBe(false);
+  expect(g.add(tone, 2)).toBe(false);
   expect(g.ids()).toEqual([1]);
   expect(heldIds(be)).toEqual(heldBefore);
   // The refused document (which this test's refusal helper records without logging), the resource its boot put given

@@ -37,7 +37,7 @@ struct DisasmLine {
 };
 
 // One row of the execution trace (most-recent first). `text` is the formatted
-// disassembly + register state Mesen logged for that instruction.
+// disassembly + register state the core logged for that instruction.
 struct TraceLine {
     std::uint32_t pc = 0;
     std::string   text;
@@ -52,7 +52,7 @@ struct CallFrame {
 
 // A breakpoint to install. `type`: "execute" (break when PC enters [start,end])
 // | "read" | "write" (break on a CPU access to [start,end]). `end` 0 means a
-// single address (== start). `condition` is an optional Mesen expression
+// single address (== start). `condition` is an optional condition expression
 // (e.g. "A == 0x90").
 struct BreakpointSpec {
     std::string   type;
@@ -72,7 +72,7 @@ struct BreakInfo {
 };
 
 // One breakpoint firing recorded PASSIVELY, during an ordinary render rather than under
-// runUntilBreak. Mesen's headless driver does not block on a break - it records it and returns - so
+// runUntilBreak. A NES pack's headless driver does not block on a break - it records it and returns - so
 // the render loop can note the hit, resume, and carry on. That turns a conditional watchpoint into a
 // continuous INVARIANT check: `value > 15` on a variable is asserted on every write the ROM makes,
 // not only at the moments a test happens to sample.
@@ -104,7 +104,7 @@ struct BreakHitBatch {
 //
 // A snapshot of the five NES APU channels' DECODED musical state — period,
 // duty, volume, length, enable, live output — mirroring a curated subset of
-// Mesen's ApuState (packages/mesen/deps/mesen/Core/NES/NesTypes.h). The raw $4000-$4013 APU
+// the ApuState a NES pack's core keeps. The raw $4000-$4013 APU
 // registers are WRITE-ONLY on the NES (they read back as open bus), so a
 // MIDI-driven ROM's effect on the sound chip can't be seen via readMemory; this
 // exposes what the emulator decodes internally instead. `frequency` is the
@@ -182,7 +182,7 @@ struct ApuDmcState {
 };
 
 // The five NES APU channels' decoded state. Channel names follow NES/bliptoaster
-// convention (pulse1/pulse2), not Mesen's Square1/Square2.
+// convention (pulse1/pulse2), not the core's Square1/Square2.
 struct ApuState {
     ApuSquareState   pulse1;
     ApuSquareState   pulse2;
@@ -239,7 +239,7 @@ struct ExpansionAudioState {
 // -- NES PPU state ----------------------------------------------------------
 //
 // A snapshot of the NES PPU's live timing + register state, mirroring a curated
-// subset of Mesen's NesPpuState (packages/mesen/deps/mesen/Core/NES/NesTypes.h). `scanline`
+// subset of a NES pack core's NesPpuState. `scanline`
 // (-1..260, -1 = pre-render) and `cycle` (0..340) are the current dot position;
 // `frameCount` increments once per rendered frame (so > 0 once the emulator has
 // advanced). `control`/`mask`/`status` are the $2000/$2001/$2002 register bytes
@@ -266,8 +266,8 @@ struct PpuState {
     rfl::Bytestring paletteRam;             // 32-byte palette RAM ($3F00-$3F1F)
 };
 
-// One Mesen event-viewer event (a register read/write, NMI, IRQ, DMA read,
-// etc.). Mesen's event manager logs these per PPU frame and retains only the
+// One NES event-viewer event (a register read/write, NMI, IRQ, DMA read,
+// etc.). The core's event manager logs these per PPU frame and retains only the
 // frame in progress plus the previous one; drainEvents() returns each event
 // ONCE (only what is new since the last call), so a caller that polls at least
 // once per frame sees every event exactly once. `frame` is the event manager's
@@ -292,7 +292,7 @@ struct DebugEvent {
 
 // Optional per-system debugger / profiler, returned by
 // SystemBase::debugTarget() (nullptr when the backend has no debugger).
-// Implemented by the Mesen backends on top of Mesen's debugger; SameBoy has
+// Implemented by a NES pack's backend on top of its core's debugger; SameBoy has
 // none. Kept off SystemBase as a single capability object so the (large) debug
 // surface doesn't bloat the base class and callers branch on nullptr rather
 // than dynamic_cast.
@@ -301,7 +301,7 @@ struct DebugEvent {
 // view, since the session may be a pack's, with a heap of its own (docs/downloadable-packs-m5a-plan.md).
 //
 // Threading: all calls must come from the emulator's emulation thread (the
-// harness's single thread). Mesen's DebugBreakHelper no-ops there, so there is
+// harness's single thread). A NES pack's break helper no-ops there, so there is
 // no cross-thread break/deadlock.
 class IDebugTarget {
 public:
@@ -382,7 +382,7 @@ public:
     virtual BreakInfo stepOver() = 0;
     virtual BreakInfo stepOut() = 0;
 
-    // Drain the events Mesen's event viewer logged (register reads/writes to
+    // Drain the events the core's event viewer logged (register reads/writes to
     // APU/PPU/mapper regs, NMI/IRQ, DMA reads) that are NEW since the last
     // call, oldest first, each stamped with its `frame`. The event manager
     // retains only the frame in progress plus the previous one, so a caller
