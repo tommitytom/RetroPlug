@@ -34,15 +34,44 @@ const DEPARTED_CARTS: Record<string, readonly string[]> = {
 };
 const CART_KNOWLEDGE = Object.values(DEPARTED_CARTS).flat();
 
+/** The consoles whose pack left this tree, with the ids their descriptors register (platform ids, ROM extensions and
+ *  node types; the key is the core, its role kind and its package's id), frozen as they stood when they left: the
+ *  shell still spells none of them. Mesen's NES, GBA, Master System and Game Gear are a pack of its own repo
+ *  (RetroPlug-mesen) since docs/mesen-out-design.md. While a product still links one, the case below holds its
+ *  registered ids to these. */
+const DEPARTED_CONSOLES: Record<
+  string,
+  {
+    readonly platforms: readonly string[];
+    readonly extensions: readonly string[];
+    readonly nodeTypes: readonly string[];
+  }
+> = {
+  mesen: {
+    platforms: ["gba", "gg", "nes", "sms"],
+    extensions: [".gba", ".gg", ".nes", ".sms"],
+    nodeTypes: ["rp.mesen.gba", "rp.mesen.nes", "rp.mesen.sms"],
+  },
+};
+const DEPARTED = Object.values(DEPARTED_CONSOLES);
+
 /** The console registry's platform ids, ROM extensions, cores and node types: the descriptors' own, so nothing here is a
  *  second copy. */
 const PLATFORM_IDS = [
-  ...new Set(consoleDescriptors().flatMap((console) => console.platforms.map((platform) => platform.id))),
+  ...new Set([
+    ...consoleDescriptors().flatMap((console) => console.platforms.map((platform) => platform.id)),
+    ...DEPARTED.flatMap((console) => console.platforms),
+  ]),
 ].sort();
 const ROM_EXTENSIONS = [
-  ...new Set(consoleDescriptors().flatMap((console) => console.platforms.flatMap((platform) => platform.extensions))),
+  ...new Set([
+    ...consoleDescriptors().flatMap((console) => console.platforms.flatMap((platform) => platform.extensions)),
+    ...DEPARTED.flatMap((console) => console.extensions),
+  ]),
 ].sort();
-const CORE_IDS = [...new Set(consoleDescriptors().map((console) => console.core))].sort();
+const CORE_IDS = [
+  ...new Set([...consoleDescriptors().map((console) => console.core), ...Object.keys(DEPARTED_CONSOLES)]),
+].sort();
 /** The one declared node type the shell spells, and why: the MIDI routing node's, which buildGraph builds itself for
  *  every document (core's manifest declares it). It is exempt from the family guard too, because the midi package's name
  *  claims the rp.midi. prefix the routing node already sits in; every other rp.midi.* type is still guarded. The
@@ -52,7 +81,11 @@ const SHELL_NODE_TYPES = ["rp.midi.route"];
  *  declares (its script nodes), but for the shell's own. Both are the registries', so a package a product adds is
  *  guarded without an edit here. */
 const NODE_TYPES = [
-  ...new Set([...consoleDescriptors().map((console) => console.nodeType), ...declaredNodeTypes()]),
+  ...new Set([
+    ...consoleDescriptors().map((console) => console.nodeType),
+    ...DEPARTED.flatMap((console) => console.nodeTypes),
+    ...declaredNodeTypes(),
+  ]),
 ]
   .filter((type) => !SHELL_NODE_TYPES.includes(type))
   .sort();
@@ -63,11 +96,15 @@ const NODE_TYPES = [
 const SHELL_NODE_PACKAGES = ["core", "dsp", "host-io"];
 /** The node types a package registers in its native node set, which no manifest lists: a family prefix per listed
  *  package, so a shell file spelling rp.launchpad.surface-in (the Launchpad's device node) is a hit even though no
- *  manifest declares that type. The departed carts' prefixes are guarded through DEPARTED_CARTS. */
-const NODE_PREFIXES = PACKAGE_IDS.filter((id) => !SHELL_NODE_PACKAGES.includes(id))
-  .concat(Object.keys(DEPARTED_CARTS))
-  .map((id) => `rp.${id}.`)
-  .sort();
+ *  manifest declares that type. The departed carts' and consoles' prefixes are guarded through DEPARTED_CARTS and
+ *  DEPARTED_CONSOLES. */
+const NODE_PREFIXES = [
+  ...new Set(
+    PACKAGE_IDS.filter((id) => !SHELL_NODE_PACKAGES.includes(id))
+      .concat(Object.keys(DEPARTED_CARTS), Object.keys(DEPARTED_CONSOLES))
+      .map((id) => `rp.${id}.`),
+  ),
+].sort();
 /** The packages' own ids: what a kit is compiled by, an embedded ROM is loaded by and an integration is looked up by.
  *  A cart's or a console's id is its package's knowledge, so the shell spells none of them either. */
 const CART_IDS = [
@@ -179,6 +216,19 @@ test("the shell's sources, cli/ and ui/ spell no platform, ROM extension or cart
   expect(stale).toEqual([]);
   // The node-type exception names a type the manifests really declare: one that stopped naming it is stale too.
   expect(declaredNodeTypes().includes("rp.midi.route")).toBe(true);
+});
+
+test("a departed console's frozen ids are its descriptors' own while a product still links it", () => {
+  // The freeze is what keeps a departed console's ids guarded once no product links it. While one still does, the
+  // registry's ids for that core are held to the frozen ones; with none linked there is nothing to compare.
+  for (const [core, frozen] of Object.entries(DEPARTED_CONSOLES)) {
+    const linked = consoleDescriptors().filter((console) => console.core === core);
+    if (linked.length === 0) continue;
+    const platforms = linked.flatMap((console) => console.platforms);
+    expect([...new Set(platforms.map((platform) => platform.id))].sort()).toEqual([...frozen.platforms]);
+    expect([...new Set(platforms.flatMap((platform) => platform.extensions))].sort()).toEqual([...frozen.extensions]);
+    expect(linked.map((console) => console.nodeType).sort()).toEqual([...frozen.nodeTypes]);
+  }
 });
 
 test("the walk reads a table's keys, a pattern and a template tail, not a comment or a property access", async () => {
