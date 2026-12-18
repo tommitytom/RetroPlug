@@ -10,8 +10,8 @@ test("Files lists the fixture console's card beside it, adds, copies out, makes 
   const card = be.configDir() + "/files-ui-card";
   const src = be.configDir() + "/files-ui-src.bin";
   const out = be.configDir() + "/files-ui-out.bin";
-  for (const p of [card + "/nesvj/a.raw", src, out]) be.deleteFile(p);
-  expect(be.writeFile(card + "/nesvj/a.raw", new Uint8Array([1, 2, 3]))).toBeTruthy();
+  for (const p of [card + "/cardfiles/a.raw", src, out]) be.deleteFile(p);
+  expect(be.writeFile(card + "/cardfiles/a.raw", new Uint8Array([1, 2, 3]))).toBeTruthy();
   expect(be.writeFile(src, new Uint8Array([9, 8, 7, 6]))).toBeTruthy();
 
   const g = globalThis as {
@@ -38,8 +38,9 @@ test("Files lists the fixture console's card beside it, adds, copies out, makes 
     ui.pump(60);
   };
 
-  // Pick the card: the system rebuilds under a new id.
+  // Pick the card: the system rebuilds under a new id. Until then the fixture has no card, so no Files row.
   openSystem();
+  expect(ui.findByTextContaining("Files...") == null).toBeTruthy();
   expect(navTo("SD Card: None", 40)).toBeTruthy();
   ui.tapKey(Key.Enter);
   ui.pump(60);
@@ -55,8 +56,8 @@ test("Files lists the fixture console's card beside it, adds, copies out, makes 
   expect(side.x).toBe(tile.x + tile.width);
   expect(ui.findByTextContaining("Files: Fixture Card: /") != null).toBeTruthy();
 
-  // Into nesvj/, then Add File: the stub answers the source file, which lands beside a.raw.
-  expect(navTo("nesvj/", 40)).toBeTruthy();
+  // Into cardfiles/, then Add File: the stub answers the source file, which lands beside a.raw.
+  expect(navTo("cardfiles/", 40)).toBeTruthy();
   ui.tapKey(Key.Enter);
   ui.pump(30);
   expect(ui.findByTextContaining("a.raw") != null).toBeTruthy();
@@ -64,7 +65,7 @@ test("Files lists the fixture console's card beside it, adds, copies out, makes 
   expect(navTo("Add File...", 40)).toBeTruthy();
   ui.tapKey(Key.Enter);
   ui.pump(60);
-  expect(Array.from(be.readFile(card + "/nesvj/files-ui-src.bin") ?? [])).toEqual([9, 8, 7, 6]);
+  expect(Array.from(be.readFile(card + "/cardfiles/files-ui-src.bin") ?? [])).toEqual([9, 8, 7, 6]);
 
   // Copy a.raw out: the stub answers the destination.
   answer = out;
@@ -82,8 +83,8 @@ test("Files lists the fixture console's card beside it, adds, copies out, makes 
   ui.pump(5);
   ui.tapKey(Key.Enter);
   ui.pump(60);
-  expect(be.fileExists(card + "/nesvj/a.raw")).toBe(false);
-  expect(be.fileExists(card + "/nesvj/files-ui-src.bin")).toBe(true);
+  expect(be.fileExists(card + "/cardfiles/a.raw")).toBe(false);
+  expect(be.fileExists(card + "/cardfiles/files-ui-src.bin")).toBe(true);
 
   // New Folder, typed through its prompt, then deleted from inside it.
   expect(navTo("New Folder...", 40)).toBeTruthy();
@@ -92,7 +93,7 @@ test("Files lists the fixture console's card beside it, adds, copies out, makes 
   for (const ch of "made") ui.tapKey(ch.charCodeAt(0));
   ui.tapKey(Key.Enter);
   ui.pump(60);
-  expect(be.listDir(card + "/nesvj").includes("made/")).toBe(true);
+  expect(be.listDir(card + "/cardfiles").includes("made/")).toBe(true);
   expect(navTo("made/", 40)).toBeTruthy();
   ui.tapKey(Key.Enter);
   ui.pump(30);
@@ -101,11 +102,11 @@ test("Files lists the fixture console's card beside it, adds, copies out, makes 
   ui.pump(5);
   ui.tapKey(Key.Enter);
   ui.pump(60);
-  expect(be.listDir(card + "/nesvj").includes("made/")).toBe(false);
-  expect(ui.findByText("Files: Fixture Card: /nesvj") != null).toBeTruthy(); // back in its parent
+  expect(be.listDir(card + "/cardfiles").includes("made/")).toBe(false);
+  expect(ui.findByText("Files: Fixture Card: /cardfiles") != null).toBeTruthy(); // back in its parent
 
   // A file a host tool writes appears on its own (the emulated card is re-listed while shown).
-  expect(be.writeFile(card + "/nesvj/dropped.raw", new Uint8Array([5]))).toBeTruthy();
+  expect(be.writeFile(card + "/cardfiles/dropped.raw", new Uint8Array([5]))).toBeTruthy();
   ui.pump(90);
   expect(ui.findByTextContaining("dropped.raw") != null).toBeTruthy();
 
@@ -130,7 +131,7 @@ test("Files lists the fixture console's card beside it, adds, copies out, makes 
   expect(side2.x).toBe(ui.findByTestId("tile-0")!.x + ui.findByTestId("tile-0")!.width);
   expect(ui.findByTextContaining("other.raw") != null).toBeTruthy();
 
-  for (const p of [card + "/nesvj/files-ui-src.bin", card + "/nesvj/dropped.raw", card2 + "/other.raw", src, out]) {
+  for (const p of [card + "/cardfiles/files-ui-src.bin", card + "/cardfiles/dropped.raw", card2 + "/other.raw", src, out]) {
     be.deleteFile(p);
   }
 });
