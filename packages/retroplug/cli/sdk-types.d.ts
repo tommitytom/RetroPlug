@@ -1540,3 +1540,20 @@ export declare function romRulesProblems(list: unknown, platforms: readonly stri
 export declare function matchRules(rules: readonly RomRule[], path: string, reader: RomReader): Promise<number[]>;
 /** A reader over bytes in memory. */
 export declare function memoryReader(bytes: Uint8Array): RomReader;
+/** A system node's knobs as the shell builds its document: its live settings, its construct-time fields (each in
+ *  full, the node's default where the config holds none it takes) and its params. */
+export interface SystemKnobs {
+  settings: Record<string, unknown>;
+  construct: Record<string, unknown>;
+  params: Record<string, number>;
+}
+/** The knobs the shell hands a system node of `type` for a core config, read from the console descriptors this
+ *  session holds (a loaded pack's included): a setting the node would refuse is left out, a construct-time field it
+ *  would refuse takes the node's default, and `gainDb` is the `gain` param. */
+export declare function systemKnobs(system: {
+  type: string;
+  coreConfig?: Readonly<Record<string, unknown>>;
+  gainDb?: number;
+}): SystemKnobs;
+/** The fields of `config` the shell does not carry as written for a node of `type`, with their values. */
+export declare function droppedKnobs(type: string, config: Readonly<Record<string, unknown>>): [string, unknown][];
