@@ -1,5 +1,5 @@
 // The system-grid screen, end to end on the headless display: a tile seeded through the menu shows a
-// live frame (getFrame → Canvas blit), a menu-driven clone makes a second tile, and clicking a tile
+// live frame (getFrameIfChanged, then a Canvas blit), a menu-driven clone makes a second tile, and clicking a tile
 // focuses it (the other dims). Systems are now added via the menu (Load mGB / Duplicate), so this test
 // drives the menu just enough to populate the grid, then asserts the grid behaviour.
 
@@ -41,7 +41,7 @@ test("the grid shows a live frame and click-to-focus, populated through the menu
   ui.advance(500);
   ui.pump(10);
   expect(regionVaried(ui.snapshot(), ui.findByTestId("tile-0")!)).toBeTruthy();
-  // More UI ticks with the core still: each poll answers "unchanged" and the canvas keeps the frame it drew.
+  // More UI ticks with the core still: the tile is not left blank.
   ui.pump(10);
   expect(regionVaried(ui.snapshot(), ui.findByTestId("tile-0")!)).toBeTruthy();
 
@@ -56,8 +56,7 @@ test("the grid shows a live frame and click-to-focus, populated through the menu
   ui.pump(20);
   expect(ui.findByTestId("tile-0") != null).toBeTruthy();
   expect(ui.findByTestId("tile-1") != null).toBeTruthy();
-  // The menu swapped tile 0's EmulatorTile out and back, so its canvas is a new one, and the core has not run since (a
-  // pump runs the UI, not the core): the tile asks from version 0 and shows the frame the registry already holds.
+  // After the remount the tile is not left blank (tile-frame-gate.test.ts holds what it asks for).
   expect(regionVaried(ui.snapshot(), ui.findByTestId("tile-0")!)).toBeTruthy();
 
   // Click-to-focus moves the dim overlay between tiles.

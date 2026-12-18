@@ -63,8 +63,9 @@ export function EmulatorTile({
 
   // The version of the frame the canvas holds. Most UI ticks the core has published nothing new (a tracker's screen
   // sits still between edits), and then getFrameIfChanged sends no pixels and the canvas is not touched: no copy, no
-  // invalidate, no rescale of the whole tile. Only a remount gives the tile a blank canvas, and a canvas this tile has
-  // not drawn into asks from version 0, so it gets the frame whatever the last canvas showed.
+  // invalidate, no rescale of the whole tile. Only a remount gives the tile a blank canvas, and a remount also starts
+  // with fresh refs (so it asks from version 0); the canvas check covers a canvas swapped within one mount. Either way
+  // a canvas this tile has not drawn into gets the frame whatever the last canvas showed.
   const shownVersion = useRef(0);
   const shownCanvas = useRef<CanvasHandle | null>(null);
   useNativeEvent("frame", () => {

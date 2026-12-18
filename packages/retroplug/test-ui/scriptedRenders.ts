@@ -4,6 +4,7 @@
 // way the plugin's control plane publishes its own (pluginNamespace().stores), which the next mount of the UI picks up.
 
 import { composeAppStores, type AppStores, type StoreChannel } from "../src/appStores";
+import type { ControlPlaneBackend } from "../src/backend";
 import { createRealBackend } from "../src/realBackend";
 import { jobHandle, type EngineRunOptions, type EngineRunResult } from "../src/offline";
 import { ui } from "./uiHarness";
@@ -23,10 +24,12 @@ export interface ScriptedStores {
   restore(): void;
 }
 
+type RealBackend = ControlPlaneBackend;
+
 type Namespace = { stores?: AppStores; setUiNotify?: (fn: ((channel: StoreChannel) => void) | null) => void };
 
 /** `real`: keep the backend's own engineRun (real jobs on the harness's engine) and script nothing. */
-export function installScriptedStores(real = false): ScriptedStores {
+export function installScriptedStores(real = false, wrap?: (b: RealBackend) => RealBackend): ScriptedStores {
   const sym = Symbol.for("plugin");
   const g = globalThis as Record<symbol, unknown>;
   const before = g[sym] as Namespace | undefined;
@@ -35,7 +38,7 @@ export function installScriptedStores(real = false): ScriptedStores {
 
   const renders: ScriptedRender[] = [];
   const realBackend = createRealBackend({ debug: false });
-  const backend = real ? realBackend : {
+  const base = real ? realBackend : {
     ...realBackend,
     engineRun: (_kind: string, spec: object | string, options: EngineRunOptions = {}) => {
       let resolve!: (r: EngineRunResult) => void;
@@ -53,6 +56,8 @@ export function installScriptedStores(real = false): ScriptedStores {
       });
     },
   };
+
+  const backend = wrap ? wrap(base) : base;
 
   let uiNotify: ((channel: StoreChannel) => void) | null = null;
   const stores = composeAppStores({ backend, notify: (channel) => uiNotify?.(channel) });
