@@ -7,11 +7,13 @@
 // compiled the dev list's file (a relative import is resolved against its importer, never through the alias table). So
 // the redirect is a resolver: an import whose path ends in one of the generated modules' names, from an importer under
 // the shell's src/, ui/ or cli/, is answered with the product's file. The entry points are never redirected (a
-// script-node bundle's entry IS the product's generated module), and neither is an import from anywhere else: a
-// product's own tree already names its siblings, and a package's module names no generated file.
+// script-node bundle's entry IS the product's generated module), and neither is an import from anywhere else (but from
+// a folder the caller names in `alsoFrom`): a product's own tree already names its siblings, and a package's module
+// names no generated file.
 //
 //   const { productGenerated } = require("./product-generated");
 //   esbuild.build({ ..., plugins: [productGenerated({ dir: "<build>/products/<name>/packages/retroplug" })] })
+//   productGenerated({ dir, alsoFrom: ["<more importer folders>"] })
 //
 // No plugin (no `dir`) is the dev list: the shell's tree holds the dev list's modules, so nothing is redirected and the
 // build takes esbuild's synchronous path (a plugin needs the asynchronous one).
@@ -46,12 +48,18 @@ const SHELL_GENERATED = ["src", "ui", "cli"].map((tree) => path.join(SHELL, tree
 const under = (file, dir) => file === dir || file.startsWith(dir + path.sep);
 
 /** The plugin, or null when no product tree was given (the dev list's bundle). */
-function productGenerated({ dir } = {}) {
+function productGenerated({ dir, alsoFrom = [] } = {}) {
   if (!dir) return null;
   // The real path: esbuild resolves every other import through symlinks, so a tree reached through one (macOS's /var is
   // /private/var) would otherwise be bundled twice, once under each name, and its seeds would run twice.
   const resolved = path.resolve(dir);
   const productTree = fs.existsSync(resolved) ? fs.realpathSync(resolved) : resolved;
+  // The importers whose generated imports are redirected: the shell's own trees, and any folder a caller adds (the
+  // pure-tier runner adds the shell's test/ and testing/, whose files import a generated module directly).
+  const importerTrees = [
+    ...["src", "ui", "cli"].map((tree) => path.join(SHELL, tree)),
+    ...alsoFrom.map((folder) => path.resolve(folder)),
+  ];
   return {
     name: "retroplug-product-generated",
     setup(build) {
@@ -62,7 +70,7 @@ function productGenerated({ dir } = {}) {
         const found = NAME.exec(args.path.split("\\").join("/"));
         if (!found || !Object.hasOwn(GENERATED, found[1])) return undefined;
         const importer = path.resolve(args.importer);
-        if (!["src", "ui", "cli"].some((tree) => under(importer, path.join(SHELL, tree)))) return undefined;
+        if (!importerTrees.some((tree) => under(importer, tree))) return undefined;
         const name = found[1];
         return { path: path.join(productTree, GENERATED[name], "generated", `${name}.ts`) };
       });
