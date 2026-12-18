@@ -160,6 +160,7 @@ read of a core's state routes through the `SnapshotRegistry`. No method walks a 
 | `readSram` | `(uint32 id) → optional<Bytestring>` | SRAM sliced from the published savestate |
 | `screenshot` | `(uint32 id, string path) → bool` | encodes the registry frame to PNG |
 | `getFrame` | `(uint32 id) → RpcFrame` | registry frame, raw XRGB8888 |
+| `getFrameIfChanged` | `(uint32 id, double sinceVersion) → RpcFrame` | `getFrame` for a display poll: `unchanged` and no `data` while the registry frame is still at `sinceVersion` (0 = always copy). `version` moves on each new frame and never repeats for an id, a rebuild under the same id included, and the registry copies a core frame only when the core published one (`FrameBufferTriple::version()`) |
 | `pressButton` | `(uint32 id, uint32 button, bool down) → bool` | joypad transition → the addressed core. A `button` above 255 is sent as 0xFF, a byte no console's table names (SameBoy bounds one, and a console pack's table names no button for it: each of the Mesen pack's consoles' remaps answers -1), so a malformed value drives nothing rather than wrapping onto a real button |
 | `renderAudio` | `(double ms) → Bytestring` | synchronous pull render, interleaved f32 L/R, into a graph TS built for 2 host channels; empty while the audio thread owns the engine or the running graph writes another width (as are `renderAudioPerSystem` / `renderAudioPerChannel`, for 2 channels per system or stream) |
 | `setTransport` / `setBpm` | `→ bool` | queued transport ops |

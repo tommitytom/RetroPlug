@@ -41,6 +41,9 @@ test("the grid shows a live frame and click-to-focus, populated through the menu
   ui.advance(500);
   ui.pump(10);
   expect(regionVaried(ui.snapshot(), ui.findByTestId("tile-0")!)).toBeTruthy();
+  // More UI ticks with the core still: each poll answers "unchanged" and the canvas keeps the frame it drew.
+  ui.pump(10);
+  expect(regionVaried(ui.snapshot(), ui.findByTestId("tile-0")!)).toBeTruthy();
 
   // Duplicate via the instance menu (Esc → menu; navigate to "Duplicate Instance").
   ui.tapKey(Key.Esc);
@@ -53,6 +56,9 @@ test("the grid shows a live frame and click-to-focus, populated through the menu
   ui.pump(20);
   expect(ui.findByTestId("tile-0") != null).toBeTruthy();
   expect(ui.findByTestId("tile-1") != null).toBeTruthy();
+  // The menu swapped tile 0's EmulatorTile out and back, so its canvas is a new one, and the core has not run since (a
+  // pump runs the UI, not the core): the tile asks from version 0 and shows the frame the registry already holds.
+  expect(regionVaried(ui.snapshot(), ui.findByTestId("tile-0")!)).toBeTruthy();
 
   // Click-to-focus moves the dim overlay between tiles.
   clickCenter(ui.findByTestId("tile-1")!);

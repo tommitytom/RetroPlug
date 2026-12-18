@@ -321,7 +321,7 @@ under the DSP kernel, and B3b's protocol nodes took it under 0.2% with no alloca
 (low-power) devices:
 
 - **Savestate-serialize spike.** `SnapshotRegistry::publishSystem`, which `Engine::processBlock` calls for each system
-  of the running plan, pumps core state to the control plane on the audio thread every block (a framebuffer copy)
+  of the running plan, pumps core state to the control plane on the audio thread every block (a framebuffer copy, made only when the core published a new frame)
   plus a **full savestate serialize every 0.5 s** (`SystemBase::publishStateSnapshot` → `captureStateSnapshot`, which
   runs *inside* the core block). For a heavy core (a NES pack's, for one) that serialize is a large periodic
   audio-thread spike, while it's consumed only **on demand** (save-state / save-project / render; nothing polls it,

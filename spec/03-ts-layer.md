@@ -48,7 +48,7 @@ The methods, grouped by concern:
 | **File dialog** | `openFileBrowser(opts)` → `Promise` | Open the OS browser, resolve the picked path |
 | **Live params** | `setParam(nodeId,paramId,value)` | Set a param of a node the last published plan places, at the start of the next block, clamped to its range: the store's live gain and a NES's expansion volume, on the system's node `sys-<id>`. A system's other knobs are its node's settings in the document `setGraph` plans, and the audio routing is the graph's wiring, so neither is a call ([modular-graph-phase-c2-design.md](../docs/modular-graph-phase-c2-design.md)) |
 | **Live input** | `pressButton(id,button,down)` | Queue a joypad edge to the core's audio-thread button sink |
-| **Live reads** | `readState(id)` · `readSram(id)` · `getFrame(id)` | Pull the latest tear-free snapshot from the `SnapshotRegistry` (see doc 01) - never touches a live core |
+| **Live reads** | `readState(id)` · `readSram(id)` · `getFrame(id)` · `getFrameIfChanged(id, sinceVersion)` | Pull the latest tear-free snapshot from the `SnapshotRegistry` (see doc 01) - never touches a live core |
 | **Byte codecs** | `zip(entries)` · `unzip(bytes)` | miniz deflate/inflate - the only native part of `.rplg` framing (TS assembles every entry) |
 | **LSDj sav codec** | `savFromJson(json)` | Run the version-aware sav codec; `savFromJson("{}")` yields a valid 128 KiB image |
 
@@ -514,15 +514,17 @@ instance/zoom change unless a tiling WM owns geometry (`isWindowSizeControlled()
   grid visible. The grid renders one absolutely placed `StableSlot` per cell, keyed by what it shows (`tile-${sys.id}`,
   `side-${view}-${sys.id}`), so a panel opening or closing remounts no tile; the slot matching `menuSystemId` swaps its
   single child EmulatorTile↔`<Menu>` so sibling tiles keep rendering.
-- [`EmulatorTile.tsx`](../packages/retroplug/ui/screens/grid/EmulatorTile.tsx) pulls `backend.getFrame(systemId)` on
-  each native `"frame"` event and blits it into an LVGL `Canvas` via `setBuffer`
-  ([EmulatorTile.tsx:50](../packages/retroplug/ui/screens/grid/EmulatorTile.tsx#L50)). Click → `setFocus`; an unfocused
-  tile gets a translucent dim overlay, a focused one an accent border (both suppressed when it is the only tile).
-  Between the dim and the border, `TileViews` ([TileViews.tsx](../packages/retroplug/ui/views/TileViews.tsx)) mounts one
-  `StableSlot` per REGISTERED tile view, always: its `when` and its `visible` flag are checked inside the slot, so a
-  view that starts drawing late swaps the slot's single child rather than appending a widget. The two debug overlays are
-  their carts' packages now (`lsdj-overlay`, `risa-overlay`), and the slot's fixed place is what keeps a strip that
-  appears late from landing over the border and the render badge.
+- [`EmulatorTile.tsx`](../packages/retroplug/ui/screens/grid/EmulatorTile.tsx) asks
+  `backend.getFrameIfChanged(systemId, shownVersion)` on each native `"frame"` event and blits only a new frame into an
+  LVGL `Canvas` via `setBuffer`; a canvas it has not drawn into (a remount) asks from version 0
+  ([EmulatorTile.tsx:70](../packages/retroplug/ui/screens/grid/EmulatorTile.tsx#L70)). Click → `setFocus`; an
+  unfocused tile gets a translucent dim overlay, a focused one an accent border (both suppressed when it is the only
+  tile). Between the dim and the border, `TileViews`
+  ([TileViews.tsx](../packages/retroplug/ui/views/TileViews.tsx)) mounts one `StableSlot` per REGISTERED tile view,
+  always: its `when` and its `visible` flag are checked inside the slot, so a view that starts drawing late swaps the
+  slot's single child rather than appending a widget. The two debug overlays are their carts' packages now
+  (`lsdj-overlay`, `risa-overlay`), and the slot's fixed place is what keeps a strip that appears late from landing over
+  the border and the render badge.
 - [`layout.ts`](../packages/retroplug/ui/screens/grid/layout.ts) is pure grid math (`GB_NATIVE_W/H`, `shapeFor`,
   `gridContentSize`, `getTileBounds`, and `gridCells`, which places each open side view's cell right after its
   system's tile, so the cell count is the tiles plus the open side views).
