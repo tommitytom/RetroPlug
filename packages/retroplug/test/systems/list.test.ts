@@ -75,7 +75,7 @@ test("resolveSavOverride: applies canonicalization before comparing", () => {
 test("pickSiblingRom: first candidate that exists AND classifies as a real ROM", () => {
   // game.gb missing, game.gbc present but not a ROM, game.rpfix present + valid → picks it.
   const present = new Set(["/roms/game.gbc", "/roms/game.rpfix"]);
-  const kinds: Record<string, string> = { "/roms/game.gbc": "unknown", "/roms/game.rpfix": "gb" };
+  const kinds: Record<string, string> = { "/roms/game.gbc": "unknown", "/roms/game.rpfix": "fixture" };
   const got = pickSiblingRom(
     "/roms/game.sav",
     (p) => present.has(p),
