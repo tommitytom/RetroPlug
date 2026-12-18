@@ -1,11 +1,11 @@
-// Files end to end on the headless display (docs/n8-sd-card-dma-design.md section 4.4): an NES (BlipToaster on Mesen)
-// whose emulated SD card is picked through System > SD Card (the file dialog answered by a stub), its card listed in
-// the Files cell beside the tile, and every action run against the card, checked on disk. The cell has the keyboard
-// while it is focused, and the pick's rebuild keeps it beside the same system.
+// Files end to end on the headless display (docs/n8-sd-card-dma-design.md section 4.4): the fixture console
+// (consolefix, tone.rpfix) whose card is picked through System > SD Card (the file dialog answered by a stub), its
+// card listed in the Files cell beside the tile, and every action run against the card, checked on disk. The cell has
+// the keyboard while it is focused, and the pick's rebuild keeps it beside the same system.
 import { test, expect, ui, navTo, Key } from "ui-harness";
 import { createRealBackend } from "../src/realBackend";
 
-test("Files lists the NES's SD card beside it, adds, copies out, makes a folder and deletes", () => {
+test("Files lists the fixture console's card beside it, adds, copies out, makes a folder and deletes", () => {
   const be = createRealBackend();
   const card = be.configDir() + "/files-ui-card";
   const src = be.configDir() + "/files-ui-src.bin";
@@ -23,7 +23,7 @@ test("Files lists the NES's SD card beside it, adds, copies out, makes a folder 
 
   expect(ui.boot()).toBeTruthy();
   ui.pump(30);
-  ui.fileDrop(ui.romDir() + "/bliptoaster.nes", 0, 0);
+  ui.fileDrop(ui.romDir() + "/tone.rpfix", 0, 0);
   ui.pump(60);
   expect(ui.findByTestId("tile-0") != null).toBeTruthy();
   // Esc opens the instance menu unless it is already up (a pick leaves it open, at its root); then System opens its
@@ -40,7 +40,7 @@ test("Files lists the NES's SD card beside it, adds, copies out, makes a folder 
 
   // Pick the card: the system rebuilds under a new id.
   openSystem();
-  expect(navTo("SD Card: Scratch", 40)).toBeTruthy();
+  expect(navTo("SD Card: None", 40)).toBeTruthy();
   ui.tapKey(Key.Enter);
   ui.pump(60);
 
@@ -53,7 +53,7 @@ test("Files lists the NES's SD card beside it, adds, copies out, makes a folder 
   const side = ui.findByTestId("side-files-0")!;
   expect(side != null).toBeTruthy();
   expect(side.x).toBe(tile.x + tile.width);
-  expect(ui.findByTextContaining("Files: SD Card: /") != null).toBeTruthy();
+  expect(ui.findByTextContaining("Files: Fixture Card: /") != null).toBeTruthy();
 
   // Into nesvj/, then Add File: the stub answers the source file, which lands beside a.raw.
   expect(navTo("nesvj/", 40)).toBeTruthy();
@@ -102,7 +102,7 @@ test("Files lists the NES's SD card beside it, adds, copies out, makes a folder 
   ui.tapKey(Key.Enter);
   ui.pump(60);
   expect(be.listDir(card + "/nesvj").includes("made/")).toBe(false);
-  expect(ui.findByText("Files: SD Card: /nesvj") != null).toBeTruthy(); // back in its parent
+  expect(ui.findByText("Files: Fixture Card: /nesvj") != null).toBeTruthy(); // back in its parent
 
   // A file a host tool writes appears on its own (the emulated card is re-listed while shown).
   expect(be.writeFile(card + "/nesvj/dropped.raw", new Uint8Array([5]))).toBeTruthy();
