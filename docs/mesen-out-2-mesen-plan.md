@@ -2566,7 +2566,7 @@ mechanism stays there on the Game Boy, the fixture console or the stub `nes` con
 | 20 | the full default object: `mesen-role`; a saved and loaded NES role: `migrate-v3`'s project loads | serialize, parse and adopt are the shell's, held in RetroPlug on the fixture (part 1 Task 5) |
 | 21 | `console-tables` battery rows | |
 | 22 | NES, SMS and GBA platform and core: `app-cores` roles case; the node types: `console-cases.ts`' `KNOB_TYPES` held by `console-tables` | |
-| 23 | the schema's clamp: `mesen-role` "a FIFO depth beyond the node's range ..."; the node's default for a refused depth: `console-knobs` | the rebuild the next edit takes is the store's, held in RetroPlug (part 1 Task 6's `layout` and `sdRoot` construct edits) |
+| 23 | the schema's clamp: `mesen-role` "a FIFO depth beyond the node's range ..."; the node's default for a refused depth: `console-knobs` | the adopt-then-rebuild of a repaired stored value: `construct-edit` "a stored fifoDepth the schema repairs ..." (added in review, through `rxCapacity`), and in RetroPlug on a test-local console in `test/systems` (added in review: the fixture console cannot express it) |
 | 24 | the existing `construct-edit` ("a NES FIFO profile edit reaches the core with no Reset ...") | |
 | 25 | `store-facts` "an adopted Game Gear's stored gameGear is not reported ..." | |
 | 26 | `store-facts` "a hand-edited sdRoot that is not a string loads ..." | |
