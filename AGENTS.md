@@ -29,16 +29,14 @@ topic, and a line here links to it. Keep it under 200 lines; a new rule cuts or 
 - **`deps/sameboy` is dirty after a configure, and that is EXPECTED**: the configure applies RetroPlug's tracked
   patches. Never reset / stash / commit it, and never bump its pointer to absorb it; a bump that breaks a patch fails
   the configure, and the fix is regenerating the patch ([Build gotchas](spec/06-build-test.md#build-gotchas)).
-- **Mesen is the `packages/mesen` submodule (RetroPlug-mesen)**: its rules (the `RetroPlug:` markers, the upstream
-  merge and `build:mesen-all`'s two modes, LTO) are [its AGENTS.md](packages/mesen/AGENTS.md), and its pointer is bumped
-  like any submodule's ([spec/06](spec/06-build-test.md#build-gotchas)).
-- **`.github/downstream/<cart>.json` pins the commit of a public cart's repo that `build.yml`'s `<cart>-downstream`
-  job builds** (smsggdj's and risa's): bump it as a submodule pointer is, only to a commit whose own CI is green; a
-  RetroPlug change that moves a cart's goldens points it at a cart branch re-recorded against that change, which merges
-  once RetroPlug's run is green. **risa's ROM-gated cases and goldens run in no CI**: a change that moves Mesen's NES
-  goldens, or touches the shell's sync, render or kit path risa rides, is also run on risa's repo by hand with the
-  local resources tree (its README's full run, on `linux-x64-gnu13`) before it lands, and before risa's pin moves
-  ([The pack SDK](spec/06-build-test.md#the-pack-sdk)).
+- **Mesen is a third party's pack, and so are the carts that ride it (smsggdj, risa)**: RetroPlug's tree, build,
+  tests and CI name none of them, and the only tie is their entries in the retroplug-packs index. RetroPlug proves
+  its pack contract with its own fixture packs (`build.yml`'s `sdk-fixture` job among them); whether a real pack
+  still builds and passes against a new SDK is retroplug-packs' `packs-ci`, whose pins and rules are that repo's
+  AGENTS.md. A doc that needs a NES says "a NES pack" ([The pack SDK](spec/06-build-test.md#the-pack-sdk)).
+- **A change to a path packs ride (sync, render, kit, the N8, the SDK contract) gets a green `packs-ci` run before it
+  merges**: once its commit is pushed and its `build.yml` run is green, `packs-ci` is dispatched in retroplug-packs
+  with `retroplug_commit` set to it, and every entry must pass ([The index repo](spec/06-build-test.md#the-index-repo)).
 - **`deps/mquickjs` is upstream's, unpatched: a fix is a wrapper in `rp_mqjs_engine.c`**, and a pin bump that fails
   the configure's hash guard means regenerating the wrapper, not loosening the guard
   ([The device build](spec/06-build-test.md#the-device-build)).
@@ -105,8 +103,7 @@ topic, and a line here links to it. Keep it under 200 lines; a new rule cuts or 
   (`s.project.systems.removeSystem(id)` for a store-built one)
   ([Skips and the test-speed traps](spec/06-build-test.md#skips-are-reported-and-ratcheted)).
 - **A parity failure is a real change to the audio, never noise**; an intentional one re-records the groups it moves
-  in the same commit, a Mesen repo group on a Mesen branch that commit's `packages/mesen` points at
-  ([the parity baseline](spec/06-build-test.md#the-parity-baseline-test-nativeparity)).
+  in the same commit ([the parity baseline](spec/06-build-test.md#the-parity-baseline-test-nativeparity)).
 - **The parity, kit and render goldens compare exact bytes on `linux-x64-gnu13` only** (a re-record is refused
   elsewhere; elsewhere a case must agree with itself), **and their fixture-gated cases count only on a run with the
   fixtures present and `RP_FAIL_ON_SKIP=1`**: CI runs the fixture-free ones alone

@@ -1,9 +1,9 @@
 # RetroPlug
-A frontend for the [SameBoy](https://github.com/LIJI32/SameBoy) Game Boy and
-[Mesen](https://github.com/SourMesen/Mesen2) NES / GBA / Master System / Game Gear
-emulators, with a focus on music creation. The binaries carry the Game Boy; the NES, GBA, Master
-System and Game Gear come as the Mesen pack, which they load from a `packs/` folder beside
-them or from an installed pack. It runs standalone and can be used as an
+A frontend for the [SameBoy](https://github.com/LIJI32/SameBoy) Game Boy emulator, and through packs for other
+consoles' emulators, with a focus on music creation. The binaries carry the Game Boy; the NES, GBA, Master System and
+Game Gear come as the Mesen pack ([RetroPlug-mesen](https://github.com/tommitytom/RetroPlug-mesen), a build of
+[Mesen](https://github.com/SourMesen/Mesen2)), a separate pack in the pack index: RetroPlug offers it when one of
+their ROMs is opened, or `retroplug-cli pack install mesen`. It runs standalone and can be used as an
 audio plugin (CLAP / VST3 / VST2 / AU) in your favourite DAW!
 
 ## Features
@@ -291,8 +291,8 @@ build/bin/retroplug-cli render song.gbc        # LSDj: auto-length stereo mix ->
 | `bliptoaster-rom` | Inspect, extract and edit a BlipToaster ROM's kits, theme and font (the BlipToaster pack's) |
 
 ### Rendering from the command line
-The `render` command boots a Game Boy (`.gb` / `.gbc`), NES (`.nes`), GBA (`.gba`),
-Master System (`.sms`) or Game Gear (`.gg`) ROM and writes its audio to a WAV file. For
+The `render` command boots a Game Boy (`.gb` / `.gbc`) ROM, or one of a console an installed pack runs (the Mesen
+pack's NES `.nes`, GBA `.gba`, Master System `.sms` or Game Gear `.gg`), and writes its audio to a WAV file. For
 a saved tracker song it presses play so the song begins (pass `--no-start` to capture
 raw boot audio); mGB needs no such press, as it plays from incoming MIDI. A sibling
 `<rom>.sav` is loaded automatically if present. The render runs as an engine job; the first Ctrl-C cancels it (exit 1,
@@ -341,18 +341,15 @@ pnpm install --dir deps/dpf.js/deps/lv_binding_js   # its own workspace; the UI 
 
 That second `pnpm install` is not optional on a fresh checkout: `lv_binding_js` is a
 nested workspace of its own, and without it the UI bundle cannot resolve `react`. The Mesen
-emulator is its own repo, [RetroPlug-mesen](https://github.com/tommitytom/RetroPlug-mesen), mounted
-at `packages/mesen` as a submodule (`--recursive` fetches it); it is built as the Mesen pack.
+pack is not part of this tree: it is its own repo,
+[RetroPlug-mesen](https://github.com/tommitytom/RetroPlug-mesen), built against RetroPlug's SDK and installed like any
+other pack.
 
-`build.sh` passes any `-D<var>=<value>` straight through to the configure. One worth
-knowing: `-DRETROPLUG_MESEN_LTO=ON` buys about 10% on the NES core and is used for
-a release's pack build, but it makes every incremental build re-run link-time codegen, so it is
-off by default.
+`build.sh` passes any `-D<var>=<value>` straight through to the configure.
 
 The built artifacts land in `build/bin/` (standalone, `.clap`, `.vst3`, VST2, AU, and
-`retroplug-cli`). The build also stages the Mesen pack in `build/bin/packs/` and inside each
-plugin bundle, where every binary finds it with no setup; a release build
-(`-DRETROPLUG_DEV_PACKS=OFF`) stages none.
+`retroplug-cli`). No pack is staged beside them: install one (`retroplug-cli pack install <id>`, or Settings > Packs),
+or point `RETROPLUG_PACK_PATH` at a development pack's folder.
 
 ## Acknowledgements
 - [SameBoy](https://github.com/LIJI32/SameBoy) - accuracy-first Game Boy emulator
@@ -396,6 +393,6 @@ If you'd like to support development of RetroPlug, donations of any amount are a
 
 ## License
 RetroPlug's own code is MIT. The shipped binaries contain no GPL-3.0 code: Mesen (GPL-3.0) is
-a separate pack that carries its own licence (`packages/mesen/LICENSE`), and the bundled
+a separate pack in its own repo that carries its own licence, and the bundled
 third-party components are listed in `packaging/licenses/THIRD-PARTY-NOTICES.txt`, as
 `packaging/licenses/README.txt` says.

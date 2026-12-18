@@ -48,7 +48,7 @@ shell's controller session is the one left) are
 written that way: each reads the `Message` views it is handed, sends on its own ports, and keeps its state
 and tick counter on its instance, so the routing, mGB, N8 and LSDj MIDI-sync nodes, and LSDj's serial-out
 decoder (`rp.lsdj.serial-out`) in master sync and MI.OUT, allocate **nothing** in a warm block, JS or
-native, and `dsp-bench` and `nes-bench` measure 0 allocations a block (section 9). The decoders
+native, and `dsp-bench` measures 0 allocations a block (section 9). The decoders
 ([lsdjArduinoboy.ts](../packages/lsdj/ts/lsdjArduinoboy.ts)) hand each message over byte by byte,
 `emit(frame, len, b0, b1, b2)`, and the node sends it from one of three arrays it made once, one a message
 length. What still allocates is work that makes something:
@@ -58,16 +58,16 @@ length. What still allocates is work that makes something:
 | `rp.risa.sync`'s arm ([risaSync.ts](https://github.com/tommitytom/RetroPlug-risa/blob/main/ts/risaSync.ts)) | two objects on a start or a seek: `risaLocate`'s object and `risaArmPacket`'s array |
 | `rp.launchpad.session`'s surface diff and launches ([session.ts](../packages/launchpad/ts/session.ts)) | per LED change and per launch, while a surface is in use |
 
-**The cores.** Since C4 a system core allocates nothing in a warmed block either, Mesen's per-frame video and input
-plumbing included: a Mesen core's audio ring, its per-block scratches and its tap rings are sized at activation from
-the build request's `maxBlockFrames`, its frame and controller-state buffers are reused, and SameBoy's two scratch sets
-are sized the same way. That holds with a block's host input staged into it too, since the input-queue stage: every
-queue a press, a MIDI run, a serial byte or a raw message lands in is bounded and sized when the core is built. The C++
-suite holds that promise directly (`retroplug-engine-graph-test`'s `[alloc]` cases, [06-build-test.md](06-build-test.md));
-the profile benches measure the JS side, so their 0 is the script host's, not the core's. What still allocates inside a
-long run is Mesen's 0.5 s savestate capture (its streaming serializer), a NES's region reset and a Game Boy's model
-restart, the N8 firmware's SD-command path (`std::string` / `std::filesystem`, a bigger directory listing, an unbounded
-TX queue) and a Game Boy's serial-out capture log; the two knob restarts are accepted
+**The cores.** Since C4 a system core allocates nothing in a warmed block either: SameBoy's two scratch sets are sized
+at activation from the build request's `maxBlockFrames`, and a pack's core is held to the same in its own repo (the
+Mesen repo's cases hold its audio ring, per-block scratches, tap rings and frame and controller-state buffers). That
+holds with a block's host input staged into it too, since the input-queue stage: every queue a press, a MIDI run, a
+serial byte or a raw message lands in is bounded and sized when the core is built. The C++ suite holds that promise
+directly for SameBoy and the console fixture (`retroplug-engine-graph-test`'s `[alloc]` cases,
+[06-build-test.md](06-build-test.md)); the profile benches measure the JS side, so their 0 is the script host's, not
+the core's. What still allocates inside a long run is a Game Boy's model restart and its serial-out capture log,
+beside what a pack's core does in its own (Mesen's: its 0.5 s savestate capture, through its streaming serializer, a
+NES's region reset and the emulated N8 cart's SD-command path, its repo's to hold); the model restart is accepted
 ([02-native-host.md](02-native-host.md)), and
 [07-remaining-work.md](07-remaining-work.md#allocations-left-on-the-block-thread) lists the rest as open work.
 
@@ -299,14 +299,12 @@ past `renderAudio`'s 1024-frame block).
   one after it: adding a system places a protocol node. In the `renderAudio` pull path `GraphHost::publish` adopts the plan at once, so
   the node's JS state is created inside `graph.add` / `setPipeline` / `loadRom`, before any block (counted in
   `allocCalls`, not in `maxBlockAllocCalls`); what lands inside the block is `fillMessages` making each fresh port's
-  reused `Message[]` and its pool the first time the node calls `messages()` (the new `rp.mgb.midi` /
-  `rp.n8.midi-to-fifo`, and `rp.midi.route`, whose reshape freed its port arrays when its outputs grew). That count
+  reused `Message[]` and its pool the first time the node calls `messages()` (the new `rp.mgb.midi`, and
+  `rp.midi.route`, whose reshape freed its port arrays when its outputs grew). That count
   must be above 0; pre-making those arrays at create time would move the allocation out of the block, and the
   assertion would need another trigger. (The runtime's peak heap cannot be the proof: it is never reset, and the
   bundle's load puts ~300 KB in it before the window opens.) Skips (a counted `skip`) under a non-profile host so
-  the normal sweep stays fast and green;
-  `test-native/nes-bench.test.ts` was its NES twin, on the Mesen core and the `nes-n8-midi` role's node (retired
-  with Mesen's departure; in history at `e337fdcac`). After the mGB window, the mGB systems gone,
+  the normal sweep stays fast and green. After the mGB window, the mGB systems gone,
   dsp-bench has a window each on a real LSDj, playing, its `rp.lsdj.serial-out` decoding what it clocks out: master
   sync (a stock LSDj in SYNC=LSDj, captured in `listen`) and MI.OUT (an Arduinoboy build in SYNC=MI.OUT, captured in
   `drive`), each over `max(100, min(RP_BENCH_BLOCKS, 400))` blocks after the same warmup (MI.OUT's clocks come
@@ -357,8 +355,9 @@ modes are out.
   malloc/free churn, then ~5× lower; B3b's protocol nodes took it to zero (below).
 - **On the script host.** With the kernel running as the `rp.dsp.kernel` script node (B3a), the same run
   (Profile A, 1 mGB core, 2000 blocks, a `build-prof` host) measured **33.81 allocs/block**, ~2.1 KB/block,
-  `maxBlockAllocs` 62; nes-bench, its twin on the Mesen core, 20.14, ~1.3 KB and 44.
-- **On the protocol nodes (B3b).** The same runs measure **0 allocs/block** and 0 bytes, `maxBlockAllocs` 0,
+  `maxBlockAllocs` 62; nes-bench, its twin on the Mesen core (retired since, when the Mesen pack left the tree),
+  20.14, ~1.3 KB and 44.
+- **On the protocol nodes (B3b).** The same runs measured **0 allocs/block** and 0 bytes, `maxBlockAllocs` 0,
   in both: dsp-bench with a peak heap of 307096 bytes at 16.6× real time, nes-bench 305064 bytes at 10.8×
   (2243 us a block, nearly all of it the Mesen core). The bundle's load leaves no cycles in the audio runtime
   (B3a's, which carried zod and the kernel's role registry, left about 144 KiB for the first quiescent reclaim
@@ -368,8 +367,8 @@ modes are out.
   at 1.37 us a block and `rp.mgb.midi` at 0.83 (each the whole `process` span of its node, so the `js-call` and
   `marshal` spans nest inside those figures); the means over every `js-call` and `marshal` span in the trace, the
   two nodes' together, are about 0.95 and 0.11 us, against 1428 us of `apu-render` and 2.0 of `state-publish`;
-  nes-bench's has `rp.midi.route` at 1.09 us and `rp.n8.midi-to-fifo` at 0.53, against 2151 of `apu-render` and 3.7 of
-  `state-publish`. The script nodes are under 0.2% of a block's work; the cores are the rest. (That `apu-render`
+  nes-bench's had `rp.midi.route` at 1.09 us and `rp.n8.midi-to-fifo` at 0.53, against 2151 of `apu-render` and 3.7 of
+  `state-publish` (that node's cost is `ScriptBench`'s to hold now, below). The script nodes are under 0.2% of a block's work; the cores are the rest. (That `apu-render`
   began where the last script node's `process` ended; it spans the whole plan since LSDj's decoder moved after its
   Game Boy, so a trace's figure holds the script nodes' microseconds too.)
 - **On LSDj's serial-out decoder.** dsp-bench's two LSDj windows read **0 allocs/block** and 0 bytes,

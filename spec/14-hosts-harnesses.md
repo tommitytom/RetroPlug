@@ -8,36 +8,26 @@ so on Linux they run under a guard that proves they did not.
 What this doc does not repeat: the [`pnpm scripts`](06-build-test.md#pnpm-scripts) table gives the SDL harnesses and
 `test:cli-ts` a row each (what it builds, whether CI runs it) and `reaper:all` one for the whole Reaper leg; [Running
 the Reaper leg in parallel](06-build-test.md#running-the-reaper-leg-in-parallel) owns `pnpm reaper:all` and the
-`RP_JOB_TAG` isolation that lets the legs share a machine; the parameter legs (`reaper:params`, `-clap`, `-vrc7`) are
-[12-dynamic-parameters.md](12-dynamic-parameters.md) section 6's; the LSDj sync and DAW-timing renders and their
+`RP_JOB_TAG` isolation that lets the legs share a machine; the parameter legs (`reaper:params`, `-clap`, `-autoload`,
+and `reaper:win-params` on Windows) are [12-dynamic-parameters.md](12-dynamic-parameters.md) section 6's; the LSDj sync and DAW-timing renders and their
 analyzer are [docs/lsdj.md](../docs/lsdj.md)'s; and what `retroplug-sdl` is and how it is built is
 [13-subsystems.md](13-subsystems.md)'s.
 
-**Where Mesen comes from.** The shipped binaries link no Mesen, and every by-hand leg gets it from beside its binary,
-with the same commands as before: the Reaper NES and SMS legs and `reaper:params-vrc7` from the VST3's bundle (the dev build
-stages `packs/` inside each plugin bundle), the SDL legs and the hardware lab's CLI from `build/bin/packs/`, and a
-consumer's CLI from its synced `bin/packs/`. `RETROPLUG_PACKS_VERBOSE=1` prints which pack each launch loaded and from
-where ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)).
+**No leg here loads a NES pack.** The shipped binaries link no console pack, and the Reaper and SDL legs that boot a
+console boot mGB, LSDj or the fixture console; a host that needs a pack's console takes it as any host does,
+installed or from a `RETROPLUG_PACK_PATH` folder. `RETROPLUG_PACKS_VERBOSE=1` prints which pack each launch loaded
+and from where ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)).
 
-**The cart legs name their cart pack.** No product links BlipToaster or smsggdj, so a leg that rides one puts
-its pack folder on `RETROPLUG_PACK_PATH`: for `reaper:sms-sync` and `reaper:gg-sync` (smsggdj) the pack
-`tools/smsggdj-pack.sh` (retired with those legs; in history at `e337fdcac`) built from the commit `.github/downstream/smsggdj.json` pins (or
-a checkout, `SMSGGDJ_REPO`), each with its `-author` twin, and the same scenarios of `reaper:all`; without the pack the
-two sync legs fail alone, and the helper fetches the SDK's esbuild with npm and rebuilds the pack on every call, so
-these legs need GitHub (for the pinned commit) and the npm registry; for `reaper:params-vrc7` / `reaper:win-params`
-(BlipToaster) the pack is built by
-[tools/bliptoaster-pack.sh](../tools/bliptoaster-pack.sh) from a BlipToaster checkout (`BLIPTOASTER_REPO`, else
-`../bliptoaster`) and RetroPlug's `resources/roms`, and without one `params-vrc7` fails alone while the suite's other
-legs run. The wrappers (`run-reaper-render.sh`,
-`run-reaper-author.sh`, `run-reaper-params.sh` / `.ps1`) take the folders as `RP_CART_PACKS` and export it as
-`RETROPLUG_PACK_PATH` after `reaper_env_up` has cleared it. The author (`tools/author-sms-rplg.js`) bundles through
-`packages/retroplug/scripts/lib/nativeBundle.mjs`, the native runner's own step, with `__MODE_PACKS__` `["mesen",
-"<cart>"]`, and runs the host with the cart's folder on the path. A cart's legs leave with the cart, when its pack moves
-to its own repo (6b to 6d). The Windows suite (`run-reaper-suite.ps1` through its render and author wrappers) does not
-carry `RP_CART_PACKS` yet.
-
-A by-hand leg builds whatever `packages/mesen` has checked out, committed or not; a change to Mesen's core lands as a
-commit on a branch in the submodule with RetroPlug's pointer bumped ([06](06-build-test.md#build-gotchas)).
+**The NES and Sega legs are parked.** `reaper:n8-midi-timing`, `reaper:sms-sync` and `reaper:gg-sync` rode the Mesen
+pack and a cart pack (BlipToaster's, smsggdj's); they left when the Mesen pack did, with their authors
+(`author-nes-rplg`, `author-sms-rplg`) and `tools/smsggdj-pack.sh`, and come back in the packs' own repos once the
+SDK carries a DAW harness ([07](07-remaining-work.md#a-daw-harness-in-the-sdk)). `reaper:mgb-midi-timing` and the
+LSDj legs still prove the shell's DAW timing ([docs/lsdj.md](../docs/lsdj.md)), and the parameter legs that
+autoloaded a BlipToaster VRC7 build now autoload mGB's ROM file ([12](12-dynamic-parameters.md) section 6).
+`tools/bliptoaster-pack.sh` stays: the BlipToaster sync step builds the consumer's pack with it
+([below](#retroplug-cli-as-a-test-harness)). `run-reaper-render.sh` and `run-reaper-author.sh` still take a cart's
+pack folders as `RP_CART_PACKS` and export it as `RETROPLUG_PACK_PATH` after `reaper_env_up`, for a cart's leg run by
+hand; no leg in the suite sets it now.
 
 ## The Reaper leg
 
@@ -179,13 +169,14 @@ script is not in CI; the devcontainer ships one for it.
 ## The pack hosts
 
 `retroplug-host-packs` and `retroplug-ui-test-packs` sit beside `retroplug-host` and `retroplug-ui-test`: the same test
-hosts built on the `desktop` product again, which links no cart (and no Mesen, which no shipped list links), and run by
-`pnpm test:native:packs` and `pnpm test:ui:packs` (what they prove is [06](06-build-test.md#pnpm-scripts)'s). Each runs `ensureLaunchPacks` before
-any Engine exists; the native one also loads the pack host runtime, registers the product's render modules and installs
-the pack loader. Both are built by name, get no device (no audio, video or serial), and run on the Linux CI job only;
-`RETROPLUG_PACK_PATH` names `build/packs/mesen/<version>`, and `RETROPLUG_NO_BUNDLED_PACKS=1` turns the
-beside-the-binary lookup off.
-`pnpm test:native:packs` and `pnpm test:ui:packs` build the packs by name (`retroplug-mesen-pack`) before they run.
+hosts built on the `desktop` product again, which links no cart, and run by `pnpm test:native:packs` and
+`pnpm test:ui:packs` (what they prove is [06](06-build-test.md#pnpm-scripts)'s). Each runs `ensureLaunchPacks` before
+any Engine exists; the native one also loads the pack host runtime, registers the product's render modules and
+installs the pack loader. Both are built by name, get no device (no audio, video or serial), and run on the Linux CI
+job only; `RETROPLUG_PACK_PATH` names the console fixture's folder (`build/packs/consolefix/<version>`), which every
+file loads, and `RETROPLUG_NO_BUNDLED_PACKS=1` turns the beside-the-binary lookup off.
+`pnpm test:native:packs` and `pnpm test:ui:packs` build the packs by name (`retroplug-consolefix-pack` among them)
+before they run.
 
 ### The device guard
 
@@ -216,21 +207,21 @@ log's counts and fails on any refused card playback, video or serial node
 file, so a consumer repo (BlipToaster) needs no Node, npm, esbuild or node_modules: its kit is the binary plus tests,
 and nothing else. [tools/sync-cli-to-bliptoaster.sh](../tools/sync-cli-to-bliptoaster.sh) is the sync step, a
 copy of two binaries, `retroplug-cli` and `retroplug-n8-hwtest` (the bare N8 device access the
-nes-hardware-lab skill uses), into the consumer's `retroplug-cli/bin/`, and of the packs the dev build stages
-(`build/bin/packs/`: Mesen, which the CLI loads from beside itself) into `bin/packs/`, replaced whole, and builds the
-consumer's ROMs and its own pack (`tools/bliptoaster-pack.sh`, from the consumer's `retroplug/` folder) into
-`bin/packs/bliptoaster/`, with the pack modules' runtime dependencies listed at the end; no SDK file goes over.
+nes-hardware-lab skill uses), into the consumer's `retroplug-cli/bin/`, and it builds the consumer's ROMs and its own
+pack (`tools/bliptoaster-pack.sh`, from the consumer's `retroplug/` folder) into `bin/packs/bliptoaster/`, with the
+pack modules' runtime dependencies listed at the end; no SDK file goes over. The NES pack the consumer's tests boot is
+not RetroPlug's build: it is Mesen's, from the pack index or a build of its repo (`RP_SYNC_PACKS` names the version
+folders to copy into `bin/packs/`).
 The harness's own check is `pnpm test:cli-ts`,
 which CI runs on the linux job, and `pnpm test:cli-ts:packs`, its pack mode: the suite on `retroplug-cli-packs` (the
-`desktop` CLI again, linking no cart code and no Mesen) with three packs (Mesen, the fixture
-console and its tracker cart `trackfix`) installed from their archives, the beside-the-binary lookup off, and
-no smsggdj pack: its tests are its repo's. Its console
-section (9) is the Mesen half: it boots two images the leg writes (a loadable iNES ROM, which gets the
-`nes-n8-midi` role, and a Sega ROM with its header). Section 9c
+`desktop` CLI again, linking no cart code) with two packs (the fixture console and its tracker cart `trackfix`)
+installed from their archives and the beside-the-binary lookup off. CI's `sdk-fixture` job runs the harness from
+outside the tree: it builds the console-fixture packs against the run's SDK and runs their tests through the SDK's
+`retroplug-cli`. Section 9c
 is the SDK's menu model on trackfix (`menu-model.test.ts`: `menuModel(session)` composes trackfix's instance menu from
-its pack's ui half and runs its rows, and a copy whose ui half throws is named in the refusal). smsggdj's and
-risa's tests are their repos', run by their CI and by `smsggdj-downstream` and
-`risa-downstream`. Section 9e is the node rig (`NodeRig`) on trackfix's protocol half, imported as a module
+its pack's ui half and runs its rows, and a copy whose ui half throws is named in the refusal). Mesen's, smsggdj's and
+risa's tests are their repos', run by their CI and by retroplug-packs' `packs-ci` against a RetroPlug commit's SDK.
+Section 9e is the node rig (`NodeRig`) on trackfix's protocol half, imported as a module
 (`pack:<id>/protocol`), and 9f the SDK's mock projects
 on trackfix (BlipToaster's own tests are its repo's, run by its CI against the SDK), and 9g the SDK's kit compile
 (`compileKitFormat` dispatching to trackfix's registered DMC format).

@@ -29,9 +29,10 @@ and **parses** it back. The model lives in
 bytes are never in the config) and omits any field sitting at its default —
 `buildConfig` drops zero-gain, non-overridden savPath, and default settings so a
 fresh/uncustomized project stays terse ([projectConfig.ts:290](../packages/retroplug/src/projectConfig.ts#L290)).
-`core` is deliberately **not stored**: it is re-derived from `platform` on load
-(nes/gba → mesen, else sameboy), mirroring how the runtime kind was always
-re-sniffed rather than trusted from disk. Omitted rich fields restore to native
+`core` is stored since v2; a v1 project's is derived once, by the v1 to v2 migration (`defaultCoreFor`): the core of
+the console registered for that platform, `sameboy` for a Game Boy and the claiming pack's for any other (`mesen` for
+the Mesen pack's NES and GBA), so a v1 NES project backfills its core only where a pack claiming `nes` is loaded.
+Omitted rich fields restore to native
 defaults via forward-tolerant reads (below), so a thin file round-trips
 faithfully.
 
@@ -331,8 +332,8 @@ there are any. When the pack arrives the project re-resolves and the placeholder
 
 **`provenance`** is a member of each saved system: `platform` (the package that provided its platform and core), `embed`
 (its embedded ROM's) and `roles` (each role kind's package), each `{ id, name, version? }`, written from the registries
-at every save. A built-in package is named too (no `version`), so a project saved where Mesen is built in names it when
-it opens where Mesen is a pack. It is additive and tolerant (a malformed member reads as absent, and the system still
+at every save. A built-in package is named too (no `version`), so a project saved where a package is built in names it when
+it opens where that package is a pack. It is additive and tolerant (a malformed member reads as absent, and the system still
 parses), so it needed no migration step; a file saved before it names the platform or role kind alone. A placeholder
 keeps the provenance it was read with.
 

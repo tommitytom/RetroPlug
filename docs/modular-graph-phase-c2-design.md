@@ -30,7 +30,7 @@ section 5: "The capture mode as a Game Boy node setting"), after C1's script nod
   resends the whole config, so an unguarded apply would restart a core when a sibling knob moved). `reloadOnRomChange`
   lands on a core flag nothing native reads: the file watcher that acts on it is TS's
   ([fileWatcher.ts](../packages/retroplug/src/fileWatcher.ts)).
-- **A system node's settings** ([MesenNode.cpp](../packages/mesen/native/src/system/mesen/MesenNode.cpp)) are `{"core":
+- **A system node's settings** ([MesenNode.cpp](https://github.com/tommitytom/RetroPlug-mesen/blob/main/native/src/system/mesen/MesenNode.cpp)) are `{"core":
   <id>}` alone, and `needs_rebuild` compares them, so the type cannot declare stateless prepare (node.hpp: a
   `needs_rebuild` reads the instance's current settings), and a settings edit to one would make `setGraph` wait for the
   audio thread to adopt it.

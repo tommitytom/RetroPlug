@@ -125,8 +125,9 @@ reads the new id a rebuild allocated.
   An edit of the core-config role (the `"system"`-category role whose kind is the core) is diffed through `systemKnobs`
   ([graph/buildGraph.ts](../packages/retroplug/src/graph/buildGraph.ts), the one table of which field is a setting,
   which a param and which construct-time): a moved setting field publishes, the node's settings carrying it; a moved
-  param alone (a NES's `expansionVolume`) is set live with `setParam`; and a construct-time field (the FIFO and its
-  overrides, `sdRoot`, the N8 link, `channelExportMode`, SMS `enableFm`) rebuilds the system at once through the reset
+  param alone (a NES's `expansionVolume`) is set live with `setParam`; and a construct-time field (on the Mesen pack's
+  consoles: the FIFO and its overrides, `sdRoot`, the N8 link, `channelExportMode`, SMS `enableFm`) rebuilds the
+  system at once through the reset
   path (a new id, the ROM read again, the live battery carried), so the new value is in the document that replaces the
   old one, and the store remembers the id it replaced so a `reset` of that id resets the replacement (below). The
   comparison is `systemKnobs` over the stored config as written against the schema's parse of the edit, and every field
@@ -320,7 +321,8 @@ or replaces has no roles, and what the script nodes are told is three calls of i
 `setPipeline(id, roles)` (each role with a protocol node placed as one, its config as given), `setMidiRouting(mode)` and
 `setModel("controller", controller)` (its app config parsed by the placer's `normalize`, as the project's is). Until
 `setMidiRouting` names a mode, no host MIDI is routed to any system. A system it adds has no core config either, so its
-node carries no live setting field (a NES's or SMS's construct-time fields are written at their node's defaults) and its
+node carries no live setting field (a console pack's construct-time fields, the Mesen pack's NES or SMS ones for
+example, are written at their node's defaults) and its
 core keeps the settings it was built with, while its params still reach it at their defaults (its gain at 0 dB; a NES's
 expansion volume at 100%), until `setCoreConfig(id, partial)`, a publish, merges fields over what it gave before, in the
 labels the store's role spells them (a Game Boy's `linkGroupId` its link cable), and refuses, changing nothing, any

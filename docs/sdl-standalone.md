@@ -314,25 +314,23 @@ Self-contained; independent of the MIDI/audio work.
 
 ## Performance notes (future work)
 
-Profiled with the in-tree harness (`dsp-bench` / `nes-bench` under a `RETROPLUG_PROFILE` host; the `DSP_SPAN_*`
-trace spans, which since B3b name each script node's span by its type). Audio-thread JS was ~0.5% of a block for
-both cores when this was measured, under the DSP kernel, and B3b's protocol nodes took it under 0.2% with no
-allocation a block ([spec/08](../spec/08-profiling.md)): the emulator core dominates. Two items
-stand out, most relevant on constrained (low-power) devices:
+Profiled with the in-tree harness (`dsp-bench` under a `RETROPLUG_PROFILE` host; the `DSP_SPAN_*` trace spans, which
+since B3b name each script node's span by its type). Audio-thread JS was ~0.5% of a block when this was measured,
+under the DSP kernel, and B3b's protocol nodes took it under 0.2% with no allocation a block
+([spec/08](../spec/08-profiling.md)): the emulator core dominates. One item stands out, most relevant on constrained
+(low-power) devices:
 
-- **NES savestate-serialize spike.** `SnapshotRegistry::publishSystem`, which `Engine::processBlock` calls for
-  each system of the running plan, pumps core state to the control plane on the audio thread every block (a framebuffer copy) plus a **full savestate serialize every 0.5 s**
-  (`SystemBase::publishStateSnapshot` → `captureStateSnapshot`, which runs *inside* the core block). For
-  Mesen that serialize is heavy — a large periodic audio-thread spike — while it's consumed only **on demand**
-  (save-state / save-project / render; nothing polls it, and NES SRAM auto-save uses the savestate-independent
-  `readSram`). → **On-demand / request-gated capture** (the control thread flags "capture now", the audio
-  thread serializes on the next block, the caller waits ~1 block) removes the spike during play. Instrumented
-  via `DSP_SPAN_PUBLISH`.
-- **NES core cost.** Mesen is far heavier than SameBoy per block; on a low-power core it can miss realtime.
-  LTO on the Mesen target buys ~10% (already enabled for optimized builds); sample-rate/block-size don't help
-  (Mesen emulates a full NES-second per wall-second). Remaining levers are a lighter/less-accurate NES core or
-  accepting NES as best-effort. (Note: LTO *regresses* SameBoy — a tight computed-goto core — so it stays
-  `-O3` no-LTO.)
+- **Savestate-serialize spike.** `SnapshotRegistry::publishSystem`, which `Engine::processBlock` calls for each system
+  of the running plan, pumps core state to the control plane on the audio thread every block (a framebuffer copy)
+  plus a **full savestate serialize every 0.5 s** (`SystemBase::publishStateSnapshot` → `captureStateSnapshot`, which
+  runs *inside* the core block). For a heavy core (a NES pack's, for one) that serialize is a large periodic
+  audio-thread spike, while it's consumed only **on demand** (save-state / save-project / render; nothing polls it,
+  and a battery auto-save uses the savestate-independent `readSram`). → **On-demand / request-gated capture** (the
+  control thread flags "capture now", the audio thread serializes on the next block, the caller waits ~1 block)
+  removes the spike during play. Instrumented via `DSP_SPAN_PUBLISH`.
+
+A core's own cost per block is its package's or its pack's to tune: LTO *regresses* SameBoy (a tight computed-goto
+core), so it stays `-O3` no-LTO.
 
 ## Build / run
 

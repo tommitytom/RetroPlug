@@ -10,8 +10,7 @@ command ring, snapshot registry, release ring), see [01-architecture.md](01-arch
 The root [CMakeLists.txt](../CMakeLists.txt) declares the project as
 `NAME retroplug` and pulls in the native build with a single
 `add_subdirectory(packages/native native)` ([CMakeLists.txt](../CMakeLists.txt)), after the
-`deps/dpf.js` submodule, the cores and libraries under `deps/` (SameBoy, efsw, catch2) and the packages
-(`packages/mesen` among them, a submodule); r8brain
+`deps/dpf.js` submodule, the cores and libraries under `deps/` (SameBoy, efsw, catch2) and the packages; r8brain
 supplies headers only, so it is not added as a subdirectory, and `deps/enkiTS` is vendored
 under `deps/` with nothing adding or linking it since the native kit compile retired. `deps/efsw` (the file watcher)
 and `deps/catch2` (the C++ unit-test framework) are added `EXCLUDE_FROM_ALL`, so only a target that links one builds
@@ -48,8 +47,7 @@ CMakeLists of [node-sdk](../packages/node-sdk/native/CMakeLists.txt),
 
 | Target | Kind | Produces | In `ALL`? |
 |---|---|---|---|
-| `mesen` (the emulator, in the Mesen submodule) | static lib | The consoles' emulator, [packages/mesen/deps/mesen](../packages/mesen/deps/mesen/CMakeLists.txt): 288 of its 426 translation units, because `MESEN_ENABLE_SNES` / `-PCE` / `-WS` are OFF in the package's cache defaults (ON as upstream builds them; `tools/build-mesen-all-consoles.sh`, `pnpm build:mesen-all`, proves that side, on the pack's module). The package sets them before it adds the core (`packages/mesen/native/CMakeLists.txt`), and a `-D` overrides them. Each option drops a console's `Core/<Dir>/` units and its CPUs' evaluators through one table in that CMakeLists, and is a PUBLIC compile definition the guards around the call sites read. | yes (via `retroplug-mesen`) |
-| `retroplug-system` / `retroplug-sameboy` / `retroplug-mesen` / `retroplug-host-io` | static lib | The F2 packages (`docs/modular-graph-phase-f2-design.md` section 2), one row for the four: `system` is the console-neutral contract every console implements and the engine drives (`SystemBase` and the capabilities, the build request and build function, `HostSystems`, the `SystemNode` template); `sameboy` is the Game Boy core, its config, boot ROMs, button table, ROM gate and `rp.sameboy.gb`; `mesen` is the NES, GBA and SMS/GG cores over the `mesen` library (the Mesen submodule's core), their configs, the NES debug session, the emulated N8 FIFO and SMS sync roles and `rp.mesen.nes` / `.gba` / `.sms`; `host-io` is `rp.host.midi-in` / `-out` and the engine host-I/O record. Each declares its dependencies in its `package.json` (`mesen` declares `n8-wire`) and each keeps its include paths; the transport primitives the cores and the host share are `system`'s (`packages/system/native/src/transport/`), and `retroplug-backend` keeps `SampleCache`, `FileSync` and lodepng. `src/lsdj/` is test-reference code only: its effect wrappers, compiled into the two test binaries that hold the dither and the buffer-reading nodes to them. Nothing in production calls `rp::lsdj::processEffect`: it is not the kit path, so do not wire a caller back to it. | yes (via consumers) |
+| `retroplug-system` / `retroplug-sameboy` / `retroplug-host-io` | static lib | The F2 packages (`docs/modular-graph-phase-f2-design.md` section 2), one row for the three: `system` is the console-neutral contract every console implements and the engine drives (`SystemBase` and the capabilities, the build request and build function, `HostSystems`, the `SystemNode` template); `sameboy` is the Game Boy core, its config, boot ROMs, button table, ROM gate and `rp.sameboy.gb`; `host-io` is `rp.host.midi-in` / `-out` and the engine host-I/O record. Each declares its dependencies in its `package.json` and each keeps its include paths; the transport primitives the cores and the host share are `system`'s (`packages/system/native/src/transport/`), and `retroplug-backend` keeps `SampleCache`, `FileSync` and lodepng. `src/lsdj/` is test-reference code only: its effect wrappers, compiled into the two test binaries that hold the dither and the buffer-reading nodes to them. Nothing in production calls `rp::lsdj::processEffect`: it is not the kit path, so do not wire a caller back to it. | yes (via consumers) |
 | `retroplug-node-sdk` / `retroplug-node-sdk-headers` / `retroplug-reflect-headers` | static lib / interface | The node SDK ([packages/node-sdk](../packages/node-sdk/native/CMakeLists.txt)): canonical JSON, descriptors, the graph document, the JSON to msgpack converter (the library); node-sdk's include root alone, which the executor and the launchpad and N8 tests take; reflect-cpp's headers alone, as `SYSTEM`, for the device-mode objects. | yes (via `retroplug-graph`) |
 | `retroplug-graph-exec` / `retroplug-graph` | static lib | The executor (no heap, no exceptions, builds for the RP2350) and, over it and the node SDK, the registry, planner, resources, `GraphHost` and the host nodes ([packages/graph-runtime](../packages/graph-runtime/native/CMakeLists.txt)). | yes (via `retroplug-backend`) |
 | `retroplug-core-nodes` | static lib | The `rp.core` node package ([packages/core](../packages/core/native/CMakeLists.txt)). | yes (via `retroplug-backend`) |
@@ -62,7 +60,7 @@ CMakeLists of [node-sdk](../packages/node-sdk/native/CMakeLists.txt),
 | `retroplug-r8brain-base` | static lib | r8brain's static members, one vendored translation unit (`R8bBase.cpp` includes `r8bbase.cpp`) compiled on a throwing allocator and linked into `retroplug-dsp-resample`. Kept off RetroPlug's `/W4 /WX` (vendored code keeps the compiler's default level) and given the deps' `-w` on GNU/Clang. | yes (via `retroplug-dsp-resample`) |
 | `retroplug-dsp-nodes` / `retroplug-dsp-resample-nodes` | static lib | The `rp.dsp` package (`rp.dsp.gain`, `.biquad`, `.dither`, `.normalize`, `.dpcm`) and the `rp.dsp.resample` package beside it, in the `dsp` package's [CMakeLists.txt](../packages/dsp/native/CMakeLists.txt), so `retroplug-graph` carries neither. `retroplug-dsp-nodes` and `retroplug-core-nodes` (the `rp.core` package, [packages/core](../packages/core/native/CMakeLists.txt)) each also get a `<target>-device` object library in `ALL` (the sources compiled with `RP_DEVICE`, nothing linked; on the `/W4 /WX` list) that fails the desktop build for an unguarded desktop hook. | yes (via `retroplug-backend`) |
 | `retroplug-packs` | static lib | The pack folder model and loader ([src/host/packs](../packages/native/src/host/packs), [spec/02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)): `PackTable`, `PackState`, `FileLock`, discovery, and the `.rppack` archive and installer (`PackArchive`, `PackInstall`). PUBLIC in `retroplug-backend`, so every desktop host carries it; it builds for no device. | yes (via `retroplug-backend`) |
-| `retroplug-<package>-pack` (`retroplug-mesen-pack`) | MODULE | A package's native half as a pack (`retroplug_pack()`, cmake/packs.cmake), staged at `build/packs/<id>/<version>/`. `EXCLUDE_FROM_ALL`, built by name or by what loads it, and absent where there is no pack folder for the platform. The fixtures' packs (`retroplug-trackfix-pack` among them, and the fixture pack's variants in `packages/native/test/packs/fixture`) are modules of the same kind through `retroplug_pack_module()`, built only for the tests that load them. | no |
+| `retroplug-<package>-pack` | MODULE | A package's native half as a pack (`retroplug_pack()`, cmake/packs.cmake), staged at `build/packs/<id>/<version>/`. `EXCLUDE_FROM_ALL`, built by name or by what loads it, and absent where there is no pack folder for the platform. The fixtures' packs (`retroplug-consolefix-pack` and `retroplug-trackfix-pack` among them, and the fixture pack's variants in `packages/native/test/packs/fixture`) are modules of the same kind through `retroplug_pack_module()`, built only for the tests that load them, and the console fixture's also out of tree by `build.yml`'s `sdk-fixture` job. | no |
 | `retroplug-backend` | static lib | The shell: the Engine and its graph nodes, the process's pack table (`processPacks()`), the RPC services, `SnapshotRegistry`, the offline job pool, `SampleCache` and `FileSync`, lodepng, the script host with its embedded script-node bundle, and the render host on bare QuickJS. It links `retroplug-graph` (the graph executor and planner, [packages/graph-runtime](../packages/graph-runtime/native/CMakeLists.txt), over the node SDK in [packages/node-sdk](../packages/node-sdk/native/CMakeLists.txt)) and `qjs`; a product adds the console packages it lists. Composed by every host; it links neither txiki nor efsw, and it names no console. | yes (via consumers) |
 | `retroplug-tjs-runtime` | static lib | The shared txiki host ([dpf.js](../deps/dpf.js)'s `TjsHostRuntime.cpp`), PUBLIC-linked to `tjs`. Linked by the hosts that instantiate it (the plugin, the SDL standalone, the test host, the CLI, `retroplug-classid-test`) and by nothing that only needs the engine. | yes (via those hosts) |
 | `retroplug-file-watcher` | static lib | `NativeFileWatcher` over `efsw-static`, implementing the `FileWatcher` interface `HostRpcService` is handed. Only the plugin builds one (and `retroplug-watcher-test` links the library). | yes (via the plugin) |
@@ -72,18 +70,18 @@ CMakeLists of [node-sdk](../packages/node-sdk/native/CMakeLists.txt),
 | `retroplug-audio-portaudio` / `retroplug-audio-sdl` | static lib | The audio package's two real backends ([packages/audio-portaudio](../packages/audio-portaudio/native/CMakeLists.txt), [packages/audio-sdl](../packages/audio-sdl/native/CMakeLists.txt)): PortAudio (with ALSA on Linux, and the log quietening that needs it), and SDL2 audio. Each is a manifest `audioBackend` item, so a product names it in `AUDIO_BACKENDS`; `retroplug-sdl` names `portaudio sdl`, and the CLI, the headless host, `retroplug-render-host-test`, `retroplug-ui-test` and the Node addon name none and link neither (the kit's `audiolink` leg checks the binaries' symbols). PortAudio is added at root scope by [cmake/portaudio.cmake](../cmake/portaudio.cmake), not by a package. | yes (via `retroplug-sdl`) |
 | `retroplug-sdl` | executable | `build/bin/retroplug-sdl` — the SDL2 standalone ([sdl-standalone.md](../docs/sdl-standalone.md)), `PROVIDERS n8 launchpad` and `AUDIO_BACKENDS portaudio sdl`. Shipped in the CI artifact, deliberately **not** in releases. | yes |
 | `retroplug-cli` | executable | `build/bin/retroplug-cli`: the CLI runner + `render` and `test` subcommands ([09-cli-debugging.md](09-cli-debugging.md)). Built by `retroplug_cli(<target> <product> [EXCLUDE_FROM_ALL])` ([cli.cmake](../packages/native/cmake/cli.cmake)): the product's cli set comes from its generated tree (every product's tree carries `cli/generated/tools.ts`) and its arrays land under `build/products/<product>/native`, targets suffixed `-<product>`; the desktop keeps `retroplug-cli-bundle`, `retroplug-cli-sdk-assets` and `build/native`. A product sharing another's bundle set is refused (FATAL_ERROR). `retroplug-cli` is `retroplug_cli(retroplug-cli desktop)`. | yes |
-| `retroplug-cli-packs` | executable | `build/bin/retroplug-cli-packs`: the CLI built on the `desktop` product again (no cart is linked, and the desktop list has no Mesen either), `EXCLUDE_FROM_ALL`, test-only and never released; it depends on the Mesen pack, and is on the /W4 /WX list. `test:cli-ts:packs` runs the CLI suite on it. | no |
-| `retroplug-host` | executable | `build/bin/retroplug-host` - the real-Backend test host that evals a TS bundle over `__rpcSend`, on the shipped `desktop` list, with Mesen from the pack `retroplug-dev-packs` stages beside it. | yes |
+| `retroplug-cli-packs` | executable | `build/bin/retroplug-cli-packs`: the CLI built on the `desktop` product again (no cart is linked), `EXCLUDE_FROM_ALL`, test-only and never released, and on the /W4 /WX list. `test:cli-ts:packs` runs the CLI suite on it with the fixture console and trackfix installed. | no |
+| `retroplug-host` | executable | `build/bin/retroplug-host` - the real-Backend test host that evals a TS bundle over `__rpcSend`, on the shipped `desktop` list; no pack is staged beside it. | yes |
 | `retroplug-ui-test` | executable | `build/bin/retroplug-ui-test` — boots the real React UI on a headless software LVGL display via `UiHarness`. | yes |
 | `retroplug-host-packs` | executable | `build/bin/retroplug-host-packs`: `retroplug-host` built on the `desktop` product again (it links no cart). `retroplug-host` itself loads the launch packs too (`ensureLaunchPacks`, the pack host runtime, the product's render modules and the pack loader), so the two differ only by their list. Built by name. | no |
 | `retroplug-ui-test-packs` | executable | `build/bin/retroplug-ui-test-packs`: the UI harness on the `desktop` bundles again. Built by name. | no |
 | `retroplug-node` | shared module | The N-API addon — the same backend behind `require()`. Gated on `RETROPLUG_NODE_ADDON=ON` (needs `node_api.h`). | opt-in |
-| `retroplug-app-modules` (a `-<suffix>` twin per product list) / `-cli-bundle` / `-ts-stripper-bundle` / `retroplug-render-modules` / `-script-bundle` / `-script-test-bundle` / `-cli-sdk-assets` | custom | `build/native/*_data.c`: `retroplug-app-modules` writes the app set's table (`app-modules_data.c`, `rp_app_modules`) and the control plane's and the UI's host arrays (`cp-bundle_data.c`, `ui-bundle_data.c`); `-cli-bundle` the CLI set's table (`cli-modules_data.c`, `rp_cli_modules`) and the dispatcher (`cli-bundle_data.c`); `retroplug-render-modules` the render set's table (`render-modules_data.c`, `rp_render_modules`) and the render worker (`render-bundle_data.c`); then the TS-stripper and script-node bytecode (the script nodes every Engine loads, [packages/native/cmake/bundles.cmake](../packages/native/cmake/bundles.cmake); the test twin's toy nodes, embedded in `retroplug-engine-graph-test` alone) and the CLI SDK assets, embedded in their consumers. See [the shared module sets](#the-shared-module-sets). | app modules: yes; rest: via dependents |
+| `retroplug-app-modules` (a `-<suffix>` twin per product list but `desktop`) / `-cli-bundle` / `-ts-stripper-bundle` / `retroplug-render-modules` / `-script-bundle` / `-script-test-bundle` / `-cli-sdk-assets` | custom | `build/native/*_data.c`: `retroplug-app-modules` writes the app set's table (`app-modules_data.c`, `rp_app_modules`) and the control plane's and the UI's host arrays (`cp-bundle_data.c`, `ui-bundle_data.c`); `-cli-bundle` the CLI set's table (`cli-modules_data.c`, `rp_cli_modules`) and the dispatcher (`cli-bundle_data.c`); `retroplug-render-modules` the render set's table (`render-modules_data.c`, `rp_render_modules`) and the render worker (`render-bundle_data.c`); then the TS-stripper and script-node bytecode (the script nodes every Engine loads, [packages/native/cmake/bundles.cmake](../packages/native/cmake/bundles.cmake); the test twin's toy nodes, embedded in `retroplug-engine-graph-test` alone) and the CLI SDK assets, embedded in their consumers. See [the shared module sets](#the-shared-module-sets). | app modules: yes; rest: via dependents |
 | `retroplug-example-session` | custom | The CLI example sessions under `build/cli/`. | yes |
 | `retroplug-render-host-test` | executable | A manual smoke of engine jobs on `rp::host::OfflineJobs` ([11-ui-rendering.md](11-ui-rendering.md)): `<job-json>` runs one render (and is `cmp`-identical to `retroplug-cli render`), `--parallel <j>...` runs N concurrently on one pool, `--cancel <j>` cancels mid-render. Not a CI step (`[engine-jobs]` carries that coverage). `EXCLUDE_FROM_ALL`. | no |
 | `retroplug-plugin-packs` | VST3 | The plugin on the `plugin` product again (no cart is linked), which gets packs live through the launch load: the plugin's own proof that a pack loads in a DAW and reaches every instance (`pnpm reaper:two-instances-pack`, [14](14-hosts-harnesses.md#more-than-one-instance)). `_rp_dpf_plugin` in [plugin.cmake](../packages/native/cmake/plugin.cmake) builds it beside the main plugin; its bundle targets are `EXCLUDE_FROM_ALL`, so it is built by name and the default build never touches it. Both plugins share `DistrhoPluginInfo.h`, so the two carry the same VST3 and CLAP ids: a host must see only one bundle (the Reaper harness links just the one it names). `product-registrations.json` has its row. | no |
-| `retroplug-plugin-test` / `-dynparams-test` / `-classid-test` / `-audio-test` / `-sameboy-test` / `-watcher-test` / `-midi-test` / `-launchpad-test` / `-lottie-test` / `-graph-test` / `-engine-graph-test` / `-products-test` / `-device-mode-test` / `-audio-host-test` | executable | Fourteen of the twenty Catch2 binaries `pnpm test:plugin` builds and runs (the N8 pack's two are the row after next, the packs' two the next rows, `retroplug-consolefix-test` the fixture console's own, `retroplug-tplcheck-test` the pack template's native half built in the tree as `tplcheck` on every leg, so `/W4 /WX` and Apple clang meet it before a pack author does; the serial test is Linux only). `retroplug-products-test` holds the generated product table's registration golden (`[packages]`): the table links every product's packages, Mesen among the dev-list products', so the binary links Mesen statically and runs no core, and it outlives part 6. `retroplug-engine-graph-test` and `retroplug-audio-test` take the desktop list. Each is made by `retroplug_add_test_binary` ([cmake/test-binary.cmake](../cmake/test-binary.cmake)) and links `Catch2::Catch2WithMain`. `EXCLUDE_FROM_ALL`; the console packages', the midi package's and the launchpad pack's are declared in their own `native/CMakeLists.txt` (`retroplug-midi-test` holds `MidiStream` and `PortWriter` over `FakeMidiBackend`, the port filters and the ring - a slow port's write off the caller's thread, a slow port not delaying a fast one, the push that lands as the writer goes idle (the lost wake, which only ThreadSanitizer's window makes fail), a full ring dropping whole messages, a stop's flush and its deadline (a wedged port's `stop` returns by `kFlushDeadline` plus the two sends it can be inside, abandoning the rest), a writer whose port never opened starting no thread, the stream's one drop line when it lets a writer go, and neither a push nor a threaded `send` allocating, all of them in the thread sanitizer leg of [run-sanitizer.sh](../tools/run-sanitizer.sh) too, and with the five concurrency cases (the exclusive port's re-pick, a close under a send in flight, an output swap under a send, a diff's close before its open, a swap behind back-to-back sends) run in BOTH output modes through `GENERATE`; `retroplug-audio-host-test` holds `AudioHost` over `FakeAudioBackend` and the run-override rule). | no |
-| `retroplug-packs-test` | executable | The packs ([spec/02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)): the folder model on a temporary root (`PackRoots`, `PackManifest` and `PackState` cases, the version locks and a launch's settle among them), the loader's refusals against the fixture pack's variants (`packages/native/test/packs/fixture`, `[packs-loader]`), which folders a launch loads (`[packs-discovery]`), packs in running Engines, a live load under an audio thread and a script reload (`[packs-engines]`), a pack's protocol half (`[packs-protocol]`), its kinds half (`[packs-kinds]`), the Mesen package as a pack (`[packs-mesen]`) and the RTTI rule (`[packs-boundary]`). Its product is the `packs-host` list, the plugin's with `launchpad`, `lsdj-launchpad` and `midi`. | no |
+| `retroplug-plugin-test` / `-dynparams-test` / `-classid-test` / `-audio-test` / `-sameboy-test` / `-watcher-test` / `-midi-test` / `-launchpad-test` / `-lottie-test` / `-graph-test` / `-engine-graph-test` / `-products-test` / `-device-mode-test` / `-audio-host-test` | executable | Fourteen of the twenty Catch2 binaries `pnpm test:plugin` builds and runs (the N8 pack's two are the row after next, the packs' two the next rows, `retroplug-consolefix-test` the fixture console's own, `retroplug-tplcheck-test` the pack template's native half built in the tree as `tplcheck` on every leg, so `/W4 /WX` and Apple clang meet it before a pack author does; the serial test is Linux only). `retroplug-products-test` holds the generated product table's registration golden (`[packages]`): the table links every product's packages, so the binary links each list's packages statically and runs no core, and it outlives part 6. `retroplug-engine-graph-test` and `retroplug-audio-test` take the desktop list. Each is made by `retroplug_add_test_binary` ([cmake/test-binary.cmake](../cmake/test-binary.cmake)) and links `Catch2::Catch2WithMain`. `EXCLUDE_FROM_ALL`; the console packages', the midi package's and the launchpad pack's are declared in their own `native/CMakeLists.txt` (`retroplug-midi-test` holds `MidiStream` and `PortWriter` over `FakeMidiBackend`, the port filters and the ring - a slow port's write off the caller's thread, a slow port not delaying a fast one, the push that lands as the writer goes idle (the lost wake, which only ThreadSanitizer's window makes fail), a full ring dropping whole messages, a stop's flush and its deadline (a wedged port's `stop` returns by `kFlushDeadline` plus the two sends it can be inside, abandoning the rest), a writer whose port never opened starting no thread, the stream's one drop line when it lets a writer go, and neither a push nor a threaded `send` allocating, all of them in the thread sanitizer leg of [run-sanitizer.sh](../tools/run-sanitizer.sh) too, and with the five concurrency cases (the exclusive port's re-pick, a close under a send in flight, an output swap under a send, a diff's close before its open, a swap behind back-to-back sends) run in BOTH output modes through `GENERATE`; `retroplug-audio-host-test` holds `AudioHost` over `FakeAudioBackend` and the run-override rule). | no |
+| `retroplug-packs-test` | executable | The packs ([spec/02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)): the folder model on a temporary root (`PackRoots`, `PackManifest` and `PackState` cases, the version locks and a launch's settle among them), the loader's refusals against the fixture pack's variants (`packages/native/test/packs/fixture`, `[packs-loader]`), which folders a launch loads (`[packs-discovery]`), packs in running Engines, a live load under an audio thread and a script reload (`[packs-engines]`), a pack's protocol half (`[packs-protocol]`), its kinds half (`[packs-kinds]`), the fixture console as a pack (`[packs-consolefix]`) and the RTTI rule (`[packs-boundary]`). Its product is the `packs-host` list, the plugin's with `launchpad`, `lsdj-launchpad` and `midi`. | no |
 | `retroplug-packs-heap-test` | executable | No heap ownership crosses a pack's boundary ([spec/02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)): the heap twin of `consolefix` (id `consolefix`, version `0.1.0`: the fixture console as a pack with a heap of its own) and this binary each tag their blocks, and every boundary path is driven with the counts held at zero. Replaces the global `operator new`, so it is a binary of its own; macOS skips. | no |
 | `retroplug-n8-test` / `-serial-test` / `-n8-hwtest` | executable | The Everdrive N8 pack's protocol and serial checks (`packages/n8/native/test/`), the first two `pnpm test:n8`'s; `-hwtest` needs the physical console and links no Catch2 (`NO_CATCH2`). `EXCLUDE_FROM_ALL`. | no |
 
@@ -211,7 +209,7 @@ dynamic imports, not code it evaluates through `eval` or `new Function`.
 ### The pack archive
 
 `retroplug_pack()` ([cmake/packs.cmake](../cmake/packs.cmake)) also declares `retroplug-<package>-pack-archive`
-(`retroplug-mesen-pack-archive`; the fixtures' `retroplug-trackfix-pack-archive` is declared the same way by
+(the fixtures' `retroplug-consolefix-pack-archive` and `retroplug-trackfix-pack-archive` are declared the same way by
 `_retroplug_pack_archive`; none for a platform with no pack folder), which
 runs [cmake/pack-archive.cmake](../cmake/pack-archive.cmake) on the built version folder and writes
 `build/packs/<id>-<version>.rppack`: `cmake -E tar --format=zip` of the folder's entries, `pack.json` at the root, with
@@ -230,9 +228,9 @@ the `.rppack` `retroplug_pack()` writes and the three hooks' JSON. The TS side i
 `pack-listing.test.ts` and `cli/pack-tool.test.ts` under `packages/retroplug/test`, and the editor's latency report
 (`LatencyReport.hpp`) is `LatencyReport.test.cpp`.
 
-**`test:cli-ts:packs` installs, it does not point.** Each run builds the three archives (Mesen, `consolefix` and
-`trackfix`), and the harness installs them with `retroplug-cli-packs pack install` into its scratch data root (Mesen
-first: a cart's TS half requires the platform Mesen brings, and a live load in one process sees only what it has
+**`test:cli-ts:packs` installs, it does not point.** Each run builds the two archives (`consolefix` and `trackfix`),
+and the harness installs them with `retroplug-cli-packs pack install` into its scratch data root (`consolefix` first:
+`trackfix` requires the `fixture` platform `consolefix` brings, and a live load in one process sees only what it has
 loaded),
 so the pack mode runs on installed packs and a case that needs another pack adds a pack path of its own (`packpath`).
 Section 10 of `tools/run-cli-ts-tests.sh` runs in both modes: the TS fixture pack's archive installed and loaded, a
@@ -370,19 +368,21 @@ release before the old one is retired, so a client that has not updated still ve
 **Publishing a pack:** a pull request adds `packs/<id>.json`, `check.yml` downloads and checks its
 archives, the user reviews and merges, and the merge's `publish.yml` run signs and deploys (Mesen 0.1.0 was the first
 entry, PR #1; the first publish was empty).
-Mesen's own `ci.yml` releases on a `v*` tag (LTO on, macOS signing required, a `release` job naming the four archives
-`mesen-<version>-<platform>.rppack`; `dry_run` rehearses it), and RetroPlug's `packages/mesen` pointer follows.
 
 **The runners' default index.** Every test runner sets `RETROPLUG_PACK_INDEX` to a missing file under its scratch
 folder, so a case fails at once, with no network, instead of reaching the live index; a case that wants an index sets
 its own, and `test/packs/fetch-index` asserts the default is in force.
 
-**The live proof.** `.github/workflows/pack-index-live.yml` runs on dispatch, weekly (once the file is on the default
-branch) and on a push to its own path, on all four platforms: it downloads the newest unexpired
-`retroplug-sdk-<platform>` artifact of `build.yml`, checks that `pack for-rom` on Mesen's `bliptoaster.nes` names Mesen
-before it is installed (the index's ROM rules), installs Mesen from the live index on fresh roots and runs Mesen v0.2.0's `app-play-nes` CLI case against the
-installed pack (the install is grepped for `mesen 0.2.0 installed`). Its first runs are recorded in
-`.superpowers/part4/gate-c-ci.txt`.
+**`packs-ci`.** The index repo's `packs-ci` workflow runs on a schedule, on demand with an input naming a RetroPlug
+commit, and on a pull request that touches `packs/`. For each index entry it checks out the entry's `source` at its
+default branch, fetches the SDK of the chosen RetroPlug commit (by default the newest commit of RetroPlug's default
+branch with a green `build.yml`) and runs the pack's own `tools/ci.sh`, Mesen first, handing its pack to the carts
+that ride it (smsggdj, risa); a second job installs every entry from the live index, running `pack for-rom` on each
+pack's ROM first, so the index's ROM rules are held to name the pack before it is installed. It took over what this
+repo's `pack-index-live.yml` and its downstream jobs did (their pins became its dispatch input, `retroplug_commit`,
+and `source_refs` for a cart branch). A change here to a path packs ride (sync, render, kit, the N8, the SDK
+contract) gets a green run dispatched against its commit before it merges (AGENTS.md). RetroPlug's own proof that an
+SDK-built pack loads is `build.yml`'s `sdk-fixture` job ([the pack SDK](#the-pack-sdk)).
 
 **The tests.** The pure tier's `packages/retroplug/test/packs/` holds the client: `fetch-index`, `index-trust`,
 `index-fixture`, `choose-version`, `pack-version` and `download-pack`, over a fixture index signed with a test key
@@ -447,7 +447,8 @@ alone leaves the app's offers empty.
 - Rollback protection lasts as long as the cache: clearing it accepts any signed index once. The cache is one file for
   every index location, so a test index replaces the real one's (and a cached loopback index marks no update in `pack
   list` without `RETROPLUG_PACK_INDEX` set).
-- A ROM rule matches what a pack declares, not what its detectors do (Mesen's test holds its own to agree).
+- A ROM rule matches what a pack declares, not what its detectors do (a pack's own tests are what hold the two to
+  agree).
 - `pack for-rom` lists a console match only for a platform not yet provided, so a ROM an installed pack's detector
   misreads gets no offer.
 - A pack marked for removal counts as not installed, so a set may download it again.
@@ -455,9 +456,10 @@ alone leaves the app's offers empty.
 - Every CLI session child loads the launch packs (about 6 ms on the smallest session), and a session's refusals are its
   own stderr lines. A consumer repo has no pack list of its own: it names its set in `RETROPLUG_PACKS_DIR` and
   `RETROPLUG_PACK_PATH`.
-- The live workflow takes its CLI from the newest successful `build.yml` run, so a run that starts before a change's
-  own build is green tests the previous build; and an `RP_API_LEVEL` bump fails it until Mesen republishes at the new
-  level (a reminder, not noise).
+- The index repo's `packs-ci` takes its SDK, by default, from the newest commit of RetroPlug's default branch with a
+  green `build.yml`, so a run that starts before a change's own build is green tests the previous build; and an
+  `RP_API_LEVEL` bump fails its live-index install until each pack republishes at the new level (a reminder, not
+  noise).
 
 ### The pack SDK
 
@@ -484,9 +486,7 @@ fails the out-of-tree build.
 **Approach C.** `tools/fixtures/approach-c-pack` (id `approach-c`) is a TS-only pack shaped as the
 template with no native half: built out of tree by the SDK's own CMake functions and halves tool, typechecked against
 the SDK's declarations, loaded by the SDK's CLI with its app half run there. It bundles core's node API and dsp's
-packing from the SDK's source and imports the host's kit jobs, kit chain and N8 bridge. Its `tools/ci.sh` is a
-`build.yml` step of `mesen-downstream`, so every build runs it. Its goldens ride Mesen alone: the SDK's CLI links no
-cart (part 6), and a cart repo's goldens ride this pack, so a change here that moves audio is re-recorded there too.
+packing from the SDK's source and imports the host's kit jobs, kit chain and N8 bridge. Its `tools/ci.sh` is a step of `build.yml`'s `sdk-fixture` job, so every build runs it.
 
 A pack repo's root CMakeLists.txt calls `find_package(RetroPlugSDK)` ([its
 config](../cmake/sdk/RetroPlugSDKConfig.cmake)) and `retroplug_package(<name> DIR <folder>)`.
@@ -499,32 +499,36 @@ repo's configure ends, to every package's targets, every pack module and every t
 so a pack that builds clean on its own builds clean here.
 
 `build.yml` uploads each platform's archive as the run's `retroplug-sdk-<platform>` artifact (kept 90 days), and its
-`mesen-downstream` job builds the `packages/mesen` submodule out of tree against the Linux one with the Mesen repo's
-own `tools/fetch-sdk.sh` and `tools/ci.sh`: a change here that breaks Mesen, or an SDK missing a file a pack needs,
-fails here. The Mesen repo's CI (`.github/workflows/ci.yml`) runs the same scripts on all four platforms against the SDK
-its `sdk.json` pins (a RetroPlug commit with a green run). The proof the out-of-tree build is the in-tree one is byte
-equality: the same `pack.json` and JS halves, and an SMS song rendered to the same WAV (the render needs
-`RETROPLUG_DETERMINISTIC=1`, since Mesen powers on with random RAM, and a battery holding a song).
+`sdk-fixture` job (after `linux`, on ubuntu-24.04, Linux x64 only) proves that a pack built from the SDK alone loads
+and runs. It unpacks the run's linux-x64 SDK with
+[templates/pack/tools/fetch-sdk.sh](../templates/pack/tools/fetch-sdk.sh) (`RETROPLUG_SDK_ARCHIVE`), and
+[packages/native/test/packs/console-fixture/tools/ci.sh](../packages/native/test/packs/console-fixture/tools/ci.sh)
+builds the console fixture's packs (`consolefix`, `consolefix-cart`, `trackfix`) and `consolefix`'s Catch2 binary out
+of tree against it (the fixture's `sdk/CMakeLists.txt` is a standalone project that finds the SDK and adds the
+fixture's own `CMakeLists.txt`), runs that binary and the fixture-console, menu-model and node-rig CLI tests
+(`tools/fixtures/ts-harness-console/tests`) through the SDK's `retroplug-cli` with the out-of-tree packs on the pack
+path, and writes their `.rppack` archives; the job then scaffolds and builds the pack template (below) and builds
+Approach C (above). A change here that breaks the pack contract, or an SDK missing a file a pack needs, fails here.
+Whether the published packs still build and pass against a new SDK is the index repo's `packs-ci`
+([the index repo](#the-index-repo)), not a job of this repo's.
 
 **A public cart.** A cart whose repo is public (smsggdj's, `tommitytom/RetroPlug-smsggdj`, and risa's,
 `tommitytom/RetroPlug-risa`) holds
 its pack at the root, built and tested by its own CI on all four platforms against the SDK its `sdk.json` pins and the
 Mesen release its `mesen.json` pins, and released from a `v*` tag as one archive the index lists under every platform.
 `mesen.json` is `{ repo, version, sha256: { <platform>: <hex> } }` (the index's hashes), fetched with no token by the
-cart's `tools/fetch-mesen.sh`. RetroPlug pins the cart's commit in `.github/downstream/<cart>.json` (`{ repo, commit
-}`), and `<cart>-downstream` runs the cart's `tools/ci.sh` against the run's SDK and the Mesen `mesen-downstream`
-built (`RETROPLUG_MESEN_PACK`), with the goldens exact; the dev tools that need the pack build it with
-`tools/<cart>-pack.sh`, from that pin or a local checkout. The pin moves as AGENTS.md says. A cart whose tests need
-files no repo may carry (risa's ROMs and saves) reads them from a local resources tree through `-- --resources`, its
-`tools/ci.sh` allowing each such file its count of skips, so CI and the downstream job run its public set and the full
-run is by hand (AGENTS.md's rule says when).
+cart's `tools/fetch-mesen.sh`. The index repo's `packs-ci` runs the cart's `tools/ci.sh` against the chosen SDK and the
+Mesen pack its run built first; RetroPlug pins no cart and builds none. A cart whose tests need files no repo may carry
+(risa's ROMs and saves) reads them from a local resources tree through `-- --resources`, its `tools/ci.sh` allowing
+each such file its count of skips, so its CI and `packs-ci` run its public set and the full run is by hand (the
+cart's repo says when).
 
 **A private cart.** A cart whose repo is private (BlipToaster is the one today) keeps its pack in `retroplug/` (the
 template's in-repo layout), and its own CI builds and tests the `.rppack` against the SDK its `sdk.json` pins (and the
 Mesen release its `mesen.json` pins, for a cart on Mesen's consoles), with a scheduled check of its own against the
 newest green SDK. A release is a private GitHub release. The user installs the archive with Settings > Packs > Install
 from File (or `retroplug-cli pack install <file>`), or lists a local build under Development Packs (`--pack`,
-`RETROPLUG_PACK_PATH`). It has no index entry and no downstream job in `build.yml`, because RetroPlug's CI logs are
+`RETROPLUG_PACK_PATH`). It has no index entry, and so no `packs-ci` run, because the index repo's CI logs are
 public; RetroPlug's dev tools that need it build it from a local checkout (`tools/bliptoaster-pack.sh`,
 `BLIPTOASTER_REPO`). Its known limit: the Suggested Pack row and the Missing Packs offer read the index, so they cannot
 find it; a project naming it shows the pack missing with no download offer (its Install from File... still installs the
@@ -564,8 +568,8 @@ scaffolds it with `retroplug-cli pack new <id> [dir]` ([spec/09](09-cli-debuggin
 the SDK's own commit (the template ships none). Inside an existing git repo the scaffold goes to `retroplug/`, without
 the template's `.github/`, and a pack repo's own CI job runs there with `working-directory: retroplug`. Two checks hold
 it: `tplcheck` (`retroplug-tplcheck-test` in `test:plugin`) instantiates its `native/` in the build tree with the id
-`tplcheck`, and `mesen-downstream` also scaffolds a pack from the run's SDK, requires its `sdk.json` to name the run's
-commit, and runs the scaffold's own `tools/ci.sh` against that SDK.
+`tplcheck`, and `sdk-fixture` scaffolds a pack from the run's SDK (`retroplug-cli pack new`), requires its `sdk.json`
+to name the run's commit, and runs the scaffold's own `tools/ci.sh` against that SDK.
 
 **`retroplug-cli test` counts skips.** Each test file's child writes `{passed, skipped, failed}` to the file
 `RP_TEST_RESULT_FILE` names, and the command totals them (a serial run's output is inherited, so parsing it would miss
@@ -576,19 +580,15 @@ no file is noted on stderr, and `--allow-skip` without `--fail-on-skip` is noted
 runs the fixture-gated cases that way: skipping where the fixtures are absent is allowed by count, and any other skip
 fails.
 
-**Known limits** of the SDK and the Mesen repo (accepted; the open work is in
+**Known limits** of the SDK (accepted; the open work is in
 [07](07-remaining-work.md#downloadable-packs)):
 
 - A pack repo's SDK is a workflow artifact kept 90 days, so a pin older than that needs its run re-run.
 - `--script-from` copies the toolchain output a configured product builds, while an SDK repo runs the toolchain
   through the halves tool; the two give the same bytes only while the toolchain names its source after the pack's id.
-- The authoring tools and example sessions bundle against the shell's tree (the `dev` list), so their Mesen TS halves
-  are their own copies, and they run `retroplug-host` with no `RETROPLUG_PACKS_DIR`, so they read the user's installed
-  packs too (it works; no tier exercises it).
-- No tier runs Mesen statically linked but the `dev` Catch2 binaries and the Node addon, and `all` builds the `dev`
-  list's shell-tree bundle set, which no shipped binary embeds.
-- A worktree switching between a branch from before Mesen moved to its repo and one after collides on
-  `packages/mesen`, and spec/ links into `packages/mesen/...` resolve in a checkout but not on GitHub's web view.
+- The authoring tools and example sessions bundle against the shell's tree (the `desktop` list), and they run
+  `retroplug-host` with no `RETROPLUG_PACKS_DIR`, so they read the user's installed packs too (it works; no tier
+  exercises it).
 
 ### The fixture console (`consolefix`)
 
@@ -634,14 +634,18 @@ the views half's overlay with no ROM of LSDj's or risa's. A test reaches it thro
 It ships nowhere. Its targets are `EXCLUDE_FROM_ALL` (`packages/native/cmake/tests.cmake`), so a plain
 `cmake --build build` does not build it: `retroplug-consolefix-pack`, `retroplug-consolefix-cart-pack` and
 `retroplug-consolefix-test` (the core's own Catch2 cases) are built by name, and the runners that need it say so when
-it is missing. It is in no product list and never staged beside a binary (not in `retroplug-dev-packs`): a test puts
-`build/packs/consolefix/1.0.0` on its pack path or loads it with `loadPackNow`. A test opts in per file:
+it is missing. It is in no product list and never staged beside a binary: a test puts
+`build/packs/consolefix/1.0.0` on its pack path or loads it with `loadPackNow`, and `build.yml`'s `sdk-fixture` job
+builds it out of tree from the SDK alone ([the pack SDK](#the-pack-sdk)). A test opts in per file, and the pack modes
+load it for every file:
 
 - `run-native-tests.mjs` keeps `CONSOLE_FIXTURE_FILES` (`param-republish`, `app-construct-edit`, `stage-node-midi`,
-  `app-empty-sav`), which get the pack on `RETROPLUG_PACK_PATH` and in the bundle's `__MODE_PACKS__`; the `packless/`
-  files load it themselves and take only the defines (`__CONSOLEFIX_ROMS__` and the pack folders).
+  `app-empty-sav` among them), which get the pack on `RETROPLUG_PACK_PATH` and in the bundle's `__MODE_PACKS__`; under
+  `--packs` `consolefix` is the mode's one pack, on every file's path; the `packless/` files load it themselves and
+  take only the defines (`__CONSOLEFIX_ROMS__` and the pack folders).
 - `run-ui-tests.mjs` keeps `PACK_TESTS` (the packs a slug has on its path) and `MUST_LOAD` (the packs the host must
-  have loaded, which a pack refused by design is not in): `audio-routing-pins` and `packs-settings` name `consolefix`.
+  have loaded, which a pack refused by design is not in): `audio-routing-pins`, `files` and `packs-settings` name
+  `consolefix`; under `--packs` every slug gets it but `CONSOLEFIX_SLUGS`, which install or stage it themselves.
 - `retroplug-cli`'s legs (section 9b of `tools/run-cli-ts-tests.sh`), `sdl:smoke` and `reaper:two-instances-pack` use it
   too ([spec/14](14-hosts-harnesses.md)), and `tools/run-sanitizer.sh` builds it for the live-load case.
 
@@ -738,17 +742,26 @@ rebuilt after each commit). Their checks are `graph/protocolSpec.ts`'s, run at e
 the product's own tables pass through the rules a pack's do; the generator keeps its build-time checks beside them.
 The kind tables are three more (`kindDataRegistry`, `kindItemsRegistry`, `contributionKindsRegistry`, in `src/contributions/kindRegistries.ts`), seeded by `protocol.ts` and `packages.ts` and read through `kindData()` and `declaredKind()`; a pack's kind items join them at its commit.
 
-**Every list but `dev` gets its own tree**, and its own bundles (the control plane and the React UI as one
+**Every list but `desktop` gets its own tree**, and its own bundles (the control plane and the React UI as one
 shared module set, plus the script nodes and the render worker): `generate({ product })` (the
 CLI's `--product` with `--build-dir`, or `--products-dir` for the typecheck's tree) writes
-`build/products/<name>/packages/retroplug/{src,ui}/generated/`, in the shell's shape, with a `tsconfig.json` over it
-that `pnpm typecheck` runs for every non-dev list (into `packages/retroplug/.products/`, so the typecheck creates no
-`build/` for a build to mistake for a configured tree); the shell's own tree (generated from the `dev` list) and the desktop CLI's are the CLI trees there are. The shell's sources
+`build/products/<name>/packages/retroplug/{src,ui}/generated/` (`plugin`'s and `packs-host`'s), in the shell's shape,
+with a `tsconfig.json` over it that `pnpm typecheck` runs for every list but `desktop`
+(into `packages/retroplug/.products/`, so the typecheck creates no `build/` for a build to mistake for a configured
+tree); the shell's own tree (generated from the `desktop` list) is the one CLI tree there is. The shell's sources
 read their `../generated/*` modules through esbuild's `onResolve`
 ([tools/product-generated.js](../tools/product-generated.js)): a bundle built for a product answers those relative
-imports with the product's file. A product list is validated as the `dev` list is, and it must be a SUBSEQUENCE of the
-`dev` list, in its relative order; its script-node span labels are its own positions (the plugin and the desktop
-both number their six script nodes 16 to 21; the carts' sync nodes are their packs' and take their labels at load). **The `dev` list** (`retroplug.products.dev`) is the union and the reference every other list is held to, in both languages: the shell's own tree (`src/generated`, `ui/generated`, `cli/generated`) is generated from it, so the typecheck and the pure tier see every package, and `retroplug-node`, `retroplug-render-host-test` and the test binaries that include Mesen name it. It is `desktop` plus `mesen`, and its bundle set (`retroplug-app-modules`, the shell-tree set) is built by `all` though no shipped binary embeds it. **`desktop` and `plugin`** are the shipped lists and leave `mesen` out: the products that name them link SameBoy's Game Boy, and `retroplug_check_shipped(retroplug retroplug-cli retroplug-sdl)` (cmake/packages.cmake, called at the end of packages/native/CMakeLists.txt) fails the configure if one carries a package only the `dev` list names (Mesen is GPL-3.0, and reaches a shipped binary as a pack, never linked). No product list carries a cart (`bliptoaster`, `smsggdj`, `risa`): all three live in repos of their own and none is in this tree, so the pack modes build on the `desktop` and `plugin` lists themselves and none carries Mesen. The desktop's run also writes the typecheck paths:
+imports with the product's file. A product list is validated as the `desktop` list is, and it must be a SUBSEQUENCE of
+the `desktop` list, in its relative order; its script-node span labels are its own positions (the plugin and the
+desktop both number their six script nodes 16 to 21; the carts' sync nodes are their packs' and take their labels at
+load). **The `desktop` list** (`retroplug.products.desktop`) is the union and the reference every other list is held
+to, in both languages: the shell's own tree (`src/generated`, `ui/generated`, `cli/generated`) is generated from it,
+so the typecheck and the pure tier see every package, and `retroplug-node`, `retroplug-render-host-test` and the test
+binaries that take the whole list name it (`RP_DESKTOP_PACKAGES`). **`desktop` and `plugin`** are the shipped lists:
+every package either names ships, and any other console reaches them as a pack, never linked. No product list
+carries a cart (`bliptoaster`, `smsggdj`, `risa`): all three live in repos of their own and none is in this tree, so
+the pack modes build on the `desktop` and `plugin` lists themselves. The desktop's run also writes the typecheck
+paths:
 `tsconfig.host-modules.json` (each host module's declaration file, which a package with a `retroplug.host` declaration
 extends) and `tsconfig.paths.json` (the same entries plus the shell's own aliases, from `tsconfig.aliases.json`: a
 child's `paths` REPLACE its parent's, so the shell's program needs one file carrying both). The product list is the
@@ -860,8 +873,11 @@ regular expression whose source spells an escaped dot and matches `rom<ext>` but
 `/\.gbc?$/i` is a hit and `/^[\x20-\x7e]*$/` is not). A comment is trivia and a `${...}` cannot move the walk's
 place. The ids, extensions, cores and node types are the console registry's, read from the console registry (src/contributions/consoleRegistries.ts),
 and the cart ids (an embed's, a tracker integration's and a kit format's) from the generated package list, so a
-console or a cart a product adds is guarded without an edit to the test, and its knowledge stays its package's. The
-exemptions are the frozen v2 to v3 step's four package role-kind keys, which may not read the registry (decision 13).
+console or a cart a product adds is guarded without an edit to the test, and its knowledge stays its package's. One
+that left the tree stays guarded by a frozen list the registry no longer derives: the departed carts' ids
+(`DEPARTED_CARTS`) and, beside them, the departed console's (`DEPARTED_CONSOLES`: Mesen's `nes`, `.nes`, `mesen` and
+`rp.mesen.*` among them). The exemptions are the frozen v2 to v3 step's four package role-kind keys, which may not read
+the registry (decision 13).
 `cli/` and `ui/` are scanned too, each skipping its own `generated/` tree, and the SDK's declaration file. What it
 cannot see: a
 device package's ids and node types (an `n8`, a `launchpad`, an `rp.n8.*`), a non-console role kind, any id inside a
@@ -880,9 +896,8 @@ imported by the UI alone and the tools by the dispatcher alone, and the bundle c
 package's `tsconfig` and keeps its fixtures and goldens beside it
 ([packages/lsdj/ts/test/golden](../packages/lsdj/ts/test/golden) and the `.sav` corpus under `ts/test/savs`); the
 runner's slug for one is `<package>/<path>` (`lsdj/sav`, `n8/n8MidiToFifo`; risa's and smsggdj's tests are their
-repos', run by their CI and by risa-downstream and smsggdj-downstream), so a filter's spelling follows the
-move (the pure tier runs no smsggdj slug: its tests are its repo's own, run by its CI and by
-[`smsggdj-downstream`](#the-packages)). Tests of the stores, the menus, `buildGraph`, the engine, `test-native` and
+repos', run by their CI and by the index repo's `packs-ci`), so a filter's spelling follows the
+move (the pure tier runs no smsggdj slug: its tests are its repo's own). Tests of the stores, the menus, `buildGraph`, the engine, `test-native` and
 `test-ui`
 stay with the shell, as do the ones that drive its registry (`test/system-settings/*`), whose
 subjects are the shell's provider dispatch and live registries. The skip baseline
@@ -893,8 +908,8 @@ to the new slug.
 **The shared test helpers ([packages/testing/native](../packages/testing/native)).** A package's tests are its own, but
 some things two packages' tests must agree on are neither's: the TAP harness, the script-node rig and the byte helpers
 are `@retroplug/testing`'s TypeScript, and its native half is two targets. `retroplug-testing` is an INTERFACE library
-holding the headers: `graph/CountingAllocator.hpp` and `LinkRomModel.hpp` (BlipToaster's link ROM's rules, driven from
-both sides of the N8/Mesen edge), with the package's `src/` as their include root. `retroplug-testing-allocator` is the
+holding the headers: `graph/CountingAllocator.hpp` and `LinkRomModel.hpp` (BlipToaster's link ROM's rules, which the N8's sender here and a NES pack's emulated cart FIFO
+are both held to; the SDK carries it, so a breaking edit bumps `RP_API_LEVEL`), with the package's `src/` as their include root. `retroplug-testing-allocator` is the
 OBJECT library holding `graph/CountingAllocator.cpp`, a replaced global `operator new` (and on glibc
 `malloc`/`calloc`/`realloc`/`free`) that the no-allocation cases count through; it links the header library PUBLIC, so a
 test binary that needs both links the allocator alone. A test binary links one through its package's `devDependency` on
@@ -957,10 +972,12 @@ native node types alone ([spec/02](02-native-host.md#packs-a-packages-native-hal
 3. The shell declares it: add it to [packages/retroplug/package.json](../packages/retroplug/package.json)'s
    `dependencies` as `workspace:*` and run a plain `pnpm install` (not `--frozen-lockfile`); the configure refuses a
    contributing package the shell does not declare.
-4. Its place in `retroplug.products.dev` (the root [package.json](../package.json)), and in `desktop` and `plugin` unless it is GPL or otherwise not for a shipped binary, is after its dependencies: the
+4. Its place in `retroplug.products.desktop` (the root [package.json](../package.json)), and in `plugin` where the
+   plugin carries it, is after its dependencies: the
    list is the dependency order and the registration order both, and the generator refuses a package listed before one
-   it depends on. A product that differs from the `dev` list names its own list (`retroplug.products.<name>`), which is a
-   subsequence of the `dev` list in the same order, and `retroplug_product(<product> LIST <name> ...)` is how that
+   it depends on. A package that may not reach a shipped binary (GPL code among them) is no list's: it is a pack of its
+   own repo. A product that differs from the `desktop` list names its own list (`retroplug.products.<name>`),
+   which is a subsequence of the `desktop` list in the same order, and `retroplug_product(<product> LIST <name> ...)` is how that
    product carries it. A package a product should carry must therefore be in that product's list too: the plugin's
    `plugin` list is the desktop's without `launchpad`, `lsdj-launchpad`, `midi` and the three audio packages (`audio`,
    `audio-portaudio`, `audio-sdl`), and that is what makes the package split a fact about a build. `packs-host`, the
@@ -1155,12 +1172,14 @@ native node types alone ([spec/02](02-native-host.md#packs-a-packages-native-hal
     still flips both debug overlays.
 
 **A console package's native half.** A package whose console the engine runs is a native entry like any other, plus
-three rules the two console packages (four node types between them) follow (F2,
+three rules a console package follows (`sameboy` here; a console pack's native half follows them too, against the
+SDK's `system`) (F2,
 [modular-graph-phase-f2-design.md](../docs/modular-graph-phase-f2-design.md) section 2):
 
-- It declares `@retroplug/system` and `@retroplug/node-sdk` beside whatever else it needs (`mesen` declares `n8-wire`,
-  whose reliable-link header its emulated FIFO speaks). Its target is a `retroplug_package_library` linking
-  `retroplug-system`, `retroplug-node-sdk` and its third-party library (`sameboy`, `mesen`), and its include root
+- It declares `@retroplug/system` and `@retroplug/node-sdk` beside whatever else it needs (a NES pack that emulates
+  the N8's FIFO declares `n8-wire`, whose reliable-link header that FIFO speaks). Its target is a
+  `retroplug_package_library` linking
+  `retroplug-system`, `retroplug-node-sdk` and its third-party library (`sameboy`), and its include root
   is `src/`, so a moved source keeps the include text it had.
 - Its node type carries `static constexpr SystemBuildFn kBuild`, the package's own build function (section 3 of
   [modular-graph-phase-f2-design.md](../docs/modular-graph-phase-f2-design.md)), which the request hands to
@@ -1176,7 +1195,7 @@ three rules the two console packages (four node types between them) follow (F2,
   console's knob helpers stay beside it.
 - What it computes is its own: the console's ROM gate (magic bytes, not the extension) and its button table live in the
   package, and so does its audio path. A case that builds its core directly needs no `Engine`, so it belongs in the
-  package's own test binary (`retroplug-sameboy-test`; `retroplug-mesen-test` is the Mesen repo's), built by
+  package's own test binary (`retroplug-sameboy-test`), built by
   `retroplug_add_test_binary` and listed in `pnpm test:plugin` when the package lives here; a case that drives an `Engine` stays in the shell's `retroplug-audio-test`.
 - Two shell edits a new console makes, because neither list is generated: the new package targets go on
   [packages/native/cmake/warnings.cmake](../packages/native/cmake/warnings.cmake)'s `_rp_werror_targets` (Windows' `/W4
@@ -1203,7 +1222,7 @@ The TS runners live in `packages/retroplug/scripts/`; every runner discovers
 `*.test.ts` files, bundles each with esbuild (es2020, one process per file), and reports TAP with
 a nonzero exit on failure. Slugs accept slash or dash form, and a prefix runs everything under it (e.g.
 `pnpm test paths` or `paths-rebase`): in slash form a prefix must be a whole directory, while in dash form it may
-end at any dash, so `parity-blocks-tiny` runs the four `parity/blocks-tiny-*` files and `parity/blocks-tiny`
+end at any dash, so `parity-blocks-tiny` runs the three `parity/blocks-tiny-*` files and `parity/blocks-tiny`
 matches nothing.
 
 On Windows the suites run through `test.bat` (alone it runs all four; `test.bat native ui` a subset): it enters the
@@ -1248,9 +1267,8 @@ The pack modes have their own suite keys, `native-packs` and `ui-packs`, recorde
 files and counts as the desktop modes' (`engine-run`'s recorded total in the desktop key is stale, 5 against the
 actual 13; that is not a pack difference).
 
-Fixtures are reached through injected paths, never a literal: `__REPO_RESOURCES_DIR__` (committed,
-in-repo, always present), `__RESOURCES_DIR__` (the sibling resources tree, `RETROPLUG_RESOURCES_DIR`, which the pure
-runner injects as the native one does),
+Fixtures are reached through injected paths, never a literal: `__RESOURCES_DIR__` (the sibling resources tree,
+`RETROPLUG_RESOURCES_DIR`, which the pure runner injects as the native one does),
 and `__MGB_ROM__` (the mGB synth's committed ROM, `packages/mgb/rom/mGB.gb`,
 which F2 moved into its package). Pointing `__RESOURCES_DIR__` at a nonexistent directory is how
 the CI picture is reproduced locally.
@@ -1281,23 +1299,21 @@ The `reaper:*` tiers are parallel too, by a different mechanism — see
 ### The parity baseline (`test-native/parity/`)
 
 Exact output, not levels. Every other audio test asserts RMS, peaks or timing tolerances, which a
-refactor can move without failing one. The parity suite renders 125 scripted cases in 20 groups on the
+refactor can move without failing one. The parity suite renders 116 scripted cases in 17 groups on the
 real engine and records, per case, a hash of every output lane of every segment, the host MIDI out, and
 each system's SRAM and work RAM at the end; one changed bit fails it. It is the gate Phase B of the
 modular graph engine is held to ([docs/modular-graph-phase-b0-design.md](../docs/modular-graph-phase-b0-design.md)).
-The suite is 24 files: a file per group, and four with no baseline of their own (`comparator`,
+The suite is 21 files: a file per group, and four with no baseline of their own (`comparator`,
 `determinism`, `host-midi-order` and `render-blocks`).
 
-The Mesen repo holds the groups whose subject is Mesen (`packages/mesen/test/parity`, on the CLI SDK's `retroplug-cli`,
-[the part 3b plan](../docs/downloadable-packs-part3b-plan.md)): `blocks-nes`, `blocks-sms`, `blocks-gg`,
-`blocks-tiny-nes`, `routing-split-expansion` and `gba` whole, and the NES halves of `edits-live`, `render-shapes`,
-`routing-split` and `edits-structure` (`pinSplit-then-stereo`) as groups of their own (`<group>-nes`), with their
-entries moved byte for byte, plus `determinism`'s NES and smsggdj cases and `host-midi-order`'s NES case. What stays
-here boots a Game Boy; `risa` and `blocks-tiny-risa` are risa's repo's goldens (`test/parity`), proved in RetroPlug by
-`risa-downstream` (the structural cases) and by its full run (the ROM cases). `sync-sms` is smsggdj's own:
-`test/parity/sync-sms.test.ts` in
+Every group here boots a Game Boy. The groups whose subject is another console are its pack's repo's: a NES pack's
+(the Mesen repo's `test/parity`, on the CLI SDK's `retroplug-cli`,
+[the part 3b plan](../docs/downloadable-packs-part3b-plan.md), with `determinism`'s NES and smsggdj cases and
+`host-midi-order`'s NES case), risa's (`risa` and `blocks-tiny-risa`, its repo's `test/parity`, the ROM cases in its
+full run) and smsggdj's (`sync-sms`, `test/parity/sync-sms.test.ts` in
 [its repo](https://github.com/tommitytom/RetroPlug-smsggdj) on its `baseline/sync-sms.json`, moved byte for byte,
-exact on the same target and under the same variables, and proved in RetroPlug by `smsggdj-downstream`.
+exact on the same target and under the same variables). Each runs in its repo's CI and in the index repo's
+`packs-ci`, never here.
 The mixed groups are Game Boy groups: `routing-*`, `midi-routing`, `render-shapes`' `perSystem-mixed`,
 `routing-split`'s two-system case and `edits-structure`'s `replace-mid-run` run the embedded mGB and one copied mGB file
 loaded again, its instances told apart by sav suffix and every slot by gain, and a sum or a replace across cores is held
@@ -1325,14 +1341,15 @@ nowhere (the user's decision, 2026-12-05).
   full queue (`audio.droppedMessages()`, the engine's count), so every case runs with nothing dropped.
 - **Block sizes.** The `blocks-*` groups render the same scenes in 64, 199, 512, 1024 and 8192-frame
   blocks and a mixed cycle; the mGB cases end with an edge segment of irregular blocks, a 7-frame
-  one among them. The four `blocks-tiny-*` groups
+  one among them. The three `blocks-tiny-*` groups
   ([parity/blocks-tiny.ts](../packages/retroplug/test-native/parity/blocks-tiny.ts)) take the partitions
   a splitting host hands a plugin: 1-frame blocks, the ragged cycle `[33, 1, 222, 1, 7, 4096, 2]` (`fl`)
   and FL Studio's own shape, a 256-frame buffer split inside at automation points (`fl256`), each at
   44.1 and 48 kHz for mGB (fixture-free), with notes and automation CCs on a block's first
   and last frame and on a 1-frame block's only one; and, from the sibling fixtures, LSDj's MIDI sync,
   Arduinoboy, MI.OUT and master sync (master sync in `blocks-tiny-lsdj-master`, so the two LSDj files run in
-  parallel) and risa's host sync in the same partitions, their tempo and transport points on 1-frame blocks.
+  parallel) in the same partitions, their tempo and transport points on 1-frame blocks (risa's host sync is its repo's
+  `blocks-tiny-risa`).
   `host-midi-order` pins the one behaviour B3a changed on purpose
   ([modular-graph-phase-b3a-design.md](../docs/modular-graph-phase-b3a-design.md) section 3.4): host MIDI
   staged out of frame order, as the plugin stages a block (the DAW's notes, then each moved automation
@@ -1342,7 +1359,8 @@ nowhere (the user's decision, 2026-12-05).
 - **Cores power on in a fixed state.** The runner sets `RETROPLUG_DETERMINISTIC=1` for `parity/` files and
   for `render-baseline`, `render-chunks` and `render-cli` (`DETERMINISTIC_FILES`)
   ([util/Determinism.hpp](../packages/system/native/src/util/Determinism.hpp)): SameBoy's power-on randomness
-  off, Mesen NES RAM all zeros, the SMS VDP starting at scanline 0. The app keeps the random power-on.
+  off (a console pack that reads the same switch, through `system`'s header in the SDK, powers on fixed too). The app
+  keeps the random power-on.
 - **Baselines** are `parity/baseline/<group>.json`, one value per line, each lane `<fnv> <rms>`, so a
   re-record diffs readably. Audio is compared exactly only on the target a baseline was recorded on
   (`linux-x64-gnu13`: the devcontainer and CI's linux-x64 job, both GCC 13.3), because float output is
@@ -1356,10 +1374,9 @@ nowhere (the user's decision, 2026-12-05).
   `RP_PARITY_ONLY` or when any case skips, so no old-target digest survives), and move CI's linux-x64
   runner image to that toolchain in the same commit, since its `RP_PARITY_REQUIRE_TARGET` step fails on
   any other.
-  The Mesen repo's goldens are the same target's bytes: RetroPlug's `mesen-downstream` job runs its `tools/ci.sh`
-  with `RP_PARITY_REQUIRE_TARGET=1`, which first refuses a pack built by another compiler than the SDK's
-  (`retroplug-sdk.json`'s `compiler` against the pack build's `compiler.txt`, ID and major version) and then holds
-  every moved case to its baseline on target.
+  The Mesen repo's goldens are the same target's bytes, held there by its own `tools/ci.sh`, which first refuses a
+  pack built by another compiler than the SDK's (`retroplug-sdk.json`'s `compiler` against the pack build's
+  `compiler.txt`, ID and major version); no RetroPlug job runs them.
 - **Re-record** with `RP_PARITY_UPDATE=1 pnpm test:native parity/<group>` (`RP_PARITY_ONLY=<case>` for one
   case; several groups by a dash prefix, `parity-blocks-tiny`). A recording is refused: on any host but
   `PARITY_TARGET`; for a case whose hashes change when it is re-run alone in a fresh process (it would
@@ -1378,14 +1395,10 @@ nowhere (the user's decision, 2026-12-05).
   passes) gives the files to compare against. An
   intentional audio change re-records the groups it moves in the same commit, and that diff is the record
   of what moved.
-- **A RetroPlug change that moves a Mesen golden** is re-recorded on a Mesen branch against the SDK built from that
-  change; the RetroPlug change points `packages/mesen` at the branch commit, so `mesen-downstream` proves the new
-  goldens against the change's own SDK; and once RetroPlug's run is green, the branch bumps the Mesen repo's
-  `sdk.json` to that RetroPlug commit and merges to its `main`. The Mesen goldens depend on the part 6 packages' roles
-  through the SDK's CLI (built from `desktop`, it gives an NES ROM `nes-n8-midi`; it links no cart, so an smsggdj ROM
-  gets no `sms-sync` from it), so when part 6 takes
-  those packages out of `desktop` the goldens that ride their roles are re-recorded, by the same rule, as a real
-  change.
+- **A RetroPlug change that moves a pack's golden** fails no job here: the index repo's `packs-ci` meets it, on a run
+  dispatched with the change's commit (whose `build.yml` run made its SDK) or once that commit is the newest green one,
+  and the pack re-records in its own repo against that SDK, as a real change. Dispatch `packs-ci` on a branch's commit
+  before merging a change to the sync, render, kit or N8 paths the packs ride.
 - **Recorded defects.** The baseline pins one engine defect on purpose; fixing it is its own change
   with a deliberate re-record: Arduinoboy MIDI sync plays only in some host block partitions (at divisor
   1 silent at 128 to 768 frames, in 1-frame blocks and in `fl256`, playing in `fl`, most of whose blocks
@@ -1471,7 +1484,7 @@ through real offline jobs before any caller moved, and they are still the oracle
   repo's: it compiles each spec through risa's registered
   format and through the app half's `compileNesDmcKit`, compares the two banks, then holds them to its copy of the
   edge golden's two `nes-dmc` rows, exact on the target as above and needing no resources tree
-  (`RP_KIT_GOLDEN_REQUIRE_TARGET=1` on its repo's linux-x64 leg and in `risa-downstream`).
+  (`RP_KIT_GOLDEN_REQUIRE_TARGET=1` on its repo's linux-x64 leg).
 - **A trap.** The baseline is a 4-bit view: a one-ulp change in a dither's arithmetic can move no code across every
   case (D1's Sierra Lite mutation), and `kit-edges` is the same view. That is why the kernels have `[dsp]`'s verbatim
   references at 16 bits and the buffered nodes `[dsp-buffer-nodes]`' own. Treat a kit golden failure as a real change
@@ -1498,8 +1511,8 @@ section 10) and these files hold what it writes.
   `golden/render-baseline.json` under the same rules, the ROM cases in its full run. smsggdj's 4 rows (songs authored
   into its battery, loaded by index and by name on an SMS and a Game Gear, one host-synced) are its repo's own
   ([render-baseline.test.ts](https://github.com/tommitytom/RetroPlug-smsggdj/blob/main/test/parity/render-baseline.test.ts),
-  spawning the CLI's `render` with `RETROPLUG_DETERMINISTIC=1`), held to its `test/parity/golden/render-baseline.json`
-  (proved in RetroPlug by `smsggdj-downstream`), whose records are the ones the old golden held, on the same target
+  spawning the CLI's `render` with `RETROPLUG_DETERMINISTIC=1`), held to its `test/parity/golden/render-baseline.json`,
+  whose records are the ones the old golden held, on the same target
   and variables; its two pull cases are `render-chunks`' trackfix ones (the CLI has no `--pull`). They need only the
   repo's ROMs, and run in the CLI tier. The hash is the kit baseline's FNV-1a-64 over the whole WAV, header included.
   Every case must sound (and every file, but the ones a case lists as silent).
@@ -1540,41 +1553,34 @@ section 10) and these files hold what it writes.
 render set's shared modules external and a prelude (`_packsPrelude.ts`) that awaits the launch packs' halves and fails,
 naming why, unless every pack of the mode loaded (the runners' `__MODE_PACKS__` define names them, and
 `packs-settings` holds the Packs page to that set rather than to the host's own report). The default mode runs on the
-shipped `desktop` list: `retroplug-host` and `retroplug-ui-test` load Mesen from the pack `retroplug-dev-packs` stages
-beside them (`build/bin/packs/`, read as a development pack), no cart linked, and the runner refuses to start with a
-hint if that folder is missing. `--packs` runs on `desktop` again (`retroplug-host-packs`, `retroplug-ui-test-packs`) with
-Mesen on `RETROPLUG_PACK_PATH` and `RETROPLUG_NO_BUNDLED_PACKS=1`, so a `packless/` file meets a host with none.
-`retroplug-host` loads the launch packs in both.
+shipped `desktop` list with no launch pack: a file in a runner's fixture table gets `consolefix` or `trackfix` on
+`RETROPLUG_PACK_PATH` ([the fixture console](#the-fixture-console-consolefix)). `--packs` runs every file on `desktop`
+again (`retroplug-host-packs`, `retroplug-ui-test-packs`) with the fixture console on `RETROPLUG_PACK_PATH`, the mode's
+one pack (`consolefix`, which the prelude requires), so every case runs with a console that came as a pack; a
+`packless/` file meets a host with none. Both modes set `RETROPLUG_NO_BUNDLED_PACKS=1`, so no file meets a pack a
+build left beside a host. `retroplug-host` loads the launch packs in both.
 
-**What still loads Mesen.** No cart test is left in this tree: Mesen is booted here by its own tests
-(`packages/mesen/test`) and the CLI tier's console section, and loaded by every tier's prelude as the launch pack;
-BlipToaster's, smsggdj's and risa's tests are their repos' (no shell test rides a cart, below). BlipToaster's 11 test
-files are its pack's own, run in its repo's CI by the `pack` job and by its scheduled check, against the
-SDK. **risa's tests are its repo's own**: its 47 files (`test/cli`, 43, and `test/parity`, 4), SDK-only like smsggdj's, run in its
-repo's CI on all four platforms (the public set, each gated file its count of skips) and in `risa-downstream`; the ROM cases and the goldens
-that need them run in the full run by hand, with the resources tree on `linux-x64-gnu13`; the interim platform gap
-(6d-1's) is closed. Its structural cases run on synthetic saves the pack's own codec writes (at the record
-versions the real saves held), so a public run needs no risa file; its ROM cases and its oracle cases (the ones
-holding that risa's own bytes still round-trip) read the local resources tree (`<resources>/roms/risa`: the released
-ROMs and `fixtures/`, the real saves, risa's tool output and the goldens' sources), which is in no repo, through
-`-- --resources`.
-smsggdj's tests are its repo's own too (`test/cli`, 21 files, and `test/parity`, 2), SDK-only
-(importing `retroplug-cli`, `pack:smsggdj/*` and their flat siblings): its CI runs all 23 on all four platforms
-(real-core cases, goldens exact on `linux-x64-gnu13` and self-agreeing elsewhere, and its formerly pure-tier codec,
-catalog, working-song, role-union and fuzz cases), and RetroPlug's `smsggdj-downstream` job runs them on each run's SDK
-and Mesen
-([the part 6 design](../docs/downloadable-packs-part6-design.md) section 7); the interim gap, where they ran on one
-platform alone, is closed. Every other case that
-touched a NES, SMS or GBA either
-moved to the Mesen repo's own tests or rides mGB, [`consolefix`](#the-fixture-console-consolefix) or `trackfix`, so
-no RetroPlug shell test depends on an outside console pack. `RP_TEST_WITHOUT_PACK=mesen pnpm test:native` (or `test:ui`)
-is the proof, by hand and in the default mode only: the runner leaves the pack out (from the files' must-load list,
-and the staged copy beside the host unread), so the files that fail are the ones that still need it. Under `--packs`
-the runner refuses it, since Mesen is that mode's one pack and every file would fail. In the
-C++ tier `retroplug-products-test` links Mesen for the product table and runs no core, and
-`retroplug-engine-graph-test`, `retroplug-audio-test`, `retroplug-packs-test` and `retroplug-packs-heap-test` load none
-(the first two take the desktop list; the cases that rode a NES ride `consolefix` or mGB, and the Mesen-subject ones are
-the Mesen repo's `retroplug-mesen-test` and run on the SDK's node rig there).
+**No shell test rides an outside pack.** No cart test is left in this tree, and no console pack's either: a NES pack's
+tests are its own repo's, and BlipToaster's, smsggdj's and risa's tests are their repos'. BlipToaster's 11 test files
+are its pack's own, run in its repo's CI by the `pack` job and by its scheduled check, against the SDK. **risa's tests
+are its repo's own**: its 47 files (`test/cli`, 43, and `test/parity`, 4), SDK-only like smsggdj's, run in its repo's
+CI on all four platforms (the public set, each gated file its count of skips) and in the index repo's `packs-ci`; the
+ROM cases and the goldens that need them run in the full run by hand, with the resources tree on `linux-x64-gnu13`.
+Its structural cases run on synthetic saves the pack's own codec writes (at the record versions the real saves held),
+so a public run needs no risa file; its ROM cases and its oracle cases read the local resources tree
+(`<resources>/roms/risa`), which is in no repo, through `-- --resources`. smsggdj's tests are its repo's own too
+(`test/cli`, 21 files, and `test/parity`, 2), SDK-only (importing `retroplug-cli`, `pack:smsggdj/*` and their flat
+siblings): its CI runs all 23 on all four platforms, and the index repo's `packs-ci` runs them against a RetroPlug SDK
+and the Mesen pack it built first ([the part 6 design](../docs/downloadable-packs-part6-design.md) section 7). Every
+other case that touched a NES, SMS or GBA either moved to the Mesen repo's own tests or rides mGB,
+[`consolefix`](#the-fixture-console-consolefix), `trackfix` or the stub `nes` console, so no RetroPlug shell test
+depends on an outside console pack. The stub (`packages/retroplug/test/_stubNes.ts`, node type `rp.stubnes.nes`, core
+`stubnes`) is a pure-TS console descriptor claiming platform `nes`, with no native half and in no product: the N8
+packages (`n8`, `n8-wire`) act whenever some pack claims `nes`, so their tests plan against it in the pure tier, where
+no core runs. In the C++ tier `retroplug-products-test` links the `desktop` list's packages for the product table and
+runs no core, and `retroplug-engine-graph-test`, `retroplug-audio-test`, `retroplug-packs-test` and
+`retroplug-packs-heap-test` load no outside pack (the cases that rode a NES ride `consolefix` or mGB; the
+Mesen-subject ones are the Mesen repo's own).
 
 Each pnpm script first builds its runner via `cmake-build.js` (mock → `tjs-cli`; native →
 `retroplug-host`; UI → `retroplug-ui-test`), so a `pnpm test*`
@@ -1658,12 +1664,12 @@ Root [package.json](../package.json). Each builds its CMake target(s) first, the
 | Script | Builds | Does |
 |---|---|---|
 | `test` | `tjs-cli` | Mock-backend TS suite (C3's `test/systems/store-resources.test.ts`: each verb's resource and publish order, rollback after a refusal, the construct-time reset, DirectGraph, every put balanced; C5's `test/capability/capability.test.ts` and `test/graph/build-graph.test.ts`'s placement and fan-out cases; `test/capability/storage.test.ts`, the storage ops and `systems.storages` over the mock's emulated card; and the side views and Files' pure parts, `test/ui/grid-cells.test.ts` (the cell order and hit test), `browse-tree.test.ts`, `files-tree.test.ts` and `files-state.test.ts`). |
-| `test:native` | `retroplug-host` | Real-host suite, Mesen from the pack beside the host (C3's `test-native/app-construct-edit.test.ts`: a construct-time edit reaches the core with no Reset, and a project with one unreadable ROM loads the rest; C5's `test-native/capability.test.ts` and `test-native/stage-node-midi.test.ts`; `test-native/core-counters.test.ts`: a core's counter comes back by name and grows as it runs (the fixture console's `consolefix.blocks`), and a core that counts nothing and a dead id answer the empty record; Mesen's two are held in the Mesen repo's `test/cli/nes-core-bytes.test.ts`). |
+| `test:native` | `retroplug-host` | Real-host suite, with no launch pack (C3's `test-native/app-construct-edit.test.ts`: a construct-time edit reaches the core with no Reset, and a project with one unreadable ROM loads the rest; C5's `test-native/capability.test.ts` and `test-native/stage-node-midi.test.ts`; `test-native/core-counters.test.ts`: a core's counter comes back by name and grows as it runs (the fixture console's `consolefix.blocks`), and a core that counts nothing and a dead id answer the empty record). |
 | `test:n8` | `retroplug-n8-test` + `retroplug-serial-test` | The Everdrive N8 pack's protocol and serial checks (built from `packages/n8/native/test/`; `test:plugin` runs both too, which puts them in CI and `test.bat`): the one Edio held to its byte-level golden (`edio-golden.json`, 28 cases), every status code, one write per frame, a cancel at each step of `bootRom`, the menu commands and operations over `FakeN8`, the facet's sessions and link methods (`[n8-rpc]`, the port guard both ways), the provider (`[n8-provider]`), and `[cart-jobs]` and `[cart-release]` since C5: the link's pause for a job, the SD card's battery file, an upload's stopped streaming, and the note-offs a leaving cart node's held notes get from the serial thread; and `[storage]` (`N8CartJobs.test.cpp`, the cart's SD card as `rp.system.storage/1` over `FakeN8`: each op at the menu, the refusal while a game runs, a path outside the root, a failed transfer's closed file, nested `mkdir`, the not-empty refusal, a job's progress); the serial test also holds a POSIX port exclusive (`TIOCEXCL`: a second open fails busy), on Linux only, where its cases are. |
-| `test:ui` | `retroplug-ui-test` | LVGL React UI suite, Mesen from the pack beside the harness. The runner stages `bliptoaster.nes` (tracked) beside `mGB.gb` in each case's roms folder, for `test-ui/files.test.ts`: an NES on Mesen with Files open, every action run against the emulated card and checked on disk, then a new card picked (the file dialog stubbed) and the view checked to follow the rebuilt system; `side-views.test.ts` holds the side-cell layout and remount rules. |
-| `test:native:packs` | `retroplug-host-packs` | The native tier again with Mesen loaded as a pack (`run-native-tests.mjs --packs`): files bundle against the `desktop` registries with the render set's shared modules (zod among them) external, a prelude awaits `loadAppPacks()` and fails unless the mode's packs are loaded, and `RETROPLUG_PACK_PATH` names `build/packs/mesen/<version>` then a fixture file's fixture packs, with the bundled lookup off. Proves a pack loaded at run time behaves as the built-in does; the only failure is the machine-local `app-cores` GBA case, as in `test:native`. Files under `test-native/packless/` run in this mode only, with no prelude and no pack on the path: they load what they need through `loadPackNow` from the folders the runner defines (`__MESEN_PACK__`, `__PACKS_BUILD_DIR__`), which is what proves a project naming missing packs (`missing-packs.test.ts`, `live-load.test.ts`). The script also builds `retroplug-ts-fixture-packs` and `retroplug-packfixture-api-older-pack`, the fixture packs those cases load. Linux CI only. |
+| `test:ui` | `retroplug-ui-test` | LVGL React UI suite, with no launch pack. `test-ui/files.test.ts` runs the fixture console (`consolefix`, `tone.rpfix`, its card picked through System > SD Card with the file dialog stubbed) with Files open beside it, every action run against the card and checked on disk, then a second card picked and the view checked to follow the rebuilt system; `side-views.test.ts` holds the side-cell layout and remount rules. |
+| `test:native:packs` | `retroplug-host-packs` | The native tier again with the console fixture loaded as a pack (`run-native-tests.mjs --packs`): files bundle against the `desktop` registries with the render set's shared modules (zod among them) external, a prelude awaits `loadAppPacks()` and fails unless the mode's pack (`consolefix`) is loaded, and `RETROPLUG_PACK_PATH` names `build/packs/consolefix/<version>` then a fixture file's other fixture packs, with the bundled lookup off. Proves the whole tier runs with a console pack loaded at run time. Files under `test-native/packless/` run in this mode only, with no prelude and no pack on the path: they load what they need through `loadPackNow` from the folders the runner defines (`__CONSOLEFIX_PACK__`, `__PACKS_BUILD_DIR__`), which is what proves a project naming missing packs (`missing-packs.test.ts`, `live-load.test.ts`). The script also builds `retroplug-ts-fixture-packs` and `retroplug-packfixture-api-older-pack`, the fixture packs those cases load. Linux CI only. |
 | `test:ui:packs` | `retroplug-ui-test-packs` | The UI tier again, the same way (`run-ui-tests.mjs --packs`, the app set external, target es2022 for the prelude's top-level await). The prelude goes only to a file whose bundle reaches the shell's `src/` (a metafile pass decides): a second copy of the shell in the UI's context displaced the device tests' fakes. Linux CI only. |
-| `test:plugin` | twenty Catch2 binaries (`-plugin-test`, `-dynparams-test`, `-classid-test`, `-audio-test`, `-sameboy-test`, `-watcher-test`, `-midi-test`, `-launchpad-test`, `-lottie-test`, `-graph-test`, `-engine-graph-test`, `-products-test`, `-device-mode-test`, `-audio-host-test`, `-packs-test`, `-packs-heap-test`, `-n8-test`, `-consolefix-test`, `-tplcheck-test`, `-serial-test`) | Pure-C++ unit checks (no TS runner; exit code is pass/fail; the N8 pair is `test:n8`'s, below, and the serial test runs on Linux only): the per-context routing behind PluginUI's `__rp_*` window hooks ([ContextTargets.hpp](../packages/native/plugin/ContextTargets.hpp), proven on two live `JSContext`s so concurrent instances never cross-route), DPF's dynamic-parameter diff classifier, the class-id counter sync that keeps the DAW-hosted editor from rendering blank, the shared-module loader (`registerSharedModules` over a fixture table: dependencies read first, one copy of a module across two hosts, idempotent per context), the per-channel audio split (the Game Boy package's own cases are `-sameboy-test`, which builds its core directly and links no shell target; the Mesen package's `-mesen-test` is defined by its CMake and runs in the Mesen repo and RetroPlug's `mesen-downstream` job, no longer here), the efsw file watcher, MIDI in/out, the control-surface pack's transport, provider and facet (`retroplug-launchpad-test`: a claim's generation and close bytes, the writer thread and its UI queue, `PortClaim` and `MidiPortPool`'s held edge, the port filter, the provider's `wake`, and the facet's twelve methods over a scripted device), the Lottie decoder, the packs (`retroplug-packs-test`: the folder model, the loader's refusals, a launch, packs in running Engines and the Mesen package as a pack, [spec/02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)), the node-graph engine's foundations (`retroplug-graph-test`, the fixed-capacity settings types `[settings-types]`, the field walk `[fields]` and the enum scan `[enums]` among them), the node SDK built for the device (`retroplug-device-mode-test`, below), and the engine on that graph (`retroplug-engine-graph-test`): each system node rendering what its core renders driven directly, bit for bit, its inputs, settings and params included (every setting reaching its core at the next block through its value guard and all of them at activation, a param at the node's first block, `Engine::setParam`, and an LSDj's capture switching in the block its decoder first runs in the new mode: [modular-graph-phase-c2-design.md](../docs/modular-graph-phase-c2-design.md)); each system node builds its core at activation from the resources its settings name (C3, [modular-graph-phase-c3-design.md](../docs/modular-graph-phase-c3-design.md)): its ROM and seed bytes as resources, its construct-time fields, each console's bits held against a directly built core, a Master System's staged stem, and a refused plan unwinding the cores and pins it built (the resource pins themselves in `retroplug-graph-test`); a warmed core's whole block allocates and frees nothing, emulation included, and does so with a block's host input staged into it too (C4, [modular-graph-phase-c4-design.md](../docs/modular-graph-phase-c4-design.md)): a Mesen audio ring's fill, drain, wrap, growth and overflow counter, the audio path draining without allocating at every ragged block size, the whole block for a NES (mixed, tapped, and through the Engine), an SMS, a Game Boy (a core each for the mix and the stems) and a GBA (its sections need a sibling fixture ROM, so they `SKIP`, counted, where the resources tree has none) with every counted window carrying a block's host input (the Engine's being what the host staged between blocks) and holding that none of it was refused (`inputDropped()` unchanged, and each non-press door's accepted count checked exactly), the node-level ones proved to have emulated by the frames they captured and the Engine one by its work RAM, a live arm sizing nothing, a re-activation growing the ring, and a node sizing its core to its plan rather than the engine's default (the suite's `CountingAllocator` counts the C library's blocks on request, glibc only and never under a sanitizer, so the arm's case skips where `countsCAllocations()` is false, and the whole-block cases prove the operator-new half where it cannot); a freshly built core's first block costing the boot savestate capture and nothing else (NES, SMS, its two rebuild knobs and a Game Boy built directly and through the backend; a GBA `SKIP`s without its fixture); the ingress queues a block's input lands in bounded and sized when the core is built (a `[input-drops]` case per queue kind, the bounds held to the four declarations `ports.ts` makes (a Game Boy's `serialOut` capacity is native), and `FixedQueue` / `FixedByteRing` / `SortScratch` unit cases in `retroplug-graph-test`, the sort's bound (a full reversed queue, about n * (ceil(log2 n) + 1) moves) counted rather than timed); each console's published frames held to recorded hashes (`[video]`, a frame's buffers being reused) and Mesen's cleared controller state, a notification's listener copy and a send's release of it held directly, and two of its lazily built process tables (the NES game database, the GBA CPU's dispatch tables) taken from two threads at once (`[mesen-statics]`, whose ThreadSanitizer run means something only alone, as each is built once per process); the tap a capability only a NES offers (the engine's tap and build check name no console: it arms through `SystemBase::channelTap()`, and since C5 it makes no console check at all), the engine's build seam (F2: a request that names no build function refused, claiming nothing; a fixture console package the engine places, builds, slots, runs and frees with no console named; and a plan whose system slot would stay null refused before it is published, the running plan untouched); the engine placing, re-arming and freeing what the documents TS builds say, the idle seam both host loops call (`HostServices::reclaimOnIdle`) freeing a replaced plan with blocks running, and `host/IdleReclaimProbe` (which the two host smokes arm) driven to its pass over an audio thread; a core joining and leaving beside a plan that publishes its state every block, and a snapshot claim that shares no memory with a state publish on another thread (the registry driven from two threads, which the thread sanitizer holds); the host MIDI I/O nodes moving what the hosts stage and drain (the staging sorted and taken with no allocation); C5's hardware nodes ([modular-graph-phase-c5-design.md](../docs/modular-graph-phase-c5-design.md)): device links over fake devices, a host that owns no device and the state its handles answer, the expansion volume through the interface, acquire and release across a reactivate and a teardown, a handover that never leaves the link with no holder, a warmed block touching both links allocating and freeing nothing, the capability jobs on each emulated console against the system-id RPCs and the ROM file (the ROM title stopping at its first non-printable byte), a node that presents no capability, a battery dump holding what `readSram` answers, a write completing at the block that publishes it (or in the call while no audio thread runs), a node removed or a plan replaced under a job, the engine's 64-job bound, a real device thread's progress, a warmed block with writes in flight, one guard holding the engine's audio-thread ownership bit per case, `rp.n8.nes` receiving from one source what its emulated twin receives, in order and at their frames, its expansion volume, its owed note-offs, the held notes it hands its link when it leaves the plan (an idle reclaim with blocks running freeing the replaced plan with no further publish, and allocating nothing when nothing came back), and its job refusals and abandonment, its being `unique`, the node behind a real Engine driving the production adapters (`N8CartLink`, `N8Host`, `N8Link`) down to a fake serial port, the jobs and a host's teardown with a note held each in a section of its own (`N8Adapters.test.cpp`), the surface's two nodes (the drain at frame 0, the queue's bound, the first-block discard, uniqueness, the link taken once each), a staged message reaching the node the running plan places under its id (in both orders relative to the swap that changes which plan runs), and every golden document planned and run with the device nodes in place, the driven role runs comparing each cart node's pushes byte for byte with what the system it drives fed its own N8 FIFO (one cart per document, the matrix's quiet block comparing empty to empty); TS nodes behind the C ABI in the script host (marshalling, the JS-owned audio copies, promise jobs, reshape, creation at adoption and release at reclaim, a throw's count (a failed write onto what a node holds among them, while one node's prototype setters charge no other, its prototype methods are adopted by none and it replaces no method of the frozen `Block` prototype), the CPU-time call deadline, an audio thread running them while the control thread replans; a profile build adds eight `[profile]` cases, which `tools/run-profile.sh unit` runs); script node packs beside the built-in one ([ScriptPacks.test.cpp](../packages/native/test/engine-graph/ScriptPacks.test.cpp), [modular-graph-phase-c1-design.md](../docs/modular-graph-phase-c1-design.md)), each in runtimes of its own (a getter on `Object.prototype`, a replaced `Array.prototype.push` and a global reaching no other pack's node), its promise jobs and memory limit faulting only its own nodes, loaded, reloaded and freed while an audio thread runs blocks, each refusal changing neither the types a document can name nor the running plan, a reload's replan carrying the running plan's tap as it is, and the control thread's calls into a pack held to the call deadline; the protocol script nodes, in the documents `buildGraph` builds (read from its role goldens, the systems stood in for by probes, the script nodes run in `buildGraph`'s plan order), held to the digests of what the DSP kernel they replaced was recorded sending, block by block, but for the host MIDI out of MI.OUT and master sync, which `rp.lsdj.serial-out` sends at each byte's frame by design, three cases holding that decoder's recorded digests, and every case that records digests a second one over its system inputs alone, equal to what the rig gave at the commit before the decoder moved, so the move changed no system input ([ProtocolNodes.test.cpp](../packages/native/test/engine-graph/ProtocolNodes.test.cpp): every routing, every LSDj sync mode, risa sync, a controller session, its launches behind routed MIDI and its host MIDI out merged by frame with two LSDjs' in an exact interleave, state across structure changes, a throw stopping only its own node, and a block that fills `rp.host.midi-in` reaching an mGB and a NES whole; and, checked directly, a controller's session kept through a system added behind it, and every structure's script nodes running in `buildGraph`'s order), a Game Boy's serial input hashed byte by byte so how a node groups same-frame bytes moves no recorded value; `rp.host.midi-out`'s systems form, each message under its input's system, its inputs merged by frame with ties in input order, and nothing handed out earlier than a frame already handed out or past the block's last frame whatever an input's queue holds (`HostIo.test.cpp`, the guard through a test node that writes its own queue out of order and past the block), and `Engine::setGraph` refusing a second `rp.host.midi-out` as it refuses a second host input, while a second device node is the planner's `unique` flag; `rp.lsdj.serial-out` on an engine, decoding what an mGB core captures on its link port into host MIDI inside each block and at each byte's frame, the one fixture-free run of a real capture through the real decoder, and sending master sync's stop at the first frame past 200 ms after `Engine::setSampleRate` drops the rate during a run; and every document in `buildGraph`'s goldens planned on the engine with real cores and run for a block with no node faulting (`Engine::faultCount`), no script node throwing, no message dropped and no system node's settings naming a field its type does not read (a C++ node ignores one, so a misspelt knob would plan and do nothing), the 33-system `perSystem` ones refused for having more buses than `rp.host.audio-out` takes; the role goldens (`golden/build-graph-roles.json`, `buildGraph`'s own record of documents with every protocol node type, a controller each way and every MIDI routing) run twenty blocks each, the transport playing, host MIDI and a control surface's press staged, and a controller must send its surface something and, driving a real Game Boy, the host its launch. The DSP library and its nodes (D1, [modular-graph-phase-d1-design.md](../docs/modular-graph-phase-d1-design.md)): `retroplug-graph-test`'s `[dsp]` holds each kernel to the same input split any way (the resampler's chunking, every block split, 1- to 16-bit dither), a `process` allocating and freeing nothing once warmed with the resampler counted from its first chunk, the verbatim references of every dither algorithm and of both padded error diffusions, the DPCM kernel against a verbatim copy of the retired codec (`[dsp][dpcm]`), and the dither seed's golden; `[dsp-nodes]` holds each node's output to its kernel through a real plan (ragged splits, the gain ramp and snap, the biquad's sweep, type change and its state guard when a sweep passes Nyquist, the dither's seed, per-channel noise, non-finite-input restart and per-channel sizing, a descriptor golden per type, the clamp at each widened bound with the asked value's stream proved different, and the three types planning on the Pico); `[dsp-resample]` holds a 22.05 kHz buffer played into a 48 kHz plan and a 48 kHz one into the kit rate, at six splits, to its kernel's stream, a loop committed after the buffer ran out, a rate change, a re-activation past the buffer's end that wraps with `loop` and clamps to silence without it, a block counted from the plan's first block allocating nothing and the Pico `capability` refusal, the node itself also absent at link time; and `retroplug-audio-test`'s `[dither]` holds the TPDF seed (the compiled banks are `test:native`'s, see [the kit baselines](#the-kit-baselines-kit-baseline-kit-compile)); `[dsp-buffer-nodes]` holds the three buffer-reading nodes to the kit arithmetic (normalize whole and split, its peak and a committed gain, a dither's `seedFrom` and a committed seed, the DPCM's bits and its rebuild, a block counted from the plan's first block, the refusals, and the Pico plan), D3's engine jobs are `[engine-jobs]` in the same binary (`test/engine-graph/EngineJobs.test.cpp`: a render as a job against the same render run directly, the worker budget and first-in-first-out order, cancel at boot, mid-render and after the body, an engine destroyed with renders in flight, a flush-to-zero submitter, continuous blocks and the carry's keys, per-channel stems; `[engine-jobs-hff]` is the fixture-gated auto-detect case), and D2's offline pool is `retroplug-engine-graph-test`'s `[offline]` (a document run to completion against the same nodes run directly, the pool's workers and bound, a cancel, a teardown's abandonment, the RPC's samples, both windows and the cap arithmetic, the file input against `SampleCache`, the live plan unchanged beside a job, the guard count and non-finite flag, the FP environment, and a hidden `[offline-bench]`). A hidden bench in it, `ScriptBench`, times a script node per block, and the protocol nodes in their plan (an LSDj in MIDI sync, and one decoding MI.OUT, its decoder after the systems), at 1, 64 and 512 frames (`build/bin/retroplug-engine-graph-test "[bench]"`). E1's `retroplug-device-mode-test` ([modular-graph-phase-e1-design.md](../docs/modular-graph-phase-e1-design.md) section 8) compiles `rp.core` and `rp.dsp` with `RP_DEVICE`, `-fno-exceptions` and `-fno-rtti` into an object library reached through the C ABI and holds 96 cases in eight files: a device-mode node created from msgpack renders bit for bit what a desktop-mode node renders from the same settings as JSON, for every portable type over a table of settings, allocating nothing in create, process or destroy; the desktop reads msgpack the same; the decode defaults a missing field, skips an unknown one and refuses what JSON refuses in the same words, naming the field (two inputs part by choice, pinned: design section 6); the JSON to msgpack converter; and nineteen `[device-check]` cases that hold the image's cases to the manifests' device entries, run the whole check in the image's arena with no allocation, stop it at each of its failure steps, judge its 10-node plan and run the devtest script pack's side (its types, a bench, a 4-node script plan held to the desktop's digest, the clock a node's deadline is read from, the deadline case's loops over a builtin in the box's pack's heap, the policy case's worst blocks); the script host (E4, [modular-graph-phase-e4-design.md](../docs/modular-graph-phase-e4-design.md), `[script-pack]`, 51 cases in `ScriptPack.test.cpp`, `N8MidiPolicy.test.cpp` and `DeviceCheck.test.cpp`): a TypeScript node on MicroQuickJS in both builds of the host, its block API, every fault (a throw, a deadline, a loop over a builtin held to it, the bytes a comparison reads and a callback's returns counted toward the next poll, the calls `call`, `apply` and a bound function hand on polled, a heap running out silencing only its pack, the engine's dropped exceptions, a getter the host reads, the re-entry cap), a warmed block allocating nothing, a plan exported and loaded over the device-mode builds digest-identical to GraphHost and the loader's package memory, with `[n8-policy]` holding `rp.n8.midi-policy` to `rp.core.midi-filter` message for message and `[debug-gc]` running the packs on an engine that collects at every allocation; the plan loader (`[plan]`: an exported document loaded into an arena equals GraphHost's run bit for bit, every refusal, every bit of three of the blob goldens flipped (`[mutation]`), four blob goldens pinning the format), `rp.device.midi-in` (`[device-io]`), the box's host pieces (`[box]`) and `UsbCdcTransport` over a fake TinyUSB (`[usb-cdc]`). Its configure also runs five refused-source checks (a heap type, a pointer in `Settings`, an unguarded `validate`, an unguarded `adjust_layout` and a heap header must each fail in device mode with their own reason; the heap header is skipped under libc++, and none runs under MSVC). The engine-graph binary's `[packages]` holds each product's generated registration to a golden list, and an engine's registry to that list plus the built-in script pack's types and nothing else. The configure holds the products too: `retroplug_check_products` (deferred to the root's end) refuses a binary that links a library carrying the engine, computed outward from `retroplug-backend`, and is no product; `retroplug_check_runtime_libraries` beside it refuses a target that is no host of the txiki runtime or the file watcher and reaches `tjs`, `uv_a` or `efsw-static` by any path, naming the chain. |
+| `test:plugin` | twenty Catch2 binaries (`-plugin-test`, `-dynparams-test`, `-classid-test`, `-audio-test`, `-sameboy-test`, `-watcher-test`, `-midi-test`, `-launchpad-test`, `-lottie-test`, `-graph-test`, `-engine-graph-test`, `-products-test`, `-device-mode-test`, `-audio-host-test`, `-packs-test`, `-packs-heap-test`, `-n8-test`, `-consolefix-test`, `-tplcheck-test`, `-serial-test`) | Pure-C++ unit checks (no TS runner; exit code is pass/fail; the N8 pair is `test:n8`'s, below, and the serial test runs on Linux only): the per-context routing behind PluginUI's `__rp_*` window hooks ([ContextTargets.hpp](../packages/native/plugin/ContextTargets.hpp), proven on two live `JSContext`s so concurrent instances never cross-route), DPF's dynamic-parameter diff classifier, the class-id counter sync that keeps the DAW-hosted editor from rendering blank, the shared-module loader (`registerSharedModules` over a fixture table: dependencies read first, one copy of a module across two hosts, idempotent per context), the per-channel audio split (the Game Boy package's own cases are `-sameboy-test`, which builds its core directly and links no shell target), the efsw file watcher, MIDI in/out, the control-surface pack's transport, provider and facet (`retroplug-launchpad-test`: a claim's generation and close bytes, the writer thread and its UI queue, `PortClaim` and `MidiPortPool`'s held edge, the port filter, the provider's `wake`, and the facet's twelve methods over a scripted device), the Lottie decoder, the packs (`retroplug-packs-test`: the folder model, the loader's refusals, a launch, packs in running Engines and the fixture console as a pack, [spec/02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)), the node-graph engine's foundations (`retroplug-graph-test`, the fixed-capacity settings types `[settings-types]`, the field walk `[fields]` and the enum scan `[enums]` among them), the node SDK built for the device (`retroplug-device-mode-test`, below), and the engine on that graph (`retroplug-engine-graph-test`): each system node rendering what its core renders driven directly, bit for bit, its inputs, settings and params included (every setting reaching its core at the next block through its value guard and all of them at activation, a param at the node's first block, `Engine::setParam`, and an LSDj's capture switching in the block its decoder first runs in the new mode: [modular-graph-phase-c2-design.md](../docs/modular-graph-phase-c2-design.md)); each system node builds its core at activation from the resources its settings name (C3, [modular-graph-phase-c3-design.md](../docs/modular-graph-phase-c3-design.md)): its ROM and seed bytes as resources, its construct-time fields, each console's bits held against a directly built core, and a refused plan unwinding the cores and pins it built (the resource pins themselves in `retroplug-graph-test`); a warmed core's whole block allocates and frees nothing, emulation included, and does so with a block's host input staged into it too (C4, [modular-graph-phase-c4-design.md](../docs/modular-graph-phase-c4-design.md)): the whole block for a Game Boy and for the fixture console, each also through the Engine across its state publishes, with every counted window carrying a block's host input (the Engine's being what the host staged between blocks) and holding that none of it was refused (`inputDropped()` unchanged, and each non-press door's accepted count checked exactly), the node-level ones proved to have emulated by the frames they captured and the Engine one by its work RAM, a live arm sizing nothing (on the fixture console), a re-activation growing a Game Boy core's block buffers, and a node sizing its core to its plan rather than the engine's default (the suite's `CountingAllocator` counts the C library's blocks on request, glibc only and never under a sanitizer, so the arm's case skips where `countsCAllocations()` is false, and the whole-block cases prove the operator-new half where it cannot); a freshly built core's first block costing the boot savestate capture and nothing else (a Game Boy built directly and by the Engine); the ingress queues a block's input lands in bounded and sized when the core is built (a `[input-drops]` case per queue kind, the bounds held to the four declarations `ports.ts` makes (a Game Boy's `serialOut` capacity is native), and `FixedQueue` / `FixedByteRing` / `SortScratch` unit cases in `retroplug-graph-test`, the sort's bound (a full reversed queue, about n * (ceil(log2 n) + 1) moves) counted rather than timed); each console's published frames held to recorded hashes (`[video]`, a frame's buffers being reused); the tap a capability a console declares, the fixture console's and not the Game Boy's (the engine's tap and build check name no console: it arms through `SystemBase::channelTap()`, and since C5 it makes no console check at all), the engine's build seam (F2: a request that names no build function refused, claiming nothing; a fixture console package the engine places, builds, slots, runs and frees with no console named; and a plan whose system slot would stay null refused before it is published, the running plan untouched); the engine placing, re-arming and freeing what the documents TS builds say, the idle seam both host loops call (`HostServices::reclaimOnIdle`) freeing a replaced plan with blocks running, and `host/IdleReclaimProbe` (which the two host smokes arm) driven to its pass over an audio thread; a core joining and leaving beside a plan that publishes its state every block, and a snapshot claim that shares no memory with a state publish on another thread (the registry driven from two threads, which the thread sanitizer holds); the host MIDI I/O nodes moving what the hosts stage and drain (the staging sorted and taken with no allocation); C5's hardware nodes ([modular-graph-phase-c5-design.md](../docs/modular-graph-phase-c5-design.md)): device links over fake devices, a host that owns no device and the state its handles answer, the expansion volume through the interface, acquire and release across a reactivate and a teardown, a handover that never leaves the link with no holder, a warmed block touching both links allocating and freeing nothing, the capability jobs on each emulated console against the system-id RPCs and the ROM file (the ROM title stopping at its first non-printable byte), a node that presents no capability, a battery dump holding what `readSram` answers, a write completing at the block that publishes it (or in the call while no audio thread runs), a node removed or a plan replaced under a job, the engine's 64-job bound, a real device thread's progress, a warmed block with writes in flight, one guard holding the engine's audio-thread ownership bit per case, `rp.n8.nes` receiving from one source what a system node receives, in order and at their frames, its expansion volume, its owed note-offs, the held notes it hands its link when it leaves the plan (an idle reclaim with blocks running freeing the replaced plan with no further publish, and allocating nothing when nothing came back), and its job refusals and abandonment, its being `unique`, the node behind a real Engine driving the production adapters (`N8CartLink`, `N8Host`, `N8Link`) down to a fake serial port, the jobs and a host's teardown with a note held each in a section of its own (`N8Adapters.test.cpp`), the surface's two nodes (the drain at frame 0, the queue's bound, the first-block discard, uniqueness, the link taken once each), a staged message reaching the node the running plan places under its id (in both orders relative to the swap that changes which plan runs), and every golden document planned and run with the device nodes in place, the driven role runs comparing each cart node's pushes byte for byte with what the system it drives accepted (the fixture console's cart; one cart per document, the matrix's quiet block comparing empty to empty; a row naming the stub console's `rp.stubnes.nes` is left out, as no binary here plans it); TS nodes behind the C ABI in the script host (marshalling, the JS-owned audio copies, promise jobs, reshape, creation at adoption and release at reclaim, a throw's count (a failed write onto what a node holds among them, while one node's prototype setters charge no other, its prototype methods are adopted by none and it replaces no method of the frozen `Block` prototype), the CPU-time call deadline, an audio thread running them while the control thread replans; a profile build adds eight `[profile]` cases, which `tools/run-profile.sh unit` runs); script node packs beside the built-in one ([ScriptPacks.test.cpp](../packages/native/test/engine-graph/ScriptPacks.test.cpp), [modular-graph-phase-c1-design.md](../docs/modular-graph-phase-c1-design.md)), each in runtimes of its own (a getter on `Object.prototype`, a replaced `Array.prototype.push` and a global reaching no other pack's node), its promise jobs and memory limit faulting only its own nodes, loaded, reloaded and freed while an audio thread runs blocks, each refusal changing neither the types a document can name nor the running plan, a reload's replan carrying the running plan's tap as it is, and the control thread's calls into a pack held to the call deadline; the protocol script nodes, in the documents `buildGraph` builds (read from its role goldens, the systems stood in for by probes, the script nodes run in `buildGraph`'s plan order), held to the digests of what the DSP kernel they replaced was recorded sending, block by block, but for the host MIDI out of MI.OUT and master sync, which `rp.lsdj.serial-out` sends at each byte's frame by design, three cases holding that decoder's recorded digests, and every case that records digests a second one over its system inputs alone, equal to what the rig gave at the commit before the decoder moved, so the move changed no system input ([ProtocolNodes.test.cpp](../packages/native/test/engine-graph/ProtocolNodes.test.cpp): every routing, every LSDj sync mode, a controller session, its launches behind routed MIDI and its host MIDI out merged by frame with two LSDjs' in an exact interleave, state across structure changes, a throw stopping only its own node, and a block that fills `rp.host.midi-in` reaching an mGB and a NES whole; and, checked directly, a controller's session kept through a system added behind it, and every structure's script nodes running in `buildGraph`'s order), a Game Boy's serial input hashed byte by byte so how a node groups same-frame bytes moves no recorded value; `rp.host.midi-out`'s systems form, each message under its input's system, its inputs merged by frame with ties in input order, and nothing handed out earlier than a frame already handed out or past the block's last frame whatever an input's queue holds (`HostIo.test.cpp`, the guard through a test node that writes its own queue out of order and past the block), and `Engine::setGraph` refusing a second `rp.host.midi-out` as it refuses a second host input, while a second device node is the planner's `unique` flag; `rp.lsdj.serial-out` on an engine, decoding what an mGB core captures on its link port into host MIDI inside each block and at each byte's frame, the one fixture-free run of a real capture through the real decoder, and sending master sync's stop at the first frame past 200 ms after `Engine::setSampleRate` drops the rate during a run; and every document in `buildGraph`'s goldens planned on the engine with real cores and run for a block with no node faulting (`Engine::faultCount`), no script node throwing, no message dropped and no system node's settings naming a field its type does not read (a C++ node ignores one, so a misspelt knob would plan and do nothing), the 33-system `perSystem` ones refused for having more buses than `rp.host.audio-out` takes; the role goldens (`golden/build-graph-roles.json`, `buildGraph`'s own record of documents with every protocol node type, a controller each way and every MIDI routing) run twenty blocks each, the transport playing, host MIDI and a control surface's press staged, and a controller must send its surface something and, driving a real Game Boy, the host its launch. The DSP library and its nodes (D1, [modular-graph-phase-d1-design.md](../docs/modular-graph-phase-d1-design.md)): `retroplug-graph-test`'s `[dsp]` holds each kernel to the same input split any way (the resampler's chunking, every block split, 1- to 16-bit dither), a `process` allocating and freeing nothing once warmed with the resampler counted from its first chunk, the verbatim references of every dither algorithm and of both padded error diffusions, the DPCM kernel against a verbatim copy of the retired codec (`[dsp][dpcm]`), and the dither seed's golden; `[dsp-nodes]` holds each node's output to its kernel through a real plan (ragged splits, the gain ramp and snap, the biquad's sweep, type change and its state guard when a sweep passes Nyquist, the dither's seed, per-channel noise, non-finite-input restart and per-channel sizing, a descriptor golden per type, the clamp at each widened bound with the asked value's stream proved different, and the three types planning on the Pico); `[dsp-resample]` holds a 22.05 kHz buffer played into a 48 kHz plan and a 48 kHz one into the kit rate, at six splits, to its kernel's stream, a loop committed after the buffer ran out, a rate change, a re-activation past the buffer's end that wraps with `loop` and clamps to silence without it, a block counted from the plan's first block allocating nothing and the Pico `capability` refusal, the node itself also absent at link time; and `retroplug-audio-test`'s `[dither]` holds the TPDF seed (the compiled banks are `test:native`'s, see [the kit baselines](#the-kit-baselines-kit-baseline-kit-compile)); `[dsp-buffer-nodes]` holds the three buffer-reading nodes to the kit arithmetic (normalize whole and split, its peak and a committed gain, a dither's `seedFrom` and a committed seed, the DPCM's bits and its rebuild, a block counted from the plan's first block, the refusals, and the Pico plan), D3's engine jobs are `[engine-jobs]` in the same binary (`test/engine-graph/EngineJobs.test.cpp`: a render as a job against the same render run directly, the worker budget and first-in-first-out order, cancel at boot, mid-render and after the body, an engine destroyed with renders in flight, a flush-to-zero submitter, continuous blocks and the carry's keys, per-channel stems; `[engine-jobs-hff]` is the fixture-gated auto-detect case), and D2's offline pool is `retroplug-engine-graph-test`'s `[offline]` (a document run to completion against the same nodes run directly, the pool's workers and bound, a cancel, a teardown's abandonment, the RPC's samples, both windows and the cap arithmetic, the file input against `SampleCache`, the live plan unchanged beside a job, the guard count and non-finite flag, the FP environment, and a hidden `[offline-bench]`). A hidden bench in it, `ScriptBench`, times a script node per block, and the protocol nodes in their plan (an LSDj in MIDI sync, and one decoding MI.OUT, its decoder after the systems), at 1, 64 and 512 frames (`build/bin/retroplug-engine-graph-test "[bench]"`). E1's `retroplug-device-mode-test` ([modular-graph-phase-e1-design.md](../docs/modular-graph-phase-e1-design.md) section 8) compiles `rp.core` and `rp.dsp` with `RP_DEVICE`, `-fno-exceptions` and `-fno-rtti` into an object library reached through the C ABI and holds 96 cases in eight files: a device-mode node created from msgpack renders bit for bit what a desktop-mode node renders from the same settings as JSON, for every portable type over a table of settings, allocating nothing in create, process or destroy; the desktop reads msgpack the same; the decode defaults a missing field, skips an unknown one and refuses what JSON refuses in the same words, naming the field (two inputs part by choice, pinned: design section 6); the JSON to msgpack converter; and nineteen `[device-check]` cases that hold the image's cases to the manifests' device entries, run the whole check in the image's arena with no allocation, stop it at each of its failure steps, judge its 10-node plan and run the devtest script pack's side (its types, a bench, a 4-node script plan held to the desktop's digest, the clock a node's deadline is read from, the deadline case's loops over a builtin in the box's pack's heap, the policy case's worst blocks); the script host (E4, [modular-graph-phase-e4-design.md](../docs/modular-graph-phase-e4-design.md), `[script-pack]`, 51 cases in `ScriptPack.test.cpp`, `N8MidiPolicy.test.cpp` and `DeviceCheck.test.cpp`): a TypeScript node on MicroQuickJS in both builds of the host, its block API, every fault (a throw, a deadline, a loop over a builtin held to it, the bytes a comparison reads and a callback's returns counted toward the next poll, the calls `call`, `apply` and a bound function hand on polled, a heap running out silencing only its pack, the engine's dropped exceptions, a getter the host reads, the re-entry cap), a warmed block allocating nothing, a plan exported and loaded over the device-mode builds digest-identical to GraphHost and the loader's package memory, with `[n8-policy]` holding `rp.n8.midi-policy` to `rp.core.midi-filter` message for message and `[debug-gc]` running the packs on an engine that collects at every allocation; the plan loader (`[plan]`: an exported document loaded into an arena equals GraphHost's run bit for bit, every refusal, every bit of three of the blob goldens flipped (`[mutation]`), four blob goldens pinning the format), `rp.device.midi-in` (`[device-io]`), the box's host pieces (`[box]`) and `UsbCdcTransport` over a fake TinyUSB (`[usb-cdc]`). Its configure also runs five refused-source checks (a heap type, a pointer in `Settings`, an unguarded `validate`, an unguarded `adjust_layout` and a heap header must each fail in device mode with their own reason; the heap header is skipped under libc++, and none runs under MSVC). The engine-graph binary's `[packages]` holds each product's generated registration to a golden list, and an engine's registry to that list plus the built-in script pack's types and nothing else. The configure holds the products too: `retroplug_check_products` (deferred to the root's end) refuses a binary that links a library carrying the engine, computed outward from `retroplug-backend`, and is no product; `retroplug_check_runtime_libraries` beside it refuses a target that is no host of the txiki runtime or the file watcher and reaches `tjs`, `uv_a` or `efsw-static` by any path, naming the chain. |
 | `screenshot` | `retroplug-jack` | Boots the standalone headlessly → `/tmp/retroplug.png`, and fails unless the plugin editor's idle reclaimed the plan the audio thread handed back (`host/IdleReclaimProbe`, the only check that the plugin's frame hook still calls `HostServices::reclaimOnIdle`). Needs Xvfb + jackd; not in CI. |
 | `sdl:smoke` | `retroplug-sdl` | Headless SDL-standalone boot + shutdown, the frame loop's idle reclaim among the checks (the same probe); needs no display server or audio server. It runs under a `mktemp -d` config dir of its own and the test-only port filter set to a name no port has (`RP_MIDI_PORT_ALLOW=RP_NO_PORT`), so a saved `controlSurface` is never claimed and no real MIDI port is listed or opened (see `sdl:controller`). It pins the `null` audio backend and puts the tracked `/dev/snd` guard in front of `LD_PRELOAD` itself. In CI. |
 | `sdl:controller` | `retroplug-sdl` | [tools/run-sdl-controller.sh](../tools/run-sdl-controller.sh): the control surface through the REAL standalone against an ALSA fake Pro MK3 ([tools/fixtures/fake-launchpad.c](../tools/fixtures/fake-launchpad.c)), five legs that each fail if the thing they name is broken (nothing selected and the fake's notes reach the shared stream; a restored pair claimed before the audio device opens and before the stream opens a hardware port (and the notes not reaching it); the device lifecycle's order, Programmer mode first and the release last; a real frame-polled scan persisted and claimed mid-session beside a second device; a second process refused the claim). Linux only (an ALSA sequencer), not in CI, needs `libasound2-dev`. It runs under the TEST-ONLY port filter `RP_MIDI_PORT_ALLOW` (a comma-separated list of port-name substrings, honoured by the pack's lister, opener, pool and link and by `MidiStream`, so a filtered process can neither list nor open a port outside it), which it sets to its two fakes' WHOLE port names - `RPFakeLPProMK3:LPProMK3 MIDI 128:0` and `RPTestKeys:RPTestKeys 129:0`, the fake's client name being one no real device has - itself, refusing to run if a caller set the variable at all. Its listing pass, before anything is claimed or probed, fails if any other device appears AND if a listed port that is not a fake is named like a Launchpad, so a real Pro MK3 stops the run even if the list is loosened later. It pins `null` as its audio backend and puts the tracked `/dev/snd` guard ([tools/sdl-audio-guard](../tools/sdl-audio-guard)) in front of `LD_PRELOAD` itself. |
@@ -1671,12 +1677,12 @@ Root [package.json](../package.json). Each builds its CMake target(s) first, the
 | `device:box` | `n8_host` (PIO-USB and `RP_NATIVE_USB`) | [tools/build-box.sh](../tools/build-box.sh): builds the Pico box's firmware ([pico/n8-host](../pico/n8-host)), C++ on the N8 pack's Edio and, since E3, a graph host (`pico/host/`) whose bridge is `plan.json` (`rp.device.midi-in` to the `n8` policy, a TypeScript node on MicroQuickJS, to `rp.n8.nes`), exported by `retroplug-export-plan` (built first) into a 64 KiB static arena with `PICO_HEAP_SIZE=0` and `-Werror=stack-usage=1024`, in both USB variants in `build-box/{pio,native}/`, each linked under the same 87-symbol trap over the whole image (TinyUSB and Pico-PIO-USB included) and with its own `n8_host_trap_probe` that must FAIL to link naming `__wrap__Znwj` and `__wrap_malloc`, and prints each image's flash, data and bss. Needs the SDK's TinyUSB submodule (`PICO_SDK_PATH` when it carries one, else `/workspaces/pico-sdk`, said aloud) and a Pico-PIO-USB checkout at 5a37a66 (`PICO_PIO_USB_PATH`, default `/workspaces/Pico-PIO-USB`); no UF2 (`PICO_NO_PICOTOOL`). Built, never run: the rig's gate is `pico/n8-host/loop.sh`, `stress.sh` and `faults.sh`. In CI (linux-x64, beside `device:check`). |
 | `sdl:pipewire` | `retroplug-sdl` | [tools/run-sdl-pipewire.sh](../tools/run-sdl-pipewire.sh): stands up a private PipeWire server (its own `XDG_RUNTIME_DIR`, three null sinks, a `default` metadata object, no session manager) and asserts WHICH output device the host opens in BOTH audio modes - an AUTO leg first (no backend flag, the section `auto`, the state a user's config is in: PortAudio's PipeWire host API on the session default), then PortAudio's session-default / explicit-pick / stale-warn / explicit-driver cases, a libpipewire-less run degrading (its `default` a private `ALSA_CONFIG_PATH` config's null PCM; here the host falls back to `null` with a status, and the leg holds exactly that: no card's playback node attempted), 8 channels against a stereo sink (PortAudio: 8 ports, pair 1 linked; SDL reports 8 at the API but its PipeWire node shows 2 ports (only pair 1 reaches the sink), which the backend warns about), and a live menu build over a running SDL stream. The configuration is a `config.json` `audio` block (additive, so unstamped); a leg pins its backend with `--audio-backend`. The SDL and wide legs start wireplumber on a private dbus with its ALSA, v4l2 and libcamera device monitors disabled (the script checks the copied config, and the daemon's log for a loaded one: those monitors are what would open the capture card on `/dev/video0` and mirror the MIDI interfaces), and a missing wireplumber is reported as SKIP (counted, not silent). The whole script runs under the tracked device guard ([tools/sdl-audio-guard](../tools/sdl-audio-guard)) with `NOSND_LOG`, which records every refused device path and every audio-library dlopen, so the run proves no real sound card, capture card or serial device was opened; the guard is built from its source into the run's own scratch directory and self-tests before anything starts. The kit runs it as the guarded `pipewire` leg. Not in CI (the runners have no PipeWire). |
 | `audiolink` (`pnpm check:audio-linkage`) | `retroplug-cli`, `retroplug-host`, the Node addon, `retroplug-ui-test`, `retroplug-render-host-test` | [tools/check-audio-linkage.sh](../tools/check-audio-linkage.sh): `readelf -d`/`otool -L` plus `nm -g` hold the products that name no audio backend to naming neither backend (no `rp_portaudio_backend` / `rp_sdl_backend` factory symbol and no `Pa_*`, no audio-library dependency - SDL2 alone would prove nothing, since the window needs it), and `retroplug-sdl`'s backends to staying static. A binary with an empty symbol table fails rather than passing vacuously. |
-| `test:cli-ts` | `retroplug-cli` | Runs a directory of `.ts` tests through the CLI's own embedded stripper + harness - the consumer-kit path ([09-cli-debugging.md](09-cli-debugging.md)); the CLI gets Mesen from `build/bin/packs/`. In CI. |
-| `test:cli-ts:packs` | `retroplug-cli-packs`, the three packs (Mesen, `consolefix`, `trackfix`), the fixture packs | `tools/run-cli-ts-tests.sh --packs`: the same suite on the `desktop` CLI again (with `RETROPLUG_NO_BUNDLED_PACKS=1`), with the Mesen, fixture console and `trackfix` packs installed from their `.rppack` archives (at their `pack.json` versions) into its scratch data root, so a session's console and menu-model cases (section 9) run on pack-loaded code; section 10 ([the pack archive](#the-pack-archive)) runs in both modes. In CI, on the linux x86 job (`RP_RENDER_GOLDEN_REQUIRE_TARGET=1`). |
+| `test:cli-ts` | `retroplug-cli` | Runs a directory of `.ts` tests through the CLI's own embedded stripper + harness - the consumer-kit path ([09-cli-debugging.md](09-cli-debugging.md)); no mode reads packs beside the CLI, so a leg loads only the packs it names. In CI. |
+| `test:cli-ts:packs` | `retroplug-cli-packs`, the two packs (`consolefix`, `trackfix`) and their archives, the fixture packs | `tools/run-cli-ts-tests.sh --packs`: the same suite on the `desktop` CLI again, with the fixture console and `trackfix` packs installed from their `.rppack` archives (at their `pack.json` versions) into its scratch data root, so a session's fixture-console and menu-model cases (sections 9b and 9c) run on pack-loaded code; section 10 ([the pack archive](#the-pack-archive)) runs in both modes. In CI, on the linux x86 job (`RP_RENDER_GOLDEN_REQUIRE_TARGET=1`). |
 | `validate` | `-clap` + `-vst3` | `clap-validator` + `pluginval` against the built binaries via the shared [validate-plugins.sh](../tools/validate-plugins.sh). Fails if a validator is missing rather than skipping it. |
 | `reaper:mgb-smoke-author` | `-vst3` | Authors + bakes the `.rplg` fixture for the Reaper render. |
 | `reaper:mgb-smoke` | `-vst3` | Renders `examples/reaper/mgb_smoke.rpp` through real Reaper — end-to-end DAW proof. The `.rpp` fixtures are gitignored and derived: every `reaper:*` run re-authors its own before rendering, so a fresh clone needs no `examples/`. |
-| `reaper:all` | `-vst3` | Builds + authors once, then runs the **whole** Reaper leg — **15 checks: 9 audio renders + 6 editor/host checks** — concurrently, with a PASS/FAIL summary ([run-reaper-suite.sh](../tools/run-reaper-suite.sh)). |
+| `reaper:all` | `-vst3` | Builds + authors once, then runs the **whole** Reaper leg - **11 checks: 5 audio renders + 6 editor/host checks** - concurrently, with a PASS/FAIL summary ([run-reaper-suite.sh](../tools/run-reaper-suite.sh)). |
 
 `pnpm test` runs the mock-backend TS suite; the native, UI, plugin, and Reaper tiers are invoked
 explicitly by their own scripts.
@@ -1685,14 +1691,13 @@ explicitly by their own scripts.
 
 Each Reaper check boots its own headless stack (Xvfb + openbox + dummy JACK + isolated Reaper
 config + the built VST3). Individually those are the `reaper:*` scripts; to run the entire leg at
-once, `pnpm reaper:all` fans all fourteen out concurrently: the 8 render scenarios
-(`mgb-smoke`, `mgb-midi-timing`, `n8-midi-timing`, `lsdj-midi-metro`, `lsdj-arduinoboy-metro`,
-`lsdj-midi-drift`, `sms-sync`, `gg-sync`) and the 6 editor/host ones (`editor`,
-`editor-reopen`, `editor-autoload`, `params-vst3`, `params-clap`, `params-vrc7`). The two
+once, `pnpm reaper:all` fans all eleven out concurrently: the 5 render scenarios
+(`mgb-smoke`, `mgb-midi-timing`, `lsdj-midi-metro`, `lsdj-arduinoboy-metro`,
+`lsdj-midi-drift`) and the 6 editor/host ones (`editor`,
+`editor-reopen`, `editor-autoload`, `params-vst3`, `params-clap`, `params-autoload`). The two
 multi-instance checks (`reaper:two-instances`, `-load`) are deliberately outside the suite: they
-stand up several plugin instances in one host and are run on their own. `sms-sync` and `gg-sync` build their pack
-with `tools/smsggdj-pack.sh` (the commit `.github/downstream/smsggdj.json` pins, or `SMSGGDJ_REPO`), and
-`run-reaper-suite.sh` marks only those two broken when it does not build. The shared bring-up/tear-down lives in one
+stand up several plugin instances in one host and are run on their own. `params-autoload` loads mGB's ROM file and
+needs no pack. The shared bring-up/tear-down lives in one
 sourced helper, [tools/reaper-env.sh](../tools/reaper-env.sh), which keys every otherwise-shared
 resource off `RP_JOB_TAG` — a **uniquely named JACK server** (`jackd -n` + `JACK_DEFAULT_SERVER`,
 the thing that actually lets two Reapers coexist), a per-tag config dir, a `-displayfd`-allocated
@@ -1719,8 +1724,7 @@ its Reaper waits forever. Skip the rebuild + fixture regen with `RP_SUITE_NO_BUI
 The generic framework (DPF, lv_binding_js → LVGL/txiki, rpcpp, msgpack-c, dpf-widgets) lives in the
 nested `deps/dpf.js` submodule (documented in its own README), consumed through this seam:
 
-1. **Submodule** - `.gitmodules` registers `deps/dpf.js` (clone with `--recursive`, which also fetches the
-   `packages/mesen` submodule).
+1. **Submodule** - `.gitmodules` registers `deps/dpf.js` (clone with `--recursive`).
 2. **pnpm link** - `"dpf.js": "link:./deps/dpf.js"` in the root [package.json](../package.json) `devDependencies`;
    `pnpm install` wires it before the first configure. lv_binding_js has its own pnpm workspace
    (react/react-reconciler/lvgljs-ui) that needs its own `pnpm install` in `deps/dpf.js/deps/lv_binding_js` after a
@@ -1750,7 +1754,7 @@ on one. Build `retroplug-cli` in `build-dbg/` (`cmake -B build-dbg -DCMAKE_BUILD
 ([A session's exit](14-hosts-harnesses.md#a-sessions-exit)).
 
 The shared C++ contract (`SystemBase`, the capabilities, the build request) is `retroplug-system`'s, and each console's
-core is its package's (`retroplug-sameboy`, `retroplug-mesen`); the transport primitives the cores and the host share
+core is its package's (`retroplug-sameboy`); the transport primitives the cores and the host share
 are `system`'s too (`packages/system/native/src/transport/`), while the shell keeps `SampleCache`, `FileSync` and
 lodepng, beside `retroplug-graph`, the graph the engine runs on. The product links the packages it lists
 ([cmake/packages.cmake](../cmake/packages.cmake)). See [01-architecture.md](01-architecture.md) for the "shared core"
@@ -1769,7 +1773,7 @@ Pick the cheapest tier that actually exercises the code you touched. Trust-but-v
 | **A render**: the render library, engine jobs, the CLI's `render`, the Render menu and its badge | `pnpm test:native render` (`render-baseline`, `render-chunks`, `render-cli`; `engine-run` by name) with `RETROPLUG_RESOURCES_DIR` and `RP_FAIL_ON_SKIP=1`, `retroplug-engine-graph-test "[engine-jobs]"` (under `build-tsan` / `build-asan` for the pool), `pnpm test render`, `pnpm test:ui` (`render-menu`, `render-badge`, `render-job`), `pnpm test:cli-ts` | The baseline holds the bytes (exact on `linux-x64-gnu13`), `[engine-jobs]` the pool's threading and the continuous blocks, the UI cases the submission and the badge on a scripted backend and on a real 3 s render, and `test:cli-ts` the real binary's output, exit codes and Ctrl-C. |
 | **The DSP kernels/nodes**: the chain's effects and resample, the buffers the kit passes read | `pnpm test:plugin` (`[dsp]`, `[dsp-nodes]`, `[dsp-resample]`, `[dsp-buffer-nodes]`, and `[offline]` for the pool) | The `[dsp]` cases hold the kernels to their padded references at 16 bits where a 4-bit code cannot see a one-ulp move; the nodes' cases hold each node to its kernel, the state guards, the dither's per-channel noise and the buffer-reading nodes' peaks and seeds; `[offline]` holds the job pool. |
 | **DSP behaviour / cores / the command-ring & snapshot seam**: the protocol nodes and their wires, MIDI/serial, transport, actual emulator output | `pnpm test:native [slug]` | Runs the **real** Backend RPC surface with a live `SameBoySystem` on the real engine graph, the protocol nodes running in the script host every Engine embeds. Can read emulator state and branch on it. This is the tier that proves audio actually flows. |
-| **The pack path**: a pack's folder (`TS_HALVES`, `build-pack-halves.mjs`), the pack hosts, `ensureLaunchPacks`, a shared module set, a dormant cart | `pnpm test:native:packs && pnpm test:ui:packs` | The whole native and UI tiers against Mesen loaded as a pack on the product without it; the two scripts build the pack hosts and the pack folders by name first (`retroplug-host-packs` or `retroplug-ui-test-packs`, and `retroplug-mesen-pack`). A change to a pack's halves (`tools/build-pack-halves.mjs`, `PACK_BUNDLED`, a half's source) is proved by `pnpm test script/build-pack-halves`, `retroplug-packs-test "[packs-script]"` and the two pack modes. |
+| **The pack path**: a pack's folder (`TS_HALVES`, `build-pack-halves.mjs`), the pack hosts, `ensureLaunchPacks`, a shared module set, a dormant cart | `pnpm test:native:packs && pnpm test:ui:packs` | The whole native and UI tiers against the fixture console loaded as a pack; the two scripts build the pack hosts and the pack folders by name first (`retroplug-host-packs` or `retroplug-ui-test-packs`, and `retroplug-consolefix-pack`). A change to a pack's halves (`tools/build-pack-halves.mjs`, `PACK_BUNDLED`, a half's source) is proved by `pnpm test script/build-pack-halves`, `retroplug-packs-test "[packs-script]"` and the two pack modes, and a change to what the SDK stages (`cmake/sdk/stage-sdk.cmake`) by `packages/native/test/packs/console-fixture/tools/ci.sh` against a freshly staged SDK (`build.yml`'s `sdk-fixture` job). |
 | **The index client and resolver**: `src/packs/index/`, `src/packs/resolve/`, the CLI's `pack search`, `install <id>`, `for-rom` and `update`, the fixture index, the rule grammar (also in the index repo: change both) | `pnpm test packs` (the `packs/` files above), `pnpm test:native host-fetch` (`fetch` and `tjs.serve` on the host), `pnpm test:cli-ts` (sections 10b and 10c), and `npm test` in the index repo for its tools | The client's cases run the real TS on `tjs` against a signed fixture index and a local server; the native case proves the runtime's `fetch` completes; sections 10b and 10c are the binary's own output and exit codes, by path and over HTTP. |
 | **React/LVGL UI** — App/SystemGrid/tiles/Menu, input, layout | `pnpm test:ui [slug]` | Boots the real UI bundle on a software LVGL display and asserts on the live widget tree (structure, not just pixels). |
 | **Anything you want to eyeball** in the standalone | `pnpm screenshot` → Read `/tmp/retroplug.png` | Runs the JACK standalone under Xvfb + dummy jackd and dumps the LVGL screen. Drive input mid-run with `tools/standalone-key.sh` using `RETROPLUG_WINDOW_NAME="RetroPlug"`. |
@@ -1881,12 +1885,12 @@ while an audio thread runs blocks in the others, which those slugs never do. The
 same options (the C1 design's section 9). The script also runs, in both modes, `retroplug-classid-test
 "[pack-followers]"` (the follower registry over two real contexts) and a live load while the audio thread runs
 ([`test-native/packless/live-load-audio`](../packages/retroplug/test-native/packless/live-load-audio.test.ts) on
-`retroplug-host-packs` with the Mesen pack built instrumented into `build-<san>/packs`;
+`retroplug-host-packs` with the fixture packs built instrumented into `build-<san>/packs`;
 `RETROPLUG_PACKS_BUILD` names that folder, as `__PACKS_BUILD_DIR__` does in the pack mode). Any finding aborts
 the host → nonzero exit. The thread run also builds and runs `retroplug-launchpad-test`, `retroplug-midi-test`
 and `retroplug-audio-host-test` under ThreadSanitizer after the native slugs, and both runs build and run
 `retroplug-packs-test` (a pack loaded on one thread while another plans and a third renders, and the loader's libraries
-and held folders; the address run also holds the Mesen package's static build and its pack, two copies of one core,
+and held folders; the address run also holds the fixture console's static build and its pack, two copies of one core,
 in one process). `retroplug-device-mode-test`'s `[mutation]` bounds checks bite only under `build-asan`, which is run
 by hand: no CI or `test:plugin` leg builds that binary there.
 
@@ -1936,42 +1940,11 @@ node packages/retroplug/scripts/run-native-tests.mjs dsp-lifecycle
   `cmake/patches/reflectcpp-msvc-auto-decltype.patch` to the CPM checkout (`reflectcpp_SOURCE_DIR`) the way the SameBoy
   patches are (idempotent); it rewrites `invoke_result_t<decltype(auto_fn<...>), A>` aliases to `decltype(fn(declval))`.
   A pin bump in rpcpp that breaks it fails the configure: regenerate the patch.
-- **Mesen's core is in the Mesen repo, and its rules are that repo's.** `packages/mesen` is the RetroPlug-mesen
-  submodule, and the core is under its `deps/mesen`: SourMesen/Mesen2 at upstream `b9fa69d`, trimmed, with RetroPlug's
-  edits as commits there, each marked `RetroPlug:`. The markers, the upstream merge and the rest are
-  [packages/mesen/AGENTS.md](../packages/mesen/AGENTS.md); a change is committed on a branch in the submodule and
-  RetroPlug's pointer is bumped. `tools/build-mesen-all-consoles.sh` stays here and is the merge's proof (both modes;
-  `--off` is the one that catches a guard the merge dropped, since a Release link folds the arm away).
-- **The consoles RetroPlug never runs are compiled out** (the `mesen` row of [the targets](#cmake-targets)). The call
-  sites into a dropped console are guarded `#if MESEN_ENABLE_*` with a `// RetroPlug:` marker. A `case` whose console
-  is off is gone from its switch, unreachable because a dropped console cannot be constructed; a switch that had a
-  default keeps it, a void one without becomes a no-op for that CPU, and a value one falls to the code after it
-  (`nullptr`, `false`, its own `return` or its throw).
-- **The dev build stages its packs beside its binaries (`retroplug-dev-packs`, `RETROPLUG_DEV_PACKS`).** No shipped list
-  links Mesen, so `retroplug-dev-packs` (`ALL`, packages/native/CMakeLists.txt) copies the Mesen pack
-  (`build/packs/mesen/<version>/`) into `<binary folder>/packs/mesen/<version>/` for `build/bin/` (`retroplug-host`, the
-  CLI, `retroplug-sdl`, `retroplug-ui-test`) and for each format of the main plugin (inside its bundle), which every
-  host reads as a development pack (`bundledPackDirs`, [02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)):
-  every binary of the dev loop, test host and Reaper leg has the NES and the SMS with no environment. The copy
-  (`cmake/stage-dev-packs.cmake`) removes another version of the id and any file gone from the source folder, and copies
-  nothing when nothing changed. `retroplug-plugin-packs` gets none. A release configures `-DRETROPLUG_DEV_PACKS=OFF`
-  (`release.yml`): nothing is staged, and `mesen` and `retroplug-mesen` leave `all`, so a release compiles no Mesen (the
-  Node addon pulls it back when `RETROPLUG_NODE_ADDON=ON`), and each release job fails if a `packs/` folder reaches
-  `dist/`. A pack's own licence is a `LICENSE` file in its package folder (`packages/mesen/LICENSE`, the GPLv3 text),
-  which `retroplug_pack()` copies into the pack. Windows cannot replace a pack DLL a running DAW or test holds, so a
-  rebuild's staging fails while one is open.
-- **Mesen LTO is opt-in (`-DRETROPLUG_MESEN_LTO=ON`; the option lives in `packages/mesen/native/CMakeLists.txt`), off in
-  the dev loop and on in a release's pack build.** It buys about 10% on the NES core (Cortex-A53: xRT 0.83 -> 0.92), but
-  it makes every mesen object LTO bitcode, so each binary linking the static library re-runs codegen over its 288
-  objects (426 with `MESEN_ENABLE_SNES` / `-PCE` / `-WS` all on) at every link: the Mesen pack's module, the `dev`
-  list's test binaries (the render host among them) and the opt-in Node addon; no shipped product links it. So it is OFF
-  by default, and every `release.yml` job still passes it ON for the pack's own build once a release ships one (a
-  release links no Mesen, so today it compiles none: `RETROPLUG_DEV_PACKS=OFF`, above): the dev loop does not pay for
-  it. Toggling it recompiles mesen (8 s with LTO and the default console set, F2 design section 11). A build with it ON
-  that seems to stall on every link is that link-time codegen, not a stale-dependency bug (`[NN%] Built target mesen`
-  prints whether or not it did work); the `-Wodr` and `emu2413.cpp` warnings that link-time codegen raised at every link
-  are silenced by a `-w` that `packages/mesen/deps/mesen/CMakeLists.txt` puts on the consumers' link line under LTO
-  (GNU/Clang), since the per-TU `-w` cannot reach it.
+- **A pack carries its own licence.** A `LICENSE` file beside its manifest (the fixture console's
+  [LICENSE](../packages/native/test/packs/console-fixture/LICENSE)) is copied into the pack's folder by
+  `retroplug_pack_module()`, which `retroplug_pack()` calls, so every copy and archive of the pack carries it.
+- **No release ships a pack.** Each release job fails if a `packs/` folder reaches `dist/` (`release.yml`'s packaging
+  steps); a console beyond the Game Boy reaches a user as an installed pack.
 - **The Windows build is `/W4 /WX` on RetroPlug's OWN targets.**
   [packages/native/cmake/warnings.cmake](../packages/native/cmake/warnings.cmake), included at the end of
   [packages/native/CMakeLists.txt](../packages/native/CMakeLists.txt), puts it on the `_rp_werror_targets` list; the
@@ -2010,6 +1983,9 @@ node packages/retroplug/scripts/run-native-tests.mjs dsp-lifecycle
   bundle.
 - **Don't `rm -rf build` to "fix" CMake.** The configured `build/` is load-bearing for the dev loop;
   the sanitizer dirs (`build-tsan/`/`build-asan/`) are the only ones that get reconfigured freely.
+- **A checkout that once held the Mesen submodule keeps `packages/mesen/` as untracked files** after it moves to a
+  commit without it (git leaves a submodule's work tree in place). Delete the folder by hand; never let `pnpm install`
+  or a configure read it (`packages/*` would sweep a stray `package.json` into the workspace).
 
 ## Key files
 

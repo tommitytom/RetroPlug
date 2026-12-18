@@ -2,23 +2,23 @@
 
 **Status: built.** The **CLI session runner** (a standalone txiki binary that runs a JavaScript
 session), **event scripting** (the `Timeline`), **WAV/screenshot** output, the compiled-in `render`
-subcommand, AND the **full stimulus → observe → assert → report** loop are all shipped. Mesen's
-debugger is surfaced through a dedicated **`debug` RPC facet**
-([DebugRpcService](../packages/native/src/host/rpc/DebugRpcService.cpp)) — decoded APU/PPU state,
+subcommand, AND the **full stimulus → observe → assert → report** loop are all shipped. A console pack's
+debugger (a NES pack's: Mesen, in its own repo, is one) is surfaced through a dedicated **`debug` RPC facet**
+([DebugRpcService](../packages/native/src/host/rpc/DebugRpcService.cpp)): decoded APU/PPU state,
 CPU-bus peek + poke (`readCpu`/`writeCpu`), region reads, CPU registers + step + PC-run, breakpoints
 (`setBreakpoints`/`runUntilBreak`, with a real `$40F1` FIFO read-watchpoint that fires), execution
 trace + step-into/over/out, a draining, frame-stamped register-event log (`drainEvents`), the
-core→host raw byte stream (`drainCoreBytes` — the NES cartridge's `CMD_USB_WR` back-channel; see
+core→host raw byte stream (`drainCoreBytes`: the NES cartridge's `CMD_USB_WR` back-channel; see
 below), profiler +
 disassembler + call stack, and cc65 `.dbg` labels with a name lookup (`loadLabels` + `symbolAddress`,
-C names and statics included) — resolving the live system via `Engine::findSystem` (the
+C names and statics included), resolving the live system via `Engine::findSystem` (the
 control-thread / direct-render regime). `Timeline.at(ms, fn)` is the observe/assert hook, and a
-TAP-emitting `cli/sessions/rom-test.ts` is the agent-facing example. Proven on a real n8-midi core: a
-ch1 note drives pulse1 at ~261 Hz (C4) with pulse2 silent.
+TAP-emitting `cli/sessions/rom-test.ts` is the agent-facing example. The live NES cases are a NES pack's: the
+Mesen repo's CLI tests run them on a real BlipToaster ROM (section 4).
 
-**The one remaining item** is Mesen native `.mlb` label files (need a new parser — Mesen's C# one
-isn't vendored; cc65 `.dbg` labels ship). See
-[07-remaining-work.md](07-remaining-work.md#mesen-mlb-labels-in-the-cli-debugger).
+**Mesen's native `.mlb` label files** still need a new parser (Mesen's C# one isn't vendored; cc65 `.dbg` labels
+ship). The parser belongs to the Mesen pack, whose debug target reads its own label files, so the item is the Mesen
+repo's work. (The facet's own open items are section 6's.)
 
 This doc builds on [02-native-host.md](02-native-host.md) (the Backend RPC surface, of which `debug`
 is one facet) and [06-build-test.md](06-build-test.md) (how the CLI builds and is verified). The
@@ -29,9 +29,9 @@ stimulus path it drives is the protocol script nodes of [04-roles-protocol-nodes
 The CLI's most valuable role is as a **scriptable test harness for developing a ROM against a real
 emulator core**. The motivating case is a hand-written NES ROM (e.g. `bliptoaster.nes`, an Everdrive-style
 MIDI→APU synth) developed **outside this repo**: an agent authors a TypeScript session that boots the
-ROM on a real Mesen NES core, drives it (MIDI notes, button presses, transport), **observes** the
-resulting machine state, **asserts** expectations, and gets a machine-readable **pass/fail** — then
-iterates on the ROM and re-runs.
+ROM on a real NES core (a NES pack's, as Mesen's is), drives it (MIDI notes, button presses, transport),
+**observes** the resulting machine state, **asserts** expectations, and gets a machine-readable **pass/fail**,
+then iterates on the ROM and re-runs.
 
 The full loop is **stimulus → observe → assert → report**. Today the CLI does the first and last steps
 only (stimulus in, artifacts out). This doc is about closing the middle two.
@@ -113,14 +113,15 @@ The current session verb vocabulary (all on the booted `Session`):
 | Schedule / assert | `Timeline` (+ `.at(ms, fn)` — the observe/assert hook) + `renderTimeline` |
 
 Example sessions are their cart's: `mgb-smoke.ts`, `analyze-mgb.ts` and `export-mgb-channels.ts` in
-[mgb/examples](../packages/mgb/examples), `export-nes-channels.ts` and `export-nes-mono.ts` in
-[mesen/examples](../packages/mesen/examples), `analyze-lsdj-sync.ts` in [lsdj/examples](../packages/lsdj/examples),
+[mgb/examples](../packages/mgb/examples), `analyze-lsdj-sync.ts` in [lsdj/examples](../packages/lsdj/examples),
 and the cart-free `render-rom.ts`, `render-song.ts` and `rom-test.ts` (the TAP-emitting debug/observe example) in
 [cli/sessions](../packages/retroplug/cli/sessions). Each package lists them in its manifest's `retroplug.examples`,
 and the `retroplug-example-session` CMake target bundles every one through
 [tools/build-session.js](../tools/build-session.js) to `build/cli/<name>.js`, with the `retroplug-cli` SDK left
 external (the binary serves it from its loaded-module table). They are **loose `.js`** run by path
-(`retroplug-cli build/cli/<name>.js …`) — a dev convenience that needs the build tree.
+(`retroplug-cli build/cli/<name>.js …`): a dev convenience that needs the build tree. A pack carries its own in its
+repo: Mesen's `export-nes-channels.ts` and `export-nes-mono.ts` are in
+[its examples](https://github.com/tommitytom/RetroPlug-mesen/tree/main/examples).
 
 ### The `render` subcommand (compiled-in)
 
@@ -257,60 +258,55 @@ need the emulator's **decoded internal state**. That, plus memory/CPU introspect
 pass/fail, is what turns the CLI from an artifact producer into a ROM-test harness — and is exactly what
 the shipped debug RPCs (§5) + `Timeline.at` + the TAP harness now provide.
 
-## 4. Mesen's debugger is compiled in
+## 4. The debugger is the pack's
 
-The whole thing rides Mesen's own debugger, which is compiled into the Mesen pack's module, so a host has it when the
-pack is loaded (the CLI loads it from beside its binary, [14](14-hosts-harnesses.md#hosts-and-harnesses)):
+The facet carries no debugger of its own: it forwards to the one a console pack's system hands over, so a host has it
+when that pack is loaded ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)). How a pack builds
+its debugger is its repo's to document: Mesen's NES compiles in upstream Mesen's own
+([RetroPlug-mesen](https://github.com/tommitytom/RetroPlug-mesen)).
 
-- **The whole debugger is compiled in.**
-  [packages/mesen/deps/mesen/CMakeLists.txt](../packages/mesen/deps/mesen/CMakeLists.txt) builds the `mesen` static lib
-  by a recursive glob of `Core/*.cpp` (+ `Utilities/`) with **no debugger exclusions**. That pulls in the entire
-  `Core/Debugger/` subtree - `Debugger`, `Breakpoint` / `BreakpointManager`, `ExpressionEvaluator`, `MemoryDumper`,
-  `TraceLogger`, `CallstackManager`, `Profiler`, `LabelManager`, `EventManager` - whose cases for a console the build
-  compiles out (`MESEN_ENABLE_SNES` / `-PCE` / `-WS`) are guarded with the rest of that console.
-- **It is linked into the Mesen pack.** The `mesen` package
-  ([packages/mesen/native/CMakeLists.txt](../packages/mesen/native/CMakeLists.txt)) compiles
-  [MesenNesSystem.cpp](../packages/mesen/native/src/system/mesen/MesenNesSystem.cpp) +
-  [MesenNesDebugSession.cpp](../packages/mesen/native/src/system/mesen/MesenNesDebugSession.cpp) and links
-  `libmesen`, and the pack's module (`rp-mesen`) carries it, as the `dev` list's static library does for the tests
-  that include it. The shipped CLI links no Mesen, so the capability is present in `retroplug-cli` when the pack is
-  beside it (the dev build stages it; a consumer's synced kit carries it).
-- **A complete debug target already exists.** `MesenNesSystem` runs headless and single-threaded — it
-  never calls `Emulator::Run()/RunFrame`, driving `NesCpu::Exec()` directly and claiming the emulation
-  thread id — and lazily owns a `MesenNesDebugSession` (a full `rp::IDebugTarget`,
-  [DebugTarget.hpp](../packages/system/native/src/system/DebugTarget.hpp)) reachable via
-  `SystemBase::debugTarget()`. `getApuState()` reads `NesApu::GetState()` off the console (**no debugger
-  init needed**); breakpoints/step/trace/profiler lazily call `InitDebugger()`.
-- **The surfacing is done as the `debug` facet.** The C++ was compiled, linked, and reachable via
-  `Engine → Project → SystemBase::debugTarget()`; it is now exposed through
-  [DebugRpcService](../packages/native/src/host/rpc/DebugRpcService.cpp), which resolves the live system
-  via `Engine::findSystem(id)` and forwards to `SystemBase::…` / `debugTarget()->…`. The facet was
-  ported from the earlier (now-removed) harness surface rather than hand-rolled, so it is a strict
-  wrapper over a proven `IDebugTarget`, verified by `test-native/cli-*.test.ts` against a real
-  `bliptoaster.nes` — including a **read-watchpoint on the MIDI FIFO at `$40F1`** that fires.
+- **The contract.** A system answers `SystemBase::debugTarget()` with an `rp::IDebugTarget`
+  ([DebugTarget.hpp](../packages/system/native/src/system/DebugTarget.hpp): breakpoints, steps, trace, profiler,
+  labels, disassembly, call stack, the event log, and the NES APU, expansion-audio and PPU structs), or with null for
+  a core that has none; the CPU peek and poke, the registers, `runUntilPc`, `drainCoreBytes`, `coreTransportStats`
+  and `coreCounters` are `SystemBase` virtuals beside it. Both are contract headers under `RP_API_LEVEL`, so a NES
+  pack builds its target against the SDK, and a breaking edit to the NES structs bumps the level.
+- **The surfacing is the `debug` facet.**
+  [DebugRpcService](../packages/native/src/host/rpc/DebugRpcService.cpp) resolves the live system via
+  `Engine::findSystem(id)` and forwards to `SystemBase::…` / `debugTarget()->…`. The facet was ported from the
+  earlier (now-removed) harness surface rather than hand-rolled, so it is a strict wrapper over the pack's
+  `IDebugTarget`.
+- **Where it is proven.** In RetroPlug, on the console fixture's debug target, a pretend CPU
+  ([ConsoleFixtureDebug.cpp](../packages/native/test/packs/console-fixture/ConsoleFixtureDebug.cpp)):
+  `ConsoleFixture.test.cpp` holds every service it answers, its breakpoints, steps, events and trace ring, and
+  `test-native/core-counters.test.ts` reads its counters through the facet; the CLI's NES decoders
+  ([cli/reg-decode.ts](../packages/retroplug/cli/reg-decode.ts)) are held by synthetic cases
+  (`test-native/dsp-reg-decode.test.ts`). The live NES cases are a NES pack's: Mesen's `test/cli/cli-*.test.ts` run
+  them on a real BlipToaster ROM, including a **read-watchpoint on the MIDI FIFO at `$40F1`** that fires.
 
 ## 5. Capability inventory (prioritized for a MIDI→APU ROM)
 
-The whole inventory is **built** — each is a method on the `debug` facet (`DebugRpcService`),
+The whole inventory is **built**: each is a method on the `debug` facet (`DebugRpcService`),
 resolving the live system via `Engine::findSystem` and forwarding to `SystemBase::…` / `debugTarget()->…`,
-proven on a real `bliptoaster.nes` in `test-native/cli-*.test.ts`. Only Mesen native `.mlb` labels remain.
+proven live on a real BlipToaster ROM by a NES pack's tests (Mesen's `test/cli/cli-*.test.ts`). The **Contract**
+column is what the pack's system answers through; where a cell names Mesen, it describes Mesen's NES, one NES pack.
 
-| Status | Capability | Mesen provides | RPC(s) + session use |
+| Status | Capability | Contract | RPC(s) + session use |
 |---|---|---|---|
-| **Built** | **Decoded per-channel APU state** — pulse1/2, triangle, noise, dmc: period, frequency Hz, duty, length, and the envelope three ways (`envelopeVolume` = the register nibble, `envelopeLevel` = the live decay counter, `envelopeOutput` = what the mixer uses) | `NesApu::GetState()` → `rp::ApuState` (no `InitDebugger`) | `getApuState(id): ApuState` → `.at(t, s => expect(s.backend.getApuState(id).pulse1.envelopeOutput).toBeGreaterThan(0))`. **The centerpiece** — the only way to observe MIDI→sound. The expansion twin `getExpansionAudioState` covers VRC6/VRC7/S5B/N163/MMC5 from the PROGRAMMED registers. |
-| **Built** | **CPU-bus peek + region reads** (incl. the `$40F1` Everdrive MIDI FIFO) | `NesMemoryManager::DebugRead` (`PeekRam`); `GetMemory(MemoryType)` | `readCpu(id, addr): number\|null` (mapped I/O / FIFO); `readMemory(id, region): Uint8Array` (`MemoryRegion.Ram/OAM/…`). |
-| **Built** | CPU registers + step + PC-run + register-write | `NesCpu::GetState/SetState`, `Debugger::Step` | `getCpuRegisters(id): CpuRegister[]`, `stepInstruction(id)`, `setCpuRegister(id, name, value)`, `runUntilPc(id, target, maxCycles)`. |
-| **Built** | **Breakpoints + `runUntilBreak`** — exec/read/write watchpoints with expression conditions (`[$40F0]!=0`, `Y==0`, scanline/cycle gates) | `Breakpoint::Create` → `Debugger::SetBreakpoints`; `ExpressionEvaluator` | `setBreakpoints(id, Breakpoint[]): bool` + `runUntilBreak(id, maxCycles): BreakInfo`. The `$40F1` read-watch fires. Lazily inits the heavy debugger. The NES expression tokens are `value` / `address` / `iswrite` / `oppc` plus `frame` / `cycle` / `scanline` / `sprite0hit` / `spriteoverflow` (`ExpressionEvaluator.Nes.cpp`): the last group is what makes a PPU-timing condition expressible. Prefer `drainBreakHits` (below) unless you actually want to stop. |
-| **Built** | Execution trace + step trio | `Debugger::GetExecutionTrace`, `TraceLogger` | `setTrace(id, on)`, `readTrace(id, count): TraceLine[]` (`{pc, text}`), `stepInto/stepOver/stepOut(id): BreakInfo`. |
-| **Built** | **cc65 symbol labels + name lookup** | `LabelManager` ← cc65 `.dbg` (`rp::parseCc65Dbg`, which also resolves the `csym` C-name records - statics included - through their `sym`/`exp` chain) | `loadLabels(id, path): bool` (name-resolves disasm/profile/callstack) + `symbolAddress(id, name): number\|null` (`g_frame`, a static `s_mode1`, or an assembler label; pair with `readCpu` to read a ROM variable by name). **`.mlb` still needs a new parser** — Mesen's C# one isn't vendored. |
-| **Built** | Profiler + disassembler + call stack | `Profiler`, `Disassembler`, `CallstackManager` | `beginProfile/readProfile(id)`, `disassemble(id, addr, count)`, `getCallStack(id)`. |
-| **Built** | **EventManager** — every `$2000-$401F` + mapper register access, NMI/IRQ, DMA read, with PC/scanline/cycle and a `frame` stamp | `BaseEventManager::GetRawFrameEvents` + `GetFrameId` (a RetroPlug addition: the manager's own frame counter, incremented where the log rotates - the pre-render line, 21 scanlines away from `_frameCount++` - so the stamp never flips mid-vblank) | `drainEvents(id)` returns only what is NEW since the last call, oldest first, so a dense poll's concatenation is the distinct set (no dedupe key needed; `frame:scanline:cycle` is a stable identity). Mesen retains the frame in progress + the previous one, so poll at least once per ~16 ms; a slower poll loses frames, never repeats. |
-| **Built** | PPU state (scanline/cycle/scroll) | `NesDebugger::GetPpuState` | `getPpuState(id)`. Marginal for an audio ROM (the framebuffer is already published for screenshots); the tilemap/sprite/palette **viewers** are not wrapped. |
-| **Built** | Memory **write**/poke (arrange state before assertions) | `MemoryDumper::SetMemoryValue` / `NesMemoryManager::DebugWrite` | `writeCpu(id, addr, val)`. Note the poke has side effects **disabled**, so it reaches PRG/CHR RAM but not mapped I/O - a `writeCpu` to `$40F0` does NOT enter the Everdrive FIFO. |
-| **Built** | **Core→host raw bytes**: the direction `stageMidiIn` doesn't cover. On the NES the ROM frames a `CMD_USB_WR` to `$40F0` and the cartridge hands the payload to the host (on hardware the N8's MCU forwards it out of the USB port; `retroplug-n8-hwtest fiford` reads the same stream). Lets a ROM being streamed to acknowledge what it consumed, so the host paces to it instead of guessing. | Nothing - RetroPlug's own [NesEverdriveFifo](../packages/mesen/native/src/system/mesen/NesEverdriveFifo.hpp), which parses `$40F0` writes as Edio commands exactly as the device's MCU does | `drainCoreBytes(id): Uint8Array`, a `SystemBase` virtual (`drainCoreBytes`, the inverse of a system node's `bytes` input), so no debug target is created. Take-not-peek; empty for a core with no such transport. The same FIFO serves the emulated **SD card**, whose root is the `mesen` role's `sdRoot` (spec/04), and the `CMD_F_FRD_MEM` **DMA** that reads a file off it straight into CHR-RAM or PRG (observable with `readMemory(id, MemoryRegion.Vram)` or `MemoryRegion.Rom`; the `$40FF` wait it makes the ROM do is modelled from the hardware transfer rate). |
-| **Built** | **Transport depth + loss**: what that FIFO is holding and what it has DROPPED. The emulated queue is unbounded and instant by default, so a ROM can never be starved and never loses a byte; `setRoleConfig(id, "mesen", { fifo: "hardware" })` rebuilds the system under a new id with the cartridge's 2048-byte depth and ~150 KB/s wire (spec/04). Both absences hide a bug class: a ROM that cannot lose a byte never has its recovery path exercised, and one handed a chunk atomically is never starved mid-structure. | `NesEverdriveFifo`'s two stages (the wire, then fifo_a) | `getCoreTransportStats(id): { rxDepth, rxCapacity, droppedBytes, wirePending, txDepth }`. `droppedBytes` is cumulative (a read does not clear it), so sample and subtract; plotting `rxDepth` over a run is how a starvation bug shows itself. The bus a DMA holds is counted in `getCoreCounters(id)` (`n8.dmcFetchesDuringDma`, `n8.cartReadsDuringDma`), not here. |
-| **Built** | **A core's own counters by name**: a number only one core has (the NES's reads of cartridge space while a DMA holds the bus) with no new RPC and no new `CoreTransportStats` field. A core reports `{ name, value }` pairs, dotted names, static strings. | `SystemBase::coreCountersInto(Sink<CoreCounter>)`, which Mesen's NES overrides | `getCoreCounters(id): Record<string, number>` (the RPC answers `{ name, value }[]` and `realBackend` folds it), empty for a core that counts nothing. Mesen's NES: `n8.dmcFetchesDuringDma` (a DMC sample fetch from cartridge space inside a transfer's window, answered `$00`) and `n8.cartReadsDuringDma` (an ordinary CPU read there); both cumulative for the run (spec/04). |
-| **Built** | **Passive breakpoint capture**: the firings recorded during an ORDINARY render, not under `runUntilBreak`. Mesen's headless `SleepUntilResume` records a break and returns rather than blocking, and `MesenNesSystem::runUnit` already steps one instruction at a time, so the render loop notes the hit and resumes. That is what makes a Mesen condition a **continuous invariant** instead of something only a single-stepping run can see. | `Debugger::IsExecutionStopped` + `GetLastBreakEvent` polled in the render loop (armed only while a breakpoint set is installed) | `drainBreakHits(id): { hits, overflow }`, each hit carries `pc`, `address`, `value`, `scanline`, `cycle`, `cpuCycle`. Wrapped by `renderTimeline(s, tl, { invariants: [{ system, symbol, max }] })`, which resolves the symbol, installs the watchpoint, and throws with the frame position of the first violation. |
+| **Built** | **Decoded per-channel APU state** (pulse1/2, triangle, noise, dmc): period, frequency Hz, duty, length, and the envelope three ways (`envelopeVolume` = the register nibble, `envelopeLevel` = the live decay counter, `envelopeOutput` = what the mixer uses) | `IDebugTarget::getApuState()` → `rp::ApuState` | `getApuState(id): ApuState` → `.at(t, s => expect(s.backend.getApuState(id).pulse1.envelopeOutput).toBeGreaterThan(0))`. **The centerpiece**: the only way to observe MIDI→sound. The expansion twin `getExpansionAudioState` (`expansionAudioStateInto`) covers VRC6/VRC7/S5B/N163/MMC5 from the PROGRAMMED registers. |
+| **Built** | **CPU-bus peek + region reads** (incl. the `$40F1` Everdrive MIDI FIFO) | `SystemBase::readCpuByte`; `getMemory(MemoryType)` | `readCpu(id, addr): number\|null` (mapped I/O / FIFO); `readMemory(id, region): Uint8Array` (`MemoryRegion.Ram/OAM/…`). |
+| **Built** | CPU registers + step + PC-run + register-write | `SystemBase::getCpuRegisters` / `stepInstruction` / `setCpuRegister` / `runUntilPc` | `getCpuRegisters(id): CpuRegister[]`, `stepInstruction(id)`, `setCpuRegister(id, name, value)`, `runUntilPc(id, target, maxCycles)`. |
+| **Built** | **Breakpoints + `runUntilBreak`**: exec/read/write watchpoints with expression conditions (`[$40F0]!=0`, `Y==0`, scanline/cycle gates) | `IDebugTarget::setBreakpoints` (`BreakpointSpec`) / `runUntilBreak`; a `condition` is the target's own expression syntax | `setBreakpoints(id, Breakpoint[]): bool` + `runUntilBreak(id, maxCycles): BreakInfo`. The `$40F1` read-watch fires. Mesen's NES expression tokens are `value` / `address` / `iswrite` / `oppc` plus `frame` / `cycle` / `scanline` / `sprite0hit` / `spriteoverflow`: the last group is what makes a PPU-timing condition expressible. Prefer `drainBreakHits` (below) unless you actually want to stop. |
+| **Built** | Execution trace + step trio | `IDebugTarget::setTraceEnabled` / `readTraceInto`, `step` / `stepOver` / `stepOut` | `setTrace(id, on)`, `readTrace(id, count): TraceLine[]` (`{pc, text}`), `stepInto/stepOver/stepOut(id): BreakInfo`. |
+| **Built** | **cc65 symbol labels + name lookup** | `IDebugTarget::loadLabels(path)` / `symbolAddress(name)`; Mesen's reads a cc65 `.dbg`, resolving the `csym` C-name records (statics included) through their `sym`/`exp` chain | `loadLabels(id, path): bool` (name-resolves disasm/profile/callstack) + `symbolAddress(id, name): number\|null` (`g_frame`, a static `s_mode1`, or an assembler label; pair with `readCpu` to read a ROM variable by name). Mesen's native **`.mlb`** files need a new parser in its repo. |
+| **Built** | Profiler + disassembler + call stack | `IDebugTarget::beginProfile` / `readProfileInto`, `disassembleInto`, `callStackInto` | `beginProfile/readProfile(id)`, `disassemble(id, addr, count)`, `getCallStack(id)`. |
+| **Built** | **Register-event log**: every `$2000-$401F` + mapper register access, NMI/IRQ, DMA read, with PC/scanline/cycle and a `frame` stamp | `IDebugTarget::drainEventsInto(Sink<DebugEvent>)`; Mesen's stamps each event with its event manager's own frame counter, incremented where the log rotates, so the stamp never flips mid-vblank | `drainEvents(id)` returns only what is NEW since the last call, oldest first, so a dense poll's concatenation is the distinct set (no dedupe key needed; `frame:scanline:cycle` is a stable identity). Mesen's NES retains the frame in progress + the previous one, so poll at least once per ~16 ms; a slower poll loses frames, never repeats. |
+| **Built** | PPU state (scanline/cycle/scroll) | `IDebugTarget::ppuStateInto(Sink<PpuState>)` | `getPpuState(id)`. Marginal for an audio ROM (the framebuffer is already published for screenshots); the tilemap/sprite/palette **viewers** are not wrapped. |
+| **Built** | Memory **write**/poke (arrange state before assertions) | `SystemBase::writeCpuByte` | `writeCpu(id, addr, val)`. On Mesen's NES the poke has side effects **disabled**, so it reaches PRG/CHR RAM but not mapped I/O: a `writeCpu` to `$40F0` does NOT enter the Everdrive FIFO. |
+| **Built** | **Core→host raw bytes**: the direction `stageMidiIn` doesn't cover. On the NES the ROM frames a `CMD_USB_WR` to `$40F0` and the cartridge hands the payload to the host (on hardware the N8's MCU forwards it out of the USB port; `retroplug-n8-hwtest fiford` reads the same stream). Lets a ROM being streamed to acknowledge what it consumed, so the host paces to it instead of guessing. | `SystemBase::drainCoreBytesInto(ByteSink)`; on a NES pack, its emulated cartridge FIFO (Mesen's `NesEverdriveFifo`, which parses `$40F0` writes as Edio commands exactly as the device's MCU does) | `drainCoreBytes(id): Uint8Array`, a `SystemBase` virtual (`drainCoreBytes`, the inverse of a system node's `bytes` input), so no debug target is created. Take-not-peek; empty for a core with no such transport. On Mesen's NES the same FIFO serves the emulated **SD card**, whose root is its role's `sdRoot`, and the `CMD_F_FRD_MEM` **DMA** that reads a file off it straight into CHR-RAM or PRG (observable with `readMemory(id, MemoryRegion.Vram)` or `MemoryRegion.Rom`; the `$40FF` wait it makes the ROM do is modelled from the hardware transfer rate). |
+| **Built** | **Transport depth + loss**: what that FIFO is holding and what it has DROPPED. Mesen's emulated queue is unbounded and instant by default, so a ROM can never be starved and never loses a byte; `setRoleConfig(id, "mesen", { fifo: "hardware" })` rebuilds the system under a new id with the cartridge's 2048-byte depth and ~150 KB/s wire. Both absences hide a bug class: a ROM that cannot lose a byte never has its recovery path exercised, and one handed a chunk atomically is never starved mid-structure. | `SystemBase::coreTransportStats()` → `CoreTransportStats` (Mesen's NES fills it from its FIFO's two stages, the wire then fifo_a) | `getCoreTransportStats(id): { rxDepth, rxCapacity, droppedBytes, wirePending, txDepth }`. `droppedBytes` is cumulative (a read does not clear it), so sample and subtract; plotting `rxDepth` over a run is how a starvation bug shows itself. The bus a DMA holds is counted in `getCoreCounters(id)` (`n8.dmcFetchesDuringDma`, `n8.cartReadsDuringDma`), not here. |
+| **Built** | **A core's own counters by name**: a number only one core has (the NES's reads of cartridge space while a DMA holds the bus) with no new RPC and no new `CoreTransportStats` field. A core reports `{ name, value }` pairs, dotted names, static strings. | `SystemBase::coreCountersInto(Sink<CoreCounter>)`, which Mesen's NES overrides | `getCoreCounters(id): Record<string, number>` (the RPC answers `{ name, value }[]` and `realBackend` folds it), empty for a core that counts nothing. Mesen's NES: `n8.dmcFetchesDuringDma` (a DMC sample fetch from cartridge space inside a transfer's window, answered `$00`) and `n8.cartReadsDuringDma` (an ordinary CPU read there); both cumulative for the run. RetroPlug's own case reads the console fixture's (`test-native/core-counters.test.ts`). |
+| **Built** | **Passive breakpoint capture**: the firings a target recorded during an ORDINARY render, not under `runUntilBreak`, which makes a breakpoint condition a **continuous invariant** instead of something only a single-stepping run can see. Mesen's NES records a break and resumes rather than blocking, and steps one instruction at a time, so its render loop notes each hit. | `IDebugTarget::drainBreakHitsInto(Sink<BreakHit>)` (none by default) | `drainBreakHits(id): { hits, overflow }`, each hit carries `pc`, `address`, `value`, `scanline`, `cycle`, `cpuCycle`. Wrapped by `renderTimeline(s, tl, { invariants: [{ system, symbol, max }] })`, which resolves the symbol, installs the watchpoint, and throws with the frame position of the first violation. |
 
 ## 6. Integration — built + remaining
 
@@ -329,12 +325,13 @@ The plumbing tier is integrated end to end; only the new-wrapper tier + external
 - **Ergonomics** — `Timeline.at(ms, fn)` runs `fn(session)` after the render advances to `ms`, so a session
   reads state + asserts at a scheduled time; a ROM test reuses
   [testing/harness.ts](../packages/testing/ts/harness.ts) `test()`/`expect()` to **emit TAP**.
-- **Proof** — one `test-native/cli-*.test.ts` per capability (breakpoint PCs, the `$40F1` watch), plus the
-  agent-facing `cli/sessions/rom-test.ts`.
+- **Proof**: the console fixture's debug target in RetroPlug (section 4), one live case per capability in a NES
+  pack's repo (Mesen's `test/cli/cli-*.test.ts`: breakpoint PCs, the `$40F1` watch), plus the agent-facing
+  `cli/sessions/rom-test.ts`.
 
 **Remaining.**
-1. **Mesen native `.mlb` labels** need a new parser (cc65 `.dbg` ships); the tilemap/sprite/palette PPU
-   viewers are also unwrapped. Both are CLI-only niceties.
+1. **The PPU tilemap/sprite/palette viewers** are unwrapped (the contract has none), a CLI-only nicety. Mesen's
+   native `.mlb` labels are its repo's: the parser belongs to its debug target (cc65 `.dbg` ships).
 2. **External authoring.** The ROM (and its tests) live outside this repo, so the
    `session`/`timeline`/`observe`/`expect` API should become an **importable, stable entry** the bundler
    resolves, so out-of-repo scripts can `import { Timeline, expect } from "…"`. Today a test lives in-repo
@@ -367,37 +364,24 @@ test("n8-midi: ch1 note → pulse1 at pitch; pulse2 silent", () => {
 
 ## 7. Caveats & gotchas
 
-- **Patched core, in the Mesen submodule.** `packages/mesen/deps/mesen` (the RetroPlug-mesen repo) is **not**
-  pristine upstream - the single-threaded break model (`Debugger` `_lastBreak`/`GetLastBreakEvent`/`ResumeFromBreak`;
-  `SleepUntilResume` *returns* instead of blocking) and the `Breakpoint::Create` factory were added for this headless
-  harness. A Mesen bump **must re-apply** them or breakpoints/stepping break.
-- **Single-threaded / emulation-thread-only.** Every debug op claims the emulation thread via
-  `Emulator::SetEmulationThreadId(this_thread)` so Mesen's `IsEmulationThread`/`DebugBreakHelper` no-op.
-  This fits the CLI's single-threaded direct-render model but is **unsafe from the audio thread**.
+- **Single-threaded / control-thread-only.** A debug op runs on the calling thread against a core the audio thread is
+  not running (Mesen's NES claims its emulation thread for the op). This fits the CLI's single-threaded direct-render
+  model but is **unsafe from the audio thread**.
 - **`audioRunning_` live-read bug class.** This repo has a known pattern where ops that read a live core were
   `audioRunning_`-guarded and went silently dead in the running plugin. Any debug RPC that reads
   live state must route to the correct single-threaded path (not be gated behind `audioRunning_`) — **verify
   with an actual exit-zero run, not by inspection.** (See [01-architecture.md](01-architecture.md) on the
   read door and threading invariants.)
-- **NES-only.** Only `MesenNesSystem` has a `debugTarget()`; `MesenGbaSystem` has none and SameBoy returns
-  nullptr — so on GB/GBA the reads degrade gracefully (`getApuState` → an empty `ApuState`, the
-  CPU/breakpoint reads → empty/false), never throwing. The harness is inherently NES-scoped today.
-- **Teardown ordering is delicate.** The debugger must be stopped while the `Emulator`/`DebugHud` is still
-  alive, or `ScriptManager`'s destructor → `DebugHud::ClearScreen` segfaults. Preserve the
-  `MesenNesDebugSession` / `MesenNesSystem` teardown order when porting.
-- **`InitDebugger` is heavyweight** (builds the full per-CPU debugger graph). It is lazy-on-first-
-  breakpoint/step/trace/profile, so `getApuState` + `readCpu` + `readMemory` (which don't need it) stay cheap
-  and non-debug renders aren't slowed — keep that laziness.
+- **NES-shaped.** The structs and the CLI's decoders are the NES's: a NES pack's target answers them (Mesen's NES;
+  its GBA has no target), the console fixture's answers with stand-ins (`getApuState()` returns an empty state), and
+  SameBoy returns nullptr, so on a Game Boy the reads degrade gracefully (`getApuState` → an empty `ApuState`, the
+  CPU/breakpoint reads → empty/false), never throwing. The harness is NES-scoped today.
 - **APU `enabled` semantics.** `enabled` is only the `$4015` switch (often set once at init), **not** "a
   note is sounding." Gate APU assertions on `period > 0 && envelopeOutput > 0` (square/noise) or
   `period/outputVolume`, else false positives. And **`envelopeVolume` is the register nibble**: in
   hardware-envelope mode (`constantVolume` false) it is the decay PERIOD, which reads 0 for the fastest
   decay while the note is audible - `envelopeOutput` (constant ? nibble : live decay counter, 0 once the
   length counter is out) is the level the mixer uses.
-- **Still unwrapped.** The PPU tilemap/sprite/palette **viewers** are compiled+linked but not wrapped
-  (`getPpuState` scalar state is). cc65 `.dbg` labels are shipped; Mesen native `.mlb` label files still
-  need a **new parser** (Mesen's C# one isn't vendored). A standalone `EvaluateExpression` is compiled
-  but not surfaced (breakpoint expression conditions do go through the evaluator).
-- **Known ROM bug, not a harness bug.** The committed `resources/roms/bliptoaster.nes` drives MIDI ch2 to
-  Square1 (Square2 silent) — a stale cc65 binary already *caught* by `getApuState`. Rebuild the ROM; don't
-  chase it as an integration defect.
+- **Still unwrapped.** The contract has no PPU tilemap/sprite/palette **viewer** (`getPpuState`'s scalar state is
+  wrapped) and no standalone expression evaluation (breakpoint conditions are the target's to evaluate). cc65 `.dbg`
+  labels are shipped; Mesen's native `.mlb` label files need a **new parser** in its repo.

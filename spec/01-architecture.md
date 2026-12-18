@@ -451,13 +451,12 @@ workspace packages, `packages/<name>/` with a `native/` part, a `ts/` part or bo
 whether the entry builds for the device. The native packages are `node-sdk` (the C ABI and the authoring header, which
 a node pack depends on alone), `graph-runtime` (the executor, planner, registry, `GraphHost`, and since E3 the plan
 blob with `exportPlan` and the loader), `core` (the `rp.core` nodes), `dsp` (the kernels and the `rp.dsp` nodes),
-`n8` (the N8 pack), `launchpad` (the control surface's nodes and its desktop transport), `device-io`
-(`rp.device.midi-in`, the box's host MIDI) and `devtest` (test nodes the device check and the exporter register and no
-product lists); `packages/native`'s manifest lists the types not yet carved (`sameboy`, `mesen` and `host_io`). The shipped
-products link SameBoy's Game Boy and no Mesen: the NES, GBA, SMS and GG come from the Mesen pack, loaded at run time
-from the `packs/` folder beside the binary or from an installed pack
-([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)), and `mesen` is linked statically only by the
-`dev` list's binaries (the tests that include it, the Node addon). Each
+`sameboy` (the Game Boy), `host-io` (the host MIDI I/O nodes), `n8` (the N8 pack), `launchpad` (the control surface's
+nodes and its desktop transport), `device-io` (`rp.device.midi-in`, the box's host MIDI) and `devtest` (test nodes the
+device check and the exporter register and no product lists). The shipped products link SameBoy's Game Boy and no other
+console: the NES, GBA, SMS and GG come from the Mesen pack, a third party's pack as far as this tree is concerned (its
+own repo, in the pack index), loaded at run time from an installed pack or a development folder
+([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)), and no product links it. Each
 product (the plugin, `retroplug-host`, the CLI, the SDL standalone, the Node addon and five test binaries) declares its
 packages with `retroplug_product()` and gets a generated `rp_register_packages()` that the Engine reads in place of a
 hard-coded loop; a golden holds each product's registered type ids, and a configure-time check refuses a binary that
@@ -574,7 +573,8 @@ lost mutation.
    thread's part in the protocol script nodes.
 
 9. **An offline job shares nothing with the engine.** (An engine job's whole `Engine` is its own too; what parallel
-   cores share is process-wide state made safe: Mesen's setup and `SimpleLock`, SameBoy's patched statics.) A job's
+   cores share is process-wide state made safe: SameBoy's patched statics, and a console pack's core's own, which its
+   pack makes safe.) A job's
    host, resource table and node instances are made and
    destroyed on its own worker, which is the two threads that host has; the only state it shares with the engine is the
    pool's queue and completion deque, under the pool's mutex, the pool's registry, filled before any worker starts and
@@ -587,10 +587,9 @@ lost mutation.
 - **The registry double-copy** (§4) stands until the shared `SystemBase` can publish directly into
   the registry: a pending refactor, P4 in
   [07-remaining-work.md](07-remaining-work.md#p4-the-snapshot-registrys-double-copy). (State
-  snapshots are now armed for **both** cores — SameBoy in
-  [`SameBoyBackend.cpp`](../packages/sameboy/native/src/system/sameboy/SameBoyBackend.cpp) and Mesen in
-  [`MesenBackend`](../packages/mesen/native/src/system/mesen/MesenBackend.cpp) - so `readSram`/state-based
-  duplicate work on NES/GBA too.)
+  snapshots are armed for every core: SameBoy's in
+  [`SameBoyBackend.cpp`](../packages/sameboy/native/src/system/sameboy/SameBoyBackend.cpp), and a console pack's by
+  its own build function, as the Mesen pack's does, so `readSram`/state-based duplicate work on a pack's console too.)
 
 ---
 
@@ -603,7 +602,7 @@ lost mutation.
 | [`DspCommand.hpp`](../packages/native/src/host/engine/DspCommand.hpp) | the POD command the ring carries as an opaque host command |
 | [`GraphHost.hpp`](../packages/graph-runtime/native/src/graph/GraphHost.hpp) / [`.cpp`](../packages/graph-runtime/native/src/graph/GraphHost.cpp) | the one command ring, the release ring of plans, `setGraph` / `drain` / `run` / `reclaim` |
 | [`buildGraph.ts`](../packages/retroplug/src/graph/buildGraph.ts) / [`engineGraph.ts`](../packages/retroplug/src/engineGraph.ts) | the engine's graph as TS builds it from the stores, and its publisher (the `ProjectStore`'s, or a `DirectGraph`'s or bare `SystemsStore`'s own) |
-| [MesenNode.cpp](../packages/mesen/native/src/system/mesen/MesenNode.cpp) / [`HostIoNodes.cpp`](../packages/host-io/native/src/host/graph/HostIoNodes.cpp) / [`N8Node.cpp`](../packages/n8/native/src/n8/N8Node.cpp) / [`SurfaceNodes.cpp`](../packages/launchpad/native/src/launchpad/SurfaceNodes.cpp) / [`HostServices.hpp`](../packages/host-io/native/src/host/graph/HostServices.hpp) | the cores as nodes (each owning its core), the host MIDI I/O nodes, the cart's node and the control surface's two, and the host services they ask for |
+| [`SameBoyNode.cpp`](../packages/sameboy/native/src/system/sameboy/SameBoyNode.cpp) / [`HostIoNodes.cpp`](../packages/host-io/native/src/host/graph/HostIoNodes.cpp) / [`N8Node.cpp`](../packages/n8/native/src/n8/N8Node.cpp) / [`SurfaceNodes.cpp`](../packages/launchpad/native/src/launchpad/SurfaceNodes.cpp) / [`HostServices.hpp`](../packages/host-io/native/src/host/graph/HostServices.hpp) | the Game Boy as a node (owning its core; a console pack's nodes are its own), the host MIDI I/O nodes, the cart's node and the control surface's two, and the host services they ask for |
 | [`SnapshotRegistry.hpp`](../packages/native/src/host/engine/SnapshotRegistry.hpp) / [`.cpp`](../packages/native/src/host/engine/SnapshotRegistry.cpp) | the id-keyed read door; claim/publishSystem/read/release |
 | [`Engine.hpp`](../packages/native/src/host/engine/Engine.hpp) / [`.cpp`](../packages/native/src/host/engine/Engine.cpp) | the single-threaded owner of the graph (with the script host its TS nodes run in), the system table and the live cores a node's request builds into, the staged host MIDI, the host outputs and the registry; `buildSystem` / `destroySystem` / `setGraph` / `loadScriptPack`, `processBlock`, the command handler, `SyncTap` |
 | [`ScriptHost.hpp`](../packages/native/src/host/script/ScriptHost.hpp) / [`.cpp`](../packages/native/src/host/script/ScriptHost.cpp) | the script-node runtime: TS nodes behind the C ABI in packs, each two bare QuickJS runtimes of its own (the built-in pack first, more loaded and reloaded at runtime), and the audio runtimes' profiling |
