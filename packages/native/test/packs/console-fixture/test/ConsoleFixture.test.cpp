@@ -1220,6 +1220,36 @@ std::vector<std::uint8_t> toneRom(const std::string&) { return romFile("tone.rpf
 
 }  // namespace
 
+TEST_CASE("rp.consolefix.cart takes the expansion volume a driven cart is given, and logs its latest value",
+          "[consolefix][cart]") {
+    rp::testing::NodeRig rig{kRate, 512, {rp_consolefix_package()}, toneRom};
+    clearFixtureCartLog();
+    CHECK(std::isnan(fixtureCartLog().expansionVolume));
+    // The cart beside a tone system and a feed, as the case below places it, with the param buildGraph gives a driven
+    // cart from its system's knob.
+    const auto result = rig.set(
+        R"({"nodes":[{"id":"feed","type":"rp.test.feed"},{"id":"sys","type":"rp.consolefix.tone","settings":{)" +
+        rig.boot("rp.consolefix.tone", 1) +
+        R"(}},{"id":"cart","type":"rp.consolefix.cart","params":{"expansionVolume":40}},)"
+        R"({"id":"out","type":"rp.host.audio-out","settings":{"buses":[2]}}],"wires":[)"
+        R"({"from":"sys.mix","to":"out.out.1-2"},)"
+        R"({"from":"feed.midi","to":"sys.midi"},{"from":"feed.midi","to":"cart.midi"}]})");
+    std::string why;
+    for (const auto& e : result.errors) why += e.nodeId + "." + e.port + " " + e.code + ": " + e.message + "; ";
+    INFO(why);
+    REQUIRE(result.ok);
+    std::array<std::vector<float>, 2> lanes{std::vector<float>(512), std::vector<float>(512)};
+    std::array<float*, 2>             ptrs{lanes[0].data(), lanes[1].data()};
+    rp_transport                      transport{kRate, 120.0, 0.0, 0};
+    rig.host->processBlock(512, transport, ptrs.data(), 2);
+    CHECK(fixtureCartLog().expansionVolume == 40.0);
+    REQUIRE(rig.host->setParam("cart", "expansionVolume", 75.0));
+    rig.host->processBlock(512, transport, ptrs.data(), 2);
+    CHECK(fixtureCartLog().expansionVolume == 75.0);
+    clearFixtureCartLog();
+    CHECK(std::isnan(fixtureCartLog().expansionVolume));
+}
+
 TEST_CASE("rp.consolefix.cart logs exactly what the system beside it accepted, long MIDI under bytes",
           "[consolefix][cart]") {
     rp::testing::NodeRig rig{kRate, 512, {rp_consolefix_package()}, toneRom};

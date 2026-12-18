@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <mutex>
 #include <vector>
 
@@ -43,12 +44,14 @@ private:
 };
 
 // What the cart node received, as the fixture system files the same input: a `midi` message of up to
-// MidiEvent::kDataSize bytes under `midi`, a longer one and every `bytes` message under `bytes`.
+// MidiEvent::kDataSize bytes under `midi`, a longer one and every `bytes` message under `bytes`; and the latest
+// `expansionVolume` its param carried, as rp.n8.nes sends its latest to the link (NaN while none has reached it).
 struct FixtureCartLog {
     std::vector<std::uint8_t> midi;
     std::vector<std::uint8_t> bytes;
     std::uint64_t midiOver = 0;   // the bytes past the cap
     std::uint64_t bytesOver = 0;
+    double expansionVolume = std::numeric_limits<double>::quiet_NaN();
 };
 
 // A copy of the process-wide log, taken under its mutex. One log per process: a document places one cart at most

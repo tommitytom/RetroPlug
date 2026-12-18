@@ -99,6 +99,26 @@ export function garbage(): Uint8Array {
   return new Uint8Array(0x8000); // all zero
 }
 
+/** A fixture-console ROM (packages/native/test/packs/console-fixture, README "The ROM"): "RPFX" 0x1A, version 1, the
+ *  flags byte (bit 0 battery), 0, and an 8-byte ASCII title padded with spaces. Classifies as `fixture` once the
+ *  fixture console is committed (test/_trackfix.ts). */
+function fixtureRom(title: string, flags: number): Uint8Array {
+  const b = new Uint8Array(16);
+  b.set([0x52, 0x50, 0x46, 0x58, 0x1a, 0x01, flags, 0x00], 0);
+  for (let i = 0; i < 8; i++) b[8 + i] = i < title.length ? title.charCodeAt(i) : 0x20;
+  return b;
+}
+
+/** A plain fixture-console ROM: no battery, no tracker flag. */
+export function toneRom(title = "TONE"): Uint8Array {
+  return fixtureRom(title, 0x00);
+}
+
+/** A fixture-console ROM with the battery flag. */
+export function toneRomBattery(): Uint8Array {
+  return fixtureRom("TONEBATT", 0x01);
+}
+
 /** The "sameboy" system role's config as the schema fills it, with `overrides` applied on top.
  *
  *  Tests that assert a whole role config go through here rather than spelling the object out, so an

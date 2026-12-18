@@ -1,7 +1,8 @@
 // The fixture console's descriptor (docs/downloadable-packs-part3b-plan.md): one console, "fixture", whose ROM is a
-// 16-byte .rpfix. It declares a construct-time field (layout, which moves the node's build), a live one (transpose), a
-// param its role config carries (level) and the streams its tap modes report, so the tests that need those
-// have them without an outside pack.
+// 16-byte .rpfix. It declares two construct-time fields (layout, which moves the node's build, and sdRoot, the card's
+// folder), a live one (transpose), two params its role config carries (level, and expansionVolume, which a driven
+// cart takes from its system) and the streams its tap modes report, so the tests that need those have them without
+// an outside pack.
 import { label, intIn, type ConsoleDescriptor, type ConsolesContribution } from "@retroplug/core/consoles";
 
 const LAYOUT_VALUES = ["mix", "split", "splitRef", "voices"] as const;
@@ -20,8 +21,13 @@ export const TONE: ConsoleDescriptor = {
   detect: { prefixBytes: 16, rank: 9, run: (b) => (MAGIC.every((v, i) => b[i] === v) ? "fixture" : null) },
   hasBattery: (h) => h.length > 6 && (h[6] & 1) !== 0,
   settingFields: { transpose: intIn(-24, 24) },
-  constructFields: { layout: { takes: label(LAYOUT_VALUES), fallback: "mix" } },
-  configParams: ["level"],
+  // sdRoot's fallback is undefined: a config naming no card leaves the node's settings without one, so no configless
+  // fixture system's document carries the field.
+  constructFields: {
+    layout: { takes: label(LAYOUT_VALUES), fallback: "mix" },
+    sdRoot: { takes: (v) => typeof v === "string", fallback: undefined },
+  },
+  configParams: ["level", "expansionVolume"],
   streams: (mode) =>
     mode === 1 ? mono(VOICES)
     : mode === 2 ? mono([...VOICES, "voice.ref"])

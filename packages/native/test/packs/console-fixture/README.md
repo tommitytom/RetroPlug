@@ -13,7 +13,7 @@ pack path or loads it with `loadPackNow`. A plain `cmake --build build` does not
 | `ConsoleFixture.hpp`, `.cpp` | the core (`ToneSystem`), its build function and the node type `rp.consolefix.tone` |
 | `ConsoleFixtureDebug.cpp` | the core's debug target (`ToneDebug`), over a pretend CPU |
 | `FixtureCart.hpp`, `.cpp` | the real cart node `rp.consolefix.cart`, its process-wide log, and the bounded byte log |
-| `ts/` | the `app` (two roles, a ROM provider), `consoles` (one descriptor), `protocol` (`rp.consolefix.midi`) |
+| `ts/` | the `app` (two roles, a ROM provider), `consoles` (one descriptor), `protocol` (`rp.consolefix.midi`), `ui` (the System submenu's SD Card rows) |
 | `cart/` | `consolefix-cart`, a TS-only pack requiring the `fixture` platform, loaded after `consolefix`; two ROMs |
 | `roms/` | `tone.rpfix`, `tone-battery.rpfix`, `refused.rpfix`, `tone.labels` (the debug target's labels) |
 | `test/ConsoleFixture.test.cpp` | `retroplug-consolefix-test`, the core's own cases |
@@ -59,6 +59,14 @@ is dropped whole. `inputAccepted()` and `inputDropped()` count the bytes and pre
 Button 0 is audible: down re-opens the gate on the last note from phase 0, up closes it; any other button is
 counted and does nothing. `gainDb()` reads back the dB `setGainDb` last applied.
 
+## The card and the expansion volume
+
+`sdRoot`, a `consolefix` role field kept only when a config sets it and construct-time on the node, is the folder the
+core reports as its storage ("Fixture Card"); the UI half's "SD Card: ..." row picks it and "No SD Card" clears it,
+each rebuilding the system. `expansionVolume`, kept only when a config sets it (whole percent, 0 to 200), is a param of
+both `rp.consolefix.tone` (which ignores it: the fixture has no expansion chip) and `rp.consolefix.cart` (which logs
+it), since buildGraph gives a driven cart its system's own value. A config with neither moves no document.
+
 ## The real cart
 
 `rp.consolefix.cart` is the fixture console's stand-in for `rp.n8.nes`, so the shell's half of a real cart's path holds
@@ -68,8 +76,9 @@ the `RealCart` registry (`ConsolesContribution.realCarts`), the platform's `real
 `buildGraph`'s fan-out of each protocol node's `midi` and `bytes` to `cart-<id>`, and the planner. A cart on the
 `fixture` platform runs exactly that.
 
-- **The node** takes the inputs `rp.n8.nes` takes (`midi` and `bytes`), renders nothing and appends what each carries to
-  `rp::consolefix::fixtureCartLog()`, a mutex-guarded `{ midi, bytes }` pair (`clearFixtureCartLog()` empties it; one
+- **The node** takes the inputs `rp.n8.nes` takes (`midi` and `bytes`) and its `expansionVolume` param, renders nothing,
+  appends what each input carries to `rp::consolefix::fixtureCartLog()` and keeps the param's latest value there
+  (`expansionVolume`, NaN until one arrives). The log is a mutex-guarded `{ midi, bytes }` pair (`clearFixtureCartLog()` empties it; one
   log per process, as a document places one cart at most). A `midi` message longer than `MidiEvent::kDataSize` is filed
   under `bytes`, as the system node hands it to `pushCoreBytes`, so the cart's two logs line up with the system's two by
   construction.

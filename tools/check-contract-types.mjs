@@ -6,7 +6,7 @@
 // proof that cannot fail is caught.
 //
 // The halves, each read for its imports:
-//   console-fixture/ts/{app,consoles,protocol}.ts, console-fixture/cart/ts/app.ts
+//   console-fixture/ts/{app,consoles,protocol,ui}.ts, console-fixture/cart/ts/app.ts
 //   mesen/ts/{app,consoles,enums,index}.ts and mesen/ts/ui/index.ts
 //   ts-fixture/{ts/{app,ui,cli},render/ts/app,protocol/ts/{app,nodes,placer}}.ts
 //   mesen/test/cli/cli-labels.test.ts (retroplug-cli only)
@@ -38,6 +38,7 @@ const HALVES = [
   `${PACKS}/console-fixture/ts/app.ts`,
   `${PACKS}/console-fixture/ts/consoles.ts`,
   `${PACKS}/console-fixture/ts/protocol.ts`,
+  `${PACKS}/console-fixture/ts/ui.ts`,
   `${PACKS}/console-fixture/cart/ts/app.ts`,
   "packages/mesen/ts/app.ts",
   "packages/mesen/ts/consoles.ts",

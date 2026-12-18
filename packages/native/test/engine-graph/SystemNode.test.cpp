@@ -1204,12 +1204,13 @@ std::vector<std::string> declaredParams(NodeRig& rig, const char* type) {
 
 }  // namespace
 
-TEST_CASE("every system node takes its gain as a param, and the fixture console its level",
+TEST_CASE("every system node takes its gain as a param, and the fixture console its level and expansion volume",
           "[engine-graph][system-node][params]") {
     NodeRig rig(kRate);
     CHECK(declaredParams(rig, "rp.sameboy.gb") == std::vector<std::string>{"gain float -90..12 0 dB"});
     CHECK(declaredParams(rig, "rp.consolefix.tone") ==
-          std::vector<std::string>{"gain float -90..12 0 dB", "level int 0..200 100 %"});
+          std::vector<std::string>{"gain float -90..12 0 dB", "level int 0..200 100 %",
+                                   "expansionVolume int 0..200 100 %"});
 }
 
 TEST_CASE("a system node gives its core the document's params before the core's first block, and each change at the "

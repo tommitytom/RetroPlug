@@ -3,6 +3,7 @@
   "private": true,
   "retroplug": {
     "app": "ts/app.ts",
+    "ui": "ts/ui.ts",
     "consoles": "ts/consoles.ts",
     "inserts": {
       "consolefix-ring": {

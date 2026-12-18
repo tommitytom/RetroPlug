@@ -1,11 +1,12 @@
 // The fixture console's real cart, rp.consolefix.cart: a node with the inputs rp.n8.nes has (`midi` and `bytes`, shaped
-// as the system node's, so a source wired to one wires to the other), which renders nothing and appends what each input
-// carries to a process-wide log. It files a `midi` message as the system node does (SystemNode.hpp applyInputs): one
+// as the system node's, so a source wired to one wires to the other) and its `expansionVolume` param, which renders
+// nothing, appends what each input carries to a process-wide log and keeps the param's latest value there. It files a `midi` message as the system node does (SystemNode.hpp applyInputs): one
 // longer than MidiEvent::kDataSize goes under `bytes`, so the cart's two logs line up with ToneSystem's by
 // construction.
 
 #include "FixtureCart.hpp"
 
+#include <limits>
 #include <mutex>
 
 #include "graph/node.hpp"
@@ -19,6 +20,7 @@ struct SharedLog {
     std::mutex mutex;
     ByteLog midi;
     ByteLog bytes;
+    double expansionVolume = std::numeric_limits<double>::quiet_NaN();
 };
 
 SharedLog& shared() {
@@ -31,7 +33,7 @@ SharedLog& shared() {
 FixtureCartLog fixtureCartLog() {
     SharedLog& log = shared();
     std::lock_guard<std::mutex> lock(log.mutex);
-    return {log.midi.bytes(), log.bytes.bytes(), log.midi.over(), log.bytes.over()};
+    return {log.midi.bytes(), log.bytes.bytes(), log.midi.over(), log.bytes.over(), log.expansionVolume};
 }
 
 void clearFixtureCartLog() {
@@ -39,6 +41,7 @@ void clearFixtureCartLog() {
     std::lock_guard<std::mutex> lock(log.mutex);
     log.midi.clear();
     log.bytes.clear();
+    log.expansionVolume = std::numeric_limits<double>::quiet_NaN();
 }
 
 }  // namespace rp::consolefix
@@ -57,6 +60,10 @@ struct FixtureCart {
         rp::events_in midi;
         rp::bytes_in  bytes;
     } inputs;
+    // The expansion volume a driven cart takes from its system, in rp.n8.nes's range (n8wire/ExpansionVolume.hpp's).
+    struct {
+        rp::int_param<"Expansion volume", rp::range{0, 200, 100}, "%"> expansionVolume;
+    } params;
 
     void process(const rp::Block&) noexcept {
         auto& log = rp::consolefix::shared();
@@ -73,6 +80,10 @@ struct FixtureCart {
             const auto data = inputs.bytes.data(m);
             if (!data.empty()) log.bytes.append(data.data(), data.size());
         }
+        // The param's latest value, as rp.n8.nes takes it for the link: NaN reaches a param only over a wire, and
+        // moves nothing.
+        const double volume = params.expansionVolume.latest();
+        if (volume == volume) log.expansionVolume = volume;
     }
 };
 
