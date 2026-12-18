@@ -39,6 +39,7 @@ test("a role that adds no latency declares no hook", () => {
   // The consoles' own roles, mGB's and the fixture tracker's sync role: no host-locked playback, so nothing to
   // compensate. A cart's sync role that adds none is the same case.
   for (const kind of ["sameboy", "consolefix", "mgb", "trackfix-sync"]) {
+    expect(registry.roleType(kind) !== undefined, `${kind} is a registered role`).toBe(true);
     expect(latencyOf(kind, { mode: "midiSync" })).toBe(undefined);
   }
 });
