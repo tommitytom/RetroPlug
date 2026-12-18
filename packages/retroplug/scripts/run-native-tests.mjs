@@ -65,6 +65,7 @@ const CONSOLE_FIXTURE_FILES = new Map([
   ["stage-node-midi", ["consolefix"]],
   ["app-empty-sav", ["consolefix"]],
   ["core-counters", ["consolefix"]],
+  ["speed-knob-fixture", ["consolefix"]],
   ["insert-ring", ["consolefix"]],
   ["trackfix-boot", ["consolefix", "trackfix"]],
   ["trackfix-kit", ["consolefix", "trackfix"]],

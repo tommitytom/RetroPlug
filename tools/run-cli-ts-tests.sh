@@ -1094,8 +1094,8 @@ cp "$FIX/ts-harness-console/tests/fixture-console.test.ts" "$FC/tests/"
 FIXDIR="$REPO/packages/native/test/packs/console-fixture"
 RETROPLUG_PACK_PATH="$(packpath "$PACKS/consolefix/1.0.0")" RP_FIX_ROM="$FIXDIR/roms/tone.rpfix" \
 	"$CLI" test "$FC/tests" >"$TMP/fixture-console.out" 2>&1
-check "fixture console: a session boots it and a note sounds" 0 $?
-contains "fixture console: ...the case passed" "$TMP/fixture-console.out" "# 1 passed, 0 skipped, 0 failed"
+check "fixture console: a session boots it, a note sounds and its speed knob resolves" 0 $?
+contains "fixture console: ...both cases passed" "$TMP/fixture-console.out" "# 2 passed, 0 skipped, 0 failed"
 
 # 9c. The SDK's headless menu model (menuModel): a session composes trackfix's instance menu from its pack's ui half (on
 #     the path in the default mode, installed in the pack mode) and runs its rows, on the real backend.
