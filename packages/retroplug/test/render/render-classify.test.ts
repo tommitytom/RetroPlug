@@ -10,6 +10,7 @@
 // rendered a fixed length and a non-LSDj Game Boy beside one was polled. The probe now follows the ROM's roles, and the
 // output's default name follows the same cart.
 import "../_trackfix";
+import "../_stubNes";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { buildAppRegistry } from "../../src/appHost";
@@ -353,13 +354,21 @@ test("LSDj's song flags read the battery through the codec, so a malformed image
 
 test("the --split refusals are rebuilt from the descriptors, so today's consoles print the old words", () => {
   // The sentence names the consoles that DECLARE the split (the fixture console for pins; a Game Boy and the fixture
-  // console for channels), so it is the platform switch's text with nothing shell-side spelling a console. No
-  // registered console lacks channels now, so the channels refusal is held on a platform none registers.
+  // console for channels), so it is the platform switch's text with nothing shell-side spelling a console. The stub
+  // NES is a registered console that declares no split at all, so both refusals name it, and its mix is accepted.
   const pins = splitConsoles("pins");
   const channels = splitConsoles("channels");
+  expect(consoleOfPlatform("nes")?.splits).toBe(undefined);
   expect(messageOf(() => validateRenderOpts(opts({ rom: "/roms/cart.gb", split: "pins" }), "gb"))).toBe(
     `render: --split pins is ${pins}-only (got gb)`,
   );
+  expect(messageOf(() => validateRenderOpts(opts({ rom: "/roms/cart.nes", split: "channels" }), "nes"))).toBe(
+    `render: --split channels needs a ${channels} ROM (got nes)`,
+  );
+  expect(messageOf(() => validateRenderOpts(opts({ rom: "/roms/cart.nes", split: "pins" }), "nes"))).toBe(
+    `render: --split pins is ${pins}-only (got nes)`,
+  );
+  validateRenderOpts(opts({ rom: "/roms/cart.nes", split: "mix" }), "nes");
   expect(messageOf(() => validateRenderOpts(opts({ rom: "/roms/cart.bin", split: "channels" }), "unknown"))).toBe(
     `render: --split channels needs a ${channels} ROM (got other)`,
   );

@@ -3,6 +3,7 @@
 // the tile's badge job. The render itself (an engine job) is proven separately, in C++ and in test-native.
 
 import "../_trackfix";
+import "../_stubNes";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { startSystemRender, renderBaseName, pickActiveRenderJob, renderBadgeLabel, validSplits, formatDuration, type RenderJobStatus } from "../../ui/host/render";
@@ -393,9 +394,10 @@ test("renderBadgeLabel: the elapsed rendered duration while rendering, the failu
 
 test("validSplits: gates channels/pins on platform", () => {
   // The console descriptor's own declaration decides: the Game Boy channels, the fixture console channels and pins, a
-  // platform no console registers neither.
+  // registered console that declares no split (the stub NES) neither, and a platform no console registers neither.
   expect(validSplits({ platform: "gb" })).toEqual(["mix", "channels"]);
   expect(validSplits({ platform: "fixture" })).toEqual(["mix", "channels", "pins"]);
+  expect(validSplits({ platform: "nes" })).toEqual(["mix"]);
   expect(validSplits({ platform: "none" })).toEqual(["mix"]);
 });
 
