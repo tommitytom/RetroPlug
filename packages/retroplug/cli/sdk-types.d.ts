@@ -139,6 +139,12 @@ export interface PpuState {
   spriteRamAddr: number;
   /** 32-byte palette RAM ($3F00-$3F1F): [0] = universal background color, [1..] the bg/sprite palettes. */
   paletteRam: Uint8Array;
+  /** A fast video mode's frames since power-on: lite (nothing redrawn), full, partial, and lite frames a mid-frame
+   *  change turned partial. Zero on a core without one; while it runs exact, every frame is full. */
+  fastLite: number;
+  fastFull: number;
+  fastPartial: number;
+  fastConverted: number;
 }
 
 /** One named CPU register (`getCpuRegisters`). NES (6502) reports a/x/y/sp/ps (8-bit) + pc (16-bit). */

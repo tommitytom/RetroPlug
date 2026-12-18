@@ -39,7 +39,7 @@ extern "C" {
  * StorageEntry and StorageRef types, and @retroplug/ui/contribution's ViewDef the SideView (placement "side"); the
  * shell now also composes the system.settings placement. 7: FrameBufferTriple gained its publish sequence
  * (version()) and the first sequence a replacement triple starts from, a member, so its layout moved under every
- * pack's core. */
+ * pack's core; and PpuState (DebugTarget.hpp) gained a fast video mode's four frame counts. */
 #define RP_API_LEVEL 7u
 
 /* The symbol a pack's library exports (an rp_pack_entry_fn). */

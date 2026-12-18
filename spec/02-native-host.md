@@ -1376,7 +1376,7 @@ dead on an older host bumps the level instead, which that host refuses whole (le
 level 5 holds a pack's node types to its id, so a pack a level-4 host loaded may be refused; level 6 adds
 `SystemBase`'s `coreCountersInto`, `storageRootInto` and `storageLabel` and the storage capability, so every level-5
 pack is refused, a cart pack with no core included; level 7 adds `FrameBufferTriple`'s publish sequence, which moves
-its layout, so every level-6 pack is refused).
+its layout, and `PpuState`'s four fast-video frame counts, so every level-6 pack is refused).
 
 A pack declares **audio inserts** in its package's `retroplug.inserts` (`{ "<kind>": { node, input, output, enable?,
 params? } }`), which `tools/build-pack-halves.mjs` copies into the stamped `pack.json`. `PackManifest` holds the

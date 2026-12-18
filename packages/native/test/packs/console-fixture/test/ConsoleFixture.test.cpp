@@ -972,6 +972,11 @@ TEST_CASE("the debug target answers every service", "[consolefix]") {
     dbg->ppuStateInto(rp::appendTo(ppus));
     REQUIRE(ppus.size() == 1);
     CHECK(ppus[0].paletteRam.size() == 32);
+    // The fixture has no fast video mode, so the fast-video frame counts stay zero.
+    CHECK(ppus[0].fastLite == 0);
+    CHECK(ppus[0].fastFull == 0);
+    CHECK(ppus[0].fastPartial == 0);
+    CHECK(ppus[0].fastConverted == 0);
 
     // The bytes the core consumed, in the order it consumed them, once.
     noteOn(*b.core, 60);

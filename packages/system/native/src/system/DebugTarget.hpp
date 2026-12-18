@@ -264,6 +264,14 @@ struct PpuState {
     bool          writeToggle     = false;  // $2005/$2006 write latch (w)
     std::uint8_t  spriteRamAddr   = 0;      // $2003 OAM address
     rfl::Bytestring paletteRam;             // 32-byte palette RAM ($3F00-$3F1F)
+
+    // A fast video mode's frames since power-on: lite (nothing redrawn), full, partial, and lite frames a mid-frame
+    // change turned partial. A core without a fast video mode leaves them zero; while one runs exact, every frame
+    // counts as full.
+    std::uint32_t fastLite      = 0;
+    std::uint32_t fastFull      = 0;
+    std::uint32_t fastPartial   = 0;
+    std::uint32_t fastConverted = 0;
 };
 
 // One NES event-viewer event (a register read/write, NMI, IRQ, DMA read,

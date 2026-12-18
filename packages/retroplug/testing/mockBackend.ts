@@ -1047,6 +1047,7 @@ export class MockBackend implements Backend {
       scanline: 0, cycle: 0, frameCount: 0, control: 0, mask: 0, status: 0,
       scrollX: 0, videoRamAddr: 0, tmpVideoRamAddr: 0, writeToggle: false, spriteRamAddr: 0,
       paletteRam: new Uint8Array(32),
+      fastLite: 0, fastFull: 0, fastPartial: 0, fastConverted: 0,
     };
   }
 
