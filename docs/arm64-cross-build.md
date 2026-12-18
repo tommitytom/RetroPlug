@@ -4,8 +4,7 @@ Cross-build the handheld binaries **in the dev container at native x86 speed**, 
 through the `linux-arm64` CI job (`build.yml` / `release.yml`). The result is byte-compatible with the device
 (Anbernic H616, Cortex-A53, muOS glibc 2.38): a sysroot of an older glibc (Ubuntu 22.04 = 2.35, at or below the
 device's), same compiler (gcc-13, as the CI arm64 job; gcc-12 miscompiles reflect-cpp's settings parse on aarch64),
-same flags
-(`-mcpu=cortex-a53`, `-DMI_NO_OPT_ARCH=ON`).
+same flags (`-mcpu=cortex-a53`, `-DMI_NO_OPT_ARCH=ON`).
 
 ## One-time setup
 

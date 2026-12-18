@@ -876,7 +876,8 @@ The ordering guarantees are the load-bearing detail:
   a core is built returns real bytes with no block yet rendered. `claim` requires the core to
   already have `enableStateSnapshot()`'d (for `stateRegions()`).
 - **`publishSystem(system, frames, sampleRate)`**, which `processBlock` calls for each of the
-  running plan's systems in slot order: `find(id)`; copy the framebuffer **every block** (cheap); on
+  running plan's systems in slot order: `find(id)`; copy work RAM and battery **every block** (cheap) and the framebuffer only when its
+  `FrameBufferTriple::version()` moved; on
   the coarse interval (`kStateIntervalSec = 0.5`, matching the core's own snapshot cadence via
   `sampleAccum`) `readStateSnapshot` the core's published slot straight into `state`'s next write
   slot and slice `sram` out of it, publishing both. The two triples match in size and in their

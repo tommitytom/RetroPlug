@@ -62,8 +62,9 @@ public:
     // How many transitions are queued and not yet applied: the queue's own size, so a test can hold that an edge the
     // console has no button for took no slot and one it has did. A read-only seam beside peekPendingPress.
     std::size_t pendingPresses() const { return pendingButtons_.size(); }
-    // Arm a rewind buffer of `seconds`, the only thing that makes the core refuse the wait-loop skip (section 5.1: a
-    // replayed instruction executes nothing, so a vblank inside one loses the GB_rewind_push a GB_run would make). A
+    // Arm a rewind buffer of `seconds`, the only refusal a pure loop's test can toggle (docs/handheld-perf-design.md
+    // section 5.1: a replayed instruction executes nothing, so a vblank inside one loses the GB_rewind_push a GB_run
+    // would make). A
     // test seam of its own because the call needs <gb.h>, which the test binaries do not compile under MSVC: like
     // every other reach into the core, it lives in this .cpp, which is clang-cl's there.
     void armRewindForTest(double seconds);
@@ -449,16 +450,20 @@ private:
     // a game's busy main loop). Once kIdleQuietSteps steps have gone by with no skip, the detector looks at one step in
     // kIdleQuietStride and the others run as with the knob Off; the next skip puts it back on every step. A sampled
     // detector still finds every loop the ring can: a loop of P <= 16 instructions sampled every K steps revisits a
-    // sampled state after P / gcd(P, K) samples, which the 16-entry ring holds, so it costs at most P * K steps of
-    // latency (under a thousand for K = 64, against a frame's several thousand instructions; a loop an interrupt breaks
-    // more often than that is not found while quiet, and would skip little) and changes nothing about
+    // sampled state after P / gcd(P, K) samples, which the 16-entry ring holds, so it costs (P / gcd(P, K)) * K steps
+    // of latency (at most 960 at P = 15, against a frame's several thousand instructions; a loop an interrupt breaks
+    // more often than that is not found while quiet, and would skip little). It also finds loops of 18 to 32
+    // instructions whose P / gcd(P, 64) is at most 16, which the every-step ring does not, so a cart whose only loop
+    // is that long alternates between skipping and not (design section 5.2 item 6). It changes nothing about
     // what is verified, what is accepted or how a skip runs, so the output is the knob Off's either way. A core that is
     // skipping (LSDj waits once per frame) never leaves the every-step rhythm. Measured on mGB, which never skips: a
     // detector on every step cost 20% of its speed against the knob Off; with the filter, a stride of 16 cost about 4%
     // and one of 64 under 2% (a sampled step costs far more wall time than its instruction count says).
     static constexpr std::uint32_t kIdleQuietSteps = 1u << 15;
     static constexpr std::uint32_t kIdleQuietStride = 64;
-    std::uint32_t idleQuietSteps_ = 0;   // steps since the last skip, saturating at kIdleQuietSteps
+    // Steps since the last skip, activation or knob change, counted only after the boot ROM, halted and linked steps
+    // included (design section 5.2 item 6); saturating at kIdleQuietSteps.
+    std::uint32_t idleQuietSteps_ = 0;
     std::uint32_t idleStrideCount_ = 0;  // steps since the last sampled one, while quiet
     // Whether this step runs the detector: always while the core has skipped recently, one in kIdleQuietStride after.
     // Inline: it is the one thing every skip-on step pays.

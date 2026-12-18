@@ -327,8 +327,8 @@ under the DSP kernel, and B3b's protocol nodes took it under 0.2% with no alloca
   of the running plan, pumps core state to the control plane on the audio thread every block (a framebuffer copy, made
   only when the core published a new frame) plus a **full savestate serialize every 0.5 s**
   (`SystemBase::publishStateSnapshot` → `captureStateSnapshot`, which runs *inside* the core
-  block). For a heavy core (a NES pack's, for one) that serialize is a large periodic audio-thread spike, while it's consumed only **on demand** (save-state / save-project / render; nothing polls it,
-  and a battery auto-save uses the savestate-independent `readSram`). → **On-demand / request-gated capture** (the
+  block). For a heavy core (a NES pack's, for one) that serialize is a large periodic audio-thread spike, while it's
+  consumed only **on demand** (save-state / save-project / render; nothing polls it, and a battery auto-save uses the savestate-independent `readSram`). → **On-demand / request-gated capture** (the
   control thread flags "capture now", the audio thread serializes on the next block, the caller waits ~1 block)
   removes the spike during play. Instrumented via `DSP_SPAN_PUBLISH`.
 
@@ -372,7 +372,7 @@ print) carries its own evidence.
   block, the real frames/s the backend pulled and the underrun count. This is the line a device run is judged on
   ("~48k frames/s and 0 underruns").
 - `RETROPLUG_IDLE_STATS=1`: `SameBoySystem` prints `[SameBoySystem] idle skip: N instructions replayed, N loops
-  accepted, N rejected` every 500 blocks (about 5 s at 48 kHz and 512-frame blocks), per Game Boy: the Idle Skip's
+  accepted, N rejected` every 500 blocks (about 5 s at 48 kHz and 512-frame blocks, about 10.7 s at the muOS launcher's 1024-frame blocks), per Game Boy: the Idle Skip's
   evidence on a device.
 
 ## Build / run

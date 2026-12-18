@@ -82,8 +82,8 @@ migration step):
     too: they are not deadline-bound, so they produce the reference output.
   - An explicit value in a project wins on every host.
   - A node never applies a field missing from its document, so once the host bit has been on in a process, a knob that
-    resolves exact is written as an explicit exact value (`EngineGraph` tracks `perfDefaultsEverOn`); before that it is
-    written as nothing, which keeps every existing golden unchanged.
+    resolves exact is written as an explicit exact value (`EngineGraph` tracks `perfDefaultsEverOn`); before that an
+    absent knob field is written as nothing, which keeps every existing golden unchanged.
 - `idleSkip` is forced off for a system in a link-cable group (`linkGroupId != 0`), whatever the knob says.
 - **The menu shows a knob as a plain row** (`Idle Skip`, `Auto` first), with no description under it: the old
   branch's `RoleRow.help` and the greyed `infoRow` it drew are not ported. What `idleSkip: on` trades is documented in

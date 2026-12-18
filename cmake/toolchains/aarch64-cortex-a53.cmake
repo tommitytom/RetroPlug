@@ -1,6 +1,6 @@
-# Cross-compile toolchain: x86_64 host -> aarch64 (Cortex-A53), matching the CI linux-arm64
-# job (glibc 2.35 sysroot, gcc-13, -mcpu=cortex-a53, MI_NO_OPT_ARCH). Lets the
-# dev container build device binaries at NATIVE x86 speed instead of round-tripping through CI. The
+# Cross-compile toolchain: x86_64 host -> aarch64 (Cortex-A53). CI's linux-arm64 job builds natively on
+# ubuntu-24.04-arm with no sysroot; only its compiler (gcc-13) and flags (-mcpu=cortex-a53, MI_NO_OPT_ARCH)
+# match. Lets the dev container build device binaries at NATIVE x86 speed instead of round-tripping through CI. The
 # glibc-2.35 sysroot (<= the device's 2.38 ceiling) is assembled by tools/arm-sysroot.sh into .arm64/sysroot.
 #
 # Build-time tools run on the HOST (x86): tjsc (pass -DTJSC_EXECUTABLE=<host tjsc>), rgbasm/rgblink, and

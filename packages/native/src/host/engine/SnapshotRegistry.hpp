@@ -51,7 +51,8 @@ public:
     // Returns false only if the pool is full (the caller fails the construct).
     bool claim(SystemId id, SystemBase& sys);
 
-    // Copy one live system's latest frame, work RAM and core-sourced battery (every block) + its savestate and any
+    // Copy one live system's work RAM and core-sourced battery (every block), its latest frame (only when its
+    // FrameBufferTriple::version() moved) + its savestate and any
     // savestate-sliced battery (on a coarse interval) into its slot. Runs at the end of Engine::processBlock, on the
     // block-driving thread; the engine calls it for each of the running plan's systems, in slot order.
     void publishSystem(SystemBase& system, std::uint32_t frames, double sampleRate);

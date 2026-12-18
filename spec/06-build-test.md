@@ -1973,8 +1973,7 @@ node packages/retroplug/scripts/run-native-tests.mjs dsp-lifecycle
   up. So `RP_PGO_MS` (the per-scenario window, 1500 ms by default) may go as low as its 200 ms floor. A training run in
   which a scenario printed `SKIP` (no fixture tree) fails the script unless `PGO_ALLOW_SKIP=1`, since a profile without
   LSDj is not the handheld's, and the report fails on a scenario that only one of the two logs holds. The script
-  refuses `build/`, and leaves its dir at `use`, where a
-  rebuild after a source edit fails on the stale profile (`-Werror=coverage-mismatch`): it says so at the end, and
+  refuses `build/`, and leaves its dir at `use`, where a rebuild after a source edit fails on the stale profile (`-Werror=coverage-mismatch`): it says so at the end, and
   `tools/arm-build.sh` passes `-DRETROPLUG_PGO="${RETROPLUG_PGO:-off}"`, so a plain run puts `build-arm/` back to an
   ordinary build ([docs/arm64-cross-build.md](../docs/arm64-cross-build.md)). No CI or release workflow passes the
   option ([spec/07](07-remaining-work.md#releaseyml-has-no-pgo)); a non-GCC configure refuses it.
