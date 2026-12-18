@@ -482,8 +482,9 @@ const V3_SETTINGS_ENUMS: Record<string, readonly string[]> = {
 // The v2 file's five cart-owned enum lists, FROZEN as the ordinals it wrote (the index was the integer value). A
 // package may rename a member or add one, and that is its business: this step rewrites a file written years ago, so it
 // reads the values that file's writers had, never today's. test/project/migrate-v3-frozen.test.ts asserts every frozen
-// value is still one the owning package's schema accepts, so a rename fails there instead of migrating an old file to a
-// default (an append or a reorder is the package's to make and passes).
+// value of a package this tree holds is still one its schema accepts (a pack's own repo holds its lists to its schema),
+// so a rename fails there instead of migrating an old file to a default (an append or a reorder is the package's to
+// make and passes).
 const V3_SAMEBOY_MODELS = [
   "auto", "dmgB", "mgb", "sgb", "sgbPal", "sgb2", "cgb0", "cgbA", "cgbB", "cgbC", "cgbD", "cgbE", "agb", "gbp",
 ] as const;
