@@ -16,6 +16,11 @@ import { ResourcePool, systemHandles } from "../../src/graph/systemResources";
 import type { ConstructSpec, SetGraphResult } from "../../src/backend";
 import { warned } from "../_warnings";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
+import { definePackage } from "@retroplug/core/definePackage";
+import { intIn, label, type ConsoleDescriptor } from "@retroplug/core/consoles";
+import type { RoleType } from "@retroplug/core/systemRoles";
+import { APP_BUILDERS } from "../../src/packs/loadPacks";
+import { commitContributions } from "../../src/contributions/registry";
 import { gbRom, toneRom } from "./fixtures";
 import "../_trackfix";
 import { trackfixRom } from "../_trackfix";
@@ -49,6 +54,48 @@ const canon = (v: unknown): unknown => JSON.parse(canonicalJson(v));
 // The ids a boot put that the engine still holds, in put order (a refusal's id 0 aside).
 const heldIds = (be: MockBackend): number[] =>
   be.putResourceCalls.map((c) => c.id).filter((id) => id > 0 && be.resource(id) !== undefined);
+
+// A console of this file's own, committed as a pack's halves are at load: the one shape the fixture console cannot
+// take, a construct-time field whose role schema repairs a stored value to one that is NOT the node's fallback. Its
+// `depth` is taken in 0..1<<20 with a fallback of 0, and its schema clamps into that range, so a stored 2_000_000 is
+// built at 0 and parses to 1<<20. `mode` is a live setting. Its own platform, magic, core and node type, so no other
+// case in this file classifies as it.
+const REPAIRFIX_CORE = "repairfix";
+const REPAIRFIX_MAGIC = [0x52, 0x50, 0x52, 0x50, 0x1a]; // "RPRP" 0x1A
+const REPAIRFIX_MODES = ["a", "b"] as const;
+const REPAIRFIX: ConsoleDescriptor = {
+  id: "repairfix.box",
+  core: REPAIRFIX_CORE,
+  nodeType: "rp.repairfix.box",
+  platforms: [{ id: "repairfix", label: "Repair Fixture", extensions: [".rprep"] }],
+  detect: { prefixBytes: 16, rank: 9, run: (b) => (REPAIRFIX_MAGIC.every((v, i) => b[i] === v) ? "repairfix" : null) },
+  hasBattery: () => false,
+  settingFields: { mode: label(REPAIRFIX_MODES) },
+  constructFields: { depth: { takes: intIn(0, 1 << 20), fallback: 0 } },
+};
+const REPAIRFIX_ROLE: RoleType = {
+  kind: REPAIRFIX_CORE,
+  category: "system",
+  schema: {
+    parse: (raw: unknown) => {
+      const o = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+      const depth = typeof o.depth === "number" && Number.isFinite(o.depth) ? Math.round(o.depth) : 0;
+      return {
+        mode: typeof o.mode === "string" && (REPAIRFIX_MODES as readonly string[]).includes(o.mode) ? o.mode : "a",
+        depth: Math.min(1 << 20, Math.max(0, depth)),
+      };
+    },
+  },
+};
+commitContributions([
+  ...APP_BUILDERS.consoles!(REPAIRFIX_CORE, { consoles: [REPAIRFIX] }),
+  ...APP_BUILDERS.app!(REPAIRFIX_CORE, definePackage({ roles: [REPAIRFIX_ROLE] })),
+]);
+const repairfixRom = (): Uint8Array => {
+  const b = new Uint8Array(16);
+  b.set(REPAIRFIX_MAGIC, 0);
+  return b;
+};
 
 test("add: puts the ROM and the battery seed, then publishes the document that names them", () => {
   const { be, store } = newStore();
@@ -608,6 +655,34 @@ test("a sparse stored core config keeps live edits live, and only a construct-ti
   expect(rebuilt === id).toBe(false);
   expect(be.graphNode(`sys-${rebuilt}`)?.settings?.layout).toBe("split");
   expect(be.graphNode(`sys-${rebuilt}`)?.settings?.transpose).toBe(-2);
+});
+
+test("a stored construct value the schema repairs takes the rebuild it needs, rather than a refused document", () => {
+  const { be, store } = newStore();
+  be.seed("/roms/a.rprep", repairfixRom());
+  // The stored depth is out of the role schema's range: the node never took it, so the adopt's document names the
+  // node's own default. An edit's schema parse clamps it, which is a different value from the one the live core was
+  // built with, so the edit rebuilds rather than publishing a document that moves the key under a live id.
+  const adopted = warned(() =>
+    store.adopt({
+      romPath: "/roms/a.rprep",
+      core: REPAIRFIX_CORE,
+      roles: [{ kind: REPAIRFIX_CORE, config: { depth: 2_000_000 } }],
+    }),
+  );
+  const id = adopted.result!;
+  expect(be.graphNode(`sys-${id}`)?.type).toBe("rp.repairfix.box");
+  expect(be.graphNode(`sys-${id}`)?.settings?.depth).toBe(0);
+  const resources = store.systems()[0].resources;
+  expect(store.setRoleConfig(id, REPAIRFIX_CORE, { mode: "b" })).toBe(true);
+  const rebuilt = store.systems()[0].id;
+  expect(rebuilt === id).toBe(false);
+  expect(be.graphNode(`sys-${rebuilt}`)?.settings?.depth).toBe(1 << 20); // the schema's clamp, in the document
+  expect(be.graphNode(`sys-${rebuilt}`)?.settings?.mode).toBe("b");
+  expect(store.systems()[0].resources.rom === resources.rom).toBe(false);
+  // The stored config is the repaired one, so the document and the store agree from here on.
+  const stored = store.systems()[0].roles.find((r) => r.kind === REPAIRFIX_CORE)?.config;
+  expect(stored).toEqual({ mode: "b", depth: 1 << 20 });
 });
 
 test("clear publishes the empty document and then gives every system's resources back", () => {
