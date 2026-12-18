@@ -4372,6 +4372,7 @@ drops out of it):
 ```text
 packages/retroplug/src/projectConfig.ts
 packages/retroplug/test/project/migrate-core.test.ts
+packages/retroplug/test/project/migrate-core-unclaimed.test.ts
 packages/retroplug/test/project/migrate-role-rename.test.ts
 packages/retroplug/test/project/migrate-string-enums.test.ts
 packages/retroplug/test/project/migrate-v3-frozen.test.ts
@@ -4386,17 +4387,18 @@ git grep -n -i mesen -- packages/retroplug/src/projectConfig.ts
 git grep -n -i mesen -- packages/retroplug/test/project packages/retroplug/test/source-literals
 ```
 
-Expected: the first prints exactly the three frozen lines (`const V3_MESEN_REGIONS = ...`,
+Expected: the first prints exactly the four frozen lines (`const V1_CORES: Record<string, string> = { gb: "sameboy",
+nes: "mesen", gba: "mesen" };`, added by part 1's v1 fix 808cde689, `const V3_MESEN_REGIONS = ...`,
 `const V3_MESEN_CHANNEL_EXPORTS = ...`, `  mesen: { region: V3_MESEN_REGIONS, channelExportMode:
 V3_MESEN_CHANNEL_EXPORTS },`); in the second every hit is one of the allowed kinds below. The allowed exceptions, each
 legitimately historical or a guard, and nothing else:
 
 | File | What may name Mesen there |
 |---|---|
-| `packages/retroplug/src/projectConfig.ts` | the three frozen `V3_ROLE_ENUMS` lines above (design section 1: literal history the v2 to v3 step needs) |
+| `packages/retroplug/src/projectConfig.ts` | the frozen `V1_CORES` line and the three frozen `V3_ROLE_ENUMS` lines above (design section 1: literal history the v1 to v2 and v2 to v3 steps need) |
 | `packages/retroplug/test/source-literals/no-cart-literals.test.ts` | the departed-console freeze part 1 added (`DEPARTED_CONSOLES`: `mesen`, `rp.mesen.*`, and the `nes` / `.nes` it guards beside them), the `FROZEN_MIGRATION_KEYS` row `{ file: "packages/retroplug/src/projectConfig.ts", value: "mesen" }`, and the scanner self-test's expected row `{ file: "packages/retroplug/src/tables.ts", value: "mesen" }` |
 | `packages/retroplug/test/source-literals/fixtures/literals/packages/retroplug/src/tables.ts` | its `nes: "mesen",` line: the literal the scanner self-test must find |
-| `packages/retroplug/test/project/migrate-{core,role-rename,string-enums,v3-frozen}.test.ts` | a frozen project's input (a v1 to v3 `core: "mesen"` or `kind: "mesen"`), a read of `V3_ROLE_ENUMS.mesen`, and the comment that says why |
+| `packages/retroplug/test/project/migrate-{core,core-unclaimed,role-rename,string-enums,v3-frozen}.test.ts` | a frozen project's input (a v1 to v3 `core: "mesen"` or `kind: "mesen"`), the `core: "mesen"` a v1 system is backfilled to (from the frozen `V1_CORES`), a read of `V3_ROLE_ENUMS.mesen`, and the comment that says why |
 
 Any other file, or a line of an allowed file outside its row (a comment that cites Mesen as an example, say), is a
 failure: fix it by task 8's rule in a new `chore:` commit, never by excluding it here. (`projectConfig.ts` and the

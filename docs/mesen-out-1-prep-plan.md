@@ -3408,7 +3408,8 @@ product, which proves it (a file still reaching Mesen fails here), and the marke
   `test/paths/siblings.test.ts`,
   `test/menu/recorded-trees.test.ts`, `test/menu/n8-sd-ops.test.ts`, `test/menu/headless-model.test.ts`,
   `test/services.test.ts`, `test/graph/build-graph.test.ts`, `test/graph/build-graph-role-goldens.test.ts`,
-  `test/project/migrate-core.test.ts`, `test/project/migrate-role-rename.test.ts`,
+  `test/project/migrate-core.test.ts`, `test/project/migrate-core-unclaimed.test.ts` (the v1 fix 808cde689),
+  `test/project/migrate-role-rename.test.ts`,
   `test/project/migrate-string-enums.test.ts`, `test/project/migrate-v3-frozen.test.ts`. In `_stubNes.ts`'s header,
   replace "A file that imports it starts with the line\n// `// @rp-test-product desktop` and imports it directly: the
   runner then bundles it against the desktop product's\n// registries, since the dev list's own `nes` console would
@@ -3455,6 +3456,7 @@ product, which proves it (a file still reaching Mesen fails here), and the marke
     packages/retroplug/test/menu/headless-model.test.ts packages/retroplug/test/services.test.ts \
     packages/retroplug/test/graph/build-graph.test.ts packages/retroplug/test/graph/build-graph-role-goldens.test.ts \
     packages/retroplug/test/project/migrate-core.test.ts packages/retroplug/test/project/migrate-role-rename.test.ts \
+    packages/retroplug/test/project/migrate-core-unclaimed.test.ts \
     packages/retroplug/test/project/migrate-string-enums.test.ts packages/retroplug/test/project/migrate-v3-frozen.test.ts
   git commit -m "test: the pure tier bundles every file against the desktop product, which links no Mesen"
   ```
