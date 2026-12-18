@@ -45,7 +45,7 @@ const ONLY = env("RP_PGO_ONLY") ?? "";
 // A chunk is the input granularity (one MIDI stage) and the render unit.
 const CHUNK_MS = 100;
 const CHUNKS = Math.max(2, Math.round(MEASURE_MS / CHUNK_MS));
-const BOOT_MS = 1200; // past mGB's splash and the boot savestate's capture
+const BOOT_MS = 2000; // past mGB's splash, to the screen where it answers MIDI
 // test-native/parity/lsdj.ts's LSDJ_BOOT_MS: a valid battery skips LSDj's self-test, and START plays only from the song
 // screen, which the cart reaches seconds after power-on.
 const LSDJ_BOOT_MS = 6000;
@@ -199,7 +199,10 @@ function mgbScenarios(): Scenario[] {
         return id;
       },
       prepare: (s) => {
-        s.audio.renderAudio(BOOT_MS);
+        // Booted in CHUNK_MS steps, never one BOOT_MS call: after one long render the savestate saved below is the
+        // registry's last coarse snapshot, some 500 ms behind, so every pass would re-enter mGB before it answers MIDI
+        // and a short window would time its startup instead of its voices.
+        for (let t = 0; t < BOOT_MS; t += CHUNK_MS) s.audio.renderAudio(CHUNK_MS);
       },
       advance: (s, _id, chunk) => {
         for (const m of midi(chunk)) s.audio.stageMidiIn(m);

@@ -17,10 +17,17 @@
 # not device timing, so it skips phase 1 and phase 4's table, but still runs the use binary once with measurement off
 # and compares its PCM hashes with the gen log's; the device measurement is the one that counts for speed.
 #
-# Env: RP_PGO_MS (measured window per pass; keep it at the default or above 1000, a shorter window makes the slowest
-#      cores' scenarios fail), RP_PGO_ONLY (a scenario filter, for iterating),
-#      RETROPLUG_RESOURCES_DIR (the sibling fixtures: without them the LSDj scenarios skip; the default is
-#      <repo>/../resources), PGO_ROOT_ONLY=1 (write the qemu loader root and exit: tools/pgo-build.sh's loader check).
+# Env: RP_PGO_MS (the measured window per pass, 1500 by default; a shorter one trains and times less of each scenario,
+#      the floor is 200), RP_PGO_ONLY (a scenario filter, for iterating),
+#      RETROPLUG_RESOURCES_DIR (the sibling fixtures; the default is <repo>/../resources),
+#      PGO_ALLOW_SKIP=1 (accept a training run whose scenarios skipped: without the fixtures the LSDj scenarios print
+#      SKIP, and a profile without LSDj is not the one a handheld wants, so by default the run fails there),
+#      PGO_ROOT_ONLY=1 (write the qemu loader root and exit: tools/pgo-build.sh's loader check).
+#
+# The build dir is left configured at RETROPLUG_PGO=use. Rebuilding it after a source edit fails on GCC's
+# -Werror=coverage-mismatch against the stale profile: rerun this script, or go back to an ordinary build with
+# `cmake -S . -B <build-dir> -DRETROPLUG_PGO=off` (tools/arm-build.sh does that for build-arm unless
+# RETROPLUG_PGO=use is set). The host's own build/ is refused: it is every other script's build dir.
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
@@ -36,6 +43,12 @@ fi
 shift
 # Make the path absolute ONCE: an absolute argument followed by "$repo/" would be "$repo//absolute".
 if [[ "$dir" != /* ]]; then dir="$repo/$dir"; fi
+# Every phase reconfigures the dir and the last leaves it at use, which the next ordinary build of a later tree fails
+# on: build/ is the dir build.sh, the test runners and tools/arm-build.sh's host tools all use.
+if [[ "$(realpath -m "$dir")" == "$(realpath -m "$repo/build")" ]]; then
+    echo "!! refusing $dir: it is the host build dir; give PGO its own (tools/pgo-build.sh build-pgo)" >&2
+    exit 2
+fi
 extra=("$@")
 cache="$dir/CMakeCache.txt"
 bin="$dir/bin/retroplug-cli"
@@ -76,7 +89,8 @@ gcov_symbols() { nm -C "$bin" 2>/dev/null | grep -c '__gcov' || true; }
 # Hot/cold splitting is what a READ profile actually does to the codegen, but the .cold COUNT is only a proxy: it can
 # net DOWN while the hottest TUs split clearly more, because PGO's inlining and profile-guided cloning can remove more
 # symbols than the partitions add. So the count is printed for the record and the proof is the control object below:
-# do not put a count rule back here.
+# do not put a count rule back here. A cross build prints none: GCC partitions hot and cold by default on x86 only, so
+# an aarch64 binary has no .cold symbols with or without a profile.
 cold_symbols() { nm "$bin" 2>/dev/null | grep -c '\.cold$' || true; }
 
 # The five profiled TUs with the most counters (the largest .gcda). GCC writes a .gcda only where the code ran, so each
@@ -177,7 +191,6 @@ workload() { # workload <0|1: measure> <log>
 }
 
 cold_off=""
-if [[ -x "$bin" ]]; then cold_off="$(cold_symbols)"; fi
 
 if [[ "$cross" == 0 ]]; then
     echo "==> 1/4 off: baseline timing"
@@ -188,7 +201,6 @@ if [[ "$cross" == 0 ]]; then
     workload 1 "$dir/pgo-off.log"
 else
     echo "==> 1/4 off: skipped, a cross build's timing is measured on the device"
-    echo "    .cold symbols in the CLI (PGO off): ${cold_off:-not built yet}"
 fi
 
 echo "==> 2/4 gen: instrument and train"
@@ -200,6 +212,15 @@ gen_gcov="$(gcov_symbols)"
 echo "    __gcov symbols in the CLI: $gen_gcov (want more than 0)"
 [[ "$gen_gcov" -gt 0 ]] || { echo "!! the gen build carries no profile counters" >&2; exit 1; }
 workload 0 "$dir/pgo-gen.log"
+if grep -q '^SKIP' "$dir/pgo-gen.log"; then
+    if [[ "${PGO_ALLOW_SKIP:-0}" == "1" ]]; then
+        echo "    scenarios skipped (PGO_ALLOW_SKIP=1): the profile lacks them"
+    else
+        echo "!! the training skipped scenarios (above): the profile would lack them." >&2
+        echo "   Point RETROPLUG_RESOURCES_DIR at the fixture tree, or set PGO_ALLOW_SKIP=1 to build it anyway." >&2
+        exit 1
+    fi
+fi
 n="$(find "$dir" -name '*.gcda' | wc -l)"
 echo "    $n .gcda files under $dir (want one per instrumented object)"
 [[ "$n" -gt 0 ]] || { echo "!! no profile was written: the workload missed the instrumented objects" >&2; exit 1; }
@@ -210,7 +231,9 @@ build
 use_gcov="$(gcov_symbols)"
 echo "    __gcov symbols in the CLI: $use_gcov (want 0)"
 [[ "$use_gcov" -eq 0 ]] || { echo "!! the use build still carries profile counters" >&2; exit 1; }
-echo "    .cold symbols in the CLI: $(cold_symbols) (off ${cold_off:-?}; a proxy, for the record)"
+if [[ "$cross" == 0 ]]; then
+    echo "    .cold symbols in the CLI: $(cold_symbols) (off ${cold_off:-?}; a proxy, for the record)"
+fi
 profile_read
 rm -f "$dir/pgo-control.o" "$dir/pgo-control.o.d"
 
@@ -230,4 +253,10 @@ else
         exit 1
     fi
     echo "==> built: $dir/bin/retroplug-cli and $dir/bin/retroplug-sdl (device measures the speed)"
+fi
+echo "==> $dir is left at RETROPLUG_PGO=use: a rebuild after a source edit fails on the stale profile."
+echo "    Rerun this script, or go back to an ordinary build with: cmake -S . -B $dir -DRETROPLUG_PGO=off"
+if [[ "$cross" == 1 ]]; then
+    echo "    (for build-arm a plain tools/arm-build.sh does that; RETROPLUG_PGO=use tools/arm-build.sh keeps"
+    echo "    the profile while the tree still matches it)"
 fi

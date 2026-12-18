@@ -6,8 +6,9 @@
 //   node tools/build-session.js tools/pgo/report.ts <build-dir>/pgo-report.js
 //   <build-dir>/bin/retroplug-cli <build-dir>/pgo-report.js <off.log> <use.log>
 //
-// It exits 1 if the two builds rendered different PCM for any scenario: PGO must change speed only, never output. A
-// slower scenario is printed and flagged but does not fail the run (that is a corpus question a human reads).
+// It exits 1 if the two builds rendered different PCM for any scenario (PGO must change speed only, never output), or
+// if a scenario is in one log and not the other. A slower scenario is printed and flagged but does not fail the run
+// (that is a corpus question a human reads).
 
 import { hostArgs, runSession } from "retroplug-cli";
 import type { Session } from "retroplug-cli";
@@ -74,6 +75,7 @@ runSession((s) => {
   const slowed: string[] = [];
   const faster: string[] = [];
   const changed: string[] = [];
+  const missing: string[] = [];
   const rowsOff: Row[] = [];
   const rowsUse: Row[] = [];
   for (const name of names) {
@@ -82,7 +84,10 @@ runSession((s) => {
     if (a) rowsOff.push(a);
     if (b) rowsUse.push(b);
     if (!a || !b) {
+      // A scenario one build ran and the other did not (a skip, a crash mid-run, a filter) has no comparison, so it
+      // fails like a moved hash: a missing row must not read as a pass.
       console.log(`${name.padEnd(width)}  ${num(a?.xrt)}  ${num(b?.xrt)}        -`);
+      missing.push(`${name}: only in ${a ? "off" : "use"}`);
       continue;
     }
     const delta = b.xrt / a.xrt - 1;
@@ -100,8 +105,12 @@ runSession((s) => {
   if (slowed.length > 0) {
     console.log("A slower scenario is a profile that does not cover its code: widen the corpus there.");
   }
+  for (const line of missing) console.log(`MISSING ${line}`);
+  for (const line of changed) console.log(`CHANGED ${line}`);
   if (changed.length > 0) {
-    for (const line of changed) console.log(`CHANGED ${line}`);
     throw new Error(`PGO changed the audio in ${changed.length} scenario(s); it must change speed only`);
+  }
+  if (missing.length > 0) {
+    throw new Error(`${missing.length} scenario(s) ran in only one build; the two logs must cover the same scenarios`);
   }
 });

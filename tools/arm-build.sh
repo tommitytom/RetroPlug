@@ -5,6 +5,8 @@
 #
 #   tools/arm-build.sh [target ...]        # default target: retroplug-sdl
 #     RP_ARM_PROFILE=1 tools/arm-build.sh retroplug-host   # RETROPLUG_PROFILE build (build-arm-prof/)
+#     RETROPLUG_PGO=use tools/arm-build.sh                 # keep the profile tools/pgo-build.sh build-arm left
+#                                                          # (any other run reconfigures RETROPLUG_PGO=off)
 #
 # Requires a host build/ first (build.sh) — the cross build reuses its host-native tjsc + sameboy_pb12
 # (build-time codegen tools that can't run as aarch64). Deploy the result with e.g.:
@@ -35,9 +37,12 @@ if [[ "${RP_ARM_PROFILE:-0}" == "1" ]]; then
     builddir=build-arm-prof; btype=RelWithDebInfo; extra=(-DRETROPLUG_PROFILE=ON)
 fi
 
+# RETROPLUG_PGO is passed every time, so a plain run puts a dir tools/pgo-build.sh left at `use` back to an ordinary
+# build (a profile older than the tree fails the compile on -Werror=coverage-mismatch). RETROPLUG_PGO=use keeps the
+# profile build, for a rebuild while the tree still matches the profile.
 cmake -S . -B "$builddir" -G Ninja -DCMAKE_BUILD_TYPE="$btype" \
     -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/aarch64-cortex-a53.cmake \
-    -DMI_NO_OPT_ARCH=ON \
+    -DMI_NO_OPT_ARCH=ON -DRETROPLUG_PGO="${RETROPLUG_PGO:-off}" \
     -DTJSC_EXECUTABLE="$tjsc" -DSAMEBOY_PB12_EXECUTABLE="$pb12" -DRP_MODC_EXECUTABLE="$modc" \
     "${extra[@]}"
 cmake --build "$builddir" --target "${targets[@]}" -j"$(nproc)"
