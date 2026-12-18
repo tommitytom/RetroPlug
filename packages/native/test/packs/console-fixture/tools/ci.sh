@@ -70,9 +70,9 @@ for id in consolefix consolefix-cart trackfix; do
 done
 echo "ci: the SDK's CLI loads the three packs"
 
-# The fixture console's CLI cases (tools/fixtures/ts-harness-console/tests): a session boots the console from its pack
-# and a note sounds; the headless menu model composes trackfix's instance menu and runs its rows; the node rig drives
-# trackfix's protocol node.
+# The fixture console's CLI cases (tools/fixtures/ts-harness-console/tests): a session boots the console from its pack,
+# a note sounds and its speed knob resolves; the headless menu model composes trackfix's instance menu and runs its
+# rows; the node rig drives trackfix's protocol node.
 work="$build/cli-tests"
 rm -rf "$work"
 mkdir -p "$work/tests"

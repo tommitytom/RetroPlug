@@ -54,7 +54,7 @@ test("a render's document carries the instance's gain as its system node's gain 
 // An offline render is the reference whatever host runs it (docs/handheld-perf-design.md section 3): a speed knob the
 // instance leaves at auto resolves exact even where the host's performance defaults are on, as retroplug-sdl
 // --perf-defaults leaves the control plane's graph, and one it set explicitly is carried as set.
-test("a render resolves an auto speed knob exact under the host's performance defaults, and keeps an explicit one", () => {
+test("a render resolves an auto speed knob exact under the host's perf defaults, and keeps an explicit one", () => {
   for (const [stored, expected] of [
     ["auto", "exact"],
     ["fast", "fast"],

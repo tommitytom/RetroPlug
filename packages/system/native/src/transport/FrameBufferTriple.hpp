@@ -14,10 +14,9 @@
 //
 // Correctness uses two atomics:
 //
-//   1. `seq` — a seqlock counter. Even (and past the first sequence) means "stable", odd
-//      means "writer in progress". The reader takes a snapshot of seq
-//      before and after its memcpy; if a publish() interleaved, the values
-//      differ and the reader retries.
+//   1. `seq`: a seqlock counter. Even (and past the first sequence) means "stable", odd means "writer in
+//      progress". The reader takes a snapshot of seq before and after its memcpy; if a publish() interleaved,
+//      the values differ and the reader retries.
 //
 //   2. `readingHint` — the slot the reader most recently committed to.
 //      The writer skips this slot when picking the next write slot. With

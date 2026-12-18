@@ -496,8 +496,8 @@ export type EmulatorBackend = Pick<
   Backend,
   | "putResource" | "releaseResource"
   | "setGraph" | "loadScriptPack" | "setParam"
-  | "pressButton" | "stageNodeMidi" | "readState" | "readSram" | "readRam" | "writeRam" | "writeSram" | "getFrame" | "getFrameIfChanged"
-  | "capability" | "pumpJobs" | "rejectPendingJobs" | "offlineRun" | "engineRun"
+  | "pressButton" | "stageNodeMidi" | "readState" | "readSram" | "readRam" | "writeRam" | "writeSram" | "getFrame"
+  | "getFrameIfChanged" | "capability" | "pumpJobs" | "rejectPendingJobs" | "offlineRun" | "engineRun"
 >;
 
 /** Live-core inspection / stepping / breakpoints / profiler — the CLI-only debug facet (spec/09). */

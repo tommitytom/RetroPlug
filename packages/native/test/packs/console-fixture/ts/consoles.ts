@@ -1,9 +1,8 @@
 // The fixture console's descriptor (docs/downloadable-packs-part3b-plan.md): one console, "fixture", whose ROM is a
 // 16-byte .rpfix. It declares two construct-time fields (layout, which moves the node's build, and sdRoot, the card's
 // folder), two live ones (transpose, and pace, a speed knob whose fast value changes nothing the core renders), two
-// params its role config carries (level, and expansionVolume, which a driven
-// cart takes from its system) and the streams its tap modes report, so the tests that need those have them without
-// an outside pack.
+// params its role config carries (level, and expansionVolume, which a driven cart takes from its system) and the
+// streams its tap modes report, so the tests that need those have them without an outside pack.
 import { label, intIn, type ConsoleDescriptor, type ConsolesContribution } from "@retroplug/core/consoles";
 
 const LAYOUT_VALUES = ["mix", "split", "splitRef", "voices"] as const;

@@ -1,7 +1,8 @@
 // A session builds a system on the fixture console, RetroPlug's own test console (packages/native/test/packs/
-// console-fixture): a CLI that links no console boots it from the pack, and its speed knob resolves. Run by tools/run-cli-ts-tests.sh section 9b
-// against the default CLI (the pack on the pack path) and, in its pack mode, against one that installed the pack from
-// its archive, so a session child that loaded no pack fails here. RP_FIX_ROM names the ROM (tone.rpfix).
+// console-fixture): a CLI that links no console boots it from the pack, and its speed knob resolves. Run by
+// tools/run-cli-ts-tests.sh section 9b against the default CLI (the pack on the pack path) and, in its pack mode,
+// against one that installed the pack from its archive, so a session child that loaded no pack fails here. RP_FIX_ROM
+// names the ROM (tone.rpfix).
 import { test, expect, bootSession, Timeline, renderTimeline } from "retroplug-cli";
 
 declare const tjs: { env: Record<string, string | undefined> };

@@ -23,7 +23,7 @@ class SystemBase;
 // be made to publish straight into the registry without changing it. The savestate is that one copy:
 // the core's triple slot is read straight into the registry's, whose size and layout match it.)
 //
-// Threading: claim()/readFrame()/readState()/readSram()/release() run on the control thread;
+// Threading: claim()/readFrame()/readFrameIfChanged()/readState()/readSram()/release() run on the control thread;
 // publishSystem() on whichever thread drives the block (the audio thread while running, the control
 // thread in a direct render). Slots live in a fixed-address array so the block thread can scan them
 // by id without a rehash; each slot's id is atomic. Buffers are allocated at claim (control thread,
