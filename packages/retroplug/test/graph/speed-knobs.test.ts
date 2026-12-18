@@ -156,3 +156,39 @@ test("the performance defaults reach a store-built system's node while its store
   expect(storedPace()).toBe("auto"); // what the project keeps: the choice is never saved into it
   project.systems.removeSystem(id);
 });
+
+// The Game Boy's speed knob (docs/handheld-perf-design.md sections 3 and 5): what its descriptor declares, and what the
+// graph build writes for each stored value, host bit and link group.
+const gameBoy = (coreConfig?: Record<string, unknown>, linkGroup = 0): GraphSystem => ({
+  id: 1, platform: "gb", type: "rp.sameboy.gb", linkGroup, exportMode: 0, resources: { rom: 1 }, romName: "rom1",
+  pipeline: [], ...(coreConfig ? { coreConfig } : {}),
+});
+
+/** The settings `buildGraph` gives the lone Game Boy's node, on a host with or without the performance defaults. */
+function gameBoySettings(system: GraphSystem, perfDefaults?: boolean): Record<string, unknown> {
+  const { document } = buildGraph({
+    systems: [system],
+    routing: "stereo",
+    shape: { kind: "multi", channels: 2 },
+    ...(perfDefaults === undefined ? {} : { perfDefaults }),
+  });
+  return (document.nodes.find((n) => n.id === "sys-1")?.settings ?? {}) as Record<string, unknown>;
+}
+
+test("the Game Boy's idleSkip is a speed knob: off by default, on under the perf defaults, off on a cable", () => {
+  expect(consoleFor("rp.sameboy.gb")?.speedKnobs?.idleSkip)
+    .toEqual({ exact: "off", perf: "on", exactWhenLinked: true });
+  const idle = (s: Record<string, unknown>) => s.idleSkip;
+  expect(idle(gameBoySettings(gameBoy({ idleSkip: "auto" })))).toBe("off");
+  expect(idle(gameBoySettings(gameBoy({ idleSkip: "auto" }), true))).toBe("on");
+  // An explicit value wins on every host.
+  expect(idle(gameBoySettings(gameBoy({ idleSkip: "on" }), false))).toBe("on");
+  expect(idle(gameBoySettings(gameBoy({ idleSkip: "off" }), true))).toBe("off");
+  // A link-cable member runs exact, whatever it stores.
+  expect(idle(gameBoySettings(gameBoy({ idleSkip: "on" }, 1), true))).toBe("off");
+  expect(idle(gameBoySettings(gameBoy({ idleSkip: "auto" }, 1), true))).toBe("off");
+  // A config saved before the knob existed names none: written as nothing on an exact host, the fast value on a perf
+  // host.
+  expect("idleSkip" in gameBoySettings(gameBoy({ model: "dmgB" }))).toBe(false);
+  expect(idle(gameBoySettings(gameBoy({ model: "dmgB" }), true))).toBe("on");
+});

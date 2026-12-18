@@ -702,7 +702,19 @@ test("each system node's settings carry its core config's setting fields, and it
   expect(g.node("sys-1")).toEqual({
     id: "sys-1",
     type: "rp.sameboy.gb",
-    settings: { system: 1, rom: "res:1", romName: "rom1", model: "dmgB", fastBoot: false, highpass: "removeDcOffset", colorCorrection: "lowContrast", dmgPalette: "gbl", lightTemperature: -0.25, serialOutCapture: "off" },
+    settings: {
+      system: 1,
+      rom: "res:1",
+      romName: "rom1",
+      model: "dmgB",
+      fastBoot: false,
+      idleSkip: "off",
+      highpass: "removeDcOffset",
+      colorCorrection: "lowContrast",
+      dmgPalette: "gbl",
+      lightTemperature: -0.25,
+      serialOutCapture: "off",
+    },
     params: { gain: -6 },
   });
   expect(g.node("sys-2")).toEqual({

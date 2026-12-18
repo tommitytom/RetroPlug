@@ -116,6 +116,7 @@ test("add: puts the ROM and the battery seed, then publishes the document that n
     model: "cgbC",
     highpass: "accurate",
     fastBoot: true,
+    idleSkip: "off",
     colorCorrection: "disabled",
     dmgPalette: "grey",
     lightTemperature: 0,

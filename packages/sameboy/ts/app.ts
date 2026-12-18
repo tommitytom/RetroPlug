@@ -19,7 +19,13 @@ import type { RoleType } from "@retroplug/core/systemRoles";
 import { definePackage } from "@retroplug/core/definePackage";
 import { z } from "zod";
 import { clampedInt, clampedNumber, boolField, enumField } from "@retroplug/core/configFields";
-import { MODEL_VALUES, HIGHPASS_VALUES, COLOR_CORRECTION_VALUES, DMG_PALETTE_VALUES } from "./enums";
+import {
+  MODEL_VALUES,
+  HIGHPASS_VALUES,
+  IDLE_SKIP_VALUES,
+  COLOR_CORRECTION_VALUES,
+  DMG_PALETTE_VALUES,
+} from "./enums";
 
 // model, highpass, colorCorrection and dmgPalette are string enums; the system node's settings spell them as labels
 // (knobs::Label), so the store hands them over as they are.
@@ -31,6 +37,12 @@ export const SAMEBOY_ROLE: RoleType = {
     highpass: enumField(HIGHPASS_VALUES, "accurate"),
     linkGroupId: clampedInt(0, 255, 0),
     fastBoot: boolField(true),
+    // The wait-loop skip, a speed knob (docs/handheld-perf-design.md sections 3 and 5). "auto" is what a project
+    // saves, so the choice stays with the host: the graph build resolves it to "on" under `retroplug-sdl
+    // --perf-defaults` and to "off" on every other host and in an offline render, and an explicit value wins on every
+    // host. A system in a link-cable group always runs "off" (the descriptor's exactWhenLinked). Live, and additive: a
+    // project saved before it has no field, which reads as "auto".
+    idleSkip: enumField(IDLE_SKIP_VALUES, "auto"),
     // --- display ---
     colorCorrection: enumField(COLOR_CORRECTION_VALUES, "disabled"),
     dmgPalette: enumField(DMG_PALETTE_VALUES, "grey"),
