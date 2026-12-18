@@ -1,5 +1,5 @@
 # packages/native: the C++ side of RetroPlug. It is the shell, which is the backend static library, the hosts built on it, the
-# DPF plugin, and the shell's test binaries. A console lives in its package (packages/sameboy, packages/mesen), the
+# DPF plugin, and the shell's test binaries. A console lives in its package (packages/sameboy) or comes as a pack, the
 # host's I/O nodes in packages/host-io, the contract in packages/system.
 #
 # This file holds the libraries and the straightforward executables. The parts that are large or

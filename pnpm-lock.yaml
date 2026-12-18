@@ -4,7 +4,7 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-pnpmfileChecksum: sha256-vxwua+xobjrQJcWu+IRnUmKrAnqxP8f1DY8+jFoYpsc=
+pnpmfileChecksum: sha256-tZufMbZ4K5DYdTNA9Fhr7fqC2rtCikpKSy6Qa1EOZT0=
 
 importers:
 
@@ -185,34 +185,6 @@ importers:
       '@retroplug/tracker':
         specifier: workspace:*
         version: link:../tracker
-      zod:
-        specifier: ^4.4.3
-        version: 4.4.3
-    devDependencies:
-      '@retroplug/testing':
-        specifier: workspace:*
-        version: link:../testing
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-
-  packages/mesen:
-    dependencies:
-      '@retroplug/core':
-        specifier: workspace:*
-        version: link:../core
-      '@retroplug/n8-wire':
-        specifier: workspace:*
-        version: link:../n8-wire
-      '@retroplug/node-sdk':
-        specifier: workspace:*
-        version: link:../node-sdk
-      '@retroplug/system':
-        specifier: workspace:*
-        version: link:../system
-      '@retroplug/ui':
-        specifier: workspace:*
-        version: link:../ui
       zod:
         specifier: ^4.4.3
         version: 4.4.3

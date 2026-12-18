@@ -7,18 +7,13 @@
 //
 // The halves, each read for its imports:
 //   console-fixture/ts/{app,consoles,protocol,ui}.ts, console-fixture/cart/ts/app.ts
-//   mesen/ts/{app,consoles,enums,index}.ts and mesen/ts/ui/index.ts
 //   ts-fixture/{ts/{app,ui,cli},render/ts/app,protocol/ts/{app,nodes,placer}}.ts
-//   mesen/test/cli/cli-labels.test.ts (retroplug-cli only)
-// smsggdj's ts/ is typechecked by its repo's tools/ci.sh, which build.yml's smsggdj-downstream runs against each
-// run's SDK; risa's ts/ is typechecked by its repo's tools/ci.sh, which build.yml's risa-downstream runs against each
-// run's SDK. The protocol half's node API is still proven here by ts-fixture/protocol.
-// BlipToaster's ts/ is typechecked by its repo's retroplug/tools/ci.sh. With it gone no half here imports a
-// PACK_BUNDLED module (@retroplug/tracker/nes/*, ritAssets), but all.ts still checks every PACK_BUNDLED declaration,
-// and approach C's tsc in mesen-downstream uses two of them (dsp/pack, tracker/nes/font) from a real half in
-// CI.
-// Not kept: ts-fixture/kinds/* (they import @retroplug/launchpad), and
-// mesen/test/cli/ui.test.ts (it imports the `pack:` modules the CLI serves, which have no declarations here).
+// A console pack's or a cart's ts/ is typechecked by its own repo's tools/ci.sh against an SDK, which retroplug-packs'
+// packs-ci runs for every index entry; BlipToaster's by its repo's retroplug/tools/ci.sh. The protocol half's node API
+// is proven here by ts-fixture/protocol. No half here imports a PACK_BUNDLED module (@retroplug/tracker/nes/*,
+// ritAssets), but all.ts still checks every PACK_BUNDLED declaration, and approach C's tsc in build.yml's sdk-fixture
+// job uses two of them (dsp/pack, tracker/nes/font) from a real half in CI.
+// Not kept: ts-fixture/kinds/* (they import @retroplug/launchpad).
 import { spawnSync } from "node:child_process";
 import {
   copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync,
@@ -40,11 +35,6 @@ const HALVES = [
   `${PACKS}/console-fixture/ts/protocol.ts`,
   `${PACKS}/console-fixture/ts/ui.ts`,
   `${PACKS}/console-fixture/cart/ts/app.ts`,
-  "packages/mesen/ts/app.ts",
-  "packages/mesen/ts/consoles.ts",
-  "packages/mesen/ts/enums.ts",
-  "packages/mesen/ts/index.ts",
-  "packages/mesen/ts/ui/index.ts",
   `${PACKS}/ts-fixture/ts/app.ts`,
   `${PACKS}/ts-fixture/ts/ui.ts`,
   `${PACKS}/ts-fixture/ts/cli.ts`,
@@ -52,7 +42,6 @@ const HALVES = [
   `${PACKS}/ts-fixture/protocol/ts/app.ts`,
   `${PACKS}/ts-fixture/protocol/ts/nodes.ts`,
   `${PACKS}/ts-fixture/protocol/ts/placer.ts`,
-  "packages/mesen/test/cli/cli-labels.test.ts",
 ].map((p) => join(ROOT, p));
 
 const work = mkdtempSync(join(tmpdir(), "rp-contract-proof-"));

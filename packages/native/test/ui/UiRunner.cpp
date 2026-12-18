@@ -290,7 +290,7 @@ JSValue jsUiFileDrop(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv)
     catch (const std::exception& e) { JSValue err = JS_ThrowTypeError(ctx, "ui.fileDrop: %s", e.what()); JS_FreeCString(ctx, paths); return err; }
 }
 
-// The resources/roms directory (RETROPLUG_UI_TEST_ROMS, set by run-ui-tests.mjs) so a test can drop a
+// The staged ROMs directory (RETROPLUG_UI_TEST_ROMS, set by run-ui-tests.mjs) so a test can drop a
 // real, bootable ROM by absolute path. Empty when unset.
 JSValue jsUiRomDir(JSContext* ctx, JSValueConst, int, JSValueConst*) {
     const char* dir = std::getenv("RETROPLUG_UI_TEST_ROMS");

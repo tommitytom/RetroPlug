@@ -1,5 +1,5 @@
-// A workspace package (or a pack that lives in this tree, like packages/mesen) names the RetroPlug packages it uses in
-// `retroplug.requires` (what its code and build use) and `retroplug.devRequires` (what its tests use), as arrays of
+// A workspace package (or a pack that lives in this tree, like the fixture packs) names the RetroPlug packages it uses
+// in `retroplug.requires` (what its code and build use) and `retroplug.devRequires` (what its tests use), as arrays of
 // "@retroplug/<name>". Outside this workspace nothing resolves a `workspace:*` dependency, so a pack repo declares them
 // only there; inside it, pnpm must still LINK them (tsc and the test bundlers resolve through node_modules). This hook
 // is that link: each name becomes a `workspace:*` dependency (devDependency for devRequires) as pnpm reads the

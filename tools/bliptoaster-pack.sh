@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Builds BlipToaster's RetroPlug pack from a checkout of its own (private) ROM repo, the pack in its retroplug/ folder,
-# against the pack SDK this RetroPlug build stages, for the dev tools that load the cart's pack beside a binary of this
+# against the pack SDK this RetroPlug build stages, for the dev tool that loads the cart's pack beside a binary of this
 # tree: tools/sync-cli-to-bliptoaster.sh. The pack carries the six ROMs in <rom dir>: by default <repo>/build, which
-# `make all-mappers` fills; RetroPlug's resources/roms holds an older build of the same six. The repo's own CI builds
-# the same pack against the SDK its retroplug/sdk.json pins.
+# `make all-mappers` fills. The repo's own CI builds the same pack against the SDK its retroplug/sdk.json pins.
 #
 #   tools/bliptoaster-pack.sh [<bliptoaster repo> [<rom dir>]]    (default repo: ../bliptoaster, beside this one)
 #

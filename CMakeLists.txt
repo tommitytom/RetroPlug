@@ -92,9 +92,8 @@ message(STATUS "dpf.js framework: ${DPFJS_PATH}")
 # Third-party dep warnings are silenced inside dpf.js's own CMake (it owns the
 # lvgl / txiki / quickjs / libuv / mbedtls subtrees), and the genuine warnings in
 # the framework forks are fixed at source. The deps RetroPlug pulls in ITSELF are
-# quieted here instead - see retroplug_silence_dep_warnings below, plus the two
-# vendored cores that need more than a flag (SameBoy: cmake/sameboy.cmake;
-# Mesen: packages/mesen/deps/mesen/CMakeLists.txt).
+# quieted here instead - see retroplug_silence_dep_warnings below, plus the vendored
+# core that needs more than a flag (SameBoy: cmake/sameboy.cmake).
 add_subdirectory("${DPFJS_PATH}" dpfjs)
 
 # reflect-cpp (from rpcpp) carries a tracked patch for MSVC 14.52; needs the source dir CPM just set.

@@ -128,6 +128,12 @@ test("n8-load boots a ROM with its battery through the menu, and the running car
   s.backend.deleteFile(local("game.srm"));
 });
 
+test("n8-load with no ROM and nothing to read refuses before it opens the cart, naming what it needs", () => {
+  // Its old default, a ROM in this repo's resources folder, left with the NES ROMs, so a boot names its ROM.
+  expect(() => n8Load()).toThrow("n8-load needs a ROM to boot");
+  expect(() => n8Load("--srm", local("game.srm"))).toThrow("n8-load needs a ROM to boot");
+});
+
 test("a session does not open the port the streaming link holds, in the serial client's words", () => {
   const client = createN8Client(makeCall());
   const link = client.link;

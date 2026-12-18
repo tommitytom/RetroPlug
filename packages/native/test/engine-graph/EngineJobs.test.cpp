@@ -17,12 +17,13 @@
 // per-channel render's across its calls, on an eight-lane host), and a call of another shape, a renderBlocks run or a
 // rate change drops it; exact blocks carry nothing.
 //
-// Run via `pnpm test:plugin engine-graph`, or `build/bin/retroplug-engine-graph-test "[engine-jobs]"`. The ROMs are the
-// repo's own (resources/roms), which render silence through the render library with no song or MIDI but for an mGB
-// booted as a Super Game Boy with Start unpressed, whose boot jingle sounds: the back-to-back and parallel case renders
-// two, so on CI the job-against-direct comparison holds sound there and the WAV's header and length elsewhere. The case
-// that needs a sounding render of a song reads an LSDj one from the fixture tree (RETROPLUG_RESOURCES_DIR) and skips
-// without it. A few cases give the pool a body of their own (EngineJobBody) to hold its rules to an exact timeline.
+// Run via `pnpm test:plugin engine-graph`, or `build/bin/retroplug-engine-graph-test "[engine-jobs]"`. The ROM is the
+// repo's own (mGB, packages/mgb/rom), which renders silence through the render library with no song or MIDI but
+// for an mGB booted as a Super Game Boy with Start unpressed, whose boot jingle sounds: the back-to-back and
+// parallel case renders two, so on CI the job-against-direct comparison holds sound there and the WAV's header
+// and length elsewhere. The case that needs a sounding render of a song reads an LSDj one from the fixture tree
+// (RETROPLUG_RESOURCES_DIR) and skips without it. A few cases give the pool a body of their own (EngineJobBody)
+// to hold its rules to an exact timeline.
 // Every core in this binary powers on in a fixed state (Deterministic.cpp), so two renders of one spec agree, and
 // SameBoy's power-on generator is off.
 

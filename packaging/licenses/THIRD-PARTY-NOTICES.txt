@@ -5,9 +5,9 @@ RetroPlug's own source code is licensed under the MIT License
 (see LICENSE-RetroPlug-MIT.txt).
 
 The RetroPlug binaries in this distribution include the components below, each
-under its own license, and no GPL-3.0 code: Mesen (GPL-3.0) is a separate pack,
-which carries its own licence. The complete corresponding source for this
-release, including all components below, is available at:
+under its own license, and no GPL-3.0 code: a console beyond the Game Boy is a
+separate pack, which carries its own licence. The complete corresponding
+source for this release, including all components below, is available at:
 
     https://github.com/tommitytom/RetroPlug
 

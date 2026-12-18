@@ -2,16 +2,16 @@
 // each through an engine job (backend.engineRun, docs/modular-graph-phase-d3-design.md sections 3 and 4): their specs,
 // the scratch files they read, and how what they write is read back. Not a `.test.ts`, so the runner's walk skips it.
 //
-// What sounds. The repo's own ROMs (resources/roms) render digital silence through the render library: mGB plays only
-// what MIDI sends it, which a render does not do. So the cases that need no fixture are trackfix's (the fixture
-// tracker cart, packages/native/test/packs/console-fixture/tracker), playing songs this file writes into its battery
-// and loads by index or by name, one of them clocked by the host's running transport, and mGB booted as a Super Game
-// Boy, whose boot jingle sounds with no MIDI. The jingle is the SGB BIOS's own (SameBoy's sgb.c), mixed after the APU,
-// so it reaches the mix and no stem: a Game Boy split render and every NES render still need a fixture, or a render
-// that plays MIDI (design section 8). The fixture tree adds LSDj (tripledipper's working song, fixed; telemelt's songs
-// to their HFF stop, picked by name and by index); risa's and
-// smsggdj's are their packs' (`test/parity/render-baseline.test.ts` in each). The GBA fixture (nanoloop) renders
-// silence without a BIOS, so no GBA case is here.
+// What sounds. The repo's own ROM (mGB, packages/mgb/rom) renders digital silence through the render library: mGB
+// plays only what MIDI sends it, which a render does not do. So the cases that need no fixture are trackfix's (the
+// fixture tracker cart, packages/native/test/packs/console-fixture/tracker), playing songs this file writes into
+// its battery and loads by index or by name, one of them clocked by the host's running transport, and mGB booted
+// as a Super Game Boy, whose boot jingle sounds with no MIDI. The jingle is the SGB BIOS's own (SameBoy's sgb.c),
+// mixed after the APU, so it reaches the mix and no stem: a Game Boy split render and every NES render still need a
+// fixture, or a render that plays MIDI (design section 8). The fixture tree adds LSDj (tripledipper's working song,
+// fixed; telemelt's songs to their HFF stop, picked by name and by index); risa's and smsggdj's are their packs'
+// (`test/parity/render-baseline.test.ts` in each). The GBA fixture (nanoloop) renders silence without a BIOS,
+// so no GBA case is here.
 import { createRealBackend } from "../src/realBackend";
 import type { EngineRunResult } from "../src/offline";
 import { packSongs } from "../../native/test/packs/console-fixture/tracker/ts/format";

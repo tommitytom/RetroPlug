@@ -271,14 +271,12 @@ async function runOne({ file, slug }) {
     const src = join(REPO, "build/packs/trackfix/1.0.0/roms", rom);
     if (existsSync(src)) copyFileSync(src, join(romsDir, rom));
   }
-  // Stage an LSDj ROM too when one is present (local or the sibling resources tree) — the LSDj-overlay
-  // test drops it; absent, that test SKIPs. It's a large external asset, so this is best-effort.
-  // The sibling resources tree, via the same override the native runner uses — so a fixture-less run
-  // (which is how the skip baseline is generated) can actually be simulated here too.
+  // Stage an LSDj ROM too when the sibling resources tree has one: the LSDj-overlay test drops it; absent, that test
+  // SKIPs. It's a large external asset, so this is best-effort. The tree comes through the same override the native
+  // runner uses, so a fixture-less run (which is how the skip baseline is generated) can be simulated here too.
   const resourcesDir = process.env.RETROPLUG_RESOURCES_DIR || join(REPO, "../resources");
-  for (const src of [join(REPO, "resources/roms/lsdj/lsdj9_4_2.gb"), join(resourcesDir, "roms/lsdj/lsdj9_4_2.gb")]) {
-    if (existsSync(src)) { copyFileSync(src, join(romsDir, "lsdj9_4_2.gb")); break; }
-  }
+  const lsdj = join(resourcesDir, "roms/lsdj/lsdj9_4_2.gb");
+  if (existsSync(lsdj)) copyFileSync(lsdj, join(romsDir, "lsdj9_4_2.gb"));
 
   try {
     stagePackFiles(slug, cfgDir, romsDir);
