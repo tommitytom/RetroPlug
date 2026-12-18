@@ -62,6 +62,11 @@ public:
     // How many transitions are queued and not yet applied: the queue's own size, so a test can hold that an edge the
     // console has no button for took no slot and one it has did. A read-only seam beside peekPendingPress.
     std::size_t pendingPresses() const { return pendingButtons_.size(); }
+    // Arm a rewind buffer of `seconds`, the only thing that makes the core refuse the wait-loop skip (section 5.1: a
+    // replayed instruction executes nothing, so a vblank inside one loses the GB_rewind_push a GB_run would make). A
+    // test seam of its own because the call needs <gb.h>, which the test binaries do not compile under MSVC: like
+    // every other reach into the core, it lives in this .cpp, which is clang-cl's there.
+    void armRewindForTest(double seconds);
 
     // Queue a raw byte for the GB serial port, scheduled at sample offset
     // `frame` within the block. Drained MSB-first by nextSerialInBit() / the
@@ -123,6 +128,11 @@ public:
     std::optional<std::uint32_t> getProgramCounter() const override;
     std::optional<std::uint8_t>  readCpuByte(std::uint32_t addr) const override;
     std::uint64_t                stepInstruction() override;
+
+    // Wait-loop skip (docs/handheld-perf-design.md section 5). Live and value-guarded; the node carries a concrete
+    // Off or On, because the graph build resolved the role's auto in TS.
+    void setIdleSkip(SameBoyIdleSkip mode);
+    SameBoyIdleSkip idleSkip() const { return config_.idleSkip; }
 
     // The SystemBase per-block triad (see base for the contract). A coupled link
     // group's members step round-robin (the executor's coupled group) so GB_run()
@@ -198,6 +208,53 @@ public:
     void serialBitReceived(bool bit);
     bool serialBitFromPeer() const;
     void serialBroadcastBit() const;
+
+    // One APU register write the test seam saw: the address ($FF10-$FF3F), the value, and the output sample it landed
+    // at (the block's frame counter plus every finished block). A test-only observer; no production path reads it.
+    struct ApuWrite {
+        std::uint16_t addr;
+        std::uint8_t  value;
+        std::uint64_t sample;
+    };
+    // Install SameBoy's write callback, record every APU write, and stop with endApuWriteLog. Reserve before a block:
+    // the callback never grows the vector past its capacity on the block thread.
+    void beginApuWriteLog(std::size_t reserve = 1u << 16);
+    void endApuWriteLog();
+    const std::vector<ApuWrite>& apuWriteLog() const { return apuWriteLog_; }
+
+    // The one write callback the wrapper installs, for the APU log and verification. SameBoy calls it before
+    // a write; returning false cancels. Public because the C trampoline reaches it.
+    bool onMemoryWrite(std::uint16_t addr, std::uint8_t value);
+
+    // The read callback: verification records every read, opcode fetches included, with its value. Public because the
+    // C trampoline reaches it.
+    void onMemoryRead(std::uint16_t addr, std::uint8_t value);
+
+    // The wait-loop counters since the core was built. A test holds that the skip engaged (idleReplayed, the
+    // instructions it replayed for the CPU instead of executing them), that the detector saw a loop head (idleHeads),
+    // how many block steps ran (idleSteps), and which variants the verifier accepted or rejected; a run with the knob
+    // Off leaves every one unchanged.
+    std::uint64_t idleReplayed() const { return idleReplayed_; }
+    std::uint64_t idleLoopsAccepted() const { return idleLoopsAccepted_; }
+    std::uint64_t idleLoopsRejected() const { return idleLoopsRejected_; }
+    std::uint64_t idleHeads() const { return idleHeads_; }
+    std::uint64_t idleSteps() const { return idleSteps_; }
+    // Entries refused because a cached variant for the pc exists but no longer matches: a register or a recorded read
+    // byte changed, so the loop took a different path and must be verified again rather than skipped.
+    std::uint64_t idleEntryMismatches() const { return idleEntryMismatches_; }
+    // Fresh verdicts that reused a slot already in the table: a pc at its per-pc cap replacing the least recently
+    // matched of its own variants (a rejected one first), or a full table making room by the same rule. Replacement is
+    // what keeps the cache from freezing: a head that keeps taking new states keeps skipping after every replacement.
+    std::uint64_t idleReplacements() const { return idleReplacements_; }
+    // Rejections that armed (or extended) a back-off, and the head visits it then refused a fresh verification. A pc
+    // that keeps producing rejected verdicts is verified once per exponentially growing count of its visits instead of
+    // on every visit, so poll-heavy code stays cheap; it is never banned for good.
+    std::uint64_t idleBackOffs() const { return idleBackOffs_; }
+    std::uint64_t idleBackOffSkips() const { return idleBackOffSkips_; }
+    // The oldest recency stamp in the verdict cache, 0 when it holds none. Every verdict is stamped with the step
+    // counter it was inserted at (and again at each match), so this is the entry the eviction rule would spend first: a
+    // test reads it to hold that a fresh verdict starts its own clock instead of tying with the rejections at 0.
+    std::uint64_t idleOldestVerdictStamp() const;
 
     // True when serial-out capture is armed, in either mode. The per-bit serial
     // callback reads this to decide whether to accumulate LSDJ's outgoing bytes.
@@ -340,8 +397,149 @@ private:
     std::vector<std::uint8_t> sramBytes() const;
     std::vector<std::uint8_t> stateBytes() const;
 
+    // A loop head is a pc revisited within the last instructions with these registers unchanged. The ring is 16
+    // entries because the 8-instruction LSDj 9.x loop would exactly fill a smaller one. Newest is at
+    // idleHistoryNext_ - 1; compare the pc first, which rejects almost every entry cheaply.
+    struct IdleState {
+        std::uint16_t pc = 0;
+        std::uint16_t af = 0;
+        std::uint16_t bc = 0;
+        std::uint16_t de = 0;
+        std::uint16_t hl = 0;
+        std::uint16_t sp = 0;
+        std::uint16_t bank = 0;
+    };
+    static constexpr std::size_t kIdleHistory = 16;
+    // The largest advance that stays indistinguishable from GB_run: the core asserts it (GB_idle_advance), and 64
+    // cycles already changed an APU register value in RetroPlug's tests, where 128 broke display_run. An advance
+    // executes no instruction, so GB_run's per-instruction extras (a vblank's rewind push and faux analog update,
+    // joyp_accessed, cycles_since_run, the debugger hooks) are skipped: cmake/patches/sameboy-idle-advance.patch's
+    // GB_idle_advance comment has the reasoning, and GB_idle_can_skip refuses to skip with a rewind buffer armed. The
+    // skip advances one recorded instruction at a time, so this is only the split point of a step longer than the
+    // core's assert allows.
+    static constexpr std::uint8_t kIdleAdvanceCycles = 32;
+
+    IdleState idleState() const;
+    bool idleSeen(const IdleState& state) const;
+    void idleRemember(const IdleState& state);
+    static bool idleSame(const IdleState& a, const IdleState& b);
+
+    std::array<IdleState, kIdleHistory> idleHistory_{};
+    std::size_t                         idleHistoryCount_ = 0;  // valid entries, saturating at kIdleHistory
+    std::size_t                         idleHistoryNext_ = 0;   // where the next entry goes
+
+    // A recorded read, and one verified variant of a loop head: the registers it started from, whether the iteration
+    // was pure, and every read (address and value) it made. Reusing the verdict for a later visit is safe only when
+    // the registers and every read are identical, which forces the identical pure iteration; a changed flag byte
+    // therefore re-verifies as another variant instead of skipping the writes on the new path.
+    static constexpr std::size_t kIdleVerdicts = 64;
+    static constexpr std::size_t kIdleVariantsPerPc = 4;
+    static constexpr std::size_t kIdleMaxReads = 32;
+    static constexpr int kIdleVerifyInstructions = 64;
+    // One instruction of a verified iteration: the cycles it advanced the core by, and every register at the
+    // instruction boundary after it. Replaying these in order is what makes the skip exact: the CPU is put back at a
+    // real instruction boundary, so the next GB_run takes a pending interrupt where hardware would have.
+    static constexpr std::size_t kIdleMaxSteps = 32;
+
+    struct IdleRead {
+        std::uint16_t addr = 0;
+        std::uint8_t  value = 0;
+    };
+    struct IdleStep {
+        IdleState    state;       // the registers at the boundary after this step
+        std::uint8_t cycles = 0;  // GB_advance_cycles units: GB_run's 8MHz ticks, halved in single speed
+    };
+    struct IdleVerdict {
+        IdleState    state;
+        bool         accepted = false;
+        // The speed the iteration was recorded at: the cycle unit of IdleStep::cycles halves in single speed, so a
+        // verdict only replays at the speed it was measured at. GB_idle_can_skip already refuses a speed switch in
+        // flight; this covers a game that settles into the other speed between two visits to the same head.
+        bool         doubleSpeed = false;
+        std::uint8_t readCount = 0;
+        std::uint8_t stepCount = 0;
+        // The step counter at this variant's insert or its last successful match: the eviction rule's recency stamp.
+        // A rejected variant keeps its insert stamp, which for a rejection never moves again, so it ages out before
+        // any accepted variant that is still being matched. Stamping an insert (rather than leaving it at 0) is what
+        // keeps a just-inserted verdict from being every eviction's first victim until its first match.
+        std::uint64_t stamp = 0;
+        std::array<IdleRead, kIdleMaxReads> reads{};
+        std::array<IdleStep, kIdleMaxSteps> steps{};
+    };
+
+    const IdleVerdict* idleVariantFor(const IdleState& state);
+    std::size_t idleVariantsFor(std::uint16_t pc, std::uint16_t bank) const;
+    const IdleVerdict* verifyIdleLoop(const IdleState& start, std::uint32_t framesNeeded);
+    bool idleReadAllowed(std::uint16_t addr) const;
+
+    // The slot a fresh verdict for this head goes in: past the end of the table while it has room, otherwise one of
+    // this pc's own variants (a rejected one first, else the least recently matched accepted one) when the pc is at
+    // its per-pc cap, and otherwise a full table's least recently matched rejected variant, else its least recently
+    // matched accepted one. A slot is always found: the cache is a budget, never a permanent ban.
+    std::size_t idleVerdictSlot(std::uint16_t pc, std::uint16_t bank);
+
+    // A pc+bank whose verification keeps being rejected is not verified on every visit: at the cap, replacement keeps
+    // the pc's variants turning over but a poll loop that can never be accepted would still cost a verification per
+    // new state. `wait` counts the head visits still refused a fresh verification, doubling per consecutive rejection
+    // and capped, so the cost falls away without the pc ever being banned for good. An accepted verdict ends it.
+    static constexpr std::size_t kIdleBackOffPcs = 32;
+    static constexpr std::uint32_t kIdleBackOffMaxShift = 6;  // at most 1 << 6 = 64 head visits between verifications
+    struct IdleBackOff {
+        std::uint16_t pc = 0;
+        std::uint16_t bank = 0;
+        std::uint32_t wait = 0;   // head visits still refused a fresh verification
+        std::uint8_t  level = 0;  // consecutive rejections, the exponent of the next `wait`
+        std::uint64_t stamp = 0;  // the step counter at the last touch, to retire the stalest entry
+    };
+    bool idleBackingOff(std::uint16_t pc, std::uint16_t bank);
+    void idleBackOff(std::uint16_t pc, std::uint16_t bank);
+    void idleBackOffEnd(std::uint16_t pc, std::uint16_t bank);
+
+    std::array<IdleVerdict, kIdleVerdicts> idleVerdicts_{};
+    std::size_t                           idleVerdictCount_ = 0;
+    std::array<IdleBackOff, kIdleBackOffPcs> idleBackOffTable_{};
+    std::size_t                              idleBackOffCount_ = 0;
+    bool                                  verifying_ = false;
+    bool                                  verifyWrote_ = false;
+    bool                                  verifyBadRead_ = false;
+    std::uint8_t                          verifyReadCount_ = 0;
+    std::array<IdleRead, kIdleMaxReads>   verifyReads_{};
+
     // Size stereoAccum_ and chanAccum_ for `frames`, growth only: a smaller block keeps the memory the larger one took.
     void sizePerBlockBuffers(std::uint32_t frames);
+
+    bool apuLogging_ = false;
+    std::vector<ApuWrite> apuWriteLog_;
+    std::uint64_t         samplesElapsed_ = 0;  // output samples before this block, for ApuWrite::sample
+    std::uint64_t         idleStatBlocks_ = 0;
+    std::uint64_t         idleReplayed_ = 0;
+    std::uint64_t         idleLoopsAccepted_ = 0;
+    std::uint64_t         idleLoopsRejected_ = 0;
+    std::uint64_t         idleHeads_ = 0;
+    std::uint64_t         idleSteps_ = 0;
+    std::uint64_t         idleEntryMismatches_ = 0;
+    std::uint64_t         idleReplacements_ = 0;
+    std::uint64_t         idleBackOffs_ = 0;
+    std::uint64_t         idleBackOffSkips_ = 0;
+    void refreshMemoryCallbacks();
+    // Advance one recorded step through GB_idle_advance, split only where a step is longer than the core allows.
+    void idleAdvance(std::uint8_t cycles);
+    // Put the registers back to a recorded instruction boundary, so the next GB_run resumes exactly where real
+    // execution would be. The hardware counters (timers, APU, display, IF) are already at that cycle: only the CPU
+    // state was left standing at the loop head.
+    void idleRestore(const IdleState& state);
+    // Replay a verified loop's recorded steps from its head, wrapping at the end of each iteration, until a step's
+    // boundary is the last one real execution would have reached: an enabled interrupt is pending, the skip's own
+    // guards no longer hold, or the block's target (including the front pending-button or serial offset) is met. Each
+    // stop restores that step's recorded registers. Returns how many instructions it replayed, so a call that advanced
+    // nothing (a button or serial byte already due) is distinguishable from one that did the work.
+    std::uint32_t idleSkipToTarget(const IdleVerdict& verdict, std::uint32_t framesNeeded);
+    // Where a skip or a verification must stop: the block's end, the front pending button's offset, or the serial-in
+    // byte the GB is ready to clock in, whichever comes first (a due one clamps to the current frame).
+    std::uint32_t idleTarget(std::uint32_t framesNeeded) const;
+    // A queued button transition whose offset the frame count has already reached: the next drains apply it, so the
+    // detector stays off this step and it lands at that offset rather than after a verification.
+    bool idleButtonDue() const;
     // Take the front byte of the serial queue (its run loses one, and the run goes when its last byte has).
     void popSerialByte();
 

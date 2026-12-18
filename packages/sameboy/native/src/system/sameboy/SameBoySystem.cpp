@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string_view>
 
@@ -149,8 +150,24 @@ bool serialEnd(GB_gameboy_t* gb) {
     return ret;
 }
 
+bool writeMemoryHandler(GB_gameboy_t* gb, uint16_t addr, uint8_t data) {
+    return self(gb).onMemoryWrite(addr, data);
+}
+
+uint8_t readMemoryHandler(GB_gameboy_t* gb, uint16_t addr, uint8_t data) {
+    self(gb).onMemoryRead(addr, data);
+    return data;
+}
+
 constexpr float s16ToF32(int16_t v) {
     return v < 0 ? float(v) / 32768.0f : float(v) / 32767.0f;
+}
+
+// RETROPLUG_IDLE_STATS=1 makes the block loop print the skip's counters every 500 blocks, so a device run (which is
+// killed, so no destructor log would print) carries its own evidence. Read once.
+bool idleStatsEnabled() {
+    static const bool on = std::getenv("RETROPLUG_IDLE_STATS") != nullptr;
+    return on;
 }
 
 } // namespace
@@ -291,6 +308,28 @@ void SameBoySystem::onActivate(double sampleRate) {
     serialOutByte_ = 0;
     serialOutBits_ = 0;
 
+    samplesElapsed_ = 0;
+    apuLogging_ = false;
+    apuWriteLog_.clear();
+    idleReplayed_ = 0;
+    idleLoopsAccepted_ = 0;
+    idleLoopsRejected_ = 0;
+    idleHeads_ = 0;
+    idleSteps_ = 0;
+    idleEntryMismatches_ = 0;
+    idleReplacements_ = 0;
+    idleBackOffs_ = 0;
+    idleBackOffSkips_ = 0;
+    idleHistoryCount_ = 0;
+    idleHistoryNext_ = 0;
+    idleVerdictCount_ = 0;
+    idleBackOffCount_ = 0;
+    verifying_ = false;
+    verifyWrote_ = false;
+    verifyBadRead_ = false;
+    verifyReadCount_ = 0;
+    refreshMemoryCallbacks();
+
     // The per-block scratches exist before the first block, sized to the largest block this core will run: a block's
     // audio path may not allocate. A build for a plan is handed that plan's maximum in its request, which reserved it
     // before this ran; a build outside a plan keeps the default, and a host that grows its block later grows them
@@ -327,6 +366,396 @@ void SameBoySystem::onDeactivate() {
         gb_ = nullptr;
     }
     activated_ = false;
+}
+
+void SameBoySystem::refreshMemoryCallbacks() {
+    if (!gb_) return;
+    GB_set_read_memory_callback(gb_, verifying_ ? readMemoryHandler : nullptr);
+    GB_set_write_memory_callback(gb_, (apuLogging_ || verifying_) ? writeMemoryHandler : nullptr);
+}
+
+bool SameBoySystem::onMemoryWrite(std::uint16_t addr, std::uint8_t value) {
+    if (apuLogging_ && addr >= 0xFF10 && addr <= 0xFF3F && apuWriteLog_.size() < apuWriteLog_.capacity())
+        apuWriteLog_.push_back({addr, value, samplesElapsed_ + audioFrameCount_});
+    if (verifying_) verifyWrote_ = true;
+    return true;
+}
+
+void SameBoySystem::onMemoryRead(std::uint16_t addr, std::uint8_t value) {
+    if (!verifying_) return;
+    if (!idleReadAllowed(addr) || verifyReadCount_ >= kIdleMaxReads) {
+        verifyBadRead_ = true;
+        return;
+    }
+    verifyReads_[verifyReadCount_++] = {addr, value};
+}
+
+void SameBoySystem::beginApuWriteLog(std::size_t reserve) {
+    apuWriteLog_.clear();
+    apuWriteLog_.reserve(reserve);
+    apuLogging_ = true;
+    refreshMemoryCallbacks();
+}
+
+void SameBoySystem::endApuWriteLog() {
+    apuLogging_ = false;
+    refreshMemoryCallbacks();
+}
+
+void SameBoySystem::setIdleSkip(SameBoyIdleSkip mode) {
+    if (config_.idleSkip == mode) return;
+    config_.idleSkip = mode;
+    idleHistoryCount_ = 0;
+    idleHistoryNext_ = 0;
+    idleHeads_ = 0;
+    idleEntryMismatches_ = 0;
+    idleBackOffCount_ = 0;
+}
+
+SameBoySystem::IdleState SameBoySystem::idleState() const {
+    const GB_registers_t* r = GB_get_registers(gb_);
+    return {r->pc, r->af, r->bc, r->de, r->hl, r->sp, static_cast<std::uint16_t>(gb_->mbc_rom_bank)};
+}
+
+bool SameBoySystem::idleSame(const IdleState& a, const IdleState& b) {
+    return a.pc == b.pc && a.af == b.af && a.bc == b.bc && a.de == b.de && a.hl == b.hl && a.sp == b.sp &&
+           a.bank == b.bank;
+}
+
+bool SameBoySystem::idleSeen(const IdleState& state) const {
+    for (std::size_t n = 0; n < idleHistoryCount_; ++n) {
+        const std::size_t i = (idleHistoryNext_ + kIdleHistory - 1 - n) % kIdleHistory;
+        const IdleState& seen = idleHistory_[i];
+        if (seen.pc != state.pc) continue;
+        if (idleSame(seen, state)) return true;
+    }
+    return false;
+}
+
+void SameBoySystem::idleRemember(const IdleState& state) {
+    idleHistory_[idleHistoryNext_] = state;
+    idleHistoryNext_ = (idleHistoryNext_ + 1) % kIdleHistory;
+    if (idleHistoryCount_ < kIdleHistory) ++idleHistoryCount_;
+}
+
+bool SameBoySystem::idleReadAllowed(std::uint16_t addr) const {
+    // ROM, WRAM (the echo at $E000-$FDFF included) and HRAM ($FF80-$FFFE). IO, VRAM, OAM, SRAM, the boot ROM and IE
+    // are not safe: an IO read can latch or acknowledge a device, and a loop that reads one is not a wait loop.
+    return addr < 0x8000 || (addr >= 0xC000 && addr <= 0xFDFF) || (addr >= 0xFF80 && addr <= 0xFFFE);
+}
+
+const SameBoySystem::IdleVerdict* SameBoySystem::idleVariantFor(const IdleState& state) {
+    for (std::size_t i = 0; i < idleVerdictCount_; ++i) {
+        IdleVerdict& verdict = idleVerdicts_[i];
+        if (!idleSame(verdict.state, state)) continue;
+        bool sameReads = true;
+        for (std::uint8_t k = 0; k < verdict.readCount; ++k) {
+            if (GB_safe_read_memory(gb_, verdict.reads[k].addr) != verdict.reads[k].value) {
+                sameReads = false;
+                break;
+            }
+        }
+        if (sameReads) {
+            // The recency stamp is what replacement reads: a matched variant is one the current context is still
+            // using, an unmatched accepted one is a state the loop has moved past.
+            verdict.stamp = idleSteps_;
+            return &verdict;
+        }
+    }
+    return nullptr;
+}
+
+std::size_t SameBoySystem::idleVariantsFor(std::uint16_t pc, std::uint16_t bank) const {
+    std::size_t count = 0;
+    for (std::size_t i = 0; i < idleVerdictCount_; ++i)
+        if (idleVerdicts_[i].state.pc == pc && idleVerdicts_[i].state.bank == bank) ++count;
+    return count;
+}
+
+bool SameBoySystem::idleBackingOff(std::uint16_t pc, std::uint16_t bank) {
+    for (std::size_t i = 0; i < idleBackOffCount_; ++i) {
+        IdleBackOff& entry = idleBackOffTable_[i];
+        if (entry.pc != pc || entry.bank != bank) continue;
+        entry.stamp = idleSteps_;
+        if (entry.wait == 0) return false;
+        --entry.wait;
+        ++idleBackOffSkips_;
+        return true;
+    }
+    return false;
+}
+
+void SameBoySystem::idleBackOff(std::uint16_t pc, std::uint16_t bank) {
+    std::size_t slot = kIdleBackOffPcs;
+    for (std::size_t i = 0; i < idleBackOffCount_; ++i) {
+        if (idleBackOffTable_[i].pc == pc && idleBackOffTable_[i].bank == bank) {
+            slot = i;
+            break;
+        }
+    }
+    if (slot == kIdleBackOffPcs) {
+        if (idleBackOffCount_ < kIdleBackOffPcs) {
+            slot = idleBackOffCount_++;
+        } else {
+            // The stalest entry makes way: a pc that has not produced a verdict or a visit in this long has stopped
+            // being the one worth remembering, and the table is small enough that this scan is rare.
+            slot = 0;
+            for (std::size_t i = 1; i < kIdleBackOffPcs; ++i)
+                if (idleBackOffTable_[i].stamp < idleBackOffTable_[slot].stamp) slot = i;
+        }
+        idleBackOffTable_[slot] = {};
+    }
+    IdleBackOff& entry = idleBackOffTable_[slot];
+    entry.pc = pc;
+    entry.bank = bank;
+    entry.stamp = idleSteps_;
+    entry.wait = 1u << entry.level;
+    if (entry.level < kIdleBackOffMaxShift) ++entry.level;
+    ++idleBackOffs_;
+}
+
+void SameBoySystem::idleBackOffEnd(std::uint16_t pc, std::uint16_t bank) {
+    for (std::size_t i = 0; i < idleBackOffCount_; ++i) {
+        if (idleBackOffTable_[i].pc != pc || idleBackOffTable_[i].bank != bank) continue;
+        idleBackOffTable_[i] = idleBackOffTable_[--idleBackOffCount_];
+        return;
+    }
+}
+
+std::size_t SameBoySystem::idleVerdictSlot(std::uint16_t pc, std::uint16_t bank) {
+    // Replacement, never permanent exhaustion: a pc at its per-pc cap gives up one of its own variants (a rejected one
+    // first, else the least recently matched accepted one), and a full table makes room the same way across pcs. The
+    // rule is one preference: a rejected verdict is worth less than any accepted one, and between two of a kind the
+    // older stamp loses. A pc whose head keeps taking new states (LSDj's row counter in DE, or an LY value in A on the
+    // exit path) therefore keeps re-verifying and keeping its skip, however long the song runs.
+    std::size_t pcCount = 0, pcVictim = kIdleVerdicts;
+    bool pcVictimAccepted = false;
+    std::uint64_t pcVictimStamp = 0;
+    std::size_t tableVictim = kIdleVerdicts;
+    bool tableVictimAccepted = false;
+    std::uint64_t tableVictimStamp = 0;
+    for (std::size_t i = 0; i < idleVerdictCount_; ++i) {
+        const IdleVerdict& verdict = idleVerdicts_[i];
+        const bool mine = verdict.state.pc == pc && verdict.state.bank == bank;
+        if (mine) ++pcCount;
+        if (mine && (pcVictim == kIdleVerdicts || (pcVictimAccepted && !verdict.accepted) ||
+                     (pcVictimAccepted == verdict.accepted && verdict.stamp < pcVictimStamp))) {
+            pcVictim = i;
+            pcVictimAccepted = verdict.accepted;
+            pcVictimStamp = verdict.stamp;
+        }
+        if (tableVictim == kIdleVerdicts || (tableVictimAccepted && !verdict.accepted) ||
+            (tableVictimAccepted == verdict.accepted && verdict.stamp < tableVictimStamp)) {
+            tableVictim = i;
+            tableVictimAccepted = verdict.accepted;
+            tableVictimStamp = verdict.stamp;
+        }
+    }
+    if (pcCount >= kIdleVariantsPerPc) return pcVictim;
+    if (idleVerdictCount_ < kIdleVerdicts) return idleVerdictCount_;
+    return tableVictim; // the table is full and this pc has no variant yet: a full table always has a victim
+}
+
+const SameBoySystem::IdleVerdict* SameBoySystem::verifyIdleLoop(const IdleState& start,
+                                                                std::uint32_t framesNeeded) {
+    if (!gb_) return nullptr;
+    // Verification stops where the skip does. A queued serial byte the pump would deliver at its own offset must not
+    // be applied up to 64 instructions late (LSDj's MIDI sync times on those bytes), so a verification that reaches
+    // the target aborts with no verdict and the next visit tries again. A due button or serial byte makes the target
+    // the current frame, so nothing is verified at all on that step.
+    const std::uint32_t target = idleTarget(framesNeeded);
+    verifying_ = true;
+    verifyWrote_ = false;
+    verifyBadRead_ = false;
+    verifyReadCount_ = 0;
+    refreshMemoryCallbacks();
+
+    bool returned = false;
+    bool interrupted = false;
+    // The iteration's instruction boundaries, recorded as they are run so that an accepted verdict can replay them
+    // exactly instead of advancing the clock in fixed chunks. `unrecordable` covers a loop that does not come back to
+    // its head within kIdleMaxSteps instructions, a step whose cycle count cannot be replayed (see the units note
+    // below), and a boundary the replay cannot be left standing on (see the interrupt note below); any of them means no
+    // verdict is accepted for this visit.
+    std::array<IdleStep, kIdleMaxSteps> steps{};
+    std::uint8_t stepCount = 0;
+    bool unrecordable = false;
+    for (int i = 0; i < kIdleVerifyInstructions; ++i) {
+        // Never run verification past the target: writeAudioSample would drop the extra samples, a click and a
+        // permanent timing shift. Stopping here leaves no verdict, and the next visit tries again.
+        if (audioFrameCount_ >= target) break;
+        // A replayed step executes nothing, so `ime` would stay wherever the loop's own last `ei` or `di` left it and
+        // an `ei`'s one-instruction delay would never run. That is exactly where GB_run's entry sample (sm83_cpu.c's
+        // GB_cpu_run reads `ime` once, applying a pending `ime_toggle`, then dispatches) disagrees with hardware: `di`
+        // takes effect at once, so a boundary after it must be taken with interrupts off, and an interrupt raised
+        // there would otherwise be dispatched two instructions early. A halted CPU reads nothing and writes nothing, so
+        // its boundary is refused too. This checks each boundary as the next instruction begins: the head's own one on
+        // the first pass, and every recorded step's on the pass after it (a step that returns to the head lands on the
+        // head, which the first pass checked).
+        if (!gb_->ime || gb_->ime_toggle || gb_->halted) {
+            unrecordable = true;
+            break;
+        }
+        // A write made by an instruction the CPU entered with an interrupt already pending is the handler's, not the
+        // loop's. That says nothing about the loop, so it caches no verdict.
+        const bool pending = gb_->ime &&
+            (gb_->interrupt_enable & gb_->io_registers[GB_IO_IF] & 0x1F) != 0;
+        // GB_run returns the cycles it advanced in 8MHz ticks (Core/gb.c: cycles_since_run, which GB_advance_cycles
+        // doubles in single speed and adds as-is in double speed). GB_idle_advance's argument is one CPU clock, which
+        // is half of that in single speed and the same in double speed, so this conversion is what makes a replayed
+        // step advance the hardware by exactly the cycles the instruction did. An SM83 instruction is at most six
+        // M-cycles (a CALL), which is 48 ticks and therefore 24 units in single speed, and 24 ticks in double speed:
+        // units is 1..24 in both, so the doubled bound below only refuses a step that is not one instruction. Single
+        // speed only ever adds even numbers of ticks, so an odd count refuses the verdict too.
+        const unsigned ticks = GB_run(gb_);
+        const IdleState after = idleState();
+        if (verifyWrote_ || verifyBadRead_) {
+            interrupted = verifyWrote_ && pending;
+            break;
+        }
+        returned = idleSame(after, start);
+        const unsigned units = gb_->cgb_double_speed ? ticks : ticks / 2;
+        if (stepCount >= kIdleMaxSteps || units == 0 || units > static_cast<unsigned>(2 * kIdleAdvanceCycles) ||
+            (!gb_->cgb_double_speed && (ticks & 1) != 0)) {
+            unrecordable = true;
+            break;
+        }
+        steps[stepCount].state = after;
+        steps[stepCount].cycles = static_cast<std::uint8_t>(units);
+        ++stepCount;
+        if (returned) break;
+    }
+    const bool outOfTarget = audioFrameCount_ >= target && !returned && !verifyWrote_ && !verifyBadRead_;
+    verifying_ = false;
+    refreshMemoryCallbacks();
+    if (interrupted || outOfTarget) return nullptr;
+
+    // A fresh verdict always lands: a pc at its per-pc cap replaces one of its own variants, and a full table evicts by
+    // the same rule (rejected first, then the least recently matched accepted one). Replacement is what makes the cache
+    // keep working over a long run instead of freezing once every pc has spent a fixed budget.
+    const std::size_t slot = idleVerdictSlot(start.pc, start.bank);
+    if (slot < idleVerdictCount_) ++idleReplacements_;
+
+    IdleVerdict& verdict = idleVerdicts_[slot];
+    if (slot == idleVerdictCount_) ++idleVerdictCount_;
+    verdict = {};
+    verdict.state = start;
+    // Stamped with the step counter it lands at, so it is not every eviction's first victim until its first match
+    // (a rejection is never matched, so its stamp never moves again and it ages out on its own).
+    verdict.stamp = idleSteps_;
+    // An accepted verdict must have read something. Every instruction fetches its opcode, so a completed iteration
+    // with no read at all ran no instruction, which is what a halted CPU's GB_run is: accepting it would let the skip
+    // swallow the instruction that resumes execution (the detector's own halted guard is the first line of defence).
+    verdict.accepted = returned && !verifyWrote_ && !verifyBadRead_ && !unrecordable && verifyReadCount_ > 0;
+    verdict.readCount = verifyReadCount_;
+    verdict.doubleSpeed = gb_->cgb_double_speed != 0;
+    verdict.stepCount = stepCount;
+    std::copy(verifyReads_.begin(), verifyReads_.begin() + verifyReadCount_, verdict.reads.begin());
+    std::copy(steps.begin(), steps.begin() + stepCount, verdict.steps.begin());
+    if (verdict.accepted) {
+        ++idleLoopsAccepted_;
+        idleBackOffEnd(start.pc, start.bank);
+    } else {
+        ++idleLoopsRejected_;
+        // A rejected verdict is cheap to lose (the eviction rule already prefers it) but it must not cost a
+        // verification on every visit: the pc's next fresh attempts wait for 1, 2, 4 ... of its head visits, capped.
+        idleBackOff(start.pc, start.bank);
+    }
+    return &verdict;
+}
+
+std::uint64_t SameBoySystem::idleOldestVerdictStamp() const {
+    std::uint64_t oldest = 0;
+    for (std::size_t i = 0; i < idleVerdictCount_; ++i)
+        if (i == 0 || idleVerdicts_[i].stamp < oldest) oldest = idleVerdicts_[i].stamp;
+    return oldest;
+}
+
+bool SameBoySystem::idleButtonDue() const {
+    return !pendingButtons_.empty() && pendingButtons_.front().offset <= audioFrameCount_;
+}
+
+void SameBoySystem::idleAdvance(std::uint8_t cycles) {
+    // A step is one instruction's cycles, which the core's assert allows in one call (it is at most 24); the split is
+    // only here so no future caller can hand it more than it accepts.
+    while (cycles > kIdleAdvanceCycles) {
+        GB_idle_advance(gb_, kIdleAdvanceCycles);
+        cycles = static_cast<std::uint8_t>(cycles - kIdleAdvanceCycles);
+    }
+    GB_idle_advance(gb_, cycles);
+}
+
+void SameBoySystem::idleRestore(const IdleState& state) {
+    GB_registers_t* registers = GB_get_registers(gb_);
+    registers->pc = state.pc;
+    registers->af = state.af;
+    registers->bc = state.bc;
+    registers->de = state.de;
+    registers->hl = state.hl;
+    registers->sp = state.sp;
+}
+
+std::uint32_t SameBoySystem::idleTarget(std::uint32_t framesNeeded) const {
+    std::uint32_t target = framesNeeded;
+    // A queued button transition lands at its own sample, not at the block end. One the frame count has already
+    // reached makes the target the current frame, so a skip skips nothing and a verification reaches no boundary it
+    // may replay from: the caller falls through to the drains and the GB_run, which is what applies it. Stopping at the
+    // block's end instead would leave that entry's offset behind the frame count with a skip that returned before the
+    // drains ran, so a press queued at offset 0 would stay at 0 for every later block and never be applied at all.
+    if (!pendingButtons_.empty()) {
+        const std::uint32_t offset = pendingButtons_.front().offset;
+        target = offset <= audioFrameCount_ ? audioFrameCount_ : std::min(target, offset);
+    }
+    // A serial byte the GB is ready to clock in is delivered by the pump at its offset. If one is already due, do not
+    // skip at all: return the current frame so the caller falls through to the pump; otherwise stop at its offset.
+    if (linkPeers_.empty() && !serialIn_.empty()) {
+        const std::uint8_t sc = GB_safe_read_memory(gb_, 0xFF02);
+        if ((sc & 0x80) && !(sc & 0x01)) {
+            const std::uint32_t offset = serialIn_.front().offset;
+            target = offset <= audioFrameCount_ ? audioFrameCount_ : std::min(target, offset);
+        }
+    }
+    return target;
+}
+
+std::uint32_t SameBoySystem::idleSkipToTarget(const IdleVerdict& verdict, std::uint32_t framesNeeded) {
+    const std::uint32_t target = idleTarget(framesNeeded);
+    std::uint32_t ran = 0;
+    // A verdict only replays at the clock rate its steps were measured in: the unit halves in single speed.
+    if (verdict.stepCount == 0 || verdict.doubleSpeed != (gb_->cgb_double_speed != 0)) return 0;
+
+    // The replay, one recorded instruction at a time, wrapping at the end of each iteration, so the CPU is never more
+    // than one instruction away from where real execution would be. Where to stop is the whole of the exactness
+    // question, and SameBoy's answer is at the instruction boundary this loop already stands on:
+    //
+    // Core/sm83_cpu.c's GB_cpu_run samples `interrupt_enable & io_registers[GB_IO_IF] & 0x1F` exactly once, at its
+    // entry, along with `ime` (and it applies a pending `ime_toggle`, the EI delay, to that sample), and then runs one
+    // whole instruction, whose final M-cycle is flushed by flush_pending_cycles at the end of the same call. A dispatch
+    // therefore starts on the first cycle of a GB_cpu_run, which is a boundary after the previous instruction's last
+    // cycle: it is never seen mid-instruction, and never one cycle early, because nothing re-reads IE/IF inside an
+    // instruction. An IF bit raised anywhere within an instruction's cycles (the APU, the timer, the display, all
+    // inside GB_advance_cycles) is consequently taken at the boundary after that instruction and not before. Advancing
+    // a step's exact cycles and then testing IE/IF lands on exactly that boundary, so the restored state is where the
+    // next GB_run dispatches from. The halted and stopped paths are the ones that dispatch off this scheme (they
+    // sample again after their own partial advance), and GB_idle_can_skip excludes both, as it does `ime_toggle`.
+    //
+    // The remaining stops are the ones that are not about the CPU: the block's target, the front queued button or
+    // serial byte (both folded into `target`), and any guard GB_idle_can_skip has started refusing (a DMA or a rewind
+    // buffer appearing mid-loop, say). Each of them leaves the registers at the recorded boundary too, so an ordinary
+    // GB_run continues from there.
+    std::uint8_t step = 0;
+    while (audioFrameCount_ < target && GB_idle_can_skip(gb_)) {
+        const IdleStep& instruction = verdict.steps[step];
+        idleAdvance(instruction.cycles);
+        ++idleReplayed_;
+        ++ran;
+        if (audioFrameCount_ >= target || !GB_idle_can_skip(gb_)) {
+            idleRestore(instruction.state);
+            break;
+        }
+        if (++step == verdict.stepCount) step = 0;
+    }
+    return ran;
 }
 
 void SameBoySystem::onSampleRateChanged(double sampleRate) {
@@ -656,6 +1085,12 @@ bool SameBoySystem::peekPendingPress(std::uint8_t button, bool& down) const {
     return held;
 }
 
+void SameBoySystem::armRewindForTest(double seconds) {
+    // Nothing to arm before activation: the core is built in onActivate, and a test arms the buffer after it.
+    if (gb_ == nullptr) return;
+    GB_set_rewind_length(gb_, seconds);
+}
+
 void SameBoySystem::channelLayoutInto(rp::Sink<ChannelStream> out) const {
     // GB_channel_t order: GB_SQUARE_1, GB_SQUARE_2, GB_WAVE, GB_NOISE.
     for (const ChannelStream& s : {ChannelStream{"Pulse 1", true}, ChannelStream{"Pulse 2", true},
@@ -770,6 +1205,52 @@ void SameBoySystem::sizePerBlockBuffers(std::uint32_t frames) {
 bool SameBoySystem::stepIfBelowTarget(std::uint32_t framesNeeded) {
     if (!activated_ || !gb_) return false;
     if (audioFrameCount_ >= framesNeeded) return false;
+    ++idleSteps_;
+
+    // Inactive until the boot ROM has finished: its own wait loops are not the ROM's, skipping through them gains
+    // nothing, and they read IO anyway. Keeping the detector off until the flag is set also means a test's verdict
+    // counts come only from the ROM's own loops. A halted or stopped CPU is out too: GB_run on one reads nothing,
+    // writes nothing and changes no register (Core/sm83_cpu.c's GB_cpu_run returns after advancing cycles), so the
+    // ring would fill with that one state and a verification from it would complete with no read at all. Such a
+    // verdict matches every later visit for free, and the skip would then run from the resume pc to the next
+    // interrupt forever: a `halt` loop that waits on a flag would never read the flag again. The halt bug is out for
+    // the same reason, the pc no longer saying where execution resumes.
+    // A button transition the frame count has already reached is not detected or verified through either: the drains
+    // below apply it and this step runs an ordinary GB_run, so it lands at its own offset. A verification can spend up
+    // to 64 instructions ahead of it otherwise. A linked Game Boy is out as well: its coupled group steps its members
+    // round-robin, one GB_run each, so a verification's up-to-64 GB_run calls in a single step would break that
+    // interleave and the serial bits ferried between the members mid-block. The knob is first in this chain, so a step
+    // with it Off costs the one compare and nothing else.
+    if (config_.idleSkip == SameBoyIdleSkip::On && gb_->boot_rom_finished && !gb_->halted && !gb_->stopped &&
+        !gb_->halt_bug && linkPeers_.empty() && !idleButtonDue()) {
+        IdleState state = idleState();
+        if (idleSeen(state)) {
+            ++idleHeads_;
+            // A cached variant is looked up first: an accepted one among them still matches its registers and every
+            // recorded read, so it still decides the visit and still skips. A loop that mixes one pure variant with
+            // rejected ones (an LY-polling exit path re-entering the same head) keeps the pure one, because a match is
+            // what refreshes a variant's recency stamp and the rejected ones are never matched: replacement spends
+            // them first.
+            const IdleVerdict* verdict = idleVariantFor(state);
+            // A pc that has a cached variant but matches none took a different path: a register or a recorded read byte
+            // changed (an interrupt toggled a flag, say, or a row counter advanced), so the loop must be verified
+            // again, not skipped. A pc in a back-off pays only these compares instead: poll-heavy code that keeps
+            // producing rejected verdicts would otherwise verify on every visit.
+            if (verdict == nullptr && !idleBackingOff(state.pc, state.bank)) {
+                if (idleVariantsFor(state.pc, state.bank) > 0) ++idleEntryMismatches_;
+                verdict = verifyIdleLoop(state, framesNeeded);
+            }
+            if (verdict != nullptr && verdict->accepted && GB_idle_can_skip(gb_)) {
+                // A due serial byte makes the target the current frame and the replay advances nothing; return only
+                // when it really ran, so the pump below still delivers that byte.
+                if (idleSkipToTarget(*verdict, framesNeeded) > 0) return audioFrameCount_ < framesNeeded;
+            }
+            // Verification or the skip may have serviced an interrupt or run the exit path; run on from wherever it
+            // left the core.
+            state = idleState();
+        }
+        idleRemember(state);
+    }
 
     // Drain queued button transitions whose offset has been reached. Inside
     // the inner loop so a press+release pair sent in the same UI tick lands
@@ -850,6 +1331,15 @@ void SameBoySystem::finishBlock(const AudioBlockInfo& info, float* const* outs, 
         }
     }
 
+    samplesElapsed_ += frames;
+    if (idleStatsEnabled() && ++idleStatBlocks_ >= 500) {
+        idleStatBlocks_ = 0;
+        std::fprintf(stderr,
+                     "[SameBoySystem] idle skip: %llu instructions replayed, %llu loops accepted, %llu rejected\n",
+                     static_cast<unsigned long long>(idleReplayed_),
+                     static_cast<unsigned long long>(idleLoopsAccepted_),
+                     static_cast<unsigned long long>(idleLoopsRejected_));
+    }
     audioFrameCount_ = 0;
 
     // Publish the whole-savestate snapshot the registry reads, on its coarse interval (the very next

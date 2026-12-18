@@ -76,15 +76,17 @@ endif()
 
 # --- the pack's test binary (cmake/test-binary.cmake), built by name; sources resolve against this directory.
 
-# Guards the Game Boy's audio path: the four per-channel taps and the mix they re-sum to, the serial port's capture
-# timing against the host's MIDI-in, and every SameBoyModel (SGB variants included) booting and rendering. No Engine:
-# each case builds the core the build function would (docs/modular-graph-phase-f2-design.md section 8), so this binary
-# links no shell target. Run by `pnpm test:plugin`.
+# Guards the Game Boy's audio path: the four per-channel taps and the mix they re-sum to, the wait-loop skip (its
+# exactness, its refusals, real LSDj), the serial port's capture timing against the host's MIDI-in, and every
+# SameBoyModel (SGB variants included) booting and rendering. No Engine: each case builds the core the build function
+# would (docs/modular-graph-phase-f2-design.md section 8), so this binary links no shell target. Run by
+# `pnpm test:plugin`.
 retroplug_add_test_binary(
     NAME     retroplug-sameboy-test
     SOURCES  test/SameBoyStems.test.cpp
              test/SameBoySerialTiming.test.cpp   # host MIDI-in keeps its intra-block sample offset over serial
              test/SameBoyModels.test.cpp         # every SameBoyModel boots + renders
+             test/SameBoyIdleSkip.test.cpp       # the wait-loop ROM, detection, the skip and real LSDj
     LIBS     retroplug-sameboy
     DEFS     RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb")
 
