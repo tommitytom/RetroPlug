@@ -2008,13 +2008,15 @@ node packages/retroplug/scripts/run-native-tests.mjs dsp-lifecycle
   which puts an inline `casal` in its startup constructor, so the binary dies with SIGILL before `main` on those cores
   while passing every test on CI's `ubuntu-24.04-arm` runner, whose cores have LSE. The root
   [CMakeLists.txt](../CMakeLists.txt) defaults `MI_NO_OPT_ARCH=ON` (a cache default set before dpf.js is added) on
-  every non-Apple arm64 target, so no configure can forget it; the compiler's baseline atomics then go through
-  libgcc's outline helpers (`__aarch64_*`, LSE only when the core has it). No CI job passes `-mcpu`: the baseline is
-  generic ARMv8.0-A, and `-mcpu=cortex-a53` is the local cross build's tuning for one core
+  every non-Apple arm64 target, so no fresh configure can forget it (a build tree configured before that default
+  has `MI_NO_OPT_ARCH:BOOL=OFF` cached and needs `-DMI_NO_OPT_ARCH=ON` once); the compiler's baseline atomics then go
+  through libgcc's outline helpers (`__aarch64_*`, LSE only when the core has it). No CI job passes `-mcpu`: the
+  baseline is generic ARMv8.0-A, and `-mcpu=cortex-a53` is the local cross build's tuning for one core
   ([docs/arm64-cross-build.md](../docs/arm64-cross-build.md)).
   [tools/check-arm64-baseline.sh](../tools/check-arm64-baseline.sh) `[file-or-dir ...]` disassembles every aarch64 ELF
-  under its arguments (default `build/bin`) and fails on any instruction above ARMv8.0-A: LSE, the later extensions (RDM, dot product, RCpc, FP16 arithmetic, non-hint pointer
-  authentication, MTE, SVE), and the optional crypto and CRC32 a Pi 3/4 lacks. It allows only code that dispatches at
+  under its arguments (default `build/bin`) and fails on any instruction above ARMv8.0-A: LSE, the later extensions
+  (RDM, dot product, RCpc, FP16 arithmetic, non-hint pointer authentication, MTE, SVE), the crypto extension a Pi 3/4
+  lacks, and CRC32, which ARMv8.0 leaves optional. It allows only code that dispatches at
   run time, by function and only for that class: libgcc's `__aarch64_*` helpers (LSE) and mbedtls's `mbedtls_aesce_*`
   (AES behind its `HWCAP_AES` check). `build.yml`'s `linux-arm64` job runs it on `build/bin` and the staged SDK, and
   `release.yml`'s on `build/bin` before packaging; a run that finds no aarch64 ELF fails. Locally,

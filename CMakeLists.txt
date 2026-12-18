@@ -129,7 +129,8 @@ set(BUILD_WITH_WASM OFF CACHE BOOL "txiki WebAssembly/WAMR support")
 # its MI_OPT_ARCH on for every arm64 target, which compiles it with -march=armv8.1-a: inline LSE atomics (casal at its
 # startup ctor) that an ARMv8.0 core traps on, so the binary dies with SIGILL before main. MI_NO_OPT_ARCH keeps it at
 # the compiler's baseline, whose atomics go through libgcc's outline helpers (LSE only when the core has it). A cache
-# default set before dpf.js is added, so no arm64 configure can forget it; -DMI_NO_OPT_ARCH=OFF still wins. Apple is
+# default set before dpf.js is added, so no fresh arm64 configure can forget it; -DMI_NO_OPT_ARCH=OFF still wins, and a
+# tree configured earlier has OFF cached and needs -DMI_NO_OPT_ARCH=ON once. Apple is
 # left alone: every Apple arm64 core is ARMv8.4 or later. tools/check-arm64-baseline.sh holds the shipped binaries to
 # ARMv8.0 (build.yml's linux-arm64 job runs it).
 if(NOT APPLE AND (CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64|armv[89].?)$"

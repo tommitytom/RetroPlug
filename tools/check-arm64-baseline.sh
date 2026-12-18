@@ -7,9 +7,9 @@
 #   lse      ARMv8.1 atomics (cas, casp, swp, ld<op>, st<op>): mimalloc emits them at its startup ctor when its
 #            MI_OPT_ARCH (-march=armv8.1-a) is on, and the binary dies with SIGILL before main
 #   v8.1+    RDM (sqrdmlah), dot product, i8mm, bf16, FHM, RCpc (ldapr, ldapur), complex FP, non-hint pointer
-#            authentication, MTE, flag manipulation, frint32/64, sb
-#   fp16     half-precision arithmetic (an f* instruction on an h register or .4h/.8h lanes; fcvt/fcvtl/fcvtn are v8.0)
-#   sve      a z or predicate register
+#            authentication, MTE, flag manipulation, frint32/64, sb, LORegions (ldlar, stllr), dc cvap/cvadp
+#   fp16    half-precision arithmetic (an f* instruction on an h register or .4h/.8h lanes; fcvt/fcvtl/fcvtn are v8.0)
+#   sve      a z or predicate register, suffixed (z0.s, p0/m) or bare (ldr z0, [x0])
 #   crypto   AES, SHA, SM3/SM4, SHA3 and 64-bit pmull, and CRC32: optional in ARMv8.0 (a Pi 3/4 has no AES)
 #
 # Code that picks an instruction at run time is allowed, by function name and only for the class it dispatches:
@@ -70,6 +70,8 @@ scan() {
             V81 = "^(sqrdml[as]h|(s|u|us|su)dot|(s|u|us)mmla|fml[as]l2?|bf(dot|mmla|mlalb|mlalt|cvt|cvtn|cvtn2)"
             # RCpc, complex FP, JSCVT
             V81 = V81 "|ldapr[bh]?|ldapur(s?[bhw])?|stlur[bh]?|fcmla|fcadd|fjcvtzs"
+            # LORegions (v8.1)
+            V81 = V81 "|ldlar[bh]?|stllr[bh]?"
             # pointer authentication outside the hint space (paciasp and autiasp are NOPs on ARMv8.0)
             V81 = V81 "|reta[ab]|bra[ab]z?|blra[ab]z?|ereta[ab]|ldra[ab]|(pac|aut)[id](a|b|za|zb)|xpac[id]|pacga"
             # flag manipulation, frint32/64, MTE, sb
@@ -86,12 +88,12 @@ scan() {
             cls = ""
             if (mn ~ LSE)
                 cls = "lse"
-            else if (mn ~ V81)
+            else if (mn ~ V81 || (mn == "dc" && ops ~ /^cvad?p([ ,]|$)/))
                 cls = "v8.1+"
             else if (mn ~ /^f/ && mn !~ /^(fcvt|fcvtl2?|fcvtn2?)$/ &&
                      (ops ~ /(^|[ ,{])h[0-9]+([ ,]|$)/ || ops ~ /\.[48]?h([ ,}]|\[|$)/))
                 cls = "fp16"
-            else if (ops ~ /(^|[ ,{])z[0-9]+\.[bhsdq]/ || ops ~ /(^|[ ,{])p[0-9]+(\.[bhsd]|\/[mz])/)
+            else if (ops ~ /(^|[ ,{\[])[zp][0-9]+(\.[bhsdq]|\/[mz]|[ ,\]}]|$)/)
                 cls = "sve"
             else if (mn ~ CRYPTO || (mn ~ /^pmull2?$/ && ops ~ /\.1q/))
                 cls = "crypto"
@@ -109,12 +111,17 @@ scan() {
 fail=0
 for f in "${FILES[@]}"; do
     rel="${f#"$ROOT"/}"
-    if ! dis="$("$OBJDUMP" -d --no-show-raw-insn "$f" 2>&1)"; then
-        echo "arm64 baseline: FAIL $rel: $OBJDUMP could not disassemble it: ${dis%%$'\n'*}" >&2
+    err="$(mktemp)"
+    bad="$("$OBJDUMP" -d --no-show-raw-insn "$f" 2>"$err" | scan | sort -k3; exit "${PIPESTATUS[0]}")"
+    rc=$?
+    if [ "$rc" -ne 0 ]; then
+        msg="$(grep -m1 . "$err")"
+        rm -f "$err"
+        echo "arm64 baseline: FAIL $rel: $OBJDUMP could not disassemble it: ${msg:-exit $rc}" >&2
         fail=1
         continue
     fi
-    bad="$(printf '%s\n' "$dis" | scan | sort -k3)"
+    rm -f "$err"
     if [ -n "$bad" ]; then
         total="$(printf '%s\n' "$bad" | awk '{ s += $1 } END { print s }')"
         nfn="$(printf '%s\n' "$bad" | wc -l)"
