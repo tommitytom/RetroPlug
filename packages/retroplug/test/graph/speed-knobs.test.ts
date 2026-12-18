@@ -192,3 +192,24 @@ test("the Game Boy's idleSkip is a speed knob: off by default, on under the perf
   expect("idleSkip" in gameBoySettings(gameBoy({ model: "dmgB" }))).toBe(false);
   expect(idle(gameBoySettings(gameBoy({ model: "dmgB" }), true))).toBe("on");
 });
+
+test("a linked Game Boy resolves idleSkip exact through the graph build", () => {
+  // Two Game Boys in one link-cable group beside a lone one, every one storing `auto`, on a host with the defaults.
+  const at = (system: GraphSystem, id: number, linkGroup: number): GraphSystem => ({
+    ...system, id, linkGroup, resources: { rom: id }, romName: `rom${id}`,
+  });
+  const { document } = buildGraph({
+    systems: [
+      at(gameBoy({ idleSkip: "auto" }), 1, 1),
+      at(gameBoy({ idleSkip: "auto" }), 2, 1),
+      at(gameBoy({ idleSkip: "auto" }), 3, 0),
+    ],
+    routing: "stereo",
+    shape: { kind: "multi", channels: 2 },
+    perfDefaults: true,
+  });
+  const idle = (id: string) => (document.nodes.find((n) => n.id === id)?.settings as Record<string, unknown>).idleSkip;
+  expect(idle("sys-1")).toBe("off");
+  expect(idle("sys-2")).toBe("off");
+  expect(idle("sys-3")).toBe("on");
+});
