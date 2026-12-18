@@ -58,7 +58,9 @@ function weighted(rows: Row[]): number {
 
 runSession((s) => {
   const [before, after] = hostArgs();
-  if (!before || !after) throw new Error("usage: <build-dir>/bin/retroplug-cli <build-dir>/pgo-report.js <off.log> <use.log>");
+  if (!before || !after) {
+    throw new Error("usage: <build-dir>/bin/retroplug-cli <build-dir>/pgo-report.js <off.log> <use.log>");
+  }
   const off = read(s, before);
   const use = read(s, after);
 
@@ -95,7 +97,9 @@ runSession((s) => {
   console.log(`${"weighted total".padEnd(width)}  ${num(a)}  ${num(b)}  ${a > 0 ? pct(b / a - 1) : "       -"}`);
   console.log(`${faster.length} scenarios faster, ${slowed.length} slower (beyond ${(REGRESSION * 100).toFixed(0)}%)`);
   for (const line of slowed) console.log(`SLOWER ${line}`);
-  if (slowed.length > 0) console.log("A slower scenario is a profile that does not cover its code: widen the corpus there.");
+  if (slowed.length > 0) {
+    console.log("A slower scenario is a profile that does not cover its code: widen the corpus there.");
+  }
   if (changed.length > 0) {
     for (const line of changed) console.log(`CHANGED ${line}`);
     throw new Error(`PGO changed the audio in ${changed.length} scenario(s); it must change speed only`);
