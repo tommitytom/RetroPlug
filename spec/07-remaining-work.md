@@ -115,6 +115,7 @@ than work.
 - [ ] [SDL MIDI-in at frame 0](#sdl-midi-in-at-frame-0)
 - [ ] [Per-device MIDI routing](#per-device-midi-routing)
 - [ ] [The handheld device run](#the-handheld-device-run)
+- [ ] [release.yml has no PGO](#releaseyml-has-no-pgo)
 - [ ] [The n8-bridge sessions on a real N8](#the-n8-bridge-sessions-on-a-real-n8)
 - [ ] [SDL on a real Windows machine](#sdl-on-a-real-windows-machine)
 - [ ] [macOS on a real machine](#macos-on-a-real-machine)
@@ -962,6 +963,14 @@ are the layer that follow-up extends. ([F5b design](../docs/modular-graph-phase-
 The muOS run that proves the launcher on the device: render-ahead (`--block-size 1024 --render-ahead 4096`) at the
 quantum the server locks and the idle inhibit, judged on the load, ~48k frames/s and 0 underruns, with the PortAudio
 [PipeWire] line confirmed. The bar is [handheld-perf-design.md](../docs/handheld-perf-design.md) section 7.
+
+### release.yml has no PGO
+
+`RETROPLUG_PGO` ([tools/pgo-build.sh](../tools/pgo-build.sh)) is a local build's: no CI or release workflow builds
+RetroPlug with it, so a released `retroplug-sdl` carries none of the SameBoy profile's gain. Building it in
+`release.yml` needs the training run there (the x64 runners on the host, the linux-arm64 job natively or under
+qemu-user), a corpus CI can hold (mGB alone: no runner has the LSDj fixtures), and a decision on whether an mGB-only
+profile is worth shipping. ([handheld-perf design](../docs/handheld-perf-design.md) section 6.)
 
 ### The n8-bridge sessions on a real N8
 

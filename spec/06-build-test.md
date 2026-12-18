@@ -33,9 +33,9 @@ it. A full build produces the plugin (all formats) + the standalone.
   `packages/retroplug/` are **esbuild output dirs** created by the run scripts, not
   CMake build dirs. The CMake build dirs are `build/` (the load-bearing one), `build-tsan/` and
   `build-asan/` ([run-sanitizer.sh](../tools/run-sanitizer.sh)), `build-prof/`
-  ([run-profile.sh](../tools/run-profile.sh)), `build-arm/` + `build-arm-prof/`
-  ([arm-build.sh](../tools/arm-build.sh)), and `build-dbg/`, the assertions build the CLI's exit cases are also run
-  against ([spec/14](14-hosts-harnesses.md#a-sessions-exit)). All seven are gitignored.
+  ([run-profile.sh](../tools/run-profile.sh)), `build-pgo/` ([pgo-build.sh](../tools/pgo-build.sh)), `build-arm/` +
+  `build-arm-prof/` ([arm-build.sh](../tools/arm-build.sh)), and `build-dbg/`, the assertions build the CLI's exit cases
+  are also run against ([spec/14](14-hosts-harnesses.md#a-sessions-exit)). All eight are gitignored.
 
 ## CMake targets
 
@@ -1947,6 +1947,30 @@ node packages/retroplug/scripts/run-native-tests.mjs dsp-lifecycle
   `git status` shows seven modified files in `deps/sameboy`: expected. The parent repo tracks only the pinned submodule
   pointer, so the patched files are committed nowhere: never reset, stash or commit them, or bump the pointer to absorb
   them. A bump that invalidates any patch fails loudly at configure. The fix is to regenerate the patch.
+- **PGO for SameBoy is opt-in, GCC only, and lives in one build directory (`-DRETROPLUG_PGO=off|gen|use`).**
+  [tools/pgo-build.sh](../tools/pgo-build.sh) `<dir>` drives it: `off` configures, builds and times the CLI workload
+  ([tools/pgo/train.ts](../tools/pgo/train.ts)), `gen` compiles the `sameboy` core and its `retroplug-sameboy` wrapper
+  with `-fprofile-generate -fprofile-update=single` and runs the same workload for the profile only, and `use`
+  recompiles them with `-fprofile-use -fprofile-correction -fprofile-partial-training -Wno-missing-profile`. Nothing
+  else is profiled: the option and `retroplug_pgo()` live in the root `CMakeLists.txt`, which the pack SDK does not
+  ship, so no pack is built with them. Every phase reuses the directory because each object's `.gcda` is written beside
+  it; the flags also ride the consumers' link line, which is what pulls `libgcov` in. The phase switch is proved, and
+  the script fails without it: `__gcov` symbols in the CLI are non-zero after `gen` and zero after `use`, and the
+  hottest profiled TU recompiled by its own `compile_commands.json` command with `-o` moved (where GCC finds no
+  `.gcda`) must differ from the `use` object. The `.cold` counts are printed and gate nothing. The workload loads no
+  pack (its config, packs, cache and index point into the build dir): mGB on its three voices, and the fixture tree's
+  LSDj carts (`RETROPLUG_RESOURCES_DIR`) when they are there, each with `idleSkip` on and off. One LSDj song is
+  measured and never trained on (`/held-out`). [tools/pgo/report.ts](../tools/pgo/report.ts) prints off against use per
+  scenario, flags a slower one, and fails if any scenario's PCM hash moved: PGO may change speed, never output. On the
+  host the `use` build measured +11.7% weighted (the held-out LSDj song +12.9% and +9.5%), no scenario slower and the
+  PCM unchanged. The workload runs as a bundle by path, never through `retroplug-cli run`, whose child spawn has no
+  aarch64 binfmt handler under qemu-user. A cross build dir configured by `tools/arm-build.sh` trains under
+  `qemu-aarch64-static` through `<dir>/pgo-qemu-root`, a merged loader tree of the sysroot and the cross toolchain's
+  target root. It trains six scenarios (the LSDj ones drop out under qemu), skips the timing (the device is the
+  measurement) and still compares the gen and use hashes, which match. `RP_PGO_MS` (the per-scenario training length)
+  stays at its default or at 1000 and above: mGB's note response lags more than 200 ms, so a shorter run trains
+  nothing. No CI or release workflow passes the option ([spec/07](07-remaining-work.md#releaseyml-has-no-pgo)); a
+  non-GCC configure refuses it.
 - **reflect-cpp carries a tracked patch for MSVC 14.52.** `cmake/reflectcpp-patch.cmake` applies
   `cmake/patches/reflectcpp-msvc-auto-decltype.patch` to the CPM checkout (`reflectcpp_SOURCE_DIR`) the way the SameBoy
   patches are (idempotent); it rewrites `invoke_result_t<decltype(auto_fn<...>), A>` aliases to `decltype(fn(declval))`.
