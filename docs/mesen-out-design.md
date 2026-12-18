@@ -57,9 +57,11 @@ build line, source file, test file, CI job and doc that names Mesen, with a dest
      `approach-c-pack` is) and runs its tests through the SDK's `retroplug-cli`. It replaces what `mesen-downstream`
      gave RetroPlug's PR CI: proof, before merge, that a pack built from the SDK alone loads and runs.
 5. **Retired, not moved** (each becomes a work entry in the Mesen repo's docs, not in RetroPlug's spec/07):
-   - The Reaper legs `n8-midi-timing`, `sms-sync`, `gg-sync` and `params-vrc7`, with `author-nes-rplg.ts`,
-     `author-sms-rplg.ts` and their tools. The Mesen repo has no DAW harness; `reaper:mgb-midi-timing` and the LSDj
-     legs still prove the shell's DAW timing.
+   - The Reaper legs `n8-midi-timing`, `sms-sync` and `gg-sync`, with `author-nes-rplg.ts`, `author-sms-rplg.ts` and
+     their tools, parked behind a RetroPlug spec/07 entry "A DAW harness in the SDK" (the user's decision D2). The
+     Mesen repo has no DAW harness; `reaper:mgb-midi-timing` and the LSDj legs still prove the shell's DAW timing.
+     `params-vrc7` is not retired: the params legs (Linux and Windows) are retargeted onto mGB's ROM, so the plugin's
+     parameter path stays covered in RetroPlug.
    - `test-native/nes-bench.test.ts`: it only means something on a `RETROPLUG_PROFILE` host, which the SDK does not
      have. RetroPlug's half (the MIDI-to-FIFO script node's cost) stays held by `ScriptBench.test.cpp` and
      `dsp-bench.test.ts`.
