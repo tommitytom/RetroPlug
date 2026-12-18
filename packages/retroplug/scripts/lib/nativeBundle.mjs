@@ -5,8 +5,8 @@
 // The bundle reads its product's generated registries (build/products/<product>/packages/retroplug), leaves the host's
 // shared contract modules (the render set's names, zod among them) external so the entry and a pack's halves share one
 // instance of each, and starts with a prelude (test-native/_packsPrelude.ts) that loads the launch packs' halves and
-// fails, naming why, when one of the `modePacks` did not load. `modePacks` is what differs between the modes (the fixture
-// console in the pack mode, none in the default) and a file's own fixture packs; the host finds each pack on
+// fails, naming why, when one of the `modePacks` did not load. `modePacks` is what differs between the modes (the
+// fixture console in the pack mode, none in the default) and a file's own fixture packs; the host finds each pack on
 // RETROPLUG_PACK_PATH.
 import { dirname, join, resolve } from "node:path";
 import { createRequire } from "node:module";
