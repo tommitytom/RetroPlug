@@ -72,6 +72,9 @@ struct Options {
     // Split the measured run into windows of this many seconds and record each one's counters, for the cases that
     // hold the skip keeps engaging over a long run. 0 records no window.
     double                    windowSeconds = 0.0;
+    // Set the header's CGB flag (and its checksum), so the cart runs in CGB mode and can switch speed. Off, it runs in
+    // the DMG-compatible mode the image is built for.
+    bool                      cgbMode = false;
 };
 
 struct Run {
@@ -95,6 +98,12 @@ struct Run {
 Run runRom(std::vector<std::uint8_t> rom, const Options& options) {
     REQUIRE(rom.size() > 0x14F);
     rom[0x14F] = options.testCase;
+    if (options.cgbMode) {
+        rom[0x143] = 0x80;
+        std::uint8_t checksum = 0;
+        for (std::size_t i = 0x134; i <= 0x14C; ++i) checksum = static_cast<std::uint8_t>(checksum - rom[i] - 1);
+        rom[0x14D] = checksum;
+    }
     SameBoyConfig cfg;
     cfg.model    = SameBoyModel::CgbC;
     cfg.fastBoot = true;
@@ -601,6 +610,125 @@ TEST_CASE("a serial byte due during a verification is still delivered at its own
         // one is applied a sample late, and this is the read that shows it.
         CHECK(onMarks[i].sample == offMarks[i].sample);
     }
+}
+
+namespace {
+
+// The CPU's registers at the end of every measured block, and the serial ISR's markers, for the block-boundary case.
+struct BlockEnds {
+    std::vector<std::vector<std::uint32_t>> registers;
+    std::vector<Nr23Write>                  marks;
+    std::uint64_t                           verified = 0;  // verdicts made, accepted or rejected
+    std::uint64_t                           replayed = 0;
+};
+
+BlockEnds runBlockEnds(std::vector<std::uint8_t> rom, SameBoyIdleSkip mode, std::size_t blocks) {
+    rom[0x14F] = 11; // .serial_context_loop: every wake is a fresh verification
+    SameBoyConfig cfg;
+    cfg.model    = SameBoyModel::CgbC;
+    cfg.fastBoot = true;
+    cfg.idleSkip = mode;
+    auto sys = std::make_unique<SameBoySystem>(1, cfg, std::move(rom));
+    sys->onActivate(kSampleRate);
+
+    AudioBlockInfo info{};
+    info.frames     = kBlockFrames;
+    info.sampleRate = kSampleRate;
+    std::vector<float> left(kBlockFrames, 0.0f), right(kBlockFrames, 0.0f);
+    float* outs[2] = {left.data(), right.data()};
+    auto block = [&] {
+        sys->prepareForBlock(info);
+        while (sys->stepIfBelowTarget(info.frames)) {
+        }
+        sys->finishBlock(info, outs, 2);
+    };
+    const auto warmBlocks = static_cast<std::size_t>(0.25 * kSampleRate / kBlockFrames);
+    for (std::size_t i = 0; i < warmBlocks; ++i) block();
+
+    BlockEnds out;
+    sys->beginApuWriteLog(1u << 16);
+    for (std::size_t i = 0; i < blocks; ++i) {
+        // A byte at offset 0, applied by the block's first step, and one late in the block at an offset that moves
+        // through the last sixteen samples, so the verification its wake starts runs across the block's end in some
+        // blocks: the next block's offset-0 byte is then the input a step run past the end would apply late.
+        sys->pushSerialIn(0, 0x5A);
+        sys->pushSerialIn(kBlockFrames - 16 + static_cast<std::uint32_t>(i % 16), 0x5A);
+        block();
+        std::vector<rp::CpuRegister> registers;
+        sys->cpuRegistersInto(rp::appendTo(registers));
+        std::vector<std::uint32_t> values;
+        for (const rp::CpuRegister& r : registers) values.push_back(r.value);
+        out.registers.push_back(std::move(values));
+    }
+    block(); // the last block's late byte can reach the port on its final sample, so its ISR's marker lands in this one
+    sys->endApuWriteLog();
+    Run run;
+    run.writes = sys->apuWriteLog();
+    out.marks = nr23Writes(run);
+    out.verified = sys->idleLoopsAccepted() + sys->idleLoopsRejected();
+    out.replayed = sys->idleReplayed();
+    return out;
+}
+
+} // namespace
+
+// A verification can end on the block's last sample: its last GB_run is the one that brings the frame count to the
+// block's size. The step must then return, as an Off run's loop does at that same boundary, and not go on to a GB_run
+// of its own: that instruction would run past the block's end, so a host byte or button queued at offset 0 of the next
+// block would reach the CPU one instruction late. Every block's end must leave the CPU at the Off run's boundary.
+// Measured with that return removed: 6 of the 96 block ends stand one nop further on (pc + 1). An instruction is a
+// small fraction of a sample, so the markers below did not move in that run; the registers are the read that shows it.
+TEST_CASE("a verification that reaches the block's end runs nothing past it", "[sameboy][idle]") {
+    const auto rom = idleRom();
+    constexpr std::size_t kBlocks = 96;
+    const BlockEnds off = runBlockEnds(rom, SameBoyIdleSkip::Off, kBlocks);
+    const BlockEnds on = runBlockEnds(rom, SameBoyIdleSkip::On, kBlocks);
+    CHECK(off.replayed == 0);
+    CHECK(on.verified > 0);
+    CHECK(on.replayed > 0);
+    REQUIRE(off.registers.size() == kBlocks);
+    REQUIRE(on.registers.size() == kBlocks);
+    std::size_t differing = 0;
+    for (std::size_t i = 0; i < kBlocks; ++i) {
+        INFO("block " << i);
+        CHECK(on.registers[i] == off.registers[i]);
+        if (on.registers[i] != off.registers[i]) ++differing;
+    }
+    CHECK(differing == 0);
+    REQUIRE(off.marks.size() == 2 * kBlocks); // one marker per byte delivered
+    REQUIRE(on.marks.size() == off.marks.size());
+    for (std::size_t i = 0; i < off.marks.size(); ++i) {
+        INFO("byte " << i);
+        CHECK(on.marks[i].sample == off.marks[i].sample);
+    }
+}
+
+// A recorded step's cycle count is in units that halve in single speed, so a verdict replays only at the speed it was
+// recorded at, and the cache tells verdicts apart by that speed as well as by head state and reads. Case 12's head is
+// the same at both speeds, so a single-speed verdict matched the double-speed head; the skip then refused it on speed
+// and nothing verified the head again. Measured with the speed left out of the match: 0 instructions replayed after
+// the switch, and 8 verdicts accepted, all of them before it (16 with the speed in the match, 8 at each speed).
+TEST_CASE("a verdict recorded at one clock speed is not matched at the other", "[sameboy][idle]") {
+    const auto rom = idleRom();
+    Options options;
+    options.testCase      = 12;
+    options.cgbMode       = true;
+    options.warmSeconds   = 0.75;   // the eighth wake and its switch, at about 32 wakes a second, are behind this
+    options.seconds       = 0.5;
+    options.windowSeconds = 0.5;    // one window: what the measured run replayed, all of it in double speed
+    options.counterAddr   = 0xFF4D; // KEY1, whose bit 7 is the speed the CPU runs at
+
+    options.idleSkip = SameBoyIdleSkip::Off;
+    const Run exact = runRom(rom, options);
+    CHECK((exact.counter & 0x80) != 0); // the switch happened: the measured run is in double speed
+
+    options.idleSkip = SameBoyIdleSkip::On;
+    const Run skip = runRom(rom, options);
+    CHECK((skip.counter & 0x80) != 0);
+    expectSameStreams(exact, skip);
+    CHECK(skip.accepted > 0);
+    REQUIRE(skip.windows.size() == 1);
+    CHECK(skip.windows.front().first > 0); // the skip still engages after the switch
 }
 
 TEST_CASE("a linked Game Boy is never detected or skipped through", "[sameboy][idle]") {

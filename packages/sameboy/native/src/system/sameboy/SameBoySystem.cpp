@@ -448,6 +448,9 @@ const SameBoySystem::IdleVerdict* SameBoySystem::idleVariantFor(const IdleState&
     for (std::size_t i = 0; i < idleVerdictCount_; ++i) {
         IdleVerdict& verdict = idleVerdicts_[i];
         if (!idleSame(verdict.state, state)) continue;
+        // A verdict's step cycles are in the units of the speed it was recorded at, and the skip refuses it at the
+        // other: matching it here would stand in for a verification at the new speed and leave the head unskipped.
+        if (verdict.doubleSpeed != (gb_->cgb_double_speed != 0)) continue;
         bool sameReads = true;
         for (std::uint8_t k = 0; k < verdict.readCount; ++k) {
             if (GB_safe_read_memory(gb_, verdict.reads[k].addr) != verdict.reads[k].value) {
@@ -1250,6 +1253,11 @@ bool SameBoySystem::stepIfBelowTarget(std::uint32_t framesNeeded) {
             state = idleState();
         }
         idleRemember(state);
+        // A verification whose last GB_run reached the block's frame count leaves the CPU on the block's last
+        // boundary, which is where an ordinary step's own GB_run stops too. Going on to the drains and a GB_run here
+        // would run one instruction past the block's end, so a button or serial byte queued at offset 0 of the next
+        // block would reach the CPU an instruction late.
+        if (audioFrameCount_ >= framesNeeded) return false;
     }
 
     // Drain queued button transitions whose offset has been reached. Inside

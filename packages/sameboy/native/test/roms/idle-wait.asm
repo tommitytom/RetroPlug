@@ -10,7 +10,9 @@
 ;   the cache has not seen, more of them than the per-pc variant cap: that is the case that exercises replacement,
 ;   10 wait whose loop contains a `di ... ei` pair, so boundaries inside it run with interrupts off, 11 serial-armed
 ;   wait whose exit advances a wake counter in DE (so every wake is a new head state, and therefore a fresh
-;   verification) and whose wait iteration is long enough that one verification spans most of an audio sample.
+;   verification) and whose wait iteration is long enough that one verification spans most of an audio sample,
+;   12 the two-flag wait of case 0 that switches the CPU to double speed at its eighth wake (the test sets the header's
+;   CGB flag for it) and goes back to the same wait.
 ; Every case that expects the interrupt's APU writes arms the APU and the timer through .arm_timer_audio; the cases
 ; that only poll or write RAM leave them off, so their loops see no interrupt at all.
 ; The test patches $014F after loading, so one built image covers every case. The .gb is built, never committed.
@@ -79,6 +81,8 @@ Start:
     jp z, .ime_wait_case
     cp 11
     jp z, .serial_context_case
+    cp 12
+    jp z, .speed_case
     ; case 0 (and any unknown byte): the two-flag wait
     call .arm_timer_audio
     ld a, IEF_TIMER
@@ -402,6 +406,45 @@ Start:
     ld a, $80
     ldh [rSC], a
     jr .serial_context_loop
+
+; Case 12: the two-flag wait of case 0, whose exit counts its wakes in WRAM and at the eighth switches the CPU to double
+; speed, then goes back to the same wait. The head's registers and reads are the same at both speeds, so a verdict
+; recorded in single speed matches the double-speed head by state and reads alone: only its clock speed tells the two
+; apart. The test sets the header's CGB flag, since KEY1 does nothing in the DMG-compatible mode the other cases run in.
+; The wake count wraps, so the cart switches back 256 wakes on: about four seconds of double speed, past any test's run.
+.speed_case:
+    call .arm_timer_audio
+    xor a
+    ld [W_WAKES], a
+    ld a, IEF_TIMER
+    ldh [rIE], a
+    ei
+.speed_wait:
+    xor a
+    ld hl, W_F1
+    or [hl]
+    jp nz, .speed_wait
+    xor a
+    ld hl, W_F2
+    or [hl]
+    jp z, .speed_wait
+    xor a
+    ld [hl], a
+    ld hl, W_WAKES
+    inc [hl]
+    ld a, [hl]
+    cp 8
+    jr nz, .speed_wait
+    ; The switch: interrupts off, neither pad group selected (a held button in a selected group would end the `stop`
+    ; by the pad instead), KEY1's prepare bit, then `stop`.
+    di
+    ld a, P1F_5 | P1F_4
+    ldh [rP1], a
+    ld a, KEY1F_PREPARE
+    ldh [rKEY1], a
+    stop
+    ei
+    jr .speed_wait
 
 ; The serial ISR's NR23 write is the marker the serial-timing test times: it lands at whatever offset the byte the
 ; wrapper's pump delivered reached the port, so the test can hold that the skip did not move it.
