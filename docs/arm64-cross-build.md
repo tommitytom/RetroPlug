@@ -3,12 +3,13 @@
 Cross-build the handheld binaries **in the dev container at native x86 speed**, instead of round-tripping
 through the `linux-arm64` CI job (`build.yml` / `release.yml`). The result is byte-compatible with the device
 (Anbernic H616, Cortex-A53, muOS glibc 2.38): same distro glibc (Ubuntu 22.04 = 2.35), same compiler
-(gcc-12), same flags (`-mcpu=cortex-a53`, `-DMI_NO_OPT_ARCH=ON`).
+(gcc-13, as the CI arm64 jobs; gcc-12 miscompiles reflect-cpp's settings parse on aarch64), same flags
+(`-mcpu=cortex-a53`, `-DMI_NO_OPT_ARCH=ON`).
 
 ## One-time setup
 
 ```bash
-sudo apt-get install -y g++-12-aarch64-linux-gnu   # the cross toolchain (native x86 binaries)
+sudo apt-get install -y g++-13-aarch64-linux-gnu qemu-user-static   # the cross toolchain + the build-time tool runner
 tools/arm-sysroot.sh                                # assemble .arm64/sysroot (glibc-2.35 target libs)
 ```
 
@@ -44,6 +45,12 @@ scp build-arm/bin/retroplug-sdl root@<device-ip>:/mnt/mmc/MUOS/application/Retro
 - **Host build-tools**: tjsc (bytecode), retroplug-modc (shared module bytecode) and sameboy_pb12 (boot-ROM logo) RUN during the build, so they
   can't be aarch64 — the cross build borrows the host-built ones from `build/` via `-DTJSC_EXECUTABLE=` /
   `-DRP_MODC_EXECUTABLE=` / `-DSAMEBOY_PB12_EXECUTABLE=` (all wired by `arm-build.sh`). rgbds + node/esbuild also run on the host.
+- **Target build-tools under qemu**: MicroQuickJS's table generators (`mqjs_stdlib`, `<stdlib>-tool`), `mqjs` and
+  `retroplug-mqjs-run` are built for the target and run during the build (the stdlib tables and the device script
+  packs). The toolchain sets `CMAKE_CROSSCOMPILING_EMULATOR` to `qemu-aarch64-static -L /usr/aarch64-linux-gnu` (the
+  cross toolchain's own target root: its libstdc++ needs a newer glibc than the sysroot's), which
+  `cmake/mquickjs-table.cmake` and `build-device-pack.mjs --emulator` run them through, so qemu-user is a build
+  requirement. What ships still links against the sysroot.
 - **glibc floor = 2.38** (the device's version — it runs). Ubuntu's cross-gcc is `--with-sysroot=/`, so
   `--sysroot` doesn't relocate its built-in glibc headers (the host's newer 2.39). The toolchain file drops
   them (`-nostdinc` + an explicit ordered include list) so header-driven symbols stay pinned to the sysroot's

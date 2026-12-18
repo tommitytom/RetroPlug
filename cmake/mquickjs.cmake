@@ -270,14 +270,19 @@ else()
     retroplug_silence_dep_warnings(mqjs_stdlib)
 endif()
 
+# A cross-build runs these build tools, which are compiled for the target, through the toolchain's emulator (qemu-user
+# for the aarch64 handheld, cmake/toolchains/aarch64-cortex-a53.cmake). Joined with "|": a list cannot cross a -D on a
+# custom command's line. Empty on a native build.
+string(REPLACE ";" "|" _mqjs_emulator "${CMAKE_CROSSCOMPILING_EMULATOR}")
+
 # The host width's tables, which mqjs is compiled with. A command writes each, through cmake/mquickjs-table.cmake (the
 # tool prints the table on stdout).
 set(_mqjs_host_headers "${MQUICKJS_HOST_GEN}/mqjs_stdlib.h" "${MQUICKJS_HOST_GEN}/mquickjs_atom.h")
 add_custom_command(
     OUTPUT ${_mqjs_host_headers}
-    COMMAND ${CMAKE_COMMAND} "-DTOOL=$<TARGET_FILE:mqjs_stdlib>" "-DOUTPUT=${MQUICKJS_HOST_GEN}/mqjs_stdlib.h"
-            -P "${CMAKE_SOURCE_DIR}/cmake/mquickjs-table.cmake"
-    COMMAND ${CMAKE_COMMAND} "-DTOOL=$<TARGET_FILE:mqjs_stdlib>" "-DARGS=-a"
+    COMMAND ${CMAKE_COMMAND} "-DEMULATOR=${_mqjs_emulator}" "-DTOOL=$<TARGET_FILE:mqjs_stdlib>"
+            "-DOUTPUT=${MQUICKJS_HOST_GEN}/mqjs_stdlib.h" -P "${CMAKE_SOURCE_DIR}/cmake/mquickjs-table.cmake"
+    COMMAND ${CMAKE_COMMAND} "-DEMULATOR=${_mqjs_emulator}" "-DTOOL=$<TARGET_FILE:mqjs_stdlib>" "-DARGS=-a"
             "-DOUTPUT=${MQUICKJS_HOST_GEN}/mquickjs_atom.h" -P "${CMAKE_SOURCE_DIR}/cmake/mquickjs-table.cmake"
     DEPENDS mqjs_stdlib "${CMAKE_SOURCE_DIR}/cmake/mquickjs-table.cmake"
     COMMENT "mquickjs: the standard library's tables, host width"
@@ -314,6 +319,7 @@ function(retroplug_mquickjs_stdlib name)
         message(FATAL_ERROR "retroplug_mquickjs_stdlib(${name}): SOURCE is required, and nothing else is unnamed")
     endif()
     set(_tool ${name}-tool)
+    string(REPLACE ";" "|" _emulator "${CMAKE_CROSSCOMPILING_EMULATOR}")  # as _mqjs_emulator above
     if(MSVC)
         # The tool is upstream C, which cl cannot compile: clang-cl, as the other tools above, into objects of its own.
         # SOURCE includes upstream's mqjs_stdlib.c whole, and the headers of its INCLUDES as the GNU branch's does.
@@ -349,9 +355,9 @@ function(retroplug_mquickjs_stdlib name)
         set(_headers "${_dir}/${name}.h" "${_dir}/mquickjs_atom.h")
         add_custom_command(
             OUTPUT ${_headers}
-            COMMAND ${CMAKE_COMMAND} "-DTOOL=$<TARGET_FILE:${_tool}>" "-DARGS=${_m}" "-DOUTPUT=${_dir}/${name}.h"
-                    -P "${CMAKE_SOURCE_DIR}/cmake/mquickjs-table.cmake"
-            COMMAND ${CMAKE_COMMAND} "-DTOOL=$<TARGET_FILE:${_tool}>" "-DARGS=${_m};-a"
+            COMMAND ${CMAKE_COMMAND} "-DEMULATOR=${_emulator}" "-DTOOL=$<TARGET_FILE:${_tool}>" "-DARGS=${_m}"
+                    "-DOUTPUT=${_dir}/${name}.h" -P "${CMAKE_SOURCE_DIR}/cmake/mquickjs-table.cmake"
+            COMMAND ${CMAKE_COMMAND} "-DEMULATOR=${_emulator}" "-DTOOL=$<TARGET_FILE:${_tool}>" "-DARGS=${_m};-a"
                     "-DOUTPUT=${_dir}/mquickjs_atom.h" -P "${CMAKE_SOURCE_DIR}/cmake/mquickjs-table.cmake"
             DEPENDS ${_tool} "${CMAKE_SOURCE_DIR}/cmake/mquickjs-table.cmake"
             COMMENT "mquickjs: ${name}'s tables, ${_width}-bit"
