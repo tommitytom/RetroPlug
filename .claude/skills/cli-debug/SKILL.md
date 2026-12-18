@@ -42,7 +42,9 @@ a byte/register trace — most "emulator" reports are the integration or the con
 
 Consumers run a **prebuilt, synced** `bin/retroplug-cli` that lags this repo. Always reproduce against
 current source: `tools/sync-cli-to-bliptoaster.sh [dest]` (rebuilds `retroplug-cli` + the SDK and copies
-`bin/`+`sdk/` into the consumer), then run the consumer's failing session/test. No repro on current source
+`bin/`+`sdk/` into the consumer; the sync copies only the packs `RP_SYNC_PACKS` names, so before running the
+consumer's NES tests set `RP_SYNC_PACKS=<mesen build>/packs/mesen/<version>` or run `retroplug-cli pack install mesen`
+in the consumer), then run the consumer's failing session/test. No repro on current source
 ⇒ already fixed. Still reproduces ⇒ you have a live repro to work from.
 
 ## Reproduce + observe

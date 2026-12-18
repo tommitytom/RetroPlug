@@ -1991,6 +1991,10 @@ node packages/retroplug/scripts/run-native-tests.mjs dsp-lifecycle
 - **A checkout that once held the Mesen submodule keeps `packages/mesen/` as untracked files** after it moves to a
   commit without it (git leaves a submodule's work tree in place). Delete the folder by hand; never let `pnpm install`
   or a configure read it (`packages/*` would sweep a stray `package.json` into the workspace).
+- **A build tree from before Mesen left keeps its Mesen copies**: `build/bin/packs/mesen/<version>` and each plugin
+  bundle's `packs/mesen` (e.g. `build/bin/retroplug.vst3/Contents/<arch>/packs/mesen`). The standalone, CLI and plugin
+  still load that copy as a development pack, which overrides an installed one, so delete `build/bin/packs` and each
+  plugin bundle's `packs/` by hand once (never `rm -rf build`).
 
 ## Key files
 

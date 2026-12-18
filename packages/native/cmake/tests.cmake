@@ -253,7 +253,7 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/test/packs/console-fixture ${CMAKE_
 # every leg, so /W4 /WX and Apple clang meet the template here before any pack developer does. Each file is written
 # into the build tree only when its content changed, and is configure input, so an edit to the template re-runs the
 # configure and the rebuild follows. The template's pack.json, root CMakeLists.txt and TS halves are not built here
-# (the downstream job scaffolds and builds the whole repo from the SDK).
+# (`build.yml`'s `sdk-fixture` job scaffolds and builds the whole repo from the SDK).
 set(_rp_tplcheck_id tplcheck)
 set(_rp_tplcheck_native "${CMAKE_SOURCE_DIR}/templates/pack/native")
 set(_rp_tplcheck_out "${CMAKE_BINARY_DIR}/tplcheck/native")

@@ -75,8 +75,8 @@ it), since buildGraph gives a driven cart its system's own value. A config with 
 ## The real cart
 
 `rp.consolefix.cart` is the fixture console's stand-in for `rp.n8.nes`, so the shell's half of a real cart's path holds
-end to end with no Mesen and no N8. The N8's `RealCart` is registered for the `nes` platform alone, which only Mesen's
-consoles register, and the only emulated FIFO its bytes are held against is Mesen's. The shell's half is generic though:
+end to end with no Mesen and no N8. The N8's `RealCart` is registered for the `nes` platform alone, which only a NES pack
+registers, and the only emulated FIFO its bytes are held against is that pack's. The shell's half is generic though:
 the `RealCart` registry (`ConsolesContribution.realCarts`), the platform's `realCartOptOut` field, `drivenCartSystem`,
 `buildGraph`'s fan-out of each protocol node's `midi` and `bytes` to `cart-<id>`, and the planner. A cart on the
 `fixture` platform runs exactly that.
