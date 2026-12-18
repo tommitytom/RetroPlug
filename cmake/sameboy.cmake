@@ -155,3 +155,8 @@ target_compile_definitions(sameboy PUBLIC
     GB_VERSION="${SAMEBOY_VERSION}"
 )
 set_target_properties(sameboy PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# PGO (RETROPLUG_PGO in the root CMakeLists): the phase's flags on this core only, its compile line and its consumers'
+# link lines. The root refuses the option on any compiler that is not GCC, so the Windows clang-cl branch above never
+# sees it on.
+retroplug_pgo(sameboy)

@@ -113,3 +113,7 @@ if(SAMEBOY_RGBFIX)
     target_compile_definitions(retroplug-sameboy-test PRIVATE
         RP_IDLE_ROM_PATH="${_idle_rom}")
 endif()
+
+# PGO for the wrapper as well as the core: its wait-loop skip is the code the idleSkip knob exists for, and it sits
+# outside deps/sameboy.
+retroplug_pgo(retroplug-sameboy)
