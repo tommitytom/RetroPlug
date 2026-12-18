@@ -8,7 +8,8 @@ import { SystemsStore } from "../../src/systemsStore";
 import { RoleRegistry } from "@retroplug/core/systemRoles";
 import { registerCoreRoles } from "../_coreRoles";
 import { buildConfig, serializeConfig, parseConfig, DEFAULT_SETTINGS } from "../../src/projectConfig";
-import { gbRom, nesRom, sameboyRoleConfig } from "../systems/fixtures";
+import "../_trackfix";
+import { gbRom, toneRom, sameboyRoleConfig } from "../systems/fixtures";
 
 const identity = (p: string) => p;
 function reg(): RoleRegistry {
@@ -43,23 +44,23 @@ test("customized settings + role round-trip through build → serialize → pars
   expect(v.roles[0].config.model).toBe("sgb"); // restored (stored role wins over defaults)
 });
 
-test("a customized NES (mesen) role round-trips through serialize → parse → adopt", () => {
+test("a customized fixture (consolefix) role round-trips through serialize → parse → adopt", () => {
   const be = new MockBackend("/cfg");
-  be.seed("/proj/a.nes", nesRom());
+  be.seed("/proj/a.rpfix", toneRom());
   const s1 = new SystemsStore(be, () => {}, reg());
-  const id = s1.addSystem("/proj/a.nes") as number;
-  s1.setRoleConfig(id, "mesen", { region: "pal" }); // PAL
+  const id = s1.addSystem("/proj/a.rpfix") as number;
+  s1.setRoleConfig(id, "consolefix", { transpose: -7 });
 
   const cfg = buildConfig(DEFAULT_SETTINGS, s1.systems());
-  expect(cfg.systems[0].roles).toEqual([{ kind: "mesen", config: { region: "pal", removeSpriteLimit: false, enableFm: true, apuLatencyMs: 1.4, s5bNoise: "n8", mmc5PhaseReset: "n8", expansionVolume: 100, channelExportMode: "mix", sdRoot: "", fifo: "instant", fifoDepth: 0, fifoBytesPerSecond: 0, n8Link: "auto", n8LinkRttUs: 2200, driveRealCart: true } }]);
+  expect(cfg.systems[0].roles).toEqual([{ kind: "consolefix", config: { transpose: -7, layout: "mix", level: 100 } }]);
 
   const back = parseConfig(serializeConfig(cfg, "", identity));
   const be2 = new MockBackend("/cfg");
-  be2.seed("/proj/a.nes", nesRom());
+  be2.seed("/proj/a.rpfix", toneRom());
   const s2 = new SystemsStore(be2, () => {}, reg());
   for (const sys of back.systems) s2.adopt(sys);
 
-  expect(s2.view()[0].roles[0].config.region).toBe("pal"); // restored
+  expect(s2.view()[0].roles[0].config.transpose).toBe(-7); // restored
 });
 
 test("a fresh all-default system emits no settings/roles", () => {

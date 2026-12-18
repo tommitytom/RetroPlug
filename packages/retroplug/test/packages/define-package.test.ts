@@ -13,21 +13,21 @@
 import { test, expect } from "@retroplug/testing";
 import { definePackage } from "@retroplug/core/definePackage";
 import { SAMEBOY_ROLE } from "@retroplug/sameboy";
-import { MESEN_ROLE } from "@retroplug/mesen";
+import { CONSOLEFIX_ROLE } from "../../../native/test/packs/console-fixture/ts/app";
 import type {} from "@retroplug/tracker/packageContributions";
 import type {} from "@retroplug/dsp/packageContributions";
 import { lsdjIntegration } from "@retroplug/lsdj/lsdjIntegration";
 import { LSDJ_KIT_FORMAT } from "@retroplug/lsdj/kitFormat";
 
 test("definePackage is the identity", () => {
-  const roles = [SAMEBOY_ROLE, MESEN_ROLE];
+  const roles = [SAMEBOY_ROLE, CONSOLEFIX_ROLE];
   const contributions = definePackage({ roles });
   expect(contributions.roles === roles).toBe(true);
 });
 
 // Every owner's keys are part of the contract, so a package's app module may list all four kinds...
 const accepted = definePackage({
-  roles: [SAMEBOY_ROLE, MESEN_ROLE],
+  roles: [SAMEBOY_ROLE, CONSOLEFIX_ROLE],
   trackerIntegrations: [lsdjIntegration],
   kitFormats: [LSDJ_KIT_FORMAT],
 });
@@ -36,7 +36,7 @@ const accepted = definePackage({
 const misspeltCoreKey = () =>
   definePackage({
     // @ts-expect-error: the contract's key is `roles`, not `role`
-    role: [SAMEBOY_ROLE, MESEN_ROLE],
+    role: [SAMEBOY_ROLE, CONSOLEFIX_ROLE],
   });
 
 const misspeltAugmentedKey = () =>
