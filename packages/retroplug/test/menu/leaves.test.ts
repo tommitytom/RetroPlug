@@ -11,16 +11,15 @@ import { buildKeyToButton, buildGamepadToButton, buildKeyToAction, buildGamepadT
 import { defaultBindingMap } from "../../src/bindingMap";
 import { commitConsolefixUi } from "../_trackfix";
 import { gbRom, gbRomBattery, lsdjRom, toneRom, toneRomBattery } from "../systems/fixtures";
-
-// The fixture console's ui half (its SD Card rows), for the card case below; no other case reads a fixture system's
-// System submenu rows.
-commitConsolefixUi();
 import { savFrom, loadSongToWorking, type SavInput } from "@retroplug/lsdj";
 import { lsdjSongCatalog } from "@retroplug/lsdj/lsdjSongCatalog";
 import { FakeAudioDevice } from "@retroplug/audio/testSupport/fakeDevice";
 import { FakeMidiDevice } from "@retroplug/midi/testSupport/fakeDevice";
 import { DEFAULT_USER_CONFIG } from "../../src/userConfig";
 import { USER_CONFIG_SCHEMA } from "../../src/userConfigSerialization";
+
+// The fixture console's ui half (its SD Card rows), for the card cases below; no other case depends on its rows.
+commitConsolefixUi();
 
 // A leaf's onSelect fires a FileSelection call fire-and-forget; flush the microtask chain it kicks off
 // (openFileBrowser resolve → pairing → the store mutation / runLoad .then). A handful of turns settles it.
@@ -81,10 +80,15 @@ test("the System submenu shows the SameBoy knobs for GB only", () => {
     return submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: sys }).items, "inst-system");
   };
   be.seed("/roms/a.gb", gbRom());
-  expect(findItem(systemMenuFor(stores.project.systems.addSystem("/roms/a.gb")!), "sys-model")).toBeTruthy();
-  // The SameBoy rows are gated on the platform: another console's system shows none of them.
+  const gbMenu = systemMenuFor(stores.project.systems.addSystem("/roms/a.gb")!);
+  expect(findItem(gbMenu, "sys-model")).toBeTruthy();
+  // The SameBoy rows are gated on the platform: another console's system shows none of them, and the fixture's card
+  // row is gated the same way (a Game Boy has none).
   be.seed("/roms/t.rpfix", toneRom());
-  expect(findItem(systemMenuFor(stores.project.systems.addSystem("/roms/t.rpfix")!), "sys-model")).toBe(undefined);
+  const fixMenu = systemMenuFor(stores.project.systems.addSystem("/roms/t.rpfix")!);
+  expect(findItem(fixMenu, "sys-model")).toBe(undefined);
+  expect(findItem(gbMenu, "sys-consolefix-sdroot")).toBe(undefined);
+  expect(findItem(fixMenu, "sys-consolefix-sdroot")).toBeTruthy();
 });
 
 test("SD Card picks the folder the fixture console's card maps to, and No SD Card takes it away", async () => {

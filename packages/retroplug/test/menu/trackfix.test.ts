@@ -60,6 +60,7 @@ test("the Trackfix submenu appears only for a trackfix ROM and holds Songs and P
   be.seed("/roms/plain.rpfix", toneRom());
   const plainId = stores.project.systems.addSystem("/roms/plain.rpfix")!;
   const plain = stores.project.systems.view().find((s) => s.id === plainId)!;
+  expect(plain.platform).toBe("fixture");
   expect(findItem(buildInstanceMenu({ ...ctxOf(stores), system: plain }).items, "inst-trackfix")).toBe(undefined);
 
   const { items } = trackfixSystem(be, stores);
