@@ -453,19 +453,29 @@ const projectConfigSchema = z.object({
   systems: z.array(z.unknown()).catch(() => []).default(() => []),
 });
 
-/** v1 → v2: persist each system's `core` (previously re-derived from `platform` on every
- *  load and never stored). Backfills `core = defaultCoreFor(platform)`; idempotent (only
- *  fills when absent, and leaves a garbage/unknown-platform entry's core unset so the strict
- *  parse drops it rather than inventing one). */
+// The core the v1 writer ran each of its platforms on, FROZEN: a v1 file stored no `core` because its writer derived
+// one from the platform, so this step backfills the core that file meant rather than asking today's registry, which may
+// name another console for the platform or none (a console a pack provides, not installed). A system whose backfilled
+// core no package registers then loads as a placeholder naming what it needs, instead of being dropped for a missing
+// core.
+const V1_CORES: Record<string, string> = { gb: "sameboy", nes: "mesen", gba: "mesen" };
+
+/** v1 → v2: persist each system's `core` (previously re-derived from `platform` on every load and never stored).
+ *  Backfills the v1 writer's core for the platform from V1_CORES, and `defaultCoreFor(platform)` for a platform that
+ *  writer did not know; idempotent (only fills when absent, and leaves a garbage/unknown-platform entry's core unset so
+ *  the strict parse drops it rather than inventing one). */
 function projectV1toV2(raw: RawObject): RawObject {
   const systems = raw.systems;
   if (Array.isArray(systems)) {
     for (const s of systems) {
-      if (s && typeof s === "object") {
-        const sys = s as RawObject;
-        const core = defaultCoreFor(sys.platform as Platform); // undefined for a non-platform string
-        if (sys.core == null && core) sys.core = core;
-      }
+      if (!s || typeof s !== "object") continue;
+      const sys = s as RawObject;
+      const platform = sys.platform;
+      if (sys.core != null || typeof platform !== "string") continue;
+      const core = Object.prototype.hasOwnProperty.call(V1_CORES, platform)
+        ? V1_CORES[platform]
+        : defaultCoreFor(platform as Platform); // undefined for a platform no console registers
+      if (core) sys.core = core;
     }
   }
   return raw;

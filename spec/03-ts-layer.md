@@ -707,7 +707,8 @@ this
 
 - A placeholder holds its MIDI channel and its buses, which carry nothing while its pack is missing, and a
   `renderAudioPerSystem` returns its slot silent; its card does not say which channel it holds.
-- A v1 file's system with an unknown platform is dropped, not held as a placeholder (its core was never backfilled).
+- A v1 file's system on a platform that neither the v1 writer's frozen core table nor a registered console knows is
+  dropped, not held as a placeholder (no core is backfilled for it).
 - One project store per module set follows the packs (`followPacks`); a host holding two live projects in one module
   set would need a list.
 - While an Engine refuses a pack, each re-resolve costs one refused `setGraph` (the leave-out), and a rebuild refused

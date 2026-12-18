@@ -212,28 +212,28 @@ JSON**, backed by two mechanisms:
    `"malformed"`) rather than one null: a **malformed** root stays writable on purpose,
    so a corrupted file heals on the next change. Only "from the future" is protected.
 
-2. **Migrations (raw-JSON, latest-schema-only).** Keep only the LATEST zod schema per
-   root — never a per-version copy. On a breaking (non-additive) change, bump the root's
-   version constant and add ONE raw `(obj) => obj` step to that root's migrations map,
-   keyed by from-version, which sits beside the root's version constant: `PROJECT_MIGRATIONS` in
+2. **Migrations (raw-JSON, latest-schema-only).** Keep only the LATEST zod schema per root, never a per-version copy. On
+   a breaking (non-additive) change, bump the root's version constant and add ONE raw `(obj) => obj` step to that root's
+   migrations map, keyed by from-version, which sits beside the root's version constant: `PROJECT_MIGRATIONS` in
    [projectConfig.ts](../packages/retroplug/src/projectConfig.ts), `USER_CONFIG_MIGRATIONS` in
    [userConfigSerialization.ts](../packages/retroplug/src/userConfigSerialization.ts), `BINDINGS_MIGRATIONS` and
    `RECENT_MIGRATIONS` in [bindingSerialization.ts](../packages/retroplug/src/bindingSerialization.ts) and
    [recentSerialization.ts](../packages/retroplug/src/recentSerialization.ts)
-   ([migrate.ts](../packages/retroplug/src/migrate.ts) holds the machinery they share). On load
-   `migrateRaw` applies the ordered chain from the file's stamp up to current, on the RAW
-   object, **before** the (latest) zod schema validates. Steps must be idempotent-safe (an
-   unstamped file floors to current). The project **v1→v2** (`PROJECT_MIGRATIONS[1]`)
-   backfills each system's `core` from `platform`; **v2→v3** (`PROJECT_MIGRATIONS[2]`)
-   rewrites the integer enum settings (the project `layout`/`midiRouting`/`audioRouting`
-   and the per-system role-config enums (`model`/`highpass`/`region`/`channelExportMode`/lsdj `mode`)) to their string
-   values (the label tuples in each package's `ts/enums.ts`, plus the project's
-   own in [settingsEnums.ts](../packages/retroplug/src/settingsEnums.ts) and [midiRouting.ts](../packages/core/ts/midiRouting.ts)).
-   **v3→v4** (`PROJECT_MIGRATIONS[3]`) renames the two role kinds the EverMIDI → BlipToaster
-   rename moved: `evermidi` → `bliptoaster` and `evermidi-assets` → `bliptoaster-assets`. Role
-   `kind` is persisted verbatim, so this is the case a rename of any role kind must follow: an
-   exact-match map over `systems[].roles[].kind`, leaving each role's `config` untouched (the
-   assets role's `overrides` list is the user's kit/font/theme replacements).
+   ([migrate.ts](../packages/retroplug/src/migrate.ts) holds the machinery they share). On load `migrateRaw` applies the
+   ordered chain from the file's stamp up to current, on the RAW object, **before** the (latest) zod schema validates.
+   Steps must be idempotent-safe (an unstamped file floors to current). The project **v1→v2** (`PROJECT_MIGRATIONS[1]`)
+   backfills each system's `core` from `platform`: the core the v1 writer ran that platform on, from a frozen table
+   (`V1_CORES`), so a v1 NES system names its writer's core whether or not a console claims `nes` today and is held as a
+   placeholder when no package registers that core, or today's default core for a platform that writer did not know;
+   **v2→v3** (`PROJECT_MIGRATIONS[2]`) rewrites the integer enum settings (the project
+   `layout`/`midiRouting`/`audioRouting` and the per-system role-config enums
+   (`model`/`highpass`/`region`/`channelExportMode`/lsdj `mode`)) to their string values (the label tuples in each
+   package's `ts/enums.ts`, plus the project's own in [settingsEnums.ts](../packages/retroplug/src/settingsEnums.ts) and
+   [midiRouting.ts](../packages/core/ts/midiRouting.ts)). **v3→v4** (`PROJECT_MIGRATIONS[3]`) renames the two role kinds
+   the EverMIDI → BlipToaster rename moved: `evermidi` → `bliptoaster` and `evermidi-assets` → `bliptoaster-assets`.
+   Role `kind` is persisted verbatim, so this is the case a rename of any role kind must follow: an exact-match map over
+   `systems[].roles[].kind`, leaving each role's `config` untouched (the assets role's `overrides` list is the user's
+   kit/font/theme replacements).
 
 **Config sections are the same policy at config.json's root.** A non-core ROOT key of `config.json` is a package's
 `ProjectSection` (`definePackage({ configSections })`, [configSections.ts](../packages/retroplug/src/configSections.ts),
@@ -323,11 +323,11 @@ places nothing for it; its only edit is Remove. A save writes its `raw` and its 
 opened without a pack and saved again is the file it was, and a DAW's `getState` goes through the same path. A ROM no
 detector reads under a platform that IS registered (a corrupt or replaced file), and a system whose build failed, are
 held with a `"rom"` need, which names no pack and is not counted in `missingPacks`. A system that fails the parse for
-any other reason (a malformed field) is still dropped, as is a v1 file's system with an unknown platform (its core is
-never backfilled).
-`loaded` carries `missingPacks` (the distinct packs the placeholders and the live systems' missing roles need, with
-their counts) when there are any. When the pack arrives the project re-resolves and the placeholder is built from its
-kept JSON and entries ([03](03-ts-layer.md#placeholders-and-the-live-load)).
+any other reason (a malformed field) is still dropped, as is a v1 file's system on a platform that neither the v1
+writer's frozen core table nor a registered console knows (no core is backfilled for it). `loaded` carries
+`missingPacks` (the distinct packs the placeholders and the live systems' missing roles need, with their counts) when
+there are any. When the pack arrives the project re-resolves and the placeholder is built from its kept JSON and entries
+([03](03-ts-layer.md#placeholders-and-the-live-load)).
 
 **`provenance`** is a member of each saved system: `platform` (the package that provided its platform and core), `embed`
 (its embedded ROM's) and `roles` (each role kind's package), each `{ id, name, version? }`, written from the registries

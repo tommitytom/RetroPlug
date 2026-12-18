@@ -9,18 +9,23 @@ import type { SystemEntry } from "../../src/systemsList";
 
 const identity = (p: string) => p;
 
+// The step backfills the core the v1 writer meant, frozen, not the console that claims the platform today: the stub
+// claims `nes` here (test/_stubNes.ts), but a v1 NES system was written for the v1 writer's NES core, so it loads as a
+// placeholder needing that core, as a v2 file naming it does, rather than being moved onto the stub.
 test("v1→v2: core is backfilled from platform on load", () => {
   const raw = JSON.stringify({
     schemaVersion: "1", // pre-core
     settings: {},
     systems: [
       { platform: "gb", romPath: "/a.gb" }, // → sameboy
-      { platform: "nes", romPath: "/b.nes" }, // → stubnes: the console claiming nes here (test/_stubNes.ts)
+      { platform: "nes", romPath: "/b.nes" }, // → mesen, which no package of this build registers
     ],
   });
   const cfg = parseConfig(raw);
-  expect(cfg.systems.map((s) => s.core)).toEqual(["sameboy", "stubnes"]);
-  expect(cfg.systems.map((s) => s.platform)).toEqual(["gb", "nes"]);
+  expect(cfg.systems.map((s) => [s.platform, s.core])).toEqual([["gb", "sameboy"]]);
+  const placeholders = cfg.placeholders ?? [];
+  expect(placeholders.map((p) => [p.index, p.raw.platform, p.raw.core])).toEqual([[1, "nes", "mesen"]]);
+  expect(placeholders[0]?.needs.map((n) => [n.what, n.key])).toEqual([["core", "mesen"]]);
 });
 
 test("a v2 config keeps its explicit core (migration is a no-op)", () => {

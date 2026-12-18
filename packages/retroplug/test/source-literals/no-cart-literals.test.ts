@@ -120,12 +120,16 @@ const CART_IDS = [
  *  all three: the fixture case scans it too, so a directory dropping out of the real case fails there as well. */
 const SHELL_DIRS = "src,cli,ui";
 
-/** The one deliberate copy of a package's knowledge in the shell, held to being used: the v2 to v3 step's enum
- *  tables are keyed by role kind, and five of those kinds are a console's or a cart's own (the guard reads a cart's
- * role kinds too, from its pack.json). The step may not read the
- *  registry - it freezes the v2 writer's lists so a package's rename cannot move what an old file means (decision
- *  13) - so its keys are the old file's spellings, not a lookup, and its five package keys stay. */
+/** The one deliberate copy of a package's knowledge in the shell, held to being used: the project migrations' frozen
+ *  tables. The v2 to v3 step's enum tables are keyed by role kind, and five of those kinds are a console's or a cart's
+ *  own (the guard reads a cart's role kinds too, from its pack.json); the v1 to v2 step's core table is keyed by the
+ *  v1 writer's three platforms and names their cores. A step may not read the registry: it freezes what its writer
+ *  meant, so a package's rename or a console another pack provides cannot move what an old file means (decision 13).
+ *  Its keys are the old file's spellings, not a lookup, and they stay. */
 const FROZEN_MIGRATION_KEYS = [
+  { file: "packages/retroplug/src/projectConfig.ts", value: "gb" },
+  { file: "packages/retroplug/src/projectConfig.ts", value: "nes" },
+  { file: "packages/retroplug/src/projectConfig.ts", value: "gba" },
   { file: "packages/retroplug/src/projectConfig.ts", value: "sameboy" },
   { file: "packages/retroplug/src/projectConfig.ts", value: "mesen" },
   { file: "packages/retroplug/src/projectConfig.ts", value: "mgb" },
