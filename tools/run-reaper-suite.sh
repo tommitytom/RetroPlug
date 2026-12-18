@@ -67,13 +67,15 @@ declare -A AUTHOR_LUA FIXTURE RPP WAV JACKP SCEN_ENV ANALYZE
 # Scenarios whose fixture the author could not make because its ROM is not in the resources tree: a resource-less
 # checkout SKIPS them rather than failing, since nothing about the code is under test when the fixture is absent.
 declare -A FIXTURE_SKIPPED
-# Scenarios whose prerequisite the build block could not make (a cart pack): they FAIL with the reason, not skip.
+# Scenarios whose prerequisite the build block could not make (a cart pack): they FAIL with the reason, not skip. No leg
+# sets it now; it is kept as the seam for a cart leg's pack (the DAW harness work).
 declare -A LEG_BROKEN
 # The cart pack folder an editor scenario loads (RP_CART_PACKS), kept apart from EDITOR_ENV so a path may hold a space.
+# No leg fills it now; kept as the same seam.
 declare -A EDITOR_PACKS
 
 # The cart pack each cart scenario's fixture rides (no product links a cart): the staged folder, exported to Reaper as
-# RETROPLUG_PACK_PATH by the author and render wrappers. The build block below fills it.
+# RETROPLUG_PACK_PATH by the author and render wrappers. No leg fills it now; kept as the same seam.
 declare -A CART_PACKS
 
 RENDER_SCENARIOS=(mgb-smoke mgb-midi-timing lsdj-midi-metro lsdj-arduinoboy-metro lsdj-midi-drift)

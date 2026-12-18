@@ -116,7 +116,7 @@ if [ -n "${RP_PARAMS_ROM:-}" ]; then
   IFS=';' read -r -a EXPECT <<<"$RP_PARAMS_EXPECT_LANES"
   for want in "${EXPECT[@]}"; do
     [ -n "$want" ] || continue
-    grep -qF "	1: $want" "$OUT" || { echo "FAIL: the host does not report '1: $want'." >&2; fail=1; }
+    grep -qP "\t1: \Q$want\E\$" "$OUT" || { echo "FAIL: the host does not report '1: $want'." >&2; fail=1; }
   done
   [ "$fail" = "0" ] || exit 1
   echo "PASS: the host reports this build's lanes ($claimed claimed)."
