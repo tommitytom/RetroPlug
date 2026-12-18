@@ -1,5 +1,6 @@
+// @rp-test-product desktop
 // The menus held to what the OLD code built (docs/modular-graph-phase-f4b-design.md section 7.5, item 1), for the whole
-// matrix the case file describes: every console, every tracker cart, a project that drives an N8 and one with a
+// matrix the case file describes: the Game Boy, the fixture console and the stub NES, every tracker cart, a project that drives an N8 and one with a
 // Launchpad running MI.MAP, a two-system project (the Link Group row), the start menu and the settings menus, a
 // standalone host with a control-surface scan idle and in flight, the trackers with songs and a working song, an
 // override and a pinned BlipToaster, a tracker whose ROM cannot be read, and the role and controller configs a
@@ -53,6 +54,7 @@
 import { test, expect } from "@retroplug/testing";
 import recorded from "./recorded-matrix.json";
 import { CASES, collect, type RecordedMatrix } from "./recorded-cases";
+import "../_stubNes";
 
 // txiki's file write, declared as the runner's other tests do.
 declare const tjs: { env: Record<string, string | undefined>; writeFile(path: string, data: string): Promise<void> };
@@ -84,6 +86,11 @@ if (updateCases.length > 0) {
     await tjs.writeFile("test/menu/recorded-matrix.json", JSON.stringify(merged, null, 1) + "\n");
   });
 }
+
+test("the matrix records exactly the cases this file builds", () => {
+  // A case renamed or deleted leaves its record behind, which no comparison reads: the keys and the cases must match.
+  expect(Object.keys(recorded as unknown as RecordedMatrix).sort()).toEqual(CASES.map((c) => c.name).sort());
+});
 
 for (const c of CASES) {
   test(`${c.name}: the menu tree is the recorded one`, () => {
