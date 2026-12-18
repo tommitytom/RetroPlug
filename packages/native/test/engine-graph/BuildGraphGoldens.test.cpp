@@ -4,16 +4,17 @@
 // with protocol nodes, controllers and every MIDI routing mode (build-graph-role-goldens.test.ts). Those tests only
 // compare documents. Here each distinct request is handed to a fresh Engine with the real packages (the script nodes
 // among them, from the script bundle every Engine embeds), so a port name, a settings key or a node limit the planner
-// refuses fails here for a shape no other suite runs: chained adds past rp.core.add's 16 inputs, a NES's ten channels,
-// the Game Boy stems, link cables under every routing, the routing's outputs for thirty-three systems, and each
-// protocol node type wired into the system node it feeds, an LSDj's serial-out decoder after its Game Boy, the N8 cart
-// node, and the control surface's two nodes.
+// refuses fails here for a shape no other suite runs: chained adds past rp.core.add's 16 inputs, the fixture console's
+// five channels, the Game Boy stems, link cables under every routing, the routing's outputs for thirty-three systems,
+// and each protocol node type wired into the system node it feeds, an LSDj's serial-out decoder after its Game Boy, the
+// fixture cart node, and the control surface's two nodes.
 //
 // The cores are real: each system node builds its own from the resources its settings name (docs/
 // modular-graph-phase-c3-design.md section 6), so here each of a case's systems' ROMs is put in the engine's resource
-// table and the document is pointed at those ids before it is handed over. A NES in the case's model carries its
-// export mode as its node's construct-time setting, and the case's tap arm rides the request, so each system with a tap
-// must end in the mode it armed, or the one it was built in. Each plan then runs, and its blocks must fault no node,
+// table and the document is pointed at those ids before it is handed over. A fixture console in the case's model
+// carries its layout (its export mode) as its node's construct-time setting, and the case's tap arm rides the request,
+// so each system with a tap must end in the mode it armed, or the one it was built in. Each plan then runs, and its
+// blocks must fault no node,
 // throw in no script node and drop no message: a document can plan and still wedge a linked group or a node's process,
 // and the script host catches a script node's throw, counts it and runs the node again next block, rather than
 // faulting. A build-graph.json plan runs one quiet block. A build-graph-roles.json plan runs twenty, with the
