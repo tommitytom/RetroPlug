@@ -1,12 +1,14 @@
+// @rp-test-product desktop
 // The graph the stores publish (docs/modular-graph-phase-b2-design.md section 3): one setGraph per edit that
-// changes what runs, re-arming the NES tap where the edit builds or drops a core or changes the routing; a
+// changes what runs, re-arming the tap where the edit builds or drops a core or changes the routing; a
 // project load publishing its clear, then placing every system at once, whatever its adopts did; the build
 // spec carrying serial-out capture; and DirectGraph keeping the B1 translator's model for callers with no store.
 // Each document places the script nodes that feed the systems (docs/modular-graph-phase-b3b-design.md section 4): the
 // MIDI routing, the controller and a protocol node for each role that has one, so an edit to such a role, the MIDI
 // routing or the controller publishes too. And each system node carries its knobs
 // (docs/modular-graph-phase-c2-design.md section 5): an edit of a setting (a core config's setting field, an LSDj's
-// mode and with it its Game Boy's capture) publishes, an edit of a param (a gain, a NES's expansion volume) is set live
+// mode and with it its Game Boy's capture) publishes, an edit of a param (a gain, a console config's param: the
+// fixture's level or expansion volume) is set live
 // with no publish, and nothing else publishes.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
@@ -35,7 +37,9 @@ import { lsdjSyncNode } from "@retroplug/lsdj/lsdjSyncNode";
 // of the script host's contexts.
 import "../../src/script/bundle";
 import { warned } from "../_warnings";
-import { gbRom, ggRom, lsdjRom, nesRom } from "./fixtures";
+import { gbRom, lsdjRom, toneRom } from "./fixtures";
+import { stubNesRom } from "../_stubNes";
+import { realCartsRegistry } from "../../src/contributions/consoleRegistries";
 import {
   TRACKFIX_ASSETS_ROLE,
   trackfixAssetCatalog,
@@ -87,6 +91,12 @@ commitContributions(
   ),
 );
 
+// The fixture console's real cart (rp.consolefix.cart), which no shipped half registers: committed for the whole file,
+// so every fixture system drives it unless its config opts out (driveRealCart), as the cart cases below need.
+commitContributions([
+  { registry: realCartsRegistry, pkg: "consolefix", items: [{ platform: "fixture", cartNode: "rp.consolefix.cart" }] },
+] as never);
+
 // The protocol roles the shell cases below cover are every package's, the carts' being their own repos' (risa's: its
 // repo's test/cli/roles.test.ts).
 
@@ -97,7 +107,7 @@ function project() {
   const be = new MockBackend("/cfg");
   be.seed("/roms/a.gb", gbRom());
   be.seed("/roms/b.gb", gbRom());
-  be.seed("/roms/c.nes", nesRom());
+  be.seed("/roms/c.rpfix", toneRom());
   be.seed("/roms/lsdj.gb", lsdjRom());
   const p = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
   return { be, p, sys: p.systems };
@@ -152,17 +162,9 @@ const knobs = (be: MockBackend, id: number): Record<string, unknown> => {
   return rest;
 };
 
-// Every construct-time field of a NES node at its default: buildGraph writes them all, so the document never depends
-// on whether the stored config held one.
-const NES_CONSTRUCT = {
-  sdRoot: "",
-  fifo: "instant",
-  fifoDepth: 0,
-  fifoBytesPerSecond: 0,
-  n8Link: "auto",
-  n8LinkRttUs: 2200,
-  channelExportMode: "mix",
-};
+// Every construct-time field of a fixture node at its default: buildGraph writes them all, so the document never
+// depends on whether the stored config held one.
+const TONE_CONSTRUCT = { layout: "mix" };
 
 // The nodes a role of `kind` on Game Boy `id` is placed as, in document order: lsdj-sync's two (its rp.lsdj.sync, and
 // its serial-out decoder after the systems), any other's one.
@@ -199,69 +201,71 @@ test("a replace takes the slot of the system it replaces", () => {
   const a = sys.addSystem("/roms/a.gb")!;
   const b = sys.addSystem("/roms/b.gb")!;
   const n = be.graphRequests.length;
-  const c = sys.replaceSystem(a, "/roms/c.nes")!;
+  const c = sys.replaceSystem(a, "/roms/c.rpfix")!;
   expect(since(be, n)).toEqual([{ slots: [c, b], tap: {} }]);
   expect(be.replacedBy({ id: c })).toBe(a);
-  // The replacing NES boots in the default (mix) mode, and the graph places it as a NES.
-  expect(be.bootOf(c)?.type).toBe("rp.mesen.nes");
-  expect(be.bootOf(c)?.settings.channelExportMode).toBe("mix");
+  // The replacing fixture system boots in the default (mix) layout, and the graph places it as one.
+  expect(be.bootOf(c)?.type).toBe("rp.consolefix.tone");
+  expect(be.bootOf(c)?.settings.layout).toBe("mix");
 });
 
 test("a gain or expansion-volume edit sets its param live and publishes nothing", () => {
   const { be, p, sys } = project();
   const a = sys.addSystem("/roms/a.gb")!;
-  const c = sys.addSystem("/roms/c.nes")!;
+  const c = sys.addSystem("/roms/c.rpfix")!;
   const n = be.graphRequests.length;
   const publishes = countPublishes(p.graph);
   expect(sys.setGain(a, -6)).toBe(true);
   expect(sys.setGain(c, -500)).toBe(true); // clamped
-  expect(sys.setRoleConfig(c, "mesen", { expansionVolume: 40 })).toBe(true);
-  expect(sys.setRoleConfig(c, "mesen", { expansionVolume: 40 })).toBe(true); // moves nothing: sets nothing
+  expect(sys.setRoleConfig(c, "consolefix", { expansionVolume: 40 })).toBe(true);
+  expect(sys.setRoleConfig(c, "consolefix", { expansionVolume: 40 })).toBe(true); // moves nothing: sets nothing
   expect(publishes.n).toBe(0); // not even a document for the dedupe to drop
   expect(since(be, n)).toEqual([]);
   expect(be.paramCalls).toEqual([
     { nodeId: `sys-${a}`, paramId: "gain", value: -6 },
     { nodeId: `sys-${c}`, paramId: "gain", value: -90 },
-    // A NES that drives a cart carries the knob on the cart's node too: a live edit publishes no document, so this
-    // is the only thing that moves the real console's master volume.
+    // A fixture system that drives a cart carries the knob on the cart's node too: a live edit publishes no document,
+    // so this is the only thing that moves the real console's master volume.
     { nodeId: `sys-${c}`, paramId: "expansionVolume", value: 40 },
     { nodeId: `cart-${c}`, paramId: "expansionVolume", value: 40 },
   ]);
   // The next document, whatever publishes it, carries the values set live.
   p.setMidiRouting(MidiRouting.OneChannelPerInstance);
   expect(be.graphNode(`sys-${a}`)?.params).toEqual(canon({ gain: -6 }));
-  expect(be.graphNode(`sys-${c}`)?.params).toEqual(canon({ gain: -90, expansionVolume: 40 }));
+  expect(be.graphNode(`sys-${c}`)?.params).toEqual(canon({ gain: -90, level: 100, expansionVolume: 40 }));
+  expect(be.graphNode(`cart-${c}`)?.params).toEqual({ expansionVolume: 40 });
   // A render's shape republish too: it builds from the graph's model, which the live edit kept in step, so it does
   // not put back the values the last document carried.
   expect(p.graph.withShape({ kind: "perSystem" }, () => true)).toBe(true);
   expect(be.graphNode(`sys-${a}`)?.params).toEqual(canon({ gain: -6 }));
-  expect(be.graphNode(`sys-${c}`)?.params).toEqual(canon({ gain: -90, expansionVolume: 40 }));
+  expect(be.graphNode(`sys-${c}`)?.params).toEqual(canon({ gain: -90, level: 100, expansionVolume: 40 }));
 });
 
 test("driving a real cart is placement, not a knob: its edit publishes the document and moves the cart node", () => {
   const { be, p, sys } = project();
   const a = sys.addSystem("/roms/a.gb")!;
-  const c = sys.addSystem("/roms/c.nes")!;
-  // A NES drives the cart by default: buildGraph places its rp.n8.nes, fed from the same protocol nodes its core is.
-  expect(be.graphNode(`cart-${c}`)?.type).toBe("rp.n8.nes");
+  const c = sys.addSystem("/roms/c.rpfix")!;
+  // A fixture system drives the cart by default (this file commits it): buildGraph places its cart node, fed from the
+  // same protocol nodes its core is.
+  expect(be.graphNode(`cart-${c}`)?.type).toBe("rp.consolefix.cart");
   const n = be.graphRequests.length;
   const publishes = countPublishes(p.graph);
-  expect(sys.setRoleConfig(c, "mesen", { driveRealCart: false })).toBe(true);
+  expect(sys.setRoleConfig(c, "consolefix", { driveRealCart: false })).toBe(true);
   // A document of its own, not a live param: nothing is set on a node, the graph is republished.
   expect(since(be, n).length).toBe(1);
   expect(publishes.n).toBe(1);
   expect(be.graphNode(`cart-${c}`)).toBe(undefined);
   expect(be.lastDocument()!.wires.some((w) => w.to.startsWith(`cart-${c}`))).toBe(false);
   // The emulated node stays and keeps its own wiring (a "real cart only" system is later work).
-  expect(be.graphNode(`sys-${c}`)?.type).toBe("rp.mesen.nes");
+  expect(be.graphNode(`sys-${c}`)?.type).toBe("rp.consolefix.tone");
   // An expansion-volume edit now reaches only the emulated node: no cart node is placed, so none is set (the shared
   // predicate gates both the placement and the live copy).
   const calls = be.paramCalls.length;
-  expect(sys.setRoleConfig(c, "mesen", { expansionVolume: 30 })).toBe(true);
+  expect(sys.setRoleConfig(c, "consolefix", { expansionVolume: 30 })).toBe(true);
   expect(be.paramCalls.slice(calls)).toEqual([{ nodeId: `sys-${c}`, paramId: "expansionVolume", value: 30 }]);
   // Back on: the node returns, and nothing is set live by either edit.
-  expect(sys.setRoleConfig(c, "mesen", { driveRealCart: true })).toBe(true);
-  expect(be.graphNode(`cart-${c}`)?.type).toBe("rp.n8.nes");
+  expect(sys.setRoleConfig(c, "consolefix", { driveRealCart: true })).toBe(true);
+  expect(be.graphNode(`cart-${c}`)?.type).toBe("rp.consolefix.cart");
   expect(a).toBeGreaterThan(0);
 });
 
@@ -269,7 +273,7 @@ test("a setting edit publishes its system node's settings, without a re-arm; a l
   const { be, p, sys } = project();
   const a = sys.addSystem("/roms/a.gb")!;
   const b = sys.addSystem("/roms/b.gb")!;
-  const c = sys.addSystem("/roms/c.nes")!;
+  const c = sys.addSystem("/roms/c.rpfix")!;
   const n = be.graphRequests.length;
   const publishes = countPublishes(p.graph);
   sys.setRoleConfig(a, "sameboy", { highpass: "removeDcOffset" });
@@ -279,9 +283,9 @@ test("a setting edit publishes its system node's settings, without a re-arm; a l
   expect(knobs(be, a)).toEqual(
     canon({ model: "dmgB", fastBoot: true, highpass: "removeDcOffset", colorCorrection: "disabled", dmgPalette: "dmg", lightTemperature: 0, serialOutCapture: "off" }),
   );
-  sys.setRoleConfig(c, "mesen", { region: "pal", expansionVolume: 25 }); // the document carries the param too
-  expect(be.graphNode(`sys-${c}`)?.settings?.region).toBe("pal");
-  expect(be.graphNode(`sys-${c}`)?.params).toEqual(canon({ gain: 0, expansionVolume: 25 }));
+  sys.setRoleConfig(c, "consolefix", { transpose: 5, expansionVolume: 25 }); // the document carries the param too
+  expect(be.graphNode(`sys-${c}`)?.settings?.transpose).toBe(5);
+  expect(be.graphNode(`sys-${c}`)?.params).toEqual(canon({ gain: 0, level: 100, expansionVolume: 25 }));
   expect(since(be, n).length).toBe(3);
   expect(be.paramCalls).toEqual([]);
   // An edit that moves no setting publishes nothing: the same values, the group it is already in.
@@ -299,16 +303,16 @@ test("a setting edit publishes its system node's settings, without a re-arm; a l
 test("a knob edit reaches the engine as a document or a param, and reload-on-ROM-change not at all", () => {
   const { be, sys } = project();
   const a = sys.addSystem("/roms/lsdj.gb")!;
-  const c = sys.addSystem("/roms/c.nes")!;
+  const c = sys.addSystem("/roms/c.rpfix")!;
   const from = be.log.length;
   sys.setGain(a, -3);
   sys.setReloadOnRomChange(a, true);
   sys.setRoleConfig(a, "sameboy", { model: "sgb", lightTemperature: 0.5 });
   sys.setRoleConfig(a, "lsdj-sync", { mode: LsdjSyncMode.MasterSync });
-  sys.setRoleConfig(c, "mesen", { region: "ntsc", expansionVolume: 150, removeSpriteLimit: true });
-  sys.setRoleConfig(c, "mesen", { expansionVolume: 120 });
-  // The gain and the last expansion volume set live (the NES drives a cart, so its knob reaches both nodes), every
-  // other edit a document, in that order: nothing else reaches the backend.
+  sys.setRoleConfig(c, "consolefix", { transpose: -3, expansionVolume: 150, level: 80 });
+  sys.setRoleConfig(c, "consolefix", { expansionVolume: 120 });
+  // The gain and the last expansion volume set live (the fixture system drives the cart, so its knob reaches both
+  // nodes), every other edit a document, in that order: nothing else reaches the backend.
   expect(be.log.slice(from)).toEqual(["setParam", "setGraph", "setGraph", "setGraph", "setParam", "setParam"]);
   // reload-on-ROM-change is TS's alone (the file watcher): it reaches no backend at all.
   expect(sys.view()[0].settings.reloadOnRomChange).toBe(true);
@@ -319,10 +323,10 @@ test("a loaded project's saved gain and core config reach its system's node in t
   // gain it was saved with.
   const { be, p, sys } = project();
   const a = sys.addSystem("/roms/a.gb")!;
-  const c = sys.addSystem("/roms/c.nes")!;
+  const c = sys.addSystem("/roms/c.rpfix")!;
   sys.setGain(a, -12);
   sys.setRoleConfig(a, "sameboy", { model: "mgb" });
-  sys.setRoleConfig(c, "mesen", { expansionVolume: 60, s5bNoise: "chip" });
+  sys.setRoleConfig(c, "consolefix", { expansionVolume: 60, transpose: 4 });
   const bytes = p.exportBytes()!;
   p.newProject();
   const calls = be.paramCalls.length;
@@ -330,8 +334,8 @@ test("a loaded project's saved gain and core config reach its system's node in t
   const [la, lc] = sys.systems().map((e) => e.id);
   expect(be.graphNode(`sys-${la}`)?.params).toEqual(canon({ gain: -12 }));
   expect(be.graphNode(`sys-${la}`)?.settings?.model).toBe("mgb");
-  expect(be.graphNode(`sys-${lc}`)?.params).toEqual(canon({ gain: 0, expansionVolume: 60 }));
-  expect(be.graphNode(`sys-${lc}`)?.settings?.s5bNoise).toBe("chip");
+  expect(be.graphNode(`sys-${lc}`)?.params).toEqual(canon({ gain: 0, level: 100, expansionVolume: 60 }));
+  expect(be.graphNode(`sys-${lc}`)?.settings?.transpose).toBe(4);
   expect(be.paramCalls.length).toBe(calls); // the document, not a live call
 });
 
@@ -351,7 +355,7 @@ test("a duplicate is placed after its source, and inheriting the link group cabl
 
 test("a routing change re-arms the tap, even to the mode already set", () => {
   const { be, p, sys } = project();
-  const c = sys.addSystem("/roms/c.nes")!;
+  const c = sys.addSystem("/roms/c.rpfix")!;
   const n = be.graphRequests.length;
   p.setAudioRouting("stereo"); // the default: the document is unchanged, and it is sent for the re-arm
   p.setAudioRouting("pinSplit");
@@ -392,7 +396,7 @@ test("a load where one system does not build publishes once, with the rest", () 
   const { be, p, sys } = project();
   sys.addSystem("/roms/a.gb");
   sys.addSystem("/roms/b.gb");
-  sys.addSystem("/roms/c.nes");
+  sys.addSystem("/roms/c.rpfix");
   const bytes = p.exportBytes()!;
   const putResource = be.putResource.bind(be);
   let roms = 0;
@@ -744,16 +748,17 @@ test("a load publishes its project's routing, not the one before it", () => {
   expect(last.document === documentFor(sys, "stereo", shape)).toBe(false); // and that is not the default's
 });
 
-test("a pinSplit project's lone NES arms the tap in the load's publish", () => {
+test("a pinSplit project's lone fixture system arms the tap in the load's publish", () => {
   const { be, p, sys } = project();
-  sys.addSystem("/roms/c.nes");
+  sys.addSystem("/roms/c.rpfix");
   p.setAudioRouting("pinSplit");
   const bytes = p.exportBytes()!;
   p.newProject();
   const n = be.graphRequests.length;
   expect(p.loadBytes(bytes, "/").kind).toBe("loaded");
-  const [nes] = sys.systems().map((e) => e.id);
-  expect(since(be, n)).toEqual([{ slots: [nes], tap: { arm: { id: nes, mode: 1 } } }]); // an empty clear sends nothing
+  const [tone] = sys.systems().map((e) => e.id);
+  // an empty clear sends nothing
+  expect(since(be, n)).toEqual([{ slots: [tone], tap: { arm: { id: tone, mode: 1 } } }]);
 });
 
 test("an adopt outside a load places its core at once", () => {
@@ -804,7 +809,7 @@ test("a systems store on its own publishes its systems at the stereo routing", (
 test("each document places the routing and a protocol node for each role that has one, in slot order", () => {
   const { be, sys } = project();
   const a = sys.addSystem("/roms/lsdj.gb")!;
-  const c = sys.addSystem("/roms/c.nes")!;
+  const c = sys.addSystem("/roms/c.rpfix")!;
   expect(be.graphNode("routing")?.settings).toEqual({ mode: "sendToAll", systems: [a, c] });
   expect(be.graphNode("controller")).toBe(undefined); // none enabled
   // Only the roles with a protocol node are placed: the core's own config role and the feature roles with no DSP
@@ -813,7 +818,7 @@ test("each document places the routing and a protocol node for each role that ha
   expect(roles[0].includes("sameboy")).toBe(true);
   expect(roles[0].includes("lsdj-assets")).toBe(true);
   expect(be.protocolNodes(a)).toEqual(roleNodes(a, "lsdj-sync"));
-  expect(be.protocolNodes(c)).toEqual([`sys-${c}/nes-n8-midi`]);
+  expect(be.protocolNodes(c)).toEqual([`sys-${c}/consolefix-midi`]);
   // The Game Boy's serial out goes forward into its lsdj-sync role's decoder, in the block the core captured it.
   expect(be.lastDocument()!.wires.filter((w) => w.feedback)).toEqual([]);
   expect(wired(be, `sys-${a}.serialOut`, `sys-${a}/lsdj-sync/out.serialOut`)).toBe(true);
@@ -947,9 +952,11 @@ const SCRIPT_NODES = new Map(
 // The C++ node types buildGraph places. A type in neither this nor the bundle is one the engine registers nowhere.
 const NATIVE_TYPES = new Set([
   "rp.host.midi-in", "rp.host.midi-out", "rp.host.audio-out", "rp.core.split", "rp.core.add",
-  "rp.launchpad.surface-in", "rp.launchpad.surface-out", "rp.n8.nes",
-  "rp.sameboy.gb", "rp.mesen.nes", "rp.mesen.gba", "rp.mesen.sms",
+  "rp.launchpad.surface-in", "rp.launchpad.surface-out",
+  "rp.sameboy.gb",
   "rp.consolefix.tone", // the fixture console's system node, native in its pack
+  "rp.consolefix.cart", // the committed cart is placed in the adversarial documents, and the check fails closed
+  "rp.stubnes.nes", "rp.n8.nes", // the stub console's system node, and the N8's cart it drives (nes-n8-midi's cart)
 ]);
 
 // What the engine's planner would refuse `doc` for, of the refusals a document TS builds can earn it: a node id used
@@ -1018,9 +1025,10 @@ test("whatever a loaded project stores for a protocol role, the store hands its 
   // strict schema takes, for every kind with a protocol node. A kind added to the table without a cart here fails.
   const { be, sys } = project();
   be.seed("/roms/t.rpfix", trackfixRom("TRAKFIX1"));
+  be.seed("/roms/s.nes", stubNesRom());
   const carts: Record<string, { romPath?: string; embeddedRom?: string }> = {
     mgb: { embeddedRom: "mgb" },
-    "nes-n8-midi": { romPath: "/roms/c.nes" },
+    "nes-n8-midi": { romPath: "/roms/s.nes" },
     "consolefix-midi": { romPath: "/roms/t.rpfix" },
     "trackfix-sync": { romPath: "/roms/t.rpfix" },
     "lsdj-sync": { romPath: "/roms/lsdj.gb" },
@@ -1229,17 +1237,17 @@ test("a ROM that earns no tracker marker leaves the stored marker order standing
   // has gone cannot reach this at all: the store refuses to place a system whose ROM it cannot read, so there is no
   // order to resolve - the last assertion below is that refusal.)
   const { be, sys } = project();
-  const mesen: RoleInstance = { kind: "mesen", config: {} };
+  const fixture: RoleInstance = { kind: "consolefix", config: {} };
   const sameboy: RoleInstance = { kind: "sameboy", config: {} };
   const orders: RoleInstance[][] = [
     [{ kind: "trackfix", config: {} }, { kind: "otherfix", config: {} }],
     [{ kind: "otherfix", config: {} }, { kind: "trackfix", config: {} }],
   ];
-  be.seed("/roms/plain.nes", nesRom());
+  be.seed("/roms/plain.rpfix", toneRom());
   for (const order of orders) {
-    // Readable bytes no provider claims: classified from its iNES header, earned by nobody.
+    // Readable bytes no tracker provider claims: classified from its fixture header, earned by nobody.
     const { result: id } = warned(() =>
-      sys.adopt({ romPath: "/roms/plain.nes", core: "mesen", roles: [mesen, ...order] })!,
+      sys.adopt({ romPath: "/roms/plain.rpfix", core: "consolefix", roles: [fixture, ...order] })!,
     );
     expect(resolveTracker(sys.view().find((v) => v.id === id)!.roles)?.id).toBe(order[0].kind);
     sys.removeSystem(id!);
@@ -1252,7 +1260,7 @@ test("a ROM that earns no tracker marker leaves the stored marker order standing
   }
   // No file, nothing to earn: the store places nothing, so no later load can resolve a tracker for it either.
   const { result: absent } = warned(() =>
-    sys.adopt({ romPath: "/roms/gone.sms", core: "mesen", roles: [mesen, ...orders[0]] }),
+    sys.adopt({ romPath: "/roms/gone.rpfix", core: "consolefix", roles: [fixture, ...orders[0]] }),
   );
   expect(absent).toBe(null);
   expect(sys.systems()).toEqual([]); // the refusal places nothing, which is what the null means
@@ -1380,82 +1388,44 @@ test("a stored core config value the system node would refuse is noted, so a dro
   expect(warned(() => stored("/roms/b.gb", { model: "dmgB" })).warnings).toEqual([]);
   // A core config's param is a knob too: a value that is not a finite number cannot ride a document's param, so it is
   // dropped like a refused setting field and noted with it.
-  const nes = (over: Record<string, unknown>) =>
-    sys.adopt({ romPath: "/roms/c.nes", core: "mesen", roles: [{ kind: "mesen", config: over }] })!;
-  const dropped = warned(() => nes({ region: "PAL", expansionVolume: "40" }));
-  expect(knobs(be, dropped.result!)).toEqual(canon(NES_CONSTRUCT));
+  const tone = (over: Record<string, unknown>) =>
+    sys.adopt({ romPath: "/roms/c.rpfix", core: "consolefix", roles: [{ kind: "consolefix", config: over }] })!;
+  const dropped = warned(() => tone({ transpose: 30, level: "40" }));
+  expect(knobs(be, dropped.result!)).toEqual(canon(TONE_CONSTRUCT));
   expect(be.graphNode(`sys-${dropped.result}`)?.params).toEqual({ gain: 0 }); // the param is left out, not sent
   expect(dropped.warnings).toEqual([
-    '[systems] /roms/c.nes: its stored mesen config holds a value this build does not read as written: ' +
-      'dropped region "PAL", dropped expansionVolume "40"',
+    '[systems] /roms/c.rpfix: its stored consolefix config holds a value this build does not read as written: ' +
+      'dropped transpose 30, dropped level "40"',
   ]);
-  expect(warned(() => nes({ expansionVolume: null })).warnings).toEqual([
-    '[systems] /roms/c.nes: its stored mesen config holds a value this build does not read as written: ' +
-      'dropped expansionVolume null',
+  expect(warned(() => tone({ level: null })).warnings).toEqual([
+    '[systems] /roms/c.rpfix: its stored consolefix config holds a value this build does not read as written: ' +
+      'dropped level null',
   ]);
   // A construct-time field is a node setting too, so an unreadable one is dropped the same way: the document names the
-  // node's own default in its place, and the load says so. An unknown label's schema default equals its native
-  // default, but a value the schema would clamp or round does not: the node's own default applies, not the repaired
-  // value. A finite fraction rides the param, as any number does, and the planner rounds it.
-  const construct = warned(() => nes({ region: "pal", fifo: "futureBuild", expansionVolume: 25.7, sdRoot: "/sd" }));
+  // node's own default in its place, and the load says so. A finite fraction rides the param, as any number does, and
+  // the planner rounds it.
+  const construct = warned(() => tone({ transpose: 7, layout: "futureBuild", level: 25.7, sdRoot: "/sd" }));
   expect(construct.warnings).toEqual([
-    '[systems] /roms/c.nes: its stored mesen config holds a value this build does not read as written: ' +
-      'dropped fifo "futureBuild"',
+    '[systems] /roms/c.rpfix: its stored consolefix config holds a value this build does not read as written: ' +
+      'dropped layout "futureBuild"',
   ]);
   const settings = be.bootOf(construct.result!)!.settings;
-  expect(settings.region).toBe("pal");
-  expect(settings.fifo).toBe("instant"); // the refused label's place is the node's default, written out
+  expect(settings.transpose).toBe(7);
+  expect(settings.layout).toBe("mix"); // the refused label's place is the node's default, written out
   expect(settings.sdRoot).toBe("/sd");
-  expect(be.graphNode(`sys-${construct.result}`)?.params).toEqual(canon({ gain: 0, expansionVolume: 25.7 }));
+  expect(be.graphNode(`sys-${construct.result}`)?.params).toEqual(canon({ gain: 0, level: 25.7 }));
   // The store still keeps what the file said, for a build that knows the label.
-  const kept = sys.view().find((v) => v.id === construct.result)!.roles.find((r) => r.kind === "mesen")!.config;
-  expect(kept.fifo).toBe("futureBuild");
-  expect(kept.expansionVolume).toBe(25.7);
-  // A construct-time integer field is an integer natively (reflect-cpp reads it with static_cast<int>), so a fraction
-  // is a value the node would not read as written: left out and noted like any other, never silently truncated.
-  const fractional = warned(() =>
-    nes({ fifoDepth: 4096.5, fifoBytesPerSecond: 1_000.25, n8LinkRttUs: 2200.5 }),
-  );
+  const kept = sys.view().find((v) => v.id === construct.result)!.roles.find((r) => r.kind === "consolefix")!.config;
+  expect(kept.layout).toBe("futureBuild");
+  expect(kept.level).toBe(25.7);
+  // An integer field is an integer natively, so a fraction is a value the node would not read as written: left out and
+  // noted like any other, never silently truncated.
+  const fractional = warned(() => tone({ transpose: 2.5 }));
   expect(fractional.warnings).toEqual([
-    '[systems] /roms/c.nes: its stored mesen config holds a value this build does not read as written: ' +
-      'dropped fifoDepth 4096.5, dropped fifoBytesPerSecond 1000.25, dropped n8LinkRttUs 2200.5',
+    '[systems] /roms/c.rpfix: its stored consolefix config holds a value this build does not read as written: ' +
+      'dropped transpose 2.5',
   ]);
-  const fractionalSettings = be.bootOf(fractional.result!)!.settings;
-  expect(fractionalSettings.fifoDepth).toBe(0);
-  expect(fractionalSettings.fifoBytesPerSecond).toBe(0);
-  expect(fractionalSettings.n8LinkRttUs).toBe(2200);
-});
-
-test("an adopt never reports a key its document supplies itself (a Game Gear's gameGear)", () => {
-  const { be, sys } = project();
-  be.seed("/roms/a.gg", ggRom()); // the region nibble says Game Gear
-  const { result, warnings } = warned(() =>
-    sys.adopt({
-      romPath: "/roms/a.gg",
-      core: "mesen",
-      roles: [{ kind: "mesen", config: { gameGear: true } }],
-    }),
-  );
-  expect(result !== null).toBe(true);
-  // A Game Gear's `gameGear` is not a stored knob the schema dropped: buildGraph writes it from the platform.
-  expect(warnings.filter((w) => w.includes("gameGear"))).toEqual([]);
-  expect(be.bootOf(result!)!.settings.gameGear).toBe(true);
-});
-
-test("a hand-edited sdRoot that is not a string loads at the node's empty root, not a failed load", () => {
-  // A hand edit for "no SD root" is null. The document cannot carry it (the node reads a string), so the node's own
-  // default - the empty root, a per-process scratch directory - is written in its place: the load adopts the system
-  // rather than failing on a value the whole plan would be refused for.
-  const { be, sys } = project();
-  const { result: id, warnings } = warned(() =>
-    sys.adopt({ romPath: "/roms/c.nes", core: "mesen", roles: [{ kind: "mesen", config: { sdRoot: null } }] }),
-  );
-  expect(id !== null).toBe(true);
-  expect((be.bootOf(id!)?.settings ?? {}).sdRoot).toBe("");
-  expect(warnings).toEqual([
-    '[systems] /roms/c.nes: its stored mesen config holds a value this build does not read as written: ' +
-      'dropped sdRoot null',
-  ]);
+  expect(knobs(be, fractional.result!)).toEqual(canon(TONE_CONSTRUCT)); // no transpose: left out, not truncated
 });
 
 test("a left-out lsdj-sync arms no serial-out capture: not where it is placed, nor on an edit", () => {
@@ -1525,8 +1495,8 @@ test("DirectGraph's core config: a link group rewires, a setting rides its node,
   // An ordinal, a construct-time field, another core's field, a key every object inherits: each refused, changing
   // nothing.
   const sent = be.graphRequests.length;
-  for (const partial of [{ model: 1 }, { channelExportMode: "pins" }, { region: "pal" }, { toString: "loud" },
-    { linkGroupId: -1 }, { model: "mgb", fifo: 1 }]) // the last: one bad field refuses the whole edit
+  for (const partial of [{ model: 1 }, { layout: "split" }, { transpose: 3 }, { toString: "loud" },
+    { linkGroupId: -1 }, { model: "mgb", layout: 1 }]) // the last: one bad field refuses the whole edit
     expect(g.setCoreConfig(2, partial), JSON.stringify(partial)).toBe(false);
   expect(g.setCoreConfig(9, { model: "mgb" })).toBe(false); // not placed
   expect(be.graphRequests.length).toBe(sent);
@@ -1553,18 +1523,19 @@ test("DirectGraph's params: set live with no publish, and carried by the next do
 
 test("DirectGraph sends the document again after a live param moved its node away from it", () => {
   const be = new MockBackend("/cfg");
-  be.seed("/roms/c.nes", nesRom());
+  be.seed("/roms/c.rpfix", toneRom());
   const g = new DirectGraph(be);
-  const nes = { romPath: "/roms/c.nes", platform: "nes" as const, core: "mesen" as const, embeddedRom: "", savPath: null, statePath: null };
-  expect(g.add(nes, 1)).toBe(true);
-  expect(g.setCoreConfig(1, { expansionVolume: 200 })).toBe(true);
-  expect(g.setParam(1, "expansionVolume", 100)).toBe(true); // live: the node is at 100, the last document at 200
+  const tone = { romPath: "/roms/c.rpfix", platform: "fixture" as const, core: "consolefix" as const, embeddedRom: "",
+    savPath: null, statePath: null };
+  expect(g.add(tone, 1)).toBe(true);
+  expect(g.setCoreConfig(1, { level: 200 })).toBe(true);
+  expect(g.setParam(1, "level", 100)).toBe(true); // live: the node is at 100, the last document at 200
   const n = be.graphRequests.length;
   // The model names 200 again, the value the last SENT document carried, but the node does not have it: the document
   // is sent (the engine then compares against the value the live edit recorded) rather than skipped as unchanged.
-  expect(g.setCoreConfig(1, { expansionVolume: 200 })).toBe(true);
+  expect(g.setCoreConfig(1, { level: 200 })).toBe(true);
   expect(be.graphRequests.length).toBe(n + 1);
-  expect(be.graphNode("sys-1")?.params).toEqual({ expansionVolume: 200 });
+  expect(be.graphNode("sys-1")?.params).toEqual({ level: 200 });
 });
 
 test("DirectGraph republishes the model a refused edit put back, which frees the core the edit built", () => {
