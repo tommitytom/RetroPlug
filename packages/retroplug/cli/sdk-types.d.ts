@@ -1555,5 +1555,7 @@ export declare function systemKnobs(system: {
   coreConfig?: Readonly<Record<string, unknown>>;
   gainDb?: number;
 }): SystemKnobs;
-/** The fields of `config` the shell does not carry as written for a node of `type`, with their values. */
+/** The fields of `config` the node of `type` declares but would refuse as written, with their values: a setting field
+ *  whose value fails its check, a construct-time field it would refuse, or a param that is not a finite number. A field
+ *  the node does not declare is never named. */
 export declare function droppedKnobs(type: string, config: Readonly<Record<string, unknown>>): [string, unknown][];
