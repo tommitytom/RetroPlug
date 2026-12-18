@@ -9,7 +9,8 @@ What this doc does not repeat: the [`pnpm scripts`](06-build-test.md#pnpm-script
 `test:cli-ts` a row each (what it builds, whether CI runs it) and `reaper:all` one for the whole Reaper leg; [Running
 the Reaper leg in parallel](06-build-test.md#running-the-reaper-leg-in-parallel) owns `pnpm reaper:all` and the
 `RP_JOB_TAG` isolation that lets the legs share a machine; the parameter legs (`reaper:params`, `-clap`, `-autoload`,
-and `reaper:win-params` on Windows) are [12-dynamic-parameters.md](12-dynamic-parameters.md) section 6's; the LSDj sync and DAW-timing renders and their
+and `reaper:win-params` on Windows) are [12-dynamic-parameters.md](12-dynamic-parameters.md) section 6's; the LSDj
+sync and DAW-timing renders and their
 analyzer are [docs/lsdj.md](../docs/lsdj.md)'s; and what `retroplug-sdl` is and how it is built is
 [13-subsystems.md](13-subsystems.md)'s.
 

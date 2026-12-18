@@ -256,8 +256,10 @@ transport fields, and the graph the systems run on: the `ScriptHost` its script
 nodes (the MIDI routing, the controller session and each role's protocol node) run in, a `NodeRegistry`
 holding the node packages (`rp.core`,
 `rp.host`, `rp.sameboy`, `rp.host.io`, `rp.n8`, `rp.script`, each loaded pack's native packages (the Mesen pack's
-`rp.mesen`), and each script node pack `loadScriptPack` loaded), a `ResourceTable`, the category a system node is recognised by (its descriptor's), the
-[`GraphHost`](../packages/graph-runtime/native/src/graph/GraphHost.hpp) running the plan, and every live core by id. Every op
+`rp.mesen`), and each script node pack `loadScriptPack` loaded), a `ResourceTable`, the category a system node is
+recognised by (its descriptor's), the
+[`GraphHost`](../packages/graph-runtime/native/src/graph/GraphHost.hpp) running the plan, and every live core by id.
+Every op
 runs "now, on the calling thread"; it holds **no locks**: transport and the ppq clock are plain members mutated
 only by whichever thread owns it (the pull path or the audio loop, never concurrently). The Engine's own
 atomics are block-thread tallies the control thread reads (blocks too long to run and the last one's
@@ -297,8 +299,9 @@ staging and a staged node message handed to the node the running plan places und
       cable stays in instruction lockstep. The node zeroes the buffers it hands `finishBlock` (which
       adds into them) and sets the lane count from which of its outputs are connected
       ([10-multichannel-audio-out.md](10-multichannel-audio-out.md) section 1), telling the core that count before
-      it steps (`SystemBase::setBlockLanes`): a core whose step gates on a ring of its own (a console pack's may: the Mesen
-      pack's NES collects its audio in a mix ring and, with the tap armed, tap rings too) fills the one the block drains, so a block
+      it steps (`SystemBase::setBlockLanes`): a core whose step gates on a ring of its own (a console pack's may: the
+      Mesen pack's NES collects its audio in a mix ring and, with the tap armed, tap rings too) fills the one the
+      block drains, so a block
       the wiring sends to the mix steps on the mix's clock; a Game Boy then writes its `serialOut`.
    3. **The script nodes that read the systems.** An LSDj's serial-out decoder (`rp.lsdj.serial-out`)
       reads its Game Boy's `serialOut` of this block, over a forward wire, and sends its host MIDI out to
@@ -380,7 +383,8 @@ before any of them steps), each in queue order, the inputs in this order:
 | `buttons` | events | `pressButton(button, down)`, from a 2-byte payload `[button, down]` |
 
 The order shows only on a core that lands MIDI and bytes in one queue, as a NES pack's N8 FIFO does (the Mesen
-pack's): a flushed byte message discards the MIDI queued ahead of it. A Game Boy's `midi` input has no effect (`SystemBase::onMidi`'s
+pack's): a flushed byte message discards the MIDI queued ahead of it. A Game Boy's `midi` input has no effect
+(`SystemBase::onMidi`'s
 default is a no-op, as it is for the other consoles that take MIDI through a protocol node); mGB and LSDj
 hear MIDI through `serialIn`. The Game Boy also has a
 `serialOut` output (bytes): after `finishBlock`, while it is connected, the node copies the bytes its
@@ -542,7 +546,7 @@ pack's NES, GBA and SMS nodes, in its own repo).
   for its battery (the Mesen pack's Master System and Game Gear do). Every setting is optional: absent, the node
   leaves the core as it was built, or as the last document that carried the field left it. A param is optional too:
   absent, the stream is left where it is (its default, at a new node's first block), so a node's gain starts at
-  0 dB and a NES's expansion volume at 100%. An enum is a label as the role configs spell it (the label tuples in
+  0 dB and a NES pack's expansion volume at 100%. An enum is a label as the role configs spell it (the label tuples in
   each package's `ts/enums.ts`: [sameboy](../packages/sameboy/ts/enums.ts),
   [lsdj](../packages/lsdj/ts/enums.ts), and the app's own [settingsEnums.ts](../packages/retroplug/src/settingsEnums.ts)
   for routing and layout), which is its C++ enumerator's name with the first
@@ -726,7 +730,8 @@ The document `buildGraph` writes:
 - **The system nodes' knobs** (`systemKnobs` in `buildGraph.ts`, the one table of which core-config field is a
   setting and which a param, which the store reads too). A system node's settings carry `system`, its `rom` and
   seeds, `romName`, the setting fields of its system's core-config role (the role whose kind is its core, `sameboy`,
-  or a console pack's such as the Mesen pack's `mesen`) as that config spells them, its type's construct-time fields, and on a Game Boy `serialOutCapture`,
+  or a console pack's such as the Mesen pack's `mesen`) as that config spells them, its type's construct-time
+  fields, and on a Game Boy `serialOutCapture`,
   for the mode its `lsdj-sync` node actually runs, after the MI.MAP controller's override (`serialOutCaptureFor`,
   [graph/serialCapture.ts](../packages/retroplug/src/graph/serialCapture.ts)): `drive` for MI.OUT, `listen` for master
   sync, and `off` otherwise, a Game Boy with no `lsdj-sync` placed included, since a capture left out would leave an
@@ -772,7 +777,8 @@ then, when the request names an arm, set that core's tap to its export mode (eit
 (`channelTap()` null) has nothing to arm, so the arm reaches nothing. TS sends it on every edit that builds or drops a
 core and on every routing change, even when the wanted mode is unchanged, and each run resets the capture streams;
 it rides the plan's swap, so no block runs between the two. `armedTap_` holds the tap's address as well as the id, so a
-duplicate id does not restore onto another core; a core may be its own tap (the Mesen pack's NES is), so the address differs from the core
+duplicate id does not restore onto another core; a core may be its own tap (the Mesen pack's NES is), so the
+address differs from the core
 pointer's by a per-class constant and, within one class, tap equality is core equality. A core allocated where the armed
 tap was freed still matches, since the record survives a drop and a reclaim; TS cannot reach that (its ids only go up,
 and every edit that drops a core re-arms), so it is left as it is and the suite pins only the new-id replacement (design
@@ -1434,14 +1440,16 @@ installed one of its id, and a second development pack of one id is refused.
 **Discovery: the `packs/` folder beside the binary.** `bundledPackDirs()` (`PackDirs`) lists the version folders under
 `packs/<id>/<version>/` in `moduleDir()`, the folder of the binary the code is linked into: the executable for a
 standalone, the CLI or a test host, and the plugin module inside its bundle for a plugin (a symlinked module, a CLAP
-linked into `~/.clap`, resolves to its real file, so its packs are found beside that). No build of this tree stages a pack
+linked into `~/.clap`, resolves to its real file, so its packs are found beside that). No build of this tree stages
+a pack
 there; a consumer's synced CLI kit carries the folder beside its binary
 ([14](14-hosts-harnesses.md#retroplug-cli-as-a-test-harness)). A bundled folder is a development pack, so
 it stands in for an installed pack of its id, and it gives way silently, with no refusal, to an id an explicit folder
 (a host's or `RETROPLUG_PACK_PATH`'s) gave; two bundled folders of one id are refused as given twice.
 `RETROPLUG_NO_BUNDLED_PACKS=1` turns the lookup off, for a host that must start without them (every test tier's
 hosts, which give their own set on `RETROPLUG_PACK_PATH`, and a test of a missing pack). A shipped binary has no
-`packs/` folder, so every pack it loads is an installed one or a development folder. `loadLaunchPacks` settles, reads, discovers and takes its version locks in one
+`packs/` folder, so every pack it loads is an installed one or a development folder. `loadLaunchPacks` settles,
+reads, discovers and takes its version locks in one
 exclusive hold of `state.lock`, then loads with that let go, the table keeping the holds it was handed, so another
 launch's settle deletes a version folder either before this launch discovers it or not at all. Its refusals (an
 unreadable `state.json`, a development manifest that does not parse, a folder it could not hold) are recorded in the
@@ -1783,7 +1791,8 @@ its desktop entries as a MODULE (`retroplug-<package>-pack`, built by name) from
 entry, staged at `build/packs/<id>/<version>/`. The module keeps every symbol but the entry to itself (a version script
 on Linux, an exported-symbols list on macOS, `dllexport` on Windows) and Linux links it `--no-undefined`, so a pack
 imports nothing from RetroPlug and its copies of node-sdk, system, reflect-cpp and its core never bind to the host's
-(`[packs-loader]` and `[packs-consolefix]` read the modules' dynamic symbols on Linux). The boundary between a pack's systems and the engine is C++ (`SystemBase`, its capability and debug interfaces, and
+(`[packs-loader]` and `[packs-consolefix]` read the modules' dynamic symbols on Linux). The boundary between a
+pack's systems and the engine is C++ (`SystemBase`, its capability and debug interfaces, and
 the build request), pinned by the toolchain and the API level, and no heap ownership crosses it, since a pack's
 library has a heap of its own wherever its C runtime is its own (Windows' `/MT`): a public virtual returns no owning
 type but hands its result to a sink of the caller's ([system/Sink.hpp](../packages/system/native/src/system/Sink.hpp)),
@@ -1803,7 +1812,8 @@ cart (the N8, whose platform only a console provides) whose platform no console 
 lists only the active carts, and the cart seeds when a pack's consoles register the platform, rather than throwing at
 seed (a case holds every cart active once a console claims each platform the carts name, a typo guard). zod is a shared
 library (`contracts.mjs` `SHARED_LIBRARIES`, in all three module sets and in `packExternals`), so a pack's halves and
-the shell build their schemas with one instance and a pack's app half carries no copy; `RP_API_LEVEL` is 3 for it. A
+the shell build their schemas with one instance and a pack's app half carries no copy; M5b raised
+`RP_API_LEVEL` to 3 for it. A
 pack folder has one `pack.json` writer: `retroplug_pack(<id> TS_HALVES)` builds the native module and runs
 `tools/build-pack-halves.mjs` on the manifest template the configure stamps, so `build/packs/<id>/<version>` names the
 native, app, consoles and ui halves (a console pack's, which only an out-of-tree repo builds now, as the Mesen pack's

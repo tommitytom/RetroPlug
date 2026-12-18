@@ -284,7 +284,8 @@ a gigabyte.
 One native pull-path RPC feeds all three export shapes; the WAV writer needs no structural change.
 
 - **Shared prerequisite:** the CLI leg is *not* decoupled from the plugin: both ride the §1 seam
-  (`channelLayout()`, the widened `finishBlock`, the system node's lane count) plus the SameBoy tap and a NES pack's. `renderAudioPerChannel` is a thin RPC over that
+  (`channelLayout()`, the widened `finishBlock`, the system node's lane count) plus the SameBoy tap and a NES pack's.
+  `renderAudioPerChannel` is a thin RPC over that
   seam.
 - **RPC:** `EngineRpcService::renderAudioPerChannel(id, ms)`, modelled line-for-line on the existing
   `renderAudioPerSystem`: allocate per-**stream** block buffers, render through the `PerChannel` host

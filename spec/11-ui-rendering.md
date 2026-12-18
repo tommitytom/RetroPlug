@@ -134,7 +134,8 @@ function-local static, initialised once whichever thread builds the first core, 
   path a project load uses: the roles' construct-time fields reach the system node that builds the core, and the
   gain and the core config's knobs reach the core as its system node's params and settings in the document that
   places it), and folds a split's `configPatch` INTO the carried core-config role (the role named after the core, a
-  NES pack's `channelExportMode` for one) rather than replacing the list. A CLI render carries neither: it has no project to copy and
+  NES pack's `channelExportMode` for one) rather than replacing the list. A CLI render carries neither: it has no
+  project to copy and
   correctly boots the ROM as it ships.
 - **Menu** — `System > Render` holds selectors — **Audio Routing** (the split mode: Mix / Channels / Pins,
   gated on platform), **Sample Rate** (44100 / 48000 / 96000), **Max Duration** (Left/Right ±1s,

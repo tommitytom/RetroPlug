@@ -368,7 +368,8 @@ modes are out.
   `marshal` spans nest inside those figures); the means over every `js-call` and `marshal` span in the trace, the
   two nodes' together, are about 0.95 and 0.11 us, against 1428 us of `apu-render` and 2.0 of `state-publish`;
   nes-bench's had `rp.midi.route` at 1.09 us and `rp.n8.midi-to-fifo` at 0.53, against 2151 of `apu-render` and 3.7 of
-  `state-publish` (that node's cost is `ScriptBench`'s to hold now, below). The script nodes are under 0.2% of a block's work; the cores are the rest. (That `apu-render`
+  `state-publish` (that node's cost is `ScriptBench`'s to hold now, below). The script nodes are under 0.2% of a
+  block's work; the cores are the rest. (That `apu-render`
   began where the last script node's `process` ended; it spans the whole plan since LSDj's decoder moved after its
   Game Boy, so a trace's figure holds the script nodes' microseconds too.)
 - **On LSDj's serial-out decoder.** dsp-bench's two LSDj windows read **0 allocs/block** and 0 bytes,

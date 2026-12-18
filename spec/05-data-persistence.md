@@ -332,8 +332,9 @@ there are any. When the pack arrives the project re-resolves and the placeholder
 
 **`provenance`** is a member of each saved system: `platform` (the package that provided its platform and core), `embed`
 (its embedded ROM's) and `roles` (each role kind's package), each `{ id, name, version? }`, written from the registries
-at every save. A built-in package is named too (no `version`), so a project saved where a package is built in names it when
-it opens where that package is a pack. It is additive and tolerant (a malformed member reads as absent, and the system still
+at every save. A built-in package is named too (no `version`), so a project saved where a package is built in names
+it when it opens where that package is a pack. It is additive and tolerant (a malformed member reads as absent, and
+the system still
 parses), so it needed no migration step; a file saved before it names the platform or role kind alone. A placeholder
 keeps the provenance it was read with.
 

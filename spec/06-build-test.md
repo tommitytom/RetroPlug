@@ -486,7 +486,8 @@ fails the out-of-tree build.
 **Approach C.** `tools/fixtures/approach-c-pack` (id `approach-c`) is a TS-only pack shaped as the
 template with no native half: built out of tree by the SDK's own CMake functions and halves tool, typechecked against
 the SDK's declarations, loaded by the SDK's CLI with its app half run there. It bundles core's node API and dsp's
-packing from the SDK's source and imports the host's kit jobs, kit chain and N8 bridge. Its `tools/ci.sh` is a step of `build.yml`'s `sdk-fixture` job, so every build runs it.
+packing from the SDK's source and imports the host's kit jobs, kit chain and N8 bridge. Its `tools/ci.sh` is a step
+of `build.yml`'s `sdk-fixture` job, so every build runs it.
 
 A pack repo's root CMakeLists.txt calls `find_package(RetroPlugSDK)` ([its
 config](../cmake/sdk/RetroPlugSDKConfig.cmake)) and `retroplug_package(<name> DIR <folder>)`.
@@ -897,7 +898,8 @@ package's `tsconfig` and keeps its fixtures and goldens beside it
 ([packages/lsdj/ts/test/golden](../packages/lsdj/ts/test/golden) and the `.sav` corpus under `ts/test/savs`); the
 runner's slug for one is `<package>/<path>` (`lsdj/sav`, `n8/n8MidiToFifo`; risa's and smsggdj's tests are their
 repos', run by their CI and by the index repo's `packs-ci`), so a filter's spelling follows the
-move (the pure tier runs no smsggdj slug: its tests are its repo's own). Tests of the stores, the menus, `buildGraph`, the engine, `test-native` and
+move (the pure tier runs no smsggdj slug: its tests are its repo's own). Tests of the stores, the menus, `buildGraph`,
+the engine, `test-native` and
 `test-ui`
 stay with the shell, as do the ones that drive its registry (`test/system-settings/*`), whose
 subjects are the shell's provider dispatch and live registries. The skip baseline
@@ -908,8 +910,10 @@ to the new slug.
 **The shared test helpers ([packages/testing/native](../packages/testing/native)).** A package's tests are its own, but
 some things two packages' tests must agree on are neither's: the TAP harness, the script-node rig and the byte helpers
 are `@retroplug/testing`'s TypeScript, and its native half is two targets. `retroplug-testing` is an INTERFACE library
-holding the headers: `graph/CountingAllocator.hpp` and `LinkRomModel.hpp` (BlipToaster's link ROM's rules, which the N8's sender here and a NES pack's emulated cart FIFO
-are both held to; the SDK carries it, so a breaking edit bumps `RP_API_LEVEL`), with the package's `src/` as their include root. `retroplug-testing-allocator` is the
+holding the headers: `graph/CountingAllocator.hpp` and `LinkRomModel.hpp` (BlipToaster's link ROM's rules, which the
+N8's sender here and a NES pack's emulated cart FIFO
+are both held to; the SDK carries it, so a breaking edit bumps `RP_API_LEVEL`), with the package's `src/` as their
+include root. `retroplug-testing-allocator` is the
 OBJECT library holding `graph/CountingAllocator.cpp`, a replaced global `operator new` (and on glibc
 `malloc`/`calloc`/`realloc`/`free`) that the no-allocation cases count through; it links the header library PUBLIC, so a
 test binary that needs both links the allocator alone. A test binary links one through its package's `devDependency` on
@@ -977,7 +981,8 @@ native node types alone ([spec/02](02-native-host.md#packs-a-packages-native-hal
    list is the dependency order and the registration order both, and the generator refuses a package listed before one
    it depends on. A package that may not reach a shipped binary (GPL code among them) is no list's: it is a pack of its
    own repo. A product that differs from the `desktop` list names its own list (`retroplug.products.<name>`),
-   which is a subsequence of the `desktop` list in the same order, and `retroplug_product(<product> LIST <name> ...)` is how that
+   which is a subsequence of the `desktop` list in the same order, and `retroplug_product(<product> LIST <name> ...)`
+   is how that
    product carries it. A package a product should carry must therefore be in that product's list too: the plugin's
    `plugin` list is the desktop's without `launchpad`, `lsdj-launchpad`, `midi` and the three audio packages (`audio`,
    `audio-portaudio`, `audio-sdl`), and that is what makes the package split a fact about a build. `packs-host`, the
