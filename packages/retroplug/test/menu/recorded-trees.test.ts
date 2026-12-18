@@ -1,13 +1,13 @@
 // @rp-test-product desktop
 // The menus held to what the OLD code built (docs/modular-graph-phase-f4b-design.md section 7.5, item 1), for the whole
-// matrix the case file describes: the Game Boy, the fixture console and the stub NES, every tracker cart, a project that drives an N8 and one with a
-// Launchpad running MI.MAP, a two-system project (the Link Group row), the start menu and the settings menus, a
-// standalone host with a control-surface scan idle and in flight, the trackers with songs and a working song, an
-// override and a pinned BlipToaster, a tracker whose ROM cannot be read, and the role and controller configs a
-// hand-edited project can hold, a project whose roles lack the system's own core role among them (the one case recorded
-// from the NEW code: its record is design section 6's E13 edge, and base's record of the same case showed the six core
-// rows the old menu drew as dead rows - setRoleConfig refuses an absent role). The real carts' cases are
-// their packs': risa's (risa's repo: `test/cli/menu-recorded.test.ts`), BlipToaster's
+// matrix the case file describes: the Game Boy, the fixture console and the stub NES, every tracker cart, a project
+// that drives an N8 and one with a Launchpad running MI.MAP, a two-system project (the Link Group row), the start menu
+// and the settings menus, a standalone host with a control-surface scan idle and in flight, the trackers with songs
+// and a working song, an override and a pinned BlipToaster, a tracker whose ROM cannot be read, and the role and
+// controller configs a hand-edited project can hold, a project whose roles lack the system's own core role among them
+// (the one case recorded from the NEW code: its record is design section 6's E13 edge, and base's record of the same
+// case showed the six core rows the old menu drew as dead rows - setRoleConfig refuses an absent role). The real
+// carts' cases are their packs': risa's (risa's repo: `test/cli/menu-recorded.test.ts`), BlipToaster's
 // (BlipToaster's repo: retroplug/test/cli/menu-recorded.test.ts) and smsggdj's
 // (smsggdj's repo: `test/cli/menu-recorded.test.ts`).
 //
