@@ -6,7 +6,8 @@ import { test, expect } from "@retroplug/testing";
 import { MockBackend, stateBytesFor, sramBytesFor } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";
 import { buildAppRegistry } from "../../src/appHost";
-import { gbRom, gbRomBattery, gbaRom, nesRom, lsdjRom, garbage } from "./fixtures";
+import "../_trackfix";
+import { gbRom, gbRomBattery, toneRom, lsdjRom, garbage } from "./fixtures";
 import { resolveSavPath } from "../../src/savPaths";
 
 function newStore() {
@@ -44,26 +45,26 @@ test("duplicate: appends a clone with a fresh suffix + concrete auto-save path",
   expect(call.state!.bytes).toEqual(stateBytesFor(a as number));
 });
 
-test("addSystem adopts an existing <rom>.srm battery when there is no <rom>.sav (NES/risa)", () => {
+test("addSystem adopts an existing <rom>.srm battery when there is no <rom>.sav", () => {
   const { be, store } = newStore();
-  be.seed("/roms/tune.nes", nesRom());
+  be.seed("/roms/tune.gb", gbRom());
   be.seed("/roms/tune.srm", "battery"); // only a .srm sibling on disk, no .sav
-  store.addSystem("/roms/tune.nes");
+  store.addSystem("/roms/tune.gb");
   expect(be.lastBoot()!.savPath).toBe("/roms/tune.srm"); // the battery seed, read from there
   expect(store.view()[0].savPath).toBe("/roms/tune.srm"); // recorded as an override (persisted in the project)
 });
 
 test("addSystem prefers <rom>.sav over <rom>.srm, and derives .sav when neither exists", () => {
   const { be, store } = newStore();
-  be.seed("/roms/a.nes", nesRom());
+  be.seed("/roms/a.gb", gbRom());
   be.seed("/roms/a.sav", "battery");
   be.seed("/roms/a.srm", "battery"); // both present → the .sav wins
-  store.addSystem("/roms/a.nes");
+  store.addSystem("/roms/a.gb");
   expect(be.lastBoot()!.savPath).toBe("/roms/a.sav");
   expect(store.view()[0].savPath).toBe(""); // derived, no override
 
-  be.seed("/roms/b.nes", nesRom()); // neither .sav nor .srm
-  store.addSystem("/roms/b.nes");
+  be.seed("/roms/b.gb", gbRom()); // neither .sav nor .srm
+  store.addSystem("/roms/b.gb");
   expect(be.lastBoot()!.sram).toBe(undefined); // no file is no seed: a fresh cartridge
   expect(store.view()[1].savPath).toBe(""); // and the auto-save target is the derived sibling
 });
@@ -114,42 +115,42 @@ test("reload: swaps in place preserving identity, with a new id + focus", () => 
 test("swapRom: changes the ROM in place carrying the live battery, reclassifying the new ROM", () => {
   const { be, store } = newStore();
   be.seed("/roms/a.gb", gbRom());
-  be.seed("/roms/b.nes", nesRom()); // a different platform, to prove the new ROM is classified afresh
+  be.seed("/roms/b.rpfix", toneRom()); // a different platform, to prove the new ROM is classified afresh
   const a = store.addSystem("/roms/a.gb") as number;
-  const newId = store.swapRom(a, "/roms/b.nes");
+  const newId = store.swapRom(a, "/roms/b.rpfix");
   expect(newId).toBeTruthy();
   expect(newId === a).toBeFalsy();
   const v = store.view();
   expect(v.length).toBe(1); // swapped, not appended
   expect(v[0].id).toBe(newId);
-  expect(v[0].romPath).toBe("/roms/b.nes"); // the new ROM
-  expect(v[0].platform).toBe("nes"); // reclassified — platform/core follow the new cart
+  expect(v[0].romPath).toBe("/roms/b.rpfix"); // the new ROM
+  expect(v[0].platform).toBe("fixture"); // reclassified — platform/core follow the new cart
   expect(v[0].savSuffix).toBe(0);
   expect(store.focused()).toBe(newId); // focus followed the swap
   const call = be.lastBoot()!;
   expect(store.view().map((s) => s.id)).toEqual([call.id]); // built in the replaced system's slot
-  expect(call.romPath).toBe("/roms/b.nes");
+  expect(call.romPath).toBe("/roms/b.rpfix");
   expect(new Uint8Array(call.sram!.bytes)).toEqual(sramBytesFor(a)); // the OLD system's live battery carried forward
   expect(call.state).toBe(undefined); // cold boot with the carried SRAM, no savestate
-  expect(store.swapRom(9999, "/roms/b.nes")).toBe(null); // absent id -> no-op
+  expect(store.swapRom(9999, "/roms/b.rpfix")).toBe(null); // absent id -> no-op
   expect(store.swapRom(newId as number, "/roms/none.gb")).toBe(null); // unclassifiable ROM -> no-op, untouched
-  expect(store.view()[0].romPath).toBe("/roms/b.nes"); // the failed swap left the instance in place
+  expect(store.view()[0].romPath).toBe("/roms/b.rpfix"); // the failed swap left the instance in place
 });
 
 test("swapRom: swapping a background (non-focused) instance leaves focus put", () => {
   const { be, store } = newStore();
   be.seed("/roms/a.gb", gbRom());
   be.seed("/roms/b.gb", gbRom());
-  be.seed("/roms/c.nes", nesRom());
+  be.seed("/roms/c.rpfix", toneRom());
   const a = store.addSystem("/roms/a.gb") as number;
   const b = store.addSystem("/roms/b.gb") as number;
   expect(store.setFocus(b)).toBeTruthy();
-  const newA = store.swapRom(a, "/roms/c.nes");
+  const newA = store.swapRom(a, "/roms/c.rpfix");
   expect(newA).toBeTruthy();
   expect(store.focused()).toBe(b); // focus stayed on the untouched instance (the guard's false branch)
   const v = store.view();
   expect(v.find((s) => s.id === b)!.romPath).toBe("/roms/b.gb"); // b untouched
-  expect(v.find((s) => s.id === newA)!.romPath).toBe("/roms/c.nes"); // a was the one swapped
+  expect(v.find((s) => s.id === newA)!.romPath).toBe("/roms/c.rpfix"); // a was the one swapped
 });
 
 test("swapRom: an LSDj→LSDj swap carries the song forward — the seed-hook stands down for the live SRAM", () => {
@@ -319,8 +320,8 @@ test("newSramAs: materialises to the instance's OWN auto-save target, never a si
 test("resolveSiblingRom: picks the sibling ROM, skipping a present non-ROM of the same stem", () => {
   const { be, store } = newStore();
   be.seed("/roms/game.gb", garbage()); // present but classifies unknown -> skipped
-  be.seed("/roms/game.gba", gbaRom()); // present + valid -> the pick
-  expect(store.resolveSiblingRom("/roms/game.sav")).toBe("/roms/game.gba");
+  be.seed("/roms/game.rpfix", toneRom()); // present + valid -> the pick
+  expect(store.resolveSiblingRom("/roms/game.sav")).toBe("/roms/game.rpfix");
   expect(store.resolveSiblingRom("/roms/none.sav")).toBe(null);
 });
 
@@ -347,9 +348,9 @@ test("inheritLinkGroup: child joins the parent's group; a lone parent (0) is pro
 
 test("inheritLinkGroup: a non-SameBoy parent is a no-op (link groups are a GB concept)", () => {
   const { be, store } = newStoreWithRoles();
-  be.seed("/roms/a.gba", gbaRom()); // mesen core — no sameboy role
+  be.seed("/roms/a.rpfix", toneRom()); // consolefix core: no sameboy role
   be.seed("/roms/b.gb", gbRom());
-  const parent = store.addSystem("/roms/a.gba") as number;
+  const parent = store.addSystem("/roms/a.rpfix") as number;
   const child = store.addSystem("/roms/b.gb") as number;
   store.inheritLinkGroup(child, parent);
   expect(linkGroupOf(store, child)).toBe(0); // nothing promoted or assigned
