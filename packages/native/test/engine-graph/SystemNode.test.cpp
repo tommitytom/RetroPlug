@@ -819,7 +819,8 @@ TEST_CASE("a system node's enum knobs take the labels the role configs spell, an
     const auto* const core = dynamic_cast<const SameBoySystem*>(rig.builtCore(1));
     REQUIRE(core != nullptr);
     for (const char* refused : {R"("model":9)", R"("model":"CgbC")", R"("model":"cgb-c")", R"("highpass":"removeDCOffset")",
-                                R"("lightTemperature":1.5)", R"("serialOutCapture":"loud")", R"("fastBoot":"yes")"}) {
+                                R"("lightTemperature":1.5)", R"("serialOutCapture":"loud")", R"("fastBoot":"yes")",
+                                R"("idleSkip":"auto")"}) {
         INFO(refused);
         const auto r = rig.set(knobbed("rp.sameboy.gb", rig.boot("rp.sameboy.gb", 2, refused)));
         CHECK_FALSE(r.ok);
@@ -845,14 +846,16 @@ TEST_CASE("each knob reaches its core at the start of the next block of the plan
         // The model's restart has its own case below; every other knob here, each off what mgb() built.
         REQUIRE(rig.set(knobbed("rp.sameboy.gb", rig.boot(
                                               "rp.sameboy.gb", 1,
-                                              R"("model":"dmgB","fastBoot":true,"highpass":"removeDcOffset",)"
-                                              R"("colorCorrection":"modernBalanced",)"
+                                              R"("model":"dmgB","fastBoot":true,"idleSkip":"on",)"
+                                              R"("highpass":"removeDcOffset","colorCorrection":"modernBalanced",)"
                                               R"("dmgPalette":"mgb","lightTemperature":-0.5,"serialOutCapture":"listen")")))
                     .ok);
         // Adopted as it was published (the rig is quiescent), but applied as the next block starts.
         CHECK(gb->config_.highpass == SameBoyHighpass::Accurate);
         CHECK(gb->serialOutCapture() == SerialOutCapture::Off);
+        CHECK(gb->idleSkip() == SameBoyIdleSkip::Off);
         run(rig);
+        CHECK(gb->idleSkip() == SameBoyIdleSkip::On);
         CHECK(gb->config_.model == SameBoyModel::DmgB);
         CHECK(gb->config_.fastBoot == true);
         CHECK(gb->config_.highpass == SameBoyHighpass::RemoveDcOffset);
