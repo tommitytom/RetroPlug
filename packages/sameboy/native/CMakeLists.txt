@@ -87,3 +87,27 @@ retroplug_add_test_binary(
              test/SameBoyModels.test.cpp         # every SameBoyModel boots + renders
     LIBS     retroplug-sameboy
     DEFS     RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb")
+
+# The wait-loop ROM the [idle] cases drive: assembled from its source on every build. The .gb is never committed;
+# every test uses this copy. rgbfix owns $014F (the global checksum's low byte), and the test patches it per case.
+# rgbfix is found, not required: the ROM is test-only, so a box with rgbasm and rgblink but no rgbfix still configures,
+# and the ROM target is not created there. The test binary then carries no RP_IDLE_ROM_PATH, and the cases that drive
+# the ROM skip with the reason (CI's runners install all of RGBDS, rgbfix included).
+find_program(SAMEBOY_RGBFIX rgbfix)
+set(_idle_rom "${CMAKE_BINARY_DIR}/sameboy-test-roms/idle-wait.gb")
+if(SAMEBOY_RGBFIX)
+    add_custom_command(
+        OUTPUT "${_idle_rom}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/sameboy-test-roms"
+        COMMAND "${RGBASM}" --include "${CMAKE_SOURCE_DIR}/deps/sameboy/BootROMs" -o "${_idle_rom}.o"
+            "${CMAKE_CURRENT_SOURCE_DIR}/test/roms/idle-wait.asm"
+        COMMAND "${RGBLINK}" -o "${_idle_rom}" "${_idle_rom}.o"
+        COMMAND "${SAMEBOY_RGBFIX}" -v -p 0xFF -m 0x00 "${_idle_rom}"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/test/roms/idle-wait.asm"
+        COMMENT "rgbasm idle-wait.gb"
+        VERBATIM)
+    add_custom_target(sameboy-idle-test-rom DEPENDS "${_idle_rom}")
+    add_dependencies(retroplug-sameboy-test sameboy-idle-test-rom)
+    target_compile_definitions(retroplug-sameboy-test PRIVATE
+        RP_IDLE_ROM_PATH="${_idle_rom}")
+endif()
