@@ -463,6 +463,8 @@ std::unique_ptr<SystemBase> buildToneCore(SystemId id, const SystemBuildRequest&
                std::vector<std::uint8_t>(request.savestate.begin(), request.savestate.end()));
     core->enableStateSnapshot();
     std::fprintf(stderr, "[consolefix] built system %u\n", static_cast<unsigned>(id));
+    // The speed knob the build took from its config: a harness that must see the knob reach the core reads this.
+    std::fprintf(stderr, "[consolefix] pace %u\n", static_cast<unsigned>(core->pace()));
     return core;
 }
 
@@ -481,8 +483,8 @@ struct TransposeRange {
 };
 using Transpose = rfl::Validator<int, Within<TransposeRange>>;
 
-// The settings: the system and its resources, the live knobs (transpose, and the speed knob pace) and the construct-time field (layout), which
-// rebuilds the node under a new id.
+// The settings: the system and its resources, the live knobs (transpose, and the speed knob pace) and the
+// construct-time field (layout), which rebuilds the node under a new id.
 struct ToneSettings {
     std::uint64_t              system = 0;
     rp::resource_ref<"rom">    rom;

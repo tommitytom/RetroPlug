@@ -11,6 +11,11 @@ import { resolveSpeedKnob } from "../../src/graph/speedKnobs";
 import { EngineGraph } from "../../src/engineGraph";
 import { consoleDescriptors, consoleFor } from "../../src/consoles";
 import type { SetGraphRequest, SetGraphResult } from "../../src/backend";
+import { ProjectStore } from "../../src/projectStore";
+import { RecentStore } from "../../src/recentStore";
+import { buildAppRegistry } from "../../src/appHost";
+import { MockBackend } from "../../testing/mockBackend";
+import { toneRom } from "../systems/fixtures";
 
 const tone = (id: number, coreConfig?: Record<string, unknown>): GraphSystem => ({
   id, platform: "fixture", type: "rp.consolefix.tone", linkGroup: 0, exportMode: 0, resources: { rom: id },
@@ -131,4 +136,23 @@ test("an absent knob field is written as exact, not omitted, once the bit has be
   expect(nodeSettings(sent[1]).pace).toBe("fast");
   expect(g.setPerfDefaults(false)).toBe(true);
   expect(nodeSettings(sent[2]).pace).toBe("exact"); // explicit, so the node switches the core back
+});
+
+test("the performance defaults reach a store-built system's node while its stored role config stays auto", () => {
+  const be = new MockBackend("/config");
+  be.seed("/roms/tone.rpfix", toneRom());
+  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
+  const id = project.systems.addSystem("/roms/tone.rpfix")!;
+  expect(project.systems.setRoleConfig(id, "consolefix", { pace: "auto" })).toBe(true);
+  const paceOf = (): unknown => {
+    const [entry] = project.systems.systems().filter((e) => e.id === id);
+    return be.graphNode(`sys-${entry.id}`)?.settings?.pace;
+  };
+  const storedPace = (): unknown =>
+    project.systems.view().find((v) => v.id === id)?.roles.find((r) => r.kind === "consolefix")?.config.pace;
+  expect(paceOf()).toBe("exact");
+  expect(project.graph.setPerfDefaults(true)).toBe(true);
+  expect(paceOf()).toBe("fast"); // what the node was handed
+  expect(storedPace()).toBe("auto"); // what the project keeps: the choice is never saved into it
+  project.systems.removeSystem(id);
 });

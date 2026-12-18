@@ -1466,6 +1466,28 @@ TEST_CASE("a system rebuilt under the same id continues its frame versions past 
     registry.release(7);
 }
 
+TEST_CASE("a reused slot copies the new core's first frame even when its version equals the old core's last",
+          "[engine-graph][systems]") {
+    SnapshotRegistry registry;
+    auto old = std::make_unique<FrameCore>(7);
+    REQUIRE(registry.claim(7, *old));
+    for (int i = 0; i < 5; ++i) old->publishFrame();
+    registry.publishSystem(*old, 64, kRate);
+    REQUIRE(registry.readFrame(7).published);
+    const std::uint64_t oldVersion = old->framebuffer()->version();
+    registry.release(7);
+    old.reset();
+
+    // The new core reaches the very version the old one stopped at before its first block publishes.
+    FrameCore rebuilt(7);
+    REQUIRE(registry.claim(7, rebuilt));
+    for (int i = 0; i < 5; ++i) rebuilt.publishFrame();
+    REQUIRE(rebuilt.framebuffer()->version() == oldVersion);
+    registry.publishSystem(rebuilt, 64, kRate);
+    CHECK(registry.readFrame(7).published);
+    registry.release(7);
+}
+
 TEST_CASE("a full snapshot pool refuses the build, and the core it built is dropped", "[engine-graph][b2][systems]") {
     Engine e(kRate);
     const std::uint32_t rom = e.putResource("rom", readFile(RP_MGB_ROM_PATH));

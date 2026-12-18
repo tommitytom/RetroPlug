@@ -160,7 +160,8 @@ test("getState after opening a project with a placeholder writes it back, and it
 });
 
 // retroplug-sdl --perf-defaults: the host calls this global once the control plane is up. It reaches the one graph the
-// stores (and the editor, on the same context) publish through.
+// stores (and the editor, on the same context) publish through. This case stays LAST in the file: turning the defaults
+// on latches the graph's `everOn` flag for the rest of the context, so a case after it would run on a latched graph.
 test("__rp_setPerfDefaults turns the control plane's graph to the host's performance defaults and back", () => {
   const ns = (globalThis as Record<symbol, unknown>)[Symbol.for("plugin")] as { stores: AppStores };
   const set = g.__rp_setPerfDefaults as (on: string) => string;

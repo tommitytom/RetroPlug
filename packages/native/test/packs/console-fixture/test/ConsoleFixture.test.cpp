@@ -1438,8 +1438,13 @@ TEST_CASE("rp.consolefix.tone takes pace exact or fast, live, and refuses the ro
     REQUIRE_FALSE(refused.errors.empty());
     CHECK(refused.errors.front().code == "settings-invalid");
 
-    // A document that drops the field leaves the core as the last one carrying it left it.
+    // A document that drops the field leaves the core as the last one carrying it left it: set to a value that is not
+    // the default, so a drop that reset the knob would show.
+    REQUIRE(rig.set(document(R"("pace":"fast")")).ok);
+    rig.host->processBlock(512, transport, ptrs.data(), 2);
+    REQUIRE(tone->pace() == Pace::Fast);
     REQUIRE(rig.set(document("")).ok);
     rig.host->processBlock(512, transport, ptrs.data(), 2);
-    CHECK(tone->pace() == Pace::Exact);
+    CHECK(rig.builtCore(1) == tone);
+    CHECK(tone->pace() == Pace::Fast);
 }
