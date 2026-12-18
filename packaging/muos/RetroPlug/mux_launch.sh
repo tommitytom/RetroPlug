@@ -56,7 +56,9 @@ RING_FRAMES=4096
 
 # Log to the app folder (writable, on the SD card) so a launch can be diagnosed over SSH. The app runs in the
 # background so this shell can hold muOS out of idle for as long as it lives (below).
-./retroplug-sdl --width 640 --height 480 --block-size "$BLOCK_SIZE" --render-ahead "$RING_FRAMES" \
+# --perf-defaults: every speed knob a project leaves at `auto` runs its fast value here (docs/sdl-standalone.md). A
+# project that sets a knob explicitly keeps it, and the choice is never saved into the project.
+./retroplug-sdl --width 640 --height 480 --block-size "$BLOCK_SIZE" --render-ahead "$RING_FRAMES" --perf-defaults \
 	>"$APP_DIR/retroplug.log" 2>&1 &
 RP_PID=$!
 # A signal to this shell alone (not the app's process group) stops the app too, so it is never orphaned; the loop below

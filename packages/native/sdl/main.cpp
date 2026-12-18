@@ -178,10 +178,18 @@ int main(int argc, char** argv) {
         else if (arg == "--audio-backend" && i + 1 < argc) app.backendOverride = argv[++i];
         else if (arg == "--render-ahead" && i + 1 < argc) { const int f = std::atoi(argv[++i]); if (f > 0) app.renderAhead = f; }
         else if (arg == "--screenshot" && i + 1 < argc) screenshotPath = argv[++i];
+        else if (arg == "--perf-defaults") app.perfDefaults = true;
     }
 
     if (!setupSdl(app)) return 1;
     if (!bootControlPlane(app)) return 1;
+
+    // --perf-defaults, before the autoload, so the project's first document already carries the fast values. The
+    // control plane's graph is the one the UI publishes through too (it reuses the control plane's stores).
+    if (app.perfDefaults) {
+        const std::string ok = callGlobal(app.host, "__rp_setPerfDefaults", "1");
+        std::fprintf(stderr, "[retroplug-sdl] perf defaults on -> %s\n", ok.empty() ? "false/void" : ok.c_str());
+    }
 
     // Autoload a .rplg project before the audio thread takes the Engine (structural build runs direct).
     if (!autoloadPath.empty()) {

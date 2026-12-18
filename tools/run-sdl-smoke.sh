@@ -191,6 +191,15 @@ echo "  ok: --block-size overrides the audio section"
 printf '%s\n' '{"schemaVersion":3,"audio":{"backend":"null","driver":"","device":"","sampleRate":48000,"blockSize":512,'\
 '"outChannels":2}}' >"$RETROPLUG_USER_CONFIG_DIR/config.json"
 
+# 5d) --perf-defaults reaches the control plane's graph (what it resolves to is TS-tested:
+#     test/graph/speed-knobs.test.ts).
+LOG="$TMP/perf-defaults.log"
+if ! env RETROPLUG_SDL_EXIT_AFTER_FRAMES=20 "$BIN" --perf-defaults >"$LOG" 2>&1; then
+    cat "$LOG" >&2; fail "perf defaults: binary exited non-zero"
+fi
+want "$LOG" "perf defaults on -> true" "perf defaults: the control plane did not take --perf-defaults"
+echo "  ok: --perf-defaults"
+
 # 6) Close guard (P6): an OS close on a clean project isn't vetoed → exits well before the 120-frame budget.
 run quit 120 RETROPLUG_SDL_TEST_QUIT=1
 want "$LOG" "close-guard test: exited at frame ([0-9]|[1-9][0-9])$" "quit: close guard did not exit early"
