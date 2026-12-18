@@ -33,6 +33,7 @@
 #include "TypedRpcServer.h"
 #include "codecs/QuickJSCodec.h"
 #include "graph/Packages.hpp"
+#include "transport/FrameBufferTriple.hpp"
 #include "transport/MidiTypes.hpp"
 #include "host/HostServices.hpp"
 #include "host/IdleReclaimProbe.hpp"
@@ -1365,6 +1366,27 @@ TEST_CASE("a build that fails refuses the document and leaves the running plan, 
     CHECK(e.liveSystemCount() == cores);
     CHECK(e.registry().liveCount() == slots);
     CHECK(e.resourcePinCount(mgbRom) == 1);
+}
+
+TEST_CASE("a frame triple's version moves by two on each publish, and a seeded one starts past its seed",
+          "[engine-graph][systems]") {
+    std::vector<std::uint32_t> px(8);
+    FrameBufferTriple fresh(4, 2);
+    CHECK(fresh.version() == 0);
+    CHECK_FALSE(fresh.readInto(px.data(), 8));  // never published
+    fresh.publish();
+    CHECK(fresh.version() == 2);
+    CHECK(fresh.readInto(px.data(), 8));
+    fresh.publish();
+    CHECK(fresh.version() == 4);
+
+    // A replacement triple for the same system continues past the old one's versions; an odd seed rounds up.
+    FrameBufferTriple seeded(4, 2, 7);
+    CHECK(seeded.version() == 8);
+    CHECK_FALSE(seeded.readInto(px.data(), 8));  // still never published, whatever its seed
+    seeded.publish();
+    CHECK(seeded.version() == 10);
+    CHECK(seeded.readInto(px.data(), 8));
 }
 
 TEST_CASE("a full snapshot pool refuses the build, and the core it built is dropped", "[engine-graph][b2][systems]") {

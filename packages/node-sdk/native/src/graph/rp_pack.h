@@ -37,8 +37,10 @@ extern "C" {
  * contract modules a pack sees changed: @retroplug/core/host's SystemsHost gained the required storages and currentId
  * (a pack that builds a SystemsHost breaks), @retroplug/core/capability the six storage ops and the StorageInfo,
  * StorageEntry and StorageRef types, and @retroplug/ui/contribution's ViewDef the SideView (placement "side"); the
- * shell now also composes the system.settings placement. */
-#define RP_API_LEVEL 6u
+ * shell now also composes the system.settings placement. 7: FrameBufferTriple gained its publish sequence
+ * (version()) and the first sequence a replacement triple starts from, a member, so its layout moved under every
+ * pack's core. */
+#define RP_API_LEVEL 7u
 
 /* The symbol a pack's library exports (an rp_pack_entry_fn). */
 #define RP_PACK_ENTRY_SYMBOL "rp_pack_entry"

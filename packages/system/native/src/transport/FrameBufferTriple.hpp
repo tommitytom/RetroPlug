@@ -14,7 +14,7 @@
 //
 // Correctness uses two atomics:
 //
-//   1. `seq` — a seqlock counter. Even (and nonzero) means "stable", odd
+//   1. `seq` — a seqlock counter. Even (and past the first sequence) means "stable", odd
 //      means "writer in progress". The reader takes a snapshot of seq
 //      before and after its memcpy; if a publish() interleaved, the values
 //      differ and the reader retries.
@@ -29,8 +29,10 @@
 // or the writer interleaved during the memcpy and the seqlock catches it.
 class FrameBufferTriple {
 public:
-    FrameBufferTriple(std::uint32_t width, std::uint32_t height)
-        : w(width), h(height) {
+    // `firstSeq` is where the publish sequence starts (rounded up to even): a triple that replaces another for the same
+    // system continues past the old one's versions, so a reader holding an old version never matches a new frame.
+    FrameBufferTriple(std::uint32_t width, std::uint32_t height, std::uint64_t firstSeq = 0)
+        : w(width), h(height), seq(firstSeq + (firstSeq & 1)), firstSeq_(firstSeq + (firstSeq & 1)) {
         const std::size_t pixels = static_cast<std::size_t>(width) * height;
         for (auto& slot : frames)
             slot.assign(pixels, 0u);
@@ -76,7 +78,7 @@ public:
         constexpr int kMaxRetries = 16;
         for (int attempt = 0; attempt < kMaxRetries; ++attempt) {
             const std::uint64_t before = seq.load(std::memory_order_acquire);
-            if (before == 0) return false;          // never published
+            if (before == firstSeq_) return false;  // never published
             if ((before & 1) != 0) continue;        // writer mid-publish
 
             const std::uint32_t idx = latest.load(std::memory_order_acquire);
@@ -105,14 +107,21 @@ public:
         return false;
     }
 
+    // The publish sequence: it moves by two on every publish() and stays at the triple's first sequence (0 unless the
+    // constructor was given one) until the first. A reader that keeps it can tell "nothing new since I last looked"
+    // without copying a frame, which is most frames for a tracker's mostly still screen. Odd while a publish is in
+    // progress on the writer's thread.
+    std::uint64_t version() const { return seq.load(std::memory_order_acquire); }
+
     static constexpr std::uint32_t kNone = UINT32_MAX;
 
 private:
     std::uint32_t w;
     std::uint32_t h;
     std::array<std::vector<std::uint32_t>, 3> frames;
-    std::atomic<std::uint64_t> seq{0};            // 0 = never published; even/odd = stable/in-progress
+    std::atomic<std::uint64_t> seq;               // firstSeq_ until the first publish; even/odd = stable/in-progress
     std::atomic<std::uint32_t> latest{kNone};
     std::atomic<std::uint32_t> readingHint{kNone};
+    std::uint64_t firstSeq_ = 0;                  // the sequence of a triple that has not published
     std::uint32_t writing = 0;                    // DSP-thread only
 };
