@@ -44,6 +44,7 @@ ToneSystem::ToneSystem(SystemId id, ToneConfig config, std::vector<std::uint8_t>
       rom_(std::move(rom)) {
     arena_.reserve(kArenaCapacity);
     echo_.reserve(kArenaCapacity);
+    pace_.store(config.pace <= static_cast<std::uint32_t>(Pace::Fast) ? config.pace : 0, std::memory_order_relaxed);
     mirror();
 }
 
@@ -480,7 +481,7 @@ struct TransposeRange {
 };
 using Transpose = rfl::Validator<int, Within<TransposeRange>>;
 
-// The settings: the system and its resources, the live knob (transpose) and the construct-time field (layout), which
+// The settings: the system and its resources, the live knobs (transpose, and the speed knob pace) and the construct-time field (layout), which
 // rebuilds the node under a new id.
 struct ToneSettings {
     std::uint64_t              system = 0;
@@ -489,6 +490,7 @@ struct ToneSettings {
     rp::resource_ref<"state">  state;
     std::optional<std::string> romName;
     std::optional<Transpose>   transpose;
+    std::optional<knobs::Label<cf::Pace>> pace;  // the speed knob, live
     std::optional<knobs::Label<cf::Layout>> layout;
     std::optional<std::string> sdRoot;  // the folder the core reports as its emulated storage (construct-time)
 
@@ -504,9 +506,10 @@ struct ToneSettings {
     }
 
     struct Applied {
-        std::optional<Transpose> transpose;
+        std::optional<Transpose>              transpose;
+        std::optional<knobs::Label<cf::Pace>> pace;
     };
-    Applied liveKnobs() const { return {transpose}; }
+    Applied liveKnobs() const { return {transpose, pace}; }
 };
 
 using LevelParam = rp::int_param<"Level", rp::range{0, 200, 100}, "%">;
@@ -566,12 +569,14 @@ struct ToneNode : SystemNode<ToneNode, cf::ToneSystem, ToneSettings> {
         cf::ToneConfig c;
         if (s.layout) c.layout = static_cast<std::uint32_t>(knobs::valueOf<cf::Layout>(*s.layout));
         if (s.transpose) c.transpose = s.transpose->value();
+        if (s.pace) c.pace = static_cast<std::uint32_t>(knobs::valueOf<cf::Pace>(*s.pace));
         if (s.sdRoot) c.sdRoot = *s.sdRoot;
         return c;
     }
 
     void apply(const Settings& to, const Applied& from) noexcept {
         if (knobs::moved(to.transpose, from.transpose)) core->setTranspose(to.transpose->value());
+        if (knobs::moved(to.pace, from.pace)) core->setPace(knobs::valueOf<cf::Pace>(*to.pace));
     }
 
     // The gain, then the level, value-guarded: whole percent, as the core takes it.
