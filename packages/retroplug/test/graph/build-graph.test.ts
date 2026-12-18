@@ -548,6 +548,38 @@ test("the N8's cart on a stub nes is placed, fed by its midi node, and carries t
   expect(g.node("cart-3")?.params).toEqual({ expansionVolume: 25 });
 });
 
+test("a lone console declaring no splits or streams falls back to its stereo mix under a split, cart and all", () => {
+  // The stub nes declares no splits, no streams and no channel tap, so a split routing arms nothing for it. Under
+  // channelSplit its one stream is the stereo mix every console falls back to, fanned onto a pair as a stereo stem;
+  // under pinSplit, which needs a pins layout it does not declare, it is placed as in Stereo. The N8's cart is placed
+  // under both, wired from the system's nes-n8-midi node, as the routing does not move it.
+  const channels = built([stubNes(1, [N8])], "channelSplit", multi(8));
+  expect(channels.tapArm).toBe(null);
+  expect(channels.from("stem-1-0.in")).toBe("sys-1.mix");
+  expect(Array.from({ length: 4 }, (_, c) => channels.lane(c))).toEqual([["stem-1-0.out1"], ["stem-1-0.out2"], [], []]);
+  const pins = built([stubNes(1, [N8])], "pinSplit", multi(8));
+  expect(pins.tapArm).toBe(null);
+  expect(Array.from({ length: 4 }, (_, c) => pins.lane(c))).toEqual([["split-1.out1"], ["split-1.out2"], [], []]);
+  for (const g of [channels, pins]) {
+    expect(g.node("cart-1")?.type).toBe("rp.n8.nes");
+    expect(g.into("cart-1.midi")).toEqual(["sys-1/nes-n8-midi.midi"]);
+    expect(g.into("sys-1.midi")).toEqual(["sys-1/nes-n8-midi.midi"]);
+  }
+});
+
+test("the per-channel shape lays a console that declares no streams as one stereo bus, its mix", () => {
+  for (const routing of ["stereo", "channelSplit", "pinSplit"] as const) {
+    const g = built([stubNes(2, [N8])], routing, { kind: "perChannel" });
+    expect(g.buses, routing).toEqual([2]);
+    expect(g.from("out.out.1-2"), routing).toBe("sys-2.mix");
+    expect(g.node("cart-2")?.type, routing).toBe("rp.n8.nes");
+  }
+  // Beside a Game Boy, the shape lays no lone system's streams: no bus, and the cart still placed.
+  const pair = built([gb(1), stubNes(2, [N8])], "stereo", { kind: "perChannel" });
+  expect(pair.buses).toEqual([]);
+  expect(pair.node("cart-2")?.type).toBe("rp.n8.nes");
+});
+
 // --- the cart's sync mode under a controller ----------------------------------------------------------------
 //
 // The two settings have to agree and nothing made them. `lsdj-sync` defaults to `midiSync`, while the MI.MAP app's
