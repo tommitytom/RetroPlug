@@ -8,9 +8,8 @@
 // (packages/native/test/engine-graph/BuildGraphGoldens.test.cpp leaves those golden rows out).
 //
 // Importing this module commits it, once per bundle, as a pack's consoles and app halves are committed at load (as
-// test/_trackfix.ts commits the fixture console). A file that imports it starts with the line
-// `// @rp-test-product desktop` and imports it directly: the runner then bundles it against the desktop product's
-// registries, since the dev list's own `nes` console would refuse a second one (scripts/run-tests.mjs).
+// test/_trackfix.ts commits the fixture console). The pure tier bundles every file against the desktop product's
+// registries (scripts/run-tests.mjs), where no other console claims `nes`.
 import { APP_BUILDERS } from "../src/packs/loadPacks";
 import { commitContributions } from "../src/contributions/registry";
 import { definePackage } from "@retroplug/core/definePackage";

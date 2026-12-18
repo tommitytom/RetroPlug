@@ -1,4 +1,3 @@
-// @rp-test-product desktop
 // The v2 to v3 step rewrites integer enum values to their string spellings, and it must go on doing that from the lists
 // the v2 writers had, not from today's packages: a rename in a cart's enum would otherwise migrate an old project to a
 // DEFAULT. This asserts every frozen value of a package this tree holds is still one its schema accepts (the Mesen

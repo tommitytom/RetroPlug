@@ -1,4 +1,3 @@
-// @rp-test-product desktop
 // The v1→v2 project migration: `core` is backfilled from `platform` when loading a pre-v2
 // config, and round-trips once stored. The tightened systemThin schema requires both
 // structural fields (platform + core) but keeps the genuine either-ors optional.

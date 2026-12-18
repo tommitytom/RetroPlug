@@ -1,4 +1,3 @@
-// @rp-test-product desktop
 // Sibling .sav / .rplg derivation + the sav-suffix and ROM-pairing kernels.
 // Ported from the legacy native build (SramAutoSave's siblingPath / siblingSavPath /
 // resolveSavPath, assignSavSuffix, and findSiblingRom's

@@ -1,4 +1,3 @@
-// @rp-test-product desktop
 // buildGraph's wiring, as explicit tables (docs/modular-graph-phase-b2-design.md section 7.2). Each host channel
 // must be fed what the routers before B1 added into it, in their order, and systems must run in the order that
 // engine stepped them (unlinked by slot, then each link group). These are the B1 translator's own tests,

@@ -1,4 +1,3 @@
-// @rp-test-product desktop
 // test/_stubNes.ts, the pure tier's console claiming `nes`, wakes what RetroPlug's N8 packages register for that
 // platform, as a NES pack's console does: the real cart (rp.n8.nes) is offered for it, and its descriptor classifies,
 // places and reads the battery of an iNES ROM. The counterpart of product-without-console.test.ts, where nothing

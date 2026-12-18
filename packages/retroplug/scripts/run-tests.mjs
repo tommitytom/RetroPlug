@@ -16,7 +16,7 @@
 // ("recent/store") or dash ("recent-store") form; a directory prefix runs all
 // tests under it.
 
-import { readdirSync, mkdirSync, existsSync, mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { readdirSync, mkdirSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -54,16 +54,14 @@ process.on("exit", () => rmSync(PACKS_SCRATCH, { recursive: true, force: true })
 // bundle src, which imports them, so they must exist before the first esbuild run. A fresh checkout has none.
 generate();
 
-// A file whose source carries the line `// @rp-test-product desktop` is bundled against the desktop product's
-// registries instead (the dev list without the console packs only it links), through the resolver the per-product
-// bundles use. It is how a file commits a test console claiming a platform a dev-only package claims: test/_stubNes.ts
-// claims `nes`, and the consoles registry refuses two descriptors declaring one platform.
+// Every file is bundled against the desktop product's registries (the dev list without the console packs only it
+// links), through the resolver the per-product bundles use: the pure tier holds the shell to the consoles RetroPlug's
+// own packages and test fixtures register, and test/_stubNes.ts claims `nes` with no other console claiming it.
 generate({ product: "desktop" });
 const { productGenerated } = createRequire(import.meta.url)("../../../tools/product-generated.js");
 const DESKTOP_TREE = join(REPO, "build/products/desktop/packages/retroplug");
+// A test file (and the shared mock) imports some generated modules directly: those imports are redirected too.
 const IMPORTERS = [join(PKG, "test"), join(PKG, "testing")];
-const PRODUCT_MARKER = /^\/\/ @rp-test-product (\S+)$/m;
-const IMPORTS_STUB_NES = /["'](?:\.\.?\/)+_stubNes["']/;
 
 // The packages' boundaries next (scripts/check-boundaries.mjs, docs/modular-graph-phase-f1-design.md section 4): a
 // package that imports what it does not declare, or the shell at all, is refused by name here, before a file bundles and
@@ -145,21 +143,6 @@ if (!tests.length) {
 async function runOne({ file, slug }) {
   const outFile = join(OUT_DIR, `${slug}.js`);
   mkdirSync(dirname(outFile), { recursive: true });
-  const source = readFileSync(file, "utf8");
-  const product = PRODUCT_MARKER.exec(source)?.[1];
-  if (product !== undefined && product !== "desktop") {
-    flush(`BUILD FAILED: ${slug}`, `// @rp-test-product names ${product}: the runner bundles against desktop alone`);
-    return false;
-  }
-  if (product === undefined && IMPORTS_STUB_NES.test(source)) {
-    flush(
-      `BUILD FAILED: ${slug}`,
-      "it imports test/_stubNes.ts without the line `// @rp-test-product desktop`: the dev list's own `nes` console " +
-        "would refuse the stub's",
-    );
-    return false;
-  }
-
   try {
     await build({
       entryPoints: [file],
@@ -169,7 +152,7 @@ async function runOne({ file, slug }) {
       mainFields: ["module", "main"],
       target: "es2020",
       outfile: outFile,
-      ...(product ? { plugins: [productGenerated({ dir: DESKTOP_TREE, alsoFrom: IMPORTERS })] } : {}),
+      plugins: [productGenerated({ dir: DESKTOP_TREE, alsoFrom: IMPORTERS })],
       define: {
         "process.env.NODE_ENV": '"production"',
         __RESOURCES_DIR__: JSON.stringify(RESOURCES_DIR),

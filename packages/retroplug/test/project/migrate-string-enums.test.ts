@@ -1,4 +1,3 @@
-// @rp-test-product desktop
 // The v2→v3 project migration: every enum setting (project layout/routing + the per-system role-config
 // enums) became string-valued. A pre-v3 config's integer values are rewritten to their string spellings
 // on load; a v3 config is untouched; an unknown/out-of-range integer falls to the schema default. `zoom`

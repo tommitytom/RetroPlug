@@ -1,4 +1,3 @@
-// @rp-test-product desktop
 // The v3→v4 project migration: the EverMIDI project renamed to BlipToaster, and the two role kinds it owns
 // are persisted verbatim as `systems[].roles[].kind`, so every project saved before the rename carries the
 // old spelling. On load those kinds are rewritten; everything else (the role CONFIG, other roles, other

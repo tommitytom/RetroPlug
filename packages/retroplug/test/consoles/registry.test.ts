@@ -1,4 +1,3 @@
-// @rp-test-product desktop
 // The console descriptor registry (src/consoles.ts) held to the answers the shell gave before the descriptors existed:
 // the classification table and the battery table are the ones recorded in ./recorded.ts from detectPlatform and
 // romHasBattery, and the system-node field and stream tables are the ones recorded from buildGraph's SETTING_FIELDS,

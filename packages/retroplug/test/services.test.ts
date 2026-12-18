@@ -1,4 +1,3 @@
-// @rp-test-product desktop
 // The device services (docs/modular-graph-phase-f4b-design.md sections 4.5 and 7.5 item 7): the N8 Pro's card row, the
 // Launchpad's scan and its startup restore, driven the way the UI drives them but with no display and no hardware - the
 // menu tests' own seam (a MockBackend store graph and the packs' fake clients).

@@ -1,4 +1,3 @@
-// @rp-test-product desktop
 // buildGraph with roles: golden/build-graph-roles.json is the document buildGraph builds for each model of a matrix of
 // systems with protocol nodes, controllers and MIDI routings (docs/modular-graph-phase-b3b-design.md section 4), and
 // this file holds the two to each other, case for case: document, slots and tap.

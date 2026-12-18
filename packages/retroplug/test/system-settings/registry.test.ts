@@ -1,4 +1,3 @@
-// @rp-test-product desktop
 // The generic role registry: extensions register RoleTypes (config schema + clamp)
 // + ROM providers (feature roles by ROM header). The core registers the built-in
 // backend "system" roles via registerCoreRoles; a FAKE feature extension proves the

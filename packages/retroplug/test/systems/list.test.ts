@@ -5,6 +5,7 @@
 // the assignSavSuffix ownership predicate, buildSystemFromPath's weakly_canonical
 // override test, and findSiblingRom's candidate loop.
 import { test, expect } from "@retroplug/testing";
+import "../_trackfix";
 import {
   type SystemEntry,
   findById,
@@ -72,15 +73,15 @@ test("resolveSavOverride: applies canonicalization before comparing", () => {
 });
 
 test("pickSiblingRom: first candidate that exists AND classifies as a real ROM", () => {
-  // game.gb missing, game.gbc present but not a ROM, game.gba present + valid → picks it.
-  const present = new Set(["/roms/game.gbc", "/roms/game.gba"]);
-  const kinds: Record<string, string> = { "/roms/game.gbc": "unknown", "/roms/game.gba": "gba" };
+  // game.gb missing, game.gbc present but not a ROM, game.rpfix present + valid → picks it.
+  const present = new Set(["/roms/game.gbc", "/roms/game.rpfix"]);
+  const kinds: Record<string, string> = { "/roms/game.gbc": "unknown", "/roms/game.rpfix": "gb" };
   const got = pickSiblingRom(
     "/roms/game.sav",
     (p) => present.has(p),
     (p) => (kinds[p] ?? "unknown") as never,
   );
-  expect(got).toBe("/roms/game.gba");
+  expect(got).toBe("/roms/game.rpfix");
 });
 
 test("pickSiblingRom: null when no candidate both exists and validates", () => {

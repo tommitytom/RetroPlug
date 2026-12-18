@@ -1,4 +1,3 @@
-// @rp-test-product desktop
 // The v1 to v2 step on a platform no console of the build claims. A v1 file stored no `core`, so the step backfills the
 // one the v1 writer implied; this file imports no stub console, so nothing registers `nes` here (the state of a build
 // whose NES console is a pack not yet installed). The NES system must survive as a placeholder that keeps the

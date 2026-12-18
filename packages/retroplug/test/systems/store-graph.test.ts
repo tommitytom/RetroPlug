@@ -1,4 +1,3 @@
-// @rp-test-product desktop
 // The graph the stores publish (docs/modular-graph-phase-b2-design.md section 3): one setGraph per edit that
 // changes what runs, re-arming the tap where the edit builds or drops a core or changes the routing; a
 // project load publishing its clear, then placing every system at once, whatever its adopts did; the build

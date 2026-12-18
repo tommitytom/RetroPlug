@@ -1,4 +1,3 @@
-// @rp-test-product desktop
 // The menus held to what the OLD code built (docs/modular-graph-phase-f4b-design.md section 7.5, item 1), for the whole
 // matrix the case file describes: the Game Boy, the fixture console and the stub NES, every tracker cart, a project
 // that drives an N8 and one with a Launchpad running MI.MAP, a two-system project (the Link Group row), the start menu

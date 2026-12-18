@@ -1,4 +1,3 @@
-// @rp-test-product desktop
 // The N8 Pro submenu + its card operations (Load ROM, back up and restore the battery). The submenu lives in the
 // instance menu's tracker block (beside risa/LSDj) and on the start menu, and it renders ONLY when a physical N8 is
 // actually detected (a serial port flagged isN8 by its USB VID:PID) - no hardware, no menu. Within it, the card rows
