@@ -63,6 +63,7 @@ public:
     std::vector<RpcJobCompletion> drainJobs();
     bool screenshot(std::uint32_t id, std::string path);
     RpcFrame getFrame(std::uint32_t id);
+    RpcFrame getFrameIfChanged(std::uint32_t id, double sinceVersion);
     // An offline job (Engine::submitOfflineJob, docs/modular-graph-phase-d2-design.md section 3): its id, whose
     // completion a later drainOfflineJobs hands back, or why it was refused. Refused here too for an input that is not
     // exactly one kind (samples, channels and rate; or a path, with its window), samples that are not whole float32

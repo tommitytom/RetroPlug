@@ -292,6 +292,10 @@ export interface FrameData {
   height: number;
   published: boolean;
   pixels: Uint8Array;
+  /** Changes whenever a new frame is published. */
+  version?: number;
+  /** The frame is still the one at the version a display poll asked about (`pixels` empty). */
+  unchanged?: boolean;
 }
 
 /** Memory regions for `readMemory`: the values the native `rp::MemoryType` takes. */

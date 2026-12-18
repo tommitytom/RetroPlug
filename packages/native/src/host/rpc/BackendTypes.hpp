@@ -27,7 +27,16 @@ struct AudioCaptured { double energy; std::uint64_t frames; };
 // One system's video frame for the UI (mirrors the harness HarnessFrame). `data` is raw XRGB8888,
 // width*height*4 bytes (msgpack BIN -> JS Uint8Array); empty until `published`. Read from the
 // concurrent FrameBufferTriple, so it is safe to fetch while the audio thread renders.
-struct RpcFrame { std::uint32_t width; std::uint32_t height; bool published; rfl::Bytestring data; };
+// `version` changes whenever a new frame is published (a JS-safe double: it counts up by 2 per frame, so 2^53 is never
+// reached). getFrameIfChanged sets `unchanged` and sends no `data` while it still matches the version asked about.
+struct RpcFrame {
+    std::uint32_t   width;
+    std::uint32_t   height;
+    bool            published;
+    double          version;
+    bool            unchanged;
+    rfl::Bytestring data;
+};
 
 // One of a core's counters (SystemBase::coreCountersInto), by name; getCoreCounters answers a list of them, which the
 // TS backend folds into a record.

@@ -306,6 +306,9 @@ export interface Backend {
    *  `published` is false (and `pixels` empty) until the core has rendered a frame. Read from the
    *  race-free framebuffer triple-buffer, so it is safe to poll while the core plays. */
   getFrame(id: number): FrameData | null;
+  /** `getFrame` for a display poll: while the frame is still the one at `sinceVersion` (a previous result's
+   *  `version`) it answers `unchanged: true` and no pixels instead of copying the same frame again. 0 always copies. */
+  getFrameIfChanged(id: number, sinceVersion: number): FrameData | null;
 
   // --- Live-core debug reads (spec/09-cli-debugging.md) -------------------
   // Unlike the snapshot-registry reads above, these read the LIVE core, so they are valid only on the
@@ -493,7 +496,7 @@ export type EmulatorBackend = Pick<
   Backend,
   | "putResource" | "releaseResource"
   | "setGraph" | "loadScriptPack" | "setParam"
-  | "pressButton" | "stageNodeMidi" | "readState" | "readSram" | "readRam" | "writeRam" | "writeSram" | "getFrame"
+  | "pressButton" | "stageNodeMidi" | "readState" | "readSram" | "readRam" | "writeRam" | "writeSram" | "getFrame" | "getFrameIfChanged"
   | "capability" | "pumpJobs" | "rejectPendingJobs" | "offlineRun" | "engineRun"
 >;
 
@@ -532,6 +535,10 @@ export interface FrameData {
   height: number;
   published: boolean;
   pixels: Uint8Array;
+  /** Changes whenever a new frame is published; pass it back to getFrameIfChanged. */
+  version?: number;
+  /** getFrameIfChanged only: the frame is still the one at the version asked about (`pixels` empty). */
+  unchanged?: boolean;
 }
 
 // --- Debug-read result types (mirror the native reflect-cpp structs in

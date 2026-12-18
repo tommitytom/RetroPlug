@@ -358,11 +358,23 @@ bool EngineRpcService::screenshot(std::uint32_t id, std::string path) {
 // Like the reads above, getFrame reads the owned registry by id (the UI displays frames while audio
 // plays) — no guard, no findSystem walk.
 RpcFrame EngineRpcService::getFrame(std::uint32_t id) {
-    const EngineFrame f = engine_.getFrame(id);
+    return getFrameIfChanged(id, 0);
+}
+
+// The display poll: a tile asks every UI frame, but a tracker's screen is mostly still, so the common answer is
+// "unchanged": no frame copy, no wire bytes and no canvas redraw on the TS side. A `sinceVersion` that is not a version
+// in [1, 2^53) asks for the pixels.
+RpcFrame EngineRpcService::getFrameIfChanged(std::uint32_t id, double sinceVersion) {
+    const std::uint64_t since = sinceVersion >= 1.0 && sinceVersion < 9007199254740992.0
+                                    ? static_cast<std::uint64_t>(sinceVersion)
+                                    : 0;
+    const EngineFrame f = engine_.getFrameIfChanged(id, since);
     RpcFrame out;
     out.width = f.width;
     out.height = f.height;
     out.published = f.published;
+    out.version = static_cast<double>(f.version);
+    out.unchanged = f.unchanged;
     if (f.published) {
         const auto* p = reinterpret_cast<const std::byte*>(f.data.data());
         out.data.assign(p, p + f.data.size());

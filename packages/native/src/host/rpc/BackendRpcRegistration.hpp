@@ -38,7 +38,7 @@ void registerHostRpc(Server& s, HostRpcService& h) {
 }
 
 // --- emulator: resources / lifecycle / script packs / live params / snapshot reads / capability jobs / offline jobs /
-// input (20) ---
+// input (21) ---
 template <class Server>
 void registerEmulatorRpc(Server& s, EngineRpcService& e) {
     s.template addMethod<&EngineRpcService::putResource>(e);
@@ -59,6 +59,7 @@ void registerEmulatorRpc(Server& s, EngineRpcService& e) {
     s.template addMethod<&EngineRpcService::cancelOfflineJob>(e);
     s.template addMethod<&EngineRpcService::screenshot>(e);
     s.template addMethod<&EngineRpcService::getFrame>(e);
+    s.template addMethod<&EngineRpcService::getFrameIfChanged>(e);
     s.template addMethod<&EngineRpcService::pressButton>(e);
     s.template addMethod<&EngineRpcService::stageNodeMidi>(e);
 }
