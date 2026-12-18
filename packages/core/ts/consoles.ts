@@ -101,6 +101,17 @@ export interface ConsoleRender {
   readonly defaultPlay?: { readonly button: number };
 }
 
+/** A speed knob (docs/handheld-perf-design.md section 3): a setting field whose stored value may be `auto`, which the
+ *  graph build resolves per host before the node sees it: `perf` under the host's performance defaults
+ *  (`retroplug-sdl --perf-defaults`), `exact` everywhere else and in an offline render. The node's own enum has no
+ *  `auto`. The field must also be one of the descriptor's settingFields, taking `auto`, `exact` and `perf`. */
+export interface SpeedKnob {
+  readonly exact: string;
+  readonly perf: string;
+  /** Resolve to `exact`, whatever the stored value, for a system in a link-cable group. */
+  readonly exactWhenLinked?: true;
+}
+
 /** A console's contribution: one per graph node type, listing the platforms that node serves. */
 export interface ConsoleDescriptor {
   readonly id: string;
@@ -121,6 +132,8 @@ export interface ConsoleDescriptor {
   readonly constructFields?: Readonly<Record<string, { readonly takes: Knob; readonly fallback: unknown }>>;
   /** The params the node takes from its core config, beside the gain every node takes from the system. */
   readonly configParams?: readonly string[];
+  /** The setting fields that are speed knobs, and what their `auto` resolves to (SpeedKnob). */
+  readonly speedKnobs?: Readonly<Record<string, SpeedKnob>>;
   /** The streams a core reports in `mode` (an export mode; ignored by a console with one layout); absent: one stereo
    *  "mix". */
   readonly streams?: (mode: number) => readonly ConsoleStream[];
