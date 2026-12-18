@@ -1,7 +1,8 @@
-// A pure-tier test's stand-in for a console pack claiming the `nes` platform (docs/mesen-out-design.md section 4.2).
+// A pure-tier test's stand-in for a console pack claiming the `nes` platform.
 // RetroPlug's N8 packages (`n8`, `n8-wire`) key on the platform id alone: N8_REAL_CART names `nes`, the `nes-n8-midi`
 // ROM provider attaches to a `nes` ROM, and the card rows gate on a system that drives a cart. No product registers
-// `nes` once the Mesen pack is a pack of its own repo, so the N8's paths need a console claiming it to be tested here.
+// `nes` now that the NES console is a pack of its own repo, so the N8's paths need a console claiming it to be tested
+// here.
 // This is that console and nothing more: an iNES-header detector, a battery rule, the real-cart opt-out, a system role
 // and a node type, rp.stubnes.nes, which buildGraph wires `midi` and `bytes` into as it does any console's. No core
 // runs in this tier, so it has no native half, no product registers it, and no binary plans a document naming it

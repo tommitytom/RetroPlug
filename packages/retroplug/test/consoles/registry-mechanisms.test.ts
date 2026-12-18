@@ -1,10 +1,10 @@
 // The console registry's mechanisms that only a pack's consoles use (src/consoles.ts): a platform the extension alone
 // classifies, a deep-tier detector that breaks a tie its content cannot by the file's extension, a platform's
-// `nodeSettings` a placed node is built with, and two consoles' detectors claiming one file. Mesen's Master System and
-// Game Gear held the first three and its NES and GBA the last, and Mesen is a pack of its own repo now, so this file
-// commits consoles of its own that take each shape, as a pack's halves are committed at load (the `repairfix` console
-// in test/systems/store-resources.test.ts is the pattern). Bundled against the desktop product, whose one console is
-// the Game Boy (rank 2, on the 0x134-byte tier); every id here is this file's own.
+// `nodeSettings` a placed node is built with, and two consoles' detectors claiming one file. A console pack's Master
+// System and Game Gear held the first three and its NES and GBA the last, and that pack is of its own repo now, so
+// this file commits consoles of its own that take each shape, as a pack's halves are committed at load (the
+// `repairfix` console in test/systems/store-resources.test.ts is the pattern). Bundled against the desktop product,
+// whose one console is the Game Boy (rank 2, on the 0x134-byte tier); every id here is this file's own.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";

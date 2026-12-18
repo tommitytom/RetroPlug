@@ -1,5 +1,5 @@
-// RECORDED, not computed (the Game Boy rows; the other consoles' rows left with Mesen, its repo's test/cli): the
-// answers the code at 96d748e5c gave over test/consoles/cases.ts, taken BEFORE the console descriptors existed
+// RECORDED, not computed (the Game Boy rows; the other consoles' rows left with their packs, each one's own test/cli):
+// the answers the code at 96d748e5c gave over test/consoles/cases.ts, taken BEFORE the console descriptors existed
 // (test/consoles/registry.test.ts compares the descriptors to them). The recorder bundled the old src/platform.ts
 // (detectPlatform, romHasBattery) and src/graph/buildGraph.ts (systemKnobs, droppedKnobs, buildGraph, exportModeOf)
 // with esbuild and printed what they answered; nothing here is a hand-written expectation.

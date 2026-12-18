@@ -10,7 +10,8 @@ const SR = 48000;
 const boot = { blocks: even(frames(SR, BOOT_MS), 512) };
 
 /** Notes held on `channels` (no note-off: a shape segment stages everything at frame 0). Key 48 on channel 3 was
- *  chosen for BlipToaster's noise voice (36..67), whose cases the Mesen repo holds; mGB's noise voice takes it too. */
+ *  chosen for BlipToaster's noise voice (36..67), whose cases a NES pack's repo holds; mGB's noise voice takes it
+ *  too. */
 const held = (channels: number[]) => channels.map((ch, i) => ({ at: 0, bytes: [0x90 | ch, ch === 3 ? 48 : 60 + 4 * i, 100] }));
 
 function perChannel(name: string, audible: number[], setup: (rig: Rig) => void): ParityCase {

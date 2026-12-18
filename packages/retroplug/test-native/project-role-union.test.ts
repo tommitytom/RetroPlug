@@ -2,7 +2,7 @@
 // actually works.
 //
 // The pure counterpart (test/systems/store-role-union) proves the store logic over a mock backend. This proves the
-// thing the user actually met: an smsggdj project carried `roles: [mesen]` and no `sms-sync` because it predated that
+// thing the user actually met: an smsggdj project carried a console role and no `sms-sync` because it predated that
 // role, so the cart loaded, booted, armed, showed WAIT and ignored the DAW transport forever (the cart's own half,
 // with the real ROM's sequencer, is its pack's test/cli/roles.test.ts). Reconstructed here on trackfix, the fixture
 // tracker cart, whose sync role is a metronome the host transport drives.

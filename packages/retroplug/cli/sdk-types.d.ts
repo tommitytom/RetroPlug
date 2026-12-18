@@ -148,7 +148,7 @@ export interface CpuRegister {
   bits: number;
 }
 
-/** One Mesen event-viewer event (`drainEvents`): a register access / NMI / IRQ / DMA read. `frame` is
+/** One NES event-viewer event (`drainEvents`): a register access / NMI / IRQ / DMA read. `frame` is
  *  the event manager's own frame counter (it increments where the log rotates, the pre-render line - NOT
  *  `PpuState.frameCount`, which increments 21 scanlines earlier), so `frame:scanline:cycle` is a stable
  *  identity for an event across polls. `type` is the DebugEventType ordinal (0=Register, 1=Nmi, 2=Irq,
@@ -183,7 +183,7 @@ export interface DebugEvent {
 
 /** A breakpoint to install via `setBreakpoints`. `type` is "execute" (break when PC enters `[start,end]`)
  *  / "read" / "write" (break on a CPU access to the range). `end` defaults to `start`; `condition` is an
- *  optional Mesen expression (e.g. "Y == 0"), empty for unconditional. */
+ *  optional condition expression (e.g. "Y == 0"), empty for unconditional. */
 export interface Breakpoint {
   type: "execute" | "read" | "write";
   start: number;
@@ -222,7 +222,7 @@ export interface BreakHitBatch {
 
 /** A continuous invariant for `renderTimeline({ invariants })`. Name the variable by `symbol` (resolved
  *  through `symbolAddress`, so `loadLabels` must have run) or give an `address` directly, then bound it
- *  with `max` / `min` / `equals`, or supply a raw Mesen `condition` for anything else. A violation fails
+ *  with `max` / `min` / `equals`, or supply a raw debugger `condition` for anything else. A violation fails
  *  the run and reports the frame, scanline and value it fired at. */
 export interface TimelineInvariant {
   system: number;
@@ -237,7 +237,7 @@ export interface TimelineInvariant {
 }
 
 /** One row of the execution trace (`readTrace`, most-recent first). `pc` is the instruction address;
- *  `text` is the disassembly + register state Mesen logged for it. */
+ *  `text` is the disassembly + register state the core logged for it. */
 export interface TraceLine {
   pc: number;
   text: string;
@@ -352,7 +352,7 @@ export interface Backend {
   /** Set a single 6502 register (a/x/y/sp/ps/pc) by name. */
   setCpuRegister(id: number, name: string, value: number): boolean;
   /** The APU/PPU/mapper register-access + NMI/IRQ/DMA event log: every event that is NEW since the last
-   *  call, oldest first, each stamped with its `frame`. Mesen retains only the frame in progress plus the
+   *  call, oldest first, each stamped with its `frame`. The core retains only the frame in progress plus the
    *  previous one, so poll at least once per PPU frame (~16 ms) to see everything - a slower poll loses
    *  whole frames, never repeats. The first call returns both retained frames. */
   drainEvents(id: number): DebugEvent[];
@@ -368,12 +368,13 @@ export interface Backend {
    *  the ROM) plus `droppedBytes`, the cumulative count the queue had no room for.
    *
    *  The only way to SEE the transport lose a byte rather than infer it from garbled output. It can only
-   *  be non-zero when the queue is bounded, which is opt-in: `setRoleConfig(id, "mesen", { fifo:
+   *  be non-zero when the queue is bounded, which is opt-in: `setRoleConfig(id, sys.core, { fifo:
    *  "hardware" })` rebuilds the system with it, under a NEW id (read it from `systems()`), so ask for the
    *  stats of the id the rebuild produced. `droppedBytes` never resets, so sample it and subtract. */
   getCoreTransportStats(id: number): CoreTransportStats;
   /** A core's own counters by name (SystemBase::coreCountersInto): `{}` for a core that keeps none, or a gone id.
-   *  Cumulative, so sample and subtract. Mesen's NES: `n8.dmcFetchesDuringDma`, `n8.cartReadsDuringDma` (spec/09). */
+   *  Cumulative, so sample and subtract. E.g. a NES pack's `n8.dmcFetchesDuringDma`, `n8.cartReadsDuringDma`
+   *  (spec/09). */
   getCoreCounters(id: number): Record<string, number>;
   /** Load a cc65 `.dbg` symbol file so profiling / breakpoints / disassembly / call stack show names. */
   loadLabels(id: number, path: string): boolean;
@@ -391,7 +392,7 @@ export interface Backend {
   runUntilBreak(id: number, maxCycles: number): BreakInfo;
   /** The breakpoint firings recorded during ORDINARY rendering since the last call, oldest first: the
    *  passive twin of `runUntilBreak`. Install a conditional watchpoint, render the timeline as usual,
-   *  then ask what tripped, which is what makes a Mesen condition a CONTINUOUS invariant instead of
+   *  then ask what tripped, which is what makes a condition a CONTINUOUS invariant instead of
    *  something only a single-stepping run can see. `renderTimeline({ invariants })` wraps this.
    *
    *  `overflow` counts firings past the capture cap; non-zero still means the invariant was violated. */
@@ -564,10 +565,10 @@ export interface SystemsStore {
    *  False when the system or the role is absent, or when the rebuild's document was refused (the system is then as it
    *  was).
    *
-   *  E.g. `setRoleConfig(id, "mesen", { region: "pal" })` switches a running NES to PAL; a construct-time edit
+   *  E.g. `setRoleConfig(id, sys.core, { region: "pal" })` switches a running NES to PAL; a construct-time edit
    *  such as `{ fifo: "hardware" }` rebuilds the system where it stands.
    *
-   *  `sdRoot` is the construct-time "mesen" knob a ROM test tends to want: the host directory the
+   *  `sdRoot` is a NES pack's construct-time knob a ROM test tends to want: the host directory the
    *  emulated EverDrive N8 SD card maps to, for a ROM that reads its data off the cartridge. Point it at
    *  a per-test temp dir and write the fixture there before the edit that sets it, so the rebuilt core's
    *  boot-time SD init sees it (a following `reset` of the id you held boots it again, harmlessly). Left
@@ -628,7 +629,7 @@ export interface AudioDriver {
    *  holds exactly ONE system (the engine fans a single core's channels, one pair each).
    *
    *  The rest of this interface is a deliberate subset, but this one is not optional: the shipped
-   *  example sessions call it (packages/{mgb,mesen}/examples/export-*.ts), so a
+   *  example sessions call it (packages/mgb/examples/export-*.ts), so a
    *  consumer copying one got a type error against the very declaration they were handed. */
   renderAudioPerChannel(id: number, ms: number): Float32Array[];
   /** Stage global host-MIDI bytes for the next render - any non-empty length: a channel message

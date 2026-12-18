@@ -34,7 +34,7 @@ test("resolveAssetCatalog selects the console's asset catalog by its tracker mar
   const trackfixCatalog = resolveAssetCatalog(trackfixRoles)!;
   expect(trackfixCatalog).toBeTruthy();
   expect(resolveTracker([{ kind: "trackfix", config: {} }])?.assets).toBe(trackfixCatalog);
-  expect(resolveAssetCatalog([{ kind: "mesen", config: {} }])).toBe(undefined);
+  expect(resolveAssetCatalog([{ kind: "consolefix", config: {} }])).toBe(undefined);
   expect(lsdjAssetCatalog.assetRole).toBe("lsdj-assets");
   expect(trackfixCatalog.assetRole).toBe("trackfix-assets");
   expect(lsdjAssetCatalog.types.map((t) => t.kind)).toEqual(["kit", "font", "palette"]);

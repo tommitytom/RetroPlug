@@ -2,9 +2,9 @@
 # link interface it drives the cart through (n8/CartLink.hpp), with the desktop's half beside it: the Edio protocol, the
 # serial thread that streams to the cart, the host that owns the link and runs the cart's jobs, and the serial port
 # (n8/desktop/). BlipToaster's reliable link (transport/N8ReliableLink.hpp) comes from the n8-wire package, which this
-# pack declares: N8Link speaks it to the cart, and the mesen pack's emulated NES FIFO role speaks it from the cart's
-# side. Added by retroplug_package(n8) (cmake/packages.cmake). Like any pack, it depends on the node SDK and on the wire
-# it shares with mesen, and on nothing of the shell; nothing here links a packages/native target.
+# pack declares: N8Link speaks it to the cart, and a NES pack's emulated cart FIFO speaks it from the cart's side.
+# Added by retroplug_package(n8) (cmake/packages.cmake). Like any pack, it depends on the node SDK and on the wire it
+# shares with a NES pack, and on nothing of the shell; nothing here links a packages/native target.
 
 # --- retroplug-n8: the rp_n8_package entry, rp.n8.nes (src/n8/N8Node.cpp), and the Edio protocol written once for both
 # targets: Edio (the commands, over the abstract n8/Transport.hpp), Menu (the on-device menu's commands) and Ops (a file

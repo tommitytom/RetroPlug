@@ -1,8 +1,8 @@
 // Block partitioning: the same scene in every host block size, at both common sample rates. SameBoy's
 // output depends on the partition (it drops what a block overproduces), so each size is its own baseline.
 // The phrase's MIDI lands inside blocks; each case ends with one more segment, shared by every partition, whose
-// note starts on a block's first frame and ends on a later block's last frame. The Mesen systems' groups
-// (blocks-{nes,sms,gg}) are the Mesen repo's; blocks-mgb.test.ts runs these.
+// note starts on a block's first frame and ends on a later block's last frame. The console packs' groups
+// (blocks-{nes,sms,gg}) are their own repos'; blocks-mgb.test.ts runs these.
 import type { ParityCase } from "./group";
 import { cycle, even, type Segment } from "./rig";
 import { frames, mgb, MGB_CHANNELS, BOOT_MS, phrase, type Blocks } from "./scenes";

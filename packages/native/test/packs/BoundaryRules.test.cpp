@@ -4,9 +4,8 @@
 // dynamic_cast, dynamic_pointer_cast or typeid on one of them depends on how the platform compares typeinfo across
 // modules; the host calls them through virtual functions and branches on null interface pointers instead. Any built-in
 // package may hold a pack's object (the engine, the system contract, the graph runtime, a host, a cart package beside
-// a console pack), so the scan is every package's native source and the shell's own source and hosts, but for Mesen's,
-// which becomes a pack and may cast its own objects inside itself. Tests and vendored dependencies are not scanned: a
-// test may cast the cores it built.
+// a console pack), so the scan is every package's native source and the shell's own source and hosts. Tests and
+// vendored dependencies are not scanned: a test may cast the cores it built.
 //
 // And no heap ownership crosses (docs/downloadable-packs-m5a-plan.md): the contract headers' public virtuals return no
 // owning type and take none but by const reference, and the build path's types hold none;
@@ -34,12 +33,12 @@ namespace fs = std::filesystem;
 
 namespace {
 
-// The folders scanned: every packages/<name>/native/src but Mesen's, the shell's src, and its hosts.
+// The folders scanned: every packages/<name>/native/src, the shell's src, and its hosts.
 std::vector<fs::path> scannedRoots(const fs::path& repo) {
     std::vector<fs::path> roots;
     for (const auto& package : fs::directory_iterator(repo / "packages")) {
         const fs::path src = package.path() / "native" / "src";
-        if (package.path().filename() != "mesen" && fs::is_directory(src)) roots.push_back(src);
+        if (fs::is_directory(src)) roots.push_back(src);
     }
     roots.push_back(repo / "packages" / "native" / "src");  // the shell's own: Engine, the system table, the packs
     for (const char* host : {"plugin", "cli", "sdl", "node"})

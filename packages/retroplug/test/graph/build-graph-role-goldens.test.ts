@@ -308,7 +308,7 @@ CASES.push(
 
 // The fixture console's real cart (rp.consolefix.cart), which no shipped half registers (a registered cart would make
 // every fixture system in the pure and native tiers drive one): this file commits it, so buildGraph's fan-out of a
-// protocol node's `midi` and `bytes` to `cart-<id>` has a vehicle with no Mesen and no N8. The engine-graph binary
+// protocol node's `midi` and `bytes` to `cart-<id>` has a vehicle with no NES pack and no N8. The engine-graph binary
 // plans the row and holds what the cart received to what the fixture system accepted, byte for byte
 // (packages/native/test/engine-graph/BuildGraphGoldens.test.cpp).
 const FIXTURE_CART_NODE = "rp.consolefix.cart";

@@ -116,7 +116,7 @@ function allocSystemId(): number {
 
 // New SRAM seeds a blank battery: a generous 128 KiB of zeros (a safe upper bound across GB/NES/GBA save
 // sizes). Each core's onActivate truncates or zero-pads it to the cart's real battery size (SameBoy via
-// GB_save_battery_size, Mesen via the NesSaveRam region), so any non-empty all-zero buffer blanks the SRAM.
+// GB_save_battery_size, a NES pack's core via its save-RAM region), so any non-empty all-zero buffer blanks the SRAM.
 const BLANK_SRAM_BYTES = 0x20000;
 
 /** Classify a ROM's platform from its header only - the one place ROM bytes enter TS. Native never

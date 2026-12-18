@@ -566,8 +566,6 @@ FileResult planAll(const char* path, bool driven) {
     for (const GoldenCase& c : goldens.cases) {
         REQUIRE(c.document < goldens.documents.size());
         if (isStub[c.document]) continue;
-        // No golden row names Mesen: its consoles are a pack of its own repo.
-        REQUIRE(goldens.documents[c.document].find("rp.mesen.") == std::string::npos);
         if (!seen.insert(requestKey(c)).second) continue;
         if (documents.insert(c.document).second)
             if (const auto why = unreadSettingsField(goldens.documents[c.document]))

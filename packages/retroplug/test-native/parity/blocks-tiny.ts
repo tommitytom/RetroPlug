@@ -7,7 +7,7 @@
 // block's first frame, its last, and a 1-frame block's only frame, which is both. The phrase segment's MIDI is
 // the shared one and lands inside blocks.
 //
-// The mgb cases are here (blocks-tiny-mgb.test.ts; the nes ones are the Mesen repo's blocks-tiny-nes); the scenes
+// The mgb cases are here (blocks-tiny-mgb.test.ts; the nes ones are a NES pack's); the scenes
 // whose timing is a sync protocol, which need the sibling fixtures, are blocks-tiny-lsdj.test.ts and risa's own
 // (its pack's test/parity folder).
 import type { ParityCase } from "./group";
@@ -115,7 +115,7 @@ const DUTY_RAMP = [0, 40, 80, 120, 80, 40, 0, 120];
  *  Each of them is heard: removing any one changes the case's digest. Moving one by a frame mostly is not: mGB
  *  takes a lone message at its own pace. In the 1-frame split a frame is what one block of latency moves an event
  *  by, so the ramp and the roll are dense on purpose, and mGB hears the segment moved: every event of it moved by
- *  one frame, either way, changes its digest. (BlipToaster, in the Mesen repo's blocks-tiny-nes, does not: a lone
+ *  one frame, either way, changes its digest. (BlipToaster, in a NES pack's blocks-tiny-nes, does not: a lone
  *  note-on moved by a frame changes its output only once every ~67 frames at 48 kHz, so on its path a block of
  *  latency is pinned by the ragged splits, where most frames sit in blocks far longer than one frame.) */
 function edgeSegment(sr: number, split: Blocks, system: TinySystem): Segment {

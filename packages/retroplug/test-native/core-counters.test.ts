@@ -1,8 +1,7 @@
 // getCoreCounters: the numbers a core keeps of itself under its own dotted names (SystemBase::coreCountersInto),
 // which a pack's core reports without a contract change per number. The fixture console counts the blocks it renders;
 // a core that counts nothing (mGB) answers an empty record, and a dead id the same, so a polling caller never guards.
-// Mesen's NES counters (n8.dmcFetchesDuringDma, n8.cartReadsDuringDma) are held in the Mesen repo
-// (test/cli/nes-core-bytes).
+// A NES pack's counters (n8.dmcFetchesDuringDma, n8.cartReadsDuringDma) are held in that pack's repo.
 import { test, expect } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";

@@ -110,7 +110,7 @@ private:
     };
 
     // The state slot stores a 4-byte little-endian length prefix ahead of the savestate, so a
-    // variable-size (Mesen) savestate stays tear-free in one publish and the slot can carry headroom
+    // variable-size savestate stays tear-free in one publish and the slot can carry headroom
     // (mirrors SystemBase's own snapshot triple). SameBoy's fixed-size savestate uses the same layout.
     static constexpr std::size_t kStateLenPrefix = 4;
     static constexpr std::size_t kRamLenPrefix   = 4;               // WRAM slot mirrors the state layout: [len:4 LE][wram]

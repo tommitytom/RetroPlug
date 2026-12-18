@@ -12,7 +12,7 @@ test("resolveSongCatalog selects the catalog by marker role (undefined for a non
   expect(resolveSongCatalog([{ kind: "lsdj-sync", config: {} }])).toBe(lsdjSongCatalog);
   const roles = [{ kind: "trackfix", config: {} }, { kind: "trackfix-assets", config: {} }];
   expect(resolveSongCatalog(roles)).toBe(trackfixSongCatalog);
-  expect(resolveSongCatalog([{ kind: "mesen", config: {} }])).toBe(undefined);
+  expect(resolveSongCatalog([{ kind: "consolefix", config: {} }])).toBe(undefined);
   expect(lsdjSongCatalog.markerRole).toBe("lsdj-sync");
   expect(trackfixSongCatalog.markerRole).toBe("trackfix");
   expect(trackfixSongCatalog.reorder != null).toBe(true); // trackfix is positional

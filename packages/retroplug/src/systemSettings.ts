@@ -1,6 +1,6 @@
 // The UNIVERSAL per-system settings — the ones every core has, so they live on the system itself
 // rather than in a core-config role. Core-specific knobs (SameBoy model/highpass/…) are system roles
-// (@retroplug/sameboy, @retroplug/mesen); LSDj etc. are feature roles. ("Common" here = common to all cores; not to be
+// (@retroplug/sameboy, or a pack's); LSDj etc. are feature roles. ("Common" here = common to all cores; not to be
 // confused with the `Core` emulator axis in platform.ts.)
 //
 // The shape + defaults + clamping are a zod schema (the load-time validator); the

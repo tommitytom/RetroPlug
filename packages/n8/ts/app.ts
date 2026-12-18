@@ -8,7 +8,7 @@ import { definePackage } from "@retroplug/core/definePackage";
 import type { RoleType, RomProvider } from "@retroplug/core/systemRoles";
 import { z } from "zod";
 
-// NES host-MIDI: routed MIDI to the core's MIDI input (to the always-attached N8 FIFO). A role on a Mesen NES, and
+// NES host-MIDI: routed MIDI to the core's MIDI input (to the always-attached N8 FIFO). A role on a pack's NES, and
 // feature-category with no config, so an existing project parses unchanged.
 export const NES_N8_MIDI_ROLE: RoleType = { kind: "nes-n8-midi", category: "feature", schema: z.object({}) };
 

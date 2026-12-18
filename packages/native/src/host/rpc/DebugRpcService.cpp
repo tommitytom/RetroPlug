@@ -77,7 +77,7 @@ std::vector<rp::DebugEvent> DebugRpcService::drainEvents(std::uint32_t id) {
     rp::IDebugTarget* dbg = sys->debugTarget();  // null on SameBoy/GBA
     if (!dbg) return {};
     std::vector<rp::DebugEvent> events;
-    dbg->drainEventsInto(rp::appendTo(events));  // events Mesen logged for the frame just rendered
+    dbg->drainEventsInto(rp::appendTo(events));  // events the core logged for the frame just rendered
     return events;
 }
 
@@ -133,7 +133,7 @@ bool DebugRpcService::runUntilPc(std::uint32_t id, std::uint32_t target, std::ui
     return sys->runUntilPc(target, maxCycles);  // false when the target is never reached / can't step
 }
 
-// Breakpoints + run-until-break — route through the Mesen NES debug target (null on SameBoy/GBA →
+// Breakpoints + run-until-break: route through a NES pack's debug target (null on SameBoy →
 // false/default). The vector<BreakpointSpec> input auto-decodes from the JS array (the zip/BackendZipInput
 // pattern).
 bool DebugRpcService::setBreakpoints(std::uint32_t id, std::vector<rp::BreakpointSpec> bps) {
@@ -163,7 +163,7 @@ rp::BreakHitBatch DebugRpcService::drainBreakHits(std::uint32_t id) {
     return batch;
 }
 
-// Execution trace + single-step — all route through the Mesen NES debug target (null on SameBoy/GBA →
+// Execution trace + single-step: all route through a NES pack's debug target (null on SameBoy →
 // no-op/empty/default).
 bool DebugRpcService::setTrace(std::uint32_t id, bool on) {
     SystemBase* sys = engine_.findSystem(id);
@@ -208,8 +208,8 @@ rp::BreakInfo DebugRpcService::stepOut(std::uint32_t id) {
     return dbg->stepOut();
 }
 
-// Profiler + disassembler + call stack — all route through the Mesen NES debug target (null on
-// SameBoy/GBA → no-op/empty).
+// Profiler + disassembler + call stack: all route through a NES pack's debug target (null on
+// SameBoy → no-op/empty).
 bool DebugRpcService::beginProfile(std::uint32_t id) {
     SystemBase* sys = engine_.findSystem(id);
     if (!sys) return false;

@@ -101,9 +101,9 @@ public:
     void setPpq(double ppq);
 
     // Host sample rate. Used at construct for new cores (findable via sampleRate()) AND, when quiescent, pushed to the
-    // running plan's cores, so a host sample-rate change re-rates them in place (SameBoy GB_set_sample_rate, Mesen
-    // resampler). Safe to call with cores live only when the audio thread isn't draining: the plugin calls it from DPF's
-    // sampleRateChanged, which fires only while deactivated; the CLI, before any build.
+    // running plan's cores, so a host sample-rate change re-rates them in place (SameBoy GB_set_sample_rate, a pack
+    // core's resampler). Safe to call with cores live only when the audio thread isn't draining: the plugin calls it
+    // from DPF's sampleRateChanged, which fires only while deactivated; the CLI, before any build.
     void setSampleRate(double sr);
 
     // The host MIDI out of this block: what the plan's rp.host.midi-out appended, each tagged with the system that
@@ -298,7 +298,7 @@ public:
     // rp.host.midi-in or rp.host.midi-out. A node that names no system is refused by its own create
     // (settings-invalid) with the reason naming what it must name, and a node refused that way holds the slots and
     // duplicate checks back rather than being lined up by an id it lacks. A node's failure to build (the ROM gate, a
-    // Mesen boot, a live id, a full snapshot pool, no builder) is activate-failed on that node. A refused plan destroys
+    // core boot, a live id, a full snapshot pool, no builder) is activate-failed on that node. A refused plan destroys
     // the cores its nodes built and leaves the running plan, its cores, its slots and every resource pin as they were.
     // The request is the one a script pack's reload replans (loadScriptPack).
     GraphResult setGraph(const GraphRequest& request);

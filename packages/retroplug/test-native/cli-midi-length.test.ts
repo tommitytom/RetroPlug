@@ -1,6 +1,6 @@
 // stageMidiIn's contract on the shell side: it refuses an empty message or a frame outside the block, and
 // Timeline turns a refusal into an error. A MIDI run longer than 4 bytes reaching a REAL NES core intact (the
-// two cases that needed a Mesen core) runs in the Mesen repo (packages/mesen/test/cli/cli-midi-length).
+// two cases that needed a NES pack's core) runs in that pack's repo.
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../cli/session";
 import { Timeline } from "../cli/timeline";

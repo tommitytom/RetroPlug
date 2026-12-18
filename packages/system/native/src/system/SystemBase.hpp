@@ -55,7 +55,7 @@ struct CoreCounter {
 // Polymorphic runtime representation of one emulator instance. Owned by its
 // system node (its own package's node file, on the generic SystemNode template in system/SystemNode.hpp), and built by
 // the build function its own package carries (system/SystemBuild.hpp). Concrete subclasses: SameBoySystem,
-// MesenNesSystem (NES), MesenGbaSystem, MesenSmsSystem.
+// and each console pack's own.
 class SystemBase {
 public:
     explicit SystemBase(SystemId id) : id_(id) {}
@@ -216,7 +216,7 @@ public:
     // honours (smoothed at the audio frame). `immediate` snaps to the value
     // rather than ramping to it: a core's first value, from the document at the
     // node's first block. Default no-op so trivial backends / test doubles need
-    // not implement it; SameBoy + both Mesen systems override.
+    // not implement it; SameBoy + a console pack's systems override.
     virtual void setGainDb(float /*dB*/, bool /*immediate*/ = false) {}
 
     // Cartridge battery RAM. The core hands `out` nothing when the cartridge has no battery
@@ -240,7 +240,7 @@ public:
 
     // Cross-system memory region view. The default returns an invalid
     // accessor (so systems that don't yet implement memory access compile
-    // cleanly); SameBoySystem / MesenNesSystem / MesenGbaSystem override.
+    // cleanly); SameBoySystem and a console pack's systems override.
     //
     // Lifetime: the returned accessor's backing pointer is the live
     // emulator region. Don't store it across activation boundaries (cart
@@ -257,10 +257,10 @@ public:
     // their own (heterogeneous) register files by name; every supported
     // backend includes a "pc" register and a getProgramCounter().
     //
-    // SameBoy implements all of these. So do the Mesen NES and GBA backends, over
-    // Mesen's own debugger. SMS is the one partial backend: registers, PC and the
-    // side-effect-free readCpuByte, but no stepInstruction() — it keeps the
-    // unsupported default (0).
+    // SameBoy implements all of these. A console pack's backend may too, over its
+    // core's own debugger; one that serves only part (registers, PC and the
+    // side-effect-free readCpuByte, but no stepInstruction()) keeps the
+    // unsupported default (0) for the rest.
 
     // Live register file (empty when unsupported). Names are canonical lower
     // case ("pc", "sp", "a", "af", "r15", "cpsr", …).
@@ -290,7 +290,7 @@ public:
 
     // Debugger-style write of one byte into the CPU's address space (the write
     // counterpart of readCpuByte). Returns false when the backend can't serve
-    // it. The Mesen backends route it through the memory manager's debug write.
+    // it. A pack's backend may route it through its core's debug write.
     virtual bool writeCpuByte(std::uint32_t /*addr*/, std::uint8_t /*value*/) {
         return false;
     }
@@ -345,8 +345,8 @@ public:
     // -- Debugger / profiler ------------------------------------------------
     //
     // Optional debug capability (profiler, disassembly, breakpoints, …).
-    // Returns nullptr when the backend has no debugger (SameBoy). The Mesen
-    // backends return a live session. One capability object rather than a
+    // Returns nullptr when the backend has no debugger (SameBoy). A NES
+    // pack's backend returns a live session. One capability object rather than a
     // dozen virtuals; callers branch on nullptr (no dynamic_cast). The pointer
     // is owned by the system and invalidated by reset/deactivation.
     virtual rp::IDebugTarget* debugTarget() { return nullptr; }
@@ -360,7 +360,7 @@ public:
     // stateRegions() rather than re-read live. (RetroPlug v1's FetchMemory
     // type==MAX path.) The slot stores a 4-byte little-endian length prefix
     // followed by the savestate, so length + bytes stay tear-free in one
-    // publish (Mesen savestates are variable-size).
+    // publish (a pack core's savestates may be variable-size).
 
     // Byte offset/size of a memory region WITHIN the savestate buffer.
     struct StateRegion { std::uint32_t offset = 0; std::uint32_t size = 0; };
@@ -400,8 +400,8 @@ public:
     const StateRegionTable& stateRegions() const { return stateRegions_; }
 
     // Control/UI thread: the max savestate PAYLOAD the live snapshot triple can
-    // hold (0 if state snapshots aren't enabled). An external shadow buffer — the
-    // SnapshotRegistry — sizes its own slot to this so neither a variable-size (Mesen) savestate nor a
+    // hold (0 if state snapshots aren't enabled). An external shadow buffer (the
+    // SnapshotRegistry) sizes its own slot to this so neither a variable-size savestate nor a
     // SameBoy model switch can overflow it, mirroring the headroom this triple was allocated with
     // (stateSnapshotSize() is the backend's ceiling).
     std::size_t stateSnapshotCapacity() const;
@@ -417,8 +417,8 @@ public:
 
 protected:
     /** Seed a freshly-built core from its construct spec: cartridge battery first, then a savestate over
-     *  the top if one was supplied. The Mesen backends end onActivate with exactly this, so it lives here
-     *  rather than three times over; SameBoy seeds its own battery and restores its state inline. A
+     *  the top if one was supplied. A console pack's backends can end onActivate with exactly this, so it lives
+     *  here rather than once per backend; SameBoy seeds its own battery and restores its state inline. A
      *  savestate LAST is deliberate - it carries its own SRAM, so restoring it after the seed is what makes
      *  "boot from a savestate" mean what it says. */
     void seedSramAndState(const std::vector<std::uint8_t>& sram, const std::vector<std::uint8_t>& state) {
@@ -438,11 +438,11 @@ protected:
     }
 
     // State-snapshot backend hooks (default: unsupported). Overridden by
-    // SameBoySystem (with region offsets) and the Mesen systems (full state,
+    // SameBoySystem (with region offsets) and a console pack's systems (full state,
     // no offsets). All called on the DSP thread.
     //
     // stateSnapshotSize() is the MAXIMUM payload this backend will ever capture for this cart, not the
-    // current one: Mesen adds headroom because its savestates grow within a session, SameBoy because a
+    // current one: a pack's core adds headroom when its savestates grow within a session, SameBoy because a
     // live model switch resizes the core's state. The triple is allocated once from it and never resized.
     virtual std::size_t stateSnapshotSize() const { return 0; }
     virtual bool captureStateSnapshot(std::vector<std::uint8_t>& /*dst*/) { return false; }

@@ -29,7 +29,7 @@ set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 
-# Device tuning, identical to CI: the A53 in-order pipeline (esp. the SameBoy/Mesen cores), and it fixes the
+# Device tuning, identical to CI: the A53 in-order pipeline (esp. the emulator cores), and it fixes the
 # ISA at ARMv8.0-A — no LSE atomics the Cortex-A53 lacks. Pair with -DMI_NO_OPT_ARCH=ON (mimalloc would
 # otherwise emit LSE `casal` at its startup ctor -> SIGILL on the device).
 string(APPEND CMAKE_C_FLAGS_INIT   " -mcpu=cortex-a53")

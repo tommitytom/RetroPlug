@@ -14,8 +14,8 @@
 // the plugin's formats are targets of the one `retroplug` product), so a renamed or dropped product cannot leave its
 // row unchecked.
 //
-// A binary of its own (retroplug-products-test), since the table must link every package any product names, Mesen's
-// among them, to call rp_mesen_package for a registration row; it runs no core. Run via `pnpm test:plugin products`.
+// A binary of its own (retroplug-products-test), since the table must link every package any product names,
+// to call each one's entry for a registration row; it runs no core. Run via `pnpm test:plugin products`.
 
 #include <catch2/catch_test_macros.hpp>
 

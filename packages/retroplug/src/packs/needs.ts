@@ -107,7 +107,7 @@ export function missingPacksOf(views: readonly SystemView[]): MissingPack[] {
   });
 }
 
-/** A need as a placeholder's card says it: "Needs the Mesen pack", "Mesen 1.2 needs updating for this RetroPlug". */
+/** A need as a placeholder's card says it: "Needs the risa pack", "risa 1.2 needs updating for this RetroPlug". */
 export function needText(need: PackNeed): string {
   if (need.what === "rom") {
     if (need.status === "missing") return `The ROM ${need.key} is not one this build reads`;

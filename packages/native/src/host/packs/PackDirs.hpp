@@ -29,8 +29,8 @@ PackRoots defaultPackRoots();
 // macos-universal or windows-x64. Empty on a platform no pack is built for, where no pack with a native half loads.
 std::string_view currentPlatform();
 
-// The file a pack's native half named `name` (pack.json's halves.native) is, inside native/<platform>/: rp-mesen.so,
-// rp-mesen.dylib, rp-mesen.dll.
+// The file a pack's native half named `name` (pack.json's halves.native) is, inside native/<platform>/: <name>.so,
+// <name>.dylib, <name>.dll.
 std::string libraryFileName(std::string_view name);
 
 // The folders a RETROPLUG_PACK_PATH value names, in order: separated by ';' on Windows and ':' elsewhere, as PATH is,

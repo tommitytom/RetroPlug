@@ -162,7 +162,7 @@ export type ConfigRow = { readonly key: string; readonly label: string } & (
 export type RoleRow = ConfigRow & {
   /** The row id, byte-identical to today's ("sys-model"). */
   readonly id: string;
-  /** The role kind whose config holds `key` ("sameboy", "mesen", "lsdj-sync"). */
+  /** The role kind whose config holds `key` ("sameboy", "lsdj-sync"). */
   readonly role: string;
   /** Shown only on these platforms (the NES block): absent means every platform the role attaches to. */
   readonly platforms?: readonly string[];

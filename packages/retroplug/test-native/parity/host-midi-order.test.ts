@@ -5,7 +5,7 @@
 //
 // A Game Boy now takes the CC at the block's start, before the notes. Before B3a its serial queue, which releases only
 // the byte at its front, took the CC's bytes after the last note's, as if the CC were at that note's frame. (A NES
-// takes the CC at frame 0, as before: its case is the Mesen repo's test/parity/host-midi-order.test.ts.)
+// takes the CC at frame 0, as before: its case is a NES pack's.)
 //
 // So the plugin-style staging renders exactly what the same messages staged in frame order render, and something
 // other than the CC staged at the last note's frame (the Game Boy's old behaviour), which shows the CC's place is

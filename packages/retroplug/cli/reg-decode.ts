@@ -76,12 +76,12 @@ function orderedWrites(events: DebugEvent[]): DebugEvent[] {
 }
 
 function decodeVrc6(w: DebugEvent[]): Vrc6VoiceWrite[] {
-  // Direct-addressed (Mesen masks addr & 0xF003): $9xxx pulse1, $Axxx pulse2, $Bxxx saw; low 2 bits pick
+  // Direct-addressed (the NES core masks addr & 0xF003): $9xxx pulse1, $Axxx pulse2, $Bxxx saw; low 2 bits pick
   // the sub-register. $9003 holds the shared halt + frequency-shift.
   const reg = { 0x9000: [0, 0, 0], 0xa000: [0, 0, 0], 0xb000: [0, 0, 0] } as Record<number, number[]>;
   let shiftHalt = 0;
   for (const e of w) {
-    // Mesen routes VRC6 audio via `switch(addr & 0xF003)`, so match on the masked address (mirrors like
+    // The NES core routes VRC6 audio via `switch(addr & 0xF003)`, so match on the masked address (mirrors like
     // $9007 also hit $9003's halt/shift; $9004 hits $9000's control).
     if ((e.address & 0xf003) === 0x9003) { shiftHalt = e.value; continue; }
     const base = e.address & 0xf000;
@@ -114,7 +114,7 @@ function decodeVrc6(w: DebugEvent[]): Vrc6VoiceWrite[] {
 }
 
 function decodeVrc7(w: DebugEvent[]): Vrc7VoiceWrite[] {
-  // Latch+data. Mesen routes VRC7 writes via `switch(addr & 0xF038)`: $9010 selects the OPLL register,
+  // Latch+data. The NES core routes VRC7 writes via `switch(addr & 0xF038)`: $9010 selects the OPLL register,
   // $9030 writes it, $E000 bit6 mutes (while muted both $9010/$9030 are disregarded, per Vrc7Audio::WriteReg).
   const reg = new Uint8Array(0x40);
   let sel = 0;
@@ -141,12 +141,12 @@ function decodeVrc7(w: DebugEvent[]): Vrc7VoiceWrite[] {
 }
 
 function decodeS5b(w: DebugEvent[]): S5bVoiceWrite[] {
-  // Latch+data (Mesen masks addr & 0xE000): $C000 selects the PSG register, $E000 writes it.
+  // Latch+data (the NES core masks addr & 0xE000): $C000 selects the PSG register, $E000 writes it.
   const reg = new Uint8Array(0x10);
   let sel = 0;
   for (const e of w) {
     const a = e.address & 0xe000;
-    // Mesen stores the full 8-bit register-select ($C000) and only writes ($E000) when it is <= 0x0F.
+    // The NES core stores the full 8-bit register-select ($C000) and only writes ($E000) when it is <= 0x0F.
     if (a === 0xc000) sel = e.value & 0xff;
     else if (a === 0xe000) { if (sel <= 0x0f) reg[sel] = e.value & 0xff; }
   }
@@ -163,7 +163,7 @@ function decodeS5b(w: DebugEvent[]): S5bVoiceWrite[] {
 }
 
 function decodeN163(w: DebugEvent[]): N163VoiceWrite[] {
-  // Latch+data with an auto-incrementing RAM pointer (Mesen masks addr & 0xF800): $F800 sets the pointer
+  // Latch+data with an auto-incrementing RAM pointer (the NES core masks addr & 0xF800): $F800 sets the pointer
   // (+ auto-increment flag), $4800 writes the 128-byte internal RAM at the pointer, $E000 bit6 disables
   // sound. Must replay in order; the sound registers live at 0x40 + channel*8.
   //

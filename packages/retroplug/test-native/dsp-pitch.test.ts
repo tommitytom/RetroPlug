@@ -1,6 +1,5 @@
 // F3 (cli/pitch.ts): detectPitch is accurate on synthesized harmonic tones and does not octave-fold. The case on real
-// emulator-rendered 2A03 pulse, cross-checked against getApuState().pulse1.frequency, runs in the Mesen repo
-// (packages/mesen/test/cli/dsp-pitch).
+// emulator-rendered 2A03 pulse, cross-checked against getApuState().pulse1.frequency, runs in a NES pack's repo.
 import { test, expect } from "@retroplug/testing";
 import { detectPitch, centsError } from "../cli/pitch";
 

@@ -167,7 +167,8 @@ function settingsBuild(host: TrackfixUiHost, sys: SystemInfo, ctx: MenuBuildCont
       : []),
     // The fixture console's construct-time field as a row, for a ROM titled TRAKFIXL alone: a change rebuilds the
     // system under a new id (the console's node is built per layout), which the open menu has to follow. It stands for
-    // a console's construct-time setting row (Mesen's FM Audio); the title keeps every other trackfix menu as it was.
+    // a console's construct-time setting row (an SMS pack's FM Audio); the title keeps every other trackfix menu as it
+    // was.
     ...(titleOf(rom) === "TRAKFIXL"
       ? [
           cycler("trackfix-set-layout", "Tap Layout", LAYOUT_LABELS, layoutIndex(sys), (i) => {

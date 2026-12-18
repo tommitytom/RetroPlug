@@ -412,7 +412,7 @@ cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL retroplug_check_test_h
 
 # --- the native package: the shell (the Backend lib: the Engine, the graph and script hosts, the RPC services, the
 # txiki host) + the DPF plugin + the test host / cli / ui-test. The consoles, the host I/O nodes and the system contract
-# are packages (packages/sameboy, packages/mesen, packages/host-io, packages/system) added above.
+# are packages (packages/sameboy, packages/host-io, packages/system) added above.
 add_subdirectory(packages/native native)
 
 # SDL2 gamepad input: link onto the UI aggregator so every UI-bearing variant

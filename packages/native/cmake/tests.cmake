@@ -4,13 +4,12 @@
 # a child scope and re-roots that variable, which is the trap this split is avoiding.)
 #
 # --- native test binaries ---------------------------------------------------------------------------
-# Eighteen Catch2 binaries, all EXCLUDE_FROM_ALL and built BY NAME (nothing reads BUILD_TESTING), which
-# `pnpm test:plugin` builds and runs: eleven here and the seven the packages declare (retroplug-sameboy-test and
-# retroplug-mesen-test in the console packages, retroplug-midi-test, retroplug-audio-host-test and
-# retroplug-launchpad-test in theirs, and the N8 pack's retroplug-n8-test and retroplug-serial-test, which
-# `pnpm test:n8` runs alone). The N8 pack's third, a harness that needs a real console on a USB port, is in no suite.
-# The shared shape lives in retroplug_add_test_binary(): see cmake/test-binary.cmake at the root; what is written out
-# here is only what differs per test.
+# Seventeen Catch2 binaries, all EXCLUDE_FROM_ALL and built BY NAME (nothing reads BUILD_TESTING), which
+# `pnpm test:plugin` builds and runs: eleven here and the six the packages declare (retroplug-sameboy-test in the
+# console package, retroplug-midi-test, retroplug-audio-host-test and retroplug-launchpad-test in theirs, and the N8
+# pack's retroplug-n8-test and retroplug-serial-test, which `pnpm test:n8` runs alone). The N8 pack's third, a harness
+# that needs a real console on a USB port, is in no suite. The shared shape lives in retroplug_add_test_binary(): see
+# cmake/test-binary.cmake at the root; what is written out here is only what differs per test.
 
 
 # Pure-C++ Catch2 checks for plugin/ mechanisms that need real JSContexts but no LVGL/txiki host —
@@ -93,8 +92,8 @@ target_compile_definitions(retroplug-classid-test PRIVATE RP_PACK_MODULES_FIXTUR
 # Guards the engine's audio paths across systems: the split routings through a real Engine over consolefix, a host
 # sample-rate change re-rating live cores, the offline teardown a staged-message payload rides, and the kit dithers.
 # Links retroplug-backend and the product's packages, which bring the Engine and the consoles. The console packages'
-# own audio cases are theirs (retroplug-sameboy-test, retroplug-mesen-test): a case that builds its core directly needs
-# no Engine and lives with the console.
+# own audio cases are theirs (retroplug-sameboy-test, and a console pack's own binary in its repo): a case that builds
+# its core directly needs no Engine and lives with the console.
 #
 # The ROM defines: the sample-rate case boots mGB from the file (the engine-graph tests take the same ROM's bytes from
 # the product's table), and the split routing cases boot the fixture console's ROM.

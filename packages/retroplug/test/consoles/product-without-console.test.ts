@@ -1,7 +1,7 @@
-// A product without the Mesen package has no `nes` platform, and the built-in N8 package's real cart names it. The cart
-// is dormant (docs/downloadable-packs-m5b-plan.md): the product's seed does not throw, and no lookup offers the cart.
-// The lookups run in a node child, the shell's consoles module bundled against the packs-host product's tree (as
-// test/graph/plugin-product.test.ts bundles the planner against the plugin's).
+// A product without a NES console package has no `nes` platform, and the built-in N8 package's real cart names it.
+// The cart is dormant (docs/downloadable-packs-m5b-plan.md): the product's seed does not throw, and no lookup offers
+// the cart. The lookups run in a node child, the shell's consoles module bundled against the packs-host product's tree
+// (as test/graph/plugin-product.test.ts bundles the planner against the plugin's).
 import { test, expect } from "@retroplug/testing";
 
 interface ByteStream {

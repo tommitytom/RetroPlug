@@ -54,7 +54,7 @@ bool SnapshotRegistry::claim(SystemId id, SystemBase& sys) {
 
     // State + SRAM: seed from the live savestate so a read right after construct (no block yet)
     // returns real bytes. The slot is sized to the live snapshot triple's PAYLOAD CAPACITY (which
-    // carries per-core headroom: Mesen savestates grow within a session, and a SameBoy model switch
+    // carries per-core headroom: a pack core's savestates can grow within a session, and a SameBoy model switch
     // resizes the core's state outright) plus the length prefix, so it is exactly the core's triple in
     // size and layout, [len:4 LE][savestate][tail], and the block thread's publish reads the core's
     // triple straight into it. `sys` must already have enableStateSnapshot()'d.
@@ -69,7 +69,7 @@ bool SnapshotRegistry::claim(SystemId id, SystemBase& sys) {
     // SRAM has two sources. SameBoy exposes its cart RAM as a region WITHIN the savestate, so slice it
     // out — cheap, no extra core read. Its OFFSET is model-dependent and is therefore not cached here;
     // only the SIZE is, because that comes from the cart header and no model changes it. A core whose savestate exposes no
-    // SRAM region (Mesen's streamed format leaves stateRegions() empty) publishes its battery straight
+    // SRAM region (a pack core's streamed format can leave stateRegions() empty) publishes its battery straight
     // from the live core via saveSramBytes() - sourced HERE on the control thread, then republished off the
     // live accessor every block (publishAll). A no-battery cart reports empty → no slot → readSram stays null.
     const auto& reg = sys.stateRegions()[static_cast<std::size_t>(rp::MemoryType::Sram)];
@@ -129,7 +129,7 @@ void SnapshotRegistry::publishSystem(SystemBase& system, std::uint32_t frames, d
     // only a region that would overflow the capacity is skipped.
     publishRamFor(*s, system);
 
-    // Core-sourced SRAM (Mesen) EVERY block, like WRAM, straight off the live accessor: a memcpy, no allocation. It
+    // Core-sourced SRAM EVERY block, like WRAM, straight off the live accessor: a memcpy, no allocation. It
     // used to ride the coarse interval below, which left the battery up to 0.5 s behind work RAM: a cart that saved a
     // song cleared its unsaved flag (visible next block) while the battery still showed the old directory, so the host
     // read "an unsaved song in no slot" and lost track of it; a reset in that window carried the stale battery and

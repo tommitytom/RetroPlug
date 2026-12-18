@@ -1,7 +1,7 @@
 // RETROPLUG_DETERMINISTIC=1 (set by the test runner for every parity file) powers each core on in a fixed state:
 // SameBoy's GB_random() returns 0. Without it two boots of the same ROM in one process disagree about work RAM,
-// because SameBoy's generator advances between them. The Mesen cores' cases (NES RAM, the SMS VDP's start) are the
-// Mesen repo's test/parity/determinism.test.ts.
+// because SameBoy's generator advances between them. The console packs' cases (NES RAM, the SMS VDP's start) are
+// their own repos'.
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../../src/bootSession";
 

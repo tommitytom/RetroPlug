@@ -376,7 +376,7 @@ bool EngineRpcService::pressButton(std::uint32_t id, std::uint32_t button, bool 
     // existence; accept optimistically (the queued apply can't report back).
     //
     // The button crosses as a byte, and narrowing a value above 255 would wrap it onto a real button (260 became 4, A).
-    // Such a value is 0xFF instead, a byte no console's table names (SameBoy bounds it, each Mesen console's remap
+    // Such a value is 0xFF instead, a byte no console's table names (SameBoy bounds it, a console pack's remap
     // answers -1), so a malformed press drives nothing rather than something.
     const auto byte = static_cast<std::uint8_t>(button > 0xFFu ? 0xFFu : button);
     invoker_.pressButton(id, byte, down);

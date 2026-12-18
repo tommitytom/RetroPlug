@@ -565,8 +565,8 @@ TEST_CASE("renders run back to back on one reused worker and in parallel on seve
           "[engine-graph][engine-jobs]") {
     TempDir dir;
     // A Game Boy core, two Super Game Boys and an LSDj song when the fixtures are here: each core's process-wide and
-    // thread-local state is met by the renders after it on the same thread, and beside it on others. The Mesen consoles
-    // (a NES and an SMS) take the same rounds in the Mesen repo.
+    // thread-local state is met by the renders after it on the same thread, and beside it on others. The console packs'
+    // cores (a NES and an SMS) take the same rounds in their own repos.
     // The Super Game Boy is an mGB with the model set and Start left unpressed, which plays the boot jingle: the one
     // sound the repo's own ROMs make with no song or MIDI, so the comparison holds sound on CI too. The parallel round
     // runs first, so with the tag run alone its two jingles are the process's first, side by side: SameBoy's SGB sine

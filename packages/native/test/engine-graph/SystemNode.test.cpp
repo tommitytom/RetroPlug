@@ -12,8 +12,8 @@
 //
 // The LSDj case leaves early on a run without the resources tree (as CI's) rather than failing.
 //
-// The consoles are mGB and the fixture console `consolefix`: the cases whose subject is Mesen's cores and nodes run in
-// the Mesen repo's own test binary, on the SDK's node rig.
+// The consoles are mGB and the fixture console `consolefix`: the cases whose subject is a console pack's cores and
+// nodes run in that pack's own test binary, on the SDK's node rig.
 //
 // The last cases hold the block thread's allocation promise (docs/modular-graph-phase-c4-design.md section 4): a
 // warmed core's block allocates and frees nothing for a whole block with emulation in it (SameBoy's per-frame work
@@ -1103,8 +1103,8 @@ TEST_CASE("a knob absent from a system node's settings leaves its core as it was
 
 TEST_CASE("a Game Boy node's settings commit, and every knob it applies in place, allocate nothing on the block thread",
           "[engine-graph][system-node][settings]") {
-    // Only a model's restart allocates, as it did through the command ring. (Mesen's region reset allocates too; its
-    // own cases hold that, in the Mesen repo.)
+    // Only a model's restart allocates, as it did through the command ring. (A pack core's region reset allocates
+    // too; its own cases hold that, in the pack's repo.)
     NodeRig rig(kRate);
     REQUIRE(rig.set(knobbed("rp.sameboy.gb", rig.boot("rp.sameboy.gb", 1, kGbDmg))).ok);
     const auto* const gb = dynamic_cast<const SameBoySystem*>(rig.builtCore(1));
@@ -1678,8 +1678,8 @@ TEST_CASE("a boot's cost per console, through the build a system node makes", "[
 // allocates and frees nothing, emulation included.
 //
 // The WHOLE-BLOCK case runs the node's whole triad inside the window - prepare, step, finish - so it holds what a real
-// block carries: SameBoy's per-frame work, a block's host input and the fixture's. Mesen's own audio path, its frame
-// plumbing and its tap are held the same way by the cases in the Mesen repo.
+// block carries: SameBoy's per-frame work, a block's host input and the fixture's. A NES pack's own audio path, its
+// frame plumbing and its tap are held the same way by the cases in its repo.
 
 namespace {
 
@@ -1987,8 +1987,8 @@ TEST_CASE("a freshly built core's first block costs the boot savestate and nothi
     // enableStateSnapshot arms for the first block. A Game Boy's capture is one resize of the scratch it reuses, so its
     // first block pays that one allocation and every later capture is free. The capture is pinned rather than moved:
     // the first block's count is measured against one capture on a twin core, so a regression that puts any other
-    // allocation back into that block fails here, on every platform, without pinning a platform's allocator. The Mesen
-    // consoles' first blocks are held the same way in the Mesen repo.
+    // allocation back into that block fails here, on every platform, without pinning a platform's allocator.
+    // The console packs' first blocks are held the same way in their own repos.
     const auto firstBlock = [](SystemBase& core, const std::vector<float*>& lanes) {
         return wholeBlock(core, 1024, lanes, true, NoInput{});
     };
@@ -2173,8 +2173,8 @@ TEST_CASE("a Game Boy's press queue keeps room for the releases of what it holds
 TEST_CASE("a press of a byte the console has no button for drives no button",
           "[engine-graph][system-node][input-drops]") {
     // A byte outside a console's button range has to drive no bit rather than fall through onto one: a press of it
-    // queued behind a release would else re-press the button that release released, a stuck button. The Mesen
-    // consoles' queues, which coalesce by the wire byte, hold the same claim in the Mesen repo.
+    // queued behind a release would else re-press the button that release released, a stuck button. The console
+    // packs' queues, which coalesce by the wire byte, hold the same claim in their own repos.
     SECTION("Game Boy") {
         // A Game Boy cannot coalesce, so a byte past its table also has to leave the queue alone: it is taken (a press
         // the console has no bit for), it drives no key past the pad's arrays, and the two entries that stand are A's
@@ -2364,7 +2364,7 @@ TEST_CASE("each console renders the frames it always has, bit for bit",
     // The video path this stage made reuse its buffers is held to the bytes it produced before the change: these are
     // the frames the Game Boy publishes over its first blocks, recorded at 903f2371 (the parent of the commit that
     // made a frame's buffers reusable) and equal after it. Parity is audio plus integer state, so without this a
-    // change to a frame's plumbing would be read, not checked. The Mesen consoles' frames are held in the Mesen repo.
+    // change to a frame's plumbing would be read, not checked. The console packs' frames are held in their own repos.
     SECTION("Game Boy") {
         auto core = mgb(1);
         const std::vector<std::uint64_t> got = frameHashes(*core, 3);

@@ -1,6 +1,6 @@
 // RetroPlug's fixture console (docs/downloadable-packs-part3b-plan.md): the core, its build function and its node type,
-// rp.consolefix.tone, on the generic SystemNode template as a console's package writes its own (the Mesen package's
-// MesenNode.cpp is the model). The ROM, the sound and the memory are described in ConsoleFixture.hpp and README.md.
+// rp.consolefix.tone, on the generic SystemNode template as a console's package writes its own (a console package's
+// node source is the model). The ROM, the sound and the memory are described in ConsoleFixture.hpp and README.md.
 
 #include "ConsoleFixture.hpp"
 

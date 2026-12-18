@@ -55,7 +55,7 @@ public:
 
     // The transition the queue will leave on button `button` when it applies, false when it leaves none (a queue with
     // no entry naming it, or a byte outside the console's table, which takes no slot). The queue is applied in order,
-    // so the entry that stands for a button is the last one naming it. A test seam of the shape MesenNesSystem's is:
+    // so the entry that stands for a button is the last one naming it. A test seam of the shape a NES pack's has:
     // a block applies what is due and carries the rest, so a false after the queue drained is the read that it was
     // taken.
     bool peekPendingPress(std::uint8_t button, bool& down) const;

@@ -22,7 +22,7 @@
 // rp.host.audio-out 33 buses, past the 32 it takes.
 // The 84 rows of the old gba and sms sets ride the fixture console (rp.consolefix.tone): fixture/ built in `mix` and
 // fixture-built-split/ built in `split`, so its split routings carry tap arms with no cart behind them. The NES rows
-// followed when Mesen left RetroPlug (docs/mesen-out-design.md): nes/ and nes-built-pins/ went (fixture/ and
+// followed when the NES console left RetroPlug: nes/ and nes-built-pins/ went (fixture/ and
 // fixture-built-split/ are their shapes), nes-built-pins-ref/ and nes-built-channels/ became fixture-built-split-ref/
 // and fixture-built-voices/, gb-nes/ and lone-nes-id-4/ became gb-fixture/ and lone-fixture-id-4/, and every other
 // set's NES, GBA and Master System is a fixture console in the layout its export mode named. No fixture cart is

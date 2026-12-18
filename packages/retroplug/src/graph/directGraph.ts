@@ -127,8 +127,8 @@ export class DirectGraph {
     }, false);
   }
 
-  /** Edit system `id`'s core config as the stores' core-config role spells it (`sameboy` or `mesen`,
-   *  the sameboy and mesen packages: an
+  /** Edit system `id`'s core config as the stores' core-config role spells it (`sameboy` or a pack's,
+   *  the sameboy package or that pack: an
    *  enum as its label, never an ordinal), merged over what this graph gave it before: none at first, so its node
    *  carries no setting field and its core keeps the settings it was built with (the params it does not name start at
    *  their defaults at its first block). Its setting fields ride its node's settings and a NES's expansionVolume its

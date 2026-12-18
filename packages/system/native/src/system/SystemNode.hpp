@@ -43,7 +43,7 @@
 namespace rp::host {
 
 // The knobs' value types. An enum knob is a label as the role configs spell it
-// (packages/sameboy/ts/enums.ts, packages/mesen/ts/enums.ts), which is the name of its C++ enumerator with the first
+// (packages/sameboy/ts/enums.ts, or a pack's own), which is the name of its C++ enumerator with the first
 // letter lowercased:
 // SameBoyModel::CgbC is "cgbC", SameBoyHighpass::RemoveDcOffset "removeDcOffset", SameBoyModel::Auto "auto". So the
 // enumerators are native's one spelling of every label: Label<E> is the rfl::Literal made of them, which reads exactly

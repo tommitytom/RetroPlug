@@ -134,8 +134,8 @@ export function App() {
   // the audio device's settings, the MIDI stream's ports and the host transport, each subscribed or polled by the
   // package that owns it, so this file names none of them.
   // The cartridge sound chip sits at ONE level, whether you are hearing the emulator or a real console: a system's
-  // "Expansion Volume" knob drives Mesen's expansion channels, and the driven cart's node carries the same value as its
-  // own `expansionVolume` param, which the node sends to the cart's master-volume register (and again on every
+  // "Expansion Volume" knob drives the core's expansion channels, and the driven cart's node carries the same value as
+  // its own `expansionVolume` param, which the node sends to the cart's master-volume register (and again on every
   // reconnect). The graph does that; the UI pushes nothing.
 
   const empty = systems.length === 0;

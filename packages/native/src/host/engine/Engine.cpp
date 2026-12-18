@@ -931,7 +931,7 @@ void Engine::applyCommand(DspCommand& cmd, const rp::host::SystemTable& table) {
         case DspCommand::Kind::SetPpq:          setPpq(cmd.setPpq.value); break;
         case DspCommand::Kind::PressButton:
             if (SystemBase* sys = core(cmd.pressButton.id))
-                // A Mesen core's press queue is applied whole at the next block's prepare, before the emulator polls
+                // A pack core's press queue is applied whole at the next block's prepare, before the emulator polls
                 // its controller; a Game Boy schedules the press ahead instead.
                 sys->pressButton(cmd.pressButton.button, cmd.pressButton.down);
             break;
@@ -1486,7 +1486,7 @@ std::optional<std::vector<std::uint8_t>> Engine::readState(SystemId id) {
 }
 
 std::optional<std::vector<std::uint8_t>> Engine::readSram(SystemId id) {
-    return registry_.readSram(id);    // published copy: per block for Mesen, per savestate for SameBoy; never live
+    return registry_.readSram(id);    // published copy: per block for pack cores, per savestate for SameBoy; never live
 }
 
 std::optional<std::vector<std::uint8_t>> Engine::readRam(SystemId id) {

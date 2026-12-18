@@ -2,7 +2,7 @@
 
 // The fixture console's real cart (FixtureCart.cpp): the stand-in for rp.n8.nes on the "fixture" platform, so the
 // shell's half of a real cart's path (buildGraph's fan-out to cart-<id>, the planner, the engine's delivery) is held
-// byte for byte with no Mesen and no N8. This header holds the cart's node type, the log it appends to, and the
+// byte for byte with no NES pack and no N8. This header holds the cart's node type, the log it appends to, and the
 // bounded byte log both the cart and the fixture system (ToneSystem::acceptedMidi / acceptedBytes) keep.
 
 #include <cstddef>

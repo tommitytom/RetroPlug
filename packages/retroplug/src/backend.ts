@@ -346,9 +346,9 @@ export interface Backend {
   /** Single-step the core one instruction; returns the cycle count consumed (0 when unsupported). */
   stepInstruction(id: number): number;
 
-  /** Drain the register/DMA/NMI/IRQ events Mesen's event viewer logged ($4000-$4013 APU regs,
+  /** Drain the register/DMA/NMI/IRQ events the core's event viewer logged ($4000-$4013 APU regs,
    *  $2000-$2007 PPU regs, mapper regs, etc) that are NEW since the last call, oldest first, each stamped
-   *  with its `frame`. Mesen retains only the frame in progress plus the previous one, so poll at least
+   *  with its `frame`. The core retains only the frame in progress plus the previous one, so poll at least
    *  once per PPU frame (~16 ms) to see every event; a slower poll loses whole frames, never repeats.
    *  Empty when the id is gone or the core has no NES event viewer (SameBoy/GBA). */
   drainEvents(id: number): DebugEvent[];
@@ -368,13 +368,14 @@ export interface Backend {
    *  of bytes the queue had no room for.
    *
    *  This is the only way a test can SEE the transport drop something rather than infer it from
-   *  garbled output. It can only be non-zero when the queue is bounded, which is opt-in: the `mesen`
+   *  garbled output. It can only be non-zero when the queue is bounded, which is opt-in: a NES pack's core-config
    *  role's `fifo` profile defaults to "instant" (unbounded, immediate). `droppedBytes` is cumulative
    *  and reading does not clear it, so a timeline can sample it repeatedly. All zero when the id is
    *  gone or the core has no such transport (SameBoy/GBA). */
   getCoreTransportStats(id: number): CoreTransportStats;
   /** A core's own counters by name (SystemBase::coreCountersInto): `{}` for a core that keeps none, or a gone id.
-   *  Cumulative, so sample and subtract. Mesen's NES: `n8.dmcFetchesDuringDma`, `n8.cartReadsDuringDma` (spec/09). */
+   *  Cumulative, so sample and subtract. E.g. a NES pack's `n8.dmcFetchesDuringDma`, `n8.cartReadsDuringDma`
+   *  (spec/09). */
   getCoreCounters(id: number): Record<string, number>;
 
   /** Load a cc65 `.dbg` symbol file (by path) so profiler/disassembly output shows function names.
@@ -397,7 +398,7 @@ export interface Backend {
   runUntilPc(id: number, target: number, maxCycles: number): boolean;
 
   /** Install the whole breakpoint set at once (replacing any prior set). Each `Breakpoint` is an
-   *  execute/read/write watch over `[start,end]` with an optional Mesen condition expression. Returns
+   *  execute/read/write watch over `[start,end]` with an optional condition expression. Returns
    *  false when the id is gone or the core has no NES debug target (SameBoy/GBA). */
   setBreakpoints(id: number, breakpoints: Breakpoint[]): boolean;
 
@@ -408,7 +409,7 @@ export interface Backend {
 
   /** The breakpoint firings recorded during ORDINARY rendering since the last call, oldest first: the
    *  passive twin of `runUntilBreak`. Install a conditional watchpoint, render as usual, then ask what
-   *  tripped. That turns a Mesen condition (`value > 15`, `scanline < 240`) into a CONTINUOUS invariant
+   *  tripped. That turns a condition (`value > 15`, `scanline < 240`) into a CONTINUOUS invariant
    *  rather than something only a single-stepping run can observe, which is what makes watchpoints
    *  reachable from a timeline-driven test at all.
    *
@@ -417,7 +418,7 @@ export interface Backend {
    *  like `drainEvents`. Empty on a core with no NES debug target. */
   drainBreakHits(id: number): BreakHitBatch;
 
-  /** Toggle Mesen's per-instruction execution trace logger. Returns false when the id is gone or the
+  /** Toggle the core's per-instruction execution trace logger. Returns false when the id is gone or the
    *  core has no NES debug target (SameBoy/GBA); read the captured rows afterwards with readTrace. */
   setTrace(id: number, on: boolean): boolean;
 
@@ -672,7 +673,7 @@ export interface CpuRegister {
   bits: number;
 }
 
-/** One Mesen event-viewer event (`drainEvents`) — a register access / NMI / IRQ / DMA read. `frame` is the
+/** One NES event-viewer event (`drainEvents`): a register access / NMI / IRQ / DMA read. `frame` is the
  *  event manager's own frame counter (it increments where the log rotates, the pre-render line - NOT
  *  `PpuState.frameCount`, which increments 21 scanlines earlier), so `frame:scanline:cycle` is a stable
  *  identity for an event across polls. `type` is the DebugEventType ordinal (0=Register, 1=Nmi, 2=Irq,
@@ -706,7 +707,7 @@ export interface DebugEvent {
 }
 
 /** One row of the execution trace (`readTrace`, most-recent first). `pc` is the instruction address;
- *  `text` is the formatted disassembly + register state Mesen logged for it. */
+ *  `text` is the formatted disassembly + register state the core logged for it. */
 export interface TraceLine {
   pc: number;
   text: string;
@@ -747,7 +748,7 @@ export interface BreakHitBatch {
 
 /** A breakpoint to install via `setBreakpoints` (input; mirrors native `rp::BreakpointSpec`). `type` is
  *  "execute" (break when PC enters `[start,end]`) / "read" / "write" (break on a CPU access to the
- *  range). `end` defaults to `start` (single address); `condition` is an optional Mesen expression
+ *  range). `end` defaults to `start` (single address); `condition` is an optional condition expression
  *  (e.g. "Y == 0"), empty for unconditional. */
 export interface Breakpoint {
   type: "execute" | "read" | "write";

@@ -1,7 +1,6 @@
 // drainCoreBytes on a core with no host back-channel (mGB) is empty, not an error, and a dead handle answers
 // the same way. The cases that need a NES core (a ROM's $40F0 writes coming out of drainCoreBytes, the emulated
-// SD card, CMD_F_FRD_MEM, the FIFO profiles and the whole-SysEx path) run in the Mesen repo
-// (packages/mesen/test/cli/nes-core-bytes).
+// SD card, CMD_F_FRD_MEM, the FIFO profiles and the whole-SysEx path) run in a NES pack's repo.
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../cli/session";
 

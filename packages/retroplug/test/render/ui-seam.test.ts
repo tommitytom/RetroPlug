@@ -96,7 +96,7 @@ test("startSystemRender: the instance's configuration rides along, so the offlin
   backend.setSram(3, new Uint8Array([1]));
   const spy = spyStartRender();
   const roles = [
-    { kind: "mesen", config: { region: "pal", expansionVolume: 50 } },
+    { kind: "consolefix", config: { region: "pal", expansionVolume: 50 } },
     { kind: "trackfix-assets", config: { overrides: [{ type: "patch", slot: 1, path: "/patches/mine.tfpatch" }] } },
   ];
   startSystemRender(backend, spy.renders, sysView({ id: 3, romPath: "/roms/a.nes", battery: true, roles, settings: { gainDb: -6, reloadOnRomChange: false } }), { split: "mix" }, "/out/x.wav");

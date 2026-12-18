@@ -467,7 +467,7 @@ function systemChildren(ctx: MenuContext, sys: SystemView): MenuItem[] {
     ),
   );
   // A console's core-role knobs are its package's declarative rows (its UI contribution), rendered here over the role
-  // config: the SameBoy display group and the Mesen per-platform knobs, in the product order their packages sit in.
+  // config: the SameBoy display group and a pack's per-platform knobs, in the product order their packages sit in.
   items.push(
     ...roleRowItems(roleRows(), sys, (kind) => ctx.stores.registry.roleType(kind), (role, key, value) =>
       systems.setRoleConfig(sys.id, role, { [key]: value }),
