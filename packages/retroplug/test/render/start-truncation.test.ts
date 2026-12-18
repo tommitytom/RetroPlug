@@ -79,6 +79,7 @@ class SpyAudio implements RenderAudioDriver {
 function mockCtx(): { ctx: RenderContext; backend: MockBackend } {
   const backend = new MockBackend("/config");
   const project = {
+    graph: { setPerfDefaults: () => true },
     systems: { addSystem: () => 1, view: () => [{ id: 1 }], adopt: () => {}, loadState: () => 1 },
   } as unknown as RenderContext["project"];
   const ctx: RenderContext = { backend, audio: new SpyAudio(), project, registry: buildAppRegistry() };

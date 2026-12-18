@@ -110,6 +110,7 @@ function ctxOf(backend: MockBackend, audio: RenderAudioDriver): RenderContext {
     audio,
     registry: buildAppRegistry(),
     project: {
+      graph: { setPerfDefaults: () => true },
       systems: { addSystem: () => 1, view: () => [{ id: 1 }], adopt: () => {}, loadState: () => 1 },
     } as unknown as RenderContext["project"],
   };
@@ -393,6 +394,7 @@ test("a render whose snapshot is gone refuses before it boots, when its spec say
   const tracking = {
     ...ctx,
     project: {
+      graph: { setPerfDefaults: () => true },
       systems: {
         addSystem: () => (builds++, 1),
         view: () => [{ id: 1 }],

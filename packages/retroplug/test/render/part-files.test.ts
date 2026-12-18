@@ -42,6 +42,7 @@ const ctxOf = (backend: MockBackend, audio: RenderContext["audio"]): RenderConte
   audio,
   registry: buildAppRegistry(),
   project: {
+    graph: { setPerfDefaults: () => true },
     systems: { addSystem: () => 1, view: () => [{ id: 1 }], adopt: () => {}, loadState: () => 1 },
   } as unknown as RenderContext["project"],
 });
