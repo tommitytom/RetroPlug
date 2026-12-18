@@ -152,8 +152,16 @@ It exposes:
    ring without scanning it. A core that has gone 32768 steps since the boot ROM finished, or since its last skip,
    without skipping is quiet: the detector looks at one step in 64 until the next skip, and the other steps run as
    with the knob off. A loop of P instructions still revisits a sampled state within P samples, so a quiet core finds
-   a loop at most about a thousand steps late (one that an interrupt breaks more often than that is not found while
-   quiet, and would skip little), and what is verified, accepted and replayed is unchanged. Measured on mGB, an
+   a loop late by at most (P / gcd(P, K)) * K steps, K being the stride of 64: at most 960 steps, at P = 15 (one that
+   an interrupt breaks more often than that is not found while quiet, and would skip little). A quiet detector also
+   finds loops of 18 to 32 instructions whose P / gcd(P, 64) is at most 16 (P = 32, 24, 20, 18 among them), which the
+   every-step ring does not, so the RULES for what is verified, accepted and replayed are unchanged, not the set of
+   loops found. A cart whose only wait loop is 18 to 32 instructions therefore alternates between skipping while quiet
+   and not skipping for 32768 steps; its output is unaffected. The quiet count includes halted and cable-linked steps
+   after the boot ROM. The ring, the filter and the quiet state reset on activation (a savestate load or a model
+   restart) and on a knob change, so which steps the detector looks at depends only on the core's steps since
+   activation, and two runs from the same state with the same block sizes skip identically; output never depends on
+   that schedule. Measured on mGB, an
    embedded synth with no loop the skip accepts: the knob on cost about 20% of its speed against off with the detector
    on every step, and under 2% with the filter and the quiet stride.
 
@@ -186,6 +194,10 @@ off by default.
   |---|---|---|
   | mGB (`packages/mgb/rom/mGB.gb`) | MIDI | `idleSkip` off and on |
   | LSDj (local ROMs only, when present) | play, stopped | `idleSkip` off and on |
+
+  A run without the LSDj fixtures now fails unless `PGO_ALLOW_SKIP=1`. `tools/pgo-build.sh` refuses `build/`, and it
+  leaves its build dir at `RETROPLUG_PGO=use` (`tools/arm-build.sh` returns `build-arm` to off unless
+  `RETROPLUG_PGO=use` is set).
 
   The script prints a before/after speed table per scenario and flags one that gets slower; a held-out LSDj song the
   profile never trained on must not be slower.

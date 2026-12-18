@@ -232,7 +232,8 @@ TEST_CASE("the verifier accepts the pure loop and rejects the IO and RAM-write l
     // stop growing early (measured here: 142 rejections and 8616 head visits refused a verification in the whole run;
     // 922 and 58507 with the detector on every step).
     options.testCase = 1;
-    const Run io = runRom(rom, options);    CHECK(io.accepted == 0);
+    const Run io = runRom(rom, options);
+    CHECK(io.accepted == 0);
     CHECK(io.rejected >= 6); // one accepted-lookalike per pc at the start, then a new variant per rLY value
     CHECK(io.replacements > 0); // rejected variants make way rather than the pc going quiet
     CHECK(io.backOffs > 0);     // and the rejections cost a verification only once per back-off
@@ -842,7 +843,8 @@ TEST_CASE("a quiet detector still finds the loop and its skip keeps the APU stre
         sys->armRewindForTest(0.0); // disarmed: GB_idle_can_skip no longer refuses
         blocks(0.25);
         quietAfter = sys->idleQuiet();
-        replayed = sys->idleReplayed() - replayedArmed;        sys->endApuWriteLog();
+        replayed = sys->idleReplayed() - replayedArmed;
+        sys->endApuWriteLog();
         return sys->apuWriteLog();
     };
 
