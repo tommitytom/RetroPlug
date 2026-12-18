@@ -9,7 +9,12 @@ import { buildStartMenu, buildInstanceMenu, composeWindowTitle, type MenuContext
 import type { MenuItem } from "@retroplug/ui/menu";
 import { buildKeyToButton, buildGamepadToButton, buildKeyToAction, buildGamepadToAction, BUTTON_VALUE } from "../../src/keyCodes";
 import { defaultBindingMap } from "../../src/bindingMap";
-import { gbRom, gbRomBattery, ggRom, lsdjRom, nesRom, nesRomBattery, smsRom } from "../systems/fixtures";
+import { commitConsolefixUi } from "../_trackfix";
+import { gbRom, gbRomBattery, lsdjRom, toneRom, toneRomBattery } from "../systems/fixtures";
+
+// The fixture console's ui half (its SD Card rows), for the card case below; no other case reads a fixture system's
+// System submenu rows.
+commitConsolefixUi();
 import { savFrom, loadSongToWorking, type SavInput } from "@retroplug/lsdj";
 import { lsdjSongCatalog } from "@retroplug/lsdj/lsdjSongCatalog";
 import { FakeAudioDevice } from "@retroplug/audio/testSupport/fakeDevice";
@@ -68,68 +73,48 @@ function systemMenu(be: MockBackend, stores: AppStores): { id: number; items: Me
   return { id, items: submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: anchored }).items, "inst-system") };
 }
 
-test("the System submenu shows NES core knobs for a NES system, and the SameBoy knobs for GB", () => {
+test("the System submenu shows the SameBoy knobs for GB only", () => {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
   const systemMenuFor = (id: number) => {
     const sys = stores.project.systems.view().find((s) => s.id === id)!;
     return submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: sys }).items, "inst-system");
   };
-
-  // GB: SameBoy knobs present, NES rows absent.
   be.seed("/roms/a.gb", gbRom());
-  const gbSys = systemMenuFor(stores.project.systems.addSystem("/roms/a.gb")!);
-  expect(findItem(gbSys, "sys-model")).toBeTruthy();
-  expect(findItem(gbSys, "sys-nes-region")).toBe(undefined);
-  expect(findItem(gbSys, "sys-nes-spritelimit")).toBe(undefined);
-  expect(findItem(gbSys, "sys-nes-apu-latency")).toBe(undefined);
-  expect(findItem(gbSys, "sys-nes-exp-volume")).toBe(undefined);
-  expect(findItem(gbSys, "sys-nes-drive-cart")).toBe(undefined);
-
-  // NES: Region + Remove Sprite Limit + APU Latency + Drive Real Cart present (defaults read through), SameBoy knobs
-  // absent.
-  be.seed("/roms/g.nes", nesRom());
-  const nesSys = systemMenuFor(stores.project.systems.addSystem("/roms/g.nes")!);
-  expect(findItem(nesSys, "sys-nes-region")?.label).toBe("Region: Auto");
-  expect(findItem(nesSys, "sys-nes-spritelimit")?.label).toBe("Remove Sprite Limit: Off");
-  expect(findItem(nesSys, "sys-nes-apu-latency")?.label).toBe("APU Latency: 1.4 ms");
-  // The cartridge sound chip's level, which buildGraph also carries as the driven cart node's own param.
-  expect(findItem(nesSys, "sys-nes-exp-volume")?.label).toBe("Expansion Volume: 100% (unity)");
-  // Whether the system places a rp.n8.nes (ON by default: what every project did before the setting existed).
-  expect(findItem(nesSys, "sys-nes-drive-cart")?.label).toBe("Drive Real Cart: On");
-  expect(findItem(nesSys, "sys-model")).toBe(undefined);
-  // The SD card is the mesen package's own row (a folder, which a cycler cannot hold): a NES has it, a GB does not.
-  expect(findItem(nesSys, "sys-nes-sdroot")?.label).toBe("SD Card: Scratch");
-  expect(findItem(gbSys, "sys-nes-sdroot")).toBe(undefined);
+  expect(findItem(systemMenuFor(stores.project.systems.addSystem("/roms/a.gb")!), "sys-model")).toBeTruthy();
+  // The SameBoy rows are gated on the platform: another console's system shows none of them.
+  be.seed("/roms/t.rpfix", toneRom());
+  expect(findItem(systemMenuFor(stores.project.systems.addSystem("/roms/t.rpfix")!), "sys-model")).toBe(undefined);
 });
 
-test("SD Card picks the folder the NES's emulated N8 card maps to, and Use Scratch SD Card puts it back", async () => {
+test("SD Card picks the folder the fixture console's card maps to, and No SD Card takes it away", async () => {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
-  be.seed("/roms/g.nes", nesRom());
-  stores.project.systems.addSystem("/roms/g.nes");
+  be.seed("/roms/g.rpfix", toneRom());
+  stores.project.systems.addSystem("/roms/g.rpfix");
   // A construct-time edit rebuilds the system under a new id, so each read follows the one system there is.
   const current = () => stores.project.systems.view()[0].id;
   const menu = () => {
     const sys = stores.project.systems.view()[0];
     return submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: sys }).items, "inst-system");
   };
-  expect(findItem(menu(), "sys-nes-sdroot-clear")).toBe(undefined); // nothing to clear on the scratch card
+  expect(findItem(menu(), "sys-consolefix-sdroot")?.label).toBe("SD Card: None");
+  expect(findItem(menu(), "sys-consolefix-sdroot-clear")).toBe(undefined); // no card to take away
 
-  be.queueBrowse("/cards/nesvj");
-  const pick = findItem(menu(), "sys-nes-sdroot")!;
+  be.queueBrowse("/cards/fixture");
+  const pick = findItem(menu(), "sys-consolefix-sdroot")!;
   expect(pick.keepOpen).toBe(true);
   pick.onSelect!();
   await flush();
   const opts = be.fileBrowserCalls[be.fileBrowserCalls.length - 1];
   expect(opts.directory).toBe(true);
   // sdRoot is construct-time, so the pick rebuilds the system with the card in its settings.
-  expect(be.bootOf(current())!.settings.sdRoot).toBe("/cards/nesvj");
-  expect(findItem(menu(), "sys-nes-sdroot")?.label).toBe("SD Card: /cards/nesvj");
+  expect(be.bootOf(current())!.settings.sdRoot).toBe("/cards/fixture");
+  expect(findItem(menu(), "sys-consolefix-sdroot")?.label).toBe("SD Card: /cards/fixture");
 
-  findItem(menu(), "sys-nes-sdroot-clear")!.onSelect!();
+  findItem(menu(), "sys-consolefix-sdroot-clear")!.onSelect!();
   expect(be.bootOf(current())!.settings.sdRoot).toBe("");
-  expect(findItem(menu(), "sys-nes-sdroot")?.label).toBe("SD Card: Scratch");
+  expect(findItem(menu(), "sys-consolefix-sdroot")?.label).toBe("SD Card: None");
 });
 
 test("the Recent submenu appears on BOTH the start and instance menus", () => {
@@ -456,7 +441,7 @@ test("instance menu hides Replace / Remove / Link Group for a lone instance, sho
   expect(findItem(multi, "inst-link")).toBeTruthy();
 });
 
-test("Audio Routing offers the splits only for a single system (Channels), and the pin modes only for a NES", () => {
+test("Audio Routing offers the splits only for a single system (Channels), and the pin modes only for a console that declares them", () => {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
   be.seed("/roms/a.gb", gbRom());
@@ -471,8 +456,8 @@ test("Audio Routing offers the splits only for a single system (Channels), and t
   expect(stores.project.settings().audioRouting).toBe("channelSplit");
   expect(audioRow().label).toBe("Audio Routing: Channels");
 
-  // Both pin modes are NES-only: a GB wraps straight from Channels back to Stereo, never landing on
-  // pinSplit or stereoPinSplit.
+  // Both pin modes need a console that declares splits.pins: a GB wraps straight from Channels back to Stereo,
+  // never landing on pinSplit or stereoPinSplit.
   audioRow().onSelect!();
   expect(stores.project.settings().audioRouting).toBe("stereo");
 
@@ -484,36 +469,14 @@ test("Audio Routing offers the splits only for a single system (Channels), and t
   expect(stores.project.settings().audioRouting).toBe("stereo");
 });
 
-test("Audio Routing offers no pin modes for a single SMS or Game Gear, only Channels", () => {
+test("Audio Routing offers both pin modes for a single fixture console (it declares splits.pins), after Channels", () => {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
-  be.seed("/roms/g.sms", smsRom());
-  // A Game Gear's own header (region nibble 6), not an SMS image under a `.gg` name: the nibble decides when it names
-  // a machine, so only this seed actually makes the case a Game Gear.
-  be.seed("/roms/g.gg", ggRom());
-  const audioRow = () => findItem(submenuChildren(buildStartMenu(ctxOf(stores)).items, "start-project"), "proj-audio")!;
-  for (const [path, platform] of [["/roms/g.sms", "sms"], ["/roms/g.gg", "gg"]]) {
-    stores.project.systems.addSystem(path);
-    expect(stores.project.systems.view()[0].platform).toBe(platform);
-    stores.project.setAudioRouting("onePerInstance");
-    audioRow().onSelect!();
-    expect(stores.project.settings().audioRouting).toBe("channelSplit");
-    expect(audioRow().label).toBe("Audio Routing: Channels");
-    // Past Channels there is no pins row to land on: the cycle wraps to Stereo.
-    audioRow().onSelect!();
-    expect(stores.project.settings().audioRouting).toBe("stereo");
-    stores.project.systems.removeSystem(stores.project.systems.view()[0].id);
-  }
-});
-
-test("Audio Routing offers both pin modes for a single NES, after Channels", () => {
-  const be = new MockBackend("/cfg");
-  const stores = composeAppStores({ backend: be });
-  be.seed("/roms/g.nes", nesRom());
+  be.seed("/roms/g.rpfix", toneRom());
   const audioRow = () => findItem(submenuChildren(buildStartMenu(ctxOf(stores)).items, "start-project"), "proj-audio")!;
 
-  // One NES: the full cycle is Stereo -> 2/Inst -> 1/Inst -> Channels -> Pins -> Stereo Pins -> wrap.
-  stores.project.systems.addSystem("/roms/g.nes");
+  // One fixture console: the full cycle is Stereo -> 2/Inst -> 1/Inst -> Channels -> Pins -> Stereo Pins -> wrap.
+  stores.project.systems.addSystem("/roms/g.rpfix");
   stores.project.setAudioRouting("onePerInstance");
   audioRow().onSelect!();
   expect(stores.project.settings().audioRouting).toBe("channelSplit");
@@ -528,31 +491,31 @@ test("Audio Routing offers both pin modes for a single NES, after Channels", () 
   expect(stores.project.settings().audioRouting).toBe("stereo");
 
   // Stepping BACKWARDS off Stereo lands on Stereo Pins — the cycler steps the filtered list, so the
-  // last row is the NES-only one rather than a fixed index into the full table.
+  // last row is the pins-only one rather than a fixed index into the full table.
   audioRow().onCycle!(-1);
   expect(stores.project.settings().audioRouting).toBe("stereoPinSplit");
 });
 
-test("Link Group stays hidden for a NES peer (SameBoy serial link only); Replace / Remove still show", () => {
+test("Link Group stays hidden for a fixture-console peer (SameBoy serial link only); Replace / Remove still show", () => {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
-  be.seed("/roms/a.nes", nesRom());
-  be.seed("/roms/b.nes", nesRom());
-  const first = stores.project.systems.addSystem("/roms/a.nes")!;
-  stores.project.systems.addSystem("/roms/b.nes"); // a NES peer → multi-instance
+  be.seed("/roms/a.rpfix", toneRom());
+  be.seed("/roms/b.rpfix", toneRom());
+  const first = stores.project.systems.addSystem("/roms/a.rpfix")!;
+  stores.project.systems.addSystem("/roms/b.rpfix"); // a fixture peer → multi-instance
   const anchored = stores.project.systems.view().find((s) => s.id === first)!;
 
   const items = buildInstanceMenu({ ...ctxOf(stores), system: anchored }).items;
   expect(findItem(items, "inst-replace")).toBeTruthy();       // core-agnostic peer rows still show
   expect(findItem(items, "inst-remove")).toBeTruthy();
-  expect(findItem(items, "inst-link")).toBe(undefined);       // NES has no link cable → row gated out
+  expect(findItem(items, "inst-link")).toBe(undefined);       // the fixture console has no link cable → row gated out
 });
 
 test("instance menu MIDI Clock (standalone): starts Stopped, play/stop + tempo drive the seam, absent without it", () => {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be, notify: () => {} });
-  be.seed("/roms/a.nes", nesRom());
-  const id = stores.project.systems.addSystem("/roms/a.nes")!;
+  be.seed("/roms/a.gb", gbRom());
+  const id = stores.project.systems.addSystem("/roms/a.gb")!;
   const anchored = stores.project.systems.view().find((s) => s.id === id)!;
   const items = () => buildInstanceMenu({ ...ctxOf(stores), system: anchored }).items;
   const clock = () => submenuChildren(items(), "inst-clock");
@@ -777,31 +740,31 @@ test("Save SRAM + New SRAM hide/grey out for a battery-less cart; Load SRAM stay
     return submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: sys }).items, "inst-system");
   };
 
-  // Battery carts (GB MBC1+RAM+BATTERY, NES iNES battery flag): both Save-SRAM rows are live, and New SRAM…
+  // Battery carts (GB MBC1+RAM+BATTERY, the fixture's flags bit 0): both Save-SRAM rows are live, and New SRAM…
   // (a save-file op) is offered.
   be.seed("/roms/batt.gb", gbRomBattery());
   const gbBatt = sysItems("/roms/batt.gb");
   expect(findItem(gbBatt, "sys-quicksavesram")?.disabled).toBeFalsy();
   expect(findItem(gbBatt, "sys-savesram")?.disabled).toBeFalsy();
   expect(findItem(gbBatt, "sys-newsram")).toBeTruthy();
-  be.seed("/roms/batt.nes", nesRomBattery());
-  const nesBatt = sysItems("/roms/batt.nes");
-  expect(findItem(nesBatt, "sys-quicksavesram")?.disabled).toBeFalsy();
-  expect(findItem(nesBatt, "sys-savesram")?.disabled).toBeFalsy();
+  be.seed("/roms/batt.rpfix", toneRomBattery());
+  const fixBatt = sysItems("/roms/batt.rpfix");
+  expect(findItem(fixBatt, "sys-quicksavesram")?.disabled).toBeFalsy();
+  expect(findItem(fixBatt, "sys-savesram")?.disabled).toBeFalsy();
 
-  // Battery-less carts (GB ROM-only, plain NES): the two Save-SRAM rows grey out...
+  // Battery-less carts (GB ROM-only, plain fixture): the two Save-SRAM rows grey out...
   be.seed("/roms/plain.gb", gbRom());
   const gbPlain = sysItems("/roms/plain.gb");
   expect(findItem(gbPlain, "sys-quicksavesram")?.disabled).toBe(true);
   expect(findItem(gbPlain, "sys-savesram")?.disabled).toBe(true);
-  be.seed("/roms/plain.nes", nesRom());
-  const nesPlain = sysItems("/roms/plain.nes");
-  expect(findItem(nesPlain, "sys-quicksavesram")?.disabled).toBe(true);
-  expect(findItem(nesPlain, "sys-savesram")?.disabled).toBe(true);
+  be.seed("/roms/plain.rpfix", toneRom());
+  const fixPlain = sysItems("/roms/plain.rpfix");
+  expect(findItem(fixPlain, "sys-quicksavesram")?.disabled).toBe(true);
+  expect(findItem(fixPlain, "sys-savesram")?.disabled).toBe(true);
   // ...and New SRAM… is hidden for a battery-less cart (it creates a save file — nothing to save here), like
   // the Save-SRAM rows; Load SRAM stays live (it seeds the running core, not an on-disk artifact).
-  expect(findItem(nesPlain, "sys-newsram")).toBe(undefined);
-  expect(findItem(nesPlain, "sys-loadsram")?.disabled).toBeFalsy();
+  expect(findItem(fixPlain, "sys-newsram")).toBe(undefined);
+  expect(findItem(fixPlain, "sys-loadsram")?.disabled).toBeFalsy();
 });
 
 test("system Load SRAM... cold-boots the system with the picked file's SRAM", async () => {
@@ -1553,21 +1516,21 @@ test("render Output Dir: defaults to the .sav / ROM folder; Settings then a sess
   expect(dirRow(battId).label).toBe("Output Dir: /saves"); // the .sav's folder, not /roms
 
   // A non-battery cart → the default is the ROM's own folder.
-  be.seed("/carts/tune.nes", nesRom());
-  const nesId = stores.project.systems.addSystem("/carts/tune.nes")!;
-  expect(dirRow(nesId).label).toBe("Output Dir: /carts");
+  be.seed("/carts/tune.gb", gbRom());
+  const plainId = stores.project.systems.addSystem("/carts/tune.gb")!;
+  expect(dirRow(plainId).label).toBe("Output Dir: /carts");
 
   // A Settings default overrides the derived folder for every cart.
   stores.userConfig.setRenderOutputDir("/music/out");
   expect(dirRow(battId).label).toBe("Output Dir: /music/out");
-  expect(dirRow(nesId).label).toBe("Output Dir: /music/out");
+  expect(dirRow(plainId).label).toBe("Output Dir: /music/out");
 
   // Picking in the render submenu is a per-SESSION override (wins), per-system, and does NOT touch config.
   be.queueBrowse("/tmp/session");
   dirRow(battId).onSelect!();
   await flush();
   expect(dirRow(battId).label).toBe("Output Dir: /tmp/session"); // session override wins for this cart
-  expect(dirRow(nesId).label).toBe("Output Dir: /music/out"); // other systems still see the Settings default
+  expect(dirRow(plainId).label).toBe("Output Dir: /music/out"); // other systems still see the Settings default
   expect(stores.userConfig.config().render.outputDir).toBe("/music/out"); // Settings default untouched
 });
 
@@ -1682,13 +1645,13 @@ test("the SameBoy display rows cycle their role config, gated by model and GB-on
   setModel("dmgB");
   expect(row("sys-dmg-palette").label).toBe("DMG Palette: MGB");
 
-  // NES carries no display rows — they're SameBoy knobs, and the mesen role has no such fields.
-  be.seed("/roms/a.nes", nesRom());
-  const nesId = stores.project.systems.addSystem("/roms/a.nes")!;
-  const nesSys = stores.project.systems.view().find((s) => s.id === nesId)!;
-  const nesItems = submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: nesSys }).items, "inst-system");
+  // The fixture console carries no display rows: they're SameBoy knobs, and the consolefix role has no such fields.
+  be.seed("/roms/a.rpfix", toneRom());
+  const fixId = stores.project.systems.addSystem("/roms/a.rpfix")!;
+  const fixSys = stores.project.systems.view().find((s) => s.id === fixId)!;
+  const fixItems = submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: fixSys }).items, "inst-system");
   for (const rid of ["sys-color-correction", "sys-dmg-palette", "sys-light-temp"]) {
-    expect(findItem(nesItems, rid)).toBe(undefined);
+    expect(findItem(fixItems, rid)).toBe(undefined);
   }
 });
 
@@ -1913,10 +1876,10 @@ test("the System submenu offers Files... only for a system that presents a stora
   filesFocus.set(null);
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be, notify: () => {} });
-  be.seed("/roms/a.nes", nesRom());
-  be.seed("/roms/b.nes", nesRom());
-  const withCard = stores.project.systems.addSystem("/roms/a.nes")!;
-  const without = stores.project.systems.addSystem("/roms/b.nes")!;
+  be.seed("/roms/a.rpfix", toneRom());
+  be.seed("/roms/b.rpfix", toneRom());
+  const withCard = stores.project.systems.addSystem("/roms/a.rpfix")!;
+  const without = stores.project.systems.addSystem("/roms/b.rpfix")!;
   be.storageRoots.set(withCard, "/card");
   const system = (id: number) => {
     const sys = stores.project.systems.view().find((s) => s.id === id)!;

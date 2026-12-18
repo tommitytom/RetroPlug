@@ -34,7 +34,7 @@ import { type ControllerSection } from "@retroplug/launchpad/projectSection";
 import { boolField, clampedInt } from "@retroplug/core/configFields";
 import { z } from "zod";
 import * as R from "@retroplug/lsdj/codec/regions";
-import { gbRom, lsdjRom, nesRom } from "../systems/fixtures";
+import { gbRom, lsdjRom } from "../systems/fixtures";
 
 /** The project section the Launchpad pack contributes: a test reads it through the store's typed read, as a menu
  *  does. */
@@ -265,11 +265,11 @@ function withoutSeam(body: () => void): void {
   }
 }
 
-/** Seed a plain NES cart (no tracker role, so the block holds Launchpad alone), then the submenu's rows. */
+/** Seed a plain Game Boy cart (no tracker role, so the block holds Launchpad alone), then the submenu's rows. */
 function submenu(stores: AppStores, be: MockBackend): MenuItem[] {
   if (stores.project.systems.view().length === 0) {
-    be.seed("/roms/a.nes", nesRom());
-    stores.project.systems.addSystem("/roms/a.nes");
+    be.seed("/roms/a.gb", gbRom());
+    stores.project.systems.addSystem("/roms/a.gb");
   }
   const sys = stores.project.systems.view()[0];
   return submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: sys }).items, "inst-launchpad");
@@ -285,8 +285,8 @@ function midiSettingsRows(stores: AppStores, be: MockBackend): MenuItem[] {
   const midi = new FakeMidiDevice({ inputs: [], outputs: [] }).install();
   try {
     if (stores.project.systems.view().length === 0) {
-      be.seed("/roms/a.nes", nesRom());
-      stores.project.systems.addSystem("/roms/a.nes");
+      be.seed("/roms/a.gb", gbRom());
+      stores.project.systems.addSystem("/roms/a.gb");
     }
     const sys = stores.project.systems.view()[0];
     const items = buildInstanceMenu({ ...ctxOf(stores), system: sys }).items;

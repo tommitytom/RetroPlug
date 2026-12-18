@@ -12,7 +12,15 @@ import { action, type MenuItem } from "@retroplug/ui/menu";
 import { defineUi, type UiHost } from "@retroplug/ui/contribution";
 import { commitContributions } from "../../src/contributions/registry";
 import { uiRegistry } from "../../ui/contributions/uiRegistries";
-import { nesRom } from "../systems/fixtures";
+import "../_trackfix";
+import { toneRom } from "../systems/fixtures";
+import { realCartsRegistry } from "../../src/contributions/consoleRegistries";
+
+// The fixture console's real cart, which no shipped half registers: committed here (as
+// test/graph/build-graph-role-goldens.test.ts does), so a fixture system drives one and buildGraph places cart-<id>.
+commitContributions([
+  { registry: realCartsRegistry, pkg: "consolefix", items: [{ platform: "fixture", cartNode: "rp.consolefix.cart" }] },
+] as never);
 
 const STAGED = [0xf0, 0x7d, 0x02, 0xf7];
 // The host the footer's build last received: a case asks it what drives the cart directly, since a message staged at an
@@ -67,7 +75,7 @@ function boot(paths: string[]): { be: MockBackend; stores: AppStores; ids: numbe
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
   const ids = paths.map((p) => {
-    be.seed(p, nesRom());
+    be.seed(p, toneRom());
     return stores.project.systems.addSystem(p)!;
   });
   return { be, stores, ids };
@@ -87,8 +95,8 @@ function stage(stores: AppStores, id: number): UiHost {
 
 const nodes = (be: MockBackend): string[] => be.stageNodeMidiCalls.map((c) => c.nodeId);
 
-test("one NES stages at its own node and at the cart node it drives", () => {
-  const { be, stores, ids } = boot(["/roms/one.nes"]);
+test("one fixture system stages at its own node and at the cart node it drives", () => {
+  const { be, stores, ids } = boot(["/roms/one.rpfix"]);
   const [id] = ids;
   expect(stores.project.systems.view().length).toBe(1);
   const host = stage(stores, id);
@@ -97,10 +105,10 @@ test("one NES stages at its own node and at the cart node it drives", () => {
   expect(be.stageNodeMidiCalls.every((c) => c.bytes.join() === STAGED.join())).toBe(true);
 });
 
-test("with two NES systems the second stages at its own node only, and the first still drives the cart", () => {
-  const { be, stores, ids } = boot(["/roms/first.nes", "/roms/second.nes"]);
+test("with two fixture systems the second stages at its own node only, and the first still drives the cart", () => {
+  const { be, stores, ids } = boot(["/roms/first.rpfix", "/roms/second.rpfix"]);
   const [first, second] = ids;
-  // The cart belongs to the first NES in slot order: the second must not reach it.
+  // The cart belongs to the first fixture system in slot order: the second must not reach it.
   const host = stage(stores, second);
   expect(host.systems.drivenCart()?.id).toBe(first);
   expect(nodes(be)).toEqual([`sys-${second}`]);
@@ -112,9 +120,9 @@ test("with two NES systems the second stages at its own node only, and the first
 });
 
 test("a system that opts out of the cart stages at its own node only", () => {
-  const { be, stores, ids } = boot(["/roms/optout.nes"]);
+  const { be, stores, ids } = boot(["/roms/optout.rpfix"]);
   const [id] = ids;
-  stores.project.systems.setRoleConfig(id, "mesen", { driveRealCart: false });
+  stores.project.systems.setRoleConfig(id, "consolefix", { driveRealCart: false });
   const now = stores.project.systems.view()[0].id;
   const host = stage(stores, now);
   expect(host.systems.drivenCart()).toBe(null);
