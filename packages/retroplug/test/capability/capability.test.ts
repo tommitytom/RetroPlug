@@ -4,13 +4,14 @@
 // rejects with its error, a long job's progress reaches its listener, and closing the project rejects what is still
 // pending. The native half (the queue, the threading, the agreement with readRam / readSram) is held by
 // retroplug-engine-graph-test "[capability]" and test-native/capability.
+import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { ProjectStore } from "../../src/projectStore";
 import { RecentStore } from "../../src/recentStore";
 import { buildAppRegistry } from "../../src/appHost";
 import { CapabilityJobs, liveJobCount, pumpAllJobs, setJobWait, type JobCompletion, type JobRequest, type JobSubmitResult } from "../../src/capability";
-import { gbRom } from "../systems/fixtures";
+import { gbRom, toneRom } from "../systems/fixtures";
 
 // The message `promise` rejects with, held to contain `text`; a promise that resolves fails the case.
 async function rejectsWith(promise: Promise<unknown>, text: string): Promise<void> {
@@ -178,10 +179,10 @@ test("a battery-less cart's dump refuses, and a console without a title field an
   await rejectsWith(be.capability(node, "sram.dump"), `node ${node} publishes no battery`);
   const be2 = new MockBackend("/cfg");
   const project2 = new ProjectStore(be2, new RecentStore(be2), buildAppRegistry());
-  be2.seed("/roms/cart.nes", new Uint8Array([0x4e, 0x45, 0x53, 0x1a, 2, 1, 0, 0, ...new Array(0x8000 + 0x2000).fill(0x41)]));
-  const nes = project2.systems.addSystem("/roms/cart.nes");
-  expect(nes).toBeTruthy();
-  expect(await be2.capability(`sys-${nes}`, "rom.title")).toBe("");
+  be2.seed("/roms/cart.rpfix", toneRom());
+  const tone = project2.systems.addSystem("/roms/cart.rpfix");
+  expect(tone).toBeTruthy();
+  expect(await be2.capability(`sys-${tone}`, "rom.title")).toBe("");
 });
 
 test("with an audio thread no tick pumps for, a submission waits through the installed sleep until its job settles", async () => {

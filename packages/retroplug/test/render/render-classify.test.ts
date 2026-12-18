@@ -154,9 +154,9 @@ function splitConsoles(split: "pins" | "channels"): string {
   const labels = registeredPlatforms()
     .filter((p) => consoleOfPlatform(p.id)?.splits?.[split] !== undefined)
     .map((p) => p.label);
-  const want = split === "pins" ? ["NES", "Fixture Console"] : ["Game Boy", "NES", "Fixture Console"];
+  const want = split === "pins" ? ["Fixture Console"] : ["Game Boy", "Fixture Console"];
   for (const label of want) expect(labels.includes(label), `${split}: ${label}`).toBe(true);
-  expect(labels.includes("Game Boy Advance"), `${split}: no GBA`).toBe(false);
+  if (split === "pins") expect(labels.includes("Game Boy"), "pins: no Game Boy").toBe(false);
   return labels.join(" or ");
 }
 
@@ -352,19 +352,16 @@ test("LSDj's song flags read the battery through the codec, so a malformed image
 });
 
 test("the --split refusals are rebuilt from the descriptors, so today's consoles print the old words", () => {
-  // The sentence names the consoles that DECLARE the split (a NES for pins; a Game Boy and a NES for channels; the
-  // fixture console, which this file registers through trackfix, declares them too), so it is the platform switch's
-  // text with nothing shell-side spelling a console.
+  // The sentence names the consoles that DECLARE the split (the fixture console for pins; a Game Boy and the fixture
+  // console for channels), so it is the platform switch's text with nothing shell-side spelling a console. No
+  // registered console lacks channels now, so the channels refusal is held on a platform none registers.
   const pins = splitConsoles("pins");
   const channels = splitConsoles("channels");
   expect(messageOf(() => validateRenderOpts(opts({ rom: "/roms/cart.gb", split: "pins" }), "gb"))).toBe(
     `render: --split pins is ${pins}-only (got gb)`,
   );
-  expect(messageOf(() => validateRenderOpts(opts({ rom: "/roms/cart.gba", split: "channels" }), "gba"))).toBe(
-    `render: --split channels needs a ${channels} ROM (got gba)`,
-  );
-  expect(messageOf(() => validateRenderOpts(opts({ rom: "/roms/cart.sms", split: "pins" }), "sms"))).toBe(
-    `render: --split pins is ${pins}-only (got sms)`,
+  expect(messageOf(() => validateRenderOpts(opts({ rom: "/roms/cart.bin", split: "channels" }), "unknown"))).toBe(
+    `render: --split channels needs a ${channels} ROM (got other)`,
   );
   // A file nothing classifies prints the word the render's own union gave it, as it always has: this refusal did not
   // change when classification moved to the registry.

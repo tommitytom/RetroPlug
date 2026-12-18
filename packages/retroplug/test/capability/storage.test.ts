@@ -1,5 +1,6 @@
 // rp.system.storage/1 in the shell: the job pump decodes each op, and systems.storages lists a system's own storage
 // and its driven cart's (docs/n8-sd-card-dma-design.md section 4.2), over the mock backend's card folders.
+import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { ProjectStore } from "../../src/projectStore";
@@ -7,19 +8,26 @@ import { RecentStore } from "../../src/recentStore";
 import { buildAppRegistry } from "../../src/appHost";
 import { cartNodeId, systemNodeId } from "../../src/graph/buildGraph";
 import { listStorages } from "../../src/storages";
-import { nesRom } from "../systems/fixtures";
+import { toneRom } from "../systems/fixtures";
+import { commitContributions } from "../../src/contributions/registry";
+import { realCartsRegistry } from "../../src/contributions/consoleRegistries";
+// The fixture console's real cart, which no shipped half registers: committed here, so a fixture system drives one and
+// the document places cart-<id> beside it, which listStorages reads as the driven cart's card.
+commitContributions([
+  { registry: realCartsRegistry, pkg: "consolefix", items: [{ platform: "fixture", cartNode: "rp.consolefix.cart" }] },
+] as never);
 
-// A mock with one NES system placed through the project store, so the graph places its node and its cart's.
-function nes() {
+// A mock with one fixture system placed through the project store, so the graph places its node and its cart's.
+function tone() {
   const be = new MockBackend("/cfg");
   const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
-  be.seed("/roms/g.nes", nesRom());
-  const id = project.systems.addSystem("/roms/g.nes")!;
+  be.seed("/roms/g.rpfix", toneRom());
+  const id = project.systems.addSystem("/roms/g.rpfix")!;
   return { be, project, id, node: systemNodeId(id), cart: cartNodeId(id) };
 }
 
 test("each storage op is decoded: info and list as JSON, read as bytes, the rest as void", async () => {
-  const { be, id, node } = nes();
+  const { be, id, node } = tone();
   be.storageRoots.set(id, "/card");
   be.seed("/card/clips/a.raw", new Uint8Array([1, 2, 3]));
   expect(await be.capability(node, "storage.info", {})).toEqual({ label: "SD Card", free: null, hostPath: "/card" });
@@ -44,7 +52,7 @@ async function refusal(promise: Promise<unknown>): Promise<string> {
 // Both halves of the mock keep folders and refuse as the engine's HostFolderStorage does.
 for (const half of ["emulated", "cart"] as const) {
   test(`the ${half} card keeps folders and refuses with the engine's texts`, async () => {
-    const { be, id, node, cart } = nes();
+    const { be, id, node, cart } = tone();
     be.storageRoots.set(id, "/card");
     const n = half === "emulated" ? node : cart;
     await be.capability(n, "storage.mkdir", { name: "a/b" });
@@ -95,7 +103,7 @@ for (const half of ["emulated", "cart"] as const) {
 }
 
 test("a node with no storage root refuses, and a cart's card is refused while it is not connected", async () => {
-  const { be, node, cart } = nes();
+  const { be, node, cart } = tone();
   let message = "";
   try {
     await be.capability(node, "storage.info", {});
@@ -119,7 +127,7 @@ test("a node with no storage root refuses, and a cart's card is refused while it
 });
 
 test("a held cart storage write reports progress, and the info still answers while it is held", async () => {
-  const { be, cart } = nes();
+  const { be, cart } = tone();
   be.holdCartJobs = true;
   be.cartProgress = [{ progress: 1, total: 4 }, { progress: 3, total: 4 }];
   const seen: number[] = [];
@@ -143,7 +151,7 @@ test("a held cart storage write reports progress, and the info still answers whi
 });
 
 test("storages lists the system's own card, and the driven cart's when it drives one", async () => {
-  const { be, id, cart } = nes();
+  const { be, id, cart } = tone();
   be.storageRoots.set(id, "/card");
   const deps = {
     capability: be.capability.bind(be),

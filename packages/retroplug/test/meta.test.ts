@@ -2,6 +2,7 @@
 // end under `tjs run`, before any real feature exists. If this is green, the
 // TDD loop is ready and every subsequent feature test can rely on it.
 import { test, expect } from "@retroplug/testing";
+import "./_trackfix";
 import { MockBackend } from "../testing/mockBackend";
 import type { Backend, ResourceSpec, SetGraphRequest } from "../src/backend";
 
@@ -210,8 +211,8 @@ test("mock backend: a document that moves a system node's rebuild key under a li
       nodes: [
         {
           id: "sys-1",
-          type: "rp.mesen.nes",
-          settings: { system: 1, rom: `res:${rom.id}`, romName: "a", fifo: "instant", ...over },
+          type: "rp.consolefix.tone",
+          settings: { system: 1, rom: `res:${rom.id}`, romName: "a", layout: "mix", ...over },
         },
       ],
       wires: [],
@@ -220,17 +221,17 @@ test("mock backend: a document that moves a system node's rebuild key under a li
   });
   expect(be.setGraph(doc()).ok).toBe(true);
   // A live knob and a param are the same node: the document plans under the id it already holds.
-  expect(be.setGraph(doc({ region: "pal" })).ok).toBe(true);
-  expect(be.setGraph(doc({ region: "pal", removeSpriteLimit: true })).ok).toBe(true);
+  expect(be.setGraph(doc({ transpose: 3 })).ok).toBe(true);
+  expect(be.setGraph(doc({ transpose: -5 })).ok).toBe(true);
   // A construct-time field, the ROM's name and a moved resource each ask for a new core while the old one is live: the
   // engine refuses the whole document, naming the node and its reason.
   const live = { nodeId: "sys-1", port: "", code: "activate-failed", message: "system 1 is live" };
-  expect(be.setGraph(doc({ fifo: "hardware" })).errors[0]).toEqual(live);
-  expect(be.setGraph(doc({ region: "pal", removeSpriteLimit: true, n8Link: "off" })).errors[0]).toEqual(live);
+  expect(be.setGraph(doc({ layout: "voices" })).errors[0]).toEqual(live);
+  expect(be.setGraph(doc({ transpose: -5, sdRoot: "/sd" })).errors[0]).toEqual(live);
   expect(be.setGraph(doc({ romName: "b" })).errors[0]).toEqual(live);
   expect(be.setGraph(doc({ rom: `res:${other.id}` })).errors[0]).toEqual(live);
   // A refusal changes nothing: the document the engine runs is still the last one that planned.
-  expect(be.setGraph(doc({ region: "pal", removeSpriteLimit: true })).ok).toBe(true);
+  expect(be.setGraph(doc({ transpose: -5 })).ok).toBe(true);
 });
 
 test("mock backend: loadScriptPack refuses every pack, before any replan, with no types", () => {

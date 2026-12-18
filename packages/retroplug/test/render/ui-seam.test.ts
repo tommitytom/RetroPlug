@@ -392,13 +392,11 @@ test("renderBadgeLabel: the elapsed rendered duration while rendering, the failu
 });
 
 test("validSplits: gates channels/pins on platform", () => {
-  // The console descriptor's own declaration decides: the Game Boy channels, the NES channels and pins, the GBA
-  // neither, whatever the core.
-  expect(validSplits({ platform: "gb" })).toEqual(["mix", "channels"]); // GB: no pins
-  expect(validSplits({ platform: "nes" })).toEqual(["mix", "channels", "pins"]); // NES: all
-  expect(validSplits({ platform: "gba" })).toEqual(["mix"]); // GBA: mix only
-  expect(validSplits({ platform: "sms" })).toEqual(["mix"]); // SMS: mix only
-  expect(validSplits({ platform: "gg" })).toEqual(["mix"]); // GG: mix only
+  // The console descriptor's own declaration decides: the Game Boy channels, the fixture console channels and pins, a
+  // platform no console registers neither.
+  expect(validSplits({ platform: "gb" })).toEqual(["mix", "channels"]);
+  expect(validSplits({ platform: "fixture" })).toEqual(["mix", "channels", "pins"]);
+  expect(validSplits({ platform: "none" })).toEqual(["mix"]);
 });
 
 test("formatDuration: seconds → M:SS", () => {

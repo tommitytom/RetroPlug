@@ -7,7 +7,7 @@ import { endpoint } from "@retroplug/core/graphDocument";
 
 const gb: NodeInfo = { id: "sys-1", type: "rp.sameboy.gb", rom: { markers: ["lsdj"] } };
 const gb2: NodeInfo = { id: "sys-2", type: "rp.sameboy.gb", rom: { markers: ["lsdj"] } };
-const nes: NodeInfo = { id: "sys-3", type: "rp.mesen.nes", rom: { markers: ["trackfix"] } };
+const tone: NodeInfo = { id: "sys-3", type: "rp.consolefix.tone", rom: { markers: ["trackfix"] } };
 
 const lsdj = defineExtension({
   id: "rp.lsdj",
@@ -26,14 +26,14 @@ test("an extension attaches only to the nodes its matcher accepts", () => {
   const reg = new ExtensionRegistry();
   reg.add(lsdj);
   expect(reg.attached(gb).map((e) => e.id)).toEqual(["rp.lsdj"]);
-  expect(reg.attached(nes).length).toBe(0);
+  expect(reg.attached(tone).length).toBe(0);
   expect(() => defineExtension({ id: "  ", matches: () => true, contribute: () => ({}) })).toThrow("whitespace");
 });
 
 test("collect parses each extension's settings and gathers its nodes, wires and catalogs", () => {
   const reg = new ExtensionRegistry();
   reg.add(lsdj);
-  const c = reg.collect([gb, gb2, nes], (node, ext) => (node === "sys-1" && ext === "rp.lsdj" ? { syncMode: "off" } : undefined));
+  const c = reg.collect([gb, gb2, tone], (node, ext) => (node === "sys-1" && ext === "rp.lsdj" ? { syncMode: "off" } : undefined));
   expect(c.nodes).toEqual([
     { id: "sys-1/lsdj-sync", type: "rp.lsdj.sync", params: { mode: "off" } },
     { id: "sys-2/lsdj-sync", type: "rp.lsdj.sync", params: { mode: "midi-sync" } },  // the default
