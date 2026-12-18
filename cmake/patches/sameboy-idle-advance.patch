@@ -1,0 +1,83 @@
+diff --git a/Core/gb.c b/Core/gb.c
+index 33771eb..8950587 100644
+--- a/Core/gb.c
++++ b/Core/gb.c
+@@ -5,6 +5,7 @@
+ #include <string.h>
+ #include <errno.h>
+ #include <stdarg.h>
++#include <assert.h>
+ #ifndef _WIN32
+ #include <sys/select.h>
+ #include <unistd.h>
+@@ -1248,6 +1249,51 @@ uint64_t GB_run_frame(GB_gameboy_t *gb)
+     return gb->cycles_since_last_sync * 1000000000LL / 2 / GB_get_clock_rate(gb); /* / 2 because we use 8MHz units */
+ }
+ 
++/* RetroPlug: advance the hardware by `cycles` without executing an instruction, for a wait loop the wrapper has
++   verified does nothing but pass time. 32 is the largest chunk that stays indistinguishable from GB_run: 64 changed
++   an APU register value in RetroPlug's tests, and 128 broke display_run.
++
++   This skips the extras GB_run does around the CPU: the debugger hooks and the execution callback, clearing
++   vblank_just_occured (and the GB_update_faux_analog and GB_rewind_push a vblank then triggers), setting joyp_accessed,
++   and resetting cycles_since_run. None of them is wanted while a verified wait loop is being skipped: the debugger is
++   compiled out (GB_DISABLE_DEBUGGER, and debugger.c is not built), the execution callback is compiled in but nothing
++   installs one, GB_update_faux_analog only dithers the faux analog inputs and nothing enables those, and joyp_accessed
++   is only read by GB_get_joyp_accessed, which nothing calls. cycles_since_run feeds only GB_run's return value, which
++   the wrapper ignores, and GB_advance_cycles keeps adding to it. Rewind is the one that would matter, a vblank inside a
++   chunk losing its GB_rewind_push: only GB_set_rewind_length arms a buffer, this build never calls it, and
++   GB_idle_can_skip refuses to skip whenever one is armed. */
++void GB_idle_advance(GB_gameboy_t *gb, uint8_t cycles)
++{
++    GB_ASSERT_NOT_RUNNING(gb)
++    assert(cycles <= 32);
++    if (cycles > 32) cycles = 32;
++    GB_set_running_thread(gb);
++    GB_advance_cycles(gb, cycles);
++    GB_clear_running_thread(gb);
++}
++
++/* RetroPlug: whether a verified wait loop may be advanced with GB_idle_advance. The CPU must be in ordinary run
++   mode: not stopped (STOP wakes on JOYP lines, not IF, so a skip would hang the game), not halted and not in the
++   halt bug, not between an `ei`/`reti` and the instruction it delays, no OAM DMA bus conflict, no HDMA in flight,
++   and not mid speed switch. Interrupts must be enabled, at least one armed, and none pending. An armed rewind buffer
++   also refuses it: GB_idle_advance pushes no rewind key frame for a vblank inside a chunk. */
++bool GB_idle_can_skip(GB_gameboy_t *gb)
++{
++#ifndef GB_DISABLE_REWIND
++    if (gb->rewind_buffer_length) return false;
++#endif
++    return gb->ime &&
++           !gb->ime_toggle &&
++           (gb->interrupt_enable & 0x1F) != 0 &&
++           (gb->interrupt_enable & gb->io_registers[GB_IO_IF] & 0x1F) == 0 &&
++           !gb->halted && !gb->halt_bug && !gb->stopped &&
++           !GB_is_dma_active(gb) &&
++           !gb->hdma_on && !gb->hdma_on_hblank && !gb->hdma_in_progress &&
++           gb->speed_switch_countdown == 0 &&
++           gb->speed_switch_halt_countdown == 0 &&
++           gb->speed_switch_freeze == 0;
++}
++
+ uint32_t *GB_get_pixels_output(GB_gameboy_t *gb)
+ {
+     return gb->screen;
+diff --git a/Core/gb.h b/Core/gb.h
+index da163c7..1b36cce 100644
+--- a/Core/gb.h
++++ b/Core/gb.h
+@@ -913,6 +913,14 @@ unsigned GB_run(GB_gameboy_t *gb);
+ /* Returns the time passed since the last frame, in nanoseconds */
+ uint64_t GB_run_frame(GB_gameboy_t *gb);
+ 
++/* RetroPlug: advance the hardware by `cycles` without executing an instruction, for a wait loop the wrapper has
++   verified does nothing but pass time. `cycles` must be at most 32; GB_idle_advance clamps and asserts. */
++void GB_idle_advance(GB_gameboy_t *gb, uint8_t cycles);
++
++/* RetroPlug: whether a verified wait loop may be advanced with GB_idle_advance: interrupts enabled, at least one
++   enabled, none pending, ordinary run mode, no DMA and no speed switch in progress. */
++bool GB_idle_can_skip(GB_gameboy_t *gb);
++
+ typedef enum {
+     GB_DIRECT_ACCESS_ROM,
+     GB_DIRECT_ACCESS_RAM,

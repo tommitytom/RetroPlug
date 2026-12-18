@@ -1933,16 +1933,20 @@ node packages/retroplug/scripts/run-native-tests.mjs dsp-lifecycle
   `devRequires` into `workspace:*` dependencies as pnpm reads its manifest, for `@retroplug/*` names only. The lockfile
   records the file's checksum (`pnpmfileChecksum`), so an edit to the hook is a change to `pnpm-lock.yaml`: run
   `pnpm install` and commit the lockfile with it, or a frozen install fails.
-- **`deps/sameboy` is patched at configure, twice.** `cmake/sameboy.cmake` applies two tracked patches idempotently
-  (`git apply --reverse --check` no-ops one already present): `cmake/patches/sameboy-per-channel-audio.patch` (the
-  per-channel audio tap, `Core/apu.{c,h}`) and then `cmake/patches/sameboy-process-statics.patch` (the power-on random
+- **`deps/sameboy` is patched at configure, three times.** `cmake/sameboy.cmake` applies three tracked patches
+  idempotently (`git apply --reverse --check` no-ops one already present): `cmake/patches/sameboy-per-channel-audio.patch`
+  (the per-channel audio tap, `Core/apu.{c,h}`), then `cmake/patches/sameboy-process-statics.patch` (the power-on random
   seed and its enable flag as relaxed atomics in `Core/random.c`, the camera's noise seed in `Core/camera.c`, and the
   SGB's `fm_sin` table built by a load-time constructor in `Core/sgb.c`, so that parallel Game Boy cores in engine jobs
   do not race; it uses GNU `__atomic` builtins, which every compiler of the core has: GCC, Clang, and clang-cl on
-  Windows, where `cl` never builds it). After any configure `git status` shows five modified files in `deps/sameboy`:
-  expected. The parent repo tracks only the pinned submodule pointer, so the patched files are committed nowhere: never
-  reset, stash or commit them, or bump the pointer to absorb them. A bump that invalidates either patch fails loudly at
-  configure. The fix is to regenerate the patch.
+  Windows, where `cl` never builds it), and then `cmake/patches/sameboy-idle-advance.patch` (the wait-loop seam,
+  `Core/gb.{c,h}`: `GB_idle_advance` asserts and clamps a chunk to 32 cycles and `GB_idle_can_skip` reports IME set with
+  no `ei` delay, an enabled interrupt with none pending, ordinary run mode, no DMA, no speed switch and no rewind
+  buffer; the wrapper replays a verified wait loop one recorded instruction at a time through it, so 32 is only the
+  split size of a step). After any configure `git status` shows seven modified files in `deps/sameboy`: expected. The
+  parent repo tracks only the pinned submodule pointer, so the patched files are committed nowhere: never reset, stash
+  or commit them, or bump the pointer to absorb them. A bump that invalidates any patch fails loudly at configure. The
+  fix is to regenerate the patch.
 - **reflect-cpp carries a tracked patch for MSVC 14.52.** `cmake/reflectcpp-patch.cmake` applies
   `cmake/patches/reflectcpp-msvc-auto-decltype.patch` to the CPM checkout (`reflectcpp_SOURCE_DIR`) the way the SameBoy
   patches are (idempotent); it rewrites `invoke_result_t<decltype(auto_fn<...>), A>` aliases to `decltype(fn(declval))`.
