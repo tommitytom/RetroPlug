@@ -596,8 +596,10 @@ fails.
 RetroPlug's own tests ride no outside console pack: a case that needs some console, a construct-time field, a
 publishing param or an output split builds on `consolefix`, a two-voice square-wave console with a 16-byte ROM format
 of its own (`.rpfix`), a 32-byte battery, a savestate, a 16-byte RAM mirror, a framebuffer, a MIDI passthrough protocol
-half and one live, one construct-time and one publishing field. It also carries what the shell's C++ cases need of a
-console RetroPlug owns: a channel tap (modes 0 mix, 1 split, 2 splitRef, 3 voices), one counted ingress queue that MIDI
+half, one live, one construct-time and one publishing field, and a speed knob (`pace`: `exact` or `fast` on the node,
+`auto` too in the role, listed in its descriptor's `speedKnobs`; the core reports it as the counter `consolefix.pace`
+and neither value changes what it renders). It also carries what the shell's C++ cases need of a console RetroPlug
+owns: a channel tap (modes 0 mix, 1 split, 2 splitRef, 3 voices), one counted ingress queue that MIDI
 and raw core bytes share and the block consumes, an audible button 0, the applied gain read back, a 512 KiB state
 ceiling, a whole debug target (`ToneDebug`), a kept ROM name and a `LICENSE`, and its heap twin (id
 `consolefix` at `0.1.0`), the heap test's module (`packages/native/cmake/tests.cmake`). Its native half, the TS-only

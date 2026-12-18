@@ -336,6 +336,24 @@ under the DSP kernel, and B3b's protocol nodes took it under 0.2% with no alloca
 A core's own cost per block is its package's or its pack's to tune: LTO *regresses* SameBoy (a tight computed-goto
 core), so it stays `-O3` no-LTO.
 
+## Speed knobs, `auto` and `--perf-defaults`
+
+A console can mark some of its system role's settings as speed knobs: an enum whose values are `Auto`, an exact value
+and one or more cheaper ones, listed in its descriptor (`ConsoleDescriptor.speedKnobs`). The default is `auto`, and
+`auto` is what a project saves, so a project made on the handheld opens exact on a desktop: the choice stays with the
+host. `auto` is resolved as the graph document is built
+([speedKnobs.ts](../packages/retroplug/src/graph/speedKnobs.ts)); a node only ever sees a concrete value.
+
+- `retroplug-sdl --perf-defaults` makes `auto` mean the cheaper value for that process. The muOS launcher passes it.
+- Every other host (the standalone without the flag, the plugin, the CLI, the Node host) resolves `auto` to exact.
+- An offline render (`retroplug-cli render`, System > Render) always resolves `auto` to exact, on the handheld too: it
+  is not deadline-bound, so it renders the reference.
+- A value a project sets explicitly wins on every host.
+- A knob its console marks exact-when-linked is exact for a system in a link-cable group, whatever it is set to.
+
+The menu shows a speed knob as a plain row, `Auto` first, with no description line under it; what a console's knob
+trades is described here, beside its console.
+
 ## Build / run
 
 ```bash
