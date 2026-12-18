@@ -4,7 +4,10 @@ Cross-build the handheld binaries **in the dev container at native x86 speed**, 
 through the `linux-arm64` CI job (`build.yml` / `release.yml`). The result is byte-compatible with the device
 (Anbernic H616, Cortex-A53, muOS glibc 2.38): a sysroot of an older glibc (Ubuntu 22.04 = 2.35, at or below the
 device's), same compiler (gcc-13, as the CI arm64 job; gcc-12 miscompiles reflect-cpp's settings parse on aarch64),
-same flags (`-mcpu=cortex-a53`, `-DMI_NO_OPT_ARCH=ON`).
+and the same ARMv8.0-A floor (the root `CMakeLists.txt` defaults `MI_NO_OPT_ARCH=ON` on arm64, so mimalloc emits no
+LSE atomics). `-mcpu=cortex-a53` is this build's own tuning; CI builds generic ARMv8.0-A.
+`tools/check-arm64-baseline.sh build-arm/bin` proves a cross build stays at that floor
+([spec/06 build gotchas](../spec/06-build-test.md#build-gotchas)).
 
 ## One-time setup
 

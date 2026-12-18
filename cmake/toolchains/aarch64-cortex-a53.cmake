@@ -1,6 +1,7 @@
 # Cross-compile toolchain: x86_64 host -> aarch64 (Cortex-A53). CI's linux-arm64 job builds natively on
-# ubuntu-24.04-arm with no sysroot; only its compiler (gcc-13) and flags (-mcpu=cortex-a53, MI_NO_OPT_ARCH)
-# match. Lets the dev container build device binaries at NATIVE x86 speed instead of round-tripping through CI. The
+# ubuntu-24.04-arm with no sysroot and no -mcpu: it shares only the compiler (gcc-13) and the ISA floor (ARMv8.0-A,
+# which the root CMakeLists keeps mimalloc at by defaulting MI_NO_OPT_ARCH on arm64). -mcpu=cortex-a53 is this build's
+# own tuning. Lets the dev container build device binaries at NATIVE x86 speed instead of round-tripping through CI. The
 # glibc-2.35 sysroot (<= the device's 2.38 ceiling) is assembled by tools/arm-sysroot.sh into .arm64/sysroot.
 #
 # Build-time tools run on the HOST (x86): tjsc (pass -DTJSC_EXECUTABLE=<host tjsc>), rgbasm/rgblink, and
@@ -10,7 +11,7 @@
 #   tools/arm-build.sh [target]         # wraps the cmake invocation below
 # or directly:
 #   cmake -S . -B build-arm -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/aarch64-cortex-a53.cmake \
-#         -DMI_NO_OPT_ARCH=ON -DTJSC_EXECUTABLE=$PWD/build/dpfjs/deps/lv_binding_js/deps/txiki/tjsc
+#         -DTJSC_EXECUTABLE=$PWD/build/dpfjs/deps/lv_binding_js/deps/txiki/tjsc
 set(CMAKE_SYSTEM_NAME Linux)
 set(CMAKE_SYSTEM_PROCESSOR aarch64)
 
@@ -46,9 +47,10 @@ endif()
 # build-time runs see it; what ships links against the sysroot.
 set(CMAKE_CROSSCOMPILING_EMULATOR "${_rp_qemu};-L;/usr/aarch64-linux-gnu")
 
-# Device tuning, identical to CI: the A53 in-order pipeline (esp. the emulator cores), and it fixes the
-# ISA at ARMv8.0-A: no LSE atomics the Cortex-A53 lacks. Pair with -DMI_NO_OPT_ARCH=ON (mimalloc would
-# otherwise emit LSE `casal` at its startup ctor -> SIGILL on the device).
+# Device tuning, this build's alone (CI builds generic ARMv8.0-A): the A53 in-order pipeline (esp. the emulator
+# cores), at the A53's ISA, which has no LSE atomics. mimalloc's -march=armv8.1-a would override it and emit LSE
+# `casal` at its startup ctor (SIGILL on the device); the root CMakeLists' MI_NO_OPT_ARCH default keeps it off.
+# tools/check-arm64-baseline.sh build-arm/bin proves the result.
 string(APPEND CMAKE_C_FLAGS_INIT   " -mcpu=cortex-a53")
 string(APPEND CMAKE_CXX_FLAGS_INIT " -mcpu=cortex-a53")
 

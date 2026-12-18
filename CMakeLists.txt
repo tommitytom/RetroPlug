@@ -125,6 +125,18 @@ set(LV_BUILD_CONF_PATH "${PROJECT_SOURCE_DIR}/packages/native/src/lv_conf.h" CAC
 # dpf.js is added so txiki's option() adopts it; -DBUILD_WITH_WASM=ON still wins.
 set(BUILD_WITH_WASM OFF CACHE BOOL "txiki WebAssembly/WAMR support")
 
+# arm64 binaries target ARMv8.0-A, the ISA of the Cortex-A53 handhelds and the Raspberry Pi 3/4. txiki's mimalloc turns
+# its MI_OPT_ARCH on for every arm64 target, which compiles it with -march=armv8.1-a: inline LSE atomics (casal at its
+# startup ctor) that an ARMv8.0 core traps on, so the binary dies with SIGILL before main. MI_NO_OPT_ARCH keeps it at
+# the compiler's baseline, whose atomics go through libgcc's outline helpers (LSE only when the core has it). A cache
+# default set before dpf.js is added, so no arm64 configure can forget it; -DMI_NO_OPT_ARCH=OFF still wins. Apple is
+# left alone: every Apple arm64 core is ARMv8.4 or later. tools/check-arm64-baseline.sh holds the shipped binaries to
+# ARMv8.0 (build.yml's linux-arm64 job runs it).
+if(NOT APPLE AND (CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64|armv[89].?)$"
+                  OR CMAKE_GENERATOR_PLATFORM STREQUAL "ARM64"))
+    set(MI_NO_OPT_ARCH ON CACHE BOOL "mimalloc: no -march=armv8.1-a (RetroPlug's arm64 targets are ARMv8.0-A)")
+endif()
+
 find_program(NODE_EXECUTABLE node REQUIRED)
 execute_process(
     COMMAND ${NODE_EXECUTABLE} -e "console.log(require.resolve('dpf.js/package.json'))"

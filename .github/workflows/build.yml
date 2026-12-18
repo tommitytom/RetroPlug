@@ -340,6 +340,16 @@ jobs:
       - name: Stage the pack SDK
         run: cmake --build build --target retroplug-sdk
 
+      # The runner's cores have LSE, so a binary built above ARMv8.0-A passes every test here and dies with SIGILL on
+      # a Cortex-A53 handheld or a Pi 3/4. This holds everything the build put in build/bin (the products, the
+      # plugin bundles) and the SDK's retroplug-cli to ARMv8.0-A.
+      - name: Check the arm64 binaries stay ARMv8.0-A
+        run: |
+          set -eux
+          sdk="$(mktemp -d)"
+          tar -xzf build/sdk/retroplug-sdk-linux-arm64.tar.gz -C "$sdk"
+          tools/check-arm64-baseline.sh build/bin "$sdk"
+
       - uses: actions/upload-artifact@v7
         with:
           name: retroplug-sdk-linux-arm64
