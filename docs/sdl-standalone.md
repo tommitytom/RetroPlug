@@ -267,16 +267,15 @@ pump thread at the block cadence when no device opens (so the emulator still adv
 `pnpm sdl:smoke`'s transport/multi-out checks pass). A reconfigure is `AudioHost`'s one sequence - stop, release,
 open, prepare with what the device OBTAINED, start - keeping the `invoker.setAudioThreadOwns` handoff; a MIDI
 change stops no audio. The muOS launcher passes `--block-size 1024 --render-ahead 4096` (muOS's PipeWire locks a
-256-frame quantum, so blocks are rendered ahead into a ring and the callback only copies), and the block WINS over the
-saved `audio` block for that run (E12): a Settings > Audio block pick on the handheld is saved but not used while the
-launcher passes the flag, and the Settings row says so ("This run: block 1024"). The launcher also holds muOS out of
-idle for the life of the process (idle would drop the CPU to 480 MHz and mute Master after 120 s without input), exits
-with the app's status and never leaves the app running behind it. Its `SDL_AUDIODRIVER=alsa` is moot for audio.
-Verified: the smoke
-and the controller harness are green under the device guard (which refuses every card node but the sequencer and the
-timer, and every video, serial, HID and raw-USB node, and proves after preloading that it is live), and
-`pnpm sdl:pipewire` drives both real backends (an Auto leg included) on a private PipeWire server whose wireplumber has
-its ALSA, v4l2 and libcamera device monitors disabled.
+256-frame quantum, so blocks are rendered ahead into a ring and the callback only copies) and `--perf-defaults`
+(a speed knob a project leaves at `auto` runs its fast value), and the block WINS over the saved `audio` block for that
+run (E12): a Settings > Audio block pick on the handheld is saved but not used while the launcher passes the flag, and
+the Settings row says so ("This run: block 1024"). The launcher also holds muOS out of idle for the life of the process
+(idle would drop the CPU to 480 MHz and mute Master after 120 s without input) and exits with the app's status; a TERM,
+HUP or INT to the launcher stops the app too. Verified: the smoke and the controller harness are green under the
+device guard (which refuses every card node but the sequencer and the timer, and every video, serial, HID and raw-USB
+node, and proves after preloading that it is live), and `pnpm sdl:pipewire` drives both real backends (an Auto leg
+included) on a private PipeWire server whose wireplumber has its ALSA, v4l2 and libcamera device monitors disabled.
 
 ### File browser: the OS dialog is the default; the in-app browser is a toggle — ✅ DONE
 An **in-app React/LVGL file browser** ([fileBrowserMenu.ts](../packages/retroplug/ui/screens/menu/fileBrowserMenu.ts),
@@ -326,9 +325,9 @@ under the DSP kernel, and B3b's protocol nodes took it under 0.2% with no alloca
 
 - **Savestate-serialize spike.** `SnapshotRegistry::publishSystem`, which `Engine::processBlock` calls for each system
   of the running plan, pumps core state to the control plane on the audio thread every block (a framebuffer copy, made
-  only when the core published a new frame) plus a **full savestate serialize every 0.5 s** (`SystemBase::publishStateSnapshot` → `captureStateSnapshot`, which
-  runs *inside* the core block). For a heavy core (a NES pack's, for one) that serialize is a large periodic
-  audio-thread spike, while it's consumed only **on demand** (save-state / save-project / render; nothing polls it,
+  only when the core published a new frame) plus a **full savestate serialize every 0.5 s**
+  (`SystemBase::publishStateSnapshot` → `captureStateSnapshot`, which runs *inside* the core
+  block). For a heavy core (a NES pack's, for one) that serialize is a large periodic audio-thread spike, while it's consumed only **on demand** (save-state / save-project / render; nothing polls it,
   and a battery auto-save uses the savestate-independent `readSram`). → **On-demand / request-gated capture** (the
   control thread flags "capture now", the audio thread serializes on the next block, the caller waits ~1 block)
   removes the spike during play. Instrumented via `DSP_SPAN_PUBLISH`.

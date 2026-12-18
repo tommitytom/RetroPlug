@@ -1,5 +1,5 @@
 #!/bin/sh
-# HELP: RetroPlug — Game Boy / chiptune multi-system emulator (LSDj, mGB, NES)
+# HELP: RetroPlug: Game Boy / chiptune multi-system emulator (LSDj, mGB, NES)
 # ICON: retroplug
 # GRID: RetroPlug
 #
@@ -20,7 +20,7 @@ SETUP_APP "retroplug-sdl" ""
 SETUP_STAGE_OVERLAY
 
 # RetroPlug is a real-time emulator. muOS Applications default to the `powersave` governor, which pins the
-# Cortex-A53 at its minimum clock (~480 MHz) — too slow to sustain emulation + resampling + LVGL, so the
+# Cortex-A53 at its minimum clock (~480 MHz), too slow to sustain emulation + resampling + LVGL, so the
 # SDL audio callback misses its deadline and ALSA underruns (choppy / no sound). Force `performance`
 # (max clock) like the emulator launchers do; muOS restores the default governor when the app exits.
 for _g in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do
@@ -38,7 +38,7 @@ export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run}"
 
 # The handheld is a fixed framebuffer panel with no window manager, so run FULLSCREEN. Without this the
 # resizable window (added for desktop tiling WMs) treats itself as a floating window and shrinks its SDL
-# surface to the grid size (e.g. 480x432 for one Game Boy) — leaving the rest of the 640x480 screen
+# surface to the grid size (e.g. 480x432 for one Game Boy), leaving the rest of the 640x480 screen
 # uncovered. Fullscreen makes __rp_isWindowSizeControlled report true, so the UI fits the grid via zoom
 # into the full panel instead of driving SDL_SetWindowSize. (Verified on-device: onResize stays 640x480,
 # wmC=1, vs 480x432 without it.)
@@ -58,12 +58,13 @@ RING_FRAMES=4096
 # background so this shell can hold muOS out of idle for as long as it lives (below).
 # --perf-defaults: every speed knob a project leaves at `auto` runs its fast value here (docs/sdl-standalone.md). A
 # project that sets a knob explicitly keeps it, and the choice is never saved into the project.
+# A signal to this shell alone (not the app's process group) stops the app too, so it is never orphaned; the loop below
+# then sees it gone and cleans up. The trap is installed before the launch so no signal lands in the gap.
+RP_PID=
+trap '[ -n "$RP_PID" ] && kill "$RP_PID" 2>/dev/null' TERM HUP INT
 ./retroplug-sdl --width 640 --height 480 --block-size "$BLOCK_SIZE" --render-ahead "$RING_FRAMES" --perf-defaults \
 	>"$APP_DIR/retroplug.log" 2>&1 &
 RP_PID=$!
-# A signal to this shell alone (not the app's process group) stops the app too, so it is never orphaned; the loop below
-# then sees it gone and cleans up.
-trap 'kill "$RP_PID" 2>/dev/null' TERM HUP INT
 
 # Keep muOS from treating hands-free playback as an idle device. muhotkey keeps running under apps, and after
 # settings/power/idle_display seconds (120 by default) without a button press it marks the device IDLE: it switches to
@@ -76,8 +77,8 @@ trap 'kill "$RP_PID" 2>/dev/null' TERM HUP INT
 #   - /run/muos/idle_game_inhibit + idle_sleep_inhibit hold a pid on newer muOS builds, which check that the pid is
 #     alive. Harmless on builds that don't read them.
 # The loop ends with retroplug-sdl, so an app killed by muOS can't leave the device permanently awake.
-echo "$RP_PID" >/run/muos/idle_game_inhibit 2>/dev/null
-echo "$RP_PID" >/run/muos/idle_sleep_inhibit 2>/dev/null
+{ echo "$RP_PID" >/run/muos/idle_game_inhibit; } 2>/dev/null
+{ echo "$RP_PID" >/run/muos/idle_sleep_inhibit; } 2>/dev/null
 while kill -0 "$RP_PID" 2>/dev/null; do
 	SET_VAR "system" "idle_inhibit" 1
 	sleep 1

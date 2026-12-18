@@ -2,20 +2,21 @@
 
 Cross-build the handheld binaries **in the dev container at native x86 speed**, instead of round-tripping
 through the `linux-arm64` CI job (`build.yml` / `release.yml`). The result is byte-compatible with the device
-(Anbernic H616, Cortex-A53, muOS glibc 2.38): same distro glibc (Ubuntu 22.04 = 2.35), same compiler
-(gcc-13, as the CI arm64 jobs; gcc-12 miscompiles reflect-cpp's settings parse on aarch64), same flags
+(Anbernic H616, Cortex-A53, muOS glibc 2.38): a sysroot of an older glibc (Ubuntu 22.04 = 2.35, at or below the
+device's), same compiler (gcc-13, as the CI arm64 job; gcc-12 miscompiles reflect-cpp's settings parse on aarch64),
+same flags
 (`-mcpu=cortex-a53`, `-DMI_NO_OPT_ARCH=ON`).
 
 ## One-time setup
 
 ```bash
-sudo apt-get install -y g++-13-aarch64-linux-gnu qemu-user-static   # the cross toolchain + the build-time tool runner
+sudo apt-get install -y g++-13-aarch64-linux-gnu qemu-user-static proot   # toolchain, tool runner, sysroot builder
 tools/arm-sysroot.sh                                # assemble .arm64/sysroot (glibc-2.35 target libs)
 ```
 
 `tools/arm-sysroot.sh` downloads the Ubuntu 22.04 arm64 base rootfs and populates it with the device's
 `-dev` libraries (SDL2/ALSA/dbus/curl/ssl/ffi/png) — the same apt set as the CI job. It uses **proot +
-qemu-aarch64-static** (already in the image) to `apt-get --download-only` the dependency closure, then
+qemu-aarch64-static** to `apt-get --download-only` the dependency closure, then
 extracts the `.debs` with the host `dpkg-deb` and relativizes the `.so` symlinks. No root, no docker — proot
 is userspace. `.arm64/` is git-ignored (~740 MB).
 
@@ -59,8 +60,8 @@ scp build-arm/bin/retroplug-sdl root@<device-ip>:/mnt/mmc/MUOS/application/Retro
   exactly; the header pin just keeps the floor from drifting *above* 2.38 if the host toolchain's glibc bumps.
   Verify with `readelf -V build-arm/bin/retroplug-sdl | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail`.
 
-**CI remains the source of truth for release artifacts** (its native-arm gcc on Ubuntu 22.04 produces a
-portable ≤2.35 binary). This local path is for fast device iteration, not distribution.
+**CI remains the source of truth for release artifacts** (the `linux-arm64` job builds natively on an
+`ubuntu-24.04-arm` runner). This local path is for fast device iteration, not distribution.
 
 ## Verify it runs on the device
 
