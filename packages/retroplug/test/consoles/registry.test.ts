@@ -13,6 +13,7 @@ import { test, expect } from "@retroplug/testing";
 import "../_trackfix";
 import { toneRom } from "../systems/fixtures";
 import { classifyRom } from "../../src/systemsStore";
+import { realCartsRegistry } from "../../src/contributions/consoleRegistries";
 import {
   consoleDescriptors,
   consoleFor,
@@ -286,6 +287,18 @@ test("a detector that answers a platform its own descriptor does not list is ref
   expect(detectorAnswer(misdeclared, "gb")).toBe("gb");
   expect(() => detectorAnswer(misdeclared, "n64")).toThrow('the console fixture.bad detects "n64"');
   expect(() => detectorAnswer(misdeclared, "n64")).toThrow("which its platforms do not list (gb)");
+});
+
+test("every real cart's platform is declared by a registered console, or is nes", () => {
+  // A cart whose platform no console registers is dormant, which hides a typo in a real cart's platform: the cart is
+  // simply never offered. The one platform a real cart may name with no console of this tree declaring it is `nes`,
+  // the N8's, which a pack's console provides; any other dormant cart is a typo. A pack's own carts are checked when
+  // the pack's consoles arrive.
+  const declared = registeredPlatforms().map((platform) => platform.id);
+  const carts = realCartsRegistry.items();
+  expect(carts.length).toBeGreaterThan(0);
+  const typos = carts.filter((cart) => cart.platform !== "nes" && !declared.includes(cart.platform));
+  expect(typos.map((cart) => `${cart.cartNode} (${cart.platform})`)).toEqual([]);
 });
 
 test("projectConfig refuses an unknown platform and core, naming the registered set", () => {
