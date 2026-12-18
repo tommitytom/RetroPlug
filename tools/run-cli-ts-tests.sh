@@ -288,6 +288,16 @@ out="$TMP/romrules.log"
 check "the SDK's ROM rule grammar and matcher answer" 0 $?
 contains "the rules case ran and passed" "$out" "# 1 passed, 0 skipped, 0 failed"
 
+# 5c3. The shell's knob answers the SDK exports (systemKnobs, droppedKnobs), a leg of its own for the same reason as
+#      5c.
+KNFIX="$TMP/knobs"
+mkdir -p "$KNFIX/tests"
+cp "$FIX/ts-harness-sdk/tests/knobs.test.ts" "$KNFIX/tests/"
+out="$TMP/knobs.log"
+"$CLI" test "$KNFIX/tests" >"$out" 2>&1
+check "the SDK's knob answers answer" 0 $?
+contains "the knob cases ran and passed" "$out" "# 2 passed, 0 skipped, 0 failed"
+
 # 5d. Skipped cases are counted from the result file each child's harness writes, and held by --fail-on-skip and
 #     --allow-skip. Two files, so --jobs 2 takes the parallel path (output captured, never parsed for the count); the
 #     --jobs 1 run takes the serial path, whose stdio is inherited and so cannot be parsed either.

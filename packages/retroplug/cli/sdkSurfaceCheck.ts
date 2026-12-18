@@ -146,6 +146,10 @@ export type _romRulesProblems = Assert<
   Exact<typeof Sdk.romRulesProblems, typeof Dts.romRulesProblems, "romRulesProblems">>;
 export type _matchRules = Assert<Exact<typeof Sdk.matchRules, typeof Dts.matchRules, "matchRules">>;
 export type _memoryReader = Assert<Exact<typeof Sdk.memoryReader, typeof Dts.memoryReader, "memoryReader">>;
+// The shell's knob answers: the data shape exactly, the two functions by signature.
+export type _SystemKnobs = Assert<Exact<Sdk.SystemKnobs, Dts.SystemKnobs, "SystemKnobs">>;
+export type _systemKnobs = Assert<Exact<typeof Sdk.systemKnobs, typeof Dts.systemKnobs, "systemKnobs">>;
+export type _droppedKnobs = Assert<Exact<typeof Sdk.droppedKnobs, typeof Dts.droppedKnobs, "droppedKnobs">>;
 // The menu model: its shapes exactly; the function by its use below, since its session is the declared one there.
 export type _MenuVerb = Assert<Exact<Sdk.MenuVerb, Dts.MenuVerb, "MenuVerb">>;
 export type _MenuPrompt = Assert<Exact<Sdk.MenuPrompt, Dts.MenuPrompt, "MenuPrompt">>;
