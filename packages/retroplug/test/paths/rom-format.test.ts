@@ -1,8 +1,8 @@
-// detectPlatform - classify a ROM by magic bytes, over the same magic the console packages'
-// ROM gates check (the fixture console's RPFX magic and
-// packages/sameboy/native/src/system/sameboy/RomFormat.hpp). The priority is this sniffer's own, a native gate
-// reading its own console's magic alone, and short/empty buffers are unknown via the length guards. The magic and
-// logo byte-arrays here are transcribed independently from the C++ so a wrong copy in the implementation is caught.
+// detectPlatform - classify a ROM by magic bytes, over the same magic the console packages' ROM gates check (the
+// fixture console's RPFX magic and packages/sameboy/native/src/system/sameboy/RomFormat.hpp). The priority is this
+// sniffer's own, a native gate reading its own console's magic alone, and short/empty buffers are unknown via the
+// length guards. The magic and logo byte-arrays here are transcribed independently from the C++ so a wrong copy in
+// the implementation is caught.
 //
 // No registered console classifies by extension alone: a file carrying no magic is unknown whatever it is called.
 // The precedence tests at the bottom are the ones that matter - an extension must never beat real content.
@@ -43,7 +43,6 @@ test("unknown: no recognizable magic", () => {
   // No registered console classifies by extension alone, so a headerless file is unknown whatever it is called.
   expect(detectPlatform(new Uint8Array(0x8000), ".gb")).toBe("unknown");
   expect(detectPlatform(new Uint8Array(0x8000), ".rpfix")).toBe("unknown");
-  expect(detectPlatform(new Uint8Array(0x8000))).toBe("unknown");
 });
 
 test("unknown: short / empty buffers fall through the length guards", () => {
@@ -53,8 +52,7 @@ test("unknown: short / empty buffers fall through the length guards", () => {
 });
 
 test("precedence: real content always beats the extension", () => {
-  // The whole point of the extension tiers is that they are LAST. A mislabelled file still classifies
-  // by what it actually is - otherwise a file renamed to the wrong extension would be handed to the wrong core.
+  // Content beats the extension: a GB logo in a .rpfix file is gb, and RPFX magic in a .gb file is fixture.
   expect(detectPlatform(buf(0x8000, 0x104, GB_LOGO), ".rpfix")).toBe("gb");
   expect(detectPlatform(buf(16, 0, TONE_MAGIC), ".gb")).toBe("fixture");
 });

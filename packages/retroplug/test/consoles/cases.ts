@@ -106,8 +106,8 @@ export const OWN_FIELDS: Readonly<Record<string, readonly string[]>> = {
 
 /** Fields a type does NOT own, probed with the same battery: a label field of another node, a whole number of another
  *  node, and a name no node has. A node carries none of them, whatever the value: a stored knob whose name is misspelt
- *  must be left out rather than sent to a core that would ignore it. `fifoDepth` and `sdRoot` are now names no
- *  registered node owns, kept because the recorded GB rows probe them. */
+ *  must be left out rather than sent to a core that would ignore it. `fifoDepth` is now a name no
+ *  registered node owns and `sdRoot` the fixture console's; both are kept because the recorded GB rows probe them. */
 export const FOREIGN_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "rp.sameboy.gb": ["fifoDepth", "sdRoot", "nope"],
 };
