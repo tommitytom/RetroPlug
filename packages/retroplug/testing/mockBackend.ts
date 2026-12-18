@@ -15,6 +15,7 @@ import {
 } from "../src/offline";
 import type { GraphDocument, NodeDoc } from "@retroplug/core/graphDocument";
 import { rebuildKeyOf } from "../src/graph/buildGraph";
+import { consoleDescriptors, registeredRealCarts } from "../src/consoles";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
 import {
   CapabilityJobs,
@@ -145,9 +146,13 @@ interface MockSystem {
   restoredFromBytes: boolean;
 }
 
-// The node types a document places a system with: the ones whose settings name a rom resource
-// (graph/systemResources.ts), and the only ones the mock checks for one.
-const SYSTEM_NODE_TYPES = new Set(["rp.sameboy.gb", "rp.mesen.nes", "rp.mesen.gba", "rp.mesen.sms"]);
+// The node types a document places a system with: every registered console's (src/consoles.ts), read as each document
+// arrives, so a console a test commits after the mock is made (the fixture console, a stub) is one too. They are the
+// ones whose settings name a rom resource (graph/systemResources.ts), and the only ones the mock checks for one.
+const isSystemNodeType = (type: string): boolean => consoleDescriptors().some((console) => console.nodeType === type);
+// A physical cart's node type: every registered real cart's whose platform a console declares (rp.n8.nes beside a
+// console claiming `nes`, the fixture cart a test commits).
+const isCartNodeType = (type: string): boolean => registeredRealCarts().some((cart) => cart.cartNode === type);
 
 // A node's resource field as native's parser spells it (graph/GraphDocument.cpp parseResourceRef): `res:<id>` with
 // one spelling per id, so no `res:007` and no `res:0`.
@@ -591,14 +596,14 @@ export class MockBackend implements Backend {
     }
     this.systems = live;
     this.systemNodes = placed;
-    // The document's cart nodes, which the capability jobs address by id (one rp.n8.nes at most, its type unique).
-    this.cartNodes = new Set([...nodes.values()].filter((n) => n.type === "rp.n8.nes").map((n) => n.id));
+    // The document's cart nodes, which the capability jobs address by id (one at most: a document places one cart).
+    this.cartNodes = new Set([...nodes.values()].filter((n) => isCartNodeType(n.type)).map((n) => n.id));
     return { ok: true, errors: [] };
   }
 
   /** Why the resources a system node names would fail its create, or null when they are all live and of its type. */
   private resourceProblem(node: NodeDoc): { code: string; message: string } | null {
-    if (!SYSTEM_NODE_TYPES.has(node.type)) return null;
+    if (!isSystemNodeType(node.type)) return null;
     const settings = node.settings ?? {};
     // Native reads every settings field before it validates or creates anything, so a ref that is not "res:N" is
     // refused first, as the settings read refuses it (rfl names the field it was reading).
@@ -713,7 +718,7 @@ export class MockBackend implements Backend {
   /** Model a running audio thread: a write then completes at the next runBlock(), not at its submission. */
   audioRunning = false;
 
-  // The cart a document's rp.n8.nes node stands for, as the card jobs see it (the N8's own battery file and the ROM
+  // The cart a document's real-cart node stands for, as the card jobs see it (the N8's own battery file and the ROM
   // this host booted on it). The bytes model the cart's SD card save file; the jobs' own refusals (busy, not
   // connected, no battery file, a running game) come from the same places native's do.
   /** The cart's battery file, or null when it has none (`sram.dump` then refuses). */
@@ -741,7 +746,7 @@ export class MockBackend implements Backend {
    *  as native's does when the folder it lists is already there. */
   private cardFolders = new Set<string>();
   private heldCartJob: { id: number; bytes: Uint8Array; apply: () => void } | null = null;
-  /** The ids of the last document's rp.n8.nes nodes. */
+  /** The ids of the last document's real-cart nodes (isCartNodeType). */
   private cartNodes = new Set<string>();
 
   /** Finish the card job holdCartJobs held open: its recorded progress, then the completion (applying what it wrote).
