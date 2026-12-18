@@ -97,10 +97,7 @@ test("every field a system role's schema fills reaches some system node", () => 
   // a knob added to a role and forgotten there would never reach a core, and only a document would look right. The
   // registered kinds are read, not listed, so a new system role is covered too.
   const types: SystemNodeType[] = ["rp.sameboy.gb", "rp.consolefix.tone"];
-  // registerCoreRoles still carries mesen's role for the graph tests that parse its configs;
-  // none of `types` is its node.
-  const system = kindsRegisteredBy(() => registerCoreRoles(new RoleRegistry()))
-    .filter((t) => t.category === "system" && t.kind !== "mesen");
+  const system = kindsRegisteredBy(() => registerCoreRoles(new RoleRegistry())).filter((t) => t.category === "system");
   expect(system.map((t) => t.kind)).toEqual(["sameboy", "consolefix"]);
   const has = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
   for (const t of system) {

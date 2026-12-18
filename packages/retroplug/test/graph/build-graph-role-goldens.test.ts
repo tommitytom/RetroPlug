@@ -1,3 +1,4 @@
+// @rp-test-product desktop
 // buildGraph with roles: golden/build-graph-roles.json is the document buildGraph builds for each model of a matrix of
 // systems with protocol nodes, controllers and MIDI routings (docs/modular-graph-phase-b3b-design.md section 4), and
 // this file holds the two to each other, case for case: document, slots and tap.
@@ -20,7 +21,8 @@
 // real cores, beside build-graph.json's, and runs it twenty blocks with the transport playing, host MIDI and a control
 // surface's press staged, so CI plans buildGraph's per-role wiring on the real engine: each protocol node type against
 // the system node it feeds, the routing in each mode, a controller each way, LSDj's decoder after its Game Boy and the
-// N8 cart's node. Every document must plan, and its blocks fault no node, throw in no script node and drop no message.
+// fixture cart's node (the N8's rows, on test/_stubNes.ts's console, are this file's record alone: no binary plans
+// them). Every document must plan, and its blocks fault no node, throw in no script node and drop no message.
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
@@ -36,7 +38,8 @@ import type { SystemNodeType } from "../../src/platform";
 import { outNodeOf, protocolPipeline } from "../../src/graph/protocolNodes";
 import type { GraphController } from "@retroplug/launchpad/placer";
 import type { RoleInstance } from "@retroplug/core/systemRoles";
-import { CHANNEL_EXPORT_VALUES } from "@retroplug/mesen/enums";
+import { STUB_NES_NODE_TYPE, STUB_NES_ROLE } from "../_stubNes";
+import { TONE } from "../../../native/test/packs/console-fixture/ts/consoles";
 import { MIDI_ROUTING_VALUES } from "@retroplug/core/midiRouting";
 import { type ControllerTarget } from "@retroplug/launchpad/enums";
 import { RoleRegistry } from "@retroplug/core/systemRoles";
@@ -55,12 +58,12 @@ const GOLDEN_PATH = "test/graph/golden/build-graph-roles.json";
 // A system's roles as a store holds them, parsed by each role's schema; its pipeline is what protocolPipeline places.
 const PLATFORM: Record<SystemNodeType, GraphSystem["platform"]> = {
   "rp.sameboy.gb": "gb",
-  "rp.mesen.nes": "nes",
-  "rp.mesen.gba": "gba",
-  "rp.mesen.sms": "sms",
+  [STUB_NES_NODE_TYPE]: "nes",
+  "rp.consolefix.tone": "fixture",
 };
-// The id doubles as the system's ROM resource id, so a document names `res:<id>`. A NES's export mode is one of its
-// node's construct-time settings, so the model names it the way a store's core config does.
+// The id doubles as the system's ROM resource id, so a document names `res:<id>`. A fixture console's layout (its
+// export mode) is one of its node's construct-time settings, so the model names it the way a store's core config
+// does.
 const system = (id: number, type: SystemNodeType, roles: RoleInstance[], linkGroup = 0, exportMode = 0): GraphSystem => ({
   id,
   platform: PLATFORM[type],
@@ -70,15 +73,16 @@ const system = (id: number, type: SystemNodeType, roles: RoleInstance[], linkGro
   resources: { rom: id },
   romName: `rom${id}`,
   pipeline: protocolPipeline(roles),
-  ...(type === "rp.mesen.nes" ? { coreConfig: { channelExportMode: CHANNEL_EXPORT_VALUES[exportMode] } } : {}),
+  ...(type === "rp.consolefix.tone" ? { coreConfig: { layout: TONE.exportModes!.values[exportMode] } } : {}),
 });
 const gb = (id: number, roles: RoleInstance[], linkGroup = 0) => system(id, "rp.sameboy.gb", roles, linkGroup);
-const nes = (id: number, roles: RoleInstance[], exportMode = 0) => system(id, "rp.mesen.nes", roles, 0, exportMode);
-const sms = (id: number, roles: RoleInstance[]) => system(id, "rp.mesen.sms", roles);
-const gba = (id: number, roles: RoleInstance[]) => system(id, "rp.mesen.gba", roles);
+const nes = (id: number, roles: RoleInstance[]) => system(id, STUB_NES_NODE_TYPE, roles);
+const tone = (id: number, roles: RoleInstance[], exportMode = 0) =>
+  system(id, "rp.consolefix.tone", roles, 0, exportMode);
 
 const MGB: RoleInstance = { kind: "mgb", config: {} };
 const N8: RoleInstance = { kind: "nes-n8-midi", config: {} };
+const CONSOLEFIX_MIDI: RoleInstance = { kind: "consolefix-midi", config: {} };
 const lsdj = (mode: string, tempoDivisor = 1, autoStart = false): RoleInstance => ({
   kind: "lsdj-sync",
   config: { mode, tempoDivisor, autoStart },
@@ -132,13 +136,19 @@ const model = (systems: GraphSystem[], over: Partial<CaseModel> = {}): CaseModel
   ...over,
 });
 
-// A core-config role's config as a store holds it, its role's schema parsed (@retroplug/sameboy, @retroplug/mesen),
-// and a gain: what the
-// store's projection hands buildGraph beside the pipeline (SystemsStore.graphSystems), which the system node carries
-// as its settings and params (docs/modular-graph-phase-c2-design.md section 3).
+// A core-config role's config as a store holds it, its role's schema parsed (@retroplug/sameboy, the fixture console's,
+// the stub NES's), and a gain: what the store's projection hands buildGraph beside the pipeline
+// (SystemsStore.graphSystems), which the system node carries as its settings and params
+// (docs/modular-graph-phase-c2-design.md section 3).
 const CORE_ROLES = new RoleRegistry();
 registerCoreRoles(CORE_ROLES);
-const knobbed = (s: GraphSystem, kind: "sameboy" | "mesen", gainDb: number, over: Record<string, unknown> = {}): GraphSystem => ({
+CORE_ROLES.registerRole(STUB_NES_ROLE);
+const knobbed = (
+  s: GraphSystem,
+  kind: "sameboy" | "consolefix" | "stubnes",
+  gainDb: number,
+  over: Record<string, unknown> = {},
+): GraphSystem => ({
   ...s,
   coreConfig: CORE_ROLES.roleType(kind)!.schema.parse(over) as Record<string, unknown>,
   gainDb,
@@ -146,20 +156,17 @@ const knobbed = (s: GraphSystem, kind: "sameboy" | "mesen", gainDb: number, over
 
 // Every protocol node type on the system type it is placed for: mGB and an LSDj decoding MI.OUT on Game Boys (the
 // LSDj's serial out read by its decoder after the systems, whose host MIDI out is an input of rp.host.midi-out, and
-// captured as its node's settings say), the N8 on a NES (whose cart is driven too), and an SMS and a GBA with no
-// protocol role of their own. Each with its core config and gain, every setting and param away from its
-// default on the first Game Boy and the NES; the GBA and SMS carry their gain alone, since a node of theirs has no
-// setting field and no param from its core config.
+// captured as its node's settings say), the N8 on the stub NES (whose cart is driven too, its expansion volume the
+// cart's param), and two fixture consoles, one on its MIDI passthrough with every knob away from its default, one with
+// its gain alone.
 const everyNode = (): GraphSystem[] => [
   knobbed(gb(1, [MGB]), "sameboy", -6, {
     model: "dmgB", fastBoot: false, highpass: "removeDcOffset", colorCorrection: "modernBalanced", dmgPalette: "mgb", lightTemperature: 0.5,
   }),
   knobbed(gb(2, [lsdj("midiOut")]), "sameboy", 0),
-  knobbed(nes(3, [N8]), "mesen", -3, {
-    region: "pal", removeSpriteLimit: true, apuLatencyMs: 2, s5bNoise: "chip", mmc5PhaseReset: "chip", expansionVolume: 40,
-  }),
-  knobbed(sms(4, []), "mesen", 1.5),
-  knobbed(gba(5, []), "mesen", 2.5),
+  knobbed(nes(3, [N8]), "stubnes", -3, { expansionVolume: 40 }),
+  knobbed(tone(4, [CONSOLEFIX_MIDI], 1), "consolefix", 1.5, { transpose: 5, layout: "split", level: 80 }),
+  knobbed(tone(5, []), "consolefix", 2.5),
 ];
 
 const CASES: Case[] = [
@@ -195,17 +202,10 @@ const CASES: Case[] = [
       shape: { kind: "multi", channels: 4 },
     }),
   },
-  // A lone NES split into its channels (the tap armed), its N8 node feeding the cart's node too.
+  // Each system on its own pair: two NES on the N8 and a fixture console.
   {
-    name: "audio/lone-nes/channelSplit/multi8",
-    model: model([nes(1, [N8])], { routing: "channelSplit", shape: { kind: "multi", channels: 8 } }),
-  },
-  // A lone NES's pins on pairs, one pair a stream.
-  { name: "audio/lone-nes/pinSplit/perChannel", model: model([nes(1, [N8])], { routing: "pinSplit", shape: { kind: "perChannel" } }) },
-  // Each system on its own pair: two NES on the N8 and a Game Gear.
-  {
-    name: "audio/two-nes-and-gg/perSystem",
-    model: model([nes(1, [N8]), nes(2, [N8]), sms(3, [])], { shape: { kind: "perSystem" } }),
+    name: "audio/two-nes-and-fixture/perSystem",
+    model: model([nes(1, [N8]), nes(2, [N8]), tone(3, [])], { shape: { kind: "perSystem" } }),
   },
 ];
 
@@ -343,6 +343,18 @@ CASES.push({
   name: "fixture/real-cart",
   model: model([fixtureSystem(1, false), fixtureSystem(2, true)]),
 });
+// A lone fixture console split into its channels (the tap armed), and its pins on pairs, its protocol nodes feeding the
+// fixture cart's node too: the split and the fan-out planned and run together on the real engine.
+CASES.push(
+  {
+    name: "audio/lone-fixture/channelSplit/multi8",
+    model: model([fixtureSystem(1, true)], { routing: "channelSplit", shape: { kind: "multi", channels: 8 } }),
+  },
+  {
+    name: "audio/lone-fixture/pinSplit/perChannel",
+    model: model([fixtureSystem(1, true)], { routing: "pinSplit", shape: { kind: "perChannel" } }),
+  },
+);
 
 // ---- the file ------------------------------------------------------------------------------------------------------
 
@@ -413,7 +425,8 @@ test("every protocol node type, both controller targets and every routing mode a
     "rp.mgb.midi on rp.sameboy.gb",
     "rp.lsdj.sync on rp.sameboy.gb",
     "rp.lsdj.serial-out on rp.sameboy.gb",
-    "rp.n8.midi-to-fifo on rp.mesen.nes",
+    `rp.n8.midi-to-fifo on ${STUB_NES_NODE_TYPE}`,
+    "rp.consolefix.midi on rp.consolefix.tone",
   ])
     expect(types.has(t), t).toBe(true);
   expect([...targets].sort()).toEqual(["midiOut", "system"]);
