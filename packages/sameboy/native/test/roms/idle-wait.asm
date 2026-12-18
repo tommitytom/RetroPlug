@@ -352,7 +352,8 @@ Start:
     ld hl, W_F2
     ld [hl], a
     ei
-    ld a, [hl]             ; the instruction after the `ei`, so it takes the delay and the loop's `di` does not cancel it
+    ; The instruction after the `ei`, so it takes the delay and the loop's `di` does not cancel it.
+    ld a, [hl]
 .ime_wait:
     di
     ld a, [hl]
