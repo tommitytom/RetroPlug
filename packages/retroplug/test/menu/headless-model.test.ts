@@ -15,7 +15,8 @@ import { defineUi } from "@retroplug/ui/contribution";
 import { commitContributions } from "../../src/contributions/registry";
 import { uiRegistry } from "../../ui/contributions/uiRegistries";
 import { commitTrackfixUi, decodePatch, trackfixRom } from "../_trackfix";
-import { setN8LinkClient } from "@retroplug/n8/ui";
+import { projectCart, setN8LinkClient } from "@retroplug/n8/ui";
+import { importHost } from "../../ui/host/uiHost";
 import { setLaunchpadClient } from "@retroplug/launchpad/ui";
 import { roleConfig } from "@retroplug/core/systemRoles";
 import { stubNesRom } from "../_stubNes";
@@ -351,6 +352,8 @@ test("the model reaches no N8 or Launchpad client while it builds and runs the m
     be.seed("/roms/devices.nes", stubNesRom());
     const nes = stores.project.systems.addSystem("/roms/devices.nes")!;
     menu.instance(nes);
+    // The stub NES drives the N8's cart, so there is a cart for the model to not probe.
+    expect(projectCart(importHost(stores.backend, stores.project.systems))!.nodeId).toBe(`cart-${nes}`);
     await menu.select(id, "trackfix-patch-0-export", { browse: "/out/d.tfpatch" });
     expect(calls.filter((m) => /^(n8|launchpad)/.test(m))).toEqual([]);
     expect(g.__rp_n8LinkClient).toBe(null);
