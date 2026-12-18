@@ -3403,8 +3403,9 @@ product, which proves it (a file still reaching Mesen fails here), and the marke
   ```sh
   git grep -l "^// @rp-test-product desktop" -- packages
   ```
-  Expected list (from Tasks 4, 5, 8, 11, 12, 13, 15, 16): `test/consoles/stub-nes.test.ts`,
-  `test/system-settings/registry.test.ts`, `test/consoles/registry.test.ts`, `test/paths/siblings.test.ts`,
+  Expected list (from Tasks 4, 5, 7, 8, 11, 12, 13, 15, 16): `test/consoles/stub-nes.test.ts`,
+  `test/system-settings/registry.test.ts`, `test/systems/store-graph.test.ts`, `test/consoles/registry.test.ts`,
+  `test/paths/siblings.test.ts`,
   `test/menu/recorded-trees.test.ts`, `test/menu/n8-sd-ops.test.ts`, `test/menu/headless-model.test.ts`,
   `test/services.test.ts`, `test/graph/build-graph.test.ts`, `test/graph/build-graph-role-goldens.test.ts`,
   `test/project/migrate-core.test.ts`, `test/project/migrate-role-rename.test.ts`,
@@ -3448,6 +3449,7 @@ product, which proves it (a file still reaching Mesen fails here), and the marke
   git add packages/retroplug/scripts/run-tests.mjs packages/retroplug/test/_stubNes.ts \
     packages/retroplug/test/systems/fixtures.ts packages/retroplug/testing/mockBackend.ts \
     packages/retroplug/test/consoles/stub-nes.test.ts packages/retroplug/test/system-settings/registry.test.ts \
+    packages/retroplug/test/systems/store-graph.test.ts \
     packages/retroplug/test/consoles/registry.test.ts packages/retroplug/test/paths/siblings.test.ts \
     packages/retroplug/test/menu/recorded-trees.test.ts packages/retroplug/test/menu/n8-sd-ops.test.ts \
     packages/retroplug/test/menu/headless-model.test.ts packages/retroplug/test/services.test.ts \
