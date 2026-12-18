@@ -138,5 +138,4 @@ test("the desktop cli set is built from its own generated tree and carries no to
   const own = "/products/desktop/packages/retroplug/cli/generated/";
   expect(cli.some((p) => p.includes("/packages/retroplug/cli/generated/") && !p.includes(own)), "the dev list's tools")
     .toBe(false);
-  expect(cli.some((p) => p.includes("/packages/mesen/")), "Mesen is the pack's").toBe(false);
 });

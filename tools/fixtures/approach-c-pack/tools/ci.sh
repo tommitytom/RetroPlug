@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Builds and tests this TS-only pack on its own against a RetroPlug pack SDK (packages/mesen/tools/fetch-sdk.sh, or
-# the template's tools/fetch-sdk.sh): the typecheck of ts/, the pack's build, checks on what the halves import, then
-# the CLI tests (test/cli) on the SDK's retroplug-cli with the built pack on its pack path, and last the .rppack.
+# Builds and tests this TS-only pack on its own against a RetroPlug pack SDK (templates/pack/tools/fetch-sdk.sh,
+# with RETROPLUG_SDK_ARCHIVE naming a build's SDK archive): the typecheck of ts/, the pack's build, checks on what the
+# halves import, then the CLI tests (test/cli) on the SDK's retroplug-cli with the built pack on its pack path, and
+# last the .rppack.
 #
 #   tools/ci.sh <sdk dir> <build dir>
 #

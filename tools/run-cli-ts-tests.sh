@@ -1087,34 +1087,6 @@ if [ -f "$TF_ROM" ] && command -v node >/dev/null 2>&1; then
 	sounds "packs: the trackfix render the protocol fixture rides sounds" "$RP/plain.wav"
 fi
 
-# 9. The consoles a product links or loads as packs (docs/downloadable-packs-cli-plan.md): a session file builds NES
-#    and SMS systems. Run in both modes: both CLIs link no cart, and the default gets Mesen from the pack beside it and
-#    the pack mode's from its install. The Mesen half boots two images this leg writes (a loadable iNES ROM, a Sega ROM
-#    with its header), so it needs no cart. smsggdj's own tests are its repo's, and BlipToaster's run in its repo's CI.
-CS="$TMP/console-session"
-mkdir -p "$CS/tests"
-cp "$FIX/ts-harness-console/tests/console.test.ts" "$CS/tests/"
-if command -v node >/dev/null 2>&1; then
-	node -e '
-const fs = require("fs");
-const nes = Buffer.alloc(0x10 + 0x4000);
-nes.set([0x4e, 0x45, 0x53, 0x1a, 0x01, 0x00, 0x12, 0x00], 0);
-nes.set([0x4c, 0x00, 0xc0], 0x10);
-nes.set([0x00, 0xc0], 0x10 + 0x3ffc);
-const sms = Buffer.alloc(0x8000);
-sms.write("TMR SEGA", 0x7ff0, "latin1");
-sms[0x7fff] = 0x40;
-fs.writeFileSync(process.argv[1], nes);
-fs.writeFileSync(process.argv[2], sms);
-' "$CS/image.nes" "$CS/image.sms"
-	check "consoles: the leg writes its NES and SMS images" 0 $?
-	RP_NES_ROM="$CS/image.nes" RP_SMS_ROM="$CS/image.sms" "$CLI" test "$CS/tests" >"$TMP/console.out" 2>&1
-	check "consoles: a session boots a NES image and an SMS image on Mesen" 0 $?
-	contains "consoles: ...both cases passed" "$TMP/console.out" "# 2 passed, 0 skipped, 0 failed"
-else
-	echo "skip - consoles: node is absent, so the leg cannot write its NES and SMS images"
-fi
-
 # 9b. The fixture console, RetroPlug's own: a session boots its ROM on a CLI that links no console, from the pack on the
 #     pack path (the default mode) or installed from its archive (the pack mode). Nothing outside RetroPlug is needed.
 FC="$TMP/fixture-console"

@@ -68,15 +68,6 @@ test("menuModel loads the packs' ui halves, and pins the devices off", async () 
   const menu = await model;
   const tf = trackfix("tf-ids");
   const fix = load(stage(tjs.env.RP_FIX_ROM, "tone.rpfix"));
-  // A loadable iNES image (1 x 16 KB PRG, NROM, JMP $C000 at the reset vector): the system an N8 row would appear on,
-  // since the CLI mounts the N8 facet and the row shows once a physical N8 is detected.
-  const nes = new Uint8Array(0x10 + 0x4000);
-  nes.set([0x4e, 0x45, 0x53, 0x1a, 0x01, 0x00, 0x12, 0x00], 0);
-  nes.set([0x4c, 0x00, 0xc0], 0x10);
-  nes.set([0x00, 0xc0], 0x10 + 0x3ffc);
-  const nesPath = cfg("image.nes");
-  expect(s.backend.writeFile(nesPath, nes)).toBe(true);
-  const nesId = load(nesPath);
   try {
     const mark = methods.length;
     expect(typeof menu.projectSettings()).toBe("object");
@@ -91,7 +82,6 @@ test("menuModel loads the packs' ui halves, and pins the devices off", async () 
       expect(inner.includes(id), `trackfix's menu has ${id}`).toBe(true);
     }
     expect(ids(menu.instance(fix).items).includes("inst-trackfix")).toBe(false);
-    expect(ids(menu.instance(nesId).items).some((id) => /^n8/.test(id))).toBe(false);
     // The pins, which a machine with no N8 attached still shows: the model sets both seams to "no client", and a
     // build that left them unset would probe over the channel (and a host's N8 would then list its ports).
     const g = globalThis as Record<string, unknown>;
@@ -100,7 +90,7 @@ test("menuModel loads the packs' ui halves, and pins the devices off", async () 
     const probed = methods.slice(mark).filter((m) => /^(n8|launchpad)/i.test(m));
     expect(probed, "the menu reached a device over the channel").toEqual([]);
   } finally {
-    for (const id of [tf.id, fix, nesId]) s.project.systems.removeSystem(id);
+    for (const id of [tf.id, fix]) s.project.systems.removeSystem(id);
   }
 });
 

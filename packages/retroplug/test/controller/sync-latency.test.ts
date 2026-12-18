@@ -38,7 +38,7 @@ test("a hook's non-finite or negative answer is ignored, so the host is never ha
 test("a role that adds no latency declares no hook", () => {
   // The consoles' own roles, mGB's and the fixture tracker's sync role: no host-locked playback, so nothing to
   // compensate. A cart's sync role that adds none is the same case.
-  for (const kind of ["sameboy", "mesen", "mgb", "trackfix-sync"]) {
+  for (const kind of ["sameboy", "consolefix", "mgb", "trackfix-sync"]) {
     expect(latencyOf(kind, { mode: "midiSync" })).toBe(undefined);
   }
 });
