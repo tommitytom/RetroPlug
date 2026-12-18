@@ -15,7 +15,7 @@ import {
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { basename, dirname, join, resolve, relative, sep } from "node:path";
+import { dirname, join, resolve, relative, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { build } from "esbuild";
 import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush, parseTap } from "./lib/testPool.mjs";
@@ -33,37 +33,17 @@ const TEST_DIR = join(PKG, "test-ui");
 // product's generated registries, leaves the harness's shared contract modules (the app set's names, zod among them)
 // external, and starts with a prelude that loads the launch packs' halves and fails when one of the mode's packs did
 // not load.
-//   default  retroplug-ui-test, built from the shipped desktop list: Mesen from the pack staged beside the binary
-//            (build/bin/packs/, read as a development pack); no cart is linked (each is a pack of its own repo).
-//   --packs  retroplug-ui-test-packs, built from the desktop list again (no cart linked): Mesen from
-//            RETROPLUG_PACK_PATH, the bundled lookup off (RETROPLUG_NO_BUNDLED_PACKS=1).
+//   default  retroplug-ui-test, built from the desktop list: no launch pack; a slug in PACK_TESTS gets its packs on
+//            RETROPLUG_PACK_PATH.
+//   --packs  retroplug-ui-test-packs, built from the desktop list again: RetroPlug's own fixture console (consolefix)
+//            on RETROPLUG_PACK_PATH for every file but the ones that install or stage it themselves (modePacks, below).
+// In both, the bundled lookup is off (RETROPLUG_NO_BUNDLED_PACKS=1): a file never meets a pack a build left beside
+// the harness.
 const PACKS = process.argv.slice(2).includes("--packs");
 const MODE = PACKS
   ? { product: "desktop", target: "retroplug-ui-test-packs", hostEnv: "RETROPLUG_UI_TEST_PACKS",
-      packs: ["mesen"] }
-  : { product: "desktop", target: "retroplug-ui-test", hostEnv: "RETROPLUG_UI_TEST", packs: ["mesen"] };
-// RP_TEST_WITHOUT_PACK=<id>, a proof-only switch for the default mode (never CI's): the run leaves that pack out, so
-// the files that fail are the ones that still need it (docs/downloadable-packs-part3b-plan.md, which proves nothing
-// else boots Mesen). The id leaves MODE.packs (the prelude's must-load list), its staged check is skipped, and the bundled
-// lookup is turned off, since the default mode's one pack is Mesen's staged copy beside the harness.
-const WITHOUT_PACK = process.env.RP_TEST_WITHOUT_PACK || "";
-if (WITHOUT_PACK) {
-  // The pack mode's one pack is Mesen, so leaving it out there fails every file.
-  if (PACKS) {
-    console.error("RP_TEST_WITHOUT_PACK is for the default mode: under --packs a pack it leaves out fails every file");
-    process.exit(1);
-  }
-  if (!MODE.packs.includes(WITHOUT_PACK)) {
-    console.error(`RP_TEST_WITHOUT_PACK=${WITHOUT_PACK} is not one of this mode's packs (${MODE.packs.join(", ")})`);
-    process.exit(1);
-  }
-  MODE.packs = MODE.packs.filter((id) => id !== WITHOUT_PACK);
-  console.error(
-    `# RP_TEST_WITHOUT_PACK=${WITHOUT_PACK}: a proof run without the ${WITHOUT_PACK} pack; a file that fails needs it`,
-  );
-}
-const MESEN_VERSION = JSON.parse(readFileSync(join(REPO, "packages/mesen/pack.json"), "utf8")).version;
-const MESEN_PACK = join(REPO, "build/packs/mesen", MESEN_VERSION);
+      packs: ["consolefix"] }
+  : { product: "desktop", target: "retroplug-ui-test", hostEnv: "RETROPLUG_UI_TEST", packs: [] };
 const PRODUCT_TREE = join(REPO, "build/products", MODE.product, "packages/retroplug");
 const PRELUDE = join(TEST_DIR, "_packsPrelude.ts");
 const OUT_DIR = join(PKG, PACKS ? ".ui-build-packs" : ".ui-build");
@@ -83,27 +63,11 @@ if (!existsSync(HOST)) {
   );
   process.exit(1);
 }
-for (const [name, dir, target] of [
-  ["Mesen", MESEN_PACK, "retroplug-mesen-pack"],
-]) {
-  if (PACKS && !existsSync(join(dir, "pack.json"))) {
-    console.error(
-      `the ${name} pack is not built: ${dir}\n` + `build it:  cmake --build build --target ${target} -j$(nproc)`,
-    );
-    process.exit(1);
-  }
-}
-// The default mode's Mesen is the one staged beside the harness: an instrumented build stages its own.
-const BESIDE = join(dirname(HOST), "packs", "mesen", MESEN_VERSION);
-if (!PACKS && !WITHOUT_PACK && !existsSync(join(BESIDE, "pack.json"))) {
-  // A build dir is named only when the host is <build>/bin/<host> inside this repo; any other host is staged by hand.
-  const buildDir = dirname(dirname(HOST));
-  const inBuild = basename(dirname(HOST)) === "bin" && !relative(REPO, buildDir).startsWith("..");
+// The pack mode's console is RetroPlug's own fixture (packages/native/test/packs/console-fixture).
+if (PACKS && !existsSync(join(REPO, "build/packs/consolefix/1.0.0/pack.json"))) {
   console.error(
-    `the Mesen pack is not staged beside ${HOST}: ${BESIDE}\n` +
-      (inBuild
-        ? `build it:  cmake --build ${relative(REPO, buildDir) || "."} --target retroplug-dev-packs -j$(nproc)`
-        : `stage the Mesen pack in ${BESIDE}`),
+    "the fixture console pack is not built: build/packs/consolefix/1.0.0\n" +
+      "build it:  cmake --build build --target retroplug-consolefix-pack -j$(nproc)",
   );
   process.exit(1);
 }
@@ -190,6 +154,9 @@ const MUST_LOAD = {
 // Development packs before the host starts, so the launch loads them.
 const CONSOLEFIX_SLUGS = ["packs-native-install", "packs-rom-offer", "packs-rom-offer-cart", "packs-rom-lookup",
   "packs-missing-offer", "packs-cart-hint", "packs-set-confirm"];
+// The pack mode's launch packs for a slug: the fixture console, but for a slug that installs or stages it itself
+// (CONSOLEFIX_SLUGS: its cases start with no console loaded and put one in), which meets the default mode's set.
+const modePacks = (slug) => (CONSOLEFIX_SLUGS.includes(slug) ? [] : MODE.packs);
 // cart.rpfix and cart2.rpfix: 16-byte carts of the fixture format whose TS-only cart pack opens them.
 const CONSOLEFIX_ROMS = { "cart.rpfix": "RPFX\x1a\x01\x00\x00CARTFIX ", "cart2.rpfix": "RPFX\x1a\x01\x00\x00CARTFIX2" };
 const PACK_FILES = {
@@ -257,7 +224,7 @@ const fixtureFolder = (id) => {
 };
 const SEP = process.platform === "win32" ? ";" : ":";
 const packPath = (slug) =>
-  [...new Set([...(PACKS ? [MESEN_PACK] : []), ...(PACK_TESTS[slug] ?? []).map(fixtureFolder)])].join(SEP);
+  [...new Set([...modePacks(slug), ...(PACK_TESTS[slug] ?? [])].map(fixtureFolder))].join(SEP);
 
 const SHELL_SRC = join(PKG, "src");
 
@@ -350,7 +317,7 @@ async function runOne({ file, slug }) {
       alias: { "ui-harness": UI_HARNESS },
       define: {
         "process.env.NODE_ENV": '"production"',
-        __MODE_PACKS__: JSON.stringify([...new Set([...MODE.packs, ...(MUST_LOAD[slug] ?? [])])]),
+        __MODE_PACKS__: JSON.stringify([...new Set([...modePacks(slug), ...(MUST_LOAD[slug] ?? [])])]),
       },
     });
   } catch (e) {
@@ -378,8 +345,8 @@ async function runOne({ file, slug }) {
       // A missing file, not the published index; a slug with its own index URL overrides it.
       RETROPLUG_PACK_INDEX: join(cfgDir, "no-index", "index.json"),
       ...(PACK_FILES[slug]?.indexUrl ? { RETROPLUG_PACK_INDEX: PACK_FILES[slug].indexUrl } : {}),
-      ...(PACKS || PACK_TESTS[slug] ? { RETROPLUG_PACK_PATH: packPath(slug) } : {}),
-      ...(PACKS || WITHOUT_PACK ? { RETROPLUG_NO_BUNDLED_PACKS: "1" } : {}),
+      ...(packPath(slug) ? { RETROPLUG_PACK_PATH: packPath(slug) } : {}),
+      RETROPLUG_NO_BUNDLED_PACKS: "1",
     },
   });
   flush(slug, run.output);

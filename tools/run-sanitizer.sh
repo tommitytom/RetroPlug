@@ -16,8 +16,8 @@
 # (configure is idempotent); the load-bearing build/ is untouched.
 #
 # Both modes also run the packs (retroplug-packs-test), a live load under audio on retroplug-host-packs with
-# instrumented packs (packless/live-load-audio, RETROPLUG_PACKS_BUILD, which holds the fixture console, its cart,
-# tsfix-render and the Mesen pack) and retroplug-classid-test "[pack-followers]".
+# instrumented packs (packless/live-load-audio, RETROPLUG_PACKS_BUILD, which holds the fixture console, its cart
+# and tsfix-render) and retroplug-classid-test "[pack-followers]".
 #
 # Exits nonzero on a build failure, a test failure, OR any sanitizer finding.
 set -euo pipefail
@@ -52,7 +52,7 @@ cmake -B "$builddir" \
     -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
 
 echo "==> building retroplug-host (instrumented)"
-cmake --build "$builddir" -j"$(nproc)" --target retroplug-host retroplug-dev-packs
+cmake --build "$builddir" -j"$(nproc)" --target retroplug-host
 
 # Any finding aborts the host -> nonzero exit -> the runner reports the file failed. Thread mode
 # reuses the Catch2 suppression file (efsw's teardown only; the seqlock is annotated in
@@ -110,8 +110,8 @@ if [ "$san" = thread ]; then
 fi
 
 # The packs, in both modes: a pack loaded on one thread while another plans and a third renders (thread), and the
-# loader's libraries, held folders and the Mesen pack's two copies in one process (address). The pack modules (the
-# fixture console's and the Mesen package's) are instrumented with the rest, since the sanitizer flags are global.
+# loader's libraries and held folders in one process (address). The pack modules (the fixture console's among them)
+# are instrumented with the rest, since the sanitizer flags are global.
 echo "==> building retroplug-packs-test (instrumented)"
 cmake --build "$builddir" -j"$(nproc)" --target retroplug-packs-test
 echo "==> running the packs under $san sanitizer"
@@ -123,11 +123,10 @@ fi
 # A live load while the audio thread runs, through the whole host (docs/downloadable-packs-m5d-design.md section 3):
 # the fixture console (RetroPlug's own) and the render fixture pack (tsfix-render) loaded into a playing project on
 # retroplug-host-packs, the host and every pack instrumented (the fixture cart is built beside them for the other
-# pack cases). Mesen is built beside them: in --packs mode run-native-tests.mjs exits unless it exists, whatever
-# file is filtered.
-echo "==> building retroplug-host-packs, the fixture packs and the Mesen pack (instrumented)"
+# pack cases).
+echo "==> building retroplug-host-packs and the fixture packs (instrumented)"
 cmake --build "$builddir" -j"$(nproc)" --target retroplug-host-packs retroplug-consolefix-pack \
-    retroplug-consolefix-cart-pack retroplug-ts-fixture-packs retroplug-mesen-pack
+    retroplug-consolefix-cart-pack retroplug-ts-fixture-packs
 echo "==> running the live load under audio under $san sanitizer"
 if ! RETROPLUG_HOST_PACKS="$repo/$builddir/bin/retroplug-host-packs" RETROPLUG_PACKS_BUILD="$repo/$builddir/packs" \
         node packages/retroplug/scripts/run-native-tests.mjs --packs packless/live-load-audio; then

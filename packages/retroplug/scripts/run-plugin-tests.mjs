@@ -4,7 +4,7 @@
 // the per-context window-hook routing (retroplug-plugin-test), the class-id
 // counter sync that keeps the DAW-hosted editor from rendering blank
 // (retroplug-classid-test), the per-channel audio taps (retroplug-audio-test), the Game Boy package's own audio path
-// (retroplug-sameboy-test; the Mesen package's retroplug-mesen-test runs in its own repo and the downstream CI job),
+// (retroplug-sameboy-test; a console pack's own binary runs in its own repo's CI),
 // the native file watcher (retroplug-watcher-test), the ThorVG-backed
 // Lottie rasterization behind the <Lottie> component (retroplug-lottie-test),
 // the MIDI device-selection policy, the stream over a fake backend (its output-set swap,
