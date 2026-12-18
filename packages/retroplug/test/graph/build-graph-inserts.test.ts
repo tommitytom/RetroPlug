@@ -86,7 +86,7 @@ test("two inserts chain in role order", () => {
 
 test("a split that fell back places the insert; a valid split and perChannel do not", () => {
   // Two systems: a split needs one, so the routing falls back to the stereo sum.
-  const fell = build([tone(1, [ring()]), tone(2)],"channelSplit", multi(16));
+  const fell = build([tone(1, [ring()]), tone(2)], "channelSplit", multi(16));
   expect(ids(fell).includes("sys-1/ring")).toBe(true);
   expect(wired(fell, "sys-1/ring.out", "split-1.in")).toBe(true);
   // One system with room: the split reads the streams.

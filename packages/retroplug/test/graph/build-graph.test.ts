@@ -501,7 +501,7 @@ test("the cart node is the first system in slot order that drives one, fanned ou
   // A system with no trackfix-sync sends its cart no bytes; one with no protocol node at all, nothing.
   expect(built([tone(4, 0, [CFX])]).into("cart-4.bytes")).toEqual([]);
   expect(built([tone(4)]).document.wires.some((w) => w.to.startsWith("cart-"))).toBe(false);
-  // A system that does not drive one gets no node (and only one NES ever does: the type is unique).
+  // A system that does not drive one gets no node (and only one system ever does: the type is unique).
   expect(built([gb(1), gb(2)]).nodeOrder.some((id) => id.startsWith("cart-"))).toBe(false);
   expect(built([]).nodeOrder.some((id) => id.startsWith("cart-"))).toBe(false);
 });
@@ -512,11 +512,11 @@ test("two systems that both drive a cart still give one cart node, the first in 
   expect(g.nodeOrder.filter((id) => id.startsWith("cart-"))).toEqual(["cart-4"]);
   expect(g.into("sys-7.midi")).toEqual(["sys-7/consolefix-midi.midi"]); // the emulated core still hears its own
   expect(g.document.wires.some((w) => w.to.startsWith("cart-7"))).toBe(false);
-  // The first NES letting go hands the cart to the next one that drives one.
+  // The first system letting go hands the cart to the next one that drives one.
   const handed = [{ ...both[0], coreConfig: { driveRealCart: false } }, both[1]];
   expect(built(handed).nodeOrder.filter((id) => id.startsWith("cart-"))).toEqual(["cart-7"]);
   expect(built(handed).document.wires.some((w) => w.to.startsWith("cart-4"))).toBe(false);
-  // One that turns it off and no other NES drives one: no cart at all.
+  // One that turns it off and no other system drives one: no cart at all.
   const off = built([{ ...both[0], coreConfig: { driveRealCart: false } }]);
   expect(off.nodeOrder.some((id) => id.startsWith("cart-"))).toBe(false);
 });
@@ -540,6 +540,13 @@ test("a cart node carries the system's expansion volume param, the same value it
   expect(withKnob(40).node("sys-2")?.params).toEqual({ expansionVolume: 40 });
   // A config that names none: neither node carries the param, so both run at the node's own default.
   expect(built([tone(2, 0, [CFX])]).node("cart-2")?.params).toBe(undefined);
+});
+
+test("the N8's cart on a stub nes is placed, fed by its midi node, and carries the expansion volume", () => {
+  const g = built([{ ...stubNes(3, [N8]), coreConfig: { expansionVolume: 25 } }]);
+  expect(g.node("cart-3")?.type).toBe("rp.n8.nes");
+  expect(g.into("cart-3.midi")).toEqual(["sys-3/nes-n8-midi.midi"]);
+  expect(g.node("cart-3")?.params).toEqual({ expansionVolume: 25 });
 });
 
 // --- the cart's sync mode under a controller ----------------------------------------------------------------
