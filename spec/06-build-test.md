@@ -1962,15 +1962,22 @@ node packages/retroplug/scripts/run-native-tests.mjs dsp-lifecycle
   LSDj carts (`RETROPLUG_RESOURCES_DIR`) when they are there, each with `idleSkip` on and off. One LSDj song is
   measured and never trained on (`/held-out`). [tools/pgo/report.ts](../tools/pgo/report.ts) prints off against use per
   scenario, flags a slower one, and fails if any scenario's PCM hash moved: PGO may change speed, never output. On the
-  host the `use` build measured +11.7% weighted (the held-out LSDj song +12.9% and +9.5%), no scenario slower and the
-  PCM unchanged. The workload runs as a bundle by path, never through `retroplug-cli run`, whose child spawn has no
-  aarch64 binfmt handler under qemu-user. A cross build dir configured by `tools/arm-build.sh` trains under
-  `qemu-aarch64-static` through `<dir>/pgo-qemu-root`, a merged loader tree of the sysroot and the cross toolchain's
-  target root. It trains six scenarios (the LSDj ones drop out under qemu), skips the timing (the device is the
-  measurement) and still compares the gen and use hashes, which match. `RP_PGO_MS` (the per-scenario training length)
-  stays at its default or at 1000 and above: mGB's note response lags more than 200 ms, so a shorter run trains
-  nothing. No CI or release workflow passes the option ([spec/07](07-remaining-work.md#releaseyml-has-no-pgo)); a
-  non-GCC configure refuses it.
+  host the `use` build measured +9.8% weighted (the held-out LSDj song +11.6% with the skip off and +8.2% with it on),
+  no scenario slower and the PCM unchanged. The workload runs as a bundle by path, never through `retroplug-cli run`,
+  whose child spawn has no aarch64 binfmt handler under qemu-user. A cross build dir configured by
+  `tools/arm-build.sh` trains under `qemu-aarch64-static` through `<dir>/pgo-qemu-root`, a merged loader tree of the
+  sysroot and the cross toolchain's target root. It trains the same six scenarios as the host (the held-out song is
+  never trained), skips the timing (the device is the measurement) and still compares the gen and use hashes, which
+  match. Every scenario boots in 100 ms renders before its savestate is taken: after one long render the state saved
+  is the registry's last coarse snapshot, half a second behind, and every pass would re-enter a cart still starting
+  up. So `RP_PGO_MS` (the per-scenario window, 1500 ms by default) may go as low as its 200 ms floor. A training run in
+  which a scenario printed `SKIP` (no fixture tree) fails the script unless `PGO_ALLOW_SKIP=1`, since a profile without
+  LSDj is not the handheld's, and the report fails on a scenario that only one of the two logs holds. The script
+  refuses `build/`, and leaves its dir at `use`, where a
+  rebuild after a source edit fails on the stale profile (`-Werror=coverage-mismatch`): it says so at the end, and
+  `tools/arm-build.sh` passes `-DRETROPLUG_PGO="${RETROPLUG_PGO:-off}"`, so a plain run puts `build-arm/` back to an
+  ordinary build ([docs/arm64-cross-build.md](../docs/arm64-cross-build.md)). No CI or release workflow passes the
+  option ([spec/07](07-remaining-work.md#releaseyml-has-no-pgo)); a non-GCC configure refuses it.
 - **reflect-cpp carries a tracked patch for MSVC 14.52.** `cmake/reflectcpp-patch.cmake` applies
   `cmake/patches/reflectcpp-msvc-auto-decltype.patch` to the CPM checkout (`reflectcpp_SOURCE_DIR`) the way the SameBoy
   patches are (idempotent); it rewrites `invoke_result_t<decltype(auto_fn<...>), A>` aliases to `decltype(fn(declval))`.

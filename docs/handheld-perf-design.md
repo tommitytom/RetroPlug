@@ -148,6 +148,14 @@ It exposes:
    full table evicts by the same rule, recency being a per-variant stamp of the block step counter. A pc whose
    verdicts keep being rejected is re-verified once per 1, 2, 4 ... of its head visits (capped at 64).
 5. No detection or verification while a cable links the console.
+6. The candidate check is cheap on a miss: a count per hash bucket of the ring's states says a state is not in the
+   ring without scanning it. A core that has gone 32768 steps since the boot ROM finished, or since its last skip,
+   without skipping is quiet: the detector looks at one step in 64 until the next skip, and the other steps run as
+   with the knob off. A loop of P instructions still revisits a sampled state within P samples, so a quiet core finds
+   a loop at most about a thousand steps late (one that an interrupt breaks more often than that is not found while
+   quiet, and would skip little), and what is verified, accepted and replayed is unchanged. Measured on mGB, an
+   embedded synth with no loop the skip accepts: the knob on cost about 20% of its speed against off with the detector
+   on every step, and under 2% with the filter and the quiet stride.
 
 ### 5.3 Skip (exact, one instruction at a time)
 At an accepted head with matching registers and `GB_idle_can_skip`, replay the recorded steps in order, wrapping back

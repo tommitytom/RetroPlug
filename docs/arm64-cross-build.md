@@ -32,6 +32,12 @@ RP_ARM_PROFILE=1 tools/arm-build.sh retroplug-host  # RETROPLUG_PROFILE build ->
 `build-arm/` is a normal CMake build dir — after the first configure, iterate with
 `cmake --build build-arm --target <t> -j$(nproc)`. A one-file change relinks in seconds.
 
+`tools/pgo-build.sh build-arm` (PGO for the SameBoy core, trained under qemu-user; spec/06's
+[Build gotchas](../spec/06-build-test.md#build-gotchas)) reuses this dir and leaves it at `RETROPLUG_PGO=use`, where a
+rebuild after a source edit fails on the stale profile (`-Werror=coverage-mismatch`). `arm-build.sh` passes
+`-DRETROPLUG_PGO="${RETROPLUG_PGO:-off}"` on every configure, so a plain `tools/arm-build.sh` returns the dir to an
+ordinary build, and `RETROPLUG_PGO=use tools/arm-build.sh` keeps the profiled one while the tree still matches it.
+
 Deploy:
 
 ```bash
