@@ -457,8 +457,8 @@ if [ -f "$TF_ROM" ] && [ -f "$GOLDEN" ] && command -v node >/dev/null 2>&1; then
 		"rendering trackfix.rpfix → metro.wav (4000ms)…"
 	contains "render prints the file it wrote" "$out" "metro.wav"
 	contains "render prints its summary" "$out" "rendered trackfix.rpfix → metro.wav (@44100Hz)"
-	# The fixture console says each system it builds on stderr; nothing else may be there.
-	grep -v '^\[consolefix\] built system ' "$err" >"$TMP/render.err.rest"
+	# The fixture console says each system it builds, and the pace it was given, on stderr; nothing else may be there.
+	grep -v -e '^\[consolefix\] built system ' -e '^\[consolefix\] pace ' "$err" >"$TMP/render.err.rest"
 	if [ -s "$TMP/render.err.rest" ]; then
 		echo "FAIL - a clean render wrote to stderr"
 		sed 's/^/       | /' "$TMP/render.err.rest" >&2
