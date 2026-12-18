@@ -43,14 +43,17 @@ test("romHasBattery: GB reads the cartridge type at $147", () => {
   expect(romHasBattery(gbHeader(0x1b), "gb")).toBe(true); // MBC5+RAM+BATTERY (typical LSDj)
 });
 
-test("romHasBattery: a platform with no battery rule defaults on, and a short header never wrongly greys a save", () => {
-  // A platform no rule covers (a console that declares none, or one no console registers) cannot say a cart has no
-  // save, so a battery cart's save rows are never greyed: default on, even with no header read at all.
-  expect(romHasBattery(new Uint8Array(0x8000), "norule")).toBe(true);
-  expect(romHasBattery(new Uint8Array(0), "norule")).toBe(true);
-  expect(romHasBattery(new Uint8Array(4), "fixture")).toBe(false); // too short for byte 6
-  expect(romHasBattery(new Uint8Array(4), "gb")).toBe(false); // too short for $147
-});
+test(
+  "romHasBattery: a platform with no battery rule defaults on, and a short header never wrongly greys a save",
+  () => {
+    // A platform no rule covers (a console that declares none, or one no console registers) cannot say a cart has no
+    // save, so a battery cart's save rows are never greyed: default on, even with no header read at all.
+    expect(romHasBattery(new Uint8Array(0x8000), "norule")).toBe(true);
+    expect(romHasBattery(new Uint8Array(0), "norule")).toBe(true);
+    expect(romHasBattery(new Uint8Array(4), "fixture")).toBe(false); // too short for byte 6
+    expect(romHasBattery(new Uint8Array(4), "gb")).toBe(false); // too short for $147
+  },
+);
 
 test("SystemView.battery is derived from the ROM header at construct", () => {
   const be = new MockBackend("/cfg");

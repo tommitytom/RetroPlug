@@ -124,7 +124,7 @@ test("swapRom: changes the ROM in place carrying the live battery, reclassifying
   expect(v.length).toBe(1); // swapped, not appended
   expect(v[0].id).toBe(newId);
   expect(v[0].romPath).toBe("/roms/b.rpfix"); // the new ROM
-  expect(v[0].platform).toBe("fixture"); // reclassified — platform/core follow the new cart
+  expect(v[0].platform).toBe("fixture"); // reclassified: platform/core follow the new cart
   expect(v[0].savSuffix).toBe(0);
   expect(store.focused()).toBe(newId); // focus followed the swap
   const call = be.lastBoot()!;
