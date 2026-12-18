@@ -34,7 +34,7 @@ Made by the plan review, after the user's decisions D2 and D3; each is applied w
   and no longer says the pure tier first runs without Mesen in Task 4 (part 1's Task 21 already bundles it against
   `desktop`).
 - **`n8-load` losing its default ROM** (Task 7 Step 6): every caller was checked (this tree's tools, scripts, docs and
-  spec; `/workspaces/bliptoaster`; `/workspaces/nesvj`; the nes-hardware-lab skill): each passes a ROM or a read-only
+  spec; the dev packs' repos; the hardware-lab notes): each passes a ROM or a read-only
   option, so none relied on the default. The step gains a failing test first (`n8-session.test.ts`).
 - **The grep gate** (Task 9 Step 3) lists each allowed file with what may remain in it; Task 8 Step 5's rule now also
   covers a test's display name `Mesen` beside an opaque `"mesen"` id.
@@ -3717,10 +3717,9 @@ Expected: nothing. A hit in a test file is a part 1 leftover: stop and report it
 - [ ] **Step 6: `n8-load` loses its default ROM.** Its default was `resources/roms/bliptoaster.nes`, a path into the
   ROMs this task deletes (it only ever worked from the repo root). No caller relies on it: at review time every
   `n8-load` invocation in this tree (`tools/`, `package.json`, `pico/`, `docs/`, `spec/`,
-  `packages/retroplug/test-native/n8-session.test.ts`), in `/workspaces/bliptoaster` (`HARDWARE-TESTING.md`,
-  `tools/hw-vrc7-spacing.sh`, `.devcontainer/post-create.sh`), in `/workspaces/nesvj` and in the nes-hardware-lab skill
-  (`/home/vscode/.claude/skills/nes-hardware-lab/SKILL.md`) passes a ROM path or a read-only option (`--info`, `--ls`,
-  `--sniff`, `--put-file`, ...); the skill's usage line `n8-load [options] [<rom.nes>]` stays true. Re-check this tree
+  `packages/retroplug/test-native/n8-session.test.ts`), in the dev packs' repos and in the hardware-lab notes passes a
+  ROM path or a read-only option (`--info`, `--ls`, `--sniff`, `--put-file`, ...); the usage line
+  `n8-load [options] [<rom.nes>]` stays true. Re-check this tree
   before editing (`git grep -n "n8-load" -- tools package.json pico packages`); a bare `n8-load`, or one with only
   `--srm`/`--serial`, is a caller to update in this commit (give it `build/bliptoaster.nes`'s path from its context),
   or to report if it is in another repo.
@@ -4444,7 +4443,7 @@ gh run watch <databaseId> -R tommitytom/retroplug-packs --exit-status; echo "exi
 ```
 
 Expected: `exit=0`: Mesen, smsggdj and risa build and pass against this tip's SDK, and the live-index install passes.
-Then design section 5's last row: nesvj's and BlipToaster's pack jobs, rerun by hand in their repos on the user's ask,
+Then design section 5's last row: the private dev packs' jobs, rerun by hand in their repos on the user's ask,
 stay green (they fetch a released Mesen, so they should not move).
 
 ## Self-review against the design and the inventory

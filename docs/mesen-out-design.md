@@ -157,7 +157,7 @@ AGENTS.md, spec, README (section 2.6), in RetroPlug and the Mesen repo.
 | 4.3 | The Mesen repo's `tools/ci.sh` green with the new tests; its parity goldens unmoved. |
 | 4.4 | `packs-ci`, run by hand against a chosen RetroPlug commit, builds and tests Mesen, smsggdj and risa and passes the live-index install. |
 | 4.5 | `build.yml` green on all four platforms, `sdk-fixture` included; `git grep -i mesen` finds nothing in code, build files or CI beyond the departed-console guard. |
-| After 4.5 | `packs-ci` green against the SDK built from `feature/mesen-out`'s tip; nesvj's and BlipToaster's pack jobs rerun green (they fetch a released Mesen, so they should not move). |
+| After 4.5 | `packs-ci` green against the SDK built from `feature/mesen-out`'s tip; the private dev packs' jobs rerun green (they fetch a released Mesen, so they should not move). |
 
 **Coverage review.** Before anything is pushed, an independent reviewer that did not write the changes maps every
 moved, retargeted or dropped assertion from its old place to its new one, or to an explicit retirement in section 2.5.

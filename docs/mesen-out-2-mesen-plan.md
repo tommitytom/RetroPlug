@@ -35,8 +35,8 @@ Made by the plan review, after the user's decisions D1 and D2; each is applied i
   entry carries them); `params-vrc7` is not a gap here (RetroPlug retargets it onto mGB, and the VRC7 lanes it held are
   BlipToaster's pack's).
 - **The typecheck stays, standalone:** Task 9 no longer deletes `tsconfig.json` and the `typecheck` script. The SDK
-  ships `types/tsconfig.json` with the `retroplug-cli` and contract declarations (nesvj's pack repo extends
-  `./.retroplug-sdk/types/tsconfig.json` the same way), so the tracked config extends it over `ts/` and `examples/`
+  ships `types/tsconfig.json` with the `retroplug-cli` and contract declarations (a pack repo built on the SDK alone
+  extends `./.retroplug-sdk/types/tsconfig.json`), so the tracked config extends it over `ts/` and `examples/`
   (exactly what `tools/ci.sh` checks), and `npm run typecheck` runs the SDK's TypeScript.
 - **Every Appendix A row of part 1 has a home or a stated retirement:** the new section "Appendix A, row by row". Three
   rows needed new cases: the GBA's roles (row 15, added to Task 1's case), the schema's `fifoDepth` clamp (row 23,
@@ -2156,8 +2156,8 @@ new:
 `tsconfig.json` (RetroPlug's in-tree config, which extends `../../tsconfig.base.json` and
 `../retroplug/tsconfig.host-modules.json`, files only a RetroPlug checkout has): replace the whole file with the Write
 tool by the same config `tools/ci.sh` writes, over the SDK folder `tools/fetch-sdk.sh .retroplug-sdk` fills (the
-SDK's `types/tsconfig.json` maps `retroplug-cli` and every contract module to its declarations, as nesvj's pack repo
-uses it):
+SDK's `types/tsconfig.json` maps `retroplug-cli` and every contract module to its declarations, for a pack repo built
+on the SDK alone):
 
 ```json
 {
