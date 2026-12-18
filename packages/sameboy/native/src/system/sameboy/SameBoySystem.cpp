@@ -320,8 +320,7 @@ void SameBoySystem::onActivate(double sampleRate) {
     idleReplacements_ = 0;
     idleBackOffs_ = 0;
     idleBackOffSkips_ = 0;
-    idleHistoryCount_ = 0;
-    idleHistoryNext_ = 0;
+    idleHistoryClear();
     idleVerdictCount_ = 0;
     idleBackOffCount_ = 0;
     verifying_ = false;
@@ -405,8 +404,7 @@ void SameBoySystem::endApuWriteLog() {
 void SameBoySystem::setIdleSkip(SameBoyIdleSkip mode) {
     if (config_.idleSkip == mode) return;
     config_.idleSkip = mode;
-    idleHistoryCount_ = 0;
-    idleHistoryNext_ = 0;
+    idleHistoryClear();
     idleHeads_ = 0;
     idleEntryMismatches_ = 0;
     idleBackOffCount_ = 0;
@@ -422,7 +420,24 @@ bool SameBoySystem::idleSame(const IdleState& a, const IdleState& b) {
            a.bank == b.bank;
 }
 
+void SameBoySystem::idleHistoryClear() {
+    idleHistoryCount_ = 0;
+    idleHistoryNext_ = 0;
+    idleStateCount_.fill(0);
+    idleQuietSteps_ = 0;
+    idleStrideCount_ = 0;
+}
+
+std::uint16_t SameBoySystem::idleBucket(const IdleState& state) {
+    const std::uint64_t a = std::uint64_t(state.pc) | std::uint64_t(state.af) << 16 | std::uint64_t(state.bc) << 32 |
+                            std::uint64_t(state.de) << 48;
+    const std::uint64_t b = std::uint64_t(state.hl) | std::uint64_t(state.sp) << 16 | std::uint64_t(state.bank) << 32;
+    const std::uint64_t mixed = (a ^ (b * 0x9E3779B97F4A7C15ull)) * 0xC2B2AE3D27D4EB4Full;
+    return static_cast<std::uint16_t>(mixed >> (64 - kIdleBucketBits));
+}
+
 bool SameBoySystem::idleSeen(const IdleState& state) const {
+    if (idleStateCount_[idleBucket(state)] == 0) return false;
     for (std::size_t n = 0; n < idleHistoryCount_; ++n) {
         const std::size_t i = (idleHistoryNext_ + kIdleHistory - 1 - n) % kIdleHistory;
         const IdleState& seen = idleHistory_[i];
@@ -433,6 +448,10 @@ bool SameBoySystem::idleSeen(const IdleState& state) const {
 }
 
 void SameBoySystem::idleRemember(const IdleState& state) {
+    if (idleHistoryCount_ == kIdleHistory) --idleStateCount_[idleHistoryBucket_[idleHistoryNext_]];
+    const std::uint16_t bucket = idleBucket(state);
+    ++idleStateCount_[bucket];
+    idleHistoryBucket_[idleHistoryNext_] = bucket;
     idleHistory_[idleHistoryNext_] = state;
     idleHistoryNext_ = (idleHistoryNext_ + 1) % kIdleHistory;
     if (idleHistoryCount_ < kIdleHistory) ++idleHistoryCount_;
@@ -1223,9 +1242,10 @@ bool SameBoySystem::stepIfBelowTarget(std::uint32_t framesNeeded) {
     // to 64 instructions ahead of it otherwise. A linked Game Boy is out as well: its coupled group steps its members
     // round-robin, one GB_run each, so a verification's up-to-64 GB_run calls in a single step would break that
     // interleave and the serial bits ferried between the members mid-block. The knob is first in this chain, so a step
-    // with it Off costs the one compare and nothing else.
-    if (config_.idleSkip == SameBoyIdleSkip::On && gb_->boot_rom_finished && !gb_->halted && !gb_->stopped &&
-        !gb_->halt_bug && linkPeers_.empty() && !idleButtonDue()) {
+    // with it Off costs the one compare and nothing else; a quiet core's unsampled step costs a counter beside it. The
+    // quiet count starts once the boot ROM has finished, so a cart's first loops are looked for on every step.
+    if (config_.idleSkip == SameBoyIdleSkip::On && gb_->boot_rom_finished && idleSampleStep() && !gb_->halted &&
+        !gb_->stopped && !gb_->halt_bug && linkPeers_.empty() && !idleButtonDue()) {
         IdleState state = idleState();
         if (idleSeen(state)) {
             ++idleHeads_;
@@ -1246,7 +1266,10 @@ bool SameBoySystem::stepIfBelowTarget(std::uint32_t framesNeeded) {
             if (verdict != nullptr && verdict->accepted && GB_idle_can_skip(gb_)) {
                 // A due serial byte makes the target the current frame and the replay advances nothing; return only
                 // when it really ran, so the pump below still delivers that byte.
-                if (idleSkipToTarget(*verdict, framesNeeded) > 0) return audioFrameCount_ < framesNeeded;
+                if (idleSkipToTarget(*verdict, framesNeeded) > 0) {
+                    idleQuietSteps_ = 0;
+                    return audioFrameCount_ < framesNeeded;
+                }
             }
             // Verification or the skip may have serviced an interrupt or run the exit path; run on from wherever it
             // left the core.

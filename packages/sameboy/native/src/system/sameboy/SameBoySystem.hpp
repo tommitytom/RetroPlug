@@ -255,6 +255,9 @@ public:
     // counter it was inserted at (and again at each match), so this is the entry the eviction rule would spend first: a
     // test reads it to hold that a fresh verdict starts its own clock instead of tying with the rejections at 0.
     std::uint64_t idleOldestVerdictStamp() const;
+    // Whether the detector has gone quiet: no skip for kIdleQuietSteps steps, so it looks at one step in
+    // kIdleQuietStride until the next skip. A test holds that a quiet core still finds its loop and leaves the state.
+    bool idleQuiet() const { return idleQuietSteps_ >= kIdleQuietSteps; }
 
     // True when serial-out capture is armed, in either mode. The per-bit serial
     // callback reads this to decide whether to accumulate LSDJ's outgoing bytes.
@@ -399,7 +402,10 @@ private:
 
     // A loop head is a pc revisited within the last instructions with these registers unchanged. The ring is 16
     // entries because the 8-instruction LSDj 9.x loop would exactly fill a smaller one. Newest is at
-    // idleHistoryNext_ - 1; compare the pc first, which rejects almost every entry cheaply.
+    // idleHistoryNext_ - 1. The lookup runs on every detecting step, so it must cost next to nothing when it misses:
+    // idleStateCount_ counts the ring's entries per hash bucket of the whole state, and a state whose bucket is empty
+    // is not in the ring, so only a bucket hit scans it. A pc filter is not enough: code that runs tight loops over
+    // changing registers (mGB) revisits its pcs within the ring on most instructions, with no state ever repeating.
     struct IdleState {
         std::uint16_t pc = 0;
         std::uint16_t af = 0;
@@ -427,6 +433,44 @@ private:
     std::array<IdleState, kIdleHistory> idleHistory_{};
     std::size_t                         idleHistoryCount_ = 0;  // valid entries, saturating at kIdleHistory
     std::size_t                         idleHistoryNext_ = 0;   // where the next entry goes
+    // 16 entries over 1024 buckets leave a state outside the ring a ~1.5% chance of a scan it did not need. The
+    // filter only decides whether to scan: a bucket hit still compares every register, so it never changes a verdict.
+    static constexpr unsigned    kIdleBucketBits = 10;
+    static constexpr std::size_t kIdleBuckets = std::size_t(1) << kIdleBucketBits;
+    std::array<std::uint8_t, kIdleBuckets>   idleStateCount_{};
+    std::array<std::uint16_t, kIdleHistory>  idleHistoryBucket_{};  // each ring entry's bucket, for its eviction
+    static std::uint16_t idleBucket(const IdleState& state);
+    // Empty the ring, its bucket counts and the sampling rhythm together: the counts are only right while they count
+    // exactly the ring's entries.
+    void idleHistoryClear();
+
+    // The detector's own cost, paid on code that never skips. A step that detects costs the state read, the filter and
+    // the ring write, which is a measurable share of a GB_run on code with no wait loop (an embedded synth's MIDI loop,
+    // a game's busy main loop). Once kIdleQuietSteps steps have gone by with no skip, the detector looks at one step in
+    // kIdleQuietStride and the others run as with the knob Off; the next skip puts it back on every step. A sampled
+    // detector still finds every loop the ring can: a loop of P <= 16 instructions sampled every K steps revisits a
+    // sampled state after P / gcd(P, K) samples, which the 16-entry ring holds, so it costs at most P * K steps of
+    // latency (under a thousand for K = 64, against a frame's several thousand instructions; a loop an interrupt breaks
+    // more often than that is not found while quiet, and would skip little) and changes nothing about
+    // what is verified, what is accepted or how a skip runs, so the output is the knob Off's either way. A core that is
+    // skipping (LSDj waits once per frame) never leaves the every-step rhythm. Measured on mGB, which never skips: a
+    // detector on every step cost 20% of its speed against the knob Off; with the filter, a stride of 16 cost about 4%
+    // and one of 64 under 2% (a sampled step costs far more wall time than its instruction count says).
+    static constexpr std::uint32_t kIdleQuietSteps = 1u << 15;
+    static constexpr std::uint32_t kIdleQuietStride = 64;
+    std::uint32_t idleQuietSteps_ = 0;   // steps since the last skip, saturating at kIdleQuietSteps
+    std::uint32_t idleStrideCount_ = 0;  // steps since the last sampled one, while quiet
+    // Whether this step runs the detector: always while the core has skipped recently, one in kIdleQuietStride after.
+    // Inline: it is the one thing every skip-on step pays.
+    bool idleSampleStep() {
+        if (idleQuietSteps_ < kIdleQuietSteps) {
+            ++idleQuietSteps_;
+            return true;
+        }
+        if (++idleStrideCount_ < kIdleQuietStride) return false;
+        idleStrideCount_ = 0;
+        return true;
+    }
 
     // A recorded read, and one verified variant of a loop head: the registers it started from, whether the iteration
     // was pure, and every read (address and value) it made. Reusing the verdict for a later visit is safe only when

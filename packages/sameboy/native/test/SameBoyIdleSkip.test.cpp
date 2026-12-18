@@ -227,11 +227,12 @@ TEST_CASE("the verifier accepts the pure loop and rejects the IO and RAM-write l
     // verdicts fill the pcs' budget, then every distinct rLY value is another variant of the xor a head (0x01CA),
     // replacing one of that head's rejected variants: nothing is accepted, yet the table keeps turning over instead of
     // freezing at the cap. The back-off is what keeps this cheap: the cheap variant lookup still runs on every head
-    // visit, but a fresh verification runs only once per exponentially growing count of them (measured here: 922
-    // rejections in 0.25 s, with 58507 head visits refused a verification).
+    // visit, but a fresh verification runs only once per exponentially growing count of them. A loop that never skips
+    // also sends the detector quiet after its first 32768 steps (one step in 64 looked at), which is why the counts
+    // stop growing early (measured here: 142 rejections and 8616 head visits refused a verification in the whole run;
+    // 922 and 58507 with the detector on every step).
     options.testCase = 1;
-    const Run io = runRom(rom, options);
-    CHECK(io.accepted == 0);
+    const Run io = runRom(rom, options);    CHECK(io.accepted == 0);
     CHECK(io.rejected >= 6); // one accepted-lookalike per pc at the start, then a new variant per rLY value
     CHECK(io.replacements > 0); // rejected variants make way rather than the pc going quiet
     CHECK(io.backOffs > 0);     // and the rejections cost a verification only once per back-off
@@ -801,6 +802,67 @@ TEST_CASE("an armed rewind buffer refuses the skip", "[sameboy][idle]") {
     CHECK(sys->idleHeads() > 0);
     CHECK(sys->idleLoopsAccepted() > 0); // the verdict is there: it is the skip that the buffer refuses
     CHECK(sys->idleReplayed() == 0);
+}
+
+// A core that goes a long time without a skip samples its detector at a stride instead of running it every step (the
+// knob's cost on code with no wait loop). The armed rewind buffer is what keeps this one from skipping for a second,
+// which is far past the quiet threshold; once it is disarmed the sampled detector must still find the two-flag loop and
+// skip it, which puts the detector back on every step. The APU write stream across the whole run must be the knob
+// Off's: sampling decides only when the detector looks, never what a skip does.
+TEST_CASE("a quiet detector still finds the loop and its skip keeps the APU stream", "[sameboy][idle]") {
+    auto rom = idleRom();
+    REQUIRE(rom.size() > 0x14F);
+    rom[0x14F] = 0; // the pure two-flag wait
+    const auto run = [&](SameBoyIdleSkip mode, bool& quietWhileArmed, bool& quietAfter, std::uint64_t& replayed) {
+        SameBoyConfig cfg;
+        cfg.model    = SameBoyModel::CgbC;
+        cfg.fastBoot = true;
+        cfg.idleSkip = mode;
+        auto sys = std::make_unique<SameBoySystem>(1, cfg, rom);
+        sys->onActivate(kSampleRate);
+        AudioBlockInfo info{};
+        info.frames     = kBlockFrames;
+        info.sampleRate = kSampleRate;
+        std::vector<float> left(kBlockFrames, 0.0f), right(kBlockFrames, 0.0f);
+        float* outs[2] = {left.data(), right.data()};
+        const auto blocks = [&](double seconds) {
+            const auto count = static_cast<std::size_t>(seconds * kSampleRate / kBlockFrames);
+            for (std::size_t i = 0; i < count; ++i) {
+                sys->prepareForBlock(info);
+                while (sys->stepIfBelowTarget(info.frames)) {
+                }
+                sys->finishBlock(info, outs, 2);
+            }
+        };
+        sys->beginApuWriteLog(1u << 20);
+        sys->armRewindForTest(0.1);
+        blocks(1.0);
+        quietWhileArmed = sys->idleQuiet();
+        const std::uint64_t replayedArmed = sys->idleReplayed();
+        sys->armRewindForTest(0.0); // disarmed: GB_idle_can_skip no longer refuses
+        blocks(0.25);
+        quietAfter = sys->idleQuiet();
+        replayed = sys->idleReplayed() - replayedArmed;        sys->endApuWriteLog();
+        return sys->apuWriteLog();
+    };
+
+    bool quietArmed = false, quietAfter = false;
+    std::uint64_t replayed = 0;
+    const auto off = run(SameBoyIdleSkip::Off, quietArmed, quietAfter, replayed);
+    CHECK_FALSE(quietArmed); // the knob Off never runs the detector, so it never goes quiet either
+    CHECK(replayed == 0);
+
+    const auto on = run(SameBoyIdleSkip::On, quietArmed, quietAfter, replayed);
+    CHECK(quietArmed);       // a second with every skip refused is far past the quiet threshold
+    CHECK(replayed > 0);     // the sampled detector found the loop once the skip was possible again
+    CHECK_FALSE(quietAfter); // and the skip put it back on every step
+    REQUIRE(on.size() == off.size());
+    for (std::size_t i = 0; i < on.size(); ++i) {
+        INFO("APU write " << i);
+        CHECK(on[i].addr == off[i].addr);
+        CHECK(on[i].value == off[i].value);
+        CHECK(on[i].sample == off[i].sample);
+    }
 }
 
 namespace {
