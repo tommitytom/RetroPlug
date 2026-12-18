@@ -65,7 +65,7 @@ test("a fixture system auto-gets the consolefix system role; editing transpose c
   const id = store.addSystem("/roms/g.rpfix") as number;
   const v = store.view()[0];
   expect(v.platform).toBe("fixture");
-  expect(v.roles[0]).toEqual({ kind: "consolefix", config: { transpose: 0, layout: "mix", level: 100 } });
+  expect(v.roles).toEqual([{ kind: "consolefix", config: { transpose: 0, layout: "mix", level: 100 } }]);
 
   expect(store.setRoleConfig(id, "consolefix", { transpose: 5 })).toBeTruthy();
   expect(store.view()[0].roles[0].config.transpose).toBe(5);
