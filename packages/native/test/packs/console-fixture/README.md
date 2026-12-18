@@ -78,10 +78,10 @@ the `RealCart` registry (`ConsolesContribution.realCarts`), the platform's `real
 
 - **The node** takes the inputs `rp.n8.nes` takes (`midi` and `bytes`) and its `expansionVolume` param, renders nothing,
   appends what each input carries to `rp::consolefix::fixtureCartLog()` and keeps the param's latest value there
-  (`expansionVolume`, NaN until one arrives). The log is a mutex-guarded `{ midi, bytes }` pair (`clearFixtureCartLog()` empties it; one
-  log per process, as a document places one cart at most). A `midi` message longer than `MidiEvent::kDataSize` is filed
-  under `bytes`, as the system node hands it to `pushCoreBytes`, so the cart's two logs line up with the system's two by
-  construction.
+  (`expansionVolume`, NaN until one arrives). The log holds the cart's midi, bytes and expansion volume behind a mutex
+  (`clearFixtureCartLog()` empties it; one log per process, as a document places one cart at most). A `midi` message
+  longer than `MidiEvent::kDataSize` is filed under `bytes`, as the system node hands it to `pushCoreBytes`, so the
+  cart's two logs line up with the system's two by construction.
 - **The emulated FIFO's log** is `ToneSystem::acceptedMidi()` and `acceptedBytes()`: the bytes `onMidi` and
   `pushCoreBytes` took, each in arrival order and before any parsing (a byte the core ignores still counts, as the N8
   FIFO counts its bytes). Each keeps `kLogCap` (65536) bytes and counts the rest (`acceptedMidiOver()`,

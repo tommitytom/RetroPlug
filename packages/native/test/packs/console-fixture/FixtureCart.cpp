@@ -1,8 +1,8 @@
 // The fixture console's real cart, rp.consolefix.cart: a node with the inputs rp.n8.nes has (`midi` and `bytes`, shaped
 // as the system node's, so a source wired to one wires to the other) and its `expansionVolume` param, which renders
-// nothing, appends what each input carries to a process-wide log and keeps the param's latest value there. It files a `midi` message as the system node does (SystemNode.hpp applyInputs): one
-// longer than MidiEvent::kDataSize goes under `bytes`, so the cart's two logs line up with ToneSystem's by
-// construction.
+// nothing, appends what each input carries to a process-wide log and keeps the param's latest value there. It files a
+// `midi` message as the system node does (SystemNode.hpp applyInputs): one longer than MidiEvent::kDataSize goes under
+// `bytes`, so the cart's two logs line up with ToneSystem's by construction.
 
 #include "FixtureCart.hpp"
 
