@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 // The proof of the generated contract declarations (tools/build-contract-types.mjs), run by `pnpm typecheck`: the
-// generator writes into a temp directory, and the pack halves that import only contracts, zod, react and
-// retroplug-cli are typechecked against the emitted tsconfig, with nothing from the workspace sources reachable by a
-// contract specifier. The check then deletes one emitted declaration and requires the same program to fail, so a
-// proof that cannot fail is caught.
+// generator writes into a temp directory, and the pack halves that import only contracts and react are typechecked
+// against the emitted tsconfig, with nothing from the workspace sources reachable by a contract specifier. The check
+// then deletes one emitted declaration and requires the same program to fail, so a proof that cannot fail is caught.
 //
 // The halves, each read for its imports:
 //   console-fixture/ts/{app,consoles,protocol,ui}.ts, console-fixture/cart/ts/app.ts
@@ -14,6 +13,8 @@
 // ritAssets), but all.ts still checks every PACK_BUNDLED declaration, and approach C's tsc in build.yml's sdk-fixture
 // job uses two of them (dsp/pack, tracker/nes/font) from a real half in CI.
 // Not kept: ts-fixture/kinds/* (they import @retroplug/launchpad).
+// No half here uses zod, @retroplug/core/configFields or retroplug-cli: all.ts checks their declarations, and a real
+// pack's use of them is packs-ci's.
 import { spawnSync } from "node:child_process";
 import {
   copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync,
