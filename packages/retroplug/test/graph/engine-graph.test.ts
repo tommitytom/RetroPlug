@@ -6,6 +6,7 @@ import type { ProtocolRole } from "../../src/graph/protocolNodes";
 import type { GraphController } from "@retroplug/launchpad/placer";
 import { toGraphJson } from "@retroplug/core/graphDocument";
 import type { SetGraphRequest, SetGraphResult } from "../../src/backend";
+import "../_trackfix";
 
 class FakeEngine {
   readonly requests: SetGraphRequest[] = [];
@@ -20,7 +21,7 @@ class FakeEngine {
 }
 
 const gb = (id: number, linkGroup = 0): GraphSystem => ({ id, platform: "gb", type: "rp.sameboy.gb", linkGroup, exportMode: 0, resources: { rom: id }, romName: `rom${id}`, pipeline: [] });
-const nes = (id: number): GraphSystem => ({ id, platform: "nes", type: "rp.mesen.nes", linkGroup: 0, exportMode: 0, resources: { rom: id }, romName: `rom${id}`, pipeline: [] });
+const tone = (id: number): GraphSystem => ({ id, platform: "fixture", type: "rp.consolefix.tone", linkGroup: 0, exportMode: 0, resources: { rom: id }, romName: `rom${id}`, pipeline: [] });
 const buses = (r: SetGraphRequest): unknown =>
   (JSON.parse(r.document) as { nodes: { id: string; settings?: { buses?: number[] } }[] }).nodes.find((n) => n.id === "out")?.settings?.buses;
 
@@ -86,9 +87,9 @@ test("a re-arm is sent even when the document is unchanged, with the arm the rou
   g.publish({ systems: [gb(1)], routing: "stereo" }, { rearmTap: true });
   expect(e.requests.length).toBe(2);
   expect(e.requests[1].tap).toEqual({});  // a restore only
-  g.publish({ systems: [nes(4)], routing: "pinSplit" }, { rearmTap: true });
+  g.publish({ systems: [tone(4)], routing: "pinSplit" }, { rearmTap: true });
   expect(e.requests[2].tap).toEqual({ arm: { id: 4, mode: 1 } });
-  g.publish({ systems: [nes(4)], routing: "channelSplit" }, { rearmTap: true });
+  g.publish({ systems: [tone(4)], routing: "channelSplit" }, { rearmTap: true });
   expect(e.requests[3].tap).toEqual({ arm: { id: 4, mode: 3 } });
 });
 
@@ -136,37 +137,37 @@ test("a shape change after a refused publish rebuilds the refused systems and ro
 test("a refused re-arm rides the next publish until one plans, and then an unchanged one sends nothing", () => {
   const e = new FakeEngine();
   const g = new EngineGraph(e);
-  g.publish({ systems: [nes(4)], routing: "stereo" });
+  g.publish({ systems: [tone(4)], routing: "stereo" });
   e.refuse = true;
-  expect(g.publish({ systems: [nes(4)], routing: "pinSplit" }, { rearmTap: true })).toBe(false);
+  expect(g.publish({ systems: [tone(4)], routing: "pinSplit" }, { rearmTap: true })).toBe(false);
   // A publish with no re-arm of its own carries it, and a refusal of that keeps it due.
-  expect(g.publish({ systems: [nes(4)], routing: "pinSplit" })).toBe(false);
+  expect(g.publish({ systems: [tone(4)], routing: "pinSplit" })).toBe(false);
   expect(e.requests[2].tap).toEqual({ arm: { id: 4, mode: 1 } });
   e.refuse = false;
-  expect(g.publish({ systems: [nes(4)], routing: "pinSplit" })).toBe(true);
+  expect(g.publish({ systems: [tone(4)], routing: "pinSplit" })).toBe(true);
   expect(e.requests[3].tap).toEqual({ arm: { id: 4, mode: 1 } });
-  g.publish({ systems: [nes(4)], routing: "pinSplit" });
+  g.publish({ systems: [tone(4)], routing: "pinSplit" });
   expect(e.requests.length).toBe(4);
 });
 
 test("a refused re-arm rides the next shape change, and then an unchanged publish sends nothing", () => {
   const e = new FakeEngine();
   const g = new EngineGraph(e);
-  g.publish({ systems: [nes(4)], routing: "pinSplit" });
+  g.publish({ systems: [tone(4)], routing: "pinSplit" });
   e.refuse = true;
-  g.publish({ systems: [nes(4)], routing: "pinSplit" }, { rearmTap: true });
+  g.publish({ systems: [tone(4)], routing: "pinSplit" }, { rearmTap: true });
   e.refuse = false;
   expect(g.setShape({ kind: "multi", channels: 4 })).toBe(true);
   expect(e.requests[2].tap).toEqual({ arm: { id: 4, mode: 1 } });
   expect(buses(e.requests[2])).toEqual([1, 1, 1, 1]);
-  g.publish({ systems: [nes(4)], routing: "pinSplit" });
+  g.publish({ systems: [tone(4)], routing: "pinSplit" });
   expect(e.requests.length).toBe(3);
 });
 
-test("a shape change does not re-arm a lone NES's tap when no re-arm is due", () => {
+test("a shape change does not re-arm a lone console's tap when no re-arm is due", () => {
   const e = new FakeEngine();
   const g = new EngineGraph(e);
-  g.publish({ systems: [nes(4)], routing: "pinSplit" });
+  g.publish({ systems: [tone(4)], routing: "pinSplit" });
   expect(g.setShape({ kind: "multi", channels: 4 })).toBe(true);
   expect(e.requests.length).toBe(2);
   expect(e.requests[1].tap).toBe(undefined);
@@ -300,19 +301,19 @@ test("a graph that has sent nothing skips a shape change to its own shape", () =
 test("a send that throws counts as refused, and its error reaches the caller", () => {
   const e = new FakeEngine();
   const g = new EngineGraph(e);
-  g.publish({ systems: [nes(4)], routing: "pinSplit" });
+  g.publish({ systems: [tone(4)], routing: "pinSplit" });
   e.fail = new Error("from the engine");
-  expect(() => g.publish({ systems: [nes(4)], routing: "pinSplit" }, { rearmTap: true })).toThrow("from the engine");
+  expect(() => g.publish({ systems: [tone(4)], routing: "pinSplit" }, { rearmTap: true })).toThrow("from the engine");
   e.fail = null;
   // The same model again is sent, with the re-arm the throwing one asked for.
-  expect(g.publish({ systems: [nes(4)], routing: "pinSplit" })).toBe(true);
+  expect(g.publish({ systems: [tone(4)], routing: "pinSplit" })).toBe(true);
   expect(e.requests.length).toBe(3);
   expect(e.requests[2].tap).toEqual({ arm: { id: 4, mode: 1 } });
   // A throwing publish of other systems leaves the running document to be sent again.
   e.fail = new Error("from the engine");
-  expect(() => g.publish({ systems: [nes(4), nes(5)], routing: "pinSplit" })).toThrow("from the engine");
+  expect(() => g.publish({ systems: [tone(4), tone(5)], routing: "pinSplit" })).toThrow("from the engine");
   e.fail = null;
-  expect(g.publish({ systems: [nes(4)], routing: "pinSplit" })).toBe(true);
+  expect(g.publish({ systems: [tone(4)], routing: "pinSplit" })).toBe(true);
   expect(e.requests.length).toBe(5);
   expect(e.requests[4].document).toBe(e.requests[2].document);
   // A throwing shape change keeps the shape, and the engine's is unknown until a document plans.
