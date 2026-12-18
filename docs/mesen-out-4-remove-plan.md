@@ -2545,8 +2545,9 @@ Entries checked that need nothing: Downloadable packs, Pack tests still missing,
   render it, analyze the WAV), so a pack repo runs its own DAW legs; then `n8-midi-timing` returns in the Mesen repo and
   `sms-sync` / `gg-sync` in smsggdj's. Their scripts and fixtures were last in this tree at `e337fdcac`
   (`tools/author-nes-rplg.js`, `tools/author-sms-rplg.js`, `packages/retroplug/test-native/author-nes-rplg.ts`,
-  `author-sms-rplg.ts`, `tools/reaper-nes-timing-author.lua`, `tools/reaper-sms-author.lua`, `tools/smsggdj-pack.sh`
-  and their `run-reaper-suite.sh` blocks), to recover from history. Until then the shell's DAW timing is held by
+  `author-sms-rplg.ts`, `smsSyncSong.ts`, `tools/reaper-nes-timing-author.lua`, `tools/reaper-sms-author.lua`,
+  `tools/smsggdj-pack.sh`, their `run-reaper-suite.sh` blocks and their `run-reaper-suite.ps1` entries), to recover
+  from history. Until then the shell's DAW timing is held by
   `reaper:mgb-midi-timing` and the LSDj legs, and the plugin's parameter path by the `reaper:params*` legs on mGB
   ([14](14-hosts-harnesses.md)).
   ```
