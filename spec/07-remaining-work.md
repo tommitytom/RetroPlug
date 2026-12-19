@@ -114,7 +114,8 @@ than work.
 - [ ] [SDL host MIDI out at block time](#sdl-host-midi-out-at-block-time)
 - [ ] [SDL MIDI-in at frame 0](#sdl-midi-in-at-frame-0)
 - [ ] [Per-device MIDI routing](#per-device-midi-routing)
-- [ ] [The handheld-perf rebase and the muOS run](#the-handheld-perf-rebase-and-the-muos-run)
+- [ ] [The handheld device run](#the-handheld-device-run)
+- [ ] [release.yml has no PGO](#releaseyml-has-no-pgo)
 - [ ] [The n8-bridge sessions on a real N8](#the-n8-bridge-sessions-on-a-real-n8)
 - [ ] [SDL on a real Windows machine](#sdl-on-a-real-windows-machine)
 - [ ] [macOS on a real machine](#macos-on-a-real-machine)
@@ -957,12 +958,19 @@ node target in the `midi` package, whose only manifest item is a provider. The `
 object with room for a routing field, so adding one needs no version bump. The `rp.midi.*` node family and `MidiStream`
 are the layer that follow-up extends. ([F5b design](../docs/modular-graph-phase-f5b-design.md) sections 12 and 14.)
 
-### The handheld-perf rebase and the muOS run
+### The handheld device run
 
-The `feature/handheld-perf` rebase onto F5b: its render-ahead (4b9e39ea8) is `AudioHost`'s now, so its `main.cpp` hunk
-reduces to the muOS launcher flags. Then the muOS device run that proves render-ahead (xRT, underruns, fps) at the
-quantum the server locks, confirming the PortAudio [PipeWire] line. ([F5b
-design](../docs/modular-graph-phase-f5b-design.md) sections 12 and 14.)
+The muOS run that proves the launcher on the device: render-ahead (`--block-size 1024 --render-ahead 4096`) at the
+quantum the server locks and the idle inhibit, judged on the load, ~48k frames/s and 0 underruns, with the PortAudio
+[PipeWire] line confirmed. The bar is [handheld-perf-design.md](../docs/handheld-perf-design.md) section 7.
+
+### release.yml has no PGO
+
+`RETROPLUG_PGO` ([tools/pgo-build.sh](../tools/pgo-build.sh)) is a local build's: no CI or release workflow builds
+RetroPlug with it, so a released `retroplug-sdl` carries none of the SameBoy profile's gain. Building it in
+`release.yml` needs the training run there (the x64 runners on the host, the linux-arm64 job natively or under
+qemu-user), a corpus CI can hold (mGB alone: no runner has the LSDj fixtures), and a decision on whether an mGB-only
+profile is worth shipping. ([handheld-perf design](../docs/handheld-perf-design.md) section 6.)
 
 ### The n8-bridge sessions on a real N8
 

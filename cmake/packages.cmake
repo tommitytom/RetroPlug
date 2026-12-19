@@ -1532,13 +1532,20 @@ function(retroplug_device_script_pack name)
     set(_bytecode "${_out}/${name}.mqjs64.bin" "${_out}/${name}.device64.bin" "${_out}/${name}.mqjs32.bin")
     set(_sources "${_out}/${name}.pack64.c" "${_out}/${name}.pack32.c")
     set(_pack retroplug-${name}-script-pack)
+    # A cross-build runs the target-compiled mqjs and runner under the toolchain's emulator ("|"-joined, as
+    # cmake/mquickjs.cmake passes it to its table script).
+    set(_emulator_args "")
+    if(CMAKE_CROSSCOMPILING_EMULATOR)
+        string(REPLACE ";" "|" _emulator "${CMAKE_CROSSCOMPILING_EMULATOR}")
+        set(_emulator_args --emulator "${_emulator}")
+    endif()
     add_custom_target(${_pack}
         BYPRODUCTS ${_bytecode} ${_sources} "${_out}/${name}.js" "${_out}/${name}.device.js"
                    "${_out}/${name}.transcript.txt" "${_out}/${name}.types.json"
         COMMAND ${NODE_EXECUTABLE} "${RP_PACKAGES_DIR}/retroplug/scripts/build-device-pack.mjs"
                 --entry "${P_ENTRY}" --name ${name} --heap-bytes ${P_HEAP_BYTES} --out-dir "${_out}"
                 --pack-dir "${P_PACK_DIR}" --mqjs "$<TARGET_FILE:mqjs>"
-                --runner "$<TARGET_FILE:retroplug-mqjs-run>" ${_types_under}
+                --runner "$<TARGET_FILE:retroplug-mqjs-run>" ${_types_under} ${_emulator_args}
         COMMENT "Compiling the ${name} device script pack (MicroQuickJS bytecode, 64- and 32-bit)"
         VERBATIM)
     add_dependencies(${_pack} mqjs retroplug-mqjs-run)

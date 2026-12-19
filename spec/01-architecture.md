@@ -294,7 +294,8 @@ thread**. Two ordering rules make this race-free:
   system node destroys its core at reclaim or as a refused plan unwinds, once no running plan holds
   the system. Neither can race an in-flight `publishSystem`.
 
-**Publish cadence.** `publishSystem` copies a system's frame **every block** (cheap), and copies
+**Publish cadence.** `publishSystem` copies a system's work RAM and battery **every block** (cheap) and its frame only when the
+core published a new one (`FrameBufferTriple::version()`), and copies
 its savestate+SRAM on a **coarse 0.5 s interval** (`kStateIntervalSec`, matching the core's own
 snapshot cadence) via a per-slot sample accumulator. `processBlock` calls it only for the systems
 of the running plan's `SystemTable`, which is exactly the window before each system's release.

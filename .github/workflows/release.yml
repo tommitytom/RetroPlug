@@ -161,6 +161,10 @@ jobs:
       - name: Build
         run: ./build.sh
 
+      # The runner's cores have LSE; a Cortex-A53 handheld or a Pi 3/4 does not. What ships stays ARMv8.0-A.
+      - name: Check the arm64 binaries stay ARMv8.0-A
+        run: tools/check-arm64-baseline.sh build/bin
+
       - name: Package (one zip per target, each with the license bundle)
         run: |
           set -eux

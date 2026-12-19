@@ -266,13 +266,16 @@ interleave into the pull's buffer. `AudioHost` calls it from the backend's callb
 pump thread at the block cadence when no device opens (so the emulator still advances headlessly and
 `pnpm sdl:smoke`'s transport/multi-out checks pass). A reconfigure is `AudioHost`'s one sequence - stop, release,
 open, prepare with what the device OBTAINED, start - keeping the `invoker.setAudioThreadOwns` handoff; a MIDI
-change stops no audio. The muOS launcher passes `--block-size 4096`, which WINS over the saved `audio` block for that
+change stops no audio. The muOS launcher passes `--block-size 1024 --render-ahead 4096` (muOS's PipeWire locks a
+256-frame quantum, so blocks are rendered ahead into a ring and the callback only copies) and `--perf-defaults`
+(a speed knob a project leaves at `auto` runs its fast value), and the block WINS over the saved `audio` block for that
 run (E12): a Settings > Audio block pick on the handheld is saved but not used while the launcher passes the flag, and
-the Settings row says so ("This run: block 4096"). Its `SDL_AUDIODRIVER=alsa` is moot for audio. Verified: the smoke
-and the controller harness are green under the device guard (which refuses every card node but the sequencer and the
-timer, and every video, serial, HID and raw-USB node, and proves after preloading that it is live), and
-`pnpm sdl:pipewire` drives both real backends (an Auto leg included) on a private PipeWire server whose wireplumber has
-its ALSA, v4l2 and libcamera device monitors disabled.
+the Settings row says so ("This run: block 1024"). The launcher also holds muOS out of idle for the life of the process
+(idle would drop the CPU to 480 MHz and mute Master after 120 s without input) and exits with the app's status; a TERM,
+HUP or INT to the launcher stops the app too. Verified: the smoke and the controller harness are green under the
+device guard (which refuses every card node but the sequencer and the timer, and every video, serial, HID and raw-USB
+node, and proves after preloading that it is live), and `pnpm sdl:pipewire` drives both real backends (an Auto leg
+included) on a private PipeWire server whose wireplumber has its ALSA, v4l2 and libcamera device monitors disabled.
 
 ### File browser: the OS dialog is the default; the in-app browser is a toggle — ✅ DONE
 An **in-app React/LVGL file browser** ([fileBrowserMenu.ts](../packages/retroplug/ui/screens/menu/fileBrowserMenu.ts),
@@ -321,16 +324,56 @@ under the DSP kernel, and B3b's protocol nodes took it under 0.2% with no alloca
 (low-power) devices:
 
 - **Savestate-serialize spike.** `SnapshotRegistry::publishSystem`, which `Engine::processBlock` calls for each system
-  of the running plan, pumps core state to the control plane on the audio thread every block (a framebuffer copy)
-  plus a **full savestate serialize every 0.5 s** (`SystemBase::publishStateSnapshot` → `captureStateSnapshot`, which
-  runs *inside* the core block). For a heavy core (a NES pack's, for one) that serialize is a large periodic
-  audio-thread spike, while it's consumed only **on demand** (save-state / save-project / render; nothing polls it,
-  and a battery auto-save uses the savestate-independent `readSram`). → **On-demand / request-gated capture** (the
+  of the running plan, pumps core state to the control plane on the audio thread every block (a framebuffer copy, made
+  only when the core published a new frame) plus a **full savestate serialize every 0.5 s**
+  (`SystemBase::publishStateSnapshot` → `captureStateSnapshot`, which runs *inside* the core
+  block). For a heavy core (a NES pack's, for one) that serialize is a large periodic audio-thread spike, while it's
+  consumed only **on demand** (save-state / save-project / render; nothing polls it, and a battery auto-save uses the savestate-independent `readSram`). → **On-demand / request-gated capture** (the
   control thread flags "capture now", the audio thread serializes on the next block, the caller waits ~1 block)
   removes the spike during play. Instrumented via `DSP_SPAN_PUBLISH`.
 
 A core's own cost per block is its package's or its pack's to tune: LTO *regresses* SameBoy (a tight computed-goto
 core), so it stays `-O3` no-LTO.
+
+## Speed knobs, `auto` and `--perf-defaults`
+
+A console can mark some of its system role's settings as speed knobs: an enum whose values are `Auto`, an exact value
+and one or more cheaper ones, listed in its descriptor (`ConsoleDescriptor.speedKnobs`). The default is `auto`, and
+`auto` is what a project saves, so a project made on the handheld opens exact on a desktop: the choice stays with the
+host. `auto` is resolved as the graph document is built
+([speedKnobs.ts](../packages/retroplug/src/graph/speedKnobs.ts)); a node only ever sees a concrete value.
+
+- `retroplug-sdl --perf-defaults` makes `auto` mean the cheaper value for that process. The muOS launcher passes it.
+- Every other host (the standalone without the flag, the plugin, the CLI, the Node host) resolves `auto` to exact.
+- An offline render (`retroplug-cli render`, System > Render) always resolves `auto` to exact, on the handheld too: it
+  is not deadline-bound, so it renders the reference.
+- A value a project sets explicitly wins on every host.
+- A knob its console marks exact-when-linked is exact for a system in a link-cable group, whatever it is set to.
+
+The menu shows a speed knob as a plain row, `Auto` first, with no description line under it; what a console's knob
+trades is described here, beside its console.
+
+**Idle Skip (Game Boy).** On replays a verified wait loop instead of emulating it. When the CPU circles a loop that
+reads only ROM, WRAM or HRAM and writes nothing, with interrupts enabled and none pending, SameBoy records one
+iteration's instructions and from then on advances the clock by each recorded instruction's cycles instead of
+executing it, stopping on the instruction boundary where an interrupt, a queued button or a host serial byte is due.
+The replay never runs past the end of the block being rendered, and a verdict is cached by the loop's head state and
+the clock speed, so a switch between normal and double speed re-verifies. It is exact in output: the same audio
+register writes land at the same samples as with Off. A Game Boy on a link cable always runs Off, whatever the row
+says. ([handheld-perf-design.md](handheld-perf-design.md) section 5.)
+
+## Diagnostics
+
+Two environment variables make a run print its own numbers. Both are off by default and both are diagnostics: neither
+changes what plays, and both print to stderr, so a device run (which is killed at the end, so no destructor log would
+print) carries its own evidence.
+
+- `RETROPLUG_SDL_AUDIO_STATS=1`: `AudioHost` prints one line every few seconds with the audio thread's load, its worst
+  block, the real frames/s the backend pulled and the underrun count. This is the line a device run is judged on
+  ("~48k frames/s and 0 underruns").
+- `RETROPLUG_IDLE_STATS=1`: `SameBoySystem` prints `[SameBoySystem] idle skip: N instructions replayed, N loops
+  accepted, N rejected` every 500 blocks (about 5 s at 48 kHz and 512-frame blocks, about 10.7 s at the muOS launcher's 1024-frame blocks), per Game Boy: the Idle Skip's
+  evidence on a device.
 
 ## Build / run
 

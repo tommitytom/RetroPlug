@@ -6,6 +6,7 @@ import {
   COLOR_CORRECTION_VALUES,
   DMG_PALETTE_VALUES,
   HIGHPASS_VALUES,
+  IDLE_SKIP_VALUES,
   MODEL_VALUES,
 } from "./enums";
 import {
@@ -58,6 +59,7 @@ export const GAME_BOY: ConsoleDescriptor = {
   settingFields: {
     model: label(MODEL_VALUES),
     fastBoot: flag,
+    idleSkip: label(IDLE_SKIP_VALUES),
     highpass: label(HIGHPASS_VALUES),
     colorCorrection: label(COLOR_CORRECTION_VALUES),
     dmgPalette: label(DMG_PALETTE_VALUES),
@@ -65,6 +67,8 @@ export const GAME_BOY: ConsoleDescriptor = {
   },
   constructFields: {},
   configParams: [],
+  // The wait loop's `auto`: off everywhere but a `--perf-defaults` host, and always off for a link-cable member.
+  speedKnobs: { idleSkip: { exact: "off", perf: "on", exactWhenLinked: true } },
   streams: () => ["ch1", "ch2", "ch3", "ch4"].map((port) => ({ port, stereo: true })),
   capabilities: { linkCable: { field: "linkGroupId" }, serialOut: true },
   splits: { channels: { names: ["pulse1", "pulse2", "wave", "noise"] } },

@@ -156,7 +156,7 @@ node reads:
 
 | Role | Config (zod, defaults) |
 |---|---|
-| `sameboy` | `model` (`"cgbC"`), `highpass` (`"accurate"`), `linkGroupId` 0-255, `fastBoot` bool (true), plus the display group (`colorCorrection`, `dmgPalette`, `lightTemperature`) |
+| `sameboy` | `model` (`"cgbC"`), `highpass` (`"accurate"`), `linkGroupId` 0-255, `fastBoot` bool (true), plus the display group (`colorCorrection`, `dmgPalette`, `lightTemperature`), and `idleSkip` (`"auto"`; `auto` / `off` / `on`, a speed knob the graph build resolves per host: `on` under `retroplug-sdl --perf-defaults`, `off` everywhere else and in an offline render, and always `off` in a link-cable group) |
 
 A console pack's role is its pack's to document: the Mesen pack's `mesen` role (one for its NES, GBA and Master System /
 Game Gear, in [its repo](https://github.com/tommitytom/RetroPlug-mesen)) carries, among its knobs, the NES's

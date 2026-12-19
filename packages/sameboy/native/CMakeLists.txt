@@ -76,14 +76,44 @@ endif()
 
 # --- the pack's test binary (cmake/test-binary.cmake), built by name; sources resolve against this directory.
 
-# Guards the Game Boy's audio path: the four per-channel taps and the mix they re-sum to, the serial port's capture
-# timing against the host's MIDI-in, and every SameBoyModel (SGB variants included) booting and rendering. No Engine:
-# each case builds the core the build function would (docs/modular-graph-phase-f2-design.md section 8), so this binary
-# links no shell target. Run by `pnpm test:plugin`.
+# Guards the Game Boy's audio path: the four per-channel taps and the mix they re-sum to, the wait-loop skip (its
+# exactness, its refusals, real LSDj), the serial port's capture timing against the host's MIDI-in, and every
+# SameBoyModel (SGB variants included) booting and rendering. No Engine: each case builds the core the build function
+# would (docs/modular-graph-phase-f2-design.md section 8), so this binary links no shell target. Run by
+# `pnpm test:plugin`.
 retroplug_add_test_binary(
     NAME     retroplug-sameboy-test
     SOURCES  test/SameBoyStems.test.cpp
              test/SameBoySerialTiming.test.cpp   # host MIDI-in keeps its intra-block sample offset over serial
              test/SameBoyModels.test.cpp         # every SameBoyModel boots + renders
+             test/SameBoyIdleSkip.test.cpp       # the wait-loop ROM, detection, the skip and real LSDj
     LIBS     retroplug-sameboy
     DEFS     RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb")
+
+# The wait-loop ROM the [idle] cases drive: assembled from its source on every build. The .gb is never committed;
+# every test uses this copy. rgbfix owns $014F (the global checksum's low byte), and the test patches it per case.
+# rgbfix is found, not required: the ROM is test-only, so a box with rgbasm and rgblink but no rgbfix still configures,
+# and the ROM target is not created there. The test binary then carries no RP_IDLE_ROM_PATH, and the cases that drive
+# the ROM skip with the reason (CI's runners install all of RGBDS, rgbfix included).
+find_program(SAMEBOY_RGBFIX rgbfix)
+set(_idle_rom "${CMAKE_BINARY_DIR}/sameboy-test-roms/idle-wait.gb")
+if(SAMEBOY_RGBFIX)
+    add_custom_command(
+        OUTPUT "${_idle_rom}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/sameboy-test-roms"
+        COMMAND "${RGBASM}" --include "${CMAKE_SOURCE_DIR}/deps/sameboy/BootROMs" -o "${_idle_rom}.o"
+            "${CMAKE_CURRENT_SOURCE_DIR}/test/roms/idle-wait.asm"
+        COMMAND "${RGBLINK}" -o "${_idle_rom}" "${_idle_rom}.o"
+        COMMAND "${SAMEBOY_RGBFIX}" -v -p 0xFF -m 0x00 "${_idle_rom}"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/test/roms/idle-wait.asm"
+        COMMENT "rgbasm idle-wait.gb"
+        VERBATIM)
+    add_custom_target(sameboy-idle-test-rom DEPENDS "${_idle_rom}")
+    add_dependencies(retroplug-sameboy-test sameboy-idle-test-rom)
+    target_compile_definitions(retroplug-sameboy-test PRIVATE
+        RP_IDLE_ROM_PATH="${_idle_rom}")
+endif()
+
+# PGO for the wrapper as well as the core: its wait-loop skip is the code the idleSkip knob exists for, and it sits
+# outside deps/sameboy.
+retroplug_pgo(retroplug-sameboy)

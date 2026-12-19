@@ -306,6 +306,9 @@ export interface Backend {
    *  `published` is false (and `pixels` empty) until the core has rendered a frame. Read from the
    *  race-free framebuffer triple-buffer, so it is safe to poll while the core plays. */
   getFrame(id: number): FrameData | null;
+  /** `getFrame` for a display poll: while the frame is still the one at `sinceVersion` (a previous result's
+   *  `version`) it answers `unchanged: true` and no pixels instead of copying the same frame again. 0 always copies. */
+  getFrameIfChanged(id: number, sinceVersion: number): FrameData | null;
 
   // --- Live-core debug reads (spec/09-cli-debugging.md) -------------------
   // Unlike the snapshot-registry reads above, these read the LIVE core, so they are valid only on the
@@ -494,7 +497,7 @@ export type EmulatorBackend = Pick<
   | "putResource" | "releaseResource"
   | "setGraph" | "loadScriptPack" | "setParam"
   | "pressButton" | "stageNodeMidi" | "readState" | "readSram" | "readRam" | "writeRam" | "writeSram" | "getFrame"
-  | "capability" | "pumpJobs" | "rejectPendingJobs" | "offlineRun" | "engineRun"
+  | "getFrameIfChanged" | "capability" | "pumpJobs" | "rejectPendingJobs" | "offlineRun" | "engineRun"
 >;
 
 /** Live-core inspection / stepping / breakpoints / profiler — the CLI-only debug facet (spec/09). */
@@ -532,6 +535,10 @@ export interface FrameData {
   height: number;
   published: boolean;
   pixels: Uint8Array;
+  /** Changes whenever a new frame is published; pass it back to getFrameIfChanged. */
+  version?: number;
+  /** getFrameIfChanged only: the frame is still the one at the version asked about (`pixels` empty). */
+  unchanged?: boolean;
 }
 
 // --- Debug-read result types (mirror the native reflect-cpp structs in
@@ -663,6 +670,12 @@ export interface PpuState {
   spriteRamAddr: number;
   /** 32-byte palette RAM ($3F00-$3F1F): [0] = universal background color, [1..] the bg/sprite palettes. */
   paletteRam: Uint8Array;
+  /** A fast video mode's frames since power-on: lite (nothing redrawn), full, partial, and lite frames a mid-frame
+   *  change turned partial. Zero on a core without one; while it runs exact, every frame is full. */
+  fastLite: number;
+  fastFull: number;
+  fastPartial: number;
+  fastConverted: number;
 }
 
 /** One named CPU register (`getCpuRegisters`). `value` is zero-extended to 32 bits; `bits` is the real

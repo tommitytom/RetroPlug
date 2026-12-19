@@ -152,6 +152,28 @@ export function offlineRunner(): Pick<Backend, "offlineRun"> {
   return { offlineRun: (request) => offline.run(request) };
 }
 
+/** RpcFrame as it crosses the wire (BackendTypes.hpp). */
+type RpcFrameWire = {
+  width: number;
+  height: number;
+  published: boolean;
+  version?: number;
+  unchanged?: boolean;
+  data?: Uint8Array;
+};
+
+function toFrame(r: RpcFrameWire | null): FrameData | null {
+  if (r == null || r.width === 0) return null; // no such system, or no framebuffer
+  return {
+    width: r.width,
+    height: r.height,
+    published: r.published,
+    pixels: r.data ?? new Uint8Array(0),
+    version: r.version,
+    unchanged: r.unchanged,
+  };
+}
+
 /** The emulator lifecycle / live params / input / snapshot-reads facet. Throws if no RPC surface is bound. */
 export function createEmulatorClient(): EmulatorBackend {
   const call = makeCall();
@@ -181,11 +203,9 @@ export function createEmulatorClient(): EmulatorBackend {
     offlineRun: (request) => offline.run(request),
     engineRun: (kind, spec, options) => offline.engine(kind, spec, options),
     rejectPendingJobs: (reason) => jobs.rejectAll(reason),
-    getFrame: (id): FrameData | null => {
-      const r = call("getFrame", id) as { width: number; height: number; published: boolean; data?: Uint8Array } | null;
-      if (r == null || r.width === 0) return null; // no such system / no framebuffer
-      return { width: r.width, height: r.height, published: r.published, pixels: r.data ?? new Uint8Array(0) };
-    },
+    getFrame: (id): FrameData | null => toFrame(call("getFrame", id) as RpcFrameWire | null),
+    getFrameIfChanged: (id, sinceVersion): FrameData | null =>
+      toFrame(call("getFrameIfChanged", id, sinceVersion) as RpcFrameWire | null),
   };
 }
 

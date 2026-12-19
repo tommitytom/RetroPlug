@@ -55,6 +55,55 @@ if(RETROPLUG_PROFILE)
     add_compile_options(-g -fno-omit-frame-pointer)
 endif()
 
+# --- PGO for the SameBoy core and its wrapper (docs/handheld-perf-design.md section 6). One build directory, two
+# phases (tools/pgo-build.sh drives them):
+#   gen: compile `sameboy` and `retroplug-sameboy` with profile counters; a training workload runs the real core, and
+#        each object's .gcda is written beside it.
+#   use: recompile them with the profile.
+# The flags also go on every consumer's LINK line: in gen the link is what pulls libgcov in, and under link-time
+# optimisation the codegen and the profile read happen at link time. GCC only: this is GCC's profile format, which
+# neither MSVC nor clang reads. Off by default, so ./build.sh, the dev loop, CI and release.yml are unchanged. The
+# option and retroplug_pgo() live here, not in cmake/packages.cmake (which the pack SDK ships), so no pack is built
+# with them: a pack that wants PGO builds its own, and this option's name is not a contract.
+set(RETROPLUG_PGO "off" CACHE STRING "PGO for the sameboy core and retroplug-sameboy: off | gen | use (GCC only)")
+set_property(CACHE RETROPLUG_PGO PROPERTY STRINGS off gen use)
+# A cache entry keeps the spelling it was given: accept OFF/GEN/USE from the command line as the same values.
+string(TOLOWER "${RETROPLUG_PGO}" RETROPLUG_PGO_LOWER)
+set(RETROPLUG_PGO_FLAGS "")
+if(NOT RETROPLUG_PGO_LOWER STREQUAL "off")
+    if(NOT CMAKE_C_COMPILER_ID STREQUAL "GNU" OR NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        message(FATAL_ERROR
+            "RETROPLUG_PGO=${RETROPLUG_PGO} needs GCC, but this configure uses C='${CMAKE_C_COMPILER_ID}' "
+            "CXX='${CMAKE_CXX_COMPILER_ID}'. Pass -DRETROPLUG_PGO=off (the default), or configure with GCC.")
+    endif()
+    if(RETROPLUG_PGO_LOWER STREQUAL "gen")
+        # single: plain, non-atomic counters. The training session steps a core on one thread, so nothing is lost,
+        # and the counters themselves are cheaper than the atomic ones.
+        set(RETROPLUG_PGO_FLAGS -fprofile-generate -fprofile-update=single)
+    elseif(RETROPLUG_PGO_LOWER STREQUAL "use")
+        # correction: tolerate the counters' lossy sums. missing-profile: the flags ride every consumer's link line,
+        # so every other object on that line has no profile, which is expected rather than a warning worth reading.
+        # partial-training (GCC 10+): code the corpus never ran (another model, a link cable, CGB double speed)
+        # keeps its normal optimisation instead of being optimised for size on a zero count; the speed table's
+        # held-out song is the check on it.
+        set(RETROPLUG_PGO_FLAGS -fprofile-use -fprofile-correction -fprofile-partial-training -Wno-missing-profile)
+    else()
+        message(FATAL_ERROR "RETROPLUG_PGO must be off, gen or use (got '${RETROPLUG_PGO}')")
+    endif()
+    message(STATUS "PGO (sameboy + retroplug-sameboy): ${RETROPLUG_PGO_LOWER} -> ${RETROPLUG_PGO_FLAGS}")
+endif()
+
+# Apply the phase to one target. PRIVATE compile options carry the counters (gen) or the profile read (use);
+# INTERFACE link options put the matching flag on every binary that links the archive, which is where libgcov comes
+# from in gen.
+function(retroplug_pgo target)
+    if(NOT RETROPLUG_PGO_FLAGS)
+        return()
+    endif()
+    target_compile_options(${target} PRIVATE ${RETROPLUG_PGO_FLAGS})
+    target_link_options(${target} INTERFACE ${RETROPLUG_PGO_FLAGS})
+endfunction()
+
 # tell LVGL where to find its config file. Set before add_subdirectory(dpf.js)
 # so RetroPlug's lv_conf.h wins over the framework's default (CACHE no-FORCE).
 set(LV_BUILD_CONF_PATH "${PROJECT_SOURCE_DIR}/packages/native/src/lv_conf.h" CACHE PATH "")
@@ -75,6 +124,19 @@ set(LV_BUILD_CONF_PATH "${PROJECT_SOURCE_DIR}/packages/native/src/lv_conf.h" CAC
 # for every build so dev / CI / release stay consistent. Set (non-FORCE) before
 # dpf.js is added so txiki's option() adopts it; -DBUILD_WITH_WASM=ON still wins.
 set(BUILD_WITH_WASM OFF CACHE BOOL "txiki WebAssembly/WAMR support")
+
+# arm64 binaries target ARMv8.0-A, the ISA of the Cortex-A53 handhelds and the Raspberry Pi 3/4. txiki's mimalloc turns
+# its MI_OPT_ARCH on for every arm64 target, which compiles it with -march=armv8.1-a: inline LSE atomics (casal at its
+# startup ctor) that an ARMv8.0 core traps on, so the binary dies with SIGILL before main. MI_NO_OPT_ARCH keeps it at
+# the compiler's baseline, whose atomics go through libgcc's outline helpers (LSE only when the core has it). A cache
+# default set before dpf.js is added, so no fresh arm64 configure can forget it; -DMI_NO_OPT_ARCH=OFF still wins, and a
+# tree configured earlier has OFF cached and needs -DMI_NO_OPT_ARCH=ON once. Apple is
+# left alone: every Apple arm64 core is ARMv8.4 or later. tools/check-arm64-baseline.sh holds the shipped binaries to
+# ARMv8.0 (build.yml's linux-arm64 job runs it).
+if(NOT APPLE AND (CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64|armv[89].?)$"
+                  OR CMAKE_GENERATOR_PLATFORM STREQUAL "ARM64"))
+    set(MI_NO_OPT_ARCH ON CACHE BOOL "mimalloc: no -march=armv8.1-a (RetroPlug's arm64 targets are ARMv8.0-A)")
+endif()
 
 find_program(NODE_EXECUTABLE node REQUIRED)
 execute_process(

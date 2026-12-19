@@ -121,6 +121,11 @@
       "label": "Fast Boot: On"
      },
      {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
+     },
+     {
       "id": "sys-sep-display",
       "kind": "separator",
       "label": ""
@@ -1283,6 +1288,32 @@
      }
     ]
    },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
+      },
+      "staged": []
+     }
+    ]
+   },
    "sys-color-correction": {
     "default": "Color Correction: Off",
     "steps": [
@@ -1819,6 +1850,11 @@
       "id": "sys-fastboot",
       "kind": "cycler",
       "label": "Fast Boot: On"
+     },
+     {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
      },
      {
       "id": "sys-sep-display",
@@ -2978,6 +3014,32 @@
      }
     ]
    },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
+      },
+      "staged": []
+     }
+    ]
+   },
    "sys-dmg-palette": {
     "default": "DMG Palette: Grey",
     "steps": [
@@ -3411,6 +3473,11 @@
       "id": "sys-fastboot",
       "kind": "cycler",
       "label": "Fast Boot: On"
+     },
+     {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
      },
      {
       "id": "sys-sep-display",
@@ -4565,6 +4632,32 @@
       "label": "Fast Boot: On",
       "stored": {
        "systems.sys0.roles.0.config.fastBoot": true
+      },
+      "staged": []
+     }
+    ]
+   },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
       },
       "staged": []
      }
@@ -6747,6 +6840,11 @@
       "label": "Fast Boot: On"
      },
      {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
+     },
+     {
       "id": "sys-sep-display",
       "kind": "separator",
       "label": ""
@@ -8191,6 +8289,32 @@
      }
     ]
    },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
+      },
+      "staged": []
+     }
+    ]
+   },
    "sys-color-correction": {
     "default": "Color Correction: Off",
     "steps": [
@@ -8727,6 +8851,11 @@
       "id": "sys-fastboot",
       "kind": "cycler",
       "label": "Fast Boot: On"
+     },
+     {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
      },
      {
       "id": "sys-sep-display",
@@ -9911,6 +10040,32 @@
      }
     ]
    },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
+      },
+      "staged": []
+     }
+    ]
+   },
    "sys-color-correction": {
     "default": "Color Correction: Off",
     "steps": [
@@ -10586,6 +10741,11 @@
       "id": "sys-fastboot",
       "kind": "cycler",
       "label": "Fast Boot: On"
+     },
+     {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
      },
      {
       "id": "sys-sep-display",
@@ -11873,6 +12033,32 @@
      }
     ]
    },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
+      },
+      "staged": []
+     }
+    ]
+   },
    "sys-color-correction": {
     "default": "Color Correction: Off",
     "steps": [
@@ -12409,6 +12595,11 @@
       "id": "sys-fastboot",
       "kind": "cycler",
       "label": "Fast Boot: On"
+     },
+     {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
      },
      {
       "id": "sys-sep-display",
@@ -13437,7 +13628,8 @@
        "systems.sys0.roles.0.config.colorCorrection": "disabled",
        "systems.sys0.roles.0.config.dmgPalette": "grey",
        "systems.sys0.roles.0.config.lightTemperature": 0,
-       "systems.sys0.roles.0.config.linkGroupId": 0
+       "systems.sys0.roles.0.config.linkGroupId": 0,
+       "systems.sys0.roles.0.config.idleSkip": "auto"
       },
       "staged": []
      },
@@ -13574,6 +13766,32 @@
       "label": "Fast Boot: On",
       "stored": {
        "systems.sys0.roles.0.config.fastBoot": true
+      },
+      "staged": []
+     }
+    ]
+   },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
       },
       "staged": []
      }
@@ -14115,6 +14333,11 @@
       "id": "sys-fastboot",
       "kind": "cycler",
       "label": "Fast Boot: On"
+     },
+     {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
      },
      {
       "id": "sys-sep-display",
@@ -15161,6 +15384,7 @@
        "systems.sys0.roles.0.config.model": "cgbD",
        "systems.sys0.roles.0.config.highpass": "accurate",
        "systems.sys0.roles.0.config.fastBoot": true,
+       "systems.sys0.roles.0.config.idleSkip": "auto",
        "systems.sys0.roles.0.config.colorCorrection": "disabled",
        "systems.sys0.roles.0.config.dmgPalette": "grey",
        "systems.sys0.roles.0.config.lightTemperature": 0
@@ -15300,6 +15524,32 @@
       "label": "Fast Boot: On",
       "stored": {
        "systems.sys0.roles.0.config.fastBoot": true
+      },
+      "staged": []
+     }
+    ]
+   },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
       },
       "staged": []
      }
@@ -15874,6 +16124,11 @@
       "id": "sys-fastboot",
       "kind": "cycler",
       "label": "Fast Boot: On"
+     },
+     {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
      },
      {
       "id": "sys-sep-display",
@@ -16901,7 +17156,8 @@
        "systems.sys0.roles.0.config.colorCorrection": "disabled",
        "systems.sys0.roles.0.config.dmgPalette": "grey",
        "systems.sys0.roles.0.config.lightTemperature": 1,
-       "systems.sys0.roles.0.config.fastBoot": true
+       "systems.sys0.roles.0.config.fastBoot": true,
+       "systems.sys0.roles.0.config.idleSkip": "auto"
       },
       "staged": []
      },
@@ -17038,6 +17294,32 @@
       "label": "Fast Boot: On",
       "stored": {
        "systems.sys0.roles.0.config.fastBoot": true
+      },
+      "staged": []
+     }
+    ]
+   },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
       },
       "staged": []
      }
@@ -17579,6 +17861,11 @@
       "id": "sys-fastboot",
       "kind": "cycler",
       "label": "Fast Boot: On"
+     },
+     {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
      },
      {
       "id": "sys-sep-display",
@@ -18605,6 +18892,7 @@
        "systems.sys0.roles.0.config.highpass": "accurate",
        "systems.sys0.roles.0.config.linkGroupId": 0,
        "systems.sys0.roles.0.config.fastBoot": true,
+       "systems.sys0.roles.0.config.idleSkip": "auto",
        "systems.sys0.roles.0.config.colorCorrection": "disabled",
        "systems.sys0.roles.0.config.dmgPalette": "grey",
        "systems.sys0.roles.0.config.lightTemperature": 0
@@ -18744,6 +19032,32 @@
       "label": "Fast Boot: On",
       "stored": {
        "systems.sys0.roles.0.config.fastBoot": true
+      },
+      "staged": []
+     }
+    ]
+   },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
       },
       "staged": []
      }
@@ -19540,6 +19854,11 @@
       "id": "sys-fastboot",
       "kind": "cycler",
       "label": "Fast Boot: On"
+     },
+     {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
      },
      {
       "id": "sys-sep-display",
@@ -20827,6 +21146,32 @@
      }
     ]
    },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
+      },
+      "staged": []
+     }
+    ]
+   },
    "sys-color-correction": {
     "default": "Color Correction: Off",
     "steps": [
@@ -21483,6 +21828,11 @@
       "id": "sys-fastboot",
       "kind": "cycler",
       "label": "Fast Boot: On"
+     },
+     {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
      },
      {
       "id": "sys-sep-display",
@@ -22770,6 +23120,32 @@
      }
     ]
    },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
+      },
+      "staged": []
+     }
+    ]
+   },
    "sys-color-correction": {
     "default": "Color Correction: Off",
     "steps": [
@@ -23383,6 +23759,11 @@
       "id": "sys-fastboot",
       "kind": "cycler",
       "label": "Fast Boot: On"
+     },
+     {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
      },
      {
       "id": "sys-sep-display",
@@ -24665,6 +25046,32 @@
       "label": "Fast Boot: On",
       "stored": {
        "systems.sys0.roles.0.config.fastBoot": true
+      },
+      "staged": []
+     }
+    ]
+   },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
       },
       "staged": []
      }
@@ -27536,6 +27943,11 @@
       "label": "Fast Boot: On"
      },
      {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
+     },
+     {
       "id": "sys-sep-display",
       "kind": "separator",
       "label": ""
@@ -28852,6 +29264,32 @@
       "label": "Fast Boot: On",
       "stored": {
        "systems.sys0.roles.0.config.fastBoot": true
+      },
+      "staged": []
+     }
+    ]
+   },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
       },
       "staged": []
      }
@@ -30556,6 +30994,11 @@
       "label": "Fast Boot: On"
      },
      {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
+     },
+     {
       "id": "sys-sep-display",
       "kind": "separator",
       "label": ""
@@ -31985,6 +32428,32 @@
      }
     ]
    },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
+      },
+      "staged": []
+     }
+    ]
+   },
    "sys-color-correction": {
     "default": "Color Correction: Off",
     "steps": [
@@ -32620,6 +33089,11 @@
       "id": "sys-fastboot",
       "kind": "cycler",
       "label": "Fast Boot: On"
+     },
+     {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
      },
      {
       "id": "sys-sep-display",
@@ -34020,6 +34494,32 @@
       "label": "Fast Boot: On",
       "stored": {
        "systems.sys0.roles.0.config.fastBoot": true
+      },
+      "staged": []
+     }
+    ]
+   },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
       },
       "staged": []
      }
@@ -42252,6 +42752,11 @@
       "label": "Fast Boot: On"
      },
      {
+      "id": "sys-idle-skip",
+      "kind": "cycler",
+      "label": "Idle Skip: Auto"
+     },
+     {
       "id": "sys-sep-display",
       "kind": "separator",
       "label": ""
@@ -43568,6 +44073,32 @@
       "label": "Fast Boot: On",
       "stored": {
        "systems.sys0.roles.0.config.fastBoot": true
+      },
+      "staged": []
+     }
+    ]
+   },
+   "sys-idle-skip": {
+    "default": "Idle Skip: Auto",
+    "steps": [
+     {
+      "label": "Idle Skip: Off",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "off"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: On",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "on"
+      },
+      "staged": []
+     },
+     {
+      "label": "Idle Skip: Auto",
+      "stored": {
+       "systems.sys0.roles.0.config.idleSkip": "auto"
       },
       "staged": []
      }

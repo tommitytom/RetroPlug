@@ -1015,6 +1015,12 @@ export class MockBackend implements Backend {
     return { width: 160, height: 144, published: false, pixels: new Uint8Array(0) };
   }
 
+  getFrameIfChanged(id: number, _sinceVersion: number): FrameData | null {
+    this.log.push("getFrameIfChanged");
+    if (!this.systems.has(id)) return null;
+    return { width: 160, height: 144, published: false, pixels: new Uint8Array(0), version: 0 };
+  }
+
   // Live-core debug reads: the mock has no real core, so these are deterministic stand-ins that keep
   // `implements Backend` satisfied (the real behaviour is proven against the native backend).
   getApuState(_id: number): ApuState {
@@ -1047,6 +1053,7 @@ export class MockBackend implements Backend {
       scanline: 0, cycle: 0, frameCount: 0, control: 0, mask: 0, status: 0,
       scrollX: 0, videoRamAddr: 0, tmpVideoRamAddr: 0, writeToggle: false, spriteRamAddr: 0,
       paletteRam: new Uint8Array(32),
+      fastLite: 0, fastFull: 0, fastPartial: 0, fastConverted: 0,
     };
   }
 

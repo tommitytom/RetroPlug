@@ -98,6 +98,7 @@ function mockCtx(): { ctx: RenderContext; backend: MockCart } {
   backend.seed(ROM, trackfixRom("TRAKFIX1"));
   backend.seed("/roms/song.sav", packSongs([{ name: "PING", note: 69 }]));
   const project = {
+    graph: { setPerfDefaults: () => true },
     systems: { addSystem: () => 1, view: () => [{ id: 1 }], adopt: () => {}, loadState: () => 1 },
   } as unknown as RenderContext["project"];
   const ctx: RenderContext = { backend, audio: new SpyAudio(), project, registry: buildAppRegistry() };

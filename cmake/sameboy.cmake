@@ -22,13 +22,14 @@ endif()
 #     Core/camera.c's noise seed read and written as relaxed atomics, and
 #     Core/sgb.c's jingle sine table built by a load-time constructor instead of
 #     on first use.
+#   - sameboy-idle-advance.patch: GB_idle_advance / GB_idle_can_skip in Core/gb.{c,h}, the wait-loop skip's core seam.
 # A future submodule bump that invalidates a patch fails LOUDLY at configure
 # rather than silently dropping what it adds.
 find_package(Git QUIET)
 if(NOT GIT_FOUND)
     message(FATAL_ERROR "git is required to apply the SameBoy patches (cmake/patches/sameboy-*.patch)")
 endif()
-foreach(_SAMEBOY_PATCH_NAME sameboy-per-channel-audio sameboy-process-statics)
+foreach(_SAMEBOY_PATCH_NAME sameboy-per-channel-audio sameboy-process-statics sameboy-idle-advance)
     set(_SAMEBOY_PATCH "${CMAKE_SOURCE_DIR}/cmake/patches/${_SAMEBOY_PATCH_NAME}.patch")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_SAMEBOY_PATCH}")
     # `git apply --reverse --check` succeeds only when the patch is already present.
@@ -154,3 +155,8 @@ target_compile_definitions(sameboy PUBLIC
     GB_VERSION="${SAMEBOY_VERSION}"
 )
 set_target_properties(sameboy PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# PGO (RETROPLUG_PGO in the root CMakeLists): the phase's flags on this core only, its compile line and its consumers'
+# link lines. The root refuses the option on any compiler that is not GCC, so the Windows clang-cl branch above never
+# sees it on.
+retroplug_pgo(sameboy)

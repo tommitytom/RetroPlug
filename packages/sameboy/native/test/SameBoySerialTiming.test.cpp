@@ -47,6 +47,24 @@ std::unique_ptr<SameBoySystem> buildMgb() {
     return sys;
 }
 
+#ifdef RP_IDLE_ROM_PATH
+// The idle-skip test ROM with $014F set to `testCase` (the same built image the [idle] cases drive), for the cases
+// that need a wait loop the skip can engage in. `runSerialByte` boots such a case to its wait with no input queued.
+std::vector<std::uint8_t> readIdleRom(std::uint8_t testCase) {
+    std::FILE* f = std::fopen(RP_IDLE_ROM_PATH, "rb");
+    REQUIRE(f != nullptr);
+    std::fseek(f, 0, SEEK_END);
+    const long n = std::ftell(f);
+    std::fseek(f, 0, SEEK_SET);
+    REQUIRE(n > 0x150);
+    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(n));
+    REQUIRE(std::fread(bytes.data(), 1, bytes.size(), f) == bytes.size());
+    std::fclose(f);
+    bytes[0x14F] = testCase;
+    return bytes;
+}
+#endif
+
 // Shift a full byte out MSB-first through nextSerialInBit(), reassembling it.
 std::uint8_t drainByte(SameBoySystem& sys) {
     std::uint8_t out = 0;
@@ -112,4 +130,82 @@ TEST_CASE("SameBoy rebases serial offsets past the block end", "[audio][sameboy]
     std::uint8_t front = 0;
     REQUIRE(sys->peekSerialByte(front));
     CHECK(front == 0x42);
+}
+
+#ifdef RP_IDLE_ROM_PATH
+// Boot the ROM's case 5 (its two-flag wait with the port armed as a slave) to that wait, queue `byte` at frame 200 of
+// the next block, and run it. The serial ISR writes NR23 as its marker, so its sample is when the delivered byte
+// reached the port: the observable for "the skip kept the byte's intra-block offset".
+struct SerialRun {
+    std::uint64_t replayed = 0;       // idle-replayed instructions the byte's block added
+    bool          delivered = false;  // the byte queue drained in that block
+    bool          marker = false;     // the serial ISR's write was logged
+    std::uint64_t sample = 0;         // and its sample
+};
+
+SerialRun runSerialByte(SameBoyIdleSkip mode) {
+    SameBoyConfig cfg;
+    cfg.model    = SameBoyModel::CgbC;
+    cfg.fastBoot = true;
+    cfg.idleSkip = mode;
+    auto sys = std::make_unique<SameBoySystem>(1, cfg, readIdleRom(5));
+    sys->onActivate(48000.0);
+
+    constexpr std::uint32_t kFrames = 512;
+    std::vector<float> l(kFrames, 0.0f), r(kFrames, 0.0f);
+    float* outs[2] = {l.data(), r.data()};
+    AudioBlockInfo info{};
+    info.frames     = kFrames;
+    info.sampleRate = 48000.0;
+    auto block = [&] {
+        sys->prepareForBlock(info);
+        while (sys->stepIfBelowTarget(kFrames)) {
+        }
+        sys->finishBlock(info, outs, 2);
+    };
+
+    // Boot far enough that the ROM is in its serial-armed wait with SC armed.
+    for (int i = 0; i < 50; ++i) block();
+    const std::uint64_t replayedBefore = sys->idleReplayed();
+    sys->beginApuWriteLog(1u << 16);
+    sys->pushSerialIn(/*frame=*/200, /*byte=*/0x5A);
+    block();
+    sys->endApuWriteLog();
+
+    SerialRun run;
+    run.replayed  = sys->idleReplayed() - replayedBefore;
+    run.delivered = sys->serialIn_.empty();
+    for (const SameBoySystem::ApuWrite& write : sys->apuWriteLog()) {
+        if (write.addr != 0xFF18) continue; // NR23
+        run.marker = true;
+        run.sample = write.sample;
+        break;
+    }
+    return run;
+}
+#endif
+
+TEST_CASE("idleSkip keeps a host serial byte at its intra-block offset", "[audio][sameboy][serial][idle]") {
+#ifndef RP_IDLE_ROM_PATH
+    SKIP("the idle-wait test ROM is not built: rgbfix was not found at configure time");
+#else
+    // The skip must stop at a queued serial byte's offset and return, so the pump in stepIfBelowTarget delivers it
+    // there instead of at the block end (up to 21 ms late at 1024 frames). Case 5's port is armed as a slave and its
+    // flag is the serial ISR's, so the byte ends the wait; mGB's own serial wait is a delay loop whose counter register
+    // changes every iteration, so it never becomes a verified head and the skip cannot engage in it (measured: 0
+    // replayed instructions, 24 rejected variants).
+    const SerialRun exact = runSerialByte(SameBoyIdleSkip::Off);
+    REQUIRE(exact.delivered);
+    REQUIRE(exact.marker);
+    CHECK(exact.replayed == 0); // nothing skips with the knob Off
+
+    const SerialRun skip = runSerialByte(SameBoyIdleSkip::On);
+    REQUIRE(skip.marker);
+    CHECK(skip.delivered);   // the byte arrived in the block, not at its end
+    CHECK(skip.replayed > 0); // and the skip really engaged in that block
+    // The serial ISR's write lands where the byte reached the port, and the skip stops at an exact instruction
+    // boundary there, well inside the design's 0.25 ms bound.
+    const std::uint64_t delta = skip.sample > exact.sample ? skip.sample - exact.sample : exact.sample - skip.sample;
+    CHECK(delta <= 12); // 0.25 ms at 48 kHz
+#endif
 }

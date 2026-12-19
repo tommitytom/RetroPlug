@@ -160,6 +160,7 @@ read of a core's state routes through the `SnapshotRegistry`. No method walks a 
 | `readSram` | `(uint32 id) → optional<Bytestring>` | SRAM sliced from the published savestate |
 | `screenshot` | `(uint32 id, string path) → bool` | encodes the registry frame to PNG |
 | `getFrame` | `(uint32 id) → RpcFrame` | registry frame, raw XRGB8888 |
+| `getFrameIfChanged` | `(uint32 id, double sinceVersion) → RpcFrame` | `getFrame` for a display poll: `unchanged` and no `data` while the registry frame is still at `sinceVersion` (0 = always copy). `version` moves on each new frame and never repeats for an id, a rebuild under the same id included, and the registry copies a core frame only when the core published one (`FrameBufferTriple::version()`) |
 | `pressButton` | `(uint32 id, uint32 button, bool down) → bool` | joypad transition → the addressed core. A `button` above 255 is sent as 0xFF, a byte no console's table names (SameBoy bounds one, and a console pack's table names no button for it: each of the Mesen pack's consoles' remaps answers -1), so a malformed value drives nothing rather than wrapping onto a real button |
 | `renderAudio` | `(double ms) → Bytestring` | synchronous pull render, interleaved f32 L/R, into a graph TS built for 2 host channels; empty while the audio thread owns the engine or the running graph writes another width (as are `renderAudioPerSystem` / `renderAudioPerChannel`, for 2 channels per system or stream) |
 | `setTransport` / `setBpm` | `→ bool` | queued transport ops |
@@ -535,7 +536,7 @@ wire could drive; everything else, display knobs, accuracy switches and latencie
 
 | Node | Settings | Params |
 |---|---|---|
-| `rp.sameboy.gb` | `system`, `rom`, `sram`, `state`, `romName`, `model`, `fastBoot`, `highpass`, `colorCorrection`, `dmgPalette`, `lightTemperature`, `serialOutCapture` | `gain` |
+| `rp.sameboy.gb` | `system`, `rom`, `sram`, `state`, `romName`, `model`, `fastBoot`, `idleSkip`, `highpass`, `colorCorrection`, `dmgPalette`, `lightTemperature`, `serialOutCapture` | `gain` |
 
 A console pack's system node declares its own settings and params the same way, on the same template (the Mesen
 pack's NES, GBA and SMS nodes, in its own repo).
@@ -560,7 +561,10 @@ pack's NES, GBA and SMS nodes, in its own repo).
   the document, never clamped. A field the type does not know is ignored (the settings reader takes extra fields, as
   every C++ node's does), so a misspelt knob plans and does nothing (a strict reader would refuse it at plan time); that
   is why `BuildGraphGoldens.test.cpp` holds every golden document's system nodes to the fields their types' schemas
-  list. `serialOutCapture` is `off`, `listen` (master sync) or `drive` (MI.OUT). `gain` is dB from -90 to 12, default 0;
+  list. `serialOutCapture` is `off`, `listen` (master sync) or `drive` (MI.OUT); `idleSkip` is `off` or `on` (the Game
+  Boy's wait-loop skip, [handheld-perf-design.md](../docs/handheld-perf-design.md) section 5: the role's `auto` never
+  reaches the node, the graph build resolves it), and it is live: a change reaches the core at its next block without
+  a restart, as the display knobs do. `gain` is dB from -90 to 12, default 0;
   `expansionVolume` an int param, whole percent of unity from 0 to 200, default 100, as the core takes it. The
   construct-time fields are the ones the core reads as it boots and has no setter for: the Game Boy has none, and a
   console pack's node names its own (the Mesen pack's NES its `sdRoot`, FIFO and N8 link fields and
@@ -872,7 +876,8 @@ The ordering guarantees are the load-bearing detail:
   a core is built returns real bytes with no block yet rendered. `claim` requires the core to
   already have `enableStateSnapshot()`'d (for `stateRegions()`).
 - **`publishSystem(system, frames, sampleRate)`**, which `processBlock` calls for each of the
-  running plan's systems in slot order: `find(id)`; copy the framebuffer **every block** (cheap); on
+  running plan's systems in slot order: `find(id)`; copy work RAM and battery **every block** (cheap) and the framebuffer only when its
+  `FrameBufferTriple::version()` moved; on
   the coarse interval (`kStateIntervalSec = 0.5`, matching the core's own snapshot cadence via
   `sampleAccum`) `readStateSnapshot` the core's published slot straight into `state`'s next write
   slot and slice `sram` out of it, publishing both. The two triples match in size and in their
@@ -1375,7 +1380,9 @@ know is ignored, because a member added at the same level is additive; one whose
 dead on an older host bumps the level instead, which that host refuses whole (level 4 added `inserts`, below;
 level 5 holds a pack's node types to its id, so a pack a level-4 host loaded may be refused; level 6 adds
 `SystemBase`'s `coreCountersInto`, `storageRootInto` and `storageLabel` and the storage capability, so every level-5
-pack is refused, a cart pack with no core included).
+pack is refused, a cart pack with no core included; level 7 adds `FrameBufferTriple`'s publish sequence, which moves
+its layout, `PpuState`'s four fast-video frame counts and `ConsoleDescriptor.speedKnobs`, so every level-6 pack is
+refused).
 
 A pack declares **audio inserts** in its package's `retroplug.inserts` (`{ "<kind>": { node, input, output, enable?,
 params? } }`), which `tools/build-pack-halves.mjs` copies into the stamped `pack.json`. `PackManifest` holds the

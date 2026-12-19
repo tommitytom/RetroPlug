@@ -5,12 +5,13 @@
 // A mock backend and a silent driver: the audio is nothing here, only the document the store published.
 // It runs the library in-process, on an exact-blocks engine; the bytes users get are the render baseline's.
 import { test, expect } from "@retroplug/testing";
+import "../_trackfix";
 import { MockBackend } from "../../testing/mockBackend";
 import { ProjectStore } from "../../src/projectStore";
 import { RecentStore } from "../../src/recentStore";
 import { buildAppRegistry } from "../../src/appHost";
 import { runRenderJob, type RenderContext, type RenderOpts } from "../../src/render";
-import { gbRom } from "../systems/fixtures";
+import { gbRom, toneRom } from "../systems/fixtures";
 
 /** The driver calls a fixed render makes, answering silence. Typed to the context's own driver type, so a render that
  *  starts calling another method fails to compile here rather than at runtime. */
@@ -48,4 +49,29 @@ test("a render's document carries the instance's gain as its system node's gain 
   });
   const [id] = project.systems.systems().map((e) => e.id);
   expect(be.graphNode(`sys-${id}`)?.params).toEqual({ gain: -6 });
+});
+
+// An offline render is the reference whatever host runs it (docs/handheld-perf-design.md section 3): a speed knob the
+// instance leaves at auto resolves exact even where the host's performance defaults are on, as retroplug-sdl
+// --perf-defaults leaves the control plane's graph, and one it set explicitly is carried as set.
+test("a render resolves an auto speed knob exact under the host's perf defaults, and keeps an explicit one", () => {
+  for (const [stored, expected] of [
+    ["auto", "exact"],
+    ["fast", "fast"],
+  ] as const) {
+    const be = new MockBackend("/config");
+    be.seed("/roms/tone.rpfix", toneRom());
+    const registry = buildAppRegistry();
+    const project = new ProjectStore(be, new RecentStore(be), registry);
+    project.graph.setPerfDefaults(true);
+    const roles = [{ kind: "consolefix", config: { pace: stored } }];
+    runRenderJob(
+      { backend: be, audio: silentAudio(), project, registry },
+      opts({ rom: "/roms/tone.rpfix", out: "/out/tone.wav", roles }),
+      { log: () => {}, warn: () => {} },
+    );
+    const [id] = project.systems.systems().map((e) => e.id);
+    expect(be.graphNode(`sys-${id}`)?.settings?.pace, stored).toBe(expected);
+    expect(project.graph.perfDefaults).toBe(false);
+  }
 });

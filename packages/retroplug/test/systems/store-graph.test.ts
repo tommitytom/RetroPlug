@@ -280,7 +280,16 @@ test("a setting edit publishes its system node's settings, without a re-arm; a l
   expect(be.graphNode(`sys-${a}`)?.settings?.highpass).toBe("removeDcOffset");
   sys.setRoleConfig(a, "sameboy", { model: "dmgB", dmgPalette: "dmg" });
   expect(knobs(be, a)).toEqual(
-    canon({ model: "dmgB", fastBoot: true, highpass: "removeDcOffset", colorCorrection: "disabled", dmgPalette: "dmg", lightTemperature: 0, serialOutCapture: "off" }),
+    canon({
+      model: "dmgB",
+      fastBoot: true,
+      idleSkip: "off",
+      highpass: "removeDcOffset",
+      colorCorrection: "disabled",
+      dmgPalette: "dmg",
+      lightTemperature: 0,
+      serialOutCapture: "off",
+    }),
   );
   sys.setRoleConfig(c, "consolefix", { transpose: 5, expansionVolume: 25 }); // the document carries the param too
   expect(be.graphNode(`sys-${c}`)?.settings?.transpose).toBe(5);

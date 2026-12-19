@@ -67,11 +67,17 @@ enum RamByte : std::size_t {
 // The tap modes, numbered as the NES's export modes are.
 enum class Layout : std::uint32_t { Mix = 0, Split = 1, SplitRef = 2, Voices = 3 };
 
+// The speed knob (`pace`, the console's ConsoleDescriptor.speedKnobs entry), as the node takes it: the role's `auto`
+// is resolved by the graph build. The core records it and reports it as the counter consolefix.pace; neither value
+// changes anything it renders, so a test holds the whole `auto` path to a knob with no audible effect.
+enum class Pace : std::uint32_t { Exact = 0, Fast = 1 };
+
 // What the build function reads from the request's config: the construct-time layout, and the transpose the settings
 // carry, so a core is built at the value the document names.
 struct ToneConfig {
     std::uint32_t layout = 0;
     std::int32_t transpose = 0;
+    std::uint32_t pace = 0;  // the speed knob (Pace) the settings carry
     std::string sdRoot;  // the host folder the core reports as its emulated storage; empty presents none
 };
 
@@ -182,6 +188,9 @@ public:
     // The live knobs.
     void setTranspose(int semitones);
     void setLevel(int percent);
+    // The speed knob: set on the block thread by the node, read by the counters on any thread.
+    void setPace(Pace pace) { pace_.store(static_cast<std::uint32_t>(pace), std::memory_order_relaxed); }
+    Pace pace() const { return static_cast<Pace>(pace_.load(std::memory_order_relaxed)); }
 
     // The build function's seeding: the battery, then a savestate over it (SystemBase::seedSramAndState).
     void seed(const std::vector<std::uint8_t>& sram, const std::vector<std::uint8_t>& state) {
@@ -206,9 +215,11 @@ public:
     // Every run the core consumed since the last drain, in the order it consumed them: the block thread appends under
     // the mutex, to an arena reserved at construction, and a run past its bound is not echoed.
     void drainCoreBytesInto(rp::ByteSink out) override;
-    // One counter, consolefix.blocks: the blocks finishBlock has rendered since the core was built.
+    // Two counters: consolefix.blocks, the blocks finishBlock has rendered since the core was built, and
+    // consolefix.pace, the speed knob the node last applied (0 exact, 1 fast).
     void coreCountersInto(rp::Sink<CoreCounter> out) const override {
         out(CoreCounter{"consolefix.blocks", blocks_.load(std::memory_order_relaxed)});
+        out(CoreCounter{"consolefix.pace", pace_.load(std::memory_order_relaxed)});
     }
     // The emulated card's folder (empty: no storage), and its title.
     void storageRootInto(rp::ByteSink out) const override {
@@ -220,6 +231,7 @@ private:
     friend class ToneDebug;
 
     std::atomic<std::uint64_t> blocks_{0};  // the blocks finishBlock has rendered
+    std::atomic<std::uint32_t> pace_{0};    // Pace
 
     // The snapshot hooks and the build seed's restore, private as SystemBase keeps them. The live state is
     // kStateSize bytes; the ceiling is what the registry's slot is sized to.

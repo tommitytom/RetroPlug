@@ -3,13 +3,14 @@
 //
 //   consolefix       the system role, whose kind is the core: transpose, layout and level, and, each only when a
 //                    config sets it, `driveRealCart` (the platform's opt-out, which a test's real cart reads),
-//                    `sdRoot` (the folder the core reports as its card) and `expansionVolume` (the param a driven
-//                    cart takes from its system)
+//                    `sdRoot` (the folder the core reports as its card), `expansionVolume` (the param a driven
+//                    cart takes from its system) and `pace` (the speed knob: `auto`, `exact` or `fast`)
 //   consolefix-midi  the feature role the protocol node is placed for, with no settings
 import { definePackage } from "@retroplug/core/definePackage";
 import type { RoleType, RomProvider } from "@retroplug/core/systemRoles";
 
 const LAYOUT_VALUES = ["mix", "split", "splitRef", "voices"] as const;
+const PACE_VALUES = ["auto", "exact", "fast"] as const;
 
 const clamp = (v: unknown, min: number, max: number, fallback: number): number =>
   typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback;
@@ -25,10 +26,11 @@ export const CONSOLEFIX_ROLE: RoleType = {
         layout:
           typeof o.layout === "string" && (LAYOUT_VALUES as readonly string[]).includes(o.layout) ? o.layout : "mix",
         level: clamp(o.level, 0, 200, 100),
-        // The platform's realCartOptOut, the card's folder and the cart's expansion volume: each kept when a config
-        // sets it, and absent otherwise, so no existing config moves.
+        // The platform's realCartOptOut, the card's folder, the cart's expansion volume and the speed knob: each kept
+        // when a config sets it, and absent otherwise, so no existing config moves.
         ...(typeof o.driveRealCart === "boolean" ? { driveRealCart: o.driveRealCart } : {}),
         ...(typeof o.sdRoot === "string" ? { sdRoot: o.sdRoot } : {}),
+        ...(typeof o.pace === "string" && (PACE_VALUES as readonly string[]).includes(o.pace) ? { pace: o.pace } : {}),
         ...(typeof o.expansionVolume === "number" && Number.isFinite(o.expansionVolume)
           ? { expansionVolume: clamp(o.expansionVolume, 0, 200, 100) }
           : {}),

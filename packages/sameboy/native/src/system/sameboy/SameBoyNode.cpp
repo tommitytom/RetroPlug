@@ -49,6 +49,7 @@ struct GameBoySettings {
     std::optional<std::string>                romName;
     std::optional<knobs::Label<SameBoyModel>>           model;
     std::optional<bool>                                 fastBoot;
+    std::optional<knobs::Label<SameBoyIdleSkip>>        idleSkip;  // concrete values only, auto resolved in TS
     std::optional<knobs::Label<SameBoyHighpass>>        highpass;
     std::optional<knobs::Label<SameBoyColorCorrection>> colorCorrection;
     std::optional<knobs::Label<SameBoyDmgPalette>>      dmgPalette;
@@ -69,6 +70,7 @@ struct GameBoySettings {
     struct Applied {
         std::optional<knobs::Label<SameBoyModel>>           model;
         std::optional<bool>                                 fastBoot;
+        std::optional<knobs::Label<SameBoyIdleSkip>>        idleSkip;
         std::optional<knobs::Label<SameBoyHighpass>>        highpass;
         std::optional<knobs::Label<SameBoyColorCorrection>> colorCorrection;
         std::optional<knobs::Label<SameBoyDmgPalette>>      dmgPalette;
@@ -76,7 +78,7 @@ struct GameBoySettings {
         std::optional<knobs::Label<SerialOutCapture>>       serialOutCapture;
     };
     Applied liveKnobs() const {
-        return {model, fastBoot, highpass, colorCorrection, dmgPalette, lightTemperature, serialOutCapture};
+        return {model, fastBoot, idleSkip, highpass, colorCorrection, dmgPalette, lightTemperature, serialOutCapture};
     }
 };
 
@@ -156,6 +158,7 @@ struct GameBoy : SystemNode<GameBoy, SameBoySystem, GameBoySettings> {
         SameBoyConfig c;
         if (s.model) c.model = knobs::valueOf<SameBoyModel>(*s.model);
         if (s.fastBoot) c.fastBoot = *s.fastBoot;
+        if (s.idleSkip) c.idleSkip = knobs::valueOf<SameBoyIdleSkip>(*s.idleSkip);
         if (s.highpass) c.highpass = knobs::valueOf<SameBoyHighpass>(*s.highpass);
         if (s.colorCorrection) c.colorCorrection = knobs::valueOf<SameBoyColorCorrection>(*s.colorCorrection);
         if (s.dmgPalette) c.dmgPalette = knobs::valueOf<SameBoyDmgPalette>(*s.dmgPalette);
@@ -176,6 +179,8 @@ struct GameBoy : SystemNode<GameBoy, SameBoySystem, GameBoySettings> {
     // mode is decoded in the other.
     void apply(const Settings& to, const Applied& from) noexcept {
         if (knobs::moved(to.fastBoot, from.fastBoot)) core->setFastBoot(*to.fastBoot);
+        if (knobs::moved(to.idleSkip, from.idleSkip))
+            core->setIdleSkip(knobs::valueOf<SameBoyIdleSkip>(*to.idleSkip));
         if (knobs::moved(to.model, from.model)) core->setModel(knobs::valueOf<SameBoyModel>(*to.model));
         if (knobs::moved(to.highpass, from.highpass))
             core->setHighpass(knobs::valueOf<SameBoyHighpass>(*to.highpass));

@@ -33,6 +33,7 @@
 #include "TypedRpcServer.h"
 #include "codecs/QuickJSCodec.h"
 #include "graph/Packages.hpp"
+#include "transport/FrameBufferTriple.hpp"
 #include "transport/MidiTypes.hpp"
 #include "host/HostServices.hpp"
 #include "host/IdleReclaimProbe.hpp"
@@ -1365,6 +1366,126 @@ TEST_CASE("a build that fails refuses the document and leaves the running plan, 
     CHECK(e.liveSystemCount() == cores);
     CHECK(e.registry().liveCount() == slots);
     CHECK(e.resourcePinCount(mgbRom) == 1);
+}
+
+TEST_CASE("a frame triple's version moves by two on each publish, and a seeded one starts past its seed",
+          "[engine-graph][systems]") {
+    std::vector<std::uint32_t> px(8);
+    FrameBufferTriple fresh(4, 2);
+    CHECK(fresh.version() == 0);
+    CHECK_FALSE(fresh.readInto(px.data(), 8));  // never published
+    fresh.publish();
+    CHECK(fresh.version() == 2);
+    CHECK(fresh.readInto(px.data(), 8));
+    fresh.publish();
+    CHECK(fresh.version() == 4);
+
+    // A replacement triple for the same system continues past the old one's versions; an odd seed rounds up.
+    FrameBufferTriple seeded(4, 2, 7);
+    CHECK(seeded.version() == 8);
+    CHECK_FALSE(seeded.readInto(px.data(), 8));  // still never published, whatever its seed
+    seeded.publish();
+    CHECK(seeded.version() == 10);
+    CHECK(seeded.readInto(px.data(), 8));
+}
+
+// A core with a framebuffer and nothing else: a case publishes its frames by hand.
+class FrameCore final : public SystemBase {
+public:
+    explicit FrameCore(SystemId id) : SystemBase(id), frames_(4, 2) {}
+    void onActivate(double) override {}
+    void onSampleRateChanged(double) override {}
+    FrameBufferTriple* framebuffer() override { return &frames_; }
+    void publishFrame() { frames_.publish(); }
+
+private:
+    FrameBufferTriple frames_;
+};
+
+TEST_CASE("the registry copies a core frame only when the core published a new one", "[engine-graph][systems]") {
+    SnapshotRegistry registry;
+    FrameCore core(7);
+    REQUIRE(registry.claim(7, core));
+    registry.publishSystem(core, 64, kRate);
+    CHECK_FALSE(registry.readFrame(7).published);  // the core has drawn nothing, so nothing was copied
+    core.publishFrame();
+    registry.publishSystem(core, 64, kRate);
+    const SnapshotRegistry::Frame first = registry.readFrame(7);
+    REQUIRE(first.published);
+    CHECK(first.version != 0);
+    CHECK(first.data.size() == 4u * 2u * 4u);
+
+    // Blocks with no new core frame leave the owned copy, and its version, where they were.
+    for (int i = 0; i < 3; ++i) registry.publishSystem(core, 64, kRate);
+    const SnapshotRegistry::Frame still = registry.readFrameIfChanged(7, first.version);
+    CHECK(still.published);
+    CHECK(still.unchanged);
+    CHECK(still.data.empty());
+    CHECK(still.version == first.version);
+
+    // A new core frame moves it, and version 0 always copies.
+    core.publishFrame();
+    registry.publishSystem(core, 64, kRate);
+    const SnapshotRegistry::Frame next = registry.readFrameIfChanged(7, first.version);
+    CHECK_FALSE(next.unchanged);
+    CHECK(next.version > first.version);
+    CHECK(next.data.size() == 4u * 2u * 4u);
+    CHECK(registry.readFrameIfChanged(7, 0).data.size() == 4u * 2u * 4u);
+    registry.release(7);
+}
+
+TEST_CASE("a system rebuilt under the same id continues its frame versions past the old core's",
+          "[engine-graph][systems]") {
+    // A rebuild releases the slot and claims a new one for the same id, and a new owned triple counting from 0 again
+    // would let a reader holding the old core's version be told "unchanged" about the new core's picture.
+    SnapshotRegistry registry;
+    auto old = std::make_unique<FrameCore>(7);
+    REQUIRE(registry.claim(7, *old));
+    for (int i = 0; i < 20; ++i) {
+        old->publishFrame();
+        registry.publishSystem(*old, 64, kRate);
+    }
+    const SnapshotRegistry::Frame before = registry.readFrame(7);
+    REQUIRE(before.published);
+    registry.release(7);
+    old.reset();
+
+    FrameCore rebuilt(7);
+    REQUIRE(registry.claim(7, rebuilt));
+    // Claimed but not yet rendered: no pixels, so no version a caller could hold.
+    const SnapshotRegistry::Frame cold = registry.readFrame(7);
+    CHECK_FALSE(cold.published);
+    CHECK(cold.version == 0);
+    rebuilt.publishFrame();
+    registry.publishSystem(rebuilt, 64, kRate);
+    const SnapshotRegistry::Frame after = registry.readFrameIfChanged(7, before.version);
+    CHECK(after.published);
+    CHECK_FALSE(after.unchanged);
+    CHECK(after.data.size() == 4u * 2u * 4u);
+    CHECK(after.version > before.version);
+    registry.release(7);
+}
+
+TEST_CASE("a reused slot copies the new core's first frame even when its version equals the old core's last",
+          "[engine-graph][systems]") {
+    SnapshotRegistry registry;
+    auto old = std::make_unique<FrameCore>(7);
+    REQUIRE(registry.claim(7, *old));
+    for (int i = 0; i < 5; ++i) old->publishFrame();
+    registry.publishSystem(*old, 64, kRate);
+    REQUIRE(registry.readFrame(7).published);
+    const std::uint64_t oldVersion = old->framebuffer()->version();
+    registry.release(7);
+    old.reset();
+
+    // The new core reaches the very version the old one stopped at before its first block publishes.
+    FrameCore rebuilt(7);
+    REQUIRE(registry.claim(7, rebuilt));
+    for (int i = 0; i < 5; ++i) rebuilt.publishFrame();
+    REQUIRE(rebuilt.framebuffer()->version() == oldVersion);
+    registry.publishSystem(rebuilt, 64, kRate);
+    CHECK(registry.readFrame(7).published);
+    registry.release(7);
 }
 
 TEST_CASE("a full snapshot pool refuses the build, and the core it built is dropped", "[engine-graph][b2][systems]") {

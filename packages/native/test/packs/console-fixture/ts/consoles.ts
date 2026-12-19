@@ -1,11 +1,12 @@
 // The fixture console's descriptor (docs/downloadable-packs-part3b-plan.md): one console, "fixture", whose ROM is a
 // 16-byte .rpfix. It declares two construct-time fields (layout, which moves the node's build, and sdRoot, the card's
-// folder), a live one (transpose), two params its role config carries (level, and expansionVolume, which a driven
-// cart takes from its system) and the streams its tap modes report, so the tests that need those have them without
-// an outside pack.
+// folder), two live ones (transpose, and pace, a speed knob whose fast value changes nothing the core renders), two
+// params its role config carries (level, and expansionVolume, which a driven cart takes from its system) and the
+// streams its tap modes report, so the tests that need those have them without an outside pack.
 import { label, intIn, type ConsoleDescriptor, type ConsolesContribution } from "@retroplug/core/consoles";
 
 const LAYOUT_VALUES = ["mix", "split", "splitRef", "voices"] as const;
+const PACE_VALUES = ["auto", "exact", "fast"] as const;
 const VOICES = ["voice.a", "voice.b"];
 const CHANNELS = ["channels.a", "channels.b", "channels.c", "channels.d", "channels.e"];
 const mono = (ports: readonly string[]) => ports.map((port) => ({ port, stereo: false }));
@@ -20,7 +21,10 @@ export const TONE: ConsoleDescriptor = {
   // Rank 9: never wins a tie with a real console's detection.
   detect: { prefixBytes: 16, rank: 9, run: (b) => (MAGIC.every((v, i) => b[i] === v) ? "fixture" : null) },
   hasBattery: (h) => h.length > 6 && (h[6] & 1) !== 0,
-  settingFields: { transpose: intIn(-24, 24) },
+  settingFields: { transpose: intIn(-24, 24), pace: label(PACE_VALUES) },
+  // The role stores `auto`, `exact` or `fast`; the graph build resolves `auto` per host, so the node takes the other
+  // two.
+  speedKnobs: { pace: { exact: "exact", perf: "fast" } },
   // sdRoot's fallback is undefined: a config naming no card leaves the node's settings without one, so no configless
   // fixture system's document carries the field.
   constructFields: {

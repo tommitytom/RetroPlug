@@ -101,7 +101,9 @@ export const KNOB_TYPES = ["rp.sameboy.gb"] as const;
  *  so each is probed with every value of the battery below. rp.sameboy.gb's `linkGroupId` is here because the role
  *  config carries it and no table keys on it: it is wiring, not a knob. */
 export const OWN_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  "rp.sameboy.gb": ["model", "fastBoot", "highpass", "colorCorrection", "dmgPalette", "lightTemperature", "linkGroupId"],
+  "rp.sameboy.gb": [
+    "model", "fastBoot", "idleSkip", "highpass", "colorCorrection", "dmgPalette", "lightTemperature", "linkGroupId",
+  ],
 };
 
 /** Fields a type does NOT own, probed with the same battery: a label field of another node, a whole number of another

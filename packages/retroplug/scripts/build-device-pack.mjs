@@ -63,6 +63,7 @@
 //   --pack-dir  the pack's own directory, every module under which the bundle may hold (default: the entry's)
 //   --mqjs      the engine's host tool (default: MQJS, else build/bin/mqjs, the desktop build's `mqjs` target)
 //   --runner    the runner (default: RUNNER, else build/bin/retroplug-mqjs-run, the desktop build's target)
+//   --emulator  a cross-build's runner for those two target-compiled tools, "|"-joined (qemu-aarch64-static|-L|<root>)
 //
 // A scenario (--scenario, see the scenario section below) is a package's portable core proved end to end: it is
 // bundled, lowered and scanned as a pack is, plus the whole core - every module under the package's ts/ but its tests,
@@ -161,7 +162,7 @@ const EPILOGUE = `
 function parseArgs(argv) {
   const known = { "--entry": "entry", "--scenario": "scenario", "--name": "name", "--heap-bytes": "heapBytes",
                   "--out-dir": "outDir", "--pack-dir": "packDir", "--mqjs": "mqjs", "--runner": "runner",
-                  "--types-under": "typesUnder" };
+                  "--types-under": "typesUnder", "--emulator": "emulator" };
   const out = {};
   for (let i = 0; i < argv.length; i += 2) {
     const key = known[argv[i]];
@@ -178,9 +179,9 @@ function parseArgs(argv) {
 function usage(why) {
   console.error(`build-device-pack: ${why}\nusage: node build-device-pack.mjs --entry <file.ts> --name <pack> ` +
                 "--heap-bytes <n> --out-dir <dir> [--pack-dir <dir>] [--mqjs <path>] [--runner <path>] " +
-                "[--types-under <prefix>]\n" +
+                "[--types-under <prefix>] [--emulator <runner>]\n" +
                 "       node build-device-pack.mjs --scenario <file.ts> --name <scenario> --heap-bytes <n> " +
-                "--out-dir <dir> [--pack-dir <dir>] [--mqjs <path>] [--runner <path>]");
+                "--out-dir <dir> [--pack-dir <dir>] [--mqjs <path>] [--runner <path>] [--emulator <runner>]");
   process.exit(2);
 }
 
@@ -212,6 +213,13 @@ const RUNNER = resolve(args.runner ?? process.env.RUNNER ??
 if (!existsSync(RUNNER)) {
   fail(`no runner at ${RUNNER} (build the desktop build's \`retroplug-mqjs-run\` target, or pass --runner)`);
 }
+// A cross-build's mqjs and runner are compiled for the target, so they run under its emulator: the toolchain's
+// CMAKE_CROSSCOMPILING_EMULATOR, "|"-joined (qemu-user and its arguments for the aarch64 handheld).
+const EMULATOR = (args.emulator ?? "").split("|").filter((part) => part !== "");
+const runTool = (tool, argv, opts) =>
+  EMULATOR.length > 0
+    ? spawnSync(EMULATOR[0], [...EMULATOR.slice(1), tool, ...argv], opts)
+    : spawnSync(tool, argv, opts);
 
 const repoPath = (p) => relative(REPO, p).split(sep).join("/");
 
@@ -790,7 +798,7 @@ if (SCENARIO) {
   const scenarioName = `${NAME}.scenario.js`;
   writeFileSync(join(WORK, scenarioName), es5);
   compile(scenarioName, `${NAME}.scenario.bin`, true);
-  const run = spawnSync(RUNNER, ["script", `${NAME}.scenario.bin`, "--context-bytes", String(HEAP_BYTES)],
+  const run = runTool(RUNNER, ["script", `${NAME}.scenario.bin`, "--context-bytes", String(HEAP_BYTES)],
                         { cwd: WORK, encoding: "utf8", env: TOOL_ENV });
   if (run.status !== 0) {
     const how = crash(run) ? `the engine crashed (${crash(run)})` : `exit ${run.status}`;
@@ -851,7 +859,7 @@ writeFileSync(join(WORK, es5Name), es5);
 // compiled from, so an absolute path would make the bytes depend on the checkout. mqjs reports a parse error and still
 // exits 0, writing nothing, so a missing output is the failure.
 function compile(source, out, wide) {
-  const run = spawnSync(MQJS, [...(wide ? [] : ["-m32"]), "-o", out, source],
+  const run = runTool(MQJS, [...(wide ? [] : ["-m32"]), "-o", out, source],
                         { cwd: WORK, encoding: "utf8", env: TOOL_ENV });
   if (run.status !== 0 || run.stderr || !existsSync(join(WORK, out))) {
     fail(`mqjs could not compile ${source}${wide ? "" : " (-m32)"}:\n${run.stderr}${run.stdout}`);
@@ -897,7 +905,7 @@ console.log(`  ok: the device's runtime, ${(runtimeEs5.length / 1024).toFixed(1)
 // Read as lines, as Node's transcript is, so the comparison is of what was printed.
 writeFileSync(join(WORK, `${NAME}.transcript.js`), es5 + EPILOGUE);
 compile(`${NAME}.transcript.js`, `${NAME}.transcript.bin`, true);
-const run = spawnSync(RUNNER, ["script", `${NAME}.transcript.bin`, "--context-bytes", String(TRANSCRIPT_HEAP)],
+const run = runTool(RUNNER, ["script", `${NAME}.transcript.bin`, "--context-bytes", String(TRANSCRIPT_HEAP)],
                       { cwd: WORK, encoding: "utf8", env: TOOL_ENV });
 if (run.status !== 0) {
   const how = crash(run) ? `the engine crashed (${crash(run)})` : `exit ${run.status}`;
@@ -935,7 +943,7 @@ function layoutsOf(source, file, settings) {
   writeFileSync(join(WORK, file), source + LAYOUTS(settings));
   const bin = file.replace(/\.js$/, ".bin");
   compile(file, bin, true);
-  const ran = spawnSync(RUNNER, ["script", bin, "--context-bytes", String(TRANSCRIPT_HEAP)],
+  const ran = runTool(RUNNER, ["script", bin, "--context-bytes", String(TRANSCRIPT_HEAP)],
                         { cwd: WORK, encoding: "utf8", env: TOOL_ENV });
   if (ran.status !== 0) {
     const how = crash(ran) ? `the engine crashed (${crash(ran)})` : `exit ${ran.status}`;
@@ -961,7 +969,7 @@ console.log(`  ok: the device's runtime lays its ${typeIds.length} node type(s) 
 // fields, or a failure saying which step failed and why.
 function runPack(nodes) {
   const runtime = nodes !== `${NAME}.mqjs64.bin`;
-  const run = spawnSync(RUNNER, ["pack", nodes, "--name", NAME, "--heap-bytes", String(HEAP_BYTES),
+  const run = runTool(RUNNER, ["pack", nodes, "--name", NAME, "--heap-bytes", String(HEAP_BYTES),
                                  "--types", typeIds.join(","), ...(runtime ? ["--control", `${NAME}.mqjs64.bin`] : [])],
                         { cwd: WORK, encoding: "utf8", env: TOOL_ENV });
   const whose = runtime ? "the device's runtime of the pack" : "its bytecode";

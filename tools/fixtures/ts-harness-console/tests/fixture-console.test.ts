@@ -1,7 +1,8 @@
 // A session builds a system on the fixture console, RetroPlug's own test console (packages/native/test/packs/
-// console-fixture): a CLI that links no console boots it from the pack. Run by tools/run-cli-ts-tests.sh section 9b
-// against the default CLI (the pack on the pack path) and, in its pack mode, against one that installed the pack from
-// its archive, so a session child that loaded no pack fails here. RP_FIX_ROM names the ROM (tone.rpfix).
+// console-fixture): a CLI that links no console boots it from the pack, and its speed knob resolves. Run by
+// tools/run-cli-ts-tests.sh section 9b against the default CLI (the pack on the pack path) and, in its pack mode,
+// against one that installed the pack from its archive, so a session child that loaded no pack fails here. RP_FIX_ROM
+// names the ROM (tone.rpfix).
 import { test, expect, bootSession, Timeline, renderTimeline } from "retroplug-cli";
 
 declare const tjs: { env: Record<string, string | undefined> };
@@ -31,5 +32,26 @@ test("the fixture console boots from its pack with its roles, and a note sounds 
     expect(played).toBeGreaterThan(0.01);
   } finally {
     s.project.systems.removeSystem(loaded.system);
+  }
+});
+
+test("the fixture console's speed knob: an explicit value reaches the core, and auto runs exact on this host", () => {
+  const rom = tjs.env.RP_FIX_ROM ?? "";
+  const loaded = s.project.systems.loadRom(rom);
+  if (loaded === null || !("system" in loaded)) throw new Error(`${rom} did not load: ${JSON.stringify(loaded)}`);
+  const id = loaded.system;
+  const pace = (): number => {
+    s.audio.renderAudio(20);
+    return s.backend.getCoreCounters(id)["consolefix.pace"];
+  };
+  try {
+    expect(s.project.systems.setRoleConfig(id, "consolefix", { pace: "fast" })).toBe(true);
+    expect(pace()).toBe(1);
+    // The role's auto never reaches the node: resolved exact here, or the document would be refused and the core stay
+    // fast.
+    expect(s.project.systems.setRoleConfig(id, "consolefix", { pace: "auto" })).toBe(true);
+    expect(pace()).toBe(0);
+  } finally {
+    s.project.systems.removeSystem(id);
   }
 });

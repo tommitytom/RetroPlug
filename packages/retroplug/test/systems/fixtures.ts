@@ -70,6 +70,7 @@ export function sameboyRoleConfig(overrides: Record<string, unknown> = {}): Reco
     highpass: "accurate",
     linkGroupId: 0,
     fastBoot: true,
+    idleSkip: "auto",
     colorCorrection: "disabled",
     dmgPalette: "grey",
     lightTemperature: 0,

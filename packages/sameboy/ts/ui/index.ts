@@ -15,6 +15,7 @@ import {
   COLOR_CORRECTION_VALUES,
   DMG_PALETTE_VALUES,
   HIGHPASS_VALUES,
+  IDLE_SKIP_VALUES,
   MODEL_VALUES,
   type SameBoyModel,
 } from "../enums";
@@ -47,6 +48,8 @@ const COLOR_CORRECTION_NAMES = [
   "Accurate",
 ];
 const DMG_PALETTE_NAMES = ["Grey", "DMG", "MGB", "GBL"];
+/** The wait-loop skip's choices in IDLE_SKIP_VALUES' order: Auto is the host's pick, and what a project saves. */
+const IDLE_SKIP_NAMES = ["Auto", "Off", "On"];
 /** Light temperature is a continuous -1..1 in the core; the menu has cyclers, not sliders, so it offers 11 steps over
  *  the full range (upstream's own slider is 21, a lot of key presses for a tint). Stored as the double, so a value from
  *  elsewhere still round-trips to the closest row. */
@@ -83,6 +86,13 @@ export const SAMEBOY_ROWS: readonly RoleRow[] = [
     choices: choices(HIGHPASS_VALUES, HIGHPASS_NAMES),
   },
   { id: "sys-fastboot", label: "Fast Boot", role: "sameboy", key: "fastBoot", toggle: true },
+  {
+    id: "sys-idle-skip",
+    label: "Idle Skip",
+    role: "sameboy",
+    key: "idleSkip",
+    choices: choices(IDLE_SKIP_VALUES, IDLE_SKIP_NAMES),
+  },
   {
     id: "sys-dmg-palette",
     label: "DMG Palette",

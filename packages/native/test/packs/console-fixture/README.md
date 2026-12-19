@@ -72,6 +72,16 @@ each rebuilding the system. `expansionVolume`, kept only when a config sets it (
 both `rp.consolefix.tone` (which ignores it: the fixture has no expansion chip) and `rp.consolefix.cart` (which logs
 it), since buildGraph gives a driven cart its system's own value. A config with neither moves no document.
 
+## The speed knob
+
+`pace` is the console's speed knob (`ConsoleDescriptor.speedKnobs` in `ts/consoles.ts`), so the shell's whole `auto`
+path has a vehicle with no outside pack. The `consolefix` role keeps it only when a config sets it (`auto`, `exact` or
+`fast`), so no existing config moves; an absent field reads as `auto`. The graph build resolves `auto` per host
+(`packages/retroplug/src/graph/speedKnobs.ts`): `fast` under `retroplug-sdl --perf-defaults`, `exact` everywhere else
+and in every offline render. The node takes `exact` or `fast`, live, and refuses `auto`. The core records it
+(`ToneSystem::pace()`) and reports it as the counter `consolefix.pace` (0 exact, 1 fast); neither value changes
+anything it renders.
+
 ## The real cart
 
 `rp.consolefix.cart` is the fixture console's stand-in for `rp.n8.nes`, so the shell's half of a real cart's path holds

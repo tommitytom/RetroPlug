@@ -457,8 +457,8 @@ if [ -f "$TF_ROM" ] && [ -f "$GOLDEN" ] && command -v node >/dev/null 2>&1; then
 		"rendering trackfix.rpfix → metro.wav (4000ms)…"
 	contains "render prints the file it wrote" "$out" "metro.wav"
 	contains "render prints its summary" "$out" "rendered trackfix.rpfix → metro.wav (@44100Hz)"
-	# The fixture console says each system it builds on stderr; nothing else may be there.
-	grep -v '^\[consolefix\] built system ' "$err" >"$TMP/render.err.rest"
+	# The fixture console says each system it builds, and the pace it was given, on stderr; nothing else may be there.
+	grep -v -e '^\[consolefix\] built system ' -e '^\[consolefix\] pace ' "$err" >"$TMP/render.err.rest"
 	if [ -s "$TMP/render.err.rest" ]; then
 		echo "FAIL - a clean render wrote to stderr"
 		sed 's/^/       | /' "$TMP/render.err.rest" >&2
@@ -1094,8 +1094,8 @@ cp "$FIX/ts-harness-console/tests/fixture-console.test.ts" "$FC/tests/"
 FIXDIR="$REPO/packages/native/test/packs/console-fixture"
 RETROPLUG_PACK_PATH="$(packpath "$PACKS/consolefix/1.0.0")" RP_FIX_ROM="$FIXDIR/roms/tone.rpfix" \
 	"$CLI" test "$FC/tests" >"$TMP/fixture-console.out" 2>&1
-check "fixture console: a session boots it and a note sounds" 0 $?
-contains "fixture console: ...the case passed" "$TMP/fixture-console.out" "# 1 passed, 0 skipped, 0 failed"
+check "fixture console: a session boots it, a note sounds and its speed knob resolves" 0 $?
+contains "fixture console: ...both cases passed" "$TMP/fixture-console.out" "# 2 passed, 0 skipped, 0 failed"
 
 # 9c. The SDK's headless menu model (menuModel): a session composes trackfix's instance menu from its pack's ui half (on
 #     the path in the default mode, installed in the pack mode) and runs its rows, on the real backend.

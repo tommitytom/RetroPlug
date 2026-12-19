@@ -972,6 +972,11 @@ TEST_CASE("the debug target answers every service", "[consolefix]") {
     dbg->ppuStateInto(rp::appendTo(ppus));
     REQUIRE(ppus.size() == 1);
     CHECK(ppus[0].paletteRam.size() == 32);
+    // The fixture has no fast video mode, so the fast-video frame counts stay zero.
+    CHECK(ppus[0].fastLite == 0);
+    CHECK(ppus[0].fastFull == 0);
+    CHECK(ppus[0].fastPartial == 0);
+    CHECK(ppus[0].fastConverted == 0);
 
     // The bytes the core consumed, in the order it consumed them, once.
     noteOn(*b.core, 60);
@@ -1383,4 +1388,63 @@ TEST_CASE("the ring node's frequency param moves the modulating sine", "[ring]")
         REQUIRE(static_cast<double>(out[0][i]) ==
                 Catch::Approx(std::sin(2.0 * std::numbers::pi * (phase0 + 440.0 * i / kRate))).margin(1e-5));
     CHECK(static_cast<double>(out[1][17]) == static_cast<double>(out[0][17]));
+}
+
+TEST_CASE("the pace knob changes nothing the core renders, and the core reports it as a counter", "[consolefix]") {
+    auto exact = build(romFile("tone.rpfix"));
+    auto fast = build(romFile("tone.rpfix"));
+    REQUIRE(exact.core);
+    REQUIRE(fast.core);
+    fast.tone->setPace(Pace::Fast);
+    CHECK(exact.tone->pace() == Pace::Exact);
+    CHECK(fast.tone->pace() == Pace::Fast);
+    noteOn(*exact.core, 69);
+    noteOn(*fast.core, 69);
+    CHECK(render(*exact.core, 2) == render(*fast.core, 2));
+
+    std::vector<CoreCounter> counters;
+    fast.core->coreCountersInto(rp::appendTo(counters));
+    REQUIRE(counters.size() == 2);
+    CHECK(std::string(counters[0].name) == "consolefix.blocks");
+    CHECK(std::string(counters[1].name) == "consolefix.pace");
+    CHECK(counters[1].value == 1);
+}
+
+TEST_CASE("rp.consolefix.tone takes pace exact or fast, live, and refuses the role's auto", "[consolefix]") {
+    rp::testing::NodeRig rig{kRate, 512, {rp_consolefix_package()}, toneRom};
+    const auto document = [&](const std::string& extra) {
+        return R"({"nodes":[{"id":"sys","type":"rp.consolefix.tone","settings":{)" +
+               rig.boot("rp.consolefix.tone", 1, extra) +
+               R"(}},{"id":"out","type":"rp.host.audio-out","settings":{"buses":[2]}}],)"
+               R"("wires":[{"from":"sys.mix","to":"out.out.1-2"}]})";
+    };
+    std::array<std::vector<float>, 2> lanes{std::vector<float>(512), std::vector<float>(512)};
+    std::array<float*, 2>             ptrs{lanes[0].data(), lanes[1].data()};
+    rp_transport                      transport{kRate, 120.0, 0.0, 0};
+
+    REQUIRE(rig.set(document(R"("pace":"fast")")).ok);
+    auto* const tone = static_cast<ToneSystem*>(rig.builtCore(1));
+    REQUIRE(tone != nullptr);
+    CHECK(tone->pace() == Pace::Fast);  // the build took it from the settings
+
+    REQUIRE(rig.set(document(R"("pace":"exact")")).ok);
+    rig.host->processBlock(512, transport, ptrs.data(), 2);
+    CHECK(rig.builtCore(1) == tone);    // live: the same core
+    CHECK(tone->pace() == Pace::Exact);
+
+    // The role's `auto` is resolved by the graph build; a document carrying it is refused.
+    const auto refused = rig.set(document(R"("pace":"auto")"));
+    REQUIRE_FALSE(refused.ok);
+    REQUIRE_FALSE(refused.errors.empty());
+    CHECK(refused.errors.front().code == "settings-invalid");
+
+    // A document that drops the field leaves the core as the last one carrying it left it: set to a value that is not
+    // the default, so a drop that reset the knob would show.
+    REQUIRE(rig.set(document(R"("pace":"fast")")).ok);
+    rig.host->processBlock(512, transport, ptrs.data(), 2);
+    REQUIRE(tone->pace() == Pace::Fast);
+    REQUIRE(rig.set(document("")).ok);
+    rig.host->processBlock(512, transport, ptrs.data(), 2);
+    CHECK(rig.builtCore(1) == tone);
+    CHECK(tone->pace() == Pace::Fast);
 }

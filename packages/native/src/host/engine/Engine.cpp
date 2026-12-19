@@ -1531,13 +1531,19 @@ bool Engine::screenshot(SystemId id, const std::string& path) {
 }
 
 EngineFrame Engine::getFrame(SystemId id) {
-    // The owned frame copy, by id — no findSystem, no live-core deref. width/height are 0 (published
-    // false) for an unknown system; set with published false for a claimed core that hasn't rendered.
-    SnapshotRegistry::Frame f = registry_.readFrame(id);
+    return getFrameIfChanged(id, 0);
+}
+
+EngineFrame Engine::getFrameIfChanged(SystemId id, std::uint64_t sinceVersion) {
+    // The owned frame copy, by id: no findSystem, no live-core deref. width/height are 0 (published false) for an
+    // unknown system; set with published false for a claimed core that has not rendered.
+    SnapshotRegistry::Frame f = registry_.readFrameIfChanged(id, sinceVersion);
     EngineFrame out;
     out.width = f.width;
     out.height = f.height;
     out.published = f.published;
+    out.version = f.version;
+    out.unchanged = f.unchanged;
     out.data = std::move(f.data);   // raw XRGB8888, the Canvas's native format
     return out;
 }

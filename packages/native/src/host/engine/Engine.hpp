@@ -45,6 +45,8 @@ struct EngineFrame {
     std::uint32_t             width = 0;
     std::uint32_t             height = 0;
     bool                      published = false;
+    std::uint64_t             version = 0;        // the registry frame's publish sequence (SnapshotRegistry::Frame)
+    bool                      unchanged = false;  // getFrameIfChanged: still the version asked about, no data
     std::vector<std::uint8_t> data;
 };
 
@@ -152,6 +154,8 @@ public:
     // The system's latest video frame (raw XRGB8888). Reads the concurrent FrameBufferTriple, so it is
     // safe while the audio thread writes; width/height are 0 (published false) for an unknown system.
     EngineFrame getFrame(SystemId id);
+    // getFrame without the copy when the frame is still the one at `sinceVersion` (unchanged = true); 0 always copies.
+    EngineFrame getFrameIfChanged(SystemId id, std::uint64_t sinceVersion);
 
     // --- capability jobs (host/engine/CapabilityJobs.hpp, docs/modular-graph-phase-c5-design.md section 6), control
     // thread ---

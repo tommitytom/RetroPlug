@@ -1,7 +1,7 @@
 // One emulator tile: the running Game Boy screen for a system, blitted into an LVGL Canvas.
 //
-// On every "frame" render tick it pulls the system's framebuffer (backend.getFrame — synchronous,
-// so no async drop-frame guard) and pushes it into the Canvas via setBuffer. Clicking the
+// On every "frame" render tick it asks for the system's framebuffer if it changed (backend.getFrameIfChanged:
+// synchronous, so no async drop-frame guard) and pushes a new one into the Canvas via setBuffer. Clicking the
 // tile focuses its system (LVGL bubbles the child click up to the root View's onClick). An unfocused
 // tile is dimmed by a translucent black overlay — the lvgl-js way, since opacity on a Canvas is dropped
 // (only Image widgets route it) and opacity units are 0..1 floats (0.5 = LV_OPA_50).
@@ -61,14 +61,24 @@ export function EmulatorTile({
   }, [renders, systemId]);
   const renderJob = useFrameSampled(sampleRenderJob, renderJobKey);
 
+  // The version of the frame the canvas holds. Most UI ticks the core has published nothing new (a tracker's screen
+  // sits still between edits), and then getFrameIfChanged sends no pixels and the canvas is not touched: no copy, no
+  // invalidate, no rescale of the whole tile. Only a remount gives the tile a blank canvas, and a remount also starts
+  // with fresh refs (so it asks from version 0); the canvas check covers a canvas swapped within one mount. Either way
+  // a canvas this tile has not drawn into gets the frame whatever the last canvas showed.
+  const shownVersion = useRef(0);
+  const shownCanvas = useRef<CanvasHandle | null>(null);
   useNativeEvent("frame", () => {
-    const frame = backend.getFrame(systemId);
-    if (!frame || !frame.published) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
+    if (canvas !== shownCanvas.current) shownVersion.current = 0;
+    const frame = backend.getFrameIfChanged(systemId, shownVersion.current);
+    if (!frame || !frame.published || frame.unchanged) return;
     // .slice().buffer: the pixels may be a subarray view of the RPC wire buffer; copy to a fresh
     // ArrayBuffer of exactly the frame bytes (setBuffer wants a whole-buffer object).
     canvas.setBuffer(frame.pixels.slice().buffer, frame.width, frame.height);
+    shownVersion.current = frame.version ?? 0;
+    shownCanvas.current = canvas;
   });
 
   // The focus cue only distinguishes one tile from another, so a lone tile shows neither: no accent

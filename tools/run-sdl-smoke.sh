@@ -102,6 +102,8 @@ want "$LOG" '\[packs\] loaded consolefix ' "fixture: the consolefix pack did not
 # built from the ROM.
 want "$LOG" '\[retroplug-sdl\] autoload .* -> true$' "fixture: the fixture project was not offered"
 want "$LOG" '^\[consolefix\] built system' "fixture: the pack's system was not built (a placeholder?)"
+# Without --perf-defaults the speed knob resolves to the exact value (5d runs the same project with the flag).
+want "$LOG" '^\[consolefix\] pace 0$' "fixture: the speed knob did not resolve to exact without --perf-defaults"
 echo "  ok: the fixture console from a pack on the pack path"
 
 # 1b) The order the host opens things in (docs/modular-graph-phase-f5b-design.md section 6.6): the MIDI stream, then the
@@ -190,6 +192,18 @@ rm -f "$SAVED_CFG"
 echo "  ok: --block-size overrides the audio section"
 printf '%s\n' '{"schemaVersion":3,"audio":{"backend":"null","driver":"","device":"","sampleRate":48000,"blockSize":512,'\
 '"outChannels":2}}' >"$RETROPLUG_USER_CONFIG_DIR/config.json"
+
+# 5d) --perf-defaults reaches the control plane's graph and from there a core: the fixture project (a speed knob left at
+#     auto) is loaded with the flag, and the fixture core reports the value it was built with. A flag that only set the
+#     global would never print `pace 1`. (What each knob resolves to is TS-tested: test/graph/speed-knobs.test.ts.)
+LOG="$TMP/perf-defaults.log"
+if ! env RETROPLUG_PACK_PATH="$REPO_DIR/build/packs/consolefix/1.0.0" RETROPLUG_AUTOLOAD_PROJECT="$FIX_PROJECT" \
+    RETROPLUG_SDL_EXIT_AFTER_FRAMES=120 "$BIN" --perf-defaults >"$LOG" 2>&1; then
+    cat "$LOG" >&2; fail "perf defaults: binary exited non-zero"
+fi
+want "$LOG" "perf defaults on -> true" "perf defaults: the control plane did not take --perf-defaults"
+want "$LOG" '^\[consolefix\] pace 1$' "perf defaults: the fixture core did not get the fast speed knob"
+echo "  ok: --perf-defaults"
 
 # 6) Close guard (P6): an OS close on a clean project isn't vetoed → exits well before the 120-frame budget.
 run quit 120 RETROPLUG_SDL_TEST_QUIT=1

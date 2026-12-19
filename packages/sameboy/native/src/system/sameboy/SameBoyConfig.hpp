@@ -38,6 +38,13 @@ enum class SameBoyHighpass : std::uint32_t {
     RemoveDcOffset = 2,
 };
 
+// Wait-loop skip (docs/handheld-perf-design.md section 5). The TS role's `auto` is resolved before the node sees it,
+// so this enum has no Auto and the TS tuple's position is not its ordinal: "off" is enumerator 0, "on" is 1.
+enum class SameBoyIdleSkip : std::uint32_t {
+    Off = 0,
+    On  = 1,
+};
+
 // CGB colour correction. Mirrors SameBoy's GB_color_correction_mode_t ordinal-for-ordinal, so the
 // cast in applyDisplayConfig is direct. Only affects a CGB-family core (it acts on the 15-bit ->
 // RGB conversion); a DMG/MGB core ignores it. `Disabled` is the historical RetroPlug setting.
@@ -68,6 +75,9 @@ struct SameBoyConfig {
     SameBoyModel              model    = SameBoyModel::CgbC;
     SameBoyHighpass           highpass = SameBoyHighpass::Accurate;
     bool                      fastBoot = true;
+    // Wait-loop skip: Off executes every instruction; On replays a verified wait loop's recorded instructions instead
+    // of executing them. Live; a change needs no restart.
+    SameBoyIdleSkip           idleSkip = SameBoyIdleSkip::Off;
     // --- display knobs (the TS "sameboy" role; packages/sameboy/ts/app.ts) --
     // Every default below reproduces what SameBoySystem hardcoded before these were configurable, so
     // an old project renders identically. All are live — none needs a core restart.

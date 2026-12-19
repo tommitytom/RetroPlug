@@ -763,6 +763,13 @@ TEST_CASE("a system node's enum knobs take the labels the role configs spell, an
     CHECK(labelsOf(knobSchema(gb, "dmgPalette")) == tsValues("DMG_PALETTE_VALUES"));
     CHECK(labelsOf(knobSchema(gb, "serialOutCapture")) == std::vector<std::string>{"off", "listen", "drive"});
     CHECK(*knobSchema(gb, "fastBoot").get("type")->to_string() == "boolean");
+    // The speed knob's node enum is the TS tuple without "auto", which the graph build resolves before a document
+    // reaches the node.
+    std::vector<std::string> idleSkipLabels = tsValues("IDLE_SKIP_VALUES");
+    REQUIRE(!idleSkipLabels.empty());
+    CHECK(idleSkipLabels.front() == "auto");
+    idleSkipLabels.erase(idleSkipLabels.begin());
+    CHECK(labelsOf(knobSchema(gb, "idleSkip")) == idleSkipLabels);
     CHECK(tsValues("MODEL_VALUES").size() == 14);  // the reader found them
     // A range's bounds, each its own allOf branch. (The numbers a role schema clamps are read from the console package
     // whose role declares the field.)
@@ -812,7 +819,8 @@ TEST_CASE("a system node's enum knobs take the labels the role configs spell, an
     const auto* const core = dynamic_cast<const SameBoySystem*>(rig.builtCore(1));
     REQUIRE(core != nullptr);
     for (const char* refused : {R"("model":9)", R"("model":"CgbC")", R"("model":"cgb-c")", R"("highpass":"removeDCOffset")",
-                                R"("lightTemperature":1.5)", R"("serialOutCapture":"loud")", R"("fastBoot":"yes")"}) {
+                                R"("lightTemperature":1.5)", R"("serialOutCapture":"loud")", R"("fastBoot":"yes")",
+                                R"("idleSkip":"auto")"}) {
         INFO(refused);
         const auto r = rig.set(knobbed("rp.sameboy.gb", rig.boot("rp.sameboy.gb", 2, refused)));
         CHECK_FALSE(r.ok);
@@ -838,14 +846,16 @@ TEST_CASE("each knob reaches its core at the start of the next block of the plan
         // The model's restart has its own case below; every other knob here, each off what mgb() built.
         REQUIRE(rig.set(knobbed("rp.sameboy.gb", rig.boot(
                                               "rp.sameboy.gb", 1,
-                                              R"("model":"dmgB","fastBoot":true,"highpass":"removeDcOffset",)"
-                                              R"("colorCorrection":"modernBalanced",)"
+                                              R"("model":"dmgB","fastBoot":true,"idleSkip":"on",)"
+                                              R"("highpass":"removeDcOffset","colorCorrection":"modernBalanced",)"
                                               R"("dmgPalette":"mgb","lightTemperature":-0.5,"serialOutCapture":"listen")")))
                     .ok);
         // Adopted as it was published (the rig is quiescent), but applied as the next block starts.
         CHECK(gb->config_.highpass == SameBoyHighpass::Accurate);
         CHECK(gb->serialOutCapture() == SerialOutCapture::Off);
+        CHECK(gb->idleSkip() == SameBoyIdleSkip::Off);
         run(rig);
+        CHECK(gb->idleSkip() == SameBoyIdleSkip::On);
         CHECK(gb->config_.model == SameBoyModel::DmgB);
         CHECK(gb->config_.fastBoot == true);
         CHECK(gb->config_.highpass == SameBoyHighpass::RemoveDcOffset);
@@ -976,13 +986,16 @@ TEST_CASE("a system node gives its core every knob its settings carry as it buil
         auto direct = mgb(1);
         REQUIRE(rig.set(knobbed("rp.sameboy.gb",
                                 rig.boot("rp.sameboy.gb", 1,
-                                         R"("model":"mgb","fastBoot":false,"highpass":"off","serialOutCapture":"drive")")))
+                                         R"("model":"mgb","fastBoot":false,"idleSkip":"on","highpass":"off",)"
+                                         R"("serialOutCapture":"drive")")))
                         .ok);
         auto* const gb = dynamic_cast<SameBoySystem*>(rig.builtCore(1));
         REQUIRE(gb != nullptr);
         // Activated as it was planned: no block has run.
         CHECK(gb->config_.model == SameBoyModel::Mgb);
         CHECK(gb->config_.highpass == SameBoyHighpass::Off);
+        CHECK(gb->idleSkip() == SameBoyIdleSkip::On);
+        direct->setIdleSkip(SameBoyIdleSkip::On);
         CHECK(gb->serialOutCapture() == SerialOutCapture::Drive);
         direct->setModel(SameBoyModel::Mgb);
         direct->setHighpass(SameBoyHighpass::Off);
@@ -1023,6 +1036,7 @@ TEST_CASE("a node's build carries every knob of its type, checked field by field
             cfg.colorCorrection = SameBoyColorCorrection::ReduceContrast;
             cfg.dmgPalette = SameBoyDmgPalette::Gbl;
             cfg.lightTemperature = 0.75;
+            cfg.idleSkip = SameBoyIdleSkip::On;
             auto sys = std::make_unique<SameBoySystem>(1, cfg, readFile(RP_MGB_ROM_PATH));
             sys->onActivate(kRate);
             return sys;
@@ -1031,7 +1045,8 @@ TEST_CASE("a node's build carries every knob of its type, checked field by field
         auto direct = build();
         REQUIRE(rig.set(knobbed("rp.sameboy.gb", rig.boot(
                                               "rp.sameboy.gb", 1,
-                                              R"("model":"dmgB","fastBoot":false,"highpass":"removeDcOffset",)"
+                                              R"("model":"dmgB","fastBoot":false,"idleSkip":"on",)"
+                                              R"("highpass":"removeDcOffset",)"
                                               R"("colorCorrection":"reduceContrast","dmgPalette":"gbl",)"
                                               R"("lightTemperature":0.75)")))
                         .ok);
@@ -1043,6 +1058,7 @@ TEST_CASE("a node's build carries every knob of its type, checked field by field
         CHECK(gb->config_.colorCorrection == SameBoyColorCorrection::ReduceContrast);
         CHECK(gb->config_.dmgPalette == SameBoyDmgPalette::Gbl);
         CHECK(gb->config_.lightTemperature == 0.75);
+        CHECK(gb->config_.idleSkip == SameBoyIdleSkip::On);
         // The highpass twin: the built core filters what a core built from the same config filters, bit for bit.
         Direct d({direct.get()}, 2, {{0, 1}});
         CHECK(compare(rig, d, 2.0) == "");
@@ -1062,6 +1078,7 @@ TEST_CASE("a knob absent from a system node's settings leaves its core as it was
             cfg.colorCorrection = SameBoyColorCorrection::ReduceContrast;
             cfg.dmgPalette = SameBoyDmgPalette::Gbl;
             cfg.lightTemperature = 0.75;
+            cfg.idleSkip = SameBoyIdleSkip::On;
             auto sys = std::make_unique<SameBoySystem>(1, cfg, readFile(RP_MGB_ROM_PATH));
             sys->onActivate(kRate);
             sys->setSerialOutCapture(SerialOutCapture::Drive);
@@ -1071,7 +1088,8 @@ TEST_CASE("a knob absent from a system node's settings leaves its core as it was
         auto direct = build();
         REQUIRE(rig.set(knobbed("rp.sameboy.gb", rig.boot(
                                               "rp.sameboy.gb", 1,
-                                              R"("model":"mgb","fastBoot":false,"highpass":"removeDcOffset",)"
+                                              R"("model":"mgb","fastBoot":false,"idleSkip":"on",)"
+                                              R"("highpass":"removeDcOffset",)"
                                               R"("colorCorrection":"reduceContrast","dmgPalette":"gbl","lightTemperature":0.75,)"
                                               R"("serialOutCapture":"drive")")))
                         .ok);
@@ -1085,6 +1103,7 @@ TEST_CASE("a knob absent from a system node's settings leaves its core as it was
         CHECK(gb->config_.colorCorrection == SameBoyColorCorrection::ReduceContrast);
         CHECK(gb->config_.dmgPalette == SameBoyDmgPalette::Gbl);
         CHECK(gb->config_.lightTemperature == 0.75);
+        CHECK(gb->config_.idleSkip == SameBoyIdleSkip::On);
         CHECK(gb->serialOutCapture() == SerialOutCapture::Drive);
 
         // Present, then dropped: the core keeps what the last document carrying it gave it.
@@ -1097,6 +1116,7 @@ TEST_CASE("a knob absent from a system node's settings leaves its core as it was
         REQUIRE(rig.set(knobbed("rp.sameboy.gb", rig.boot("rp.sameboy.gb", 1, R"("model":"mgb","fastBoot":false)"))).ok);
         run(rig, 512, 4);
         CHECK(gb->config_.highpass == SameBoyHighpass::Off);
+        CHECK(gb->config_.idleSkip == SameBoyIdleSkip::On);  // dropped by the last document: as the first one left it
         CHECK(gb->serialOutCapture() == SerialOutCapture::Listen);
     }
 }

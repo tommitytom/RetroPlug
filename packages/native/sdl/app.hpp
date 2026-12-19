@@ -282,8 +282,9 @@ struct AppState {
     int    numOutputs = 2;         // what the device came up at (AudioHost prepared the engine for it)
     double sampleRate = 48000.0;   // obtained device rate (drives the Engine)
     int    reqSampleRate = 48000;  // the `audio` section's request: rate, block and width, saved with config.json
-    int    reqBlockSize  = 512;    // low-latency default; a low-power device passes a bigger buffer, e.g. 4096, so the
-                                   // audio callback keeps its deadline (`audio`'s block, or --block-size for one run)
+    int    reqBlockSize  = 512;    // low-latency default; a low-power device passes a bigger buffer (the muOS launcher:
+                                   // 1024, with a render-ahead ring) so the audio callback keeps its deadline
+                                   // (`audio`'s block, or --block-size for one run)
     int    reqOutChannels = 2;     // 2 = stereo mix (default); 4/6/8 = wide stems for a multichannel device
     std::string backendOverride;   // --audio-backend / RETROPLUG_SDL_AUDIO_BACKEND: this RUN's backend, which no saved
                                    // or UI choice may move (the Settings row's Apply sets reqBackend, not this)
@@ -298,6 +299,10 @@ struct AppState {
     std::string reqDriver;         // the driver's ID in that backend's vocabulary ("" = its auto driver)
     std::string reqOutputDevice;   // the device's NAME ("" = the driver's default device), from the `audio` section.
     int    renderAhead = 0;        // frames the render thread keeps queued (--render-ahead / RETROPLUG_SDL_RENDER_AHEAD)
+    // --perf-defaults: the host's performance defaults (packages/retroplug/src/graph/speedKnobs.ts). Every speed knob a
+    // project leaves at `auto` runs its fast value in this process. The muOS launcher passes it; a desktop run without
+    // it stays exact, and an offline render is exact whatever the flag says.
+    bool perfDefaults = false;
     // audio scratch: `numOutputs` planar channel buffers (sized by prepare, so a block never allocates). The Engine
     // renders planar and routes each system to its pair per audioRouting; render() interleaves into the device's
     // buffer. numOutputs is what the device came up at, which the engine was shaped for.

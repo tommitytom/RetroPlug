@@ -102,6 +102,7 @@ test("setRoleConfig on a system role: updates, clamps, publishes its node's sett
       model: "sgb",
       highpass: "accurate",
       fastBoot: true,
+      idleSkip: "off",
       colorCorrection: "disabled",
       dmgPalette: "grey",
       lightTemperature: 0,

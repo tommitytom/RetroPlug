@@ -9,6 +9,7 @@
 //   __rp_saveProjectB64()       — DPF getState: export the project as a base64 .rplg chunk
 //   __rp_newProject()           — DPF setState(""): reset to an empty project
 //   __rp_setHostOutputs(n)      - the host's output channel count: the graph's multi(n) shape
+//   __rp_setPerfDefaults(on)    - the host's performance defaults: auto speed knobs run their fast value
 //   __rp_packStatus()           - what the packs' halves loaded and refused
 //   __rp_loadPackNow(dir)       - load a development pack folder now (a test's hook)
 //   __rp_packCatchUp(scope)     - catch up with a live load another instance made (M5d); fire and forget. scope
@@ -91,6 +92,12 @@ g.__rp_newProject = (): void => project.newProject();
 // wiring is built for: the host calls it once the control plane is up and again whenever the count changes.
 // "true" when the shape planned.
 g.__rp_setHostOutputs = (n: string | number): string => String(project.graph.setShape({ kind: "multi", channels: Number(n) }));
+
+// The host's performance defaults (graph/speedKnobs.ts). retroplug-sdl --perf-defaults calls this with "1" once the
+// control plane is up and before anything loads, so every speed knob a project leaves at `auto` runs its fast value in
+// this process. No other host calls it, so they stay exact. "true" when the republished document planned.
+g.__rp_setPerfDefaults = (on: string | number | boolean): string =>
+  String(project.graph.setPerfDefaults(on === true || on === 1 || on === "1" || on === "true"));
 
 // Drive the file watcher from the UI idle loop (PluginUI::uiIdle, throttled). Drains native's changed
 // paths and reacts; a no-op when nothing changed. Returns void — the host ignores the result.

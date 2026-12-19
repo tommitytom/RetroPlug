@@ -53,3 +53,43 @@ test("getFrame returns a live per-system framebuffer once the core has rendered"
   // An unknown id is null (no such system).
   expect(be.getFrame(999999)).toBe(null);
 });
+
+// The display poll's change token. A tile asks every UI tick; when the core has published nothing since the version
+// it holds, the answer carries no pixels (no frame copy, and the tile skips its redraw). The moment the core publishes
+// again the version moves and the pixels come back.
+test("getFrameIfChanged sends pixels only when the core has published a new frame", () => {
+  const be = createRealBackend();
+  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
+  const audio = createAudioDriver();
+  const id = project.systems.loadEmbedded("mgb")!;
+
+  audio.renderAudio(500);
+  const first = be.getFrameIfChanged(id, 0);
+  expect(first!.published).toBeTruthy();
+  expect(first!.unchanged).toBeFalsy();
+  expect(first!.pixels.length).toBe(160 * 144 * 4);
+  const v = first!.version!;
+  expect(v > 0).toBeTruthy();
+
+  // Nothing ran since: unchanged, no pixels, however often it is asked.
+  for (let i = 0; i < 3; i++) {
+    const again = be.getFrameIfChanged(id, v);
+    expect(again!.published).toBeTruthy();
+    expect(again!.unchanged).toBeTruthy();
+    expect(again!.pixels.length).toBe(0);
+    expect(again!.version).toBe(v);
+  }
+
+  // The core renders more vblanks: a new version, with pixels.
+  audio.renderAudio(100);
+  const next = be.getFrameIfChanged(id, v);
+  expect(next!.unchanged).toBeFalsy();
+  expect(next!.version! > v).toBeTruthy();
+  expect(next!.pixels.length).toBe(160 * 144 * 4);
+
+  // Asking with 0 always copies (what getFrame does), and getFrame carries the version too.
+  expect(be.getFrameIfChanged(id, 0)!.pixels.length).toBe(160 * 144 * 4);
+  expect(be.getFrame(id)!.version).toBe(next!.version);
+  expect(be.getFrameIfChanged(999999, 0)).toBe(null);
+  project.systems.removeSystem(id);
+});

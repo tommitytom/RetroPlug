@@ -18,6 +18,12 @@ export type SameBoyModel = (typeof MODEL_VALUES)[number];
 export const HIGHPASS_VALUES = ["off", "accurate", "removeDcOffset"] as const;
 export type SameBoyHighpass = (typeof HIGHPASS_VALUES)[number];
 
+// Wait-loop skip, a speed knob (docs/handheld-perf-design.md sections 3 and 5). Unlike the tuples above, position here
+// is NOT the native ordinal: the native enum (SameBoyConfig.hpp SameBoyIdleSkip) is this tuple without "auto", in
+// order, so "off" is 0 and "on" is 1. "auto" never reaches the node: the graph build resolves it per host.
+export const IDLE_SKIP_VALUES = ["auto", "off", "on"] as const;
+export type SameBoyIdleSkip = (typeof IDLE_SKIP_VALUES)[number];
+
 // SameBoy CGB colour correction - index == GB_color_correction_mode_t (Core/display.h). Acts on the
 // 15-bit -> RGB conversion, so it only bites on a CGB-family model; a DMG/MGB core ignores it.
 // `disabled` is the historical RetroPlug behaviour (raw, oversaturated) and stays the default so no
