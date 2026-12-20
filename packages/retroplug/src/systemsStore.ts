@@ -540,6 +540,75 @@ export class SystemsStore {
     return rebuilt;
   }
 
+  /** After a commit, the roles a ROM provider that arrived (a cart's pack, installed live) suggests for a running
+   *  system that lacks them, the part that needs no rebuild: each live system none of whose arrived kinds has a
+   *  construct hook keeps running with them added, as a load adds them (arrivedRoles). Without it a cart installed
+   *  while its ROM was open reached that system only at the next launch. Leaves the store as dirty as it was. True
+   *  when anything moved. */
+  attachArrivedRoles(): boolean {
+    const wasDirty = this.dirty;
+    let moved = false;
+    for (const e of this.entries.slice()) {
+      const next = this.arrivedRoles(e);
+      if (!next || next.added.some((kind) => this.registry!.roleType(kind)!.onConstruct)) continue;
+      const entry: SystemEntry = { ...e, roles: next.roles };
+      if (next.savedOrder) entry.savedOrder = next.savedOrder;
+      else delete entry.savedOrder;
+      this.entries = replaceById(this.entries, e.id, entry);
+      moved = true;
+    }
+    this.dirty = wasDirty;
+    return moved;
+  }
+
+  /** The rest of it: rebuild in place each live system an arrived kind with a construct hook is suggested for, its
+   *  battery and working song carried as rebuildLateRoles carries them, and through the ordinary edit, so a document
+   *  the engine refuses rolls the rebuild back and the running system stays as it was (tried again at the next
+   *  commit). Leaves the store as dirty as it was. True when anything was rebuilt. */
+  rebuildForArrivedRoles(): boolean {
+    const wasDirty = this.dirty;
+    let rebuilt = false;
+    for (const e of this.entries.slice()) {
+      const next = this.arrivedRoles(e);
+      if (!next) continue;
+      this.flushBeforeDrop(e);
+      const song = this.takeWorkingSong(e);
+      const sramBytes = this.backend.readSram(e.id) ?? undefined;
+      const id = this.carryWorkingSong(
+        this.rebuildInPlace(e.id, { sramBytes }, { roles: next.roles, savedOrder: next.savedOrder }),
+        song,
+      );
+      if (id !== null && findById(this.entries, id)) rebuilt = true;
+    }
+    this.dirty = wasDirty;
+    return rebuilt;
+  }
+
+  /** `e`'s roles with the feature roles today's providers suggest for its ROM that it lacks and whose kind is
+   *  registered, composed as adopt composes a load's (withMissingFeatureRoles appends them, suggestedFirst moves one
+   *  ahead of a stale role it collides with), and the save order that keeps the file's: so a running system gains what
+   *  a reload of the project would give it, and it is as safe for the reason withMissingFeatureRoles gives. A suggested
+   *  kind with no registered type waits for the commit that registers it. Null when nothing is to be added. */
+  private arrivedRoles(e: SystemEntry): { roles: RoleInstance[]; added: string[]; savedOrder?: number[] } | null {
+    const registry = this.registry;
+    if (!registry) return null;
+    const suggested = this.defaultRoles(e.core, e.platform, e.romPath, e.embeddedRom);
+    const have = new Set(e.roles.map((r) => r.kind));
+    const added = suggested.filter((r) => r.kind !== e.core && !have.has(r.kind) && registry.roleType(r.kind));
+    if (!added.length) return null;
+    const ordered = this.suggestedFirst(
+      [...e.roles, ...added].map((role, at) => ({ kind: role.kind, role, at })),
+      suggested,
+    );
+    // Each role's place in the file: a role it had keeps its own, an added one goes after them, as a load appends it.
+    const fileAt = ordered.map((o) => (o.at < e.roles.length ? (e.savedOrder?.[o.at] ?? o.at) : o.at));
+    return {
+      roles: ordered.map((o) => o.role),
+      added: added.map((r) => r.kind),
+      ...(fileAt.some((at, k) => at !== k) ? { savedOrder: fileAt } : {}),
+    };
+  }
+
   private placeholderView(h: PlaceholderEntry): SystemView {
     const str = (v: unknown): string => (typeof v === "string" ? v : "");
     const embeddedRom = str(h.raw.embeddedRom);
@@ -887,7 +956,12 @@ export class SystemsStore {
   private rebuildInPlace(
     id: number,
     seed: { sramBytes?: Uint8Array; stateBytes?: Uint8Array },
-    opts: { savPathOverride?: string; roles?: RoleInstance[]; builtWithout?: readonly string[] } = {},
+    opts: {
+      savPathOverride?: string;
+      roles?: RoleInstance[];
+      builtWithout?: readonly string[];
+      savedOrder?: readonly number[];
+    } = {},
   ): number | null {
     const src = findById(this.entries, id);
     if (!src) return null;
@@ -923,6 +997,11 @@ export class SystemsStore {
     });
     if (!prepared) return null;
     if (!prepared.entry.builtWithout?.length) delete prepared.entry.builtWithout;
+    // Roles added or moved carry their own save order (absent: `roles` is already in it); others keep the source's.
+    if ("savedOrder" in opts) {
+      if (opts.savedOrder) prepared.entry.savedOrder = opts.savedOrder;
+      else delete prepared.entry.savedOrder;
+    }
     const rebuilt = this.replaceWith(id, src, prepared);
     if (rebuilt === null) return null;
     this.rememberReplacement(id, rebuilt);

@@ -318,6 +318,8 @@ export class ProjectStore {
   /** What a pack's arrival does to the open project (docs/downloadable-packs-m3-design.md section 6): each placeholder
    *  is tried again through the load path, a success taking its id and slot with its ROM and entries, and one that
    *  still fails keeps its needs, read again; the roles that were missing are placed (SystemsStore.retryMissingRoles);
+   *  a running system gains the roles a ROM provider that arrived suggests for its ROM, as a load would give it
+   *  (SystemsStore.attachArrivedRoles, and rebuildForArrivedRoles for a kind with a construct hook);
    *  the sections and services committed since are adopted. The observers are told once; the graph is published by the
    *  place step and once more for each system rebuilt for a role that arrived. Nothing the user did changed the
    *  project, so it is as clean or dirty as it was. True when anything changed. Called by the scheduler for the
@@ -347,6 +349,7 @@ export class ProjectStore {
         }
         try {
           if (this.systems.retryMissingRoles()) changed = true;
+          if (this.systems.attachArrivedRoles()) changed = true;
         } catch (e) {
           // A pack's own provider or schema threw: the swaps above are made, so they are still placed and told.
           console.warn(`[project] noting the roles that arrived threw: ${String(e)}`);
@@ -370,6 +373,11 @@ export class ProjectStore {
         if (this.systems.rebuildLateRoles()) changed = true;
       } catch (e) {
         console.warn(`[project] rebuilding a system for a role that arrived threw: ${String(e)}`);
+      }
+      try {
+        if (this.systems.rebuildForArrivedRoles()) changed = true;
+      } catch (e) {
+        console.warn(`[project] rebuilding a system for a cart that arrived threw: ${String(e)}`);
       }
       changed = changed || adopted;
     } finally {

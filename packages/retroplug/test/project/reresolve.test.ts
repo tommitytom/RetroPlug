@@ -387,3 +387,80 @@ test("a late hookless kind whose node the engine refuses is left out, and its ru
   ]);
   expect(be.lastDocument()!.nodes.some((n) => n.id === `sys-${before.id}`)).toBe(true);
 });
+
+/** A ROM provider that suggests `kind` for a Game Boy ROM whose cartridge title (0x134) reads `title`. */
+function titleProvider(title: string, kind: string) {
+  return (rom: { header: Uint8Array }) => {
+    const at = Array.from(rom.header.subarray(0x134, 0x134 + title.length), (c) => String.fromCharCode(c)).join("");
+    return at === title ? [{ kind, config: { level: 3 } }] : [];
+  };
+}
+
+/** A clean project running two Game Boy systems built with no role a cart adds: the first ROM's title is `title`. */
+function liveCart(title: string) {
+  const be = new MockBackend("/cfg");
+  be.seed("/roms/cart.gb", lsdjRom(title));
+  be.seed("/roms/a.gb", gbRomBattery());
+  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
+  project.followPacks();
+  const doc = {
+    schemaVersion: "4",
+    settings: {},
+    systems: [
+      { platform: "gb", core: "sameboy", romPath: "/roms/cart.gb" },
+      { platform: "gb", core: "sameboy", romPath: "/roms/a.gb" },
+    ],
+  };
+  const zip = be.zip([{ name: "project.json", bytes: enc.encode(JSON.stringify(doc)) }])!;
+  expect(project.loadBytes(zip, "").kind).toBe("loaded");
+  return { be, project };
+}
+
+const kinds = (e: { roles: readonly { kind: string }[] }): string[] => e.roles.map((r) => r.kind);
+
+test("a cart that arrives attaches its roles to a running system whose ROM it matches, as a load would, and the " +
+  "project stays clean", async () => {
+  const { project } = liveCart("RRCARTA");
+  const [cart, other] = project.systems.systems();
+  expect(kinds(cart).includes("rrcarta")).toBe(false);
+  const notified = { n: 0 };
+  project.addOnSystemsChange(() => notified.n++);
+  commitContributions(
+    appAdditions("rrcarta-pack", {
+      roles: [role("rrcarta", "feature")],
+      romProviders: [titleProvider("RRCARTA", "rrcarta")],
+    }),
+  );
+  await settled();
+  const [cartAfter, otherAfter] = project.systems.systems();
+  expect(cartAfter.id).toBe(cart.id);
+  expect(cartAfter.roles.find((r) => r.kind === "rrcarta")?.config).toEqual({ level: 3 });
+  expect(otherAfter.id).toBe(other.id);
+  expect(kinds(otherAfter).includes("rrcarta")).toBe(false);
+  expect(notified.n).toBe(1);
+  expect(project.isDirty()).toBe(false);
+});
+
+test("a cart whose role has a construct hook rebuilds the running system it matches, carrying the battery",
+  async () => {
+  const { be, project } = liveCart("RRCARTB");
+  const [cart, other] = project.systems.systems();
+  const battery = new Uint8Array([4, 3, 2, 1]);
+  be.setSram(cart.id, battery);
+  const constructed: string[] = [];
+  const typed = { ...role("rrcartb", "feature"), onConstruct: (spec: object) => (constructed.push("rrcartb"), spec) };
+  commitContributions(
+    appAdditions("rrcartb-pack", {
+      roles: [typed as unknown as RoleType],
+      romProviders: [titleProvider("RRCARTB", "rrcartb")],
+    }),
+  );
+  await settled();
+  const [cartAfter, otherAfter] = project.systems.systems();
+  expect(constructed).toEqual(["rrcartb"]);
+  expect(cartAfter.id === cart.id).toBe(false);
+  expect(kinds(cartAfter).includes("rrcartb")).toBe(true);
+  expect(be.bootOf(cartAfter.id)?.sramBytes).toEqual(battery);
+  expect(otherAfter.id).toBe(other.id);
+  expect(project.isDirty()).toBe(false);
+});

@@ -698,9 +698,13 @@ focus.
   document is out and through the ordinary edit (so a refusal rolls back), a system whose late role has a construct
   hook (`rebuildLateRoles`). A late kind's node stays out of the graph (`builtWithout`) until a re-resolve notes it
   (a kind with no construct hook) or rebuilds its system (one with a hook): a store nobody registered with
-  `followPacks` never places it. Refused role nodes on an already-live system are left
-  out (`leaveOutRefusedRole`); a refusal of the system's own node keeps it with a warning. One notify goes out per
-  re-resolve, and the project is as clean or dirty as it was.
+  `followPacks` never places it. A ROM provider that arrived (a cart's pack installed while its ROM runs) reaches the
+  running systems the same way: each gains the registered feature roles today's providers suggest for its ROM that it
+  lacks, composed as a load composes them (`withMissingFeatureRoles`, `suggestedFirst`), kept running when none of
+  them has a construct hook (`attachArrivedRoles`) and rebuilt in place, battery and working song carried, when one
+  does (`rebuildForArrivedRoles`), so a cart installed live needs no restart. Refused role nodes on an already-live
+  system are left out (`leaveOutRefusedRole`); a refusal of the system's own node keeps it with a warning. One notify
+  goes out per re-resolve, and the project is as clean or dirty as it was.
 - **Refusals.** `src/packs/refusals.ts` holds where a pack was refused as this module set hears of it: the native
   table's (`__rp_packRefusals`), this loader's, and this context's Engine's (each `setGraph` answer's `refusedPacks`).
   `statusOf` reads them for a need; once a pack has loaded here (`noteLoadedPack`), the table's and the loader's
