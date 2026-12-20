@@ -8,6 +8,7 @@ import type { RoleRow } from "@retroplug/ui/contribution";
 import { configRowCycler, rowShownFor, rowShownOn } from "@retroplug/ui/contribution";
 import { separator, type MenuItem } from "@retroplug/ui/menu";
 import { placedKinds } from "../../../src/graph/protocolNodes";
+import { AUTO } from "../../../src/graph/speedKnobs";
 
 export { configRowCycler };
 
@@ -30,6 +31,7 @@ export function roleRowItems(
   sys: RoleRowSystem,
   roleType: (kind: string) => RoleType | undefined,
   apply: (role: string, key: string, value: string | number | boolean) => void,
+  autoMeans?: (role: string, key: string) => string | undefined,
 ): MenuItem[] {
   const items: MenuItem[] = [];
   const emitted = new Set<string>();
@@ -49,9 +51,20 @@ export function roleRowItems(
       emitted.add(row.separatorBefore);
       items.push(separator(row.separatorBefore));
     }
+    const shown = withAutoShown(row, autoMeans?.(row.role, row.key));
     items.push(
-      configRowCycler(row.id, row, config[row.key], defaults[row.key], (value) => apply(row.role, row.key, value)),
+      configRowCycler(row.id, shown, config[row.key], defaults[row.key], (value) => apply(row.role, row.key, value)),
     );
   }
   return items;
+}
+
+/** `row` with its `auto` choice labelled by what it resolves to, as `Auto (Fast)`: `means` is the value auto runs as
+ *  (a speed knob's, graph/speedKnobs.ts autoValue), shown by that choice's own label. A row with no auto choice, or
+ *  a value it has no choice for, is left as it is. */
+export function withAutoShown(row: RoleRow, means: string | undefined): RoleRow {
+  if (means === undefined || !row.choices) return row;
+  const label = row.choices.find((c) => c.value === means)?.label;
+  if (label === undefined || !row.choices.some((c) => c.value === AUTO)) return row;
+  return { ...row, choices: row.choices.map((c) => (c.value === AUTO ? { ...c, label: `${c.label} (${label})` } : c)) };
 }

@@ -10,6 +10,7 @@ import type { ProjectSettings } from "../../../src/projectConfig";
 import { MIDI_ROUTING_VALUES } from "@retroplug/core/midiRouting";
 import { consoleOfPlatform } from "../../../src/consoles";
 import { roleRowItems } from "./configRows";
+import { speedAutoValues } from "../../../src/graph/buildGraph";
 import {
   contributedActions,
   contributedTrackerUi,
@@ -467,10 +468,20 @@ function systemChildren(ctx: MenuContext, sys: SystemView): MenuItem[] {
     ),
   );
   // A console's core-role knobs are its package's declarative rows (its UI contribution), rendered here over the role
-  // config: the SameBoy display group and a pack's per-platform knobs, in the product order their packages sit in.
+  // config: the SameBoy display group and a pack's per-platform knobs, in the product order their packages sit in. A
+  // speed knob's Auto says what it runs as on this host (`Auto (Fast)`).
+  const nodeType = consoleOfPlatform(sys.platform)?.nodeType;
+  const autos =
+    nodeType === undefined
+      ? {}
+      : speedAutoValues(nodeType, roleConfig(sys.roles, sys.core), ctx.stores.project.graph.perfDefaults);
   items.push(
-    ...roleRowItems(roleRows(), sys, (kind) => ctx.stores.registry.roleType(kind), (role, key, value) =>
-      systems.setRoleConfig(sys.id, role, { [key]: value }),
+    ...roleRowItems(
+      roleRows(),
+      sys,
+      (kind) => ctx.stores.registry.roleType(kind),
+      (role, key, value) => systems.setRoleConfig(sys.id, role, { [key]: value }),
+      (role, key) => (role === sys.core && Object.prototype.hasOwnProperty.call(autos, key) ? autos[key] : undefined),
     ),
     // Then the rows a package builds itself, where a cycler cannot say it (a folder picked through a dialog: the NES
     // SD card).

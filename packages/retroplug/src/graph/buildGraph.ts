@@ -28,7 +28,7 @@ import {
   type SystemInput,
 } from "./protocolNodes";
 import { serialOutCaptureFor, type SerialOutCaptureMode } from "./serialCapture";
-import { resolveSpeedKnob } from "./speedKnobs";
+import { autoValue, resolveSpeedKnob } from "./speedKnobs";
 import type { GraphPlacer, PlaceContext, Placement, Placed } from "@retroplug/core/placer";
 import { placerEntries } from "../contributions/placers";
 import { kindData } from "../contributions/kindRegistries";
@@ -348,6 +348,21 @@ export function linkGroupOf(type: SystemNodeType, config: Readonly<Record<string
   const field = capabilitiesOf(type).linkCable?.field;
   const group = field === undefined ? undefined : config?.[field];
   return typeof group === "number" && Number.isInteger(group) && group > 0 && group <= 255 ? group : 0;
+}
+
+/** What `auto` means for each speed knob of a system of `type` with core config `config`, on a host whose performance
+ *  defaults are `perfDefaults`: the value its document's node gets for a stored `auto`, by field (systemNode). */
+export function speedAutoValues(
+  type: SystemNodeType,
+  config: Readonly<Record<string, unknown>> | undefined,
+  perfDefaults: boolean,
+): Readonly<Record<string, string>> {
+  const linked = linkGroupOf(type, config) !== 0 && capabilitiesOf(type).linkCable !== undefined;
+  const out: Record<string, string> = {};
+  for (const [field, knob] of Object.entries(speedKnobsOf(type))) {
+    out[field] = autoValue(knob, { perfDefaults, linked });
+  }
+  return out;
 }
 
 /** The export mode a system's core config names (a NES's channel split), as the native enum's ordinal: the position of

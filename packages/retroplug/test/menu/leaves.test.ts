@@ -82,8 +82,8 @@ test("the System submenu shows the SameBoy knobs for GB only", () => {
   be.seed("/roms/a.gb", gbRom());
   const gbMenu = systemMenuFor(stores.project.systems.addSystem("/roms/a.gb")!);
   expect(findItem(gbMenu, "sys-model")).toBeTruthy();
-  // The speed knob is a plain row, Auto first, with no description row under it.
-  expect(findItem(gbMenu, "sys-idle-skip")?.label).toBe("Idle Skip: Auto");
+  // The speed knob is a plain row, Auto first and saying what it runs as here, with no description row under it.
+  expect(findItem(gbMenu, "sys-idle-skip")?.label).toBe("Idle Skip: Auto (Off)");
   expect(gbMenu.map((i) => i.id).filter((id) => id.startsWith("sys-idle-skip"))).toEqual(["sys-idle-skip"]);
   // The SameBoy rows are gated on the platform: another console's system shows none of them, and the fixture's card
   // row is gated the same way (a Game Boy has none).

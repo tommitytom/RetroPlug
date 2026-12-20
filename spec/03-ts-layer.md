@@ -319,7 +319,9 @@ an absent field is written as nothing until the defaults have once been on, afte
 that went fast goes back. A stored concrete value wins on every host, and a knob marked `exactWhenLinked` is exact for
 a system in a link-cable group. Only `retroplug-sdl --perf-defaults` turns the defaults on, through the control
 plane's `__rp_setPerfDefaults`; `runRenderJob` turns them off for its own graph, so an offline render is the
-reference. Native never sees `auto`.
+reference. Native never sees `auto`. The System menu shows what a speed knob's `auto` runs as on this host beside its
+Auto choice, by that value's own choice label (`Idle Skip: Auto (Off)`, `Video: Auto (Fast)` under the defaults):
+`speedAutoValues` in `buildGraph.ts`, read by `roleRowItems` (`withAutoShown`, `ui/screens/menu/configRows.ts`).
 
 [`DirectGraph`](../packages/retroplug/src/graph/directGraph.ts) is the publisher for callers with no stores (the native
 tests, the CLI's `analyze-lsdj-sync` session and the `lsdj-detect-offsets` tool; one per process, `directGraph()`). Its

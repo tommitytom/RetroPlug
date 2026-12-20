@@ -123,7 +123,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -1289,7 +1289,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -1306,7 +1306,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },
@@ -1854,7 +1854,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -3015,7 +3015,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -3032,7 +3032,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },
@@ -3477,7 +3477,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -4638,7 +4638,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -4655,7 +4655,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },
@@ -6842,7 +6842,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -8290,7 +8290,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -8307,7 +8307,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },
@@ -8855,7 +8855,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -10041,7 +10041,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -10058,7 +10058,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },
@@ -10745,7 +10745,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -12034,7 +12034,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -12051,7 +12051,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },
@@ -12599,7 +12599,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -13772,7 +13772,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -13789,7 +13789,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },
@@ -14337,7 +14337,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -15530,7 +15530,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -15547,7 +15547,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },
@@ -16128,7 +16128,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -17300,7 +17300,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -17317,7 +17317,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },
@@ -17865,7 +17865,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -19038,7 +19038,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -19055,7 +19055,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },
@@ -19858,7 +19858,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -21147,7 +21147,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -21164,7 +21164,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },
@@ -21832,7 +21832,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -23121,7 +23121,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -23138,7 +23138,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },
@@ -23763,7 +23763,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -25052,7 +25052,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -25069,7 +25069,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },
@@ -27945,7 +27945,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -29270,7 +29270,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -29287,7 +29287,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },
@@ -30996,7 +30996,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -32429,7 +32429,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -32446,7 +32446,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },
@@ -33093,7 +33093,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -34500,7 +34500,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -34517,7 +34517,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },
@@ -42754,7 +42754,7 @@
      {
       "id": "sys-idle-skip",
       "kind": "cycler",
-      "label": "Idle Skip: Auto"
+      "label": "Idle Skip: Auto (Off)"
      },
      {
       "id": "sys-sep-display",
@@ -44079,7 +44079,7 @@
     ]
    },
    "sys-idle-skip": {
-    "default": "Idle Skip: Auto",
+    "default": "Idle Skip: Auto (Off)",
     "steps": [
      {
       "label": "Idle Skip: Off",
@@ -44096,7 +44096,7 @@
       "staged": []
      },
      {
-      "label": "Idle Skip: Auto",
+      "label": "Idle Skip: Auto (Off)",
       "stored": {
        "systems.sys0.roles.0.config.idleSkip": "auto"
       },

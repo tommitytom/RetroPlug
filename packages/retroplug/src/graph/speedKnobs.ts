@@ -24,11 +24,18 @@ export interface SpeedHost {
   readonly linked: boolean;
 }
 
+/** What `auto` means for a knob on this host: its perf value under the performance defaults, else its exact one, and
+ *  exact for a linked system when the knob says so. The menu shows it beside a row's Auto. */
+export function autoValue(knob: SpeedKnob, host: Pick<SpeedHost, "perfDefaults" | "linked">): string {
+  if (host.linked && knob.exactWhenLinked === true) return knob.exact;
+  return host.perfDefaults ? knob.perf : knob.exact;
+}
+
 /** The value a speed knob's node setting carries, given what systemKnobs took for the field (undefined when the core
  *  config holds no value the node takes). Undefined means: write nothing, the core keeps its exact default. */
 export function resolveSpeedKnob(knob: SpeedKnob, taken: unknown, host: SpeedHost): string | undefined {
   if (taken === undefined && !host.perfDefaults && host.everOn !== true) return undefined;
   if (host.linked && knob.exactWhenLinked === true) return knob.exact;
-  if (taken === undefined || taken === AUTO) return host.perfDefaults ? knob.perf : knob.exact;
+  if (taken === undefined || taken === AUTO) return autoValue(knob, host);
   return taken as string;
 }
