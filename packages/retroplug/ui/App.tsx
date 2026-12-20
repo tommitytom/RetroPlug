@@ -47,7 +47,7 @@ import { runActions } from "./input/appActions";
 import { withActionDefaults } from "../src/bindingMap";
 import { ViewWindow } from "./views/ViewWindow";
 import { useGridCells } from "./views/SideViews";
-import { filesFocus, filesHeld, filesOpen, pruneFiles, storagesKnown } from "./views/files/filesState";
+import { closeFiles, filesFocus, filesHeld, filesOpen, pruneFiles, storagesKnown } from "./views/files/filesState";
 import { viewAppliesTo } from "./views/viewSession";
 import { resolveTracker } from "../src/trackerRegistry";
 
@@ -280,9 +280,14 @@ export function App() {
     }
     if (overlay) return; // an overlay owns input; actions don't fire under it
     if (held) {
-      // A Files cell owns the keys. Menu has no keyboard Esc of its own, so Esc hands the keyboard back here, unless
-      // a prompt open in the cell's Menu is the one to take it (it cancels the prompt and keeps the focus).
-      if (key === KEY_ESCAPE && !isMenuModalActive()) filesFocus.set(null);
+      // A Files cell owns the keys. Menu has no keyboard Esc of its own, so Esc closes the cell here, which hands the
+      // keyboard back to play, unless a prompt open in the cell's Menu is the one to take it (it cancels the prompt and
+      // keeps the focus). Closed rather than left unfocused: a keyboard or a pad has no way back into an open cell.
+      const focused = filesFocus.get();
+      if (key === KEY_ESCAPE && !isMenuModalActive() && focused !== null) {
+        const currentId = (id: number) => stores.project.systems.currentId(id);
+        closeFiles(currentId(focused) ?? focused, currentId);
+      }
       return;
     }
     runResolved(keyToAction.get(key) ?? []);

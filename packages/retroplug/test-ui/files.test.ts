@@ -110,16 +110,26 @@ test("Files lists the fixture console's card beside it, adds, copies out, makes 
   ui.pump(90);
   expect(ui.findByTextContaining("dropped.raw") != null).toBeTruthy();
 
-  // Esc hands the keyboard back to play; the cell stays.
+  // Esc closes the cell and hands the keyboard back to play: a keyboard or a pad has no way back into an open cell.
   ui.tapKey(Key.Esc);
   ui.pump(10);
-  expect(ui.findByTestId("side-files-0") != null).toBeTruthy();
+  expect(ui.findByTestId("side-files-0") == null).toBeTruthy();
+  expect(ui.findByTextContaining("RetroPlug") == null).toBeTruthy(); // the Esc reached no menu
 
-  // Another card: the pick rebuilds the system, and the cell stays beside it, listing the new card.
+  // Another card: the pick rebuilds the system, and a cell open beside it stays there, listing the new card. The
+  // menu is opened over the open cell by a right-click, which takes the keyboard from the cell and leaves it open.
   const card2 = be.configDir() + "/files-ui-card2";
   be.deleteFile(card2 + "/other.raw");
   expect(be.writeFile(card2 + "/other.raw", new Uint8Array([4]))).toBeTruthy();
   answer = card2;
+  openSystem();
+  expect(navTo("Files...", 40)).toBeTruthy();
+  ui.tapKey(Key.Enter);
+  ui.pump(60);
+  expect(ui.findByTestId("side-files-0") != null).toBeTruthy();
+  const tile0 = ui.findByTestId("tile-0")!;
+  ui.rightClick(tile0.x + 4, tile0.y + 4);
+  ui.pump(10);
   openSystem();
   expect(navTo("SD Card: ", 40)).toBeTruthy();
   ui.tapKey(Key.Enter);

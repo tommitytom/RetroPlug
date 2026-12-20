@@ -213,7 +213,7 @@ export function FilesView({ host, systemId, width, height }: ViewComponentProps)
         height={height}
         zoom={Math.max(1, Math.round(width / 160))}
         tree={tree}
-        onClose={() => filesFocus.set(null)}
+        onClose={handlers.close}
         inputActive={armed && focused}
       />
     </Box>
