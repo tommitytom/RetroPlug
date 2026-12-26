@@ -1,7 +1,7 @@
 # Downloadable packs, M5d: the plugin's instances, concurrent installs and the sanitizer legs
 
 Part 1 of [the loading design](downloadable-packs-loading-design.md) is built in milestones; this is M5d's design, the
-last of part 1. M5a, M5b and M5c ([their plans](downloadable-packs-m5c-plan.md)) made Mesen and BlipToaster packs and
+last of part 1. M5a, M5b and M5c made Mesen and BlipToaster packs and
 gave the test tiers a pack mode; M4a and M4b ([its design](downloadable-packs-m4b-design.md)) built the installer and
 Settings > Packs. What the loading design's section 5 still asks for is the plugin's instances sharing a load, two
 processes installing at once, and a live load under TSAN and ASAN. The Node addon leaves part 1 (below).

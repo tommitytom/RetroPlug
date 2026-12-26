@@ -7,10 +7,9 @@ gives it, and any later pack repo, an SDK, moves its tests to it, and adds the t
 from. It is built in three milestones: 3a (the SDK, and Mesen building and testing on its own), 3b (the tests move) and
 3c (the template and signing).
 
-Status: 3a is built ([its plan](downloadable-packs-part3a-plan.md)), and so is 3b, its C++ tier (3b-4) included: the
+Status: 3a is built, and so is 3b, its C++ tier (3b-4) included: the
 Mesen-subject C++ cases live in the Mesen repo, and `retroplug-part6-goldens-test` is the one Catch2 binary here that
-runs a Mesen core until part 6 ([the plan](downloadable-packs-part3b-plan.md),
-[3b-4's](downloadable-packs-part3b4-plan.md)). 3c is built ([its plan](downloadable-packs-part3c-plan.md)): the
+runs a Mesen core until part 6. 3c is built: the
 contract declarations and `retroplug.requires`, the audio insert, the template with `pack new`, the hosts' entitlement,
 and the Mesen repo typechecking against the SDK and signing its macOS pack once the user's secrets are set. Part 3 is
 built.
@@ -123,8 +122,7 @@ built.
   C++ tier is its own milestone, 3b-4: RetroPlug's Catch2 binaries use Mesen deeply (the engine's tap arming, most of
   `SystemNode`'s cases, `BuildGraphGoldens`' plans, the heap test), so until 3b-4 `retroplug-audio-test`,
   `retroplug-engine-graph-test`, `retroplug-packs-test` and `retroplug-packs-heap-test` kept linking or loading Mesen;
-  3b-4 grew `consolefix` a channel tap and more for them and moved the rest to the Mesen repo
-  ([3b-4's plan](downloadable-packs-part3b4-plan.md)).
+  3b-4 grew `consolefix` a channel tap and more for them and moved the rest to the Mesen repo.
 
 ## 5. The template and signing (3c)
 

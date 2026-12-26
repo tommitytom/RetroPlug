@@ -80,3 +80,5 @@ packages/retroplug/.test-timings/
 # entries once the worktrees are cleaned up.
 /cuttlefish/
 /walleye/
+# an implementation plan is a working file, not a record: the design doc and the git log are what the tree keeps
+/docs/*-plan.md

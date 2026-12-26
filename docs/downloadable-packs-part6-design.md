@@ -1,14 +1,10 @@
 # Downloadable packs, part 6: cart code moves out
 
-**Status (2026-12-11):** 6a is built: 6a-1 ([its plan](downloadable-packs-part6a1-plan.md)), 6a-2, pack-carried ROMs
-([its plan](downloadable-packs-part6a2-plan.md)), 6a-3a, the fixture tracker cart and the shell's tests off the carts
-([its plan](downloadable-packs-part6a3-plan.md)), and 6a-3b, the carts out of every product and Mesen 0.2.0 ([its
-plan](downloadable-packs-part6a3b-plan.md)). 6b (BlipToaster) is built, as 6b-1 ([its
-plan](downloadable-packs-part6b1-plan.md)) and 6b-2 (section 6). 6c-1 (smsggdj readied to move, section 7;
-[its plan](downloadable-packs-part6c1-plan.md)) and 6c-2 (smsggdj in its own public repo, in the index, section 7;
-[its plan](downloadable-packs-part6c2-plan.md)) are built. 6d-1 (risa readied to move, section 8; [its
-plan](downloadable-packs-part6d1-plan.md)) is built, and 6d-2 (risa in its own public repo, in the index, section 8;
-[its plan](downloadable-packs-part6d2-plan.md)) is built: part 6 is built.
+**Status (2026-12-11):** 6a is built: 6a-1, 6a-2, pack-carried ROMs, 6a-3a, the fixture tracker cart and the shell's
+tests off the carts, and 6a-3b, the carts out of every product and Mesen 0.2.0. 6b (BlipToaster) is built, as 6b-1 and
+6b-2 (section 6). 6c-1 (smsggdj readied to move, section 7) and 6c-2 (smsggdj in its own public repo, in the index,
+section 7) are built. 6d-1 (risa readied to move, section 8) is built, and 6d-2 (risa in its own public repo, in the
+index, section 8) is built: part 6 is built.
 
 Part 6 of [the loading design](downloadable-packs-loading-design.md)'s road: the cart integrations that ride Mesen's
 platforms (BlipToaster, smsggdj and risa) leave RetroPlug's binaries and its tree, and reach users as packs from the
@@ -325,7 +321,7 @@ RetroPlug and RetroPlug-mesen carry as test ROMs.
 - **6d is two milestones**, as 6c was: 6d-1 readies the package in RetroPlug (the rule, the test data split, the shell
   paths only risa held moved onto the fixtures, the SDK additions, the tests rewritten SDK-only), and 6d-2 moves it.
 
-*Built (6d-1):* [its plan](downloadable-packs-part6d1-plan.md). The halves tool names its TypeScript options for every
+*Built (6d-1):* The halves tool names its TypeScript options for every
 half, so a pack's bytes no longer depend on a tsconfig (risa's class fields exposed it). trackfix registers tracker's
 DMC kit format, which holds the driver's dispatch to a pack's format, the slot re-assembly and the kit externals of a
 real built half; its build 0 holds the `(Unsupported Version)` row, a pack's CLI tools closing the index is held on

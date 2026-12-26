@@ -13,42 +13,34 @@ adds a project to RetroPlug without a pull request into this repo. The work is s
 and build:
 
 1. **Loading packs at run time** (this design): the pack format, the loader on every host, live registries.
-2. **Mesen moves out** to its own repo (`RetroPlug-mesen`), mounted here as a submodule. Built
-   ([2a's plan](downloadable-packs-part2a-plan.md), [2b's plan](downloadable-packs-part2b-plan.md)); its tests stay here
+2. **Mesen moves out** to its own repo (`RetroPlug-mesen`), mounted here as a submodule. Built; its tests stay here
    until part 3, and the web build bakes Mesen in from the submodule at its merge.
 3. **The pack SDK and template**: what an outside repo builds against, and a GitHub Actions matrix (Linux, macOS signed
    and notarized, Windows) that tests through `retroplug-cli`. Built ([its design](downloadable-packs-part3-design.md);
-   3a the SDK and Mesen building on its own, [3a's plan](downloadable-packs-part3a-plan.md); 3b the tests move, its C++
-   tier included, [3b's plan](downloadable-packs-part3b-plan.md); 3c the template, the audio insert and signing,
-   [3c's plan](downloadable-packs-part3c-plan.md)). The Mesen pack is signed and notarized (its CI run 47930591822).
+   3a the SDK and Mesen building on its own; 3b the tests move, its C++ tier included; 3c the template, the audio insert
+   and signing). The Mesen pack is signed and notarized (its CI run 47930591822).
 4. **The index and the installer**: a signed index repo, download, verify and install, `retroplug-cli pack install
    <id>`, the UI's pack browser. Designed ([its design](downloadable-packs-part4-design.md)) in three milestones: 4a
-   (the index client, the CLI's `search`, `install <id>` and `update`, and the index repo's tools) is built ([4a's
-   plan](downloadable-packs-part4a-plan.md)), 4b (Settings' browser, updates, the opt-in launch check; [4b's
-   plan](downloadable-packs-part4b-plan.md)) and 4c (going live; [4c's plan](downloadable-packs-part4c-plan.md)) are
-   built: part 4 is built, and part 6 is next.
+   (the index client, the CLI's `search`, `install <id>` and `update`, and the index repo's tools) is built, 4b
+   (Settings' browser, updates, the opt-in launch check) and 4c (going live) are built: part 4 is built, and part 6 is
+   next.
 5. **Resolution**: ROM detection rules in the index, platform dependencies (risa needs `nes`, which Mesen provides),
    a project naming packs that are not installed, and the download offer with the licences shown. Designed ([its
    design](downloadable-packs-part5-design.md)) in three milestones: 5a (the rule grammar in `pack.json`, the index's
    `provides`, `requires` and `romRules`, the resolver, the CLI's `pack for-rom` and set install, and the index repo's
-   tools; [5a's plan](downloadable-packs-part5a-plan.md)), 5b (the offers in the UI; [5b's
-   plan](downloadable-packs-part5b-plan.md)) and 5c (going live, Mesen 0.1.1 with its
-   rules; [5c's plan](downloadable-packs-part5c-plan.md)) are built: part 5 is built.
+   tools), 5b (the offers in the UI) and 5c (going live, Mesen 0.1.1 with its
+   rules) are built: part 5 is built.
 6. **Cart code moves to its own repos**, BlipToaster first. Designed ([its design](downloadable-packs-part6-design.md));
    6a-1 (node types carry their pack id, the box policy is n8's, the SDK carries core's and dsp's sources, the
-   out-of-tree proof) is built ([its plan](downloadable-packs-part6a1-plan.md)), as is 6a-2 (a pack carries ROMs:
-   `roms`, From Installed Packs, `pack roms`; [its plan](downloadable-packs-part6a2-plan.md)), 6a-3a (the
-   fixture tracker cart `trackfix` and the shell's tests off the carts; [its
-   plan](downloadable-packs-part6a3-plan.md)) and 6a-3b (the carts out of every product as in-tree packs, Mesen 0.2.0;
-   [its plan](downloadable-packs-part6a3b-plan.md)): 6a is built, and 6b to 6d are too (BlipToaster a private dev pack,
-   smsggdj and risa public packs in the index; plans: [6b-1](downloadable-packs-part6b1-plan.md),
-   [6c-1](downloadable-packs-part6c1-plan.md), [6c-2](downloadable-packs-part6c2-plan.md),
-   [6d-1](downloadable-packs-part6d1-plan.md), [6d-2](downloadable-packs-part6d2-plan.md)): part 6 is built.
-   *Built:* trackfix's songs live in work RAM and it has its own play gate; cart-only test files stay beside their
-   carts, listed in `cart-tests.json`; the render baseline keeps five CI cases and the kit goldens are keyed `nes-dmc`.
+   out-of-tree proof) is built, as is 6a-2 (a pack carries ROMs: `roms`, From Installed Packs, `pack roms`), 6a-3a (the
+   fixture tracker cart `trackfix` and the shell's tests off the carts) and 6a-3b (the carts out of every product as
+   in-tree packs, Mesen 0.2.0): 6a is built, and 6b to 6d are too (BlipToaster a private dev pack, smsggdj and risa
+   public packs in the index): part 6 is built. *Built:* trackfix's songs live in work RAM and it has its own play gate;
+   cart-only test files stay beside their carts, listed in `cart-tests.json`; the render baseline keeps five CI cases
+   and the kit goldens are keyed `nes-dmc`.
 
 Part 2 is built in two milestones. **Built (2a):** the shipped binaries carry no Mesen, and every host reads `packs/`
-beside its binary ([its plan](downloadable-packs-part2a-plan.md)); 2b moves the repo.
+beside its binary; 2b moves the repo.
 
 ## Decisions
 
@@ -158,7 +150,7 @@ overrides an installed one with the same id, and Settings > Packs says so.
 
 **Pack archives.** A `.rppack` is a zip of one version folder, made by the SDK's packaging step (part 3). Unpacking
 uses a small vendored zip reader (miniz, MIT): Mesen carries a copy today, which leaves with it.
-**Built (M4a, [its plan](downloadable-packs-m4a-plan.md)):** the archive (`PackArchive`, checked whole before a byte is
+**Built (M4a):** the archive (`PackArchive`, checked whole before a byte is
 written), the installer (`PackInstall`, the one `state.lock` hold, a pending version for a loaded pack, the remove at
 the next launch) and the writers of `state.json` they add are in; `retroplug_pack()` writes the archives
 (`retroplug-<package>-pack-archive`), and
@@ -189,11 +181,10 @@ virtual functions. Wrapping `SystemBase` in C would be a large refactor, so the 
 - **The SDK fixes the toolchain per platform**, the release ones: gcc 13 with libstdc++ on Linux at the glibc 2.35
   floor, Apple clang with libc++ on macOS, MSVC 14.5x with the static C runtime (`/MT`) on Windows, so each module has a heap of its own. `SystemBase` and the
   contract headers are covered by the API level.
-- **Crossing rules.** No RTTI cast across the boundary (there is none today; a test keeps it so). No heap ownership crosses (decided
-  2026-11-25, [the M5a plan](downloadable-packs-m5a-plan.md)): a container crosses only by const reference or view, read
-  during the call; a result is handed to a sink the caller made (`system/Sink.hpp`); the build request is views. The one
-  object that crosses is a core, deleted through its virtual destructor, whose deleting form is the pack's. No
-  exception crosses the C entry.
+- **Crossing rules.** No RTTI cast across the boundary (there is none today; a test keeps it so). No heap ownership
+  crosses (decided 2026-11-25): a container crosses only by const reference or view, read during the call; a result is
+  handed to a sink the caller made (`system/Sink.hpp`); the build request is views. The one object that crosses is a
+  core, deleted through its virtual destructor, whose deleting form is the pack's. No exception crosses the C entry.
 - **A pack links its own static copies** of what it compiles against (node-sdk, system, n8-wire, reflect-cpp) and
   imports no symbol from RetroPlug: everything reaches the host through `rp_host` interfaces and vtables. Its symbols
   are hidden but for the entry, so two packs' copies, or a pack's and the plugin's, cannot clash.
@@ -223,18 +214,17 @@ version and the QuickJS version.
   the host modules of [host-modules.json](../packages/retroplug/host-modules.json)). A pack importing anything else is
   refused by the SDK's build and again at load. That list is the contract the API level guards.
 
-**Where each half loads.** `app`, `consoles` and `placer` into the control plane, the render worker and the CLI; `ui` into the UI's realm (the same
-txiki runtime, as the [C1 design](modular-graph-phase-c1-design.md) section 8 set out); `cli` into the CLI; `script`
-is a device script pack (MicroQuickJS), shipped as ES5 source and compiled at load
-([docs/downloadable-packs-m2d-plan.md](downloadable-packs-m2d-plan.md)), and registered in every Engine; a pack's
-QuickJS script nodes are its protocol nodes: the `protocol` half is global code, not a module, that every Engine loads at
-`syncPacks` as `rp.<id>.protocol` (`ScriptHost::loadAppPack`, [the M2e plan](downloadable-packs-m2e-plan.md)), and its
-wiring (pack.json's `protocol` member) commits into the live protocol registries in the control plane, the render worker
-and the CLI, with the placer half. The `kinds` half is global code too, but it runs in the built-in script contexts, not a
-pack's own: every Engine built on the embedded bundle loads each loaded pack's kinds chunk after the built-in bundle, from
-construction ([the M2f plan](downloadable-packs-m2f-plan.md)), so every host loads its launch packs before it builds an Engine,
-and a pack installed live gets its kind items at the next launch; its data and control half commit in the control plane, the
-render worker and the CLI with the app half.
+**Where each half loads.** `app`, `consoles` and `placer` into the control plane, the render worker and the CLI; `ui`
+into the UI's realm (the same txiki runtime, as the [C1 design](modular-graph-phase-c1-design.md) section 8 set out);
+`cli` into the CLI; `script` is a device script pack (MicroQuickJS), shipped as ES5 source and compiled at load, and
+registered in every Engine; a pack's QuickJS script nodes are its protocol nodes: the `protocol` half is global code,
+not a module, that every Engine loads at `syncPacks` as `rp.<id>.protocol` (`ScriptHost::loadAppPack`), and its wiring
+(pack.json's `protocol` member) commits into the live protocol registries in the control plane, the render worker and
+the CLI, with the placer half. The `kinds` half is global code too, but it runs in the built-in script contexts, not a
+pack's own: every Engine built on the embedded bundle loads each loaded pack's kinds chunk after the built-in bundle,
+from construction, so every host loads its launch packs before it builds an Engine, and a pack installed live gets its
+kind items at the next launch; its data and control half commit in the control plane, the render worker and the CLI with
+the app half.
 
 **Live registries.** A small `Registry` replaces each generated constant consumers read today: the ROM providers, the
 roles, the tracker integrations, the kit formats, the config and project sections, the project services, the embeds,
@@ -268,7 +258,7 @@ pack is missing, refused for its API level, or waiting on an update).
   cannot place is left out of the document and kept in the config as a missing role.
 - **The project config.** A system whose platform or roles nothing provides keeps its raw config exactly as read: its
   roles, its ROM path, its settings. The UI shows it as a card, "Needs the Mesen pack" (or "Mesen 1.2 needs updating
-  for this RetroPlug"), with no core built. **Built (M3, [its plan](downloadable-packs-m3-plan.md)).**
+  for this RetroPlug"), with no core built. **Built (M3).**
 - **Saving** writes every such raw part back byte for byte. Today's stores assume every role kind is registered, so this
   is a raw passthrough beside the parsed config, new work. **Built (M3):** a placeholder is a system in the systems
   store holding its JSON and zip entries, and each saved system names the package that provided what it uses
@@ -286,17 +276,16 @@ launch), a development folder is added, and a `.rppack` is installed ("Install f
 
 **Install from a file is part 1's**, not part 4's: offline studios need it, it is how this repo's CI installs a pack,
 and part 4's downloader becomes fetch, verify, install. `retroplug-cli pack install <file.rppack>` and Settings unpack
-into `packs/<id>/<version>/` and load the pack live. **Built (M4a):** the CLI's `pack install`. **Built (M4b,
-[plan](downloadable-packs-m4b-plan.md)):** Settings' half: Install from File... calls `installPack`, a development
-folder added there calls `loadPackNow`, and Remove at Next Launch and Keep call `removePack` and `keepPack`.
+into `packs/<id>/<version>/` and load the pack live. **Built (M4a):** the CLI's `pack install`. **Built (M4b):**
+Settings' half: Install from File... calls `installPack`, a development folder added there calls `loadPackNow`, and
+Remove at Next Launch and Keep call `removePack` and `keepPack`.
 
 **The CLI.** `pack install <file>`, `pack list`, `pack remove <id>`, `--pack <dir>`; a pack's CLI tools appear as
-top-level commands, and one that collides with a built-in command is refused. **Built (M4a):** `pack install`,
-`pack list [--json]`, `pack remove` and the leading `--pack <dir>` pairs
-([spec/09](../spec/09-cli-debugging.md#the-pack-command-and---pack)). **Built (M4b,
-[plan](downloadable-packs-m4b-plan.md)):** Settings > Packs, and its Development packs list (config.json's
-`packs.development`), which an app host's launch passes to `ensureAppLaunchPacks` as `ensureLaunchPacks`'s `devDirs`;
-the CLI loads none of it.
+top-level commands, and one that collides with a built-in command is refused. **Built (M4a):** `pack install`, `pack
+list [--json]`, `pack remove` and the leading `--pack <dir>` pairs
+([spec/09](../spec/09-cli-debugging.md#the-pack-command-and---pack)). **Built (M4b):** Settings > Packs, and its
+Development packs list (config.json's `packs.development`), which an app host's launch passes to `ensureAppLaunchPacks`
+as `ensureLaunchPacks`'s `devDirs`; the CLI loads none of it.
 
 ## 5. Tests
 
@@ -320,7 +309,7 @@ the Game Boy running and the others placeholders, saves back to identical bytes,
 BlipToaster load live; the pure, UI and plugin tiers cover the rest.
 
 **Each host.** The plugin: its instances in one process share one load, and a pack installed live reaches every one of
-them (built, M5d, [its plan](downloadable-packs-m5d-plan.md): the follower registry, `[pack-followers]` in
+them (built, M5d: the follower registry, `[pack-followers]` in
 `retroplug-classid-test`, and `retroplug-plugin-packs`, the VST3 that gets Mesen and BlipToaster as packs). The
 standalone, DPF and SDL. The CLI: `pack install`, `list`, `remove`, `--pack`, a pack's tools as commands (built). The
 Node addon loads the same packs, its PCM matching QuickJS's as today: it is not in part 1 (an entry in spec/07). The web
@@ -331,13 +320,12 @@ a live load while audio runs is clean under TSAN and ASAN. Built (M5d): installs
 id's folder inside the `state.lock` hold, and `tools/run-sanitizer.sh` runs `packless/live-load-audio` and the
 followers under both sanitizers.
 
-**Where each proof stands.** Mesen's and BlipToaster's are built (M5b, [its plan](downloadable-packs-m5b-plan.md), and M5c,
-[its plan](downloadable-packs-m5c-plan.md)): the test product is `packs-desktop` (the desktop list without `mesen` and
-`bliptoaster` in part 1; since part 2a, without `bliptoaster`), and both test tiers have a pack mode (`pnpm test:native:packs`, `pnpm test:ui:packs`) that loads both
-packs and runs the whole tier against them. The CLI's is built ([its plan](downloadable-packs-cli-plan.md)):
-`pnpm test:cli-ts:packs` runs the CLI suite on `retroplug-cli-packs`, a session child loads the launch packs, and the
-smsggdj render golden holds on the Mesen pack. M5d's are built ([its plan](downloadable-packs-m5d-plan.md)): the
-follower registry (`[pack-followers]`, two real contexts), the forked concurrent installs (`PackInstall.test.cpp`),
+**Where each proof stands.** Mesen's and BlipToaster's are built (M5b and M5c): the test product is `packs-desktop` (the
+desktop list without `mesen` and `bliptoaster` in part 1; since part 2a, without `bliptoaster`), and both test tiers
+have a pack mode (`pnpm test:native:packs`, `pnpm test:ui:packs`) that loads both packs and runs the whole tier against
+them. The CLI's is built: `pnpm test:cli-ts:packs` runs the CLI suite on `retroplug-cli-packs`, a session child loads
+the launch packs, and the smsggdj render golden holds on the Mesen pack. M5d's are built: the follower registry
+(`[pack-followers]`, two real contexts), the forked concurrent installs (`PackInstall.test.cpp`),
 `packless/live-load-audio` under both sanitizers, and `pnpm reaper:two-instances-pack` (by hand).
 
 ## 6. Not in part 1

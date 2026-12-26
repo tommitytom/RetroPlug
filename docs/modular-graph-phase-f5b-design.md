@@ -1928,7 +1928,7 @@ really removed device (R10); and the muOS render-ahead run, after `feature/handh
 ## 14. Execution
 
 F5b was executed on `feature/modularize` over the design commit `793c655fd`, as the plan commit `3c860286e`
-([modular-graph-phase-f5b-plan.md](modular-graph-phase-f5b-plan.md), a record; 29,667 lines, regenerated once so that
+(the plan, 29,667 lines, was regenerated once so that
 every Reaper leg is guarded and the guard is built and `test -s`-checked before each preload) and the six task commits
 after it, one per stage, each a replay of its prototype commit rather than a rewrite:
 

@@ -1426,9 +1426,8 @@ proposed, because the cost the review feared is paid only when an input actually
 
 ## 14. Execution
 
-F5a was executed on `feature/modularize` over the design commit `bef622dac`, as the plan commit `16b1ff683`
-([modular-graph-phase-f5a-plan.md](modular-graph-phase-f5a-plan.md), a record) and the five task commits after it, one
-per stage, each a replay of its prototype commit rather than a rewrite:
+F5a was executed on `feature/modularize` over the design commit `bef622dac`, as the plan commit `16b1ff683` and the five
+task commits after it, one per stage, each a replay of its prototype commit rather than a rewrite:
 
 1. `fix(f5a): the app rows show what the app runs, and the UI joins one shell program` (`8d642b2aa`; the app row's
    display fix, `tsconfig.ui.json`'s fold, spec/07's stale lines; E1's one re-record).

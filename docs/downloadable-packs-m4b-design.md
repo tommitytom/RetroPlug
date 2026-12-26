@@ -1,7 +1,7 @@
 # Downloadable packs, M4b: Settings > Packs and the Development packs list
 
 Part 1 of [the loading design](downloadable-packs-loading-design.md) is built in milestones; this is M4b's design, the
-second half of M4. M4a ([its design](downloadable-packs-m4a-design.md), [its plan](downloadable-packs-m4a-plan.md))
+second half of M4. M4a ([its design](downloadable-packs-m4a-design.md))
 built the engine side: the `.rppack` archive, the installer, the CLI's `pack install`, `list`, `remove` and `--pack`,
 and the plugin's re-reads after a live load. M4b puts it in front of the user: Settings > Packs, its saved
 Development packs list (which the launch reads), and an install offer on M3's Missing Packs notice.

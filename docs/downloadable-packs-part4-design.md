@@ -8,8 +8,7 @@ archives. This part adds the network in front of that installer. It is built in 
 CLI and the index repo's tools, against a test index), 4b (Settings' browser, updates and the opt-in launch check) and
 4c (going live: the index repo, its key, Mesen's first release and a real install proven in CI).
 
-**Status: part 4 is built** ([4a's plan](downloadable-packs-part4a-plan.md),
-[4b's](downloadable-packs-part4b-plan.md), [4c's](downloadable-packs-part4c-plan.md)). The sections below read
+**Status: part 4 is built**. The sections below read
 as built; where the build differs from the first design, the text says what was built.
 
 ## Where things stand (2026-12-08, after part 3)
@@ -139,7 +138,7 @@ TypeScript in `src/packs/` (beside `installPack.ts`), so the CLI and Settings sh
 
 ## 5. Settings > Packs (4b)
 
-**Built** ([4b's plan](downloadable-packs-part4b-plan.md)); the build differs from the first text as follows.
+**Built**; the build differs from the first text as follows.
 
 - **Available**: a submenu of the Packs submenu (not a section on the page). Its first row is the state:
   `Index: checked 5 minutes ago`, `not checked yet`, `checking...` or the refusal's reason, with ` (offline: <reason>)`

@@ -1,7 +1,6 @@
 # Design: Phase B2, TS owns the graph
 
-**Date:** 2026-10-24 · **Branch:** `feature/modularize` · **Status:** built
-([modular-graph-phase-b2-plan.md](modular-graph-phase-b2-plan.md)); B3a built
+**Date:** 2026-10-24 · **Branch:** `feature/modularize` · **Status:** built; B3a built
 ([modular-graph-phase-b3a-design.md](modular-graph-phase-b3a-design.md)), B3b not yet built.
 
 Phase B of [the modular graph design](modular-graph-design.md) (§8) moves the engine onto the graph. B1

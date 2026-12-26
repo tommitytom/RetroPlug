@@ -1,7 +1,6 @@
 # Design: Phase B1, native runs on the executor
 
-**Date:** 2026-10-24 · **Branch:** `feature/modularize` · **Status:** built
-([modular-graph-phase-b1-plan.md](modular-graph-phase-b1-plan.md)); B2 built
+**Date:** 2026-10-24 · **Branch:** `feature/modularize` · **Status:** built; B2 built
 ([modular-graph-phase-b2-design.md](modular-graph-phase-b2-design.md)) and B3a built
 ([modular-graph-phase-b3a-design.md](modular-graph-phase-b3a-design.md)), B3b not yet built.
 

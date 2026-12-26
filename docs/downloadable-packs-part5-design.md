@@ -1,7 +1,6 @@
 # Downloadable packs, part 5: resolution
 
-**Status (2026-12-09):** 5a is built ([its plan](downloadable-packs-part5a-plan.md)), and so are 5b ([its
-plan](downloadable-packs-part5b-plan.md)) and 5c ([its plan](downloadable-packs-part5c-plan.md)). Where the build
+**Status (2026-12-09):** 5a is built, and so are 5b and 5c. Where the build
 differs from the text below, the section says so.
 
 Part 5 of [the loading design](downloadable-packs-loading-design.md)'s road: RetroPlug finding the pack a file needs.

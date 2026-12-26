@@ -1188,11 +1188,9 @@ doc's §0 has the table, and its §4 the requirements recording today's engine f
   as already claimed: the MIDI-routing layer wires into nodes extensions insert, so it needs `collect`'s
   output first (a second, cheap `collect` pass, or a claims check over the merged graph).
 
-B1 is built: [modular-graph-phase-b1-design.md](modular-graph-phase-b1-design.md), executed from
-[modular-graph-phase-b1-plan.md](modular-graph-phase-b1-plan.md).
+B1 is built: [modular-graph-phase-b1-design.md](modular-graph-phase-b1-design.md).
 
-B2 is built: [modular-graph-phase-b2-design.md](modular-graph-phase-b2-design.md), executed from
-[modular-graph-phase-b2-plan.md](modular-graph-phase-b2-plan.md). TS owns the graph's structure:
+B2 is built: [modular-graph-phase-b2-design.md](modular-graph-phase-b2-design.md). TS owns the graph's structure:
 `buildGraph` writes the document, the stores send one per edit, and the translator, `constructSystem` (now
 `buildCore`, which builds without placing), `removeSystem` and `setAudioRouting` are gone. Two things
 moved out of B2 as designed: the role-config commands
