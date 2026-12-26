@@ -1,4 +1,4 @@
-// The protocol node contract and its checks (docs/downloadable-packs-m2e-plan.md): how buildGraph wires a protocol node
+// The protocol node contract and its checks: how buildGraph wires a protocol node
 // (ProtocolNodeSpec), and the rules the live protocol tables (src/contributions/protocolRegistries.ts) hold every commit
 // to, so a pack's protocol half meets at its load what the product's own packages meet at the app's. The generator
 // keeps its build-time checks of the manifests (scripts/lib/packages.mjs); these judge the tables as they stand. Imports

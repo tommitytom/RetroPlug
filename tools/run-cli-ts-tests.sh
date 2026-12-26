@@ -15,7 +15,7 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FIX="$REPO/tools/fixtures"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) PSEP=";" ;; *) PSEP=":" ;; esac
 
-# --packs: the pack mode (docs/downloadable-packs-cli-plan.md). The CLI is retroplug-cli-packs, built for the desktop list
+# --packs: the pack mode. The CLI is retroplug-cli-packs, built for the desktop list
 # (which links no cart, as the default CLI), and the packs are installed from their archives into the
 # scratch data root, which every command reads; a case that sets a pack path of its own adds to the installed packs
 # (packpath). RETROPLUG_CLI names another binary in either mode, which is how section
@@ -36,10 +36,10 @@ if [ "$PACKS_MODE" = 1 ]; then CLI_TARGET=retroplug-cli-packs; fi
 export RETROPLUG_NO_BUNDLED_PACKS=1
 CLI="${RETROPLUG_CLI:-$REPO/build/bin/$CLI_TARGET}"
 
-# The pack mode's packs, installed from the archives retroplug_pack() writes (docs/downloadable-packs-m4a-plan.md) into
-# the scratch data root below: the fixture console's pack (RetroPlug's own, packages/native/test/packs/console-fixture)
-# first, then its tracker cart (trackfix), which requires the platform the console brings. A run without one built
-# stops here, naming it.
+# The pack mode's packs, installed from the archives retroplug_pack() writes (docs/downloadable-packs-m4a-design.md)
+# into the scratch data root below: the fixture console's pack (RetroPlug's own,
+# packages/native/test/packs/console-fixture) first, then its tracker cart (trackfix), which requires the platform the
+# console brings. A run without one built stops here, naming it.
 BASE_PACKS=""
 PACK_ARCHIVES=()
 if [ "$PACKS_MODE" = 1 ]; then
@@ -933,7 +933,7 @@ for f in pass.test fail.test helper; do
 	fi
 done
 
-# 8. Packs (docs/downloadable-packs-m2c-plan.md): the TS fixture pack's tool is a command, and the broken packs beside
+# 8. Packs: the TS fixture pack's tool is a command, and the broken packs beside
 #    it are refused with their reasons while the CLI goes on. The fixture is built by retroplug-ts-fixture-packs.
 PACKS="$REPO/build/packs"
 PACKPATH="$PACKS/tsfix/1.0.0${PSEP}$PACKS/tsfix-cliclash/1.0.0${PSEP}$PACKS/tsfix-undeclared/1.0.0"
@@ -981,7 +981,7 @@ contains "packs: the tool's output" "$TMP/packs-run.out" "hello from the ts fixt
 RETROPLUG_PACK_PATH="$(packpath "$PACKPATH")" "$CLI" render --help >/dev/null 2>&1
 check "packs: a built-in command still routes beside them" 0 $?
 
-# A session file loads the launch packs as the dispatcher does (docs/downloadable-packs-cli-plan.md): the render
+# A session file loads the launch packs as the dispatcher does: the render
 # fixture pack's role reaches a system a `test` file boots.
 SP="$TMP/session-packs"
 mkdir -p "$SP/tests"
@@ -991,7 +991,7 @@ RETROPLUG_PACK_PATH="$(packpath "$PACKS/tsfix-render/1.0.0")" RP_GB_ROM="$REPO/p
 check "packs: a session file sees a launch pack's role" 0 $?
 contains "packs: ...the role's construct hook ran in the session" "$TMP/session-packs.out" "tsfix-render: constructed"
 
-# A session loads a pack live (docs/downloadable-packs-m3-plan.md): the render fixture pack, not on the launch path,
+# A session loads a pack live (docs/downloadable-packs-m3-design.md): the render fixture pack, not on the launch path,
 # reaches the next system the session boots.
 LL="$TMP/live-load"
 mkdir -p "$LL/tests"
@@ -1001,7 +1001,7 @@ RETROPLUG_PACK_PATH="$(packpath "")" RP_LIVE_PACK="$PACKS/tsfix-render/1.0.0" \
 	"$CLI" test "$LL/tests" >"$TMP/live-load.out" 2>&1
 check "packs: a session loads a pack live, and its next system carries the pack's role" 0 $?
 
-# A render job's worker loads the packs' app and consoles halves (docs/downloadable-packs-m2d-plan.md): the fixture's
+# A render job's worker loads the packs' app and consoles halves: the fixture's
 # role reaches the system the job builds, and adds nothing to its bytes. The render is of trackfix's song (a blank
 # trackfix renders silence, so a cmp of two of them would compare nothing): a battery make-sav.mjs writes beside a copy
 # of the ROM, selected with --song-index 0. Every invocation carries the console and trackfix (TF_PATH) beside the
@@ -1042,8 +1042,8 @@ else
 	echo "skip - packs render leg: the trackfix ROM (pnpm test:cli-ts builds it) or node is absent"
 fi
 
-# A render job's worker commits a pack's protocol data and placer, and its Engine plans and runs the pack's node
-# (docs/downloadable-packs-m2e-plan.md): the fixture's placer says where its role's node was placed, nothing is refused,
+# A render job's worker commits a pack's protocol data and placer, and its Engine plans and runs the pack's node:
+# the fixture's placer says where its role's node was placed, nothing is refused,
 # faulted or thrown, and the node writes nothing a core hears. mGB makes no sound without MIDI, so its WAV comparison
 # only shows the pack adds nothing to a silent render; the trackfix leg (in the ROM gate below) compares real audio.
 # proto_render_leg <label> <dir> <rom file> <pack path> [render args]: renders with and without the pack, then checks
@@ -1147,7 +1147,7 @@ RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" \
 check "kit format: the SDK's compileKitFormat compiles trackfix's DMC bank" 0 $?
 contains "kit format: ...every case passed" "$TMP/kit-format.out" "# 3 passed, 0 skipped, 0 failed"
 
-# 10. Installing packs (docs/downloadable-packs-m4a-plan.md): the TS fixture pack's archive installed into a scratch
+# 10. Installing packs (docs/downloadable-packs-m4a-design.md): the TS fixture pack's archive installed into a scratch
 #     data root and loaded, a second version waiting for the next launch, a remove, a refused archive leaving nothing,
 #     and --pack loading a development folder, standing in for an installed one and reaching a session child. The
 #     archives are made here with retroplug_pack()'s own script, at the versions the cases need.
@@ -1223,7 +1223,7 @@ else
 	echo "ok   - pack install: a refused archive left the data root as it was"
 fi
 
-# 10b. The index commands (docs/downloadable-packs-part4a-plan.md, Task 10): `pack search`, `pack install <id>`, `pack
+# 10b. The index commands (docs/downloadable-packs-part4-design.md): `pack search`, `pack install <id>`, `pack
 #      update` and `pack list`'s update mark against signed indexes made here by tools/fixtures/pack-index/make-index.js,
 #      by path and over HTTP from tools/fixtures/pack-index/serve.js. Both fixtures are plain .js files the launcher runs
 #      in-process (`run` on a .ts runs a child, which a signal to this script never reaches). Every case runs on fresh
@@ -1362,7 +1362,7 @@ fresh file
 pki pack install "$AR/tsfix-1.0.0.rppack" >"$TMP/pi-file.out" 2>&1
 check "pack install: a .rppack file still installs" 0 $?
 contains_line "pack install: ...from the file" "$TMP/pi-file.out" "tsfix 1.0.0 installed"
-# 10c. Part 5a's cases (docs/downloadable-packs-part5a-plan.md, Task 9), inside 10b's server and key: `pack for-rom`,
+# 10c. Part 5a's cases (docs/downloadable-packs-part5-design.md), inside 10b's server and key: `pack for-rom`,
 #      installing a pack with its set, the session's could-not-load hint, and an index install whose TS half throws.
 #      The fixture console's pack declares a console rule (.rpfix, bytes RPFX\032 at 0) and its cart pack a cart rule
 #      (CARTFIX within bytes 8..16) that needs the console's platform; make-index.js reads both from the pack.json
@@ -1672,7 +1672,7 @@ check "--pack: a session file imports a pack's ui half" 0 $?
 "$CLI" --pack >/dev/null 2>"$TMP/pd-bare.err"
 check "--pack with no folder exits 2" 2 $?
 contains "--pack: ...saying what it needs" "$TMP/pd-bare.err" "--pack needs a pack's version folder"
-# Settings > Packs' saved Development packs are an app host's (docs/downloadable-packs-m4b-plan.md): the CLI keeps
+# Settings > Packs' saved Development packs are an app host's (docs/downloadable-packs-m4b-design.md): the CLI keeps
 # --pack and RETROPLUG_PACK_PATH, so a consumer's run never loads a folder a developer saved in Settings.
 UC="$TMP/user-config"
 mkdir -p "$UC"

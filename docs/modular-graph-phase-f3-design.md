@@ -38,7 +38,7 @@ Facts, checked against `10ab1e71c` and, for the branch, `git show feature/launch
   (a deterministic state machine in TS, `controller/portScan.ts` 219 lines: `GAP_MS` 50, `MAX_REPLIES` 64, `followUp`,
   `cancel`); and the **portable core** (`controller/portable.ts`, no Map / Set / Symbol, no ES2015 library methods).
   Its design is `docs/launchpad-plan.md` section 8.6 on that branch (`git show feature/launchpad:docs/launchpad-plan.md`);
-  this tree's `docs/launchpad-plan.md` has no section 8.6.
+  this tree's `docs/launchpad-design.md` has no section 8.6.
 - **The branch's native transport** is `src/host/controller/` (13 files), protocol-free: `MidiPort.hpp` (the port and its
   opener), `RtMidiPort` (the only RtMidi user, SysEx on), `ControllerLink` (the claimed pair; a device-to-audio ring of
   generation-tagged vectors; an audio-to-device POD `SpscRing` with `kMaxOut` 560 and `kMaxIn` 1024; a **writer thread**,
@@ -476,7 +476,7 @@ Each was answered by the prototype; the section keeps the question and the answe
     `RETROPLUG_WERROR` and Windows rules are unchanged (the dep keeps its `-w`, our sources `/W4 /WX`), and the plugin
     proves the selection by not linking it.
 11. **Anything found while verifying a survey fact.** The tree still had the legacy native host, which the pack replaced
-    in stage 4 (the SDL's own install was refused by the provider's until `PROVIDERS` existed); `docs/launchpad-plan.md`
+    in stage 4 (the SDL's own install was refused by the provider's until `PROVIDERS` existed); `docs/launchpad-design.md`
     got a path-only link update so `check:docs` passes.
 
 ## 11. Left beyond F3

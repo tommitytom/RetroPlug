@@ -338,7 +338,7 @@ public:
     // which is not reloadable), and not otherwise the app's ("rp" and every id under "rp.", where its native packages
     // are named too). False, with the reason.
     bool canLoadPack(const std::string& id, std::string* error = nullptr) const;
-    // Load a pack the app owns (a downloaded pack's protocol half, docs/downloadable-packs-m2e-plan.md): what loadPack
+    // Load a pack the app owns (a downloaded pack's protocol half): what loadPack
     // does, under an id that is "rp." and more and never the built-in pack's, where loadPack refuses every "rp." id. So
     // no caller of loadScriptPack can reload or shadow it. Its type ids need not be under its id: they are the pack's
     // own (rp.<pack>.up in the app pack rp.<pack>.protocol), and the registry still refuses a type another package holds.

@@ -4,7 +4,7 @@
 // "given this song and this many ticks, where should each channel be?". The other half, whether those
 // answers match a REAL cart, is test-native/lsdj-playback-differential.test.ts.
 //
-// The expected numbers all come from the measured rules in docs/launchpad-plan.md 2.5: 6 ticks/step,
+// The expected numbers all come from the measured rules in docs/launchpad-design.md 2.5: 6 ticks/step,
 // 96 ticks per 16-step phrase, one row per chain, wrap at the end of the song, chain ends at its first
 // empty slot.
 import { test, expect } from "@retroplug/testing";
@@ -207,7 +207,7 @@ test("an out-of-range launch is ignored rather than corrupting the cursors", () 
 
 // --- the row-ticks table -------------------------------------------------------------------------
 // The model's only input, extracted so a context that cannot decode a sav - the DSP thread - can be
-// handed the answer instead of the song (docs/launchpad-plan.md M5).
+// handed the answer instead of the song (docs/launchpad-design.md M5).
 
 test("songRowTicks is exactly what the model builds from a song", () => {
   const s = song([[0, 1], [2, null], [null, null]], [[0], [0, 0], [1]]);

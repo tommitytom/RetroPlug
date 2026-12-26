@@ -1,5 +1,5 @@
-// Download, verify and install one pack from the verified index (docs/downloadable-packs-part4a-plan.md, "Decisions
-// this plan makes", Downloads). The archive streams into <cache>/.downloads/ and is refused as soon as it passes the
+// Download, verify and install one pack from the verified index (docs/downloadable-packs-part4-design.md).
+// The archive streams into <cache>/.downloads/ and is refused as soon as it passes the
 // size the index named; its SHA-256 is checked before native sees it, and native then checks the id and version again.
 // Nothing here rejects: every failure is a refusal.
 import { installPack, type InstallPackResult } from "../installPack";

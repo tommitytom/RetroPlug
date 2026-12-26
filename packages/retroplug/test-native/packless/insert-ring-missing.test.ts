@@ -1,7 +1,7 @@
 // A project saved with an audio insert's role, opened where the pack that declares the insert is not loaded: it opens
 // with the system running and no insert node in the document, names the pack it needs, and writes the role back
-// unchanged (docs/downloadable-packs-part3c-plan.md). The role rides a Game Boy system here because the fixture console
-// itself is the missing pack, so nothing of it could run.
+// unchanged (docs/downloadable-packs-part3-design.md). The role rides a Game Boy system here because the fixture
+// console itself is the missing pack, so nothing of it could run.
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../../src/bootSession";
 

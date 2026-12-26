@@ -1,4 +1,4 @@
-// The host's half of a pack's TS halves (docs/downloadable-packs-m2c-plan.md): which packs the process loaded, how a
+// The host's half of a pack's TS halves: which packs the process loaded, how a
 // half is imported, and where a refusal is reported. A txiki host installs the globals (host/js/PackModules.cpp)
 // before its entry evaluates; a context without them (a test's bundle, the render worker) has no packs.
 
@@ -11,7 +11,7 @@ import type { TypeDescriptor } from "@retroplug/core/descriptor";
  */
 export type HalfKind = "app" | "consoles" | "protocol" | "kinds" | "placer" | "ui" | "views" | "cli";
 
-/** A pack's protocol half as the host lists it (docs/downloadable-packs-m2e-plan.md). */
+/** A pack's protocol half as the host lists it. */
 export interface PackProtocol {
   /** pack.json's protocol.nodes as written: the live table's checks hold each entry (graph/protocolSpec.ts). */
   readonly nodes: readonly unknown[];
@@ -22,7 +22,7 @@ export interface PackProtocol {
 }
 
 /** A pack's `inserts` member as the host lists it: each role kind's node, ports, enable field and params, with the
- *  node's native descriptor at default settings (docs/downloadable-packs-part3c-plan.md). */
+ *  node's native descriptor at default settings (docs/downloadable-packs-part3-design.md). */
 export type PackInserts = Readonly<Record<string, {
   readonly node: string;
   readonly input: string;
@@ -47,7 +47,7 @@ export interface PackInfo {
   readonly protocol?: PackProtocol;
   /** The audio inserts, when the pack declares any: data like the protocol half, committed beside it. */
   readonly inserts?: PackInserts;
-  /** pack.json's kinds member: each kind's items with their data, as written (docs/downloadable-packs-m2f-plan.md). The
+  /** pack.json's kinds member: each kind's items with their data, as written. The
    *  kinds half itself is global code every Engine's built-in pack runs; the loader commits this data and the app
    *  half's items. */
   readonly kinds?: Readonly<Record<string, readonly Readonly<Record<string, unknown>>[]>>;

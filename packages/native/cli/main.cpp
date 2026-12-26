@@ -54,7 +54,7 @@ using BackendRpcServer = rpcpp::TypedRpcServer<rpcpp::Empty, rpcpp::QuickJSCodec
 extern "C" {
 extern const std::uint8_t  rp_cli_bundle[];
 extern const std::uint32_t rp_cli_bundle_size;
-// The CLI's shared module set (docs/downloadable-packs-m2b-plan.md): the contract modules the dispatcher imports by name.
+// The CLI's shared module set: the contract modules the dispatcher imports by name.
 extern const rp_js_module  rp_cli_modules[];
 extern const std::uint32_t rp_cli_modules_count;
 // The TypeScript type stripper (ts-blank-space + the TS parser), also compiled in but as GLOBAL CODE
@@ -260,8 +260,8 @@ int main(int argc, char** argv) try {
     // The backend service graph (see host/HostServices.hpp). The CLI exposes the whole surface (incl. the
     // debug facet), so it mounts every facet.
     // The launch packs load before the Engine in svc is built, for the dispatcher and a session file alike: a pack's kind
-    // items' runtimes join an Engine only at its construction (docs/downloadable-packs-m2f-plan.md), and a session's SDK
-    // commits the packs' TS halves before its body runs (docs/downloadable-packs-cli-plan.md).
+    // items' runtimes join an Engine only at its construction, and a session's SDK
+    // commits the packs' TS halves before its body runs.
     rp::host::packs::ensureLaunchPacks(launch.packDirs);
     HostServices svc;
     // The providers of the packages this product names in its PROVIDERS list (the N8 pack's, the Launchpad pack's and the

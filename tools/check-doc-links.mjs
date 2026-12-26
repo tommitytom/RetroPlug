@@ -24,10 +24,11 @@
 // alone makes this script pass locally and fail in CI, which is the worst of both. Paths inside
 // submodules are exempt - they are tracked by their own repo, not this one.
 //
-// Scope: tracked `*.md` outside deps/ (vendored docs are not ours to fix). http(s)/mailto and
+// Scope: tracked `*.md` outside deps/ (vendored docs are not ours to fix), and every `docs/<name>.md` a tracked source
+// file names. http(s)/mailto and
 // bare `#fragment` links are skipped: resolving those needs the network or a heading parser.
-// Fenced code blocks are skipped too: nothing inside one renders as a link, and an implementation
-// plan quotes C++ lambdas like `[](SystemBase*) {}` and diffs of other docs whose relative links
+// Fenced code blocks are skipped too: nothing inside one renders as a link, and a design
+// doc quotes C++ lambdas like `[](SystemBase*) {}` and diffs of other docs whose relative links
 // only resolve from the file being diffed. The fence rule is CommonMark's, so a longer fence can
 // carry shorter ones inside it, and an unclosed fence runs to the end of the file.
 
@@ -89,11 +90,7 @@ for (const file of files) {
             const where = `${file}:${i + 1}`;
             const target = resolve(dirname(file), decodeURI(relPath));
             if (!existsSync(target)) {
-                // A plan record (`docs/*-plan.md`) is the snapshot of a plan as it was written, kept so a later reader
-                // can see what was proposed; it is never edited, so a file it cites may since have moved. Reported, not
-                // failed: the record is right and the tree moved, and the fix belongs to whoever reads the plan.
-                if (/-plan\.md$/.test(file)) warnings.push(`${where}  dead link in a plan record  ${href}`);
-                else errors.push(`${where}  dead link  ${href}`);
+                errors.push(`${where}  dead link  ${href}`);
                 continue;
             }
 
@@ -134,6 +131,22 @@ for (const file of files) {
             }
         }
     });
+}
+
+// A doc named outside the docs: a comment, a script or a config that says `docs/<name>.md`. Nothing renders it as a
+// link, so nothing above sees it, and it is where most of the tree's pointers to a design are. The doc must be tracked.
+const TEXT =
+    /\.(c|h|cpp|hpp|m|mm|ts|tsx|js|mjs|cjs|json|cmake|txt|sh|ps1|bat|py|lua|yml|yaml|toml|in|asm|s)$|(^|\/)\.gitignore$/;
+const cited = execFileSync("git", ["grep", "-nIE", "docs/[A-Za-z0-9._-]+\\.md", "--", ":!deps", ":!*.md"], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+}).split("\n");
+for (const hit of cited) {
+    const m = /^([^:]+):(\d+):(.*)$/.exec(hit);
+    if (!m || !TEXT.test(m[1])) continue;
+    for (const c of m[3].matchAll(/(?<![\w./-])(?:\.\.\/)*docs\/([A-Za-z0-9._-]+\.md)/g)) {
+        if (!tracked.has(`docs/${c[1]}`)) errors.push(`${m[1]}:${m[2]}  names a doc that is not tracked  docs/${c[1]}`);
+    }
 }
 
 for (const w of warnings) console.log(`WARN  ${w}`);

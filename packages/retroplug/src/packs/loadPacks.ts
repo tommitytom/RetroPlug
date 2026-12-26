@@ -1,7 +1,7 @@
 // The protocol and kinds halves and the audio inserts are data the pack list carries (committed without an import) and
-// the placer half is a module (docs/downloadable-packs-m2e-plan.md); the render worker loads the control plane's halves (`loadAppPacks`) on a bare
-// runtime with no timers (docs/downloadable-packs-m2d-plan.md).
-// The pack loader (docs/downloadable-packs-m2c-plan.md): each pack's halves a context loads, imported by name, held to
+// the placer half is a module; the render worker loads the control plane's halves (`loadAppPacks`) on a bare
+// runtime with no timers.
+// The pack loader: each pack's halves a context loads, imported by name, held to
 // the pack's manifest, and committed into the live registries. Every pack of a call goes in one commit; when that is
 // refused, they commit one at a time in load order, so the refused pack is named and the rest still load (all or
 // nothing is per pack). A pack refused in a later context (its UI half, at the first editor open) keeps what an earlier

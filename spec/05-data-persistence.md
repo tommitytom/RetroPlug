@@ -314,8 +314,8 @@ load only in a build that reads it). The core's config role, roles with no node 
 register stay as written. See [04-roles-protocol-nodes.md](04-roles-protocol-nodes.md).
 
 **A system a missing pack provides is a placeholder**
-([downloadable-packs-m3-design.md](../docs/downloadable-packs-m3-design.md),
-[its plan](../docs/downloadable-packs-m3-plan.md)). A system whose platform or core no registered console has, whose
+([downloadable-packs-m3-design.md](../docs/downloadable-packs-m3-design.md)).
+A system whose platform or core no registered console has, whose
 embedded ROM no embed registry declares, whose ROM no detector claims, or whose platform has no default core, is not
 dropped: the systems store holds it in a slot of its own with its JSON exactly as read (`raw`), its zip entries as
 untouched bytes (`blobs`) and what it `needs` (`src/packs/needs.ts`: each need a `platform`, `core`, `embed`, `role` or

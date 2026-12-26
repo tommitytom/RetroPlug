@@ -649,7 +649,7 @@ focus.
     [`packIndexActions.ts`](../packages/retroplug/ui/app/packIndexActions.ts) turns its answers into notices; and
     `packsMenu.ts` draws it.
 - **The offers (part 5b).** The UI offers the packs a file needs, installed in order on one confirm that shows every
-  licence ([the design](../docs/downloadable-packs-part5-design.md) section 3, [the plan](../docs/downloadable-packs-part5b-plan.md)).
+  licence ([the design](../docs/downloadable-packs-part5-design.md) section 3).
   An offer reads the cached index (`loadCached`, never the network); only **Look Up Online...**, Check Now, an Install
   or the opt-in launch check fetch.
   - **The store installs a set.** `packIndex.ts`'s `installMembers(members)` runs `downloadSet` over the held index,

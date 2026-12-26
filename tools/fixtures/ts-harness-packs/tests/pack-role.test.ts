@@ -1,4 +1,4 @@
-// A session file sees the launch packs (docs/downloadable-packs-cli-plan.md): the SDK commits their app halves before
+// A session file sees the launch packs: the SDK commits their app halves before
 // the body runs. The render fixture pack (packages/native/test/packs/ts-fixture/render) gives every ROM its
 // tsfix-render role, so a system booted here carries it only if this session loaded the pack. Run by
 // tools/run-cli-ts-tests.sh section 8 with that pack on RETROPLUG_PACK_PATH and RP_GB_ROM naming mGB.

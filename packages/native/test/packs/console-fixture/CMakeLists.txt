@@ -1,6 +1,6 @@
-# RetroPlug's fixture console (docs/downloadable-packs-part3b-plan.md): the console pack RetroPlug's own tests load when
-# they need one, so none of them depends on an outside pack. EXCLUDE_FROM_ALL (cmake/tests.cmake), in no product, and
-# never staged beside a binary: a test puts build/packs/consolefix/1.0.0 on its pack path.
+# RetroPlug's fixture console (docs/downloadable-packs-part3-design.md): the console pack RetroPlug's own tests load
+# when they need one, so none of them depends on an outside pack. EXCLUDE_FROM_ALL (cmake/tests.cmake), in no product,
+# and never staged beside a binary: a test puts build/packs/consolefix/1.0.0 on its pack path.
 #
 #   consolefix       the console pack: rp.consolefix.tone over a static library as a package's is, with an app, a
 #                    consoles and a protocol half (ts/)

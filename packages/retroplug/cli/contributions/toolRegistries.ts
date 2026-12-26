@@ -1,4 +1,4 @@
-// The CLI's live tool registry (docs/downloadable-packs-m2a-plan.md): each package's `retroplug.cli` module's tools,
+// The CLI's live tool registry: each package's `retroplug.cli` module's tools,
 // seeded by cli/generated/tools.ts in product order, and a pack's appended. One subcommand is one tool: the index is
 // what a user types, so a name two packages declare, or one of the shell's own, is refused at the commit that brings
 // it. This module may not import the shell's six sessions (each pulls a session's whole graph), so it names them;

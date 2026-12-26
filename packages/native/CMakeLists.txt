@@ -36,7 +36,7 @@ endif()
 # package finds its own, for r8brain, and the N8 pack its own, for N8Link's serial thread.)
 find_package(Threads REQUIRED)
 
-# --- retroplug-modc: the module compiler the shared module sets are built with (docs/downloadable-packs-m2b-plan.md).
+# --- retroplug-modc: the module compiler the shared module sets are built with.
 # A build tool, like tjsc: it links only QuickJS, and every set's target depends on it. Defined before
 # cmake/product-bundles.cmake, whose `if(TARGET ${_MODC_DEP})` edges are only added to a target that already exists.
 add_executable(retroplug-modc EXCLUDE_FROM_ALL modc/modc.c)
@@ -63,7 +63,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/product-bundles.cmake)
 # are in TjsHostRuntime's interface).
 add_library(retroplug-tjs-runtime STATIC
     ${DPFJS_PATH}/src/dpfjs/host/TjsHostRuntime.cpp
-    src/host/js/PackModules.cpp)      # a pack's TS halves and their import guard (docs/downloadable-packs-m2c-plan.md)
+    src/host/js/PackModules.cpp)      # a pack's TS halves and their import guard
 target_include_directories(retroplug-tjs-runtime PUBLIC ${DPFJS_PATH}/src ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(retroplug-tjs-runtime PUBLIC tjs PRIVATE retroplug-packs)
 set_target_properties(retroplug-tjs-runtime PROPERTIES
@@ -92,13 +92,13 @@ add_library(retroplug-packs STATIC
     src/host/packs/PackDirs.cpp
     src/host/packs/PackManifest.cpp
     src/host/packs/PackState.cpp
-    # a .rppack read and held to the archive rules (docs/downloadable-packs-m4a-plan.md)
+    # a .rppack read and held to the archive rules (docs/downloadable-packs-m4a-design.md)
     src/host/packs/PackArchive.cpp
     # installing and removing a pack: the move and the record in one state.lock hold
     src/host/packs/PackInstall.cpp
-    # Settings > Packs' saved Development packs, read out of config.json's text (docs/downloadable-packs-m4b-plan.md)
+    # Settings > Packs' saved Development packs, read out of config.json's text (docs/downloadable-packs-m4b-design.md)
     src/host/packs/DevelopmentPacks.cpp
-    # the contexts that follow the table's live loads: every plugin instance (docs/downloadable-packs-m5d-plan.md)
+    # the contexts that follow the table's live loads: every plugin instance (docs/downloadable-packs-m5d-design.md)
     src/host/packs/PackFollowers.cpp
     src/host/packs/FileLock.cpp
     src/host/packs/NativeLibrary.cpp
@@ -145,7 +145,7 @@ add_library(retroplug-backend STATIC
     src/host/dsp/ScriptCompiler.cpp         # bare-QuickJS bytecode compiler (script packs' source, the tests' toys)
     src/host/script/ScriptHost.cpp          # the script-node runtimes: TS nodes behind the C ABI, a pair per pack
     src/host/render/RenderHost.cpp          # bare-QuickJS render host (own Engine, runs the render set's entry as a module)
-    # The shared module sets' loader (docs/downloadable-packs-m2b-plan.md): QuickJS alone, so the render host's bare
+    # The shared module sets' loader: QuickJS alone, so the render host's bare
     # runtime registers its set with it as the txiki hosts register theirs.
     src/host/js/SharedModules.cpp
 )
@@ -220,7 +220,7 @@ set_target_properties(retroplug-host PROPERTIES
 
 # retroplug-host-packs: the same test host on the desktop list, loading the launch packs: the native tier's pack mode
 # runs every file on it with RetroPlug's fixture console loaded as a pack from RETROPLUG_PACK_PATH
-# (docs/downloadable-packs-m5b-plan.md, `pnpm test:native:packs`). Built by name.
+# (`pnpm test:native:packs`). Built by name.
 add_executable(retroplug-host-packs EXCLUDE_FROM_ALL src/main.cpp src/host/SessionPump.cpp)
 target_link_libraries(retroplug-host-packs PRIVATE retroplug-backend retroplug-tjs-runtime retroplug-launchpad-harness)
 retroplug_product(retroplug-host-packs PACKAGES ${RP_PRODUCT_PACKAGES_desktop} PROVIDERS n8 launchpad midi)
@@ -284,8 +284,8 @@ add_custom_command(
 add_custom_target(retroplug-pack-template DEPENDS "${CMAKE_BINARY_DIR}/templates/pack.stamp")
 add_dependencies(retroplug-cli retroplug-pack-template)
 # retroplug-cli-packs: the CLI on the desktop list, which installs its packs from their archives; `pnpm
-# test:cli-ts:packs` runs the whole CLI suite on it with the fixture console and trackfix installed
-# (docs/downloadable-packs-cli-plan.md). Built by name, never released.
+# test:cli-ts:packs` runs the whole CLI suite on it with the fixture console and trackfix installed.
+# Built by name, never released.
 retroplug_cli(retroplug-cli-packs desktop EXCLUDE_FROM_ALL)
 if(TARGET retroplug-pack-template)
     add_dependencies(retroplug-cli-packs retroplug-pack-template)  # `pack new` reads build/templates/pack
@@ -435,7 +435,7 @@ set_target_properties(retroplug-ui-test PROPERTIES
 add_dependencies(retroplug-ui-test ${RP_BUNDLE_desktop_UI_TARGET})
 
 # retroplug-ui-test-packs: the UI harness on the desktop list's app module set and UI bundle, so the UI tier's pack
-# mode runs every file with RetroPlug's fixture console loaded as a pack (docs/downloadable-packs-m5b-plan.md, `pnpm
+# mode runs every file with RetroPlug's fixture console loaded as a pack (`pnpm
 # test:ui:packs`). The harness loads the launch packs already (UiHarness.hpp). Built by name.
 retroplug_bundles(desktop)
 add_executable(retroplug-ui-test-packs EXCLUDE_FROM_ALL

@@ -58,7 +58,7 @@ the emulated EverDrive N8 FIFO. Layout support covers risa 2.3.0.
   goldens exact on `linux-x64-gnu13`), then retroplug-packs' `packs-ci`, which runs the public set against a RetroPlug
   commit's SDK and the Mesen pack. The tier's rules are in
   [spec/06](06-build-test.md#the-test-tiers).
-- Deeper: [docs/risa-integration-plan.md](../docs/risa-integration-plan.md) (design rationale; the
+- Deeper: [docs/risa-integration-design.md](../docs/risa-integration-design.md) (design rationale; the
   work shipped).
 
 ### smsggdj (Master System / Game Gear)
@@ -228,7 +228,7 @@ Everdrive N8 Pro's cart FIFO, so the console itself plays. One-way, host to cart
   `[box-link]`), `pnpm device:box`, then the rig's `loop.sh`, `stress.sh` and `faults.sh` by hand, each
   given BlipToaster with `--rom` (`bliptoaster.nes`): without `--rom` the firmware boots its default, `n8-midi.nes`,
   which no check uses. `retroplug-n8-hwtest` needs the physical console.
-- Deeper: [docs/n8-bridge-plan.md](../docs/n8-bridge-plan.md),
+- Deeper: [docs/n8-bridge-design.md](../docs/n8-bridge-design.md),
   [docs/n8-usb-capabilities.md](../docs/n8-usb-capabilities.md), and the pack's design,
   [docs/modular-graph-phase-e2-design.md](../docs/modular-graph-phase-e2-design.md).
 
@@ -267,7 +267,7 @@ reaches a surface, and it names no launchpad provider.
   `tools/run-launchpad-loopback.sh` for the shared MIDI stream's receive path, and `pnpm sdl:controller` for the whole
   seam in the standalone against an ALSA fake (Linux, not in CI, under the test-only port filter
   `RP_MIDI_PORT_ALLOW`).
-- Deeper: [docs/launchpad-plan.md](../docs/launchpad-plan.md),
+- Deeper: [docs/launchpad-design.md](../docs/launchpad-design.md),
   [docs/modular-graph-phase-f3-design.md](../docs/modular-graph-phase-f3-design.md).
 
 ### The controller role
@@ -413,8 +413,10 @@ the Engine group of [07-remaining-work.md](07-remaining-work.md#engine).
   `packages/retroplug/src/engineGraph.ts`.
 - **Prove a change:** `pnpm test:plugin graph` (a substring filter, so both `retroplug-graph-test`
   and `retroplug-engine-graph-test`), `pnpm test graph`, `pnpm test:native parity` for anything the
-  engine renders, and the ThreadSanitizer build of `retroplug-graph-test` (`build-tsan/`, as in
-  Task 9 of [docs/modular-graph-phase-a-plan.md](../docs/modular-graph-phase-a-plan.md)). How the
+  engine renders, and the ThreadSanitizer build of `retroplug-graph-test` (`build-tsan/`: the configure
+  [tools/run-sanitizer.sh](../tools/run-sanitizer.sh) `thread` makes, then `cmake --build build-tsan --target
+  retroplug-graph-test -j$(nproc)` and `build-tsan/bin/retroplug-graph-test` under
+  `TSAN_OPTIONS=suppressions=$PWD/packages/native/test/sanitizer/tsan.supp`). How the
   planner scales: `build/bin/retroplug-graph-test "[bench]"`; what a script node costs a block:
   `build/bin/retroplug-engine-graph-test "[bench]"`.
 - Deeper: [docs/modular-graph-design.md](../docs/modular-graph-design.md).

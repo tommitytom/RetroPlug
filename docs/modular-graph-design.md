@@ -1135,7 +1135,7 @@ Five phases; each lands working and verified before the next starts.
 
 ### Phase A: foundations (no behaviour change)
 
-Built: see docs/modular-graph-phase-a-plan.md.
+Built.
 
 - `rp_node.h`, `retroplug-graph-exec`, `retroplug-graph`, `graph/node.hpp`; reflect-cpp 0.26 (dpf.js /
   rpcpp bump).

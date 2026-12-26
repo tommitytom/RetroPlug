@@ -1,4 +1,4 @@
-// The console lookups follow the registry (docs/downloadable-packs-m2a-plan.md, Task 2): a console and a real cart
+// The console lookups follow the registry: a console and a real cart
 // committed after the built-ins classify, place and drive like a built-in one, and a commit the console checks refuse
 // changes nothing. The console here is a fixture: its platform, extension, magic and node type are this file's own.
 import { test, expect } from "@retroplug/testing";

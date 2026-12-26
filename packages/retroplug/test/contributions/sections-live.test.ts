@@ -1,4 +1,4 @@
-// Sections and services follow a commit (docs/downloadable-packs-m2a-plan.md, Task 4): a project section, a project
+// Sections and services follow a commit: a project section, a project
 // service and a config section a pack contributes after the stores were built are parsed from the block the project or
 // the file kept verbatim (or defaulted), the service is built and polled, and the store publishes when asked to adopt.
 import { test, expect } from "@retroplug/testing";

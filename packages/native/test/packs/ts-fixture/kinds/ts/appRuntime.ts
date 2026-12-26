@@ -1,4 +1,4 @@
-// The kinds fixture pack's controller app runtime (docs/downloadable-packs-m2f-plan.md): an app that does nothing, whose
+// The kinds fixture pack's controller app runtime: an app that does nothing, whose
 // target sends CC 127 = 42 once when the session builds it, so a test driving the session out of the host sees the
 // pack's runtime ran in the built-in script contexts.
 import type { ControllerAppRuntime, ControllerPlaybackModel } from "@retroplug/launchpad/apps";

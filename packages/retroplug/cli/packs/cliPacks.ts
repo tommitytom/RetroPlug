@@ -1,4 +1,4 @@
-// The CLI dispatcher's packs (docs/downloadable-packs-m2c-plan.md): their cli halves, and the app, consoles, protocol and
+// The CLI dispatcher's packs: their cli halves, and the app, consoles, protocol and
 // placer halves a tool's session reads.
 import "../tools";
 import { cliToolsRegistry } from "../contributions/toolRegistries";

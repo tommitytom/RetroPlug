@@ -1,4 +1,4 @@
-// tools/build-pack-halves.mjs (docs/downloadable-packs-m2c-plan.md): a package's halves built as a pack's, each one ES
+// tools/build-pack-halves.mjs: a package's halves built as a pack's, each one ES
 // module importing only contract modules, and a package importing another package's module refused.
 import { test, expect } from "@retroplug/testing";
 
@@ -509,7 +509,7 @@ test("a package declaring a contribution kind of its own, and a runtime reaching
   const r = await runNode(script);
   expect(r.status, r.err).toBe(0);
   const got = JSON.parse(r.out);
-  expect(got.own).toBe("retroplug.kinds: a pack cannot declare a contribution kind of its own (docs/downloadable-packs-m2f-plan.md)");
+  expect(got.own).toBe("retroplug.kinds: a pack cannot declare a contribution kind of its own");
   expect(got.transitive.includes("rt.ts imports a kind's own registry module: a kinds half registers its items through " +
     "__rp_registerKindItems, never the kind's own registry"), got.transitive).toBe(true);
 });

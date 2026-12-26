@@ -42,8 +42,8 @@ struct LoadedPack {
     const ScriptHalf*              script = nullptr;  // its script half, compiled and registered; the table owns it
     // Its protocol half, compiled and trial-loaded; every Engine loads it into its script host (Engine::syncPacks).
     std::optional<ProtocolHalf>    protocol;
-    // Its kinds half, compiled and trial-loaded; every Engine runs it after its built-in pack
-    // (docs/downloadable-packs-m2f-plan.md).
+    // Its kinds half, compiled and trial-loaded; every Engine runs it after its built-in pack.
+    // 
     std::optional<KindsHalf>       kinds;
     std::vector<std::string>       packageIds;  // each package's manifest id, index for index
     // Each insert's node descriptor as canonical JSON, by role kind: the trial's, so the layout at default settings (a

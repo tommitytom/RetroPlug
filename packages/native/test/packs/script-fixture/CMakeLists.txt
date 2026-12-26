@@ -1,4 +1,4 @@
-# The script fixture packs (docs/downloadable-packs-m2d-plan.md): devtest's device script pack as a pack's script half,
+# The script fixture packs: devtest's device script pack as a pack's script half,
 # its two ES5 bundles copied from the device-pack toolchain's output (retroplug-devtest-script-pack), and its broken
 # variants, each staged under build/packs/<id>/1.0.0/ as a development pack. No product lists any of them.
 #

@@ -1,4 +1,4 @@
-// The contribution kinds' live tables (docs/downloadable-packs-m2f-plan.md): the kinds the product's packages declare
+// The contribution kinds' live tables: the kinds the product's packages declare
 // (their ContributionKind and the data keys an item may carry), the item ids taken in each, and each item's data. The
 // generated modules seed them: the data from src/generated/protocol.ts, which the planner's bundle carries with no
 // app; the kinds and the ids from src/generated/packages.ts, which is the app's. A downloaded pack's kind items

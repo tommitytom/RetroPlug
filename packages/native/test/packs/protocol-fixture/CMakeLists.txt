@@ -1,4 +1,4 @@
-# The protocol fixture packs (docs/downloadable-packs-m2e-plan.md): hand-written, each a pack.json and a global-code node
+# The protocol fixture packs: hand-written, each a pack.json and a global-code node
 # bundle in the shape tools/build-pack-halves.mjs writes one, staged under build/packs/<id>/1.0.0/ as development packs
 # at configure time. No product lists any of them.
 #   protofix             rp.protofix.up (MIDI in, each message's second byte 12 up, out as host MIDI) and rp.protofix.idle

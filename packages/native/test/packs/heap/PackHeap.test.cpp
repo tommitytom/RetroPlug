@@ -1,4 +1,4 @@
-// No heap block crosses the pack boundary (docs/downloadable-packs-m5a-plan.md, the user's decision of 2026-11-25:
+// No heap block crosses the pack boundary (the user's decision of 2026-11-25:
 // Windows keeps its static CRT, so a pack's library has a heap of its own there, and nothing either side allocates may be
 // freed by the other). The consolefix-heap pack is the fixture console built as a pack with a heap of its own, and both
 // it and this binary tag every block they allocate (HeapTag.hpp): a delete of the other side's block is counted. The

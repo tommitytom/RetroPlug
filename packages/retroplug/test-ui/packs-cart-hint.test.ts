@@ -1,4 +1,4 @@
-// A ROM a cart pack matches gets a Suggested Pack row in its system's menu (docs/downloadable-packs-part5b-plan.md).
+// A ROM a cart pack matches gets a Suggested Pack row in its system's menu (docs/downloadable-packs-part5-design.md).
 // The runner puts consolefix on RETROPLUG_PACK_PATH and stages cart.rpfix and cart2.rpfix (run-ui-tests.mjs,
 // PACK_FILES); the app holds the index only once Settings > Packs > Available > Check Now ran in it (the app and the
 // test bundle keep separate pack indexes).

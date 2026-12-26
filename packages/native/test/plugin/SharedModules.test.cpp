@@ -1,4 +1,4 @@
-// The shared module sets' host loader (docs/downloadable-packs-m2b-plan.md, Task 4): a table registered in a context
+// The shared module sets' host loader: a table registered in a context
 // gives every host evaluated there one instance of each module, registering twice is a no-op, a table read out of order
 // is refused naming the module, and a host whose import no table provides does not evaluate. The fixture is four tiny
 // modules compiled by retroplug-modc at build time (test/plugin/shared-modules-fixture/).

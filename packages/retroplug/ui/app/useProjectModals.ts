@@ -361,7 +361,7 @@ export function useProjectModals(stores: AppStores): ProjectModals {
     });
   };
 
-  // A ROM no installed pack opens (docs/downloadable-packs-part5b-plan.md). The pick or drop that failed
+  // A ROM no installed pack opens (docs/downloadable-packs-part5-design.md). The pick or drop that failed
   // gave the path and the retry; the index is read from the held or cached copy, and Look Up Online... fetches it.
   // Answers whether an offer was raised (a drop tries each unclassified path until one is).
   const offerRom = async (path: string, retry: () => void, from: "pick" | "drop"): Promise<boolean> => {

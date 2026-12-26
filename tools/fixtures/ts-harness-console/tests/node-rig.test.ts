@@ -1,5 +1,5 @@
 // The SDK's NodeRig drives a pack's protocol node, imported from the pack's own protocol half (pack:<id>/protocol,
-// docs/downloadable-packs-part6c1-plan.md): trackfix's sync node, RetroPlug's own fixture, so the shell holds the
+// docs/downloadable-packs-part6-design.md): trackfix's sync node, RetroPlug's own fixture, so the shell holds the
 // mechanism whatever cart uses it. Run by tools/run-cli-ts-tests.sh section 9e with trackfix on the pack path (the
 // default mode) or installed (the pack mode).
 import { test, expect, NodeRig } from "retroplug-cli";

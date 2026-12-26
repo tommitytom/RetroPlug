@@ -1,5 +1,5 @@
-// The live registries (docs/downloadable-packs-loading-design.md section 3, "Live registries" and "One set of checks";
-// docs/downloadable-packs-m2a-plan.md). Each list a package contributes to (the roles, the consoles, the menus, the CLI
+// The live registries (docs/downloadable-packs-loading-design.md section 3, "Live registries" and "One set of checks").
+// Each list a package contributes to (the roles, the consoles, the menus, the CLI
 // tools) is a Registry: the generated modules seed it with the product's packages at load, and a pack loaded later
 // appends to it. A registry only grows: a pack is added live and removed or updated only at the next launch, so a
 // consumer can keep how many entries it has seen and take the rest, and nothing ever forgets an entry.

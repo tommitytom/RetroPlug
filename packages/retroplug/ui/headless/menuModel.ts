@@ -1,4 +1,4 @@
-// The headless menu model (docs/downloadable-packs-part6b1-plan.md): the instance menu buildInstanceMenu composes, as
+// The headless menu model (docs/downloadable-packs-part6-design.md): the instance menu buildInstanceMenu composes, as
 // data, with its rows run the way ui/screens/menu/Menu.tsx runs them. The SDK's menuModel builds it over a session
 // (ui/headless/menuHost.ts) and the pure tier over MockBackend. What only Menu.tsx owns (focus, which verb an action
 // cycler is showing, the overlay's keystrokes) is not here.

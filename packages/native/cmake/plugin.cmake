@@ -140,7 +140,7 @@ _rp_dpf_plugin(retroplug LIST plugin
 
 # retroplug-plugin-packs: the VST3 on the plugin list (the same list, loading its consoles as packs), which
 # carries no cart, so every console beyond the Game Boy comes as a pack: the plugin's own proof that a pack loads in a DAW and reaches every instance
-# (`pnpm reaper:two-instances-pack`, docs/downloadable-packs-m5d-plan.md). Built by name only. Its bundles are the
+# (`pnpm reaper:two-instances-pack`, docs/downloadable-packs-m5d-design.md). Built by name only. Its bundles are the
 # plugin's own, shared with it.
 _rp_dpf_plugin(retroplug-plugin-packs LIST plugin TARGETS vst3 EXCLUDE_FROM_ALL)
 

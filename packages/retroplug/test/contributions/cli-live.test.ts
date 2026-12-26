@@ -1,4 +1,4 @@
-// The CLI's tools follow a commit (docs/downloadable-packs-m2a-plan.md, Task 7): a tool committed after the built-ins
+// The CLI's tools follow a commit: a tool committed after the built-ins
 // joins the index after them, and a tool taking one of the shell's six names, or a contributed name, is refused at
 // its commit rather than at a user's first run.
 import { test, expect } from "@retroplug/testing";

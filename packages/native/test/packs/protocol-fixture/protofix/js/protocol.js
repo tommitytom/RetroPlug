@@ -1,4 +1,4 @@
-// The protocol fixture's node bundle (docs/downloadable-packs-m2e-plan.md): global code appending definitions to the
+// The protocol fixture's node bundle: global code appending definitions to the
 // global the script host reads, in the shape defineNode makes, as tools/build-pack-halves.mjs writes a protocol half.
 // rp.protofix.up sends each message on with its second byte 12 up; rp.protofix.idle has no ports.
 (function () {

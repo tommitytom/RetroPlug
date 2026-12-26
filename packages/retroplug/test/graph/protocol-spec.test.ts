@@ -1,4 +1,4 @@
-// The protocol checks (docs/downloadable-packs-m2e-plan.md): what each live protocol table refuses, at every commit, so
+// The protocol checks: what each live protocol table refuses, at every commit, so
 // a pack's protocol half is held at its load to what the product's own packages are.
 import { test, expect } from "@retroplug/testing";
 import {

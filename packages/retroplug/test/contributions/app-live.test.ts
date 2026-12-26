@@ -1,4 +1,4 @@
-// The app's registries follow a commit (docs/downloadable-packs-m2a-plan.md, Task 3): a role, a ROM provider, a tracker
+// The app's registries follow a commit: a role, a ROM provider, a tracker
 // integration, a kit format and an embed committed after the built-ins reach the role registry the stores drive, the
 // tracker lookups, the kit dispatch and the embed lookups; and a commit the app's checks refuse changes nothing. Every
 // id here is this file's own.

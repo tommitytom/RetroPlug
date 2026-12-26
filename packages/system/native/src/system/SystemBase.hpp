@@ -47,7 +47,7 @@ struct CoreCounter {
     std::uint64_t value = 0;
 };
 
-// The boundary rule (docs/downloadable-packs-m5a-plan.md): a core may be a pack's, with a heap of its own, so no public
+// The boundary rule: a core may be a pack's, with a heap of its own, so no public
 // virtual here returns an owning type or takes one but by const reference. A result goes to a sink the caller made
 // (system/Sink.hpp), and the non-virtual helper beside it gives the caller a vector of its own. `[packs-boundary]`
 // scans this header for it.

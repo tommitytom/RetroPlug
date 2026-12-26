@@ -8,7 +8,7 @@
 // its data are a manifest entry (`protocol.kinds.<kind>`), which the generated script entry imports and the generated
 // protocol module seeds as data into a live table. The generated registry joins the halves by id, refuses one alone,
 // and hands the declaring package its items and their data once at load (`accept`); a downloaded pack's items arrive
-// in later commits, each handed over once through `add` (docs/downloadable-packs-m2f-plan.md).
+// in later commits, each handed over once through `add`.
 //
 // This file is types and an identity function: the declaring package's `control` module default-exports defineKind, and
 // the generated registry imports it. Nothing here imports a package above core.
@@ -53,8 +53,8 @@ export interface ContributionKind<I extends KindItem = KindItem> {
    *  validation can know (a mode naming a node type no package declares, a field a runtime cannot read). It throws its
    *  refusal, naming the item. */
   check?(items: readonly I[], data: KindData, ctx: KindCheckContext): void;
-  /** A later commit's items, after it committed: a downloaded pack's, which arrive after `accept` ran
-   *  (docs/downloadable-packs-m2f-plan.md). `data` holds those items' data alone. It must not throw: `check` runs over
+  /** A later commit's items, after it committed: a downloaded pack's, which arrive after `accept` ran.
+   *  `data` holds those items' data alone. It must not throw: `check` runs over
    *  the same items before the commit and is where a refusal belongs. A kind without `add` takes no pack's items. */
   add?(items: readonly I[], data: KindData): void;
 }

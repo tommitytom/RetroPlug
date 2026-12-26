@@ -11,7 +11,7 @@
 //  y=7   r7  r7  r7  r7 | r15 r15 r15 r15
 //
 // A column SHOWS a channel but cannot SELECT one: MI.MAP launches a whole song row and every channel
-// jumps together (MEASURED, docs/launchpad-plan.md 2.5 B4), so pressing pu2 at row 5 does exactly what
+// jumps together (MEASURED, docs/launchpad-design.md 2.5 B4), so pressing pu2 at row 5 does exactly what
 // pressing pu1 at row 5 does. Four columns are worth half the grid anyway, because the channels then
 // advance independently as their chains end - four cursors, not one - and four columns are the only way
 // to see that.

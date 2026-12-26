@@ -1,5 +1,5 @@
-/* retroplug-modc: QuickJS module bytecode for modules whose imports are OTHER modules a host registers at run time
- * (docs/downloadable-packs-m2b-plan.md). QuickJS resolves a module's imports while compiling it, and tjsc's loader
+/* retroplug-modc: QuickJS module bytecode for modules whose imports are OTHER modules a host registers at run time.
+ * QuickJS resolves a module's imports while compiling it, and tjsc's loader
  * answers only tjs: builtins, so tjsc refuses `import ... from "@retroplug/core/registry"`. This tool answers every import
  * with an empty module, which a compile never evaluates, so the bytecode it writes is what tjsc writes for a module tjsc
  * accepts (test/script/modc.test.ts holds the two byte for byte) and the imports are left for the host to resolve by

@@ -1,5 +1,5 @@
 // A protocol node whose descriptor ports (midi, midiOut) are not the ports its pack.json wires (in): the TS loader
-// refuses it (docs/downloadable-packs-m2e-plan.md). Its process sends nothing.
+// refuses it. Its process sends nothing.
 (function () {
   var nodes = (globalThis.__rp_scriptNodes = globalThis.__rp_scriptNodes || []);
   var id = "rp.tsfix-proto-ports.echo";

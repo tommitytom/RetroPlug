@@ -1,6 +1,6 @@
 // Experiments B1-B7 from the M0 plan: what does a real LSDj cart actually DO in SYNC=MI.MAP?
 //
-// The row-level playback predictor (docs/launchpad-plan.md) rests on a handful of semantics that are
+// The row-level playback predictor (docs/launchpad-design.md) rests on a handful of semantics that are
 // documented nowhere — the aboy build is closed-source and stock LSDj's manual doesn't mention MI.MAP.
 // This file measures them against a real cart and PRINTS the findings; assertions here guard the
 // instrument (did the cart boot, did anything move at all), not the semantics being discovered.
@@ -359,7 +359,7 @@ test("B8: what does launching an EMPTY song row do?", () => {
   console.log(`[B8] VERDICT(stopped): launching an empty row ${fromIdle.some((s) => s.playing) ? "STARTS the cart anyway" : "leaves it stopped"}`);
 
   // Guards the instrument, not the finding: the cart must have been playing for part 1 to mean anything.
-  // What the empty launch does is printed above and recorded in docs/launchpad-plan.md.
+  // What the empty launch does is printed above and recorded in docs/launchpad-design.md.
   expect(before.playing).toBe(true);
 });
 

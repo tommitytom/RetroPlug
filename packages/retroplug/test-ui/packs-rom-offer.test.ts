@@ -1,5 +1,5 @@
 // A dropped ROM no installed pack opens offers the pack the index has for it, then opens (docs/downloadable-packs-
-// part5b-plan.md). The runner stages the consolefix archive and the fixture ROMs (run-ui-tests.mjs,
+// part5-design.md). The runner stages the consolefix archive and the fixture ROMs (run-ui-tests.mjs,
 // PACK_FILES).
 import { test, expect, ui, navTo, Key, settle } from "ui-harness";
 import { createRealBackend } from "../src/realBackend";

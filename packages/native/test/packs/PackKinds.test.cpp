@@ -1,4 +1,4 @@
-// A pack's kinds half (docs/downloadable-packs-m2f-plan.md): its contribution-kind items' runtimes, global code
+// A pack's kinds half: its contribution-kind items' runtimes, global code
 // compiled and trial-loaded once by the table, beside the built-in script nodes and the earlier packs' halves, and
 // refused for a chunk that throws, an id a built-in package or an earlier pack holds, a kind no package declares or ids
 // its pack.json does not list; its items in the pack list the TS loader reads.

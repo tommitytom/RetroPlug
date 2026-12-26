@@ -30,7 +30,7 @@ const PKG = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = resolve(PKG, "../..");
 const TEST_DIR = join(PKG, "test-native");
 
-// The two modes (docs/downloadable-packs-part2a-plan.md), each on a host that loads packs. A bundle reads its mode's
+// The two modes (docs/downloadable-packs-part2-design.md), each on a host that loads packs. A bundle reads its mode's
 // product's generated registries, leaves the host's shared contract modules (the render set's names, zod among them)
 // external so the test and a pack's halves share one instance of each, and starts with a prelude that loads the launch
 // packs' halves and fails, naming why, when one of the mode's packs did not load.
@@ -81,7 +81,7 @@ const FIXTURE_PACK_DIRS = { consolefix: CONSOLEFIX_PACK, trackfix: TRACKFIX_PACK
 const fixtureDirs = (slug) => (CONSOLE_FIXTURE_FILES.get(slug) ?? []).map((id) => FIXTURE_PACK_DIRS[id]);
 const SEP = process.platform === "win32" ? ";" : ":";
 // A file under packless/ runs in the pack mode only, with no pack on the path and no prelude: the host links no
-// console beyond the Game Boy and loads nothing until the file does (docs/downloadable-packs-m3-plan.md).
+// console beyond the Game Boy and loads nothing until the file does (docs/downloadable-packs-m3-design.md).
 const PACKLESS = "packless/";
 const PACKS_BUILD_DIR = PACKS_BUILD_ROOT;
 const OUT_DIR = join(PKG, PACKS ? ".native-build-packs" : ".native-build");

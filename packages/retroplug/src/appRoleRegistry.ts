@@ -1,4 +1,4 @@
-// The control plane's role registry as a live view (docs/downloadable-packs-m2a-plan.md): a store graph holds one
+// The control plane's role registry as a live view: a store graph holds one
 // RoleRegistry for its whole life, so the one buildAppRegistry builds adopts the roles and ROM providers committed
 // after it was made, at its next read. The registries only grow, so it keeps how many of each it has taken and takes the
 // rest, in registration order (which is the providers' behaviour: the first to match a ROM fixes its roles' order).

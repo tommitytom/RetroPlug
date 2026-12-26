@@ -1,4 +1,4 @@
-// The protocol fixture pack's node (docs/downloadable-packs-m2e-plan.md): each routed MIDI message sent on as host MIDI
+// The protocol fixture pack's node: each routed MIDI message sent on as host MIDI
 // with its second byte 7 up, so a test that drives it sees the pack's code ran. Writes no system input, so it sits
 // beside any system's own protocol node.
 import { defineNode, events, type DefinedNode } from "@retroplug/core/defineNode";

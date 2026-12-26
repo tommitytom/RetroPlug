@@ -1,4 +1,4 @@
-// retroplug-modc (docs/downloadable-packs-m2b-plan.md, Task 1): what tjsc writes for a module tjsc accepts, and what tjsc
+// retroplug-modc: what tjsc writes for a module tjsc accepts, and what tjsc
 // refuses (a module importing another module by a name the host registers at run time), and its two C forms. Run as
 // child processes, as bundle-protocol.test.ts runs its Node toolchains; the binaries are `pnpm test`'s prebuilt targets.
 import { test, expect } from "@retroplug/testing";

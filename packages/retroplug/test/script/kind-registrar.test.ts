@@ -1,4 +1,4 @@
-// The built-in script bundle's kind registrar (docs/downloadable-packs-m2f-plan.md): a pack's kinds half registers its
+// The built-in script bundle's kind registrar: a pack's kinds half registers its
 // items' runtimes through it, after the bundle has registered the product's own. It refuses a kind the product does not
 // declare, items that are not the ids it was given, and an id the kind already holds, so a pack never shadows a
 // built-in app.

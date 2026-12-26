@@ -6,7 +6,7 @@
 //   OBSERVED  - an emulated cart, whose position can simply be read out of WRAM.
 //   PREDICTED - a REAL Game Boy over an Arduinoboy, where there are no memory reads at all and MI.MAP
 //               carries no return channel, so position has to be simulated from the song file plus the
-//               clock we are generating (docs/launchpad-plan.md 4.2).
+//               clock we are generating (docs/launchpad-design.md 4.2).
 //
 // The app codes against this interface and never learns which one it has: LED fidelity degrades on the
 // hardware path, the app's behaviour does not. Keeping the seam here rather than in the LSDj tree is
@@ -24,7 +24,7 @@ export interface ChannelPosition {
 
 /** A whole-cart position. `channels` is in the tracker's own channel order (LSDj: pu1, pu2, wav, noi).
  *  Channels each carry their OWN row, which is not a nicety - a real cart's channels advance
- *  independently as their chains end (measured, docs/launchpad-plan.md 2.5 B4). */
+ *  independently as their chains end (measured, docs/launchpad-design.md 2.5 B4). */
 export interface PlaybackPosition {
   playing: boolean;
   channels: ChannelPosition[];

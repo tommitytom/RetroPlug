@@ -1,4 +1,4 @@
-// A pack's `inserts` member as the live audio-insert table's additions (docs/downloadable-packs-part3c-plan.md): each
+// A pack's `inserts` member as the live audio-insert table's additions (docs/downloadable-packs-part3-design.md): each
 // insert held to the native descriptor the host's trial load read, so an insert the planner could not wire is the
 // pack's refusal and not every document's. The table's own checks (contributions/insertRegistries.ts) run at the
 // commit.

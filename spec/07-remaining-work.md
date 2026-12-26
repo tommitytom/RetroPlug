@@ -231,7 +231,7 @@ A NES pack can hold a routed NES's N8 FIFO against what its emulation accepted (
 does), but nothing in the SDK records what `rp.n8.nes` pushed to its `CartLink`: the recording link is the C++ test's
 `RecordingCart`. The CLI needs an env-selected fake provider and an accessor for the bytes `rp.n8.nes` pushed, so a
 NES pack's repo can hold the cart node's pushes against the FIFO it already holds.
-([6a-3b's plan](../docs/downloadable-packs-part6a3b-plan.md).)
+([part 6's design](../docs/downloadable-packs-part6-design.md).)
 
 ### The pack template has no .gitattributes
 
@@ -258,7 +258,7 @@ file, so a case run alone does not hold. Each case needs to reach its state itse
 
 Host-io's `rp.host.midi-in/out`, graph-runtime's `rp.host.audio-out` and device-io's `rp.device.midi-in` sit outside
 their package ids; they are named in C++ where no check reads them, so `product-registrations.json` alone holds them.
-([6a-1's plan](../docs/downloadable-packs-part6a1-plan.md).)
+([part 6's design](../docs/downloadable-packs-part6-design.md).)
 
 ### The authoring loop, and unloading a script pack
 
@@ -270,15 +270,15 @@ never unloaded, by design). ([C1 design](../docs/modular-graph-phase-c1-design.m
 
 A pack can contribute items to a contribution kind a built-in package declares (a controller app), but a pack that
 declares a kind of its own is refused. The plugin product declares no `controllerApps` kind, so a kind-carrying pack is
-refused there wholesale; skipping its kinds half would keep the rest. ([M2f's
-plan](../docs/downloadable-packs-m2f-plan.md), [F3 design](../docs/modular-graph-phase-f3-design.md) section 11.)
+refused there wholesale; skipping its kinds half would keep the rest. ([F3
+design](../docs/modular-graph-phase-f3-design.md) section 11.)
 
 ### lsdj-launchpad's app half as a pack
 
 lsdj-launchpad's app half cannot build as a pack: it value-imports `@retroplug/launchpad` for `MAX_PAGE` and
 `QUANTISE_VALUES`, which a leaf module would unblock. Behind it, the contract list is both the shell's and a pack's, so
 a type only packs need (the launchpad's registry, `packageContributions`, its apps' runtime types, tracker's
-`playbackModel`) cannot be listed. ([M2f's plan](../docs/downloadable-packs-m2f-plan.md).)
+`playbackModel`) cannot be listed.
 
 ### A downloaded provider
 
@@ -299,7 +299,7 @@ design](../docs/modular-graph-phase-e2-design.md) section 6).
 A pack's script half is compiled at every launch and a TS half at every import: nothing caches the bytecode. Whether a
 downloaded pack's code is compiled stripped is the format's to say: compiled from source it keeps its debug
 information, about a quarter more memory than the stripped built-in bundle. ([C1
-design](../docs/modular-graph-phase-c1-design.md) section 13, [M2d's plan](../docs/downloadable-packs-m2d-plan.md).)
+design](../docs/modular-graph-phase-c1-design.md) section 13.)
 
 ### Pack ROM copies are never removed
 
@@ -319,25 +319,22 @@ rejected promise when a module body throws synchronously (the loader cancels the
 
 A pack half stuck in a synchronous loop hangs its host: the load budget bounds a half that never settles, not one that
 never yields. The runtimes need `JS_SetInterruptHandler` (a render job's half is ended only by the job's cancel
-interrupt). ([spec/02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time), [M2c's
-plan](../docs/downloadable-packs-m2c-plan.md).)
+interrupt). ([spec/02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time).)
 
 ### txiki's runtime free and its uncaught-error stop
 
-`TJS_FreeRuntime` waits up to 2 s for the requests in flight, so N plugin instances with a stalled request block
-N x 2 s; a per-runtime cancel list with `uv_cancel` for queued thread-pool requests would shorten it. And txiki's stop
-after an uncaught error is queued (`TJS_Stop`), so a completion in the same loop turn that calls `tjs.exit(0)` exits 0
-after the error (about 1 run in 20 with a small file read in flight). ([4a's
-plan](../docs/downloadable-packs-part4a-plan.md).)
+`TJS_FreeRuntime` waits up to 2 s for the requests in flight, so N plugin instances with a stalled request block N x 2
+s; a per-runtime cancel list with `uv_cancel` for queued thread-pool requests would shorten it. And txiki's stop after
+an uncaught error is queued (`TJS_Stop`), so a completion in the same loop turn that calls `tjs.exit(0)` exits 0 after
+the error (about 1 run in 20 with a small file read in flight). ([part 4's
+design](../docs/downloadable-packs-part4-design.md).)
 
 ### A refused pack keeps what it registered
 
 A pack refused in TS keeps its protocol node types, its kind items' runtimes and their ids in every Engine; a kinds pack
 refused later in `syncPacks` keeps its kind items live; a script half refused after its registration keeps one of the
 desktop's 32 MicroQuickJS pack slots. The one a user meets: the control plane still offers a pack's controller app when
-its Engine refused the pack (TS hears of it through `refusedPacks`), and the session then finds no app. ([M2d's
-plan](../docs/downloadable-packs-m2d-plan.md), [M2e's](../docs/downloadable-packs-m2e-plan.md),
-[M2f's](../docs/downloadable-packs-m2f-plan.md).)
+its Engine refused the pack (TS hears of it through `refusedPacks`), and the session then finds no app.
 
 ### Pack checks still missing
 
@@ -347,8 +344,6 @@ refuses; a kind item is checked by its id alone, so a malformed runtime fails at
 twice (the generator's and `protocolSpec.ts`'s) and refuse neither an `out` naming itself, an `out` with its own
 `out`, nor a role placed as an out decoder; a built-in package's placer key is not held to its project sections, as
 a pack's is; and the installer does not hold a pack's `roms` (the index check and the client's parse do).
-([M2e's plan](../docs/downloadable-packs-m2e-plan.md), [M2f's](../docs/downloadable-packs-m2f-plan.md),
-[M5c's](../docs/downloadable-packs-m5c-plan.md).)
 
 ### What a pack may reach
 
@@ -356,32 +351,29 @@ Undecided: whether `@retroplug/testing` belongs in a pack's reach (the app's sha
 a rule keeping an `app` half from UI modules (one that imports a UI contract loads in the control plane and is refused
 in a render); a check that a `PACK_BUNDLED` module holds no top-level mutable state (it is held to its imports only);
 and whether `RP_API_LEVEL`'s rule names the script host's definition shape (`__rp_scriptNodes`) and block API, which a
-protocol half's bundled `@retroplug/core` (the SDK's source) depends on. ([M2c's
-plan](../docs/downloadable-packs-m2c-plan.md), [M2d's](../docs/downloadable-packs-m2d-plan.md),
-[M2e's](../docs/downloadable-packs-m2e-plan.md), [M5c's](../docs/downloadable-packs-m5c-plan.md).)
+protocol half's bundled `@retroplug/core` (the SDK's source) depends on.
 
 ### Pack tests still missing
 
 No test refuses an id before its library opens (an API-level refusal) and then installs over it; a product declaring
 three or more kinds has no seed regression test; the protocol span-label case runs only in a `RETROPLUG_PROFILE` build,
 which no CI leg builds; and `packs-cart-hint` checks the Suggested Pack row by name, since the UI harness cannot count
-rows by text. The device check's `rp.n8.midi-policy` type case (the n8 script pack joined the check's image) is
-unproven on hardware until the next rig run; no in-tree pack carries a script half built from a package's own script
-pack, so `retroplug_pack`'s `--script-from` path is held by the halves tool's own cases alone. ([M4a's
-plan](../docs/downloadable-packs-m4a-plan.md), [M2f's](../docs/downloadable-packs-m2f-plan.md),
-[M2e's](../docs/downloadable-packs-m2e-plan.md), [5b's](../docs/downloadable-packs-part5b-plan.md),
-[6a-1's](../docs/downloadable-packs-part6a1-plan.md).)
+rows by text. The device check's `rp.n8.midi-policy` type case (the n8 script pack joined the check's image) is unproven
+on hardware until the next rig run; no in-tree pack carries a script half built from a package's own script pack, so
+`retroplug_pack`'s `--script-from` path is held by the halves tool's own cases alone. ([M4a's
+design](../docs/downloadable-packs-m4a-design.md), [part 5's design](../docs/downloadable-packs-part5-design.md), [part
+6's design](../docs/downloadable-packs-part6-design.md).)
 
 ### The device-pack toolchain compiles against upstream's library
 
 The built-in device packs are compiled by `mqjs` against upstream's `mqjs_stdlib` and run over `rp_mqjs_stdlib`,
 relying on the relocator's atom matching; a loaded pack's script half is already compiled against RetroPlug's library,
-and the toolchain should be too. ([M2d's plan](../docs/downloadable-packs-m2d-plan.md).)
+and the toolchain should be too.
 
 ### A render's pack refusals reach no listing
 
 A render job's refusals are console lines, not in the table, so Settings > Packs and `pack list` do not show a pack
-refused only in a render. ([M2d's plan](../docs/downloadable-packs-m2d-plan.md).)
+refused only in a render.
 
 ### The installer's small defects
 
@@ -389,14 +381,14 @@ refused only in a render. ([M2d's plan](../docs/downloadable-packs-m2d-plan.md).
 `loadInstalledNow` that throws after a good install answers refused for an installed pack; `finishLiveLoad`'s
 `status.loaded[id]` reads inherited keys (an id such as `constructor`); a latency answer of "inf", or one huge enough,
 overflows the frames cast (`LatencyReport.hpp`); and a development pack that overrides an installed one and is refused
-natively shows its reason on the installed row too. ([M4a's plan](../docs/downloadable-packs-m4a-plan.md), [M4b's
-plan](../docs/downloadable-packs-m4b-plan.md).)
+natively shows its reason on the installed row too. ([M4a's design](../docs/downloadable-packs-m4a-design.md), [M4b's
+design](../docs/downloadable-packs-m4b-design.md).)
 
 ### Windows archives may carry the PDB
 
 On Windows the module's PDB (and in Debug its `.ilk`, `.exp` and `.lib`) likely sit beside the DLL and so go into the
 `.rppack`; check, and leave them out ([spec/06](06-build-test.md#the-pack-archive)). ([M4a's
-plan](../docs/downloadable-packs-m4a-plan.md).)
+design](../docs/downloadable-packs-m4a-design.md).)
 
 ### Resolution's gaps
 
@@ -405,63 +397,60 @@ refused at the next launch; a dependency installed and refused at the version th
 dependant installs and is refused at its live load without saying why; and an unknown ROM dropped together with its
 `.sav` raises no offer (a pick pairs the save and offers). An `.sms` or `.gg` whose header names the other
 machine is offered under its extension's platform (a rule cannot read the region nibble; the same pack either way).
-([5a's plan](../docs/downloadable-packs-part5a-plan.md),
-[5b's](../docs/downloadable-packs-part5b-plan.md).)
+([part 5's design](../docs/downloadable-packs-part5-design.md).)
 
 ### A download outliving the plugin editor
 
 A download is driven by the editor's loop: closing the plugin editor mid-download stops it, and the download's stall
 timer may refuse it at the reopen (a refusal on the state row); one that ends after the editor closed loses its result
-notice (the store's state and Available's rows still show the truth). ([4b's
-plan](../docs/downloadable-packs-part4b-plan.md), [5b's](../docs/downloadable-packs-part5b-plan.md).)
+notice (the store's state and Available's rows still show the truth). ([part 4's
+design](../docs/downloadable-packs-part4-design.md), [part 5's design](../docs/downloadable-packs-part5-design.md).)
 
 ### A placeholder whose ROM is gone
 
 A placeholder whose ROM file is gone is not offered for relink, and stays a placeholder after its pack arrives, since
 adopt refuses the missing file; the relink scan could include placeholders. ([M3's
-plan](../docs/downloadable-packs-m3-plan.md).)
+design](../docs/downloadable-packs-m3-design.md).)
 
 ### The Missing Packs notice for a load while the editor is open
 
 A control-plane load while the editor is open (a DAW `setState`, `__rp_loadProjectPath`) raises no Missing Packs notice
 until the next editor open ([spec/03](03-ts-layer.md#placeholders-and-the-live-load)); a revision watch on the project
-channel would cover both. ([M3's plan](../docs/downloadable-packs-m3-plan.md).)
+channel would cover both. ([M3's design](../docs/downloadable-packs-m3-design.md).)
 
 ### The pack SDK's gaps
 
 The SDK's `packages.cmake` cannot build a script half (`retroplug.script` runs `build-device-pack.mjs`, which the SDK
 does not carry); a TS-only pack is declared from the root, since a package with no `native/` has no CMakeLists to call
 `retroplug_pack()` from; a pack's own tests are not typechecked (the `pack:<id>/*` modules have no declarations); the
-halves tool ships as three files, not one bundled `.mjs`; and the embedded SDK's hash follows the cli set's split, so
-a dispatcher-only change rewrites a consumer's `.d.ts` stamp. ([3a's plan](../docs/downloadable-packs-part3a-plan.md),
-[3c's](../docs/downloadable-packs-part3c-plan.md), [M5c's](../docs/downloadable-packs-m5c-plan.md), [the CLI
-plan](../docs/downloadable-packs-cli-plan.md).)
+halves tool ships as three files, not one bundled `.mjs`; and the embedded SDK's hash follows the cli set's split, so a
+dispatcher-only change rewrites a consumer's `.d.ts` stamp. ([part 3's
+design](../docs/downloadable-packs-part3-design.md).)
 
 ### An audio insert per stream
 
 An insert places on the mix alone, so a `valid` split or `perChannel` routing, which read streams, stays dry; an insert
-per stream is not built ([spec/04](04-roles-protocol-nodes.md#audio-inserts-a-packs-effect-on-a-systems-mix), [3c's
-plan](../docs/downloadable-packs-part3c-plan.md)).
+per stream is not built ([spec/04](04-roles-protocol-nodes.md#audio-inserts-a-packs-effect-on-a-systems-mix), [part 3's
+design](../docs/downloadable-packs-part3-design.md)).
 
 ### The scripts that still call python3
 
 `tools/run-cli-ts-tests.sh` (its render-golden cases), `tools/arm-sysroot.sh` and `tools/run-sdl-controller.sh` still
-call `python3`, against the no-Python rule. ([4a's plan](../docs/downloadable-packs-part4a-plan.md).)
+call `python3`, against the no-Python rule. ([part 4's design](../docs/downloadable-packs-part4-design.md).)
 
 ### The unmerged branches' Mesen and core commits
 
-The branches that edit Mesen (`feature/snes`, `feature/wonderswan`, `feature/mesen-sms`, `feature/web`) were cut
-while Mesen was the `packages/mesen` submodule. At each one's merge its Mesen commits go to the RetroPlug-mesen repo,
-ported into that repo's layout by hand (the history filter left with the submodule), and its RetroPlug half takes no
-tie to Mesen back: no submodule, and no build, test or CI step that names it. Their cores take M5a's conversion (no
-heap ownership across the boundary, results through a sink). ([2b's plan](../docs/downloadable-packs-part2b-plan.md),
-[M5a's](../docs/downloadable-packs-m5a-plan.md).)
+The branches that edit Mesen (`feature/snes`, `feature/wonderswan`, `feature/mesen-sms`, `feature/web`) were cut while
+Mesen was the `packages/mesen` submodule. At each one's merge its Mesen commits go to the RetroPlug-mesen repo, ported
+into that repo's layout by hand (the history filter left with the submodule), and its RetroPlug half takes no tie to
+Mesen back: no submodule, and no build, test or CI step that names it. Their cores take M5a's conversion (no heap
+ownership across the boundary, results through a sink). ([part 2's design](../docs/downloadable-packs-part2-design.md).)
 
 ### The first release that carries packs
 
-The hosts' library-validation entitlement is proven only at the first release that carries it; and whether mGB's
-GPL-2.0 ROM, embedded by its author's grant, needs other licence wording is the user's call before that release. ([3c's
-plan](../docs/downloadable-packs-part3c-plan.md), [2a's](../docs/downloadable-packs-part2a-plan.md).)
+The hosts' library-validation entitlement is proven only at the first release that carries it; and whether mGB's GPL-2.0
+ROM, embedded by its author's grant, needs other licence wording is the user's call before that release. ([part 3's
+design](../docs/downloadable-packs-part3-design.md), [part 2's design](../docs/downloadable-packs-part2-design.md).)
 
 ### The Node addon loads no pack
 

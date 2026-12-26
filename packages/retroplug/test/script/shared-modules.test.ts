@@ -1,4 +1,4 @@
-// The shared module sets (docs/downloadable-packs-m2b-plan.md, Task 2): every contract is a module named by its own
+// The shared module sets: every contract is a module named by its own
 // specifier, nothing imports by a relative path, every import names a module of the set (or a txiki builtin, or what
 // the set leaves external), the load order is dependencies first, the build is deterministic, and each host reaches
 // only what it did as its own bundle: the control plane no UI, the dispatcher no UI, the UI no CLI tool.

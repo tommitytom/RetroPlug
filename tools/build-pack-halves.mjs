@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// A package's TS halves built as a pack's (docs/downloadable-packs-loading-design.md section 3,
-// docs/downloadable-packs-m2c-plan.md): each half its package.json names (retroplug.app, consoles, ui, views, cli) one
+// A package's TS halves built as a pack's (docs/downloadable-packs-loading-design.md section 3
+// ): each half its package.json names (retroplug.app, consoles, ui, views, cli) one
 // ES module bundle, js/<half>.js, with every contract module and host module external, so the pack links to its
 // RetroPlug's own; the package's own files and its npm libraries are bundled in, and so are the modules PACK_BUNDLED
 // lists (pure code a pack may carry its own copy of); any other file of another package is refused. Then pack.json:
@@ -20,7 +20,7 @@
 // @retroplug/core, and pack.json's `protocol` member (the member's nodes, less their labels, and its roles).
 // `protocol.placer` becomes the placer half, an ES module like the others.
 //
-// A package's `retroplug.protocol.kinds` (docs/downloadable-packs-m2f-plan.md) becomes pack.json's `kinds` member (each
+// A package's `retroplug.protocol.kinds` becomes pack.json's `kinds` member (each
 // entry less its module) and the kinds half, js/kinds.js: a global-code bundle that, per kind, imports its entries'
 // runtime modules and registers them through the built-in script bundle's __rp_registerKindItems. It runs in the built-in
 // script contexts, so it bundles everything its runtime imports (each @retroplug package through its exports map) and
@@ -400,7 +400,7 @@ export async function buildPackHalves({ packageDir, outDir, template, only, mqjs
   const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
   const block = manifest.retroplug ?? {};
   if (block.kinds !== undefined) {
-    throw new Error("retroplug.kinds: a pack cannot declare a contribution kind of its own (docs/downloadable-packs-m2f-plan.md)");
+    throw new Error("retroplug.kinds: a pack cannot declare a contribution kind of its own");
   }
   const externals = packExternals();
   const bundled = bundledModuleFiles();

@@ -245,7 +245,7 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/test/packs/protocol-fixture ${CMAKE
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/test/packs/kinds-fixture ${CMAKE_BINARY_DIR}/packs-kinds-fixture
                  EXCLUDE_FROM_ALL)
 # RetroPlug's own fixture console (consolefix), its cart and the core's test binary: in no product and never staged
-# beside a binary, so a test loads it from build/packs/consolefix/1.0.0 (docs/downloadable-packs-part3b-plan.md).
+# beside a binary, so a test loads it from build/packs/consolefix/1.0.0 (docs/downloadable-packs-part3-design.md).
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/test/packs/console-fixture ${CMAKE_BINARY_DIR}/packs-console-fixture
                  EXCLUDE_FROM_ALL)
 
@@ -266,7 +266,7 @@ foreach(_rp_tplcheck_file CMakeLists.txt src/Ring.cpp test/Ring.test.cpp)
 endforeach()
 add_subdirectory("${_rp_tplcheck_out}" ${CMAKE_BINARY_DIR}/packages/tplcheck EXCLUDE_FROM_ALL)
 
-# The packs (docs/downloadable-packs-loading-design.md sections 1 and 2, docs/downloadable-packs-m1-plan.md): the folder
+# The packs (docs/downloadable-packs-loading-design.md sections 1 and 2): the folder
 # model on a temporary root, the loader's every refusal against the fixture pack's variants (test/packs/fixture), a pack
 # reaching a running Engine, two Engines sharing one load, a live load while an audio thread renders (its
 # ThreadSanitizer run is tools/run-sanitizer.sh thread's), and the fixture console built as a pack and booted beside
@@ -322,7 +322,7 @@ if(TARGET retroplug-consolefix-pack)  # absent on a platform with no pack folder
     add_dependencies(retroplug-packs-test retroplug-consolefix-pack retroplug-consolefix-pack-archive)
 endif()
 
-# The heap test (docs/downloadable-packs-m5a-plan.md): no heap block crosses the pack boundary. consolefix-heap, the
+# The heap test: no heap block crosses the pack boundary. consolefix-heap, the
 # fixture console built as a pack again with a heap of its own (its C++ runtime linked statically on Linux with gcc,
 # Windows' static CRT) and a tagging allocator (test/packs/heap/PackHeap.cpp); the test binary tags its own blocks the
 # same way (HostHeap.cpp), so a block either side frees that the other allocated is counted. A binary of its own: it

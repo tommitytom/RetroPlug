@@ -259,8 +259,8 @@ Engine::Engine(double sampleRate, std::span<const rp::host::ScriptHost::Chunk> s
     // one more package. One that will not load registers no type, so a document naming one is refused (unknown-type).
     std::string why;
     // The kinds halves of the packs loaded so far, after the bundle, in the table's order: a pack's contribution-kind
-    // items' runtimes run in the built-in pack's contexts, where the declaring package's node looks them up
-    // (docs/downloadable-packs-m2f-plan.md), and only now, before any plan, can code join those contexts. Only on the
+    // items' runtimes run in the built-in pack's contexts, where the declaring package's node looks them up,
+    // and only now, before any plan, can code join those contexts. Only on the
     // embedded bundle, the one the table's trial ran them beside; a pack loaded after this engine was built is refused
     // here at its sync (syncPacks). A chunk closing the registrar follows them, so no pack's runtime code, which runs in
     // those contexts at block time, can register items later and make the control and audio contexts diverge. A load

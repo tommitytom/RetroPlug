@@ -1,4 +1,4 @@
-// The pack index, schema 1 (docs/downloadable-packs-part4a-plan.md, "The index format"). Validated by hand: the
+// The pack index, schema 1 (docs/downloadable-packs-part4-design.md section 1). Validated by hand: the
 // grammar is small, and a zod schema in the shell bundle buys nothing here. A field this client does not know is
 // ignored, and so is an archive under a platform name it does not know, so a fifth platform cannot break an older
 // client.

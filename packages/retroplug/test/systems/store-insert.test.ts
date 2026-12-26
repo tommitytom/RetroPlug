@@ -1,4 +1,4 @@
-// An audio insert role in the store (docs/downloadable-packs-part3c-plan.md): enabling it publishes a document that
+// An audio insert role in the store (docs/downloadable-packs-part3-design.md): enabling it publishes a document that
 // carries `sys-<id>/<kind>`, a move of a param field while it is placed is one setParam on that node and no document,
 // and the same edit while it is not placed sets and publishes nothing.
 import { test, expect } from "@retroplug/testing";

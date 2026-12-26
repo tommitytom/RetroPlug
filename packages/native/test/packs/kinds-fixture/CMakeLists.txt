@@ -1,4 +1,4 @@
-# The kinds fixture packs (docs/downloadable-packs-m2f-plan.md): hand-written, each a pack.json and a global-code kinds
+# The kinds fixture packs: hand-written, each a pack.json and a global-code kinds
 # half in the shape tools/build-pack-halves.mjs writes one, staged under build/packs/<id>/1.0.0/ as development packs at
 # configure time. No product lists any of them.
 #   kindfix            registers one controller app, kindfix-app; its target sends CC 127 = 42 once, when the session

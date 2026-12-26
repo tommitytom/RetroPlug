@@ -7,7 +7,7 @@
 // It carries no memory-access seam of its own. The caller supplies the WRAM (and, for the grid, the
 // decoded song), because where those come from differs per host: the control plane has backend.readRam
 // over RPC, while a DSP-thread role will read the live core directly once that seam exists (M6 in
-// docs/launchpad-plan.md).
+// docs/launchpad-design.md).
 
 import type { Song } from "../model";
 import { CHANNELS, type LsdjState } from "../runtime";
@@ -24,7 +24,7 @@ import { PredictedLsdjModel } from "./predict";
  *
  *  Reads each channel's OWN `songRow` rather than the state's aggregate one: that field is the max
  *  across channels (the runtime reader's GBPresenter convention), which zig-zags meaninglessly once
- *  channels diverge - and they do diverge in normal play (measured, docs/launchpad-plan.md 2.5 B4). */
+ *  channels diverge - and they do diverge in normal play (measured, docs/launchpad-design.md 2.5 B4). */
 export function positionFromState(state: LsdjState): PlaybackPosition {
   if (!state.supported) return idlePosition(CHANNELS.length);
   const channels: ChannelPosition[] = CHANNELS.map((name) => {

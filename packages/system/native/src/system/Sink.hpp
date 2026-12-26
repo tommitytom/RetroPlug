@@ -1,6 +1,6 @@
 #pragma once
 
-// What crosses a pack's boundary in place of a returned container (docs/downloadable-packs-m5a-plan.md). A pack's
+// What crosses a pack's boundary in place of a returned container. A pack's
 // library has a heap of its own wherever its C runtime is its own (Windows' static CRT, a runtime linked statically),
 // so no heap ownership crosses the boundary: a block one side allocated is never freed by the other. A virtual a pack
 // implements therefore returns no owning type. It is handed a sink the caller made over its own container and gives the

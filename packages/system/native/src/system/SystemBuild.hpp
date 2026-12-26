@@ -24,7 +24,7 @@ struct SystemBuildRequest;
 // config the node holds for the call and `build` runs synchronously. A build function is a plain function pointer, with
 // no capture, because the node's type names it. The request is views of what the node holds for the call: the build
 // copies what its core keeps, since the node may be a pack's, with a heap of its own
-// (docs/downloadable-packs-m5a-plan.md: no heap block crosses a pack's boundary).
+// (no heap block crosses a pack's boundary).
 
 // `id` is the system the core is built under, `request` what to build it from (its `config` is the console's, which
 // only this function reads), `sampleRate` the rate the plan runs at, and `why` receives a refusal's reason

@@ -306,7 +306,7 @@ struct DebugEvent {
 // than dynamic_cast.
 //
 // No result is returned in a container: each is handed to a sink of the caller's (system/Sink.hpp), and each input is a
-// view, since the session may be a pack's, with a heap of its own (docs/downloadable-packs-m5a-plan.md).
+// view, since the session may be a pack's, with a heap of its own.
 //
 // Threading: all calls must come from the emulator's emulation thread (the
 // harness's single thread). A NES pack's break helper no-ops there, so there is

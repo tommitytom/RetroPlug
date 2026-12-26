@@ -1,5 +1,5 @@
 // A session composes a system's instance menu from its packs' ui halves, and runs its rows (menuModel, the SDK's
-// headless menu model; docs/downloadable-packs-part6b1-plan.md), on the real backend. Run by
+// headless menu model; docs/downloadable-packs-part6-design.md), on the real backend. Run by
 // tools/run-cli-ts-tests.sh section 9c against the default CLI (the console and trackfix on the pack path) and, in its
 // pack mode, against one that installed them, so a session child that loaded no pack's ui half fails here. RP_TF_ROM
 // names trackfix's ROM (trackfix.rpfix) and RP_FIX_ROM the fixture console's (tone.rpfix); each is copied into the

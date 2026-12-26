@@ -1,5 +1,5 @@
-# retroplug_cli(<target> <product> [EXCLUDE_FROM_ALL]): retroplug-cli built for one of retroplug.products' lists
-# (docs/downloadable-packs-cli-plan.md). The product's cli shared set (its dispatcher rp:cli, the SDK rp:sdk a session
+# retroplug_cli(<target> <product> [EXCLUDE_FROM_ALL]): retroplug-cli built for one of retroplug.products' lists.
+# The product's cli shared set (its dispatcher rp:cli, the SDK rp:sdk a session
 # imports, and the contract modules both link to) is built from the product's generated tree, so its tools are the
 # list's and a pack's cli half adds the rest; the type stripper is every product's one. A product whose set is the
 # shell's tree keeps the unsuffixed names (retroplug-cli-bundle, retroplug-cli-sdk-assets) and its arrays build/native;
@@ -32,8 +32,8 @@ function(retroplug_cli target product)
     set(_sdk_c     "${_dir}/sdk-module_data.c")
     set(_assets_c  "${_dir}/sdk-assets_data.c")
 
-    # The root CLI dispatcher (cli/cli.ts) and the shell's contract modules as the CLI's shared module set
-    # (docs/downloadable-packs-m2b-plan.md): rp_cli_modules is the ordered table the launcher registers before it
+    # The root CLI dispatcher (cli/cli.ts) and the shell's contract modules as the CLI's shared module set:
+    # rp_cli_modules is the ordered table the launcher registers before it
     # evaluates the dispatcher (rp_cli_bundle, now importing those modules by name), so a pack's CLI half can link to
     # the same contracts (M2c). Derived; never committed. Adding a command is pure TS (cli/tools.ts): no change here.
     if(NOT TARGET retroplug-cli-bundle${_suffix})

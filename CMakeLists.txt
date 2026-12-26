@@ -308,8 +308,8 @@ else()
     set(_TJSC_DEP tjsc)
 endif()
 
-# Cross-compile knob for retroplug-modc, the module compiler the shared module sets are built with
-# (docs/downloadable-packs-m2b-plan.md): a host build of it, as TJSC_EXECUTABLE is a host build of tjsc.
+# Cross-compile knob for retroplug-modc, the module compiler the shared module sets are built with:
+# a host build of it, as TJSC_EXECUTABLE is a host build of tjsc.
 set(RP_MODC_EXECUTABLE "" CACHE FILEPATH
     "Path to a host-built retroplug-modc. Leave empty to use the in-tree target.")
 if(CMAKE_CROSSCOMPILING AND NOT RP_MODC_EXECUTABLE)

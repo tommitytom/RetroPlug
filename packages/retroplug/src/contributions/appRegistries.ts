@@ -1,4 +1,4 @@
-// The app's live registries (docs/downloadable-packs-m2a-plan.md): each package's app contribution (its definePackage
+// The app's live registries: each package's app contribution (its definePackage
 // default export) fills eight of them, and a package's manifest `retroplug.embed` fills a ninth (the embedded ROMs whose
 // bytes the binary carries). src/generated/packages.ts seeds them with the product's packages, in product order, and a
 // pack appends (appAdditions maps one contribution onto the eight). The checks below are the ones the generator used to

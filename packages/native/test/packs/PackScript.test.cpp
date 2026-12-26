@@ -1,4 +1,4 @@
-// A pack's script half (docs/downloadable-packs-m2d-plan.md): a device script pack shipped as the ES5 source the
+// A pack's script half: a device script pack shipped as the ES5 source the
 // device-pack toolchain writes, compiled when the pack loads. Here: the host's compiler, run on the toolchain's own
 // bundles. Its bytes are not mqjs -o's: mqjs compiles against upstream's standard library and this host against
 // RetroPlug's (upstream's tables and the node SDK's names), and a bytecode's references to the library's atoms are the

@@ -1,4 +1,4 @@
-// A pack's protocol half (docs/downloadable-packs-m2e-plan.md): its global-code node bundle compiled and trial-loaded
+// A pack's protocol half: its global-code node bundle compiled and trial-loaded
 // once by the table, beside the built-in script nodes, and refused for a type it does not declare, one it declares and
 // does not define, a clash, a bundle that does not compile or throws; its data in the pack list the TS loader reads;
 // and the half served to a test as a module of its definitions. Every Engine's own load of it (Engine::syncPacks) is

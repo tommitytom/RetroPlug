@@ -1,4 +1,4 @@
-// The consoles and the physical carts, as live registries (docs/downloadable-packs-m2a-plan.md): the generated
+// The consoles and the physical carts, as live registries: the generated
 // src/generated/consoles.ts seeds them with the product's packages, and a pack appends. The descriptors say how a ROM
 // is classified and which node type places a system; a real cart says which platform's systems reach it. The planner
 // reads these, and its bundle must carry no role schema (test/script/bundle-protocol.test.ts), so this module imports
@@ -33,7 +33,7 @@ export const consolesRegistry = new Registry<ConsoleDescriptor>("consoles", (ent
 /** The physical carts a project can drive. One cart per platform and one per node, because a document places at most
  *  one: the store's lookup, buildGraph's placement and the menu's jobs all resolve a platform's cart, and with two
  *  registered the answer would be whichever was registered last. A cart whose platform no console registers yet is
- *  dormant, not an error (docs/downloadable-packs-m5b-plan.md): a built-in cart beside a console a pack brings (the N8
+ *  dormant, not an error: a built-in cart beside a console a pack brings (the N8
  *  beside a pack's NES) waits for the pack's consoles, and src/consoles.ts lists only the carts whose platform is
  *  registered, so a dormant cart is never offered or placed. */
 export const realCartsRegistry = new Registry<RealCart>("realCarts", (entries) => {

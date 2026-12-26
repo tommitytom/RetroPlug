@@ -1182,7 +1182,7 @@ was pushed.
   lockfile moved by 55 lines in all, no specifier or version changed.
 - **No C++ or CMake logic changed.** The C++ edits are stale-path comments (`ControllerLink.hpp`, `N8Host.cpp`,
   `cli/main.cpp`); the CMake edits are the example target, `retroplug_examples()` and the byproduct list.
-- **The docs pass touched more than the design's list**: `spec/03`, `spec/04`, `spec/13`, `docs/launchpad-plan.md` and
+- **The docs pass touched more than the design's list**: `spec/03`, `spec/04`, `spec/13`, `docs/launchpad-design.md` and
   `docs/ui-shared-utils-audit.md` (the last two path-only) as well as `AGENTS.md`, `spec/00`, `02`, `06`, `07`, `09`,
   `docs/lsdj.md`, `docs/n8-usb-capabilities.md`, `docs/package-split.md` and `README.md`.
 - **The design's own typo**: the tool's flag is `--show-song`, not `--ls`.

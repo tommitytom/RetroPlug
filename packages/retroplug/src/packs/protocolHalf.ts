@@ -1,4 +1,4 @@
-// A pack's protocol half as the live tables' additions (docs/downloadable-packs-m2e-plan.md): its nodes and roles, each
+// A pack's protocol half as the live tables' additions: its nodes and roles, each
 // wired node's ports first held to the descriptor the host's trial load read, so a wiring the planner would refuse is
 // the pack's refusal and not every document's. The tables' own checks (graph/protocolSpec.ts) run at the commit.
 import type { Addition } from "../contributions/registry";

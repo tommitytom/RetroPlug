@@ -1,4 +1,4 @@
-// The pack module loader (host/js/PackModules, docs/downloadable-packs-m2c-plan.md): a pack's half is a module named
+// The pack module loader (host/js/PackModules): a pack's half is a module named
 // pack:<id>/<half>, compiled from its file the first time something imports it, and a pack module may import only a
 // contract module of its context's registered set.
 #include <cstdint>

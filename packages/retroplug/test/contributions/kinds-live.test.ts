@@ -1,4 +1,4 @@
-// The live kind tables (docs/downloadable-packs-m2f-plan.md): the generated modules seed the declared kinds, the taken
+// The live kind tables: the generated modules seed the declared kinds, the taken
 // item ids and the items' data; a commit adds a pack's; the readers see it after the commit; and a commit the checks
 // refuse changes nothing.
 import { test, expect } from "@retroplug/testing";

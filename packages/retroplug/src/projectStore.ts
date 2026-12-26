@@ -259,7 +259,7 @@ export class ProjectStore {
     this.servicesTaken = this.services.length;
   }
 
-  /** Adopt the sections and services committed since this store last looked (docs/downloadable-packs-m2a-plan.md): a
+  /** Adopt the sections and services committed since this store last looked: a
    *  section's block parsed from what the project kept verbatim, or defaulted; a service built. True when anything was
    *  adopted. A store over a test's fixed contributions adopts nothing. */
   private adoptPending(): boolean {

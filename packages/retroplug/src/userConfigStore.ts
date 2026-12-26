@@ -87,7 +87,7 @@ export class UserConfigStore {
     this.raw = {};
   }
 
-  /** Adopt the config sections committed since this store last looked (docs/downloadable-packs-m2a-plan.md): the block
+  /** Adopt the config sections committed since this store last looked: the block
    *  the file carried is parsed through its new contributor; one it never carried stays absent. True when anything was
    *  adopted. A store over a test's fixed sections adopts nothing. */
   private adoptPending(): boolean {

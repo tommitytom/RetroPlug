@@ -52,7 +52,7 @@ TEST_CASE("a half's path is printable ASCII and a name Windows can hold", "[pack
         std::string why;
         return parsePackManifest(manifestWith("halves", halves), &why, std::nullopt).has_value();
     };
-    // views is a half of its own (docs/downloadable-packs-m2c-plan.md).
+    // views is a half of its own.
     CHECK(parses(R"({"native":"rp-demo","views":"js/views.js"})"));
     for (const char* bad : {"js/con.js", "js/CON", "js/aux.txt", "js/nul", "js/com1.js", "js/LPT9", "js/app.js.",
                             "js/app.js ", R"(js/app\u0001.js)", R"(js/é.js)", "js/a?.js", "js/a<b.js",

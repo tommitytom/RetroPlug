@@ -1,4 +1,4 @@
-// The live registries' primitive (docs/downloadable-packs-m2a-plan.md, Task 1): append-only entries, a commit staged
+// The live registries' primitive: append-only entries, a commit staged
 // across registries and checked whole, one counter and one notification per commit, and a refused commit leaving
 // every registry as it was. The registries here are this file's own: each test file runs in a process of its own, so
 // the names cannot meet the app's.

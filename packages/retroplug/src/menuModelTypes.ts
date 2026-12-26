@@ -1,4 +1,4 @@
-// The shapes of the headless menu model (docs/downloadable-packs-part6b1-plan.md): the instance menu the UI composes,
+// The shapes of the headless menu model (docs/downloadable-packs-part6-design.md): the instance menu the UI composes,
 // as data, and what running one of its rows did. The SDK's menuModel (cli/sdk.ts) hands them to a session and the
 // model (ui/headless/menuModel.ts) builds them; cli/sdk-types.d.ts declares the same shapes for consumers, and
 // cli/sdkSurfaceCheck.ts holds the two equal.

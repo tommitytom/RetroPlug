@@ -1,4 +1,4 @@
-// The pack loader (docs/downloadable-packs-m2c-plan.md): a pack's halves imported through the host, held to its
+// The pack loader: a pack's halves imported through the host, held to its
 // manifest, and committed all or nothing per pack, in one commit when every pack passes.
 import { test, expect } from "@retroplug/testing";
 import { loadPacks, packStatus, setLoadBudgetMs, APP_BUILDERS, type HalfBuilder } from "../../src/packs/loadPacks";

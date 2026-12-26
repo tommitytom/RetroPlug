@@ -1,5 +1,5 @@
 // The CLI's mock host (rp:mock): a host of the cli shared-module set, registered in the set's table, which the SDK's
-// mockProjects imports by name (docs/downloadable-packs-part6c1-plan.md). Each project is a MockBackend (no core: the
+// mockProjects imports by name (docs/downloadable-packs-part6-design.md). Each project is a MockBackend (no core: the
 // test writes each system's work RAM and battery) under a ProjectStore built over the registries this context holds,
 // the packs the session loaded included, and the tracker host's verbs bound to the two.
 import { MockBackend } from "./mockBackend";

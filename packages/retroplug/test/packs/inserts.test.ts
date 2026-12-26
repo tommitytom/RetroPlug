@@ -1,4 +1,4 @@
-// A pack's audio inserts (docs/downloadable-packs-part3c-plan.md): committed to the live registry beside the protocol
+// A pack's audio inserts (docs/downloadable-packs-part3-design.md): committed to the live registry beside the protocol
 // tables, each held to the native descriptor the host's trial load read.
 import { test, expect } from "@retroplug/testing";
 import { loadPacks, packStatus, APP_BUILDERS } from "../../src/packs/loadPacks";

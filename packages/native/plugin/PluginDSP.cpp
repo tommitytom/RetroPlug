@@ -95,7 +95,7 @@ class PluginDSP : public Plugin, private rp::plugin::HandoffHost {
     // never routes audio through RPC), so it holds svc_.engine + the ONE invoker plus the host + emulator
     // services it mounts. Declaration order is load-bearing.
     // The launch packs, loaded before the Engine below is built: a pack's kind items' runtimes join an Engine only at its
-    // construction (Engine's constructor, docs/downloadable-packs-m2f-plan.md). First, so it is constructed first.
+    // construction (Engine's constructor). First, so it is constructed first.
     struct LaunchPacksFirst {
         LaunchPacksFirst() { rp::host::packs::ensureAppLaunchPacks(); }
     } launchPacks_;
@@ -512,7 +512,7 @@ private:
         // Systems bake the sample rate at construct — set it BEFORE the bundle composes / autoloads.
         svc_.engine.setSampleRate(getSampleRate());
 
-        // The app's shared modules first (docs/downloadable-packs-m2b-plan.md): the control plane's imports, and later the
+        // The app's shared modules first: the control plane's imports, and later the
         // editor's, resolve to them by name, so the two share one copy of every contract module. A failure is fatal: a
         // retry would append duplicate modules.
         if (const std::string why = rp::host::registerSharedModules(ctx, rp_app_modules, rp_app_modules_count);

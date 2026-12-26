@@ -1,5 +1,5 @@
 // The CLI's menu host (rp:menu): a host of the cli shared module set, registered in the set's table, which the SDK's
-// menuModel imports by name (docs/downloadable-packs-part6b1-plan.md). It seeds the product's ui contributions (the
+// menuModel imports by name (docs/downloadable-packs-part6-design.md). It seeds the product's ui contributions (the
 // generated menus, through ../contributions/menus), loads every pack's ui half into this context, and builds the store
 // graph the menu reads from the session's own stores: never composeAppStores, whose second ProjectStore would publish a
 // graph without the session's systems (src/bootSession.ts).

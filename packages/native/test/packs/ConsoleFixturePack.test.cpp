@@ -11,10 +11,10 @@
 // publish, the deleting destructor in Engine::destroySystem) and a build request's views read by the pack's build
 // function. The pack carries its licence beside its manifest.
 //
-// What it does not: no heap ownership crosses the boundary (docs/downloadable-packs-m5a-plan.md), so the static CRT's
+// What it does not: no heap ownership crosses the boundary, so the static CRT's
 // heap per module is sound on Windows too, which retroplug-packs-heap-test proves. Nor does it cover retroplug-sdl,
 // which links -static-libstdc++, so a pack there carries a second C++ runtime: with no ownership crossing that is sound
-// by the heap test's argument, provided the two libstdc++ layouts match (docs/downloadable-packs-m5a-plan.md, design
+// by the heap test's argument, provided the two libstdc++ layouts match (design
 // question 4).
 //
 // Run via `pnpm test:plugin packs-test` or `build/bin/retroplug-packs-test "[packs-consolefix]"`.

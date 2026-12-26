@@ -1,4 +1,4 @@
-// The headless menu model (ui/headless/menuModel.ts, docs/downloadable-packs-part6b1-plan.md): the instance menu
+// The headless menu model (ui/headless/menuModel.ts, docs/downloadable-packs-part6-design.md): the instance menu
 // buildInstanceMenu composes, as data, and its rows run the way Menu.tsx runs them, over MockBackend. It runs on
 // trackfix (commitTrackfixUi) and on a test-local contribution `menufix` whose footer rows give what trackfix has no
 // row for: a node MIDI stage, a cycler, a disabled row and two prompts. The CLI leg is

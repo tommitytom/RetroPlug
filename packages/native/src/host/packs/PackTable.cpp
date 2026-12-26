@@ -314,7 +314,7 @@ PackLoad PackTable::loadLocked(const PackCandidate& offered) {
         return refuseHere(id, pack + " " + manifest->version + " is installed in " + displayPath(candidate.dir) +
                                   ", which is not packs/" + id + "/" + manifest->version);
 
-    // The TS halves load when a context imports them (host/js/PackModules, docs/downloadable-packs-m2c-plan.md), long
+    // The TS halves load when a context imports them (host/js/PackModules), long
     // after this load, so each file the manifest names is checked here, where a refusal still leaves nothing loaded.
     for (const auto& [kind, file] : manifest->halves) {
         if (kind == "native") continue;

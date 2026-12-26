@@ -314,7 +314,7 @@ function parseSections(raw: unknown, contributors: readonly SectionEntry[]): Rec
   return sections;
 }
 
-/** A section registered after a project's settings were read (a pack's, docs/downloadable-packs-m2a-plan.md): its block
+/** A section registered after a project's settings were read (a pack's): its block
  *  parsed through the new contributor from what the project kept verbatim, or the contributor's defaults when the
  *  project never carried one, as parseConfig fills a contributor's absent key. Mutates `sections`. */
 export function adoptProjectSection(sections: Record<string, unknown>, entry: SectionEntry): void {

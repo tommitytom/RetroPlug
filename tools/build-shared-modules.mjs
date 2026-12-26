@@ -1,4 +1,4 @@
-// The shared module sets (docs/downloadable-packs-m2b-plan.md): one esbuild code-splitting build per set, whose every
+// The shared module sets: one esbuild code-splitting build per set, whose every
 // output is a named ES module a txiki host registers before it evaluates its entry, so one context holds one copy of
 // every contract module (one set of registries, one React) and a pack's ES modules can link to them by name (M2c).
 //

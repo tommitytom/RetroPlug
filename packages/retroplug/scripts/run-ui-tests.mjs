@@ -29,10 +29,10 @@ const PKG = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = resolve(PKG, "../..");
 const TEST_DIR = join(PKG, "test-ui");
 
-// The two modes (docs/downloadable-packs-part2a-plan.md), each on a harness that loads packs. A bundle reads its mode's
-// product's generated registries, leaves the harness's shared contract modules (the app set's names, zod among them)
-// external, and starts with a prelude that loads the launch packs' halves and fails when one of the mode's packs did
-// not load.
+// The two modes (docs/downloadable-packs-part2-design.md), each on a harness that loads packs. A bundle reads its
+// mode's product's generated registries, leaves the harness's shared contract modules (the app set's names, zod among
+// them) external, and starts with a prelude that loads the launch packs' halves and fails when one of the mode's packs
+// did not load.
 //   default  retroplug-ui-test, built from the desktop list: no launch pack; a slug in PACK_TESTS gets its packs on
 //            RETROPLUG_PACK_PATH.
 //   --packs  retroplug-ui-test-packs, built from the desktop list again: RetroPlug's own fixture console (consolefix)
@@ -107,7 +107,7 @@ if (!tests.length) {
   process.exit(1);
 }
 
-// A test of pack loading names the development packs it loads (docs/downloadable-packs-m2c-plan.md); every other test
+// A test of pack loading names the development packs it loads; every other test
 // loads none. The fixture packs are staged under build/packs by retroplug-ts-fixture-packs, and RetroPlug's own fixture
 // console (consolefix, packages/native/test/packs/console-fixture) by retroplug-consolefix-pack. The bundle's
 // __MODE_PACKS__ is the mode's packs plus the slug's MUST_LOAD, which is what the host must have loaded: PACK_TESTS is
@@ -150,7 +150,7 @@ const MUST_LOAD = {
   "working-song-trackfix": ["consolefix", "trackfix"],
 };
 // The archives and development folders a Settings > Packs test reaches under ui.romDir() (docs/downloadable-packs-
-// m4b-plan.md), made from the TS fixture's staged folder: an archive with retroplug_pack()'s own script at each
+// m4b-design.md), made from the TS fixture's staged folder: an archive with retroplug_pack()'s own script at each
 // version a case needs, and a development folder as a copy. A case marked `saved` finds its folders in config.json's
 // Development packs before the host starts, so the launch loads them.
 const CONSOLEFIX_SLUGS = ["packs-native-install", "packs-rom-offer", "packs-rom-offer-cart", "packs-rom-lookup",

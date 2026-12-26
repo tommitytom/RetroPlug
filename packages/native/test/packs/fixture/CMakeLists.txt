@@ -1,4 +1,4 @@
-# The fixture pack (docs/downloadable-packs-m1-plan.md): a pack built in this tree, from FixtureNodes.cpp, and its
+# The fixture pack: a pack built in this tree, from FixtureNodes.cpp, and its
 # deliberately broken variants, each built from the same source and differing from the good pack in one way. Each is
 # staged under build/packs/<id>/1.0.0/ (cmake/packs.cmake), and retroplug-packs-test loads them from there. No product
 # lists any of them: a pack is loaded, never linked.

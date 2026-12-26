@@ -1,4 +1,4 @@
-// The kinds fixture's runtime half (docs/downloadable-packs-m2f-plan.md): global code, as tools/build-pack-halves.mjs
+// The kinds fixture's runtime half: global code, as tools/build-pack-halves.mjs
 // writes a kinds half, registering one item through the built-in bundle's registrar. Its target sends CC 127 = 42
 // once, when the session builds it, so a document driving the session out of the host sees this code ran.
 (function () {

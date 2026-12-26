@@ -1394,8 +1394,8 @@ param of the node) into a live registry, where one owner per kind holds across p
 shell places an insert is [spec/04](04-roles-protocol-nodes.md#audio-inserts-a-packs-effect-on-a-systems-mix).
 
 A pack declares **ROM rules** in a top-level `romRules` list, which the index carries per version so RetroPlug can say
-which pack opens a file ([the design](../docs/downloadable-packs-part5-design.md), built in 5a by [its
-plan](../docs/downloadable-packs-part5a-plan.md)). A rule is `{ platform?, extensions, bytes?, find? }`: it matches a
+which pack opens a file ([the design](../docs/downloadable-packs-part5-design.md), built in 5a).
+A rule is `{ platform?, extensions, bytes?, find? }`: it matches a
 file whose lowercase extension is one of `extensions` (each a dot and 1 to 8 of `a-z0-9`) and whose bytes pass every
 test, a `bytes` entry's `hex` equal to the file at `at` and a `find`'s `text` (printable ASCII) or `hex` present in the
 half-open range `within`. A `platform` makes it a console rule (the file is that platform's, and the platform is one of

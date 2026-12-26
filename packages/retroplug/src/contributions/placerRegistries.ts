@@ -1,4 +1,4 @@
-// The graph placers, as a live registry (docs/downloadable-packs-m2a-plan.md): each package's `protocol.placer`
+// The graph placers, as a live registry: each package's `protocol.placer`
 // module, which says where the nodes of a model the shell hands it go (docs/modular-graph-phase-f5a-design.md section
 // 6.3). buildGraph reads them in this order. The generated src/generated/placers.ts seeds it; only the planner reads
 // it, so this module imports the primitive and a type, and no package's node code or schema.

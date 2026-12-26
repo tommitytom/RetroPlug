@@ -1,6 +1,6 @@
 #pragma once
 
-// RetroPlug's fixture console (docs/downloadable-packs-part3b-plan.md): a two-voice square-wave "console" with a ROM
+// RetroPlug's fixture console (docs/downloadable-packs-part3-design.md): a two-voice square-wave "console" with a ROM
 // format of its own, small enough to read whole and deterministic to the bit, so a test that needs SOME console pack
 // has one in this tree. ConsoleFixture.cpp is the node type and the pack's entry; this header is the core and its
 // build function, which the node's package carries and which the console's own test binary

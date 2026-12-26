@@ -2,7 +2,7 @@
 // (@retroplug/launchpad/launchTarget).
 //
 // The app decides WHICH row to launch; the target decides what that means on the wire. Two of them
-// matter (docs/launchpad-plan.md 7.3) and the difference is not in this file at all - it is in the `send`
+// matter (docs/launchpad-design.md 7.3) and the difference is not in this file at all - it is in the `send`
 // the caller injects:
 //
 //   emulated cart   send goes out on the controller node's `launches` port into the cart's lsdj-sync
@@ -19,7 +19,7 @@
 import type { TrackerTarget } from "@retroplug/launchpad/launchTarget";
 
 /** The MI.MAP row range. Rows 254 and 255 are byte-identical to the 0xFE handshake and 0xFF clock
- *  sentinels, so they are not addressable (MEASURED, docs/launchpad-plan.md 2.5 B7). */
+ *  sentinels, so they are not addressable (MEASURED, docs/launchpad-design.md 2.5 B7). */
 export const LSDJ_MAX_ROW = 253;
 
 const NOTE_ON = 0x90;

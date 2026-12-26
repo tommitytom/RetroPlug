@@ -1,4 +1,4 @@
-// tools/stage-pack-roms.mjs (docs/downloadable-packs-part6a2-plan.md): a pack build stages the ROMs its repo built into
+// tools/stage-pack-roms.mjs (docs/downloadable-packs-part6-design.md): a pack build stages the ROMs its repo built into
 // roms/ by file name, and refuses a list it cannot hold. Each case runs in a fresh temporary folder with a template and
 // sources it writes, so no fixture file is read.
 import { test, expect } from "@retroplug/testing";

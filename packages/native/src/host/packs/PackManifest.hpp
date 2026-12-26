@@ -12,12 +12,12 @@
 // is held to its shape here, so a manifest a later milestone reads is one this parser already accepted whole. What the
 // loader (PackTable) enforces beyond the shape is the native half, the script half (compiled and registered when the
 // pack loads), provides.nodeTypes and that each half's file is there; the protocol half's wiring is held by the TS
-// loader, and its script nodes are loaded by every Engine (docs/downloadable-packs-m2e-plan.md).
+// loader, and its script nodes are loaded by every Engine.
 // provides.platforms and .roles, and
 // requires.platforms, are held to the TS halves when a context loads them (src/packs/loadPacks.ts).
 namespace rp::host::packs {
 
-// A script half's member (docs/downloadable-packs-m2d-plan.md): a device script pack, its whole pack the file
+// A script half's member: a device script pack, its whole pack the file
 // halves.script names, compiled with its runtime when the pack loads.
 struct ScriptSpec {
     std::string              runtime;         // the device's runtime of the pack: a file inside the version folder
@@ -25,7 +25,7 @@ struct ScriptSpec {
     std::vector<std::string> nodeTypes;       // the ids its definitions register, in their order; each in provides
 };
 
-// A protocol half's member (docs/downloadable-packs-m2e-plan.md): its QuickJS script nodes' wiring, which the TS loader
+// A protocol half's member: its QuickJS script nodes' wiring, which the TS loader
 // commits to the live protocol tables, and the role kinds placed as them. The half itself is global code
 // (halves.protocol) that every Engine loads.
 struct ProtocolSpec {
@@ -34,7 +34,7 @@ struct ProtocolSpec {
     std::string                        nodesJson;  // protocol.nodes as canonical JSON, which the TS loader checks
 };
 
-// A kinds half's member (docs/downloadable-packs-m2f-plan.md): the items the pack contributes to contribution kinds
+// A kinds half's member: the items the pack contributes to contribution kinds
 // built-in packages declare, by kind, each with its id and its data. The TS loader holds them to the declared kinds;
 // the half itself (halves.kinds) is global code every Engine's built-in pack runs from construction.
 struct KindsSpec {
@@ -42,7 +42,7 @@ struct KindsSpec {
     std::string                                     kindsJson;  // the member as canonical JSON, read by the TS loader
 };
 
-// One audio insert (docs/downloadable-packs-part3c-plan.md): a role kind's effect node, which the pack's native half
+// One audio insert (docs/downloadable-packs-part3-design.md): a role kind's effect node, which the pack's native half
 // registers. The TS loader checks its ports against the node's descriptor and places it between a system's mix and
 // wherever the mix went; this host holds the membership.
 struct InsertSpec {

@@ -1,13 +1,13 @@
 // Dead reckoning for an LSDj cart we cannot see inside: a real Game Boy on the end of an Arduinoboy.
 //
-// In MI.MAP the cart is a clock SLAVE, so the host knows more than it might seem (docs/launchpad-plan.md
+// In MI.MAP the cart is a clock SLAVE, so the host knows more than it might seem (docs/launchpad-design.md
 // 4.2): it generates the clock, it sent the launch, and it has the song file. What it cannot know is
 // anything the player does on the handheld. So this simulates the one thing that IS deterministic - a
 // sequencer walking song rows at a rate we are dictating - and the differential test measures how far
 // that drifts from a real cart.
 //
 // Every rule here was MEASURED against lsdj9_3_3-arduinoboy.gb rather than taken from documentation
-// (test-native/lsdj-playback-probe.test.ts, summarised in docs/launchpad-plan.md 2.5):
+// (test-native/lsdj-playback-probe.test.ts, summarised in docs/launchpad-design.md 2.5):
 //
 //   B2  6 clock ticks per phrase step, so a 16-step phrase is 96 ticks.
 //   B3  the cart auto-advances one row per chain and WRAPS at the end of the song.
@@ -74,7 +74,7 @@ interface Cursor {
 
 /** How long each channel spends on each song row: `[channel][row]`, null where it has nothing playable.
  *  This is the ONLY thing the model consults about a song, which is what makes it pushable to a context
- *  that cannot decode a sav for itself - the DSP thread (docs/launchpad-plan.md M5). The type is the tracker
+ *  that cannot decode a sav for itself - the DSP thread (docs/launchpad-design.md M5). The type is the tracker
  *  contract's (@retroplug/tracker/trackerPlayback), because a cart's playback answers with it. */
 export type { RowTicksTable };
 
@@ -235,7 +235,7 @@ export class PredictedLsdjModel implements PredictivePlaybackModel {
     return null;
   }
 
-  /** Move each channel to where the cart says it actually is - the re-anchor of docs/launchpad-plan.md 4.4.
+  /** Move each channel to where the cart says it actually is - the re-anchor of docs/launchpad-design.md 4.4.
    *
    *  Unlike `launch` this is a CORRECTION, not an event: it does not consume a tick, and it leaves a channel
    *  alone when the observation agrees with the prediction, so anchoring on a cart the predictor was already

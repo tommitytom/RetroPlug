@@ -57,7 +57,7 @@ JSModuleDef* notFound(JSContext* ctx, const char* name) {
 
 // A protocol half is global code, the IIFE tools/build-pack-halves.mjs writes: it appends its definitions to
 // __rp_scriptNodes for the script host, and is no ES module. A test imports it as one
-// (docs/downloadable-packs-part6c1-plan.md) whose default export is those definitions, in the order the bundle
+// (docs/downloadable-packs-part6-design.md) whose default export is those definitions, in the order the bundle
 // registers them (the manifest's): the bundle runs against a list of its own, and whatever the context held under the
 // name is put back, so the import registers nothing there. A bundle that throws fails the import with its throw.
 std::string protocolModule(const std::string& bundle) {

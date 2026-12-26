@@ -1,5 +1,5 @@
-// The part of the pack module loader that needs no txiki (docs/downloadable-packs-m2c-plan.md and
-// docs/downloadable-packs-m2d-plan.md): the `pack:<id>/<half>` compile, the contract guard and the globals the TS loader
+// The part of the pack module loader that needs no txiki:
+// the `pack:<id>/<half>` compile, the contract guard and the globals the TS loader
 // reads, which a bare QuickJS runtime (the render worker's, in the backend library) and txiki's hosts (host/js/
 // PackModules) share. QuickJS alone, so retroplug-backend can link it.
 #pragma once

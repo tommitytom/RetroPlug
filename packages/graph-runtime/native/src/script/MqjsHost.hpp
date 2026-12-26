@@ -284,7 +284,7 @@ const rp_package* exactPackage(const rp_mqjs_pack_source& source);
 // box's 32 bits.
 // `filename` is the name the bytecode records (the toolchain's is the file's own name, `<pack>.js` or
 // `<pack>.device.js`). Nothing, with the parse error and the file named in *why, for a script that does not parse.
-// What a pack loaded at run time ships is source (docs/downloadable-packs-m2d-plan.md): its bytecode is made here.
+// What a pack loaded at run time ships is source: its bytecode is made here.
 std::optional<std::vector<std::uint8_t>> compileScript(std::string_view source, const char* filename, bool box32,
                                                        std::string* why);
 // The context a desktop host gives a pack (kDesktopHeapFactor).

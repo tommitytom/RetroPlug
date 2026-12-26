@@ -1,4 +1,4 @@
-// The fixture console's own cases (docs/downloadable-packs-part3b-plan.md): the core built through the package's build
+// The fixture console's own cases (docs/downloadable-packs-part3-design.md): the core built through the package's build
 // function from a request the test fills, as the node's request would fill it, and driven through SystemBase. The
 // static twin is what this binary links; the pack module is the same source, which the live-load cases load.
 //

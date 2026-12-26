@@ -75,7 +75,7 @@ export type { LoadPackNowResult } from "../src/packs/loadPackNow";
 export { systemKnobs, droppedKnobs } from "../src/graph/buildGraph";
 export type { SystemKnobs } from "../src/graph/buildGraph";
 
-// The instance menu the UI composes, as data, with its rows run (docs/downloadable-packs-part6b1-plan.md). Its host,
+// The instance menu the UI composes, as data, with its rows run (docs/downloadable-packs-part6-design.md). Its host,
 // rp:menu (ui/headless/menuHost.ts), sits in the CLI's module table and is imported by name, so this module carries
 // no UI code and a session that never asks pays only its deserialise. The Node addon's SDK has no such host and
 // rejects.
@@ -94,7 +94,7 @@ export type {
   MenuDialog, MenuModel, MenuNode, MenuPrompt, MenuRunOptions, MenuRunResult, MenuSnapshot, MenuStaged, MenuVerb,
 } from "../src/menuModelTypes";
 
-// Mock projects (docs/downloadable-packs-part6c1-plan.md): a store graph over an in-memory backend that runs no core,
+// Mock projects (docs/downloadable-packs-part6-design.md): a store graph over an in-memory backend that runs no core,
 // with the tracker host's verbs bound to it, for a test that models a tracker cart against the host. Its host, rp:mock
 // (testing/mockHost.ts), sits in the CLI's module table and is imported by name, as rp:menu is; the Node addon's SDK
 // has none and rejects.

@@ -1,4 +1,4 @@
-// A pack's halves in the running UI (docs/downloadable-packs-m2c-plan.md): the TS fixture pack's app and ui halves load
+// A pack's halves in the running UI: the TS fixture pack's app and ui halves load
 // in the UI test harness (which has no control plane, so the UI loads the app half too), its start-menu row shows, and
 // the two broken packs beside it are refused with their reasons while the good one loads. The runner gives this file
 // the packs (run-ui-tests.mjs, PACK_TESTS).

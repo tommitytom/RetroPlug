@@ -10,7 +10,7 @@
 #include "host/packs/PackManifest.hpp"
 #include "script/rp_mqjs_pack.h"
 
-// A pack's script half (docs/downloadable-packs-m2d-plan.md): a device script pack, shipped as the two ES5 bundles the
+// A pack's script half: a device script pack, shipped as the two ES5 bundles the
 // device-pack toolchain writes (the whole pack, halves.script, and the device's runtime, script.runtime), compiled to
 // MicroQuickJS bytecode here and registered on the MicroQuickJS host (rp::mqjs::package) as a built-in device pack's
 // generated registration does. What it holds is pointed at by that registration for the life of the process, so a

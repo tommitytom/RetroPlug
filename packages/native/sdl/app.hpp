@@ -172,7 +172,7 @@ struct MidiClockSync {
 struct AppState {
     // --- the shared runtime + backend graph (PluginDSP's control plane) ---
     // The launch packs, loaded before the Engine in svc is built: a pack's kind items' runtimes join an Engine only at
-    // its construction (docs/downloadable-packs-m2f-plan.md). First, so it is constructed first.
+    // its construction. First, so it is constructed first.
     struct LaunchPacksFirst {
         LaunchPacksFirst() { rp::host::packs::ensureAppLaunchPacks(); }
     } launchPacks;

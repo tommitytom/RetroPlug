@@ -1,4 +1,4 @@
-# The TS fixture pack (docs/downloadable-packs-m2c-plan.md): tsfix, built from ts/ by tools/build-pack-halves.mjs as a
+# The TS fixture pack: tsfix, built from ts/ by tools/build-pack-halves.mjs as a
 # package's halves are, and its broken variants, hand-written (the tool would refuse them), each staged under
 # build/packs/<id>/1.0.0/ as a development pack. No product lists any of them.
 # tsfix-render  an app half whose role every ROM gets, which a render's console shows
@@ -36,7 +36,7 @@ add_custom_command(
     VERBATIM)
 _tsfix_claim(tsfix)
 
-# tsfix-render: built as tsfix is, from render/ (docs/downloadable-packs-m2d-plan.md).
+# tsfix-render: built as tsfix is, from render/.
 set(_tsr_dir "${_tsfix_dir}/render")
 set(_tsr_out "${RP_PACKS_DIR}/tsfix-render/1.0.0")
 file(GLOB _tsr_sources CONFIGURE_DEPENDS "${_tsr_dir}/ts/*.ts")
@@ -53,7 +53,7 @@ add_custom_command(
     VERBATIM)
 _tsfix_claim(tsfix-render)
 
-# tsfix-proto: built as tsfix is, from protocol/ (docs/downloadable-packs-m2e-plan.md): an app, a protocol and a placer half.
+# tsfix-proto: built as tsfix is, from protocol/: an app, a protocol and a placer half.
 set(_tsp_dir "${_tsfix_dir}/protocol")
 set(_tsp_out "${RP_PACKS_DIR}/tsfix-proto/1.0.0")
 file(GLOB _tsp_sources CONFIGURE_DEPENDS "${_tsp_dir}/ts/*.ts")
@@ -74,7 +74,7 @@ add_custom_command(
     VERBATIM)
 _tsfix_claim(tsfix-proto)
 
-# tsfix-kind: built as tsfix is, from kinds/ (docs/downloadable-packs-m2f-plan.md): an app half and a kinds half, a
+# tsfix-kind: built as tsfix is, from kinds/: an app half and a kinds half, a
 # controller app's runtime.
 set(_tsk_dir "${_tsfix_dir}/kinds")
 set(_tsk_out "${RP_PACKS_DIR}/tsfix-kind/1.0.0")

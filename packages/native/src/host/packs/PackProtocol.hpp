@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-// A pack's protocol half (docs/downloadable-packs-m2e-plan.md): its QuickJS script nodes, compiled once by the table and
+// A pack's protocol half: its QuickJS script nodes, compiled once by the table and
 // loaded into every Engine's script host as the app pack `scriptId`.
 namespace rp::host::packs {
 

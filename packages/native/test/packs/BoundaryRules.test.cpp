@@ -7,7 +7,7 @@
 // a console pack), so the scan is every package's native source and the shell's own source and hosts. Tests and
 // vendored dependencies are not scanned: a test may cast the cores it built.
 //
-// And no heap ownership crosses (docs/downloadable-packs-m5a-plan.md): the contract headers' public virtuals return no
+// And no heap ownership crosses: the contract headers' public virtuals return no
 // owning type and take none but by const reference, and the build path's types hold none;
 // `retroplug-packs-heap-test` proves it at run time.
 //

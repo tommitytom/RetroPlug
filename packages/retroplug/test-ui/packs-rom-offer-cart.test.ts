@@ -1,5 +1,5 @@
 // Load... on a cart ROM nothing opens offers the cart pack first and the console it needs under it, installs both, and
-// opens the ROM (docs/downloadable-packs-part5b-plan.md).
+// opens the ROM (docs/downloadable-packs-part5-design.md).
 import { test, expect, ui, navTo, Key, settle } from "ui-harness";
 import { serveIndex, pumpUntil, checkIndexInApp } from "./_packIndexFixture";
 

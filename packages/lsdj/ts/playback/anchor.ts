@@ -6,7 +6,7 @@
 // thought it was, and from then until the next pad press the lit playhead points at the wrong row. Reported
 // from a hardware session.
 //
-// The fix is the re-anchor sketched in docs/launchpad-plan.md 4.4, at the one moment it is both cheap and
+// The fix is the re-anchor sketched in docs/launchpad-design.md 4.4, at the one moment it is both cheap and
 // unambiguous: the not-playing -> playing EDGE. Mid-song correction would mean streaming the cart's position
 // to the audio thread every block (that is M6, and it needs a memory seam the script nodes do not have); a start
 // edge is a rare, discrete event that fits the existing "push it as role config" path exactly.
@@ -24,7 +24,7 @@ export type { ControllerAnchor };
 /** Each channel's own song row, or null where it is not playing.
  *
  *  Per channel rather than one row for the song, because they genuinely diverge as their chains end
- *  (measured, docs/launchpad-plan.md 2.5 B4) - and the state's aggregate `songRow` is the max across
+ *  (measured, docs/launchpad-design.md 2.5 B4) - and the state's aggregate `songRow` is the max across
  *  channels, which is not any one channel's position. */
 export function anchorRowsFromState(state: LsdjState): (number | null)[] {
   if (!state.supported) return CHANNELS.map(() => null);

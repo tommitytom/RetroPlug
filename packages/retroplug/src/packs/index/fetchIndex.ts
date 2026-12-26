@@ -1,4 +1,4 @@
-// Fetching the signed pack index (docs/downloadable-packs-part4a-plan.md, "Decisions this plan makes"): the pair is
+// Fetching the signed pack index (docs/downloadable-packs-part4-design.md): the pair is
 // fetched, verified, checked against the cached copy's sequence (the rollback floor) and cached as one file written by
 // one rename. Nothing here rejects: every failure is a refusal or an offline fallback to the verified cache.
 import { DOES_NOT_VERIFY, NO_KEY_REFUSAL, verifyIndex } from "./indexTrust";

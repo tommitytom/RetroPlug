@@ -1,5 +1,5 @@
 // The first module of every bundle the native runner builds, in both modes (scripts/run-native-tests.mjs,
-// docs/downloadable-packs-part2a-plan.md): the launch packs' app and consoles halves commit into this bundle's
+// docs/downloadable-packs-part2-design.md): the launch packs' app and consoles halves commit into this bundle's
 // registries before any of the test's own modules evaluate (a top-level await: the modules imported after this one
 // wait for it), and a run whose mode's packs did not load fails here, naming why, rather than in whichever case first
 // needs a console.

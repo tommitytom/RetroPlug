@@ -1,4 +1,4 @@
-// The UI's live registries (docs/downloadable-packs-m2a-plan.md): each package's `retroplug.ui` contribution (its
+// The UI's live registries: each package's `retroplug.ui` contribution (its
 // defineUi: system-settings rows, menu builders, tracker UIs, services, app actions) and each view of its
 // `retroplug.views` module. ui/generated/menus.ts and ui/generated/views.ts seed them with the product's packages, a pack
 // appends, and the checks below (the ones the generator used to emit into those two modules, word for word) run at every

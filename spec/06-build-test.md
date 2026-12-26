@@ -242,8 +242,8 @@ folder exiting 2. It makes its archives with `pack-archive.cmake` itself, at the
 ### The index client
 
 `src/packs/index/` ([packages/retroplug/src/packs/index/](../packages/retroplug/src/packs/index/)) fetches the signed
-index of downloadable packs and installs from it ([the design](../docs/downloadable-packs-part4-design.md), built in 4a
-by [its plan](../docs/downloadable-packs-part4a-plan.md)). `indexFormat.ts` reads the schema-1 index (an unknown field
+index of downloadable packs and installs from it ([the design](../docs/downloadable-packs-part4-design.md), built in 4a).
+`indexFormat.ts` reads the schema-1 index (an unknown field
 and an archive under an unknown platform name are ignored, a `schema` other than 1 is refused), `indexTrust.ts` and
 `indexKeys.ts` verify its Ed25519 signature over the exact bytes against the trusted keys, `fetchIndex.ts` fetches,
 caches and refuses a rollback, `chooseVersion.ts` picks the version for this host, and `downloadPack.ts` streams,
@@ -990,7 +990,7 @@ native node types alone ([spec/02](02-native-host.md#packs-a-packages-native-hal
    `audio-portaudio`, `audio-sdl`), and that is what makes the package split a fact about a build. `packs-host`, the
    packs test's product, is the plugin's list with `launchpad`,
    `lsdj-launchpad` and `midi` (the controller kind a pack's kinds half contributes to must be one its script bundle
-   declares). The pack mode's test hosts are built on the `desktop` list itself (`docs/downloadable-packs-m5b-plan.md`, `-m5c-plan.md`; the `packs-desktop` and `packs-plugin` lists went when the carts left every list); the registration golden is tagged `[packages]`, in `retroplug-products-test`. Only a ROM provider's place is
+   declares). The pack mode's test hosts are built on the `desktop` list itself (the `packs-desktop` and `packs-plugin` lists went when the carts left every list); the registration golden is tagged `[packages]`, in `retroplug-products-test`. Only a ROM provider's place is
    behaviour. A node type's place in the list is what a product's `rp_register_packages()` holds, so moving a package
    moves its types in the registration golden (`test/engine-graph/golden/product-registrations.json`), which is
    re-recorded for an intended move alone.
@@ -1315,7 +1315,7 @@ The suite is 21 files: a file per group, and four with no baseline of their own 
 
 Every group here boots a Game Boy. The groups whose subject is another console are its pack's repo's: a NES pack's
 (the Mesen repo's `test/parity`, on the CLI SDK's `retroplug-cli`,
-[the part 3b plan](../docs/downloadable-packs-part3b-plan.md), with `determinism`'s NES and smsggdj cases and
+[the part 3 design](../docs/downloadable-packs-part3-design.md), with `determinism`'s NES and smsggdj cases and
 `host-midi-order`'s NES case), risa's (`risa` and `blocks-tiny-risa`, its repo's `test/parity`, the ROM cases in its
 full run) and smsggdj's (`sync-sms`, `test/parity/sync-sms.test.ts` in
 [its repo](https://github.com/tommitytom/RetroPlug-smsggdj) on its `baseline/sync-sms.json`, moved byte for byte,

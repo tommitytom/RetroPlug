@@ -1,4 +1,4 @@
-// The From Installed Packs rows (docs/downloadable-packs-part6a2-plan.md Task 5): one submenu beside Load..., Add
+// The From Installed Packs rows (docs/downloadable-packs-part6-design.md): one submenu beside Load..., Add
 // Instance and Replace Instance when a loaded pack carries a ROM; picking a ROM copies it and opens the copy.
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";

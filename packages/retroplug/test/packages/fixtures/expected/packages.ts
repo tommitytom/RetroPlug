@@ -28,7 +28,7 @@ export { rolesRegistry, romProvidersRegistry, trackerIntegrationsRegistry, kitFo
 
 // The consoles and the placers seed first (this module imports them first), because the app's checks read them: a
 // bundle whose module order moved them after this one would check the app against two empty registries, so it is
-// refused here, at load (docs/downloadable-packs-m2b-plan.md).
+// refused here, at load.
 if (!consolesRegistry.seeded || !placersRegistry.seeded) {
   throw new Error("the app's registrations were evaluated before the consoles' and the placers' (the bundle's " +
     "module order changed)");

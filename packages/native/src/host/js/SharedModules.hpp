@@ -1,4 +1,4 @@
-// The shared module sets' host half (docs/downloadable-packs-m2b-plan.md): a txiki context's contract modules, built by
+// The shared module sets' host half: a txiki context's contract modules, built by
 // tools/build-shared-modules.mjs as named ES modules and written by retroplug-modc as one ordered table, registered
 // before the context evaluates its entry so every host there (the control plane and the editor's UI, or the CLI's
 // dispatcher) links to one copy of each.

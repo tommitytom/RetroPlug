@@ -313,7 +313,7 @@ RenderHost::Result RenderHost::runWith(const std::string* source, const std::str
             return result_;
         }
         // A pack's halves, served by name and held to the set's contracts: the process's packs, as every Engine of it
-        // registers their native halves (docs/downloadable-packs-m2d-plan.md).
+        // registers their native halves.
         rp::host::installBarePackLoader(ctx_, rp::host::packs::processPacks(), rp_render_modules,
                                         rp_render_modules_count);
         JSValue mod = JS_ReadObject(ctx_, rp_render_bundle, rp_render_bundle_size, JS_READ_OBJ_BYTECODE);

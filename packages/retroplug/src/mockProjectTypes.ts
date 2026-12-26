@@ -1,4 +1,4 @@
-// The shapes of the SDK's mock projects (docs/downloadable-packs-part6c1-plan.md): a store graph over an in-memory
+// The shapes of the SDK's mock projects (docs/downloadable-packs-part6-design.md): a store graph over an in-memory
 // backend that runs no core, and the shell's tracker-host verbs bound to it, for a test that models a tracker cart
 // (writes its work RAM and battery itself) against the host. The SDK's mockProjects hands them to a session, the host
 // (testing/mockHost.ts) builds them; cli/sdk-types.d.ts declares the same shapes for consumers, and

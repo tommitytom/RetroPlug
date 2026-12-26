@@ -1,6 +1,6 @@
 // An instrument for observing what a REAL LSDj cart does in SYNC=MI.MAP, byte by byte.
 //
-// The playback predictor (docs/launchpad-plan.md, M0) has to know LSDj's map-mode semantics exactly:
+// The playback predictor (docs/launchpad-design.md, M0) has to know LSDj's map-mode semantics exactly:
 // whether the cart advances past a launched row on its own, whether one clock byte is one tick,
 // what the 0xFE handshake does. None of that is documented — the aboy build is closed-source and the
 // LSDj manual doesn't cover MI.MAP at all — so we measure it instead of inferring it.

@@ -73,7 +73,7 @@ class ControllerService implements ProjectService {
    *  persisted.
    *
    *  KNOWN STALENESS: edits the player makes inside the cart itself publish nothing, so the table lags the cart until
-   *  the poll notices the song moved, or something else publishes (docs/launchpad-plan.md risk 5). */
+   *  the poll notices the song moved, or something else publishes (docs/launchpad-design.md risk 5). */
   graphModel(ctx: ProjectServiceContext): GraphController | null {
     const section = ctx.section<ControllerSection>();
     if (!section.enabled) return null;

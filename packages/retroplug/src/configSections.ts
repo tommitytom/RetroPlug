@@ -178,7 +178,7 @@ export function parseConfigSections(
   return sections;
 }
 
-/** A config section registered after the file was read (a pack's, docs/downloadable-packs-m2a-plan.md): the block the
+/** A config section registered after the file was read (a pack's): the block the
  *  file carried, kept verbatim until now, parsed through its contributor. A key the file never carried stays absent, as
  *  parseConfigSections leaves it: a reader gets the defaults and the file is not stamped with a block nobody set. */
 export function adoptConfigSection(sections: Record<string, unknown>, entry: ConfigSectionEntry): void {

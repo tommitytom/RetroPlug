@@ -1,4 +1,4 @@
-// The live protocol tables (docs/downloadable-packs-m2e-plan.md): the generated module seeds them with the product's
+// The live protocol tables: the generated module seeds them with the product's
 // protocol nodes and roles, a commit adds a pack's, the readers see it after the commit, and a commit the checks refuse
 // leaves both tables as they were.
 import { test, expect } from "@retroplug/testing";

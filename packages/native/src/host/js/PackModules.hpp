@@ -1,4 +1,4 @@
-// A pack's TS halves in a txiki context (docs/downloadable-packs-m2c-plan.md): the module loader that serves them by
+// A pack's TS halves in a txiki context: the module loader that serves them by
 // name, the guard that holds a pack module to the context's contracts, and the two globals the TS loader
 // (src/packs/packHost.ts) reads.
 #pragma once

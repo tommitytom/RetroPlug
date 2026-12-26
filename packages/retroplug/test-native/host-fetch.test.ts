@@ -1,5 +1,5 @@
 // fetch and tjs.serve on a TjsHostRuntime host: txiki aborted at the first fetch until it ran without a cookie jar
-// (docs/downloadable-packs-part4a-plan.md Task 1). The pack index client depends on both.
+// (docs/downloadable-packs-part4-design.md). The pack index client depends on both.
 import { test, expect } from "@retroplug/testing";
 
 interface HostResponse {

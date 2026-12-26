@@ -936,7 +936,7 @@ function renderPackages({ packages, outDir, shellDir, names, product }) {
     "",
     "// The consoles and the placers seed first (this module imports them first), because the app's checks read them: a",
     "// bundle whose module order moved them after this one would check the app against two empty registries, so it is",
-    "// refused here, at load (docs/downloadable-packs-m2b-plan.md).",
+    "// refused here, at load.",
     "if (!consolesRegistry.seeded || !placersRegistry.seeded) {",
     "  throw new Error(\"the app's registrations were evaluated before the consoles' and the placers' (the bundle's \" +",
     "    \"module order changed)\");",
@@ -1384,7 +1384,7 @@ function renderProtocol({ byType, roles, packages, outDir, shellDir, product }) 
     "//",
     "// The protocol tables' seed: every protocol node the product's packages declare, wired or not, and the role kinds",
     "// placed as one, committed in span-label order into the live tables src/contributions/protocolRegistries.ts holds,",
-    "// which a pack's protocol half adds to (docs/downloadable-packs-m2e-plan.md); then the kinds' data into",
+    "// which a pack's protocol half adds to; then the kinds' data into",
     "// src/contributions/kindRegistries.ts. Only the registries are imported, so a bundle that reads it carries no",
     "// node's code, no role's schema and nothing of the app.",
     `import { commitContributions } from "${contributionsSpecifier(outDir, shellDir, "src/contributions/registry.ts")}";`,
@@ -1422,14 +1422,14 @@ function renderProtocol({ byType, roles, packages, outDir, shellDir, product }) 
   return lines.join("\n");
 }
 
-// The registrar a downloaded pack's kinds half calls (docs/downloadable-packs-m2f-plan.md), as generated TS lines. It
+// The registrar a downloaded pack's kinds half calls, as generated TS lines. It
 // refuses a kind this product does not declare, items that are not the ids the pack's manifest declares, and an id the
 // kind already holds, which the kind's own register would replace without a word. `kinds` is each declared kind with
 // the local its runtime register function is imported under and the product's own items as { id, owner }.
 function registrarLines(kinds) {
   const lines = [
-    "// A downloaded pack's kind items register their runtimes through this, after the product's own above",
-    "// (docs/downloadable-packs-m2f-plan.md): its kinds half runs it in both of the built-in pack's contexts. It",
+    "// A downloaded pack's kind items register their runtimes through this, after the product's own above:",
+    "// its kinds half runs it in both of the built-in pack's contexts. It",
     "// refuses a kind this product does not declare, items that are not the ids the pack's manifest declares, and an",
     "// id the kind already holds, which the kind's own register would replace without a word.",
   ];

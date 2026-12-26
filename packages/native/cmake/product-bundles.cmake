@@ -105,7 +105,7 @@ function(retroplug_bundles name)
         # boundary check's voucher, stated here where that is read (cmake/packages.cmake).
         set_target_properties(${_generator_target} PROPERTIES RP_BOUNDARY_SKIP "the shell's own TS generator")
 
-        # --- the app's shared module set (docs/downloadable-packs-m2b-plan.md): the control plane (rp:cp), the UI (rp:ui)
+        # --- the app's shared module set: the control plane (rp:cp), the UI (rp:ui)
         # and every contract module, one esbuild code-splitting build whose outputs are named modules, so the context the
         # two share holds ONE copy of each (one set of registries, one React) and a pack's modules can link to them by
         # name. retroplug-modc writes the shared modules as one ordered table (rp_app_modules, registered by the host
@@ -155,7 +155,7 @@ function(retroplug_bundles name)
         endif()
         add_dependencies(retroplug-script-bundle${_suffix} ${_generator_target})
 
-        # --- the render worker's shared module set (docs/downloadable-packs-m2d-plan.md): src/render/worker.ts (rp:render)
+        # --- the render worker's shared module set: src/render/worker.ts (rp:render)
         # and the shell's contracts, one esbuild code-splitting build whose outputs are named modules, so a render job's
         # bare QuickJS runtime (host/render/RenderHost) holds one copy of each and a pack's app and consoles halves link
         # to them by name. retroplug-modc writes the table (rp_render_modules) and the entry's array (rp_render_bundle).

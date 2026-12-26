@@ -1,4 +1,4 @@
-// The TS fixture pack's app half (docs/downloadable-packs-m2c-plan.md): one feature role, with a schema of its own (no
+// The TS fixture pack's app half: one feature role, with a schema of its own (no
 // zod), which the UI's role check parses.
 import { definePackage } from "@retroplug/core/definePackage";
 

@@ -56,7 +56,7 @@ private:
     // The backend service graph (host + emulator only - the UI never drives the audio-render harness,
     // debugger, or background thread). Declaration order is load-bearing.
     // The launch packs, loaded before the Engine below is built (a pack's kind items' runtimes join an Engine only at
-    // its construction, docs/downloadable-packs-m2f-plan.md). Nothing it reads is a member above.
+    // its construction). Nothing it reads is a member above.
     struct LaunchPacksFirst {
         LaunchPacksFirst() { rp::host::packs::ensureAppLaunchPacks(); }
     } launchPacks_;

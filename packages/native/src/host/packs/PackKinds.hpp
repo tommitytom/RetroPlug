@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-// A pack's kinds half (docs/downloadable-packs-m2f-plan.md): the runtimes of its contribution-kind items, global code
+// A pack's kinds half: the runtimes of its contribution-kind items, global code
 // compiled once by the table and run in every Engine's built-in pack after the embedded bundle, from construction.
 namespace rp::host::packs {
 

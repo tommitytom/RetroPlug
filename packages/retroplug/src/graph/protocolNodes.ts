@@ -16,7 +16,7 @@
 // onConstruct and menu, on the control plane.
 import type { RoleInstance } from "@retroplug/core/systemRoles";
 import { isWired, type ProtocolNodeSpec, type SystemInput } from "./protocolSpec";
-// The live tables, seeded by the generated module this imports first (docs/downloadable-packs-m2e-plan.md): a pack's
+// The live tables, seeded by the generated module this imports first: a pack's
 // protocol half adds to them, so they are read through the functions below, each rebuilt after a commit.
 import "../generated/protocol";
 import { protocolNodesRegistry, roleNodesRegistry } from "../contributions/protocolRegistries";

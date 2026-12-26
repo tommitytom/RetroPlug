@@ -1,4 +1,4 @@
-// The menu contributions follow a commit (docs/downloadable-packs-m2a-plan.md, Task 5): a UI contribution committed
+// The menu contributions follow a commit: a UI contribution committed
 // after the built-ins adds its rows, its menu builders, its actions and its services to what the composers read, and a
 // commit the menus' checks refuse changes nothing. The views are the UI suite's (test-ui/contributions-live.test.ts):
 // a views module reaches React, which this tier has no path to.

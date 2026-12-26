@@ -1,4 +1,4 @@
-// A pack's contribution-kind items (docs/downloadable-packs-m2f-plan.md): its app half's control halves paired with its
+// A pack's contribution-kind items: its app half's control halves paired with its
 // pack.json's kinds entries, held to the declaring kind's rules as the generator holds a package's (the pairing, the
 // data keys, the kind's own check), as the live kind tables' additions. The kind's `add` runs once the commit stands
 // (kindsAdded).
