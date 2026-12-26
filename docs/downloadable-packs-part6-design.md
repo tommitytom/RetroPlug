@@ -20,14 +20,14 @@ rules and set installs. It is built in four milestones: 6a (the groundwork in Re
   `plugin`). The carts are dormant until Mesen is installed: their ROM providers answer only `nes`, `sms` and `gg`,
   which only Mesen's consoles register. Installing Mesen lights them up with no further install.
 - **All three are TypeScript only.** BlipToaster already builds as a pack (M5c, `retroplug_pack(bliptoaster
-  TS_HALVES)`), for the test pack modes only. smsggdj's halves import only contract modules and should build as a pack
-  unchanged. risa's do not: its app half value-imports `@retroplug/dsp/kitJobs`, `/chain` and `/pack`, its halves reach
-  tracker's `nes/font` and `nes/chrImage`, and its cli half imports `@retroplug/n8/bridge` and dsp's root.
+  TS_PARTS)`), for the test pack modes only. smsggdj's parts import only contract modules and should build as a pack
+  unchanged. risa's do not: its app part value-imports `@retroplug/dsp/kitJobs`, `/chain` and `/pack`, its parts reach
+  tracker's `nes/font` and `nes/chrImage`, and its cli part imports `@retroplug/n8/bridge` and dsp's root.
 - **The Pico box runs BlipToaster's MIDI policy** (`rp.bliptoaster.midi-policy`, a device script pack) in its built-in
   plan, as do the plan exporter, the device check and four C++ tests. The node is a plain MIDI filter (it drops what
   `rp.core.midi-filter` drops with `polyAftertouch`, `channelAftertouch`, `systemCommon` and `realtime`); nothing in it
   is BlipToaster's.
-- **The SDK cannot build a protocol half out of tree**: it ships `@retroplug/core` as declarations only, and dsp's kit
+- **The SDK cannot build a protocol part out of tree**: it ships `@retroplug/core` as declarations only, and dsp's kit
   chain and n8's bridge not at all. It does ship tracker's source, `nes/*` included.
 - **About 90 RetroPlug test files ride the carts**, many of them shell tests (tracker catalogs, working songs, recents,
   the action-cycler rows, render) that use a cart only because it was there. Four of the five render-baseline cases CI
@@ -64,7 +64,7 @@ rules and set installs. It is built in four milestones: 6a (the groundwork in Re
 
 ## 1. Names (6a)
 
-- **The prefix rule.** A pack's node types (native, protocol, script) must begin `rp.<pack id>.`. The halves tool
+- **The prefix rule.** A pack's node types (native, protocol, script) must begin `rp.<pack id>.`. The parts tool
   refuses a pack whose declared or registered types fall outside it, and the loader refuses the same at load, as it
   refuses a clash today. Built-in packages are held to it by the generator, with the shell's node packages (`core`,
   `dsp`, `host-io`) and `rp.midi.*` as today's exceptions. *Built:* the one exception is core's `rp.midi.route`, the
@@ -82,7 +82,7 @@ rules and set installs. It is built in four milestones: 6a (the groundwork in Re
 ## 2. What a cart imports (6a)
 
 - **Bundled from the SDK's source** (the `PACK_BUNDLED` route M5c built): `@retroplug/core`'s node API (`defineNode`,
-  `register`, `clock`, `ports`, `settingsSchema`), which a protocol half bundles, and tracker's `nes/font` and
+  `register`, `clock`, `ports`, `settingsSchema`), which a protocol part bundles, and tracker's `nes/font` and
   `nes/chrImage`. The SDK stages their source beside the declarations it ships today.
 - **Contract modules** (the host provides one instance): the kit-compile jobs (`@retroplug/dsp/kitJobs`, which drives
   native compiles) and the N8 bridge (`@retroplug/n8/bridge`, which holds the link). Whether `dsp/chain` and
@@ -146,7 +146,7 @@ rules and set installs. It is built in four milestones: 6a (the groundwork in Re
 ## 5. The carts become packs, and Mesen 0.2.0 (6a)
 
 - **bliptoaster, smsggdj and risa leave the `desktop`, `plugin` and `dev` lists** and build as in-tree packs
-  (`retroplug_pack(... TS_HALVES)`), staged where the test pack modes find them. No product links a cart; the SDK's CLI
+  (`retroplug_pack(... TS_PARTS)`), staged where the test pack modes find them. No product links a cart; the SDK's CLI
   loses them once.
 - **Mesen 0.2.0**: built against the level 5 SDK, its goldens re-recorded on Mesen alone by the cross-repo rule (a
   Mesen branch against the SDK of this RetroPlug change, proven by `mesen-downstream`, then the pin bump and the
@@ -172,7 +172,7 @@ The text below is the design as it stood before this decision; where they differ
 
 **Decided after the 6b survey** (`.superpowers/part6/survey-6b.md`; the user, 2026-12-10): 6b is two milestones.
 6b-1, in RetroPlug, readies the move: the CLI SDK gains a headless menu model (a pack repo tests the instance menu its
-ui half contributes, composed as the user sees it), so BlipToaster's menu tests move nearly as written; the NES DMC kit
+ui part contributes, composed as the user sees it), so BlipToaster's menu tests move nearly as written; the NES DMC kit
 format becomes tracker's (`@retroplug/tracker/nes/dmcKitFormat`, `PACK_BUNDLED`), which risa registers as `risa` and
 BlipToaster as `bliptoaster`, so `bliptoaster-rom` no longer needs risa's pack; the shell coverage only BlipToaster
 gave (the action-cycler's Fonts leg, and the shell's parts of its parameter-map, role and store tests) moves onto
@@ -195,7 +195,7 @@ survived; `pack.json` has its cart rule, held to `romDetect.ts`.
 is no index entry, no downstream job and no live-workflow step.
 
 **In the bliptoaster repo**, a `retroplug/` folder in the template's shape: `pack.json`, `package.json`, the app, ui
-and cli halves (`bliptoaster-rom` goes with it), `sdk.json`, `mesen.json` (the Mesen release its tests run on),
+and cli parts (`bliptoaster-rom` goes with it), `sdk.json`, `mesen.json` (the Mesen release its tests run on),
 `tools/ci.sh` and `test/cli` with the cart-subject tests moved from RetroPlug.
 
 - **`pack.json`**: id `bliptoaster`; `requires.platforms: ["nes"]`; a cart rule, `.nes` with the marker
@@ -222,7 +222,7 @@ and cli halves (`bliptoaster-rom` goes with it), `sdk.json`, `mesen.json` (the M
 
 `tommitytom/RetroPlug-smsggdj`, the pack at its root, the same shape as 6b without `roms` (the ROM is little-scale's
 to publish). Its rule: `.sms` and `.gg` with `find "SMSGGDJ"` within the first 0x8000 bytes (the text `smsSync.ts`
-reads), held to its detector by a test; `requires.platforms: ["sms", "gg"]`. Its protocol half registers
+reads), held to its detector by a test; `requires.platforms: ["sms", "gg"]`. Its protocol part registers
 `rp.smsggdj.sync`. Its tests use the MIT smsggdj fixtures with their licence beside them, and its goldens of the
 `sms-sync` role over Mesen are recorded there. RetroPlug deletes `packages/smsggdj`, adds `smsggdj-downstream`, and the
 live workflow checks its rule.
@@ -230,7 +230,7 @@ live workflow checks its rule.
 **Decided after the 6c survey** (`.superpowers/part6/survey-6c.md`; the user, 2026-12-10): 6c is two milestones, as 6b
 was. 6c-1, in RetroPlug, readies the move:
 
-- **The SDK serves the node API and `NodeRig` to tests**, and a test may import a pack's protocol half
+- **The SDK serves the node API and `NodeRig` to tests**, and a test may import a pack's protocol part
   (`pack:<id>/protocol`), so smsggdj's node unit tests move as written and risa's can follow. The SDK's `DirectGraph`
   gains `setPipeline`, for the sync tests' negative control and the drift test.
 - **The shell paths only smsggdj's tests held move onto trackfix**: it gains a busy byte (`isBatteryBusy`) and a drift
@@ -321,11 +321,11 @@ RetroPlug and RetroPlug-mesen carry as test ROMs.
 - **6d is two milestones**, as 6c was: 6d-1 readies the package in RetroPlug (the rule, the test data split, the shell
   paths only risa held moved onto the fixtures, the SDK additions, the tests rewritten SDK-only), and 6d-2 moves it.
 
-*Built (6d-1):* The halves tool names its TypeScript options for every
-half, so a pack's bytes no longer depend on a tsconfig (risa's class fields exposed it). trackfix registers tracker's
+*Built (6d-1):* The parts tool names its TypeScript options for every
+part, so a pack's bytes no longer depend on a tsconfig (risa's class fields exposed it). trackfix registers tracker's
 DMC kit format, which holds the driver's dispatch to a pack's format, the slot re-assembly and the kit externals of a
-real built half; its build 0 holds the `(Unsupported Version)` row, a pack's CLI tools closing the index is held on
-tsfix, and the views-half toggle runs fixture-free on trackfix. The SDK declares `AudioDriver.compileKitFormat` and
+real built part; its build 0 holds the `(Unsupported Version)` row, a pack's CLI tools closing the index is held on
+tsfix, and the views-part toggle runs fixture-free on trackfix. The SDK declares `AudioDriver.compileKitFormat` and
 `Backend.offlineRun`, and `retroplug-cli render` takes `--role` and `--pull-ms`, so risa's render cases moved whole.
 The shell's tests name no song risa's saves hold. risa's tests are SDK-only in `packages/risa/test/cli` (42 files) and
 `test/parity` (4): the structural cases run on synthetic saves the pack's codec writes at the real saves' record
@@ -347,7 +347,7 @@ restores the three groups.
 *Built (6d-2):* risa's pack is the public repo `tommitytom/RetroPlug-risa`, a byte copy of the package at its root with
 a fresh history, carrying nothing of risa itself: a scan of its tree, its history, its release and its index entry for
 the song names risa's saves hold and for the local fixtures' bytes is clean. Its CI (`ci.yml`, `tools/ci.sh`)
-typechecks `ts/` and the tests against the SDK its `sdk.json` pins, builds the pack, checks what its halves import
+typechecks `ts/` and the tests against the SDK its `sdk.json` pins, builds the pack, checks what its parts import
 (the kit jobs, kit chain and N8 bridge the host provides) and runs its 47 test files (`test/cli`, 43, and
 `test/parity`, 4) on the pinned Mesen release on all four platforms: the public set, each file whose cases need risa's
 ROMs or saves allowed exactly its count of skips (the counts RetroPlug's CLI tier allowed), so 6d-1's interim platform

@@ -4,6 +4,6 @@
   "requires": { "packs": [], "platforms": [] },
   "provides": { "platforms": [], "roles": [],
                 "nodeTypes": [@FIX_PROVIDES@] },
-  "halves": { "script": "js/script.js" },
+  "parts": { "script": "js/script.js" },
   "script": { "runtime": "@FIX_RUNTIME@", "heapBytes": 57344, "nodeTypes": [@FIX_TYPES@] }
 }

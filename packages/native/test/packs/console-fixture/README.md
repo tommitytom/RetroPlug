@@ -67,7 +67,7 @@ counted and does nothing. `gainDb()` reads back the dB `setGainDb` last applied.
 ## The card and the expansion volume
 
 `sdRoot`, a `consolefix` role field kept only when a config sets it and construct-time on the node, is the folder the
-core reports as its storage ("Fixture Card"); the UI half's "SD Card: ..." row picks it and "No SD Card" clears it,
+core reports as its storage ("Fixture Card"); the UI part's "SD Card: ..." row picks it and "No SD Card" clears it,
 each rebuilding the system. `expansionVolume`, kept only when a config sets it (whole percent, 0 to 200), is a param of
 both `rp.consolefix.tone` (which ignores it: the fixture has no expansion chip) and `rp.consolefix.cart` (which logs
 it), since buildGraph gives a driven cart its system's own value. A config with neither moves no document.
@@ -103,7 +103,7 @@ the `RealCart` registry (`ConsolesContribution.realCarts`), the platform's `real
   `acceptedBytesOver()`). Read them after the engine has stopped: the audio thread appends.
 - **`driveRealCart`** is the platform's opt-out (`realCartOptOut` in `ts/consoles.ts`), kept by the `consolefix` role's
   `parse` when it is a boolean and written nowhere else, so no existing config moves.
-- **No shipped half registers the `RealCart`.** Shipped, the cart would be committed by `_trackfix.ts` in every pure file
+- **No shipped part registers the `RealCart`.** Shipped, the cart would be committed by `_trackfix.ts` in every pure file
   and by the pack in every native and UI fixture run, and a configless system would gain a cart. A test commits
   `{ platform: "fixture", cartNode: "rp.consolefix.cart" }` itself: `build-graph-role-goldens.test.ts` does, for its
   `fixture/real-cart` row (two trackfix systems, the first with `driveRealCart: false`, so `cart-2` is placed), and
@@ -153,7 +153,7 @@ Bytes 10 to 15 of the RAM are the cart's (the working song); the core never writ
 A trackfix ROM's title is its build marker (the provider matches the `TRAKFIX` prefix): `TRAKFIX0` is the build its
 integration does not support, so the shell greys the Trackfix submenu out as `Trackfix (Unsupported Version)`.
 
-trackfix's app half also registers tracker's NES DMC kit format under its own id, the shell's pack-registered kit format
+trackfix's app part also registers tracker's NES DMC kit format under its own id, the shell's pack-registered kit format
 (`test-native/trackfix-kit`).
 
 ## Build

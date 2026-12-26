@@ -1,5 +1,5 @@
 // Installing and removing a pack from TS (docs/downloadable-packs-m4a-design.md section 3): the native hook installs
-// and, for a pack taking effect now, loads natively; this module set's loader then loads its halves, as a live load
+// and, for a pack taking effect now, loads natively; this module set's loader then loads its parts, as a live load
 // does.
 import { test, expect } from "@retroplug/testing";
 import { installPack, keepPack, removePack } from "../../src/packs/installPack";
@@ -12,7 +12,7 @@ const g = globalThis as Record<string, unknown>;
 const dataPack = (id: string): PackInfo => ({
   id,
   version: "1.0.0",
-  halves: ["protocol"],
+  parts: ["protocol"],
   provides: { platforms: [], nodeTypes: [], roles: [] },
   requires: { packs: [], platforms: [] },
   protocol: { nodes: [], roles: {}, descriptors: {} },
@@ -40,7 +40,7 @@ test("an install over a loaded pack waits for the next launch, and the status li
   delete g.__rp_packInstall;
 });
 
-test("an install taking effect now loads the pack's halves in this module set", async () => {
+test("an install taking effect now loads the pack's parts in this module set", async () => {
   g.__rp_packInstall = () =>
     JSON.stringify({
       id: "ip-b", version: "1.0.0", dir: "/p/ip-b/1.0.0", takesEffect: "now", load: { loaded: "ip-b" },

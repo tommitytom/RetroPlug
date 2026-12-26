@@ -2,7 +2,7 @@
 // ROMs its repo built (a `roms` member: packages/retroplug/src/packs/packRoms.ts holds its grammar); this tool holds
 // that list to the files the build names with --rom, copies them into <version dir>/roms/ by file name, and checks the
 // folder against the limits, so an archive of the folder never holds a ROM that was not built, a path outside the pack,
-// a missing licence file or a file over 4 MiB. It owns roms/ alone: the halves tool and the module build own the rest
+// a missing licence file or a file over 4 MiB. It owns roms/ alone: the parts tool and the module build own the rest
 // of the folder. A refusal removes roms/, so no later step archives a partial set.
 //
 //   node tools/stage-pack-roms.mjs <pack.json template> <version dir> [--rom <file>]...

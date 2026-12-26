@@ -28,7 +28,7 @@ namespace rpuigf {
 UiHarness::UiHarness(std::uint32_t width, std::uint32_t height) : core_(width, height) {}
 
 UiHarness::~UiHarness() {
-    // Settle before anything below frees the runtime: once timers are gone no pack half can still be pending when it
+    // Settle before anything below frees the runtime: once timers are gone no pack part can still be pending when it
     // is freed. (The render core's own widget cleanup runs after this and can run JS, but it starts no new import.)
     rp::host::settleForFree(core_.engine().host());
     // server_/transport_ reference the engine's JS context; reset them before core_ tears the engine
@@ -66,7 +66,7 @@ bool UiHarness::boot() {
         });
     });
 
-    // before the shared modules: a pack's TS halves are read from what it loaded
+    // before the shared modules: a pack's TS parts are read from what it loaded
     rp::host::packs::ensureAppLaunchPacks();
 
     // Eval the UI bundle (the React app + realBackend), then bind the display + mount React.

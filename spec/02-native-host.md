@@ -1,6 +1,6 @@
 # 02 — The native host (`packages/native/`)
 
-This is the C++ deep dive for the native half. It implements the thesis's
+This is the C++ deep dive for the native part. It implements the thesis's
 first clause — **native owns bytes and cores** — behind one narrow RPC surface. TypeScript
 drives everything here over resolved paths, opaque byte buffers, and the graph documents it builds;
 native makes no policy decisions.
@@ -78,7 +78,7 @@ All three hosts compose the services, mount their facets on an rpcpp server over
   brings up a plugin-lifetime txiki runtime, binds `__rpcSend`, sets the
   sample rate **before** the bundle composes (systems bake SR at construct), registers the app's shared module
   table (`registerSharedModules`, [06](06-build-test.md#the-shared-module-sets)) and the pack loader
-  (`installPackLoader`, [Packs](#packs-a-packages-native-half-loaded-at-run-time)), evals the embedded
+  (`installPackLoader`, [Packs](#packs-a-packages-native-part-loaded-at-run-time)), evals the embedded
   control-plane bytecode, then pumps until `__rp_ready`. The editor
   ([`PluginUI.cpp`](../packages/native/plugin/PluginUI.cpp))
   attaches its LVGL display to that *same* context via the in-process handoff
@@ -957,7 +957,7 @@ model is 04's topic; a live knob reaches the core as its system node's settings 
 
 ### A console pack's build
 
-A console a pack carries builds through the same seam: its node's package, in the pack's native half, exports the build
+A console a pack carries builds through the same seam: its node's package, in the pack's native part, exports the build
 function, which gates the ROM on its own console's signature, reads its own config out of the request and returns an
 already-`onActivate`'d system, so the engine builds it exactly as it builds the Game Boy. The Mesen pack's builds (its
 NES, GBA and Master System / Game Gear) are its own repo's to document
@@ -1192,7 +1192,7 @@ wrap:
 |---|---|
 | [`SystemBase`](../packages/system/native/src/system/SystemBase.hpp) | the abstract core; owned by its system node in the running plan (`SystemNode<T>`, [SystemNode.hpp](../packages/system/native/src/system/SystemNode.hpp)); drives `onActivate`/`onProcess`/`framebuffer`/`saveStateBytes`/`readStateSnapshot`/`stateRegions`/`enableStateSnapshot`/`pressButton`/`pushSerialIn`/`reserveAudio`. Its surface is what the engine and the nodes call: no battery-path accessors, no `fastBoot()` getter, no `clearSram`, no sub-block MIDI out, and no memory-snapshot arming (C4). The capabilities beside `debugTarget()` are `channelTap()` and, since C5, the nullable `memory()` / `sram()` / `rom()` accessors a system node presents to the capability job model (`system/SystemCapabilities.hpp`), and the per-block contract is `reserveAudio` plus `kDefaultBlockFrames`; its ingress queues report `inputAccepted()` / `inputDropped()` |
 | [`SameBoySystem`](../packages/sameboy/native/src/system/sameboy/SameBoySystem.hpp) | the GB core; its node gives it its knobs through value-guarded setters (`setModel`, `setHighpass`, the display group, `setSerialOutCapture`); its `linkPeers_` are the serial cable, set by its node's `rp.link/1` `set_peers` (the other members of its coupled group, in member order) |
-| A console pack's system classes | a pack's cores build on the same `SystemBase`, in the pack's native half (the Mesen pack's NES, GBA and SMS/GG). A core that implements [`ChannelTap`](../packages/system/native/src/system/ChannelTap.hpp) is a `SyncTap` target: the console fixture's (a member `Tap`) and the Mesen pack's NES (which implements the interface itself, `channelTap()` returning `this`). The engine's tap names no console: it forward-declares `ChannelTap` and includes no core header, and with C5's cart node it has no console check at all |
+| A console pack's system classes | a pack's cores build on the same `SystemBase`, in the pack's native part (the Mesen pack's NES, GBA and SMS/GG). A core that implements [`ChannelTap`](../packages/system/native/src/system/ChannelTap.hpp) is a `SyncTap` target: the console fixture's (a member `Tap`) and the Mesen pack's NES (which implements the interface itself, `channelTap()` returning `this`). The engine's tap names no console: it forward-declares `ChannelTap` and includes no core header, and with C5's cart node it has no console check at all |
 | `SampleCache`, `util/MinizZip` | the offline seam's file decode (miniaudio, mono float at the file's own rate, the decode a kit compile reads its sources through) and `zip`/`unzip`. A baked-in ROM is not the shell's: a package embeds it (its manifest's `retroplug.embed`), and the product's generated `rp_embedded_resources()` answers `putResource`'s marker (both in [graph/Packages.hpp](../packages/graph-runtime/native/src/graph/Packages.hpp)). `lsdj/Effects` is the kit path's reference arithmetic now, compiled into the two test binaries that hold the DSP nodes to it, not into the core |
 | `FrameBufferTriple` / `MemorySnapshotTriple` | the transport **primitives** the snapshot registry is built on (the command and release rings use `SpscRing`, which lives in `packages/node-sdk`) |
 
@@ -1200,7 +1200,7 @@ The graph the engine runs on is its own packages too: the executor, planner and
 [`GraphHost`](../packages/graph-runtime/native/src/graph/GraphHost.hpp), with the `rp.host` package's
 `rp.host.audio-out`, are the `retroplug-graph` / `retroplug-graph-exec` libs (`packages/graph-runtime/`, over the node
 SDK in `packages/node-sdk/`); the `rp.core` mixing nodes are `retroplug-core-nodes` (`packages/core/`); the console
-nodes are their own packages' (`system/sameboy/SameBoyNode.cpp`, and a pack's in its native half), the host MIDI I/O the
+nodes are their own packages' (`system/sameboy/SameBoyNode.cpp`, and a pack's in its native part), the host MIDI I/O the
 host-io package's, the cart's node the N8 pack's and the control surface's two the Launchpad pack's; and the script host
 (`src/host/script/`), the engine and the RPC services are `retroplug-backend`, the shell.
 
@@ -1365,7 +1365,7 @@ the server's names are global and a repeat replaces without a word. The N8 port 
 (`SerialTransport` takes `TIOCEXCL` after it opens), so a second instance, a CLI session or minicom is refused with
 "busy" rather than interleaving frames on one cart; N8Rpc.hpp has the rest.
 
-### Packs: a package's native half loaded at run time
+### Packs: a package's native part loaded at run time
 
 A pack ([downloadable-packs-loading-design.md](../docs/downloadable-packs-loading-design.md) sections 1 and 2) is a
 version folder: `pack.json`, and a native library per platform under `native/<platform>/` (`linux-x64`, `linux-arm64`,
@@ -1382,13 +1382,14 @@ level 5 holds a pack's node types to its id, so a pack a level-4 host loaded may
 `SystemBase`'s `coreCountersInto`, `storageRootInto` and `storageLabel` and the storage capability, so every level-5
 pack is refused, a cart pack with no core included; level 7 adds `FrameBufferTriple`'s publish sequence, which moves
 its layout, `PpuState`'s four fast-video frame counts and `ConsoleDescriptor.speedKnobs`, so every level-6 pack is
-refused).
+refused; level 8 renames `pack.json`'s `halves` member to `parts`, `retroplug_pack()`'s `TS_HALVES` to `TS_PARTS` and the
+SDK's build tool to `tools/build-pack-parts.mjs`, so a level-7 `pack.json` names no part a level-8 host reads).
 
 A pack declares **audio inserts** in its package's `retroplug.inserts` (`{ "<kind>": { node, input, output, enable?,
-params? } }`), which `tools/build-pack-halves.mjs` copies into the stamped `pack.json`. `PackManifest` holds the
+params? } }`), which `tools/build-pack-parts.mjs` copies into the stamped `pack.json`. `PackManifest` holds the
 membership (the kind in `provides.roles` and in no `protocol.roles`, the node in `provides.nodeTypes` and neither a
 script nor a protocol node, `input` and `output` present, closed keys); `PackTable` refuses an insert whose node the
-native half does not register; the pack list the TS loader reads carries each insert and its node's native descriptor,
+native part does not register; the pack list the TS loader reads carries each insert and its node's native descriptor,
 and the TS loader checks it against that descriptor (stereo audio ports of the right direction, every `params` name a
 param of the node) into a live registry, where one owner per kind holds across packs in either load order. How the
 shell places an insert is [spec/04](04-roles-protocol-nodes.md#audio-inserts-a-packs-effect-on-a-systems-mix).
@@ -1405,7 +1406,7 @@ which console runs it). The limits keep a match bounded to the file's first 64 K
 inside the first 64 KiB, and a `within` at most 1 MiB wide ending at most 64 MiB in. The grammar and its limits are
 [`romRules.ts`](../packages/retroplug/src/packs/resolve/romRules.ts), which imports nothing. **Native ignores the
 member** (an unknown top-level member, additive at the same API level), so `PackManifest` neither parses nor checks it;
-the TS halves tool does, before it bundles anything ([spec/06](06-build-test.md#the-index-client)).
+the TS parts tool does, before it bundles anything ([spec/06](06-build-test.md#the-index-client)).
 
 **`roms`** lists the ROMs a pack carries: at most 32 entries of `{ file, name, license, licenseFile }`, a ROM a file in
 the pack's `roms/` (at most 4 MiB), its licence a file in the pack. Native does nothing with it either: it is an
@@ -1464,14 +1465,14 @@ table as the loads' are, so `refusals()` is the one list; `loadAll` answers a re
 
 `PackTable` opens each pack's library once and never closes it (a refused one too: opening it ran its static
 constructors, and its installed folder stays held). A pack loads all or nothing, and is refused for, among others: its
-API level, a half the loader does not take (the native half, the `script` and `protocol` halves below and the
-`app`, `consoles`, `ui`, `views`, `cli` and `placer` halves, each file present, are taken), a `protocol` member without its half or the half without the member, a `script` member that does not go with
-the `script` half or names a type `provides.nodeTypes` does not declare, an installed folder that is not
+API level, a part the loader does not take (the native part, the `script` and `protocol` parts below and the
+`app`, `consoles`, `ui`, `views`, `cli` and `placer` parts, each file present, are taken), a `protocol` member without its part or the part without the member, a `script` member that does not go with
+the `script` part or names a type `provides.nodeTypes` does not declare, an installed folder that is not
 `packs/<id>/<version>`, a second folder of an id already loaded, a second copy of the library of an id whose first was
 opened and refused, no library for this platform, a missing library or entry, an entry that throws (caught on the host's
 side of the entry) or returns no package or a null one, a node type outside `rp.<pack id>.` (`parsePackManifest` holds
 `provides.nodeTypes` to it once the whole `provides` block is read, after the API-level peek, so the installer and the
-loader both refuse it before a library opens or a script compiles; every half's types are held to that list, so one
+loader both refuse it before a library opens or a script compiles; every part's types are held to that list, so one
 check holds them all, and two packs can no longer clash; the clash checks remain for an id that is a built-in
 package's (for example `midi`, whose prefix holds core's `rp.midi.route`, or any other package id: none is reserved),
 and a library's own packages), a node type its `provides.nodeTypes` does not declare or a
@@ -1488,9 +1489,9 @@ plugin, the SDL standalone, the UI harness and the CLI, a dispatcher command and
 `test:native` hosts, `retroplug-host` and `retroplug-host-packs`, too) calls `ensureLaunchPacks`
 ([ProcessPacks](../packages/native/src/host/packs/ProcessPacks.hpp)) once per process, before it builds an `Engine` and
 before its first context evaluates (the installed packs, `RETROPLUG_PACK_PATH`'s development folders and the packs
-beside the binary), and a failed load is reported, not thrown. A CLI session file loads the launch packs too: their native halves before its Engine,
-and their TS halves through the SDK module's top-level `loadAppPacks()`, so a session that never imports the SDK loads
-the native halves and no TS half. The embedded SDK (the
+beside the binary), and a failed load is reported, not thrown. A CLI session file loads the launch packs too: their native parts before its Engine,
+and their TS parts through the SDK module's top-level `loadAppPacks()`, so a session that never imports the SDK loads
+the native parts and no TS part. The embedded SDK (the
 bare `retroplug-cli` import) is the cli set's second host, `rp:sdk`; the Node SDK (`build/cli-sdk`) is a self-contained
 bundle that loads no pack
 ([the Node addon entry in spec/07](07-remaining-work.md#the-node-addon-loads-no-pack)).
@@ -1508,20 +1509,20 @@ Engine judges afresh). The offline pool keeps its fixed `core` and `dsp` subset 
 process's table now (`PackTable::load`) and answers `{"loaded": id}` or `{"refused": reason}`; a folder already loaded
 answers its load again, a refusal is in the table's refusals and on stderr as a launch's is, and a C++ exception (a
 `bad_alloc`, a path conversion) answers as a refusal rather than unwinding through QuickJS's frames. Every Engine
-registers the pack at its next `setGraph` (`syncPacks`, above); a kinds half added live waits for the next launch in
+registers the pack at its next `setGraph` (`syncPacks`, above); a kinds part added live waits for the next launch in
 every running Engine (M2f), so a pack with one shows refused until a relaunch. TS reaches it through `loadPackNow()`
 (`src/packs/loadPackNow.ts`: the CLI SDK exports it, the plugin's control plane binds it as `__rp_loadPackNow`, and the
 test hosts call it): native, then this module set's loader again with the builders it loaded with (only the new
-pack's halves load), then the registry commit schedules the re-resolve
+pack's parts load), then the registry commit schedules the re-resolve
 ([03](03-ts-layer.md#placeholders-and-the-live-load)). It answers `{ loaded }` only when TS took the pack as well; a
-pack native loaded that TS then refuses (its app half throws, its manifest does not hold, it ran past the load budget)
+pack native loaded that TS then refuses (its app part throws, its manifest does not hold, it ran past the load budget)
 answers `{ refused }` with the TS reason. It calls `packStatusChanged()` only when nothing committed (a refusal, or a
 folder already loaded), since a successful load's commit schedules the re-resolve itself. A pack refused in TS is tried
 again, its refusal forgotten first. The limits that stay are the host's: QuickJS-ng caches a module by its import name
-(`pack:<id>/<half>`) in the context's `loaded_modules`, so a half that compiled and resolved stays cached for the
-context's life, a half whose body threw is cached with its rejection, `pack.json` is never re-read for a folder the
+(`pack:<id>/<part>`) in the context's `loaded_modules`, so a part that compiled and resolved stays cached for the
+context's life, a part whose body threw is cached with its rejection, `pack.json` is never re-read for a folder the
 table already holds, and a pack refused for running past the load budget stays out of `__rp_packList` for the process.
-Only a half that failed to compile, or whose import the contract guard refused, picks up new code on a retry; a fixed
+Only a part that failed to compile, or whose import the contract guard refused, picks up new code on a retry; a fixed
 pack otherwise takes a restart. A plugin's `__rp_loadPackNow` is fire and forget, and every plugin instance follows
 it (below); the editor's idle poll re-reads the parameter map and the sync latency, so the DAW is told when either
 moved ([12](12-dynamic-parameters.md)). An install over a loaded pack says it takes effect at the next launch.
@@ -1529,7 +1530,7 @@ moved ([12](12-dynamic-parameters.md)). An install over a loaded pack says it ta
 **Every instance follows a live load**
 ([the M5d design](../docs/downloadable-packs-m5d-design.md) section 1). The table is the process's but each plugin
 instance's control plane is a context of its own with its own module set and loader, so a live load in one instance
-loaded the native half for all and the TS halves only there. The table keeps a **revision** (`PackTable::revision()`,
+loaded the native part for all and the TS parts only there. The table keeps a **revision** (`PackTable::revision()`,
 an atomic moved under its mutex by every load and refusal; the txiki hosts' global `__rp_packTableRevision`
 answers it), and `PackFollowers` ([PackFollowers.hpp](../packages/native/src/host/packs/PackFollowers.hpp),
 `processFollowers()`) is the registry of the contexts that follow it. Every plugin instance joins it once its
@@ -1548,7 +1549,7 @@ recursive (a follower's `finished` reaches the DAW, which may call back in throu
 instance made or destroyed); a `remove` made during a pass is deferred to the pass's end (`PassScope`, which also runs
 when a step throws); the entries are a list, so an `add` during a pass moves none the pass holds; and an entry already
 being stepped up the stack is left untouched by a nested call (the stepping guard). A catch-up skips a pack's `ui` and
-`views` halves unless it is the instance's own editor driving it ([03](03-ts-layer.md#placeholders-and-the-live-load));
+`views` parts unless it is the instance's own editor driving it ([03](03-ts-layer.md#placeholders-and-the-live-load));
 `retroplug-sdl` holds one context and no registry; the DPF standalone (`retroplug-jack`, built from `PluginDSP.cpp`)
 joins it as a single follower.
 
@@ -1565,8 +1566,8 @@ in another; an entry is a file or a folder, never a symlink, device or FIFO, is 
 reads; every file entry inflates to exactly the size and CRC its central directory states (inflated once at `open` and
 dropped, a stated size of 0 included, and the running total is checked before each add, so a zip64 size near 2^64 cannot
 wrap it); `InstallLimits` caps the archive at 256 MiB, the entries at 20000 and their uncompressed total at 1 GiB;
-`pack.json` is at the root and is a manifest at this build's API level; and each half's file, a script half's runtime
-and, for a native half, the library for this platform are in the archive, found by exact name. `unpackTo` writes the
+`pack.json` is at the root and is a manifest at this build's API level; and each part's file, a script part's runtime
+and, for a native part, the library for this platform are in the archive, found by exact name. `unpackTo` writes the
 entries under a directory and flushes each file. File modes are not restored, so a pack shipping a helper executable
 would need its mode set back.
 
@@ -1586,7 +1587,7 @@ as it was. Installs of several processes run at once (`PackInstall.test.cpp`, PO
 versions and ids while another settles in a loop, and `state.json` names what each was told it installed).
 
 An install takes effect **Now** or at a **Restart**. Now is for an id this process has not loaded and has opened no
-library of (native code is never unloaded and a JS context caches a pack's halves by name): `state.json` records the
+library of (native code is never unloaded and a JS context caches a pack's parts by name): `state.json` records the
 version active and `loadInstalledNow` loads it into the table as an installed pack. Restart is for an id the process
 loaded, or whose library it opened (a refused one included): `state.json` records the version pending (active when it
 had no entry for the id), the process keeps its hold on the old folder, and its next launch settles and loads the new
@@ -1602,7 +1603,7 @@ it came from.
 ([PackLoaderCore.cpp](../packages/native/src/host/js/PackLoaderCore.cpp)); each answers a JSON string and turns any C++
 exception into `{"refused": ...}`, so none unwinds through QuickJS. `__rp_packInstall` answers `{ id, version, dir,
 takesEffect: "now", load: { loaded } | { refused } }`, `{ id, version, dir, takesEffect: "restart", loadedVersion? }` or
-`{ refused }`; a Now install loads into the table inside the hook and TS then loads the halves (`installPack`,
+`{ refused }`; a Now install loads into the table inside the hook and TS then loads the parts (`installPack`,
 `src/packs/installPack.ts`, through `finishLiveLoad`). `__rp_packRemove` answers `{ removed }` or `{ refused }`, and
 `__rp_packKeep(id)` `{ kept }` or `{ refused }`.
 `__rp_packState` answers `state.json`'s entries (`installed`), every pack the table loaded, native-only ones included
@@ -1636,7 +1637,7 @@ has not launched since the mark; the CLI therefore has none.
 
 **The launch load.** `ensureLaunchPacks(devDirs)` takes the development folders a host names, ahead of
 `RETROPLUG_PACK_PATH`'s, so an explicit choice wins; only the first call's list is used. The CLI passes its `--pack`
-folders ([09](09-cli-debugging.md#the-pack-command-and---pack)). The app hosts (the plugin's DSP and UI halves, the SDL
+folders ([09](09-cli-debugging.md#the-pack-command-and---pack)). The app hosts (the plugin's DSP and UI parts, the SDL
 standalone, the UI harness) call `ensureAppLaunchPacks()` (`ProcessPacks`) instead, which passes
 `settingsDevelopmentPacks()`: config.json's `packs.development`, read by `developmentPacksFrom`
 ([DevelopmentPacks.cpp](../packages/native/src/host/packs/DevelopmentPacks.cpp): whatever the file's `schemaVersion`; an
@@ -1658,12 +1659,12 @@ back to a placeholder instead, and on a system that was live before the re-resol
 refusal of its own node keeps it with a warning. A refusal naming no node discards nothing: it is logged, and the store
 keeps listing systems the engine does not run.
 
-**A pack's script half** is a device script pack (MicroQuickJS nodes, as n8's is: `rp.n8.midi-policy`),
-shipped as the ES5 source the device-pack toolchain writes ([06](06-build-test.md#the-ts-loader-and-its-fixture-packs)). The manifest's `halves.script`
+**A pack's script part** is a device script pack (MicroQuickJS nodes, as n8's is: `rp.n8.midi-policy`),
+shipped as the ES5 source the device-pack toolchain writes ([06](06-build-test.md#the-ts-loader-and-its-fixture-packs)). The manifest's `parts.script`
 is the whole pack's file (the one the desktop's control context runs) and its `script` member is
 `{ runtime, heapBytes, nodeTypes }`: the runtime's file (what every node runs), the package manifest's `heapBytes`, and the
 ids the definitions register, in their order; each id is in `provides.nodeTypes`, and either member without the other is
-refused. `PackTable` refuses a script half whose node types clash with a built-in's or an earlier pack's before it compiles
+refused. `PackTable` refuses a script part whose node types clash with a built-in's or an earlier pack's before it compiles
 it, since a MicroQuickJS registration takes one of the process's 32 pack slots for good. It then compiles both bundles at
 load with `rp::mqjs::compileScript` (the runtime also at 32 bits, for the box's size figure only), under the toolchain's
 names `<id>.js` and `<id>.device.js`, and registers the source with `rp::mqjs::package`, whose check runs the whole pack in
@@ -1673,14 +1674,14 @@ that compiled it (upstream's relocator carries an "XXX: add atom checksum" for i
 that round a string or byte array up to the word (`rp_mqjs_clear_bytecode_padding`, `rp_mqjs_engine.c`): the engine
 wrapper collects before each growth of the unique-string table, and those collections leave the compile heap's leftover
 words in them, which nothing reads, so clearing them makes a compile give the same bytes wherever its heap lay. The table
-owns every compiled half and `~PackTable` keeps them alive on purpose, because the MicroQuickJS host points into them and
+owns every compiled part and `~PackTable` keeps them alive on purpose, because the MicroQuickJS host points into them and
 matches a pack by address. The script package (`rp.<id>.script`) joins the pack's packages, goes through a native package's
 checks and is registered by every Engine at `syncPacks`, a render job's included. Why source: it survives an `mquickjs`
-pin bump that bytecode would not, it is the design's rule for every half, MicroQuickJS does not check the bytecode it loads
+pin bump that bytecode would not, it is the design's rule for every part, MicroQuickJS does not check the bytecode it loads
 (`JS_LoadBytecode`: it "should come from a trusted source"), and a bytecode is bound to the library table that compiled
-it. Both module loaders refuse `pack:<id>/script`, as they refuse the native half.
+it. Both module loaders refuse `pack:<id>/script`, as they refuse the native part.
 
-**A pack's protocol half** is the global-code bundle of its QuickJS script nodes (an IIFE appending its definitions to
+**A pack's protocol part** is the global-code bundle of its QuickJS script nodes (an IIFE appending its definitions to
 `__rp_scriptNodes`, as the built-in script bundle does; it bundles `@retroplug/core` alone, since the script contexts have no
 module loader), with the wiring in pack.json's `protocol` member (`nodes`, each a type and its wiring, and `roles`; no
 `label`, no `kinds`). `PackTable` compiles the bundle once and trial-loads it through the `ProtocolTrial` the backend
@@ -1694,37 +1695,37 @@ pack is never reloaded (`loadAppPack` refuses an id already current), and the ho
 prefix except an app pack's, whose protocol nodes are named by the pack (`rp.risa.sync`). Its types take the script host's
 next span labels ([08](08-profiling.md)), a render job's Engine included. The Engine refusing it (an id or type its registry
 holds) frees it there and leaves the others running. Both module loaders serve `pack:<id>/protocol` to a test as a
-module whose default export is the half's definitions (the bundle runs against a list of its own, and the context's
-`__rp_scriptNodes` is put back); the shell never imports one (the loader commits the data halves from the pack list),
+module whose default export is the part's definitions (the bundle runs against a list of its own, and the context's
+`__rp_scriptNodes` is put back); the shell never imports one (the loader commits the data parts from the pack list),
 and `script`, `native` and `kinds` stay refused.
-The wiring and the optional `placer` half (an ES module whose default export is a `GraphPlacer`) commit in the TS loader.
+The wiring and the optional `placer` part (an ES module whose default export is a `GraphPlacer`) commit in the TS loader.
 
-**A pack's kinds half** is the runtime of the items a pack contributes to a contribution kind a built-in package declares
+**A pack's kinds part** is the runtime of the items a pack contributes to a contribution kind a built-in package declares
 (a controller app, today's one kind; [04](04-roles-protocol-nodes.md#a-packs-items-for-a-contribution-kind)): global code
 that, per kind, imports its entries' runtime modules and calls `__rp_registerKindItems(kind, items, ids)`, with the items'
-data and ids in pack.json's top-level `kinds` member (`halves.kinds` without `kinds`, or the reverse, is refused). The
-half runs in the built-in script contexts, where the declaring package's node looks the item up, so it is not loaded as a
+data and ids in pack.json's top-level `kinds` member (`parts.kinds` without `kinds`, or the reverse, is refused). The
+part runs in the built-in script contexts, where the declaring package's node looks the item up, so it is not loaded as a
 script pack of its own. `PackTable` compiles it once and trial-loads it through the `KindsTrial` the backend installs
 (`host/packs/KindsTrial.cpp`, beside the protocol trial): a scratch `ScriptHost` loads the embedded bundle, the earlier
 packs' kinds chunks, a prelude, the chunk and an epilogue holding it to its pack.json's ids; an unknown kind, a taken id or a
 throwing module is refused there; a taken id's refusal names the built-in package, or "an earlier pack" (not which one). Every `Engine` built on the embedded bundle then
 loads its built-in pack with that bundle followed by every loaded pack's kinds chunk, in the table's order, from
 construction, and appends a closing chunk that closes the registrar from inside (a reference a pack held cannot reopen it,
-so the two script contexts cannot diverge at block time). An Engine refuses a kinds half that defines script nodes (a count
+so the two script contexts cannot diverge at block time). An Engine refuses a kinds part that defines script nodes (a count
 comparison), and if the load fails it rebuilds its `Graph` (a `ScriptHost` loads once), loads the bundle alone and
 refuses every kind-carrying pack with the reason, so one pack's runtime never takes the built-in script nodes down. A pack
-whose kinds half is not among an Engine's (it loaded after the Engine was built) is refused there ("takes effect at the next
+whose kinds part is not among an Engine's (it loaded after the Engine was built) is refused there ("takes effect at the next
 launch"), and so is one on an Engine built on another script bundle (a test's). Hence every host loads its launch packs
 before it builds an Engine: the plugin and the SDL standalone as a first member of the state their Engine is in, the UI
 harness by `UiHarness::launchPacks_`, which follows `core_` and precedes `engine_` (not a first member), and the CLI's dispatcher by a call before its `HostServices`; render jobs build theirs later. The cost is
 per Engine and per pack (two contexts, against the built-in pack's memory limit), a render job's included.
 
-**A pack's TS halves** are ES modules (`js/<half>.js`) a txiki context imports by name.
+**A pack's TS parts** are ES modules (`js/<part>.js`) a txiki context imports by name.
 `installPackLoader` ([PackModules](../packages/native/src/host/js/PackModules.hpp), the txiki wrapper of
 [PackLoaderCore](../packages/native/src/host/js/PackLoaderCore.hpp) in `retroplug-packs`, which holds the table pointer, the
-guard, `loadPackHalf`, the two globals below and `installBarePackLoader`) runs after the host registered its
+guard, `loadPackPart`, the two globals below and `installBarePackLoader`) runs after the host registered its
 shared set ([06](06-build-test.md#the-shared-module-sets)) and before its entry evaluates: a module loader wrapped over
-txiki's answers `pack:<id>/<half>` from the pack's folder, compiled the first time a context imports the name (never
+txiki's answers `pack:<id>/<part>` from the pack's folder, compiled the first time a context imports the name (never
 cached to disk; the name is not a path, so nothing resolves relative to it), and a module named `pack:...` may import
 only a name of the context's registered set that is not `rp:`-prefixed (a contract, or a host module's facade). The
 guard sits in the module normalizer, before txiki's import map, and refuses `rp:cp`, `rp:ui`, a chunk, `tjs:` builtins,
@@ -1733,7 +1734,7 @@ dynamic imports, not code the pack evaluates through `eval` or `new Function` (t
 a pack's mistakes, and part 1 does not defend against a pack set on going around it (packs run in the app's realm). The
 accepted set is a frozen object written into the context from the table `registerSharedModules` read, so it is the
 context's own: the CLI's holds the shell's contracts, the app's the UI's too. The installer also defines two globals,
-`__rp_packList()` (every pack with a half besides the native one: id, `name`, version, halves, `provides`,
+`__rp_packList()` (every pack with a part besides the native one: id, `name`, version, parts, `provides`,
 `requires`, in load order, as JSON) and `__rp_packRefused(id, reason, skipLater)` (records the refusal in the
 table, `PackTable::recordRefusal`; with `skipLater` the pack is also left out of every later list in the process). A
 txiki host's context also gets `__rp_packRefusals()` (the table's refusals as JSON: id, reason, the folder's version
@@ -1741,26 +1742,26 @@ when it is `<id>/<version>`, and `needsUpdate` for an API-level refusal, `PackRe
 `__rp_packLoadNow(dir)` (the live load, above); the render worker's bare runtime has neither.
 
 The TS loader (`src/packs/loadPacks.ts`, [06](06-build-test.md#the-ts-loader-and-its-fixture-packs)) reads the list and
-imports the halves; a host starts it after installing its hooks and waits for it by time, not by pump count. The control
+imports the parts; a host starts it after installing its hooks and waits for it by time, not by pump count. The control
 plane sets `__rp_ready` once its packs have committed (the stores are composed first and adopt the commit), so a project
 load, which a host makes only after ready, finds the packs' roles; the CLI routes once its packs have committed; the UI
-re-renders when its commit lands (M2a's counter). Each load (one `loadPacks` call) has one 5 s budget its halves share (`loadPacks.ts`'s `loadBudgetMs`): a
-half that has not settled in it is refused by name, and the host's own ready deadline (`kHostReadyDeadline`, 10 s) is a
+re-renders when its commit lands (M2a's counter). Each load (one `loadPacks` call) has one 5 s budget its parts share (`loadPacks.ts`'s `loadBudgetMs`): a
+part that has not settled in it is refused by name, and the host's own ready deadline (`kHostReadyDeadline`, 10 s) is a
 backstop for the composition, not what bounds a stuck pack. A pack that ran past the budget is the one
 refusal reported with `skipLater`: a pack refused for the budget is not listed to a later runtime in the process (each
-plugin instance, the editor's own runtime), since repeating it costs the budget again. A refused half that timed out
-keeps evaluating in the background: it cannot commit, but its top-level code may still touch globals later. A half
+plugin instance, the editor's own runtime), since repeating it costs the budget again. A refused part that timed out
+keeps evaluating in the background: it cannot commit, but its top-level code may still touch globals later. A part
 stuck in a synchronous loop is not stopped (that needs `JS_SetInterruptHandler`) and hangs its host
-([07](07-remaining-work.md#a-pack-half-stuck-in-a-synchronous-loop)).
+([07](07-remaining-work.md#a-pack-part-stuck-in-a-synchronous-loop)).
 
 Two QuickJS-ng defects shape the runtime's teardown and the loader. QuickJS-ng frees a context's module structs while a
-callback of a pending async module (a half parked on a top-level await and a timer) still holds a counted reference to
+callback of a pending async module (a part parked on a top-level await and a timer) still holds a counted reference to
 one (the defect behind bellard/quickjs#280, which Bellard's QuickJS fixed by refcounting modules). `PackHostRuntime`
 (a `TjsHostRuntime` whose destructor calls `settleForFree`) destroys the runtime's timers and runs a collection before
 the runtime is freed, so the callback is garbage while the modules are alive. The plugin, the standalone and the CLI own
 one; the plugin editor's fallback runtime and the UI harness call `settleForFree` before theirs is freed. A chain held
 only by a global or a module scope still depends on free order. Second, QuickJS-ng runs a module's body as an async
-function and drops its result promise (`js_execute_sync_module`), so a half whose body throws synchronously at load
+function and drops its result promise (`js_execute_sync_module`), so a part whose body throws synchronously at load
 leaves a rejection no code can reach, which txiki reports as an unhandled rejection: a session host (the CLI) can fail
 on it (the session's pump sees the pending exception), the test harness records it, and the plugin
 and standalone keep a stale pending exception. The TS loader cancels exactly that report: it remembers a failed import's
@@ -1776,21 +1777,21 @@ write on a stalled stream) uses the whole budget and then leaks the runtime rath
 N x 2 s ([07](07-remaining-work.md#txikis-runtime-free-and-its-uncaught-error-stop)). The `[teardown]` case in
 `retroplug-classid-test` holds it.
 
-**The render worker loads the packs' halves too.** A render job's worker is the `render` set's entry
+**The render worker loads the packs' parts too.** A render job's worker is the `render` set's entry
 ([06](06-build-test.md#the-shared-module-sets)) on a bare QuickJS runtime, so `RenderHost` installs
-`installBarePackLoader`: the same `pack:<id>/<half>` loader and the same guard as txiki's, a bare name passed through as
+`installBarePackLoader`: the same `pack:<id>/<part>` loader and the same guard as txiki's, a bare name passed through as
 written (QuickJS finds a registered module by its name) and anything else not found. It defines `__rp_packList` (with the
 process's budget skips) and no `__rp_packRefused`: a render's refusals go to the job's console, since the context that
-loaded those halves first (the control plane, the CLI's dispatcher) recorded its own. The worker's `main` awaits
+loaded those parts first (the control plane, the CLI's dispatcher) recorded its own. The worker's `main` awaits
 `loadAppPacks()` (`app` and `consoles`) before it composes the session, with no budget: a bare runtime has no timers, so
-the TS loader skips the budget there, and a half that never settles ends the render with "render worker did not report a
+the TS loader skips the budget there, and a part that never settles ends the render with "render worker did not report a
 result (it may be waiting on something that never settled)". The entry calls `main()` without a top-level await, because the
 bundles target es2020. `~RenderHost` collects before it frees the runtime, for the same QuickJS-ng defect as below
 (bellard/quickjs#280).
 
-A pack whose TS half is refused is recorded in the table's refusals and commits nothing; its node types stay registered
-in the Engines (native code is never unloaded), unreachable because nothing places them. A pack refused in its UI half
-after its app half committed keeps the app half's contributions (the UI evaluates at the first editor open in the
+A pack whose TS part is refused is recorded in the table's refusals and commits nothing; its node types stay registered
+in the Engines (native code is never unloaded), unreachable because nothing places them. A pack refused in its UI part
+after its app part committed keeps the app part's contributions (the UI evaluates at the first editor open in the
 plugin), and is reported refused. A pack refused in TS adds one refusal per context, so one per plugin instance.
 
 `retroplug_pack(<package>)` ([cmake/packs.cmake](../cmake/packs.cmake)), called from a package's own CMakeLists, builds
@@ -1814,48 +1815,48 @@ native source, and the shell's own source and hosts), and `[packs-consolefix]` b
 console-fixture package built as a pack beside its static build and holds the two to the same PCM and work RAM, bit
 for bit.
 
-**A pack of whole halves, and the pack hosts.** Four things M5b added, so a console loads as a pack. A built-in REAL
+**A pack of whole parts, and the pack hosts.** Four things M5b added, so a console loads as a pack. A built-in REAL
 cart (the N8, whose platform only a console provides) whose platform no console registers is dormant: `src/consoles.ts`
 lists only the active carts, and the cart seeds when a pack's consoles register the platform, rather than throwing at
 seed (a case holds every cart active once a console claims each platform the carts name, a typo guard). zod is a shared
-library (`contracts.mjs` `SHARED_LIBRARIES`, in all three module sets and in `packExternals`), so a pack's halves and
-the shell build their schemas with one instance and a pack's app half carries no copy; M5b raised
+library (`contracts.mjs` `SHARED_LIBRARIES`, in all three module sets and in `packExternals`), so a pack's parts and
+the shell build their schemas with one instance and a pack's app part carries no copy; M5b raised
 `RP_API_LEVEL` to 3 for it. A
-pack folder has one `pack.json` writer: `retroplug_pack(<id> TS_HALVES)` builds the native module and runs
-`tools/build-pack-halves.mjs` on the manifest template the configure stamps, so `build/packs/<id>/<version>` names the
-native, app, consoles and ui halves (a console pack's, which only an out-of-tree repo builds now, as the Mesen pack's
-does), and a depfile re-runs the halves when a source they bundle changes. A script pack the
-package declares (`retroplug.script`) is the pack's script half, copied from the package's own toolchain output
+pack folder has one `pack.json` writer: `retroplug_pack(<id> TS_PARTS)` builds the native module and runs
+`tools/build-pack-parts.mjs` on the manifest template the configure stamps, so `build/packs/<id>/<version>` names the
+native, app, consoles and ui parts (a console pack's, which only an out-of-tree repo builds now, as the Mesen pack's
+does), and a depfile re-runs the parts when a source they bundle changes. A script pack the
+package declares (`retroplug.script`) is the pack's script part, copied from the package's own toolchain output
 (`build/packages/<package>/script`, through `--script-from`) rather than rebuilt, so the pack's bundles are the static
 build's bytes; the pack's id must be the package's name, which the toolchain names its files after. A pack with no
-native half is `retroplug_pack(<package> TS_HALVES)`, called only out of tree now (each cart's repo, the pack template,
-approach C) for BlipToaster's (app, ui and cli halves with `requires.platforms: ["nes"]`), smsggdj's (with a protocol
-half too) and risa's (with views, cli and protocol halves); this tree's fixture packs build the same folder through
-`retroplug_pack_module(NO_LIBRARY TS_HALVES)`. Its folder is the halves build's alone. A
+native part is `retroplug_pack(<package> TS_PARTS)`, called only out of tree now (each cart's repo, the pack template,
+approach C) for BlipToaster's (app, ui and cli parts with `requires.platforms: ["nes"]`), smsggdj's (with a protocol
+part too) and risa's (with views, cli and protocol parts); this tree's fixture packs build the same folder through
+`retroplug_pack_module(NO_LIBRARY TS_PARTS)`. Its folder is the parts build's alone. A
 pack's work files (its stamped template, depfile, entry and export list) live in `pack-work/` under the
 declaring directory's binary dir, never in the packs' folder.
 
-**`PACK_BUNDLED`** ([contracts.mjs](../packages/retroplug/scripts/lib/contracts.mjs)) lists the modules a pack's halves
+**`PACK_BUNDLED`** ([contracts.mjs](../packages/retroplug/scripts/lib/contracts.mjs)) lists the modules a pack's parts
 may bundle their own copy of: pure code of a built-in package that holds no state (the NES ROM helpers
 `@retroplug/tracker/nes/{constants,find,kitBank,theme}`, `ritAssets` and `ritAssetOps`, which the NES carts' packs
 (BlipToaster's, risa's), out of tree, share in their asset views and patchers; `nes/font`, `nes/chrImage` and
 `nes/types`, which the NES carts' packs reach; `nes/kitSpec`
 and `nes/dmcKitFormat` (the DMC bank format each NES cart registers under its own id); and
-`@retroplug/dsp/pack`, sample-format arithmetic with no imports). `build-pack-halves.mjs` bundles each through its
-package's exports map, and its inputs check refuses a half whose bundle holds any file that is not the pack's own
+`@retroplug/dsp/pack`, sample-format arithmetic with no imports). `build-pack-parts.mjs` bundles each through its
+package's exports map, and its inputs check refuses a part whose bundle holds any file that is not the pack's own
 package, an npm library or a listed module (so a listed module cannot pull in an unlisted one), naming each file and
 the module that imports it. It is no contract: the shell is not held to it, no shared module set builds it and an entry
 changes no API level. A pack's copy is its build's, so a fix to a listed module reaches a pack only when the pack is
 rebuilt; a module that grows state, or ships on its own schedule, is a library pack instead.
 
 **`PACK_IMPORTS` and `NODE_API`** (same file). `PACK_IMPORTS` lists the contract modules no shell file imports, which a
-pack's halves import and the host provides one instance of: `@retroplug/dsp/kitJobs` and `/chain` (the host's native
+pack's parts import and the host provides one instance of: `@retroplug/dsp/kitJobs` and `/chain` (the host's native
 vocabulary: the documents of `rp.dsp.*` and `rp.core.buffer-*`, the load job's report fields, the guard reasons; a
 pack's frozen copy would hold them against a newer host) and `@retroplug/n8/bridge`. Every shared module set builds
 them, `packExternals()` keeps them external, the SDK declares them, and they are part of the API level. `NODE_API` lists
-core's `defineNode`, `register`, `clock`, `ports` and `settingsSchema`, which a protocol or script half bundles its own
-copy of from the SDK's core source (the halves tool's rule that a protocol half bundles `@retroplug/core` alone is
-unchanged); the SDK declares them for the half's typecheck.
+core's `defineNode`, `register`, `clock`, `ports` and `settingsSchema`, which a protocol or script part bundles its own
+copy of from the SDK's core source (the parts tool's rule that a protocol part bundles `@retroplug/core` alone is
+unchanged); the SDK declares them for the part's typecheck.
 
 The pack hosts are `retroplug-host-packs` and `retroplug-ui-test-packs`, the test hosts built on
 the `desktop` product (the pack mode builds on it again, no cart linked) (see [06](06-build-test.md#hosts--test-tiers) and
@@ -1867,14 +1868,14 @@ them; the pack modes load the console fixture (`consolefix`) from `RETROPLUG_PAC
 
 - Windows cannot replace a pack DLL a running DAW or test holds, so a rebuild's staging fails while one is open
   (reasoned, not yet seen).
-- Script memory is per context: each plugin instance loads a pack's TS halves into its own control plane and each
+- Script memory is per context: each plugin instance loads a pack's TS parts into its own control plane and each
   Engine its protocol bundle into its own runtime pair, so N instances pay a pack's script memory N times.
 - A live load or install reaches every instance in this process, never another process (each has its own table). A
   cart pack installed alone from a file, before its console's pack, is refused at its live load.
 - A catch-up in flight when the last open editor closes waits for the next editor open or that instance's `setState`.
   A TS refusal moves the table's revision, so every other instance runs a catch-up that loads nothing.
 - An `editor`-scope catch-up in flight when its editor closes is finished by another editor's pass, with that
-  editor's LVGL instance current: harmless unless a `ui` or `views` half calls `lv_*` at module scope.
+  editor's LVGL instance current: harmless unless a `ui` or `views` part calls `lv_*` at module scope.
 - The boundary is C++, not C: a core is deleted through its vtable (a C ABI needs an explicit destroy), the host runs
   `SystemBase`'s non-virtual snapshot members on a pack's core, and a `Sink<T>`'s records hold strings.
 - `retroplug-packs-heap-test` sees `operator new`, not `malloc`, needs a PIC `libstdc++.a` on Linux, and cannot see a
@@ -1883,14 +1884,14 @@ them; the pack modes load the console fixture (`consolefix`) from `RETROPLUG_PAC
   links the console.
 - zod's version is the API's: a host moving zod's major version breaks every pack and moves `RP_API_LEVEL`. Its
   subpaths (`zod/v4`) are not shared modules, so a pack importing one does not resolve.
-- A protocol or kinds half bundles its own `@retroplug/core` and runtime modules, the pack build's, not the host's; a
+- A protocol or kinds part bundles its own `@retroplug/core` and runtime modules, the pack build's, not the host's; a
   bundled module that holds state gets a private instance.
-- The kinds registrar and trial hold a half's ids to its manifest: like the import guard, they catch a pack's mistakes,
+- The kinds registrar and trial hold a part's ids to its manifest: like the import guard, they catch a pack's mistakes,
   not a pack set on going around them.
-- A protocol half runs under the script host's default memory limit, the trial loads the built-in script nodes once per
+- A protocol part runs under the script host's default memory limit, the trial loads the built-in script nodes once per
   protocol pack at launch, and span labels can differ between Engines when one refuses a pack another took.
 - That every host loads its launch packs before it builds an Engine is held by reading, not by a check.
-- A script half's toolchain checks (ES5 lowering, the library-call scan, the transcript and heap runs) run at the
+- A script part's toolchain checks (ES5 lowering, the library-call scan, the transcript and heap runs) run at the
   pack's build only, never at load.
 - In the pack modes a UI-tier test importing the shell's stores loads the packs into registries of its own, a native
   test importing a UI contract module keeps its own copy, and a bundle carrying its own shell copy can displace a hook.
@@ -2035,7 +2036,7 @@ is one automatable parameter applied post-render across all 8 channels
   [`rp_node.h`](../packages/node-sdk/native/src/graph/rp_node.h): the one ring, plan swap and reclaim; the node ABI
   (`layout_for` per type).
 - [`SnapshotRegistry.hpp`](../packages/native/src/host/engine/SnapshotRegistry.hpp) / [`.cpp`](../packages/native/src/host/engine/SnapshotRegistry.cpp) — the owned read door.
-- [`SystemBuild.hpp`](../packages/system/native/src/system/SystemBuild.hpp) - the build request and the build function its node's package carries; [`SameBoyBackend.cpp`](../packages/sameboy/native/src/system/sameboy/SameBoyBackend.cpp) - the Game Boy's build function (a console pack's is in its own native half).
+- [`SystemBuild.hpp`](../packages/system/native/src/system/SystemBuild.hpp) - the build request and the build function its node's package carries; [`SameBoyBackend.cpp`](../packages/sameboy/native/src/system/sameboy/SameBoyBackend.cpp) - the Game Boy's build function (a console pack's is in its own native part).
 - [`ScriptHost.hpp`](../packages/native/src/host/script/ScriptHost.hpp) / [`.cpp`](../packages/native/src/host/script/ScriptHost.cpp), [`ScriptCompiler.hpp`](../packages/native/src/host/dsp/ScriptCompiler.hpp): the script-node runtime and its packs, + the compiler a pack's source and the tests' toys go through; the generated `src/generated/scriptNodes.ts` with [`script/bundle.ts`](../packages/retroplug/src/script/bundle.ts) and [`@retroplug/core/register`](../packages/core/ts/register.ts): the bundle every Engine embeds and how it registers its nodes; and each package's `ts/protocol.ts` (with the controller's [`packages/launchpad/ts/nodes.ts`](../packages/launchpad/ts/nodes.ts)) for the script nodes themselves.
 - [`HostRpcService.cpp`](../packages/native/src/host/rpc/HostRpcService.cpp), [`EngineRpcService.cpp`](../packages/native/src/host/rpc/EngineRpcService.cpp), [`DebugRpcService.cpp`](../packages/native/src/host/rpc/DebugRpcService.cpp), [`AudioDriverRpcService.cpp`](../packages/native/src/host/rpc/AudioDriverRpcService.cpp) — the RPC services behind the facets.
 - [`plugin/PluginDSP.cpp`](../packages/native/plugin/PluginDSP.cpp), [`plugin/PluginShared.hpp`](../packages/native/plugin/PluginShared.hpp), [`src/main.cpp`](../packages/native/src/main.cpp), [`test/ui/UiHarness.hpp`](../packages/native/test/ui/UiHarness.hpp) — the three hosts.

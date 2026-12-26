@@ -1,5 +1,5 @@
 {
-  // The compiler options every workspace package's TS half is checked with: the shell's tsconfig extends this, and so
+  // The compiler options every workspace package's TS part is checked with: the shell's tsconfig extends this, and so
   // does each package's own, so `pnpm typecheck` (pnpm -r typecheck) checks every package with the options the shell
   // checks it with. These decide what `tsc` accepts and nothing else: the bundles a package's TS goes into name the
   // options they compile with (tools/ts-options.js), so an edit here moves no pack's and no bundle's bytes.

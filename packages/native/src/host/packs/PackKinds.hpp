@@ -8,20 +8,20 @@
 #include <string>
 #include <vector>
 
-// A pack's kinds half: the runtimes of its contribution-kind items, global code
+// A pack's kinds part: the runtimes of its contribution-kind items, global code
 // compiled once by the table and run in every Engine's built-in pack after the embedded bundle, from construction.
 namespace rp::host::packs {
 
-struct KindsHalf {
+struct KindsPart {
     std::vector<std::uint8_t> bytecode;  // the global-code bundle, compiled
 };
 
-// Compile a kinds half's source and run it as an Engine's construction will, in a scratch script host: after the
-// embedded bundle and the earlier packs' kinds halves (their bytecode, in table order). The chunk must register exactly
+// Compile a kinds part's source and run it as an Engine's construction will, in a scratch script host: after the
+// embedded bundle and the earlier packs' kinds parts (their bytecode, in table order). The chunk must register exactly
 // the items `declared` lists (kind -> ids, its pack.json's kinds member). Its bytecode, or nothing with the reason in
 // *why. The backend's (host/packs/KindsTrial.hpp), which the table is handed (PackTable::setKindsTrial): the script
 // host is not this library's.
-using KindsTrial = std::function<std::optional<KindsHalf>(
+using KindsTrial = std::function<std::optional<KindsPart>(
     const std::string& source, std::span<const std::vector<std::uint8_t>> earlier,
     const std::map<std::string, std::vector<std::string>>& declared, std::string* why)>;
 

@@ -18,7 +18,7 @@ int setImportMeta(JSContext* ctx, JSValueConst val) { return js_module_set_impor
 
 JSModuleDef* load(JSContext* ctx, const char* name, void* opaque, JSValueConst attributes) {
     if (!isPackName(name)) return tjs_module_loader(ctx, name, opaque, attributes);
-    return loadPackHalf(ctx, name, setImportMeta);
+    return loadPackPart(ctx, name, setImportMeta);
 }
 
 }  // namespace
@@ -32,7 +32,7 @@ void installPackLoader(JSContext* ctx, packs::PackTable& table, const rp_js_modu
 void settleForFree(TjsHostRuntime& host) {
     TJSRuntime* qrt = host.runtime();
     if (!qrt || !host.context()) return;
-    // QuickJS-ng frees a context's module structs while a callback of a pending async module (a pack half parked on a
+    // QuickJS-ng frees a context's module structs while a callback of a pending async module (a pack part parked on a
     // timer) still holds a counted reference to one: the callback is garbage only once its timer is destroyed, and no
     // collection runs before the context is freed (the same defect as bellard/quickjs#280). Destroying the timers
     // here, then collecting, frees the callback while the modules are alive. txiki destroys timers again when it

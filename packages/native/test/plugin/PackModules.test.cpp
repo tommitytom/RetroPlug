@@ -1,5 +1,5 @@
-// The pack module loader (host/js/PackModules): a pack's half is a module named
-// pack:<id>/<half>, compiled from its file the first time something imports it, and a pack module may import only a
+// The pack module loader (host/js/PackModules): a pack's part is a module named
+// pack:<id>/<part>, compiled from its file the first time something imports it, and a pack module may import only a
 // contract module of its context's registered set.
 #include <cstdint>
 #include <filesystem>
@@ -79,7 +79,7 @@ std::string importResult(Runtime& rt, const std::string& name) {
 
 }  // namespace
 
-TEST_CASE("a pack's half loads by name and links to the context's contract modules", "[pack-modules]") {
+TEST_CASE("a pack's part loads by name and links to the context's contract modules", "[pack-modules]") {
     PackTable table;
     for (const char* id : {"pmgood", "pmforeign", "pminternal", "pmrelative", "pmthrows"})
         REQUIRE(table.load(fixture(id)));
@@ -90,16 +90,16 @@ TEST_CASE("a pack's half loads by name and links to the context's contract modul
     const rp_js_module contracts[] = {rp_fx_modules[0], rp_fx_modules[1], {"rp:fx-a", nullptr, 0}};
     rp::host::installPackLoader(rt.ctx(), table, contracts, 3);
 
-    SECTION("the halves, each once") {
+    SECTION("the parts, each once") {
         const std::string app = importResult(rt, "pack:pmgood/app");
-        CHECK(app.rfind("ok {\"half\":\"app\"", 0) == 0);
-        CHECK(importResult(rt, "pack:pmgood/ui") == "ok {\"half\":\"ui\"}");
+        CHECK(app.rfind("ok {\"part\":\"app\"", 0) == 0);
+        CHECK(importResult(rt, "pack:pmgood/ui") == "ok {\"part\":\"ui\"}");
         CHECK(importResult(rt, "pack:pmgood/app") == app);  // the same module, not compiled again
     }
-    SECTION("a half the pack does not have, or a pack the table does not hold") {
+    SECTION("a part the pack does not have, or a pack the table does not hold") {
         CHECK(importResult(rt, "pack:pmgood/cli").rfind("error could not load 'pack:pmgood/cli'", 0) == 0);
         CHECK(importResult(rt, "pack:nope/app").rfind("error could not load 'pack:nope/app'", 0) == 0);
-        // pmgood declares no native half, so this fails at the half lookup; the loader's own native refusal is untested.
+        // pmgood declares no native part, so this fails at the part lookup; the loader's own native refusal is untested.
         CHECK(importResult(rt, "pack:pmgood/native").rfind("error could not load", 0) == 0);
     }
     SECTION("the guard") {
@@ -111,8 +111,8 @@ TEST_CASE("a pack's half loads by name and links to the context's contract modul
         CHECK(importResult(rt, "pack:pmrelative/app") ==
               "error pack:pmrelative/app imports './other.js', which is not a RetroPlug contract module");
     }
-    SECTION("a half that throws") {
-        CHECK(importResult(rt, "pack:pmthrows/app") == "error the fixture half throws");
+    SECTION("a part that throws") {
+        CHECK(importResult(rt, "pack:pmthrows/app") == "error the fixture part throws");
     }
     SECTION("the host's own imports are not judged") {
         // A module that is not a pack's still reaches anything txiki's loader serves.
@@ -127,12 +127,12 @@ TEST_CASE("the pack list and the refusal report", "[pack-modules]") {
     REQUIRE(rp::host::registerSharedModules(rt.ctx(), rp_fx_modules, rp_fx_modules_count).empty());
     rp::host::installPackLoader(rt.ctx(), table, rp_fx_modules, rp_fx_modules_count);
     CHECK(readString(rt, "globalThis.__rp_packList()") ==
-          R"json([{"id":"pmgood","name":"Pack modules fixture (good)","version":"1.0.0","halves":["app","ui"],)json"
+          R"json([{"id":"pmgood","name":"Pack modules fixture (good)","version":"1.0.0","parts":["app","ui"],)json"
           R"json("provides":{"platforms":[],"nodeTypes":[],"roles":[]},"requires":{"packs":[],"platforms":[]}}])json");
-    evalModule(rt, "globalThis.__rp_packRefused('pmgood', 'its app half failed');");
+    evalModule(rt, "globalThis.__rp_packRefused('pmgood', 'its app part failed');");
     REQUIRE(table.refusals().size() == 1);
     CHECK(table.refusals()[0].id == "pmgood");
-    CHECK(table.refusals()[0].reason == "pack pmgood is refused: its app half failed");
+    CHECK(table.refusals()[0].reason == "pack pmgood is refused: its app part failed");
     // The contract set is the context's, frozen, and not enumerable.
     CHECK(readString(rt, "Object.isFrozen(globalThis.__rp_packContracts)") == "true");
     CHECK(readString(rt, "Object.keys(globalThis).includes('__rp_packContracts')") == "false");
@@ -189,7 +189,7 @@ TEST_CASE("every context answers the table's revision", "[pack-modules]") {
     CHECK(readString(rt, "globalThis.__rp_packTableRevision()") == "1");
 }
 
-TEST_CASE("a runtime freed with a pack half still pending frees cleanly", "[pack-modules]") {
+TEST_CASE("a runtime freed with a pack part still pending frees cleanly", "[pack-modules]") {
     PackTable table;
     REQUIRE(table.load(fixture("pmpending")));
     // Several runtimes: the unsettled free reads a freed module, which a single run can survive by luck.
@@ -197,7 +197,7 @@ TEST_CASE("a runtime freed with a pack half still pending frees cleanly", "[pack
         Runtime rt;
         REQUIRE(rp::host::registerSharedModules(rt.ctx(), rp_fx_modules, rp_fx_modules_count).empty());
         rp::host::installPackLoader(rt.ctx(), table, rp_fx_modules, rp_fx_modules_count);
-        // The half awaits a timer that never fires in this test: its async module stays pending until the runtime goes.
+        // The part awaits a timer that never fires in this test: its async module stays pending until the runtime goes.
         evalModule(rt, "import('pack:pmpending/app').catch(() => {});");
         for (int i = 0; i < 5; ++i) rt.host.pump();
         CHECK(readString(rt, "typeof globalThis.__rp_packList") == "function");
@@ -220,7 +220,7 @@ TEST_CASE("only a pack that ran past the load budget is left out of the pack lis
     table.recordRefusal({"pmgood", fixture("pmforeign"), "pack pmgood is refused: given twice"});
     CHECK(lists("pmgood"));
     // A refusal the TS loader reports without the flag is deterministic: free to repeat in the next runtime.
-    evalModule(rt, "globalThis.__rp_packRefused('pmgood', 'its app half failed');");
+    evalModule(rt, "globalThis.__rp_packRefused('pmgood', 'its app part failed');");
     CHECK(lists("pmgood"));
     // With the flag (a pack that ran past the budget) it is left out, and only that pack.
     evalModule(rt, "globalThis.__rp_packRefused('pmforeign', 'ran past the budget', true);");
@@ -238,7 +238,7 @@ struct BareRuntime {
     JSRuntime* rt = JS_NewRuntime();
     JSContext* ctx = JS_NewContext(rt);
     ~BareRuntime() {
-        JS_RunGC(rt);  // as ~RenderHost: a pending half's callbacks go before the modules they hold (bellard/quickjs#280)
+        JS_RunGC(rt);  // as ~RenderHost: a pending part's callbacks go before the modules they hold (bellard/quickjs#280)
         JS_FreeContext(ctx);
         JS_FreeRuntime(rt);
     }
@@ -267,7 +267,7 @@ struct BareRuntime {
 
 }  // namespace
 
-TEST_CASE("on a bare runtime a pack's half loads by name, held to the same guard", "[pack-modules]") {
+TEST_CASE("on a bare runtime a pack's part loads by name, held to the same guard", "[pack-modules]") {
     PackTable table;
     for (const char* id : {"pmgood", "pmforeign", "pmrelative", "pmthrows", "pmpending"})
         REQUIRE(table.load(fixture(id)));
@@ -276,13 +276,13 @@ TEST_CASE("on a bare runtime a pack's half loads by name, held to the same guard
     const rp_js_module contracts[] = {rp_fx_modules[0], rp_fx_modules[1], {"rp:fx-a", nullptr, 0}};
     rp::host::installBarePackLoader(rt.ctx, table, contracts, 3);
 
-    CHECK(rt.importResult("pack:pmgood/app").rfind("ok {\"half\":\"app\"", 0) == 0);
+    CHECK(rt.importResult("pack:pmgood/app").rfind("ok {\"part\":\"app\"", 0) == 0);
     CHECK(rt.importResult("pack:pmgood/cli").rfind("error could not load 'pack:pmgood/cli'", 0) == 0);
     CHECK(rt.importResult("pack:pmforeign/app") ==
           "error pack:pmforeign/app imports 'fx:nope', which is not a RetroPlug contract module");
     CHECK(rt.importResult("pack:pmrelative/app") ==
           "error pack:pmrelative/app imports './other.js', which is not a RetroPlug contract module");
-    CHECK(rt.importResult("pack:pmthrows/app") == "error the fixture half throws");
+    CHECK(rt.importResult("pack:pmthrows/app") == "error the fixture part throws");
     // A name that is neither a pack's nor registered is not found: there is no file loader on a bare runtime.
     CHECK(rt.importResult("fx:absent").rfind("error could not load 'fx:absent'", 0) == 0);
     // A registered module is found by its name.
@@ -296,19 +296,19 @@ TEST_CASE("on a bare runtime a pack's half loads by name, held to the same guard
     JS_FreeValue(rt.ctx, list);
     JS_FreeValue(rt.ctx, refused);
     JS_FreeValue(rt.ctx, g);
-    // A half left pending when the runtime goes: freed without a fault (the destructor collects first).
+    // A part left pending when the runtime goes: freed without a fault (the destructor collects first).
     rt.importResult("pack:pmpending/app");
 }
 
 namespace {
 
-// A control plane's catch-up in miniature: import every loaded pack's app half this context has not, then say so.
+// A control plane's catch-up in miniature: import every loaded pack's app part this context has not, then say so.
 constexpr const char* kCatchUp = R"js(
 globalThis.__caughtUp = true;
 globalThis.__seen = "";
 globalThis.__rp_packCatchUp = () => {
   globalThis.__caughtUp = false;
-  const ids = JSON.parse(globalThis.__rp_packList()).filter((p) => p.halves.includes("app")).map((p) => p.id);
+  const ids = JSON.parse(globalThis.__rp_packList()).filter((p) => p.parts.includes("app")).map((p) => p.id);
   Promise.all(ids.map((id) => import("pack:" + id + "/app"))).then(
     () => {
       globalThis.__seen = ids.join(",");

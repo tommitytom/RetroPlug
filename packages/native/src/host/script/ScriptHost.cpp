@@ -2144,7 +2144,7 @@ bool ScriptHost::loadInto(Pack& pack, std::span<const Chunk> chunks, std::string
         // A loaded pack's types are named under its id (the built-in pack's predate the rule: rp.midi.route, ...), so its
         // namespace meets another's only where one pack's id runs on into another's ("a" beside "a.b", or "rp.midi"
         // beside the built-in rp.midi.route), and there the registry refuses the type a second pack would take. An app
-        // pack's types (a downloaded pack's protocol half) are the exception: they are named by the pack that brought
+        // pack's types (a downloaded pack's protocol part) are the exception: they are named by the pack that brought
         // them, which the table held to its manifest.
         if (pack.id != kBuiltInPack && !pack.appOwned &&
             (type.id.size() <= pack.id.size() + 1 || type.id.compare(0, pack.id.size(), pack.id) != 0 ||

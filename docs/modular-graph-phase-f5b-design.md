@@ -43,7 +43,7 @@ can carry. Audio settings become a stamped section of `config.json`, MIDI select
 **Scope (one phase, six stages, by mechanism).** The branch merge (S0, section 3); the `midi` package, the Launchpad
 pack onto it and the CLI's facet as a provider (S1, section 4); the `audio` packages, `AudioHost` and `AUDIO_BACKENDS`
 (S2, section 5); the `main.cpp` split (S2b, section 5.5: a stage of its own, because the first prototype pass left it
-undone and the review wanted it a pure move); the TypeScript half: config sections, the `controlSurface` move, the
+undone and the review wanted it a pure move); the TypeScript part: config sections, the `controlSurface` move, the
 `audio` and `midi` sections, rows and startup (S3, section 6); the SDL-audio leg of `sdl:pipewire` and the docs (S4,
 section 7). It runs as one prototype in six stages (section 10).
 
@@ -207,8 +207,8 @@ doubled). The stage was never touched by a fix pass.
 
 ### 4.1 What it is
 
-`packages/midi` (`@retroplug/midi`; dependencies `node-sdk` for the native half's `graph/rp_provider.h` and the byte
-string, and `core` and `ui` for the TS half, one list the TS and native boundary checks both read; the native half alone
+`packages/midi` (`@retroplug/midi`; dependencies `node-sdk` for the native part's `graph/rp_provider.h` and the byte
+string, and `core` and `ui` for the TS part, one list the TS and native boundary checks both read; the native part alone
 needs `node-sdk`, report item 20). Two native targets:
 
 - **`retroplug-midi`**: the interface, the RtMidi backend, `systemMidi()`, the fake backend, `MidiStream` and the port
@@ -551,7 +551,7 @@ fake-backed facet is): owed by hand on a real N8.
 ### 5.1 The packages and the interface
 
 `packages/audio` (`@retroplug/audio`; dependencies `core` and `ui`. This design listed `node-sdk` too (report item 20),
-but `AudioHost` never names the Engine, so no header of the native half includes the SDK and `check:boundaries` flagged
+but `AudioHost` never names the Engine, so no header of the native part includes the SDK and `check:boundaries` flagged
 the declaration as unused; a package with no native contract declares none): native target `retroplug-audio` (the
 interface, the `null` backend, `AudioHost`), unlisted in the manifest as `retroplug-midi` is, plus, in S3, the TS
 section and rows. `packages/audio-portaudio` and `packages/audio-sdl` (each depends on

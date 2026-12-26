@@ -6,7 +6,7 @@
 // contract alone, so the generated consoles list the planner reads carries no app module and no zod.
 import type { ConsolesContribution, RealCart } from "@retroplug/core/consoles";
 
-// The NES is the one console RetroPlug drives a real cartridge for, and rp.n8.nes (@retroplug/n8's native half) is the
+// The NES is the one console RetroPlug drives a real cartridge for, and rp.n8.nes (@retroplug/n8's native part) is the
 // node that owns its link; which system's traffic reaches it is buildGraph's rule (the first NES in slot order that
 // does not opt out of driving a cart).
 export const N8_REAL_CART: RealCart = { platform: "nes", cartNode: "rp.n8.nes" };

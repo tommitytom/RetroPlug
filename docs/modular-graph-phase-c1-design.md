@@ -55,7 +55,7 @@ The user's, on 2026-10-29:
 - **C1's scope** (sections 4 to 7): packs in the script host, loading and reloading one while the engine runs,
   each node charged for its jobs and its pack's memory limit, and a minimal `loadScriptPack` call. Left to later work:
   the authoring loop, the pack format and downloads, a node's state across a reload, isolation inside a pack, and
-  everything about a pack's UI half (section 8).
+  everything about a pack's UI part (section 8).
 - **A pack's type ids are namespaced** under its id, the built-in pack is not reloadable, and a pack's memory limit
   is 64 MiB unless its load says otherwise (section 4).
 - **A reload is all or nothing**, as `setGraph` is; there is no unload; a pack is loaded into one Engine (section 5).
@@ -354,21 +354,21 @@ first throw's logged text already names the node's type, so a dev loop sees whic
   runs no script packs"`): it has no JS engine to run one in.
 - Nothing in the app calls it yet; the authoring project will.
 
-## 8. A pack's UI half
+## 8. A pack's UI part
 
 A pack may also carry UI: views (React components drawn by LVGL), menu entries, and the extension logic that decides
 where its nodes go in a graph (`matches` and `contribute`, [modular-graph-design.md](modular-graph-design.md) sections
 2.6, 2.7 and 7.1). None of it can run in the script host, which has no LVGL, no React and no txiki, and whose audio
 side must never wait on the UI. So a pack has two halves, each loaded where it can run:
 
-| Half | Holds | Loaded into | Isolated |
+| Part | Holds | Loaded into | Isolated |
 |---|---|---|---|
 | Nodes | its `defineNode` types | the script host: a runtime pair of its own (this phase) | per pack |
 | UI and extension | views, menu entries, `matches` / `contribute` | the control plane's txiki runtime, beside the app's own UI | no: it shares the app's realm and its one React tree |
 
 They talk the way the app's own UI and nodes do: the UI sends settings and params into the document and reads
-snapshots back, and no JS value passes between them. The pack's id names both halves, so a UI half finds its nodes by
-their namespaced type ids. Loading and hot-reloading a UI half (re-importing a module in txiki and remounting its
+snapshots back, and no JS value passes between them. The pack's id names both halves, so a UI part finds its nodes by
+their namespaced type ids. Loading and hot-reloading a UI part (re-importing a module in txiki and remounting its
 views), and containing one that throws (an error boundary around each pack's views, since its isolation, too, is for
 bugs), belong with the authoring and package-split work.
 
@@ -502,7 +502,7 @@ is written from it; the prototype is where the questions below are answered (eac
   that writes over an inherited property, which a frozen prototype refuses.
 - **A node's state across a reload.** C1 restarts a reloaded pack's nodes clean; a `snapshot` / `restore` pair would
   carry it.
-- **The authoring loop, the pack format and downloads, unloading, more than one Engine, the UI half** (sections 5 and
+- **The authoring loop, the pack format and downloads, unloading, more than one Engine, the UI part** (sections 5 and
   8).
 - **The script nodes' own call cost** (about 0.09 us a node a block empty, where B3a measured 0.08 before each call
   gained its checkpoint: section 9) and MicroQuickJS readiness (`defineNode` keeps to ES2015's library, unchanged).

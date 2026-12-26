@@ -122,7 +122,7 @@ Each RetroPlug commit before the removal keeps every suite green with Mesen stil
 ### 4.2 The stub `nes` console
 A TS test helper (`packages/retroplug/test/_stubNes.ts`) that registers a console descriptor claiming platform `nes`:
 an iNES-header detector, a battery rule, `realCartOptOut: "driveRealCart"`, and a node type `rp.stubnes.nes` taking
-`midi` and `bytes`. Every test that needs it runs in the pure TS tier, where no core runs, so it has no native half:
+`midi` and `bytes`. Every test that needs it runs in the pure TS tier, where no core runs, so it has no native part:
 n8-sd-ops, services, the headless-model devices case, the N8 recorded menus, the N8 rows of the role and build-graph
 goldens, the registry's provider order, the ts-harness menu-model NES half, and three migration tests. No product
 registers it. `BuildGraphGoldens.test.cpp`, which plans every golden document on a real Engine, skips the rows naming

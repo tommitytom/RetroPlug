@@ -1,4 +1,4 @@
-// The TS fixture pack's UI half: a start-menu row the UI test finds by its label, and a second whose label is built
+// The TS fixture pack's UI part: a start-menu row the UI test finds by its label, and a second whose label is built
 // with a CLI_UI_IMPORTS module (the readout's byte format), which the host serves to a pack.
 import { defineUi } from "@retroplug/ui/contribution";
 import { hex2 } from "@retroplug/ui/format";

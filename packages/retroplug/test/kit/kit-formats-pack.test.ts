@@ -1,7 +1,7 @@
-// A pack's kit bank format (its app half's `kitFormats`) resolves by its own id once the half is committed, beside the
+// A pack's kit bank format (its app part's `kitFormats`) resolves by its own id once the part is committed, beside the
 // product's own (src/kitFormats.ts): trackfix registers tracker's NES DMC bank under "trackfix", as a NES cart
 // registers it under the cart's id. kit-formats.test.ts holds the product's list and the refusals; this file commits
-// trackfix's app half (test/_trackfix.ts), so it is a file of its own.
+// trackfix's app part (test/_trackfix.ts), so it is a file of its own.
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { kitFormats, kitFormat } from "../../src/kitFormats";

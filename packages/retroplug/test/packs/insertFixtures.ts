@@ -1,10 +1,10 @@
-// A pack whose protocol half places the role `id` as an echo node: the kind an insert may not also be.
+// A pack whose protocol part places the role `id` as an echo node: the kind an insert may not also be.
 import type { PackInfo } from "../../src/packs/packHost";
 
 export function protocolPackInfo(id: string) {
   const type = `rp.${id}.echo`;
   const info: PackInfo = {
-    id, version: "1.0.0", halves: ["app", "protocol", "placer"],
+    id, version: "1.0.0", parts: ["app", "protocol", "placer"],
     provides: { platforms: [], nodeTypes: [type], roles: [id] },
     requires: { packs: [], platforms: [] },
     protocol: {

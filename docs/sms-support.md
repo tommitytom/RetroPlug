@@ -605,7 +605,7 @@ Ordered so each phase ends in an exit-zero. Items 3/4/5/6 are the diff from the 
 
 *(Delivered as planned, across four commits: the native system + audio guards, the host-driven port
 levels, the TS wiring, then the sync role. The sequencing note below held - the Catch2 route really was
-the only way to land and validate the native half first.)*
+the only way to land and validate the native part first.)*
 
 **`MesenSmsConfig.hpp` + `MesenSmsSystem.{hpp,cpp}` + `CMakeLists.txt:48` + `resources/roms/smsggdj_v0_45.{sms,gg}` + `SmsAudio.test.cpp` in `retroplug-audio-test`.**
 
@@ -615,9 +615,9 @@ This is the right first commit because it isolates the #1 non-sync risk (`Channe
 
 **Second commit, still zero TS:** the three sample-accuracy assertions (block exactness, gate-metric fidelity, cadence invariance) plus the H5 determinism pinning they require, plus the held-level assertion, which forces vendored items 7 and 8 to land. That is the commit that converts section 2 from a design into a guard, and per AGENTS.md's verification rule it is what makes the numbers in section 2.3 reproducible from the tree rather than from a scratch probe.
 
-**Third visible milestone:** `build/bin/retroplug-cli render <rom>.sms --out /tmp/sms.wav --duration 2s`, mirroring the existing `cli:render-smoke` script. That needs items 1-14 (native) plus 11's TS half, because `render.ts:226` calls `ctx.project.systems.addSystem(o.rom)` which routes through `classifyRom` -> `detectPlatform`. It does **not** need items 15, 17, 20 or 21. It ends with a WAV you can listen to.
+**Third visible milestone:** `build/bin/retroplug-cli render <rom>.sms --out /tmp/sms.wav --duration 2s`, mirroring the existing `cli:render-smoke` script. That needs items 1-14 (native) plus 11's TS part, because `render.ts:226` calls `ctx.project.systems.addSystem(o.rom)` which routes through `classifyRom` -> `detectPlatform`. It does **not** need items 15, 17, 20 or 21. It ends with a WAV you can listen to.
 
-One structural note that shapes this: `packages/native/cli/` contains exactly one file, `main.cpp`, and it is a txiki launcher (`:46-50,77-80,150-151` eval a `.js` argv). There is **no C++-only "construct a system from a path" entry point**, and all 5 `detectRomFormat` call sites live inside the two backends. So the native/TS boundary must be crossed before anything is runnable through the normal path; the Catch2 route above is the only way to land and validate the native half first.
+One structural note that shapes this: `packages/native/cli/` contains exactly one file, `main.cpp`, and it is a txiki launcher (`:46-50,77-80,150-151` eval a `.js` argv). There is **no C++-only "construct a system from a path" entry point**, and all 5 `detectRomFormat` call sites live inside the two backends. So the native/TS boundary must be crossed before anything is runnable through the normal path; the Catch2 route above is the only way to land and validate the native part first.
 
 ---
 
@@ -818,10 +818,10 @@ widening `ROM_EXTS` does not multiply deep reads.
   gate is correspondingly **not** an exact match - it accepts `Sms` *or* `Unknown` and rejects only a
   positive `Nes`/`Gb`/`Gba`, because the extension fallback admits headerless ROMs that an
   exact-match gate would accept in the UI and then fail at construct with no diagnostic.
-- **Item 17 said battery needs "both halves". The TS half needed no change at all.**
+- **Item 17 said battery needs "both halves". The TS part needed no change at all.**
   `romHasBattery` already ends in `return true` for any platform that is not nes/gb, which is the
   right answer: the Sega header carries no battery bit, and smsggdj is a battery cart. It got a
-  comment and a test pinning that, not a code change. The native half (`saveSramBytes`, the
+  comment and a test pinning that, not a code change. The native part (`saveSramBytes`, the
   unconditional 32 KB `SmsCartRam`) is still open.
 
 1. ~~**Does smsggdj use the YM2413?**~~ **ANSWERED: yes, heavily** - and the answer is worse than either branch this question anticipated. See "FM resolved" below.

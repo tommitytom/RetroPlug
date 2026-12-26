@@ -16,7 +16,7 @@ import "../_trackfix";
 import { toneRom } from "../systems/fixtures";
 import { realCartsRegistry } from "../../src/contributions/consoleRegistries";
 
-// The fixture console's real cart, which no shipped half registers: committed here (as
+// The fixture console's real cart, which no shipped part registers: committed here (as
 // test/graph/build-graph-role-goldens.test.ts does), so a fixture system drives one and buildGraph places cart-<id>.
 commitContributions([
   { registry: realCartsRegistry, pkg: "consolefix", items: [{ platform: "fixture", cartNode: "rp.consolefix.cart" }] },

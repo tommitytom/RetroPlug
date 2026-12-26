@@ -21,7 +21,7 @@
 // The render worker's shared module set (packages/native/cmake/product-bundles.cmake, retroplug-render-modules): the
 // shell contracts as a table of named modules, registered before the entry, and the entry, src/render/worker.ts, as
 // module bytecode (rp:render) importing them by name. Bare QuickJS has no module loader of txiki's: a registered module
-// is found by its name, and a pack's half through the bare pack loader (host/js/PackModules).
+// is found by its name, and a pack's part through the bare pack loader (host/js/PackModules).
 extern "C" {
 extern const rp_js_module  rp_render_modules[];
 extern const std::uint32_t rp_render_modules_count;
@@ -224,7 +224,7 @@ RenderHost::RenderHost() {
 
 RenderHost::~RenderHost() {
     if (rt_) {
-        // A pack's half left pending (it awaited what never settled) holds module structs that QuickJS-ng frees with
+        // A pack's part left pending (it awaited what never settled) holds module structs that QuickJS-ng frees with
         // the context before its callbacks (bellard/quickjs#280): collected first, as settleForFree does for a txiki
         // runtime (host/js/PackModules).
         JS_RunGC(rt_);
@@ -312,8 +312,8 @@ RenderHost::Result RenderHost::runWith(const std::string* source, const std::str
             result_.message = "render worker: " + why;
             return result_;
         }
-        // A pack's halves, served by name and held to the set's contracts: the process's packs, as every Engine of it
-        // registers their native halves.
+        // A pack's parts, served by name and held to the set's contracts: the process's packs, as every Engine of it
+        // registers their native parts.
         rp::host::installBarePackLoader(ctx_, rp::host::packs::processPacks(), rp_render_modules,
                                         rp_render_modules_count);
         JSValue mod = JS_ReadObject(ctx_, rp_render_bundle, rp_render_bundle_size, JS_READ_OBJ_BYTECODE);

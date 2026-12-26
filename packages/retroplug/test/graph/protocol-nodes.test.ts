@@ -6,7 +6,7 @@
 // direction and kind buildGraph wires it, and the other way round, each port the module declares to an entry's name,
 // since a port the table does not name is one buildGraph never wires. And every type the table names, every type a
 // role kind is placed as and every type an entry names as the node after its system (`out`) is one the script-node
-// bundle registers (and, for the fixture packs' two, that their packs' protocol halves define). The carts' own nodes
+// bundle registers (and, for the fixture packs' two, that their packs' protocol parts define). The carts' own nodes
 // are the carts', and this file reads the shell's own packages and the fixtures'.
 import { test, expect } from "@retroplug/testing";
 import type { DefinedNode } from "@retroplug/core/defineNode";

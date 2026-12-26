@@ -1,4 +1,4 @@
-# The script fixture packs: devtest's device script pack as a pack's script half,
+# The script fixture packs: devtest's device script pack as a pack's script part,
 # its two ES5 bundles copied from the device-pack toolchain's output (retroplug-devtest-script-pack), and its broken
 # variants, each staged under build/packs/<id>/1.0.0/ as a development pack. No product lists any of them.
 #
@@ -20,7 +20,7 @@ function(_sf_claim id)
     set_property(GLOBAL APPEND PROPERTY RP_PACK_STAGED "${id}/1.0.0")
 endfunction()
 
-# One variant's pack.json, and (COPY) devtest's two bundles as its script half. Every variant's id is devtest, the id
+# One variant's pack.json, and (COPY) devtest's two bundles as its script part. Every variant's id is devtest, the id
 # whose types devtest's bundles register (a pack's node types carry its id); the folder is the variant's own.
 set(_sf_outputs "")
 function(_sf_variant id)

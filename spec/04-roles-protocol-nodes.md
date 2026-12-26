@@ -414,7 +414,7 @@ builds holds a feedback wire: `test/graph/build-graph-role-goldens.test.ts` hold
 goldens to run forward and refuses a feedback wire among them, and `test/graph/build-graph.test.ts` checks an
 LSDj's structure for one.
 
-Which role kind is placed as which node, and how each type is wired, is a pure, zod-free pair of live registries, which the generated module seeds and a pack's protocol half adds to
+Which role kind is placed as which node, and how each type is wired, is a pure, zod-free pair of live registries, which the generated module seeds and a pack's protocol part adds to
 ([06](06-build-test.md#the-packages), its paragraph on the live protocol registries), read through
 [graph/protocolNodes.ts](../packages/retroplug/src/graph/protocolNodes.ts) (`protocolNodeOf`,
 `protocolPipeline`, and `outNodeOf` for a type's `out`): both stores and a `DirectGraph` read it, with or
@@ -426,10 +426,10 @@ declares and to the bundle's node types; `golden/build-graph-roles.json` records
 
 <a id="a-packs-items-for-a-contribution-kind"></a>**A pack's items for a contribution kind.** A pack contributes to a kind a
 built-in package declares (a pack declaring a kind stays refused) with the three halves a built-in item has: the control half
-in its app half under the kind's name (`controllerApps: [{ id, label, config, menu }]`), the data in pack.json's top-level
+in its app part under the kind's name (`controllerApps: [{ id, label, config, menu }]`), the data in pack.json's top-level
 `kinds` member (`{ "<kind>": [{ id, ...data keys }] }`, the manifest's `protocol.kinds` less each entry's `module`; top level
-because a pack may contribute items with no protocol nodes), and the runtime in the kinds half
-([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)). The generated `scriptNodes.ts` defines
+because a pack may contribute items with no protocol nodes), and the runtime in the kinds part
+([02](02-native-host.md#packs-a-packages-native-part-loaded-at-run-time)). The generated `scriptNodes.ts` defines
 `globalThis.__rp_registerKindItems` after it registers the product's own items: for each kind the product declares it calls
 the kind's runtime `register`, and it refuses an undeclared kind, ids that are not the `ids` given and an id the kind already
 holds (`registerControllerApps` would replace one silently, so a pack could shadow a built-in app); a product with no kinds
@@ -442,8 +442,8 @@ covers every kind, and a product with no kind seeds the empty tables. A kind tak
 `ContributionKind.add?(items, data)` ([core/ts/defineKind.ts](../packages/core/ts/defineKind.ts)): it is called after the
 pack's commit with that pack's items and their data alone, and must not throw (its `check` runs first, at staging, where a
 refusal belongs); a kind without `add` takes none, and the pack is refused. The loader
-([packs/kindsHalf.ts](../packages/retroplug/src/packs/kindsHalf.ts)) holds a pack's items to the kind's rules: the kind is
-declared and has `add`, the app half's ids and the `kinds` entries' ids pair in both directions, every data key is one the
+([packs/kindsPart.ts](../packages/retroplug/src/packs/kindsPart.ts)) holds a pack's items to the kind's rules: the kind is
+declared and has `add`, the app part's ids and the `kinds` entries' ids pair in both directions, every data key is one the
 kind declares, no id is another package's, and the kind's `check` runs over the pack's items with the live protocol tables
 plus the pack's own staged nodes and roles (so an app whose `syncOverride` names the pack's own sync node is accepted). The
 registrar's owners are a null-prototype table and it compares ids exactly.
@@ -521,8 +521,8 @@ publishes carries every node and its settings.
 ## Audio inserts: a pack's effect on a system's mix
 
 A pack puts a native audio node on a system's output through an **insert**: its package declares `retroplug.inserts`
-(`{ "<kind>": { node, input, output, enable?, params? } }`, which the halves tool copies into the stamped `pack.json`:
-[spec/02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)), and `<kind>` is a role the pack provides
+(`{ "<kind>": { node, input, output, enable?, params? } }`, which the parts tool copies into the stamped `pack.json`:
+[spec/02](02-native-host.md#packs-a-packages-native-part-loaded-at-run-time)), and `<kind>` is a role the pack provides
 that has no protocol node. The role's config is the node's: the field `enable` names switches it on (absent, the node
 runs whenever the role is present), the fields `params` names are its params, and every other field is its settings.
 

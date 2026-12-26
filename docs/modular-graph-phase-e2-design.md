@@ -55,8 +55,8 @@ The user's, in order (2026-11-03; the Phase E list is in `.superpowers/e-pico/de
 3. **Edio exists once, in C++ in the pack**, with no exceptions, caller buffers and an abstract transport; TypeScript
    wraps it over an RPC facet; the byte decoders may stay TS; `edio.c` retires.
 4. **The Pico baseline must pass at E2** (and at E3 and E4).
-5. **Pack scope (E2 brainstorm): the native half whole.** A portable target and a desktop target, a device-provider
-   entry so no product names an N8 class, the device ABI in `node-sdk` as portable C. The TS half holds the facet
+5. **Pack scope (E2 brainstorm): the native part whole.** A portable target and a desktop target, a device-provider
+   entry so no product names an N8 class, the device ABI in `node-sdk` as portable C. The TS part holds the facet
    wrapper, the decoders and the load helpers; the N8 menus, the CLI sessions and `buildGraph`'s placement of
    `rp.n8.nes` stay in `packages/retroplug` and import the pack, until menus move onto extensions (main design
    section 11).
@@ -476,11 +476,11 @@ the pack's provider:
 - Calls are synchronous, as every facet is; a long operation blocks its caller, as the CLI's serial reads block it
   today.
 
-## 7. The TS half
+## 7. The TS part
 
 - `packages/n8/package.json` names the package `@retroplug/n8`, with `exports` at `ts/index.ts`; `packages/retroplug`
   depends on it as `"workspace:*"`, and esbuild and `tsc` resolve it through the workspace link. It is the first TS
-  half of a package; `core` and `dsp` will follow its shape.
+  part of a package; `core` and `dsp` will follow its shape.
 - `createN8Client(call)` takes the app's RPC call, so the pack never imports `realBackend.ts`. It answers the link half
   (`n8LinkConfig` and its three setters), `listPorts()` (which answers `[]` for a host with no facet by catching only
   method-not-found, and rethrows anything else) and `openN8(port)`, which answers today's `N8` surface: `{port, edio,
@@ -716,7 +716,7 @@ prototype, replayed to identical trees and reviewed by Opus; Sonnet implementers
 - **E4:** MicroQuickJS on the Pico.
 - **The rest of the package split:** the Launchpad as a pack (its provider, its facet in place of
   `bindLaunchpadHooks`), the N8 menus, CLI sessions and graph placement contributed by the pack once menus move onto
-  extensions, the TS halves of `core` and `dsp`.
+  extensions, the TS parts of `core` and `dsp`.
 - **A web transport** for the Edio (Web Serial is asynchronous; the synchronous `read` needs a worker with
   `Atomics.wait` or asyncify).
 
@@ -949,7 +949,7 @@ baseline of section 8. The table is the prototype's final image; the shipped one
     three ids `rp_jobs.h` reserves, so a cart pack fits and a device with another job kind needs an engine change.
   - A `test:native` session for a new pack means editing `packages/native/src/main.cpp` and its CMake again; there is
     no seam for a pack's test provider.
-  - The TS half has no tsconfig of its own: `packages/retroplug/tsconfig.json` must `include` each pack's `ts/`.
+  - The TS part has no tsconfig of its own: `packages/retroplug/tsconfig.json` must `include` each pack's `ts/`.
   - A provider is reached through the generated static table only; there is no dynamic path for one as there is for a
     script node pack, so a downloaded pack cannot carry a provider (`rp_provider.h` says so).
 - **The box image's heap reservation.** "No heap" means no allocator code is linked; the SDK's 2 KB `.heap` section

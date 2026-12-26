@@ -482,7 +482,7 @@ private:
 
     // Bring up the control-plane runtime: bind __rpcSend, eval the bundle, autoload.
     void bootControlPlane() {
-        rp::host::packs::ensureAppLaunchPacks();  // before any context: a pack's TS halves are read from what it loaded
+        rp::host::packs::ensureAppLaunchPacks();  // before any context: a pack's TS parts are read from what it loaded
         if (!host_.init()) { d_stderr("[retroplug] TjsHostRuntime init failed"); return; }
         JSContext* ctx = host_.context();
 
@@ -522,10 +522,10 @@ private:
         }
         // What this context's launch load will have seen: a pack loaded after this point is caught up with later.
         const std::uint64_t launchRevision = rp::host::packs::processPacks().revision();
-        // The pack loader serves the packs' TS halves by name; it must be in place before the entry evaluates.
+        // The pack loader serves the packs' TS parts by name; it must be in place before the entry evaluates.
         rp::host::installPackLoader(ctx, rp::host::packs::processPacks(), rp_app_modules, rp_app_modules_count);
         // Eval the control-plane bundle (composes the stores, defines the __rp_* globals), then pump until it signals
-        // ready: that covers module eval and the packs' app halves (a slow one is waited for, up to the deadline).
+        // ready: that covers module eval and the packs' app parts (a slow one is waited for, up to the deadline).
         const auto readyDeadline = std::chrono::steady_clock::now() + rp::host::kHostReadyDeadline;
         const bool evaluated = host_.evalModuleBytecode(rp_cp_bundle, rp_cp_bundle_size) == 0;
         // A failed eval (a throw while composing) will never become ready: no deadline to wait out.
@@ -557,8 +557,8 @@ private:
         };
         // Follow the process's live loads (docs/downloadable-packs-m5d-design.md section 1). Every callback runs on the
         // main thread, from an editor's idle or this instance's setState. With the editor open the catch-up may load UI
-        // halves (its own editor drives the pass); closed, it skips them, and each editor mount loads whatever UI
-        // halves this module set lacks.
+        // parts (its own editor drives the pass); closed, it skips them, and each editor mount loads whatever UI
+        // parts this module set lacks.
         follower_ = rp::host::packs::processFollowers().add(
             rp::host::packs::PackFollower{
                 [this] {

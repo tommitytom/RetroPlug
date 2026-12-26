@@ -7,7 +7,7 @@ F1 is the first phase of the package split ([package-split.md](package-split.md)
 [modular-graph-design.md](modular-graph-design.md) section 11 left open after E4. The graph's C++ was carved into
 workspace packages in E1 and E2; its TypeScript was not. Today `packages/retroplug/src` holds the LSDj, risa, smsggdj and
 BlipToaster codecs, roles, catalogs and protocol nodes beside the stores and the app, and the only package with a TS
-half that does not reach into it is `n8`. F1 gives the TS side the same package shape the C++ side has, with the boundary
+part that does not reach into it is `n8`. F1 gives the TS side the same package shape the C++ side has, with the boundary
 checked, and moves every cart's TS that has no UI or store in it into its own package. It changes no behaviour:
 every baseline holds unmodified.
 
@@ -21,7 +21,7 @@ Facts, checked against `228105400`.
   `entry`, `device: true`, `heapBytes`). `packages.cmake` refuses a `script` with `device: false`, and a manifest needs
   one of the two. Only `n8` has a TS tree in use (`ts/index.ts`, `ts/test`); `packages/retroplug/package.json` depends
   on `@retroplug/n8` and `zod`, and on nothing else of ours.
-- **The TS halves of `core` and `dsp` are not carved.** `defineNode`, `descriptor`, `settingsSchema`, `graphDocument`,
+- **The TS parts of `core` and `dsp` are not carved.** `defineNode`, `descriptor`, `settingsSchema`, `graphDocument`,
   `canonicalJson` and `systemResources` are in `packages/retroplug/src/graph` (11 files, 2746 lines); `script/register.ts`
   and the node helpers `clock.ts` and `ports.ts` in `src/script`; the kit chain and pack in `src/kit` (4 files, 671
   lines). `packages/bliptoaster/ts/index.ts` imports `../../retroplug/src/graph/defineNode` and
@@ -392,7 +392,7 @@ There is no hardware leg.
 
 ## 7. Docs to update
 
-- `AGENTS.md`: the package rule (TS halves, the manifest's `app` and `protocol` members, the product list, the two checks).
+- `AGENTS.md`: the package rule (TS parts, the manifest's `app` and `protocol` members, the product list, the two checks).
 - `spec/06-build-test.md` (the generator, `check:boundaries`, the moved tests' slugs) and `spec/07-remaining-work.md`
   (section 11's backlog items done or deferred to F2 to F4).
 - `docs/package-split.md`: the F1 row gets its as-built note; `docs/modular-graph-design.md` section 11 links it.
@@ -405,7 +405,7 @@ A prototype first, as E1 to E4: branch `proto/f1-packages`, five stages, each re
 1. the generator and the product list (the manifest members, `packages.cmake` accepting a package with no native, the
    generated modules, the registry consumers reading them with the lists still pointing at the old places);
 2. the boundary checks and their red fixtures;
-3. `core`, `dsp` and `testing`: the TS halves and the harness, `bliptoaster` and `n8` off their relative reaches;
+3. `core`, `dsp` and `testing`: the TS parts and the harness, `bliptoaster` and `n8` off their relative reaches;
 4. the console and tracker packages: `sameboy`, `mesen`, `tracker`, with `settingsEnums.ts` split;
 5. the cart packages: `lsdj`, `mgb`, `risa`, `smsggdj`, `bliptoaster` widened, `n8` widened, their tests and goldens moved.
 
@@ -528,7 +528,7 @@ Each question stays as asked; the answer is what the prototype found.
   code provides are a BRIDGE package, `packages/lsdj-launchpad`, which depends on `launchpad` and `lsdj` and which
   neither imports, so `lsdj` stays free of the controller. [modular-graph-phase-f3-design.md](modular-graph-phase-f3-design.md) section 2.) The
   shell's empty `src/app.ts` is where its roles go.
-- **F2**: native halves of `sameboy` and `mesen` (and the compile-out of Mesen's consoles, `MESEN_ENABLE_<X>`, a filtered
+- **F2**: native parts of `sameboy` and `mesen` (and the compile-out of Mesen's consoles, `MESEN_ENABLE_<X>`, a filtered
   glob and a patch to about twenty files), `registerCoreBackends` generated per product, `host-io` as a package, the mGB
   ROM embed (`mgb-rom`, `EmbeddedRoms.hpp`, `putResource` `embedded:"mgb"`) behind a seam, `txiki` and `efsw` out of
   `retroplug-backend` as opt-in libraries. It also opens the closed unions `core` still names (section 11).
@@ -552,7 +552,7 @@ what was built, where it departs from the design as first committed, and what it
    bundle step.
 2. `feat(packages): hold the packages to the boundaries their manifests declare`: `check-boundaries.mjs` and the native
    check in `cmake/packages.cmake`, their red fixtures, and `@retroplug/node-sdk` declared by the native packages.
-3. `feat(packages): give core, dsp and testing their TS halves`: the node mechanism, the role contract, the chain and pack
+3. `feat(packages): give core, dsp and testing their TS parts`: the node mechanism, the role contract, the chain and pack
    and the harness moved out of the shell, `bliptoaster`, `devtest` and `n8` off their relative reaches, a tsconfig per
    package.
 4. `feat(packages): give SameBoy, Mesen and the tracker layer their own packages`: `sameboy`, `mesen` and `tracker`,
@@ -656,7 +656,7 @@ and `pngDecode`, which are LSDj's capabilities; and `core/ts/ports.ts` sizes the
 **Raised by the reviews for later phases.** F3: the controller session node, `src/controller`, `src/launchpad`,
 `CONTROLLER_TARGET_VALUES` and the controller's LSDj parts are the shell's until the pack exists, and `lsdjSongImport.ts`
 stays with the stores. F2: the carts' console edge (they would depend on `mesen`'s enums only if they took them), the
-native halves, and the native check's uncovered cases (per-source properties, cache flags, `LINK_DIRECTORIES`) if the
+native parts, and the native check's uncovered cases (per-source properties, cache flags, `LINK_DIRECTORIES`) if the
 carve adds doors. F4: the four shell doors; every registry consumer evaluating every app module (a per-kind generated
 module, or per-product bundles); the script bundle's text churning with the product order (the loaded nodes are the
 invariant). Left as it is: the `RisaTheme`, `RisaFontSlot` and `PlacedRisaKitBank` type names, which carry risa's name

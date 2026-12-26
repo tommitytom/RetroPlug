@@ -21,7 +21,7 @@
 //   - the archive, its entries' count and their total uncompressed size are within InstallLimits, and every file entry
 //     inflates to exactly the size the central directory states with its CRC (inflated once here, and dropped);
 //   - pack.json is at the root and is a manifest at this build's API level;
-//   - each half's file and a script half's runtime are in the archive, and a native half has its library for this
+//   - each part's file and a script part's runtime are in the archive, and a native part has its library for this
 //     platform (native/<currentPlatform()>/<libraryFileName(stem)>).
 namespace rp::host::packs {
 

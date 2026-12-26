@@ -51,7 +51,7 @@ export { encodeWav, interleaveStereoStreams, deinterleaveStereo } from "./wav";
 export { DirectGraph } from "../src/graph/directGraph";
 
 // A script node driven as the script host drives one (packages/testing/ts/rig.ts), for a pack's own node tests. The
-// node a test drives is its pack's: `(await import("pack:<id>/protocol")).default` is the protocol half's definitions
+// node a test drives is its pack's: `(await import("pack:<id>/protocol")).default` is the protocol part's definitions
 // in its manifest's order, each carrying the pack's own bundled copy of core's node API, which is the copy the pack
 // ships. So the SDK serves the rig and declares the node types it drives, and defines no node of its own.
 export { NodeRig } from "@retroplug/testing/rig";

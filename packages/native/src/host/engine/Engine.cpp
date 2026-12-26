@@ -162,11 +162,11 @@ std::span<const rp::host::ScriptHost::Chunk> embeddedScripts() {
     return chunks;
 }
 
-// The two global-code chunks around a pack's kinds halves in the built-in load, each compiled once. The guard, before
+// The two global-code chunks around a pack's kinds parts in the built-in load, each compiled once. The guard, before
 // them, records how many script node definitions the bundle holds; the closer, after them, closes the bundle's kind
 // registrar (a pack's runtime code runs in these contexts at block time, and must not add items later and make the
 // control and audio contexts diverge; the registrar's own flag refuses a reference a pack kept, and the global is
-// replaced as well) and throws if a kinds half defined script nodes, which would join rp.script before the host reads
+// replaced as well) and throws if a kinds part defined script nodes, which would join rp.script before the host reads
 // them and could take the whole package down. A throw makes the load fall back to the bundle alone. Empty if one does
 // not compile (reported once).
 std::vector<std::uint8_t> compileChunk(const char* source) {
@@ -197,7 +197,7 @@ const std::vector<std::uint8_t>& registrarCloser() {
         "    throw new Error(\"the kind registrar is closed: a pack's kind items join an Engine only at its "
         "construction\");\n"
         "  };\n"
-        "  if (now !== was) throw new Error(\"a pack's kinds half defines script nodes, which a kinds half may not\");\n"
+        "  if (now !== was) throw new Error(\"a pack's kinds part defines script nodes, which a kinds part may not\");\n"
         "})();\n");
     return bytecode;
 }
@@ -258,22 +258,22 @@ Engine::Engine(double sampleRate, std::span<const rp::host::ScriptHost::Chunk> s
     // The script node types first: the bundle runs in both of the built-in pack's contexts, and its definitions become
     // one more package. One that will not load registers no type, so a document naming one is refused (unknown-type).
     std::string why;
-    // The kinds halves of the packs loaded so far, after the bundle, in the table's order: a pack's contribution-kind
+    // The kinds parts of the packs loaded so far, after the bundle, in the table's order: a pack's contribution-kind
     // items' runtimes run in the built-in pack's contexts, where the declaring package's node looks them up,
     // and only now, before any plan, can code join those contexts. Only on the
     // embedded bundle, the one the table's trial ran them beside; a pack loaded after this engine was built is refused
     // here at its sync (syncPacks). A chunk closing the registrar follows them, so no pack's runtime code, which runs in
     // those contexts at block time, can register items later and make the control and audio contexts diverge. A load
-    // that fails with the kinds halves is made again without them, in a fresh script host (a host loads one bundle, and
-    // a failed load spends it), so no pack's runtime can take the built-in script nodes down. One bad half therefore
-    // drops every pack's kinds half in this Engine (kindsFailedAtBuild_ says why). The guard and the closer also fail
-    // the load for a kinds half that defined script nodes.
+    // that fails with the kinds parts is made again without them, in a fresh script host (a host loads one bundle, and
+    // a failed load spends it), so no pack's runtime can take the built-in script nodes down. One bad part therefore
+    // drops every pack's kinds part in this Engine (kindsFailedAtBuild_ says why). The guard and the closer also fail
+    // the load for a kinds part that defined script nodes.
     std::vector<rp::host::ScriptHost::Chunk> chunks(scriptBundle.begin(), scriptBundle.end());
     std::vector<std::string> kindPacks;
     const bool embedded = scriptBundle.data() == embeddedScripts().data();
     if (embedded) {
         // An empty chunk is never loaded (it would fail the fallback load too): if a guard chunk did not compile, no
-        // kinds half joins, and the built-in script nodes load alone.
+        // kinds part joins, and the built-in script nodes load alone.
         const auto& guard = kindsGuard();
         const auto& closer = registrarCloser();
         const bool guarded = !guard.empty() && !closer.empty();
@@ -294,7 +294,7 @@ Engine::Engine(double sampleRate, std::span<const rp::host::ScriptHost::Chunk> s
     bool loaded = graph_->script.load(chunks, &why);
     if (!loaded && !kindPacks.empty()) {
         std::fprintf(stderr,
-                     "[engine] the script-node bundle did not load with the packs' kinds halves (%s); loading it "
+                     "[engine] the script-node bundle did not load with the packs' kinds parts (%s); loading it "
                      "alone\n",
                      why.c_str());
         kindsFailedAtBuild_ = why;
@@ -744,7 +744,7 @@ void Engine::syncPacks() {
         // addNodePackage), which canAdd sees, and a clash anywhere keeps the whole pack out.
         std::string why;
         bool fits = true;
-        // A kinds half runs in the built-in contexts, so it can only join an Engine at its construction.
+        // A kinds part runs in the built-in contexts, so it can only join an Engine at its construction.
         // (A pack that is in the list but is refused further down, a requirement or a clash, keeps its kind items live: a
         // chunk cannot be unloaded from the contexts it ran in. They are only items nothing places, and its manifest's
         // ids stay taken in this Engine.)
@@ -752,7 +752,7 @@ void Engine::syncPacks() {
                                kindPacksAtBuild_.end()) {
             if (std::find(kindsTriedAtBuild_.begin(), kindsTriedAtBuild_.end(), pack->manifest.id) !=
                 kindsTriedAtBuild_.end())
-                why = "its kinds half did not load beside the built-in script nodes in this engine (" + kindsFailedAtBuild_ + ")";
+                why = "its kinds part did not load beside the built-in script nodes in this engine (" + kindsFailedAtBuild_ + ")";
             else if (kindsOnEmbedded_)
                 why = "its kind items reach an Engine built after it loaded; they take effect at the next launch";
             else
@@ -768,7 +768,7 @@ void Engine::syncPacks() {
                 break;
             }
         }
-        // Its protocol half: the pack's QuickJS script nodes, loaded into this engine's script host as an app pack of its
+        // Its protocol part: the pack's QuickJS script nodes, loaded into this engine's script host as an app pack of its
         // own (rp.<id>.protocol), whose runtimes are this engine's as the built-in pack's are, and whose types take the
         // script host's next span labels. Loaded before the checks, so its package is checked with the pack's others, and
         // freed again when the pack is refused here.

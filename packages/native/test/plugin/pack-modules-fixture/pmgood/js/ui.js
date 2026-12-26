@@ -1,1 +1,1 @@
-export default { half: "ui" };
+export default { part: "ui" };

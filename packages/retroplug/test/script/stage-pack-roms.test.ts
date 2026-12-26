@@ -3,7 +3,7 @@
 // sources it writes, so no fixture file is read.
 import { test, expect } from "@retroplug/testing";
 
-// Just enough of txiki's spawn and a child's pipe, declared locally as build-pack-halves.test.ts declares them.
+// Just enough of txiki's spawn and a child's pipe, declared locally as build-pack-parts.test.ts declares them.
 interface ByteStream {
   getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> };
 }

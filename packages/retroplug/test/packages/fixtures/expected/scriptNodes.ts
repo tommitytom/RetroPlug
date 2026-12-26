@@ -91,14 +91,14 @@ registerControllerApps(kindItems_controllerApps);
 registerScriptNodes(nodes);
 
 // A downloaded pack's kind items register their runtimes through this, after the product's own above:
-// its kinds half runs it in both of the built-in pack's contexts. It
+// its kinds part runs it in both of the built-in pack's contexts. It
 // refuses a kind this product does not declare, items that are not the ids the pack's manifest declares, and an
 // id the kind already holds, which the kind's own register would replace without a word.
 const KIND_REGISTRARS: Record<string, { register: (items: readonly any[]) => void; owners: Record<string, string> }> = {
   "widgets": { register: registerWidgets, owners: Object.assign(Object.create(null), {}) },
   "controllerApps": { register: registerControllerApps, owners: Object.assign(Object.create(null), {"alpha-app":"alpha"}) },
 };
-// The Engine closes it once it has loaded the packs' kinds halves, so a reference a pack kept refuses too.
+// The Engine closes it once it has loaded the packs' kinds parts, so a reference a pack kept refuses too.
 let kindRegistrarClosed = false;
 (globalThis as Record<string, unknown>).__rp_closeKindRegistrar = (): void => {
   kindRegistrarClosed = true;
@@ -110,26 +110,26 @@ let kindRegistrarClosed = false;
     throw new Error("the kind registrar is closed: a pack's kind items join an Engine only at its construction");
   }
   const entry = Object.prototype.hasOwnProperty.call(KIND_REGISTRARS, kind) ? KIND_REGISTRARS[kind] : undefined;
-  if (!entry) throw new Error(`a pack's kinds half registers items of ${kind}, a contribution kind this product does not declare`);
+  if (!entry) throw new Error(`a pack's kinds part registers items of ${kind}, a contribution kind this product does not declare`);
   if (!Array.isArray(items) || !Array.isArray(ids)) {
-    throw new Error(`a pack's kinds half registers ${kind} with items and ids that are not lists`);
+    throw new Error(`a pack's kinds part registers ${kind} with items and ids that are not lists`);
   }
   const got: string[] = [];
   for (const item of items) {
     if (typeof item !== "object" || item === null || typeof item.id !== "string") {
-      throw new Error(`a pack's kinds half registers a ${kind} item that is not an object with a string id`);
+      throw new Error(`a pack's kinds part registers a ${kind} item that is not an object with a string id`);
     }
     got.push(item.id);
   }
   if (got.length !== ids.length || got.some((id, i) => id !== ids[i])) {
-    throw new Error(`a pack's kinds half registers the ${kind} items ${got.join(", ")}, and its manifest declares ${ids.join(", ")}`);
+    throw new Error(`a pack's kinds part registers the ${kind} items ${got.join(", ")}, and its manifest declares ${ids.join(", ")}`);
   }
   for (let i = 0; i < got.length; i++) {
     const id = got[i];
-    if (got.indexOf(id) !== i) throw new Error(`a pack's kinds half registers the ${kind} item ${id} twice`);
+    if (got.indexOf(id) !== i) throw new Error(`a pack's kinds part registers the ${kind} item ${id} twice`);
     const owner = entry.owners[id];
     if (owner !== undefined) {
-      throw new Error(`a pack's kinds half registers the ${kind} item ${id}, which ${owner === "" ? "an earlier pack" : `this product's ${owner}`} holds`);
+      throw new Error(`a pack's kinds part registers the ${kind} item ${id}, which ${owner === "" ? "an earlier pack" : `this product's ${owner}`} holds`);
     }
   }
   for (const id of got) entry.owners[id] = "";

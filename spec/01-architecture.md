@@ -457,7 +457,7 @@ nodes and its desktop transport), `device-io` (`rp.device.midi-in`, the box's ho
 device check and the exporter register and no product lists). The shipped products link SameBoy's Game Boy and no other
 console: the NES, GBA, SMS and GG come from the Mesen pack, a third party's pack as far as this tree is concerned (its
 own repo, in the pack index), loaded at run time from an installed pack or a development folder
-([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)), and no product links it. Each
+([02](02-native-host.md#packs-a-packages-native-part-loaded-at-run-time)), and no product links it. Each
 product (the plugin, `retroplug-host`, the CLI, the SDL standalone, the Node addon and five test binaries) declares its
 packages with `retroplug_product()` and gets a generated `rp_register_packages()` that the Engine reads in place of a
 hard-coded loop; a golden holds each product's registered type ids, and a configure-time check refuses a binary that

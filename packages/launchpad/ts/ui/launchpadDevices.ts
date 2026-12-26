@@ -1,6 +1,6 @@
 // The control-surface seam for Settings > MIDI's scan and the instance menu's Launchpad submenu.
 //
-// The native half is the Launchpad pack's FACET (packages/launchpad, over rp.host.devices/2's provider), reached through
+// The native part is the Launchpad pack's FACET (packages/launchpad, over rp.host.devices/2's provider), reached through
 // the pack's own client (@retroplug/launchpad/client, createLaunchpadClient) over the app's RPC channel - as n8Devices.ts
 // reaches the N8 pack's. Native is a TRANSPORT there and nothing more: it lists ports, claims one pair for the audio
 // thread, opens loose ports for a scan, and replays a blob when it lets a device go. Every decision lives in this file:

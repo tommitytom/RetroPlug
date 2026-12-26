@@ -1,7 +1,7 @@
 // The trackfix instance submenu (packages/native/test/packs/console-fixture/tracker): gated on the `trackfix` marker
 // role the ROM provider attaches, with a Songs submenu over the 32-byte battery and a Patches asset submenu of
 // action-cycler rows. trackfix is the fixture-free vehicle for the shell's tracker menus, so this proves the shell
-// builds them from a pack's ui half alone: the rows, the verbs each offers, the load guard of a working song outside
+// builds them from a pack's ui part alone: the rows, the verbs each offers, the load guard of a working song outside
 // the battery, and the two whole-ROM bake rows.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";

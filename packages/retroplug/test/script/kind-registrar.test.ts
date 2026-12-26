@@ -1,4 +1,4 @@
-// The built-in script bundle's kind registrar: a pack's kinds half registers its
+// The built-in script bundle's kind registrar: a pack's kinds part registers its
 // items' runtimes through it, after the bundle has registered the product's own. It refuses a kind the product does not
 // declare, items that are not the ids it was given, and an id the kind already holds, so a pack never shadows a
 // built-in app.
@@ -27,29 +27,29 @@ test("the registrar is defined, and a pack's app is found by the session's looku
 
 test("it refuses an undeclared kind, ids that are not the items', and a taken id", () => {
   expect(refusal(() => register()("nope", [runtime("x")], ["x"]))).toBe(
-    "a pack's kinds half registers items of nope, a contribution kind this product does not declare");
+    "a pack's kinds part registers items of nope, a contribution kind this product does not declare");
   expect(refusal(() => register()("controllerApps", [runtime("kr-b")], ["kr-c"]))).toBe(
-    "a pack's kinds half registers the controllerApps items kr-b, and its manifest declares kr-c");
+    "a pack's kinds part registers the controllerApps items kr-b, and its manifest declares kr-c");
   expect(refusal(() => register()("controllerApps", [runtime("lsdj-midimap")], ["lsdj-midimap"]))).toBe(
-    "a pack's kinds half registers the controllerApps item lsdj-midimap, which this product's lsdj-launchpad holds");
+    "a pack's kinds part registers the controllerApps item lsdj-midimap, which this product's lsdj-launchpad holds");
   register()("controllerApps", [runtime("kr-own")], ["kr-own"]);
   expect(refusal(() => register()("controllerApps", [runtime("kr-own")], ["kr-own"]))).toBe(
-    "a pack's kinds half registers the controllerApps item kr-own, which an earlier pack holds");
+    "a pack's kinds part registers the controllerApps item kr-own, which an earlier pack holds");
 });
 
 test("it refuses a repeat within one call, arguments that are not lists, and an item with no string id", () => {
   expect(refusal(() => register()("controllerApps", [runtime("kr-d"), runtime("kr-d")], ["kr-d", "kr-d"]))).toBe(
-    "a pack's kinds half registers the controllerApps item kr-d twice");
+    "a pack's kinds part registers the controllerApps item kr-d twice");
   expect(refusal(() => register()("controllerApps", [runtime("kr-e")], "kr-e" as never))).toBe(
-    "a pack's kinds half registers controllerApps with items and ids that are not lists");
+    "a pack's kinds part registers controllerApps with items and ids that are not lists");
   expect(refusal(() => register()("controllerApps", [{ id: 3 } as never], ["3"]))).toBe(
-    "a pack's kinds half registers a controllerApps item that is not an object with a string id");
+    "a pack's kinds part registers a controllerApps item that is not an object with a string id");
 });
 
 test("an id named __proto__ is held like any other", () => {
   register()("controllerApps", [runtime("__proto__")], ["__proto__"]);
   expect(refusal(() => register()("controllerApps", [runtime("__proto__")], ["__proto__"]))).toBe(
-    "a pack's kinds half registers the controllerApps item __proto__, which an earlier pack holds");
+    "a pack's kinds part registers the controllerApps item __proto__, which an earlier pack holds");
 });
 
 test("once closed, the registrar refuses, and so does a reference a pack kept", () => {

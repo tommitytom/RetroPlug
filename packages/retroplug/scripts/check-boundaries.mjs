@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The workspace packages' boundary check (docs/modular-graph-phase-f1-design.md section 4), the TS half: every package
+// The workspace packages' boundary check (docs/modular-graph-phase-f1-design.md section 4), the TS part: every package
 // imports what it declares and nothing else, and no package imports the shell.
 //
 // What it judges: every workspace package that has a ts/ tree, which means every file under packages/<name>/ts, sources
@@ -46,7 +46,7 @@
 //
 // A host module (the bare specifiers packages/retroplug/host-modules.json lists) is judged twice more: the package must
 // declare it in `retroplug.host`, and it is importable only from the files of the surface its entry names (a package's
-// `ts/ui/` for `surface: "ui"`, its `ts/cli/` for `"cli"`), since a package's halves are separate programs. A `.tsx` is
+// `ts/ui/` for `surface: "ui"`, its `ts/cli/` for `"cli"`), since a package's parts are separate programs. A `.tsx` is
 // also a use of `react/jsx-runtime` with no specifier naming it, because automatic JSX imports it implicitly, so the
 // declaration is the only place it shows; and a `.tsx` outside the package's `ts/ui/` tree is refused, that tree being
 // the one place a React host module is admissible from. The React kit (`@retroplug/ui-react`) is a workspace package
@@ -824,7 +824,7 @@ export function checkBoundaries({ root = REPO } = {}) {
       }
     }
 
-    // Rule 6, the native half: an #include that climbs out of the package, quoted or angled - one with a `..` segment,
+    // Rule 6, the native part: an #include that climbs out of the package, quoted or angled - one with a `..` segment,
     // or an absolute path, which is how a tree could be named without climbing syntactically. A bare include name is an
     // include directory's (node-sdk's graph/node.hpp), which the configure check rules on. Every native source under the
     // package counts, not only native/'s: a tool's tree (graph-runtime's export-plan, its device check) is the package's

@@ -3,5 +3,5 @@
   "license": "MIT", "source": "packages/native/test/plugin/pack-modules-fixture",
   "requires": { "packs": [], "platforms": [] },
   "provides": { "platforms": [], "nodeTypes": [], "roles": [] },
-  "halves": { "app": "js/app.js", "ui": "js/ui.js" }
+  "parts": { "app": "js/app.js", "ui": "js/ui.js" }
 }

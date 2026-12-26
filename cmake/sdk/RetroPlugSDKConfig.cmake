@@ -23,7 +23,7 @@ set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
 include("${RP_SDK_ROOT}/cmake/toolchain-settings.cmake")
 include("${RP_SDK_ROOT}/cmake/warning-flags.cmake")
 
-# The halves build (tools/build-pack-halves.mjs) runs on Node with the esbuild the SDK names (its package.json), which
+# The parts build (tools/build-pack-parts.mjs) runs on Node with the esbuild the SDK names (its package.json), which
 # tools/fetch-sdk.sh in a pack repo installs with npm. Checked here, or Node would find whichever esbuild sits above.
 find_program(NODE_EXECUTABLE node REQUIRED)
 if(NOT EXISTS "${RP_SDK_ROOT}/node_modules/esbuild/package.json")

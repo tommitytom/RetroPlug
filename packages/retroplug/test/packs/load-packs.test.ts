@@ -1,8 +1,8 @@
-// The pack loader: a pack's halves imported through the host, held to its
+// The pack loader: a pack's parts imported through the host, held to its
 // manifest, and committed all or nothing per pack, in one commit when every pack passes.
 import { test, expect } from "@retroplug/testing";
-import { loadPacks, packStatus, setLoadBudgetMs, APP_BUILDERS, type HalfBuilder } from "../../src/packs/loadPacks";
-import type { HalfKind, PackHost, PackInfo } from "../../src/packs/packHost";
+import { loadPacks, packStatus, setLoadBudgetMs, APP_BUILDERS, type PartBuilder } from "../../src/packs/loadPacks";
+import type { PartKind, PackHost, PackInfo } from "../../src/packs/packHost";
 import { rolesRegistry, projectSectionsRegistry } from "../../src/contributions/appRegistries";
 import { consolesRegistry, realCartsRegistry } from "../../src/contributions/consoleRegistries";
 import { commitContributions, contributionsVersion } from "../../src/contributions/registry";
@@ -21,23 +21,23 @@ function pack(id: string, over: Partial<PackInfo> = {}): PackInfo {
   return {
     id,
     version: "1.0.0",
-    halves: ["app"],
+    parts: ["app"],
     provides: { platforms: [], nodeTypes: [], roles: [] },
     requires: { packs: [], platforms: [] },
     ...over,
   };
 }
 
-/** A host serving `modules[id][half]` as each half's default export (a function is called, so a half can throw). */
-function fakeHost(packs: PackInfo[], modules: Record<string, Partial<Record<HalfKind, unknown>>>) {
+/** A host serving `modules[id][part]` as each part's default export (a function is called, so a part can throw). */
+function fakeHost(packs: PackInfo[], modules: Record<string, Partial<Record<PartKind, unknown>>>) {
   const refused: Record<string, string> = {};
   const skipLater: Record<string, boolean> = {};
   const imported: string[] = [];
   const host: PackHost = {
     list: () => packs,
-    importHalf: async (id, half) => {
-      imported.push(`${id}/${half}`);
-      const m = modules[id]?.[half];
+    importPart: async (id, part) => {
+      imported.push(`${id}/${part}`);
+      const m = modules[id]?.[part];
       if (typeof m === "function") return { default: (m as () => unknown)() };
       return { default: m };
     },
@@ -46,7 +46,7 @@ function fakeHost(packs: PackInfo[], modules: Record<string, Partial<Record<Half
   return { host, refused, imported, skipLater };
 }
 
-test("a pack's app half commits its roles, in one commit with the other packs'", async () => {
+test("a pack's app part commits its roles, in one commit with the other packs'", async () => {
   const before = contributionsVersion();
   const { host, refused } = fakeHost(
     [pack("lp-a", { provides: { platforms: [], nodeTypes: [], roles: ["lp-a-role"] } }),
@@ -62,7 +62,7 @@ test("a pack's app half commits its roles, in one commit with the other packs'",
 });
 
 // Relies on the previous test's module-level state: lp-a is already loaded in this bundle's loader.
-test("a half loaded in this context is not imported again", async () => {
+test("a part loaded in this context is not imported again", async () => {
   const { host, imported } = fakeHost(
     [pack("lp-a", { provides: { platforms: [], nodeTypes: [], roles: ["lp-a-role"] } })],
     { "lp-a": { app: { roles: [role("lp-a-role")] } } },
@@ -99,7 +99,7 @@ test("a dependent of a pack refused in the fallback is refused, and a refused pa
   expect(again.imported).toEqual([]);
 });
 
-test("the manifest is held to the halves", async () => {
+test("the manifest is held to the parts", async () => {
   const { host, refused } = fakeHost(
     [pack("lp-undeclared"),
      pack("lp-overdeclared", { provides: { platforms: [], nodeTypes: [], roles: ["lp-ghost"] } }),
@@ -108,13 +108,13 @@ test("the manifest is held to the halves", async () => {
      pack("lp-throws"),
      pack("lp-shape"),
      pack("lp-dependent", { requires: { packs: ["lp-throws"], platforms: [] } }),
-     pack("lp-needs-platform", { halves: ["app", "consoles"], requires: { packs: [], platforms: ["lp-nowhere"] } })],
+     pack("lp-needs-platform", { parts: ["app", "consoles"], requires: { packs: [], platforms: ["lp-nowhere"] } })],
     {
       "lp-undeclared": { app: { roles: [role("lp-undeclared-role")] } },
       "lp-overdeclared": { app: {} },
       "lp-embeds": { app: { embeds: [{ id: "lp-rom" }] } },
       "lp-kind": { app: { controllerApps: [{ id: "x" }] } },
-      "lp-throws": { app: () => { throw new Error("the half threw"); } },
+      "lp-throws": { app: () => { throw new Error("the part threw"); } },
       "lp-shape": { app: 42 },
       "lp-dependent": { app: {} },
       "lp-needs-platform": { app: {}, consoles: {} },
@@ -123,11 +123,11 @@ test("the manifest is held to the halves", async () => {
   await loadPacks(host, APP_BUILDERS);
   expect((refused["lp-undeclared"] ?? "").includes("contributes the role kind lp-undeclared-role, which its pack.json's " +
     "provides.roles does not declare")).toBe(true);
-  expect((refused["lp-overdeclared"] ?? "").includes("provides.roles names lp-ghost, which no half of the pack contributes")).toBe(true);
+  expect((refused["lp-overdeclared"] ?? "").includes("provides.roles names lp-ghost, which no part of the pack contributes")).toBe(true);
   expect((refused["lp-embeds"] ?? "").includes("a pack cannot carry an embedded ROM")).toBe(true);
   expect((refused["lp-kind"] ?? "").includes("controllerApps")).toBe(true);
-  expect((refused["lp-throws"] ?? "").includes("the half threw")).toBe(true);
-  expect((refused["lp-shape"] ?? "").includes("its app half's default export is not an object")).toBe(true);
+  expect((refused["lp-throws"] ?? "").includes("the part threw")).toBe(true);
+  expect((refused["lp-shape"] ?? "").includes("its app part's default export is not an object")).toBe(true);
   expect((refused["lp-dependent"] ?? "").includes("requires the pack lp-throws, which is refused")).toBe(true);
   expect((refused["lp-needs-platform"] ?? "").includes("requires the platform lp-nowhere, which no loaded console provides")).toBe(true);
 });
@@ -138,8 +138,8 @@ test("a console's platforms and node type are the pack's to declare", async () =
   const descriptor = { ...borrowed, id: "lp-console", nodeType: "rp.lp.console",
     platforms: [{ ...borrowed.platforms[0]!, id: "lp-plat", extensions: [".lpx"] }] };
   const { host, refused } = fakeHost(
-    [pack("lp-console-bad", { halves: ["consoles"], provides: { platforms: [], nodeTypes: [], roles: [] } }),
-     pack("lp-console", { halves: ["consoles"],
+    [pack("lp-console-bad", { parts: ["consoles"], provides: { platforms: [], nodeTypes: [], roles: [] } }),
+     pack("lp-console", { parts: ["consoles"],
        provides: { platforms: ["lp-plat"], nodeTypes: ["rp.lp.console"], roles: [] } })],
     { "lp-console-bad": { consoles: { consoles: [descriptor] } }, "lp-console": { consoles: { consoles: [descriptor] } } },
   );
@@ -150,9 +150,9 @@ test("a console's platforms and node type are the pack's to declare", async () =
   expect(consolesRegistry.items().some((d) => d.id === "lp-console")).toBe(true);
 });
 
-test("a context's builders decide which halves it loads", async () => {
-  const only: Partial<Record<HalfKind, HalfBuilder>> = { consoles: APP_BUILDERS.consoles };
-  const { host, imported } = fakeHost([pack("lp-app-only", { halves: ["app"] })], { "lp-app-only": { app: {} } });
+test("a context's builders decide which parts it loads", async () => {
+  const only: Partial<Record<PartKind, PartBuilder>> = { consoles: APP_BUILDERS.consoles };
+  const { host, imported } = fakeHost([pack("lp-app-only", { parts: ["app"] })], { "lp-app-only": { app: {} } });
   await loadPacks(host, only);
   expect(imported).toEqual([]);
 });
@@ -164,8 +164,8 @@ function consoleOf(id: string, platform: string, nodeType: string) {
 
 test("a console's node type must be declared, and a declared platform must be contributed", async () => {
   const { host, refused } = fakeHost(
-    [pack("lp-nt", { halves: ["consoles"], provides: { platforms: ["lp-plat2"], nodeTypes: [], roles: [] } }),
-     pack("lp-extra", { halves: ["consoles"], provides: { platforms: ["lp-extra", "lp-plat3"], nodeTypes: ["rp.lp.c3"],
+    [pack("lp-nt", { parts: ["consoles"], provides: { platforms: ["lp-plat2"], nodeTypes: [], roles: [] } }),
+     pack("lp-extra", { parts: ["consoles"], provides: { platforms: ["lp-extra", "lp-plat3"], nodeTypes: ["rp.lp.c3"],
        roles: [] } })],
     { "lp-nt": { consoles: { consoles: [consoleOf("lp-c2", "lp-plat2", "rp.lp.console2")] } },
       "lp-extra": { consoles: { consoles: [consoleOf("lp-c3", "lp-plat3", "rp.lp.c3")] } } },
@@ -173,14 +173,14 @@ test("a console's node type must be declared, and a declared platform must be co
   await loadPacks(host, APP_BUILDERS);
   expect((refused["lp-nt"] ?? "").includes("names the node type rp.lp.console2, which its pack.json's " +
     "provides.nodeTypes does not declare")).toBe(true);
-  expect((refused["lp-extra"] ?? "").includes("provides.platforms names lp-extra, which no half of the pack " +
+  expect((refused["lp-extra"] ?? "").includes("provides.platforms names lp-extra, which no part of the pack " +
     "contributes")).toBe(true);
 });
 
-test("provides with no half to contribute them is refused", async () => {
+test("provides with no part to contribute them is refused", async () => {
   const { host, refused } = fakeHost(
-    [pack("lp-noc", { halves: ["app"], provides: { platforms: ["x"], nodeTypes: [], roles: [] } }),
-     pack("lp-noa", { halves: ["consoles"], provides: { platforms: [], nodeTypes: [], roles: ["y"] } })],
+    [pack("lp-noc", { parts: ["app"], provides: { platforms: ["x"], nodeTypes: [], roles: [] } }),
+     pack("lp-noa", { parts: ["consoles"], provides: { platforms: [], nodeTypes: [], roles: ["y"] } })],
     { "lp-noc": { app: {} }, "lp-noa": { consoles: {} } },
   );
   await loadPacks(host, APP_BUILDERS);
@@ -190,9 +190,9 @@ test("provides with no half to contribute them is refused", async () => {
 
 test("a required platform may come from the pack's own console or an earlier staged pack", async () => {
   const { host, refused } = fakeHost(
-    [pack("lp-self", { halves: ["consoles"], requires: { packs: [], platforms: ["lp-p4"] },
+    [pack("lp-self", { parts: ["consoles"], requires: { packs: [], platforms: ["lp-p4"] },
        provides: { platforms: ["lp-p4"], nodeTypes: ["rp.lp.c4"], roles: [] } }),
-     pack("lp-later", { halves: ["app"], requires: { packs: ["lp-self"], platforms: ["lp-p4"] } })],
+     pack("lp-later", { parts: ["app"], requires: { packs: ["lp-self"], platforms: ["lp-p4"] } })],
     { "lp-self": { consoles: { consoles: [consoleOf("lp-c4", "lp-p4", "rp.lp.c4")] } }, "lp-later": { app: {} } },
   );
   await loadPacks(host, APP_BUILDERS);
@@ -207,10 +207,10 @@ test("an app-only pack requiring a missing platform is refused", async () => {
   expect((refused["lp-app-req"] ?? "").includes("requires the platform nowhere")).toBe(true);
 });
 
-test("a consoles half's real carts land in the real cart registry", async () => {
+test("a consoles part's real carts land in the real cart registry", async () => {
   const cartNode = "rp.lp.cart5";
   const { host, refused } = fakeHost(
-    [pack("lp-cart", { halves: ["consoles"], provides: { platforms: ["lp-p5"], nodeTypes: ["rp.lp.c5"], roles: [] } })],
+    [pack("lp-cart", { parts: ["consoles"], provides: { platforms: ["lp-p5"], nodeTypes: ["rp.lp.c5"], roles: [] } })],
     { "lp-cart": { consoles: { consoles: [consoleOf("lp-c5", "lp-p5", "rp.lp.c5")],
       realCarts: [{ platform: "lp-p5", cartNode }] } } },
   );
@@ -219,14 +219,14 @@ test("a consoles half's real carts land in the real cart registry", async () => 
   expect(realCartsRegistry.items().some((c) => c.cartNode === cartNode)).toBe(true);
 });
 
-test("an app half's unknown member is refused by name", async () => {
+test("an app part's unknown member is refused by name", async () => {
   const { host, refused } = fakeHost([pack("lp-typo")], { "lp-typo": { app: { rolez: [] } } });
   await loadPacks(host, APP_BUILDERS);
   expect((refused["lp-typo"] ?? "").includes("exports rolez")).toBe(true);
 });
 
 test("a loader failure resolves, and a throwing refuse is survived", async () => {
-  const bad: PackHost = { list: () => { throw new Error("no list"); }, importHalf: async () => ({}), refuse: () => {} };
+  const bad: PackHost = { list: () => { throw new Error("no list"); }, importPart: async () => ({}), refuse: () => {} };
   await loadPacks(bad, APP_BUILDERS);
   const { host } = fakeHost([pack("lp-refuse-throws", { requires: { packs: [], platforms: ["nowhere2"] } })],
     { "lp-refuse-throws": { app: {} } });
@@ -248,9 +248,9 @@ test("the fallback refuses a pack whose required platform's provider was refused
   const builtIn = rolesRegistry.items()[0]!.kind;
   // The provider's console commits, its role clashes: the batch fails, then the provider is refused in the fallback.
   const { host, refused } = fakeHost(
-    [pack("lp-prov", { halves: ["app", "consoles"],
+    [pack("lp-prov", { parts: ["app", "consoles"],
        provides: { platforms: ["lp-p6"], nodeTypes: ["rp.lp.c6"], roles: [builtIn] } }),
-     pack("lp-user", { halves: ["app"], requires: { packs: [], platforms: ["lp-p6"] } })],
+     pack("lp-user", { parts: ["app"], requires: { packs: [], platforms: ["lp-p6"] } })],
     { "lp-prov": { app: { roles: [role(builtIn)] }, consoles: { consoles: [consoleOf("lp-c6", "lp-p6", "rp.lp.c6")] } },
       "lp-user": { app: {} } },
   );
@@ -259,16 +259,16 @@ test("the fallback refuses a pack whose required platform's provider was refused
   expect((refused["lp-user"] ?? "").includes("requires the platform lp-p6")).toBe(true);
 });
 
-test("a half that never settles is refused by name within the timeout, and the load still resolves", async () => {
+test("a part that never settles is refused by name within the timeout, and the load still resolves", async () => {
   const { host, refused, skipLater } = fakeHost([pack("lp-stuck")], {});
-  host.importHalf = () => new Promise(() => {});
+  host.importPart = () => new Promise(() => {});
   const was = setLoadBudgetMs(20);
   try {
     await loadPacks(host, APP_BUILDERS);
   } finally {
     setLoadBudgetMs(was);
   }
-  expect(refused["lp-stuck"]).toBe("the packs' load ran past its 0.02 s budget in its app half");
+  expect(refused["lp-stuck"]).toBe("the packs' load ran past its 0.02 s budget in its app part");
   expect(skipLater["lp-stuck"]).toBe(true);
 });
 
@@ -278,8 +278,8 @@ test("one slow pack consumes the budget and a fast pack after it still loads", a
      pack("lp-fast", { provides: { platforms: [], nodeTypes: [], roles: ["lp-fast-role"] } })],
     { "lp-fast": { app: { roles: [role("lp-fast-role")] } } },
   );
-  const fast = host.importHalf;
-  host.importHalf = (id, half) => (id.startsWith("lp-slow") ? new Promise(() => {}) : fast(id, half));
+  const fast = host.importPart;
+  host.importPart = (id, part) => (id.startsWith("lp-slow") ? new Promise(() => {}) : fast(id, part));
   const was = setLoadBudgetMs(200);
   const start = Date.now();
   try {
@@ -287,10 +287,10 @@ test("one slow pack consumes the budget and a fast pack after it still loads", a
   } finally {
     setLoadBudgetMs(was);
   }
-  // Two stuck packs share the one budget: a per-half timer would take twice as long.
+  // Two stuck packs share the one budget: a per-part timer would take twice as long.
   expect(Date.now() - start < 380).toBe(true);
-  expect(refused["lp-slow"]).toBe("the packs' load ran past its 0.2 s budget in its app half");
-  expect(refused["lp-slow2"]).toBe("the packs' load ran past its 0.2 s budget in its app half");
+  expect(refused["lp-slow"]).toBe("the packs' load ran past its 0.2 s budget in its app part");
+  expect(refused["lp-slow2"]).toBe("the packs' load ran past its 0.2 s budget in its app part");
   expect(skipLater["lp-slow"]).toBe(true);
   expect(refused["lp-fast"]).toBe(undefined);
   expect(rolesRegistry.items().some((r) => r.kind === "lp-fast-role")).toBe(true);
@@ -322,14 +322,14 @@ const descriptor = (id: string, ports: PortDesc[]): TypeDescriptor =>
 
 const ECHO_PORTS: PortDesc[] = [{ id: "in", dir: "in", kind: "events" }, { id: "midiOut", dir: "out", kind: "events" }];
 
-/** A pack with an app half (one role, one project section), a protocol half placing the role as an echo node, and a
- *  placer half. */
+/** A pack with an app part (one role, one project section), a protocol part placing the role as an echo node, and a
+ *  placer part. */
 function protocolPack(id: string, over: { ports?: PortDesc[];
                                           node?: Record<string, unknown>; roles?: Record<string, string> } = {}) {
   const node = over.node ?? { type: `rp.${id}.echo`, midiIn: "in", writes: [], midiOut: true };
   const type = node.type as string;
   const info = pack(id, {
-    halves: ["app", "protocol", "placer"],
+    parts: ["app", "protocol", "placer"],
     provides: { platforms: [], nodeTypes: [type], roles: [id] },
     protocol: {
       nodes: [node],
@@ -352,7 +352,7 @@ test("a pack's protocol data and placer commit with it, and buildGraph places it
   await loadPacks(host, APP_BUILDERS);
   expect(refused).toEqual({});
   expect(packStatus().loaded["lp-proto"]).toEqual(["app", "protocol", "placer"]);
-  // The protocol half is data: nothing imported it.
+  // The protocol part is data: nothing imported it.
   expect(imported.includes("lp-proto/protocol")).toBe(false);
   expect(protocolNodeOf("lp-proto")).toBe(type);
   expect(placersRegistry.items().some((p) => p.key === "lp-proto-model")).toBe(true);
@@ -397,12 +397,12 @@ test("a protocol node another package declares, or one with a label, is refused"
   }
 });
 
-test("a placer half that is not a placer is refused", async () => {
+test("a placer part that is not a placer is refused", async () => {
   const { info, modules } = protocolPack("lp-noplacer");
   (modules["lp-noplacer"] as Record<string, unknown>).placer = { key: "lp-noplacer-model" };
   const { host, refused } = fakeHost([info], modules);
   await loadPacks(host, APP_BUILDERS);
-  expect(refused["lp-noplacer"]).toBe("its placer half's default export is not a graph placer (a key and a place " +
+  expect(refused["lp-noplacer"]).toBe("its placer part's default export is not a graph placer (a key and a place " +
     "function)");
 });
 
@@ -414,12 +414,12 @@ test("a protocol node whose descriptor lists no ports is refused by name", async
   expect(refused["lp-noports"]).toBe("its protocol node rp.lp-noports.echo's descriptor has no ports list");
 });
 
-test("a placer for a model its app half declares no project section for is refused", async () => {
+test("a placer for a model its app part declares no project section for is refused", async () => {
   const { info, modules } = protocolPack("lp-nosection");
   (modules["lp-nosection"] as { app: { projectSections: unknown[] } }).app.projectSections = [];
   const { host, refused } = fakeHost([info], modules);
   await loadPacks(host, APP_BUILDERS);
-  expect(refused["lp-nosection"]).toBe("its placer half places the model lp-nosection-model, which its app half " +
+  expect(refused["lp-nosection"]).toBe("its placer part places the model lp-nosection-model, which its app part " +
     "declares no project section for");
   expect(placersRegistry.items().some((x) => x.key === "lp-nosection-model")).toBe(false);
 });
@@ -431,7 +431,7 @@ function kindPack(id: string, over: { appIds?: string[]; kindIds?: string[]; dat
   const appIds = over.appIds ?? [`${id}-app`];
   const kindIds = over.kindIds ?? [`${id}-app`];
   const info = pack(id, {
-    halves: ["app", "kinds"],
+    parts: ["app", "kinds"],
     kinds: { [kind]: kindIds.map((i) => ({ id: i, ...(over.data ?? {}) })) },
   });
   const modules = {
@@ -440,7 +440,7 @@ function kindPack(id: string, over: { appIds?: string[]; kindIds?: string[]; dat
   return { info, modules };
 }
 
-test("a pack's controller app reaches the menu's table, its data the planner's, and nothing imports the kinds half", async () => {
+test("a pack's controller app reaches the menu's table, its data the planner's, and nothing imports the kinds part", async () => {
   const { info, modules } = kindPack("lk-a", { data: { syncOverride: { node: "rp.lsdj.sync", role: "lsdj-sync",
     mode: "midiMap" } } });
   const { host, refused, imported } = fakeHost([info], modules);
@@ -466,7 +466,7 @@ test("a pack's kind items are held to the kind's rules", async () => {
   const all = [unpaired, taken, badKey, undeclared, badRule];
   const { host, refused } = fakeHost(all.map((p) => p.info), Object.assign({}, ...all.map((p) => p.modules)));
   await loadPacks(host, APP_BUILDERS);
-  expect(refused["lk-b"]).toBe("its app half contributes the controllerApps item lk-b-app, which its pack.json's " +
+  expect(refused["lk-b"]).toBe("its app part contributes the controllerApps item lk-b-app, which its pack.json's " +
     "kinds member does not declare");
   expect(refused["lk-c"]).toBe("two packages contribute the controllerApps item lsdj-midimap: lsdj-launchpad and lk-c");
   expect(refused["lk-d"]).toBe("its controllerApps item lk-d-app has \"colour\", which nothing reads (the kind's data " +
@@ -541,23 +541,23 @@ test("a pack with a role refused for a kind rule commits no role, and its apps f
 
 test("a control half's item that is not an object with an id, or a controller app with no label, is refused", async () => {
   const mk = (id: string, items: unknown[]) => ({
-    info: pack(id, { halves: ["app", "kinds"], kinds: { controllerApps: [] } }),
+    info: pack(id, { parts: ["app", "kinds"], kinds: { controllerApps: [] } }),
     modules: { [id]: { app: { controllerApps: items } } },
   });
   const notObject = mk("lk-l", [42]);
   const noId = mk("lk-m", [{ label: "x" }]);
-  const noLabel = { info: pack("lk-n", { halves: ["app", "kinds"], kinds: { controllerApps: [{ id: "lk-n-app" }] } }),
+  const noLabel = { info: pack("lk-n", { parts: ["app", "kinds"], kinds: { controllerApps: [{ id: "lk-n-app" }] } }),
     modules: { "lk-n": { app: { controllerApps: [{ id: "lk-n-app", config: { parse: () => ({}) } }] } } } };
   const all = [notObject, noId, noLabel];
   const { host, refused } = fakeHost(all.map((p) => p.info), Object.assign({}, ...all.map((p) => p.modules)));
   await loadPacks(host, APP_BUILDERS);
-  const shape = "its app half's controllerApps list holds an item that is not an object with an id";
+  const shape = "its app part's controllerApps list holds an item that is not an object with an id";
   expect(refused["lk-l"]).toBe(shape);
   expect(refused["lk-m"]).toBe(shape);
   expect(refused["lk-n"]).toBe("the controller app lk-n-app needs a label and a config schema");
 });
 
-test("a builder set with the app half and no kinds half commits the app half alone, never a pair mismatch", async () => {
+test("a builder set with the app part and no kinds part commits the app part alone, never a pair mismatch", async () => {
   const { info, modules } = kindPack("lk-o");
   const { host, refused } = fakeHost([info], modules);
   await loadPacks(host, { app: APP_BUILDERS.app! });

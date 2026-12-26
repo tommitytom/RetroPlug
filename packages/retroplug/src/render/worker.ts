@@ -2,7 +2,7 @@
 // which is also `retroplug-cli render`'s render path. It is the entry (rp:render) of the render shared module set
 // (built by tools/build-shared-modules.mjs render), evaluated as a module on a bare-QuickJS runtime with its own Engine.
 // The job request arrives as JSON in globalThis[Symbol.for("plugin")].args[0]; the worker loads the packs' app, consoles,
-// protocol and placer halves, boots a control plane, runs the shared render library, and reports progress /
+// protocol and placer parts, boots a control plane, runs the shared render library, and reports progress /
 // cancellation / completion back through native thunks the RenderHost binds:
 //   __rp_reportRenderedMs(ms)            - audio rendered so far, per rendered chunk
 //   __rp_isRenderCancelled(): boolean    - polled between boot steps and per chunk; true aborts the render
@@ -74,7 +74,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  // The packs' app, consoles, protocol and placer halves, committed
+  // The packs' app, consoles, protocol and placer parts, committed
   // before the session composes, so a pack's consoles, roles, protocol nodes, placers and ROM providers are this
   // render's as they are the app's. Never rejects: a refused pack is named on the job's console and the render goes on
   // without it.

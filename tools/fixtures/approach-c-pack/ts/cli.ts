@@ -1,4 +1,4 @@
-// The fixture's CLI half: one tool, printing the N8 bridge's flag help (a contract the host owns).
+// The fixture's CLI part: one tool, printing the N8 bridge's flag help (a contract the host owns).
 import { defineCliTools } from "@retroplug/core/cliTool";
 import { COMMON_FLAGS } from "@retroplug/n8/bridge";
 

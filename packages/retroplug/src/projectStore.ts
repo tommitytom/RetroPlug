@@ -169,7 +169,7 @@ let following = false;
 let scheduled = false;
 
 /** One re-resolve of the live store, in a microtask: it runs once the code that committed has finished its synchronous
- *  stretch (loadPacks' commit, its halves marked loaded and its kind items accepted, its fallback's per-pack commits),
+ *  stretch (loadPacks' commit, its parts marked loaded and its kind items accepted, its fallback's per-pack commits),
  *  and before anything awaiting that load continues. A promise job, not a timer: the native test host never fires
  *  one. */
 function scheduleReresolve(): void {

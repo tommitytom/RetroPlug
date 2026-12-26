@@ -1,5 +1,5 @@
 # approach-c, a TS-only RetroPlug pack built on its own against the pack SDK: tools/ci.sh configures this file with
-# RetroPlugSDK_DIR set to the SDK's cmake/ folder. No native half: the pack is its TS halves alone.
+# RetroPlugSDK_DIR set to the SDK's cmake/ folder. No native part: the pack is its TS parts alone.
 cmake_minimum_required(VERSION 3.27...3.31)  # 3.27: what RetroPlug's root requires; it also sets CMP0091 NEW
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -19,7 +19,7 @@ add_custom_command(OUTPUT "${_rom}"
     VERBATIM)
 add_custom_target(approach-c-rom DEPENDS "${_rom}")
 
-retroplug_pack(approach-c TS_HALVES ROMS "${_rom}")
+retroplug_pack(approach-c TS_PARTS ROMS "${_rom}")
 # Absent where RP_PACK_PLATFORM is unset (a platform with no pack folder), as the console fixture's is.
 if(TARGET retroplug-approach-c-pack-roms)
     add_dependencies(retroplug-approach-c-pack-roms approach-c-rom)

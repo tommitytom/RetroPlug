@@ -1,4 +1,4 @@
-// This pack's UI half: two rows on the System submenu, as declarative data. `enabled` is a toggle and `frequency` a
+// This pack's UI part: two rows on the System submenu, as declarative data. `enabled` is a toggle and `frequency` a
 // range offered in steps (the nearest step shows for a value written elsewhere).
 import { defineUi, type RoleRow } from "@retroplug/ui/contribution";
 

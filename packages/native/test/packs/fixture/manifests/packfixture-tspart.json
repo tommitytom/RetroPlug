@@ -1,6 +1,6 @@
 {
-  "id": "packfixture-tshalf",
-  "name": "Pack fixture (packfixture-tshalf)",
+  "id": "packfixture-tspart",
+  "name": "Pack fixture (packfixture-tspart)",
   "version": "1.0.0",
   "license": "MIT",
   "source": "packages/native/test/packs/fixture",
@@ -11,13 +11,13 @@
   "provides": {
     "platforms": [],
     "nodeTypes": [
-      "rp.packfixture-tshalf.tone",
-      "rp.packfixture-tshalf.gain"
+      "rp.packfixture-tspart.tone",
+      "rp.packfixture-tspart.gain"
     ],
     "roles": []
   },
-  "halves": {
-    "native": "rp-packfixture-tshalf",
+  "parts": {
+    "native": "rp-packfixture-tspart",
     "app": "js/app.js"
   }
 }

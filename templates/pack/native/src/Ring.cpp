@@ -1,4 +1,4 @@
-// The pack's native half: a ring modulator, the input times a sine of the `frequency` param, and the package entry the
+// The pack's native part: a ring modulator, the input times a sine of the `frequency` param, and the package entry the
 // manifest names. A node on the node SDK (graph/node.hpp): stereo in, stereo out, one param.
 
 #include <cmath>

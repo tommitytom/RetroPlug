@@ -1,4 +1,4 @@
-// @retroplug/n8's TypeScript half (docs/modular-graph-phase-e2-design.md section 7): the client of the pack's RPC facet
+// @retroplug/n8's TypeScript part (docs/modular-graph-phase-e2-design.md section 7): the client of the pack's RPC facet
 // (packages/n8/native/src/n8/desktop/N8Rpc.hpp), the decoders of what the cart answers, and the load helpers. It takes
 // the app's RPC call rather than importing the app's backend, so the pack depends on nothing of packages/retroplug.
 //

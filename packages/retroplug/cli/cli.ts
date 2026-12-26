@@ -55,5 +55,5 @@ function route(): void {
   }
 }
 
-// A pack's tools are commands: its halves commit before the arguments are routed (loadCliPacks never rejects).
+// A pack's tools are commands: its parts commit before the arguments are routed (loadCliPacks never rejects).
 void loadCliPacks().then(route);

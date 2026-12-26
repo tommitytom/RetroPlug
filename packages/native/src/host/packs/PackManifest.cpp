@@ -87,7 +87,7 @@ struct RawManifest {
     std::optional<std::string>                                source;
     rfl::Rename<"requires", std::optional<RawRequires>>       requirements;
     std::optional<RawProvides>                                provides;
-    std::optional<std::map<std::string, std::string>>         halves;
+    std::optional<std::map<std::string, std::string>>         parts;
     std::optional<RawScript>                                  script;
     std::optional<RawProtocol>                                protocol;
     std::optional<std::map<std::string, std::vector<rfl::Generic>>> kinds;
@@ -313,7 +313,7 @@ bool isWindowsReserved(std::string_view seg) {
            stem[3] <= '9';
 }
 
-// A half's path: relative, inside the version folder, '/'-separated, printable ASCII (a path is opened as given on
+// A part's path: relative, inside the version folder, '/'-separated, printable ASCII (a path is opened as given on
 // every platform, and Windows reads a narrow path in its ANSI code page), no empty, "." or ".." segment, and no segment
 // Windows cannot hold.
 bool isInsidePath(std::string_view p) {
@@ -369,15 +369,15 @@ bool checkList(const std::optional<std::vector<std::string>>& list, const char* 
 
 }  // namespace
 
-const std::vector<std::string>& knownHalves() {
-    static const std::vector<std::string> kHalves = {"native", "app", "consoles", "protocol",
+const std::vector<std::string>& knownParts() {
+    static const std::vector<std::string> kParts = {"native", "app", "consoles", "protocol",
                                                      "ui",     "views", "cli",    "script", "placer", "kinds"};
-    return kHalves;
+    return kParts;
 }
 
-std::string PackManifest::nativeHalf() const {
-    const auto it = halves.find("native");
-    return it == halves.end() ? std::string() : it->second;
+std::string PackManifest::nativePart() const {
+    const auto it = parts.find("native");
+    return it == parts.end() ? std::string() : it->second;
 }
 
 bool isPackId(std::string_view id) {
@@ -468,7 +468,7 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
             !checkList(p->roles, "provides.roles", false, m.providesRoles, why))
             return std::nullopt;
     }
-    // A pack's node types carry its id (docs/downloadable-packs-part6-design.md section 1). Every half's types are held
+    // A pack's node types carry its id (docs/downloadable-packs-part6-design.md section 1). Every part's types are held
     // to provides.nodeTypes (script, protocol and inserts below, a native library's in PackTable), so this one check
     // holds them all, before a library opens or a script compiles; it also makes a clash between two packs impossible.
     const std::string own = "rp." + m.id + ".";
@@ -478,35 +478,35 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
                             " (a pack's node types carry its id)");
             return std::nullopt;
         }
-    if (raw->halves) {
-        for (const auto& [kind, value] : *raw->halves) {
+    if (raw->parts) {
+        for (const auto& [kind, value] : *raw->parts) {
             bool known = false;
-            for (const auto& k : knownHalves()) known = known || k == kind;
+            for (const auto& k : knownParts()) known = known || k == kind;
             if (!known) {
-                refuse(why, "halves." + echoed(kind) + " is no half this RetroPlug loads");
+                refuse(why, "parts." + echoed(kind) + " is no part this RetroPlug loads");
                 return std::nullopt;
             }
             if (kind == "native" && value != "rp-" + m.id) {
-                refuse(why, "halves.native is \"" + echoed(value) +
+                refuse(why, "parts.native is \"" + echoed(value) +
                                 "\", and a pack's library is named after its id: rp-" +
                                 m.id);
                 return std::nullopt;
             }
             if (kind != "native" && !isInsidePath(value)) {
-                refuse(why, "halves." + echoed(kind) + " is \"" + echoed(value) +
+                refuse(why, "parts." + echoed(kind) + " is \"" + echoed(value) +
                                 "\", which is not a path inside the pack");
                 return std::nullopt;
             }
         }
-        m.halves = *raw->halves;
+        m.parts = *raw->parts;
     }
-    // The largest heap a script half may declare: the box has 264 KiB of RAM in all, so no heap that fits it is larger
+    // The largest heap a script part may declare: the box has 264 KiB of RAM in all, so no heap that fits it is larger
     // (BlipToaster's is 24 KiB), and the desktop's context (desktopContextBytes: four times it at 64 bits) stays small.
     constexpr std::int64_t kMaxScriptHeap = std::int64_t{256} << 10;
-    const bool scriptHalf = m.halves.count("script") > 0;
+    const bool scriptPart = m.parts.count("script") > 0;
     if (const auto& s = raw->script) {
-        if (!scriptHalf) {
-            refuse(why, "script is set, and halves names no script half");
+        if (!scriptPart) {
+            refuse(why, "script is set, and parts names no script part");
             return std::nullopt;
         }
         if (const auto& extra = s->extra; !extra.empty()) {
@@ -535,7 +535,7 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
         spec.heapBytes = static_cast<std::uint32_t>(*s->heapBytes);
         if (!checkList(s->nodeTypes, "script.nodeTypes", false, spec.nodeTypes, why)) return std::nullopt;
         if (spec.nodeTypes.empty()) {
-            refuse(why, "script.nodeTypes is empty: a script half registers node types");
+            refuse(why, "script.nodeTypes is empty: a script part registers node types");
             return std::nullopt;
         }
         for (const auto& t : spec.nodeTypes) {
@@ -545,14 +545,14 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
             }
         }
         m.script = std::move(spec);
-    } else if (scriptHalf) {
-        refuse(why, "halves.script needs the script member (its runtime, heapBytes and nodeTypes)");
+    } else if (scriptPart) {
+        refuse(why, "parts.script needs the script member (its runtime, heapBytes and nodeTypes)");
         return std::nullopt;
     }
-    const bool protocolHalf = m.halves.count("protocol") > 0;
+    const bool protocolPart = m.parts.count("protocol") > 0;
     if (const auto& p = raw->protocol) {
-        if (!protocolHalf) {
-            refuse(why, "protocol is set, and halves names no protocol half");
+        if (!protocolPart) {
+            refuse(why, "protocol is set, and parts names no protocol part");
             return std::nullopt;
         }
         if (const auto& extra = p->extra; !extra.empty()) {
@@ -563,7 +563,7 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
         }
         ProtocolSpec spec;
         if (!p->nodes || p->nodes->empty()) {
-            refuse(why, "protocol.nodes is empty: a protocol half registers node types");
+            refuse(why, "protocol.nodes is empty: a protocol part registers node types");
             return std::nullopt;
         }
         const std::vector<rfl::Generic>& nodes = *p->nodes;
@@ -619,18 +619,18 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
         }
         spec.nodesJson = rp::graph::canonicalJson(*arr);
         m.protocol = std::move(spec);
-    } else if (protocolHalf) {
-        refuse(why, "halves.protocol needs the protocol member (its nodes and roles)");
+    } else if (protocolPart) {
+        refuse(why, "parts.protocol needs the protocol member (its nodes and roles)");
         return std::nullopt;
     }
-    const bool kindsHalf = m.halves.count("kinds") > 0;
+    const bool kindsPart = m.parts.count("kinds") > 0;
     if (const auto& k = raw->kinds) {
-        if (!kindsHalf) {
-            refuse(why, "kinds is set, and halves names no kinds half");
+        if (!kindsPart) {
+            refuse(why, "kinds is set, and parts names no kinds part");
             return std::nullopt;
         }
         if (k->empty()) {
-            refuse(why, "kinds names no kind: a kinds half registers items");
+            refuse(why, "kinds names no kind: a kinds part registers items");
             return std::nullopt;
         }
         KindsSpec spec;
@@ -664,7 +664,7 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
                     return std::nullopt;
                 }
                 if (item->extra.count("module") > 0) {
-                    refuse(why, at + " has \"module\": a pack's item runtimes are its kinds half");
+                    refuse(why, at + " has \"module\": a pack's item runtimes are its kinds part");
                     return std::nullopt;
                 }
                 if (!seen.insert(*item->id).second) {
@@ -684,8 +684,8 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
         }
         spec.kindsJson = rp::graph::canonicalJson(*member);
         m.kinds = std::move(spec);
-    } else if (kindsHalf) {
-        refuse(why, "halves.kinds needs the kinds member (each kind's items)");
+    } else if (kindsPart) {
+        refuse(why, "parts.kinds needs the kinds member (each kind's items)");
         return std::nullopt;
     }
     if (const auto& ins = raw->inserts) {
@@ -693,9 +693,9 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
             refuse(why, "inserts names no kind: leave the member out for a pack with none");
             return std::nullopt;
         }
-        if (m.nativeHalf().empty()) {
+        if (m.nativePart().empty()) {
             refuse(why,
-                   "inserts is set, and halves names no native half: an insert is a node the native half registers");
+                   "inserts is set, and parts names no native part: an insert is a node the native part registers");
             return std::nullopt;
         }
         for (const auto& [kind, generic] : *ins) {
@@ -739,7 +739,7 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
                 (m.protocol && std::find(m.protocol->nodeTypes.begin(), m.protocol->nodeTypes.end(), node) !=
                                    m.protocol->nodeTypes.end())) {
                 refuse(why, at + " names node " + echoed(node) +
-                                ", which a script or protocol half defines: an insert is a native node");
+                                ", which a script or protocol part defines: an insert is a native node");
                 return std::nullopt;
             }
             InsertSpec spec{node, *item->input, *item->output, item->enable.value_or(""), {}};
@@ -753,12 +753,12 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
             m.inserts.emplace(kind, std::move(spec));
         }
     }
-    if (m.halves.empty()) {
-        refuse(why, "halves names no half: the pack would load nothing");
+    if (m.parts.empty()) {
+        refuse(why, "parts names no part: the pack would load nothing");
         return std::nullopt;
     }
-    if (!m.nativeHalf().empty() && m.providesNodeTypes.empty()) {
-        refuse(why, "halves.native is set but provides.nodeTypes is empty: a native half registers node types");
+    if (!m.nativePart().empty() && m.providesNodeTypes.empty()) {
+        refuse(why, "parts.native is set but provides.nodeTypes is empty: a native part registers node types");
         return std::nullopt;
     }
     return m;

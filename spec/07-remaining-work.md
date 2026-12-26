@@ -28,13 +28,13 @@ than work.
 - [ ] [Native built-in node types hold no prefix](#native-built-in-node-types-hold-no-prefix)
 - [ ] [The authoring loop, and unloading a script pack](#the-authoring-loop-and-unloading-a-script-pack)
 - [ ] [A pack declaring a kind of its own](#a-pack-declaring-a-kind-of-its-own)
-- [ ] [lsdj-launchpad's app half as a pack](#lsdj-launchpads-app-half-as-a-pack)
+- [ ] [lsdj-launchpad's app part as a pack](#lsdj-launchpads-app-part-as-a-pack)
 - [ ] [A downloaded provider](#a-downloaded-provider)
 - [ ] [A pack's facet is mounted whole](#a-packs-facet-is-mounted-whole)
 - [ ] [A bytecode cache, and stripped pack code](#a-bytecode-cache-and-stripped-pack-code)
 - [ ] [Pack ROM copies are never removed](#pack-rom-copies-are-never-removed)
 - [ ] [The QuickJS-ng defects the loader works around](#the-quickjs-ng-defects-the-loader-works-around)
-- [ ] [A pack half stuck in a synchronous loop](#a-pack-half-stuck-in-a-synchronous-loop)
+- [ ] [A pack part stuck in a synchronous loop](#a-pack-part-stuck-in-a-synchronous-loop)
 - [ ] [txiki's runtime free and its uncaught-error stop](#txikis-runtime-free-and-its-uncaught-error-stop)
 - [ ] [A refused pack keeps what it registered](#a-refused-pack-keeps-what-it-registered)
 - [ ] [Pack checks still missing](#pack-checks-still-missing)
@@ -196,7 +196,7 @@ What the downloadable-packs road still needs, one entry each below: its last par
 open. What is built is the road in [the loading
 design](../docs/downloadable-packs-loading-design.md#the-road-and-where-this-part-sits) and each part's design and
 plan; the accepted limits are in the owning spec docs
-([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time),
+([02](02-native-host.md#packs-a-packages-native-part-loaded-at-run-time),
 [03](03-ts-layer.md#placeholders-and-the-live-load), [06](06-build-test.md#the-index-client)).
 
 ### A DAW harness in the SDK
@@ -262,7 +262,7 @@ their package ids; they are named in C++ where no check reads them, so `product-
 
 ### The authoring loop, and unloading a script pack
 
-A fixed pack takes a restart: there is no reload of a UI half (re-import it, remount its views), no error boundary
+A fixed pack takes a restart: there is no reload of a UI part (re-import it, remount its views), no error boundary
 around a pack's views, and no unload of a script pack (the `Engine` has `loadScriptPack` and no unload; native code is
 never unloaded, by design). ([C1 design](../docs/modular-graph-phase-c1-design.md) sections 5, 8 and 12.)
 
@@ -270,12 +270,12 @@ never unloaded, by design). ([C1 design](../docs/modular-graph-phase-c1-design.m
 
 A pack can contribute items to a contribution kind a built-in package declares (a controller app), but a pack that
 declares a kind of its own is refused. The plugin product declares no `controllerApps` kind, so a kind-carrying pack is
-refused there wholesale; skipping its kinds half would keep the rest. ([F3
+refused there wholesale; skipping its kinds part would keep the rest. ([F3
 design](../docs/modular-graph-phase-f3-design.md) section 11.)
 
-### lsdj-launchpad's app half as a pack
+### lsdj-launchpad's app part as a pack
 
-lsdj-launchpad's app half cannot build as a pack: it value-imports `@retroplug/launchpad` for `MAX_PAGE` and
+lsdj-launchpad's app part cannot build as a pack: it value-imports `@retroplug/launchpad` for `MAX_PAGE` and
 `QUANTISE_VALUES`, which a leaf module would unblock. Behind it, the contract list is both the shell's and a pack's, so
 a type only packs need (the launchpad's registry, `packageContributions`, its apps' runtime types, tracker's
 `playbackModel`) cannot be listed.
@@ -296,7 +296,7 @@ design](../docs/modular-graph-phase-e2-design.md) section 6).
 
 ### A bytecode cache, and stripped pack code
 
-A pack's script half is compiled at every launch and a TS half at every import: nothing caches the bytecode. Whether a
+A pack's script part is compiled at every launch and a TS part at every import: nothing caches the bytecode. Whether a
 downloaded pack's code is compiled stripped is the format's to say: compiled from source it keeps its debug
 information, about a quarter more memory than the stripped built-in bundle. ([C1
 design](../docs/modular-graph-phase-c1-design.md) section 13.)
@@ -309,17 +309,17 @@ nothing lists or removes a copy, or prunes those of an uninstalled pack
 
 ### The QuickJS-ng defects the loader works around
 
-Two, to port a fix for or raise upstream ([spec/02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)):
+Two, to port a fix for or raise upstream ([spec/02](02-native-host.md#packs-a-packages-native-part-loaded-at-run-time)):
 QuickJS-ng frees module structs while a pending async module's callback still holds one (bellard/quickjs#280; the
 teardown collection in `PackHostRuntime` works around it, a chain held only by a global or a module scope still depends
 on free order, and Bellard's module refcounting would remove it), and `js_execute_sync_module` leaves an unreachable
 rejected promise when a module body throws synchronously (the loader cancels the report by reason).
 
-### A pack half stuck in a synchronous loop
+### A pack part stuck in a synchronous loop
 
-A pack half stuck in a synchronous loop hangs its host: the load budget bounds a half that never settles, not one that
-never yields. The runtimes need `JS_SetInterruptHandler` (a render job's half is ended only by the job's cancel
-interrupt). ([spec/02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time).)
+A pack part stuck in a synchronous loop hangs its host: the load budget bounds a part that never settles, not one that
+never yields. The runtimes need `JS_SetInterruptHandler` (a render job's part is ended only by the job's cancel
+interrupt). ([spec/02](02-native-host.md#packs-a-packages-native-part-loaded-at-run-time).)
 
 ### txiki's runtime free and its uncaught-error stop
 
@@ -332,14 +332,14 @@ design](../docs/downloadable-packs-part4-design.md).)
 ### A refused pack keeps what it registered
 
 A pack refused in TS keeps its protocol node types, its kind items' runtimes and their ids in every Engine; a kinds pack
-refused later in `syncPacks` keeps its kind items live; a script half refused after its registration keeps one of the
+refused later in `syncPacks` keeps its kind items live; a script part refused after its registration keeps one of the
 desktop's 32 MicroQuickJS pack slots. The one a user meets: the control plane still offers a pack's controller app when
 its Engine refused the pack (TS hears of it through `refusedPacks`), and the session then finds no app.
 
 ### Pack checks still missing
 
 Two packs requiring each other's platforms load in the order given and one is refused, where the table could refuse
-them as a cycle, as it does `requires.packs`; native accepts a kinds half with no app half, which the TS loader always
+them as a cycle, as it does `requires.packs`; native accepts a kinds part with no app part, which the TS loader always
 refuses; a kind item is checked by its id alone, so a malformed runtime fails at block time; the protocol checks exist
 twice (the generator's and `protocolSpec.ts`'s) and refuse neither an `out` naming itself, an `out` with its own
 `out`, nor a role placed as an out decoder; a built-in package's placer key is not held to its project sections, as
@@ -348,10 +348,10 @@ a pack's is; and the installer does not hold a pack's `roms` (the index check an
 ### What a pack may reach
 
 Undecided: whether `@retroplug/testing` belongs in a pack's reach (the app's shared set hands it over beside `react`);
-a rule keeping an `app` half from UI modules (one that imports a UI contract loads in the control plane and is refused
+a rule keeping an `app` part from UI modules (one that imports a UI contract loads in the control plane and is refused
 in a render); a check that a `PACK_BUNDLED` module holds no top-level mutable state (it is held to its imports only);
 and whether `RP_API_LEVEL`'s rule names the script host's definition shape (`__rp_scriptNodes`) and block API, which a
-protocol half's bundled `@retroplug/core` (the SDK's source) depends on.
+protocol part's bundled `@retroplug/core` (the SDK's source) depends on.
 
 ### Pack tests still missing
 
@@ -359,7 +359,7 @@ No test refuses an id before its library opens (an API-level refusal) and then i
 three or more kinds has no seed regression test; the protocol span-label case runs only in a `RETROPLUG_PROFILE` build,
 which no CI leg builds; and `packs-cart-hint` checks the Suggested Pack row by name, since the UI harness cannot count
 rows by text. The device check's `rp.n8.midi-policy` type case (the n8 script pack joined the check's image) is unproven
-on hardware until the next rig run; no in-tree pack carries a script half built from a package's own script pack, so
+on hardware until the next rig run; no in-tree pack carries a script part built from a package's own script pack, so
 `retroplug_pack`'s `--script-from` path is held by the halves tool's own cases alone. ([M4a's
 design](../docs/downloadable-packs-m4a-design.md), [part 5's design](../docs/downloadable-packs-part5-design.md), [part
 6's design](../docs/downloadable-packs-part6-design.md).)
@@ -367,7 +367,7 @@ design](../docs/downloadable-packs-m4a-design.md), [part 5's design](../docs/dow
 ### The device-pack toolchain compiles against upstream's library
 
 The built-in device packs are compiled by `mqjs` against upstream's `mqjs_stdlib` and run over `rp_mqjs_stdlib`,
-relying on the relocator's atom matching; a loaded pack's script half is already compiled against RetroPlug's library,
+relying on the relocator's atom matching; a loaded pack's script part is already compiled against RetroPlug's library,
 and the toolchain should be too.
 
 ### A render's pack refusals reach no listing
@@ -420,10 +420,10 @@ channel would cover both. ([M3's design](../docs/downloadable-packs-m3-design.md
 
 ### The pack SDK's gaps
 
-The SDK's `packages.cmake` cannot build a script half (`retroplug.script` runs `build-device-pack.mjs`, which the SDK
+The SDK's `packages.cmake` cannot build a script part (`retroplug.script` runs `build-device-pack.mjs`, which the SDK
 does not carry); a TS-only pack is declared from the root, since a package with no `native/` has no CMakeLists to call
 `retroplug_pack()` from; a pack's own tests are not typechecked (the `pack:<id>/*` modules have no declarations); the
-halves tool ships as three files, not one bundled `.mjs`; and the embedded SDK's hash follows the cli set's split, so a
+parts tool ships as three files, not one bundled `.mjs`; and the embedded SDK's hash follows the cli set's split, so a
 dispatcher-only change rewrites a consumer's `.d.ts` stamp. ([part 3's
 design](../docs/downloadable-packs-part3-design.md).)
 
@@ -456,7 +456,7 @@ design](../docs/downloadable-packs-part3-design.md), [part 2's design](../docs/d
 
 The Node addon (`packages/native/node`) and the Node SDK (`build/cli-sdk`) load no pack, so the addon's sessions see
 none. A native load is the launch's (`ensureLaunchPacks` on the addon's own process, before its first Engine); the TS
-halves need a `module.register` hook that resolves a pack's halves, whose `pack:<id>/<half>` imports and shared
+parts need a `module.register` hook that resolves a pack's parts, whose `pack:<id>/<part>` imports and shared
 modules (`react`, `zod`, the contract modules) it points at the shell's own copies, as the txiki hosts' loader does.
 The proof is a PCM parity case: the addon with the console fixture's packs (`consolefix` and its cart pack) renders
 what QuickJS renders with them, bit for bit, as it does built in (the parity case runs two mGBs today, its NES leg

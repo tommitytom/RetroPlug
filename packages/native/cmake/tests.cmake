@@ -62,7 +62,7 @@ add_custom_command(
     COMMENT "Compiling the shared module loader's fixture"
     VERBATIM)
 
-# The pack loader's fixture (test/plugin/pack-modules-fixture): seven development packs with JS halves alone, staged
+# The pack loader's fixture (test/plugin/pack-modules-fixture): seven development packs with JS parts alone, staged
 # with this build's API level so a level bump needs no edit there.
 set(_pm_src "${CMAKE_CURRENT_SOURCE_DIR}/test/plugin/pack-modules-fixture")
 set(_pm_out "${CMAKE_BINARY_DIR}/test/pack-modules-fixture")
@@ -196,7 +196,7 @@ retroplug_add_test_binary(
     INCLUDES ${RP_QUICKJS_INCLUDE}
              ${CMAKE_SOURCE_DIR}/packages/n8/native/test   # FakeN8.hpp (N8Adapters.test.cpp), QjsRpc.hpp
              ${CMAKE_BINARY_DIR}/packages/test             # named/ and without/, rp_product_providers.hpp (below)
-    DEFS     RP_PACKS_BUILD_DIR="${CMAKE_BINARY_DIR}/packs"  # the fixture packs' halves, which the fixture row loads
+    DEFS     RP_PACKS_BUILD_DIR="${CMAKE_BINARY_DIR}/packs"  # the fixture packs' parts, which the fixture row loads
              RP_MGB_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/mgb/rom/mGB.gb"
              RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
              RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms"
@@ -210,7 +210,7 @@ retroplug_add_test_binary(
 
 add_dependencies(retroplug-engine-graph-test retroplug-script-test-bundle)  # the embedded bytecode first
 # The fixture row of BuildGraphGoldens plans the fixture console's and trackfix's protocol nodes, which it loads as
-# script packs from the builds of those halves (RP_PACKS_BUILD_DIR above).
+# script packs from the builds of those parts (RP_PACKS_BUILD_DIR above).
 add_dependencies(retroplug-engine-graph-test retroplug-consolefix-pack retroplug-trackfix-pack)
 
 # The product table and its golden (test/engine-graph/Packages.test.cpp): a binary of its own, since the table must link
@@ -249,10 +249,10 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/test/packs/kinds-fixture ${CMAKE_BI
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/test/packs/console-fixture ${CMAKE_BINARY_DIR}/packs-console-fixture
                  EXCLUDE_FROM_ALL)
 
-# tplcheck: the pack template's native half (templates/pack/native) with its placeholders filled in, built and tested on
+# tplcheck: the pack template's native part (templates/pack/native) with its placeholders filled in, built and tested on
 # every leg, so /W4 /WX and Apple clang meet the template here before any pack developer does. Each file is written
 # into the build tree only when its content changed, and is configure input, so an edit to the template re-runs the
-# configure and the rebuild follows. The template's pack.json, root CMakeLists.txt and TS halves are not built here
+# configure and the rebuild follows. The template's pack.json, root CMakeLists.txt and TS parts are not built here
 # (`build.yml`'s `sdk-fixture` job scaffolds and builds the whole repo from the SDK).
 set(_rp_tplcheck_id tplcheck)
 set(_rp_tplcheck_native "${CMAKE_SOURCE_DIR}/templates/pack/native")
@@ -286,9 +286,9 @@ retroplug_add_test_binary(
              test/packs/PackEngines.test.cpp       # a pack in a running Engine, two Engines, a live load under audio
              test/packs/ConsoleFixturePack.test.cpp  # the fixture console as a pack, its PCM held to the static build's
              test/packs/BoundaryRules.test.cpp     # the host's code casts nothing by RTTI
-             test/packs/PackScript.test.cpp        # the script half: compiled at load, in the table and in Engines
-             test/packs/PackProtocol.test.cpp      # the protocol half: the table's trial, the pack list, every Engine
-             test/packs/PackKinds.test.cpp         # the kinds half: the table's trial, the pack list, Engines
+             test/packs/PackScript.test.cpp        # the script part: compiled at load, in the table and in Engines
+             test/packs/PackProtocol.test.cpp      # the protocol part: the table's trial, the pack list, every Engine
+             test/packs/PackKinds.test.cpp         # the kinds part: the table's trial, the pack list, Engines
              test/packs/PackFollowers.test.cpp     # the contexts that follow the table's live loads (m5d design 1)
              ${SCRIPT_TEST_BUNDLE_C}               # rp_script_test_bundle: the other script bundle PackKinds.test.cpp builds an Engine on
     LIBS     retroplug-backend                     # Engine, the process's pack table, the folder model
@@ -316,7 +316,7 @@ add_dependencies(retroplug-packs-test retroplug-script-fixture-packs)
 if(TARGET retroplug-trackfix-pack)  # absent on a platform with no pack folder (cmake/packs.cmake)
     add_dependencies(retroplug-packs-test retroplug-trackfix-pack retroplug-trackfix-pack-archive)
 endif()
-# tsfix-proto and tsfix-kind, built from their packages by tools/build-pack-halves.mjs
+# tsfix-proto and tsfix-kind, built from their packages by tools/build-pack-parts.mjs
 add_dependencies(retroplug-packs-test retroplug-ts-fixture-packs)
 if(TARGET retroplug-consolefix-pack)  # absent on a platform with no pack folder (cmake/packs.cmake)
     add_dependencies(retroplug-packs-test retroplug-consolefix-pack retroplug-consolefix-pack-archive)
@@ -367,7 +367,7 @@ endif()
 # mode by cmake/check-manifest.cmake) with its own reason, so a rule that stopped firing fails the configure rather than
 # going unnoticed; and the manifests that must read do: the N8 pack's, whose desktop entry names a provider and its
 # facet, devtest's, with a native entry and a script pack, a scratch package that is a script pack alone, one whose
-# contributions are its app and protocol members, the TS half with no native part, one whose only half is a CLI tool,
+# contributions are its app and protocol members, the TS part with no native part, one whose only half is a CLI tool,
 # and one that is an embed alone.
 set(_rp_refused_manifests
     "ProviderOnDevice|entry rp_scratch_package is `device` and names a provider or an rpc"
@@ -375,7 +375,7 @@ set(_rp_refused_manifests
     "RpcWithoutProvider|entry scratch-desktop names an rpc and no provider"
     "ProviderWithoutDevice|entry scratch-desktop needs \"device\": true or false"
     "EntryWithProvider|would drop the node type with the service"
-    "NoContributionMember|has none of a retroplug.native, retroplug.script, retroplug.protocol or retroplug.embed field, nor a TS half"
+    "NoContributionMember|has none of a retroplug.native, retroplug.script, retroplug.protocol or retroplug.embed field, nor a TS part"
     "ScriptNotObject|retroplug.script is a STRING, not an object"
     "ScriptWithoutEntry|retroplug.script needs an \"entry\""
     "ScriptEntryMissing|retroplug.script's entry nope.ts does not exist"

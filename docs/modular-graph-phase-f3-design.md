@@ -15,7 +15,7 @@ section 10, answered there.
 
 The shape is the E2 shape (the N8 pack, [modular-graph-phase-e2-design.md](modular-graph-phase-e2-design.md)): a portable
 native target with the nodes, a desktop target with the host's half, a provider the product starts without naming a class,
-an RPC facet the TS reaches the hardware through. What is new is a TS half whose portable core is **proved on
+an RPC facet the TS reaches the hardware through. What is new is a TS part whose portable core is **proved on
 MicroQuickJS** (as the branch proved it can run there) by the toolchain's scenario mode, and a new contribution kind,
 `controllerApps`.
 
@@ -510,7 +510,7 @@ found; this section records what was built, where it departs from the design as 
 2. `feat(packages): the controllerApps kind, and the LSDj bridge that contributes MI.MAP`: the contribution kind
    (generator, augmentation, fixtures, the zod-free route), `packages/lsdj-launchpad`, the second scenario, the sync
    override as manifest data and the clocked-tick fix.
-3. `feat(launchpad): the pack's native half, its provider and its facet`: `retroplug-launchpad` and
+3. `feat(launchpad): the pack's native part, its provider and its facet`: `retroplug-launchpad` and
    `retroplug-launchpad-desktop`, the link on fixed slots with generations, the writer thread, `PortClaim`, the pool, the
    provider and the 12-method facet, ABI 2, `PROVIDERS`, the transport's tests.
 4. `feat(launchpad): the products on the pack's provider, and the shell on its facet`: the provider in the SDL, the headless

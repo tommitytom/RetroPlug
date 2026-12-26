@@ -1,10 +1,10 @@
-// A pack's script half: a device script pack shipped as the ES5 source the
+// A pack's script part: a device script pack shipped as the ES5 source the
 // device-pack toolchain writes, compiled when the pack loads. Here: the host's compiler, run on the toolchain's own
 // bundles. Its bytes are not mqjs -o's: mqjs compiles against upstream's standard library and this host against
 // RetroPlug's (upstream's tables and the node SDK's names), and a bytecode's references to the library's atoms are the
 // table's own (deps/mquickjs's relocation: "add atom checksum to avoid problems if the stdlib is modified"). Compiled
 // here, a pack is bound to the table that runs it; what holds it is that it is the same each time and that the host
-// loads it, and a pack folder with no script half loading as one (below).
+// loads it, and a pack folder with no script part loading as one (below).
 //
 // Run via `pnpm test:plugin packs-test` or `build/bin/retroplug-packs-test "[packs-script]"`.
 
@@ -119,7 +119,7 @@ using rp::host::packs::PackLoad;
 using rp::host::packs::PackTable;
 using rp::host::packs::test::fixture;
 
-TEST_CASE("a script half compiles at load and its package joins the pack's", "[packs-script]") {
+TEST_CASE("a script part compiles at load and its package joins the pack's", "[packs-script]") {
     PackTable table(rp::graph::productPackages());
     const PackLoad load = table.load(fixture("scriptfix"));
     INFO(load.error);
@@ -133,7 +133,7 @@ TEST_CASE("a script half compiles at load and its package joins the pack's", "[p
     CHECK(table.find("devtest") != nullptr);
 }
 
-TEST_CASE("a script half is refused, and the pack with it, for each fault", "[packs-script]") {
+TEST_CASE("a script part is refused, and the pack with it, for each fault", "[packs-script]") {
     // Every variant is the pack devtest, in a folder of its own. Each but the twin is refused in a table of its own;
     // the twin is loaded after scriptfix and refused for its id, before anything is compiled.
     const auto refused = [&](const char* folder, const char* reason, bool afterGood = false) {
@@ -147,12 +147,12 @@ TEST_CASE("a script half is refused, and the pack with it, for each fault", "[pa
         CHECK((table.find("devtest") != nullptr) == afterGood);
     };
     refused("scriptfix-twin", "pack devtest is loaded already from", true);
-    refused("scriptfix-types", "its script half is refused");
-    refused("scriptfix-syntax", "its script half (js/script.js) does not compile: devtest.js");
+    refused("scriptfix-types", "its script part is refused");
+    refused("scriptfix-syntax", "its script part (js/script.js) does not compile: devtest.js");
     refused("scriptfix-nofile", "script.runtime names js/missing.js, which the pack does not have");
 }
 
-TEST_CASE("a script half whose type a registered package holds is refused before it compiles", "[packs-script]") {
+TEST_CASE("a script part whose type a registered package holds is refused before it compiles", "[packs-script]") {
     // A first table's devtest script package, given to a second as a built-in, holds the types scriptfix registers.
     PackTable first(rp::graph::productPackages());
     const PackLoad good = first.load(fixture("scriptfix"));
@@ -166,7 +166,7 @@ TEST_CASE("a script half whose type a registered package holds is refused before
     CHECK(table.find("devtest") == nullptr);
 }
 
-TEST_CASE("every Engine registers a loaded script half, and a document places its types", "[packs-script]") {
+TEST_CASE("every Engine registers a loaded script part, and a document places its types", "[packs-script]") {
     PackTable table(rp::graph::productPackages());
     PackTable none(rp::graph::productPackages());
     REQUIRE(table.load(fixture("scriptfix")));
@@ -182,7 +182,7 @@ TEST_CASE("every Engine registers a loaded script half, and a document places it
     CHECK(placed.ok);
 }
 
-TEST_CASE("a script half whose types clash is refused before it takes a MicroQuickJS pack slot", "[packs-script]") {
+TEST_CASE("a script part whose types clash is refused before it takes a MicroQuickJS pack slot", "[packs-script]") {
     PackTable table(rp::graph::productPackages());
     REQUIRE(table.load(fixture("scriptfix")));
     // The host holds a few dozen packs for the life of the process, so a refusal that registered would run it out.
@@ -196,23 +196,23 @@ TEST_CASE("a script half whose types clash is refused before it takes a MicroQui
 using rp::host::packs::test::runBlock;
 
 // trackfix's whole pack (the fixture tracker cart, built by retroplug-trackfix-pack): a TS-only pack with its app, ui,
-// views and protocol halves.
+// views and protocol parts.
 fs::path trackfixPack() { return fs::path(RP_PACKS_BUILD_DIR) / "trackfix" / "1.0.0"; }
 
-TEST_CASE("trackfix's pack folder carries its app, ui, views and protocol halves, and no script half",
+TEST_CASE("trackfix's pack folder carries its app, ui, views and protocol parts, and no script part",
           "[packs-script]") {
     PackTable table(rp::graph::productPackages());
-    table.setProtocolTrial(rp::host::packs::protocolTrial());  // trackfix has a protocol half
+    table.setProtocolTrial(rp::host::packs::protocolTrial());  // trackfix has a protocol part
     const PackLoad load = table.load(trackfixPack());
     INFO(load.error);
     REQUIRE(load);
-    for (const char* half : {"js/app.js", "js/ui.js", "js/views.js", "js/protocol.js"}) {
-        INFO(half);
-        CHECK(fs::exists(trackfixPack() / half));
+    for (const char* part : {"js/app.js", "js/ui.js", "js/views.js", "js/protocol.js"}) {
+        INFO(part);
+        CHECK(fs::exists(trackfixPack() / part));
     }
-    for (const char* half : {"js/script.js", "js/script.device.js"}) {
-        INFO(half);
-        CHECK(!fs::exists(trackfixPack() / half));
+    for (const char* part : {"js/script.js", "js/script.device.js"}) {
+        INFO(part);
+        CHECK(!fs::exists(trackfixPack() / part));
     }
     CHECK(!load.pack->script);
     CHECK(load.pack->manifest.requiresPlatforms == std::vector<std::string>{"fixture"});

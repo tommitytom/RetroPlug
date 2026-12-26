@@ -46,7 +46,7 @@ beside its binary; 2b moves the repo.
 
 | Question | Decision |
 |---|---|
-| What stays built in | SameBoy and its Game Boy carts (LSDj, mGB), the shared infrastructure (core, dsp, midi, audio, ui) and the hardware integrations (N8, Launchpad). Everything else becomes a pack: Mesen, the Mega Drive core, risa, smsggdj, BlipToaster. So part 1 loads native nodes, the app, consoles, UI and CLI halves and script nodes, and no device provider |
+| What stays built in | SameBoy and its Game Boy carts (LSDj, mGB), the shared infrastructure (core, dsp, midi, audio, ui) and the hardware integrations (N8, Launchpad). Everything else becomes a pack: Mesen, the Mega Drive core, risa, smsggdj, BlipToaster. So part 1 loads native nodes, the app, consoles, UI and CLI parts and script nodes, and no device provider |
 | The N8 and Mesen | The N8 package stays built in with the USB link, the real cart's `rp.n8.nes` node and the hardware tools; none of it uses Mesen's code. The emulated N8 (its FIFO, SD card and link model) is Mesen's and goes with the Mesen pack. Today `buildGraph` places the real cart's node beside the first NES system, and the opt-out (`driveRealCart`) is a field of Mesen's role, so a real cart is driven only alongside an emulated NES; whether part 2 keeps that or loosens it is part 2's to decide |
 | Compatibility | An API level: one integer, bumped by hand in any commit that breaks packs (the C ABI, `SystemBase` and the contract headers, the TS contract modules). A pack records the level it was built against and is refused at any other. The TS contract is not frozen; the API level is what lets it move, and a downstream CI job (part 3) runs the first-party packs' tests against each RetroPlug change |
 | When a pack takes effect | Installing takes effect at once, live; updating and removing take effect at the next launch (native code is never unloaded) |
@@ -56,7 +56,7 @@ beside its binary; 2b moves the repo.
 
 Rejected: regenerating the registries and re-bundling inside the app on install (it puts a bundler in the plugin, the
 CLI and the web build, and a reload restarts the control plane), and running each pack in a JS context of its own
-behind a message protocol (every contribution kind would need one, and the C1 design already put a pack's UI half in
+behind a message protocol (every contribution kind would need one, and the C1 design already put a pack's UI part in
 the app's realm; it can be layered on later for untrusted packs).
 
 ## 1. The pack on disk
@@ -100,41 +100,41 @@ rename), so a plugin and a standalone installing at the same moment cannot corru
   "license": "GPL-3.0-only", "source": "https://github.com/.../RetroPlug-mesen",
   "requires": { "packs": [], "platforms": [] },
   "provides": { "platforms": ["nes", "sms", "gg", "gba"], "nodeTypes": ["rp.mesen.nes", "..."], "roles": ["mesen"] },
-  "halves": { "native": "rp-mesen", "app": "js/app.js", "consoles": "js/consoles.js",
+  "parts": { "native": "rp-mesen", "app": "js/app.js", "consoles": "js/consoles.js",
               "ui": "js/ui.js", "cli": "js/cli.js" }
 }
 ```
 
-A cart pack with QuickJS script nodes (a hypothetical `acme`) adds the `protocol` half and member, and a `placer`:
+A cart pack with QuickJS script nodes (a hypothetical `acme`) adds the `protocol` part and member, and a `placer`:
 
 ```json
 {
   "id": "acme", "version": "1.0.0", "apiLevel": 3,
   "provides": { "nodeTypes": ["rp.acme.sync"], "roles": ["acme-sync"] },
-  "halves": { "app": "js/app.js", "protocol": "js/protocol.js", "placer": "js/placer.js" },
+  "parts": { "app": "js/app.js", "protocol": "js/protocol.js", "placer": "js/placer.js" },
   "protocol": { "nodes": [ { "type": "rp.acme.sync", "...": "the node's wiring" } ], "roles": { "acme-sync": "rp.acme.sync" } }
 }
 ```
 
-A pack contributing items to a contribution kind a built-in package declares (a controller app) adds the `kinds` half and
+A pack contributing items to a contribution kind a built-in package declares (a controller app) adds the `kinds` part and
 member:
 
 ```json
 {
-  "halves": { "app": "js/app.js", "kinds": "js/kinds.js" },
+  "parts": { "app": "js/app.js", "kinds": "js/kinds.js" },
   "kinds": { "controllerApps": [ { "id": "acme-app", "syncOverride": { "...": "the kind's data keys" } } ] }
 }
 ```
 
 - `kinds` is the data of the pack's kind items, by kind, each entry an `id` and the data keys the kind declares; the control
-  half is in the app half under the kind's name, and the runtime is the `kinds` half. The two members go together (one
+  half is in the app part under the kind's name, and the runtime is the `kinds` part. The two members go together (one
   without the other is refused), and a pack declaring a kind of its own is refused.
 
 - `protocol` is the wiring of a pack's QuickJS script nodes (each node's `type` and its `midiIn`, `writes`, `launches`,
   `serialOut`, `midiOut`, `capture` and `out`, no `label`: the script host numbers span labels at load) and the role kinds
-  placed as them (`buildGraph` places a role's node from that role table); it goes with the `protocol` half. A `placer`
-  half (an ES module default-exporting a `GraphPlacer`) places nodes for its project section's model, the unwired ones. A placer places a model only when the app half contributes a project service under its key that
-  publishes a non-null model, and the key must be one of the app half's project sections.
+  placed as them (`buildGraph` places a role's node from that role table); it goes with the `protocol` part. A `placer`
+  part (an ES module default-exporting a `GraphPlacer`) places nodes for its project section's model, the unwired ones. A placer places a model only when the app part contributes a project service under its key that
+  publishes a non-null model, and the key must be one of the app part's project sections.
 - `apiLevel` must equal RetroPlug's, or the pack is refused with a message saying which side is out of date.
 - `provides` is what part 5 resolves against, so the loader holds the pack to it: a pack that registers a platform, a
   node type or a role it does not declare is refused.
@@ -154,9 +154,9 @@ uses a small vendored zip reader (miniz, MIT): Mesen carries a copy today, which
 written), the installer (`PackInstall`, the one `state.lock` hold, a pending version for a loaded pack, the remove at
 the next launch) and the writers of `state.json` they add are in; `retroplug_pack()` writes the archives
 (`retroplug-<package>-pack-archive`), and
-[spec/02](../spec/02-native-host.md#packs-a-packages-native-half-loaded-at-run-time) describes them.
+[spec/02](../spec/02-native-host.md#packs-a-packages-native-part-loaded-at-run-time) describes them.
 
-## 2. The native half
+## 2. The native part
 
 **The entry.** A pack's library exports one C function:
 
@@ -190,16 +190,16 @@ virtual functions. Wrapping `SystemBase` in C would be a large refactor, so the 
   are hidden but for the entry, so two packs' copies, or a pack's and the plugin's, cannot clash.
 
 **Platforms:** `linux-x64`, `linux-arm64`, `macos-universal`, `windows-x64`; the loader takes `native/<platform>/`. A
-pack with a native half and no library for this platform is refused, naming the platform.
+pack with a native part and no library for this platform is refused, naming the platform.
 
 **The Pico does not change**: a package's `device: true` native target still compiles into the firmware at build time.
 
-## 3. The TypeScript halves
+## 3. The TypeScript parts
 
-**What a pack ships.** The SDK's build makes each half one ES module bundle (`app.js`, `consoles.js`, `protocol.js`,
+**What a pack ships.** The SDK's build makes each part one ES module bundle (`app.js`, `consoles.js`, `protocol.js`,
 `ui.js`, `cli.js`, `script.js`), leaving every `@retroplug/*` import and the host modules (`react`,
 `react/jsx-runtime`, `lvgljs`, `lvgljs-ui`, `retroplug-cli`) external, so a pack never carries its own copy of the
-contract. Bundles are JavaScript source, not bytecode: source runs on txiki's QuickJS, the web's QuickJS and Node alike. This holds for the `script` half too: its ES5 source is
+contract. Bundles are JavaScript source, not bytecode: source runs on txiki's QuickJS, the web's QuickJS and Node alike. This holds for the `script` part too: its ES5 source is
 compiled to MicroQuickJS bytecode at load, never shipped as bytecode.
 The host compiles a bundle to bytecode at load and keeps it in the bytecode cache (section 1), keyed by the pack, its
 version and the QuickJS version.
@@ -214,17 +214,17 @@ version and the QuickJS version.
   the host modules of [host-modules.json](../packages/retroplug/host-modules.json)). A pack importing anything else is
   refused by the SDK's build and again at load. That list is the contract the API level guards.
 
-**Where each half loads.** `app`, `consoles` and `placer` into the control plane, the render worker and the CLI; `ui`
+**Where each part loads.** `app`, `consoles` and `placer` into the control plane, the render worker and the CLI; `ui`
 into the UI's realm (the same txiki runtime, as the [C1 design](modular-graph-phase-c1-design.md) section 8 set out);
 `cli` into the CLI; `script` is a device script pack (MicroQuickJS), shipped as ES5 source and compiled at load, and
-registered in every Engine; a pack's QuickJS script nodes are its protocol nodes: the `protocol` half is global code,
+registered in every Engine; a pack's QuickJS script nodes are its protocol nodes: the `protocol` part is global code,
 not a module, that every Engine loads at `syncPacks` as `rp.<id>.protocol` (`ScriptHost::loadAppPack`), and its wiring
 (pack.json's `protocol` member) commits into the live protocol registries in the control plane, the render worker and
-the CLI, with the placer half. The `kinds` half is global code too, but it runs in the built-in script contexts, not a
+the CLI, with the placer part. The `kinds` part is global code too, but it runs in the built-in script contexts, not a
 pack's own: every Engine built on the embedded bundle loads each loaded pack's kinds chunk after the built-in bundle,
 from construction, so every host loads its launch packs before it builds an Engine, and a pack installed live gets its
 kind items at the next launch; its data and control half commit in the control plane, the render worker and the CLI with
-the app half.
+the app part.
 
 **Live registries.** A small `Registry` replaces each generated constant consumers read today: the ROM providers, the
 roles, the tracker integrations, the kit formats, the config and project sections, the project services, the embeds,
@@ -240,7 +240,7 @@ embed id or marker role declared twice, a role naming a node no package wires, a
 capture rules. The same mistake fails the same way at build time and at load.
 
 **All or nothing.** A pack registers into a staging copy of every registry, and the copy is committed only once every
-half and the native library have loaded and passed. A refused pack registers nothing and shows its reason in
+part and the native library have loaded and passed. A refused pack registers nothing and shows its reason in
 Settings > Packs.
 
 **Script-node span labels.** The built-in script nodes keep 16 to N. A loaded pack's script nodes take the next free
@@ -290,7 +290,7 @@ as `ensureLaunchPacks`'s `devDirs`; the CLI loads none of it.
 ## 5. Tests
 
 **The proof is real packages.** Part 1 builds Mesen and BlipToaster from this tree as packs and loads them at run time.
-Between them they carry every half part 1 promises: Mesen native, app, consoles and ui; BlipToaster app, ui,
+Between them they carry every part that part 1 promises: Mesen native, app, consoles and ui; BlipToaster app, ui,
 script and cli, and `requires.platforms: ["nes"]`. A test product (the desktop list without `mesen` and
 `bliptoaster` in part 1; since part 2a the desktop list carries no mesen; the shared `n8` stays built in) loads both from `build/packs/`, and Mesen's and BlipToaster's existing
 cases run against it and must pass unchanged: the parity baselines, the kits, the renders, the emulated N8,
@@ -299,7 +299,7 @@ shipped desktop product does not change in part 1; part 2 drops Mesen from it.
 
 **A fixture pack** in the tree, built in deliberately broken variants: the wrong API level, a duplicate role kind or
 node type, a registration its `provides` does not declare, no library for this platform, a CLI command colliding with a
-built-in, a half that throws while loading. Each is refused with its message and leaves nothing registered.
+built-in, a part that throws while loading. Each is refused with its message and leaves nothing registered.
 
 **Placeholders.** A project naming a missing pack saves back byte for byte; installing the pack live turns the
 placeholder into a running system with its ROM and roles intact; a refused pack's systems show the "needs updating"

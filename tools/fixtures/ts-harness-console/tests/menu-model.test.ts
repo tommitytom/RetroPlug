@@ -1,7 +1,7 @@
-// A session composes a system's instance menu from its packs' ui halves, and runs its rows (menuModel, the SDK's
+// A session composes a system's instance menu from its packs' ui parts, and runs its rows (menuModel, the SDK's
 // headless menu model; docs/downloadable-packs-part6-design.md), on the real backend. Run by
 // tools/run-cli-ts-tests.sh section 9c against the default CLI (the console and trackfix on the pack path) and, in its
-// pack mode, against one that installed them, so a session child that loaded no pack's ui half fails here. RP_TF_ROM
+// pack mode, against one that installed them, so a session child that loaded no pack's ui part fails here. RP_TF_ROM
 // names trackfix's ROM (trackfix.rpfix) and RP_FIX_ROM the fixture console's (tone.rpfix); each is copied into the
 // config folder, so a row that writes the ROM or a file writes a scratch copy.
 import { test, expect, bootSession, menuModel, type MenuNode } from "retroplug-cli";
@@ -20,7 +20,7 @@ plugin.__rpcSend = (request: unknown): unknown => {
 
 const s = bootSession();
 const model = menuModel(s);
-// Each case awaits the model; a refusal (a pack whose ui half did not load) fails the first, naming the pack.
+// Each case awaits the model; a refusal (a pack whose ui part did not load) fails the first, naming the pack.
 const cfg = (name: string): string => `${s.backend.configDir()}/${name}`;
 
 function stage(src: string | undefined, name: string): string {
@@ -64,7 +64,7 @@ const overridesOf = (id: number): unknown[] => {
   return Array.isArray(raw) ? raw : [];
 };
 
-test("menuModel loads the packs' ui halves, and pins the devices off", async () => {
+test("menuModel loads the packs' ui parts, and pins the devices off", async () => {
   const menu = await model;
   const tf = trackfix("tf-ids");
   const fix = load(stage(tjs.env.RP_FIX_ROM, "tone.rpfix"));

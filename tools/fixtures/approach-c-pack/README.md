@@ -1,8 +1,8 @@
 # approach-c
 
-A TS-only RetroPlug pack that proves "approach C": its protocol half bundles the node API (`@retroplug/core`) from the
-SDK's source, its app half bundles dsp's packing and tracker's NES font and imports the host's kit jobs and kit chain
-as contracts, and its CLI half imports the N8 bridge as a contract. It also carries one generated ROM
+A TS-only RetroPlug pack that proves "approach C": its protocol part bundles the node API (`@retroplug/core`) from the
+SDK's source, its app part bundles dsp's packing and tracker's NES font and imports the host's kit jobs and kit chain
+as contracts, and its CLI part imports the N8 bridge as a contract. It also carries one generated ROM
 (`roms/approach-c.bin`, licence file the root `LICENSE`), staged through the SDK's `retroplug_pack(... ROMS ...)`,
 listed by `retroplug-cli pack roms` and present in the archive.
 

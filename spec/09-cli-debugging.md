@@ -55,19 +55,19 @@ TS session at build time; the binary runs the JS). See the CLI scaffold in
   [src/packs/loadPackNow.ts](../packages/retroplug/src/packs/loadPackNow.ts)) loads one development pack folder
   into the session now, and answers `{ loaded: id }` once the host and the session's loader both took it, or
   `{ refused: why }`; it never rejects. The next system the session boots sees what the pack provides, and an open
-  project's placeholders it provides come alive. An installed pack loads the same TS half
+  project's placeholders it provides come alive. An installed pack loads the same TS part
   ([`installPack`](../packages/retroplug/src/packs/installPack.ts), [below](#the-pack-command-and---pack)). The Node
   addon's SDK loads no pack and answers a refusal
-  ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)). `renderAudioPerSystem` returns one buffer
+  ([02](02-native-host.md#packs-a-packages-native-part-loaded-at-run-time)). `renderAudioPerSystem` returns one buffer
   per project slot, an empty slot's silent.
 - **The menu model**: `menuModel(session)` composes each system's instance menu as the UI does (every loaded pack's ui
-  half included), as data, and runs its rows: `instance`, `select`, `cycle`, `confirm`, with file dialogs answered
+  part included), as data, and runs its rows: `instance`, `select`, `cycle`, `confirm`, with file dialogs answered
   from `browse` and the dialogs and staged MIDI each run caused returned; `projectSettings()` is a read-only JSON copy
   of the project's own settings, so a test can hold that a row wrote none. A host with no devices; it writes the user
   config when absent; the Node SDK rejects. The start menu, capture rows and Delete on a row are not modelled.
 - **A pack's node tests**: `NodeRig` drives a script node as the script host does (settings parsed and crossed as
   JSON, a block held to the layout, every send recorded), over the definitions a test imports from its pack's protocol
-  half (`(await import("pack:<id>/protocol")).default`, in the manifest's order); the SDK declares the node types it
+  part (`(await import("pack:<id>/protocol")).default`, in the manifest's order); the SDK declares the node types it
   drives (`DefinedNode`, `NodeBlock`, ...) and defines no node. `DirectGraph.setPipeline(id, roles)` places a directly
   built system's protocol roles (`[]` removes them).
 - **Mock projects**: `mockProjects(session)` hands a test fresh projects over an in-memory backend that runs no core
@@ -166,7 +166,7 @@ owned by the TS root dispatcher [cli/cli.ts](../packages/retroplug/cli/cli.ts) โ
 [cli/tools.ts](../packages/retroplug/cli/tools.ts), bundled by the `retroplug-cli-bundle` CMake target and
 linked into `retroplug-cli` (`rp_cli_bundle`, over the CLI set's module table `rp_cli_modules`, which the dispatcher
 branch and a session file both register, a session then registering the SDK, the set's `rp:sdk` host, which loads the
-launch packs' TS halves with a top-level `loadAppPacks()`); [cli/main.cpp](../packages/native/cli/main.cpp) evals that
+launch packs' TS parts with a top-level `loadAppPacks()`); [cli/main.cpp](../packages/native/cli/main.cpp) evals that
 dispatcher for a command (it prints the top-level help + routes `<cmd> --help`), or a `<session.js>` file by
 path as the dev fallback. Smoke: `pnpm cli:render-smoke`.
 
@@ -174,7 +174,7 @@ path as the dev fallback. Smoke: `pnpm cli:render-smoke`.
 
 `retroplug-cli pack` ([cli/sessions/pack.ts](../packages/retroplug/cli/sessions/pack.ts), a shell `CliTool`: the
 shell's sixth) installs, lists and removes packs
-([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)):
+([02](02-native-host.md#packs-a-packages-native-part-loaded-at-run-time)):
 
 ```
 retroplug-cli pack install <file.rppack|id[@version]> [--yes]
@@ -186,7 +186,7 @@ retroplug-cli pack new <id> [dir]
 ```
 
 - **`install`** checks the archive whole, unpacks it into the packs folder (`RETROPLUG_PACKS_DIR` when set) and records
-  it. It prints `<id> <version> installed`, then `loaded` when it loaded the pack now (the same TS half a `loadPackNow`
+  it. It prints `<id> <version> installed`, then `loaded` when it loaded the pack now (the same TS part a `loadPackNow`
   loads, so an installed pack and a development one reach a session alike), or `takes effect at the next launch`, adding
   `(<version> is loaded)` when the process holds another version of the id. The same version again is refused: a fix
   ships as a new version.
@@ -261,7 +261,7 @@ the shipped debug RPCs (ยง5) + `Timeline.at` + the TAP harness now provide.
 ## 4. The debugger is the pack's
 
 The facet carries no debugger of its own: it forwards to the one a console pack's system hands over, so a host has it
-when that pack is loaded ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)). How a pack builds
+when that pack is loaded ([02](02-native-host.md#packs-a-packages-native-part-loaded-at-run-time)). How a pack builds
 its debugger is its repo's to document: Mesen's NES compiles in upstream Mesen's own
 ([RetroPlug-mesen](https://github.com/tommitytom/RetroPlug-mesen)).
 

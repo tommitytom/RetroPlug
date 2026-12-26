@@ -5,10 +5,10 @@
 // here.
 // This is that console and nothing more: an iNES-header detector, a battery rule, the real-cart opt-out, a system role
 // and a node type, rp.stubnes.nes, which buildGraph wires `midi` and `bytes` into as it does any console's. No core
-// runs in this tier, so it has no native half, no product registers it, and no binary plans a document naming it
+// runs in this tier, so it has no native part, no product registers it, and no binary plans a document naming it
 // (packages/native/test/engine-graph/BuildGraphGoldens.test.cpp leaves those golden rows out).
 //
-// Importing this module commits it, once per bundle, as a pack's consoles and app halves are committed at load (as
+// Importing this module commits it, once per bundle, as a pack's consoles and app parts are committed at load (as
 // test/_trackfix.ts commits the fixture console). The pure tier bundles every file against the desktop product's
 // registries (scripts/run-tests.mjs), where no other console claims `nes`.
 import { APP_BUILDERS } from "../src/packs/loadPacks";

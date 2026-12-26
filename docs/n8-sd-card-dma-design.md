@@ -11,7 +11,7 @@ cherry-picked:
 |---|---|---|
 | `5d1aeb683` | `CMD_F_FRD_MEM` from a running game writes PRG as well as CHR | RetroPlug-mesen |
 | `01af81f96` | an `F_FRD_MEM` transfer holds the cart bus; reads inside it counted | RetroPlug-mesen, RetroPlug |
-| `31ba64825` | System > `SD Card: <folder>` picks the `mesen` role's `sdRoot` | RetroPlug-mesen (its UI half) |
+| `31ba64825` | System > `SD Card: <folder>` picks the `mesen` role's `sdRoot` | RetroPlug-mesen (its UI part) |
 | `667c0e978` | side views, and the SD card's file list beside the game | RetroPlug, RetroPlug-mesen, the n8 pack |
 
 The last one grows on the way: the SD card's read-only list becomes a generic Files side view, browsing and managing
@@ -78,7 +78,7 @@ channel carries a core's own number to the SDK without a contract change. The ch
 
 ## 4. The UI
 
-### 4.1 The SD card picker (Mesen's UI half)
+### 4.1 The SD card picker (Mesen's UI part)
 
 A `system.settings` builder in `packages/mesen/ts/ui/index.ts`, drawn for an NES system after its rows:
 

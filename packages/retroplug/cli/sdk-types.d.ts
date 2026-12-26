@@ -678,7 +678,7 @@ export interface AudioDriver {
    *  frames going backwards, a bad output count, a `controller` entry, or the background audio thread running);
    *  nothing renders then. */
   renderBlocks(outputs: 2 | 4 | 6 | 8, blocks: RenderBlock[]): RenderBlocksResult;
-  /** Compile a kit bank through the format a package or a loaded pack registered under `id` (its app half's
+  /** Compile a kit bank through the format a package or a loaded pack registered under `id` (its app part's
    *  `kitFormats`): LSDj's `"lsdj"`, a NES cart's DMC bank under the cart's id. `spec` is the format's own (a name and
    *  its samples, each a source audio file and its effects). Resolves with the bank and, per sample, null or why it was
    *  dropped; rejects naming an id nothing registers. What a pack's CLI tool compiles through. */
@@ -833,13 +833,13 @@ export declare function runSession(main: (session: Session) => void | Promise<vo
 /** Load the pack whose version folder is `dir` into this session now (docs/downloadable-packs-m3-design.md section 7):
  *  the next system booted sees what it provides, and an open project's placeholders it provides come alive. Resolves to
  *  `{ loaded: <pack id> }` once the host and this session's loader both took the pack, or `{ refused: <why> }` (the
- *  host's refusal, or this session's loader's for a half that throws, a manifest that does not hold or a load past its
+ *  host's refusal, or this session's loader's for a part that throws, a manifest that does not hold or a load past its
  *  budget); never rejects. The Node addon's SDK loads no pack and answers a
  *  refusal. */
 export type LoadPackNowResult = { loaded: string } | { refused: string };
 export declare function loadPackNow(dir: string): Promise<LoadPackNowResult>;
 
-// ─── Script-node tests (NodeRig over a pack's protocol half). ──────────────────────────────────────────
+// ─── Script-node tests (NodeRig over a pack's protocol part). ──────────────────────────────────────────
 
 /** The transport a block carries: its sample rate, tempo, position at the block's start, and whether it plays. */
 export interface NodeTransport {
@@ -893,7 +893,7 @@ export interface NodePort {
     | { match: string; messages?: never; bytes?: never };
 }
 
-/** A node definition as core's defineNode returns it, the view a test drives: a pack's protocol half
+/** A node definition as core's defineNode returns it, the view a test drives: a pack's protocol part
  *  (a dynamic import of `pack:<id>/protocol`) default-exports a list of them, in its manifest's order. */
 export interface DefinedNode<S> {
   id: string;
@@ -1050,7 +1050,7 @@ export interface MenuModel {
 }
 
 /** The instance menus the UI composes for this session's systems, as data, with their rows run as the menu runs them
- *  (spec/09). Loads every pack's ui half into the session first, and rejects naming a pack whose ui half did not load,
+ *  (spec/09). Loads every pack's ui part into the session first, and rejects naming a pack whose ui part did not load,
  *  since its rows would be missing. The model is a host with no devices: no N8 or Launchpad row shows and no row
  *  reaches a link. It reads the session's own stores, plus the user config, which it writes to the config folder when
  *  absent (as a first launch does). The Node addon's SDK has no menu model and rejects. */

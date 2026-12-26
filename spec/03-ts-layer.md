@@ -1,6 +1,6 @@
 # 03 - The TypeScript layer
 
-`packages/retroplug/` is the TypeScript half of the build - the embodiment of the thesis **"native owns bytes and cores;
+`packages/retroplug/` is the TypeScript part of the build - the embodiment of the thesis **"native owns bytes and cores;
 TypeScript owns meaning."** Everything a user *decides* lives here: system identity and order, ROM classification,
 path/sibling/ suffix resolution, the project model and its serialization, the config schemas, routing and role
 behaviour, and the whole UI. TS drives native through one narrow **`Backend`** interface over resolved paths, opaque
@@ -430,10 +430,10 @@ RPC:
 | `__rp_loadProjectB64(b64)` | DPF `setState`: load an in-memory chunk (empty chunk = no-op) |
 | `__rp_saveProjectB64()` | DPF `getState`: export the project as a base64 `.rplg` chunk |
 | `__rp_newProject()` | DPF `setState("")`: reset to an empty project |
-| `__rp_ready` | Set true once composition has run and the packs' app and consoles halves have committed or been refused |
-| `__rp_packStatus()` | What this module set's pack loader did: `{ loaded: { <packId>: [<half kinds>] }, refused: { <packId>: <reason> }, native: { <packId>: { id, reason, version?, needsUpdate? } }, engine: { <packId>: <reason> } }` - `refused` is this loader's, `native` the process table's, `engine` this context's Engine's |
-| `__rp_loadPackNow(dir)` | The plugin's bridge to the live load ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)): fire and forget; the re-resolve runs in a microtask after it |
-| `__rp_packCatchUp(scope)` / `__rp_packCatchUpSettled()` | The catch-up the process's follower registry drives ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)): `catchUpPacks` starts, the second answers `"true"` once it settled. Any scope but `"editor"` skips the `ui` and `views` halves |
+| `__rp_ready` | Set true once composition has run and the packs' app and consoles parts have committed or been refused |
+| `__rp_packStatus()` | What this module set's pack loader did: `{ loaded: { <packId>: [<part kinds>] }, refused: { <packId>: <reason> }, native: { <packId>: { id, reason, version?, needsUpdate? } }, engine: { <packId>: <reason> } }` - `refused` is this loader's, `native` the process table's, `engine` this context's Engine's |
+| `__rp_loadPackNow(dir)` | The plugin's bridge to the live load ([02](02-native-host.md#packs-a-packages-native-part-loaded-at-run-time)): fire and forget; the re-resolve runs in a microtask after it |
+| `__rp_packCatchUp(scope)` / `__rp_packCatchUpSettled()` | The catch-up the process's follower registry drives ([02](02-native-host.md#packs-a-packages-native-part-loaded-at-run-time)): `catchUpPacks` starts, the second answers `"true"` once it settled. Any scope but `"editor"` skips the `ui` and `views` parts |
 | `__rp_packReport()` | `{ loaded: [packId...], placeholders: n }` for `reaper:two-instances-pack` ([14](14-hosts-harnesses.md)) |
 
 Base64 is done **here** in runtime-independent code, not native, because DPF state is NUL-terminated UTF-8 while a
@@ -717,13 +717,13 @@ focus.
   before it loads.
 - **The catch-up.** `catchUpPacks(builders?)` (`src/packs/loadPackNow.ts`) is `loadPackNow` without the native load:
 this
-  module set's loader again over the packs the process table holds, which loads the halves of the ones this module set
+  module set's loader again over the packs the process table holds, which loads the parts of the ones this module set
   has not loaded or refused (the plugin's instances each have a module set of their own, and a live load in one reaches
-  the others through the follower registry, [02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)).
+  the others through the follower registry, [02](02-native-host.md#packs-a-packages-native-part-loaded-at-run-time)).
   A commit schedules the re-resolve as always; a catch-up that committed nothing, or refused a pack beside one that
   committed, calls `packStatusChanged()`. It never rejects. The control plane binds it as `__rp_packCatchUp(scope)`,
-  and a scope other than `"editor"` runs it with `withoutUiHalves`: another editor's pass runs while that editor's LVGL
-  instance is current, so this instance's `ui` and `views` halves are imported only by its own editor, whose `mountUI`
+  and a scope other than `"editor"` runs it with `withoutUiParts`: another editor's pass runs while that editor's LVGL
+  instance is current, so this instance's `ui` and `views` parts are imported only by its own editor, whose `mountUI`
   runs `loadUiPacks()` each time and loads the ones its module set lacks.
 
 **Known limits** (accepted; the open work is in [07](07-remaining-work.md#downloadable-packs)):

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds and tests this TS-only pack on its own against a RetroPlug pack SDK (templates/pack/tools/fetch-sdk.sh,
 # with RETROPLUG_SDK_ARCHIVE naming a build's SDK archive): the typecheck of ts/, the pack's build, checks on what the
-# halves import, then the CLI tests (test/cli) on the SDK's retroplug-cli with the built pack on its pack path, and
+# parts import, then the CLI tests (test/cli) on the SDK's retroplug-cli with the built pack on its pack path, and
 # last the .rppack.
 #
 #   tools/ci.sh <sdk dir> <build dir>
@@ -56,9 +56,9 @@ cmake --build "$build" --target "retroplug-$id-pack" -j "$jobs" || fail "the pac
 
 pack="$build/packs/$id/$version"
 node -e '
-const h = Object.keys(require(process.argv[1]).halves).sort().join(",");
-if (h !== "app,cli,protocol") { console.error("halves are " + h); process.exit(1); }' "$pack/pack.json" ||
-	fail "pack.json's halves are not app, cli and protocol"
+const h = Object.keys(require(process.argv[1]).parts).sort().join(",");
+if (h !== "app,cli,protocol") { console.error("parts are " + h); process.exit(1); }' "$pack/pack.json" ||
+	fail "pack.json's parts are not app, cli and protocol"
 holds "$pack/js/app.js" '@retroplug/dsp/kitJobs' "js/app.js does not import @retroplug/dsp/kitJobs"
 holds "$pack/js/app.js" '@retroplug/dsp/chain' "js/app.js does not import @retroplug/dsp/chain"
 lacks "$pack/js/app.js" 'from ?"@retroplug/dsp/pack"' "js/app.js imports @retroplug/dsp/pack (it is bundled)"
@@ -67,7 +67,7 @@ lacks "$pack/js/app.js" 'from ?"@retroplug/tracker/nes/font"' \
 holds "$pack/js/cli.js" '@retroplug/n8/bridge' "js/cli.js does not import @retroplug/n8/bridge"
 lacks "$pack/js/protocol.js" '(^|[^A-Za-z_])import[ {"(]' "js/protocol.js holds an import"
 holds "$pack/js/protocol.js" 'rp\.approach-c\.pulse' "js/protocol.js does not hold rp.approach-c.pulse"
-echo "ci: the halves' imports hold"
+echo "ci: the parts' imports hold"
 [ -s "$pack/roms/approach-c.bin" ] || fail "the pack's roms/approach-c.bin is missing or empty"
 [ -f "$pack/LICENSE" ] || fail "the pack's LICENSE (the ROM's licence file) was not staged"
 echo "ci: the ROM is staged"

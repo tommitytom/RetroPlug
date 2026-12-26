@@ -1,8 +1,8 @@
 // The live load (docs/downloadable-packs-m3-design.md section 7): one development pack folder loaded now. Native loads
 // it into the process's table (__rp_packLoadNow) and answers; on a load this module set's loader runs again with the
-// builders it has loaded with, which loads only the new pack's halves; either way the status listeners hear of it.
+// builders it has loaded with, which loads only the new pack's parts; either way the status listeners hear of it.
 import { test, expect } from "@retroplug/testing";
-import { catchUpPacks, loadPackNow, withoutUiHalves } from "../../src/packs/loadPackNow";
+import { catchUpPacks, loadPackNow, withoutUiParts } from "../../src/packs/loadPackNow";
 import { APP_BUILDERS, loadedBuilders, loadPacks, packStatus } from "../../src/packs/loadPacks";
 import { subscribePackStatus } from "../../src/packs/refusals";
 import type { PackHost, PackInfo } from "../../src/packs/packHost";
@@ -27,18 +27,18 @@ test("a refused live load answers the refusal and tells the status listeners", a
   delete g.__rp_packLoadNow;
 });
 
-/** A pack whose only half is `protocol`, a data half: the loader commits it without importing anything. */
+/** A pack whose only part is `protocol`, a data part: the loader commits it without importing anything. */
 const dataPack = (id: string): PackInfo => ({
   id,
   version: "1.0.0",
-  halves: ["protocol"],
+  parts: ["protocol"],
   provides: { platforms: [], nodeTypes: [], roles: [] },
   requires: { packs: [], platforms: [] },
   protocol: { nodes: [], roles: {}, descriptors: {} },
 });
 const hostOf = (...packs: PackInfo[]): PackHost => ({
   list: () => packs,
-  importHalf: async () => ({}),
+  importPart: async () => ({}),
   refuse: () => {},
 });
 
@@ -85,10 +85,10 @@ test("a pack the host loaded that this module set refuses answers the refusal", 
   const off = subscribePackStatus(() => told++);
   const answer = await loadPackNow("/packs/lpn-b/1.0.0", {
     protocol: () => {
-      throw new Error("its protocol half is not right");
+      throw new Error("its protocol part is not right");
     },
   });
-  expect(answer).toEqual({ refused: "its protocol half is not right" });
+  expect(answer).toEqual({ refused: "its protocol part is not right" });
   expect(told).toBe(1);
   off();
   delete g.__rp_packLoadNow;
@@ -129,18 +129,18 @@ test("a catch-up leaves a pack this module set refused alone", async () => {
   delete g.__rp_packList;
 });
 
-test("withoutUiHalves drops the ui and views builders and keeps the rest", () => {
+test("withoutUiParts drops the ui and views builders and keeps the rest", () => {
   const protocol = () => [];
-  const kept = withoutUiHalves({ protocol, ui: () => [], views: () => [] });
+  const kept = withoutUiParts({ protocol, ui: () => [], views: () => [] });
   expect(Object.keys(kept)).toEqual(["protocol"]);
   expect(kept.protocol === protocol).toBe(true);
 });
 
-test("a catch-up with the ui halves dropped runs no ui builder for a pack whose only half is ui", async () => {
-  const pack: PackInfo = { ...dataPack("cu-c"), halves: ["ui"] };
+test("a catch-up with the ui parts dropped runs no ui builder for a pack whose only part is ui", async () => {
+  const pack: PackInfo = { ...dataPack("cu-c"), parts: ["ui"] };
   g.__rp_packList = () => JSON.stringify([pack]);
   let built = 0;
-  await catchUpPacks(withoutUiHalves({ ui: () => (built++, []) }));
+  await catchUpPacks(withoutUiParts({ ui: () => (built++, []) }));
   expect(built).toBe(0);
   expect(packStatus().loaded["cu-c"]).toBe(undefined);
   expect(packStatus().refused["cu-c"]).toBe(undefined);

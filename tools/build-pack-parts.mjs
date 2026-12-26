@@ -1,32 +1,32 @@
 #!/usr/bin/env node
-// A package's TS halves built as a pack's (docs/downloadable-packs-loading-design.md section 3
-// ): each half its package.json names (retroplug.app, consoles, ui, views, cli) one
-// ES module bundle, js/<half>.js, with every contract module and host module external, so the pack links to its
+// A package's TS parts built as a pack's (docs/downloadable-packs-loading-design.md section 3
+// ): each part its package.json names (retroplug.app, consoles, ui, views, cli) one
+// ES module bundle, js/<part>.js, with every contract module and host module external, so the pack links to its
 // RetroPlug's own; the package's own files and its npm libraries are bundled in, and so are the modules PACK_BUNDLED
 // lists (pure code a pack may carry its own copy of); any other file of another package is refused. Then pack.json:
-// the template's members, its API level this build's, and its halves the ones built (a native half the template names
+// the template's members, its API level this build's, and its parts the ones built (a native part the template names
 // is kept).
 //
-// A package's `retroplug.script`, a device script pack, becomes the script half: the device-pack toolchain
+// A package's `retroplug.script`, a device script pack, becomes the script part: the device-pack toolchain
 // (packages/retroplug/scripts/build-device-pack.mjs, with its bundling, ES5 lowering, library-call scan and transcript
 // run) builds it under the pack's id, and the pack ships its two ES5 bundles (js/script.js, the whole pack;
 // js/script.device.js, the device's runtime), which the host compiles to bytecode when it loads the pack, and a `script`
-// member naming the runtime, the heap and the types. `--only` builds the halves it names alone. A `--script-from <dir>`
+// member naming the runtime, the heap and the types. `--only` builds the parts it names alone. A `--script-from <dir>`
 // names a folder holding the toolchain's `<id>.js`, `<id>.device.js` and `<id>.types.json` (the product build's
 // build/packages/<package>/script), copied in rather than rebuilt, so the pack's bundles are the static build's own.
 //
-// A package's `retroplug.protocol` member becomes the protocol half, a global-code script-node bundle (an IIFE that
+// A package's `retroplug.protocol` member becomes the protocol part, a global-code script-node bundle (an IIFE that
 // appends its definitions to __rp_scriptNodes, as the product's own script bundle does) carrying its own copy of
 // @retroplug/core, and pack.json's `protocol` member (the member's nodes, less their labels, and its roles).
-// `protocol.placer` becomes the placer half, an ES module like the others.
+// `protocol.placer` becomes the placer part, an ES module like the others.
 //
 // A package's `retroplug.protocol.kinds` becomes pack.json's `kinds` member (each
-// entry less its module) and the kinds half, js/kinds.js: a global-code bundle that, per kind, imports its entries'
+// entry less its module) and the kinds part, js/kinds.js: a global-code bundle that, per kind, imports its entries'
 // runtime modules and registers them through the built-in script bundle's __rp_registerKindItems. It runs in the built-in
 // script contexts, so it bundles everything its runtime imports (each @retroplug package through its exports map) and
 // refuses zod, react and the UI libraries.
 //
-//   node tools/build-pack-halves.mjs <package dir> <version dir> <pack.json template> [--only <half,...>] [--mqjs <path>] [--runner <path>] [--depfile <path>] [--script-from <dir>]
+//   node tools/build-pack-parts.mjs <package dir> <version dir> <pack.json template> [--only <part,...>] [--mqjs <path>] [--runner <path>] [--depfile <path>] [--script-from <dir>]
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, copyFileSync, mkdtempSync, rmSync, realpathSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
@@ -49,7 +49,7 @@ const { code: romRulesCode } = esbuild.transformSync(readFileSync(romRulesUrl, "
 const { romRulesProblems } = await import(
   `data:text/javascript;base64,${Buffer.from(romRulesCode).toString("base64")}`,
 );
-const HALVES = ["app", "consoles", "ui", "views", "cli"];
+const PARTS = ["app", "consoles", "ui", "views", "cli"];
 
 /** RP_API_LEVEL from the header a pack's entry compiles against (cmake/packs.cmake reads the same line). */
 function apiLevel() {
@@ -69,13 +69,13 @@ export function packExternals() {
     ...SHARED_LIBRARIES.map((e) => e.specifier), ...hostModules])];
 }
 
-/** The script half's types held to the template's, then its two bundles copied in and the `script` member written.
+/** The script part's types held to the template's, then its two bundles copied in and the `script` member written.
  *  `whole` and `runtime` are the toolchain's `<id>.js` and `<id>.device.js`. Returns the whole pack's file. */
-function placeScriptHalf({ outDir, pack, script, types, whole, runtime }) {
+function placeScriptPart({ outDir, pack, script, types, whole, runtime }) {
   const declared = pack.provides?.nodeTypes ?? [];
   for (const type of types) {
     if (!declared.includes(type)) {
-      throw new Error(`the script half defines ${type}, which the template's provides.nodeTypes does not declare`);
+      throw new Error(`the script part defines ${type}, which the template's provides.nodeTypes does not declare`);
     }
   }
   mkdirSync(join(outDir, "js"), { recursive: true });
@@ -85,8 +85,8 @@ function placeScriptHalf({ outDir, pack, script, types, whole, runtime }) {
   return "js/script.js";
 }
 
-/** The package's device script pack as the pack's script half (see the header). Returns the whole pack's file. */
-function buildScriptHalf({ packageDir, outDir, pack, script, mqjs, runner, scriptFrom }) {
+/** The package's device script pack as the pack's script part (see the header). Returns the whole pack's file. */
+function buildScriptPart({ packageDir, outDir, pack, script, mqjs, runner, scriptFrom }) {
   if (typeof script !== "object" || script === null || script.device !== true || typeof script.entry !== "string" ||
       !Number.isInteger(script.heapBytes)) {
     throw new Error("retroplug.script is not a device pack ({ entry, device: true, heapBytes }): a desktop script " +
@@ -96,11 +96,11 @@ function buildScriptHalf({ packageDir, outDir, pack, script, mqjs, runner, scrip
     const file = (ext) => join(scriptFrom, `${pack.id}${ext}`);
     for (const ext of [".js", ".device.js", ".types.json"]) {
       if (!existsSync(file(ext))) {
-        throw new Error(`the script half's ${file(ext)} does not exist: build the package's device script pack ` +
+        throw new Error(`the script part's ${file(ext)} does not exist: build the package's device script pack ` +
           `(retroplug-${pack.id}-script-pack) first`);
       }
     }
-    return placeScriptHalf({ outDir, pack, script, types: JSON.parse(readFileSync(file(".types.json"), "utf8")),
+    return placeScriptPart({ outDir, pack, script, types: JSON.parse(readFileSync(file(".types.json"), "utf8")),
       whole: file(".js"), runtime: file(".device.js") });
   }
   const work = mkdtempSync(join(tmpdir(), "rp-pack-script-"));
@@ -112,9 +112,9 @@ function buildScriptHalf({ packageDir, outDir, pack, script, mqjs, runner, scrip
     if (runner) args.push("--runner", runner);
     const run = spawnSync(process.execPath, args, { encoding: "utf8" });
     if (run.status !== 0) {
-      throw new Error(`the device-pack toolchain refused ${pack.id}'s script half:\n${run.error ? `${run.error}\n` : ""}${run.stderr}${run.stdout}`);
+      throw new Error(`the device-pack toolchain refused ${pack.id}'s script part:\n${run.error ? `${run.error}\n` : ""}${run.stderr}${run.stdout}`);
     }
-    return placeScriptHalf({ outDir, pack, script, types: JSON.parse(readFileSync(join(work, `${pack.id}.types.json`), "utf8")),
+    return placeScriptPart({ outDir, pack, script, types: JSON.parse(readFileSync(join(work, `${pack.id}.types.json`), "utf8")),
       whole: join(work, `${pack.id}.js`), runtime: join(work, `${pack.id}.device.js`) });
   } finally {
     rmSync(work, { recursive: true, force: true });
@@ -148,10 +148,10 @@ export function bundledModuleFiles() {
   return files;
 }
 
-/** A half's bundle holds the package's own files, its npm libraries and PACK_BUNDLED's modules. Any other file (another
+/** A part's bundle holds the package's own files, its npm libraries and PACK_BUNDLED's modules. Any other file (another
  *  package's module reached by a relative or absolute path, or a file a listed module imports that is not listed itself)
  *  is refused: every such file, each with a module that imports it, so the message does not hang on esbuild's order. */
-function checkBundleInputs(half, metafile, packageDir, allowed) {
+function checkBundleInputs(part, metafile, packageDir, allowed) {
   const own = realpathSync(packageDir) + sep;
   const refused = [];
   for (const key of Object.keys(metafile.inputs)) {
@@ -163,12 +163,12 @@ function checkBundleInputs(half, metafile, packageDir, allowed) {
     refused.push(relative(REPO, real).split(sep).join("/") + (importer ? ` (imported by ${importer})` : ""));
   }
   if (refused.length) {
-    throw new Error(`the ${half} half bundles ${refused.join(", ")}, which is neither the package's own nor a module ` +
+    throw new Error(`the ${part} part bundles ${refused.join(", ")}, which is neither the package's own nor a module ` +
       "PACK_BUNDLED lists (scripts/lib/contracts.mjs): a pack may bundle only those, and must import a contract module");
   }
 }
 
-/** Resolves a script-realm half's imports: its code runs in an Engine's script contexts, which have no module loader
+/** Resolves a script-realm part's imports: its code runs in an Engine's script contexts, which have no module loader
  *  and no RetroPlug module, so the bundle carries its own copy of what it imports. `packages` is the @retroplug
  *  packages it may import (each resolved through its own exports map, so a package outside the workspace builds the
  *  same), or null for every one; `refuse` lists specifiers (and their subpaths) it may not, with `refuseText` saying
@@ -203,19 +203,19 @@ function scriptRealmImports({ name, packages, refuse, refuseText, foreignText, r
   };
 }
 
-/** The protocol half's imports: @retroplug/core alone, and no schema library. */
+/** The protocol part's imports: @retroplug/core alone, and no schema library. */
 function protocolImports() {
   return scriptRealmImports({
     name: "protocol-imports",
     packages: ["@retroplug/core"],
     refuse: ["zod"],
-    refuseText: "a protocol half's nodes run in the script contexts, which carry no schema library",
-    foreignText: "a protocol half bundles @retroplug/core alone (its nodes run in the script contexts, which hold no " +
+    refuseText: "a protocol part's nodes run in the script contexts, which carry no schema library",
+    foreignText: "a protocol part bundles @retroplug/core alone (its nodes run in the script contexts, which hold no " +
       "other RetroPlug module)",
   });
 }
 
-/** Every declaring package's kind runtime module (retroplug.kinds.<kind>.runtime.module): a kinds half that value-imported
+/** Every declaring package's kind runtime module (retroplug.kinds.<kind>.runtime.module): a kinds part that value-imported
  *  one would bundle a private copy of the kind's registry, which the built-in script bundle never sees. */
 function kindRuntimeModules() {
   const files = new Set();
@@ -226,21 +226,21 @@ function kindRuntimeModules() {
   return files;
 }
 
-/** The kinds half's imports: any @retroplug package, but no schema or UI library and no kind's own registry. */
+/** The kinds part's imports: any @retroplug package, but no schema or UI library and no kind's own registry. */
 function kindsImports() {
   return scriptRealmImports({
     name: "kinds-imports",
     packages: null,
     refuse: ["zod", "react", "react/jsx-runtime", "lvgljs", "lvgljs-ui"],
-    refuseText: "a kinds half runs in the script contexts, which carry no schema or UI library",
+    refuseText: "a kinds part runs in the script contexts, which carry no schema or UI library",
     foreignText: "",
     refuseFiles: kindRuntimeModules(),
-    refuseFilesText: "a kinds half registers its items through __rp_registerKindItems, never the kind's own registry",
+    refuseFilesText: "a kinds part registers its items through __rp_registerKindItems, never the kind's own registry",
   });
 }
 
-/** The package's protocol member as the pack's protocol half (see the header). Returns the bundle's file. */
-async function buildProtocolHalf({ packageDir, outDir, pack, protocol, inputs }) {
+/** The package's protocol member as the pack's protocol part (see the header). Returns the bundle's file. */
+async function buildProtocolPart({ packageDir, outDir, pack, protocol, inputs }) {
   if (typeof protocol.module !== "string" || protocol.module === "") {
     throw new Error("retroplug.protocol needs a module, the file that default-exports its nodes");
   }
@@ -287,8 +287,8 @@ async function buildProtocolHalf({ packageDir, outDir, pack, protocol, inputs })
   return "js/protocol.js";
 }
 
-/** The package's protocol.kinds member as the pack's kinds half (see the header). Returns the bundle's file. */
-async function buildKindsHalf({ packageDir, outDir, pack, kinds, inputs: allInputs }) {
+/** The package's protocol.kinds member as the pack's kinds part (see the header). Returns the bundle's file. */
+async function buildKindsPart({ packageDir, outDir, pack, kinds, inputs: allInputs }) {
   if (typeof kinds !== "object" || kinds === null || Array.isArray(kinds)) {
     throw new Error("retroplug.protocol.kinds is { <kind>: [{ id, module, ...data }] }");
   }
@@ -347,7 +347,7 @@ async function buildKindsHalf({ packageDir, outDir, pack, kinds, inputs: allInpu
   for (const entry of Object.values(kinds).flat()) {
     const key = keyOf(join(realDir, entry.module));
     if (reaches(key, new Set())) {
-      throw new Error(`${join(packageDir, entry.module)} imports a kind's own registry module: a kinds half registers its ` +
+      throw new Error(`${join(packageDir, entry.module)} imports a kind's own registry module: a kinds part registers its ` +
         "items through __rp_registerKindItems, never the kind's own registry");
     }
   }
@@ -395,7 +395,7 @@ function collectInputs(into, metafile, workingDir) {
   }
 }
 
-export async function buildPackHalves({ packageDir, outDir, template, only, mqjs, runner, depfile, scriptFrom }) {
+export async function buildPackParts({ packageDir, outDir, template, only, mqjs, runner, depfile, scriptFrom }) {
   const inputs = {};
   const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
   const block = manifest.retroplug ?? {};
@@ -406,15 +406,15 @@ export async function buildPackHalves({ packageDir, outDir, template, only, mqjs
   const bundled = bundledModuleFiles();
   const allowed = new Set(bundled.values());
   const pack = JSON.parse(readFileSync(template, "utf8"));
-  const halves = pack.halves?.native ? { native: pack.halves.native } : {};
-  // The rules are checked before any half is bundled, so a bad manifest fails first and leaves no js/ behind.
+  const parts = pack.parts?.native ? { native: pack.parts.native } : {};
+  // The rules are checked before any part is bundled, so a bad manifest fails first and leaves no js/ behind.
   if (pack.romRules !== undefined) {
     const problems = romRulesProblems(pack.romRules, pack.provides?.platforms ?? []);
     if (problems.length > 0) {
       throw new Error(problems.map((p) => `${pack.id}: pack.json's romRules: ${p}`).join("\n"));
     }
   }
-  // A pack's node types carry its id (docs/downloadable-packs-part6-design.md section 1): every half's types are held
+  // A pack's node types carry its id (docs/downloadable-packs-part6-design.md section 1): every part's types are held
   // to provides.nodeTypes below, so holding that list holds them all. The loader refuses the same (PackManifest.cpp).
   const own = `rp.${pack.id}.`;
   for (const type of pack.provides?.nodeTypes ?? []) {
@@ -423,23 +423,23 @@ export async function buildPackHalves({ packageDir, outDir, template, only, mqjs
         "(a pack's node types carry its id)");
     }
   }
-  // A script member a template carries is replaced when the half is built and dropped when it is not.
+  // A script member a template carries is replaced when the part is built and dropped when it is not.
   delete pack.script;
   delete pack.protocol;
   delete pack.kinds;
   // The inserts are declared in package.json alone: a template's own member is dropped, as the protocol's is.
   delete pack.inserts;
   if (block.inserts !== undefined) pack.inserts = insertsMember(block.inserts);
-  for (const [half, entry] of [...HALVES.map((h) => [h, block[h]]), ["protocol", block.protocol?.module],
+  for (const [part, entry] of [...PARTS.map((h) => [h, block[h]]), ["protocol", block.protocol?.module],
     ["kinds", block.protocol?.kinds === undefined ? undefined : "kinds"], ["placer", block.protocol?.placer]]) {
     if (typeof entry !== "string") continue;
-    if (only && !only.includes(half)) continue;
-    if (half === "protocol") {
-      halves.protocol = await buildProtocolHalf({ packageDir, outDir, pack, protocol: block.protocol, inputs });
+    if (only && !only.includes(part)) continue;
+    if (part === "protocol") {
+      parts.protocol = await buildProtocolPart({ packageDir, outDir, pack, protocol: block.protocol, inputs });
       continue;
     }
-    if (half === "kinds") {
-      halves.kinds = await buildKindsHalf({ packageDir, outDir, pack, kinds: block.protocol.kinds, inputs });
+    if (part === "kinds") {
+      parts.kinds = await buildKindsPart({ packageDir, outDir, pack, kinds: block.protocol.kinds, inputs });
       continue;
     }
     const refuseForeign = {
@@ -453,7 +453,7 @@ export async function buildPackHalves({ packageDir, outDir, template, only, mqjs
         });
       },
     };
-    const outfile = join(outDir, "js", `${half}.js`);
+    const outfile = join(outDir, "js", `${part}.js`);
     const built = await esbuild.build({
       entryPoints: [join(packageDir, entry)],
       metafile: true,
@@ -477,24 +477,24 @@ export async function buildPackHalves({ packageDir, outDir, template, only, mqjs
       nodePaths: [join(REPO, "node_modules")],
       logLevel: "silent",
     });
-    checkBundleInputs(half, built.metafile, packageDir, allowed);
+    checkBundleInputs(part, built.metafile, packageDir, allowed);
     collectInputs(inputs, built.metafile, packageDir);
-    halves[half] = `js/${half}.js`;
+    parts[part] = `js/${part}.js`;
   }
   if ((!only || only.includes("script")) && block.script !== undefined) {
-    halves.script = buildScriptHalf({ packageDir, outDir, pack, script: block.script, mqjs, runner, scriptFrom });
+    parts.script = buildScriptPart({ packageDir, outDir, pack, script: block.script, mqjs, runner, scriptFrom });
   }
-  // A half this run did not build leaves no file from an earlier run behind (a package that dropped its script half
-  // would otherwise ship the old bundles). Only js/'s halves and their maps are the tool's: native/ and anything else
-  // in the folder belong to the CMake staging. A half outside --only is another run's, so it is left alone.
-  for (const half of [...HALVES, "protocol", "kinds", "placer", "script"]) {
-    if ((only && !only.includes(half)) || halves[half] !== undefined) continue;
-    for (const stem of half === "script" ? ["script", "script.device"] : [half]) {
+  // A part this run did not build leaves no file from an earlier run behind (a package that dropped its script part
+  // would otherwise ship the old bundles). Only js/'s parts and their maps are the tool's: native/ and anything else
+  // in the folder belong to the CMake staging. A part outside --only is another run's, so it is left alone.
+  for (const part of [...PARTS, "protocol", "kinds", "placer", "script"]) {
+    if ((only && !only.includes(part)) || parts[part] !== undefined) continue;
+    for (const stem of part === "script" ? ["script", "script.device"] : [part]) {
       for (const ext of [".js", ".js.map"]) rmSync(join(outDir, "js", stem + ext), { force: true });
     }
   }
   pack.apiLevel = apiLevel();
-  pack.halves = halves;
+  pack.parts = parts;
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, "pack.json"), `${JSON.stringify(pack, null, 2)}\n`);
   if (depfile) createRequire(import.meta.url)("./depfile.js").writeDepfile(depfile, join(outDir, "pack.json"), { inputs });
@@ -503,8 +503,8 @@ export async function buildPackHalves({ packageDir, outDir, template, only, mqjs
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const usage = () => {
-    console.error("usage: node tools/build-pack-halves.mjs <package dir> <version dir> <pack.json template> " +
-      "[--only <half,...>] [--mqjs <path>] [--runner <path>] [--depfile <path>] [--script-from <dir>]");
+    console.error("usage: node tools/build-pack-parts.mjs <package dir> <version dir> <pack.json template> " +
+      "[--only <part,...>] [--mqjs <path>] [--runner <path>] [--depfile <path>] [--script-from <dir>]");
     process.exit(2);
   };
   const positional = [];
@@ -518,7 +518,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const [packageDir, outDir, template] = positional;
   if (positional.length !== 3) usage();
-  buildPackHalves({
+  buildPackParts({
     packageDir: resolve(packageDir), outDir: resolve(outDir), template: resolve(template),
     only: opts.only ? opts.only.split(",") : undefined,
     mqjs: opts.mqjs ? resolve(opts.mqjs) : undefined, runner: opts.runner ? resolve(opts.runner) : undefined,

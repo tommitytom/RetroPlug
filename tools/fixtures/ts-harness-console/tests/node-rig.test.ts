@@ -1,4 +1,4 @@
-// The SDK's NodeRig drives a pack's protocol node, imported from the pack's own protocol half (pack:<id>/protocol,
+// The SDK's NodeRig drives a pack's protocol node, imported from the pack's own protocol part (pack:<id>/protocol,
 // docs/downloadable-packs-part6-design.md): trackfix's sync node, RetroPlug's own fixture, so the shell holds the
 // mechanism whatever cart uses it. Run by tools/run-cli-ts-tests.sh section 9e with trackfix on the pack path (the
 // default mode) or installed (the pack mode).
@@ -6,7 +6,7 @@ import { test, expect, NodeRig } from "retroplug-cli";
 
 const nodes = (await import("pack:trackfix/protocol")).default as readonly unknown[];
 
-test("the protocol half is its definitions, in the manifest's order, and registers none in this context", () => {
+test("the protocol part is its definitions, in the manifest's order, and registers none in this context", () => {
   expect(nodes.map((n) => (n as { id: string }).id)).toEqual(["rp.trackfix.sync"]);
   expect((globalThis as Record<string, unknown>).__rp_scriptNodes).toBe(undefined);
 });

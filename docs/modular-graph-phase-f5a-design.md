@@ -211,7 +211,7 @@ designs and plans that name it are records of the trees they describe and are no
 `packages/retroplug`". The tree: the N8 menus are `packages/n8/ts/ui/{index.ts, n8Devices.ts, n8SdOps.ts}` (F4b);
 `chrImage.ts` is `packages/tracker/ts/nes/chrImage.ts` and `risaSyncTranslator.ts` is
 `packages/risa/ts/risaSyncTranslator.ts` (F1); what still stays is the CLI sessions and `buildGraph`'s `cart-<id>`
-placement (survey B.9). `:657`'s "the TS half needs its `ts/` in `packages/retroplug/tsconfig.json`'s `include`" is
+placement (survey B.9). `:657`'s "the TS part needs its `ts/` in `packages/retroplug/tsconfig.json`'s `include`" is
 closed by F1's `../*/ts` glob (`tsconfig.json`'s include). The lines are corrected in place, with the doc pass of
 section 10.
 

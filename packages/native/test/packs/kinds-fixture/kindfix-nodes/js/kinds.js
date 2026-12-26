@@ -1,4 +1,4 @@
-// The kinds fixture's nodes variant: its chunk registers its item and then defines a script node, which a kinds half
+// The kinds fixture's nodes variant: its chunk registers its item and then defines a script node, which a kinds part
 // may not.
 (function () {
   var grid = { rowCount: 0, channelCount: 4, hasContent: function () { return false; } };

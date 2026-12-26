@@ -49,7 +49,7 @@ const tone = (id: number, exportMode = 0, pipeline: ProtocolRole[] = []): GraphS
 const stubNes = (id: number, pipeline: ProtocolRole[] = []): GraphSystem => ({
   id, platform: "nes", type: "rp.stubnes.nes", linkGroup: 0, exportMode: 0, resources: { rom: id }, romName: `rom${id}`, pipeline,
 });
-// The fixture's real cart, which no shipped half registers (as build-graph-role-goldens.test.ts commits it).
+// The fixture's real cart, which no shipped part registers (as build-graph-role-goldens.test.ts commits it).
 const FIXTURE_CART_NODE = "rp.consolefix.cart";
 commitContributions([
   { registry: realCartsRegistry, pkg: "consolefix", items: [{ platform: "fixture", cartNode: FIXTURE_CART_NODE }] },

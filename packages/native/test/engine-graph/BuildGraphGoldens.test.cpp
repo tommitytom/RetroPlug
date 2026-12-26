@@ -203,7 +203,7 @@ std::optional<std::string> unreadSettingsField(const std::string& document) {
         const std::string type = *object->get("type")->to_string();
         const auto        fields = systemSettingsFields().find(type);
         if (fields == systemSettingsFields().end()) {
-            // A system node (sys-<id>) of a type no registered package declares is a row this half cannot hold, not
+            // A system node (sys-<id>) of a type no registered package declares is a row this part cannot hold, not
             // one to skip: the protocol nodes (sys-<id>/...), cores and host nodes around it are not read here.
             const std::string id = *object->get("id")->to_string();
             if (id.rfind("sys-", 0) == 0 && id.find('/') == std::string::npos)
@@ -325,36 +325,36 @@ std::optional<std::string> holdFixtureCart(SystemId id, const rp::consolefix::To
 // and that the session ran; the LED repaints the session sends every block, attached or not, prove neither.
 const std::vector<std::uint8_t> kEnterProgrammerMode{0xf0, 0x00, 0x20, 0x29, 0x02, 0x0e, 0x0e, 0x01, 0xf7};
 
-// The protocol halves of the fixture console and its tracker cart (rp.consolefix.midi, rp.trackfix.sync), as the pack
+// The protocol parts of the fixture console and its tracker cart (rp.consolefix.midi, rp.trackfix.sync), as the pack
 // builds put them in build/packs, compiled to bytecode: the desktop's embedded bundle carries neither, and the fixture
-// row places both. Each half is a bundle that registers its own nodes, so an Engine runs them after the embedded one.
-// Compiled once; `why` says which half is missing or did not compile.
-struct ProtocolHalves {
+// row places both. Each part is a bundle that registers its own nodes, so an Engine runs them after the embedded one.
+// Compiled once; `why` says which part is missing or did not compile.
+struct ProtocolParts {
     std::vector<std::vector<std::uint8_t>> bytecode;
     std::string                            why;
 };
-const ProtocolHalves& protocolHalves() {
-    static const ProtocolHalves halves = [] {
-        ProtocolHalves out;
+const ProtocolParts& protocolParts() {
+    static const ProtocolParts parts = [] {
+        ProtocolParts out;
         for (const char* folder : {"consolefix/1.0.0", "trackfix/1.0.0"}) {
             const std::string path = std::string(RP_PACKS_BUILD_DIR) + "/" + folder + "/js/protocol.js";
             const auto        source = readFile(path.c_str());
             if (source.empty()) {
-                out.why = std::string("the ") + folder + " pack's protocol half is not built";
+                out.why = std::string("the ") + folder + " pack's protocol part is not built";
                 break;
             }
             std::string error;
             auto        bytecode = dsp::compileToBytecode(std::string(source.begin(), source.end()),
                                                                     rp::host::ScriptHost::kStackBytes, &error);
             if (!bytecode) {
-                out.why = std::string("the ") + folder + " pack's protocol half did not compile: " + error;
+                out.why = std::string("the ") + folder + " pack's protocol part did not compile: " + error;
                 break;
             }
             out.bytecode.push_back(std::move(*bytecode));
         }
         return out;
     }();
-    return halves;
+    return parts;
 }
 
 // Plan `c` on a fresh Engine and run it, quiet for one block or `driven` for kDrivenBlocks; what went wrong, or
@@ -366,10 +366,10 @@ std::optional<std::string> plan(const GoldenCase& c, const std::string& document
     std::vector<rp::host::ScriptHost::Chunk> chunks;
     const bool fixtureProtocol = document.find("rp.consolefix.midi") != std::string::npos;
     if (fixtureProtocol) {
-        const ProtocolHalves& halves = protocolHalves();
-        if (!halves.why.empty()) return halves.why;
+        const ProtocolParts& parts = protocolParts();
+        if (!parts.why.empty()) return parts.why;
         chunks.push_back(rp::host::ScriptHost::embeddedBundle());
-        for (const auto& bytecode : halves.bytecode) chunks.emplace_back(bytecode);
+        for (const auto& bytecode : parts.bytecode) chunks.emplace_back(bytecode);
     }
     Engine e = fixtureProtocol ? Engine(kRate, chunks) : Engine(kRate);
     rp::host::test::addFixture(e);
@@ -574,7 +574,7 @@ FileResult planAll(const char* path, bool driven) {
         if (const auto why = plan(c, goldens.documents[c.document], driven, &out.carts, &out.cartBytes))
             out.wrong.push_back(c.name + ": " + *why);
     }
-    // Every document of this half was handed over.
+    // Every document of this part was handed over.
     CHECK(documents.size() == wanted);
     return out;
 }

@@ -1,4 +1,4 @@
-// This pack's app half: the `__ID__` role and the ROM provider that attaches it to every ROM. The role is a feature
+// This pack's app part: the `__ID__` role and the ROM provider that attaches it to every ROM. The role is a feature
 // role; package.json's `retroplug.inserts` makes it an audio insert, so RetroPlug places the ring modulator node
 // (rp.__ID__.ring) on each system's mix while `enabled` is true and hands it `frequency` as the node's param.
 //

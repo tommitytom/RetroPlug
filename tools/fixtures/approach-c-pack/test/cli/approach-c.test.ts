@@ -1,4 +1,4 @@
-// The fixture's app half, run on the SDK's CLI: its kit format is registered under its id, and its compile runs the
+// The fixture's app part, run on the SDK's CLI: its kit format is registered under its id, and its compile runs the
 // host's kit jobs (a contract) over a runner whose job rejects, settling the slot with the runner's own message.
 import { test, expect } from "retroplug-cli";
 

@@ -68,19 +68,19 @@ export const UI_IMPORTS = [
   { specifier: "@retroplug/tracker/trackerIntegration", reason: "the integration contract the shell resolves a cart's tracker by" },
 ];
 
-/** The plain-TypeScript UI contract modules the CLI serves beside SHELL_IMPORTS, so a pack's `ui` half (which imports
+/** The plain-TypeScript UI contract modules the CLI serves beside SHELL_IMPORTS, so a pack's `ui` part (which imports
  *  them for its menu and contribution types) loads under a CLI session. The shell's own `src/` and `cli/` never import
  *  them (rule 9 reads SHELL_IMPORTS and UI_IMPORTS, not this list), so an entry here is served for packs and used by
  *  no shell file, and the unused-entry check does not apply. Never `@retroplug/ui-react`: the CLI has no React. */
 export const CLI_UI_IMPORTS = [
-  { specifier: "@retroplug/ui/contribution", reason: "the contribution types a pack's ui half declares through (defineUi)" },
-  { specifier: "@retroplug/ui/format", reason: "the readout's byte format a pack's ui half formats values with" },
-  { specifier: "@retroplug/ui/menu", reason: "the menu model and item builders a pack's ui half builds its rows with" },
+  { specifier: "@retroplug/ui/contribution", reason: "the contribution types a pack's ui part declares through (defineUi)" },
+  { specifier: "@retroplug/ui/format", reason: "the readout's byte format a pack's ui part formats values with" },
+  { specifier: "@retroplug/ui/menu", reason: "the menu model and item builders a pack's ui part builds its rows with" },
 ];
 
 /** The contract modules the host provides a pack that no shell file imports (docs/downloadable-packs-part6-design.md
  *  section 2): a native-backed service whose one instance is the host's. Every shared module set builds them beside
- *  SHELL_IMPORTS, every pack half leaves them external, and the SDK declares them; rule 9 does not read this list,
+ *  SHELL_IMPORTS, every pack part leaves them external, and the SDK declares them; rule 9 does not read this list,
  *  since no shell file imports one. Part of the API level (graph/rp_pack.h). */
 export const PACK_IMPORTS = [
   { specifier: "@retroplug/dsp/kitJobs",
@@ -90,7 +90,7 @@ export const PACK_IMPORTS = [
   { specifier: "@retroplug/n8/bridge", reason: "the MIDI to N8 bridge loop over the host's one N8 link" },
 ];
 
-/** The node API a protocol or script half bundles its own copy of (its nodes run in script contexts, which hold no
+/** The node API a protocol or script part bundles its own copy of (its nodes run in script contexts, which hold no
  *  RetroPlug module): no contract, but the SDK stages its source and declares it, so a pack outside the tree can
  *  bundle and typecheck it. */
 export const NODE_API = [
@@ -101,18 +101,18 @@ export const NODE_API = [
   { specifier: "@retroplug/core/settingsSchema", reason: "a node's settings schema" },
 ];
 
-/** The libraries every shared module set carries as one named module, which a pack's halves import rather than bundle:
+/** The libraries every shared module set carries as one named module, which a pack's parts import rather than bundle:
  *  a role config's schema a pack builds composes with the host's configFields,
- *  and one schema built from two zod instances is two type systems; one copy also keeps a pack's app half small. Rule 9
- *  does not judge these (it names @retroplug/* specifiers), and a kinds half still refuses them (its script contexts
+ *  and one schema built from two zod instances is two type systems; one copy also keeps a pack's app part small. Rule 9
+ *  does not judge these (it names @retroplug/* specifiers), and a kinds part still refuses them (its script contexts
  *  carry no schema library). Their versions are part of the API level (graph/rp_pack.h). */
 export const SHARED_LIBRARIES = [
   { specifier: "zod", reason: "the schema library role configs, node settings and the stores' configs are built with" },
 ];
 
-/** The modules a pack's halves may bundle their own copy of: a built-in
+/** The modules a pack's parts may bundle their own copy of: a built-in
  *  package's pure code, holding no state, so a pack's copy and the host's (or another pack's) can differ in nothing but
- *  their version. tools/build-pack-halves.mjs bundles each through its package's exports map, and refuses a half whose
+ *  their version. tools/build-pack-parts.mjs bundles each through its package's exports map, and refuses a part whose
  *  bundle holds any other file outside the pack's own package and its npm libraries. This is no contract: the shell
  *  is not held to it, no shared module set builds it, and an entry here changes no API level. */
 export const PACK_BUNDLED = [
@@ -134,7 +134,7 @@ export const PACK_BUNDLED = [
   { specifier: "@retroplug/dsp/pack", reason: "the LSDj and DMC sample packing and the PAL DMC rates" },
 ];
 
-/** The host modules a pack's UI half may import (host-modules.json), minus the CLI binary's own `retroplug-cli`, which
+/** The host modules a pack's UI part may import (host-modules.json), minus the CLI binary's own `retroplug-cli`, which
  *  the CLI serves from its own embedded module and no shared set builds. */
 export function hostModuleSpecifiers(hostModulesJson) {
   return hostModulesJson.map((entry) => entry.module).filter((name) => name !== "retroplug-cli");

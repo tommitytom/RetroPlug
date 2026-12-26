@@ -1,8 +1,8 @@
 // A pure-tier test's trackfix: the fixture tracker cart on the fixture console
-// (packages/native/test/packs/console-fixture), committed to the live registries as a pack's halves are at load, once
+// (packages/native/test/packs/console-fixture), committed to the live registries as a pack's parts are at load, once
 // per bundle and synchronously. A test that needs trackfix imports this module first.
 //
-// What is committed: the console's consoles half (TONE), its app half and trackfix's app half through the shell's own
+// What is committed: the console's consoles part (TONE), its app part and trackfix's app part through the shell's own
 // builders (APP_BUILDERS), and the two packages' protocol tables as plain registry items, as
 // test/graph/protocol-live.test.ts commits them. Not through protocolAdditions: it holds each wired node to the
 // descriptor the host's trial load read, and the pure tier has no host to read one from (both rp.consolefix.midi and
@@ -44,8 +44,8 @@ commitContributions([
   { registry: roleNodesRegistry, pkg: "trackfix", items: roleEntries(trackfixProtocol) },
 ]);
 
-/** Commit trackfix's ui and views halves, as the UI's loader does (ui/packs/uiPacks.ts): a menu or overlay test
- *  calls it after importing this module, which has committed the app half. */
+/** Commit trackfix's ui and views parts, as the UI's loader does (ui/packs/uiPacks.ts): a menu or overlay test
+ *  calls it after importing this module, which has committed the app part. */
 export function commitTrackfixUi(): void {
   commitContributions([
     { registry: uiRegistry, pkg: "trackfix", items: [trackfixUi] },
@@ -53,7 +53,7 @@ export function commitTrackfixUi(): void {
   ]);
 }
 
-/** Commit the fixture console's ui half (its SD Card rows), as the UI's loader does: a menu test that reads them calls
+/** Commit the fixture console's ui part (its SD Card rows), as the UI's loader does: a menu test that reads them calls
  *  it after importing this module. Not committed by default, so no recorded menu of a fixture system moves. */
 export function commitConsolefixUi(): void {
   commitContributions([{ registry: uiRegistry, pkg: "consolefix", items: [consolefixUi] }]);

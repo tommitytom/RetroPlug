@@ -30,7 +30,7 @@ struct InstallResult {
     std::filesystem::path dir;  // packs/<id>/<version>/
     // Now: recorded active, since this process never loaded the id; the caller loads it (loadInstalledNow). Restart:
     // recorded pending (active when state.json has no entry for the id), since this process loaded the id or opened a
-    // library of it (native code is never unloaded, and a JS context caches a pack's halves by name), so the next
+    // library of it (native code is never unloaded, and a JS context caches a pack's parts by name), so the next
     // launch switches to it.
     enum class Effect { Now, Restart } effect = Effect::Now;
     std::string           loadedVersion;  // for Restart, the version this process loaded (empty when it loaded none)

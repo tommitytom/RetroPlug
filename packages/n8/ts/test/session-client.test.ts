@@ -3,7 +3,7 @@
 // (packages/n8/native/src/n8/desktop/N8Rpc.hpp), a reply's failure throws its message (an N8TimeoutError when the N8
 // did not answer, as the TS client it replaced threw), load() is the host's bootRom with its options checked here, and
 // the load helpers' direct writes are a memWR and a read-back memRD. The protocol itself is held in C++
-// (retroplug-n8-test), and the facet end to end in test:native (n8-session); this is the TS half alone, in the mock
+// (retroplug-n8-test), and the facet end to end in test:native (n8-session); this is the TS part alone, in the mock
 // tier.
 import { test, expect } from "@retroplug/testing";
 import {

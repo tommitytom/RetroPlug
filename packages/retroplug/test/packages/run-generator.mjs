@@ -369,7 +369,7 @@ async function loadEntry() {
 }
 
 /** A fixture app contributing a system-category role (the core-config role a console's core is named for): the app
- *  half of a package that runs a console. */
+ *  part of a package that runs a console. */
 function consoleApp({ role, keepsApp = false }) {
   return (
     "export default {\n" +

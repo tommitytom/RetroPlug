@@ -5,11 +5,11 @@
 // serial-out decoder, docs/lsdj-serial-out-design.md section 3). Pure and zod-free, so buildGraph, both stores and a
 // DirectGraph read the same table, with or without a role registry: the tables are live registries
 // (contributions/protocolRegistries.ts), seeded by the generated src/generated/protocol.ts and added to by a pack's
-// protocol half, so a package's protocol member is the one statement of its nodes and what is here is the contract
+// protocol part, so a package's protocol member is the one statement of its nodes and what is here is the contract
 // they satisfy and the wiring the app reads them through.
 //
 // The mapping lives here rather than on RoleType because the node types are code in the script-node bundles every
-// Engine embeds (the built-in one, and each pack's protocol half): which role kinds have one is a fact of those bundles,
+// Engine embeds (the built-in one, and each pack's protocol part): which role kinds have one is a fact of those bundles,
 // not of whichever registry a store was handed, and three publishers need it, two of which hold no registry at all (a
 // DirectGraph, a SystemsStore built without one, as the tests build them). A field on RoleType would need this table as its fallback anyway, which makes two
 // sources that can disagree about a role. The registry stays what it is to the app: each role's schema,
@@ -17,7 +17,7 @@
 import type { RoleInstance } from "@retroplug/core/systemRoles";
 import { isWired, type ProtocolNodeSpec, type SystemInput } from "./protocolSpec";
 // The live tables, seeded by the generated module this imports first: a pack's
-// protocol half adds to them, so they are read through the functions below, each rebuilt after a commit.
+// protocol part adds to them, so they are read through the functions below, each rebuilt after a commit.
 import "../generated/protocol";
 import { protocolNodesRegistry, roleNodesRegistry } from "../contributions/protocolRegistries";
 import { derived, derivedList } from "../contributions/registry";
@@ -25,7 +25,7 @@ import { derived, derivedList } from "../contributions/registry";
 export type { SystemInput, ProtocolNodeSpec } from "./protocolSpec";
 
 // Each entry's type id and port names are the node module's own (the owning package's protocol module, or a pack's
-// protocol half); test/graph/protocol-nodes.test.ts holds the built-ins' to their modules and the pack loader holds a
+// protocol part); test/graph/protocol-nodes.test.ts holds the built-ins' to their modules and the pack loader holds a
 // pack's to its descriptors (checkProtocolPorts). The entries are data, not imports of the modules, which would pull
 // every protocol into whatever imports buildGraph.
 //

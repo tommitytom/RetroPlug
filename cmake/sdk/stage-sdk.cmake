@@ -5,7 +5,7 @@
 #         -DCLI=<retroplug-cli> -DREFLECTCPP_SOURCE_DIR=<dir> -DAPI_LEVEL=<n> -DNODE=<node>
 #         -DCOMPILER=<id version> -P cmake/sdk/stage-sdk.cmake
 #
-# The folder keeps this repo's layout, so cmake/packages.cmake, cmake/packs.cmake and tools/build-pack-halves.mjs find
+# The folder keeps this repo's layout, so cmake/packages.cmake, cmake/packs.cmake and tools/build-pack-parts.mjs find
 # their neighbours from an SDK exactly as from the repo. What it holds is what a pack compiles against and nothing more;
 # a file a pack's build needs and this list lacks fails the out-of-tree build (build.yml's sdk-fixture job).
 foreach(_v REPO OUT_DIR ARCHIVE PLATFORM CLI REFLECTCPP_SOURCE_DIR API_LEVEL COMPILER NODE)
@@ -36,7 +36,7 @@ file(COPY "${REPO}/cmake/sdk/RetroPlugSDKConfig.cmake" "${REPO}/cmake/toolchain-
           "${REPO}/cmake/pack-archive.cmake" "${REPO}/cmake/bin2c.cmake"
      DESTINATION "${OUT_DIR}/cmake")
 
-# The packages a pack's native half compiles against, and the test helpers its test binary may link.
+# The packages a pack's native part compiles against, and the test helpers its test binary may link.
 foreach(_p node-sdk system n8-wire testing)
     file(COPY "${REPO}/packages/${_p}/package.json" "${REPO}/packages/${_p}/native"
          DESTINATION "${OUT_DIR}/packages/${_p}")
@@ -48,15 +48,15 @@ file(COPY "${REPO}/packages/graph-runtime/package.json" "${REPO}/packages/graph-
 # The package PACK_BUNDLED's modules live in (a pack may bundle its own copy of them), without its tests.
 file(COPY "${REPO}/packages/tracker/package.json" "${REPO}/packages/tracker/ts"
      DESTINATION "${OUT_DIR}/packages/tracker" PATTERN "test" EXCLUDE)
-# The node API a protocol or script half bundles (contracts.mjs' NODE_API) and dsp's PACK_BUNDLED module, as source:
+# The node API a protocol or script part bundles (contracts.mjs' NODE_API) and dsp's PACK_BUNDLED module, as source:
 # core's and dsp's TypeScript, without their tests, as tracker's above.
 foreach(_p core dsp)
     file(COPY "${REPO}/packages/${_p}/package.json" "${REPO}/packages/${_p}/ts"
          DESTINATION "${OUT_DIR}/packages/${_p}" PATTERN "test" EXCLUDE)
 endforeach()
 
-# The halves build and what it reads.
-file(COPY "${REPO}/tools/build-pack-halves.mjs" "${REPO}/tools/stage-pack-roms.mjs" "${REPO}/tools/ts-options.js"
+# The parts build and what it reads.
+file(COPY "${REPO}/tools/build-pack-parts.mjs" "${REPO}/tools/stage-pack-roms.mjs" "${REPO}/tools/ts-options.js"
      "${REPO}/tools/depfile.js" DESTINATION "${OUT_DIR}/tools")
 file(COPY "${REPO}/packages/retroplug/host-modules.json" DESTINATION "${OUT_DIR}/packages/retroplug")
 file(COPY "${REPO}/packages/retroplug/scripts/lib/contracts.mjs"
@@ -86,10 +86,10 @@ file(COPY "${REPO}/packaging/licenses" DESTINATION "${OUT_DIR}")
 file(COPY "${REPO}/templates/pack" DESTINATION "${OUT_DIR}/templates")
 
 # esbuild, at the version this build bundles with, for npm to install beside the tool, and the TypeScript and the
-# types a pack typechecks its halves against (types/tsconfig.json maps react and zod into this node_modules).
+# types a pack typechecks its parts against (types/tsconfig.json maps react and zod into this node_modules).
 file(WRITE "${OUT_DIR}/package.json" "{
   \"private\": true,
-  \"description\": \"The RetroPlug pack SDK's Node dependencies: the esbuild its halves build runs on, and the TypeScript and types its halves are checked with\",
+  \"description\": \"The RetroPlug pack SDK's Node dependencies: the esbuild its parts build runs on, and the TypeScript and types its parts are checked with\",
   \"dependencies\": {
     \"esbuild\": \"${ESBUILD_VERSION}\",
     \"typescript\": \"${TYPESCRIPT_VERSION}\",

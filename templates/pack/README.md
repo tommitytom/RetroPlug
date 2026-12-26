@@ -7,9 +7,9 @@ installs; nothing of RetroPlug's source tree is needed.
 ## Layout
 
 - `pack.json`: the pack's manifest (id, version, what it provides).
-- `package.json`: the TypeScript halves (`retroplug.app`, `retroplug.ui`), the native half's target and entry, and the
+- `package.json`: the TypeScript parts (`retroplug.app`, `retroplug.ui`), the native part's target and entry, and the
   insert (`retroplug.inserts.__ID__`: the node, its ports, the field that switches it on and the field that is its
-  param). The halves tool copies it into the stamped `pack.json`.
+  param). The parts tool copies it into the stamped `pack.json`.
 - `native/`: the node (`src/Ring.cpp`) and its Catch2 test.
 - `ts/app.ts`: the `__ID__` role (`enabled`, `frequency`) and the provider that attaches it to every ROM.
 - `ts/ui/index.ts`: the two System-menu rows.

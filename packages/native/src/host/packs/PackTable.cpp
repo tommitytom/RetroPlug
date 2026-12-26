@@ -93,30 +93,30 @@ PackTable::PackTable(std::span<const rp_package* const> builtIns, fs::path dataR
 
 namespace {
 
-// The script halves of tables that went away, kept for the life of the process: reachable from here, so a leak checker
+// The script parts of tables that went away, kept for the life of the process: reachable from here, so a leak checker
 // (LeakSanitizer) sees a deliberate keep, not a leak. Never destroyed, so no exit-time order can free one early.
-std::vector<std::unique_ptr<ScriptHalf>>& keptScriptHalves() {
-    static auto* kept = new std::vector<std::unique_ptr<ScriptHalf>>();
+std::vector<std::unique_ptr<ScriptPart>>& keptScriptParts() {
+    static auto* kept = new std::vector<std::unique_ptr<ScriptPart>>();
     return *kept;
 }
 
 // Never destroyed either, for the same reason: a table destroyed at exit (a test's, or one a static owns) locks it, and
 // a mutex that was a static of its own could be torn down first. libc++ then refuses the lock ("mutex lock failed") and
 // the destructor terminates the process; libstdc++'s trivial ~mutex hides the order on Linux.
-std::mutex& keptScriptHalvesMutex() {
+std::mutex& keptScriptPartsMutex() {
     static auto* m = new std::mutex();
     return *m;
 }
 
 }  // namespace
 
-// The MicroQuickJS host keeps a pointer into every script half it registered for the life of the process, so a table
-// that goes away (a test's; the process table never does: processPacks() never destroys it) hands its halves to
-// keptScriptHalves() rather than free what the host reads.
+// The MicroQuickJS host keeps a pointer into every script part it registered for the life of the process, so a table
+// that goes away (a test's; the process table never does: processPacks() never destroys it) hands its parts to
+// keptScriptParts() rather than free what the host reads.
 PackTable::~PackTable() {
-    const std::lock_guard<std::mutex> hold(keptScriptHalvesMutex());
-    auto& kept = keptScriptHalves();
-    for (auto& half : scripts_) kept.push_back(std::move(half));
+    const std::lock_guard<std::mutex> hold(keptScriptPartsMutex());
+    auto& kept = keptScriptParts();
+    for (auto& part : scripts_) kept.push_back(std::move(part));
 }
 
 std::size_t PackTable::size() const {
@@ -314,15 +314,15 @@ PackLoad PackTable::loadLocked(const PackCandidate& offered) {
         return refuseHere(id, pack + " " + manifest->version + " is installed in " + displayPath(candidate.dir) +
                                   ", which is not packs/" + id + "/" + manifest->version);
 
-    // The TS halves load when a context imports them (host/js/PackModules), long
+    // The TS parts load when a context imports them (host/js/PackModules), long
     // after this load, so each file the manifest names is checked here, where a refusal still leaves nothing loaded.
-    for (const auto& [kind, file] : manifest->halves) {
+    for (const auto& [kind, file] : manifest->parts) {
         if (kind == "native") continue;
         std::error_code ec;
         if (!fs::is_regular_file(candidate.dir / fs::path(file), ec))
-            return refuseHere(id, pack + ": halves." + kind + " names " + file + ", which the pack does not have");
+            return refuseHere(id, pack + ": parts." + kind + " names " + file + ", which the pack does not have");
     }
-    // A script half's runtime is a file of its own (the loop above checked the whole pack's).
+    // A script part's runtime is a file of its own (the loop above checked the whole pack's).
     if (manifest->script) {
         std::error_code ec;
         if (!fs::is_regular_file(candidate.dir / fs::path(manifest->script->runtime), ec))
@@ -361,10 +361,10 @@ PackLoad PackTable::loadLocked(const PackCandidate& offered) {
     loaded->overridesInstalled = candidate.overridesInstalled;
 
     std::set<std::string> registered;  // every node type the library registers
-    const std::string stem = manifest->nativeHalf();
+    const std::string stem = manifest->nativePart();
     if (!stem.empty()) {
         const std::string_view platform = currentPlatform();
-        if (platform.empty()) return refuseHere(id, pack + " has a native half, and this platform has none");
+        if (platform.empty()) return refuseHere(id, pack + " has a native part, and this platform has none");
         const fs::path rel = fs::path("native") / std::string(platform) / libraryFileName(stem);
         std::error_code ec;
         const fs::path file = fs::absolute(candidate.dir / rel, ec);
@@ -403,9 +403,9 @@ PackLoad PackTable::loadLocked(const PackCandidate& offered) {
         if (p->protocol)
             for (const auto& t : p->protocol->typeIds) holder.emplace(t, p->protocol->scriptId);
     }
-    // The checks every package of the pack meets, whatever half brought it (null, declared, held): an empty answer is a
-    // pass, otherwise the refusal's reason. Run on the native packages before the script half is compiled, so a bad
-    // native half never spends a MicroQuickJS slot, and then on the script package.
+    // The checks every package of the pack meets, whatever part brought it (null, declared, held): an empty answer is a
+    // pass, otherwise the refusal's reason. Run on the native packages before the script part is compiled, so a bad
+    // native part never spends a MicroQuickJS slot, and then on the script package.
     const auto checkPackage = [&](const rp_package* p) -> std::string {
         if (p == nullptr) return pack + "'s library returned a null package";
         if (p->abi_version != RP_ABI_VERSION) return {};  // the registry's trial below names the ABI mismatch
@@ -427,13 +427,13 @@ PackLoad PackTable::loadLocked(const PackCandidate& offered) {
     };
     for (const rp_package* p : loaded->packages)
         if (std::string bad = checkPackage(p); !bad.empty()) return refuseHere(id, bad);
-    // An insert is a node of the native half: `registered` holds exactly what the library registered so far, and the
-    // manifest has already held the node to provides.nodeTypes and kept the script and protocol halves' types out.
+    // An insert is a node of the native part: `registered` holds exactly what the library registered so far, and the
+    // manifest has already held the node to provides.nodeTypes and kept the script and protocol parts' types out.
     for (const auto& [kind, insert] : manifest->inserts)
         if (registered.count(insert.node) == 0)
             return refuseHere(id, pack + "'s pack.json's inserts." + kind + " names node " + insert.node +
-                                      ", which its native half does not register");
-    // Who holds a type id before this pack's own halves: a package already registered, or one of this pack's native
+                                      ", which its native part does not register");
+    // Who holds a type id before this pack's own parts: a package already registered, or one of this pack's native
     // packages (empty for none). Asked before anything is compiled, so a refused type costs no compile and no slot.
     const auto heldBy = [&](const std::string& typeId) {
         const auto it = holder.find(typeId);
@@ -444,46 +444,46 @@ PackLoad PackTable::loadLocked(const PackCandidate& offered) {
                 if (p->node_types[k] && p->node_types[k]->id && typeId == p->node_types[k]->id) by = packageIdOf(p);
         return by;
     };
-    // The protocol half: read, compiled and trial-loaded beside the built-in script nodes by the backend's trial, which
-    // also refuses a clash with them; a type another package holds is refused first, as the script half's is.
+    // The protocol part: read, compiled and trial-loaded beside the built-in script nodes by the backend's trial, which
+    // also refuses a clash with them; a type another package holds is refused first, as the script part's is.
     if (manifest->protocol) {
-        if (!protocolTrial_) return refuseHere(id, pack + " has a protocol half, and this host loads none");
+        if (!protocolTrial_) return refuseHere(id, pack + " has a protocol part, and this host loads none");
         for (const auto& typeId : manifest->protocol->nodeTypes)
             if (const std::string by = heldBy(typeId); !by.empty())
                 return refuseHere(id, pack + " registers node type " + typeId + ", which package " + by +
                                           " has registered already");
-        const auto source = readTextFile(candidate.dir / fs::path(manifest->halves.at("protocol")), &why);
+        const auto source = readTextFile(candidate.dir / fs::path(manifest->parts.at("protocol")), &why);
         if (!source) return refuseHere(id, pack + ": " + why);
-        auto half = protocolTrial_("rp." + id + ".protocol", *source, &why);
-        if (!half) return refuseHere(id, pack + ": " + why);
+        auto part = protocolTrial_("rp." + id + ".protocol", *source, &why);
+        if (!part) return refuseHere(id, pack + ": " + why);
         const auto& declared = manifest->protocol->nodeTypes;
-        for (const auto& t : half->typeIds)
+        for (const auto& t : part->typeIds)
             if (std::find(declared.begin(), declared.end(), t) == declared.end())
-                return refuseHere(id, pack + "'s protocol half defines node type " + t +
+                return refuseHere(id, pack + "'s protocol part defines node type " + t +
                                           ", which its pack.json's protocol.nodes does not declare");
         for (const auto& t : declared)
-            if (std::find(half->typeIds.begin(), half->typeIds.end(), t) == half->typeIds.end())
+            if (std::find(part->typeIds.begin(), part->typeIds.end(), t) == part->typeIds.end())
                 return refuseHere(id, pack + "'s pack.json's protocol.nodes declares " + t +
-                                          ", which its protocol half does not define");
-        for (const auto& t : half->typeIds) registered.insert(t);
-        loaded->protocol = std::move(*half);
+                                          ", which its protocol part does not define");
+        for (const auto& t : part->typeIds) registered.insert(t);
+        loaded->protocol = std::move(*part);
     }
-    // The kinds half: read, compiled and run after the built-in script nodes by the backend's trial, which refuses a
+    // The kinds part: read, compiled and run after the built-in script nodes by the backend's trial, which refuses a
     // runtime that throws, registers an id a built-in package holds or names a kind the product does not declare. An id
     // an earlier pack holds is refused by this trial itself, which runs the earlier packs' chunks first (every Engine's
     // registrar refuses it too).
     if (manifest->kinds) {
-        if (!kindsTrial_) return refuseHere(id, pack + " has a kinds half, and this host loads none");
-        const auto source = readTextFile(candidate.dir / fs::path(manifest->halves.at("kinds")), &why);
+        if (!kindsTrial_) return refuseHere(id, pack + " has a kinds part, and this host loads none");
+        const auto source = readTextFile(candidate.dir / fs::path(manifest->parts.at("kinds")), &why);
         if (!source) return refuseHere(id, pack + ": " + why);
         std::vector<std::vector<std::uint8_t>> earlier;
         for (const auto& p : packs_)
             if (p->kinds) earlier.push_back(p->kinds->bytecode);
-        auto half = kindsTrial_(*source, earlier, manifest->kinds->ids, &why);
-        if (!half) return refuseHere(id, pack + ": " + why);
-        loaded->kinds = std::move(*half);
+        auto part = kindsTrial_(*source, earlier, manifest->kinds->ids, &why);
+        if (!part) return refuseHere(id, pack + ": " + why);
+        loaded->kinds = std::move(*part);
     }
-    // The script half: compiled now, then registered on the MicroQuickJS host, which loads the whole pack in a control
+    // The script part: compiled now, then registered on the MicroQuickJS host, which loads the whole pack in a control
     // context and refuses definitions that are not its type ids. Held by the table from its registration on, loaded or
     // refused (registerPack keeps a pointer to it).
     if (manifest->script) {
@@ -493,11 +493,11 @@ PackLoad PackTable::loadLocked(const PackCandidate& offered) {
             if (const std::string by = heldBy(typeId); !by.empty())
                 return refuseHere(id, pack + " registers node type " + typeId + ", which package " + by +
                                           " has registered already");
-        auto half = compileScriptHalf(candidate.dir, *manifest, &why);
-        if (!half) return refuseHere(id, pack + ": " + why);
-        ScriptHalf& held = *half;
-        scripts_.push_back(std::move(half));
-        if (!registerScriptHalf(held, &why)) return refuseHere(id, pack + ": " + why);
+        auto part = compileScriptPart(candidate.dir, *manifest, &why);
+        if (!part) return refuseHere(id, pack + ": " + why);
+        ScriptPart& held = *part;
+        scripts_.push_back(std::move(part));
+        if (!registerScriptPart(held, &why)) return refuseHere(id, pack + ": " + why);
         if (std::string bad = checkPackage(held.package); !bad.empty()) return refuseHere(id, bad);
         loaded->packages.push_back(held.package);
         loaded->script = &held;

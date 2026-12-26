@@ -131,10 +131,10 @@ its `needs` are recomputed (missing becoming refused updates the card).
 `loadPackNow(dir)` loads one development pack folder now:
 
 1. native: `PackTable::load(dir)` into the process table, answering `{ refused: reason }` on a refusal;
-2. each Engine registers it at its next `setGraph` (`syncPacks`, as today; a kinds half added live waits for the next
+2. each Engine registers it at its next `setGraph` (`syncPacks`, as today; a kinds part added live waits for the next
    launch, as M2f decided);
 3. TS: `loadAppPacks()` again in each context the host has (the control plane, the UI, a CLI session), which loads only
-   the new pack's halves;
+   the new pack's parts;
 4. the registry commit fires, and section 6 runs.
 
 It is a development and test hook: reachable from the CLI SDK and the test hosts, from the plugin through the existing

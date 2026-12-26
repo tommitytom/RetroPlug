@@ -8,7 +8,7 @@ F4a is the first half of the fourth phase of the package split ([package-split.m
 ([modular-graph-phase-f1-design.md](modular-graph-phase-f1-design.md)), F3
 ([modular-graph-phase-f3-design.md](modular-graph-phase-f3-design.md)) and F2
 ([modular-graph-phase-f2-design.md](modular-graph-phase-f2-design.md)). F1 gave every cart a TypeScript home and a contribution
-list, F3 gave the Launchpad a pack, and F2 took the consoles' native halves out of the shell. What is left in
+list, F3 gave the Launchpad a pack, and F2 took the consoles' native parts out of the shell. What is left in
 `packages/retroplug/src` that knows a cart or a console by name is the part this phase removes: the `Platform` and `Core`
 unions and the tables keyed by them, the stores' deep imports of LSDj, risa, smsggdj and BlipToaster, `render.ts`'s
 platform switches, the mGB special case, and four "doors" that re-export carts so a leaf can import one path. The survey

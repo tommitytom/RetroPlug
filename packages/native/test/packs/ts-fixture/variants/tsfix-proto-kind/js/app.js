@@ -1,4 +1,4 @@
-// A role placed as a protocol node, beside a kinds half: loaded live, every running Engine refuses the whole pack
+// A role placed as a protocol node, beside a kinds part: loaded live, every running Engine refuses the whole pack
 // (its kind items wait for the next launch), so the role is registered in TS and its node is a type the Engine does
 // not have.
 export default {

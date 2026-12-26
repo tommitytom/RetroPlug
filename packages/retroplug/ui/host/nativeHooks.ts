@@ -24,7 +24,7 @@ export interface RpHooks {
    *  registry name (ui, views, roles, ...): what a test reaches them through.
    *  Throws a check's refusal. */
   __rp_commitUiContributions?: (additions: readonly NamedAddition[]) => void;
-  /** What the packs' halves loaded and refused (src/packs/loadPacks.ts): a test reads it, as Settings > Packs (M4) will. */
+  /** What the packs' parts loaded and refused (src/packs/loadPacks.ts): a test reads it, as Settings > Packs (M4) will. */
   __rp_packStatus?: () => {
     loaded: Record<string, string[]>;
     refused: Record<string, string>;

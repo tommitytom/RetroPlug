@@ -1,6 +1,6 @@
-// The fixture's app half: one kit format, whose compile uses the host's kit jobs and kit chain (contracts, imported at
+// The fixture's app part: one kit format, whose compile uses the host's kit jobs and kit chain (contracts, imported at
 // run time) and dsp's DMC packing (bundled from the SDK's source), and a function using tracker's NES font encoder
-// (bundled too), so both bundled routes are in the half.
+// (bundled too), so both bundled routes are in the part.
 import { definePackage } from "@retroplug/core/definePackage";
 import type { KitCompileResult, KitFormat, KitJobRunner, KitSampleSpec } from "@retroplug/dsp/kitContract";
 import { compileSlots, load, recorded, type Compiled } from "@retroplug/dsp/kitJobs";

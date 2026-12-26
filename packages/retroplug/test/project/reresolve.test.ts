@@ -1,5 +1,5 @@
 // The live project re-resolves when a pack arrives (docs/downloadable-packs-m3-design.md section 6): once the load
-// that brought the pack has committed and marked its halves loaded, each placeholder the pack now provides is swapped
+// that brought the pack has committed and marked its parts loaded, each placeholder the pack now provides is swapped
 // into the same id and slot with its ROM and entries, the project stays as clean as it was, and one that still fails
 // has its needs read again. Only the store its host registered (followPacks) re-resolves. Every console, role and id
 // here is this file's own, and each commit is permanent in this file's registries, so each case commits its own.
@@ -42,7 +42,7 @@ function role(kind: string, category: "system" | "feature"): RoleType {
   return { kind, category, schema: { parse: (raw: unknown) => ({ ...(raw as object) }) } } as unknown as RoleType;
 }
 
-/** Commit a console for `platform` and its core's system role, as a pack's consoles and app halves do. */
+/** Commit a console for `platform` and its core's system role, as a pack's consoles and app parts do. */
 function arrive(platform: string, magic: number[]): void {
   commitContributions([
     { registry: consolesRegistry, pkg: `${platform}-pack`, items: [consoleOf(platform, magic)] },
@@ -128,9 +128,9 @@ test("only the registered store re-resolves; one nobody registered keeps its pla
   expect(registered.project.systems.slotView()[0].placeholder).toBe(undefined);
 });
 
-test("one load whose app half commits roles and whose consoles half commits a platform re-resolves once, after both",
+test("one load whose app part commits roles and whose consoles part commits a platform re-resolves once, after both",
   async () => {
-  // The real ordering: loadPacks commits the pack's consoles and app halves in one commit, marks both halves loaded and
+  // The real ordering: loadPacks commits the pack's consoles and app parts in one commit, marks both halves loaded and
   // accepts its kind items, and only then does the live project re-resolve, once, seeing the platform and the roles.
   const magic = [0x52, 0x52, 0x35, 0x21];
   const { project } = loaded("rrorder", magic, { extraRoles: [{ kind: "rrorder-marker", config: {} }] });
@@ -143,7 +143,7 @@ test("one load whose app half commits roles and whose consoles half commits a pl
   const pack: PackInfo = {
     id: "rrorder-pack",
     version: "1.0.0",
-    halves: ["app", "consoles"],
+    parts: ["app", "consoles"],
     provides: { platforms: ["rrorder"], nodeTypes: ["rp.rrorder.system"], roles: ["rrorder-core", "rrorder-marker"] },
     requires: { packs: [], platforms: [] },
   };
@@ -153,7 +153,7 @@ test("one load whose app half commits roles and whose consoles half commits a pl
   };
   const host: PackHost = {
     list: () => [pack],
-    importHalf: async (_id, half) => ({ default: modules[half] }),
+    importPart: async (_id, part) => ({ default: modules[part] }),
     refuse: (id, reason) => {
       throw new Error(`${id} was refused: ${reason}`);
     },

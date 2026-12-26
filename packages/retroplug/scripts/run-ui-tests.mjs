@@ -31,7 +31,7 @@ const TEST_DIR = join(PKG, "test-ui");
 
 // The two modes (docs/downloadable-packs-part2-design.md), each on a harness that loads packs. A bundle reads its
 // mode's product's generated registries, leaves the harness's shared contract modules (the app set's names, zod among
-// them) external, and starts with a prelude that loads the launch packs' halves and fails when one of the mode's packs
+// them) external, and starts with a prelude that loads the launch packs' parts and fails when one of the mode's packs
 // did not load.
 //   default  retroplug-ui-test, built from the desktop list: no launch pack; a slug in PACK_TESTS gets its packs on
 //            RETROPLUG_PACK_PATH.

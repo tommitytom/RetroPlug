@@ -19,5 +19,5 @@
     { "file": "roms/cartfix-battery.rpfix", "name": "Cart fixture (battery)", "license": "MIT",
       "licenseFile": "roms/LICENSE" }
   ],
-  "halves": {}
+  "parts": {}
 }

@@ -67,7 +67,7 @@ public:
     // Every constructor registers the product's built-in packages, then the built-in script pack, then every pack
     // `packs` has loaded, in its (dependency) order; the two that take no table read the process's
     // (packs::processPacks()), which is how every host's engines see one set of loads. On the embedded bundle (only), the
-    // kinds halves of the packs loaded before construction also run in the built-in script pack; a later pack carrying
+    // kinds parts of the packs loaded before construction also run in the built-in script pack; a later pack carrying
     // one is refused here.
     explicit Engine(double sampleRate = 44100.0);
     // With the script nodes of `scriptBundle` (its chunks, run in order) in place of the embedded bundle's: a test's
@@ -586,16 +586,16 @@ private:
     std::size_t                 packsSeen_ = 0;
     std::vector<std::string>    packsRefused_;
     std::vector<std::string>    packsRefusedWhy_; // parallel to packsRefused_
-    // The packs whose kinds halves this engine's built-in pack loaded at construction, and whether it ran the embedded
-    // bundle (the only one a kinds half is loaded beside): syncPacks refuses any other pack carrying one, with the
+    // The packs whose kinds parts this engine's built-in pack loaded at construction, and whether it ran the embedded
+    // bundle (the only one a kinds part is loaded beside): syncPacks refuses any other pack carrying one, with the
     // reason each case calls for.
     std::vector<std::string>    kindPacksAtBuild_;
     bool                        kindsOnEmbedded_ = false;
-    // Why the built-in load with the kinds halves failed (the fallback loaded the bundle alone), empty if it did not.
+    // Why the built-in load with the kinds parts failed (the fallback loaded the bundle alone), empty if it did not.
     std::string                 kindsFailedAtBuild_;
-    // The packs whose kinds halves were in that failed load (the only ones the failure reason is told to).
+    // The packs whose kinds parts were in that failed load (the only ones the failure reason is told to).
     std::vector<std::string>    kindsTriedAtBuild_;
-    // Each pack the table loaded since the last call (its packages and its protocol half, which goes into the script
+    // Each pack the table loaded since the last call (its packages and its protocol part, which goes into the script
     // host as an app pack), registered whole or not at all: from the constructor, and from each setGraph before it
     // plans, on the control thread, as loadScriptPack changes the registry.
     void syncPacks();

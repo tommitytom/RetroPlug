@@ -13,7 +13,7 @@
     "nodeTypes": ["rp.__ID__.ring"],
     "roles": ["__ID__"]
   },
-  "halves": {
+  "parts": {
     "native": "rp-__ID__"
   }
 }

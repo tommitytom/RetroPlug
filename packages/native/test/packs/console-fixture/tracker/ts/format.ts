@@ -1,7 +1,7 @@
 // A TEST FIXTURE: trackfix's byte formats, the one codec the cart, its tools and the tests share. It exists so the
 // shell's tracker features (the song catalog with a working song in work RAM, asset lists, a project archive's working
 // song) have a vehicle that needs no real cart; it copies the shape of smsggdj's (a battery directory plus a working
-// song in RAM), at a size a test can write by hand. Imports nothing, so the pack's halves and a node script alike can
+// song in RAM), at a size a test can write by hand. Imports nothing, so the pack's parts and a node script alike can
 // use it.
 //
 // RAM (the fixture console's 16 bytes; bytes 0 to 8 are the console's own):

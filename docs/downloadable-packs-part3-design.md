@@ -16,9 +16,9 @@ built.
 
 ## Where things stand (2026-12-05, after part 2)
 
-- **What a pack compiles against is small.** Its native half links its own static copies of `node-sdk`, `system` and
+- **What a pack compiles against is small.** Its native part links its own static copies of `node-sdk`, `system` and
   `n8-wire` (about 7 `.cpp` files and 55 headers) and reflect-cpp, which rpcpp's CPM fetches and
-  `cmake/reflectcpp-patch.cmake` patches. Its TS halves are built by `tools/build-pack-halves.mjs` (esbuild, every
+  `cmake/reflectcpp-patch.cmake` patches. Its TS parts are built by `tools/build-pack-parts.mjs` (esbuild, every
   contract and host module external, `PACK_BUNDLED` copied in). The CMake functions that build it
   (`retroplug_package_library`, `retroplug_pack`, `retroplug_add_test_binary`) live in RetroPlug's `cmake/`.
 - **Mesen's `package.json` names its dependencies `workspace:*`**, which resolve only in RetroPlug's pnpm workspace.
@@ -36,7 +36,7 @@ built.
 
 | Question | Decision |
 |---|---|
-| How an outside repo gets the SDK | An SDK archive per platform, made by RetroPlug's CI: the native SDK sources, a CMake package, the TS contract declarations, the halves tool and that platform's `retroplug-cli`. No submodule of RetroPlug in a pack repo (for Mesen it would be circular) and no RetroPlug build in a pack's CI |
+| How an outside repo gets the SDK | An SDK archive per platform, made by RetroPlug's CI: the native SDK sources, a CMake package, the TS contract declarations, the parts tool and that platform's `retroplug-cli`. No submodule of RetroPlug in a pack repo (for Mesen it would be circular) and no RetroPlug build in a pack's CI |
 | Where a pack repo's CI gets it while unreleased | `build.yml`'s workflow artifacts, pinned by RetroPlug commit in the pack repo's `sdk.json`. No prerelease and no release: unfinished work stays off the releases page. A release tag replaces the commit once RetroPlug releases |
 | How much of the suite leaves RetroPlug | Everything that boots a NES, SMS or GBA. Cases about Mesen move to the Mesen repo; shell cases that only rode a NES are rewritten here on a Game Boy. RetroPlug's suite is SameBoy's but for the packages that stay until part 6 |
 | What the moved tests run on | `retroplug-cli`'s SDK, the public surface BlipToaster and nesvj test through, grown wherever a case needs more. No moved case imports the shell's internals |
@@ -57,7 +57,7 @@ built.
     `retroplug_pack` and `retroplug_add_test_binary` RetroPlug's own configure uses. The SDK keeps this
     repo's layout, so the shared files ship as they are and the two cannot drift.
   - The TS contract modules (`SHELL_IMPORTS`, `UI_IMPORTS`) as `.d.ts` declarations, the `PACK_BUNDLED` modules as
-    source, and the halves tool bundled into one `.mjs` with the contract lists it reads. The shared libraries (`zod`,
+    source, and the parts tool bundled into one `.mjs` with the contract lists it reads. The shared libraries (`zod`,
     `react`) come from npm at the versions `sdk.json` names. (3c: 3a's out-of-tree build typechecks nothing, so the
     declarations come with the template.)
   - That platform's `retroplug-cli`, built from the `desktop` list (SameBoy built in, no Mesen).
@@ -127,7 +127,7 @@ built.
 ## 5. The template and signing (3c)
 
 - **`templates/pack/`**, shipped in the SDK: a root CMake project over `find_package(RetroPlugSDK)`, a `pack.json`,
-  one native node and one TS half, one `retroplug-cli` test, the resolver and a GitHub Actions matrix.
+  one native node and one TS part, one `retroplug-cli` test, the resolver and a GitHub Actions matrix.
   `retroplug-cli pack new <id> [dir]` copies it out with the id filled in. RetroPlug's downstream job scaffolds it and
   builds and tests it against the fresh SDK on every change, so it cannot rot.
 - **A pack can put an effect on a system's output: the audio insert** (the user's decision, 2026-12-07). The template's

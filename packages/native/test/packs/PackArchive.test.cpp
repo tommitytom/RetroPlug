@@ -187,7 +187,7 @@ TEST_CASE("an entry whose flags, method, type or names are not a plain file is r
     CHECK_THAT(refusalOf(conin), ContainsSubstring("is a name Windows reserves"));
 }
 
-TEST_CASE("a pack with a native half opens when the archive holds its platform's library", "[packs-install]") {
+TEST_CASE("a pack with a native part opens when the archive holds its platform's library", "[packs-install]") {
     if (currentPlatform().empty()) SKIP("this platform has no pack folder");
     auto entries = packEntries("instfix", "1.0.0");
     entries[0].data = manifestJson("instfix", "1.0.0", RP_API_LEVEL, R"({"app":"js/app.js","native":"rp-instfix"})");
@@ -224,12 +224,12 @@ TEST_CASE("an archive whose pack.json is missing, nested, malformed or of anothe
     CHECK_THAT(refusalOf(zipOf(older)), ContainsSubstring("update the pack"));
 }
 
-TEST_CASE("an archive missing a half's file or its platform's library is refused", "[packs-install]") {
+TEST_CASE("an archive missing a part's file or its platform's library is refused", "[packs-install]") {
     CHECK_THAT(refusalOf(zipOf({{"pack.json", manifestJson("instfix", "1.0.0")}})),
-               ContainsSubstring("names js/app.js for its app half, which the archive does not hold"));
+               ContainsSubstring("names js/app.js for its app part, which the archive does not hold"));
     auto native = packEntries("instfix", "1.0.0");
     native[0].data = manifestJson("instfix", "1.0.0", RP_API_LEVEL, R"({"app":"js/app.js","native":"rp-instfix"})");
-    // A native half registers node types, so the manifest provides one.
+    // A native part registers node types, so the manifest provides one.
     const std::string none = R"("nodeTypes":[])";
     native[0].data.replace(native[0].data.find(none), none.size(), R"("nodeTypes":["rp.instfix.tone"])");
     const char* want = currentPlatform().empty() ? "this platform has none" : "has no library for";

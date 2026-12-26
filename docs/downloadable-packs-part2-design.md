@@ -10,7 +10,7 @@ Status: both are built.
 ## Where things stand (2026-12-03, before 2a)
 
 - **Mesen is two trees.** `packages/mesen` (54 files: the `retroplug-mesen` library, its roles, `pack.json`, the TS
-  halves, 11 Catch2 files in `retroplug-mesen-test` and one UI test) and `deps/mesen` (1364 files: SourMesen/Mesen2 at
+  parts, 11 Catch2 files in `retroplug-mesen-test` and one UI test) and `deps/mesen` (1364 files: SourMesen/Mesen2 at
   `b9fa69d`, trimmed to Core, Lua, SevenZip and Utilities, with 46 files carrying `RetroPlug:` edits). The root adds
   `deps/mesen` with SNES, PCE and WS compiled out; `tools/build-mesen-all-consoles.sh` proves both sides.
 - **The `desktop` and `plugin` lists name `mesen`**, so the standalone, the plugin formats, JACK, the CLI, SDL, the Node

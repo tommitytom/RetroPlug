@@ -11,7 +11,7 @@ import { listStorages } from "../../src/storages";
 import { toneRom } from "../systems/fixtures";
 import { commitContributions } from "../../src/contributions/registry";
 import { realCartsRegistry } from "../../src/contributions/consoleRegistries";
-// The fixture console's real cart, which no shipped half registers: committed here, so a fixture system drives one and
+// The fixture console's real cart, which no shipped part registers: committed here, so a fixture system drives one and
 // the document places cart-<id> beside it, which listStorages reads as the driven cart's card.
 commitContributions([
   { registry: realCartsRegistry, pkg: "consolefix", items: [{ platform: "fixture", cartNode: "rp.consolefix.cart" }] },

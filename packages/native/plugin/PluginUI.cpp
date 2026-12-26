@@ -351,7 +351,7 @@ public:
         lv_timer_handler();
         if (lv_obj_t* screen = lv_screen_active()) lv_obj_clean(screen);
         // Last, after everything above that runs JS: when the editor fell back to a runtime of its own it loaded the packs'
-        // halves there, and that runtime must be settled before the engine frees it. Never on the shared host: it is the
+        // parts there, and that runtime must be settled before the engine frees it. Never on the shared host: it is the
         // live control plane's, and destroying its timers would stop it.
         if (ownsHost_) rp::host::settleForFree(jsEngine.host());
     }

@@ -1,4 +1,4 @@
-// The kinds fixture pack's app half: one controller app's control half, which the
+// The kinds fixture pack's app part: one controller app's control half, which the
 // launchpad's registry offers in its menu as "TS Fixture App".
 import { definePackage } from "@retroplug/core/definePackage";
 import type {} from "@retroplug/launchpad/packageContributions";

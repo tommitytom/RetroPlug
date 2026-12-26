@@ -67,13 +67,13 @@ std::filesystem::path writePack(const TempDir& tmp, const std::string& id, const
 }
 
 std::string manifestJson(const std::string& id, std::uint32_t level, const std::string& needs,
-                         const std::string& halves) {
+                         const std::string& parts) {
     return "{\"id\": \"" + id + "\", \"name\": \"n\", \"version\": \"1.0.0\", \"apiLevel\": " +
            std::to_string(level) + ", \"license\": \"MIT\", \"source\": \"s\", \"requires\": {\"packs\": " +
-           needs + "}, \"provides\": {\"nodeTypes\": [\"rp." + id + ".t\"]}, \"halves\": {" + halves + "}}";
+           needs + "}, \"provides\": {\"nodeTypes\": [\"rp." + id + ".t\"]}, \"parts\": {" + parts + "}}";
 }
 
-// A pack folder with an app half alone (a file the native table only finds; the TS loader reads it), requiring and
+// A pack folder with an app part alone (a file the native table only finds; the TS loader reads it), requiring and
 // providing the platforms given.
 std::filesystem::path platformPack(const TempDir& tmp, const std::string& id, const std::string& needsPlatforms,
                                    const std::string& givesPlatforms) {
@@ -82,7 +82,7 @@ std::filesystem::path platformPack(const TempDir& tmp, const std::string& id, co
         "{\"id\": \"" + id + "\", \"name\": \"n\", \"version\": \"1.0.0\", \"apiLevel\": " +
             std::to_string(RP_API_LEVEL) + ", \"license\": \"MIT\", \"source\": \"s\", \"requires\": {\"packs\": [], "
             "\"platforms\": " + needsPlatforms + "}, \"provides\": {\"platforms\": " + givesPlatforms +
-            ", \"nodeTypes\": [], \"roles\": []}, \"halves\": {\"app\": \"js/app.js\"}}");
+            ", \"nodeTypes\": [], \"roles\": []}, \"parts\": {\"app\": \"js/app.js\"}}");
     std::filesystem::create_directories(dir / "js");
     std::ofstream(dir / "js" / "app.js") << "export default {};\n";
     return dir;
@@ -216,7 +216,7 @@ TEST_CASE("a pack built for another API level is refused, saying which side is o
                  "is built for API level " + std::to_string(RP_API_LEVEL - 1) + ", and this RetroPlug is level " +
                      std::to_string(RP_API_LEVEL) + ": update the pack");
     CHECK(table.refusals().back().needsUpdate);
-    // A manifest of another level is judged on its level alone: whatever else it changed (a half this host has no word
+    // A manifest of another level is judged on its level alone: whatever else it changed (a part this host has no word
     // for, a member of another shape) must not hide the advice.
     {
         TempDir tmp;
@@ -232,7 +232,7 @@ TEST_CASE("a pack built for another API level is refused, saying which side is o
         const auto same = writePack(tmp, "levelpack2",
                                     manifestJson("levelpack2", RP_API_LEVEL, "[]",
                                                  "\"native\": \"rp-levelpack2\", \"web\": \"js/w.js\""));
-        CHECK_THAT(table.load(same).error, ContainsSubstring("halves.web is no half this RetroPlug loads"));
+        CHECK_THAT(table.load(same).error, ContainsSubstring("parts.web is no part this RetroPlug loads"));
     }
     // A manifest that says this level over a library that reports another: the entry's answer is read first.
     checkRefused(table, "packfixture-api-mismatch",
@@ -249,13 +249,13 @@ TEST_CASE("a pack whose library is missing or exports no entry is refused", "[pa
     checkRefused(table, "packfixture-noentry", "'s library exports no rp_pack_entry");
     // An entry that throws is refused, the exception caught on this side of the C entry.
     checkRefused(table, "packfixture-throws", "'s rp_pack_entry threw");
-    // A TS half loads now, but every file the manifest names must be there: the
+    // A TS part loads now, but every file the manifest names must be there: the
     // variant names js/app.js and ships none.
-    checkRefused(table, "packfixture-tshalf", "halves.app names js/app.js, which the pack does not have");
-    // A protocol half needs its member, as a script half needs its own.
+    checkRefused(table, "packfixture-tspart", "parts.app names js/app.js, which the pack does not have");
+    // A protocol part needs its member, as a script part needs its own.
     // 
-    checkRefused(table, "packfixture-protocol", "halves.protocol needs the protocol member (its nodes and roles)");
-    checkRefused(table, "packfixture-script", "halves.script needs the script member");
+    checkRefused(table, "packfixture-protocol", "parts.protocol needs the protocol member (its nodes and roles)");
+    checkRefused(table, "packfixture-script", "parts.script needs the script member");
 }
 
 TEST_CASE("a pack that registers what it does not declare, or declares what it does not register, is refused",
@@ -431,7 +431,7 @@ TEST_CASE("the API-level refusal names both levels and which side to update", "[
           "pack x is built for API level 2, and this RetroPlug is level 3: update the pack");
 }
 
-TEST_CASE("a pack's insert names a node its native half registers, and its descriptor is kept", "[packs-loader]") {
+TEST_CASE("a pack's insert names a node its native part registers, and its descriptor is kept", "[packs-loader]") {
     // The fixture's folder copied and its manifest rewritten with the roles and inserts given.
     const auto load = [](PackTable& table, const TempDir& tmp, const std::string& types, const std::string& inserts) {
         const auto dir = rp::host::packs::test::install(tmp.path(), "packfixture");
@@ -439,7 +439,7 @@ TEST_CASE("a pack's insert names a node its native half registers, and its descr
             << "{\"id\": \"packfixture\", \"name\": \"n\", \"version\": \"1.0.0\", \"apiLevel\": " +
                    std::to_string(RP_API_LEVEL) + ", \"license\": \"MIT\", \"source\": \"s\", \"requires\": "
                    "{\"packs\": [], \"platforms\": []}, \"provides\": {\"platforms\": [], \"nodeTypes\": [" + types +
-                   "], \"roles\": [\"fx\"]}, \"halves\": {\"native\": \"rp-packfixture\"}, \"inserts\": " + inserts + "}";
+                   "], \"roles\": [\"fx\"]}, \"parts\": {\"native\": \"rp-packfixture\"}, \"inserts\": " + inserts + "}";
         return table.load(dir);
     };
     const std::string types = "\"rp.packfixture.tone\", \"rp.packfixture.gain\"";
@@ -461,7 +461,7 @@ TEST_CASE("a pack's insert names a node its native half registers, and its descr
         const PackLoad bad = load(table, tmp, types + ", \"rp.packfixture.ghost\"",
                                   R"({"fx": {"node": "rp.packfixture.ghost", "input": "in", "output": "out"}})");
         CHECK_FALSE(bad);
-        CHECK_THAT(bad.error, ContainsSubstring("inserts.fx names node rp.packfixture.ghost, which its native half "
+        CHECK_THAT(bad.error, ContainsSubstring("inserts.fx names node rp.packfixture.ghost, which its native part "
                                                 "does not register"));
         CHECK(table.size() == 0);
     }

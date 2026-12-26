@@ -236,7 +236,7 @@ Everdrive N8 Pro's cart FIFO, so the console itself plays. One-way, host to cart
 
 A Novation Launchpad on a real MIDI port drives a real cart, the first consumer being LSDj MI.MAP song-row launching
 from the 8x8 grid. Since F3 the whole thing is a pack: the transport and the scan's ports are
-[packages/launchpad](../packages/launchpad)'s native halves, the protocol, the port scan and the session are its
+[packages/launchpad](../packages/launchpad)'s native parts, the protocol, the port scan and the session are its
 TypeScript, and the behaviour is an app (the controller settings select it) that runs on the audio thread, in the
 controller session node (below). The selection is the user's: `config.json`'s `controlSurface`, which TS owns and
 writes with a re-read, so two processes can share the file. Its fields (`input`, `output`, `device`, `enabled`)

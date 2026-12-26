@@ -12,9 +12,9 @@
 #   packfixture-overdeclared  declares a third type in provides.nodeTypes that its library does not register
 #   packfixture-throws        a library whose entry throws (throws/: its own directory, for MSVC's /EHs)
 #   packfixture-pair          two packages from one library (FixtureSecond.cpp), the second under .second
-#   packfixture-tshalf        a TS half naming a file the pack does not have
-#   packfixture-protocol      a protocol half with no protocol member, which the manifest refuses
-#   packfixture-script        a script half with no script member
+#   packfixture-tspart        a TS part naming a file the pack does not have
+#   packfixture-protocol      a protocol part with no protocol member, which the manifest refuses
+#   packfixture-script        a script part with no script member
 #   packfixture-clone         a second pack of the same shape: its own two types under its own id
 #   packfixture-scriptclash   a pack loaded beside a script reload that is refused and undone
 #   packfixture-midi          the pack midi, whose rp.midi.route is a built-in script node: an Engine refuses it
@@ -89,8 +89,8 @@ _rp_fixture_variant(packfixture-pair PAIR)
 retroplug_pack_module(retroplug-packfixture-noplatform-pack
     MANIFEST ${_rp_fixture_dir}/manifests/packfixture-noplatform.json
     NO_LIBRARY)
-retroplug_pack_module(retroplug-packfixture-tshalf-pack
-    MANIFEST ${_rp_fixture_dir}/manifests/packfixture-tshalf.json
+retroplug_pack_module(retroplug-packfixture-tspart-pack
+    MANIFEST ${_rp_fixture_dir}/manifests/packfixture-tspart.json
     NO_LIBRARY)
 retroplug_pack_module(retroplug-packfixture-protocol-pack
     MANIFEST ${_rp_fixture_dir}/manifests/packfixture-protocol.json

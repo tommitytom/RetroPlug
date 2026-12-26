@@ -37,14 +37,14 @@ struct LoadedPack {
     std::filesystem::path          dir;
     PackOrigin                     origin = PackOrigin::Development;
     bool                           overridesInstalled = false;
-    // What rp_pack_entry returned, in its order, then its script half's package; empty with neither.
+    // What rp_pack_entry returned, in its order, then its script part's package; empty with neither.
     std::vector<const rp_package*> packages;
-    const ScriptHalf*              script = nullptr;  // its script half, compiled and registered; the table owns it
-    // Its protocol half, compiled and trial-loaded; every Engine loads it into its script host (Engine::syncPacks).
-    std::optional<ProtocolHalf>    protocol;
-    // Its kinds half, compiled and trial-loaded; every Engine runs it after its built-in pack.
+    const ScriptPart*              script = nullptr;  // its script part, compiled and registered; the table owns it
+    // Its protocol part, compiled and trial-loaded; every Engine loads it into its script host (Engine::syncPacks).
+    std::optional<ProtocolPart>    protocol;
+    // Its kinds part, compiled and trial-loaded; every Engine runs it after its built-in pack.
     // 
-    std::optional<KindsHalf>       kinds;
+    std::optional<KindsPart>       kinds;
     std::vector<std::string>       packageIds;  // each package's manifest id, index for index
     // Each insert's node descriptor as canonical JSON, by role kind: the trial's, so the layout at default settings (a
     // node whose adjust_layout moves ports with its settings may differ from it once placed).
@@ -91,11 +91,11 @@ public:
     // A refusal that came before any load (an unreadable state.json, a development manifest that does not parse, a
     // folder that could not be held), so that refusals() is the one list a Settings page reads.
     void recordRefusal(PackRefusal refusal);
-    // The trial a protocol half is run through (the backend's protocolTrial): a table without one refuses every pack
-    // with a protocol half. Set before the first load; a test's table sets its own.
+    // The trial a protocol part is run through (the backend's protocolTrial): a table without one refuses every pack
+    // with a protocol part. Set before the first load; a test's table sets its own.
     void setProtocolTrial(ProtocolTrial trial);
-    // The trial a kinds half is run through (the backend's kindsTrial): a table without one refuses every pack with a
-    // kinds half. Set before the first load; a test's table sets its own.
+    // The trial a kinds part is run through (the backend's kindsTrial): a table without one refuses every pack with a
+    // kinds part. Set before the first load; a test's table sets its own.
     void setKindsTrial(KindsTrial trial);
 
     std::size_t                    size() const;
@@ -128,9 +128,9 @@ private:
     std::atomic<std::uint64_t>               revision_{0};  // moved under mutex_, read without it
     ProtocolTrial                            protocolTrial_;
     KindsTrial                               kindsTrial_;
-    // Every script half this table compiled, loaded or refused: the MicroQuickJS host keeps a pointer to each one it
-    // registered for the life of the process (and compares halves by address), so none is ever freed.
-    std::vector<std::unique_ptr<ScriptHalf>> scripts_;
+    // Every script part this table compiled, loaded or refused: the MicroQuickJS host keeps a pointer to each one it
+    // registered for the life of the process (and compares parts by address), so none is ever freed.
+    std::vector<std::unique_ptr<ScriptPart>> scripts_;
     // The holds on installed folders a LoadedPack does not carry, one per folder: a pack refused after its library
     // opened (the library stays open, never closed, so its folder is held for the life of the process as a loaded
     // one's is), and an installed folder whose pack this table loaded earlier as a development one.

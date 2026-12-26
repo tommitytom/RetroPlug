@@ -59,7 +59,7 @@ export async function compileNesDmcKit(
   return { bytes: bank, errors: [...errors, ...dropped] };
 }
 
-/** The DMC bank format under a cart's own id: what the cart's app half registers (`kitFormats`), and what its tool
+/** The DMC bank format under a cart's own id: what the cart's app part registers (`kitFormats`), and what its tool
  *  names in `host.kits.compile(id, spec)`. */
 export function nesDmcKitFormat(id: string): KitFormat<NesDmcKitSpec> {
   const bankName = `${id} kit`;

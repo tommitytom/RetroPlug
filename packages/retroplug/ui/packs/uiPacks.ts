@@ -1,17 +1,17 @@
-// The UI's packs: their ui and views halves, and their app, consoles, protocol
-// and placer halves when no control plane loaded them first (the UI test harness). A commit re-renders the UI (M2a), so
+// The UI's packs: their ui and views parts, and their app, consoles, protocol
+// and placer parts when no control plane loaded them first (the UI test harness). A commit re-renders the UI (M2a), so
 // the load runs beside the first render rather than before it.
 import "../contributions/menus";
 import "../contributions/views";
 import { viewsRegistry } from "../contributions/uiRegistries";
-import { APP_BUILDERS, loadPacks, objectExport, type HalfBuilder } from "../../src/packs/loadPacks";
-import { nativePackHost, type HalfKind } from "../../src/packs/packHost";
+import { APP_BUILDERS, loadPacks, objectExport, type PartBuilder } from "../../src/packs/loadPacks";
+import { nativePackHost, type PartKind } from "../../src/packs/packHost";
 import type { ViewsContribution } from "@retroplug/ui/contribution";
-import { UI_HALF } from "./uiHalf";
+import { UI_PART } from "./uiPart";
 
-export const UI_BUILDERS: Partial<Record<HalfKind, HalfBuilder>> = {
+export const UI_BUILDERS: Partial<Record<PartKind, PartBuilder>> = {
   ...APP_BUILDERS,
-  ui: UI_HALF,
+  ui: UI_PART,
   views: (pkg, exported) => [
     { registry: viewsRegistry, pkg, items: (objectExport("views", exported) as unknown as ViewsContribution).views ?? [] },
   ],

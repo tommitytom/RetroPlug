@@ -46,7 +46,7 @@ test("a pack is recorded with the name and version the pack list gives it", () =
         id: "provfix",
         name: "Provenance Fixture",
         version: "4.5.6",
-        halves: ["app"],
+        parts: ["app"],
         provides: { platforms: [], nodeTypes: [], roles: ["provfix-role"] },
         requires: { packs: [], platforms: [] },
       },

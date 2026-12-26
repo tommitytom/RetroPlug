@@ -1,7 +1,7 @@
 /* rp_pack.h - what a pack's native library exports, and the API level it is held to.
  *
  * A pack (docs/downloadable-packs-loading-design.md section 2) is a folder a RetroPlug loads at run time; its native
- * half is one dynamic library exporting rp_pack_entry and nothing else. The entry answers the API level the library
+ * part is one dynamic library exporting rp_pack_entry and nothing else. The entry answers the API level the library
  * was built against and the same rp_package list a built-in package's generated table holds (graph/Packages.hpp).
  * The loader holds the manifest's level against the host's before it opens the library, and the entry's answer before
  * it uses anything else of it, so this header's shape is the one thing that may never change: a new field is a new
@@ -24,7 +24,7 @@ extern "C" {
  * the contract headers, the TS contract modules, and the shared libraries they are built with: contracts.mjs'
  * SHARED_LIBRARIES, zod's major version). A pack records the level it was built against, in its pack.json and
  * from its entry, and is refused at any other. cmake/packs.cmake reads this line to stamp a pack's pack.json, and the TS
- * halves read it the same way (the generator, packages/retroplug/scripts/lib/packages.mjs, writing it into the
+ * parts read it the same way (the generator, packages/retroplug/scripts/lib/packages.mjs, writing it into the
  * generated module src/generated/apiLevel.ts), so it stays a plain decimal with a `u` suffix on a line of its own
  * (both readers parse that line) and there is one source for both languages.
  *
@@ -40,8 +40,10 @@ extern "C" {
  * shell now also composes the system.settings placement. 7: FrameBufferTriple gained its publish sequence
  * (version()) and the first sequence a replacement triple starts from, a member, so its layout moved under every
  * pack's core; PpuState (DebugTarget.hpp) gained a fast video mode's four frame counts; and @retroplug/core/consoles'
- * ConsoleDescriptor gained the optional speedKnobs (SpeedKnob). */
-#define RP_API_LEVEL 7u
+ * ConsoleDescriptor gained the optional speedKnobs (SpeedKnob). 8: pack.json's `halves` member is `parts` (a pack has
+ * up to ten, so they were never halves), retroplug_pack()'s TS_HALVES is TS_PARTS and the SDK's build tool is
+ * tools/build-pack-parts.mjs; a level-7 pack.json names no part a level-8 host reads. */
+#define RP_API_LEVEL 8u
 
 /* The symbol a pack's library exports (an rp_pack_entry_fn). */
 #define RP_PACK_ENTRY_SYMBOL "rp_pack_entry"

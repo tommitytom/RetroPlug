@@ -1,4 +1,4 @@
-// The fixture console's protocol half: rp.consolefix.midi, which passes every routed MIDI message whole to the core's
+// The fixture console's protocol part: rp.consolefix.midi, which passes every routed MIDI message whole to the core's
 // MIDI input. buildGraph wires routed MIDI only into a role's protocol node, never straight into a system node, so the
 // fixture console needs one to be played; this is the n8 package's passthrough (packages/n8/ts/n8MidiToFifoNode.ts)
 // under its own id. Its input is `midiIn` and its output `midi`, named for the system node's input it is wired to.

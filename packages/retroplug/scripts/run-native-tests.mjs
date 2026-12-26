@@ -32,8 +32,8 @@ const TEST_DIR = join(PKG, "test-native");
 
 // The two modes (docs/downloadable-packs-part2-design.md), each on a host that loads packs. A bundle reads its mode's
 // product's generated registries, leaves the host's shared contract modules (the render set's names, zod among them)
-// external so the test and a pack's halves share one instance of each, and starts with a prelude that loads the launch
-// packs' halves and fails, naming why, when one of the mode's packs did not load.
+// external so the test and a pack's parts share one instance of each, and starts with a prelude that loads the launch
+// packs' parts and fails, naming why, when one of the mode's packs did not load.
 //   default  retroplug-host, built from the desktop list: no launch pack; a file in CONSOLE_FIXTURE_FILES gets its
 //            fixture packs on RETROPLUG_PACK_PATH.
 //   --packs  retroplug-host-packs, built from the desktop list again: RetroPlug's own fixture console (consolefix)

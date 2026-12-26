@@ -1,4 +1,4 @@
-// Core's TS half (docs/modular-graph-phase-f1-design.md section 2): the node contract every package's nodes are built
+// Core's TS part (docs/modular-graph-phase-f1-design.md section 2): the node contract every package's nodes are built
 // with, the graph document's writer, the role contract and the app-contribution contract.
 //
 // This barrel is deliberately neutral: it holds the modules a package's node code or app module may need and nothing

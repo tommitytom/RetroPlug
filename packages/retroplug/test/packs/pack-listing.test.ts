@@ -27,13 +27,13 @@ test("a pack TS or an Engine refused is refused with that reason; a development 
   const rows = listingOf(
     { installed: [{ id: "a", active: "1.0.0" }],
       loaded: [loaded("a", "development", { overridesInstalled: true }), loaded("c", "development")] },
-    new Map(), { a: "its app half threw" }, { c: "its kinds half did not run" },
+    new Map(), { a: "its app part threw" }, { c: "its kinds part did not run" },
   );
   expect(rows).toEqual([
-    { id: "a", name: "A", version: "1.0.0", origin: "development", status: "refused", reason: "its app half threw",
+    { id: "a", name: "A", version: "1.0.0", origin: "development", status: "refused", reason: "its app part threw",
       dir: "/p/a/1.0.0", overridesInstalled: true, installed: "1.0.0" },
     { id: "c", name: "C", version: "1.0.0", origin: "development", status: "refused",
-      reason: "its kinds half did not run", dir: "/p/c/1.0.0" },
+      reason: "its kinds part did not run", dir: "/p/c/1.0.0" },
   ]);
 });
 

@@ -1,4 +1,4 @@
-// The fixture's protocol half: its one node.
+// The fixture's protocol part: its one node.
 import type { DefinedNode } from "@retroplug/core/defineNode";
 import { pulseNode } from "./pulseNode";
 

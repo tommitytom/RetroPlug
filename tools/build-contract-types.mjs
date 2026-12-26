@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Emits the contract modules as declarations, with a tsconfig a pack extends to typecheck its halves
+// Emits the contract modules as declarations, with a tsconfig a pack extends to typecheck its parts
 // (docs/downloadable-packs-part3-design.md).
 //
 //   node tools/build-contract-types.mjs <outDir> [--types-root <dir>] [--react <dir>] [--zod <dir>]

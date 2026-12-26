@@ -66,8 +66,8 @@ platform-only resolution by extension (it cannot find a cart pack, which the hin
   its start and at most 64 MiB into the file. So a match never reads more than the first 64 KiB plus one 1 MiB window
   per `find` rule.
 - **The pack's build checks its rules** (the schema and the bounds, and a console rule's platform among `provides`),
-  so a pack cannot ship rules the index would refuse. Native loads ignore the field. *Built:* the halves tool does it,
-  before it bundles, so a pack with no TS halves is checked only by the index repo. A rule's keys are exactly those
+  so a pack cannot ship rules the index would refuse. Native loads ignore the field. *Built:* the parts tool does it,
+  before it bundles, so a pack with no TS parts is checked only by the index repo. A rule's keys are exactly those
   above (an unknown key is a problem), and the good rules and every bad one with its problem text are a shared file,
   `tools/fixtures/rom-rules/cases.json`, copied byte for byte into the index repo.
 
@@ -88,7 +88,7 @@ copied from that version's `pack.json`. They are per version because a pack's ne
 
 **Mesen gains rules** for its four platforms: the NES by `.nes` and the iNES magic, the SMS and Game Gear by `.sms` and
 `.gg` with the `TMR SEGA` header where present, the GBA by `.gba` and its fixed header byte. A test in the Mesen repo
-holds the rules to agree with its consoles half's own detectors on its fixture ROMs: each fixture the detectors place on
+holds the rules to agree with its consoles part's own detectors on its fixture ROMs: each fixture the detectors place on
 a platform matches that platform's rule. Mesen publishes 0.1.1 with them (5c). *Built:* the GBA rule tests the 32 logo
 bytes at 0x04 (the detector's own test), not 0x96 at 0xB2; the SMS and Game Gear rules are their extensions alone (a
 rule cannot read the region nibble, and both platforms open a headerless file by extension); and the SDK exports the

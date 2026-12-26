@@ -364,7 +364,7 @@ Five commits, each building and passing on its own:
 - MicroQuickJS on the Pico (E4).
 - The rest of the package split (main design section 11): Mesen's per-console compile-out, per-product esbuild
   bundles, menus and the HD player onto extensions and views, LSDj, risa, smsggdj, mGB, BlipToaster and Launchpad as
-  packages, the TS halves of `core` and `dsp`.
+  packages, the TS parts of `core` and `dsp`.
 - Downloadable native packs.
 - Bit-identity across targets: a float node on the Cortex-M33 can differ from the desktop (fused multiply-adds, newlib's
   `libm`), so E3's on-device comparisons hold events and integers exactly and audio to a tolerance, unless E3 decides on

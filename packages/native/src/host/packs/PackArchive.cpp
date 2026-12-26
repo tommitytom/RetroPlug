@@ -203,21 +203,21 @@ std::optional<PackArchive> PackArchive::open(const fs::path& file, const Install
     if (manifest->apiLevel != RP_API_LEVEL)
         return refuse(why, apiLevelRefusal(manifest->id, manifest->apiLevel, RP_API_LEVEL)), std::nullopt;
     const std::string label = "pack " + manifest->id;
-    for (const auto& [kind, rel] : manifest->halves) {
+    for (const auto& [kind, rel] : manifest->parts) {
         if (kind == "native") continue;
         if (!exactFiles.count(rel))
             return refuse(why, label + "'s pack.json names " + rel + " for its " + kind +
-                                   " half, which the archive does not hold"),
+                                   " part, which the archive does not hold"),
                    std::nullopt;
     }
     if (manifest->script && !exactFiles.count(manifest->script->runtime))
         return refuse(why, label + "'s pack.json names " + manifest->script->runtime +
                                " for its script runtime, which the archive does not hold"),
                std::nullopt;
-    if (const std::string stem = manifest->nativeHalf(); !stem.empty()) {
+    if (const std::string stem = manifest->nativePart(); !stem.empty()) {
         const std::string_view platform = currentPlatform();
         if (platform.empty())
-            return refuse(why, label + " has a native half, and this platform has none"), std::nullopt;
+            return refuse(why, label + " has a native part, and this platform has none"), std::nullopt;
         const std::string rel = "native/" + std::string(platform) + "/" + libraryFileName(stem);
         if (!exactFiles.count(rel))
             return refuse(why, label + " has no library for " + std::string(platform) + " (" + rel + ")"),

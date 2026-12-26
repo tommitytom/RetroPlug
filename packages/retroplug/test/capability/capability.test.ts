@@ -2,7 +2,7 @@
 // backend's model of the native job queue: a read resolves at its submission, a write while the audio thread runs once
 // the block boundary has passed and the tick pumps, a refusal rejects at once with native's reason, a failed job
 // rejects with its error, a long job's progress reaches its listener, and closing the project rejects what is still
-// pending. The native half (the queue, the threading, the agreement with readRam / readSram) is held by
+// pending. The native part (the queue, the threading, the agreement with readRam / readSram) is held by
 // retroplug-engine-graph-test "[capability]" and test-native/capability.
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";

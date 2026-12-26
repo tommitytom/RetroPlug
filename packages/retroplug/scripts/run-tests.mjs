@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Test runner. For each test/**/*.test.ts, and each workspace package's ts/test/**/*.test.ts (packages/<name>/ts/test,
-// the TS half of a package such as @retroplug/n8, slugged <name>/<path>): bundle it with esbuild
+// the TS part of a package such as @retroplug/n8, slugged <name>/<path>): bundle it with esbuild
 // (QuickJS/es2020 target, types stripped), then run the bundle on the
 // standalone txiki.js runtime (`tjs run`). Aggregates TAP; exits nonzero on any
 // failure. One tjs process per file = per-file isolation; files run in a bounded

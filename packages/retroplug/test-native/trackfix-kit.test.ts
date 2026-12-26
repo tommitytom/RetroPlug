@@ -1,5 +1,5 @@
 // A pack-registered kit format through the driver's compileKitFormat, on the real engine: trackfix, the fixture tracker
-// cart, registers tracker's NES DMC bank under its own id (its app half's kitFormats), as a NES cart does. The shell
+// cart, registers tracker's NES DMC bank under its own id (its app part's kitFormats), as a NES cart does. The shell
 // names no cart; the runner puts consolefix and trackfix on the path for this file (CONSOLE_FIXTURE_FILES). Held here:
 // a WAV compiles to an 8 KB bank that decodes back to audio, the slot re-assembly is byte-identical to a whole-kit
 // compile, and an id no pack registers is refused. Run with: `pnpm test:native trackfix-kit`.

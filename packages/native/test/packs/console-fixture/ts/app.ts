@@ -1,4 +1,4 @@
-// The fixture console's app half: its two roles and the ROM provider that attaches the second. Their schemas are
+// The fixture console's app part: its two roles and the ROM provider that attaches the second. Their schemas are
 // hand-written `parse` objects (the role contract is structural), so the fixture's tsconfig needs no zod.
 //
 //   consolefix       the system role, whose kind is the core: transpose, layout and level, and, each only when a

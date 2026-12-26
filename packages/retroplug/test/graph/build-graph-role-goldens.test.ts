@@ -279,7 +279,7 @@ rig("controller-survives/system-added", [gb(1, [lsdj("midiMap")]), gb(2, [MGB])]
 
 CASES.push(...RIG_CASES);
 
-// A pack's audio inserts (GraphSystem.inserts), a ring modulator the consolefix pack's native half provides, as the
+// A pack's audio inserts (GraphSystem.inserts), a ring modulator the consolefix pack's native part provides, as the
 // store resolves them: the frequency a param, the rest the node's settings. Last in the list, so the cases above keep
 // their places in the file.
 const ringInsert = (kind: string, frequency: number): GraphInsert => ({
@@ -306,7 +306,7 @@ CASES.push(
   },
 );
 
-// The fixture console's real cart (rp.consolefix.cart), which no shipped half registers (a registered cart would make
+// The fixture console's real cart (rp.consolefix.cart), which no shipped part registers (a registered cart would make
 // every fixture system in the pure and native tiers drive one): this file commits it, so buildGraph's fan-out of a
 // protocol node's `midi` and `bytes` to `cart-<id>` has a vehicle with no NES pack and no N8. The engine-graph binary
 // plans the row and holds what the cart received to what the fixture system accepted, byte for byte

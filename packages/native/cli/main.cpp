@@ -261,7 +261,7 @@ int main(int argc, char** argv) try {
     // debug facet), so it mounts every facet.
     // The launch packs load before the Engine in svc is built, for the dispatcher and a session file alike: a pack's kind
     // items' runtimes join an Engine only at its construction, and a session's SDK
-    // commits the packs' TS halves before its body runs.
+    // commits the packs' TS parts before its body runs.
     rp::host::packs::ensureLaunchPacks(launch.packDirs);
     HostServices svc;
     // The providers of the packages this product names in its PROVIDERS list (the N8 pack's, the Launchpad pack's and the
@@ -371,7 +371,7 @@ int main(int argc, char** argv) try {
     bool hookThrew = false;
 
     // The cli set's contract modules first, on both paths: the dispatcher and the SDK import them by name, and the pack
-    // loader links a pack's TS halves to the same ones. A `.js` path is then slurped + evaled; otherwise the compiled-in
+    // loader links a pack's TS parts to the same ones. A `.js` path is then slurped + evaled; otherwise the compiled-in
     // dispatcher runs (it reads the command from the args we exposed above and prints help / routes it).
     int rc;
     const std::string why = rp::host::registerSharedModules(ctx, rp_cli_modules, rp_cli_modules_count);
@@ -407,7 +407,7 @@ int main(int argc, char** argv) try {
     // backstop; a long-running session calls __rp_keepAlive() during setup, which drops us into the unbounded
     // loop below so it can react to MIDI until tjs.exit or Ctrl-C.
     // Past those pumps the session is waited for at ~1 ms a pump, up to a 10 s wall-clock backstop that applies to every
-    // session (a pack's half still evaluating, a top-level await, is the case it exists for).
+    // session (a pack's part still evaluating, a top-level await, is the case it exists for).
     const auto sessionDeadline = std::chrono::steady_clock::now() + rp::host::kHostReadyDeadline;
     for (int i = 0; !pump.exitTaken() && !g_sigint && !g_keepAlive && !pump.threw(); ++i) {
         if (i >= 20000) {

@@ -1,7 +1,7 @@
 #pragma once
 
 // The archives retroplug-packs-test builds (docs/downloadable-packs-m4a-design.md section 6): a .rppack's entries
-// zipped in memory, a manifest for a pack with one TS half, and the central-directory edits a hostile archive needs
+// zipped in memory, a manifest for a pack with one TS part, and the central-directory edits a hostile archive needs
 // (a name MinizWriter refuses to write, an entry's external attributes, its stated size), which no writer makes on
 // purpose.
 
@@ -24,17 +24,17 @@ struct ArchiveEntry {
     std::string data;
 };
 
-// pack.json for `id` at `version`: one app half, js/app.js, unless `halves` says otherwise.
+// pack.json for `id` at `version`: one app part, js/app.js, unless `parts` says otherwise.
 inline std::string manifestJson(const std::string& id, const std::string& version,
                                 std::uint32_t apiLevel = RP_API_LEVEL,
-                                const std::string& halves = R"({"app":"js/app.js"})") {
+                                const std::string& parts = R"({"app":"js/app.js"})") {
     return R"({"id":")" + id + R"(","name":")" + id + R"(","version":")" + version + R"(","apiLevel":)" +
            std::to_string(apiLevel) +
            R"(,"license":"MIT","source":"packages/native/test/packs","requires":{"packs":[],"platforms":[]},)"
-           R"("provides":{"platforms":[],"nodeTypes":[],"roles":[]},"halves":)" + halves + "}";
+           R"("provides":{"platforms":[],"nodeTypes":[],"roles":[]},"parts":)" + parts + "}";
 }
 
-// A good pack's entries: pack.json, js/ and its app half.
+// A good pack's entries: pack.json, js/ and its app part.
 inline std::vector<ArchiveEntry> packEntries(const std::string& id, const std::string& version) {
     return {{"pack.json", manifestJson(id, version)}, {"js/", ""}, {"js/app.js", "export default {};\n"}};
 }

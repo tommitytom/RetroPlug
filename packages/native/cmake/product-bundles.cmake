@@ -157,7 +157,7 @@ function(retroplug_bundles name)
 
         # --- the render worker's shared module set: src/render/worker.ts (rp:render)
         # and the shell's contracts, one esbuild code-splitting build whose outputs are named modules, so a render job's
-        # bare QuickJS runtime (host/render/RenderHost) holds one copy of each and a pack's app and consoles halves link
+        # bare QuickJS runtime (host/render/RenderHost) holds one copy of each and a pack's app and consoles parts link
         # to them by name. retroplug-modc writes the table (rp_render_modules) and the entry's array (rp_render_bundle).
         # The same sources for every product, built against the product's registries through its generated tree.
         set(_render_dir "${_dir}/render-modules")

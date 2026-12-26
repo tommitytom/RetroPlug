@@ -3,8 +3,8 @@
 // size the index named; its SHA-256 is checked before native sees it, and native then checks the id and version again.
 // Nothing here rejects: every failure is a refusal.
 import { installPack, type InstallPackResult } from "../installPack";
-import type { HalfBuilder } from "../loadPacks";
-import type { HalfKind } from "../packHost";
+import type { PartBuilder } from "../loadPacks";
+import type { PartKind } from "../packHost";
 import { chooseVersion } from "./chooseVersion";
 import { fetchIndex, type IndexOptions } from "./fetchIndex";
 import type { PackIndex } from "./indexFormat";
@@ -155,7 +155,7 @@ export async function downloadPack(
   opts?: IndexOptions & {
     readonly index?: PackIndex;
     readonly signal?: AbortSignal;
-    readonly builders?: Partial<Record<HalfKind, HalfBuilder>>;
+    readonly builders?: Partial<Record<PartKind, PartBuilder>>;
     readonly timeoutMs?: number;
     readonly stallMs?: number;
     /** Called after each chunk is written, with the bytes so far and the index's size; a throw is ignored. */

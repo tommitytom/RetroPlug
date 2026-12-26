@@ -18,7 +18,7 @@ import { FakeMidiDevice } from "@retroplug/midi/testSupport/fakeDevice";
 import { DEFAULT_USER_CONFIG } from "../../src/userConfig";
 import { USER_CONFIG_SCHEMA } from "../../src/userConfigSerialization";
 
-// The fixture console's ui half (its SD Card rows), for the card cases below; no other case depends on its rows.
+// The fixture console's ui part (its SD Card rows), for the card cases below; no other case depends on its rows.
 commitConsolefixUi();
 
 // A leaf's onSelect fires a FileSelection call fire-and-forget; flush the microtask chain it kicks off

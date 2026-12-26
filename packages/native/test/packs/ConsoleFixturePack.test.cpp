@@ -63,7 +63,7 @@ namespace {
 constexpr double        kRate = 48000.0;
 constexpr std::uint32_t kFrames = 1024;
 
-// The pack has a protocol half, which a table loads only once it has the trial that checks one (as the host's own
+// The pack has a protocol part, which a table loads only once it has the trial that checks one (as the host's own
 // launch gives it).
 void withTrial(PackTable& table) { table.setProtocolTrial(rp::host::packs::protocolTrial()); }
 
@@ -120,26 +120,26 @@ std::string vtableFile(SystemBase* core) {
 
 }  // namespace
 
-TEST_CASE("the pack's folder names its native and TS halves, each present, and loads", "[packs-consolefix]") {
+TEST_CASE("the pack's folder names its native and TS parts, each present, and loads", "[packs-consolefix]") {
     std::ifstream in(consolefixPack() / "pack.json");
     REQUIRE(in);
     std::ostringstream text;
     text << in.rdbuf();
     const std::string json = text.str();
-    const auto        halves = json.find("\"halves\"");
-    REQUIRE(halves != std::string::npos);
-    const auto end = json.find('}', halves);
+    const auto        parts = json.find("\"parts\"");
+    REQUIRE(parts != std::string::npos);
+    const auto end = json.find('}', parts);
     REQUIRE(end != std::string::npos);
-    // The halves member is a flat object, so its text is exactly the five members the pack carries (its ui half the
+    // The parts member is a flat object, so its text is exactly the five members the pack carries (its ui part the
     // System submenu's SD Card rows).
-    const std::string member = json.substr(halves, end - halves);
+    const std::string member = json.substr(parts, end - parts);
     for (const char* entry : {"\"native\": \"rp-consolefix\"", "\"app\": \"js/app.js\"",
                               "\"consoles\": \"js/consoles.js\"", "\"protocol\": \"js/protocol.js\"",
                               "\"ui\": \"js/ui.js\""}) {
         INFO(entry);
         CHECK(member.find(entry) != std::string::npos);
     }
-    CHECK(std::count(member.begin(), member.end(), ':') == 6);  // "halves": and the five members
+    CHECK(std::count(member.begin(), member.end(), ':') == 6);  // "parts": and the five members
     for (const char* js : {"js/app.js", "js/consoles.js", "js/protocol.js", "js/ui.js"}) {
         INFO(js);
         CHECK(std::filesystem::exists(consolefixPack() / js));

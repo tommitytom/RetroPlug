@@ -69,7 +69,7 @@ check runs before anything touches the data root:
   inflated size is held to what the directory said);
 - `pack.json` is at the root and passes the manifest checks the loader runs (`PackManifest`): a well-formed id and
   `MAJOR.MINOR.PATCH` version, and the API level equal to this build's (refused with which side is out of date);
-- a manifest with a native half has its library for this platform (`native/<currentPlatform()>/<libraryFileName>`);
+- a manifest with a native part has its library for this platform (`native/<currentPlatform()>/<libraryFileName>`);
 - `packs/<id>/<version>/` is not already installed (`state.json` names it as active or pending): refused, "a fix ships
   as a new version".
 
@@ -86,7 +86,7 @@ point removes the staging folder and leaves `state.json` as it was.
   no process holds it), and the answer is `Now`. The caller loads it live.
 - This process's table has loaded that id (installed or development): the version is recorded as `pending`, replacing
   an earlier pending one, and the answer is `Restart` with the loaded version. Native code is never unloaded, and a
-  QuickJS context caches a pack's halves by import name (M3's limits), so nothing less than a launch picks it up.
+  QuickJS context caches a pack's parts by import name (M3's limits), so nothing less than a launch picks it up.
 
 A pack the live load then refuses stays installed: the table records the refusal, and `pack list` and Settings show it.
 

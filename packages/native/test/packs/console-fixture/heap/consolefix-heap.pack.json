@@ -13,7 +13,7 @@
     "nodeTypes": ["rp.consolefix.tone", "rp.consolefix.ring", "rp.consolefix.cart"],
     "roles": ["consolefix"]
   },
-  "halves": {
+  "parts": {
     "native": "rp-consolefix"
   }
 }

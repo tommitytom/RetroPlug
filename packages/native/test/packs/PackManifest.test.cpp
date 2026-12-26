@@ -33,7 +33,7 @@ std::string manifestWith(const std::string& member, const std::string& value) {
         {"source", R"("https://example.invalid/demo")"},
         {"requires", R"({"packs":[],"platforms":[]})"},
         {"provides", R"({"platforms":[],"nodeTypes":["rp.demo.tone"],"roles":[]})"},
-        {"halves", R"({"native":"rp-demo"})"},
+        {"parts", R"({"native":"rp-demo"})"},
     };
     bool first = true;
     for (const auto& [key, v] : base) {
@@ -47,12 +47,12 @@ std::string manifestWith(const std::string& member, const std::string& value) {
 
 }  // namespace
 
-TEST_CASE("a half's path is printable ASCII and a name Windows can hold", "[packs-folders]") {
-    const auto parses = [](const std::string& halves) {
+TEST_CASE("a part's path is printable ASCII and a name Windows can hold", "[packs-folders]") {
+    const auto parses = [](const std::string& parts) {
         std::string why;
-        return parsePackManifest(manifestWith("halves", halves), &why, std::nullopt).has_value();
+        return parsePackManifest(manifestWith("parts", parts), &why, std::nullopt).has_value();
     };
-    // views is a half of its own.
+    // views is a part of its own.
     CHECK(parses(R"({"native":"rp-demo","views":"js/views.js"})"));
     for (const char* bad : {"js/con.js", "js/CON", "js/aux.txt", "js/nul", "js/com1.js", "js/LPT9", "js/app.js.",
                             "js/app.js ", R"(js/app\u0001.js)", R"(js/é.js)", "js/a?.js", "js/a<b.js",
@@ -92,7 +92,7 @@ TEST_CASE("a pack's node types carry its id", "[packs-manifest]") {
                               std::to_string(RP_API_LEVEL + 1) + R"(,"license":"MIT","source":"x",)" +
                               R"("requires":{"packs":[],"platforms":[]},)" +
                               R"("provides":{"platforms":[],"nodeTypes":["rp.other.x"],"roles":[]},)" +
-                              R"("halves":{"native":"rp-demo"}})";
+                              R"("parts":{"native":"rp-demo"}})";
     // The level peek answers first: the manifest comes back with its level only, for the caller to refuse by it.
     const auto other = parsePackManifest(newer, &why, RP_API_LEVEL);
     REQUIRE(other.has_value());
@@ -108,7 +108,7 @@ TEST_CASE("pack.json parses whole, and each malformed member or file is refused 
     CHECK(good->id == "demo");
     CHECK(good->version == "1.2.0");
     CHECK(good->apiLevel == RP_API_LEVEL);
-    CHECK(good->nativeHalf() == "rp-demo");
+    CHECK(good->nativePart() == "rp-demo");
     CHECK(good->providesNodeTypes == std::vector<std::string>{"rp.demo.tone"});
 
     // The staged fixture's manifest, stamped by cmake/packs.cmake, is one too.
@@ -116,7 +116,7 @@ TEST_CASE("pack.json parses whole, and each malformed member or file is refused 
     INFO(why);
     REQUIRE(staged);
     CHECK(staged->apiLevel == RP_API_LEVEL);
-    CHECK(staged->nativeHalf() == "rp-packfixture");
+    CHECK(staged->nativePart() == "rp-packfixture");
 
     const std::vector<std::pair<std::string, std::string>> refused = {
         {manifestWith("id", ""), "id is required"},
@@ -146,11 +146,11 @@ TEST_CASE("pack.json parses whole, and each malformed member or file is refused 
         {manifestWith("requires", R"({"packs":["Not An Id"]})"), "which is not a pack id"},
         {manifestWith("provides", R"({"nodeTypes":["a","a"]})"), "names \"a\" twice"},
         {manifestWith("provides", R"({"nodeTypes":[]})"), "provides.nodeTypes is empty"},
-        {manifestWith("halves", R"({"native":"rp-demo","wasm":"x.wasm"})"), "halves.wasm is no half"},
-        {manifestWith("halves", R"({"native":"../rp-demo"})"), "named after its id: rp-demo"},
-        {manifestWith("halves", R"({"native":"rp-other"})"), "named after its id: rp-demo"},
-        {manifestWith("halves", R"({"native":"rp-demo","app":"../app.js"})"), "not a path inside the pack"},
-        {manifestWith("halves", R"({})"), "names no half"},
+        {manifestWith("parts", R"({"native":"rp-demo","wasm":"x.wasm"})"), "parts.wasm is no part"},
+        {manifestWith("parts", R"({"native":"../rp-demo"})"), "named after its id: rp-demo"},
+        {manifestWith("parts", R"({"native":"rp-other"})"), "named after its id: rp-demo"},
+        {manifestWith("parts", R"({"native":"rp-demo","app":"../app.js"})"), "not a path inside the pack"},
+        {manifestWith("parts", R"({})"), "names no part"},
         {"[1, 2]", "not a manifest"},
     };
     for (const auto& [text, reason] : refused) {
@@ -225,10 +225,10 @@ TEST_CASE("pack.json parses whole, and each malformed member or file is refused 
 
 namespace {
 
-// The good manifest (manifestWith's base, rp.demo.tone declared) with `halves` replaced and a `script` member added
+// The good manifest (manifestWith's base, rp.demo.tone declared) with `parts` replaced and a `script` member added
 // (none for an empty one).
-std::string scriptManifest(const std::string& halves, const std::string& script) {
-    std::string m = manifestWith("halves", halves);
+std::string scriptManifest(const std::string& parts, const std::string& script) {
+    std::string m = manifestWith("parts", parts);
     m.pop_back();  // the closing brace
     if (!script.empty()) m += R"(,"script":)" + script;
     return m + "}";
@@ -242,48 +242,48 @@ std::string refusedFor(const std::string& manifest) {
 
 }  // namespace
 
-TEST_CASE("a script half names its runtime, its heap and its types, each declared", "[packs-folders]") {
-    const std::string half = R"({"script":"js/script.js"})";
+TEST_CASE("a script part names its runtime, its heap and its types, each declared", "[packs-folders]") {
+    const std::string part = R"({"script":"js/script.js"})";
     const std::string member = R"({"runtime":"js/script.device.js","heapBytes":24576,"nodeTypes":["rp.demo.tone"]})";
     std::string why;
-    const auto good = parsePackManifest(scriptManifest(half, member), &why, std::nullopt);
+    const auto good = parsePackManifest(scriptManifest(part, member), &why, std::nullopt);
     INFO(why);
     REQUIRE(good);
     REQUIRE(good->script);
     CHECK(good->script->runtime == "js/script.device.js");
     CHECK(good->script->heapBytes == 24576u);
     CHECK(good->script->nodeTypes == std::vector<std::string>{"rp.demo.tone"});
-    CHECK(good->halves.at("script") == "js/script.js");
+    CHECK(good->parts.at("script") == "js/script.js");
 
-    CHECK_THAT(refusedFor(scriptManifest(half, "")),
-               ContainsSubstring("halves.script needs the script member"));
+    CHECK_THAT(refusedFor(scriptManifest(part, "")),
+               ContainsSubstring("parts.script needs the script member"));
     CHECK_THAT(refusedFor(scriptManifest(R"({"native":"rp-demo"})", member)),
-               ContainsSubstring("script is set, and halves names no script half"));
-    CHECK_THAT(refusedFor(scriptManifest(half, R"({"heapBytes":24576,"nodeTypes":["rp.demo.tone"]})")),
+               ContainsSubstring("script is set, and parts names no script part"));
+    CHECK_THAT(refusedFor(scriptManifest(part, R"({"heapBytes":24576,"nodeTypes":["rp.demo.tone"]})")),
                ContainsSubstring("script.runtime is required"));
-    CHECK_THAT(refusedFor(scriptManifest(half, R"({"runtime":"../x.js","heapBytes":24576,"nodeTypes":["rp.demo.tone"]})")),
+    CHECK_THAT(refusedFor(scriptManifest(part, R"({"runtime":"../x.js","heapBytes":24576,"nodeTypes":["rp.demo.tone"]})")),
                ContainsSubstring("script.runtime is \"../x.js\", which is not a path inside the pack"));
-    CHECK_THAT(refusedFor(scriptManifest(half, R"({"runtime":"js/r.js","nodeTypes":["rp.demo.tone"]})")),
+    CHECK_THAT(refusedFor(scriptManifest(part, R"({"runtime":"js/r.js","nodeTypes":["rp.demo.tone"]})")),
                ContainsSubstring("script.heapBytes is required"));
-    CHECK_THAT(refusedFor(scriptManifest(half, R"({"runtime":"js/r.js","heapBytes":0,"nodeTypes":["rp.demo.tone"]})")),
+    CHECK_THAT(refusedFor(scriptManifest(part, R"({"runtime":"js/r.js","heapBytes":0,"nodeTypes":["rp.demo.tone"]})")),
                ContainsSubstring("script.heapBytes is 0"));
-    CHECK_THAT(refusedFor(scriptManifest(half, R"({"runtime":"js/r.js","heapBytes":24576,"nodeTypes":[]})")),
+    CHECK_THAT(refusedFor(scriptManifest(part, R"({"runtime":"js/r.js","heapBytes":24576,"nodeTypes":[]})")),
                ContainsSubstring("script.nodeTypes is empty"));
-    CHECK_THAT(refusedFor(scriptManifest(half, R"({"runtime":"js/r.js","heapBytes":24576,"nodeTypes":["rp.demo.other"]})")),
+    CHECK_THAT(refusedFor(scriptManifest(part, R"({"runtime":"js/r.js","heapBytes":24576,"nodeTypes":["rp.demo.other"]})")),
                ContainsSubstring("script.nodeTypes names rp.demo.other, which provides.nodeTypes does not declare"));
-    CHECK_THAT(refusedFor(scriptManifest(half, R"({"runtime":"js/r.js","heapBytes":24576,"nodeTypes":["rp.demo.tone"],"heap":1})")),
+    CHECK_THAT(refusedFor(scriptManifest(part, R"({"runtime":"js/r.js","heapBytes":24576,"nodeTypes":["rp.demo.tone"],"heap":1})")),
                ContainsSubstring("script holds \"heap\", which is no member of it"));
 }
 
 namespace {
 
-// A manifest declaring two node types (rp.pp.echo, rp.pp.idle) and the role pp, with `halves` and a `protocol`
+// A manifest declaring two node types (rp.pp.echo, rp.pp.idle) and the role pp, with `parts` and a `protocol`
 // member (none for an empty one) as given.
 std::string protocolManifest(const std::string& protocol,
-                             const std::string& halves = R"({"protocol":"js/protocol.js"})") {
+                             const std::string& parts = R"({"protocol":"js/protocol.js"})") {
     std::string m = R"({"id":"pp","name":"P","version":"1.0.0","apiLevel":)" + std::to_string(RP_API_LEVEL) +
                     R"(,"license":"MIT","source":"s","provides":{"platforms":[],"nodeTypes":["rp.pp.echo","rp.pp.idle"],)"
-                    R"("roles":["pp"]},"halves":)" + halves;
+                    R"("roles":["pp"]},"parts":)" + parts;
     if (!protocol.empty()) m += R"(,"protocol":)" + protocol;
     return m + "}";
 }
@@ -319,10 +319,10 @@ TEST_CASE("pack.json's protocol member: its nodes and roles, held to provides", 
         CHECK_FALSE(parsePackManifest(json, &w, RP_API_LEVEL));
         CHECK(w == "pack.json: " + reason);
     };
-    refused(protocolManifest(""), "halves.protocol needs the protocol member (its nodes and roles)");
-    refused(protocolManifest(good, R"({"app":"js/app.js"})"), "protocol is set, and halves names no protocol half");
+    refused(protocolManifest(""), "parts.protocol needs the protocol member (its nodes and roles)");
+    refused(protocolManifest(good, R"({"app":"js/app.js"})"), "protocol is set, and parts names no protocol part");
     refused(protocolManifest(R"({"nodes":[],"roles":{}})"),
-            "protocol.nodes is empty: a protocol half registers node types");
+            "protocol.nodes is empty: a protocol part registers node types");
     refused(protocolManifest(R"({"nodes":[{"midiIn":null}],"roles":{}})"), R"(protocol.nodes[0] has no "type")");
     refused(protocolManifest(R"({"nodes":[{"type":"rp.pp.echo","label":16}],"roles":{}})"),
             "protocol.nodes gives rp.pp.echo a label: a pack's script nodes take their span labels at load");
@@ -342,17 +342,17 @@ TEST_CASE("pack.json's protocol member: its nodes and roles, held to provides", 
 
 namespace {
 
-// A manifest with halves and a `kinds` member (none for an empty one) as given.
-std::string kindsManifest(const std::string& kinds, const std::string& halves = R"({"kinds":"js/kinds.js"})") {
+// A manifest with parts and a `kinds` member (none for an empty one) as given.
+std::string kindsManifest(const std::string& kinds, const std::string& parts = R"({"kinds":"js/kinds.js"})") {
     std::string m = R"({"id":"pk","name":"P","version":"1.0.0","apiLevel":)" + std::to_string(RP_API_LEVEL) +
-                    R"(,"license":"MIT","source":"s","halves":)" + halves;
+                    R"(,"license":"MIT","source":"s","parts":)" + parts;
     if (!kinds.empty()) m += R"(,"kinds":)" + kinds;
     return m + "}";
 }
 
 }  // namespace
 
-TEST_CASE("pack.json's kinds member: each kind's items, held to their half", "[packs-manifest]") {
+TEST_CASE("pack.json's kinds member: each kind's items, held to their part", "[packs-manifest]") {
     const std::string good = R"({"controllerApps":[{"id":"pk-app","syncOverride":{"node":"rp.x.sync"}}]})";
     std::string       why;
     const auto        m = parsePackManifest(kindsManifest(good), &why, RP_API_LEVEL);
@@ -361,7 +361,7 @@ TEST_CASE("pack.json's kinds member: each kind's items, held to their half", "[p
     REQUIRE(m->kinds);
     CHECK(m->kinds->kindsJson == good);
     CHECK(m->kinds->ids == std::map<std::string, std::vector<std::string>>{{"controllerApps", {"pk-app"}}});
-    CHECK(m->halves.at("kinds") == "js/kinds.js");
+    CHECK(m->parts.at("kinds") == "js/kinds.js");
 
     const auto big = parsePackManifest(kindsManifest(R"({"k":[{"id":"a","big":18446744073709551615}]})"), &why, RP_API_LEVEL);
     INFO(why);
@@ -374,9 +374,9 @@ TEST_CASE("pack.json's kinds member: each kind's items, held to their half", "[p
         CHECK_FALSE(parsePackManifest(json, &w, RP_API_LEVEL));
         CHECK(w == "pack.json: " + reason);
     };
-    refused(kindsManifest(""), "halves.kinds needs the kinds member (each kind's items)");
-    refused(kindsManifest(good, R"({"app":"js/app.js"})"), "kinds is set, and halves names no kinds half");
-    refused(kindsManifest("{}"), "kinds names no kind: a kinds half registers items");
+    refused(kindsManifest(""), "parts.kinds needs the kinds member (each kind's items)");
+    refused(kindsManifest(good, R"({"app":"js/app.js"})"), "kinds is set, and parts names no kinds part");
+    refused(kindsManifest("{}"), "kinds names no kind: a kinds part registers items");
     refused(kindsManifest(R"({"controllerApps":[]})"), "kinds.controllerApps is empty");
     refused(kindsManifest(R"({"controllerApps":[{"syncOverride":{}}]})"), R"(kinds.controllerApps[0] has no "id")");
     refused(kindsManifest(R"({"controllerApps":[{"id":""}]})"), R"(kinds.controllerApps[0] has no "id")");
@@ -391,18 +391,18 @@ TEST_CASE("pack.json's kinds member: each kind's items, held to their half", "[p
             "kinds.controllerApps[0] has an id that is not an id");
     refused(kindsManifest(R"({"controllerApps":[{"id":7}]})"), R"(kinds.controllerApps[0] has no "id")");
     refused(kindsManifest(R"({"controllerApps":[{"id":"a","module":"m"}]})"),
-            R"(kinds.controllerApps[0] has "module": a pack's item runtimes are its kinds half)");
+            R"(kinds.controllerApps[0] has "module": a pack's item runtimes are its kinds part)");
     {
         std::string w;
         CHECK_FALSE(parsePackManifest(kindsManifest(R"([{"id":"a"}])"), &w, RP_API_LEVEL));
         CHECK_THAT(w, ContainsSubstring("pack.json: "));
     }
     {
-        // Both a protocol and a kinds half, each re-read with parseJson.
+        // Both a protocol and a kinds part, each re-read with parseJson.
         const std::string both =
             R"({"id":"pp","name":"P","version":"1.0.0","apiLevel":)" + std::to_string(RP_API_LEVEL) +
             R"(,"license":"MIT","source":"s","provides":{"platforms":[],"nodeTypes":["rp.pp.echo"],"roles":[]},)"
-            R"("halves":{"protocol":"js/protocol.js","kinds":"js/kinds.js"},)"
+            R"("parts":{"protocol":"js/protocol.js","kinds":"js/kinds.js"},)"
             R"("protocol":{"nodes":[{"type":"rp.pp.echo"}],"roles":{}},"kinds":)" + good + "}";
         std::string w;
         const auto  b = parsePackManifest(both, &w, RP_API_LEVEL);
@@ -421,22 +421,22 @@ TEST_CASE("pack.json's kinds member: each kind's items, held to their half", "[p
     }
 }
 
-TEST_CASE("pack.json's placer half is a half like the others", "[packs-manifest]") {
+TEST_CASE("pack.json's placer part is a part like the others", "[packs-manifest]") {
     const std::string json = R"({"id":"pl","name":"P","version":"1.0.0","apiLevel":)" + std::to_string(RP_API_LEVEL) +
-                             R"(,"license":"MIT","source":"s","halves":{"placer":"js/placer.js"}})";
+                             R"(,"license":"MIT","source":"s","parts":{"placer":"js/placer.js"}})";
     std::string why;
     const auto m = parsePackManifest(json, &why, RP_API_LEVEL);
     INFO(why);
     REQUIRE(m);
-    CHECK(m->halves.at("placer") == "js/placer.js");
+    CHECK(m->parts.at("placer") == "js/placer.js");
 }
 
-TEST_CASE("a node type is one half's", "[packs-manifest]") {
+TEST_CASE("a node type is one part's", "[packs-manifest]") {
     // script.nodeTypes and protocol.nodes naming one type: two halves would register it.
     const std::string json =
         R"({"id":"pp","name":"P","version":"1.0.0","apiLevel":)" + std::to_string(RP_API_LEVEL) +
         R"(,"license":"MIT","source":"s","provides":{"platforms":[],"nodeTypes":["rp.pp.echo"],"roles":[]},)"
-        R"("halves":{"script":"js/script.js","protocol":"js/protocol.js"},)"
+        R"("parts":{"script":"js/script.js","protocol":"js/protocol.js"},)"
         R"("script":{"runtime":"js/script.device.js","heapBytes":24576,"nodeTypes":["rp.pp.echo"]},)"
         R"("protocol":{"nodes":[{"type":"rp.pp.echo"}],"roles":{}}})";
     std::string why;
@@ -446,14 +446,14 @@ TEST_CASE("a node type is one half's", "[packs-manifest]") {
 
 namespace {
 
-// A manifest providing the node types rp.in.fx and rp.in.echo and the roles fx and other, with a native half, the
+// A manifest providing the node types rp.in.fx and rp.in.echo and the roles fx and other, with a native part, the
 // `inserts` member given (none for an empty one), and an optional protocol member placing fx as rp.in.echo.
-std::string insertsManifest(const std::string& inserts, bool protocolRole = false, bool nativeHalf = true) {
+std::string insertsManifest(const std::string& inserts, bool protocolRole = false, bool nativePart = true) {
     std::string m = R"({"id":"in","name":"I","version":"1.0.0","apiLevel":)" + std::to_string(RP_API_LEVEL) +
                     R"(,"license":"MIT","source":"s","provides":{"platforms":[],"nodeTypes":["rp.in.fx","rp.in.echo"],)"
-                    R"("roles":["fx","other"]},"halves":{)";
-    m += nativeHalf ? R"("native":"rp-in")" : "";
-    if (protocolRole) m += std::string(nativeHalf ? "," : "") + R"("protocol":"js/protocol.js")";
+                    R"("roles":["fx","other"]},"parts":{)";
+    m += nativePart ? R"("native":"rp-in")" : "";
+    if (protocolRole) m += std::string(nativePart ? "," : "") + R"("protocol":"js/protocol.js")";
     m += "}";
     if (protocolRole) m += R"(,"protocol":{"nodes":[{"type":"rp.in.echo"}],"roles":{"fx":"rp.in.echo"}})";
     if (!inserts.empty()) m += R"(,"inserts":)" + inserts;
@@ -501,18 +501,18 @@ TEST_CASE("pack.json's inserts member: a role kind's native effect node, held to
     refused(insertsManifest(one(R"("node":"rp.in.other",)" + ports)),
             "inserts.fx names node rp.in.other, which provides.nodeTypes does not declare");
     refused(insertsManifest(one(R"("node":"rp.in.fx",)" + ports), false, false),
-            "inserts is set, and halves names no native half: an insert is a node the native half registers");
+            "inserts is set, and parts names no native part: an insert is a node the native part registers");
     refused(insertsManifest(one(R"("node":"rp.in.echo",)" + ports), true),
             "inserts names fx, which protocol.roles places too: a role kind is one node");
-    // A node a protocol half defines, under a kind the protocol does not place; and one a script half defines.
+    // A node a protocol part defines, under a kind the protocol does not place; and one a script part defines.
     const std::string echo = R"("node":"rp.in.echo",)" + ports;
     refused(insertsManifest(one(echo, "other"), true),
-            "inserts.other names node rp.in.echo, which a script or protocol half defines: an insert is a native node");
+            "inserts.other names node rp.in.echo, which a script or protocol part defines: an insert is a native node");
     std::string script = insertsManifest(one(echo));
     script.pop_back();  // the closing brace
     script += R"(,"script":{"runtime":"js/r.js","heapBytes":24576,"nodeTypes":["rp.in.echo"]}})";
     script.replace(script.find(R"("native":"rp-in")"), 16, R"("native":"rp-in","script":"js/s.js")");
-    refused(script, "inserts.fx names node rp.in.echo, which a script or protocol half defines: an insert is a native node");
+    refused(script, "inserts.fx names node rp.in.echo, which a script or protocol part defines: an insert is a native node");
     refused(insertsManifest(one(R"("input":"in","output":"out")")), R"(inserts.fx has no "node")");
     refused(insertsManifest(one(R"("node":"rp.in.fx","output":"out")")), R"(inserts.fx has no "input")");
     refused(insertsManifest(one(R"("node":"rp.in.fx","input":"in")")), R"(inserts.fx has no "output")");

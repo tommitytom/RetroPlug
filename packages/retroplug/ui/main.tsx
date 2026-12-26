@@ -30,7 +30,7 @@ function Root() {
 }
 
 function mountUI() {
-  // Each mount loads whatever ui and views halves this module set lacks: a catch-up an instance without an editor ran
+  // Each mount loads whatever ui and views parts this module set lacks: a catch-up an instance without an editor ran
   // skipped them. loadPacks works per half and chained, so a first mount loads nothing twice.
   void loadUiPacks();
   Render.render(<Root />);
@@ -62,5 +62,5 @@ native.__rp_commitUiContributions = commitByName;
 native.__rp_unmountUI = unmountUI;
 native.__rp_initialWindowSize = initialWindowSize;
 native.__rp_packStatus = packStatus;
-// The packs' UI halves (and, with no control plane, their app halves): the commit re-renders whatever has mounted.
+// The packs' UI parts (and, with no control plane, their app parts): the commit re-renders whatever has mounted.
 void loadUiPacks();

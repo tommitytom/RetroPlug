@@ -55,7 +55,7 @@ const canon = (v: unknown): unknown => JSON.parse(canonicalJson(v));
 const heldIds = (be: MockBackend): number[] =>
   be.putResourceCalls.map((c) => c.id).filter((id) => id > 0 && be.resource(id) !== undefined);
 
-// A console of this file's own, committed as a pack's halves are at load: the one shape the fixture console cannot
+// A console of this file's own, committed as a pack's parts are at load: the one shape the fixture console cannot
 // take, a construct-time field whose role schema repairs a stored value to one that is NOT the node's fallback. Its
 // `depth` is taken in 0..1<<20 with a fallback of 0, and its schema clamps into that range, so a stored 2_000_000 is
 // built at 0 and parses to 1<<20. `mode` is a live setting. Its own platform, magic, core and node type, so no other

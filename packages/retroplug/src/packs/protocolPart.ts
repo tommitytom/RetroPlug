@@ -1,4 +1,4 @@
-// A pack's protocol half as the live tables' additions: its nodes and roles, each
+// A pack's protocol part as the live tables' additions: its nodes and roles, each
 // wired node's ports first held to the descriptor the host's trial load read, so a wiring the planner would refuse is
 // the pack's refusal and not every document's. The tables' own checks (graph/protocolSpec.ts) run at the commit.
 import type { Addition } from "../contributions/registry";
@@ -8,7 +8,7 @@ import { checkProtocolEntry, checkProtocolPorts, isWired, type ProtocolNodeEntry
 import type { PackProtocol } from "./packHost";
 
 export function protocolAdditions(pkg: string, protocol: PackProtocol | undefined): Addition<any>[] {
-  if (!protocol) throw new Error("its pack.json names a protocol half, and the host listed no protocol member");
+  if (!protocol) throw new Error("its pack.json names a protocol part, and the host listed no protocol member");
   if (!Array.isArray(protocol.nodes)) throw new Error("its protocol member's nodes is not a list");
   const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
   if (!isObject(protocol.roles)) throw new Error("its protocol member's roles is not an object");

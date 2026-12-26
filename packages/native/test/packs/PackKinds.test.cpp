@@ -1,5 +1,5 @@
-// A pack's kinds half: its contribution-kind items' runtimes, global code
-// compiled and trial-loaded once by the table, beside the built-in script nodes and the earlier packs' halves, and
+// A pack's kinds part: its contribution-kind items' runtimes, global code
+// compiled and trial-loaded once by the table, beside the built-in script nodes and the earlier packs' parts, and
 // refused for a chunk that throws, an id a built-in package or an earlier pack holds, a kind no package declares or ids
 // its pack.json does not list; its items in the pack list the TS loader reads.
 //
@@ -41,7 +41,7 @@ void withTrials(PackTable& table) {
 
 }  // namespace
 
-TEST_CASE("a kinds half is compiled and trial-loaded beside the built-in script nodes, its bytecode kept",
+TEST_CASE("a kinds part is compiled and trial-loaded beside the built-in script nodes, its bytecode kept",
           "[packs-kinds]") {
     PackTable table;
     withTrials(table);
@@ -52,7 +52,7 @@ TEST_CASE("a kinds half is compiled and trial-loaded beside the built-in script 
     CHECK_FALSE(load.pack->kinds->bytecode.empty());
 }
 
-TEST_CASE("a kinds half is refused when it throws, takes a built-in id or names an undeclared kind", "[packs-kinds]") {
+TEST_CASE("a kinds part is refused when it throws, takes a built-in id or names an undeclared kind", "[packs-kinds]") {
     PackTable table;
     withTrials(table);
     const auto refused = [&](const std::string& id, const std::string& part) {
@@ -67,11 +67,11 @@ TEST_CASE("a kinds half is refused when it throws, takes a built-in id or names 
     refused("kindfix-unknown", "a contribution kind this product does not declare");
 }
 
-TEST_CASE("a table with no kinds trial refuses a kinds half", "[packs-kinds]") {
+TEST_CASE("a table with no kinds trial refuses a kinds part", "[packs-kinds]") {
     PackTable table;
     const auto load = table.load(fixture("kindfix"));
     CHECK_FALSE(load);
-    CHECK(load.error == "pack kindfix has a kinds half, and this host loads none");
+    CHECK(load.error == "pack kindfix has a kinds part, and this host loads none");
 }
 
 TEST_CASE("the pack list carries the kinds member, and pack:<id>/kinds is no module", "[packs-kinds]") {
@@ -83,25 +83,25 @@ TEST_CASE("the pack list carries the kinds member, and pack:<id>/kinds is no mod
 
     const std::string list = rt.packList();
     INFO(list);
-    const std::size_t halves = list.find(R"("halves":["kinds"])");
-    REQUIRE(halves != std::string::npos);
-    CHECK(list.find(R"("kinds":{"controllerApps":[{"id":"kindfix-app"}]})", halves) != std::string::npos);
+    const std::size_t parts = list.find(R"("parts":["kinds"])");
+    REQUIRE(parts != std::string::npos);
+    CHECK(list.find(R"("kinds":{"controllerApps":[{"id":"kindfix-app"}]})", parts) != std::string::npos);
 
     CHECK(rt.importResult("pack:kindfix/kinds").rfind("error could not load 'pack:kindfix/kinds'", 0) == 0);
 }
 
-TEST_CASE("a kinds half is held to its pack.json: an id it does not list is refused", "[packs-kinds]") {
+TEST_CASE("a kinds part is held to its pack.json: an id it does not list is refused", "[packs-kinds]") {
     PackTable table;
     withTrials(table);
     const auto load = table.load(fixture("kindfix-undeclared"));
     CHECK_FALSE(load);
     INFO(load.error);
-    CHECK(load.error.find("its kinds half registers controllerApps items kindfix-undeclared-other, and its pack.json's "
+    CHECK(load.error.find("its kinds part registers controllerApps items kindfix-undeclared-other, and its pack.json's "
                           "kinds member declares kindfix-undeclared-app") != std::string::npos);
     CHECK(table.find("kindfix-undeclared") == nullptr);
 }
 
-TEST_CASE("a kinds half that takes an id an earlier pack's holds is refused, the earlier pack staying loaded",
+TEST_CASE("a kinds part that takes an id an earlier pack's holds is refused, the earlier pack staying loaded",
           "[packs-kinds]") {
     PackTable table;
     withTrials(table);
@@ -114,17 +114,17 @@ TEST_CASE("a kinds half that takes an id an earlier pack's holds is refused, the
     CHECK(table.find("kindfix") != nullptr);
 }
 
-TEST_CASE("a kinds half that does not compile, or whose file is missing, is refused", "[packs-kinds]") {
+TEST_CASE("a kinds part that does not compile, or whose file is missing, is refused", "[packs-kinds]") {
     PackTable table;
     withTrials(table);
     const auto syntax = table.load(fixture("kindfix-syntax"));
     CHECK_FALSE(syntax);
     INFO(syntax.error);
-    CHECK(syntax.error.find("its kinds half does not compile") != std::string::npos);
+    CHECK(syntax.error.find("its kinds part does not compile") != std::string::npos);
     const auto missing = table.load(fixture("kindfix-missing"));
     CHECK_FALSE(missing);
     INFO(missing.error);
-    CHECK(missing.error.find("halves.kinds names js/gone.js, which the pack does not have") != std::string::npos);
+    CHECK(missing.error.find("parts.kinds names js/gone.js, which the pack does not have") != std::string::npos);
 }
 
 namespace {
@@ -160,7 +160,7 @@ TEST_CASE("an Engine built before the load refuses the pack by name, and its ses
     CHECK(runBlock(early, {}).empty());
 }
 
-TEST_CASE("an Engine on another script bundle loads no kinds half and refuses the pack", "[packs-kinds]") {
+TEST_CASE("an Engine on another script bundle loads no kinds part and refuses the pack", "[packs-kinds]") {
     PackTable table;
     withTrials(table);
     REQUIRE(table.load(fixture("kindfix")));
@@ -180,17 +180,17 @@ TEST_CASE("a pack's runtime code finds the kind registrar closed once the Engine
     CHECK(runBlock(e, {}) == std::vector<MidiOut>{{1, 0, {0xB0, 0x7F, 1}}});
 }
 
-TEST_CASE("a kinds half that defines script nodes is refused by the table", "[packs-kinds]") {
+TEST_CASE("a kinds part that defines script nodes is refused by the table", "[packs-kinds]") {
     PackTable table;
     withTrials(table);
     const auto load = table.load(fixture("kindfix-nodes"));
     CHECK_FALSE(load);
     INFO(load.error);
-    CHECK(load.error.find("its kinds half defines script nodes, which a kinds half may not") != std::string::npos);
+    CHECK(load.error.find("its kinds part defines script nodes, which a kinds part may not") != std::string::npos);
     CHECK(table.find("kindfix-nodes") == nullptr);
 }
 
-TEST_CASE("a kinds half that fails only in an Engine drops every kinds half there, and the built-ins still run",
+TEST_CASE("a kinds part that fails only in an Engine drops every kinds part there, and the built-ins still run",
           "[packs-kinds]") {
     PackTable table;
     withTrials(table);
@@ -204,8 +204,8 @@ TEST_CASE("a kinds half that fails only in an Engine drops every kinds half ther
     CHECK(runBlock(e, {}).empty());
 }
 
-TEST_CASE("the pack build's kinds half runs in an Engine built after the load", "[packs-kinds]") {
-    // tsfix-kind, built from its package by tools/build-pack-halves.mjs: what a real pack's kind items are.
+TEST_CASE("the pack build's kinds part runs in an Engine built after the load", "[packs-kinds]") {
+    // tsfix-kind, built from its package by tools/build-pack-parts.mjs: what a real pack's kind items are.
     PackTable table;
     withTrials(table);
     const auto load = table.load(fixture("tsfix-kind"));

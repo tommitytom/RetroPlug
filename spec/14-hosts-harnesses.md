@@ -17,7 +17,7 @@ analyzer are [docs/lsdj.md](../docs/lsdj.md)'s; and what `retroplug-sdl` is and 
 **No leg here loads a NES pack.** The shipped binaries link no console pack, and the Reaper and SDL legs that boot a
 console boot mGB, LSDj or the fixture console; a host that needs a pack's console takes it as any host does,
 installed or from a `RETROPLUG_PACK_PATH` folder. `RETROPLUG_PACKS_VERBOSE=1` prints which pack each launch loaded
-and from where ([02](02-native-host.md#packs-a-packages-native-half-loaded-at-run-time)).
+and from where ([02](02-native-host.md#packs-a-packages-native-part-loaded-at-run-time)).
 
 **The NES and Sega legs are parked.** `reaper:n8-midi-timing`, `reaper:sms-sync` and `reaper:gg-sync` rode the Mesen
 pack and a cart pack (BlipToaster's, smsggdj's); they left when the Mesen pack did, with their authors
@@ -220,14 +220,14 @@ installed from their archives and the beside-the-binary lookup off. CI's `sdk-fi
 outside the tree: it builds the console-fixture packs against the run's SDK and runs their tests through the SDK's
 `retroplug-cli`. Section 9c
 is the SDK's menu model on trackfix (`menu-model.test.ts`: `menuModel(session)` composes trackfix's instance menu from
-its pack's ui half and runs its rows, and a copy whose ui half throws is named in the refusal). Mesen's, smsggdj's and
+its pack's ui part and runs its rows, and a copy whose ui part throws is named in the refusal). Mesen's, smsggdj's and
 risa's tests are their repos', run by their CI and by retroplug-packs' `packs-ci` against a RetroPlug commit's SDK.
-Section 9e is the node rig (`NodeRig`) on trackfix's protocol half, imported as a module
+Section 9e is the node rig (`NodeRig`) on trackfix's protocol part, imported as a module
 (`pack:<id>/protocol`), and 9f the SDK's mock projects
 on trackfix (BlipToaster's own tests are its repo's, run by its CI against the SDK), and 9g the SDK's kit compile
 (`compileKitFormat` dispatching to trackfix's registered DMC format).
 The section 8 pack-render legs (a render beside the render fixture pack, one beside a pack
-whose half throws, and the protocol fixture's `proto_render_leg`) render `trackfix`'s song, a battery
+whose part throws, and the protocol fixture's `proto_render_leg`) render `trackfix`'s song, a battery
 `make-sav.mjs` writes beside a copy of its ROM and `--song-index 0` (a blank one renders silence), with the console
 and trackfix on the pack path of every invocation, so the byte comparisons are of real audio. That a CLI lists a pack's
 tool only once the pack is installed, and after the shell's six commands, is held by `tsfix-hello` (section 8). CI

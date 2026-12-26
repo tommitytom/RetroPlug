@@ -10,7 +10,7 @@
 // bound is held back rather than refused, a job native no longer holds rejects rather than being polled forever, a port
 // call that throws fails its own run rather than the queue, the shared pump (pumpAllJobs, as the UI tick's pumpJobs)
 // settles them with the wait off, and the wire request carries the handles and the default returns.
-// The native half is held by retroplug-engine-graph-test "[offline]" and "[engine-jobs]", and test-native/offline-run
+// The native part is held by retroplug-engine-graph-test "[offline]" and "[engine-jobs]", and test-native/offline-run
 // and engine-run.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";

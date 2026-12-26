@@ -1,2 +1,2 @@
 import { bump } from "fx:dep";
-export default { half: "app", dep: bump() };
+export default { part: "app", dep: bump() };

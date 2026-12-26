@@ -1,5 +1,5 @@
 // The protocol fixture's node bundle: global code appending definitions to the
-// global the script host reads, in the shape defineNode makes, as tools/build-pack-halves.mjs writes a protocol half.
+// global the script host reads, in the shape defineNode makes, as tools/build-pack-parts.mjs writes a protocol part.
 // throws once its definition is made.
 (function () {
   var nodes = (globalThis.__rp_scriptNodes = globalThis.__rp_scriptNodes || []);

@@ -3,6 +3,6 @@
   "license": "MIT", "source": "packages/native/test/packs/kinds-fixture",
   "requires": { "packs": [], "platforms": [] },
   "provides": { "platforms": [], "nodeTypes": [], "roles": [] },
-  "halves": { "kinds": "js/gone.js" },
+  "parts": { "kinds": "js/gone.js" },
   "kinds": { "controllerApps": [{ "id": "kindfix-missing-app" }] }
 }

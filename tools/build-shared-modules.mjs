@@ -84,7 +84,7 @@ function setOf(name) {
   }
   if (name === "render") {
     // The render worker (src/render/worker.ts): a render job's session, on a bare QuickJS runtime with no txiki
-    // (host/render/RenderHost), whose pack halves link to the shell contracts as the CLI's do.
+    // (host/render/RenderHost), whose pack parts link to the shell contracts as the CLI's do.
     return {
       hosts: [{ name: "rp:render", entry: path.join(SHELL, "src/render/worker.ts") }],
       contracts: [...new Set([...SHELL_IMPORTS.map((e) => e.specifier), ...PACK_IMPORTS.map((e) => e.specifier),

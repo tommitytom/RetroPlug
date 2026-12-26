@@ -1,5 +1,5 @@
 {
-  // Type-checks the fixture pack's halves (ts/) against the real contracts, as a package's own tsconfig would check a
+  // Type-checks the fixture pack's parts (ts/) against the real contracts, as a package's own tsconfig would check a
   // package: nothing else compiles them, and the tool that builds them only bundles. A pack imports the contracts by
   // their specifiers, which this program maps onto the workspace packages' sources; `paths` replaces the shell's whole
   // map, so the host modules the contracts import (react and the UI runtime's) are repeated here.

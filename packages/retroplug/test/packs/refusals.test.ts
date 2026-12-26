@@ -32,13 +32,13 @@ test("a need whose pack the native table refused for its API level reads refused
 });
 
 test("a TS loader's refusal reaches a need's status", () => {
-  noteTsRefusal("refix-ts", "its app half threw");
+  noteTsRefusal("refix-ts", "its app part threw");
   expect(statusOf(needOf("platform", "refix-ts-platform", { id: "refix-ts", name: "Refix TS" }))).toEqual({
     what: "platform",
     key: "refix-ts-platform",
     pack: { id: "refix-ts", name: "Refix TS" },
     status: "refused",
-    reason: "its app half threw",
+    reason: "its app part threw",
   });
 });
 
@@ -88,20 +88,20 @@ test("a pack refused in TS and tried again after forgetRefused loses its refusal
       {
         id: "refix-later",
         version: "1.0.0",
-        halves: ["app"],
+        parts: ["app"],
         provides: { platforms: [], nodeTypes: [], roles: [] },
         requires: { packs: [], platforms: [] },
       },
     ],
-    importHalf: async () => {
-      if (broken) throw new Error("its app half threw");
+    importPart: async () => {
+      if (broken) throw new Error("its app part threw");
       return { default: {} };
     },
     refuse: () => {},
   };
   const need = needOf("platform", "refix-later-platform", { id: "refix-later", name: "Refix Later" });
   await loadPacks(host, APP_BUILDERS);
-  expect(packStatus().refused["refix-later"]).toBe("its app half threw");
+  expect(packStatus().refused["refix-later"]).toBe("its app part threw");
   expect(statusOf(need).status).toBe("refused");
   // Without forgetting, the loader skips a refused id.
   broken = false;
@@ -125,12 +125,12 @@ test("a pack that loaded ignores a native refusal of another folder of the same 
       {
         id: "refix-folder",
         version: "2.0.0",
-        halves: ["app"],
+        parts: ["app"],
         provides: { platforms: [], nodeTypes: [], roles: [] },
         requires: { packs: [], platforms: [] },
       },
     ],
-    importHalf: async () => ({ default: {} }),
+    importPart: async () => ({ default: {} }),
     refuse: () => {},
   };
   await loadPacks(host, APP_BUILDERS);
@@ -145,12 +145,12 @@ test("a pack that loaded and is also refused by the Engine still shows the Engin
       {
         id: "refix-both",
         version: "1.0.0",
-        halves: ["app"],
+        parts: ["app"],
         provides: { platforms: [], nodeTypes: [], roles: [] },
         requires: { packs: [], platforms: [] },
       },
     ],
-    importHalf: async () => ({ default: {} }),
+    importPart: async () => ({ default: {} }),
     refuse: () => {},
   };
   await loadPacks(host, APP_BUILDERS);

@@ -8,7 +8,7 @@ import { protocolNodes, roleNodes } from "../graph/protocolNodes";
 import { isWired, type ProtocolNodeEntry } from "../graph/protocolSpec";
 import type { PackInfo } from "./packHost";
 
-/** One kind's items as a pack contributes them: the app half's items and the manifest's data, by id. */
+/** One kind's items as a pack contributes them: the app part's items and the manifest's data, by id. */
 export interface PackKindItems {
   readonly kind: string;
   readonly items: readonly { readonly id: string }[];
@@ -17,7 +17,7 @@ export interface PackKindItems {
 
 const has = (o: object, key: string): boolean => Object.prototype.hasOwnProperty.call(o, key);
 
-/** The kinds the pack contributes to, checked; throws the first refusal. `app` is its app half's default export;
+/** The kinds the pack contributes to, checked; throws the first refusal. `app` is its app part's default export;
  *  `earlier` are the packs staged before it in this call, whose protocol nodes and roles its items may name. */
 export function packKindItems(pack: PackInfo, app: Record<string, unknown> | undefined,
                               earlier: readonly PackInfo[] = []): PackKindItems[] {
@@ -32,20 +32,20 @@ export function packKindItems(pack: PackInfo, app: Record<string, unknown> | und
     const items = (app && Array.isArray(app[kind]) ? app[kind] : []) as { id: string }[];
     for (const item of items) {
       if (typeof item !== "object" || item === null || typeof item.id !== "string" || item.id === "") {
-        throw new Error(`its app half's ${kind} list holds an item that is not an object with an id`);
+        throw new Error(`its app part's ${kind} list holds an item that is not an object with an id`);
       }
     }
     const entries = has(manifest, kind) ? manifest[kind]! : [];
     const entryIds = entries.map((e) => e.id as string);
     for (const item of items) {
       if (!entryIds.includes(item.id)) {
-        throw new Error(`its app half contributes the ${kind} item ${item.id}, which its pack.json's kinds member ` +
+        throw new Error(`its app part contributes the ${kind} item ${item.id}, which its pack.json's kinds member ` +
           "does not declare");
       }
     }
     for (const id of entryIds) {
       if (!items.some((item) => item.id === id)) {
-        throw new Error(`its pack.json's kinds member declares the ${kind} item ${id}, which its app half does not ` +
+        throw new Error(`its pack.json's kinds member declares the ${kind} item ${id}, which its app part does not ` +
           "contribute");
       }
     }
@@ -63,7 +63,7 @@ export function packKindItems(pack: PackInfo, app: Record<string, unknown> | und
       }
       if (Object.keys(own).length) data[entry.id as string] = own;
     }
-    // The kind's own check, against the live protocol tables and the protocol halves of this pack and the packs staged
+    // The kind's own check, against the live protocol tables and the protocol parts of this pack and the packs staged
     // before it, which commit with it.
     const sources = [...earlier, pack];
     decl.contribution.check?.(items, data, {

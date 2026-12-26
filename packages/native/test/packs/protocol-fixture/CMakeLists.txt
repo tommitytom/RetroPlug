@@ -1,5 +1,5 @@
 # The protocol fixture packs: hand-written, each a pack.json and a global-code node
-# bundle in the shape tools/build-pack-halves.mjs writes one, staged under build/packs/<id>/1.0.0/ as development packs
+# bundle in the shape tools/build-pack-parts.mjs writes one, staged under build/packs/<id>/1.0.0/ as development packs
 # at configure time. No product lists any of them.
 #   protofix             rp.protofix.up (MIDI in, each message's second byte 12 up, out as host MIDI) and rp.protofix.idle
 #   protofix-undeclared  its bundle defines a type its protocol.nodes does not declare

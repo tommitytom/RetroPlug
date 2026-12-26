@@ -209,7 +209,7 @@ test("startSystemRender: a snapshot that cannot be written refuses the render, a
     // The savestate's write fails after the battery's succeeded: the spec function throws, so nothing is submitted and
     // no list reaches the pool, and the file it did write is this side's to delete (which `onSettled` does, as it does
     // for every road). The render is still listed as an error rather than booting the on-disk .sav.
-    class HalfDisk extends MockBackend {
+    class PartDisk extends MockBackend {
       override writeFileAtomic(path: string, bytes: Uint8Array): boolean {
         return path.endsWith(".ss0") ? false : super.writeFileAtomic(path, bytes);
       }
@@ -217,7 +217,7 @@ test("startSystemRender: a snapshot that cannot be written refuses the render, a
         return new Uint8Array([9]);
       }
     }
-    const backend = new HalfDisk("/config");
+    const backend = new PartDisk("/config");
     backend.setSram(4, new Uint8Array([1]));
     const q = queuedRenders();
     const sys = sysView({

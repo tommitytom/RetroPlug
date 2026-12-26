@@ -1,7 +1,7 @@
 // The ROM rules a pack declares in pack.json (docs/downloadable-packs-part5-design.md section 1): which files are its
 // platform's (a console rule) or its cart (a cart rule). One grammar for three readers: the client keeps the good rules
-// (parseRomRules), the halves tool and the index repo refuse a pack or an entry with any problem (romRulesProblems).
-// No imports: tools/build-pack-halves.mjs transpiles this file on its own. The index repo's tools/lib/romRules.mjs is
+// (parseRomRules), the parts tool and the index repo refuse a pack or an entry with any problem (romRulesProblems).
+// No imports: tools/build-pack-parts.mjs transpiles this file on its own. The index repo's tools/lib/romRules.mjs is
 // a copy; tools/fixtures/rom-rules/cases.json holds both to the same answers.
 export interface BytesTest { readonly at: number; readonly hex: string }
 export interface FindTest { readonly text?: string; readonly hex?: string; readonly within: readonly [number, number] }

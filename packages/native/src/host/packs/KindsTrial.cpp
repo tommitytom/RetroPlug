@@ -40,7 +40,7 @@ std::string epilogue(const std::map<std::string, std::vector<std::string>>& decl
            "  var got = globalThis.__rpKindsTrialCalls;\n"
            "  var nodes = (globalThis.__rp_scriptNodes || []).length;\n"
            "  if (nodes !== globalThis.__rpKindsNodeCount) {\n"
-           "    throw new Error('its kinds half defines script nodes, which a kinds half may not');\n"
+           "    throw new Error('its kinds part defines script nodes, which a kinds part may not');\n"
            "  }\n"
            "  var text = function (ids) { return ids.length ? ids.join(', ') : 'none'; };\n"
            "  var kinds = Object.keys(want).concat(Object.keys(got).filter(function (k) { return !(k in want); }));\n"
@@ -48,8 +48,8 @@ std::string epilogue(const std::map<std::string, std::vector<std::string>>& decl
            "    var w = (want[kind] || []).slice().sort();\n"
            "    var g = (got[kind] || []).slice().sort();\n"
            "    if (w.join('\\n') === g.join('\\n')) return;\n"
-           "    if (!g.length) throw new Error('its kinds half registers no ' + kind + ' items');\n"
-           "    throw new Error('its kinds half registers ' + kind + ' items ' + text(g) + \", and its pack.json's \"\n"
+           "    if (!g.length) throw new Error('its kinds part registers no ' + kind + ' items');\n"
+           "    throw new Error('its kinds part registers ' + kind + ' items ' + text(g) + \", and its pack.json's \"\n"
            "      + 'kinds member declares ' + text(w));\n"
            "  });\n"
            "})();\n";
@@ -60,17 +60,17 @@ std::string epilogue(const std::map<std::string, std::vector<std::string>>& decl
 KindsTrial kindsTrial() {
     return [](const std::string& source, std::span<const std::vector<std::uint8_t>> earlier,
               const std::map<std::string, std::vector<std::string>>& declared,
-              std::string* why) -> std::optional<KindsHalf> {
-        const auto fail = [&](std::string reason) -> std::optional<KindsHalf> {
+              std::string* why) -> std::optional<KindsPart> {
+        const auto fail = [&](std::string reason) -> std::optional<KindsPart> {
             if (why) *why = std::move(reason);
             return std::nullopt;
         };
         std::string error;
         auto bytecode = dsp::compileToBytecode(source, ScriptHost::kStackBytes, &error);
-        if (!bytecode) return fail("its kinds half does not compile: " + error);
+        if (!bytecode) return fail("its kinds part does not compile: " + error);
         auto prelude = dsp::compileToBytecode(kPrelude, ScriptHost::kStackBytes, &error);
         auto closing = dsp::compileToBytecode(epilogue(declared), ScriptHost::kStackBytes, &error);
-        if (!prelude || !closing) return fail("its kinds half's trial does not compile: " + error);
+        if (!prelude || !closing) return fail("its kinds part's trial does not compile: " + error);
         std::vector<ScriptHost::Chunk> chunks{ScriptHost::embeddedBundle()};
         for (const auto& e : earlier) chunks.push_back(ScriptHost::Chunk{e});
         chunks.push_back(ScriptHost::Chunk{*prelude});
@@ -78,8 +78,8 @@ KindsTrial kindsTrial() {
         chunks.push_back(ScriptHost::Chunk{*closing});
         ScriptHost host;
         if (!host.load(chunks, &error))
-            return fail("its kinds half did not run beside the built-in script nodes: " + error);
-        return KindsHalf{std::move(*bytecode)};
+            return fail("its kinds part did not run beside the built-in script nodes: " + error);
+        return KindsPart{std::move(*bytecode)};
     };
 }
 

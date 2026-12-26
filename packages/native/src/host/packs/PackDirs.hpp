@@ -26,10 +26,10 @@ struct PackRoots {
 PackRoots defaultPackRoots();
 
 // The platform folder a pack's native libraries are under (native/<platform>/): linux-x64, linux-arm64,
-// macos-universal or windows-x64. Empty on a platform no pack is built for, where no pack with a native half loads.
+// macos-universal or windows-x64. Empty on a platform no pack is built for, where no pack with a native part loads.
 std::string_view currentPlatform();
 
-// The file a pack's native half named `name` (pack.json's halves.native) is, inside native/<platform>/: <name>.so,
+// The file a pack's native part named `name` (pack.json's parts.native) is, inside native/<platform>/: <name>.so,
 // <name>.dylib, <name>.dll.
 std::string libraryFileName(std::string_view name);
 
@@ -79,7 +79,7 @@ std::string displayPath(const std::filesystem::path& p);
 // version (always for an installed one, packs/<id>/<version>; for a development one only when its name is a version).
 std::string packFolderId(const std::filesystem::path& dir, bool installed);
 
-// A whole file read as bytes (a half's bundle), or nothing with "cannot read <file>" in *why.
+// A whole file read as bytes (a part's bundle), or nothing with "cannot read <file>" in *why.
 std::optional<std::string> readTextFile(const std::filesystem::path& file, std::string* why);
 
 }  // namespace rp::host::packs

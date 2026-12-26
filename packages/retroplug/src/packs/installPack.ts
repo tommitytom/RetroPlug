@@ -2,12 +2,12 @@
 // `pack remove`, and Settings > Packs (ui/app/packActions.ts), which also keeps a pack marked for removal. Native
 // checks and unpacks the archive and records it in state.json (__rp_packInstall, host/packs/PackInstall); a pack
 // this process has not loaded takes effect now, native loading the folder as an installed pack and this module set's
-// loader then loading its halves (finishLiveLoad). One this process has loaded takes effect at the next launch: native
-// code is never unloaded, and a context caches a pack's halves by name.
+// loader then loading its parts (finishLiveLoad). One this process has loaded takes effect at the next launch: native
+// code is never unloaded, and a context caches a pack's parts by name.
 // A pack that installs and is then refused at its load stays installed, and the answer carries the load's refusal.
 import { finishLiveLoad, type LoadPackNowResult } from "./loadPackNow";
-import type { HalfBuilder } from "./loadPacks";
-import type { HalfKind } from "./packHost";
+import type { PartBuilder } from "./loadPacks";
+import type { PartKind } from "./packHost";
 import { packStatusChanged } from "./refusals";
 
 interface Installed {
@@ -40,7 +40,7 @@ const message = (e: unknown): string => (e instanceof Error ? e.message : String
  *  before writing anything. */
 export async function installPack(
   file: string,
-  builders?: Partial<Record<HalfKind, HalfBuilder>>,
+  builders?: Partial<Record<PartKind, PartBuilder>>,
   expect?: { readonly id: string; readonly version: string },
 ): Promise<InstallPackResult> {
   const hook = hooks().__rp_packInstall;

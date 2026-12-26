@@ -14,7 +14,7 @@
     "roles": ["consolefix", "consolefix-midi", "consolefix-ring"]
   },
   "romRules": [{ "platform": "fixture", "extensions": [".rpfix"], "bytes": [{ "at": 0, "hex": "525046581a" }] }],
-  "halves": {
+  "parts": {
     "native": "rp-consolefix"
   }
 }

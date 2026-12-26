@@ -51,11 +51,11 @@ bool isContract(JSContext* ctx, const char* name) {
 }
 
 JSModuleDef* notFound(JSContext* ctx, const char* name) {
-    JS_ThrowReferenceError(ctx, "could not load '%s': no loaded pack has that half", name);
+    JS_ThrowReferenceError(ctx, "could not load '%s': no loaded pack has that part", name);
     return nullptr;
 }
 
-// A protocol half is global code, the IIFE tools/build-pack-halves.mjs writes: it appends its definitions to
+// A protocol part is global code, the IIFE tools/build-pack-parts.mjs writes: it appends its definitions to
 // __rp_scriptNodes for the script host, and is no ES module. A test imports it as one
 // (docs/downloadable-packs-part6-design.md) whose default export is those definitions, in the order the bundle
 // registers them (the manifest's): the bundle runs against a list of its own, and whatever the context held under the
@@ -76,19 +76,19 @@ std::string protocolModule(const std::string& bundle) {
     return out;
 }
 
-// A `pack:<id>/<half>` name's module, compiled; `setMeta`, when given, is txiki's import.meta hook.
-JSModuleDef* loadPackHalfImpl(JSContext* ctx, const char* name, PackMetaFn setMeta) {
+// A `pack:<id>/<part>` name's module, compiled; `setMeta`, when given, is txiki's import.meta hook.
+JSModuleDef* loadPackPartImpl(JSContext* ctx, const char* name, PackMetaFn setMeta) {
     const std::string_view rest(name + std::strlen(kPackPrefix));
     const std::size_t slash = rest.find('/');
     packs::PackTable* table = g_table.load();
     if (slash == std::string_view::npos || !table) return notFound(ctx, name);
     const packs::LoadedPack* pack = table->find(rest.substr(0, slash));
-    const std::string half(rest.substr(slash + 1));
+    const std::string part(rest.substr(slash + 1));
     // `native` (a library), `script` (a device bundle) and `kinds` (registrations into the built-in script contexts)
-    // are no modules; a protocol half is served wrapped (protocolModule).
-    if (!pack || half == "native" || half == "script" || half == "kinds") return notFound(ctx, name);
-    const auto file = pack->manifest.halves.find(half);
-    if (file == pack->manifest.halves.end()) return notFound(ctx, name);
+    // are no modules; a protocol part is served wrapped (protocolModule).
+    if (!pack || part == "native" || part == "script" || part == "kinds") return notFound(ctx, name);
+    const auto file = pack->manifest.parts.find(part);
+    if (file == pack->manifest.parts.end()) return notFound(ctx, name);
 
     std::ifstream in(pack->dir / std::filesystem::path(file->second), std::ios::binary);
     if (!in) {
@@ -96,8 +96,8 @@ JSModuleDef* loadPackHalfImpl(JSContext* ctx, const char* name, PackMetaFn setMe
         return nullptr;
     }
     const std::string read((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    // A protocol half is wrapped as a module of its definitions (protocolModule); every other half is one already.
-    const std::string source = half == "protocol" ? protocolModule(read) : read;
+    // A protocol part is wrapped as a module of its definitions (protocolModule); every other half is one already.
+    const std::string source = part == "protocol" ? protocolModule(read) : read;
     // Compiled, not evaluated or resolved: QuickJS resolves its imports once this returns, through the guard above
     // with this module's name as their base; a refused one fails the import, and QuickJS frees every module of the
     // context not yet resolved (this one: the shared sets are resolved at registration, SharedModules.cpp).
@@ -120,7 +120,7 @@ char* bareNormalize(JSContext* ctx, const char* base, const char* name, void*) {
 }
 
 JSModuleDef* bareLoad(JSContext* ctx, const char* name, void*, JSValueConst) {
-    if (startsWith(name, kPackPrefix)) return loadPackHalfImpl(ctx, name, nullptr);
+    if (startsWith(name, kPackPrefix)) return loadPackPartImpl(ctx, name, nullptr);
     JS_ThrowReferenceError(ctx, "could not load '%s': no module of this runtime has that name", name);
     return nullptr;
 }
@@ -180,12 +180,12 @@ JSValue packList(JSContext* ctx, JSValueConst, int, JSValueConst*) {
                 skipped.insert(pack->manifest.id);
                 continue;
             }
-            std::vector<std::string> halves;
-            for (const auto& [kind, file] : pack->manifest.halves)
-                if (kind != "native") halves.push_back(kind);
-            if (halves.empty()) continue;
+            std::vector<std::string> parts;
+            for (const auto& [kind, file] : pack->manifest.parts)
+                if (kind != "native") parts.push_back(kind);
+            if (parts.empty()) continue;
             const packs::PackManifest& m = pack->manifest;
-            // A protocol half's data (the TS loader commits it from here; the half is global code, served as a module
+            // A protocol part's data (the TS loader commits it from here; the part is global code, served as a module
             // only to a test, protocolModule): its wiring as the manifest holds it, and each node's descriptor from the
             // table's trial.
             std::string protocol;
@@ -199,7 +199,7 @@ JSValue packList(JSContext* ctx, JSValueConst, int, JSValueConst*) {
                 protocol = ",\"protocol\":{\"nodes\":" + m.protocol->nodesJson + ",\"roles\":{" + roles +
                            "},\"descriptors\":{" + descriptors + "}}";
             }
-            // A kinds half's items (the TS loader holds them to the declared kinds; the half is global code, no module).
+            // A kinds part's items (the TS loader holds them to the declared kinds; the part is global code, no module).
             const std::string kinds = m.kinds ? ",\"kinds\":" + m.kinds->kindsJson : std::string();
             // The audio inserts: the manifest's member, and each node's native descriptor from the table's trial (its
             // layout at default settings: adjust_layout may move ports with settings). The TS loader checks the
@@ -217,7 +217,7 @@ JSValue packList(JSContext* ctx, JSValueConst, int, JSValueConst*) {
             if (!inserts.empty()) inserts = ",\"inserts\":{" + inserts + "}";
             out += std::string(first ? "" : ",") + "{\"id\":" + jsonString(m.id) + ",\"name\":" +
                    jsonString(m.name) + ",\"version\":" + jsonString(m.version) +
-                   ",\"halves\":" + jsonList(halves) + ",\"provides\":{\"platforms\":" +
+                   ",\"parts\":" + jsonList(parts) + ",\"provides\":{\"platforms\":" +
                    jsonList(m.providesPlatforms) + ",\"nodeTypes\":" + jsonList(m.providesNodeTypes) +
                    ",\"roles\":" + jsonList(m.providesRoles) + "},\"requires\":{\"packs\":" +
                    jsonList(m.requiresPacks) + ",\"platforms\":" + jsonList(m.requiresPlatforms) + "}" + protocol +
@@ -485,8 +485,8 @@ bool guardRefuses(JSContext* ctx, const char* base, const char* name) {
 
 bool isPackName(const char* name) { return startsWith(name, kPackPrefix); }
 
-JSModuleDef* loadPackHalf(JSContext* ctx, const char* name, PackMetaFn setMeta) {
-    return loadPackHalfImpl(ctx, name, setMeta);
+JSModuleDef* loadPackPart(JSContext* ctx, const char* name, PackMetaFn setMeta) {
+    return loadPackPartImpl(ctx, name, setMeta);
 }
 
 void installPackGlobals(JSContext* ctx, packs::PackTable& table, const rp_js_module* contracts, std::size_t count,

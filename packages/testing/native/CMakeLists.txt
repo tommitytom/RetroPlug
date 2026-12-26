@@ -1,4 +1,4 @@
-# The native half of @retroplug/testing: what test binaries of more than one package share, so no test binary reaches
+# The native part of @retroplug/testing: what test binaries of more than one package share, so no test binary reaches
 # another package's test tree (this package's ts/ tree is the TS harness's half). Added by retroplug_package(testing)
 # (cmake/packages.cmake), which no product lists: a test binary takes it through its package's devDependency on
 # @retroplug/testing, and the native boundary check reads the same devDependencies.

@@ -89,7 +89,7 @@ commitContributions(
   ),
 );
 
-// The fixture console's real cart (rp.consolefix.cart), which no shipped half registers: committed for the whole file,
+// The fixture console's real cart (rp.consolefix.cart), which no shipped part registers: committed for the whole file,
 // so every fixture system drives it unless its config opts out (driveRealCart), as the cart cases below need.
 commitContributions([
   { registry: realCartsRegistry, pkg: "consolefix", items: [{ platform: "fixture", cartNode: "rp.consolefix.cart" }] },

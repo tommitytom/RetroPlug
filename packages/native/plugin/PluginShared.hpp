@@ -37,7 +37,7 @@ struct SharedDSP {
     // Cheap when nothing came back: no allocation, and no lock the audio thread takes. Returns how many plans it freed.
     std::function<std::size_t()> reclaimReleased;
     // One pass over the process's pack followers (host/packs/PackFollowers): every plugin instance whose control plane
-    // has not caught up with a live load another instance made loads the new pack's halves, its context pumped here
+    // has not caught up with a live load another instance made loads the new pack's parts, its context pumped here
     // until the catch-up settles, then re-reads its parameter map and latency. Every editor calls it every idle, the
     // one that loaded included, so an instance whose editor is closed follows within a few frames. Main thread only.
     std::function<void()> followLiveLoads;

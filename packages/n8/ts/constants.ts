@@ -1,4 +1,4 @@
-// The Everdrive N8 Pro's device addresses, sizes and SD file-open flags, as the TS half of the pack names them: the
+// The Everdrive N8 Pro's device addresses, sizes and SD file-open flags, as the TS part of the pack names them: the
 // twins of the constants on the native Edio (packages/n8/native/src/n8/Edio.hpp), which is where the protocol itself
 // lives. A session's calls (createN8Client's openN8) take and answer these.
 

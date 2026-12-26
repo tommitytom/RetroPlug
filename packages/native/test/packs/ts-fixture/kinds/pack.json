@@ -3,5 +3,5 @@
   "license": "MIT", "source": "packages/native/test/packs/ts-fixture/kinds",
   "requires": { "packs": [], "platforms": [] },
   "provides": { "platforms": [], "nodeTypes": [], "roles": [] },
-  "halves": {}
+  "parts": {}
 }

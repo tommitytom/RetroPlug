@@ -960,12 +960,12 @@ contains "packs: a role its manifest does not declare is refused" "$TMP/packs-he
 	"contributes the role kind tsfix-undeclared, which its pack.json's provides.roles does not declare"
 contains "packs: a pack requiring a refused pack is refused" "$TMP/packs-help.err" \
 	"it requires the pack tsfix-throws, which is refused"
-contains "packs: a protocol half with no protocol member is refused" "$TMP/packs-help.err" \
-	"halves.protocol needs the protocol member"
+contains "packs: a protocol part with no protocol member is refused" "$TMP/packs-help.err" \
+	"parts.protocol needs the protocol member"
 contains "packs: a protocol node whose ports are not its wiring is refused in TS" "$TMP/packs-help.err" \
 	"[packs] pack tsfix-proto-ports is refused: its protocol node rp.tsfix-proto-ports.echo has the ports"
-contains "packs: a kinds half claiming a built-in app is refused natively" "$TMP/packs-help.err" \
-	"[packs] pack kindfix-taken: its kinds half did not run beside the built-in script nodes"
+contains "packs: a kinds part claiming a built-in app is refused natively" "$TMP/packs-help.err" \
+	"[packs] pack kindfix-taken: its kinds part did not run beside the built-in script nodes"
 contains "packs: ...and the refusal names the built-in app and its holder" "$TMP/packs-help.err" \
 	"the controllerApps item lsdj-midimap, which this product's lsdj-launchpad holds"
 absent "packs: the kinds fixture pack is refused nowhere" "$TMP/packs-help.err" "pack tsfix-kind"
@@ -1001,7 +1001,7 @@ RETROPLUG_PACK_PATH="$(packpath "")" RP_LIVE_PACK="$PACKS/tsfix-render/1.0.0" \
 	"$CLI" test "$LL/tests" >"$TMP/live-load.out" 2>&1
 check "packs: a session loads a pack live, and its next system carries the pack's role" 0 $?
 
-# A render job's worker loads the packs' app and consoles halves: the fixture's
+# A render job's worker loads the packs' app and consoles parts: the fixture's
 # role reaches the system the job builds, and adds nothing to its bytes. The render is of trackfix's song (a blank
 # trackfix renders silence, so a cmp of two of them would compare nothing): a battery make-sav.mjs writes beside a copy
 # of the ROM, selected with --song-index 0. Every invocation carries the console and trackfix (TF_PATH) beside the
@@ -1035,7 +1035,7 @@ if [ -f "$TF_ROM" ] && command -v node >/dev/null 2>&1; then
 	fi
 	(cd "$RR" && RETROPLUG_PACK_PATH="$(tfpath "$PACKS/tsfix-throws/1.0.0")" RETROPLUG_DETERMINISTIC=1 \
 		"$CLI" render rom.rpfix --sav rom.sav --song-index 0 --duration 1s --out thrown.wav >thrown.out 2>thrown.err)
-	check "packs: a render beside a pack whose half throws still exits 0" 0 $?
+	check "packs: a render beside a pack whose part throws still exits 0" 0 $?
 	cat "$RR/thrown.out" "$RR/thrown.err" >"$RR/thrown.all"
 	contains "packs: the render job's console names the refused pack" "$RR/thrown.all" "pack tsfix-throws is refused"
 else
@@ -1097,7 +1097,7 @@ RETROPLUG_PACK_PATH="$(packpath "$PACKS/consolefix/1.0.0")" RP_FIX_ROM="$FIXDIR/
 check "fixture console: a session boots it, a note sounds and its speed knob resolves" 0 $?
 contains "fixture console: ...both cases passed" "$TMP/fixture-console.out" "# 2 passed, 0 skipped, 0 failed"
 
-# 9c. The SDK's headless menu model (menuModel): a session composes trackfix's instance menu from its pack's ui half (on
+# 9c. The SDK's headless menu model (menuModel): a session composes trackfix's instance menu from its pack's ui part (on
 #     the path in the default mode, installed in the pack mode) and runs its rows, on the real backend.
 MM="$TMP/menu-model"
 mkdir -p "$MM/tests"
@@ -1106,18 +1106,18 @@ RETROPLUG_PACK_PATH="$(packpath "$TF_PATH")" RP_TF_ROM="$TF_ROM" RP_FIX_ROM="$FI
 	"$CLI" test "$MM/tests" --out "$TMP/build-menu-model" --fail-on-skip >"$TMP/menu-model.out" 2>&1
 check "menu model: a session composes trackfix's instance menu and runs its rows" 0 $?
 contains "menu model: ...every case passed" "$TMP/menu-model.out" "# 5 passed, 0 skipped, 0 failed"
-# ...and refuses a pack whose ui half did not load: a copy of trackfix whose ui.js throws, beside the console.
+# ...and refuses a pack whose ui part did not load: a copy of trackfix whose ui.js throws, beside the console.
 MR="$TMP/menu-refused"
 mkdir -p "$MR/tests" "$MR/trackfix"
 cp "$FIX/ts-harness-console/tests/menu-model-refused.test.ts" "$MR/tests/"
 cp -R "$PACKS/trackfix/1.0.0/." "$MR/trackfix/"
-printf 'throw new Error("this ui half is broken on purpose");\nexport default {};\n' >"$MR/trackfix/js/ui.js"
+printf 'throw new Error("this ui part is broken on purpose");\nexport default {};\n' >"$MR/trackfix/js/ui.js"
 RETROPLUG_PACKS_DIR="$TMP/no-packs" RETROPLUG_PACK_PATH="$(packpath "$PACKS/consolefix/1.0.0$PSEP$MR/trackfix")" \
 	"$CLI" test "$MR/tests" --out "$TMP/build-menu-refused" --fail-on-skip >"$TMP/menu-refused.out" 2>&1
-check "menu model: a pack whose ui half fails is named in the refusal" 0 $?
+check "menu model: a pack whose ui part fails is named in the refusal" 0 $?
 contains "menu model: ...the refusal case passed" "$TMP/menu-refused.out" "# 1 passed, 0 skipped, 0 failed"
 
-# 9e. The SDK's node rig (NodeRig) on a pack's protocol half, imported as a module (pack:<id>/protocol): trackfix's
+# 9e. The SDK's node rig (NodeRig) on a pack's protocol part, imported as a module (pack:<id>/protocol): trackfix's
 #     sync node, on the path in the default mode and installed in the pack mode.
 NR="$TMP/node-rig"
 mkdir -p "$NR/tests"
@@ -1363,7 +1363,7 @@ pki pack install "$AR/tsfix-1.0.0.rppack" >"$TMP/pi-file.out" 2>&1
 check "pack install: a .rppack file still installs" 0 $?
 contains_line "pack install: ...from the file" "$TMP/pi-file.out" "tsfix 1.0.0 installed"
 # 10c. Part 5a's cases (docs/downloadable-packs-part5-design.md), inside 10b's server and key: `pack for-rom`,
-#      installing a pack with its set, the session's could-not-load hint, and an index install whose TS half throws.
+#      installing a pack with its set, the session's could-not-load hint, and an index install whose TS part throws.
 #      The fixture console's pack declares a console rule (.rpfix, bytes RPFX\032 at 0) and its cart pack a cart rule
 #      (CARTFIX within bytes 8..16) that needs the console's platform; make-index.js reads both from the pack.json
 #      copies beside the archives.
@@ -1543,15 +1543,15 @@ pki pack list --json >"$TMP/p5-cf-list.json" 2>/dev/null
 		fails=$((fails + 1))
 	}
 
-# An index install whose TS half throws: the pack stays installed, and the refusal names the throw without a stack.
+# An index install whose TS part throws: the pack stays installed, and the refusal names the throw without a stack.
 mkpack "$PACKS/tsfix-throws/1.0.0" "$AR/tsfix-throws-1.0.0.rppack"
 mkindex idx5c-throws 10 "$IKEYFILE" tsfix-throws 1.0.0 "$AR/tsfix-throws-1.0.0.rppack" >/dev/null
 fresh throws
 RETROPLUG_PACK_INDEX="$AR/idx5c-throws/index.json" pki pack install tsfix-throws \
 	>"$TMP/p5-throws.out" 2>"$TMP/p5-throws.err"
-check "pack install <id>: a pack whose TS half throws exits 1" 1 $?
+check "pack install <id>: a pack whose TS part throws exits 1" 1 $?
 contains "pack install <id>: ...says it is installed and did not load" "$TMP/p5-throws.err" \
-	"installed, and did not load: the fixture half throws"
+	"installed, and did not load: the fixture part throws"
 absent "pack install <id>: ...with no stack line" "$TMP/p5-throws.err" "pack:tsfix-throws/app:"
 contains_line "pack install <id>: ...the pack stays installed" "$TMP/p5-throws.out" "tsfix-throws 1.0.0 installed"
 [ -f "$PK2/tsfix-throws/1.0.0/pack.json" ] && echo "ok   - pack install <id>: ...its folder is in the data root" ||
@@ -1668,7 +1668,7 @@ contains "--pack: ...its construct hook ran in the child" "$TMP/session-pack.out
 mkdir -p "$TMP/pack-ui"
 cp "$FIX/ts-harness-packs/tests/pack-ui.test.ts" "$TMP/pack-ui/"
 RETROPLUG_PACK_PATH="$(packpath "")" "$CLI" --pack "$PACKS/tsfix/1.0.0" test "$TMP/pack-ui" >"$TMP/pack-ui.out" 2>&1
-check "--pack: a session file imports a pack's ui half" 0 $?
+check "--pack: a session file imports a pack's ui part" 0 $?
 "$CLI" --pack >/dev/null 2>"$TMP/pd-bare.err"
 check "--pack with no folder exits 2" 2 $?
 contains "--pack: ...saying what it needs" "$TMP/pd-bare.err" "--pack needs a pack's version folder"

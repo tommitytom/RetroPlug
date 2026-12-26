@@ -13,8 +13,8 @@ processes installing at once, and a live load under TSAN and ASAN. The Node addo
   process's: `ensureAppLaunchPacks` loads it once, and every instance's Engine registers its packs.
 - **A live load reaches only the calling instance's module set.** `loadPackNow` (and an install's `finishLiveLoad`)
   loads natively into the process's table, then runs this module set's `loadPacks` again. Another instance's Engine
-  registers the native half at its next `setGraph` (`syncPacks`), but its TS loader never runs again, so its
-  registries lack the pack's halves and its placeholders stay placeholders until a relaunch.
+  registers the native part at its next `setGraph` (`syncPacks`), but its TS loader never runs again, so its
+  registries lack the pack's parts and its placeholders stay placeholders until a relaunch.
 - **Control planes are main-thread only, and a plugin live load starts on the main thread** (an editor's Settings,
   which `uiIdle` drives). An instance whose editor is closed has no per-frame hook: `uiIdle` pumps only its own
   editor's context (`jsEngine.tick()`).
@@ -25,7 +25,7 @@ processes installing at once, and a live load under TSAN and ASAN. The Node addo
   install (an M4a open item). `state.json` writes from forked processes are already tested (`PackState.test.cpp`).
 - **The sanitizer script** (`tools/run-sanitizer.sh`) runs the native host's `dsp-threaded` and `dsp-lifecycle` slugs
   (audio on the driver thread) and `retroplug-packs-test` (a native load while one thread plans and another renders)
-  in both modes. No leg loads a pack's TS halves while audio runs.
+  in both modes. No leg loads a pack's TS parts while audio runs.
 - **No plugin build loads a console pack.** The pack hosts are `retroplug-host-packs`, `retroplug-cli-packs` and
   `retroplug-ui-test-packs`, all on `packs-desktop` (the desktop's list without `mesen` and `bliptoaster`).
   `reaper:two-instances` and `reaper:two-instances-load` are the only multi-instance checks, by hand.
@@ -44,7 +44,7 @@ processes installing at once, and a live load under TSAN and ASAN. The Node addo
   launch's, a live load's, an install's). `__rp_packTableRevision()` answers it on every txiki context.
 - **`catchUpPacks()`** (`src/packs/loadPackNow.ts`): the loader half of `finishLiveLoad` with no native load. It runs
   `loadPacks` with the builders this module set has loaded with (`loadedBuilders() ?? APP_BUILDERS`), which loads only
-  the halves of packs the table holds and this module set has not loaded; a commit schedules the re-resolve, and a
+  the parts of packs the table holds and this module set has not loaded; a commit schedules the re-resolve, and a
   catch-up that committed nothing calls `packStatusChanged()` (a refusal reaches the Settings page and the placeholders'
   status). Never rejects. The plugin's control plane binds it as `__rp_packCatchUp`.
 - **The follower registry** (`host/packs/PackFollowers.hpp`, no DPF, so a Catch2 binary drives it): a process-wide list,
@@ -60,7 +60,7 @@ processes installing at once, and a live load under TSAN and ASAN. The Node addo
 - **An instance's own entries.** An instance catches itself up at `setState`, while its editor is closed, before
   anything else reads its registries, so a project restored by the DAW meets every pack the process holds; the
   editor's own idle pass and each mount's `loadUiPacks` do the rest.
-- **What stays.** A kinds half added live still waits for the next launch in every Engine (M2f), and an Engine's
+- **What stays.** A kinds part added live still waits for the next launch in every Engine (M2f), and an Engine's
   refusal is still its instance's alone. The standalone and `retroplug-sdl` hold one context and are unchanged.
 - **The M5d items in spec/07.** "A live load re-runs `loadPacks` only in the calling instance's module set" is closed.
   "`liveStore` is per module set, so two plugin instances sharing one module set would take over each other's
@@ -105,7 +105,7 @@ processes installing at once, and a live load under TSAN and ASAN. The Node addo
 ## 5. Not in M5d
 
 The Node addon loading packs (an entry in spec/07: its native launch load, a `module.register` hook resolving a pack's
-halves to the shell's shared modules, and the PCM parity case). A kinds half added live, and an Engine taking back a
+parts to the shell's shared modules, and the PCM parity case). A kinds part added live, and an Engine taking back a
 refusal. A watch on `state.json` (another process's install shows when the page opens). Windows' concurrent-install
 proof (the case forks; the lock and rename code is shared).
 

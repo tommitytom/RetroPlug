@@ -36,7 +36,7 @@ import { defineUi } from "@retroplug/ui/contribution";
 import { TRACKFIX_TRACKER_UI } from "../../../native/test/packs/console-fixture/tracker/ts/ui/index";
 
 // The fixture tracker cart's Trackfix submenu (its Songs and Patches) is committed the way the UI's loader commits a
-// pack's ui half, and its debug overlay's action is left out: an action is a row in every case's Bindings menu, and the
+// pack's ui part, and its debug overlay's action is left out: an action is a row in every case's Bindings menu, and the
 // cases record the trackers' menus, not another cart's key.
 commitContributions([
   { registry: uiRegistry, pkg: "trackfix", items: [defineUi({ trackers: [TRACKFIX_TRACKER_UI] })] },

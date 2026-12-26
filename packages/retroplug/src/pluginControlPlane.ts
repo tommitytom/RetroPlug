@@ -10,14 +10,14 @@
 //   __rp_newProject()           — DPF setState(""): reset to an empty project
 //   __rp_setHostOutputs(n)      - the host's output channel count: the graph's multi(n) shape
 //   __rp_setPerfDefaults(on)    - the host's performance defaults: auto speed knobs run their fast value
-//   __rp_packStatus()           - what the packs' halves loaded and refused
+//   __rp_packStatus()           - what the packs' parts loaded and refused
 //   __rp_loadPackNow(dir)       - load a development pack folder now (a test's hook)
 //   __rp_packCatchUp(scope)     - catch up with a live load another instance made (M5d); fire and forget. scope
 //                                 "editor" (this instance's own editor is open and drives the pass) also loads the UI
-//                                 halves; anything else skips them
+//                                 parts; anything else skips them
 //   __rp_packCatchUpSettled()   - "true" once the last catch-up and the re-resolve it scheduled have run
 //   __rp_packReport()           - the Reaper leg's probe: loaded packs and the placeholder count, as JSON
-//   __rp_ready                  - set true once composition succeeded and the packs' app halves were loaded or refused
+//   __rp_ready                  - set true once composition succeeded and the packs' app parts were loaded or refused
 //
 // The C++ boundary stays string-only: base64 is done HERE (DPF state is NUL-terminated UTF-8; the
 // .rplg is binary PKZIP). Every op is synchronous over the synchronous Backend RPC — the host pumps
@@ -28,7 +28,7 @@ import { projectParameterMap } from "./parameterMap";
 import { syncLatencyMs } from "./syncLatency";
 import { b64encode, b64decode } from "./base64";
 import { APP_BUILDERS, loadAppPacks, loadedBuilders, packStatus } from "./packs/loadPacks";
-import { catchUpPacks, loadPackNow, withoutUiHalves } from "./packs/loadPackNow";
+import { catchUpPacks, loadPackNow, withoutUiParts } from "./packs/loadPackNow";
 
 // --- compose the app layer over the real backend ---
 // One store graph, composed here at construct. The editor, when it attaches (same runtime, separate
@@ -123,7 +123,7 @@ g.__rp_syncLatencyMs = (): string => String(syncLatencyMs(project.systems.view()
 g.__rp_parameterMapJson = (): string =>
   JSON.stringify(projectParameterMap(project.systems.slotView(), project.settings().midiRouting, stores.registry));
 
-// What the packs' halves loaded and refused, for a test and Settings > Packs (M4b).
+// What the packs' parts loaded and refused, for a test and Settings > Packs (M4b).
 g.__rp_packStatus = packStatus;
 
 // The live load (docs/downloadable-packs-m3-design.md section 7): a development pack folder loaded now, its result in
@@ -144,7 +144,7 @@ g.__rp_loadPackNow = (dir: string): void => {
 let catchUp: Promise<void> | null = null;
 g.__rp_packCatchUp = (scope?: string): void => {
   const builders = loadedBuilders() ?? APP_BUILDERS;
-  const run = catchUpPacks(scope === "editor" ? builders : withoutUiHalves(builders)).then(() => Promise.resolve());
+  const run = catchUpPacks(scope === "editor" ? builders : withoutUiParts(builders)).then(() => Promise.resolve());
   catchUp = run;
   void run.catch(() => {}).finally(() => {
     if (catchUp === run) catchUp = null;
@@ -160,7 +160,7 @@ g.__rp_packReport = (): string =>
     placeholders: project.systems.slotView().filter((v) => v.placeholder !== undefined).length,
   });
 
-// The packs' app, consoles, protocol and placer halves commit before the host is told the control plane is ready, so the
+// The packs' app, consoles, protocol and placer parts commit before the host is told the control plane is ready, so the
 // first project load (an autoload, the DAW's setState) finds their roles, consoles, protocol nodes and placers; the
 // stores were composed first and adopt the commit. loadAppPacks never rejects: a
 // pack that fails is refused and reported.

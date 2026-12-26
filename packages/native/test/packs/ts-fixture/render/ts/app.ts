@@ -1,4 +1,4 @@
-// The render fixture pack's app half: a feature role every ROM is given, whose
+// The render fixture pack's app part: a feature role every ROM is given, whose
 // construct hook says so on the console, so a render's console shows the worker loaded, committed and used the pack.
 // The role has no protocol node and changes nothing of the system it is on, so the render's bytes are a render's
 // without it.

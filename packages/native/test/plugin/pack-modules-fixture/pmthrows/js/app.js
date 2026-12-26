@@ -1,1 +1,1 @@
-throw new Error("the fixture half throws");
+throw new Error("the fixture part throws");

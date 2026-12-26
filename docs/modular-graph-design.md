@@ -1,7 +1,7 @@
 # Design: the modular node-graph engine
 
 **Date:** 2026-10-23 · **Branch:** `feature/modularize` · **Status:** Phases A to D built (the graph libraries are in
-`packages/graph-runtime/` and `packages/node-sdk/`, the TS half in `packages/retroplug/src/graph/`), Phases E1 to E4,
+`packages/graph-runtime/` and `packages/node-sdk/`, the TS part in `packages/retroplug/src/graph/`), Phases E1 to E4,
 and the package split's F1, F3 and F2 ([package-split.md](package-split.md)).
 
 RetroPlug's long-term direction is a modular system in the spirit of Reaktor: emulated consoles (and
@@ -841,7 +841,7 @@ The `rp.core` package (`+`, `merge`, `join`, `split`, `downmix`, `relabel`, `del
 `buffer-player`, `buffer-recorder`) is the `core` workspace package; the DSP kernels and the `rp.dsp` nodes are `dsp`.
 
 None of these link a core, txiki, efsw or LVGL. They are the seed of the system-free "retroplug core".
-The TS half (`defineNode`, `defineExtension`, descriptors, `buildGraph`) lives in
+The TS part (`defineNode`, `defineExtension`, descriptors, `buildGraph`) lives in
 `packages/retroplug/src/graph/`.
 
 ### 5.7 Offline graphs
@@ -1375,7 +1375,7 @@ moves), F3 (the Launchpad pack) and F2 (the native carve) are built, and F4 (the
   with a `retroplug` manifest in `package.json`), and `packages/native`'s own manifest lists the types not yet carved.
   E2 carved `n8` (with its provider mechanism). Carve `sameboy`, `mesen` (per console), `lsdj`, `mgb`, `risa`,
   `smsggdj`, `bliptoaster` and `launchpad` the same way, each with a native part, a TS part, or both, and the TS
-  halves of `core` and `dsp`.
+  parts of `core` and `dsp`.
 - **Mesen** compiled all seven consoles into one 426-object archive, and `Core/Shared/Emulator.cpp` plus
   `Core/Debugger/Debugger.cpp` reference every console, so the linker could not drop any. F2 built the per-console
   compile-out (`MESEN_ENABLE_SNES` / `-PCE` / `-WS`, a filtered glob and guarded call sites), which leaves 288 objects

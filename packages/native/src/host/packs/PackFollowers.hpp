@@ -1,8 +1,8 @@
 // The contexts that follow the process's live loads (docs/downloadable-packs-m5d-design.md section 1). Each plugin
 // instance's control plane is a context of its own with its own module set, while the pack table is the process's: a
-// live load in one instance loads the native half for all, and its TS halves only where the loader runs again. Each
+// live load in one instance loads the native part for all, and its TS parts only where the loader runs again. Each
 // instance joins this registry, and every open editor's idle drives it, so an instance whose editor is closed still
-// loads the new pack's halves and brings its placeholders up within a few frames.
+// loads the new pack's parts and brings its placeholders up within a few frames.
 #pragma once
 
 #include <chrono>

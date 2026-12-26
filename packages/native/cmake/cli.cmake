@@ -1,7 +1,7 @@
 # retroplug_cli(<target> <product> [EXCLUDE_FROM_ALL]): retroplug-cli built for one of retroplug.products' lists.
 # The product's cli shared set (its dispatcher rp:cli, the SDK rp:sdk a session
 # imports, and the contract modules both link to) is built from the product's generated tree, so its tools are the
-# list's and a pack's cli half adds the rest; the type stripper is every product's one. A product whose set is the
+# list's and a pack's cli part adds the rest; the type stripper is every product's one. A product whose set is the
 # shell's tree keeps the unsuffixed names (retroplug-cli-bundle, retroplug-cli-sdk-assets) and its arrays build/native;
 # another product's names carry -<product> and its arrays live under build/products/<product>/native. Products with
 # equal lists share a bundle set, so a product that shares another's must not also ask for a CLI of its own: the arrays
@@ -34,7 +34,7 @@ function(retroplug_cli target product)
 
     # The root CLI dispatcher (cli/cli.ts) and the shell's contract modules as the CLI's shared module set:
     # rp_cli_modules is the ordered table the launcher registers before it
-    # evaluates the dispatcher (rp_cli_bundle, now importing those modules by name), so a pack's CLI half can link to
+    # evaluates the dispatcher (rp_cli_bundle, now importing those modules by name), so a pack's CLI part can link to
     # the same contracts (M2c). Derived; never committed. Adding a command is pure TS (cli/tools.ts): no change here.
     if(NOT TARGET retroplug-cli-bundle${_suffix})
         # Produced before the CLI compiles.
@@ -72,7 +72,7 @@ function(retroplug_cli target product)
         #                       that table, because js_host_resolve_imported_module looks there BEFORE calling the
         #                       module loader (quickjs.c: "first look at the loaded modules"). So the SDK never touches
         #                       the filesystem - there is no .js to generate, sync, or let go stale. Its imports are
-        #                       the set's contract modules, registered first, and it commits the launch packs' halves
+        #                       the set's contract modules, registered first, and it commits the launch packs' parts
         #                       before a session's body.
         #   rp_sdk_dts[]        the .d.ts as raw text. Still materialized next to a consumer's tests, because
         #                       editors and `tsc` read declarations off disk; a bare specifier resolves to it

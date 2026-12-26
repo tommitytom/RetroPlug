@@ -25,21 +25,21 @@ function insertPack(id: string, kind: string, over: Record<string, unknown> = {}
                     descriptor: unknown = ringDescriptor(), extra: Partial<PackInfo> = {}): PackInfo {
   const inserts = { [kind]: { node: "rp.fx.ring", input: "in", output: "out", params: ["frequency"],
     descriptor, ...over } } as unknown as PackInserts;
-  return { id, version: "1.0.0", halves: ["app"], provides: { platforms: [], nodeTypes: ["rp.fx.ring"], roles: [kind] },
+  return { id, version: "1.0.0", parts: ["app"], provides: { platforms: [], nodeTypes: ["rp.fx.ring"], roles: [kind] },
     requires: { packs: [], platforms: [] }, inserts, ...extra };
 }
 
-/** Load `packs` through a host serving each pack's halves from `modules[id][half]`; a pack with none gets an app half
+/** Load `packs` through a host serving each pack's parts from `modules[id][part]`; a pack with none gets an app part
  *  exporting the roles its manifest provides. Returns the refusals by pack id. */
 async function load(packs: PackInfo[], modules: Record<string, Record<string, unknown>> = {}) {
   const refused: Record<string, string> = {};
   const host: PackHost = {
     list: () => packs,
-    importHalf: async (id, half) => {
-      const given = modules[id]?.[half];
+    importPart: async (id, part) => {
+      const given = modules[id]?.[part];
       if (given !== undefined) return { default: given };
       const roles = packs.find((p) => p.id === id)?.provides.roles ?? [];
-      return { default: half === "app"
+      return { default: part === "app"
         ? { roles: roles.map((kind) => ({ kind, category: "feature", schema: { parse: () => ({}) } })) } : {} };
     },
     refuse: (id, reason) => { refused[id] = reason; } };
@@ -98,7 +98,7 @@ test("an insert whose kind is a protocol role is refused", async () => {
 // these cases use a pack that declares the insert without providing the role, which native's manifest rules refuse
 // anyway: the table does not lean on that.
 const bare = (id: string, kind: string): PackInfo =>
-  insertPack(id, kind, {}, ringDescriptor(), { halves: [], provides: { platforms: [], nodeTypes: [], roles: [] } });
+  insertPack(id, kind, {}, ringDescriptor(), { parts: [], provides: { platforms: [], nodeTypes: [], roles: [] } });
 
 test("a protocol role of a later pack clashing with an earlier pack's insert kind is refused", async () => {
   expect(await load([bare("ins-first", "ins-clash-a")])).toEqual({});

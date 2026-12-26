@@ -1,4 +1,4 @@
-// The fixture console's UI half: the System submenu's card rows, so the shell's Files view (ui/views/files) and the
+// The fixture console's UI part: the System submenu's card rows, so the shell's Files view (ui/views/files) and the
 // menu's card rows have a vehicle with no outside pack. The core reports the folder its `sdRoot` names as its storage
 // (ConsoleFixture.hpp storageRootInto, labelled "Fixture Card"); `sdRoot` is construct-time, so a pick rebuilds the
 // system (setRoleConfig does), carrying the battery. A builder rather than a row, since a row cycles fixed values and

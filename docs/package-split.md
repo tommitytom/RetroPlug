@@ -29,7 +29,7 @@ not the driver: they become cheap afterwards, and nothing here is judged by them
 
 ## 2. The phases
 
-- **F1: the TS package mechanism and the leaf TS moves.** A TS half for `core` and `dsp`; new packages `sameboy` and
+- **F1: the TS package mechanism and the leaf TS moves.** A TS part for `core` and `dsp`; new packages `sameboy` and
   `mesen` (TS only), `tracker`, `testing`, `lsdj`, `mgb`, `risa`, `smsggdj`; `bliptoaster` and `n8` widened. The
   dependencies are the packages' `package.json` dependencies (what a package imports, which is less than the first design
   guessed: no cart depends on another, nor on a console package), checked in both languages against accident and drift.
@@ -45,7 +45,7 @@ not the driver: they become cheap afterwards, and nothing here is judged by them
   (the Pro MK3 and LSDj on a desk) and its Windows items, the plugin's control surface, and the Pico controller.
 - **F2: the native carve** ([design](modular-graph-phase-f2-design.md), **built** on `feature/modularize`). `system`
   (the contract), `sameboy`, `mesen` and `host-io` (the host MIDI nodes) become packages with their
-  native halves, `retroplug-core` dissolves, the engine names no console (a node carries its package's build function),
+  native parts, `retroplug-core` dissolves, the engine names no console (a node carries its package's build function),
   the mGB ROM becomes a package's declared `embed`, txiki and efsw become the shell's opt-in libraries, and Mesen's
   consoles RetroPlug never runs are compiled out (`MESEN_ENABLE_SNES` / `-PCE` / `-WS`). The `[packages]` golden is the
   one re-record. What it leaves: `MemoryType`'s closed wire enum, the TS unions (F4), the Mesen library chosen per

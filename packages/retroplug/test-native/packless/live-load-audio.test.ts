@@ -2,7 +2,7 @@
 // with no pack on the path: a Game Boy plays on the driver's thread while the fixture console (consolefix, RetroPlug's
 // own test console) and a TS-only role pack (tsfix-render) load live and the re-resolve publishes the fixture system in
 // its placeholder's slot. tools/run-sanitizer.sh runs it under TSAN and ASAN, with instrumented packs
-// (RETROPLUG_PACKS_BUILD), where it is the whole host's proof that a pack's native and TS halves arriving mid-play race
+// (RETROPLUG_PACKS_BUILD), where it is the whole host's proof that a pack's native and TS parts arriving mid-play race
 // nothing. The audio is checked after the driver stops, on the pull path: a note reaches the fixture system that was a
 // placeholder when the audio started.
 import { test, expect } from "@retroplug/testing";
@@ -44,7 +44,7 @@ test("the fixture console and a role pack load live during playback, and its pla
   expect(s.project.systems.slotView().map((v) => v.placeholder !== undefined)).toEqual([false, true]);
   s.audio.renderAudio(300);
 
-  // The driver plays on its own thread from here; the loads, the TS halves and the re-resolve's publish cross into it.
+  // The driver plays on its own thread from here; the loads, the TS parts and the re-resolve's publish cross into it.
   expect(s.audio.startAudio()).toBe(true);
   const before = s.audio.audioCaptured().frames;
   expect(await loadPackNow(__CONSOLEFIX_PACK__)).toEqual({ loaded: "consolefix" });

@@ -538,7 +538,7 @@ TEST_CASE("the .rppack retroplug_pack() writes installs as its folder, and the f
     if (currentPlatform().empty()) SKIP("this platform builds no pack folder, so no archive");
     TempDir tmp;
     PackTable table(rp::graph::productPackages(), tmp.roots().data);
-    table.setProtocolTrial(rp::host::packs::protocolTrial());  // consolefix has a protocol half
+    table.setProtocolTrial(rp::host::packs::protocolTrial());  // consolefix has a protocol part
     std::string why;
     for (const auto& [id, version] : {std::pair<std::string, std::string>{"trackfix", "1.0.0"},
                                       std::pair<std::string, std::string>{"consolefix", "1.0.0"}}) {

@@ -1,4 +1,4 @@
-# The host-io pack's native half (docs/modular-graph-phase-f2-design.md section 2): the host's own I/O as node types,
+# The host-io pack's native part (docs/modular-graph-phase-f2-design.md section 2): the host's own I/O as node types,
 # rp.host.midi-in and rp.host.midi-out, and the engine service they read (rp.engine.host-io/3, host/graph/HostServices.hpp)
 # with the staging bounds the engine sizes its queues from. Added by retroplug_package(host-io) (cmake/packages.cmake).
 #
