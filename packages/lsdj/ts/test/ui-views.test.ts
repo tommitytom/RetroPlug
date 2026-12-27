@@ -2,6 +2,7 @@
 // overlay's lines, with no display and no emulator. The pixel case needs the real ROM's fonts, so it reads the fixture
 // and SKIPs without it.
 import { test, expect, skip } from "@retroplug/testing";
+import { tjs } from "@retroplug/testing/tjs";
 import type { Host, SystemInfo } from "@retroplug/core/host";
 import type { UiHost } from "@retroplug/ui/contribution";
 import { encodeSong, SongSchema } from "../index";
@@ -14,7 +15,6 @@ import { overlayView } from "../ui/overlayView";
 /** The sibling resources tree, injected by the runner (scripts/run-tests.mjs) as the native suite's define is, so
  *  pointing it at a missing directory reproduces CI. */
 declare const __RESOURCES_DIR__: string;
-declare const tjs: { readFile(path: string): Promise<Uint8Array> };
 
 /** A host member these views never call: the fake supplies every member of the groups it declares, so the type is the
  *  real contract and a view reaching for one more fails here rather than in production. */

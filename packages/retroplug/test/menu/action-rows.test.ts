@@ -21,8 +21,6 @@ const TEST_ACTION: UiAction = {
   run: () => {},
 };
 
-// The MenuContext App assembles from its hooks, minus React, with the test action injected in place of the registry's
-// list.
 const kids = (items: MenuItem[], id: string): MenuItem[] => {
   const found = items.find((item) => item.id === id);
   return found && found.kind === "submenu" ? found.children ?? [] : [];

@@ -6,43 +6,7 @@
 // The toolchain is Node's (esbuild and TypeScript are not txiki modules), so this runs it in a node child: the runner's
 // own node (RP_NODE, which scripts/run-tests.mjs sets), else the node on the PATH when run by hand.
 import { test, expect } from "@retroplug/testing";
-
-// Just enough of txiki's spawn and a child's pipe, declared locally as bundle-no-zod.test.ts does.
-interface ByteStream {
-  getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> };
-}
-declare const tjs: {
-  env: Record<string, string | undefined>;
-  readFile(path: string): Promise<Uint8Array>;
-  spawn(
-    args: string[],
-    opts: { stdout: "pipe"; stderr: "pipe" },
-  ): {
-    stdout: ByteStream | null;
-    stderr: ByteStream | null;
-    wait(): Promise<{ exit_status: number; term_signal: string | null }>;
-  };
-};
-
-async function text(stream: ByteStream | null): Promise<string> {
-  if (!stream) return "";
-  const chunks: Uint8Array[] = [];
-  const reader = stream.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) chunks.push(value);
-  }
-  let total = 0;
-  for (const c of chunks) total += c.length;
-  const all = new Uint8Array(total);
-  let at = 0;
-  for (const c of chunks) {
-    all.set(c, at);
-    at += c.length;
-  }
-  return new TextDecoder().decode(all);
-}
+import { tjs, readText } from "@retroplug/testing/tjs";
 
 // The suite runs from packages/retroplug.
 const SCENARIO = "../../packages/lsdj-launchpad/ts/scenario/lsdjLaunchpad.ts";
@@ -60,7 +24,7 @@ async function runScenario(): Promise<{ ok: boolean; out: string; err: string }>
                 "--name", "lsdj-launchpad", "--heap-bytes", String(HEAP), "--out-dir", OUT, "--pack-dir", PACK_DIR];
   const child = tjs.spawn(args, { stdout: "pipe", stderr: "pipe" });
   // Both pipes drained beside the wait, so a child that fills one cannot block on it.
-  const [out, err, status] = await Promise.all([text(child.stdout), text(child.stderr), child.wait()]);
+  const [out, err, status] = await Promise.all([readText(child.stdout), readText(child.stderr), child.wait()]);
   return { ok: !status.term_signal && status.exit_status === 0, out, err };
 }
 

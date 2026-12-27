@@ -3,22 +3,6 @@
 // to these lists, and the shared module sets (tools/build-shared-modules.mjs) build each one as a module named by its
 // specifier, which is what a pack's own modules may import (M2c holds a pack to the same set). One list, two readers.
 
-import { createRequire } from "node:module";
-
-/** An esbuild plugin for a test runner whose bundles leave `externals` (the host's contract modules) external. esbuild
- *  leaves every subpath of an external package external, so `@retroplug/testing/tjs` would stay one beside the contract
- *  `@retroplug/testing`; this resolves a helper subpath that is no contract (the host registers only the names in
- *  `externals`) to its file, so the bundle holds it. */
-export const bundleTestingHelpers = (externals) => ({
-  name: "bundle-testing-helpers",
-  setup(b) {
-    b.onResolve({ filter: /^@retroplug\/testing\/./ }, (args) => {
-      if (externals.includes(args.path)) return undefined;
-      return { path: createRequire(args.importer || import.meta.url).resolve(args.path) };
-    });
-  },
-});
-
 /** Rule 9's list for `src/` and `cli/`: every @retroplug/<package> specifier they may import, with the reason it is the
  *  shell's to reach. Each is a contract module (or a library that is not a cart), so a second console or a second
  *  tracker still needs no edit here; a cart's or a console's own module is reached through the generated registries

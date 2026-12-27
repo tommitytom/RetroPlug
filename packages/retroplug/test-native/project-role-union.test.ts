@@ -13,21 +13,13 @@
 //
 // The runner loads consolefix and trackfix for this file (CONSOLE_FIXTURE_FILES).
 import { test, expect } from "@retroplug/testing";
+import { peak } from "@retroplug/testing/audio";
 import { bootSession } from "../src/bootSession";
 
 declare const __TRACKFIX_PACK__: string;
 declare const __CONFIG_DIR__: string;
 
 const ROM_SRC = __TRACKFIX_PACK__ + "/roms/trackfix.rpfix";
-
-const peak = (a: Float32Array): number => {
-  let m = 0;
-  for (let i = 0; i < a.length; i++) {
-    const v = Math.abs(a[i]);
-    if (v > m) m = v;
-  }
-  return m;
-};
 
 /** The console's core config as the stale project stores it, away from its defaults (a transpose of 5; layout's own
  *  default is "mix"): the union must leave it as written. */

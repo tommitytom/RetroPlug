@@ -928,9 +928,12 @@ the allocator library is `EXCLUDE_FROM_ALL` because only test binaries (built by
 The package also ships the node rig, which a pack repo gets from the SDK and RetroPlug's own `NodeRig` composes.
 The TS script-node rig (`NodeRig`, `@retroplug/testing/rig`) is a shell contract module the SDK serves a pack's node
 tests, over its protocol part imported as a module (`pack:<id>/protocol`).
-The audio tests take their level maths (`rms`, `peak`, `db`) from `@retroplug/testing/audio`, not a copy of their own.
+The audio tests share their level maths (`rms`, `peak`, `db`) in `@retroplug/testing/audio`, and import it rather than
+copy it; a helper that differs in meaning (a peak that propagates NaN, a decibel figure as a number) stays a test's own.
 A test that needs txiki's `tjs`, or runs a child process, imports `tjs`, `readText`, `spawnCollect` and `runNode` from
-`@retroplug/testing/tjs`: nothing declares `tjs` ambient, and no test copies the stream reader.
+`@retroplug/testing/tjs` rather than declaring `tjs` or copying the stream reader; a harness that collects a stream into
+its own sink keeps its own reader. The UI and native runners bundle these two helper subpaths into a test and leave
+any other `@retroplug/testing/<x>` external, so a new helper subpath is listed in `scripts/lib/testBundle.mjs`.
 `retroplug-testing-node-rig` (a static library, `EXCLUDE_FROM_ALL` for the allocator's reason) is a `GraphHost` with the
 stand-ins for the engine's services a system node binds, over the packages a test registers, and with it the test
 nodes (`TestNodes.hpp`), `SystemTwin.hpp` (a core built directly and held against its graph node) and the TS settings

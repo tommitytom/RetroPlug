@@ -18,7 +18,6 @@ import { stubNesRom } from "../_stubNes";
 import { romPatterns } from "../../src/fileSelection";
 import { menuCtx } from "./_menuCtx";
 
-// The MenuContext App.tsx assembles from its hooks, minus React (mirrors leaves.test's ctxOf).
 // The card ops read the cart through the UI host's systems group (the same rule buildGraph places it by) and the local
 // file through its files group, so a direct call in a test builds the two-group host it needs.
 const hostOf = (stores: AppStores) => importHost(stores.backend, stores.project.systems);

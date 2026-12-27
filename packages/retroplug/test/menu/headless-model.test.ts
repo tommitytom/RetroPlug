@@ -23,7 +23,6 @@ import { menuCtx } from "./_menuCtx";
 
 commitTrackfixUi();
 
-// recorded-cases.ts exports the same builder, but importing it commits trackfix's ui a second time.
 // The stores of the case running: the zoom row writes a project setting through them.
 let stores_: AppStores;
 let level = 0;

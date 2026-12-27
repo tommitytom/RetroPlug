@@ -12,6 +12,7 @@
 // this at the shared resources tree would destroy the fixture's working song (which is exactly the bug
 // under test, and exactly how it was destroyed once already).
 import { test, expect, skip } from "@retroplug/testing";
+import { peak } from "@retroplug/testing/audio";
 import { bootSession } from "../src/bootSession";
 import { mutateLiveSav } from "../src/tracker/liveSav";
 import { lsdjSongCatalog } from "@retroplug/lsdj/lsdjSongCatalog";
@@ -22,12 +23,6 @@ declare const __CONFIG_DIR__: string;
 const LSDJ_ROM = __RESOURCES_DIR__ + "/roms/tripledipper942.gbc";
 const LSDJ_SAV = __RESOURCES_DIR__ + "/roms/tripledipper942.sav";
 const START = 7;
-
-const peak = (a: Float32Array): number => {
-  let m = 0;
-  for (let i = 0; i < a.length; i++) { const v = Math.abs(a[i]); if (v > m) m = v; }
-  return m;
-};
 
 test("lsdj: a loaded song stays clean across 30s of PLAYBACK on a real core (no false positives)", () => {
   const { backend: be, project, audio } = bootSession();

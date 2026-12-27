@@ -146,7 +146,10 @@ const NEON = { type: "palette", slot: 1, name: "NEON", colorSets: [{ colors: [{ 
 function lsdjKids(be: MockBackend, stores: AppStores, romPath: string): () => MenuItem[] {
   be.seed(romPath, lsdjRom1M());
   stores.project.systems.addSystem(romPath);
-  return () => submenuChildren(buildInstanceMenu({ ...menuCtx(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj");
+  return () => submenuChildren(buildInstanceMenu({
+    ...menuCtx(stores),
+    system: stores.project.systems.view()[0],
+  }).items, "inst-lsdj");
 }
 const overridesOf = (stores: AppStores): unknown[] =>
   (stores.project.systems.view()[0].roles.find((r) => r.kind === "lsdj-assets")?.config.overrides ?? []) as unknown[];
@@ -224,7 +227,10 @@ test("Patch ROM in Place refuses when the patcher doesn't recognise the ROM (it 
   for (let i = 0; i < 12; i++) rom[0x134 + i] = i < 4 ? "LSDJ".charCodeAt(i) : 0;
   be.seed("/roms/bare.gb", rom);
   const id = stores.project.systems.addSystem("/roms/bare.gb")!;
-  const kids = () => submenuChildren(buildInstanceMenu({ ...menuCtx(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj");
+  const kids = () => submenuChildren(buildInstanceMenu({
+    ...menuCtx(stores),
+    system: stores.project.systems.view()[0],
+  }).items, "inst-lsdj");
   stores.project.systems.setRoleConfig(id, "lsdj-assets", { overrides: [NEON] });
 
   const err = findItem(kids(), "lsdj-patch-rom")!.prompt!.onConfirm("");

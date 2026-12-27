@@ -41,7 +41,10 @@ function lsdjRom1M(): Uint8Array {
 function lsdjKids(be: MockBackend, stores: AppStores, romPath: string): () => MenuItem[] {
   be.seed(romPath, lsdjRom1M());
   stores.project.systems.addSystem(romPath);
-  return () => submenuChildren(buildInstanceMenu({ ...menuCtx(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj");
+  return () => submenuChildren(buildInstanceMenu({
+    ...menuCtx(stores),
+    system: stores.project.systems.view()[0],
+  }).items, "inst-lsdj");
 }
 
 test("the LSDj submenu shows Kits / Fonts / Palettes asset submenus for a full ROM (not for a plain Game Boy ROM)", () => {

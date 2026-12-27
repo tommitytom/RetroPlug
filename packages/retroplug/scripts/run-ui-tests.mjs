@@ -22,7 +22,7 @@ import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush, parseTap 
 import { checkSkipBaseline } from "./lib/skipBaseline.mjs";
 import { generate, UNION } from "./lib/packages.mjs";
 import { setContracts } from "../../../tools/build-shared-modules.mjs";
-import { bundleTestingHelpers } from "./lib/contracts.mjs";
+import { bundleTestingHelpers } from "./lib/testBundle.mjs";
 
 const { productGenerated } = createRequire(import.meta.url)("../../../tools/product-generated.js");
 
@@ -248,7 +248,7 @@ async function reachesShellSrc(file) {
     alias: { "ui-harness": UI_HARNESS },
     define: { "process.env.NODE_ENV": '"production"' },
     external: EXTERNALS,
-    plugins: [bundleTestingHelpers(EXTERNALS), productGenerated({ dir: PRODUCT_TREE })].filter(Boolean),
+    plugins: [bundleTestingHelpers(), productGenerated({ dir: PRODUCT_TREE })].filter(Boolean),
     logLevel: "silent",
   });
   return Object.keys(result.metafile.inputs).some((input) => {
@@ -305,7 +305,7 @@ async function runOne({ file, slug }) {
         loader: "js",
       },
       external: EXTERNALS,
-      plugins: [bundleTestingHelpers(EXTERNALS), productGenerated({ dir: PRODUCT_TREE })].filter(Boolean),
+      plugins: [bundleTestingHelpers(), productGenerated({ dir: PRODUCT_TREE })].filter(Boolean),
     };
     await build({
       ...entry,

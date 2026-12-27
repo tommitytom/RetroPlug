@@ -5,9 +5,7 @@
 import { test, expect } from "@retroplug/testing";
 import { LSDJ_SYNC_NODE_TYPE, lsdjSyncNode } from "../lsdjSyncNode";
 import { LSDJ_MODE_VALUES } from "../enums";
-
-// The runtime's file read, declared locally as every test that reads a file does.
-declare const tjs: { readFile(path: string): Promise<Uint8Array> };
+import { tjs } from "@retroplug/testing/tjs";
 import { NodeRig, bytesOn, on, type BlockSpec, type In, type Sent } from "@retroplug/testing/rig";
 
 const lsdj = (mode: string, config: Record<string, unknown> = {}) => new NodeRig(lsdjSyncNode, { mode, ...config });

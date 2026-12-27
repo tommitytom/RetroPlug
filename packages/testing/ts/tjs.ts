@@ -1,6 +1,6 @@
 // The txiki.js runtime the test bundles run under, typed once, and the process helpers the tests share. A test that
-// needs the runtime imports `tjs` from here, so a file's use of it shows in its imports; nothing declares it ambient,
-// because the shell's sources share the tests' program and their plugin hosts have no `tjs`.
+// needs the runtime imports `tjs` from here, so a file's use of it shows in its imports. The shell's sources declare
+// the slice of `tjs` each uses for itself, because their plugin hosts have no `tjs`.
 
 /** A readable byte stream, as a spawned process's stdout and stderr are. */
 export interface ByteStream {

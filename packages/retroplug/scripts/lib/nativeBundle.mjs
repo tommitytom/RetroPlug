@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { setContracts } from "../../../../tools/build-shared-modules.mjs";
 import { UNION } from "./packages.mjs";
-import { bundleTestingHelpers } from "./contracts.mjs";
+import { bundleTestingHelpers } from "./testBundle.mjs";
 
 const { productGenerated } = createRequire(import.meta.url)("../../../../tools/product-generated.js");
 
@@ -53,7 +53,7 @@ export async function bundleNative({ file, outFile, product, modePacks, defines 
       loader: "js",
     },
     external: EXTERNALS,
-    plugins: [bundleTestingHelpers(EXTERNALS), productGenerated({ dir: productTree(product) })].filter(Boolean),
+    plugins: [bundleTestingHelpers(), productGenerated({ dir: productTree(product) })].filter(Boolean),
     bundle: true,
     format: "esm",
     platform: "neutral",
