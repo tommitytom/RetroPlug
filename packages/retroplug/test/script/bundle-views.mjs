@@ -14,6 +14,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { baseBuildOptions } from "../../scripts/lib/testBundle.mjs";
 import { copyShellContributions, fixtureAliases } from "../packages/fixtureAliases.mjs";
 
 const require = createRequire(import.meta.url);
@@ -26,21 +27,16 @@ const SHELL = resolve(HERE, "../..");
 const REPO = resolve(SHELL, "../..");
 const MODE = process.argv[2];
 
-/** The options the pure tier bundles a test with (scripts/run-tests.mjs): platform neutral, no alias, and nothing of
- *  the UI bundle's nodePaths, so React is not resolvable. A copy of run-tests.mjs:122-135, which a test cannot import;
- *  keep the two in step. `root` is esbuild's working directory for the fixture-tree case, whose entry lives outside the
+/** The options the pure tier bundles a test with (scripts/run-tests.mjs, through lib/testBundle.mjs's
+ *  `baseBuildOptions`): platform neutral, no alias, and nothing of the UI bundle's nodePaths, so React is not
+ *  resolvable. `root` is esbuild's working directory for the fixture-tree case, whose entry lives outside the
  *  repository. */
 function pureOptions(entry, root) {
   return {
+    ...baseBuildOptions({ target: "es2020" }),
     entryPoints: [entry],
-    bundle: true,
-    format: "esm",
-    platform: "neutral",
-    mainFields: ["module", "main"],
-    target: "es2020",
     absWorkingDir: root,
     outfile: join(root, "bundle.js"),
-    define: { "process.env.NODE_ENV": '"production"' },
     metafile: true,
   };
 }

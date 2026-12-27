@@ -22,7 +22,7 @@ import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush } from "./
 import { discover, selectTests, verdict, finish, packMode, resolveHost, scrubPackEnv } from "./lib/testRun.mjs";
 import { generate, UNION } from "./lib/packages.mjs";
 import { setContracts } from "../../../tools/build-shared-modules.mjs";
-import { bundleTestingHelpers } from "./lib/testBundle.mjs";
+import { baseBuildOptions, bundleTestingHelpers } from "./lib/testBundle.mjs";
 
 const { productGenerated } = createRequire(import.meta.url)("../../../tools/product-generated.js");
 
@@ -203,16 +203,11 @@ const SHELL_SRC = join(PKG, "src");
 async function reachesShellSrc(file) {
   const result = await build({
     entryPoints: [file],
-    bundle: true,
+    ...baseBuildOptions({ target: "es2022" }),
     write: false,
     metafile: true,
-    format: "esm",
-    platform: "neutral",
-    mainFields: ["module", "main"],
-    target: "es2022",
     outfile: join(OUT_DIR, "metafile-probe.js"),
     alias: { "ui-harness": UI_HARNESS },
-    define: { "process.env.NODE_ENV": '"production"' },
     external: EXTERNALS,
     plugins: [bundleTestingHelpers(), productGenerated({ dir: PRODUCT_TREE })].filter(Boolean),
     logLevel: "silent",
@@ -275,18 +270,13 @@ async function runOne({ file, slug }) {
     };
     await build({
       ...entry,
-      bundle: true,
-      format: "esm",
-      platform: "neutral",
-      mainFields: ["module", "main"],
       // The prelude awaits at top level, which es2020 cannot express.
-      target: "es2022",
+      ...baseBuildOptions({
+        target: "es2022",
+        define: { __MODE_PACKS__: JSON.stringify([...new Set([...modePacks(slug), ...(MUST_LOAD[slug] ?? [])])]) },
+      }),
       outfile: outFile,
       alias: { "ui-harness": UI_HARNESS },
-      define: {
-        "process.env.NODE_ENV": '"production"',
-        __MODE_PACKS__: JSON.stringify([...new Set([...modePacks(slug), ...(MUST_LOAD[slug] ?? [])])]),
-      },
     });
   } catch (e) {
     flush(`BUILD FAILED: ${slug}`, `${e?.message ?? e}`);

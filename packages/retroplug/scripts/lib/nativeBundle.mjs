@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { setContracts } from "../../../../tools/build-shared-modules.mjs";
 import { UNION } from "./packages.mjs";
-import { bundleTestingHelpers } from "./testBundle.mjs";
+import { baseBuildOptions, bundleTestingHelpers } from "./testBundle.mjs";
 
 const { productGenerated } = createRequire(import.meta.url)("../../../../tools/product-generated.js");
 
@@ -54,17 +54,8 @@ export async function bundleNative({ file, outFile, product, modePacks, defines 
     },
     external: EXTERNALS,
     plugins: [bundleTestingHelpers(), productGenerated({ dir: productTree(product) })].filter(Boolean),
-    bundle: true,
-    format: "esm",
-    platform: "neutral",
-    mainFields: ["module", "main"],
     // The prelude awaits at top level, which es2020 cannot express.
-    target: "es2022",
+    ...baseBuildOptions({ target: "es2022", define: { __MODE_PACKS__: JSON.stringify(modePacks), ...defines } }),
     outfile: outFile,
-    define: {
-      "process.env.NODE_ENV": '"production"',
-      __MODE_PACKS__: JSON.stringify(modePacks),
-      ...defines,
-    },
   });
 }

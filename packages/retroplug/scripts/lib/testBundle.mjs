@@ -1,4 +1,7 @@
-// The esbuild plugin the test runners (run-ui-tests.mjs, lib/nativeBundle.mjs) bundle with.
+// What the three TypeScript test runners (run-tests.mjs, run-native-tests.mjs through lib/nativeBundle.mjs, and
+// run-ui-tests.mjs) bundle with: the esbuild options they share, and the plugin the two that run on a host use.
+//
+// The options come from `baseBuildOptions`. The plugin:
 //
 // A runner's bundles leave the host's contract modules external, and esbuild keeps every subpath of an external
 // package external, so `@retroplug/testing/tjs` would stay external beside the contract `@retroplug/testing`. The host
@@ -28,3 +31,17 @@ export const bundleTestingHelpers = () => ({
     });
   },
 });
+
+/** The esbuild options every test bundle shares: one self-contained ESM file for a QuickJS-class runtime, types
+ *  stripped, no platform's built-ins, the production `process.env.NODE_ENV`. `target` is the ES level the runtime
+ *  evaluates (es2020, or es2022 where a bundle's prelude awaits at top level); `define` adds the bundle's own. */
+export function baseBuildOptions({ target, define = {} }) {
+  return {
+    bundle: true,
+    format: "esm",
+    platform: "neutral",
+    mainFields: ["module", "main"],
+    target,
+    define: { "process.env.NODE_ENV": '"production"', ...define },
+  };
+}

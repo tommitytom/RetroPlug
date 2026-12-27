@@ -23,6 +23,7 @@ import { dirname, join, resolve } from "node:path";
 import { build } from "esbuild";
 import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush } from "./lib/testPool.mjs";
 import { discover, selectTests, verdict, finish, scrubProcessPackEnv } from "./lib/testRun.mjs";
+import { baseBuildOptions } from "./lib/testBundle.mjs";
 import { generate } from "./lib/packages.mjs";
 import { reportBoundaries } from "./check-boundaries.mjs";
 
@@ -109,16 +110,8 @@ async function runOne({ file, slug }) {
   try {
     await build({
       entryPoints: [file],
-      bundle: true,
-      format: "esm",
-      platform: "neutral",
-      mainFields: ["module", "main"],
-      target: "es2020",
+      ...baseBuildOptions({ target: "es2020", define: { __RESOURCES_DIR__: JSON.stringify(RESOURCES_DIR) } }),
       outfile: outFile,
-      define: {
-        "process.env.NODE_ENV": '"production"',
-        __RESOURCES_DIR__: JSON.stringify(RESOURCES_DIR),
-      },
     });
   } catch (e) {
     flush(`BUILD FAILED: ${slug}`, `${e?.message ?? e}`);
