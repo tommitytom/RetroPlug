@@ -91,6 +91,11 @@ const filter = stripRunnerFlags()[0];
 
 const allFiles = discover(TEST_DIR);
 checkFileTable(FILES, allFiles, "test-native");
+for (const slug of Object.keys(FILES)) {
+  if (!slug.startsWith(PACKLESS)) continue;
+  console.error(`test-native/_files.mjs has a record for "${slug}": a file under ${PACKLESS} takes none`);
+  process.exit(1);
+}
 const tests = selectTests(
   allFiles.filter((t) => PACKS || !t.slug.startsWith(PACKLESS)),
   filter,

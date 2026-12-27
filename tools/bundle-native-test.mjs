@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Bundle a test-native/*.test.ts into a SELF-CONTAINED .js that retroplug-host can eval directly on ANY
-// machine (e.g. the arm64 handheld) with no Node at runtime. Mirrors run-native-tests.mjs's esbuild
-// config and its defines (nativeDefines), but bakes in a caller-chosen CONFIG_DIR (a writable path ON THE TARGET)
-// instead of a host mkdtemp — so the same bundle runs off-box. Used for on-device profiling (dsp-bench).
-// The rest of the defines are the build tree's own pack root and an empty render battery: a test that reads those
-// needs the runner.
+// Bundle a test-native/*.test.ts into a SELF-CONTAINED .js that retroplug-host can eval directly on ANY machine (e.g.
+// the arm64 handheld) with no Node at runtime. It builds with the shared base options (testBundle.mjs's
+// baseBuildOptions, target es2020) and the runner's defines (nativeDefines), and nothing else of the runner's: no
+// prelude, no external contract modules, no helper plugin. It bakes in a caller-chosen CONFIG_DIR (a writable path ON
+// THE TARGET) instead of a runner-made scratch directory, so the same bundle runs off-box. Used for on-device
+// profiling (dsp-bench). The other defines are the build tree's own pack root and a render-battery path nothing writes
+// (CONFIG_DIR/metro.sav): a test that reads those needs the runner.
 //
 //   node tools/bundle-native-test.mjs <slug> <out.js> [configDir=/tmp/rp-cfg]
 import { build } from "esbuild";

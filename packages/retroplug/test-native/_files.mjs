@@ -4,7 +4,7 @@
 //                  the bundle's __MODE_PACKS__ on top of the mode's own.
 //   deterministic  The file's cores power on in a fixed state (RETROPLUG_DETERMINISTIC=1, util/Determinism.hpp), as
 //                  every file under parity/ does without a record.
-// A file under packless/ load what they need themselves and take no record.
+// A file under packless/ loads what it needs itself, and a record for one is an error (checked by the runner).
 export const FILES = {
   "param-republish": { packs: ["consolefix"] },
   "app-construct-edit": { packs: ["consolefix"] },

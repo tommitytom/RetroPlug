@@ -1,6 +1,8 @@
-// The native runner's bundle step, shared: one esbuild call that turns a TypeScript entry into the bundle the native
-// host (retroplug-host, retroplug-host-packs) evaluates. The native runner (scripts/run-native-tests.mjs) builds
-// through it.
+// What the native runner's bundles are made of. `bundleNative` is one esbuild call that turns a TypeScript entry into
+// the bundle the native host (retroplug-host, retroplug-host-packs) evaluates; the native runner
+// (scripts/run-native-tests.mjs) builds through it. `fixturePackDirs` names the fixture pack folders under a pack
+// build root, and `nativeDefines` is the defines every native test bundle carries (the runner and
+// tools/bundle-native-test.mjs both use it).
 //
 // The bundle reads its product's generated registries (the shell's own src/generated for the desktop list, the union;
 // build/products/<product>/packages/retroplug for any other), leaves the host's shared contract modules (the render

@@ -432,15 +432,14 @@ console pack installs live and loads), `packs-rom-offer` (a dropped ROM nothing 
 `packs-rom-offer-cart` (Load... on a cart ROM lists the cart's set before the console's), `packs-rom-lookup` (no cache
 before the case: Look Up Online...), `packs-missing-offer` (the Missing Packs notice installs), `packs-cart-hint` (the
 Suggested Pack row, Don't Suggest, Install...) and `packs-set-confirm` (Available's offer for a set). Each has
-`stagesConsole` in `test-ui/_files.mjs`, staged with the `consolefix` and `consolefix-cart` archives, and the
-runner writes the fixture ROMs `cart.rpfix` and `cart2.rpfix` (16 bytes each, `CONSOLEFIX_ROMS`) into the roms dir;
+`stagesConsole` in `test-ui/_files.mjs`, staged with the `consolefix` and `consolefix-cart` archives, and the runner
+writes the fixture ROMs `cart.rpfix` and `cart2.rpfix` (16 bytes each, `CONSOLEFIX_ROMS`) into the roms dir;
 `packs-cart-hint` also has consolefix in `packs`, so it is on `RETROPLUG_PACK_PATH` and in `__MODE_PACKS__`.
-`_packIndexFixture.ts`'s
-`serveIndex(entries)` serves a signed index over any staged archives (reading each `pack.json`'s level, name,
-`provides`, `requires`, `romRules` and `roms`) and sets `RETROPLUG_PACK_INDEX` and its key; `serveTsfixIndex` is a
-wrapper. **The test bundle and the app bundle hold separate pack indexes**, so a case that needs the app to hold the
-index primes it through Settings > Packs > Available > Check Now (`checkIndexInApp`); serving the index in the test
-alone leaves the app's offers empty.
+`_packIndexFixture.ts`'s `serveIndex(entries)` serves a signed index over any staged archives (reading each
+`pack.json`'s level, name, `provides`, `requires`, `romRules` and `roms`) and sets `RETROPLUG_PACK_INDEX` and its key;
+`serveTsfixIndex` is a wrapper. **The test bundle and the app bundle hold separate pack indexes**, so a case that needs
+the app to hold the index primes it through Settings > Packs > Available > Check Now (`checkIndexInApp`); serving the
+index in the test alone leaves the app's offers empty.
 
 **Known limits** of the index, resolution and the CLI's packs (accepted; the open work is in
 [07](07-remaining-work.md#downloadable-packs)):
@@ -1379,7 +1378,7 @@ nowhere (the user's decision, 2026-12-05).
   case is the Mesen repo's), since `rp.host.midi-in` stable-sorts the staging. `renderBlocks` refuses
   unsorted MIDI, so it stages through `stageMidiIn`.
 - **Cores power on in a fixed state.** The runner sets `RETROPLUG_DETERMINISTIC=1` for `parity/` files and
-  for `render-baseline`, `render-chunks` and `render-cli` (`deterministic` in `test-native/_files.mjs`)
+  for every file marked `deterministic` in `test-native/_files.mjs`
   ([util/Determinism.hpp](../packages/system/native/src/util/Determinism.hpp)): SameBoy's power-on randomness
   off (a console pack that reads the same switch, through `system`'s header in the SDK, powers on fixed too). The app
   keeps the random power-on.

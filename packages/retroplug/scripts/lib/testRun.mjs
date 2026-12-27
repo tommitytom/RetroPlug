@@ -1,7 +1,7 @@
-// What the three TypeScript test runners (run-tests, run-native-tests, run-ui-tests) share outside the pool: finding
-// the test files, narrowing them by the slug filter, turning one child's output into a verdict, and the ending (the
-// failure list, the passed and SKIPPED lines, the skip ratchet), and the run's mode, host binary and pack environment.
-// A runner keeps what is its own: its bundle, the rest of its environment and what it runs.
+// What the TypeScript test runners share outside the pool. run-tests, run-native-tests and run-ui-tests take the test
+// discovery, the slug filter, one child's output as a verdict, the ending (the failure list, the passed and SKIPPED
+// lines, the skip ratchet), the run's mode and host binary, and the pack environment scrub; run-plugin-tests takes only
+// the scrub. A runner keeps what is its own: its bundle, the rest of its environment and what it runs.
 import { readdirSync, existsSync } from "node:fs";
 import { join, relative, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,7 +40,7 @@ export function checkFileTable(table, all, tree) {
 
 /** The slug predicate for a runner's filter: a slug in slash ("recent/store") or dash ("recent-store") form, or a
  *  directory prefix of either; no filter matches everything. */
-export function makeFilter(filter) {
+function makeFilter(filter) {
   return (slug) => {
     if (!filter) return true;
     const dash = slug.replace(/\//g, "-");
@@ -131,23 +131,30 @@ export function resolveHost(mode, { what, label = mode.target }) {
   return host;
 }
 
-/** A copy of `env` that meets no user's packs: no development path and no index key, the pack folders and cache under
- *  `scratchDir`, and the pack index a missing file there (so a run never reaches the published one; a test that wants
- *  an index sets its own). `joinPath` builds those paths (default `path.join`; a caller that keeps forward slashes
+/** The variables a run that meets no user's packs must not have. */
+const PACK_ENV_REMOVED = ["RETROPLUG_PACK_PATH", "RETROPLUG_PACK_INDEX_KEY"];
+
+/** The variables such a run sets: the pack folders and cache under `scratchDir`, and the pack index a missing file
+ *  there (so a run never reaches the published one; a test that wants an index sets its own). `joinPath` builds those
+ *  paths. */
+const packEnvSet = (scratchDir, joinPath) => ({
+  RETROPLUG_PACKS_DIR: joinPath(scratchDir, "packs"),
+  RETROPLUG_PACKS_CACHE_DIR: joinPath(scratchDir, "packs-cache"),
+  RETROPLUG_PACK_INDEX: joinPath(scratchDir, "no-index", "index.json"),
+});
+
+/** A copy of `env` that meets no user's packs: no development path and no index key, and the pack folders, cache and
+ *  index under `scratchDir`. `joinPath` builds those paths (default `path.join`; a caller that keeps forward slashes
  *  passes its own). */
 export function scrubPackEnv(env, scratchDir, joinPath = join) {
   const out = { ...env };
-  delete out.RETROPLUG_PACK_PATH;
-  delete out.RETROPLUG_PACK_INDEX_KEY;
-  out.RETROPLUG_PACKS_DIR = joinPath(scratchDir, "packs");
-  out.RETROPLUG_PACKS_CACHE_DIR = joinPath(scratchDir, "packs-cache");
-  out.RETROPLUG_PACK_INDEX = joinPath(scratchDir, "no-index", "index.json");
-  return out;
+  for (const key of PACK_ENV_REMOVED) delete out[key];
+  return Object.assign(out, packEnvSet(scratchDir, joinPath));
 }
 
-/** `scrubPackEnv` applied to `process.env` itself, for a runner whose children inherit it. */
+/** The same scrub applied to `process.env` itself, for a runner whose children inherit it. Each key is deleted from
+ *  `process.env` directly, so a platform whose environment ignores case removes it whatever its spelling. */
 export function scrubProcessPackEnv(scratchDir) {
-  const scrubbed = scrubPackEnv(process.env, scratchDir);
-  for (const key of Object.keys(process.env)) if (!(key in scrubbed)) delete process.env[key];
-  Object.assign(process.env, scrubbed);
+  for (const key of PACK_ENV_REMOVED) delete process.env[key];
+  Object.assign(process.env, packEnvSet(scratchDir, join));
 }

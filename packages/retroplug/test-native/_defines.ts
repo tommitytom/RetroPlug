@@ -1,6 +1,9 @@
 // The defines the native runner (scripts/run-native-tests.mjs, through nativeDefines in scripts/lib/nativeBundle.mjs)
 // injects into every bundle it builds, declared once and exported under plain names. A test reads one by importing it
-// from here; a new one is added to nativeDefines and to this file. Paths are absolute, in forward slashes.
+// from here; a new one is added to nativeDefines and to this file. Every path is forward-slashed except two:
+// RESOURCES_DIR is RETROPLUG_RESOURCES_DIR as given, else a resolved path in the platform's own separators, and MGB_ROM
+// is a path joined in the platform's own separators. CONFIG_DIR is forward-slashed by the runner, and is the caller's
+// own string for tools/bundle-native-test.mjs.
 //
 // A module that imports this file is valid only in a bundle whose builder supplies every define below: the runner and
 // tools/bundle-native-test.mjs do, and tools/author-rplg.js and tools/author-lsdj-rplg.js do not, so what those two

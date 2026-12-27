@@ -96,9 +96,10 @@ topic, and a line here links to it. Keep it under 200 lines; a new rule cuts or 
   ([Hosts → test tiers](spec/06-build-test.md#hosts--test-tiers)).
 - **A case that cannot run skips with `skip(reason)`, and the skip is counted**: it THROWS, so no `catch` may stand
   between it and the harness, and `packages/retroplug/scripts/skip-baseline.json` pins which files may skip
-  ([Skips](spec/06-build-test.md#skips-are-reported-and-ratcheted)). Fixtures are reached through the defines a
-  native test imports from `test-native/_defines.ts` (`RESOURCES_DIR` and its siblings), never a path literal; a new one
-  goes in the runner's list and that file (same section).
+  ([Skips](spec/06-build-test.md#skips-are-reported-and-ratcheted)). No test reaches a fixture by a path
+  literal: a native test imports the defines (`RESOURCES_DIR` and its siblings) from `test-native/_defines.ts`, a new
+  one goes in `nativeDefines` (`scripts/lib/nativeBundle.mjs`) and that file, and the pure tier's `__RESOURCES_DIR__`
+  is still a define (same section).
 - **The test-speed traps**: a slow suite is nearly always one slow file, not the pool; `renderAudio` takes
   milliseconds, not frames; and every system a test builds is removed once its state is read
   (`s.project.systems.removeSystem(id)` for a store-built one)
