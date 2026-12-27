@@ -19,7 +19,7 @@ import { dirname, join, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { build } from "esbuild";
 import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush } from "./lib/testPool.mjs";
-import { discover, selectTests, verdict, finish } from "./lib/testRun.mjs";
+import { discover, selectTests, verdict, finish, packMode, resolveHost, scrubPackEnv } from "./lib/testRun.mjs";
 import { generate, UNION } from "./lib/packages.mjs";
 import { setContracts } from "../../../tools/build-shared-modules.mjs";
 import { bundleTestingHelpers } from "./lib/testBundle.mjs";
@@ -40,11 +40,11 @@ const TEST_DIR = join(PKG, "test-ui");
 //            on RETROPLUG_PACK_PATH for every file but the ones that install or stage it themselves (modePacks, below).
 // In both, the bundled lookup is off (RETROPLUG_NO_BUNDLED_PACKS=1): a file never meets a pack a build left beside
 // the harness.
-const PACKS = process.argv.slice(2).includes("--packs");
-const MODE = PACKS
-  ? { product: "desktop", target: "retroplug-ui-test-packs", hostEnv: "RETROPLUG_UI_TEST_PACKS",
-      packs: ["consolefix"] }
-  : { product: "desktop", target: "retroplug-ui-test", hostEnv: "RETROPLUG_UI_TEST", packs: [] };
+const { isPacks: PACKS, mode: MODE } = packMode(process.argv.slice(2), {
+  packs: { product: "desktop", target: "retroplug-ui-test-packs", hostEnv: "RETROPLUG_UI_TEST_PACKS",
+    packs: ["consolefix"] },
+  default: { product: "desktop", target: "retroplug-ui-test", hostEnv: "RETROPLUG_UI_TEST", packs: [] },
+});
 const PRODUCT_TREE =
   MODE.product === UNION ? undefined : join(REPO, "build/products", MODE.product, "packages/retroplug");
 const PRELUDE = join(TEST_DIR, "_packsPrelude.ts");
@@ -56,17 +56,7 @@ const OUT_DIR = join(PKG, PACKS ? ".ui-build-packs" : ".ui-build");
 // bundles src, which imports them, so they must exist before the first esbuild run. A fresh checkout has none.
 generate({ product: MODE.product });
 
-const HOST =
-  process.env[MODE.hostEnv] || join(REPO, "build/bin", MODE.target + (process.platform === "win32" ? ".exe" : ""));
-
-if (!existsSync(HOST)) {
-  console.error(
-    `UI test binary not found: ${HOST}\n` +
-      `build it once:  cmake --build build --target ${MODE.target} -j$(nproc)\n` +
-      `or set ${MODE.hostEnv} to a binary.`,
-  );
-  process.exit(1);
-}
+const HOST = resolveHost(MODE, { label: "UI test binary", what: "binary" });
 // The pack mode's console is RetroPlug's own fixture (packages/native/test/packs/console-fixture).
 if (PACKS && !existsSync(join(REPO, "build/packs/consolefix/1.0.0/pack.json"))) {
   console.error(
@@ -305,23 +295,13 @@ async function runOne({ file, slug }) {
   }
 
   // The host reads the launch packs: an empty folder it owns, and no development path, so no test meets the user's.
-  const {
-    RETROPLUG_PACK_PATH: _path,
-    RETROPLUG_NO_BUNDLED_PACKS: _bundled,
-    RETROPLUG_PACK_INDEX: _index,
-    RETROPLUG_PACK_INDEX_KEY: _indexKey,
-    ...inherited
-  } = process.env;
   const run = await spawnBuffered(HOST, ["--test", outFile], {
     cwd: PKG,
     env: {
-      ...inherited,
+      ...scrubPackEnv(process.env, cfgDir),
       RETROPLUG_USER_CONFIG_DIR: cfgDir,
       RETROPLUG_UI_TEST_ROMS: romsDir,
-      RETROPLUG_PACKS_DIR: join(cfgDir, "packs"),
-      RETROPLUG_PACKS_CACHE_DIR: join(cfgDir, "packs-cache"),
-      // A missing file, not the published index; a slug with its own index URL overrides it.
-      RETROPLUG_PACK_INDEX: join(cfgDir, "no-index", "index.json"),
+      // A slug with its own index URL overrides the missing file.
       ...(PACK_FILES[slug]?.indexUrl ? { RETROPLUG_PACK_INDEX: PACK_FILES[slug].indexUrl } : {}),
       ...(packPath(slug) ? { RETROPLUG_PACK_PATH: packPath(slug) } : {}),
       RETROPLUG_NO_BUNDLED_PACKS: "1",

@@ -1,9 +1,10 @@
 // What the three TypeScript test runners (run-tests, run-native-tests, run-ui-tests) share outside the pool: finding
 // the test files, narrowing them by the slug filter, turning one child's output into a verdict, and the ending (the
-// failure list, the passed and SKIPPED lines, the skip ratchet). A runner keeps what is its own: its bundle, its
-// environment and the host it runs on.
+// failure list, the passed and SKIPPED lines, the skip ratchet), and the run's mode, host binary and pack environment.
+// A runner keeps what is its own: its bundle, the rest of its environment and what it runs.
 import { readdirSync, existsSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { flush, parseTap } from "./testPool.mjs";
 import { checkSkipBaseline } from "./skipBaseline.mjs";
 
@@ -92,4 +93,50 @@ export function finish({ label, baselineKey, tests, results, jobs, filter }) {
   );
   for (const line of baseline.lines) console.error(line);
   if (!baseline.ok) process.exit(1);
+}
+
+/** The run's mode: `modes.packs` when `argv` holds `--packs`, else `modes.default` (each a record with `target`,
+ *  `hostEnv` and whatever else the runner keeps per mode). Returns `{ isPacks, mode }`. */
+export function packMode(argv, modes) {
+  const isPacks = argv.includes("--packs");
+  return { isPacks, mode: isPacks ? modes.packs : modes.default };
+}
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
+
+/** The mode's host binary: its `hostEnv` variable, else `build/bin/<target>`. Exits 1 naming the build command when it
+ *  is missing; `label` (default the target) names it there and `what` is the noun in "set <hostEnv> to a <what>". */
+export function resolveHost(mode, { what, label = mode.target }) {
+  const host =
+    process.env[mode.hostEnv] || join(REPO, "build/bin", mode.target + (process.platform === "win32" ? ".exe" : ""));
+  if (!existsSync(host)) {
+    console.error(
+      `${label} not found: ${host}\n` +
+        `build it once:  cmake --build build --target ${mode.target} -j$(nproc)\n` +
+        `or set ${mode.hostEnv} to a ${what}.`,
+    );
+    process.exit(1);
+  }
+  return host;
+}
+
+/** A copy of `env` that meets no user's packs: no development path and no index key, the pack folders and cache under
+ *  `scratchDir`, and the pack index a missing file there (so a run never reaches the published one; a test that wants
+ *  an index sets its own). `joinPath` builds those paths (default `path.join`; a caller that keeps forward slashes
+ *  passes its own). */
+export function scrubPackEnv(env, scratchDir, joinPath = join) {
+  const out = { ...env };
+  delete out.RETROPLUG_PACK_PATH;
+  delete out.RETROPLUG_PACK_INDEX_KEY;
+  out.RETROPLUG_PACKS_DIR = joinPath(scratchDir, "packs");
+  out.RETROPLUG_PACKS_CACHE_DIR = joinPath(scratchDir, "packs-cache");
+  out.RETROPLUG_PACK_INDEX = joinPath(scratchDir, "no-index", "index.json");
+  return out;
+}
+
+/** `scrubPackEnv` applied to `process.env` itself, for a runner whose children inherit it. */
+export function scrubProcessPackEnv(scratchDir) {
+  const scrubbed = scrubPackEnv(process.env, scratchDir);
+  for (const key of Object.keys(process.env)) if (!(key in scrubbed)) delete process.env[key];
+  Object.assign(process.env, scrubbed);
 }

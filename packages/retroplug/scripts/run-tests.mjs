@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { build } from "esbuild";
 import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush } from "./lib/testPool.mjs";
-import { discover, selectTests, verdict, finish } from "./lib/testRun.mjs";
+import { discover, selectTests, verdict, finish, scrubProcessPackEnv } from "./lib/testRun.mjs";
 import { generate } from "./lib/packages.mjs";
 import { reportBoundaries } from "./check-boundaries.mjs";
 
@@ -38,15 +38,9 @@ process.env.RP_NODE = process.execPath;
 // A test (or a binary it spawns) that launches a host loads the launch packs: point that at an empty scratch folder and
 // drop any development path, so no run reads the user's packs. spawnBuffered's children inherit this environment.
 const PACKS_SCRATCH = mkdtempSync(join(tmpdir(), "rp-packs-"));
-process.env.RETROPLUG_PACKS_DIR = join(PACKS_SCRATCH, "packs");
-process.env.RETROPLUG_PACKS_CACHE_DIR = join(PACKS_SCRATCH, "packs-cache");
-delete process.env.RETROPLUG_PACK_PATH;
-// Likewise the pack index: a developer's shell must not point a run at another index or trust another key.
-delete process.env.RETROPLUG_PACK_INDEX;
-delete process.env.RETROPLUG_PACK_INDEX_KEY;
-// and no run reaches the published one: a missing file under the scratch folder fails at once, with no network. A test that
-// wants an index sets its own.
-process.env.RETROPLUG_PACK_INDEX = join(PACKS_SCRATCH, "no-index", "index.json");
+// A development path and an index key in the shell's environment are dropped, and the index is a missing file under the
+// scratch folder, so no run reaches the published one with no network. A test that wants an index sets its own.
+scrubProcessPackEnv(PACKS_SCRATCH);
 process.on("exit", () => rmSync(PACKS_SCRATCH, { recursive: true, force: true }));
 
 // The generated package registries first (src/generated, docs/modular-graph-phase-f1-design.md section 3): the tests
