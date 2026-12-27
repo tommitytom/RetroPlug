@@ -13,42 +13,7 @@
 // (esm/iife), and esbuild's metafile says which modules went in. The build is Node's, so test/script/
 // bundle-split.mjs runs it in a child, as bundle-protocol.test.ts does.
 import { test, expect } from "@retroplug/testing";
-
-// Just enough of txiki's spawn and a child's pipe, declared locally as bundle-protocol.test.ts declares them.
-interface ByteStream {
-  getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> };
-}
-declare const tjs: {
-  env: Record<string, string | undefined>;
-  spawn(
-    args: string[],
-    opts: { stdout: "pipe"; stderr: "pipe" },
-  ): {
-    stdout: ByteStream | null;
-    stderr: ByteStream | null;
-    wait(): Promise<{ exit_status: number; term_signal: string | null }>;
-  };
-};
-
-async function text(stream: ByteStream | null): Promise<string> {
-  if (!stream) return "";
-  const chunks: Uint8Array[] = [];
-  const reader = stream.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) chunks.push(value);
-  }
-  let total = 0;
-  for (const c of chunks) total += c.length;
-  const all = new Uint8Array(total);
-  let at = 0;
-  for (const c of chunks) {
-    all.set(c, at);
-    at += c.length;
-  }
-  return new TextDecoder().decode(all);
-}
+import { tjs, readText } from "@retroplug/testing/tjs";
 
 /** A product's driver output: its bundles' input modules (absolute paths, forward slashes - a Windows build's metafile
  *  paths are absolute with backslashes, which the patterns below would never match), and, when a product was named, the
@@ -63,7 +28,7 @@ async function bundles(product?: string): Promise<Built> {
     stdout: "pipe",
     stderr: "pipe",
   });
-  const [out, err, status] = await Promise.all([text(child.stdout), text(child.stderr), child.wait()]);
+  const [out, err, status] = await Promise.all([readText(child.stdout), readText(child.stderr), child.wait()]);
   if (status.term_signal || status.exit_status !== 0) {
     throw new Error(`the bundle split could not be built: ${err || out}`);
   }

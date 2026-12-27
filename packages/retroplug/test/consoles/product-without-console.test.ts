@@ -3,41 +3,7 @@
 // the cart. The lookups run in a node child, the shell's consoles module bundled against the packs-host product's tree
 // (as test/graph/plugin-product.test.ts bundles the planner against the plugin's).
 import { test, expect } from "@retroplug/testing";
-
-interface ByteStream {
-  getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> };
-}
-declare const tjs: {
-  env: Record<string, string | undefined>;
-  spawn(
-    args: string[],
-    opts: { stdout: "pipe"; stderr: "pipe" },
-  ): {
-    stdout: ByteStream | null;
-    stderr: ByteStream | null;
-    wait(): Promise<{ exit_status: number; term_signal: string | null }>;
-  };
-};
-
-async function text(stream: ByteStream | null): Promise<string> {
-  if (!stream) return "";
-  const chunks: Uint8Array[] = [];
-  const reader = stream.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) chunks.push(value);
-  }
-  let total = 0;
-  for (const c of chunks) total += c.length;
-  const all = new Uint8Array(total);
-  let at = 0;
-  for (const c of chunks) {
-    all.set(c, at);
-    at += c.length;
-  }
-  return new TextDecoder().decode(all);
-}
+import { tjs, readText } from "@retroplug/testing/tjs";
 
 test("a product without the console a real cart names seeds, and the cart is not offered", async () => {
   const script =
@@ -60,7 +26,7 @@ test("a product without the console a real cart names seeds, and the cart is not
     '  fs.rmSync(buildDir, { recursive: true, force: true });' +
     '  process.stdout.write(JSON.stringify(out)); });';
   const child = tjs.spawn([tjs.env.RP_NODE || "node", "-e", script], { stdout: "pipe", stderr: "pipe" });
-  const [out, err, status] = await Promise.all([text(child.stdout), text(child.stderr), child.wait()]);
+  const [out, err, status] = await Promise.all([readText(child.stdout), readText(child.stderr), child.wait()]);
   if (status.term_signal || status.exit_status !== 0) throw new Error(`the packs-host lookups failed: ${err || out}`);
   const result = JSON.parse(out) as { nes: boolean; carts: string[] };
   console.log(`# packs-host real carts: ${result.carts.join(", ") || "(none)"}`);

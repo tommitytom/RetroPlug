@@ -14,42 +14,7 @@
 // says which. The build is Node's (esbuild is not a txiki module), so the test runs it in a node child, as
 // test/script/bundle-no-zod.test.ts does.
 import { test, expect } from "@retroplug/testing";
-
-// Just enough of txiki's spawn and a child's pipe, declared locally as bundle-no-zod.test.ts declares them.
-interface ByteStream {
-  getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> };
-}
-declare const tjs: {
-  env: Record<string, string | undefined>;
-  spawn(
-    args: string[],
-    opts: { stdout: "pipe"; stderr: "pipe" },
-  ): {
-    stdout: ByteStream | null;
-    stderr: ByteStream | null;
-    wait(): Promise<{ exit_status: number; term_signal: string | null }>;
-  };
-};
-
-async function text(stream: ByteStream | null): Promise<string> {
-  if (!stream) return "";
-  const chunks: Uint8Array[] = [];
-  const reader = stream.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) chunks.push(value);
-  }
-  let total = 0;
-  for (const c of chunks) total += c.length;
-  const all = new Uint8Array(total);
-  let at = 0;
-  for (const c of chunks) {
-    all.set(c, at);
-    at += c.length;
-  }
-  return new TextDecoder().decode(all);
-}
+import { tjs, readText } from "@retroplug/testing/tjs";
 
 /** One entry's inputs and size, bundled as the build bundles a session (the suite runs from packages/retroplug), for
  *  the desktop list or for a product's generated tree (whose file the shell's `../generated/*` imports resolve to). */
@@ -59,7 +24,7 @@ async function bundle(entry: string, product?: string): Promise<{ inputs: string
     `${product ? JSON.stringify(product) : "undefined"}).then((r) => process.stdout.write(JSON.stringify(r)));`;
   const child = tjs.spawn([tjs.env.RP_NODE || "node", "-e", script], { stdout: "pipe", stderr: "pipe" });
   // Both pipes drained beside the wait, so a child that fills one cannot block on it.
-  const [out, err, status] = await Promise.all([text(child.stdout), text(child.stderr), child.wait()]);
+  const [out, err, status] = await Promise.all([readText(child.stdout), readText(child.stderr), child.wait()]);
   if (status.term_signal || status.exit_status !== 0) throw new Error(`bundling ${entry} failed: ${err}`);
   return JSON.parse(out) as { inputs: string[]; bytes: number };
 }
@@ -82,7 +47,7 @@ async function nodeModules(product = "desktop"): Promise<string[]> {
     '}' +
     'process.stdout.write(JSON.stringify(mods));';
   const child = tjs.spawn([tjs.env.RP_NODE || "node", "-e", script], { stdout: "pipe", stderr: "pipe" });
-  const [out, err, status] = await Promise.all([text(child.stdout), text(child.stderr), child.wait()]);
+  const [out, err, status] = await Promise.all([readText(child.stdout), readText(child.stderr), child.wait()]);
   if (status.term_signal || status.exit_status !== 0) throw new Error(`reading the node modules failed: ${err}`);
   return JSON.parse(out) as string[];
 }
@@ -129,7 +94,7 @@ test("the planner's bundle carries the protocol tables, and no node module, for 
     'r.then((built) => { fs.rmSync(buildDir, { recursive: true, force: true });' +
     '  process.stdout.write(JSON.stringify(built)); });';
   const child = tjs.spawn([tjs.env.RP_NODE || "node", "-e", script], { stdout: "pipe", stderr: "pipe" });
-  const [out, err, status] = await Promise.all([text(child.stdout), text(child.stderr), child.wait()]);
+  const [out, err, status] = await Promise.all([readText(child.stdout), readText(child.stderr), child.wait()]);
   if (status.term_signal || status.exit_status !== 0) {
     throw new Error(`the plugin's tree or its protocol bundle failed: ${err}`);
   }

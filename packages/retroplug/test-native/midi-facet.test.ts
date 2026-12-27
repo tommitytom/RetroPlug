@@ -9,25 +9,9 @@
 //
 // Run: pnpm test:native midi-facet
 import { test, expect } from "@retroplug/testing";
+import { tjs, readText } from "@retroplug/testing/tjs";
 import { createMidiClient, type MidiClient } from "../src/realBackend";
 
-declare const tjs: {
-  exePath: string;
-  env: Record<string, string>;
-  exit(code: number): void;
-  spawn(
-    args: string[],
-    options?: {
-      env?: Record<string, string>;
-      stdout?: "inherit" | "pipe" | "ignore";
-      stderr?: "inherit" | "pipe" | "ignore";
-    },
-  ): {
-    wait(): Promise<{ exit_status: number; term_signal: string | null }>;
-    stdout: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> } } | null;
-    stderr: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> } } | null;
-  };
-};
 declare const __SELF_BUNDLE__: string;
 /** This host's opt-in to keep pumping past its bounded spin: the case below awaits a child PROCESS. */
 declare const __rp_keepAlive: () => void;
@@ -42,22 +26,6 @@ tjs.env.RP_MIDI_PORT_ALLOW = FAKES;
 
 const PRO = "LPProMK3 MIDI";
 const IFACE = "MIDISPORT 2x2 Port A";
-
-/** Drain a child's two pipes concurrently with the wait: reading one then the other deadlocks a noisy child. */
-async function drain(
-  stream: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> } } | null,
-): Promise<string> {
-  if (!stream) return "";
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) chunks.push(value);
-  }
-  const text = new TextDecoder();
-  return chunks.map((c) => text.decode(c)).join("");
-}
 
 /** A fresh client per case: the facet owns one stream, so a case closes what it opened. */
 function client(): MidiClient {
@@ -129,7 +97,8 @@ test("a session's own client name is the name its virtual ports are published un
     stdout: "pipe",
     stderr: "pipe",
   });
-  const [out, err, status] = await Promise.all([drain(child.stdout), drain(child.stderr), child.wait()]);
+  // Both pipes drained beside the wait: reading one then the other deadlocks a noisy child.
+  const [out, err, status] = await Promise.all([readText(child.stdout), readText(child.stderr), child.wait()]);
   expect(status.exit_status, `the child process failed:\n${out}\n${err}`).toBe(0);
   // The name the fake recorded: it builds "<clientName> In" / "<clientName> Out", so this is that name, byte for byte.
   expect(err.includes("MIDI: virtual ports 'RetroPlug N8 In' / 'RetroPlug N8 Out' open")).toBe(true);

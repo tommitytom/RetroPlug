@@ -2,40 +2,12 @@
 // for `PING:69 PONG:76` are the ones format.ts's writeSlot builds slot by slot, and a bad argument is refused with
 // exit 2 and no file. The CLI's render leg and the render baseline's trackfix cases read that battery.
 import { test, expect } from "@retroplug/testing";
+import { tjs, spawnCollect } from "@retroplug/testing/tjs";
 import { blankSav, writeSlot } from "../../../native/test/packs/console-fixture/tracker/ts/format";
-
-declare const tjs: {
-  env: Record<string, string>;
-  spawn(args: string[], opts: { stdout: "pipe"; stderr: "pipe" }): {
-    stdout: { getReader(): { read(): Promise<{ value?: Uint8Array; done: boolean }> } };
-    stderr: { getReader(): { read(): Promise<{ value?: Uint8Array; done: boolean }> } };
-    wait(): Promise<{ exit_status: number; term_signal: string | null }>;
-  };
-  tmpDir: string;
-  makeTempDir(template: string): Promise<string>;
-  readFile(path: string): Promise<Uint8Array>;
-  remove(path: string): Promise<void>;
-  stat(path: string): Promise<unknown>;
-};
 
 const TOOL = "../native/test/packs/console-fixture/tracker/tools/make-sav.mjs";
 
-async function drain(s: { getReader(): { read(): Promise<{ value?: Uint8Array; done: boolean }> } }): Promise<string> {
-  const reader = s.getReader();
-  let out = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    if (value) out += new TextDecoder().decode(value);
-  }
-  return out;
-}
-
-async function run(args: string[]): Promise<{ status: number; err: string }> {
-  const child = tjs.spawn([tjs.env.RP_NODE || "node", TOOL, ...args], { stdout: "pipe", stderr: "pipe" });
-  const [, err, status] = await Promise.all([drain(child.stdout), drain(child.stderr), child.wait()]);
-  return { status: status.exit_status, err };
-}
+const run = (args: string[]) => spawnCollect([tjs.env.RP_NODE || "node", TOOL, ...args]);
 
 test("make-sav writes the battery format.ts builds for PING:69 PONG:76, byte for byte", async () => {
   const dir = await tjs.makeTempDir(`${tjs.tmpDir}/rp-make-sav-XXXXXX`);

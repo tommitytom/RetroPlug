@@ -22,28 +22,11 @@
 // unwound and the launchpad provider's disconnect never wrote the close bytes - a pad a CLI session claimed stayed in
 // Programmer mode with its front panel locked (docs/known-bugs-batch-3-design.md section 8).
 import { test, expect } from "@retroplug/testing";
+import { tjs, readText } from "@retroplug/testing/tjs";
 import { createLaunchpadClient } from "@retroplug/launchpad/client";
 import { exitToLiveMode, PRO_MK3 } from "@retroplug/launchpad";
 import { makeCall } from "../src/rpcClient";
 
-// Just enough of txiki's spawn and a child's pipe, declared locally as midi-facet.test.ts declares them.
-interface ByteStream {
-  getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> };
-}
-declare const tjs: {
-  env: Record<string, string | undefined>;
-  exePath: string;
-  exit(code: number): void;
-  spawn(
-    args: string[],
-    opts: { env?: Record<string, string | undefined>; stdout: "pipe"; stderr: "pipe" },
-  ): {
-    stdout: ByteStream | null;
-    stderr: ByteStream | null;
-    wait(): Promise<{ exit_status: number; term_signal: string | null }>;
-    kill(signal: string): void;
-  };
-};
 declare const __SELF_BUNDLE__: string;
 declare const __rp_keepAlive: () => void;
 // The runtime's globals, declared locally as parity/group.ts declares them: this file bundles for txiki, which has no DOM
@@ -51,26 +34,6 @@ declare const __rp_keepAlive: () => void;
 declare function setTimeout(fn: () => void, ms: number): number;
 declare function clearTimeout(id: number): void;
 declare function queueMicrotask(fn: () => void): void;
-
-async function drain(stream: ByteStream | null): Promise<string> {
-  if (!stream) return "";
-  const chunks: Uint8Array[] = [];
-  const reader = stream.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) chunks.push(value);
-  }
-  let total = 0;
-  for (const c of chunks) total += c.length;
-  const all = new Uint8Array(total);
-  let at = 0;
-  for (const c of chunks) {
-    all.set(c, at);
-    at += c.length;
-  }
-  return new TextDecoder().decode(all);
-}
 
 /** One child's run: its exit status, its two pipes, and how long it took. A child that does NOT end on its own is
  *  killed at `timeoutMs` and reported as it was found: that is the shape of the bug (a kept-alive session pumped to a
@@ -86,7 +49,7 @@ async function child(what: string, timeoutMs = 20000): Promise<{ status: number;
     stderr: "pipe",
   });
   const watchdog = setTimeout(() => proc.kill("SIGTERM"), timeoutMs);
-  const [out, err, status] = await Promise.all([drain(proc.stdout), drain(proc.stderr), proc.wait()]);
+  const [out, err, status] = await Promise.all([readText(proc.stdout), readText(proc.stderr), proc.wait()]);
   clearTimeout(watchdog);
   return { status: status.exit_status, out, err, ms: Date.now() - started };
 }

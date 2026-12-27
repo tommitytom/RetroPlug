@@ -43,42 +43,7 @@
 // it over a fixture root and gives back its output as JSON, as test/packages/packages-generator.test.ts runs the
 // generator.
 import { test, expect } from "@retroplug/testing";
-
-// Just enough of txiki's spawn, a child's pipe and its file reads, declared locally as bundle-no-zod.test.ts does.
-interface ByteStream {
-  getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> };
-}
-declare const tjs: {
-  env: Record<string, string | undefined>;
-  spawn(
-    args: string[],
-    opts: { stdout: "pipe"; stderr: "pipe" },
-  ): {
-    stdout: ByteStream | null;
-    stderr: ByteStream | null;
-    wait(): Promise<{ exit_status: number; term_signal: string | null }>;
-  };
-};
-
-async function text(stream: ByteStream | null): Promise<string> {
-  if (!stream) return "";
-  const chunks: Uint8Array[] = [];
-  const reader = stream.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) chunks.push(value);
-  }
-  let total = 0;
-  for (const c of chunks) total += c.length;
-  const all = new Uint8Array(total);
-  let at = 0;
-  for (const c of chunks) {
-    all.set(c, at);
-    at += c.length;
-  }
-  return new TextDecoder().decode(all);
-}
+import { tjs, readText } from "@retroplug/testing/tjs";
 
 /** The checker's report for one tree, parsed. */
 async function drive(which: string): Promise<Record<string, any>> {
@@ -87,7 +52,7 @@ async function drive(which: string): Promise<Record<string, any>> {
     stderr: "pipe",
   });
   // Both pipes drained beside the wait, so a child that fills one cannot block on it.
-  const [out, err, status] = await Promise.all([text(child.stdout), text(child.stderr), child.wait()]);
+  const [out, err, status] = await Promise.all([readText(child.stdout), readText(child.stderr), child.wait()]);
   if (status.term_signal || status.exit_status !== 0) throw new Error(`the checker driver failed: ${err || out}`);
   return JSON.parse(out) as Record<string, any>;
 }

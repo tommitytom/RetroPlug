@@ -12,42 +12,7 @@
 // on the PATH when the test is run by hand. This catches zod and the like arriving; it does not prove what the
 // script host can run.
 import { test, expect } from "@retroplug/testing";
-
-// Just enough of txiki's spawn and a child's pipe, declared locally as cli/childSession.ts declares them.
-interface ByteStream {
-  getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> };
-}
-declare const tjs: {
-  env: Record<string, string | undefined>;
-  spawn(
-    args: string[],
-    opts: { stdout: "pipe"; stderr: "pipe" },
-  ): {
-    stdout: ByteStream | null;
-    stderr: ByteStream | null;
-    wait(): Promise<{ exit_status: number; term_signal: string | null }>;
-  };
-};
-
-async function text(stream: ByteStream | null): Promise<string> {
-  if (!stream) return "";
-  const chunks: Uint8Array[] = [];
-  const reader = stream.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) chunks.push(value);
-  }
-  let total = 0;
-  for (const c of chunks) total += c.length;
-  const all = new Uint8Array(total);
-  let at = 0;
-  for (const c of chunks) {
-    all.set(c, at);
-    at += c.length;
-  }
-  return new TextDecoder().decode(all);
-}
+import { tjs, readText } from "@retroplug/testing/tjs";
 
 // The script-node bundle's inputs, size and the packages' contributed role modules, built and listed by
 // test/script/bundleInputs.mjs (the suite runs from packages/retroplug, which is where that driver resolves its entry).
@@ -57,7 +22,7 @@ async function scriptBundle(): Promise<{ inputs: string[]; bytes: number; appMod
     stderr: "pipe",
   });
   // Both pipes drained beside the wait, so a child that fills one cannot block on it.
-  const [out, err, status] = await Promise.all([text(child.stdout), text(child.stderr), child.wait()]);
+  const [out, err, status] = await Promise.all([readText(child.stdout), readText(child.stderr), child.wait()]);
   if (status.term_signal || status.exit_status !== 0) throw new Error(`bundling src/script/bundle.ts failed: ${err}`);
   return JSON.parse(out) as { inputs: string[]; bytes: number; appModules: string[] };
 }

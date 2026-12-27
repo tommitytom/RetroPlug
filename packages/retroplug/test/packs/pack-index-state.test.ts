@@ -1,6 +1,7 @@
 // ui/app/packIndex.ts: the Available page's state (check, cached load, install, update, the launch check) against a
 // local server, with __rp_packHost, __rp_packInstall and __rp_packState stubbed as download-pack.test.ts stubs them.
 import { test, expect } from "@retroplug/testing";
+import { tjs } from "@retroplug/testing/tjs";
 import { API_LEVEL } from "../../src/generated/apiLevel";
 import {
   checkNow,
@@ -19,11 +20,6 @@ import { packsSubmenu } from "../../ui/screens/menu/packsMenu";
 import { offerExtensions } from "../../src/packs/resolve/offerExtensions";
 import { forgetPackListing, packListingEpoch } from "../../ui/app/packActions";
 import { indexOf, scratchDir, serveFiles, signedIndex, type FileServer, type ServedFile } from "./indexFixture";
-
-declare const tjs: {
-  env: Record<string, string | undefined>;
-  utime(p: string, atime: Date, mtime: Date): Promise<void>;
-};
 
 declare function setTimeout(fn: () => void, ms: number): number;
 

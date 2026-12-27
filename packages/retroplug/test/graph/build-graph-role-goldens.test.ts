@@ -24,6 +24,7 @@
 // them). Every document must plan, and its blocks fault no node, throw in no script node and drop no message.
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
+import { tjs } from "@retroplug/testing/tjs";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
 import {
   buildGraph,
@@ -47,8 +48,6 @@ import { commitContributions } from "../../src/contributions/registry";
 import { realCartsRegistry } from "../../src/contributions/consoleRegistries";
 import { CONSOLEFIX_ROLE } from "../../../native/test/packs/console-fixture/ts/app";
 import golden from "./golden/build-graph-roles.json";
-
-declare const tjs: { env: Record<string, string | undefined>; writeFile(path: string, data: string): Promise<void> };
 
 const GOLDEN_PATH = "test/graph/golden/build-graph-roles.json";
 

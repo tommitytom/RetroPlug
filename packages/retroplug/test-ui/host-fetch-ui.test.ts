@@ -1,6 +1,7 @@
 // fetch and tjs.serve on the UI test host, the host Settings fetches the pack index from (the same smoke as
 // test-native/host-fetch.test.ts, which covers the CLI host). Every wait on real work goes through settle().
 import { test, expect, ui, settle } from "ui-harness";
+import { tjs } from "@retroplug/testing/tjs";
 
 interface HostResponse {
   readonly status: number;
@@ -8,12 +9,6 @@ interface HostResponse {
 }
 declare const fetch: (url: string) => Promise<HostResponse>;
 declare const Response: new (body: string, init?: { status: number }) => unknown;
-declare const tjs: {
-  serve(o: { port: number; listenIp: string; fetch: (r: { url: string }) => unknown }): {
-    readonly port: number;
-    close(): Promise<void>;
-  };
-};
 
 test("fetch reaches a local tjs.serve and reads its body", async () => {
   expect(ui.boot()).toBeTruthy();

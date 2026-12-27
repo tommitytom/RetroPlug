@@ -22,6 +22,7 @@ import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush, parseTap 
 import { checkSkipBaseline } from "./lib/skipBaseline.mjs";
 import { generate, UNION } from "./lib/packages.mjs";
 import { setContracts } from "../../../tools/build-shared-modules.mjs";
+import { bundleTestingHelpers } from "./lib/contracts.mjs";
 
 const { productGenerated } = createRequire(import.meta.url)("../../../tools/product-generated.js");
 
@@ -47,6 +48,8 @@ const MODE = PACKS
 const PRODUCT_TREE =
   MODE.product === UNION ? undefined : join(REPO, "build/products", MODE.product, "packages/retroplug");
 const PRELUDE = join(TEST_DIR, "_packsPrelude.ts");
+/** The harness's shared contract modules, which a bundle leaves external. */
+const EXTERNALS = setContracts("app");
 const OUT_DIR = join(PKG, PACKS ? ".ui-build-packs" : ".ui-build");
 
 // The generated package registries first (src/generated, docs/modular-graph-phase-f1-design.md section 3): a test
@@ -244,8 +247,8 @@ async function reachesShellSrc(file) {
     outfile: join(OUT_DIR, "metafile-probe.js"),
     alias: { "ui-harness": UI_HARNESS },
     define: { "process.env.NODE_ENV": '"production"' },
-    external: setContracts("app"),
-    plugins: [productGenerated({ dir: PRODUCT_TREE })].filter(Boolean),
+    external: EXTERNALS,
+    plugins: [bundleTestingHelpers(EXTERNALS), productGenerated({ dir: PRODUCT_TREE })].filter(Boolean),
     logLevel: "silent",
   });
   return Object.keys(result.metafile.inputs).some((input) => {
@@ -301,8 +304,8 @@ async function runOne({ file, slug }) {
         sourcefile: `${slug}.packs-entry.js`,
         loader: "js",
       },
-      external: setContracts("app"),
-      plugins: [productGenerated({ dir: PRODUCT_TREE })].filter(Boolean),
+      external: EXTERNALS,
+      plugins: [bundleTestingHelpers(EXTERNALS), productGenerated({ dir: PRODUCT_TREE })].filter(Boolean),
     };
     await build({
       ...entry,

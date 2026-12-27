@@ -2,6 +2,7 @@
 // against a local server. __rp_packInstall is a stub that starts reading the file it is handed (txiki has no
 // synchronous read; the read is issued before the download's removal is).
 import { test, expect } from "@retroplug/testing";
+import { tjs } from "@retroplug/testing/tjs";
 import { API_LEVEL } from "../../src/generated/apiLevel";
 import { downloadPack } from "../../src/packs/index/downloadPack";
 import { installPack } from "../../src/packs/installPack";
@@ -9,18 +10,6 @@ import { fetchIndex } from "../../src/packs/index/fetchIndex";
 import { NO_KEY_REFUSAL } from "../../src/packs/index/indexTrust";
 import { indexOf, scratchDir, serveFiles, signedIndex, type FileServer, type ServedFile } from "./indexFixture";
 
-declare const tjs: {
-  readFile(p: string): Promise<Uint8Array>;
-  readDir(p: string): Promise<AsyncIterable<{ name: string }>>;
-  writeFile(p: string, d: Uint8Array | string): Promise<unknown>;
-  makeDir(p: string, o?: { recursive?: boolean }): Promise<void>;
-  utime(p: string, atime: Date, mtime: Date): Promise<void>;
-  symlink(target: string, path: string, o?: { type?: string }): Promise<void>;
-  serve(options: { port: number; listenIp: string; fetch(req: Request): Response | Promise<Response> }): {
-    readonly port: number;
-    close(): Promise<void>;
-  };
-};
 declare function setTimeout(fn: () => void, ms: number): number;
 
 const ARCHIVE = new Uint8Array(1024).map((_, i) => (i * 7 + 3) & 255);

@@ -25,6 +25,7 @@
 // two compiles disagree and for a run whose source check did not hold, and written through a sibling temp file. Without
 // the variable the file is only ever read.
 import { test, expect } from "@retroplug/testing";
+import { tjs } from "@retroplug/testing/tjs";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import type { KitEffect } from "@retroplug/dsp/kitEffect";
@@ -43,7 +44,6 @@ import {
 } from "./kit/sources";
 
 declare const __KIT_GOLDEN__: string;
-declare const tjs: { env: Record<string, string> };
 
 const be = createRealBackend();
 const audio = createAudioDriver(); // the offline poll's wait: this host has no UI tick

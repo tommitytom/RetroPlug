@@ -1,6 +1,7 @@
 // fetchIndex: the signed pair, the one-file cache, the rollback floor and the offline fallback
 // (src/packs/index/fetchIndex.ts), against a local server and local files.
 import { test, expect } from "@retroplug/testing";
+import { tjs } from "@retroplug/testing/tjs";
 import {
   DEFAULT_INDEX_URL,
   fetchIndex,
@@ -9,18 +10,6 @@ import {
   readCachedIndexInfo,
 } from "../../src/packs/index/fetchIndex";
 import { indexOf, scratchDir, serveFiles, signedIndex } from "./indexFixture";
-
-declare const tjs: {
-  env: Record<string, string | undefined>;
-  readFile(p: string): Promise<Uint8Array>;
-  readDir(p: string): Promise<AsyncIterable<{ name: string }>>;
-  writeFile(p: string, d: Uint8Array | string): Promise<unknown>;
-  makeDir(p: string, o?: { recursive?: boolean }): Promise<void>;
-  serve(options: { port: number; listenIp: string; fetch(req: Request): Response | Promise<Response> }): {
-    readonly port: number;
-    close(): Promise<void>;
-  };
-};
 
 const SHA = "a".repeat(64);
 const pack = (id = "tsfix") => ({

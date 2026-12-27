@@ -22,6 +22,7 @@
 // disagree, and for a run missing any case (fixtures absent): its last case writes the file, through a sibling temp
 // file. Without the variable the file is only ever read.
 import { test, expect, skip } from "@retroplug/testing";
+import { tjs } from "@retroplug/testing/tjs";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import {
@@ -36,7 +37,6 @@ import {
 } from "./render-cases";
 
 declare const __RENDER_GOLDEN__: string;
-declare const tjs: { env: Record<string, string> };
 
 const be = createRealBackend();
 const audio = createAudioDriver(); // the offline poll's wait: this host has no UI tick

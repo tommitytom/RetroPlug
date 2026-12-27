@@ -929,6 +929,8 @@ The package also ships the node rig, which a pack repo gets from the SDK and Ret
 The TS script-node rig (`NodeRig`, `@retroplug/testing/rig`) is a shell contract module the SDK serves a pack's node
 tests, over its protocol part imported as a module (`pack:<id>/protocol`).
 The audio tests take their level maths (`rms`, `peak`, `db`) from `@retroplug/testing/audio`, not a copy of their own.
+A test that needs txiki's `tjs`, or runs a child process, imports `tjs`, `readText`, `spawnCollect` and `runNode` from
+`@retroplug/testing/tjs`: nothing declares `tjs` ambient, and no test copies the stream reader.
 `retroplug-testing-node-rig` (a static library, `EXCLUDE_FROM_ALL` for the allocator's reason) is a `GraphHost` with the
 stand-ins for the engine's services a system node binds, over the packages a test registers, and with it the test
 nodes (`TestNodes.hpp`), `SystemTwin.hpp` (a core built directly and held against its graph node) and the TS settings

@@ -8,43 +8,9 @@
 // The plugin's plan runs in a node child: buildGraph imports the generated placer table, so the product's plan is the
 // shell's buildGraph bundled against the plugin's tree (as its own bundles are, through tools/product-generated.js).
 import { test, expect } from "@retroplug/testing";
+import { tjs, readText } from "@retroplug/testing/tjs";
 import { buildGraph, type GraphModel } from "../../src/graph/buildGraph";
 import { parseConfig } from "../../src/projectConfig";
-
-interface ByteStream {
-  getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> };
-}
-declare const tjs: {
-  env: Record<string, string | undefined>;
-  spawn(
-    args: string[],
-    opts: { stdout: "pipe"; stderr: "pipe" },
-  ): {
-    stdout: ByteStream | null;
-    stderr: ByteStream | null;
-    wait(): Promise<{ exit_status: number; term_signal: string | null }>;
-  };
-};
-
-async function text(stream: ByteStream | null): Promise<string> {
-  if (!stream) return "";
-  const chunks: Uint8Array[] = [];
-  const reader = stream.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) chunks.push(value);
-  }
-  let total = 0;
-  for (const c of chunks) total += c.length;
-  const all = new Uint8Array(total);
-  let at = 0;
-  for (const c of chunks) {
-    all.set(c, at);
-    at += c.length;
-  }
-  return new TextDecoder().decode(all);
-}
 
 /** The model both cases plan: one Game Boy running LSDj at the user's own MIDI-sync mode, and a controller enabled for
  *  it with the MI.MAP app (whose manifest sync override asks for `midiMap`). */
@@ -117,7 +83,7 @@ test("the plugin places no controller and no surface, and leaves the cart at the
     '  process.stdout.write(JSON.stringify({ types: built.document.nodes.map((n) => n.type),' +
     '    sync: sync ? sync.settings ?? null : null })); });';
   const child = tjs.spawn([tjs.env.RP_NODE || "node", "-e", script], { stdout: "pipe", stderr: "pipe" });
-  const [out, err, status] = await Promise.all([text(child.stdout), text(child.stderr), child.wait()]);
+  const [out, err, status] = await Promise.all([readText(child.stdout), readText(child.stderr), child.wait()]);
   if (status.term_signal || status.exit_status !== 0) throw new Error(`the plugin's plan failed: ${err || out}`);
   const plan = JSON.parse(out) as { types: string[]; sync: Record<string, unknown> | null };
   console.log(`# the plugin's plan: ${plan.types.join(", ")}; the cart's mode: ${String(plan.sync?.mode)}`);
@@ -185,7 +151,7 @@ test("a fresh plugin project writes no controller block, and one already carryin
     '    carries: Object.prototype.hasOwnProperty.call(m.DEFAULT_SETTINGS.sections, "controller"),' +
     '    written, fresh })); });';
   const child = tjs.spawn([tjs.env.RP_NODE || "node", "-e", script], { stdout: "pipe", stderr: "pipe" });
-  const [out, err, status] = await Promise.all([text(child.stdout), text(child.stderr), child.wait()]);
+  const [out, err, status] = await Promise.all([readText(child.stdout), readText(child.stderr), child.wait()]);
   if (status.term_signal || status.exit_status !== 0) throw new Error(`the plugin's project failed: ${err || out}`);
   const project = JSON.parse(out) as { sections: string[]; carries: boolean; written: string; fresh: string };
   console.log(`# the plugin's project sections: ${project.sections.join(", ") || "(none)"}`);

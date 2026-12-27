@@ -1,11 +1,10 @@
 // Matching a file against ROM rules, over memory and over a real file.
 import { test, expect } from "@retroplug/testing";
+import { tjs } from "@retroplug/testing/tjs";
 import { cachingReader, matchRules, memoryReader, type RomReader } from "../../src/packs/resolve/matchRom";
 import { fileRangeReader } from "../../src/packs/resolve/fileReader";
 import type { RomRule } from "../../src/packs/resolve/romRules";
 import { scratchDir } from "./indexFixture";
-
-declare const tjs: { writeFile(path: string, data: Uint8Array): Promise<void> };
 
 const nesRule: RomRule = { platform: "nes", extensions: [".nes"], bytes: [{ at: 0, hex: "4e45531a" }] };
 

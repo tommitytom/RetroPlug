@@ -11,6 +11,7 @@
 //                          (CI's target job sets it, so exact audio checking cannot silently fade out)
 //   RP_PARITY_EMIT=<file>  internal: the child a recording spawns to run one case alone writes its digest here
 import { test, expect, skip } from "@retroplug/testing";
+import { tjs, type ByteStream } from "@retroplug/testing/tjs";
 import { Rig, type Segment } from "./rig";
 import {
   bytesDigest,
@@ -30,20 +31,8 @@ declare const __CONFIG_DIR__: string;
 /** The test host's opt-in to keep pumping past its bounded spin (packages/native/src/main.cpp). */
 declare const __rp_keepAlive: () => void;
 
-interface ByteStream {
-  getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> };
-}
 declare function setTimeout(fn: () => void, ms: number): number;
 declare function clearTimeout(id: number): void;
-declare const tjs: {
-  exePath: string;
-  env: Record<string, string>;
-  spawn(
-    args: string[],
-    options?: { env?: Record<string, string>; stdout?: "inherit" | "pipe" | "ignore"; stderr?: "inherit" | "pipe" | "ignore" },
-  ): { wait(): Promise<{ exit_status: number; term_signal: string | null }>; kill(signal: string): void; stdout: ByteStream | null; stderr: ByteStream | null };
-};
-
 export interface ParityCase {
   name: string;
   /** Fixture files the case needs; it skips (counted) when one is absent. */

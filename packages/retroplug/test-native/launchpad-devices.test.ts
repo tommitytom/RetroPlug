@@ -11,6 +11,7 @@
 //
 // Run: pnpm test:native launchpad-devices
 import { test, expect } from "@retroplug/testing";
+import { tjs, readText } from "@retroplug/testing/tjs";
 import { createAudioDriver } from "../src/audioDriver";
 import { createRealBackend } from "../src/realBackend";
 import { UserConfigStore } from "../src/userConfigStore";
@@ -27,25 +28,6 @@ import {
 const CALL = makeCall();
 
 declare const __CONFIG_DIR__: string;
-/** The test host's own seam: this file runs INSIDE the native host (txiki.js), whose spawn runs a second process. */
-declare const tjs: {
-  exePath: string;
-  env: Record<string, string>;
-  exit(code: number): void;
-  spawn(
-    args: string[],
-    options?: {
-      env?: Record<string, string>;
-      stdout?: "inherit" | "pipe" | "ignore";
-      stderr?: "inherit" | "pipe" | "ignore";
-    },
-  ): {
-    wait(): Promise<{ exit_status: number; term_signal: string | null }>;
-    kill(signal: string): void;
-    stdout: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> } } | null;
-    stderr: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> } } | null;
-  };
-};
 declare const __SELF_BUNDLE__: string;
 /** The test host's opt-in to keep pumping past its bounded spin (packages/native/src/main.cpp): a case that awaits a
  *  child PROCESS needs it, because the bounded spin has no sleep and never services the child's exit in time. */
@@ -69,22 +51,6 @@ if (tjs.env[HOLDER_ENV] === "1") {
   const answer = JSON.stringify({ connected: held.connected, error: held.error, input: held.input });
   createRealBackend().writeFile(ANSWER, new TextEncoder().encode(answer));
   tjs.exit(0);
-}
-
-/** Drain the child's pipes concurrently with the wait: reading one then the other deadlocks a noisy child. */
-async function drain(
-  stream: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> } } | null,
-): Promise<string> {
-  if (!stream) return "";
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) chunks.push(value);
-  }
-  const text = new TextDecoder();
-  return chunks.map((c) => text.decode(c)).join("");
 }
 
 /** A store over the host's own config.json, read as a fresh one reads it (a new store starts at the DEFAULTS until load). */
@@ -111,7 +77,8 @@ test("a second PROCESS cannot claim the port this one holds, and says so in the 
       stdout: "pipe",
       stderr: "pipe",
     });
-    const [out, err, status] = await Promise.all([drain(child.stdout), drain(child.stderr), child.wait()]);
+    // Both pipes drained beside the wait: reading one then the other deadlocks a noisy child.
+    const [out, err, status] = await Promise.all([readText(child.stdout), readText(child.stderr), child.wait()]);
     expect(status.exit_status, `the holder process failed:\n${out}\n${err}`).toBe(0);
     const raw = createRealBackend().readFile(ANSWER);
     expect(raw === null).toBe(false);

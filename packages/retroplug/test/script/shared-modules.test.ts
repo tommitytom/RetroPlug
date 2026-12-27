@@ -3,15 +3,7 @@
 // the set leaves external), the load order is dependencies first, the build is deterministic, and each host reaches
 // only what it did as its own bundle: the control plane no UI, the dispatcher no UI, the UI no CLI tool.
 import { test, expect } from "@retroplug/testing";
-
-declare const tjs: {
-  env: Record<string, string | undefined>;
-  spawn(args: string[], opts: { stdout: "pipe"; stderr: "pipe" }): {
-    stdout: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> } } | null;
-    stderr: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> } } | null;
-    wait(): Promise<{ exit_status: number; term_signal: string | null }>;
-  };
-};
+import { tjs, readText } from "@retroplug/testing/tjs";
 
 interface Described {
   shared: { name: string; imports: string[]; exports: string[] }[];
@@ -24,27 +16,10 @@ interface Described {
   firstHostPublicField: string[];
 }
 
-async function text(stream: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> } } | null) {
-  if (!stream) return "";
-  const parts: Uint8Array[] = [];
-  const reader = stream.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) parts.push(value);
-  }
-  let n = 0;
-  for (const p of parts) n += p.length;
-  const all = new Uint8Array(n);
-  let at = 0;
-  for (const p of parts) (all.set(p, at), (at += p.length));
-  return new TextDecoder().decode(all);
-}
-
 async function describe(set: string, product?: string): Promise<Described> {
   const child = tjs.spawn([tjs.env.RP_NODE || "node", "test/script/shared-modules.mjs", set, ...(product ? [product] : [])],
     { stdout: "pipe", stderr: "pipe" });
-  const [out, err, status] = await Promise.all([text(child.stdout), text(child.stderr), child.wait()]);
+  const [out, err, status] = await Promise.all([readText(child.stdout), readText(child.stderr), child.wait()]);
   if (status.exit_status !== 0) throw new Error(`the shared-module driver failed: ${err}`);
   return JSON.parse(out) as Described;
 }

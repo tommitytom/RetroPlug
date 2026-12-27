@@ -31,6 +31,7 @@
 // recorded models.
 // packages/native/test/engine-graph/BuildGraphGoldens.test.cpp plans every other one on the engine.
 import { test, expect } from "@retroplug/testing";
+import { tjs } from "@retroplug/testing/tjs";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
 import { buildGraph, type GraphModel, type TapArm } from "../../src/graph/buildGraph";
 import { commitContributions } from "../../src/contributions/registry";
@@ -51,8 +52,6 @@ interface GoldenCase {
 }
 
 const goldens = golden as unknown as { documents: unknown[]; cases: GoldenCase[] };
-
-declare const tjs: { env: Record<string, string | undefined>; writeFile(path: string, data: string): Promise<void> };
 
 const GOLDEN_PATH = "test/graph/golden/build-graph.json";
 

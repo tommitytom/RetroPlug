@@ -51,12 +51,10 @@
 // case gains that cycler's `rows` entry (its two steps write user.packs.checkUpdatesAtLaunch). Nothing else moved.
 
 import { test, expect } from "@retroplug/testing";
+import { tjs } from "@retroplug/testing/tjs";
 import recorded from "./recorded-matrix.json";
 import { CASES, collect, type RecordedMatrix } from "./recorded-cases";
 import "../_stubNes";
-
-// txiki's file write, declared as the runner's other tests do.
-declare const tjs: { env: Record<string, string | undefined>; writeFile(path: string, data: string): Promise<void> };
 
 // One record for the whole file: rebuilding the matrix is the expensive part, and every case's own expectations are
 // independent of the others (a case builds its own stores and stubs its own facets).

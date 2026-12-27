@@ -15,6 +15,7 @@
 // describes, and the refusals' shape is held against the same kit compiled with those slots' files missing. The sources
 // are synthesised, so it needs no fixtures.
 import { test, expect } from "@retroplug/testing";
+import { tjs } from "@retroplug/testing/tjs";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import type { KitEffect } from "@retroplug/dsp/kitEffect";
@@ -25,7 +26,6 @@ import { compileNesDmcKit } from "@retroplug/tracker/nes/dmcKitFormat";
 import { fnv1a64Hex, floatWav, signalSamples } from "./kit/sources";
 
 declare const __KIT_EDGES_GOLDEN__: string;
-declare const tjs: { env: Record<string, string> };
 
 const be = createRealBackend();
 const audio = createAudioDriver(); // the offline poll's wait: this host has no UI tick

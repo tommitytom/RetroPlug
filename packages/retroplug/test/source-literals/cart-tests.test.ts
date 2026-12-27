@@ -9,24 +9,7 @@
 // test spawns it, as no-cart-literals.test.ts spawns its own. It is a scan, not a compiler pass, because these trees
 // are not judged by the boundary check.
 import { test, expect } from "@retroplug/testing";
-
-interface ByteStream {
-  getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> };
-}
-declare const tjs: {
-  env: Record<string, string | undefined>;
-  makeDir(path: string, opts: { recursive: boolean }): Promise<void>;
-  writeFile(path: string, data: string): Promise<void>;
-  remove(path: string, opts: { recursive: boolean }): Promise<void>;
-  spawn(
-    args: string[],
-    opts: { stdout: "pipe"; stderr: "pipe" },
-  ): {
-    stdout: ByteStream | null;
-    stderr: ByteStream | null;
-    wait(): Promise<{ exit_status: number; term_signal: string | null }>;
-  };
-};
+import { tjs, readText } from "@retroplug/testing/tjs";
 
 const TIERS = ["ts", "native", "ui", "cli", "helpers"] as const;
 type Tier = (typeof TIERS)[number];
@@ -44,30 +27,10 @@ interface Scan {
   orphans: string[];
 }
 
-async function text(stream: ByteStream | null): Promise<string> {
-  if (!stream) return "";
-  const chunks: Uint8Array[] = [];
-  const reader = stream.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) chunks.push(value);
-  }
-  let total = 0;
-  for (const c of chunks) total += c.length;
-  const all = new Uint8Array(total);
-  let at = 0;
-  for (const c of chunks) {
-    all.set(c, at);
-    at += c.length;
-  }
-  return new TextDecoder().decode(all);
-}
-
 async function scan(extra: string[] = []): Promise<Scan> {
   const args = [tjs.env.RP_NODE || "node", "test/source-literals/cart-scan.mjs", ...extra];
   const child = tjs.spawn(args, { stdout: "pipe", stderr: "pipe" });
-  const [out, err, status] = await Promise.all([text(child.stdout), text(child.stderr), child.wait()]);
+  const [out, err, status] = await Promise.all([readText(child.stdout), readText(child.stderr), child.wait()]);
   if (status.term_signal || status.exit_status !== 0) throw new Error(`the cart scan failed: ${err || out}`);
   return JSON.parse(out) as Scan;
 }

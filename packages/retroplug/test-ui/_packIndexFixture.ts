@@ -2,10 +2,9 @@
 // one. Every wait on real work goes through settle() (a bare await can run the runner's loop budget out); the
 // archives are read with the synchronous real backend.
 import { ui, settle, navTo, Key } from "ui-harness";
+import { tjs } from "@retroplug/testing/tjs";
 import { createRealBackend } from "../src/realBackend";
 import { signedIndex, indexOf, serveFiles, type FileServer, type ServedFile } from "../test/packs/indexFixture";
-
-declare const tjs: { env: Record<string, string | undefined> };
 
 export interface ServedIndex {
   readonly server: FileServer;

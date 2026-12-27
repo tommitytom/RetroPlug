@@ -1,6 +1,7 @@
 // fetch and tjs.serve on a TjsHostRuntime host: txiki aborted at the first fetch until it ran without a cookie jar
 // (docs/downloadable-packs-part4-design.md). The pack index client depends on both.
 import { test, expect } from "@retroplug/testing";
+import { tjs } from "@retroplug/testing/tjs";
 
 interface HostResponse {
   readonly status: number;
@@ -8,12 +9,6 @@ interface HostResponse {
 }
 declare const fetch: (url: string) => Promise<HostResponse>;
 declare const Response: new (body: string, init?: { status: number }) => unknown;
-declare const tjs: {
-  serve(o: { port: number; listenIp: string; fetch: (r: { url: string }) => unknown }): {
-    readonly port: number;
-    close(): Promise<void>;
-  };
-};
 declare const __rp_keepAlive: () => void;
 
 test("fetch reaches a local tjs.serve and reads its body", async () => {

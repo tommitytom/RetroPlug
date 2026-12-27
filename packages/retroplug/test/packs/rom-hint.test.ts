@@ -1,14 +1,11 @@
 // romPackHint: the line a session prints for a ROM no installed pack opens, from the cached pack index alone.
 import { test, expect } from "@retroplug/testing";
+import { tjs } from "@retroplug/testing/tjs";
 import { API_LEVEL } from "../../src/generated/apiLevel";
 import { fetchIndex } from "../../src/packs/index/fetchIndex";
 import { romPackHint } from "../../src/packs/resolve/romHint";
 import type { RomRule } from "../../src/packs/resolve/romRules";
 import { indexOf, scratchDir, serveFiles, signedIndex } from "./indexFixture";
-
-declare const tjs: {
-  writeFile(p: string, d: Uint8Array | string): Promise<unknown>;
-};
 
 const consoleRule: RomRule = { platform: "fixture", extensions: [".rpfix"], bytes: [{ at: 0, hex: "525046581a" }] };
 const cartRule: RomRule = { extensions: [".rpfix"], find: { text: "CARTFIX", within: [8, 16] } };

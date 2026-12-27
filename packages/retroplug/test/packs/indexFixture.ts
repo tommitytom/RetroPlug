@@ -1,13 +1,6 @@
 // A signed pack index for the client's tests: a fresh Ed25519 keypair per call, so no private key is ever committed.
 // scratchDir() gives each caller a folder of its own: the pure tier runs files in parallel (run-tests.mjs:38-43).
-declare const tjs: {
-  env: Record<string, string | undefined>;
-  makeDir(p: string, o?: { recursive?: boolean }): Promise<void>;
-  serve(options: { port: number; listenIp: string; fetch(req: Request): Response | Promise<Response> }): {
-    readonly port: number;
-    close(): Promise<void>;
-  };
-};
+import { tjs } from "@retroplug/testing/tjs";
 
 export interface SignedIndex {
   readonly bytes: Uint8Array;

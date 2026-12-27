@@ -10,42 +10,7 @@
 // The build is Node's (esbuild is not a txiki module), so this runs it in a node child, which chdirs to a fresh
 // directory outside the repository before importing the script, as bundle-protocol.test.ts runs its builds.
 import { test, expect } from "@retroplug/testing";
-
-// Just enough of txiki's spawn and a child's pipe, declared locally as bundle-protocol.test.ts declares them.
-interface ByteStream {
-  getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> };
-}
-declare const tjs: {
-  env: Record<string, string | undefined>;
-  spawn(
-    args: string[],
-    opts: { stdout: "pipe"; stderr: "pipe" },
-  ): {
-    stdout: ByteStream | null;
-    stderr: ByteStream | null;
-    wait(): Promise<{ exit_status: number; term_signal: string | null }>;
-  };
-};
-
-async function text(stream: ByteStream | null): Promise<string> {
-  if (!stream) return "";
-  const chunks: Uint8Array[] = [];
-  const reader = stream.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) chunks.push(value);
-  }
-  let total = 0;
-  for (const c of chunks) total += c.length;
-  const all = new Uint8Array(total);
-  let at = 0;
-  for (const c of chunks) {
-    all.set(c, at);
-    at += c.length;
-  }
-  return new TextDecoder().decode(all);
-}
+import { tjs, readText } from "@retroplug/testing/tjs";
 
 /** What one run reports: the bundle's size and whether it defines the one global as an iife, whether the stub and the
  *  entry landed beside it, and the two files' hashes in the repository's build/native before and after (null when
@@ -108,7 +73,7 @@ async function runOutsideRepo(): Promise<{ run: Run | null; err: string }> {
     "}",
   ].join("");
   const child = tjs.spawn([tjs.env.RP_NODE || "node", "-e", script], { stdout: "pipe", stderr: "pipe" });
-  const [out, err, status] = await Promise.all([text(child.stdout), text(child.stderr), child.wait()]);
+  const [out, err, status] = await Promise.all([readText(child.stdout), readText(child.stderr), child.wait()]);
   // A child that died (a signal, a non-zero exit) and one that printed something else on stdout are both failures with
   // a reason worth reading: neither may become a bare SyntaxError that never mentions the child's stderr. The reason
   // names the one that happened, because a child that exited was given no signal.

@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { setContracts } from "../../../../tools/build-shared-modules.mjs";
 import { UNION } from "./packages.mjs";
+import { bundleTestingHelpers } from "./contracts.mjs";
 
 const { productGenerated } = createRequire(import.meta.url)("../../../../tools/product-generated.js");
 
@@ -26,19 +27,6 @@ export const PRELUDE = join(TEST_DIR, "_packsPrelude.ts");
 
 /** The host's shared contract modules, which a bundle leaves external. */
 export const EXTERNALS = setContracts("render");
-
-/** esbuild leaves every subpath of an external package external, so `@retroplug/testing/audio` would stay one beside
- *  the contract `@retroplug/testing`; this resolves a helper subpath that is no contract (the host registers only
- *  the names in EXTERNALS) to its file, so the bundle holds it. */
-const bundleTestingHelpers = {
-  name: "bundle-testing-helpers",
-  setup(b) {
-    b.onResolve({ filter: /^@retroplug\/testing\/./ }, (args) => {
-      if (EXTERNALS.includes(args.path)) return undefined;
-      return { path: createRequire(args.importer || import.meta.url).resolve(args.path) };
-    });
-  },
-};
 
 /** The generated registries of `product`, which a bundle reads in place of src/generated; none for the union list,
  *  whose registries are the shell's own src/generated. */
@@ -65,7 +53,7 @@ export async function bundleNative({ file, outFile, product, modePacks, defines 
       loader: "js",
     },
     external: EXTERNALS,
-    plugins: [bundleTestingHelpers, productGenerated({ dir: productTree(product) })].filter(Boolean),
+    plugins: [bundleTestingHelpers(EXTERNALS), productGenerated({ dir: productTree(product) })].filter(Boolean),
     bundle: true,
     format: "esm",
     platform: "neutral",
