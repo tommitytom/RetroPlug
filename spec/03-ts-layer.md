@@ -494,7 +494,7 @@ the host renders after a display attaches and keeps QuickJS alive across a windo
   `useStoreSnapshot(channel, read)` ([useStores.ts:40](../packages/retroplug/ui/stores/useStores.ts#L40)), which caches
   `read()` and recomputes **only after a notify** (via `useSyncExternalStore` + an invalidate-on-notify ref) - necessary
   because store getters return a fresh reference every call. Public hooks: `useSystems`, `useProjectSettings`,
-  `useIsDirty`, `useRecent`, `useUserConfig`, `useBindings`.
+  `useRecent`, `useUserConfig`, `useBindings`.
 
 ### App controller - [`App.tsx`](../packages/retroplug/ui/App.tsx)
 
@@ -539,7 +539,7 @@ instance/zoom change unless a tiling WM owns geometry (`isWindowSizeControlled()
   (`lsdj-overlay`, `risa-overlay`), and the slot's fixed place is what keeps a strip that appears late from landing over
   the border and the render badge.
 - [`layout.ts`](../packages/retroplug/ui/screens/grid/layout.ts) is pure grid math (`GB_NATIVE_W/H`, `shapeFor`,
-  `gridContentSize`, `getTileBounds`, and `gridCells`, which places each open side view's cell right after its
+  `gridContentSize`, and `gridCells`, which places each open side view's cell right after its
   system's tile, so the cell count is the tiles plus the open side views).
 - **Side views** (`placement: "side"`, a third kind beside `window` and `tile` in `@retroplug/ui`'s contract): a panel
   in a grid cell of its own, beside the tile of each system its `openFor` (a `Readable` of system ids) names, so one
@@ -820,8 +820,8 @@ this
 - [`lv.ts`](../packages/ui-react/ts/ui/lv.ts) - typed `ViewEx` / `TextEx` / `CanvasEx`: the one place the lvgljs-ui
   components are cast, behind prop types for what native accepts. Plus
   [`PixelCanvas.tsx`](../packages/ui-react/ts/ui/PixelCanvas.tsx) (a crisp, aspect-kept frame canvas).
-- [`useFramePoll.ts`](../packages/ui-react/ts/ui/useFramePoll.ts) - the frame-clocked polls: every-N-frames, versioned
-  native status, and per-frame sampling deduped on a display signature.
+- [`useFramePoll.ts`](../packages/ui-react/ts/ui/useFramePoll.ts) - the frame-clocked polls: every-N-frames, and
+  per-frame sampling deduped on a display signature.
 
 ### The shell's LVGL primitives - [`ui/lvgl/`](../packages/retroplug/ui/lvgl)
 

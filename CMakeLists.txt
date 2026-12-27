@@ -361,34 +361,35 @@ set(_rp_root_manifest "${CMAKE_SOURCE_DIR}/package.json")
 # file is the input (CMake cannot depend on one JSON member), so an edit to its scripts reconfigures too; that is the
 # price of the list living where both languages read it, and a reconfigure of this tree is cheap.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_rp_root_manifest}")
-# Every member of retroplug.products, read into RP_PRODUCT_PACKAGES_<name>: CMake's JSON reader takes a member by
-# name and cannot enumerate an object's keys, so the enumeration is a small Node script beside the generator (which
-# reads the same lists, and validates each one's shape: names, no duplicate, no shell).
-execute_process(
-    COMMAND ${NODE_EXECUTABLE} "${CMAKE_SOURCE_DIR}/packages/retroplug/scripts/lib/product-lists.mjs"
-            "${_rp_root_manifest}"
-    RESULT_VARIABLE _rp_products_result OUTPUT_VARIABLE _rp_products_output ERROR_VARIABLE _rp_products_error)
-if(NOT _rp_products_result EQUAL 0)
-    message(FATAL_ERROR "${_rp_root_manifest}: the product lists could not be read: ${_rp_products_error}")
+# Every member of retroplug.products, read into RP_PRODUCT_PACKAGES_<name>. Only a list's presence and type are held
+# here; the generator reads the same lists, and validates each one's shape (names, no duplicate, no shell).
+file(READ "${_rp_root_manifest}" _rp_manifest_json)
+string(JSON _rp_product_count ERROR_VARIABLE _rp_products_error LENGTH "${_rp_manifest_json}" retroplug products)
+if(_rp_products_error OR _rp_product_count EQUAL 0)
+    message(FATAL_ERROR "${_rp_root_manifest} has no retroplug.products lists")
 endif()
-string(REPLACE "\r" "" _rp_products_output "${_rp_products_output}")
-string(REPLACE "\n" ";" _rp_product_lines "${_rp_products_output}")
 set(_rp_product_names "")
-foreach(_rp_line IN LISTS _rp_product_lines)
-    if(_rp_line STREQUAL "")
-        continue()
+math(EXPR _rp_product_last "${_rp_product_count} - 1")
+foreach(_rp_product_at RANGE ${_rp_product_last})
+    string(JSON _rp_name MEMBER "${_rp_manifest_json}" retroplug products ${_rp_product_at})
+    string(JSON _rp_type TYPE "${_rp_manifest_json}" retroplug products "${_rp_name}")
+    if(NOT _rp_type STREQUAL "ARRAY")
+        message(FATAL_ERROR "${_rp_root_manifest}: retroplug.products.${_rp_name} is not a list of package names")
     endif()
-    string(FIND "${_rp_line}" "=" _rp_at)
-    if(_rp_at EQUAL -1)
-        message(FATAL_ERROR "${_rp_root_manifest}: a product list arrived as ${_rp_line}, not name=packages")
-    endif()
-    string(SUBSTRING "${_rp_line}" 0 ${_rp_at} _rp_name)
-    math(EXPR _rp_at "${_rp_at} + 1")
-    string(SUBSTRING "${_rp_line}" ${_rp_at} -1 _rp_packages)
-    if(_rp_packages STREQUAL "")
+    string(JSON _rp_package_count LENGTH "${_rp_manifest_json}" retroplug products "${_rp_name}")
+    if(_rp_package_count EQUAL 0)
         message(FATAL_ERROR "${_rp_root_manifest} lists no package in retroplug.products.${_rp_name}")
     endif()
-    string(REPLACE "," ";" _rp_packages "${_rp_packages}")
+    set(_rp_packages "")
+    math(EXPR _rp_package_last "${_rp_package_count} - 1")
+    foreach(_rp_package_at RANGE ${_rp_package_last})
+        string(JSON _rp_type TYPE "${_rp_manifest_json}" retroplug products "${_rp_name}" ${_rp_package_at})
+        if(NOT _rp_type STREQUAL "STRING")
+            message(FATAL_ERROR "${_rp_root_manifest}: retroplug.products.${_rp_name} is not a list of package names")
+        endif()
+        string(JSON _rp_package GET "${_rp_manifest_json}" retroplug products "${_rp_name}" ${_rp_package_at})
+        list(APPEND _rp_packages "${_rp_package}")
+    endforeach()
     set(RP_PRODUCT_PACKAGES_${_rp_name} "${_rp_packages}")
     list(APPEND _rp_product_names "${_rp_name}")
 endforeach()
@@ -398,8 +399,8 @@ endif()
 # The shipped desktop product's list (the standalone's hosts, the CLI, retroplug-sdl), and the union every other list is
 # held to.
 set(RP_DESKTOP_PACKAGES "${RP_PRODUCT_PACKAGES_desktop}")
-# Every list's name, in the order the manifest declares them, for retroplug_product()'s content match: a product that
-# names no list shares the set of the list its packages equal.
+# Every list's name, in name order (the order CMake's JSON reader gives an object's members), for
+# retroplug_product()'s content match: a product that names no list shares the set of the list its packages equal.
 set(RP_PRODUCT_LIST_NAMES "${_rp_product_names}")
 # A list that is not the desktop list is its subsequence, which packages.cmake's rule refuses otherwise (and the TS
 # generator does, with its own words, writing the product's tree from the list).

@@ -82,12 +82,6 @@ export function useProjectSettings() {
   return useStoreSnapshot("project", () => project.settings());
 }
 
-/** Whether the project has unsaved changes. */
-export function useIsDirty(): boolean {
-  const { project } = useStores();
-  return useStoreSnapshot("project", () => project.isDirty());
-}
-
 /** The recent-projects list, with live missing flags + labels. */
 export function useRecent() {
   const { recent } = useStores();

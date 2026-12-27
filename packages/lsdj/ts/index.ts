@@ -2,8 +2,8 @@
 // authoring/decoding helpers that used to be a native RPC round-trip. `savFrom`
 // authors a .sav from a (lenient, type-checked) model object — every unset cell
 // takes its default, so `savFrom({})` yields a valid empty 128 KiB image;
-// `savFromJson` is the same over a raw JSON string (loading a file / string).
-// `savToJson` decodes a .sav back to the model (never exposed to TS natively).
+// `savFromJson` is the same over a raw JSON string (loading a file / string);
+// `decodeSav` is the read direction.
 export * from "./model";
 export { decodeSong, encodeSong } from "./codec/song";
 export { encodeSav, decodeSav, kSavSize, listProjects, isLsdjSav, freeSongSlot, freeSong, injectSong, swapProjectSlots, decompressSlot, savSongName, savSongVersion, loadSongToWorking, type SavProjectInfo } from "./codec/sav";
@@ -24,7 +24,7 @@ export * as rom from "./rom";
 export * as playback from "./playback";
 
 import { SavSchema, type SavInput } from "./model";
-import { encodeSav, decodeSav } from "./codec/sav";
+import { encodeSav } from "./codec/sav";
 
 /** Encode a .sav from a lenient model object (type-checked; unset cells default). Prefer this from TS. */
 export function savFrom(input: SavInput): Uint8Array {
@@ -34,9 +34,4 @@ export function savFrom(input: SavInput): Uint8Array {
 /** Encode a .sav from a raw JSON string (for loading a file / string). `savFrom` is the typed path. */
 export function savFromJson(json: string): Uint8Array {
   return savFrom(JSON.parse(json) as SavInput);
-}
-
-/** Decode a .sav image into its JSON model. */
-export function savToJson(bytes: Uint8Array): string {
-  return JSON.stringify(decodeSav(bytes));
 }

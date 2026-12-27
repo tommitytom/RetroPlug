@@ -264,9 +264,6 @@ export function createDebugClient(): DebugBackend {
 // re-exported here so every bridge and probe that opens one keeps one import.
 export type { MidiClient } from "@retroplug/core/host";
 
-/** @deprecated the input-only name this had before the output half existed. */
-export type MidiInputClient = MidiClient;
-
 export function createMidiClient(): MidiClient {
   const call = makeCall();
   return {

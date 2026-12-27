@@ -39,6 +39,3 @@ export function makeCall(): Call {
     return reply.result;
   };
 }
-
-/** Binary INPUT crosses as a plain number[] — reflect-cpp's byte reader rejects a typed array. */
-export const rpcBytes = (b: Uint8Array | number[]): number[] => Array.from(b);

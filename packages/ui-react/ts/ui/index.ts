@@ -29,6 +29,6 @@ export {
 export { PixelCanvas } from "./PixelCanvas";
 export { reactView, type ViewComponentProps } from "./reactView";
 export { tagTestId } from "./tagTestId";
-export { useFrameDivider, useFrameSampled, useVersionedPoll } from "./useFramePoll";
+export { useFrameDivider, useFrameSampled } from "./useFramePoll";
 export { useNativeEvent, type NativeEvents } from "./useNativeEvent";
 export { useForceUpdate, useRerenderOn } from "./useRerender";

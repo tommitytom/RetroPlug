@@ -47,10 +47,9 @@
 //                                                    refuses a duplicate or a shell name at every commit
 //
 // The product list is one of the root package.json's retroplug.products lists, the same ones the root CMakeLists.txt
-// reads into RP_PRODUCT_PACKAGES_<name> (through product-lists.mjs, because its JSON reader cannot enumerate an
-// object's keys), so the two languages cannot register different products. `--product` names which list (the desktop
-// list's by default); a list that is not the desktop list must be its subsequence in the same relative order, which the
-// configure refuses too. THE LIST IS ALSO THE ORDER: CMake registers a package's native entries in it, and the app
+// reads into RP_PRODUCT_PACKAGES_<name>, so the two languages cannot register different products. `--product` names
+// which list (the desktop list's by default); a list that is not the desktop list must be its subsequence in the same
+// relative order, which the configure refuses too. THE LIST IS ALSO THE ORDER: CMake registers a package's native entries in it, and the app
 // lists concatenate in it, so a package must be listed after every listed package it depends on. The generator refuses
 // a list that breaks that (naming both packages) rather than sorting, because a sort here would put TS in one order and
 // CMake in another.

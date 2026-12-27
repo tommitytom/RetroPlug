@@ -65,21 +65,6 @@ export function gridContentSize(
   return { width: shape.cols * tileWidth(zoom), height: shape.rows * tileHeight(zoom), shape };
 }
 
-/** The grid-local rect of the tile at `index` (row/column derived from the shape). */
-export function getTileBounds(
-  index: number,
-  count: number,
-  layout: SystemLayout,
-  zoom: number,
-): { x: number; y: number; w: number; h: number } {
-  const shape = shapeFor(layout, Math.max(count, 1));
-  const col = index % shape.cols;
-  const row = Math.floor(index / shape.cols);
-  const w = tileWidth(zoom);
-  const h = tileHeight(zoom);
-  return { x: col * w, y: row * h, w, h };
-}
-
 /** The largest integer zoom in `[MIN_ZOOM, cap]` whose grid fits `area`, so the whole grid stays
  *  visible even when a tiling WM clamps the window below the size App asked for. The displayed zoom —
  *  SystemGrid renders at this, and `hitTestTile` maps drop coordinates through it. */

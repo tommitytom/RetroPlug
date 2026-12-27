@@ -367,8 +367,8 @@ for the load-time seed) encodes a `.sav` from a JSON `Sav` model. It decodes
 **leniently** — every field has a default so a fixture specifies only the cells it
 sets and everything else takes its model default. `savFromJson("{}")` yields a
 valid 128 KiB image, letting a test boot LSDj straight into authored song/sync
-state and skip the 12–15 s cartridge self-test. `savToJson(bytes)` decodes the
-inverse — the read direction TS never had before the port.
+state and skip the 12–15 s cartridge self-test. `decodeSav(bytes)` is the
+inverse: a `.sav` read back into the model.
 
 **Correctness rationale (frozen goldens + corpus byte-identity).**
 Byte-identical round-tripping only proves *losslessness*, not that the old-format

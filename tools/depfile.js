@@ -1,6 +1,6 @@
 // Make-style depfile writing, with no dependencies of its own: tools/build-pack-parts.mjs runs from a pack SDK, which
 // carries esbuild and nothing else (tools/esbuild-shared.js resolves dpf.js at load, so it cannot be required there).
-// tools/esbuild-shared.js re-exports both functions for the other build scripts.
+// tools/esbuild-shared.js re-exports writeDepfile for the UI bundle's scripts.
 const fs = require("fs");
 const path = require("path");
 

@@ -1,9 +1,6 @@
-// Shared esbuild plumbing for the Node build scripts (build-ui.js,
-// build-session.js, build-shared-modules.mjs, gen-rpc-ts.js). One esbuild (the workspace devDependency, not
-// the copy vendored in deps/lv_binding_js), one alias map, one set of depfile
-// helpers — so the bundler config lives in a single place.
-//
-// esbuild has a native `alias` option, so esbuild-plugin-alias is gone.
+// Shared esbuild plumbing for the UI bundle (build-ui.js, and through it build-shared-modules.mjs and
+// test/script/bundle-views.mjs): one esbuild (the workspace devDependency, not the copy vendored in
+// deps/lv_binding_js) and one alias map, so the bundler config lives in a single place.
 //
 // Resolution notes (load-bearing):
 //   - CMake runs these scripts with cwd = the build dir, so every consumer sets
@@ -14,11 +11,10 @@
 //   - `quickjsTarget` keeps output within what QuickJS-ng (the txiki runtime
 //     that evals the bundle, via tjsc bytecode) can parse.
 
-const fs = require("fs");
 const path = require("path");
 
 const esbuild = require("esbuild");
-const { writeDepfile, escapeMake } = require("./depfile");
+const { writeDepfile } = require("./depfile");
 
 const REPO_ROOT = path.resolve(__dirname, "..");
 
@@ -35,12 +31,8 @@ const RPCPP_TS_DIR   = path.join(DPFJS_DIR, "deps/rpcpp/clients/typescript");
 // resolve against the consumer's install.
 const WORKSPACE_NODE_MODULES = path.join(REPO_ROOT, "node_modules");
 
-// The generated typed RPC clients (derived; produced by gen-rpc-ts.js).
-const GENERATED_RPC_TS     = path.join(REPO_ROOT, "build/ui/generated/PluginService.ts");
-const GENERATED_HARNESS_TS = path.join(REPO_ROOT, "build/generated/HarnessService.ts");
-
-// The @retroplug/retroplug workspace package entry (the TS layer over native).
-const RETROPLUG_TS = path.join(REPO_ROOT, "packages/retroplug/src/index.ts");
+// The generated typed RPC client (derived).
+const GENERATED_RPC_TS = path.join(REPO_ROOT, "build/ui/generated/PluginService.ts");
 
 // react / react-reconciler / scheduler live in the dpf.js lv_binding_js
 // submodule's node_modules, so the UI bundle keeps one nodePath into it.
@@ -67,12 +59,6 @@ const quickjsTarget    = "es2020";
 module.exports = {
     esbuild,
     REPO_ROOT,
-    DPFJS_DIR,
-    LV_BINDING_DIR,
-    RPCPP_TS_DIR,
-    GENERATED_RPC_TS,
-    GENERATED_HARNESS_TS,
-    RETROPLUG_TS,
     reactNodePath,
     WORKSPACE_NODE_MODULES,
     uiAliases,
@@ -80,5 +66,4 @@ module.exports = {
     bundleMainFields,
     quickjsTarget,
     writeDepfile,
-    escapeMake,
 };
