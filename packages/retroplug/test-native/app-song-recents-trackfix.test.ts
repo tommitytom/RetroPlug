@@ -12,11 +12,8 @@
 // The runner loads consolefix and trackfix for this file (CONSOLE_FIXTURE_FILES). Run with:
 // `pnpm test:native app-song-recents-trackfix`.
 import { test, expect } from "@retroplug/testing";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { buildAppRegistry } from "../src/appHost";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore, type SongSettle } from "../src/projectStore";
+import { bootSession } from "../src/bootSession";
+import type { SongSettle } from "../src/projectStore";
 import { trackfixSongCatalog } from "../../native/test/packs/console-fixture/tracker/ts/catalog";
 import { packSongs, TF_RAM } from "../../native/test/packs/console-fixture/tracker/ts/format";
 
@@ -30,7 +27,7 @@ const LOW = 60;
 const HIGH = 72;
 
 test("the project row waits for the boot, a Recent row's song lands after it, and rows stay one per song", () => {
-  const be = createRealBackend();
+  const { backend: be, recent, project, audio } = bootSession();
   // A private copy of the cart with its battery beside it, so the project is self-contained and the core boots from
   // the sibling `.sav` exactly as a user's project does.
   const romCopy = `${__CONFIG_DIR__}/tf-recents.rpfix`;
@@ -39,9 +36,6 @@ test("the project row waits for the boot, a Recent row's song lands after it, an
   expect(be.writeFile(romCopy, be.readFile(ROM_SRC)!)).toBeTruthy();
   expect(be.writeFile(savPath, packSongs([{ name: "ALFA", note: LOW }, { name: "BETA", note: HIGH }]))).toBeTruthy();
 
-  const audio = createAudioDriver();
-  const recent = new RecentStore(be);
-  const project = new ProjectStore(be, recent, buildAppRegistry());
   project.systems.setBatteryFlush(false);
   const id = project.systems.addSystem(romCopy);
   expect(typeof id).toBe("number");

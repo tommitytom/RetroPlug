@@ -8,11 +8,7 @@
 // file: whole-mix RMS needs an isolated native engine.)
 import { test, expect } from "@retroplug/testing";
 import { rms } from "@retroplug/testing/audio";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 
 // mGB listens on a MIDI channel per pulse voice; a C-major chord is one note per channel.
 const CHORD: number[][] = [
@@ -22,11 +18,7 @@ const CHORD: number[][] = [
 ];
 
 test("mGB plays a MIDI chord driven through the app stores (composition root)", () => {
-  const be = createRealBackend();
-  const registry = buildAppRegistry();
-  const recent = new RecentStore(be);
-  const project = new ProjectStore(be, recent, registry);
-  const audio = createAudioDriver();
+  const { project, audio } = bootSession();
 
   // Embedded mGB → the ROM provider attaches the `mgb` role; the store publishes the projected structure.
   const id = project.systems.loadEmbedded("mgb")!;

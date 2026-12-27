@@ -4,18 +4,10 @@
 // the data an EmulatorTile blits into an LVGL Canvas. (Frames are produced by the core rendering vblanks
 // during processBlock, independent of the script nodes, so no protocol node is placed here.)
 import { test, expect } from "@retroplug/testing";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 
 test("getFrame returns a live per-system framebuffer once the core has rendered", () => {
-  const be = createRealBackend();
-  const registry = buildAppRegistry();
-  const recent = new RecentStore(be);
-  const project = new ProjectStore(be, recent, registry);
-  const audio = createAudioDriver();
+  const { backend: be, project, audio } = bootSession();
 
   const id = project.systems.loadEmbedded("mgb")!;
   expect(typeof id).toBe("number");
@@ -58,9 +50,7 @@ test("getFrame returns a live per-system framebuffer once the core has rendered"
 // it holds, the answer carries no pixels (no frame copy, and the tile skips its redraw). The moment the core publishes
 // again the version moves and the pixels come back.
 test("getFrameIfChanged sends pixels only when the core has published a new frame", () => {
-  const be = createRealBackend();
-  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
-  const audio = createAudioDriver();
+  const { backend: be, project, audio } = bootSession();
   const id = project.systems.loadEmbedded("mgb")!;
 
   audio.renderAudio(500);

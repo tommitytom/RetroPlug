@@ -7,19 +7,14 @@
 //      rendered, and a removed core's slot is released (its reads go null).
 import { test, expect } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
 import { SystemsStore } from "../src/systemsStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 import { gbRomBattery } from "../test/systems/fixtures";
 
 declare const __CONFIG_DIR__: string;
 
 test("frame + state read through the registry while the background audio thread runs", () => {
-  const be = createRealBackend();
-  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
-  const audio = createAudioDriver();
+  const { backend: be, project, audio } = bootSession();
 
   // Ownership discipline (per dsp-threaded): construct BEFORE startAudio.
   const id = project.systems.loadEmbedded("mgb")!;

@@ -7,11 +7,7 @@
 // system's audio. (One test per file: whole-mix RMS needs an isolated native engine.)
 import { test, expect, skip } from "@retroplug/testing";
 import { rms } from "@retroplug/testing/audio";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 import { savFrom, type SavInput } from "@retroplug/lsdj";
 
 declare const __RESOURCES_DIR__: string;
@@ -32,13 +28,8 @@ const SYNC_MIDI_SONG: SavInput = {
 };
 
 test("the store's lsdj-sync role is the sole clock that makes an armed LSDj sing", () => {
-  const be = createRealBackend();
+  const { backend: be, project, audio } = bootSession();
   if (!be.fileExists(LSDJ)) skip(`app-play-lsdj: LSDj ROM not found at ${LSDJ}`); // no resources on disk (e.g. resource-less CI) — the devcontainer has it
-
-  const registry = buildAppRegistry();
-  const recent = new RecentStore(be);
-  const project = new ProjectStore(be, recent, registry);
-  const audio = createAudioDriver();
 
   // Boot LSDj from the authored SYNC=MIDI sav via the store's load seam. `adopt` reads the real
   // header, so the ROM provider attaches lsdj-sync (mode 1 default). Its publish carries the pipeline,

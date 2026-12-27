@@ -7,16 +7,10 @@
 // instance actually lands. Resource-free (embedded mGB). Ownership discipline (per dsp-threaded):
 // construct BEFORE startAudio; read systemCount only AFTER stopAudio.
 import { test, expect } from "@retroplug/testing";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 
 test("duplicate (TS orchestration) clones off the state snapshot while the audio thread runs", () => {
-  const be = createRealBackend();
-  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
-  const audio = createAudioDriver();
+  const { project, audio } = bootSession();
 
   const id = project.systems.loadEmbedded("mgb")!;
   expect(typeof id).toBe("number");

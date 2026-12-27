@@ -9,11 +9,7 @@
 // The runner loads consolefix and trackfix for this file (CONSOLE_FIXTURE_FILES). Run with:
 // `pnpm test:native trackfix-working-song-save`.
 import { test, expect } from "@retroplug/testing";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { buildAppRegistry } from "../src/appHost";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
+import { bootSession } from "../src/bootSession";
 import { saveWorkingSong } from "../src/tracker/liveSav";
 import { flushDirtySram } from "../src/sramAutoSave";
 import { hasUnsavedChanges, unsavedChanges } from "../src/unsavedChanges";
@@ -34,13 +30,11 @@ const NAME = "MYSG";
 
 /** A cart with NO battery file beside it: a new user's cart, whose battery has no directory. */
 function freshCart(stem: string) {
-  const be = createRealBackend();
+  const { backend: be, project, audio } = bootSession();
   const romCopy = `${__CONFIG_DIR__}/${stem}.rpfix`;
   const savPath = `${__CONFIG_DIR__}/${stem}.sav`;
   expect(be.writeFile(romCopy, be.readFile(ROM_SRC)!)).toBeTruthy();
   if (be.fileExists(savPath)) be.deleteFile(savPath);
-  const audio = createAudioDriver();
-  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
   // adopt is quiet (no dirty flag), as a loaded project's systems are: only the working song is unsaved.
   expect(project.systems.adopt({ romPath: romCopy })).toBeTruthy();
   const id = () => project.systems.primary()!.id;

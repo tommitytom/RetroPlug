@@ -5,18 +5,10 @@
 // — the boot screen skipped, silent). Here fastBoot=false runs the boot ROM, which chimes.
 import { test, expect } from "@retroplug/testing";
 import { rms } from "@retroplug/testing/audio";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 
 test("a system adopted with fastBoot=false plays the GB boot chime (construct-time role config)", () => {
-  const be = createRealBackend();
-  const registry = buildAppRegistry();
-  const recent = new RecentStore(be);
-  const project = new ProjectStore(be, recent, registry);
-  const audio = createAudioDriver();
+  const { project, audio } = bootSession();
 
   // Adopt the embedded mGB with an explicit sameboy role whose fastBoot is FALSE, so construct runs
   // the boot ROM instead of skipping it. (adopt is the load seam; it forwards the sameboy role config
@@ -39,10 +31,7 @@ test("a system adopted with fastBoot=false plays the GB boot chime (construct-ti
 });
 
 test("a label native cannot read is left out of the build, not defaulted over the fields beside it", () => {
-  const be = createRealBackend();
-  const registry = buildAppRegistry();
-  const project = new ProjectStore(be, new RecentStore(be), registry);
-  const audio = createAudioDriver();
+  const { project, audio } = bootSession();
 
   // A newer build's palette label (additive, so no version bump) beside a construct-time field the core does read.
   // The document writes only the fields the node takes, so the unknown label is left out and the readable fastBoot

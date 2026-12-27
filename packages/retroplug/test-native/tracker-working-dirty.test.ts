@@ -12,11 +12,7 @@
 // this at the shared resources tree would destroy the fixture's working song (which is exactly the bug
 // under test, and exactly how it was destroyed once already).
 import { test, expect, skip } from "@retroplug/testing";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 import { mutateLiveSav } from "../src/tracker/liveSav";
 import { lsdjSongCatalog } from "@retroplug/lsdj/lsdjSongCatalog";
 
@@ -34,7 +30,7 @@ const peak = (a: Float32Array): number => {
 };
 
 test("lsdj: a loaded song stays clean across 30s of PLAYBACK on a real core (no false positives)", () => {
-  const be = createRealBackend();
+  const { backend: be, project, audio } = bootSession();
   if (!be.fileExists(LSDJ_ROM) || !be.fileExists(LSDJ_SAV)) skip("no LSDj cart");
 
   // Copy - the Load below writes the .sav.
@@ -42,8 +38,6 @@ test("lsdj: a loaded song stays clean across 30s of PLAYBACK on a real core (no 
   expect(be.writeFileAtomic(rom, be.readFile(LSDJ_ROM)!)).toBeTruthy();
   expect(be.writeFileAtomic(sav, be.readFile(LSDJ_SAV)!)).toBeTruthy();
 
-  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
-  const audio = createAudioDriver();
   expect(project.systems.addSystem(rom) != null).toBeTruthy();
   audio.renderAudio(3000);
 

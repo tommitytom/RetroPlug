@@ -6,12 +6,8 @@
 // thing composes with real readSram snapshots and real file IO. What it does NOT cover is the frame-tick
 // registration in useSramAutoSave/App.tsx, which follows the same untested convention as useSongWatch.
 import { test, expect, skip } from "@retroplug/testing";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
 import { UserConfigStore } from "../src/userConfigStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 import { SramAutoSaver } from "../src/sramAutoSave";
 
 declare const __RESOURCES_DIR__: string;
@@ -20,15 +16,13 @@ declare const __CONFIG_DIR__: string;
 const SRC = __RESOURCES_DIR__ + "/roms/lsdj942telemelt_5songs";
 
 test("Continuous mirrors a live battery to its .sav with no explicit save", () => {
-  const be = createRealBackend();
+  const { backend: be, project, audio } = bootSession();
   if (!be.fileExists(SRC + ".gbc")) skip("no LSDj cart");
   const rom = __CONFIG_DIR__ + "/cont.gbc", sav = __CONFIG_DIR__ + "/cont.sav";
   be.writeFileAtomic(rom, be.readFile(SRC + ".gbc")!);
   be.writeFileAtomic(sav, be.readFile(SRC + ".sav")!);
 
-  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
   const userConfig = new UserConfigStore(be);
-  const audio = createAudioDriver();
   const id = project.systems.addSystem(rom)!;
   audio.renderAudio(2000);
 

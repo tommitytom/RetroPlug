@@ -6,21 +6,13 @@
 // embedded mGB, no ROM file. Ownership discipline (per dsp-threaded): construct BEFORE startAudio; never
 // read core state while the thread runs - a button press is a WRITE over the queue, the intended path.
 import { test, expect } from "@retroplug/testing";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 
 const RIGHT = 0; // GameboyButton::Right
 const START = 7; // GameboyButton::Start
 
 test("pressButton reaches a live core quiescent AND while the audio thread runs", () => {
-  const be = createRealBackend();
-  const registry = buildAppRegistry();
-  const recent = new RecentStore(be);
-  const project = new ProjectStore(be, recent, registry);
-  const audio = createAudioDriver();
+  const { project, audio } = bootSession();
 
   const id = project.systems.loadEmbedded("mgb")!;
   expect(typeof id).toBe("number");

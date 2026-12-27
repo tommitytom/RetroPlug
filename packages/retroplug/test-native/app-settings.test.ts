@@ -7,11 +7,7 @@
 // One mGB system at a time: whole-mix RMS needs a single system in the shared native engine.
 import { test, expect } from "@retroplug/testing";
 import { rms } from "@retroplug/testing/audio";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 
 // A C-major chord (one note per mGB pulse channel) that mGB sustains — so a later gain edit acts on
 // a still-ringing voice.
@@ -22,9 +18,7 @@ const CHORD: number[][] = [
 ];
 
 // One project for the file: its graph is the engine's (one publisher per Engine), and each test removes what it built.
-const be = createRealBackend();
-const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
-const audio = createAudioDriver();
+const { project, audio } = bootSession();
 
 // Warm a fresh mGB up (GB boot + mGB firmware init), sound the chord, and measure it.
 const chordRms = (): number => {

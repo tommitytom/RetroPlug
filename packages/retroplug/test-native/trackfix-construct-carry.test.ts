@@ -7,11 +7,7 @@
 // The runner loads consolefix and trackfix for this file (CONSOLE_FIXTURE_FILES). Run with:
 // `pnpm test:native trackfix-construct-carry`.
 import { test, expect } from "@retroplug/testing";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { buildAppRegistry } from "../src/appHost";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
+import { bootSession } from "../src/bootSession";
 import { TF_RAM, nameBytes } from "../../native/test/packs/console-fixture/tracker/ts/format";
 
 declare const __TRACKFIX_PACK__: string;
@@ -22,11 +18,9 @@ const TICK_MS = 50;
 const NOTE = 67;
 
 test("a construct-time layout edit rebuilds the cart and carries its unsaved working song across", () => {
-  const be = createRealBackend();
+  const { backend: be, project, audio } = bootSession();
   const rom = `${__CONFIG_DIR__}/tf-carry.rpfix`;
   expect(be.writeFile(rom, be.readFile(ROM_SRC)!)).toBeTruthy();
-  const audio = createAudioDriver();
-  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
   project.systems.setBatteryFlush(false);
   const before = project.systems.addSystem(rom)!;
   expect(typeof before).toBe("number");

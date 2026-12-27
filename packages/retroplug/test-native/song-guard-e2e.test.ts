@@ -1,11 +1,7 @@
 // End-to-end on a REAL cart: the guard fires on genuinely dirty work, Save & Load preserves it, and a
 // .bak lands next to the sav. Operates on a temp copy.
 import { test, expect, skip } from "@retroplug/testing";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 import { mutateLiveSav, songLoadWouldDiscard } from "../src/tracker/liveSav";
 import { lsdjSongCatalog } from "@retroplug/lsdj/lsdjSongCatalog";
 import { saveWorkingToCatalog } from "@retroplug/lsdj/lsdjSongOps";
@@ -15,15 +11,13 @@ declare const __RESOURCES_DIR__: string;
 declare const __CONFIG_DIR__: string;
 
 test("e2e: dirty working song is detected, Save & Load preserves it, .bak is written", () => {
-  const be = createRealBackend();
+  const { backend: be, project, audio } = bootSession();
   const src = __RESOURCES_DIR__ + "/roms/lsdj942telemelt_5songs";
   if (!be.fileExists(src + ".gbc")) skip("");
   const rom = __CONFIG_DIR__ + "/t.gbc", sav = __CONFIG_DIR__ + "/t.sav";
   be.writeFileAtomic(rom, be.readFile(src + ".gbc")!);
   be.writeFileAtomic(sav, be.readFile(src + ".sav")!);
 
-  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
-  const audio = createAudioDriver();
   project.systems.addSystem(rom);
   audio.renderAudio(3000);
 

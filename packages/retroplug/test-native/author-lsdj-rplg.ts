@@ -9,11 +9,7 @@
 //   __SCENARIO__  "midi-metro" | "arduinoboy-metro" | "midi-drift"
 //   __LSDJ_ROM__  absolute ROM path
 //   __RPLG_OUT__  absolute output .rplg.zip path
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 import { savFrom, type SavInput, type SongSettings } from "@retroplug/lsdj";
 import type { LsdjSyncMode } from "@retroplug/lsdj/enums";
 
@@ -61,9 +57,7 @@ if (!scenario) throw new Error(`unknown scenario: ${__SCENARIO__}`);
 
 const sav = savFrom({ workingSong: { settings: { syncMode: scenario.syncMode }, ...scenario.song } });
 
-const be = createRealBackend();
-const audio = createAudioDriver();
-const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
+const { project, audio } = bootSession();
 
 // Adopt the LSDj ROM with the authored sav (auto-attaches sameboy + lsdj-sync via romProviders), then
 // set the lsdj-sync mode + autoStart for this scenario. The armed state can't be captured in a savestate
