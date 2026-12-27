@@ -2,11 +2,7 @@
 // velocity 127. Measurement harness, not a regression guard — see audio-levels-lib.ts.
 // Run with:  node packages/retroplug/scripts/run-native-tests.mjs audio-levels-gb
 import { test, expect } from "@retroplug/testing";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 import { peak } from "@retroplug/testing/audio";
 import { report, sustain, sustainPerChannel, AUDIBLE } from "./audio-levels-lib";
 
@@ -15,9 +11,7 @@ const NOTES = [[0x90, 48, 127], [0x91, 55, 127], [0x92, 60, 127], [0x93, 40, 127
 const NAMES = ["Pulse 1", "Pulse 2", "Wave", "Noise"];
 
 test("audio levels: SameBoy (mGB)", () => {
-  const be = createRealBackend();
-  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
-  const audio = createAudioDriver(project.graph);
+  const { project, audio } = bootSession();
   const id = project.systems.loadEmbedded("mgb")!;
   audio.renderAudio(1500); // boot + firmware init
 

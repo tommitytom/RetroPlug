@@ -2,19 +2,14 @@
 // its core reports as the counter consolefix.pace (0 exact, 1 fast). The graph build resolves the role's `auto` per
 // host, so the node, built from the pack on this tier, only ever sees exact or fast.
 import { test, expect } from "@retroplug/testing";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 
 declare const __CONSOLEFIX_ROMS__: string;
 
 function session() {
-  const be = createRealBackend();
-  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
+  const { backend: be, project, audio } = bootSession();
   project.systems.setBatteryFlush(false);
-  return { be, audio: createAudioDriver(project.graph), project };
+  return { be, audio, project };
 }
 
 test("auto runs exact, then fast under the host's performance defaults; an explicit value wins either way", () => {

@@ -6,11 +6,7 @@
 // duplicated four ways could never show. spec/10 §5.
 import { test, expect } from "@retroplug/testing";
 import { rms } from "@retroplug/testing/audio";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 
 // One note per mGB voice (ch0→Pulse1, ch1→Pulse2, ch2→Wave); Noise (ch3) is left unplayed.
 const CHORD: number[][] = [
@@ -20,11 +16,7 @@ const CHORD: number[][] = [
 ];
 
 test("mGB renders as four isolated Game Boy channels (renderAudioPerChannel)", () => {
-  const be = createRealBackend();
-  const registry = buildAppRegistry();
-  const recent = new RecentStore(be);
-  const project = new ProjectStore(be, recent, registry);
-  const audio = createAudioDriver(project.graph);
+  const { project, audio } = bootSession();
 
   const id = project.systems.loadEmbedded("mgb")!;
   expect(typeof id).toBe("number");

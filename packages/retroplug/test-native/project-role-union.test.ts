@@ -13,11 +13,7 @@
 //
 // The runner loads consolefix and trackfix for this file (CONSOLE_FIXTURE_FILES).
 import { test, expect } from "@retroplug/testing";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { ProjectStore } from "../src/projectStore";
-import { RecentStore } from "../src/recentStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 
 declare const __TRACKFIX_PACK__: string;
 declare const __CONFIG_DIR__: string;
@@ -59,13 +55,12 @@ function staleProjectJson(romPath: string): string {
 }
 
 test("a project saved before trackfix-sync existed loads WITH it, and the DAW can clock it", () => {
-  const be = createRealBackend();
+  const { backend: be, project, audio } = bootSession();
   const romPath = __CONFIG_DIR__ + "/stale.rpfix";
   expect(be.writeFile(romPath, be.readFile(ROM_SRC)!)).toBeTruthy();
   const projPath = __CONFIG_DIR__ + "/stale.rplg";
   expect(be.writeFile(projPath, new TextEncoder().encode(staleProjectJson(romPath)))).toBeTruthy();
 
-  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
   project.systems.setBatteryFlush(false);
   const outcome = project.load(projPath);
   expect(outcome.kind).toBe("loaded");
@@ -83,7 +78,6 @@ test("a project saved before trackfix-sync existed loads WITH it, and the DAW ca
 
   // --- and it actually syncs ---
   const id = view[0].id;
-  const audio = createAudioDriver(project.graph);
   audio.setBpm(120);
   // The load's publish placed the system's trackfix-sync node: idle until the transport runs.
   audio.renderAudio(300); // past the core's boot window

@@ -2,11 +2,7 @@
 // (a Game Boy ROM under a .nes name still builds a SameBoy core). The NES, GBA, SMS and Game Gear boot cases
 // (a published framebuffer through the stores, with the SMS and GG geometry) run in a console pack's repo.
 import { test, expect } from "@retroplug/testing";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 
 declare const __CONFIG_DIR__: string;
 declare const __MGB_ROM__: string;
@@ -17,11 +13,9 @@ declare const __MGB_ROM__: string;
 // replaced `core` with: there is no wire field to omit, so the guard is the mapping itself. The vehicle is the
 // committed mGB Game Boy ROM under a .nes name, so a Game Boy core (SameBoy, in the host) is what must be built.
 test("the store picks a system's node type from the ROM it detects, not the file's extension", () => {
-  const be = createRealBackend();
+  const { backend: be, project, audio } = bootSession();
   const lying = `${__CONFIG_DIR__}/app-cores/lies.nes`; // a Game Boy ROM under a NES extension
   expect(be.writeFileAtomic(lying, be.readFile(__MGB_ROM__)!)).toBeTruthy();
-  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
-  const audio = createAudioDriver(project.graph);
   const res = project.systems.loadRom(lying);
   expect(res != null && "system" in res).toBeTruthy();
   const id = (res as { system: number }).system;

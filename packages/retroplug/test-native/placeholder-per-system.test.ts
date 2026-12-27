@@ -4,11 +4,7 @@
 //
 // Run with: `pnpm test:native placeholder-per-system`.
 import { test, expect } from "@retroplug/testing";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 
 const PROJECT = "/tmp/rp-placeholder-per-system.rplg";
 
@@ -19,9 +15,7 @@ const peak = (a: Float32Array): number => {
 };
 
 test("renderAudioPerSystem answers one buffer per slot, a placeholder's silent", () => {
-  const be = createRealBackend();
-  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
-  const audio = createAudioDriver(project.graph);
+  const { backend: be, project, audio } = bootSession();
   const systems = [
     { platform: "gb", core: "sameboy", embeddedRom: "mgb" },
     { platform: "zz-missing", core: "zz-core", romPath: "/nowhere/song.zz", roles: [{ kind: "zz-core", config: {} }] },

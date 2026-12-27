@@ -11,23 +11,22 @@
 // Run with: `pnpm test:native app-empty-sav`.
 import { test, expect } from "@retroplug/testing";
 import { rms } from "@retroplug/testing/audio";
-import { createRealBackend } from "../src/realBackend";
 import type { Backend } from "../src/backend";
-import { createAudioDriver, type AudioDriver } from "../src/audioDriver";
+import type { AudioDriver } from "../src/audioDriver";
 import { RecentStore } from "../src/recentStore";
 import { ProjectStore } from "../src/projectStore";
 import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 
 declare const __CONSOLEFIX_ROMS__: string;
 const TONE = __CONSOLEFIX_ROMS__ + "/tone.rpfix";
 
 function session(): { be: Backend; audio: AudioDriver; project: ProjectStore } {
-  const be = createRealBackend();
-  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
+  const { backend: be, project, audio } = bootSession();
   // A rebuild flushes the battery it replaces to the cart's sibling .sav: nothing here may write to the 0-byte file
   // this case is about (the offline render's own setting, setBatteryFlush).
   project.systems.setBatteryFlush(false);
-  return { be, audio: createAudioDriver(project.graph), project };
+  return { be, audio, project };
 }
 
 const ROM = "/tmp/rp-empty-sav.rpfix";

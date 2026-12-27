@@ -20,12 +20,12 @@
 // Run with: `pnpm test:native app-construct-edit`.
 import { test, expect, skip } from "@retroplug/testing";
 import { rms } from "@retroplug/testing/audio";
-import { createRealBackend } from "../src/realBackend";
 import { MemoryRegion, type Backend } from "../src/backend";
-import { createAudioDriver, type AudioDriver } from "../src/audioDriver";
+import type { AudioDriver } from "../src/audioDriver";
 import { RecentStore } from "../src/recentStore";
 import { ProjectStore } from "../src/projectStore";
 import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 
 declare const __CONFIG_DIR__: string;
 declare const __RESOURCES_DIR__: string;
@@ -39,12 +39,11 @@ const LSDJ = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_4_2.gb";
 const RAM_LAYOUT = 2;
 
 function session(): { be: Backend; audio: AudioDriver; project: ProjectStore } {
-  const be = createRealBackend();
-  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
+  const { backend: be, project, audio } = bootSession();
   // A rebuild flushes the battery it replaces to the cart's sibling .sav; these are measurements against the fixtures
   // on disk, so nothing here may write to one (the offline render's own setting, setBatteryFlush).
   project.systems.setBatteryFlush(false);
-  return { be, audio: createAudioDriver(project.graph), project };
+  return { be, audio, project };
 }
 
 /** A copy of a fixture ROM in this file's scratch folder, so a case may rewrite or delete it. */

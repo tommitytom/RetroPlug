@@ -3,19 +3,14 @@
 // a core that counts nothing (mGB) answers an empty record, and a dead id the same, so a polling caller never guards.
 // A NES pack's counters (n8.dmcFetchesDuringDma, n8.cartReadsDuringDma) are held in that pack's repo.
 import { test, expect } from "@retroplug/testing";
-import { createRealBackend } from "../src/realBackend";
-import { createAudioDriver } from "../src/audioDriver";
-import { RecentStore } from "../src/recentStore";
-import { ProjectStore } from "../src/projectStore";
-import { buildAppRegistry } from "../src/appHost";
+import { bootSession } from "../src/bootSession";
 
 declare const __CONSOLEFIX_ROMS__: string;
 
 function session() {
-  const be = createRealBackend();
-  const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
+  const { backend: be, project, audio } = bootSession();
   project.systems.setBatteryFlush(false);
-  return { be, audio: createAudioDriver(project.graph), project };
+  return { be, audio, project };
 }
 
 test("a core's counters come back by name, and grow as it runs", () => {
