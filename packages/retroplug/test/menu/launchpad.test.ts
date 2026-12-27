@@ -16,7 +16,7 @@
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
-import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
+import { buildInstanceMenu } from "../../ui/screens/menu/menuDefs";
 import type { MenuItem } from "@retroplug/ui/menu";
 import { PRO_MK3, deviceInquiry, exitToLiveMode, modelQuery } from "@retroplug/launchpad";
 import {
@@ -35,28 +35,12 @@ import { boolField, clampedInt } from "@retroplug/core/configFields";
 import { z } from "zod";
 import * as R from "@retroplug/lsdj/codec/regions";
 import { gbRom, lsdjRom } from "../systems/fixtures";
+import { menuCtx } from "./_menuCtx";
 
 /** The project section the Launchpad pack contributes: a test reads it through the store's typed read, as a menu
  *  does. */
 const CONTROLLER_SECTION = "controller";
 const sectionOf = (stores: AppStores): ControllerSection => stores.project.section(CONTROLLER_SECTION);
-
-function ctxOf(stores: AppStores): MenuContext {
-  return {
-    stores,
-    settings: stores.project.settings(),
-    userConfig: stores.userConfig.config(),
-    bindings: stores.bindings.resolvedBindings(),
-    systems: stores.project.systems.view(),
-    recent: stores.recent.view(),
-    version: "",
-    newProject: () => {},
-    loadProject: () => {},
-    loadRomAsProject: () => {},
-    requestExit: () => {},
-    beginSongImport: () => {},
-  };
-}
 
 function submenuChildren(items: MenuItem[], id: string): MenuItem[] {
   const sm = items.find((i) => i.id === id);
@@ -272,7 +256,7 @@ function submenu(stores: AppStores, be: MockBackend): MenuItem[] {
     stores.project.systems.addSystem("/roms/a.gb");
   }
   const sys = stores.project.systems.view()[0];
-  return submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: sys }).items, "inst-launchpad");
+  return submenuChildren(buildInstanceMenu({ ...menuCtx(stores), system: sys }).items, "inst-launchpad");
 }
 
 /** Settings > MIDI's rows, which is where a control surface is FOUND. Needs the standalone flags the real host sets,
@@ -289,7 +273,7 @@ function midiSettingsRows(stores: AppStores, be: MockBackend): MenuItem[] {
       stores.project.systems.addSystem("/roms/a.gb");
     }
     const sys = stores.project.systems.view()[0];
-    const items = buildInstanceMenu({ ...ctxOf(stores), system: sys }).items;
+    const items = buildInstanceMenu({ ...menuCtx(stores), system: sys }).items;
     return submenuChildren(submenuChildren(items, "inst-settings"), "set-midi");
   } finally {
     midi.uninstall();

@@ -5,27 +5,12 @@
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
-import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
+import { buildInstanceMenu } from "../../ui/screens/menu/menuDefs";
 import type { MenuAction, MenuItem } from "@retroplug/ui/menu";
 import { ROM_SIZE, BANK_SIZE, PALETTE_SIZE, PALETTE_CHECK } from "@retroplug/lsdj/rom";
 import { gbRomBattery } from "../systems/fixtures";
+import { menuCtx } from "./_menuCtx";
 
-function ctxOf(stores: AppStores): MenuContext {
-  return {
-    stores,
-    settings: stores.project.settings(),
-    userConfig: stores.userConfig.config(),
-    bindings: stores.bindings.resolvedBindings(),
-    systems: stores.project.systems.view(),
-    recent: stores.recent.view(),
-    version: "",
-    newProject: () => {},
-    loadProject: () => {},
-    loadRomAsProject: () => {},
-    beginSongImport: () => {},
-    requestExit: () => {},
-  };
-}
 const findItem = (items: MenuItem[], id: string) => items.find((i) => i.id === id);
 function submenuChildren(items: MenuItem[], id: string): MenuItem[] {
   const sm = items.find((i) => i.id === id);
@@ -56,7 +41,7 @@ function lsdjRom1M(): Uint8Array {
 function lsdjKids(be: MockBackend, stores: AppStores, romPath: string): () => MenuItem[] {
   be.seed(romPath, lsdjRom1M());
   stores.project.systems.addSystem(romPath);
-  return () => submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj");
+  return () => submenuChildren(buildInstanceMenu({ ...menuCtx(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj");
 }
 
 test("the LSDj submenu shows Kits / Fonts / Palettes asset submenus for a full ROM (not for a plain Game Boy ROM)", () => {
@@ -67,7 +52,7 @@ test("the LSDj submenu shows Kits / Fonts / Palettes asset submenus for a full R
   be.seed("/roms/plain.gb", gbRomBattery());
   const plainId = stores.project.systems.addSystem("/roms/plain.gb")!;
   const plain = stores.project.systems.view().find((s) => s.id === plainId)!;
-  expect(findItem(buildInstanceMenu({ ...ctxOf(stores), system: plain }).items, "inst-lsdj")).toBe(undefined);
+  expect(findItem(buildInstanceMenu({ ...menuCtx(stores), system: plain }).items, "inst-lsdj")).toBe(undefined);
   stores.project.systems.removeSystem(plainId);
 
   const kids = lsdjKids(be, stores, "/roms/song.gb");

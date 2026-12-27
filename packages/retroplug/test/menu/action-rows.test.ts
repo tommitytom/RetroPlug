@@ -6,10 +6,11 @@ import { test, expect } from "@retroplug/testing";
 
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
-import { buildStartMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
+import { buildStartMenu } from "../../ui/screens/menu/menuDefs";
 import type { MenuItem } from "@retroplug/ui/menu";
 import type { UiAction } from "@retroplug/ui/contribution";
 import { assertUniqueMenuIds } from "../../ui/host/menuContributions";
+import { menuCtx } from "./_menuCtx";
 
 /** The one test action: a package-prefixed id (a dot, as the registry holds a contributed id), a backtick default and
  *  no pad default, which is the shapes the two real overlays' actions have. */
@@ -22,31 +23,13 @@ const TEST_ACTION: UiAction = {
 
 // The MenuContext App assembles from its hooks, minus React, with the test action injected in place of the registry's
 // list.
-function ctxOf(stores: AppStores, actions: readonly { pkg: string; action: UiAction }[]): MenuContext {
-  return {
-    stores,
-    settings: stores.project.settings(),
-    userConfig: stores.userConfig.config(),
-    bindings: stores.bindings.resolvedBindings(),
-    systems: stores.project.systems.view(),
-    recent: stores.recent.view(),
-    version: "",
-    newProject: () => {},
-    loadProject: () => {},
-    loadRomAsProject: () => {},
-    requestExit: () => {},
-    beginSongImport: () => {},
-    actions,
-  };
-}
-
 const kids = (items: MenuItem[], id: string): MenuItem[] => {
   const found = items.find((item) => item.id === id);
   return found && found.kind === "submenu" ? found.children ?? [] : [];
 };
 
 const bindingsMenu = (stores: AppStores, id: string): MenuItem[] => {
-  const ctx = ctxOf(stores, [{ pkg: "test", action: TEST_ACTION }]);
+  const ctx = menuCtx(stores, { actions: [{ pkg: "test", action: TEST_ACTION }] });
   return kids(kids(buildStartMenu(ctx).items, "start-settings"), id);
 };
 
@@ -122,7 +105,7 @@ test("a row id with a dot in it is an id like any other: unique, and kept whole"
   // composer's uniqueness check is over the whole string.
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
-  const tree = buildStartMenu(ctxOf(stores, [{ pkg: "test", action: TEST_ACTION }])).items;
+  const tree = buildStartMenu(menuCtx(stores, { actions: [{ pkg: "test", action: TEST_ACTION }] })).items;
   assertUniqueMenuIds(tree, "start"); // throws on a duplicate; a dotted id is not one
   const ids = run(stores).map((item) => item.id);
   expect(ids.filter((id) => id === "bind-act-test.debug-overlay").length).toBe(1);

@@ -13,7 +13,6 @@ import "../_trackfix";
 import "../_stubNes";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
-import { buildAppRegistry } from "../../src/appHost";
 import {
   renderSongs,
   runRenderJob,
@@ -23,6 +22,7 @@ import {
   type RenderOpts,
 } from "../../src/render";
 import { gbRom, lsdjRom } from "../systems/fixtures";
+import { renderCtx } from "./_renderCtx";
 import { packSongs, trackfixIntegration, trackfixRom, trackfixSongCatalog } from "../_trackfix";
 import { savBytes as lsdjSav } from "@retroplug/lsdj/testFixtures";
 import { definePackage } from "@retroplug/core/definePackage";
@@ -103,19 +103,6 @@ class Nr52Backend extends MockBackend {
   }
 }
 
-/** A context over `backend` with the mock's project store, which needs only the four calls buildSystem makes. */
-function ctxOf(backend: MockBackend, audio: RenderAudioDriver): RenderContext {
-  return {
-    backend,
-    audio,
-    registry: buildAppRegistry(),
-    project: {
-      graph: { setPerfDefaults: () => true },
-      systems: { addSystem: () => 1, view: () => [{ id: 1 }], adopt: () => {}, loadState: () => 1 },
-    } as unknown as RenderContext["project"],
-  };
-}
-
 const opts = (over: Partial<RenderOpts> & { rom: string }): RenderOpts => ({
   out: "/out/song.wav",
   maxDurationMs: 5000,
@@ -165,7 +152,7 @@ function splitConsoles(split: "pins" | "channels"): string {
 test("E1: a Game Boy ROM under a .bin extension renders its channels, because the content decides", () => {
   const backend = new MockBackend("/config");
   backend.seed("/roms/cart.bin", gbRom());
-  const ctx = ctxOf(backend, silentAudio(4));
+  const ctx = renderCtx(backend, silentAudio(4));
   const result = runRenderJob(ctx, opts({ rom: "/roms/cart.bin", split: "channels", durationMs: 50 }), {
     log: () => {},
     warn: () => {},
@@ -184,7 +171,7 @@ test("E2: an LSDj ROM with no battery auto-detects its length, because the ROM n
   // No sav is seeded at all: the old rule needed a 128 KiB LSDj image beside the ROM to choose the probe.
   const backend = new Nr52Backend("/config", 3);
   backend.seed("/roms/lsdj.gb", lsdjRom());
-  const result = runRenderJob(ctxOf(backend, silentAudio()), opts({ rom: "/roms/lsdj.gb" }), {
+  const result = runRenderJob(renderCtx(backend, silentAudio()), opts({ rom: "/roms/lsdj.gb" }), {
     log: () => {},
     warn: () => {},
   });
@@ -201,7 +188,7 @@ test("E2: a Game Boy ROM that is not LSDj runs the full cap, even beside an LSDj
   backend.seed("/roms/song.gb", gbRom()); // a Game Boy cart whose title is not LSDj's
   backend.seed("/roms/song.sav", lsdjSav("lsdj499")); // ... next to one, which the old rule polled
   const progress: number[] = [];
-  const result = runRenderJob(ctxOf(backend, silentAudio()), opts({ rom: "/roms/song.gb", out: undefined }), {
+  const result = runRenderJob(renderCtx(backend, silentAudio()), opts({ rom: "/roms/song.gb", out: undefined }), {
     log: () => {},
     warn: () => {},
     onRendered: (ms) => progress.push(ms),
@@ -221,7 +208,7 @@ test("E2: the same ROM's default file name comes from its own cart's battery", (
   const backend = new MockBackend("/config");
   backend.seed("/roms/lsdj.gb", lsdjRom());
   backend.seed("/roms/lsdj.sav", lsdjSav("lsdj499"));
-  const ctx = ctxOf(backend, silentAudio());
+  const ctx = renderCtx(backend, silentAudio());
   const result = runRenderJob(ctx, opts({ rom: "/roms/lsdj.gb", out: undefined, durationMs: 50 }), {
     log: () => {},
     warn: () => {},
@@ -238,7 +225,7 @@ test("a song the cart lists no slot for refuses the render before the boot, nami
   backend.seed("/roms/cart.rpfix", trackfixRom("TRAKFIX1"));
   backend.seed("/roms/cart.sav", packSongs([{ name: "PING", note: 69 }]));
   let boots = 0;
-  const ctx = ctxOf(backend, silentAudio());
+  const ctx = renderCtx(backend, silentAudio());
   ctx.project.systems.adopt = () => { boots++; return 1; };
   ctx.project.systems.addSystem = () => { boots++; return 1; };
   const quiet = { log: () => {}, warn: () => {} };
@@ -261,7 +248,7 @@ test("a song the cart cannot promote refuses the render before the boot, in the 
     backend.seed("/roms/cart.rpfix", trackfixRom(`${title}1`));
     backend.seed("/roms/cart.sav", packSongs([{ name: "PING", note: 69 }]));
     let boots = 0;
-    const ctx = ctxOf(backend, silentAudio());
+    const ctx = renderCtx(backend, silentAudio());
     ctx.project.systems.adopt = () => { boots++; return 1; };
     ctx.project.systems.addSystem = () => { boots++; return 1; };
     expect(
@@ -283,7 +270,7 @@ test("LSDj's --song matches a cart's 8-character name from a longer request", ()
   backend.seed("/roms/lsdj.gb", lsdjRom());
   backend.seed("/roms/lsdj.sav", lsdjSav("lsdj499")); // its one project is SNDTESTx
   const result = runRenderJob(
-    ctxOf(backend, silentAudio()),
+    renderCtx(backend, silentAudio()),
     opts({ rom: "/roms/lsdj.gb", song: "SNDTESTxyz", out: undefined, durationMs: 50 }),
     { log: () => {}, warn: () => {} },
   );
@@ -298,7 +285,7 @@ test("E4: --song on a ROM whose cart has no song hooks is refused, naming what t
   backend.seed("/roms/song.gb", gbRom());
   backend.seed("/roms/song.sav", lsdjSav("lsdj499"));
   let boots = 0;
-  const ctx = ctxOf(backend, silentAudio());
+  const ctx = renderCtx(backend, silentAudio());
   ctx.project.systems.adopt = () => { boots++; return 1; };
   ctx.project.systems.addSystem = () => { boots++; return 1; };
   const quiet = { log: () => {}, warn: () => {} };
@@ -314,7 +301,7 @@ test("E4: --list-songs on the same ROM is refused the same way", () => {
   const backend = new MockBackend("/config");
   backend.seed("/roms/song.gb", gbRom());
   backend.seed("/roms/song.sav", lsdjSav("lsdj499"));
-  expect(messageOf(() => renderSongs(ctxOf(backend, silentAudio()), opts({ rom: "/roms/song.gb" })))).toBe(
+  expect(messageOf(() => renderSongs(renderCtx(backend, silentAudio()), opts({ rom: "/roms/song.gb" })))).toBe(
     `render: --list-songs is a feature of ${songCarts()} (this ROM runs no tracker: its console is Game Boy)`,
   );
 });
@@ -326,7 +313,7 @@ test("E8: a ROM that cannot be read refuses the song flags, saying the file coul
   // tracker, which is not the reason.
   const backend = new MockBackend("/config");
   backend.seed("/roms/missing.sav", lsdjSav("lsdj499"));
-  const ctx = ctxOf(backend, silentAudio());
+  const ctx = renderCtx(backend, silentAudio());
   expect(messageOf(() => renderSongs(ctx, opts({ rom: "/roms/missing.gb" })))).toBe(
     `render: --list-songs is a feature of ${songCarts()} (this ROM could not be read)`,
   );
@@ -346,7 +333,7 @@ test("LSDj's song flags read the battery through the codec, so a malformed image
   const backend = new MockBackend("/config");
   backend.seed("/roms/lsdj.gb", lsdjRom());
   backend.seed("/roms/lsdj.sav", new Uint8Array(0x20000));
-  const ctx = ctxOf(backend, silentAudio());
+  const ctx = renderCtx(backend, silentAudio());
   expect(() => renderSongs(ctx, opts({ rom: "/roms/lsdj.gb" }))).toThrow("missing 'jk' SRAM init magic");
   expect(() =>
     runRenderJob(ctx, opts({ rom: "/roms/lsdj.gb", songIndex: 0, durationMs: 50 }), { log: () => {}, warn: () => {} }),
@@ -390,7 +377,7 @@ test("a render whose snapshot is gone refuses before it boots, when its spec say
   const backend = new MockBackend("/config");
   backend.seed("/roms/cart.gb", gbRom());
   let builds = 0;
-  const ctx = ctxOf(backend, silentAudio());
+  const ctx = renderCtx(backend, silentAudio());
   const tracking = {
     ...ctx,
     project: {

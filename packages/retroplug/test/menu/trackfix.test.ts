@@ -6,29 +6,14 @@
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
-import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
+import { buildInstanceMenu } from "../../ui/screens/menu/menuDefs";
 import type { MenuAction, MenuItem } from "@retroplug/ui/menu";
 import { commitTrackfixUi, packSongs, trackfixRam, trackfixRom } from "../_trackfix";
 import { toneRom } from "../systems/fixtures";
+import { menuCtx } from "./_menuCtx";
 
 commitTrackfixUi();
 
-function ctxOf(stores: AppStores): MenuContext {
-  return {
-    stores,
-    settings: stores.project.settings(),
-    userConfig: stores.userConfig.config(),
-    bindings: stores.bindings.resolvedBindings(),
-    systems: stores.project.systems.view(),
-    recent: stores.recent.view(),
-    version: "",
-    newProject: () => {},
-    loadProject: () => {},
-    loadRomAsProject: () => {},
-    beginSongImport: () => {},
-    requestExit: () => {},
-  };
-}
 const findItem = (items: MenuItem[], id: string) => items.find((i) => i.id === id);
 function submenuChildren(items: MenuItem[], id: string): MenuItem[] {
   const sm = items.find((i) => i.id === id);
@@ -49,7 +34,7 @@ function trackfixSystem(be: MockBackend, stores: AppStores): { id: number; items
   be.setSram(id, battery());
   const items = () => {
     const sys = stores.project.systems.view().find((s) => s.id === id)!;
-    return buildInstanceMenu({ ...ctxOf(stores), system: sys }).items;
+    return buildInstanceMenu({ ...menuCtx(stores), system: sys }).items;
   };
   return { id, items };
 }
@@ -61,7 +46,7 @@ test("the Trackfix submenu appears only for a trackfix ROM and holds Songs and P
   const plainId = stores.project.systems.addSystem("/roms/plain.rpfix")!;
   const plain = stores.project.systems.view().find((s) => s.id === plainId)!;
   expect(plain.platform).toBe("fixture");
-  expect(findItem(buildInstanceMenu({ ...ctxOf(stores), system: plain }).items, "inst-trackfix")).toBe(undefined);
+  expect(findItem(buildInstanceMenu({ ...menuCtx(stores), system: plain }).items, "inst-trackfix")).toBe(undefined);
 
   const { items } = trackfixSystem(be, stores);
   const sub = findItem(items(), "inst-trackfix")!;
@@ -82,7 +67,7 @@ test("an unsupported trackfix build greys the submenu out as a disabled '(Unsupp
   const id = stores.project.systems.addSystem("/roms/old.rpfix")!;
   const sys = stores.project.systems.view().find((s) => s.id === id)!;
   expect(sys.roles.map((r) => r.kind).includes("trackfix")).toBe(true);
-  const item = findItem(buildInstanceMenu({ ...ctxOf(stores), system: sys }).items, "inst-trackfix")!;
+  const item = findItem(buildInstanceMenu({ ...menuCtx(stores), system: sys }).items, "inst-trackfix")!;
   expect(item.kind).toBe("action"); // a disabled leaf, not the submenu
   expect(item.label).toBe("Trackfix (Unsupported Version)");
   expect(item.disabled).toBe(true);

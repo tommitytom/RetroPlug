@@ -4,29 +4,14 @@
 // (readSram → swap → loadSram), the LSDj half of the song-menu unification.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
-import { composeAppStores, type AppStores } from "../../src/appStores";
-import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
+import { composeAppStores } from "../../src/appStores";
+import { buildInstanceMenu } from "../../ui/screens/menu/menuDefs";
 import type { MenuItem } from "@retroplug/ui/menu";
 import { savFrom, injectSong, listProjects, loadSongToWorking, decompressSlot, decodeLsdsngRaw } from "@retroplug/lsdj";
 import { ROM_SIZE, BANK_SIZE, PALETTE_SIZE, PALETTE_CHECK } from "@retroplug/lsdj/rom";
 import { gbRomBattery } from "../systems/fixtures";
+import { menuCtx } from "./_menuCtx";
 
-function ctxOf(stores: AppStores): MenuContext {
-  return {
-    stores,
-    settings: stores.project.settings(),
-    userConfig: stores.userConfig.config(),
-    bindings: stores.bindings.resolvedBindings(),
-    systems: stores.project.systems.view(),
-    recent: stores.recent.view(),
-    version: "",
-    newProject: () => {},
-    loadProject: () => {},
-    loadRomAsProject: () => {},
-    beginSongImport: () => {},
-    requestExit: () => {},
-  };
-}
 const findItem = (items: MenuItem[], id: string) => items.find((i) => i.id === id);
 function submenuChildren(items: MenuItem[], id: string): MenuItem[] {
   const sm = items.find((i) => i.id === id);
@@ -63,7 +48,7 @@ test("the LSDj song menu offers Move Up/Down (disabled at the ends) and swaps sp
   const id = stores.project.systems.addSystem("/roms/song.gb")!;
   be.setSram(id, twoSongSav());
   const songs = () =>
-    submenuChildren(submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj"), "lsdj-songs");
+    submenuChildren(submenuChildren(buildInstanceMenu({ ...menuCtx(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj"), "lsdj-songs");
 
   // Rows are the occupied slots sorted by slot: [0] AAA, [3] BBB. Both offer Move Up/Down.
   expect(songs().filter((s) => s.kind === "submenu").map((s) => s.label)).toEqual(["[0] AAA", "[3] BBB"]);
@@ -91,7 +76,7 @@ test("a LINKED, edited LSDj working song gets the [working] row, offering Save C
   edited[0x100] ^= 0xff; // ...and has been edited since
   be.setSram(id, edited);
   const songs = () =>
-    submenuChildren(submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj"), "lsdj-songs");
+    submenuChildren(submenuChildren(buildInstanceMenu({ ...menuCtx(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj"), "lsdj-songs");
 
   // It borrows slot 0's name (LSDj keeps names on the stored project, not in the song).
   expect(songs().find((s) => s.id === "lsdj-song-working")?.label).toBe("[working] AAA (unsaved)");
@@ -116,7 +101,7 @@ test("a CLEAN LSDj working song shows no row, and an UNLINKED one shows none eit
   be.seed("/roms/song.gb", lsdjRom1M());
   const id = stores.project.systems.addSystem("/roms/song.gb")!;
   const songs = () =>
-    submenuChildren(submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj"), "lsdj-songs");
+    submenuChildren(submenuChildren(buildInstanceMenu({ ...menuCtx(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj"), "lsdj-songs");
 
   // Freshly loaded: working memory IS slot 0, so there is nothing to save and no row.
   be.setSram(id, loadSongToWorking(twoSongSav(), 0)!);
@@ -147,7 +132,7 @@ test("Export... on the LSDj working row writes the LIVE working song (edits incl
   be.queueBrowse("/out/working.lsdsng");
 
   const w = submenuChildren(
-    submenuChildren(submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj"), "lsdj-songs"),
+    submenuChildren(submenuChildren(buildInstanceMenu({ ...menuCtx(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj"), "lsdj-songs"),
     "lsdj-song-working",
   );
   findItem(w, "lsdj-song-working-export")!.onSelect!();

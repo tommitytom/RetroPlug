@@ -9,8 +9,8 @@
 // It runs the library in-process, on an exact-blocks engine; the bytes users get are the render baseline's.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
-import { buildAppRegistry } from "../../src/appHost";
 import { runRenderJob, decodeWav, type RenderContext, type RenderOpts } from "../../src/render";
+import { renderCtx } from "./_renderCtx";
 
 const SR = 44100;
 
@@ -36,17 +36,6 @@ const levelAudio = (level: number, onPull: (n: number) => void = () => {}, strea
   };
 };
 
-/** A context over `backend`: buildSystem's GB path needs only these four calls of the project store. */
-const ctxOf = (backend: MockBackend, audio: RenderContext["audio"]): RenderContext => ({
-  backend,
-  audio,
-  registry: buildAppRegistry(),
-  project: {
-    graph: { setPerfDefaults: () => true },
-    systems: { addSystem: () => 1, view: () => [{ id: 1 }], adopt: () => {}, loadState: () => 1 },
-  } as unknown as RenderContext["project"],
-});
-
 const opts = (over: Partial<RenderOpts> = {}): RenderOpts => ({
   rom: "/roms/song.gb",
   out: "/out/song.wav",
@@ -70,9 +59,9 @@ test("two overlapping overwrite renders of one target each write a whole WAV, th
     if (n !== 2) return;
     const open = be.listDir("/out").some((f) => /^song\.wav\..+\.part$/.test(f));
     expect(open, "the first render's .part is open").toBe(true);
-    second = runRenderJob(ctxOf(be, levelAudio(0.5)), opts({ durationMs: 100 }), quiet).outputs;
+    second = runRenderJob(renderCtx(be, levelAudio(0.5)), opts({ durationMs: 100 }), quiet).outputs;
   };
-  const first = runRenderJob(ctxOf(be, levelAudio(0.25, nested)), opts(), quiet).outputs;
+  const first = runRenderJob(renderCtx(be, levelAudio(0.25, nested)), opts(), quiet).outputs;
   expect(second).toEqual(["/out/song.wav"]);
   expect(first).toEqual(["/out/song.wav"]);
   const bytes = be.readFile("/out/song.wav")!;
@@ -106,7 +95,7 @@ test("a .part a failed move kept survives a later overwrite render of the target
   const be = new BlockedMove("/out/song.wav");
   let message = "";
   try {
-    runRenderJob(ctxOf(be, levelAudio(0.25)), opts(), quiet);
+    runRenderJob(renderCtx(be, levelAudio(0.25)), opts(), quiet);
   } catch (e) {
     message = (e as Error).message;
   }
@@ -122,7 +111,7 @@ test("a .part a failed move kept survives a later overwrite render of the target
   const ownPart = () => be.created.slice(before).filter((p) => p.endsWith(".part") && p !== kept);
   let message2 = "";
   try {
-    runRenderJob(ctxOf(be, levelAudio(0.5)), opts(), { ...quiet, isCancelled: () => ownPart().length > 0 });
+    runRenderJob(renderCtx(be, levelAudio(0.5)), opts(), { ...quiet, isCancelled: () => ownPart().length > 0 });
   } catch (e) {
     message2 = (e as Error).message;
   }
@@ -143,7 +132,7 @@ test("a rename render cancelled before its first chunk gives back the name it re
   let atCancel: number[] = [];
   const reserved = () => be.paths().filter((p) => p.endsWith(".part"));
   try {
-    runRenderJob(ctxOf(be, levelAudio(0.25)), opts({ onExists: "rename", start: false }), {
+    runRenderJob(renderCtx(be, levelAudio(0.25)), opts({ onExists: "rename", start: false }), {
       ...quiet,
       isCancelled: () => {
         if (reserved().length === 0) return false;
@@ -168,7 +157,7 @@ test("a render cancelled while it boots stops at its next boot step, before it r
   let cancel = false;
   let message = "";
   try {
-    runRenderJob(ctxOf(be, levelAudio(0.25, () => ((cancel = true), pulls++))), opts({ onExists: "rename" }), {
+    runRenderJob(renderCtx(be, levelAudio(0.25, () => ((cancel = true), pulls++))), opts({ onExists: "rename" }), {
       ...quiet,
       isCancelled: () => cancel,
     });
@@ -183,7 +172,7 @@ test("a render cancelled while it boots stops at its next boot step, before it r
   // One cancelled before it starts pulls no audio from the job.
   let pulled = 0;
   try {
-    runRenderJob(ctxOf(be, levelAudio(0.25, () => pulled++)), opts(), { ...quiet, isCancelled: () => true });
+    runRenderJob(renderCtx(be, levelAudio(0.25, () => pulled++)), opts(), { ...quiet, isCancelled: () => true });
   } catch (e) {
     message = (e as Error).message;
   }
@@ -204,7 +193,8 @@ test("a rename render counts another's .part of its name as taken, in any case w
   // filesystem is the same file, so it takes the next name. On a case-sensitive one they are two files.
   const run = (be: MockBackend): string[] => {
     be.seed("/out/song.wav.abc-1.part", "another render's");
-    return runRenderJob(ctxOf(be, levelAudio(0.25)), opts({ out: "/out/Song.wav", onExists: "rename" }), quiet).outputs;
+    const out = "/out/Song.wav";
+    return runRenderJob(renderCtx(be, levelAudio(0.25)), opts({ out, onExists: "rename" }), quiet).outputs;
   };
   expect(run(new CaseFolding("/config"))).toEqual(["/out/Song_2.wav"]);
   expect(run(new MockBackend("/config"))).toEqual(["/out/Song.wav"]);
@@ -230,7 +220,7 @@ test("each finished .part is synced to the disk before it is moved into place, a
   // A move puts the new name over the old file at once, and a filesystem need not have written the data by then, so a
   // power loss just after could leave a short file where a whole export was.
   const be = new SyncLog();
-  runRenderJob(ctxOf(be, levelAudio(0.25, () => {}, 4)), opts({ split: "channels", out: "/out/song" }), quiet);
+  runRenderJob(renderCtx(be, levelAudio(0.25, () => {}, 4)), opts({ split: "channels", out: "/out/song" }), quiet);
   const parts = be.calls.filter((c) => c.startsWith("move ")).map((c) => c.slice("move ".length));
   expect(parts.length).toBe(4); // the Game Boy's four stems
   expect(be.calls).toEqual(parts.flatMap((p) => [`sync ${p}`, `move ${p}`]));
@@ -240,7 +230,7 @@ test("each finished .part is synced to the disk before it is moved into place, a
   failing.seed("/out/song.wav", "an earlier export");
   let message = "";
   try {
-    runRenderJob(ctxOf(failing, levelAudio(0.25)), opts(), quiet);
+    runRenderJob(renderCtx(failing, levelAudio(0.25)), opts(), quiet);
   } catch (e) {
     message = (e as Error).message;
   }

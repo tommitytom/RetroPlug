@@ -10,21 +10,9 @@ import { MockBackend } from "../../testing/mockBackend";
 import { ProjectStore } from "../../src/projectStore";
 import { RecentStore } from "../../src/recentStore";
 import { buildAppRegistry } from "../../src/appHost";
-import { runRenderJob, type RenderContext, type RenderOpts } from "../../src/render";
+import { runRenderJob, type RenderOpts } from "../../src/render";
 import { gbRom, toneRom } from "../systems/fixtures";
-
-/** The driver calls a fixed render makes, answering silence. Typed to the context's own driver type, so a render that
- *  starts calling another method fails to compile here rather than at runtime. */
-const silence = (ms: number): Float32Array => new Float32Array(Math.round((ms * 44100) / 1000) * 2);
-const silentAudio = (): RenderContext["audio"] => ({
-  renderAudio: silence,
-  renderAudioPerChannel: (_id: number, ms: number) => [silence(ms)],
-  sampleRate: () => 44100,
-  setSampleRate: () => true,
-  setBpm: () => true,
-  setTransport: () => true,
-  pressButton: () => true,
-});
+import { silentAudio } from "./_renderCtx";
 
 const opts = (over: Partial<RenderOpts> = {}): RenderOpts => ({
   rom: "/roms/song.gb",

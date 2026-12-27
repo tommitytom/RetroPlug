@@ -15,7 +15,7 @@
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
 import { buildConfig } from "../../src/projectConfig";
-import { buildInstanceMenu, buildStartMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
+import { buildInstanceMenu, buildStartMenu } from "../../ui/screens/menu/menuDefs";
 import type { MenuItem } from "@retroplug/ui/menu";
 import { resetN8CartJob, setN8LinkClient } from "@retroplug/n8/ui";
 import { FakeAudioDevice } from "@retroplug/audio/testSupport/fakeDevice";
@@ -34,6 +34,7 @@ import { commitContributions } from "../../src/contributions/registry";
 import { uiRegistry } from "../../ui/contributions/uiRegistries";
 import { defineUi } from "@retroplug/ui/contribution";
 import { TRACKFIX_TRACKER_UI } from "../../../native/test/packs/console-fixture/tracker/ts/ui/index";
+import { menuCtx } from "./_menuCtx";
 
 // The fixture tracker cart's Trackfix submenu (its Songs and Patches) is committed the way the UI's loader commits a
 // pack's ui part, and its debug overlay's action is left out: an action is a row in every case's Bindings menu, and the
@@ -83,24 +84,6 @@ export interface RecordedCaseResult {
 
 /** What the recorder writes and the equality test reads: one result per case, keyed by name. */
 export type RecordedMatrix = Readonly<Record<string, RecordedCaseResult>>;
-
-/** The `MenuContext` App.tsx assembles from its hooks, minus React. */
-export function ctxOf(stores: AppStores): MenuContext {
-  return {
-    stores,
-    settings: stores.project.settings(),
-    userConfig: stores.userConfig.config(),
-    bindings: stores.bindings.resolvedBindings(),
-    systems: stores.project.systems.view(),
-    recent: stores.recent.view(),
-    version: "",
-    newProject: () => {},
-    loadProject: () => {},
-    loadRomAsProject: () => {},
-    requestExit: () => {},
-    beginSongImport: () => {},
-  };
-}
 
 /** The N8 link the mock tier has no provider for: one attached, connected port - what the submenu needs to render. */
 const N8_CONFIG = {
@@ -568,7 +551,7 @@ function recordCase(c: RecordedCase): RecordedCaseResult {
     const stores = composeAppStores({ backend: be });
     c.build(be, stores);
     const tree = (): MenuItem[] => {
-      const ctx = ctxOf(stores);
+      const ctx = menuCtx(stores);
       if (c.menu === "start") return buildStartMenu(ctx).items;
       return buildInstanceMenu({ ...ctx, system: stores.project.systems.view()[0] }).items;
     };

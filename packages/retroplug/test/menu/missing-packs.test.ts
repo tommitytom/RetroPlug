@@ -3,29 +3,13 @@
 // string comes from a need, so the shell names no pack, platform or kind.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
-import { composeAppStores, type AppStores } from "../../src/appStores";
-import { buildInstanceMenu, validAudioRoutings, type MenuContext } from "../../ui/screens/menu/menuDefs";
+import { composeAppStores } from "../../src/appStores";
+import { buildInstanceMenu, validAudioRoutings } from "../../ui/screens/menu/menuDefs";
 import { placeholderLines } from "../../ui/screens/grid/placeholderText";
 import { missingPackText } from "../../src/packs/needs";
 import type { MenuItem } from "@retroplug/ui/menu";
 import { gbRomBattery } from "../systems/fixtures";
-
-function ctxOf(stores: AppStores): MenuContext {
-  return {
-    stores,
-    settings: stores.project.settings(),
-    userConfig: stores.userConfig.config(),
-    bindings: stores.bindings.resolvedBindings(),
-    systems: stores.project.systems.slotView(),
-    recent: stores.recent.view(),
-    version: "",
-    newProject: () => {},
-    loadProject: () => {},
-    loadRomAsProject: () => {},
-    requestExit: () => {},
-    beginSongImport: () => {},
-  };
-}
+import { menuCtx } from "./_menuCtx";
 
 function loaded() {
   const be = new MockBackend("/cfg");
@@ -58,7 +42,7 @@ test("a placeholder's card names its platform, its ROM and the pack it needs", (
 test("a placeholder's menu has Remove only, under what it needs", () => {
   const { stores } = loaded();
   const held = stores.project.systems.slotView()[1];
-  const tree = buildInstanceMenu({ ...ctxOf(stores), system: held });
+  const tree = buildInstanceMenu({ ...menuCtx(stores, { systems: stores.project.systems.slotView() }), system: held });
   expect(labels(tree.items)).toEqual(["Needs the MPUI Console pack", "Remove Instance"]);
   tree.items.find((i) => i.id === "inst-remove")!.onSelect!();
   expect(stores.project.systems.slotView().length).toBe(1);
@@ -69,7 +53,7 @@ test("a package's peer-only row does not count a placeholder as a peer", () => {
   // sameboy's Link Group needs two systems: here there is one live Game Boy and one placeholder.
   const { stores } = loaded();
   const live = stores.project.systems.slotView()[0];
-  const tree = buildInstanceMenu({ ...ctxOf(stores), system: live });
+  const tree = buildInstanceMenu({ ...menuCtx(stores, { systems: stores.project.systems.slotView() }), system: live });
   expect(tree.items.some((i) => i.id === "inst-link")).toBe(false);
   expect(tree.items.some((i) => i.id === "inst-remove")).toBe(true); // the shell's own Remove counts the slot
 });
@@ -77,7 +61,7 @@ test("a package's peer-only row does not count a placeholder as a peer", () => {
 test("a live system's missing role is a warning row at the top of its menu", () => {
   const { stores } = loaded();
   const live = stores.project.systems.slotView()[0];
-  const tree = buildInstanceMenu({ ...ctxOf(stores), system: live });
+  const tree = buildInstanceMenu({ ...menuCtx(stores, { systems: stores.project.systems.slotView() }), system: live });
   expect(tree.items[0].label).toBe("MPUI Roles pack missing [!]");
   expect(tree.items[0].warn).toBe(true);
   expect(tree.items[0].disabled).toBe(true);

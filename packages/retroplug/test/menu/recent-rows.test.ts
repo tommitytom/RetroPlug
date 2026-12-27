@@ -6,33 +6,17 @@
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
-import { composeAppStores, type AppStores } from "../../src/appStores";
-import { buildStartMenu, buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
+import { composeAppStores } from "../../src/appStores";
+import { buildStartMenu, buildInstanceMenu } from "../../ui/screens/menu/menuDefs";
 import type { MenuItem } from "@retroplug/ui/menu";
 import { commitTrackfixUi, packSongs, trackfixRam, trackfixRom } from "../_trackfix";
+import { menuCtx } from "./_menuCtx";
 
 commitTrackfixUi();
 
 const findItem = (items: MenuItem[], id: string): MenuItem | undefined => items.find((i) => i.id === id);
 const submenuChildren = (items: MenuItem[], id: string): MenuItem[] => findItem(items, id)?.children ?? [];
 const PRINTABLE = /^[\x20-\x7e]+$/;
-
-function ctxOf(stores: AppStores, loadProject: MenuContext["loadProject"] = () => {}): MenuContext {
-  return {
-    stores,
-    settings: stores.project.settings(),
-    userConfig: stores.userConfig.config(),
-    bindings: stores.bindings.resolvedBindings(),
-    systems: stores.project.systems.view(),
-    recent: stores.recent.view(),
-    version: "",
-    newProject: () => {},
-    loadProject,
-    loadRomAsProject: () => {},
-    requestExit: () => {},
-    beginSongImport: () => {},
-  };
-}
 
 const NOTE = 15; // the working song's note byte in the fixture's RAM
 const NAME = 11; // ...and its 4-byte name, bytes 11 to 14
@@ -42,7 +26,10 @@ test("a trackfix project's Recent rows: the song leads, the cart's identity foll
   const stores = composeAppStores({ backend: be });
   be.seed("/music/sms.rplg", "{}"); // on disk, so the rows are not drawn as missing
   const picked: [string, string | undefined][] = [];
-  const rows = () => submenuChildren(buildStartMenu(ctxOf(stores, (p, s) => picked.push([p, s]))).items, "start-recent");
+  const rows = () => {
+    const ctx = menuCtx(stores, { loadProject: (p, s) => picked.push([p, s]) });
+    return submenuChildren(buildStartMenu(ctx).items, "start-recent");
+  };
 
   // The project row a blank boot records, then the song the user loaded: one row, the song's.
   stores.recent.add("/music/sms.rplg", "trackfix.sav [trackfix]");
@@ -70,7 +57,7 @@ function tfSongsMenu(ram: Parameters<typeof trackfixRam>[0]) {
   be.setRam(id, trackfixRam(ram));
   const load = (index: number): MenuItem => {
     const sys = stores.project.systems.view().find((s) => s.id === id)!;
-    const inst = buildInstanceMenu({ ...ctxOf(stores), system: sys }).items;
+    const inst = buildInstanceMenu({ ...menuCtx(stores), system: sys }).items;
     const songs = submenuChildren(submenuChildren(inst, "inst-trackfix"), "trackfix-songs");
     return findItem(submenuChildren(songs, `trackfix-song-${index}`), `trackfix-song-${index}-load`)!;
   };

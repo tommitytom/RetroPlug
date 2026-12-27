@@ -9,32 +9,16 @@
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
-import { buildInstanceMenu, buildStartMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
+import { buildInstanceMenu, buildStartMenu } from "../../ui/screens/menu/menuDefs";
 import type { MenuItem } from "@retroplug/ui/menu";
 import { getN8CartJob, n8RestoreSram, projectCart, resetN8CartJob, setN8LinkClient } from "@retroplug/n8/ui";
 import { importHost } from "../../ui/host/uiHost";
 import { gbRom } from "../systems/fixtures";
 import { stubNesRom } from "../_stubNes";
 import { romPatterns } from "../../src/fileSelection";
+import { menuCtx } from "./_menuCtx";
 
 // The MenuContext App.tsx assembles from its hooks, minus React (mirrors leaves.test's ctxOf).
-function ctxOf(stores: AppStores): MenuContext {
-  return {
-    stores,
-    settings: stores.project.settings(),
-    userConfig: stores.userConfig.config(),
-    bindings: stores.bindings.resolvedBindings(),
-    systems: stores.project.systems.view(),
-    recent: stores.recent.view(),
-    version: "",
-    newProject: () => {},
-    loadProject: () => {},
-    loadRomAsProject: () => {},
-    requestExit: () => {},
-    beginSongImport: () => {},
-  };
-}
-
 // The card ops read the cart through the UI host's systems group (the same rule buildGraph places it by) and the local
 // file through its files group, so a direct call in a test builds the two-group host it needs.
 const hostOf = (stores: AppStores) => importHost(stores.backend, stores.project.systems);
@@ -54,7 +38,7 @@ function n8Submenu(stores: AppStores, be: MockBackend): MenuItem[] {
     stores.project.systems.addSystem("/roms/a.nes");
   }
   const sys = stores.project.systems.view()[0];
-  return submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: sys }).items, "inst-n8");
+  return submenuChildren(buildInstanceMenu({ ...menuCtx(stores), system: sys }).items, "inst-n8");
 }
 
 // A leaf's onSelect fires the browse fire-and-forget; a few microtask turns settle the .then chain.
@@ -336,7 +320,7 @@ test("with no system driving a cart the card rows are absent (the streaming conf
     be.seed("/roms/a.gb", gbRom());
     stores.project.systems.addSystem("/roms/a.gb"); // a Game Boy drives no N8
     const sys = stores.project.systems.view()[0];
-    const rows = submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: sys }).items, "inst-n8");
+    const rows = submenuChildren(buildInstanceMenu({ ...menuCtx(stores), system: sys }).items, "inst-n8");
     expect(findItem(rows, "n8-port")).toBeTruthy();
     expect(findItem(rows, "n8-connect")).toBeTruthy();
     expect(findItem(rows, "n8-load-rom")).toBe(undefined);
@@ -372,7 +356,7 @@ test("N8 Pro also appears on the start menu (no system loaded), with the streami
   const env = installN8();
   try {
     const stores = composeAppStores({ backend: new MockBackend("/cfg") });
-    const rows = submenuChildren(buildStartMenu(ctxOf(stores)).items, "start-n8");
+    const rows = submenuChildren(buildStartMenu(menuCtx(stores)).items, "start-n8");
     expect(findItem(rows, "n8-port")).toBeTruthy(); // streaming config
     expect(findItem(rows, "n8-load-rom")).toBe(undefined);
   } finally {
@@ -386,14 +370,14 @@ test("the whole N8 Pro submenu is hidden when no N8 is detected (no isN8 port)",
     const be = new MockBackend("/cfg");
     const stores = composeAppStores({ backend: be });
     // Start menu: no N8 Pro item (and no fencing separator for it).
-    const start = buildStartMenu(ctxOf(stores)).items;
+    const start = buildStartMenu(menuCtx(stores)).items;
     expect(findItem(start, "start-n8")).toBe(undefined);
     expect(findItem(start, "start-sep-n8")).toBe(undefined);
     // Instance menu: seed a plain NES (no tracker) -> the whole tracker/N8 block collapses, no inst-n8.
     be.seed("/roms/a.nes", stubNesRom());
     stores.project.systems.addSystem("/roms/a.nes");
     const sys = stores.project.systems.view()[0];
-    const inst = buildInstanceMenu({ ...ctxOf(stores), system: sys }).items;
+    const inst = buildInstanceMenu({ ...menuCtx(stores), system: sys }).items;
     expect(findItem(inst, "inst-n8")).toBe(undefined);
     expect(findItem(inst, "inst-sep-tracker")).toBe(undefined);
   } finally {

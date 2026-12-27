@@ -9,7 +9,7 @@
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
-import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
+import { buildInstanceMenu } from "../../ui/screens/menu/menuDefs";
 import type { MenuItem } from "@retroplug/ui/menu";
 import { LsdjRom, ROM_SIZE, BANK_SIZE, PALETTE_SIZE, PALETTE_CHECK } from "@retroplug/lsdj/rom";
 import { lsdjAssetCatalog } from "@retroplug/lsdj/lsdjAssetCatalog";
@@ -30,6 +30,7 @@ import { APP_BUILDERS } from "../../src/packs/loadPacks";
 import { commitContributions } from "../../src/contributions/registry";
 import { uiRegistry } from "../../ui/contributions/uiRegistries";
 import { TRACKFIX_TRACKER_UI } from "../../../native/test/packs/console-fixture/tracker/ts/ui/index";
+import { menuCtx } from "./_menuCtx";
 
 commitTrackfixUi();
 
@@ -117,22 +118,6 @@ const flush = async () => {
 };
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
 
-function ctxOf(stores: AppStores): MenuContext {
-  return {
-    stores,
-    settings: stores.project.settings(),
-    userConfig: stores.userConfig.config(),
-    bindings: stores.bindings.resolvedBindings(),
-    systems: stores.project.systems.view(),
-    recent: stores.recent.view(),
-    version: "",
-    newProject: () => {},
-    loadProject: () => {},
-    loadRomAsProject: () => {},
-    beginSongImport: () => {},
-    requestExit: () => {},
-  };
-}
 const findItem = (items: MenuItem[], id: string) => items.find((i) => i.id === id);
 function submenuChildren(items: MenuItem[], id: string): MenuItem[] {
   const sm = items.find((i) => i.id === id);
@@ -161,7 +146,7 @@ const NEON = { type: "palette", slot: 1, name: "NEON", colorSets: [{ colors: [{ 
 function lsdjKids(be: MockBackend, stores: AppStores, romPath: string): () => MenuItem[] {
   be.seed(romPath, lsdjRom1M());
   stores.project.systems.addSystem(romPath);
-  return () => submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj");
+  return () => submenuChildren(buildInstanceMenu({ ...menuCtx(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj");
 }
 const overridesOf = (stores: AppStores): unknown[] =>
   (stores.project.systems.view()[0].roles.find((r) => r.kind === "lsdj-assets")?.config.overrides ?? []) as unknown[];
@@ -239,7 +224,7 @@ test("Patch ROM in Place refuses when the patcher doesn't recognise the ROM (it 
   for (let i = 0; i < 12; i++) rom[0x134 + i] = i < 4 ? "LSDJ".charCodeAt(i) : 0;
   be.seed("/roms/bare.gb", rom);
   const id = stores.project.systems.addSystem("/roms/bare.gb")!;
-  const kids = () => submenuChildren(buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj");
+  const kids = () => submenuChildren(buildInstanceMenu({ ...menuCtx(stores), system: stores.project.systems.view()[0] }).items, "inst-lsdj");
   stores.project.systems.setRoleConfig(id, "lsdj-assets", { overrides: [NEON] });
 
   const err = findItem(kids(), "lsdj-patch-rom")!.prompt!.onConfirm("");
@@ -304,7 +289,7 @@ test("trackfix gets the same two rows, and patching bakes the patch count into t
   const id = stores.project.systems.addSystem("/roms/bake.rpfix")!;
   const kids = () =>
     submenuChildren(
-      buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items,
+      buildInstanceMenu({ ...menuCtx(stores), system: stores.project.systems.view()[0] }).items,
       "inst-trackfix",
     );
   expect(findItem(kids(), "trackfix-patch-rom")?.disabled).toBe(true); // the shared builder, not an LSDj-only row
@@ -341,7 +326,7 @@ test("a catalog whose hasEdits counts a settings pin un-greys the rows for it al
   const id = stores.project.systems.addSystem("/roms/bake-ed.rpfix")!;
   const kids = () =>
     submenuChildren(
-      buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items,
+      buildInstanceMenu({ ...menuCtx(stores), system: stores.project.systems.view()[0] }).items,
       "inst-editfix",
     );
   expect(findItem(kids(), "editfix-patch-rom")?.disabled).toBe(true);

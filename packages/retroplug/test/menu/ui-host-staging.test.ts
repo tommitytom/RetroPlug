@@ -7,7 +7,7 @@
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
-import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
+import { buildInstanceMenu } from "../../ui/screens/menu/menuDefs";
 import { action, type MenuItem } from "@retroplug/ui/menu";
 import { defineUi, type UiHost } from "@retroplug/ui/contribution";
 import { commitContributions } from "../../src/contributions/registry";
@@ -15,6 +15,7 @@ import { uiRegistry } from "../../ui/contributions/uiRegistries";
 import "../_trackfix";
 import { toneRom } from "../systems/fixtures";
 import { realCartsRegistry } from "../../src/contributions/consoleRegistries";
+import { menuCtx } from "./_menuCtx";
 
 // The fixture console's real cart, which no shipped part registers: committed here (as
 // test/graph/build-graph-role-goldens.test.ts does), so a fixture system drives one and buildGraph places cart-<id>.
@@ -54,23 +55,6 @@ commitContributions([
   },
 ]);
 
-function ctxOf(stores: AppStores): MenuContext {
-  return {
-    stores,
-    settings: stores.project.settings(),
-    userConfig: stores.userConfig.config(),
-    bindings: stores.bindings.resolvedBindings(),
-    systems: stores.project.systems.view(),
-    recent: stores.recent.view(),
-    version: "",
-    newProject: () => {},
-    loadProject: () => {},
-    loadRomAsProject: () => {},
-    requestExit: () => {},
-    beginSongImport: () => {},
-  };
-}
-
 function boot(paths: string[]): { be: MockBackend; stores: AppStores; ids: number[] } {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
@@ -85,7 +69,7 @@ function boot(paths: string[]): { be: MockBackend; stores: AppStores; ids: numbe
 function stage(stores: AppStores, id: number): UiHost {
   const system = stores.project.systems.view().find((s) => s.id === id);
   expect(system !== undefined).toBe(true);
-  const row = buildInstanceMenu({ ...ctxOf(stores), system: system! }).items.find(
+  const row = buildInstanceMenu({ ...menuCtx(stores), system: system! }).items.find(
     (i: MenuItem) => i.id === "stagefix-stage",
   );
   expect(row !== undefined).toBe(true);

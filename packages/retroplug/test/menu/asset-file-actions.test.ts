@@ -10,9 +10,10 @@
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
-import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
+import { buildInstanceMenu } from "../../ui/screens/menu/menuDefs";
 import type { MenuAction, MenuItem } from "@retroplug/ui/menu";
 import { commitTrackfixUi, decodePatch, encodePatch, trackfixRom } from "../_trackfix";
+import { menuCtx } from "./_menuCtx";
 
 commitTrackfixUi();
 
@@ -20,23 +21,6 @@ commitTrackfixUi();
 const flush = async (): Promise<void> => {
   for (let i = 0; i < 8; i++) await Promise.resolve();
 };
-
-function ctxOf(stores: AppStores): MenuContext {
-  return {
-    stores,
-    settings: stores.project.settings(),
-    userConfig: stores.userConfig.config(),
-    bindings: stores.bindings.resolvedBindings(),
-    systems: stores.project.systems.view(),
-    recent: stores.recent.view(),
-    version: "",
-    newProject: () => {},
-    loadProject: () => {},
-    loadRomAsProject: () => {},
-    beginSongImport: () => {},
-    requestExit: () => {},
-  };
-}
 
 const kids = (items: MenuItem[], id: string): MenuItem[] => {
   const sm = items.find((i) => i.id === id);
@@ -66,7 +50,7 @@ function boot(): Harness {
   // Re-read the system every time rather than capturing it: replace ends in a reload, which rebuilds in place under a
   // NEW id, so a captured id goes stale after the first Replace. The menu has the same property.
   const sys = () => stores.project.systems.view()[0];
-  const items = (): MenuItem[] => buildInstanceMenu({ ...ctxOf(stores), system: sys() }).items;
+  const items = (): MenuItem[] => buildInstanceMenu({ ...menuCtx(stores), system: sys() }).items;
   return {
     be,
     stores,

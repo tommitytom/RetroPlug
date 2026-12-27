@@ -9,6 +9,7 @@ import { buildStartMenu, buildInstanceMenu, composeWindowTitle, type MenuContext
 import type { MenuItem } from "@retroplug/ui/menu";
 import { buildKeyToButton, buildGamepadToButton, buildKeyToAction, buildGamepadToAction, BUTTON_VALUE } from "../../src/keyCodes";
 import { defaultBindingMap } from "../../src/bindingMap";
+import { menuCtx } from "./_menuCtx";
 import { commitConsolefixUi } from "../_trackfix";
 import { gbRom, gbRomBattery, lsdjRom, toneRom, toneRomBattery } from "../systems/fixtures";
 import { savFrom, loadSongToWorking, type SavInput } from "@retroplug/lsdj";
@@ -27,26 +28,14 @@ const flush = async () => {
   for (let i = 0; i < 8; i++) await Promise.resolve();
 };
 
-// The MenuContext App.tsx assembles from its hooks, minus React.
-function ctxOf(stores: AppStores): MenuContext {
-  return {
-    stores,
-    settings: stores.project.settings(),
-    userConfig: stores.userConfig.config(),
-    bindings: stores.bindings.resolvedBindings(),
-    systems: stores.project.systems.view(),
-    recent: stores.recent.view(),
-    version: "",
-    newProject: () => {}, // App wires these to useProjectModals; tests spy per-case (see routing test).
-    loadProject: () => {},
-    // App guards this through useProjectModals; here it applies unguarded so the load tests observe the
-    // store mutation directly (a clean project has nothing to guard anyway).
-    loadRomAsProject: (romPath: string, explicitSav?: string) =>
+// The MenuContext App.tsx assembles from its hooks, minus React, with a ROM load that applies. App guards
+// loadRomAsProject through useProjectModals; here it applies unguarded so the load tests observe the store mutation
+// directly (a clean project has nothing to guard anyway).
+const ctxOf = (stores: AppStores): MenuContext =>
+  menuCtx(stores, {
+    loadRomAsProject: (romPath, explicitSav) =>
       stores.project.openRom(romPath, explicitSav ? { explicitSav } : undefined),
-    requestExit: () => {}, // App wires this to the native quit path; inert here.
-    beginSongImport: () => {},
-  };
-}
+  });
 
 const findItem = (items: MenuItem[], id: string): MenuItem | undefined => items.find((i) => i.id === id);
 

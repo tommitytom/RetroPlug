@@ -10,7 +10,7 @@
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
-import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
+import { buildInstanceMenu } from "../../ui/screens/menu/menuDefs";
 import type { MenuAction, MenuItem } from "@retroplug/ui/menu";
 import { defineUi, type AssetMenuSpec } from "@retroplug/ui/contribution";
 import { definePackage } from "@retroplug/core/definePackage";
@@ -20,6 +20,7 @@ import { APP_BUILDERS } from "../../src/packs/loadPacks";
 import { commitContributions } from "../../src/contributions/registry";
 import { uiRegistry } from "../../ui/contributions/uiRegistries";
 import { trackfixIntegration, trackfixRom, trackfixSongCatalog } from "../_trackfix";
+import { menuCtx } from "./_menuCtx";
 
 const TITLE = "LIVEFIX";
 const TONE: AssetTypeInfo = {
@@ -102,22 +103,6 @@ commitContributions([
   },
 ]);
 
-function ctxOf(stores: AppStores): MenuContext {
-  return {
-    stores,
-    settings: stores.project.settings(),
-    userConfig: stores.userConfig.config(),
-    bindings: stores.bindings.resolvedBindings(),
-    systems: stores.project.systems.view(),
-    recent: stores.recent.view(),
-    version: "",
-    newProject: () => {},
-    loadProject: () => {},
-    loadRomAsProject: () => {},
-    beginSongImport: () => {},
-    requestExit: () => {},
-  };
-}
 function submenuChildren(items: MenuItem[], id: string): MenuItem[] {
   const sm = items.find((i) => i.id === id);
   return sm && sm.kind === "submenu" ? (sm.children ?? []) : [];
@@ -136,7 +121,7 @@ function livefix(path = "/roms/live.rpfix"): {
   const id = stores.project.systems.addSystem(path)!;
   const inst = () =>
     submenuChildren(
-      buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items,
+      buildInstanceMenu({ ...menuCtx(stores), system: stores.project.systems.view()[0] }).items,
       "inst-livefix",
     );
   const tones = () => submenuChildren(inst(), "livefix-tones");

@@ -10,8 +10,8 @@
 // slot plus one). A ROM titled SLOTFIX is its.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
-import { composeAppStores, type AppStores } from "../../src/appStores";
-import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
+import { composeAppStores } from "../../src/appStores";
+import { buildInstanceMenu } from "../../ui/screens/menu/menuDefs";
 import type { MenuItem } from "@retroplug/ui/menu";
 import { defineUi, type SongMenuSpec } from "@retroplug/ui/contribution";
 import { definePackage } from "@retroplug/core/definePackage";
@@ -30,6 +30,7 @@ import {
   writeSlot,
   type TfSlot,
 } from "../_trackfix";
+import { menuCtx } from "./_menuCtx";
 
 const TITLE = "SLOTFIX";
 const W_NAME = 26;
@@ -133,22 +134,6 @@ commitContributions([
   { registry: uiRegistry, pkg: "slotfix", items: [defineUi({ trackers: [{ id: "slotfix", song: slotfixSongSpec }] })] },
 ]);
 
-function ctxOf(stores: AppStores): MenuContext {
-  return {
-    stores,
-    settings: stores.project.settings(),
-    userConfig: stores.userConfig.config(),
-    bindings: stores.bindings.resolvedBindings(),
-    systems: stores.project.systems.view(),
-    recent: stores.recent.view(),
-    version: "",
-    newProject: () => {},
-    loadProject: () => {},
-    loadRomAsProject: () => {},
-    beginSongImport: () => {},
-    requestExit: () => {},
-  };
-}
 const findItem = (items: MenuItem[], id: string) => items.find((i) => i.id === id);
 function submenuChildren(items: MenuItem[], id: string): MenuItem[] {
   const sm = items.find((i) => i.id === id);
@@ -170,7 +155,7 @@ function slotfixSystem(sav: Uint8Array): { be: MockBackend; id: number; songs: (
   const songs = () =>
     submenuChildren(
       submenuChildren(
-        buildInstanceMenu({ ...ctxOf(stores), system: stores.project.systems.view()[0] }).items,
+        buildInstanceMenu({ ...menuCtx(stores), system: stores.project.systems.view()[0] }).items,
         "inst-slotfix",
       ),
       "slotfix-songs",

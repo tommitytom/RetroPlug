@@ -6,7 +6,7 @@
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
-import { buildInstanceMenu, type MenuContext } from "../../ui/screens/menu/menuDefs";
+import { buildInstanceMenu } from "../../ui/screens/menu/menuDefs";
 import { headlessMenu } from "../../ui/headless/menuModel";
 import type { MenuNode } from "../../src/menuModelTypes";
 import { action, cycler, type MenuItem } from "@retroplug/ui/menu";
@@ -19,27 +19,11 @@ import { importHost } from "../../ui/host/uiHost";
 import { setLaunchpadClient } from "@retroplug/launchpad/ui";
 import { roleConfig } from "@retroplug/core/systemRoles";
 import { stubNesRom } from "../_stubNes";
+import { menuCtx } from "./_menuCtx";
 
 commitTrackfixUi();
 
 // recorded-cases.ts exports the same builder, but importing it commits trackfix's ui a second time.
-function ctxOf(stores: AppStores): MenuContext {
-  return {
-    stores,
-    settings: stores.project.settings(),
-    userConfig: stores.userConfig.config(),
-    bindings: stores.bindings.resolvedBindings(),
-    systems: stores.project.systems.view(),
-    recent: stores.recent.view(),
-    version: "",
-    newProject: () => {},
-    loadProject: () => {},
-    loadRomAsProject: () => {},
-    requestExit: () => {},
-    beginSongImport: () => {},
-  };
-}
-
 // The stores of the case running: the zoom row writes a project setting through them.
 let stores_: AppStores;
 let level = 0;
@@ -188,7 +172,7 @@ function compare(node: MenuNode, item: MenuItem): void {
 test("instance mirrors buildInstanceMenu field for field, a flag present only when true", () => {
   const { be, stores, id, menu } = boot("mirror");
   const system = stores.project.systems.view().find((s) => s.id === id)!;
-  const real = buildInstanceMenu({ ...ctxOf(stores), version: be.version(), system });
+  const real = buildInstanceMenu({ ...menuCtx(stores), version: be.version(), system });
   const snap = menu.instance(id);
   expect(snap.title).toBe(real.title);
   expect(snap.items.length).toBe(real.items.length);
