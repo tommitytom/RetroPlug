@@ -16,13 +16,13 @@
 // ("recent/store") or dash ("recent-store") form; a directory prefix runs all
 // tests under it.
 
-import { readdirSync, mkdirSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, existsSync, mkdtempSync, rmSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { dirname, join, resolve, relative } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { build } from "esbuild";
-import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush, parseTap } from "./lib/testPool.mjs";
-import { checkSkipBaseline } from "./lib/skipBaseline.mjs";
+import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush } from "./lib/testPool.mjs";
+import { discover, selectTests, verdict, finish } from "./lib/testRun.mjs";
 import { generate } from "./lib/packages.mjs";
 import { reportBoundaries } from "./check-boundaries.mjs";
 
@@ -88,24 +88,6 @@ const filter = stripRunnerFlags()[0];
 // tjs.env. Pointing it at a nonexistent directory is how CI's picture is reproduced.
 const RESOURCES_DIR = process.env.RETROPLUG_RESOURCES_DIR || resolve(REPO, "../resources");
 
-function walk(dir, out = []) {
-  if (!existsSync(dir)) return out;
-  for (const ent of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, ent.name);
-    if (ent.isDirectory()) walk(p, out);
-    else if (ent.name.endsWith(".test.ts")) out.push(p);
-  }
-  return out;
-}
-
-function matches(slug) {
-  if (!filter) return true;
-  const dash = slug.replace(/\//g, "-");
-  return slug === filter || dash === filter || slug.startsWith(filter + "/") || dash.startsWith(filter + "-");
-}
-
-const slugOf = (root, file, prefix = "") =>
-  prefix + relative(root, file).replace(/\.test\.ts$/, "").split(/[\\/]/).join("/");
 // The workspace packages beside this one: each one's ts/test, slugged under the package's directory name, so a filter
 // on "n8" runs the N8 pack's tests with this package's test/n8.
 const PACKAGES = join(REPO, "packages");
@@ -113,9 +95,9 @@ const packageTests = readdirSync(PACKAGES, { withFileTypes: true })
   .filter((ent) => ent.isDirectory())
   .flatMap((ent) => {
     const root = join(PACKAGES, ent.name, "ts", "test");
-    return walk(root).map((file) => ({ file, slug: slugOf(root, file, `${ent.name}/`) }));
+    return discover(root, `${ent.name}/`);
   });
-const all = [...walk(TEST_DIR).map((file) => ({ file, slug: slugOf(TEST_DIR, file) })), ...packageTests];
+const all = [...discover(TEST_DIR), ...packageTests];
 // Two files of one slug would build to one bundle and share a timing and a skip-baseline entry.
 const seen = new Map();
 for (const t of all) {
@@ -125,12 +107,7 @@ for (const t of all) {
   }
   seen.set(t.slug, t.file);
 }
-const tests = all.filter((t) => matches(t.slug)).sort((a, b) => a.slug.localeCompare(b.slug));
-
-if (!tests.length) {
-  console.error(filter ? `no tests match "${filter}"` : "no tests found");
-  process.exit(1);
-}
+const tests = selectTests(all, filter, "no tests found");
 
 async function runOne({ file, slug }) {
   const outFile = join(OUT_DIR, `${slug}.js`);
@@ -155,43 +132,11 @@ async function runOne({ file, slug }) {
   }
 
   const run = await spawnBuffered(TJS, ["run", outFile], { cwd: PKG });
-  flush(slug, run.output);
-  const tap = parseTap(run.output);
-  if (run.status === 0 && !tap.ok) console.error(`# ${slug}: ${tap.problem}`);
-  return { ok: run.status === 0 && tap.ok, tap };
+  return verdict(slug, run);
 }
 
 const results = await runPool(tests, runOne, {
   jobs,
   timings: { file: join(PKG, ".test-timings/ts.json"), key: (t) => t.slug },
 });
-const failures = tests.filter((_, i) => results[i]?.ok !== true).map((t) => t.slug);
-
-if (failures.length) {
-  console.error(`\n# ${failures.length}/${tests.length} test file(s) FAILED: ${failures.join(", ")}`);
-  process.exit(1);
-}
-const skipped = tests
-  .map((t, i) => ({ slug: t.slug, n: results[i]?.tap.skip ?? 0 }))
-  .filter((x) => x.n > 0);
-const skipTotal = skipped.reduce((a, x) => a + x.n, 0);
-console.error(`\n# ${tests.length} test file(s) passed (jobs=${jobs})`);
-if (skipped.length)
-  console.error(
-    `#   ${skipTotal} case(s) SKIPPED in ${skipped.length} file(s): ` +
-      skipped.map((x) => `${x.slug}(${x.n})`).join(", "),
-  );
-
-// The ratchet. A filtered run has no reading for the files it did not execute, so it cannot judge the
-// baseline and does not try.
-const baseline = checkSkipBaseline(
-  "ts",
-  tests.map((t, i) => ({ slug: t.slug, skip: results[i]?.tap.skip ?? 0, total: results[i]?.tap.plan ?? 0 })),
-  {
-    filtered: filter !== undefined,
-    update: process.argv.slice(2).includes("--update-skip-baseline"),
-    strict: process.env.RP_FAIL_ON_SKIP === "1",
-  },
-);
-for (const line of baseline.lines) console.error(line);
-if (!baseline.ok) process.exit(1);
+finish({ label: "", baselineKey: "ts", tests, results, jobs, filter });

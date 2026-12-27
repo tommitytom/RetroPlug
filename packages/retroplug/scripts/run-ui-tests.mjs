@@ -15,11 +15,11 @@ import {
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { dirname, join, resolve, relative, sep } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { build } from "esbuild";
-import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush, parseTap } from "./lib/testPool.mjs";
-import { checkSkipBaseline } from "./lib/skipBaseline.mjs";
+import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush } from "./lib/testPool.mjs";
+import { discover, selectTests, verdict, finish } from "./lib/testRun.mjs";
 import { generate, UNION } from "./lib/packages.mjs";
 import { setContracts } from "../../../tools/build-shared-modules.mjs";
 import { bundleTestingHelpers } from "./lib/testBundle.mjs";
@@ -84,31 +84,7 @@ const UI_HARNESS = join(PKG, "test-ui/uiHarness.ts");
 const jobs = resolveJobs();
 const filter = stripRunnerFlags()[0];
 
-function walk(dir, out = []) {
-  if (!existsSync(dir)) return out;
-  for (const ent of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, ent.name);
-    if (ent.isDirectory()) walk(p, out);
-    else if (ent.name.endsWith(".test.ts")) out.push(p);
-  }
-  return out;
-}
-
-function matches(slug) {
-  if (!filter) return true;
-  const dash = slug.replace(/\//g, "-");
-  return slug === filter || dash === filter || slug.startsWith(filter + "/") || dash.startsWith(filter + "-");
-}
-
-const tests = walk(TEST_DIR)
-  .map((file) => ({ file, slug: relative(TEST_DIR, file).replace(/\.test\.ts$/, "").split(/[\\/]/).join("/") }))
-  .filter((t) => matches(t.slug))
-  .sort((a, b) => a.slug.localeCompare(b.slug));
-
-if (!tests.length) {
-  console.error(filter ? `no tests match "${filter}"` : "no UI tests found");
-  process.exit(1);
-}
+const tests = selectTests(discover(TEST_DIR), filter, "no UI tests found");
 
 // A test of pack loading names the development packs it loads; every other test
 // loads none. The fixture packs are staged under build/packs by retroplug-ts-fixture-packs, and RetroPlug's own fixture
@@ -351,44 +327,20 @@ async function runOne({ file, slug }) {
       RETROPLUG_NO_BUNDLED_PACKS: "1",
     },
   });
-  flush(slug, run.output);
+  const result = verdict(slug, run);
   rmSync(cfgDir, { recursive: true, force: true });
-  const tap = parseTap(run.output);
-  if (run.status === 0 && !tap.ok) console.error(`# ${slug}: ${tap.problem}`);
-  return { ok: run.status === 0 && tap.ok, tap };
+  return result;
 }
 
 const results = await runPool(tests, runOne, {
   jobs,
   timings: { file: join(PKG, `.test-timings/${PACKS ? "ui-packs" : "ui"}.json`), key: (t) => t.slug },
 });
-const failures = tests.filter((_, i) => results[i]?.ok !== true).map((t) => t.slug);
-
-if (failures.length) {
-  console.error(`\n# ${failures.length}/${tests.length} UI${PACKS ? " (packs)" : ""} test file(s) FAILED: ${failures.join(", ")}`);
-  process.exit(1);
-}
-const skipped = tests
-  .map((t, i) => ({ slug: t.slug, n: results[i]?.tap.skip ?? 0 }))
-  .filter((x) => x.n > 0);
-const skipTotal = skipped.reduce((a, x) => a + x.n, 0);
-console.error(`\n# ${tests.length} UI${PACKS ? " (packs)" : ""} test file(s) passed (jobs=${jobs})`);
-if (skipped.length)
-  console.error(
-    `#   ${skipTotal} case(s) SKIPPED in ${skipped.length} file(s): ` +
-      skipped.map((x) => `${x.slug}(${x.n})`).join(", "),
-  );
-
-// The ratchet. A filtered run has no reading for the files it did not execute, so it cannot judge the
-// baseline and does not try.
-const baseline = checkSkipBaseline(
-  PACKS ? "ui-packs" : "ui",
-  tests.map((t, i) => ({ slug: t.slug, skip: results[i]?.tap.skip ?? 0, total: results[i]?.tap.plan ?? 0 })),
-  {
-    filtered: filter !== undefined,
-    update: process.argv.slice(2).includes("--update-skip-baseline"),
-    strict: process.env.RP_FAIL_ON_SKIP === "1",
-  },
-);
-for (const line of baseline.lines) console.error(line);
-if (!baseline.ok) process.exit(1);
+finish({
+  label: PACKS ? "UI (packs)" : "UI",
+  baselineKey: PACKS ? "ui-packs" : "ui",
+  tests,
+  results,
+  jobs,
+  filter,
+});

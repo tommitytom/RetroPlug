@@ -16,13 +16,13 @@
 // loads what it needs itself (loadPackNow), from the folders the runner defines as __CONSOLEFIX_PACK__, its
 // siblings, and __PACKS_BUILD_DIR__.
 
-import { readdirSync, mkdirSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve, relative } from "node:path";
 import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
-import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush, parseTap } from "./lib/testPool.mjs";
-import { checkSkipBaseline } from "./lib/skipBaseline.mjs";
+import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush } from "./lib/testPool.mjs";
+import { discover, selectTests, verdict, finish } from "./lib/testRun.mjs";
 import { generate } from "./lib/packages.mjs";
 import { bundleNative } from "./lib/nativeBundle.mjs";
 
@@ -131,32 +131,11 @@ const buildName = relative(REPO, dirname(PACKS_BUILD_ROOT)) || "build";
 const jobs = resolveJobs();
 const filter = stripRunnerFlags()[0];
 
-function walk(dir, out = []) {
-  if (!existsSync(dir)) return out;
-  for (const ent of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, ent.name);
-    if (ent.isDirectory()) walk(p, out);
-    else if (ent.name.endsWith(".test.ts")) out.push(p);
-  }
-  return out;
-}
-
-function matches(slug) {
-  if (!filter) return true;
-  const dash = slug.replace(/\//g, "-");
-  return slug === filter || dash === filter || slug.startsWith(filter + "/") || dash.startsWith(filter + "-");
-}
-
-const tests = walk(TEST_DIR)
-  .map((file) => ({ file, slug: relative(TEST_DIR, file).replace(/\.test\.ts$/, "").split(/[\\/]/).join("/") }))
-  .filter((t) => PACKS || !t.slug.startsWith(PACKLESS))
-  .filter((t) => matches(t.slug))
-  .sort((a, b) => a.slug.localeCompare(b.slug));
-
-if (!tests.length) {
-  console.error(filter ? `no tests match "${filter}"` : "no native tests found");
-  process.exit(1);
-}
+const tests = selectTests(
+  discover(TEST_DIR).filter((t) => PACKS || !t.slug.startsWith(PACKLESS)),
+  filter,
+  "no native tests found",
+);
 
 // The fixture console's packs are needed by the pack mode (every file loads the console) and by the files that load
 // them in the default mode; a default-mode run of other files (tools/run-profile.sh) needs none built.
@@ -254,44 +233,20 @@ async function runOne({ file, slug }) {
   if (packPath.length) env.RETROPLUG_PACK_PATH = packPath.join(SEP);
   else delete env.RETROPLUG_PACK_PATH;
   const run = await spawnBuffered(HOST, [outFile], { cwd: PKG, env });
-  flush(slug, run.output);
+  const result = verdict(slug, run);
   rmSync(cfgDir, { recursive: true, force: true });
-  const tap = parseTap(run.output);
-  if (run.status === 0 && !tap.ok) console.error(`# ${slug}: ${tap.problem}`);
-  return { ok: run.status === 0 && tap.ok, tap };
+  return result;
 }
 
 const results = await runPool(tests, runOne, {
   jobs,
   timings: { file: join(PKG, `.test-timings/${PACKS ? "native-packs" : "native"}.json`), key: (t) => t.slug },
 });
-const failures = tests.filter((_, i) => results[i]?.ok !== true).map((t) => t.slug);
-
-if (failures.length) {
-  console.error(`\n# ${failures.length}/${tests.length} native${PACKS ? " (packs)" : ""} test file(s) FAILED: ${failures.join(", ")}`);
-  process.exit(1);
-}
-const skipped = tests
-  .map((t, i) => ({ slug: t.slug, n: results[i]?.tap.skip ?? 0 }))
-  .filter((x) => x.n > 0);
-const skipTotal = skipped.reduce((a, x) => a + x.n, 0);
-console.error(`\n# ${tests.length} native${PACKS ? " (packs)" : ""} test file(s) passed (jobs=${jobs})`);
-if (skipped.length)
-  console.error(
-    `#   ${skipTotal} case(s) SKIPPED in ${skipped.length} file(s): ` +
-      skipped.map((x) => `${x.slug}(${x.n})`).join(", "),
-  );
-
-// The ratchet. A filtered run has no reading for the files it did not execute, so it cannot judge the
-// baseline and does not try.
-const baseline = checkSkipBaseline(
-  PACKS ? "native-packs" : "native",
-  tests.map((t, i) => ({ slug: t.slug, skip: results[i]?.tap.skip ?? 0, total: results[i]?.tap.plan ?? 0 })),
-  {
-    filtered: filter !== undefined,
-    update: process.argv.slice(2).includes("--update-skip-baseline"),
-    strict: process.env.RP_FAIL_ON_SKIP === "1",
-  },
-);
-for (const line of baseline.lines) console.error(line);
-if (!baseline.ok) process.exit(1);
+finish({
+  label: PACKS ? "native (packs)" : "native",
+  baselineKey: PACKS ? "native-packs" : "native",
+  tests,
+  results,
+  jobs,
+  filter,
+});
