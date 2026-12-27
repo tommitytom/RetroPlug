@@ -22,7 +22,7 @@ interface StagedManifest {
   roms?: { name: string; license: string }[];
 }
 
-/** The manifest the runner staged for `id` at `version` (run-ui-tests.mjs, PACK_FILES): the generated API level
+/** The manifest the runner staged for `id` at `version` (test-ui/_files.mjs): the generated API level
  *  module is not importable in a product's UI bundle, and an index version must carry the level the pack's own
  *  manifest states for the install to accept it. */
 function stagedManifest(be: ReturnType<typeof createRealBackend>, id: string, version: string): StagedManifest {

@@ -1,5 +1,5 @@
 // The opt-in launch check (Settings > Packs, "Check for Updates at Launch"): the runner writes the setting on in
-// config.json before the host starts (run-ui-tests.mjs, PACK_FILES) and points the index at a missing file, so the
+// config.json before the host starts (test-ui/_files.mjs) and points the index at a missing file, so the
 // check at the first mount fails at once with no network, and Available shows that failure rather than the "not
 // checked yet" a run with the setting off shows (packs-available). The fetch is async, so the row is waited for.
 import { test, expect, ui, navTo, Key } from "ui-harness";

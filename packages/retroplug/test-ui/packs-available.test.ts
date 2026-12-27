@@ -1,6 +1,6 @@
 // Settings > Packs > Available in the real app on the headless display: Check Now fetches a signed index served on
 // loopback, the pack it offers installs with its Install button (the newest version, loaded now), and the launch
-// cycler writes config.json. The runner stages the archives under ui.romDir() (run-ui-tests.mjs, PACK_FILES).
+// cycler writes config.json. The runner stages the archives under ui.romDir() (test-ui/_files.mjs).
 import { test, expect, ui, navTo, Key, settle } from "ui-harness";
 import { createRealBackend } from "../src/realBackend";
 import { serveTsfixIndex, pumpUntil } from "./_packIndexFixture";

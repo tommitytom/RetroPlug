@@ -4,7 +4,7 @@
 // menu's Reset that test-ui/working-song-trackfix.test.ts drives. The song is written into the booted cart's RAM, the
 // layout moves, and the rebuilt cart (a new id) holds the song once its boot latch is up, still unsaved.
 //
-// The runner loads consolefix and trackfix for this file (CONSOLE_FIXTURE_FILES). Run with:
+// The runner loads consolefix and trackfix for this file (test-native/_files.mjs). Run with:
 // `pnpm test:native trackfix-construct-carry`.
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../src/bootSession";

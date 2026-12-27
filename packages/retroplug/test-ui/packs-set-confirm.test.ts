@@ -1,6 +1,6 @@
 // Settings > Packs > Available > Install of a pack that needs another confirms the whole set in the offer modal
 // (docs/downloadable-packs-part5-design.md). The runner stages the consolefix and consolefix-cart archives and
-// puts neither on the pack path (run-ui-tests.mjs, PACK_FILES); the app holds the index once Check Now ran in it.
+// puts neither on the pack path (test-ui/_files.mjs); the app holds the index once Check Now ran in it.
 import { test, expect, ui, navTo, Key, settle } from "ui-harness";
 import { serveIndex, pumpUntil } from "./_packIndexFixture";
 

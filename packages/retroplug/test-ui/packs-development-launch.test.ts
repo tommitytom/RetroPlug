@@ -1,5 +1,5 @@
 // A launch loads the Development packs config.json saves (docs/downloadable-packs-m4b-design.md section 1): the runner
-// writes the TS fixture pack's folder into config.json before the host starts (run-ui-tests.mjs, PACK_FILES `saved`),
+// writes the TS fixture pack's folder into config.json before the host starts (`saved` in test-ui/_files.mjs),
 // the UI harness's launch (ensureAppLaunchPacks) loads it, and Settings > Packs > Development Packs shows it loaded.
 import { test, expect, ui, navTo, Key } from "ui-harness";
 

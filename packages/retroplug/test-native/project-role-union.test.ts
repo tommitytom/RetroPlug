@@ -11,7 +11,7 @@
 // sync node and the transport and asserts the metronome SOUNDS. A union that produced a correctly-named role with a
 // wrong or empty config would pass the pure test and fail here.
 //
-// The runner loads consolefix and trackfix for this file (CONSOLE_FIXTURE_FILES).
+// The runner loads consolefix and trackfix for this file (test-native/_files.mjs).
 import { test, expect } from "@retroplug/testing";
 import { peak } from "@retroplug/testing/audio";
 import { bootSession } from "../src/bootSession";

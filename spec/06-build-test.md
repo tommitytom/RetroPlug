@@ -202,7 +202,7 @@ bare-runtime case (the device-pack test slug is `graph/device-pack`), lives in `
 **Tests never read the user's packs.** Every runner that starts a host binary sets `RETROPLUG_PACKS_DIR` to an empty
 scratch folder, clears `RETROPLUG_PACK_PATH` and points `RETROPLUG_USER_CONFIG_DIR` at a scratch folder (so
 config.json's `packs.development`, the saved Development packs, is not the developer's), unless the test names the
-packs it loads: a UI test of packs lists them in `run-ui-tests.mjs`'s `PACK_TESTS` (`packs-ts-fixture.test.ts`), and
+packs it loads: a UI test of packs names them in its record in `test-ui/_files.mjs` (`packs-ts-fixture.test.ts`), and
 the CLI's packs checks are `tools/run-cli-ts-tests.sh`'s sections 8 and 10. The guard judges a pack module's static and
 dynamic imports, not code it evaluates through `eval` or `new Function`.
 
@@ -413,7 +413,7 @@ load, offline, install, update, the one-download rule, the launch check's once-p
 `test-ui/host-fetch-ui` (`fetch`, `tjs.serve`, `crypto.subtle` and file calls complete in the UI host),
 `packs-available` (Check Now, the per-pack submenus, Install, the reasons), `packs-update` (Update to x.y.z on an
 installed row) and `packs-launch-check` (the setting on in config.json, one check after the first mount, no
-install). The three `packs-*` cases get their archives and index from the runner's `PACK_FILES`; `packs-launch-check`
+install). The three `packs-*` cases get their archives from their records in `test-ui/_files.mjs`; `packs-launch-check`
 sets `checkUpdatesAtLaunch` there, which writes config.json before the host starts. Every runner strips
 `RETROPLUG_PACK_INDEX` and `RETROPLUG_PACK_INDEX_KEY` from the inherited environment and sets `RETROPLUG_PACK_INDEX`
 to a missing file under its scratch folder (a case that wants an index sets its own), so no case meets the user's
@@ -431,10 +431,11 @@ installed live stays installed for the rest of its file and an index fetched sta
 console pack installs live and loads), `packs-rom-offer` (a dropped ROM nothing opens; a `.txt` raises nothing),
 `packs-rom-offer-cart` (Load... on a cart ROM lists the cart's set before the console's), `packs-rom-lookup` (no cache
 before the case: Look Up Online...), `packs-missing-offer` (the Missing Packs notice installs), `packs-cart-hint` (the
-Suggested Pack row, Don't Suggest, Install...) and `packs-set-confirm` (Available's offer for a set). Each is in
-`PACK_FILES` (`CONSOLEFIX_SLUGS`), staged with the `consolefix` and `consolefix-cart` archives, and the runner writes
-the fixture ROMs `cart.rpfix` and `cart2.rpfix` (16 bytes each, `CONSOLEFIX_ROMS`) into the roms dir; `packs-cart-hint`
-also has consolefix on `RETROPLUG_PACK_PATH`, in `PACK_TESTS` and `MUST_LOAD`. `_packIndexFixture.ts`'s
+Suggested Pack row, Don't Suggest, Install...) and `packs-set-confirm` (Available's offer for a set). Each has
+`stagesConsole` in `test-ui/_files.mjs`, staged with the `consolefix` and `consolefix-cart` archives, and the
+runner writes the fixture ROMs `cart.rpfix` and `cart2.rpfix` (16 bytes each, `CONSOLEFIX_ROMS`) into the roms dir;
+`packs-cart-hint` also has consolefix in `packs`, so it is on `RETROPLUG_PACK_PATH` and in `__MODE_PACKS__`.
+`_packIndexFixture.ts`'s
 `serveIndex(entries)` serves a signed index over any staged archives (reading each `pack.json`'s level, name,
 `provides`, `requires`, `romRules` and `roms`) and sets `RETROPLUG_PACK_INDEX` and its key; `serveTsfixIndex` is a
 wrapper. **The test bundle and the app bundle hold separate pack indexes**, so a case that needs the app to hold the
@@ -631,8 +632,8 @@ vehicle; a ROM titled
 `TRAKFIX0` is its unsupported build (`isVersionSupported` answers false for that title alone, the console itself
 refusing any ROM version byte but 1), which holds the `(Unsupported Version)` row; and `trackfix-overlay` toggles
 the views part's overlay with no ROM of LSDj's or risa's. A test reaches it through `test/_trackfix.ts`
-(pure tier), the runner's fixture route (`CONSOLE_FIXTURE_FILES` with `["consolefix", "trackfix"]`) or `PACK_TESTS` /
-`MUST_LOAD` (UI).
+(pure tier), the runner's fixture route (`packs: ["consolefix", "trackfix"]` in `test-native/_files.mjs`) or the
+same `packs` in `test-ui/_files.mjs` (UI).
 
 It ships nowhere. Its targets are `EXCLUDE_FROM_ALL` (`packages/native/cmake/tests.cmake`), so a plain
 `cmake --build build` does not build it: `retroplug-consolefix-pack`, `retroplug-consolefix-cart-pack` and
@@ -642,13 +643,15 @@ it is missing. It is in no product list and never staged beside a binary: a test
 builds it out of tree from the SDK alone ([the pack SDK](#the-pack-sdk)). A test opts in per file, and the pack modes
 load it for every file:
 
-- `run-native-tests.mjs` keeps `CONSOLE_FIXTURE_FILES` (`param-republish`, `app-construct-edit`, `stage-node-midi`,
-  `app-empty-sav` among them), which get the pack on `RETROPLUG_PACK_PATH` and in the bundle's `__MODE_PACKS__`; under
-  `--packs` `consolefix` is the mode's one pack, on every file's path; the `packless/` files load it themselves and
-  take only the defines (`__CONSOLEFIX_ROMS__` and the pack folders).
-- `run-ui-tests.mjs` keeps `PACK_TESTS` (the packs a slug has on its path) and `MUST_LOAD` (the packs the host must
-  have loaded, which a pack refused by design is not in): `audio-routing-pins`, `files` and `packs-settings` name
-  `consolefix`; under `--packs` every slug gets it but `CONSOLEFIX_SLUGS`, which install or stage it themselves.
+- `test-native/_files.mjs` holds one record per slug; the files with `packs` (`param-republish`, `app-construct-edit`,
+  `stage-node-midi`, `app-empty-sav` among them) get the pack on `RETROPLUG_PACK_PATH` and in the bundle's
+  `__MODE_PACKS__`; under `--packs` `consolefix` is the mode's one pack, on every file's path; the `packless/` files
+  load it themselves and take only the defines (`__CONSOLEFIX_ROMS__` and the pack folders).
+- `test-ui/_files.mjs` holds one record per slug: `packs` (the packs a slug has on its path) and `mustLoad` (the packs
+  the host must have loaded, `packs` by default, which a pack refused by design is not in): `audio-routing-pins`,
+  `files` and `packs-settings` name `consolefix`; under `--packs` every slug gets it but the `stagesConsole` ones,
+  which install or stage it themselves. Each runner checks at start that every record names a test file, and exits 1
+  naming the slug when one does not.
 - `retroplug-cli`'s legs (section 9b of `tools/run-cli-ts-tests.sh`), `sdl:smoke` and `reaper:two-instances-pack` use it
   too ([spec/14](14-hosts-harnesses.md)), and `tools/run-sanitizer.sh` builds it for the live-load case.
 
@@ -1370,7 +1373,7 @@ nowhere (the user's decision, 2026-12-05).
   case is the Mesen repo's), since `rp.host.midi-in` stable-sorts the staging. `renderBlocks` refuses
   unsorted MIDI, so it stages through `stageMidiIn`.
 - **Cores power on in a fixed state.** The runner sets `RETROPLUG_DETERMINISTIC=1` for `parity/` files and
-  for `render-baseline`, `render-chunks` and `render-cli` (`DETERMINISTIC_FILES`)
+  for `render-baseline`, `render-chunks` and `render-cli` (`deterministic` in `test-native/_files.mjs`)
   ([util/Determinism.hpp](../packages/system/native/src/util/Determinism.hpp)): SameBoy's power-on randomness
   off (a console pack that reads the same switch, through `system`'s header in the SDK, powers on fixed too). The app
   keeps the random power-on.

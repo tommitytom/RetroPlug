@@ -1,6 +1,6 @@
 // trackfix's ui part loads: a trackfix ROM opened in the app gets the pack's Trackfix menu with its Patches asset list,
 // whose rows are action-cyclers (`[0] SQR < Export... >`). The runner puts consolefix and trackfix on
-// RETROPLUG_PACK_PATH for this file (run-ui-tests.mjs, PACK_TESTS) and stages the pack's ROMs.
+// RETROPLUG_PACK_PATH for this file (test-ui/_files.mjs) and stages the pack's ROMs.
 import { test, expect, ui, navTo, Key } from "ui-harness";
 
 const g = globalThis as Record<string, unknown>;

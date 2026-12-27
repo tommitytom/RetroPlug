@@ -1,7 +1,7 @@
 // A pack's parts in the running UI: the TS fixture pack's app and ui parts load
 // in the UI test harness (which has no control plane, so the UI loads the app part too), its start-menu row shows, and
 // the two broken packs beside it are refused with their reasons while the good one loads. The runner gives this file
-// the packs (run-ui-tests.mjs, PACK_TESTS).
+// the packs (test-ui/_files.mjs).
 import { test, expect, ui, navTo, Key } from "ui-harness";
 import type { LaunchpadClient } from "@retroplug/launchpad/client";
 import { FakeAudioDevice } from "@retroplug/audio/testSupport/fakeDevice";

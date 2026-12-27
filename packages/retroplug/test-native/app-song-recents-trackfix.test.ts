@@ -9,7 +9,7 @@
 // request waits on the same latch and then lands - the flow that used to write into the boot and lose the song. The
 // stores are the real ones; only the frame tick is driven by hand.
 //
-// The runner loads consolefix and trackfix for this file (CONSOLE_FIXTURE_FILES). Run with:
+// The runner loads consolefix and trackfix for this file (test-native/_files.mjs). Run with:
 // `pnpm test:native app-song-recents-trackfix`.
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../src/bootSession";

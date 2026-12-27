@@ -27,6 +27,17 @@ export function discover(root, prefix = "") {
   }));
 }
 
+/** Exits 1 naming a slug of `table` (a tree's _files.mjs `FILES`) that has no test file in `all`, the tree's files
+ *  from `discover`: a record for a renamed or deleted file would otherwise never apply. `tree` names the directory. */
+export function checkFileTable(table, all, tree) {
+  const known = new Set(all.map((t) => t.slug));
+  for (const slug of Object.keys(table)) {
+    if (known.has(slug)) continue;
+    console.error(`${tree}/_files.mjs names "${slug}", which has no test file under ${tree}`);
+    process.exit(1);
+  }
+}
+
 /** The slug predicate for a runner's filter: a slug in slash ("recent/store") or dash ("recent-store") form, or a
  *  directory prefix of either; no filter matches everything. */
 export function makeFilter(filter) {

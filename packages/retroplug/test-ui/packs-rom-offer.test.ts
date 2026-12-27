@@ -1,6 +1,5 @@
 // A dropped ROM no installed pack opens offers the pack the index has for it, then opens (docs/downloadable-packs-
-// part5-design.md). The runner stages the consolefix archive and the fixture ROMs (run-ui-tests.mjs,
-// PACK_FILES).
+// part5-design.md). The runner stages the consolefix archive and the fixture ROMs (test-ui/_files.mjs).
 import { test, expect, ui, navTo, Key, settle } from "ui-harness";
 import { createRealBackend } from "../src/realBackend";
 import { serveIndex, pumpUntil, checkIndexInApp } from "./_packIndexFixture";

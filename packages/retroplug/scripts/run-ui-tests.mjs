@@ -19,7 +19,10 @@ import { dirname, join, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { build } from "esbuild";
 import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush } from "./lib/testPool.mjs";
-import { discover, selectTests, verdict, finish, packMode, resolveHost, scrubPackEnv } from "./lib/testRun.mjs";
+import {
+  discover, selectTests, checkFileTable, verdict, finish, packMode, resolveHost, scrubPackEnv,
+} from "./lib/testRun.mjs";
+import { FILES } from "../test-ui/_files.mjs";
 import { generate, UNION } from "./lib/packages.mjs";
 import { setContracts } from "../../../tools/build-shared-modules.mjs";
 import { baseBuildOptions, bundleTestingHelpers } from "./lib/testBundle.mjs";
@@ -34,8 +37,8 @@ const TEST_DIR = join(PKG, "test-ui");
 // mode's product's generated registries, leaves the harness's shared contract modules (the app set's names, zod among
 // them) external, and starts with a prelude that loads the launch packs' parts and fails when one of the mode's packs
 // did not load.
-//   default  retroplug-ui-test, built from the desktop list: no launch pack; a slug in PACK_TESTS gets its packs on
-//            RETROPLUG_PACK_PATH.
+//   default  retroplug-ui-test, built from the desktop list: no launch pack; a slug with `packs` in test-ui/_files.mjs
+//            gets its packs on RETROPLUG_PACK_PATH.
 //   --packs  retroplug-ui-test-packs, built from the desktop list again: RetroPlug's own fixture console (consolefix)
 //            on RETROPLUG_PACK_PATH for every file but the ones that install or stage it themselves (modePacks, below).
 // In both, the bundled lookup is off (RETROPLUG_NO_BUNDLED_PACKS=1): a file never meets a pack a build left beside
@@ -74,77 +77,36 @@ const UI_HARNESS = join(PKG, "test-ui/uiHarness.ts");
 const jobs = resolveJobs();
 const filter = stripRunnerFlags()[0];
 
-const tests = selectTests(discover(TEST_DIR), filter, "no UI tests found");
+const allFiles = discover(TEST_DIR);
+checkFileTable(FILES, allFiles, "test-ui");
+const tests = selectTests(allFiles, filter, "no UI tests found");
 
-// A test of pack loading names the development packs it loads; every other test
-// loads none. The fixture packs are staged under build/packs by retroplug-ts-fixture-packs, and RetroPlug's own fixture
-// console (consolefix, packages/native/test/packs/console-fixture) by retroplug-consolefix-pack. The bundle's
-// __MODE_PACKS__ is the mode's packs plus the slug's MUST_LOAD, which is what the host must have loaded: PACK_TESTS is
-// what is on the path, and a pack refused by design (tsfix-throws) is on the path but never in MUST_LOAD.
-const PACK_TESTS = {
-  "packs-ts-fixture": ["tsfix", "tsfix-throws", "tsfix-guard", "tsfix-kind"],
-  "audio-routing-pins": ["consolefix"],
-  files: ["consolefix"],
-  "packs-settings": ["consolefix"],
-  "packs-cart-hint": ["consolefix"],
-  // The cart's ROMs are its build's (retroplug-consolefix-cart-pack stages them), so the test reads them from the
-  // pack's own folder; the cart loads at launch behind consolefix (a pack whose platform another pending pack provides
-  // is held back).
-  "packs-rom-pick": ["consolefix", "consolefix-cart"],
-  // trackfix, the fixture tracker cart (console-fixture/tracker), a TS-only pack on the fixture console.
-  "trackfix-menu": ["consolefix", "trackfix"],
-  "trackfix-settings": ["consolefix", "trackfix"],
-  "trackfix-construct-row": ["consolefix", "trackfix"],
-  "menu-action-cycler": ["consolefix", "trackfix"],
-  "menu-action-cycler-mouse": ["consolefix", "trackfix"],
-  "overlay-actions": ["consolefix", "trackfix"],
-  "trackfix-overlay": ["consolefix", "trackfix"],
-  "recent-trackfix": ["consolefix", "trackfix"],
-  "working-song-trackfix": ["consolefix", "trackfix"],
-};
-const MUST_LOAD = {
-  "audio-routing-pins": ["consolefix"],
-  files: ["consolefix"],
-  "packs-settings": ["consolefix"],
-  "packs-cart-hint": ["consolefix"],
-  "packs-rom-pick": ["consolefix", "consolefix-cart"],
-  "trackfix-menu": ["consolefix", "trackfix"],
-  "trackfix-settings": ["consolefix", "trackfix"],
-  "trackfix-construct-row": ["consolefix", "trackfix"],
-  "menu-action-cycler": ["consolefix", "trackfix"],
-  "menu-action-cycler-mouse": ["consolefix", "trackfix"],
-  "overlay-actions": ["consolefix", "trackfix"],
-  "trackfix-overlay": ["consolefix", "trackfix"],
-  "recent-trackfix": ["consolefix", "trackfix"],
-  "working-song-trackfix": ["consolefix", "trackfix"],
-};
+// A test of pack loading names the development packs it loads in test-ui/_files.mjs; every other test loads none. The
+// bundle's __MODE_PACKS__ is the mode's packs plus the slug's mustLoad, which is what the host must have loaded:
+// `packs` is what is on the path, and a pack refused by design (tsfix-throws) is on the path but never in mustLoad.
+const packsOf = (slug) => FILES[slug]?.packs ?? [];
+const mustLoadOf = (slug) => FILES[slug]?.mustLoad ?? packsOf(slug);
+// The pack mode's launch packs for a slug: the fixture console, but for a slug that installs or stages it itself
+// (`stagesConsole`: its cases start with no console loaded and put one in), which meets the default mode's set.
+const modePacks = (slug) => (FILES[slug]?.stagesConsole ? [] : MODE.packs);
+// cart.rpfix and cart2.rpfix: 16-byte carts of the fixture format whose TS-only cart pack opens them.
+const CONSOLEFIX_ROMS = { "cart.rpfix": "RPFX\x1a\x01\x00\x00CARTFIX ", "cart2.rpfix": "RPFX\x1a\x01\x00\x00CARTFIX2" };
 // The archives and development folders a Settings > Packs test reaches under ui.romDir() (docs/downloadable-packs-
 // m4b-design.md), made from the TS fixture's staged folder: an archive with retroplug_pack()'s own script at each
 // version a case needs, and a development folder as a copy. A case marked `saved` finds its folders in config.json's
-// Development packs before the host starts, so the launch loads them.
-const CONSOLEFIX_SLUGS = ["packs-native-install", "packs-rom-offer", "packs-rom-offer-cart", "packs-rom-lookup",
-  "packs-missing-offer", "packs-cart-hint", "packs-set-confirm"];
-// The pack mode's launch packs for a slug: the fixture console, but for a slug that installs or stages it itself
-// (CONSOLEFIX_SLUGS: its cases start with no console loaded and put one in), which meets the default mode's set.
-const modePacks = (slug) => (CONSOLEFIX_SLUGS.includes(slug) ? [] : MODE.packs);
-// cart.rpfix and cart2.rpfix: 16-byte carts of the fixture format whose TS-only cart pack opens them.
-const CONSOLEFIX_ROMS = { "cart.rpfix": "RPFX\x1a\x01\x00\x00CARTFIX ", "cart2.rpfix": "RPFX\x1a\x01\x00\x00CARTFIX2" };
-const PACK_FILES = {
-  "packs-settings": { archives: [["tsfix", "1.0.0"], ["tsfix", "1.0.1"]] },
-  "packs-missing-install": { archives: [["tsfix", "1.0.0"]] },
-  "packs-development": { folders: ["tsfix"] },
-  "packs-development-launch": { folders: ["tsfix"], saved: true },
-  "packs-available": { archives: [["tsfix", "1.0.0"], ["tsfix", "1.0.1"]] },
-  "packs-update": { archives: [["tsfix", "1.0.0"], ["tsfix", "1.0.1"]] },
-  // checkUpdatesAtLaunch: config.json has the launch check on before the host starts. The index is the runner's
-  // default, a missing file, so the check fails at once and never reaches the network.
-  "packs-launch-check": { checkUpdatesAtLaunch: true },
-  // One slug per state (a pack installed live stays installed for the rest of its file): each stages the console
-  // fixture and its cart's archives, and the runner writes the fixture ROMs a case drops (CONSOLEFIX_ROMS).
-  ...Object.fromEntries(CONSOLEFIX_SLUGS.map((slug) => [slug, {
-    archives: [["consolefix", "1.0.0"], ["consolefix-cart", "1.0.0"]],
-    roms: CONSOLEFIX_ROMS,
-  }])),
+// Development packs before the host starts, so the launch loads them. A `stagesConsole` slug also gets the fixture
+// console and its cart as archives, and the fixture ROMs a case drops (CONSOLEFIX_ROMS).
+const CONSOLEFIX_ARCHIVES = [["consolefix", "1.0.0"], ["consolefix-cart", "1.0.0"]];
+/** The slug's staging spec: its record's archives and folders, plus the console's when it stages the console. */
+const packFilesOf = (slug) => {
+  const { archives = [], folders = [], saved, checkUpdatesAtLaunch, stagesConsole } = FILES[slug] ?? {};
+  return {
+    archives: [...archives, ...(stagesConsole ? CONSOLEFIX_ARCHIVES : [])],
+    folders,
+    saved,
+    checkUpdatesAtLaunch,
+    roms: stagesConsole ? CONSOLEFIX_ROMS : {},
+  };
 };
 
 /** `id`'s staged fixture folder copied to `to`, its pack.json at `version`. */
@@ -159,10 +121,9 @@ function stageFixture(id, version, to) {
   writeFileSync(manifest, JSON.stringify({ ...JSON.parse(readFileSync(manifest, "utf8")), version }, null, 2) + "\n");
 }
 
-/** The slug's archives and folders (PACK_FILES), staged under its scratch folders. Throws on a failed archive. */
+/** The slug's archives and folders (packFilesOf), staged under its scratch folders. Throws on a failed archive. */
 function stagePackFiles(slug, cfgDir, romsDir) {
-  const spec = PACK_FILES[slug];
-  if (!spec) return;
+  const spec = packFilesOf(slug);
   for (const [id, version] of spec.archives ?? []) {
     const folder = join(cfgDir, "stage", id, version);
     stageFixture(id, version, folder);
@@ -194,7 +155,7 @@ const fixtureFolder = (id) => {
 };
 const SEP = process.platform === "win32" ? ";" : ":";
 const packPath = (slug) =>
-  [...new Set([...modePacks(slug), ...(PACK_TESTS[slug] ?? [])].map(fixtureFolder))].join(SEP);
+  [...new Set([...modePacks(slug), ...packsOf(slug)].map(fixtureFolder))].join(SEP);
 
 const SHELL_SRC = join(PKG, "src");
 
@@ -227,7 +188,8 @@ async function runOne({ file, slug }) {
   const romsDir = join(cfgDir, "roms");
   mkdirSync(romsDir, { recursive: true });
   copyFileSync(join(REPO, "packages/mgb/rom/mGB.gb"), join(romsDir, "mGB.gb"));
-  // The fixture console's ROM, for the tests that need SOME console (consolefix, loaded for the slugs in PACK_TESTS).
+  // The fixture console's ROM, for the tests that need SOME console (consolefix, loaded for the slugs whose `packs`
+  // name it).
   copyFileSync(join(REPO, "packages/native/test/packs/console-fixture/roms/tone.rpfix"), join(romsDir, "tone.rpfix"));
   // trackfix's ROMs, generated by its pack build (retroplug-trackfix-pack stages them); a run that never built the pack
   // leaves them out, and the files that load trackfix check the pack itself.
@@ -273,7 +235,7 @@ async function runOne({ file, slug }) {
       // The prelude awaits at top level, which es2020 cannot express.
       ...baseBuildOptions({
         target: "es2022",
-        define: { __MODE_PACKS__: JSON.stringify([...new Set([...modePacks(slug), ...(MUST_LOAD[slug] ?? [])])]) },
+        define: { __MODE_PACKS__: JSON.stringify([...new Set([...modePacks(slug), ...mustLoadOf(slug)])]) },
       }),
       outfile: outFile,
       alias: { "ui-harness": UI_HARNESS },
@@ -291,8 +253,6 @@ async function runOne({ file, slug }) {
       ...scrubPackEnv(process.env, cfgDir),
       RETROPLUG_USER_CONFIG_DIR: cfgDir,
       RETROPLUG_UI_TEST_ROMS: romsDir,
-      // A slug with its own index URL overrides the missing file.
-      ...(PACK_FILES[slug]?.indexUrl ? { RETROPLUG_PACK_INDEX: PACK_FILES[slug].indexUrl } : {}),
       ...(packPath(slug) ? { RETROPLUG_PACK_PATH: packPath(slug) } : {}),
       RETROPLUG_NO_BUNDLED_PACKS: "1",
     },

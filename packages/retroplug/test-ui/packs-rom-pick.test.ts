@@ -1,6 +1,6 @@
 // A ROM a loaded pack carries is picked from the menu's From Installed Packs rows, copied into the user's roms folder
 // and loaded from the copy, and the pack's own folder is never written (docs/downloadable-packs-part6-design.md
-// section 3). The runner loads consolefix and consolefix-cart (run-ui-tests.mjs, PACK_TESTS); the cart's two ROMs are
+// section 3). The runner loads consolefix and consolefix-cart (test-ui/_files.mjs); the cart's two ROMs are
 // its build's (retroplug-consolefix-cart-pack stages them), so the test reads them from the pack's own folder.
 import { test, expect, ui, navTo, Key } from "ui-harness";
 import { createRealBackend } from "../src/realBackend";

@@ -1,12 +1,12 @@
 // Settings > Packs in the real app on the headless display (docs/downloadable-packs-m4b-design.md section 3): the page
 // lists the packs, Install from File... installs the TS fixture pack's archive and loads it now, a second version waits
 // for the next launch, Remove then Keep round-trip, and the same version again is refused. The runner stages the
-// archives under ui.romDir() (run-ui-tests.mjs, PACK_FILES). The test holds the page to every pack the mode loaded,
+// archives under ui.romDir() (test-ui/_files.mjs). The test holds the page to every pack the mode loaded,
 // each by its own name and version from the host's pack list (the runner composes the mode's packs, this file's
 // fixture console and any cart it routes), and to the packages every desktop build links being no pack row.
 import { test, expect, ui, navTo, Key } from "ui-harness";
 
-declare const __MODE_PACKS__: string[]; // the runner's MODE.packs plus PACK_TESTS: what must have loaded
+declare const __MODE_PACKS__: string[]; // the runner's MODE.packs plus the record's mustLoad: what must have loaded
 
 const g = globalThis as Record<string, unknown>;
 type Status = { loaded: Record<string, string[]> };

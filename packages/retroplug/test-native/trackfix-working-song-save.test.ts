@@ -6,7 +6,7 @@
 // boot that would otherwise blank it, still marked unsaved. It is the shell's half of what a cart's own real-core file
 // holds (the cart's catalog answers, its name and its commit are that pack's tests).
 //
-// The runner loads consolefix and trackfix for this file (CONSOLE_FIXTURE_FILES). Run with:
+// The runner loads consolefix and trackfix for this file (test-native/_files.mjs). Run with:
 // `pnpm test:native trackfix-working-song-save`.
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../src/bootSession";

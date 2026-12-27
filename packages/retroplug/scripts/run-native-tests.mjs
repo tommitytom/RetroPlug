@@ -9,7 +9,7 @@
 //
 //   node scripts/run-native-tests.mjs [slugFilter] [--jobs N]
 //
-// Two modes, the default (no launch pack: a file in CONSOLE_FIXTURE_FILES gets its fixture packs on
+// Two modes, the default (no launch pack: a file with `packs` in _files.mjs gets its fixture packs on
 // RETROPLUG_PACK_PATH) and --packs (RetroPlug's fixture console on RETROPLUG_PACK_PATH for every file, on
 // retroplug-host-packs), described over MODE below.
 // A file under test-native/packless/ runs in the --packs mode only, with no prelude and no RETROPLUG_PACK_PATH: it
@@ -22,7 +22,10 @@ import { dirname, join, resolve, relative } from "node:path";
 import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import { runPool, spawnBuffered, resolveJobs, stripRunnerFlags, flush } from "./lib/testPool.mjs";
-import { discover, selectTests, verdict, finish, packMode, resolveHost, scrubPackEnv } from "./lib/testRun.mjs";
+import {
+  discover, selectTests, checkFileTable, verdict, finish, packMode, resolveHost, scrubPackEnv,
+} from "./lib/testRun.mjs";
+import { FILES } from "../test-native/_files.mjs";
 import { generate } from "./lib/packages.mjs";
 import { bundleNative } from "./lib/nativeBundle.mjs";
 
@@ -34,7 +37,7 @@ const TEST_DIR = join(PKG, "test-native");
 // product's generated registries, leaves the host's shared contract modules (the render set's names, zod among them)
 // external so the test and a pack's parts share one instance of each, and starts with a prelude that loads the launch
 // packs' parts and fails, naming why, when one of the mode's packs did not load.
-//   default  retroplug-host, built from the desktop list: no launch pack; a file in CONSOLE_FIXTURE_FILES gets its
+//   default  retroplug-host, built from the desktop list: no launch pack; a file with `packs` in _files.mjs gets its
 //            fixture packs on RETROPLUG_PACK_PATH.
 //   --packs  retroplug-host-packs, built from the desktop list again: RetroPlug's own fixture console (consolefix)
 //            on RETROPLUG_PACK_PATH for every file, so every case runs with a console that came as a pack; a packless
@@ -56,29 +59,11 @@ const CONSOLEFIX_ROMS = join(REPO, "packages/native/test/packs/console-fixture/r
 // trackfix, the fixture tracker cart on that console (console-fixture/tracker): a TS-only pack the files that ride a
 // tracker load beside consolefix.
 const TRACKFIX_PACK = join(PACKS_BUILD_ROOT, "trackfix", "1.0.0");
-// The files that run with the fixture console on the pack path (and in the bundle's __MODE_PACKS__). The packless files
-// load it themselves and take only the defines.
-// Each slug maps to the packs it loads, in id names (consolefix first, though the table orders by requires.platforms).
-const CONSOLE_FIXTURE_FILES = new Map([
-  ["param-republish", ["consolefix"]],
-  ["app-construct-edit", ["consolefix"]],
-  ["stage-node-midi", ["consolefix"]],
-  ["app-empty-sav", ["consolefix"]],
-  ["core-counters", ["consolefix"]],
-  ["speed-knob-fixture", ["consolefix"]],
-  ["insert-ring", ["consolefix"]],
-  ["trackfix-boot", ["consolefix", "trackfix"]],
-  ["trackfix-kit", ["consolefix", "trackfix"]],
-  ["app-song-recents-trackfix", ["consolefix", "trackfix"]],
-  ["trackfix-construct-carry", ["consolefix", "trackfix"]],
-  ["trackfix-working-song-save", ["consolefix", "trackfix"]],
-  ["project-role-union", ["consolefix", "trackfix"]],
-  ["render-baseline", ["consolefix", "trackfix"]],
-  ["render-chunks", ["consolefix", "trackfix"]],
-  ["render-cli", ["consolefix", "trackfix"]],
-]);
+// The files that run with the fixture console on the pack path (and in the bundle's __MODE_PACKS__), and the ones whose
+// cores power on in a fixed state, are the records of test-native/_files.mjs. The packless files load the console
+// themselves and take only the defines.
 const FIXTURE_PACK_DIRS = { consolefix: CONSOLEFIX_PACK, trackfix: TRACKFIX_PACK };
-const fixtureDirs = (slug) => (CONSOLE_FIXTURE_FILES.get(slug) ?? []).map((id) => FIXTURE_PACK_DIRS[id]);
+const fixtureDirs = (slug) => (FILES[slug]?.packs ?? []).map((id) => FIXTURE_PACK_DIRS[id]);
 const SEP = process.platform === "win32" ? ";" : ":";
 // A file under packless/ runs in the pack mode only, with no pack on the path and no prelude: the host links no
 // console beyond the Game Boy and loads nothing until the file does (docs/downloadable-packs-m3-design.md).
@@ -96,15 +81,6 @@ const RESOURCES_DIR = process.env.RETROPLUG_RESOURCES_DIR || resolve(REPO, "../r
 // The embedded mGB synth's ROM, which the mgb package owns (its manifest's `retroplug.embed`): a case that needs the
 // file reads it from the package, and a case that wants the bytes the build bakes in asks the backend for the marker.
 const MGB_ROM = join(REPO, "packages/mgb/rom/mGB.gb");
-// Files outside parity/ whose cores power on in a fixed state (below): the render baseline, its chunk test and the
-// CLI check.
-const DETERMINISTIC_FILES = new Set([
-  "render-baseline",
-  "render-chunks",
-  "render-cli",
-  "insert-ring",
-]);
-
 // The battery tools/make-sav.mjs writes for the CLI's render leg (PING:69 PONG:76, the render baseline's trackfix
 // songs), written once here for render-cli to hold to the baseline's own (__TRACKFIX_RENDER_SAV__). It is scratch, gone
 // at exit.
@@ -121,16 +97,18 @@ const buildName = relative(REPO, dirname(PACKS_BUILD_ROOT)) || "build";
 const jobs = resolveJobs();
 const filter = stripRunnerFlags()[0];
 
+const allFiles = discover(TEST_DIR);
+checkFileTable(FILES, allFiles, "test-native");
 const tests = selectTests(
-  discover(TEST_DIR).filter((t) => PACKS || !t.slug.startsWith(PACKLESS)),
+  allFiles.filter((t) => PACKS || !t.slug.startsWith(PACKLESS)),
   filter,
   "no native tests found",
 );
 
 // The fixture console's packs are needed by the pack mode (every file loads the console) and by the files that load
 // them in the default mode; a default-mode run of other files (tools/run-profile.sh) needs none built.
-if (PACKS || tests.some((t) => CONSOLE_FIXTURE_FILES.has(t.slug))) {
-  const needsTrackfix = tests.some((t) => CONSOLE_FIXTURE_FILES.get(t.slug)?.includes("trackfix"));
+if (PACKS || tests.some((t) => FILES[t.slug]?.packs)) {
+  const needsTrackfix = tests.some((t) => FILES[t.slug]?.packs?.includes("trackfix"));
   for (const dir of [CONSOLEFIX_PACK, CONSOLEFIX_CART_PACK, ...(needsTrackfix ? [TRACKFIX_PACK] : [])]) {
     if (!existsSync(join(dir, "pack.json"))) {
       console.error(
@@ -152,7 +130,7 @@ async function runOne({ file, slug }) {
   // elsewhere. Without this, path round-trip assertions mismatch on Windows.
   const cfgDir = mkdtempSync(join(tmpdir(), "rp-")).replaceAll("\\", "/");
   const packless = PACKS && slug.startsWith(PACKLESS);
-  const fixtureIds = CONSOLE_FIXTURE_FILES.get(slug) ?? [];
+  const fixtureIds = FILES[slug]?.packs ?? [];
 
   try {
     await bundleNative({
@@ -209,7 +187,7 @@ async function runOne({ file, slug }) {
     RETROPLUG_USER_CONFIG_DIR: cfgDir,
     RETROPLUG_LAUNCHPAD_CLAIM_DIR: `${cfgDir}/launchpad-claim`,
   };
-  if (slug.startsWith("parity/") || DETERMINISTIC_FILES.has(slug)) env.RETROPLUG_DETERMINISTIC = "1";
+  if (slug.startsWith("parity/") || FILES[slug]?.deterministic) env.RETROPLUG_DETERMINISTIC = "1";
   else delete env.RETROPLUG_DETERMINISTIC;
   // The bundled lookup is off in both modes: a file meets only the packs its mode and its own entry put on the path.
   env.RETROPLUG_NO_BUNDLED_PACKS = "1";

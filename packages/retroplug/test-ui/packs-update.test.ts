@@ -1,7 +1,7 @@
 // An installed pack's update from the signed index (Settings > Packs): with tsfix 1.0.0 installed from a file and an
 // index offering 1.0.1, Check Now makes the Packs row read "(Updates)" and the pack's submenu offer "Update to 1.0.1";
 // the update installs but takes effect at the next launch, and the row says so. The runner stages the archives under
-// ui.romDir() (run-ui-tests.mjs, PACK_FILES).
+// ui.romDir() (test-ui/_files.mjs).
 import { test, expect, ui, navTo, Key, settle } from "ui-harness";
 import { serveTsfixIndex, pumpUntil } from "./_packIndexFixture";
 
