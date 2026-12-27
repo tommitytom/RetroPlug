@@ -5,14 +5,9 @@
 // build() ordering/bytes are covered in the mock test/cli/timeline.test.ts; the NES Timeline smoke is a NES
 // pack's own.)
 import { test, expect } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { bootSession } from "../cli/session";
 import { Timeline, renderTimeline } from "../cli/timeline";
-
-function rms(pcm: Float32Array): number {
-  let s = 0;
-  for (let i = 0; i < pcm.length; i++) s += pcm[i] * pcm[i];
-  return pcm.length ? Math.sqrt(s / pcm.length) : 0;
-}
 
 test("a Timeline note plays through renderTimeline → audible PCM", () => {
   const s = bootSession();

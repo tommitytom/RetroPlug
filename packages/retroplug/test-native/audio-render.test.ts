@@ -5,6 +5,7 @@
 // AND louder than idle - proving the MIDI drove the core's sound through the script nodes.
 // Complements dsp-serial (routing-presence toggle) with an idle-baseline magnitude check. In-TS RMS.
 import { test, expect } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { createAudioDriver } from "../src/audioDriver";
 import type { ConstructSpec } from "../src/backend";
 import { directGraph } from "../src/graph/directGraph";
@@ -21,12 +22,6 @@ const CHORD: number[][] = [
   [0x91, 64, 100], // ch1 E4
   [0x92, 67, 100], // ch2 G4
 ];
-
-const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
-};
 
 test("mGB renders non-silent audio from a MIDI chord (idle-silence control)", () => {
   const audio = createAudioDriver();

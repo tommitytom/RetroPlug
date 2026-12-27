@@ -5,6 +5,7 @@
 // test-host render is stereo, so every mode collapses to one pair here. (One test per file: whole-mix RMS
 // needs an isolated native engine.)
 import { test, expect } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { RecentStore } from "../src/recentStore";
@@ -18,12 +19,6 @@ const CHORD: number[][] = [
   [0x91, 64, 100], // ch1 E4
   [0x92, 67, 100], // ch2 G4
 ];
-
-const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
-};
 
 test("audioRouting reaches native and playback survives a mode switch", () => {
   const be = createRealBackend();

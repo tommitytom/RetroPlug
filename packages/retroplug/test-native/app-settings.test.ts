@@ -6,6 +6,7 @@
 // document carries to it (docs/modular-graph-phase-c2-design.md section 5).
 // One mGB system at a time: whole-mix RMS needs a single system in the shared native engine.
 import { test, expect } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { RecentStore } from "../src/recentStore";
@@ -19,12 +20,6 @@ const CHORD: number[][] = [
   [0x91, 64, 100],
   [0x92, 67, 100],
 ];
-
-const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
-};
 
 // One project for the file: its graph is the engine's (one publisher per Engine), and each test removes what it built.
 const be = createRealBackend();

@@ -6,6 +6,7 @@
 // nothing. The audio is checked after the driver stops, on the pull path: a note reaches the fixture system that was a
 // placeholder when the audio started.
 import { test, expect } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { bootSession } from "../../src/bootSession";
 import { loadPackNow } from "../../src/packs/loadPackNow";
 
@@ -13,12 +14,6 @@ declare const __CONFIG_DIR__: string;
 declare const __CONSOLEFIX_PACK__: string;
 declare const __CONSOLEFIX_ROMS__: string;
 declare const __PACKS_BUILD_DIR__: string;
-
-const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
-};
 
 test("the fixture console and a role pack load live during playback, and its placeholder comes up", async () => {
   const s = bootSession();

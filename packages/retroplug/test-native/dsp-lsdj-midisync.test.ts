@@ -8,6 +8,7 @@
 // drives every system; we toggle THIS system's lsdj-sync mode: Off (0) leaves the armed LSDj
 // frozen/SILENT, MidiSync (1) makes it sing. Whole-mix RMS on a single system = that system's audio.
 import { test, expect, skip } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { savFrom, type SavInput } from "@retroplug/lsdj";
@@ -36,12 +37,6 @@ const SYNC_MIDI_SONG: SavInput = {
     phrases: [{ notes: [1], instruments: [0] }],
     instruments: [{ type: "pulse", panning: "LeftRight", adsr: { initialLevel: 8, attackSpeed: 8 }, vibrato: { direction: "Up" }, sweep: 127 }],
   },
-};
-
-const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
 };
 
 test("the TS lsdj-sync role in the DSP kernel is the sole clock that makes an armed LSDj sing", () => {

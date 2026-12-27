@@ -7,19 +7,7 @@
 // routing or mixer regression produces: a stem that went quiet. `report()` returns the peak and
 // `expectAudible()` is what the callers assert on, which leaves the measured VALUES free (that is the
 // point of a measurement harness) while making silence impossible to miss.
-export const peak = (a: Float32Array): number => {
-  let m = 0;
-  for (let i = 0; i < a.length; i++) { const v = Math.abs(a[i]); if (v > m) m = v; }
-  return m;
-};
-
-export const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
-};
-
-export const db = (v: number): string => (v > 0 ? (20 * Math.log10(v)).toFixed(2) : "-inf");
+import { peak, rms, db } from "@retroplug/testing/audio";
 
 /** Print one line of measurement, and hand back the peak so the caller can assert on it. */
 export const report = (label: string, b: Float32Array): number => {

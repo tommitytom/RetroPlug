@@ -5,6 +5,7 @@
 // node the chord reaches mGB and it sounds; with none it reaches no system and mGB stays silent. So
 // serial input demonstrably reaches the live core, purely from the graph's structure. In-TS RMS.
 import { test, expect } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { createAudioDriver } from "../src/audioDriver";
 import type { ConstructSpec } from "../src/backend";
 import { directGraph } from "../src/graph/directGraph";
@@ -21,12 +22,6 @@ const CHORD: number[][] = [
   [0x91, 64, 100],
   [0x92, 67, 100],
 ];
-
-const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
-};
 
 test("a serial input from the mgb node in the render loop flips the core silent ↔ audible via routing", () => {
   const audio = createAudioDriver();

@@ -15,6 +15,7 @@
 // Among the parity files because the renders compared must start from cores in the same state: the runner powers
 // cores on in a fixed one for parity files only (RETROPLUG_DETERMINISTIC).
 import { test, expect } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { Rig, even } from "./rig";
 import { BOOT_MS, frames, mgb } from "./scenes";
 
@@ -47,12 +48,6 @@ function render(place: () => void, staged: Staged): Float32Array {
 function firstDifference(a: Float32Array, b: Float32Array): number {
   for (let i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) return i;
   return a.length === b.length ? -1 : a.length;
-}
-
-function rms(a: Float32Array): number {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return Math.sqrt(s / Math.max(1, a.length));
 }
 
 test("plugin-style host MIDI reaches each system in frame order: a Game Boy now takes the frame-0 CC before the notes", () => {

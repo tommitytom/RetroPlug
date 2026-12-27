@@ -11,6 +11,7 @@
 // It runs the library in-process, on an exact-blocks engine; the bytes users get are the render baseline's.
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { MockBackend } from "../../testing/mockBackend";
 import { buildAppRegistry } from "../../src/appHost";
 import {
@@ -115,12 +116,6 @@ const opts = (over: Partial<RenderOpts>): RenderOpts => ({
   listSongs: false,
   ...over,
 });
-
-const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
-};
 
 test("trackfix render auto-detects the stop (the play gate) and trims to the song length", () => {
   sim.playing = false;

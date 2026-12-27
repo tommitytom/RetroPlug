@@ -5,6 +5,7 @@
 // 3-note chord on the pulse voices lights the pulse channels while Noise stays quiet, which a mix
 // duplicated four ways could never show. spec/10 §5.
 import { test, expect } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { RecentStore } from "../src/recentStore";
@@ -17,12 +18,6 @@ const CHORD: number[][] = [
   [0x91, 64, 100], // E4
   [0x92, 67, 100], // G4
 ];
-
-const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
-};
 
 test("mGB renders as four isolated Game Boy channels (renderAudioPerChannel)", () => {
   const be = createRealBackend();
@@ -42,13 +37,13 @@ test("mGB renders as four isolated Game Boy channels (renderAudioPerChannel)", (
   const frames = idle[0].length;
   expect(frames > 0).toBeTruthy();
   idle.forEach((ch) => expect(ch.length).toBe(frames)); // equal-length interleaved-stereo streams
-  expect(Math.max(...idle.map(rms)) < 0.01).toBeTruthy();
+  expect(Math.max(...idle.map((b) => rms(b))) < 0.01).toBeTruthy();
 
   // Play the chord and isolate the channels.
   CHORD.forEach((m) => audio.stageMidiIn(m));
   const play = audio.renderAudioPerChannel(id, 1500);
   expect(play.length).toBe(4);
-  const [pulse1, pulse2, wave, noise] = play.map(rms);
+  const [pulse1, pulse2, wave, noise] = play.map((b) => rms(b));
   console.log(`[mgb-channels] p1=${pulse1.toFixed(5)} p2=${pulse2.toFixed(5)} wave=${wave.toFixed(5)} noise=${noise.toFixed(5)}`);
 
   // Signal flows through the per-channel path…

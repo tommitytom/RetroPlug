@@ -19,6 +19,7 @@
 //
 // Run with: `pnpm test:native app-construct-edit`.
 import { test, expect, skip } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { createRealBackend } from "../src/realBackend";
 import { MemoryRegion, type Backend } from "../src/backend";
 import { createAudioDriver, type AudioDriver } from "../src/audioDriver";
@@ -36,12 +37,6 @@ const LSDJ = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_4_2.gb";
 
 // The fixture's work RAM byte for the layout (ConsoleFixture.hpp, RamByte): 0 mix, 1 split.
 const RAM_LAYOUT = 2;
-
-const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
-};
 
 function session(): { be: Backend; audio: AudioDriver; project: ProjectStore } {
   const be = createRealBackend();

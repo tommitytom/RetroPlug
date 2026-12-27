@@ -5,6 +5,7 @@
 // under RETROPLUG_DETERMINISTIC=1, so the same notes give the same bytes: dry, wet, and wet-then-disabled (which is dry
 // again), and a saved project reloaded renders what the live-edited session did.
 import { test, expect } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { bootSession, type Session } from "../src/bootSession";
 
 declare const __CONFIG_DIR__: string;
@@ -43,8 +44,6 @@ function play(s: Session): Float32Array {
 
 const same = (a: Float32Array, b: Float32Array): boolean =>
   a.length === b.length && a.every((v, i) => v === b[i]);
-const rms = (a: Float32Array): number => Math.sqrt(a.reduce((t, v) => t + v * v, 0) / Math.max(1, a.length));
-
 test("only the ring ROM carries the role, and enabling publishes the node with its param", () => {
   const plain = boot(TONE_ROM);
   const plainRoles = plain.s.project.systems.view().find((v) => v.id === plain.id)!.roles.map((r) => r.kind);

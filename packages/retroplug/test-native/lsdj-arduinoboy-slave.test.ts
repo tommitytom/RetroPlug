@@ -4,6 +4,7 @@
 // (25) disarms it; the 0xF8 clock only flows while playing AND transport runs. So LSDj sings only
 // after the play command — the gating the legacy screenshots only implied, asserted here via RMS.
 import { test, expect, skip } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { savFrom, type SavInput } from "@retroplug/lsdj";
@@ -32,12 +33,6 @@ const SLAVE_SONG: SavInput = {
 // A one-system project with the given lsdj-sync mode + SendToAll routing so system 1 receives every
 // host-MIDI event verbatim (the Arduinoboy control notes ride channel-agnostic).
 const lsdjSync = (mode: string) => [{ kind: "lsdj-sync", config: { mode } }];
-
-const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
-};
 
 test("the TS lsdj-sync Arduinoboy-slave role plays a real LSDj on note-24, gates it before", () => {
   const be = createRealBackend();

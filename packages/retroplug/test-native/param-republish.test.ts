@@ -9,6 +9,7 @@
 // watched where only the core can show it: the level scales the tone's amplitude, so 50% against 100% reads 6.02 dB
 // down in the RMS of the audio, and 200% against a live 100% reads 6.02 dB up.
 import { test, expect } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { bootSession } from "../src/bootSession";
 import { createAudioDriver } from "../src/audioDriver";
 import { DirectGraph } from "../src/graph/directGraph";
@@ -17,12 +18,6 @@ declare const __CONSOLEFIX_ROMS__: string;
 const TONE = __CONSOLEFIX_ROMS__ + "/tone.rpfix";
 
 const db = (x: number) => 20 * Math.log10(Math.max(x, 1e-12));
-
-function rms(a: Float32Array): number {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return Math.sqrt(s / a.length);
-}
 
 test("the store's mixed edit lands the document's level, though a live edit moved the core away", () => {
   const s = bootSession();

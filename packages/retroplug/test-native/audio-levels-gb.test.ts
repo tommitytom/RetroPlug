@@ -7,7 +7,8 @@ import { createAudioDriver } from "../src/audioDriver";
 import { RecentStore } from "../src/recentStore";
 import { ProjectStore } from "../src/projectStore";
 import { buildAppRegistry } from "../src/appHost";
-import { report, peak, sustain, sustainPerChannel, AUDIBLE } from "./audio-levels-lib";
+import { peak } from "@retroplug/testing/audio";
+import { report, sustain, sustainPerChannel, AUDIBLE } from "./audio-levels-lib";
 
 // mGB: MIDI ch1..4 → Pulse 1 / Pulse 2 / Wave / Noise. Velocity 127 = max envelope volume.
 const NOTES = [[0x90, 48, 127], [0x91, 55, 127], [0x92, 60, 127], [0x93, 40, 127]];

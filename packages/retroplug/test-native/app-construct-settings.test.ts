@@ -4,17 +4,12 @@
 // part of the build its node makes. The control is app-play-mgb's fastBoot=true start (idle ~0.00003
 // — the boot screen skipped, silent). Here fastBoot=false runs the boot ROM, which chimes.
 import { test, expect } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { RecentStore } from "../src/recentStore";
 import { ProjectStore } from "../src/projectStore";
 import { buildAppRegistry } from "../src/appHost";
-
-const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
-};
 
 test("a system adopted with fastBoot=false plays the GB boot chime (construct-time role config)", () => {
   const be = createRealBackend();

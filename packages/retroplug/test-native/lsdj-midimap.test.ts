@@ -3,6 +3,7 @@
 // ch1 → row+128, NoteOff → 0xFE, in packages/lsdj/ts/lsdjSyncNode.ts) and feeds a real LSDj core
 // in SYNC=MI.MAP. A row byte triggers that song row live, so mapping a row that has a note makes the core sing.
 import { test, expect, skip } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { savFrom, type SavInput } from "@retroplug/lsdj";
@@ -29,12 +30,6 @@ const MIDIMAP_SONG: SavInput = {
 };
 
 const lsdjSync = (mode: string) => [{ kind: "lsdj-sync", config: { mode } }];
-
-const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
-};
 
 test("the TS lsdj-sync MidiMap role maps MIDI notes to LSDj row bytes on a real core", () => {
   LsdjProbe.closeAll(); // drop the carts earlier tests left running (renderAudio drives them all)

@@ -3,6 +3,7 @@
 // — the follower never starts, so its per-system audio stays silent. If this ever shows the follower
 // producing audio, the positive test isn't measuring real sync.
 import { test, expect, skip } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { savFrom, type SongSettings } from "@retroplug/lsdj";
@@ -32,12 +33,6 @@ const construct = (id: number, sync: SongSettings["syncMode"]) =>
     romPath: LSDJ, platform: "gb", core: "sameboy", embeddedRom: "",
     savPath: null, statePath: null, sramBytes: songSav(sync),
   }, id);
-
-const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
-};
 
 test("LSDj link-cable sync control: the follower stays silent without SYNC=LSDJ", () => {
   const be = createRealBackend();

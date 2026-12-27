@@ -10,6 +10,7 @@
 //
 // Run with: `pnpm test:native app-empty-sav`.
 import { test, expect } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { createRealBackend } from "../src/realBackend";
 import type { Backend } from "../src/backend";
 import { createAudioDriver, type AudioDriver } from "../src/audioDriver";
@@ -19,12 +20,6 @@ import { buildAppRegistry } from "../src/appHost";
 
 declare const __CONSOLEFIX_ROMS__: string;
 const TONE = __CONSOLEFIX_ROMS__ + "/tone.rpfix";
-
-const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
-};
 
 function session(): { be: Backend; audio: AudioDriver; project: ProjectStore } {
   const be = createRealBackend();

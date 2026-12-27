@@ -2,6 +2,7 @@
 // plugin renders each one, so these check that it is the SAME render the rest of the suite already
 // trusts (renderAudio), that it places lanes, and that it refuses what a DAW never sends.
 import { test, expect, skip } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { bootSession } from "../../src/bootSession";
 import { savFrom, type SavInput } from "@retroplug/lsdj";
 import type { RenderBlock } from "../../src/audioDriver";
@@ -21,12 +22,6 @@ const CHORD = [
   [0x91, 64, 100],
   [0x92, 67, 100],
 ];
-
-function rms(a: Float32Array, from = 0, to = a.length): number {
-  let s = 0;
-  for (let i = from; i < to; i++) s += a[i] * a[i];
-  return to > from ? Math.sqrt(s / (to - from)) : 0;
-}
 
 test("at 2 outputs in 1024-frame blocks it is renderAudio, bit for bit", () => {
   const frames = Math.floor((500 * audio.sampleRate()) / 1000); // what renderAudio(500) renders

@@ -3,6 +3,7 @@
 // LSDj's serial (packages/lsdj/ts/lsdjSyncNode.ts, its passthrough mode). This exercises the raw-forward path against a
 // real LSDj core, the legacy floor: LSDj keeps running (valid frames) after the byte stream, no crash.
 import { test, expect, skip } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { savFrom } from "@retroplug/lsdj";
@@ -18,12 +19,6 @@ const LSDJ = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_4_2.gb"; // stock ROM support
 const emptySav = () => savFrom({ workingSong: { formatVersion: 22 } });
 
 const lsdjSync = (mode: string) => [{ kind: "lsdj-sync", config: { mode } }];
-
-const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
-};
 
 test("the TS lsdj-sync MidiPassthrough role forwards raw MIDI to a real LSDj core without crashing", () => {
   const be = createRealBackend();

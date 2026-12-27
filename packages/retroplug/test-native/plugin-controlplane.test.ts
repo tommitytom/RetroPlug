@@ -3,6 +3,7 @@
 // project I/O through those globals. Proves the bundle boots, autoloads a real .rplg (reaper's seed path), plays through
 // the script nodes, and round-trips a base64 state chunk (DPF getState/setState).
 import { test, expect } from "@retroplug/testing";
+import { rms } from "@retroplug/testing/audio";
 import { createRealBackend } from "../src/realBackend";
 import { RecentStore } from "../src/recentStore";
 import { ProjectStore } from "../src/projectStore";
@@ -22,12 +23,6 @@ const CHORD: number[][] = [
   [0x91, 64, 100],
   [0x92, 67, 100],
 ];
-
-const rms = (a: Float32Array): number => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
-  return a.length ? Math.sqrt(s / a.length) : 0;
-};
 
 test("the control-plane bundle composes and exposes the __rp_* globals", () => {
   expect(g.__rp_ready).toBeTruthy(); // composed
