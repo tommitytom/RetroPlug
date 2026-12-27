@@ -7,8 +7,7 @@ import { bootSession } from "../../src/bootSession";
 import { savFrom, type SavInput } from "@retroplug/lsdj";
 import type { RenderBlock } from "../../src/audioDriver";
 import { DirectGraph } from "../../src/graph/directGraph";
-
-declare const __RESOURCES_DIR__: string;
+import { RESOURCES_DIR } from "../_defines";
 
 const session = bootSession();
 // Structure for this file's directly built systems (docs/modular-graph-phase-b2-design.md section 2.4), through
@@ -159,7 +158,7 @@ const MIDIOUT_SONG: SavInput = {
 };
 
 test("MIDI out through renderBlocks is what renderAudio + drainMidiOut yields, tagged with its block", () => {
-  const ABOY = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb";
+  const ABOY = RESOURCES_DIR + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb";
   if (!be.fileExists(ABOY)) skip(`render-blocks: arduinoboy LSDj ROM not found at ${ABOY}`);
   const id = 1;
   const START = 7; // GameboyButton::Start

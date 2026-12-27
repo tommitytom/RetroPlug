@@ -16,11 +16,9 @@ import { bootSession } from "../src/bootSession";
 import type { SongSettle } from "../src/projectStore";
 import { trackfixSongCatalog } from "../../native/test/packs/console-fixture/tracker/ts/catalog";
 import { packSongs, TF_RAM } from "../../native/test/packs/console-fixture/tracker/ts/format";
+import { CONFIG_DIR, TRACKFIX_PACK } from "./_defines";
 
-declare const __TRACKFIX_PACK__: string;
-declare const __CONFIG_DIR__: string;
-
-const ROM_SRC = __TRACKFIX_PACK__ + "/roms/trackfix.rpfix";
+const ROM_SRC = TRACKFIX_PACK + "/roms/trackfix.rpfix";
 const TICK_MS = 50;
 const SETTLE_LIMIT_MS = 2000;
 const LOW = 60;
@@ -30,9 +28,9 @@ test("the project row waits for the boot, a Recent row's song lands after it, an
   const { backend: be, recent, project, audio } = bootSession();
   // A private copy of the cart with its battery beside it, so the project is self-contained and the core boots from
   // the sibling `.sav` exactly as a user's project does.
-  const romCopy = `${__CONFIG_DIR__}/tf-recents.rpfix`;
-  const savPath = `${__CONFIG_DIR__}/tf-recents.sav`;
-  const rplg = `${__CONFIG_DIR__}/tf-recents.rplg`;
+  const romCopy = `${CONFIG_DIR}/tf-recents.rpfix`;
+  const savPath = `${CONFIG_DIR}/tf-recents.sav`;
+  const rplg = `${CONFIG_DIR}/tf-recents.rplg`;
   expect(be.writeFile(romCopy, be.readFile(ROM_SRC)!)).toBeTruthy();
   expect(be.writeFile(savPath, packSongs([{ name: "ALFA", note: LOW }, { name: "BETA", note: HIGH }]))).toBeTruthy();
 

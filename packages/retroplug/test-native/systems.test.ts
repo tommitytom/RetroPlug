@@ -7,12 +7,11 @@ import { test, expect } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
 import { SystemsStore } from "../src/systemsStore";
 import { gbRomBattery, garbage } from "../test/systems/fixtures";
-
-declare const __CONFIG_DIR__: string;
+import { CONFIG_DIR } from "./_defines";
 
 test("add a file-backed ROM → a live Game Boy whose pump returns real savestate + SRAM", () => {
   const be = createRealBackend();
-  const rom = __CONFIG_DIR__ + "/roms/a.gb";
+  const rom = CONFIG_DIR + "/roms/a.gb";
   be.writeFile(rom, gbRomBattery());
 
   const store = new SystemsStore(be);
@@ -29,7 +28,7 @@ test("add a file-backed ROM → a live Game Boy whose pump returns real savestat
 
 test("duplicate → remove → reload, all against a real Project of Game Boys", () => {
   const be = createRealBackend();
-  const rom = __CONFIG_DIR__ + "/roms/b.gb";
+  const rom = CONFIG_DIR + "/roms/b.gb";
   be.writeFile(rom, gbRomBattery());
 
   const store = new SystemsStore(be);
@@ -56,7 +55,7 @@ test("mGB (embedded) boots with no ROM file; a garbage file is rejected", () => 
   expect(store.systems().length).toBe(1);
   expect(be.readState(mgb)!.length > 0).toBeTruthy(); // real mGB savestate
 
-  const bad = __CONFIG_DIR__ + "/roms/bad.bin";
+  const bad = CONFIG_DIR + "/roms/bad.bin";
   be.writeFile(bad, garbage());
   expect(store.addSystem(bad)).toBe(null); // classify gate rejects the unknown format
   expect(store.systems().length).toBe(1); // nothing built

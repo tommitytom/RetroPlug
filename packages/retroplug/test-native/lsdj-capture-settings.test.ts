@@ -12,11 +12,10 @@ import { bootSession } from "../src/bootSession";
 import { savFrom, type SavInput } from "@retroplug/lsdj";
 import { LsdjSyncMode } from "@retroplug/lsdj/enums";
 import type { GraphDocument } from "@retroplug/core/graphDocument";
+import { RESOURCES_DIR } from "./_defines";
 
-declare const __RESOURCES_DIR__: string;
-
-const ABOY = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb";
-const LSDJ = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_4_2.gb";
+const ABOY = RESOURCES_DIR + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb";
+const LSDJ = RESOURCES_DIR + "/roms/lsdj/lsdj9_4_2.gb";
 const START = 7; // GameboyButton::Start
 
 const pulse = { type: "pulse", panning: "LeftRight", adsr: { initialLevel: 8, attackSpeed: 8 } } as const;

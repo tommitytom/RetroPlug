@@ -2,15 +2,13 @@
 // and made to sound. The stimulus helper (`phrase`) takes the case's sample rate, so the same scene can be rendered in
 // any host block size. risa's cart scene is its pack's (risa's repo, test/parity/scenes.ts).
 import type { Rig } from "./rig";
-
-declare const __MGB_ROM__: string;
-declare const __RESOURCES_DIR__: string;
+import { RESOURCES_DIR, MGB_ROM } from "../_defines";
 
 export const ROMS = {
-  mgb: __MGB_ROM__,
+  mgb: MGB_ROM,
   // Sibling fixtures: cases that need them skip in CI (a cart's are its pack's own).
-  lsdj: __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_4_2.gb",
-  arduinoboy: __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb",
+  lsdj: RESOURCES_DIR + "/roms/lsdj/lsdj9_4_2.gb",
+  arduinoboy: RESOURCES_DIR + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb",
 } as const;
 
 export type Blocks = (frames: number) => number[];

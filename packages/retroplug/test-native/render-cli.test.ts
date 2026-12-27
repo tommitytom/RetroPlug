@@ -13,9 +13,7 @@ import { bootSession } from "../src/bootSession";
 import { renderTool } from "../cli/sessions/render";
 import { caseNamed, missingFixture, writeScratch } from "./render-cases";
 import { fnv1a64Hex } from "./kit/sources";
-
-declare const __RENDER_GOLDEN__: string;
-declare const __TRACKFIX_RENDER_SAV__: string;
+import { RENDER_GOLDEN, TRACKFIX_RENDER_SAV } from "./_defines";
 
 interface Golden {
   cases: Record<string, { ms: number; files: { file: string; hash: string; size: number }[] }>;
@@ -27,7 +25,7 @@ const SCRATCH = `${be.configDir()}/render-cli`;
 writeScratch(be, SCRATCH);
 
 const BASELINE_TARGET = "linux-x64-gnu13";
-const golden = (): Golden => JSON.parse(new TextDecoder().decode(be.readFile(__RENDER_GOLDEN__)!)) as Golden;
+const golden = (): Golden => JSON.parse(new TextDecoder().decode(be.readFile(RENDER_GOLDEN)!)) as Golden;
 
 /** Run the render tool with `args`, with the timer the launcher would give it and its console captured. */
 async function runTool(args: string[]): Promise<string[]> {
@@ -154,9 +152,9 @@ test("a cancelled render ends cancelled and leaves no WAV behind (its header wou
 });
 
 // The CLI's render leg (tools/run-cli-ts-tests.sh, 6d) renders trackfix with the battery tools/make-sav.mjs writes for
-// PING:69 PONG:76; the runner wrote one (__TRACKFIX_RENDER_SAV__) so this holds it to the baseline cases' battery.
+// PING:69 PONG:76; the runner wrote one (TRACKFIX_RENDER_SAV) so this holds it to the baseline cases' battery.
 test("the battery make-sav.mjs writes for test:cli-ts's render is the baseline's trackfix cases' battery", () => {
-  const written = be.readFile(__TRACKFIX_RENDER_SAV__);
+  const written = be.readFile(TRACKFIX_RENDER_SAV);
   const authored = be.readFile(`${SCRATCH}-trackfix.sav`);
   expect(written !== null && authored !== null).toBe(true);
   expect(fnv1a64Hex(written!)).toBe(fnv1a64Hex(authored!));

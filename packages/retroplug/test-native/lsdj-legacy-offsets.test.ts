@@ -10,13 +10,13 @@ import { createAudioDriver } from "../src/audioDriver";
 import { MemoryRegion } from "../src/backend";
 import { LsdjReader } from "@retroplug/lsdj/runtime";
 import { directGraph } from "../src/graph/directGraph";
+import { RESOURCES_DIR } from "./_defines";
 
 // Structure for this file's directly built systems (docs/modular-graph-phase-b2-design.md section 2.4).
 const graph = directGraph();
 
-declare const __RESOURCES_DIR__: string;
-const ROM = __RESOURCES_DIR__ + "/roms/lsdj/lsdj6_9_0.gb";
-const SAV = __RESOURCES_DIR__ + "/roms/lsdj/lsdj6_9_0.sav";
+const ROM = RESOURCES_DIR + "/roms/lsdj/lsdj6_9_0.gb";
+const SAV = RESOURCES_DIR + "/roms/lsdj/lsdj6_9_0.sav";
 const DOWN = 3;
 // v6.9.0 legacy row: [active 232, phraseRows 364, chainRows 380, songRows 512, songCursorCol 887, songCursorRow 888].
 const SONG_CURSOR_ROW = 888; // 0xC378

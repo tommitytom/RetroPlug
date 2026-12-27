@@ -10,27 +10,22 @@ import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../../src/bootSession";
 import { loadPackNow } from "../../src/packs/loadPackNow";
 import { packStatus } from "../../src/packs/loadPacks";
-
-declare const __CONFIG_DIR__: string;
-declare const __CONSOLEFIX_PACK__: string;
-declare const __CONSOLEFIX_CART_PACK__: string;
-declare const __CONSOLEFIX_ROMS__: string;
-declare const __PACKS_BUILD_DIR__: string;
+import { CONFIG_DIR, CONSOLEFIX_PACK, CONSOLEFIX_CART_PACK, CONSOLEFIX_ROMS, PACKS_BUILD_DIR } from "../_defines";
 
 const versionOf = (dir: string): string => dir.slice(dir.lastIndexOf("/") + 1);
 
 test("a project naming missing packs opens, saves back unchanged, and comes alive as the packs arrive", async () => {
   const s = bootSession();
   const be = s.backend;
-  const CF = { id: "consolefix", name: "Console fixture", version: versionOf(__CONSOLEFIX_PACK__) };
-  const CART = { id: "consolefix-cart", name: "Console fixture cart", version: versionOf(__CONSOLEFIX_CART_PACK__) };
+  const CF = { id: "consolefix", name: "Console fixture", version: versionOf(CONSOLEFIX_PACK) };
+  const CART = { id: "consolefix-cart", name: "Console fixture cart", version: versionOf(CONSOLEFIX_CART_PACK) };
   const RENDER = { id: "tsfix-render", name: "TS fixture pack (render)", version: "1.0.0" };
   const PROTO_KIND = { id: "tsfix-proto-kind", name: "TS fixture variant tsfix-proto-kind", version: "1.0.0" };
   const OLD = { id: "packfixture-api-older", name: "Pack fixture (packfixture-api-older)", version: "1.0.0" };
   const fixture = {
     platform: "fixture",
     core: "consolefix",
-    romPath: `${__CONSOLEFIX_ROMS__}/tone.rpfix`,
+    romPath: `${CONSOLEFIX_ROMS}/tone.rpfix`,
     roles: [
       { kind: "consolefix", config: {} },
       { kind: "consolefix-midi", config: {} },
@@ -45,7 +40,7 @@ test("a project naming missing packs opens, saves back unchanged, and comes aliv
   const old = {
     platform: "m3-old",
     core: "m3-old",
-    romPath: `${__CONSOLEFIX_ROMS__}/tone.rpfix`,
+    romPath: `${CONSOLEFIX_ROMS}/tone.rpfix`,
     provenance: { platform: OLD },
   };
   const gb = {
@@ -55,7 +50,7 @@ test("a project naming missing packs opens, saves back unchanged, and comes aliv
     roles: [{ kind: "sameboy", config: {} }, { kind: "mgb", config: {} }, { kind: "tsfix-proto-kind", config: {} }],
     provenance: { roles: { "tsfix-proto-kind": PROTO_KIND } },
   };
-  const path = `${__CONFIG_DIR__}/m3.rplg`;
+  const path = `${CONFIG_DIR}/m3.rplg`;
   const doc = { schemaVersion: "4", settings: {}, systems: [gb, fixture, old] };
   expect(be.writeFile(path, new TextEncoder().encode(JSON.stringify(doc)))).toBe(true);
 
@@ -85,18 +80,18 @@ test("a project naming missing packs opens, saves back unchanged, and comes aliv
   expect(s.project.isDirty()).toBe(false);
 
   // It saves to identical bytes, the placeholders as written.
-  expect(s.project.save(`${__CONFIG_DIR__}/m3-one.rplg`)).toBe(true);
-  expect(s.project.load(`${__CONFIG_DIR__}/m3-one.rplg`).kind).toBe("loaded");
-  expect(s.project.save(`${__CONFIG_DIR__}/m3-two.rplg`)).toBe(true);
-  const one = new TextDecoder().decode(be.readFile(`${__CONFIG_DIR__}/m3-one.rplg`)!);
-  expect(new TextDecoder().decode(be.readFile(`${__CONFIG_DIR__}/m3-two.rplg`)!)).toBe(one);
+  expect(s.project.save(`${CONFIG_DIR}/m3-one.rplg`)).toBe(true);
+  expect(s.project.load(`${CONFIG_DIR}/m3-one.rplg`).kind).toBe("loaded");
+  expect(s.project.save(`${CONFIG_DIR}/m3-two.rplg`)).toBe(true);
+  const one = new TextDecoder().decode(be.readFile(`${CONFIG_DIR}/m3-one.rplg`)!);
+  expect(new TextDecoder().decode(be.readFile(`${CONFIG_DIR}/m3-two.rplg`)!)).toBe(one);
   const saved = JSON.parse(one) as { systems: unknown[] };
   expect(saved.systems[1]).toEqual(fixture);
   expect(saved.systems[2]).toEqual(old);
   const ids = s.project.systems.slotView().map((v) => v.id);
 
   // The API-level fixture is refused, and its placeholder says it needs updating.
-  const refused = await loadPackNow(`${__PACKS_BUILD_DIR__}/packfixture-api-older/1.0.0`);
+  const refused = await loadPackNow(`${PACKS_BUILD_DIR}/packfixture-api-older/1.0.0`);
   expect("refused" in refused && refused.refused.includes("API level")).toBe(true);
   const oldNeed = s.project.systems.slotView()[2].placeholder?.needs[0];
   expect(oldNeed?.status).toBe("refused");
@@ -105,13 +100,13 @@ test("a project naming missing packs opens, saves back unchanged, and comes aliv
 
   // The cart pack requires the fixture platform, which no loaded console provides yet: refused, and the system stays a
   // placeholder.
-  const early = await loadPackNow(__CONSOLEFIX_CART_PACK__);
+  const early = await loadPackNow(CONSOLEFIX_CART_PACK);
   expect("refused" in early && early.refused.includes("it requires the platform fixture")).toBe(true);
   expect(s.project.systems.slotView()[1].placeholder !== undefined).toBe(true);
 
   // The console arrives: the fixture system comes up in its slot, under its id, its roles as stored; the cart pack's
   // and the render pack's are missing.
-  expect(await loadPackNow(__CONSOLEFIX_PACK__)).toEqual({ loaded: "consolefix" });
+  expect(await loadPackNow(CONSOLEFIX_PACK)).toEqual({ loaded: "consolefix" });
   let now = s.project.systems.slotView();
   expect(now[1].placeholder).toBe(undefined);
   expect(now[1].id).toBe(ids[1]);
@@ -122,8 +117,8 @@ test("a project naming missing packs opens, saves back unchanged, and comes aliv
   expect(s.project.isDirty()).toBe(false);
 
   // The cart pack arrives, then the render pack: nothing is missing on the fixture system, and it renders.
-  expect(await loadPackNow(__CONSOLEFIX_CART_PACK__)).toEqual({ loaded: "consolefix-cart" });
-  expect(await loadPackNow(`${__PACKS_BUILD_DIR__}/tsfix-render/1.0.0`)).toEqual({ loaded: "tsfix-render" });
+  expect(await loadPackNow(CONSOLEFIX_CART_PACK)).toEqual({ loaded: "consolefix-cart" });
+  expect(await loadPackNow(`${PACKS_BUILD_DIR}/tsfix-render/1.0.0`)).toEqual({ loaded: "tsfix-render" });
   now = s.project.systems.slotView();
   const fixtureNow = now[1].id;
   expect(now[1].missingRoles).toBe(undefined);
@@ -137,7 +132,7 @@ test("a project naming missing packs opens, saves back unchanged, and comes aliv
   // the Game Boy still runs.
   const gbBefore = be.readState(s.project.systems.slotView()[0].id);
   expect(gbBefore !== null).toBe(true);
-  expect(await loadPackNow(`${__PACKS_BUILD_DIR__}/tsfix-proto-kind/1.0.0`)).toEqual({ loaded: "tsfix-proto-kind" });
+  expect(await loadPackNow(`${PACKS_BUILD_DIR}/tsfix-proto-kind/1.0.0`)).toEqual({ loaded: "tsfix-proto-kind" });
   const gbNow = s.project.systems.slotView()[0];
   expect(gbNow.missingRoles?.map((n) => [n.key, n.status])).toEqual([["tsfix-proto-kind", "refused"]]);
   // The reason is the Engine's (its setGraph answer listed the pack), not only the planner's unknown-type.

@@ -6,15 +6,13 @@ import { mutateLiveSav, songLoadWouldDiscard } from "../src/tracker/liveSav";
 import { lsdjSongCatalog } from "@retroplug/lsdj/lsdjSongCatalog";
 import { saveWorkingToCatalog } from "@retroplug/lsdj/lsdjSongOps";
 import { decompressSlot, activeSlot } from "@retroplug/lsdj/codec/sav";
-
-declare const __RESOURCES_DIR__: string;
-declare const __CONFIG_DIR__: string;
+import { CONFIG_DIR, RESOURCES_DIR } from "./_defines";
 
 test("e2e: dirty working song is detected, Save & Load preserves it, .bak is written", () => {
   const { backend: be, project, audio } = bootSession();
-  const src = __RESOURCES_DIR__ + "/roms/lsdj942telemelt_5songs";
+  const src = RESOURCES_DIR + "/roms/lsdj942telemelt_5songs";
   if (!be.fileExists(src + ".gbc")) skip("");
-  const rom = __CONFIG_DIR__ + "/t.gbc", sav = __CONFIG_DIR__ + "/t.sav";
+  const rom = CONFIG_DIR + "/t.gbc", sav = CONFIG_DIR + "/t.sav";
   be.writeFileAtomic(rom, be.readFile(src + ".gbc")!);
   be.writeFileAtomic(sav, be.readFile(src + ".sav")!);
 

@@ -5,26 +5,24 @@ import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../../src/bootSession";
 import { loadPackNow } from "../../src/packs/loadPackNow";
 import { packStatus } from "../../src/packs/loadPacks";
-
-declare const __MGB_ROM__: string;
-declare const __PACKS_BUILD_DIR__: string;
+import { MGB_ROM, PACKS_BUILD_DIR } from "../_defines";
 
 test("a pack loaded live reaches the next system, and a second load of its folder answers the same", async () => {
   const s = bootSession();
   const kinds = (): string[] => {
-    const loaded = s.project.systems.loadRom(__MGB_ROM__);
+    const loaded = s.project.systems.loadRom(MGB_ROM);
     if (loaded === null || !("system" in loaded)) throw new Error(`mGB did not load: ${JSON.stringify(loaded)}`);
     const view = s.project.systems.view().find((v) => v.id === loaded.system);
     s.project.systems.removeSystem(loaded.system);
     return view?.roles.map((r) => r.kind) ?? [];
   };
   expect(kinds().includes("tsfix-render")).toBe(false);
-  const dir = `${__PACKS_BUILD_DIR__}/tsfix-render/1.0.0`;
+  const dir = `${PACKS_BUILD_DIR}/tsfix-render/1.0.0`;
   expect(await loadPackNow(dir)).toEqual({ loaded: "tsfix-render" });
   expect(packStatus().loaded["tsfix-render"]).toEqual(["app"]);
   expect(kinds().includes("tsfix-render")).toBe(true);
   expect(await loadPackNow(dir)).toEqual({ loaded: "tsfix-render" });
-  const nowhere = await loadPackNow(`${__PACKS_BUILD_DIR__}/no-such-pack/1.0.0`);
+  const nowhere = await loadPackNow(`${PACKS_BUILD_DIR}/no-such-pack/1.0.0`);
   expect("refused" in nowhere).toBe(true);
   s.project.newProject();
 });

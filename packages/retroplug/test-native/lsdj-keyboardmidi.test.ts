@@ -19,13 +19,12 @@ import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { savFrom, type SavInput } from "@retroplug/lsdj";
 import { directGraph } from "../src/graph/directGraph";
+import { RESOURCES_DIR } from "./_defines";
 
 // Structure for this file's directly built systems (docs/modular-graph-phase-b2-design.md section 2.4).
 const graph = directGraph();
 
-declare const __RESOURCES_DIR__: string;
-
-const ABOY = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb";
+const ABOY = RESOURCES_DIR + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb";
 const START = 7; // GameboyButton::Start
 
 // SYNC=KEYBD + a sparse one-note song: START makes LSDj run (and poll the keyboard), but the song

@@ -18,12 +18,12 @@ import type { DetectDriver } from "@retroplug/lsdj/runtime/detect";
 import { legacyOffsets } from "@retroplug/lsdj/runtime/legacyOffsets.generated";
 import { driftShifts } from "@retroplug/lsdj/runtime/driftShifts.generated";
 import { directGraph } from "../src/graph/directGraph";
+import { RESOURCES_DIR } from "./_defines";
 
 // Structure for this file's directly built systems (docs/modular-graph-phase-b2-design.md section 2.4).
 const graph = directGraph();
 
-declare const __RESOURCES_DIR__: string;
-const DIR = __RESOURCES_DIR__ + "/roms/lsdj";
+const DIR = RESOURCES_DIR + "/roms/lsdj";
 const TARGETS = ["lsdj4_3_0", "lsdj5_0_3", "lsdj6_9_0", "lsdj8_5_1", "lsdj9_4_2"];
 const TEMPO_A = 190, TEMPO_B = 120; // two distinctive tempos for the TEMPO differential
 // Ground truth for the NON-rigid fields, verified independently via the boot-diff / table probes. The

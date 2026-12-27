@@ -9,11 +9,7 @@ import { test, expect } from "@retroplug/testing";
 import { rms } from "@retroplug/testing/audio";
 import { bootSession } from "../../src/bootSession";
 import { loadPackNow } from "../../src/packs/loadPackNow";
-
-declare const __CONFIG_DIR__: string;
-declare const __CONSOLEFIX_PACK__: string;
-declare const __CONSOLEFIX_ROMS__: string;
-declare const __PACKS_BUILD_DIR__: string;
+import { CONFIG_DIR, CONSOLEFIX_PACK, CONSOLEFIX_ROMS, PACKS_BUILD_DIR } from "../_defines";
 
 test("the fixture console and a role pack load live during playback, and its placeholder comes up", async () => {
   const s = bootSession();
@@ -23,7 +19,7 @@ test("the fixture console and a role pack load live during playback, and its pla
   const fixture = {
     platform: "fixture",
     core: "consolefix",
-    romPath: `${__CONSOLEFIX_ROMS__}/tone.rpfix`,
+    romPath: `${CONSOLEFIX_ROMS}/tone.rpfix`,
     roles: [
       { kind: "consolefix", config: {} },
       { kind: "consolefix-midi", config: {} },
@@ -32,7 +28,7 @@ test("the fixture console and a role pack load live during playback, and its pla
     provenance: { platform: CF, roles: { consolefix: CF, "consolefix-midi": CF, "tsfix-render": RENDER } },
   };
   const gb = { platform: "gb", core: "sameboy", embeddedRom: "mgb", roles: [{ kind: "sameboy", config: {} }] };
-  const path = `${__CONFIG_DIR__}/live-load-audio.rplg`;
+  const path = `${CONFIG_DIR}/live-load-audio.rplg`;
   const doc = { schemaVersion: "4", settings: {}, systems: [gb, fixture] };
   expect(be.writeFile(path, new TextEncoder().encode(JSON.stringify(doc)))).toBe(true);
   expect(s.project.load(path).kind).toBe("loaded");
@@ -42,8 +38,8 @@ test("the fixture console and a role pack load live during playback, and its pla
   // The driver plays on its own thread from here; the loads, the TS parts and the re-resolve's publish cross into it.
   expect(s.audio.startAudio()).toBe(true);
   const before = s.audio.audioCaptured().frames;
-  expect(await loadPackNow(__CONSOLEFIX_PACK__)).toEqual({ loaded: "consolefix" });
-  expect(await loadPackNow(`${__PACKS_BUILD_DIR__}/tsfix-render/1.0.0`)).toEqual({ loaded: "tsfix-render" });
+  expect(await loadPackNow(CONSOLEFIX_PACK)).toEqual({ loaded: "consolefix" });
+  expect(await loadPackNow(`${PACKS_BUILD_DIR}/tsfix-render/1.0.0`)).toEqual({ loaded: "tsfix-render" });
   const mid = s.audio.audioCaptured().frames;
   expect(mid > before).toBe(true); // the thread played through both loads
   s.audio.sleepMs(300);

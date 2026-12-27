@@ -29,14 +29,13 @@ import { directGraph } from "../src/graph/directGraph";
 import type { GraphController } from "@retroplug/launchpad/placer";
 import type { RoleInstance } from "@retroplug/core/systemRoles";
 import { MidiRouting } from "@retroplug/core/midiRouting";
+import { RESOURCES_DIR } from "./_defines";
 
 // Structure for this file's directly built systems (docs/modular-graph-phase-b2-design.md section 2.4).
 const graph = directGraph();
 
-declare const __RESOURCES_DIR__: string;
-
 /** The aboy build is the one that has MI.MAP at all (docs/lsdj.md ROM table). */
-export const ABOY_ROM = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb";
+export const ABOY_ROM = RESOURCES_DIR + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb";
 
 // The MI.MAP wire protocol, as Arduinoboy's Mode_LSDJ_Map.ino writes it to the link port. Row bytes
 // are the payload; these two are the sentinels that aren't rows.

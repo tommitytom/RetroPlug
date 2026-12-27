@@ -24,8 +24,7 @@ import { compileLsdjKit } from "@retroplug/lsdj/kitFormat";
 import type { NesDmcSampleSpec } from "@retroplug/tracker/nes/kitSpec";
 import { compileNesDmcKit } from "@retroplug/tracker/nes/dmcKitFormat";
 import { fnv1a64Hex, floatWav, signalSamples } from "./kit/sources";
-
-declare const __KIT_EDGES_GOLDEN__: string;
+import { KIT_EDGES_GOLDEN } from "./_defines";
 
 const be = createRealBackend();
 const audio = createAudioDriver(); // the offline poll's wait: this host has no UI tick
@@ -42,9 +41,9 @@ interface EdgeGolden {
 }
 
 function readGolden(): EdgeGolden {
-  const bytes = be.readFile(__KIT_EDGES_GOLDEN__);
+  const bytes = be.readFile(KIT_EDGES_GOLDEN);
   if (!bytes)
-    throw new Error(`cannot read ${__KIT_EDGES_GOLDEN__}; record it with RP_KIT_GOLDEN_UPDATE=1 on ${BASELINE_TARGET}`);
+    throw new Error(`cannot read ${KIT_EDGES_GOLDEN}; record it with RP_KIT_GOLDEN_UPDATE=1 on ${BASELINE_TARGET}`);
   return JSON.parse(new TextDecoder().decode(bytes)) as EdgeGolden;
 }
 
@@ -381,9 +380,9 @@ test(UPDATE ? "write kit-edges.json" : "kit-edges.json holds exactly the banks h
       return `    "${n}": { "hash": "${b.hash}", "size": ${b.size} }`;
     });
     const text = `{\n  "target": "${BASELINE_TARGET}",\n  "cases": {\n${rows.join(",\n")}\n  }\n}\n`;
-    const written = be.writeFileAtomic(__KIT_EDGES_GOLDEN__, new TextEncoder().encode(text));
-    expect(written, `write ${__KIT_EDGES_GOLDEN__}`).toBe(true);
-    console.log(`# recorded ${names.length} banks to ${__KIT_EDGES_GOLDEN__}`);
+    const written = be.writeFileAtomic(KIT_EDGES_GOLDEN, new TextEncoder().encode(text));
+    expect(written, `write ${KIT_EDGES_GOLDEN}`).toBe(true);
+    console.log(`# recorded ${names.length} banks to ${KIT_EDGES_GOLDEN}`);
     return;
   }
   expect(golden!.target).toBe(BASELINE_TARGET);

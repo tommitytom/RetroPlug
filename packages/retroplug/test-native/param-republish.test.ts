@@ -13,9 +13,9 @@ import { rms } from "@retroplug/testing/audio";
 import { bootSession } from "../src/bootSession";
 import { createAudioDriver } from "../src/audioDriver";
 import { DirectGraph } from "../src/graph/directGraph";
+import { CONSOLEFIX_ROMS } from "./_defines";
 
-declare const __CONSOLEFIX_ROMS__: string;
-const TONE = __CONSOLEFIX_ROMS__ + "/tone.rpfix";
+const TONE = CONSOLEFIX_ROMS + "/tone.rpfix";
 
 const db = (x: number) => 20 * Math.log10(Math.max(x, 1e-12));
 

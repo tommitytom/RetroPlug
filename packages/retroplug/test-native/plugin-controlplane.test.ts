@@ -13,8 +13,7 @@ import "../src/pluginControlPlane"; // side-effect: compose the control plane + 
 import { b64encode, b64decode } from "../src/base64";
 import { lsdjRom } from "../test/systems/fixtures";
 import type { AppStores } from "../src/appStores";
-
-declare const __CONFIG_DIR__: string;
+import { CONFIG_DIR } from "./_defines";
 
 const g = globalThis as Record<string, unknown>;
 
@@ -37,7 +36,7 @@ test("autoload an mGB .rplg.zip → the kernel plays it; base64 getState/setStat
   // shared native engine so the control plane loads into an empty backend (like a fresh plugin instance).
   // __rp_loadProjectPath routes through load(), which picks the zip path by the `.rplg.zip` extension.
   const author = new ProjectStore(createRealBackend(), new RecentStore(createRealBackend()), buildAppRegistry());
-  const rplg = __CONFIG_DIR__ + "/cp_mgb.rplg.zip";
+  const rplg = CONFIG_DIR + "/cp_mgb.rplg.zip";
   author.systems.loadEmbedded("mgb");
   expect(author.export(rplg)).toBeTruthy();
   author.newProject(); // remove the author's system from the shared native engine
@@ -71,10 +70,10 @@ test("the latency the plugin reports follows the lsdj-sync its pipeline places: 
   // lsdj-sync, the store places mgb (the role the ROM calls for) and leaves lsdj-sync out: it runs nothing, so it
   // shifts nothing, and a reported latency would only move the cart off the grid.
   const be = createRealBackend();
-  const lsdj = __CONFIG_DIR__ + "/cp_latency_lsdj.gb";
+  const lsdj = CONFIG_DIR + "/cp_latency_lsdj.gb";
   expect(be.writeFile(lsdj, lsdjRom())).toBeTruthy();
   const project = (name: string, system: Record<string, unknown>): string => {
-    const path = __CONFIG_DIR__ + "/" + name;
+    const path = CONFIG_DIR + "/" + name;
     const roles = [{ kind: "sameboy", config: {} }, { kind: "lsdj-sync", config: { mode: "midiSync" } }];
     const doc = { schemaVersion: "4", settings: {}, systems: [{ platform: "gb", core: "sameboy", ...system, roles }] };
     expect(be.writeFile(path, new TextEncoder().encode(JSON.stringify(doc)))).toBeTruthy();

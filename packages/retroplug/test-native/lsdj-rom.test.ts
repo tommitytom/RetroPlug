@@ -14,18 +14,18 @@ import { KIT_LOOKUP, BANK_SIZE, ROM_SIZE } from "@retroplug/lsdj/rom/constants";
 import { buildKitBank, sampleBytesFromBank, kitSampleSpace } from "@retroplug/lsdj/rom";
 import { encodeWav } from "../cli/wav";
 import { directGraph } from "../src/graph/directGraph";
+import { RESOURCES_DIR } from "./_defines";
 
 // Structure for this file's directly built systems (docs/modular-graph-phase-b2-design.md section 2.4).
 const graph = directGraph();
 
-declare const __RESOURCES_DIR__: string;
-const LSDJ = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_4_2.gb";
+const LSDJ = RESOURCES_DIR + "/roms/lsdj/lsdj9_4_2.gb";
 const OUT = "/tmp/rp-lsdj-rom-patched.gb";
 // Community asset files (sibling ../resources), for the file import/export round-trips.
-const FONT_MAIN_PNG = __RESOURCES_DIR__ + "/lsdfonts/png/7.png"; // 64×72, main tiles only
-const FONT_EXT_PNG = __RESOURCES_DIR__ + "/lsdfonts/png/BLSD.png"; // 64×120, extended (+46 gfx)
-const LSDPAL = __RESOURCES_DIR__ + "/lsdpals/lsdpal/0D-BLOO.lsdpal";
-const KIT_FILE = __RESOURCES_DIR__ + "/kits/DONK.kit";
+const FONT_MAIN_PNG = RESOURCES_DIR + "/lsdfonts/png/7.png"; // 64×72, main tiles only
+const FONT_EXT_PNG = RESOURCES_DIR + "/lsdfonts/png/BLSD.png"; // 64×120, extended (+46 gfx)
+const LSDPAL = RESOURCES_DIR + "/lsdpals/lsdpal/0D-BLOO.lsdpal";
+const KIT_FILE = RESOURCES_DIR + "/kits/DONK.kit";
 
 // Author a short mono WAV (a decaying sine) at 44.1k, written to `path` for the native decoder to read.
 function writeTestWav(be: ReturnType<typeof createRealBackend>, path: string, frames = 8000): void {
@@ -223,7 +223,7 @@ test("CLI build-kit reports the compiler's reason for a slot that did not land",
   console.log(`[lsdj-rom] build-kit refused slot: ${message}`);
 });
 
-const TRIP = __RESOURCES_DIR__ + "/roms/tripledipper942.gbc";
+const TRIP = RESOURCES_DIR + "/roms/tripledipper942.gbc";
 
 test("custom-font ROM: fonts detect via the header anchor + palette/font names resolve", () => {
   const be = createRealBackend();

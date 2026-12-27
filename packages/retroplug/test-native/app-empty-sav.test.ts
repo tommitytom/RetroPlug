@@ -17,9 +17,9 @@ import { RecentStore } from "../src/recentStore";
 import { ProjectStore } from "../src/projectStore";
 import { buildAppRegistry } from "../src/appHost";
 import { bootSession } from "../src/bootSession";
+import { CONSOLEFIX_ROMS } from "./_defines";
 
-declare const __CONSOLEFIX_ROMS__: string;
-const TONE = __CONSOLEFIX_ROMS__ + "/tone.rpfix";
+const TONE = CONSOLEFIX_ROMS + "/tone.rpfix";
 
 function session(): { be: Backend; audio: AudioDriver; project: ProjectStore } {
   const { backend: be, project, audio } = bootSession();

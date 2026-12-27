@@ -11,11 +11,9 @@ import { ProjectStore } from "../src/projectStore";
 import { unsavedChanges } from "../src/unsavedChanges";
 import { flushDirtySram } from "../src/sramAutoSave";
 import { savFrom, type SavInput } from "@retroplug/lsdj";
+import { CONFIG_DIR, RESOURCES_DIR } from "./_defines";
 
-declare const __RESOURCES_DIR__: string;
-declare const __CONFIG_DIR__: string;
-
-const LSDJ = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_4_2.gb";
+const LSDJ = RESOURCES_DIR + "/roms/lsdj/lsdj9_4_2.gb";
 
 const SONG = { formatVersion: 22, rows: [{ chains: [0] }], chains: [{ phrases: [0] }], phrases: [{ notes: [1], instruments: [0] }], instruments: [{ type: "pulse" as const }] };
 
@@ -24,9 +22,9 @@ test("an unsaved battery is listed with the .sav it would write; flushing it cle
   if (!be.fileExists(LSDJ)) skip(`app-unsaved-changes: LSDj ROM not found at ${LSDJ}`); // resource-less environment - the devcontainer has it
 
   // A private copy of the cart, with no `.sav` beside it yet.
-  const rom = __CONFIG_DIR__ + "/unsaved-changes.gb";
-  const sav = __CONFIG_DIR__ + "/unsaved-changes.sav";
-  const rplg = __CONFIG_DIR__ + "/unsaved-changes.rplg";
+  const rom = CONFIG_DIR + "/unsaved-changes.gb";
+  const sav = CONFIG_DIR + "/unsaved-changes.sav";
+  const rplg = CONFIG_DIR + "/unsaved-changes.rplg";
   be.deleteFile(sav); // ensure absent (ignore result)
   expect(be.writeFile(rom, be.readFile(LSDJ)!)).toBeTruthy();
 

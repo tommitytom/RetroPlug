@@ -12,11 +12,9 @@ import { ProjectStore } from "../src/projectStore";
 import { loadSongByName } from "../src/tracker/liveSav";
 import { lsdjSongCatalog } from "@retroplug/lsdj/lsdjSongCatalog";
 import { savFrom, type SavInput } from "@retroplug/lsdj";
+import { CONFIG_DIR, RESOURCES_DIR } from "./_defines";
 
-declare const __RESOURCES_DIR__: string;
-declare const __CONFIG_DIR__: string;
-
-const LSDJ = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_4_2.gb";
+const LSDJ = RESOURCES_DIR + "/roms/lsdj/lsdj9_4_2.gb";
 
 const SONG = { formatVersion: 22, rows: [{ chains: [0] }], chains: [{ phrases: [0] }], phrases: [{ notes: [1], instruments: [0] }], instruments: [{ type: "pulse" as const }] };
 
@@ -25,8 +23,8 @@ test("a song change records its own recents row, read back from the real core's 
   if (!be.fileExists(LSDJ)) skip(`app-song-recents: LSDj ROM not found at ${LSDJ}`); // resource-less environment - the devcontainer has it
 
   // A private copy of the cart with a two-song battery beside it, so the test owns both files.
-  const rom = __CONFIG_DIR__ + "/song-recents.gb";
-  const sav = __CONFIG_DIR__ + "/song-recents.sav";
+  const rom = CONFIG_DIR + "/song-recents.gb";
+  const sav = CONFIG_DIR + "/song-recents.sav";
   expect(be.writeFile(rom, be.readFile(LSDJ)!)).toBeTruthy();
   const battery = savFrom({
     activeProjectIndex: 0, // GRUB is the working song
@@ -40,7 +38,7 @@ test("a song change records its own recents row, read back from the real core's 
   const recent = new RecentStore(be);
   const project = new ProjectStore(be, recent, buildAppRegistry());
   expect(typeof project.systems.addSystem(rom)).toBe("number");
-  const projPath = __CONFIG_DIR__ + "/song-recents.rplg";
+  const projPath = CONFIG_DIR + "/song-recents.rplg";
   expect(project.save(projPath)).toBeTruthy();
 
   const songs = () => recent.view().map((v) => v.song);

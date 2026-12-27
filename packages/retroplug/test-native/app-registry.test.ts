@@ -10,8 +10,7 @@ import { createRealBackend } from "../src/realBackend";
 import { SystemsStore } from "../src/systemsStore";
 import { bootSession } from "../src/bootSession";
 import { gbRomBattery } from "../test/systems/fixtures";
-
-declare const __CONFIG_DIR__: string;
+import { CONFIG_DIR } from "./_defines";
 
 test("frame + state read through the registry while the background audio thread runs", () => {
   const { backend: be, project, audio } = bootSession();
@@ -45,7 +44,7 @@ test("frame + state read through the registry while the background audio thread 
 
 test("battery SRAM slices from the seeded snapshot; a removed core's reads go null", () => {
   const be = createRealBackend();
-  const rom = __CONFIG_DIR__ + "/roms/reg.gb";
+  const rom = CONFIG_DIR + "/roms/reg.gb";
   be.writeFile(rom, gbRomBattery());
 
   const store = new SystemsStore(be);

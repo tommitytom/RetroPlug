@@ -4,8 +4,7 @@
 // A NES pack's counters (n8.dmcFetchesDuringDma, n8.cartReadsDuringDma) are held in that pack's repo.
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../src/bootSession";
-
-declare const __CONSOLEFIX_ROMS__: string;
+import { CONSOLEFIX_ROMS } from "./_defines";
 
 function session() {
   const { backend: be, project, audio } = bootSession();
@@ -15,7 +14,7 @@ function session() {
 
 test("a core's counters come back by name, and grow as it runs", () => {
   const s = session();
-  const id = s.project.systems.addSystem(__CONSOLEFIX_ROMS__ + "/tone.rpfix");
+  const id = s.project.systems.addSystem(CONSOLEFIX_ROMS + "/tone.rpfix");
   if (id == null) throw new Error("the fixture console did not boot");
   s.audio.renderAudio(20);
   const first = s.be.getCoreCounters(id)["consolefix.blocks"];

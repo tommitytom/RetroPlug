@@ -14,15 +14,13 @@ import { saveWorkingSong } from "../src/tracker/liveSav";
 import { flushDirtySram } from "../src/sramAutoSave";
 import { hasUnsavedChanges, unsavedChanges } from "../src/unsavedChanges";
 import { TF_RAM, decodeSlots, nameBytes } from "../../native/test/packs/console-fixture/tracker/ts/format";
-
-declare const __TRACKFIX_PACK__: string;
-declare const __CONFIG_DIR__: string;
+import { CONFIG_DIR, TRACKFIX_PACK } from "./_defines";
 
 // This host never fires a timer while a test awaits, so saveWorkingSong must not wait on one: here every
 // battery write applies inline (no audio thread), and its outcome is decided by the first synchronous look.
 (globalThis as { __rp_timersPumped?: boolean }).__rp_timersPumped = false;
 
-const ROM_SRC = __TRACKFIX_PACK__ + "/roms/trackfix.rpfix";
+const ROM_SRC = TRACKFIX_PACK + "/roms/trackfix.rpfix";
 const TICK_MS = 50;
 const BOOT_LIMIT_MS = 8000;
 const NOTE = 67;
@@ -31,8 +29,8 @@ const NAME = "MYSG";
 /** A cart with NO battery file beside it: a new user's cart, whose battery has no directory. */
 function freshCart(stem: string) {
   const { backend: be, project, audio } = bootSession();
-  const romCopy = `${__CONFIG_DIR__}/${stem}.rpfix`;
-  const savPath = `${__CONFIG_DIR__}/${stem}.sav`;
+  const romCopy = `${CONFIG_DIR}/${stem}.rpfix`;
+  const savPath = `${CONFIG_DIR}/${stem}.sav`;
   expect(be.writeFile(romCopy, be.readFile(ROM_SRC)!)).toBeTruthy();
   if (be.fileExists(savPath)) be.deleteFile(savPath);
   // adopt is quiet (no dirty flag), as a loaded project's systems are: only the working song is unsaved.

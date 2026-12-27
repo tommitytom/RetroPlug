@@ -11,12 +11,12 @@ import { decodeSav, savFrom } from "@retroplug/lsdj";
 import { MemoryRegion } from "../src/backend";
 import { LsdjReader } from "@retroplug/lsdj/runtime";
 import { directGraph } from "../src/graph/directGraph";
+import { RESOURCES_DIR } from "./_defines";
 
 // Structure for this file's directly built systems (docs/modular-graph-phase-b2-design.md section 2.4).
 const graph = directGraph();
 
-declare const __RESOURCES_DIR__: string;
-const DIR = __RESOURCES_DIR__ + "/roms/lsdj";
+const DIR = RESOURCES_DIR + "/roms/lsdj";
 const RIGHT = 0, DOWN = 3, SELECT = 6;
 const TEMPO = 150; // 0x96 — distinctive, valid BPM; must read back through the detected TEMPO offset
 

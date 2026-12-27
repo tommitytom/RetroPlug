@@ -13,11 +13,9 @@ import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { decodeWav } from "../src/render";
 import { OfflineRunError, type EngineLogLine, type EngineRunHandle } from "../src/offline";
+import { RESOURCES_DIR, MGB_ROM } from "./_defines";
 
-declare const __MGB_ROM__: string;
-declare const __RESOURCES_DIR__: string;
-
-const MGB = __MGB_ROM__;
+const MGB = MGB_ROM;
 
 const be = createRealBackend();
 createAudioDriver(); // the poll's wait: this host has no UI tick
@@ -339,8 +337,8 @@ test("an auto-detected render's progress is a running maximum, and its result ca
     // An LSDj song that ends in an HFF: the render counts the chunks it holds back past the stop as it goes, then
     // writes up to the stop, so native's count drops once at the end. onProgress never goes back; the length written
     // is the result's renderedMs, and the WAV's.
-    const rom = __RESOURCES_DIR__ + "/roms/lsdj942telemelt_5songs.gbc";
-    const sav = __RESOURCES_DIR__ + "/roms/lsdj942telemelt_5songs.sav";
+    const rom = RESOURCES_DIR + "/roms/lsdj942telemelt_5songs.gbc";
+    const sav = RESOURCES_DIR + "/roms/lsdj942telemelt_5songs.sav";
     if (!be.fileExists(rom) || !be.fileExists(sav)) skip(`engine-run: the LSDj song fixture is not at ${rom}`);
     const out = outPath("hff");
     const progress: number[] = [];

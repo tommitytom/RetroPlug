@@ -10,12 +10,11 @@ import { createRealBackend } from "../src/realBackend";
 import { setJobWait } from "../src/capability";
 import { createAudioDriver } from "../src/audioDriver";
 import { directGraph } from "../src/graph/directGraph";
+import { MGB_ROM } from "./_defines";
 
 const graph = directGraph();
 
-declare const __MGB_ROM__: string;
-
-const ROM = __MGB_ROM__;
+const ROM = MGB_ROM;
 const HEADER_LENGTH = 0x150; // a Game Boy header ends at 0x14f
 
 // The write offsets (0x6000 and up) lie inside the 32 KB readRam serves (the CGB work RAM, asserted below) and in a

@@ -18,8 +18,7 @@ import type { ConstructSpec } from "../src/backend";
 import { directGraph } from "../src/graph/directGraph";
 import { savFrom, type SavInput } from "@retroplug/lsdj";
 import { createRealBackend } from "../src/realBackend";
-
-declare const __RESOURCES_DIR__: string;
+import { RESOURCES_DIR } from "./_defines";
 
 // Structure for this file's directly built systems (docs/modular-graph-phase-b2-design.md section 2.4).
 const graph = directGraph();
@@ -30,8 +29,8 @@ const MGB: ConstructSpec = { romPath: "", platform: "gb", core: "sameboy", embed
 // The LSDj windows' ROMs (the fixture tree's) and songs, as lsdj-mastersync.test.ts and lsdj-midiout.test.ts author
 // them: a stock LSDj in SYNC=LSDj playing a one-note phrase, and an Arduinoboy build in SYNC=MI.OUT playing eight
 // notes, each with an N command, which MI.OUT sends as a NoteOn.
-const LSDJ_ROM = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_4_2.gb";
-const LSDJ_ABOY_ROM = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb";
+const LSDJ_ROM = RESOURCES_DIR + "/roms/lsdj/lsdj9_4_2.gb";
+const LSDJ_ABOY_ROM = RESOURCES_DIR + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb";
 const LSDJ_START = 7; // GameboyButton::Start
 const MASTER_SONG: SavInput = {
   workingSong: {

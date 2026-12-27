@@ -11,8 +11,8 @@
 import { test, expect } from "@retroplug/testing";
 import { tjs, readText } from "@retroplug/testing/tjs";
 import { createMidiClient, type MidiClient } from "../src/realBackend";
+import { SELF_BUNDLE } from "./_defines";
 
-declare const __SELF_BUNDLE__: string;
 /** This host's opt-in to keep pumping past its bounded spin: the case below awaits a child PROCESS. */
 declare const __rp_keepAlive: () => void;
 
@@ -92,7 +92,7 @@ if (tjs.env[NAME_CHILD] === "1") {
 
 test("a session's own client name is the name its virtual ports are published under", async () => {
   __rp_keepAlive(); // the child outlasts the host's bounded spin
-  const child = tjs.spawn([tjs.exePath, __SELF_BUNDLE__], {
+  const child = tjs.spawn([tjs.exePath, SELF_BUNDLE], {
     env: { ...tjs.env, [NAME_CHILD]: "1" },
     stdout: "pipe",
     stderr: "pipe",

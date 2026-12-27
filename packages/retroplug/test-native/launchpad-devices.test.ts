@@ -22,13 +22,12 @@ import {
   applyLaunchpadScan, connectLaunchpad, forgetLaunchpad, getLaunchpadConfig, pollLaunchpadScan,
   resetLaunchpadScanForTest, restoreLaunchpad, setLaunchpadClient, setLaunchpadScanClock, startLaunchpadScan,
 } from "@retroplug/launchpad/ui";
+import { CONFIG_DIR, SELF_BUNDLE } from "./_defines";
 
 // The host's channel, which every facet call threads down: the module no longer binds one of its own, so a caller with
 // no host (this test) hands the shell's.
 const CALL = makeCall();
 
-declare const __CONFIG_DIR__: string;
-declare const __SELF_BUNDLE__: string;
 /** The test host's opt-in to keep pumping past its bounded spin (packages/native/src/main.cpp): a case that awaits a
  *  child PROCESS needs it, because the bounded spin has no sleep and never services the child's exit in time. */
 declare const __rp_keepAlive: () => void;
@@ -44,7 +43,7 @@ const CLOSE = Uint8Array.from(exitToLiveMode(PRO_MK3));
 // process is a holder, not a test run.
 // ---------------------------------------------------------------------------------------------------------------
 const HOLDER_ENV = "RP_LAUNCHPAD_HOLDER";
-const ANSWER = `${__CONFIG_DIR__}/launchpad-holder.json`;
+const ANSWER = `${CONFIG_DIR}/launchpad-holder.json`;
 if (tjs.env[HOLDER_ENV] === "1") {
   const client = createLaunchpadClient(makeCall());
   const held = client.claim(PRO, PRO, CLOSE);
@@ -72,7 +71,7 @@ test("a second PROCESS cannot claim the port this one holds, and says so in the 
   expect(client.status().connected).toBe(true);
   try {
     createRealBackend().deleteFile(ANSWER);
-    const child = tjs.spawn([tjs.exePath, __SELF_BUNDLE__], {
+    const child = tjs.spawn([tjs.exePath, SELF_BUNDLE], {
       env: { ...tjs.env, [HOLDER_ENV]: "1" },
       stdout: "pipe",
       stderr: "pipe",

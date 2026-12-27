@@ -35,8 +35,7 @@ import {
   type Rendered,
   type RenderCase,
 } from "./render-cases";
-
-declare const __RENDER_GOLDEN__: string;
+import { RENDER_GOLDEN } from "./_defines";
 
 const be = createRealBackend();
 const audio = createAudioDriver(); // the offline poll's wait: this host has no UI tick
@@ -66,9 +65,9 @@ interface Golden {
 const recorded: Record<string, CaseGolden> = {};
 
 function readGolden(): Golden {
-  const bytes = be.readFile(__RENDER_GOLDEN__);
+  const bytes = be.readFile(RENDER_GOLDEN);
   if (!bytes)
-    throw new Error(`cannot read ${__RENDER_GOLDEN__}; record it with RP_RENDER_GOLDEN_UPDATE=1 on ${BASELINE_TARGET}`);
+    throw new Error(`cannot read ${RENDER_GOLDEN}; record it with RP_RENDER_GOLDEN_UPDATE=1 on ${BASELINE_TARGET}`);
   return JSON.parse(new TextDecoder().decode(bytes)) as Golden;
 }
 
@@ -265,6 +264,6 @@ if (UPDATE)
     if (!lsdjEndsProven || !stemsAligned)
       throw new Error("a recording needs the LSDj stems to end where the mix does and to line up with it at lag 0");
     const text = new TextEncoder().encode(goldenText({ target: BASELINE_TARGET, cases: recorded }));
-    expect(be.writeFileAtomic(__RENDER_GOLDEN__, text), `write ${__RENDER_GOLDEN__}`).toBe(true);
-    console.log(`# recorded ${CASES.length} renders to ${__RENDER_GOLDEN__}`);
+    expect(be.writeFileAtomic(RENDER_GOLDEN, text), `write ${RENDER_GOLDEN}`).toBe(true);
+    console.log(`# recorded ${CASES.length} renders to ${RENDER_GOLDEN}`);
   });

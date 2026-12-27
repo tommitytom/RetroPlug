@@ -15,11 +15,9 @@
 import { test, expect } from "@retroplug/testing";
 import { peak } from "@retroplug/testing/audio";
 import { bootSession } from "../src/bootSession";
+import { CONFIG_DIR, TRACKFIX_PACK } from "./_defines";
 
-declare const __TRACKFIX_PACK__: string;
-declare const __CONFIG_DIR__: string;
-
-const ROM_SRC = __TRACKFIX_PACK__ + "/roms/trackfix.rpfix";
+const ROM_SRC = TRACKFIX_PACK + "/roms/trackfix.rpfix";
 
 /** The console's core config as the stale project stores it, away from its defaults (a transpose of 5; layout's own
  *  default is "mix"): the union must leave it as written. */
@@ -48,9 +46,9 @@ function staleProjectJson(romPath: string): string {
 
 test("a project saved before trackfix-sync existed loads WITH it, and the DAW can clock it", () => {
   const { backend: be, project, audio } = bootSession();
-  const romPath = __CONFIG_DIR__ + "/stale.rpfix";
+  const romPath = CONFIG_DIR + "/stale.rpfix";
   expect(be.writeFile(romPath, be.readFile(ROM_SRC)!)).toBeTruthy();
-  const projPath = __CONFIG_DIR__ + "/stale.rplg";
+  const projPath = CONFIG_DIR + "/stale.rplg";
   expect(be.writeFile(projPath, new TextEncoder().encode(staleProjectJson(romPath)))).toBeTruthy();
 
   project.systems.setBatteryFlush(false);

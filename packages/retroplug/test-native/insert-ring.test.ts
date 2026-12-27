@@ -7,11 +7,10 @@
 import { test, expect } from "@retroplug/testing";
 import { rms } from "@retroplug/testing/audio";
 import { bootSession, type Session } from "../src/bootSession";
+import { CONFIG_DIR, CONSOLEFIX_ROMS } from "./_defines";
 
-declare const __CONFIG_DIR__: string;
-declare const __CONSOLEFIX_ROMS__: string;
-const RING_ROM = __CONSOLEFIX_ROMS__ + "/tone-ring.rpfix";
-const TONE_ROM = __CONSOLEFIX_ROMS__ + "/tone.rpfix";
+const RING_ROM = CONSOLEFIX_ROMS + "/tone-ring.rpfix";
+const TONE_ROM = CONSOLEFIX_ROMS + "/tone.rpfix";
 const KIND = "consolefix-ring";
 
 interface Booted {
@@ -101,7 +100,7 @@ test("a saved project reloads to the audio the live-edited session rendered", ()
   const a = boot();
   a.s.project.systems.setRoleConfig(a.id, KIND, { enabled: true });
   a.s.project.systems.setRoleConfig(a.id, KIND, { frequency: 200 });
-  const path = `${__CONFIG_DIR__}/insert-ring.rplg`;
+  const path = `${CONFIG_DIR}/insert-ring.rplg`;
   expect(a.s.project.save(path)).toBeTruthy();
   const liveAudio = play(a.s);
   a.s.project.newProject();

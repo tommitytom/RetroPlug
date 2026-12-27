@@ -37,9 +37,9 @@ import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { savFrom, type SongSettings } from "../src/lsdjSav";
 import { directGraph } from "../src/graph/directGraph";
+import { RESOURCES_DIR } from "./_defines";         // injected by the runner; never a path literal
 
-declare const __RESOURCES_DIR__: string;            // injected; never a path literal
-const LSDJ = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_4_2.gb";
+const LSDJ = RESOURCES_DIR + "/roms/lsdj/lsdj9_4_2.gb";
 
 const sav = savFrom({
   workingSong: {

@@ -7,8 +7,7 @@ import { createRealBackend } from "../src/realBackend";
 import { RecentStore } from "../src/recentStore";
 import { ProjectStore } from "../src/projectStore";
 import { gbRomBattery } from "../test/systems/fixtures";
-
-declare const __CONFIG_DIR__: string;
+import { CONFIG_DIR } from "./_defines";
 
 const dec = new TextDecoder();
 
@@ -21,9 +20,9 @@ function newProject() {
 
 test("export: a real PKZIP of project.json + each core's savestate (+ SRAM for battery carts)", () => {
   const { be, project } = newProject();
-  const rom = __CONFIG_DIR__ + "/a.gb";
+  const rom = CONFIG_DIR + "/a.gb";
   be.writeFile(rom, gbRomBattery());
-  const song = __CONFIG_DIR__ + "/song.rplg.zip";
+  const song = CONFIG_DIR + "/song.rplg.zip";
 
   project.systems.loadEmbedded("mgb"); // embedded → index 0
   project.systems.addSystem(rom); // file-backed battery cart → index 1
@@ -49,9 +48,9 @@ test("export: a real PKZIP of project.json + each core's savestate (+ SRAM for b
 
 test("export then load: round-trips systems + settings; the archive re-seeds the real core", () => {
   const { be, project } = newProject();
-  const rom = __CONFIG_DIR__ + "/rt.gb";
+  const rom = CONFIG_DIR + "/rt.gb";
   be.writeFile(rom, gbRomBattery());
-  const song = __CONFIG_DIR__ + "/rt.rplg.zip";
+  const song = CONFIG_DIR + "/rt.rplg.zip";
 
   project.systems.loadEmbedded("mgb");
   project.systems.addSystem(rom);

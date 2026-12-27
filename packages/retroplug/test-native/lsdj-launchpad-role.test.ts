@@ -16,13 +16,12 @@ import { SongSchema } from "@retroplug/lsdj/model";
 import { songRowTicks } from "@retroplug/lsdj/playback";
 import { padIndex } from "@retroplug/launchpad";
 import { directGraph } from "../src/graph/directGraph";
+import { RESOURCES_DIR } from "./_defines";
 
 // Structure for this file's directly built systems (docs/modular-graph-phase-b2-design.md section 2.4).
 const graph = directGraph();
 
-declare const __RESOURCES_DIR__: string;
-
-const ABOY = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb";
+const ABOY = RESOURCES_DIR + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb";
 const SYSTEM = 1;
 
 // 16 contiguous rows, each one single-phrase chain: every row playable, every row 96 ticks. Contiguous

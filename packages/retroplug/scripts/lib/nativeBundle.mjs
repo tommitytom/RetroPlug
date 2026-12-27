@@ -59,3 +59,56 @@ export async function bundleNative({ file, outFile, product, modePacks, defines 
     outfile: outFile,
   });
 }
+
+/** The fixture pack folders under a pack build root: RetroPlug's own fixture console (packages/native/test/packs/
+ *  console-fixture), its TS-only cart pack, and trackfix, the fixture tracker cart on that console
+ *  (console-fixture/tracker). */
+export const fixturePackDirs = (packsBuildRoot) => ({
+  consolefix: join(packsBuildRoot, "consolefix", "1.0.0"),
+  consolefixCart: join(packsBuildRoot, "consolefix-cart", "1.0.0"),
+  trackfix: join(packsBuildRoot, "trackfix", "1.0.0"),
+});
+
+const fwd = (p) => p.replaceAll("\\", "/");
+
+/**
+ * The defines every native test bundle carries (test-native/_defines.ts is where a test reads them), values already
+ * JSON-encoded, for `bundleNative`'s `defines`.
+ *   cfgDir             the scratch RETROPLUG_USER_CONFIG_DIR, in forward slashes
+ *   outFile            the bundle's own path (__SELF_BUNDLE__)
+ *   resourcesDir       the sibling resources dir (ROMs, manuals, ...)
+ *   packsBuildRoot     the build's pack root, where the fixture packs are
+ *   trackfixRenderSav  the battery the runner writes once for the CLI's render leg
+ */
+export function nativeDefines({ cfgDir, outFile, resourcesDir, packsBuildRoot, trackfixRenderSav }) {
+  const packs = fixturePackDirs(packsBuildRoot);
+  return {
+    __CONFIG_DIR__: JSON.stringify(cfgDir),
+    // Injected into the bundle so a test can locate real ROMs by absolute path (native slurps them).
+    __RESOURCES_DIR__: JSON.stringify(resourcesDir),
+    // The embedded mGB synth's ROM, which the mgb package owns (its manifest's `retroplug.embed`): a case that needs
+    // the file reads it from the package, and a case that wants the bytes the build bakes in asks the backend for the
+    // marker.
+    __MGB_ROM__: JSON.stringify(join(REPO, "packages/mgb/rom/mGB.gb")),
+    // The pack folders a packless file loads from (test-native/packless).
+    __CONSOLEFIX_PACK__: JSON.stringify(fwd(packs.consolefix)),
+    __TRACKFIX_PACK__: JSON.stringify(fwd(packs.trackfix)),
+    __CONSOLEFIX_CART_PACK__: JSON.stringify(fwd(packs.consolefixCart)),
+    __CONSOLEFIX_ROMS__: JSON.stringify(fwd(join(REPO, "packages/native/test/packs/console-fixture/roms"))),
+    __PACKS_BUILD_DIR__: JSON.stringify(fwd(packsBuildRoot)),
+    // The parity suite's baselines live beside its cases; a recording re-runs its own bundle per case.
+    __PARITY_DIR__: JSON.stringify(fwd(join(TEST_DIR, "parity"))),
+    __SELF_BUNDLE__: JSON.stringify(fwd(outFile)),
+    // The kit compiler's byte baseline, the one record it is held to: kit-baseline.test.ts reads it and, under
+    // RP_KIT_GOLDEN_UPDATE=1, records it.
+    __KIT_GOLDEN__: JSON.stringify(fwd(join(REPO, "packages/native/test/audio/golden/kit-baseline.json"))),
+    // The edge banks kit-compile.test.ts holds the compiler to, recorded beside the baseline under its rules.
+    __KIT_EDGES_GOLDEN__: JSON.stringify(fwd(join(REPO, "packages/native/test/audio/golden/kit-edges.json"))),
+    // The render baseline, the WAVs engine jobs write (render-baseline.test.ts reads it and, under
+    // RP_RENDER_GOLDEN_UPDATE=1, records it).
+    __RENDER_GOLDEN__: JSON.stringify(fwd(join(TEST_DIR, "golden/render-baseline.json"))),
+    // The battery tools/make-sav.mjs writes for the CLI's render leg, which render-cli holds to the baseline's
+    // trackfix battery.
+    __TRACKFIX_RENDER_SAV__: JSON.stringify(fwd(trackfixRenderSav)),
+  };
+}

@@ -6,7 +6,7 @@
 // deadline.
 //
 // Each case is a CHILD process: the throw has to happen before the harness installs its own handlers, and a parent
-// cannot read its own stderr. The child is this same bundle (__SELF_BUNDLE__), selected by an environment variable, as
+// cannot read its own stderr. The child is this same bundle (SELF_BUNDLE), selected by an environment variable, as
 // midi-facet.test.ts runs its renamed-session child.
 //
 // WHY THE SPAWN RULES ARE HERE (a run once fork-bombed this machine): a child that reaches this file's test()
@@ -26,8 +26,8 @@ import { tjs, readText } from "@retroplug/testing/tjs";
 import { createLaunchpadClient } from "@retroplug/launchpad/client";
 import { exitToLiveMode, PRO_MK3 } from "@retroplug/launchpad";
 import { makeCall } from "../src/rpcClient";
+import { SELF_BUNDLE } from "./_defines";
 
-declare const __SELF_BUNDLE__: string;
 declare const __rp_keepAlive: () => void;
 // The runtime's globals, declared locally as parity/group.ts declares them: this file bundles for txiki, which has no DOM
 // lib in the package's tsconfig.
@@ -41,7 +41,7 @@ declare function queueMicrotask(fn: () => void): void;
 async function child(what: string, timeoutMs = 20000): Promise<{ status: number; out: string; err: string; ms: number }> {
   if (tjs.env.RP_SPAWN_DEPTH) throw new Error("a spawned child may not spawn children (RP_SPAWN_DEPTH is set)");
   const started = Date.now();
-  const proc = tjs.spawn([tjs.exePath, __SELF_BUNDLE__], {
+  const proc = tjs.spawn([tjs.exePath, SELF_BUNDLE], {
     // RETROPLUG_TEARDOWN_TRACE: the host says what its teardown ran (packages/native/src/main.cpp's ExitTrace), which is
     // the only way a parent can see the close bytes a claimed Launchpad got on the way out.
     env: { ...tjs.env, RP_PUMP_CHILD: what, RP_SPAWN_DEPTH: "1", RETROPLUG_TEARDOWN_TRACE: "1" },

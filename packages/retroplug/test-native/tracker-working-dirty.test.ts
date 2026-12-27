@@ -16,12 +16,10 @@ import { peak } from "@retroplug/testing/audio";
 import { bootSession } from "../src/bootSession";
 import { mutateLiveSav } from "../src/tracker/liveSav";
 import { lsdjSongCatalog } from "@retroplug/lsdj/lsdjSongCatalog";
+import { CONFIG_DIR, RESOURCES_DIR } from "./_defines";
 
-declare const __RESOURCES_DIR__: string;
-declare const __CONFIG_DIR__: string;
-
-const LSDJ_ROM = __RESOURCES_DIR__ + "/roms/tripledipper942.gbc";
-const LSDJ_SAV = __RESOURCES_DIR__ + "/roms/tripledipper942.sav";
+const LSDJ_ROM = RESOURCES_DIR + "/roms/tripledipper942.gbc";
+const LSDJ_SAV = RESOURCES_DIR + "/roms/tripledipper942.sav";
 const START = 7;
 
 test("lsdj: a loaded song stays clean across 30s of PLAYBACK on a real core (no false positives)", () => {
@@ -29,7 +27,7 @@ test("lsdj: a loaded song stays clean across 30s of PLAYBACK on a real core (no 
   if (!be.fileExists(LSDJ_ROM) || !be.fileExists(LSDJ_SAV)) skip("no LSDj cart");
 
   // Copy - the Load below writes the .sav.
-  const rom = __CONFIG_DIR__ + "/lsdj.gbc", sav = __CONFIG_DIR__ + "/lsdj.sav";
+  const rom = CONFIG_DIR + "/lsdj.gbc", sav = CONFIG_DIR + "/lsdj.sav";
   expect(be.writeFileAtomic(rom, be.readFile(LSDJ_ROM)!)).toBeTruthy();
   expect(be.writeFileAtomic(sav, be.readFile(LSDJ_SAV)!)).toBeTruthy();
 

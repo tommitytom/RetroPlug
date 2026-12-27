@@ -22,13 +22,12 @@ import { test, expect, skip } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { directGraph } from "../src/graph/directGraph";
+import { MGB_ROM } from "./_defines";
 
 // Structure for this file's directly built systems (docs/modular-graph-phase-b2-design.md section 2.4).
 const graph = directGraph();
 
-declare const __MGB_ROM__: string;
-
-const ROM = __MGB_ROM__;
+const ROM = MGB_ROM;
 const WRAM_LEN = 32768; // what SameBoy publishes through readRam
 
 let nextId = 1;

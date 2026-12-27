@@ -3,8 +3,7 @@
 // host, so the node, built from the pack on this tier, only ever sees exact or fast.
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../src/bootSession";
-
-declare const __CONSOLEFIX_ROMS__: string;
+import { CONSOLEFIX_ROMS } from "./_defines";
 
 function session() {
   const { backend: be, project, audio } = bootSession();
@@ -14,7 +13,7 @@ function session() {
 
 test("auto runs exact, then fast under the host's performance defaults; an explicit value wins either way", () => {
   const s = session();
-  const id = s.project.systems.addSystem(__CONSOLEFIX_ROMS__ + "/tone.rpfix");
+  const id = s.project.systems.addSystem(CONSOLEFIX_ROMS + "/tone.rpfix");
   if (id == null) throw new Error("the fixture console did not boot");
   const pace = (): number => {
     s.audio.renderAudio(20);
@@ -39,7 +38,7 @@ test("auto runs exact, then fast under the host's performance defaults; an expli
 
 test("a config naming no pace goes fast with the defaults and back to exact once they are off", () => {
   const s = session();
-  const id = s.project.systems.addSystem(__CONSOLEFIX_ROMS__ + "/tone.rpfix");
+  const id = s.project.systems.addSystem(CONSOLEFIX_ROMS + "/tone.rpfix");
   if (id == null) throw new Error("the fixture console did not boot");
   const pace = (): number => {
     s.audio.renderAudio(20);

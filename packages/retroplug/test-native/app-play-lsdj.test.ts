@@ -9,10 +9,9 @@ import { test, expect, skip } from "@retroplug/testing";
 import { rms } from "@retroplug/testing/audio";
 import { bootSession } from "../src/bootSession";
 import { savFrom, type SavInput } from "@retroplug/lsdj";
+import { RESOURCES_DIR } from "./_defines";
 
-declare const __RESOURCES_DIR__: string;
-
-const LSDJ = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_4_2.gb";
+const LSDJ = RESOURCES_DIR + "/roms/lsdj/lsdj9_4_2.gb";
 const START = 7; // GameboyButton::Start
 
 // SYNC=MIDI + chain0 -> phrase0 -> a C note on a hard-panned pulse (the proven flagship cell set).

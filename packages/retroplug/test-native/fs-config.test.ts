@@ -1,5 +1,5 @@
 // The config stores driven over the REAL native Backend (fs) with real temp files —
-// proving the fs/config seam end-to-end. `__CONFIG_DIR__` (injected by the runner) is the
+// proving the fs/config seam end-to-end. `CONFIG_DIR` (injected by the runner) is the
 // fresh temp dir the host was given as RETROPLUG_USER_CONFIG_DIR, so the stores read/write
 // real files under it. Assertions are on observable outcomes (files on disk, reload
 // round-trips), not mock introspection.
@@ -8,12 +8,11 @@ import { createRealBackend } from "../src/realBackend";
 import { RecentStore } from "../src/recentStore";
 import { UserConfigStore } from "../src/userConfigStore";
 import { BindingsStore } from "../src/bindingsStore";
-
-declare const __CONFIG_DIR__: string;
+import { CONFIG_DIR } from "./_defines";
 
 test("RecentStore: add persists to real recent.json; a fresh store reads it back", () => {
   const be = createRealBackend();
-  const song = __CONFIG_DIR__ + "/song.rplg";
+  const song = CONFIG_DIR + "/song.rplg";
 
   const r1 = new RecentStore(be);
   r1.load();
@@ -29,7 +28,7 @@ test("RecentStore: add persists to real recent.json; a fresh store reads it back
 
 test("UserConfigStore: first load writes real defaults; a set persists across a reload", () => {
   const be = createRealBackend();
-  const cfg = __CONFIG_DIR__ + "/config.json";
+  const cfg = CONFIG_DIR + "/config.json";
 
   const u1 = new UserConfigStore(be);
   u1.load(); // no config.json yet → readFile returns null → writes defaults to real disk
@@ -50,7 +49,7 @@ test("BindingsStore: ensureDefaults + profile CRUD over real disk (listDir/write
   const b = new BindingsStore(be, uc);
 
   b.ensureDefaults(); // writes bindings/default.json (creating the bindings/ dir)
-  expect(be.fileExists(__CONFIG_DIR__ + "/bindings/default.json")).toBeTruthy();
+  expect(be.fileExists(CONFIG_DIR + "/bindings/default.json")).toBeTruthy();
   expect(b.availableProfiles()).toEqual(["default"]);
 
   expect(b.saveProfile("wasd", { name: "ignored", keyboard: { Left: ["A"] }, gamepad: {}, keyboardActions: {}, gamepadActions: {} })).toBeTruthy();
@@ -69,7 +68,7 @@ test("BindingsStore: ensureDefaults + profile CRUD over real disk (listDir/write
 
 test("writeFileAtomic: creates parent dirs, round-trips the bytes, and leaves no temp behind", () => {
   const be = createRealBackend();
-  const dir = __CONFIG_DIR__ + "/atomic/nested";
+  const dir = CONFIG_DIR + "/atomic/nested";
   const target = dir + "/payload.bin";
   const bytes = new Uint8Array([0, 1, 2, 253, 254, 255]);
 
@@ -83,13 +82,13 @@ test("writeFileAtomic: creates parent dirs, round-trips the bytes, and leaves no
 
 test("writeFileAtomic: a rewrite replaces the contents and still leaves the dir clean", () => {
   const be = createRealBackend();
-  const target = __CONFIG_DIR__ + "/atomic-rewrite.bin";
+  const target = CONFIG_DIR + "/atomic-rewrite.bin";
 
   expect(be.writeFileAtomic(target, new Uint8Array([1, 1, 1, 1]))).toBeTruthy();
   expect(be.writeFileAtomic(target, new Uint8Array([9]))).toBeTruthy(); // shorter: a torn write would show
   expect([...be.readFile(target)!]).toEqual([9]);
 
-  const strays = be.listDir(__CONFIG_DIR__).filter((n) => n.includes(".tmp."));
+  const strays = be.listDir(CONFIG_DIR).filter((n) => n.includes(".tmp."));
   expect(strays).toEqual([]);
 });
 
@@ -97,7 +96,7 @@ test("fileAgeMs: over the real backend, a file just written is a moment old and 
   // What the startup sweep of render snapshots decides by (src/renderSnapshotSweep.ts): native ages the file on its
   // own clock, and a path with no file is no age at all rather than zero, which would make it deletable.
   const be = createRealBackend();
-  const path = __CONFIG_DIR__ + "/aged.bin";
+  const path = CONFIG_DIR + "/aged.bin";
   expect(be.writeFileAtomic(path, new Uint8Array([1, 2]))).toBe(true);
   const age = be.fileAgeMs(path);
   expect(age !== null).toBe(true);
@@ -105,5 +104,5 @@ test("fileAgeMs: over the real backend, a file just written is a moment old and 
   // file by its server's clock, which can be a moment behind this process's); and younger than the minute this case
   // could take. The sweep keeps an age that small either way.
   expect(age! > -2000 && age! < 60000).toBe(true);
-  expect(be.fileAgeMs(__CONFIG_DIR__ + "/absent.bin")).toBe(null);
+  expect(be.fileAgeMs(CONFIG_DIR + "/absent.bin")).toBe(null);
 });

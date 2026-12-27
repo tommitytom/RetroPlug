@@ -9,8 +9,7 @@ import { test, expect } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { directGraph } from "../src/graph/directGraph";
-
-declare const __MGB_ROM__: string;
+import { MGB_ROM } from "./_defines";
 
 const TICK_MS = 50;
 // Placed directly (docs/modular-graph-phase-b2-design.md section 2.4): no store, no battery file.
@@ -21,7 +20,7 @@ const audio = createAudioDriver();
 /** mGB placed as system `id`, past its own boot (which initialises its settings at the start of cart RAM). */
 function mgb(id: number): void {
   const spec = {
-    romPath: __MGB_ROM__, platform: "gb", core: "sameboy", embeddedRom: "", savPath: null, statePath: null,
+    romPath: MGB_ROM, platform: "gb", core: "sameboy", embeddedRom: "", savPath: null, statePath: null,
   };
   expect(graph.add(spec, id)).toBeTruthy();
   audio.renderAudio(1500);

@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 // Bundle a test-native/*.test.ts into a SELF-CONTAINED .js that retroplug-host can eval directly on ANY
 // machine (e.g. the arm64 handheld) with no Node at runtime. Mirrors run-native-tests.mjs's esbuild
-// config, but bakes in a caller-chosen __CONFIG_DIR__ (a writable path ON THE TARGET) instead of a host
-// mkdtemp — so the same bundle runs off-box. Used for on-device profiling (dsp-bench).
+// config and its defines (nativeDefines), but bakes in a caller-chosen CONFIG_DIR (a writable path ON THE TARGET)
+// instead of a host mkdtemp — so the same bundle runs off-box. Used for on-device profiling (dsp-bench).
+// The rest of the defines are the build tree's own pack root and an empty render battery: a test that reads those
+// needs the runner.
 //
 //   node tools/bundle-native-test.mjs <slug> <out.js> [configDir=/tmp/rp-cfg]
 import { build } from "esbuild";
 import { resolve, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { generate } from "../packages/retroplug/scripts/lib/packages.mjs";
+import { nativeDefines } from "../packages/retroplug/scripts/lib/nativeBundle.mjs";
 import { baseBuildOptions } from "../packages/retroplug/scripts/lib/testBundle.mjs";
 import { tsOptions } from "./ts-options.js";
 
@@ -29,7 +32,13 @@ await build({
   entryPoints: [join(PKG, "test-native", slug + ".test.ts")],
   ...baseBuildOptions({
     target: "es2020",
-    define: { __CONFIG_DIR__: JSON.stringify(cfgDir), __RESOURCES_DIR__: JSON.stringify(RES) },
+    define: nativeDefines({
+      cfgDir,
+      outFile: resolve(out),
+      resourcesDir: RES,
+      packsBuildRoot: join(REPO, "build/packs"),
+      trackfixRenderSav: join(cfgDir, "metro.sav"),
+    }),
   }),
   outfile: out,
   // Pinned rather than discovered (tools/ts-options.js): the entry is the shell's, whose tsconfig implies alwaysStrict.

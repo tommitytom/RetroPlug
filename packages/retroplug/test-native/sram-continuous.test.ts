@@ -9,16 +9,14 @@ import { test, expect, skip } from "@retroplug/testing";
 import { UserConfigStore } from "../src/userConfigStore";
 import { bootSession } from "../src/bootSession";
 import { SramAutoSaver } from "../src/sramAutoSave";
+import { CONFIG_DIR, RESOURCES_DIR } from "./_defines";
 
-declare const __RESOURCES_DIR__: string;
-declare const __CONFIG_DIR__: string;
-
-const SRC = __RESOURCES_DIR__ + "/roms/lsdj942telemelt_5songs";
+const SRC = RESOURCES_DIR + "/roms/lsdj942telemelt_5songs";
 
 test("Continuous mirrors a live battery to its .sav with no explicit save", () => {
   const { backend: be, project, audio } = bootSession();
   if (!be.fileExists(SRC + ".gbc")) skip("no LSDj cart");
-  const rom = __CONFIG_DIR__ + "/cont.gbc", sav = __CONFIG_DIR__ + "/cont.sav";
+  const rom = CONFIG_DIR + "/cont.gbc", sav = CONFIG_DIR + "/cont.sav";
   be.writeFileAtomic(rom, be.readFile(SRC + ".gbc")!);
   be.writeFileAtomic(sav, be.readFile(SRC + ".sav")!);
 

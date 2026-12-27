@@ -16,12 +16,12 @@ import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
 import { directGraph } from "../src/graph/directGraph";
 import { MemoryRegion } from "../src/backend";
+import { CONSOLEFIX_ROMS } from "./_defines";
 
 // Structure for this file's directly built systems (docs/modular-graph-phase-b2-design.md section 2.4).
 const graph = directGraph();
 
-declare const __CONSOLEFIX_ROMS__: string;
-const ROM = __CONSOLEFIX_ROMS__ + "/tone.rpfix";
+const ROM = CONSOLEFIX_ROMS + "/tone.rpfix";
 
 const RAM_LAST_SIZE = 5; // the byte length of the last message the core received
 const RAM_MESSAGES = 6; // the count of messages it received

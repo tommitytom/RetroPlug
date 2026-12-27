@@ -10,11 +10,9 @@ import { createRealBackend } from "../src/realBackend";
 import { buildAppRegistry } from "../src/appHost";
 import { SystemsStore } from "../src/systemsStore";
 import { savFromJson } from "@retroplug/lsdj";
+import { CONFIG_DIR, RESOURCES_DIR } from "./_defines";
 
-declare const __RESOURCES_DIR__: string;
-declare const __CONFIG_DIR__: string;
-
-const LSDJ = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_4_2.gb";
+const LSDJ = RESOURCES_DIR + "/roms/lsdj/lsdj9_4_2.gb";
 
 // The `jk` SRAM-init magic the codec stamps at 0x813E of a valid LSDj sav (SavCodec kInit).
 const JK0 = 0x6a;
@@ -35,8 +33,8 @@ test("a fresh LSDj ROM with no sav is seeded a valid empty sav — the real core
 
   // Copy the ROM into a clean writable slot with no sibling .sav, so the fresh-cart path is exercised
   // (a stray .sav next to the resource ROM would legitimately suppress the seed).
-  const rom = __CONFIG_DIR__ + "/lsdj-seed.gb";
-  const sav = __CONFIG_DIR__ + "/lsdj-seed.sav";
+  const rom = CONFIG_DIR + "/lsdj-seed.gb";
+  const sav = CONFIG_DIR + "/lsdj-seed.sav";
   be.deleteFile(sav); // ensure absent (ignore result)
   const romBytes = be.readFile(LSDJ);
   expect(romBytes != null).toBeTruthy();

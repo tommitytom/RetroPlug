@@ -9,8 +9,7 @@ import { createRealBackend } from "../src/realBackend";
 import { SystemsStore } from "../src/systemsStore";
 import { bootSession } from "../src/bootSession";
 import { gbRomBattery } from "../test/systems/fixtures";
-
-declare const __CONFIG_DIR__: string;
+import { CONFIG_DIR } from "./_defines";
 
 test("saveState → disk → loadState round-trips a real core, saving while the audio thread runs", () => {
   const { backend: be, project, audio } = bootSession();
@@ -20,7 +19,7 @@ test("saveState → disk → loadState round-trips a real core, saving while the
   expect(typeof id).toBe("number");
   audio.renderAudio(1500); // boot + publish a state snapshot into the registry
 
-  const statePath = __CONFIG_DIR__ + "/mgb.ss0";
+  const statePath = CONFIG_DIR + "/mgb.ss0";
 
   // Save WHILE the background audio thread owns the Engine — the registry read is guard-free (was null
   // under the old audioRunning_ guard, so a mid-playback save wrote nothing).
@@ -44,14 +43,14 @@ test("saveState → disk → loadState round-trips a real core, saving while the
 
 test("saveSram writes a battery cart's SRAM and loadSram rebuilds from it", () => {
   const be = createRealBackend();
-  const rom = __CONFIG_DIR__ + "/roms/ss.gb";
+  const rom = CONFIG_DIR + "/roms/ss.gb";
   be.writeFile(rom, gbRomBattery());
 
   const store = new SystemsStore(be);
   const a = store.addSystem(rom)!;
   expect(typeof a).toBe("number");
 
-  const sramPath = __CONFIG_DIR__ + "/ss.sav";
+  const sramPath = CONFIG_DIR + "/ss.sav";
   expect(store.saveSram(a, sramPath)).toBeTruthy();
   const onDisk = be.readFile(sramPath);
   expect(onDisk != null && onDisk.length > 0).toBeTruthy(); // real SRAM sliced from the savestate
@@ -63,7 +62,7 @@ test("saveSram writes a battery cart's SRAM and loadSram rebuilds from it", () =
 
 test("New SRAM zeros the battery and Reset carries the live battery forward", () => {
   const be = createRealBackend();
-  const rom = __CONFIG_DIR__ + "/roms/ss.gb";
+  const rom = CONFIG_DIR + "/roms/ss.gb";
   be.writeFile(rom, gbRomBattery());
 
   const store = new SystemsStore(be);

@@ -26,14 +26,12 @@ import { RecentStore } from "../src/recentStore";
 import { ProjectStore } from "../src/projectStore";
 import { buildAppRegistry } from "../src/appHost";
 import { bootSession } from "../src/bootSession";
+import { CONFIG_DIR, RESOURCES_DIR, CONSOLEFIX_ROMS } from "./_defines";
 
-declare const __CONFIG_DIR__: string;
-declare const __RESOURCES_DIR__: string;
-declare const __CONSOLEFIX_ROMS__: string;
-const TONE = __CONSOLEFIX_ROMS__ + "/tone.rpfix";
-const TONE_BATTERY = __CONSOLEFIX_ROMS__ + "/tone-battery.rpfix";
-const REFUSED = __CONSOLEFIX_ROMS__ + "/refused.rpfix";
-const LSDJ = __RESOURCES_DIR__ + "/roms/lsdj/lsdj9_4_2.gb";
+const TONE = CONSOLEFIX_ROMS + "/tone.rpfix";
+const TONE_BATTERY = CONSOLEFIX_ROMS + "/tone-battery.rpfix";
+const REFUSED = CONSOLEFIX_ROMS + "/refused.rpfix";
+const LSDJ = RESOURCES_DIR + "/roms/lsdj/lsdj9_4_2.gb";
 
 // The fixture's work RAM byte for the layout (ConsoleFixture.hpp, RamByte): 0 mix, 1 split.
 const RAM_LAYOUT = 2;
@@ -48,7 +46,7 @@ function session(): { be: Backend; audio: AudioDriver; project: ProjectStore } {
 
 /** A copy of a fixture ROM in this file's scratch folder, so a case may rewrite or delete it. */
 function copyRom(be: Backend, from: string, name: string): string {
-  const to = `${__CONFIG_DIR__}/${name}`;
+  const to = `${CONFIG_DIR}/${name}`;
   expect(be.writeFileAtomic(to, be.readFile(from)!)).toBe(true);
   return to;
 }

@@ -11,11 +11,9 @@ import { bootSession } from "../src/bootSession";
 import { loadSongLive } from "../src/tracker/liveSav";
 import { trackfixSongCatalog } from "../../native/test/packs/console-fixture/tracker/ts/catalog";
 import { packSongs, TF_RAM } from "../../native/test/packs/console-fixture/tracker/ts/format";
+import { CONFIG_DIR, TRACKFIX_PACK } from "./_defines";
 
-declare const __TRACKFIX_PACK__: string;
-declare const __CONFIG_DIR__: string;
-
-const ROM_SRC = __TRACKFIX_PACK__ + "/roms/trackfix.rpfix";
+const ROM_SRC = TRACKFIX_PACK + "/roms/trackfix.rpfix";
 const PLAY_BUTTON = 0;
 const SAMPLE_RATE = 44100; // the host's rate for a render with no rate given
 
@@ -32,10 +30,10 @@ function crossings(pcm: Float32Array): number {
 
 function boot(tag: string) {
   const { backend: be, project, audio } = bootSession();
-  const rom = `${__CONFIG_DIR__}/${tag}.rpfix`;
+  const rom = `${CONFIG_DIR}/${tag}.rpfix`;
   expect(be.writeFile(rom, be.readFile(ROM_SRC)!)).toBeTruthy();
   const sav = packSongs([{ name: "PING", note: 69 }, { name: "PONG", note: 76 }]);
-  expect(be.writeFile(`${__CONFIG_DIR__}/${tag}.sav`, sav)).toBeTruthy();
+  expect(be.writeFile(`${CONFIG_DIR}/${tag}.sav`, sav)).toBeTruthy();
   project.systems.setBatteryFlush(false);
   const id = project.systems.addSystem(rom)!;
   expect(typeof id).toBe("number");

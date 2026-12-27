@@ -42,8 +42,7 @@ import {
   sourceKey,
   type Signal,
 } from "./kit/sources";
-
-declare const __KIT_GOLDEN__: string;
+import { KIT_GOLDEN } from "./_defines";
 
 const be = createRealBackend();
 const audio = createAudioDriver(); // the offline poll's wait: this host has no UI tick
@@ -366,9 +365,9 @@ interface Golden {
 }
 
 function readGolden(): Golden {
-  const bytes = be.readFile(__KIT_GOLDEN__);
+  const bytes = be.readFile(KIT_GOLDEN);
   if (!bytes)
-    throw new Error(`cannot read ${__KIT_GOLDEN__}; record it with RP_KIT_GOLDEN_UPDATE=1 on ${BASELINE_TARGET}`);
+    throw new Error(`cannot read ${KIT_GOLDEN}; record it with RP_KIT_GOLDEN_UPDATE=1 on ${BASELINE_TARGET}`);
   return JSON.parse(new TextDecoder().decode(bytes)) as Golden;
 }
 
@@ -457,8 +456,8 @@ test(COMPILE_CASE, async () => {
     });
     expect(Object.keys(recorded.cases).length).toBe(CASES.length);
     const text = new TextEncoder().encode(goldenText(recorded));
-    expect(be.writeFileAtomic(__KIT_GOLDEN__, text), `write ${__KIT_GOLDEN__}`).toBe(true);
-    console.log(`# recorded ${CASES.length} banks to ${__KIT_GOLDEN__}`);
+    expect(be.writeFileAtomic(KIT_GOLDEN, text), `write ${KIT_GOLDEN}`).toBe(true);
+    console.log(`# recorded ${CASES.length} banks to ${KIT_GOLDEN}`);
     return;
   }
 

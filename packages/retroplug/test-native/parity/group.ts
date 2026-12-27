@@ -24,10 +24,8 @@ import {
   type CaseDigest,
   type MidiOutEntry,
 } from "./digest";
+import { CONFIG_DIR, PARITY_DIR, SELF_BUNDLE } from "../_defines";
 
-declare const __PARITY_DIR__: string;
-declare const __SELF_BUNDLE__: string;
-declare const __CONFIG_DIR__: string;
 /** The test host's opt-in to keep pumping past its bounded spin (packages/native/src/main.cpp). */
 declare const __rp_keepAlive: () => void;
 
@@ -159,13 +157,13 @@ let aloneRuns = 0;
 
 async function runAlone(rig: Rig, name: string): Promise<CaseDigest> {
   __rp_keepAlive(); // the child outlasts the host's bounded pump
-  const emit = `${__CONFIG_DIR__}/parity-alone.json`;
+  const emit = `${CONFIG_DIR}/parity-alone.json`;
   rig.session.backend.deleteFile(emit);
   // The child gets its OWN config dir, so it shares no disk with this process: a case that reads a file an
   // earlier case wrote (a ROM copy, a battery) then differs alone, and is refused as order-dependent. Nothing
   // removes it here: the test runner deletes this process's whole temp dir, subdirectories included.
-  const childConfig = `${__CONFIG_DIR__}/alone-${++aloneRuns}`;
-  const child = tjs.spawn([tjs.exePath, __SELF_BUNDLE__], {
+  const childConfig = `${CONFIG_DIR}/alone-${++aloneRuns}`;
+  const child = tjs.spawn([tjs.exePath, SELF_BUNDLE], {
     env: { ...env, RETROPLUG_USER_CONFIG_DIR: childConfig, RP_PARITY_UPDATE: "", RP_PARITY_ONLY: name, RP_PARITY_EMIT: emit },
     stdout: "pipe",
     stderr: "pipe",
@@ -200,7 +198,7 @@ export function runGroup(group: string, cases: ParityCase[]): void {
   }
 
   const rig = new Rig();
-  const file = `${__PARITY_DIR__}/baseline/${group}.json`;
+  const file = `${PARITY_DIR}/baseline/${group}.json`;
   const host = rig.audio.buildTarget();
   const raw = rig.session.backend.readFile(file);
   const baseline: Baseline | null = raw ? (JSON.parse(text.decode(raw)) as Baseline) : null;

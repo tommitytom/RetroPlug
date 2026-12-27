@@ -4,8 +4,7 @@
 // console itself is the missing pack, so nothing of it could run.
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../../src/bootSession";
-
-declare const __CONFIG_DIR__: string;
+import { CONFIG_DIR } from "../_defines";
 
 test("a project whose insert pack is absent opens without the insert", () => {
   const s = bootSession();
@@ -24,7 +23,7 @@ test("a project whose insert pack is absent opens without the insert", () => {
     roles: [{ kind: "sameboy", config: {} }, { kind: "mgb", config: {} }, ring],
     provenance: { roles: { "consolefix-ring": { id: "consolefix", name: "Console fixture", version: "1.0.0" } } },
   };
-  const path = `${__CONFIG_DIR__}/insert-missing.rplg`;
+  const path = `${CONFIG_DIR}/insert-missing.rplg`;
   const doc = { schemaVersion: "4", settings: {}, systems: [gb] };
   expect(be.writeFile(path, new TextEncoder().encode(JSON.stringify(doc)))).toBe(true);
 
@@ -37,7 +36,7 @@ test("a project whose insert pack is absent opens without the insert", () => {
   const last = docs[docs.length - 1];
   expect(last.nodes.some((n) => n.id.includes("consolefix-ring")), "the document places no insert").toBe(false);
   expect(last.nodes.some((n) => n.id.startsWith("sys-")), "the system runs").toBe(true);
-  const saved = `${__CONFIG_DIR__}/insert-missing-saved.rplg`;
+  const saved = `${CONFIG_DIR}/insert-missing-saved.rplg`;
   expect(s.project.save(saved)).toBeTruthy();
   const back = JSON.parse(new TextDecoder().decode(be.readFile(saved)!)) as {
     systems: { roles: { kind: string; config: unknown }[] }[];

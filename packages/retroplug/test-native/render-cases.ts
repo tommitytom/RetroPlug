@@ -16,10 +16,7 @@ import { createRealBackend } from "../src/realBackend";
 import type { EngineRunResult } from "../src/offline";
 import { packSongs } from "../../native/test/packs/console-fixture/tracker/ts/format";
 import { fnv1a64Hex } from "./kit/sources";
-
-declare const __MGB_ROM__: string;
-declare const __RESOURCES_DIR__: string;
-declare const __TRACKFIX_PACK__: string;
+import { RESOURCES_DIR, MGB_ROM, TRACKFIX_PACK } from "./_defines";
 
 export type Backend = ReturnType<typeof createRealBackend>;
 
@@ -40,10 +37,10 @@ export interface RenderCase extends RenderSpec {
   fixture: Fixture;
 }
 
-const MGB = __MGB_ROM__;
-const TRIPLEDIPPER = __RESOURCES_DIR__ + "/roms/tripledipper942.gbc"; // its working song, in the sibling .sav
-const TELEMELT = __RESOURCES_DIR__ + "/roms/lsdj942telemelt_5songs.gbc"; // five songs, in the sibling .sav
-const TRACKFIX_ROM = __TRACKFIX_PACK__ + "/roms/trackfix.rpfix";
+const MGB = MGB_ROM;
+const TRIPLEDIPPER = RESOURCES_DIR + "/roms/tripledipper942.gbc"; // its working song, in the sibling .sav
+const TELEMELT = RESOURCES_DIR + "/roms/lsdj942telemelt_5songs.gbc"; // five songs, in the sibling .sav
+const TRACKFIX_ROM = TRACKFIX_PACK + "/roms/trackfix.rpfix";
 
 const TRACKFIX_STEMS = ["_a", "_b", "_c", "_d", "_e"]; // the fixture console's channel split
 const TRACKFIX_PINS = ["_a", "_b"]; // ...and its pins split

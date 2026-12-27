@@ -9,17 +9,15 @@
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../src/bootSession";
 import { TF_RAM, nameBytes } from "../../native/test/packs/console-fixture/tracker/ts/format";
+import { CONFIG_DIR, TRACKFIX_PACK } from "./_defines";
 
-declare const __TRACKFIX_PACK__: string;
-declare const __CONFIG_DIR__: string;
-
-const ROM_SRC = __TRACKFIX_PACK__ + "/roms/trackfix.rpfix";
+const ROM_SRC = TRACKFIX_PACK + "/roms/trackfix.rpfix";
 const TICK_MS = 50;
 const NOTE = 67;
 
 test("a construct-time layout edit rebuilds the cart and carries its unsaved working song across", () => {
   const { backend: be, project, audio } = bootSession();
-  const rom = `${__CONFIG_DIR__}/tf-carry.rpfix`;
+  const rom = `${CONFIG_DIR}/tf-carry.rpfix`;
   expect(be.writeFile(rom, be.readFile(ROM_SRC)!)).toBeTruthy();
   project.systems.setBatteryFlush(false);
   const before = project.systems.addSystem(rom)!;

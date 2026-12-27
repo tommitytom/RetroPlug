@@ -3,9 +3,7 @@
 // (a published framebuffer through the stores, with the SMS and GG geometry) run in a console pack's repo.
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../src/bootSession";
-
-declare const __CONFIG_DIR__: string;
-declare const __MGB_ROM__: string;
+import { CONFIG_DIR, MGB_ROM } from "./_defines";
 
 // The store picks a system's node from the platform it detects in the ROM's bytes, not from the file's extension. A
 // file whose name lies still reaches the console its content says (platform.ts detectPlatform), and that platform
@@ -14,8 +12,8 @@ declare const __MGB_ROM__: string;
 // committed mGB Game Boy ROM under a .nes name, so a Game Boy core (SameBoy, in the host) is what must be built.
 test("the store picks a system's node type from the ROM it detects, not the file's extension", () => {
   const { backend: be, project, audio } = bootSession();
-  const lying = `${__CONFIG_DIR__}/app-cores/lies.nes`; // a Game Boy ROM under a NES extension
-  expect(be.writeFileAtomic(lying, be.readFile(__MGB_ROM__)!)).toBeTruthy();
+  const lying = `${CONFIG_DIR}/app-cores/lies.nes`; // a Game Boy ROM under a NES extension
+  expect(be.writeFileAtomic(lying, be.readFile(MGB_ROM)!)).toBeTruthy();
   const res = project.systems.loadRom(lying);
   expect(res != null && "system" in res).toBeTruthy();
   const id = (res as { system: number }).system;

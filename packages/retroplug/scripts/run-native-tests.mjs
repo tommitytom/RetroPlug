@@ -3,8 +3,8 @@
 // (same config as run-tests.mjs), then run the bundle on the retroplug-host binary
 // — which exposes a REAL Backend (fs/config/codec) over globalThis[Symbol.for("plugin")].
 // Each file gets a fresh temp dir as RETROPLUG_USER_CONFIG_DIR (isolated real disk), also
-// injected into the bundle as __CONFIG_DIR__ so tests can assert against it. Pass/fail from
-// exit code; one host process per file, run in a bounded parallel pool (default half the
+// injected into the bundle as CONFIG_DIR (test-native/_defines.ts) so tests can assert against it. Pass/fail
+// from exit code; one host process per file, run in a bounded parallel pool (default half the
 // logical threads; override with --jobs N / -j N / TEST_JOBS, =1 for serial).
 //
 //   node scripts/run-native-tests.mjs [slugFilter] [--jobs N]
@@ -13,8 +13,8 @@
 // RETROPLUG_PACK_PATH) and --packs (RetroPlug's fixture console on RETROPLUG_PACK_PATH for every file, on
 // retroplug-host-packs), described over MODE below.
 // A file under test-native/packless/ runs in the --packs mode only, with no prelude and no RETROPLUG_PACK_PATH: it
-// loads what it needs itself (loadPackNow), from the folders the runner defines as __CONSOLEFIX_PACK__, its
-// siblings, and __PACKS_BUILD_DIR__.
+// loads what it needs itself (loadPackNow), from the folders the runner defines as CONSOLEFIX_PACK, its
+// siblings, and PACKS_BUILD_DIR (test-native/_defines.ts).
 
 import { mkdirSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -27,7 +27,7 @@ import {
 } from "./lib/testRun.mjs";
 import { FILES } from "../test-native/_files.mjs";
 import { generate } from "./lib/packages.mjs";
-import { bundleNative } from "./lib/nativeBundle.mjs";
+import { bundleNative, fixturePackDirs, nativeDefines } from "./lib/nativeBundle.mjs";
 
 const PKG = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = resolve(PKG, "../..");
@@ -51,14 +51,11 @@ const { isPacks: PACKS, mode: MODE } = packMode(process.argv.slice(2), {
 // RETROPLUG_PACKS_BUILD points the pack mode at another build's packs (tools/run-sanitizer.sh's instrumented ones), so
 // an instrumented host never loads an uninstrumented pack.
 const PACKS_BUILD_ROOT = process.env.RETROPLUG_PACKS_BUILD || join(REPO, "build/packs");
-// RetroPlug's own fixture console (packages/native/test/packs/console-fixture), which the files that need SOME console
-// pack, or a console with construct-time fields, run on in place of an outside one, and its TS-only cart pack.
-const CONSOLEFIX_PACK = join(PACKS_BUILD_ROOT, "consolefix", "1.0.0");
-const CONSOLEFIX_CART_PACK = join(PACKS_BUILD_ROOT, "consolefix-cart", "1.0.0");
-const CONSOLEFIX_ROMS = join(REPO, "packages/native/test/packs/console-fixture/roms");
-// trackfix, the fixture tracker cart on that console (console-fixture/tracker): a TS-only pack the files that ride a
-// tracker load beside consolefix.
-const TRACKFIX_PACK = join(PACKS_BUILD_ROOT, "trackfix", "1.0.0");
+// RetroPlug's own fixture console, which the files that need SOME console pack, or a console with construct-time
+// fields, run on in place of an outside one, and trackfix, the tracker cart on it: a TS-only pack the files that ride
+// a tracker load beside consolefix.
+const { consolefix: CONSOLEFIX_PACK, consolefixCart: CONSOLEFIX_CART_PACK, trackfix: TRACKFIX_PACK } =
+  fixturePackDirs(PACKS_BUILD_ROOT);
 // The files that run with the fixture console on the pack path (and in the bundle's __MODE_PACKS__), and the ones whose
 // cores power on in a fixed state, are the records of test-native/_files.mjs. The packless files load the console
 // themselves and take only the defines.
@@ -68,7 +65,6 @@ const SEP = process.platform === "win32" ? ";" : ":";
 // A file under packless/ runs in the pack mode only, with no pack on the path and no prelude: the host links no
 // console beyond the Game Boy and loads nothing until the file does (docs/downloadable-packs-m3-design.md).
 const PACKLESS = "packless/";
-const PACKS_BUILD_DIR = PACKS_BUILD_ROOT;
 const OUT_DIR = join(PKG, PACKS ? ".native-build-packs" : ".native-build");
 
 // The generated package registries first (src/generated, docs/modular-graph-phase-f1-design.md section 3): a test
@@ -76,13 +72,9 @@ const OUT_DIR = join(PKG, PACKS ? ".native-build-packs" : ".native-build");
 generate({ product: MODE.product });
 
 // The sibling resources dir (ROMs/manuals/…), overridable — mirrors the repo-wide convention.
-// Injected into the bundle so a test can locate real ROMs by absolute path (native slurps them).
 const RESOURCES_DIR = process.env.RETROPLUG_RESOURCES_DIR || resolve(REPO, "../resources");
-// The embedded mGB synth's ROM, which the mgb package owns (its manifest's `retroplug.embed`): a case that needs the
-// file reads it from the package, and a case that wants the bytes the build bakes in asks the backend for the marker.
-const MGB_ROM = join(REPO, "packages/mgb/rom/mGB.gb");
 // The battery tools/make-sav.mjs writes for the CLI's render leg (PING:69 PONG:76, the render baseline's trackfix
-// songs), written once here for render-cli to hold to the baseline's own (__TRACKFIX_RENDER_SAV__). It is scratch, gone
+// songs), written once here for render-cli to hold to the baseline's own (TRACKFIX_RENDER_SAV). It is scratch, gone
 // at exit.
 const RENDER_SAV_DIR = mkdtempSync(join(tmpdir(), "rp-render-sav-"));
 process.on("exit", () => rmSync(RENDER_SAV_DIR, { recursive: true, force: true }));
@@ -124,7 +116,7 @@ if (PACKS || tests.some((t) => FILES[t.slug]?.packs)) {
 async function runOne({ file, slug }) {
   const outFile = join(OUT_DIR, `${slug}.js`);
   mkdirSync(dirname(outFile), { recursive: true });
-  // Forward slashes so the injected __CONFIG_DIR__ matches the native backend's
+  // Forward slashes so the injected CONFIG_DIR matches the native backend's
   // path convention (it canonicalizes stored paths to '/'). On Windows mkdtempSync
   // yields backslashes; both node fs and the native host accept '/' there. No-op
   // elsewhere. Without this, path round-trip assertions mismatch on Windows.
@@ -140,35 +132,13 @@ async function runOne({ file, slug }) {
       modePacks: [...new Set([...MODE.packs, ...fixtureIds])],
       prelude: !packless,
       sourcefile: `${slug}.packs-entry.js`,
-      defines: {
-        __CONFIG_DIR__: JSON.stringify(cfgDir),
-        __RESOURCES_DIR__: JSON.stringify(RESOURCES_DIR),
-        __MGB_ROM__: JSON.stringify(MGB_ROM),
-        // The pack folders a packless file loads from (test-native/packless).
-        __CONSOLEFIX_PACK__: JSON.stringify(CONSOLEFIX_PACK.replaceAll("\\", "/")),
-        __TRACKFIX_PACK__: JSON.stringify(TRACKFIX_PACK.replaceAll("\\", "/")),
-        __CONSOLEFIX_CART_PACK__: JSON.stringify(CONSOLEFIX_CART_PACK.replaceAll("\\", "/")),
-        __CONSOLEFIX_ROMS__: JSON.stringify(CONSOLEFIX_ROMS.replaceAll("\\", "/")),
-        __PACKS_BUILD_DIR__: JSON.stringify(PACKS_BUILD_DIR.replaceAll("\\", "/")),
-        // The parity suite's baselines live beside its cases; a recording re-runs its own bundle per case.
-        __PARITY_DIR__: JSON.stringify(join(TEST_DIR, "parity").replaceAll("\\", "/")),
-        __SELF_BUNDLE__: JSON.stringify(outFile.replaceAll("\\", "/")),
-        // The kit compiler's byte baseline, the one record it is held to: kit-baseline.test.ts reads it and, under
-        // RP_KIT_GOLDEN_UPDATE=1, records it.
-        __KIT_GOLDEN__: JSON.stringify(
-          join(REPO, "packages/native/test/audio/golden/kit-baseline.json").replaceAll("\\", "/"),
-        ),
-        // The edge banks kit-compile.test.ts holds the compiler to, recorded beside the baseline under its rules.
-        __KIT_EDGES_GOLDEN__: JSON.stringify(
-          join(REPO, "packages/native/test/audio/golden/kit-edges.json").replaceAll("\\", "/"),
-        ),
-        // The render baseline, the WAVs engine jobs write (render-baseline.test.ts reads it and, under
-        // RP_RENDER_GOLDEN_UPDATE=1, records it).
-        __RENDER_GOLDEN__: JSON.stringify(join(TEST_DIR, "golden/render-baseline.json").replaceAll("\\", "/")),
-        // The battery tools/make-sav.mjs writes for the CLI's render leg (run once, above), which render-cli holds to
-        // the baseline's trackfix battery.
-        __TRACKFIX_RENDER_SAV__: JSON.stringify(TRACKFIX_RENDER_SAV.replaceAll("\\", "/")),
-      },
+      defines: nativeDefines({
+        cfgDir,
+        outFile,
+        resourcesDir: RESOURCES_DIR,
+        packsBuildRoot: PACKS_BUILD_ROOT,
+        trackfixRenderSav: TRACKFIX_RENDER_SAV,
+      }),
     });
   } catch (e) {
     flush(`BUILD FAILED: ${slug}`, `${e?.message ?? e}`);

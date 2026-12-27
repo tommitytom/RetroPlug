@@ -6,9 +6,9 @@
 import { test, expect, skip } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
 import { decodeSav, encodeSav } from "@retroplug/lsdj/codec/sav";
+import { RESOURCES_DIR } from "./_defines";
 
-declare const __RESOURCES_DIR__: string;
-const DIR = __RESOURCES_DIR__ + "/roms/lsdj";
+const DIR = RESOURCES_DIR + "/roms/lsdj";
 
 test("pure-TS sav codec round-trips the full per-version corpus byte-identically", () => {
   const be = createRealBackend();
