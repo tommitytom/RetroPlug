@@ -52,18 +52,13 @@ using rp::host::test::graphRequest;
 using rp::host::test::stereoDocument;
 using retroplug::test::FakeN8;
 using rp::n8::test::lastLogIndex;
+using rp::host::test::block;
 using rp::n8::test::logIndex;
 using rp::n8::test::waitUntil;
 using Bytes = std::vector<std::uint8_t>;
 
 constexpr double        kRate   = 48000.0;
-constexpr std::uint32_t kFrames = 64;
-
-void block(Engine& e) {
-    std::vector<float> l(kFrames), r(kFrames);
-    float*             outs[2] = {l.data(), r.data()};
-    e.processBlock(kFrames, outs, 2);
-}
+constexpr std::uint32_t kFrames = rp::host::test::kEngineBlockFrames;
 
 // One GB and its cart node, host MIDI wired to both, as N8Node.test.cpp's documents; and the same without the cart.
 Engine::GraphRequest withCart(std::vector<DocSystem>& systems) {

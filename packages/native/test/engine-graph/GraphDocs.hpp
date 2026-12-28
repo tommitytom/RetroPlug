@@ -254,6 +254,23 @@ inline std::string fixtureSplitDocument(const DocSystem& fixture, const std::str
 // Registers the fixture console's package with `e`.
 inline void addFixture(Engine& e) { e.addNodePackage(rp_consolefix_package()); }
 
+// The frames of one block `block` runs.
+inline constexpr std::uint32_t kEngineBlockFrames = 64;
+
+// One block of the engine's stereo pair, into buffers the caller owns: a counted case sizes them before it starts
+// counting, so the block's own output is not what it measures.
+inline void block(Engine& e, std::vector<float>& l, std::vector<float>& r) {
+    l.assign(kEngineBlockFrames, 0.0f);
+    r.assign(kEngineBlockFrames, 0.0f);
+    float* outs[2] = {l.data(), r.data()};
+    e.processBlock(kEngineBlockFrames, outs, 2);
+}
+
+inline void block(Engine& e) {
+    std::vector<float> l(kEngineBlockFrames), r(kEngineBlockFrames);
+    block(e, l, r);
+}
+
 // A request for `document` placing `slots`, with no tap re-arm.
 inline Engine::GraphRequest graphRequest(std::string document, std::vector<SystemId> slots) {
     Engine::GraphRequest r;

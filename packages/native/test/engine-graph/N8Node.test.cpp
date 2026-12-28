@@ -44,6 +44,7 @@ using rp::n8::CartNotes;
 using rp::host::Job;
 using rp::host::JobRequest;
 using rp::host::test::DocExtras;
+using rp::host::test::block;
 using rp::host::test::DocSystem;
 using rp::host::test::docNode;
 using rp::host::test::docWire;
@@ -56,7 +57,7 @@ using rp::host::test::stereoDocument;
 using Bytes = std::vector<std::uint8_t>;
 
 constexpr double        kRate   = 48000.0;
-constexpr std::uint32_t kFrames = 64;
+constexpr std::uint32_t kFrames = rp::host::test::kEngineBlockFrames;
 
 // A cart link a case drives: the device attached or not, a job held or not, and what reached it.
 class FakeCart final : public CartLink {
@@ -162,17 +163,6 @@ public:
 
 void block(NodeRig& rig) { rig.host->processBlock(kFrames, rp_transport{kRate, 120.0, 0.0, 0}); }
 
-// One block of an Engine's stereo pair, into buffers the caller sized (a counted case sizes them first).
-void block(Engine& e, std::vector<float>& l, std::vector<float>& r) {
-    l.assign(kFrames, 0.0f);
-    r.assign(kFrames, 0.0f);
-    float* outs[2] = {l.data(), r.data()};
-    e.processBlock(kFrames, outs, 2);
-}
-void block(Engine& e) {
-    std::vector<float> l(kFrames), r(kFrames);
-    block(e, l, r);
-}
 
 // A NodeRig document: a feed whose midi and bytes go to a GB and to the cart, as buildGraph fans one system's
 // protocol output out to both, and a probe reading the cart's `connected`. `params` are the cart node's param members,

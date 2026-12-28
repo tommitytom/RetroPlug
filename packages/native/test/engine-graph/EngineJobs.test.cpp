@@ -61,6 +61,7 @@
 #include "host/rpc/EngineRpcService.hpp"
 
 #include "GraphDocs.hpp"
+#include "JobThreads.hpp"
 
 using rp::host::EngineJobBody;
 using rp::host::EngineJobCompletion;
@@ -80,6 +81,12 @@ namespace {
 
 namespace fs = std::filesystem;
 
+using rp::host::test::setFlushToZero;
+using rp::host::test::threadCount;
+using rp::host::test::threadCountBaseline;
+using rp::host::test::threadCountSettled;
+using rp::host::test::threadCountSteady;
+
 struct TempDir {
     fs::path path;
     TempDir() {
@@ -97,57 +104,6 @@ struct TempDir {
 std::vector<char> readBytes(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
     return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-}
-
-int threadCount() {
-#if defined(__linux__)
-    int n = 0;
-    for ([[maybe_unused]] const auto& e : fs::directory_iterator("/proc/self/task")) ++n;
-    return n;
-#else
-    return -1;
-#endif
-}
-
-// The thread count once it holds still: the same on every read for 50 ms, or the last read at `deadline`. Two
-// things make one read wrong while threads come and go. A thread pthread_join has returned for can be listed a moment
-// longer (the kernel wakes the joiner as the exiting thread clears its id, before its task is released), and a listing
-// taken while a thread exits can skip one that is still there (/proc's task listing walks by position). On a loaded
-// machine either is long enough to count, so a count is taken only once nothing changes.
-int threadCountSteady(std::chrono::steady_clock::time_point deadline) {
-    int  n = threadCount();
-    auto since = std::chrono::steady_clock::now();
-    while (std::chrono::steady_clock::now() < deadline) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        const int m = threadCount();
-        if (m != n) {
-            n = m;
-            since = std::chrono::steady_clock::now();
-        } else if (std::chrono::steady_clock::now() - since >= std::chrono::milliseconds(50)) {
-            break;
-        }
-    }
-    return n;
-}
-
-// The same, given ten seconds.
-int threadCountSteady() { return threadCountSteady(std::chrono::steady_clock::now() + std::chrono::seconds(10)); }
-
-// The count a joined-workers check starts from. A thread is started and joined first: a runtime that starts a helper
-// thread of its own at the process's first thread (ThreadSanitizer's background thread) then has it before the count,
-// rather than during the case, where it would read as a worker never joined.
-int threadCountBaseline() {
-    std::thread([] {}).join();
-    return threadCountSteady();
-}
-
-// The steady count once it is no more than `atMost`, or what it reads at ten seconds, the steady reads sharing that
-// deadline (so ten seconds is the most it takes): a thread still running stays counted past it.
-int threadCountSettled(int atMost) {
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
-    int        n = threadCountSteady(deadline);
-    while (n > atMost && std::chrono::steady_clock::now() < deadline) n = threadCountSteady(deadline);
-    return n;
 }
 
 // A render job's spec: `rom` rendered for `durationMs` into `out`, plus `extra` fields (a leading comma each).
@@ -259,22 +215,6 @@ rp::host::OfflineCompletion graphJobBesideRenders(OfflineJobs& jobs) {
     }
     FAIL("the graph job did not complete while renders held the pool");
     return {};
-}
-
-// Turns on flush-to-zero (and denormals-are-zero) on this thread; false on a target this test cannot set it on.
-bool setFlushToZero() {
-#if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
-    _mm_setcsr(_mm_getcsr() | 0x8040u);  // MXCSR FTZ (bit 15) and DAZ (bit 6)
-    return true;
-#elif defined(__aarch64__) && (defined(__GNUC__) || defined(__clang__))
-    std::uint64_t fpcr = 0;
-    asm volatile("mrs %0, fpcr" : "=r"(fpcr));
-    fpcr |= std::uint64_t(1) << 24;  // FPCR.FZ
-    asm volatile("msr fpcr, %0" : : "r"(fpcr));
-    return true;
-#else
-    return false;
-#endif
 }
 
 // Whether a subnormal survives a multiply by one on this thread: false under flush-to-zero.

@@ -40,11 +40,12 @@ using rp::host::DeviceRegistry;
 using rp::launchpad::DeviceMessage;
 using rp::launchpad::SurfaceLink;
 using rp::n8::CartLink;
+using rp::host::test::block;
 using rp::host::test::deviceMessage;
 using rp::host::test::FakeSurfaceLink;
 
 constexpr double        kRate   = 48000.0;
-constexpr std::uint32_t kFrames = 64;
+constexpr std::uint32_t kFrames = rp::host::test::kEngineBlockFrames;
 
 // One message the probe pushes at the cart, scripted by the test.
 struct CartPush {
@@ -216,20 +217,6 @@ Engine::GraphRequest probeDocumentAs(const std::string& id) {
 // The same document without the probe, so publishing it reclaims the plan that held the node.
 Engine::GraphRequest noProbeDocument() {
     return graphRequest(stereoDocument({}, DocExtras{{docNode("midi-in", "rp.host.midi-in")}, {}}), {});
-}
-
-// One block of the engine's stereo pair, into buffers the caller owns: a counted case sizes them before it starts
-// counting, so the block's own output is not what it measures.
-void block(Engine& e, std::vector<float>& l, std::vector<float>& r) {
-    l.assign(kFrames, 0.0f);
-    r.assign(kFrames, 0.0f);
-    float* outs[2] = {l.data(), r.data()};
-    e.processBlock(kFrames, outs, 2);
-}
-
-void block(Engine& e) {
-    std::vector<float> l(kFrames), r(kFrames);
-    block(e, l, r);
 }
 
 }  // namespace
