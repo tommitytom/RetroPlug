@@ -1,9 +1,9 @@
 #pragma once
 
-// The scaffolding retroplug-device-mode-test's script-host cases share: a log sink, a host that offers a devices
-// interface with no device behind it, an aligned arena for the plan loader, a file reader, a node type lookup, and the
-// hex dump and header read of a plan blob. Used by DeviceIo, N8MidiPolicy, DevicePlan, DeviceCheck, BoxHost and
-// ScriptPack tests.
+// The scaffolding retroplug-device-mode-test's files share (the plan, device check, script pack, box host and MIDI
+// policy cases): a log sink, a host that offers a devices interface with no device behind it, an aligned arena for
+// the plan loader, a binary file reader, a node type lookup, and the hex dump and header read of a plan blob. Used by
+// DeviceIo, N8MidiPolicy, DevicePlan, DeviceCheck, BoxHost and ScriptPack tests.
 
 #include <cstddef>
 #include <cstdint>

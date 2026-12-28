@@ -2,7 +2,7 @@
 // boot time keeps the menu from answering; a console reset drops what the game owed and a menu in ERROR:40 answers
 // only its probe; and a game started from the browser clears the config block, and a FIFO byte during it is ERROR:40.
 //
-// The jobs and the pause they run in are N8CartJobs.test.cpp's; the rig is CartRig.hpp's.
+// The jobs and the pause they run in are N8CartJobs.test.cpp's. The cases drive the model directly, through its port.
 #include <catch2/catch_test_macros.hpp>
 
 #include <chrono>

@@ -33,7 +33,6 @@ namespace {
 using rp::graph::devtest::FakeMidiIn;
 using rp::graph::test::ignoreLog;
 
-
 // A host offering the fake's interface, or (with none) nothing at all.
 struct MidiHost {
     FakeMidiIn* midi = nullptr;

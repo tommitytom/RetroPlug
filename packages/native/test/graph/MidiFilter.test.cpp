@@ -27,7 +27,7 @@
 
 using namespace rp::graph;
 using rp::graph::test::GraphRig;
-using rp::graph::test::readFile;
+using rp::graph::test::readTrimmed;
 
 namespace {
 
@@ -318,7 +318,7 @@ TEST_CASE("rp.core.midi-filter's descriptor is its golden", "[graph][core][midi-
     const std::string json = type->descriptor(type);
     const std::string path = std::string(RP_GRAPH_GOLDEN_DIR) + "/rp.core.midi-filter.descriptor.json";
     if (std::getenv("RP_GRAPH_GOLDEN_UPDATE")) std::ofstream(path) << json << "\n";
-    CHECK(json == readFile(path));
+    CHECK(json == readTrimmed(path));
     const auto parsed = parseDescriptor(json);
     REQUIRE(parsed);  // the strict parser takes it unchanged
     REQUIRE(parsed->layout.ports.size() == 2);

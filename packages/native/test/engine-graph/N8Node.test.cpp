@@ -163,7 +163,6 @@ public:
 
 void block(NodeRig& rig) { rig.host->processBlock(kFrames, rp_transport{kRate, 120.0, 0.0, 0}); }
 
-
 // A NodeRig document: a feed whose midi and bytes go to a GB and to the cart, as buildGraph fans one system's
 // protocol output out to both, and a probe reading the cart's `connected`. `params` are the cart node's param members,
 // JSON without braces.

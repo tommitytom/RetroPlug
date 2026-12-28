@@ -21,7 +21,7 @@
 
 using namespace rp::graph;
 using rp::graph::test::Unbuildable;
-using rp::graph::test::readFile;
+using rp::graph::test::readTrimmed;
 
 namespace {
 
@@ -72,7 +72,7 @@ void make(Made& m, const char* settings) {
 }  // namespace
 
 TEST_CASE("a C++ node's descriptor matches the shared golden byte for byte", "[graph][node]") {
-    CHECK(std::string(rp::node_type<Gain>()->descriptor(rp::node_type<Gain>())) == readFile(RP_GRAPH_GOLDEN_DIR "/rp.test.gain.descriptor.json"));
+    CHECK(std::string(rp::node_type<Gain>()->descriptor(rp::node_type<Gain>())) == readTrimmed(RP_GRAPH_GOLDEN_DIR "/rp.test.gain.descriptor.json"));
 }
 
 namespace {
@@ -134,7 +134,7 @@ static_assert(!Sizable<rp::events_in> && !Sizable<rp::bytes_in>);
 
 TEST_CASE("every descriptor feature matches the shared golden byte for byte", "[graph][node]") {
     const std::string mine = rp::node_type<KitchenSink>()->descriptor(rp::node_type<KitchenSink>());
-    CHECK(mine == readFile(RP_GRAPH_GOLDEN_DIR "/rp.test.kitchen-sink.descriptor.json"));
+    CHECK(mine == readTrimmed(RP_GRAPH_GOLDEN_DIR "/rp.test.kitchen-sink.descriptor.json"));
     REQUIRE(parseDescriptor(mine));  // and the strict parser accepts it unchanged
     CHECK(descriptorJson(*parseDescriptor(mine)) == mine);
 }

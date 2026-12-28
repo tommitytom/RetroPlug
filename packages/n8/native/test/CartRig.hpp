@@ -89,7 +89,7 @@ inline JobRequest request(const char* capability, const char* op) {
     return r;
 }
 
-// A connected host on the fake cart, streaming with no lookahead. `link` false skips the reliable link's probe.
+// A connected host on the fake cart, streaming with no lookahead.
 struct Rig {
     FakeN8     dev;
     N8Host     host{factoryFor(dev), [] { return std::vector<N8PortDto>{{"/dev/fake", true}}; }, tempDir()};
@@ -134,7 +134,6 @@ struct Rig {
         cart.push(static_cast<std::uint32_t>(ms) * 48, b.data(), b.size(), false, 48000.0);
     }
 };
-
 
 // The battery file the N8 OS keeps for game.nes, and a save to put there.
 inline const char* const kGameBattery = "EDN8/gamedata/game.nes/bram.srm";

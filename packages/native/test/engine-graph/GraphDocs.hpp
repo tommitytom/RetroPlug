@@ -5,6 +5,7 @@
 // tests need: systems summed to a stereo pair (with a test's own nodes and wires added: host I/O nodes, script nodes,
 // the cart node), each system on its own pair, and a lone fixture console split. None holds the script nodes and the
 // host I/O buildGraph places beside the audio: a test that stages MIDI or reads MIDI out adds the nodes it needs.
+// Also the engine block size the tests process in (kEngineBlockFrames) and block(), which processes one such block.
 
 #include <algorithm>
 #include <charconv>

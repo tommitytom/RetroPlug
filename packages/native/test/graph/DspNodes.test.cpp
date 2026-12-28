@@ -49,7 +49,7 @@ namespace {
 
 using rp::graph::test::GraphRig;
 using rp::graph::test::firstDifference;
-using rp::graph::test::readFile;
+using rp::graph::test::readTrimmed;
 using rp::graph::test::inBlocks;
 
 constexpr std::size_t kFrames = 4096;
@@ -743,7 +743,7 @@ TEST_CASE("each rp.dsp type's descriptor is its golden", "[dsp-nodes][dsp-resamp
             REQUIRE_FALSE(json.empty());
             const std::string path = std::string(RP_GRAPH_GOLDEN_DIR) + "/" + type->id + ".descriptor.json";
             if (update) std::ofstream(path) << json << "\n";  // recorded, then compared below like any other golden
-            CHECK(json == readFile(path));
+            CHECK(json == readTrimmed(path));
             REQUIRE(rp::graph::parseDescriptor(json));  // and the strict parser accepts it unchanged
         }
     }

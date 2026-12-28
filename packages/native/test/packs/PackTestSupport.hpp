@@ -1,7 +1,8 @@
 #pragma once
 
 // What retroplug-packs-test's files share: a scratch folder standing in for the user's pack roots, the staged fixture
-// packs (build/packs/<id>/1.0.0/, test/packs/fixture/CMakeLists.txt), and an environment variable set for one case.
+// packs (build/packs/<id>/1.0.0/, test/packs/fixture/CMakeLists.txt), an environment variable set for one case, and
+// a text file read whole (readText).
 
 #include <atomic>
 #include <cstdint>
