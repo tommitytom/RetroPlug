@@ -15,11 +15,11 @@
 // or reporting every frame damaged, when a case asks, and an ack for bytes that came unframed, as the ROM writes one).
 // Every event (a FIFO write, a battery read, a file block) lands in one ordered log.
 //
-// Shared by retroplug-n8-test (Ops.test.cpp: the menu and the operations; N8CartJobs.test.cpp: the jobs and the pause,
-// against N8Host with no engine), retroplug-engine-graph-test (N8Adapters.test.cpp: the production adapters behind a
-// real Engine) and the test host, retroplug-host (a test:native session through the real facet, packages/native/src/
-// main.cpp), so all of them drive one model of the cart rather than several that could drift. No `serial` lib, no
-// hardware.
+// Shared by retroplug-n8-test (Ops.test.cpp: the menu and the operations; the N8Cart*.test.cpp files and
+// FakeN8.test.cpp: the jobs, the pause and the menu guard, against N8Host with no engine), retroplug-engine-graph-test
+// (N8Adapters.test.cpp: the production adapters behind a real Engine) and the test host, retroplug-host (a
+// test:native session through the real facet, packages/native/src/main.cpp), so all of them drive one model of the
+// cart rather than several that could drift. No `serial` lib, no hardware.
 //
 // A port that fails does as the desktop's SerialTransport does with a deps/serial exception: it answers short (a write
 // that took nothing) or not at all, and keeps the text as failure(), which the link and the jobs report.

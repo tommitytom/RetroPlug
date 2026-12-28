@@ -25,6 +25,7 @@
 #include <rfl.hpp>
 #include <rfl/json.hpp>
 
+#include "N8TestUtil.hpp"
 #include "n8/Edio.hpp"
 #include "n8/Menu.hpp"
 #include "n8/Ops.hpp"
@@ -37,6 +38,7 @@ using rp::n8::Code;
 using rp::n8::Edio;
 using rp::n8::Status;
 using rp::n8::Where;
+using rp::n8::test::text;
 
 namespace {
 
@@ -88,12 +90,6 @@ std::vector<std::uint8_t> fromHex(const std::string& h) {
     for (std::size_t i = 0; i + 1 < h.size(); i += 2)
         out.push_back(static_cast<std::uint8_t>(std::stoul(h.substr(i, 2), nullptr, 16)));
     return out;
-}
-
-std::string text(const Status& s, std::string_view path = {}) {
-    char buf[512];
-    rp::n8::describe(s, buf, sizeof buf, path);
-    return buf;
 }
 
 // Every primitive, by name, as a call on an Edio: the table the failure cases run.

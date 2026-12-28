@@ -75,6 +75,10 @@ retroplug_add_test_binary(
              test/N8Host.test.cpp
              test/N8CartLink.test.cpp      # the cart device link over N8Link + N8Host
              test/N8CartJobs.test.cpp      # the cart's capability jobs, run with streaming paused
+             test/N8CartStorage.test.cpp   # the cart's SD card as rp.system.storage/1
+             test/N8CartMenuGuard.test.cpp # the menu guard as N8Link drives it over FakeN8
+             test/N8CartRelease.test.cpp   # the note-offs a leaving cart node's held notes get
+             test/FakeN8.test.cpp          # FakeN8's own model of the cart
              test/N8Provider.test.cpp      # the provider and the facet's two halves, over QuickJS
     LIBS     retroplug-n8-desktop                      # the protocol, N8Link, N8Host, the provider; the job ABI
              retroplug-testing                         # LinkRomModel.hpp alone: the ROM's link rules, both halves' oracle

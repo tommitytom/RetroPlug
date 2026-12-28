@@ -30,6 +30,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "FakeN8.hpp"
+#include "N8TestUtil.hpp"
 #include "GraphDocs.hpp"
 #include "TestDevices.hpp"
 #include "host/devices/ProviderHost.hpp"
@@ -50,6 +51,9 @@ using rp::host::test::docWire;
 using rp::host::test::graphRequest;
 using rp::host::test::stereoDocument;
 using retroplug::test::FakeN8;
+using rp::n8::test::lastLogIndex;
+using rp::n8::test::logIndex;
+using rp::n8::test::waitUntil;
 using Bytes = std::vector<std::uint8_t>;
 
 constexpr double        kRate   = 48000.0;
@@ -93,12 +97,6 @@ JobRequest request(const char* capability, const char* op, const char* name = ""
     return r;
 }
 
-template <class Pred>
-bool waitUntil(Pred pred, int ms = 3000) {
-    for (int i = 0; i < ms && !pred(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    return pred();
-}
-
 // Drain the engine until job `id` completes, keeping what the drains returned; null when it never does.
 std::optional<rp::host::JobCompletion> completion(Engine& e, std::uint32_t id) {
     std::optional<rp::host::JobCompletion> done;
@@ -108,18 +106,6 @@ std::optional<rp::host::JobCompletion> completion(Engine& e, std::uint32_t id) {
         return done.has_value();
     });
     return done;
-}
-
-std::ptrdiff_t logIndex(FakeN8& dev, const std::string& entry) {
-    std::lock_guard<std::mutex> l(dev.mu);
-    return std::find(dev.log.begin(), dev.log.end(), entry) - dev.log.begin();
-}
-
-// Where `entry` last appears in the cart's log, or -1 when it never does.
-std::ptrdiff_t lastLogIndex(FakeN8& dev, const std::string& entry) {
-    std::lock_guard<std::mutex> l(dev.mu);
-    const auto it = std::find(dev.log.rbegin(), dev.log.rend(), entry);
-    return it == dev.log.rend() ? -1 : static_cast<std::ptrdiff_t>(dev.log.rend() - it - 1);
 }
 
 // The provider a case started, stopped as a product stops it: the engine's plans first, while the link is installed,

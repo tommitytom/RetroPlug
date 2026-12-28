@@ -6,9 +6,9 @@
 // The cart link here is a fake: it records what reaches the device, reads connected while it is attached and no job
 // holds it, drops (and counts) what is pushed otherwise, and lets a case play the device's thread for a job (progress,
 // then the result or the error, streaming resumed before the completion). How the real link pauses and resumes is
-// retroplug-n8-test's (N8CartJobs.test.cpp). Wiring, frames, order and the param are held on a NodeRig, where a case
-// reads the node's neighbours directly; the jobs, a removal, an idle reclaim under a running audio thread and the
-// allocation count on a real Engine.
+// retroplug-n8-test's (N8CartJobs.test.cpp, N8CartMenuGuard.test.cpp). Wiring, frames, order and the param are held on
+// a NodeRig, where a case reads the node's neighbours directly; the jobs, a removal, an idle reclaim under a running
+// audio thread and the allocation count on a real Engine.
 //
 // Run via `pnpm test:plugin engine-graph`, or `build/bin/retroplug-engine-graph-test "[n8-node]"`.
 

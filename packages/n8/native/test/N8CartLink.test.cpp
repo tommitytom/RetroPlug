@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "FakeJobs.hpp"
+#include "N8TestUtil.hpp"
 #include "n8/Edio.hpp"
 #include "n8/desktop/PortTransport.hpp"
 #include "n8/desktop/N8CartLink.hpp"
@@ -33,6 +34,9 @@ using retroplug::N8CartLink;
 using retroplug::N8Host;
 using retroplug::N8Link;
 using retroplug::N8PortDto;
+using rp::n8::test::expVolWrites;
+using rp::n8::test::memWrFrame;
+using rp::n8::test::waitForExpVolWrites;
 
 namespace {
 
@@ -145,44 +149,11 @@ std::string tempCfgDir() {
     return dir.string();
 }
 
-// The 14 bytes an Edio one-byte memWR to `addr` puts on the wire, rebuilt from the protocol rather than hardcoded.
-std::vector<std::uint8_t> memWrFrame(std::int32_t addr, std::uint8_t value) {
-    const auto le32 = [](std::uint32_t v, std::vector<std::uint8_t>& out) {
-        for (int i = 0; i < 4; i++) out.push_back(static_cast<std::uint8_t>(v >> (8 * i)));
-    };
-    std::vector<std::uint8_t> f{'+', static_cast<std::uint8_t>('+' ^ 0xFF), Edio::CMD_MEM_WR,
-                                static_cast<std::uint8_t>(Edio::CMD_MEM_WR ^ 0xFF)};
-    le32(static_cast<std::uint32_t>(addr), f);
-    le32(1, f);
-    f.push_back(0);  // exec flag
-    f.push_back(value);
-    return f;
-}
-
-// The values written to the expansion-volume register, in wire order.
-std::vector<int> expVolWrites(const std::vector<std::uint8_t>& wire) {
-    const auto full   = memWrFrame(Edio::ADDR_EXP_VOL, 0);
-    const auto prefix = std::vector<std::uint8_t>(full.begin(), full.end() - 1);
-    std::vector<int> values;
-    for (std::size_t i = 0; i + full.size() <= wire.size(); ++i)
-        if (std::equal(prefix.begin(), prefix.end(), wire.begin() + static_cast<std::ptrdiff_t>(i)))
-            values.push_back(wire[i + full.size() - 1]);
-    return values;
-}
-
 // Wait for the wire to hold `n` bytes: the serial thread writes each chunk at its scheduled moment, so a test reads
 // after the block it pushed in rather than during it.
 bool waitForBytes(FakeDevice& dev, std::size_t n) {
     for (int i = 0; i < 2000; ++i) {
         if (dev.wire().size() >= n) return true;
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    }
-    return false;
-}
-
-bool waitForExpVolWrites(FakeDevice& dev, std::size_t n) {
-    for (int i = 0; i < 2000; ++i) {
-        if (expVolWrites(dev.wire()).size() >= n) return true;
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
     return false;

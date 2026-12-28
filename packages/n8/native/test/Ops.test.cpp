@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "FakeN8.hpp"
+#include "N8TestUtil.hpp"
 #include "n8/Edio.hpp"
 #include "n8/Menu.hpp"
 #include "n8/Ops.hpp"
@@ -27,14 +28,9 @@ using rp::n8::Menu;
 using rp::n8::Status;
 using rp::n8::Step;
 using rp::n8::Where;
+using rp::n8::test::text;
 
 namespace {
-
-std::string text(const Status& s, std::string_view path = {}) {
-    char buf[512];
-    rp::n8::describe(s, buf, sizeof buf, path);
-    return buf;
-}
 
 // The FIFO writes the cart saw, in order ("fifo:2A 74" is '*t').
 std::vector<std::string> fifoLog(FakeN8& dev) {
