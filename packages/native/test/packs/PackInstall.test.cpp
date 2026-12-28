@@ -42,11 +42,6 @@ using namespace rp::host::packs::test;
 
 namespace {
 
-std::string readText(const fs::path& file) {
-    std::ifstream in(file, std::ios::binary);
-    return std::string(std::istreambuf_iterator<char>(in), {});
-}
-
 // Every path under `root` with its bytes ("<dir>" for a folder): the data root byte for byte.
 std::map<std::string, std::string> snapshot(const fs::path& root) {
     std::map<std::string, std::string> out;

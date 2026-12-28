@@ -16,6 +16,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "SameBoyTestSupport.hpp"
 #include "system/SystemTypes.hpp"
 #include "system/sameboy/SameBoyConfig.hpp"
 #include "system/sameboy/SameBoySystem.hpp"
@@ -26,18 +27,7 @@
 
 namespace {
 
-std::vector<std::uint8_t> readRom() {
-    std::FILE* f = std::fopen(RP_MGB_ROM_PATH, "rb");
-    REQUIRE(f != nullptr);
-    std::fseek(f, 0, SEEK_END);
-    const long n = std::ftell(f);
-    std::fseek(f, 0, SEEK_SET);
-    REQUIRE(n > 0);
-    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(n));
-    REQUIRE(std::fread(bytes.data(), 1, bytes.size(), f) == bytes.size());
-    std::fclose(f);
-    return bytes;
-}
+using rp::sameboy::test::readRom;
 
 std::unique_ptr<SameBoySystem> buildMgb() {
     SameBoyConfig cfg;

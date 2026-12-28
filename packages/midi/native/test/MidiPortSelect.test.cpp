@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "MidiTestEnv.hpp"
 #include "midi/PortFilter.hpp"
 
 using rp::midi::hardwarePortIndices;
@@ -26,29 +27,7 @@ namespace {
  *  standalone's harness), and a hand run of that harness leaves it in the shell. Every case here but the filter's own
  *  assumes the UNFILTERED answer, so the file clears it on load and puts back whatever it found at exit; a case that
  *  wants a list sets it for its own scope (PortAllowList). */
-struct UnfilteredFileScope {
-    UnfilteredFileScope() {
-        const char* was = std::getenv("RP_MIDI_PORT_ALLOW");
-        had_            = was != nullptr;
-        if (had_) was_ = was;
-#if defined(_WIN32)
-        _putenv_s("RP_MIDI_PORT_ALLOW", "");
-#else
-        unsetenv("RP_MIDI_PORT_ALLOW");
-#endif
-    }
-    ~UnfilteredFileScope() {
-#if defined(_WIN32)
-        _putenv_s("RP_MIDI_PORT_ALLOW", had_ ? was_.c_str() : "");
-#else
-        if (had_) setenv("RP_MIDI_PORT_ALLOW", was_.c_str(), 1);
-        else unsetenv("RP_MIDI_PORT_ALLOW");
-#endif
-    }
-    bool        had_ = false;
-    std::string was_;
-};
-const UnfilteredFileScope kUnfiltered;
+const rp::midi::test::UnfilteredFileScope kUnfiltered;
 
 // A realistic ALSA-style port listing: our own virtual port, a MIDI-through (no hardware), and two controllers.
 const std::vector<std::string> kPorts = {
@@ -201,32 +180,7 @@ TEST_CASE("0xF7 (sysex end) is NOT real-time - the boundary is 0xF8") {
 
 namespace {
 
-/** RP_MIDI_PORT_ALLOW for one case, put back as it was when it goes (the filter reads it on every call). */
-struct PortAllowList {
-    explicit PortAllowList(const char* spec) {
-        const char* was = std::getenv("RP_MIDI_PORT_ALLOW");
-        had_            = was != nullptr;
-        if (had_) was_ = was;
-#if defined(_WIN32)
-        _putenv_s("RP_MIDI_PORT_ALLOW", spec);
-#else
-        setenv("RP_MIDI_PORT_ALLOW", spec, 1);
-#endif
-    }
-    ~PortAllowList() {
-#if defined(_WIN32)
-        _putenv_s("RP_MIDI_PORT_ALLOW", had_ ? was_.c_str() : "");
-#else
-        if (had_) setenv("RP_MIDI_PORT_ALLOW", was_.c_str(), 1);
-        else unsetenv("RP_MIDI_PORT_ALLOW");
-#endif
-    }
-    PortAllowList(const PortAllowList&)            = delete;
-    PortAllowList& operator=(const PortAllowList&) = delete;
-
-    bool        had_ = false;
-    std::string was_;
-};
+using rp::midi::test::PortAllowList;
 
 }  // namespace
 

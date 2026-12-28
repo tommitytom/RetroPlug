@@ -37,17 +37,13 @@ namespace fs = std::filesystem;
 using Catch::Matchers::ContainsSubstring;
 using namespace rp::host::packs;
 using rp::host::packs::test::TempDir;
+using rp::host::packs::test::readText;
 
 namespace {
 
 void writeText(const fs::path& file, const std::string& text) {
     fs::create_directories(file.parent_path());
     std::ofstream(file, std::ios::binary) << text;
-}
-
-std::string readText(const fs::path& file) {
-    std::ifstream in(file, std::ios::binary);
-    return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 }
 
 // The file's identity, which a rewrite (a temporary renamed over it) changes and an untouched file keeps. A timestamp

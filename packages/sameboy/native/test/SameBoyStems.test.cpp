@@ -17,6 +17,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "SameBoyTestSupport.hpp"
 #include "system/SystemTypes.hpp"
 #include "system/sameboy/SameBoyConfig.hpp"
 #include "system/sameboy/SameBoySystem.hpp"
@@ -27,24 +28,13 @@
 
 namespace {
 
+using rp::sameboy::test::readRom;
+
 constexpr double   kSampleRate = 48000.0;
 constexpr std::uint32_t kFrames = 800;
 // The DMG boot chime plays near the end of the ~2.5 s logo scroll; drive well past it so the peak
 // tracker is guaranteed to have seen signal.
 constexpr int      kBlocks = 240;
-
-std::vector<std::uint8_t> readRom() {
-    std::FILE* f = std::fopen(RP_MGB_ROM_PATH, "rb");
-    REQUIRE(f != nullptr);
-    std::fseek(f, 0, SEEK_END);
-    const long n = std::ftell(f);
-    std::fseek(f, 0, SEEK_SET);
-    REQUIRE(n > 0);
-    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(n));
-    REQUIRE(std::fread(bytes.data(), 1, bytes.size(), f) == bytes.size());
-    std::fclose(f);
-    return bytes;
-}
 
 std::unique_ptr<SameBoySystem> buildMgb(SameBoyHighpass hp) {
     SameBoyConfig cfg;

@@ -25,6 +25,7 @@
 #include <type_traits>
 #include <vector>
 
+#include "PackTestSupport.hpp"
 #include "system/DebugTarget.hpp"
 #include "system/Sink.hpp"
 #include "system/SystemBase.hpp"
@@ -32,6 +33,8 @@
 namespace fs = std::filesystem;
 
 namespace {
+
+using rp::host::packs::test::readText;
 
 // The folders scanned: every packages/<name>/native/src, the shell's src, and its hosts.
 std::vector<fs::path> scannedRoots(const fs::path& repo) {
@@ -110,13 +113,6 @@ static_assert(std::is_trivially_copyable_v<CoreCounter>);
 static_assert(std::is_trivially_copyable_v<rp::MemoryAccessor>);
 static_assert(std::is_trivially_copyable_v<rp::ApuState>);
 static_assert(std::is_trivially_copyable_v<rp::BreakInfo>);
-
-std::string readText(const fs::path& path) {
-    std::ifstream in(path, std::ios::binary);
-    std::stringstream text;
-    text << in.rdbuf();
-    return text.str();
-}
 
 // The code of a header: its // and /* */ comments blanked.
 std::string withoutComments(const std::string& text) {

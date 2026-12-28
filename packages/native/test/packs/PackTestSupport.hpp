@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <vector>
@@ -16,6 +18,12 @@
 #include "util/ProcessId.hpp"
 
 namespace rp::host::packs::test {
+
+// A file's bytes as a string, empty when it cannot be opened.
+inline std::string readText(const std::filesystem::path& file) {
+    std::ifstream in(file, std::ios::binary);
+    return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+}
 
 // A fresh folder under the system's temporary directory, removed with everything in it when the case ends. Never the
 // user's own data or cache directory: every case that touches a root touches one of these. Windows cannot delete a
