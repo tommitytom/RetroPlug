@@ -50,6 +50,7 @@
 #include "CartVolume.hpp"
 #include "DeviceHost.hpp"
 #include "DeviceModeEntries.hpp"
+#include "DeviceTestSupport.hpp"
 #include "MidiStaging.hpp"
 #include "PlanNodes.hpp"
 #include "graph/CountingAllocator.hpp"
@@ -76,6 +77,9 @@ extern "C" const rp_package* rp_scripttest_script_package_device_mode(void);
 namespace {
 
 using namespace rp::graph;
+using rp::graph::test::Arena;
+using rp::graph::test::hexOf;
+using rp::graph::test::readFile;
 using Bytes = std::vector<std::uint8_t>;
 
 constexpr std::uint32_t kRate = RP_BOX_SAMPLE_RATE;
@@ -96,22 +100,6 @@ struct FakeClock {
 };
 
 // ---- the box's plan ------------------------------------------------------------------------------------------------
-
-std::string readFile(const std::filesystem::path& p) {
-    std::ifstream in(p, std::ios::binary);
-    return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-}
-
-std::string hexOf(const Bytes& bytes) {
-    std::string out;
-    char        digits[3];
-    for (std::size_t i = 0; i < bytes.size(); ++i) {
-        std::snprintf(digits, sizeof digits, "%02x", bytes[i]);
-        out += digits;
-        out += (i % 32 == 31 || i + 1 == bytes.size()) ? '\n' : ' ';
-    }
-    return out;
-}
 
 // What the box registers (its product: core, device-io, n8 and its script pack), as the device builds them.
 const std::vector<const rp_package*>& boxTypes() {
@@ -147,12 +135,6 @@ const Bytes& boxBlob() {
     }();
     return blob;
 }
-
-struct Arena {
-    std::vector<std::max_align_t> storage;
-    explicit Arena(std::size_t bytes) : storage(bytes / sizeof(std::max_align_t) + 1) {}
-    std::span<std::byte> span(std::size_t bytes) { return {reinterpret_cast<std::byte*>(storage.data()), bytes}; }
-};
 
 // Both hold their own address in the interface structs they hand out, so neither is copied.
 static_assert(!std::is_copy_constructible_v<rp::box::MidiStaging> && !std::is_copy_assignable_v<rp::box::MidiStaging>);

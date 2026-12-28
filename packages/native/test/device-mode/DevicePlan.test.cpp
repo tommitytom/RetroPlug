@@ -38,6 +38,7 @@
 #include <vector>
 
 #include "DeviceModeEntries.hpp"
+#include "DeviceTestSupport.hpp"
 #include "FakeCart.hpp"
 #include "FakeMidiIn.hpp"
 #include "PlanNodes.hpp"
@@ -60,6 +61,12 @@
 namespace {
 
 using namespace rp::graph;
+using rp::graph::test::Arena;
+using rp::graph::test::headerOf;
+using rp::graph::test::hexOf;
+using rp::graph::test::ignoreLog;
+using rp::graph::test::kDeviceHost;
+using rp::graph::test::readFile;
 
 // A type that needs threads, which the Pico refuses (the desktop builds it alone).
 struct Threaded {
@@ -101,16 +108,6 @@ const std::vector<const rp_package*>& deviceTypes() {
         rp_devtest_plan_package_device_mode(), rp_devtest_fault_package_device_mode()};
     return types;
 }
-
-// What a device host gives the nodes it loads: a devices interface with no device behind it, and nothing else.
-void*                 acquireNoDevice(void*, const char*, const char*) { return nullptr; }
-void                  releaseNoDevice(void*, void*) {}
-const rp_host_devices kDevices{nullptr, &acquireNoDevice, &releaseNoDevice};
-void                  ignoreLog(void*, int, const char*) {}
-const void* deviceInterface(const rp_host*, const char* id) {
-    return std::strcmp(id, RP_HOST_DEVICES_INTERFACE) == 0 ? &kDevices : nullptr;
-}
-const rp_host kDeviceHost{RP_ABI_VERSION, nullptr, nullptr, nullptr, &ignoreLog, &deviceInterface};
 
 bool contains(const std::string& s, const std::string& part) { return s.find(part) != std::string::npos; }
 
@@ -356,13 +353,6 @@ Rendered renderDesktop(const char* document, const std::vector<Move>& moves) {
     return {*view, host.faultCount(), host.droppedMessages()};
 }
 
-// An arena of `bytes`, aligned as the loader asks.
-struct Arena {
-    std::vector<std::max_align_t> storage;
-    explicit Arena(std::size_t bytes) : storage(bytes / sizeof(std::max_align_t) + 1) {}
-    std::span<std::byte> span(std::size_t bytes) { return {reinterpret_cast<std::byte*>(storage.data()), bytes}; }
-};
-
 std::string text(const char* s) { return std::string(s); }
 
 // The loader's refusal of `blob` in an arena of `bytes`, as "<code> <node>: <message>", or "" when it loaded.
@@ -383,28 +373,6 @@ void reseal(std::vector<std::uint8_t>& blob) {
     const std::uint32_t crc = blob::crc32(blob.data(), blob.size() - 4);
     std::memcpy(blob.data() + blob.size() - 4, &crc, 4);
 }
-blob::Header headerOf(const std::vector<std::uint8_t>& blob) {
-    blob::Header h;
-    std::memcpy(&h, blob.data(), sizeof h);
-    return h;
-}
-
-std::string hexOf(const std::vector<std::uint8_t>& bytes) {
-    std::string out;
-    char digits[3];
-    for (std::size_t i = 0; i < bytes.size(); ++i) {
-        std::snprintf(digits, sizeof digits, "%02x", bytes[i]);
-        out += digits;
-        out += (i % 32 == 31 || i + 1 == bytes.size()) ? '\n' : ' ';
-    }
-    return out;
-}
-
-std::string readFile(const std::filesystem::path& p) {
-    std::ifstream in(p, std::ios::binary);
-    return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-}
-
 // The loaded render: the blob loaded over the device's builds in an arena and run as renderDesktop runs the document,
 // counting what the loader, the blocks and the unload allocate. The window holds no Catch2 macro (which allocates):
 // everything is recorded, and checked after.

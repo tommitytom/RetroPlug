@@ -57,6 +57,7 @@
 #include "DeviceCheckPlan.hpp"
 #include "DeviceCheckScriptPlan.hpp"
 #include "DeviceModeEntries.hpp"
+#include "DeviceTestSupport.hpp"
 #include "N8Protocol.hpp"
 #include "PlanNodes.hpp"
 #include "graph/CountingAllocator.hpp"
@@ -364,6 +365,7 @@ using rp::device_check::PlanResult;
 using rp::device_check::PlanStep;
 using rp::graph::devtest::faultPackageDesktop;
 using rp::graph::devtest::misfitPackageDesktop;
+using rp::graph::test::headerOf;
 
 static_assert(RP_DEVICE_CHECK_ARENA_BYTES == rp::device_check::kArenaBytes,
               "plan.cmake's RP_DEVICE_CHECK_ARENA_BYTES is not DeviceCheck.hpp's kArenaBytes");
@@ -456,12 +458,6 @@ const char* moveParamName(const PlanMove& m) {
     if (node == "k") return "value";
     if (node == "d") return "time";
     return nullptr;
-}
-
-rp::graph::blob::Header headerOf(const std::vector<std::uint8_t>& blob) {
-    rp::graph::blob::Header h;
-    std::memcpy(&h, blob.data(), sizeof h);
-    return h;
 }
 
 }  // namespace

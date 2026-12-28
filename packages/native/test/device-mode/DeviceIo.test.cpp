@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "DeviceModeEntries.hpp"
+#include "DeviceTestSupport.hpp"
 #include "FakeMidiIn.hpp"
 #include "graph/CountingAllocator.hpp"
 #include "graph/GraphHost.hpp"
@@ -30,8 +31,8 @@
 namespace {
 
 using rp::graph::devtest::FakeMidiIn;
+using rp::graph::test::ignoreLog;
 
-void ignoreLog(void*, int, const char*) {}
 
 // A host offering the fake's interface, or (with none) nothing at all.
 struct MidiHost {

@@ -30,6 +30,7 @@
 #include <vector>
 
 #include "DeviceModeEntries.hpp"
+#include "DeviceTestSupport.hpp"
 #include "graph/GraphHost.hpp"
 #include "graph/JsonToMsgpack.hpp"
 #include "graph/NodeRegistry.hpp"
@@ -49,23 +50,13 @@ extern "C" const rp_mqjs_pack_source rp_script_n8;
 namespace {
 
 using namespace rp::graph;
+using rp::graph::test::ignoreLog;
+using rp::graph::test::readFile;
+using rp::graph::test::typeOf;
 
 constexpr const char* kDrop = R"({"drop":["polyAftertouch","channelAftertouch","systemCommon","realtime"]})";
 constexpr std::uint32_t kCapacity = RP_DEVICE_MIDI_IN_MESSAGES;
 constexpr std::uint32_t kBytes = RP_DEVICE_MIDI_IN_BYTES;
-
-std::string readFile(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
-    return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-}
-
-const rp_node_type* typeOf(const rp_package* p, std::string_view id) {
-    for (std::uint32_t i = 0; i < p->node_type_count; ++i)
-        if (id == p->node_types[i]->id) return p->node_types[i];
-    return nullptr;
-}
-
-void ignoreLog(void*, int, const char*) {}
 
 // What a script node is made under: its pack's memory (rp.host.packages/1), nothing else. Declared before the nodes.
 struct Host {

@@ -42,6 +42,7 @@
 #include <vector>
 
 #include "DeviceModeEntries.hpp"
+#include "DeviceTestSupport.hpp"
 #include "graph/CountingAllocator.hpp"
 #include "graph/Executor.hpp"
 #include "graph/GraphHost.hpp"
@@ -89,13 +90,16 @@ std::vector<DeviceEntry> deviceEntries();
 namespace {
 
 using namespace rp::graph;
+using rp::graph::test::Arena;
+using rp::graph::test::ignoreLog;
+using rp::graph::test::kDeviceHost;
+using rp::graph::test::typeOf;
 
 // ---- a host and a node, by hand ---------------------------------------------------------------------------------
 
 // The calling thread's CPU time in microseconds, as the desktop's own deadline clock reads it: what the cases' hosts
 // offer as their clock, so a preempted thread on a loaded machine (a parallel or sanitizer run) costs a node nothing.
 std::uint64_t cpuMicros(void* ctx) { return threadCpuMicros(ctx); }
-void ignoreLog(void*, int, const char*) {}
 
 // A host for script nodes made by hand: package memory of its own (rp.host.packages/1, set up at a node's first ask
 // and torn down with the host, after its nodes), a CPU-time clock whose deadline the case may set (rp.host.clock/1;
@@ -122,12 +126,6 @@ struct Host {
         return nullptr;
     }
 };
-
-const rp_node_type* typeOf(const rp_package* p, std::string_view id) {
-    for (std::uint32_t i = 0; i < p->node_type_count; ++i)
-        if (id == p->node_types[i]->id) return p->node_types[i];
-    return nullptr;
-}
 
 std::vector<std::uint8_t> msgpackOf(const char* json) {
     auto bytes = settingsToMsgpack(json);
@@ -1511,14 +1509,6 @@ const std::vector<const rp_package*>& deviceTypes() {
     return types;
 }
 
-void* acquireNoDevice(void*, const char*, const char*) { return nullptr; }
-void  releaseNoDevice(void*, void*) {}
-const rp_host_devices kDevices{nullptr, &acquireNoDevice, &releaseNoDevice};
-const void*           deviceInterface(const rp_host*, const char* id) {
-    return std::strcmp(id, RP_HOST_DEVICES_INTERFACE) == 0 ? &kDevices : nullptr;
-}
-const rp_host kDeviceHost{RP_ABI_VERSION, nullptr, nullptr, nullptr, &ignoreLog, &deviceInterface};
-
 ExportResult exported(std::size_t arena = kArenaBytes, const char* document = kDocument) {
     auto          registry = desktopRegistry();
     ExportOptions o;
@@ -1532,12 +1522,6 @@ std::string described(const ExportResult& r) {
     for (const auto& e : r.errors) out += e.code + " " + e.nodeId + ": " + e.message + "\n";
     return out;
 }
-
-struct Arena {
-    std::vector<std::max_align_t> storage;
-    explicit Arena(std::size_t bytes) : storage(bytes / sizeof(std::max_align_t) + 1) {}
-    std::span<std::byte> span(std::size_t bytes) { return {reinterpret_cast<std::byte*>(storage.data()), bytes}; }
-};
 
 std::string refusal(const std::vector<std::uint8_t>& blob, std::size_t bytes,
                     const std::vector<const rp_package*>& types) {
