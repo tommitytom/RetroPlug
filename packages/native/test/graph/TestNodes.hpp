@@ -9,6 +9,7 @@
 #include <iterator>
 #include <optional>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -334,5 +335,12 @@ inline const rp_package* testPackage() {
                                      static_cast<std::uint32_t>(std::size(kTypes)), kTypes};
     return &kPackage;
 }
+
+// Throws building its default layout, so node.hpp gives it an empty descriptor.
+struct Unbuildable {
+    static constexpr const char* id = "rp.test.unbuildable";
+    static void adjust_layout(Layout&, const rp::detail::NoSettings&) { throw std::runtime_error("no default layout"); }
+    void process(const rp::Block&) noexcept {}
+};
 
 }  // namespace rp::graph::test

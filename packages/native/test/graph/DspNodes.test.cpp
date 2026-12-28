@@ -36,6 +36,7 @@
 #include <vector>
 
 #include "graph/CountingAllocator.hpp"
+#include "DspTestSupport.hpp"
 #include "GraphRig.hpp"
 #include "dsp/Biquad.hpp"
 #include "dsp/Dither.hpp"
@@ -47,6 +48,9 @@
 namespace {
 
 using rp::graph::test::GraphRig;
+using rp::graph::test::firstDifference;
+using rp::graph::test::readFile;
+using rp::graph::test::inBlocks;
 
 constexpr std::size_t kFrames = 4096;
 
@@ -69,26 +73,6 @@ std::vector<float> signal(std::size_t frames) {
         out[i] = noise + 1.1f * std::sin(static_cast<float>(i) * 0.031f);
     }
     return out;
-}
-
-/** The first index two streams differ at, bit for bit, or -1. One number keeps a failing CHECK readable; a length
- *  mismatch is a value no index can be, so it cannot be mistaken for a wrong first sample. */
-std::ptrdiff_t firstDifference(const std::vector<float>& a, const std::vector<float>& b) {
-    if (a.size() != b.size()) return std::numeric_limits<std::ptrdiff_t>::max();
-    for (std::size_t i = 0; i < a.size(); ++i)
-        if (std::memcmp(&a[i], &b[i], sizeof(float)) != 0) return static_cast<std::ptrdiff_t>(i);
-    return -1;
-}
-
-/** Calls `run(offset, n)` over [0, frames) in the block sizes `split` cycles through. */
-template <class Run>
-void inBlocks(std::size_t frames, const std::vector<std::size_t>& split, Run run) {
-    std::size_t at = 0, k = 0;
-    while (at < frames) {
-        const std::size_t n = std::min(split[k++ % split.size()], frames - at);
-        run(at, n);
-        at += n;
-    }
 }
 
 /** A rig whose plans may run blocks up to `maxFrames` frames, so a split can be compared with one call over the
@@ -159,15 +143,6 @@ struct DspRig : GraphRig {
         return plan(sample, node, settings, channels).ok;
     }
 };
-
-std::string readFile(const std::string& path) {
-    std::ifstream in(path);
-    std::stringstream ss;
-    ss << in.rdbuf();
-    std::string s = ss.str();
-    while (!s.empty() && (s.back() == '\n' || s.back() == '\r')) s.pop_back();
-    return s;
-}
 
 }  // namespace
 

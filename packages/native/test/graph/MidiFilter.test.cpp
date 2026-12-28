@@ -27,6 +27,7 @@
 
 using namespace rp::graph;
 using rp::graph::test::GraphRig;
+using rp::graph::test::readFile;
 
 namespace {
 
@@ -170,16 +171,6 @@ std::string got(const Log& log) {
     std::string out;
     for (const Seen& s : log.seen) out += line(s.frame, s.flags, s.bytes.data(), s.size);
     return out;
-}
-
-// The golden's text, its line ending dropped as DspNodes.test.cpp drops it.
-std::string readFile(const std::string& path) {
-    std::ifstream     in(path);
-    std::stringstream ss;
-    ss << in.rdbuf();
-    std::string s = ss.str();
-    while (!s.empty() && (s.back() == '\n' || s.back() == '\r')) s.pop_back();
-    return s;
 }
 
 }  // namespace

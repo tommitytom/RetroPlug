@@ -36,6 +36,7 @@
 #include <vector>
 
 #include "graph/CountingAllocator.hpp"
+#include "DspTestSupport.hpp"
 #include "GraphRig.hpp"
 #include "dsp/Dither.hpp"
 #include "dsp/Dpcm.hpp"
@@ -46,6 +47,8 @@
 namespace {
 
 using rp::graph::test::GraphRig;
+using rp::graph::test::firstDifference;
+using rp::graph::test::inBlocks;
 
 constexpr double kRate = 48000.0;
 
@@ -65,31 +68,12 @@ std::vector<float> signal(std::size_t frames, float amplitude = 1.1f) {
     return out;
 }
 
-/** The first index two streams differ at, bit for bit, -1 for none, or a value no index can be for unequal lengths. */
-std::ptrdiff_t firstDifference(const std::vector<float>& a, const std::vector<float>& b) {
-    if (a.size() != b.size()) return std::numeric_limits<std::ptrdiff_t>::max();
-    for (std::size_t i = 0; i < a.size(); ++i)
-        if (std::memcmp(&a[i], &b[i], sizeof(float)) != 0) return static_cast<std::ptrdiff_t>(i);
-    return -1;
-}
-
 /** A float written into a document exactly: `std::to_string` prints six decimals, which would round a gain like
  *  1e-7 to 0, and a setting must reach the node as the case wrote it. */
 std::string number(float v) {
     char text[32];
     std::snprintf(text, sizeof text, "%.9g", static_cast<double>(v));
     return text;
-}
-
-/** Calls `run(offset, n)` over [0, frames) in the block sizes `split` cycles through. */
-template <class Run>
-void inBlocks(std::size_t frames, const std::vector<std::size_t>& split, Run run) {
-    std::size_t at = 0, k = 0;
-    while (at < frames) {
-        const std::size_t n = std::min(split[k++ % split.size()], frames - at);
-        run(at, n);
-        at += n;
-    }
 }
 
 /** A rig whose plans may run blocks up to `maxFrames` frames, with a helper for the audio buffers these nodes name. */

@@ -16,9 +16,12 @@
 #include <rfl/Validator.hpp>
 #include <rfl/comparisons.hpp>
 
+#include "GraphRig.hpp"
 #include "TestNodes.hpp"
 
 using namespace rp::graph;
+using rp::graph::test::Unbuildable;
+using rp::graph::test::readFile;
 
 namespace {
 
@@ -40,15 +43,6 @@ struct Gain {
     } params;
     void process(const rp::Block&) noexcept {}
 };
-
-std::string readFile(const std::string& path) {
-    std::ifstream in(path);
-    std::stringstream ss;
-    ss << in.rdbuf();
-    std::string s = ss.str();
-    while (!s.empty() && (s.back() == '\n' || s.back() == '\r')) s.pop_back();
-    return s;
-}
 
 rp_settings json(const char* text) { return rp_settings{text, std::strlen(text), RP_SETTINGS_JSON}; }
 
@@ -381,13 +375,6 @@ struct Sequencer {
     std::uint32_t step = 0;
     std::uint32_t prepare = 0;
     void process(const rp::Block&) noexcept { ++step; }
-};
-
-// Throws building its layout for the default settings, so it has no descriptor to give.
-struct Unbuildable {
-    static constexpr const char* id = "rp.test.unbuildable";
-    static void adjust_layout(Layout&, const rp::detail::NoSettings&) { throw std::runtime_error("no default layout"); }
-    void process(const rp::Block&) noexcept {}
 };
 
 struct ActivatorSettings {

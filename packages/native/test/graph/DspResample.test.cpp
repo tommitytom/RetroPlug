@@ -26,6 +26,7 @@
 #include <vector>
 
 #include "graph/CountingAllocator.hpp"
+#include "DspTestSupport.hpp"
 #include "GraphRig.hpp"
 #include "dsp/Resample.hpp"
 #include "graph/nodes/DspResampleNodes.hpp"
@@ -33,6 +34,7 @@
 namespace {
 
 using rp::graph::test::GraphRig;
+using rp::graph::test::firstDifference;
 
 constexpr std::uint32_t kMaxBlock = 1024;
 
@@ -50,14 +52,6 @@ std::vector<float> signal(std::size_t frames, std::uint32_t salt = 0) {
         out[i] = noise + 0.7f * std::sin(static_cast<float>(i) * (0.031f + 0.01f * static_cast<float>(salt)));
     }
     return out;
-}
-
-/** The first index two streams differ at, bit for bit, -1 for none, or a value no index can be for unequal lengths. */
-std::ptrdiff_t firstDifference(const std::vector<float>& a, const std::vector<float>& b) {
-    if (a.size() != b.size()) return std::numeric_limits<std::ptrdiff_t>::max();
-    for (std::size_t i = 0; i < a.size(); ++i)
-        if (std::memcmp(&a[i], &b[i], sizeof(float)) != 0) return static_cast<std::ptrdiff_t>(i);
-    return -1;
 }
 
 /** The kernel run directly: `source` from frame `from`, then silence (or `source` again from its first frame, when

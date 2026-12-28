@@ -39,6 +39,7 @@
 #include <vector>
 
 #include "graph/CountingAllocator.hpp"
+#include "DspTestSupport.hpp"
 #include "dsp/Biquad.hpp"
 #include "dsp/Dither.hpp"
 #include "dsp/Dpcm.hpp"
@@ -49,6 +50,7 @@
 
 namespace {
 
+using rp::graph::test::inBlocks;
 using rp::dsp::BiquadType;
 using rp::dsp::DitherAlgorithm;
 
@@ -81,17 +83,6 @@ std::vector<float> signal(std::size_t frames) {
     std::vector<float> out = noise(frames, 0.3f, 0x5eed0001u);
     for (std::size_t i = 0; i < frames; ++i) out[i] += 1.1f * std::sin(static_cast<float>(i) * 0.031f);
     return out;
-}
-
-/** Calls `run(offset, n)` over [0, frames) in the block sizes `split` cycles through. */
-template <class Run>
-void inBlocks(std::size_t frames, const std::vector<std::size_t>& split, Run run) {
-    std::size_t at = 0, k = 0;
-    while (at < frames) {
-        const std::size_t n = std::min(split[k++ % split.size()], frames - at);
-        run(at, n);
-        at += n;
-    }
 }
 
 /** The first index two buffers differ at, bit for bit, or -1. One number keeps a failing CHECK readable. */

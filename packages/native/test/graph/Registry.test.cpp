@@ -18,6 +18,7 @@
 #include "graph/ResourceTable.hpp"
 
 using namespace rp::graph;
+using rp::graph::test::Unbuildable;
 
 namespace {
 
@@ -59,13 +60,6 @@ constexpr std::array<const char* (*)(const rp_node_type*), sizeof...(N)> numbere
 }
 
 constexpr auto kNumbered = numberedDescriptors(std::make_index_sequence<64>{});
-
-// Throws building its default layout, so node.hpp gives it an empty descriptor.
-struct Unbuildable {
-    static constexpr const char* id = "rp.test.unbuildable";
-    static void adjust_layout(Layout&, const rp::detail::NoSettings&) { throw std::runtime_error("no default layout"); }
-    void process(const rp::Block&) noexcept {}
-};
 
 }  // namespace
 

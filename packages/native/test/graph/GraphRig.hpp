@@ -3,7 +3,9 @@
 // A GraphHost wired to the core, dsp, dsp.resample, host and test packages, plus host output buffers, for the
 // graph-core tests. Quiescent by default, so setGraph flushes inline and run() is the block driver.
 
+#include <fstream>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -19,6 +21,16 @@
 namespace rp::graph::test {
 
 constexpr std::uint32_t kHostFrames = 1024;
+
+/** A file's text with its trailing line ending dropped, so a golden compares with a string built without one. */
+inline std::string readFile(const std::string& path) {
+    std::ifstream     in(path);
+    std::stringstream ss;
+    ss << in.rdbuf();
+    std::string s = ss.str();
+    while (!s.empty() && (s.back() == '\n' || s.back() == '\r')) s.pop_back();
+    return s;
+}
 
 struct GraphRig {
     NodeRegistry               registry;
