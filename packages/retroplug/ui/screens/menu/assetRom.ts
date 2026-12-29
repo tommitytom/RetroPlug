@@ -32,7 +32,7 @@ export function trackerVersionSupported(t: TrackerIntegration, be: HostBackend, 
 
 /** What a contributed builder reads beyond the host: the project's systems and the shell's per-path base-ROM cache (a
  *  catalogue parses a ROM once per path rather than once per menu build, and a bake drops it when it rewrites one). */
-export function buildContext(ctx: MenuContext): MenuBuildContext {
+export function buildContext(ctx: Pick<MenuContext, "stores" | "systems">): MenuBuildContext {
   return {
     // A peer-only row (a Link Group) counts live systems: a placeholder is no peer.
     systems: ctx.systems.filter((v) => !v.placeholder),

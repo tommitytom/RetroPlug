@@ -43,7 +43,7 @@ export function yesNoRow(id: string, label: string, title: string, hint: string,
  *  saying nothing lost the song. Asked when the menu is built, and only on a positive signal (see
  *  savEditWouldDiscard): elsewhere it is exactly `action`. Confirms BEFORE any file picker, as the Songs
  *  menu does, so cancelling the picker costs nothing. */
-export function songGuardedAction(ctx: MenuContext, sys: SystemView, id: string, label: string, run: () => void): MenuItem {
+export function songGuardedAction(ctx: Pick<MenuContext, "stores">, sys: SystemView, id: string, label: string, run: () => void): MenuItem {
   if (!savEditWouldDiscard(ctx.stores.project.systems, sys)) return action(id, label, run);
   const title = `${label.replace(/\.\.\.$/, "")}? The working song has unsaved changes - they will be lost.`;
   return yesNoRow(id, label, title, "Enter to continue  |  Esc to cancel", run);

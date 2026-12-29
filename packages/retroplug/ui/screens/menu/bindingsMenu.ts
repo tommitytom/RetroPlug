@@ -27,7 +27,10 @@ type BindingsChannel = "keyboard" | "gamepad";
  *  Delete). Write-through / edit-active — every edit + profile switch re-resolves and the live joypad follows
  *  via useGameInput / useGamepadInput. Both channels share this; only the active profile, the channel key,
  *  and the capture source differ. */
-export function bindingsChildren(ctx: MenuContext, channel: BindingsChannel): MenuItem[] {
+export function bindingsChildren(
+  ctx: Pick<MenuContext, "stores" | "userConfig" | "bindings" | "actions">,
+  channel: BindingsChannel,
+): MenuItem[] {
   const bindings = ctx.stores.bindings;
   const userConfig = ctx.stores.userConfig;
   const kbName = ctx.userConfig.activeKeyboardBindings;
