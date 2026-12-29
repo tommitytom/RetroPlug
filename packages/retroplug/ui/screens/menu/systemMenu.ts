@@ -13,11 +13,9 @@ import { hasStorage, openFiles } from "../../views/files/filesState";
 import { action, browseThen, cycler, separator } from "@retroplug/ui/menu";
 import { buildContext } from "./assetRom";
 import { hostOf, type MenuContext } from "./menuContext";
-import { songGuardedAction } from "./menuHelpers";
+import { OFF_ON, songGuardedAction } from "./menuHelpers";
 import { renderSubmenu } from "./renderMenu";
 import { browseSwap } from "./romRows";
-
-const OFF_ON = ["Off", "On"]; // boolean toggles rendered as 2-value cyclers (Left/Right + Enter step)
 
 // Glob filters for the file dialogs (realBackend space-joins them for DPF).
 const STATE_PATTERNS = ["*.ss?"]; // slot-numbered savestates (.ss0..ss9)

@@ -16,8 +16,7 @@ import type { UserConfigStore } from "../../../src/userConfigStore";
 import { currentPackListing, forgetPackListing, packActions, type PackActions } from "../../app/packActions";
 import type { PackOffer } from "../../app/offerState";
 import { packIndexActions, type PackIndexActions } from "../../app/packIndexActions";
-
-const OFF_ON = ["Off", "On"];
+import { OFF_ON } from "./menuHelpers";
 
 const warned = (item: MenuItem, warn: boolean): MenuItem => (warn ? { ...item, warn: true } : item);
 

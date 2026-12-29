@@ -8,6 +8,8 @@ import type { MenuItem } from "@retroplug/ui/menu";
 import { action } from "@retroplug/ui/menu";
 import type { MenuContext } from "./menuContext";
 
+export const OFF_ON = ["Off", "On"]; // boolean toggles rendered as 2-value cyclers (Left/Right + Enter step)
+
 /** True only in a standalone host (the SDL handheld build or the DPF JACK standalone), which installs
  *  __rp_isStandalone; a DAW-hosted editor and the headless harness leave it undefined. Gates the "Exit"
  *  row — a DAW owns the plugin window, so it must not offer to quit. */
