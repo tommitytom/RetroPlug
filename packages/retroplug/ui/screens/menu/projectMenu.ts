@@ -65,13 +65,12 @@ export function projectChildren(ctx: MenuContext): MenuItem[] {
   if (ctx.systems.length > 0) {
     // Save writes to the known path when there is one (else Save As covers it). Save As / Export browse
     // for a target; each store method already takes a resolved path.
-    // Both go through saveProjectInteractive, which flushes each cart's battery first. Calling
-    // project.save directly meant this row carried the unsaved-battery "*" in its own label and then
-    // saved everything except the battery.
+    // Both go through saveProjectInteractive, which flushes each cart's battery first: this row
+    // carries the unsaved-battery "*" in its own label, so a save that left the battery out would belie it.
     if (project.currentPath()) items.push(action("proj-save", saveProjectLabel(ctx), () => void saveProjectInteractive(ctx.stores)));
     items.push(action("proj-saveas", "Save Project As...", () =>
       // Through the same save as every other route, so an unsaved work-RAM working song is saved into its
-      // battery first - flushing and saving directly here skipped it, and the user believed they had saved.
+      // battery first; flushing and saving directly here would skip it.
       browseThen(
         hostOf(ctx),
         { title: "Save Project", patterns: PROJECT_PATTERNS, saving: true, defaultName: "project.rplg" },

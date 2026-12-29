@@ -3,8 +3,8 @@
 // a BYTE-LEVEL transform (never the lossy decoded-song model), write the resolved `.sav`, and cold-boot the
 // core from it - durable on disk AND reflected in the running cart, exactly like the cart's own FILE screen.
 //
-// Two callers share it: the Songs submenu (songsMenu) and the Recent list, whose per-song rows reopen a
-// project with that song loaded.
+// The Songs submenu (songsMenu) and the Recent list, whose per-song rows reopen a project with that song
+// loaded, drive it, as do the save, song-import and unsaved-changes paths.
 //
 // It is the shell's, not @retroplug/tracker's, and it is not a split waiting to happen: every entry point here is
 // orchestration over a RUNNING system - it reads the published SRAM through SystemsStore, resolves the `.sav` the edit

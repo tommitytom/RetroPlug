@@ -15,7 +15,7 @@ import { hostOf, type MenuContext } from "./menuContext";
 
 // --- shared tracker asset submenus ----------------------------------------------------------------------
 // A tracker exposes its replaceable ROM assets as a per-system NON-DESTRUCTIVE override list (its `*-assets` role
-// config, applied to the ROM in memory at construct — the base file is never written). assetMenu renders each asset
+// config, applied to the ROM in memory at construct; the base file is never written). assetMenu renders each asset
 // type of an AssetCatalog (`@retroplug/tracker/assetCatalog`) as a submenu of per-slot rows, with an Add... on an
 // addable type; the catalog supplies the base-ROM slot list (baseSlots) and effectiveAssets merges the overrides onto
 // it. The file actions (Export / Replace, which own the asset's file formats) are the AssetMenuSpec's callbacks.
@@ -61,7 +61,7 @@ function addAsset(spec: AssetMenuSpec, ctx: MenuContext, sys: SystemView, type: 
 // Remove Override (when overridden).
 //
 // Every asset type renders those verbs INLINE — `[0] TR-606   <  Export...  >`, Left/Right picking and Enter
-// running — rather than as a submenu per slot, which made patching any one of them a four-level descent.
+// running — rather than as a submenu per slot, which would make patching any one of them a four-level descent.
 //
 // Two markers, and they mean different things: `*` is the LIVE slot (what the cart is set to), `~` is an
 // overridden one (its contents replaced from disk). A slot can be both.
@@ -154,9 +154,8 @@ function bakeRom(
     (ov, message) => {
       skipped.push(`${ov.type} ${ov.slot}`);
       // The row label is what the overlay shows; the REASON ("cannot read /kits/moved.rkit") has nowhere to
-      // go in one line of red text, and it is the half that says what to do about it. The role modules used
-      // to log it themselves, from library code, whether or not anyone was listening - so it is logged here
-      // instead, by the caller that asked to be told.
+      // go in one line of red text, and it is the half that says what to do about it. The role modules are
+      // library code and do not log it, so it is logged here, by the caller that asked to be told.
       console.log(`[${spec.id}-assets] skipped ${ov.type} slot ${ov.slot}: ${message}`);
     },
   );

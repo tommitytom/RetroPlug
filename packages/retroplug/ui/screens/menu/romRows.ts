@@ -23,7 +23,7 @@ export function applyLoad(ctx: MenuContext, r: ResolvedLoad): void {
   if (r.kind === "project") ctx.loadProject(r.path);
   else if (r.kind === "rom") ctx.loadRomAsProject(r.romPath, r.explicitSav);
   // A file nothing opens offers the pack that would (and loads then); any other error is a bad pair target and
-  // silently no-ops, as before. Cancelled has nothing to apply.
+  // silently no-ops. Cancelled has nothing to apply.
   else if (r.kind === "error") {
     // The retry repeats resolveLoad's decision: a sibling project loads as that project, unless a save was paired.
     const retry = (): void => {

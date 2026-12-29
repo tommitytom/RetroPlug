@@ -33,7 +33,7 @@ export interface MenuContext {
   loadProject: (path: string, song?: string) => void;
   loadRomAsProject: (romPath: string, explicitSav?: string) => void;
   /** Offer the pack that would open `path`, a ROM no installed pack opens, and run `retry` once it is installed and
-   *  loaded (useProjectModals). A menu test's context leaves it out, and a failed pick is then silent, as it was. */
+   *  loaded (useProjectModals). A menu test's context leaves it out, and a failed pick is then silent. */
   offerRom?: (path: string, retry: () => void, from: "pick" | "drop") => Promise<boolean>;
   /** Raise the pack offer modal (useProjectModals): Suggested Pack's Install... opens it with that pack's set. */
   offerPacks?: (offer: PackOffer) => void;

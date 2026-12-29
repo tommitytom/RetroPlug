@@ -1034,8 +1034,7 @@ synchronously on the control thread, so a copy of a file near the 256 MiB cap st
 Intentionally not planned; listed so the intent isn't lost. These are decisions, not work, so they have no checklist
 line.
 
-- **About panel**: dropped (it offered little); the one menu item still marked deferred in
-  [menuDefs.ts](../packages/retroplug/ui/screens/menu/menuDefs.ts).
+- **About panel**: dropped (it offered little).
 - **LV2**: deferred indefinitely; its out-of-process DSP/UI split does not fit RetroPlug.
 - **The `ui?` render descriptor and a third-party extension model**: a role's own settings UI (the field is still on
   `RoleType`, unconsumed), and registering role types, ROM providers and behaviours from outside the tree, which

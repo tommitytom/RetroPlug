@@ -165,7 +165,7 @@ test("a live row that is also overridden carries both marks, `*~`, and its Remov
 
 test("an asset-only tracker builds its asset submenu and no Songs", () => {
   // livefix declares an asset list and no song spec, so its instance submenu holds the tones and nothing to switch
-  // songs in (menuDefs: the Songs submenu is built from a `song` spec).
+  // songs in (trackerMenu: the Songs submenu is built from a `song` spec).
   const { inst } = livefix();
   const ids = inst().map((i) => i.id);
   expect(ids.includes("livefix-tones")).toBe(true);

@@ -21,7 +21,8 @@ const toSongName = (s: string): string => s.toUpperCase().replace(/[^A-Z0-9 ]/g,
 // the structure over a SongCatalog — Load / Delete / reorder are its byte-ops; the console supplies the
 // file-dialog actions (Export/Replace/Add, which own their formats). Reorder (Move Up/Down) rows show only
 // when the catalog implements reorder — risa's positional records, or LSDj by swapping saved slots.
-// The "Load..." row when loading would discard uncommitted work: a submenu whose children are the two real
+
+// The shape of the "Load..." row when loading would discard uncommitted work: a submenu whose children are the two real
 // answers, with Esc/Back as cancel. The first child is an inert line naming the casualty, so the warning is
 // visible without having to read the option labels - the same "say what is unsaved" convention the
 // unsaved-changes prompt follows. (A submenu rather than PromptSpec because there are three answers and
@@ -56,8 +57,7 @@ function loadGuard({ spec, ctx, sys, sav, workingLabel, song, doLoad }: LoadGuar
     // A working song OUTSIDE the battery (smsggdj) cannot be saved by a byte transform on the sav - it is
     // not in it. Save it the way the close prompt does (into the live battery, no reboot), then load the
     // picked song through the same request every Load goes through. Offered only when a dry run says the
-    // cart can take it, and greyed with the real reason when not - this row used to say "no free slot"
-    // on a cart with thirty.
+    // cart can take it, and greyed with the real reason when not.
     const catalog = spec.catalog;
     if (catalog.commitWorkingSong) {
       const systems = ctx.stores.project.systems;
@@ -138,9 +138,9 @@ export function songMenu(spec: SongMenuSpec, ctx: MenuContext, sys: SystemView):
     const name = s.name || `Song ${s.index}`;
     // A REQUEST to the store, settled right here when the cart can take it - which for LSDj, risa and a
     // running smsggdj is now, so the menu keeps its immediacy - and by the frame tick otherwise: an
-    // smsggdj that is still booting would have its song erased by that boot a moment after the write,
-    // and used to be cold-booted blank instead. The store picks the live path (straight into work RAM, no
-    // `.sav` rewrite, no reboot) or the cold-boot spine per console, and records the song's Recent row
+    // smsggdj that is still booting would have its song erased by that boot a moment after the write. The
+    // store picks the live path (straight into work RAM, no `.sav` rewrite, no reboot) or the cold-boot
+    // spine per console, and records the song's Recent row
     // itself, by NAME, so the row is at the top before the user gets back there. `confirmed`: this row was
     // already guarded (loadGuard below) or had nothing to guard, so the store must not ask again.
     const doLoad = (): void => {
