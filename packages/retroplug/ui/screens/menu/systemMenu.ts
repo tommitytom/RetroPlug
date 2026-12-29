@@ -20,7 +20,7 @@ import { browseSwap } from "./romRows";
 const OFF_ON = ["Off", "On"]; // boolean toggles rendered as 2-value cyclers (Left/Right + Enter step)
 
 // Glob filters for the file dialogs (realBackend space-joins them for DPF).
-const STATE_PATTERNS = ["*.ss?"]; // slot-numbered savestates (.ss0..ss9), matching legacy
+const STATE_PATTERNS = ["*.ss?"]; // slot-numbered savestates (.ss0..ss9)
 const SRAM_PATTERNS = SAV_PATTERNS; // .sav / .srm — battery saves (some NES/risa carts use .srm)
 
 export function systemChildren(ctx: MenuContext, sys: SystemView): MenuItem[] {

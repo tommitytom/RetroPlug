@@ -11,7 +11,7 @@ import type { MenuItem } from "@retroplug/ui/menu";
 import { action, browseThen, cycleInt, cycler, separator } from "@retroplug/ui/menu";
 import { hostOf, type MenuContext } from "./menuContext";
 
-// --- name tables (mirror the native enums, ported from legacy menuDefs.tsx) ---------------------------
+// --- name tables (mirror the native enums) ----------------------------------------------------
 const MIDI_ROUTING_NAMES = ["Send to All", "4 Ch / Inst", "1 Ch / Inst", "Ch -> Inst"];
 // Indices 3..5 (channelSplit / pinSplit / stereoPinSplit) fan ONE system's channels across the 8 outputs,
 // so they're offered only for a single system — and the two pin rows only for a NES, the only console

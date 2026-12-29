@@ -13,14 +13,12 @@ import { action, actionCycler, browseThen, separator, submenu } from "@retroplug
 import { assetRomBytes, invalidateAssetRom, buildContext } from "./assetRom";
 import { hostOf, type MenuContext } from "./menuContext";
 
-// --- shared tracker asset submenus (kits / palettes-or-themes / fonts) --------------------------------
-// LSDj + risa both expose replaceable ROM assets as a per-system NON-DESTRUCTIVE override list (the
-// `*-assets` role config, applied to the ROM in memory at construct — the base file is never written). The
-// STRUCTURE is unified here: a generic assetMenu renders each asset type (submenu → per-slot Export / Replace
-// / Delete-for-kits / Remove-Override rows, a top Add… for kits) over an AssetCatalog (src/tracker), which
-// supplies the base-ROM slot list (baseSlots) + the effective merge (effectiveAssets). The per-console FILE
-// actions (Export/Replace — which own the .kit/.lsdpal/.png vs .rit/.chr/.rkit formats) stay below as the
-// spec's callbacks. A new console adds an AssetCatalog + an AssetMenuSpec.
+// --- shared tracker asset submenus ----------------------------------------------------------------------
+// A tracker exposes its replaceable ROM assets as a per-system NON-DESTRUCTIVE override list (its `*-assets` role
+// config, applied to the ROM in memory at construct — the base file is never written). assetMenu renders each asset
+// type of an AssetCatalog (`@retroplug/tracker/assetCatalog`) as a submenu of per-slot rows, with an Add... on an
+// addable type; the catalog supplies the base-ROM slot list (baseSlots) and effectiveAssets merges the overrides onto
+// it. The file actions (Export / Replace, which own the asset's file formats) are the AssetMenuSpec's callbacks.
 
 // The override list out of a system's `*-assets` role config (console-agnostic: the generic rows only read
 // type/slot/name/erase; the file-actions read the typed list for their console-specific fields).

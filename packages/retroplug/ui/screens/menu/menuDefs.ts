@@ -1,7 +1,6 @@
-// The menu trees, ported from legacy menuDefs.tsx. Every leaf drives a store method; current
+// The menu trees: the instance menu, the start menu and the window title. Every leaf drives a store method; current
 // values are baked into labels and recomputed each render (there's no separate "checked" state — the
-// label IS the display). The bindings editor is no longer deferred - it is `bindingsChildren` in bindingsMenu.ts,
-// a profile switcher plus a capture row per button.
+// label IS the display). The submenus are built by the topic modules beside this one.
 
 import type { SystemView } from "../../../src/systemsStore";
 import { firstWinsMenuIds, menuPlacement } from "../../host/menuContributions";
@@ -201,7 +200,6 @@ export function buildInstanceMenu(ctx: MenuContext): MenuTree {
       ...menuPlacement("instance.footer", hostOf(ctx), sys, buildContext(ctx)),
       ...suggestedPackRows(ctx, sys),
       ...(isStandalone() ? [separator("inst-sep-exit"), action("inst-exit", "Exit RetroPlug", () => ctx.requestExit())] : []),
-      // Deferred: About panel.
   ];
   // A duplicate id here would replace the row a user can see (the menu is keyed by id), and a hand-edited asset
   // override can produce one: the first row is kept, the later ones are reported, and the menu still renders.
@@ -235,7 +233,6 @@ export function buildStartMenu(ctx: MenuContext): MenuTree {
       submenu("start-project", "Project", projectChildren(ctx)),
       submenu("start-settings", "Settings", settingsChildren(ctx)),
       ...(isStandalone() ? [separator("start-sep-exit"), action("start-exit", "Exit RetroPlug", () => ctx.requestExit())] : []),
-      // Deferred: About panel.
   ];
   const unique = firstWinsMenuIds(items, "the start menu");
   return { title: ctx.version ? `RetroPlug v${ctx.version}` : "RetroPlug", items: unique };

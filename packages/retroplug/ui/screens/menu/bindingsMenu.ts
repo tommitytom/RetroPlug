@@ -8,7 +8,7 @@ import type { MenuItem } from "@retroplug/ui/menu";
 import { action, cycler, separator, submenu } from "@retroplug/ui/menu";
 import type { MenuContext } from "./menuContext";
 
-// GB button display/edit order (mirrors the legacy bindings editor).
+// GB button display/edit order.
 const GB_BUTTONS = ["Right", "Left", "Up", "Down", "A", "B", "Select", "Start"];
 
 // The rebindable app actions (AppAction id → display label), shown below the GB buttons in each channel's
