@@ -24,13 +24,13 @@ let scheduled = false;
 // after the harness had already exited. Recorded:
 //
 //   - one that happens while a case runs FAILS THAT CASE AT ONCE: the case is raced against an abort, so a case
-//     awaiting work that died first (a background task that threw before signalling) does not wait for ever, which
-//     with keepAlive() hung the whole run;
+//     awaiting work that died first (a background task that threw before signalling) does not wait for ever, holding
+//     its file open until the runner times it out;
 //   - a timer's throw is blamed on the case that CREATED the timer. If that case has already reported, the FILE fails,
 //     naming it, rather than whichever innocent case happens to be running;
 //   - one outside every case fails the file;
-//   - every one is printed to stderr the moment it is recorded, so a file that never reaches its summary (a bounded
-//     session that runs out of pumps) still says what went wrong.
+//   - every one is printed to stderr the moment it is recorded, so a file that never reaches its summary (one that
+//     hangs until its runner stops it) still says what went wrong.
 //
 // A rejection handled LATE - after the event loop turned with it pending - counts: it was unhandled when the runtime
 // looked, as it is in Node. All of this is installed by the first test() and not before: a process that registers no
@@ -38,8 +38,7 @@ let scheduled = false;
 // error there is left fatal and the launcher reports it.
 //
 // A timer that fires after the file's last loop turn is not seen: the harness has exited. A timer created before the
-// first test() is not wrapped. Real timers in a CLI test also need keepAlive() at all: without it the session's bounded
-// pumps end before they fire.
+// first test() is not wrapped.
 interface Stray {
   reason: string;
   during: number; // the case it belongs to, -1 for none
@@ -134,12 +133,21 @@ export function registeredCases(): number {
   return cases.length;
 }
 
+/** Under `retroplug-cli` a session is bounded, by a pump count and a wall-clock deadline, unless it asks to be held
+ *  open. A test file holds itself open from its first test() to its own exit, however long its cases take and whatever
+ *  they await; `retroplug-cli test` times a hung one out. Only the CLI binds this name: the test hosts keep their own
+ *  bounds, and `tjs run` has none. */
+function holdSession(): void {
+  (globalThis as { __rp_holdTestFile?: () => void }).__rp_holdTestFile?.();
+}
+
 export function test(name: string, fn: TestFn): void {
   cases.push({ name, fn });
   // Schedule the run once, after the current synchronous module body (all the
   // top-level test() calls) has finished registering.
   if (!scheduled) {
     scheduled = true;
+    holdSession();
     installHooks();
     Promise.resolve().then(runAll);
   }

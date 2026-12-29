@@ -1,9 +1,8 @@
 // The SDK's kit compile (AudioDriver.compileKitFormat) dispatching to a format a loaded pack registered: trackfix's NES
 // DMC bank (its app part registers tracker's format under its own id). Run by tools/run-cli-ts-tests.sh section 9g with
 // trackfix on the pack path (the default mode) or installed (the pack mode).
-import { test, expect, bootSession, keepAlive } from "retroplug-cli";
+import { test, expect, bootSession } from "retroplug-cli";
 
-keepAlive(); // the compile's offline jobs settle outside the harness's own pumps
 const s = bootSession();
 
 /** A 16-bit mono PCM WAV at 44.1 kHz: a decaying 220 Hz sine, `frames` long. */

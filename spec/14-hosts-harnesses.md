@@ -279,6 +279,12 @@ when debugging one file. The pipes are drained concurrently with the wait
 ([cli/childSession.ts](../packages/retroplug/cli/childSession.ts)): `await stdout.text()` then `await stderr.text()`
 deadlocks on a child noisy enough to fill the other pipe's buffer.
 
+**What bounds a test file.** Its harness holds its session open from the first `test()` until it has reported, so
+neither the pump count nor the 10 s deadline that bound a plain session cuts it off, and its cases may await timers and
+child processes. The bound is the runner's: a file still running after `--timeout <seconds>` (600 by default) is killed
+and reported as failed, by name, and the run goes on. Only the file's own process is killed. A file run without `test`
+(by path, or `run`) has no timeout.
+
 **The stripper.** It is ts-blank-space plus the TypeScript parser, compiled in as global-code bytecode (+4 MB) and
 loaded on demand through `__rp_loadTsStripper`, so no other command pays for it. Types are stripped, not compiled: only
 erasable syntax works, and `enum`, `namespace` and constructor parameter properties are refused with `file:line:col`.
@@ -292,8 +298,9 @@ call, so a consumer uploads a file, boots a ROM at the menu, reads the live snif
 without spawning `n8-load` and parsing what it printed. Every call is synchronous, over the N8 facet the CLI's own N8
 tools use ([spec/13](13-subsystems.md#the-everdrive-n8-bridge)); a closed device refuses each call in its own words, and
 a call that failed on the line leaves the next to resync the session in the host. `keepAlive()` is the session's own: a
-session otherwise gets a bounded run of pumps, so a timer or an awaited `tjs.spawn(...).wait()` may not complete before
-the pumps run out, and a script that waits on either calls it once, up front, and ends with `tjs.exit`. Both are
+plain session otherwise gets a bounded run of pumps, so a timer or an awaited `tjs.spawn(...).wait()` may not complete
+before the pumps run out, and a script that waits on either calls it once, up front, and ends with `tjs.exit` (a test
+file is held open by its harness). `connectN8` and `keepAlive` are
 declared whole in [cli/sdk-types.d.ts](../packages/retroplug/cli/sdk-types.d.ts), which `cli/sdkSurfaceCheck.ts` holds
 to the implementation by type identity, not mutual assignability (which passes a dropped `readonly`).
 

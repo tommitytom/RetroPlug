@@ -49,7 +49,9 @@ TS session at build time; the binary runs the JS). See the CLI scaffold in
   carries them and their settings), and `runSession(main)` runs the body and reports the exit code. `hostArgs()` reads
   the session's argv (hung off the `Symbol.for("plugin")` namespace - `tjs.args` is a read-only txiki accessor).
   `keepAlive()` keeps the loop running until `tjs.exit`, a Ctrl-C or an uncaught error, for a session that awaits a
-  timer or a child process, and an error nothing catches ends any session with exit 1 and its text, unless the session exits in the same loop turn
+  timer or a child process (a test file needs no call: its harness holds it open from its first `test()` until it has
+  reported, and `retroplug-cli test --timeout` bounds it), and an error nothing catches ends any session with exit 1 and
+  its text, unless the session exits in the same loop turn
   ([spec/14](14-hosts-harnesses.md#retroplug-cli-as-a-test-harness)).
 - **A live pack load**: `loadPackNow(dir)` (the SDK's export,
   [src/packs/loadPackNow.ts](../packages/retroplug/src/packs/loadPackNow.ts)) loads one development pack folder

@@ -83,8 +83,8 @@ export function runSession(main: (s: Session) => void | Promise<void>): void {
 }
 
 /** Opt this session out of the bounded batch pump: the native launcher then pumps until tjs.exit / Ctrl-C.
- *  A long-running tool (a live MIDI bridge) calls this before entering its poll loop. No-op if the host
- *  didn't bind the hook. */
+ *  A long-running tool (a live MIDI bridge) calls this before entering its poll loop. A test file needs no call: its
+ *  harness holds it open from its first test(). No-op if the host didn't bind the hook. */
 export function keepAlive(): void {
   (globalThis as { __rp_keepAlive?: () => void }).__rp_keepAlive?.();
 }

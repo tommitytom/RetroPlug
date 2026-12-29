@@ -572,6 +572,11 @@ it: `tplcheck` (`retroplug-tplcheck-test` in `test:plugin`) instantiates its `na
 `tplcheck`, and `sdk-fixture` scaffolds a pack from the run's SDK (`retroplug-cli pack new`), requires its `sdk.json`
 to name the run's commit, and runs the scaffold's own `tools/ci.sh` against that SDK.
 
+**`retroplug-cli test` times a hung file out.** A test file's harness holds its session open from its first `test()`
+until it has reported (`__rp_holdTestFile`, which only the CLI binds), past the pump count and deadline that bound a
+plain session. A file still running after `--timeout <seconds>` (600 by default) is killed and fails by name
+([spec/14](14-hosts-harnesses.md#retroplug-cli-as-a-test-harness)).
+
 **`retroplug-cli test` counts skips.** Each test file's child writes `{passed, skipped, failed}` to the file
 `RP_TEST_RESULT_FILE` names, and the command totals them (a serial run's output is inherited, so parsing it would miss
 them): the summary reads `N case(s) skipped`, and a file that failed still counts what it skipped. `--fail-on-skip`

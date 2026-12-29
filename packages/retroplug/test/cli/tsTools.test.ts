@@ -117,6 +117,16 @@ test("test: parseTestArgs reads --jobs/-j in every spelling, and a bad value fal
   expect(a.jobs).toBe(8);
 });
 
+test("test: parseTestArgs reads --timeout in both spellings, and refuses what is not a positive number", () => {
+  expect(parseTestArgs(["tests"]).timeout).toBe(600);
+  expect(parseTestArgs(["tests", "--timeout", "30"]).timeout).toBe(30);
+  expect(parseTestArgs(["tests", "--timeout=1.5"]).timeout).toBe(1.5);
+  for (const bad of ["0", "-1", "soon", "10s", ""]) {
+    expect(() => parseTestArgs(["tests", "--timeout", bad]), bad).toThrow("--timeout");
+  }
+  expect(() => parseTestArgs(["tests", "--timeout"])).toThrow("--timeout");
+});
+
 test("test: parseTestArgs reads --fail-on-skip and repeatable --allow-skip, and refuses a bad allowance", () => {
   const none = parseTestArgs(["tests"]);
   expect(none.failOnSkip).toBe(false);

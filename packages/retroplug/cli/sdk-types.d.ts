@@ -1522,9 +1522,10 @@ export interface N8Device {
  *  line leaves the next one to drain the line and re-run the handshake first. */
 export declare function connectN8(opts?: N8ConnectOptions): N8Device;
 /** Keep the session's event loop running until `tjs.exit()`. A session otherwise gets a short bounded run, so a timer
- *  or an awaited child process (`tjs.spawn(...).wait()`) never completes. Call once, up front. An error nothing
- *  catches still ends the session, kept alive or not, with exit 1 and its text, unless the session calls `tjs.exit()` in the
- *  same loop turn (the error is then lost). */
+ *  or an awaited child process (`tjs.spawn(...).wait()`) may never complete. Call once, up front. A test file needs no
+ *  call: it is held open from its first `test()` until it has reported, and `retroplug-cli test --timeout` bounds it.
+ *  An error nothing catches still ends the session, kept alive or not, with exit 1 and its text, unless the session
+ *  calls `tjs.exit()` in the same loop turn (the error is then lost). */
 export declare function keepAlive(): void;
 
 // ─── A pack's ROM rules (pack.json's romRules): the grammar and the matcher the offers run. ─────────────────────────

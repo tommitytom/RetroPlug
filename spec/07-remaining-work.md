@@ -23,7 +23,6 @@ than work.
 - [ ] [BlipToaster's harness on the SDK](#bliptoasters-harness-on-the-sdk)
 - [ ] [The cart side of the N8 path outside RetroPlug](#the-cart-side-of-the-n8-path-outside-retroplug)
 - [ ] [The pack template has no .gitattributes](#the-pack-template-has-no-gitattributes)
-- [ ] [A CLI test waiting on a child needs keepAlive()](#a-cli-test-waiting-on-a-child-needs-keepalive)
 - [ ] [A UI test that depends on case order](#a-ui-test-that-depends-on-case-order)
 - [ ] [Native built-in node types hold no prefix](#native-built-in-node-types-hold-no-prefix)
 - [ ] [The authoring loop, and unloading a script pack](#the-authoring-loop-and-unloading-a-script-pack)
@@ -240,14 +239,6 @@ NES pack's repo can hold the cart node's pushes against the FIFO it already hold
 Mesen pack's repo met before its `44c6883` and as smsggdj's repo avoids with its own file. Work: the template gains a
 `.gitattributes` with the lines the Mesen pack's holds (`*.sh text eol=lf`, its ROMs `binary`, its sources `diff`),
 `pack new` copies it, and a test holds that the scaffold carries it.
-
-### A CLI test waiting on a child needs keepAlive()
-
-A `retroplug-cli test` file that awaits a spawned child (or any wait outside its pumps) without `keepAlive()` ends with
-"session did not complete" after about 10 s on a slow host: the CLI's bounded pump gives up on a session that has not
-asked to be kept alive. smsggdj's repo met it on Windows, where its render tests wait on the CLI's `render` child, and
-its `cli()` helpers now call `keepAlive()` first. Work: sweep RetroPlug's own CLI tests that spawn children, or have
-the SDK's harness opt in itself when a case awaits a spawn.
 
 ### A UI test that depends on case order
 

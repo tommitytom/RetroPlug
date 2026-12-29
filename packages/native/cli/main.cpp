@@ -82,9 +82,10 @@ bool endsWithJs(const char* s) {
     return n >= 3 && std::strcmp(s + n - 3, ".js") == 0;
 }
 
-// A long-running session (a live MIDI bridge) calls globalThis.__rp_keepAlive() during setup to opt out of
-// the bounded batch pump: the launcher then pumps until tjs.exit or Ctrl-C, so the session can react to MIDI
-// indefinitely. Set on the single JS thread; read by the pump loop.
+// A long-running session opts out of the bounded batch pump: a live MIDI bridge calls globalThis.__rp_keepAlive()
+// during setup, and a test file's harness calls __rp_holdTestFile() at its first test(). The launcher then pumps
+// until tjs.exit or Ctrl-C, so a bridge can react to MIDI indefinitely and a test file can run as long as its cases
+// take. Set on the single JS thread; read by the pump loop.
 bool g_keepAlive = false;
 JSValue jsKeepAlive(JSContext*, JSValueConst, int, JSValueConst*) {
     g_keepAlive = true;
@@ -340,6 +341,12 @@ int main(int argc, char** argv) try {
     // bounded batch backstop to run-until-exit (see the pump loop below).
     JS_SetPropertyStr(ctx, global, "__rp_keepAlive", JS_NewCFunction(ctx, jsKeepAlive, "__rp_keepAlive", 0));
 
+    // globalThis.__rp_holdTestFile: the test harness (packages/testing/ts/harness.ts) holds a test file open from its
+    // first test() to its own exit, the same way. Its own name, since the harness also runs under hosts whose
+    // __rp_keepAlive carries another bound, and only this launcher holds a test file open for it.
+    JS_SetPropertyStr(ctx, global, "__rp_holdTestFile",
+                      JS_NewCFunction(ctx, jsKeepAlive, "__rp_holdTestFile", 0));
+
     // globalThis.__rp_onInterrupt: a session hears the first Ctrl-C (see jsOnInterrupt).
     JS_SetPropertyStr(ctx, global, "__rp_onInterrupt", JS_NewCFunction(ctx, jsOnInterrupt, "__rp_onInterrupt", 1));
 
@@ -360,10 +367,10 @@ int main(int argc, char** argv) try {
     // such an error (a throw in an async module body, a rejection nothing cancelled, a throw in a timer or another
     // callback it invoked) into a pending exception and a request to stop ITS loop; this launcher drives the loop itself,
     // so unless it looks the error is dropped: a plain session would say only that it did not complete, a kept-alive one
-    // would pump for ever (wedging any `retroplug-cli test` run it is part of), and a timer's throw would be lost. A test
-    // file's rejections and timer throws reach its harness first (packages/testing/ts/harness.ts records them and fails
-    // the case); anything else (a throw in a queueMicrotask job, say) ends the file here, with no TAP, and the runner
-    // fails it. This launcher keeps its own SIGINT and keep-alive handling around it.
+    // would pump for ever (a test file until `retroplug-cli test` timed it out), and a timer's throw would be lost. A
+    // test file's rejections and timer throws reach its harness first (packages/testing/ts/harness.ts records them and
+    // fails the case); anything else (a throw in a queueMicrotask job, say) ends the file here, with no TAP, and the
+    // runner fails it. This launcher keeps its own SIGINT and keep-alive handling around it.
     rp::host::SessionPump pump(host);
     // A Ctrl-C handed to the session's own __rp_onInterrupt hook can throw. tjs_dump_error has already taken that
     // exception (so the pump sees none pending), and this flag carries the verdict: a hook that throws ends the session,
@@ -403,14 +410,17 @@ int main(int argc, char** argv) try {
     std::signal(SIGINT, onSigint);
 
     // Drive the job loop. ES modules evaluate async in QuickJS, so the module body (the dispatcher + the tool)
-    // runs during these pumps. A normal command runs to completion + calls tjs.exit within the bounded
-    // backstop; a long-running session calls __rp_keepAlive() during setup, which drops us into the unbounded
-    // loop below so it can react to MIDI until tjs.exit or Ctrl-C.
-    // Past those pumps the session is waited for at ~1 ms a pump, up to a 10 s wall-clock backstop that applies to every
-    // session (a pack's part still evaluating, a top-level await, is the case it exists for).
-    const auto sessionDeadline = std::chrono::steady_clock::now() + rp::host::kHostReadyDeadline;
-    for (int i = 0; !pump.exitTaken() && !g_sigint && !g_keepAlive && !pump.threw(); ++i) {
-        if (i >= 20000) {
+    // runs during these pumps. Every session's first kFastPumps pumps run back to back, so one that takes many
+    // event-loop turns is not paced by a sleep. A normal command runs to completion + calls tjs.exit within the bounded
+    // backstop; a long-running session calls __rp_keepAlive() during setup, and a test file is held open by its
+    // harness (__rp_holdTestFile): either drops us into the unbounded loop below, which runs until tjs.exit or Ctrl-C.
+    // Past the fast pumps a bounded session is waited for at ~1 ms a pump, up to a 10 s wall-clock backstop (a pack's
+    // part still evaluating, a top-level await, is the case it exists for).
+    constexpr int kFastPumps      = 20000;
+    int           pumps           = 0;
+    const auto    sessionDeadline = std::chrono::steady_clock::now() + rp::host::kHostReadyDeadline;
+    for (; !pump.exitTaken() && !g_sigint && !g_keepAlive && !pump.threw(); ++pumps) {
+        if (pumps >= kFastPumps) {
             if (std::chrono::steady_clock::now() >= sessionDeadline) break;
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
@@ -418,8 +428,9 @@ int main(int argc, char** argv) try {
     }
 
     if (g_keepAlive && !pump.threw()) {
-        // Long-running session (e.g. a live MIDI bridge): pump until it exits, throws or Ctrl-C. The 250us cadence
-        // matches the native bridge loop; the session's own setInterval poll fires as the loop pumps.
+        // Long-running session (a live MIDI bridge, a test file): pump until it exits, throws or Ctrl-C. Past the fast
+        // pumps the 250us cadence matches the native bridge loop; the session's own setInterval poll fires as the loop
+        // pumps.
         while (!pump.exitTaken() && !pump.threw() && !hookThrew) {
             if (g_sigint) {
                 if (JS_IsUndefined(g_onInterrupt)) break;
@@ -444,7 +455,10 @@ int main(int argc, char** argv) try {
                 g_onInterrupt = JS_UNDEFINED;
             }
             pump.pumpOnce();
-            std::this_thread::sleep_for(std::chrono::microseconds(250));
+            if (pumps < kFastPumps)
+                ++pumps;
+            else
+                std::this_thread::sleep_for(std::chrono::microseconds(250));
         }
     } else if (!pump.threw() && !hookThrew && !pump.exitTaken() && !g_sigint) {
         std::fprintf(stderr, "session did not complete (tjs.exit never called)\n");

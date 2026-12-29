@@ -24,12 +24,15 @@
 // labelled block on completion; several children writing a terminal at once would shred the TAP. At
 // --jobs 1 the children inherit stdio exactly as they always did, so a single file being debugged still
 // streams live.
+//
+// A test file's session has no bound of its own (its harness holds it open until it reports), so the bound is here:
+// a child still running after --timeout seconds is killed and its file fails.
 
 import { keepAlive, exitProcess } from "../session";
 import type { Session } from "../session";
 import type { CliTool } from "../tools";
 import { buildTsDir, resolveBuildDir } from "../tsStrip";
-import { spawnSession, spawnSessionCaptured } from "../childSession";
+import { spawnSessionTimed, spawnSessionCaptured } from "../childSession";
 import { ensureSdk, sdkDirFor } from "../sdkAssets";
 
 declare const tjs: { tmpDir: string; env: Record<string, string>; system: { cpus: unknown[] } };
@@ -46,11 +49,15 @@ export interface TestArgs {
   passthrough: string[];
   /** Files to run at once. Null = not given on the argv; resolveJobs then falls back to env/default. */
   jobs: number | null;
+  /** Seconds one test file may run before it is killed and failed. */
+  timeout: number;
   /** Fail the run when a file skips more cases than its allowance. */
   failOnSkip: boolean;
   /** Per-file skip allowance, keyed by the test file's name without `.test.ts`; an unlisted file is allowed none. */
   allowSkip: Record<string, number>;
 }
+
+const DEFAULT_TIMEOUT_S = 600;
 
 /** Parse `test`'s arguments. Pure, so the unit tests can cover it without a binary. */
 export function parseTestArgs(args: string[]): TestArgs {
@@ -61,6 +68,7 @@ export function parseTestArgs(args: string[]): TestArgs {
     out: null,
     passthrough: [],
     jobs: null,
+    timeout: DEFAULT_TIMEOUT_S,
     failOnSkip: false,
     allowSkip: {},
   };
@@ -74,6 +82,8 @@ export function parseTestArgs(args: string[]): TestArgs {
     if (a === "--rom") out.rom = head[++i] ?? null;
     else if (a === "--out") out.out = head[++i] ?? null;
     else if (a === "--fail-on-skip") out.failOnSkip = true;
+    else if (a === "--timeout") out.timeout = parseTimeout(head[++i]);
+    else if (a.startsWith("--timeout=")) out.timeout = parseTimeout(a.slice("--timeout=".length));
     else if (a === "--allow-skip") parseAllowance(out.allowSkip, head[++i]);
     else if (a.startsWith("--allow-skip=")) parseAllowance(out.allowSkip, a.slice("--allow-skip=".length));
     else if (a === "--jobs" || a === "-j") out.jobs = parseJobs(head[++i]);
@@ -94,6 +104,13 @@ function parseAllowance(into: Record<string, number>, raw: string | undefined): 
     throw new Error(`--allow-skip expects <file>=<count> with a count of 0 or more, got ${got}`);
   }
   into[m[1]] = Number.parseInt(m[2], 10);
+}
+
+/** `--timeout <seconds>`: a usage error (a throw) for anything but a positive number. */
+function parseTimeout(raw: string | undefined): number {
+  const n = raw !== undefined && /^\d+(\.\d+)?$/.test(raw) ? Number(raw) : 0;
+  if (!(n > 0)) throw new Error(`--timeout expects a positive number of seconds, got ${raw ?? "nothing"}`);
+  return n;
 }
 
 /** A positive integer, or null for anything else - a bad value falls back rather than running 0 files
@@ -154,6 +171,8 @@ options:
   --allow-skip <file>=<n>
                     let <file> (its name without .test.ts) skip up to n cases under --fail-on-skip; repeatable. For
                     a case whose fixture no public repo may carry, so it skips there by design.
+  --timeout <seconds>
+                    kill and fail a file still running after this long (default: 600)
   --jobs N, -j N    run N files at once (default: half the logical cores; also RP_TEST_JOBS).
                     -j1 runs them one at a time and streams each child's output live.
   -- <args...>      extra arguments appended to every test file's argv
@@ -257,6 +276,7 @@ async function runOne(
   outDir: string,
   sessionArgs: string[],
   live: boolean,
+  timeout: number,
 ): Promise<{ code: number; skipped: number; staleResult: boolean }> {
   const name = file.replace(/\.test\.js$/, "");
   const resultFile = `${outDir}/.cfg/${name}/.rp-test-result.json`;
@@ -266,16 +286,21 @@ async function runOne(
   const cleared = s.backend.writeFile(resultFile, new Uint8Array(0));
   if (!cleared) console.error(`warning: could not clear the result file ${resultFile}; its skip count is not trusted`);
 
-  let code: number;
+  // A timer's delay is a 32-bit count of milliseconds.
+  const timeoutMs = Math.min(timeout * 1000, 0x7fffffff);
+  let run: { code: number; timedOut: boolean };
   if (live) {
     console.log(`\n# ${file}`);
-    code = await spawnSession(`${outDir}/${file}`, sessionArgs, env);
+    run = await spawnSessionTimed(`${outDir}/${file}`, sessionArgs, env, timeoutMs);
   } else {
-    const r = await spawnSessionCaptured(`${outDir}/${file}`, sessionArgs, env);
+    const r = await spawnSessionCaptured(`${outDir}/${file}`, sessionArgs, env, timeoutMs);
     // Header and body printed together, so a block cannot be attributed to the wrong file.
     console.log(`\n# ${file}\n${r.output.endsWith("\n") ? r.output.slice(0, -1) : r.output}`);
-    code = r.code;
+    run = r;
   }
+  if (run.timedOut) console.log(`# FAIL: ${file} timed out after ${timeout} seconds`);
+  // A file that timed out fails whatever its child's exit code says.
+  const code = run.timedOut ? 1 : run.code;
   // Read whatever the exit code: the file was emptied before the run, so a count in it is this run's.
   return { code, skipped: cleared ? readSkipped(s, resultFile) : 0, staleResult: !cleared };
 }
@@ -318,7 +343,7 @@ async function runAll(
       if (i >= queue.length) return;
       const file = queue[i];
       const started = Date.now();
-      const { code, skipped, staleResult } = await runOne(s, file, outDir, sessionArgs, live);
+      const { code, skipped, staleResult } = await runOne(s, file, outDir, sessionArgs, live, opts.timeout);
       measured[file] = Date.now() - started;
       if (code !== 0 || (staleResult && opts.failOnSkip)) failures.push(file);
       if (skipped > 0) skips[file] = skipped;

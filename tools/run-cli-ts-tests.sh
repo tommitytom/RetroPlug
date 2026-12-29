@@ -640,8 +640,8 @@ contains_line "a case that skips with a rejection pending is not reported as a s
 contains_line "...and the case after it is not blamed" "$out" "ok 2 - innocent after the skipper"
 
 # 6f. Recording an error is not waiting for it. A case awaiting work that died first (a background task that threw
-#     before signalling) used to wait for ever, since the record was read only once the case returned, which under
-#     keepAlive() hung the run; and a timer's throw was blamed on whichever case was running when it fired. `timeout`
+#     before signalling) would wait for ever if the record were read only once the case returned, holding its file
+#     open; and a timer's throw belongs to the case that created it, not to the one running when it fires. `timeout`
 #     turns a regression into a 124 rather than a hung suite.
 RW="$TMP/recorded"
 mkdir -p "$RW/src"
@@ -919,6 +919,40 @@ out="$TMP/run-exit-symbol.log"
 timeout 20 "$CLI" "$EX/symbol-exit.js" >"$out" 2>&1
 check "an exit whose argument is not a number exits -1 (255)" 255 $?
 quiet "...and the conversion's TypeError is not reported as a session error" "$out"
+
+# 6i. What bounds a session. A plain one is bounded by a pump count and then a 10 s deadline, and one that never exits
+#     is reported. A test file is held open by its harness until it has reported, however long it takes (the long
+#     fixture is past both bounds, about 11 s), and `test --timeout` is what fails a hung one, by name, going on to the
+#     next file: one awaiting what never settles, and one in a loop that never yields. `timeout` turns a regression into
+#     a 124.
+DL="$TMP/deadline"
+mkdir -p "$DL"
+cp -r "$FIX/ts-harness-deadline/long" "$FIX/ts-harness-deadline/hung" "$DL/"
+out="$TMP/deadline-long.log"
+timeout 60 "$CLI" test "$DL/long" >"$out" 2>&1
+check "a test file past 20000 turns and 10 s passes" 0 $?
+contains_line "...and reports its case" "$out" "ok 1 - fixture: a case past both of a plain session's bounds"
+absent "...and is not cut off" "$out" "session did not complete"
+# -j1 streams each child's output and waits for it; more jobs capture it through pipes.
+for jobs in 1 3; do
+	out="$TMP/deadline-hung-$jobs.log"
+	timeout 60 "$CLI" test "$DL/hung" -j"$jobs" --timeout 2 >"$out" 2>&1
+	check "-j$jobs: hung files fail the run instead of hanging it" 1 $?
+	contains_line "-j$jobs: ...one that awaits for ever times out, named" "$out" \
+		"# FAIL: await.test.js timed out after 2 seconds"
+	contains_line "-j$jobs: ...one that never yields too" "$out" "# FAIL: busy.test.js timed out after 2 seconds"
+	contains "-j$jobs: ...keeping what it had printed" "$out" "fixture: entering the loop"
+	contains_line "-j$jobs: ...and the next file still runs" "$out" "ok 1 - fixture: the file after the hung ones runs"
+	contains_line "-j$jobs: ...and only the hung files fail" "$out" "failed: await.test.js, busy.test.js"
+done
+"$CLI" test "$DL/hung" --timeout 0 >"$TMP/deadline-bad.log" 2>&1
+check "--timeout 0 is a usage error" 2 $?
+contains "...saying what it takes" "$TMP/deadline-bad.log" "--timeout expects a positive number of seconds, got 0"
+printf '%s\n' 'import { test } from "retroplug-cli";' 'await new Promise(() => {});' >"$DL/never-exits.js"
+out="$TMP/deadline-plain.log"
+timeout 60 "$CLI" "$DL/never-exits.js" >"$out" 2>&1
+check "a plain session that never exits still ends (exit 1)" 1 $?
+contains "...and is reported" "$out" "session did not complete (tjs.exit never called)"
 
 # 7. Stripping is position-preserving: output length must equal input length, so a stack trace from the
 #    emitted .js points at the right line of the .ts.
