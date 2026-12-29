@@ -26,15 +26,17 @@ const toSongName = (s: string): string => s.toUpperCase().replace(/[^A-Z0-9 ]/g,
 // visible without having to read the option labels - the same "say what is unsaved" convention the
 // unsaved-changes prompt follows. (A submenu rather than PromptSpec because there are three answers and
 // PromptSpec carries two.)
-function loadGuard(
-  spec: SongMenuSpec,
-  ctx: MenuContext,
-  sys: SystemView,
-  sav: Uint8Array,
-  workingLabel: string,
-  song: { index: number; name: string },
-  doLoad: () => void,
-): MenuItem {
+interface LoadGuard {
+  spec: SongMenuSpec;
+  ctx: MenuContext;
+  sys: SystemView;
+  sav: Uint8Array;
+  workingLabel: string; // the working song whose unsaved changes loading would discard
+  song: { index: number; name: string }; // the saved song picked to load
+  doLoad: () => void;
+}
+
+function loadGuard({ spec, ctx, sys, sav, workingLabel, song, doLoad }: LoadGuard): MenuItem {
   const idp = `${spec.id}-song-${song.index}-load`;
 
   // Commit + load as ONE byte-level mutation, not two chained ones. mutateLiveSav cold-boots the core and
@@ -150,7 +152,7 @@ export function songMenu(spec: SongMenuSpec, ctx: MenuContext, sys: SystemView):
       // none, because it trains people to dismiss it. Dirty: a submenu of the two ways forward, where
       // backing out (Esc) IS the cancel. A submenu rather than a yes/no prompt because there are three
       // answers and PromptSpec only carries two.
-      discards ? loadGuard(spec, ctx, sys, bytes!, workingLabel, s, doLoad) : action(`${spec.id}-song-${s.index}-load`, "Load...", doLoad),
+      discards ? loadGuard({ spec, ctx, sys, sav: bytes!, workingLabel, song: s, doLoad }) : action(`${spec.id}-song-${s.index}-load`, "Load...", doLoad),
       action(`${spec.id}-song-${s.index}-export`, "Export...", () => spec.exportSong(hostOf(ctx), sys, s.index, name)),
       // Replace overwrites a SAVED slot - the durable copy, gone with no undo - so it always confirms,
       // whatever the working song's state. Confirm first, then browse: the picker is the console's own
