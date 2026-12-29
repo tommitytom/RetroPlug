@@ -75,7 +75,8 @@ test("the row shows for a cart ROM, Don't Suggest hides and keeps it, and Instal
     ui.pump(30);
     openMenu();
     await pumpUntil(() => ui.findByText("Load...") != null, "the menu");
-    ui.pump(30);
+    // The app recomputes the hint after an install from reads of the ROM file, which no pump count bounds.
+    await pumpUntil(() => ui.findByTextContaining(ROW) == null, "the installed pack's row to go");
     expect(ui.findByTextContaining(ROW) == null).toBeTruthy(); // installed: the cart matches nothing to add
   } finally {
     delete g.__rp_openFileBrowser;
