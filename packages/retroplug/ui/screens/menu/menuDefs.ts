@@ -60,11 +60,16 @@ export function trackerCartLabel(backend: Pick<ControlPlaneBackend, "readFile" |
   return segs.length ? segs.join(" - ") : null;
 }
 
+/** "RetroPlug v<version>", the head of every title; "RetroPlug" alone when the version is unknown. */
+function appTitle(version: string): string {
+  return version ? `RetroPlug v${version}` : "RetroPlug";
+}
+
 /** The standalone OS window title: "RetroPlug v<version> - <subtitle>". The subtitle is the tracker cart
  *  label ("<song> - <ROM name>") when given, else the project name; empty segments are dropped, so a
  *  nameless project shows just "RetroPlug v<version>". */
 export function composeWindowTitle(version: string, project: string, cart?: string | null): string {
-  const base = version ? `RetroPlug v${version}` : "RetroPlug";
+  const base = appTitle(version);
   const subtitle = cart || project; // a tracker cart's "song - ROM name" supersedes the project name
   return subtitle ? `${base} - ${subtitle}` : base;
 }
@@ -74,7 +79,7 @@ export function composeWindowTitle(version: string, project: string, cart?: stri
  *  stem, or the embedded ROM's OWN short name ("mGB" for the synth, its declaration's shortLabel), dropped when it
  *  equals the project name so it isn't shown twice. */
 function instanceTitle(ctx: MenuContext, sys: SystemView): string {
-  const base = ctx.version ? `RetroPlug v${ctx.version}` : "RetroPlug";
+  const base = appTitle(ctx.version);
   const cart = trackerCartLabel(ctx.stores.backend, sys);
   if (cart) return `${base} - ${cart}`;
   const project = ctx.stores.project.displayName(); // the user's name, else the one derived from the systems
@@ -94,7 +99,7 @@ function placeholderMenu(ctx: MenuContext, sys: SystemView): MenuTree {
     separator("inst-sep-needs"),
     action("inst-remove", "Remove Instance", () => ctx.stores.project.systems.removeSystem(sys.id)),
   ];
-  const base = ctx.version ? `RetroPlug v${ctx.version}` : "RetroPlug";
+  const base = appTitle(ctx.version);
   const rom = basename(sys.romPath) || sys.embeddedRom;
   return { title: rom ? `${base} - ${rom}` : base, items };
 }
@@ -235,5 +240,5 @@ export function buildStartMenu(ctx: MenuContext): MenuTree {
       ...(isStandalone() ? [separator("start-sep-exit"), action("start-exit", "Exit RetroPlug", () => ctx.requestExit())] : []),
   ];
   const unique = firstWinsMenuIds(items, "the start menu");
-  return { title: ctx.version ? `RetroPlug v${ctx.version}` : "RetroPlug", items: unique };
+  return { title: appTitle(ctx.version), items: unique };
 }
