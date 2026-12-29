@@ -522,11 +522,10 @@ function diff(before: unknown, after: unknown, path: string, out: Record<string,
  *  recorded beside the tree. */
 const CARD_DIALOG_ROWS = new Set(["n8-load-rom", "n8-dump-sram", "n8-restore-sram"]);
 
-/** One case: its tree, then each cycler it shows, stepped one full cycle and read the way a user reads it. */
-function recordCase(c: RecordedCase): RecordedCaseResult {
-  // The mock tier has no native host, so the two facets and the standalone seams the submenus gate on are stubbed here
-  // and cleared after; a case that does not build a system still gets them (the start menu shows the N8 block from the
-  // same seam).
+/** Run `run` with the native facets' fakes and the host seams `c` asks for mounted, and unmount them after. The mock
+ *  tier has no native host, so the two facets and the standalone seams the submenus gate on are stubbed here; a case
+ *  that does not build a system still gets them (the start menu shows the N8 block from the same seam). */
+export function mounted<T>(c: Omit<RecordedCase, "build" | "menu" | "name">, run: () => T): T {
   resetN8CartJob();
   resetLaunchpadScanForTest();
   setLaunchpadScanClock(() => 0);
@@ -547,6 +546,21 @@ function recordCase(c: RecordedCase): RecordedCaseResult {
   if (c.launchpad === true) setLaunchpadClient(fakeLaunchpad(c.scanning !== true));
   if (c.scanning === true) startLaunchpadScan();
   try {
+    return run();
+  } finally {
+    setN8LinkClient(undefined);
+    setLaunchpadClient(undefined);
+    resetN8CartJob();
+    resetLaunchpadScanForTest();
+    audio?.uninstall();
+    midi?.uninstall();
+    globals.__rp_isStandalone = standaloneSeam;
+  }
+}
+
+/** One case: its tree, then each cycler it shows, stepped one full cycle and read the way a user reads it. */
+function recordCase(c: RecordedCase): RecordedCaseResult {
+  return mounted(c, () => {
     const be = new MockBackend("/cfg");
     const stores = composeAppStores({ backend: be });
     c.build(be, stores);
@@ -607,15 +621,7 @@ function recordCase(c: RecordedCase): RecordedCaseResult {
       }
     }
     return { tree: recorded, rows, dialogs };
-  } finally {
-    setN8LinkClient(undefined);
-    setLaunchpadClient(undefined);
-    resetN8CartJob();
-    resetLaunchpadScanForTest();
-    audio?.uninstall();
-    midi?.uninstall();
-    globals.__rp_isStandalone = standaloneSeam;
-  }
+  });
 }
 
 /** The whole matrix (or `cases`, a pack's own matrix), in case order. */
