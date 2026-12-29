@@ -266,7 +266,7 @@ a gigabyte.
   section 2.5 of [modular-graph-phase-b0-design.md](../docs/modular-graph-phase-b0-design.md) recorded is fixed
   ([modular-graph-phase-c4-design.md](../docs/modular-graph-phase-c4-design.md) section 10).) The TS UI mirrors
   this gating purely for UX
-  (`validAudioRoutings` in [menuDefs.ts](../packages/retroplug/ui/screens/menu/menuDefs.ts), whose
+  (`validAudioRoutings` in [projectMenu.ts](../packages/retroplug/ui/screens/menu/projectMenu.ts), whose
   predicate mirrors `validSplits`).
 - **The edit:** `ProjectStore.setAudioRouting` refuses an unknown value, then publishes the graph with
   the new wiring and a re-arm, the `SyncTap` riding its plan.
@@ -348,7 +348,7 @@ TS-owned **project setting** (not per-system role-config), consistent with the e
   checked against `SETTING_VALUES`); the `setAudioRouting` flow was reused as-is, and is now
   `setAudioRouting → publishRouting → publishGraph`, publishing the graph
   (docs/modular-graph-phase-b2-design.md).
-- `menuDefs.ts` — add an `AUDIO_ROUTING_NAMES` entry (e.g. `"Channels (1 GB)"`); the cycler is unchanged.
+- `projectMenu.ts` — add an `AUDIO_ROUTING_NAMES` entry (e.g. `"Channels (1 GB)"`); the cycler is unchanged.
   The UI hides/disables the row when `> 1` system.
 - Native: at the time, `AudioRouting::ChannelSplit = 3` + a widened RPC guard; since B2 nothing, the
   value being TS wiring.

@@ -3,7 +3,7 @@
 // a BYTE-LEVEL transform (never the lossy decoded-song model), write the resolved `.sav`, and cold-boot the
 // core from it - durable on disk AND reflected in the running cart, exactly like the cart's own FILE screen.
 //
-// Two callers share it: the Songs submenu (menuDefs) and the Recent list, whose per-song rows reopen a
+// Two callers share it: the Songs submenu (songsMenu) and the Recent list, whose per-song rows reopen a
 // project with that song loaded.
 //
 // It is the shell's, not @retroplug/tracker's, and it is not a split waiting to happen: every entry point here is

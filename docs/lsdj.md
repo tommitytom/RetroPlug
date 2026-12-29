@@ -285,7 +285,7 @@ backend.writeFileAtomic(out, r.bytes());            // save the patched .gb
   `effective ROM = base ROM + overrides`, rebuilt on every load; the override manifest persists in the
   `.rplg` (role config, additive — no migration). A moved/deleted asset file just skips that override. Menu
   + role live in
-  [ui/screens/menu/menuDefs.ts](../packages/retroplug/ui/screens/menu/menuDefs.ts) `lsdjAssetMenus` +
+  [ui/screens/menu/assetMenu.ts](../packages/retroplug/ui/screens/menu/assetMenu.ts) +
   [src/lsdjAssetsRole.ts](../packages/lsdj/ts/lsdjAssetsRole.ts). (Applied at construct/reload — live
   in-place patching of a running core is a planned follow-up.)
 

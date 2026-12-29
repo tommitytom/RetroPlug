@@ -761,7 +761,7 @@ this
   Enter *steps*). Which verb a row is showing is transient state in `Menu.tsx` - the tree is rebuilt from scratch every
   render and holds no selection. A verb may carry its own `keepOpen`, overriding the row's (a `Select` you run
   repeatedly, beside an `Export...` that opens a dialog). Every tracker **asset** list uses it (`assetRow` in
-  `menuDefs.ts` - kits, themes/palettes, fonts alike), so a slot's verbs cost no extra level of menu. The element's
+  `assetMenu.ts` - kits, themes/palettes, fonts alike), so a slot's verbs cost no extra level of menu. The element's
   width is fixed by the zoom alone, so the arrows land in the same columns on every such row regardless of which list it
   belongs to. Asset rows carry two markers, meaning different things: **`*` is the LIVE slot** (what the cart is set to)
   and **`~` an overridden one** (contents replaced from disk); a slot can be both (`[0] NEON *~`). A console with a live
