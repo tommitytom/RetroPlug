@@ -18,6 +18,25 @@ export function isStandalone(): boolean {
 }
 
 // --- item helpers -------------------------------------------------------------------------------------
+/** A row that asks yes/no before running `run`, then closes the prompt. */
+export function yesNoRow(id: string, label: string, title: string, hint: string, run: () => void): MenuItem {
+  return {
+    id,
+    label,
+    kind: "prompt" as const,
+    keepOpen: true,
+    prompt: {
+      title,
+      hint,
+      confirm: true,
+      onConfirm: () => {
+        run();
+        return null;
+      },
+    },
+  };
+}
+
 /** `action`, behind a yes/no confirm when running it would throw away an unsaved working song that lives
  *  outside the battery (smsggdj). For the rows that REPLACE what the cart holds - Load SRAM, Load State,
  *  New SRAM, Replace / Remove Instance - so carrying the song across, as Reset does, would be wrong; but
@@ -26,21 +45,8 @@ export function isStandalone(): boolean {
  *  menu does, so cancelling the picker costs nothing. */
 export function songGuardedAction(ctx: MenuContext, sys: SystemView, id: string, label: string, run: () => void): MenuItem {
   if (!savEditWouldDiscard(ctx.stores.project.systems, sys)) return action(id, label, run);
-  return {
-    id,
-    label,
-    kind: "prompt" as const,
-    keepOpen: true,
-    prompt: {
-      title: `${label.replace(/\.\.\.$/, "")}? The working song has unsaved changes - they will be lost.`,
-      hint: "Enter to continue  |  Esc to cancel",
-      confirm: true,
-      onConfirm: () => {
-        run();
-        return null;
-      },
-    },
-  };
+  const title = `${label.replace(/\.\.\.$/, "")}? The working song has unsaved changes - they will be lost.`;
+  return yesNoRow(id, label, title, "Enter to continue  |  Esc to cancel", run);
 }
 
 // Compose a "<prefix><dir>" menu label that stays on ONE line: the path is middle-elided so the whole label

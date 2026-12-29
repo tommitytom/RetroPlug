@@ -7,6 +7,7 @@ import { isValidProfileName, isValidProfileChar } from "../../../src/bindingsSto
 import type { MenuItem } from "@retroplug/ui/menu";
 import { action, cycler, separator, submenu } from "@retroplug/ui/menu";
 import type { MenuContext } from "./menuContext";
+import { yesNoRow } from "./menuHelpers";
 
 // GB button display/edit order.
 const GB_BUTTONS = ["Right", "Left", "Up", "Down", "A", "B", "Select", "Start"];
@@ -80,21 +81,11 @@ export function bindingsChildren(ctx: MenuContext, channel: BindingsChannel): Me
   // Deletable = neither active channel's profile, so nothing shown is un-deletable.
   const deletable = profiles.filter((p) => p !== kbName && p !== gpName);
   const deleteChildren: MenuItem[] = deletable.length
-    ? deletable.map((p) => ({
-        id: `${idp}-del-${p}`,
-        label: p,
-        kind: "prompt" as const,
-        keepOpen: true,
-        prompt: {
-          title: `Delete profile "${p}"?`,
-          hint: "Enter to delete  |  Esc to cancel",
-          confirm: true,
-          onConfirm: () => {
-            bindings.deleteProfile(p);
-            return null;
-          },
-        },
-      }))
+    ? deletable.map((p) =>
+        yesNoRow(`${idp}-del-${p}`, p, `Delete profile "${p}"?`, "Enter to delete  |  Esc to cancel", () => {
+          bindings.deleteProfile(p);
+        }),
+      )
     : [action(`${idp}-del-none`, "(no other profiles)", () => {})];
 
   const captureRows: MenuItem[] = GB_BUTTONS.map((btn) => ({
