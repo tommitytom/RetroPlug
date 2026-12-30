@@ -118,7 +118,7 @@ retroplug_add_test_binary(
              RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
              RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms")
 
-# The TS sources the [settings] oracle reads (test/engine-graph/SystemNode.test.cpp's tsValues, tsRange, tsConstant),
+# The TS sources the [settings] oracle reads (test/engine-graph/SystemNodeSettings.test.cpp's tsValues, tsRange, tsConstant),
 # gathered rather than spelled out: every package's own TS - its enums, and its role schema's clamped fields - plus the
 # three files of the app's that still hold knobs of their own. A package that takes an enum or a range from the shell
 # therefore needs no change here; the oracle reads whichever source declares the name, and fails the case when two do.
@@ -161,6 +161,9 @@ file(CONFIGURE OUTPUT "${_rp_settings_ts_list}" CONTENT "${_rp_settings_ts_text}
 retroplug_add_test_binary(
     NAME     retroplug-engine-graph-test
     SOURCES  test/engine-graph/SystemNode.test.cpp
+             test/engine-graph/SystemNodeSettings.test.cpp   # its knobs and params against the core's own setters
+             test/engine-graph/SystemNodeResources.test.cpp  # a node that builds its own core
+             test/engine-graph/SystemNodeBlock.test.cpp      # the block's lanes, allocations, ingress queues and frames
              test/engine-graph/EngineGraph.test.cpp
              test/engine-graph/EngineSettings.test.cpp  # a node's settings and params, and putResource
              test/engine-graph/SystemCores.test.cpp    # a system node's core, built from its settings' resources
