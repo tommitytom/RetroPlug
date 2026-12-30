@@ -9,10 +9,11 @@ byte buffers, and the graph documents it builds; it never asks native to make a 
 The layer is organised as three concentric rings, each depending only on the one inside it:
 
 - **Pure kernels** - no `Backend`, no IO, unit-testable in isolation: `platform.ts`, `systemsList.ts`, `savPaths.ts`,
-  `projectConfig.ts`, `projectPaths.ts`, `pathUtil.ts`, `midiRouting.ts`, `projectBinaries.ts`, `projectMissing.ts`,
-  `recentList.ts`, the `*Serialization.ts` codecs, the zod models, plus `graph/buildGraph.ts` / `graph/protocolNodes.ts`
-  / `graph/serialCapture.ts`. The controller's placement is a package's now (the launchpad pack's
-  `ts/control/placer.ts`, the F5a design's section 6.3): the shell builds the slots and each package fills its own.
+  `projectConfig.ts`, `projectPaths.ts`, `pathUtil.ts`, `projectBinaries.ts`, `projectMissing.ts`, `recentList.ts`,
+  core's [`midiRouting.ts`](../packages/core/ts/midiRouting.ts), the `*Serialization.ts` codecs, the zod models, plus
+  `graph/buildGraph.ts` / `graph/protocolNodes.ts` / `graph/serialCapture.ts`. The controller's placement is a package's
+  now (the launchpad pack's `ts/control/placer.ts`, the F5a design's section 6.3): the shell builds the slots and each
+  package fills its own.
 - **Stores** - a kernel wired to the `Backend`, owning live state: `systemsStore.ts`, `projectStore.ts`,
   `recentStore.ts`, `userConfigStore.ts`, `bindingsStore.ts`, plus the store-adjacent services `fileSelection.ts`,
   `fileWatcher.ts`, `sramAutoSave.ts`.
@@ -41,24 +42,25 @@ The methods, grouped by concern:
 
 | Group | Methods | What native does |
 |---|---|---|
-| **Filesystem** | `readFile` · `writeFile` · `writeFileAtomic` · `fileExists` · `rename` · `syncFile` · `listDir` · `deleteFile` · `fileAgeMs` · `drainChangedPaths` · `setWatchedRoms` | `std::filesystem` bytes; atomic temp+rename; an fsync for a streamed file before it is renamed into place; a generic non-recursive readdir; a file's age on the file clock itself (the startup sweep's, with nothing for a file that is missing); the pull-drain of the native efsw file watcher + the ROM-set registration that feeds it |
+| **Filesystem** | `readFile` · `writeFile` · `writeFileAtomic` · `appendFile` · `writeFileAt` · `fileExists` · `rename` · `syncFile` · `listDir` · `deleteFile` · `fileAgeMs` · `drainChangedPaths` · `setWatchedRoms` | `std::filesystem` bytes; atomic temp+rename; an append and a write at an offset for a render's streamed WAV; an fsync for a streamed file before it is renamed into place; a generic non-recursive readdir; a file's age on the file clock itself (the startup sweep's, with nothing for a file that is missing); the pull-drain of the native efsw file watcher + the ROM-set registration that feeds it |
 | **Paths** | `canonicalize` · `readFilePrefix` · `configDir` | `weakly_canonical` (the dedupe key); a header-only prefix read (ROM sniff without marshalling MBs); the per-OS config dir |
 | **Emulator lifecycle** | `putResource(spec)` · `releaseResource(id)` · `setGraph(request)` · `loadScriptPack(request)` | Put an immutable byte block in the engine's `ResourceTable` (a ROM, a battery, a savestate) or drop the owner's hold on one; plan a graph document TS built (which systems run, in what order and wired how, each system node naming the resources its core boots from). No `remove`/`duplicate`/`reload` primitive: those are TS orchestration over these and the snapshot reads. Load a pack of script node types beside the built-in ones, or reload one, while audio runs ([modular-graph-phase-c1-design.md](../docs/modular-graph-phase-c1-design.md)): `{ ok, error, errors, types }`, the pack's types with their descriptors, or why not (the planner's `errors` when a reload's replan refused). Nothing in the app calls it yet, and the mock refuses it |
 | **Job seams** | `capability(nodeId,op,args)` · `pumpJobs()` · `rejectPendingJobs(reason)` · `offlineRun(request)` · `engineRun(kind,spec,{onProgress,onLog})` | Promise-based jobs over the RPC's capability and offline job calls: a node's capability (C5) and a graph document run to completion on an engine-owned pool (D2), both settled by the one `pumpJobs` the UI's frame tick calls. `offlineRun`'s document may name only the built-in C++ packages (no script, system or host I/O node), and its promise settles from the tick or, in a host with none (the CLI, the Node addon, the test host), the native wait `createAudioDriver` turns on ([modular-graph-phase-d2-design.md](../docs/modular-graph-phase-d2-design.md) sections 3 and 11). `engineRun` runs a render (D3, kind `"render"`): a promise of `{status, message, outputs, renderedMs}` that resolves for `done`, `cancelled` and `error` alike and rejects only on a refusal or a port that throws, with `onProgress` (a running maximum) and `onLog` (a job's console lines); both runs return a handle with `cancel()`, and the mock backend rejects `engineRun` (it has no engine to run one on). `setOfflineYield` makes the poll resume through a macrotask after a native wait (the CLI's render sets it, and `createAudioDriver` on Node, whose timers fire for any caller, so an awaited job there leaves Node's timers and I/O running) |
 | **File dialog** | `openFileBrowser(opts)` → `Promise` | Open the OS browser, resolve the picked path |
 | **Live params** | `setParam(nodeId,paramId,value)` | Set a param of a node the last published plan places, at the start of the next block, clamped to its range: the store's live gain and a NES's expansion volume, on the system's node `sys-<id>`. A system's other knobs are its node's settings in the document `setGraph` plans, and the audio routing is the graph's wiring, so neither is a call ([modular-graph-phase-c2-design.md](../docs/modular-graph-phase-c2-design.md)) |
-| **Live input** | `pressButton(id,button,down)` | Queue a joypad edge to the core's audio-thread button sink |
-| **Live reads** | `readState(id)` · `readSram(id)` · `getFrame(id)` · `getFrameIfChanged(id, sinceVersion)` | Pull the latest tear-free snapshot from the `SnapshotRegistry` (see doc 01) - never touches a live core |
-| **Byte codecs** | `zip(entries)` · `unzip(bytes)` | miniz deflate/inflate - the only native part of `.rplg` framing (TS assembles every entry) |
-| **LSDj sav codec** | `savFromJson(json)` | Run the version-aware sav codec; `savFromJson("{}")` yields a valid 128 KiB image |
+| **Live input** | `pressButton(id,button,down)` · `stageNodeMidi(nodeId,bytes)` | Queue a joypad edge to the core's audio-thread button sink; stage a message for one node's MIDI input |
+| **Live reads** | `readState(id)` · `readSram(id)` · `readRam(id)` · `getFrame(id)` · `getFrameIfChanged(id, sinceVersion)` | Pull the latest tear-free snapshot from the `SnapshotRegistry` (see doc 01) - never touches a live core |
+| **Live writes** | `writeSram(id,offset,bytes,expect?)` · `writeRam(id,offset,bytes)` | A write into the running core's battery (only where it still holds `expect`, when given) or work RAM, applied on the audio thread |
+| **Byte codecs** | `zip(entries)` · `unzip(bytes)` · `pngEncode` · `pngDecode` | miniz deflate/inflate - the only native part of `.rplg` framing (TS assembles every entry) - and PNG |
+| **Introspection** | `readCpu` · `drainEvents` · `getApuState` · `setBreakpoints` · `disassemble` · ... | The debugger's reads and controls of a live core, for the CLI's `emu`, the tests and a render's end-of-song probe |
 
 The real adapter [`src/realBackend.ts`](../packages/retroplug/src/realBackend.ts)'s `createRealBackend()` resolves
 `globalThis[Symbol.for("plugin")].__rpcSend` and wraps it in a self-contained synchronous JSON-RPC `call()`
-([rpcClient.ts:28](../packages/retroplug/src/rpcClient.ts#L28)). Binary rides as `Uint8Array` in both directions (the
+([rpcClient.ts](../packages/retroplug/src/rpcClient.ts)). Binary rides as `Uint8Array` in both directions (the
 QuickJS codec decodes a typed byte param straight into `rfl::Bytestring`), so nothing is base64'd or number-array'd on
 this path. `putResource`'s adapter ([realBackend.ts](../packages/retroplug/src/realBackend.ts)) sends exactly one of
 `bytes`, `path` or `embedded` (so native sees no null source it has to interpret) and narrows the answer to `{ id }` or
-`{ error }`. This same adapter serves all three hosts - the difference is only which set of RPC facets is bound behind
+`{ error }`. This same adapter serves every host - the difference is only which set of RPC facets is bound behind
 `__rpcSend` (see doc 01/02).
 
 ### `ConstructSpec`: TS's description of a boot
@@ -79,7 +81,7 @@ node names, with the node type and ROM name the documents write, for the store, 
 
 `openFileBrowser` is the odd one out and does **not** ride the RPC bridge: it uses the UI-direct hooks
 `__rp_openFileBrowser` / `__rp_onFileBrowserResult` on the shared context
-([realBackend.ts:32-55](../packages/retroplug/src/realBackend.ts#L32)), with a single module-level `pendingBrowse` slot
+([realBackend.ts](../packages/retroplug/src/realBackend.ts)), with a single module-level `pendingBrowse` slot
 (one dialog at a time). Where the hook is absent (the headless UI harness), a browse resolves `null` - inert, like the
 other `__rp_*` seams.
 
@@ -99,20 +101,20 @@ decides the project is dirty.
 
 ### SystemsStore - [`src/systemsStore.ts`](../packages/retroplug/src/systemsStore.ts)
 
-The live systems list. `SystemEntry[]` ([systemsList.ts:22](../packages/retroplug/src/systemsList.ts#L22)) is the
+The live systems list. `SystemEntry[]` ([systemsList.ts](../packages/retroplug/src/systemsList.ts)) is the
 persistent model (`{ id, platform, core, romPath, savPath override, savSuffix, embeddedRom, settings, roles }`, plus the
 derived `battery`, `romName` and `resources` facts, never serialized); the private state is `entries`, `focusedId`,
 `dirty` and the `ResourcePool` that counts its handles ([systemsStore.ts](../packages/retroplug/src/systemsStore.ts)).
-`view()` ([systemsStore.ts:141](../packages/retroplug/src/systemsStore.ts#L141)) projects a `SystemView[]` for the UI,
+`view()` projects a `SystemView[]` for the UI,
 computing the live `focused` and `missing` flags each call, and `systems()` gives the entries, which is how a caller
 reads the new id a rebuild allocated.
 
-- **TS owns the system-id counter.** `allocSystemId()` increments a module-scoped `nextSystemId`
-  ([systemsStore.ts:70](../packages/retroplug/src/systemsStore.ts#L70)): *"native never allocates."* Ids are opaque
-  handles, one id space per control-plane JS context (1:1 with the native `Engine`), and start at **1** because the
-  snapshot registry uses 0 as its free-slot sentinel.
-- **`classifyRom`** ([systemsStore.ts:89](../packages/retroplug/src/systemsStore.ts#L89)) is the one place ROM bytes
-  enter TS - and just the `ROM_SNIFF_LEN` (0x134) header prefix.
+- **TS owns the system-id counter.** `allocSystemId()` increments a module-scoped `nextSystemId`: *"native never
+  allocates."* Ids are opaque handles, one id space per control-plane JS context (1:1 with the native `Engine`), and
+  start at **1** because the snapshot registry uses 0 as its free-slot sentinel.
+- **`classifyRom`** ([consoles.ts](../packages/retroplug/src/consoles.ts)) is the one place ROM bytes enter TS, and only
+  a header prefix: each length a registered console's detector reads is read once, shortest first, so the deep read a
+  Sega header needs happens only for a file the short ones declined.
 - **Mutators through `Backend`:** `addSystem` (append), `loadRom` (replace focused, or defer to a sibling `<rom>.rplg`),
   `loadEmbedded(id)` (a ROM a package bakes in, e.g. mGB's synth), `replaceSystem`, `swapRom`, `removeSystem`, plus the
   per-system `setGain`, `setReloadOnRomChange` and `setRoleConfig`
@@ -221,15 +223,15 @@ and completes the roles a project stored, and each role's `onConstruct` hook fol
 
 ### ProjectStore - [`src/projectStore.ts`](../packages/retroplug/src/projectStore.ts)
 
-The top-level source of truth. It **owns** the `SystemsStore` (wiring its `onChange` → `markDirty` + `onSystemsChange`,
-and its graph hook to `publishGraph`, [projectStore.ts:148](../packages/retroplug/src/projectStore.ts#L148)), the
-project settings (`ProjectSettings` = `{ layout, midiRouting, audioRouting, zoom, controller }`,
-[projectConfig.ts:37](../packages/retroplug/src/projectConfig.ts#L37)), the `currentPath`, `dirty`, and a `pendingLoad`
-latch. It exposes **three** change signals: `addOnSystemsChange` (structural, or a setting the graph's script nodes
-read: an observer list, kept in order and isolated from each other's throws; composeAppStores' observer prunes the
-render list and notifies the editor, and the plugin's control plane adds the watched-ROM refresh), `setOnChange` (any
-state: settings, dirty), and the transient focus signal via `systems.setOnFocusChange` (re-renders tiles without
-dirtying or publishing the graph).
+The top-level source of truth. It **owns** the `SystemsStore` (wiring its `onChange` → dirty + the structure's
+observers, and its graph hook to `publishGraph`), the project settings (`ProjectSettings` = `{ layout, midiRouting,
+audioRouting, zoom, sections }`, [projectConfig.ts](../packages/retroplug/src/projectConfig.ts); `sections` holds each
+package's block, the Launchpad's `controller` and the `midi` ports among them), the `currentPath`, `dirty`, and a
+`pendingLoad` latch. It exposes **three** change signals: `addOnSystemsChange` (structural, or a setting the graph's
+script nodes read: an observer list, kept in order and isolated from each other's throws; composeAppStores' observer
+prunes the render list and notifies the editor, and the plugin's control plane adds the watched-ROM refresh),
+`setOnChange` (any state: settings, dirty), and the transient focus signal via `systems.setOnFocusChange` (re-renders
+tiles without dirtying or publishing the graph).
 
 Project I/O is doc 05's territory, but the store surface is: `newProject`, `save(path)` (a thin `.rplg` - raw JSON,
 paths only), `export(path)` (an export `.rplg.zip` - PKZIP of `project.json` + per-system SRAM/savestate blobs gathered
@@ -237,12 +239,10 @@ from the read door), `exportBytes()` (the in-memory chunk for DPF `getState`), `
 `setState` zip chunk), and `load(path)` (routes by **extension**: a `.rplg` is always thin JSON, a `.rplg.zip` is PKZIP;
 a `.rplg` that isn't pure JSON errors - never loaded as a zip). The load lifecycle refuses a **newer** schema stamp
 (`{kind:"incompatible"}`), absolutizes paths, scans for missing files, and holds `pendingLoad` for `relink` or `commit`
-([`beginLoad`, projectStore.ts:704](../packages/retroplug/src/projectStore.ts#L704);
-[`commit`, :719](../packages/retroplug/src/projectStore.ts#L719)). The project's core settings and its packages' models reach the engine, each through
-the graph the project publishes ([`publishGraph`, projectStore.ts:166](../packages/retroplug/src/projectStore.ts#L166)):
-`setAudioRouting` as its wiring (`publishRouting()`, which re-arms the NES tap), and `setMidiRouting` as the script
-nodes ahead of the systems, with each package's `models` beside them. `publishGraph` publishes
-`{ systems, routing, midiRouting, models }`: each system with its roles that have a protocol node
+(`beginLoad`). The project's core settings and its packages' models reach the engine through the graph the project
+publishes (`publishGraph`): `setAudioRouting` as its wiring (`publishRouting()`, which re-arms the NES tap), and
+`setMidiRouting` as the script nodes ahead of the systems, with each package's `models` beside them. `publishGraph`
+publishes `{ systems, routing, midiRouting, models }`: each system with its roles that have a protocol node
 ([`graph/protocolNodes.ts`](../packages/retroplug/src/graph/protocolNodes.ts)), the MIDI routing, and what each
 package's project service published as its model (the controller's, with its app config parsed by the app's schema and
 the song-timing table it read from the cart's battery here, on the control plane).
@@ -253,7 +253,7 @@ controller's cart into the sync mode it needs
 publishes too, when a service's poll finds what it watches moved (the controller cart's song, or a new start anchor). A
 load holds the publishes back while it adopts and publishes once; a load that throws partway places what it adopted
 through the same drop-and-retry before rethrowing (a system the placement refuses does not stay listed), and every exit
-of a load tells the structure's observers (`onSystemsChange`) once.
+of a load tells the structure's observers once.
 
 The project **name** is two-tier. `name()` is the project's own name - blank unless the user typed one under `Project` >
 `Name` (`setName`, which marks the project dirty), and the ONLY one persisted (`buildConfig` omits a blank `name`, so a
@@ -269,16 +269,18 @@ name and is the bare ROM stem, and an embedded cart is empty. Every recents reco
 
 **Song rows.** Recents holds one row per SONG a project has had loaded, so a song change records a row rather than
 rewriting one: `recordSong(name)` adds it (a known song - the Songs menu's Load names what it just loaded, no need to
-wait on a battery snapshot), and `recordCurrentSong()` is `recordSong` over `currentSong()` - the signal for a load
-RetroPlug didn't make, i.e. the user picking a song on LSDj's / risa's own file screen. Nothing else can see that, so
-the UI polls it: [`useSongWatch`](../packages/retroplug/ui/app/useSongWatch.ts) calls `recordCurrentSong()` every ~30
-render frames. No memo is needed - `RecentStore.add` no-ops (no write, no notify) while the answer is unchanged.
-Editor-driven like the file watcher: a DAW instance with its editor closed records nothing until it's opened.
+wait on a battery snapshot), and `syncRecent()` records `currentSong()` - the signal for a load RetroPlug didn't make,
+i.e. the user picking a song on the tracker's own file screen - and pays the row a load still owes when its cart could
+not be read yet. Nothing else can see such a change, so the UI polls it:
+[`useSongWatch`](../packages/retroplug/ui/app/useSongWatch.ts) calls `syncRecent()` every ~30 render frames. No memo is
+needed - `RecentStore.add` no-ops (no write, no notify) while the answer is unchanged. Editor-driven like the file
+watcher: a DAW instance with its editor closed records nothing until it's opened.
 
 ### The engine's graph: `buildGraph`, `EngineGraph`, `DirectGraph`
 
 [`buildGraph`](../packages/retroplug/src/graph/buildGraph.ts) is a pure function from the model
-(`{ systems, routing, shape, midiRouting?, controller?, slots? }`; `slots` is every slot's system id in slot order, a
+(`{ systems, routing, shape, midiRouting?, models?, slots? }`; `models` is each package's, by its placer's key, the
+controller's under `"controller"`; `slots` is every slot's system id in slot order, a
 placeholder's included, so the MIDI routing's positions, the per-system buses and the multi-out lanes keep a later
 system's numbers while an earlier slot is empty, and an empty slot places nothing) to the document `setGraph` plans
 ([modular-graph-phase-b2-design.md](../docs/modular-graph-phase-b2-design.md) section 2.1; the node order, the routing
@@ -312,12 +314,12 @@ The surface is two nodes because one that both feeds a session and follows it is
 cycle breaks on delivers the previous block; the two keep the session's recorded digests, and its per-block LED stream,
 unchanged.
 
-[`EngineGraph`](../packages/retroplug/src/engineGraph.ts) is one control-plane context's publisher:
-`publish({ systems, routing, midiRouting, controller }, { rearmTap })` makes that its model, builds the document at its
-host shape and sends it, skipping the send when the document's canonical text and slots match the last one that planned,
-so an edit that changes nothing sends nothing (a re-arm is sent all the same; after a refusal the next document is sent
-even if unchanged; and so is one after a live `setParam`, `systemsMovedLive`, which the store calls whether or not the
-backend took it, so the next document lands the store's value).
+[`EngineGraph`](../packages/retroplug/src/engineGraph.ts) is one control-plane context's publisher: `publish({ systems,
+routing, midiRouting, models, slots }, { rearmTap })` makes that its model, builds the document at its host shape and
+sends it, skipping the send when the document's canonical text and slots match the last one that planned, so an edit
+that changes nothing sends nothing (a re-arm is sent all the same; after a refusal the next document is sent even if
+unchanged; and so is one after a live `setParam`, `systemsMovedLive`, which the store calls whether or not the backend
+took it, so the next document lands the store's value).
 
 The publisher also carries the host's **performance defaults** (`setPerfDefaults(on)`, a republish like a shape
 change). `buildGraph`'s `perfDefaults` resolves a speed knob (a setting field a console lists in its descriptor's
@@ -359,17 +361,16 @@ project holds a row per song it has had loaded (a non-tracker project keeps its 
 via `backend.canonicalize`; `view()` computes live `missing` + `label` (the recorded `name`, else the basename minus the
 project extension). `name` is whatever `ProjectStore.recentName()` resolved when the entry was recorded - there is no
 per-entry rename; the UI's only naming verb is `Project` > `Name`. `commit(next)`
-([recentStore.ts:91](../packages/retroplug/src/recentStore.ts#L91)) serializes and skips both write and notify when
+serializes and skips both write and notify when
 identical. Persists atomically to `<configDir>/recent.json`.
 
 ### UserConfigStore - [`src/userConfigStore.ts`](../packages/retroplug/src/userConfigStore.ts)
 
-`UserConfig` =
-`{ activeKeyboardBindings, activeGamepadBindings, defaultZoom 1-6, sramAutoSave: "Off"|"OnProjectSave"|"Continuous",
-render, useNativeFileDialogs }` ([userConfig.ts](../packages/retroplug/src/userConfig.ts)), persisted to `config.json`.
-`load()` writes defaults on first run; `reload()` ([userConfigStore.ts](../packages/retroplug/src/userConfigStore.ts))
-is the file-watch reaction and keeps the current value on a missing / malformed / newer-stamped file. Setters validate
-and reject bad input.
+`UserConfig` = `{ activeKeyboardBindings, activeGamepadBindings, defaultZoom 1-6, sramAutoSave:
+"OnProjectSave"|"Continuous", render, useNativeFileDialogs, packs }`
+([userConfig.ts](../packages/retroplug/src/userConfig.ts)), persisted to `config.json`. `load()` writes defaults on
+first run; `reload()` ([userConfigStore.ts](../packages/retroplug/src/userConfigStore.ts)) is the file-watch reaction
+and keeps the current value on a missing / malformed / newer-stamped file. Setters validate and reject bad input.
 
 The store ALSO carries every non-core ROOT key of the file as a package's section
 ([configSections.ts](../packages/retroplug/src/configSections.ts), `definePackage({ configSections })`, the same
@@ -387,10 +388,8 @@ Per-profile `bindings/<name>.json` maps (`{ name, keyboard, gamepad, keyboardAct
 sections bind the app actions Open Menu / Cycle Instances, resolved by `buildKeyToAction` / `buildGamepadToAction`),
 reading the active-profile names through `UserConfigStore`. CRUD: `ensureDefaults` (seeds `bindings/default.json`),
 `availableProfiles`, `loadProfile` / `saveProfile`, `renameProfile` (no-clobber, repoints active refs), `deleteProfile`
-(refuses the active one), and `resolvedBindings()`
-([bindingsStore.ts:110](../packages/retroplug/src/bindingsStore.ts#L110)) which merges the active keyboard + gamepad
-profiles, each falling back to a default. Names are validated by `isValidProfileName`
-([bindingsStore.ts:24](../packages/retroplug/src/bindingsStore.ts#L24)).
+(refuses the active one), and `resolvedBindings()`, which merges the active keyboard + gamepad
+profiles, each falling back to a default. Names are validated by `isValidProfileName`.
 
 ### Store-adjacent services
 
@@ -437,7 +436,11 @@ RPC:
 | `__rp_loadProjectPath(path)` | Autoload a `.rplg` from disk |
 | `__rp_loadProjectB64(b64)` | DPF `setState`: load an in-memory chunk (empty chunk = no-op) |
 | `__rp_saveProjectB64()` | DPF `getState`: export the project as a base64 `.rplg` chunk |
-| `__rp_newProject()` | DPF `setState("")`: reset to an empty project |
+| `__rp_newProject()` | Reset to an empty project. No host calls it (`setState("")` reaches `__rp_loadProjectB64`, a no-op); the control plane's test does |
+| `__rp_setHostOutputs(n)` | The host's output channel count: the graph's `multi(n)` shape |
+| `__rp_setPerfDefaults(on)` | The host's performance defaults ([above](#the-engines-graph-buildgraph-enginegraph-directgraph)) |
+| `__rp_pumpWatcher()` | Drain and react to the file watcher, from the editor's idle loop |
+| `__rp_syncLatencyMs()` / `__rp_parameterMapJson()` | The latency to report to the DAW and its parameter slots' names ([12](12-dynamic-parameters.md)), read after each load |
 | `__rp_ready` | Set true once composition has run and the packs' app and consoles parts have committed or been refused |
 | `__rp_packStatus()` | What this module set's pack loader did: `{ loaded: { <packId>: [<part kinds>] }, refused: { <packId>: <reason> }, native: { <packId>: { id, reason, version?, needsUpdate? } }, engine: { <packId>: <reason> } }` - `refused` is this loader's, `native` the process table's, `engine` this context's Engine's |
 | `__rp_loadPackNow(dir)` | The plugin's bridge to the live load ([02](02-native-host.md#packs-a-packages-native-part-loaded-at-run-time)): fire and forget; the re-resolve runs in a microtask after it |
@@ -450,10 +453,10 @@ Base64 is done **here** in runtime-independent code, not native, because DPF sta
 ### `appStores.ts` - the shared store graph
 
 [`src/appStores.ts`](../packages/retroplug/src/appStores.ts)'s `composeAppStores({ backend?, notify? })` builds the full
-graph - `registry, recent, userConfig, bindings, project, fileSelection` - so every host constructs it identically.
-Change notification is injected as one `notify(channel)` where
-`StoreChannel = "project" | "systems" | "recent" | "userConfig" | "bindings"`. It wires the project's two signals plus
-focus; the script nodes need no wiring, since the project publishes them with the graph.
+graph - `registry, recent, userConfig, bindings, project, fileSelection, renders` - so every host constructs it
+identically. Change notification is injected as one `notify(channel)` where `StoreChannel = "project" | "systems" |
+"recent" | "userConfig" | "bindings"`. It wires the project's two signals plus focus; the script nodes need no wiring,
+since the project publishes them with the graph.
 
 **Every host composes through here, and the plugin runs exactly ONE graph.** `pluginControlPlane.ts` calls
 `composeAppStores` at construct and publishes the result on the plugin namespace; the editor's
@@ -465,9 +468,9 @@ closing and reopening the editor in a DAW showed the start menu instead of the l
 ### `appHost.ts` - host glue
 
 [`src/appHost.ts`](../packages/retroplug/src/appHost.ts) holds the wiring every host reuses: `buildAppRegistry()`
-assembles the control-plane role registry (core roles + the feature roles: the five with protocol nodes, and the asset
-and marker roles `lsdj-assets`, `risa`, `risa-assets`, `bliptoaster` and `bliptoaster-assets` + ROM providers, see doc
-04).
+answers the control-plane role registry: every role and ROM provider the product's packages contribute through
+`definePackage`, in product order, and those a downloadable pack commits later (see doc 04). The desktop's own are the
+Game Boy's core-config role `sameboy` and the feature roles `lsdj-sync`, `lsdj-assets`, `mgb` and `nes-n8-midi`.
 
 ### The `__rp_*` UI↔native direct-hook pattern
 
@@ -478,9 +481,13 @@ are **inert in the headless harness**:
 | Hook | Owner | Purpose |
 |---|---|---|
 | `__rp_openFileBrowser` / `__rp_onFileBrowserResult` | [realBackend.ts](../packages/retroplug/src/realBackend.ts) | The async file dialog |
-| `__rp_setWindowSize` / `__rp_isWindowSizeControlled` | [useWindowSize.ts:42-50](../packages/retroplug/ui/lvgl/useWindowSize.ts#L42) | Fit-to-grid resize / tiling-WM detection |
-| `__rp_mountUI` / `__rp_unmountUI` | [main.tsx:31-32](../packages/retroplug/ui/main.tsx#L31) | Render/teardown across window close/reopen |
-| `__rp_tagTestId` | [StableSlot.tsx:21](../packages/retroplug/ui/lvgl/StableSlot.tsx#L21) | Test-only widget tagging (inert in production) |
+| `__rp_setWindowSize` / `__rp_isWindowSizeControlled` | [useWindowSize.ts](../packages/retroplug/ui/lvgl/useWindowSize.ts) | Fit-to-grid resize / tiling-WM detection |
+| `__rp_mountUI` / `__rp_unmountUI` / `__rp_initialWindowSize` | [main.tsx](../packages/retroplug/ui/main.tsx) | Render/teardown across window close/reopen, and the size a loaded project's window opens at |
+| `__rp_onCloseRequested` | [useCloseGuard.ts](../packages/retroplug/ui/app/useCloseGuard.ts) | Asked on a window close; true vetoes it (the unsaved-changes prompt is up) |
+| `__rp_tagTestId` | [tagTestId.ts](../packages/ui-react/ts/ui/tagTestId.ts) | Test-only widget tagging (inert in production) |
+
+[`nativeHooks.ts`](../packages/retroplug/ui/host/nativeHooks.ts) types them all, the standalone's audio, MIDI and
+transport hooks included.
 
 ---
 
@@ -499,7 +506,7 @@ the host renders after a display attaches and keeps QuickJS alive across a windo
   `createRealBackend()` resolves after the host binds `__rpcSend`) and passes `composeAppStores` a `notify(channel)`
   that fans out to per-channel listener `Set`s; it exposes `subscribe`.
 - [`useStores.ts`](../packages/retroplug/ui/stores/useStores.ts) exposes `useStores()` (imperative mutators) and
-  `useStoreSnapshot(channel, read)` ([useStores.ts:40](../packages/retroplug/ui/stores/useStores.ts#L40)), which caches
+  `useStoreSnapshot(channel, read)` (same file), which caches
   `read()` and recomputes **only after a notify** (via `useSyncExternalStore` + an invalidate-on-notify ref) - necessary
   because store getters return a fresh reference every call. Public hooks: `useSystems`, `useProjectSettings`,
   `useRecent`, `useUserConfig`, `useBindings`.
@@ -507,8 +514,9 @@ the host renders after a display attaches and keeps QuickJS alive across a windo
 ### App controller - [`App.tsx`](../packages/retroplug/ui/App.tsx)
 
 Owns menu open/close and swaps between the start menu (empty project) and the system grid. **Esc is owned here, in one
-place** ([App.tsx:61-72](../packages/retroplug/ui/App.tsx#L61)): closed + a focused system → open the instance menu
-anchored to it; open → close. The start menu is always open when empty. When the grid shows idle (no menu), the keypad
+place**: it cancels an overlay, else closes a window view, else a Files cell that holds the keyboard; otherwise it is
+a bound key like any other, `OpenMenu`'s by default (closed + a focused system → open the instance menu anchored to it;
+open → close). The start menu is always open when empty. When the grid shows idle (no menu), the keypad
 is pointed at the sink group so arrow keys don't leak into the clickable tiles. The window is fit to the grid on
 instance/zoom change unless a tiling WM owns geometry (`isWindowSizeControlled()`). It drives
 `useGameInput({ active: !empty && !menuOpen, focusedId })` and renders `<Menu>` (empty) or `<SystemGrid>`.
@@ -531,20 +539,20 @@ instance/zoom change unless a tiling WM owns geometry (`isWindowSizeControlled()
   `useSystems()`, which reads `systems.slotView()` (every slot in save order, a placeholder's view carrying
   `placeholder: { needs }`); a placeholder's slot renders a `PlaceholderTile`
   ([PlaceholderTile.tsx](../packages/retroplug/ui/screens/grid/PlaceholderTile.tsx)).
-  `fitZoom` ([SystemGrid.tsx:25](../packages/retroplug/ui/screens/grid/SystemGrid.tsx#L25)) caps zoom to keep the whole
+  `fitZoom` ([layout.ts](../packages/retroplug/ui/screens/grid/layout.ts)) caps zoom to keep the whole
   grid visible. The grid renders one absolutely placed `StableSlot` per cell, keyed by what it shows (`tile-${sys.id}`,
   `side-${view}-${sys.id}`), so a panel opening or closing remounts no tile; the slot matching `menuSystemId` swaps its
   single child EmulatorTile↔`<Menu>` so sibling tiles keep rendering.
 - [`EmulatorTile.tsx`](../packages/retroplug/ui/screens/grid/EmulatorTile.tsx) asks
   `backend.getFrameIfChanged(systemId, shownVersion)` on each native `"frame"` event and blits only a new frame into an
-  LVGL `Canvas` via `setBuffer`; a canvas it has not drawn into (a remount) asks from version 0
-  ([EmulatorTile.tsx:70](../packages/retroplug/ui/screens/grid/EmulatorTile.tsx#L70)). Click → `setFocus`; an
+  LVGL `Canvas` via `setBuffer`; a canvas it has not drawn into (a remount) asks from version 0.
+  Click → `setFocus`; an
   unfocused tile gets a translucent dim overlay, a focused one an accent border (both suppressed when it is the only
   tile). Between the dim and the border, `TileViews`
   ([TileViews.tsx](../packages/retroplug/ui/views/TileViews.tsx)) mounts one `StableSlot` per REGISTERED tile view,
   always: its `when` and its `visible` flag are checked inside the slot, so a view that starts drawing late swaps the
-  slot's single child rather than appending a widget. The two debug overlays are their carts' packages now
-  (`lsdj-overlay`, `risa-overlay`), and the slot's fixed place is what keeps a strip that appears late from landing over
+  slot's single child rather than appending a widget. A tracker's debug overlay is its own package's or
+  pack's (`lsdj-overlay`), and the slot's fixed place is what keeps a strip that appears late from landing over
   the border and the render badge.
 - [`layout.ts`](../packages/retroplug/ui/screens/grid/layout.ts) is pure grid math (`GB_NATIVE_W/H`, `shapeFor`,
   `gridContentSize`, and `gridCells`, which places each open side view's cell right after its
@@ -584,9 +592,8 @@ instance/zoom change unless a tiling WM owns geometry (`isWindowSizeControlled()
 
 **Why `StableSlot`.** lv_binding_js always appends ([Framework gotchas](#framework-gotchas)), and
 [`StableSlot.tsx`](../packages/retroplug/ui/lvgl/StableSlot.tsx) is the workaround: a fixed-position wrapper whose
-single child swaps. Its `tagTestId`
-([StableSlot.tsx:21](../packages/retroplug/ui/lvgl/StableSlot.tsx#L21)) tags a widget's native uid for the test harness
-and is inert in production.
+single child swaps. The kit's `tagTestId` ([tagTestId.ts](../packages/ui-react/ts/ui/tagTestId.ts)), which it applies,
+tags a widget's native uid for the test harness and is inert in production.
 
 ### Placeholders and the live load
 
@@ -666,18 +673,19 @@ focus.
     place (`member` of `of`), and `progressText` reads `Downloading <name> (1 of 2) 42%`, so the asked pack's Available
     row shows its provider's progress. `checkNow()` returns the in-flight check's promise, and `heldOrCached()` answers
     the held index, else waits for a check in flight (one that starts during its cache read too), else reads the cache.
-  - **The result notice** is `setInstallNotice(result, installedAsked?)` ([`offerText.ts`](../packages/retroplug/src/packs/resolve/offerText.ts),
-    pure, with `memberRows`, `choiceLead` and `romOfferLead`): `Pack Installed` or `Packs Installed`, `Install
-    Incomplete` when a refusal stopped the set after a member installed, `Install Failed` when nothing did.
+  - **The result notice** is `setInstallNotice(result, installedAsked?)`
+    ([`offerText.ts`](../packages/retroplug/src/packs/resolve/offerText.ts), pure, with `memberRows`, `choiceLead` and
+    `romOfferLead`): `Pack Installed` or `Packs Installed`, `Install Incomplete` when a refusal stopped the set after a
+    member installed, `Install Failed` when nothing did.
   - **One offer modal.** `PendingModal`'s `packOffer` kind is built by `buildProjectModal`: Cancel first, then a submenu
     per choice (each member's name and version, licence and source, and an Install button; a provider choice is one
-    button per provider, which `pickProvider` in [`offerState.ts`](../packages/retroplug/ui/app/offerState.ts) re-resolves),
-    Look Up Online... when the cached index has no answer, and a progress row. `offerPacks` raises it only over nothing,
-    a notice or Missing Packs (the `offerNotice` rule); over a relink, confirm or song prompt it is dropped with a
-    console line. The offer's `then` (the retry of the action it was for) rides on the result notice and runs from its
-    OK, and only when every member loaded now, the asked pack was not already installed (`installedAsked`) and the offer
-    was still on screen when the result arrived; so the result is read before the ROM opens. Cancel while a download
-    runs closes the modal, the download goes on (its notice still shows), and its `then` is dropped.
+    button per provider, which `pickProvider` in [`offerState.ts`](../packages/retroplug/ui/app/offerState.ts)
+    re-resolves), Look Up Online... when the cached index has no answer, and a progress row. `offerPacks` raises it only
+    over nothing, a notice or Missing Packs (the `offerNotice` rule); over a relink, confirm or song prompt it is
+    dropped with a console line. The offer's `then` (the retry of the action it was for) rides on the result notice and
+    runs from its OK, and only when every member loaded now, the asked pack was not already installed (`installedAsked`)
+    and the offer was still on screen when the result arrived; so the result is read before the ROM opens. Cancel while
+    a download runs closes the modal, the download goes on (its notice still shows), and its `then` is dropped.
   - **The Missing Packs notice** gains `Install <name>...` for each missing pack the held or cached index offers
     (Look Up Online... when none), opening the offer with `covered()` so Cancel returns to the notice. The notice
     stays true to what is still missing: it is re-read from the project after an install (`staleNotice`), not from the
@@ -690,15 +698,15 @@ focus.
   - **The open dialogs' filter.** `openRomPatterns()` ([`fileSelection.ts`](../packages/retroplug/src/fileSelection.ts))
     adds the cached index's console-rule extensions (`setOfferExtensions`, published from the held index) to `pickRom`,
     `browseSwap`, `pairSav` and `pairDroppedSav`; `romPatterns` is unchanged for Export, relink Locate and the cards.
-  - **The Suggested Pack row.** [`packHints.ts`](../packages/retroplug/ui/app/packHints.ts) keeps, per live system with a
-    ROM file, the cart packs the held index matches (keyed on the whole suggestion) and hashes the ROM (SHA-256, once
+  - **The Suggested Pack row.** [`packHints.ts`](../packages/retroplug/ui/app/packHints.ts) keeps, per live system with
+    a ROM file, the cart packs the held index matches (keyed on the whole suggestion) and hashes the ROM (SHA-256, once
     per path and size) only on a match. The system's menu shows `Suggested Pack: <name>` above Exit (`inst-sep-suggest`,
     `inst-suggest-<id>`): the set's rows, `Install...` (the offer) and `Don't Suggest for This ROM`, which writes the
     hash to `packs.dismissedHints` ([spec/05](05-data-persistence.md)). It is a row by the user's choice, never a notice
     or a modal, so it is easy to miss by design.
-  - **Available** runs `decideAvailable` ([`availableInstall.ts`](../packages/retroplug/ui/app/availableInstall.ts)): the
-    asked pack alone installs as before; a longer set, an already-installed ask, a provider choice or a refusal opens
-    the offer with that one choice.
+  - **Available** runs `decideAvailable` ([`availableInstall.ts`](../packages/retroplug/ui/app/availableInstall.ts)):
+    the asked pack alone installs as before; a longer set, an already-installed ask, a provider choice or a refusal
+    opens the offer with that one choice.
 - **The re-resolve.** `ProjectStore.followPacks()` makes a store the module set's live project (the plugin's control
   plane, the UI's own stores where none shares its, a CLI session via `bootSession`); a later call by another store
   takes over. A registry commit, or a move in the packs' status (a live load answered: `subscribePackStatus`), schedules
@@ -707,16 +715,16 @@ focus.
   append a new placeholder): a success takes the placeholder's id and slot with its ROM, SRAM, state and roles; one
   still missing a pack keeps it with its needs read again; a build the engine refuses goes back to a placeholder
   (`discardToPlaceholder`). It then places the roles that arrived (`retryMissingRoles`), and rebuilds, after the
-  document is out and through the ordinary edit (so a refusal rolls back), a system whose late role has a construct
-  hook (`rebuildLateRoles`). A late kind's node stays out of the graph (`builtWithout`) until a re-resolve notes it
-  (a kind with no construct hook) or rebuilds its system (one with a hook): a store nobody registered with
-  `followPacks` never places it. A ROM provider that arrived (a cart's pack installed while its ROM runs) reaches the
-  running systems the same way: each gains the registered feature roles today's providers suggest for its ROM that it
-  lacks, composed as a load composes them ([`RoleRepair`](../packages/retroplug/src/roleRepair.ts)'s `withMissingFeatureRoles`, `suggestedFirst`), kept running when none of
-  them has a construct hook (`attachArrivedRoles`) and rebuilt in place, battery and working song carried, when one
-  does (`rebuildForArrivedRoles`), so a cart installed live needs no restart. Refused role nodes on an already-live
-  system are left out (`leaveOutRefusedRole`); a refusal of the system's own node keeps it with a warning. One notify
-  goes out per re-resolve, and the project is as clean or dirty as it was.
+  document is out and through the ordinary edit (so a refusal rolls back), a system whose late role has a construct hook
+  (`rebuildLateRoles`). A late kind's node stays out of the graph (`builtWithout`) until a re-resolve notes it (a kind
+  with no construct hook) or rebuilds its system (one with a hook): a store nobody registered with `followPacks` never
+  places it. A ROM provider that arrived (a cart's pack installed while its ROM runs) reaches the running systems the
+  same way: each gains the registered feature roles today's providers suggest for its ROM that it lacks, composed as a
+  load composes them ([`RoleRepair`](../packages/retroplug/src/roleRepair.ts)'s `withMissingFeatureRoles`,
+  `suggestedFirst`), kept running when none of them has a construct hook (`attachArrivedRoles`) and rebuilt in place,
+  battery and working song carried, when one does (`rebuildForArrivedRoles`), so a cart installed live needs no restart.
+  Refused role nodes on an already-live system are left out (`leaveOutRefusedRole`); a refusal of the system's own node
+  keeps it with a warning. One notify goes out per re-resolve, and the project is as clean or dirty as it was.
 - **Refusals.** `src/packs/refusals.ts` holds where a pack was refused as this module set hears of it: the native
   table's (`__rp_packRefusals`), this loader's, and this context's Engine's (each `setGraph` answer's `refusedPacks`).
   `statusOf` reads them for a need; once a pack has loaded here (`noteLoadedPack`), the table's and the loader's
@@ -724,15 +732,15 @@ focus.
   instance's Engine reads refused in that instance only. `loadPackNow` clears the id's stale refusals (`forgetRefused`)
   before it loads.
 - **The catch-up.** `catchUpPacks(builders?)` (`src/packs/loadPackNow.ts`) is `loadPackNow` without the native load:
-this
-  module set's loader again over the packs the process table holds, which loads the parts of the ones this module set
-  has not loaded or refused (the plugin's instances each have a module set of their own, and a live load in one reaches
-  the others through the follower registry, [02](02-native-host.md#packs-a-packages-native-part-loaded-at-run-time)).
-  A commit schedules the re-resolve as always; a catch-up that committed nothing, or refused a pack beside one that
-  committed, calls `packStatusChanged()`. It never rejects. The control plane binds it as `__rp_packCatchUp(scope)`,
-  and a scope other than `"editor"` runs it with `withoutUiParts`: another editor's pass runs while that editor's LVGL
-  instance is current, so this instance's `ui` and `views` parts are imported only by its own editor, whose `mountUI`
-  runs `loadUiPacks()` each time and loads the ones its module set lacks.
+  this module set's loader again over the packs the process table holds, which loads the parts of the ones this module
+  set has not loaded or refused (the plugin's instances each have a module set of their own, and a live load in one
+  reaches the others through the follower registry,
+  [02](02-native-host.md#packs-a-packages-native-part-loaded-at-run-time)). A commit schedules the re-resolve as always;
+  a catch-up that committed nothing, or refused a pack beside one that committed, calls `packStatusChanged()`. It never
+  rejects. The control plane binds it as `__rp_packCatchUp(scope)`, and a scope other than `"editor"` runs it with
+  `withoutUiParts`: another editor's pass runs while that editor's LVGL instance is current, so this instance's `ui` and
+  `views` parts are imported only by its own editor, whose `mountUI` runs `loadUiPacks()` each time and loads the ones
+  its module set lacks.
 
 **Known limits** (accepted; the open work is in [07](07-remaining-work.md#downloadable-packs)):
 
@@ -761,35 +769,35 @@ this
 
 ### The menu - [`screens/menu/`](../packages/retroplug/ui/screens/menu)
 
-- [`menuTree.ts`](../packages/ui/ts/menu/menuTree.ts) is the pure data model:
-  `MenuItem { id, label, kind: "action"|"submenu"|"separator"|"cycler"|"actionCycler", … }` where each leaf carries its
-  own effect callback (no dispatch). An **`actionCycler`** is the flat alternative to a one-row submenu: the row carries
-  an `actions` list and, **while focused**, renders as `[0] TR-606   <  Export...  >` (unfocused it is just its label -
-  the element belongs to the cursor), Left/Right picking which verb shows and Enter **running** it (where a `cycler`'s
-  Enter *steps*). Which verb a row is showing is transient state in `useMenuInput.ts` - the tree is rebuilt from scratch every
-  render and holds no selection. A verb may carry its own `keepOpen`, overriding the row's (a `Select` you run
-  repeatedly, beside an `Export...` that opens a dialog). Every tracker **asset** list uses it (`assetRow` in
-  `assetMenu.ts` - kits, themes/palettes, fonts alike), so a slot's verbs cost no extra level of menu. The element's
-  width is fixed by the zoom alone, so the arrows land in the same columns on every such row regardless of which list it
-  belongs to. Asset rows carry two markers, meaning different things: **`*` is the LIVE slot** (what the cart is set to)
-  and **`~` an overridden one** (contents replaced from disk); a slot can be both (`[0] NEON *~`). A console with a live
-  slot implements `selectedSlot`/`selectSlot` on its `AssetMenuSpec`, which is what puts a leading `Select` verb on
-  every row but the live one - BlipToaster's theme + font do, so their lists ARE the picker rather than a cycler
-  elsewhere naming a slot by number. Unlike every other row, an `actionCycler` is a **`Box` of labels, not a single
-  `Text`** - the arrows hold fixed positions as real widgets rather than by space-padding, so the row's alignment is
-  geometry and does not depend on the face being monospaced (which it currently is): name at the row's left
-  (`justify-content: space-between`), then a fixed-width element at the right made of three explicit columns,
-  `arrow | verb | arrow`. Two consequences. The Box must be told its **height** (LVGL gives a plain object a default
-  size and lv_binding_js exposes no `LV_SIZE_CONTENT`), so `Menu.tsx` measures a real `Text` row and sizes Box rows to
-  match - don't derive it from `itemFont`, which is snapped to the nearest size the font table carries. And `flex-grow`
-  is unusable on the children: lv_binding_js's flex pipe drops it unless the child's own style also says
-  `display: "flex"`. The UI harness composes a non-label widget's text from its descendant labels
-  (`RenderCore::widgetInfo`), so `navTo` / `focused().text` still see these rows. The **mouse aims at the cells**:
-  clicking the verb runs it, clicking an arrow steps the pick, and clicking the row body only moves the cursor - so a
-  click can't run a verb the pointer was never over, which matters because the element is invisible until the row is
-  focused. Each cell hover-highlights and stops the click bubbling (Texts are created `LV_OBJ_FLAG_EVENT_BUBBLE`). That
-  splits the two paths that used to share the row's `onClick`, so **keypad Enter is handled on the key bus instead** -
-  LVGL routes it through the same `CLICKED` event the mouse uses, and only the row body should answer that one.
+- [`menuTree.ts`](../packages/ui/ts/menu/menuTree.ts) is the pure data model: `MenuItem { id, label, kind:
+  "action"|"submenu"|"separator"|"cycler"|"actionCycler", … }` where each leaf carries its own effect callback (no
+  dispatch). An **`actionCycler`** is the flat alternative to a one-row submenu: the row carries an `actions` list and,
+  **while focused**, renders as `[0] TR-606   <  Export...  >` (unfocused it is just its label - the element belongs to
+  the cursor), Left/Right picking which verb shows and Enter **running** it (where a `cycler`'s Enter *steps*). Which
+  verb a row is showing is transient state in `useMenuInput.ts` - the tree is rebuilt from scratch every render and
+  holds no selection. A verb may carry its own `keepOpen`, overriding the row's (a `Select` you run repeatedly, beside
+  an `Export...` that opens a dialog). Every tracker **asset** list uses it (`assetRow` in `assetMenu.ts` - kits,
+  themes/palettes, fonts alike), so a slot's verbs cost no extra level of menu. The element's width is fixed by the zoom
+  alone, so the arrows land in the same columns on every such row regardless of which list it belongs to. Asset rows
+  carry two markers, meaning different things: **`*` is the LIVE slot** (what the cart is set to) and **`~` an
+  overridden one** (contents replaced from disk); a slot can be both (`[0] NEON *~`). A console with a live slot
+  implements `selectedSlot`/`selectSlot` on its `AssetMenuSpec`, which is what puts a leading `Select` verb on every row
+  but the live one - BlipToaster's theme + font do, so their lists ARE the picker rather than a cycler elsewhere naming
+  a slot by number. Unlike every other row, an `actionCycler` is a **`Box` of labels, not a single `Text`** - the arrows
+  hold fixed positions as real widgets rather than by space-padding, so the row's alignment is geometry and does not
+  depend on the face being monospaced (which it currently is): name at the row's left (`justify-content:
+  space-between`), then a fixed-width element at the right made of three explicit columns, `arrow | verb | arrow`. Two
+  consequences. The Box must be told its **height** (LVGL gives a plain object a default size and lv_binding_js exposes
+  no `LV_SIZE_CONTENT`), so `Menu.tsx` measures a real `Text` row and sizes Box rows to match - don't derive it from
+  `itemFont`, which is snapped to the nearest size the font table carries. And `flex-grow` is unusable on the children:
+  lv_binding_js's flex pipe drops it unless the child's own style also says `display: "flex"`. The UI harness composes a
+  non-label widget's text from its descendant labels (`RenderCore::widgetInfo`), so `navTo` / `focused().text` still see
+  these rows. The **mouse aims at the cells**: clicking the verb runs it, clicking an arrow steps the pick, and clicking
+  the row body only moves the cursor - so a click can't run a verb the pointer was never over, which matters because the
+  element is invisible until the row is focused. Each cell hover-highlights and stops the click bubbling (Texts are
+  created `LV_OBJ_FLAG_EVENT_BUBBLE`). That splits the two paths that used to share the row's `onClick`, so **keypad
+  Enter is handled on the key bus instead** - LVGL routes it through the same `CLICKED` event the mouse uses, and only
+  the row body should answer that one.
 - [`menuDefs.ts`](../packages/retroplug/ui/screens/menu/menuDefs.ts) builds the start and instance menus over a
   `MenuContext` (stores + current values, rebuilt each render). Leaves call store methods directly, current values are
   baked into labels, and `browseThen` opens the OS dialog before applying. The instance menu runs project ops (Load /
@@ -925,15 +933,14 @@ Two concepts touched throughout this doc belong fully to **doc 04**:
   **Feature-roles** (LSDj-sync, mGB, the asset overrides) are pure TS whose config **never** gets a C++ struct (an
   `lsdj-sync`'s mode decides its Game Boy node's capture, which does). The control-plane `RoleRegistry` (built by
   `buildAppRegistry`) attaches feature roles to a system by ROM identity
-  ([`romProviders.ts`](../packages/retroplug/src/romProviders.ts), the TS replacement for the legacy build's native
-  `RomSniffer`, which is gone).
+  ([`romProviders.ts`](../packages/retroplug/src/romProviders.ts)).
 - **The protocol nodes.** A role whose work is the audio thread's runs as a script node of its own (its package's
   `ts/protocol.ts`; the controller session is the launchpad pack's,
   [`packages/launchpad/ts/nodes.ts`](../packages/launchpad/ts/nodes.ts)), which `buildGraph` places for each system that
   has the role ([`graph/protocolNodes.ts`](../packages/retroplug/src/graph/protocolNodes.ts)), beside the MIDI routing
   and the controller session it places from the project's settings. They are in the bundle every Engine embeds, inside
   the script host's **bare QuickJS audio context**: the distinct runtime, never shared with the control-plane runtime.
-  Their settings are zod-free ([`graph/settingsSchema.ts`](../packages/core/ts/settingsSchema.ts)), so the bundle holds
+  Their settings are zod-free ([`settingsSchema.ts`](../packages/core/ts/settingsSchema.ts)), so the bundle holds
   no zod.
 
 Doc 04 covers the nodes' ports and settings, what each does per block, the drift-exact PPQ clock in JS, and how
@@ -943,9 +950,6 @@ Doc 04 covers the nodes' ports and settings, what each does per block, the drift
 
 ## Not yet built / deferred
 
-- **The About panel** is the one menu item still marked deferred in
-  [`menuDefs.ts`](../packages/retroplug/ui/screens/menu/menuDefs.ts). The keyboard/gamepad bindings editor, Open
-  Settings Folder, and the LSDj Mode submenu are all built.
 - The `ui?` field on a `RoleType` (a role's own settings render descriptor) is present in the model but not yet
   consumed: it is the seam a role-owned settings UI will use (kit patching does not need it; `lsdj-assets` splices at
   construct).

@@ -1074,7 +1074,6 @@ partial `.rpp` is on disk, so the legs that render it run on a broken fixture. I
 
 - Comments across the tree still tell history ("ported from legacy", "used to", commit hashes) or carry the em
   dash; the menu modules' history is cleaned.
-- [spec/03](03-ts-layer.md) lists a `savFromJson` method that does not exist, stale line anchors and dead hooks.
 - [sms-support.md](../docs/sms-support.md) names defines that do not exist.
 
 ## Deferred
