@@ -2,15 +2,15 @@
 //
 // quickjs-ng's JS_NewClassID caches each class id in a process-global static but allocates from a
 // PER-RUNTIME counter. A runtime that REUSES a static id an earlier runtime already set does not advance
-// its own counter — so when a second TjsHostRuntime (a DAW constructs one to scan the plugin, frees it,
+// its own counter, so when a second TjsHostRuntime (a DAW constructs one to scan the plugin, frees it,
 // then constructs the one it uses) reuses txiki's cached class ids and a later library registers FRESH
 // native classes (lv_binding_js, when the editor attaches), those fresh ids collide with a live txiki
-// class and JS_SetClassProto overwrites its prototype. The real-world symptom was TextDecoder.prototype
-// .decode going missing in the plugin's editor runtime only — the config load threw, React never mounted,
-// and the VST3/VST2 UI was blank while the standalone (single runtime) rendered fine.
+// class and JS_SetClassProto overwrites its prototype. The visible symptom is TextDecoder.prototype
+// .decode going missing in the plugin's editor runtime only: the config load throws, React never mounts,
+// and the VST3/VST2 UI is blank while the standalone (single runtime) renders fine.
 //
 // dpfjs::syncClassIdAllocator (ClassIdSpace.hpp) closes it by advancing the runtime's counter past the
-// true registered high-water via the public JS_IsRegisteredClass — self-sizing (no magic constant) and
+// true registered high-water via the public JS_IsRegisteredClass, self-sizing (no magic constant) and
 // hole-proof (past the MAX registered id, not the first gap).
 //
 // Run via `pnpm test:plugin`.
@@ -47,7 +47,7 @@ std::string decodeHi(JSContext* ctx) {
 }
 
 // Register `n` fresh native classes on ctx via the same JS_NewClassID(process-global static) idiom txiki
-// and lv_binding_js use — standing in for lv_binding_js's LVGL component registration. Each gets a plain
+// and lv_binding_js use, standing in for lv_binding_js's LVGL component registration. Each gets a plain
 // prototype WITHOUT a `decode` method, so any that lands on txiki's Utf8Decoder id strips TextDecoder.
 void registerFreshClasses(JSContext* ctx, int n, JSClassID* ids) {
     JSRuntime* rt = JS_GetRuntime(ctx);
@@ -63,7 +63,7 @@ void registerFreshClasses(JSContext* ctx, int n, JSClassID* ids) {
 } // namespace
 
 TEST_CASE("TextDecoder survives a fresh native-class batch in a reused runtime", "[classid]") {
-    // A first runtime sets txiki's process-global class-id statics, then is freed — the DAW's scan pass.
+    // A first runtime sets txiki's process-global class-id statics, then is freed: the DAW's scan pass.
     {
         TjsHostRuntime scan;
         REQUIRE(scan.init());
@@ -105,7 +105,7 @@ TEST_CASE("syncClassIdAllocator advances past the max registered id (hole-proof)
 
 TEST_CASE("syncClassIdAllocator clears a reused class block (second-editor case)", "[classid]") {
     // A first runtime fresh-allocates a class block (caching statics + advancing its counter); a second
-    // runtime reuse-registers those same statics (growing class_count without advancing its counter) —
+    // runtime reuse-registers those same statics (growing class_count without advancing its counter):
     // modelling lv_binding_js on a 2nd editor. After the post-registration sync, a later fresh id must
     // clear the reused block.
     static JSClassID s_libA[48] = {}; // process-global statics, like lv_binding_js's

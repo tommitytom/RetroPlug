@@ -6,9 +6,8 @@
 //   whole of it gives, bit for bit: every kernel carries its state across the split.
 // - A warmed process allocates and frees nothing (the counting allocator; the C library's blocks are counted too
 //   where this build can see them, which matters for r8brain, whose own allocator is malloc).
-// - Biquad: the eight coefficient calculators and the loop, written out here from 12905a59's lsdj/Effects.cpp before
-//   the arithmetic moved into src/dsp/, give the kernel's coefficients (every field bit for bit) and its filtered
-//   buffer sample for sample.
+// - Biquad: the eight coefficient calculators and the loop, written out here as an independent reference, give the
+//   kernel's coefficients (every field bit for bit) and its filtered buffer sample for sample.
 // - Dither: the same seed gives the same codes and a different seed different noise; the four algorithms without a
 //   padded reference (HighPassTPDF, ShapedTPDF, ErrorDiffusion, None) give the kit path's whole-buffer loops' codes;
 //   Sierra Lite and JJN, kept as a few past errors, give the codes their padded whole-buffer arithmetic gives; and the
@@ -98,7 +97,7 @@ std::ptrdiff_t firstDifference(const std::vector<T>& a, const std::vector<T>& b)
 /** The same bits, so a -0.0f where 0.0f was expected counts as a difference where `==` would not. */
 bool sameBits(float a, float b) { return std::memcmp(&a, &b, sizeof(float)) == 0; }
 
-// ---- the padded whole-buffer forms of Sierra Lite and JJN (the legacy AudioDithering arithmetic) ----------------
+// ---- the padded whole-buffer forms of Sierra Lite and JJN (the textbook arithmetic) -----------------------------
 // Codes as floats in [0, 2^bits - 1], so the kernel's streaming form is held to the padded arithmetic bit for bit.
 
 std::vector<float> paddedSierraLite(std::vector<float> buf, int bitDepth) {
@@ -149,8 +148,7 @@ std::vector<float> paddedJjn(std::vector<float> buf, int bitDepth) {
 }
 
 // ---- the kit path's dithers, written out as independent references --------------------------------------------------
-// The two TPDF algorithms and error diffusion, verbatim from 12905a59's lsdj/Effects.cpp before the arithmetic moved
-// into src/dsp/, with the kit path's no-dither branch beside them. The RNG is handed in rather than drawn from the
+// The two TPDF algorithms and error diffusion as whole-buffer loops, with the kit path's no-dither branch beside them. The RNG is handed in rather than drawn from the
 // buffer here: the kernel salts `inputSeed` itself, so the reference starts from `mt19937(inputSeed ^ salt)`, the word
 // the kernel's `init` seeds. Codes as floats in [0, 2^bits - 1], the same shape the padded references give.
 
@@ -238,9 +236,9 @@ std::vector<float> noDither(std::vector<float>& buf, int bitDepth) {
     return buf;
 }
 
-// ---- the kit path's biquad as it was before the kernel ------------------------------------------------------------
-// The eight RBJ calculators and the loop, copied verbatim from lsdj/Effects.cpp with their types, so the bodies need no
-// edit and this file needs no reflect-cpp or core link: what the kernel's coefficients and its filtered buffer are
+// ---- the reference biquad -----------------------------------------------------------------------------------------
+// The eight RBJ calculators and the loop, with types of their own, so
+// this file needs no reflect-cpp or core link: what the kernel's coefficients and its filtered buffer are
 // held to, bit for bit.
 
 constexpr float kPi = 3.14159265358979323846f;
@@ -383,7 +381,7 @@ void updateCoefficients(const FilterEffect& effect, FilterState& s) {
     }
 }
 
-/** The old whole-buffer pass: the coefficients once, then the direct form I loop, its feedback before the clamp. */
+/** The reference whole-buffer pass: the coefficients once, then the direct form I loop, its feedback before the clamp. */
 std::vector<float> referenceBiquad(const FilterEffect& effect, float sampleRate, std::vector<float> target) {
     FilterState s;
     s.sampleRate = sampleRate;
@@ -401,7 +399,7 @@ std::vector<float> referenceBiquad(const FilterEffect& effect, float sampleRate,
     return target;
 }
 
-/** The coefficients the old calculators give, for the field-for-field comparison. */
+/** The coefficients the reference calculators give, for the field-for-field comparison. */
 FilterState referenceFilterState(const FilterEffect& effect, float sampleRate) {
     FilterState s;
     s.sampleRate = sampleRate;
@@ -457,8 +455,8 @@ std::vector<float> streamResample(double inRate, double outRate, const std::vect
     return out;
 }
 
-// ---- risa's DMC encoder as it was before the kernel ---------------------------------------------------------------
-// The retired whole-buffer encoder function, verbatim, with the byte packing and the pad it did around the bits. The
+// ---- risa's whole-buffer DMC encoder, the reference ---------------------------------------------------------------
+// The encoder function, verbatim, with the byte packing and the pad it did around the bits. The
 // kernel outputs one bit per sample instead, so a case packs its bits the same way before comparing the two.
 
 constexpr std::size_t kDmcLengthStep = 16;
@@ -535,7 +533,7 @@ std::vector<std::uint8_t> referenceConvertF32ToDpcm(const std::vector<float>& f3
     return referencePadToDmcLength(std::move(out));
 }
 
-/** The kernel's one-byte-per-bit output packed and padded the way the retired encoder packed and padded it. */
+/** The kernel's one-byte-per-bit output packed and padded the way the reference encoder packs and pads it. */
 std::vector<std::uint8_t> packDpcmBits(const std::vector<std::uint8_t>& bits) {
     std::vector<std::uint8_t> out((bits.size() + 7) / 8, 0);
     for (std::size_t i = 0; i < bits.size(); ++i)
@@ -831,8 +829,8 @@ TEST_CASE("Sierra Lite and JJN as past errors give their padded arithmetic's cod
 TEST_CASE("the dithers without a padded reference give the old whole-buffer loops' codes", "[dsp][dither]") {
     // HighPassTPDF (the kit default), ShapedTPDF, ErrorDiffusion and None were held only by the streaming case, which
     // compares the kernel with itself, and by the eight-code golden, which cannot see a reordering: on silence
-    // (in + 1) * halfScale and in * halfScale + halfScale are both exactly 7.5. The references below are the legacy
-    // loops verbatim, seeded from the word the kernel salts, over the padded pair's inputs and splits at three depths:
+    // (in + 1) * halfScale and in * halfScale + halfScale are both exactly 7.5. The references below are whole-buffer
+    // loops, seeded from the word the kernel salts, over the padded pair's inputs and splits at three depths:
     // the kit's 4 bits, 8, and 16, where a rounding of `value` one ulp apart reaches a code's boundary often enough to
     // show. At 4 bits the gap is wide: one ulp of a value near 8 is about a millionth of a code, so a flip is roughly a
     // one-in-a-million sample (an estimate, not a measurement), which is why the kit baseline cannot see it.
@@ -909,7 +907,7 @@ TEST_CASE("the DPCM kernel's bits, packed, are the pre-kernel encoder's bytes", 
         }
     }
 
-    // No samples: no bits, and the one-byte slot the retired encoder's pad gives an empty stream.
+    // No samples: no bits, and the one-byte slot the reference encoder's pad gives an empty stream.
     CHECK(packDpcmBits({}) == std::vector<std::uint8_t>{0});
     CHECK(referenceConvertF32ToDpcm({}, true) == std::vector<std::uint8_t>{0});
 }

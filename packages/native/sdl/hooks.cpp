@@ -46,14 +46,14 @@ JSValue jsQuitWindow(JSContext*, JSValueConst, int, JSValueConst*) {
 }
 // A WM-controlled window (a fullscreen handheld, or a window a tiling compositor tiled) → the UI fits its grid
 // via zoom rather than resizing. A floating desktop window is ours to size, so the App's fit-to-grid effect
-// drives resizes. Mirrors PluginUI::isWindowSizeControlled — the latch that keeps us from fighting the WM.
+// drives resizes. Mirrors PluginUI::isWindowSizeControlled, the latch that keeps us from fighting the WM.
 JSValue jsIsWindowSizeControlled(JSContext* ctx, JSValueConst, int, JSValueConst*) {
     return JS_NewBool(ctx, g_app ? g_app->wmControlled : 1);
 }
 // __rp_setWindowSize(w, h): grow/shrink the window to the grid. Mirrors the DPF standalone, where setSize() →
 // the platform resize callback reallocs the LVGL buffer + emits "resize"; SDL gives us no such callback, so
 // requestWindowSize asks the WM and the SDL_WINDOWEVENT_SIZE_CHANGED handler does the realloc. Inert once the
-// WM owns geometry (a fullscreen handheld, or a tiling compositor) — requestWindowSize handles that.
+// WM owns geometry (a fullscreen handheld, or a tiling compositor); requestWindowSize handles that.
 JSValue jsSetWindowSize(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
     if (!g_app || argc < 2) return JS_UNDEFINED;
     std::uint32_t w = 0, h = 0;
@@ -81,13 +81,13 @@ JSValue jsOpenPath(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
 
 // Deliver a native file dialog's pick into JS by calling the __rp_onFileBrowserResult resolver the real
 // Backend registered (empty path = cancel → null). Same shared context / UI thread that pumps the JS loop,
-// so a direct call is safe — the awaiting Promise settles on the next tick. Copy of PluginUI::uiFileBrowserSelected.
+// so a direct call is safe; the awaiting Promise settles on the next tick. Copy of PluginUI::uiFileBrowserSelected.
 void deliverFileBrowserResult(JSContext* ctx, const std::string& path) {
     jsDeliverFileBrowserResult(ctx, path.c_str());
 }
 
 // __rp_openFileBrowser(title, patterns, saving, defaultName, startDir, directory): open the OS-native file
-// dialog (bound only where NativeFileDialog::available()). Async — the pick is delivered later by
+// dialog (bound only where NativeFileDialog::available()). Async: the pick is delivered later by
 // pollFileDialog. `patterns` is a whitespace-separated glob list; `directory` picks a FOLDER (the render
 // "Output Dir"); `saving` seeds the save name with defaultName.
 JSValue jsOpenFileBrowser(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
@@ -117,7 +117,7 @@ void pollFileDialog(AppState& a) {
     });
 }
 
-// __rp_getTransport(): { playing, external, bpm, localBpm } — the state behind the Instance menu's MIDI Clock
+// __rp_getTransport(): { playing, external, bpm, localBpm }: the state behind the Instance menu's MIDI Clock
 // submenu. `bpm` is the tempo in force (an external master's when `external`); `localBpm` is our own setting,
 // which is what comes back when the master goes away. Standalone-only: a DAW / the DPF standalone take the
 // transport from their host, so those builds never bind this and the submenu is absent.
@@ -386,7 +386,7 @@ void installWindowHooks(JSContext* ctx) {
     bind("__rp_audioBackendDrivers", jsAudioBackendDrivers, 1);
     bind("__rp_audioApply", jsAudioApply, 1);
     bind("__rp_audioStatus", jsAudioStatus, 0);
-    // Local transport (Instance menu > Transport) — standalone-only, like the audio/MIDI device seams.
+    // Local transport (Instance menu > Transport), standalone-only, like the audio/MIDI device seams.
     bind("__rp_getTransport", jsGetTransport, 0);
     bind("__rp_setTransport", jsSetTransport, 1);
     bind("__rp_setClockBpm", jsSetClockBpm, 1);
@@ -395,7 +395,7 @@ void installWindowHooks(JSContext* ctx) {
     bind("__rp_midiDescribe", jsMidiDescribe, 0);
     bind("__rp_midiState", jsMidiState, 0);
     bind("__rp_midiApply", jsMidiApply, 2);
-    // The OS-native file dialog — only where a desktop helper exists (zenity/kdialog/…). Where none does
+    // The OS-native file dialog: only where a desktop helper exists (zenity/kdialog/…). Where none does
     // (the muOS handheld, a bare container) we DON'T bind it: useFileBrowser sees no nativeHook and the
     // "File Dialogs: OS Native" toggle transparently stays in-app. The self-test forces the bind to prove it.
     if (retroplug::ui::NativeFileDialog::available() || std::getenv("RETROPLUG_SDL_DIALOG_SELFTEST"))

@@ -1,4 +1,4 @@
-// retroplug-host — a minimal txiki/QuickJS host that runs a TS test
+// retroplug-host: a minimal txiki/QuickJS host that runs a TS test
 // bundle over a real `Backend`. It binds `globalThis[Symbol.for("plugin")].__rpcSend` to the
 // whole backend RPC surface (every facet, over HostServices' Engine and cores) - the same
 // namespace the plugin host uses, so one TS adapter (realBackend.ts) serves both.
@@ -272,7 +272,7 @@ int main(int argc, char** argv) try {
         [&harnessSurface](std::span<const std::uint8_t> bytes) { return harnessSurface.queueInput(bytes); });
 
     // rpcpp server over the QuickJS object codec (marshals request/response as live JS objects against
-    // ctx — nothing serialized). No primary object: every facet is mounted cross-object. Async sink unused.
+    // ctx: nothing serialized). No primary object: every facet is mounted cross-object. Async sink unused.
     rpcpp::QuickJSTransport transport(ctx, [](JSContext*, JSValue) {});
     BackendRpcServer server(transport, rpcpp::QuickJSCodec{ctx});
     registerAllBackendRpc(server, svc.host, svc.engineSvc, debugSvc, driver);
@@ -291,7 +291,7 @@ int main(int argc, char** argv) try {
 
     JSValue global = JS_GetGlobalObject(ctx);
 
-    // globalThis[Symbol.for("plugin")] = { __rpcSend } — the namespace realBackend.ts targets.
+    // globalThis[Symbol.for("plugin")] = { __rpcSend }, the namespace realBackend.ts targets.
     rp::host::bindPluginNamespace(host, server);
 
     // globalThis.tjs.exit is txiki's own, and this host installs nothing over it: txiki freezes `tjs` before an embedder

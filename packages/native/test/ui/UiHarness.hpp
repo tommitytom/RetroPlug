@@ -4,13 +4,13 @@
 //
 // Composes the backend-agnostic RenderCore (LVGL + LvglJsEngine + snapshot/queries/input) with the
 // backend service graph: it mounts the host + emulator facets as `__rpcSend` on
-// globalThis[Symbol.for("plugin")] — the exact namespace realBackend.ts targets — then evals the
+// globalThis[Symbol.for("plugin")], the exact namespace realBackend.ts targets, then evals the
 // UI bundle and mounts React. This is the plugin's control-plane bring-up
 // (PluginDSP::bootControlPlane) minus the audio thread, plus a display: blocks, and the script nodes in them, run only
 // when a test calls advance(), on the test's thread.
 //
 // The bind is synchronous (the reply is materialized inline in __rpcSend) to match realBackend.ts's
-// synchronous JSON-RPC client — no async "rpc-message"/pumpAsync path.
+// synchronous JSON-RPC client: no async "rpc-message"/pumpAsync path.
 
 #include <cstdint>
 #include <memory>
@@ -37,7 +37,7 @@ public:
     // mount React. Returns false if any stage fails. Call once.
     bool boot();
 
-    // The render scaffold — the runner drives pump/snapshot/queries/input through it.
+    // The render scaffold: the runner drives pump/snapshot/queries/input through it.
     RenderCore& core() { return core_; }
 
     // Advance the emulator by `ms` (discarding the rendered audio) so tiles receive live frames. The

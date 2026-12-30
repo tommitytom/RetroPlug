@@ -14,7 +14,7 @@
 
 // Minimal RAII wrappers around miniz's in-memory zip APIs. Project files use
 // these to bundle `project.json` plus the per-system binary entries (ROMs,
-// SRAM, savestates) into a single deflate-compressed PKZIP blob — same blob
+// SRAM, savestates) into a single deflate-compressed PKZIP blob: same blob
 // shape used for `.rplg` files on disk and DPF `getState`/`setState`.
 //
 // Scope intentionally narrow: heap writer + memory reader. No file-path

@@ -11,14 +11,14 @@
 namespace retroplug::sdl {
 
 
-// retroplug-sdl — the standalone RetroPlug for framebuffer handhelds (Anbernic / muOS) and any plain
+// retroplug-sdl: the standalone RetroPlug for framebuffer handhelds (Anbernic / muOS) and any plain
 // Linux desktop, hosted on SDL2 instead of DPF/pugl. muOS has no X11 (fbdev + Mali EGL only), so the
-// DPF JACK standalone — whose window comes from pugl's X11-only Linux backend — can't run there. This
+// DPF JACK standalone, whose window comes from pugl's X11-only Linux backend, can't run there. This
 // host reuses the ENTIRE core (retroplug-backend Engine + cores + txiki runtime, and the SAME embedded
 // control-plane + React/LVGL UI bytecode the plugin ships) and swaps only the thin shell:
 //
 //   * window + present : SDL2 software renderer (LVGL renders into a CPU ARGB8888 buffer; we upload it
-//                        with SDL_UpdateTexture + SDL_RenderCopy — SDL drives Mali GLES2 internally, so
+//                        with SDL_UpdateTexture + SDL_RenderCopy; SDL drives Mali GLES2 internally, so
 //                        no manual GL, no desktop-GL-over-Mali fuss).
 //   * audio            : the audio packages' AudioHost owns the device and calls this app's client, which drives
 //                        Engine::processBlock per block (mirrors PluginDSP::run, minus DPF).
@@ -51,7 +51,7 @@ bool bootControlPlane(AppState& a) {
     rp_register_package_rpc(*a.server, a.providers);
     a.server->addDiscoveryMethod();
 
-    // globalThis[Symbol.for("plugin")] = { __rpcSend } — the namespace realBackend.ts targets.
+    // globalThis[Symbol.for("plugin")] = { __rpcSend }, the namespace realBackend.ts targets.
     rp::host::bindPluginNamespace(a.host, *a.server);
 
     // Cores are built at this rate and re-rated once by prepare when the device opens (the startup order, E13): set it
@@ -271,7 +271,7 @@ int main(int argc, char** argv) {
     }
 
     // Test hook: reconfigure to a wide output (RETROPLUG_SDL_TEST_MULTIOUT=<N ch>) and report the obtained
-    // channel count — proves the N-channel device open + planar multi-out render + interleave stride.
+    // channel count: proves the N-channel device open + planar multi-out render + interleave stride.
     if (const char* env = std::getenv("RETROPLUG_SDL_TEST_MULTIOUT")) {
         const int ch = std::atoi(env);
         if (ch > 0) {
@@ -305,7 +305,7 @@ int main(int argc, char** argv) {
     }
 
     // Test hook: drive the MIDI-clock → transport estimator with a synthetic clock at RETROPLUG_SDL_TEST_CLOCK
-    // BPM and report the derived tempo/transport (deterministic — no wall-clock dependence).
+    // BPM and report the derived tempo/transport (deterministic: no wall-clock dependence).
     if (const char* env = std::getenv("RETROPLUG_SDL_TEST_CLOCK")) {
         double target = std::atof(env);
         if (target <= 0.0) target = 140.0;
@@ -339,7 +339,7 @@ int main(int argc, char** argv) {
     // Test hook: drive the desktop wheel headlessly. RETROPLUG_SDL_TEST_WHEEL=<notches> pushes a real
     // SDL_MOUSEMOTION + SDL_MOUSEWHEEL pair through the SDL queue (the exact path a physical wheel takes)
     // once the React menu has settled, and the handler logs the translated notches + cursor. It reports
-    // scrolled=0 on the start menu, which fits the window — nothing here can open an overflowing menu, so
+    // scrolled=0 on the start menu, which fits the window: nothing here can open an overflowing menu, so
     // the scroll itself is asserted end-to-end by the shared `pnpm test:ui wheel-scroll` instead.
     const char* wheelTest = std::getenv("RETROPLUG_SDL_TEST_WHEEL");
     app.logWheel = wheelTest != nullptr;
@@ -475,7 +475,7 @@ int main(int argc, char** argv) {
     // Tear the UI down in the order the LVGL lifecycle expects. Disable invalidation FIRST so the widget
     // deletes below don't walk styles into freed memory (lv_obj_invalidate early-outs). Then detachDisplay()
     // unmounts React + async-deletes every widget (and the window root); a single lv_timer_handler() flushes
-    // that async-delete queue. Do NOT lv_obj_clean(screen) beforehand — that deletes the same widgets
+    // that async-delete queue. Do NOT lv_obj_clean(screen) beforehand: that deletes the same widgets
     // synchronously, so the async deletes detachDisplay queued then run over freed objects (a UAF that
     // survives on Linux's allocator but is a hard EXC_BAD_ACCESS on macOS / under MALLOC_PERTURB_).
     if (app.display) lv_display_enable_invalidation(app.display, false);

@@ -1,6 +1,6 @@
 #pragma once
 
-// RenderHost — a self-contained, headless audio-render environment: a BARE QuickJS runtime (no txiki, no
+// RenderHost: a self-contained, headless audio-render environment: a BARE QuickJS runtime (no txiki, no
 // libuv) + its own Engine + the in-process RPC bridge, running the render set's entry
 // (packages/retroplug/src/render/worker.ts, rp:render) as a module over the shared module set's contracts. It is the
 // "retroplug-cli render" pipeline, driven synchronously on the calling thread: the body of an engine job, run on a pool worker

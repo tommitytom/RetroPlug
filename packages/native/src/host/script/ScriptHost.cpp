@@ -2100,8 +2100,7 @@ bool ScriptHost::loadInto(Pack& pack, std::span<const Chunk> chunks, std::string
     }
     // What the load leaves in cycles in the audio runtime, its top level's and the descriptors' below, goes at the first
     // quiescent reclaim (the built-in pack's) or at the load's end (a loaded pack's), rather than waiting for a block's
-    // threshold GC. (The production bundle left about 144 KiB while zod and the DSP kernel were in it; it has left none
-    // since B3b.)
+    // threshold GC. (The production bundle, which carries neither zod nor any DSP code, leaves none.)
     pack.garbage = true;
     // The definitions, in the same order in both contexts (the same bundle ran in each).
     JSValue lists[2];
@@ -2141,7 +2140,7 @@ bool ScriptHost::loadInto(Pack& pack, std::span<const Chunk> chunks, std::string
         }
         JS_FreeValue(control, id);
         if (type.id.empty()) return fail(at + " has no id");
-        // A loaded pack's types are named under its id (the built-in pack's predate the rule: rp.midi.route, ...), so its
+        // A loaded pack's types are named under its id (the built-in pack's are exempt: rp.midi.route, ...), so its
         // namespace meets another's only where one pack's id runs on into another's ("a" beside "a.b", or "rp.midi"
         // beside the built-in rp.midi.route), and there the registry refuses the type a second pack would take. An app
         // pack's types (a downloaded pack's protocol part) are the exception: they are named by the pack that brought

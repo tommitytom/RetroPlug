@@ -241,7 +241,7 @@ TEST_CASE("a runtime freed with a pack part still pending frees cleanly", "[pack
         evalModule(rt, "import('pack:pmpending/app').catch(() => {});");
         for (int i = 0; i < 5; ++i) rt.host.pump();
         CHECK(readString(rt, "typeof globalThis.__rp_packList") == "function");
-    }  // each free here used to touch a freed module (an abort in a normal build, an ASan report under it)
+    }  // no free here may touch a freed module (an abort in a normal build, an ASan report under it)
     SUCCEED();
 }
 

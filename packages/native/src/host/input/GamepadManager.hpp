@@ -1,6 +1,6 @@
 // SDL2-backed game controller polling. Owned by LVGLPluginUI; polled from
 // uiIdle() on the UI thread. Avoids SDL's event queue (which is process-
-// global and would conflict with hosts that also use SDL) — uses
+// global and would conflict with hosts that also use SDL): uses
 // SDL_GameControllerUpdate + direct state queries with frame-to-frame
 // diffing to synthesise press / release / axis-cross events.
 
@@ -19,7 +19,7 @@ namespace retroplug {
 struct GamepadEvent {
     enum class Kind { Connected, Disconnected, Button, Axis };
     Kind kind;
-    int32_t pad;               // SDL_JoystickID — stable across hot-plug
+    int32_t pad;               // SDL_JoystickID, stable across hot-plug
     const char* name = nullptr;    // Connected only (SDL-owned string)
     const char* button = nullptr;  // Button only  (SDL-owned string)
     bool pressed = false;          // Button only

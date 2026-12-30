@@ -306,7 +306,7 @@ TEST_CASE("a launch's own settle deletes a development folder in the data root t
 
 TEST_CASE("a table given the data root holds a development folder inside it on a direct load too",
           "[packs-discovery]") {
-    // M4's live loads call the table directly, with no launch's discovery before them: the rule is the table's.
+    // Live loads call the table directly, with no launch's discovery before them: the rule is the table's.
     TempDir tmp;
     const auto dir = rp::host::packs::test::install(tmp.roots().data, "packfixture");
     {

@@ -309,7 +309,7 @@ TEST_CASE("SortScratch bounds a full reversed queue to a merge's moves, and allo
           "[graph][fixed-queue]") {
     // The worst shape a block can hand the sort: a Master System's level queue full (the midi door's longest message
     // and the bytes door's block, which is what SmsSyncRole sizes it to) and in decreasing offset order, which is a
-    // producer allowed to stamp offsets backwards. The insertion sort this replaced moved n * n / 2 entries there,
+    // producer allowed to stamp offsets backwards. An insertion sort moves n * n / 2 entries there,
     // about 2.8 G on the audio thread; a bottom-up merge moves each entry once a pass, about 1.3 M. The bound is the
     // sort's own work, counted by the entries, not a wall clock.
     constexpr std::size_t kCount = std::size_t(rp::kMidiInput.bytes) + rp::kBytesInput.bytes;

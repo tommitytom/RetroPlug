@@ -355,7 +355,7 @@ TEST_CASE("a settle between an install's unpack and its hold cannot take the id'
     std::string why;
     REQUIRE(writePackState(tmp.roots().data, PackState{}, &why));
     bool paused = false;
-    // The old window (between mkdir of the id and the staging lock's open) is before the unpack, so a seam after the
+    // A window between mkdir of the id and the staging lock's open would be before the unpack, so a seam after the
     // unpack cannot reach it; this holds the structural property instead: nothing of the id exists outside the hold.
     bool idFolderBeforeHold = true;
     bool stagedUnderInstall = false;

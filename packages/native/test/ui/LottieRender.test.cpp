@@ -1,13 +1,13 @@
-// Smoke test for the genuinely new capability behind the <Lottie> React component:
+// Smoke test for the capability behind the <Lottie> React component:
 // that lv_lottie actually rasterizes animated vector frames via ThorVG on a headless
 // software display. The lv_binding_js wrapper around it (Lottie native component + the
-// React comp) is mechanical — copied from GIF/Canvas — so it isn't what needs proving.
+// React comp) is mechanical, copied from GIF/Canvas, so it isn't what needs proving.
 // If ThorVG weren't compiled in, or LV_USE_LOTTIE were off, this translation unit
 // wouldn't build (the #error below) and lv_lottie_* wouldn't link.
 //
 // It drives the LVGL API directly (no JS engine) via a bare display + a caller-owned
 // ARGB8888 draw buffer, then asserts the buffer is (a) non-blank after a few ticks
-// and (b) different 20 frames later — i.e. ThorVG drew, and the animation advanced.
+// and (b) different 20 frames later, i.e. ThorVG drew, and the animation advanced.
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -96,7 +96,7 @@ TEST_CASE("lv_lottie rasterizes animated frames via ThorVG") {
     pump(20);
     std::vector<uint8_t> later(buf->data, buf->data + static_cast<size_t>(W) * H * 4);
 
-    // The animation advanced — a static rasterizer or a stuck timer would fail this.
+    // The animation advanced: a static rasterizer or a stuck timer would fail this.
     REQUIRE(std::memcmp(early.data(), later.data(), early.size()) != 0);
 
     lv_obj_delete(lottie);

@@ -1,8 +1,8 @@
 // Guards the per-context routing behind PluginUI's __rp_* window hooks (ContextTargets.hpp): two
 // JSContexts, each with its own registered owner, and an identically-bound C-function must reach ITS
-// context's owner — never a shared process-global (the bug this replaced, where a DAW's second editor
-// stole the first's window calls). Also checks that re-pointing / clearing one context leaves the other
-// untouched. A bare quickjs runtime per context is enough — no txiki/LVGL/PluginUI needed, which is the
+// context's owner, never a shared process-global (with which a DAW's second editor
+// steals the first's window calls). Also checks that re-pointing / clearing one context leaves the other
+// untouched. A bare quickjs runtime per context is enough: no txiki/LVGL/PluginUI needed, which is the
 // whole point of extracting the mechanism into a header.
 //
 // Exercised by `pnpm test:plugin` (builds + runs this Catch2 binary; exit code is pass/fail).
@@ -27,7 +27,7 @@ JSValue probe(JSContext* ctx, JSValueConst, int, JSValueConst*, int, JSValue* fu
     return JS_NewInt32(ctx, owner ? owner->id : -1);
 }
 
-// Bind probe() on `ctx`, carrying ctx's own slot — exactly how installWindowSizeHooks binds the real hooks.
+// Bind probe() on `ctx`, carrying ctx's own slot, exactly how installWindowSizeHooks binds the real hooks.
 void installProbe(JSContext* ctx, retroplug::ContextTargetTable<Owner>& table) {
     JSValue g    = JS_GetGlobalObject(ctx);
     JSValue data = retroplug::packContextTarget(ctx, table.slotFor(ctx));

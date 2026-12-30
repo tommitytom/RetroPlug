@@ -6,7 +6,7 @@
 // one copy of that setup so the two can't drift. It replicates only the cheap, non-GL subset of DPF's
 // LVGLWidget (deps/dpf-widgets/generic/LVGL.cpp).
 //
-// The caller still owns the parts that legitimately differ: lv_init() / lv_tick_set_cb (global — a simulated
+// The caller still owns the parts that legitimately differ: lv_init() / lv_tick_set_cb (global: a simulated
 // clock for tests vs SDL_GetTicks for the app), the draw buffer's storage + lifetime (SDL resizes it), the
 // flush callback (a no-op snapshot sink for tests vs dirty-rect tracking for SDL present), and teardown.
 
@@ -18,7 +18,7 @@ extern "C" {
     #include "lvgl.h"
 }
 
-#include "native/components/component.hpp"  // GetWindowInstance() — the lv_binding_js React-tree root
+#include "native/components/component.hpp"  // GetWindowInstance(): the lv_binding_js React-tree root
 
 namespace retroplug::ui {
 

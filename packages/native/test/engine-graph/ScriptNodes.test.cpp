@@ -1159,8 +1159,8 @@ TEST_CASE("the embedded script bundle loads, and registers the production script
     REQUIRE(host.load({&bundle, 1}, &error));
     CHECK(error.empty());
     // In the bundle's order: the MIDI routing, each role's protocol node, the controller session and LSDj's serial-out
-    // decoder, which buildGraph places (ProtocolNodes.test.cpp holds them to what the DSP kernel they replaced was
-    // recorded sending, the decoder by design aside). The carts' sync nodes are their packs'.
+    // decoder, which buildGraph places (ProtocolNodes.test.cpp holds them to recorded
+    // values). The carts' sync nodes are their packs'.
     const std::vector<std::string> ids{"rp.midi.route", "rp.mgb.midi", "rp.n8.midi-to-fifo", "rp.lsdj.sync",
                                        "rp.launchpad.session", "rp.lsdj.serial-out"};
     REQUIRE(host.package()->node_type_count == ids.size());
@@ -1235,7 +1235,7 @@ rp.register([rp.defineNode({ id: "rp.toy.badcreate", ports: { out: rp.events.out
 }
 
 TEST_CASE("what a bundle's load leaves in cycles is collected by the first quiescent reclaim, once", "[script][gc]") {
-    // The production bundle has left none since B3b took zod and the DSP kernel out of it, so a chunk loaded after it
+    // The production bundle leaves none, so a chunk loaded after it
     // leaves one: an array holding itself and 8 KiB, which its top level drops.
     const std::vector<std::uint8_t> cyclic =
         rp::host::test::compileToys("(function () { const a = [new Float64Array(1024)]; a.push(a); })();");

@@ -13,7 +13,7 @@
 
 class SystemBase;
 
-// The control plane's ONE door to a system's video frame / savestate / SRAM — an owned, id-keyed
+// The control plane's ONE door to a system's video frame / savestate / SRAM: an owned, id-keyed
 // snapshot store. The DSP thread copies each live core's already-published snapshot into a
 // registry-OWNED buffer (publishSystem, at the end of each block); the control plane reads those owned
 // copies by id (readFrame/readState/readSram) without ever walking the systems or dereferencing a live

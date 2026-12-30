@@ -5,7 +5,7 @@
 #include "system/Sink.hpp"
 #include "system/SystemBase.hpp"
 
-// Live-core debug reads — resolve the real system via findSystem (NOT the snapshot registry), so they
+// Live-core debug reads: resolve the real system via findSystem (NOT the snapshot registry), so they
 // are only valid on the control thread while the audio thread is not started (see the header note).
 rp::ApuState DebugRpcService::getApuState(std::uint32_t id) {
     SystemBase* sys = engine_.findSystem(id);

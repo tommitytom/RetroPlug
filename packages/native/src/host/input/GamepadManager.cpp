@@ -11,7 +11,7 @@ namespace retroplug {
 namespace {
 
 // Axis dead-zone in raw SDL units (-32768..32767). Below this the axis
-// reports 0.0 — keeps idle stick drift from spamming the JS bridge. Above
+// reports 0.0, keeps idle stick drift from spamming the JS bridge. Above
 // it, the value is rescaled to the dead-zone..32767 range so a fresh push
 // off centre still starts near zero rather than jumping.
 constexpr int kAxisDeadzone = 8000;

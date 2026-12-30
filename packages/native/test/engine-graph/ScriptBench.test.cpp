@@ -18,16 +18,6 @@
 // what reaches their inputs. The plan's native nodes alone (the same document with no script nodes) are timed too, so
 // the script nodes' own share shows.
 //
-// Until B3b the second table timed the one DSP kernel node that did the four nodes' work, in the MIDI-sync structure,
-// against the native kernel stage it replaced while that still existed (9c3c10f9: the node took 1.36 to 1.62 times as
-// long). B3a's last figures for the kernel node, on this machine (Release, a Ryzen 9 9950X, medians of 7 runs, ranges
-// over three runs, docs/modular-graph-phase-b3a-design.md section 7.4), were 2.68 to 2.74 us, 7.69 to 7.92 us and 39.5
-// to 40.7 us at 1, 64 and 512 frames, with 25, 81 and 431 JS allocations a block. They were measured on another tree,
-// on another day, so they compare with this table's MIDI-sync rows by their size, not to the percent. B3a's bench also
-// fed both Game Boys' idle serial-out bytes to the kernel node (128 a block at 512 frames, against this table's 64,
-// only the LSDj's, which its decoder does not read in MIDI sync), which its design section 7.4 says were nearly all the
-// node read in the larger blocks.
-//
 // Each figure is a median of kRuns runs; a run times the script nodes' plan, then that plan with no script nodes, over
 // the same blocks. Allocations are per block over every run: JS from the script host's audio runtime, native on the
 // calling thread (CountingAllocator). It asserts that the work was done, never a time: the messages came through,

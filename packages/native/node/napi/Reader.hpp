@@ -4,7 +4,7 @@
 // rpcpp's src/qjs/Reader.hpp but over the N-API C surface instead of the QuickJS C API. It plugs
 // into rfl::parsing::Parser unchanged (see Parser.hpp).
 //
-// This lives in RetroPlug for now so the spike doesn't churn two nested submodule pointers, but it
+// This lives in RetroPlug so as not to churn two nested submodule pointers, but it
 // is deliberately written to drop into rpcpp as src/napi/ verbatim (same namespace shape, same file
 // layout, same interface as the qjs twin).
 //

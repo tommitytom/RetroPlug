@@ -6,7 +6,7 @@
 
 #include "util/Hash.hpp"
 
-// miniaudio's decoder API only — no playback / device init. Defining the
+// miniaudio's decoder API only: no playback / device init. Defining the
 // minimum set of MA flags keeps the implementation translation unit small.
 #define MA_NO_DEVICE_IO
 #define MA_NO_THREADING

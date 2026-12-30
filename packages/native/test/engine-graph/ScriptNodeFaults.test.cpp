@@ -588,8 +588,8 @@ TEST_CASE("the host reads a script node's process and hooks through a getter wit
 TEST_CASE("a script node whose prototype chain cycles through a Proxy, or runs past ScriptHost::kMethodHops plain objects, fails "
           "its create and faults, holding the block thread no longer than a create takes",
           "[script][realm][hooks]") {
-    // A hang in either section is the regression: the read of its hooks walked the chain for ever, and since that walk
-    // calls no JS, the call deadline never stopped it.
+    // A hang in either section is the regression: a read of its hooks that walks the chain goes on for ever, and since
+    // that walk calls no JS, the call deadline never stops it.
     ScriptRig rig(kRealm);
     SECTION("a cycle through a Proxy") {
         REQUIRE(rig.set(doc(node("l", "rp.toy.looped") + "," + node("c", "rp.toy.classy"), "")).ok);

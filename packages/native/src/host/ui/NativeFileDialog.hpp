@@ -4,12 +4,12 @@
 //
 // SDL2 has no file-dialog API, and DPF's own browser proved unreliable when hosted (a DAW-loaded plugin
 // could bind the hook yet never surface a dialog). pfd sidesteps both: it fork/execs zenity/kdialog on
-// Linux, drives IFileDialog on Windows, and Cocoa/AppleScript on macOS. Header-only — the implementation
+// Linux, drives IFileDialog on Windows, and Cocoa/AppleScript on macOS. Header-only: the implementation
 // is inline, pulled into whichever single TU includes this.
 //
 // Async by design: request() launches the helper and returns immediately; the host pumps poll() from its
 // UI loop (the SDL frame loop / the plugin's uiIdle) and, when the helper finishes, hands the pick to a
-// callback that resolves the JS-side Promise (__rp_onFileBrowserResult). One dialog at a time — the TS
+// callback that resolves the JS-side Promise (__rp_onFileBrowserResult). One dialog at a time: the TS
 // FileSelection flow awaits sequentially.
 #pragma once
 

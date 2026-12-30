@@ -5,27 +5,21 @@
 
 #include "quickjs.h" // the QuickJS types alone: nothing here names the txiki host class (TjsHostRuntime)
 
-/** Calling into the control plane's JS globals, which the plugin and the SDL standalone each had their
- *  own copy of.
+/** Calling into the control plane's JS globals, shared by the plugin and the SDL standalone.
  *
- *  The two had diverged in one behavioural way and one diagnostic way, and the behavioural one is the
- *  reason this is the PLUGIN's body rather than SDL's:
+ *    * Nothing is called unless the host initialised AND the bundle signalled ready. SDL does not need
+ *      that guard, because its boot returns false on either failure and main exits 1, so an unready SDL
+ *      host is a dead process. A DAW cannot be treated that way: a failed plugin scan must degrade, not
+ *      exit, and a call into a runtime that never came up would crash the scan.
  *
- *    * The plugin refuses to call anything unless the host initialised AND the bundle signalled ready.
- *      SDL had no such guard - it does not need one, because its boot returns false on either failure
- *      and main exits 1, so an unready SDL host is a dead process. A DAW cannot be treated that way:
- *      a failed plugin scan must degrade, not exit, which is what commit 48c8a895 fixed. Taking SDL's
- *      body here would have silently reverted that and put the scan crash back.
+ *    * The JS stack is printed with the message on an exception.
  *
- *    * The plugin prints the JS stack on an exception and SDL printed only the message. That is pure
- *      diagnostics, so SDL gains it.
- *
- *  `ready` is how the difference survives unification: the plugin passes its jsReady_ latch, SDL passes
- *  true, and neither host's behaviour moves. */
+ *  `ready` carries the difference between the hosts: the plugin passes its jsReady_ latch, SDL passes
+ *  true. */
 struct JsGlobals {
     JSContext*                                   ctx   = nullptr;
     bool                                         ready = false;
-    std::function<void(const char*, const char*)> log;  // (name, detail) — d_stderr / fprintf per host
+    std::function<void(const char*, const char*)> log;  // (name, detail); d_stderr / fprintf per host
 
     explicit operator bool() const { return ctx != nullptr && ready; }
 };
@@ -137,7 +131,7 @@ inline void jsDeliverFileBrowserResult(JSContext* ctx, const char* path) {
     JS_FreeValue(ctx, global);
 }
 
-/** Install `globalThis[Symbol.for("plugin")] = { __rpcSend }` — the namespace realBackend.ts targets.
+/** Install `globalThis[Symbol.for("plugin")] = { __rpcSend }`, the namespace realBackend.ts targets.
  *
  *  The txiki hosts install it through bindPluginNamespace (host/rpc/PluginNamespace.hpp); the render host calls this
  *  with its own bindRpcSend, since it runs a bare QuickJS runtime - hence a callback rather than a runtime parameter.

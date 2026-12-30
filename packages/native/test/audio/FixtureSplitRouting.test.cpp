@@ -3,8 +3,8 @@
 // mono-packed one stream per output lane.
 //
 // The load-bearing thing here is the LIVE ARM. A core only reports per-channel streams once its tap is armed, and that
-// used to happen at construct only (from a construct-time field), so selecting a split mode in the plugin would have
-// silently rendered a plain stereo mix. The engine's SyncTap, riding the plan's swap, arms the tap for the mode being
+// must not happen at construct only (from a construct-time field), or selecting a split mode in the plugin would
+// silently render a plain stereo mix. The engine's SyncTap, riding the plan's swap, arms the tap for the mode being
 // entered without rebuilding the core (a routing flip must not reset a playing game), and restores what it found on
 // the way out so the CLI / render path (which DOES set the construct-time field and never selects a split routing) is
 // left alone. Every assertion below is really about that: a non-silent lane 2 or lane 4 can only exist if the tap armed

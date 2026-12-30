@@ -202,8 +202,8 @@ TEST_CASE("rp.dsp.gain ramps a moved value across one block and multiplies a hel
 
 TEST_CASE("rp.dsp.gain carries a kit's gain whole, and still clamps at its bounds", "[dsp-nodes]") {
     const std::vector<float> in = signal(kFrames);
-    // A phase flip and a large plain gain: both are legal kit values, and both were outside the range D1 shipped, where
-    // the planner clamped them silently. Neither is the normalising gain rp.dsp.normalize computes from its buffer.
+    // A phase flip and a large plain gain: both are legal kit values, which a narrower param range would have the
+    // planner clamp silently. Neither is the normalising gain rp.dsp.normalize computes from its buffer.
     for (const float gain : {-1.0f, 7.4f}) {
         INFO("gain " << gain);
         rp::dsp::Gain kernel;
@@ -278,8 +278,8 @@ TEST_CASE("rp.dsp.biquad through a plan is its kernel, whole or split any way", 
 
 TEST_CASE("rp.dsp.biquad carries a kit's filter whole, and still clamps at its bounds", "[dsp-nodes]") {
     const std::vector<float> in = signal(kFrames);
-    // A 10 Hz high-pass at Q 20 and a 3 kHz high shelf at +30 dB: legal kit specs outside the ranges D1 shipped, where
-    // the planner clamped them silently.
+    // A 10 Hz high-pass at Q 20 and a 3 kHz high shelf at +30 dB: legal kit specs at the edges, which narrower ranges
+    // would have the planner clamp silently.
     struct Spec {
         const char*         type;
         rp::dsp::BiquadType kernelType;

@@ -179,7 +179,7 @@ TEST_CASE("a lone fixture console renders its mix, and its voices when tapped, a
 }
 
 // ---- inputs ----------------------------------------------------------------------------------------------------
-// Each is the core call it maps to, made before the core runs, as the kernel stage made it before. The graph core
+// Each is the core call it maps to, made before the core runs. The graph core
 // hears its input through the node (a feed node's output wired to the input of the same name), the direct core
 // through the call itself.
 
@@ -318,7 +318,7 @@ TEST_CASE("a system node's inputs reach its core as the calls they map to, bit f
     }
     SECTION("in fan-out order: midi before bytes, so a flushed message drops the MIDI queued ahead of it") {
         // The one order a core can show: on the fixture both land in one queue. serialIn goes first and buttons last,
-        // as the kernel stage fanned them out, but no core takes two of those in one queue.
+        // as SystemNode orders them, but no core takes two of those in one queue.
         NodeRig rig(kRate);
         auto direct = tone(1), control = tone(1);
         REQUIRE(rig.set(fedDocument("rp.consolefix.tone", rig.boot("rp.consolefix.tone", 1), {"midi", "bytes"})).ok);
@@ -344,7 +344,7 @@ TEST_CASE("a system node's inputs reach its core as the calls they map to, bit f
 
 TEST_CASE("a system node skips an empty midi or bytes message and a short buttons payload, and takes what follows",
           "[engine-graph][system-node][inputs]") {
-    // As the kernel stage skipped them: nothing reaches the core for the message skipped, and the input's later
+    // Nothing reaches the core for the message skipped, and the input's later
     // messages still do. `heard` as above.
     std::uint64_t heard = kNever;
 
@@ -552,7 +552,7 @@ TEST_CASE("a capture-mode switch drops the Game Boy's half-assembled serial-out 
 }
 
 TEST_CASE("a system node records what its bytes input feeds the core in the engine's sync trace", "[engine-graph][system-node][inputs]") {
-    // As the kernel stage recorded its core-bytes sink: the bytes input only, an empty message skipped, and a long
+    // The trace records the bytes input only, an empty message skipped, and a long
     // MIDI message (which also goes down the core's byte path) not at all.
     NodeRig rig(kRate);
     REQUIRE(rig.set(fedDocument("rp.sameboy.gb", rig.boot("rp.sameboy.gb", 1, kGbDmg), {"midi", "bytes"})).ok);

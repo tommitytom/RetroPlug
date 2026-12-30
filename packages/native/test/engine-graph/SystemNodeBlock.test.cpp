@@ -724,10 +724,9 @@ std::vector<std::uint64_t> frameHashes(SystemBase& core, int blocks, std::uint32
 
 TEST_CASE("each console renders the frames it always has, bit for bit",
           "[engine-graph][system-node][video]") {
-    // The video path this stage made reuse its buffers is held to the bytes it produced before the change: these are
-    // the frames the Game Boy publishes over its first blocks, recorded at 903f2371 (the parent of the commit that
-    // made a frame's buffers reusable) and equal after it. Parity is audio plus integer state, so without this a
-    // change to a frame's plumbing would be read, not checked. The console packs' frames are held in their own repos.
+    // The video path reuses its buffers, and is held to recorded bytes: these are the frames the Game Boy publishes
+    // over its first blocks. Parity is audio plus integer state, so without this a change to a frame's plumbing would
+    // be read, not checked. The console packs' frames are held in their own repos.
     SECTION("Game Boy") {
         auto core = mgb(1);
         const std::vector<std::uint64_t> got = frameHashes(*core, 3);

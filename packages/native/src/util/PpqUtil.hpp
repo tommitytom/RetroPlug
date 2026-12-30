@@ -17,7 +17,7 @@
 // two floating-point values disagree by an epsilon at block boundaries. A
 // stateless `ceil(blockStart)`-per-block scheme therefore emits a boundary tick
 // twice (LSDj races ahead) or zero times (LSDj falls behind) whenever a tick
-// lands on a block edge — a measurable ~21 ms (one tick) of MidiSync drift that
+// lands on a block edge: a measurable ~21 ms (one tick) of MidiSync drift that
 // accumulates over an hour. Carrying `nextTick` forward guarantees every tick
 // fires exactly once, in order, regardless of where block edges fall.
 namespace PpqUtil {
@@ -37,7 +37,7 @@ inline void eachTick(const AudioBlockInfo& info, std::uint32_t resolution,
 
     // Resync on a transport jump (seek / loop / start). The ±1-tick window is
     // far wider than block-boundary FP jitter (< 1e-6 tick) but far narrower
-    // than any real jump, so normal playback never resyncs — preserving the
+    // than any real jump, so normal playback never resyncs, preserving the
     // contiguous counter that fixes the drift.
     if (static_cast<double>(nextTick) < ppqRes - 1.0 ||
         static_cast<double>(nextTick) > framePpqEnd + 1.0)

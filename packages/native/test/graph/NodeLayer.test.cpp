@@ -569,7 +569,7 @@ TEST_CASE("param values never read undefined, whatever the wire carries", "[grap
     CHECK(paramReading<rp::bool_param<"Mute">>(q, 0.5).value());
 }
 
-// What the reflect-cpp 0.26 upgrade was for: schema defaults, ranges and descriptions, from the settings
+// What reflect-cpp (0.26) gives: schema defaults, ranges and descriptions, from the settings
 // struct alone, and settings refused (with reflect-cpp's reason) when they break a declared range.
 namespace nodelayer {
 struct RichSettings {

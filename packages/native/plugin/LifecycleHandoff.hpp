@@ -6,7 +6,7 @@
 // DPF's JACK host runs deactivate(), the change and activate() from JACK's notification callback
 // (DistrhoPluginJACK.cpp's jackBufferSizeCallback / jackSampleRateCallback -> DistrhoPluginInternal.hpp's
 // PluginExporter::setBufferSize / setSampleRate), and VST2 runs the same sequence from whichever thread its host
-// dispatches the block-size and sample-rate opcodes on. NONE of the engine work those callbacks used to do is safe
+// dispatches the block-size and sample-rate opcodes on. NONE of the engine work such a change needs is safe
 // there: the ownership flip and the drains race the editor's per-frame reclaim and its edits on the control thread,
 // and updateLatency / updateParameterMap call into the QuickJS context that thread pumps every frame. PipeWire changes
 // its quantum whenever another client asks for a different latency, so this is routine on a PipeWire desktop, not the
@@ -44,7 +44,7 @@
 //    suspended. The grace period exists because a format's deactivate and activate are two calls, not one: JACK's and
 //    VST2's pairs take the mutex separately, a tick may land between them, and the pair needs nothing at all if it is
 //    allowed to finish. A paired activate cancels the request, so the routine JACK callback costs nothing.
-//  - **A control-thread deactivate** takes the engine and keeps it too, as every format's did before this policy: the
+//  - **A control-thread deactivate** takes the engine and keeps it too: the
 //    state goes Suspended, and an idle tick must not hand it back to a thread that is not running. The activate that
 //    follows gives it again.
 //
@@ -195,7 +195,7 @@ public:
         deactivated_ = true;    // either thread: until an activate, nothing may give the engine back
         if (onControlThread()) {
             // Quiescent by the format's contract, and the engine stays this thread's until the activate that follows:
-            // today's behaviour, and what makes an edit apply inline while the plugin is suspended.
+            // which is what makes an edit apply inline while the plugin is suspended.
             if (engineGiven_) {
                 host_.takeEngine();
                 host_.reclaimReleases();

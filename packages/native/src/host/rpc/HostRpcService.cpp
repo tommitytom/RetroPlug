@@ -46,7 +46,7 @@ rfl::Bytestring toBytestring(const std::vector<std::uint8_t>& v) {
     return rfl::Bytestring(p, p + v.size());
 }
 
-// A non-owning byte view over an rfl::Bytestring for APIs that take a span/pointer — lets miniz read
+// A non-owning byte view over an rfl::Bytestring for APIs that take a span/pointer, lets miniz read
 // straight from the wire buffer with no vector copy.
 std::span<const std::uint8_t> byteSpan(const rfl::Bytestring& b) {
     return { reinterpret_cast<const std::uint8_t*>(b.data()), b.size() };
@@ -88,7 +88,7 @@ std::optional<rfl::Bytestring> HostRpcService::readFilePrefix(std::string path, 
 }
 
 bool HostRpcService::writeFile(std::string path, rfl::Bytestring bytes) {
-    // Create parent dirs on demand — the mock backend is dir-free, and the stores (e.g.
+    // Create parent dirs on demand: the mock backend is dir-free, and the stores (e.g.
     // BindingsStore writing bindings/<name>.json) rely on that forgiving behaviour.
     std::error_code ec;
     if (const fs::path parent = fs::path(path).parent_path(); !parent.empty())
@@ -152,7 +152,7 @@ bool HostRpcService::appendFile(std::string path, rfl::Bytestring bytes) {
 }
 
 bool HostRpcService::writeFileAt(std::string path, std::uint32_t offset, rfl::Bytestring bytes) {
-    // in|out (no trunc) overwrites in place at `offset` — the file must already exist (the WAV writer
+    // in|out (no trunc) overwrites in place at `offset`: the file must already exist (the WAV writer
     // creates it with the placeholder header via writeFile before patching).
     std::fstream f(path, std::ios::binary | std::ios::in | std::ios::out);
     if (!f) return false;
@@ -248,7 +248,7 @@ std::string HostRpcService::version() {
 rfl::Bytestring HostRpcService::zip(std::vector<BackendZipInput> entries) {
     MinizWriter w;
     for (const auto& e : entries)
-        if (!w.add(e.name, e.bytes.data(), e.bytes.size())) return {};  // void*+size overload — no copy
+        if (!w.add(e.name, e.bytes.data(), e.bytes.size())) return {};  // void*+size overload: no copy
     return toBytestring(w.finish());
 }
 
@@ -263,7 +263,7 @@ std::vector<BackendZipEntry> HostRpcService::unzip(rfl::Bytestring bytes) {
 
 rfl::Bytestring HostRpcService::pngEncode(PngImage image) {
     const std::size_t need = static_cast<std::size_t>(image.width) * image.height * 4;
-    if (image.rgba.size() < need) return {};  // caller passed too few bytes — refuse rather than read OOB
+    if (image.rgba.size() < need) return {};  // caller passed too few bytes: refuse rather than read OOB
     unsigned char* png = nullptr;
     std::size_t pngSize = 0;
     const unsigned err = lodepng_encode32(&png, &pngSize,

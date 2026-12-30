@@ -1,4 +1,4 @@
-// retroplug-cli — a standalone txiki/QuickJS executable over a REAL `Backend`. No Node at runtime: the
+// retroplug-cli: a standalone txiki/QuickJS executable over a REAL `Backend`. No Node at runtime: the
 // binary embeds the txiki host + the emulator cores and returns the session's exit code.
 //
 //   retroplug-cli <command> [args...]     run a baked-in command (render, …) via the TS dispatcher
@@ -10,7 +10,7 @@
 // dispatcher is skipped). Both paths load the launch packs and register the cli set. Commands are added in TS
 // (cli/tools.ts), never here.
 //
-// It binds the same JS surface the test host (src/main.cpp) and the plugin expose — the Backend over
+// It binds the same JS surface the test host (src/main.cpp) and the plugin expose: the Backend over
 // globalThis[Symbol.for("plugin")].__rpcSend and console.log -> stdout; a session ends through txiki's own
 // globalThis.tjs.exit(code), which ends the process with the code.
 // Deliberately a near-clone of src/main.cpp's host body; a shared host-run helper can be factored later.
@@ -57,7 +57,7 @@ extern const std::uint32_t rp_cli_bundle_size;
 extern const rp_js_module  rp_cli_modules[];
 extern const std::uint32_t rp_cli_modules_count;
 // The TypeScript type stripper (ts-blank-space + the TS parser), also compiled in but as GLOBAL CODE
-// rather than a module, and loaded ON DEMAND — see jsLoadTsStripper below.
+// rather than a module, and loaded ON DEMAND; see jsLoadTsStripper below.
 extern const std::uint8_t  rp_ts_stripper_bundle[];
 extern const std::uint32_t rp_ts_stripper_bundle_size;
 // The test SDK as MODULE bytecode, compiled under the module name `retroplug-cli` (tjsc -n). Registered
@@ -74,7 +74,7 @@ extern const char          rp_sdk_hash[];  // content stamp, so the staleness ch
 
 namespace {
 
-// True when `s` ends with `.js` — the launcher treats such an argv[1] as a session file path to eval
+// True when `s` ends with `.js`: the launcher treats such an argv[1] as a session file path to eval
 // directly (skipping the dispatcher). Everything else is a command for the dispatcher.
 bool endsWithJs(const char* s) {
     const std::size_t n = std::strlen(s);
@@ -103,7 +103,7 @@ JSValue jsOnInterrupt(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv
     return JS_UNDEFINED;
 }
 
-// globalThis.__rp_loadTsStripper() — evaluate the compiled-in type stripper into this context, defining
+// globalThis.__rp_loadTsStripper(): evaluate the compiled-in type stripper into this context, defining
 // globalThis.__stripTypes(source, filename). Called ONCE, lazily, by cli/tsStrip.ts when a `test` / `run`
 // command actually has TypeScript to strip; every other command never pays the ~4 MB. Global-code
 // bytecode (tjsc without -m), so it loads exactly the way RenderHost loads the render worker.
@@ -306,7 +306,7 @@ int main(int argc, char** argv) try {
     AudioDriverRpcService driver{svc.engine, svc.invoker};
 
     // rpcpp server over the QuickJS object codec (marshals request/response as live JS objects against
-    // ctx — nothing serialized). No primary object: every facet is mounted cross-object. Async sink unused.
+    // ctx: nothing serialized). No primary object: every facet is mounted cross-object. Async sink unused.
     rpcpp::QuickJSTransport transport(ctx, [](JSContext*, JSValue) {});
     BackendRpcServer server(transport, rpcpp::QuickJSCodec{ctx});
     registerAllBackendRpc(server, svc.host, svc.engineSvc, debugSvc, driver);
@@ -316,7 +316,7 @@ int main(int argc, char** argv) try {
 
     // globalThis[Symbol.for("plugin")] = { __rpcSend, args }
     rp::host::bindPluginNamespace(host, server, [&](JSValue ns) {
-        // .args — the session's argument vector (argv[2..]; argv[1] is the session .js). Read by
+        // .args: the session's argument vector (argv[2..]; argv[1] is the session .js). Read by
         // cli/session.ts's hostArgs(). Hung off our own namespace object because txiki already defines
         // tjs.args as a read-only accessor.
         JSValue args = JS_NewArray(ctx);
@@ -331,7 +331,7 @@ int main(int argc, char** argv) try {
     // recorded and the JS stack unwinds instead of the process ending inside the call, so the Teardown above - the graph,
     // the providers, the runtimes - runs on a NORMAL exit as it already did for a thrown session and for Ctrl-C.
 
-    // globalThis.__rp_keepAlive — a long-running session (MIDI bridge) calls it to switch the pump from the
+    // globalThis.__rp_keepAlive: a long-running session (MIDI bridge) calls it to switch the pump from the
     // bounded batch backstop to run-until-exit (see the pump loop below).
     JS_SetPropertyStr(ctx, global, "__rp_keepAlive", JS_NewCFunction(ctx, jsKeepAlive, "__rp_keepAlive", 0));
 
@@ -344,11 +344,11 @@ int main(int argc, char** argv) try {
     // globalThis.__rp_onInterrupt: a session hears the first Ctrl-C (see jsOnInterrupt).
     JS_SetPropertyStr(ctx, global, "__rp_onInterrupt", JS_NewCFunction(ctx, jsOnInterrupt, "__rp_onInterrupt", 1));
 
-    // globalThis.__rp_loadTsStripper — cli/tsStrip.ts calls it lazily to install __stripTypes.
+    // globalThis.__rp_loadTsStripper: cli/tsStrip.ts calls it lazily to install __stripTypes.
     JS_SetPropertyStr(ctx, global, "__rp_loadTsStripper",
                       JS_NewCFunction(ctx, jsLoadTsStripper, "__rp_loadTsStripper", 0));
 
-    // globalThis.__rp_sdkAsset — cli/sdkAssets.ts reads the embedded SDK text through it.
+    // globalThis.__rp_sdkAsset: cli/sdkAssets.ts reads the embedded SDK text through it.
     JS_SetPropertyStr(ctx, global, "__rp_sdkAsset", JS_NewCFunction(ctx, jsSdkAsset, "__rp_sdkAsset", 1));
 
     JS_FreeValue(ctx, global);

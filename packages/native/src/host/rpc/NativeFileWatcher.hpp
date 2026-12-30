@@ -4,7 +4,7 @@
 //
 // It owns an efsw file watcher and reports changed paths that the TS FileWatcher.pump() drains via
 // HostRpcService::drainChangedPaths(): the user config, bindings profiles, and any watched ROM. It
-// makes NO policy decisions — TS decides what a change means (reload config, refresh bindings, cold-boot
+// makes NO policy decisions: TS decides what a change means (reload config, refresh bindings, cold-boot
 // a system with reloadOnRomChange on).
 //
 // It is the implementation of HostRpcService's FileWatcher interface, and the only one: the service is handed one by
@@ -13,7 +13,7 @@
 // efsw watches *directories*, so a single recursive watch on the config dir covers config.json +
 // bindings/*.json, and each ROM is covered by watching its parent directory and filtering events to the
 // registered basename. Any efsw action (Add/Delete/Modified/Moved) on a watched target counts as a
-// change — that also catches save-by-rename editors.
+// change; that also catches save-by-rename editors.
 //
 // Threading: efsw delivers handleFileAction on its own background thread; setWatchedRoms + drain run on
 // the UI thread. A single mutex guards the two pieces of cross-thread state (the changed-paths buffer and
@@ -31,7 +31,7 @@
 
 class NativeFileWatcher final : public FileWatcher, public efsw::FileWatchListener {
 public:
-    // Starts watching `configDir` (recursively — config.json + bindings/) immediately. A missing /
+    // Starts watching `configDir` (recursively: config.json + bindings/) immediately. A missing /
     // unresolvable dir is tolerated: ROM watches still work and config events simply never fire.
     explicit NativeFileWatcher(std::string configDir);
     ~NativeFileWatcher() override = default;

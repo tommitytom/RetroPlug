@@ -7,7 +7,7 @@ namespace {
 
 /** Set by the stop takeover below. It is a namespace-level flag rather than a member because the async callback is a
  *  plain function pointer with one argument, the handle, and because there is one session runtime for a process's life
- *  (the same reason the CLI kept its exit state in a TU-local before this). */
+ */
 bool g_stopRequested = false;
 
 }  // namespace
@@ -29,8 +29,8 @@ SessionPump::SessionPump(TjsHostRuntime& host) : host_(&host) {
     // The refused `tjs.exit` override: a host may still set one so a session's exit code is recorded rather than the
     // process ending inside the call, and txiki freezes `tjs` before an embedder can wrap it, so the set fails with a
     // TypeError (JS_PROP_THROW) that STAYS PENDING on the context for the whole run. It is not the session's error - a
-    // pump that took it for one would fail the run on its first turn - so it is cleared here, once. Both hosts deleted
-    // their override when they moved onto the hook; this is the belt for one that still sets one.
+    // pump that took it for one would fail the run on its first turn - so it is cleared here, once. No host here
+    // sets an override (both use the hook); this is the belt for one that does.
     if (JS_HasException(ctx)) JS_FreeValue(ctx, JS_GetException(ctx));
 }
 

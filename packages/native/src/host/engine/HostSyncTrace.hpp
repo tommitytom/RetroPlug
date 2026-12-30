@@ -22,7 +22,7 @@
 // risa sync node derived from it (is the arm packet where we think, is the clock stream continuous?).
 // A block's bytes are recorded as they reach the cores: those a system node's `bytes` input feeds
 // (rp.engine.sync-trace/1), as each node runs, so across systems they are in plan order, one system's bytes after
-// another's (the kernel stage the kernel node replaced recorded the bytes it pushed in its emission order). Each byte
+// another's. Each byte
 // keeps its frame, and the order across systems is diagnostic only: nothing reads it.
 //
 // Written INCREMENTALLY by a background thread, not at exit. A DAW is under no obligation to unwind

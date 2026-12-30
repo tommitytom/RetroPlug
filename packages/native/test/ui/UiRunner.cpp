@@ -2,7 +2,7 @@
 //
 // The counterpart of packages/native/test/ui/UiTsRunner.cpp, but wired to the test
 // conventions (like retroplug-host): the TS harness self-reports TAP via console.log and sets
-// the exit code through globalThis.tjs.exit — so this runner just boots the harness, installs the
+// the exit code through globalThis.tjs.exit, so this runner just boots the harness, installs the
 // `retroplug-ui` (`ui.*`) namespace + the tjs.exit hook, evals the test bundle, and drives the JS job
 // loop until the harness exits. The harness boots the React UI on a headless software LVGL
 // display (RenderCore) driven by the backend RPC (UiHarness). Only the render-tree
@@ -32,8 +32,8 @@ namespace {
 // Owned via a raw pointer, NOT a static std::unique_ptr, and deliberately so.
 // The harness signals completion with tjs.exit(code); txiki's native
 // tjs.exit calls libc exit(), which runs static destructors. A static unique_ptr
-// here would then tear the harness down — JS_FreeRuntime -> GC finalizers ->
-// ~BasicComponent — *reentrantly*, while a JS call frame (the tjs.exit call
+// here would then tear the harness down: JS_FreeRuntime -> GC finalizers ->
+// ~BasicComponent, *reentrantly*, while a JS call frame (the tjs.exit call
 // itself) is still live on the stack inside uv_run. Freeing the runtime under
 // its own live stack is a use-after-free (segfault on Windows; the tjs.exit hook
 // below can't reliably shadow the native one because txiki re-creates the `tjs`
@@ -57,8 +57,8 @@ JSValue jsExit(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
 }
 
 // Binary, so the bytes are the file's on every platform: Windows' text mode ends a read at a 0x1A byte, which a test
-// bundle's string literal can hold raw (esbuild writes control characters unescaped; packs-rom-pick's ROM bytes did,
-// Windows CI run 48227283670), and turns CRLF into LF.
+// bundle's string literal can hold raw (esbuild writes control characters unescaped; packs-rom-pick's ROM bytes
+// do), and turns CRLF into LF.
 std::string slurpText(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
     if (!in) throw std::runtime_error("cannot open " + path);
@@ -85,7 +85,7 @@ JSValue widgetInfoToJs(JSContext* ctx, const rpuigf::WidgetInfo& wi) {
     return o;
 }
 
-// -- ui trampolines (Symbol.for("retroplug-ui")) — the render-tree surface ----
+// -- ui trampolines (Symbol.for("retroplug-ui")): the render-tree surface ----
 JSValue jsUiBoot(JSContext* ctx, JSValueConst, int, JSValueConst*) {
     return JS_NewBool(ctx, g_harness != nullptr);  // booted by the runner before eval
 }
@@ -207,7 +207,7 @@ JSValue jsUiFocused(JSContext* ctx, JSValueConst, int, JSValueConst*) {
 JSValue jsUiTapKey(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
     int key = 0;
     if (argc < 1 || JS_ToInt32(ctx, &key, argv[0]) < 0) return JS_EXCEPTION;
-    int mod = 0; // optional DPF modifier mask (Shift=1) — lets a test type an uppercase char
+    int mod = 0; // optional DPF modifier mask (Shift=1), lets a test type an uppercase char
     if (argc >= 2 && JS_ToInt32(ctx, &mod, argv[1]) < 0) return JS_EXCEPTION;
     try { coreOrThrow().tapKey(static_cast<std::uint32_t>(key), static_cast<std::uint32_t>(mod)); return JS_UNDEFINED; }
     catch (const std::exception& e) { return JS_ThrowTypeError(ctx, "ui.tapKey: %s", e.what()); }
@@ -229,7 +229,7 @@ JSValue jsUiMoveMouse(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv
     catch (const std::exception& e) { return JS_ThrowTypeError(ctx, "ui.moveMouse: %s", e.what()); }
 }
 
-// Turn the wheel at (x, y): ui.scrollAt(x, y, notchesY[, notchesX]). Vertical first — it's the axis every
+// Turn the wheel at (x, y): ui.scrollAt(x, y, notchesY[, notchesX]). Vertical first: it's the axis every
 // real wheel has (and the one the menu scrolls on).
 JSValue jsUiScrollAt(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
     int x = 0, y = 0;
@@ -354,7 +354,7 @@ void installUiNamespace(JSContext* ctx) {
     JS_FreeValue(ctx, global);
 }
 
-// globalThis.tjs.exit — the harness sets the exit code through it (mirrors
+// globalThis.tjs.exit: the harness sets the exit code through it (mirrors
 // retroplug-host). Override any txiki-provided exit so we record the code and return it.
 void installExitHook(JSContext* ctx) {
     JSValue global = JS_GetGlobalObject(ctx);

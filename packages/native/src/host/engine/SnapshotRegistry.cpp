@@ -9,7 +9,7 @@
 #include "system/MemoryType.hpp"   // rp::MemoryType::Sram
 
 // Write [len:4 LE][payload] into a triple's next slot and publish it. `payload`/`len` must fit the
-// triple (prefix + len <= triple size) — checked by the callers. Matches SystemBase's own layout.
+// triple (prefix + len <= triple size), checked by the callers. Matches SystemBase's own layout.
 void SnapshotRegistry::writeSized(MemorySnapshotTriple& triple, const std::uint8_t* payload, std::size_t len) {
     std::uint8_t* slot = triple.writeSlot();
     const std::uint32_t len32 = static_cast<std::uint32_t>(len);
@@ -53,7 +53,7 @@ bool SnapshotRegistry::claim(SystemId id, SystemBase& sys) {
     s->sampleAccum = 0;
     s->coreFrameVersion = 0;   // a reused slot: the new core's first published frame must be copied
 
-    // Frame: sized from the core's framebuffer (absent → non-video system). Left UNpublished — the
+    // Frame: sized from the core's framebuffer (absent → non-video system). Left UNpublished: the
     // core hasn't rendered yet, so getFrame reports published:false until publishSystem copies frame 1.
     if (FrameBufferTriple* fb = sys.framebuffer()) {
         s->width = fb->width();
@@ -76,7 +76,7 @@ bool SnapshotRegistry::claim(SystemId id, SystemBase& sys) {
     }
 
     // SRAM has two sources. SameBoy exposes its cart RAM as a region WITHIN the savestate, so slice it
-    // out — cheap, no extra core read. Its OFFSET is model-dependent and is therefore not cached here;
+    // out: cheap, no extra core read. Its OFFSET is model-dependent and is therefore not cached here;
     // only the SIZE is, because that comes from the cart header and no model changes it. A core whose savestate exposes no
     // SRAM region (a pack core's streamed format can leave stateRegions() empty) publishes its battery straight
     // from the live core via saveSramBytes() - sourced HERE on the control thread, then republished off the
@@ -98,9 +98,9 @@ bool SnapshotRegistry::claim(SystemId id, SystemBase& sys) {
 
     // WRAM (work RAM): seed from the live core's region so a read right after construct works. Published
     // EVERY block by publishSystem (unlike the coarse savestate/SRAM) so a runtime overlay sees per-frame
-    // playback state. getMemory here is on the control thread before the handoff — safe, like
+    // playback state. getMemory here is on the control thread before the handoff, safe, like
     // saveStateBytes above. The slot carries a length prefix + max-WRAM capacity (NOT sized to the live
-    // region) so a live model switch that RESIZES the region — SameBoy DMG 8 KB ↔ CGB 32 KB — republishes
+    // region) so a live model switch that RESIZES the region (SameBoy DMG 8 KB ↔ CGB 32 KB) republishes
     // into the SAME slot every block instead of freezing it: buffers are only (re)allocated here on the
     // control thread, never on the block thread. A core without a Ram region / one over the cap → no
     // triple → readRam stays null.
@@ -110,7 +110,7 @@ bool SnapshotRegistry::claim(SystemId id, SystemBase& sys) {
         writeSized(*s->ram, ram.data(), ram.size());   // [len:4 LE][wram]
     }
 
-    s->id.store(id, std::memory_order_release);   // publish the slot LAST — the block thread may now match it
+    s->id.store(id, std::memory_order_release);   // publish the slot LAST: the block thread may now match it
     return true;
 }
 
@@ -146,11 +146,11 @@ void SnapshotRegistry::publishSystem(SystemBase& system, std::uint32_t frames, d
     // only a region that would overflow the capacity is skipped.
     publishRamFor(*s, system);
 
-    // Core-sourced SRAM EVERY block, like WRAM, straight off the live accessor: a memcpy, no allocation. It
-    // used to ride the coarse interval below, which left the battery up to 0.5 s behind work RAM: a cart that saved a
-    // song cleared its unsaved flag (visible next block) while the battery still showed the old directory, so the host
-    // read "an unsaved song in no slot" and lost track of it; a reset in that window carried the stale battery and
-    // dropped the song outright. The two now publish together at the end of the same block, so they always describe
+    // Core-sourced SRAM EVERY block, like WRAM, straight off the live accessor: a memcpy, no allocation. On the
+    // coarse interval below the battery would be up to 0.5 s behind work RAM: a cart that saves a
+    // song clears its unsaved flag (visible next block) while the battery still shows the old directory, so the host
+    // reads "an unsaved song in no slot" and loses track of it, and a reset in that window carries the stale battery
+    // and drops the song outright. The two publish together at the end of the same block, so they always describe
     // one moment. Safe here: the block thread owns the core, and SRAM size is fixed for a cart, so a mismatch skips.
     if (s->sram && s->sramFromCore) {
         rp::MemoryAccessor live = system.getMemory(rp::MemoryType::Sram, rp::AccessType::Read);

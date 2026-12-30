@@ -81,7 +81,7 @@ public:
     // that is neither.
     bool                              cancelOfflineJob(std::uint32_t id);
 
-    // (Live-core debug/inspection — getApuState/readCpu/breakpoints/trace/profiler/… — moved to
+    // (Live-core debug/inspection: getApuState/readCpu/breakpoints/trace/profiler/…: moved to
     // DebugRpcService; only the CLI binds that facet.)
 
     // --- audio render / input drive / transport ---
@@ -124,7 +124,7 @@ public:
     // The engine's audio sample rate (Hz), so callers can label WAV output correctly.
     double          sampleRate() const;
     // Set the host sample rate (Hz). Baked into each core at construct, so it only takes effect BEFORE any
-    // system is built — rejected (false) once a system exists, since there's no resample-on-change today.
+    // system is built: rejected (false) once a system exists, since there's no resample-on-change today.
     bool            setSampleRate(double sr);
     bool            setTransport(bool running);
     bool            setPpq(double ppq);

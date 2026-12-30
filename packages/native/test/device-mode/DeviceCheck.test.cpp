@@ -1,6 +1,6 @@
 // The device check (packages/graph-runtime/device-check, docs/modular-graph-phase-e1-design.md section 7) on the
 // desktop. The RP2350 image is built and linked in CI (its link trap is the proof that it allocates and throws
-// nothing) but run nowhere before E3, so the run itself is held here: the same DeviceCheck.cpp, over the device-mode
+// nothing) but never run there, so the run itself is held here: the same DeviceCheck.cpp, over the device-mode
 // builds of the same packages (retroplug-device-mode-objects), against the same header of cases
 // (rp-device-check-cases' output), in an arena of the image's size.
 //

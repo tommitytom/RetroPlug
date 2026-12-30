@@ -1502,7 +1502,7 @@ std::size_t Engine::sramSize(SystemId id) {
 }
 
 bool Engine::screenshot(SystemId id, const std::string& path) {
-    // Encode the owned registry frame (a published copy) — no findSystem walk, no live-core read, so
+    // Encode the owned registry frame (a published copy): no findSystem walk, no live-core read, so
     // it's safe while the audio thread plays. false until the core has rendered its first frame.
     const SnapshotRegistry::Frame f = registry_.readFrame(id);
     // Distinguish the two failure modes so a false is diagnosable: a caller wanting liveness should query

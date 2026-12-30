@@ -3,7 +3,7 @@
 // Per-JSContext target routing for C-functions bound with JS_NewCFunctionData.
 //
 // A QuickJS C-function carries no C++ `this`; the naive recovery is a process-global, which breaks the
-// moment several JSContexts share the process — e.g. one plugin instance's editor per control-plane context,
+// moment several JSContexts share the process, e.g. one plugin instance's editor per control-plane context,
 // and a DAW opens many at once: every context's hook then routes to whichever owner registered last (and
 // goes dead when that one leaves). Instead, bind a stable per-context Slot into the function's func-data and
 // follow Slot::ptr at call time, so each context reaches its own owner. The Slot is an indirection cell:
@@ -51,7 +51,7 @@ inline JSValue packContextTarget(JSContext* ctx, const void* slot) {
 }
 
 // Recover the owner a hook was bound with. Null when the slot was cleared (owner gone) or the func-data is
-// malformed — callers no-op.
+// malformed; callers no-op.
 template <class T>
 T* contextTargetFromData(JSContext* ctx, JSValue* funcData) {
     using Slot = typename ContextTargetTable<T>::Slot;

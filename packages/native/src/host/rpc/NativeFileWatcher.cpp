@@ -23,7 +23,7 @@ NativeFileWatcher::NativeFileWatcher(std::string configDir) {
         configDir_   = canon(configDir);
         bindingsDir_ = canon(fs::path(configDir_) / "bindings");
         // Recursive so config.json and every bindings/<profile>.json land in one watch. A bad path
-        // returns an error WatchID (< 0) — harmless, ROM watches still function.
+        // returns an error WatchID (< 0): harmless, ROM watches still function.
         watcher_.addWatch(configDir_, this, /*recursive*/ true);
     }
     watcher_.watch();  // starts the background thread; add/removeWatch are safe afterwards
@@ -59,7 +59,7 @@ void NativeFileWatcher::setWatchedRoms(const std::vector<std::string>& paths) {
     for (const auto& [dir, _] : wanted) {
         if (dir.empty() || romDirs_.count(dir)) continue;
         const efsw::WatchID id = watcher_.addWatch(dir, this, /*recursive*/ false);
-        if (id >= 0) romDirs_.emplace(dir, id);  // a non-existent dir returns an error id — skip it
+        if (id >= 0) romDirs_.emplace(dir, id);  // a non-existent dir returns an error id; skip it
     }
 }
 

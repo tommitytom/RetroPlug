@@ -1,9 +1,9 @@
-// The DPF editor — a thin DISTRHO::UI on the generic LVGL top-level widget.
+// The DPF editor: a thin DISTRHO::UI on the generic LVGL top-level widget.
 //
 // It attaches its LVGL display layer to the plugin's plugin-lifetime TjsHostRuntime (via the in-process
 // SharedDSP handoff + LvglJsEngine::useExternalHost), evals the React UI bundle once onto that
 // same context, and mounts it. The backend is already reachable there through Symbol.for("plugin")
-// .__rpcSend (bound by bootControlPlane), so — unlike the legacy PluginUI — there is no PluginJsBridge,
+// .__rpcSend (bound by bootControlPlane), so there is no JS bridge class and
 // no params/gamepad/file-browser plumbing here: the UI drives the real Engine over RPC exactly as the
 // headless harness does.
 //
@@ -25,8 +25,8 @@
 #include "host/input/GamepadManager.hpp" // SDL controller poll (shared UI-thread input)
 #include "host/input/GamepadPump.hpp"    // the event->bus switch, shared with the SDL standalone
 #include "host/QuickJsGlobals.hpp"       // close guard + file-browser delivery, shared with SDL
-#include "host/ui/LvglWheelScroll.hpp"    // shared wheel → hit-tested scroll — with the SDL host + UI tests
-#include "host/ui/NativeFileDialog.hpp"   // OS-native file picker (pfd) — shared with the SDL host
+#include "host/ui/LvglWheelScroll.hpp"    // shared wheel → hit-tested scroll, with the SDL host + UI tests
+#include "host/ui/NativeFileDialog.hpp"   // OS-native file picker (pfd), shared with the SDL host
 
 #include <chrono>
 #include <cstdint>
@@ -39,7 +39,7 @@ extern "C" {
 }
 
 #include "native/core/img/png/lodepng.h"
-#include "native/components/component.hpp" // GetWindowInstance() — the lv_binding_js React-tree root
+#include "native/components/component.hpp" // GetWindowInstance(): the lv_binding_js React-tree root
 #include "host/ui/OpenPath.hpp"
 #include "host/js/PackModules.hpp"
 #include "host/packs/ProcessPacks.hpp"
@@ -71,7 +71,7 @@ bool hasGlobalFunction(JSContext* ctx, const char* name) {
 // `ctx`, routed to `ui`. The editor's analog of the setWindowSizeCallback / file-browser RPC seams:
 // the editor isn't on the backend RPC side, so it hangs native C-functions on the shared context. Each
 // hook carries its editor through per-context func-data (not a process-global), so concurrent plugin
-// instances — each with its own control-plane context — never cross-route into one another's window. The
+// instances, each with its own control-plane context, never cross-route into one another's window. The
 // UI optional-chains them, so they are inert where absent (the headless harness). clearWindowSizeHooks
 // un-points this editor's per-context target on teardown (the hooks outlive us on the persistent context).
 void installWindowSizeHooks(JSContext* ctx, PluginUI* ui);
@@ -96,20 +96,20 @@ class PluginUI : public UI {
 
     // Window geometry: the resize-grip fallback + tiling-WM clamp detection. Once a size comes back
     // different from what we asked (a Wayland/Hyprland tile), wmControlled_ latches true and we stop
-    // driving setSize — the compositor owns geometry (mirrors legacy PluginUI).
+    // driving setSize: the compositor owns geometry.
     ResizeHandle fResizeHandle;
     uint requestedW_ = 0;
     uint requestedH_ = 0;
     bool wmControlled_ = false;
-    // True once a resize we asked for actually took (a reported size matched the request) — i.e. we've
+    // True once a resize we asked for actually took (a reported size matched the request), i.e. we've
     // proven this window is ours to size (it's floating, not tiled). Gates the clamp latch below so a later
     // spurious compositor resize (a floating window shrunk on move) isn't mistaken for a tiling takeover.
     bool sizeHonored_ = false;
     bool debugResize_ = false; // RETROPLUG_DEBUG_RESIZE: log every requestWindowSize / onResize (WM debugging)
 
-    // SDL game-controller poller (reused from the legacy build). Ticked from uiIdle() on the UI thread; it
+    // SDL game-controller poller. Ticked from uiIdle() on the UI thread; it
     // re-emits each transition onto the gamepad-* JS bus that useGamepadInput subscribes to. Inert
-    // (ok()==false, update() a no-op) when SDL_INIT_GAMECONTROLLER fails — e.g. headless CI with no device.
+    // (ok()==false, update() a no-op) when SDL_INIT_GAMECONTROLLER fails, e.g. headless CI with no device.
     retroplug::GamepadManager gamepad_;
 
     // The in-flight OS-native file dialog (pfd), opened by requestFileBrowser and polled in uiIdle. Shared
@@ -141,8 +141,8 @@ class PluginUI : public UI {
         lv_draw_buf_destroy(snap);
     }
 
-    // Poll SDL controllers once per idle and re-emit each transition onto the JS event bus — the gamepad-*
-    // channels useGamepadInput subscribes to. Ported from legacy PluginUI::pumpGamepad; native stays dumb
+    // Poll SDL controllers once per idle and re-emit each transition onto the JS event bus: the gamepad-*
+    // channels useGamepadInput subscribes to. Native stays dumb
     // (raw SDL button-name strings), while the GB-button mapping / focus routing / bindings all live in TS.
     void pumpGamepad(JSContext* ctx) { pumpGamepadInto(gamepad_, jsEngine, ctx); }
 
@@ -182,14 +182,14 @@ public:
         FileBrowserOptions opts;
         opts.title  = (title && *title) ? title : "Open";
         opts.saving = saving;
-        opts.directory = directory; // pick a FOLDER (our DPF fork; Linux + macOS) — the render "Output Dir"
+        opts.directory = directory; // pick a FOLDER (our DPF fork; Linux + macOS): the render "Output Dir"
         if (defaultName && *defaultName) opts.defaultName = defaultName;
         if (startDir && *startDir) opts.startDir = startDir;
         if (patterns && *patterns) opts.fileFilterPatterns = patterns;
         openFileBrowser(opts);
     }
 
-    // Close the standalone window for real — called from the UI via the __rp_quitWindow seam once the
+    // Close the standalone window for real, called from the UI via the __rp_quitWindow seam once the
     // unsaved-changes prompt is resolved (Save or Discard). allowClose_ lets the re-entrant onClose()
     // (getWindow().close() re-asks) through. Standalone only; a DAW never reaches here.
     void requestQuit() {
@@ -199,13 +199,12 @@ public:
     }
 
     // Reveal `path` in the OS file manager (the Settings -> Open Settings Folder item). Fire-and-forget
-    // via the __rp_openPath seam; a per-OS shell handler backgrounded so it never blocks the UI, mirroring
-    // legacy build's openSettingsFolder.
+    // via the __rp_openPath seam; a per-OS shell handler backgrounded so it never blocks the UI.
     void openPath(const char* path) {
         if (path && *path) openPathInFileManager(path);
     }
 
-    // Set the OS window title (standalone only — a DAW owns the plugin window). Called from the UI via the
+    // Set the OS window title (standalone only: a DAW owns the plugin window). Called from the UI via the
     // __rp_setWindowTitle seam; the JS composes "RetroPlug v<version> - <project>". Overrides the static
     // boot title set in uiIdle.
     void setWindowTitle(const char* title) {
@@ -279,8 +278,8 @@ public:
         jsEngine.attachDisplay(); // → __rp_mountUI
 
         // The screen is a plain lv_obj, so lv_theme_default (DARK) gives it a rounded border + padding and
-        // leaves it scrollable. Black it out, strip the chrome, and clear the scrollable flag so nothing —
-        // an off-by-one child, a fixed-size root — can draw a border, inset the UI, or raise a scrollbar.
+        // leaves it scrollable. Black it out, strip the chrome, and clear the scrollable flag so nothing (
+        // an off-by-one child, a fixed-size root) can draw a border, inset the UI, or raise a scrollbar.
         if (lv_obj_t* screen = lv_screen_active()) {
             lv_obj_set_style_bg_color(screen, lv_color_hex(0x000000), 0);
             lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, 0);
@@ -292,7 +291,7 @@ public:
 
         // lv_binding_js pins the React-tree root to the display's CURRENT pixel size (480×432 at mount);
         // switch it to 100% so the tree tracks the screen when lv_display_set_resolution grows it on a
-        // resize (mirrors legacy PluginUI). Then hang the window-size seam on the shared context.
+        // resize. Then hang the window-size seam on the shared context.
         if (lv_obj_t* win = GetWindowInstance()) {
             lv_obj_set_style_width(win, lv_pct(100), 0);
             lv_obj_set_style_height(win, lv_pct(100), 0);
@@ -301,7 +300,7 @@ public:
 
         // Size the window to the already-loaded project's grid BEFORE it first maps. The UI's fit-to-grid
         // effect only runs on the first frame (after the window is shown), so the window would otherwise map
-        // at the 480×432 default and get resized afterwards — which a compositor that captures a floating
+        // at the 480×432 default and get resized afterwards, which a compositor that captures a floating
         // window's size at map time (Hyprland re-applies it on every drag, hyprwm/Hyprland#2105) remembers as
         // the "real" size, snapping back to 480 on a move. Sizing here maps it correct from the start. No-op
         // for an empty project / no control plane (__rp_initialWindowSize returns null).
@@ -345,7 +344,7 @@ public:
         if (sharedDsp_ != nullptr) sharedDsp_->editorOpen.store(false, std::memory_order_relaxed);
         // Unmount (→ __rp_unmountUI) + flush the async widget deletes while the context is still alive,
         // leaving the shared host clean for the next editor session.
-        clearWindowSizeHooks(jsEngine.getContext(), this); // hooks outlive us on the shared context — un-point our target
+        clearWindowSizeHooks(jsEngine.getContext(), this); // hooks outlive us on the shared context: un-point our target
         jsEngine.detachDisplay();
         lv_timer_handler();
         if (lv_obj_t* screen = lv_screen_active()) lv_obj_clean(screen);
@@ -370,12 +369,12 @@ protected:
     }
 
     // The OS file dialog's result (null/empty filename = cancel). Deliver it into JS by calling the
-    // __rp_onFileBrowserResult resolver the real Backend registered — same shared context, same UI thread
+    // __rp_onFileBrowserResult resolver the real Backend registered: same shared context, same UI thread
     // that pumps the JS loop, so a direct call is safe (the awaiting Promise settles on the next tick).
-    // Now driven by the NativeFileDialog (pfd) poll in uiIdle rather than DPF's browser, but kept as the DPF
+    // Driven by the NativeFileDialog (pfd) poll in uiIdle rather than DPF's browser, but kept as the DPF
     // override too (USE_FILE_BROWSER stays on for drag-and-drop) so DPF never routes a stray pick elsewhere.
     void uiFileBrowserSelected(const char* filename) override {
-        lvglMakeCurrent(); // resolving the pick re-renders the UI — which editor's LVGL is current matters
+        lvglMakeCurrent(); // resolving the pick re-renders the UI, which editor's LVGL is current matters
         jsDeliverFileBrowserResult(jsEngine.getContext(), filename);
     }
 
@@ -457,17 +456,17 @@ protected:
         // Latch once a requested size actually took: proof this window is ours to size (floating, not tiled).
         if (requestedW_ != 0 && requestedH_ != 0 && w == requestedW_ && h == requestedH_) sizeHonored_ = true;
 #ifdef DISTRHO_OS_LINUX
-        // Tiling-WM (Wayland/Hyprland) clamp detection — STANDALONE ONLY, and only for a window we've NEVER
+        // Tiling-WM (Wayland/Hyprland) clamp detection, STANDALONE ONLY, and only for a window we've NEVER
         // been able to size. A size back different from what we asked means the compositor owns geometry, so
         // we latch and stop driving setSize. Linux-only; Win/macOS honour it. But a DAW host also owns the
         // editor window and treats setSize as a resize *request* (VST3 resize_view / CLAP request_resize),
-        // echoing back the size it granted here — which legitimately differs from what we asked (e.g. the
+        // echoing back the size it granted here, which legitimately differs from what we asked (e.g. the
         // host's restored editor frame at embed). Reading that as a compositor takeover would freeze the
         // window at its embed size, so a second instance can't grow it and SystemGrid's fitZoom shrinks the
         // tiles instead. In a DAW we keep driving setSize and let fitZoom cover a declined grow. The
-        // !sizeHonored_ guard is the other half: a floating window (which HAS honoured our sizes — zoom grows
+        // !sizeHonored_ guard is the other half: a floating window (which HAS honoured our sizes; zoom grows
         // it) must not latch when the compositor spuriously shrinks it on a move; the UI re-asserts the zoom
-        // size instead. Only a genuinely tiled window — which never matches a request — still latches.
+        // size instead. Only a genuinely tiled window, which never matches a request, still latches.
         if (!wmControlled_ && getWindow().getApp().isStandalone() && !sizeHonored_ && requestedW_ != 0 &&
             requestedH_ != 0 && (w != requestedW_ || h != requestedH_))
             wmControlled_ = true;
@@ -512,7 +511,7 @@ protected:
     }
 
     // Desktop wheel → scroll the hit-tested scrollable ancestor (the menu). Swallow otherwise, so the
-    // base's encoder path can't shuffle group focus across widgets. Ported from legacy PluginUI.
+    // base's encoder path can't shuffle group focus across widgets.
     bool onScroll(const ScrollEvent& ev) override {
         lvglMakeCurrent(); // scrollAtPoint hit-tests the LVGL tree
         retroplug::ui::scrollAtPoint(static_cast<int32_t>(ev.pos.getX()), static_cast<int32_t>(ev.pos.getY()),
@@ -525,14 +524,14 @@ protected:
 
 namespace {
 // Per-context routing for the window-op hooks. Each plugin instance owns its own control-plane JSContext
-// (PluginDSP::host_, reached via useExternalHost), and a DAW can have several instances — several editors —
+// (PluginDSP::host_, reached via useExternalHost), and a DAW can have several instances (several editors)
 // open at once. A single process-global editor pointer would misroute one instance's window calls into
 // whichever editor opened last, and go dead as soon as that one closed. So each __rp_* C-function instead
 // carries a stable per-context slot through its QuickJS func-data (retroplug::ContextTargetTable, the
 // JS_NewCFunctionData mechanism TjsHostRuntime::bindRpcSend uses) and follows it to the editor at call
 // time, needing no global. The hooks are bound once and outlive the editor on the persistent context, so
 // editor open/close just re-points / nulls the slot; the slots are owned per-context by g_windowTargets
-// (freed at process exit — no per-instance leak, and a live editor is never reached through a stale context).
+// (freed at process exit, no per-instance leak, and a live editor is never reached through a stale context).
 retroplug::ContextTargetTable<PluginUI> g_windowTargets;
 
 // The editor a hook was bound with, or null between / after editor sessions (callers no-op).
@@ -624,7 +623,7 @@ void installWindowSizeHooks(JSContext* ctx, PluginUI* ui) {
     bind("__rp_setWindowSize", jsSetWindowSize, 2);
     bind("__rp_isWindowSizeControlled", jsIsWindowSizeControlled, 0);
     // Always bound: requestFileBrowser picks pfd or DPF's own browser at call time, and DPF's needs no
-    // helper — so "File Dialogs: OS Native" gives a real OS dialog on every desktop host, not just ones
+    // helper, so "File Dialogs: OS Native" gives a real OS dialog on every desktop host, not just ones
     // with zenity/kdialog. (The DAW-hosted-with-no-helper corner is the one weak spot, no worse than before.)
     bind("__rp_openFileBrowser", jsOpenFileBrowser, 6);
     bind("__rp_quitWindow", jsQuitWindow, 0);

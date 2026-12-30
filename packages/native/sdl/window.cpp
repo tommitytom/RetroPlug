@@ -8,7 +8,7 @@ namespace retroplug::sdl {
 
 // LVGL is built LV_GLOBAL_CUSTOM: the application must supply lv_global_default(). In the plugin DPF's
 // LVGLWidget provides a per-instance one; standalone (single window, single runtime) we provide one
-// process-wide instance, zero-initialized like DPF's calloc — lv_init() populates it. (Same pattern as
+// process-wide instance, zero-initialized like DPF's calloc; lv_init() populates it. (Same pattern as
 // RenderCore.cpp.)
 extern "C" lv_global_t* lv_global_default(void) {
     static lv_global_t* g = static_cast<lv_global_t*>(std::calloc(1, sizeof(lv_global_t)));
@@ -66,13 +66,13 @@ bool setupUi(AppState& a) {
     }
     a.ui.attachDisplay(); // → __rp_mountUI
 
-    // Black screen, stripped chrome, root pinned to 100% — same as PluginUI (shared with the test harness).
+    // Black screen, stripped chrome, root pinned to 100%, same as PluginUI (shared with the test harness).
     retroplug::ui::applyChromelessScreen();
     if (ctx) installWindowHooks(ctx);
 
     // Headless proof of the OS-dialog seam. Reports whether __rp_openFileBrowser is bound + whether a desktop
     // helper is available; if one is (a real or a fake zenity/kdialog in PATH), it drives a real pfd request
-    // whose pick pollFileDialog then delivers + logs — exercising the whole request→helper→parse→deliver path.
+    // whose pick pollFileDialog then delivers + logs, exercising the whole request→helper→parse→deliver path.
     if (std::getenv("RETROPLUG_SDL_DIALOG_SELFTEST")) {
         const bool bound = ctx && hasGlobalFunction(ctx, "__rp_openFileBrowser");
         const bool avail = retroplug::ui::NativeFileDialog::available();
@@ -95,7 +95,7 @@ bool setupSdl(AppState& a) {
     }
     a.fullscreen = std::getenv("RETROPLUG_SDL_FULLSCREEN") != nullptr;
     // Resizable (not a fixed-size toplevel) so a tiling WM tiles the window instead of auto-floating it, and a
-    // floating window can be dragged to any size — the DPF standalone is resizable for exactly this reason. A
+    // floating window can be dragged to any size; the DPF standalone is resizable for exactly this reason. A
     // fullscreen handheld ignores the flag. The min-size floor mirrors the plugin's setGeometryConstraints.
     Uint32 winFlags = a.fullscreen ? SDL_WINDOW_FULLSCREEN : SDL_WINDOW_RESIZABLE;
     a.window = SDL_CreateWindow("RetroPlug", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
@@ -140,7 +140,7 @@ bool setupSdl(AppState& a) {
 }
 
 void present(AppState& a) {
-    if (!a.dirty) return; // nothing redrew this frame — leave the screen as-is (huge idle CPU saving)
+    if (!a.dirty) return; // nothing redrew this frame; leave the screen as-is (huge idle CPU saving)
     const int stride = static_cast<int>(lv_draw_buf_width_to_stride(a.width, lv_display_get_color_format(a.display)));
     // Upload only the changed region (clamped) from the draw buffer; the streaming texture keeps the rest.
     int x1 = std::max(0, (int)a.dirtyRect.x1), y1 = std::max(0, (int)a.dirtyRect.y1);
@@ -155,14 +155,14 @@ void present(AppState& a) {
     a.dirty = false;
 }
 
-// Adopt an actual window size — resize every dimension-tracking resource in lockstep: the SDL window (only
+// Adopt an actual window size: resize every dimension-tracking resource in lockstep: the SDL window (only
 // when WE initiated it; a WM-driven change already sized the window), the LVGL display resolution + its
-// DIRECT-mode draw buffer, and the streaming SDL texture (a STREAMING texture can't resize in place —
+// DIRECT-mode draw buffer, and the streaming SDL texture (a STREAMING texture can't resize in place;
 // recreate it). Then force a full-window redraw and tell the UI so it re-lays-out. This inlines what DPF's
 // platform resize callback does for the plugin (LVGL::recreateTextureData + emit "resize").
 void applyWindowSize(AppState& a, std::uint32_t w, std::uint32_t h, bool fromWm) {
     if (!a.window || !a.display || !a.renderer) return;
-    if (w == a.width && h == a.height && a.texture) return; // already at this size — nothing to realloc
+    if (w == a.width && h == a.height && a.texture) return; // already at this size: nothing to realloc
 
     if (!fromWm) SDL_SetWindowSize(a.window, static_cast<int>(w), static_cast<int>(h)); // ask the WM
 
@@ -193,7 +193,7 @@ void applyWindowSize(AppState& a, std::uint32_t w, std::uint32_t h, bool fromWm)
 }
 
 // The __rp_setWindowSize seam: the UI asks the WM for a w×h window (grow/shrink to the grid). Mirrors
-// PluginUI::requestWindowSize — record the request as the clamp baseline, but don't fight a WM that owns
+// PluginUI::requestWindowSize: record the request as the clamp baseline, but don't fight a WM that owns
 // geometry (a tiling compositor or a fullscreen handheld); there the UI fits its grid via zoom instead.
 void requestWindowSize(AppState& a, std::uint32_t w, std::uint32_t h) {
     // Clamp to the window minimum FIRST, because SDL_SetWindowSize does: a 1x/2x grid (160x144 / 320x288) is
@@ -216,7 +216,7 @@ void requestWindowSize(AppState& a, std::uint32_t w, std::uint32_t h) {
 }
 
 // SDL_WINDOWEVENT_SIZE_CHANGED: the actual window size changed (our SDL_SetWindowSize, a user drag, or a
-// tiling-WM tile). Mirrors PluginUI::onResize — latch sizeHonored when the WM grants a size we asked for
+// tiling-WM tile). Mirrors PluginUI::onResize: latch sizeHonored when the WM grants a size we asked for
 // (proof the window is floating, ours to size), and detect a tiling takeover: a size we never requested,
 // before any request was ever honored, means the compositor owns geometry, so latch wmControlled and stop
 // driving SDL_SetWindowSize (fullscreen is already wmControlled). Then adopt the new size.
@@ -256,7 +256,7 @@ bool writeScreenshot(AppState& a, const std::string& path) {
 // like the file browser) so a headless run (SDL_VIDEODRIVER=offscreen) can screenshot for a test.
 bool writeScreenshot(AppState& a, const std::string& path);
 
-// True if the rendered frame is a single flat colour (nothing drew) — the CI smoke's "the UI actually
+// True if the rendered frame is a single flat colour (nothing drew): the CI smoke's "the UI actually
 // rendered, not just booted" gate. Compares the draw buffer as 32-bit pixels against the first.
 bool frameIsBlank(const AppState& a) {
     if (a.drawBuf.size() < 8) return true;

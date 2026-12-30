@@ -12,9 +12,6 @@
 // This class knows NOTHING about any backend - no Engine, no RPC, no command queue. A harness composes
 // it with a backend (which binds `__rpcSend` into `engine().host()` and evals a UI bundle). One
 // RenderCore owns one lv_display + one JS runtime; construct one per test case.
-//
-// (A fresh mirror of the render half of packages/native/test/ui/UiTestHarness.cpp; the legacy harness
-// stays as-is and is deleted with legacy.)
 
 #include <cstdint>
 #include <deque>
@@ -46,7 +43,7 @@ struct WidgetInfo {
     bool          found  = false;
     std::int32_t  x = 0, y = 0, width = 0, height = 0;
     std::uint32_t childCount = 0;
-    std::uint32_t state = 0; // lv_obj_get_state bitmask (LV_STATE_FOCUSED/HOVERED/…) — for hover assertions
+    std::uint32_t state = 0; // lv_obj_get_state bitmask (LV_STATE_FOCUSED/HOVERED/…), for hover assertions
     std::string   text;  // non-empty only for COMP_TYPE_TEXT (lv_label) widgets
 };
 
@@ -60,16 +57,16 @@ public:
 
     // Build the LVGL display + JS engine and install the testId hook. Returns false if any stage
     // fails. Call once, BEFORE binding a backend / evaling a UI bundle. Does NOT eval a bundle or
-    // attach the display — a harness does that after binding its RPC surface into engine().host().
+    // attach the display; a harness does that after binding its RPC surface into engine().host().
     bool init();
 
-    // The JS engine — a harness reaches engine().host() to bind __rpcSend, evalModuleBytecode to load
+    // The JS engine; a harness reaches engine().host() to bind __rpcSend, evalModuleBytecode to load
     // its UI bundle, and attachDisplay to mount React.
     LvglJsEngine& engine() { return engine_; }
 
     // Advance the render loop `iterations` times: emit "frame", run the JS event loop + LVGL
     // layout/redraw, ~23ms of simulated tick each. NO backend step (no command drain, no emulator
-    // advance) — a harness layers those on top if it needs them. The initial React render needs
+    // advance); a harness layers those on top if it needs them. The initial React render needs
     // several iterations for its RPC round-trips to settle.
     void pump(int iterations = 30);
 

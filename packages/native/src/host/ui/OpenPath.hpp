@@ -23,9 +23,9 @@
  *  next caller to pass a project or ROM path inherits it silently, and there is no reason to keep a
  *  shell in the picture at all. This takes the path as an ARGUMENT, so no quoting exists to escape.
  *
- *  It also settles a divergence: the plugin backgrounded the macOS call with `&`, SDL did not, so an
- *  "Open Settings Folder" on a Mac standalone blocked the UI thread in waitpid while LaunchServices
- *  started. Backgrounding is correct and is what both do now - via a double fork, so the grandchild is
+ *  The call is backgrounded: in the foreground, an
+ *  "Open Settings Folder" on a Mac standalone blocks the UI thread in waitpid while LaunchServices
+ *  starts. Both hosts background it - via a double fork, so the grandchild is
  *  reparented and no zombie is left for a host that never reaps.
  */
 inline void openPathInFileManager(const std::string& path) {

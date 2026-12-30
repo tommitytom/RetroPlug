@@ -3,8 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-// The kit path's sample-processing effects, as whole-buffer wrappers. Ported from the legacy build's Effects.h +
-// AudioDithering.h.
+// The kit path's sample-processing effects, as whole-buffer wrappers.
 //
 // The gain and filter `processEffect(...)` overloads take a float buffer in [-1, 1] at the rate the chain runs them
 // at; the dither one takes the kit rate's buffer and leaves the 4-bit codes as floats, through `quantise` below. All
@@ -18,7 +17,7 @@ namespace rp::lsdj {
 inline constexpr float kPi = 3.14159265358979323846f;
 
 // -----------------------------------------------------------------------
-// GainEffect — uniform amplification with optional peak-normalisation.
+// GainEffect: uniform amplification with optional peak-normalisation.
 // -----------------------------------------------------------------------
 struct GainEffect {
     bool  normalize = true;
@@ -32,7 +31,7 @@ void processEffect(const GainEffect& effect,
                    float sampleRate);
 
 // -----------------------------------------------------------------------
-// FilterEffect — RBJ-cookbook biquads.
+// FilterEffect: RBJ-cookbook biquads.
 // -----------------------------------------------------------------------
 enum class FilterType : std::uint32_t {
     LowPass   = 0,
@@ -57,14 +56,14 @@ void processEffect(const FilterEffect& effect,
                    float sampleRate);
 
 // -----------------------------------------------------------------------
-// DitherEffect — bit-depth reduction with noise shaping.
+// DitherEffect: bit-depth reduction with noise shaping.
 //
 // Input  : samples in [-1, 1].
 // Output : samples already quantised into [0, 2^bitDepth - 1] floats (the
 //          codes `quantise` below gives, as floats).
 //
-// Five algorithms preserved verbatim from the legacy AudioDithering helpers.
-// `HighPassTPDF` is the LSDJ legacy default.
+// Five algorithms (AudioDithering).
+// `HighPassTPDF` is the default.
 // -----------------------------------------------------------------------
 enum class DitherType : std::uint32_t {
     HighPassTPDF   = 0,

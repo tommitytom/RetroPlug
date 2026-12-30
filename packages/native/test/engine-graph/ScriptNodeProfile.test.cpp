@@ -224,7 +224,7 @@ TEST_CASE("a type past the trace's name table is traced under the shared script-
 
 TEST_CASE("the embedded bundle's types are labelled 16 to 21 in the order spec/08 quotes",
           "[script][profile][trace]") {
-    // The shell's own (LSDj's serial-out decoder registered after the B3b design's); the carts' sync nodes are
+    // The shell's own (LSDj's serial-out decoder registered last); the carts' sync nodes are
     // their packs', which take their labels as they load.
     ScriptHost host;
     const ScriptHost::Chunk bundle = ScriptHost::embeddedBundle();

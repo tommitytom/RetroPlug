@@ -1,5 +1,5 @@
-// The DPF plugin's DSP half. It hosts the SAME control-plane runtime the test host does —
-// TjsHostRuntime + the backend service graph + the __rpcSend bridge on Symbol.for("plugin") — evals
+// The DPF plugin's DSP half. It hosts the SAME control-plane runtime the test host does:
+// TjsHostRuntime + the backend service graph + the __rpcSend bridge on Symbol.for("plugin"): evals
 // the embedded control-plane bundle (which composes the stores and defines the __rp_* globals),
 // and drives the Engine per audio block from DPF's run(). The editor is PluginUI.cpp
 // (DISTRHO_PLUGIN_HAS_UI 1) and shares this graph rather than composing its own; get/setState and the
@@ -100,7 +100,7 @@ class PluginDSP : public Plugin, private rp::plugin::HandoffHost {
         LaunchPacksFirst() { rp::host::packs::ensureAppLaunchPacks(); }
     } launchPacks_;
     rp::host::PackHostRuntime host_;
-    // The three facets below are ALL this channel mounts — no debug, no audio-driver. See host/
+    // The three facets below are ALL this channel mounts: no debug, no audio-driver. See host/
     // HostServices.hpp for why those two are not members here rather than merely unmounted.
     HostServices     svc_;
     // RETROPLUG_IDLE_RECLAIM_TEST: inert unless `tools/run-standalone.sh` arms it. Holds the editor's idle (the only
@@ -133,7 +133,7 @@ class PluginDSP : public Plugin, private rp::plugin::HandoffHost {
     rp::host::packs::PackFollowers::Id follower_ = 0;
 
     // Last project chunk that serialized successfully. getState is const (DPF's signature), hence
-    // mutable rather than the const_cast this used to need at the call.
+    // mutable rather than a const_cast at the call.
     mutable retroplug::LastGoodState lastGoodProject_;
 
     float gainDb_ = 0.0f;
@@ -196,8 +196,8 @@ protected:
     int64_t     getUniqueId()    const noexcept override { return d_cconst('R', 'P', 'g', 'f'); }
 
     // --- audio ports: name the 8 outputs as four stereo pairs (out_1..4) + tag each with a port
-    // group so DAWs show Out 1..4 stereo pairs. Systems route to a pair per audioRouting. (Mirrors
-    // the legacy plugin so tooling that links `out_N_l/r` works the same.) ---
+    // group so DAWs show Out 1..4 stereo pairs. Systems route to a pair per audioRouting. (Tooling
+    // links these ports as `out_N_l/r`.) ---
     void initAudioPort(bool input, uint32_t index, AudioPort& port) override {
         if (input) { Plugin::initAudioPort(input, index, port); return; }
         const uint32_t pair = index / 2;
@@ -344,7 +344,7 @@ protected:
     void bufferSizeChanged(uint32_t newBufferSize) override { handoff_.bufferSizeChanged(newBufferSize); }
     void sampleRateChanged(double newSampleRate) override { handoff_.sampleRateChanged(newSampleRate); }
 
-    // --- the per-block loop (replaces AudioDriverRpcService::audioLoop) ---
+    // --- the per-block loop ---
     void run(const float**, float** outputs, uint32_t frames,
              const MidiEvent* midiEvents, uint32_t midiEventCount) override {
         // A park comes before anything that reaches the engine or the script context: this block is silence, its MIDI
@@ -499,10 +499,10 @@ private:
         rp_register_package_rpc(*server_, providers_);
         server_->addDiscoveryMethod();
 
-        // globalThis[Symbol.for("plugin")] = { __rpcSend } — the namespace realBackend.ts targets.
+        // globalThis[Symbol.for("plugin")] = { __rpcSend }, the namespace realBackend.ts targets.
         rp::host::bindPluginNamespace(host_, *server_);
 
-        // Systems bake the sample rate at construct — set it BEFORE the bundle composes / autoloads.
+        // Systems bake the sample rate at construct: set it BEFORE the bundle composes / autoloads.
         svc_.engine.setSampleRate(getSampleRate());
 
         // What this context's launch load will have seen: a pack loaded after this point is caught up with later.
@@ -587,7 +587,7 @@ private:
     }
 
     // Call globalThis[name](arg?) on the control-plane context (main thread only). Returns the string
-    // result, or "" for a non-string / missing fn / exception — or for a runtime that never came up.
+    // result, or "" for a non-string / missing fn / exception, or for a runtime that never came up.
     //
     // That last case is why the guard is HERE rather than at each caller: bootControlPlane returns
     // early when host_.init() fails, leaving a null context, and the constructor goes straight on to
@@ -597,7 +597,7 @@ private:
     // constructor. "" is already the answer every caller handles.
     std::string callGlobal(const char* name, const char* arg) {
         // `jsReady_` is the half SDL has no analogue for: a DAW scan must degrade rather than exit, so
-        // the plugin refuses to call into a control plane that never signalled ready. See 48c8a895.
+        // the plugin refuses to call into a control plane that never signalled ready.
         JsGlobals g{ host_.isInitialized() ? host_.context() : nullptr, jsReady_,
                      [](const char* n, const char* detail) { d_stderr("[retroplug] %s threw: %s", n, detail); } };
         return jsCallGlobal(g, name, arg);
@@ -618,7 +618,7 @@ public:
     // Re-label the CC slot pool from whatever the control plane says the loaded ROMs expose, and ask the
     // host to re-read the parameter info if anything moved (spec/12-dynamic-parameters.md). The JSON is
     // compared as a string first, so the common "nothing changed" poll costs one JS call and a compare.
-    // Main thread only — it writes the name strings initParameter reads, and DPF notifies the host inline.
+    // Main thread only: it writes the name strings initParameter reads, and DPF notifies the host inline.
     // Public so the editor can drive it from uiIdle: a ROM loaded through the UI never reaches setState.
     void updateParameterMap() {
         const std::string json = callGlobal("__rp_parameterMapJson", nullptr);

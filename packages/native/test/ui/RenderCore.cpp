@@ -31,7 +31,7 @@ namespace rpuigf {
 namespace {
 
 // The active render core, for the static JS testId trampoline (single runtime, single-threaded, one
-// core at a time — same recovery pattern as the legacy harness's g_active).
+// core at a time).
 RenderCore* g_active = nullptr;
 
 // Simulated millisecond clock. Advanced by pump() so LVGL timers fire deterministically without
@@ -41,7 +41,7 @@ std::uint32_t tickCb() { return g_tickMs; }
 
 // No-op flush: the draw buffer already holds the rendered pixels; there's no GL texture / window to
 // push to. Just acknowledge so LVGL continues. (The indev read callbacks + display/group scaffold are
-// shared with the SDL host — see host/ui/SoftwareLvglDisplay.hpp.)
+// shared with the SDL host; see host/ui/SoftwareLvglDisplay.hpp.)
 void flushCb(lv_display_t* disp, const lv_area_t*, uint8_t*) {
     lv_display_flush_ready(disp);
 }
@@ -66,7 +66,7 @@ std::unordered_set<BasicComponent*> validComponentSet() {
 
 // globalThis.__rp_tagTestId(uid, name): the UI calls this from a ref so we can map a stable name to the
 // rendered lv_obj. uid is lv_binding_js's component id (a string); comp_map resolves it to the native
-// instance. Inert in the real plugin (the function isn't installed there — the UI uses optional
+// instance. Inert in the real plugin (the function isn't installed there; the UI uses optional
 // chaining).
 JSValue jsTagTestId(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
     if (!g_active || argc < 2) return JS_UNDEFINED;
@@ -134,7 +134,7 @@ bool RenderCore::init() {
     // --- JS engine ----------------------------------------------------------
     if (!engine_.init()) return false;
 
-    // Match PluginUI: black screen, stripped chrome, root pinned to 100% — so the headless snapshot is
+    // Match PluginUI: black screen, stripped chrome, root pinned to 100%, so the headless snapshot is
     // chrome-free the same way the plugin's window is.
     retroplug::ui::applyChromelessScreen();
 
@@ -167,7 +167,7 @@ void RenderCore::pump(int iterations) {
     for (int i = 0; i < iterations; ++i) {
         g_tickMs += 23; // keep the UI tick roughly in step with an audio block
         if (JSContext* ctx = engine_.getContext()) {
-            // arg0 = the simulated tick (ms) — mirrors the plugin/SDL hosts, which pass lv_tick_get();
+            // arg0 = the simulated tick (ms), mirrors the plugin/SDL hosts, which pass lv_tick_get();
             // the UI's hold-to-repeat timing reads it off the "frame" event.
             JSValue tickMs = JS_NewUint32(ctx, g_tickMs);
             engine_.emit("frame", 1, &tickMs);
@@ -297,8 +297,8 @@ lv_obj_t* RenderCore::focusedObject() const {
 // The text a non-label object "reads as": its descendant labels, in tree order, space-joined. A menu row is
 // usually a single lv_label and widgetInfo reads it straight; a row that composes several labels to lay out
 // columns (the action-cycler row's `name  <  verb  >`, which needs real widgets because the font is
-// proportional) would otherwise report no text at all, and navTo() — which steps until focused().text
-// matches — would step straight past it. Composing keeps every text-driven query working on either shape.
+// proportional) would otherwise report no text at all, and navTo(), which steps until focused().text
+// matches, would step straight past it. Composing keeps every text-driven query working on either shape.
 static void collectLabelText(lv_obj_t* obj, std::string& out) {
     if (lv_obj_check_type(obj, &lv_label_class)) {
         const char* t = lv_label_get_text(obj);
@@ -389,9 +389,9 @@ void RenderCore::clickAt(std::int32_t x, std::int32_t y) {
     pump(2);  // release -> LVGL fires CLICKED -> onClick
 }
 
-// Emit a RIGHT-button press+release on the "mouse" bus at (x,y) — the seam the App's right-click "open the
+// Emit a RIGHT-button press+release on the "mouse" bus at (x,y), the seam the App's right-click "open the
 // instance menu" handler reads. Deliberately does NOT drive the LVGL pointer (no mouseDown_): a right click
-// isn't the primary click, so it must not fire a tile's LVGL onClick — only the bus event matters here.
+// isn't the primary click, so it must not fire a tile's LVGL onClick; only the bus event matters here.
 void RenderCore::rightClickAt(std::int32_t x, std::int32_t y) {
     JSContext* ctx = engine_.getContext();
     if (!ctx) return;
@@ -416,8 +416,8 @@ void RenderCore::moveMouse(std::int32_t x, std::int32_t y) {
     pump(2);  // let the indev read + LVGL hover-process the new released position
 }
 
-// Turn the wheel at (x,y). No JS bus event: neither the plugin nor the SDL host emits one — the wheel is
-// swallowed into the LVGL scroll — so this is purely the shared scrollAtPoint the hosts call.
+// Turn the wheel at (x,y). No JS bus event: neither the plugin nor the SDL host emits one: the wheel is
+// swallowed into the LVGL scroll, so this is purely the shared scrollAtPoint the hosts call.
 void RenderCore::scrollAt(std::int32_t x, std::int32_t y, float notchesX, float notchesY) {
     input_.mousePos = { x, y };  // the hosts scroll under the live cursor; keep hover consistent with it
     retroplug::ui::scrollAtPoint(x, y, notchesX, notchesY);

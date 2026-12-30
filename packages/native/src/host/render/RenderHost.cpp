@@ -141,7 +141,7 @@ void bindRpcSend(JSContext* ctx, JSValue ns, RpcSendFn* dispatch) {
 
 // TODO: Should be in TS and compiled in rather than inline
 // Bare QuickJS gives us the ES standard library (JSON, TypedArrays, DataView, Array, Math) but no console
-// and no TextEncoder/TextDecoder — the two Web globals the control plane touches (console throughout;
+// and no TextEncoder/TextDecoder: the two Web globals the control plane touches (console throughout;
 // TextEncoder/TextDecoder constructed at module load by projectStore/recentStore). Shim both; console routes
 // to the bound stdout/stderr thunks, TextEncoder/TextDecoder are minimal UTF-8 (guarded so a runtime that
 // already provides them wins).

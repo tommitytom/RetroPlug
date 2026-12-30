@@ -16,49 +16,30 @@
 // structure to that. The throw case relies on it: only a node planned after the one that throws can show that a throw
 // stops no other.
 //
-// A case that ends in rig.matches is held to the values the DSP kernel those nodes replaced was recorded sending: the
-// messages of each kind, a digest of all of them (per block, per system and input, each message's frame, flags and
-// bytes in order; the host MIDI out with its system tags in emission order; the control-surface out), and a digest of
-// the system inputs alone (the same, without the host outputs). A digest hashes what reaches each system input and the
-// host outputs, never which node sent it, so a split of the kernel's work over nodes is held to what the kernel sent.
-// That is B3b's proof, bit for bit, that splitting the kernel changed nothing a core or the host can see in those
-// cases, and in no others. But for the host MIDI out of MI.OUT and master sync, which differs from what the kernel sent
-// by design (docs/lsdj-serial-out-design.md): rp.lsdj.serial-out, placed after the Game Boy, sends each message at its
-// byte's frame in the block the core captured it, where the kernel sent it at frame 0 of the block after, and master
-// sync's stop at the first frame its silence passes 200 ms. So the three cases whose host MIDI out carries it (the LSDj
-// modes, and the controller's two, beside an LSDj in MI.OUT) hold, in their first digest, the values that decoder was
-// recorded sending, and in their second the system inputs the kernel sent; every other case holds the kernel's values
-// in both. The design's section 9 lists where the per-role graph behaves otherwise than the kernel did: among them a
-// node's state keyed by its role's kind, so a role removed and added again on a surviving system starts afresh; the
-// controller's default target following a change of first system; its session rebuilt on a change to its parsed config
-// rather than its raw one; its launches going only into an lsdj-sync node; a config read with its defaults filled. No
-// case here sends a message through any of those; the throw is the one difference a case reaches, below.
+// A case that ends in rig.matches is held to recorded values: the messages of each kind, a digest of all of them (per
+// block, per system and input, each message's frame, flags and bytes in order; the host MIDI out with its system tags
+// in emission order; the control-surface out), and a digest of the system inputs alone (the same, without the host
+// outputs). A digest hashes what reaches each system input and the host outputs, never which node sent it, so how the
+// work is split over nodes moves no value. rp.lsdj.serial-out, placed after the Game Boy, sends MI.OUT's and master
+// sync's host MIDI each message at its byte's frame in the block the core captured it, and master sync's stop at the
+// first frame its silence passes 200 ms (docs/lsdj-serial-out-design.md). Section 9 of the B3b design lists behaviours
+// of the per-role graph that no case here sends a message through: among them a node's state keyed by its role's kind,
+// so a role removed and added again on a surviving system starts afresh; the controller's default target following a
+// change of first system; its session rebuilt on a change to its parsed config rather than its raw one; its launches
+// going only into an lsdj-sync node; a config read with its defaults filled.
 //
-// The values have a history. The kernel node (B3a) was run beside the native kernel stage it replaced and found equal
-// to it block by block, from c323c7a8 to e3de2e46, the last commit before the stage's deletion; the B3a prototype
-// recorded the values from the same cases, and they held as recorded. One was re-recorded since: the LSDj modes case,
-// when master sync's stop became a silence rather than a flood (docs/lsdj-master-sync-fix-design.md). Then the three
-// above, the LSDj modes case among them, when the decoder moved after the Game Boy: their first digests. The second
-// digest came after that, recorded from this graph, and was run on the rig at 0d781dd4, the commit before the decoder
-// moved, where every case's first digest still held the kernel's values: every case's second digest was equal there, so
-// the move changed no system input. One case came after the stage had gone, recorded from the kernel node alone: the
-// controller's launches behind routed MIDI and its host MIDI out ahead of the systems', two orders no earlier case
-// sends a message through, which the stage-era proof therefore never reached. Then, until B3b deleted the kernel node
-// (from the commit that held its recorded digests on the per-role graph too, to the flip that had buildGraph place that
-// graph), every case ran on both, the kernel node's graph and this one, each held to the same values. So a changed
-// value is a change to what reaches a core or the host (the second digest moves only for a core's): a deliberate one is
-// re-recorded from the values a failing case prints. The other cases, which came after the kernel or record nothing,
-// check what they hold directly: a block that fills rp.host.midi-in, a controller's session kept through a system added
-// behind it, every structure's script nodes running in buildGraph's order, and the restructuring under an audio thread.
+// So a changed value is a change to what reaches a core or the host (the second digest moves only for a core's): a
+// deliberate one is re-recorded from the values a failing case prints. The cases that record nothing check what they
+// hold directly: a block that fills rp.host.midi-in, a controller's session kept through a system added behind it,
+// every structure's script nodes running in buildGraph's order, and the restructuring under an audio thread.
 //
-// A serial input is counted and hashed byte by byte, each byte as the one-byte message (its frame, flags 0, one byte)
-// the kernel node sent when the values were recorded: a node sends a run of same-frame bytes as one message, which the
-// system node applies byte by byte at its frame, so where a run breaks, which no core can see, moves no value. Every
-// other input is hashed message for message.
+// A serial input is counted and hashed byte by byte, each byte as a one-byte message (its frame, flags 0, one byte):
+// a node sends a run of same-frame bytes as one message, which the system node applies byte by byte at its frame, so
+// where a run breaks, which no core can see, moves no value. Every other input is hashed message for message.
 //
-// Where a case reaches a difference from the kernel by design (the throw: it stops only the node it is in, design
-// section 5), the case says so, checks what the per-role graph does instead, and the digests take the one input that
-// differs as the kernel had it.
+// Where a recorded value holds something the per-role graph does by design otherwise (the throw: it stops only the
+// node it is in, design section 5), the case says so, checks what the graph does, and the digests take the one input
+// that differs as recorded.
 //
 // Last, the graph runs on an audio thread while the control thread restructures it, for the thread sanitizer.
 //
@@ -217,7 +198,7 @@ struct Structure {
     std::vector<PlacedNode>    nodes;     // each node of buildGraph's kept, in its document order
     std::string                document;  // what the rig plans
     // Whether the session is wired to rp.launchpad.surface-in / -out (buildGraph places both whenever the project has
-    // a controller): read off the document, since that is the only wiring there is now. The rig installs the fake link
+    // a controller): read off the document, since that is the only wiring there is. The rig installs the fake link
     // for such a structure and stages the pad traffic into it.
     bool                       surface = false;
 };
@@ -943,10 +924,8 @@ TEST_CASE("the per-role graph puts a controller's launches after the routed MIDI
     // and 3: it stages no host MIDI, and its one launch to the host is cued past its last block), and the controller's
     // default target (item 6). Launched at once, each press lands in the block it is pressed in: into the first
     // system's MI.MAP, behind a row the host sent at frame 300, then, its target switched, out of the host in a block
-    // where two Game Boys send host MIDI too (MI.OUT, and a master's clocks). Its value was recorded from the kernel
-    // node when the per-role graph was added, after the old kernel stage had gone, and no case run beside that stage
-    // sent a message through either order: the stage-era proof never reached them, and the value holds the per-role
-    // graph only to what the kernel node did. So both orders are checked directly as well.
+    // where two Game Boys send host MIDI too (MI.OUT, and a master's clocks). The recorded value holds the whole run,
+    // and both orders are checked directly as well.
     //
     // The controller on the first system, launching at once; Game Boy 1 in MI.MAP, 2 in MI.OUT, 3 in master sync.
     // As the case above, the session runs on rp.launchpad's two surface nodes, held to the recorded digests.
@@ -1107,7 +1086,7 @@ TEST_CASE("the per-role graph keeps a controller's session through a system adde
         if (check) CHECK(launched == 1);
         if (check) CHECK(rows(2).empty());
     };
-    // Nothing recorded holds this case (the kernel never saw a session kept through a structure change): what is
+    // Nothing recorded holds this case: what is
     // checked is what the session delivers, and that the structural change behind it did not rebuild it.
     ProtocolRig rig(structure("controller-survives/one-cart"));  // the controller on Game Boy 1's MI.MAP, by the bar
     run(rig, true);
@@ -1118,14 +1097,13 @@ TEST_CASE("a throw in a protocol node keeps what was sent before it and runs the
     // No shipped node throws on what its settings accept, so the throw is injected: run after the bundle, in both
     // runtimes, Math.ceil throws for one value, which walkTicks reaches when the second system's clock first syncs,
     // at ppq 10.5 (tick 252), before that node sends anything in the block. The first system's mGB node forwards its
-    // MIDI that block, as the kernel did ahead of the throw.
+    // MIDI that block, ahead of the throw.
     //
-    // The recorded value is the kernel's, in which the throw also stopped every system after the one it was in, so the
-    // third system sent nothing that block. A throw stops only the node it is in (the design's section 5): the third
-    // system's mGB node, planned after the LSDj node as buildGraph places it (the plan-order case holds that), runs
-    // that block and forwards its MIDI to its serial input, which is checked here, and that block's digest takes that
-    // one input as the kernel left it, empty (the third system's others are empty under both). Everything else is held
-    // to the recorded values, the throw count included.
+    // In the recorded value the third system sends nothing that block. A throw stops only the node it is in (design
+    // section 5): the third system's mGB node, planned after the LSDj node as buildGraph places it (the plan-order
+    // case holds that), runs that block and forwards its MIDI to its serial input, which is checked here, and that
+    // block's digest takes that one input as recorded, empty (the third system's others are empty either way).
+    // Everything else is held to the recorded values, the throw count included.
     //
     // What a throw keeps here is what the nodes around it sent. That a node's own output up to its throw stands, and
     // that it runs again the next block, is the script host's rule for every script node, held by ScriptNodes.test.cpp

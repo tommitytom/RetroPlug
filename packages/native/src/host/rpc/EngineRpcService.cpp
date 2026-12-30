@@ -155,7 +155,7 @@ bool EngineRpcService::setParam(std::string nodeId, std::string paramId, double 
 // and cold-boots the ROM under a new id; remove publishes a document without it. Native has no bespoke method for
 // any of them.
 
-// Reads of the owned snapshot registry — the control plane reads published copies by id, never the
+// Reads of the owned snapshot registry: the control plane reads published copies by id, never the
 // live core, so they're safe while the audio thread runs (no audioRunning_ guard, no findSystem walk).
 std::optional<rfl::Bytestring> EngineRpcService::readState(std::uint32_t id) {
     auto bytes = engine_.readState(id);
@@ -351,12 +351,12 @@ RpcOfflineDrain EngineRpcService::drainOfflineJobs(double waitMs) {
 bool EngineRpcService::cancelOfflineJob(std::uint32_t id) { return engine_.cancelOfflineJob(id); }
 
 bool EngineRpcService::screenshot(std::uint32_t id, std::string path) {
-    // Encodes the owned registry frame (a published copy) — safe while the audio thread runs, no guard.
+    // Encodes the owned registry frame (a published copy), safe while the audio thread runs, no guard.
     return engine_.screenshot(id, path);
 }
 
 // Like the reads above, getFrame reads the owned registry by id (the UI displays frames while audio
-// plays) — no guard, no findSystem walk.
+// plays): no guard, no findSystem walk.
 RpcFrame EngineRpcService::getFrame(std::uint32_t id) {
     return getFrameIfChanged(id, 0);
 }
@@ -384,7 +384,7 @@ RpcFrame EngineRpcService::getFrameIfChanged(std::uint32_t id, double sinceVersi
 
 bool EngineRpcService::pressButton(std::uint32_t id, std::uint32_t button, bool down) {
     // A joypad transition → the focused core, pushed through the invoker (flushed inline when quiescent,
-    // applied on the audio thread while it runs) — so it reaches a live core in both. The store owns
+    // applied on the audio thread while it runs), so it reaches a live core in both. The store owns
     // existence; accept optimistically (the queued apply can't report back).
     //
     // The button crosses as a byte, and narrowing a value above 255 would wrap it onto a real button (260 became 4, A).
@@ -549,14 +549,14 @@ bool EngineRpcService::setSampleRate(double sr) {
     // Harness use is to pick the render rate BEFORE building a system, so require an empty engine with no
     // audio thread running (the CLI's driver runs one with no systems): the graph re-activates on THIS
     // thread, and the render rate is unambiguous.
-    // (Engine::setSampleRate itself does re-rate live cores — that path is exercised by the plugin.)
+    // (Engine::setSampleRate itself does re-rate live cores; that path is exercised by the plugin.)
     if (sr <= 0.0 || invoker_.audioThreadOwns() || engine_.systemCount() != 0) return false;
     engine_.setSampleRate(sr);
     return true;
 }
 
 bool EngineRpcService::setTransport(bool running) {
-    invoker_.setTransport(running);  // transport is a queued op — applied now (direct) or on the audio thread
+    invoker_.setTransport(running);  // transport is a queued op: applied now (direct) or on the audio thread
     return true;
 }
 
@@ -595,7 +595,7 @@ std::vector<std::string> EngineRpcService::drainProductCalls() {
 
 void EngineRpcService::accumulateMidiOut() {
     // Engine::midiOut() holds only the block just rendered (cleared at the top of the next processBlock),
-    // so copy it out now. Usually empty (only an armed LSDj MI.OUT system emits) — cheap when so.
+    // so copy it out now. Usually empty (only an armed LSDj MI.OUT system emits), cheap when so.
     for (const auto& mo : engine_.midiOut()) {
         RpcMidiOut g;
         g.system = mo.system;
@@ -720,7 +720,7 @@ std::uint32_t EngineRpcService::droppedMessages() const { return engine_.dropped
 std::string EngineRpcService::buildTarget() const { return rp::buildTarget(); }
 
 // Direct engine_ access (not the invoker): the benchmark drives the synchronous renderAudio pull path
-// and never startAudio, so the control thread owns the Engine here — same regime as readState.
+// and never startAudio, so the control thread owns the Engine here, same regime as readState.
 rp::host::DspAllocStats EngineRpcService::dspAllocStats() { return engine_.dspAllocStats(); }
 
 bool EngineRpcService::dspResetAllocStats(bool disableAutoGc) {

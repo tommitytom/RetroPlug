@@ -67,10 +67,10 @@ struct DspTraceSpan {
     double        t1    = 0.0;
 };
 
-// The span labels. A script node's process call is labelled by its type, so a profile shows each type's cost, as the
-// DSP kernel's per-role spans did inside its one node until B3b made each role a node of its own: the packs' types
+// The span labels. A script node's process call is labelled by its type, so a profile shows each type's cost (each
+// role is a node of its own): the packs' types
 // take DSP_SPAN_TYPE_BASE up, in the order their packs first loaded them, each named by its id. The label is the
-// type's, not the node's, as the kernel's role spans were per role kind; two systems' nodes of one type still show as
+// type's, not the node's; two systems' nodes of one type still show as
 // two spans a block (each its own process call, in plan order). A type id's label is given as the first pack defining
 // it loads, before any registry takes the pack (so a pack a registry refuses keeps its ids' labels), and kept for the
 // host's life, so one loaded again has the label it had, where one per node id would come and go with every document,
@@ -157,8 +157,8 @@ inline constexpr std::uint32_t kDspSpanLabels = 1024;
 // Every runtime's JS stack is held to kStackBytes, under the smallest thread that may enter one: 512 KiB is a macOS
 // secondary thread's default, which a DAW's audio or control thread may have and a render job's std::thread does
 // (no host here sizes its threads), so 256 KiB leaves the caller's frames half. Loading the production bundle needs
-// 4 KiB of it; the test bundle with its toys, planned (their settings' parse, refusal and JSON schema, measured while
-// those were zod's, before B3b), 40 KiB, 64 under TSan and 96 under ASan.
+// 4 KiB of it; the test bundle with its toys, planned (their settings' parse, refusal and JSON schema, measured with
+// zod doing those), 40 KiB, 64 under TSan and 96 under ASan.
 //
 // Every call into an audio runtime from the block thread is held to a deadline (setCallDeadline) of the calling
 // thread's CPU time, so a stall that is not the node's (preemption, a stopped process, a debugger or a VM pause) never
@@ -277,16 +277,15 @@ inline constexpr std::uint32_t kDspSpanLabels = 1024;
 // Settings reach the audio side as their JSON form: the control side's parseSettings checks them, and what it
 // returns crosses as JSON (a pack's two runtimes share no value), so a transform's result that JSON cannot hold (a
 // Map, a Date, undefined) arrives as JSON spells it. The audio side never runs the schema, so it does no validation
-// work at a swap (and no node's schema is zod's: since B3b the bundle holds none, graph/settingsSchema.ts's instead).
+// work at a swap (and no node's schema is zod's: the bundle holds none, graph/settingsSchema.ts's instead).
 //
 // A profile build (RETROPLUG_PROFILE, spec/08-profiling.md) profiles the audio runtimes: their allocator keeps the
 // live and peak heap, every pack's summed, an allocation window counts per block, and a trace window records nested
 // wall-time spans. Every script node's process is a span labelled by its type (DspSpanLabel), holding a marshal span
 // for the audio copies in and the transport and a js-call span for its JS, inside which each input it reads is a
 // marshal span too. Only the host opens spans, and it closes each on every way out of the call (a throw, the deadline,
-// a write onto what the node holds refused before its JS runs). JS adds none: the DSP kernel's roles were the only JS
-// that did, through globals a profile build bound into the audio context, and with each role a node of its own the
-// host's spans attribute per role without them.
+// a write onto what the node holds refused before its JS runs). JS adds none: with each role a node of its own the
+// host's spans attribute per role.
 class ScriptHost {
 public:
     using Chunk = std::span<const std::uint8_t>;

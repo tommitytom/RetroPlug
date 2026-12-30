@@ -5,9 +5,9 @@
 
 /** Drain the gamepad manager onto the UI's event bus.
  *
- *  A ~35-line switch that the plugin editor and the SDL standalone carried identically - same four event
- *  kinds, same names, same argument counts, same null-name guards. The only differences were how each
- *  reached its LvglJsEngine and its GamepadManager, which are now parameters.
+ *  A ~35-line switch shared by the plugin editor and the SDL standalone: four event
+ *  kinds, their names, argument counts and null-name guards. How each host reaches its LvglJsEngine and its
+ *  GamepadManager is the difference between them, so both are parameters.
  *
  *  `Engine` is a template parameter rather than a concrete type because the two hosts hold their engine
  *  differently (a member vs a field on AppState) and it only has to answer `emit`. GamepadManager.cpp is

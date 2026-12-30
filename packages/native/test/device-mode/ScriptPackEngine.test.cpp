@@ -140,9 +140,9 @@ TEST_CASE("a regular expression run out of memory leaves the context's roots as 
 
 TEST_CASE("String.prototype.match with a global expression that matches nothing moves on, and ends",
           "[device-mode][script-pack]") {
-    // MicroQuickJS's match never moved past an empty match, so a global expression that can match nothing added the
-    // same empty match until the heap ran out. Each empty match now moves the next search on a code point, as replace
-    // does: a match at each place between the characters, and one at the end.
+    // MicroQuickJS's own match does not move past an empty match, so a global expression that can match nothing would
+    // add the same empty match until the heap ran out. Each empty match moves the next search on a code point, as
+    // replace does: a match at each place between the characters, and one at the end.
     struct Case {
         const char* script;
         const char* want;

@@ -1,6 +1,6 @@
 // Queue capacity (docs/modular-graph-phase-b3a-design.md section 2.6): an events or bytes output may declare how many
 // messages and payload bytes its queue carries. The planner sizes each output queue from its port and each feedback
-// front from the wire's source, a port that declares nothing keeps today's 256 messages and 4096 bytes, and a
+// front from the wire's source, a port that declares nothing gets the default 256 messages and 4096 bytes, and a
 // capacity past the caps, on an input, or taking a plan's queues past their budget is refused. What a full queue
 // drops is published by the thread that runs the block, for the host to read on the control thread.
 #include <catch2/catch_test_macros.hpp>

@@ -372,8 +372,8 @@ TEST_CASE("the bytes a comparison reads count toward the next poll, and a callba
     // references to a 10240-character string, for a needle that differs at its end (about 35 MB compared a call, one
     // call and branch of the interpreter's), whose comparisons count a unit a 64 bytes; and forEach over 6000 numbers
     // with a straight-line callback that makes strings, whose callbacks the engine's polls never see between, polled
-    // when a callback returns with the count run out. Without either, a call was a few units and the polls came after
-    // hundreds of them: the node ran its calls to the end.
+    // when a callback returns with the count run out. Without either, a call is a few units and the polls come after
+    // hundreds of them: the node runs its calls to the end.
     struct Ticks {
         bool          live = false;
         std::uint32_t calls = 0;
@@ -424,10 +424,10 @@ TEST_CASE("Function.prototype.apply and call, and a bound function, poll each ca
     // and ran for ever past its deadline (the loop case before this one runs that ring). By a clock a millisecond on at
     // each reading once the node's data is made (the entry's start and its restart are its first two), a node held to
     // 4 ms faults at the 7th, which a chain of 1000 hops reaches only if its hops poll: one call of each kind, which
-    // without the hops' polls ran to its end, read the clock once more and returned. call's chain moves its arguments
-    // left at each hop, so it costs the square of its length in what was one unit; the same poll ends it. Before the
+    // without the hops' polls would run to its end, read the clock once more and return. call's chain moves its arguments
+    // left at each hop, so it costs the square of its length in what would otherwise be one unit; the same poll ends it. Before the
     // clock goes live it stands still: the warming blocks run the same chains, and a busy runner's thread CPU time could
-    // pass 4 ms in one of them (Windows CI, run 48217757978), which is the runner's speed, not what this case holds.
+    // pass 4 ms in one of them, which is the runner's speed, not what this case holds.
     struct Ticks {
         bool          live = false;
         std::uint32_t calls = 0;

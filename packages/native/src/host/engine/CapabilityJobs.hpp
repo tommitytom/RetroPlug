@@ -101,7 +101,7 @@ struct Job {
     };
 
     std::uint32_t id = 0;
-    // A write the old system-id RPC (writeRam) made: it applies on the same path and nobody collects it, so it queues
+    // A write the system-id RPC (writeRam) made: it applies on the same path and nobody collects it, so it queues
     // no completion and is done once applied.
     bool          detached = false;
     std::string   nodeId;      // what its completion's error names

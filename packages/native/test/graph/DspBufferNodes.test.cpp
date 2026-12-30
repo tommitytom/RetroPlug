@@ -1,8 +1,8 @@
 // The rp.dsp nodes that read a whole buffer before they play one (src/graph/nodes/DspNodes.cpp,
 // docs/modular-graph-phase-d2-design.md section 4): rp.dsp.normalize, rp.dsp.dpcm and rp.dsp.dither's `seedFrom`,
-// through real plans built by the graph rig, held to the kit path they replace.
+// through real plans built by the graph rig, held to the kit path's effects.
 //
-// - rp.dsp.normalize's output is today's normalising `GainEffect` through `rp::lsdj::processEffect`, bit for bit, at
+// - rp.dsp.normalize's output is the normalising `GainEffect` through `rp::lsdj::processEffect`, bit for bit, at
 //   block sizes of 1, 7, 64 and 1024 frames: a sine, a source so quiet its normalised gain is far above any param's
 //   range, a silence (the gain alone) and a negative gain. Its peak is the channels it plays, and one gain scales them.
 // - A dither's `seedFrom` gives channel 0 the seed `rp::lsdj::processEffect(DitherEffect)` hashes out of the same

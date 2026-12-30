@@ -39,7 +39,7 @@ struct EngineMidiOut {
 };
 
 // One system's video frame, read from its lock-free FrameBufferTriple. `data` is raw XRGB8888
-// (little-endian B,G,R,X), width*height*4 bytes — the LVGL Canvas's native format, so no transcode.
+// (little-endian B,G,R,X), width*height*4 bytes, the LVGL Canvas's native format, so no transcode.
 // `published` is false (and `data` empty) until the core has rendered its first frame.
 struct EngineFrame {
     std::uint32_t             width = 0;
@@ -142,7 +142,7 @@ public:
     // --- live-state reads (valid only on the Engine's owning thread; a mutation arrives as a command) ---
     std::optional<std::vector<std::uint8_t>> readState(SystemId id);
     std::optional<std::vector<std::uint8_t>> readSram(SystemId id);
-    // Work RAM (WRAM), from the registry's per-block published copy — safe while the audio thread runs,
+    // Work RAM (WRAM), from the registry's per-block published copy, safe while the audio thread runs,
     // and fresh EVERY block (unlike readState, and readSram on a savestate-sliced battery), so a runtime overlay
     // tracks per-frame state.
     std::optional<std::vector<std::uint8_t>> readRam(SystemId id);
@@ -537,7 +537,7 @@ private:
     std::vector<EngineMidiOut> midiOut_;
 
     // Simulated host transport, driven per block. Continuous ppq clock (the pull path and the audio
-    // loop share it; they never run concurrently). Plain — mutated only by the owning thread.
+    // loop share it; they never run concurrently). Plain: mutated only by the owning thread.
     double bpm_       = 120.0;
     bool   transport_ = false;
     double ppq_       = 0.0;

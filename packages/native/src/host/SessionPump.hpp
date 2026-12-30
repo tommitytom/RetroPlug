@@ -22,7 +22,7 @@
 // Teardown, the providers, the runtime - never unwinding (a claimed Launchpad never got its close bytes). The pump
 // installs txiki's exit HOOK instead: tjs.exit records its status here and throws an uncatchable error, so the session
 // unwinds like a thrown one and both hosts' mains return. A host that installs no hook (the plugin, the SDL standalone)
-// keeps the old exit.
+// keeps txiki's own exit.
 
 #include "dpfjs/host/TjsHostRuntime.hpp"  // the shared txiki/QuickJS host (+ tjs.h/quickjs.h)
 

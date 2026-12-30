@@ -1,5 +1,5 @@
 // The box's Edio link (pico/n8-host/UsbCdcTransport.cpp, docs/modular-graph-phase-e2-design.md section 8) over a fake
-// TinyUSB host (FakeTinyUsb.hpp): the rules E2 proved on the rig and by reading, held on the desktop.
+// TinyUSB host (FakeTinyUsb.hpp): the rules proved on the rig and by reading, held on the desktop.
 //
 // - A write gives the FIFO every byte, flushing as it goes, then waits for the bytes to leave, flushing until the
 //   FIFO's free space is back; that wait is best effort (still queued at kDrainMs is a success), and a FIFO that takes

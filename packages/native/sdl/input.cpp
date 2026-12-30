@@ -39,15 +39,15 @@ void feedKey(AppState& a, std::uint32_t lvKey, std::uint32_t dpf, bool press, st
 }
 
 // Map an SDL keysym to (LVGL key, DPF keycode). The DPF code is what the TS input layer (keyCodes.ts)
-// expects on the "key" bus: arrows in the 0xE03x band, ShiftL/R at 0xE051/2, and — crucially — printable
+// expects on the "key" bus: arrows in the 0xE03x band, ShiftL/R at 0xE051/2, and, crucially, printable
 // keys carry their ASCII code verbatim (dpfCodeToKeyName does String.fromCharCode). Only the navigation
-// keys get a real LVGL keypad code (`lv`); everything else is bus-only (lv = 0) — game buttons, capture,
+// keys get a real LVGL keypad code (`lv`); everything else is bus-only (lv = 0): game buttons, capture,
 // and app actions all live on the "key" bus, not the keypad. Returns false for keys we don't translate.
 //
 // This must cover every key the default bindings use (bindingMap.ts): dpad = arrows, A = Z, B = X,
-// Start = Enter, Select = ShiftL/ShiftR/Backspace — plus anything the user might rebind to. Previously only
-// arrows/Enter/Esc were mapped, so A/B/Select (and any letter/modifier binding) never reached the emulator
-// OR the key-capture editor.
+// Start = Enter, Select = ShiftL/ShiftR/Backspace, plus anything the user might rebind to. A key that is not
+// mapped here reaches neither the emulator
+// NOR the key-capture editor.
 bool mapSdlKey(SDL_Keycode k, std::uint32_t& lv, std::uint32_t& dpf) {
     lv = 0;
     switch (k) {
@@ -109,7 +109,7 @@ void handleEvents(AppState& a) {
                     std::string joined;
                     for (const std::string& p : a.dropBatch) { if (!joined.empty()) joined += '\n'; joined += p; }
                     int mx = 0, my = 0;
-                    SDL_GetMouseState(&mx, &my); // window-pixel space — the coords hitTestTile expects (best-effort)
+                    SDL_GetMouseState(&mx, &my); // window-pixel space, the coords hitTestTile expects (best-effort)
                     JSValue args[3] = {JS_NewString(ctx, joined.c_str()),
                                        JS_NewFloat64(ctx, mx), JS_NewFloat64(ctx, my)};
                     a.ui.emit("file-drop", 3, args);

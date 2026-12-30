@@ -31,7 +31,7 @@ UiHarness::~UiHarness() {
     // is freed. (The render core's own widget cleanup runs after this and can run JS, but it starts no new import.)
     rp::host::settleForFree(core_.engine().host());
     // server_/transport_ reference the engine's JS context; reset them before core_ tears the engine
-    // down (member destruction is reverse-declaration order, which already does this — explicit for
+    // down (member destruction is reverse-declaration order, which already does this, explicit for
     // clarity).
     server_.reset();
     transport_.reset();
@@ -46,7 +46,7 @@ bool UiHarness::boot() {
     if (!ctx) return false;
 
     // rpcpp server over the QuickJS object codec (marshals request/response as live JS objects against
-    // ctx — nothing serialized). The transport's async sink is unused (the client is synchronous).
+    // ctx: nothing serialized). The transport's async sink is unused (the client is synchronous).
     transport_ = std::make_unique<rpcpp::QuickJSTransport>(ctx, [](JSContext*, JSValue) {});
     server_    = std::make_unique<BackendRpcServer>(*transport_, rpcpp::QuickJSCodec{ctx});
     // The UI reads getFrame + drives pressButton over RPC and its stores use the fs surface; it never
@@ -55,7 +55,7 @@ bool UiHarness::boot() {
     registerEmulatorRpc(*server_, svc_.engineSvc);
     server_->addDiscoveryMethod();
 
-    // globalThis[Symbol.for("plugin")] = { __rpcSend } — the namespace realBackend.ts targets.
+    // globalThis[Symbol.for("plugin")] = { __rpcSend }, the namespace realBackend.ts targets.
     rp::host::bindPluginNamespace(engine.host(), *server_);
 
     // before the shared modules: a pack's TS parts are read from what it loaded

@@ -1,7 +1,7 @@
 #pragma once
 
 // Per-facet registration of the Backend method surface. Each function mounts one capability facet's
-// methods onto an rpcpp server via the cross-object addMethod<&Service::m>(instance) — the wire name is
+// methods onto an rpcpp server via the cross-object addMethod<&Service::m>(instance); the wire name is
 // derived from the method identifier. A host composes its own service instances and calls only the
 // facets it is allowed to expose (registerAllBackendRpc mounts the full union). Adding a method = one
 // line in the right facet.

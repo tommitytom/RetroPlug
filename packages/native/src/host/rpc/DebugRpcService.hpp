@@ -17,7 +17,7 @@ class Engine;
 
 // The live-core debug / inspection surface (spec/09-cli-debugging.md) as a THIN RPC layer over the
 // Engine. Unlike the emulator snapshot reads (EngineRpcService), these resolve the LIVE core via
-// engine_.findSystem (NOT the snapshot registry), so — like dspAllocStats — they are only valid on the
+// engine_.findSystem (NOT the snapshot registry), so, like dspAllocStats, they are only valid on the
 // control thread while the audio thread is not started: the CLI's single-threaded direct-render regime.
 // Most route through the system's rp::IDebugTarget (a NES pack's debug target; null on SameBoy →
 // empty/false); the CPU peek/poke/step and register/runUntilPc are plain SystemBase virtuals. Only the
@@ -40,7 +40,7 @@ public:
     std::vector<rp::DebugEvent>  drainEvents(std::uint32_t id);
 
     // The core→host raw byte stream since the last drain: on the NES, what the ROM sent through the
-    // N8 FIFO with CMD_USB_WR (the cartridge's back-channel — on hardware the MCU forwards it out of
+    // N8 FIFO with CMD_USB_WR (the cartridge's back-channel: on hardware the MCU forwards it out of
     // the USB port). A plain SystemBase virtual, no debug target needed; empty on cores without one.
     rfl::Bytestring              drainCoreBytes(std::uint32_t id);
 

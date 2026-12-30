@@ -1,9 +1,9 @@
 #pragma once
 
 // Single source of truth for the RetroPlug version. Consumed by:
-//   - PluginDSP::getVersion()       — DPF's numeric d_version()
-//   - the standalone window title   — PluginUI (DGL window title)
-//   - the menu chrome title         — via the getVersion() RPC
+//   - PluginDSP::getVersion():       DPF's numeric d_version()
+//   - the standalone window title:   PluginUI (DGL window title)
+//   - the menu chrome title:         via the getVersion() RPC
 // Bump these three numbers to release a new version; everything else follows.
 #define RETROPLUG_VERSION_MAJOR 0
 #define RETROPLUG_VERSION_MINOR 8

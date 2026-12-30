@@ -29,7 +29,7 @@ public:
     // Streaming write pair for the CLI WAV renderer (write bytes as they render, no whole-file buffer):
     // appendFile adds to the end (creating the file if absent); writeFileAt overwrites at a byte offset
     // (the file must already exist). Used to write a placeholder WAV header, append PCM, then patch the
-    // header's two length fields at offset 0. u32 offset is enough — RIFF caps a WAV at ~4 GiB.
+    // header's two length fields at offset 0. u32 offset is enough: RIFF caps a WAV at ~4 GiB.
     bool appendFile(std::string path, rfl::Bytestring bytes);
     bool writeFileAt(std::string path, std::uint32_t offset, rfl::Bytestring bytes);
     bool fileExists(std::string path);
@@ -55,7 +55,7 @@ public:
     std::string canonicalize(std::string path);
     std::optional<rfl::Bytestring> readFilePrefix(std::string path, std::uint32_t length);
     std::string configDir();
-    std::string version();  // the app version string (Version.hpp) — surfaced to the UI menu title
+    std::string version();  // the app version string (Version.hpp), surfaced to the UI menu title
 
     // --- codec (miniz) ---
     rfl::Bytestring zip(std::vector<BackendZipInput> entries);
