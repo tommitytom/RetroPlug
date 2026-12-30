@@ -84,7 +84,7 @@ From `edn8-pro-pub/edio/everdrive.h`.
 | `ADDR_PRG` `0x0000000` | 8 MB (`SIZE_PRG`) | PRG ROM (loaded game code) — live-patchable |
 | `ADDR_CHR` `0x0800000` | 8 MB (`SIZE_CHR`) | CHR ROM (loaded game tiles) — live-patchable |
 | `ADDR_SRM` `0x1000000` | 256 KB (64 KB game) | battery RAM (our SRAM dump/restore) |
-| `ADDR_CFG` `0x1800000` | 16 cfg regs @ +32 | **system config** (mapper, master_vol, ctrl…) — the registers at +32 read back |
+| `ADDR_CFG` `0x1800000` | 16 cfg regs @ +32 | **system config** (mapper, master_vol, ctrl…); the registers at +32 read back |
 | `ADDR_SSR` `0x1802000` | ~16 KB | **save-state "sniffer"** — live console state (see below) |
 | `ADDR_FIFO` `0x1810000` | 2 KB (`SIZE_FIFO`) | cart FIFO (our MIDI/sync path) |
 | Flash `ADDR_FLA_MENU/FPGA/RECO/ICOR` | 0x00000/0x40000/0x80000/0xC0000 | menu / fpga / recovery / firmware |

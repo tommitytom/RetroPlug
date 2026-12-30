@@ -1321,7 +1321,8 @@ a song row supersedes a project's songless row and a songless add changes nothin
 
 Proven on the shipped ROMs by `RetroPlug-smsggdj/test/cli/sms-boot-timeline.test.ts` (the latch frame by frame, both
 machines; a write before it erased, after it held 5 s; the name field clean at every post-boot snapshot
-through the cart's own FILES save + load), and over RetroPlug's fixture tracker by `test-native/app-song-recents-trackfix.test.ts` (the stores over a real core) and
+through the cart's own FILES save + load), and over RetroPlug's fixture tracker by
+`test-native/app-song-recents-trackfix.test.ts` (the stores over a real core) and
 `test-ui/recent-trackfix.test.ts` (the reported flow in the real app). `render.ts` keeps its
 own proven wait-and-retry for the CLI; folding it onto the latch is a follow-up.
 
