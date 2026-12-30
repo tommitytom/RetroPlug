@@ -1051,7 +1051,7 @@ stage 5 100). Nothing was pushed.
   of `buildGraph.ts` textually and now reads the descriptors (`descriptorSource(type)`, no case added, removed or
   re-recorded); and `bundles.cmake`'s byproduct list names `consoles.ts`. No C++ source or build rule changed.
 - **`Object.hasOwn` is spelled `hasOwnProperty.call`** (the shell's lib target refuses `TS2550`).
-- **The exit grep for the old API excludes dated records** (`docs/audit-2026-09-20.md`, the plan and design documents), and the
+- **The exit grep for the old API excludes dated records** (the 2026-09-20 audit, the plan and design documents), and the
   docs pass touched `spec/04`, `spec/07`'s D2 bullet, `docs/lsdj.md`, `docs/package-split.md` and `dsp/ts/kitContract.ts`
   beyond the design's list, because each stated something F4a made false.
 - **One shell test kept** (`systems/lsdj-song-import`) where the design moved all song-import cases to lsdj.

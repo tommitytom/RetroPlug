@@ -200,7 +200,7 @@ ui/ into tsconfig.json's include"). F4c measured the shell's program with `ui/` 
 section 10.13). The change is one edit, `"ui"` added to the `include` array of `packages/retroplug/tsconfig.json`, the
 file deleted, and `package.json:9`'s script reduced to `node scripts/lib/packages.mjs && tsc --noEmit`. Every file that
 names it, found by grep over the tree (CI workflows included, which name none): `packages/retroplug/package.json:9`;
-`spec/07-remaining-work.md:36` and `:982`; and `docs/ui-shared-utils-audit.md:155`, which links the file (a doc link to
+`spec/07-remaining-work.md:36` and `:982`; and the UI shared-utils audit, which links the file (a doc link to
 a deleted file fails `check:docs`, so that link is repointed, as F4c repointed four). The `docs/modular-graph-phase-*`
 designs and plans that name it are records of the trees they describe and are not rewritten. **The check** is
 `pnpm typecheck` green with `ui/` in one program, and `check:docs`.

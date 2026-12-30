@@ -7,8 +7,7 @@ in `release.yml`. Assessed 2026-10-06 against `main@cfeb80e0`. **Keep this file 
 Status at assessment: `./build.sh` exit 0, `pnpm sdl:smoke` 8/8, `pnpm sdl:pipewire` 8 passed / 0 failed
 (wide-output leg skipped: no wireplumber in the container).
 
-Background: [sdl-standalone.md](sdl-standalone.md) (feature history; its parity list predates most of this),
-[audit-2026-09-20.md](audit-2026-09-20.md) (items marked *audit* below were first raised there).
+Background: [sdl-standalone.md](sdl-standalone.md) (feature history; its parity list predates most of this).
 
 ## 1. Bugs (fix first)
 

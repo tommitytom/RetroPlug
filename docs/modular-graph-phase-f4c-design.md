@@ -1060,7 +1060,7 @@ For `spec/07-remaining-work.md`'s F4c entry and the package split's closing note
   - LSDj's overlay sampler has an unreachable `!state.supported` branch (the reader always answers supported); if
     the reader grows an unsupported decode the branch stops being dead;
   - the `docs/*-plan.md` records and the dated audit docs still name the files this phase deleted; they are records of
-    the trees they describe and are not rewritten, with one exception: `docs/ui-shared-utils-audit.md` had its four
+    the trees they describe and are not rewritten, with one exception: the UI shared-utils audit had its four
     links repointed, because the files it names MOVED and a doc link to a moved file fails `check:docs`;
   - `ReadoutSampler.signature` is optional and both overlays use the default (the lines and the flag); a later sampler whose
     state moves without its lines changing can supply its own.
@@ -1197,7 +1197,7 @@ build found; this section is the record of how, and the plan is written against 
 - **The docs pass touched more than the design's list** (stage 5): `AGENTS.md`, `spec/00`, `03`, `06`, `07`, `13`,
   `docs/lsdj.md`, `docs/package-split.md`, `packages/ui/package.json`'s description and the two carts', two stale code
   comments, and the comments of the two byte-frozen `test-ui` headers (comments only). The F4b and F4c designs and the
-  `docs/*-plan.md` records were not edited, and of the dated audit docs only `docs/ui-shared-utils-audit.md`, whose four
+  `docs/*-plan.md` records were not edited, and of the dated audit docs only the UI shared-utils audit, whose four
   links were repointed because the files they name moved (`check:docs` reads links by path).
 
 Existing tests whose shape changed, each judged by a stage review: the 15 `openLsdjHd: () => {}` stubs (gone with the
