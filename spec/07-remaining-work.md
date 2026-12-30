@@ -1043,8 +1043,7 @@ Suspected defects read from the code, and duplication the test and menu consolid
 Files of the shell that do more than one job, each split wanting a short design of its own:
 
 
-Two pieces of glue are written more than once: the host bootstrap across the hosts, and the N8 link probe on the
-desktop and the Pico.
+One piece of glue is written more than once: the N8 link probe on the desktop and the Pico.
 
 ### A rebuild runs a late role's hook on its unparsed config
 

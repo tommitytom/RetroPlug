@@ -18,10 +18,7 @@
 #include "RenderCore.hpp"
 
 #include "host/packs/ProcessPacks.hpp"
-#include "host/engine/Engine.hpp"
-#include "host/engine/EngineInvoker.hpp"
-#include "host/rpc/EngineRpcService.hpp"
-#include "host/rpc/HostRpcService.hpp"
+#include "host/HostServices.hpp"
 #include "TypedRpcServer.h"
 #include "codecs/QuickJSCodec.h"
 #include "transports/QuickJSTransport.h"
@@ -46,7 +43,7 @@ public:
     // Advance the emulator by `ms` (discarding the rendered audio) so tiles receive live frames. The
     // plugin's audio thread does this per block; RenderCore::pump only ticks LVGL, so a headless UI test
     // must drive it explicitly. Same Engine the UI's getFrame reads over the bound RPC.
-    void advance(double ms) { engineSvc_.renderAudio(ms); }
+    void advance(double ms) { svc_.engineSvc.renderAudio(ms); }
 
 private:
     using BackendRpcServer = rpcpp::TypedRpcServer<rpcpp::Empty, rpcpp::QuickJSCodec>;
@@ -60,10 +57,7 @@ private:
     struct LaunchPacksFirst {
         LaunchPacksFirst() { rp::host::packs::ensureAppLaunchPacks(); }
     } launchPacks_;
-    Engine           engine_;
-    QueuedInvoker    invoker_{engine_};
-    HostRpcService   host_;
-    EngineRpcService engineSvc_{engine_, invoker_};
+    HostServices     svc_;
 
     std::unique_ptr<rpcpp::QuickJSTransport> transport_;
     std::unique_ptr<BackendRpcServer>        server_;

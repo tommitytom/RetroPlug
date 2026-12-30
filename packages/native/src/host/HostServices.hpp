@@ -10,9 +10,8 @@
 /** The backend service graph every host stands up: one Engine (which knows no console: a system node carries the
  *  build function its core is built through), the ONE invoker, and the concern services over them.
  *
- *  Seven hosts composed this by hand - the plugin, the SDL standalone, the CLI, the Node addon, the test
- *  host, the render host and the UI test harness - and node/binding.cpp's comment already said its member
- *  order "mirrors cli/main.cpp's composition block", which is a duplication note in the code.
+ *  Seven hosts hold one: the plugin, the SDL standalone, the CLI, the Node addon, the test host, the render
+ *  host and the UI test harness.
  *
  *  Deliberately codec-agnostic: no QuickJS, no N-API. That is what lets the Node addon share it, and it
  *  is the reason this is a plain struct rather than something that also owns a transport and a server.

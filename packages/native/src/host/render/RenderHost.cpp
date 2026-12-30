@@ -7,8 +7,7 @@
 #include <cstdio>
 #include <cstring>
 
-#include "host/engine/Engine.hpp"
-#include "host/engine/EngineInvoker.hpp"
+#include "host/HostServices.hpp"
 #include "host/rpc/BackendRpcRegistration.hpp"
 #include "TypedRpcServer.h"
 #include "codecs/QuickJSCodec.h"
@@ -252,20 +251,17 @@ RenderHost::Result RenderHost::runWith(const std::string* source, const std::str
     cancelSince_ = {};
     interrupted_ = false;
 
-    // The Engine service graph — one per host (mirrors cli/main.cpp), minus TjsHostRuntime. No audio thread
-    // is started, so the QueuedInvoker flushes inline on this thread. registerAllBackendRpc mounts the full
+    // The backend service graph (host/HostServices.hpp), one per run. No audio thread is started, so the
+    // QueuedInvoker flushes inline on this thread. registerAllBackendRpc mounts the full
     // surface the worker's control plane calls (host fs, emulator, harness render, debug readCpu).
-    Engine engine;
-    QueuedInvoker invoker{engine};
-    HostRpcService hostSvc;
-    EngineRpcService engineSvc{engine, invoker};
-    engineSvc.setContinuousBlocks(true);
-    DebugRpcService debugSvc{engine};
-    AudioDriverRpcService driver{engine, invoker};
+    HostServices svc;
+    svc.engineSvc.setContinuousBlocks(true);
+    DebugRpcService debugSvc{svc.engine};
+    AudioDriverRpcService driver{svc.engine, svc.invoker};
 
     rpcpp::QuickJSTransport transport(ctx_, [](JSContext*, JSValue) {});
     BackendRpcServer server(transport, rpcpp::QuickJSCodec{ctx_});
-    registerAllBackendRpc(server, hostSvc, engineSvc, debugSvc, driver);
+    registerAllBackendRpc(server, svc.host, svc.engineSvc, debugSvc, driver);
 
     RpcSendFn dispatch = [&server](JSContext* sctx, JSValueConst req) -> JSValue {
         auto out = server.processMessage(req);

@@ -51,8 +51,8 @@ bool UiHarness::boot() {
     server_    = std::make_unique<BackendRpcServer>(*transport_, rpcpp::QuickJSCodec{ctx});
     // The UI reads getFrame + drives pressButton over RPC and its stores use the fs surface; it never
     // touches the audio-render harness, the debugger, or the background driver.
-    registerHostRpc(*server_, host_);
-    registerEmulatorRpc(*server_, engineSvc_);
+    registerHostRpc(*server_, svc_.host);
+    registerEmulatorRpc(*server_, svc_.engineSvc);
     server_->addDiscoveryMethod();
 
     // globalThis[Symbol.for("plugin")] = { __rpcSend } — the namespace realBackend.ts targets.

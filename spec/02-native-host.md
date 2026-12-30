@@ -31,7 +31,12 @@ two test hosts link — so all three drive the *same* `Engine` over the *same* R
 >   that mount them, because `~AudioDriverRpcService` clears the invoker's `audioThreadOwns` bit and
 >   calls `freePending()` + `reclaimReleased()` - so merely owning one changes teardown, and the plugin
 >   and SDL standalone mount neither facet.
-> - `QuickJsGlobals.hpp` - `installPluginNamespace` (the `Symbol.for("plugin")` install, six hosts),
+> - `js/PackModules.hpp` - a txiki host's bring-up: `installModules` (the shared module table, then the pack loader
+>   over it) and `evalUntilReady` (eval the control plane and pump until `__rp_ready`, the plugin's and the SDL
+>   standalone's).
+> - `rpc/PluginNamespace.hpp` - `bindPluginNamespace`, the txiki hosts' `__rpcSend`.
+> - `QuickJsGlobals.hpp` - `installPluginNamespace` (the `Symbol.for("plugin")` install under it, which the render
+>   host calls with its own bind),
 >   `jsCallGlobal` / `jsReadReady` / `jsHasGlobalFunction`, the close guard and the file-browser
 >   delivery. `jsCallGlobal` carries a `ready` flag because the plugin must refuse to call into a
 >   control plane that never signalled ready (a DAW scan degrades; it cannot exit) while SDL exits 1 on
@@ -72,29 +77,29 @@ which replaces the `AudioDriverRpcService` loop when DPF owns the audio thread.
 All three hosts compose the services, mount their facets on an rpcpp server over the
 `QuickJSCodec`, and bind the server's dispatch onto
 `globalThis[Symbol.for("plugin")].__rpcSend` — the exact namespace the TS
-`realBackend.ts` adapter targets. The bind is the same shape across hosts:
+`realBackend.ts` adapter targets. Every one of them binds it with `bindPluginNamespace`:
 
 - **DPF plugin**: [`PluginDSP::bootControlPlane`](../packages/native/plugin/PluginDSP.cpp)
   brings up a plugin-lifetime txiki runtime, binds `__rpcSend`, sets the
   sample rate **before** the bundle composes (systems bake SR at construct), registers the app's shared module
-  table (`registerSharedModules`, [06](06-build-test.md#the-shared-module-sets)) and the pack loader
-  (`installPackLoader`, [Packs](#packs-a-packages-native-part-loaded-at-run-time)), evals the embedded
-  control-plane bytecode, then pumps until `__rp_ready`. The editor
+  table ([06](06-build-test.md#the-shared-module-sets)) and the pack loader
+  ([Packs](#packs-a-packages-native-part-loaded-at-run-time)) with `installModules`, then evals the embedded
+  control-plane bytecode and pumps until `__rp_ready` (`evalUntilReady`). The editor
   ([`PluginUI.cpp`](../packages/native/plugin/PluginUI.cpp))
   attaches its LVGL display to that *same* context via the in-process handoff
   ([`SharedDSP`](../packages/native/plugin/PluginShared.hpp#L21)),
   so the UI reaches the backend through the already-bound `__rpcSend` — no second RPC bridge.
   The UI and window-geometry seams are 03's topic.
-- **Native test host**: [`main.cpp:289-318`](../packages/native/src/main.cpp#L289-L318) binds the same namespace,
+- **Native test host**: [`main.cpp:294-320`](../packages/native/src/main.cpp#L294-L320) binds the same namespace,
   constructs the shared [`SessionPump`](../packages/native/src/host/SessionPump.cpp) before it evals a TS bundle (the
   stop takeover, the uncaught-error report, and txiki's exit hook, so a session's `tjs.exit` unwinds to `main` and the
   exit code comes back from it: [spec/14](14-hosts-harnesses.md#a-sessions-exit)), pumps the job loop until the harness
   reports TAP, and returns that code once its own teardown has run. This is the `test:native` runner
   (`retroplug-host`).
-- **Headless UI-test host**: [`UiHarness`](../packages/native/test/ui/UiHarness.hpp#L30)
+- **Headless UI-test host**: [`UiHarness`](../packages/native/test/ui/UiHarness.hpp#L28)
   is the plugin's control-plane bring-up **minus the audio thread, plus a display**. Because
   there is no audio thread, its
-  [`advance(ms)`](../packages/native/test/ui/UiHarness.hpp#L48) explicitly
+  [`advance(ms)`](../packages/native/test/ui/UiHarness.hpp#L46) explicitly
   calls `renderAudio(ms)` to push frames into the registry the UI reads.
 
 ## The RPC surface
@@ -1717,14 +1722,14 @@ refuses every kind-carrying pack with the reason, so one pack's runtime never ta
 whose kinds part is not among an Engine's (it loaded after the Engine was built) is refused there ("takes effect at the next
 launch"), and so is one on an Engine built on another script bundle (a test's). Hence every host loads its launch packs
 before it builds an Engine: the plugin and the SDL standalone as a first member of the state their Engine is in, the UI
-harness by `UiHarness::launchPacks_`, which follows `core_` and precedes `engine_` (not a first member), and the CLI's dispatcher by a call before its `HostServices`; render jobs build theirs later. The cost is
+harness by `UiHarness::launchPacks_`, which follows `core_` and precedes `svc_` (not a first member), and the CLI's dispatcher by a call before its `HostServices`; render jobs build theirs later. The cost is
 per Engine and per pack (two contexts, against the built-in pack's memory limit), a render job's included.
 
 **A pack's TS parts** are ES modules (`js/<part>.js`) a txiki context imports by name.
 `installPackLoader` ([PackModules](../packages/native/src/host/js/PackModules.hpp), the txiki wrapper of
 [PackLoaderCore](../packages/native/src/host/js/PackLoaderCore.hpp) in `retroplug-packs`, which holds the table pointer, the
 guard, `loadPackPart`, the two globals below and `installBarePackLoader`) runs after the host registered its
-shared set ([06](06-build-test.md#the-shared-module-sets)) and before its entry evaluates: a module loader wrapped over
+shared set (`installModules` does both, in that order) ([06](06-build-test.md#the-shared-module-sets)) and before its entry evaluates: a module loader wrapped over
 txiki's answers `pack:<id>/<part>` from the pack's folder, compiled the first time a context imports the name (never
 cached to disk; the name is not a path, so nothing resolves relative to it), and a module named `pack:...` may import
 only a name of the context's registered set that is not `rp:`-prefixed (a contract, or a host module's facade). The
