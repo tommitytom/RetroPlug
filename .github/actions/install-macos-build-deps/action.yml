@@ -1,0 +1,26 @@
+name: install-macos-build-deps
+description: What a universal macOS build of RetroPlug needs, from Homebrew and SDL's own release.
+
+runs:
+  using: composite
+  steps:
+    # Do NOT install libffi: the macOS SDK ships a universal libffi (find_library resolves the .tbd), and a
+    # single-arch Homebrew libffi would shadow it and break the x86_64 slice. rgbds is a build-time tool
+    # (arch-independent). SDL2 is the official universal framework below, not Homebrew's.
+    - name: Install build dependencies (Homebrew)
+      # `bash -e {0}` is what a workflow's run step gets by default; `bash` alone would add pipefail.
+      shell: bash -e {0}
+      run: brew install ninja pkg-config rgbds
+
+    - name: Install universal SDL2.framework
+      shell: bash -e {0}
+      run: |
+        set -eux
+        ver="2.32.10"
+        tmp="$(mktemp -d)"
+        curl -fsSL "https://github.com/libsdl-org/SDL/releases/download/release-${ver}/SDL2-${ver}.dmg" -o "$tmp/SDL2.dmg"
+        hdiutil attach "$tmp/SDL2.dmg" -nobrowse -quiet -mountpoint "$tmp/mnt"
+        lipo -info "$tmp/mnt/SDL2.framework/SDL2"   # expect: x86_64 arm64
+        mkdir -p "$HOME/Library/Frameworks"
+        cp -R "$tmp/mnt/SDL2.framework" "$HOME/Library/Frameworks/"
+        hdiutil detach "$tmp/mnt" -quiet

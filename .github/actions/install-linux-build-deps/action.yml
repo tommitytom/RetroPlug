@@ -1,0 +1,24 @@
+name: install-linux-build-deps
+description: The apt packages a Linux build of RetroPlug needs.
+
+inputs:
+  extra-packages:
+    description: Further apt packages the calling job needs, space separated.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Install build dependencies
+      # `bash -e {0}` is what a workflow's run step gets by default; `bash` alone would add pipefail.
+      shell: bash -e {0}
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -yqq --no-install-recommends \
+          cmake ninja-build pkg-config \
+          libgl-dev libglu1-mesa-dev \
+          libx11-dev libxcursor-dev libxrandr-dev libxi-dev libxext-dev libxinerama-dev \
+          libdbus-1-dev libasound2-dev libjack-jackd2-dev libpipewire-0.3-dev \
+          libcurl4-openssl-dev libffi-dev libssl-dev \
+          libsdl2-dev ${{ inputs.extra-packages }}

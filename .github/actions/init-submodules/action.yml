@@ -1,0 +1,12 @@
+name: init-submodules
+description: Init the submodules of a checkout made with `submodules false`.
+
+runs:
+  using: composite
+  steps:
+    - name: Init submodules (rewrite SSH -> HTTPS; all repos are public)
+      # `bash -e {0}` is what a workflow's run step gets by default; `bash` alone would add pipefail.
+      shell: bash -e {0}
+      run: |
+        git config --global url."https://github.com/".insteadOf "git@github.com:"
+        git submodule update --init --recursive
