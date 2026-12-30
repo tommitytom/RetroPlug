@@ -409,7 +409,7 @@ then carries it to disk. It has to be the LIVE battery: the teardown flush write
 for. Which slot it saves back over is the system's `workingSlot` (index + song fingerprint), an
 additive field of the thin config. The unsaved-changes prompt lists such a song as its own row, and Reset, a
 ROM-watch reload and a ROM swap carry it across the reboot
-(`SystemsStore.carryWorkingSong`). See [docs/sms-support.md](../docs/sms-support.md).
+([`WorkingSongs.carry`](../packages/retroplug/src/workingSongs.ts)). See [docs/sms-support.md](../docs/sms-support.md).
 
 The preference then chooses whether it *also* happens while you play:
 

@@ -841,7 +841,7 @@ test("a re-asked menu load still asks when the working song merely shares the ta
   expect(typeof r === "object" && r.kind === "discard").toBe(true);
 });
 
-// --- playback drift (SystemsStore.observeWorkingSongs, slotStillFits) ------------------------------------------
+// --- playback drift (WorkingSongs.observe, slotStillFits) ------------------------------------------
 
 test("playback rewriting the groove keeps the tracked slot, and the same change on a stopped cart drops it", () => {
   // The cart's playback rewrites the song's groove without setting its unsaved flag; read as a new song, the tracking

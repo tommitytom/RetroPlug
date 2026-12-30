@@ -2,7 +2,7 @@
 // the battery (smsggdj's work RAM) has to be stored as data rather than inside a savestate.
 //
 // It exists for one window. A reset carries the working song across the reboot and writes it back once
-// the new cart has booted (SystemsStore.carryWorkingSong); until then the core holds a blank song, so a
+// the new cart has booted (WorkingSongs.carry); until then the core holds a blank song, so a
 // project exported inside that window - a DAW saving its session, which it can do at any moment, or the
 // editor closing before the cart is up - would capture the blank cart and lose the song. The archive
 // carries the parked image beside the savestate instead, and loading parks it again.

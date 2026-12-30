@@ -136,6 +136,10 @@ reads the new id a rebuild allocated.
   `true` for a Game Gear and left out otherwise, and a platform never changes under a live id. A feature-role's config
   reaches only its protocol node's settings, and for `lsdj-sync` also its Game Boy node's `serialOutCapture` (`"drive"`
   for MI.OUT, `"listen"` for master sync, `"off"` otherwise), both in the document its edit publishes.
+- **The working song** of a console that keeps it outside the battery is
+  [`WorkingSongs`](../packages/retroplug/src/workingSongs.ts)'s: the image lifted before a rebuild and written back once
+  the new cart is up, and the watch that keeps each entry's `workingSlot` on the saved slot it came from. The store
+  owns it, gives it the entries and `workingSlot` through `WorkingSongHost`, and answers its public verbs by it.
 - **`duplicateSystem`** is TS orchestration with **no native duplicate method**: it pulls `readState(id)` (state
   includes SRAM), then boots a `ConstructSpec` seeded with those `stateBytes` under a fresh `allocSystemId()` from the
   ROM put again from its source, and appends.
