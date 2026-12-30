@@ -33,9 +33,12 @@ function specifier(fromDir, file) {
   return spec;
 }
 
+/** A name as part of a generated identifier: every character one cannot hold is an underscore. */
+const mangle = (name) => name.replace(/[^A-Za-z0-9_]/g, "_");
+
 // A package name as an import identifier: graph-runtime -> app_graph_runtime.
 function identifier(name) {
-  return `app_${name.replace(/[^A-Za-z0-9_]/g, "_")}`;
+  return `app_${mangle(name)}`;
 }
 
 /** How a generated module imports a package's contribution: the shell's by a relative path (it is the tree the
@@ -66,7 +69,7 @@ function moduleSpecifier(outDir, pkg, file) {
  *  does. A package declares each kind once (a duplicate is refused) and a package name is unique, so two locals cannot
  *  mangle to one name. */
 function kindLocal(pkgName, kind) {
-  return `kind_${kind}_${pkgName.replace(/[^A-Za-z0-9_]/g, "_")}`;
+  return `kind_${kind}_${mangle(pkgName)}`;
 }
 
 /** The generated packages module's block per declared contribution kind (docs/modular-graph-phase-f5a-design.md
@@ -257,7 +260,7 @@ function renderPackages({ packages, outDir, shellDir, names, product }) {
  *  holds the bundle to carrying no node module and no zod). */
 function renderPlacers({ packages, outDir, shellDir, product }) {
   const contributors = packages.filter((p) => p.placer);
-  const local = (name) => `placer_${name.replace(/[^A-Za-z0-9_]/g, "_")}`;
+  const local = (name) => `placer_${mangle(name)}`;
   const lines = [
     `${generatedFrom(product)} and the`,
     "// packages' manifests. Do not edit; edit a manifest and rebuild.",
@@ -292,7 +295,7 @@ function renderMenus({ packages, outDir, generatedDir, shellDir, product }) {
   const contributors = packages.filter((p) => p.ui);
   // A module identifier per package: the package name loses its punctuation, and a collision would be a tsc error
   // naming neither manifest.
-  const local = (name) => `ui_${name.replace(/[^A-Za-z0-9_]/g, "_")}`;
+  const local = (name) => `ui_${mangle(name)}`;
   const lines = [
     `${generatedFrom(product)} and the`,
     "// packages' manifests. Do not edit; edit a manifest and rebuild.",
@@ -339,7 +342,7 @@ function renderMenus({ packages, outDir, generatedDir, shellDir, product }) {
  *  product list, so it is the list's order, not a sort. */
 function renderViews({ packages, outDir, shellDir, product }) {
   const contributors = packages.filter((p) => p.views);
-  const local = (name) => `views_${name.replace(/[^A-Za-z0-9_]/g, "_")}`;
+  const local = (name) => `views_${mangle(name)}`;
   const lines = [
     `${generatedFrom(product)} and the`,
     "// packages' manifests. Do not edit; edit a manifest and rebuild.",
@@ -371,7 +374,7 @@ function renderViews({ packages, outDir, shellDir, product }) {
  *  one of the shell's own at every commit. Imported only by cli/, so no other bundle carries a tool. */
 function renderCliTools({ packages, outDir, shellDir, product }) {
   const contributors = packages.filter((p) => p.cli);
-  const local = (name) => `cli_${name.replace(/[^A-Za-z0-9_]/g, "_")}`;
+  const local = (name) => `cli_${mangle(name)}`;
   const lines = [
     `${generatedFrom(product)} and the`,
     "// packages' manifests. Do not edit; edit a manifest and rebuild.",
@@ -424,7 +427,7 @@ function renderConsoles({ packages, outDir, shellDir, product }) {
   const contributors = packages.filter((p) => p.consoles);
   // A module identifier per package: the package name loses its punctuation, as the app imports' do, and a collision
   // would be a tsc error naming neither manifest.
-  const local = (name) => `consoles_${name.replace(/[^A-Za-z0-9_]/g, "_")}`;
+  const local = (name) => `consoles_${mangle(name)}`;
   const lines = [
     `${generatedFrom(product)} and the`,
     "// packages' manifests. Do not edit; edit a manifest and rebuild.",
@@ -626,7 +629,7 @@ function renderScriptNodes({ packages, outDir, kindDecls, product }) {
   };
   const nodeLocals = new Map();
   for (const p of spec) {
-    const name = local(`nodes_${identifier(p.pkg.name).slice(4)}`, `the package ${p.pkg.name}'s nodes module`);
+    const name = local(`nodes_${mangle(p.pkg.name)}`, `the package ${p.pkg.name}'s nodes module`);
     nodeLocals.set(p.pkg.name, name);
     lines.push(`import ${name} from "${moduleSpecifier(outDir, p.pkg, p.protocol)}";`);
   }
@@ -638,7 +641,7 @@ function renderScriptNodes({ packages, outDir, kindDecls, product }) {
     const items = [];
     for (const entry of entries) {
       const name = local(
-        `item_${kind}_${entry.pkg.replace(/[^A-Za-z0-9_]/g, "_")}_${entry.id.replace(/[^A-Za-z0-9_]/g, "_")}`,
+        `item_${kind}_${mangle(entry.pkg)}_${mangle(entry.id)}`,
         `the package ${entry.pkg}'s ${kind} item ${entry.id}`,
       );
       items.push({ entry, name });

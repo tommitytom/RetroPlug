@@ -66,10 +66,16 @@ function packageOf(spec) {
   return m ? m[1] : null;
 }
 
+/** A manifest member that must be a module path, or its refusal. */
+function modulePath(pkg, member, value) {
+  if (typeof value === "string" && value !== "") return value;
+  throw new Error(`${pkg.name}: retroplug.${member} must be a module path, not ${JSON.stringify(value)}`);
+}
+
 // A file a manifest names, from the package's directory, refused by name when it is missing so a typo fails the
 // generation rather than the bundler.
 function entryFile(pkg, member, path) {
-  const file = resolve(pkg.dir, path);
+  const file = resolve(pkg.dir, modulePath(pkg, member, path));
   if (!existsSync(file)) {
     throw new Error(`${pkg.name}: retroplug.${member} names ${path}, which does not exist (${file})`);
   }
@@ -215,38 +221,15 @@ function contributions(pkg) {
       out.embeds.push({ id: entry.id });
     }
   }
-  if (retroplug.app !== undefined) {
-    if (typeof retroplug.app !== "string" || retroplug.app === "") {
-      throw new Error(`${pkg.name}: retroplug.app must be a module path, not ${JSON.stringify(retroplug.app)}`);
-    }
-    out.app = entryFile(pkg, "app", retroplug.app);
-  }
-  if (retroplug.consoles !== undefined) {
-    if (typeof retroplug.consoles !== "string" || retroplug.consoles === "") {
-      throw new Error(
-        `${pkg.name}: retroplug.consoles must be a module path, not ${JSON.stringify(retroplug.consoles)}`,
-      );
-    }
-    out.consoles = entryFile(pkg, "consoles", retroplug.consoles);
-  }
+  if (retroplug.app !== undefined) out.app = entryFile(pkg, "app", retroplug.app);
+  if (retroplug.consoles !== undefined) out.consoles = entryFile(pkg, "consoles", retroplug.consoles);
   if (retroplug.ui !== undefined) {
-    if (typeof retroplug.ui !== "string" || retroplug.ui === "") {
-      throw new Error(`${pkg.name}: retroplug.ui must be a module path, not ${JSON.stringify(retroplug.ui)}`);
-    }
     out.ui = uiMemberFile(pkg, "ui", retroplug.ui, "the ui module is the package's UI code");
   }
   if (retroplug.views !== undefined) {
-    if (typeof retroplug.views !== "string" || retroplug.views === "") {
-      throw new Error(`${pkg.name}: retroplug.views must be a module path, not ${JSON.stringify(retroplug.views)}`);
-    }
     out.views = uiMemberFile(pkg, "views", retroplug.views, "a views module is UI code");
   }
-  if (retroplug.cli !== undefined) {
-    if (typeof retroplug.cli !== "string" || retroplug.cli === "") {
-      throw new Error(`${pkg.name}: retroplug.cli must be a module path, not ${JSON.stringify(retroplug.cli)}`);
-    }
-    out.cli = entryFile(pkg, "cli", retroplug.cli);
-  }
+  if (retroplug.cli !== undefined) out.cli = entryFile(pkg, "cli", retroplug.cli);
   // A package's example sessions (`{ "name", "entry" }`): the CMake target bundles each to build/cli/<name>.js, and
   // the entry must live under the package's examples/ tree, beside the TS the shell's program includes.
   if (retroplug.examples !== undefined) {
@@ -350,10 +333,7 @@ function contributions(pkg) {
       throw new Error(`${pkg.name}: retroplug.protocol needs a "module", the file that default-exports its nodes`);
     }
   } else {
-    if (typeof protocol.module !== "string" || protocol.module === "") {
-      throw new Error(`${pkg.name}: retroplug.protocol's module must be a module path, not ` +
-        JSON.stringify(protocol.module));
-    }
+    modulePath(pkg, "protocol's module", protocol.module);
     if (!nodeList.length) {
       throw new Error(`${pkg.name}: retroplug.protocol names the module ${JSON.stringify(protocol.module)} and ` +
         "declares no nodes, so the module would export nothing: drop the module");
@@ -363,13 +343,7 @@ function contributions(pkg) {
   // The module that fills buildGraph's slots for this package's nodes (docs/modular-graph-phase-f5a-design.md section
   // 6.3): a module of its own and not `protocol.module`, because the planner's bundle imports the generated placers and
   // must carry no node code.
-  if (protocol.placer !== undefined) {
-    if (typeof protocol.placer !== "string" || protocol.placer === "") {
-      throw new Error(`${pkg.name}: retroplug.protocol's placer must be a module path, not ` +
-        JSON.stringify(protocol.placer));
-    }
-    out.placer = entryFile(pkg, "protocol's placer", protocol.placer);
-  }
+  if (protocol.placer !== undefined) out.placer = entryFile(pkg, "protocol's placer", protocol.placer);
   // The entries this package CONTRIBUTES to the kinds other packages declare (`protocol.kinds.<kind>`): each item's id,
   // the module holding its runtime half, and the data its declaring package reads. The entries' data keys are checked
   // against the declaring manifests' declarations after every package is parsed, since the declaring package may sit
