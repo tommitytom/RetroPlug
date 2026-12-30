@@ -917,9 +917,9 @@ the engine, `test-native` and
 `test-ui`
 stay with the shell, as do the ones that drive its registry (`test/system-settings/*`), whose
 subjects are the shell's provider dispatch and live registries. The skip baseline
-([scripts/skip-baseline.json](../packages/retroplug/scripts/skip-baseline.json)) records one ts-tier file,
-`lsdj/ui-views` (one of its five cases skips), so moving a file that has an entry (today only that one) moves its entry
-to the new slug.
+([scripts/skip-baseline.json](../packages/retroplug/scripts/skip-baseline.json)) records two ts-tier files,
+`lsdj/ui-views` (one of its five cases skips) and `tools/reaper-author` (Linux only), so moving a file that has an entry
+moves its entry to the new slug.
 
 **The shared test helpers ([packages/testing/native](../packages/testing/native)).** A package's tests are its own, but
 some things two packages' tests must agree on are neither's: the TAP harness, the script-node rig and the byte helpers

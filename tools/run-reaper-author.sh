@@ -16,6 +16,9 @@
 #                RETROPLUG_AUTOLOAD_PROJECT directly (build it via tools/author-rplg.js
 #                or tools/author-lsdj-rplg.js).
 #
+# Exits 0 only with a whole project at OUTPUT.RPP. A run that times out (RP_AUTHOR_TIMEOUT seconds, default 180), or
+# whose Reaper dies part way through the save, exits 1 and puts back the .rpp that was there before it, if any.
+#
 # Isolation is keyed off RP_JOB_TAG (default: the output basename); see tools/reaper-env.sh.
 
 set -euo pipefail
@@ -79,9 +82,28 @@ echo "  HOME=$HOME  config=$REAPER_CFG"
 
 # The .rpp fixtures are gitignored (derived), and git can't track an empty dir, so on a fresh
 # checkout the destination directory doesn't exist: Main_SaveProjectEx would then silently write
-# nothing. Create it, and drop any prior artifact so the settle-poll keys on THIS run's save.
+# nothing. Create it, and move any prior artifact aside so the settle-poll keys on THIS run's save.
 mkdir -p "$(dirname "$DEST")"
-rm -f "$DEST"
+PRIOR="$RP_LOG_DIR/prior.rpp"
+rm -f "$PRIOR"
+[ -f "$DEST" ] && mv "$DEST" "$PRIOR"
+
+# Every exit but a success drops what this run wrote, once Reaper can write no more, and puts the prior .rpp back.
+AUTHORED=0
+REAPER_PID=""
+discard_unless_authored() {
+    [ "$AUTHORED" = 1 ] && return 0
+    [ -n "$REAPER_PID" ] && kill -KILL "$REAPER_PID" 2>/dev/null && wait "$REAPER_PID" 2>/dev/null
+    rm -f "$DEST"
+    [ -f "$PRIOR" ] && mv "$PRIOR" "$DEST"
+    return 0
+}
+trap 'discard_unless_authored || true; reaper_env_down' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# Whether $DEST is a whole project: Reaper's last line closes the project's own chunk, unindented.
+whole_project() { [ "$(tail -n 1 "$DEST" 2>/dev/null | tr -d '\r')" = ">" ]; }
 
 reaper -cfgfile "$REAPER_CFG/reaper.ini" \
        -nosplash \
@@ -92,30 +114,39 @@ REAPER_PID=$!
 # Reaper's headless "Quit" (Main_OnCommand 40004) frequently never returns without a UI thread. The
 # lua saves the .rpp synchronously BEFORE it asks to quit, so wait for the artifact to appear and its
 # size to settle, then stop Reaper ourselves rather than blocking on a self-quit that may never come.
-DEADLINE=$((SECONDS + 180))
+TIMED_OUT=0
+DEADLINE=$((SECONDS + ${RP_AUTHOR_TIMEOUT:-180}))
 last_size=-1
 while kill -0 "$REAPER_PID" 2>/dev/null; do
     if [ -f "$DEST" ]; then
         sz=$(stat -c '%s' "$DEST" 2>/dev/null || echo 0)
-        if [ "$sz" -gt 0 ] && [ "$sz" = "$last_size" ]; then
+        if [ "$sz" -gt 0 ] && [ "$sz" = "$last_size" ] && whole_project; then
             kill "$REAPER_PID" 2>/dev/null || true
             break
         fi
         last_size="$sz"
     fi
     if [ "$SECONDS" -ge "$DEADLINE" ]; then
-        echo "error: timed out waiting for $DEST" >&2
-        kill "$REAPER_PID" 2>/dev/null || true
+        TIMED_OUT=1
+        kill -KILL "$REAPER_PID" 2>/dev/null || true
         break
     fi
     sleep 1
 done
 wait "$REAPER_PID" 2>/dev/null || true
 
-if [ -f "$DEST" ]; then
+if [ "$TIMED_OUT" = 0 ] && whole_project; then
+    AUTHORED=1
+    rm -f "$PRIOR"
     echo "authored: $DEST ($(stat -c '%s bytes' "$DEST"))"
+    exit 0
+fi
+if [ "$TIMED_OUT" = 1 ]; then
+    echo "error: timed out waiting for $DEST" >&2
+elif [ -f "$DEST" ]; then
+    echo "error: Reaper exited with $DEST part written" >&2
 else
     echo "error: $DEST was not produced" >&2
-    echo "  log: $RP_LOG_DIR/reaper-author.log" >&2
-    exit 1
 fi
+echo "  log: $RP_LOG_DIR/reaper-author.log" >&2
+exit 1

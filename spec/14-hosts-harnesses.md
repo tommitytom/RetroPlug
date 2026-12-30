@@ -35,7 +35,11 @@ hand; no leg in the suite sets it now.
 Every Reaper check boots its own headless stack through the sourced [tools/reaper-env.sh](../tools/reaper-env.sh) and
 drives the built plugin in a real Reaper. Beside the renders (the LSDj and MIDI-timing ones in docs/lsdj.md) and the
 parameter legs (spec/12) there are checks of the hosted editor and of a host holding several instances, which no
-headless tier can reach:
+headless tier can reach (below).
+
+A render leg renders the `.rpp` its author wrote, so an author ([run-reaper-author.sh](../tools/run-reaper-author.sh))
+exits 0 only for a whole project: one that times out or dies part way fails its leg and puts back the `.rpp` it found
+(`test/tools/reaper-author`, over stub reapers).
 
 - **`reaper:editor`** ([tools/run-reaper-editor.sh](../tools/run-reaper-editor.sh)) floats the hosted plugin editor and
   asserts its LVGL snapshot rendered: the script dumps `RETROPLUG_SCREENSHOT_PATH`, and a uniform PNG of about 159

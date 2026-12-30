@@ -128,9 +128,6 @@ than work.
 - [ ] [DAW MIDI to a cart with no NES system](#daw-midi-to-a-cart-with-no-nes-system)
 - [ ] [Files: streamed copies, rename and move](#files-streamed-copies-rename-and-move)
 
-**Cleanup**
-- [ ] [A timed-out Reaper author reports success](#a-timed-out-reaper-author-reports-success)
-
 ## Before merge
 
 What `feature/modularize` owes before it merges to main.
@@ -1050,15 +1047,6 @@ synchronously on the control thread, so a copy of a file near the 256 MiB cap st
   menu-only until a hardware check shows them safe too.
 
 ([The SD card and DMA design](../docs/n8-sd-card-dma-design.md) sections 4.2, 6 and 7.)
-
-## Cleanup
-
-Suspected defects read from the code, and duplication the test and menu consolidations left. None block shipping.
-
-### A timed-out Reaper author reports success
-
-[run-reaper-author.sh](../tools/run-reaper-author.sh) prints its timeout error, then `authored:` and exits 0 when a
-partial `.rpp` is on disk, so the legs that render it run on a broken fixture. It should delete the file and fail.
 
 ## Deferred
 
