@@ -182,6 +182,7 @@ retroplug_add_test_binary(
              test/engine-graph/StageNode.test.cpp      # staging a message at one node by id, through rp.stage/1
              test/engine-graph/ScriptNodes.test.cpp
              test/engine-graph/ScriptPacks.test.cpp
+             test/engine-graph/ScriptPackReloads.test.cpp  # a pack loaded again while its nodes run
              test/engine-graph/ProtocolNodes.test.cpp
              test/engine-graph/ScriptBench.test.cpp    # hidden: run with "[bench]"
              test/engine-graph/BuildGraphGoldens.test.cpp  # the rows on mGB and the fixture console

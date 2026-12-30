@@ -5,8 +5,8 @@
 // routing's own output is as it was; and each refusal comes back in the result's shape, changing nothing. The toy packs
 // are source strings whose nodes are plain objects in the shape defineNode makes, appended to the global the script
 // host reads (packages/core/ts/register.ts), as the engine-graph tests' toys are
-// (packages/native/test/engine-graph/ScriptPacks.test.cpp, which holds packs to their isolation, jobs, memory and
-// freeing). No fixtures, so CI runs every case. One Engine serves the file and a pack stays loaded (there is no
+// (packages/native/test/engine-graph/ScriptPacks.test.cpp and ScriptPackReloads.test.cpp, which hold packs to their
+// isolation, jobs, memory and freeing). No fixtures, so CI runs every case. One Engine serves the file and a pack stays loaded (there is no
 // unload), so each case loads ids of its own.
 import { test, expect } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
