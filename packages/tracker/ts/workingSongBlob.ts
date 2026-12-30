@@ -19,7 +19,7 @@
 import type { WorkingSongImage } from "./songCatalog";
 
 const MAGIC = [0x52, 0x50, 0x57, 0x53]; // "RPWS"
-const VERSION = 3; // the one version read
+const VERSION = 3; // the only version read: no build that writes an older form has shipped, so none needs a migration
 const NAME_LEN = 8;
 const ECHO_LEN = 8;
 const SETTINGS_LEN = 7;

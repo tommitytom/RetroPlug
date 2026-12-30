@@ -80,8 +80,8 @@ test("the pre-C3 contract still holds: a construct-time edit then reset(old id) 
   const { be, audio, project } = session();
   const store = project.systems;
   const id = store.addSystem(TONE)!;
-  // Two edits chain two rebuilds. A caller that resets the id it is holding after a construct-time knob is how it
-  // learns the id of the system that carries it.
+  // Two edits chain two rebuilds. Resetting the id it is holding after a construct-time knob is how a
+  // caller learns the id of the system that carries it.
   expect(store.setRoleConfig(id, "consolefix", { layout: "split" })).toBe(true);
   const split = store.view()[0].id;
   expect(split === id).toBe(false);

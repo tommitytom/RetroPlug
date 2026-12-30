@@ -1,6 +1,7 @@
 // The pure-TS LSDj sav codec: the model (zod SSOT) + the binary codec, plus the authoring/decoding helpers. `savFrom`
-// authors a .sav from a (lenient, type-checked) model object: every unset cell `savFromJson` is the same over a raw
-// JSON string (loading a file / string); `decodeSav` is the read direction.
+// authors a .sav from a (lenient, type-checked) model object: every unset cell takes its default, so
+// `savFrom({})` yields a valid empty 128 KiB image; `savFromJson` is the same over a raw JSON string (loading a file /
+// string); `decodeSav` is the read direction.
 export * from "./model";
 export { decodeSong, encodeSong } from "./codec/song";
 export { encodeSav, decodeSav, kSavSize, listProjects, isLsdjSav, freeSongSlot, freeSong, injectSong, swapProjectSlots, decompressSlot, savSongName, savSongVersion, loadSongToWorking, type SavProjectInfo } from "./codec/sav";

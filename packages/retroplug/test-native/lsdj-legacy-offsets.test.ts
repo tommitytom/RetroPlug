@@ -1,5 +1,5 @@
 // Validates the legacy offset table on a real OLD-ERA core: LSDj v6.9.0 uses the
-// 232-block that the drift detector does not verify (it covers v8+, which use 0xC0E0). Boots the real
+// 232-block (playing flags at 0xC0E8), not the 224-block of v7.5.9+ (0xC0E0). Boots the real
 // v6.9.0 ROM + its own sav, identifies it, resolves the layout, and confirms the table's SONG
 // cursor offset (0xC377/0xC378) is LIVE-correct: pressing DOWN moves the cursor-row byte there. The
 // cursor needs no playback (unlike the playing flags), so this works on any real sav. active=0xE8 is
@@ -33,7 +33,7 @@ test("ported legacy offsets: v6.9.0 resolves the 232-block and its SONG cursor i
   expect(reader.version!.major).toBe(6);
   expect(reader.version!.minor).toBe(9);
   // The table wired end-to-end: 232-block playing-flag offset (0xE8), NOT the modern 0xE0; song cursor
-  // from the table's row.
+  // equal to the table's row.
   expect(reader.layout!.active).toBe(0x0e8);
   expect(reader.layout!.cursors!.song).toEqual({ col: 887, row: 888 });
 
@@ -49,6 +49,6 @@ test("ported legacy offsets: v6.9.0 resolves the 232-block and its SONG cursor i
   const after = be.readMemory(id, MemoryRegion.Ram)!;
   console.log(`[lsdj-legacy] v6.9.0 songCursorRow(0xC378) ${before[SONG_CURSOR_ROW]} -> ${after[SONG_CURSOR_ROW]}`);
   // The table's cursor-row byte tracked the DOWN presses (moved by exactly 2), proving its
-  // drifting-block offset is correct on a live v6 core, an era the detector never covers.
+  // drifting-block offset is correct on a live v6 core.
   expect(after[SONG_CURSOR_ROW]).toBe(before[SONG_CURSOR_ROW] + 2);
 });

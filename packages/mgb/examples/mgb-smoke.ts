@@ -1,4 +1,4 @@
-// The CLI's example session: a self-contained smoke test of the whole pipeline: boot a
+// The CLI's example session, a self-contained smoke test of the whole pipeline: boot a
 // session, load the embedded mGB synth (no external ROM), render a bit of audio, and dump a screenshot.
 // Proves the standalone binary runs a TS-authored session against the real backend + cores.
 //

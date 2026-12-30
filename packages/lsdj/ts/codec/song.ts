@@ -1,5 +1,5 @@
 // Binary codec for the 0x8000-byte LSDj song body, following liblsdj. decode reads the semantic model out of the packed
-// bytes; encode writes it back (the exact inverse). Every format- version branch (fmt 0..22) is handled: the region
+// bytes; encode writes it back (the exact inverse). Every format-version branch (fmt 0..22) is handled: the region
 // layout is stable, only per-field bit arithmetic differs. Produces/consumes the model.ts shapes directly (no zod on
 // this path).
 import { BitView, BitWriter } from "./bits";

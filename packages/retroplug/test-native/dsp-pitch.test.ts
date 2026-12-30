@@ -46,8 +46,9 @@ test("detectPitch does NOT octave-fold a PURE sine (the subharmonic-lock regress
 });
 
 test("detectPitch does NOT octave-fold a high fundamental above the HPS bin cap", () => {
-  // Fundamentals above sampleRate/(2*harmonics) (~4410 Hz at 44.1k/5) can fall below the hiBin cap and read an
-  // octave low. A high chip note (~5000 Hz) must resolve near itself.
+  // Fundamentals above sampleRate/(2*harmonics) (~4410 Hz at 44.1k/5) lie above the hiBin cap, so HPS finds their
+  // subharmonic: without the snap up they would read an octave low. A high chip note (~5000 Hz) must
+  // resolve near itself.
   const p = detectPitch(harmonicTone(5000, 16384, 3), { sampleRate: SR });
   expect(p.hz > 0 && Math.abs(centsError(p.hz, 5000)) < 25).toBeTruthy();
 });

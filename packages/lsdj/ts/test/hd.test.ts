@@ -492,7 +492,7 @@ test("renderMode2: an O command draws L/R panning rather than a hex value", () =
 
 test("renderMode2: the grid is wide enough that nothing is clipped, incl. kit rows in the last column", () => {
   // A 97-column grid loses the command value off the right edge of the 4th channel's phrase column whenever that row
-  // held a kit instrument. Drive exactly that case: a kit instrument on every channel, so all four phrase columns
+  // holds a kit instrument. Drive exactly that case: a kit instrument on every channel, so all four phrase columns
   // render at their widest.
   const song = emptySong();
   song.instruments[0] = { type: "kit", name: "", panning: "LeftRight", kit1: 1, kit2: 2 } as never;

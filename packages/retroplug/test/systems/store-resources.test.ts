@@ -464,7 +464,7 @@ test("reset of the id a construct-time edit replaced resets what it became, carr
   const rebuilt = store.systems()[0].id;
   expect(rebuilt === id).toBe(false);
   const replacement = store.systems()[0].resources;
-  // A caller holding the old id: follow the construct-time edit with a reset of the id the caller held.
+  // A caller may follow the construct-time edit with a reset of the id it held.
   be.log.length = 0;
   be.releaseResourceCalls.length = 0;
   const next = store.reset(id);

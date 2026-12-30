@@ -2,7 +2,7 @@
 // defineNode in MicroQuickJS's subset. A device pack's TypeScript is bundled against an allowlist, lowered to ES5,
 // scanned for library calls the engine lacks and compiled to bytecode, and its definitions run under Node and as
 // bytecode on the engine as the hosts configure it (the desktop build's runner, retroplug-mqjs-run, on RetroPlug's own
-// standard library; `pnpm test` builds it), whose transcripts must match byte for byte: check:portable's method.
+// standard library; `pnpm test` builds it), whose transcripts must match byte for byte.
 // Here:
 //
 // - test/graph/device-pack/scenario.ts, defineNode and its helpers at work as a device pack (every port kind a device

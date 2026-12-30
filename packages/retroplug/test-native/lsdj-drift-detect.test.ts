@@ -1,4 +1,4 @@
-// Validates detectDriftLayout(), the full per-field drift detector that feeds driftLayouts.generated.ts
+// Validates detectDriftLayout(), the full per-field drift detector that feeds driftLayouts.generated.ts,
 // on real cores across every era (v4.3.0 → v9.4.2). Drives the pure detector (packages/lsdj/ts/runtime/detect.ts)
 // through a DetectDriver wired to the real backend + audio, booting an authored era-format song at two
 // distinct tempos (the TEMPO differential). Three independent cross-checks pin the result down:

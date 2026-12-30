@@ -129,9 +129,9 @@ export function songMenu(spec: SongMenuSpec, ctx: MenuContext, sys: SystemView):
   const discards = bytes ? songLoadWouldDiscard(ctx.stores.project.systems, sys) : false;
   const workingLabel = (bytes ? cat.workingName(bytes, ram) : null) || "the working song";
   // Every row below rewrites the battery and cold-boots the cart. On a console whose working song lives
-  // OUTSIDE the battery that boot destroys it, so Delete / Replace / Move are as destructive as Load -
-  // only LSDj and risa can lose work by Load alone. Where only Load can,
-  // this is false and these rows are plain actions.
+  // OUTSIDE the battery that boot destroys it, so Delete / Replace / Move are as destructive as Load. Where
+  // it lives in the battery (LSDj, risa) the boot carries it and only Load can lose it, so this is false and
+  // these rows are plain actions.
   const rebootDiscards = (cat.workingSongOutsideBattery ?? false) && discards;
   const rebootWarning = ` ${workingLabel} has unsaved changes and the cart will restart - they will be lost.`;
 

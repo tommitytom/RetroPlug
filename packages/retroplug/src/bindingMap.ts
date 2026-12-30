@@ -1,4 +1,4 @@
-// A keyboard + gamepad button map: the content of one bindings/<name>.json profile
+// A keyboard + gamepad button map: the content of one bindings/<name>.json profile.
 // Each channel maps a
 // Game Boy button name ("Right"/"Left"/"Up"/"Down"/"A"/"B"/"Select"/"Start") to a list
 // of symbolic key or gamepad-button names (multi-bind on purpose). This is the model +

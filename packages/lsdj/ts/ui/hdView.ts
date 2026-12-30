@@ -95,7 +95,7 @@ export class HdSession {
       return;
     }
 
-    // The song carries which font and palette LSDj is displaying with. Hence the +1:
+    // The song carries which font and palette LSDj is displaying with. The +1 is there because
     // the song's stored font index is offset by one from the ROM's font slots.
     const font = (this.song.settings.font + 1) % 3;
     const palette = this.song.settings.colorPalette;

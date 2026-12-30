@@ -4,8 +4,8 @@
 // border and interior padding on a plain <View>. Any full-bleed container that doesn't explicitly reset
 // those leaks a white rounded edge, and the padding pushes a fixed-size child past the viewport so the
 // (also-theme-default) scrollable flag draws a scrollbar. Box bakes the
-// border/radius/padding=0 + overflow:hidden reset in once and merges the caller's style on top, so `<Box style={{ "border-width": 1 }}>` re-opts
-// into a border, `overflow: "auto"` re-enables scroll, and everything else stays square, padding-free, and
+// border/radius/padding=0 + overflow:hidden reset in once and merges the caller's style on top, so
+// `<Box style={{ "border-width": 1 }}>` re-opts into a border, `overflow: "auto"` re-enables scroll, and everything else stays square, padding-free, and
 // non-scrolling by default. Reach for Box instead of <View> for any container.
 
 import type { ReactNode, Ref } from "react";

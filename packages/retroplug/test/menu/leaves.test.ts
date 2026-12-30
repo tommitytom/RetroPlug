@@ -1607,7 +1607,7 @@ test("the SameBoy display rows cycle their role config, gated by model and GB-on
   expect(findItem(items(), "sys-light-temp")).toBeTruthy();
   expect(findItem(items(), "sys-dmg-palette")).toBe(undefined);
 
-  // `auto` is a CGB model here ( resolves it to CGB-C), so it keeps the CGB rows. This is
+  // `auto` is a CGB model here (RetroPlug resolves it to CGB-C), so it keeps the CGB rows. This is
   // the case a naive "auto might be DMG" gate would get wrong.
   setModel("auto");
   expect(findItem(items(), "sys-color-correction")).toBeTruthy();

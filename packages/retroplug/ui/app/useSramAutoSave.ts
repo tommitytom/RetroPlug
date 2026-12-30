@@ -2,10 +2,10 @@
 //
 // This is SramAutoSaver.pump()'s caller. Without one the "Continuous" setting, offered in Settings and persisted
 // in the user config, gives a user who picks it (believing their battery is mirrored to disk as they work)
-// exactly the same protection as "Off".
+// exactly the same protection as OnProjectSave.
 //
 // Same shape as useSongWatch: a frame-tick counter, one long-lived saver in a ref. pump() self-gates on
-// the preference, so Off / OnProjectSave cost one enum read per poll and nothing else.
+// the preference, so OnProjectSave costs one enum read per poll and nothing else.
 //
 // Editor-driven, like the file watcher and the song watch: a DAW instance whose editor is closed mirrors
 // nothing until it's opened again. (The battery still reaches disk on project save via flushDirtySram.)

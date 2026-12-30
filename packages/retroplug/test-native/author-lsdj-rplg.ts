@@ -60,7 +60,7 @@ const { project, audio } = bootSession();
 
 // Adopt the LSDj ROM with the authored sav (auto-attaches sameboy + lsdj-sync via romProviders), then
 // set the lsdj-sync mode + autoStart for this scenario. The armed state can't be captured in a savestate
-// (it doesn't survive restore), so the fixture is just LSDj cold at the SONG SCREEN: the render arms it:
+// (it doesn't survive restore), so the fixture is just LSDj cold at the SONG SCREEN, and the render arms it:
 // MidiSync via autoStart (taps START on transport rise), Arduinoboy via the note-24 MIDI item in the .rpp.
 const id = project.systems.adopt({ romPath: __LSDJ_ROM__ }, { sramBytes: sav });
 if (id == null) throw new Error(`adopt failed for ${__LSDJ_ROM__}`);

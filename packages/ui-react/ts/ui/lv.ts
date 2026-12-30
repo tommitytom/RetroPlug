@@ -4,7 +4,7 @@
 // name), which JSX can't render without a cast, and its prop types leave out what we actually pass (`ref`,
 // a Canvas's buffer handle) and misspell the event method (`stopPropogation`; native defines
 // `stopPropagation`). The casts live here, once, behind prop types that describe what native really accepts - so a
-// misspelt prop on a row or a canvas is a type error again.
+// misspelt prop on a row or a canvas is a type error.
 //
 // Alignment needs nothing here: lvgljs-ui exports EAlignType (EAlignType.ALIGN_CENTER, ...).
 

@@ -73,7 +73,7 @@ try {
         out["cli-menu"] = cli.closures["rp:menu"];
     }
 } finally {
-    // A product's tree is this run's alone; so it is removed rather than leaked, one directory per case.
+    // A product's tree is this run's alone, so it is removed: left behind, it would leak one directory per case.
     if (work) (await import("node:fs")).rmSync(work, { recursive: true, force: true });
 }
 process.stdout.write(JSON.stringify(out));
