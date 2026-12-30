@@ -175,10 +175,9 @@ jobs:
         with:
           submodules: false
 
-      - name: Init submodules (rewrite SSH -> HTTPS; all repos are public)
+      - name: Init submodules
         shell: bash
         run: |
-          git config --global url."https://github.com/".insteadOf "git@github.com:"
           git submodule update --init --recursive
 
       - uses: actions/setup-node@v6

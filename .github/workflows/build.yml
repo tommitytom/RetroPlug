@@ -16,8 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # The dpf.js submodule (and its nested submodules) use SSH URLs; the
-          # runner has no SSH key. Init them ourselves after rewriting to HTTPS.
+          # The init-submodules action does it: checkout would rewrite an SSH URL to HTTPS, and hide one that
+          # a clone without a key cannot fetch.
           submodules: false
 
       - uses: ./.github/actions/init-submodules
@@ -352,10 +352,9 @@ jobs:
         with:
           submodules: false
 
-      - name: Init submodules (rewrite SSH -> HTTPS; all repos are public)
+      - name: Init submodules
         shell: bash
         run: |
-          git config --global url."https://github.com/".insteadOf "git@github.com:"
           git submodule update --init --recursive
 
       - uses: actions/setup-node@v6
