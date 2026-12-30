@@ -7,6 +7,7 @@
 #include "graph/Queue.hpp"
 #include "graph/Text.hpp"
 #include "graph/msgpack_reader.hpp"
+#include "script/ScriptBlock.hpp"
 #include "script/rp_mqjs.h"
 
 #if defined(RP_DEVICE) && defined(__GLIBCXX__)
@@ -1302,19 +1303,6 @@ void releasePayloads(JSContext* ctx, PackState& pk, Node& node) {
     }
 }
 
-// Message `index` taken back out of a queue, the ones after it moved down with their bytes.
-void eraseMessage(rp_queue& q, std::uint32_t index) {
-    const rp_message gone = q.items[index];
-    std::memmove(q.bytes + gone.offset, q.bytes + gone.offset + gone.size,
-                 q.bytes_used - gone.offset - gone.size);
-    for (std::uint32_t k = index + 1; k < q.count; ++k) {
-        q.items[k - 1] = q.items[k];
-        q.items[k - 1].offset -= gone.size;
-    }
-    --q.count;
-    q.bytes_used -= gone.size;
-}
-
 // A message onto an events or bytes output, copied at the call: send's and forward's. False when the queue is full.
 // JS_EXCEPTION when an element of the data (an array-like that is no Uint8Array) throws, the message taken back out.
 // `data` is a slot the collector updates (an argument on the engine's stack, a Rooted's), read at every use: reading
@@ -1344,7 +1332,7 @@ JSValue sendData(JSContext* ctx, PackState& pk, const Port& p, std::uint32_t fra
         const JSValue v = JS_GetPropertyUint32(ctx, *data, i);
         if (JS_IsException(v) || JS_ToInt32(ctx, &b, v)) {
             // A node's bug, and it throws: the message is taken back out, so no part of it goes.
-            eraseMessage(q, reserved);
+            script::eraseMessage(q, reserved);
             return JS_EXCEPTION;
         }
         at_[i] = static_cast<std::uint8_t>(b & 0xff);
@@ -1549,42 +1537,6 @@ void portsChanged(rp_node* n, const std::uint8_t* connected, std::uint32_t count
     if (pk.base.expired) deadlineFault(node, "portsChanged");
 }
 
-// Whether two starts are the same value, bit for bit (a NaN the same NaN), with no floating-point compare.
-bool sameStart(double a, double b) {
-    std::uint64_t x = 0, y = 0;
-    std::memcpy(&x, &a, sizeof x);
-    std::memcpy(&y, &b, sizeof y);
-    return x == y;
-}
-
-// Whether a block brings a node nothing it has not read: no message on any events or bytes input, no change on any
-// control input or param, and every such stream starting where the node's last call left it. Read natively, from the
-// block and the node alone.
-bool idleBlock(const Node& node, const rp_process& b) {
-    std::uint32_t k = 0;
-    for (std::uint32_t i = 0; i < b.input_count; ++i) {
-        const rp_port_view& v = b.inputs[i];
-        if ((v.kind == RP_PORT_EVENTS || v.kind == RP_PORT_BYTES) && v.u.queue->count) return false;
-        if (v.kind != RP_PORT_CONTROL) continue;
-        if (v.u.control->count || k == kMaxPorts || !sameStart(v.u.control->start, node.ends[k])) return false;
-        ++k;
-    }
-    for (std::uint32_t i = 0; i < b.param_count; ++i) {
-        if (b.params[i]->count || k == kMaxPorts || !sameStart(b.params[i]->start, node.ends[k])) return false;
-        ++k;
-    }
-    return true;
-}
-
-// Where each control input and param stands at the end of the block the node's process is called on (idleBlock).
-void keepEnds(Node& node, const rp_process& b) {
-    std::uint32_t k = 0;
-    for (std::uint32_t i = 0; i < b.input_count && k < kMaxPorts; ++i)
-        if (b.inputs[i].kind == RP_PORT_CONTROL) node.ends[k++] = graph::controlEnd(*b.inputs[i].u.control);
-    for (std::uint32_t i = 0; i < b.param_count && k < kMaxPorts; ++i) node.ends[k++] = graph::controlEnd(*b.params[i]);
-    node.ran = true;
-}
-
 // The messages a block hands a node: every one on its events and bytes inputs.
 std::uint32_t inputMessages(const rp_process& b) {
     std::uint32_t n = 0;
@@ -1600,7 +1552,8 @@ std::uint32_t inputMessages(const rp_process& b) {
 // once the ports are ready: making a port's pools is the host's work, bounded by the plan, so it never counts against
 // the node's process. A node whose definition says idle: "skip" is not entered at all on a block that brings it
 // nothing, once its process has run, while no hook waits for its next call (the pack still alive): its process would
-// do nothing there (defineNode.ts's host contract), and the executor clears its outputs as ever. What a block brings
+// do nothing there (defineNode.ts's host contract), and the executor empties its queues and streams as ever (it writes
+// no audio output, but no device pack's node has one: defineNode refuses it an audio port). What a block brings
 // is read against what the node's last call read, never against the plan step it came from: within a plan a control
 // stream starts each block where the last one left it, and moves only through its changes, which bring the node
 // something, but a new plan sets each start afresh (a rewired or disconnected input's), and a new plan's step may lie
@@ -1611,7 +1564,7 @@ rp_status process(rp_node* n, const rp_process* block) {
     Node& node = *as(n);
     PackState& pk = *node.pack;
     if (node.idle && node.ran && node.state == State::Live && !node.activated && !pk.dead &&
-        idleBlock(node, *block)) {
+        script::idleBlock(*block, node.ends)) {
 #ifndef RP_DEVICE
         if (!node.settingsChanged) return RP_OK;
 #else
@@ -1629,7 +1582,10 @@ rp_status process(rp_node* n, const rp_process* block) {
     pk.running = &node;
     pk.runningSlot = node.slot;
     const bool ready = preparePorts(ctx, pk);
-    if (node.idle) keepEnds(node, *block);
+    if (node.idle) {
+        script::keepEnds(*block, node.ends);
+        node.ran = true;
+    }
     armed.restart();
     armed.allow(pk.base.perMessage * inputMessages(*block));
     const JSValue r = ready ? invoke(pk.base, fn, self, &blockObject) : JS_EXCEPTION;

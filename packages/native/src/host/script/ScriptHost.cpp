@@ -28,6 +28,7 @@ extern "C" {
 #include "graph/CanonicalJson.hpp"
 #include "graph/Descriptor.hpp"
 #include "graph/Queue.hpp"
+#include "script/ScriptBlock.hpp"
 
 // The production script-node bundle: src/script/bundle.ts, esbuilt to a global-code IIFE and tjsc'd to bytecode as a
 // C array (packages/native/cmake/bundles.cmake, retroplug-script-bundle).
@@ -185,20 +186,6 @@ bool runJobs(JSRuntime* rt, int bound, OnThrow&& onThrow) {
     return !JS_IsJobPending(rt);
 }
 
-// Message i taken back out of q with its payload, as if it had never been pushed: the messages after it, and their
-// payloads, move down. A queue's payloads lie in push order, so theirs follow its.
-void eraseMessage(rp_queue& q, std::uint32_t i) {
-    const rp_message gone = q.items[i];
-    const std::uint32_t after = gone.offset + gone.size;
-    std::memmove(q.bytes + gone.offset, q.bytes + after, q.bytes_used - after);
-    for (std::uint32_t k = i + 1; k < q.count; ++k) {
-        q.items[k - 1] = q.items[k];
-        q.items[k - 1].offset -= gone.size;
-    }
-    --q.count;
-    q.bytes_used -= gone.size;
-}
-
 // The calling thread's CPU time, in nanoseconds (0 where it cannot be read): what the call deadline measures, so a
 // stall that is not the node's own (the thread preempted, the process stopped, a debugger or a VM pausing it, the
 // machine asleep) costs it nothing. Windows counts it in clock ticks (about 16 ms), far finer than a deadline.
@@ -304,6 +291,7 @@ struct Layout {
     // control thread; the block thread only writes into it.
     bool                ran = false;
     std::vector<double> ends;
+    bool                audioOut = false;  // it has an audio output, which its process writes every block
 };
 
 // What prepare_settings prepares and commit_settings swaps: the settings the definition accepted, as JSON, and, from a
@@ -334,8 +322,11 @@ std::unique_ptr<Layout> buildLayout(const std::string& json, std::string& why) {
     for (const Port& p : l->ports)
         if (p.kind == PortKind::Control && p.side != Side::Output) ++streams;
     l->ends.assign(streams, 0.0);
-    for (std::size_t i = 0; i < l->ports.size(); ++i)
-        if (l->ports[i].kind == PortKind::Audio) l->js[i].buffers.assign(graph::kMaxChannels, JS_UNDEFINED);
+    for (std::size_t i = 0; i < l->ports.size(); ++i) {
+        if (l->ports[i].kind != PortKind::Audio) continue;
+        l->js[i].buffers.assign(graph::kMaxChannels, JS_UNDEFINED);
+        if (l->ports[i].side == Side::Output) l->audioOut = true;
+    }
     return l;
 }
 
@@ -770,63 +761,29 @@ struct ScriptHost::Glue {
         JS_FreeValue(ctx, mask);
     }
 
-    // Whether two starts are the same value, bit for bit (a NaN the same NaN).
-    static bool sameStart(double a, double b) {
-        std::uint64_t x = 0, y = 0;
-        std::memcpy(&x, &a, sizeof x);
-        std::memcpy(&y, &b, sizeof y);
-        return x == y;
-    }
-
-    // Whether a block brings a node nothing it has not read (defineNode.ts's host contract): no message on an events
-    // or bytes input, no change on a control input or a param, every such stream starting where the node's last call
-    // with this layout left it (`l`, which has run), and no audio output it would have to write.
-    static bool idleBlock(const Layout& l, const rp_process& b) {
-        std::size_t k = 0;
-        for (std::uint32_t i = 0; i < b.input_count; ++i) {
-            const rp_port_view& v = b.inputs[i];
-            if ((v.kind == RP_PORT_EVENTS || v.kind == RP_PORT_BYTES) && v.u.queue->count) return false;
-            if (v.kind != RP_PORT_CONTROL) continue;
-            if (v.u.control->count || k == l.ends.size() || !sameStart(v.u.control->start, l.ends[k])) return false;
-            ++k;
-        }
-        for (std::uint32_t i = 0; i < b.param_count; ++i) {
-            if (b.params[i]->count || k == l.ends.size() || !sameStart(b.params[i]->start, l.ends[k])) return false;
-            ++k;
-        }
-        for (std::uint32_t i = 0; i < b.output_count; ++i)
-            if (b.outputs[i].kind == RP_PORT_AUDIO) return false;
-        return true;
-    }
-
-    // Where each control input and param stands at the end of the block the node's process is called on (idleBlock).
-    static void keepEnds(Layout& l, const rp_process& b) {
-        std::size_t k = 0;
-        for (std::uint32_t i = 0; i < b.input_count && k < l.ends.size(); ++i)
-            if (b.inputs[i].kind == RP_PORT_CONTROL) l.ends[k++] = graph::controlEnd(*b.inputs[i].u.control);
-        for (std::uint32_t i = 0; i < b.param_count && k < l.ends.size(); ++i)
-            l.ends[k++] = graph::controlEnd(*b.params[i]);
-        l.ran = true;
-    }
-
     // A node whose definition says idle: "skip" is not called on a block that brings it nothing, once its process has
     // run with its layout and while it is live with no fault waiting: no deadline armed, no block filled, no JS, no
     // checkpoint (the jobs its pack has pending wait for the next call into a node of it, as they would between
     // blocks). What a block brings is read against the node's last call, never against the plan step it came from: a
     // new plan sets each control start afresh, and its step may lie where an old plan's did, so the node's layout
     // keeps where each stream stood at the end of its last call's block and a block that starts one elsewhere runs
-    // (script/MqjsHost.cpp's process says more). A reshape's new layout has not run, so its first block runs too.
+    // (script/MqjsHost.cpp's process says more). A reshape's new layout has not run, so its first block runs too. One
+    // whose layout has an audio output is called every block all the same: defineNode refuses that pair, but a bundle
+    // may mark a definition after it was made, and nothing else writes the output.
     static rp_status process(rp_node* n, const rp_process* block) {
         Instance& in = instanceOf(n);
         if (in.type->idleSkip && in.state == Instance::State::Live && !in.faultNext && in.layout && in.layout->ran &&
-            idleBlock(*in.layout, *block))
+            !in.layout->audioOut && script::idleBlock(*block, in.layout->ends))
             return RP_OK;
         ScriptHost& h = *in.type->host;
         // The whole block, not just the call: the create a fresh instance makes first, the block path (a node may hang
         // a setter on what it fills in), the call, and the jobs they queue.
         const Deadline call(h, packOf(in));
         if (!ensureLive(h, in) || in.faultNext) return RP_FAULT;
-        if (in.type->idleSkip) keepEnds(*in.layout, *block);
+        if (in.type->idleSkip) {
+            script::keepEnds(*block, in.layout->ends);
+            in.layout->ran = true;
+        }
         const Pack& pack = packOf(in);
         JSContext* ctx = pack.audio;
         traceBegin(h, in.type->spanLabel);
@@ -1700,7 +1657,7 @@ struct ScriptHost::Glue {
             JS_FreeValue(ctx, v);
             if (!ok) {  // a node's bug, and it throws: the message is taken back out, so no part of it goes (half a
                         // note-on, zeros after, would be a note-off)
-                eraseMessage(q, reserved);
+                script::eraseMessage(q, reserved);
                 return JS_EXCEPTION;
             }
             at[i] = static_cast<std::uint8_t>(b & 0xff);
