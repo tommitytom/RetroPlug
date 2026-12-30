@@ -39,67 +39,28 @@ import {
 } from "../../../src/keyCodes";
 import { setMenuModalActive } from "./menuModal";
 import { applyCasing } from "./promptCasing";
+import {
+  ACCENT,
+  CAPTURE_COLOR,
+  CELL_HOVER_STYLE,
+  DISABLED_COLOR,
+  FOCUS_BAR,
+  ROW_HOVER_STYLE,
+  WARN_COLOR,
+  menuMetrics,
+} from "./menuMetrics";
+import { clampAction, flattenMenu, nextRow, repeatDue, scrollTarget, stepAction, type FlatEntry } from "./menuNav";
 import type { MenuItem, MenuTree, PromptSpec } from "@retroplug/ui/menu";
 
 const MOD_SHIFT = 1 << 0; // DPF modifier mask bit for Shift (mirrors Base.hpp kModifierShift), on the "key" bus
 
-const ACCENT = "#4fc3f7"; // the menu's chrome: its border, its title, a focused row's text, the prompt box
-const FOCUS_BAR = "#14243f"; // the full-width highlight bar behind the focused row
-const CAPTURE_COLOR = "#ffb74d"; // orange, matching the legacy capture-armed row
-const DISABLED_COLOR = "#666666"; // greyed text for an inert (unavailable-for-this-cart) row
-const WARN_COLOR = "#ffd54f"; // yellow — a warning row (a recent entry whose file is missing)
 const GAMEPAD_CAPTURE_AXIS = 0.6; // a stick must pass this (past the play threshold) to bind as an axis token
-// Gamepad hold-to-repeat: unlike keys (the OS auto-repeats them into LVGL's keypad indev), SDL emits
-// exactly ONE press event per gamepad-button press, so a held d-pad button would move the cursor exactly
-// once. Re-fire the held directional nav ourselves — after an initial pause, then at a fixed period —
-// mirroring the OS keyboard repeat the arrows already get for free. Timing runs off the LVGL tick (ms)
-// the "frame" event carries — the headless harness advances it deterministically, so tests are stable.
-const HOLD_REPEAT_DELAY_MS = 400; // first repeat this long into the hold (LVGL's indev long-press default)
-const HOLD_REPEAT_PERIOD_MS = 100; // then every this (LVGL's indev long-press-repeat default)
-// Mouse-hover bar: a dimmer navy than the focus bar (FOCUS_BAR), so the row under the pointer reads as
-// highlighted but subordinate to the keyboard-selected row. A pre-dimmed colour at full opacity (a
-// state-style's background-opacity isn't reliably applied). LVGL toggles it on LV_STATE_HOVERED.
-const ROW_HOVER_STYLE = { "background-color": "#0d1626", "background-opacity": 255 } as const;
-// The same idea one level in: an action-cycler's clickable cells (the verb, each arrow) light up under the
-// pointer so it's clear the click lands on THEM, not on the row. Brighter than both bars above, since it
-// paints on top of the focus bar — these cells only exist on the focused row.
-const CELL_HOVER_STYLE = { "background-color": "#2a4770", "background-opacity": 255 } as const;
-
 /** The live prompt overlay: its spec, the typed value, and any error string (shown red). */
 interface PromptState {
   spec: PromptSpec;
   value: string;
   error: string;
 }
-
-
-interface FlatEntry {
-  item: MenuItem;
-  depth: number;
-}
-
-// Font / spacing baselines at zoom=3 (the historical baseline); every px scales by zoom/3.
-const TITLE_FONT_BASE = 16;
-const TITLE_REGION_BASE = 36;
-const ITEM_FONT_BASE = 18;
-const ITEM_PAD_VERT_BASE = 4;
-const BASE_PAD_LEFT = 4;
-const INDENT_STEP = 16;
-const OUTER_PAD_LR_BASE = 8;
-const OUTER_PAD_TB_BASE = 6;
-// The `<  verb  >` element an "actionCycler" row shows while focused: a fixed-width region pinned to the
-// row's right edge, with an arrow column at each end and the verb centred in what's left. Its width depends
-// ONLY on the zoom — never on which verb is showing, or which row it is — which is the whole point: the two
-// arrows then sit at the same x on every action-cycler row and don't budge as you step through the list.
-// Real widgets rather than a padded string. The UI face is monospaced (packages/native/src/fonts/, wired up
-// in packages/native/src/lv_conf.h), so spaces WOULD line up today — but then the row would owe its alignment
-// to the face, and any future face that isn't monospaced would silently un-align every asset list. These
-// widths are geometry: they hold whoever is drawing the glyphs. Capped against the menu width below so a
-// narrow menu doesn't squeeze the name column out.
-const ACTION_REGION_BASE = 260;
-const ACTION_REGION_MAX_FRAC = 0.6;
-const ACTION_ARROW_BASE = 22; // one arrow column; the glyph is centred in it, which is its side padding
-const ACTION_PAD_RIGHT_BASE = 8; // inset the element's right edge from the highlight bar's
 
 export interface MenuProps {
   width: number;
@@ -115,18 +76,20 @@ export interface MenuProps {
 export function Menu({ width, height, zoom, tree, onClose, inputActive = true }: MenuProps) {
   const inputActiveRef = useRef(inputActive);
   inputActiveRef.current = inputActive;
-  const s = zoom / 3;
-  const r = (x: number) => Math.round(x * s);
-  const titleFont = r(TITLE_FONT_BASE);
-  const titleRegionH = r(TITLE_REGION_BASE);
-  const itemFont = r(ITEM_FONT_BASE);
-  const itemPadVert = r(ITEM_PAD_VERT_BASE);
-  const basePadLeft = r(BASE_PAD_LEFT);
-  const indentStep = r(INDENT_STEP);
-  const outerPadLR = r(OUTER_PAD_LR_BASE);
-  const outerPadTB = r(OUTER_PAD_TB_BASE);
-  const actionRegionW = Math.min(r(ACTION_REGION_BASE), Math.round((width - outerPadLR * 2) * ACTION_REGION_MAX_FRAC));
-  const actionArrowW = r(ACTION_ARROW_BASE);
+  const {
+    r,
+    titleFont,
+    titleRegionH,
+    itemFont,
+    itemPadVert,
+    basePadLeft,
+    indentStep,
+    outerPadLR,
+    outerPadTB,
+    actionRegionW,
+    actionArrowW,
+    actionPadRight,
+  } = menuMetrics(width, zoom);
 
   const [openItems, setOpenItems] = useState<Set<string>>(() => new Set());
   // The focus highlight, driven ONLY by explicit nav / click / rebuild (never by LVGL onFocus events, so
@@ -147,7 +110,7 @@ export function Menu({ width, height, zoom, tree, onClose, inputActive = true }:
   // Clamped on read: the list shrinks under the cursor when a row's last action is the one that removes
   // itself (Remove Override drops out of the list once the override is gone).
   const actionIndexOf = useCallback(
-    (item: MenuItem) => Math.min(actionIdxRef.current.get(item.id) ?? 0, Math.max(0, (item.actions?.length ?? 0) - 1)),
+    (item: MenuItem) => clampAction(actionIdxRef.current.get(item.id) ?? 0, item.actions?.length ?? 0),
     [],
   );
   // The last "frame" tick (ms) — the UI's only monotonic clock (LVGL tick, u32), for hold-to-repeat timing.
@@ -193,14 +156,7 @@ export function Menu({ width, height, zoom, tree, onClose, inputActive = true }:
   // from useGamepadInput's - this one drives the menu.
   const axisEdge = useAxisEdges();
 
-  // Flatten depth-first, descending only into open submenus.
-  const flat: FlatEntry[] = [];
-  (function walk(items: MenuItem[], depth: number) {
-    for (const item of items) {
-      flat.push({ item, depth });
-      if (item.kind === "submenu" && openItems.has(item.id) && item.children) walk(item.children, depth + 1);
-    }
-  })(tree.items, 0);
+  const flat = flattenMenu(tree.items, openItems);
   const flatRef = useRef<FlatEntry[]>(flat);
   flatRef.current = flat;
   const visibleKey = flat.map((f) => f.item.id).join(",");
@@ -304,7 +260,7 @@ export function Menu({ width, height, zoom, tree, onClose, inputActive = true }:
       if (item.kind !== "actionCycler") return item.onCycle?.(dir);
       const count = item.actions?.length ?? 0;
       if (count === 0) return;
-      setActionIndex(item.id, (actionIndexOf(item) + dir + count) % count);
+      setActionIndex(item.id, stepAction(actionIndexOf(item), dir, count));
     },
     [actionIndexOf, setActionIndex],
   );
@@ -336,16 +292,8 @@ export function Menu({ width, height, zoom, tree, onClose, inputActive = true }:
         fresh = arrowFreshRef.current[d];
         arrowFreshRef.current[d] = false;
       }
-      let next = cur + dir;
-      while (next >= 0 && next < entries.length && (entries[next].item.kind === "separator" || entries[next].item.disabled)) next += dir;
-      if (next < 0 || next >= entries.length) {
-        if (!fresh) return; // a held key's repeat stops at the edge
-        // A fresh press at the edge wraps to the far end (skipping separators / disabled rows): going
-        // down wraps to the FIRST navigable row, going up wraps to the LAST.
-        next = dir === 1 ? 0 : entries.length - 1;
-        while (next >= 0 && next < entries.length && (entries[next].item.kind === "separator" || entries[next].item.disabled)) next += dir;
-        if (next < 0 || next >= entries.length) return; // nothing navigable at all
-      }
+      const next = nextRow(entries, cur, dir, fresh);
+      if (next < 0) return;
       const nextId = entries[next].item.id;
       focusedIdRef.current = nextId;
       setFocusedId(nextId);
@@ -459,9 +407,7 @@ export function Menu({ width, height, zoom, tree, onClose, inputActive = true }:
     tickRef.current = t;
     const rep = holdRepeatRef.current;
     if (!rep) return;
-    const u32 = (a: number, b: number) => (a - b + 0x100000000) % 0x100000000;
-    if (u32(t, rep.since) < HOLD_REPEAT_DELAY_MS) return;
-    if (u32(t, rep.last) < HOLD_REPEAT_PERIOD_MS) return;
+    if (!repeatDue(t, rep.since, rep.last)) return;
     rep.last = t;
     if (promptStateRef.current || capturingIdRef.current) return; // a modal owns input: freeze the repeat
     applyMenuNav(rep.nav);
@@ -570,10 +516,7 @@ export function Menu({ width, height, zoom, tree, onClose, inputActive = true }:
     if (focusedFlatIdx < 0) return;
 
     const viewportH = height - titleRegionH; // matches the inner container's height
-    const visibleRows = Math.max(1, Math.floor(viewportH / itemH));
-    const midpoint = Math.floor((visibleRows - 1) / 2);
-    const maxScroll = Math.max(0, entries.length * itemH - viewportH);
-    const target = Math.min(Math.max(0, (focusedFlatIdx - midpoint) * itemH), maxScroll);
+    const target = scrollTarget({ index: focusedFlatIdx, count: entries.length, rowH: itemH, viewportH });
     view.scrollToY(target, false); // LV_ANIM_OFF so rapid Down-holds don't lag the cursor
   }, [focusedId, visibleKey, height, zoom]);
 
@@ -687,7 +630,7 @@ export function Menu({ width, height, zoom, tree, onClose, inputActive = true }:
                   height: textRowH || itemFont + itemPadVert * 2 + r(3),
                   "padding-top": 0, // the cells carry it, so each of them is the full height of the row
                   "padding-bottom": 0,
-                  "padding-right": r(ACTION_PAD_RIGHT_BASE),
+                  "padding-right": actionPadRight,
                   display: "flex",
                   "flex-direction": "row",
                   "align-items": "center",
