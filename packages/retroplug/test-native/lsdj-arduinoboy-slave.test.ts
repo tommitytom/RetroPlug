@@ -1,8 +1,7 @@
-// Port of legacy test/ts/gb/lsdj/arduinoboy_input.test.ts: the TS `lsdj-sync` role in
-// MidiSyncArduinoboy mode (2), running as its script node, drives a real LSDj (aboy build) as a
-// slave. The contract (packages/lsdj/ts/lsdjSyncNode.ts): a `play` note (24) arms the clock, `stop`
+// The TS `lsdj-sync` role in MidiSyncArduinoboy mode (2), running as its script node, drives a real LSDj (aboy
+// build) as a slave. The contract (packages/lsdj/ts/lsdjSyncNode.ts): a `play` note (24) arms the clock, `stop`
 // (25) disarms it; the 0xF8 clock only flows while playing AND transport runs. So LSDj sings only
-// after the play command — the gating the legacy screenshots only implied, asserted here via RMS.
+// after the play command, asserted here via RMS.
 import { test, expect, skip } from "@retroplug/testing";
 import { rms } from "@retroplug/testing/audio";
 import { createRealBackend } from "../src/realBackend";
@@ -35,7 +34,7 @@ const lsdjSync = (mode: string) => [{ kind: "lsdj-sync", config: { mode } }];
 
 test("the TS lsdj-sync Arduinoboy-slave role plays a real LSDj on note-24, gates it before", () => {
   const be = createRealBackend();
-  if (!be.fileExists(ABOY)) skip(`lsdj-arduinoboy-slave: aboy LSDj ROM not found at ${ABOY}`); // no resources on disk (e.g. resource-less CI) — the devcontainer has it
+  if (!be.fileExists(ABOY)) skip(`lsdj-arduinoboy-slave: aboy LSDj ROM not found at ${ABOY}`); // no resources on disk (e.g. resource-less CI): the devcontainer has it
 
   const audio = createAudioDriver();
 
@@ -55,7 +54,7 @@ test("the TS lsdj-sync Arduinoboy-slave role plays a real LSDj on note-24, gates
 
   audio.renderAudio(6000); // valid sav skips the self-test; still needs a few s to the song screen
 
-  // Transport on but no "play" note yet: the role emits the 0xFA start bookend but gates the clock —
+  // Transport on but no "play" note yet: the role emits the 0xFA start bookend but gates the clock:
   // LSDj is armed and parked.
   audio.setBpm(120);
   audio.setTransport(true);

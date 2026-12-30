@@ -1,9 +1,8 @@
 // buildGraph's wiring, as explicit tables (docs/modular-graph-phase-b2-design.md section 7.2). Each host channel
-// must be fed what the routers before B1 added into it, in their order, and systems must run in the order that
-// engine stepped them (unlinked by slot, then each link group). These are the B1 translator's own tests,
-// carried over when buildGraph replaced it; build-graph-goldens.test.ts holds the two builders to each other.
+// must be fed its systems in a fixed order, and systems must run unlinked first by slot, then each link group.
+// build-graph-goldens.test.ts holds the whole document to its record.
 // Then the script nodes ahead of the systems and the host's I/O around them (docs/modular-graph-phase-b3b-design.md
-// section 4): the MIDI routing, the controller and each role's protocol node, wired as the DSP kernel's ports were; and
+// section 4): the MIDI routing, the controller and each role's protocol node; and
 // after the systems, LSDj's serial-out decoder (docs/lsdj-serial-out-design.md section 3). And each system node's knobs
 // (docs/modular-graph-phase-c2-design.md section 5): its core config's setting fields and a Game Boy's serial-out
 // capture as settings, its gain and a console's config params (the fixture's level and expansion volume) as params.
@@ -56,8 +55,8 @@ commitContributions([
 ] as never);
 const multi = (channels: number): HostShape => ({ kind: "multi", channels });
 
-// The host's I/O, the surface and the cart's node, and the script nodes around the systems: the B1 tables below are
-// the rest, the audio. A cart node is `cart-<system>`, so the prefix test covers it whatever the system's id.
+// The host's I/O, the surface and the cart's node, and the script nodes around the systems: the audio tables below
+// leave these out. A cart node is `cart-<system>`, so the prefix test covers it whatever the system's id.
 // The manifest data the placer reads, handed over as the kind's `accept` hands it over at load (the template literal
 // stays the data's one home: generated/protocol.ts). The graph's own read goes through buildGraph's kindData; this is
 // the menu's carrier, which controllerSyncOverride reads.
@@ -72,8 +71,8 @@ interface Project {
 }
 
 function built(systems: GraphSystem[], routing: AudioRouting = "stereo", shape: HostShape = multi(2), project: Project = {}) {
-  // A project's controller is one of the graph's models, under the key its placer names (the pre-split vocabulary stays
-  // readable in this file's cases, as the goldens keep it).
+  // A project's controller is one of the graph's models, under the key its placer names (this file's cases name it as a
+  // `controller` member, as the goldens do).
   const { controller, ...rest } = project;
   const model: GraphModel = { systems, routing, shape, ...rest, models: controller ? { controller } : {} };
   const { document, slots, tapArm } = buildGraph(model);
@@ -206,8 +205,7 @@ test("a single fixture console splits into channels, pins, or pins on pairs", ()
   const pairs = built([tone(1)], "stereoPinSplit", multi(8));
   expect(pairs.lane(2)).toEqual(["sys-1.voice.b"]); // each pin mirrored onto both lanes of its pair
   expect(pairs.lane(3)).toEqual(["sys-1.voice.b"]);
-  // Too narrow for its lanes (two pins on pairs need 4): the mix feeds the host as in Stereo (the tap is still armed,
-  // the narrow-host defect).
+  // Too narrow for its lanes (two pins on pairs need 4): the mix feeds the host as in Stereo (the tap is still armed).
   expect(built([tone(1)], "stereoPinSplit", multi(3)).lane(0)).toEqual(["split-1.out1"]);
   // Two systems: every split renders as Stereo.
   expect(built([tone(1), gb(2)], "channelSplit", multi(8)).lane(0)).toEqual(["split-1.out1", "split-2.out1"]);
@@ -480,7 +478,7 @@ test("host MIDI out takes the controller's first, then each LSDj decoder's in sl
   // The decoders in slot order too, after the systems the link group reorders.
   expect(g.nodeOrder.filter((id) => id.endsWith("/out"))).toEqual(["sys-3/lsdj-sync/out", "sys-2/lsdj-sync/out"]);
   expect(g.nodeOrder.indexOf("sys-3/lsdj-sync/out") > g.nodeOrder.indexOf("sys-2")).toBe(true);
-  // With no system to resolve "the first" to, the controller's is tagged as the kernel tagged it (its -1), and the node
+  // With no system to resolve "the first" to, the controller's is tagged 4294967295 (-1 unsigned), and the node
   // takes 0, its none.
   const empty = built([], "stereo", multi(2), withController());
   expect(empty.node("midi-out")?.settings).toEqual({ systems: [0xffffffff] });
@@ -521,8 +519,8 @@ test("two systems that both drive a cart still give one cart node, the first in 
 });
 
 test("a platform with no registered cart has nothing to opt out of, so it drives one", () => {
-  // The Game Boy registers no cart, so the fixture's opt-out field drives one on a GB: the old walk of
-  // the cart list skipped every other platform and answered true, which is what the narrowing form must still say.
+  // The Game Boy registers no cart, so a config holding the fixture's opt-out field still answers true on a GB, though
+  // the walk over every cart (no platform named) answers false for it.
   expect(drivesRealCartOf({ driveRealCart: false }, "gb")).toBe(true);
   expect(drivesRealCartOf({}, "gb")).toBe(true);
   expect(drivesRealCartOf(undefined, "gb")).toBe(true);
@@ -582,10 +580,10 @@ test("the per-channel shape lays a console that declares no streams as one stere
 
 // --- the cart's sync mode under a controller ----------------------------------------------------------------
 //
-// The two settings have to agree and nothing made them. `lsdj-sync` defaults to `midiSync`, while the MI.MAP app's
-// launches are NoteOns that only the `midiMap` translator turns into row bytes - so enabling a Launchpad on a fresh
-// cart clocked it for a mode it was not in, sent launches nowhere, and left LSDj sitting on "WAIT". Reported from a
-// hardware session. The document forces it in that cart's lsdj-sync node alone, so nothing reaches the `.rplg`.
+// The two settings have to agree. `lsdj-sync` defaults to `midiSync`, while the MI.MAP app's launches are NoteOns that
+// only the `midiMap` translator turns into row bytes: left alone, a Launchpad enabled on a fresh cart would clock it
+// for a mode it is not in, send launches nowhere, and leave LSDj sitting on "WAIT". The document forces the mode in
+// that cart's lsdj-sync node alone, so nothing reaches the `.rplg`.
 
 // Its decoder, after the Game Boy, takes the same settings, so the two always read one mode: syncModeOf holds them to
 // each other.

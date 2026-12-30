@@ -1,11 +1,9 @@
 // Noticing that the player edited the song ON THE CART (the controller's project service).
 //
 // The controller's row-timing table is derived on the control plane and reaches the audio thread as the
-// controller node's settings in the graph the project publishes, so it only moves when something publishes -
-// and nothing did. Adding a chain to a
-// song row inside LSDj left the Launchpad's grid showing the song as it was; toggling "Use in Project"
-// off and on was the only way through, because that drops the node and takes its state with it.
-// Reported from a hardware session.
+// controller node's settings in the graph the project publishes, so it only moves when something publishes. Without
+// this service, adding a chain to a song row inside LSDj would leave the Launchpad's grid showing the song as it
+// was until "Use in Project" was toggled off and on (which drops the node and takes its state with it).
 //
 // A cart being edited on its own screen emits no signal at all, so this is a poll. It has to be cheap
 // enough to sit on the same 0.5 s timer as the recents song-watch, and it has to be quiet: a publish on
@@ -202,8 +200,8 @@ test("the cart starting on its own is captured as an anchor, once per start", ()
   expect(first?.rows).toEqual([5, 5, 5, 5]);
   expect(first?.seq).toBe(1);
 
-  // Still playing, now further along. NOT a new anchor: this is the edge, not a position feed - correcting
-  // mid-song every half second is a different feature (M6) and would fight the predictor's own clock.
+  // Still playing, now further along. NOT a new anchor: this is the edge, not a position feed. Correcting mid-song
+  // every half second is a different feature, and would fight the predictor's own clock.
   be.setRam(id, wramWith([6, 6, 6, 6]));
   stores.project.pollServices();
   expect(anchorOf(stores)?.seq).toBe(1);

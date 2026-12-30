@@ -138,7 +138,7 @@ test("every surface's files group reads a prefix, and the UI host reads work RAM
   const cli = cliHost(session);
   const ctx = { backend, audio: { renderAudio: () => {}, pressButton: () => {} } } as unknown as RenderContext;
   const render = renderHost(ctx);
-  // One edit in src/hostGroups.ts (filesHost wraps the backend's readFilePrefix), so all three builders gain it.
+  // filesHost (src/hostGroups.ts) wraps the backend's readFilePrefix, so all three builders have it.
   for (const files of [ui.files, cli.files, render.files]) {
     expect([...(files.readPrefix("/cfg/rom.bin", 2) ?? [])]).toEqual([1, 2]);
     expect(files.readPrefix("/cfg/missing.bin", 2)).toBe(null);

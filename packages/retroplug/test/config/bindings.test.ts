@@ -36,7 +36,7 @@ test("parse: a partial doc fills defaults; unknowns stripped; a bad channel → 
 test("parse: an app-action section the user cleared stays cleared (not re-seeded)", () => {
   // Present-but-empty ≠ missing: `.default` only fires on undefined, so a deliberately emptied section persists.
   const m = parseBindingMap(JSON.stringify({ keyboardActions: {}, gamepadActions: { OpenMenu: ["guide"] } }))!;
-  expect(m.keyboardActions).toEqual({}); // stays cleared — Esc no longer opens the menu for this profile
+  expect(m.keyboardActions).toEqual({}); // stays cleared: Esc no longer opens the menu for this profile
   expect(m.gamepadActions.OpenMenu).toEqual(["guide"]); // a customized value round-trips
 });
 
@@ -53,7 +53,7 @@ test("serialize: stamps the schema version and round-trips through parse", () =>
 });
 
 test("serialize: a NON-default app action round-trips (guards the serialize path)", () => {
-  // The default round-trip above can't catch a dropped section — parse would re-seed it. A customized value
+  // The default round-trip above can't catch a dropped section: parse would re-seed it. A customized value
   // only survives if serialize actually emits keyboardActions/gamepadActions.
   const custom = { ...defaultBindingMap(), keyboardActions: { OpenMenu: ["F1"] }, gamepadActions: { CyclePrev: ["leftstick"] } };
   const back = parseBindingMap(serializeBindingMap(custom))!;

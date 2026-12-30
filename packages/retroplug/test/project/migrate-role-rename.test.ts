@@ -39,7 +39,7 @@ test("v3→v4: the evermidi role kinds are rewritten to bliptoaster", () => {
 test("v3→v4: the renamed roles keep their config byte-for-byte", () => {
   const roles = parseConfig(v3Project()).systems[0].roles!;
   // The assets role's override list is the persisted source of truth for a user's kit/font/theme
-  // replacements — a rename that dropped it would silently lose their work.
+  // replacements: a rename that dropped it would silently lose their work.
   expect(roles.find((r) => r.kind === "bliptoaster-assets")!.config).toEqual({
     overrides: [{ type: "kit", slot: 1, name: "HATS", path: "/kits/hats.rkit" }],
   });

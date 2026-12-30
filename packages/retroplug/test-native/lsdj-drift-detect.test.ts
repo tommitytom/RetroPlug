@@ -1,13 +1,13 @@
-// Validates detectDriftLayout() — the full per-field drift detector that feeds driftLayouts.generated.ts
-// — on real cores across every era (v4.3.0 → v9.4.2). Drives the pure detector (packages/lsdj/ts/runtime/detect.ts)
+// Validates detectDriftLayout(), the full per-field drift detector that feeds driftLayouts.generated.ts
+// on real cores across every era (v4.3.0 → v9.4.2). Drives the pure detector (packages/lsdj/ts/runtime/detect.ts)
 // through a DetectDriver wired to the real backend + audio, booting an authored era-format song at two
 // distinct tempos (the TEMPO differential). Three independent cross-checks pin the result down:
-//   * the detected SONG cursor equals the ported legacy table (offsets.ts invariant #1);
+//   * the detected SONG cursor equals the legacy table (offsets.ts invariant #1);
 //   * on versions the scalar detector covers (driftShifts, v8.2.1+), CURRENT_SCREEN and the tight cursor
-//     cluster (song/chain/phrase/instrument) equal REF_DRIFT + shift — the rigid part of the block;
-//   * TEMPO and the TABLE cursor equal independently-probed ground truth — they DON'T follow the shift
+//     cluster (song/chain/phrase/instrument) equal REF_DRIFT + shift: the rigid part of the block;
+//   * TEMPO and the TABLE cursor equal independently-probed ground truth: they DON'T follow the shift
 //     (e.g. 8.5.1's real tempo is 0xC537, not the shift-predicted 0xC526), which is exactly why the full
-//     per-field layout supersedes the rigid model.
+//     per-field layout takes precedence over the rigid model.
 import { test, expect, skip } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
@@ -28,7 +28,7 @@ const TARGETS = ["lsdj4_3_0", "lsdj5_0_3", "lsdj6_9_0", "lsdj8_5_1", "lsdj9_4_2"
 const TEMPO_A = 190, TEMPO_B = 120; // two distinctive tempos for the TEMPO differential
 // Ground truth for the NON-rigid fields, verified independently via the boot-diff / table probes. The
 // rigid driftShifts model is WRONG for these (8.5.1 tempo 0x526 and table 0x929 are static; 9.4.2 table
-// 0x92c is static) — the per-field detector finds the real moving register, which these assert.
+// 0x92c is static): the per-field detector finds the real moving register, which these assert.
 const GROUND: Record<string, { tempo: number; table: { col: number; row: number } }> = {
   "8.5.1": { tempo: 0x537, table: { col: 0x969, row: 0x96a } },
   "9.4.2": { tempo: 0x529, table: { col: 0x92f, row: 0x930 } },
@@ -46,7 +46,7 @@ function eraFormat(companion: Uint8Array): number {
   return decodeSav(companion).workingSong.formatVersion;
 }
 // A 4-channel detection song authored at a given format version, tempo distinctive. Authored (not the
-// companion sav) because a companion sav leaves some builds — e.g. 8.5.1 — in a state where SELECT+RIGHT
+// companion sav) because a companion sav leaves some builds (e.g. 8.5.1) in a state where SELECT+RIGHT
 // nav doesn't register; an era-format authored song boots to SONG and navigates on every era.
 const pulse = { type: "pulse", panning: "LeftRight" } as const;
 function detectionSong(fmt: number, tempo: number): Uint8Array {
@@ -87,12 +87,12 @@ test("detectDriftLayout: full screen/tempo/cursor layout on real cores; cross-ch
     expect(r.currentScreen != null).toBeTruthy();
     expect(r.tempo != null).toBeTruthy();
 
-    // Cross-check #1: SONG cursor == ported legacy table (col/row at legacy indices 4/5).
+    // Cross-check #1: SONG cursor == legacy table (col/row at legacy indices 4/5).
     const legacy = r.key ? legacyOffsets[r.key] : undefined;
     if (legacy) expect(r.cursors.song).toEqual({ col: legacy[4], row: legacy[5] });
 
     // Cross-check #2: on driftShifts-covered versions, CURRENT_SCREEN and the TIGHT cursor cluster
-    // (song/chain/phrase/instrument) shift RIGIDLY — assert == REF_DRIFT + shift. TABLE and TEMPO sit
+    // (song/chain/phrase/instrument) shift RIGIDLY: assert == REF_DRIFT + shift. TABLE and TEMPO sit
     // outside that cluster and do NOT shift rigidly (proven), so they're asserted against ground truth.
     const shift = r.key ? driftShifts[r.key] : undefined;
     if (shift !== undefined) {

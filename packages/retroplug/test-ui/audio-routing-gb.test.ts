@@ -34,7 +34,7 @@ test("Audio Routing on a Game Boy offers Channels but neither pin mode", () => {
   ui.pump(6);
   expect(ui.focused()!.text).toBe("Audio Routing: Channels"); // NOT either pin row
 
-  // And forward from there wraps to Stereo — Channels really is the last row for a GB.
+  // And forward from there wraps to Stereo: Channels really is the last row for a GB.
   ui.tapKey(Key.Enter);
   ui.pump(6);
   expect(ui.focused()!.text).toBe("Audio Routing: Stereo");

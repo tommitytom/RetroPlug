@@ -1,7 +1,7 @@
 // Menu rows highlight on mouse hover. Uses the harness's headless pointer-move (ui.moveMouse) to hover a
 // non-focused row, then asserts both LVGL's LV_STATE_HOVERED flag AND that onHoveredStyle actually paints
-// the row background (a pixel sample past the label text). Guards the framework fix (STYLE_TYPE.STATE_*
-// realigned to LVGL 9.x) — without it the style bound to the wrong state and never triggered.
+// the row background (a pixel sample past the label text). Guards the framework's STYLE_TYPE.STATE_*
+// alignment with LVGL 9.x: a misaligned value binds the style to the wrong state, and it never triggers.
 
 import { test, expect, ui, State } from "ui-harness";
 

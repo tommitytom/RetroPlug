@@ -1,6 +1,6 @@
 // How the on-disk JSON is FORMATTED (the shapes themselves are covered per-root elsewhere). Every root
-// RetroPlug writes — config.json, bindings/<name>.json, recent.json, and the project config (thin `.rplg`
-// + the project.json inside an export zip / the DPF state chunk) — goes through stringifyConfig, so files
+// RetroPlug writes (config.json, bindings/<name>.json, recent.json, and the project config: thin `.rplg`
+// + the project.json inside an export zip / the DPF state chunk) goes through stringifyConfig, so files
 // are pretty-printed with a trailing newline: readable, hand-editable, diffable. Reads stay indifferent to
 // whitespace, so a compact file from an older build still loads.
 import { test, expect } from "@retroplug/testing";

@@ -1,6 +1,6 @@
 // Meta-test: proves the harness + runner + MockBackend work end to
-// end under `tjs run`, before any real feature exists. If this is green, the
-// TDD loop is ready and every subsequent feature test can rely on it.
+// end under `tjs run`. If this is green, the harness every feature test
+// relies on works.
 import { test, expect } from "@retroplug/testing";
 import "./_trackfix";
 import { MockBackend } from "../testing/mockBackend";

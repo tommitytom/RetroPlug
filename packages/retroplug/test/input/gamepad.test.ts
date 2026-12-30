@@ -1,7 +1,7 @@
 // buildGamepadToButton inverts a resolved gamepad binding map (GB-button-name → SDL-button-name[]) into
 // the SDL-name → GameboyButton lookup useGamepadInput indexes per controller event. Values mirror native
 // InputTypes.hpp (Right=0 … Start=7). Gamepad names are the raw "gamepad-button" bus names (SDL canonical),
-// so there is no code table — unlike the keyboard channel's resolveKeyName.
+// so there is no code table (unlike the keyboard channel's resolveKeyName).
 import { test, expect } from "@retroplug/testing";
 import { defaultBindingMap } from "../../src/bindingMap";
 import {

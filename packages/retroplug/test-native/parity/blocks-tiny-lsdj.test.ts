@@ -68,9 +68,7 @@ function arduinoboy(split: string, blocks: Blocks): ParityCase {
   );
 }
 
-/** lsdj-modes' midiOut scene (play, stop, play, each by a START tap), the last run shortened to a second.
- *  KNOWN DEFECT, recorded as it is (lsdj-modes.test.ts): what MI.OUT decodes depends on the host sample rate and
- *  matches none of the song's N values, so this pins what is captured today, at 48 kHz. */
+/** lsdj-modes' midiOut scene (play, stop, play, each by a START tap), the last run shortened to a second, at 48 kHz. */
 function midiOut(split: string, blocks: Blocks): ParityCase {
   return lsdjCase(
     `midiOut-${split}`,

@@ -17,7 +17,7 @@ function newStore() {
 }
 
 // A store with the real role registry, so constructed systems carry their `sameboy` role (and its
-// linkGroupId) — needed for the link-group tests below (the bare store above builds roleless systems).
+// linkGroupId), needed for the link-group tests below (the bare store above builds roleless systems).
 function newStoreWithRoles() {
   const be = new MockBackend("/cfg");
   const store = new SystemsStore(be, () => {}, buildAppRegistry());
@@ -230,7 +230,7 @@ test("loadSram: loading the ROM's own natural sibling keeps the suffix target (o
   const a = store.addSystem("/roms/a.gb") as number;
   const newId = store.loadSram(a, "/roms/a.sav");
   expect(newId).toBeTruthy();
-  expect(store.view()[0].savPath).toBe(""); // no redundant override — the suffix mechanism owns <rom>.sav
+  expect(store.view()[0].savPath).toBe(""); // no redundant override: the suffix mechanism owns <rom>.sav
 });
 
 test("reset: reboots in place carrying the live battery, with a new id + focus", () => {
@@ -279,7 +279,7 @@ test("newSramAs: cold-boots blank, repoints the auto-save target to the picked f
   expect(newId).toBeTruthy();
   expect(newId === a).toBeFalsy();
   const v = store.view();
-  expect(v.length).toBe(1); // in place — not appended
+  expect(v.length).toBe(1); // in place, not appended
   expect(v[0].id).toBe(newId);
   expect(v[0].savPath).toBe("/saves/fresh.sav"); // auto-save target repointed to the picked file
   expect(v[0].settings.gainDb).toBe(-6); // settings preserved across the rebuild
@@ -304,13 +304,13 @@ test("newSramAs: the embedded synth (no on-disk save) is a no-op", () => {
 test("newSramAs: materialises to the instance's OWN auto-save target, never a sibling instance's .sav", () => {
   const { be, store } = newStore();
   be.seed("/roms/a.gb", gbRom());
-  be.seed("/roms/a.sav", "instance A's real save"); // A's on-disk save — must survive
+  be.seed("/roms/a.sav", "instance A's real save"); // A's on-disk save, which must survive
   const a = store.addSystem("/roms/a.gb") as number; // suffix 0 → auto-saves /roms/a.sav
   const b = store.duplicateSystem(a) as number; // suffix 2 → auto-saves /roms/a-2.sav
   expect(store.view().find((s) => s.id === b)!.savSuffix).toBe(2);
   // On the duplicate, "New SRAM…" picking the plain sibling /roms/a.sav (the naive default) MUST NOT clobber
   // A's save: resolveSavOverride collapses it to "", but the auto-save target is /roms/a-2.sav, so the fresh
-  // battery must land there — keyed off the same resolve as native, not the raw pick.
+  // battery must land there, keyed off the same resolve as native, not the raw pick.
   const newB = store.newSramAs(b, "/roms/a.sav");
   expect(newB).toBeTruthy();
   expect(be.fileExists("/roms/a-2.sav")).toBeTruthy(); // B's OWN target got the fresh save
@@ -356,10 +356,10 @@ test("inheritLinkGroup: a non-SameBoy parent is a no-op (link groups are a GB co
   expect(linkGroupOf(store, child)).toBe(0); // nothing promoted or assigned
 });
 
-// Regression: replaceSystem / swapRom / loadRom used to hard-code sav suffix 0 while addSystem and
-// duplicateSystem disambiguate against the live list. Pointing a duplicate back at the same ROM therefore
-// dropped it onto suffix 0 alongside the original, and both entries resolved to the SAME <rom>.sav - which
-// the auto-save pump then ping-pongs two different batteries into, round-robin, forever.
+// Regression: a replaceSystem / swapRom / loadRom that hard-coded sav suffix 0 while addSystem and duplicateSystem
+// disambiguate against the live list would drop a duplicate pointed back at the same ROM onto suffix 0 alongside the
+// original, and both entries would resolve to the SAME <rom>.sav, which the auto-save pump then ping-pongs two
+// different batteries into, round-robin, forever.
 test("replaceSystem does not collide a duplicate's sav with the instance it was cloned from", () => {
   const { be, store } = newStore();
   be.seed("/roms/a.gb", gbRomBattery());

@@ -1,5 +1,5 @@
 // Guards the CLI WAV codec, especially the >2-channel path the Game Boy per-channel export relies on
-// (spec/10 §5) — untested before this. Covers the round-trip through the 8-channel encoder/decoder, the
+// (spec/10 §5). Covers the round-trip through the 8-channel encoder/decoder, the
 // stereo-stream interleave/deinterleave helpers that derive the multichannel + mono export shapes, and the
 // streaming createWavWriter (header placeholder → appended PCM batches → header patch) the render session
 // uses to write WAVs without buffering the whole song.

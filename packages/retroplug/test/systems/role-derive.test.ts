@@ -6,9 +6,9 @@
 // than the short header.
 // BlipToaster's own role over its own ROMs is the cart's (BlipToaster's repo: retroplug/test/cli/roles.test.ts).
 //
-// The behaviour held here is the one the provider's header read had: a fresh load of a labelled ROM gets the label's
-// tag, and a cart that is not the role's pays no deep read. What changed is WHERE it is decided (the role's hook, not a
-// NES branch in the shell) and that a fresh build now derives through the same function a loaded project does.
+// The behaviour held here: a fresh load of a labelled ROM gets the label's tag, and a cart that is not the role's pays
+// no deep read. The role's hook decides it (not a NES branch in the shell), and a fresh build derives through the same
+// function a loaded project does.
 import { test, expect } from "@retroplug/testing";
 import { z } from "zod";
 import { MockBackend } from "../../testing/mockBackend";
@@ -214,7 +214,7 @@ class ClassifyOnlyBackend extends CountingBackend {
 }
 
 test("a stored tag survives a ROM the backend cannot read", () => {
-  // The old load path returned the stored roles unchanged when the read came back empty, and it must still: a
+  // An empty read returns the stored roles unchanged: a
   // derivation run on zero bytes would write the fallback over the tag the project stored. The file classifies, but
   // no read past that lands, so it reaches the roles with nothing to read (the ROM on disk says NEW).
   const be = new ClassifyOnlyBackend("/cfg");

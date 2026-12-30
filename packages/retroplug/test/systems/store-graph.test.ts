@@ -1146,11 +1146,11 @@ test("of two colliding roles neither of which the ROM calls for, the first in ro
 });
 
 test("of two tracker markers, a loaded system resolves the one its ROM earns, and keeps the stale one", () => {
-  // Two trackers' marker roles have no protocol node, so both count as placed whenever they are stored, and
-  // resolveTracker took the first in PRODUCT order: a project stored with one tracker whose path now holds the other's
-  // ROM kept resolving the stale one whatever the file was. The marker the ROM earns moves ahead of the stale one, as a
-  // colliding protocol role does, and resolveTracker reads the system's own order. Nothing is deleted, so a ROM swapped
-  // back swaps back.
+  // Two trackers' marker roles have no protocol node, so both count as placed whenever they are stored. Were the
+  // tracker resolved in PRODUCT order, a project stored with one tracker whose path holds the other's ROM would keep
+  // resolving the stale one whatever the file is. So the marker the ROM earns moves ahead of the stale one, as a
+  // colliding protocol role does, and resolveTracker reads the system's own order. Nothing is deleted, so a ROM
+  // swapped back swaps back.
   const { be, sys } = project();
   be.seed("/roms/other.rpfix", otherfixRom());
   be.seed("/roms/track.rpfix", trackfixRom("TRAKFIX1"));

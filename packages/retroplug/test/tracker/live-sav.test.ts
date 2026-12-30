@@ -254,7 +254,7 @@ test("loadSongByName prefers the live path over the cold boot when the cart has 
 });
 
 test("savEditWouldDiscard: a battery edit warns on the console whose working song is NOT in the battery", () => {
-  // The gap the review found. mutateLiveSav always ends in a cold boot; for LSDj and risa that is free
+  // mutateLiveSav always ends in a cold boot; for LSDj and risa that is free
   // because the working song is inside the bytes being rewritten, so the shared menu guarded Load alone.
   // Here the working song is work RAM and the reboot destroys it, so Delete / Move / Add / Import /
   // Replace are every bit as destructive as Load and have to ask first.
@@ -271,11 +271,10 @@ test("savEditWouldDiscard: a battery edit warns on the console whose working son
 });
 
 test("a just-booted trackfix cart discards nothing, so loading a recent song asks nothing", () => {
-  // The bug this closes, end to end. Picking a SONG row on the start menu loads the project and then
-  // loads that song, and the guard in between was reading the work RAM of a cart that had only just been
-  // created: blank, matching no saved slot, and therefore "unsaved work". The prompt named it `"the working song"`
-  // - the fallback for a song with no name - because there was no song. Nothing has been typed into this cart,
-  // so there is nothing to keep.
+  // End to end: picking a SONG row on the start menu loads the project and then loads that song, and a guard reading
+  // the work RAM of a cart that has only just been created would see it blank, matching no saved slot, and therefore
+  // "unsaved work", naming it `"the working song"` (the fallback for a song with no name) because there is no song.
+  // Nothing has been typed into this cart, so there is nothing to keep.
   const { systems, sys, setWorking } = newTfCart();
 
   setWorking(); // exactly what a freshly loaded project boots into
@@ -289,10 +288,10 @@ test("a just-booted trackfix cart discards nothing, so loading a recent song ask
 });
 
 test("a trackfix cart that has not BOOTED takes no live load, and is never read as holding a song", () => {
-  // The other half of the same bug. Work RAM is readable from the moment the core exists, but for the
-  // cart's first seconds it is the boot sequence's: the core clears the song bytes when the latch flips. A song
-  // written in that window is erased a moment later - which is exactly what a Recent-row load did, and it
-  // reported success. Refusing until the latch says the cart is up is what makes "false" mean "nothing happened".
+  // Work RAM is readable from the moment the core exists, but for the cart's first seconds it is the boot
+  // sequence's: the core clears the song bytes when the latch flips. A song written in that window is erased a moment
+  // later while the write reports success. Refusing until the latch says the cart is up is what makes "false" mean
+  // "nothing happened".
   const { be, systems, sys, setWorking } = newTfCart();
   setWorking({ booted: false, name: "BETA", note: 62 }); // whatever the boot left there so far; even a whole song
   expect(workingSongReady(systems, sys())).toBe(false);

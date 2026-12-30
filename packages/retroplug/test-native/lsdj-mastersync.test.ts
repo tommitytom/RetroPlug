@@ -1,4 +1,4 @@
-// LSDj Master Sync (Arduinoboy "Mode 2 — LSDJ as MIDI Master Sync", lsdj-sync mode 8) — the end-to-end
+// LSDj Master Sync (Arduinoboy "Mode 2: LSDJ as MIDI Master Sync", lsdj-sync mode 8): the end-to-end
 // functional proof on a real LSDj core. A stock LSDj set to SYNC=LSDj, once playing, self-clocks as the
 // serial MASTER and streams one byte out its link port per MIDI-clock tick. Native captures those bytes
 // (`listen`, the Game Boy node's capture setting the mode places: the internal-clock serialStart path, same
@@ -11,8 +11,8 @@
 // lie a tempo period apart whatever the block size: the second case holds it to both.
 //
 // A playing stock LSDj master emits a TEMPO-LOCKED byte stream (~50/sec = ~130 BPM at 24 PPQN: tens a second,
-// NOT thousands), and a stopped one goes quiet. The thousands-a-second stream once taken for SYNC=LSDj's raw link
-// protocol was the core clocking a stopped LSDj (`drive`, one bit an audio frame: about 5500 bytes a second at
+// NOT thousands), and a stopped one goes quiet. A stream of thousands a second is not SYNC=LSDj's raw link
+// protocol but the core clocking a stopped LSDj (`drive`, one bit an audio frame: about 5500 bytes a second at
 // 44.1 kHz; docs/lsdj-master-sync-fix-design.md section 2). (Master Sync targets stock LSDj, whose SYNC=LSDj is the
 // standard link-cable master clock; Arduinoboy builds use MI.OUT / mode 7.)
 import { test, expect, skip } from "@retroplug/testing";

@@ -1,11 +1,9 @@
-// Duplicate works WHILE the audio thread runs — now as TS orchestration. The store pulls the source's
-// savestate from the registry (readState — a tear-free control-thread read, safe while the audio thread
-// steps the core) and boots an INDEPENDENT clone from a state resource, whose queued plan swap
-// lands on the audio thread. (The old native duplicateSystem cloned the live core + bailed with
-// `if (audioRunning_) return null`; there is no native duplicate method anymore.) This starts the
-// background audio thread, lets it publish a snapshot, duplicates through the store, and asserts a second
-// instance actually lands. Resource-free (embedded mGB). Ownership discipline (per dsp-threaded):
-// construct BEFORE startAudio; read systemCount only AFTER stopAudio.
+// Duplicate works WHILE the audio thread runs, as TS orchestration. The store pulls the source's savestate from the
+// registry (readState: a tear-free control-thread read, safe while the audio thread steps the core) and boots an
+// INDEPENDENT clone from a state resource, whose queued plan swap lands on the audio thread. This starts the
+// background audio thread, lets it publish a snapshot, duplicates through the store, and asserts a second instance
+// actually lands. Resource-free (embedded mGB). Ownership discipline (per dsp-threaded): construct BEFORE
+// startAudio; read systemCount only AFTER stopAudio.
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../src/bootSession";
 
@@ -15,7 +13,7 @@ test("duplicate (TS orchestration) clones off the state snapshot while the audio
   const id = project.systems.loadEmbedded("mgb")!;
   expect(typeof id).toBe("number");
 
-  audio.renderAudio(1500); // GB boot + mGB init — enough blocks to publish a state snapshot
+  audio.renderAudio(1500); // GB boot + mGB init: enough blocks to publish a state snapshot
 
   // Run the real background audio thread: mutations enqueue for it + audioRunning_ is set.
   expect(audio.startAudio()).toBeTruthy();

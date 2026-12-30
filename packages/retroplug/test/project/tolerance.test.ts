@@ -50,7 +50,7 @@ test("strict: unknown fields are stripped, except a settings key no package cont
   expect((cfg as unknown as Record<string, unknown>).futureTopLevel).toBe(undefined); // root unknown stripped
   // A SETTINGS key no package contributes is kept verbatim and written back (design E5): the shell cannot tell one a
   // newer build wrote from one of its own packages' sections, so stripping it would silently destroy a downgrade's
-  // data. Every other unknown is stripped as before.
+  // data. Every other unknown is stripped.
   expect(projectSection(cfg.settings, "futureSetting")).toBe(42);
   const sys = cfg.systems[0] as unknown as Record<string, unknown>;
   expect(sys.model).toBe(undefined); // per-system unknown stripped

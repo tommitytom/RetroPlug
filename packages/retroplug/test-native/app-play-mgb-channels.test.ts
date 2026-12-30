@@ -1,7 +1,7 @@
 // The per-channel pull path (renderAudioPerChannel), proven end-to-end through the real host + the
 // app stores: an mGB chord rendered as its FOUR Game Boy channels (Pulse 1, Pulse 2, Wave, Noise)
 // instead of the mix. Same store→projection→DSP drive as app-play-mgb, but the final render isolates
-// each channel. Guards the RPC shape + marshaling and — crucially — real per-channel SEPARATION: a
+// each channel. Guards the RPC shape + marshaling and (crucially) real per-channel SEPARATION: a
 // 3-note chord on the pulse voices lights the pulse channels while Noise stays quiet, which a mix
 // duplicated four ways could never show. spec/10 §5.
 import { test, expect } from "@retroplug/testing";

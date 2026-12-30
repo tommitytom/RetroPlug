@@ -57,7 +57,7 @@ test("capability() and the system-id calls agree on a running system, reads and 
   expect(await be.capability(node, "rom.title")).toBe("MGB");
 
   // A write through the job lands where readRam reads, at once on this host; one through writeRam lands where the job
-  // reads, at the next block as it always has.
+  // reads, at the next block.
   const offset = OFFSET;
   expect(await be.capability(node, "memory.write", { region: "ram", offset, bytes: Uint8Array.from([0xde, 0xad]) })).toBe(undefined);
   expect(be.readRam(id)!.slice(offset, offset + 2)).toEqual(Uint8Array.from([0xde, 0xad]));

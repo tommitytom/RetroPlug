@@ -1,7 +1,7 @@
-// Experiments B1-B7 from the M0 plan: what does a real LSDj cart actually DO in SYNC=MI.MAP?
+// Experiments B0-B9: what does a real LSDj cart actually DO in SYNC=MI.MAP?
 //
 // The row-level playback predictor (docs/launchpad-design.md) rests on a handful of semantics that are
-// documented nowhere — the aboy build is closed-source and stock LSDj's manual doesn't mention MI.MAP.
+// documented nowhere: the aboy build is closed-source and stock LSDj's manual doesn't mention MI.MAP.
 // This file measures them against a real cart and PRINTS the findings; assertions here guard the
 // instrument (did the cart boot, did anything move at all), not the semantics being discovered.
 // Locking a semantic in as an assertion happens in lsdj-playback-differential.test.ts, once the model
@@ -100,7 +100,7 @@ const dump = (label: string, samples: ProbeSample[], every = 1): void => {
   for (let i = 0; i < samples.length; i += every) console.log(`    ${fmtSample(samples[i])}`);
 };
 
-// B1 — the shipped role, no clock. Our `midiMap` role sends row bytes and 0xFE but never a clock
+// B1: the shipped role, no clock. Our `midiMap` role sends row bytes and 0xFE but never a clock
 // byte, while Arduinoboy's map mode forwards MIDI clock as 0xFF. So: does the cart advance anyway
 // (free-running on its own tempo), or does it sit still? This is the evidence behind the "should
 // midiMap forward clock?" decision.
@@ -126,7 +126,7 @@ test("B1: MI.MAP through the shipped midiMap role, with no clock byte", () => {
   expect(before.screen === "song" || before.screen === "unknown").toBeTruthy(); // the instrument booted
 });
 
-// B0 — instrument check, and it turned out to be load-bearing. Isolates the two halves of the raw
+// B0: instrument check, and a load-bearing one. Isolates the two halves of the raw
 // path: does a bare row byte through `midiPassthrough` trigger the cart at all, and what does a
 // single 0xFF then do to it? If 0xFF is a clock the cart keeps playing; if the cart reads it as just
 // another row byte, 0xFF means row 255 (empty) and playback stops dead.
@@ -166,7 +166,7 @@ test("B0: does a raw row byte trigger, and what does one 0xFF do to a playing ca
   console.log(`[B0] passthrough delivers bytes at all: ${afterThree.playing || afterRow1.playing}`);
 });
 
-// B2 — one clock byte per tick. Does the cart step at the documented 6 ticks/step of the default
+// B2: one clock byte per tick. Does the cart step at the documented 6 ticks/step of the default
 // groove (which would make 24 PPQN = 4 steps/beat)? The gaps between phraseRow changes answer it.
 test("B2: ticks per step under an explicit 0xFF clock stream", () => {
   LsdjProbe.closeAll(); // drop the carts earlier tests left running (renderAudio drives them all)
@@ -189,7 +189,7 @@ test("B2: ticks per step under an explicit 0xFF clock stream", () => {
   expect(stepGaps.every((g) => g === TICKS_PER_STEP)).toBeTruthy();
 });
 
-// B3 — THE question for a row-level predictor. Launch row 0 and keep clocking: when the chain ends,
+// B3: THE question for a row-level predictor. Launch row 0 and keep clocking: when the chain ends,
 // does the cart move to row 1 on its own, or loop row 0 until told otherwise?
 test("B3: does the cart auto-advance past a launched row?", () => {
   LsdjProbe.closeAll(); // drop the carts earlier tests left running (renderAudio drives them all)
@@ -220,7 +220,7 @@ test("B3: does the cart auto-advance past a launched row?", () => {
   expect(gaps(pu1RowTicks).every((g) => g === TICKS_PER_PHRASE)).toBeTruthy();
 });
 
-// B4 — is a launch song-wide, and do the four channels then drift apart? Row 0's chain 1 (pu2) is
+// B4: is a launch song-wide, and do the four channels then drift apart? Row 0's chain 1 (pu2) is
 // twice as long as its neighbours, so if channels advance independently pu2 should fall a row behind.
 test("B4: is a launch song-wide, and do channels diverge afterwards?", () => {
   LsdjProbe.closeAll(); // drop the carts earlier tests left running (renderAudio drives them all)
@@ -247,7 +247,7 @@ test("B4: is a launch song-wide, and do channels diverge afterwards?", () => {
   expect(new Set(rows).size > 1).toBeTruthy();
 });
 
-// B5 — what the Launchpad app's "pad released" actually does to the cart.
+// B5: what the Launchpad app's "pad released" actually does to the cart.
 test("B5: what does the 0xFE NoteOff handshake do?", () => {
   LsdjProbe.closeAll(); // drop the carts earlier tests left running (renderAudio drives them all)
   const p = LsdjProbe.create({ song: SONG });
@@ -273,7 +273,7 @@ test("B5: what does the 0xFE NoteOff handshake do?", () => {
   expect(stepped > 0).toBeTruthy();
 });
 
-// B6 — chain duration is the predictor's only real input, so how a chain treats empty slots decides
+// B6: chain duration is the predictor's only real input, so how a chain treats empty slots decides
 // the arithmetic: stop at the first hole, or skip it and keep going?
 test("B6: how does a chain treat empty phrase slots?", () => {
   LsdjProbe.closeAll(); // drop the carts earlier tests left running (renderAudio drives them all)
@@ -296,7 +296,7 @@ test("B6: how does a chain treat empty phrase slots?", () => {
   expect(phrases[0]).toBe(0);
 });
 
-// B7 — rows 254/255 share their byte values with the 0xFE/0xFF sentinels, so they may not be
+// B7: rows 254/255 share their byte values with the 0xFE/0xFF sentinels, so they may not be
 // launchable at all. That would cap the app's addressable range, which the grid layout needs to know.
 test("B7: do rows 254/255 collide with the 0xFE/0xFF sentinels?", () => {
   LsdjProbe.closeAll(); // drop the carts earlier tests left running (renderAudio drives them all)
@@ -314,15 +314,15 @@ test("B7: do rows 254/255 collide with the 0xFE/0xFF sentinels?", () => {
   expect(samples.length).toBe(120);
 });
 
-// B8 — is there a STOP? MI.MAP has no stop message and 0xFE turned out to be a no-op (B5), so the only
+// B8: is there a STOP? MI.MAP has no stop message and 0xFE is a no-op (B5), so the only
 // stop a host has is halting the transport, which is out of reach of a pad. But B4 showed that a channel
 // with nothing at the launched row parks silently, which suggests launching an EMPTY row might park all
 // four - an effective stop built out of the one gesture the protocol does have. The predictor already
-// models it that way (predict.ts launch()), on an assumption nothing had tested. This settles whether the
+// models where such a launch lands (predict.ts launch()). This settles whether the
 // Launchpad app can offer a stop pad at all.
 test("B8: what does launching an EMPTY song row do?", () => {
   LsdjProbe.closeAll(); // drop the carts earlier tests left running (renderAudio drives them all)
-  // Part 1 — from a PLAYING cart. Rows 0-2 hold chains; everything from row 3 up is empty. Watching the
+  // Part 1: from a PLAYING cart. Rows 0-2 hold chains; everything from row 3 up is empty. Watching the
   // CHAIN sequence (not just songRow) is what separates the three possible outcomes: a stop, a jump to
   // row 5 followed by a wrap, or the byte being ignored outright.
   const p = LsdjProbe.create({ song: SONG });
@@ -346,7 +346,7 @@ test("B8: what does launching an EMPTY song row do?", () => {
   console.log(`[B8] per-channel playing: ${JSON.stringify(CHANNELS.map((c) => after[after.length - 1].channels[c].playing))}`);
   console.log(`[B8] VERDICT(playing): an empty row ${stillPlaying === 0 ? "PARKS the cart - usable as a stop" : stepped === 0 ? "freezes stepping without clearing the playing flag" : "does NOT stop it"}`);
 
-  // Part 2 — from a STOPPED cart, where nothing is already in motion to confuse the reading. If an empty
+  // Part 2: from a STOPPED cart, where nothing is already in motion to confuse the reading. If an empty
   // row is simply ignored, this cart never starts at all.
   const idle = LsdjProbe.create({ song: SONG });
   if (!idle) return skip("lsdj-playback-probe: aboy ROM not found / unsupported version");
@@ -363,11 +363,10 @@ test("B8: what does launching an EMPTY song row do?", () => {
   expect(before.playing).toBe(true);
 });
 
-// B9 — B8 established that an empty-row launch neither stops the cart nor is ignored: it STARTS a stopped
-// one, on a row that is not the one asked for. So where does it land? `predict.ts` currently models this
-// case as "park on the launched row, silent", which B8 already disproves, and the predictor cannot be
-// corrected without knowing the actual rule. SPARSE_SONG's middle hole makes all four candidate answers
-// distinguishable by chain number alone.
+// B9: B8 establishes that an empty-row launch neither stops the cart nor is ignored: it STARTS a stopped
+// one, on a row that is not the one asked for. So where does it land? `predict.ts` models it as scanning
+// back to the nearest populated row, and this holds that rule. SPARSE_SONG's middle hole makes all four
+// candidate answers distinguishable by chain number alone.
 test("B9: where does a launch of an empty row actually land?", () => {
   LsdjProbe.closeAll(); // drop the carts earlier tests left running (renderAudio drives them all)
   const p = LsdjProbe.create({ song: SPARSE_SONG });

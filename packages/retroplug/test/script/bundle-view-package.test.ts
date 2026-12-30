@@ -1,7 +1,7 @@
 // The pure-tier proof of the views split (docs/modular-graph-phase-f5a-design.md section 5.4): a package's views are UI
-// code, and the shell's menu modules are not. Before the split, ui/generated/menus.ts imported every package's `ui`
-// module, so the first product to list a React view package would have broken every pure-tier test that reaches
-// menuDefs.ts, because the runner bundles with no aliases and no React path. Three cases hold the two halves apart:
+// code, and the shell's menu modules are not. A ui/generated/menus.ts importing a view package's React would break
+// every pure-tier test that reaches menuDefs.ts, because the runner bundles with no aliases and no React path. Three
+// cases hold the two halves apart:
 //
 // 1. a view package bundles as the UI bundle bundles it: with tools/build-ui.js's aliases, nodePaths and JSX, the
 //    fixture package's views module carries @retroplug/ui-react and React itself;
@@ -9,8 +9,7 @@
 //    file the menu tests enter through) bundle with the runner's own options and carry no generated views module, no
 //    package's views and nothing of the kit;
 // 3. the cause, held as a case: a fixture tree whose views module imports react generates a menus module that bundles
-//    without it (and a views module that does not), which is the failure the pre-split generator produced for the
-//    menus module itself.
+//    without it (and a views module that does not), so the menus module never reaches a view.
 //
 // The build is Node's, so test/script/bundle-views.mjs runs it in a child, as bundle-split.mjs runs the surface
 // bundles.

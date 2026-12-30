@@ -99,7 +99,7 @@ test("load export: a moved cartridge ROM reports missing (blobs cover only sram/
   be.seed("/proj/song.rplg.zip", archive); // the export, but no /proj/a.gb on this disk
 
   const first = project.load("/proj/song.rplg.zip");
-  expect(first.kind).toBe("missing"); // the ROM isn't in the zip — only the save is
+  expect(first.kind).toBe("missing"); // the ROM isn't in the zip: only the save is
   expect((first as { missing: unknown[] }).missing).toEqual([
     { systemIndex: 0, itemKind: "rom", path: "/proj/a.gb" },
   ]);
@@ -113,7 +113,7 @@ test("load export: a moved cartridge ROM reports missing (blobs cover only sram/
 
 test("a zip's entries reach the system they were written for when an entry before it is dropped", () => {
   // The design's blob shift (docs/downloadable-packs-m3-design.md, "Where things stand"): the parse drops system 0, and
-  // the system after it used to read systems/0/sram, the dropped one's.
+  // the system after it must not read systems/0/sram, the dropped one's.
   const be = new MockBackend("/cfg");
   be.seed("/proj/a.gb", gbRomBattery());
   const { project } = newProject(be);

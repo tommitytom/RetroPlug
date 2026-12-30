@@ -1,8 +1,8 @@
 // The store's Save and carry of a work-RAM song on a REAL core: trackfix's, the fixture tracker cart, whose working
-// song lives in work RAM, in neither the `.sav` nor the project. Two paths used to lose such a song with no prompt,
+// song lives in work RAM, in neither the `.sav` nor the project. Two paths would lose such a song with no prompt,
 // closing the window and a reset. Proven here, on the real core and the real store (the mock-backed twin is
 // test/tracker/working-song-save-trackfix): "Save" lands the song in the battery and in the `.sav`, and SURVIVES the
-// teardown flush that used to be the thing that would overwrite it; and a reset carries an unsaved song through the
+// teardown flush that would otherwise overwrite it; and a reset carries an unsaved song through the
 // boot that would otherwise blank it, still marked unsaved. It is the shell's half of what a cart's own real-core file
 // holds (the cart's catalog answers, its name and its commit are that pack's tests).
 //
@@ -57,7 +57,7 @@ test("Save puts the working song in the battery and the .sav, and the teardown k
     bootUp();
     compose();
 
-    // The unsaved-changes prompt sees it, on a battery with no directory yet, which it used to call clean. The first
+    // The unsaved-changes prompt sees it, on a battery with no directory yet, which must not read as clean. The first
     // line is true from placement (no .sav exists yet); the song item is what names the song.
     expect(hasUnsavedChanges(be, project)).toBeTruthy();
     expect(unsavedChanges(be, project).some((i) => i.kind === "song" && i.name === NAME)).toBeTruthy();

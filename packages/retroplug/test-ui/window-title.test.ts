@@ -1,5 +1,5 @@
 // The standalone OS window title is pushed to native via the __rp_setWindowTitle seam. This spies that
-// global (same technique as close-guard.test.ts spying __rp_quitWindow — the harness doesn't install the
+// global (same technique as close-guard.test.ts spying __rp_quitWindow: the harness doesn't install the
 // window seams, so the spy is the only handler). The App pushes the title on mount, so we spy then
 // ui.reopen() (re-mounts the React tree) to observe it. With an empty project it's "RetroPlug v<version>"
 // (the version proves the C++ Version.hpp → version() RPC → UI path); there is no ROM segment and, with

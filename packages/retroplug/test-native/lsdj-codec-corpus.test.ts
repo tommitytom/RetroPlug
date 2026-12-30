@@ -1,6 +1,6 @@
-// Phase 4 native gate: the PURE-TS codec (packages/lsdj/ts/codec) round-trips the entire
+// The PURE-TS codec (packages/lsdj/ts/codec) round-trips the entire
 // per-version LSDj sav corpus (fmt 0..22, ~549 savs at ../resources/roms/lsdj)
-// byte-identically — the exhaustive losslessness proof that can't run in the
+// byte-identically: the exhaustive losslessness proof that can't run in the
 // disk-less pure tier. Runs the pure-TS codec inside retroplug-host; the native
 // backend is used only to list/read files, never to encode.
 import { test, expect, skip } from "@retroplug/testing";
@@ -33,7 +33,7 @@ test("pure-TS sav codec round-trips the full per-version corpus byte-identically
       m = decodeSav(bytes);
     } catch (e) {
       // A blank/uninitialised battery (jk = 0xFFFF) is legitimately undecodable
-      // as a 128 KiB sav; the C++ decodeSav rejects it identically.
+      // as a 128 KiB sav.
       blankJkRejected++;
       if (!(bytes.length >= 0x8140 && bytes[0x813e] === 0xff && bytes[0x813f] === 0xff))
         fails.push(`${f}: unexpected decode error: ${(e as Error).message}`);

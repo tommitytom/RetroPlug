@@ -37,10 +37,8 @@ const cases: ParityCase[] = [
     ...tap(),
     { blocks: blocks(at(1500)), midi: Array.from({ length: 72 }, (_, i) => ({ at: at(20 * i), bytes: [0xf8] })) },
   ]),
-  // Play, stop, play again, with MI.OUT's MIDI captured. KNOWN DEFECT, recorded as it is (design section 2.5):
-  // the captured messages depend on the host sample rate (at 48 kHz NoteOns 0x52-0x6D plus program changes
-  // the song never sends, at 44.1 kHz 0x69-0x6D) and none match the song's N values (48-72), so this is
-  // partly a capture artefact. It pins what is captured today, not what MI.OUT should send.
+  // Play, stop, play again, with MI.OUT's MIDI captured: the transport's 0xFA and 0xFC and the NoteOns the song's N
+  // commands send (docs/known-bugs-batch-2-design.md section 3).
   lsdjCase("midiOut", ROMS.arduinoboy, (rig) => lsdj(rig, ROMS.arduinoboy, midiOutSav(), { mode: "midiOut" }), [
     ...tap(),
     play(2000),
@@ -50,10 +48,9 @@ const cases: ParityCase[] = [
     play(2000),
   ]),
   // LSDj as the clock master, captured as MIDI out: start, clocks (about 51 a second), and the stop a 200 ms
-  // silence sends. The core only listens to the bytes LSDj clocks out itself (docs/lsdj-master-sync-fix-design.md);
-  // until it did, it clocked a stopped LSDj into a slave, which kept this mode from playing at 48 kHz (the sixth
-  // defect in design section 2.5 of modular-graph-phase-b0-design.md), and its decoder counted bytes per block (the
-  // eighth). The two cases keep the block sizes they were recorded with: 1024 frames here, 512 at 48 kHz.
+  // silence sends. The core only listens to the bytes LSDj clocks out itself (docs/lsdj-master-sync-fix-design.md):
+  // clocking a stopped LSDj would turn it slave and keep this mode from playing at 48 kHz. The two cases run in
+  // different block sizes: 1024 frames here, 512 at 48 kHz.
   lsdjCase(
     "masterSync-44100",
     ROMS.lsdj,

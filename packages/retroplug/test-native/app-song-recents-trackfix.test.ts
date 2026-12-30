@@ -1,12 +1,11 @@
 // Song rows in the Recent list for a trackfix project, proven against a REAL fixture core: the twin of
-// smsggdj's app-song-recents case, whose proof was the shipped smsggdj v0.45 boot (its multi-second timing is held by
-// smsggdj's repo (`test/cli/<file>`)). trackfix is the fixture tracker cart, so this needs no
-// ROM outside the repo.
+// smsggdj's app-song-recents case (whose real cart's multi-second boot timing is held by smsggdj's repo,
+// `test/cli/<file>`). trackfix is the fixture tracker cart, so this needs no ROM outside the repo.
 //
 // trackfix's working song is work RAM, and the cart boots for a window (9600 core frames, about 0.2 s) before that RAM
 // is its own. Everything the mock-tier tests model with a "booted" flag is the real latch here: the project row is
 // OWED at save time (nothing recorded), paid by the watcher's tick once the cart is up, and a Recent row's song
-// request waits on the same latch and then lands - the flow that used to write into the boot and lose the song. The
+// request waits on the same latch and then lands - a flow that must not write into the boot and lose the song. The
 // stores are the real ones; only the frame tick is driven by hand.
 //
 // The runner loads consolefix and trackfix for this file (test-native/_files.mjs). Run with:

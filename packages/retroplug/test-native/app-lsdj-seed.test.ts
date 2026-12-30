@@ -24,7 +24,7 @@ const carriesJk = (b: Uint8Array): boolean => {
 
 test("a fresh LSDj ROM with no sav is seeded a valid empty sav — the real core's battery gets it", () => {
   const be = createRealBackend();
-  if (!be.fileExists(LSDJ)) skip(`app-lsdj-seed: LSDj ROM not found at ${LSDJ}`); // resource-less environment — the devcontainer has it
+  if (!be.fileExists(LSDJ)) skip(`app-lsdj-seed: LSDj ROM not found at ${LSDJ}`); // resource-less environment: the devcontainer has it
 
   // (1) LSDj's own encoder yields a valid empty image with the `jk` magic at 0x813E.
   const emptySav = savFromJson("{}");

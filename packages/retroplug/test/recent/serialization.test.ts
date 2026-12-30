@@ -1,6 +1,6 @@
 // recent.json parse/serialize. Must stay compatible with the existing on-disk
-// shape ({schemaVersion, entries:[{path,name}]}) so a user's current recent.json
-// keeps working when the real backend is wired in. Tolerant reads: absent /
+// shape ({schemaVersion, entries:[{path,name}]}) so a user's existing recent.json
+// keeps loading. Tolerant reads: absent /
 // garbage / newer-schema all yield an empty list rather than throwing.
 import { test, expect } from "@retroplug/testing";
 import { parseRecent, serializeRecent, RECENT_SCHEMA } from "../../src/recentSerialization";

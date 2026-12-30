@@ -1,5 +1,5 @@
 // RecentStore: the integration layer that ties the pure list + serialization to
-// the Backend — canonicalizes inputs, computes missing flags from fileExists,
+// the Backend: it canonicalizes inputs, computes missing flags from fileExists,
 // persists to <configDir>/recent.json atomically, and fires onChange. Tested
 // entirely against the in-memory MockBackend.
 import { test, expect } from "@retroplug/testing";
@@ -163,8 +163,8 @@ test("relink: repoints a moved project + persists; absent is a no-op", () => {
 });
 
 test("a recent.json from a NEWER build is never overwritten by this one", () => {
-  // The most urgent of the three roots: `add` runs on a ~500ms song-watch timer, so this file
-  // used to be replaced by a one-row list within about half a second of opening any project.
+  // The most urgent of the three roots: `add` runs on a ~500ms song-watch timer, so without the refusal this file
+  // would be replaced by a one-row list within about half a second of opening any project.
   const fromTheFuture = JSON.stringify({
     schemaVersion: RECENT_SCHEMA + 1,
     entries: [{ path: "/proj/precious.rplg", name: "precious" }],

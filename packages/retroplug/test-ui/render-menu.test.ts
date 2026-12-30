@@ -1,9 +1,9 @@
-// The redesigned System > Render submenu, end to end on the headless display. A file-dropped mGB (a real
-// romPath, non-tracker → the filename derives to the ROM stem "mGB") drives the new explicit rows:
+// The System > Render submenu, end to end on the headless display. A file-dropped mGB (a real
+// romPath, non-tracker → the filename derives to the ROM stem "mGB") drives its explicit rows:
 //   Output Dir (a native FOLDER picker), Filename (derived), If Exists (Overwrite/Rename),
 //   Split / Sample Rate / Max Duration, and a dialog-less "Render".
 // The file browser is stubbed; we assert the Output Dir opens in DIRECTORY mode and that "Render" writes
-// to <outputDir>/<filename>.wav with the chosen routing / rate / on-exists policy — no dialog at render time.
+// to <outputDir>/<filename>.wav with the chosen routing / rate / on-exists policy, with no dialog at render time.
 // "Render" submits an engine job through the store graph's backend (test-ui/scriptedRenders.ts scripts the job).
 
 import { test, expect, ui, navTo, Key } from "ui-harness";

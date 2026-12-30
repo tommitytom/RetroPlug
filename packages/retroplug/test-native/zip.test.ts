@@ -1,4 +1,4 @@
-// The native zip/unzip codec (real miniz) round-trips through the Backend — the same
+// The native zip/unzip codec (real miniz) round-trips through the Backend: the same
 // entry-shape the .rplg export/import uses ({ name, bytes }).
 import { test, expect } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";

@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 // Finds the test files that ride a cart (BlipToaster, smsggdj or risa), for test/source-literals/cart-tests.test.ts.
-// BlipToaster's tests left the shell in 6b-1 and its package in 6b-2, for its own repo (retroplug/test/cli),
-// smsggdj's tests left the shell in 6c-1 and its package in 6c-2, for its own repo (`test/cli`, `test/parity`), and
-// risa's tests left the shell in 6d-1 and its package in 6d-2, for its own repo (`test/cli`, `test/parity`). The
-// scan still knows all three names, so a shell test that starts riding one fails as unlisted.
+// BlipToaster's, smsggdj's and risa's packages and tests are each their own repo's (retroplug/test/cli for
+// BlipToaster; `test/cli` and `test/parity` for the other two). The scan knows all three names, so a shell test
+// that starts riding one fails as unlisted.
 // A file RIDES a cart when, with its comments stripped, it
 //   - imports a specifier beginning `@retroplug/bliptoaster`, `@retroplug/smsggdj` or `@retroplug/risa`;
 //   - imports a cart helper: a relative import that resolves to a path in some `carts.<id>.helpers` of

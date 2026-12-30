@@ -47,7 +47,7 @@ test("lsdj: an edit to working memory IS caught, and an unlinked working song is
   // Unlinked is dirty for LSDj, WITHOUT scanning the catalog for a matching slot - unlike risa's twin,
   // which needs that scan because its load leaves the working song unlinked. LSDj's load always stamps
   // activeProjectIndex, so unlinked means a fresh sav or a deleted active slot: the content really is gone.
-  // The scan cost 74 ms on a full 32-song sav on a per-menu-build path, to suppress a prompt in a case
+  // The scan costs some 74 ms on a full 32-song sav on a per-menu-build path, to suppress a prompt in a case
   // LSDj does not produce. Both a pristine and an edited working song answer dirty here.
   const unlinkedPristine = loaded.slice();
   unlinkedPristine[0x8140] = 0xff;

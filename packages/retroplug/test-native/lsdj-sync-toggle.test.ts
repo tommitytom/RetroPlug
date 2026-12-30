@@ -1,6 +1,6 @@
 // What happens when the player changes SYNC on LSDj's PROJECT screen while a clock is being fed?
 //
-// Reported from a hardware session driving a real Launchpad: cycling through the SYNC options with a MIDI
+// A hardware symptom, with a real Launchpad: cycling through the SYNC options with a MIDI
 // clock running makes LSDj print "TOO BUSY!" and land in a state where it will not sync properly again.
 // This measures it. Like lsdj-playback-probe, it is an INSTRUMENT first - it prints what it observes - and
 // the assertions only pin what it has established.

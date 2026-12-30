@@ -1,11 +1,11 @@
 // The flagship through the THREADED path: the TS lsdj-sync role runs on a real background AUDIO
 // THREAD while the control thread flips its mode over the lock-free command queue. This is the
-// audio-thread / control-thread seam a DAW imposes, made testable headlessly — and under TSan
+// audio-thread / control-thread seam a DAW imposes, made testable headlessly, and under TSan
 // (tools/run-sanitizer.sh) it proves the QuickJS DSP context is touched only by the audio
 // thread (structure edits cross as queued plans, transport as atomics). Coarse silent→audible
 // over a real time window (a concurrency test, not exact samples). In-TS RMS.
 //
-// Ownership discipline: cores are quiescent while the audio thread runs — the system is constructed
+// Ownership discipline: cores are quiescent while the audio thread runs: the system is constructed
 // BEFORE startAudio; nothing reads core state until after stopAudio.
 import { test, expect, skip } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";

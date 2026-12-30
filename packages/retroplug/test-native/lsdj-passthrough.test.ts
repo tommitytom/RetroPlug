@@ -1,7 +1,6 @@
-// Port of legacy test/ts/gb/lsdj/passthrough.test.ts: the TS `lsdj-sync` role in
-// MidiPassthrough mode (6), running as its script node, forwards raw host-MIDI bytes verbatim to
-// LSDj's serial (packages/lsdj/ts/lsdjSyncNode.ts, its passthrough mode). This exercises the raw-forward path against a
-// real LSDj core, the legacy floor: LSDj keeps running (valid frames) after the byte stream, no crash.
+// The TS `lsdj-sync` role in MidiPassthrough mode (6), running as its script node, forwards raw host-MIDI bytes
+// verbatim to LSDj's serial (packages/lsdj/ts/lsdjSyncNode.ts, its passthrough mode). This exercises the raw-forward
+// path against a real LSDj core, to this floor: LSDj keeps running (valid frames) after the byte stream, no crash.
 import { test, expect, skip } from "@retroplug/testing";
 import { rms } from "@retroplug/testing/audio";
 import { createRealBackend } from "../src/realBackend";

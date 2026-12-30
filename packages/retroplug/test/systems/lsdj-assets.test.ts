@@ -82,7 +82,7 @@ test("a palette override is stored INLINE (colorSets, no file path) and applied 
   be.seed("/roms/song.gb", lsdjRom1M());
   const id = store.addSystem("/roms/song.gb")!;
 
-  // The structured colours the menu derives from a .lsdpal (decodeLsdpal) — stored inline in the .rplg,
+  // The structured colours the menu derives from a .lsdpal (decodeLsdpal), stored inline in the .rplg,
   // never a file link. Build them via encodeLsdpal→decode to mirror the real path.
   const colorSets = Array.from({ length: 5 }, () => ({
     colors: [{ r: 248, g: 0, b: 0 }, { r: 0, g: 248, b: 0 }, { r: 0, g: 0, b: 248 }, { r: 0, g: 0, b: 0 }],
@@ -94,7 +94,7 @@ test("a palette override is stored INLINE (colorSets, no file path) and applied 
   store.reloadSystem(id);
   const spec = be.lastBoot()!;
   expect(spec.romBytes != null).toBeTruthy();
-  expect((override as Record<string, unknown>).path).toBe(undefined); // inline — no path stored
+  expect((override as Record<string, unknown>).path).toBe(undefined); // inline: no path stored
 
   const patched = LsdjRom.fromBytes(spec.rom!.bytes);
   expect(patched.palettes()[1].name).toBe("NEON");

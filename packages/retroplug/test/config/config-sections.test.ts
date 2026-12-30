@@ -57,8 +57,8 @@ const AUDIO: ProjectSection<{ backend: string; driver: string }> = {
   defaults: () => ({ backend: "auto", driver: "" }),
 };
 
-/** A config.json as a build BEFORE this phase wrote it: the shell's fields in the order it wrote them, and the control
- *  surface last. (The audio device had its own audio.json then, which is why there is no `audio` block.) */
+/** A config.json in the older, section-less shape: the shell's fields in their order, and the control surface last.
+ *  (No `audio` block: a build writing this shape keeps the audio device in a file of its own, audio.json.) */
 function preSectionFile(): string {
   return stringifyConfig({
     schemaVersion: USER_CONFIG_SCHEMA,
@@ -234,7 +234,7 @@ test("a write keeps a section's own key order and the stamp the contributor writ
 
 test("a section write is computed over the file on disk, so another process's change survives it", () => {
   // Two standalones (or a plugin and a standalone) share config.json. A loaded "a", B wrote "b" into the same block,
-  // and A's write must merge over B's value: the old path merged over A's in-memory copy and put "a" back.
+  // and A's write must merge over B's value: a merge over A's in-memory copy would put "a" back.
   const be = new MockBackend("/config");
   be.seed(CONFIG, stringifyConfig({ schemaVersion: USER_CONFIG_SCHEMA, ...DEFAULT_USER_CONFIG,
     versioned: { knob: "a", size: 0 } }));

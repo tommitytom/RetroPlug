@@ -1,9 +1,6 @@
 // Sibling .sav / .rplg derivation + the sav-suffix and ROM-pairing kernels.
-// Ported from the legacy native build (SramAutoSave's siblingPath / siblingSavPath /
-// resolveSavPath, assignSavSuffix, and findSiblingRom's
-// candidate enumeration); all of it is TS-side now. The suffix scan and candidate
-// list are pure kernels: they take predicates / return an ordered list, and the
-// systems domain wires them to the live systems + Backend later.
+// The suffix scan and candidate list are pure kernels: they take predicates / return an ordered
+// list, and the systems store wires them to the live systems + Backend.
 import { test, expect } from "@retroplug/testing";
 import "../_trackfix";
 import {

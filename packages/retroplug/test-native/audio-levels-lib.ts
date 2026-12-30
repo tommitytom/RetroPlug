@@ -1,9 +1,8 @@
-// Shared measurement helpers for the audio-levels-* files. Primarily a measurement harness - it prints
+// Measurement helpers for audio-levels-gb.test.ts. Primarily a measurement harness - it prints
 // peak / RMS in raw float32 (1.0 == int16 full scale) so the analytic ceilings can be checked against
 // real core output - but not an assertion-free one.
 //
-// These three files used to contain zero expect() calls, so they reported `ok` whatever came out. A
-// harness that measures levels has exactly one result it must never pass silently, and it is the one a
+// A harness that measures levels has exactly one result it must never pass silently, and it is the one a
 // routing or mixer regression produces: a stem that went quiet. `report()` returns the peak and
 // `expectAudible()` is what the callers assert on, which leaves the measured VALUES free (that is the
 // point of a measurement harness) while making silence impossible to miss.

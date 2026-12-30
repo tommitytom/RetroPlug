@@ -1,5 +1,5 @@
 // The SameBoy display knobs (the "sameboy" role's colorCorrection / dmgPalette / lightTemperature)
-// reach the LIVE core and change the pixels it renders — driven through the stores, read back over
+// reach the LIVE core and change the pixels it renders, driven through the stores, read back over
 // getFrame. The analogue of app-settings.test.ts, which proves the audio knobs the same way.
 //
 // It also pins the model split the MENU relies on to decide which rows to show: the core applies
@@ -55,7 +55,7 @@ test("sameboy display knobs change the live core's rendered pixels, on the model
   const base = settle();
 
   // mGB's screen is static once booted, so any later difference is attributable to the knob and not to
-  // animation. Assert that rather than assume it — if mGB ever gains a blinking element, this fails
+  // animation. Assert that rather than assume it: if mGB ever gains a blinking element, this fails
   // loudly here instead of making the real assertions flaky.
   expect(differingFraction(base, settle())).toBe(0);
 
@@ -79,7 +79,7 @@ test("sameboy display knobs change the live core's rendered pixels, on the model
   console.log(`[sameboy-display] cool    r=${coolTint.r.toFixed(1)} g=${coolTint.g.toFixed(1)} b=${coolTint.b.toFixed(1)}`);
   expect(coolTint.r < cold.r).toBeTruthy();
 
-  // Back to neutral, and the frame must return to exactly the baseline — the knob is reversible, not a
+  // Back to neutral, and the frame must return to exactly the baseline: the knob is reversible, not a
   // one-way filter baked into the buffer.
   expect(project.systems.setRoleConfig(id, "sameboy", { lightTemperature: 0 })).toBeTruthy();
   expect(differingFraction(base, settle())).toBe(0);
@@ -107,10 +107,10 @@ test("sameboy display knobs change the live core's rendered pixels, on the model
   // Fast boot leaves mGB running (not on a stable boot screen) at capture time, and the DMG
   // palette knob is not pixel-reversible against mGB's live UI. Pin slow boot for the DMG leg so the
   // palette reversibility checks compare a stable screen (this is what DMG did before it gained a fast
-  // boot ROM). fastBoot must be set BEFORE the model switch — the model restart reads the current value.
+  // boot ROM). fastBoot must be set BEFORE the model switch: the model restart reads the current value.
   expect(project.systems.setRoleConfig(id, "sameboy", { fastBoot: false })).toBeTruthy();
   expect(project.systems.setRoleConfig(id, "sameboy", { model: "dmgB" })).toBeTruthy();
-  audio.renderAudio(1500); // the core restarted — reboot + settle
+  audio.renderAudio(1500); // the core restarted: reboot + settle
   const dmgBase = settle();
 
   expect(project.systems.setRoleConfig(id, "sameboy", { dmgPalette: "dmg" })).toBeTruthy();
@@ -133,7 +133,7 @@ test("sameboy display knobs change the live core's rendered pixels, on the model
   expect(project.systems.setRoleConfig(id, "sameboy", { dmgPalette: "grey" })).toBeTruthy();
   expect(differingFraction(dmgBase, settle())).toBe(0);
 
-  // Light temperature and colour correction are inert here — GB_palette_changed returns early for a
+  // Light temperature and colour correction are inert here: GB_palette_changed returns early for a
   // non-CGB core, so neither reaches the frame.
   expect(project.systems.setRoleConfig(id, "sameboy", { lightTemperature: 1 })).toBeTruthy();
   expect(differingFraction(dmgBase, settle())).toBe(0);

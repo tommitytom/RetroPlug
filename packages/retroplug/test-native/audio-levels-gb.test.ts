@@ -1,5 +1,5 @@
 // What peak level actually comes out of SameBoy, mix and per stem, driven by mGB with every voice at
-// velocity 127. Measurement harness, not a regression guard — see audio-levels-lib.ts.
+// velocity 127. Measurement harness, not a regression guard: see audio-levels-lib.ts.
 // Run with:  node packages/retroplug/scripts/run-native-tests.mjs audio-levels-gb
 import { test, expect } from "@retroplug/testing";
 import { bootSession } from "../src/bootSession";
@@ -30,7 +30,7 @@ test("audio levels: SameBoy (mGB)", () => {
   console.log(`  sum of stem peaks = ${all.map(peak).reduce((a, b) => a + b, 0).toFixed(4)}`);
 
   // The measured LEVELS are free - that is what this harness is for - but silence is not a measurement,
-  // it is the shape a routing or mixer regression takes, and this file used to report `ok` for it.
+  // it is the shape a routing or mixer regression takes.
   //
   // Per-STEM is deliberately not asserted here. sustain() and sustainPerChannel() are separate renders
   // and each only re-sends NoteOn, so by the second one mGB's pulse envelopes have decayed and those two

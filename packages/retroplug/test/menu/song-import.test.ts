@@ -3,8 +3,8 @@
 // buildImportModal / applyImport in ui/app/songImport) plus the per-console SongCatalog validation +
 // subset import, driven through the composed stores like the other menu tests.
 //
-// The write cycle (applyImport) is asserted against the last constructCall's sramBytes — the bytes handed
-// to the rebuild — because MockBackend doesn't round-trip a loadSram back through readSram (see
+// The write cycle (applyImport) is asserted against the last constructCall's sramBytes (the bytes handed
+// to the rebuild) because MockBackend doesn't round-trip a loadSram back through readSram (see
 // lsdj-songs.test.ts, which asserts the same way).
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";

@@ -1,7 +1,7 @@
 // The script-node bundle holds no zod (docs/modular-graph-phase-b3b-design.md section 3). It is embedded in every
 // Engine and loaded into both of its script runtimes, the audio thread's among them, so what it imports costs every
-// host twice: B3a's bundle was 660 KB, about 567 KB of it zod, which came in with the role registry the kernel node
-// built. The nodes take their settings through core/settingsSchema.ts instead, and the app's zod schemas (the role
+// host twice: zod is by far the largest thing a role module drags in (about 570 KB), and the role registry brings
+// it. The nodes take their settings through core/settingsSchema.ts instead, and the app's zod schemas (the role
 // configs, the project files, the controller apps') stay on the control plane.
 //
 // The bundle is built here as packages/native/cmake/bundles.cmake builds it, through tools/build-session.js with its
@@ -30,7 +30,7 @@ async function scriptBundle(): Promise<{ inputs: string[]; bytes: number; appMod
 test("the script-node bundle imports no zod module", async () => {
   const { inputs, bytes, appModules } = await scriptBundle();
   console.log(`# script-node bundle: ${inputs.length} modules, ${bytes} bytes`);
-  // B3a's bundle was 660 KB with zod; this one is about 78 KB. A loose ceiling, for zod inlined where no path says so.
+  // With zod it is some 660 KB; without, about 78 KB. A loose ceiling, for zod inlined where no path says so.
   expect(bytes < 200 * 1024, `the bundle is ${bytes} bytes, past 200 KB`).toBe(true);
   // Every production node type is in it, so an entry that bundled nothing cannot pass. The MIDI routing node is core's
   // (its protocol member, label 16); the rest are their owners' packages, the controller session launchpad's
@@ -49,7 +49,7 @@ test("the script-node bundle imports no zod module", async () => {
   const zod = inputs.filter((path) => /(^|[\\/])zod(@[^\\/]*)?[\\/]/.test(path));
   expect(zod.length, `${zod.length} zod modules in the bundle, the first ${zod[0]}`).toBe(0);
   // Nor anything of the app's that is built on it: the zod config helpers, matched by module name wherever they live
-  // (they moved out of src/ - configFields and systemRoles are core's; the app's role modules are covered above).
+  // (configFields and systemRoles are core's; the app's role modules are covered above).
   const builtOnZod = /(^|[\\/])(configFields|configSchema|systemRoles|projectConfig)\.ts$/;
   expect(inputs.filter((path) => builtOnZod.test(path))).toEqual([]);
   // The controller apps' RUNTIME modules are in it (their ids are what a document names, so the bundle must be able to

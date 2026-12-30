@@ -1,8 +1,8 @@
-// End-to-end READER validation on real OLD-era cores (v5.0.3, v6.9.0) — the versions the new full-layout
-// detector (driftLayouts.generated.ts) now covers but the old rigid shift model did not. Proves the whole
+// End-to-end READER validation on real OLD-era cores (v5.0.3, v6.9.0): versions the full-layout
+// detector (driftLayouts.generated.ts) covers and the rigid shift model does not. Proves the whole
 // live pipeline works below v8.2.1: identify → resolveLayout (full drift layout) → decode a live WRAM
 // snapshot into screen / tempo / per-screen cursor. Boots an authored era-format song, drives it with
-// renderAudio only (never startAudio — the single-threaded direct-render regime that keeps readMemory
+// renderAudio only (never startAudio: the single-threaded direct-render regime that keeps readMemory
 // live), navigates screens, and asserts the reader tracks the real on-screen state.
 import { test, expect, skip } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
@@ -18,7 +18,7 @@ const graph = directGraph();
 
 const DIR = RESOURCES_DIR + "/roms/lsdj";
 const RIGHT = 0, DOWN = 3, SELECT = 6;
-const TEMPO = 150; // 0x96 — distinctive, valid BPM; must read back through the detected TEMPO offset
+const TEMPO = 150; // 0x96: distinctive, valid BPM; must read back through the detected TEMPO offset
 
 const pulse = { type: "pulse", panning: "LeftRight" } as const;
 function detectionSong(fmt: number): Uint8Array {

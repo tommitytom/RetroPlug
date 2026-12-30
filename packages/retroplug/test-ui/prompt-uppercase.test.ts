@@ -1,8 +1,8 @@
 // A text prompt can type UPPERCASE, end to end on the headless display. DPF's "key" bus carries the
-// unshifted code point (the A key is always 'a'), so before this the field could never receive a capital.
-// The fix threads the DPF modifier mask onto the bus and the menu applies Shift itself. We drive the
+// unshifted code point (the A key is always 'a'), so the DPF modifier mask rides the bus beside it and the
+// menu applies Shift itself. We drive the
 // render Filename prompt (its filter allows both cases): a Shift-held letter lands uppercase, a plain one
-// lands lowercase — proving the mixed-case path a project rename relies on.
+// lands lowercase, proving the mixed-case path a project rename relies on.
 
 import { test, expect, ui, navTo, Key, Mod } from "ui-harness";
 
@@ -39,5 +39,5 @@ test("a text prompt types uppercase under Shift and lowercase without it", () =>
   // "mGB" + "Z" (shifted) + "z" (plain) = "mGBZz": the capital proves Shift reached the field, and the
   // trailing lowercase proves an unshifted key still lands lowercase (mixed case, not force-upper).
   expect(ui.findByTextContaining("mGBZz") != null).toBeTruthy();
-  expect(ui.findByTextContaining("mGBzz")).toBe(null); // NOT both-lowercase — Shift really uppercased
+  expect(ui.findByTextContaining("mGBzz")).toBe(null); // NOT both-lowercase: Shift really uppercased
 });

@@ -1,14 +1,13 @@
-// Two edges the design changes deliberately (docs/modular-graph-phase-f4a-design.md section 6): a render classifies its
-// ROM by its CONTENT, and the end-of-song detection follows the ROM's cart rather than the battery beside it. Both are
-// proved here in-process, over mocks: the audio is nothing, the decisions are everything.
+// Two rules of a render (docs/modular-graph-phase-f4a-design.md section 6): it classifies its ROM by its CONTENT, and
+// the end-of-song detection follows the ROM's cart rather than the battery beside it. Both are proved here in-process,
+// over mocks: the audio is nothing, the decisions are everything.
 //
-// E1: `platformOf` read the extension alone, so a Game Boy ROM named `.bin` was an unknown console and `--split
-// channels` was refused with "got other". The registry's content rule makes it a Game Boy, so the split is accepted and
+// E1: a Game Boy ROM named `.bin` is a Game Boy by the registry's content rule, so `--split channels` is accepted and
 // the stems take the descriptor's names.
 //
-// E2: the LSDj probe was chosen when the SIBLING BATTERY was a 128 KiB LSDj image, so an LSDj ROM with no battery
-// rendered a fixed length and a non-LSDj Game Boy beside one was polled. The probe now follows the ROM's roles, and the
-// output's default name follows the same cart.
+// E2: the LSDj probe follows the ROM's roles, not the SIBLING BATTERY: an LSDj ROM with no battery auto-detects its
+// length, and a non-LSDj Game Boy beside a 128 KiB LSDj image is not polled. The output's default name follows the
+// same cart.
 import "../_trackfix";
 import "../_stubNes";
 import { test, expect } from "@retroplug/testing";
@@ -168,7 +167,7 @@ test("E1: a Game Boy ROM under a .bin extension renders its channels, because th
 });
 
 test("E2: an LSDj ROM with no battery auto-detects its length, because the ROM names the cart", () => {
-  // No sav is seeded at all: the old rule needed a 128 KiB LSDj image beside the ROM to choose the probe.
+  // No sav is seeded at all: the ROM alone chooses the probe, with no LSDj image beside it.
   const backend = new Nr52Backend("/config", 3);
   backend.seed("/roms/lsdj.gb", lsdjRom());
   const result = runRenderJob(renderCtx(backend, silentAudio()), opts({ rom: "/roms/lsdj.gb" }), {
@@ -182,11 +181,11 @@ test("E2: an LSDj ROM with no battery auto-detects its length, because the ROM n
 });
 
 test("E2: a Game Boy ROM that is not LSDj runs the full cap, even beside an LSDj battery", () => {
-  // The backend answers NR52 on, then off: the poll the OLD rule chose here (a 128 KiB LSDj image beside the ROM) would
-  // have ended this render a few hundred ms in. No duration is pinned, so a render with no probe runs to maxDurationMs.
+  // The backend answers NR52 on, then off: a poll chosen by the battery (a 128 KiB LSDj image beside the ROM) would
+  // end this render a few hundred ms in. No duration is pinned, so a render with no probe runs to maxDurationMs.
   const backend = new Nr52Backend("/config", 3);
   backend.seed("/roms/song.gb", gbRom()); // a Game Boy cart whose title is not LSDj's
-  backend.seed("/roms/song.sav", lsdjSav("lsdj499")); // ... next to one, which the old rule polled
+  backend.seed("/roms/song.sav", lsdjSav("lsdj499")); // ... next to one, which must not choose the probe
   const progress: number[] = [];
   const result = runRenderJob(renderCtx(backend, silentAudio()), opts({ rom: "/roms/song.gb", out: undefined }), {
     log: () => {},
@@ -203,8 +202,7 @@ test("E2: a Game Boy ROM that is not LSDj runs the full cap, even beside an LSDj
 });
 
 test("E2: the same ROM's default file name comes from its own cart's battery", () => {
-  // A real LSDj cart WITH its own battery: content and battery agree, so the working song names the file (the old
-  // behaviour, unchanged).
+  // A real LSDj cart WITH its own battery: content and battery agree, so the working song names the file.
   const backend = new MockBackend("/config");
   backend.seed("/roms/lsdj.gb", lsdjRom());
   backend.seed("/roms/lsdj.sav", lsdjSav("lsdj499"));
@@ -264,7 +262,7 @@ test("a song the cart cannot promote refuses the render before the boot, in the 
 });
 
 test("LSDj's --song matches a cart's 8-character name from a longer request", () => {
-  // LSDj stores a project name in 8 characters, so `--song` was always compared truncated to that: a request longer
+  // LSDj stores a project name in 8 characters, so `--song` is compared truncated to that: a request longer
   // than the name matches it rather than missing. The length is the cart's own data on its render hooks.
   const backend = new MockBackend("/config");
   backend.seed("/roms/lsdj.gb", lsdjRom());
@@ -308,9 +306,9 @@ test("E4: --list-songs on the same ROM is refused the same way", () => {
 
 test("E8: a ROM that cannot be read refuses the song flags, saying the file could not be read", () => {
   // A missing ROM classifies by its extension (E1), so it reads as a Game Boy whose header derives no roles and no song
-  // flag has a cart to reach. The old code read only the battery, so --list-songs listed the sibling sav's songs; the
-  // render classifies through the ROM's roles now, and the sentence names the read rather than a console that runs no
-  // tracker, which is not the reason.
+  // flag has a cart to reach. The render classifies through the ROM's roles, not the battery, so --list-songs does not
+  // list the sibling sav's songs, and the sentence names the read rather than a console that runs no tracker, which is
+  // not the reason.
   const backend = new MockBackend("/config");
   backend.seed("/roms/missing.sav", lsdjSav("lsdj499"));
   const ctx = renderCtx(backend, silentAudio());
@@ -360,8 +358,7 @@ test("the --split refusals are rebuilt from the descriptors, so today's consoles
   expect(messageOf(() => validateRenderOpts(opts({ rom: "/roms/cart.bin", split: "channels" }), "unknown"))).toBe(
     `render: --split channels needs a ${channels} ROM (got other)`,
   );
-  // A file nothing classifies prints the word the render's own union gave it, as it always has: this refusal did not
-  // change when classification moved to the registry.
+  // A file nothing classifies prints the word the render's own union gives it.
   expect(messageOf(() => validateRenderOpts(opts({ rom: "/roms/cart.bin", split: "pins" }), "unknown"))).toBe(
     `render: --split pins is ${pins}-only (got other)`,
   );
@@ -373,7 +370,7 @@ test("a render whose snapshot is gone refuses before it boots, when its spec say
   // snapshot gone. Booting from one that is missing would render the ROM's blank start under the user's name, so a
   // spec that says its inputs must exist (RenderOpts.inputsMustExist, which startSystemRender sets) refuses, naming the
   // file, before it builds a system. A spec that does not say so is the CLI's, whose `--sav <path>` may legitimately
-  // name a file it is about to make, and nothing in that road changed.
+  // name a file it is about to make.
   const backend = new MockBackend("/config");
   backend.seed("/roms/cart.gb", gbRom());
   let builds = 0;

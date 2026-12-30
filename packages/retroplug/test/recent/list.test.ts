@@ -45,7 +45,7 @@ test("add: a project holds ONE row per song; the same song again just moves its 
 test("add: a song row supersedes the project's songless row - the two never coexist", () => {
   // The songless row is the placeholder for a project that has had no song loaded (a cart that booted
   // blank). The moment the project has a song row, the placeholder has nothing to say that the song
-  // rows do not, and showing both is what read as "it added smsggdj.sav without listing the song".
+  // rows do not, and showing both reads as "it added smsggdj.sav without listing the song".
   let l = addEntry([], "/a.rplg", "cart"); // opened blank
   l = addEntry(l, "/other.rplg", "other"); // an unrelated project's songless row stays
   l = addEntry(l, "/a.rplg", "cart", "DEMO"); // ...then DEMO is loaded
@@ -70,7 +70,7 @@ test("add: the supersede is per path - a songless row survives song rows of OTHE
   l = addEntry(l, "/a.rplg", "cart", "DEMO");
   l = addEntry(l, "/a.rplg", "cart", "INTRO");
   expect(keys(l)).toEqual([entryKey("/a.rplg", "INTRO"), entryKey("/a.rplg", "DEMO"), entryKey("/blank.rplg")]);
-  // ...and a non-tracker project, which only ever records songless rows, keeps its one row as before.
+  // ...and a non-tracker project, which only ever records songless rows, keeps its one row.
   l = addEntry(l, "/blank.rplg", "blank");
   expect(keys(l)).toEqual([entryKey("/blank.rplg"), entryKey("/a.rplg", "INTRO"), entryKey("/a.rplg", "DEMO")]);
   expect(l.length).toBe(3);

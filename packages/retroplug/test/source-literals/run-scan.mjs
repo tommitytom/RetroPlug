@@ -5,7 +5,7 @@
 // string, a template with no substitution, and each span of a template that has one. It also reads the names a table's
 // keys are written with - an object literal's property, a method's, a shorthand's, an interface member's and an enum
 // member's (an identifier, a string or a numeric key) - and a regular expression's pattern, because a `Record<Platform,
-// X>` keyed by identifiers and an `/\.(gb|gbc)$/` filter are the two shapes the old platform tables took. A regular
+// X>` keyed by identifiers and an `/\.(gb|gbc)$/` filter are two shapes a platform table takes. A regular
 // expression or a template with a substitution cannot move the walk's place, which a bare token scan loses at the
 // `${...}` that closes a span.
 //

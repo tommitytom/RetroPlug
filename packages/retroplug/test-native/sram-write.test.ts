@@ -56,10 +56,10 @@ test("writeSram lands in the live battery, readSram sees it that block, a condit
 });
 
 test("writeSram on a Game Boy (SameBoy) battery is readable at once, not half a second later", () => {
-  // SameBoy publishes its battery sliced out of a savestate the core refreshes every ~0.5 s, so a write
-  // used to stay invisible to readSram that long - forever, with no block running - and the teardown flush
-  // could write the pre-write battery back to disk. Nothing writes a GB battery this way yet; this keeps it
-  // honest for whoever does.
+  // SameBoy publishes its battery sliced out of a savestate the core refreshes every ~0.5 s, so a write must be
+  // published on its own: otherwise it stays invisible to readSram that long (forever, with no block running) and
+  // the teardown flush can write the pre-write battery back to disk. Nothing writes a GB battery this way yet; this
+  // keeps it honest for whoever does.
   const id = 9001;
   mgb(id);
   const at = 0x7ff0;

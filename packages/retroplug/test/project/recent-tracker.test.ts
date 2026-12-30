@@ -1,15 +1,14 @@
 // The Recent list and a tracker cart that cannot yet say what it holds.
 //
-// A project's own Recent row used to be recorded the instant it became the open project (save / load /
-// adopt), with whatever song the cart reported. For a cart whose working song is work RAM (trackfix, the fixture
-// tracker, as smsggdj) that instant is before the cart has booted: the RAM was the boot sequence's, so the row went in
-// SONGLESS and the song watcher added the real row a few seconds later - Recent showed both. Now the row is OWED while
+// A project's own Recent row is due the instant it becomes the open project (save / load / adopt), with whatever
+// song the cart reports. For a cart whose working song is work RAM (trackfix, the fixture tracker, as smsggdj) that
+// instant is before the cart has booted: the RAM is the boot sequence's, so a row recorded then would be SONGLESS and
+// the song watcher would add the real row a few seconds later, leaving Recent showing both. So the row is OWED while
 // the cart is booting and paid by syncRecent on the first tick it is up: once, and correct on first
-// appearance - songless only when the cart is genuinely blank, and superseded the moment a song row
+// appearance, songless only when the cart is genuinely blank, and superseded the moment a song row
 // exists for that project (recentList's rule).
 //
-// mGB and LSDj are the regression net: their rows are recorded at once, exactly as before, because there
-// is nothing to wait for.
+// mGB and LSDj are the regression net: their rows are recorded at once, because there is nothing to wait for.
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";

@@ -390,7 +390,7 @@ test("Connect with nothing chosen resolves the hinted default first, and claims 
 });
 
 test("Connect with no hinted port at all does not invent one", () => {
-  // Driven directly rather than through the row, because the row cannot reach this state any more: with no hint and
+  // Driven directly rather than through the row, because the row cannot reach this state: with no hint and
   // nothing recorded there is no submenu to press Connect in. The rule still has to hold for the path that does exist -
   // cycling a recorded Input Device back to "(none)" and reconnecting - and the cost of getting it wrong is claiming
   // somebody's keyboard and calling it a Launchpad.
@@ -471,7 +471,7 @@ test("restoring a device that is not here shows why, rather than pretending", ()
 test("the status row reads what the link is actually doing", () => {
   const cases: [(h: FakeFacet) => void, Partial<ControlSurfaceSettings>, string][] = [
     // Nothing chosen, the feature off, and a Launchpad in the machine's ports: the row points at where a device is
-    // configured, which is the whole of what an upgrade from the legacy host needs (design section 5).
+    // configured, which is all such a machine needs (design section 5).
     [() => {}, {}, "Status: a Launchpad is here - Connect, or Settings > MIDI to scan for one"],
     // ...and a pair already chosen needs no hint, even with a Launchpad in the machine.
     [() => {}, { input: "Arturia KeyStep 32", output: "Arturia KeyStep 32" }, "Status: not connected"],
@@ -634,7 +634,7 @@ test("one app knob at a time: setting quantise does not wipe follow", () => {
 });
 
 test("switching to a different app starts it from a clean config, not the old app's knobs", () => {
-  // Merging kept every key of every app ever chosen in the .rplg, handed to whichever app came next.
+  // Merging would keep every key of every app ever chosen in the .rplg and hand it to whichever app came next.
   withHost(() => {}, (_h, stores) => {
     stores.project.setSection(CONTROLLER_SECTION, { appConfig: { follow: false, quantise: "beat" } });
     stores.project.setSection(CONTROLLER_SECTION, { app: "some-other-app", appConfig: {} });

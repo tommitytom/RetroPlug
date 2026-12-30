@@ -1,4 +1,4 @@
-// The shapes the old platform tables took, which the walk must see: a table keyed by an identifier, a pattern reading a
+// The shapes a platform table takes, which the walk must see: a table keyed by an identifier, a pattern reading a
 // ROM extension's tail, a node type, a core id, an enum member and a template that builds `rom.gb` at its end.
 export const CORE_BY_PLATFORM = {
   gb: "sameboy",

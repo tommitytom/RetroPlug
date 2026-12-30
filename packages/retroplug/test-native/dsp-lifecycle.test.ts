@@ -14,7 +14,7 @@ import { directGraph } from "../src/graph/directGraph";
 // Structure for this file's directly built systems (docs/modular-graph-phase-b2-design.md section 2.4).
 const graph = directGraph();
 
-// An embedded mGB (no ROM file) — the simplest sounding Game Boy the host can build on demand.
+// An embedded mGB (no ROM file): the simplest sounding Game Boy the host can build on demand.
 const MGB: ConstructSpec = { romPath: "", platform: "gb", core: "sameboy", embeddedRom: "mgb", savPath: null, statePath: null };
 const NOTE = [0x90, 60, 100]; // C note-on
 
@@ -71,7 +71,7 @@ test("add + remove a system while the audio thread plays, via the command + rele
 
   console.log(`[dsp-lifecycle] one=${oneSys.toFixed(5)} two=${twoSys.toFixed(5)} after=${afterRemove.toFixed(5)}`);
   // The counts + released above are the deterministic lifecycle proof. The energy confirms cores
-  // render: `two` includes the concurrently-added B. (afterRemove is only logged — its absolute
+  // render: `two` includes the concurrently-added B. (afterRemove is only logged: its absolute
   // level is mGB note-decay/pacing dependent, not a lifecycle signal, and swings under a sanitizer's
   // slower audio thread.)
   expect(oneSys > 0.001).toBeTruthy();

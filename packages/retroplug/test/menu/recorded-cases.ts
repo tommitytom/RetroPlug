@@ -2,9 +2,8 @@
 // item 1). Every case builds a project over MockBackend, composes the app's stores and builds the tree the menu shows:
 // the Game Boy, the fixture console and test/_stubNes.ts's NES (for the N8), each tracker cart with a readable ROM, a
 // project that drives an N8 and one with a Launchpad running MI.MAP, a two-system project (the Link Group row), the
-// start menu and the settings menus. The record is taken from the menu code before F4b moved any of it (a
-// `git archive 8a74339b9` tree) and this module is the same code that
-// replays it, so a row that changes placement, label, gate, order or the value a step writes fails there.
+// start menu and the settings menus. recorded-trees.test.ts holds the record and this module is the code that replays
+// it, so a row that changes placement, label, gate, order or the value a step writes fails there.
 //
 // A tree is recorded flattened (id, kind, label, disabled, children, and an inline row's verb list). A cycler is
 // recorded the way a user reads it: its label after each step, beside the project state that step changed and the node
@@ -320,9 +319,9 @@ export const CASES: readonly RecordedCase[] = [
       be.seed("/roms/h.gb", gbRom());
       // A hand-edited project whose non-empty roles list holds no role of the system's core kind: the store never
       // re-adds it (withMissingFeatureRoles skips the core role), so the menu's core-config rows have no role to read.
-      // Its record is the NEW menu's: base drew the six SameBoy rows anyway, and they were dead (setRoleConfig refuses
-      // an absent role), which is design section 6's E13 edge. Its role kind registers nothing, so the tree also leads
-      // with the missing-role warning row (the M3 design's section 8).
+      // The menu draws no SameBoy rows for it: setRoleConfig refuses an absent role, so they would be dead (design
+      // section 6, E13). Its role kind registers nothing, so the tree also leads with the missing-role warning row
+      // (the M3 design's section 8).
       s.project.systems.adopt({ romPath: "/roms/h.gb", core: "sameboy", roles: [{ kind: "retro-role", config: {} }] });
     },
   },

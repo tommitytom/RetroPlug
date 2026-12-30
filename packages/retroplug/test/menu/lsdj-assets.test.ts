@@ -1,4 +1,4 @@
-// The LSDj instance submenu's ASSET section (Kits / Fonts / Palettes) — closes a long-standing coverage gap:
+// The LSDj instance submenu's ASSET section (Kits / Fonts / Palettes):
 // the risa asset menu was structurally tested (now its pack's menu.test.ts) but the LSDj one wasn't. Both now render
 // through the generic assetMenu (src/tracker AssetCatalog), so this also guards the unified builder for LSDj.
 // Build the MenuContext the way App.tsx does, read the tree, and drive the no-dialog actions.
@@ -16,7 +16,7 @@ function submenuChildren(items: MenuItem[], id: string): MenuItem[] {
   const sm = items.find((i) => i.id === id);
   return sm && sm.kind === "submenu" ? sm.children ?? [] : [];
 }
-/** An inline action-cycler row's verb list — the form every asset row takes (one row, its own actions). */
+/** An inline action-cycler row's verb list: the form every asset row takes (one row, its own actions). */
 function actionsOf(items: MenuItem[], id: string): MenuAction[] {
   const row = items.find((i) => i.id === id);
   return row && row.kind === "actionCycler" ? row.actions ?? [] : [];
@@ -70,7 +70,7 @@ test("the LSDj submenu shows Kits / Fonts / Palettes asset submenus for a full R
   expect(palettes[0].kind).toBe("actionCycler");
   expect(actionsOf(palettes, "lsdj-palette-0").map((a) => a.id)).toEqual(["lsdj-palette-0-export", "lsdj-palette-0-replace"]);
 
-  // The Kits submenu leads with Add... (+ separator) — the addable affordance.
+  // The Kits submenu leads with Add... (+ separator): the addable affordance.
   const kits = submenuChildren(kids(), "lsdj-kits");
   expect(findItem(kits, "lsdj-kit-add")?.kind).toBe("action");
   expect(findItem(kits, "lsdj-kit-add-sep")?.kind).toBe("separator");

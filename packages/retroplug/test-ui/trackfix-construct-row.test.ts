@@ -1,7 +1,7 @@
 // A construct-time row toggled in the open instance menu, on trackfix: the fixture console's `layout` is read only at
 // construct, so the edit rebuilds the system under a new id, and the open menu follows it (still open, at its top
 // level: the tile is keyed by id, so its menu mounts fresh), and the rebuilt system's row reads the new value; Esc then
-// closes it. It used to strand on the dead id instead, open but invisible, eating the next Esc. The ROM is trackfix's
+// closes it. A menu left on the dead id would be open but invisible, eating the next Esc. The ROM is trackfix's
 // own image titled TRAKFIXL, the one title its ui part builds this row for. The runner puts consolefix and trackfix on
 // RETROPLUG_PACK_PATH for this file (run-ui-tests.mjs).
 import { test, expect, ui, navTo, Key } from "ui-harness";

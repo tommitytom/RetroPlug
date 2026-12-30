@@ -26,7 +26,7 @@ export function gbRomBattery(): Uint8Array {
 }
 
 /** A GB battery ROM whose cartridge title (0x134) reads "LSDJ", so the ROM providers attach the
- *  lsdj-sync role — and thus its load-time sav-seed hook. The mock ignores the cartridge header, so
+ *  lsdj-sync role, and so its load-time sav-seed hook. The mock ignores the cartridge header, so
  *  the title at 0x134 is what the provider keys on. */
 export function lsdjRom(title = "LSDJ"): Uint8Array {
   const b = gbRomBattery();
@@ -63,7 +63,7 @@ export function toneRomBattery(): Uint8Array {
  *
  *  Tests that assert a whole role config go through here rather than spelling the object out, so an
  *  ADDITIVE schema change (a new knob with a default) doesn't have to be pasted into every assertion.
- *  A non-additive change should still break them — that's the point of pinning the shape at all. */
+ *  A non-additive change should still break them: that's the point of pinning the shape at all. */
 export function sameboyRoleConfig(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     model: "cgbC",

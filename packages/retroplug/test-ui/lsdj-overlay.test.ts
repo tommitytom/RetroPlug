@@ -10,7 +10,7 @@
 import { test, expect, skip, ui } from "ui-harness";
 
 const LSDJ = () => ui.romDir() + "/lsdj9_4_2.gb";
-const BACKTICK = 0x60; // ` — the debug toggle (raw DPF code on the "key" bus)
+const BACKTICK = 0x60; // `: the debug toggle (raw DPF code on the "key" bus)
 
 test("the LSDj overlay is hidden by default and toggles on/off with backtick", () => {
   expect(ui.boot()).toBeTruthy();
@@ -25,7 +25,7 @@ test("the LSDj overlay is hidden by default and toggles on/off with backtick", (
   ui.advance(1500);
   ui.pump(10);
 
-  // Hidden by default — the overlay must not show unprompted.
+  // Hidden by default: the overlay must not show unprompted.
   expect(ui.findByTestId("lsdj-overlay")).toBe(null);
 
   // Backtick reveals it: the reader identifies v9.4.2 + resolves a layout, so the readout renders.

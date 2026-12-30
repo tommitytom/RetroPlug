@@ -1,4 +1,4 @@
-// The shell's sources hold no cart or console LITERAL (docs/modular-graph-phase-f4a-design.md section 7.2): after F4a a
+// The shell's sources hold no cart or console LITERAL (docs/modular-graph-phase-f4a-design.md section 7.2): a
 // console is known by its descriptor (src/consoles.ts reads the generated registries), a ROM is classified by its
 // content through one, and a save path or a file-filter pattern takes its extensions from the same descriptor. A
 // literal that spelled "gb" or ".nes" again would be a second copy of a console's knowledge in the shell - exactly what
@@ -6,8 +6,8 @@
 //
 // The scan walks TypeScript's syntax tree (the pinned `typescript-5` the boundary check loads), not a regular
 // expression and not a bare token scan: a comment that says "gb" is trivia, a template's head and each of its spans are
-// read, and a template's `${...}` or a regular expression cannot move the walk's place. It reads the three shapes the
-// removed tables took: a table's property name (`{ gb: "sameboy" }`, an interface member, an enum member), a pattern
+// read, and a template's `${...}` or a regular expression cannot move the walk's place. It reads the three shapes a
+// platform table takes: a table's property name (`{ gb: "sameboy" }`, an interface member, an enum member), a pattern
 // that reads an extension (`/\.gbc?$/i`) and a string or template text that ends in one (`rom.gb`). The guarded ids,
 // extensions, cores and node types are the registry's, not a list here: the console registry's list is read below, so a
 // console a product adds later is guarded without an edit to this test. It catches an accident, not a determined
@@ -24,10 +24,10 @@ import { PACKAGE_IDS } from "../../src/generated/packages";
 import { embedsRegistry, kitFormatsRegistry, trackerIntegrationsRegistry } from "../../src/contributions/app";
 import { declaredNodeTypes } from "../../src/graph/protocolNodes";
 
-/** The carts that left this tree, with the ids their packs register (pack id, role kinds, tracker integration and kit
- *  format ids), frozen as they stood when they left: the shell still spells none of them, and the v3 to v4 migration's
- *  frozen keys below must name a guarded literal. BlipToaster's pack is a private dev pack in its own ROM repo since
- *  part 6b-2; smsggdj's pack is its own public repo's since part 6c-2, and risa's since part 6d-2. */
+/** The carts not in this tree, with the ids their packs register (pack id, role kinds, tracker integration and kit
+ *  format ids), frozen: the shell spells none of them, and the v3 to v4 migration's
+ *  frozen keys below must name a guarded literal. BlipToaster's pack is a private dev pack in its own ROM repo;
+ *  smsggdj's and risa's are each their own public repo's. */
 const DEPARTED_CARTS: Record<string, readonly string[]> = {
   bliptoaster: ["bliptoaster", "bliptoaster-assets"],
   smsggdj: ["smsggdj", "sms-sync"],
@@ -35,9 +35,9 @@ const DEPARTED_CARTS: Record<string, readonly string[]> = {
 };
 const CART_KNOWLEDGE = Object.values(DEPARTED_CARTS).flat();
 
-/** The consoles whose pack left this tree, with the ids their descriptors register (platform ids, ROM extensions and
- *  node types; the key is the core, its role kind and its package's id), frozen as they stood when they left: the
- *  shell still spells none of them. Mesen's NES, GBA, Master System and Game Gear are a pack of its own repo
+/** The consoles whose pack is another repo's, with the ids their descriptors register (platform ids, ROM extensions and
+ *  node types; the key is the core, its role kind and its package's id), frozen: the
+ *  shell spells none of them. Mesen's NES, GBA, Master System and Game Gear are a pack of its own repo
  *  (RetroPlug-mesen). While a product still links one, the case below holds its
  *  registered ids to these. */
 const DEPARTED_CONSOLES: Record<
@@ -228,7 +228,7 @@ test("the walk reads a table's keys, a pattern and a template tail, not a commen
 });
 
 test("the third directory is walked: the pre-move ui/ hit is found there", async () => {
-  // Before the views moved, ui/screens/grid/useRisaRuntime.ts was the one ui/ file spelling a cart's id. It scans the
+  // The fixture's ui/screens/grid/useRisaRuntime.ts spells a cart's id in a ui/ file. It scans the
   // list the real case scans, so a directory leaving SHELL_DIRS fails this case too, and a return of that shape fails
   // the real tree's.
   const literals = await scan("test/source-literals/fixtures/literals-ui", SHELL_DIRS);

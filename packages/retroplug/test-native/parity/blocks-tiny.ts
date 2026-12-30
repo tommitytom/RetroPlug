@@ -1,10 +1,10 @@
 // Host blocks the rest of the matrix never runs: 1-frame blocks, and the ragged splits FL Studio hands a
 // plugin. FL splits a host buffer at every automation and tempo point, so one buffer can arrive as blocks of
-// 256, 33 or 1 frame, and an event's frame is an offset inside the block it lands in. Recorded on the engine
-// before B3a moves the kernel's I/O onto wires (docs/modular-graph-phase-b3a-design.md sections 6 and 7.1),
-// so B3a is held to it bit for bit. A case renders all of itself, boot included, in one TINY_SPLITS entry,
-// and its edge segment places MIDI, automation CCs and (in the sync groups) transport points on block edges: a
-// block's first frame, its last, and a 1-frame block's only frame, which is both. The phrase segment's MIDI is
+// 256, 33 or 1 frame, and an event's frame is an offset inside the block it lands in. The baselines hold these
+// bit for bit (docs/modular-graph-phase-b3a-design.md sections 6 and 7.1). A case renders all of itself, boot
+// included, in one TINY_SPLITS entry, and its edge segment places MIDI, automation CCs and (in the sync groups)
+// transport points on block edges: a block's first frame, its last, and a 1-frame block's only frame, which is both.
+// The phrase segment's MIDI is the shared one and lands inside blocks.
 // the shared one and lands inside blocks.
 //
 // The mgb cases are here (blocks-tiny-mgb.test.ts; the nes ones are a NES pack's); the scenes

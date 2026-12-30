@@ -1,8 +1,8 @@
-// Chunk B: a system adopted with a saved "sameboy" role config builds its node's core with that config.
+// A system adopted with a saved "sameboy" role config builds its node's core with that config.
 // fastBoot is the sharp proof: applied live it's DEFERRED to the next restart (setFastBoot only
 // changes the next boot), so an audible GB boot chime at THIS boot can only come from the role config being
-// part of the build its node makes. The control is app-play-mgb's fastBoot=true start (idle ~0.00003
-// — the boot screen skipped, silent). Here fastBoot=false runs the boot ROM, which chimes.
+// part of the build its node makes. The control is app-play-mgb's fastBoot=true start (idle ~0.00003,
+// the boot screen skipped, silent). Here fastBoot=false runs the boot ROM, which chimes.
 import { test, expect } from "@retroplug/testing";
 import { rms } from "@retroplug/testing/audio";
 import { bootSession } from "../src/bootSession";

@@ -2,9 +2,8 @@
 // every store test builds its headers from, the synthetic headers test/paths/rom-format.test.ts pins detection on, and
 // the battery of values each system-node field is probed with.
 //
-// The tables themselves are in recorded.ts, recorded from the code as it was BEFORE the descriptors existed
-// (detectPlatform and romHasBattery in src/platform.ts, buildGraph's SETTING_FIELDS / CONSTRUCT_FIELDS / CONFIG_PARAMS
-// and streamsOf). Nothing here knows a platform: it is bytes, extensions and values.
+// The tables themselves are in recorded.ts, a recording of the answers and not a computation from the console
+// descriptors. Nothing here knows a platform: it is bytes, extensions and values.
 import { gbRom, gbRomBattery, garbage, lsdjRom } from "../systems/fixtures";
 
 export interface ClassifyCase {
@@ -97,7 +96,7 @@ export const BATTERY_CASES: readonly BatteryCase[] = [
 /** The node types each system-node table was keyed by. */
 export const KNOB_TYPES = ["rp.sameboy.gb"] as const;
 
-/** The fields each type's OWN tables named (SETTING_FIELDS, CONSTRUCT_FIELDS and CONFIG_PARAMS as buildGraph kept them),
+/** The fields each type has of its OWN (setting fields, construct fields and config params),
  *  so each is probed with every value of the battery below. rp.sameboy.gb's `linkGroupId` is here because the role
  *  config carries it and no table keys on it: it is wiring, not a knob. */
 export const OWN_FIELDS: Readonly<Record<string, readonly string[]>> = {
@@ -108,8 +107,8 @@ export const OWN_FIELDS: Readonly<Record<string, readonly string[]>> = {
 
 /** Fields a type does NOT own, probed with the same battery: a label field of another node, a whole number of another
  *  node, and a name no node has. A node carries none of them, whatever the value: a stored knob whose name is misspelt
- *  must be left out rather than sent to a core that would ignore it. `fifoDepth` is now a name no
- *  registered node owns and `sdRoot` the fixture console's; both are kept because the recorded GB rows probe them. */
+ *  must be left out rather than sent to a core that would ignore it. `fifoDepth` is a name no registered node owns and
+ *  `sdRoot` the fixture console's; both are here because the recorded GB rows probe them. */
 export const FOREIGN_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "rp.sameboy.gb": ["fifoDepth", "sdRoot", "nope"],
 };

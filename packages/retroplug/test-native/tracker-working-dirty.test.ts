@@ -10,7 +10,7 @@
 //
 // Every cart is copied into the test's temp config dir first: the Load path WRITES the .sav, so pointing
 // this at the shared resources tree would destroy the fixture's working song (which is exactly the bug
-// under test, and exactly how it was destroyed once already).
+// under test).
 import { test, expect, skip } from "@retroplug/testing";
 import { peak } from "@retroplug/testing/audio";
 import { bootSession } from "../src/bootSession";

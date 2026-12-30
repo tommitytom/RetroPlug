@@ -7,9 +7,9 @@ import { CONFIG_DIR, MGB_ROM } from "./_defines";
 
 // The store picks a system's node from the platform it detects in the ROM's bytes, not from the file's extension. A
 // file whose name lies still reaches the console its content says (platform.ts detectPlatform), and that platform
-// picks the node type the engine builds that console's core from (systemNodeTypeFor). This is what the resource path
-// replaced `core` with: there is no wire field to omit, so the guard is the mapping itself. The vehicle is the
-// committed mGB Game Boy ROM under a .nes name, so a Game Boy core (SameBoy, in the host) is what must be built.
+// picks the node type the engine builds that console's core from (systemNodeTypeFor). There is no `core` field on the
+// wire to omit, so the guard is the mapping itself. The vehicle is the committed mGB Game Boy ROM under a .nes name,
+// so a Game Boy core (SameBoy, in the host) is what must be built.
 test("the store picks a system's node type from the ROM it detects, not the file's extension", () => {
   const { backend: be, project, audio } = bootSession();
   const lying = `${CONFIG_DIR}/app-cores/lies.nes`; // a Game Boy ROM under a NES extension

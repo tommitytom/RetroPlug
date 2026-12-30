@@ -1,16 +1,16 @@
 // The test host's session pump: a throw that nothing caught - in the
 // module body, in a microtask job, in a timer made before the first test(), or in a timer while the session is kept
-// alive - ends the run at once with the error on stderr and exit 1. Before the pump, the host drove txiki's loop
-// without looking for the pending exception or the stop request txiki raises with it, so a module body's throw ended as
-// "tests did not complete (tjs.exit never called)" with no reason, and a kept-alive file's throw ran to the 30-minute
+// alive - ends the run at once with the error on stderr and exit 1. A host that drove txiki's loop without looking
+// for the pending exception or the stop request txiki raises with it would end a module body's throw as "tests did
+// not complete (tjs.exit never called)" with no reason, and run a kept-alive file's throw to the 30-minute
 // deadline.
 //
 // Each case is a CHILD process: the throw has to happen before the harness installs its own handlers, and a parent
 // cannot read its own stderr. The child is this same bundle (SELF_BUNDLE), selected by an environment variable, as
 // midi-facet.test.ts runs its renamed-session child.
 //
-// WHY THE SPAWN RULES ARE HERE (a run once fork-bombed this machine): a child that reaches this file's test()
-// registrations spawns children of its own, and each of those spawns more, so one run can leave thousands of hosts
+// WHY THE SPAWN RULES ARE HERE (without them this file can fork-bomb the machine): a child that reaches this file's
+// test() registrations spawns children of its own, and each of those spawns more, so one run can leave thousands of hosts
 // behind. Three rules, each enforced below:
 //   1. a child NEVER registers a case: every test() in this file is inside `if (CHILD === undefined)`, a child's
 //      RP_PUMP_CHILD never satisfies it, and no other code below the children registers one;
@@ -18,8 +18,8 @@
 //      finds it already set;
 //   3. every child has a watchdog (SIGTERM after 15-20 s), so a host that keeps pumping cannot hold the parent.
 //
-// The last case is the exit's own: txiki's tjs.exit used to call C exit() from inside the JS call, so main's stack never
-// unwound and the launchpad provider's disconnect never wrote the close bytes - a pad a CLI session claimed stayed in
+// The last case is the exit's own: tjs.exit must unwind main's stack rather than call C exit() from inside the JS
+// call, or the launchpad provider's disconnect never writes the close bytes and a pad a CLI session claimed stays in
 // Programmer mode with its front panel locked.
 import { test, expect } from "@retroplug/testing";
 import { tjs, readText } from "@retroplug/testing/tjs";
@@ -36,8 +36,8 @@ declare function clearTimeout(id: number): void;
 declare function queueMicrotask(fn: () => void): void;
 
 /** One child's run: its exit status, its two pipes, and how long it took. A child that does NOT end on its own is
- *  killed at `timeoutMs` and reported as it was found: that is the shape of the bug (a kept-alive session pumped to a
- *  deadline), and a validation run must not wait it out. */
+ *  killed at `timeoutMs` and reported as it was found: that is the failure these cases look for (a kept-alive session
+ *  pumped to a deadline), and a validation run must not wait it out. */
 async function child(what: string, timeoutMs = 20000): Promise<{ status: number; out: string; err: string; ms: number }> {
   if (tjs.env.RP_SPAWN_DEPTH) throw new Error("a spawned child may not spawn children (RP_SPAWN_DEPTH is set)");
   const started = Date.now();
@@ -57,8 +57,8 @@ async function child(what: string, timeoutMs = 20000): Promise<{ status: number;
 // ---- the children ---------------------------------------------------------------------------------------------
 //
 // Selected by RP_PUMP_CHILD and run BEFORE the first test() below, which is the point: a module body's throw and a
-// timer created here are what the host used to drop. A child schedules its throw and then falls off the end of the
-// module body; none of them reaches a test() registration (rule 1 at the top of the file).
+// timer created here are what a host without the pump drops. A child schedules its throw and then falls off the end of
+// the module body; none of them reaches a test() registration (rule 1 at the top of the file).
 const CHILD = tjs.env.RP_PUMP_CHILD;
 if (CHILD === "module") {
   // A throw in the module body itself, before any test() exists: what a file's top-level setup does when it fails.
@@ -83,8 +83,8 @@ if (CHILD === "module") {
   __rp_keepAlive();
   // Three seconds is 3 s after the LOOP WAS MADE, not after this call: txiki's timers count from uv_loop_init (as the
   // microtask child's comment says), so the 3 s is measured from startup, and still lands after the host's bounded
-  // spin, which ends in well under a second. The throw therefore lands in the KEEP-ALIVE loop, which is what the bug
-  // was about (it pumped a thrown session to the 30-minute deadline). A throw at 0 is run by the spin instead, and would
+  // spin, which ends in well under a second. The throw therefore lands in the KEEP-ALIVE loop, which is what this case
+  // is about (a thrown session pumped to the 30-minute deadline). A throw at 0 is run by the spin instead, and would
   // only prove that the loop is not entered once the session has already thrown.
   setTimeout(() => {
     throw new Error("boom while kept alive");

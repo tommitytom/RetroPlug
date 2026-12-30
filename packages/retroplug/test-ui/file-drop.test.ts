@@ -5,7 +5,7 @@
 //   - dropped on the start screen → loads as a NEW project (one tile appears);
 //   - dropped onto a specific tile in a 2-up project → cold-boot REPLACES that tile (still two tiles).
 //
-// One harness process per file, so state persists across the tests below — they run as one narrative.
+// One harness process per file, so state persists across the tests below: they run as one narrative.
 
 import { test, expect, ui, navTo, Key } from "ui-harness";
 

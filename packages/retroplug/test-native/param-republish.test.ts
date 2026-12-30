@@ -1,4 +1,4 @@
-// C2's params in the document: a document carries a param's value only when it differs from the one the node was last
+// Params in the document: a document carries a param's value only when it differs from the one the node was last
 // given (docs/modular-graph-phase-c2-design.md section 5), and a live setParam is one of the ways a node is given one.
 // So a document repeating the value it carried before still lands when a live edit moved the core away from it. Both
 // routes TS has are here: the store's mixed edit (a setting field and the level in one setRoleConfig, so it publishes

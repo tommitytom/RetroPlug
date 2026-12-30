@@ -18,8 +18,8 @@ import { liveJobCount } from "../../src/capability";
 
 /** A minimal SystemView carrying only the fields startSystemRender reads. */
 function sysView(over: Partial<SystemView>): SystemView {
-  // `roles` is not optional on a real SystemView, and startSystemRender now reads it (to spot a cart whose
-  // working song lives outside the battery) — the cast would otherwise hand it undefined.
+  // `roles` is not optional on a real SystemView, and startSystemRender reads it (to spot a cart whose
+  // working song lives outside the battery): the cast would otherwise hand it undefined.
   return { id: 1, romPath: "/roms/song.gb", battery: true, roles: [], settings: { gainDb: 0 }, ...over } as unknown as SystemView;
 }
 
@@ -345,7 +345,7 @@ test("outBase: song name without --out (sanitized), ROM-derived when null, --out
   const opts = (over: Partial<RenderOpts>): RenderOpts => ({ rom: "/roms/song.gb", split: "mix", ...over } as unknown as RenderOpts);
   // No --out → the sanitized song name next to the ROM (spaces become _).
   expect(outBase(opts({}), "COOL SONG")).toBe("/roms/COOL_SONG.wav");
-  // No --out, no song (non-tracker) → the old ROM-derived default, byte-identical.
+  // No --out, no song (non-tracker) → the ROM-derived default.
   expect(outBase(opts({}), null)).toBe("/roms/song.wav");
   // Split, no --out → a prefix (per-channel files append _<channel>.wav downstream).
   expect(outBase(opts({ split: "channels" }), "COOL")).toBe("/roms/COOL");

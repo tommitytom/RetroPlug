@@ -1,4 +1,4 @@
-// The config stores driven over the REAL native Backend (fs) with real temp files —
+// The config stores driven over the REAL native Backend (fs) with real temp files,
 // proving the fs/config seam end-to-end. `CONFIG_DIR` (injected by the runner) is the
 // fresh temp dir the host was given as RETROPLUG_USER_CONFIG_DIR, so the stores read/write
 // real files under it. Assertions are on observable outcomes (files on disk, reload

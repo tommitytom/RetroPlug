@@ -1,14 +1,13 @@
-// The one behaviour B3a changes on purpose (docs/modular-graph-phase-b3a-design.md sections 3.4 and 7.2): host MIDI
-// staged out of frame order, as the plugin stages a block (the DAW's notes, then each moved automation slot's CC at
-// frame 0), reaches every system in frame order, because rp.host.midi-in stable-sorts what is staged before any
-// node reads it.
+// Host MIDI staged out of frame order, as the plugin stages a block (the DAW's notes, then each moved automation
+// slot's CC at frame 0), reaches every system in frame order, because rp.host.midi-in stable-sorts what is staged
+// before any node reads it (docs/modular-graph-phase-b3a-design.md sections 3.4 and 7.2).
 //
-// A Game Boy now takes the CC at the block's start, before the notes. Before B3a its serial queue, which releases only
-// the byte at its front, took the CC's bytes after the last note's, as if the CC were at that note's frame. (A NES
-// takes the CC at frame 0, as before: its case is a NES pack's.)
+// So a Game Boy takes the CC at the block's start, before the notes. Fed unsorted, its serial queue, which releases
+// only the byte at its front, would take the CC's bytes after the last note's, as if the CC were at that note's frame.
+// (A NES's case is a NES pack's.)
 //
 // So the plugin-style staging renders exactly what the same messages staged in frame order render, and something
-// other than the CC staged at the last note's frame (the Game Boy's old behaviour), which shows the CC's place is
+// other than the CC staged at the last note's frame (what unsorted delivery sounds like), which shows the CC's place is
 // audible. CC 1 on channel 1 is mGB's pulse width, so it changes both notes that follow it. Parity cannot hold this:
 // renderBlocks refuses unsorted MIDI, so the staging goes through stageMidiIn.
 //
@@ -31,7 +30,7 @@ const DUTY: number[] = [0xb0, 1, 0];
 const PLUGIN_STYLE: Staged = [[100, NOTE_A], [300, NOTE_B], [0, DUTY]];
 /** The same messages staged in frame order. */
 const IN_ORDER: Staged = [[0, DUTY], [100, NOTE_A], [300, NOTE_B]];
-/** The CC after the last note, at its frame: what a Game Boy took before. */
+/** The CC after the last note, at its frame: what unsorted delivery amounts to. */
 const CC_LAST: Staged = [[100, NOTE_A], [300, NOTE_B], [300, DUTY]];
 
 /** Boot `place`'s system, stage `staged` for the next block through stageMidiIn, and render 400 ms from that block

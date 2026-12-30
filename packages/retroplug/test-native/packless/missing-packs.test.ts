@@ -1,6 +1,6 @@
-// M3 end to end (docs/downloadable-packs-m3-design.md section 9), on retroplug-host-packs with no pack on the path, so
-// the host links no console pack: a project with a fixture-console system (consolefix, RetroPlug's own test console,
-// storing a role of the TS-only cart pack and one of the render pack), a Game Boy system and a system on a pack refused
+// Missing packs end to end (docs/downloadable-packs-m3-design.md section 9), on retroplug-host-packs with no pack on
+// the path, so the host links no console pack: a project with a fixture-console system (consolefix, RetroPlug's own
+// test console, storing a role of the TS-only cart pack and one of the render pack), a Game Boy system and a system on a pack refused
 // for its API level opens with the Game Boy running and the other two placeholders; it saves to identical bytes; the
 // cart pack loaded BEFORE its console is refused for the missing platform, then the console loaded live brings the
 // fixture system up with its ROM and roles in its slot, then the cart pack and the render pack arrive and it renders;

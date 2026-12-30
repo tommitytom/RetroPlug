@@ -2,13 +2,11 @@
 // systems with protocol nodes, controllers and MIDI routings (docs/modular-graph-phase-b3b-design.md section 4), and
 // this file holds the two to each other, case for case: document, slots and tap.
 //
-// A sibling of golden/build-graph.json rather than more cases in it, because the two record different things.
-// build-graph.json is the B1 native translator's matrix of system sets, routings and host shapes, whose audio is the
-// translator's still: build-graph-goldens.test.ts holds buildGraph to it, no model in it has a role, and it has no
-// recorder (an intentional change rewrites it by hand and says why). Here buildGraph is the record: the file is written
-// from the cases below, so their protocol nodes, wires and the host I/O around them are re-recorded when the wiring
-// changes on purpose, and the commit's diff of this file is the record of what moved. To re-record, from the
-// repository root:
+// A sibling of golden/build-graph.json rather than more cases in it, because the two cover different things.
+// build-graph.json is the matrix of system sets, routings and host shapes, and no model in it has a role
+// (build-graph-goldens.test.ts). This file is written from the cases below, so their protocol nodes, wires and the host
+// I/O around them are re-recorded when the wiring changes on purpose, and the commit's diff of this file is the record
+// of what moved. To re-record, from the repository root:
 //
 //   RP_GOLDEN_UPDATE=1 pnpm test graph/build-graph-role-goldens
 //
@@ -109,9 +107,9 @@ const launchpad = (
 
 const STEREO: HostShape = { kind: "multi", channels: 2 };
 
-/** A case's model as the GOLDEN records it: the pre-split vocabulary, where a controller is the model's `controller`
- *  member rather than one of the graph's `models`. The files stay byte-identical; only what buildGraph is handed is
- *  translated (docs/modular-graph-phase-f5a-design.md section 6.3, decision 15). */
+/** A case's model as the GOLDEN records it: a controller is the model's `controller` member rather than one of the
+ *  graph's `models`. Only what buildGraph is handed is translated
+ *  (docs/modular-graph-phase-f5a-design.md section 6.3, decision 15). */
 type CaseModel = GraphModel & { controller?: GraphController | null };
 
 /** The model buildGraph is handed for a recorded case: its controller under the key its placer names. */
@@ -211,7 +209,7 @@ const CASES: Case[] = [
 //
 // packages/native/test/engine-graph/ProtocolNodes.test.cpp, the equivalence rig, plans each case named "rig/<name>" by
 // its name, as buildGraph built it but for its systems, which probes and feeds stand in for, and its audio and N8 cart
-// mirror, which it leaves out. So the per-role graph the rig holds to the DSP kernel's recorded digests is the one
+// mirror, which it leaves out. So the per-role graph the rig holds to its recorded digests is the one
 // buildGraph builds, in buildGraph's plan order, and a change to buildGraph's wiring for these structures fails this
 // file until re-recorded, then the rig if it moves what reaches a system or the host. Each structure is the one the
 // rig's cases describe, which say where each is used.

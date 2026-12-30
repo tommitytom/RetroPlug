@@ -73,8 +73,7 @@ function fakeLaunchpad(connected: boolean) {
 }
 
 test("the product contributes a card-row service and a control-surface service at their own cadences", () => {
-  // The two device watchers ran at ~10 Hz and ~20 Hz; a service keeps its own frame divisor, so one device's cadence
-  // cannot drift with the other's.
+  // A service keeps its own frame divisor, so one device's cadence cannot drift with the other's.
   expect(service("n8").poll!.frames).toBe(6);
   expect(service("launchpad").poll!.frames).toBe(3);
   expect(typeof service("launchpad").start).toBe("function");

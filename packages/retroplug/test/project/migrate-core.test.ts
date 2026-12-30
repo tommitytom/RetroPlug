@@ -64,7 +64,7 @@ test("either-or optionality survives: embedded (no romPath) parses", () => {
   const raw = JSON.stringify({
     schemaVersion: String(K_PROJECT),
     settings: {},
-    systems: [{ platform: "gb", core: "sameboy", embeddedRom: "mgb" }], // no romPath — genuine either-or
+    systems: [{ platform: "gb", core: "sameboy", embeddedRom: "mgb" }], // no romPath: genuine either-or
   });
   const cfg = parseConfig(raw);
   expect(cfg.systems.length).toBe(1);

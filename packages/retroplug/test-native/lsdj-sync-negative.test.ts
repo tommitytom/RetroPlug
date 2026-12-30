@@ -1,6 +1,6 @@
 // The control for lsdj-sync-pattern.test.ts: the same two linked LSDj instances and the same one-note
 // song, but SYNC is left OFF (no link-cable sync). Pressing START on the leader plays only the leader
-// — the follower never starts, so its per-system audio stays silent. If this ever shows the follower
+// alone: the follower never starts, so its per-system audio stays silent. If this ever shows the follower
 // producing audio, the positive test isn't measuring real sync.
 import { test, expect, skip } from "@retroplug/testing";
 import { rms } from "@retroplug/testing/audio";

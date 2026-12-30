@@ -1,8 +1,6 @@
-// The console descriptor registry (src/consoles.ts) held to the answers the shell gave before the descriptors existed:
-// the classification table and the battery table are the ones recorded in ./recorded.ts from detectPlatform and
-// romHasBattery, and the system-node field and stream tables are the ones recorded from buildGraph's SETTING_FIELDS,
-// CONSTRUCT_FIELDS, CONFIG_PARAMS and streamsOf. Moving where a console's data lives must not move what it answers, so
-// the recorded tables are the oracle here and the registry's own code paths are what is measured against them: the knob
+// The console descriptor registry (src/consoles.ts) held to recorded answers: the classification, battery, system-node
+// field and stream tables of ./recorded.ts. Where a console's data lives must not move what the shell answers, so the
+// recorded tables are the oracle here and the registry's own code paths are what is measured against them: the knob
 // rows go through systemKnobs and droppedKnobs, the streams through the perChannel shape buildGraph wires, and the
 // classification table through classifyRom's tiered reader.
 //
@@ -154,7 +152,7 @@ test("each system node's setting, construct-time and param fields are the ones t
 });
 
 test("every stream layout the old streamsOf reported is the one buildGraph wires", () => {
-  // The recorder read the streams through the one shape that prints them: a lone system in the perChannel shape wires
+  // The recorded streams are those of the one shape that prints them: a lone system in the perChannel shape wires
   // stream k to its own output bus, so the out node's `buses` and the ports the wires leave say which streams a mode
   // reports - and exportModeOf is measured on the way, since it is what the shape chooses the mode by.
   const wrong: string[] = [];

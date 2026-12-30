@@ -3,9 +3,9 @@
 // decoder's clock, an N command's value of 0x7F (./lsdjMidiOut.ts runs the cases; the lsdj-midiout-48k and
 // lsdj-midiout-96k files run the first at their rates, each a host process of its own).
 //
-// This is the reversal of the old "MI.OUT is unreachable headlessly" folklore (docs/lsdj.md): SYNC=MI.OUT is byte 9
-// (cold-authored here), and the wire's 1-flag-bit + 7-payload-bit framing, which the raw 8-bit capture had mis-read
-// as garbage, decodes cleanly once the capture feeds the Game Boy the 0s an Arduinoboy does.
+// MI.OUT is reachable headlessly (docs/lsdj.md): SYNC=MI.OUT is byte 9 (cold-authored here), and the wire's
+// 1-flag-bit + 7-payload-bit framing, which a raw 8-bit capture mis-reads as garbage, decodes cleanly once the
+// capture feeds the Game Boy the 0s an Arduinoboy does.
 import { test } from "@retroplug/testing";
 import { midiOutCase, midiOutClockCase } from "./lsdjMidiOut";
 

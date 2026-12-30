@@ -39,7 +39,7 @@ test("a fresh LSDj cart with no sav is seeded an empty sav at construct", () => 
 test("an LSDj cart with an existing .sav on disk is NOT re-seeded (never clobber a save)", () => {
   const { be, store } = newStore();
   be.seed("/roms/song.gb", lsdjRom());
-  be.seed("/roms/song.sav", "real battery"); // native will load this — the hook must stand down
+  be.seed("/roms/song.sav", "real battery"); // native will load this, so the hook must stand down
   const id = store.addSystem("/roms/song.gb");
   expect(id).toBeTruthy();
   const spec = be.lastBoot()!;

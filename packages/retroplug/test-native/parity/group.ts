@@ -191,7 +191,7 @@ export function runGroup(group: string, cases: ParityCase[]): void {
     names.add(c.name);
   }
   // RP_PARITY_ONLY names one case of one group, and `pnpm test:native parity` runs every group: the others
-  // register no case and pass, saying so (a throw here failed every group but one).
+  // register no case and pass, saying so (a throw here would fail every group but one).
   if (ONLY && !names.has(ONLY)) {
     test(`${group}: no case selected`, () => console.log(`# ${group}: RP_PARITY_ONLY=${ONLY} is not in this group`));
     return;

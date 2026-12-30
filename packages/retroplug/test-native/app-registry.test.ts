@@ -1,8 +1,7 @@
 // The snapshot registry is the control plane's one read door: getFrame/readState/readSram read an
-// OWNED published copy by id, never the live core. Two things this proves that the old path couldn't:
-//   1. reads work WHILE the audio thread runs — readState/readSram were audioRunning_-guarded (dead
-//      the moment audio started, so project save/export mid-playback returned null); getFrame walked
-//      the DSP-owned system list. All three now read the registry, unguarded.
+// OWNED published copy by id, never the live core. Two things this proves:
+//   1. reads work WHILE the audio thread runs: none of the three is guarded on the audio thread, so
+//      project save/export mid-playback gets real bytes, and getFrame never walks the DSP-owned system list.
 //   2. the registry is SEEDED at construct, so a read right after construct works with no block
 //      rendered, and a removed core's slot is released (its reads go null).
 import { test, expect } from "@retroplug/testing";
@@ -22,21 +21,21 @@ test("frame + state read through the registry while the background audio thread 
   // Seeded at construct: state reads even before a block is rendered.
   expect(be.readState(id)!.length > 0).toBeTruthy();
 
-  audio.renderAudio(1500); // GB boot + mGB init — publishes a frame + a state snapshot
+  audio.renderAudio(1500); // GB boot + mGB init: publishes a frame + a state snapshot
 
   // Quiescent baseline: a rendered frame + a savestate.
   const cold = be.getFrame(id);
   expect(cold != null && cold.published).toBeTruthy();
   expect(be.readState(id)!.length > 0).toBeTruthy();
 
-  // The real background audio thread now owns the Engine (invoker pushes are push-only) — exactly the
-  // state where readState used to return null and getFrame walked the live Project.
+  // The real background audio thread now owns the Engine (invoker pushes are push-only): the state
+  // where a read of the live core would race it.
   expect(audio.startAudio()).toBeTruthy();
   audio.sleepMs(80); // let the audio thread publish into the registry
 
   const hotFrame = be.getFrame(id);
   expect(hotFrame != null && hotFrame.published).toBeTruthy(); // frame keeps flowing during the run
-  expect(be.readState(id)!.length > 0).toBeTruthy();           // <- was null under the old guard
+  expect(be.readState(id)!.length > 0).toBeTruthy();           // <- answered with the audio thread running
 
   expect(audio.stopAudio()).toBeTruthy();
   audio.drainReleased();

@@ -23,7 +23,7 @@ try {
   const run = () => buildSharedModules({ set, outDir: join(tmpdir(), "rp-shared-unused"), productDir, write: false });
   const a = await run();
   const b = await run();
-  // The outputs the set's first host reaches, by name: the ones whose class fields its pinned options used to compile.
+  // The outputs the set's first host reaches, by name: the ones whose class fields must compile to assignments.
   const byName = new Map([...a.shared, ...a.hosts].map((m) => [m.name, m]));
   const reached = new Set();
   const walk = (name) => {

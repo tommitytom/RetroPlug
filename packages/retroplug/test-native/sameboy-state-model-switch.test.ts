@@ -1,18 +1,18 @@
-// Regression: a live SameBoy model switch must not freeze the published savestate / SRAM.
+// A live SameBoy model switch must not freeze the published savestate / SRAM.
 //
 // The state snapshot slot is sized, and its region table captured, when the system is BUILT. A model
 // switch rebuilds the core in place (its system node's model setting -> restartEmulator) while keeping the same
-// SystemId, so before the fix the slot kept describing the dead core: a larger capture overflowed it and
-// publishStateSnapshot skipped forever, freezing readState/readSram at their pre-switch values. Downstream
-// that is real data loss - the SRAM auto-save mirror stops tracking the battery, and a project export
+// SystemId, so a slot that went on describing the dead core would be overflowed by a larger capture, and
+// publishStateSnapshot would skip forever, freezing readState/readSram at their pre-switch values. Downstream
+// that is real data loss: the SRAM auto-save mirror stops tracking the battery, and a project export
 // captures a savestate from a model that can no longer restore it.
 //
-// Why the existing coverage missed it: the default model is cgbC and the one live-switch test goes
-// cgbC -> dmgB, which SHRINKS and therefore fits. Seeing the overflow needs a DMG-family model at build
-// and a switch UP. These tests construct on dmgB via the construct-time `settings` blob, which takes a
-// model as its native ordinal, and switch through the node's model setting, which takes it as its label.
+// Only a switch UP shows it: the default model is cgbC and a switch from it to dmgB SHRINKS the state and
+// therefore fits. Seeing the overflow needs a DMG-family model at build, so these tests construct on dmgB via
+// the construct-time `settings` blob, which takes a model as its native ordinal, and switch through the node's
+// model setting, which takes it as its label.
 //
-// The WRAM plane was already fixed this way (lsdj-wram-seam.test.ts); this is its state/SRAM twin.
+// lsdj-wram-seam.test.ts holds the same for the WRAM plane; this is its state/SRAM twin.
 // MODEL_VALUES indices: 1 = dmgB, 3 = sgb, 9 = cgbC, 12 = agb.
 import { test, expect, skip } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
@@ -88,9 +88,9 @@ test("readState tracks a live model switch that GROWS the savestate (dmgB → cg
 
   const cgbState = be.readState(id)!;
   console.log(`[state-model-switch] dmg=${dmgState.length} cgb=${cgbState.length} delta=${cgbState.length - dmgState.length}`);
-  expect(be.readRam(id)!.length).toBe(CGB_WRAM); // the already-fixed WRAM plane agrees the switch happened
-  // Before the fix this was still dmgState.length: the capture overflowed the DMG-sized slot and every
-  // publish was skipped, so readState returned the pre-switch blob forever.
+  expect(be.readRam(id)!.length).toBe(CGB_WRAM); // the WRAM plane agrees the switch happened
+  // A capture that overflowed the DMG-sized slot would be skipped every publish, and readState would still be
+  // dmgState.length, the pre-switch blob.
   expect(cgbState.length).toBe(dmgState.length + RAM_VRAM_DELTA);
 
   // Freshness, independent of the size arithmetic: a frozen slot hands back byte-identical blobs.

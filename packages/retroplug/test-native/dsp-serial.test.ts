@@ -16,7 +16,7 @@ const graph = directGraph();
 // The embedded mGB, built bare (no roles of its own): the pipeline set here is every protocol node placed for it.
 const MGB: ConstructSpec = { romPath: "", platform: "gb", core: "sameboy", embeddedRom: "mgb", savPath: null, statePath: null };
 
-// One note per channel (mGB's per-voice MIDI inputs) — a C-major chord.
+// One note per channel (mGB's per-voice MIDI inputs): a C-major chord.
 const CHORD: number[][] = [
   [0x90, 60, 100],
   [0x91, 64, 100],

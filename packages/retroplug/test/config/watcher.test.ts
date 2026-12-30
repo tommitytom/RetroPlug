@@ -1,5 +1,5 @@
 // The file-watch reaction: UserConfigStore.reload() (keep-previous re-read) and the
-// FileWatcher that drains the native watcher's changed paths and routes them —
+// FileWatcher that drains the native watcher's changed paths and routes them:
 // config.json → reload, bindings/*.json → refresh signal, a system's ROM → reloadSystem.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
@@ -92,7 +92,7 @@ test("pump: a changed ROM reloads a system with reloadOnRomChange on", () => {
   const r = fw.pump();
   expect(r.romReloaded.length).toBe(1);
   expect(r.romReloaded[0] !== id).toBeTruthy(); // reload swapped in a new id
-  // Reload is TS orchestration now: a build into the same slot (cold-boot the ROM carrying SRAM forward).
+  // Reload is TS orchestration: a build into the same slot (cold-boot the ROM carrying SRAM forward).
   const call = be.lastBoot()!;
   expect(systems.view().map((s) => s.id)).toEqual([call.id]); // built in the replaced system's slot
 });

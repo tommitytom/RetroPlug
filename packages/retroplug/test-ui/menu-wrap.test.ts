@@ -1,5 +1,5 @@
 // Menu edge-wrap on a FRESH key press: a held arrow's OS repeats stop at the list's end (the edge is a
-// wall during the hold), but the first press after a release at the edge wraps to the far end — Up on the
+// wall during the hold), but the first press after a release at the edge wraps to the far end: Up on the
 // top row jumps to the bottom, Down on the bottom row jumps to the top. Each harness tapKey is a complete
 // press+release, so every tap here is a fresh press. The start menu (headless, non-standalone) is:
 // Recent, Load..., Load mGB (GB MIDI Synth), [sep], Project, Settings.

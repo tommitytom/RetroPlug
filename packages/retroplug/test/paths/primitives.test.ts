@@ -1,4 +1,4 @@
-// Path primitives — the std::filesystem::path member operations the native code
+// Path primitives: the std::filesystem::path member operations the native code
 // leans on (parent_path / filename / stem / extension / replace_extension /
 // replace_filename), reproduced as pure string ops. Both `/` and `\` count as
 // separators (the plugin is cross-platform); output is forward-slash form. These

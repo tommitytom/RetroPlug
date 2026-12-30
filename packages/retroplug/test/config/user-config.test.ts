@@ -69,7 +69,7 @@ test("store: a config.json from a NEWER build is never overwritten by this one",
   store.load();
   expect(coreOf(store.config())).toEqual(DEFAULT_USER_CONFIG); // refused, so we run on defaults
 
-  // The setter used to persist those defaults straight over the newer file.
+  // A setter must not persist those defaults over the newer file.
   expect(store.setDefaultZoom(5)).toBeFalsy();
   expect(store.setSramAutoSave("Continuous")).toBeFalsy();
   expect(be.readText(CONFIG)).toBe(fromTheFuture); // byte-identical: untouched
@@ -78,7 +78,7 @@ test("store: a config.json from a NEWER build is never overwritten by this one",
 
 test("store: a MALFORMED config.json still heals on the next change", () => {
   const { be, store } = newStore();
-  be.seed(CONFIG, "garbage"); // not from the future — just junk we may replace
+  be.seed(CONFIG, "garbage"); // not from the future, just junk we may replace
   store.load();
   expect(store.setDefaultZoom(5)).toBeTruthy();
   expect(parseUserConfig(be.readText(CONFIG)!)!.defaultZoom).toBe(5);
@@ -156,8 +156,8 @@ test("setSramAutoSave: accepts a known mode, rejects an unknown one", () => {
 });
 
 test("the retired Off mode migrates to OnProjectSave (v2 -> v3)", () => {
-  // Off never suppressed the save-path write, so it was OnProjectSave under another name. A v2 config
-  // carrying it must land on the mode it actually behaved as, not on zod's silent coercion.
+  // A v2 config's Off does not suppress the save-path write, so it behaves as OnProjectSave under another name: it
+  // must land on that mode, not on zod's silent coercion.
   const v2 = JSON.stringify({ schemaVersion: 2, sramAutoSave: "Off", defaultZoom: 4 });
   const cfg = parseUserConfig(v2)!;
   expect(cfg.sramAutoSave).toBe("OnProjectSave");
@@ -167,7 +167,7 @@ test("the retired Off mode migrates to OnProjectSave (v2 -> v3)", () => {
 test("setUseNativeFileDialogs: toggles both ways, persists, and notifies (regression: was omitted from serialize)", () => {
   const { be, store, changed } = newStore();
   expect(store.config().useNativeFileDialogs).toBe(true); // default: the host's OS dialog
-  // The bug: serialize dropped this field, so commit() saw the change as a no-op and it never flipped.
+  // A serialize that drops this field makes commit() see the change as a no-op, and it never flips.
   expect(store.setUseNativeFileDialogs(false)).toBeTruthy(); // a real change, not a no-op
   expect(store.config().useNativeFileDialogs).toBe(false);
   expect(changed()).toBe(1);
@@ -203,9 +203,9 @@ test("no-op guard: setting the current value doesn't write or notify", () => {
 
 // --- the control surface, as the Launchpad pack's config section ---
 //
-// The shape was the shell's; it is the pack's now (packages/launchpad/ts/control/configSection.ts), read and written
-// through the store's generic section API. These are the same cases, re-pointed: the tolerance, the persistence, the
-// no-op guard and the two-writers rule are about the mechanism, so they hold the pad's block as their data.
+// The block is the pack's (packages/launchpad/ts/control/configSection.ts), read and written through the store's
+// generic section API. The tolerance, the persistence, the no-op guard and the two-writers rule are about that
+// mechanism, so these cases hold the pad's block as their data.
 
 const CONTROL_SURFACE = "controlSurface";
 
@@ -246,7 +246,7 @@ test("setSection: patches, persists, round-trips, and a repeat is a no-op", () =
 
 test("two writers sharing config.json: a change here keeps what the other wrote since this one loaded", () => {
   // The standalone reads config.json once at launch and does not watch it; the DAW plugin writes it too. A setter
-  // computed from the stale in-memory copy wrote that whole copy back, reverting the other process's changes.
+  // computed from the stale in-memory copy would write that whole copy back, reverting the other process's changes.
   const be = new MockBackend("/config");
   const standalone = new UserConfigStore(be);
   standalone.load();

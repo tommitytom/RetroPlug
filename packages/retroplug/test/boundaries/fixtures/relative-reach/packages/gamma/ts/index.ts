@@ -1,5 +1,4 @@
-// A package that reaches into the shell by a relative path, which is how every cart reached core's TS part and the
-// test harness before the split: the check refuses it whatever the file it names.
+// A package that reaches into the shell by a relative path: the check refuses it whatever the file it names.
 import { shell } from "../../retroplug/src/shell";
 
 export const gamma = shell;

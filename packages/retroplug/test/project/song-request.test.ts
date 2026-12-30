@@ -1,10 +1,9 @@
 // The song REQUEST: one mechanism for the two places a song load starts - a Recent row (by name) and a
 // Songs-menu row (by index) - parked in the ProjectStore and settled when the cart can take it.
 //
-// Both used to do the load themselves, immediately. On a console whose working song is work RAM (trackfix, the
-// fixture tracker, as smsggdj's) "immediately" after a project load is before the cart has booted: the write landed,
-// the cart's own boot ran a moment later, and the song was gone - while the caller believed it had loaded. A Recent
-// load only ever worked because the discard prompt in front of it cost the user a couple of seconds. Here the request
+// Neither does the load itself. On a console whose working song is work RAM (trackfix, the fixture tracker, as
+// smsggdj's) "immediately" after a project load is before the cart has booted: the write would land, the cart's own
+// boot would run a moment later, and the song would be gone while the caller believed it had loaded. So the request
 // waits on the cart's own readiness latch, is guarded at APPLY time (when the working song is real), and records its
 // Recent row itself.
 import "../_trackfix";

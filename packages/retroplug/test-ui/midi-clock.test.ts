@@ -1,9 +1,9 @@
 // The Instance menu's MIDI Clock submenu on the headless display. The editor binds __rp_getTransport natively; the
 // harness doesn't, so the midi package's fake stream supplies it.
 //
-// The case that matters is the one that shipped broken: while an EXTERNAL master is running, its tempo changes on its
-// own - the user drags a fader in their DAW - and a menu built once sat there showing the tempo that was current when it
-// opened. Nothing emitted, so nothing re-rendered, and the row looked locked. The package's service polls the transport
+// The case that matters: while an EXTERNAL master is running, its tempo changes on its
+// own - the user drags a fader in their DAW - and a menu built once would show the tempo that was current when it
+// opened. Nothing emits, so nothing re-renders, and the row looks locked. The package's service polls the transport
 // each frame and reports a repaint; this asserts the label actually follows.
 import { test, expect, ui, navTo, Key } from "ui-harness";
 import { FakeMidiDevice } from "@retroplug/midi/testSupport/fakeDevice";

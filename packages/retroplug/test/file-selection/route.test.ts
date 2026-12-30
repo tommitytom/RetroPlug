@@ -1,5 +1,5 @@
 // FileSelection classification + the resolve-only "Load…" decision: classifyKind
-// (rom / sav / other) and resolveLoad — which branches a pick into a fresh ROM vs a
+// (rom / sav / other) and resolveLoad, which branches a pick into a fresh ROM vs a
 // sibling <rom>.rplg project, running the .sav→ROM pairing. resolveLoad NEVER mutates
 // the store (the caller applies the guarded reset+load). The async 2nd-browser + the
 // add/replace mutators live in browse.test.ts.
@@ -36,7 +36,7 @@ test("resolveLoad: a fresh ROM resolves to the rom branch and mutates nothing", 
   be.queueBrowse("/roms/a.gb");
   const out = await fs.resolveLoad();
   expect(out).toEqual({ kind: "rom", romPath: "/roms/a.gb", explicitSav: undefined });
-  expect(systems.view().length).toBe(0); // resolve-only — no build
+  expect(systems.view().length).toBe(0); // resolve-only: no build
 });
 
 test("resolveLoad: a ROM beside a <rom>.rplg resolves to the project branch", async () => {

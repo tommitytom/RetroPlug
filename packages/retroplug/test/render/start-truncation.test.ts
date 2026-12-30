@@ -1,13 +1,12 @@
 // Regression: `runRenderJob` (the shared CLI + UI render path) must NOT drop the first frames of the
-// recording. The bug: after pressing Start — which begins playback — render.ts renders ~100 ms with the
-// button held (`renderAudio(100)`) purely to register the press, and THROWS THAT AUDIO AWAY; capture only
-// starts afterward. So the first ~100 ms of the song (which began on the press) never reach the WAV.
+// recording. Pressing Start begins playback, and render.ts renders ~100 ms with the button held purely to
+// register the press: the song's first ~100 ms is in that audio, so it must reach the WAV as the lead-in.
 //
 // We prove it host-neutrally with a mock AudioDriver that models the real timing: SILENT until the Start
 // press (LSDj boots to a silent menu), then a deterministic ramp once "playing". The ramp's value at the
 // first captured WAV sample tells us exactly how many already-playing frames were discarded before capture.
 // A correct render captures from the press → first sample ≈ the song's first sample (≈ BASE, drop ≈ 0).
-// The current code discards the button-hold chunk → first sample is ~100 ms up the ramp (drop ≈ 4410).
+// Discarding the button-hold chunk would put the first sample ~100 ms up the ramp (drop ≈ 4410).
 // It runs the library in-process, on an exact-blocks engine; the bytes users get are the render baseline's.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
@@ -21,7 +20,7 @@ import {
 } from "../../src/render";
 
 const SR = 44100;
-const GB_START = 7; // GameboyButton::Start — LSDj/mGB begin playback on a Start press (matches render.ts).
+const GB_START = 7; // GameboyButton::Start: LSDj/mGB begin playback on a Start press (matches render.ts).
 
 // The "song" signal: silence before Start, then a slow ramp from BASE, +SLOPE per playing frame. The slope
 // is tiny relative to the ~4410-frame (100 ms) gap yet far above int16 quantization (~3e-5), so the first
@@ -93,7 +92,7 @@ const opts = (over: Partial<RenderOpts>): RenderOpts => ({
   maxDurationMs: 5000,
   split: "mix",
   transport: false,
-  start: true, // auto-start playback (the default) — this is what triggers the discarded button-hold render
+  start: true, // auto-start playback (the default): this is what triggers the button-hold render
   listSongs: false,
   ...over,
 });
@@ -113,7 +112,7 @@ test("render captures from the moment playback starts — no dropped head (CLI +
   const droppedMs = (droppedFrames / SR) * 1000;
   console.log(`[start-truncation] first sample ${wav.pcm[0].toFixed(5)} → ${droppedFrames} frames (${droppedMs.toFixed(1)} ms) dropped from the head`);
 
-  // A correct render begins at the song's first sample (drop ≈ 0). The current code discards the 100 ms
-  // button-hold render, so the head is missing — this assertion FAILS until that audio is captured.
+  // A correct render begins at the song's first sample (drop ≈ 0): the 100 ms button-hold render is part of the
+  // capture, or the head is missing.
   expect(Math.abs(droppedFrames) < 20).toBe(true);
 });

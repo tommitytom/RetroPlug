@@ -1,6 +1,6 @@
-// The UI/non-UI bundle split (docs/modular-graph-phase-f4b-design.md section 7.4): until per-product bundles land,
-// every product loads every package's registries, so this is the precondition that a non-UI surface carries no UI code
-// and the UI carries no CLI code. Two generated modules make the split possible and would undo it silently:
+// The UI/non-UI bundle split (docs/modular-graph-phase-f4b-design.md section 7.4): a product's bundles load the
+// registries of every package it lists, so a non-UI surface must carry no UI code
+// and the UI no CLI code. Two generated modules make the split possible and would undo it silently:
 // ui/generated/menus.ts (the packages' menu contributions) and cli/generated/tools.ts (their CLI tools), and beside
 // them the packages' own `ts/ui/` and `ts/cli/` trees, reached through their `./ui` and `./cli` entries. The control
 // plane, the render worker, the script nodes, the SDK and its host module (rp:sdk), the CLI dispatcher and the planner

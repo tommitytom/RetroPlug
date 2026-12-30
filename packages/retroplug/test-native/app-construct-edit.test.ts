@@ -80,8 +80,8 @@ test("the pre-C3 contract still holds: a construct-time edit then reset(old id) 
   const { be, audio, project } = session();
   const store = project.systems;
   const id = store.addSystem(TONE)!;
-  // A caller written before the store rebuilt inside setRoleConfig applied the construct-time knob, then reset the id
-  // it was holding, which is how it learned the id of the system that carried it. Two edits chain two rebuilds.
+  // Two edits chain two rebuilds. A caller that resets the id it is holding after a construct-time knob is how it
+  // learns the id of the system that carries it.
   expect(store.setRoleConfig(id, "consolefix", { layout: "split" })).toBe(true);
   const split = store.view()[0].id;
   expect(split === id).toBe(false);
@@ -222,7 +222,7 @@ test("a ROM rewritten on disk is what reset and a construct-time edit boot; a de
   const id = store.addSystem(temp)!;
   expect(titleOf(id)).toBe("TONE    ");
   // Rewrite the ROM on disk, then Reset: the reset boots the bytes that are there now, not the resource the old node
-  // read (the pre-C3 behaviour, when every in-place rebuild handed the build the ROM's path).
+  // read.
   be.writeFileAtomic(temp, retitled());
   const reset = store.reset(id)!;
   expect(titleOf(reset)).toBe("RETITLED");
@@ -234,9 +234,8 @@ test("a ROM rewritten on disk is what reset and a construct-time edit boot; a de
   expect(titleOf(rebuilt)).toBe("TONE    ");
   const rebuiltResources = store.systems()[0].resources;
   // A ROM deleted since it was booted fails the rebuild rather than silently succeeding on the old bytes: the verb
-  // answers null, the system is the one that was, and its core still runs the image it booted. This is what every
-  // in-place verb did before C3 parked a core, and what a node's re-read costs: the file is read again, so a gone
-  // file is a gone boot.
+  // answers null, the system is the one that was, and its core still runs the image it booted. This is what a node's
+  // re-read costs: the file is read again, so a gone file is a gone boot.
   be.deleteFile(temp);
   expect(store.reset(rebuilt)).toBe(null);
   expect(store.view().map((e) => e.id)).toEqual([rebuilt]);

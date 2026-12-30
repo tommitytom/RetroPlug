@@ -63,7 +63,7 @@ const MIDIOUT_SONG: SavInput = {
 const SR = 44100;
 const BLK = 1024;
 const DEFAULT_WARMUP = 200; // blocks discarded before the window; the zero-allocation assertion needs at least this
-const BLOCK_MS = (1000 * BLK) / SR; // 23.22 ms — one renderAudio(BLOCK_MS) == exactly one processBlock
+const BLOCK_MS = (1000 * BLK) / SR; // 23.22 ms: one renderAudio(BLOCK_MS) == exactly one processBlock
 
 // --- env params (optional; the wrapper script sets these to vary the run) --------------------------
 function env(name: string): string | undefined {
@@ -197,7 +197,7 @@ test("dsp-bench: the script nodes' per-block allocation under an mGB + MIDI work
 
   for (let b = 0; b < warmup; b++) {
     stageForBlock(b);
-    audio.renderAudio(BLOCK_MS); // warmup blocks — bytecode/atoms/pools settle (discarded)
+    audio.renderAudio(BLOCK_MS); // warmup blocks: bytecode/atoms/pools settle (discarded)
   }
 
   audio.dspResetAllocStats(true); // open the window + pin QuickJS auto-GC off (deterministic)
@@ -226,7 +226,7 @@ test("dsp-bench: the script nodes' per-block allocation under an mGB + MIDI work
     freesPerBlock: round(s.freeCalls / bc),
     liveHeapDelta: s.liveBytesDelta, // ~0 = churn (frees balance allocs); rising = leak
     peakLive: s.peakBytes,
-    maxBlockAllocs: s.maxBlockAllocCalls, // the tail — worst single block
+    maxBlockAllocs: s.maxBlockAllocCalls, // the tail: worst single block
     maxBlockBytes: s.maxBlockAllocBytes,
     gcMs: round(gc.ms),
     gcFreedBytes: gc.freedBytes,

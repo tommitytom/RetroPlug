@@ -444,8 +444,8 @@ test("Save tracks its slot, a menu Load tracks its slot, and an in-cart load re-
 });
 
 test("a save made against a battery the cart wrote meanwhile is rebuilt, not written blind over it", async () => {
-  // The image is built from a snapshot up to ~0.5 s old and replaces the whole battery. A cart that saved
-  // a song itself in that window would have had it reverted.
+  // The image is built from a snapshot up to ~0.5 s old and replaces the whole battery. A cart that saves
+  // a song itself in that window must not have it reverted.
   const { be, systems, id } = tfProject();
   be.setRam(id, ramWith({ name: "LIVE", note: 70 }));
   const real = be.writeSram.bind(be);
@@ -494,8 +494,8 @@ test("an in-cart NEW drops the tracked slot, so saving the new song cannot overw
 });
 
 test("a write that lands, then a cart write before the poll looks, still finishes the save", async () => {
-  // Read as a conflict; the retry then found the song already saved and returned "clean" - leaving the
-  // cart's UNSAVED flag set forever and the slot untracked, so the next save appended a duplicate.
+  // Read as a conflict, the retry would find the song already saved and return "clean", leaving the
+  // cart's UNSAVED flag set forever and the slot untracked, so the next save would append a duplicate.
   const { be, systems, id } = tfProject();
   be.setRam(id, ramWith({ name: "LIVE", note: 70 }));
   const real = be.writeSram.bind(be);
@@ -518,7 +518,7 @@ test("a write that lands, then a cart write before the poll looks, still finishe
 
 test("the tracked slot is persisted with the project, so a reopened session saves back over it", () => {
   // A DAW session reopens from a savestate with the song already edited, so nothing re-derives the slot;
-  // in memory only, every reopen-edit-save cycle appended another copy.
+  // in memory only, every reopen-edit-save cycle would append another copy.
   const { be, project, systems, id } = tfProject();
   const sav = packSongs([ALFA]);
   be.setSram(id, sav);
@@ -533,7 +533,7 @@ test("the tracked slot is persisted with the project, so a reopened session save
 
 test("a working song still being carried when the project is exported lands after the export is loaded", () => {
   // The savestate of a cart inside a reset's boot window holds the BLANK song; a DAW saving its session then
-  // (or with the editor closed, so nothing settles it) lost the song on reopen.
+  // (or with the editor closed, so nothing settles it) must not lose the song on reopen.
   const { be, project, systems, id } = tfProject();
   be.setRam(id, ramWith({ name: "CARR", note: 71 }));
   const newId = systems.reset(id)!;
@@ -581,8 +581,8 @@ function deferRamWrites(be: MockBackend): () => void {
 }
 
 test("Load State drops the tracked slot, so Save cannot overwrite the song it used to name", () => {
-  // [untitled A, KEEP], A loaded and tracked at 0, Load State of an edited untitled B - the slot survived the
-  // rebuild, both checks passed, and Save wrote B over A.
+  // [untitled A, KEEP], A loaded and tracked at 0, Load State of an edited untitled B: were the slot to survive the
+  // rebuild, both checks would pass and Save would write B over A.
   const { be, systems, id } = tfProject();
   be.setSram(id, packSongs([{ name: "", note: 60 }, { name: "KEEP", note: 62 }]));
   be.setRam(id, ramWith({ name: "", note: 60, edited: false }));
@@ -600,7 +600,7 @@ test("Load State drops the tracked slot, so Save cannot overwrite the song it us
 
 test("a reset keeps the tracked slot through the frame its carry is still landing", () => {
   // settleCarries queues the restore and the watcher runs the same frame, sees the blank booted song (clean, in no
-  // slot), and would clear the slot just restored - the next Save appended.
+  // slot), and must not clear the slot just restored, or the next Save appends.
   const { be, systems, id } = tfProject();
   be.setSram(id, packSongs([ALFA, BETA]));
   be.setRam(id, ramWith({ name: "BETA", note: 62, edited: false }));
@@ -622,8 +622,8 @@ test("a reset keeps the tracked slot through the frame its carry is still landin
 });
 
 test("the Songs menu still guards its rows while a reset is carrying the song back", () => {
-  // Inside the boot window the cart holds nothing, and a RAM-only check made Move Up a plain action: it
-  // cold-booted the cart, the carry's id died with the old core, and the song was gone.
+  // Inside the boot window the cart holds nothing, so a RAM-only check would make Move Up a plain action: it
+  // would cold-boot the cart, the carry's id would die with the old core, and the song would be gone.
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
   be.seed("/roms/trackfix.rpfix", trackfixRom("TRAKFIX1"));
@@ -676,8 +676,8 @@ test("an export just after a carry lands still ships the song, since the savesta
 });
 
 test("while a carry is landing, Save, the prompt and an export all see the carried song, not the blank", async () => {
-  // settleCarries dropped the carry before its queued writes applied, and everything but settleSong read
-  // live RAM: an export shipped the blank as the song, the prompt listed nothing, Save did nothing.
+  // Were settleCarries to drop the carry before its queued writes apply, everything but settleSong would read
+  // live RAM: an export would ship the blank as the song, the prompt would list nothing, Save would do nothing.
   const { be, project, systems, id } = tfProject();
   be.setRam(id, ramWith({ name: "CARR", note: 71 }));
   const newId = systems.reset(id)!;
@@ -695,7 +695,7 @@ test("while a carry is landing, Save, the prompt and an export all see the carri
 
 test("a just-saved song read against a battery a block behind is re-checked, not given up on", () => {
   // The cart clears its unsaved flag in the routine that writes its battery; read a block apart, the
-  // song matched no slot, and the cached verdict meant it was never looked at again.
+  // song matches no slot, and a cached verdict would mean it is never looked at again.
   const { be, systems, id } = tfProject();
   be.setSram(id, packSongs([ALFA])); // the OLD battery
   be.setRam(id, ramWith({ name: "MINE", note: 70, edited: false })); // just saved by the cart
@@ -707,8 +707,8 @@ test("a just-saved song read against a battery a block behind is re-checked, not
 });
 
 test("an edit made the moment a carry lands is what Save stores - not the carried song", async () => {
-  // The window stayed open until RAM matched the CARRIED song, so an edit that landed with the restore kept it
-  // open; Save then stored the pre-edit song and marked the edit saved.
+  // Were the window to stay open until RAM matches the CARRIED song, an edit that lands with the restore would keep
+  // it open, and Save would store the pre-edit song and mark the edit saved.
   const { be, systems, id } = tfProject();
   be.setRam(id, ramWith({ name: "CARR", note: 71 }));
   const newId = systems.reset(id)!;
@@ -724,9 +724,9 @@ test("an edit made the moment a carry lands is what Save stores - not the carrie
 });
 
 test("a reset in the blocks between the cart writing a loaded song and clearing its flag carries it clean", () => {
-  // The cart writes the song it LOADS, then clears its edited flag a few blocks later. A reset in between
-  // carried it as edited, with the stale slot - and the new cart never clears that flag, so it read
-  // UNSAVED forever and the next Save appended a duplicate.
+  // The cart writes the song it LOADS, then clears its edited flag a few blocks later. A reset in between would
+  // carry it as edited, with the stale slot, and the new cart never clears that flag: it would read
+  // UNSAVED forever and the next Save would append a duplicate.
   const { be, systems, id } = tfProject();
   be.setSram(id, packSongs([{ name: "LOW", note: 60 }, { name: "HIGH", note: 62 }]));
   be.setRam(id, ramWith({ name: "HIGH", note: 62, edited: false }));
@@ -762,8 +762,8 @@ test("the Songs menu offers Save Working Song & Load for a work-RAM song, and do
 });
 
 test("a Songs-menu load settles into the instance whose menu it was, not whichever is focused by then", () => {
-  // The request parked while instance 2 rebooted, focus moved to instance 1, and the confirmed load landed THERE -
-  // replacing instance 1's unsaved song, unprompted.
+  // A request parked while instance 2 reboots, focus moving to instance 1, must not land the confirmed load THERE,
+  // replacing instance 1's unsaved song unprompted.
   const be = new MockBackend("/cfg");
   const project = new ProjectStore(be, new RecentStore(be), buildAppRegistry());
   be.seed("/roms/trackfix.rpfix", trackfixRom("TRAKFIX1"));
@@ -800,8 +800,8 @@ test("an edit passing through an older copy's bytes for one frame does not move 
 });
 
 test("a song the cart saves to a new row moves the tracking there, by the battery's change alone", async () => {
-  // The watcher keyed only on the WORKING song, which a save of an otherwise unchanged song does not change - so
-  // tracking stayed on the old row and the next host Save wrote there.
+  // A watcher keyed only on the WORKING song, which a save of an otherwise unchanged song does not change, would
+  // leave tracking on the old row, and the next host Save would write there.
   const { be, systems, id } = tfProject();
   be.setSram(id, packSongs([{ name: "", note: 60 }]));
   be.setRam(id, ramWith({ name: "", note: 60, edited: false }));
@@ -819,8 +819,8 @@ test("a song the cart saves to a new row moves the tracking there, by the batter
 });
 
 test("a re-carried song the cart already holds opens no landing window", () => {
-  // Exported within 2 s of a carry landing, the project re-carries a song its savestate already holds; the window
-  // then keyed on the song's own signal and swallowed the cart's next same-content LOAD for up to 120 frames.
+  // Exported within 2 s of a carry landing, the project re-carries a song its savestate already holds; a window
+  // keyed on the song's own signal would swallow the cart's next same-content LOAD for up to 120 frames.
   const { be, systems, id } = tfProject();
   be.setRam(id, ramWith({ name: "SAME", note: 71 }));
   const newId = systems.reset(id)!;
@@ -830,9 +830,9 @@ test("a re-carried song the cart already holds opens no landing window", () => {
 });
 
 test("a re-asked menu load still asks when the working song merely shares the target's name", () => {
-  // A parked Songs-menu load lost its confirmation when its cart was rebuilt (a Load State restored unsaved work),
-  // and was then re-checked with the by-NAME test: the working song "A" and the target "A" were taken for "already
-  // loaded, nothing to lose" though they were different songs.
+  // A parked Songs-menu load must keep its confirmation when its cart is rebuilt (a Load State restoring unsaved
+  // work): re-checked with the by-NAME test, the working song "A" and the target "A" would be taken for "already
+  // loaded, nothing to lose" though they are different songs.
   const { be, project, id } = tfProject();
   be.setSram(id, packSongs([{ name: "A", note: 60 }]));
   be.setRam(id, ramWith({ name: "A", note: 75 })); // unsaved, and named like slot 0
@@ -845,8 +845,8 @@ test("a re-asked menu load still asks when the working song merely shares the ta
 
 test("playback rewriting the groove keeps the tracked slot, and the same change on a stopped cart drops it", () => {
   // The cart's playback rewrites the song's groove without setting its unsaved flag; read as a new song, the tracking
-  // was dropped and the next Save appended a copy. Only while the cart plays, though: a stopped cart's groove change
-  // looks exactly like an in-cart NEW over a groove template.
+  // would be dropped and the next Save would append a copy. Only while the cart plays, though: a stopped cart's groove
+  // change looks exactly like an in-cart NEW over a groove template.
   const { be, systems, id } = tfProject();
   be.setSram(id, packSongs([ALFA]));
   be.setRam(id, ramWith({ name: "ALFA", note: 60, edited: false }));
@@ -869,8 +869,8 @@ test("playback rewriting the groove keeps the tracked slot, and the same change 
 
 test("playback drift onto an older version's exact groove keeps tracking the version being played", () => {
   // v1 (slot 0) and v2 (slot 1) differ only in their groove. Playing v2, playback sets v1's groove: the song is now
-  // identical to v1, which a plain match took for an in-cart LOAD of v1, so the next edit and Save overwrote v1. The
-  // directory did not move, so it was playback.
+  // identical to v1, which a plain match would take for an in-cart LOAD of v1, so the next edit and Save would
+  // overwrite v1. The directory did not move, so it was playback.
   const { be, systems, id } = tfProject();
   be.setSram(id, packSongs([{ name: "SONG", note: 60 }, { name: "SONG", note: 60, groove: true }]));
   be.setRam(id, ramWith({ name: "SONG", note: 60, edited: false, groove: true }));

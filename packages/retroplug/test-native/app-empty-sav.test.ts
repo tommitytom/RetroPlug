@@ -1,8 +1,8 @@
 // A zero-byte `.sav` beside a ROM is a fresh cartridge, not a load failure. The store sends a seed by path whenever the
 // file exists, and a file that opens and is empty is an empty payload, which is a resource (a blank battery) as a
 // zero-length byte block is; only a file that cannot be opened is refused (docs/modular-graph-phase-c3-design.md
-// sections 4 and 10). Before that rule, every verb that boots through the `.sav` path - add, a reset whose readSram
-// answers nothing, a project load's adopt - failed on the ROM beside such a file.
+// sections 4 and 10). Refusing an empty one would fail every verb that boots through the `.sav` path (add, a reset
+// whose readSram answers nothing, a project load's adopt) on the ROM beside such a file.
 //
 // The cartridge is the fixture console's tone.rpfix (consolefix): a cart with no battery, whose readSram answers
 // nothing, as the reset path needs. mGB cannot take it (its cart has no battery, yet readSram answers its 32 KB of

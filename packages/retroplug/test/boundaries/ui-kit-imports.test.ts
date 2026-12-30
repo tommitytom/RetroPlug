@@ -1,9 +1,9 @@
-// The kit's move (docs/modular-graph-phase-f4c-design.md section 4.2): the shell's React widgets are @retroplug/ui-react's
-// now, so every file of the kit's ts/ui tree is re-exported by its index, no file under packages/retroplug/ui reaches one
-// at its old path, and every name the shell imports from the package is one the index publishes.
+// The kit (docs/modular-graph-phase-f4c-design.md section 4.2): the shell's React widgets are @retroplug/ui-react's,
+// so every file of the kit's ts/ui tree is re-exported by its index, no file under packages/retroplug/ui reaches one
+// at a shell path, and every name the shell imports from the package is one the index publishes.
 //
-// The walk is the compiler's, as the boundary check's is (test/boundaries/run-ui-kit-walk.mjs): a grep would match the
-// comments that still describe where each widget came from, and would miss a specifier spelled any other way.
+// The walk is the compiler's, as the boundary check's is (test/boundaries/run-ui-kit-walk.mjs): a grep would match
+// comments that name those paths, and would miss a specifier spelled any other way.
 import { test, expect } from "@retroplug/testing";
 import { tjs, readText } from "@retroplug/testing/tjs";
 

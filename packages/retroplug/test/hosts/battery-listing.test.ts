@@ -1,9 +1,7 @@
 // A battery listing's lines (docs/modular-graph-phase-f4b-design.md section 5.2): the header, one row per saved song
-// and the refusal line, as `n8-load --show-song` prints them. The LSDj listing was recorded from 8a74339b9's `n8-load`
-// `decodeAndPrint` before a cart's rows moved into its tracker integration, and its lines did not move with the code
-// that composes them; trackfix's is the fixture cart's own listing, the vehicle for the composition. A real cart's
-// listing is that cart's (risa's is in
-// risa's repo, test/cli/catalog.test.ts).
+// and the refusal line, as `n8-load --show-song` prints them. The LSDj listing is recorded output, held line for line
+// whichever code composes it; trackfix's is the fixture cart's own listing, the vehicle for the composition. A real
+// cart's listing is that cart's (risa's is in risa's repo, test/cli/catalog.test.ts).
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { savBytes as lsdjSav } from "@retroplug/lsdj/testFixtures";

@@ -1,5 +1,5 @@
 // Many systems fanned across the host's outputs (Stereo / TwoPerInstance / OnePerInstance). The order
-// systems sum in, and OnePerInstance's L-then-R mono association, are what B1's wiring has to reproduce.
+// systems sum in, and OnePerInstance's L-then-R mono association, are what the graph's wiring has to keep.
 // One file per mode (routing-<mode>.test.ts).
 import type { ParityCase } from "./group";
 import { even, type Rig } from "./rig";
@@ -10,8 +10,8 @@ const SR = 48000;
 const blocks = (n: number) => even(n, 512);
 
 // The embedded mGB, then one copied mGB file loaded again per slot (its instances told apart by their sav suffix): Game
-// Boys only, every slot also told apart by the gain each case sets. A sum across cores is no longer held here (the
-// user's decision, 2026-12-05): a console pack's repo holds its own cores.
+// Boys only, every slot also told apart by the gain each case sets. A sum across cores is not held here: a
+// console pack's repo holds its own cores.
 const BY_SLOT: ((rig: Rig) => unknown)[] = [
   (rig) => mgb(rig),
   (rig) => mgbFile(rig),

@@ -1,7 +1,6 @@
 // Load-time missing-file detection + relink over a parsed config. A referenced ROM
 // or paired save that no longer exists on disk (and isn't an embedded blob) is
-// flagged so the UI can locate it before applying the project. Thin subset (rom +
-// sram); kit samples land with the kits domain. Port of missingFiles.ts.
+// flagged so the UI can locate it before applying the project. Covers rom + sram.
 import { test, expect } from "@retroplug/testing";
 import { scanMissingFiles, relinkInConfig, autoFindSiblings } from "../../src/projectMissing";
 import { DEFAULT_SETTINGS, type ProjectConfig } from "../../src/projectConfig";

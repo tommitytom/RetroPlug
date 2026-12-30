@@ -62,19 +62,19 @@ test("the controller layer's launch bytes move a real cart, on both MIDI channel
 });
 
 // NOT COVERED HERE: what the cart does once the host transport starts clocking it. That is already
-// lsdj-midimap.test.ts ("the midiMap role clocks the cart"), and an attempt to repeat it in this file
-// behaved oddly in a way that turned out to be about the harness rather than about the launch path - a
-// second LsdjProbe in the same process saw the row jump once at transport-start and then freeze, while
-// the steps kept advancing. Worth understanding before anyone builds on it, but it is a probe-lifecycle
-// question, not a controller one, so it is recorded rather than papered over with a loose assertion.
+// lsdj-midimap.test.ts ("the midiMap role clocks the cart"), and repeating it in this file behaves oddly in a
+// way that is about the harness rather than about the launch path: a second LsdjProbe in the same process sees
+// the row jump once at transport-start and then freeze, while the steps keep advancing. Worth understanding
+// before anyone builds on it, but it is a probe-lifecycle question, not a controller one, so it is recorded
+// rather than papered over with a loose assertion.
 
 // --- the pipeline a real project actually runs -----------------------------------------------------
 //
 // Everything above hand-writes `mode: "midiMap"`. A real project does not: `lsdj-sync` defaults to
-// `midiSync`, and nothing made it agree with the controller - so enabling a Launchpad on a fresh cart
-// clocked it for a mode it was not in, sent launches nowhere, and left LSDj sitting on "WAIT". Reported
-// from a hardware session. These drive the cart through the graph buildGraph places for a project, whose
-// controller forces its cart's sync mode, so what is under test is the pipeline a project would really produce.
+// `midiSync`, and if nothing made it agree with the controller, enabling a Launchpad on a fresh cart
+// would clock it for a mode it is not in, send launches nowhere, and leave LSDj sitting on "WAIT". So
+// these drive the cart through the graph buildGraph places for a project, whose controller forces its
+// cart's sync mode, so what is under test is the pipeline a project really produces.
 
 /** A project with the roles a freshly built LSDj cart has, with the STORED (default) sync mode, and `controller`. */
 const lsdjProject = (controller: GraphController | null, mode = "midiSync", tempoDivisor = 1): ProbeProject => ({
@@ -140,7 +140,7 @@ test("at a tempo divisor of 2, launches cued for a row's end land as the cart's 
   // MI.MAP clocks the cart at 24 / tempoDivisor ticks a quarter, so at divisor 2 a row of 96 ticks lasts eight
   // quarters, 4 s at 120 BPM. The session's predictor walks the same division, so a launch quantised to the end of a
   // row is released as the cart plays that row's last step, and the cart plays each row through before the cued one.
-  // Walking every host tick, the predictor turned over halfway, and the cart left each row on step 8 of its 16.
+  // A predictor walking every host tick would turn over halfway, and the cart would leave each row on step 8 of its 16.
   const ticks = songRowTicks(SongSchema.parse(songJson));
   const controller = enabled({ appConfig: { quantise: "rowEnd" }, songRowTicks: ticks });
   const p = LsdjProbe.create({ song: SONG, project: () => lsdjProject(controller, "midiSync", 2) });

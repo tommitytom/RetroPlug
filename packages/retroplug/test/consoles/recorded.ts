@@ -1,8 +1,6 @@
-// RECORDED, not computed (the Game Boy rows; the other consoles' rows left with their packs, each one's own test/cli):
-// the answers the code at 96d748e5c gave over test/consoles/cases.ts, taken BEFORE the console descriptors existed
-// (test/consoles/registry.test.ts compares the descriptors to them). The recorder bundled the old src/platform.ts
-// (detectPlatform, romHasBattery) and src/graph/buildGraph.ts (systemKnobs, droppedKnobs, buildGraph, exportModeOf)
-// with esbuild and printed what they answered; nothing here is a hand-written expectation.
+// RECORDED, not computed: the answers for test/consoles/cases.ts (the Game Boy's; each other console's are in its own
+// pack's test/cli), which test/consoles/registry.test.ts holds the console descriptors to. Nothing here is a
+// hand-written expectation.
 //
 // Each record is data, so a diff says exactly which answer moved:
 //
@@ -297,7 +295,7 @@ export const RECORDED_KNOBS: readonly RecordedKnob[] = [
   ["rp.sameboy.gb", "nope", "\"removeDcOffset\"", "-", "-", "-", false],
   ["rp.sameboy.gb", "nope", "\"gbl\"", "-", "-", "-", false],
   ["rp.sameboy.gb", "nope", "\"/sd\"", "-", "-", "-", false],
-  // idleSkip, the Game Boy's speed knob, postdates the pre-descriptor record: these rows are systemKnobs' answers.
+  // idleSkip, the Game Boy's speed knob, is not in the recording: these rows are systemKnobs' answers.
   ["rp.sameboy.gb", "idleSkip", "undefined", "-", "-", "-", true],
   ["rp.sameboy.gb", "idleSkip", "null", "-", "-", "-", true],
   ["rp.sameboy.gb", "idleSkip", "0", "-", "-", "-", true],

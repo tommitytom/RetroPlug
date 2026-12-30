@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Drives the kit-move walk for test/boundaries/ui-kit-imports.test.ts: the shell's React widgets live in
-// @retroplug/ui-react, the kit's index re-exports every one of them, and no file under packages/retroplug/ui still
-// reaches a moved module at its old path.
+// Drives the kit walk for test/boundaries/ui-kit-imports.test.ts: the shell's React widgets live in
+// @retroplug/ui-react, the kit's index re-exports every one of them, and no file under packages/retroplug/ui
+// reaches for a kit module at a shell path.
 //
 // The walk is the compiler's, as check-boundaries.mjs's is: TypeScript's scanner (ts.preProcessFile) finds every
 // specifier a compiler follows, so an old path is caught however it is spelled (a value import, a type import, an
 // `export ... from`, a type-position `import("x")`), and its parser names what each import declaration binds, so the
 // kit's index is checked against the names the shell actually imports. Nothing here greps for a path, which would match
-// the comments that still describe the move.
+// comments that name it.
 //
 //   node test/boundaries/run-ui-kit-walk.mjs [--root <dir>]
 //
@@ -31,8 +31,8 @@ const KIT = "packages/ui-react/ts/ui";
 const KIT_INDEX = `${KIT}/index.ts`;
 const SHELL_UI = "packages/retroplug/ui";
 
-/** The modules that moved into the kit, as the shell had them: a relative import landing on one of these is the reach
- *  the move removed. */
+/** The shell paths a kit module must not be reached at: a relative import landing on one of these, file or no file,
+ *  goes round the kit's index. */
 const MOVED = [
   "packages/retroplug/ui/lvgl/lv.ts",
   "packages/retroplug/ui/lvgl/Box.tsx",
@@ -50,7 +50,7 @@ function walk(dir, out = []) {
   for (const entry of readdirSync(dir).sort()) {
     const path = join(dir, entry);
     if (statSync(path).isDirectory()) {
-      // The generated menu table names every package, so it is no shell file a module is moved out of.
+      // The generated menu table names every package, so the rule does not judge it.
       if (entry !== "generated") walk(path, out);
     } else if (/\.(ts|tsx)$/.test(entry)) {
       out.push(path);
@@ -153,8 +153,8 @@ for (const file of walk(join(root, SHELL_UI))) {
       oldPathImports.push({ file: shown(file), specifier });
       continue;
     }
-    // A specifier that lands on no file but spells a moved module's own name is the same reach, told by the path it
-    // would resolve at rather than by a file that still exists.
+    // A specifier that lands on no file but spells a listed module's own name is the same reach, told by the path it
+    // would resolve at rather than by a file that exists.
     const spelled = [...oldPaths].find((path) => path.replace(/\.tsx?$/, "") === resolve(dirname(file), specifier));
     if (landed === null && spelled !== undefined) oldPathImports.push({ file: shown(file), specifier });
   }

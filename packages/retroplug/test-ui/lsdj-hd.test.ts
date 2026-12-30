@@ -88,7 +88,7 @@ test("the LSDj HD player opens from the instance menu and Esc returns to the gri
   // The view SCALES TO FIT the window instead of being cropped by it. The harness display is 480x432
   // (aspect 1.111) and the HD grid is 792x576 (aspect 1.375) - wider - so fitting it leaves flat
   // letterbox bands top and bottom, and the middle carries content. Filling the window instead (LVGL's
-  // COVER, which is what the inner-align constant used to select) would crop the left and right edges
+  // COVER) would crop the left and right edges
   // away and leave no flat bands at all.
   expect(rowIsFlat(snap, 0)).toBeTruthy();
   expect(rowIsFlat(snap, snap.height - 1)).toBeTruthy();

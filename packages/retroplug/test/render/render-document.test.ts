@@ -1,6 +1,6 @@
 // What a render's graph document carries (docs/modular-graph-phase-c2-design.md section 5): runRenderJob builds its
 // system through the stores, so the instance's own configuration rides the system node the store publishes, not just
-// the store's state. This was the UI's System > Render path, which dropped the gain it was handed.
+// the store's state. This is the UI's System > Render path too, so a gain it is handed must reach the document.
 //
 // A mock backend and a silent driver: the audio is nothing here, only the document the store published.
 // It runs the library in-process, on an exact-blocks engine; the bytes users get are the render baseline's.

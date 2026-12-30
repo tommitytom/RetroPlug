@@ -1,7 +1,7 @@
-// Proves the per-block WRAM seam (plan Part A): backend.readRam(id) — bound on the EMULATOR facet the
-// plugin uses, read from the race-free SnapshotRegistry triple — returns the live core's work RAM, is
+// Proves the per-block WRAM seam: backend.readRam(id), bound on the EMULATOR facet the
+// plugin uses and read from the race-free SnapshotRegistry triple, returns the live core's work RAM, is
 // republished EVERY block (so it tracks playback within one render, unlike the ~2Hz readState/readSram),
-// and feeds the LSDj runtime reader exactly as the plugin overlay will.
+// and feeds the LSDj runtime reader exactly as the plugin overlay does.
 import { test, expect, skip } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
 import { createAudioDriver } from "../src/audioDriver";
@@ -52,14 +52,14 @@ test("readRam publishes live WRAM per block on the emulator facet, and drives th
 
   audio.renderAudio(6000); // to the SONG screen
 
-  // The snapshot read matches the live-core read (byte-identical 32K WRAM) at a settled point — proving
+  // The snapshot read matches the live-core read (byte-identical 32K WRAM) at a settled point, proving
   // the SnapshotRegistry ram triple carries the real region, not stale/zeroed data.
   const viaSnapshot = be.readRam(id)!;
   const viaLive = be.readMemory(id, MemoryRegion.Ram)!;
   expect(viaSnapshot.length).toBe(0x8000); // 32K CGB WRAM
   expect(eq(viaSnapshot, viaLive)).toBeTruthy();
 
-  // Per-block freshness: START then a SHORT render (< the 0.5s state interval) — readRam already reflects
+  // Per-block freshness: START then a SHORT render (< the 0.5s state interval): readRam already reflects
   // the flipped ARE_CHANNELS_PLAYING flags, which a coarse ~2Hz savestate-derived read could not.
   audio.pressButton(id, START, true);
   audio.renderAudio(120);
@@ -77,11 +77,10 @@ test("readRam publishes live WRAM per block on the emulator facet, and drives th
   expect(s.screen).toBe("song");
 });
 
-// Regression: a live SameBoy model switch RESIZES the WRAM region (CGB 32K ↔ DMG 8K). The snapshot slot
+// A live SameBoy model switch RESIZES the WRAM region (CGB 32K ↔ DMG 8K). The snapshot slot
 // carries a length prefix + headroom instead of being pinned to the construct-time size, so readRam tracks
-// the new size every block. (Before the fix, the registry only republished on an EXACT size match, so any
-// resize froze readRam at the pre-switch snapshot forever.) The switch is the Game Boy node's model setting, a
-// label.
+// the new size every block (a registry that republished only on an EXACT size match would freeze readRam at
+// the pre-switch snapshot on any resize). The switch is the Game Boy node's model setting, a label.
 test("readRam tracks a live model switch that resizes WRAM (CGB 32K → DMG 8K), never freezing", () => {
   const be = createRealBackend();
   if (!be.fileExists(LSDJ)) skip(`lsdj-wram-model-switch: LSDj ROM not found at ${LSDJ}`);
@@ -100,7 +99,7 @@ test("readRam tracks a live model switch that resizes WRAM (CGB 32K → DMG 8K),
   audio.renderAudio(2000); // a block republishes the (now smaller) region
 
   const dmgRam = be.readRam(id)!;
-  expect(dmgRam.length).toBe(0x2000); // 8K DMG WRAM — NOT the frozen 32K pre-switch snapshot
+  expect(dmgRam.length).toBe(0x2000); // 8K DMG WRAM, NOT the frozen 32K pre-switch snapshot
   expect(eq(dmgRam, be.readMemory(id, MemoryRegion.Ram)!)).toBeTruthy(); // and it's the live region, not stale
   console.log(`[lsdj-wram-model-switch] post-switch readRam=${dmgRam.length} bytes (was 0x8000)`);
 });

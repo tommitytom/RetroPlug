@@ -1,4 +1,4 @@
-// ProjectStore export/import over the REAL native Backend — now with real SameBoy cores. The
+// ProjectStore export/import over the REAL native Backend, with real SameBoy cores. The
 // pump reads real savestate/SRAM, frames a real-miniz PKZIP, and round-trips. Savestates are
 // always present (any booted core); SRAM only for battery carts, so the file-backed system
 // uses gbRomBattery() and we don't assume mGB has SRAM. Observable outcomes only.
@@ -71,6 +71,6 @@ test("export then load: round-trips systems + settings; the archive re-seeds the
   expect(project.settings().zoom).toBe(4);
 
   // The import re-seeded the real core from the archive; the pump now reads those same SRAM
-  // bytes back — proving seed → boot → snapshot → zip → unzip → reboot round-trips real bytes.
+  // bytes back, proving seed → boot → snapshot → zip → unzip → reboot round-trips real bytes.
   expect(be.readSram(v[1].id)!).toEqual(exportedSram);
 });

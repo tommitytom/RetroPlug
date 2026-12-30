@@ -1,6 +1,6 @@
 // The Songs pipeline is BYTE-LEVEL: operations edit the raw SAV and never round-trip song data through the
 // Song model (the model is only a lossless byte round-trip WITH a template, which stored projects don't get,
-// so the old model-based path silently corrupted ~300 bytes/song → wrong instruments). These tests prove the
+// so a model-based path silently corrupts ~300 bytes/song → wrong instruments). These tests prove the
 // edits AND the key regression: an op must leave every untouched song byte-identical.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
@@ -16,7 +16,7 @@ import { deepEqual } from "@retroplug/testing/deepEqual";
 import { gbRomBattery } from "./fixtures";
 
 // A valid 0x8000 song with a sentinel byte poked into a region the Song MODEL drops (first no-template diff
-// is 0x1730) — so a model round-trip without a template (the OLD encodeSav bug) would clobber it, but a
+// is 0x1730), so a model round-trip without a template (encodeSav with no template) would clobber it, but a
 // byte-level op preserves it exactly.
 function songWithSentinel(tempo: number, sentinel: number): Uint8Array {
   const raw = savFrom({ workingSong: { settings: { tempo } } }).subarray(0, 0x8000).slice();

@@ -41,7 +41,7 @@ test("Audio Routing on a console with pins cycles through Channels, Pins and Ste
   };
   expect(step()).toBe("Audio Routing: 2 Ch / Inst");
   expect(step()).toBe("Audio Routing: 1 Ch / Inst");
-  expect(step()).toBe("Audio Routing: Channels"); // no "(1 GB)" — it read as a gigabyte
+  expect(step()).toBe("Audio Routing: Channels"); // no "(1 GB)": it would read as a gigabyte
   expect(step()).toBe("Audio Routing: Pins");        // pins-only
   expect(step()).toBe("Audio Routing: Stereo Pins"); // pins-only; a pair per pin, for DAW bussing
   expect(step()).toBe("Audio Routing: Stereo");      // wraps

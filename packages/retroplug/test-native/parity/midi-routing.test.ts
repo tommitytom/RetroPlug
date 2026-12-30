@@ -2,8 +2,8 @@
 // system's share of the MIDI shows on its own lanes. The three are Game Boys (the embedded mGB, then the one copied mGB
 // file loaded twice, its instances told apart by their sav suffix), so a mode that hands a system only channels mGB
 // does not listen on leaves that system's pair without a note. Notes go out on all 16 channels, with ties, plus a SysEx
-// (which every mode broadcasts unchanged). The last case switches mode mid-run, which is the path the setMidiRouting
-// fix made reach the audio thread.
+// (which every mode broadcasts unchanged). The last case switches mode mid-run, which covers setMidiRouting
+// reaching the audio thread.
 import { runGroup, type ParityCase } from "./group";
 import { even } from "./rig";
 import { frames, mgb, mgbFile, BOOT_MS, phrase } from "./scenes";

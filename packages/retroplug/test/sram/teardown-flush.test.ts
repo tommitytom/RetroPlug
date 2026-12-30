@@ -1,6 +1,6 @@
 // Closing a cart must not lose its battery. Every path that destroys a core flushes the live battery to
 // its own `.sav` first, so Remove Instance / Replace / Load SRAM / Load State / Reset / a ROM-watch reload
-// no longer discard whatever the cart has played since the last save.
+// never discard whatever the cart has played since the last save.
 //
 // The exception is the reason this file exists: a caller that has just WRITTEN a .sav and is cold-booting
 // from it (a Songs-menu edit, a song import) leaves the live battery holding the PRE-edit bytes, so

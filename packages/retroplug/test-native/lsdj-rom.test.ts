@@ -1,5 +1,5 @@
 // The LSDj ROM asset module (packages/lsdj/ts/rom) against a REAL ROM: read kits/palettes/fonts out of
-// lsdj9_4_2.gb, patch a kit name, write the .gb back, re-open and confirm — and assert the patch is
+// lsdj9_4_2.gb, patch a kit name, write the .gb back, re-open and confirm, and assert the patch is
 // surgical (only the intended bytes changed) and the patched ROM still boots on a real core.
 import { test, expect, skip } from "@retroplug/testing";
 import { lsdjRomTool } from "@retroplug/lsdj/cli";
@@ -142,7 +142,7 @@ test("import-sample splice: compile one sample + rebuild a kit around the existi
   // Compile the one sample (a throwaway 1-sample bank) and pull its nibble bytes.
   const oneBank = await audio.compileKitFormat<KitCompileSpec>("lsdj", { name: "", samples: [{ path: wav, name: "NEW", effects: [] }] });
   const bytes = sampleBytesFromBank(oneBank.bytes, 0);
-  expect(bytes.length > 0).toBeTruthy(); // short-sample compile no longer crashes / drops
+  expect(bytes.length > 0).toBeTruthy(); // a short sample compiles and is kept
 
   // Splice into the stock TR-606, replacing slot 0 (keeps us within the 0x3fa0 budget).
   const rom = LsdjRom.fromBytes(be.readFile(LSDJ)!);
@@ -231,16 +231,16 @@ test("custom-font ROM: fonts detect via the header anchor + palette/font names r
   const rom = LsdjRom.fromBytes(be.readFile(TRIP)!);
   expect(rom.version?.raw).toBe("LSDJ-V9.4.2");
 
-  // Fonts must DETECT even though custom glyphs overwrote the old glyph-tile marker (the reported bug).
+  // Fonts must DETECT even though custom glyphs overwrite the glyph-tile marker.
   const fonts = rom.fonts();
   expect(fonts.length).toBe(3);
   expect(fonts.map((f) => f.name)).toEqual(["ZERO", "ZER1", "KIKO"]); // custom font names (bank-27 table)
-  // Font 1 is the user's custom font — its tiles differ from a fixed graphics font (font 0).
+  // Font 1 is the user's custom font: its tiles differ from a fixed graphics font (font 0).
   const f0 = fonts[0].toObject().tiles;
   const f1 = fonts[1].toObject().tiles;
   expect(f1.some((t, i) => t.some((px, k) => px !== f0[i][k]))).toBeTruthy();
 
-  // Palettes: version-derived count (7, not the old hard-coded 6) + custom names.
+  // Palettes: version-derived count (7) + custom names.
   const palettes = rom.palettes();
   expect(palettes.length).toBe(7);
   expect(palettes.map((p) => p.name)).toEqual(["BRIL", "CRES", "BALL", "FORK", "COLR", "DINK", "SYNT"]);
@@ -279,7 +279,7 @@ test("import a real .png font (main + extended) via the native codec; ROM boots;
   expect(extImg!.height).toBe(120);
   const gfxBefore = rom.fonts()[0].gfxTile(5);
   rom.importFontImage(1, extImg!);
-  const gfxAfter = rom.fonts()[0].gfxTile(5); // gfx is shared — visible from any font view
+  const gfxAfter = rom.fonts()[0].gfxTile(5); // gfx is shared: visible from any font view
   expect(gfxAfter.some((px, k) => px !== gfxBefore[k])).toBeTruthy();
 
   // The patched ROM boots on a real core.
@@ -393,7 +393,7 @@ test("romBytes loads a patched effective ROM (over the on-disk romPath) and boot
   const be = createRealBackend();
   const audio = createAudioDriver();
   if (!be.fileExists(LSDJ) || !be.fileExists(KIT_FILE)) skip(`lsdj-rom romBytes: ROM/kit not found`);
-  // Patch the base ROM IN MEMORY (import DONK.kit into slot 20) — the on-disk .gb is never written.
+  // Patch the base ROM IN MEMORY (import DONK.kit into slot 20): the on-disk .gb is never written.
   const patched = LsdjRom.fromBytes(be.readFile(LSDJ)!);
   patched.importKitFile(20, be.readFile(KIT_FILE)!);
   const effective = patched.bytes();

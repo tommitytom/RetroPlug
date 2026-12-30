@@ -1,4 +1,4 @@
-// resolveDropAction — the drag-and-drop decision table. Given the dropped path(s), the live instance
+// resolveDropAction: the drag-and-drop decision table. Given the dropped path(s), the live instance
 // count, and which tile (if any) the drop hit, decide what to do: load-as-project, replace an instance,
 // load a .sav into one, or pair an orphan .sav. Pure + store-free, so every branch is checked here
 // against the mock backend; the coordinate → tile mapping is in hit-test.test.ts, and the App wiring in
@@ -68,7 +68,7 @@ test("ROM + paired .sav ignores a sibling <rom>.rplg → fresh ROM with the pair
 test("ROM with a sibling <rom>.rplg dropped onto a multi-instance tile → replace, not the sibling project", () => {
   const be = beWith();
   be.seed(RPLG, "{}");
-  // Replace-in-place stays in the current project — the sibling defer only applies to a new-project load.
+  // Replace-in-place stays in the current project: the sibling defer only applies to a new-project load.
   expect(resolveDropAction(be, ctx({ count: 3, targetId: 7, onTile: true }), [ROM])).toEqual({ type: "replace", id: 7, romPath: ROM });
 });
 

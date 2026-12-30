@@ -1,6 +1,6 @@
 // A console pack installed live from the signed index in the UI harness: the runner stages consolefix's archive under
 // ui.romDir() (test-ui/_files.mjs), the index serves it on loopback, downloadPack installs it, and the
-// console it provides opens its own ROM. This is the spike the offers of docs/downloadable-packs-part5-design.md stand
+// console it provides opens its own ROM. This is what the offers of docs/downloadable-packs-part5-design.md stand
 // on: it must hold on every platform the UI tier runs.
 import { test, expect, ui, settle } from "ui-harness";
 import { downloadPack } from "../src/packs/index/downloadPack";

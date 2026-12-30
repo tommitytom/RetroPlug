@@ -63,7 +63,7 @@ test("stageNodeMidi reaches the system node it names, and only that one", () => 
   expect(ram(1)[RAM_LAST_SIZE]).toBe(10);
   expect(ram(2)[RAM_MESSAGES]).toBe(0);
 
-  // The one guard left: nothing to deliver. There is no upper bound any more - the raw ingress has no cap,
+  // The one guard: nothing to deliver. There is no upper bound - the raw ingress has no cap,
   // which is the whole reason a SysEx can get through at all.
   expect(be.stageNodeMidi("sys-1", [])).toBe(false);
   expect(be.stageNodeMidi("sys-4242", SYSEX)).toBeTruthy(); // queued optimistically; no such node

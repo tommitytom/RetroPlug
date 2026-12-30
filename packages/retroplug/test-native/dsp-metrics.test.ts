@@ -1,4 +1,4 @@
-// F5 (cli/spectral-metrics.ts): the timbre metrics move in the right direction - brightness rises with high
+// cli/spectral-metrics.ts: the timbre metrics move in the right direction - brightness rises with high
 // harmonics, harmonicEnergy/THD rise with harmonic content, and the noise floor rises when hiss is added.
 // Pure synthesized signals (deterministic LCG noise, no Math.random) so the assertions are stable.
 import { test, expect } from "@retroplug/testing";

@@ -128,13 +128,13 @@ test("resolvedBindings: forwards keyboardActions from the keyboard profile, game
 
 test("a profile from a NEWER build is never overwritten by this one", () => {
   // The editor does `loadProfile(name) ?? defaultBindingMap()` and saves the result, so the
-  // refusal to READ a newer profile is exactly what used to supply the defaults that replaced it:
-  // one rebind destroyed the file.
+  // refusal to READ a newer profile would itself supply the defaults that replace it, so that
+  // one rebind would destroy the file.
   const { be, store } = setup();
   const fromTheFuture = JSON.stringify({ schemaVersion: BINDINGS_SCHEMA + 1, name: "wasd", keyboard: { Left: ["A"] } });
   be.seed("/config/bindings/wasd.json", fromTheFuture);
 
-  expect(store.loadProfile("wasd")).toBe(null); // refused — and latched read-only
+  expect(store.loadProfile("wasd")).toBe(null); // refused, and latched read-only
   expect(store.saveProfile("wasd", store.loadProfile("wasd") ?? defaultBindingMap())).toBeFalsy();
   expect(be.readText("/config/bindings/wasd.json")).toBe(fromTheFuture); // byte-identical: untouched
 });

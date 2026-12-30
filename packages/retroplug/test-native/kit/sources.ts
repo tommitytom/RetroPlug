@@ -1,12 +1,11 @@
-// The kit baseline's synthesised sources, and what writing and hashing them takes. Every expression is the retired C++
-// suite's signal generator, transcribed: its double arithmetic is JavaScript's own (both are IEEE doubles, and
-// Math.sin on this host is the C library's sin), and each place it rounded to float is a Math.fround here. A binary32
-// product rounded once is exactly binary32 multiplication (the double product of two floats is exact), and a double
-// difference of two floats rounded once is binary32 subtraction, so each fround below is one float operation.
+// The kit baseline's synthesised sources, and what writing and hashing them takes. The golden is recorded from these
+// samples bit for bit, so each expression keeps its operation order and precision: double arithmetic is JavaScript's
+// own (IEEE doubles, and Math.sin on this host is the C library's sin), and each rounding to float is a Math.fround. A
+// binary32 product rounded once is exactly binary32 multiplication (the double product of two floats is exact), and a
+// double difference of two floats rounded once is binary32 subtraction, so each fround below is one float operation.
 //
-// The proof that these are the sources the baseline was recorded from is SOURCE_HASHES: each source's FNV-1a-64 over
-// its float bytes, recorded from the retired C++ suite, which kit-baseline.test.ts holds every source to on the target
-// before it compiles anything.
+// SOURCE_HASHES pins the samples: each source's FNV-1a-64 over its float bytes, which kit-baseline.test.ts holds every
+// source to on the target before it compiles anything.
 
 /** The source signals the baseline's matrix uses. */
 export type Signal = "sine440" | "sine1200" | "quiet" | "chirp" | "noise" | "silence" | "short";
@@ -40,7 +39,7 @@ function chirp(rate: number, frames: number): Float32Array {
   return out;
 }
 
-/** std::mt19937's 32-bit Mersenne Twister, its output sequence as the standard specifies it (the C++ noise source's
+/** std::mt19937's 32-bit Mersenne Twister, its output sequence as the standard specifies it (the noise source's
  *  generator, seeded by its one-word constructor). */
 export class Mt19937 {
   private readonly mt = new Uint32Array(624);
@@ -176,7 +175,7 @@ export function fnv1a64Hex(bytes: Uint8Array): string {
   return hi.toString(16).padStart(8, "0") + lo.toString(16).padStart(8, "0");
 }
 
-/** The float bytes of `samples`, little-endian (the C++ hash reads a float's bytes in memory order on this host). */
+/** The float bytes of `samples`, little-endian (the byte order SOURCE_HASHES is taken over). */
 export function floatBytes(samples: Float32Array): Uint8Array {
   const out = new Uint8Array(samples.length * 4);
   const v = new DataView(out.buffer);

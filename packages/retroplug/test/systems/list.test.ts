@@ -1,9 +1,7 @@
 // Pure systems-list logic: the immutable ordering transforms + the decision kernels
 // (suffix ownership, the paired-sav override test, sibling-ROM pairing, focus
-// fallback). No Backend — every rule is unit-testable in isolation, exactly as the
-// store will compose them. Ports of the native list ordering (PluginDSP.cpp:406-458),
-// the assignSavSuffix ownership predicate, buildSystemFromPath's weakly_canonical
-// override test, and findSiblingRom's candidate loop.
+// fallback). No Backend: every rule is unit-testable in isolation, exactly as the
+// store composes them.
 import { test, expect } from "@retroplug/testing";
 import "../_trackfix";
 import {

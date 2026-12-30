@@ -464,7 +464,7 @@ test("reset of the id a construct-time edit replaced resets what it became, carr
   const rebuilt = store.systems()[0].id;
   expect(rebuilt === id).toBe(false);
   const replacement = store.systems()[0].resources;
-  // The pre-C3 contract: follow the construct-time edit with a reset of the id the caller held.
+  // A caller holding the old id: follow the construct-time edit with a reset of the id the caller held.
   be.log.length = 0;
   be.releaseResourceCalls.length = 0;
   const next = store.reset(id);
@@ -506,8 +506,8 @@ test("the replaced-id map is capped: a very old id stops resolving, the recent o
   be.seed("/roms/a.rpfix", toneRom());
   const first = store.addSystem("/roms/a.rpfix")!;
   // Every construct-time edit replaces the system, so a session that does this hundreds of times must not keep every
-  // id that ever named it. The cap keeps the most recent ones, which is what code written against the old contract
-  // holds: it reset the id it had just edited.
+  // id that ever named it. The cap keeps the most recent ones, which is what a caller that resets the id it just edited
+  // holds.
   for (let i = 0; i < 200; i++) {
     const id = store.systems()[0].id;
     expect(store.setRoleConfig(id, "consolefix", { sdRoot: `/sd/${1000 + i}` })).toBe(true);
@@ -553,9 +553,9 @@ test("a user's ROM replacement is no rebuild: reset of the id it replaced answer
   be.seed("/roms/a.gb", gbRom());
   be.seed("/roms/b.gb", gbRom());
   const first = store.addSystem("/roms/a.gb")!;
-  // Swapping in another game keeps the tile's slot but is not a rebuild of the system that was there: before C3 the
-  // id the caller held named nothing once the ROM its system booted changed, and only a rebuild (reset, reload, a
-  // construct-time edit) kept the old id pointing at the system that carries the new settings.
+  // Swapping in another game keeps the tile's slot but is not a rebuild of the system that was there: the id the
+  // caller holds names nothing once the ROM its system booted changes, and only a rebuild (reset, reload, a
+  // construct-time edit) keeps the old id pointing at the system that carries the new settings.
   const swapped = store.swapRom(first, "/roms/b.gb")!;
   expect(swapped === first).toBe(false);
   expect(store.systems().map((e) => e.id)).toEqual([swapped]);

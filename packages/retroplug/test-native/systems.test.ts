@@ -1,4 +1,4 @@
-// SystemsStore lifecycle over the REAL native Backend — now backed by a real SameBoySystem
+// SystemsStore lifecycle over the REAL native Backend, backed by a real SameBoySystem
 // (a genuine Game Boy core), not a stub. The graph boots the core; readState/readSram
 // return real savestate/SRAM. Assertions are structural (real bytes are non-empty but not a
 // fixed value) and on returned id handles, never absolute ids: every case in a file shares one

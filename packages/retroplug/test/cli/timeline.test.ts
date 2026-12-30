@@ -1,5 +1,5 @@
-// The CLI Timeline builder is pure — build() flattens the fluent calls to a stable ms-sorted event list
-// with no engine involved — so it's unit-testable here in the mock suite. (renderTimeline, which drives a
+// The CLI Timeline builder is pure (build() flattens the fluent calls to a stable ms-sorted event list
+// with no engine involved), so it's unit-testable here in the mock suite. (renderTimeline, which drives a
 // real AudioDriver, is covered natively in test-native/cli-timeline.test.ts.)
 import { test, expect } from "@retroplug/testing";
 import { Timeline, Button } from "../../cli/timeline";
@@ -8,7 +8,7 @@ test("build() stable-sorts events by ms; insertion order breaks ties", () => {
   const evs = new Timeline()
     .midi(500, [0x90, 62, 100])
     .midi(0, [0x90, 60, 100])
-    .midi(0, [0x91, 64, 100]) // same ms as the previous — must keep insertion order
+    .midi(0, [0x91, 64, 100]) // same ms as the previous: must keep insertion order
     .build();
   expect(evs.map((e) => e.ms)).toEqual([0, 0, 500]);
   expect((evs[0] as { bytes: number[] }).bytes).toEqual([0x90, 60, 100]);
@@ -47,7 +47,7 @@ test("at() records a scheduled callback that sorts by ms; build() never invokes 
     .build();
   expect(evs.map((e) => e.kind)).toEqual(["midi", "midi", "at"]);
   expect(evs.map((e) => e.ms)).toEqual([0, 100, 200]);
-  expect(seen).toEqual([]); // build() is pure — the callback is carried, not run
+  expect(seen).toEqual([]); // build() is pure: the callback is carried, not run
   (evs[2] as unknown as { fn: () => void }).fn();
   expect(seen).toEqual(["probe"]);
 });

@@ -8,7 +8,7 @@ test("the gamepad opens the menu and cycles focus between instances (app-action 
   expect(ui.boot()).toBeTruthy();
   ui.pump(30);
 
-  // Add the first instance through the start menu — all gamepad (d-pad nav + A select).
+  // Add the first instance through the start menu: all gamepad (d-pad nav + A select).
   expect(navToPad("Load mGB")).toBeTruthy();
   ui.gamepadTap("a");
   ui.pump(20);

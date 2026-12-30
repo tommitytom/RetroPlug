@@ -21,7 +21,7 @@ test("v2→v3: integer project settings migrate to their string values", () => {
     layout: "grid",
     midiRouting: "fourChannelsPerInstance",
     audioRouting: "onePerInstance",
-    zoom: 4, // a magnitude, not an enum — untouched
+    zoom: 4, // a magnitude, not an enum: untouched
     // Added later, and additive: defaulted in, no migration step. A section lives under `sections` in the parsed model
     // and at the top level of the file (the expectation above is the parsed one).
     sections: DEFAULT_SETTINGS.sections,
@@ -75,7 +75,7 @@ test("a v3 config is a no-op (strings preserved)", () => {
 test("an unknown/out-of-range setting integer falls to the schema default", () => {
   const raw = JSON.stringify({
     schemaVersion: "2",
-    settings: { layout: 99, audioRouting: 7 }, // no such ordinal — migration can't map them
+    settings: { layout: 99, audioRouting: 7 }, // no such ordinal: migration can't map them
     systems: [],
   });
   const cfg = parseConfig(raw);

@@ -168,8 +168,7 @@ test("the fixture-free renders (trackfix songs, the SGB jingle) write the files 
 // The silent twin of trackfix/sync/transport-120bpm, and the engine-level holder of a protocol node's `bytes` wire:
 // that case loads no song, so the sound it renders can only be its sync node's bytes reaching the core, and the
 // same render with the transport stopped must be silent (the node sends nothing then). Together they prove delivery,
-// not only sound. The protocol rig (ProtocolNodes.test.cpp) once held it with the carts' sync case, which left with
-// the carts. Fixture-free, so CI runs it; it writes no golden entry.
+// not only sound. Fixture-free, so CI runs it; it writes no golden entry.
 test("trackfix's sync render with the transport stopped is silent: the node's bytes are its only sound", async () => {
   const missing = missingFixture(be, "none");
   if (missing) skip(`render-baseline: ${missing}`);

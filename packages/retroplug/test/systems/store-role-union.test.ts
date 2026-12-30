@@ -1,10 +1,9 @@
 // A project saved before a role existed must GAIN that role on load.
 //
-// `adopt` used to take stored roles wholesale (`config.roles.length ? config.roles : defaultRoles(...)`),
-// so a provider only ever ran for a project storing NO roles at all. A `.rplg` written before a feature
-// role shipped could therefore never acquire it, and nothing anywhere said so. Met in the wild: an
-// smsggdj project authored before `sms-sync` existed loaded, booted, armed, showed WAIT and ignored the
-// DAW transport forever - diagnosable only by reading the project file.
+// A provider that ran only for a project storing NO roles at all would leave a `.rplg` written before a feature role
+// shipped unable to acquire it, with nothing anywhere saying so: an smsggdj project authored without `sms-sync`
+// would load, boot, arm, show WAIT and ignore the DAW transport forever, diagnosable only by reading the project
+// file.
 //
 // The union is safe precisely because a stored list is NOT a curated selection: `setRoleConfig` only
 // edits a role's config, and there is no removeRole and no `roles.filter` anywhere in src/ or ui/. So a

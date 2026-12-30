@@ -4,8 +4,8 @@
 // the same facet code the CLI mounts - this is the one door a live-MIDI client has.
 //
 // What only this file can hold: the live-MIDI contract at its one edge (docs/modular-graph-phase-f5b-design.md E11).
-// `open("")` opens EVERY hardware input, as the contract says and as `n8-bridge` with no `--midi-in` expects; it read
-// None for a while. A named input opens that port alone, and the count of replies is how many inputs a stream opened.
+// `open("")` opens EVERY hardware input, as the contract says and as `n8-bridge` with no `--midi-in` expects. A named
+// input opens that port alone, and the count of replies is how many inputs a stream opened.
 //
 // Run: pnpm test:native midi-facet
 import { test, expect } from "@retroplug/testing";
@@ -50,7 +50,8 @@ test("the facet lists the scripted machine's hardware ports only", () => {
 test("open('') opens EVERY hardware input: the contract's meaning, and what a bridge with no --midi-in expects", () => {
   const c = client();
   expect(c.open("RetroPlug", "")).toBe(true);
-  // One reply per open input: both ports, so both opened. Read as None, this is zero and nothing ever reaches a cart.
+  // One reply per open input: both ports, so both opened. Were `open("")` read
+  // as None, this would be zero and nothing would ever reach a cart.
   expect(repliesToAWrite(c)).toBe(2);
   c.close();
 });

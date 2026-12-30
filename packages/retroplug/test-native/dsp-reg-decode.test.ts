@@ -1,4 +1,4 @@
-// F6 (cli/reg-decode.ts): decodeExpansionWrites reconstructs expansion-audio registers from a write log,
+// cli/reg-decode.ts: decodeExpansionWrites reconstructs expansion-audio registers from a write log,
 // here from synthetic writes. The case that decodes a real VRC6 ROM's drainEvents log and checks freqReg
 // against the live decoded state runs in a NES pack's repo.
 import { test, expect } from "@retroplug/testing";

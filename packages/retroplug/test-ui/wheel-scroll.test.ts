@@ -1,6 +1,6 @@
 // The mouse wheel scrolls an overflowing menu. LVGL has no wheel handling of its own, so every UI host
 // runs the same shared hit-test scroll (retroplug::ui::scrollAtPoint): the DPF editor from onScroll, the
-// SDL2 standalone from SDL_MOUSEWHEEL — which it simply never handled, so the wheel was dead there — and
+// SDL2 standalone from SDL_MOUSEWHEEL, and
 // this harness from ui.scrollAt. Asserting on the rendered row positions proves the container actually
 // moved, not just that the call returned.
 
@@ -21,7 +21,7 @@ test("the mouse wheel scrolls an overflowing menu, and stops at its ends", () =>
   ui.tapKey(Key.Enter);
   ui.pump(15);
   // Then put the cursor on the LAST row, below the block System just expanded, so the scroll-follow leaves
-  // the container part way down — a known non-top start for the wheel to move away from.
+  // the container part way down: a known non-top start for the wheel to move away from.
   expect(navTo("Duplicate Instance")).toBeTruthy();
   ui.pump(10);
 
@@ -48,7 +48,7 @@ test("the mouse wheel scrolls an overflowing menu, and stops at its ends", () =>
   expect(row().y).toBe(top);
 
   // Bounded at the far end too: a big spin down leaves the last row on-screen rather than scrolling the
-  // content clean out of the viewport. ("Duplicate Instance" is that last row — the instance group sits at
+  // content clean out of the viewport. ("Duplicate Instance" is that last row: the instance group sits at
   // the bottom of the menu, below System / Project / Settings.)
   const win = ui.snapshot();
   ui.scrollAt(px, py, -50);

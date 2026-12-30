@@ -32,7 +32,7 @@ test("buildKeyToButton: the default bindings invert to the native button values"
   expect(m.get(0xe051)).toBe(6); // ShiftL → Select
   expect(m.get(0xe052)).toBe(6); // ShiftR → Select
   expect(m.get(0x08)).toBe(6); // Backspace → Select
-  expect(m.get(0x1b)).toBe(undefined); // Esc is unbound — falls through to the menu handler
+  expect(m.get(0x1b)).toBe(undefined); // Esc is unbound: falls through to the menu handler
 });
 
 test("dpfCodeToKeyName: named codes, printable ASCII, unknown → null", () => {
@@ -49,7 +49,7 @@ test("dpfCodeToKeyName: named codes, printable ASCII, unknown → null", () => {
   expect(dpfCodeToKeyName(0x51)).toBe("Q"); // printable ASCII
   expect(dpfCodeToKeyName(0x7a)).toBe("z"); // case preserved
   expect(dpfCodeToKeyName(0x20)).toBe("Space"); // the word, not the invisible glyph
-  expect(dpfCodeToKeyName(0x00)).toBe(null); // NUL — below printable range
+  expect(dpfCodeToKeyName(0x00)).toBe(null); // NUL: below printable range
   expect(dpfCodeToKeyName(0xe099)).toBe(null); // unknown named-band code
 });
 
@@ -64,7 +64,7 @@ test("keyDisplayName: a stored raw space still shows as Space; other names pass 
   expect(keyDisplayName("Space")).toBe("Space");
   expect(keyDisplayName("Z")).toBe("Z");
   expect(keyDisplayName("Return")).toBe("Enter"); // canonicalised, like a fresh capture would store it
-  expect(keyDisplayName("Nonsense")).toBe("Nonsense"); // unresolvable — shown as-is
+  expect(keyDisplayName("Nonsense")).toBe("Nonsense"); // unresolvable, shown as-is
 });
 
 test("buildKeyToButton: unknown button names + unresolvable keys are skipped", () => {
@@ -108,8 +108,8 @@ test("buildKeyToAction: a contributed id nobody passes as known is skipped, as a
 
 test("buildKeyToAction: only one of the shell's own actions keeps a key, and the later binding wins", () => {
   // Two shell ids on one key is reachable from the editor (capturing Tab for Open Menu while Cycle Next keeps its
-  // Tab default). The old Map.set let the later one replace the earlier, so firing both would change what the key
-  // does today; a contributed id is not a shell id and still accumulates.
+  // Tab default). A plain Map.set lets the later one replace the earlier, and firing both would change what the key
+  // does; a contributed id is not a shell id and still accumulates.
   expect(buildKeyToAction({ OpenMenu: ["Tab"], CycleNext: ["Tab"] }).get(0x09)).toEqual(["CycleNext"]);
   expect(buildKeyToAction({ CycleNext: ["Tab"], OpenMenu: ["Tab"] }).get(0x09)).toEqual(["OpenMenu"]);
 });

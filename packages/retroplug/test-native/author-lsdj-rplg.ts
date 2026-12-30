@@ -1,9 +1,8 @@
 // Author an LSDj `.rplg.zip` fixture (export = PKZIP, carrying the LSDj sav blob) for the real-Reaper
-// DAW-timing renders (the counterpart of
-// the legacy test/ts `lsdj_*_metro|drift` bootstraps). Runs on retroplug-host: compose a store
+// DAW-timing renders. Runs on retroplug-host: compose a store
 // over the real backend, adopt the LSDj ROM with an authored sav + lsdj-sync mode, boot it to the song
 // screen (and, for the MidiSync scenarios, press START to ARM "wait for MIDI clock" so the fixture's
-// savestate captures the armed state — the Reaper host transport then clocks it from t=0), and export.
+// savestate captures the armed state: the Reaper host transport then clocks it from t=0), and export.
 //
 // Scenario + paths are injected at bundle time by tools/author-lsdj-rplg.js.
 //   __SCENARIO__  "midi-metro" | "arduinoboy-metro" | "midi-drift"
@@ -45,7 +44,7 @@ const SONGS: Record<string, { syncMode: SongSettings["syncMode"]; mode: LsdjSync
       rows: [{ chains: [0] }],
       chains: [{ phrases: [0] }],
       // One note per beat (steps 0/4/8/12) on a short, percussive instrument so each beat retriggers a
-      // fresh transient (LENGTH-limited, fast decay) — the drift analyzer pairs each to a click beat.
+      // fresh transient (LENGTH-limited, fast decay): the drift analyzer pairs each to a click beat.
       phrases: [{ notes: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], instruments: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }],
       instruments: [{ type: "pulse", panning: "LeftRight", length: 4, adsr: { initialLevel: 15, decaySpeed: 6 } }],
     },
@@ -61,7 +60,7 @@ const { project, audio } = bootSession();
 
 // Adopt the LSDj ROM with the authored sav (auto-attaches sameboy + lsdj-sync via romProviders), then
 // set the lsdj-sync mode + autoStart for this scenario. The armed state can't be captured in a savestate
-// (it doesn't survive restore), so the fixture is just LSDj cold at the SONG SCREEN — the render arms it:
+// (it doesn't survive restore), so the fixture is just LSDj cold at the SONG SCREEN: the render arms it:
 // MidiSync via autoStart (taps START on transport rise), Arduinoboy via the note-24 MIDI item in the .rpp.
 const id = project.systems.adopt({ romPath: __LSDJ_ROM__ }, { sramBytes: sav });
 if (id == null) throw new Error(`adopt failed for ${__LSDJ_ROM__}`);

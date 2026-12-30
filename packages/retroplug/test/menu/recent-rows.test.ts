@@ -1,8 +1,7 @@
 // The Recent rows and the trackfix Songs > Load row, at the menu level: what a trackfix project's rows
 // look like, that a row reopens the project WITH its song, and that the Songs menu's Load goes through
 // the store's song request - so on a cart that is still booting it waits instead of writing into RAM the
-// boot is about to erase (or cold-booting the cart blank, which is what the live path's refusal used to
-// fall back to).
+// boot is about to erase (or cold-booting the cart blank).
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
@@ -83,8 +82,8 @@ test("Songs > Load on a running trackfix cart loads right there, live - no reboo
 });
 
 test("Songs > Load on a trackfix cart that is still booting parks the request and settles it later", () => {
-  // Before: the live load declined (rightly - the boot would have erased it), and the menu fell back to
-  // the cold-boot path, which boots BLANK. Now the row is a request the frame tick settles.
+  // The live load declines here (the boot would erase it), and a cold boot would boot BLANK, so the row is a
+  // request the frame tick settles.
   const m = tfSongsMenu({ booted: false });
   const builds = m.be.bootedIds.length;
   m.load(1).onSelect!();

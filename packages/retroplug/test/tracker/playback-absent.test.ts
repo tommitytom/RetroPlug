@@ -1,9 +1,8 @@
 // A system whose tracker integration has no `playback` member reads "no sync mode, no signature, no timing table, no
-// reader" (docs/modular-graph-phase-f4a-design.md section 6, edge E3). For a battery that is not the cart's, that is
-// what LSDj's own functions answered before the controller poll went through the integration - which is what the poll
-// relied on, since it asked them of every system. The exceptions are recorded here too, because they are the reason
-// this is a narrowing rather than a no-op: no shipped combination reaches them (MI.MAP drives an LSDj cart), and they
-// are the two cases where a non-LSDj battery used to move the controller's state.
+// reader" (docs/modular-graph-phase-f4a-design.md section 6, edge E3). For a battery that is not the cart's, LSDj's own
+// functions mostly answer the same. The exceptions are recorded here too, because they are the reason an absent member
+// is a narrowing rather than a no-op: no shipped combination reaches them (MI.MAP drives an LSDj cart), and they are
+// the two cases where asking LSDj's functions of a non-LSDj battery would move the controller's state.
 import { test, expect } from "@retroplug/testing";
 import { lsdjIntegration } from "@retroplug/lsdj/lsdjIntegration";
 import { kModernRegions, kSongByteCount } from "@retroplug/lsdj/codec/regions";
@@ -57,16 +56,16 @@ test("E3: the timing table agrees for an image no cart can decode", () => {
 
 test("E3: the timing table DIFFERS for a battery between 32 and 128 KiB (nothing shipped reaches it)", () => {
   // decodeSav reads a 64 KiB image as an early-LSDj one and songRowTicks runs over bytes that are not a song, so the
-  // cart answers a table where an absent member says none. The controller then shaded rows of a battery that is not
-  // an LSDj cart's; MI.MAP never drives one, so no shipped project ever saw it.
+  // cart answers a table where an absent member says none. The controller would shade rows of a battery that is not
+  // an LSDj cart's; MI.MAP never drives one, so no shipped project reaches it.
   expect(otherCart.length >= kSongByteCount && otherCart.length < 0x20000).toBe(true);
   expect(LSDJ.rowTicks(otherCart) !== null).toBe(true);
   expect(ABSENT.rowTicks(otherCart)).toBe(null);
 });
 
 test("E3: the song signature DIFFERS for any image of at least one song bank (nothing shipped reaches it)", () => {
-  // workingSongSignature hashes the song-structure regions of ANY image that long, so a non-LSDj battery used to
-  // report a moving signature - re-publishing the graph and notifying the systems observers on the poll. An absent
+  // workingSongSignature hashes the song-structure regions of ANY image that long, so a non-LSDj battery would
+  // report a moving signature, re-publishing the graph and notifying the systems observers on the poll. An absent
   // member answers 0, which compares equal to itself and so never fires.
   expect(otherCart.length >= kSongByteCount).toBe(true);
   const sig = LSDJ.songSignature(otherCart);
@@ -90,15 +89,16 @@ test("E3: the reader agrees - an absent member and an unsupported build both hav
 // ---- the store's absent path, which is what E3 actually changes -----------------------------------
 
 test("E3: a system that runs no tracker neither publishes nor notifies, and holds no timing table", () => {
-  // The two DIFFERS cases above are what the old poll acted on: a non-LSDj battery moved the signature, so the poll
-  // re-published the graph and notified every observer, and its timing table shaded rows. A system whose integration
-  // has no playback now answers all four reads itself, so none of that fires - the store-level half of E3.
+  // The two DIFFERS cases above are what a poll through LSDj's functions would act on: a non-LSDj battery moves the
+  // signature, so it would re-publish the graph and notify every observer, and its timing table would shade rows. A
+  // system whose integration has no playback answers all four reads itself, so none of that fires: the store-level
+  // half of E3.
   const be = new MockBackend();
   const stores = composeAppStores({ backend: be });
   be.seed("/roms/other.gb", gbRom()); // a Game Boy cart whose title names no tracker
   stores.project.systems.addSystem("/roms/other.gb");
   const id = stores.project.systems.view()[0].id;
-  be.setSram(id, otherCart.slice()); // a 64 KiB battery: the one the OLD poll read a moving signature from
+  be.setSram(id, otherCart.slice()); // a 64 KiB battery: one LSDj's functions read a moving signature from
   stores.project.setSection(CONTROLLER_SECTION, { enabled: true });
 
   let publishes = 0;

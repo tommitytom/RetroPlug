@@ -1,6 +1,6 @@
 // The SRAM auto-save (mirror) write policy: the pure dedup/seed/write decision, and the
 // SramAutoSaver over a MockBackend + real SystemsStore + UserConfigStore. Proves the
-// mode gating (Off/OnProjectSave/Continuous), dirty-hash dedup, seed-vs-write on first
+// mode gating (OnProjectSave/Continuous), dirty-hash dedup, seed-vs-write on first
 // observation, the override write target, and skipping embedded systems.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
@@ -131,8 +131,7 @@ test("flushDirtySram: writes each dirty battery to its sibling .sav, then it's c
 });
 
 test("flushDirtySram writes under either mode — the battery always reaches disk at a save", () => {
-  // Both surviving modes write here; they differ only in whether the idle tick also mirrors. The retired
-  // "Off" was the one that claimed otherwise, and never actually suppressed this path.
+  // Both modes write here; they differ only in whether the idle tick also mirrors.
   const { be, uc, systems, id } = setup();
   uc.setSramAutoSave("OnProjectSave");
   be.setSram(id, bytes(7, 7));
@@ -148,7 +147,7 @@ test("flushDirtySram writes under either mode — the battery always reaches dis
 test("a cart with NO battery is never dirty, so it never grows a stray .sav", () => {
   // A core can publish a non-empty save region for a cartridge whose header declares no battery. Writing
   // that produced a .sav next to a ROM that cannot use one - invisible while it only happened on an
-  // explicit save, and constant once teardown started flushing too.
+  // explicit save, and constant with teardown flushing too.
   const be = new MockBackend("/config");
   const systems = new SystemsStore(be);
   be.seed("/proj/nobat.gb", gbRom()); // a plain GB header: no battery declared
@@ -173,7 +172,7 @@ test("sramDirtyCount / flushDirtySram skip embedded systems (no romPath)", () =>
 
 // --- the semantic signature, through the product's tracker integrations ---
 
-const WORK_HOURS = 0x3fb2; // a ticking work-clock byte — LSDj rewrites it every frame; NOT modeled
+const WORK_HOURS = 0x3fb2; // a ticking work-clock byte: LSDj rewrites it every frame; NOT modeled
 const TEMPO = 0x3fb4; // a meaningful, modeled byte
 
 test("sramSignature asks the product's trackers, then hashes the image", () => {

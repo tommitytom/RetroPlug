@@ -1,6 +1,5 @@
-// The skip directive. A case that cannot run must be reported as SKIPPED, never as a pass — for a long
-// time these suites logged "# SKIP" to stdout and returned, so the case printed `ok` and counted as
-// coverage that had never executed. Nine of the ten assertions here pin the mechanism that replaced it.
+// The skip directive. A case that cannot run must be reported as SKIPPED, never as a pass: a case that logged "# SKIP"
+// to stdout and returned would print `ok` and count as coverage that had never executed.
 //
 // `skip()` throws, and that choice is load-bearing: several test files delegate an entire case to a
 // shared helper, so a sentinel return value would end the helper while the case carried on to its
@@ -59,7 +58,7 @@ test("toThrow re-throws a skip instead of counting it as the throw it was waitin
   // is what makes the matcher work, and it would turn an un-runnable case into a GREEN assertion.
   const e = caught(() => expect(() => skip("fixture absent")).toThrow());
   expect(isSkipShape(e), "toThrow swallowed the skip and passed").toBeTruthy();
-  // A real throw is still matched normally — the guard must not break the matcher it protects.
+  // A real throw is still matched normally: the guard must not break the matcher it protects.
   expect(() => {
     throw new Error("bad byte");
   }).toThrow("bad byte");
@@ -67,7 +66,7 @@ test("toThrow re-throws a skip instead of counting it as the throw it was waitin
 
 test("skip returns never, so `return skip(...)` type-checks in a void body", () => {
   // Eleven call sites in lsdj-playback-probe.test.ts are written `return skip(...)`; this pins that
-  // `never` stays assignable to a void return, which is what let them convert verbatim.
+  // `never` stays assignable to a void return, which is what lets them be written that way.
   const viaReturn = (why: string): void => {
     if (why) return skip(why);
   };

@@ -2,8 +2,7 @@
 // DirectGraph read the wiring with or without a role registry, and a bundle of the planner must not pull in a node's
 // code, a role's zod schema or the app. The tables are live registries seeded by src/generated/protocol.ts, and
 // graph/protocolNodes.ts reads the generated seed, the registries and their checks, and nothing else
-// (src/generated/packages.ts, which imports every package's app module, is where they used to live and must not be in
-// this graph).
+// (src/generated/packages.ts, which imports every package's app module, must not be in this graph).
 //
 // The graph placers are the same rule (docs/modular-graph-phase-f5a-design.md section 6.3): buildGraph reads
 // src/generated/placers.ts, which imports one module per declaring package, so that module must carry types and

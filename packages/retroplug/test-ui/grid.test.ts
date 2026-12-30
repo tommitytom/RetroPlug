@@ -1,11 +1,11 @@
 // The system-grid screen, end to end on the headless display: a tile seeded through the menu shows a
 // live frame (getFrameIfChanged, then a Canvas blit), a menu-driven clone makes a second tile, and clicking a tile
-// focuses it (the other dims). Systems are now added via the menu (Load mGB / Duplicate), so this test
+// focuses it (the other dims). Systems are added via the menu (Load mGB / Duplicate), so this test
 // drives the menu just enough to populate the grid, then asserts the grid behaviour.
 
 import { test, expect, ui, navTo, type WidgetInfo, type UiSnapshot, Key } from "ui-harness";
 
-// True when the snapshot has >1 distinct colour inside `r` — i.e. the tile isn't a flat (unrendered)
+// True when the snapshot has >1 distinct colour inside `r`, i.e. the tile isn't a flat (unrendered)
 // block. A blitted GB frame (boot logo / mGB UI) always varies.
 function regionVaried(snap: UiSnapshot, r: WidgetInfo): boolean {
   const { pixels, width } = snap;

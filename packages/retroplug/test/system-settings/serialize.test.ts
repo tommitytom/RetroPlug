@@ -1,6 +1,5 @@
 // Settings + roles are TS-owned config, so they round-trip through the project
-// serialization — closing the project domain's "rich fields deferred at defaults"
-// gap for these. A customized model role + gain serialize into the thin config and
+// serialization. A customized model role + gain serialize into the thin config and
 // rebuild through the real store; a fresh all-default system emits neither.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";

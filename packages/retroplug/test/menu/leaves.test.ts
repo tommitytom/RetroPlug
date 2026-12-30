@@ -53,7 +53,7 @@ function projectSubmenuWithSystem(be: MockBackend, stores: AppStores): MenuItem[
 }
 
 // The instance-menu System submenu + the anchored system's id (for asserting per-id state/sram bytes).
-// A battery cart (gbRomBattery) so the Save-SRAM rows are live — the save/state leaves exercise a real target.
+// A battery cart (gbRomBattery) so the Save-SRAM rows are live: the save/state leaves exercise a real target.
 function systemMenu(be: MockBackend, stores: AppStores): { id: number; items: MenuItem[] } {
   be.seed("/roms/a.gb", gbRomBattery());
   const id = stores.project.systems.addSystem("/roms/a.gb")!;
@@ -294,7 +294,7 @@ test("composeWindowTitle: version + project (no ROM), dropping empty segments", 
 test("instance title for a tracker cart shows the working song + the ROM's own name (not the filename)", () => {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
-  // A file named "cool.gb" whose cartridge title is "LSDJ-V9.4.2" — the title must reflect the internal name.
+  // A file named "cool.gb" whose cartridge title is "LSDJ-V9.4.2": the title must reflect the internal name.
   be.seed("/roms/cool.gb", lsdjRom("LSDJ-V9.4.2"));
   const id = stores.project.systems.addSystem("/roms/cool.gb")!;
   const song = { formatVersion: 22, rows: [{ chains: [0] }], chains: [{ phrases: [0] }], phrases: [{ notes: [1], instruments: [0] }], instruments: [{ type: "pulse" as const }] };
@@ -361,14 +361,14 @@ test("instance menu Load... opens a NEW project (does not swap the anchored tile
   be.seed("/roms/b.gb", gbRom());
   be.seed("/roms/c.gb", gbRom());
   const anchoredId = stores.project.systems.addSystem("/roms/a.gb")!;
-  stores.project.systems.addSystem("/roms/b.gb"); // a 2nd instance — a real multi-instance project
+  stores.project.systems.addSystem("/roms/b.gb"); // a 2nd instance, a real multi-instance project
   const anchored = stores.project.systems.view().find((s) => s.id === anchoredId)!;
   be.queueBrowse("/roms/c.gb");
 
   findItem(buildInstanceMenu({ ...ctxOf(stores), system: anchored }).items, "inst-load")!.onSelect!();
   await flush();
 
-  // Load… is project-level: the whole project is replaced by a fresh single-system one — not a tile swap
+  // Load… is project-level: the whole project is replaced by a fresh single-system one, not a tile swap
   // (which would keep both instances).
   const view = stores.project.systems.view();
   expect(view.length).toBe(1);
@@ -382,7 +382,7 @@ test("instance menu Replace Instance swaps the anchored instance in place", asyn
   be.seed("/roms/b.gb", gbRom());
   be.seed("/roms/c.gb", gbRom());
   const anchoredId = stores.project.systems.addSystem("/roms/a.gb")!; // slot 0
-  const otherId = stores.project.systems.addSystem("/roms/b.gb")!; // slot 1 — must stay untouched
+  const otherId = stores.project.systems.addSystem("/roms/b.gb")!; // slot 1: must stay untouched
   const anchored = stores.project.systems.view().find((s) => s.id === anchoredId)!;
   be.queueBrowse("/roms/c.gb");
 
@@ -390,7 +390,7 @@ test("instance menu Replace Instance swaps the anchored instance in place", asyn
   await flush();
 
   const view = stores.project.systems.view();
-  expect(view.length).toBe(2); // in place — no add/remove
+  expect(view.length).toBe(2); // in place, no add/remove
   expect(view[0].romPath).toBe("/roms/c.gb"); // the anchored slot now holds the new ROM
   expect(view.find((s) => s.id === otherId)?.romPath).toBe("/roms/b.gb"); // the other instance is untouched
   const spec = be.lastBoot()!;
@@ -445,7 +445,7 @@ test("Audio Routing offers the splits only for a single system (Channels), and t
   // The Audio Routing cycler row, rebuilt fresh each call (picks up the current setting + system count).
   const audioRow = () => findItem(submenuChildren(buildStartMenu(ctxOf(stores)).items, "start-project"), "proj-audio")!;
 
-  // One GB: cycling past OnePerInstance(2) reaches channelSplit — the "Channels" option.
+  // One GB: cycling past OnePerInstance(2) reaches channelSplit, the "Channels" option.
   stores.project.systems.addSystem("/roms/a.gb");
   stores.project.setAudioRouting("onePerInstance");
   expect(audioRow().label).toBe("Audio Routing: 1 Ch / Inst");
@@ -459,7 +459,7 @@ test("Audio Routing offers the splits only for a single system (Channels), and t
   expect(stores.project.settings().audioRouting).toBe("stereo");
 
   // A second system drops EVERY split from the cycle, so stepping past OnePerInstance wraps to Stereo(0)
-  // (native gates it too, so this is UX only — the three per-instance modes stay).
+  // (native gates it too, so this is UX only: the three per-instance modes stay).
   stores.project.systems.addSystem("/roms/a.gb");
   stores.project.setAudioRouting("onePerInstance");
   audioRow().onSelect!();
@@ -487,7 +487,7 @@ test("Audio Routing offers both pin modes for a single fixture console (it decla
   audioRow().onSelect!();
   expect(stores.project.settings().audioRouting).toBe("stereo");
 
-  // Stepping BACKWARDS off Stereo lands on Stereo Pins — the cycler steps the filtered list, so the
+  // Stepping BACKWARDS off Stereo lands on Stereo Pins: the cycler steps the filtered list, so the
   // last row is the pins-only one rather than a fixed index into the full table.
   audioRow().onCycle!(-1);
   expect(stores.project.settings().audioRouting).toBe("stereoPinSplit");
@@ -601,7 +601,7 @@ test("project Export Zip... writes a .rplg.zip archive to the picked path", asyn
 test("project Load Project... opens a read (non-saving) .rplg dialog", async () => {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
-  be.queueBrowse(null); // cancel — we only assert the dialog it opened
+  be.queueBrowse(null); // cancel: we only assert the dialog it opened
 
   findItem(buildStartMenu(ctxOf(stores)).items, "start-project"); // ensure the submenu builds
   const proj = submenuChildren(buildStartMenu(ctxOf(stores)).items, "start-project");
@@ -749,7 +749,7 @@ test("system Save State (quick) writes the live savestate to the ROM's sibling .
 
   findItem(items, "sys-quicksavestate")!.onSelect!();
 
-  expect(be.fileBrowserCalls.length).toBe(0); // pathless — no browser opens
+  expect(be.fileBrowserCalls.length).toBe(0); // pathless: no browser opens
   expect(be.readFile("/roms/a.ss0")).toEqual(stateBytesFor(id)); // rom-sibling slot 0
 });
 
@@ -806,7 +806,7 @@ test("Save SRAM + New SRAM hide/grey out for a battery-less cart; Load SRAM stay
   const fixPlain = sysItems("/roms/plain.rpfix");
   expect(findItem(fixPlain, "sys-quicksavesram")?.disabled).toBe(true);
   expect(findItem(fixPlain, "sys-savesram")?.disabled).toBe(true);
-  // ...and New SRAM… is hidden for a battery-less cart (it creates a save file — nothing to save here), like
+  // ...and New SRAM… is hidden for a battery-less cart (it creates a save file, with nothing to save here), like
   // the Save-SRAM rows; Load SRAM stays live (it seeds the running core, not an on-disk artifact).
   expect(findItem(fixPlain, "sys-newsram")).toBe(undefined);
   expect(findItem(fixPlain, "sys-loadsram")?.disabled).toBeFalsy();
@@ -846,8 +846,8 @@ test("system New SRAM... opens a save dialog, boots blank, and repoints to the c
   expect(seed.length).toBe(0x20000); // native truncates/zero-pads to the cart's real battery size
   expect(seed.every((b) => b === 0)).toBeTruthy(); // blank battery
   expect(be.fileExists("/saves/fresh.sav")).toBe(true); // the fresh save was materialised at the pick
-  // The old target receives the battery the cart was running, NOT the blank one. Before the teardown
-  // flush this file stayed absent, which read as "we left it alone" but meant an unsaved battery was
+  // The old target receives the battery the cart was running, NOT the blank one. Without the teardown
+  // flush this file would stay absent, which reads as "we left it alone" but means an unsaved battery is
   // discarded on the way to a fresh cartridge.
   const old = be.readFile("/roms/a.sav");
   expect(old !== null).toBeTruthy();
@@ -861,7 +861,7 @@ test("system Reset reboots carrying the live battery, no dialog", () => {
 
   findItem(items, "sys-reset")!.onSelect!();
 
-  expect(be.fileBrowserCalls.length).toBe(0); // pathless — no browser opens
+  expect(be.fileBrowserCalls.length).toBe(0); // pathless: no browser opens
   const call = be.lastBoot()!;
   expect(be.replacedBy(call)).toBe(id); // in-place replace
   expect(new Uint8Array(call.sram!.bytes)).toEqual(sramBytesFor(id)); // the live battery carried forward
@@ -1005,7 +1005,7 @@ test("Keyboard Bindings: a bound space reads \"Space\", including a profile hold
   expect(buildKeyToButton(stores.bindings.resolvedBindings().keyboard).get(0x20)).toBe(BUTTON_VALUE.B);
 });
 
-// The Settings → Gamepad Bindings submenu — the gamepad twin of the keyboard editor.
+// The Settings → Gamepad Bindings submenu: the gamepad twin of the keyboard editor.
 function gamepadBindings(stores: AppStores): MenuItem[] {
   const settings = submenuChildren(buildStartMenu(ctxOf(stores)).items, "start-settings");
   return submenuChildren(settings, "set-gamepad-bindings");
@@ -1029,7 +1029,7 @@ test("Gamepad Bindings: gamepad-source capture rows; button + axis-token rebinds
   expect(stores.bindings.loadProfile(active)!.gamepad.A).toEqual(["y"]); // written through to disk
   expect(buildGamepadToButton(stores.bindings.resolvedBindings().gamepad).get("y")).toBe(BUTTON_VALUE.A);
 
-  // Capture Up → a stick direction (half-axis token) — the analog-as-dpad binding form.
+  // Capture Up → a stick direction (half-axis token): the analog-as-dpad binding form.
   gamepadBindings(stores).find((r) => r.id === "bind-gp-Up")!.capture!.onCapture("lefty-");
   expect(stores.bindings.resolvedBindings().gamepad.Up).toEqual(["lefty-"]);
   expect(buildGamepadToButton(stores.bindings.resolvedBindings().gamepad).get("lefty-")).toBe(BUTTON_VALUE.Up);
@@ -1140,8 +1140,8 @@ test("New Project / Load Project / recent Load route through the guarded ctx ops
   await flush();
   expect(calls).toEqual(["new", "load:/picked/proj.rplg"]);
 
-  // A recent entry's Load also routes through ctx.loadProject (was a fire-and-forget project.load). The
-  // entry is a single action row now, so its onSelect IS the load.
+  // A recent entry's Load also routes through ctx.loadProject. The entry is a single action row, so its
+  // onSelect IS the load.
   const recentRows = submenuChildren(buildStartMenu(ctx).items, "start-recent");
   findItem(recentRows, "recent-0")!.onSelect!();
   expect(calls).toEqual(["new", "load:/picked/proj.rplg", "load:/music/song.rplg"]);
@@ -1155,7 +1155,7 @@ test("instance menu Save Project saves to the known path without browsing", asyn
   const anchored = stores.project.systems.view()[0];
 
   stores.project.save("/proj/p.rplg"); // establish a path (clears dirty)
-  stores.project.setLayout("grid"); // Grid — re-dirties the project so the save has an observable effect
+  stores.project.setLayout("grid"); // Grid: re-dirties the project so the save has an observable effect
   expect(stores.project.isDirty()).toBe(true);
 
   findItem(buildInstanceMenu({ ...ctxOf(stores), system: anchored }).items, "inst-save")!.onSelect!();
@@ -1187,7 +1187,7 @@ test("instance menu Save Project opens Save-As for a never-saved project", async
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
   be.seed("/roms/a.gb", gbRom());
-  stores.project.systems.addSystem("/roms/a.gb"); // a manually-built project — no path yet
+  stores.project.systems.addSystem("/roms/a.gb"); // a manually-built project, no path yet
   const anchored = stores.project.systems.view()[0];
   expect(stores.project.currentPath()).toBe("");
   be.queueBrowse("/picked/new.rplg"); // the interactive Save-As pick
@@ -1594,8 +1594,8 @@ test("the SameBoy display rows cycle their role config, gated by model and GB-on
     stores.project.systems.view().find((s) => s.id === id)!.roles.find((r) => r.kind === "sameboy")!.config as Record<string, unknown>;
   const setModel = (m: string) => stores.project.systems.setRoleConfig(id, "sameboy", { model: m });
 
-  // Defaults reproduce what the core did before these were configurable, so adding the rows can't
-  // change how an existing project looks.
+  // The defaults are the core's own, so a project that stores none of these
+  // looks the same as it does with no rows at all.
   expect(cfg().colorCorrection).toBe("disabled");
   expect(cfg().dmgPalette).toBe("grey");
   expect(cfg().lightTemperature).toBe(0);
@@ -1607,13 +1607,13 @@ test("the SameBoy display rows cycle their role config, gated by model and GB-on
   expect(findItem(items(), "sys-light-temp")).toBeTruthy();
   expect(findItem(items(), "sys-dmg-palette")).toBe(undefined);
 
-  // `auto` is a CGB model here — RetroPlug resolves it to CGB-C — so it keeps the CGB rows. This is
+  // `auto` is a CGB model here ( resolves it to CGB-C), so it keeps the CGB rows. This is
   // the case a naive "auto might be DMG" gate would get wrong.
   setModel("auto");
   expect(findItem(items(), "sys-color-correction")).toBeTruthy();
   expect(findItem(items(), "sys-dmg-palette")).toBe(undefined);
 
-  // Every DMG-rendering model gets the palette row and loses the CGB pair — MGB and the Super Game
+  // Every DMG-rendering model gets the palette row and loses the CGB pair: MGB and the Super Game
   // Boys render in DMG mode too, so gating on dmgB alone would hide a control that works.
   for (const m of ["dmgB", "mgb", "sgb", "sgbPal", "sgb2"]) {
     setModel(m);
@@ -1659,7 +1659,7 @@ test("the SameBoy display rows cycle their role config, gated by model and GB-on
   expect(row("sys-light-temp").label).toBe("Light Temp: Cool 20%");
 
   // An off-grid value (hand-edited project, or one written by a build with different steps) still shows
-  // the nearest row rather than falling back to index 0 — that's what nearestIndex is for.
+  // the nearest row rather than falling back to index 0: that's what nearestIndex is for.
   stores.project.systems.setRoleConfig(id, "sameboy", { lightTemperature: 0.73 });
   expect(row("sys-light-temp").label).toBe("Light Temp: Warm 80%");
   // ...and it is NOT silently rewritten just by being displayed.
@@ -1701,7 +1701,7 @@ test("the SameBoy display rows cycle their role config, gated by model and GB-on
 });
 
 test("building the menus never enumerates a sibling audio backend", async () => {
-  // The S3 fault: a builder that asks every backend for its drivers initialises PortAudio and SDL audio at
+  // A builder that asks every backend for its drivers would initialise PortAudio and SDL audio at
   // launch (and on every menu render) whatever the run pinned. The fake describes only the backend IN FORCE and counts
   // every backendDrivers call, so this is the same path the native hook takes.
   const fake = new FakeAudioDevice().install();

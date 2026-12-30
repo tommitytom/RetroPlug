@@ -1,6 +1,6 @@
 // The composition root, proven for LSDj sync: a real project assembled from the app-layer STORES
 // boots LSDj from an authored SYNC=MIDI sav (the store's `adopt` load seam), and the store's
-// `lsdj-sync` role — attached by the ROM provider, toggled via setRoleConfig — is the SOLE clock.
+// `lsdj-sync` role (attached by the ROM provider, toggled via setRoleConfig) is the SOLE clock.
 // This is dsp-lsdj-midisync.test.ts's proof, but driven THROUGH the stores: setRoleConfig(mode)
 // on a feature role publishes the graph with the re-projected structure, so flipping the
 // store's role config is what makes an armed LSDj sing. Whole-mix RMS on a single system = that
@@ -28,7 +28,7 @@ const SYNC_MIDI_SONG: SavInput = {
 
 test("the store's lsdj-sync role is the sole clock that makes an armed LSDj sing", () => {
   const { backend: be, project, audio } = bootSession();
-  if (!be.fileExists(LSDJ)) skip(`app-play-lsdj: LSDj ROM not found at ${LSDJ}`); // no resources on disk (e.g. resource-less CI) — the devcontainer has it
+  if (!be.fileExists(LSDJ)) skip(`app-play-lsdj: LSDj ROM not found at ${LSDJ}`); // no resources on disk (e.g. resource-less CI): the devcontainer has it
 
   // Boot LSDj from the authored SYNC=MIDI sav via the store's load seam. `adopt` reads the real
   // header, so the ROM provider attaches lsdj-sync (mode 1 default). Its publish carries the pipeline,

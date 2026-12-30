@@ -1,4 +1,4 @@
-// Smoke: the whole native pipeline end-to-end — CMake host binary → the
+// Smoke: the whole native pipeline end-to-end: CMake host binary → the
 // Symbol.for("plugin") RPC namespace → the realBackend sync client → an esbuild bundle →
 // the TAP harness → tjs.exit. If configDir round-trips the host's
 // RETROPLUG_USER_CONFIG_DIR, every layer is wired. `CONFIG_DIR` is injected by the

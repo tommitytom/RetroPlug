@@ -1,14 +1,13 @@
-// Front door for headless UI tests. Mirrors the legacy test/harness/ui.ts, but reuses the
-// package's own self-contained test/expect (packages/testing/ts/harness.ts), so the UI
-// suite has NO dependency on the legacy emu harness graph (@retroplug/retroplug etc.).
+// Front door for headless UI tests. It reuses the self-contained test/expect of
+// packages/testing/ts/harness.ts.
 //
 // Usage:
 //   import { test, expect, ui, isFlat, CompType, Key } from "ui-harness";
 //
 // The test runs in the harness's own runtime; `ui.*` drives the booted React UI through the
-// C++ bindings the retroplug-ui-test runner installs on Symbol.for("retroplug-ui") — a
+// C++ bindings the retroplug-ui-test runner installs on Symbol.for("retroplug-ui"): a
 // black-box assert on the rendered LVGL tree + snapshot. Only the render-tree surface is exposed (no
-// legacy loadRom/loadProject/… — system state is driven through the stores over BackendFacade).
+// loadRom/loadProject/…: system state is driven through the stores over BackendFacade).
 
 export { test, expect, skip } from "@retroplug/testing";
 
@@ -19,7 +18,7 @@ export interface WidgetInfo {
   width: number;
   height: number;
   childCount: number;
-  state: number; // lv_obj_get_state bitmask (see State) — e.g. hover/focus
+  state: number; // lv_obj_get_state bitmask (see State), e.g. hover/focus
   text: string; // non-empty only for Text widgets
 }
 
@@ -93,7 +92,7 @@ export function isFlat(snap: UiSnapshot): boolean {
 }
 
 export const ui = {
-  /** Boot the render scaffold + the UI bundle (idempotent — the runner boots it first). */
+  /** Boot the render scaffold + the UI bundle (idempotent: the runner boots it first). */
   boot(): boolean { return rp.boot(); },
   /** Advance the render loop `iterations` blocks (settles the React mount + effects). */
   pump(iterations = 30): void { rp.pump(iterations); },
@@ -120,18 +119,18 @@ export const ui = {
   findFirstByType(compType: number): WidgetInfo | null { return rp.findFirstByType(compType); },
   /** The widget currently focused in the keypad group, or null. */
   focused(): WidgetInfo | null { return rp.focused(); },
-  /** Tap an LVGL key (see Key) — drives focus-group nav + activation. `mod` is the DPF modifier mask
+  /** Tap an LVGL key (see Key): drives focus-group nav + activation. `mod` is the DPF modifier mask
    *  (see Mod) mirrored on the "key" bus, so a test can type a Shift-held (uppercase) character. */
   tapKey(lvKey: number, mod = 0): void { rp.tapKey(lvKey, mod); },
   /** One half of tapKey: a key held across other input, or repeated by the OS (press again without a release). */
   holdKey(lvKey: number, press: boolean): void { rp.holdKey(lvKey, press); },
   /** Click (press+release) at absolute (x,y) → the widget's onClick. */
   clickAt(x: number, y: number): void { rp.clickAt(x, y); },
-  /** Emit a RIGHT-button "mouse" bus press+release at (x,y) — drives the App's right-click open-menu path. */
+  /** Emit a RIGHT-button "mouse" bus press+release at (x,y): drives the App's right-click open-menu path. */
   rightClick(x: number, y: number): void { rp.rightClick(x, y); },
   /** Move the (unpressed) pointer to absolute (x,y) → LVGL hover on the widget under it. */
   moveMouse(x: number, y: number): void { rp.moveMouse(x, y); },
-  /** Turn the mouse wheel `notchesY` notches at absolute (x,y) — positive = away from the user (content
+  /** Turn the mouse wheel `notchesY` notches at absolute (x,y): positive = away from the user (content
    *  moves down). Scrolls the scrollable ancestor under the point, as the plugin + SDL hosts do. */
   scrollAt(x: number, y: number, notchesY: number, notchesX = 0): void { rp.scrollAt(x, y, notchesY, notchesX); },
   /** Emit one SDL controller button transition on the "gamepad-button" bus (name = SDL canonical, e.g.
@@ -156,7 +155,7 @@ export const ui = {
   advance(ms: number): void { rp.advance(ms); },
 };
 
-/** Tap Down until the focused menu row's label contains `substr`, then stop. Order-robust nav — prefer
+/** Tap Down until the focused menu row's label contains `substr`, then stop. Order-robust nav: prefer
  *  this over counting Downs / assuming an item is focused first, so menu reorders don't break tests.
  *  Returns whether the target ended up focused. */
 export function navTo(substr: string, maxSteps = 24): boolean {

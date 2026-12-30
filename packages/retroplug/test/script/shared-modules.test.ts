@@ -1,7 +1,7 @@
 // The shared module sets: every contract is a module named by its own
 // specifier, nothing imports by a relative path, every import names a module of the set (or a txiki builtin, or what
 // the set leaves external), the load order is dependencies first, the build is deterministic, and each host reaches
-// only what it did as its own bundle: the control plane no UI, the dispatcher no UI, the UI no CLI tool.
+// only its own surface: the control plane no UI, the dispatcher no UI, the UI no CLI tool.
 import { test, expect } from "@retroplug/testing";
 import { tjs, readText } from "@retroplug/testing/tjs";
 
@@ -63,8 +63,8 @@ test("the control plane reaches no UI, and the UI no CLI tool", async () => {
   expect(cp.some((p) => p.includes("/packages/retroplug/ui/")), "the control plane reaches the shell's ui/").toBe(false);
   expect(cp.some((p) => /\/node_modules\/react\//.test(p)), "the control plane reaches React").toBe(false);
   expect(cp.some((p) => p.endsWith("src/contributions/registry.ts"))).toBe(true);
-  // The control plane's classes compile to assignments, as its pinned options compiled them: the shell's tsconfig
-  // (tsconfig.base.json, target ES2020) gives the same semantics, and only lv_binding_js's own classes use define.
+  // The control plane's classes compile to assignments: the shell's tsconfig (tsconfig.base.json, target ES2020)
+  // gives those semantics, and only lv_binding_js's own classes use define.
   expect(d.firstHostPublicField).toEqual([]);
   const ui = d.closures["rp:ui"];
   expect(ui.some((p) => p.includes("/packages/retroplug/cli/")), "the UI reaches the CLI").toBe(false);

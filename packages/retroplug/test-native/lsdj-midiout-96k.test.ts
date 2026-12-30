@@ -1,5 +1,5 @@
 // Arduinoboy MIDIOUT (MI.OUT, mode 7) at 96 kHz: the case lsdj-midiout.test.ts runs at 44.1 (./lsdjMidiOut.ts), at a
-// rate whose clocking once decoded five NoteOns, none of them the song's.
+// rate where a wrong clocking decodes NoteOns that are none of the song's.
 import { test } from "@retroplug/testing";
 import { midiOutCase } from "./lsdjMidiOut";
 

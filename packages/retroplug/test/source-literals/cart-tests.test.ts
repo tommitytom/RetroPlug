@@ -1,8 +1,7 @@
 // The tests that ride a cart (BlipToaster, smsggdj, risa) are DATA: packages/retroplug/scripts/cart-tests.json lists
 // them per cart and tier, and lists the few files that may spell a cart id as data under `mentions`. There is no
 // `pending` list: every shell test is off the carts, and a test that rides one without being listed fails below. This
-// test holds the list to the tree, so a cart's tests are removed (milestones 6b to 6d) by reading one list, and a test
-// that starts to ride a cart cannot do so unnoticed.
+// test holds the list to the tree, so a test that starts to ride a cart cannot do so unnoticed.
 //
 // "Rides" is test/source-literals/cart-scan.mjs's definition (its header has it): a cart package import, a cart helper
 // import, a ROM or source name, or a cart's role kind or node type spelled as a string. The scan is Node's, so this

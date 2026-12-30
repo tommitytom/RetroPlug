@@ -1,6 +1,6 @@
 // The context-menu, end to end on the headless display: the start menu (empty project) navigates by
 // arrow keys, selects an action, and the instance menu (opened with Esc over a tile) expands submenus +
-// cycles values. Drives everything through the keypad the way the useFocusGroup primitive claims it —
+// cycles values. Drives everything through the keypad the way the useFocusGroup primitive claims it,
 // proving focus nav (LVGL-native), Enter/CLICKED select, Left/Right cycle, and the tile↔menu swap.
 
 import { test, expect, ui, navTo, Key } from "ui-harness";
@@ -56,7 +56,7 @@ test("the menu navigates, selects an action, cycles a value, and expands a subme
   ui.pump(20);
   expect(ui.findByTestId("tile-1") != null).toBeTruthy();
 
-  // Reopen the instance menu — the peer-only rows now appear.
+  // Reopen the instance menu: the peer-only rows now appear.
   ui.tapKey(Key.Esc);
   ui.pump(10);
   expect(ui.findByTextContaining("Replace Instance") != null).toBeTruthy();
@@ -76,7 +76,7 @@ test("the menu navigates, selects an action, cycles a value, and expands a subme
   ui.tapKey(Key.Esc);
   ui.pump(10);
 
-  // Expand System — the per-instance Save/Load State + SRAM items appear inline, plus the Reset (reboot)
+  // Expand System: the per-instance Save/Load State + SRAM items appear inline, plus the Reset (reboot)
   // reconstruct action. ("New SRAM…" is a real-ROM-only file op, so it's absent for the embedded mGB synth
   // used here; Load SRAM stays available.)
   expect(navTo("System")).toBeTruthy();
@@ -86,16 +86,16 @@ test("the menu navigates, selects an action, cycles a value, and expands a subme
   expect(ui.findByTextContaining("Load SRAM") != null).toBeTruthy();
   expect(ui.findByTextContaining("Reset") != null).toBeTruthy();
 
-  // Scroll-follow (the reported bug): with System expanded the menu overflows the window, so a lower row
-  // like Settings sits below the fold. Navigating to it must scroll the container to keep it visible —
-  // before the fix, keyboard nav moved focus but never scrolled, leaving the selection off-screen.
+  // Scroll-follow: with System expanded the menu overflows the window, so a lower row
+  // like Settings sits below the fold. Navigating to it must scroll the container to keep it visible:
+  // moving focus alone does not scroll, which would leave the selection off-screen.
   expect(navTo("Settings")).toBeTruthy();
   ui.pump(10);
   const win = ui.snapshot();
   const settingsRow = ui.findByTextContaining("Settings")!;
   expect(settingsRow.y >= 0 && settingsRow.y < win.height).toBeTruthy();
 
-  // Expand Settings — its children appear inline.
+  // Expand Settings: its children appear inline.
   ui.tapKey(Key.Enter);
   ui.pump(10);
   expect(ui.findByTextContaining("Default Zoom") != null).toBeTruthy();

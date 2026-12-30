@@ -1,6 +1,6 @@
 // Gamepad left-STICK hold-to-repeat in the menu: a deliberate stick push edge-detects (axisToken
 // hysteresis) into one move + an armed repeat, so a held stick keeps moving the selected row exactly like
-// a held d-pad button — after the same pause, at the same period. Returning the stick to centre stops it.
+// a held d-pad button: after the same pause, at the same period. Returning the stick to centre stops it.
 // The d-pad repeat (gamepad-repeat*.test.ts) already covers value cycling; this covers the stick's move
 // path. Timing margins match that file: the harness advances the LVGL tick 23ms per pump() frame and the
 // Menu repeats at 400ms (first repeat ≈ 414ms) then every 100ms (≈ 115ms), so ~575ms fires two repeats.
@@ -31,7 +31,7 @@ test("holding the left stick repeats the move after a pause, and centring stops 
   expect(ui.focused()!.text.includes("Project")).toBeTruthy();
   const settled = ui.focused()!.text;
 
-  // Centre the stick: the repeat stops. 920ms is ~8 repeat periods — without the release the cursor would
+  // Centre the stick: the repeat stops. 920ms is ~8 repeat periods: without the release the cursor would
   // have already run on to the last row (Settings).
   ui.gamepadAxis("lefty", 0);
   ui.pump(framesFor(920));

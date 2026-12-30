@@ -1,7 +1,6 @@
 // A full-window overlay owns ALL input, including the mouse. App answers "is an overlay up" once, from the
-// overlay list; before that it was a hand-written chain per handler, and the right-click handler's copy left
-// out the in-app file browser - so a right-click while a browse was open quietly opened the instance menu
-// underneath it, which then appeared the moment the browse closed. The headless harness installs no native
+// overlay list, for every handler: a right-click handler that missed the in-app file browser would quietly open
+// the instance menu underneath an open browse, to appear the moment it closed. The headless harness installs no native
 // file dialog, so "Load..." opens the in-app browser here, exactly as on a helper-less host.
 
 import { test, expect, ui, navTo, Key } from "ui-harness";

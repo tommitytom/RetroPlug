@@ -1,8 +1,8 @@
-// The feature roles that have a protocol node, for a registry a test builds by hand: every one is its package's own
-// now, in the order the app's list always registered them (mgb, nes-n8-midi, lsdj-sync). Same as test/_coreRoles.ts: a
-// helper for the test tree, not an app module, so a test that needs "a registry with the feature roles" keeps one
-// list. The carts' sync roles are not in it: a cart test that needs one registers it beside this call. lsdj-assets,
-// and risa-assets have no protocol node and a test registers them by name (registerLsdjAssetsRole,
+// The feature roles that have a protocol node, for a registry a test builds by hand: every one is its package's own,
+// in the order the app's list registers them (mgb, nes-n8-midi, lsdj-sync). Same as test/_coreRoles.ts: a helper for
+// the test tree, not an app module, so a test that needs "a registry with the feature roles" keeps one list. The
+// carts' sync roles are not in it: a cart test that needs one registers it beside this call. lsdj-assets and
+// risa-assets have no protocol node and a test registers them by name (registerLsdjAssetsRole,
 // registerRisaAssetsRole).
 import type { RoleRegistry } from "@retroplug/core/systemRoles";
 import { NES_N8_MIDI_ROLE } from "@retroplug/n8/app";

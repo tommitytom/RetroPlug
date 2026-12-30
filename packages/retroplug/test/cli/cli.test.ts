@@ -1,4 +1,4 @@
-// Guards the CLI dispatcher's top-level help — it must render straight from each tool's own name + summary
+// Guards the CLI dispatcher's top-level help: it must render straight from each tool's own name + summary
 // (the registry), so adding a tool auto-appears in the index with no C++ / dispatcher edits. The routing
 // itself (reading hostArgs, exit codes) is exercised end-to-end against the built binary; here we cover the
 // pure formatting + that the real registry is wired.
@@ -19,7 +19,7 @@ test("cli: topLevelHelp shows the version banner + every tool's name + summary, 
 });
 
 test("cli: the command index is the shell's six, then the packages' in product order", () => {
-  // E1: only the ORDER changed. The shell's own commands come first, then each package's in
+  // The order: the shell's own commands come first, then each package's in
   // `retroplug.products.desktop` order (launchpad, lsdj, n8), which is the same order the menus' contributed entries
   // land in. The carts' tools (risa-rom and n8-sync) are risa's pack's (test/cli/cli-tools.test.ts); bliptoaster-rom
   // is its pack's (BlipToaster's repo: retroplug/test/cli/tool.test.ts).
@@ -39,8 +39,8 @@ test("cli: the real registry exposes render with a summary and non-empty help", 
 });
 
 test("cli: every tool's summary and help are the recorded ones", () => {
-  // Recorded from the pre-F4b binary (`recorded-help.json`), which printed each tool's own help text, so a move either
-  // changed a byte a user reads or did not. The index's order is E1's one change; the lines themselves are not.
+  // `recorded-help.json` records each tool's help text, so any change to a byte a user reads fails here. The order of
+  // the index is not part of this record; the lines themselves are.
   const recorded = recordedHelp as { name: string; summary: string; help: string }[];
   expect(tools().length).toBe(recorded.length);
   for (const want of recorded) {
@@ -52,10 +52,10 @@ test("cli: every tool's summary and help are the recorded ones", () => {
 });
 
 test("cli: the whole command index is the recorded rows, in the registry's order", () => {
-  // `recorded-index.json` is the pre-F4b binary's index exactly as it printed it, kept verbatim so the record stays a
-  // recording. E1's one change is the order, which the names test above pins; rebuilding the index from the record in
-  // the registry's order holds every row's own text (the columns included) to what the old binary printed, and fails
-  // for a row the record lacks or one no tool answers to. Taken at v0.8.0, the version the recording was made at.
+  // `recorded-index.json` is a recording of the printed index, kept verbatim. Its order differs from the registry's,
+  // which the names test above pins; rebuilding the index from the record in the registry's order holds every row's
+  // own text (the columns included) to the recording, and fails for a row the record lacks or one no tool answers to.
+  // The recording's version banner is v0.8.0.
   const lines = recordedIndex.split("\n");
   const isRow = (line: string): boolean => /^ {2}\S/.test(line);
   const first = lines.findIndex(isRow);

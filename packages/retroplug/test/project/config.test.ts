@@ -1,6 +1,6 @@
 // The project config model + codec: schema-version check, building a thin config
 // from the live systems, and the serialize/parse round-trip with relative↔absolute
-// path rebasing. Ports schemaVersions.ts + the ProjectConfig shape. TS owns the
+// path rebasing. TS owns the
 // config (produces + consumes the JSON); a thin config drops ids + default fields so
 // a fresh project round-trips faithfully (native restores the rest via DefaultIfMissing).
 import { test, expect } from "@retroplug/testing";

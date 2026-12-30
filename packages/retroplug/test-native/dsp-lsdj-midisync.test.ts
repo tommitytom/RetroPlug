@@ -1,5 +1,5 @@
 // The flagship: the TS `lsdj-sync` role, running as its script node in the real engine, is the SOLE advancing clock
-// for a real LSDj instance. Its MidiSync behaviour is exactly doc-06's shape: a 0xF8 on the serial input
+// for a real LSDj instance. Its MidiSync behaviour is: a 0xF8 on the serial input
 // every 24th of a quarter note, which its TickClock / walkTicks (packages/lsdj/ts/lsdjSyncNode.ts, over
 // @retroplug/core's clock and ticks) put there.
 //
@@ -22,11 +22,11 @@ const LSDJ = RESOURCES_DIR + "/roms/lsdj/lsdj9_4_2.gb";
 const START = 7; // GameboyButton::Start
 
 // The system's lsdj-sync pipeline at a given LsdjSyncMode (0 = Off, 1 = MidiSync). mode:0 must be
-// EXPLICIT — the role's schema defaults a bare config to MidiSync (clocking).
+// EXPLICIT: the role's schema defaults a bare config to MidiSync (clocking).
 const lsdjSync = (mode: string) => [{ kind: "lsdj-sync", config: { mode } }];
 
 // SYNC=MIDI + chain0 -> phrase0 -> a C note on a hard-panned pulse (the proven cell set). The codec
-// pads every fixed array to full length; syncMode:"Midi" now writes the real LSDj byte 3.
+// pads every fixed array to full length; syncMode:"Midi" writes the real LSDj byte 3.
 const SYNC_MIDI_SONG: SavInput = {
   workingSong: {
     formatVersion: 22,
@@ -40,7 +40,7 @@ const SYNC_MIDI_SONG: SavInput = {
 
 test("the TS lsdj-sync role in the DSP kernel is the sole clock that makes an armed LSDj sing", () => {
   const be = createRealBackend();
-  if (!be.fileExists(LSDJ)) skip(`dsp-lsdj-midisync: LSDj ROM not found at ${LSDJ}`); // no resources on disk (e.g. resource-less CI) — the devcontainer has it
+  if (!be.fileExists(LSDJ)) skip(`dsp-lsdj-midisync: LSDj ROM not found at ${LSDJ}`); // no resources on disk (e.g. resource-less CI): the devcontainer has it
 
   const audio = createAudioDriver();
 
@@ -54,7 +54,7 @@ test("the TS lsdj-sync role in the DSP kernel is the sole clock that makes an ar
     embeddedRom: "",
     savPath: null,
     statePath: null,
-    sramBytes: sav, // a Uint8Array — rides the bridge as-is (rfl::Bytestring)
+    sramBytes: sav, // a Uint8Array: rides the bridge as-is (rfl::Bytestring)
   }, id)).toBeTruthy();
 
   audio.renderAudio(6000); // warm up (transport off) -> LSDj reaches the SONG screen from the sav

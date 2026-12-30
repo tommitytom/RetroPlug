@@ -2,8 +2,8 @@
 // (packages/native/src/main.cpp's ProviderHost, docs/modular-graph-phase-e2-design.md section 6). A plan that places
 // rp.n8.nes acquires the link BY NAME from that registry (rp.host.devices/2), so a host that gives the provider a seat
 // and installs nothing leaves the node on its "no cart" stub: it plans, it renders, and every byte and every capability
-// job it takes goes nowhere. That is a wiring mistake no other test:native case saw, because nothing else here places a
-// cart node.
+// job it takes goes nowhere. That is a wiring mistake no other test:native case sees, because nothing else here places
+// a cart node.
 //
 // What distinguishes the two from TS: rp.n8.nes's capability jobs. The stub (rp::n8::NoCart) refuses every one of them
 // "not connected"; the real link's own answer comes from N8Host, which refuses a battery job that names no ROM (and no

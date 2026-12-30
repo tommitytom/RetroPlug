@@ -1,13 +1,13 @@
 // The keyboard bindings editor, end to end on the headless display. Reaches Settings → Keyboard Bindings
 // from the start menu (no system needed), then drives the capture flow the way a user would: Enter arms a
-// button row (label → "Press a key…"), the next key press rebinds it (write-through — the row relabels
+// button row (label → "Press a key…"), the next key press rebinds it (write-through: the row relabels
 // from the re-resolved profile), and Backspace clears it. Then the profile prompt: New Profile... opens a
 // text overlay, typing + Enter creates & switches to it, a dup-name shows the red error, and Esc cancels
 // without closing the menu (the menuModal Esc guard). Keys ride the raw "key" bus via tapKey.
 
 import { test, expect, ui, Key } from "ui-harness";
 
-const KEY_BACKSPACE = 0x08; // DPF/LVGL backspace — raw-passed by tapKey
+const KEY_BACKSPACE = 0x08; // DPF/LVGL backspace: raw-passed by tapKey
 const keyQ = "Q".charCodeAt(0); // a plain ASCII key to bind
 
 // Tap Down until the focused row's label contains `substr` (robust to exact item ordering).

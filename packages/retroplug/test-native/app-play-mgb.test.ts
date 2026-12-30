@@ -23,7 +23,7 @@ test("mGB plays a MIDI chord driven through the app stores (composition root)", 
   // Embedded mGB → the ROM provider attaches the `mgb` role; the store publishes the projected structure.
   const id = project.systems.loadEmbedded("mgb")!;
   expect(typeof id).toBe("number");
-  // The STORE attached the feature role from the ROM identity — not a hand-written pipeline.
+  // The STORE attached the feature role from the ROM identity, not a hand-written pipeline.
   expect(project.systems.view()[0].roles.map((r) => r.kind).includes("mgb")).toBeTruthy();
 
   audio.renderAudio(1500); // warm up: GB boot + mGB firmware init (discarded)

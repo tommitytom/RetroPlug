@@ -94,7 +94,7 @@ test("the plugin places no controller and no surface, and leaves the cart at the
 });
 
 test("a fresh plugin project writes no controller block, and one already carrying it keeps it byte for byte", async () => {
-  // E8 and E5 in the product without the contributor (docs/modular-graph-phase-f5a-design.md section 8): the
+  // In the product without the contributor (docs/modular-graph-phase-f5a-design.md section 8): the
   // `controller` section is a package's, so a product that carries no package contributing it has no default block to
   // write, and a block a project already carries is kept verbatim - never stripped, never rewritten, so a project
   // that goes back to the standalone loses nothing.
@@ -156,16 +156,16 @@ test("a fresh plugin project writes no controller block, and one already carryin
   const project = JSON.parse(out) as { sections: string[]; carries: boolean; written: string; fresh: string };
   console.log(`# the plugin's project sections: ${project.sections.join(", ") || "(none)"}`);
   expect(project.sections).toEqual([]);
-  // E8: a FRESH project the plugin writes carries no `controller` key at all: no package in its list contributes the
+  // A FRESH project the plugin writes carries no `controller` key at all: no package in its list contributes the
   // section, so there is no default block for it to write.
   expect(project.carries).toBe(false);
   const fresh = JSON.parse(project.fresh) as { settings: Record<string, unknown> };
   expect(Object.prototype.hasOwnProperty.call(fresh.settings, "controller")).toBe(false);
-  // E5: the project that carries one is written back byte for byte as the file had it, which is the whole of "kept":
+  // The project that carries one is written back byte for byte as the file had it, which is the whole of "kept":
   // the comparison is against the INPUT block, not against another build's re-serialisation.
   const written = JSON.parse(project.written) as { settings: Record<string, unknown> };
   expect(written.settings.controller).toEqual(raw.settings.controller);
-  // E9: the `midi` block a standalone wrote goes through the plugin verbatim, like the controller's.
+  // The `midi` block a standalone wrote goes through the plugin verbatim, like the controller's.
   expect(written.settings.midi).toEqual(raw.settings.midi);
   expect(written.settings).toEqual(raw.settings);
   // And the desktop list reads the same block to the same thing, so "kept" is not the plugin's own idea of it.

@@ -1,5 +1,5 @@
 // The in-app file browser core: the glob filter, the request pub/sub, and the MenuTree builder (dirs
-// navigate, files pick + pattern-filter, save mode adds a filename prompt). Pure logic — no LVGL/React.
+// navigate, files pick + pattern-filter, save mode adds a filename prompt). Pure logic: no LVGL/React.
 import { test, expect } from "@retroplug/testing";
 import { globToRegExp, matchesPatterns, requestFileBrowser, getFileBrowserRequest, resolveFileBrowser } from "../src/fileBrowser";
 import { buildFileBrowserMenu } from "../ui/screens/menu/fileBrowserMenu";

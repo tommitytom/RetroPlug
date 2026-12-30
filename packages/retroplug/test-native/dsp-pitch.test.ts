@@ -1,4 +1,4 @@
-// F3 (cli/pitch.ts): detectPitch is accurate on synthesized harmonic tones and does not octave-fold. The case on real
+// cli/pitch.ts: detectPitch is accurate on synthesized harmonic tones and does not octave-fold. The case on real
 // emulator-rendered 2A03 pulse, cross-checked against getApuState().pulse1.frequency, runs in a NES pack's repo.
 import { test, expect } from "@retroplug/testing";
 import { detectPitch, centsError } from "../cli/pitch";
@@ -37,7 +37,7 @@ test("detectPitch distinguishes octaves (110 vs 220) - not octave-folded", () =>
 });
 
 test("detectPitch does NOT octave-fold a PURE sine (the subharmonic-lock regression)", () => {
-  // A pure sine is the degenerate HPS case: without the subharmonic correction it locked onto i0/k (1-2
+  // A pure sine is the degenerate HPS case: without the subharmonic correction it locks onto i0/k (1-2
   // octaves low) at confidence ~1.0. Each of these must read its own frequency, not a subharmonic.
   for (const f of [220, 440, 880]) {
     const p = detectPitch(pureSine(f, 16384), { sampleRate: SR });
@@ -46,7 +46,7 @@ test("detectPitch does NOT octave-fold a PURE sine (the subharmonic-lock regress
 });
 
 test("detectPitch does NOT octave-fold a high fundamental above the HPS bin cap", () => {
-  // Fundamentals above sampleRate/(2*harmonics) (~4410 Hz at 44.1k/5) fell below the hiBin cap and read an
+  // Fundamentals above sampleRate/(2*harmonics) (~4410 Hz at 44.1k/5) can fall below the hiBin cap and read an
   // octave low. A high chip note (~5000 Hz) must resolve near itself.
   const p = detectPitch(harmonicTone(5000, 16384, 3), { sampleRate: SR });
   expect(p.hz > 0 && Math.abs(centsError(p.hz, 5000)) < 25).toBeTruthy();

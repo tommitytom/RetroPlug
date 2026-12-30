@@ -1,4 +1,4 @@
-// ProjectStore: top-level project state — settings, currentPath, dirty, and
+// ProjectStore: top-level project state: settings, currentPath, dirty, and
 // new/save/load over the REAL systems + recent stores. The deep test is the
 // round-trip: save a thin raw-JSON .rplg, reload it, and confirm the systems rebuild
 // (through the actual systems store over seeded ROMs), including missing-file relink.
@@ -123,7 +123,7 @@ test("recents name: a battery cart's own sibling sav is still named in full, sam
   project.save("/roms/a.rplg");
   expect(recent.view()[0].label).toBe("a.sav [a]"); // NOT collapsed to the bare stem - every cart reads alike
 
-  // A second instance of the same ROM takes /roms/a-2.sav — a distinct file, named the same way.
+  // A second instance of the same ROM takes /roms/a-2.sav, a distinct file, named the same way.
   const id = project.systems.addSystem("/roms/a.gb")!;
   project.systems.setFocus(id);
   project.save("/roms/two.rplg");
@@ -223,7 +223,7 @@ test("adoptRomProject: an existing sibling .rplg is tracked, never overwritten, 
   expect(project.isDirty()).toBeTruthy();
   project.adoptRomProject("/roms/a.gb");
 
-  expect(be.readText("/roms/a.rplg")).toBe(sentinel); // untouched — the user's project is preserved
+  expect(be.readText("/roms/a.rplg")).toBe(sentinel); // untouched: the user's project is preserved
   expect(recent.view().map((v) => v.path)).toEqual(["/roms/a.rplg"]); // still tracked
   expect(project.currentPath()).toBe("/roms/a.rplg");
   expect(project.isDirty()).toBeTruthy(); // the pinned paired-sav override survives to the next save
@@ -289,8 +289,8 @@ test("load: a project stamped newer than this build is incompatible", () => {
 
 test("load: a PK archive under a .rplg name errors — a .rplg must be pure JSON, never a zip", () => {
   const { be, project } = newProject();
-  // A `.rplg` whose bytes are a PKZIP (the reverted zip-as-.rplg design). Routing is by extension, so a
-  // `.rplg` is parsed as JSON — PK magic isn't valid JSON → error, and it is NEVER unzipped or silently
+  // A `.rplg` whose bytes are a PKZIP (a zip under the wrong name). Routing is by extension, so a
+  // `.rplg` is parsed as JSON: PK magic isn't valid JSON → error, and it is NEVER unzipped or silently
   // coerced to an empty project. (Zip projects must use `.rplg.zip`.)
   be.seed("/proj/z.rplg", new Uint8Array([0x50, 0x4b, 0x03, 0x04])); // "PK\x03\x04"
   expect(project.load("/proj/z.rplg")).toEqual({ kind: "error" });
@@ -317,7 +317,7 @@ test("setOnChange: the general observer fires on settings edits, save, and new",
   let changes = 0;
   project.setOnChange(() => changes++);
 
-  expect(project.setZoom(4)).toBeTruthy(); // a silent settings setter — now observed
+  expect(project.setZoom(4)).toBeTruthy(); // a silent settings setter: now observed
   expect(changes).toBe(1);
   project.systems.addSystem("/proj/a.gb"); // structural edit marks dirty → onChange too
   expect(changes).toBe(2);
@@ -341,7 +341,7 @@ test("setFocus: fires the focus observer for a re-render but does NOT mark the p
   expect(project.systems.setFocus(b)).toBeTruthy();
   expect(project.systems.focused()).toBe(b);
   expect(focusNotifies).toBe(1);
-  expect(project.isDirty()).toBeFalsy(); // focus is transient — not a project edit
+  expect(project.isDirty()).toBeFalsy(); // focus is transient, not a project edit
 
   expect(project.systems.setFocus(b)).toBeFalsy(); // already focused → no-op, no notify
   expect(project.systems.setFocus(999999)).toBeFalsy(); // unknown id → no-op, no notify

@@ -1,7 +1,7 @@
 // Per-system Save/Load State + SRAM end-to-end against a REAL emulator + real files. The mock store
 // tests (test/systems/store-mutate) prove the orchestration; this proves the real bytes flow:
-// saveState dumps the registry-published savestate to disk (safe WHILE the audio thread runs — the
-// whole point of dropping the audioRunning_ guard, see app-registry), loadState reads it back and
+// saveState dumps the registry-published savestate to disk (safe WHILE the audio thread runs, see
+// app-registry), loadState reads it back and
 // reconstructs the core in place via a stateBytes construct. SRAM slices out of a battery cart's
 // savestate the same way.
 import { test, expect } from "@retroplug/testing";
@@ -21,8 +21,8 @@ test("saveState → disk → loadState round-trips a real core, saving while the
 
   const statePath = CONFIG_DIR + "/mgb.ss0";
 
-  // Save WHILE the background audio thread owns the Engine — the registry read is guard-free (was null
-  // under the old audioRunning_ guard, so a mid-playback save wrote nothing).
+  // Save WHILE the background audio thread owns the Engine: the registry read is guard-free, so a
+  // mid-playback save writes real bytes.
   expect(audio.startAudio()).toBeTruthy();
   audio.sleepMs(80);
   expect(project.systems.saveState(id, statePath)).toBeTruthy();
@@ -69,18 +69,18 @@ test("New SRAM zeros the battery and Reset carries the live battery forward", ()
   const a = store.addSystem(rom)!;
   expect(typeof a).toBe("number");
 
-  // A fresh battery cart powers up with SameBoy's 0xFF fill — so an all-zero result below is a real change,
+  // A fresh battery cart powers up with SameBoy's 0xFF fill, so an all-zero result below is a real change,
   // not a coincidence.
   const fresh = be.readSram(a)!;
   expect(fresh.length > 0 && fresh.some((b) => b !== 0)).toBeTruthy();
 
   // New SRAM cold-boots with an all-zero seed; native sizes it to the cart's battery and the live core
-  // reads blank SRAM. Only a real onActivate zero-fill can prove this — the mock can't.
+  // reads blank SRAM. Only a real onActivate zero-fill can prove this: the mock can't.
   const blanked = store.newSram(a)!;
   expect(blanked !== a).toBeTruthy();
   expect(be.readSram(blanked)!.every((b) => b === 0)).toBeTruthy();
 
-  // Reset carries the *live* (now-blanked) battery forward — not a disk re-read (no .sav was written) and
+  // Reset carries the *live* (now-blanked) battery forward: not a disk re-read (no .sav was written) and
   // not a fresh 0xFF fill. If reset dropped the live battery, this would read 0xFF and fail.
   const rst = store.reset(blanked)!;
   expect(rst !== blanked).toBeTruthy();

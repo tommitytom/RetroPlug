@@ -101,8 +101,7 @@ test("Export of an OVERRIDDEN patch returns the linked file, not the ROM's", asy
 });
 
 // A linked file is a path, and the user is free to move it afterwards. Export then falls back to a patch built from
-// the row's own label (this cart has no bank to copy), as the LSDj copy of these actions falls back to the ROM's. It
-// used to write nothing at all, silently.
+// the row's own label (this cart has no bank to copy), as the LSDj copy of these actions falls back to the ROM's.
 test("Export of an override whose linked file is GONE falls back to the base ROM", async () => {
   const h = boot();
   h.be.seed("/link/moved.tfpatch", encodePatch("GONE"));

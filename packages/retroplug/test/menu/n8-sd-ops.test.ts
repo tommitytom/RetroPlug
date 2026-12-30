@@ -103,7 +103,7 @@ test("N8 Pro (instance menu) shows the card rows when connected, and each browse
     expect(cart.nodeId).toBe(`cart-${cart.system.id}`);
 
     // Load ROM: a ROM-only browser, then a rom.upload of the file's bytes under its own name. The filter is the
-    // product's whole ROM list (every console's globs), exactly as it was before the row moved into this pack.
+    // product's whole ROM list (every console's globs).
     be.seed("/roms/game.nes", stubNesRom());
     be.queueBrowse("/roms/game.nes");
     findItem(rows, "n8-load-rom")!.onSelect!();

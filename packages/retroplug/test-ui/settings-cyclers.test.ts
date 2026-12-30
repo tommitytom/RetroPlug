@@ -1,7 +1,7 @@
-// Settings cyclers must actually toggle. Regression for a real bug: `useNativeFileDialogs` was in the config
-// schema + had a setter, but was omitted from serializeUserConfig — so commit() (which diffs serializations to
-// detect a real change) saw the "File Dialogs" toggle as a no-op, and the setting could never be changed or
-// persisted. Drive the cycler on the real headless menu and assert its label flips.
+// Settings cyclers must actually toggle. commit() detects a real change by diffing
+// serializeUserConfig's output, so a setting left out of it (`useNativeFileDialogs`, the "File Dialogs" toggle)
+// reads as a no-op and can never be changed or persisted. Drive the
+// cycler on the real headless menu and assert its label flips.
 
 import { test, expect, ui, Key } from "ui-harness";
 

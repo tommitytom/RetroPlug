@@ -43,11 +43,11 @@ test("the mouse aims at the cells: the verb runs it, the arrows step it, the row
   const nameCell = ui.findByText("[0] SQR")!;
   expect(ui.findByText("<")).toBe(null);
 
-  // An unfocused row is ONE hover target over its whole AREA — its name label fills the row's slack and
+  // An unfocused row is ONE hover target over its whole AREA: its name label fills the row's slack and
   // carries the row's vertical padding, so it is exactly as wide and as tall as the row. A clickable child
-  // steals LV_STATE_HOVERED from its ancestor, so any part of the row the label didn't cover fell through to
-  // the Box behind it: while the name hugged its text the bar blinked out over the text, and while the label
-  // was only a line tall the bar changed height between the text and the padding above and below it. The
+  // steals LV_STATE_HOVERED from its ancestor, so any part of the row the label doesn't cover falls through to
+  // the Box behind it: a name hugging its text would blink the bar out over the text, and a label
+  // only a line tall would change the bar's height between the text and the padding above and below it. The
   // label matching a plain Text row's height is what makes the second impossible; sweep both axes for the
   // first. (The row body is inert to clicks, so a sweep can't run anything.)
   expect(nameCell.height).toBe(ui.findByText("Add...")!.height);
@@ -59,15 +59,15 @@ test("the mouse aims at the cells: the verb runs it, the arrows step it, the row
     }
   }
 
-  // Clicking the row BODY only moves the cursor there — the element appears and the menu stays open.
+  // Clicking the row BODY only moves the cursor there: the element appears and the menu stays open.
   ui.moveMouse(...mid(nameCell));
   ui.clickAt(...mid(nameCell));
   ui.pump(12);
   expect(ui.focused()?.text).toBe("[0] SQR < Export... >");
   expect(ui.findByTextContaining("Patches") != null).toBeTruthy(); // nothing ran; still in the menu
 
-  // The verb's hit target is the WORDS, not the column it is centred in — comfortably narrower than the gap
-  // between the arrows — and hovering lights it alone.
+  // The verb's hit target is the WORDS, not the column it is centred in, comfortably narrower than the gap
+  // between the arrows, and hovering lights it alone.
   const verb = ui.findByText("Export...")!;
   expect(verb.width).toBeLessThan(ui.findByText(">")!.x - (ui.findByText("<")!.x + ui.findByText("<")!.width));
   ui.moveMouse(...mid(verb));

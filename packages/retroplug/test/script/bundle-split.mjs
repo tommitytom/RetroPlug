@@ -31,7 +31,7 @@ const BUNDLES = [
 // (tools/product-generated.js redirects the generated modules). No name is the desktop list's, the shell's own tree.
 const REPO = resolve(process.cwd(), "../..");
 const productName = process.argv[2];
-// The desktop list's shape is exactly what it was (one key per bundle); a product's adds its generated modules' text,
+// The desktop list's shape is one key per bundle; a product's adds its generated modules' text,
 // which the tests read to hold the script entry's registrations and span labels.
 const out = productName ? { product: productName, generated: {} } : {};
 let productDir;
@@ -73,7 +73,7 @@ try {
         out["cli-menu"] = cli.closures["rp:menu"];
     }
 } finally {
-    // A product's tree is this run's alone; a leaked temp directory per case is what the suite had before.
+    // A product's tree is this run's alone; so it is removed rather than leaked, one directory per case.
     if (work) (await import("node:fs")).rmSync(work, { recursive: true, force: true });
 }
 process.stdout.write(JSON.stringify(out));

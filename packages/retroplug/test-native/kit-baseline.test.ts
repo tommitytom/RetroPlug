@@ -8,8 +8,8 @@
 // The sources are synthesised (test-native/kit/sources.ts), written as 32-bit float WAVs into this run's config dir and
 // decoded natively by the offline jobs' file input, which is SampleCache's decode (the seam's own), so nothing here
 // reads a fixture and CI runs it. Before any case compiles, each source is decoded back through a job to the samples
-// written, and on the target held to SOURCE_HASHES (each source's FNV-1a-64 over its float bytes, recorded from the
-// retired C++ suite), so a bank that matches is the recorded input compiled, not a coincidence of two different inputs.
+// written, and on the target held to SOURCE_HASHES (each source's FNV-1a-64 over its float bytes, recorded with the
+// golden), so a bank that matches is the recorded input compiled, not a coincidence of two different inputs.
 // Only on the target: the hashes were recorded from glibc's sin, and Math.sin is the host's own libm (Apple's on macOS,
 // the UCRT on Windows), whose last bit may differ now and then; off the target a case only has to agree with itself, so
 // a source one ulp away there changes no verdict.

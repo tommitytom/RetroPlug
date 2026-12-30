@@ -1,16 +1,16 @@
-// Final migration task #3: native KeyboardMidi coverage — a real end-to-end functional proof. The TS
+// Native KeyboardMidi coverage: a real end-to-end functional proof. The TS
 // `lsdj-sync` role in KeyboardMidi mode (5), as its script node, turns host MIDI notes into LSDj
 // PS/2 keyboard scancodes and plays them LIVE on a real LSDj core, audibly.
 //
-// Getting this to work required two fixes the reference (jkotlinski/keyjazz) + the LSDj manual made
-// clear (serial-IN delivery itself needed no new code — the per-byte slave pump in
-// SameBoySystem::stepIfBelowTarget, which also serves mGB, already clocks external-clock scancodes in):
+// Two things make this work (see the reference, jkotlinski/keyjazz, and the LSDj manual). Serial-IN delivery is the
+// per-byte slave pump in SameBoySystem::stepIfBelowTarget, which also serves mGB and clocks external-clock
+// scancodes in:
 //   1. GB-serial byte mangling. KEYBD reads the PS/2 keyboard over the link cable as a serial slave,
 //      and the GB serial truncates each PS/2 scancode to 7 bits and reverses them, so the role emits the
-//      "as seen by LSDj" values (lsdjKeyboardMap.ts `toGbSerialByte`), matching keyjazz — NOT the
-//      textbook PS/2 codes. (This was the actual fix; the bytes were being delivered all along.)
+//      "as seen by LSDj" values (lsdjKeyboardMap.ts `toGbSerialByte`), matching keyjazz, NOT the
+//      textbook PS/2 codes.
 //   2. A running song. Per the manual (§5.6), the keyboard only sounds on the phrase screen or "while
-//      the song is running" — LSDj only polls the keyboard (arms SC=0xfc) once playing. So we author a
+//      the song is running": LSDj only polls the keyboard (arms SC=0xfc) once playing. So we author a
 //      one-note song and press START; the sparse song is mostly silent between its notes, and the
 //      keyboard notes fill every window with audio.
 import { test, expect, skip } from "@retroplug/testing";
@@ -78,7 +78,7 @@ test("KeyboardMidi: MIDI notes play live on a real LSDj via the PS/2-keyboard se
 
   // With keys: a live keyboard note before each window. Every window should now carry audio.
   const withKeys: number[] = [];
-  const notes = [48, 52, 55, 60, 64, 67]; // C/E/G across octaves — all map to LSDj piano keys
+  const notes = [48, 52, 55, 60, 64, 67]; // C/E/G across octaves: all map to LSDj piano keys
   for (let i = 0; i < 6; i++) {
     audio.stageMidiIn([0x90, notes[i], 100]);
     withKeys.push(rms(audio.renderAudio(250)));
@@ -86,7 +86,7 @@ test("KeyboardMidi: MIDI notes play live on a real LSDj via the PS/2-keyboard se
 
   console.log(`[lsdj-keyboardmidi] base=[${base.map((x) => x.toFixed(4)).join(",")}] keys=[${withKeys.map((x) => x.toFixed(4)).join(",")}]`);
 
-  // Every with-keys window is audible — the keyboard notes sustain live audio through the render.
+  // Every with-keys window is audible: the keyboard notes sustain live audio through the render.
   expect(withKeys.every((x) => x > 0.015)).toBeTruthy();
   // The song alone leaves silent gaps (proof the audio is the keyboard, not the song).
   expect(base.filter((x) => x < 0.005).length >= 3).toBeTruthy();

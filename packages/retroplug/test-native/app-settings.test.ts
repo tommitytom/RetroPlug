@@ -1,4 +1,4 @@
-// Phase 1: system settings actually take effect on the LIVE core, driven through the stores. Gain is
+// System settings actually take effect on the LIVE core, driven through the stores. Gain is
 // the crisp proof: a -90 dB edit silences a ringing mGB and 0 dB restores it, so the gain param the store
 // sets (setParam) reaches the running emulator. Then the "sameboy" system-role config (highpass live,
 // model via restart) reaches it as its system node's settings, published, without breaking playback. And a
@@ -9,7 +9,7 @@ import { test, expect } from "@retroplug/testing";
 import { rms } from "@retroplug/testing/audio";
 import { bootSession } from "../src/bootSession";
 
-// A C-major chord (one note per mGB pulse channel) that mGB sustains — so a later gain edit acts on
+// A C-major chord (one note per mGB pulse channel) that mGB sustains, so a later gain edit acts on
 // a still-ringing voice.
 const CHORD: number[][] = [
   [0x90, 60, 100],
@@ -45,7 +45,7 @@ test("live gain silences/restores a ringing mGB, and sameboy role config dispatc
   console.log(`[app-settings] loud=${loud.toFixed(5)} silenced=${silenced.toFixed(5)} restored=${restored.toFixed(5)}`);
   expect(loud > 0.001).toBeTruthy(); // the chord is audible
   expect(silenced < 0.001).toBeTruthy(); // -90 dB attenuated it to silence
-  expect(restored > silenced).toBeTruthy(); // 0 dB brought it back — gain edits reach the live core
+  expect(restored > silenced).toBeTruthy(); // 0 dB brought it back: gain edits reach the live core
 
   // --- sameboy system-role config: highpass is live, model triggers a restart. Both must reach the core
   // as its node's settings, published, and leave the system playing. ---
@@ -54,7 +54,7 @@ test("live gain silences/restores a ringing mGB, and sameboy role config dispatc
   expect(afterHighpass > 0.001).toBeTruthy(); // still ringing after a live filter change
 
   expect(project.systems.setRoleConfig(id, "sameboy", { model: "dmgB" })).toBeTruthy(); // DmgB → restartEmulator
-  audio.renderAudio(1500); // the core rebooted — warm it up again
+  audio.renderAudio(1500); // the core rebooted: warm it up again
   CHORD.forEach((m) => audio.stageMidiIn(m));
   const afterModel = rms(audio.renderAudio(1500));
   console.log(`[app-settings] afterHighpass=${afterHighpass.toFixed(5)} afterModel=${afterModel.toFixed(5)}`);

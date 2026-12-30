@@ -24,7 +24,7 @@ import {
 } from "@retroplug/launchpad/ui";
 import { CONFIG_DIR, SELF_BUNDLE } from "./_defines";
 
-// The host's channel, which every facet call threads down: the module no longer binds one of its own, so a caller with
+// The host's channel, which every facet call threads down: the module binds none of its own, so a caller with
 // no host (this test) hands the shell's.
 const CALL = makeCall();
 

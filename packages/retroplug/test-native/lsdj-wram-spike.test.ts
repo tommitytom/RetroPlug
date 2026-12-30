@@ -1,12 +1,11 @@
-// DE-RISK SPIKE for the LSDj runtime-WRAM reader (plan Part "Spike"). Proves three things on the
-// bundled stock ROM (lsdj9_4_2.gb) before any reader/detector code is built:
-//   1. backend.readMemory(id, MemoryRegion.Ram) returns real GB work RAM on a SameBoy core (no GB
-//      test exercised this before — only NES via cli-observe).
-//   2. The old OffsetCalculator differential technique reproduces headlessly: a 4-byte run that is
+// The ground the LSDj runtime-WRAM reader stands on. Proves three things on the
+// bundled stock ROM (lsdj9_4_2.gb):
+//   1. backend.readMemory(id, MemoryRegion.Ram) returns real GB work RAM on a SameBoy core.
+//   2. The differential technique reproduces headlessly: a 4-byte run that is
 //      all-0x00 while stopped and all-0x01 while playing locates the per-channel PLAYING flags, and
 //      a byte that increments across mid-playback snapshots locates a play-position register.
 //   3. Whether 9.4.2 matches the LSDisJ 9.2.L seed addresses (ARE_CHANNELS_PLAYING=0xC0E0,
-//      PLAYING_PHRASE_ROWS=0xC16C, PLAYING_SONG_ROWS=0xC200) — logged, so we know if the seed table
+//      PLAYING_PHRASE_ROWS=0xC16C, PLAYING_SONG_ROWS=0xC200): logged, so we know if the seed table
 //      can be trusted for the newest stock build or if the detector must supply it.
 import { test, expect, skip } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";
@@ -23,9 +22,9 @@ const LSDJ = RESOURCES_DIR + "/roms/lsdj/lsdj9_4_2.gb";
 const START = 7; // GameboyButton::Start
 const WRAM = 0xc000; // GB work-RAM base; readMemory(Ram) returns the region starting here
 
-// A free-running (SYNC=None) song that drives ALL FOUR channels (PU1/PU2/WAV/NOI) at once — the four
-// song-row columns each point at their own chain/phrase — so the per-channel PLAYING flags at 0xC0E0
-// all flip 0→1, exactly the "all-4-bytes" signature the old OffsetCalculator relied on. START plays
+// A free-running (SYNC=None) song that drives ALL FOUR channels (PU1/PU2/WAV/NOI) at once: the four
+// song-row columns each point at their own chain/phrase, so the per-channel PLAYING flags at 0xC0E0
+// all flip 0→1, exactly the "all-4-bytes" signature the differential scan relies on. START plays
 // it with no external clock, so the phrase-row registers also advance every step.
 const pulse = { type: "pulse", panning: "LeftRight", adsr: { initialLevel: 8, attackSpeed: 8 } } as const;
 const SONG: SavInput = {
@@ -78,7 +77,7 @@ test("LSDj WRAM spike: readMemory(Ram) on SameBoy + differential offset detectio
   // (1) readMemory works and returns a sane region.
   expect(stopped.length >= 0x1000).toBeTruthy();
 
-  // (2a) Differential active-flag scan (the old tool's `active` field): a 4-byte run all-0 stopped,
+  // (2a) Differential active-flag scan (the layout's `active` field): a 4-byte run all-0 stopped,
   // all-1 playing. Search the first 0x600 bytes (where LSDj's runtime block lives).
   const activeCandidates: number[] = [];
   for (let i = 0; i + 3 < 0x600; i++) {
@@ -90,7 +89,7 @@ test("LSDj WRAM spike: readMemory(Ram) on SameBoy + differential offset detectio
   console.log(`[spike]   → absolute: ${activeCandidates.map((o) => hex(o + WRAM)).join(", ") || "(none)"}`);
 
   // (2b) Position scan: a byte that increased (and stays a valid LSDj row <= 0x7f) between the two
-  // mid-playback snapshots — the phrase/chain/song row registers.
+  // mid-playback snapshots: the phrase/chain/song row registers.
   const posCandidates: number[] = [];
   for (let i = 0; i < 0x600; i++) {
     if (playing1[i] <= 0x7f && playing2[i] <= 0x7f && playing2[i] !== playing1[i]) posCandidates.push(i);
@@ -109,7 +108,7 @@ test("LSDj WRAM spike: readMemory(Ram) on SameBoy + differential offset detectio
   // The load-bearing assertions, all validated by the run:
   //  - readMemory(Ram) reflects LIVE state: the PU1 PLAYING flag at 0xC0E0 goes 0 (stopped) → 1 (playing).
   //  - The 0xC16C phrase-row register tracks playback position (changes between mid-play snapshots).
-  //  - The old differential technique reproduces headlessly: the all-0→all-1 4-byte scan locates the
+  //  - The differential technique reproduces headlessly: the all-0→all-1 4-byte scan locates the
   //    channel-playing block, and it sits at exactly the 9.2.L seed 0xC0E0 (so the seed table is trusted
   //    for the newest stock build).
   expect(at(stopped, seed.active) === 0 && at(playing1, seed.active) === 1).toBeTruthy();

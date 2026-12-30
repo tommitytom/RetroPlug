@@ -1,8 +1,7 @@
 // Continuous SRAM auto-save against the REAL backend + a REAL core: the battery reaches disk on its own,
 // without any explicit save, and a steady cart stops costing writes.
 //
-// This exists because pump() shipped with NO caller at all - the preference was offered, persisted, and
-// did nothing. The unit tests (test/sram/auto-save) drive the saver over a mock; this proves the same
+// The unit tests (test/sram/auto-save) drive the saver over a mock; this proves the same
 // thing composes with real readSram snapshots and real file IO. What it does NOT cover is the frame-tick
 // registration in useSramAutoSave/App.tsx, which follows the same untested convention as useSongWatch.
 import { test, expect, skip } from "@retroplug/testing";

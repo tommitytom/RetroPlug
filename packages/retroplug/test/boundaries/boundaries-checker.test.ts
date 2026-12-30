@@ -37,7 +37,7 @@
 // and three positive trees: one where a package declares a package it imports by name, a declared third-party subpath, a
 // devDependency from a test file (a type package's globals included), its own interface by a relative path, a
 // specifier that spells a module's emitted name ("./types.js" for types.ts, "./types.mjs" for types.mts), the
-// compiler its typecheck script runs, and exports that stay inside ts/; and the real tree, where no exception is left.
+// compiler its typecheck script runs, and exports that stay inside ts/; and the real tree, which needs no exception.
 //
 // The checker is Node's (it reads TypeScript's scanner), so the test spawns test/boundaries/run-checker.mjs, which runs
 // it over a fixture root and gives back its output as JSON, as test/packages/packages-generator.test.ts runs the
@@ -313,9 +313,9 @@ test("a dependency's unlisted library target counts as a use, and one nothing li
 
 test("a target whose name merely STARTS with a dependency's is not a use of it", async () => {
   // A `-` is part of a CMake target name, not a separator: alpha's own `gamma-lib-alpha` names no gamma target, and the
-  // declaration of it is alpha naming itself. Read with `-` as a boundary, the declaration credited alpha's dependency
-  // on gamma and the real tree's audio backends (each `retroplug-audio-<id>`) were never judged - the rule was vacuous
-  // exactly where the packages that need it are. Beta is linked for real, so its use still counts.
+  // declaration of it is alpha naming itself. Read with `-` as a boundary, the declaration would credit alpha's
+  // dependency on gamma and the real tree's audio backends (each `retroplug-audio-<id>`) would never be judged: the
+  // rule would be vacuous exactly where the packages that need it are. Beta is linked for real, so its use counts.
   const report = await drive("native-target-prefix");
   console.log(`# ${(report.warnings as string[]).join("\n# ")}`);
   expect(report.status).toBe(0);
@@ -591,6 +591,6 @@ test("the real tree holds its boundaries with no exception left", async () => {
   expect(report.status).toBe(0);
   expect(report.refused).toEqual([]);
   expect(report.stale).toEqual([]);
-  // The reaches the split moved into packages are gone, so no entry is left.
+  // Every reach in the real tree goes through a package's own interface, so the list is empty.
   expect(allowed.length).toBe(0);
 });

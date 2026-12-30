@@ -6,7 +6,7 @@ import { migrateRaw, readNumericVersion, type MigrationMap } from "../../src/mig
 const STEPS: MigrationMap = {
   1: (o) => ({ ...o, a: 1 }), // v1 -> v2
   2: (o) => ({ ...o, b: 2 }), // v2 -> v3
-  // no [3] — an additive v3 -> v4 bump with no transform
+  // no [3]: an additive v3 -> v4 bump with no transform
 };
 
 test("applies migrations[from..latest-1] in order", () => {

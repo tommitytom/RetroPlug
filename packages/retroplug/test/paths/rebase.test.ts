@@ -1,10 +1,9 @@
-// Relative↔absolute path rebasing — the single-field kernels of
-// packages/native/src/project/ProjectPaths.hpp. `rebaseToAbsolute` is the proven
-// lexical join (load side; matches packages/retroplug's missingFiles.ts).
+// Relative↔absolute path rebasing: the single-field kernels.
+// `rebaseToAbsolute` is a lexical join (load side).
 // `rebaseToRelative` mirrors the realpath-hard save side: canonicalize base + field,
 // then keep the asset absolute unless it sits at/under the base. `lexicallyRelative`
 // is the pure component math both rely on. The ProjectConfig-walking that applies
-// these across romPath/savPath/kit samples belongs to the later project domain.
+// these across romPath/savPath/kit samples is the project domain's.
 import { test, expect } from "@retroplug/testing";
 import { rebaseToAbsolute, rebaseToRelative, lexicallyRelative } from "../../src/projectPaths";
 import { MockBackend } from "../../testing/mockBackend";

@@ -1,7 +1,7 @@
-// FileSelection.browseAdd / browseReplace — the async dialog flows that mutate the
+// FileSelection.browseAdd / browseReplace: the async dialog flows that mutate the
 // systems store. Each opens the OS ROM-or-sav browser and resolves to the FINAL
 // outcome after every dialog settles, so an unpaired .sav simply awaits a 2nd
-// (ROM-only) browser inside the same Promise — no pending latch. The resolve-only
+// (ROM-only) browser inside the same Promise, with no pending latch. The resolve-only
 // "Load…" branch lives in route.test.ts.
 import { test, expect } from "@retroplug/testing";
 import { MockBackend, sramBytesFor } from "../../testing/mockBackend";
@@ -19,7 +19,7 @@ function newFs() {
   return { be, systems, fs };
 }
 
-// A FileSelection over a role-registry-backed store, so added systems carry their `sameboy` role — needed
+// A FileSelection over a role-registry-backed store, so added systems carry their `sameboy` role, needed
 // for the link-group inheritance test (the bare store above builds roleless systems).
 function newFsWithRoles() {
   const be = new MockBackend("/cfg");
@@ -102,7 +102,7 @@ test("browseReplace: swaps the target instance in place, leaving the list length
   be.queueBrowse("/roms/b.gb");
   const out = await fs.browseReplace(id);
   expect(out.kind).toBe("replaced");
-  expect(systems.view().length).toBe(1); // in place — not appended
+  expect(systems.view().length).toBe(1); // in place, not appended
   const spec = be.lastBoot()!;
   expect(systems.view().map((s) => s.id)).toEqual([spec.id]); // built in the replaced system's slot
   expect(spec.romPath).toBe("/roms/b.gb");
@@ -142,7 +142,7 @@ test("browseSwap: opens a ROM-only browser and swaps in place, carrying the live
   be.queueBrowse("/roms/b.gb");
   const out = await fs.browseSwap(id);
   expect(out.kind).toBe("swapped");
-  expect(systems.view().length).toBe(1); // in place — not appended
+  expect(systems.view().length).toBe(1); // in place, not appended
   expect(be.fileBrowserCalls[be.fileBrowserCalls.length - 1].patterns.includes("*.sav")).toBeFalsy(); // ROM-only
   const spec = be.lastBoot()!;
   expect(systems.view().map((s) => s.id)).toEqual([spec.id]); // built in the replaced system's slot

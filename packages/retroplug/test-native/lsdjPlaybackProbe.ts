@@ -1,16 +1,16 @@
 // An instrument for observing what a REAL LSDj cart does in SYNC=MI.MAP, byte by byte.
 //
-// The playback predictor (docs/launchpad-design.md, M0) has to know LSDj's map-mode semantics exactly:
+// The playback predictor (docs/launchpad-design.md) has to know LSDj's map-mode semantics exactly:
 // whether the cart advances past a launched row on its own, whether one clock byte is one tick,
-// what the 0xFE handshake does. None of that is documented — the aboy build is closed-source and the
-// LSDj manual doesn't cover MI.MAP at all — so we measure it instead of inferring it.
+// what the 0xFE handshake does. None of that is documented: the aboy build is closed-source and the
+// LSDj manual doesn't cover MI.MAP at all, so we measure it instead of inferring it.
 //
 // Two things make this an instrument rather than a test:
 //
 //   1. It drives the protocol DIRECTLY. The system runs `lsdj-sync` in `midiPassthrough`, which
 //      forwards every host-MIDI byte verbatim into the link port (the rp.lsdj.sync node),
 //      so `raw()` puts an exact byte on the wire. That measures THE CART, not RetroPlug's `midiMap`
-//      role — which matters here, because whether that role is complete is one of the open questions.
+//      role, which matters here, because whether that role is complete is one of the questions.
 //      `probeViaRole()` builds the other configuration (the shipped `midiMap` role) for the one
 //      experiment that is about our code.
 //
@@ -39,7 +39,7 @@ export const ABOY_ROM = RESOURCES_DIR + "/roms/lsdj/lsdj9_3_3-arduinoboy.gb";
 
 // The MI.MAP wire protocol, as Arduinoboy's Mode_LSDJ_Map.ino writes it to the link port. Row bytes
 // are the payload; these two are the sentinels that aren't rows.
-export const MAP_CLOCK = 0xff; // one per MIDI clock (0xF8) — Arduinoboy's setMapByte(0xFF, …)
+export const MAP_CLOCK = 0xff; // one per MIDI clock (0xF8): Arduinoboy's setMapByte(0xFF, …)
 export const MAP_NOTEOFF = 0xfe; // the NoteOff handshake (MIDIMAP_NOTEOFF in lsdjSyncBytes.ts)
 
 /** Song-relative offset of the SYNC setting in the working song (regions.ts syncMode). Lets a test read
@@ -47,8 +47,8 @@ export const MAP_NOTEOFF = 0xfe; // the NoteOff handshake (MIDIMAP_NOTEOFF in ls
 export const SYNC_MODE_OFF = 0x3fbd;
 
 /** One 24-PPQN tick at ~119 BPM. LSDj drains the link port from its frame loop (~16.7 ms), so a
- *  clock stream faster than a frame is simply not consumed — the first version of this probe clocked
- *  at 3-5 ms and the cart never moved at all. Keep tick spacing at or above one frame. */
+ *  clock stream faster than a frame is simply not consumed: clocking
+ *  at 3-5 ms never moves the cart at all. Keep tick spacing at or above one frame. */
 export const TICK_MS = 21;
 
 /** Milliseconds to render after a launch byte before clocking, so the cart has frames in which to
@@ -101,8 +101,7 @@ let nextSystemId = 100;
 
 // Every probe built so far, so a test can drop the carts its predecessors left running. renderAudio
 // advances EVERY live system in the host process, so a probe that is never closed is still emulated
-// by every later test — the cost of a file compounds with each test in it (lsdj-playback-probe's ten
-// carts made it, at 42 s, the native suite's longest file by 4x). See closeAll below.
+// by every later test: the cost of a file compounds with each test in it. See closeAll below.
 const liveProbes: LsdjProbe[] = [];
 
 /** A live LSDj cart plus the means to write bytes at it and watch what happens. */
@@ -132,7 +131,7 @@ export class LsdjProbe {
 
     const audio = createAudioDriver();
     // A fresh id per probe: every test in this file shares ONE native host process, so reusing an id
-    // would collide with the cart a previous test left running (TS owns system identity - doc-01).
+    // would collide with the cart a previous test left running (TS owns system identity).
     const id = nextSystemId++;
     if (!graph.add({
       romPath: rom, platform: "gb", core: "sameboy", embeddedRom: "",
@@ -145,8 +144,8 @@ export class LsdjProbe {
     // The project's MIDI routing and controller, and the roles it gives this cart. The controller is dropped first,
     // which frees its node and its state, so a controller session never carries over from the previous probe: each
     // probe's starts as a fresh one would. Every OTHER system the graph holds loses its roles, whether or not a probe
-    // owns it (a test can place one through the shared directGraph() and never remove it), as each probe once
-    // pushed its own kernel a structure naming only its own cart: under sendToAll it would otherwise hear every
+    // owns it (a test can place one through the shared directGraph() and never remove it), as if each probe
+    // pushed a structure naming only its own cart: under sendToAll it would otherwise hear every
     // byte staged at the new one. A graph call that fails throws, so it never reads as a
     // skipped test.
     for (const other of graph.ids())
@@ -178,7 +177,7 @@ export class LsdjProbe {
   }
 
   /** Put one raw byte on the link port (via the passthrough role). A 1-byte "MIDI message" whose
-   *  status nibble routing broadcasts unchanged — the routing layer never rewrites it, and
+   *  status nibble routing broadcasts unchanged: the routing layer never rewrites it, and
    *  the rp.lsdj.sync node sends exactly these bytes. */
   raw(byte: number): void {
     const ok = this.audio.stageMidiIn([byte & 0xff]);
@@ -216,7 +215,7 @@ export class LsdjProbe {
   }
 
   /** Feed `count` clock bytes, rendering `msPerTick` between each, and sample after every tick.
-   *  LSDj counts clock BYTES rather than wall time, so `msPerTick` is not the musical tempo — but it
+   *  LSDj counts clock BYTES rather than wall time, so `msPerTick` is not the musical tempo, but it
    *  cannot be arbitrarily small either: LSDj services the link port from its frame loop, so bytes
    *  pushed much faster than ~16.7 ms apart are not consumed. The default is one 24-PPQN tick at
    *  ~119 BPM, which is both realistic and comfortably above a frame. */
@@ -230,7 +229,7 @@ export class LsdjProbe {
     return out;
   }
 
-  /** Render `ms` with no clock, sampling every `stepMs` — for watching a cart that is free-running. */
+  /** Render `ms` with no clock, sampling every `stepMs`: for watching a cart that is free-running. */
   runFree(ms: number, stepMs = 20): ProbeSample[] {
     const out: ProbeSample[] = [];
     for (let t = 0; t < ms; t += stepMs) out.push(this.render(stepMs));
@@ -375,7 +374,7 @@ export class LsdjProbe {
 // --- timeline helpers (what the experiments actually assert / print on) --------------------------
 
 /** The distinct values a field takes over a timeline, in order, collapsing runs. Turns "row was 0 for
- *  40 samples then 1 for 40" into [0, 1] — the shape every advance question is really asking about. */
+ *  40 samples then 1 for 40" into [0, 1]: the shape every advance question is really asking about. */
 export function transitions<T>(samples: ProbeSample[], pick: (s: ProbeSample) => T): T[] {
   const out: T[] = [];
   for (const s of samples) {
@@ -401,7 +400,7 @@ export function changeMs<T>(samples: ProbeSample[], pick: (s: ProbeSample) => T)
   return out;
 }
 
-/** Tick counts at which `pick` changed value — the raw material for "how many ticks per step". */
+/** Tick counts at which `pick` changed value: the raw material for "how many ticks per step". */
 export function changeTicks<T>(samples: ProbeSample[], pick: (s: ProbeSample) => T): number[] {
   const out: number[] = [];
   let prev: T | undefined;
@@ -415,7 +414,7 @@ export function changeTicks<T>(samples: ProbeSample[], pick: (s: ProbeSample) =>
   return out;
 }
 
-/** Gaps between successive change points — 6 ticks/step at the default groove would read [6,6,6,…]. */
+/** Gaps between successive change points: 6 ticks/step at the default groove would read [6,6,6,…]. */
 export function gaps(points: number[]): number[] {
   const out: number[] = [];
   for (let i = 1; i < points.length; i++) out.push(points[i] - points[i - 1]);

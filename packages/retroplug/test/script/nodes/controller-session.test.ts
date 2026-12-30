@@ -1,5 +1,5 @@
-// rp.launchpad.session (@retroplug/launchpad/controllerSession): a control surface's session, as the DSP kernel's
-// `launchpad` role ran it until B3b, whose cases these were: a pad press out as a launch (into an rp.lsdj.sync node's
+// rp.launchpad.session (@retroplug/launchpad/controllerSession): a control surface's session:
+// a pad press out as a launch (into an rp.lsdj.sync node's
 // launches, through its real MI.MAP mode, or out of the host), LEDs on controllerOut, the device taken on its connect
 // edge, and the re-push rules. Its default target ("0 is the first system") is buildGraph's
 // (test/graph/build-graph.test.ts).
@@ -288,8 +288,8 @@ test("a forward seek is a relocate: the predictor does not race through the song
 
 test("a session that starts after a run with no app begins at the clock, not at the last count", () => {
   // The node hands the predictor the PREVIOUS block's count. While the app id names no app the node returns before the
-  // walk, so that count used to sit there and the first block of the session that starts later was handed it: the fresh
-  // predictor began a block ahead of the cart (row 2 where the cart is at row 1, here).
+  // walk; a count kept there would be handed to the first block of the session that starts later, and the fresh
+  // predictor would begin a block ahead of the cart (row 2 where the cart is at row 1, here).
   const twoSeconds = 88200; // 96 ticks a block
   const clean = session({ songRowTicks: table() });
   const dev = new Device();
@@ -326,8 +326,8 @@ test("a loop wrap keeps the block's ticks: the playhead does not fall a block fu
 });
 
 test("a device taken again keeps the block it lands in: a swap drops no ticks", () => {
-  // A reconnect is not a reason to lose a block: the cart was clocked through it either way. The session used to drop
-  // the ticks of the block a device was taken on, which lost a whole block per swap; two swaps over five blocks would
+  // A reconnect is not a reason to lose a block: the cart is clocked through it either way. Dropping the ticks of
+  // the block a device is taken on would lose a whole block per swap; two swaps over five blocks would
   // leave the playhead two rows behind (row 3 here) instead of where the cart is (row 5).
   const rig = session({ songRowTicks: table() });
   const dev = new Device();

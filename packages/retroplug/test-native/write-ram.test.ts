@@ -1,10 +1,8 @@
 // `writeRam`: the control-plane WRITE counterpart of `readRam`.
 //
-// The asymmetry it closes: reading a core's work RAM has always been a control-plane operation
-// (`readRam` serves a per-block published snapshot, race-free by construction), but the only write was
-// `writeCpu` - a debug-facet poke straight into the live core from the calling thread, documented as
-// valid only while the audio thread is stopped. So the plugin could read a running cart's RAM and never
-// write it, which was an artifact of what had been built rather than a boundary anyone chose.
+// Reading a core's work RAM is a control-plane operation (`readRam` serves a per-block published snapshot,
+// race-free by construction), and this is its write. The debug facet's `writeCpu` is a poke straight into the
+// live core from the calling thread, valid only while the audio thread is stopped, so it cannot serve the plugin.
 //
 // This one is queued through the same invoker as `pressButton`, so it lands BETWEEN blocks and is safe
 // while the core plays. It is deliberately unguarded beyond bounds - poking a running program can
@@ -15,8 +13,8 @@
 // The vehicle is mGB (the Game Boy ROM committed at packages/mgb/rom/mGB.gb) on SameBoy, through DirectGraph, read back
 // with readRam (32 KB on this core). mGB never writes SVBK (the ROM holds no `E0 70` nor `EA 70 FF`), so its CPU reaches
 // only readRam[0..0x1fff]. The offsets the cases poke were also chosen by snapshotting readRam every 100 ms over
-// four seconds of boot with a note playing: 91 bytes ever changed, all below 0x1ff8 (so not the 0x1f00 the original
-// used, which is $DF00, near a Game Boy stack), and every poke here lies at 0x4000 or above, in the stretch mGB never
+// four seconds of boot with a note playing: 91 bytes ever changed, all below 0x1ff8 (so not 0x1f00,
+// which is $DF00, near a Game Boy stack), and every poke here lies at 0x4000 or above, in the stretch mGB never
 // writes, so a landed poke reads back as written and a neighbour reads back as it was.
 import { test, expect, skip } from "@retroplug/testing";
 import { createRealBackend } from "../src/realBackend";

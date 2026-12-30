@@ -1,12 +1,10 @@
-// The reported flow, end to end in the real app on the headless display: a trackfix project (the fixture tracker cart,
+// The Recent flow, end to end in the real app on the headless display: a trackfix project (the fixture tracker cart,
 // on the pack path) in the Recent list, from the first open through reopening it by its song row. The twin of
 // smsggdj's recent case, which held the same flow on the shipped smsggdj v0.45 (the real ROM's boot timing is now its
 // smsggdj's repo's boot-timeline test, `test/cli/<file>`).
 //
-// What used to happen: the project row went in SONGLESS the instant the ROM was dropped (the cart had not booted, so it
-// could name no song), a song loaded from the Songs menu added a second row, and picking that row on the start menu
-// prompted "Unsaved song" for a song nobody had written - and then did not load the song at all, because the write
-// landed before the cart's boot erased it. This drives exactly that path and asserts the opposite at every step:
+// A cart that has not booted can name no song, and a song written into it before its boot finishes is erased by that
+// boot. This drives the path from the drop to the reopen and asserts at every step:
 // nothing in Recent until the cart is up, then one row; the song row replaces it; the row reopens the project with NO
 // prompt and the song is what the cart holds once it has booted (read off the window title, which names the working
 // song).
@@ -119,7 +117,7 @@ test("a trackfix project through Recent: no row until up, one row per song, reop
   expect(ui.findByTestId("tile-0")).toBe(null);
   expect(ui.findByTextContaining("Load mGB") != null).toBeTruthy(); // the start menu
 
-  // The reported step: pick the song row. No "Unsaved song" prompt (the cart has not even booted, and when it has, it
+  // Pick the song row. No "Unsaved song" prompt (the cart has not even booted, and when it has, it
   // holds nothing to lose); the project opens; the song lands once the cart is up.
   openRecent();
   expect(navTo(SONG_ROW)).toBeTruthy();

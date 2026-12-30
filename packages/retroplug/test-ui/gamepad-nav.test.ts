@@ -61,7 +61,7 @@ test("the gamepad navigates the start menu, adds a system, then opens + drives t
   ui.pump(15);
   expect(ui.findByTextContaining("Save State") != null).toBeTruthy();
 
-  // B backs out — the whole menu closes (parity with Esc), leaving the grid.
+  // B backs out: the whole menu closes (parity with Esc), leaving the grid.
   ui.gamepadTap("b");
   ui.pump(10);
   expect(ui.findByTextContaining("Duplicate Instance")).toBe(null);

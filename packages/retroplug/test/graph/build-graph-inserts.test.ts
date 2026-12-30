@@ -1,5 +1,5 @@
 // A system's audio inserts (GraphSystem.inserts): placed after the system nodes, between its mix and wherever the mix
-// went, and only where buildGraph reads that mix. A system without inserts builds what it always did (the goldens).
+// went, and only where buildGraph reads that mix. A system without inserts builds what the goldens hold.
 import { test, expect } from "@retroplug/testing";
 import { buildGraph, type GraphInsert, type GraphSystem, type HostShape } from "../../src/graph/buildGraph";
 import type { AudioRouting } from "../../src/settingsEnums";

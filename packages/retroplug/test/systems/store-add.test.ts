@@ -1,4 +1,4 @@
-// SystemsStore.addSystem — the "add instance" path: classify the ROM (TS-side),
+// SystemsStore.addSystem: the "add instance" path: classify the ROM (TS-side),
 // disambiguate a sav suffix against the LIVE list, append, auto-focus an empty
 // project, and hand native a concrete resolved savPath. An unknown/absent ROM is
 // rejected before any native construct.
@@ -101,7 +101,7 @@ test("focusNext: a no-op with fewer than two instances", () => {
   be.seed("/roms/a.gb", gbRom());
   expect(store.focusNext(1)).toBeFalsy(); // empty
   store.addSystem("/roms/a.gb");
-  expect(store.focusNext(1)).toBeFalsy(); // single instance — nowhere to go
+  expect(store.focusNext(1)).toBeFalsy(); // single instance: nowhere to go
 });
 
 test("unopenedRom: a file with bytes no detector reads is remembered until a build succeeds", () => {

@@ -46,7 +46,7 @@ const SONG_INPUT = {
 };
 const SAV: SavInput = { workingSong: SONG_INPUT };
 
-const TICKS = 600; // ~6 chains' worth at 96 ticks/row — several wraps, and time for divergence to show
+const TICKS = 600; // ~6 chains' worth at 96 ticks/row: several wraps, and time for divergence to show
 
 /** Per-channel rows the model predicts after each of `ticks` ticks, starting from a launch of `row`. */
 function predictedTimeline(row: number, ticks: number): (number | null)[][] {
@@ -62,7 +62,7 @@ function predictedTimeline(row: number, ticks: number): (number | null)[][] {
 
 /** Fraction of (sample, channel) pairs where predicted and observed rows agree, sliding the prediction
  *  by `offset` ticks. Samples where the cart reports nothing are skipped rather than counted as
- *  disagreement — a null readout is the reader having no opinion, not the model being wrong. */
+ *  disagreement: a null readout is the reader having no opinion, not the model being wrong. */
 function agreement(observed: ProbeSample[], predicted: (number | null)[][], offset: number): { pct: number; compared: number; firstDiff: number } {
   let hits = 0;
   let compared = 0;
@@ -90,9 +90,9 @@ test("the predicted model tracks a real cart's song rows over a long run", () =>
   const observed = p.runTicks(TICKS);
   const predicted = predictedTimeline(0, TICKS + 8);
 
-  // The sweep stays even though the model now self-aligns: it is what discovered that the cart spends
-  // the launch byte as its first tick (the peak sat at +1 before the model accounted for it), and it is
-  // the thing that would catch the alignment silently moving again.
+  // The sweep stays even though the model self-aligns: the cart spends the launch byte as its first
+  // tick (without accounting for that the peak sits at +1), and the sweep is what catches the alignment
+  // silently moving.
   console.log("[differential] alignment sweep (offset -> agreement%):");
   let best = { offset: 0, pct: -1, compared: 0, firstDiff: -1 };
   for (let offset = 0; offset <= 6; offset++) {
@@ -119,11 +119,10 @@ test("the predicted model tracks a real cart's song rows over a long run", () =>
 
   expect(best.compared > 1000).toBeTruthy(); // the run actually produced data to compare
 
-  // MEASURED BOUND, set from real runs rather than guessed up front. The first run scored 100.0% at
-  // offset +1; folding that launch tick into the model moved the peak to 0. So the row-level model is
-  // EXACT against a real cart over 600 ticks and several song wraps, including channels diverging - and
-  // the bound is set just under that to leave room for sampling landing either side of a crossing,
-  // while still failing loudly if the model stops tracking.
+  // MEASURED BOUND, set from real runs rather than guessed: the row-level model is EXACT against a real
+  // cart over 600 ticks and several song wraps, including channels diverging (peak at offset 0, with the
+  // launch tick counted by the model), and the bound is set just under that to leave room for sampling
+  // landing either side of a crossing, while still failing loudly if the model stops tracking.
   expect(best.offset).toBe(0); // self-aligned: no residual constant lead or lag
   expect(best.pct > 99).toBeTruthy();
 });

@@ -17,7 +17,7 @@ test("right-clicking an instance opens its menu, anchored to the clicked tile", 
   ui.pump(20);
   expect(ui.findByTestId("tile-0") != null).toBeTruthy();
 
-  // Single instance, grid showing (no menu). A right-click opens the instance menu — whose title carries
+  // Single instance, grid showing (no menu). A right-click opens the instance menu, whose title carries
   // "RetroPlug", which the bare grid shows nowhere.
   expect(ui.findByTextContaining("RetroPlug")).toBe(null);
   rightClick(ui.findByTestId("tile-0")!);

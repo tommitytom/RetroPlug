@@ -1,7 +1,6 @@
-// Port of legacy test/ts/gb/lsdj/midimap.test.ts: the TS `lsdj-sync` role in MidiMap
-// mode (3), running as its script node, turns host MIDI NoteOn into LSDj row bytes (ch0 → row,
-// ch1 → row+128, NoteOff → 0xFE, in packages/lsdj/ts/lsdjSyncNode.ts) and feeds a real LSDj core
-// in SYNC=MI.MAP. A row byte triggers that song row live, so mapping a row that has a note makes the core sing.
+// The TS `lsdj-sync` role in MidiMap mode (3), running as its script node, turns host MIDI NoteOn into LSDj row
+// bytes (ch0 → row, ch1 → row+128, NoteOff → 0xFE, in packages/lsdj/ts/lsdjSyncNode.ts) and feeds a real LSDj
+// core in SYNC=MI.MAP. A row byte triggers that song row live, so mapping a row that has a note makes the core sing.
 import { test, expect, skip } from "@retroplug/testing";
 import { rms } from "@retroplug/testing/audio";
 import { createRealBackend } from "../src/realBackend";
@@ -69,10 +68,9 @@ test("the TS lsdj-sync MidiMap role maps MIDI notes to LSDj row bytes on a real 
   expect(mapped > idle).toBeTruthy();
 });
 
-// MI.MAP is a SYNC mode, and for a long time this role forgot the sync half: it mapped rows but never
-// clocked the cart, so a triggered row sounded its first step and froze there. The test above could not
-// see that — a frozen first step is still audible. This one watches POSITION instead of loudness, so a
-// cart that triggers but never advances fails.
+// MI.MAP is a SYNC mode: the role maps rows AND clocks the cart, without which a triggered row sounds its first
+// step and freezes there. The test above cannot see that (a frozen first step is still audible). This one watches
+// POSITION instead of loudness, so a cart that triggers but never advances fails.
 //
 // Numbers are the measured ones from lsdj-playback-probe (B2/B3): 6 clock bytes per phrase step, so
 // 96 ticks per 16-step phrase, and one row per single-phrase chain.
@@ -96,7 +94,7 @@ test("the midiMap role clocks the cart, so a mapped row actually plays through",
   if (!p) return skip("lsdj-midimap advance: aboy ROM not found / unsupported version");
 
   // Two stages, so a failure says WHICH half broke. First the launch alone, with the host stopped:
-  // that is the pre-existing behaviour and must still trigger the row.
+  // it must trigger the row without a clock.
   p.launchNote(0); // ch1 NoteOn note 0 → row 0
   const triggered = p.runFree(500, 50);
   console.log(`[lsdj-midimap] after launch, transport stopped: ${fmtSample(triggered[triggered.length - 1])}`);

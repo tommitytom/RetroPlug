@@ -65,7 +65,7 @@ test("the parse keeps a system that fails only on a pack-provided name, with its
     { what: "platform", key: "fx-missing", pack: FX, status: "missing" },
     { what: "role", key: "fx-marker", pack: FX_TRACKER, status: "missing" },
   ]);
-  // Saved before M3: no provenance, so the need names the platform.
+  // A file with no provenance: the need names the platform.
   expect(cfg.placeholders?.[1].needs).toEqual([{ what: "platform", key: "n64-missing", status: "missing" }]);
 });
 

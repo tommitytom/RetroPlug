@@ -4,7 +4,7 @@
 // package's service subscribe wiring) and STAGES a draft only; Apply commits the selection to the section and the
 // device.
 //
-// Also a regression guard for the focus-group bug this feature surfaced: the Audio "Apply" row starts disabled (clean
+// Also a regression guard for the focus group: the Audio "Apply" row starts disabled (clean
 // draft) and flips enabled once a cycler dirties the draft. The menu's keypad group must rebuild on that
 // disabled->enabled toggle, else Apply is never reachable by arrow / gamepad nav (Down stops at "Out Channels", and
 // pressing Enter there just cycles it). navTo("Apply") succeeding after a cycler step is the assertion. Mirrors
@@ -18,7 +18,7 @@ g.__rp_isStandalone = true;
 
 const labelOf = (prefix: string) => ui.findByTextContaining(prefix)?.text ?? "(missing)";
 
-// Drive the cursor to the top of the menu (saturate Up) so Down-nav is deterministic. Needed now that Apply RETAINS
+// Drive the cursor to the top of the menu (saturate Up) so Down-nav is deterministic. Needed because Apply RETAINS
 // focus after a commit (it greys out on the last row rather than yanking back to the top), so a previous Apply can leave
 // the cursor parked where Down-nav alone can't reach forward from.
 const toTop = () => {
@@ -55,7 +55,7 @@ test("Settings > Audio > Driver: reads the backends, cycles + repaints, stages, 
   expect(fake.applied.length).toBe(appliedAtBoot); // staged only - Audio is draft + Apply
 
   // Regression: the now-dirty draft enables Apply, and nav must be able to REACH it (the keypad group rebuilds on the
-  // disabled->enabled toggle). Before the fix, Down stopped at "Out Channels" and this navTo failed.
+  // disabled->enabled toggle). Without the rebuild, Down stops at "Out Channels" and this navTo fails.
   expect(navTo("Apply")).toBeTruthy();
   ui.tapKey(Key.Enter);
   ui.pump(8);

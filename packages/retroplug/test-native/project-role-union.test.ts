@@ -1,11 +1,11 @@
 // A stale project - one saved before a role shipped - loads through the REAL ProjectStore and both gains the role and
 // actually works.
 //
-// The pure counterpart (test/systems/store-role-union) proves the store logic over a mock backend. This proves the
-// thing the user actually met: an smsggdj project carried a console role and no `sms-sync` because it predated that
-// role, so the cart loaded, booted, armed, showed WAIT and ignored the DAW transport forever (the cart's own half,
-// with the real ROM's sequencer, is its pack's test/cli/roles.test.ts). Reconstructed here on trackfix, the fixture
-// tracker cart, whose sync role is a metronome the host transport drives.
+// The pure counterpart (test/systems/store-role-union) proves the store logic over a mock backend. This proves what a
+// user meets without the union: an smsggdj project that carries a console role and no `sms-sync`, saved before that
+// role existed, loads, boots, arms, shows WAIT and ignores the DAW transport forever (the cart's own half, with the
+// real ROM's sequencer, is its pack's test/cli/roles.test.ts). Reconstructed here on trackfix, the fixture tracker
+// cart, whose sync role is a metronome the host transport drives.
 //
 // The second half is what makes this more than a duplicate: it does not stop at "the role is attached", it runs the
 // sync node and the transport and asserts the metronome SOUNDS. A union that produced a correctly-named role with a
@@ -76,7 +76,7 @@ test("a project saved before trackfix-sync existed loads WITH it, and the DAW ca
   audio.setTransport(true);
   const sounded = peak(audio.renderAudio(2000));
   console.log(`[project-role-union] peak under transport: ${sounded}`);
-  // 2 s at 120 bpm is four beats: the metronome's note-ons sound; before the role was attached it was silent forever.
+  // 2 s at 120 bpm is four beats: the metronome's note-ons sound; without the role it stays silent forever.
   expect(sounded > 0.001).toBeTruthy();
 
   audio.setTransport(false);

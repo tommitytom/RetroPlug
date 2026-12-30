@@ -1,6 +1,6 @@
 // Gamepad hold-to-repeat in the menu: SDL emits exactly ONE press event per gamepad-button press (unlike
 // keys, which the OS auto-repeats into LVGL's keypad indev), so a held d-pad button must be re-fired by the
-// Menu itself — after a short pause, then at a fixed period — for held Down to keep moving the selected
+// Menu itself (after a short pause, then at a fixed period) for held Down to keep moving the selected
 // row and held Right to keep cycling a value.
 //
 // Timing is asserted with generous margins. The harness advances the LVGL tick 23ms per pump() frame and
@@ -33,7 +33,7 @@ test("holding a d-pad button repeats the move after a pause, and release stops i
   expect(ui.focused()!.text.includes("Project")).toBeTruthy();
   const settled = ui.focused()!.text;
 
-  // Release: the repeat stops. 920ms is ~8 repeat periods — without the release the cursor would have
+  // Release: the repeat stops. 920ms is ~8 repeat periods: without the release the cursor would have
   // already run on to the last row (Settings).
   ui.gamepadButton("dpdown", false);
   ui.pump(framesFor(920));

@@ -1,5 +1,5 @@
 // Menu edge behavior for the gamepad: a HELD d-pad button's repeats stop at the list's end (the edge is a
-// wall during the hold — holding Down at the bottom must not bounce the cursor back to the top), but the
+// wall during the hold: holding Down at the bottom must not bounce the cursor back to the top), but the
 // FIRST press of a NEW hold at the edge wraps to the far end, matching the keyboard's fresh-press wrap.
 // The start menu (headless, non-standalone) is: Recent, Load..., Load mGB (GB MIDI Synth), [sep], Project,
 // Settings. Timing margins match gamepad-repeat.test.ts (repeat ≈ 414ms in, then every ≈ 115ms).
