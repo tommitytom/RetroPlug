@@ -59,8 +59,9 @@ test("a duplicate of a cart whose song is written and not yet showing gets the s
   bothLand(c, clone);
 });
 
-test("a duplicate's parked song holds the same ROM as its source's, whatever has become of the file", () => {
+test("a duplicate's song is restored by the ROM the duplicate booted, its source's by the source's", () => {
   const c = carrying();
+  c.be.seed("/roms/trackfix.rpfix", trackfixRom("TRAKFIX2")); // rewritten since the source booted it
   const clone = c.systems.duplicateSystem(c.source)!;
   c.be.seed("/roms/trackfix.rpfix", new Uint8Array(64));
   const restore = trackfixIntegration.restoreWorkingSong!;
@@ -72,9 +73,7 @@ test("a duplicate's parked song holds the same ROM as its source's, whatever has
   } finally {
     trackfixIntegration.restoreWorkingSong = restore;
   }
-  expect(roms.length).toBe(2);
-  expect(roms[0] === roms[1]).toBe(true);
-  expect(roms[0]).toEqual(trackfixRom("TRAKFIX1"));
+  expect(roms).toEqual([trackfixRom("TRAKFIX1"), trackfixRom("TRAKFIX2")]);
 });
 
 /** A trackfix cart that is up, its song (note 71) composed since the savestate was last published: the duplicate's

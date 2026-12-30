@@ -862,10 +862,9 @@ export class SystemsStore {
     // clone is handed a copy of the working song. Without the tracked slot, which a duplicate does not take.
     const image = this.songs.image(id);
     const saved = this.songs.isSaved(id, image);
-    const rom = this.songs.heldRom(id);
     const entries = appendEntry(this.entries, prepared.entry);
     if (!this.commitEdit("duplicate", { entries, put: prepared.handles })) return null;
-    this.songs.carry(newId, image && { ...image, slot: undefined }, rom, saved);
+    this.songs.carry(newId, image && { ...image, slot: undefined }, saved);
     this.markDirty();
     return newId;
   }
