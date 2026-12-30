@@ -87,7 +87,7 @@ retroplug_add_test_binary(
              qjs                                       # QuickJS, the products' codec that server runs over
     DEFS     EDIO_GOLDEN_PATH="${CMAKE_CURRENT_SOURCE_DIR}/test/edio-golden.json")
 
-# SerialTransport against a pseudo-terminal: that a read's timeout does not leak into the next write (the bug that left
+# SerialTransport against a pseudo-terminal: that a read's timeout does not leak into the next write (which leaves
 # a real N8 mid-command behind N8Link's 0 ms back-channel polls). The one N8 test that opens a real serial
 # port, so it is its own binary - retroplug-n8-test stays on fakes. Run by `pnpm test:n8`.
 retroplug_add_test_binary(

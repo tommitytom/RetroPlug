@@ -1,4 +1,4 @@
-# retroplug_add_test_binary() — the shape every native test binary shares.
+# retroplug_add_test_binary(): the shape every native test binary shares.
 #
 # Every native test binary is declared with it: the ones `pnpm test:plugin` runs (listed in
 # packages/retroplug/scripts/run-plugin-tests.mjs) and the hardware-only `retroplug-n8-hwtest`. They share
@@ -18,7 +18,7 @@
 # of those whose provider the product starts (a test that starts one, or links the desktop half of one), as a product's
 # own would.
 #
-# NO_CATCH2 opts out of the Catch2 link for a binary that brings its own main() —
+# NO_CATCH2 opts out of the Catch2 link for a binary that brings its own main():
 # retroplug-n8-hwtest is the one, a manual harness driven against real hardware.
 #
 # Shared by packages/native (cmake/tests.cmake) and the packs (packages/n8/native), so the root

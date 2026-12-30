@@ -145,7 +145,7 @@ _rp_dpf_plugin(retroplug LIST plugin
 _rp_dpf_plugin(retroplug-plugin-packs LIST plugin TARGETS vst3 EXCLUDE_FROM_ALL)
 
 # Windows only: the standalone (retroplug-jack, OUTPUT_NAME "retroplug") exports
-# symbols, so link.exe emits an import library "retroplug.lib" — the same name,
+# symbols, so link.exe emits an import library "retroplug.lib", the same name,
 # in the same dir, as DPF's base plugin library "retroplug.lib" that the exe also
 # links, tripping LNK1149 ("output filename matches input filename"). Executables
 # never emit import libraries on Linux/macOS, so this is Windows-specific. Give
@@ -154,7 +154,7 @@ if(WIN32 AND TARGET retroplug-jack)
     # Product-cased exe (RetroPlug.exe) to match RetroPlug.app + the branded plugin
     # bundles. Keep the implib named retroplug-jack: with OUTPUT_NAME "RetroPlug"
     # link.exe would emit RetroPlug.lib, which on the case-insensitive Windows FS
-    # still collides with DPF's base "retroplug.lib" (LNK1149) — nothing links this
+    # still collides with DPF's base "retroplug.lib" (LNK1149); nothing links this
     # implib anyway.
     set_target_properties(retroplug-jack PROPERTIES
         OUTPUT_NAME "RetroPlug"
@@ -164,7 +164,7 @@ if(WIN32 AND TARGET retroplug-jack)
     # parent console when there is one (AttachConsole(ATTACH_PARENT_PROCESS) in DistrhoPluginJACK.cpp),
     # but the exe links as a CONSOLE-subsystem app, so Windows always spawns a console. Build it as a
     # GUI-subsystem app instead: double-clicking shows no console, while running it from a terminal still
-    # prints there (DPF's attach picks up the launching shell) — so debugging via `retroplug.exe` in a
+    # prints there (DPF's attach picks up the launching shell), so debugging via `retroplug.exe` in a
     # console still works. main() (not WinMain) stays the entry via /ENTRY:mainCRTStartup.
     if(MSVC)
         target_link_options(retroplug-jack PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
@@ -172,16 +172,16 @@ if(WIN32 AND TARGET retroplug-jack)
 elseif(APPLE AND TARGET retroplug-jack)
     # No terminal window when the standalone is launched from Finder. DPF builds the JACK standalone as a
     # bare Mach-O executable (bin/retroplug); double-clicking a bare executable in Finder opens it inside
-    # Terminal.app — the macOS analogue of the Windows console popup. Package it as a .app bundle instead:
+    # Terminal.app, the macOS analogue of the Windows console popup. Package it as a .app bundle instead:
     # Finder / `open` launches it as a proper GUI app with no terminal, while running the binary inside the
-    # bundle (bin/RetroPlug.app/Contents/MacOS/RetroPlug) from a shell still prints stdout/stderr there — so
+    # bundle (bin/RetroPlug.app/Contents/MacOS/RetroPlug) from a shell still prints stdout/stderr there, so
     # console debugging still works. Same trade-off as the Windows /SUBSYSTEM:WINDOWS build above. The UI is
     # compiled into the binary (rp_ui_bundle), so the bundle needs no external Resources.
     #
-    # OUTPUT_NAME is the bundle's on-disk name, which is what Finder / the Applications folder display — so
+    # OUTPUT_NAME is the bundle's on-disk name, which is what Finder / the Applications folder display, so
     # override DPF's lowercase "retroplug" to the product-cased "RetroPlug" (RetroPlug.app). This runs after
     # dpf_add_plugin, so it wins. CFBundleExecutable is derived from OUTPUT_NAME automatically. (The plugin
-    # bundle DIRS are branded separately, post-build, further down — hosts key on the plugin's VST3 class /
+    # bundle DIRS are branded separately, post-build, further down: hosts key on the plugin's VST3 class /
     # CLAP id / AU codes, not the bundle filename, so that rename is purely cosmetic.)
     set_target_properties(retroplug-jack PROPERTIES
         MACOSX_BUNDLE TRUE
@@ -208,7 +208,7 @@ endif()
 # vst3/clap/vst bundles are configure_file'd from DPF's shared template, which hardcodes the framework
 # author's placeholder domain (studio.kx.distrho.<name>). Rather than fork the generic template, rewrite the
 # identifier post-build so every RetroPlug bundle is consistent under our domain. Keep this value in sync
-# with DISTRHO_PLUGIN_CLAP_ID (plugin/DistrhoPluginInfo.h) — the single source of truth for the AU + CLAP id.
+# with DISTRHO_PLUGIN_CLAP_ID (plugin/DistrhoPluginInfo.h), the single source of truth for the AU + CLAP id.
 if(APPLE)
     set(_rp_bundle_id "net.tommitytom.retroplug")
     # target -> on-disk bundle dir (the vst2 target's bundle extension is .vst, not .vst2)
@@ -235,8 +235,8 @@ endif()
 # Contents/Frameworks and add an @loader_path/../Frameworks rpath to resolve it.
 # The embedded framework is re-signed with our Developer ID by the CI codesign
 # step (.github/workflows/release.yml). retroplug-cli links no SDL2, so it is
-# excluded. The dev build (pkg-config / Homebrew SDL2) needs none of this — the
-# machine already has SDL2 — so this is gated on RETROPLUG_SDL2_FRAMEWORK.
+# excluded. The dev build (pkg-config / Homebrew SDL2) needs none of this: the
+# machine already has SDL2, so this is gated on RETROPLUG_SDL2_FRAMEWORK.
 if(APPLE AND RETROPLUG_SDL2_FRAMEWORK)
     # ${SDL2_FRAMEWORK} is the .framework directory (find_library return, root
     # CMakeLists). target -> on-disk bundle dir (vst2's extension is .vst).
@@ -268,15 +268,15 @@ if(APPLE AND RETROPLUG_SDL2_FRAMEWORK)
 endif()
 
 # Brand the on-disk plugin bundle NAMES to the product casing on the GUI platforms
-# (macOS + Windows — both case-insensitive filesystems). DPF hardcodes the lowercase
+# (macOS + Windows: both case-insensitive filesystems). DPF hardcodes the lowercase
 # plugin name into each bundle's DIRECTORY path (bin/retroplug.vst3/…), which
 # OUTPUT_NAME can't override, so rename the outer directory post-build to RetroPlug.*.
-# Only the directory name changes — the inner binary + Info.plist (CFBundleExecutable)
+# Only the directory name changes; the inner binary + Info.plist (CFBundleExecutable)
 # stay "retroplug", so the code-signature / notarization seal (which covers Contents/,
 # not the directory name) and host loading (via CFBundleExecutable) are unaffected.
 # `cmake -E rename` is an idempotent no-op on later builds (source and dest are the
 # same inode on a case-insensitive FS). Linux stays lowercase (Unix convention +
-# case-sensitive FS); its single-file CLAP/VST2 — and Windows' — are branded via
+# case-sensitive FS); its single-file CLAP/VST2 (and Windows') are branded via
 # OUTPUT_NAME above, so only the bundle DIRS need renaming here.
 if(APPLE OR WIN32)
     set(_rp_renames "")

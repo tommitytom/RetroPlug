@@ -13,7 +13,7 @@
 #
 # They are include()d, not add_subdirectory()'d, which matters: include() keeps the CURRENT
 # directory scope, so ${CMAKE_CURRENT_SOURCE_DIR} still resolves to packages/native/ inside them and
-# every relative source path reads as it did when it was inline. add_subdirectory would open a child
+# every relative source path resolves as in this file. add_subdirectory would open a child
 # scope, re-root that variable, and scope target properties differently.
 #
 # ORDER IS SEMANTIC. CMake runs top to bottom and a target must exist before anything modifies it: a
@@ -48,8 +48,8 @@ set_target_properties(retroplug-modc PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAK
 
 # A product's embedded bundles (the control plane, the UI, the script nodes and the render worker) are
 # cmake/product-bundles.cmake's, declared there before the first product below: the script nodes and the render worker
-# are target sources of each product now (the backend declares their arrays extern), so a product's script host loads
-# its own node set rather than one every product shared.
+# are target sources of each product (the backend declares their arrays extern), so a product's script host loads
+# its own node set.
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/product-bundles.cmake)
 
 # --- retroplug-tjs-runtime and retroplug-file-watcher: the two host runtime libraries
@@ -118,7 +118,7 @@ set_target_properties(retroplug-packs PROPERTIES
     CXX_STANDARD_REQUIRED ON
     POSITION_INDEPENDENT_CODE ON)  # linked into the shared plugin module, through the backend
 
-# retroplug-backend: the Backend as a static library — everything except a host
+# retroplug-backend: the Backend as a static library: everything except a host
 # entry point, so both the test host (retroplug-host) and the DPF plugin compose the SAME
 # Engine/Backend/ScriptHost. Includes + links are PUBLIC so consumers inherit them.
 add_library(retroplug-backend STATIC
@@ -138,7 +138,7 @@ add_library(retroplug-backend STATIC
     src/host/rpc/AudioDriverRpcService.cpp  # background audio thread + observation atomics
     src/host/engine/HostFolderStorage.cpp   # rp.system.storage/1 over a core's host folder
     src/host/engine/Engine.cpp              # the engine: the graph + the script host + the staged MIDI, runs blocks
-    src/host/engine/SnapshotRegistry.cpp    # owned id-keyed frame/state/SRAM store — the control plane's one read door
+    src/host/engine/SnapshotRegistry.cpp    # owned id-keyed frame/state/SRAM store: the control plane's one read door
     src/host/engine/EngineInvoker.cpp       # QueuedInvoker - the one mutation path to the Engine
     src/host/engine/OfflineJobs.cpp         # offline jobs: a document run to completion on a worker host of its own
     src/host/IdleReclaimProbe.cpp           # hosts' idle-tick self-test (HostServices::reclaimOnIdle), smoke-driven
@@ -192,7 +192,7 @@ set_target_properties(retroplug-backend PROPERTIES
     POSITION_INDEPENDENT_CODE ON  # linked into the shared plugin module (below)
 )
 
-# retroplug-host: the test host — the backend lib + a main() that evals a TS bundle over the
+# retroplug-host: the test host: the backend lib + a main() that evals a TS bundle over the
 # __rpcSend bridge. Output binary lands in build/bin/. It loads the launch packs (src/main.cpp): the native tier
 # runs it with the bundled lookup off, so a file meets only the packs it puts on RETROPLUG_PACK_PATH.
 add_executable(retroplug-host src/main.cpp src/host/SessionPump.cpp)
@@ -244,7 +244,7 @@ set_target_properties(retroplug-render-host-test PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 
-# The TypeScript type stripper — ts-blank-space + the TS parser → tjsc bytecode C array, COMPILED INTO
+# The TypeScript type stripper: ts-blank-space + the TS parser → tjsc bytecode C array, COMPILED INTO
 # retroplug-cli so `retroplug-cli test/run` can execute `.ts` directly with no Node, npm or bundler on
 # the consumer's machine. GLOBAL CODE (tjsc WITHOUT -m, like the render worker): cli/main.cpp loads it
 # with JS_ReadObject + JS_EvalFunction on demand, so the ~4 MB never touches the startup path of
@@ -337,8 +337,8 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/bundles.cmake)
 
 # --- retroplug-sdl: the SDL2 standalone for framebuffer handhelds (Anbernic / muOS) + plain Linux.
 # muOS has no X11 (fbdev + Mali EGL only), so the DPF/pugl JACK standalone can't run there. This host
-# reuses the WHOLE core — retroplug-backend (Engine + cores + txiki) + lvgl-js-native (the LVGL/React
-# bridge) + the SAME embedded cp/ui bundles the plugin links — and provides its own SDL2 window / audio /
+# reuses the WHOLE core: retroplug-backend (Engine + cores + txiki) + lvgl-js-native (the LVGL/React
+# bridge) + the SAME embedded cp/ui bundles the plugin links; and provides its own SDL2 window / audio /
 # Part of the default `all` target, so build.sh builds it and CI covers it. Its deps are in-tree submodules
 # (portaudio, and rtmidi through the midi package) or already required (SDL2 at root scope for gamepad input);
 # PortAudio adds no new system lib to build - ALSA is present, and libpipewire-0.3 (if installed) just upgrades it
@@ -373,7 +373,7 @@ target_include_directories(retroplug-sdl PRIVATE
     # quickjs.h for the JS trampolines (lvgl-js-native PUBLIC-propagates the lv_binding_js render include
     # dir, so "native/..." resolves transitively; retroplug-backend brings "host/..." + "dpfjs/...").
     ${RP_QUICKJS_INCLUDE}
-    # DistrhoUtils.hpp (header-only d_stderr logging) for GamepadManager.cpp — the one DPF header the
+    # DistrhoUtils.hpp (header-only d_stderr logging) for GamepadManager.cpp, the one DPF header the
     # shared gamepad poller pulls in; no DPF linkage.
     ${DPFJS_PATH}/deps/dpf/distrho
     # portable-file-dialogs (header-only): the OS-native file picker backing __rp_openFileBrowser. No link
@@ -383,7 +383,7 @@ target_include_directories(retroplug-sdl PRIVATE
 add_dependencies(retroplug-sdl ${RP_BUNDLE_desktop_CP_TARGET})  # embedded bundles must exist first
 
 # Statically link libstdc++ on Linux so the binary doesn't depend on the target device's libstdc++
-# version — handhelds (muOS/Buildroot) may ship an older one. But DO NOT static-link libgcc: the C++
+# version: handhelds (muOS/Buildroot) may ship an older one. But DO NOT static-link libgcc: the C++
 # exception unwinder lives there, and a program that throws across a DSO boundary (we throw, and we load
 # SDL2) needs ONE shared unwinder. Statically embedding libgcc gives a second unwinder whose .eh_frame
 # registration collides with the system libgcc_s, corrupting unwinding into a SIGILL at startup on the
@@ -403,8 +403,8 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/plugin.cmake)
 
 # --- UI test harness -------------------------------------------------------------------------------
 # retroplug-ui-test boots the React UI on a headless software LVGL display
-# (RenderCore) driven by the BackendFacade RPC (UiHarness) — the counterpart of the
-# legacy retroplug-ui-test. Only built on demand (not ALL). Reuses UI_BUNDLE_C + the app-modules target
+# (RenderCore) driven by the BackendFacade RPC (UiHarness). Only built on demand (not ALL). Reuses
+# UI_BUNDLE_C + the app-modules target
 # defined above the plugin.
 
 add_executable(retroplug-ui-test

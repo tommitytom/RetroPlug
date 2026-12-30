@@ -3,7 +3,7 @@
  *
  * The upstream tool (deps/sameboy/BootROMs/pb12.c) is written for POSIX
  * toolchains: it includes <unistd.h>, uses read()/write() on STDIN/STDOUT,
- * ssize_t, and void* pointer arithmetic — none of which MSVC accepts. Rather
+ * ssize_t, and void* pointer arithmetic, none of which MSVC accepts. Rather
  * than patch the pristine SameBoy submodule, RetroPlug builds this drop-in
  * replacement on Windows (see cmake/sameboy_bootroms.cmake). It is byte-for-byte
  * equivalent: same pb12 stream, read from stdin and written to stdout, but via

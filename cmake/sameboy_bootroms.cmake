@@ -64,7 +64,7 @@ add_custom_command(
 )
 
 # Stock SameBoy boot ROMs, assembled straight from the submodule sources.
-# NOTE: cgb_boot_fast is intentionally NOT here — RetroPlug ships its own silent +
+# NOTE: cgb_boot_fast is intentionally NOT here: RetroPlug ships its own silent +
 # flashless fast variants (below), and the RetroPlug cgb_boot_fast would collide with
 # a submodule-built one on the generated header name.
 set(SAMEBOY_BOOTROMS
@@ -91,7 +91,7 @@ set(RETROPLUG_BOOTROMS
     sgb_boot_fast
     sgb2_boot_fast
 )
-# The owned base ROMs each fast stub `include`s — added to the fast variants' DEPENDS so
+# The owned base ROMs each fast stub `include`s, added to the fast variants' DEPENDS so
 # an edit to a base retriggers the dependent stubs.
 set(_rp_base_asm
     "${BR_RP_SRC}/rp_cgb_boot.asm"
@@ -139,6 +139,6 @@ add_custom_target(sameboy_bootroms DEPENDS ${_bootrom_headers})
 
 # NOTE: the `sameboy` target's dependency on sameboy_bootroms and the generated
 # include dir are wired in cmake/sameboy.cmake AFTER the sameboy library is
-# created — this file only produces the bootrom headers + the sameboy_bootroms
+# created: this file only produces the bootrom headers + the sameboy_bootroms
 # target, so it can be include()'d before `sameboy` exists (needed by the
 # Windows clang-cl path, where the core objects depend on sameboy_bootroms).

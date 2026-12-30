@@ -32,7 +32,7 @@ set_target_properties(serial PROPERTIES
     POSITION_INDEPENDENT_CODE ON
     CXX_STANDARD 11)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    # Vendored upstream lib — silence all its warnings (we don't own them).
+    # Vendored upstream lib: silence all its warnings (we don't own them).
     target_compile_options(serial PRIVATE -w)
 endif()
 

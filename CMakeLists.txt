@@ -34,7 +34,7 @@ include("${CMAKE_SOURCE_DIR}/cmake/toolchain-settings.cmake")
 include("${CMAKE_SOURCE_DIR}/cmake/warning-flags.cmake")
 
 # Optional sanitizer instrumentation for the test binaries. Always use a
-# SEPARATE build dir (build-tsan/, build-asan/) — never the load-bearing
+# SEPARATE build dir (build-tsan/, build-asan/), never the load-bearing
 # build/. e.g. cmake -B build-tsan -DRETROPLUG_SANITIZE=thread. Set here,
 # before the dep subdirectories, so deps + src + test all get instrumented.
 set(RETROPLUG_SANITIZE "" CACHE STRING "Sanitizer for test builds: thread | address | <empty>")
@@ -44,7 +44,7 @@ if(RETROPLUG_SANITIZE)
 endif()
 
 # Optional DSP-thread profiling instrumentation (spec/08-profiling.md). Like RETROPLUG_SANITIZE, use a
-# SEPARATE build dir (build-prof/, via tools/run-profile.sh) — never the load-bearing build/.
+# SEPARATE build dir (build-prof/, via tools/run-profile.sh), never the load-bearing build/.
 # Activates the script host's audio-runtime profiling + the dsp* profiling RPCs (ScriptHost.cpp guards on the
 # RETROPLUG_PROFILE macro), and adds -g globally so valgrind (DHAT/Callgrind) attributes into quickjs.c.
 # Set here, before the dep subdirectories, so deps + src all get -g. The default build/ and the shipped
@@ -109,7 +109,7 @@ endfunction()
 set(LV_BUILD_CONF_PATH "${PROJECT_SOURCE_DIR}/packages/native/src/lv_conf.h" CACHE PATH "")
 
 # NOTE: the NOGDI / WIN32_LEAN_AND_MEAN fix for the GDI `Arc` name collision is
-# applied PER-TARGET on lvgl-js-native (in dpf.js's CMakeLists), not globally —
+# applied PER-TARGET on lvgl-js-native (in dpf.js's CMakeLists), not globally,
 # WIN32_LEAN_AND_MEAN drops winioctl.h which wamr's win_file.c needs, so it must
 # not leak into the framework's C deps. Matches the lvgl-template-plugin build.
 
@@ -166,7 +166,7 @@ include("${CMAKE_SOURCE_DIR}/cmake/reflectcpp-patch.cmake")
 # from DejaVu Sans Mono (tools/gen-mono-fonts.sh regenerates them).
 #
 # They go on the `lvgl` target rather than one of ours because that is where the objects
-# they replace used to live. Both lvgl itself (LV_FONT_DEFAULT) and the binding's
+# they replace would live. Both lvgl itself (LV_FONT_DEFAULT) and the binding's
 # builtin_font_list reference these symbols, and a definition sitting in some other static
 # library would leave the link order-dependent - fine here, a missing symbol on another
 # platform's linker. Same archive, no ordering question.
@@ -180,7 +180,7 @@ target_sources(lvgl PRIVATE ${RETROPLUG_MONO_FONTS})
 # variant (and the standalone). DPF's own SDL2 detection is gated to the
 # JACK target only (audio backend fallback), so we find SDL2 ourselves at
 # the parent scope and link it into every variant after dpf_add_plugin.
-# Only SDL_INIT_GAMECONTROLLER is initialised — see packages/native/src/input/GamepadManager.cpp.
+# Only SDL_INIT_GAMECONTROLLER is initialised; see packages/native/src/input/GamepadManager.cpp.
 if(WIN32)
     # Windows has no pkg-config; SDL2 comes from vcpkg's CONFIG package, which
     # exposes the SDL2::SDL2 imported target. Wrap it in a PkgConfig::SDL2
@@ -215,7 +215,7 @@ else()
     pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
 endif()
 
-# LVGL, txiki.js, msgpack-c, and rpcpp now come from dpf.js (above).
+# LVGL, txiki.js, msgpack-c, and rpcpp come from dpf.js (above).
 
 # --- Third-party warning suppression -----------------------------------------
 # The deps RetroPlug adds itself (as opposed to the ones dpf.js owns and already quiets) are upstream
@@ -270,26 +270,26 @@ include(cmake/mquickjs.cmake)
 
 # --- miniaudio: single-header audio file decoder (WAV / MP3 / FLAC).
 # Used by SampleCache, the decode an offline job's file input takes.
-# Header-only — no library, just an include path.
+# Header-only: no library, just an include path.
 add_library(miniaudio INTERFACE)
 target_include_directories(miniaudio INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/deps/miniaudio)
 
 # --- efsw: cross-platform filesystem watcher backing the native file watcher
 # (NativeFileWatcher → HostRpcService::drainChangedPaths, spec/02). EXCLUDE_FROM_ALL so only the
-# static lib the plugin links (efsw-static) compiles — a build that never links it pays nothing.
+# static lib the plugin links (efsw-static) compiles: a build that never links it pays nothing.
 # efsw's own CMake links Threads::Threads to the shared lib only, so the one consumer of efsw-static adds it
 # itself (retroplug-file-watcher, which links both). BUILD_TEST_APP / EFSW_INSTALL default OFF as a subproject.
 #
 # efsw only defines the efsw-static target we link when BUILD_STATIC_LIBS is ON. Its option() defaults
-# ON, but respects any pre-existing cache value — and this build dir persists across branch switches, so
+# ON, but respects any pre-existing cache value, and this build dir persists across branch switches, so
 # a stale/global BUILD_STATIC_LIBS=OFF can linger and silently drop the target. Linking a non-existent
 # `efsw-static` then degrades to a bogus `-lefsw-static` link flag with NO include dir, so efsw/efsw.hpp
-# isn't found. Force it ON here so efsw-static always exists (BUILD_SHARED_LIBS stays OFF — static build).
+# isn't found. Force it ON here so efsw-static always exists (BUILD_SHARED_LIBS stays OFF: static build).
 set(BUILD_STATIC_LIBS ON CACHE BOOL "Build efsw as a static library" FORCE)
 add_subdirectory(deps/efsw "${CMAKE_BINARY_DIR}/deps/efsw" EXCLUDE_FROM_ALL)
 retroplug_silence_dep_warnings(efsw-static efsw)
 
-# lvgl-js-native + the framework PIC settings now come from dpf.js (above).
+# lvgl-js-native + the framework PIC settings come from dpf.js (above).
 
 # Cross-compile knob for tjsc (bytecode compiler). Consumed by the ts-stripper, sdk-assets and script-bundle
 # targets (packages/native) via _TJSC_COMMAND / _TJSC_DEP; the shared module sets (app, cli, render) are
@@ -326,7 +326,7 @@ endif()
 # --- Catch2: the C++ unit-test framework for the on-demand plugin test binaries
 # (built + run by `pnpm test:plugin`; packages/retroplug/scripts/run-plugin-tests.mjs lists them).
 # From the deps/catch2 submodule; EXCLUDE_FROM_ALL so the library only compiles when a
-# test target links it — a normal / plugin build never pays for it. dpf.js keeps its own
+# test target links it: a normal / plugin build never pays for it. dpf.js keeps its own
 # host tests behind DPFJS_BUILD_TESTS (default OFF), so there's no duplicate Catch2 target.
 set(CATCH_INSTALL_DOCS   OFF CACHE BOOL "" FORCE)
 set(CATCH_INSTALL_EXTRAS OFF CACHE BOOL "" FORCE)
@@ -347,10 +347,10 @@ include(cmake/test-binary.cmake)
 # the same lists, so the two languages cannot register different products, and a package follows the ones it depends
 # on (the generator refuses a list that does not).
 # The ORDER is load-bearing in both languages that read it. In CMake it is the order a product's node types register,
-# which the registration golden holds (packages/native/test/engine-graph/golden/product-registrations.json): the carved
-# packages come first, in the order they were carved - rp.core, rp.dsp, rp.dsp.resample, rp.host (graph-runtime, after
+# which the registration golden holds (packages/native/test/engine-graph/golden/product-registrations.json): the
+# packages come first, in this order - rp.core, rp.dsp, rp.dsp.resample, rp.host (graph-runtime, after
 # dsp for that reason alone), then rp.n8 (the n8 pack's rp.n8.nes, after rp.host.audio-out and before rp.sameboy.gb) -
-# then the types still in packages/native, then the device script packs. A package's script pack
+# then the types in packages/native, then the device script packs. A package's script pack
 # registers with its native entries, in the list's order (rp.n8.midi-policy after rp.n8.nes), and only the
 # registration golden reads the order. In the generator it is the order that product's TS contributions concatenate
 # in. There it is behaviour for the ROM providers alone (the first to match a ROM fixes a system's role-list order);
@@ -487,7 +487,7 @@ foreach(_rp_ui retroplug-ui retroplug-plugin-packs-ui)
     endif()
 endforeach()
 
-# The dpf.js seam probe (examples/minimal) now lives in the dpf.js repo and is
+# The dpf.js seam probe (examples/minimal) lives in the dpf.js repo and is
 # built there with -DDPFJS_BUILD_EXAMPLE=ON.
 
 # The pack SDK a pack repo builds against (cmake/sdk.cmake), built by name.

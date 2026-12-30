@@ -177,7 +177,7 @@ function(retroplug_package name)
     endif()
     # Its links and include directories, held to the packages its manifest declares, are checked once at the end of the
     # root configure (retroplug_check_package_boundaries): a check here would see only the targets defined before this
-    # package, so a link to a later package's target, or to the shell added last, went unnoticed.
+    # package, so a link to a later package's target, or to the shell added last, would go unnoticed.
 endfunction()
 
 # _retroplug_read_manifest(<name> <manifest>): reads one package's manifest into the global properties the products
@@ -1878,7 +1878,7 @@ function(retroplug_product product)
     # Its embedded resources: every listed package's `embed` entries, in the order it lists them. The generated source
     # declares each package's array and points the product's table at it; the array itself is the package's object
     # library's, linked here. A DEVICE product carries none: its nodes reach no embedded resource (putResource is the
-    # desktop's RPC), and its image is left byte for byte as it was.
+    # desktop's RPC), and its image is left byte for byte unchanged.
     _retroplug_embed_entries(${product} _embedEntries ${P_PACKAGES})
     set(_embedDecls "")
     set(_embedRows "")
@@ -2344,8 +2344,8 @@ endfunction()
 # static, object or interface library of the build whose LINK_LIBRARIES or INTERFACE_LINK_LIBRARIES name a carrier (a
 # generator expression's operands included, so `$<LINK_ONLY:x>` and `$<$<BOOL:..>:x>` count), repeated until nothing
 # joins, so a library of ours that links the backend makes whatever links it a suspect without anyone listing it. A
-# binary that links a carrier is then refused: a test that needs something the backend used to carry links that
-# library instead, so there is no exemption to keep. It stands in for the link error a Linux module never gives (this
+# binary that links a carrier is then refused: a test that needs something the backend also carries links the
+# library that provides it, so no exemption is needed. It stands in for the link error a Linux module never gives (this
 # file's header says why); -Wl,--no-undefined would not, as it breaks the sanitizer builds and guards only the modules
 # that are already products.
 #

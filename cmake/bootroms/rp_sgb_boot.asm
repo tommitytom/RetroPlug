@@ -3,7 +3,7 @@
 ; RetroPlug-owned copy of deps/sameboy/BootROMs/sgb_boot.asm
 ;   (submodule commit 208ba4afabffab9edde416f2dbb8ae459e34adb8).
 ; Identical to upstream except: when RP_FAST is defined (RetroPlug's silent +
-; flashless fast boot), the SNES packet-handshake loop is skipped (fine — the
+; flashless fast boot), the SNES packet-handshake loop is skipped (fine: the
 ; host forces GB_BORDER_NEVER), the DMG-compat sound-register writes stay silent
 ; (NR14 bit7 clear), and the boot hands off with the LCD ON showing black (black
 ; BG palette) rather than the white flash. Keeping the LCD on means the game
@@ -164,7 +164,7 @@ ENDC
 
     ; Init BG palette
 IF DEF(RP_FAST)
-    ld a, $FF ; all four shades black — flashless boot shows black, not white
+    ld a, $FF ; all four shades black: flashless boot shows black, not white
 ELSE
     ld a, %11_11_11_00
 ENDC
@@ -172,7 +172,7 @@ ENDC
 
 IF DEF(RP_FAST)
     ; Turn the LCD on (the packet handshake above was skipped) so the game inherits
-    ; an LCD-on handoff like the stock boot — no startup shift, and black not white.
+    ; an LCD-on handoff like the stock boot: no startup shift, and black not white.
     ld a, LCDCF_ON | LCDCF_BLK01 | LCDCF_BGON
     ldh [rLCDC], a
 ENDC

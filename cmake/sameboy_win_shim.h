@@ -10,7 +10,7 @@
 #pragma once
 
 /* apu.c uses M_PI. The UCRT's <math.h> only defines it when _USE_MATH_DEFINES
- * is set before the first inclusion — do that here, then pull <math.h> in so
+ * is set before the first inclusion; do that here, then pull <math.h> in so
  * SameBoy's later include is a guarded no-op with M_PI already available. */
 #ifndef _USE_MATH_DEFINES
 #define _USE_MATH_DEFINES

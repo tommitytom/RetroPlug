@@ -13,7 +13,7 @@
 # what differs per test.
 
 
-# Pure-C++ Catch2 checks for plugin/ mechanisms that need real JSContexts but no LVGL/txiki host —
+# Pure-C++ Catch2 checks for plugin/ mechanisms that need real JSContexts but no LVGL/txiki host:
 # currently the per-context window-hook routing (ContextTargets.hpp), the last-good project-state
 # cache (LastGoodState.hpp) and the lifecycle handoff policy (LifecycleHandoff.hpp). Links bare
 # quickjs (qjs) + Catch2; the handoff's own case drives it from a std::thread, as JACK's callback does.
@@ -31,17 +31,17 @@ retroplug_add_test_binary(
              ${CMAKE_CURRENT_SOURCE_DIR}/plugin         # ContextTargets.hpp, LatencyReport.hpp, LifecycleHandoff.hpp
              ${RP_QUICKJS_INCLUDE})                     # quickjs.h
 
-# Guards the dynamic-parameter diff classifier in the DPF fork (PluginExporter::reinitParameters —
+# Guards the dynamic-parameter diff classifier in the DPF fork (PluginExporter::reinitParameters:
 # spec/12-dynamic-parameters.md): which parameter fields a LIVE plugin may re-declare, and that
-# `hints`/`ranges` are never written behind the audio thread's back. It builds NO plugin format — just
+# `hints`/`ranges` are never written behind the audio thread's back. It builds NO plugin format: just
 # DPF's format-neutral core (DistrhoPlugin.cpp; the rest of what it needs is header-only) plus a toy
-# plugin in the test — so its own test/plugin/dynparams/DistrhoPluginInfo.h is ordered first on the
+# plugin in the test, so its own test/plugin/dynparams/DistrhoPluginInfo.h is ordered first on the
 # include path to shadow the shipped one.
 retroplug_add_test_binary(
     NAME     retroplug-dynparams-test
     SOURCES  test/plugin/DynamicParameters.test.cpp
              ${DPFJS_PATH}/deps/dpf/distrho/src/DistrhoPlugin.cpp
-    INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/test/plugin/dynparams   # the test's DistrhoPluginInfo.h — must come first
+    INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/test/plugin/dynparams   # the test's DistrhoPluginInfo.h, must come first
              ${DPFJS_PATH}/deps/dpf/distrho)                     # DistrhoPlugin.hpp + src/DistrhoPluginInternal.hpp
 
 # The shared module loader's fixture (test/plugin/shared-modules-fixture): two tables and two host entries, compiled by

@@ -34,8 +34,8 @@ function(retroplug_cli target product)
 
     # The root CLI dispatcher (cli/cli.ts) and the shell's contract modules as the CLI's shared module set:
     # rp_cli_modules is the ordered table the launcher registers before it
-    # evaluates the dispatcher (rp_cli_bundle, now importing those modules by name), so a pack's CLI part can link to
-    # the same contracts (M2c). Derived; never committed. Adding a command is pure TS (cli/tools.ts): no change here.
+    # evaluates the dispatcher (rp_cli_bundle, which imports those modules by name), so a pack's CLI part can link to
+    # the same contracts. Derived; never committed. Adding a command is pure TS (cli/tools.ts): no change here.
     if(NOT TARGET retroplug-cli-bundle${_suffix})
         # Produced before the CLI compiles.
         set_source_files_properties(${_bundle_c} ${_modules_c} ${_sdk_c} PROPERTIES GENERATED TRUE)

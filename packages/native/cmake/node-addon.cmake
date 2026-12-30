@@ -7,8 +7,8 @@
 
 # --- retroplug.node: the Node-API host ---------------------------------------------------------------
 # The fourth host over the same backend service graph (plugin / CLI / render worker / Node), swapping the
-# QuickJS codec for an N-API one (node/NodeCodec.hpp) so packages/retroplug/src — which has no txiki
-# coupling — runs unmodified on Node. __rpcSend stays SYNCHRONOUS, which an in-process addon can honour
+# QuickJS codec for an N-API one (node/NodeCodec.hpp) so packages/retroplug/src (which has no txiki
+# coupling) runs unmodified on Node. __rpcSend stays SYNCHRONOUS, which an in-process addon can honour
 # and an out-of-process stdio client cannot.
 #
 # OFF by default: it needs Node's N-API headers, which a build box need not have. Turn it on through the

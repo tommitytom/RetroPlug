@@ -60,7 +60,7 @@ target_link_libraries(retroplug-launchpad-desktop
 
 # --- the pack's test binaries (cmake/test-binary.cmake), built by name; sources resolve against this directory.
 
-# The transport, ported from feature/launchpad's Controller.test.cpp (docs/modular-graph-phase-f3-design.md section 8):
+# The transport (docs/modular-graph-phase-f3-design.md section 8):
 # the claimed pair on fixed slots, a generation per claim and the slots of an earlier one dropped by the audio thread,
 # the span of messages one drain answers, a swap mid-drain driven from a producer thread and the audio thread (run under
 # ThreadSanitizer by tools/run-sanitizer.sh's launchpad leg), the writer thread's ordering and the provider's per-frame

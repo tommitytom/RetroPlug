@@ -70,13 +70,13 @@ list(FILTER SAMEBOY_SOURCES EXCLUDE REGEX "/symbol_hash\\.c$")
 list(FILTER SAMEBOY_SOURCES EXCLUDE REGEX "/debugger\\.c$")
 # cheat_search.c references struct fields that gb.h removes when
 # GB_DISABLE_DEBUGGER is set; gb.h auto-defines GB_DISABLE_CHEAT_SEARCH in
-# that case, and gb.c's call sites are correctly guarded — but the .c file
+# that case, and gb.c's call sites are correctly guarded, but the .c file
 # itself isn't, so exclude it from the build.
 list(FILTER SAMEBOY_SOURCES EXCLUDE REGEX "/cheat_search\\.c$")
 
 # Boot ROMs are assembled from the submodule's BootROMs/*.asm sources via RGBDS
 # at build time. Include this FIRST so the generated headers + sameboy_bootroms
-# target exist before the sameboy library — the Windows clang-cl object commands
+# target exist before the sameboy library: the Windows clang-cl object commands
 # below depend on sameboy_bootroms. (pb12 + RGBDS run fine under the MSVC build.)
 include("${CMAKE_SOURCE_DIR}/cmake/sameboy_bootroms.cmake")
 set(_SAMEBOY_GEN_INC "${CMAKE_BINARY_DIR}/generated")
@@ -84,7 +84,7 @@ set(_SAMEBOY_GEN_INC "${CMAKE_BINARY_DIR}/generated")
 if(WIN32)
     # SameBoy's Core is built on GNU/Clang extensions (statement-expressions,
     # typeof, __attribute__, __builtin_*) that MSVC cl.exe cannot compile. On
-    # Windows we therefore compile the core with clang-cl (MSVC-ABI compatible —
+    # Windows we therefore compile the core with clang-cl (MSVC-ABI compatible:
     # the resulting objects link with the rest of the MSVC build) into the static
     # `sameboy` library. This is the SameBoy half of the "MSVC main + clang-isolate
     # SameBoy" toolchain split; SameBoySystem.cpp (the only RetroPlug C++ needing
@@ -101,7 +101,7 @@ if(WIN32)
     file(WRITE "${_sb_objdir}/sameboy_version.h" "#define GB_VERSION \"${SAMEBOY_VERSION}\"\n")
 
     # /MT matches the project-wide static CRT. GB_INTERNAL is PRIVATE to these
-    # core compilations (it must not leak to MSVC-compiled consumers — see the
+    # core compilations (it must not leak to MSVC-compiled consumers; see the
     # opaque-struct note above). The win shim bridges the UCRT gaps.
     set(_sb_flags
         /nologo /c /MT /O2 /Ob2 /DNDEBUG /std:c11
@@ -109,7 +109,7 @@ if(WIN32)
         "/FI${CMAKE_SOURCE_DIR}/cmake/sameboy_win_shim.h"
         -DGB_INTERNAL -DGB_DISABLE_TIMEKEEPING -DGB_DISABLE_DEBUGGER
         "-I${SAMEBOY_DIR}/Core" "-I${_SAMEBOY_GEN_INC}"
-        # Vendored upstream core — we don't own its warnings. -w silences them
+        # Vendored upstream core: we don't own its warnings. -w silences them
         # all (a clean build stays warning-free) without touching SameBoy itself.
         -w)
 
@@ -135,13 +135,13 @@ else()
     target_compile_definitions(sameboy PRIVATE GB_INTERNAL)
     set_target_properties(sameboy PROPERTIES C_STANDARD 11)
     if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-        # Vendored upstream core — silence all its warnings (we don't own them).
+        # Vendored upstream core: silence all its warnings (we don't own them).
         target_compile_options(sameboy PRIVATE -w)
     endif()
 endif()
 
-# Consumer-facing surface (both toolchains). GB_INTERNAL is deliberately NOT here
-# — consumers get the public opaque-struct view. The DISABLE_* defs affect the
+# Consumer-facing surface (both toolchains). GB_INTERNAL is deliberately NOT here:
+# consumers get the public opaque-struct view. The DISABLE_* defs affect the
 # struct layout, so consumers MUST agree on them; GB_VERSION is convenience.
 #
 # SYSTEM: the -w above is PRIVATE to the sameboy target, so it does nothing for SameBoySystem.cpp, which

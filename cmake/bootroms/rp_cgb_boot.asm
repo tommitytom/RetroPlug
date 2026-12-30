@@ -6,7 +6,7 @@
 ; flashless fast boot) it (1) skips the boot chime and (2) blacks out palette 0
 ; colour 0 so the (already fast) boot screen shows black instead of white. The
 ; LCD, the vblank waits, and every other detail stay exactly as the stock fast
-; boot, so the game inherits an identical startup state and timing — only the
+; boot, so the game inherits an identical startup state and timing: only the
 ; white flash and the beep are removed. If SameBoy's boot ROM changes upstream,
 ; re-sync this copy by hand.
 

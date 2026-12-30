@@ -14,7 +14,7 @@
 # static one, because it replaces the global operator new and delete, and an archive member is linked only when it
 # answers an undefined symbol, which an allocation never does. Every object goes into each binary that links it. It is
 # a target of its own so a test that only needs a header does not silently run under a replaced allocator (and, on
-# Windows, under _aligned_malloc), which is what `retroplug-n8-test` used to do.
+# Windows, under _aligned_malloc).
 #
 # EXCLUDE_FROM_ALL: nothing the default build needs links either (only test binaries, which are built by name), and a
 # library or product that did would be refused by the configure (retroplug_check_test_helpers). A test binary that
