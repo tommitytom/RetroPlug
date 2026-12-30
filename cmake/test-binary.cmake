@@ -1,10 +1,8 @@
 # retroplug_add_test_binary() — the shape every native test binary shares.
 #
-# There are eighteen of them (seventeen run by `pnpm test:plugin`, whose N8 pair `pnpm test:n8` also runs, and the
-# hardware-only `retroplug-n8-hwtest`), and each was spelled out in full: the same
-# EXCLUDE_FROM_ALL, the same C++20 pair, the same output directory, the same Catch2 link.
-# Nine tenths of each block was boilerplate, which buried the one or two lines that were
-# actually specific to the test.
+# Every native test binary is declared with it: the ones `pnpm test:plugin` runs (listed in
+# packages/retroplug/scripts/run-plugin-tests.mjs) and the hardware-only `retroplug-n8-hwtest`. They share
+# EXCLUDE_FROM_ALL, the C++20 pair, the output directory and the Catch2 link.
 #
 # What stays per-target is what genuinely differs: its sources, what it links, what it needs on
 # the include path, and any fixture paths baked in as defines.

@@ -4,12 +4,13 @@
 # a child scope and re-roots that variable, which is the trap this split is avoiding.)
 #
 # --- native test binaries ---------------------------------------------------------------------------
-# Seventeen Catch2 binaries, all EXCLUDE_FROM_ALL and built BY NAME (nothing reads BUILD_TESTING), which
-# `pnpm test:plugin` builds and runs: eleven here and the six the packages declare (retroplug-sameboy-test in the
-# console package, retroplug-midi-test, retroplug-audio-host-test and retroplug-launchpad-test in theirs, and the N8
-# pack's retroplug-n8-test and retroplug-serial-test, which `pnpm test:n8` runs alone). The N8 pack's third, a harness
-# that needs a real console on a USB port, is in no suite. The shared shape lives in retroplug_add_test_binary(): see
-# cmake/test-binary.cmake at the root; what is written out here is only what differs per test.
+# The Catch2 binaries are all EXCLUDE_FROM_ALL and built BY NAME (nothing reads BUILD_TESTING); `pnpm test:plugin`
+# builds and runs the ones packages/retroplug/scripts/run-plugin-tests.mjs lists. The shell's are here; a package
+# declares its own (retroplug-sameboy-test in the console package, retroplug-midi-test, retroplug-audio-host-test and
+# retroplug-launchpad-test in theirs, and the N8 pack's retroplug-n8-test and retroplug-serial-test, which
+# `pnpm test:n8` runs alone). The N8 pack's harness that needs a real console on a USB port is in no suite. The shared
+# shape lives in retroplug_add_test_binary() (cmake/test-binary.cmake at the root); what is written out here is only
+# what differs per test.
 
 
 # Pure-C++ Catch2 checks for plugin/ mechanisms that need real JSContexts but no LVGL/txiki host —

@@ -324,7 +324,7 @@ else()
 endif()
 
 # --- Catch2: the C++ unit-test framework for the on-demand plugin test binaries
-# (retroplug-plugin-test / retroplug-classid-test, built + run by `pnpm test:plugin`).
+# (built + run by `pnpm test:plugin`; packages/retroplug/scripts/run-plugin-tests.mjs lists them).
 # From the deps/catch2 submodule; EXCLUDE_FROM_ALL so the library only compiles when a
 # test target links it — a normal / plugin build never pays for it. dpf.js keeps its own
 # host tests behind DPFJS_BUILD_TESTS (default OFF), so there's no duplicate Catch2 target.
