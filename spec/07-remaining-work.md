@@ -129,7 +129,7 @@ than work.
 
 **Cleanup**
 - [ ] [A test file run by path has no bound](#a-test-file-run-by-path-has-no-bound)
-- [ ] [Menu helpers that wait on a test](#menu-helpers-that-wait-on-a-test)
+- [ ] [Menu.tsx is unsplit](#menutsx-is-unsplit)
 - [ ] [The shell's larger files](#the-shells-larger-files)
 - [ ] [C++ tests: counts that vary, two FakePorts, long files](#c-tests-counts-that-vary-two-fakeports-long-files)
 - [ ] [Build and tooling written more than once](#build-and-tooling-written-more-than-once)
@@ -1049,16 +1049,9 @@ killed. The same change leaves two things in retroplug-packs: smsggdj's own repo
 CI can still report "session did not complete" on a passing file, and of the two scheduled `packs-ci` failures that
 preceded it only one was examined.
 
-### Menu helpers that wait on a test
+### Menu.tsx is unsplit
 
-Two duplications in the menu modules were left because no test invokes the actions they would touch, so the
-menu dump ([menu-dump.test.ts](../packages/retroplug/test/menu/menu-dump.test.ts)), which cannot see inside a closure,
-would not hold them. Each wants its test first:
-
-- [songsMenu.ts](../packages/retroplug/ui/screens/menu/songsMenu.ts): the Replace, Move, Delete and Add prompts are
-  written out beside `yesNoRow`; no test invokes their `onConfirm`.
-
-`Menu.tsx` (828 lines) is unsplit.
+[Menu.tsx](../packages/retroplug/ui/screens/menu/Menu.tsx) is 828 lines and unsplit.
 
 ### The shell's larger files
 

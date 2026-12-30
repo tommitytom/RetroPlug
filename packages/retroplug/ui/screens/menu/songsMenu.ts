@@ -8,6 +8,7 @@ import type { SongMenuSpec } from "@retroplug/ui/contribution";
 import type { MenuItem } from "@retroplug/ui/menu";
 import { action, infoRow, separator, submenu } from "@retroplug/ui/menu";
 import { hostOf, type MenuContext } from "./menuContext";
+import { yesNoRow } from "./menuHelpers";
 
 // LSDj song names are 8 chars from its own font: uppercase letters, digits and space. Distinct from
 // sanitizeName (`@retroplug/core/path`), which builds a FILENAME (lowercase + dots are fine there, not here). The
@@ -157,21 +158,13 @@ export function songMenu(spec: SongMenuSpec, ctx: MenuContext, sys: SystemView):
       // Replace overwrites a SAVED slot - the durable copy, gone with no undo - so it always confirms,
       // whatever the working song's state. Confirm first, then browse: the picker is the console's own
       // (it owns the file formats), and a cancel there simply does nothing.
-      {
-        id: `${spec.id}-song-${s.index}-replace`,
-        label: "Replace...",
-        kind: "prompt" as const,
-        keepOpen: true,
-        prompt: {
-          title: `Replace saved song "${name}"?${rebootDiscards ? rebootWarning : ""}`,
-          hint: "Enter to pick a file  |  Esc to cancel",
-          confirm: true,
-          onConfirm: () => {
-            spec.replaceSong(hostOf(ctx), sys, s.index);
-            return null;
-          },
-        },
-      },
+      yesNoRow(
+        `${spec.id}-song-${s.index}-replace`,
+        "Replace...",
+        `Replace saved song "${name}"?${rebootDiscards ? rebootWarning : ""}`,
+        "Enter to pick a file  |  Esc to cancel",
+        () => spec.replaceSong(hostOf(ctx), sys, s.index),
+      ),
     ];
     if (cat.reorder) {
       // reorder takes LIST POSITIONS (index into the rendered list), not the row's `index` — they coincide
@@ -186,40 +179,20 @@ export function songMenu(spec: SongMenuSpec, ctx: MenuContext, sys: SystemView):
           hostOf(ctx).liveSongs.mutate(sys, (sav) => cat.reorder!(sav, i, to));
         };
         if (disabled || !rebootDiscards) return action(id, label, run, disabled);
-        return {
-          id,
-          label,
-          kind: "prompt" as const,
-          keepOpen: true,
-          prompt: {
-            title: `${label}?${rebootWarning}`,
-            hint: "Enter to continue  |  Esc to cancel",
-            confirm: true,
-            onConfirm: () => {
-              run();
-              return null;
-            },
-          },
-        };
+        return yesNoRow(id, label, `${label}?${rebootWarning}`, "Enter to continue  |  Esc to cancel", run);
       };
       items.push(move("up", i - 1, i === 0));
       items.push(move("down", i + 1, i === last));
     }
-    items.push({
-      id: `${spec.id}-song-${s.index}-delete`,
-      label: "Delete",
-      kind: "prompt" as const,
-      keepOpen: true,
-      prompt: {
-        title: `Delete song "${name}"?${rebootDiscards ? rebootWarning : ""}`,
-        hint: "Enter to delete  |  Esc to cancel",
-        confirm: true,
-        onConfirm: () => {
-          hostOf(ctx).liveSongs.mutate(sys, (sav) => cat.delete(sav, s.index));
-          return null;
-        },
-      },
-    });
+    items.push(
+      yesNoRow(
+        `${spec.id}-song-${s.index}-delete`,
+        "Delete",
+        `Delete song "${name}"?${rebootDiscards ? rebootWarning : ""}`,
+        "Enter to delete  |  Esc to cancel",
+        () => void hostOf(ctx).liveSongs.mutate(sys, (sav) => cat.delete(sav, s.index)),
+      ),
+    );
     return submenu(`${spec.id}-song-${s.index}`, `[${s.index}] ${name}`, items);
   });
   const body = rows.length ? rows : [infoRow(`${spec.id}-song-none`, "(no saved songs)")];
@@ -267,21 +240,13 @@ export function songMenu(spec: SongMenuSpec, ctx: MenuContext, sys: SystemView):
   // forget. Confirm BEFORE browsing: cancelling in the picker then costs nothing, and a prompt after the
   // user has already chosen a file reads as a second, redundant question.
   const addRow = rebootDiscards
-    ? {
-        id: `${spec.id}-song-add`,
-        label: "Add...",
-        kind: "prompt" as const,
-        keepOpen: true,
-        prompt: {
-          title: `Add a song?${rebootWarning}`,
-          hint: "Enter to pick a file  |  Esc to cancel",
-          confirm: true,
-          onConfirm: () => {
-            spec.addSong(hostOf(ctx), sys);
-            return null;
-          },
-        },
-      }
+    ? yesNoRow(
+        `${spec.id}-song-add`,
+        "Add...",
+        `Add a song?${rebootWarning}`,
+        "Enter to pick a file  |  Esc to cancel",
+        () => spec.addSong(hostOf(ctx), sys),
+      )
     : action(`${spec.id}-song-add`, "Add...", () => spec.addSong(hostOf(ctx), sys));
   return submenu(`${spec.id}-songs`, "Songs", [...workingRows, addRow, separator(`${spec.id}-song-add-sep`), ...body]);
 }
