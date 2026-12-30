@@ -181,6 +181,9 @@ retroplug_add_test_binary(
              test/engine-graph/Surface.test.cpp        # rp.launchpad.surface-in / -out: the control surface as nodes
              test/engine-graph/StageNode.test.cpp      # staging a message at one node by id, through rp.stage/1
              test/engine-graph/ScriptNodes.test.cpp
+             test/engine-graph/ScriptNodeJobs.test.cpp     # promise jobs and the pack's memory limit
+             test/engine-graph/ScriptNodeFaults.test.cpp   # throws, traps and deadlines
+             test/engine-graph/ScriptNodeProfile.test.cpp  # [profile], in a RETROPLUG_PROFILE build alone
              test/engine-graph/ScriptPacks.test.cpp
              test/engine-graph/ScriptPackReloads.test.cpp  # a pack loaded again while its nodes run
              test/engine-graph/ProtocolNodes.test.cpp
