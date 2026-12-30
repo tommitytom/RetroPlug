@@ -2,12 +2,14 @@
 // at its menu is not streamed to, since its FIFO is a command parser there; a job submitted under a stream into the
 // menu is accepted and the stream dropped there; a framed or a raw stream to a menu the console's reset reached trips
 // the guard, and nothing is written after; a menu is read by its answer and left only on a change in the config block;
-// a framed game that is slow or damaged resumes on its ack; and a probe on a submission's deadline is waited for.
+// a framed game that is slow or damaged resumes on its ack; a probe on a submission's deadline is waited for; and
+// half an ack holds a read back only for the ack bound.
 //
 // The jobs and the pause they run in are N8CartJobs.test.cpp's; the rig is CartRig.hpp's.
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -833,4 +835,89 @@ TEST_CASE("a config read that timed out on a raw link leaves a tail the guard do
     REQUIRE(waitUntil([&] { return stalled.load() > before; }));
     std::this_thread::sleep_for(std::chrono::milliseconds(100));  // a few turns of the guard's scan
     CHECK_FALSE(host.link().atMenu());
+}
+
+namespace {
+
+// Bytes the cart says when a case tells it to, whole or in part: they are in the port's input from then on, for
+// whichever read comes first.
+struct Said {
+    std::mutex mu;
+    Bytes      bytes;
+    void say(Bytes more) {
+        std::lock_guard<std::mutex> l(mu);
+        bytes = std::move(more);
+    }
+    bool heard() {
+        std::lock_guard<std::mutex> l(mu);
+        return bytes.empty();
+    }
+};
+
+class SayingPort : public retroplug::test::FakeN8Port {
+public:
+    SayingPort(FakeN8& dev, Said& said) : FakeN8Port(dev), said_(said) {}
+    std::size_t read(std::uint8_t* b, std::size_t n, std::uint32_t timeoutMs) override {
+        {
+            std::lock_guard<std::mutex> l(said_.mu);
+            const std::size_t take = std::min(n, said_.bytes.size());
+            if (take) {
+                std::copy_n(said_.bytes.begin(), take, b);
+                said_.bytes.erase(said_.bytes.begin(), said_.bytes.begin() + static_cast<std::ptrdiff_t>(take));
+                return take;
+            }
+        }
+        return FakeN8Port::read(b, n, timeoutMs);
+    }
+
+private:
+    Said& said_;
+};
+
+}  // namespace
+
+TEST_CASE("a scan left inside an ack is quiet for a read once the cart has said nothing for 250 ms",
+          "[n8][link]") {
+    FakeN8 dev;
+    dev.menu    = false;
+    dev.linkRom = true;
+    dev.cfg[0]  = 69;
+    Said              said;
+    std::atomic<bool> quiet{false}, wantRead{false}, readRight{false};
+    std::atomic<int>  reads{0};
+    int               turnsSinceWanted = 0;  // serial thread
+    N8Link            link([&](const std::string&) -> std::unique_ptr<PortTransport> {
+        return std::make_unique<SayingPort>(dev, said);
+    });
+    link.setMenuCheck([](Edio&) { return 0; });  // a game: the guard is on, and its scan is what follows the ack
+    link.setOnControl([&](Edio& edio, bool backChannelQuiet) {
+        quiet = backChannelQuiet;
+        // The read waits for a second quiet turn, so that what the cart said before it was asked for has had the
+        // turn's own look at the input ahead of it.
+        if (!wantRead || !backChannelQuiet || ++turnsSinceWanted < 2) return;
+        std::uint8_t cfg[Edio::SIZE_CFG] = {0};
+        readRight = edio.memRD(Edio::ADDR_CFG, cfg, sizeof cfg).ok() &&
+                    std::equal(cfg, cfg + sizeof cfg, dev.cfg.begin());
+        wantRead = false;
+        ++reads;
+    });
+    REQUIRE(link.connect("/dev/fake"));
+    REQUIRE(waitUntil([&] { return link.reliable() && quiet.load(); }));
+
+    const auto saidAt = std::chrono::steady_clock::now();
+    said.say({0xF5});  // half an ack, and then nothing: a cart reset right after the header
+    REQUIRE(waitUntil([&] { return !quiet.load(); }));
+    REQUIRE(waitUntil([&] { return quiet.load(); }, 2000));
+    CHECK(std::chrono::steady_clock::now() - saidAt >= std::chrono::milliseconds(250));
+
+    // The rest comes after all, late: it is still the ack's, so the 'k' in it is not the menu's answer, and a read made
+    // after it gets the block alone.
+    said.say({0x6B, 0x00});
+    wantRead = true;
+    REQUIRE(waitUntil([&] { return reads.load() == 1; }));
+    CHECK(said.heard());
+    CHECK(readRight.load());
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));  // turns for a 'k' wrongly heard to act on
+    CHECK_FALSE(link.atMenu());
+    CHECK(quiet.load());
 }

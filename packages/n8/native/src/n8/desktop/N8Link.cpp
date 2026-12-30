@@ -22,7 +22,8 @@ std::int64_t nowNs() {
     return std::chrono::duration_cast<std::chrono::nanoseconds>(steady::now().time_since_epoch()).count();
 }
 // How long a cart may say nothing while a frame is outstanding before it is taken for one acknowledging nothing: the
-// pause's bounded wait for acks, and the silence after which a config read may go ahead of an outstanding frame.
+// pause's bounded wait for acks, and the silence after which a config read may go ahead of an outstanding frame or of
+// an ack heard only in part.
 constexpr std::int64_t kAckWaitNs = 250'000'000;
 // How long a message the cart's parser is still inside may hold a leaving node's release: long enough for the next
 // chunk of a SysEx the bytes port split, short enough that a stream that died mid-message still releases its notes.
@@ -275,6 +276,7 @@ void N8Link::probeLink() {
                 // The ack's <last> was in this read, and goes with the rest of it, or is still to come, and then the
                 // scan must read it as the ack's: a 0x6B there is not the menu's answer.
                 guard_.scan().state = i + 1 < n ? 0 : 2;
+                lastBackNs_         = nowNs();
                 return;
             }
             sawFrame = (buf[i] == rp::N8ReliableSender::FRAME);
@@ -324,6 +326,7 @@ void N8Link::readBackChannel() {
     const std::int64_t now = nowNs();
     std::uint8_t buf[64];
     const std::size_t n = readPort(buf, sizeof buf, 0);   // whatever the cart has said: never waits
+    if (n) lastBackNs_ = now;
     if (n && traceOn()) {
         std::fprintf(stderr, "[n8link] %.3f rx", static_cast<double>(now) / 1e6);
         for (std::size_t i = 0; i < n; ++i) std::fprintf(stderr, " %02X", buf[i]);
@@ -476,8 +479,12 @@ void N8Link::discardRing() {
 
 bool N8Link::quietForRead(std::int64_t now) const {
     // A probe of the guard's whose answer may still be coming: a 'k' read inside a reply would be taken for its first
-    // byte, and lost to the guard. Nor halfway through an ack, whose tail would be the reply's first bytes.
-    if (menuProbeAwaited(now) || guard_.scan().state != 0) return false;
+    // byte, and lost to the guard.
+    if (menuProbeAwaited(now)) return false;
+    // Nor halfway through an ack, whose tail would be the reply's first bytes. A cart that has gone silent for the ack
+    // bound is not sending that tail, and the scan then counts as between acks, so a lone F5 does not hold the reads
+    // back for good. The scan keeps its place: a tail that comes late is still read as the ack's.
+    if (guard_.scan().state != 0 && now - lastBackNs_ < kAckWaitNs) return false;
     // Nothing outstanding, so no ack is owed (an ack the ROM repeats for a frame it already acknowledged is the one
     // exception, see OnControl). Or a cart that has said nothing for the pause's ack bound since the oldest outstanding
     // frame first went out: one at its menu (a console reset keeps USB and the link up, and the menu acknowledges

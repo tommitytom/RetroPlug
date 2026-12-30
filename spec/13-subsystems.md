@@ -161,21 +161,22 @@ Everdrive N8 Pro's cart FIFO, so the console itself plays. One-way, host to cart
   byte 3 (the cart's master volume, which the host writes) left out of every compare. Every game started
   from the cart's own browser clears the block before writing the game's, the same game started again after a RESET
   included ([the config watch](../docs/n8-menu-guard-config-watch-design.md)); a start the reads miss leaves the guard
-  at the menu until a reconnect. A `k` trips the guard whenever it is heard. A turn whose
-  probe still awaits its answer, or that has read half an ack, is not quiet for a read, and a job waits the probe out,
-  so a `k` that comes within the probe's 100 ms never lands inside another reply. A job's menu probe asks the same
-  question on a quiet turn (on a raw link, between two messages), and the stream's tracker books it as it books its own,
-  so a running status it ended is written back; it may trip the guard but never clears it, and at a running game, which
-  the submission is refused for, it holds the serial thread, and so the stream, for its 100 ms wait (a submission whose
-  probe began just before its second ran out is waited for, not refused as a failed port). The job's own first step asks
-  again over its port, and at a menu reads past what the menu still owes for two probe windows (200 ms from its probe),
-  so a slow menu's second `k` is not read as the first reply of the job's first command; a menu that takes longer than
-  100 ms to answer that probe is taken for a game, and the job is refused as at a game (a retry works). While it says
-  menu, `push` answers false and counts, the ring, the reliable window and any pending note release are discarded, and
-  nothing is written; leaving the menu re-runs the link probe, which flushes the input before its sync, as
-  does the connect-time one, so only the sync's own ack turns the framed link on. Jobs still run there (the SD card is
-  reachable only at the menu), and a cart node's `connected` reads 0: what it pushes there is refused, and a note-off it
-  loses stays owed until a game reads connected again (a note-off to a game that never sounded that note is harmless).
+  at the menu until a reconnect. A `k` trips the guard whenever it is heard. A turn whose probe still awaits its answer,
+  or that has read half an ack (until the cart has said nothing for 250 ms since, so one reset right after an ack's
+  header does not hold the reads back), is not quiet for a read, and a job waits the probe out, so a `k` that comes
+  within the probe's 100 ms never lands inside another reply. A job's menu probe asks the same question on a quiet turn
+  (on a raw link, between two messages), and the stream's tracker books it as it books its own, so a running status it
+  ended is written back; it may trip the guard but never clears it, and at a running game, which the submission is
+  refused for, it holds the serial thread, and so the stream, for its 100 ms wait (a submission whose probe began just
+  before its second ran out is waited for, not refused as a failed port). The job's own first step asks again over its
+  port, and at a menu reads past what the menu still owes for two probe windows (200 ms from its probe), so a slow
+  menu's second `k` is not read as the first reply of the job's first command; a menu that takes longer than 100 ms to
+  answer that probe is taken for a game, and the job is refused as at a game (a retry works). While it says menu, `push`
+  answers false and counts, the ring, the reliable window and any pending note release are discarded, and nothing is
+  written; leaving the menu re-runs the link probe, which flushes the input before its sync, as does the connect-time
+  one, so only the sync's own ack turns the framed link on. Jobs still run there (the SD card is reachable only at the
+  menu), and a cart node's `connected` reads 0: what it pushes there is refused, and a note-off it loses stays owed
+  until a game reads connected again (a note-off to a game that never sounded that note is harmless).
   Settings > N8's status row says "At the N8 menu (not streaming)".
   - **What is left exposed.** The guard knows the cart is at its menu only once the `k` is heard, so bytes written
     before it reach the menu: raw, up to about a second plus one probe cadence (250 ms) of MIDI after a RESET, since the
