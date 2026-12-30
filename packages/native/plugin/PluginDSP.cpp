@@ -26,6 +26,7 @@
 #include "host/packs/PackFollowers.hpp"
 #include "host/packs/ProcessPacks.hpp"
 #include "host/js/PackModules.hpp"
+#include "host/rpc/PluginNamespace.hpp"
 #include "dpfjs/host/TjsHostRuntime.hpp"  // shared txiki/QuickJS host (+ tjs.h/quickjs.h)
 
 #include "PluginShared.hpp"     // SharedDSP handoff to the editor
@@ -499,14 +500,7 @@ private:
         server_->addDiscoveryMethod();
 
         // globalThis[Symbol.for("plugin")] = { __rpcSend } — the namespace realBackend.ts targets.
-        PluginRpcServer* srv = server_.get();
-        installPluginNamespace(ctx, [&](JSValue ns) {
-            host_.bindRpcSend(ns, [srv](JSContext* sctx, JSValueConst req) -> JSValue {
-                auto out = srv->processMessage(req);
-                if (!out) return JS_NULL;
-                return out->materialize(sctx);
-            });
-        });
+        rp::host::bindPluginNamespace(host_, *server_);
 
         // Systems bake the sample rate at construct — set it BEFORE the bundle composes / autoloads.
         svc_.engine.setSampleRate(getSampleRate());

@@ -38,7 +38,6 @@
 #include "transports/QuickJSTransport.h"
 #include "host/HostServices.hpp"
 #include "launchpad/harness/HarnessSurfaceLink.hpp"
-#include "host/QuickJsGlobals.hpp"
 #include "host/SessionPump.hpp"
 #include "host/devices/ProviderHost.hpp"
 #include "launchpad/desktop/LaunchpadProvider.hpp"
@@ -51,6 +50,7 @@
 #include "midi/facet/MidiProvider.hpp"  // its provider and facet (the midi package's, mounted over the fake)
 
 #include "host/js/PackModules.hpp"      // PackHostRuntime, installModules
+#include "host/rpc/PluginNamespace.hpp"
 #include "host/packs/ProcessPacks.hpp"  // ensureLaunchPacks, processPacks
 
 // The product's render module set (the shell's contract modules and the shared libraries, for a host with no UI): what
@@ -292,13 +292,7 @@ int main(int argc, char** argv) try {
     JSValue global = JS_GetGlobalObject(ctx);
 
     // globalThis[Symbol.for("plugin")] = { __rpcSend } — the namespace realBackend.ts targets.
-    installPluginNamespace(ctx, [&](JSValue ns) {
-        host.bindRpcSend(ns, [&server](JSContext* sctx, JSValueConst req) -> JSValue {
-            auto out = server.processMessage(req);
-            if (!out) return JS_NULL;        // notification / no reply
-            return out->materialize(sctx);   // owned; handed back to JS
-        });
-    });
+    rp::host::bindPluginNamespace(host, server);
 
     // globalThis.tjs.exit is txiki's own, and this host installs nothing over it: txiki freezes `tjs` before an embedder
     // can wrap it, and the refused set was a TypeError left pending for the whole run. A session's exit reaches main

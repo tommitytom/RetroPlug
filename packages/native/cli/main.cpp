@@ -40,9 +40,9 @@
 #include "host/HostServices.hpp"
 #include "host/packs/ProcessPacks.hpp"
 #include "host/js/PackModules.hpp"
+#include "host/rpc/PluginNamespace.hpp"
 #include "host/js/ModulePath.hpp"
 #include "host/SessionPump.hpp"
-#include "host/QuickJsGlobals.hpp"
 #include "host/devices/ProviderHost.hpp"  // the rp_device_host this product starts its providers with
 #include "rp_product_providers.hpp"       // generated, in this product's own include dir: its providers and their facets
 
@@ -314,13 +314,8 @@ int main(int argc, char** argv) try {
 
     JSValue global = JS_GetGlobalObject(ctx);
 
-    // globalThis[Symbol.for("plugin")] = { __rpcSend }
-    installPluginNamespace(ctx, [&](JSValue ns) {
-        host.bindRpcSend(ns, [&server](JSContext* sctx, JSValueConst req) -> JSValue {
-            auto out = server.processMessage(req);
-            if (!out) return JS_NULL;        // notification / no reply
-            return out->materialize(sctx);   // owned; handed back to JS
-        });
+    // globalThis[Symbol.for("plugin")] = { __rpcSend, args }
+    rp::host::bindPluginNamespace(host, server, [&](JSValue ns) {
         // .args — the session's argument vector (argv[2..]; argv[1] is the session .js). Read by
         // cli/session.ts's hostArgs(). Hung off our own namespace object because txiki already defines
         // tjs.args as a read-only accessor.

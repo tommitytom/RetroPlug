@@ -6,6 +6,7 @@
 #include "rp_product_providers.hpp"
 #include "host/packs/ProcessPacks.hpp"
 #include "host/js/PackModules.hpp"
+#include "host/rpc/PluginNamespace.hpp"
 
 namespace retroplug::sdl {
 
@@ -55,14 +56,7 @@ bool bootControlPlane(AppState& a) {
     a.server->addDiscoveryMethod();
 
     // globalThis[Symbol.for("plugin")] = { __rpcSend } — the namespace realBackend.ts targets.
-    BackendRpcServer* srv = a.server.get();
-    installPluginNamespace(ctx, [&](JSValue ns) {
-        a.host.bindRpcSend(ns, [srv](JSContext* sctx, JSValueConst req) -> JSValue {
-            auto out = srv->processMessage(req);
-            if (!out) return JS_NULL;
-            return out->materialize(sctx);
-        });
-    });
+    rp::host::bindPluginNamespace(a.host, *a.server);
 
     // Cores are built at this rate and re-rated once by prepare when the device opens (the startup order, E13): set it
     // BEFORE the bundle composes / autoloads.

@@ -139,10 +139,9 @@ inline void jsDeliverFileBrowserResult(JSContext* ctx, const char* path) {
 
 /** Install `globalThis[Symbol.for("plugin")] = { __rpcSend }` — the namespace realBackend.ts targets.
  *
- *  Byte-identical in six hosts (plugin, SDL, CLI, test host, render host, UI test harness); only the
- *  Node addon differs, because its `__rpcSend` is exported as an N-API function and the JS side does the
- *  install. `bind` is the host's own bindRpcSend, which differs between TjsHostRuntime and the bare
- *  QuickJS runtime the render host uses - hence a callback rather than a runtime parameter.
+ *  The txiki hosts install it through bindPluginNamespace (host/rpc/PluginNamespace.hpp); the render host calls this
+ *  with its own bindRpcSend, since it runs a bare QuickJS runtime - hence a callback rather than a runtime parameter.
+ *  The Node addon does neither: its `__rpcSend` is exported as an N-API function and the JS side does the install.
  *
  *  The null prototype is deliberate: this is a namespace object, not something a consumer should find
  *  Object.prototype on. */
