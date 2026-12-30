@@ -131,7 +131,6 @@ than work.
 - [ ] [Menu.tsx is unsplit](#menutsx-is-unsplit)
 - [ ] [The shell's larger files](#the-shells-larger-files)
 - [ ] [C++ tests: counts that vary, two FakePorts, long files](#c-tests-counts-that-vary-two-fakeports-long-files)
-- [ ] [Build and tooling written more than once](#build-and-tooling-written-more-than-once)
 - [ ] [Comments and docs that tell history or have drifted](#comments-and-docs-that-tell-history-or-have-drifted)
 
 ## Before merge
@@ -1070,10 +1069,6 @@ desktop and the Pico.
   [EngineGraph.test.cpp](../packages/native/test/engine-graph/EngineGraph.test.cpp) have the cleanest seams.
 - [packs-cart-hint.test.ts](../packages/retroplug/test-ui/packs-cart-hint.test.ts) still pumps a fixed tick count
   before its other asserts; only the one that failed under load waits on its condition.
-
-### Build and tooling written more than once
-
-- `build.yml` and `release.yml` repeat their setup steps per platform.
 
 ### Comments and docs that tell history or have drifted
 

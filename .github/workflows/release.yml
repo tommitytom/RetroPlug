@@ -48,10 +48,7 @@ jobs:
         with:
           submodules: false
 
-      - name: Init submodules (rewrite SSH -> HTTPS; all repos are public)
-        run: |
-          git config --global url."https://github.com/".insteadOf "git@github.com:"
-          git submodule update --init --recursive
+      - uses: ./.github/actions/init-submodules
 
       - name: Install build dependencies
         run: |
@@ -72,15 +69,7 @@ jobs:
           tar -xJf rgbds.tar.xz
           sudo install -m 0755 rgbasm rgblink rgbgfx rgbfix /usr/local/bin/
 
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-      - name: Enable corepack (pnpm)
-        run: corepack enable
-      - name: Install workspace deps (pnpm)
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm install --frozen-lockfile -C deps/dpf.js/deps/lv_binding_js
+      - uses: ./.github/actions/setup-pnpm-workspace
 
       - name: Build
         run: ./build.sh
@@ -122,22 +111,11 @@ jobs:
         with:
           submodules: false
 
-      - name: Init submodules (rewrite SSH -> HTTPS; all repos are public)
-        run: |
-          git config --global url."https://github.com/".insteadOf "git@github.com:"
-          git submodule update --init --recursive
+      - uses: ./.github/actions/init-submodules
 
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -yqq --no-install-recommends \
-            cmake ninja-build pkg-config \
-            libgl-dev libglu1-mesa-dev \
-            libx11-dev libxcursor-dev libxrandr-dev libxi-dev libxext-dev libxinerama-dev \
-            libdbus-1-dev libasound2-dev libjack-jackd2-dev libpipewire-0.3-dev \
-            libcurl4-openssl-dev libffi-dev libssl-dev \
-            libsdl2-dev \
-            bison libpng-dev
+      - uses: ./.github/actions/install-linux-build-deps
+        with:
+          extra-packages: bison libpng-dev
 
       - name: Install RGBDS (boot-ROM assembler, built from source — no arm64 release)
         run: |
@@ -148,15 +126,7 @@ jobs:
           make -j"$(nproc)"
           sudo install -m 0755 rgbasm rgblink rgbgfx rgbfix /usr/local/bin/
 
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-      - name: Enable corepack (pnpm)
-        run: corepack enable
-      - name: Install workspace deps (pnpm)
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm install --frozen-lockfile -C deps/dpf.js/deps/lv_binding_js
+      - uses: ./.github/actions/setup-pnpm-workspace
 
       - name: Build
         run: ./build.sh
@@ -293,41 +263,11 @@ jobs:
         with:
           submodules: false
 
-      - name: Init submodules (rewrite SSH -> HTTPS; all repos are public)
-        run: |
-          git config --global url."https://github.com/".insteadOf "git@github.com:"
-          git submodule update --init --recursive
+      - uses: ./.github/actions/init-submodules
 
-      - name: Install build dependencies (Homebrew)
-        run: |
-          # NB: do NOT install libffi — the macOS SDK ships a universal libffi
-          # (find_library resolves the .tbd); a single-arch Homebrew libffi would
-          # shadow it and break the x86_64 slice. rgbds is a build-time tool
-          # (arch-independent). SDL2 comes from the universal framework below,
-          # not Homebrew.
-          brew install ninja pkg-config rgbds
+      - uses: ./.github/actions/install-macos-build-deps
 
-      - name: Install universal SDL2.framework
-        run: |
-          set -eux
-          ver="2.32.10"
-          tmp="$(mktemp -d)"
-          curl -fsSL "https://github.com/libsdl-org/SDL/releases/download/release-${ver}/SDL2-${ver}.dmg" -o "$tmp/SDL2.dmg"
-          hdiutil attach "$tmp/SDL2.dmg" -nobrowse -quiet -mountpoint "$tmp/mnt"
-          lipo -info "$tmp/mnt/SDL2.framework/SDL2"   # expect: x86_64 arm64
-          mkdir -p "$HOME/Library/Frameworks"
-          cp -R "$tmp/mnt/SDL2.framework" "$HOME/Library/Frameworks/"
-          hdiutil detach "$tmp/mnt" -quiet
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-      - name: Enable corepack (pnpm)
-        run: corepack enable
-      - name: Install workspace deps (pnpm)
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm install --frozen-lockfile -C deps/dpf.js/deps/lv_binding_js
+      - uses: ./.github/actions/setup-pnpm-workspace
 
       - name: Configure + build (universal)
         run: |
