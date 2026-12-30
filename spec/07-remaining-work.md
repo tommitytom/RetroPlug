@@ -127,6 +127,17 @@ than work.
 - [ ] [DAW MIDI to a cart with no NES system](#daw-midi-to-a-cart-with-no-nes-system)
 - [ ] [Files: streamed copies, rename and move](#files-streamed-copies-rename-and-move)
 
+**Cleanup**
+- [ ] [Save SRAM As ignores the instance's sav suffix](#save-sram-as-ignores-the-instances-sav-suffix)
+- [ ] [The menu's ROM caches outlive the file](#the-menus-rom-caches-outlive-the-file)
+- [ ] [A song name is trimmed before it is cut](#a-song-name-is-trimmed-before-it-is-cut)
+- [ ] [A test file run by path has no bound](#a-test-file-run-by-path-has-no-bound)
+- [ ] [Menu helpers that wait on a test](#menu-helpers-that-wait-on-a-test)
+- [ ] [The shell's larger files](#the-shells-larger-files)
+- [ ] [C++ tests: counts that vary, two FakePorts, long files](#c-tests-counts-that-vary-two-fakeports-long-files)
+- [ ] [Build and tooling written more than once](#build-and-tooling-written-more-than-once)
+- [ ] [Comments and docs that tell history or have drifted](#comments-and-docs-that-tell-history-or-have-drifted)
+
 ## Before merge
 
 What `feature/modularize` owes before it merges to main.
@@ -1028,6 +1039,100 @@ synchronously on the control thread, so a copy of a file near the 256 MiB cap st
   menu-only until a hardware check shows them safe too.
 
 ([The SD card and DMA design](../docs/n8-sd-card-dma-design.md) sections 4.2, 6 and 7.)
+
+## Cleanup
+
+Suspected defects read from the code, and duplication the test and menu consolidations left. None block shipping.
+
+### Save SRAM As ignores the instance's sav suffix
+
+System > "Save SRAM As..." offers `<rom>.sav` as its default name whatever the instance's `savSuffix`
+([systemMenu.ts](../packages/retroplug/ui/screens/menu/systemMenu.ts)), while "New SRAM..." beside it offers
+`<rom>-N.sav`. On a second instance of one ROM, accepting the default targets the first instance's save. Read from the
+code and not reproduced: the test adds one ROM twice, runs `sys-savesram` on the second and holds the dialog's
+`defaultName` to `<rom>-2.sav`.
+
+### The menu's ROM caches outlive the file
+
+[assetRom.ts](../packages/retroplug/ui/screens/menu/assetRom.ts) caches a ROM's bytes per path, a failed read
+included, and `cartRomNameCache` in [menuDefs.ts](../packages/retroplug/ui/screens/menu/menuDefs.ts) caches its title;
+only Patch ROM in Place drops either. Read from the code and not reproduced:
+
+- A ROM whose read failed once keeps empty asset lists after the file reappears (unseed, build, reseed, build again).
+- A ROM rebuilt on disk under Reload on ROM Change keeps the old slot lists and window title.
+
+### A song name is trimmed before it is cut
+
+`toSongName` in [songsMenu.ts](../packages/retroplug/ui/screens/menu/songsMenu.ts) trims and then cuts to 8
+characters, so "ABCDEFG H" is stored with a trailing space. Read from the code and not reproduced.
+
+### A test file run by path has no bound
+
+A test file holds its CLI session open until the harness reports, and `retroplug-cli test` kills a file past
+`--timeout`. A file run by path, outside `retroplug-cli test`, has neither: one that never reports runs until it is
+killed. The same change leaves two things in retroplug-packs: smsggdj's own repo pins an SDK from before it, so its own
+CI can still report "session did not complete" on a passing file, and of the two scheduled `packs-ci` failures that
+preceded it only one was examined.
+
+### Menu helpers that wait on a test
+
+Three duplications in the menu modules were left because no test invokes the actions they would touch, so the
+menu dump ([menu-dump.test.ts](../packages/retroplug/test/menu/menu-dump.test.ts)), which cannot see inside a closure,
+would not hold them. Each wants its test first:
+
+- [romRows.ts](../packages/retroplug/ui/screens/menu/romRows.ts): Add, Replace and Swap each write out the
+  browse-then-offer-the-pack sequence; no test invokes the retry handed to `offerRom`.
+- [assetMenu.ts](../packages/retroplug/ui/screens/menu/assetMenu.ts): `spec, ctx, sys` is threaded through nine
+  functions; no test invokes the "Add..." row.
+- [songsMenu.ts](../packages/retroplug/ui/screens/menu/songsMenu.ts): the Replace, Move, Delete and Add prompts are
+  written out beside `yesNoRow`; no test invokes their `onConfirm`.
+
+`Menu.tsx` (828 lines) is unsplit.
+
+### The shell's larger files
+
+Four files of the shell do more than one job, and each split wants a short design of its own:
+
+- [sdk-types.d.ts](../packages/retroplug/cli/sdk-types.d.ts) (1,442 lines) mirrors the SDK's types by hand; the part
+  that is an exact mirror can be generated.
+- [configSections.ts](../packages/retroplug/src/configSections.ts) repeats machinery the project sections have.
+- [systemsStore.ts](../packages/retroplug/src/systemsStore.ts) (2,306 lines) holds working-song tracking and role
+  repair beside the store.
+- `parsePackManifest` is one long function.
+
+Two pieces of glue are written more than once: the host bootstrap across the hosts, and the N8 link probe on the
+desktop and the Pico.
+
+### C++ tests: counts that vary, two FakePorts, long files
+
+- `retroplug-audio-host-test`, `retroplug-engine-graph-test` and `retroplug-launchpad-test` assert inside poll loops,
+  so their assertion totals differ by tens between identical runs and say nothing as a regression signal.
+- [N8Host.test.cpp](../packages/n8/native/test/N8Host.test.cpp) and
+  [N8CartLink.test.cpp](../packages/n8/native/test/N8CartLink.test.cpp) each keep a `FakePort` that re-implements part
+  of [FakeN8.hpp](../packages/n8/native/test/FakeN8.hpp). Replacing them rewrites the tests, so it needs a
+  per-assertion coverage review.
+- Six test files run past 1,600 lines; [BoxHost.test.cpp](../packages/native/test/device-mode/BoxHost.test.cpp) and
+  [EngineGraph.test.cpp](../packages/native/test/engine-graph/EngineGraph.test.cpp) have the cleanest seams.
+- [packs-cart-hint.test.ts](../packages/retroplug/test-ui/packs-cart-hint.test.ts) still pumps a fixed tick count
+  before its other asserts; only the one that failed under load waits on its condition.
+
+### Build and tooling written more than once
+
+- The Reaper scenarios are listed in [run-reaper-suite.sh](../tools/run-reaper-suite.sh), in
+  [run-reaper-suite.ps1](../tools/run-reaper-suite.ps1) and in `package.json`.
+- `build.yml` and `release.yml` repeat their setup steps per platform.
+- The number of Catch2 binaries is stated in several places, which disagree.
+- [author-rplg.js](../tools/author-rplg.js) and [author-lsdj-rplg.js](../tools/author-lsdj-rplg.js) write their
+  esbuild options by hand, apart from the shared test-bundle options.
+
+### Comments and docs that tell history or have drifted
+
+- Comments across the tree still tell history ("ported from legacy", "used to", commit hashes) or carry the em
+  dash; the menu modules' history is cleaned, `Menu.tsx` aside.
+- [spec/03](03-ts-layer.md) lists a `savFromJson` method that does not exist, stale line anchors and dead hooks.
+- [sms-support.md](../docs/sms-support.md) names defines that do not exist.
+- About twenty design docs in `docs/` may be finished or superseded (the dated audit and `package-split.md` among
+  them) and were never read closely enough to delete.
 
 ## Deferred
 
