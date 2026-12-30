@@ -38,7 +38,6 @@
 #include "codecs/QuickJSCodec.h"
 #include "transports/QuickJSTransport.h"
 #include "host/HostServices.hpp"
-#include "host/js/SharedModules.hpp"
 #include "host/packs/ProcessPacks.hpp"
 #include "host/js/PackModules.hpp"
 #include "host/js/ModulePath.hpp"
@@ -381,12 +380,12 @@ int main(int argc, char** argv) try {
     // loader links a pack's TS parts to the same ones. A `.js` path is then slurped + evaled; otherwise the compiled-in
     // dispatcher runs (it reads the command from the args we exposed above and prints help / routes it).
     int rc;
-    const std::string why = rp::host::registerSharedModules(ctx, rp_cli_modules, rp_cli_modules_count);
+    const std::string why =
+        rp::host::installModules(ctx, rp::host::packs::processPacks(), rp_cli_modules, rp_cli_modules_count);
     if (!why.empty()) {
         std::fprintf(stderr, "retroplug-cli: %s\n", why.c_str());
         rc = 1;
     } else {
-        rp::host::installPackLoader(ctx, rp::host::packs::processPacks(), rp_cli_modules, rp_cli_modules_count);
         if (runFile) {
             // Only a session file imports the SDK, so only it pays the deserialize; `render` / `n8-bridge` / help never
             // touch it. The SDK's imports resolve to the modules registered above.

@@ -72,12 +72,12 @@ bool bootControlPlane(AppState& a) {
 
     // The app's shared modules first: the control plane's and the UI's imports resolve to them by name, so the two
     // share one copy of every contract module. A failure is fatal: a retry would append duplicate modules.
-    if (const std::string why = rp::host::registerSharedModules(ctx, rp_app_modules, rp_app_modules_count);
+    if (const std::string why =
+            rp::host::installModules(ctx, rp::host::packs::processPacks(), rp_app_modules, rp_app_modules_count);
         !why.empty()) {
         std::fprintf(stderr, "[retroplug-sdl] %s\n", why.c_str());
         return false;
     }
-    rp::host::installPackLoader(ctx, rp::host::packs::processPacks(), rp_app_modules, rp_app_modules_count);
     const auto readyDeadline = std::chrono::steady_clock::now() + rp::host::kHostReadyDeadline;
     const bool evaluated = a.host.evalModuleBytecode(rp_cp_bundle, rp_cp_bundle_size) == 0;
     // No sleep while ready arrives within the first pumps; a pack part that is slow to evaluate is waited for. A failed

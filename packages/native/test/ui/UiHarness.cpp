@@ -10,7 +10,6 @@ extern "C" {
 
 #include "host/rpc/BackendRpcRegistration.hpp"
 #include "host/QuickJsGlobals.hpp"
-#include "host/js/SharedModules.hpp"
 #include "host/packs/ProcessPacks.hpp"
 #include "host/js/PackModules.hpp"
 
@@ -71,12 +70,12 @@ bool UiHarness::boot() {
 
     // Eval the UI bundle (the React app + realBackend), then bind the display + mount React.
     // The app's shared modules first: the UI's imports resolve to them by name.
-    if (const std::string why = rp::host::registerSharedModules(ctx, rp_app_modules, rp_app_modules_count);
+    if (const std::string why =
+            rp::host::installModules(ctx, rp::host::packs::processPacks(), rp_app_modules, rp_app_modules_count);
         !why.empty()) {
         std::fprintf(stderr, "[ui-test] %s\n", why.c_str());
         return false;
     }
-    rp::host::installPackLoader(ctx, rp::host::packs::processPacks(), rp_app_modules, rp_app_modules_count);
     if (engine.evalModuleBytecode(rp_ui_bundle, rp_ui_bundle_size) != 0) return false;
     engine.attachDisplay();
 

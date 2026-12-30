@@ -2,6 +2,7 @@
 
 #include "tjs.h"
 
+#include "host/js/SharedModules.hpp"
 #include "host/packs/PackTable.hpp"
 
 namespace rp::host {
@@ -27,6 +28,12 @@ void installPackLoader(JSContext* ctx, packs::PackTable& table, const rp_js_modu
     // txiki's opaque is its TJSRuntime; the wrappers hand it on unchanged.
     JS_SetModuleLoaderFunc2(JS_GetRuntime(ctx), normalize, load, tjs_module_attr_checker, TJS_GetRuntime(ctx));
     installPackGlobals(ctx, table, contracts, count, true);
+}
+
+std::string installModules(JSContext* ctx, packs::PackTable& table, const rp_js_module* modules, std::size_t count) {
+    std::string why = registerSharedModules(ctx, modules, count);
+    if (why.empty()) installPackLoader(ctx, table, modules, count);
+    return why;
 }
 
 void settleForFree(TjsHostRuntime& host) {

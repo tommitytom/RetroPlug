@@ -5,6 +5,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <string>
 
 #include "dpfjs/host/TjsHostRuntime.hpp"
 #include "quickjs.h"
@@ -43,6 +44,10 @@ inline constexpr std::chrono::seconds kHostReadyDeadline{10};
  *  context is harmless. The table is process-wide: a later call with another table points every context's loader at
  *  that table. */
 void installPackLoader(JSContext* ctx, packs::PackTable& table, const rp_js_module* contracts, std::size_t count);
+
+/** A host's modules in `ctx`: registerSharedModules, then installPackLoader over the same modules. "" or why they did
+ *  not register, and then the loader is not installed. */
+std::string installModules(JSContext* ctx, packs::PackTable& table, const rp_js_module* modules, std::size_t count);
 
 /** Make `host`'s runtime safe to free while a pack's part is still pending (a top-level await parked on a timer):
  *  destroys the runtime's timers and collects, so the pending module's callbacks are freed before QuickJS frees the

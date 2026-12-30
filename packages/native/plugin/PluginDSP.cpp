@@ -23,7 +23,6 @@
 #include <rfl/json.hpp>       // the __rp_parameterMapJson payload
 #include <rfl/DefaultIfMissing.hpp>
 
-#include "host/js/SharedModules.hpp"   // registerSharedModules (the app's shared module table)
 #include "host/packs/PackFollowers.hpp"
 #include "host/packs/ProcessPacks.hpp"
 #include "host/js/PackModules.hpp"
@@ -512,18 +511,18 @@ private:
         // Systems bake the sample rate at construct — set it BEFORE the bundle composes / autoloads.
         svc_.engine.setSampleRate(getSampleRate());
 
-        // The app's shared modules first: the control plane's imports, and later the
-        // editor's, resolve to them by name, so the two share one copy of every contract module. A failure is fatal: a
-        // retry would append duplicate modules.
-        if (const std::string why = rp::host::registerSharedModules(ctx, rp_app_modules, rp_app_modules_count);
+        // What this context's launch load will have seen: a pack loaded after this point is caught up with later.
+        const std::uint64_t launchRevision = rp::host::packs::processPacks().revision();
+        // The app's shared modules first: the control plane's imports, and later the editor's, resolve to them by name,
+        // so the two share one copy of every contract module. With them the pack loader, which serves the packs' TS
+        // parts by name and must be in place before the entry evaluates. A failure is fatal: a retry would append
+        // duplicate modules.
+        if (const std::string why = rp::host::installModules(ctx, rp::host::packs::processPacks(), rp_app_modules,
+                                                             rp_app_modules_count);
             !why.empty()) {
             d_stderr("[retroplug] %s", why.c_str());
             return;
         }
-        // What this context's launch load will have seen: a pack loaded after this point is caught up with later.
-        const std::uint64_t launchRevision = rp::host::packs::processPacks().revision();
-        // The pack loader serves the packs' TS parts by name; it must be in place before the entry evaluates.
-        rp::host::installPackLoader(ctx, rp::host::packs::processPacks(), rp_app_modules, rp_app_modules_count);
         // Eval the control-plane bundle (composes the stores, defines the __rp_* globals), then pump until it signals
         // ready: that covers module eval and the packs' app parts (a slow one is waited for, up to the deadline).
         const auto readyDeadline = std::chrono::steady_clock::now() + rp::host::kHostReadyDeadline;

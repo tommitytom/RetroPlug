@@ -41,7 +41,6 @@ extern "C" {
 #include "native/core/img/png/lodepng.h"
 #include "native/components/component.hpp" // GetWindowInstance() — the lv_binding_js React-tree root
 #include "host/ui/OpenPath.hpp"
-#include "host/js/SharedModules.hpp"   // registerSharedModules (the app's shared module table)
 #include "host/js/PackModules.hpp"
 #include "host/packs/ProcessPacks.hpp"
 
@@ -264,12 +263,12 @@ public:
             // Once per process, free when the DSP already did it: the editor never depends on the DSP having filled
             // the table first.
             rp::host::packs::ensureAppLaunchPacks();
-            const std::string why = rp::host::registerSharedModules(ctx, rp_app_modules, rp_app_modules_count);
+            // The loader is the runtime's, so on the DSP's shared context this is the same install again.
+            const std::string why = rp::host::installModules(ctx, rp::host::packs::processPacks(), rp_app_modules,
+                                                             rp_app_modules_count);
             if (!why.empty()) {
                 d_stderr("[ui] %s", why.c_str());
             } else {
-                // The loader is the runtime's, so on the DSP's shared context this is the same install again.
-                rp::host::installPackLoader(ctx, rp::host::packs::processPacks(), rp_app_modules, rp_app_modules_count);
                 if (jsEngine.evalModuleBytecode(rp_ui_bundle, rp_ui_bundle_size) != 0)
                     d_stderr("[ui] failed to eval UI bundle");
                 else

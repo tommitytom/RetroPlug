@@ -50,8 +50,7 @@
 #include "midi/FakeMidiBackend.hpp"     // packages/midi: the scripted MIDI system its facet serves
 #include "midi/facet/MidiProvider.hpp"  // its provider and facet (the midi package's, mounted over the fake)
 
-#include "host/js/PackModules.hpp"      // PackHostRuntime, installPackLoader
-#include "host/js/SharedModules.hpp"    // registerSharedModules
+#include "host/js/PackModules.hpp"      // PackHostRuntime, installModules
 #include "host/packs/ProcessPacks.hpp"  // ensureLaunchPacks, processPacks
 
 // The product's render module set (the shell's contract modules and the shared libraries, for a host with no UI): what
@@ -118,12 +117,12 @@ int main(int argc, char** argv) try {
     // The contract modules as named modules, and the pack loader serving pack:<id>/<part> against the same names, before
     // anything evaluates: a test bundle built with those names external shares one instance of each with a pack's
     // parts, so the parts its prelude loads commit into the registries the test reads.
-    if (const std::string why = rp::host::registerSharedModules(ctx, rp_render_modules, rp_render_modules_count);
+    if (const std::string why =
+            rp::host::installModules(ctx, rp::host::packs::processPacks(), rp_render_modules, rp_render_modules_count);
         !why.empty()) {
         std::fprintf(stderr, "[retroplug-host] the shared modules did not register: %s\n", why.c_str());
         return 1;
     }
-    rp::host::installPackLoader(ctx, rp::host::packs::processPacks(), rp_render_modules, rp_render_modules_count);
 
     // The harness's control surface: the graph's rp.launchpad.surface-in / -out nodes bind it by name, so a headless
     // test's staged pad presses reach the controller session a document places and its answers have a device-side

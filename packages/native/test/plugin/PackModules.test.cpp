@@ -23,6 +23,8 @@ extern const rp_js_module rp_fx_modules[];
 extern const std::uint32_t rp_fx_modules_count;
 extern const std::uint8_t rp_fx_host_a[];
 extern const std::uint32_t rp_fx_host_a_size;
+extern const rp_js_module rp_fx_misordered[];
+extern const std::uint32_t rp_fx_misordered_count;
 }
 
 namespace fs = std::filesystem;
@@ -376,4 +378,19 @@ TEST_CASE("a live load in one context reaches another through the followers, onc
     CHECK(finishedB == 2);
     CHECK(finishedA == 3);
     CHECK(followers.size() == 1);
+}
+
+TEST_CASE("a host's modules register and take the pack loader together, or neither", "[pack-modules]") {
+    PackTable table;
+    REQUIRE(table.load(fixture("pmgood")));
+    {
+        Runtime rt;
+        CHECK(rp::host::installModules(rt.ctx(), table, rp_fx_modules, rp_fx_modules_count).empty());
+        CHECK(importResult(rt, "pack:pmgood/ui") == "ok {\"part\":\"ui\"}");
+    }
+    {
+        Runtime rt;
+        CHECK_FALSE(rp::host::installModules(rt.ctx(), table, rp_fx_misordered, rp_fx_misordered_count).empty());
+        CHECK(readString(rt, "typeof globalThis.__rp_packList") == "undefined");
+    }
 }
