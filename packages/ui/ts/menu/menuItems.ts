@@ -41,7 +41,7 @@ export function separator(id: string): MenuItem {
 
 /** An inline action-cycler row: one line carrying its own verb list (`[0] TR-606   <  Export...  >`) instead
  *  of a submenu holding one leaf per verb. Left/Right pick the verb, Enter runs it - so a row's actions cost
- *  no extra level of menu. The showing verb is Menu.tsx's state; this only supplies the list. */
+ *  no extra level of menu. The showing verb is the menu renderer's state; this only supplies the list. */
 export function actionCycler(id: string, label: string, actions: MenuAction[]): MenuItem {
   return { id, label, kind: "actionCycler", actions };
 }

@@ -99,7 +99,7 @@ test("Gamepad Bindings: the row reads '-' for the action's missing pad default, 
 
 test("a row id with a dot in it is an id like any other: unique, and kept whole", () => {
   // A contributed id carries a package prefix, so every contributed row's id has a dot. The menu trees are keyed by id
-  // and Menu only ever compares, stores and joins them (read: ui/screens/menu/Menu.tsx has no split on an id), and the
+  // and Menu only ever compares, stores and joins them (read: ui/screens/menu's renderer has no split on an id), and the
   // composer's uniqueness check is over the whole string.
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });

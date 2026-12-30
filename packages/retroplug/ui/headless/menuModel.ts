@@ -1,6 +1,6 @@
 // The headless menu model (docs/downloadable-packs-part6-design.md): the instance menu buildInstanceMenu composes, as
-// data, with its rows run the way ui/screens/menu/Menu.tsx runs them. The SDK's menuModel builds it over a session
-// (ui/headless/menuHost.ts) and the pure tier over MockBackend. What only Menu.tsx owns (focus, which verb an action
+// data, with its rows run the way the renderer (ui/screens/menu) runs them. The SDK's menuModel builds it over a session
+// (ui/headless/menuHost.ts) and the pure tier over MockBackend. What only the renderer owns (focus, which verb an action
 // cycler is showing, the overlay's keystrokes) is not here.
 //
 // Three seams, all inside the stores it is handed:
@@ -76,8 +76,8 @@ function find(items: readonly MenuItem[], id: string): { item: MenuItem; verb?: 
 
 /** What the prompt's field holds once `value` is typed into it, cleared first: each character cased as the prompt
  *  says (a typed capital is a shifted key), dropped where the filter refuses it, and the field's 48-character cap
- *  (Menu.tsx's `:378-385`). A yes/no prompt takes no keys (`:376`), so its field stays what it opened with
- *  (`:420`). */
+ *  (the renderer's key handler, useMenuInput.ts). A yes/no prompt takes no keys, so its field stays what it opened
+ *  with. */
 function typed(spec: PromptSpec, value: string): string {
   if (spec.confirm === true) return spec.initial ?? "";
   let out = "";

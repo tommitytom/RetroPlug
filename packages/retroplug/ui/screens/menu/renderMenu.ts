@@ -78,7 +78,7 @@ export function renderSubmenu(ctx: MenuContext, sys: SystemView): MenuItem {
     cycler("sys-render-rate", "Sample Rate", RENDER_SAMPLE_RATES.map((hz) => `${hz} Hz`), rateIdx, (n) =>
       userConfig.setRenderSampleRate(RENDER_SAMPLE_RATES[n]),
     ),
-    // Max Duration: Left/Right step ±1s, PageUp/PageDown jump ±30s (Menu.tsx routes onCoarseStep).
+    // Max Duration: Left/Right step ±1s, PageUp/PageDown jump ±30s (useMenuInput.ts routes onCoarseStep).
     {
       id: "sys-render-maxdur",
       label: `Max Duration: ${formatDuration(r.maxDurationSec)}`,

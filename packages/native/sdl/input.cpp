@@ -29,7 +29,7 @@ void feedKey(AppState& a, std::uint32_t lvKey, std::uint32_t dpf, bool press, st
     if (ctx) {
         // THREE args, matching PluginUI. DPF gives the unshifted code point ('a' for the A key whether or
         // not Shift is down), so the modifier mask is the only way the prompt text-input can apply
-        // Shift -> uppercase - Menu.tsx's key handler takes it as `mod = 0` (NativeEvents in
+        // Shift -> uppercase - useMenuInput.ts's key handler takes it as `mod = 0` (NativeEvents in
         // useNativeEvent.ts types the channel). This emitted two args for a long time, so that default
         // silently made Shift a no-op in the standalone while it worked in the DAW.
         JSValue args[3] = {JS_NewUint32(ctx, dpf), JS_NewBool(ctx, press), JS_NewUint32(ctx, mods)};
@@ -76,7 +76,7 @@ bool mapSdlKey(SDL_Keycode k, std::uint32_t& lv, std::uint32_t& dpf) {
 // Poll controllers once per frame → re-emit each transition onto the gamepad-* JS bus (exactly as
 // PluginUI::pumpGamepad). The gamepad drives BOTH menu navigation and in-game input purely through this
 // bus: the React Menu has its own gamepad handler, and the design contract is that the gamepad bus never
-// reaches the LVGL keypad indev (Menu.tsx). So we must NOT also translate gamepad → keypad here — doing
+// reaches the LVGL keypad indev (useMenuInput.ts). So we must NOT also translate gamepad → keypad here: doing
 // so double-drives the menu (every move counted twice) while leaving in-game input single (the keypad
 // keys hit the idle focus sink). Keyboard still feeds the keypad (mapSdlKey/feedKey) for desktop use.
 }  // namespace

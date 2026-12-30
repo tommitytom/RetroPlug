@@ -9,7 +9,7 @@
 // "actionCycler" is the flat alternative to a one-row submenu: the FOCUSED row shows its label followed by
 // ONE of its `actions` wrapped in angle brackets (`[0] TR-606   <  Export...  >`) — unfocused, it is just its
 // label — Left/Right pick which, and Enter RUNS the picked one (unlike a "cycler", where Enter steps). Which
-// action a row is showing is transient render state owned by Menu.tsx: the tree is rebuilt from scratch every
+// action a row is showing is transient render state owned by the menu renderer: the tree is rebuilt from scratch every
 // render and carries no selection.
 
 export type MenuItemKind = "action" | "submenu" | "separator" | "cycler" | "actionCycler" | "capture" | "prompt";

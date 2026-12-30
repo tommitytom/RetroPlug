@@ -12,7 +12,7 @@
 //
 // The legacy stray-focus guard (isRebuildingRef) is intentionally NOT here. The menu DOES keep its
 // highlight in React state, but that state is updated only by explicit nav / click / rebuild and never
-// from an LVGL onFocus event (see Menu.tsx), so a stray FOCUSED event has nothing to corrupt. Re-add
+// from an LVGL onFocus event (see useMenuInput.ts), so a stray FOCUSED event has nothing to corrupt. Re-add
 // the guard as an opt-in only if a real flicker appears.
 
 import { useCallback, useLayoutEffect, useRef } from "react";

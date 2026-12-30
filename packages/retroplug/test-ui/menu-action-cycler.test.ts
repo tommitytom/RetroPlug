@@ -2,7 +2,7 @@
 // tracker asset lists took so that patching an asset costs no extra level of menu.
 //
 // test/menu/*.test.ts already proves the MODEL side (that an asset row carries its verbs rather than children).
-// What only this can prove is the renderer's half, which lives entirely in Menu.tsx and has no other cover:
+// What only this can prove is the renderer's half, which lives entirely in ui/screens/menu (useMenuInput.ts, MenuRow.tsx) and has no other cover:
 // that a focused row lays out as `[0] <name>  <  verb  >` and an unfocused one is just its name, that
 // Left/Right re-render it onto the next verb without moving focus, that the pick wraps, that the two arrows
 // hold the SAME pixels whatever verb sits between them, and that Enter runs the verb the row is showing at

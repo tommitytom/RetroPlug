@@ -128,7 +128,6 @@ than work.
 - [ ] [Files: streamed copies, rename and move](#files-streamed-copies-rename-and-move)
 
 **Cleanup**
-- [ ] [Menu.tsx is unsplit](#menutsx-is-unsplit)
 - [ ] [The shell's larger files](#the-shells-larger-files)
 - [ ] [C++ tests: counts that vary, two FakePorts, long files](#c-tests-counts-that-vary-two-fakeports-long-files)
 - [ ] [Comments and docs that tell history or have drifted](#comments-and-docs-that-tell-history-or-have-drifted)
@@ -1039,10 +1038,6 @@ synchronously on the control thread, so a copy of a file near the 256 MiB cap st
 
 Suspected defects read from the code, and duplication the test and menu consolidations left. None block shipping.
 
-### Menu.tsx is unsplit
-
-[Menu.tsx](../packages/retroplug/ui/screens/menu/Menu.tsx) is 828 lines and unsplit.
-
 ### The shell's larger files
 
 Four files of the shell do more than one job, and each split wants a short design of its own:
@@ -1073,7 +1068,7 @@ desktop and the Pico.
 ### Comments and docs that tell history or have drifted
 
 - Comments across the tree still tell history ("ported from legacy", "used to", commit hashes) or carry the em
-  dash; the menu modules' history is cleaned, `Menu.tsx` aside.
+  dash; the menu modules' history is cleaned.
 - [spec/03](03-ts-layer.md) lists a `savFromJson` method that does not exist, stale line anchors and dead hooks.
 - [sms-support.md](../docs/sms-support.md) names defines that do not exist.
 - About twenty design docs in `docs/` may be finished or superseded (the dated audit and `package-split.md` among

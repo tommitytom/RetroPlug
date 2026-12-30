@@ -142,7 +142,7 @@ function-local static, initialised once whichever thread builds the first core, 
   PageUp/PageDown ±30s) — persisted
   in `userConfig.render`, plus one **Render…** action that applies them. On-disk ROMs only (an embedded mGB
   has no path to reconstruct from — a v1 limit). The PageUp/PageDown coarse step rides a new
-  `MenuItem.onCoarseStep`, routed from Menu.tsx's raw `"key"` bus (the Shift modifier isn't delivered to the
+  `MenuItem.onCoarseStep`, routed from useMenuInput.ts's raw `"key"` bus (the Shift modifier isn't delivered to the
   menu; Page keys aren't LVGL-translated so they arrive there without stealing focus). "Max Duration" bounds
   every render — `runRenderJob`'s fixed fallback is now `durationMs ?? maxDurationMs` (default 300000, so
   default CLI output is unchanged).
