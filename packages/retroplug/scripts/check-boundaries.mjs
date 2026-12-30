@@ -38,11 +38,11 @@
 //      module that moved away;
 //   9. an @retroplug/<package> specifier in the shell's own src, cli or ui that is not one of that root's list
 //      (SHELL_IMPORTS for src and cli, UI_IMPORTS for ui, both declared in lib/contracts.mjs), each an explicit list
-//      of contract modules with the reason each entry is a contract rather than a cart; or a RELATIVE import from
-//      there that lands outside what that root may reach (src: src; cli: cli and src; ui: ui and src): a file of the
-//      app may reach a cart or a console only through the generated registries the generator writes, and the app's
-//      other trees are not a source's to import. Each generated/ tree is not judged (it is the one place that names
-//      every package), and an entry no import of its root uses fails the check.
+//      of contract modules with the reason each entry is a contract rather than a cart; or a RELATIVE import (or
+//      reference path) from there that lands outside what that root may reach (src: src; cli: cli and src; ui: ui and
+//      src): a file of the app may reach a cart or a console only through the generated registries the generator
+//      writes, and the app's other trees are not a source's to import. Each generated/ tree is not judged (it is the
+//      one place that names every package), and an entry no import of its root uses fails the check.
 //
 // A host module (the bare specifiers packages/retroplug/host-modules.json lists) is judged twice more: the package must
 // declare it in `retroplug.host`, and it is importable only from the files of the surface its entry names (a package's
@@ -451,7 +451,8 @@ function exportTargets(manifest) {
     } else if (value !== null && typeof value === "object") {
       for (const [condition, inner] of Object.entries(value)) visit(key, [...conditions, condition], inner);
     }
-  }
+  };
+  for (const [key, value] of Object.entries(exports)) visit(key, [], value);
   return out;
 }
 
@@ -927,11 +928,18 @@ export function checkBoundaries({ root = REPO } = {}) {
       for (const file of walk(dir, isTypeScript)) {
         const path = shown(root, file);
         if (ignores.some((prefix) => path.startsWith(prefix))) continue;
-        for (const imported of ts.preProcessFile(readFileSync(file, "utf8"), true, true).importedFiles) {
-          const specifier = imported.fileName;
+        const scanned = ts.preProcessFile(readFileSync(file, "utf8"), true, true);
+        // The two reference directives reach what an import does: a path a file, relative to this one however it is
+        // spelled, and a `types` a package by its name.
+        const found = [
+          ...scanned.importedFiles.map(({ fileName }) => ({ fileName, verb: "imports" })),
+          ...scanned.referencedFiles.map(({ fileName }) => ({ fileName, verb: "a /// <reference path>", path: true })),
+          ...scanned.typeReferenceDirectives.map(({ fileName }) => ({ fileName, verb: "a /// <reference types>" })),
+        ];
+        for (const { fileName: specifier, verb, path: isPath } of found) {
           // A relative import is judged by where it lands: rules 1 to 8 do not judge the shell's own trees, so this is
           // the one place a `../../lsdj/ts/...` reach out of one would be seen.
-          if (specifier.startsWith(".")) {
+          if (isPath || specifier.startsWith(".")) {
             const target = resolve(dirname(file), specifier);
             const landed = reaches.some((rootDir) => {
               const reached = relative(rootDir, target);
@@ -942,7 +950,7 @@ export function checkBoundaries({ root = REPO } = {}) {
               "shell-source",
               path,
               specifier,
-              `${path}: imports "${specifier}", which resolves outside ${reaches
+              `${path}: ${verb} "${specifier}", which resolves outside ${reaches
                 .map((rootDir) => shown(root, rootDir))
                 .join(" and ")} (rule 9): a cart's or a console's code is reached through the generated registries ` +
                 "the generator writes, and the shell's other trees are not a source's to import",
@@ -958,7 +966,7 @@ export function checkBoundaries({ root = REPO } = {}) {
             "shell-source",
             path,
             specifier,
-            `${path}: imports "${specifier}", which is not one of the contract modules ${bare} may ` +
+            `${path}: ${verb} "${specifier}", which is not one of the contract modules ${bare} may ` +
               "reach (rule 9): a cart's or a console's code is reached through the generated registries",
           );
         }

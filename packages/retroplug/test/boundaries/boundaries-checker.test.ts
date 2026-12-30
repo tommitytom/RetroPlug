@@ -30,7 +30,7 @@
 //   warning says so);
 // - a shell source file importing a cart's module, which rule 9 admits only through the generated registries beside the
 //   contract modules the list names (and the positive tree imports a contract module, with a cart reached from
-//   src/generated/ and not judged);
+//   src/generated/ and not judged), and one reaching a cart by a triple-slash reference;
 // - a ui source importing a cart's module, or a contract module the shell's src may reach but the UI's own list
 //   omits, or reaching outside ui/ and src/ by a relative path, into another package or into the shell's cli/ (and the
 //   positive tree imports the UI's contract module, reaches src, and has a ui/generated file naming a cart, which is
@@ -376,6 +376,21 @@ test("a shell source's relative import that lands outside src is refused (rule 9
       '(rule 9): ' +
       "a cart's or a console's code is reached through the generated registries the generator writes, and the " +
       "shell's other trees are not a source's to import",
+  ]);
+});
+
+test("a shell source reaching a cart by a reference directive is refused, as by an import (rule 9)", async () => {
+  // A reference path is relative to its file however it is spelled ("local.ts" is src's own and passes).
+  const report = await drive("shell-source-reference");
+  console.log(`# ${(report.refused as string[]).join("\n# ")}`);
+  expect(report.status).toBe(1);
+  expect(report.refused).toEqual([
+    'packages/retroplug/src/index.ts: a /// <reference path> "../../alpha/ts/app.ts", which resolves outside ' +
+      "packages/retroplug/src (rule 9): a cart's or a console's code is reached through the generated registries the " +
+      "generator writes, and the shell's other trees are not a source's to import",
+    'packages/retroplug/src/index.ts: a /// <reference types> "@retroplug/alpha/app", which is not one of the contract ' +
+      "modules the shell's src/ and cli/ may reach (rule 9): a cart's or a console's code is reached through the " +
+      "generated registries",
   ]);
 });
 
