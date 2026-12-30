@@ -101,6 +101,7 @@ public:
 
     // -- input driving ------------------------------------------------------
     void tapKey(std::uint32_t lvKey, std::uint32_t mod = 0); // LV_KEY_*; mod = DPF modifier mask (Shift=1)
+    void holdKey(std::uint32_t lvKey, bool press); // one half of tapKey, for a key held across other input
     void clickAt(std::int32_t x, std::int32_t y);// press+release at absolute (x,y)
     void rightClickAt(std::int32_t x, std::int32_t y);// emit a right-button "mouse" bus press+release at (x,y)
     void moveMouse(std::int32_t x, std::int32_t y);// move the (unpressed) pointer → LVGL hover at (x,y)
@@ -109,7 +110,6 @@ public:
     void scrollAt(std::int32_t x, std::int32_t y, float notchesX, float notchesY);
     // Synthesize the native SDL-poll buses so a test can drive gamepad input (menu nav / game routing).
     // Arg shapes mirror PluginUI::pumpGamepad exactly: button [pad, name, press]; axis [pad, name, value].
-    void holdKey(std::uint32_t lvKey, bool press); // one half of tapKey, for a key held across other input
     void gamepadButton(int pad, const std::string& name, bool press);
     void gamepadAxis(int pad, const std::string& name, double value);
     // Synthesize the native file-drop bus (PluginUI::uiFileDropped): newline-joined paths + window-space
