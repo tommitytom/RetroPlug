@@ -25,10 +25,14 @@ import { migrateRaw, type MigrationMap, type RawObject } from "./migrate";
 import { MIDI_ROUTING_VALUES, MidiRouting } from "@retroplug/core/midiRouting";
 import { type SystemLayout, type AudioRouting, LAYOUT_VALUES, AUDIO_ROUTING_VALUES } from "./settingsEnums";
 import type { ProjectSection } from "@retroplug/core/definePackage";
+import { parseSection, sectionScope, serializeSection, type SectionEntry } from "./sections";
 // The product's registrations, and through them every declared contribution kind's `accept`: each kind fills the table
 // its declaring package's schema, defaults or placer reads. A module that reads a kind-filled registry imports the
 // generated registry for that reason; this one also needs the project sections itself.
 import { projectSectionEntries, rolesRegistry } from "./contributions/app";
+
+export type { SectionEntry };
+export { readSectionVersion } from "./sections";
 
 /** The settings keys the SHELL owns, which no package may contribute as a section (the app registries refuse one
  *  that does). Everything else under `settings` belongs to whichever package contributed it. Keep in step with
@@ -133,61 +137,36 @@ export const projectSettingsSchema = z.object({
   zoom: clampedInt(0, 6, 0),
 });
 
-/** A section's contributor and the package that declares it: the generated registry's entry, and the unit a warning
- *  names when the contributor's own code throws. */
-export interface SectionEntry {
-  readonly pkg: string;
-  readonly section: ProjectSection;
-}
+/** The project's sections: a contributor's absent key is filled with its defaults. */
+const scope = sectionScope({
+  tag: "project",
+  rest: "the project",
+  ownKeys: "settings",
+  coreKeys: () => CORE_SETTING_KEYS,
+  entries: () => projectSectionEntries(),
+  fillAbsent: true,
+});
 
 /** The package's section under `key`, or undefined for a key no package of this product contributes (its value is then
  *  kept verbatim). */
-export function projectSectionEntryOf(
-  key: string,
-  sections: readonly SectionEntry[] = projectSectionEntries(),
-): SectionEntry | undefined {
-  return sections.find((entry) => entry.section.key === key);
+export function projectSectionEntryOf(key: string, sections?: readonly SectionEntry[]): SectionEntry | undefined {
+  return scope.entryOf(key, sections);
 }
 
 /** The section a package contributes under `key`, or undefined for a key no package of this product contributes. */
-export function projectSectionOf(
-  key: string,
-  sections: readonly SectionEntry[] = projectSectionEntries(),
-): ProjectSection | undefined {
-  return projectSectionEntryOf(key, sections)?.section;
+export function projectSectionOf(key: string, sections?: readonly SectionEntry[]): ProjectSection | undefined {
+  return scope.entryOf(key, sections)?.section;
 }
 
-/** Warning keys already reported: a contributor's throw is one package's fault, so it is reported once per package and
- *  key, not once per load or per publish. */
-const warnedSections = new Set<string>();
-
-function warnSectionOnce(entry: SectionEntry, doing: string, error: unknown): void {
-  const key = `${entry.pkg}\u0000${entry.section.key}`;
-  if (warnedSections.has(key)) return;
-  warnedSections.add(key);
-  console.warn(
-    `[project] the ${entry.pkg} package's section ${entry.section.key} threw while ${doing}: ${String(error)}. ` +
-      "Reading its defaults instead; the rest of the project is unchanged.",
-  );
-}
-
-/** A contributor's defaults, or `{}` when even those throw: a package's own breakage must not stop the project from
- *  loading, and there is nothing better to read than an empty block. */
+/** A contributor's defaults, or `{}` when even those throw. */
 export function sectionDefaults(entry: SectionEntry): unknown {
-  try {
-    return entry.section.defaults();
-  } catch (e) {
-    warnSectionOnce(entry, "reading its defaults", e);
-    return {};
-  }
+  return scope.defaultsOf(entry);
 }
 
 /** Every contributor's defaults, by key: what a project that never set a section reads, and what a fresh project
  *  starts with. */
-export function defaultSections(sections: readonly SectionEntry[] = projectSectionEntries()): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const entry of sections) out[entry.section.key] = sectionDefaults(entry);
-  return out;
+export function defaultSections(sections?: readonly SectionEntry[]): Record<string, unknown> {
+  return scope.defaults(sections);
 }
 
 /** A settings object's core fields, in the order the .rplg writes them. */
@@ -208,127 +187,43 @@ export function projectSection<T = unknown>(settings: ProjectSettings, key: stri
 }
 
 /** What a READER of a section gets: its contributor's parsed value, or its defaults when the block is stamped newer
- *  than this build reads (the refuse-newer rule at section scope). Only the writer keeps the raw block, through
- *  projectSection and buildConfig: a reader handed a block it cannot parse would be typed `T` and hold something else. */
+ *  than this build reads. Only the writer keeps the raw block, through projectSection and buildConfig. */
 export function readableProjectSection<T = unknown>(
   settings: ProjectSettings,
   key: string,
-  sections: readonly SectionEntry[] = projectSectionEntries(),
+  sections?: readonly SectionEntry[],
 ): T {
-  const raw = projectSection<unknown>(settings, key);
-  const entry = projectSectionEntryOf(key, sections);
-  if (entry?.section.version !== undefined && raw !== null && typeof raw === "object" && !Array.isArray(raw)) {
-    if (readSectionVersion(raw as RawObject) > entry.section.version) return sectionDefaults(entry) as T;
-  }
-  return raw as T;
+  return scope.readable(settings.sections, key, sections) as T;
 }
 
-/** A raw section carried up to its contributor's version and parsed, or kept verbatim. Kept verbatim when it is stamped
- *  NEWER than its contributor reads: the refuse-newer rule at section scope, so the rest of the project loads and this
- *  one block is neither read nor (see serializeProjectSection / ProjectStore.setSection) written. Exported because the
- *  versioned section a package contributes is what holds this rule: no product's section declares a version today (the
- *  controller is additive), so the mechanism is tested through here (test/project/sections.test.ts). */
+/** A raw section carried up to its contributor's version and parsed, or kept verbatim when it is stamped newer.
+ *  Exported because the versioned section a package contributes is what holds this rule: no product's section declares a
+ *  version today (the controller is additive), so the mechanism is tested through here
+ *  (test/project/sections.test.ts). */
 export function parseProjectSection(contributor: ProjectSection, raw: unknown): unknown {
-  const block = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as RawObject) : {};
-  const version = contributor.version;
-  // An additive-only section declares no version: nothing is stamped in it, so nothing needs migrating, and a stray
-  // stamp in the file is just data its schema drops.
-  if (version === undefined) return contributor.schema.parse(block);
-  const stamped = readSectionVersion(block);
-  if (stamped > version) return raw;
-  return contributor.schema.parse(migrateRaw(block, stamped, version, contributor.migrations ?? {}));
+  return parseSection(contributor, raw);
 }
 
-/** A section as the .rplg writes it: a contributor that declares a version stamps its own, and a block this build kept
- *  verbatim because it is stamped newer is written back exactly as it came. */
+/** A section as the .rplg writes it (see serializeSection). */
 export function serializeProjectSection(contributor: ProjectSection, value: unknown): unknown {
-  const version = contributor.version;
-  if (version === undefined) return value;
-  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
-  const block = value as RawObject;
-  if (readSectionVersion(block) > version) return value;
-  return { ...block, schemaVersion: version };
+  return serializeSection(contributor, value);
 }
 
-/** The version an unstamped section reads as: the shape before any stamp. A section is not stamped until it first
- *  versions, so its first versioned release declares 2 with a step keyed 1, and every project written before that
- *  release carries the v1 shape. (A root is always stamped, so readNumericVersion's unstamped-is-current rule is the
- *  root's alone.) */
-const SECTION_BASELINE_VERSION = 1;
-
-/** A section block's own stamp, or the baseline for a block that has none: an unstamped section reads as version 1 (the
- *  shape before any stamp), which is why the first versioned release declares 2. A ROOT is always stamped, so its
- *  readNumericVersion's unstamped-is-current rule is not this one. */
-export function readSectionVersion(block: RawObject): number {
-  const stamp = block.schemaVersion;
-  return typeof stamp === "number" && Number.isFinite(stamp) ? stamp : SECTION_BASELINE_VERSION;
-}
-
-/** Refuse a settings key that is not a section a host may read or write: one of the shell's own fields (whose value in
- *  the file would become an object the next load clamps back to the default), or `__proto__`, which a plain assignment
- *  treats as a prototype rather than as a value. The registry's check refuses a contributor of the shell's keys;
- *  `__proto__` it cannot refuse (a manifest's member of that name is not its JSON's to declare), so this is the one
- *  gate for it. */
+/** Refuse a settings key that is not a section a host may read or write. */
 export function assertSectionKey(key: string): void {
-  if ((CORE_SETTING_KEYS as readonly string[]).includes(key)) {
-    throw new Error(`${key} is one of the shell's own settings, not a project section`);
-  }
-  if (key === "__proto__") throw new Error("__proto__ is not a project section: it names a prototype");
+  scope.assertKey(key);
 }
 
-/** A section's raw value by key: its contributor's parse (its defaults when that throws), or the value itself for a
- *  key no package contributes. A contributor's own `schema.parse` may throw on a block this build does not understand;
- *  parseConfig's contract is that it never throws, so one package's breakage is isolated to its section. */
-function parseSectionValue(key: string, raw: unknown, sections: readonly SectionEntry[]): unknown {
-  const entry = projectSectionEntryOf(key, sections);
-  if (!entry) return raw;
-  try {
-    return parseProjectSection(entry.section, raw);
-  } catch (e) {
-    warnSectionOnce(entry, "parsing its saved block", e);
-    return sectionDefaults(entry);
-  }
-}
-
-/** Store a section by key as an own, enumerable property. `Object.defineProperty` rather than assignment, because a
- *  hand-edited `__proto__` key is data E5 keeps: assigning it would set this object's prototype and drop the key on the
- *  next save. */
-function putSection(sections: Record<string, unknown>, key: string, value: unknown): void {
-  Object.defineProperty(sections, key, { value, enumerable: true, writable: true, configurable: true });
-}
-
-/** The sections of a raw `settings` object: every key the shell does not own, through its contributor (or kept
- *  verbatim), then `defaults()` for each contributor whose key the file does not have. */
+/** The sections of a raw `settings` object, a contributor's absent key filled with its defaults. */
 function parseSections(raw: unknown, contributors: readonly SectionEntry[]): Record<string, unknown> {
   const block = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-  const sections: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(block)) {
-    if ((CORE_SETTING_KEYS as readonly string[]).includes(key)) continue;
-    putSection(sections, key, parseSectionValue(key, value, contributors));
-  }
-  for (const entry of contributors) {
-    if (!Object.prototype.hasOwnProperty.call(sections, entry.section.key)) {
-      putSection(sections, entry.section.key, sectionDefaults(entry));
-    }
-  }
-  return sections;
+  return scope.parseAll(block, contributors);
 }
 
-/** A section registered after a project's settings were read (a pack's): its block
- *  parsed through the new contributor from what the project kept verbatim, or the contributor's defaults when the
- *  project never carried one, as parseConfig fills a contributor's absent key. Mutates `sections`. */
+/** A section registered after a project's settings were read (a pack's): its block parsed from what the project kept
+ *  verbatim, or the contributor's defaults when the project never carried one. Mutates `sections`. */
 export function adoptProjectSection(sections: Record<string, unknown>, entry: SectionEntry): void {
-  const key = entry.section.key;
-  const value = Object.prototype.hasOwnProperty.call(sections, key)
-    ? parseSectionValue(key, sections[key], [entry])
-    : sectionDefaults(entry);
-  putSection(sections, key, value);
-}
-
-/** A section by key as the .rplg writes it: its contributor's stamping, or the raw value unchanged. */
-function serializeSection(key: string, value: unknown): unknown {
-  const contributor = projectSectionOf(key);
-  return contributor ? serializeProjectSection(contributor, value) : value;
+  scope.adopt(sections, entry);
 }
 
 /** The settings a new project starts with: the shell's defaults and every section registered now, its defaults. */
@@ -671,7 +566,7 @@ export function buildConfig(
       ...Object.fromEntries(
         Object.entries(settings.sections)
           .filter(([key]) => !(CORE_SETTING_KEYS as readonly string[]).includes(key))
-          .map(([key, value]) => [key, serializeSection(key, value)]),
+          .map(([key, value]) => [key, scope.serialize(key, value)]),
       ),
     },
     systems: mergeSlots(systems.map(thinOf), held).map((s) =>
