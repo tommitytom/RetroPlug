@@ -139,9 +139,10 @@ the ROM, padded to 4 KB; one erased 4 KB block after the last ends the table). O
 --put-file`) and boots it from there: ~5 s for a 288 KB ROM, and no upload at all when its CRC says
 it is already there (see "The standalone box"). Its own `usb-games/pico/` folder keeps it clear of
 the files other tools put on the shared card. A run that flashes without `--rom` erases the first
-header, and the firmware boots `N8_ROM_PATH` (default the older `usb-games/n8-midi.nes`;
-`-DN8_ROM_PATH=...` for another file already on the card). Every check of the box boots BlipToaster
-(`--rom`), never `n8-midi.nes`. `stress.sh --rom` and `faults.sh --rom` pass it through.
+header, and the firmware boots `N8_ROM_PATH` (default `usb-games/bliptoaster.nes`;
+`-DN8_ROM_PATH=...` for another file already on the card). Every check of the box stages its own
+BlipToaster with `--rom`, never the older `n8-midi.nes`, so it runs the build it was given.
+`stress.sh --rom` and `faults.sh --rom` pass it through.
 
 ### Driving the bridge from the container
 

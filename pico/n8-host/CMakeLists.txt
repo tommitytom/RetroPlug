@@ -265,7 +265,8 @@ foreach(knob N8_MENU_TRIES N8_APU_LAT N8_TEST_HOOKS N8_LAT_TRACE N8_BOX_LINK)
         target_compile_definitions(n8_host PRIVATE ${knob}=${${knob}})
     endif()
 endforeach()
-# The SD path of the ROM to boot (a string, so it is quoted here): -DN8_ROM_PATH=usb-games/x.nes
+# The SD path of the ROM to boot with none staged (a string, so it is quoted here), in place of main.cpp's
+# usb-games/bliptoaster.nes: -DN8_ROM_PATH=usb-games/x.nes
 if(DEFINED N8_ROM_PATH)
     target_compile_definitions(n8_host PRIVATE N8_ROM_PATH="${N8_ROM_PATH}")
 endif()

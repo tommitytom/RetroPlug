@@ -370,10 +370,9 @@ static void wait_ms(uint32_t ms) {
 // Which ROM: with ROMs staged in the Pico's flash (`loop.sh --rom ...`, box.cpp), the one picked
 // over MIDI if a pick is waiting, else the one saved on the SD card as last booted, else the
 // first - uploaded to the SD unless the saved CRC says it is already there. With none staged,
-// N8_ROM_PATH, a ROM already on the card (-DN8_ROM_PATH=usb-games/bliptoaster.nes for the
-// current BlipToaster; the default is the older MIDI ROM, still named n8-midi.nes there).
+// N8_ROM_PATH, a ROM already on the card (BlipToaster, unless -DN8_ROM_PATH=... names another).
 #ifndef N8_ROM_PATH
-#define N8_ROM_PATH "usb-games/n8-midi.nes"
+#define N8_ROM_PATH "usb-games/bliptoaster.nes"
 #endif
 
 // The menu's '*t' handshake: true iff it answered 'k'. Input is flushed first, so a stale byte is never taken for the

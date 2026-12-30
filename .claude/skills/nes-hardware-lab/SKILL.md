@@ -291,8 +291,8 @@ staging, the SysEx `7D 50` pick). Notes for running it:
   Pico's; the lab's power rules above apply to the NES.
 - **Box tests boot BlipToaster, never `n8-midi.nes`.** Stage the ROM with `--rom <file.nes>` (it is written into the
   Pico's flash and copied to `usb-games/pico/<name>.nes`). `n8-midi.nes` is the older MIDI ROM (it drops its first
-  message, hangs on a Launchpad's flood and is broken on ch2); `N8_ROM_PATH` still defaults to it in the firmware, so a
-  bare flash with no `--rom` boots that file if it is on the card.
+  message, hangs on a Launchpad's flood and is broken on ch2). A bare flash with no `--rom` boots `N8_ROM_PATH`,
+  `usb-games/bliptoaster.nes` by default: whatever build the card holds there, not the one under test.
 - **The boot line to match.** The console prints `[n8-host] USB host up (PIO-USB D+=GP2, D-=GP3)
   ...`, then `[host] plan loaded: 3 nodes, <N> of 65536 arena bytes, 48000 Hz, 256 frames a block` (N near 57,150), a
   `[host] node ...` line per node (three spaces after `[host]`), `[host]   pack n8, 32016 bytes` and, after
