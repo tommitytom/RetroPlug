@@ -1,6 +1,5 @@
-// Render two link-synced LSDj instances to per-system WAVs for the reaper-MCP audio-quality workflow
-// (the counterpart of legacy `reaper:analyze-lsdj-sync`). Two LSDj cores in one link group,
-// both authored SYNC=LSDJ, START on the leader; renderAudioPerSystem isolates each core's audio so the
+// Render two link-synced LSDj instances to per-system WAVs for the reaper-MCP audio-quality workflow. Two LSDj cores in
+// one link group, both authored SYNC=LSDJ, START on the leader; renderAudioPerSystem isolates each core's audio so the
 // follower's WAV shows it actually synced. Staged by `pnpm reaper:analyze-lsdj-sync`.
 //
 //   retroplug-cli build/cli/analyze-lsdj-sync.js <lsdjRom> [outPrefix]

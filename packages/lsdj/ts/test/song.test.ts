@@ -1,4 +1,4 @@
-// Phase 3 gate: song.ts decode matches the C++ reference (frozen goldens) and
+// song.ts decode matches the C++ reference (frozen goldens) and
 // encode is a byte-identical inverse, across the format/branch surface (fmt3
 // command remap + fmt<11 fill; fmt7 archive; fmt11; fmt16 synth-nibble). The
 // exhaustive per-format corpus sweep (fmt 0..22, all 549 savs) runs in the

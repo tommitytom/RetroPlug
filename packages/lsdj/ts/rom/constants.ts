@@ -1,6 +1,6 @@
-// LSDj Game Boy ROM (.gb) layout constants — the static ASSET structures baked into the ROM image
+// LSDj Game Boy ROM (.gb) layout constants: the static ASSET structures baked into the ROM image
 // (sample kits, fonts, palettes), as opposed to the .sav song data (../codec) or live WRAM
-// (../runtime). Ported from the old C++ ecs `src/lsdj/Rom.h`, cross-checked against real ROMs
+// (../runtime). Cross-checked against real ROMs
 // (offsets verified in lsdj9_4_2.gb). All multi-byte values are little-endian (GB native).
 
 export const ROM_SIZE = 0x100000; // 1 MiB
@@ -45,7 +45,7 @@ export const ROTATION_MIN_MINOR = 2;
 
 // --- Palettes -------------------------------------------------------------------------------------
 // Located by scanning bank 1 for PALETTE_CHECK; the block base is `count` × 40 bytes before it, where the
-// count is version-derived (names.paletteCount — 9.4.2 has 7). Each palette is 40 bytes = 5 colour-sets ×
+// count is version-derived (names.paletteCount: 9.4.2 has 7). Each palette is 40 bytes = 5 colour-sets ×
 // 8 bytes (a GBC 4-colour set each). PALETTE_COUNT is only the FALLBACK when the name landmark is absent.
 export const PALETTE_COUNT = 6;
 export const PALETTE_SIZE = 40;
@@ -75,12 +75,12 @@ export const FONT_GFX_TILE_COUNT = 46;
 export const FONT_GFX_BLOCK_SIZE = FONT_GFX_TILE_COUNT * FONT_TILE_SIZE; // 0x2E0
 
 // Within a font's 0xE96 block, tiles 2..70 keep an inverted copy at +FONT_VARIANT_STRIDE and a shaded copy
-// at +2×FONT_VARIANT_STRIDE (lsdpatch generateShadedAndInvertedTiles) — regenerated after any main-tile
+// at +2×FONT_VARIANT_STRIDE (lsdpatch generateShadedAndInvertedTiles), regenerated after any main-tile
 // edit so LSDj's inverted/shaded UI contexts render correctly.
 export const FONT_VARIANT_STRIDE = 0x4d2;
 
 // Font PNG greys ↔ 2bpp shade (lsdpatch grayIndexToColor + loadImageData). Export: value → RGB. Import:
-// bucket by luminance max(r,g,b) — ≥192 → 0 (white), ≥64 → 1 (grey), else → 3 (black); value 2 is unused
+// bucket by luminance max(r,g,b): ≥192 → 0 (white), ≥64 → 1 (grey), else → 3 (black); value 2 is unused
 // by LSDj fonts (import never produces it), but decodes to 0x808080 for completeness.
 export const FONT_SHADE_RGB: readonly number[] = [0xffffff, 0x969696, 0x808080, 0x000000];
 export const FONT_LUM_WHITE = 192; // ≥ → shade 0
@@ -91,16 +91,16 @@ export const FONT_LUM_GREY = 64; //  ≥ → shade 1 (else shade 3)
 // 27: a run of three 5-byte name slots (4 non-zero chars + a NUL). Ported from lsdpatch RomUtilities.
 export const NAME_BANK = 27;
 
-// --- Section-location byte patterns (the TS port of Rom::findOffset markers) ----------------------
+// --- Section-location byte patterns (find.ts's markers) ----------------------
 export const VERSION_CHECK: readonly number[] = [0x4c, 0x53, 0x44, 0x6a, 0x2d, 0x76]; // "LSDj-v" (@0x134)
-// 17 zero bytes then 0x48 0x48 0x48 — the head of the first palette's colour data (bank 1).
+// 17 zero bytes then 0x48 0x48 0x48: the head of the first palette's colour data (bank 1).
 export const PALETTE_CHECK: readonly number[] = [
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x48, 0x48, 0x48,
 ];
 // The font block's fixed header start (bank 30): a stable LSDj character-map (`01 47` then a long run of
-// `02`), identical across all 3 fonts AND across stock vs custom-font ROMs — so it anchors the font block
-// even when the user's custom glyphs have overwritten the tiles. (The old glyph-tile marker broke on
-// custom fonts.) The match lands ON the font base; getFont indexes from there.
+// `02`), identical across all 3 fonts AND across stock vs custom-font ROMs, so it anchors the font block
+// even when the user's custom glyphs have overwritten the tiles (a marker over the glyph tiles breaks on
+// custom fonts). The match lands ON the font base; getFont indexes from there.
 export const FONT_HEADER_CHECK: readonly number[] = [
   0x01, 0x47, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02,
 ];

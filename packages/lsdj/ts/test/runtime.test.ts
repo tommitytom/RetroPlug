@@ -1,5 +1,5 @@
-// Pure-TS unit tests for the LSDj runtime-WRAM reader (plan Part B): version identification, layout
-// resolution, and byte→state decoding. No emulator — the reader is fed synthetic WRAM byte arrays, so
+// Pure-TS unit tests for the LSDj runtime-WRAM reader: version identification, layout
+// resolution, and byte→state decoding. No emulator: the reader is fed synthetic WRAM byte arrays, so
 // this runs on the mock tier (`pnpm test`). The end-to-end proof against a live core is the native
 // test (test-native/lsdj-runtime.test.ts). Decode-logic cases use an explicit TEST_LAYOUT so they test
 // the DECODER independently of the seeded offsets table (offsets.ts).
@@ -95,7 +95,7 @@ test("cursor resolves per active screen; null when that screen has no mapping or
   const onTable = decodeLsdjState(wram({ 0x402: 5, 0x92d: 7, 0x92e: 9 }), TEST_LAYOUT, null);
   expect(onTable.screen).toBe("table");
   expect(onTable.cursor).toEqual({ col: 7, row: 9 });
-  // PHRASE screen (1) — TEST_LAYOUT has no phrase cursor → null.
+  // PHRASE screen (1): TEST_LAYOUT has no phrase cursor → null.
   const onPhrase = decodeLsdjState(wram({ 0x402: 1 }), TEST_LAYOUT, null);
   expect(onPhrase.screen).toBe("phrase");
   expect(onPhrase.cursor).toBe(null);
@@ -133,15 +133,15 @@ test("a legacy version (v5.0.3) now decodes the FULL drift layout (screen/tempo/
   const reader = LsdjReader.fromHeader(header("LSDj-v5.0.3"));
   expect(reader.supported).toBeTruthy();
   const L = reader.layout!;
-  // v5.0.3 used to fall back to song-cursor-only (screen/tempo null). The full-layout detector now covers
-  // it, so currentScreen/tempo/per-screen cursors resolve. Drive the reader through the layout's OWN
+  // v5.0.3 is below the rigid shift's range: the full-layout detector covers it, so currentScreen/tempo/per-screen
+  // cursors resolve. Drive the reader through the layout's OWN
   // resolved offsets so the test asserts the coverage, not specific generated values.
   expect(L.currentScreen != null).toBeTruthy();
   expect(L.tempo != null).toBeTruthy();
   expect(L.cursors!.song).toBeTruthy();
   const s = reader.read(
     wram({
-      0x0e8: 1, 0x168: 0x0a, 0x16c: 5, 0x170: 3, 0x17c: 2, 0x200: 7, // positional (legacy table, unchanged)
+      0x0e8: 1, 0x168: 0x0a, 0x16c: 5, 0x170: 3, 0x17c: 2, 0x200: 7, // positional (legacy table)
       [L.currentScreen!]: 4, // SONG
       [L.tempo!]: 120,
       [L.cursors!.song!.col]: 4, [L.cursors!.song!.row]: 3,

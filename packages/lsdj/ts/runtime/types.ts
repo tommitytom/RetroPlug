@@ -1,12 +1,12 @@
 // LSDj runtime-state model: the typed values a reader extracts from a live Game Boy WRAM snapshot
-// (region rp::MemoryType::Ram, base 0xC000). This is the transient PLAYBACK/UI state — is-playing,
-// per-channel song/chain/phrase position, active screen, cursor, tempo — NOT the saved song (that is
+// (region rp::MemoryType::Ram, base 0xC000). This is the transient PLAYBACK/UI state (is-playing,
+// per-channel song/chain/phrase position, active screen, cursor, tempo), NOT the saved song (that is
 // the sav codec in ../codec). All WRAM addresses + screen constants are provenance-tracked in offsets.ts.
 
 // The 14 LSDj screens, indexed by the CURRENT_SCREEN byte (0xC402) as defined by LSDisJ's _*_SCREEN
 // EQUs (src/lsdj-9.2.L.inc). Index 0 (pre-song / uninitialised) has no LSDisJ constant.
 export const ScreenNames = [
-  "boot", // 0x00 — pre-song / uninitialised
+  "boot", // 0x00: pre-song / uninitialised
   "phrase", // 0x01
   "groove", // 0x02
   "chain", // 0x03
@@ -57,7 +57,7 @@ export interface OffsetLayout {
   chainRows: number; // PLAYING_CHAIN_ROWS
   songRows: number; // PLAYING_SONG_ROWS (song-order row, per channel)
   tempo: number | null; // TEMPO (1 byte, BPM in the normal 40..255 range)
-  currentScreen: number | null; // CURRENT_SCREEN (1 byte) — drifts per version
+  currentScreen: number | null; // CURRENT_SCREEN (1 byte): drifts per version
   cursors: Partial<Record<Screen, CursorOffset>> | null; // per-screen cursor {col,row}; drifts
 }
 
@@ -79,7 +79,7 @@ export interface LsdjState {
   version: LsdjVersion | null;
   playing: boolean; // any channel playing
   channels: Record<ChannelName, LsdjChannelState>;
-  songRow: number | null; // song position = max valid per-channel song row (GBPresenter convention)
+  songRow: number | null; // song position = max valid per-channel song row
   screen: Screen | "unknown";
   cursor: CursorOffset | null; // cursor on the active screen, when known
   tempo: number | null;

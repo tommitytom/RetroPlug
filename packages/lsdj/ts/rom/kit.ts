@@ -122,7 +122,7 @@ export class KitView {
     return this.view.slice(this.base + start, Math.max(0, end - start));
   }
 
-  /** All populated samples as {name, raw nibble bytes} — the input to a kit rebuild (buildKitBank). */
+  /** All populated samples as {name, raw nibble bytes}: the input to a kit rebuild (buildKitBank). */
   samplesRaw(): { name: string; bytes: Uint8Array }[] {
     const out: { name: string; bytes: Uint8Array }[] = [];
     for (let i = 0; i < this.sampleCount(); i++) out.push({ name: this.sampleName(i), bytes: this.rawSampleBytes(i) });

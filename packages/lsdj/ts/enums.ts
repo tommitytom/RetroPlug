@@ -2,7 +2,7 @@
 // tuple's position EQUALS the native enum integer - it feeds `z.enum(...)` (core's configFields' enumField) and indexes
 // the menu cyclers' display-name arrays - and TS carries the string label everywhere, which the C++ type reads.
 
-// LSDj sync mode (LsdjSyncMode 0..8). The lsdj-sync DSP role switches on these members, and the
+// LSDj sync mode (LsdjSyncMode 0..8). The lsdj-sync role's protocol nodes switch on these members, and the
 // serial-out capture gate / host-sync latency compare against MidiOut/MasterSync/MidiSync/…
 export const LSDJ_MODE_VALUES = [
   "off",

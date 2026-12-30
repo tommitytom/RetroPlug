@@ -1,9 +1,8 @@
 // The self-sufficient decode oracle: for every embedded liblsdj content sav
-// (fmt 3..11, 16 — covering EVERY version-decode branch), assert the pure-TS
+// (fmt 3..11, 16, covering EVERY version-decode branch), assert the pure-TS
 // decodeSav matches the frozen C++/liblsdj-certified golden model, and that
 // encode is a byte-identical inverse of the working song + a model-level inverse
-// of the whole image. This replicates the (now-deletable) C++ liblsdj-differential
-// coverage with zero native dependency. The exhaustive per-format losslessness
+// of the whole image, with zero native dependency. The exhaustive per-format losslessness
 // sweep over all ~549 corpus savs is test-native/lsdj-codec-corpus.test.ts.
 import { test, expect } from "@retroplug/testing";
 import { deepEqual } from "@retroplug/testing/deepEqual";

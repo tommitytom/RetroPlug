@@ -1,6 +1,6 @@
 // Pure-TS kit-bank assembly, used to SPLICE a kit (single-sample import / remove) without re-encoding untouched
 // samples: read existing samples as raw nibble bytes (KitView.samplesRaw), mutate the list, and rebuild the 16 KB bank
-// here. The TypeScript kit compiler (src/kit/) assembles every bank it compiles here too, whatever host it runs in.
+// here. The TypeScript kit compiler (kitFormat.ts) assembles every bank it compiles here too, whatever host it runs in.
 // The layout matches kit.ts's:
 // a 16-entry u16le offset table (entry 0 = 0x4060; entries i+1 = each sample's end GB-addr; 0 terminates),
 // 15 × 3-char sample names at 0x22, a 6-char kit name at 0x52, sample data from 0x60 (≤ 0x3fa0 bytes).
@@ -65,7 +65,7 @@ export function buildKitBankPlaced(kitName: string, samples: readonly KitSample[
     bank[i * 2] = gbAddr & 0xff;
     bank[i * 2 + 1] = (gbAddr >> 8) & 0xff;
   };
-  setEntry(0, KIT_VALID_MAGIC); // 0x4060 — sample-data start + "valid" magic
+  setEntry(0, KIT_VALID_MAGIC); // 0x4060: sample-data start + "valid" magic
 
   let cursor = 0;
   let remaining = KIT_MAX_SAMPLE_SPACE;

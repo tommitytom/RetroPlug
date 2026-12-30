@@ -1,6 +1,6 @@
 // LSDj ROM identification: parse the version out of the Game Boy cartridge title. TS only ever sees a
 // ROM header prefix (backend.readFilePrefix(romPath, 0x150)), never the whole ROM, and the title at
-// 0x134 carries the full "LSDj-vX.Y.Z(+build)" string — so version identification needs nothing more.
+// 0x134 carries the full "LSDj-vX.Y.Z(+build)" string, so version identification needs nothing more.
 import type { LsdjVersion } from "./types";
 
 // Decode the GB cartridge title field (0x134..0x143) to uppercase ASCII, stopping at the first byte
@@ -17,7 +17,7 @@ export function romTitle(header: Uint8Array): string {
   return s.toUpperCase().trim();
 }
 
-/** True when the ROM header is any LSDj build (stock or arduinoboy) — title starts with "LSDJ". */
+/** True when the ROM header is any LSDj build (stock or arduinoboy): title starts with "LSDJ". */
 export function isLsdjTitle(header: Uint8Array): boolean {
   return romTitle(header).startsWith("LSDJ");
 }

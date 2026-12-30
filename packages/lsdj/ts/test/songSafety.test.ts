@@ -21,7 +21,7 @@ import { workingSongName } from "../codec/sav";
 import { deleteSongInSav, addLsdsngToSav, replaceSongInSav, importAllSongsFromSav, importSongsFromSav, moveSongInSav } from "../lsdjSongOps";
 import { sameBytes, firstDiff } from "@retroplug/testing/bytes";
 
-// all.sav: two REAL multi-block stored projects — [0] "HAPPY BD", [1] "YOURULE" (each 0x8000 decompressed).
+// all.sav: two REAL multi-block stored projects: [0] "HAPPY BD", [1] "YOURULE" (each 0x8000 decompressed).
 const ALL = () => savBytes("all");
 const rawSong = (tempo: number) => savFrom({ workingSong: { settings: { tempo } } }).subarray(0, 0x8000).slice();
 const lsdsng = (name: string, tempo: number) => encodeLsdsngRaw(name, 4, rawSong(tempo));
@@ -84,7 +84,7 @@ test("importAllSongsFromSav copies both corpus songs into a fresh sav byte-exact
 
 // --- importSongsFromSav (the Songs "Add from .sav" subset importer): never clobber the user's data --------
 
-// A target battery with one SAVED song (slot 0 "MINE") plus a DISTINCT UNSAVED working song — the case a
+// A target battery with one SAVED song (slot 0 "MINE") plus a DISTINCT UNSAVED working song: the case a
 // clobber would destroy: importing must leave both untouched.
 function targetWithWorking(): { sav: Uint8Array; working: Uint8Array; saved0: Uint8Array } {
   let sav = injectSong(savFrom({}), 0, "MINE", 9, rawSong(88))!; // saved slot 0
@@ -146,7 +146,7 @@ test("import skips empty/out-of-range source slots without error", () => {
 // --- a long SEQUENTIAL chain: an untouched anchor survives arbitrary churn --------------------------------
 
 test("a long chain of edits leaves an untouched anchor byte-identical + a valid image at every step", () => {
-  let sav = ALL(); // [0] HAPPY BD, [1] YOURULE — slot 1 is the ANCHOR we never edit
+  let sav = ALL(); // [0] HAPPY BD, [1] YOURULE; slot 1 is the ANCHOR we never edit
   const anchor = decompressSlot(sav, 1)!;
   let steps = 0;
   const check = () => {
@@ -162,7 +162,7 @@ test("a long chain of edits leaves an untouched anchor byte-identical + a valid 
   sav = deleteSongInSav(sav, 0); check(); // drop HAPPY BD (slot 0)
   sav = addLsdsngToSav(sav, lsdsng("CCC", 30))!; check(); // reuse slot 0
   sav = replaceSongInSav(sav, 2, lsdsng("DDD", 40))!; check(); // replace AAA @ slot 2
-  sav = moveSongInSav(sav, 2, 3)!; check(); // swap positions 2<->3 (slots 2,3) — never touches the anchor slot 1
+  sav = moveSongInSav(sav, 2, 3)!; check(); // swap positions 2<->3 (slots 2,3): never touches the anchor slot 1
   sav = loadSongToWorking(sav, 1)!; check(); // load the anchor into working memory
   expect(sameBytes(sav.subarray(0, 0x8000), anchor)).toBe(true); // working memory == anchor
   expect(sav[0x8140]).toBe(1); // active = the anchor's slot
@@ -181,7 +181,7 @@ test("swapProjectSlots swaps two occupied slots byte-exact + leaves an unrelated
   expect(sameBytes(decompressSlot(s, 0)!, yr)).toBe(true);
   expect(sameBytes(decompressSlot(s, 1)!, hb)).toBe(true);
   expect(savSongName(s, 0)).toBe("YOURULE");
-  expect(s[0x8140]).toBe(0xff); // untouched — referenced neither swapped slot
+  expect(s[0x8140]).toBe(0xff); // untouched: referenced neither swapped slot
   decodeSav(s);
 });
 
@@ -204,7 +204,7 @@ test("malformed input is a safe no-op: bad files return null and never mutate th
   expect(replaceSongInSav(sav, 99, lsdsng("X", 1))).toBe(null); // slot out of range
   expect(loadSongToWorking(sav, 5)).toBe(null); // empty slot
   expect(decompressSlot(sav, 5)).toBe(null); // empty-slot read
-  expect(sameBytes(sav, before)).toBe(true); // the battery is byte-identical — no partial write
+  expect(sameBytes(sav, before)).toBe(true); // the battery is byte-identical: no partial write
 });
 
 // --- full / empty / single-song edges ------------------------------------------------------------------

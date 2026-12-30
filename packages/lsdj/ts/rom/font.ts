@@ -1,6 +1,6 @@
-// LSDj fonts. The font block is located by scanning bank 30 for FONT_HEADER_CHECK — the fixed header at
-// each font's start (stable even when custom glyphs overwrote the tiles; the old glyph-tile marker broke
-// on custom fonts). Each of the 3 fonts is 0xE96 bytes; its main glyph set is 71 tiles starting after a
+// LSDj fonts. The font block is located by scanning bank 30 for FONT_HEADER_CHECK, the fixed header at
+// each font's start (stable even when custom glyphs overwrote the tiles, which a glyph-tile marker is not).
+// Each of the 3 fonts is 0xE96 bytes; its main glyph set is 71 tiles starting after a
 // 130-byte header. Tiles are the standard Game Boy 2bpp format: 16 bytes = 8 rows × 2 bytes, pixel =
 // (plane0 bit) | (plane1 bit << 1), giving a 0..3 shade per pixel. Font NAMES live in a separate bank-27
 // table (see names.ts) and are supplied to FontView.
@@ -98,7 +98,7 @@ export class FontView {
   }
 
   /** Rebuild this font's inverted (+0x4D2) and shaded (+0x4D2·2) tile variants for tiles 2..70 from the
-   *  main tiles — call after editing main tiles so LSDj's inverted/shaded UI renders right (port of
+   *  main tiles; call after editing main tiles so LSDj's inverted/shaded UI renders right (port of
    *  lsdpatch generate{Inverted,Shaded}TileVariant). */
   regenerateVariants(): void {
     for (let t = 2; t < FONT_TILE_COUNT; t++) {

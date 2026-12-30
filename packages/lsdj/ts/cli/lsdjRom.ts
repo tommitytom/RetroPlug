@@ -1,4 +1,4 @@
-// `retroplug-cli lsdj-rom` — inspect, extract and edit the static assets (sample kits, palettes, fonts)
+// `retroplug-cli lsdj-rom`: inspect, extract and edit the static assets (sample kits, palettes, fonts)
 // inside an LSDj `.gb` ROM, headlessly. Backed by @retroplug/lsdj's pure-TS rom module; this is just the CLI
 // surface (arg parsing + file I/O via the backend + WAV/JSON output).
 //
@@ -23,7 +23,7 @@ import { encodeWav } from "@retroplug/dsp/wav";
 import { LsdjRom, buildKitBank, sampleBytesFromBank, kitSampleSpace, KIT_MAX_SAMPLE_SPACE, type KitSample } from "../rom";
 
 // LSDj kit samples carry no intrinsic rate (pitch is set by the note played); export at a nominal
-// reference rate — overridable with --rate. 11468 Hz is LSDj's middle-note playback rate.
+// reference rate, overridable with --rate. 11468 Hz is LSDj's middle-note playback rate.
 const DEFAULT_SAMPLE_RATE = 11468;
 
 const enc = new TextEncoder();
@@ -201,7 +201,7 @@ async function compileKitBank(host: CliHost, name: string, build: BuildSource[],
   return bank;
 }
 
-// build-kit reads a single (slotless) kit entry — the same shape as one `kits[]` entry in a manifest — and
+// build-kit reads a single (slotless) kit entry (the same shape as one `kits[]` entry in a manifest) and
 // compiles its `build` sources to a .kit file.
 async function buildKit(host: CliHost, args: string[]): Promise<void> {
   const [specPath, outKit] = args.filter((a) => !a.startsWith("--"));

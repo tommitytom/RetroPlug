@@ -27,8 +27,8 @@ export interface ControllerServiceState {
   readonly anchor: ControllerAnchor | null;
 }
 
-/** One store's controller state and behaviour. See ProjectStore's history for why each field is what it is; the poll's
- *  contract is the shell's song watch (every ~30 frames, editor-driven). */
+/** One store's controller state and behaviour. The poll's contract is the shell's song watch (every ~30 frames,
+ *  editor-driven). */
 class ControllerService implements ProjectService {
   /** The live song's signature at the last poll: a change re-publishes the graph, which is how a row edited inside the
    *  cart reaches the grid. */
@@ -50,8 +50,7 @@ class ControllerService implements ProjectService {
     if (!section.enabled) return false;
     const id = this.targetId(ctx, section);
     if (id <= 0) return false;
-    // The cart's own playback answers it; a system whose integration has none reads "no sync mode, no signature", which
-    // is what the poll did before for anything that was not a tracker cart.
+    // The cart's own playback answers it; a system whose integration has none reads "no sync mode, no signature".
     const sys = ctx.systems().find((s) => s.id === id);
     const playback = sys ? ctx.playbackOf(sys.roles) : null;
     const sram = ctx.readSram(id);

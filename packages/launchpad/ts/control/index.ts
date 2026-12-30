@@ -25,7 +25,7 @@ export default definePackage({
   projectSections: [controllerSection],
   projectServices: [controllerService],
   // The machine's control surface (docs/modular-graph-phase-f5b-design.md section 6.1): a root key of config.json
-  // whose shape the pack owns, so the shell names no port, field or default. The key and its fields are the ones the
-  // file always carried, so an existing file's bytes do not move.
+  // whose shape the pack owns, so the shell names no port, field or default. The key and its fields are the stored
+  // format, so an existing file's bytes do not move.
   configSections: [controlSurfaceSection],
 });

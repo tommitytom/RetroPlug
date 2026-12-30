@@ -1,4 +1,4 @@
-// Codec for the full 128 KiB LSDj .sav image — the pure-TS port of SavCodec.cpp.
+// Codec for the full 128 KiB LSDj .sav image.
 // Working-memory song (raw, at offset 0) + 512-byte header at 0x8000 (project
 // names/versions, 'jk' magic, active-project index, 191-entry block allocation
 // table) + the RLE-compressed stored-project archive. Also handles the 32 KiB
@@ -37,12 +37,11 @@ export interface SavProjectInfo {
   name: string;
 }
 
-/** List the occupied saved-project slots WITHOUT decompressing any song — a cheap header-only scan (the
+/** List the occupied saved-project slots WITHOUT decompressing any song: a cheap header-only scan (the
  *  block allocation table + name table), suitable for per-render menu use. Returns [] for a 32 KiB
  *  early-SRAM image or a non-LSDj / undersized buffer. */
-/** True when `bytes` is a full 128 KiB LSDj battery carrying the 'jk' SRAM-init magic — the cheap gate for
- *  "is this an LSDj sav", without decompressing anything. listProjects gates on it too - it used to
- *  spell the same two comparisons out inline, two lines above this. */
+/** True when `bytes` is a full 128 KiB LSDj battery carrying the 'jk' SRAM-init magic: the cheap gate for
+ *  "is this an LSDj sav", without decompressing anything. listProjects gates on it too. */
 export function isLsdjSav(bytes: Uint8Array): boolean {
   return bytes.length >= kSavSize && bytes[kInit] === 0x6a /* 'j' */ && bytes[kInit + 1] === 0x6b /* 'k' */;
 }
@@ -158,7 +157,7 @@ export function encodeSav(sav: Sav, template?: Uint8Array): Uint8Array {
   return out;
 }
 
-// --- byte-level song placement + reads (song edits must NOT round-trip through the Song model — the model
+// --- byte-level song placement + reads (song edits must NOT round-trip through the Song model: the model
 // is only a lossless byte round-trip WITH a template, which stored projects don't get, so re-encoding
 // silently corrupts ~300 bytes/song; also the model can't hold .lsdprj's 6-bit kit references) ----------
 
@@ -177,7 +176,7 @@ export function savSongName(savBytes: Uint8Array, slot: number): string {
   return readName(savBytes, kProjectNames + slot * kNameLen);
 }
 
-/** The name of the currently-loaded (working) song — the working song is a copy of the slot at
+/** The name of the currently-loaded (working) song: the working song is a copy of the slot at
  *  activeProjectIndex, so its name is that slot's. null when no project is active (0xff) or the sav is
  *  too small. A cheap header read (no decompression), for recent-list / title display. */
 export function workingSongName(savBytes: Uint8Array): string | null {
@@ -246,7 +245,7 @@ function matchesSlot(savBytes: Uint8Array, slot: number): boolean {
   return working.length === stored.length && working.every((b, i) => b === stored[i]);
 }
 
-/** Load a stored song into working memory (offset 0) + mark it the active project — LSDj's FILE-screen
+/** Load a stored song into working memory (offset 0) + mark it the active project: LSDj's FILE-screen
  *  load, byte-exact (no model). Returns a new image, or null if the slot is empty. */
 export function loadSongToWorking(savBytes: Uint8Array, slot: number): Uint8Array | null {
   const raw = decompressSlot(savBytes, slot);
@@ -273,7 +272,7 @@ function blockJumpPos(block: Uint8Array): number {
       if (a === 0xe0) pos += 2;
       else if (a === 0xf0 || a === 0xf1) pos += 3; // default wave/instrument stamp (+ count)
       else if (a === 0xff) return -1; // EOF
-      else return pos + 1; // block jump — the XX byte
+      else return pos + 1; // block jump: the XX byte
     } else {
       pos += 1;
     }
@@ -293,14 +292,14 @@ export function freeSongSlot(savBytes: Uint8Array): number {
   return -1;
 }
 
-/** Clear a slot's blocks (alloc-table entries) — makes the slot empty. Returns a new image. */
+/** Clear a slot's blocks (alloc-table entries), which makes the slot empty. Returns a new image. */
 export function freeSong(savBytes: Uint8Array, slot: number): Uint8Array {
   const out = savBytes.slice();
   for (let i = 0; i < kBlockCount; i++) if (out[kAllocTable + i] === slot) out[kAllocTable + i] = kEmptyBlock;
   return out;
 }
 
-/** Swap the two saved projects in `slotA` / `slotB` — their 8-char name, version byte, and block-ownership
+/** Swap the two saved projects in `slotA` / `slotB`: their 8-char name, version byte, and block-ownership
  *  tags in the alloc table (the compressed blocks themselves never move, only their owner tag), and the active
  *  pointer if it referenced either slot. Since a saved project is a self-contained archive (nothing references
  *  another by slot), this is a clean byte swap. Returns a new image (unchanged copy if a slot is out of range,

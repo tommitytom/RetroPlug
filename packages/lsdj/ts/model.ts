@@ -1,11 +1,7 @@
-// The LSDj sav model — the single source of truth (zod), ported from the C++
-// reflect-cpp structs under packages/native/src/lsdj/model/. Schemas mirror the
-// reflect-cpp JSON contract exactly (validated against the frozen golden decode
-// JSON): enums are the C++ enumerator NAME strings; optional struct fields
-// (table/length) are OMITTED when absent (`.optional()`); optional array cells
-// (chain/phrase/instrument/project slots) are `null` (`.nullable()`); every
-// field has a default so `Sav.parse({})` yields a full default image (the
-// reflect-cpp DefaultIfMissing "author only the cells you set" behaviour).
+// The LSDj sav model: the single source of truth (zod). The schemas hold the JSON contract of the frozen golden
+// decodes: enums are name strings; optional struct fields (table/length) are OMITTED when absent (`.optional()`);
+// optional array cells (chain/phrase/instrument/project slots) are `null` (`.nullable()`); every field has a default so
+// `Sav.parse({})` yields a full default image (author only the cells you set).
 //
 // The codec (codec/song.ts, codec/sav.ts) produces/consumes these shapes
 // DIRECTLY as plain objects (no zod on the hot path); zod is for authoring
@@ -13,13 +9,13 @@
 // byte<->name tables (byte == index, except the two sparse maps below).
 import { z } from "zod";
 
-// ---- bounded scalars (mirror model/Types.hpp Nibble/U5/U3/U2; reject, not clamp) ----
+// ---- bounded scalars (reject, not clamp) ----
 const nibble = () => z.number().int().min(0).max(15);
 const u5 = () => z.number().int().min(0).max(31);
 const byte = () => z.number().int().min(0).max(255);
 const u16 = () => z.number().int().min(0).max(65535);
 
-// ---- fixed(elem, N): the FixedArray<T,N> reflector -------------------------------
+// ---- fixed(elem, N): a fixed-length array -------------------------------
 // A short/omitted array pads to N with the element's default; > N is an error.
 // `elem` must answer `elem.parse(undefined)` with its default (scalars/enums via
 // `.default(v)`, array cells via `.nullable().default(null)`, object cells via
@@ -37,7 +33,7 @@ export const fixed = <T extends z.ZodTypeAny>(elem: T, n: number) =>
 
 const nullableByte = () => byte().nullable().default(null);
 
-// ---- enums (name strings, C++ declaration order — the array index IS the byte) ----
+// ---- enums (name strings; the array index IS the byte) ----
 export const PanningNames = ["None", "Left", "Right", "LeftRight"] as const;
 export const TableModeNames = ["Play", "Step"] as const;
 export const PulseWidthNames = ["W125", "W25", "W50", "W75"] as const;
@@ -58,7 +54,7 @@ export const SYNC_TO_BYTE: Record<string, number> = { None: 0, Lsdj: 1, Midi: 3,
 export const SYNC_FROM_BYTE = new Map<number, (typeof SyncModeNames)[number]>(
   (Object.entries(SYNC_TO_BYTE) as [(typeof SyncModeNames)[number], number][]).map(([k, v]) => [v, k]),
 );
-// Command: semantic (in-memory) order — B is last (index 23). The on-disk byte
+// Command: semantic (in-memory) order: B is last (index 23). The on-disk byte
 // differs by format version (fmt>=8 inserts B at slot 1); song.ts owns that remap.
 export const CommandNames = [
   "None", "A", "C", "D", "E", "F", "G", "H", "K", "L", "M", "O", "P", "R", "S", "T", "V", "W", "Z", "N", "X", "Q", "Y", "B",
@@ -84,7 +80,7 @@ export const VibratoSchema = z
   })
   .prefault(() => ({}));
 
-// InstrCommon is rfl::Flatten — its fields sit INLINE in each instrument object.
+// InstrCommon is flattened: its fields sit INLINE in each instrument object.
 const instrCommon = {
   panning: z.enum(PanningNames).default("None"),
   table: nibble().optional(), // omitted when the table is off (NOT null)
@@ -283,6 +279,6 @@ export type Song = z.infer<typeof SongSchema>;
 export type StoredProject = z.infer<typeof StoredProjectSchema>;
 export type Sav = z.infer<typeof SavSchema>;
 // The lenient AUTHORING input: every field optional (unset cells default, `.prefault`/`.default`). This
-// is what savFrom() accepts — an object literal type-checked against the model, no JSON round-trip.
+// is what savFrom() accepts: an object literal type-checked against the model, no JSON round-trip.
 export type SavInput = z.input<typeof SavSchema>;
 export type Command = (typeof CommandNames)[number];

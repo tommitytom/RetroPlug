@@ -1,4 +1,4 @@
-// Phase 1 gate: the zod SSOT (model.ts) reproduces the reflect-cpp JSON contract.
+// The zod SSOT (model.ts) reproduces the reflect-cpp JSON contract.
 // - Sav.parse({}) == the C++ default image (frozen golden empty.json).
 // - fixed(elem,N): short/omitted pads to N with the element default; > N throws.
 // - bounded sub-byte fields REJECT out-of-range (not silently clamp/truncate).

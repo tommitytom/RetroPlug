@@ -1,12 +1,11 @@
 // PS/2 scancode tables for LSDj's keyboard input mode (KEYBD in PROJECT → SYNC), used by the
 // lsdj-sync `KeyboardMidi` behaviour to translate incoming MIDI notes into the scancodes LSDj reads
-// over the link cable as if a PS/2 keyboard were attached. Verbatim port of the native
-// packages/native/src/system/sameboy/roles/LsdjKeyboardMap.hpp.
+// over the link cable as if a PS/2 keyboard were attached.
 //
 //   NOTE_START .. +24  → NOTE_MAP        (2 octaves of note keys)
 //   LOW_START  .. +12  → LOW_OCTAVE_MAP  (mute / cursor / enter / table)
 //
-// Cursor keys must be preceded by the 0xE0 "extended" prefix — isExtendedScancode() flags them.
+// Cursor keys must be preceded by the 0xE0 "extended" prefix: isExtendedScancode() flags them.
 
 export const KEYBOARD_NOTE_START = 48; // MIDI C-3
 export const KEYBOARD_LOW_START = 36; // MIDI C-2
@@ -41,10 +40,10 @@ export function isExtendedScancode(scancode: number): boolean {
 
 /** LSDj reads a PS/2 keyboard over the link cable in EXTERNAL-clock mode, and the GB serial mangles
  *  each incoming PS/2 scancode: it keeps the low 7 bits and reverses their order (per the LSDj author's
- *  jkotlinski/keyjazz — "transferred backwards … loses some bits"). So what LSDj actually decodes is
+ *  jkotlinski/keyjazz: "transferred backwards … loses some bits"). So what LSDj actually decodes is
  *  this reversed-low-7-bits form, NOT the textbook PS/2 code. Every scancode we push over serial must
  *  be pre-mangled to that form (e.g. Enter 0x5A → 0x2D, the extended prefix 0xE0 → 0x03, octave-up 0x06
- *  → 0x30 — all matching keyjazz's tables). */
+ *  → 0x30, all matching keyjazz's tables). */
 export function toGbSerialByte(scancode: number): number {
   let r = 0;
   for (let i = 0; i < 7; i++) r = (r << 1) | ((scancode >> i) & 1);

@@ -1,7 +1,7 @@
 // The controller's project section (docs/modular-graph-phase-f5a-design.md section 6.1): the block a .rplg keeps under
-// `settings.controller`, which the Launchpad package owns. The key, its contents and its bytes are the ones the file
-// always carried (`controller` stays where it was), so a project that has one loads as it always did and this
-// module only says how it is parsed and what a patch does to it.
+// `settings.controller`, which the Launchpad package owns. The key, its contents and its bytes are the stored format
+// (`controller` sits directly under `settings`), so an existing project loads as it is; this module only says how it is
+// parsed and what a patch does to it.
 //
 // The parse is written out rather than made of zod fields: the control plane's section contract asks only for a
 // `parse`, and this section's schema is small enough to spell (the shapes zod's field builders give it: junk snaps
@@ -57,8 +57,8 @@ export function parseControllerSection(raw: unknown): ControllerSection {
 }
 
 /** A patch merged into the section: a patch naming a different app starts from the patch's own `appConfig`, because the
- *  old app's keys mean nothing to the new one and merging kept them in the .rplg forever; the same app merges one knob
- *  at a time, so a menu row can set one without knowing the others. A `target` that is not a launch target THROWS,
+ *  old app's keys mean nothing to the new one and merging would keep them in the .rplg forever; the same app merges one
+ *  knob at a time, so a menu row can set one without knowing the others. A `target` that is not a launch target THROWS,
  *  naming the value: the patch would be written into the live settings, the published document and the next save
  *  unread, so a bad value would be a controller that launches nowhere - a package's bug, refused loudly rather than
  *  dropped. */
@@ -79,8 +79,8 @@ export function mergeControllerSection(
   return parseControllerSection(merged);
 }
 
-/** The section the generated registry hands the shell: no `version`, because nothing about it has ever needed a
- *  migration, so a project's bytes for a controller are what they always were (an unstamped section is not stamped). */
+/** The section the generated registry hands the shell: no `version`, because it has no migration, so a project's
+ *  controller bytes carry no stamp. */
 export const controllerSection: ProjectSection<ControllerSection> = {
   key: CONTROLLER_SECTION_KEY,
   schema: { parse: parseControllerSection },

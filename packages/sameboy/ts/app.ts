@@ -4,8 +4,8 @@
 // one zod schema (core's configFields): shape, defaults and clamping in one place. Its fields' ranges mirror the
 // native enums the core reads (SameBoyConfig.hpp: model 0..13, highpass 0..2).
 //
-// The display group is additive and every default reproduces what the core did when these were
-// hardcoded (SameBoySystem.cpp), so an existing project loads pixel-identical and needs no migration.
+// The display group's defaults are what the core does with nothing set, so a project saved without those fields loads
+// pixel-identical and needs no migration.
 // Which one bites is decided by the model, and the split is exact rather than a guess: the core
 // applies colour correction and light temperature only when GB_is_cgb (model >= GB_MODEL_CGB_0) and
 // the DMG palette only when it isn't. `auto` is not ambiguous here - RetroPlug maps it to CGB-C

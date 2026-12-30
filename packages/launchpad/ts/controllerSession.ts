@@ -1,4 +1,4 @@
-// A control surface's session (what the DSP kernel's `launchpad` role ran until B3b, as a script node): a
+// A control surface's session, as a script node: a
 // ControllerSession (ts/session.ts) fed the surface's traffic and the block's clock each block, its LED bytes back to
 // the device on `controllerOut`, its row launches onward: into the target system's lsdj-sync node on `launches`, or
 // out of the host to a real Game Boy's Arduinoboy on `midiOut`, each at frame 0.
@@ -9,10 +9,10 @@
 // anchor. It parses nothing: the app it runs is a runtime the generated bundle registered by id (ts/apps/index.ts), so
 // a tracker's app lives with that tracker and this node names none.
 //
-// The role's re-push rules, kept: a settings change whose shape (the app, the target, the system, the app's config) is
-// the same adopts the new timing table in place, so the playhead does not move; any other rebuilds the session around
-// the same predictor, so the song does not restart, and re-takes the device; an anchor is applied once per sequence
-// number. As the role did, the work happens in the first process after the change.
+// Its re-push rules: a settings change whose shape (the app, the target, the system, the app's config) is the same
+// adopts the new timing table in place, so the playhead does not move; any other rebuilds the session around the same
+// predictor, so the song does not restart, and re-takes the device; an anchor is applied once per sequence number. The
+// work happens in the first process after the change.
 //
 // A block allocates nothing here beyond what the session does (its surface diff, and a launch's message).
 import { TickClock } from "@retroplug/core/clock";
@@ -39,7 +39,7 @@ const settings = s.object({
   app: s.string(""),
   target: s.enum(CONTROLLER_TARGET_VALUES, "system"),
   /** The system the launches are for, resolved: 0 is none. Where they go is the wiring's; the session is rebuilt
-   *  when it changes, as it was for a new target. */
+   *  when it changes. */
   systemId: s.int({ min: 0, max: 0xffffffff, default: 0 }),
   /** The app's own config, parsed by its schema on the control plane. */
   appConfig: s.json<Record<string, unknown>>({}),
@@ -62,7 +62,7 @@ export type ControllerSessionSettings = Infer<typeof settings>;
  *  leave half the change applied). */
 const sessionShape = (c: ControllerSessionSettings): string => JSON.stringify([c.app, c.target, c.systemId, c.appConfig]);
 
-/** What the session keeps between blocks, as the role kept it in its scratch bag. */
+/** What the session keeps between blocks. */
 interface SessionState {
   /** Undefined until the first block builds one; null when the settings name no app. */
   session?: ControllerSession | null;

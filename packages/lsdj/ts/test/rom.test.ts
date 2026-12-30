@@ -308,7 +308,7 @@ test("PaletteView.raw / setRaw round-trip the 40-byte palette body", () => {
 });
 
 // A synthetic ROM with a version title, a `count`-palette block + PALETTE_CHECK marker, and the bank-27
-// names landmark sized to the same count — enough for the LsdjRom palette-file operations.
+// names landmark sized to the same count: enough for the LsdjRom palette-file operations.
 function romWithPalettes(count: number): Uint8Array {
   const rom = new Uint8Array(ROM_SIZE);
   ascii(rom, 0x134, "LSDJ-V9.4.2");
@@ -344,7 +344,7 @@ test("LsdjRom import/exportPaletteFile: 44-byte .lsdpal writes colours + name an
 // --- fonts: tile ↔ image mapping, gfx tiles, variant regen ---
 
 // A ROM with just a font block (FONT_HEADER_CHECK in bank 30, with room before it for the shared gfx
-// block at base − 0x2E0). No names landmark (font names default to "") — fine for tile/image tests.
+// block at base − 0x2E0). No names landmark (font names default to ""): fine for tile/image tests.
 function romWithFonts(): { rom: Uint8Array; base: number } {
   const rom = new Uint8Array(ROM_SIZE);
   const base = 30 * BANK_SIZE + 0x400; // leaves 0x400 > 0x2E0 for the gfx block before it

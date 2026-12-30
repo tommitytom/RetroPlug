@@ -1,8 +1,6 @@
-// Byte + sub-byte cursors over a flat LSDj buffer — the pure-TS port of
-// SavView.hpp (BitView == SavView, BitWriter == SavWriter). Bit semantics match
-// liblsdj exactly (bytes.c): a field at (byte, pos, count) is
-// `(byte >> pos) & mask(count)` on read and is spliced in via
-// `(byte & ~(mask<<pos)) | ((value & mask) << pos)` on write.
+// Byte + sub-byte cursors over a flat LSDj buffer. Bit semantics match liblsdj exactly (bytes.c): a field at (byte,
+// pos, count) is `(byte >> pos) & mask(count)` on read and is spliced in via `(byte & ~(mask<<pos)) | ((value & mask)
+// << pos)` on write.
 //
 // THIS IS THE ONLY MODULE where `~` and `<<` appear. JS bitwise ops are 32-bit
 // SIGNED: `~x` is negative and `mask << pos` can reach the sign bit, so every
@@ -23,7 +21,7 @@ export class BitView {
   }
 
   u8(off: number): number {
-    return off < this.d.length ? this.d[off] : 0; // out of bounds reads 0, as C++
+    return off < this.d.length ? this.d[off] : 0; // out of bounds reads 0
   }
 
   bits(off: number, pos: number, count: number): number {

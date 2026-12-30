@@ -3,7 +3,7 @@
 // a readout view, so the shell draws the strip and this module only opens the sampler (docs/modular-graph-phase-f4c
 // design section 6.1).
 //
-// The sampler is the old hook's body as plain code: the reader is built once from the ROM header, then every frame
+// The sampler is plain code: the reader is built once from the ROM header, then every frame
 // pulls the per-block WRAM snapshot (host.systems.readRam, safe while the core plays) and decodes it. Null means the
 // cart is not supported, so nothing shows; undefined means this frame's RAM was unreadable, so the strip keeps what
 // shows.
@@ -25,7 +25,7 @@ function channelCell(label: string, c: LsdjState["channels"]["pu1"]): string {
   return c.playing ? `${label} ${hex2(c.phrase)}.${hex2(c.phraseRow)}` : `${label} --`;
 }
 
-/** The three lines the strip shows, exactly as the old overlay drew them. */
+/** The three lines the strip shows. */
 function linesOf(state: LsdjState): string[] {
   const { channels: ch } = state;
   const cursor = state.cursor ? `${state.cursor.col},${state.cursor.row}` : "--";
@@ -40,8 +40,7 @@ function linesOf(state: LsdjState): string[] {
 
 /** The LSDj debug overlay: a readout over every tile whose graph places lsdj-sync, shown while the package's flag is on
  *  (backtick by default, through the `lsdj.debug-overlay` action). The default dedupe (the lines and the flag) is
- *  exactly what the strip draws, so the old hook's narrower signature is not needed and the displayed output is
- *  identical. */
+ *  exactly what the strip draws. */
 export const overlayView = {
   id: "lsdj-overlay",
   label: "LSDj Debug Overlay",

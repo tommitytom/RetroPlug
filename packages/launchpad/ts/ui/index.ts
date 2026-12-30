@@ -62,9 +62,9 @@ function launchpadStatus(cfg: LaunchpadConfig): string {
   }
   if (cfg.error) return `Error: ${cfg.error}`;
   if (cfg.enabled) return !cfg.selectedInput || !cfg.selectedOutput ? "pick both ports" : "not connected";
-  // Nothing chosen, the feature off, and a device on a port named like its own USB interface: the whole of what an
-  // upgrade from the legacy host needs is that there is nothing to migrate and where a device is found (design
-  // section 5). The scan lives in Settings > MIDI because this submenu only exists for a device already known.
+  // Nothing chosen, the feature off, and a device on a port named like its own USB interface: there is nothing to set
+  // up first, so the row says where a device is found (design section 5). The scan lives in Settings > MIDI because
+  // this submenu only exists for a device already known.
   if (!cfg.selectedInput && !cfg.selectedOutput && cfg.inputs.some(looksLikeLaunchpad))
     return "a Launchpad is here - Connect, or Settings > MIDI to scan for one";
   return "not connected";

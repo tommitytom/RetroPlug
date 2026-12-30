@@ -1,6 +1,6 @@
 // The control surface's config section (docs/modular-graph-phase-f5b-design.md sections 6.1 and 6.2): the machine's
-// port pair, where it lives in config.json. The key, its four fields and their order are the ones config.json always
-// carried, so the pack, not the shell, decides what a control surface's stored state is.
+// port pair, where it lives in config.json. The key, its four fields and their order are config.json's stored format,
+// and the pack, not the shell, decides what a control surface's stored state is.
 //
 // HOST state rather than project state: port names belong to the machine, and one process holds one device for every
 // project it has open. The port names are opaque - often an interface's, not the device's, since a Launchpad also
@@ -36,8 +36,8 @@ function parseControlSurface(raw: unknown): ControlSurfaceSettings {
   };
 }
 
-/** The section the generated registry hands the shell: no `version` (nothing about it has needed a migration), so its
- *  bytes are what they always were and a block this build does not understand is kept as it came. */
+/** The section the generated registry hands the shell: no `version` (it has no migration), so nothing is stamped into
+ *  its bytes and a block this build does not understand is kept as it came. */
 export const controlSurfaceSection: ProjectSection<ControlSurfaceSettings> = {
   key: CONTROL_SURFACE_SECTION_KEY,
   schema: { parse: parseControlSurface },

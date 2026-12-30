@@ -1,17 +1,17 @@
-// Offline detector for the drifting WRAM block (plan Part C). Boots an LSDj ROM, drives it, and finds
+// Offline detector for the drifting WRAM block. Boots an LSDj ROM, drives it, and finds
 // the per-version SHIFT of the drifting block (tempo/CURRENT_SCREEN/cursors) relative to the LSDisJ
-// 9.2.L reference — the single integer offsets.ts needs to derive every drifting offset for a version.
+// 9.2.L reference: the single integer offsets.ts needs to derive every drifting offset for a version.
 //
 // Method (the shift model, validated on 9.4.2 = -1), using TWO independent anchors so a non-uniform
 // relayout can't slip through as a bogus shift:
 //   1. Boot a 4-channel detection song and START → all four ARE_CHANNELS_PLAYING flip 0→1 (positional
 //      sanity check against the seeded band).
 //   2. SCREEN anchor: navigate SONG→CHAIN→PHRASE (SELECT+RIGHT) and find the single byte reading the
-//      screen ENUM (4/3/1) — that is CURRENT_SCREEN. shift = itsOffset - 0x402 (9.2.L CURRENT_SCREEN).
+//      screen ENUM (4/3/1): that is CURRENT_SCREEN. shift = itsOffset - 0x402 (9.2.L CURRENT_SCREEN).
 //   3. CURSOR anchor: one DOWN press must move the byte at 0x41f+shift (SONG_CURSOR_ROW) by exactly 1.
-//      Only emit the shift when both anchors agree — content-independent (no reliance on sav format /
+//      Only emit the shift when both anchors agree: content-independent (no reliance on sav format /
 //      tempo landing), so it works even when an authored sav doesn't fully load on an older build.
-// Pure over a small driver interface (no backend/codec import — the host entry authors the sav and wires
+// Pure over a small driver interface (no backend/codec import: the host entry authors the sav and wires
 // the real backend), so it is unit-testable with a fake driver.
 import type { CursorOffset, LsdjVersion, Screen } from "./types";
 import { identifyLsdj } from "./identify";
@@ -45,7 +45,7 @@ export interface DetectDriver {
 export type DetectStatus = "ok" | "not-lsdj" | "no-song-screen" | "screen-not-found" | "cursor-mismatch" | "shift-out-of-range";
 
 // The drifting block only ever nudges a few bytes between builds (observed range ±4 across v8..v9). A
-// far larger "shift" is a coincidental screen/cursor byte match, not a real relayout — reject it so the
+// far larger "shift" is a coincidental screen/cursor byte match, not a real relayout: reject it so the
 // version degrades to "unknown" rather than shipping a bogus offset.
 const MAX_SHIFT = 32;
 
@@ -164,10 +164,10 @@ function headerTitle(header: Uint8Array): string {
 // FULL drift-LAYOUT detector (extends coverage below v8.2.1, where the rigid single-shift model breaks)
 //
 // The scalar detectDriftShift() above assumes the whole drifting block moved as ONE unit (screen ↔
-// cursor distance constant) — true only for v8.2..v9. On older builds the block's internal structure
-// changed (spike: v6.9.0 screen↔songCursor delta is 0x1F vs 0x1D on 9.2.L), so we detect EVERY drifting
-// field independently and emit a full per-version layout instead of one integer. Confirmed by the spike
-// down to v4.3.0 (the identifiable floor — v4.0..4.2 carry a bare "LSDJ" title): there IS a single
+// cursor distance constant), true only for v8.2..v9. On older builds the block's internal structure
+// changed (v6.9.0's screen↔songCursor delta is 0x1F vs 0x1D on 9.2.L), so we detect EVERY drifting
+// field independently and emit a full per-version layout instead of one integer. Measured
+// down to v4.3.0 (the identifiable floor; v4.0..4.2 carry a bare "LSDJ" title): there IS a single
 // CURRENT_SCREEN enum byte with the modern values, and the five cursor screens sit on the linear
 // SELECT+RIGHT walk SONG→CHAIN→PHRASE→INSTRUMENT→TABLE.
 //
@@ -233,7 +233,7 @@ const TAP_MS = 70;
 //   * row byte  = +1 on DOWN, unchanged by RIGHT, stationary during idle;
 //   * col byte  = unchanged by DOWN, +1 on RIGHT, stationary during idle.
 // This rejects both time counters (move during idle) AND per-keypress counters (move on BOTH DOWN and
-// RIGHT — the trap a single-axis probe falls into). col/row must also be ADJACENT (every LSDj cursor pair
+// RIGHT, the trap a single-axis probe falls into). col/row must also be ADJACENT (every LSDj cursor pair
 // is: song/chain/phrase/table use col = row-1). `colAfterRow` handles the INSTRUMENT screen, whose column
 // does NOT respond to RIGHT (it stays 0 for a pulse instrument) but is structurally at row+1 (verified on
 // 9.2.L/8.5.1/9.4.2): when set and no adjacent column is detected, the column is derived as row+1.
@@ -257,7 +257,7 @@ function detectCursor(d: DetectDriver, id: number, colAfterRow = false): CursorO
     if (b[i] === a[i] && c[i] === b[i] + 1 && c[i] <= 0x7f) colCands.push(i); // RIGHT moved it, DOWN didn't
   }
 
-  // Adjacent (col,row) pair — every LSDj cursor pair is adjacent.
+  // Adjacent (col,row) pair: every LSDj cursor pair is adjacent.
   for (const rr of rowCands) for (const cc of colCands) if (Math.abs(rr - cc) === 1) return { col: cc, row: rr };
 
   // INSTRUMENT: no adjacent column was found (RIGHT doesn't move it; any colCand is a stray). Derive the
@@ -285,7 +285,7 @@ function bootAndDetect(d: DetectDriver, romPath: string, sram: Uint8Array): Boot
     out.onSong = onSong;
 
     // 1) CURRENT_SCREEN: walk SONG→CHAIN→PHRASE→INSTRUMENT→TABLE (pristine, no cursor moves yet) and find
-    // the single byte reading the enum sequence [4,3,1,6,5] — a 5-value signature that is essentially
+    // the single byte reading the enum sequence [4,3,1,6,5], a 5-value signature that is essentially
     // always unique.
     const snaps: Uint8Array[] = [onSong];
     for (let k = 0; k < 4; k++) {
@@ -305,7 +305,7 @@ function bootAndDetect(d: DetectDriver, romPath: string, sram: Uint8Array): Boot
     gotoScreen(d, id, screenOff, 4, LEFT);
     for (const step of CURSOR_WALK.slice(1)) {
       chord(d, id, RIGHT);
-      if (d.readWram(id)![screenOff] !== step.screen) continue; // lost our place — skip this screen
+      if (d.readWram(id)![screenOff] !== step.screen) continue; // lost our place: skip this screen
       const c = detectCursor(d, id, step.name === "instrument"); // instrument column is static at row+1
       if (c) out.cursors[step.name] = c;
     }
@@ -323,7 +323,7 @@ function bootAndDetect(d: DetectDriver, romPath: string, sram: Uint8Array): Boot
  * Detect the full drifting layout (CURRENT_SCREEN + TEMPO + all five cursor offsets) for one ROM.
  *
  * `savA`/`savB` must be 4-channel detection songs authored at the ROM's ERA format version (from the
- * companion sav's formatVersion) — an authored song boots to SONG and navigates on every era, whereas a
+ * companion sav's formatVersion): an authored song boots to SONG and navigates on every era, whereas a
  * companion sav leaves some builds (e.g. 8.5.1) in a state where SELECT+RIGHT nav doesn't register. The
  * two savs carry DIFFERENT tempos (`tempoA`/`tempoB`, both distinctive): TEMPO is the byte holding tempoA
  * after boot A and tempoB after boot B (a differential that rejects coincidental static bytes), picked

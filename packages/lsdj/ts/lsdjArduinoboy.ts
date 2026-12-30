@@ -1,5 +1,4 @@
-// The Arduinoboy MIDIOUT (MI.OUT) decoder for the `lsdj-sync` role's mode 7 — the TS port of the
-// native ArduinoboyMaster role (packages/native/src/system/sameboy/roles/ArduinoboyMaster.{hpp,cpp}).
+// The Arduinoboy MIDIOUT (MI.OUT) decoder for the `lsdj-sync` role's mode 7.
 // Per the "native owns bytes, TS owns meaning" split: native captures LSDj's raw outgoing serial
 // bytes, which reach the rp.lsdj.serial-out node on its `serialOut` input; this module turns them into host MIDI.
 //
@@ -29,7 +28,7 @@ const REALTIME_START = 0x7d; // → 0xFA
 const REALTIME_STOP = 0x7e; // → 0xFC
 const REALTIME_CLOCK = 0x7f; // → 0xF8
 const CMD_RANGE_FIRST = 0x70;
-const CMD_RANGE_LAST = 0x7c; // inclusive — last "needs a value" command
+const CMD_RANGE_LAST = 0x7c; // inclusive: last "needs a value" command
 
 const MIDI_NOTE_ON_BASE = 0x90;
 const MIDI_NOTE_OFF_BASE = 0x80;
@@ -55,13 +54,12 @@ export interface ArduinoboyState {
 }
 
 // Complete a pending command with its value byte, at the value byte's `frame`. `m` is the 0..11 command id
-// (byte-0x70); channels are 0-indexed (GB channel 0..3 → MIDI channel low nibble). Mirrors
-// ArduinoboyMaster::emitCommandValue.
+// (byte-0x70); channels are 0-indexed (GB channel 0..3 → MIDI channel low nibble).
 function emitCommandValue(m: number, v: number, frame: number, emit: MidiEmit): void {
   if (m < 4) {
     const ch = m;
     // value 0 → NoteOff. The firmware sends a NoteOff for the channel's most-recent note; without that
-    // running state we emit NoteOff on note 0 — an unambiguous "channel quiet" signal downstream.
+    // running state we emit NoteOff on note 0: an unambiguous "channel quiet" signal downstream.
     if (v === 0) emit(frame, 3, MIDI_NOTE_OFF_BASE | ch, 0, 0);
     else emit(frame, 3, MIDI_NOTE_ON_BASE | ch, v & 0x7f, 0x7f);
   } else if (m < 8) {
@@ -76,12 +74,12 @@ function emitCommandValue(m: number, v: number, frame: number, emit: MidiEmit): 
 }
 
 /** Feed one already-de-framed protocol byte (0x00..0x7F) through the Arduinoboy state machine, pushing
- *  decoded MIDI into `emit` at `frame`, the byte's. The TS twin of ArduinoboyMaster::feed. */
+ *  decoded MIDI into `emit` at `frame`, the byte's. */
 export function arduinoboyDecodeByte(byte: number, frame: number, state: ArduinoboyState, emit: MidiEmit): void {
-  // Not part of the documented MI.OUT protocol — drop defensively without disturbing pending state.
+  // Not part of the documented MI.OUT protocol: drop defensively without disturbing pending state.
   if (byte >= 0x80) return;
 
-  // Realtime commands are single-byte and orthogonal to the command/value pairing — they can fire even
+  // Realtime commands are single-byte and orthogonal to the command/value pairing: they can fire even
   // while we're waiting on a value byte without disturbing the wait.
   switch (byte) {
     case REALTIME_CLOCK: emit(frame, 1, 0xf8, 0, 0); return;
@@ -137,7 +135,7 @@ export function arduinoboyDecodeSerialOut(
       if (count < 1) break;
       const flag = (acc >>> (count - 1)) & 1; // the oldest (most-significant) buffered bit
       if (flag === 0) {
-        count -= 1; // idle bit — consume and continue
+        count -= 1; // idle bit: consume and continue
         continue;
       }
       if (count < 8) break; // flag says a 7-bit payload follows, but it hasn't fully arrived yet
@@ -157,10 +155,10 @@ export function arduinoboyDecodeSerialOut(
 // --- Master Sync (Arduinoboy Mode 2, SYNC=LSDJ) --------------------------------------------------
 //
 // Here LSDj is the serial MASTER: playing, it self-clocks and streams one byte out its link port per
-// MIDI-clock tick. captureSerialOutBit already assembles 8 serial-clock pulses into one byte, so — per
-// the trash80/Arduinoboy Mode_LSDJ_MasterSync.ino firmware — each captured byte maps to exactly ONE
+// MIDI-clock tick. captureSerialOutBit already assembles 8 serial-clock pulses into one byte, so, per
+// the trash80/Arduinoboy Mode_LSDJ_MasterSync.ino firmware, each captured byte maps to exactly ONE
 // MIDI clock (0xF8). This is the inverse of MidiSync (mode 1, where the host clocks LSDj): the DAW
-// follows LSDj's tempo. No flag-framing (that's MI.OUT's slave protocol) — just byte → clock plus the
+// follows LSDj's tempo. No flag-framing (that's MI.OUT's slave protocol): just byte → clock plus the
 // transport bookends the firmware sends: a song-row NoteOn + 0xFA on the first byte of a run, 0xFC when
 // the stream goes idle (LSDj stopped).
 

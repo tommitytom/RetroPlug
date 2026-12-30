@@ -74,7 +74,7 @@ interface Cursor {
 
 /** How long each channel spends on each song row: `[channel][row]`, null where it has nothing playable.
  *  This is the ONLY thing the model consults about a song, which is what makes it pushable to a context
- *  that cannot decode a sav for itself - the DSP thread (docs/launchpad-design.md M5). The type is the tracker
+ *  that cannot decode a sav for itself - the DSP thread (docs/launchpad-design.md). The type is the tracker
  *  contract's (@retroplug/tracker/trackerPlayback), because a cart's playback answers with it. */
 export type { RowTicksTable };
 
@@ -105,7 +105,7 @@ export function normaliseRowTicks(table: unknown): RowTicksTable {
 
 /** Coerce `table` into `dst` in place, same rules as normaliseRowTicks but allocating nothing. `dst` must
  *  already be the right shape. Exists because the one caller that replaces a live table (the controller
- *  role, when the player edits the song on the cart) runs on the AUDIO THREAD. */
+ *  session node, when the player edits the song on the cart) runs on the AUDIO THREAD. */
 export function copyRowTicks(table: unknown, dst: RowTicksTable): void {
   const src = Array.isArray(table) ? table : [];
   for (let ch = 0; ch < dst.length; ch++) {
@@ -146,7 +146,7 @@ export class PredictedLsdjModel implements PredictivePlaybackModel {
   private playing = false;
 
   // Reused answers. `position()` and `grid()` are called at least once per update on the audio thread,
-  // and both used to allocate - a fresh array plus four objects, and an object plus a closure. The grid
+  // so neither allocates (a fresh array plus four objects, and an object plus a closure, otherwise). The grid
   // never changes for a given song; the position object is overwritten in place.
   private readonly livePosition: PlaybackPosition;
   private readonly idle: PlaybackPosition;
@@ -208,7 +208,7 @@ export class PredictedLsdjModel implements PredictivePlaybackModel {
    *  MEASURED (B9): an empty row is the END OF THE SONG, not a hole to step over. So this advances by
    *  exactly one and, if that row has nothing playable, wraps to the start - it does NOT scan forward
    *  for the next populated row. A song with a gap in the middle therefore loops its first section
-   *  forever, which is what a real cart does and what an earlier "skip the gap" reading got wrong.
+   *  forever, which is what a real cart does.
    *  Null when the channel has no content anywhere, in which case there is nothing to advance to. */
   private nextRow(channel: number, row: number): number | null {
     const ticks = this.rowTicksCache[channel];

@@ -1,4 +1,4 @@
-// LsdjRom — the top-level view/patcher over a Game Boy LSDj ROM image. Unlike the .sav codec (a full
+// LsdjRom: the top-level view/patcher over a Game Boy LSDj ROM image. Unlike the .sav codec (a full
 // model round-trip), a .gb is mostly opaque program code, so this reads the asset sections (kits /
 // palettes / fonts) out of the raw bytes and patches them IN PLACE, leaving everything else
 // byte-identical. Construct with fromBytes (which clones, so the caller's buffer is never mutated);
@@ -31,7 +31,7 @@ import {
   ROTATION_MIN_MINOR,
 } from "./constants";
 
-const FONT_IMAGE_WIDTH = FONT_TILES_X * 8; // 64px — the fixed font image width (8 tiles)
+const FONT_IMAGE_WIDTH = FONT_TILES_X * 8; // 64px: the fixed font image width (8 tiles)
 
 // A single font PNG pixel's RGBA → its 2bpp shade (0/1/3), bucketed by luminance max(r,g,b) exactly as
 // lsdpatch loadImageData does (white → 0, grey → 1, black → 3; value 2 is never produced).
@@ -93,20 +93,20 @@ export class LsdjRom {
   }
 
   // --- kit files (.kit = a full 16 KB bank, byte-identical to the in-ROM bank) ---
-  /** The kit slot's whole 16 KB bank — the body of a `.kit` file. */
+  /** The kit slot's whole 16 KB bank: the body of a `.kit` file. */
   exportKitFile(index: number): Uint8Array {
     if (index < 0 || index >= KIT_COUNT) return new Uint8Array(0);
     const off = KIT_LOOKUP[index] * BANK_SIZE;
     return this.rom.slice(off, off + BANK_SIZE);
   }
   /** Import a `.kit` file (a raw 16 KB bank) into a slot. Throws on a wrong size (not a kit bank). The
-   *  bank is copied verbatim — its samples keep whatever rotation they were saved with (as lsdpatch does;
+   *  bank is copied verbatim: its samples keep whatever rotation they were saved with (as lsdpatch does;
    *  a `.kit` made for LSDj ≥ 9.2.0 imported into an older ROM would be frame-rotated). */
   importKitFile(index: number, bank: Uint8Array): void {
     if (bank.length !== BANK_SIZE) throw new Error(`not a kit bank: ${bank.length} bytes (expected ${BANK_SIZE})`);
     this.setKitBank(index, bank);
   }
-  /** Mark a kit slot empty — LSDj's "no kit here" state (the non-destructive delete). Writes the empty
+  /** Mark a kit slot empty: LSDj's "no kit here" state (the non-destructive delete). Writes the empty
    *  marker over the first offset entry and clears the name; leftover sample bytes are ignored by LSDj. */
   eraseKit(index: number): void {
     if (index < 0 || index >= KIT_COUNT) return;

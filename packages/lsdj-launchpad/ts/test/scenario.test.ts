@@ -12,10 +12,10 @@ import { tjs, readText } from "@retroplug/testing/tjs";
 const SCENARIO = "../../packages/lsdj-launchpad/ts/scenario/lsdjLaunchpad.ts";
 const PACK_DIR = "../../packages/lsdj-launchpad";
 const OUT = ".test-build/lsdj-launchpad-scenario";
-// The bridge's own heap, measured the way the launchpad core's is, by bisecting --heap-bytes on this tree: the run
-// passed at 144960 bytes and failed at 144896 with the quantise row's then four modes (four sessions' tables live at
-// once), and the budget is 1.25x that. Six modes fit inside it, which the run below proves. The scenario's figure, NOT
-// the box's 64 KiB arena, which no controller pack claims.
+// The bridge's own heap, measured the way the launchpad core's is, by bisecting --heap-bytes with four quantise modes
+// (four sessions' tables live at once): the run passed at 144960 bytes and failed at 144896, and the budget is 1.25x
+// that. All six modes fit inside it, which the run below proves. The scenario's figure, NOT the box's 64 KiB arena,
+// which no controller pack claims.
 const LEAST_HEAP = 144960;
 const HEAP = Math.ceil((LEAST_HEAP * 1.25) / 1024) * 1024; // 184320
 

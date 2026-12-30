@@ -213,7 +213,7 @@ function resolvePending(c: ControllerCtx, st: MapState, quantise: Quantise, curr
   // change to a grid the old tick is not on - is re-snapped forward on this grid, and the press is re-based to now so
   // a later block derives the same tick: the old tick is off the new grid, and firing at once is no boundary at all.
   // A boundary that did NOT change is left alone, even when a block (a large one, a seek) steps past it, so it fires
-  // on that block as it always did rather than a whole unit late.
+  // on that block rather than a whole unit late.
   if (quantise === "rowEnd") {
     st.pendingTick = null;
   } else if (st.pendingFromTick !== null && st.pendingFromTick !== undefined) {

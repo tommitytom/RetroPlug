@@ -1,5 +1,5 @@
 // LSDj font + palette NAMES and the palette COUNT. All three anchor on the "grayscale palette names"
-// landmark in bank 27 — a run of three 5-byte name slots (4 non-zero chars + a NUL). Ported from
+// landmark in bank 27: a run of three 5-byte name slots (4 non-zero chars + a NUL). Ported from
 // lsdpatch's RomUtilities (jkotlinski): the definitive way LSDj stores these, robust across versions and
 // custom ROMs. Names are 5-byte slots (≤4 printable chars, NUL-terminated).
 import { BANK_SIZE, FONT_COUNT, NAME_BANK, PALETTE_COUNT, PALETTE_NAME_SIZE } from "./constants";

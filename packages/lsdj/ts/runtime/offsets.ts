@@ -1,17 +1,16 @@
 // LSDj WRAM offset table, keyed by ROM version. Every offset is WRAM-relative (absolute addr - 0xC000).
 //
-// PROVENANCE — layered, cross-validated against each other:
-//   * legacyOffsets.generated.ts — the old RetroPlug `ecs` OffsetLookupData ported to version →
-//     [active, phraseRows, chainRows, songRows, songCursorCol, songCursorRow], covering v4.0.0..9.2.x
-//     (the range the original tool supported). Exact per-version positional + SONG cursor.
-//   * driftLayouts.generated.ts — the FULL per-field drifting layout (CURRENT_SCREEN + TEMPO + every
+// PROVENANCE: layered, cross-validated against each other:
+//   * legacyOffsets.generated.ts: version → [active, phraseRows, chainRows, songRows, songCursorCol,
+//     songCursorRow], covering v4.0.0..9.2.x. Exact per-version positional + SONG cursor.
+//   * driftLayouts.generated.ts: the FULL per-field drifting layout (CURRENT_SCREEN + TEMPO + every
 //     per-screen cursor) detected field-by-field on a real core (detect.ts detectDriftLayout), v4.3.0+.
 //     AUTHORITATIVE: the drifting block is non-rigid (TEMPO and the TABLE cursor drift independently of
 //     the screen/song/chain/phrase/instrument cluster), so a single shift can't reproduce it.
-//   * driftShifts.generated.ts — the older rigid single-integer shift of the DRIFTING block vs the
+//   * driftShifts.generated.ts: the rigid single-integer shift of the DRIFTING block vs the
 //     LSDisJ 9.2.L reference, v8.2.1..9.4.2; a FALLBACK for versions not yet in driftLayouts. For
 //     versions in both the legacy and shift tables, (songCursorCol - 0x41E) equals the shift exactly.
-//   * REF_DRIFT below — the LSDisJ 9.2.L reference the shift applies to.
+//   * REF_DRIFT below: the LSDisJ 9.2.L reference the shift applies to.
 //
 // Resolution per version: POSITIONAL from the legacy table (exact) or, for versions past it (9.2-letter
 // builds, 9.3+), the modern band. DRIFTING (screen/tempo/cursors) from driftLayouts where present, else
@@ -31,7 +30,7 @@ interface Positional {
   songRows: number;
 }
 
-// The modern (v7.5.9+, 224-block) positional layout — the fallback for versions the legacy table doesn't
+// The modern (v7.5.9+, 224-block) positional layout: the fallback for versions the legacy table doesn't
 // list (the 9.2 letter builds, and 9.3+). The contiguous PLAYING_* block puts the phrase/chain NUMBER
 // registers 4/0 bytes ahead of their row registers.
 const MODERN_POS: Positional = {
@@ -74,7 +73,7 @@ function shiftDrift(d: Drifting, shift: number): Drifting {
 }
 
 // Key = "major.minor.patchLabel" plus the build tag when present (e.g. "9.3.3-aboy"). Including the
-// build keeps forks like arduinoboy — whose layout can differ from stock — from inheriting stock's
+// build keeps forks like arduinoboy (whose layout can differ from stock) from inheriting stock's
 // offsets; an undetected fork stays unknown rather than wrong.
 function versionKey(v: LsdjVersion): string {
   const base = `${v.major}.${v.minor}.${v.patchLabel}`;
@@ -86,7 +85,7 @@ function positionalFor(v: LsdjVersion, key: string): Positional | null {
   if (legacy) {
     const [active, phraseRows, chainRows, songRows] = legacy;
     // The phrase/chain NUMBER registers are only known for the contiguous modern-layout block
-    // (phraseRows 0x16C / chainRows 0x17C) — v4.9.6+. The ancient relocated block leaves them unknown.
+    // (phraseRows 0x16C / chainRows 0x17C), v4.9.6+. The ancient relocated block leaves them unknown.
     const modernBlock = phraseRows === 0x16c && chainRows === 0x17c;
     return {
       active,
@@ -105,7 +104,7 @@ function positionalFor(v: LsdjVersion, key: string): Positional | null {
 
 /** Resolve the WRAM offset layout for a parsed version, or null when no positional layout is known.
  *  Drifting fields (tempo/currentScreen/all cursors) come from, in precedence: (1) the full per-field
- *  detected layout (driftLayouts, authoritative — the block is non-rigid, so tempo/table can differ from
+ *  detected layout (driftLayouts, authoritative: the block is non-rigid, so tempo/table can differ from
  *  the shift); (2) the rigid single-shift model (driftShifts) for v8.2.1+ not yet in driftLayouts; (3)
  *  the legacy SONG cursor only, with screen/tempo null. */
 export function layoutForVersion(v: LsdjVersion): OffsetLayout | null {
@@ -113,7 +112,7 @@ export function layoutForVersion(v: LsdjVersion): OffsetLayout | null {
   const pos = positionalFor(v, key);
   if (!pos) return null;
 
-  // 1) Full per-field drift layout, detected on a real core — authoritative where present.
+  // 1) Full per-field drift layout, detected on a real core: authoritative where present.
   const full = driftLayouts[key];
   if (full) return { ...pos, tempo: full.tempo, currentScreen: full.currentScreen, cursors: full.cursors };
 

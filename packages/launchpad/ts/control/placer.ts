@@ -65,8 +65,8 @@ export interface GraphController {
   cartSync: string | null;
 }
 
-/** The system a controller's host MIDI is tagged with when there is no system to resolve "the first" to: the
- *  kernel's -1, as the unsigned id rp.host.midi-out carries. */
+/** The system a controller's host MIDI is tagged with when there is no system to resolve "the first" to: -1, as the
+ *  unsigned id rp.host.midi-out carries. */
 export const NO_SYSTEM = 0xffffffff;
 
 /** The system a controller's launches are for: the chosen one, else the first system, else NO_SYSTEM. An id that
@@ -111,10 +111,9 @@ function ruleOfData(data: KindData, app: string): ControllerSyncRule | null {
 /** The `lsdj-sync` mode the controller needs the cart it drives to be in, and which system that is.
  *  Null when no controller is driving an emulated cart.
  *
- *  This exists because the two settings MUST agree and nothing made them. `lsdj-sync` defaults to
- *  `midiSync`, while the MI.MAP app's launches are NoteOns that only the `midiMap` translator turns into
- *  row bytes - so enabling a Launchpad on a fresh cart produced a cart being clocked for a mode it was not
- *  in, launches that went nowhere, and LSDj sitting on "WAIT". Reported from a hardware session.
+ *  This exists because the two settings MUST agree. `lsdj-sync` defaults to `midiSync`, while the MI.MAP app's
+ *  launches are NoteOns that only the `midiMap` translator turns into row bytes - so without the override, enabling a
+ *  Launchpad on a fresh cart clocks it for a mode it is not in: the launches go nowhere and LSDj sits on "WAIT".
  *
  *  The rule is applied to the document, to the settings of that cart's two sync nodes alone (the node type the rule
  *  names and the decoder reading it), rather than written into the project, which is what makes it safe: nothing
@@ -263,11 +262,11 @@ export const controllerPlacer = definePlacer<GraphController>({
       inputs,
       session,
       outputs,
-      // Driving a cart, it sends no host MIDI; it is wired all the same, as the kernel tagged its MIDI out either way.
+      // Driving a cart, it sends no host MIDI; it is wired all the same, so its MIDI out is tagged either way.
       hostMidi: [{ from: "controller.midiOut", system: target }],
       overrides: sync ? [{ system: sync.systemId, node: sync.node, settings: { mode: sync.mode } }] : [],
       wires(system: number, _role, spec, nodeId): readonly WireDoc[] {
-        // The launches follow the routed MIDI, as the kernel appended them to its target's inbox: only the system they
+        // The launches follow the routed MIDI, appended to their target's inbox: only the system they
         // are aimed at, and only a node type that takes them. The node's own id is the shell's, handed in, so this
         // placer names no id convention.
         if (spec.launches !== true || model.target !== "system" || target !== system) return [];

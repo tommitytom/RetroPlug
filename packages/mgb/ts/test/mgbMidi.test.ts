@@ -1,5 +1,4 @@
-// rp.mgb.midi (@retroplug/mgb's mgbMidiNode.ts): every routed MIDI byte into the Game Boy's serial input, as the DSP
-// kernel's mgb role forwarded it until B3b.
+// rp.mgb.midi (@retroplug/mgb's mgbMidiNode.ts): every routed MIDI byte into the Game Boy's serial input.
 import { test, expect } from "@retroplug/testing";
 import { MGB_MIDI_NODE_TYPE, mgbMidiNode } from "../mgbMidiNode";
 import { NodeRig, bytesOn, on } from "@retroplug/testing/rig";

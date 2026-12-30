@@ -1,7 +1,6 @@
-// rp.lsdj.sync (lsdjSyncNode.ts): LSDj's sync modes, host to Game Boy, as the DSP kernel's lsdj-sync role ran them
-// until B3b. The cases its kernel-level tests held of every mode that feeds the cart, at the node, with what the
-// kernel node's own tests held of the serial-in runs. MI.OUT and master sync, the Game Boy's serial out decoded to
-// host MIDI, are rp.lsdj.serial-out's (lsdjSerialOut.test.ts); here they send nothing.
+// rp.lsdj.sync (lsdjSyncNode.ts): LSDj's sync modes, host to Game Boy. The cases of every mode that feeds the cart, and
+// of the serial-in runs. MI.OUT and master sync, the Game Boy's serial out decoded to host MIDI, are
+// rp.lsdj.serial-out's (lsdjSerialOut.test.ts); here they send nothing.
 import { test, expect } from "@retroplug/testing";
 import { LSDJ_SYNC_NODE_TYPE, lsdjSyncNode } from "../lsdjSyncNode";
 import { LSDJ_MODE_VALUES } from "../enums";
@@ -67,7 +66,7 @@ test("MidiSync's tempo divisor subdivides the clock, and its auto-arm taps START
 });
 
 test("an auto-arm turned on while the transport plays reads the edge it last saw with it on", () => {
-  // The arm's memory of the transport moves only while the arm is on, as the kernel's did: switched off across a rise
+  // The arm's memory of the transport moves only while the arm is on: switched off across a rise
   // and on again mid-play, it still remembers the transport stopped, so it taps START on its first block back.
   const rig = lsdj("midiSync", { autoStart: true });
   const press = (sent: Sent[]) => on(sent, "buttons");
@@ -125,7 +124,7 @@ test("MidiSyncArduinoboy: tempo divisor subdivides the clock; note >= 30 pushes 
   expect(clocks(lsdj("midiSyncArduinoboy", { tempoDivisor: 2 }).run(withMidi([noteOn(0, 24)], { playing: true })))).toBe(12);
   // note 40 → 40 - 30 = 10 (row passthrough is independent of the play flag).
   expect(serial(lsdj("midiSyncArduinoboy").run(withMidi([noteOn(0, 40)])))).toEqual([10]);
-  // Notes 26-29 set the divisor (1, 2, 4, 8), which outlives a tempoDivisor edit, as the role's did.
+  // Notes 26-29 set the divisor (1, 2, 4, 8), which outlives a tempoDivisor edit.
   const rig = lsdj("midiSyncArduinoboy");
   rig.run(withMidi([noteOn(0, 24), noteOn(0, 28)], { playing: true }));
   expect(rig.set({ mode: "midiSyncArduinoboy", tempoDivisor: 2 })).toBe(true);
@@ -225,7 +224,7 @@ test("a settings change keeps the clock: a mode change mid-run does not restart 
 });
 
 test("a fresh instance starts fresh: the play flag clear, and the transport's first block a rising edge", () => {
-  // The kernel pruned a removed system's scratch, so a re-added one started fresh; a new node is fresh by being new.
+  // A re-added system starts fresh: its new node is fresh by being new.
   const old = lsdj("midiSyncArduinoboy");
   old.run(withMidi([noteOn(0, 24)], { playing: true }));
   const out = lsdj("midiSyncArduinoboy").run(beat({ playing: true }));

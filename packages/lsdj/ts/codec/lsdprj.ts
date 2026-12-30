@@ -1,7 +1,7 @@
-// The `.lsdprj` project file — LSDj's current SD-card format: a `.lsdsng` (name[8] + version[1] + the
+// The `.lsdprj` project file, LSDj's current SD-card format: a `.lsdsng` (name[8] + version[1] + the
 // RLE-compressed song blocks) with the raw 16 KB kit banks the song uses concatenated after it. Importing
 // needs a base ROM to patch those kits into (dedupe against existing kits, add the missing ones to free
-// slots, and remap the song's kit-instrument references) — see lsdpatch Document/LSDSavFile.java.
+// slots, and remap the song's kit-instrument references); see lsdpatch Document/LSDSavFile.java.
 //
 // This module works at the RAW 0x8000 song-byte level (not the Song model): our model reads kit indices as
 // 5 bits, but imported kits routinely land in ROM slots >= 32 (6-bit), so the model would corrupt them.
@@ -60,7 +60,7 @@ export function lsdprjKitBank(file: Uint8Array, ordinal: number): Uint8Array | n
   }
 }
 
-/** The sorted-distinct kit-bank indices the song references (mirrors lsdpatch usedKits) — its order matches
+/** The sorted-distinct kit-bank indices the song references (mirrors lsdpatch usedKits), in the order of
  *  the `.lsdprj`'s trailing kit banks. */
 export function usedKitIndices(songBytes: Uint8Array): number[] {
   const set = new Set<number>();

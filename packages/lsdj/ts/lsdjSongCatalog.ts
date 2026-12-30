@@ -1,4 +1,4 @@
-// The LSDj implementation of SongCatalog — thin wrappers over the existing pure ops (no logic here).
+// The LSDj implementation of SongCatalog: thin wrappers over the existing pure ops (no logic here).
 import type { SongCatalog } from "@retroplug/tracker/songCatalog";
 import { listProjects, workingSongName, isLsdjSav, workingSongDirty, activeSlot, savSongName } from "./codec/sav";
 import { loadSongToWorking, deleteSongInSav, moveSongInSav, importSongsFromSav } from "./lsdjSongOps";
@@ -27,6 +27,6 @@ export const lsdjSongCatalog: SongCatalog = {
   load: (sav, index) => loadSongToWorking(sav, index),
   delete: (sav, index) => deleteSongInSav(sav, index),
   // reorder swaps two saved songs' slot contents (LSDj addresses songs by a fixed slot number, so a
-  // reorder renumbers — `from`/`to` are list positions, not slots; see moveSongInSav)
+  // reorder renumbers; `from`/`to` are list positions, not slots; see moveSongInSav)
   reorder: (sav, from, to) => moveSongInSav(sav, from, to),
 };

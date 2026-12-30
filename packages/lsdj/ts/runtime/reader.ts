@@ -1,5 +1,5 @@
 // The LSDj runtime-WRAM reader: decode a live GB WRAM snapshot (region rp::MemoryType::Ram, base
-// 0xC000) into typed LsdjState. Pure — no backend/emulator dependency — so it runs identically in the
+// 0xC000) into typed LsdjState. Pure (no backend/emulator dependency), so it runs identically in the
 // offline detector, the CLI/harness (fed by readMemory), and the plugin overlay (fed by the per-frame
 // WRAM seam). Construct a LsdjReader once per system from the ROM header; call read(wram) per frame.
 import type { ChannelName, LsdjChannelState, LsdjState, LsdjVersion, OffsetLayout, Screen } from "./types";
@@ -37,7 +37,7 @@ export function decodeLsdjState(wram: Uint8Array, layout: OffsetLayout, version:
     // own active flag already answers that question, so use it and read the row raw. Found by
     // test-native/lsdj-launchpad, which launches rows either side of the 128 boundary.
     const chSongRow = playing ? (b(layout.songRows + i) ?? null) : null;
-    if (chSongRow != null && (songRow == null || chSongRow > songRow)) songRow = chSongRow; // GBPresenter: max valid row
+    if (chSongRow != null && (songRow == null || chSongRow > songRow)) songRow = chSongRow; // max valid row
     channels[name] = {
       playing,
       phrase: layout.phrases != null ? pos(b(layout.phrases + i)) : null,
@@ -52,7 +52,7 @@ export function decodeLsdjState(wram: Uint8Array, layout: OffsetLayout, version:
   let cursor: { col: number; row: number } | null = null;
   if (layout.cursors) {
     // Screen known → that screen's cursor. Screen unknown (legacy versions, no drift shift) → fall back
-    // to the SONG cursor, the one the old tool tracked and the one we always have from the ported table.
+    // to the SONG cursor, which the legacy table has for every version it lists.
     const c = screen !== "unknown" ? layout.cursors[screen] : layout.cursors.song;
     if (c) cursor = { col: b(c.col) ?? 0, row: b(c.row) ?? 0 };
   }

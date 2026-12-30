@@ -45,7 +45,7 @@ export interface ControllerCtx {
   readonly tickDivisor: number;
   readonly transport: boolean;
   readonly config: Record<string, unknown>;
-  /** Persistent scratch, scoped to this session: the contract a DSP role's `ctx.state` had under the kernel. */
+  /** Persistent scratch, scoped to this session: what an app keeps in `ctx.state`. */
   readonly state: Record<string, unknown>;
 }
 

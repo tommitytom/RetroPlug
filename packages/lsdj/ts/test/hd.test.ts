@@ -1,5 +1,5 @@
 // The LSDj HD player renderer (@retroplug/lsdj's hd): the glyph vocabulary, the tile canvas, and the renderMode2
-// layout ported from the old C++ LsdjUi. Pure - synthetic songs and runtime states, a synthetic font and
+// layout. Pure - synthetic songs and runtime states, a synthetic font and
 // palette, no emulator and no ROM on disk (the same tier as rom.test.ts).
 //
 // Assertions read the tile grid back as text rather than comparing an opaque golden blob, so a layout
@@ -179,8 +179,8 @@ test("canvas: text, hexNumber and number land on the right cells in the right co
   expect(readText(c, 0, 3, 2)).toBe("3A");
   expect(colorSetAt(c, 0, 3)).toBe(ColorSets.Shaded);
 
-  // Unpadded: one digit for anything below 0x10, INCLUDING 0x0F (the original padded that one, an
-  // off-by-one that numbered the last chain step "0F" in a column of single digits).
+  // Unpadded: one digit for anything below 0x10, INCLUDING 0x0F (padding that one would number the last chain step
+  // "0F" in a column of single digits).
   c.hexNumber(0, 4, 0x0c, ColorSets.Normal, false);
   expect(readText(c, 0, 4, 2)).toBe("C_");
   c.hexNumber(4, 4, 0x0f, ColorSets.Normal, false);
@@ -236,9 +236,9 @@ test("canvas: flush repaints everything once, then only what changed", () => {
 });
 
 test("canvas: a glyph's body (shade 3) paints in the colour-set's FOREGROUND, not the background", () => {
-  // The regression that made the whole view render as solid bars: LSDj spells a glyph body as shade 3,
-  // and without folding that to 2 it lands on colorForPixel's `default:` branch = the background colour.
-  // Normal-coloured text then vanishes into the background and every other colour-set becomes a block.
+  // LSDj spells a glyph body as shade 3; without folding that to 2 it lands on colorForPixel's `default:` branch =
+  // the background colour. Normal-coloured text then vanishes into the background, every other colour-set becomes a
+  // block and the whole view renders as solid bars.
   const c = makeCanvas(1, 1);
   c.drawTile(0, 0, FontTiles.A, ColorSets.Selection);
   c.flush();
@@ -354,7 +354,7 @@ test("renderMode2: chain step numbers are single digits all the way to F", () =>
   renderMode2(c, emptySong(), makeState(), noKits);
   // The step column for channel 0's chain block sits at x = CHAIN_OFFSET_X, y = 2.
   expect(readText(c, 17, 2 + 14, 2)).toBe("E_");
-  expect(readText(c, 17, 2 + 15, 2)).toBe("F_"); // was "0F" - the original's pad off-by-one
+  expect(readText(c, 17, 2 + 15, 2)).toBe("F_"); // not "0F": the step column is unpadded
 });
 
 test("renderMode2: an all-zero bookmark block is uninitialised, not 16 bookmarks on row 0", () => {
@@ -491,9 +491,9 @@ test("renderMode2: an O command draws L/R panning rather than a hex value", () =
 });
 
 test("renderMode2: the grid is wide enough that nothing is clipped, incl. kit rows in the last column", () => {
-  // The original was hard-coded to 97 columns and lost the command value off the right edge of the 4th
-  // channel's phrase column whenever that row held a kit instrument. Drive exactly that case: a kit
-  // instrument on every channel, so all four phrase columns render at their widest.
+  // A 97-column grid loses the command value off the right edge of the 4th channel's phrase column whenever that row
+  // held a kit instrument. Drive exactly that case: a kit instrument on every channel, so all four phrase columns
+  // render at their widest.
   const song = emptySong();
   song.instruments[0] = { type: "kit", name: "", panning: "LeftRight", kit1: 1, kit2: 2 } as never;
   song.phrases[0] = {

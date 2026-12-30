@@ -1,7 +1,5 @@
-// The LSDj font's glyph vocabulary - ported from the old C++ `lsdj::FontTiles` (src/lsdj/LsdjCanvas.h on
-// the ecs-linux branch). The enum ordinals ARE the tile indices into a font's 71-tile main glyph set, so
-// these values index `FontView.tile(n)` directly (../rom/font.ts reads the same 130-byte-header + 71-tile
-// layout the old Rom.h did, so the indices carry over unchanged).
+// The LSDj font's glyph vocabulary. The enum ordinals ARE the tile indices into a font's 71-tile main glyph set, so
+// these values index `FontView.tile(n)` directly (../rom/font.ts reads the 130-byte-header + 71-tile layout).
 //
 // Everything here is a pure lookup over that vocabulary: ASCII → tile, nibble → tile, LSDj note byte →
 // its 3-tile spelling, and command letter → tile.
@@ -117,7 +115,7 @@ export function findNumberTile(value: number): FontTiles {
 }
 
 // LSDj's command letters happen to be exactly the FontTiles letter of the same name, so the mapping is a
-// name lookup rather than the old C++ switch over lsdj_command_t. "None" (and anything unrecognised)
+// name lookup. "None" (and anything unrecognised)
 // renders as a dash, matching an empty command column.
 const COMMAND_TILES: Record<string, FontTiles> = {
   A: FontTiles.A, B: FontTiles.B, C: FontTiles.C, D: FontTiles.D, E: FontTiles.E, F: FontTiles.F,

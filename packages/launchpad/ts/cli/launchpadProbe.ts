@@ -2,12 +2,12 @@
 //
 // Two things it exists to settle, neither of which a unit test can:
 //
-//   1. Does @retroplug/launchpad's encoder actually drive the hardware? 37 golden-vector tests prove we reproduce
+//   1. Does @retroplug/launchpad's encoder actually drive the hardware? The golden-vector tests prove we reproduce
 //      the manual's hex; only a device can prove the manual was right about what that hex does. The probe
 //      paints a pattern you look at.
-//   2. Are the edge-button CC numbers correct? profile.ts marks them as the widely-used community mapping
-//      rather than something the manual states in text (its layout diagram is an image), and M2's paging
-//      depends on them. Press each button and the probe prints whether the profile agrees.
+//   2. Do the edge-button CC numbers in profile.ts address the buttons they name? The manual gives them only in its
+//      layout diagram, which is an image, and the app's paging depends on them. Press each button and the probe
+//      prints whether the profile agrees.
 //
 // Pure TS over @retroplug/launchpad + the pack's facet client - no new protocol code, which is the point: whatever this
 // proves is proved about the module the standalone uses. Its ports are the FACET's (the same loose-port calls a scan
@@ -274,7 +274,7 @@ function finish(surface: Surface, send: (b: number[]) => void, closePorts: () =>
  *  ourselves there, and the loopback stays on the stream it was written for.
  *
  *  It exists because the probe cannot test the RECEIVE half: a Launchpad sends notes and CCs, and only emits
- *  sysex in reply to an inquiry. Until now RtMidi was told to ignore sysex outright, so nothing long could
+ *  sysex in reply to an inquiry. RtMidi ignores sysex unless told otherwise, and then nothing long could
  *  reach us. This sends the largest realistic message - a whole-surface bulk-LED write - out of our own
  *  virtual port and checks it arrives byte-identical, with the caller having wired our output back to our
  *  input (tools/run-launchpad-loopback.sh does that with aconnect).

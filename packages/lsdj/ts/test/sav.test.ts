@@ -1,4 +1,4 @@
-// Phase 4 (pure tier): sav.ts decodes the full 128 KiB image (incl the stored-
+// Pure tier: sav.ts decodes the full 128 KiB image (incl the stored-
 // project archive) to the C++ golden and encodes it back byte-identically; the
 // 32 KiB early-SRAM path decodes working-song-only. The exhaustive 549-sav
 // corpus sweep runs in the native tier (test-native/lsdj-codec-corpus.test.ts).
@@ -28,8 +28,8 @@ for (const key of KEYS) {
     for (let i = 0; i < 0x8000; i++) {
       if (re[i] !== sav[i]) throw new Error(`working-song byte mismatch at 0x${i.toString(16)}: got ${re[i]} want ${sav[i]}`);
     }
-    // The stored-project archive is re-laid sequentially (as the C++ codec does),
-    // so it need not be byte-identical to the original block layout — but it must
+    // The stored-project archive is re-laid sequentially,
+    // so it need not be byte-identical to the original block layout, but it must
     // preserve the model exactly, and re-encoding must be byte-stable.
     deepEqual(decodeSav(re), decodeSav(sav), `${key} model round-trip`);
     const re2 = encodeSav(decodeSav(re), re);

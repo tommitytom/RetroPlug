@@ -23,7 +23,7 @@ import { PredictedLsdjModel } from "./predict";
 /** Narrow a decoded `LsdjState` to a row-level position.
  *
  *  Reads each channel's OWN `songRow` rather than the state's aggregate one: that field is the max
- *  across channels (the runtime reader's GBPresenter convention), which zig-zags meaninglessly once
+ *  across channels (the runtime reader's convention), which zig-zags meaninglessly once
  *  channels diverge - and they do diverge in normal play (measured, docs/launchpad-design.md 2.5 B4). */
 export function positionFromState(state: LsdjState): PlaybackPosition {
   if (!state.supported) return idlePosition(CHANNELS.length);

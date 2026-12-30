@@ -1,7 +1,7 @@
 // Launchpad message encoding - colours, LED lighting, and the mode/layout control messages.
 //
 // Protocol reference: the Launchpad Pro [MK3] Programmer's Reference Manual. Every builder here is
-// checked byte-for-byte against a worked example from that manual in test/launchpad/protocol.test.ts,
+// checked byte-for-byte against a worked example from that manual in ts/test/protocol.test.ts,
 // so the manual's own hex is the oracle rather than our reading of it.
 //
 // Pure: no I/O, no device, no RetroPlug types. A builder returns a raw MIDI message as number[]; who

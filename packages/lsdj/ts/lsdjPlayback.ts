@@ -17,7 +17,7 @@ export const LSDJ_PLAYBACK: TrackerPlayback = {
   rowTicks: (sram) => songRowTicksFromSav(sram),
   anchor: {
     // A version with no bundled layout has no memory map to read, so there is no reader rather than one answering
-    // nonsense: the same answer the controller poll's own gate gave when it keyed on the lsdj-sync role.
+    // nonsense.
     reader: (header) => {
       const reader = LsdjReader.fromHeader(header);
       return reader.supported ? reader : null;

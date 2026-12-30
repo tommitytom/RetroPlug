@@ -53,10 +53,9 @@ export interface LaunchpadProfile {
 // The edge buttons, named for the labels printed on the hardware.
 //
 // VERIFIED on a real Pro MK3 with `retroplug-cli launchpad-probe --sweep`, which lights one name at a time
-// so the physical button each addresses can simply be read off. That was worth doing: the widely-used
-// community mapping this file previously carried was WRONG across the whole top row, shifted by two,
-// because it assumed the up/down arrows live there. They do not - they are the top of the LEFT column, and
-// the top row's last two buttons (Sequencer, Projects) were missing from the map entirely.
+// so the physical button each addresses can simply be read off. That matters: the widely-used community mapping is
+// WRONG across the whole top row, shifted by two, because it assumes the up/down arrows live there. They do not -
+// they are the top of the LEFT column - and it misses the top row's last two buttons (Sequencer, Projects) entirely.
 //
 // One name per CC, deliberately: Surface enumerates every entry and buttonName reverse-looks-up,
 // so an alias would produce a duplicate index and an ambiguous name.

@@ -52,7 +52,7 @@ test("encodeLsdprj → decodeLsdprj round-trips song + kit banks", () => {
 test("usedKitIndices + remapSongKits operate on the raw song (6-bit safe)", () => {
   const song = songWithKit5();
   deepEqual(usedKitIndices(song), [5], "kit index 5 is used");
-  remapSongKits(song, new Map([[5, 40]])); // 40 >= 32 — beyond the model's 5-bit kit field
+  remapSongKits(song, new Map([[5, 40]])); // 40 >= 32: beyond the model's 5-bit kit field
   deepEqual(usedKitIndices(song), [40], "remapped to slot 40");
 });
 

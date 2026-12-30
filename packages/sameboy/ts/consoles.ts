@@ -1,7 +1,6 @@
 // The Game Boy as a console descriptor (docs/modular-graph-phase-f4a-design.md section 3): what the shell needs to
 // classify a Game Boy ROM, place its rp.sameboy.gb node, wire that node's knobs and name its streams, without knowing
-// which console it is looking at. The data is the shell's own, moved here unchanged (src/platform.ts's detection and
-// battery rules, graph/buildGraph.ts's node tables and stream layout, the render's split names).
+// which console it is looking at.
 import {
   COLOR_CORRECTION_VALUES,
   DMG_PALETTE_VALUES,

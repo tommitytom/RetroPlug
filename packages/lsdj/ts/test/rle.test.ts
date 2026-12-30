@@ -1,9 +1,9 @@
-// Phase 2 gate: rle.ts compress/decompress are mutual inverses over synthetic
-// 0x8000 songs that exercise every token — literal bytes, RLE runs (0xC0),
+// rle.ts compress/decompress are mutual inverses over synthetic
+// 0x8000 songs that exercise every token: literal bytes, RLE runs (0xC0),
 // self-escaped 0xC0/0xE0, default-wave runs (0xF0) and default-instrument runs
-// (0xF1) — and span multiple 512-byte blocks (so the block-jump path is hit).
+// (0xF1), and span multiple 512-byte blocks (so the block-jump path is hit).
 // Byte-exact validation against real compressed archives happens in the native
-// tier (Phase 4 full-corpus sav round-trip).
+// tier (full-corpus sav round-trip).
 import { test, expect } from "@retroplug/testing";
 import { compressProject, decompressProject } from "../codec/rle";
 

@@ -1,5 +1,5 @@
 // Plain typed shapes for extracted LSDj ROM assets (kits / palettes / fonts). Like the runtime module,
-// these are plain interfaces — a ROM can't be round-tripped from a model (it's mostly opaque program
+// these are plain interfaces: a ROM can't be round-tripped from a model (it's mostly opaque program
 // code), so there is no zod SSOT here; the LsdjRom view reads these out and patches bytes in place.
 
 /** An 8-bit-per-channel colour, expanded from the ROM's packed GBC 15-bit RGB555. */
@@ -49,7 +49,7 @@ export interface RomFont {
   tiles: RomFontTile[];
 }
 
-/** A raw RGBA8888 image (`rgba` is `width*height*4` bytes, row-major, top-to-bottom) — the intermediate
+/** A raw RGBA8888 image (`rgba` is `width*height*4` bytes, row-major, top-to-bottom): the intermediate
  *  form for font PNG import/export. PNG bytes ↔ this happens at the caller (backend.pngEncode/pngDecode);
  *  this module maps it to/from font tiles, so the same code serves the CLI and the plugin UI. */
 export interface RomImage {

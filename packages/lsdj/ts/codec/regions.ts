@@ -1,9 +1,7 @@
-// Song-relative region offsets + geometry for the 0x8000-byte LSDj song body —
-// the pure-TS port of Regions.hpp. Offsets == liblsdj song_offsets.h (empirically
-// confirmed against a real lsdj9_4_2.sav). `regions(fmt)` returns the single
-// modern table for EVERY format version: the layout is version-stable across the
-// whole supported range (fmt 0..22); only per-field bit arithmetic differs (see
-// song.ts). Upstream liblsdj likewise has no per-version offset tables.
+// Song-relative region offsets + geometry for the 0x8000-byte LSDj song body. Offsets == liblsdj song_offsets.h
+// (empirically confirmed against a real lsdj9_4_2.sav). `regions(fmt)` returns the single modern table for EVERY format
+// version: the layout is version-stable across the whole supported range (fmt 0..22); only per-field bit arithmetic
+// differs (see song.ts). Upstream liblsdj likewise has no per-version offset tables.
 
 // Geometry (counts/lengths), version-stable.
 export const kSongByteCount = 0x8000;

@@ -1,16 +1,13 @@
-// The LSDj HD tile canvas - a TS port of the old C++ `lsdj::Canvas` (src/lsdj/LsdjCanvas.cpp on the
-// ecs-linux branch). It draws LSDj's own 8x8 font glyphs, in LSDj's own palette, onto an arbitrarily large
+// The LSDj HD tile canvas. It draws LSDj's own 8x8 font glyphs, in LSDj's own palette, onto an arbitrarily large
 // grid; the HD player uses a 97x72 grid (776x576 px) to show the song order, four chains and four phrases
 // at once.
 //
-// The whole surface is a STRICT tile grid - every draw call in the original multiplies its coordinates by
-// the tile size, and drawTile is a straight memcpy out of a pre-baked tile buffer. This port keeps that
-// property and leans on it twice for speed, because a naive per-pixel port would be far too slow in
-// QuickJS (97x72 tiles = ~447k pixel writes per frame at 60fps):
+// The whole surface is a STRICT tile grid - every draw call is in tile coordinates and a tile is a straight copy out
+// of a pre-baked buffer. That property is leaned on twice for speed, because a naive per-pixel renderer would be far
+// too slow in QuickJS (97x72 tiles = ~447k pixel writes per frame at 60fps):
 //
 //   - Glyph atlas. Every (glyph, colour-set, dimmed) combination is baked once into `atlas` when the font
-//     or palette changes, exactly like the original's `_tileBuffer`. Drawing is then a copy, never a
-//     palette lookup.
+//     or palette changes. Drawing is then a copy, never a palette lookup.
 //   - Tile-id shadow buffer. Draw calls only write atlas indices into `tiles`; `flush()` diffs that
 //     against the last flushed frame and blits ONLY the tiles that changed. During playback just a handful
 //     of tiles move per frame (the playback arrows and position numbers), so the steady-state cost is tiny
@@ -44,12 +41,11 @@ function packColor(r: number, g: number, b: number): number {
 }
 
 // LSDj stores 4 colours per set but only treats 0 and 3 as the editable pair, blending between them for
-// the middle shade - the original read exactly those two as `first`/`second` (Rom.h getPalette) and
-// derived pixel value 1 as their average.
+// the middle shade - those two are `first`/`second` here, and pixel value 1 is their average.
 //
-// NOTE the two 3s here are unrelated. This `pixel` is a 2bpp SHADE (0..3), and shade 3 falling through to
-// `first` is what the original did for `fill` (Rom.h getPixelColor's `default:`). Font glyphs never reach
-// here with a 3, because the glyph bake folds it to 2 first - see rebuildAtlas.
+// NOTE the two 3s here are unrelated. This `pixel` is a 2bpp SHADE (0..3), and shade 3 falling through to `first` is
+// what `fill` wants. Font glyphs never reach here with a 3, because the glyph bake folds it to 2 first - see
+// rebuildAtlas.
 function colorForPixel(set: RomColorSet, pixel: number): number {
   const first = set.colors[0];
   const second = set.colors[3];
@@ -125,9 +121,7 @@ export class LsdjHdCanvas {
     if (!font || !palette) return;
 
     // Colour-set index 0..4 is the plain set, 5..9 the dimmed copy of the same set. Dimming collapses the
-    // darkest shade onto the mid shade, which is what the original's tile-buffer bake did. (It guarded on
-    // `colorSetIdx > 5`, leaving dimmed-Normal identical to Normal - an off-by-one; nothing the HD player
-    // draws is dimmed, so correcting it here changes no rendered output.)
+    // darkest shade onto the mid shade. Nothing the HD player draws is dimmed.
     for (let variant = 0; variant < COLOR_SET_COUNT * 2; variant++) {
       const set = palette[variant % COLOR_SET_COUNT];
       const dimmed = variant >= COLOR_SET_COUNT;
@@ -137,9 +131,8 @@ export class LsdjHdCanvas {
         for (let i = 0; i < TILE_PIXELS; i++) {
           let pixel = src ? src[i] : 0;
           // LSDj's fonts spell a glyph's solid body as 2bpp value 3 and never use 2 (a real cartridge
-          // font histograms as 0 / 1 / 0 / 3). The original folded 3 down to 2 as it read the tile out of
-          // the ROM (Rom.h getTilePixel), so every colour lookup downstream only ever saw 0..2; the fold
-          // lives here instead because ../rom/font.ts hands back the raw shades. Without it the glyph
+          // font histograms as 0 / 1 / 0 / 3). Colour lookups take 0..2, so 3 is folded down to 2 here, because
+          // ../rom/font.ts hands back the raw shades. Without it the glyph
           // body takes colorForPixel's `default:` branch and renders in the BACKGROUND colour, which
           // makes normal-coloured text invisible and other colour-sets solid blocks.
           if (pixel === 3) pixel = 2;
@@ -177,7 +170,7 @@ export class LsdjHdCanvas {
     this.ty = y;
   }
 
-  /** Absolute translation. The original asserted an empty stack here; callers pair it with plain draws. */
+  /** Absolute translation. Callers pair it with plain draws. */
   setTranslation(x: number, y: number): void {
     this.translationStack.length = 0;
     this.tx = x;
@@ -193,7 +186,7 @@ export class LsdjHdCanvas {
   }
 
   private put(col: number, row: number, atlasIndex: number): void {
-    // Out-of-range tiles are dropped, as in the original (which logged and skipped). Counted so a layout
+    // Out-of-range tiles are dropped. Counted so a layout
     // that silently loses content off an edge is a test failure rather than something you only notice by
     // squinting at a screenshot - see the "nothing is clipped" case in ts/test/hd.test.ts.
     if (col < 0 || row < 0 || col >= this.cols || row >= this.rows) {
@@ -237,8 +230,8 @@ export class LsdjHdCanvas {
   }
 
   /** A byte in hex. `pad` forces two digits; without it, anything below 0x10 renders as a single digit.
-   *  (The original's threshold was `value >= 15`, an off-by-one that padded 0x0F to "0F" - which showed
-   *  up as the last chain step being numbered "0F" among single-digit 0..E.) */
+   *  (Padding at `value >= 15` would be an off-by-one: 0x0F would show as "0F" in the last chain step's number,
+   *  among single-digit 0..E.) */
   hexNumber(x: number, y: number, value: number, colorSet: ColorSets, pad = true, dimmed = false): void {
     const v = value & 0xff;
     const hi = HEX_DIGITS.charCodeAt(v >> 4);

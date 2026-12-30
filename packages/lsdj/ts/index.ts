@@ -1,9 +1,6 @@
-// The pure-TS LSDj sav codec: the model (zod SSOT) + the binary codec, plus the
-// authoring/decoding helpers that used to be a native RPC round-trip. `savFrom`
-// authors a .sav from a (lenient, type-checked) model object — every unset cell
-// takes its default, so `savFrom({})` yields a valid empty 128 KiB image;
-// `savFromJson` is the same over a raw JSON string (loading a file / string);
-// `decodeSav` is the read direction.
+// The pure-TS LSDj sav codec: the model (zod SSOT) + the binary codec, plus the authoring/decoding helpers. `savFrom`
+// authors a .sav from a (lenient, type-checked) model object: every unset cell `savFromJson` is the same over a raw
+// JSON string (loading a file / string); `decodeSav` is the read direction.
 export * from "./model";
 export { decodeSong, encodeSong } from "./codec/song";
 export { encodeSav, decodeSav, kSavSize, listProjects, isLsdjSav, freeSongSlot, freeSong, injectSong, swapProjectSlots, decompressSlot, savSongName, savSongVersion, loadSongToWorking, type SavProjectInfo } from "./codec/sav";
@@ -12,15 +9,15 @@ export { decodeLsdprj, encodeLsdprj, lsdprjKitBank, usedKitIndices, remapSongKit
 export { compressProject, decompressProject } from "./codec/rle";
 export { BitView, BitWriter } from "./codec/bits";
 
-// The runtime-WRAM reader (transient playback/UI state) — separate concern from the saved-song codec
+// The runtime-WRAM reader (transient playback/UI state): a separate concern from the saved-song codec
 // above. Namespaced re-export to avoid leaking its many symbols into the top-level barrel.
 export * as runtime from "./runtime";
 
-// The ROM asset module (read/patch kits, palettes, fonts in a .gb image) — likewise namespaced.
+// The ROM asset module (read/patch kits, palettes, fonts in a .gb image), likewise namespaced.
 export * as rom from "./rom";
 
 // Playback position for a controller surface: observed from a live cart, or predicted from the song
-// when there is no cart to read (a real Game Boy over an Arduinoboy) — likewise namespaced.
+// when there is no cart to read (a real Game Boy over an Arduinoboy), likewise namespaced.
 export * as playback from "./playback";
 
 import { SavSchema, type SavInput } from "./model";

@@ -1,9 +1,7 @@
-// Binary codec for the 0x8000-byte LSDj song body — the pure-TS port of
-// SongCodec.cpp (a faithful liblsdj port). decode reads the semantic model out of
-// the packed bytes; encode writes it back (the exact inverse). Every format-
-// version branch (fmt 0..22) is preserved verbatim: the region layout is stable,
-// only per-field bit arithmetic differs. Produces/consumes the model.ts shapes
-// directly (no zod on this path).
+// Binary codec for the 0x8000-byte LSDj song body, following liblsdj. decode reads the semantic model out of the packed
+// bytes; encode writes it back (the exact inverse). Every format- version branch (fmt 0..22) is handled: the region
+// layout is stable, only per-field bit arithmetic differs. Produces/consumes the model.ts shapes directly (no zod on
+// this path).
 import { BitView, BitWriter } from "./bits";
 import * as R from "./regions";
 import {
@@ -33,7 +31,7 @@ import {
 // rotated for the compressed stream).
 const kDefaultInstrumentOld = [0x00, 0xa8, 0x00, 0x00, 0xff, 0x00, 0x00, 0x03, 0x00, 0x00, 0xd0, 0x00, 0x00, 0x00, 0xf3, 0x00];
 
-// clamp-to-0 name lookup (== C++ toEnum: raw > maxValid -> 0)
+// clamp-to-0 name lookup (raw > maxValid -> 0)
 const name = <T extends readonly string[]>(names: T, raw: number): T[number] =>
   names[raw < names.length ? raw : 0];
 const idx = <T extends readonly string[]>(names: T, v: string): number => names.indexOf(v as T[number]);
@@ -82,7 +80,7 @@ function decodeAdsr(v: BitView, base: number): Adsr {
   };
 }
 
-// InstrCommon flatten fields (panning, table?, tableMode) — table omitted when off.
+// InstrCommon flatten fields (panning, table?, tableMode): table omitted when off.
 function decodeCommon(v: BitView, base: number): { panning: Instrument["panning"]; table?: number; tableMode: Instrument["tableMode"] } {
   const common: { panning: Instrument["panning"]; table?: number; tableMode: Instrument["tableMode"] } = {
     panning: name(PanningNames, v.bits(base + 7, 0, 2)),
@@ -112,7 +110,7 @@ function decodeInstrument(v: BitView, base: number, fmt: number): Instrument {
           : name(WavePlayModeNames, v.bits(base + 9, 0, 2));
       const length =
         fmt >= 7 ? 0xf - v.bits(base + 0xa, 0, 4) : fmt === 6 ? v.bits(base + 0xa, 0, 4) : v.bits(base + 0xe, 4, 4);
-      // C++ casts to Byte (uint8_t) — u8+4 can overflow (e.g. 255+4 -> 3), so truncate.
+      // The value is a byte: u8+4 can overflow (e.g. 255+4 -> 3), so truncate.
       const speed =
         (fmt >= 7 ? v.u8(base + 0xb) + 4 : fmt === 6 ? v.u8(base + 0xb) + 1 : v.bits(base + 0xe, 0, 4) + 1) & 0xff;
       const loopPos = fmt >= 9 ? v.bits(base + 2, 0, 4) : v.bits(base + 2, 0, 4) ^ 0x0f;
@@ -213,7 +211,7 @@ function encodeVibrato(w: BitWriter, base: number, vib: Vibrato, fmt: number): v
     w.setBits(base + 5, 7, 1, vib.plvSpeed === "Step" ? 1 : 0);
     w.setBits(base + 5, 4, 1, vib.plvSpeed === "Tick" ? 1 : 0);
   } else {
-    // fmt<4: (shape,plv) pack into byte5[1,2] — inverse of decode's switch.
+    // fmt<4: (shape,plv) pack into byte5[1,2]: the inverse of decode's switch.
     let bits = 0;
     if (vib.plvSpeed === "Tick") bits = vib.shape === "Sawtooth" ? 1 : vib.shape === "Triangle" ? 2 : 3;
     w.setBits(base + 5, 1, 2, bits);
@@ -498,7 +496,7 @@ export function encodeSong(song: Song, template?: Uint8Array): Uint8Array {
     w.setU8(off + 1, 0x62); // 'b'
   }
 
-  // Fresh-sav sentinel fill — ONLY when encoding from scratch. Unallocated
+  // Fresh-sav sentinel fill: ONLY when encoding from scratch. Unallocated
   // chain-phrase and phrase-instrument slots are 0xFF ("none"); allocated loops
   // overwrite their own slots.
   if (!hasTemplate) {

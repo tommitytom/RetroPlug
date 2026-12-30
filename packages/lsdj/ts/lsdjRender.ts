@@ -19,7 +19,7 @@ const NR52_ON = 0x80; // bit 7 = all-sound-on
 const lsdjListing = (songs: readonly SongInfo[]): string =>
   songs.length ? songs.map((s) => `${s.index}: ${s.name || "(unnamed)"}`).join(", ") : "(no named projects)";
 
-/** The populated project slots, DECODED: a render has always read a battery through the codec, so a malformed 128 KiB
+/** The populated project slots, DECODED: a render reads a battery through the codec, so a malformed 128 KiB
  *  image is refused in the codec's own words (where the header-only catalogue scan would answer "no songs") and an
  *  early 32 KiB image, which has no archive, lists none. */
 function lsdjRenderSongs(sav: Uint8Array): SongInfo[] {

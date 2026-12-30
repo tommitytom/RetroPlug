@@ -1,7 +1,7 @@
 // The `lsdj-sync` role's config as its two nodes take it: rp.lsdj.sync, placed before its Game Boy (the host-to-Game
-// Boy direction, lsdjSync.ts), and rp.lsdj.serial-out, placed after it (the Game Boy-to-host one, lsdjSerialOut.ts).
-// buildGraph hands both the role's config as their settings, the MI.MAP controller's forced mode included, so one
-// schema checks both and the two cannot read a config differently.
+// Boy direction, lsdjSyncNode.ts), and rp.lsdj.serial-out, placed after it (the Game Boy-to-host one,
+// lsdjSerialOutNode.ts). buildGraph hands both the role's config as their settings, the MI.MAP controller's forced mode
+// included, so one schema checks both and the two cannot read a config differently.
 import { s, type Infer } from "@retroplug/core/settingsSchema";
 import { LSDJ_MODE_VALUES } from "./enums";
 

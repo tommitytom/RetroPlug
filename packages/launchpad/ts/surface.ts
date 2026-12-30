@@ -72,7 +72,7 @@ export class Surface {
   private dirty = false;
 
   // Reused between flushes. This runs once per audio block, and the overwhelmingly common case is "nothing
-  // changed" - which used to allocate a scratch array and a result object anyway, for a call that emits
+  // changed" - which must not allocate a scratch array and a result object for a call that emits
   // nothing. The message arrays below still allocate when LEDs genuinely change; that is unavoidable and
   // happens only when the picture moves.
   private readonly changed: { index: number; led: Led }[] = [];

@@ -1,6 +1,6 @@
 // LSDj colour palettes. The palette block is located by scanning bank 1 for PALETTE_CHECK, which sits
-// at the END of the block: base = firstMatch - PALETTE_COUNT * PALETTE_SIZE (the old Rom.cpp's
-// `findOffset(1, PALETTE_CHECK, -240)`). Each of the 6 palettes is 40 bytes = 5 colour-sets × 8 bytes,
+// at the END of the block: base = firstMatch - count * PALETTE_SIZE, `count` coming from the name table
+// (names.ts). Each palette is 40 bytes = 5 colour-sets × 8 bytes,
 // and each colour-set is a full GBC 4-colour palette (4 × little-endian 15-bit RGB555).
 import { BitView, BitWriter } from "../codec/bits";
 import { findPattern } from "./find";
@@ -33,7 +33,7 @@ export function packRgb555(c: RomColor): number {
 const LSDPAL_NAME_LEN = 4;
 const LSDPAL_FILE_SIZE = LSDPAL_NAME_LEN + PALETTE_SIZE; // 44
 
-/** Decode a `.lsdpal` file (4-char name + 40-byte palette body) to a name + STRUCTURED colour-sets — the
+/** Decode a `.lsdpal` file (4-char name + 40-byte palette body) to a name + STRUCTURED colour-sets: the
  *  form a palette override is stored as (readable JSON, never binary/base64). `null` on a wrong size. */
 export function decodeLsdpal(file: Uint8Array): { name: string; colorSets: RomColorSet[] } | null {
   if (file.length !== LSDPAL_FILE_SIZE) return null;
@@ -69,8 +69,7 @@ export function encodeLsdpal(name: string, colorSets: RomColorSet[]): Uint8Array
 }
 
 // The PALETTE_CHECK marker sits at the END of the colour block, so the block base is `count` palettes
-// before it (the old Rom.cpp's `findOffset(1, PALETTE_CHECK, -count*40)`). `count` comes from the bank-27
-// name table (names.paletteCount) — 9.4.2 has 7, not the old hard-coded 6.
+// before it. `count` comes from the bank-27 name table (names.paletteCount): 9.4.2 has 7, not PALETTE_COUNT's 6.
 /** The absolute ROM offset of the palette block (palette 0, colour-set 0) for `count` palettes, or -1. */
 export function findPaletteBase(rom: Uint8Array, count: number): number {
   return findPattern(rom, PALETTE_BANK, PALETTE_CHECK, -(count * PALETTE_SIZE));
@@ -90,7 +89,7 @@ export class PaletteView {
     return this.base + this.index * PALETTE_SIZE + set * PALETTE_COLOR_SET_SIZE + color * 2;
   }
 
-  /** The palette's raw 40 bytes (5 colour-sets × 8) — the body of a `.lsdpal` file. */
+  /** The palette's raw 40 bytes (5 colour-sets × 8): the body of a `.lsdpal` file. */
   raw(): Uint8Array {
     return this.view.slice(this.base + this.index * PALETTE_SIZE, PALETTE_SIZE);
   }

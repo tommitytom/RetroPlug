@@ -2,7 +2,7 @@
 // list of bytes to compare against.
 //
 // This is what makes "tested with no hardware" mean anything. A test that asserts on emitted hex only
-// proves we still emit the hex we used to; this decodes the host's own messages back into per-LED state -
+// proves the emitted hex has not changed; this decodes the host's own messages back into per-LED state -
 // short messages and bulk SysEx alike - so a test says "pad (2,3) is bright green" and fails when the
 // DEVICE would end up wrong. It also round-trips the protocol's encoder against itself: if the encoder
 // and this decoder ever disagree about the wire format, one of them is wrong and the tests say so.

@@ -9,7 +9,7 @@
 //   retroplug-cli build/cli/export-mgb-channels.js [outPrefix]
 import { deinterleaveStereo, encodeWav, hostArgs, interleaveStereoStreams, runSession } from "retroplug-cli";
 
-// One note per channel — mGB's per-voice MIDI inputs form a C-major chord (matches analyze-mgb).
+// One note per channel: mGB's per-voice MIDI inputs form a C-major chord (matches analyze-mgb).
 const CHORD: number[][] = [
   [0x90, 60, 100], // ch1 C4
   [0x91, 64, 100], // ch2 E4
@@ -36,13 +36,13 @@ runSession((s) => {
     console.log(`cli: ${name}`);
   };
 
-  // (a) one multichannel WAV — the 4 stereo streams interleaved into 8 channels.
+  // (a) one multichannel WAV: the 4 stereo streams interleaved into 8 channels.
   write(`${prefix}_multi.wav`, encodeWav(interleaveStereoStreams(bufs), sr, bufs.length * 2));
 
-  // (b) individual stereo WAVs — each channel stream is already stereo.
+  // (b) individual stereo WAVs: each channel stream is already stereo.
   bufs.forEach((buf, i) => write(`${prefix}_${CHANNEL_NAMES[i] ?? `ch${i}`}.wav`, encodeWav(buf, sr, 2)));
 
-  // (c) individual mono WAVs — each stereo stream deinterleaved into L and R.
+  // (c) individual mono WAVs: each stereo stream deinterleaved into L and R.
   bufs.forEach((buf, i) => {
     const [l, r] = deinterleaveStereo(buf);
     const base = CHANNEL_NAMES[i] ?? `ch${i}`;

@@ -1,4 +1,4 @@
-// The `.lsdsng` single-song file format — LSDj's classic song-only export (deprecated in favour of
+// The `.lsdsng` single-song file format: LSDj's classic song-only export (deprecated in favour of
 // `.lsdprj`, which additionally bundles kit banks, but still universally supported). Layout:
 //   name[8] (NUL-padded) + version[1] + N*512 RLE-compressed song blocks
 // i.e. exactly what `compressProject(encodeSong(song), 1)` produces, prefixed by the name + version. The
@@ -38,7 +38,7 @@ export function encodeLsdsng(project: StoredProject): Uint8Array {
   return out;
 }
 
-/** Decode a `.lsdsng` to its name/version + RAW 0x8000 song bytes (no Song model — for byte-exact import,
+/** Decode a `.lsdsng` to its name/version + RAW 0x8000 song bytes (no Song model: for byte-exact import,
  *  which the model can't do without a template). Throws on a malformed file. */
 export function decodeLsdsngRaw(file: Uint8Array): { name: string; version: number; songBytes: Uint8Array } {
   if (file.length < kHeaderLen + kBlockSize || (file.length - kHeaderLen) % kBlockSize !== 0)
@@ -52,7 +52,7 @@ export function decodeLsdsngRaw(file: Uint8Array): { name: string; version: numb
   return { name, version: file[kNameLen], songBytes: decompressSongStream(file.subarray(kHeaderLen)).song };
 }
 
-/** Serialize name/version + RAW 0x8000 song bytes to a `.lsdsng` (byte-exact — compression is lossless). */
+/** Serialize name/version + RAW 0x8000 song bytes to a `.lsdsng` (byte-exact: compression is lossless). */
 export function encodeLsdsngRaw(name: string, version: number, songBytes: Uint8Array): Uint8Array {
   const comp = compressProject(songBytes, 1);
   const out = new Uint8Array(kHeaderLen + comp.bytes.length);

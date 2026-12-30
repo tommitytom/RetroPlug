@@ -120,7 +120,7 @@ test("RGB has no short form, and is refused for flash and pulse", () => {
   expect(lightMessage(11, rgbStatic)).toBe(null); // must go via SysEx
   expect(isRenderable(rgbStatic)).toBe(true);
 
-  // Lighting types 1 and 2 carry palette indices only — an RGB flash/pulse is not expressible, so it is
+  // Lighting types 1 and 2 carry palette indices only: an RGB flash/pulse is not expressible, so it is
   // rejected rather than quietly encoded as some other colour.
   expect(isRenderable({ mode: "pulse", colour: rgb(127, 0, 0) })).toBe(false);
   expect(isRenderable({ mode: "flash", colour: palette(1), alt: rgb(0, 127, 0) })).toBe(false);
@@ -157,14 +157,14 @@ test("GOLDEN: device inquiry, and parsing a Pro MK3's reply", () => {
 test("the profile carries the model facts the rest of the module reads", () => {
   expect(PRO_MK3.sysexId).toBe(0x0e); // Mini MK3 is 0x0D, Launchpad X 0x0C
   expect(PRO_MK3.maxColourSpecs).toBe(106);
-  expect(PRO_MK3.portHint).toBe("LPProMK3 MIDI"); // NOT the DAW port — programmer traffic lives here
+  expect(PRO_MK3.portHint).toBe("LPProMK3 MIDI"); // NOT the DAW port: programmer traffic lives here
 });
 
 // --- the edge buttons, as measured on hardware ----------------------------------------------------
 // These numbers are not in the manual's TEXT (its layout diagram is an image), so they were read off a
 // real Pro MK3 with `launchpad-probe --sweep` - which lights one name at a time so the physical button
-// each addresses can be observed directly. Pinned here because the mapping this replaced was wrong, and
-// silently wrong: every top-row name was shifted by two.
+// each addresses can be observed directly. Pinned here because the widely-used community mapping is wrong, and
+// silently wrong: every top-row name is shifted by two.
 
 test("the top row runs left/right then the six mode buttons, with the logo at 99", () => {
   const top = ["left", "right", "session", "note", "chord", "custom", "sequencer", "projects"];
@@ -173,8 +173,8 @@ test("the top row runs left/right then the six mode buttons, with the logo at 99
 });
 
 test("the arrows that scroll are on the LEFT column, not the top row", () => {
-  // The correction the hardware sweep forced: the community map had up/down at 91/92, which are really the
-  // top row's page arrows. Getting this wrong pointed the LSDj app's paging at the wrong two buttons.
+  // What the hardware sweep shows: the community map has up/down at 91/92, which are really the top row's page
+  // arrows. Following it would point the LSDj app's paging at the wrong two buttons.
   expect(PRO_MK3.buttons.up).toBe(80);
   expect(PRO_MK3.buttons.down).toBe(70);
   expect(buttonName(PRO_MK3, 91)).toBe("left");

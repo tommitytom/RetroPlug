@@ -1,7 +1,5 @@
-// Unit tests for the Arduinoboy MIDIOUT (MI.OUT) decoder (lsdjArduinoboy.ts): the TS port of the
-// native ArduinoboyMaster role. Two layers:
-//   - arduinoboyDecodeByte: the byte protocol. These 11 cases are a direct port of the native
-//     packages/native/test/ArduinoboyMasterTests.cpp (same bytes in, same MIDI out).
+// Unit tests for the Arduinoboy MIDIOUT (MI.OUT) decoder (lsdjArduinoboy.ts). Two layers:
+//   - arduinoboyDecodeByte: the byte protocol, 11 cases (protocol bytes in, MIDI out).
 //   - arduinoboyDecodeSerialOut: the flag-gated framing in front of it: the raw captured bytes LSDj
 //     actually emits (each wire frame = 1 flag bit + 7 payload bits, MSB-first), decoded to the same MIDI.
 // Then master sync's decoder, arduinoboyMasterSyncBlock. Each decoder hands every message to its emit with its byte's
@@ -33,7 +31,7 @@ function decode(bytes: number[]): number[][] {
   return out;
 }
 
-// --- arduinoboyDecodeByte: the 11 ArduinoboyMasterTests.cpp cases -------------------------------
+// --- arduinoboyDecodeByte: the byte protocol -------------------------------
 
 test("ArduinoboyMaster: 0x7F → MIDI clock tick (0xF8)", () => {
   const evs = decode([0x7f, 0x7f, 0x7f]);
@@ -107,7 +105,7 @@ function decodeSerial(bytes: number[]): number[][] {
 }
 
 test("framing: a stream of framed protocol bytes decodes to the same MIDI as the raw bytes", () => {
-  // START, clock, NoteOn ch0 note 0x69, clock — each as one flag-framed captured byte.
+  // START, clock, NoteOn ch0 note 0x69, clock: each as one flag-framed captured byte.
   const evs = decodeSerial([framed(0x7d), framed(0x7f), framed(0x70), framed(0x69), framed(0x7f)]);
   expect(evs).toEqual([[0xfa], [0xf8], [0x90, 0x69, 0x7f], [0xf8]]);
 });

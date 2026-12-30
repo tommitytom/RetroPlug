@@ -1,18 +1,16 @@
 // LSDj's sync, host to Game Boy (the `lsdj-sync` role's audio-thread work into the cart; @retroplug/lsdj's app
 // registers the role, and buildGraph places this node for it before the systems): each block, the configured mode of
-// LsdjSyncMode, the glue the role ran around the protocol's pure parts under the DSP kernel, ported line for line. Its
-// scratch is the role's one scratch bag, kept on the instance, so a mode change keeps what the role kept. The
-// Game Boy-to-host direction, the MI.OUT and master-sync decoders, is rp.lsdj.serial-out's (lsdjSerialOutNode.ts),
-// placed for the same role after the systems, where it reads its Game Boy's serial out in the block the core captured
-// it.
+// LsdjSyncMode, the glue around the protocol's pure parts. Its scratch is one bag kept on the instance, so a mode
+// change keeps it. The Game Boy-to-host direction, the MI.OUT and master-sync decoders, is rp.lsdj.serial-out's
+// (lsdjSerialOutNode.ts), placed for the same role after the systems, where it reads its Game Boy's serial out in the
+// block the core captured it.
 //
 // What the modes read: the routed MIDI on `midi`, then the controller's launches on `launches`, as ONE inbox in that
-// order, the order the kernel's inbox held them in (its launches appended at frame 0 after the routed events, so a
-// frame merge would not be the same).
+// order (the launches at frame 0 after the routed events, so a frame merge would not be the same).
 //
-// What they send: serial-in bytes, a run of same-frame bytes to a message as the kernel node sent them; a button
-// press as [button, down] at frame 0. The frame-ordered queue raises a byte sent behind a later one (Arduinoboy's
-// START after a row byte, MI.MAP's clocks after its rows) as it raised the kernel's.
+// What they send: serial-in bytes, a run of same-frame bytes to a message; a button press as [button, down] at frame 0.
+// The frame-ordered queue raises a byte sent behind a later one (Arduinoboy's START after a row byte, MI.MAP's clocks
+// after its rows).
 //
 // Nothing is allocated in a warm block: the serial-in run and the button press are made once and reused.
 import { bytes, defineNode, events, type Block, type Message } from "@retroplug/core/defineNode";
@@ -45,8 +43,8 @@ import { BUTTONS, SERIAL_IN } from "@retroplug/core/ports";
 
 export const LSDJ_SYNC_NODE_TYPE = "rp.lsdj.sync";
 
-/** The role's scratch bag, every mode's fields in one, as the kernel kept it for the stage: a mode reads what another
- *  left (the Arduinoboy and MidiSync auto-arms share armDown) until the node goes. */
+/** The node's scratch bag, every mode's fields in one: a mode reads what another left (the Arduinoboy and MidiSync
+ *  auto-arms share armDown) until the node goes. */
 interface LsdjState {
   // MidiSyncArduinoboy
   playing?: boolean;

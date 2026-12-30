@@ -1,9 +1,9 @@
 // The `lsdj-assets` feature role: a per-system, NON-DESTRUCTIVE list of LSDj ROM asset overrides
-// (replaced kits / palettes / fonts). It carries NO DSP behaviour — the base `.gb` on disk is never
+// (replaced kits / palettes / fonts). It carries NO DSP behaviour: the base `.gb` on disk is never
 // touched; instead the overrides are applied to the base ROM in memory at CONSTRUCT time (the onConstruct
 // hook), so `effective ROM = base ROM + overrides`, rebuilt on every load. The override manifest is the
 // persisted source of truth (it round-trips through the project's role config). Each override LINKS to the
-// asset FILE on disk by path (a `.kit` bank / `.lsdpal` / `.png`) — NEVER embedded bytes — mirroring how the
+// asset FILE on disk by path (a `.kit` bank / `.lsdpal` / `.png`), NEVER embedded bytes, mirroring how the
 // project references its ROM/sav by path; the file is read at construct. Applying reuses the pure-TS patcher
 // (./rom).
 import type { RoleRegistry, RoleType } from "@retroplug/core/systemRoles";
@@ -15,17 +15,17 @@ import { LsdjRom, encodeLsdpal } from "./rom";
 import { lsdprjKitBank } from ".";
 
 /** One asset override for `slot`. KITS and FONTS are binary, so they LINK to the file on disk by `path`
- *  (read at construct — never embedded bytes). PALETTES are just colours, so they're stored INLINE as
+ *  (read at construct, never embedded bytes). PALETTES are just colours, so they're stored INLINE as
  *  structured `colorSets` (readable JSON, no file needed). `name` is a display label captured at import.
  *  A kit override may source its bank from a `.lsdprj` (path = the .lsdprj, `lsdprjKit` = the bank ordinal). */
 export interface LsdjAssetOverride {
   type: "kit" | "palette" | "font";
   slot: number;
   name?: string;
-  path?: string; // kit / font — the .kit / .png / .lsdprj file on disk
-  colorSets?: RomColorSet[]; // palette — 5 colour-sets × 4 RGB colours, stored inline
-  erase?: boolean; // kit — a "delete" override: empty the slot rather than replace it (no path/colours)
-  lsdprjKit?: number; // kit — the bank ordinal to extract from a `.lsdprj` at `path` (imported song's kits)
+  path?: string; // kit / font: the .kit / .png / .lsdprj file on disk
+  colorSets?: RomColorSet[]; // palette: 5 colour-sets × 4 RGB colours, stored inline
+  erase?: boolean; // kit: a "delete" override: empty the slot rather than replace it (no path/colours)
+  lsdprjKit?: number; // kit: the bank ordinal to extract from a `.lsdprj` at `path` (imported song's kits)
 }
 
 const colorSchema = z.object({ r: z.number().int(), g: z.number().int(), b: z.number().int() });
@@ -39,7 +39,7 @@ const overrideSchema = z.object({
   lsdprjKit: z.number().int().nonnegative().optional(),
 });
 
-// The role config: just the override list (empty by default — an LSDj cart with no replacements).
+// The role config: just the override list (empty by default: an LSDj cart with no replacements).
 const lsdjAssetsSchema = z.object({
   overrides: z.array(overrideSchema).default([]),
 });
@@ -97,9 +97,7 @@ export function applyOverridesToRom(
     } catch (e) {
       const message = (e as Error).message;
       // Logged only when nobody is listening. A caller that supplies onSkip owns the reporting, and a
-      // library that writes to the console regardless leaves it no way to stay quiet. BlipToaster's copy
-      // of this loop already worked this way; the other two did not, so a failed BlipToaster bake was
-      // silent on the console while an identical risa one was not.
+      // library that writes to the console regardless leaves it no way to stay quiet.
       if (onSkip) onSkip(ov, message);
       else console.log(`[lsdj-assets] skipped ${ov.type} slot ${ov.slot}: ${message}`);
     }
@@ -107,7 +105,7 @@ export function applyOverridesToRom(
   return rom.bytes();
 }
 
-// Load-time hook: fold the overrides into the base ROM and hand native the patched bytes. Additive — a
+// Load-time hook: fold the overrides into the base ROM and hand native the patched bytes. Additive: a
 // no-op when there are no overrides or when romBytes is already set.
 function applyAssetOverrides(spec: ConstructSpec, host: Host<"files" | "png">, config: Record<string, unknown>): ConstructSpec {
   const overrides = readOverrides(config);

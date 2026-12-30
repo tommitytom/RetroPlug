@@ -1,4 +1,4 @@
-// Phase 2 gate: bits.ts contains the int32/uint8 hazard. Every setBits/setU8
+// bits.ts contains the int32/uint8 hazard. Every setBits/setU8
 // keeps the byte in 0..255, setBits is the exact inverse of bits() over a live
 // splice, and high-bit values (>= 0x80) do not sign-extend through ~ / <<.
 import { test, expect } from "@retroplug/testing";

@@ -24,10 +24,9 @@ export type SameBoyHighpass = (typeof HIGHPASS_VALUES)[number];
 export const IDLE_SKIP_VALUES = ["auto", "off", "on"] as const;
 export type SameBoyIdleSkip = (typeof IDLE_SKIP_VALUES)[number];
 
-// SameBoy CGB colour correction - index == GB_color_correction_mode_t (Core/display.h). Acts on the
-// 15-bit -> RGB conversion, so it only bites on a CGB-family model; a DMG/MGB core ignores it.
-// `disabled` is the historical RetroPlug behaviour (raw, oversaturated) and stays the default so no
-// existing project changes appearance.
+// SameBoy CGB colour correction - index == GB_color_correction_mode_t (Core/display.h). Acts on the 15-bit -> RGB
+// conversion, so it only bites on a CGB-family model; a DMG/MGB core ignores it. `disabled` (raw, oversaturated) is the
+// default, so a project with nothing stored shows it.
 export const COLOR_CORRECTION_VALUES = [
   "disabled",
   "correctCurves",
@@ -41,6 +40,6 @@ export type SameBoyColorCorrection = (typeof COLOR_CORRECTION_VALUES)[number];
 
 // SameBoy DMG palette - the four built-ins SameBoy exports (Core/display.h). The mirror image of
 // colour correction: it only bites in DMG rendering, and a CGB-family core ignores it. `grey` is
-// SameBoy's own fallback when no palette is set (GB_update_dmg_palette), i.e. today's behaviour.
+// SameBoy's own fallback when no palette is set (GB_update_dmg_palette), so it is the default.
 export const DMG_PALETTE_VALUES = ["grey", "dmg", "mgb", "gbl"] as const;
 export type SameBoyDmgPalette = (typeof DMG_PALETTE_VALUES)[number];

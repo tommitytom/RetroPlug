@@ -1,4 +1,4 @@
-// Unit tests for the offline drift detector via a FAKE emulator driver — no host needed, runs on the mock
+// Unit tests for the offline drift detector via a FAKE emulator driver: no host needed, runs on the mock
 // tier (`pnpm test`). The end-to-end detection against real cores is exercised by `pnpm lsdj:gen-offsets`
 // (whose output is driftLayouts.generated.ts) and the native test test-native/lsdj-old-drift.test.ts.
 import { test, expect } from "@retroplug/testing";
@@ -87,11 +87,11 @@ test("arduinoboy build keys separately (build tag in the key)", () => {
   const fake = new FakeGb(makeHeader("LSDj-v9.3.3aboy"), 0x402, 0x41f);
   const r = detectDriftShift(fake, "lsdj9_3_3-arduinoboy.gb", SAV);
   expect(r.key).toBe("9.3.3-aboy");
-  expect(r.shift).toBe(0); // uniform here, so it would detect — real aboy differs (cursor-mismatch)
+  expect(r.shift).toBe(0); // uniform here, so it would detect; real aboy differs (cursor-mismatch)
 });
 
 // ---------------------------------------------------------------------------------------------------
-// detectDriftLayout: a fuller fake modelling the FULL per-field detector — screen navigation, a per-
+// detectDriftLayout: a fuller fake modelling the FULL per-field detector: screen navigation, a per-
 // screen (col,row) cursor that responds independently to DOWN/RIGHT, and a tempo byte set from the boot's
 // sav. Exercises the whole algorithm (screen sequence, tempo differential, cursor cross-axis probing +
 // the INSTRUMENT col-after-row derivation) on the mock tier.
@@ -149,7 +149,7 @@ const SCREENS_942: FakeScreen[] = [
   { enum: 4, col: 0x41d, row: 0x41e, colMoves: true }, // song
   { enum: 3, col: 0x419, row: 0x41a, colMoves: true }, // chain
   { enum: 1, col: 0x415, row: 0x416, colMoves: true }, // phrase
-  { enum: 6, col: 0x428, row: 0x427, colMoves: false }, // instrument — col at row+1, not RIGHT-movable
+  { enum: 6, col: 0x428, row: 0x427, colMoves: false }, // instrument: col at row+1, not RIGHT-movable
   { enum: 5, col: 0x92f, row: 0x930, colMoves: true }, // table (far from the cluster)
 ];
 const tempoSav = (t: number) => new Uint8Array([t]);

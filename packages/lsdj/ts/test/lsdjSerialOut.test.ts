@@ -1,8 +1,7 @@
 // rp.lsdj.serial-out (lsdjSerialOutNode.ts): the lsdj-sync role's Game Boy-to-host direction, placed after its Game
 // Boy, which decodes the serial out the core captured in the same block into host MIDI: MI.OUT (mode 7) and master
-// sync (mode 8), each message at the frame the decoder gives it in that block: the MI.OUT and master-sync cases
-// rp.lsdj.sync's tests held, here at each message's frame, and what the node keeps across a mode change. The
-// decoders' pure cases are lsdjArduinoboy.test.ts's.
+// sync (mode 8), each message at the frame the decoder gives it in that block, and what the node keeps across a mode
+// change. The decoders' pure cases are lsdjArduinoboy.test.ts's.
 import { test, expect } from "@retroplug/testing";
 import { LSDJ_SERIAL_OUT_NODE_TYPE, lsdjSerialOutNode } from "../lsdjSerialOutNode";
 import { lsdjSyncNode } from "../lsdjSyncNode";
@@ -116,7 +115,7 @@ test("MI.OUT keeps its decoder's state across a mode change: a wire frame begun 
 
 test("every other mode sends nothing and reads nothing of its input", () => {
   // Another mode's input is usually empty, but not for a cart the MI.MAP controller forces (to midiMap, or off;
-  // lsdjSerialOut.ts says why), so each mode is handed one, which throws when read: the node never reads it.
+  // lsdjSerialOutNode.ts says why), so each mode is handed one, which throws when read: the node never reads it.
   for (const mode of LSDJ_MODE_VALUES.filter((m) => m !== "midiOut" && m !== "masterSync")) {
     const rig = serialOut(mode);
     const process = rig.node.process.bind(rig.node);

@@ -1,12 +1,11 @@
 // mGB's DAW parameter lanes (docs/modular-graph-phase-f4a-design.md section 4.5): the table is the synth package's, and
-// the shell's slot projection asks the `mgb` role for it. The recording below was taken from the design commit's
-// parameterMap.ts before the table moved, so this pins the MOVED table lane for lane: a lane added, dropped, renamed or
-// renumbered changes what a host lists, and nothing else would notice.
+// the shell's slot projection asks the `mgb` role for it. This pins the table lane for lane against a recorded
+// expansion: a lane added, dropped, renamed or renumbered changes what a host lists, and nothing else would notice.
 import { test, expect } from "@retroplug/testing";
 import type { RomParameter } from "@retroplug/core/romParameters";
 import { MGB_PARAMETERS } from "../parameters";
 
-/** The lanes as the shell expanded them before the move, recorded from 96d748e5c's parameterMap.ts. */
+/** The lanes as the shell expands them, recorded. */
 const RECORDED_MGB: readonly RomParameter[] = [
   { channel: 0, cc: 1, name: "PU1 Pulse Width", shortName: "PU1 Width" },
   { channel: 0, cc: 2, name: "PU1 Envelope", shortName: "PU1 Env" },

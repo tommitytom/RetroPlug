@@ -27,7 +27,7 @@ test("a flush with no further changes is completely silent", () => {
   s.setPad(0, 0, RED);
   expect(s.flush().dirty).toBe(1);
 
-  s.setPad(0, 0, RED); // set to the same value again — the declarative repaint case
+  s.setPad(0, 0, RED); // set to the same value again: the declarative repaint case
   const second = s.flush();
   expect(second.dirty).toBe(0);
   expect(second.messages.length).toBe(0);

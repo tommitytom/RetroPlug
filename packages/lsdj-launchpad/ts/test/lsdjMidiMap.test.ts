@@ -221,8 +221,8 @@ test("quantise immediate fires in the same update as the press", () => {
 test("at a tempo divisor of d, a bar launch waits out the CART's bar and a hostBar the DAW's", () => {
   // MI.MAP clocks the cart at 24 / tickDivisor ticks a quarter, so a cart bar is 96 x d DAW ticks and a cart beat
   // 24 x d: counting the DAW's 96 at divisor 2 makes a `bar` launch land mid-phrase. The cart's phase is its own
-  // clock, walked from ppq 0. `hostBar` and `hostBeat` keep counting the DAW's, which is all a project at the
-  // default divisor 1 has ever had.
+  // clock, walked from ppq 0. `hostBar` and `hostBeat` keep counting the DAW's, which at the default divisor 1 is the
+  // same count.
   const firesAt = (quantise: Quantise, tickDivisor: number): number => {
     const model = new ScriptedModel(new PredictedLsdjModel(fullSong(16)));
     const h = harness(model, { quantise, follow: false }, tickDivisor);
@@ -278,7 +278,7 @@ test("a quantise rule changed while a cue waits moves the wait with it, either w
   // The rule is read on every update, so a settings row changed while the cued row pulses yellow must move the wait
   // rather than leave it waiting for a boundary that rule no longer counts. Both of a press's facts are kept for it, so
   // a rowEnd cue set to beat/bar fires on the boundary its tick asks for, and a boundary cue set to rowEnd fires on
-  // the next row change. The one-way version left a rowEnd cue pulsing for ever, and fired a bar cue at once.
+  // the next row change. Deriving one way only would leave a rowEnd cue pulsing for ever, or fire a bar cue at once.
   const model = new ScriptedModel(new PredictedLsdjModel(fullSong(16)));
   const config: Record<string, unknown> = { quantise: "rowEnd", follow: false };
   const h = harness(model, config);

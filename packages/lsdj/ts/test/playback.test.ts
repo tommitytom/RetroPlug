@@ -31,7 +31,7 @@ test("phraseTicks: the factory 6/6 groove is 96 ticks, and a zero groove falls b
   expect(phraseTicks([6, 6, 0, 0])).toBe(96); // the non-zero prefix is what cycles
   expect(phraseTicks([3, 3])).toBe(48); // a faster groove halves the phrase
   expect(phraseTicks([4, 8])).toBe(96); // asymmetric grooves sum across the 16 steps
-  expect(phraseTicks([])).toBe(96); // all-zero groove would never advance — fall back to 6/step
+  expect(phraseTicks([])).toBe(96); // all-zero groove would never advance: fall back to 6/step
 });
 
 test("chainPhraseCount: a chain ends at its first empty slot", () => {
@@ -82,7 +82,7 @@ test("chain length drives row duration: a two-phrase chain holds its row twice a
 });
 
 test("channels advance independently once their chains differ in length", () => {
-  // pu1 has a one-phrase chain at row 0, pu2 a two-phrase one — exactly the shape measured in B4.
+  // pu1 has a one-phrase chain at row 0, pu2 a two-phrase one: exactly the shape measured in B4.
   const m = new PredictedLsdjModel(song([[0, 1], [2, 3]], [[0], [0, 0], [1], [1]]));
   m.launch(0);
 
@@ -207,7 +207,7 @@ test("an out-of-range launch is ignored rather than corrupting the cursors", () 
 
 // --- the row-ticks table -------------------------------------------------------------------------
 // The model's only input, extracted so a context that cannot decode a sav - the DSP thread - can be
-// handed the answer instead of the song (docs/launchpad-design.md M5).
+// handed the answer instead of the song (docs/launchpad-design.md).
 
 test("songRowTicks is exactly what the model builds from a song", () => {
   const s = song([[0, 1], [2, null], [null, null]], [[0], [0, 0], [1]]);

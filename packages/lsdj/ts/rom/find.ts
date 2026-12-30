@@ -1,7 +1,6 @@
-// The TS port of the old C++ `Rom::findOffset`: scan one bank for a byte pattern and return its
-// absolute ROM offset (plus an addend), or -1 when absent. LSDj locates its font and palette sections
-// this way — their in-ROM position drifts per version, but a distinctive byte marker at the section
-// head is stable, so a scan finds them without a per-version offset table.
+// Scan one bank for a byte pattern and return its absolute ROM offset (plus an addend), or -1 when absent. LSDj locates
+// its font and palette sections this way: their in-ROM position drifts per version, but a distinctive byte marker at
+// the section head is stable, so a scan finds them without a per-version offset table.
 import { BANK_SIZE } from "./constants";
 
 /** First offset in `bankIdx` where `pattern` matches, plus `addend`; -1 if not found or out of range. */

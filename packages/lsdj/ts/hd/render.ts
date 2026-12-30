@@ -1,5 +1,4 @@
-// The HD player's layout - a TS port of `Ui::renderMode2` and its helpers (src/lsdj/LsdjUi.cpp on the
-// ecs-linux branch). One wide screen showing, side by side: the song order down the left, then all four
+// The HD player's layout. One wide screen showing, side by side: the song order down the left, then all four
 // channels' currently-playing chains, then all four channels' currently-playing phrases, with playback
 // arrows tracking the running cart.
 //
@@ -17,7 +16,7 @@ export type KitSampleNameLookup = (kit: number, sample: number) => string;
 
 const CHANNEL_NAMES = ["PU1", "PU2", "WAV", "NOI"];
 
-// Column geometry, in tiles, straight from the original.
+// Column geometry, in tiles.
 const CHAIN_OFFSET_X = 17;
 const PHRASE_OFFSET_X = CHAIN_OFFSET_X + 15;
 const PHRASE_WIDTH = 17;
@@ -28,14 +27,13 @@ const CHAIN_BLOCK_HEIGHT = 18;
 const PHRASE_ROW_TILES = 14;
 
 /** The grid the HD view needs, in tiles. The width is set by the LAST phrase column: its body starts at
- *  PHRASE_OFFSET_X + 3 * PHRASE_WIDTH + 2 and runs PHRASE_ROW_TILES wide. The original was hard-coded to
- *  97 columns (776 px), two short - so a kit-instrument row in the 4th channel's phrase column had its
- *  command value clipped off the right edge (the old canvas logged "out of range" and dropped the tile). */
+ *  PHRASE_OFFSET_X + 3 * PHRASE_WIDTH + 2 and runs PHRASE_ROW_TILES wide. At 97 columns (776 px), two short, a
+ *  kit-instrument row in the 4th channel's phrase column has its command value clipped off the right edge. */
 export const HD_COLS = PHRASE_OFFSET_X + PHRASE_WIDTH * 3 + 2 + PHRASE_ROW_TILES;
 export const HD_ROWS = 72;
 
 // LSDj parks a stopped channel's position registers at 0xFF; the TS reader surfaces that as null, so the
-// comparisons below (which the original made against the raw byte) go through this.
+// comparisons below go through this.
 const NO_POS = 0xff;
 const pos = (v: number | null): number => (v == null ? NO_POS : v);
 
@@ -47,7 +45,7 @@ const pos = (v: number | null): number => (v == null ? NO_POS : v);
  *  corpus, 58 songs are FF/00/00/00 and 29 are 00/00/00/00, and lsdj9_1_0-develop.sav has genuine
  *  bookmarks in channel 0 (01 03 05 07 09 0b 10 14, then 0xFF padding) alongside three all-zero blocks.
  *  Reading those zeros literally is what shaded row 0 of channels 1-3 on songs where LSDj itself shows
- *  nothing. liblsdj's own rule has this bug, so the old C++ player did too.
+ *  nothing. liblsdj's own rule has this bug.
  *
  *  This does NOT lose a real bookmark on row 0: liblsdj writes one slot per row and pads the rest with
  *  0xFF, so a genuine row-0 bookmark reads `00 ff ff ...` and the block is not all-zero. */
@@ -66,7 +64,7 @@ function isRowBookmarked(song: Song, channel: number, row: number): boolean {
   return false;
 }
 
-/** The chain playing on `channel`, plus its index. A null index is LSDj's "no chain" (the original's
+/** The chain playing on `channel`, plus its index. A null index is LSDj's "no chain" (a raw
  *  0xFF), and the index is still drawn in that case - the header shows FF. */
 function chainAt(song: Song, channel: number, songRow: number): { chain: Chain | null; index: number } {
   const row = song.rows[songRow & 0xff];
@@ -238,8 +236,7 @@ export function renderMode2(
     canvas.setTranslation(CHAIN_OFFSET_X, i * CHAIN_BLOCK_HEIGHT + 2);
     for (let j = 0; j < 16; j++) canvas.hexNumber(0, j, j, ColorSets.Alternate, false);
 
-    // (The original re-drew the chain body once per row number, 16 times over; it is idempotent, so
-    // drawing it once is identical output for a sixteenth of the work.)
+    // The chain body is the same for every row number, so it is drawn once.
     canvas.setTranslation(CHAIN_OFFSET_X + 1, i * CHAIN_BLOCK_HEIGHT + 2);
     renderChainData(canvas, chain, state, i);
   }

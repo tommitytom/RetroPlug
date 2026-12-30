@@ -37,7 +37,7 @@ export interface LsdprjImportArgs {
 }
 
 /** Plan a `.lsdprj` import (see module header). Returns null on any failure (malformed file, out of kit or
- *  song slots, song won't fit) — the caller then writes nothing. */
+ *  song slots, song won't fit): the caller then writes nothing. */
 export function planLsdprjImport(args: LsdprjImportArgs): LsdprjImportPlan | null {
   let prj;
   try {

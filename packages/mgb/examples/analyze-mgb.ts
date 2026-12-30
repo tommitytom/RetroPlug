@@ -1,12 +1,11 @@
-// Render an mGB C-major chord to a WAV for the reaper-MCP audio-quality analysis workflow (the
-// counterpart of legacy `pnpm smoke` → /tmp/cli-smoke.wav). Boots the embedded mGB synth,
-// stages a three-voice chord (mGB reads one MIDI channel per voice), and dumps the render. Staged by
-// `pnpm reaper:analyze-smoke` for spectral / loudness inspection.
+// Render an mGB C-major chord to a WAV for the reaper-MCP audio-quality analysis workflow. Boots the embedded mGB
+// synth, stages a three-voice chord (mGB reads one MIDI channel per voice), and dumps the render. Staged by `pnpm
+// reaper:analyze-smoke` for spectral / loudness inspection.
 //
 //   retroplug-cli build/cli/analyze-mgb.js [out.wav]
 import { encodeWav, hostArgs, runSession } from "retroplug-cli";
 
-// One note per channel — mGB's per-voice MIDI inputs form a C-major chord.
+// One note per channel: mGB's per-voice MIDI inputs form a C-major chord.
 const CHORD: number[][] = [
   [0x90, 60, 100], // ch1 C4
   [0x91, 64, 100], // ch2 E4

@@ -1,10 +1,7 @@
-// LSDj's RLE block compression for stored-project songs — the pure-TS port of
-// Compression.cpp (a faithful liblsdj compression.c port). Tokens: 0xC0 (RLE),
-// 0xE0 (special action), with 0xF0/0xF1 stamping a default wave/instrument, and
-// block jumps (1-based jump byte -> 0-based block) terminated by 0xFF (EOF).
-// Version-INDEPENDENT: the working song is stored raw; only stored projects are
-// compressed. Throws on malformed input / size violations (the C++ returns an
-// rfl::Error).
+// LSDj's RLE block compression for stored-project songs, following liblsdj's compression.c. Tokens: 0xC0 (RLE), 0xE0
+// (special action), with 0xF0/0xF1 stamping a default wave/instrument, and block jumps (1-based jump byte -> 0-based
+// block) terminated by 0xFF (EOF). Version-INDEPENDENT: the working song is stored raw; only stored projects are
+// compressed. Throws on malformed input / size violations.
 
 export const kBlockSize = 0x200; // 512
 export const kBlockCount = 191;
@@ -87,7 +84,7 @@ export function decompressProject(blockArea: Uint8Array, startBlock: number): Ui
 }
 
 /**
- * Decompress a STANDALONE song stream (a `.lsdsng`/`.lsdprj` body) — blocks are
+ * Decompress a STANDALONE song stream (a `.lsdsng`/`.lsdprj` body): blocks are
  * laid out SEQUENTIALLY in file order, so a block-switch (`E0 XX`) just means
  * "continue to the next file block" and the `XX` hint is ignored (lsdpatch's
  * reader overwrites it). Returns the 0x8000-byte song plus `blocksUsed` (where
@@ -129,7 +126,7 @@ export function decompressSongStream(body: Uint8Array): { song: Uint8Array; bloc
           const c = rd();
           for (let k = 0; k < c; k++) for (let j = 0; j < 16; j++) push(DEFAULT_INSTRUMENT[j]);
         } else if (a === kEofBlock) step = 2;
-        else step = 1; // block switch — advance sequentially, ignore the hint byte
+        else step = 1; // block switch: advance sequentially, ignore the hint byte
       } else {
         push(byte);
       }
