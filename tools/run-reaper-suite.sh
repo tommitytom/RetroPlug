@@ -4,9 +4,9 @@
 # checks (5 audio renders + 6 editor/host checks) in parallel and print a PASS/FAIL summary.
 #
 # Each check runs through the isolated harness (tools/reaper-env.sh) with a distinct RP_JOB_TAG,
-# so they don't share a JACK server, a Reaper config dir, an Xvfb display, or log files — which is
-# what makes them safe to run at the same time (the old per-scenario `pnpm reaper:*` commands all
-# grabbed the same defaults and could only run one at a time). Offline render is sample-accurate
+# so they don't share a JACK server, a Reaper config dir, an Xvfb display, or log files, which is
+# what makes them safe to run at the same time (runs on the shared defaults could only go one
+# at a time). Offline render is sample-accurate
 # and wall-clock-independent, so parallel scheduling can't change the audio.
 #
 # Usage:
@@ -34,14 +34,14 @@ if [ "${1:-}" = "--list" ]; then printf '%s\n' "${ALL_SCENARIOS[@]}"; exit 0; fi
 # `Bus error (core dumped)`, and the Reaper it was for then waits forever on a server that is
 # gone: parked at 0% CPU, writing no .rc file and never timing out. Dev containers commonly
 # ship a 512 MB /dev/shm, which fits 4, so a fixed default of 8 hangs the whole leg there.
-# Derive it instead, and only ever cap DOWNWARD from the historical 8.
+# Derive it instead, and only ever cap DOWNWARD from the default of 8.
 JACK_SHM_MB=128     # ~107 MB per server, plus slack for reaper's own client segments
 SHM_AVAIL_MB="$(df -Pm /dev/shm 2>/dev/null | awk 'NR==2 {print $4}')"
 if [ -n "$SHM_AVAIL_MB" ] && [ "$SHM_AVAIL_MB" -gt 0 ] 2>/dev/null; then
     SHM_CAP=$(( SHM_AVAIL_MB / JACK_SHM_MB ))
     [ "$SHM_CAP" -lt 1 ] && SHM_CAP=1
 else
-    SHM_CAP=8       # unreadable /dev/shm: assume the historical default rather than throttling
+    SHM_CAP=8       # unreadable /dev/shm: assume the default rather than throttling
 fi
 
 if [ -n "${RP_SUITE_JOBS:-}" ]; then
@@ -82,7 +82,7 @@ declare -A EDITOR_PACKS
 declare -A CART_PACKS
 
 # ---- helpers --------------------------------------------------------------------------------
-# One render pipeline: author the .rpp, render it, analyze — sequential WITHIN the job (author
+# One render pipeline: author the .rpp, render it, analyze, sequential WITHIN the job (author
 # writes the .rpp the render reads), but the whole pipeline runs concurrently with the others.
 # Always re-authors: a stale embedded plugin identity renders silence (the .rpp is gitignored).
 run_render() {

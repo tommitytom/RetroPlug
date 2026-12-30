@@ -1,7 +1,7 @@
 // Bundle a CLI session (TypeScript) to a self-contained ES-module .js that the standalone
 // retroplug-cli binary evals on txiki. Pins its TS options (tools/ts-options.js). (The script nodes are a bundle
 // every Engine has embedded, so a session carries none of its own.)
-// This is the ONLY Node step — it runs at author/build time; the resulting .js runs with no Node.
+// This is the ONLY Node step: it runs at author/build time; the resulting .js runs with no Node.
 //
 //   node tools/build-session.js <entry.ts> <out.js> [format] [--product-dir <dir>]
 //
@@ -10,7 +10,7 @@
 // the shell's own tree.
 //
 // format defaults to "esm" (the CLI evals sessions as ES modules via evalModuleBuffer). Pass "iife" to emit
-// a self-contained global-code script — used by the background render worker, which the native RenderHost
+// a self-contained global-code script, used by the background render worker, which the native RenderHost
 // loads on a BARE QuickJS runtime (no module loader) via JS_ReadObject + JS_EvalFunction, and by the
 // script-node bundle (packages/native/cmake/bundles.cmake).
 //

@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 #
-# Shared bring-up / tear-down for the headless Reaper harness — SOURCED, not executed.
+# Shared bring-up / tear-down for the headless Reaper harness, SOURCED, not executed.
 #
 # Every reaper check (audio renders, project authoring, editor snapshots) needs the same
 # isolated headless stack: an Xvfb display, an openbox WM (so Reaper's EULA/plugin windows
@@ -12,11 +12,11 @@
 # The whole point is ISOLATION: every shared resource is keyed off RP_JOB_TAG so two runs with
 # different tags can execute CONCURRENTLY without colliding. The cfg dir is tag-stable (a re-run
 # of the same scenario reuses its warm plugin-scan cache); the JACK server name and Xvfb display
-# are unique per process, which is what actually lets jobs run in parallel — the old scripts all
-# grabbed the DEFAULT jack server + a fixed cfg dir + fixed /tmp logs, so a second one collided.
+# are unique per process, which is what actually lets jobs run in parallel: on the DEFAULT jack
+# server, a fixed cfg dir and fixed /tmp logs, a second run would collide with the first.
 #
 # Contract for a sourcing script:
-#   RP_JOB_TAG=<tag>            # REQUIRED before sourcing — a short, unique-per-scenario label
+#   RP_JOB_TAG=<tag>            # REQUIRED before sourcing: a short, unique-per-scenario label
 #   source "$(dirname "${BASH_SOURCE[0]}")/reaper-env.sh"
 #   reaper_env_up               # brings the stack up; installs the EXIT/INT/TERM cleanup trap
 #   ... export DISPLAY-scoped env, launch `reaper -cfgfile "$REAPER_CFG/reaper.ini" ...`,
@@ -60,7 +60,7 @@ _reaper_dismiss_dialogs() {
             xdotool key Escape 2>/dev/null || true
         fi
         # The "New Version Notification" dialog a fresh config pops is centered OVER the plugin
-        # editor menu — left up, it intercepts the editor-reopen load-click. The audio "Error
+        # editor menu; left up, it intercepts the editor-reopen load-click. The audio "Error
         # opening devices" dialog is harmless (dummy JACK) but dismiss it too to keep the screen clean.
         local other
         for other in "REAPER New Version Notification" "Error opening devices"; do
@@ -76,7 +76,7 @@ _reaper_dismiss_dialogs() {
 }
 
 # Wait until a plugin LVGL snapshot PNG (RETROPLUG_SCREENSHOT_PATH, rewritten every interval) exists
-# and its size settles across two reads, or until timeout. Robust under load — a fixed sleep can
+# and its size settles across two reads, or until timeout. Robust under load; a fixed sleep can
 # fire before a busy/contended editor has booted + scanned + floated + rendered its first frame,
 # which is exactly what starved the editor checks when the whole suite runs concurrently. Returns 0
 # once the file exists (settled or not), non-zero if it never appeared.
@@ -94,7 +94,7 @@ reaper_wait_snapshot() {
     [ -f "$path" ]
 }
 
-# Tear everything down. Idempotent — safe to call from the trap and again explicitly. Reaps the
+# Tear everything down. Idempotent: safe to call from the trap and again explicitly. Reaps the
 # caller's REAPER_PID (a global the scenario sets after launching reaper) plus everything we own.
 reaper_env_down() {
     local p
@@ -140,8 +140,8 @@ reaper_guard_summary() {
 }
 
 # Reap orphaned JACK shared-memory state. jackd registers each server in /dev/shm/jack-shm-registry
-# (+ a jack-<uid>-<slot> segment); a clean exit frees its slot, but a hard kill — SIGKILL, a container
-# stopped mid-run, anything that skips reaper_env_down's trap — leaks it. The registry caps at 8
+# (+ a jack-<uid>-<slot> segment); a clean exit frees its slot, but a hard kill (SIGKILL, a container
+# stopped mid-run, anything that skips reaper_env_down's trap) leaks it. The registry caps at 8
 # servers, so 8 leaked slots wedge EVERY future jackd with "Too many servers already active", breaking
 # the reaper suite and the standalone screenshot alike. Purge the orphaned state, but ONLY when no
 # jackd is live for this user, so a concurrent parallel job's running server is never disturbed.
@@ -191,7 +191,7 @@ reaper_env_up() {
     ln -sfn "$vst3_bundle" "$HOME/.vst3/${vst3_name}.vst3"
 
     # CLAP twin. Reaper scans ~/.clap the same way it scans ~/.vst3, so a job that wants the CLAP
-    # build (RP_WANT_CLAP=1 — only the parameter check does today) gets it staged alongside. Opt-in so
+    # build (RP_WANT_CLAP=1: only the parameter check does today) gets it staged alongside. Opt-in so
     # every other job keeps scanning exactly one format and cannot pick the wrong one.
     if [ "${RP_WANT_CLAP:-0}" = "1" ]; then
         local clap_bundle="$RP_REPO_DIR/build/bin/${vst3_name}.clap"
@@ -210,7 +210,7 @@ reaper_env_up() {
     export GDK_BACKEND=x11
 
     # Allocate the display with -displayfd (Xvfb picks a free number and prints it) rather than
-    # scanning /tmp/.X*-lock — no TOCTOU race between two jobs starting at the same instant.
+    # scanning /tmp/.X*-lock: no TOCTOU race between two jobs starting at the same instant.
     local w="${RP_SCREEN_W:-1280}" h="${RP_SCREEN_H:-720}"
     local disp_file="$RP_LOG_DIR/xvfb.display"
     : >"$disp_file"

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One-off port of the old RetroPlug `ecs` LSDj offset table into the TS runtime reader. Fetches
 // OffsetLookupData.h from the ecs branch and emits
-// packages/lsdj/ts/runtime/legacyOffsets.generated.ts — a per-version map of the POSITIONAL
+// packages/lsdj/ts/runtime/legacyOffsets.generated.ts: a per-version map of the POSITIONAL
 // block (active/phrase/chain/song) + the SONG cursor (cursorX/cursorY), for v4.0.0..9.2.x.
 //
 //   node tools/port-legacy-lsdj-offsets.mjs [path-to-OffsetLookupData.h]
@@ -33,7 +33,7 @@ const vers = [...vblock.matchAll(/semver::version\s*\{\s*(\d+),\s*(\d+),\s*(\d+)
 }));
 
 // Collapse to version → offsets. Prefer the untagged (mainline) entry; else the first seen. A tagged
-// fork (arduinoboy) whose layout differs is intentionally NOT keyed here — it keys as "x.y.z-<build>"
+// fork (arduinoboy) whose layout differs is intentionally NOT keyed here: it keys as "x.y.z-<build>"
 // from the title and falls back to the modern band / unknown, rather than inheriting the mainline block.
 const byVersion = new Map();
 for (const v of vers) {

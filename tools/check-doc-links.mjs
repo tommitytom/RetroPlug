@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Verify every relative markdown link in the tracked docs still points at something.
 //
-// The 2026-09-20 audit found ~40 dead links and a `file:line` anchor citing a block in a file
-// hundreds of lines shorter than the number quoted. That class of rot is invisible in review (a
+// A dead link, or a `file:line` anchor past the end of its file, is invisible in review (a
 // link renders the same whether or not it resolves) and only ever gets found by someone reading
 // the doc and being misled, so it is worth a gate rather than a periodic sweep.
 //

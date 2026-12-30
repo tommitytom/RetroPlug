@@ -26,8 +26,8 @@ const DPFJS_DIR      = path.dirname(require.resolve("dpf.js/package.json"));
 const LV_BINDING_DIR = path.join(DPFJS_DIR, "deps/lv_binding_js");
 const RPCPP_TS_DIR   = path.join(DPFJS_DIR, "deps/rpcpp/clients/typescript");
 
-// The consumer's own node_modules — a nodePaths fallback so bare deps imported
-// by the (now dpf.js-resident) rpcpp client (e.g. @msgpack/msgpack) still
+// The consumer's own node_modules: a nodePaths fallback so bare deps imported
+// by the dpf.js-resident rpcpp client (e.g. @msgpack/msgpack) still
 // resolve against the consumer's install.
 const WORKSPACE_NODE_MODULES = path.join(REPO_ROOT, "node_modules");
 

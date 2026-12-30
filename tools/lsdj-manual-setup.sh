@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # One-shot setup for the LSDj manual indexer. Creates `tools/.venv`, installs
-# the Python deps, and (re-)builds the manual index. Idempotent — safe to run
+# the Python deps, and (re-)builds the manual index. Idempotent: safe to run
 # repeatedly after pulling a new manual PDF.
 #
 # Requires `python3-pip` and `python3-venv` from the devcontainer Dockerfile.

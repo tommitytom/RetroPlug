@@ -49,7 +49,7 @@ local function addInstance(n)
   return true
 end
 
--- The step list. Each entry runs once, `wait` seconds after the previous one completed — the delays
+-- The step list. Each entry runs once, `wait` seconds after the previous one completed: the delays
 -- are what let DPF actually boot/attach an editor before the next step piles on.
 local steps = {}
 for n = 1, COUNT do

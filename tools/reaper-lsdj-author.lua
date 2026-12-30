@@ -1,14 +1,13 @@
 -- reaper-lsdj-author.lua
 --
--- Author an LSDj DAW-timing project and save it. The counterpart of the legacy
--- reaper-lsdj-{midi,arduinoboy}-author.lua trio, parameterized by RP_SCENARIO:
+-- Author an LSDj DAW-timing project and save it, parameterized by RP_SCENARIO:
 --
 --   midi-metro       empty RetroPlug MIDI item; host transport clocks MidiSync (mode 1). 8 s.
 --   arduinoboy-metro RetroPlug MIDI item with note 24 @ t=0 (arm play) + note 25 near the end
 --                    (disable); MidiSyncArduinoboy (mode 2). 8 s.
 --   midi-drift       like midi-metro but long (REAPER_AUTHOR_DURATION, default 180 s) for per-beat drift.
 --
--- Same two-track shape as legacy: track 1 = the plugin ("RetroPlug", pan hard-L),
+-- Two tracks: track 1 = the plugin ("RetroPlug", pan hard-L),
 -- track 2 = ReaSynth click (pan hard-R, one short C-5 per quarter beat) → the stereo analyzer separates
 -- LSDj (L) from the metronome grid (R). Letting Reaper add the FX by name captures the correct scanned
 -- VST3 GUID. The LSDj project itself loads from the autoloaded .rplg (RETROPLUG_AUTOLOAD_PROJECT), so the
@@ -67,7 +66,7 @@ if scenario == "arduinoboy-metro" then
     log("[author] arduinoboy note 24/25 inserted")
 end
 
--- Track 2: Click, ReaSynth, panned hard-right — one short C-5 per quarter beat.
+-- Track 2: Click, ReaSynth, panned hard-right: one short C-5 per quarter beat.
 reaper.InsertTrackAtIndex(1, true)
 local t_ck = reaper.GetTrack(0, 1)
 reaper.GetSetMediaTrackInfo_String(t_ck, "P_NAME", "Click", true)

@@ -10,7 +10,7 @@
 -- ("RetroPlug") and renders to a distinct stem so the two smokes
 -- never collide. Letting Reaper add the FX (rather than hand-authoring the
 -- .rpp) is what captures the correct scanned VST3 GUID + the plugin's getState
--- chunk — the hand-derived UID is exactly what rendered silent before.
+-- chunk: a hand-derived UID renders silent.
 
 local dest = os.getenv("REAPER_AUTHOR_DEST") or "/tmp/mgb_smoke.rpp"
 local render_dir = os.getenv("REAPER_AUTHOR_RENDER_DIR") or ""
@@ -34,7 +34,7 @@ reaper.GetSetMediaTrackInfo_String(track, "P_NAME", "RetroPlug", true)
 
 -- Add the RetroPlug VST3i. TrackFX_AddByName respects the standard
 -- prefix: "VST3i:" forces VST3 instrument matching. The name after it is the
--- plugin's DISTRHO_PLUGIN_NAME ("RetroPlug") — distinct from legacy.
+-- plugin's DISTRHO_PLUGIN_NAME ("RetroPlug").
 local fxidx = reaper.TrackFX_AddByName(track, "VST3i:RetroPlug", false, -1)
 if fxidx < 0 then
     log("ERROR: RetroPlug VST3i not found on plugin path (VST3_PATH=" ..

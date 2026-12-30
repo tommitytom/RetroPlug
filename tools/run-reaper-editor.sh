@@ -10,7 +10,7 @@
 # class-id hazard on purpose by clearing Reaper's plugin-scan cache first (RP_SCAN_FRESH=1), so a
 # fresh scan constructs a throwaway txiki runtime before the instance the editor attaches to.
 #
-# NOT part of CI — it needs a full DAW + X stack. Run via `pnpm reaper:editor` (which builds
+# NOT part of CI: it needs a full DAW + X stack. Run via `pnpm reaper:editor` (which builds
 # retroplug-vst3 first) or directly.
 #
 # Usage:
@@ -33,7 +33,7 @@ OUT="${RP_EDITOR_OUT:-$(cd "$SCRIPT_DIR/.." && pwd)/build/reaper-editor-lvgl.png
 MIN_BYTES="${RP_EDITOR_MIN_BYTES:-1000}"
 W=1280; H=720
 
-# Isolated headless stack — cold plugin scan (RP_SCAN_FRESH) to reproduce the class-id hazard.
+# Isolated headless stack: cold plugin scan (RP_SCAN_FRESH) to reproduce the class-id hazard.
 : "${RP_JOB_TAG:=editor}"
 RP_SCAN_FRESH=1 RP_SCREEN_W=$W RP_SCREEN_H=$H
 export RP_SCAN_FRESH RP_SCREEN_W RP_SCREEN_H
@@ -47,7 +47,7 @@ RETROPLUG_SCREENSHOT_PATH="$OUT" \
 RETROPLUG_SCREENSHOT_INTERVAL_MS=500 \
   reaper -cfgfile "$REAPER_CFG/reaper.ini" -nosplash "$LUA" >"$RP_LOG_DIR/reaper-editor.log" 2>&1 & REAPER_PID=$!
 
-# Poll for the LVGL snapshot instead of a fixed sleep — under concurrent suite load a fixed wait
+# Poll for the LVGL snapshot instead of a fixed sleep; under concurrent suite load a fixed wait
 # fires before the editor has rendered (see reaper_wait_snapshot).
 reaper_wait_snapshot "$OUT" "${RP_EDITOR_TIMEOUT:-45}" || true
 ffmpeg -y -f x11grab -video_size ${W}x${H} -i "$DISPLAY" -frames:v 1 "$RP_LOG_DIR/reaper-editor-window.png" >/dev/null 2>&1 \

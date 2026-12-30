@@ -82,8 +82,8 @@ try {
         if (Test-Path $f) { Remove-Item $f -Force }
     }
 
-    # The mouse-driven variant is NOT ported yet, and is refused rather than run, because a
-    # half-ported check that reports FAIL is worse than one that reports SKIP. Two things are
+    # The mouse-driven variant has no Windows version, and is refused rather than run, because a
+    # half-working check that reports FAIL is worse than one that reports SKIP. Two things are
     # missing: the "Load mGB" click offsets are calibrated for the Linux window geometry and do
     # not land on Windows (the click registers on nothing and the editor snapshot never changes
     # to the loaded grid), and the bash twin asserts DIFFERENT names on this path - the mGB lane

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Send keystrokes to a running retroplug standalone via xdotool. Pairs with
-# tools/run-standalone.sh — they share a virtual DISPLAY through the env.
+# tools/run-standalone.sh: they share a virtual DISPLAY through the env.
 #
 # Typical agent flow: launch run-standalone.sh in the background, then call
 # this script to drive the UI before the screenshot interval fires.

@@ -1,9 +1,9 @@
 -- reaper-mgb-timing-author.lua
 --
 -- Author the mGB MIDI-timing test project. Proves host MIDI-in keeps its intra-block sample
--- offset through a real DAW render (the fix that stopped SameBoy collapsing every event to
+-- offset through a real DAW render (SameBoy must not collapse every event to
 -- frame 0). Rendered with a LARGE audio block (REAPER_JACK_PERIOD=8192 → the plugin's
--- run(frames,…) sees 8192-frame blocks), so an offset within a block is tens of ms — resolvable
+-- run(frames,…) sees 8192-frame blocks), so an offset within a block is tens of ms, resolvable
 -- in the rendered audio.
 --
 -- Two-track shape, same as the LSDj timing fixtures: track 1 = RetroPlug/mGB (pan hard-L),
@@ -31,7 +31,7 @@ end
 
 -- Block grid: boundaries fall at K*PERIOD samples from project time 0 (empirically confirmed).
 -- Keep both notes ≥1000 samples inside block BLOCK_K so a small grid wobble can't split them across
--- two blocks (which would make even the buggy frame-0 code space them ~1 block apart — a false pass).
+-- two blocks (which would make even the buggy frame-0 code space them ~1 block apart: a false pass).
 local SR       = 44100
 local PERIOD   = 8192            -- must match REAPER_JACK_PERIOD for this fixture
 local BLOCK_K  = 16              -- the render block both notes live in (~2.97 s in). Placed AFTER the
@@ -73,7 +73,7 @@ reaper.MIDI_InsertNote(tk_rp, false, false, ppq_rp(tA), ppq_rp(tA + NOTE_DUR), 0
 reaper.MIDI_InsertNote(tk_rp, false, false, ppq_rp(tB), ppq_rp(tB + NOTE_DUR), 0, 67, 100, false)
 reaper.MIDI_Sort(tk_rp)
 
--- Track 2: ReaSynth click, panned hard-right — ONE note coincident with the late mGB note (tB),
+-- Track 2: ReaSynth click, panned hard-right: ONE note coincident with the late mGB note (tB),
 -- an independent same-instant absolute reference.
 reaper.InsertTrackAtIndex(1, true)
 local t_ck = reaper.GetTrack(0, 1)

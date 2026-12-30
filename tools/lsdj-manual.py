@@ -43,7 +43,7 @@ EMBED_MODEL     = "BAAI/bge-small-en-v1.5"  # 384-dim, ONNX, ~80MB on first run
 EMBED_DIM       = 384
 
 # fastembed defaults its model cache to $TMPDIR/fastembed_cache, which in the
-# devcontainer is /tmp — wiped on every rebuild, forcing a re-download (and a
+# devcontainer is /tmp, wiped on every rebuild, forcing a re-download (and a
 # HF_HUB_OFFLINE=0 override) each time. Pin it to a persistent folder one level
 # above the repo root, alongside `resources/`. Override with RETROPLUG_FASTEMBED_CACHE.
 FASTEMBED_CACHE = Path(os.environ.get("RETROPLUG_FASTEMBED_CACHE",
@@ -66,7 +66,7 @@ _FNAME_RX = re.compile(
     r"^LSDj_(\d+)_(\d+)(?:_(\d+))?([a-z])?(?:_[A-Za-z]+)?\.pdf$"
 )
 
-# Free-form "X.Y[.Z][letter]" — used for changelog headers and CLI version.
+# Free-form "X.Y[.Z][letter]", used for changelog headers and CLI version.
 _FREE_RX = re.compile(
     r"^(\d+)\.(\d+)(?:\.(\d+))?([a-z])?$"
 )
@@ -502,8 +502,8 @@ def cmd_index(args: argparse.Namespace) -> int:
     for m in manuals:
         print(f"    LSDj {m.version_str}  ({m.path.name})", file=sys.stderr)
 
-    # Sweep stale flat-layout PNGs left over from the previous single-PDF
-    # incarnation. Per-version images now live under lsdj_manual_images/<ver>/.
+    # Sweep stray PNGs at the top of the images dir (a flat layout an earlier run
+    # may have left behind). Per-version images live under lsdj_manual_images/<ver>/.
     if MANUAL_IMG_DIR.exists():
         for p in MANUAL_IMG_DIR.iterdir():
             if p.is_file() and p.suffix.lower() == ".png":

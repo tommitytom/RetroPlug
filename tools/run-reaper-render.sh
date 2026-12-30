@@ -18,7 +18,7 @@
 # ':'-separated); exported to Reaper as RETROPLUG_PACK_PATH.
 #
 # Isolation is keyed off RP_JOB_TAG (default: the project basename) so concurrent renders of
-# different projects don't collide — see tools/reaper-env.sh.
+# different projects don't collide; see tools/reaper-env.sh.
 #
 # Dependencies (one-time): xvfb, jackd2, libgtk-3-0t64 (Dockerfile).
 

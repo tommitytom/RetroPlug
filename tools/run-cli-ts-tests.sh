@@ -267,7 +267,7 @@ out="$TMP/run-session.log"
 check "a test file calling runSession fails the run" 1 $?
 contains "the refusal says what to use instead" "$out" "runSession is for a session file run by path"
 
-# 5c. The SDK calls the console packs' cases make (declared when they moved out of RetroPlug), each called once on a
+# 5c. The SDK calls the console packs' cases make (they live outside RetroPlug), each called once on a
 #     live Game Boy: a declaration naming a member the session lacks fails here. A leg of its own, because section 5
 #     copies one file by name.
 S3FIX="$TMP/surface3b"
@@ -396,7 +396,7 @@ check "a partly placed sample still builds the kit" 0 $?
 contains "the clipped slot is warned about, with the compiler's reason" "$TMP/build-kit-clip.err" \
 	"warning: sample 1 (big.wav): the kit's sample space ran out"
 
-#     A filter flag with no --gain is the case the old RPC refused outright (`Field named 'gain' not found`), so it is
+#     A filter flag with no --gain sends a request with no `gain` field, which the RPC must accept, so it is
 #     driven here through the real flags: the build exits 0, and the bank differs from the same spec's without the flag,
 #     which is what proves the effect reached the chain rather than being dropped.
 echo '{ "name": "TST", "build": [{ "file": "tone.wav", "name": "SQR" }] }' >"$TMP/kit-filter.json"
@@ -776,10 +776,10 @@ wait "$pid"
 check "an interrupt hook that calls tjs.exit ends the session with its code" 5 $?
 absent "...and never shows the exit's marker" "$out" "taken by the embedder's exit hook"
 
-# 6h. tjs.exit returns to the launcher. txiki's exit called C exit() from inside the JS call, so main's frame (the
-#     Teardown, the providers, the runtime) never unwound on a NORMAL exit - the launchpad a session claimed never got
-#     its close bytes - and an error thrown in the same turn as a tjs.exit(0) was lost with exit 0. With txiki's exit
-#     hook the exit unwinds like a thrown session or a Ctrl-C, so the same teardown runs, and the hook records what was
+# 6h. tjs.exit returns to the launcher. A C exit() from inside the JS call would leave main's frame (the
+#     Teardown, the providers, the runtime) never unwound on a NORMAL exit - the launchpad a session claimed would never
+#     get its close bytes - and an error thrown in the same turn as a tjs.exit(0) would be lost with exit 0. With txiki's
+#     exit hook the exit unwinds like a thrown session or a Ctrl-C, so the same teardown runs, and the hook records what was
 #     pending when exit was called. RETROPLUG_TEARDOWN_TRACE=1 makes the teardown say it ran.
 #     The reference counts on these paths are checked by building this script against an assertions build:
 #     `RETROPLUG_CLI=build-dbg/bin/retroplug-cli tools/run-cli-ts-tests.sh`, where a rejection's reason an exit path
@@ -836,7 +836,7 @@ contains "...and prints its usage" "$EX/tool.err" "usage: lsdj-rom info"
 absent "...and does not report a failed session" "$EX/tool.err" "session eval failed"
 absent "...and never shows the exit's marker" "$EX/tool.err" "taken by the embedder's exit hook"
 #     An exit with a microtask queued behind it: nothing may run JS once the exit has been taken, so the job never runs
-#     (before the fork honoured that, it did, and its side effects were the session's last word).
+#     (if it did, its side effects would be the session's last word).
 printf '%s\n' 'setTimeout(() => {' '  Promise.resolve().then(() => console.log("ran after exit"));' \
 	'  tjs.exit(0);' '}, 0);' >"$EX/after-exit.js"
 out="$TMP/run-exit-after.log"
@@ -854,7 +854,7 @@ check "an exit the engine swallows still exits 0" 0 $?
 absent "...and the job queued behind it never ran either" "$out" "ran after exit"
 #     A listener that ends the session ITSELF: its exit's uncatchable marker is the unwinding, not an error, so the
 #     listener's status stands and nothing prints the marker. Both listeners a session can install - a rejection's and
-#     the module's load event - go through a path that used to dump it.
+#     the module's load event - go through a path that could dump it.
 printf '%s\n' 'addEventListener("unhandledrejection", () => tjs.exit(2));' \
 	'Promise.reject(new Error("nothing caught this"));' >"$EX/listener-exit.js"
 out="$TMP/run-exit-listener.log"
@@ -862,9 +862,9 @@ timeout 20 "$CLI" "$EX/listener-exit.js" >"$out" 2>&1
 check "an unhandledrejection listener that exits ends the session with its code" 2 $?
 quiet "...and the exit's marker is not printed as an error" "$out"
 #     A listener that HANDLES a rejection: e.promise.catch() (or a .catch on one still queued) makes quickjs-ng tell the
-#     tracker the promise is handled, which removes and frees that promise's entry. The dispatch used to walk the list in
-#     place, so it then read, unlinked and freed the entry it was dispatching again (a segfault here), or held a pointer
-#     to the next one; the fork's dispatch now takes each entry off the list before its event goes out.
+#     tracker the promise is handled, which removes and frees that promise's entry. A dispatch that walked the list in
+#     place would then read, unlink and free the entry it was dispatching again (a segfault here), or hold a pointer
+#     to the next one; the fork's dispatch takes each entry off the list before its event goes out.
 printf '%s\n' '__rp_keepAlive();' 'addEventListener("unhandledrejection", (e) => {' \
 	'  e.preventDefault();' '  e.promise.catch(() => {});' \
 	'  setTimeout(() => { console.log("handled in its own listener"); tjs.exit(0); }, 100);' '});' \

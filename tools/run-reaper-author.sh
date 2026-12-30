@@ -16,7 +16,7 @@
 #                RETROPLUG_AUTOLOAD_PROJECT directly (build it via tools/author-rplg.js
 #                or tools/author-lsdj-rplg.js).
 #
-# Isolation is keyed off RP_JOB_TAG (default: the output basename) — see tools/reaper-env.sh.
+# Isolation is keyed off RP_JOB_TAG (default: the output basename); see tools/reaper-env.sh.
 
 set -euo pipefail
 
@@ -37,7 +37,7 @@ fi
 
 export REAPER_AUTHOR_DEST="$DEST"
 # Absolutize the render dir: the author lua stamps it into the .rpp's RENDER_FILE, and Reaper
-# resolves a relative RENDER_FILE against the .rpp's own directory (not the repo root) — so a
+# resolves a relative RENDER_FILE against the .rpp's own directory (not the repo root), so a
 # relative dir would scatter the render next to the fixture. Absolute keeps the output in build/.
 export REAPER_AUTHOR_RENDER_DIR="$(realpath -m "$RENDER_DIR")"
 
@@ -78,7 +78,7 @@ echo "  HOME=$HOME  config=$REAPER_CFG"
 [ -n "${RETROPLUG_AUTOLOAD_PROJECT:-}" ] && echo "  autoload=$RETROPLUG_AUTOLOAD_PROJECT"
 
 # The .rpp fixtures are gitignored (derived), and git can't track an empty dir, so on a fresh
-# checkout the destination directory doesn't exist — Main_SaveProjectEx would then silently write
+# checkout the destination directory doesn't exist: Main_SaveProjectEx would then silently write
 # nothing. Create it, and drop any prior artifact so the settle-poll keys on THIS run's save.
 mkdir -p "$(dirname "$DEST")"
 rm -f "$DEST"

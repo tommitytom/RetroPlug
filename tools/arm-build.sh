@@ -9,7 +9,7 @@
 #     RETROPLUG_PGO=use tools/arm-build.sh                 # keep the profile tools/pgo-build.sh build-arm left
 #                                                          # (any other run reconfigures RETROPLUG_PGO=off)
 #
-# Requires a host build/ first (build.sh) — the cross build reuses its host-native tjsc + sameboy_pb12
+# Requires a host build/ first (build.sh): the cross build reuses its host-native tjsc + sameboy_pb12
 # (build-time codegen tools that can't run as aarch64). Deploy the result with e.g.:
 #   scp build-arm/bin/retroplug-sdl root@<device>:/mnt/mmc/MUOS/application/RetroPlug/retroplug-sdl
 set -euo pipefail
@@ -21,7 +21,7 @@ targets=("$@"); [[ ${#targets[@]} -eq 0 ]] && targets=(retroplug-sdl)
 # The sysroot the toolchain links against (assemble once).
 [[ -f .arm64/sysroot/usr/include/SDL2/SDL.h ]] || tools/arm-sysroot.sh
 
-# Host-native build-time tools (must exist — run build.sh for a host build first).
+# Host-native build-time tools (must exist; run build.sh for a host build first).
 tjsc="$repo/build/dpfjs/deps/lv_binding_js/deps/txiki/tjsc"
 pb12="$repo/build/sameboy-bootroms/sameboy_pb12"
 modc="$repo/build/bin/retroplug-modc"

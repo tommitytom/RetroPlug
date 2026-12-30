@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Regenerates packages/lsdj/ts/fixtures.ts — a base64-embedded set of
+// Regenerates packages/lsdj/ts/fixtures.ts: a base64-embedded set of
 // real LSDj .sav bytes for the pure-TS test tier (which cannot read disk). The
 // matching decode reference lives as JSON under packages/lsdj/ts/test/golden/ and is imported
 // directly (esbuild inlines JSON). Source savs are the committed liblsdj content
@@ -12,12 +12,12 @@ import { fileURLToPath } from "node:url";
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SAV_DIR = resolve(REPO, "packages/lsdj/ts/test/savs");
 
-// The full set of liblsdj content-bearing savs — content-rich AND spanning EVERY
+// The full set of liblsdj content-bearing savs: content-rich AND spanning EVERY
 // decode branch (the version predicates sit at fmt 4/5/6/7/8/9/10/11/16, with
 // nothing between; fmt12..15/17..22 share fmt11/16's paths). Goldens:
 // packages/lsdj/ts/test/golden/<key>.json. Embedding all of them makes the pure-TS decode
-// oracle self-sufficient — it covers the same branch surface as the (deletable)
-// C++/liblsdj differential.
+// oracle self-sufficient: it covers the branch surface a C++/liblsdj differential
+// would.
 const FIXTURES = [
   ["lsdj499", "lsdj499.sav"], // fmt3  (fmt<4 vibrato, <5 synth, <8 command, <11 fill)
   ["lsdj620", "lsdj620.sav"], // fmt4

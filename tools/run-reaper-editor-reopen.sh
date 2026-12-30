@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 #
-# Regression test for the DAW close→reopen project-state-loss bug: in a DAW, load a
-# project into the plugin, close the editor window, reopen it — and the editor drops
-# back to the start menu instead of showing the loaded project.
+# Regression test for DAW close→reopen project-state loss: in a DAW, load a
+# project into the plugin, close the editor window, reopen it, and the editor must
+# show the loaded project rather than drop back to the start menu.
 #
-# Reproduces it in the isolated headless harness (tools/reaper-env.sh): float the RetroPlug
+# Drives that in the isolated headless harness (tools/reaper-env.sh): float the RetroPlug
 # editor (start menu), click the "Load mGB" row to load a system through the UI (so the project
-# shows — the system grid), then close and reopen the editor and check what it shows. It
+# shows: the system grid), then close and reopen the editor and check what it shows. It
 # classifies each LVGL snapshot (RETROPLUG_SCREENSHOT_PATH) as the START MENU (a large text PNG)
 # or a loaded PROJECT (a small, mostly-black grid PNG).
 #
-#   PASS (exit 0): the reopened editor still shows the project  — bug fixed.
-#   FAIL (exit 1): the reopened editor shows the start menu     — bug present.
+#   PASS (exit 0): the reopened editor still shows the project.
+#   FAIL (exit 1): the reopened editor shows the start menu.
 #   SKIP (exit 2): couldn't click-load the project (setup issue), result inconclusive.
 #
 # Keyboard input doesn't reach the plugin editor under headless Reaper, so the project is loaded
@@ -19,7 +19,7 @@
 # PluginUI::onMouse → LVGL). The click target is derived from the floating FX window geometry;
 # override with RP_LOAD_X_OFF / RP_LOAD_Y_OFF if the layout shifts.
 #
-# NOT part of CI — it needs a full DAW + X stack. Run via `pnpm reaper:editor-reopen`
+# NOT part of CI: it needs a full DAW + X stack. Run via `pnpm reaper:editor-reopen`
 # (builds retroplug-vst3 first) or directly.
 set -euo pipefail
 
@@ -33,7 +33,7 @@ LOAD_Y_OFF="${RP_LOAD_Y_OFF:-110}"
 GRID_MAX_BYTES="${RP_GRID_MAX_BYTES:-2500}"
 W=1280; H=720
 
-# Isolated headless stack — cold plugin scan (RP_SCAN_FRESH) to reproduce the class-id hazard.
+# Isolated headless stack: cold plugin scan (RP_SCAN_FRESH) to reproduce the class-id hazard.
 : "${RP_JOB_TAG:=editor-reopen}"
 RP_SCAN_FRESH=1 RP_SCREEN_W=$W RP_SCREEN_H=$H
 export RP_SCAN_FRESH RP_SCREEN_W RP_SCREEN_H
@@ -52,7 +52,7 @@ RETROPLUG_SCREENSHOT_INTERVAL_MS=400 \
   reaper -cfgfile "$REAPER_CFG/reaper.ini" -nosplash "$SCRIPT_DIR/reaper-editor-reopen.lua" >"$SIGDIR/reaper.log" 2>&1 & REAPER_PID=$!
 
 # Wait for the editor to float AND actually render a frame, then snapshot the start menu. Poll
-# generously — under concurrent suite load a fresh-scan editor can take a while to come up.
+# generously; under concurrent suite load a fresh-scan editor can take a while to come up.
 for _ in $(seq 1 90); do grep -q floated "$SIGDIR/rp-editor-reopen-lua.log" 2>/dev/null && break; sleep 0.5; done
 reaper_wait_snapshot "$SNAP" "${RP_EDITOR_TIMEOUT:-45}" || true
 sleep 1
@@ -71,7 +71,7 @@ loaded_sz=0
 for attempt in $(seq 1 6); do
   xdotool mousemove "$CX" "$CY" 2>/dev/null || true
   sleep 0.3
-  # Hold the press for a few LVGL indev frames — an instant click can be missed.
+  # Hold the press for a few LVGL indev frames: an instant click can be missed.
   xdotool mousedown 1 2>/dev/null || true; sleep 0.3; xdotool mouseup 1 2>/dev/null || true
   for _ in $(seq 1 16); do
     sleep 0.5

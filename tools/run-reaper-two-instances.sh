@@ -3,7 +3,7 @@
 # Repro for "loading a SECOND RetroPlug instance crashes the host" (reported against Renoise).
 #
 # Every other reaper check runs exactly ONE instance, so nothing in the loop covers the state two
-# instances share: two control-plane runtimes in one process, and — once both editors are open — two
+# instances share: two control-plane runtimes in one process, and, once both editors are open, two
 # LVGL displays driven from one UI thread. This floats N editors in headless Reaper and watches
 # whether the host is still alive afterwards.
 #
@@ -13,19 +13,19 @@
 # while the others live) instead of just "reaper exited".
 #
 #   PASS (exit 0): every instance + editor coexisted, and closing one left the others alive.
-#   FAIL (exit 1): the host died — the last stage marker names where.
+#   FAIL (exit 1): the host died; the last stage marker names where.
 #   SKIP (exit 2): the run never got that far (usually a failed plugin scan).
 #
-# NOT part of CI — needs a full DAW + X stack. Run via `pnpm reaper:two-instances` (builds
+# NOT part of CI: needs a full DAW + X stack. Run via `pnpm reaper:two-instances` (builds
 # retroplug-vst3 first) or directly.
 #
 # Env:
 #   RETROPLUG_VST3_NAME  which built VST3/CLAP to host (default: retroplug)
-#   RP_TWO_FORMAT        vst3 (default) or clap — Renoise and Reaper can disagree about which format
+#   RP_TWO_FORMAT        vst3 (default) or clap: Renoise and Reaper can disagree about which format
 #                        they load, and the two take entirely different code paths in DPF
 #   RP_TWO_COUNT         how many instances to load (default: 2)
 #   RP_TWO_TIMEOUT       seconds to wait for the run to reach "done" (default: 90)
-#   RP_TWO_AUTOLOAD      .rplg to autoload into EVERY instance (default: none — empty projects).
+#   RP_TWO_AUTOLOAD      .rplg to autoload into EVERY instance (default: none: empty projects).
 #                        An empty editor barely touches LVGL after mount; a loaded one re-renders its
 #                        emulator tile every frame, so pass a project to exercise the shared state.
 set -euo pipefail
@@ -60,7 +60,7 @@ rm -f "$STAGE_LOG" "$LOG"
 
 echo "run-reaper-two-instances: DISPLAY=$DISPLAY  format=$FORMAT  instances=$COUNT  stages=$STAGE_LOG"
 
-# The editors race for one RETROPLUG_SCREENSHOT_PATH, so no snapshot is asserted here — an X grab of
+# The editors race for one RETROPLUG_SCREENSHOT_PATH, so no snapshot is asserted here: an X grab of
 # the whole screen below shows the windows instead.
 if [ -n "${RP_TWO_AUTOLOAD:-}" ]; then export RETROPLUG_AUTOLOAD_PROJECT="$RP_TWO_AUTOLOAD"; fi
 RP_STAGE_LOG="$STAGE_LOG" RP_TWO_COUNT="$COUNT" RP_TWO_FX="$FX_TOKEN: RetroPlug" \
@@ -93,7 +93,7 @@ cat "$STAGE_LOG" 2>/dev/null || true
 echo "----------------------"
 
 # LVGL/DPF assertions print before the host goes down and name the failing invariant, so surface them
-# either way — they survive even when the process is killed by a signal that leaves no other trace.
+# either way: they survive even when the process is killed by a signal that leaves no other trace.
 ASSERTS="$(grep -iE 'assert|Sanitizer|Segmentation|SIGSEGV|SIGABRT|terminate called|lv_' "$LOG" 2>/dev/null | head -20 || true)"
 if [ -n "$ASSERTS" ]; then
     echo "--- host log (assertions / faults) ---"
@@ -113,7 +113,7 @@ if ! grep -q '^done$' "$STAGE_LOG" 2>/dev/null; then
     exit 2
 fi
 echo "PASS: $COUNT instances + $COUNT editors coexisted, and closing one left the others alive."
-# Informational, never the verdict — so guard it: under `set -e` a bare `[ -f x ] && echo` would take
+# Informational, never the verdict, so guard it: under `set -e` a bare `[ -f x ] && echo` would take
 # the whole script down with status 1 whenever the grab is missing (no ffmpeg), right after PASS.
 if [ -f "$SHOT" ]; then echo "      screen grab: $SHOT"; fi
 exit 0

@@ -144,7 +144,7 @@ printf '%s\n' "$LISTED" | grep -q -F -x -e "$FAKE_PORT" \
     || { cat "$TMP/list.log" >&2; fail "the standalone does not list the fake device"; }
 PORT="$FAKE_PORT"
 
-# The MIDI selection is the PROJECT's now (a `midi` section), so a leg that wants hardware inputs to reach the shared
+# The MIDI selection is the PROJECT's (a `midi` section), so a leg that wants hardware inputs to reach the shared
 # stream autoloads a project that asks for them. The section is the shell-free form (packages/midi/ts/configSection.ts):
 # an explicit "every input" choice, or the named ports a rig saved.
 writeproject() {  # writeproject <path> <midi-section-json>
@@ -176,7 +176,7 @@ grep -qF "$KEYS" "$TMP/idle.log" || { cat "$TMP/idle.log" >&2; fail "the shared 
 echo "  ok: nothing selected, nothing claimed; unclaimed, the device's notes reach the shared stream"
 
 # 2) Left connected last session: reclaimed before the audio device opens and before the stream opens a hardware port,
-#    and excluded from the stream. The virtual ports open at once now (the stream is up before any project is applied),
+#    and excluded from the stream. The virtual ports open at once (the stream is up before any project is applied),
 #    so the claim cannot precede MIDI opening - what it still precedes is the first hardware open, which must never
 #    happen for the claimed port at all.
 setcfg "cfg['controlSurface'] = {'input': '$PORT', 'output': '$PORT', 'enabled': True, 'device': 'Launchpad Pro [MK3]'}"
@@ -248,7 +248,7 @@ grep -qF "MIDI out: '$PORT' is held by the control surface" "$TMP/scan.log" \
     || { cat "$TMP/scan.log" >&2; fail "the Settings output pointed at the device was not held back"; }
 # A scan's held edge is Windows-only (midi/PortFilter.hpp's scanSuspendsInputs): an ALSA input is shared, so the scan hears the
 # very port the stream holds and the stream must not close it - doing so costs the user their MIDI and an audio restart
-# for the scan's seconds. A "suspended" line here means that regression is back.
+# for the scan's seconds. A "suspended" line here means the scan closed them anyway.
 grep -q 'hardware inputs suspended' "$TMP/scan.log" \
     && { cat "$TMP/scan.log" >&2; fail "the scan closed the shared stream's hardware inputs off Windows"; }
 echo "  ok: a real scan found and confirmed the device, saved it, and claimed it mid-session - its notes stop, others' do not, the shared output steps aside"

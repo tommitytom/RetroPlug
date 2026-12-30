@@ -408,7 +408,7 @@ def main():
 
     # Startup sync latency: LSDj first onset relative to host t=0
     # (which is where click[0] fires). Negative would mean LSDj
-    # somehow led the host — should never happen.
+    # somehow led the host, should never happen.
     latency_ms = lsdj_ms[0] - click_ms[0]
     print()
     print(f"startup latency:  {latency_ms:+.2f} ms")

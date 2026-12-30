@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Headless smoke for the SDL2 standalone (retroplug-sdl). Boots the FULL React/LVGL UI over the real
-# Engine with no display server and no audio hardware (SDL's `dummy` video + audio drivers — `dummy` is
+# Engine with no display server and no audio hardware (SDL's `dummy` video + audio drivers: `dummy` is
 # always compiled in, unlike `offscreen`, which the macOS libsdl.org framework omits), then exercises the
 # standalone-only seams the plugin/JACK harnesses can't reach: on-screen render, the MIDI-clock transport
 # estimator, multi-output audio, window resize, and the close guard.
@@ -157,7 +157,7 @@ echo "  ok: window resize clamps to the minimum"
 
 # 5) Mouse wheel: a real SDL_MOUSEMOTION + SDL_MOUSEWHEEL pair through the SDL queue reaches the handler with
 #    the sign intact, dispatched at the motion-tracked cursor (non-zero = the motion landed; the window is
-#    whatever size the UI settles on, so don't pin the centre). Only the SDL half — the scroll it drives is
+#    whatever size the UI settles on, so don't pin the centre). Only the SDL half; the scroll it drives is
 #    shared with the plugin/UI-test hosts and is asserted end-to-end (rows move, bounded at both ends) by
 #    `pnpm test:ui wheel-scroll`.
 run wheel 60 RETROPLUG_SDL_TEST_WHEEL=-3

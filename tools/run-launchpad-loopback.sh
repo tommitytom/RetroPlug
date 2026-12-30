@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Prove that a large SysEx survives RetroPlug's MIDI seam, with no hardware attached.
 #
-# Until the M3 widening, RtMidi was told to ignore SysEx outright and the standalone capped MIDI at 3 bytes,
-# so a Launchpad's bulk-LED message (hundreds of bytes) could not cross in either direction. A Launchpad
+# If RtMidi ignores SysEx, or the standalone caps MIDI at 3 bytes, a Launchpad's bulk-LED message
+# (hundreds of bytes) cannot cross in either direction. A Launchpad
 # itself cannot test the RECEIVE half - it sends notes and CCs, and only emits SysEx in reply to an inquiry -
 # so this loops our own virtual output back to our own virtual input and checks a whole-surface repaint
 # arrives byte-identical.

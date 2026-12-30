@@ -17,7 +17,7 @@
 #                        (colon-separated, e.g. a console pack's own build); the CLI loads them from beside itself.
 #
 # Populates <dest>/retroplug-cli/bin/. The sdk/ directory materializes itself on first run.
-# (Future: the consumer devcontainer pulls the binaries from a GitHub release instead of this local copy.)
+# (A consumer devcontainer could instead pull the binaries from a GitHub release.)
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

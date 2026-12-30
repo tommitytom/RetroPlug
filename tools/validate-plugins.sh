@@ -8,10 +8,10 @@
 # during image build). Exits non-zero if any validator failed; runs all of
 # them regardless so a single failure doesn't hide the rest.
 #
-# A MISSING validator or a MISSING bundle is also a failure. It used to warn and
-# leave the return code at 0, which made a run that validated nothing at all
+# A MISSING validator or a MISSING bundle is also a failure. Warning and
+# leaving the return code at 0 would make a run that validated nothing at all
 # indistinguishable from a clean pass - and CI runs this, so the one job meant to
-# prove the plugins load could have been proving nothing for any length of time
+# prove the plugins load could prove nothing for any length of time
 # without a red build. The linux job installs both validators and builds both
 # bundles immediately before, so there is no case where skipping is the correct
 # answer there.
@@ -26,7 +26,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 BIN_DIR="${RETROPLUG_BIN_DIR:-$REPO_DIR/build/bin}"
 
-# Which built plugin to validate (RETROPLUG_*_NAME override the legacy default so the
+# Which built plugin to validate (RETROPLUG_*_NAME override the default name so the
 # plugin can be validated by the same script).
 CLAP_PLUGIN="$BIN_DIR/${RETROPLUG_CLAP_NAME:-retroplug}.clap"
 VST3_PLUGIN="$BIN_DIR/${RETROPLUG_VST3_NAME:-retroplug}.vst3"

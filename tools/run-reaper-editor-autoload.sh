@@ -11,9 +11,9 @@
 # plane and checks the editor shows that project (the system grid), not the start menu.
 #
 #   PASS (exit 0): the editor shows the autoloaded project.
-#   FAIL (exit 1): the editor shows the start menu — the project wasn't reflected.
+#   FAIL (exit 1): the editor shows the start menu: the project wasn't reflected.
 #
-# NOT part of CI — needs a full DAW + X stack. Run via `pnpm reaper:editor-autoload`
+# NOT part of CI: needs a full DAW + X stack. Run via `pnpm reaper:editor-autoload`
 # (builds retroplug-vst3 + authors the fixture first) or directly.
 set -euo pipefail
 
@@ -27,7 +27,7 @@ W=1280; H=720
 
 [ -e "$AUTOLOAD" ] || { echo "run-reaper-editor-autoload: fixture $AUTOLOAD missing (run: node tools/author-rplg.js)" >&2; exit 1; }
 
-# Isolated headless stack — cold plugin scan (RP_SCAN_FRESH) to reproduce the class-id hazard.
+# Isolated headless stack: cold plugin scan (RP_SCAN_FRESH) to reproduce the class-id hazard.
 : "${RP_JOB_TAG:=editor-autoload}"
 RP_SCAN_FRESH=1 RP_SCREEN_W=$W RP_SCREEN_H=$H
 export RP_SCAN_FRESH RP_SCREEN_W RP_SCREEN_H
@@ -41,7 +41,7 @@ RETROPLUG_SCREENSHOT_PATH="$SNAP" \
 RETROPLUG_SCREENSHOT_INTERVAL_MS=400 \
   reaper -cfgfile "$REAPER_CFG/reaper.ini" -nosplash "$SCRIPT_DIR/reaper-editor-open.lua" >"$RP_LOG_DIR/reaper-editor-autoload.log" 2>&1 & REAPER_PID=$!
 
-# Poll for the LVGL snapshot instead of a fixed sleep — robust when the suite runs concurrently.
+# Poll for the LVGL snapshot instead of a fixed sleep, robust when the suite runs concurrently.
 reaper_wait_snapshot "$SNAP" "${RP_EDITOR_TIMEOUT:-45}" || true
 reaper_env_down
 trap - EXIT INT TERM

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Assemble the aarch64 (glibc 2.35) sysroot the cross toolchain links against, into .arm64/sysroot.
 # One-time (per checkout / after a dep change). The Ubuntu 22.04 arm64 package set the handheld's crosstool
-# (tools/arm-build.sh, and the feature/handheld-perf device run) links against, so a locally cross-built binary is
+# (tools/arm-build.sh) links against, so a locally cross-built binary is
 # glibc- and lib-compatible with the device (glibc 2.38 ceiling). CI builds no aarch64 SDL binary: its build jobs run
 # ubuntu-24.04 and ubuntu-24.04-arm hosts, whose SDL is 2.30, so that package set does not match them.
 #
 # How: download the Ubuntu 22.04 arm64 base rootfs, use proot + qemu-aarch64-static to `apt-get
 # --download-only` the -dev packages + their full dependency closure (download never invokes the arm dpkg,
 # which proot can't drive), then extract every .deb with the HOST dpkg-deb (no emulation), and relativize the
-# absolute .so symlinks so the cross-linker resolves them inside the sysroot. No root, no docker — proot is
+# absolute .so symlinks so the cross-linker resolves them inside the sysroot. No root, no docker: proot is
 # userspace. Re-run with --force to rebuild from scratch.
 #
 #   tools/arm-sysroot.sh [--force]
@@ -56,12 +56,12 @@ done
 echo "    extracted $n packages"
 rm -f "$sysroot"/var/cache/apt/archives/*.deb "$sysroot/root/fetch.sh"
 
-# The device runs PipeWire 1.0.x, but jammy ships libpipewire 0.3.48 — whose headers predate
+# The device runs PipeWire 1.0.x, but jammy ships libpipewire 0.3.48, whose headers predate
 # `pw_buffer.requested` (added 0.3.49) and whose .so lacks symbols (e.g. pw_stream_get_time_n) that the
 # PortAudio fork's PipeWire backend uses, so retroplug-sdl won't cross-build against it. Overlay the noble
 # (24.04) arm64 libpipewire/libspa 1.0.x -dev + runtime .so on top: 1.0.x is ABI-compatible with the device's
 # 1.0.4 at runtime, and the overlaid .so is only a link stub (the device's own libpipewire resolves it at run
-# time) — the binary's glibc floor stays 2.38 (pinned by the toolchain headers), unaffected by these debs.
+# time): the binary's glibc floor stays 2.38 (pinned by the toolchain headers), unaffected by these debs.
 pw_ver="1.0.5-1ubuntu3.3"
 pw_pool="http://ports.ubuntu.com/ubuntu-ports/pool/main/p/pipewire"
 echo "==> overlaying noble libpipewire/libspa $pw_ver (jammy's 0.3.48 is too old for the PortAudio PipeWire backend)"

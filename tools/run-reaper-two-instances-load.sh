@@ -154,7 +154,7 @@ click_load() { # click_load <track number> <settle-callback> <row y offset>
     return 1
 }
 
-# In dialog mode nothing loads, so there is no settle to wait for — the file browser opening (or
+# In dialog mode nothing loads, so there is no settle to wait for: the file browser opening (or
 # wedging the UI thread) is the whole event. Give it a moment, then let the watch phase judge.
 settle_none() { sleep 3; return 0; }
 
@@ -190,7 +190,7 @@ fail_skip() { echo "SKIP: $1" >&2; reap_host; reaper_env_down; trap - EXIT INT T
 # --- 1. instance 1 up, ROM click-loaded through its editor ---
 wait_for "$SIGDIR/e1-shown" 90 || fail_skip "instance 1 never floated (plugin scan failed? see $LOG)"
 reaper_wait_snapshot "$SNAP" "${RP_EDITOR_TIMEOUT:-45}" || fail_skip "instance 1's editor never rendered"
-place_editor 1 10 60 || true   # left half — see place_editor on why they must not overlap
+place_editor 1 10 60 || true   # left half; see place_editor on why they must not overlap
 sleep 1
 PHASE="loading instance 1"
 LOAD_ROW_NAME="Load mGB" click_load 1 settle_grid "$LOAD_Y_OFF" || fail_skip "could not click-load the ROM into instance 1 (adjust RP_LOAD_X_OFF/Y_OFF)"

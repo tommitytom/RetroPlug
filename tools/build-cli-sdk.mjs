@@ -1,7 +1,7 @@
 // Build the Node addon's retroplug-cli test SDK (packages/native/node/test): the CLI binary embeds the cli shared
 // set's `rp:sdk` host instead (cli/sdkModule.ts, tools/embed-sdk.mjs), which also loads the launch packs. This one
 // loads no pack. It is the reusable authoring layer, pre-bundled so a consumer repo (e.g.
-// bliptoaster) can write + run CLI test sessions with only esbuild (bundle a test) and tsc (typecheck it) —
+// bliptoaster) can write + run CLI test sessions with only esbuild (bundle a test) and tsc (typecheck it):
 // no copy of this package's src/ tree. Mirrors tools/build-session.js, but bundles the cli/sdk.ts BARREL
 // once (into a reusable module) instead of a single session. (The script-node bundle, the protocol nodes, is embedded
 // in the binary.)
@@ -13,7 +13,7 @@
 //                         imports named symbols from it; esbuild re-bundles it into the test's session.js,
 //                         which retroplug-cli evals. Node-free at runtime; expects only the CLI host
 //                         globals (globalThis[Symbol.for("plugin")].__rpcSend, tjs.exit).
-//   retroplug-cli.d.ts  — the curated public interface (cli/sdk-types.d.ts, copied verbatim).
+//   retroplug-cli.d.ts:  the curated public interface (cli/sdk-types.d.ts, copied verbatim).
 import { buildSync } from "esbuild";
 import { mkdirSync, copyFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";

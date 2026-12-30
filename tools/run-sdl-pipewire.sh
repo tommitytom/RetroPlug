@@ -3,7 +3,7 @@
 # PipeWire device-selection check for the SDL2 standalone (retroplug-sdl), in BOTH audio modes: the PortAudio
 # backend and the SDL2 one. The SDL smoke (tools/run-sdl-smoke.sh) runs on the null device, so nothing there covers
 # WHICH output device a real backend picks - the failure users actually hit ("no sound, and Settings doesn't show a
-# device selected"), because RetroPlug was playing into a sink they weren't listening to.
+# device selected"), because RetroPlug playing into a sink they aren't listening to.
 #
 # This stands up a PRIVATE PipeWire server (its own XDG_RUNTIME_DIR) with three null sinks and asserts the device the
 # standalone opens in each configuration: the session default is followed, an explicit pick beats it, a stale pick falls
@@ -18,8 +18,8 @@
 # The server is deliberately session-manager-free. Everything the check needs - the sinks AND the "default" metadata
 # object that normally only wireplumber creates - is declared as `context.objects` in a daemon-only config, so the
 # objects exist the moment the daemon is up. wireplumber needs logind/dbus and exits without them in a container, which
-# made an earlier version of this check silently degenerate (no metadata, so every expectation collapsed onto the
-# priority fallback and only one case failed, intermittently). Nothing here asserts audio FLOW except the wide-output
+# would leave this check silently degenerate (no metadata, so every expectation collapses onto the
+# priority fallback). Nothing here asserts audio FLOW except the wide-output
 # legs, which need a session manager to link a stream's ports and start their own (that leg starts it).
 #
 # `rp-decoy` exists to keep every assertion discriminating: it always outranks the others on priority.session and is
@@ -110,7 +110,7 @@ cleanup() {
 trap cleanup EXIT
 
 # ---- the private server -------------------------------------------------------------------------------
-# PIPEWIRE_CONFIG_DIR is set on the daemon only — exporting it would send clients looking for a client.conf
+# PIPEWIRE_CONFIG_DIR is set on the daemon only: exporting it would send clients looking for a client.conf
 # that isn't there.
 cp /usr/share/pipewire/pipewire.conf "$TMP/pwconf/pipewire.conf"
 cat > "$TMP/pwconf/pipewire.conf.d/99-retroplug-test.conf" <<'CONF'
@@ -138,8 +138,8 @@ pw-cli info 0 >/dev/null 2>&1 \
 SINKS=$(pw-cli ls Node 2>/dev/null | grep -c 'node.name = "rp-\(decoy\|high\|low\)"')
 [ "$SINKS" -eq 3 ] || { echo "error: expected 3 test sinks, found $SINKS" >&2; cat "$TMP/pipewire.log" >&2; exit 1; }
 
-# setdefault <node.name>|none — and PROVE it took, so a silent metadata failure can't quietly turn every
-# expectation into the priority fallback (which is exactly how the first version of this check went flaky).
+# setdefault <node.name>|none, and PROVE it took, so a silent metadata failure can't quietly turn every
+# expectation into the priority fallback (which would make the check flaky).
 setdefault() {
     local want="$1" got
     if [ "$want" = none ]; then
@@ -197,8 +197,8 @@ writecfg auto
 run auto-default ""
 check "Auto (no flag) opens PortAudio's PipeWire on the session default" "PipeWire|RetroPlug High Priority"
 
-# The regression this exists for: the session default wins over the sink that outranks it on
-# priority.session. Before the fix the backend went purely by priority and played into rp-decoy.
+# What this exists for: the session default wins over the sink that outranks it on
+# priority.session. A backend going purely by priority would play into rp-decoy.
 setdefault rp-low
 writecfg portaudio
 run session-default portaudio; check "PortAudio follows the session default sink" "PipeWire|RetroPlug Low Priority"
