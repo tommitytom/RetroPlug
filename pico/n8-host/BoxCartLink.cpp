@@ -213,9 +213,12 @@ void BoxCartLink::drain(const Writer& writer, std::uint32_t nowMs) {
         return;
     }
     if (lateProbeDue_) {
-        // A late ack's second probe, once the guard's turn has said the same read held no 'k': a sync is bytes a menu
-        // reads. It goes at the next drain, and the ring waits for it.
+        // A late ack's second probe, N8Link::lateProbeHold's rule: once the guard's turn has said the same read held no
+        // 'k' (a sync is bytes a menu reads), and with none of the guard's probes awaiting its answer, which the link
+        // probe would drop with the stale input or read past. The ring waits meanwhile, 100 ms at most: the ROM drops
+        // what comes unframed.
         if (turn.writeProbe) writeProbe(writer);
+        if (s_.guard.probeAwaited(now)) return;
         lateProbeDue_ = false;
         probe_ = Probe::Pending;
         return;

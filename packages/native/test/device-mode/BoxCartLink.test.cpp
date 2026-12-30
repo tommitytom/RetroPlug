@@ -1059,6 +1059,7 @@ TEST_CASE("a late ack does not re-probe a raw link inside a split SysEx: the rin
     REQUIRE(syncs() == 1);
     r.back = {0xF5, 0x00, 0x7F};
     r.drain();
+    r.drain(100);  // the guard's probe has had its window
     r.drain();
     CHECK(syncs() == 2);
 }
@@ -1115,7 +1116,8 @@ TEST_CASE("an ack heard again on a link still raw after the second probe does no
     REQUIRE_FALSE(r.link.framed());
     r.back = {0xF5, 0x00, 0x7F};
     r.drain();
-    r.drain();  // the second probe's sync
+    r.drain(100);  // the guard's probe has had its window
+    r.drain();     // the second probe's sync
     r.drain(100);  // unanswered again: raw
     REQUIRE_FALSE(r.link.framed());
     std::size_t syncs = 0;
@@ -1124,6 +1126,7 @@ TEST_CASE("an ack heard again on a link still raw after the second probe does no
     r.back = {0xF5, 0x00, 0x7F};
     r.drain();
     r.drain(100);
+    r.drain();
     CHECK_FALSE(r.link.framed());
     syncs = 0;
     for (const Bytes& w : r.writes) syncs += w == Bytes{0xF4, 0x00} ? 1 : 0;
@@ -1147,6 +1150,42 @@ TEST_CASE("a late ack and the menu's 'k' in one read: the menu wins, and no seco
     r.drain();
     r.drain();
     CHECK(r.writes.size() == before);  // neither a sync nor the ring's note
+}
+
+TEST_CASE("a late ack while the guard's probe awaits its answer: the second probe waits, so a menu's 'k' is heard",
+          "[device-mode][box][box-link]") {
+    ScriptedRig r;
+    r.link.setConnected(true);
+    r.drain();
+    r.drain(100);  // raw, and the guard's first probe is written: its answer is awaited for 100 ms
+    REQUIRE_FALSE(r.link.framed());
+    REQUIRE(r.writes.back() == Bytes{0xF0, 0x2A, 0x74, 0xF7});
+    const std::size_t before = r.writes.size();
+    r.back = {0xF5, 0x00, 0x7F};
+    r.drain();
+    REQUIRE(r.push(note(0x90, 60, 100)));
+    r.drain();
+    CHECK_FALSE(r.link.quietForRead());
+    SECTION("a RESET behind the ack: the menu answers the guard") {
+        r.back = {'k'};
+        r.drain(20);
+        CHECK(r.link.atMenu());
+        CHECK(r.writes.size() == before);
+    }
+    SECTION("a game: the probe goes once the guard's window has closed, and what waited is framed behind it") {
+        r.drain(90);
+        CHECK(r.writes.size() == before);  // the ROM would drop the note, unframed
+        for (int i = 0; i < 5 && r.writes.size() == before; ++i) r.drain(5);
+        REQUIRE(r.writes.size() == before + 1);
+        CHECK(r.writes.back() == Bytes{0xF4, 0x00});
+        r.back = {0xF5, 0x00, 0x7F};
+        r.drain();
+        CHECK(r.link.framed());
+        REQUIRE(r.writes.size() == before + 2);
+        const Bytes& w = r.writes.back();
+        REQUIRE(w.size() == 8);  // the sender's sync, and the note in a frame
+        CHECK((w[2] == 0xF5 && w[4] == 0x90 && w[5] == 60 && w[6] == 100));
+    }
 }
 
 TEST_CASE("the box's link writes no probe in the drain that hears the menu answer", "[device-mode][box][box-link]") {
