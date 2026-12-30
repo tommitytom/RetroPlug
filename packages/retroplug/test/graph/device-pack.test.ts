@@ -223,6 +223,21 @@ test("a scenario may import what its package's retroplug.requires names, as it m
   expect(run.ok, `the toolchain refused the scenario:\n${run.out}${run.err}`).toBe(true);
 });
 
+test("a missing argument is named by its flag", async () => {
+  const flags = ["--name", "flags", "--heap-bytes", "65536", "--out-dir", `${OUT}/flags`];
+  for (const missing of ["--name", "--heap-bytes", "--out-dir"]) {
+    const at = flags.indexOf(missing);
+    const child = tjs.spawn(
+      [tjs.env.RP_NODE || "node", "scripts/build-device-pack.mjs", "--entry", `${FIXTURES}/scenario.ts`,
+       ...flags.slice(0, at), ...flags.slice(at + 2)],
+      { stdout: "pipe", stderr: "pipe" },
+    );
+    const [err, status] = await Promise.all([readText(child.stderr), child.wait()]);
+    expect(status.exit_status, missing).toBe(2);
+    contains(err, `build-device-pack: ${missing} is required`);
+  }
+});
+
 test("the whole-core scan skips the package's app module, and only it", async () => {
   // The control plane's half is the desktop's (zod's), so the one module the manifest names as `app` is not scanned: a
   // pack whose app calls what the engine lacks still proves its core. Every OTHER module is scanned, so a zod module

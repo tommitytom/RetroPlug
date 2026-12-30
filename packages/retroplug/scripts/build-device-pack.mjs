@@ -168,7 +168,7 @@ function parseArgs(argv) {
     if (!key || i + 1 >= argv.length) usage(`unknown or incomplete argument ${argv[i]}`);
     out[key] = argv[i + 1];
   }
-  for (const need of ["name", "heapBytes", "outDir"]) if (!out[need]) usage(`--${need} is required`);
+  for (const need of ["--name", "--heap-bytes", "--out-dir"]) if (!out[known[need]]) usage(`${need} is required`);
   if (!out.entry && !out.scenario) usage("--entry or --scenario is required");
   if (out.entry && out.scenario) usage("--entry and --scenario name different things; pass one");
   if (out.typesUnder && !out.entry) usage("--types-under holds a pack's types, so it goes with --entry");
@@ -273,7 +273,7 @@ function declaredDependencyDirs() {
   const out = [];
   for (const spec of [...Object.keys(dependencies ?? {}), ...requires]) {
     if (!spec.startsWith("@retroplug/")) continue;
-    const link = join(dirname(manifest), "node_modules", spec);
+    const link = join(found.dir, "node_modules", spec);
     if (existsSync(link)) out.push(realpathSync(link));
   }
   return out;
