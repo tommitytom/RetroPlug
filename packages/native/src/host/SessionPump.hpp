@@ -17,12 +17,12 @@
 // Each host keeps its own LOOP - the CLI's SIGINT handling and unbounded keep-alive, the test host's bounded spin and
 // its deadline - and asks this for one turn of it.
 //
-// THE EXIT (section 8) is the pump's too: txiki freezes `tjs` before an embedder can wrap it, and its tjs.exit called C
-// exit() from inside the JS call, so a session that exited normally ended the process with main's frame - the launcher's
-// Teardown, the providers, the runtime - never unwinding (a claimed Launchpad never got its close bytes). The pump
-// installs txiki's exit HOOK instead: tjs.exit records its status here and throws an uncatchable error, so the session
-// unwinds like a thrown one and both hosts' mains return. A host that installs no hook (the plugin, the SDL standalone)
-// keeps txiki's own exit.
+// THE EXIT (section 8) is the pump's too: txiki freezes `tjs` before an embedder can wrap it, and its own tjs.exit
+// calls C exit() from inside the JS call, which would end the process on a normal exit with main's frame - the
+// launcher's Teardown, the providers, the runtime - never unwound (a claimed Launchpad never gets its close bytes). The
+// pump installs txiki's exit HOOK instead: tjs.exit records its status here and throws an uncatchable error, so the
+// session unwinds like a thrown one and both hosts' mains return. A host that installs no hook (the plugin, the SDL
+// standalone) keeps txiki's own exit.
 
 #include "dpfjs/host/TjsHostRuntime.hpp"  // the shared txiki/QuickJS host (+ tjs.h/quickjs.h)
 

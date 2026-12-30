@@ -20,8 +20,8 @@
 # block that calls target_sources() on retroplug-cli has to come after retroplug-cli is defined. Move
 # an include() and the failure is a confusing "unknown target", not a clear one.
 
-# quickjs.h's directory. Spelled out at six call sites before; it is deep enough that a typo in one
-# of them would fail confusingly, and short enough here to read.
+# quickjs.h's directory. One definition for its call sites: it is deep enough that a typo in one of them
+# would fail confusingly, and short enough here to read.
 set(RP_QUICKJS_INCLUDE "${DPFJS_PATH}/deps/lv_binding_js/deps/txiki/deps/quickjs")
 
 # reflect-cpp's templates instantiate enough COMDAT sections that any TU leaning on it (RenderHost, the
@@ -118,7 +118,7 @@ set_target_properties(retroplug-packs PROPERTIES
     CXX_STANDARD_REQUIRED ON
     POSITION_INDEPENDENT_CODE ON)  # linked into the shared plugin module, through the backend
 
-# retroplug-backend: the Backend as a static library: everything except a host
+# retroplug-backend: the Backend as a static library, everything except a host
 # entry point, so both the test host (retroplug-host) and the DPF plugin compose the SAME
 # Engine/Backend/ScriptHost. Includes + links are PUBLIC so consumers inherit them.
 add_library(retroplug-backend STATIC
@@ -192,7 +192,7 @@ set_target_properties(retroplug-backend PROPERTIES
     POSITION_INDEPENDENT_CODE ON  # linked into the shared plugin module (below)
 )
 
-# retroplug-host: the test host: the backend lib + a main() that evals a TS bundle over the
+# retroplug-host, the test host: the backend lib + a main() that evals a TS bundle over the
 # __rpcSend bridge. Output binary lands in build/bin/. It loads the launch packs (src/main.cpp): the native tier
 # runs it with the bundled lookup off, so a file meets only the packs it puts on RETROPLUG_PACK_PATH.
 add_executable(retroplug-host src/main.cpp src/host/SessionPump.cpp)
@@ -338,7 +338,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/bundles.cmake)
 # --- retroplug-sdl: the SDL2 standalone for framebuffer handhelds (Anbernic / muOS) + plain Linux.
 # muOS has no X11 (fbdev + Mali EGL only), so the DPF/pugl JACK standalone can't run there. This host
 # reuses the WHOLE core: retroplug-backend (Engine + cores + txiki) + lvgl-js-native (the LVGL/React
-# bridge) + the SAME embedded cp/ui bundles the plugin links; and provides its own SDL2 window / audio /
+# bridge) + the SAME embedded cp/ui bundles the plugin links; and provides its own SDL2 window / audio.
 # Part of the default `all` target, so build.sh builds it and CI covers it. Its deps are in-tree submodules
 # (portaudio, and rtmidi through the midi package) or already required (SDL2 at root scope for gamepad input);
 # PortAudio adds no new system lib to build - ALSA is present, and libpipewire-0.3 (if installed) just upgrades it
@@ -404,8 +404,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/plugin.cmake)
 # --- UI test harness -------------------------------------------------------------------------------
 # retroplug-ui-test boots the React UI on a headless software LVGL display
 # (RenderCore) driven by the BackendFacade RPC (UiHarness). Only built on demand (not ALL). Reuses
-# UI_BUNDLE_C + the app-modules target
-# defined above the plugin.
+# UI_BUNDLE_C + the app-modules target defined above the plugin.
 
 add_executable(retroplug-ui-test
     test/ui/UiRunner.cpp

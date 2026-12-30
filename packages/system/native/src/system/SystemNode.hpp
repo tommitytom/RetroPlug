@@ -391,9 +391,9 @@ struct SystemNode {
     }
     void writeQueues(std::uint32_t) noexcept {}
 
-    // Each input in queue order, the inputs in this order: serialIn, midi, bytes, buttons. The order matters on the NES, where MIDI and bytes land in the same FIFO
-    // (a flushed byte message drops the MIDI queued ahead of it). Before prepareForBlock, so it runs before
-    // the core.
+    // Each input in queue order, and the inputs in this order: serialIn, midi, bytes, buttons. The order matters on the
+    // NES, where MIDI and bytes land in the same FIFO (a flushed byte message drops the MIDI queued ahead of it).
+    // Before prepareForBlock, so it runs before the core.
     void applyInputs() noexcept {
         auto& in = static_cast<Self*>(this)->inputs;
         for (const rp_message& m : in.serialIn.messages())

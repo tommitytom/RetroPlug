@@ -109,9 +109,8 @@ function(retroplug_bundles name)
         # and every contract module, one esbuild code-splitting build whose outputs are named modules, so the context the
         # two share holds ONE copy of each (one set of registries, one React) and a pack's modules can link to them by
         # name. retroplug-modc writes the shared modules as one ordered table (rp_app_modules, registered by the host
-        # before it evaluates anything: host/js/SharedModules) and each host entry as the array it always was
-        # (rp_cp_bundle, rp_ui_bundle), now importing the table's modules by name. Built for every list, as the control
-        # plane always was.
+        # before it evaluates anything: host/js/SharedModules) and each host entry as an array of its own (rp_cp_bundle,
+        # rp_ui_bundle), now importing the table's modules by name. Built for every list.
         set(_app_dir "${_dir}/app-modules")
         set(_cp_c "${_dir}/cp-bundle_data.c")
         set(_ui_c "${_dir}/ui-bundle_data.c")

@@ -15,10 +15,9 @@
 // codec and the JS runtime.
 //
 // The two systems are two mGBs on SameBoy, the Game Boy ROM committed at packages/mgb/rom/mGB.gb: one embedded, one
-// loaded from that file. (The addon loads no pack, so no NES leg
-// can run: spec/07's Node item.) Both hosts still power their cores on in the fixed state
-// (RETROPLUG_DETERMINISTIC=1), since the two are separate processes and each would otherwise draw a power-on state
-// of its own.
+// loaded from that file. (The addon loads no pack, so there is no NES leg: spec/07's Node item.) Both hosts power
+// their cores on in the fixed state (RETROPLUG_DETERMINISTIC=1), since the two are separate processes and each
+// would otherwise draw a power-on state of its own.
 
 import { test, before } from "node:test";
 import assert from "node:assert/strict";

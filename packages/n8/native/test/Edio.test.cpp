@@ -236,15 +236,15 @@ TEST_CASE("Edio framing matches the golden byte for byte", "[n8]") {
             std::uint8_t vram[rp::n8::Menu::kVramBytes], palette[rp::n8::Menu::kPaletteBytes];
             s = rp::n8::Menu(edio).vramDump(vram, palette);
         } else if (c.op == "loadRom") {
-            // As the cases were recorded: an sdPath boots what
-            // the card holds, else the ROM goes to usb-games/<romName>.
+            // As the cases were recorded: an sdPath boots what the card holds, else the ROM goes to
+            // usb-games/<romName>.
             const auto        srm    = fromHex(a.srm.value_or(""));
             const bool        upload = !a.path;
             const std::string path   = upload ? "usb-games/" + a.str.value_or("") : *a.path;
             std::uint16_t     index  = 0;
             s = rp::n8::bootRom(edio, path, {bytes.data(), bytes.size()}, {srm.data(), srm.size()},
                                 upload ? rp::n8::Upload::Always : rp::n8::Upload::Never, &index);
-            CHECK(index == 0x45);  // the map index that client parsed from the case's reply
+            CHECK(index == 0x45);  // the map index in the case's reply
         } else {
             FAIL("unknown golden op: " << c.op);
         }
@@ -339,7 +339,7 @@ TEST_CASE("Menu.vramDump sends '*v' and splits the 2048+16 reply", "[n8]") {
 
 TEST_CASE("Menu.install tells a missing map index from a failed install", "[n8]") {
     // A 0 status and then no index: the ROM is installed, and the failure says where it came, so a caller that boots
-    // regardless (the Pico box always has) can tell it from the install's own timeout.
+    // regardless (the Pico box does) can tell it from the install's own timeout.
     FakeSerialPort port;
     port.queue({0x00});
     Edio           edio(port);

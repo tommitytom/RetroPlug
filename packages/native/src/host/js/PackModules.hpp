@@ -30,7 +30,7 @@ inline constexpr std::chrono::seconds kHostReadyDeadline{10};
  *  - a module whose own name starts with `pack:` may import only a name of `contracts` that does not start with `rp:`
  *    (a contract module, or a host module's facade); anything else, relative names included, is refused, naming the
  *    pack module and the specifier, before txiki's import map is consulted. Every other module's imports go to txiki's
- *    normalizer and loader as before;
+ *    normalizer and loader;
  *  - `globalThis.__rp_packList()` returns, as JSON, every pack of `table` with a part other than the native one: its
  *    id, name, version, part kinds, provides and requires, in load order;
  *  - `globalThis.__rp_packRefused(id, reason, skipLater)` records "pack <id> is refused: <reason>" in `table`'s

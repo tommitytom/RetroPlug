@@ -348,9 +348,9 @@ public:
         }
 
         // A driver the RUN does not have is not a mute: a saved "pipewire" on a boot where the server is not up yet, a
-        // saved "wasapi" on a machine without it, must fall back to the automatic choice with a warning, which is what
-        // the automatic resolution gives. The status then names the driver that really opened (below),
-        // so Settings shows where the sound is going rather than what the file asked for.
+        // saved "wasapi" on a machine without it, must fall back to the automatic choice with a warning. The status
+        // then names the driver that really opened (below), so Settings shows where the sound is going rather than what
+        // the file asked for.
         PaHostApiIndex hostIdx = request.driver.empty() ? paHostApiNotFound : hostApiForDriver(request.driver);
         if (!request.driver.empty() && !hostApiHasOutput(hostIdx)) {
             std::fprintf(stderr, "[retroplug-sdl] audio: driver '%s' is not in this PortAudio, using the automatic choice\n",
@@ -420,8 +420,8 @@ public:
         const PaDeviceInfo* deviceInfo = Pa_GetDeviceInfo(dev);
         StreamInfo          info;
         // The device's OWN host API, not the one the choice resolved to: a last-resort device can belong to another
-        // (the platform default), and a status or log line naming the requested driver while another one plays is the
-        // bug that made "I picked PipeWire, Settings says PipeWire, and it is ALSA" possible.
+        // (the platform default), and a status or log line naming the requested driver while another one plays would
+        // let Settings say PipeWire over a stream that is ALSA.
         info.driver       = driverId(*Pa_GetHostApiInfo(deviceInfo->hostApi));
         info.device       = deviceInfo->name;
         info.channels     = request.channels;

@@ -70,7 +70,7 @@ void AppState::onRestored(void* ctx) { static_cast<AppState*>(ctx)->controlSurfa
 void waitForUiStartup(AppState& a) {
     const bool waitsForSurface = a.providers.startedNamed("launchpad");
     const Uint32 start = SDL_GetTicks();
-    // Two bounds. The control surface's restore keeps the 500 ms this rendezvous has always had: a claim that lands
+    // Two bounds. The control surface's restore waits 500 ms: a claim that lands
     // late would be a second, unquantised launch. The AUDIO apply gets longer, because the alternative is opening the
     // device on the defaults at the 500 ms mark and reopening it when the late apply arrives - two opens, two
     // re-rates, and on a slow handheld the second one is audible. A UI that never applies still starts on the

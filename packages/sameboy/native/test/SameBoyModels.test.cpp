@@ -1,8 +1,7 @@
-// Reproduces "the SGB SameBoy models do not work": drive the real mGB ROM under
-// each selectable SameBoyModel and assert the emulator actually boots and runs:
-// the framebuffer must become non-uniform (a booted GB renders content) and the
-// APU must produce signal. The DMG/CGB models pass; the SGB variants
-// (Sgb / SgbPal / Sgb2) are expected to fail here, pinning the bug.
+// Drives the real mGB ROM under each selectable SameBoyModel, the SGB variants (Sgb
+// / SgbPal / Sgb2) included, and asserts the emulator actually boots and runs: the
+// framebuffer must become non-uniform (a booted GB renders content) and the APU
+// must produce signal.
 //
 // Run via `pnpm test:plugin` (target retroplug-audio-test).
 

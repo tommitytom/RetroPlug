@@ -158,10 +158,9 @@ struct MidiClockSync {
 
     double outBpm() const { return active ? bpm : manualBpm; }
     // An external master wins while it is there; otherwise the local transport decides. That local transport
-    // starts STOPPED, because a running
-    // transport is not idle state, it is a clock: the LSDj/risa sync roles turn it into link-port bytes, so
-    // a playing one would start a SYNC=MIDI cart running at 120 BPM the moment it booted, with nothing plugged in.
-    // Non-sync use (mGB, an un-synced cart) never looks at the transport.
+    // starts STOPPED, because a running transport is not idle state, it is a clock: the LSDj/risa sync roles turn
+    // it into link-port bytes, so a playing one would start a SYNC=MIDI cart running at 120 BPM the moment it
+    // booted, with nothing plugged in. Non-sync use (mGB, an un-synced cart) never looks at the transport.
     bool   outPlaying() const { return active ? !stopped : manualPlaying; }
 
 };

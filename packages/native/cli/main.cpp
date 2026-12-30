@@ -292,9 +292,9 @@ int main(int argc, char** argv) try {
         ~Teardown() {
             engine.clearGraph();
             rp_stop_providers(providers);
-            // RETROPLUG_TEARDOWN_TRACE: say the exit ran. Before the exit hook below, this line was never reached on a
-            // normal exit - tjs.exit() ended the process from inside the JS call, so main's frame never unwound - and a
-            // claimed Launchpad kept its Programmer mode. tools/run-cli-ts-tests.sh's section 6h asserts it.
+            // RETROPLUG_TEARDOWN_TRACE: say the exit ran. Without the exit hook below, a normal exit never reaches this
+            // line - txiki's tjs.exit() ends the process from inside the JS call, so main's frame never unwinds - and a
+            // claimed Launchpad keeps its Programmer mode. tools/run-cli-ts-tests.sh's section 6h asserts it.
             if (std::getenv("RETROPLUG_TEARDOWN_TRACE") != nullptr)
                 std::fprintf(stderr, "teardown: graph cleared, providers stopped\n");
         }
@@ -326,10 +326,10 @@ int main(int argc, char** argv) try {
     });
 
     // globalThis.tjs.exit is txiki's own, and this launcher installs nothing over it: txiki freezes `tjs` before an
-    // embedder can wrap it, and the refused set was a TypeError left pending for the whole run. A session's exit reaches
-    // main through txiki's exit HOOK, which the session pump installs below (host/SessionPump.hpp): the status is
-    // recorded and the JS stack unwinds instead of the process ending inside the call, so the Teardown above - the graph,
-    // the providers, the runtimes - runs on a NORMAL exit as it already did for a thrown session and for Ctrl-C.
+    // embedder can wrap it, and the refused set would be a TypeError left pending for the whole run. A session's exit
+    // reaches main through txiki's exit HOOK, which the session pump installs below (host/SessionPump.hpp): the status
+    // is recorded and the JS stack unwinds instead of the process ending inside the call, so the Teardown above - the
+    // graph, the providers, the runtimes - runs on a NORMAL exit as it does for a thrown session and for Ctrl-C.
 
     // globalThis.__rp_keepAlive: a long-running session (MIDI bridge) calls it to switch the pump from the
     // bounded batch backstop to run-until-exit (see the pump loop below).

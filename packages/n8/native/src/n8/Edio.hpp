@@ -15,8 +15,8 @@
 // is it thread-safe: on the desktop N8Link and N8Host serialise every use, and the Pico has one thread. Nor is it
 // re-entrant: the frame being written and the name being listed are the object's, so nothing a call runs inside it (a
 // Progress, a listDir visitor, a transport's idle hook pumping USB inside a wait) may call the same Edio; a MIDI
-// forward from inside a wait waits for the call. The same bytes go out in the same order as the TS and C++ clients it
-// replaced, which edio-golden.json holds (packages/n8/native/test), but for a refusal, which sends nothing.
+// forward from inside a wait waits for the call. The bytes each call sends, and their order, are what edio-golden.json
+// records (packages/n8/native/test), but for a refusal, which sends nothing.
 //
 // One write per frame: a command's header, its arguments and as much of its payload as fits a 256-byte scratch in the
 // object go out in one Transport::write, and a larger payload follows in further writes. That is the Pico's rule
@@ -83,9 +83,9 @@ struct Status {
 const char* codeName(Code code);
 const char* stepName(Step step);
 
-// The text of a failure, which the CLI prints and BlipToaster and the hardware lab read, so its wording is fixed:
-// into `out` (NUL-terminated, cut to `capacity`), the length written (less than the text's own when it
-// was cut). `path` is the call's path, which a few texts name (a mkdir's, an install's, a file not found). "" for Ok.
+// The text of a failure, which the CLI prints and BlipToaster and the hardware lab read, so its wording is fixed: into
+// `out` (NUL-terminated, cut to `capacity`), the length written (less than the text's own when it was cut). `path` is
+// the call's path, which a few texts name (a mkdir's, an install's, a file not found). "" for Ok.
 std::size_t describe(const Status& status, char* out, std::size_t capacity, std::string_view path = {});
 
 // How long each kind of wait lasts, in ms. One table of defaults on every Edio, which a caller may change; a call that

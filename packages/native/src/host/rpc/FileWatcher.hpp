@@ -6,7 +6,7 @@
 // The file watcher a host hands HostRpcService (spec/02): the two calls the service forwards and nothing else, so the
 // service, and every includer of its header, is clear of a watcher library's headers and of its link. The native one
 // (retroplug-file-watcher's NativeFileWatcher, over efsw) is what the plugin builds; a host that watches nothing passes
-// nothing, and drainChangedPaths then answers empty while setWatchedRoms answers false, as watching off always did.
+// nothing, and drainChangedPaths then answers empty while setWatchedRoms answers false, as with watching off.
 //
 // Policy is the caller's: this reports paths that changed, and the control plane's TS decides what a change means.
 class FileWatcher {

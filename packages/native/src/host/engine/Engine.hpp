@@ -186,11 +186,11 @@ public:
     // The completions since the last drain, oldest first, and a progress entry for each running job that reported
     // progress since then. A write still in the ring is not here: it is collected by a later drain.
     std::vector<rp::host::JobCompletion> drainJobs();
-    // Jobs outstanding: taken and not yet drained. The old writes below are not among them: nobody collects one.
+    // Jobs outstanding: taken and not yet drained. The system-id writes below are not among them: nobody collects one.
     std::size_t jobsOutstanding() const;
     // A write into system `id`'s work RAM at `offset`, the region readRam returns, on the job path with no completion:
-    // the old system-id write (EngineRpcService::writeRam, QueuedInvoker::writeRam). False, queuing nothing, for an
-    // empty write, a system the last published plan does not place, and a full command ring; a write past the region is
+    // the system-id write (EngineRpcService::writeRam, QueuedInvoker::writeRam). False, queuing nothing, for an empty
+    // write, a system the last published plan does not place, and a full command ring; a write past the region is
     // dropped where it applies, as the RPC refuses one first from the published size.
     bool writeRam(SystemId id, std::uint32_t offset, std::vector<std::uint8_t> bytes);
     // writeRam's twin aimed at the battery, at the offsets readSram returns (EngineRpcService::writeSram,

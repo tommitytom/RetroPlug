@@ -202,9 +202,10 @@ TEST_CASE("a pack requiring one an Engine refused is refused there too, naming t
 
 TEST_CASE("a script reload refused at its replan leaves the registry sound beside a loaded pack", "[packs-engines]") {
     // A pack's types carry its id (rp.<id>.), and a script pack's carry its own, which may not begin rp., so a loaded
-    // pack cannot hold a type a script generation holds: a clash over the type the undo needs is unreachable, and PackLoader.test.cpp holds a clash against a built-in instead. What remains
-    // is the undo itself: test.clash's second version drops test.clash.tone while the running document places it, so
-    // the replan is refused and the swap undone, with a loaded pack synced in the same window.
+    // pack cannot hold a type a script generation holds: a clash over the type the undo needs is unreachable, and
+    // PackLoader.test.cpp holds a clash against a built-in instead. What remains is the undo itself: test.clash's
+    // second version drops test.clash.tone while the running document places it, so the replan is refused and the swap
+    // undone, with a loaded pack synced in the same window.
     const auto script = [](bool withTone) {
         return std::string(R"JS(
 globalThis.__rp_scriptNodes = globalThis.__rp_scriptNodes || [];

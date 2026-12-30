@@ -776,10 +776,10 @@ wait "$pid"
 check "an interrupt hook that calls tjs.exit ends the session with its code" 5 $?
 absent "...and never shows the exit's marker" "$out" "taken by the embedder's exit hook"
 
-# 6h. tjs.exit returns to the launcher. A C exit() from inside the JS call would leave main's frame (the
-#     Teardown, the providers, the runtime) never unwound on a NORMAL exit - the launchpad a session claimed would never
-#     get its close bytes - and an error thrown in the same turn as a tjs.exit(0) would be lost with exit 0. With txiki's
-#     exit hook the exit unwinds like a thrown session or a Ctrl-C, so the same teardown runs, and the hook records what was
+# 6h. tjs.exit returns to the launcher. A C exit() from inside the JS call would leave main's frame (the Teardown, the
+#     providers, the runtime) never unwound on a NORMAL exit - the launchpad a session claimed would never get its close
+#     bytes - and an error thrown in the same turn as a tjs.exit(0) would be lost with exit 0. With txiki's exit hook
+#     the exit unwinds like a thrown session or a Ctrl-C, so the same teardown runs, and the hook records what was
 #     pending when exit was called. RETROPLUG_TEARDOWN_TRACE=1 makes the teardown say it ran.
 #     The reference counts on these paths are checked by building this script against an assertions build:
 #     `RETROPLUG_CLI=build-dbg/bin/retroplug-cli tools/run-cli-ts-tests.sh`, where a rejection's reason an exit path
@@ -894,10 +894,10 @@ out="$TMP/run-listener-catch-exit.log"
 timeout 20 "$CLI" "$EX/listener-catch-exit.js" >"$out" 2>&1
 check "a listener that catches its event's promise and then exits ends with its code" 3 $?
 quiet "...and prints nothing" "$out"
-#     A rejection a listener queues waits for the NEXT pass (as one queued behind the last entry always did): a listener
+#     A rejection a listener queues waits for the NEXT pass (as one queued behind the last entry does): a listener
 #     that queues one on every event must not keep a single pass, and so the loop's timers, from ever ending. A timer
 #     that fires once an event has been seen is the proof; how soon the first event comes is the loop's, so the timer
-#     polls for it (a fixed 50 ms raced a loaded runner's first event) and gives up after five seconds.
+#     polls for it (a fixed 50 ms races a loaded runner's first event) and gives up after five seconds.
 printf '%s\n' '__rp_keepAlive();' 'let events = 0;' 'addEventListener("unhandledrejection", (e) => {' \
 	'  events++;' '  e.preventDefault();' '  Promise.reject(new Error("again"));' '});' \
 	'Promise.reject(new Error("first"));' 'const started = Date.now();' \

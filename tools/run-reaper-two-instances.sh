@@ -25,7 +25,7 @@
 #                        they load, and the two take entirely different code paths in DPF
 #   RP_TWO_COUNT         how many instances to load (default: 2)
 #   RP_TWO_TIMEOUT       seconds to wait for the run to reach "done" (default: 90)
-#   RP_TWO_AUTOLOAD      .rplg to autoload into EVERY instance (default: none: empty projects).
+#   RP_TWO_AUTOLOAD      .rplg to autoload into EVERY instance (default: none, so empty projects).
 #                        An empty editor barely touches LVGL after mount; a loaded one re-renders its
 #                        emulator tile every frame, so pass a project to exercise the shared state.
 set -euo pipefail

@@ -40,8 +40,9 @@ struct SystemBuildRequest {
     std::span<const std::uint8_t> rom;
     std::span<const std::uint8_t> sram;       // battery RAM seed (may be empty)
     std::span<const std::uint8_t> savestate;  // savestate seed (may be empty)
-    // The ROM's file stem (a view of the node's setting). A Master System or Game Gear core stages its ROM as a file and
-    // takes its battery stem from that name, and now that its ROM is bytes it has nothing else to name the file by; empty keeps the core's "rom".
+    // The ROM's file stem (a view of the node's setting). A Master System or Game Gear core stages its ROM as a file
+    // and takes its battery stem from that name, and its ROM being bytes it has nothing else to name the file by; empty
+    // keeps the core's "rom".
     std::string_view romName;
     // The largest block the plan this core is built for will run, in frames; 0 for a build outside a plan (a test, a
     // tool), which then keeps the console's default. It is reserved before the core activates, so its audio ring and

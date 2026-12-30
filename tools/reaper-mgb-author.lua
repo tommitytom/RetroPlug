@@ -5,10 +5,8 @@
 -- Output path comes from the REAPER_AUTHOR_DEST env var so the wrapper
 -- controls where it lands.
 --
--- Identical content to reaper-mgb-author.lua (one track, one C-major chord),
--- but instantiates the plugin by its distinct display name
--- ("RetroPlug") and renders to a distinct stem so the two smokes
--- never collide. Letting Reaper add the FX (rather than hand-authoring the
+-- One track, one C-major chord, with the plugin instantiated by its display
+-- name ("RetroPlug"). Letting Reaper add the FX (rather than hand-authoring the
 -- .rpp) is what captures the correct scanned VST3 GUID + the plugin's getState
 -- chunk: a hand-derived UID renders silent.
 

@@ -1,11 +1,11 @@
 #pragma once
 
-// A rig of named MIDI ports for the transport's tests: the midi
-// package's fake backend (midi/FakeMidiBackend.hpp) plus what is particular to a CONTROL SURFACE - a device that answers
-// the Universal Device Inquiry and its layout query. It records everything written and hands back each input's delivery
-// path, so the whole lifecycle - claim, both rings, the close bytes, the loose ports a scan uses - runs with no rtmidi,
-// no MIDI system and nothing plugged in. What it saw is kept OUTSIDE the ports, so it survives their destruction: the
-// close bytes are written moments before the output is dropped, and a test reads them afterwards.
+// A rig of named MIDI ports for the transport's tests: the midi package's fake backend (midi/FakeMidiBackend.hpp) plus
+// what is particular to a CONTROL SURFACE - a device that answers the Universal Device Inquiry and its layout query. It
+// records everything written and hands back each input's delivery path, so the whole lifecycle - claim, both rings, the
+// close bytes, the loose ports a scan uses - runs with no rtmidi, no MIDI system and nothing plugged in. What it saw is
+// kept OUTSIDE the ports, so it survives their destruction: the close bytes are written moments before the output is
+// dropped, and a test reads them afterwards.
 //
 // This is the pack's test support and the headless host's scripted device (packages/native/src/main.cpp): the shape
 // retroplug-launchpad-harness has, a header a host, and only a host, compiles. The device model is an `onSend` hook over

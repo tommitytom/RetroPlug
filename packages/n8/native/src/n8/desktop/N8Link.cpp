@@ -112,7 +112,7 @@ bool N8Link::connect(const std::string& port) {
     streamStatus_    = 0;
     // The cart's at-menu state, on the fresh port and before any producer may push: a menu reads the FIFO as commands,
     // so the state decides whether anything may be streamed at all. A check whose port fails leaves the state as it was
-    // (not the menu), which streams as the link always did, and the stream's own probe asks again at its first turn.
+    // (not the menu), which streams, and the stream's own probe asks again at its first turn.
     atMenu_.store(false, std::memory_order_relaxed);
     guard_.reset();
     if (menuCheck_) {

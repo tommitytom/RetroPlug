@@ -3,11 +3,11 @@
 # Run the whole headless-Reaper leg CONCURRENTLY: build + author once, then fan out all eleven
 # checks (5 audio renders + 6 editor/host checks) in parallel and print a PASS/FAIL summary.
 #
-# Each check runs through the isolated harness (tools/reaper-env.sh) with a distinct RP_JOB_TAG,
-# so they don't share a JACK server, a Reaper config dir, an Xvfb display, or log files, which is
-# what makes them safe to run at the same time (runs on the shared defaults could only go one
-# at a time). Offline render is sample-accurate
-# and wall-clock-independent, so parallel scheduling can't change the audio.
+# Each check runs through the isolated harness (tools/reaper-env.sh) with a distinct RP_JOB_TAG, so
+# they don't share a JACK server, a Reaper config dir, an Xvfb display, or log files, which is what
+# makes them safe to run at the same time (runs on the shared defaults could only go one at a time).
+# Offline render is sample-accurate and wall-clock-independent, so parallel scheduling can't change
+# the audio.
 #
 # Usage:
 #   tools/run-reaper-suite.sh                 # build + author + run all 11
@@ -30,11 +30,11 @@ if [ "${1:-}" = "--list" ]; then printf '%s\n' "${ALL_SCENARIOS[@]}"; exit 0; fi
 
 # ---- concurrency cap ------------------------------------------------------------------------
 # Every scenario stands up its own JACK server, and each jackd mmaps a ~107 MB segment in
-# /dev/shm. Start more at once than /dev/shm can back and the mapping fails: jackd dies with
-# `Bus error (core dumped)`, and the Reaper it was for then waits forever on a server that is
-# gone: parked at 0% CPU, writing no .rc file and never timing out. Dev containers commonly
-# ship a 512 MB /dev/shm, which fits 4, so a fixed default of 8 hangs the whole leg there.
-# Derive it instead, and only ever cap DOWNWARD from the default of 8.
+# /dev/shm. Start more at once than /dev/shm can back and the mapping fails: jackd dies with `Bus
+# error (core dumped)`, and the Reaper it was for then waits forever on a server that is gone,
+# parked at 0% CPU, writing no .rc file and never timing out. Dev containers commonly ship a 512
+# MB /dev/shm, which fits 4, so a fixed default of 8 hangs the whole leg there. Derive it instead,
+# and only ever cap DOWNWARD from the default of 8.
 JACK_SHM_MB=128     # ~107 MB per server, plus slack for reaper's own client segments
 SHM_AVAIL_MB="$(df -Pm /dev/shm 2>/dev/null | awk 'NR==2 {print $4}')"
 if [ -n "$SHM_AVAIL_MB" ] && [ "$SHM_AVAIL_MB" -gt 0 ] 2>/dev/null; then

@@ -17,14 +17,12 @@ namespace rp::host {
 // The engine's host I/O (docs/modular-graph-phase-b3a-design.md section 3.3), for the rp.host I/O nodes: the hosts
 // stage what they receive through the engine and drain what it sends after each block, and these move it between that
 // staging and the plan's queues. [audio], though not allocation-free: midiOut appends one std::vector per message to
-// the buffer the hosts drain. A flat arena, as the staged host
-// MIDI's is (Engine::Staging), is the fix.
+// the buffer the hosts drain. A flat arena, as the staged host MIDI's is (Engine::Staging), is the fix.
 //
-// Host services are looked up by this versioned id so that a change of shape is visible to a node built against the
-// old one. The struct carries no control-surface or cart traffic: the
-// rp.launchpad.surface-in / -out nodes take the device's traffic from their link, and rp.n8.nes pushes at its cart's.
-// Every consumer is in tree (the nodes, the tests' rigs), but a node built against /2 would read a struct a member
-// past its end, so the id moved.
+// Host services are looked up by this versioned id, so a node built against another shape of the struct is refused the
+// lookup instead of reading past the struct's end: a change of shape moves the id. The struct carries no
+// control-surface or cart traffic: the rp.launchpad.surface-in / -out nodes take the device's traffic from their link,
+// and rp.n8.nes pushes at its cart's.
 #define RP_ENGINE_HOST_IO_INTERFACE "rp.engine.host-io/3"
 struct EngineHostIo {
     void* ctx;

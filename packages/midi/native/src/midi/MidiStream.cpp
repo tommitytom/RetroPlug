@@ -341,7 +341,7 @@ void MidiStream::poll(std::vector<Message>& out) {
 
 void MidiStream::send(const std::uint8_t* data, std::size_t n) {
     if (!data || n == 0) return;
-    // The per-message dump: an Inline stream writes it here, as it always has (its caller is the CLI's JS thread, and
+    // The per-message dump: an Inline stream writes it here (its caller is the CLI's JS thread, and
     // one line covers every destination). A THREADED stream's dump is each writer's, because building a string is an
     // allocation and this is the audio callback.
     if (log_.load() && mode_ == OutputMode::Inline) {

@@ -12,8 +12,7 @@
 
 /** Reveal a file or folder in the OS file manager.
  *
- *  Both hosts had their own copy, and both built a SHELL COMMAND by string concatenation with only
- *  double-quotes around the path:
+ *  Never a SHELL COMMAND built by string concatenation with only double-quotes around the path:
  *
  *      std::system(("xdg-open \"" + path + "\" &").c_str());
  *
@@ -23,10 +22,9 @@
  *  next caller to pass a project or ROM path inherits it silently, and there is no reason to keep a
  *  shell in the picture at all. This takes the path as an ARGUMENT, so no quoting exists to escape.
  *
- *  The call is backgrounded: in the foreground, an
- *  "Open Settings Folder" on a Mac standalone blocks the UI thread in waitpid while LaunchServices
- *  starts. Both hosts background it - via a double fork, so the grandchild is
- *  reparented and no zombie is left for a host that never reaps.
+ *  The call is backgrounded: in the foreground, an "Open Settings Folder" on a Mac standalone blocks
+ *  the UI thread in waitpid while LaunchServices starts. Both hosts background it - via a double fork,
+ *  so the grandchild is reparented and no zombie is left for a host that never reaps.
  */
 inline void openPathInFileManager(const std::string& path) {
     if (path.empty()) return;

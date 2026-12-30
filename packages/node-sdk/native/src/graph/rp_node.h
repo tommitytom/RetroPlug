@@ -2,9 +2,9 @@
  *
  * Every node reaches the planner through these structures, whether it is statically linked C++, a
  * downloaded native pack, or a TypeScript node the host wraps. Plain C so a dynamic library built by any
- * compiler can fill it in; nothing here may change shape without bumping RP_ABI_VERSION. Optional
- * capabilities are looked up by versioned string id through get_interface, so they can grow without
- * touching this core table (docs/modular-graph-design.md section 4).
+ * compiler can fill it in; nothing here may change shape without bumping RP_API_LEVEL (rp_pack.h).
+ * Optional capabilities are looked up by versioned string id through get_interface, so they can grow
+ * without touching this core table (docs/modular-graph-design.md section 4).
  *
  * Threads: calls marked [control] run on the control thread and may allocate; calls marked [audio] run
  * on whichever thread drives the block and must not allocate, block, or throw. [control] and [audio]
@@ -87,7 +87,7 @@ struct rp_host {
     void  (*free)(void* ctx, void* ptr);                     /* [control] */
     void  (*log)(void* ctx, int level, const char* message); /* [control] level: RP_LOG_* */
     /* [any] An optional host service by versioned id, or null. This is how host services grow without
-     * bumping RP_ABI_VERSION, the host-side twin of rp_node_vtable.get_interface. */
+     * bumping RP_API_LEVEL, the host-side twin of rp_node_vtable.get_interface. */
     const void* (*get_interface)(const rp_host* host, const char* id);
 };
 
@@ -288,7 +288,7 @@ struct rp_node {
  * relaxation: it lets the host skip a precaution, and a host that ignores it is only more cautious. So a
  * host ignores the bits it does not know (NodeRegistry registers a type whatever its flags hold), and a
  * pack built against a newer header still loads on an older host. A promise no host could safely ignore
- * needs a new RP_ABI_VERSION, not a bit. */
+ * needs a new RP_API_LEVEL, not a bit. */
 enum {
     /* Its prepare_settings reads nothing commit_settings writes (the instance's current settings among
      * them) and writes nothing commit_settings reads (what a commit needs travels in *prepared), and its

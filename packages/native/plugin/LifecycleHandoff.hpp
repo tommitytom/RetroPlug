@@ -44,9 +44,8 @@
 //    suspended. The grace period exists because a format's deactivate and activate are two calls, not one: JACK's and
 //    VST2's pairs take the mutex separately, a tick may land between them, and the pair needs nothing at all if it is
 //    allowed to finish. A paired activate cancels the request, so the routine JACK callback costs nothing.
-//  - **A control-thread deactivate** takes the engine and keeps it too: the
-//    state goes Suspended, and an idle tick must not hand it back to a thread that is not running. The activate that
-//    follows gives it again.
+//  - **A control-thread deactivate** takes the engine and keeps it too: the state goes Suspended, and an idle tick must
+//    not hand it back to a thread that is not running. The activate that follows gives it again.
 //
 // The handshake is a release/acquire flag. run() reads the state with acquire and stores Parked (release) only on
 // ENTRY to a later block, so a block that stored Parked has already declined to touch the engine and the tick, which

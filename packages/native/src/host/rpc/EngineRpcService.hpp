@@ -81,8 +81,8 @@ public:
     // that is neither.
     bool                              cancelOfflineJob(std::uint32_t id);
 
-    // (Live-core debug/inspection: getApuState/readCpu/breakpoints/trace/profiler/…: moved to
-    // DebugRpcService; only the CLI binds that facet.)
+    // (Live-core debug/inspection, getApuState/readCpu/breakpoints/trace/profiler/…, is
+    // DebugRpcService's; only the CLI binds that facet.)
 
     // --- audio render / input drive / transport ---
     bool            pressButton(std::uint32_t id, std::uint32_t button, bool down);

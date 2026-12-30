@@ -8,10 +8,9 @@
 // instead, so stageControllerIn and renderBlocks' controller field still put a pad press where a session reads it,
 // through the surface nodes the document places.
 //
-// Nothing is ever connected, so a session runs unattached exactly as it did when the harness staged into that arena
-// (it decodes presses and sends its LED diff, without the Programmer-mode handshake a link first reporting one brings).
-// What the session sends back is counted, not stored: no headless test reads a Launchpad's LED stream, and counting
-// keeps pushOutput allocation-free as a link's must be.
+// Nothing is ever connected, so a session runs unattached (it decodes presses and sends its LED diff, without the
+// Programmer-mode handshake a link first reporting one brings). What the session sends back is counted, not stored: no
+// headless test reads a Launchpad's LED stream, and counting keeps pushOutput allocation-free as a link's must be.
 
 #include <atomic>
 #include <cstddef>

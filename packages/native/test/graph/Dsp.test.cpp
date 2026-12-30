@@ -97,7 +97,7 @@ std::ptrdiff_t firstDifference(const std::vector<T>& a, const std::vector<T>& b)
 /** The same bits, so a -0.0f where 0.0f was expected counts as a difference where `==` would not. */
 bool sameBits(float a, float b) { return std::memcmp(&a, &b, sizeof(float)) == 0; }
 
-// ---- the padded whole-buffer forms of Sierra Lite and JJN (the textbook arithmetic) -----------------------------
+// ---- the padded whole-buffer forms of Sierra Lite and JJN (forward diffusion) ---------------------------------
 // Codes as floats in [0, 2^bits - 1], so the kernel's streaming form is held to the padded arithmetic bit for bit.
 
 std::vector<float> paddedSierraLite(std::vector<float> buf, int bitDepth) {
@@ -148,9 +148,10 @@ std::vector<float> paddedJjn(std::vector<float> buf, int bitDepth) {
 }
 
 // ---- the kit path's dithers, written out as independent references --------------------------------------------------
-// The two TPDF algorithms and error diffusion as whole-buffer loops, with the kit path's no-dither branch beside them. The RNG is handed in rather than drawn from the
-// buffer here: the kernel salts `inputSeed` itself, so the reference starts from `mt19937(inputSeed ^ salt)`, the word
-// the kernel's `init` seeds. Codes as floats in [0, 2^bits - 1], the same shape the padded references give.
+// The two TPDF algorithms and error diffusion as whole-buffer loops, with the kit path's no-dither branch beside them.
+// The RNG is handed in rather than drawn from the buffer here: the kernel salts `inputSeed` itself, so the reference
+// starts from `mt19937(inputSeed ^ salt)`, the word the kernel's `init` seeds. Codes as floats in [0, 2^bits - 1], the
+// same shape the padded references give.
 
 constexpr std::uint32_t kHighPassTPDFSalt = 0x8064fcc5u; // fold(fnv1a64("HighPassTPDF"))
 constexpr std::uint32_t kShapedTPDFSalt   = 0x262f0818u; // fold(fnv1a64("ShapedTPDF"))
@@ -237,9 +238,8 @@ std::vector<float> noDither(std::vector<float>& buf, int bitDepth) {
 }
 
 // ---- the reference biquad -----------------------------------------------------------------------------------------
-// The eight RBJ calculators and the loop, with types of their own, so
-// this file needs no reflect-cpp or core link: what the kernel's coefficients and its filtered buffer are
-// held to, bit for bit.
+// The eight RBJ calculators and the loop, with types of their own, so this file needs no reflect-cpp or core link: what
+// the kernel's coefficients and its filtered buffer are held to, bit for bit.
 
 constexpr float kPi = 3.14159265358979323846f;
 
@@ -827,13 +827,13 @@ TEST_CASE("Sierra Lite and JJN as past errors give their padded arithmetic's cod
 }
 
 TEST_CASE("the dithers without a padded reference give the old whole-buffer loops' codes", "[dsp][dither]") {
-    // HighPassTPDF (the kit default), ShapedTPDF, ErrorDiffusion and None were held only by the streaming case, which
-    // compares the kernel with itself, and by the eight-code golden, which cannot see a reordering: on silence
-    // (in + 1) * halfScale and in * halfScale + halfScale are both exactly 7.5. The references below are whole-buffer
-    // loops, seeded from the word the kernel salts, over the padded pair's inputs and splits at three depths:
-    // the kit's 4 bits, 8, and 16, where a rounding of `value` one ulp apart reaches a code's boundary often enough to
-    // show. At 4 bits the gap is wide: one ulp of a value near 8 is about a millionth of a code, so a flip is roughly a
-    // one-in-a-million sample (an estimate, not a measurement), which is why the kit baseline cannot see it.
+    // HighPassTPDF (the kit default), ShapedTPDF, ErrorDiffusion and None are otherwise held only by the streaming
+    // case, which compares the kernel with itself, and by the eight-code golden, which cannot see a reordering: on
+    // silence (in + 1) * halfScale and in * halfScale + halfScale are both exactly 7.5. The references below are
+    // whole-buffer loops, seeded from the word the kernel salts, over the padded pair's inputs and splits at three
+    // depths: the kit's 4 bits, 8, and 16, where a rounding of `value` one ulp apart reaches a code's boundary often
+    // enough to show. At 4 bits the gap is wide: one ulp of a value near 8 is about a millionth of a code, so a flip is
+    // roughly a one-in-a-million sample (an estimate, not a measurement), which is why the kit baseline cannot see it.
     std::vector<std::vector<float>> inputs;
     for (std::size_t n = 0; n <= 5; ++n) inputs.push_back(noise(n, 1.3f, 0x51e77b00u + static_cast<std::uint32_t>(n)));
     inputs.push_back(noise(kFrames, 1.3f, 0x51e77b10u));

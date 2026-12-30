@@ -1,7 +1,7 @@
 # Included by packages/native/CMakeLists.txt, which is the only caller. `include()` keeps the
 # CURRENT directory scope, so ${CMAKE_CURRENT_SOURCE_DIR} still means packages/native/ here and every
-# relative source path below resolves exactly as it did inline. (add_subdirectory would NOT: it opens
-# a child scope and re-roots that variable, which is the trap this split is avoiding.)
+# relative source path below resolves as it would inline. (add_subdirectory would NOT: it opens a
+# child scope and re-roots that variable, so every one of those paths would break.)
 #
 # --- native test binaries ---------------------------------------------------------------------------
 # The Catch2 binaries are all EXCLUDE_FROM_ALL and built BY NAME (nothing reads BUILD_TESTING); `pnpm test:plugin`
@@ -75,10 +75,10 @@ foreach(_pm pmgood pmforeign pminternal pmrelative pmthrows pmpending pmdependen
     endforeach()
 endforeach()
 
-# Guards the host runtime: TjsHostRuntime::init's class-id counter sync (the plugin-editor blank-UI fix) and the shared
-# module sets' loader (host/js/SharedModules); it needs the real txiki host, which is the shell's own library, not the
-# backend: the binary links no engine at all, so it is an ordinary binary (a test of the host runtime, not of the
-# engine).
+# Guards the host runtime: TjsHostRuntime::init's class-id counter sync (out of sync, a plugin editor's fresh class ids
+# collide with txiki's and its UI stays blank) and the shared module sets' loader (host/js/SharedModules); it needs the
+# real txiki host, which is the shell's own library, not the backend: the binary links no engine at all, so it is an
+# ordinary binary (a test of the host runtime, not of the engine).
 retroplug_add_test_binary(
     NAME     retroplug-classid-test
     SOURCES  test/plugin/ClassIdReserve.test.cpp
@@ -150,10 +150,10 @@ file(CONFIGURE OUTPUT "${_rp_settings_ts_list}" CONTENT "${_rp_settings_ts_text}
 # what the hosts stage and drain and the hardware nodes drive their fake device links (and the cart's node its real
 # adapters, down to packages/n8/native/test/FakeN8.hpp's serial port), TS nodes run behind the C ABI in the script
 # host, a script node pack loads beside the built-in one into runtimes of its own and reloads, the generation it
-# replaced freed off the audio thread, the protocol script nodes send what the DSP kernel they replaced was recorded
-# sending, every document in buildGraph's goldens, its role goldens among them, plans on it, and an
-# offline job (docs/modular-graph-phase-d2-design.md section 3) runs a document to completion on a worker host of its
-# own, apart from the live plan, as an engine job (docs/modular-graph-phase-d3-design.md section 3) runs a render with a
+# replaced freed off the audio thread, the protocol script nodes send their recorded values, every document in
+# buildGraph's goldens, its role goldens among them, plans on it, and an offline job
+# (docs/modular-graph-phase-d2-design.md section 3) runs a document to completion on a worker host of its own, apart
+# from the live plan, as an engine job (docs/modular-graph-phase-d3-design.md section 3) runs a render with a
 # runtime and an Engine of its own. A hidden bench times a script node per block, another an offline job.
 # Every core in it powers on in a fixed state (packages/testing's Deterministic.cpp), so two identical cores agree.
 # The no-allocation checks count through @retroplug/testing's CountingAllocator. The script tests' bundle
@@ -761,7 +761,7 @@ retroplug_add_test_binary(
     # The Lottie animation the test rasterizes (a real ~5 KB LVGL example asset).
     DEFS     RP_LOTTIE_JSON_PATH="${DPFJS_PATH}/deps/lv_binding_js/deps/lvgl/examples/widgets/lottie/lv_example_lottie_approve.json")
 
-# Guards the node-graph engine (docs/modular-graph-design.md, Phase A): the executor over raw C-ABI
+# Guards the node-graph engine (docs/modular-graph-design.md): the executor over raw C-ABI
 # nodes, the canonical JSON C++ and TS share, descriptors, the C++ authoring layer, the planner's
 # validation codes, plan swaps that keep node state, a node reshaped across a layout change, queues sized
 # by their ports and the drops they report, the rp.core nodes, a no-heap check of the block path, and the rp::dsp

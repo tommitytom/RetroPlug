@@ -110,7 +110,7 @@ public:
     void          setOnConnected(OnConnected fn) { onConnected_ = std::move(fn); }
     // Set once by the owner before any connect, like OnConnected: asked at each connect to seed the state, and what
     // turns the guard on (its probes while streaming). Null on a link with no cart behind it (N8CartLink.test.cpp's
-    // fake device), which then streams whatever it is given, as it always did.
+    // fake device), which then streams whatever it is given.
     void          setMenuCheck(MenuCheck fn) { menuCheck_ = std::move(fn); }
     // [serial thread] What a probe said about where the cart runs (the guard's own, or N8Host's for a submission): the
     // guard takes it as its state at once, so a probe made for a submission trips the guard before that job's pause
@@ -195,7 +195,7 @@ public:
     // BlipToaster's reliable link (transport/N8ReliableLink.hpp). On connect the serial thread sends a sync (F4) and
     // listens ~100 ms for the ROM's ack on the cart's USB back-channel: a ROM that answers gets framed MIDI and
     // re-sends of whatever an NTSC DMC-DMA halt loses - the same sender, and so the same recovery, as the plugin's
-    // emulated N8; one that does not (any other MIDI ROM, an older BlipToaster) gets raw MIDI as before.
+    // emulated N8; one that does not (any other MIDI ROM, an older BlipToaster) gets raw MIDI.
     bool          reliable() const { return reliable_.load(std::memory_order_acquire); }
     std::uint64_t linkResends() const { return linkResends_.load(std::memory_order_relaxed); }
     std::uint64_t linkOutstanding() const { return linkOutstanding_.load(std::memory_order_relaxed); }

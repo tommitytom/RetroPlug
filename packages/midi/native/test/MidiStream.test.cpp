@@ -118,7 +118,7 @@ TEST_CASE("a list of exact names opens exactly those ports") {
     stream.send(note, 3);
     CHECK(backend.sentTo("Interface out").size() == 1);
     CHECK(backend.sentTo("Synth out").empty());
-    CHECK(backend.sentTo("RetroPlug Out").size() == 1);  // the virtual output mirrors, as it always did
+    CHECK(backend.sentTo("RetroPlug Out").size() == 1);  // the virtual output mirrors
 }
 
 TEST_CASE("all devices opens every hardware input, once each, and no virtual one twice") {
@@ -688,10 +688,10 @@ TEST_CASE("a swap behind back-to-back long sends waits a bounded time: one send 
     const auto waited =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
     audio.join();
-    // Inline: one in-flight send plus slack, a quarter of the run (ten sends' time), because a ThreadSanitizer run inside
-    // the parallel kit, or a loaded macOS runner, stretches a 20 ms send and the scheduling around it (a CI run measured
-    // 92 ms against the four sends this was). Chasing the run would wait out most of its 800 ms. Threaded: the writer's
-    // flush deadline plus the send it was already inside, the same invariant with a constant bound.
+    // Inline: one in-flight send plus slack, a quarter of the run (ten sends' time), because a ThreadSanitizer run
+    // inside the parallel kit, or a loaded macOS runner, stretches a 20 ms send and the scheduling around it (measured
+    // in CI: 92 ms). Chasing the run would wait out most of its 800 ms. Threaded: the writer's flush deadline plus the
+    // send it was already inside, the same invariant with a constant bound.
     if (mode == rp::midi::OutputMode::Inline) {
         CHECK(waited < kSends * backend.sendDelayMs / 4);
         CHECK(backend.totalReceived() == static_cast<std::size_t>(kSends));
@@ -1037,7 +1037,7 @@ TEST_CASE("a threaded stream counts the messages a full ring drops, and says so 
 
 TEST_CASE("a threaded stream's close reports the messages its flush abandoned on a wedged port") {
     // The writer counts what a flush's deadline leaves in the ring only as it stops, so the stream has to stop it
-    // BEFORE it reads the count: read first, the line was missing exactly the Note Offs the close gave up on. Nothing
+    // BEFORE it reads the count: read first, the line would miss exactly the Note Offs the close gave up on. Nothing
     // here is refused by the ring (a handful of small messages), so every message the line counts is one the flush
     // abandoned, and the number is exact.
     Machine          machine;

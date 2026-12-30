@@ -36,7 +36,7 @@
 //
 // Logging: every line the harnesses grep goes through one sink, by default the "[retroplug-sdl] " voice to stderr that
 // the app has always written (the CLI prints it too), so a test asserts the very bytes that reach the console. An Inline
-// stream's per-message out dump is written by send() as it always was; a Threaded stream's is written by the writer that
+// stream's per-message out dump is written by send(); a Threaded stream's is written by the writer that
 // actually sends it, because the audio thread must not build it.
 
 #include <array>
@@ -220,7 +220,7 @@ private:
     std::atomic<std::size_t>       head_{0};  // consumer index (audio thread)
     std::atomic<std::size_t>       tail_{0};  // producer index (written under pushMutex_)
     std::uint64_t                  seq_ = 0;  // monotonic arrival counter (guarded by pushMutex_)
-    // Serializes the producers. Without it two ports delivering at once raced tail_, seq_ and the slot vector - heap
+    // Serializes the producers. Without it two ports delivering at once race on tail_, seq_ and the slot vector - heap
     // corruption, not just a lost message. Producer-side only: never taken by poll().
     std::mutex                     pushMutex_;
     std::atomic<std::uint64_t>     dropped_{0};

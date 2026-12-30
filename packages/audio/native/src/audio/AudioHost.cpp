@@ -528,9 +528,9 @@ void AudioHost::stopRenderer() {
 }
 
 void AudioHost::renderLoop(int blockFrames, int channels) {
-    // The render-ahead producer: keep the ring topped up a block at a
-    // time, below the device callback's own priority on the same core, so a block that overruns the server's quantum
-    // is survivable. This thread alone reports the stats while it runs.
+    // The render-ahead producer: keep the ring topped up a block at a time, below the device callback's own priority on
+    // the same core, so a block that overruns the server's quantum is survivable. This thread alone reports the stats
+    // while it runs.
     tuneAudioThread(kRendererPriority);
     const std::size_t   frameSamples = static_cast<std::size_t>(channels);
     const std::uint64_t roomFor      = static_cast<std::uint64_t>(blockFrames);

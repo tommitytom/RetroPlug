@@ -143,10 +143,10 @@ TEST_CASE("a push that lands as the writer goes idle is not lost: 50k single mes
     // lost one, and a lost wake is exactly the Note Off a burst ends with, held until the next message arrives.
     //
     // It is a probabilistic guard, which is what a soak is: against a wait with a lost wake (a spinning producer, a
-    // woken writer that has not reached the kernel yet) it fails about one run in six on the development machine without
-    // TSan, about once in 300k rounds. So CI holds a
-    // reintroduction only with that kind of chance per run (more on a small, oversubscribed runner, whose preemption
-    // is the window). Under `tools/run-sanitizer.sh thread` the window is wider still, so that leg runs it too.
+    // woken writer that has not reached the kernel yet) it fails about one run in six on the development machine
+    // without TSan, about once in 300k rounds. So CI catches a lost wake only with that kind of chance per run (more on
+    // a small, oversubscribed runner, whose preemption is the window). Under `tools/run-sanitizer.sh thread` the window
+    // is wider still, so that leg runs it too.
     constexpr int kRounds = 50000;
     int           lost    = -1;
     int           refused = -1;

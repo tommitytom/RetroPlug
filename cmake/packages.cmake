@@ -192,7 +192,7 @@ function(_retroplug_read_manifest name _manifest)
     string(JSON _kind ERROR_VARIABLE _err TYPE "${_json}" retroplug native)
     if(_err)
         get_property(_script GLOBAL PROPERTY RP_PACKAGE_${name}_SCRIPT_ENTRY)
-        # A package may contribute and carry no native part at all: a TS-only package (every cart's in F1) has a TS
+        # A package may contribute and carry no native part at all: a TS-only package (every cart's) has a TS
         # part (`app`, `consoles`, `ui`, `views` or `cli`, the parts a pack's are built as), a `protocol` member, or
         # several, and a product carries its contribution through the generated TS registries
         # (docs/modular-graph-phase-f1-design.md section 3). It registers nothing here and adds no target; what it
@@ -1878,7 +1878,7 @@ function(retroplug_product product)
     # Its embedded resources: every listed package's `embed` entries, in the order it lists them. The generated source
     # declares each package's array and points the product's table at it; the array itself is the package's object
     # library's, linked here. A DEVICE product carries none: its nodes reach no embedded resource (putResource is the
-    # desktop's RPC), and its image is left byte for byte unchanged.
+    # desktop's RPC), so the table would only add to its image.
     _retroplug_embed_entries(${product} _embedEntries ${P_PACKAGES})
     set(_embedDecls "")
     set(_embedRows "")

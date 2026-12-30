@@ -116,9 +116,8 @@ bool HostRpcService::writeFileAtomic(std::string path, rfl::Bytestring bytes) {
                             std::to_string(tmpCounter.fetch_add(1, std::memory_order_relaxed));
     std::error_code ec;
     if (!writeFile(tmp, std::move(bytes))) {
-        // Drop the partial temp. Mandatory now that the name is unique: a fixed "<path>.tmp" was at
-        // least reused by the next attempt, whereas leaving these behind means a disk that is full
-        // (the very reason the write failed) collects one more stray per retry.
+        // Drop the partial temp. Its name is unique, so no later attempt would reuse it, and on a full
+        // disk (the very reason the write failed) each retry would leave one more stray.
         fs::remove(tmp, ec);
         return false;
     }

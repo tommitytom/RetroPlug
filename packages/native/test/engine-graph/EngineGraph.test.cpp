@@ -325,10 +325,10 @@ TEST_CASE("setGraph over the RPC layer places a system a document's node builds"
 }
 
 TEST_CASE("an RPC button above 255 drives no button", "[engine-graph][b2]") {
-    // The RPC takes a uint32 and a press queue's button is a byte, so narrowing 260 would make it 4: a value the wire
-    // cannot hold would drive A. A value the byte cannot hold becomes 0xFF, which no console's table names (SameBoy bounds a byte at
-    // its button count, and a console pack's remap answers -1 for one past its own), so a malformed press drives
-    // nothing on any of them. 255 is a byte the pad does not have, and drives nothing either.
+    // The RPC takes a uint32 and a press queue's button is a byte, so narrowing 260 would make it 4 and drive A. A
+    // value the byte cannot hold becomes 0xFF, which no console's table names (SameBoy bounds a byte at its button
+    // count, and a console pack's remap answers -1 for one past its own), so a malformed press drives nothing on any of
+    // them. 255 is a byte the pad does not have, and drives nothing either.
     Engine           e(kRate);
     rp::host::test::Roms roms;
     QueuedInvoker    inv(e);

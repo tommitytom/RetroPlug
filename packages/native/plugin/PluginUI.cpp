@@ -1,16 +1,17 @@
 // The DPF editor: a thin DISTRHO::UI on the generic LVGL top-level widget.
 //
 // It attaches its LVGL display layer to the plugin's plugin-lifetime TjsHostRuntime (via the in-process
-// SharedDSP handoff + LvglJsEngine::useExternalHost), evals the React UI bundle once onto that
-// same context, and mounts it. The backend is already reachable there through Symbol.for("plugin")
-// .__rpcSend (bound by bootControlPlane), so there is no JS bridge class and
-// no params/gamepad/file-browser plumbing here: the UI drives the real Engine over RPC exactly as the
-// headless harness does.
+// SharedDSP handoff + LvglJsEngine::useExternalHost), evals the React UI bundle once onto that same
+// context, and mounts it. The backend is already reachable there through Symbol.for("plugin").__rpcSend
+// (bound by bootControlPlane), so there is no JS bridge class: the UI drives the real Engine over RPC
+// exactly as the headless harness does.
 //
 // The GL flush, the keypad/pointer indevs, the 60 fps lv_timer_handler, and DPF→LVGL input translation
-// all come free from the base widget (dpf-widgets/generic/LVGL). This class only: pumps the JS host +
-// emits "frame" per idle, mirrors keyboard/mouse to the JS event bus (the App's Esc handler / policy),
-// swallows the wheel into a hit-tested scroll, and dumps a screenshot on the env hook.
+// all come free from the base widget (dpf-widgets/generic/LVGL). This class pumps the JS host + emits
+// "frame" per idle, mirrors keyboard/mouse to the JS event bus (the App's Esc handler / policy), polls the
+// gamepads onto that bus, opens the OS file dialogs, applies the UI's window size, pumps the file watcher
+// and the DAW parameter map, swallows the wheel into a hit-tested scroll, and dumps a screenshot on the env
+// hook.
 
 #include "DistrhoUI.hpp"
 #include "Application.hpp" // getWindow().getApp().isStandalone()
@@ -142,8 +143,8 @@ class PluginUI : public UI {
     }
 
     // Poll SDL controllers once per idle and re-emit each transition onto the JS event bus: the gamepad-*
-    // channels useGamepadInput subscribes to. Native stays dumb
-    // (raw SDL button-name strings), while the GB-button mapping / focus routing / bindings all live in TS.
+    // channels useGamepadInput subscribes to. Native stays dumb (raw SDL button-name strings), while the GB-button
+    // mapping / focus routing / bindings all live in TS.
     void pumpGamepad(JSContext* ctx) { pumpGamepadInto(gamepad_, jsEngine, ctx); }
 
 public:
@@ -165,10 +166,10 @@ public:
     // Open the OS-native file dialog for the UI (the menu's Load / Save / Export / Locate items). Two backends:
     //  - portable-file-dialogs (NativeFileDialog), the SAME picker the SDL host uses, WHEN a desktop helper
     //    (zenity/kdialog/…) exists. It surfaces reliably even in a DAW-hosted editor, where DPF's own browser
-    //    could bind the hook yet never show a dialog (the reported bug).
+    //    could bind the hook yet never show a dialog.
     //  - else DPF's built-in openFileBrowser, which needs NO helper (xdg-desktop-portal / libsofd X11) and
     //    works in the standalone. So a helper-less host keeps a working OS dialog instead of silently
-    //    dropping to the in-app browser (the regression a hard availability gate caused).
+    //    dropping to the in-app browser.
     // `patterns` is a whitespace-separated glob list; `directory` picks a FOLDER (the render "Output Dir");
     // `saving` seeds the save name with defaultName. Non-blocking either way: the pick arrives later via
     // uiFileBrowserSelected (pfd is polled in uiIdle; DPF calls it directly). One dialog is ever in flight.
@@ -278,8 +279,8 @@ public:
         jsEngine.attachDisplay(); // → __rp_mountUI
 
         // The screen is a plain lv_obj, so lv_theme_default (DARK) gives it a rounded border + padding and
-        // leaves it scrollable. Black it out, strip the chrome, and clear the scrollable flag so nothing (
-        // an off-by-one child, a fixed-size root) can draw a border, inset the UI, or raise a scrollbar.
+        // leaves it scrollable. Black it out, strip the chrome, and clear the scrollable flag so nothing
+        // (an off-by-one child, a fixed-size root) can draw a border, inset the UI, or raise a scrollbar.
         if (lv_obj_t* screen = lv_screen_active()) {
             lv_obj_set_style_bg_color(screen, lv_color_hex(0x000000), 0);
             lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, 0);
@@ -344,7 +345,7 @@ public:
         if (sharedDsp_ != nullptr) sharedDsp_->editorOpen.store(false, std::memory_order_relaxed);
         // Unmount (→ __rp_unmountUI) + flush the async widget deletes while the context is still alive,
         // leaving the shared host clean for the next editor session.
-        clearWindowSizeHooks(jsEngine.getContext(), this); // hooks outlive us on the shared context: un-point our target
+        clearWindowSizeHooks(jsEngine.getContext(), this); // the hooks outlive us on the shared context
         jsEngine.detachDisplay();
         lv_timer_handler();
         if (lv_obj_t* screen = lv_screen_active()) lv_obj_clean(screen);
@@ -374,7 +375,7 @@ protected:
     // Driven by the NativeFileDialog (pfd) poll in uiIdle rather than DPF's browser, but kept as the DPF
     // override too (USE_FILE_BROWSER stays on for drag-and-drop) so DPF never routes a stray pick elsewhere.
     void uiFileBrowserSelected(const char* filename) override {
-        lvglMakeCurrent(); // resolving the pick re-renders the UI, which editor's LVGL is current matters
+        lvglMakeCurrent(); // resolving the pick re-renders the UI, so which editor's LVGL is current matters
         jsDeliverFileBrowserResult(jsEngine.getContext(), filename);
     }
 
@@ -624,7 +625,7 @@ void installWindowSizeHooks(JSContext* ctx, PluginUI* ui) {
     bind("__rp_isWindowSizeControlled", jsIsWindowSizeControlled, 0);
     // Always bound: requestFileBrowser picks pfd or DPF's own browser at call time, and DPF's needs no
     // helper, so "File Dialogs: OS Native" gives a real OS dialog on every desktop host, not just ones
-    // with zenity/kdialog. (The DAW-hosted-with-no-helper corner is the one weak spot, no worse than before.)
+    // with zenity/kdialog. (The DAW-hosted-with-no-helper corner is the one weak spot.)
     bind("__rp_openFileBrowser", jsOpenFileBrowser, 6);
     bind("__rp_quitWindow", jsQuitWindow, 0);
     bind("__rp_openPath", jsOpenPath, 1);

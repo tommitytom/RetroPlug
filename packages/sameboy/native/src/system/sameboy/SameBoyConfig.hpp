@@ -47,7 +47,7 @@ enum class SameBoyIdleSkip : std::uint32_t {
 
 // CGB colour correction. Mirrors SameBoy's GB_color_correction_mode_t ordinal-for-ordinal, so the
 // cast in applyDisplayConfig is direct. Only affects a CGB-family core (it acts on the 15-bit ->
-// RGB conversion); a DMG/MGB core ignores it. `Disabled` is the historical RetroPlug setting.
+// RGB conversion); a DMG/MGB core ignores it. `Disabled` is the default.
 enum class SameBoyColorCorrection : std::uint32_t {
     Disabled            = 0,
     CorrectCurves       = 1,
@@ -60,7 +60,7 @@ enum class SameBoyColorCorrection : std::uint32_t {
 
 // DMG palette. NOT a SameBoy enum: the core takes a GB_palette_t pointer, so this indexes the four
 // built-ins it exports (GB_PALETTE_GREY / _DMG / _MGB / _GBL). Only affects DMG rendering. `Grey` is
-// what the core falls back to when no palette is set, i.e. RetroPlug's historical appearance.
+// what the core falls back to when no palette is set, and the default.
 enum class SameBoyDmgPalette : std::uint32_t {
     Grey = 0,
     Dmg  = 1,
@@ -79,8 +79,8 @@ struct SameBoyConfig {
     // of executing them. Live; a change needs no restart.
     SameBoyIdleSkip           idleSkip = SameBoyIdleSkip::Off;
     // --- display knobs (the TS "sameboy" role; packages/sameboy/ts/app.ts) --
-    // Every default below reproduces what SameBoySystem hardcoded before these were configurable, so
-    // an old project renders identically. All are live: none needs a core restart.
+    // A project that names none of these renders with the defaults below, so changing one changes how it
+    // looks. All are live: none needs a core restart.
     SameBoyColorCorrection    colorCorrection = SameBoyColorCorrection::Disabled;
     SameBoyDmgPalette         dmgPalette      = SameBoyDmgPalette::Grey;
     double                    lightTemperature = 0.0;  // -1 cool .. +1 warm, CGB only

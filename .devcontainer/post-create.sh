@@ -81,7 +81,7 @@ if not d.get('hasCompletedOnboarding'):
 PY
 
 # Seed pi's provider config for the host's local LLM server. Copy only when
-# absent: this file is the starting point, not the source of truth: pi rewrites
+# absent: this file is the starting point, not the source of truth. pi rewrites
 # ~/.pi/agent/models.json itself, and the apt-pi-state volume carries hand edits
 # across rebuilds. Overwriting here would silently revert them every rebuild.
 PI_MODELS="$HOME/.pi/agent/models.json"

@@ -420,14 +420,15 @@ TEST_CASE("Function.prototype.apply and call, and a bound function, poll each ca
           "[device-mode][script-pack]") {
     // Each hands the call it makes back to the interpreter as a tail call, which the interpreter runs with no call
     // opcode, so with no poll of its own: a chain of them is one call of the interpreter's, however long, and a ring of
-    // applies (`var ap = Function.prototype.apply; var x = [ap, null]; x[1] = x; ap.apply(ap, x);`) never polled at all
-    // and ran for ever past its deadline (the loop case before this one runs that ring). By a clock a millisecond on at
-    // each reading once the node's data is made (the entry's start and its restart are its first two), a node held to
-    // 4 ms faults at the 7th, which a chain of 1000 hops reaches only if its hops poll: one call of each kind, which
-    // without the hops' polls would run to its end, read the clock once more and return. call's chain moves its arguments
-    // left at each hop, so it costs the square of its length in what would otherwise be one unit; the same poll ends it. Before the
-    // clock goes live it stands still: the warming blocks run the same chains, and a busy runner's thread CPU time could
-    // pass 4 ms in one of them, which is the runner's speed, not what this case holds.
+    // applies (`var ap = Function.prototype.apply; var x = [ap, null]; x[1] = x; ap.apply(ap, x);`) would never poll at
+    // all and would run for ever past its deadline (the loop case before this one runs that ring). By a clock a
+    // millisecond on at each reading once the node's data is made (the entry's start and its restart are its first
+    // two), a node held to 4 ms faults at the 7th, which a chain of 1000 hops reaches only if its hops poll: one call
+    // of each kind, which without the hops' polls would run to its end, read the clock once more and return. call's
+    // chain moves its arguments left at each hop, so it costs the square of its length in what would otherwise be one
+    // unit; the same poll ends it. Before the clock goes live it stands still: the warming blocks run the same chains,
+    // and a busy runner's thread CPU time could pass 4 ms in one of them, which is the runner's speed, not what this
+    // case holds.
     struct Ticks {
         bool          live = false;
         std::uint32_t calls = 0;

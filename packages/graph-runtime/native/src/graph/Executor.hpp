@@ -8,7 +8,7 @@ namespace rp::graph {
 
 // A coupled group still not done after this many round-robin passes per frame has a member that is not
 // making progress, and every member that is still not done is faulted. The bound is far beyond any real core (a
-// SameBoy step is about one instruction, some 20 passes per sample); it is the v1 guard against a wedged
+// SameBoy step is about one instruction, some 20 passes per sample); it is the guard against a wedged
 // member spinning the audio thread forever.
 constexpr std::uint32_t kMaxGroupPassesPerFrame = 4096;
 

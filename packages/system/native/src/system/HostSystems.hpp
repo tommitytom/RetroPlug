@@ -35,21 +35,20 @@ struct HostSystems {
     //
     // The request is the node's, read for the call (SystemBuild.hpp).
     //
-    // /3: the request is views and passed by pointer, where /2 passed a request of vectors by value, which a pack's
-    // node and the host freed on each other's heaps.
+    // /3: the request is views and passed by pointer. A request of vectors by value (/2) is one a pack's node and the
+    // host free on each other's heaps.
     //
-    // /2: the request carries a build function and an opaque config pointer where /1 carried a SystemConfig variant,
-    // so the host no longer picks a backend by the alternative it held. A node built against /1 would read the config
-    // as a variant, which is why the id moved; every consumer is in tree (the system nodes, the tests' rigs).
+    // The request carries a build function and an opaque config pointer, so the host picks no backend by a config
+    // variant (/1's). A node built against another shape would read the config as something else, which is why the
+    // shape is in the id; every consumer is in tree (the system nodes, the tests' rigs).
     SystemBase* (*build)(void* ctx, std::uint64_t system, const SystemBuildRequest* request, rp_error* err);
     // The node is giving up a core it built: release its snapshot slot, leave the live cores and delete it.
     void (*destroy)(void* ctx, SystemBase* core);
 };
 
 // The engine's sync trace (HostSyncTrace): a system node records the bytes its `bytes` input feeds the core's byte
-// device, so across systems a block's bytes are in plan order, one system's after another's.
-// The trace is a diagnostic, and nothing reads that order. Nothing while the
-// trace is off. [audio]
+// device, so across systems a block's bytes are in plan order, one system's after another's. The trace is a diagnostic,
+// and nothing reads that order. Nothing while the trace is off. [audio]
 #define RP_ENGINE_SYNC_TRACE_INTERFACE "rp.engine.sync-trace/1"
 struct EngineSyncTrace {
     void* ctx;

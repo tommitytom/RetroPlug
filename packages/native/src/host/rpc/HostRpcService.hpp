@@ -69,7 +69,7 @@ public:
 
     // Host opt-in: take `watcher` (the host builds the one it wants, over the directory it wants). Idempotent: a
     // second call is ignored, and a null watcher changes nothing. Until one is handed over, drainChangedPaths returns
-    // {} and setWatchedRoms answers false, exactly as watching off always did.
+    // {} and setWatchedRoms answers false, exactly as with watching off.
     void enableWatching(std::unique_ptr<FileWatcher> watcher);
 
 private:

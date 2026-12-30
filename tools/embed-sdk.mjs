@@ -5,10 +5,10 @@
 //
 //   node tools/embed-sdk.mjs <sdk.js> <out.c>
 //
-// A consumer-side copy synced alongside the binary would make a stale SDK against a newer
-// binary a real failure mode. Embedding it
-// removes that: `retroplug-cli test` / `run` materialize the SDK next to the tests when it is missing or
-// its stamp does not match rp_sdk_hash, so it can never lag the binary. See cli/sdkAssets.ts.
+// A consumer-side copy synced alongside the binary would make a stale SDK against a newer binary a real
+// failure mode. Embedding it removes that: `retroplug-cli test` / `run` materialize the SDK next to the
+// tests when it is missing or its stamp does not match rp_sdk_hash, so it can never lag the binary. See
+// cli/sdkAssets.ts.
 //
 // Emits two symbols:
 //   rp_sdk_dts[] + _size   the TypeScript declarations (what an editor and tsc read off disk)

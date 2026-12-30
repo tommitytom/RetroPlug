@@ -155,7 +155,7 @@ void present(AppState& a) {
     a.dirty = false;
 }
 
-// Adopt an actual window size: resize every dimension-tracking resource in lockstep: the SDL window (only
+// Adopt an actual window size: resize every dimension-tracking resource in lockstep, the SDL window (only
 // when WE initiated it; a WM-driven change already sized the window), the LVGL display resolution + its
 // DIRECT-mode draw buffer, and the streaming SDL texture (a STREAMING texture can't resize in place;
 // recreate it). Then force a full-window redraw and tell the UI so it re-lays-out. This inlines what DPF's

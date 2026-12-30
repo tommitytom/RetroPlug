@@ -597,7 +597,7 @@
  * tools/gen-mono-fonts.sh). Turning one of these back to 1 will collide at link with the
  * file of the same name in that directory - switch the face by regenerating, not here.
  *
- * Sizes 8/10/20/26-48 stay off exactly as before: font.hpp already folds every one of
+ * Sizes 8/10/20/26-48 stay off: font.hpp already folds every one of
  * them onto a nearer size that is built. */
 #define LV_FONT_MONTSERRAT_8  0
 #define LV_FONT_MONTSERRAT_10 0

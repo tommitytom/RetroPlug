@@ -109,7 +109,7 @@ endfunction()
 set(LV_BUILD_CONF_PATH "${PROJECT_SOURCE_DIR}/packages/native/src/lv_conf.h" CACHE PATH "")
 
 # NOTE: the NOGDI / WIN32_LEAN_AND_MEAN fix for the GDI `Arc` name collision is
-# applied PER-TARGET on lvgl-js-native (in dpf.js's CMakeLists), not globally,
+# applied PER-TARGET on lvgl-js-native (in dpf.js's CMakeLists), not globally:
 # WIN32_LEAN_AND_MEAN drops winioctl.h which wamr's win_file.c needs, so it must
 # not leak into the framework's C deps. Matches the lvgl-template-plugin build.
 
@@ -180,7 +180,7 @@ target_sources(lvgl PRIVATE ${RETROPLUG_MONO_FONTS})
 # variant (and the standalone). DPF's own SDL2 detection is gated to the
 # JACK target only (audio backend fallback), so we find SDL2 ourselves at
 # the parent scope and link it into every variant after dpf_add_plugin.
-# Only SDL_INIT_GAMECONTROLLER is initialised; see packages/native/src/input/GamepadManager.cpp.
+# Only SDL_INIT_GAMECONTROLLER is initialised; see packages/native/src/host/input/GamepadManager.cpp.
 if(WIN32)
     # Windows has no pkg-config; SDL2 comes from vcpkg's CONFIG package, which
     # exposes the SDL2::SDL2 imported target. Wrap it in a PkgConfig::SDL2

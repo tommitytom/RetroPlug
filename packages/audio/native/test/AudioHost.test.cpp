@@ -138,9 +138,10 @@ bool pollUntilTrip(AudioHost& host, std::chrono::milliseconds within) {
     return false;
 }
 
-/** The bound the watchdog cases shorten it to, and how long they poll for its trip. The bound is also the gap between two
- *  polls the host reads as the UI itself having paused (it restamps then), so it has to sit far above what one of the
- *  5 ms sleeps above oversleeps on a loaded runner: at 20 ms a macOS CI run restamped at every poll and never tripped. */
+/** The bound the watchdog cases shorten it to, and how long they poll for its trip. The bound is also the gap between
+ *  two polls the host reads as the UI itself having paused (it restamps then), so it has to sit far above what one of
+ *  the 5 ms sleeps above oversleeps on a loaded runner: at 20 ms a loaded macOS runner restamps at every poll and never
+ *  trips. */
 constexpr std::chrono::milliseconds kBound{100};
 constexpr std::chrono::milliseconds kTripWithin{2000};
 
@@ -279,9 +280,9 @@ TEST_CASE("the watchdog: a started device that pulls nothing falls back, and a s
 }
 
 TEST_CASE("a pull in progress is not a stall: the watchdog trips on the GAP between pulls, never inside one") {
-    // The probe: a bound compared against the END of the PREVIOUS pull would read a pull that has been inside the engine
-    // longer than the bound (a ~170 ms WinMM SysEx in the block, a slow core) as a dead device and mute a healthy
-    // run until Apply. A pull that is running is the device working, so the bound is the gap between pulls.
+    // The probe: a bound compared against the END of the PREVIOUS pull would read a pull that has been inside the
+    // engine longer than the bound (a ~170 ms WinMM SysEx in the block, a slow core) as a dead device and mute a
+    // healthy run until Apply. A pull that is running is the device working, so the bound is the gap between pulls.
     Rig rig;
     REQUIRE(rig.host->apply(rig.config()));
     rig.host->setWatchdogBound(kBound);

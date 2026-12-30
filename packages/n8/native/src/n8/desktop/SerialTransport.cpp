@@ -115,11 +115,10 @@ std::size_t SerialTransport::read(std::uint8_t* buffer, std::size_t size, std::u
     failure_.clear();
     try {
         // The READ timeout only. serial::Timeout::simpleTimeout(t) sets the write timeout to t as well, and the port
-        // has one Timeout for both - so every write inherited the last read's: after a short poll of the back-channel
-        // (the reliable link reads with 0 ms) a ~20-byte CMD_MEM_WR timed out part-written, the client then ignored a
-        // short write, and the N8's command parser was left mid-command, swallowing everything after it - frames that
-        // never landed, then a device that answered nothing (measured: a 0-1 ms read before a fifoWR, every
-        // time).
+        // has one Timeout for both, so every write would inherit the last read's: after a short poll of the
+        // back-channel (the reliable link reads with 0 ms) a ~20-byte CMD_MEM_WR times out part-written, and the N8's
+        // command parser is left mid-command, swallowing everything after it - frames that never land, then a device
+        // that answers nothing (measured: a 0-1 ms read before a fifoWR, every time).
         if (readTimeoutMs_ != static_cast<std::int64_t>(timeoutMs)) {
             serial::Timeout t(serial::Timeout::max(), timeoutMs, 0, kWriteTimeoutMs, 0);
             port_->setTimeout(t);

@@ -3,11 +3,10 @@
 // The dither / quantise kernel: audio in [-1, 1] to integer codes 0 .. 2^bits - 1.
 //
 // Six algorithms. `None` is plain rounding, which is what the kit path does when no dither is set; the other five are
-// the kit effect's (AudioDithering). Their arithmetic is the kit path's to the
-// bit: a code is `round(clamp(value, 0, 2^bits - 1))` of the input scaled by `(v + 1) * (2^bits - 1) / 2` plus that
-// algorithm's error or noise term. The two TPDF algorithms draw their noise from an mt19937 (Mt19937.hpp, the engine
-// std::mt19937 is) seeded once, at `init`, so the codes are a function of the input, the algorithm, the bit depth and
-// the seed alone.
+// the kit effect's. Their arithmetic is the kit path's to the bit: a code is `round(clamp(value, 0, 2^bits - 1))` of
+// the input scaled by `(v + 1) * (2^bits - 1) / 2` plus that algorithm's error or noise term. The two TPDF algorithms
+// draw their noise from an mt19937 (Mt19937.hpp, the engine std::mt19937 is) seeded once, at `init`, so the codes are a
+// function of the input, the algorithm, the bit depth and the seed alone.
 //
 // Streaming: every algorithm's state is a few floats plus the noise generator (the error-diffusion forms keep their
 // past errors, one for ErrorDiffusion, two for Sierra Lite and four for JJN, rather than a padded copy of the buffer),

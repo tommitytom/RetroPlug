@@ -1087,8 +1087,8 @@ int main(int argc, char** argv) {
             return 2;
         }
         // Base 16, as the usage says: with strtol's base 0 a bare "1800020" silently reads as DECIMAL
-        // (0x1B7754) and returns bus noise, which makes the config block look
-        // write-only. An explicit "0x" prefix still parses.
+        // (0x1B7754) and returns bus noise, which makes the config block look write-only. An explicit
+        // "0x" prefix still parses.
         const std::int32_t addr = static_cast<std::int32_t>(std::strtol(argv[2], nullptr, 16));
         const std::string  pport = argc > 4 ? argv[4] : findN8Port();
         if (pport.empty()) {

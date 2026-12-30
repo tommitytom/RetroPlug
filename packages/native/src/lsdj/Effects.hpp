@@ -62,8 +62,7 @@ void processEffect(const FilterEffect& effect,
 // Output : samples already quantised into [0, 2^bitDepth - 1] floats (the
 //          codes `quantise` below gives, as floats).
 //
-// Five algorithms (AudioDithering).
-// `HighPassTPDF` is the default.
+// Five algorithms; `HighPassTPDF` is the default.
 // -----------------------------------------------------------------------
 enum class DitherType : std::uint32_t {
     HighPassTPDF   = 0,

@@ -31,7 +31,7 @@ if (!DEFAULT_ROM[scenario]) {
 
 // The sibling resources tree, or the one RETROPLUG_RESOURCES_DIR names: every other fixture consumer reads that
 // variable, and a worktree nested inside the main checkout has no ../resources of its own. An explicit ROM argument is
-// still resolved against the repo, as it always was.
+// still resolved against the repo.
 const RESOURCES = process.env.RETROPLUG_RESOURCES_DIR
   ? resolve(process.env.RETROPLUG_RESOURCES_DIR)
   : resolve(REPO, "..", "resources");

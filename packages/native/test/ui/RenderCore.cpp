@@ -416,7 +416,7 @@ void RenderCore::moveMouse(std::int32_t x, std::int32_t y) {
     pump(2);  // let the indev read + LVGL hover-process the new released position
 }
 
-// Turn the wheel at (x,y). No JS bus event: neither the plugin nor the SDL host emits one: the wheel is
+// Turn the wheel at (x,y). No JS bus event, as neither the plugin nor the SDL host emits one: the wheel is
 // swallowed into the LVGL scroll, so this is purely the shared scrollAtPoint the hosts call.
 void RenderCore::scrollAt(std::int32_t x, std::int32_t y, float notchesX, float notchesY) {
     input_.mousePos = { x, y };  // the hosts scroll under the live cursor; keep hover consistent with it

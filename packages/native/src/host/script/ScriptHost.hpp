@@ -67,13 +67,12 @@ struct DspTraceSpan {
     double        t1    = 0.0;
 };
 
-// The span labels. A script node's process call is labelled by its type, so a profile shows each type's cost (each
-// role is a node of its own): the packs' types
-// take DSP_SPAN_TYPE_BASE up, in the order their packs first loaded them, each named by its id. The label is the
-// type's, not the node's; two systems' nodes of one type still show as
-// two spans a block (each its own process call, in plan order). A type id's label is given as the first pack defining
-// it loads, before any registry takes the pack (so a pack a registry refuses keeps its ids' labels), and kept for the
-// host's life, so one loaded again has the label it had, where one per node id would come and go with every document,
+// The span labels. A script node's process call is labelled by its type, so a profile shows each type's cost (each role
+// is a node of its own): the packs' types take DSP_SPAN_TYPE_BASE up, in the order their packs first loaded them, each
+// named by its id. The label is the type's, not the node's; two systems' nodes of one type still show as two spans a
+// block (each its own process call, in plan order). A type id's label is given as the first pack defining it loads,
+// before any registry takes the pack (so a pack a registry refuses keeps its ids' labels), and kept for the host's
+// life, so one loaded again has the label it had, where one per node id would come and go with every document,
 // and a node's create is never told its id.
 enum DspSpanLabel : std::uint32_t {
     DSP_SPAN_SCRIPT_NODE = 0,   // ScriptHost: the process call of a script node whose type has no label of its own (a
@@ -155,10 +154,10 @@ inline constexpr std::uint32_t kDspSpanLabels = 1024;
 // What is a pack's own: its promise-job queue, its memory limit, its cycle GC and its quiescent collection.
 //
 // Every runtime's JS stack is held to kStackBytes, under the smallest thread that may enter one: 512 KiB is a macOS
-// secondary thread's default, which a DAW's audio or control thread may have and a render job's std::thread does
-// (no host here sizes its threads), so 256 KiB leaves the caller's frames half. Loading the production bundle needs
-// 4 KiB of it; the test bundle with its toys, planned (their settings' parse, refusal and JSON schema, measured with
-// zod doing those), 40 KiB, 64 under TSan and 96 under ASan.
+// secondary thread's default, which a DAW's audio or control thread may have and a render job's std::thread does (no
+// host here sizes its threads), so 256 KiB leaves the caller's frames half. Loading the production bundle needs 4 KiB
+// of it; the test bundle with its toys, planned (their settings' parse, refusal and JSON schema, measured with zod
+// doing those, which the production bundle does not carry), 40 KiB, 64 under TSan and 96 under ASan.
 //
 // Every call into an audio runtime from the block thread is held to a deadline (setCallDeadline) of the calling
 // thread's CPU time, so a stall that is not the node's (preemption, a stopped process, a debugger or a VM pause) never
@@ -186,10 +185,10 @@ inline constexpr std::uint32_t kDspSpanLabels = 1024;
 // RP_PREPARE_RESHAPE for every change its definition accepts; one that does not answers RP_PREPARE_SWAP while the
 // layout stays the one it was created with and RP_PREPARE_REBUILD when it moves.
 //
-// A node's process gets one Block object, the same every block (Phase A's Block, packages/retroplug/src/graph/
-// defineNode.ts): messages(port) is a reused Message[] whose payloads are copied into one JS-owned buffer per port,
-// control(id) a reused { start, changes }, audio(port) a reused Float32Array[] over the instance's own JS-owned copy
-// of each channel, which an input's samples are copied into before process and an output's copied out of after it
+// A node's process gets one Block object, the same every block (packages/retroplug/src/graph/defineNode.ts):
+// messages(port) is a reused Message[] whose payloads are copied into one JS-owned buffer per port, control(id) a
+// reused { start, changes }, audio(port) a reused Float32Array[] over the instance's own JS-owned copy of each channel,
+// which an input's samples are copied into before process and an output's copied out of after it
 // (made when the port first runs and again only when a larger block or JS outgrows them, each view again only when the
 // block's length moves), and send, forward and emit write the plan's output queues directly (forward is send of a
 // message's frame, data and flags, its fields read in one native call). No plan memory ever reaches JS,

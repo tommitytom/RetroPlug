@@ -294,11 +294,11 @@ int main(int argc, char** argv) try {
     // globalThis[Symbol.for("plugin")] = { __rpcSend }, the namespace realBackend.ts targets.
     rp::host::bindPluginNamespace(host, server);
 
-    // globalThis.tjs.exit is txiki's own, and this host installs nothing over it: txiki freezes `tjs` before an embedder
-    // can wrap it, and the refused set was a TypeError left pending for the whole run. A session's exit reaches main
-    // through txiki's exit HOOK, which the session pump installs below (host/SessionPump.hpp): it records the status and
-    // unwinds instead of ending the process inside the JS call, so main's frame - the providers, the engine, the runtime
-    // - is torn down on the way out.
+    // globalThis.tjs.exit is txiki's own, and this host installs nothing over it: txiki freezes `tjs` before an
+    // embedder can wrap it, and the refused set would be a TypeError left pending for the whole run. A session's exit
+    // reaches main through txiki's exit HOOK, which the session pump installs below (host/SessionPump.hpp): it records
+    // the status and unwinds instead of ending the process inside the JS call, so main's frame - the providers, the
+    // engine, the runtime - is torn down on the way out.
     JS_SetPropertyStr(ctx, global, "__rp_keepAlive", JS_NewCFunction(ctx, jsKeepAlive, "__rp_keepAlive", 0));
 
     JS_FreeValue(ctx, global);

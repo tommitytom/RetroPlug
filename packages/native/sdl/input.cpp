@@ -44,10 +44,9 @@ void feedKey(AppState& a, std::uint32_t lvKey, std::uint32_t dpf, bool press, st
 // keys get a real LVGL keypad code (`lv`); everything else is bus-only (lv = 0): game buttons, capture,
 // and app actions all live on the "key" bus, not the keypad. Returns false for keys we don't translate.
 //
-// This must cover every key the default bindings use (bindingMap.ts): dpad = arrows, A = Z, B = X,
-// Start = Enter, Select = ShiftL/ShiftR/Backspace, plus anything the user might rebind to. A key that is not
-// mapped here reaches neither the emulator
-// NOR the key-capture editor.
+// This must cover every key the default bindings use (bindingMap.ts): dpad = arrows, A = Z, B = X, Start =
+// Enter, Select = ShiftL/ShiftR/Backspace, plus anything the user might rebind to. A key that is not mapped
+// here reaches neither the emulator NOR the key-capture editor.
 bool mapSdlKey(SDL_Keycode k, std::uint32_t& lv, std::uint32_t& dpf) {
     lv = 0;
     switch (k) {

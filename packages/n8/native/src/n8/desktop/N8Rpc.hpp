@@ -4,7 +4,7 @@
 // on its RPC server, through the rp_register_package_rpc cmake/packages.cmake generates for it from the pack's manifest
 // (its `rpc` field names this header and registerRpc). Two halves, both answered on the thread the server answers on,
 // the control thread, as every facet's are, and both synchronous: a long operation (a ROM booted) blocks its caller, as
-// a serial read always did.
+// a serial read does.
 //
 // The streaming-link half is what the UI's Settings > N8 drives (packages/n8/ts's createN8Client, ui/screens/menu/
 // n8Devices.ts): the ports, the chosen port, the link's state and lookahead, read and set on the provider's N8Host. A

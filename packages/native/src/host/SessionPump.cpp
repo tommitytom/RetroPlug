@@ -6,7 +6,7 @@ namespace rp::host {
 namespace {
 
 /** Set by the stop takeover below. It is a namespace-level flag rather than a member because the async callback is a
- *  plain function pointer with one argument, the handle, and because there is one session runtime for a process's life
+ *  plain function pointer with one argument, the handle, and because there is one session runtime for a process's life.
  */
 bool g_stopRequested = false;
 

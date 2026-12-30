@@ -119,7 +119,7 @@ void SnapshotRegistry::publishSystem(SystemBase& system, std::uint32_t frames, d
         ? static_cast<std::uint64_t>(kStateIntervalSec * sampleRate)
         : 0;
     Slot* s = find(system.id());
-    if (!s) return;   // e.g. a system built before this registry existed / pool was full
+    if (!s) return;   // a system with no slot: the pool was full when it was built
 
     // Frame: copy the core's latest published frame into the owned triple, only when the core has published a new
     // one since the last copy. The core's triple is written on this same thread, so its version is stable here; a

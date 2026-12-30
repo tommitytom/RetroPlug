@@ -10,10 +10,10 @@
  * them.
  *
  * Desktop only: a provider owns threads, ports and files, and a device image has none of those to give it (the Pico's
- * box drives its hardware itself). Plain C, as the rest of the device ABI is, so a
- * provider in another language can be one. A provider is reached only through the table cmake/packages.cmake generates
- * from the manifests at build time, an extern "C" symbol the program links: no provider is loaded at run time, as a
- * script node pack is, so a downloaded pack cannot carry one until a product has a way to load code.
+ * box drives its hardware itself). Plain C, as the rest of the device ABI is, so a provider in another language can be
+ * one. A provider is reached only through the table cmake/packages.cmake generates from the manifests at build time, an
+ * extern "C" symbol the program links: a pack loaded at run time carries node types and TypeScript parts, never a
+ * provider.
  *
  * Threads: every call here is [control]. A provider's device threads are its own; what it hands the engine goes
  * through rp_device_host's install and clear, whose rules are rp_device.h's. */
@@ -35,7 +35,7 @@ extern "C" {
 /* 2: reserve_midi and suspend_hardware_inputs, the two capability calls a device provider needs from the product that
  * owns the shared MIDI stream (docs/modular-graph-phase-f3-design.md section 3), restored, the rendezvous end, and the
  * provider's wake, the per-frame pump it writes what the audio thread queued onto. A host and a provider refuse each
- * other across a version, as they did at 1. */
+ * other across a version. */
 #define RP_PROVIDER_ABI_VERSION 2u
 
 /* What the product hands a provider to create it with: the engine's device registry and where persisted state lives.

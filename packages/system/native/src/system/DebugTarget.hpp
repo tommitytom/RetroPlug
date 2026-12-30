@@ -103,7 +103,7 @@ struct BreakHitBatch {
 // -- NES APU per-channel state ----------------------------------------------
 //
 // A snapshot of the five NES APU channels' DECODED musical state: period,
-// duty, volume, length, enable, live output: mirroring a curated subset of
+// duty, volume, length, enable, live output, mirroring a curated subset of
 // the ApuState a NES pack's core keeps. The raw $4000-$4013 APU
 // registers are WRITE-ONLY on the NES (they read back as open bus), so a
 // MIDI-driven ROM's effect on the sound chip can't be seen via readMemory; this

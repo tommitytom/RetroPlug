@@ -7,7 +7,7 @@
 //   range, a silence (the gain alone) and a negative gain. Its peak is the channels it plays, and one gain scales them.
 // - A dither's `seedFrom` gives channel 0 the seed `rp::lsdj::processEffect(DitherEffect)` hashes out of the same
 //   buffer, for each of the five algorithms, and the other channels their own derivation of it; without one the seed
-//   setting stands as it did.
+//   setting stands.
 // - rp.dsp.dpcm streams the kernel's delta bits as +1 / -1 audio, sample for sample, normalising or not, at every
 //   split.
 // - A warmed plan block allocates and frees nothing counted from the plan's first block, the dither's hash and the

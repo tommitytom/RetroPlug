@@ -1443,7 +1443,7 @@ void Engine::applyJob(rp::host::Job& job, const rp::host::SystemTable& table) {
     rp::MemoryCapability* memory = e ? e->core->memory() : nullptr;
     if (!memory) return fail(Job::Removed);
     if (!memory->write(job.region, job.offset, job.bytes.data(), job.bytes.size())) return fail(Job::OutOfRange);
-    // An old write is collected by nobody, so it is done once applied; a job's write waits for the publish.
+    // A system-id write is collected by nobody, so it is done once applied; a job's write waits for the publish.
     if (job.detached) {
         job.state.store(Job::Done, std::memory_order_release);
         return;

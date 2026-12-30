@@ -19,7 +19,7 @@
 // Real-time treatment is here too, because only the host sees both threads: on Linux the device callback runs
 // SCHED_FIFO 85 above the renderer's 80 under render-ahead (80 otherwise), both pinned to the audio core, applied per
 // THREAD (a callback thread is new with each stream, so a per-process latch left a re-opened stream untuned). Best
-// effort: without RT permission the default scheduling stands, as it always has.
+// effort: without RT permission the default scheduling stands.
 
 #include <atomic>
 #include <chrono>

@@ -3,7 +3,7 @@
 # PipeWire device-selection check for the SDL2 standalone (retroplug-sdl), in BOTH audio modes: the PortAudio
 # backend and the SDL2 one. The SDL smoke (tools/run-sdl-smoke.sh) runs on the null device, so nothing there covers
 # WHICH output device a real backend picks - the failure users actually hit ("no sound, and Settings doesn't show a
-# device selected"), because RetroPlug playing into a sink they aren't listening to.
+# device selected"), because RetroPlug plays into a sink they aren't listening to.
 #
 # This stands up a PRIVATE PipeWire server (its own XDG_RUNTIME_DIR) with three null sinks and asserts the device the
 # standalone opens in each configuration: the session default is followed, an explicit pick beats it, a stale pick falls

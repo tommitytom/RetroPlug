@@ -133,11 +133,10 @@ void serialStart(GB_gameboy_t* gb, bool bit_received) {
     SameBoySystem& s = self(gb);
     s.serialBitReceived(bit_received);
     // The SameBoy `bit_received` parameter is the bit this GB is SENDING
-    // (the peer receives it). For standalone master-mode capture: where
-    // no link peer exists to consume the bit: this is the outgoing bit
-    // LSDJ is putting on the wire. Reading it in `serialEnd` instead would
-    // be one-bit-off because by then SB has already shifted, so MSB(SB)
-    // is the NEXT bit to send.
+    // (the peer receives it). For standalone master-mode capture (where no link
+    // peer exists to consume the bit) this is the outgoing bit LSDJ is putting on
+    // the wire. Reading it in `serialEnd` instead would be one-bit-off because by
+    // then SB has already shifted, so MSB(SB) is the NEXT bit to send.
     if (s.linkPeers_.empty() && s.serialOutCaptureEnabled()) {
         s.captureSerialOutBit(bit_received);
     }
@@ -888,8 +887,8 @@ bool SameBoySystem::captureStateSnapshot(std::vector<std::uint8_t>& dst) {
 //
 // MODEL-DEPENDENT, and re-read on every publish rather than cached: WRAM/VRAM sizes differ between DMG
 // and CGB, and an HLE-SGB state inserts a ~74 KB section ahead of all three. Note the SRAM offset alone
-// survives a DMG<->CGB switch unchanged: it is computed by subtracting vram+ram+mbc from a total that
-// contains them, so those terms cancel, but it does move across an SGB boundary. Must stay cheap and
+// survives a DMG<->CGB switch unchanged (it is computed by subtracting vram+ram+mbc from a total that
+// contains them, so those terms cancel), but it does move across an SGB boundary. Must stay cheap and
 // allocation-free; it runs at the publish cadence on the block thread.
 SystemBase::StateRegionTable SameBoySystem::stateSnapshotRegions() const {
     StateRegionTable t{};
@@ -898,8 +897,8 @@ SystemBase::StateRegionTable SameBoySystem::stateSnapshotRegions() const {
     // Region sizes come from the public GB_get_direct_access, NOT raw gb->*_size
     // fields. SameBoySystem.cpp compiles gb.h as C++ while the SameBoy Core lib
     // compiles it as C; under the MSVC ABI (clang-cl) the GB_gameboy_t layout
-    // diverges past the timing/APU sections, so gb->vram_size read garbage here
-    // (it tested as 0, shifting the SRAM offset by a VRAM bank). The accessor is
+    // diverges past the timing/APU sections, so gb->vram_size reads garbage here
+    // (measured: 0, shifting the SRAM offset by a VRAM bank). The accessor is
     // computed inside the lib against the correct C layout, so it's robust.
     // (gb->io_registers lives before the divergence, so the synthetic-clock path
     // that reads it directly is unaffected.)
@@ -1048,8 +1047,8 @@ void SameBoySystem::applyDisplayConfig() {
     if (temp > 1.0) temp = 1.0;
     GB_set_light_temperature(gb_, temp);
 
-    // Both layers always render. These are SameBoy debug hooks with no UI behind them; setting them
-    // explicitly (rather than trusting GB_init's zeroing) is the behaviour this code has always had.
+    // Both layers always render. These are SameBoy debug hooks with no UI behind them, set explicitly
+    // rather than trusting GB_init's zeroing.
     GB_set_background_rendering_disabled(gb_, false);
     GB_set_object_rendering_disabled(gb_, false);
 }

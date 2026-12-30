@@ -1,9 +1,8 @@
-// Guards that a host sample-rate change reaches ALREADY-LIVE cores. DPF's Plugin::sampleRateChanged (fired
-// only while deactivated) calls Engine::setSampleRate, which must re-rate every adopted system in place:
-// SameBoy's GB_set_sample_rate, a pack core's resampler: not just bake the new rate into cores built afterwards.
-// Guards that wiring: were Engine::setSampleRate to update only its own scalar, a
-// loaded project would keep rendering at its construct-time rate after the host switched (wrong pitch/tempo).
-// Drives a real Game Boy through the engine and reads the rate its core holds.
+// Guards that a host sample-rate change reaches ALREADY-LIVE cores. DPF's Plugin::sampleRateChanged (fired only while
+// deactivated) calls Engine::setSampleRate, which must re-rate every adopted system in place (SameBoy's
+// GB_set_sample_rate, a pack core's resampler), not just bake the new rate into cores built afterwards: were it to
+// update only its own scalar, a loaded project would keep rendering at its construct-time rate after the host switched
+// (wrong pitch/tempo). Drives a real Game Boy through the engine and reads the rate its core holds.
 //
 // Run via `pnpm test:plugin`.
 

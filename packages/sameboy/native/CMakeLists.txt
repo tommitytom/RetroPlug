@@ -5,7 +5,7 @@
 # template) and on the node SDK, which the template is written in; it links no shell target.
 #
 # Its include root is src/, and the include paths keep their text: "system/sameboy/SameBoySystem.hpp" is what the
-# engine's tests and the node's own translation unit spell, as it was before the carve.
+# engine's tests and the node's own translation unit spell.
 
 # --- retroplug-sameboy: the rp_sameboy_package entry and rp.sameboy.gb (src/system/sameboy/SameBoyNode.cpp), over
 # SameBoySystem (the core), SameBoyBackend (the build function) and the boot ROMs sameboy_bootroms generates into the

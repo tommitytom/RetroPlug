@@ -278,9 +278,10 @@ TEST_CASE("a handover releases only the notes the leaving node left, not a key t
         rig.connect();
         REQUIRE(waitUntil([&] { return rig.host.link().reliable(); }));
         // The sender holds the first half until its F7 and has written nothing yet, which is exactly the window in
-        // which the raw path's gate reads a boundary and a framed release written there would be read INTO the held message: its
-        // status would cut the SysEx short, its bytes would come out as spurious note-offs, and the tail would be parsed
-        // as running status. The release is framed whole instead, and the sender's own parser is left as it was.
+        // which the raw path's gate reads a boundary and a framed release written there would be read INTO the held
+        // message: its status would cut the SysEx short, its bytes would come out as spurious note-offs, and the tail
+        // would be parsed as running status. The release is framed whole instead, and the sender's own parser is left
+        // as it was.
         rig.push({0xF0, 0x7E, 0x7F});
         std::this_thread::sleep_for(std::chrono::milliseconds(30));  // the serial thread has fed the half to the sender
         rig.cart.releaseNotes(heldNotes());

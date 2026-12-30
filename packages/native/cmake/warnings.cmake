@@ -1,7 +1,7 @@
 # Included by packages/native/CMakeLists.txt, which is the only caller. `include()` keeps the
 # CURRENT directory scope, so ${CMAKE_CURRENT_SOURCE_DIR} still means packages/native/ here and every
-# relative source path below resolves exactly as it did inline. (add_subdirectory would NOT: it opens
-# a child scope and re-roots that variable, which is the trap this split is avoiding.)
+# relative source path below resolves as it would inline. (add_subdirectory would NOT: it opens a
+# child scope and re-roots that variable, so every one of those paths would break.)
 #
 # --- warning level + warnings-as-errors (MSVC) ------------------------------------------------------
 # Windows is the one platform whose compiler ever sees the `#if defined(_WIN32)` half of a platform

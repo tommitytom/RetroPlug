@@ -1,7 +1,7 @@
 # Included by packages/native/CMakeLists.txt, which is the only caller. `include()` keeps the
 # CURRENT directory scope, so ${CMAKE_CURRENT_SOURCE_DIR} still means packages/native/ here and every
-# relative source path below resolves exactly as it did inline. (add_subdirectory would NOT: it opens
-# a child scope and re-roots that variable, which is the trap this split is avoiding.)
+# relative source path below resolves as it would inline. (add_subdirectory would NOT: it opens a
+# child scope and re-roots that variable, so every one of those paths would break.)
 #
 # The Node-API addon host. Opt-in at configure; not part of a default build.
 

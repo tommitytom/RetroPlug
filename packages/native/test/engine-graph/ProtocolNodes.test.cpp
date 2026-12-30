@@ -1086,8 +1086,8 @@ TEST_CASE("the per-role graph keeps a controller's session through a system adde
         if (check) CHECK(launched == 1);
         if (check) CHECK(rows(2).empty());
     };
-    // Nothing recorded holds this case: what is
-    // checked is what the session delivers, and that the structural change behind it did not rebuild it.
+    // Nothing recorded holds this case: what is checked is what the session delivers, and that the structural change
+    // behind it did not rebuild it.
     ProtocolRig rig(structure("controller-survives/one-cart"));  // the controller on Game Boy 1's MI.MAP, by the bar
     run(rig, true);
     rig.finish();

@@ -233,17 +233,18 @@ struct Gain {
 // silence, so a sweep past Nyquist cannot poison the stream, and a frequency that comes back into range is a fresh
 // filter's from the next block on.
 //
-// That guard differs from the kernel run directly in two regimes, and it is byte-visible in both: a kit filter whose
-// frequency is above its source rate's Nyquist produces constant codes run directly (the state goes NaN, and the quantiser
-// reads every NaN as code 0), where this node recovers; and any non-finite input sample, which a decoded 32-bit float
-// WAV can carry (nothing between the sample cache and the kit compiler checks), latches the kernel for good, where this
-// node resets. No case in the kit baseline is in either regime, so none of its bytes moved. A kit compile refuses both
-// rather than choosing between the kernel call and this node: a source with a non-finite sample and a filter at or
-// above its source rate's Nyquist are errors, so it never asks this node to match the kernel there. A finite source
-// can still reach the regime (a filter whose gain overflows on huge samples, a non-finite value an earlier node in the
-// same pass made), so the node reports every reset through the host's rp.host.guards/1 when the host offers it: an
-// offline job counts the reports in its completion and a kit compile refuses the pass, so a kit that compiles never
-// carried a reset; a live host offers nothing, and the guard works as it always has.
+// That guard differs from the kernel run directly in two regimes, and it is byte-visible in both: run directly, the
+// kernel turns a kit filter whose frequency is above its source rate's Nyquist into constant codes (the state goes NaN,
+// and the quantiser reads every NaN as code 0), where this node recovers; and any non-finite input sample, which a
+// decoded 32-bit float WAV can carry (nothing between the sample cache and the kit compiler checks), latches the kernel
+// for good, where this node resets. No case in the kit baseline is in either regime, so the guard changes none of its
+// bytes. A kit compile refuses both rather than choosing between the kernel call and this node: a source with a
+// non-finite sample and a filter at or above its source rate's Nyquist are errors, so it never asks this node to match
+// the kernel there. A finite source can still reach the regime (a filter whose gain overflows on huge samples, a
+// non-finite value an earlier node in the same pass made), so the node reports every reset through the host's
+// rp.host.guards/1 when the host offers it: an offline job counts the reports in its completion and a kit compile
+// refuses the pass, so a kit that compiles never carried a reset; a live host offers nothing, and the guard works all
+// the same.
 struct Biquad {
     static constexpr const char* id = "rp.dsp.biquad";
     static constexpr const char* name = "Biquad";

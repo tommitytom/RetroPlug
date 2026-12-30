@@ -452,9 +452,9 @@ bool shareKept(const std::pair<std::uint64_t, std::uint64_t>& first,
 
 // idle-wait.asm's case 9: the pure wait's exit advances a context counter in DE, so every context is a head state the
 // cache has not seen and the per-pc cap (4) is passed after four of them. Replacement is what keeps the skip: at the
-// cap the new context replaces the least recently matched accepted variant of that pc, is accepted in its turn, and
-// the skip re-engages. Were the pc exhausted at the cap, every later context would run exact forever,
-// so a late window replayed nothing. This is the unit-level counterpart of the real-song case.
+// cap the new context replaces the least recently matched accepted variant of that pc, is accepted in its turn, and the
+// skip re-engages. Were the pc exhausted at the cap, every later context would run exact forever, so a late window
+// would replay nothing. This is the unit-level counterpart of the real-song case.
 TEST_CASE("a head taking more contexts than the per-pc cap keeps skipping after replacement", "[sameboy][idle]") {
     const auto rom = idleRom();
     Options options;
@@ -579,10 +579,10 @@ TEST_CASE("a button press the skip could run past still lands at its offset", "[
 // idle-wait.asm's case 11 is a serial-armed wait whose exit advances a wake counter in DE, so every host byte is a head
 // state the cache has not seen and every wake costs a fresh verification. Its wait iteration carries twelve nops, so
 // one verification spans most of an audio sample, and bytes arrive one a sample: a byte therefore comes due inside a
-// verification on purpose. A verifier that stopped only at the block's end (up to 64 instructions ahead) would have the pump
-// apply such a byte a sample or more late - and a MIDI slave's byte timing is what sync is made of. So verification
-// stops at the same target the skip does. Measured with that stop removed: bytes 123, 125 and 126 of 128 land one
-// sample late (the comparison below reports them).
+// verification on purpose. A verifier that stopped only at the block's end (up to 64 instructions ahead) would have the
+// pump apply such a byte a sample or more late - and a MIDI slave's byte timing is what sync is made of. So
+// verification stops at the same target the skip does. Measured with that stop removed: bytes 123, 125 and 126 of 128
+// land one sample late (the comparison below reports them).
 TEST_CASE("a serial byte due during a verification is still delivered at its own offset", "[sameboy][idle]") {
     const auto rom = idleRom();
     Options options;
@@ -884,11 +884,10 @@ TEST_CASE("a real LSDj song keeps its APU register stream under idleSkip", "[sam
     const auto rom = readFile(romPath);
     const auto sav = readFile(savPath);
 
-    // Sixty seconds of song, not eight. The wait loop's head carries a copy of the ROM's row counter in DE, so each
-    // new row is a head state the cache has not seen; with a fixed table the per-pc variant budget (4) would be spent
-    // within about five seconds and the skip would never engage again.
-    // With replacement the head re-verifies per row and keeps skipping, so the length is now bounded by this case's
-    // wall time rather than by the cache.
+    // Sixty seconds of song, not eight. The wait loop's head carries a copy of the ROM's row counter in DE, so each new
+    // row is a head state the cache has not seen; with a fixed table the per-pc variant budget (4) would be spent
+    // within about five seconds and the skip would never engage again. With replacement the head re-verifies per row
+    // and keeps skipping, so the length is bounded by this case's wall time rather than by the cache.
     Options options;
     options.warmSeconds   = 6.0;   // the bench's warm-up, so the cart sits on the song screen
     options.seconds       = 60.0;
@@ -908,8 +907,8 @@ TEST_CASE("a real LSDj song keeps its APU register stream under idleSkip", "[sam
     CHECK(skip.steps > 0);
     CHECK(skip.replayed * 2 >= skip.steps);
     // And it must still be doing that at the end of the song, not just in the first seconds: the last 10 s window's
-    // skipped share holds at least half of the first's. With a fixed table the skip is gone by 4.7 s, so the last
-    // window replayed nothing at all.
+    // skipped share holds at least half of the first's. With a fixed table the skip is gone by 4.7 s, and the last
+    // window replays nothing at all.
     REQUIRE(skip.windows.size() >= 6);
     CHECK(shareKept(skip.windows.front(), skip.windows.back()));
     for (std::size_t i = 0; i < skip.windows.size(); ++i)
