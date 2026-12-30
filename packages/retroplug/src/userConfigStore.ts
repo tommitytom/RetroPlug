@@ -27,17 +27,12 @@ import {
   adoptConfigSection, assertConfigSectionKey, configSectionDefaults, configSectionEntryOf, defaultConfigSections, putConfigSection,
   readableConfigSection, type ConfigSectionEntry,
 } from "./configSections";
-import { readSectionVersion } from "./projectConfig";
+import { mergeSection, newerStamp } from "./sections";
 import { configSectionEntries } from "./contributions/app";
 
 const CONFIG_FILE = "config.json";
 const enc = new TextEncoder();
 const dec = new TextDecoder();
-
-/** A JSON object, which is what a section's value always is. */
-function isObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
 
 export class UserConfigStore {
   private current: UserConfig = { ...DEFAULT_USER_CONFIG };
@@ -197,23 +192,20 @@ export class UserConfigStore {
       // ever added) cannot answer with the previous attempt's refusal.
       stampedNewer = false;
       const stored = model.sections[key];
-      const version = entry.section.version;
-      const stamped = version !== undefined && isObject(stored) ? readSectionVersion(stored) : 0;
-      if (version !== undefined && stamped > version) {
+      const stamped = newerStamp(entry.section, stored);
+      if (stamped !== null) {
         if (!this.refusedSections.has(key)) {
           this.refusedSections.add(key);
           console.warn(
-            `[config] the section ${key} is stamped schemaVersion ${stamped}, this build reads ${version}: leaving it ` +
-              "untouched. A newer build wrote it.",
+            `[config] the section ${key} is stamped schemaVersion ${stamped}, ` +
+              `this build reads ${entry.section.version}: leaving it untouched. A newer build wrote it.`,
           );
         }
         stampedNewer = true;
         return model; // unchanged, so the commit writes nothing and the newer block stays byte-identical
       }
       const current = stored === undefined ? configSectionDefaults(entry) : stored;
-      const next = entry.section.merge
-        ? entry.section.merge(current, patch)
-        : entry.section.schema.parse({ ...(isObject(current) ? current : {}), ...patch });
+      const next = mergeSection(entry.section, current, patch);
       const sections: Record<string, unknown> = { ...model.sections };
       putConfigSection(sections, key, next);
       return { ...model, sections, written: [...(model.written ?? []), key] };

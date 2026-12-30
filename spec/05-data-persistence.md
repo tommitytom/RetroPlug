@@ -238,7 +238,8 @@ JSON**, backed by two mechanisms:
 
 **Config sections are the same policy at config.json's root.** A non-core ROOT key of `config.json` is a package's
 `ProjectSection` (`definePackage({ configSections })`, [configSections.ts](../packages/retroplug/src/configSections.ts),
-the same shape and the same stamp rules as a project section), reached through the generic `config` host group
+the same shape and the same stamp rules as a project section; [sections.ts](../packages/retroplug/src/sections.ts) holds
+those rules for both), reached through the generic `config` host group
 (`section` / `setSection`). Three rules are config-file-specific and a pack author copying a project section must know
 them. (1) **The shell's keys are the shell's**: `CORE_CONFIG_KEYS` is derived from `userConfigSchema`'s shape plus
 `schemaVersion`, and the config sections registry's check refuses a contributor of one. (2) **An absent key is not invented**: a
@@ -460,6 +461,7 @@ plane; the file-watch side ("watcher = C++, policy = TS") is covered in
   `RETROPLUG_AUTOLOAD_PROJECT`.
 - [userConfig.ts](../packages/retroplug/src/userConfig.ts) / [userConfigSerialization.ts](../packages/retroplug/src/userConfigSerialization.ts), [recentSerialization.ts](../packages/retroplug/src/recentSerialization.ts), [bindingSerialization.ts](../packages/retroplug/src/bindingSerialization.ts) — the config models + on-disk codecs.
 - [configSchema.ts](../packages/retroplug/src/configSchema.ts) — the clamp/default zod builders (TS forward-tolerance).
+- [sections.ts](../packages/retroplug/src/sections.ts) — a package section's block rules and the scope the project and `config.json` each build over their contributors.
 - [migrate.ts](../packages/retroplug/src/migrate.ts) + [projectConfig.ts](../packages/retroplug/src/projectConfig.ts) — the raw-JSON migration framework + the version constants / `checkVersion` / `parseProjectVersion` (TS is the single source of truth; native does no version check).
 - [HostRpcService.cpp](../packages/native/src/host/rpc/HostRpcService.cpp) — native file I/O, `zip`/`unzip`, `configDir`.
 - [src/lsdj/](../packages/lsdj/ts/) — the pure-TS sav model (`model.ts`) + codec (`codec/`); [test/lsdj/](../packages/lsdj/ts/test/) holds the frozen goldens + branch-covering fixtures.

@@ -45,10 +45,10 @@ import {
   projectSection,
   readableProjectSection,
   defaultSections,
-  readSectionVersion,
   type SectionEntry,
   classifySystem,
 } from "./projectConfig";
+import { mergeSection, newerStamp } from "./sections";
 import { MIDI_ROUTING_VALUES, MidiRouting } from "@retroplug/core/midiRouting";
 import { type SystemLayout, type AudioRouting, LAYOUT_VALUES, AUDIO_ROUTING_VALUES } from "./settingsEnums";
 import { scanMissingFiles, autoFindSiblings, relinkInConfig, type MissingFile } from "./projectMissing";
@@ -125,10 +125,6 @@ export interface SongRequest {
   /** Whether discarding unsaved working-song work has already been agreed to. */
   confirmed: boolean;
 }
-
-/** A JSON object, which is what a section's value always is. */
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  v !== null && typeof v === "object" && !Array.isArray(v);
 
 /** A system's seed from its archive entries: a savestate is the complete machine snapshot (it already holds the
  *  battery-backed SRAM), so a system boots from it ALONE; also seeding the battery would cold-reseed it and drop the
@@ -537,14 +533,12 @@ export class ProjectStore {
     // The writer reads the STORED block, not the reader's view: a block stamped newer is kept raw so it can be written
     // back as it came, and the stamp check below needs the stamp the file carries.
     const stored = projectSection<unknown>(this.projectSettings, key);
-    const version = contributor?.version;
-    // A section's stamp is its own rule (unstamped reads as version 1), not a root's.
-    const stamped = version !== undefined && isObject(stored) ? readSectionVersion(stored) : 0;
-    if (version !== undefined && stamped > version) {
+    const stamped = newerStamp(contributor, stored);
+    if (stamped !== null) {
       if (!this.refusedSections.has(key)) {
         this.refusedSections.add(key);
         console.warn(
-          `[project] the section ${key} is stamped schemaVersion ${stamped}, this build reads ${version}: ` +
+          `[project] the section ${key} is stamped schemaVersion ${stamped}, this build reads ${contributor.version}: ` +
             "keeping it as it is, so the change was not applied.",
         );
       }
@@ -554,13 +548,7 @@ export class ProjectStore {
     // Snapshotted BEFORE the merge: a contributor whose `merge` mutates the block it is handed would otherwise make
     // the comparison read the mutated block on both sides, and an edit that DID land would be dropped as no change.
     const before = JSON.stringify(current);
-    // A contributor's schema parses the patched block, so `section()` answers the same shape a reload would: an
-    // unparsed shallow merge would leave a hand-patched value in memory only.
-    const next = contributor
-      ? contributor.merge
-        ? contributor.merge(current, patch)
-        : contributor.schema.parse({ ...(isObject(current) ? current : {}), ...patch })
-      : { ...(isObject(current) ? current : {}), ...patch };
+    const next = mergeSection(contributor, current, patch);
     // A patch that lands on the values already there is not an edit (a cycler landing on its current value, a service
     // re-applying the saved section), so it dirties nothing, publishes nothing and notifies nothing: the audio thread
     // is already running it.

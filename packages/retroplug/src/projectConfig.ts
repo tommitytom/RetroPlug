@@ -32,7 +32,6 @@ import { parseSection, sectionScope, serializeSection, type SectionEntry } from 
 import { projectSectionEntries, rolesRegistry } from "./contributions/app";
 
 export type { SectionEntry };
-export { readSectionVersion } from "./sections";
 
 /** The settings keys the SHELL owns, which no package may contribute as a section (the app registries refuse one
  *  that does). Everything else under `settings` belongs to whichever package contributed it. Keep in step with
