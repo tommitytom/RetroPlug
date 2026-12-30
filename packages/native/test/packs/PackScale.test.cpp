@@ -11,13 +11,19 @@
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <string>
+#include <vector>
 
+#include "PackTestSupport.hpp"
 #include "graph/rp_pack.h"
 #include "host/packs/PackManifest.hpp"
+#include "host/packs/PackTable.hpp"
 
 using namespace rp::host::packs;
+using rp::host::packs::test::TempDir;
 
 namespace {
 
@@ -79,6 +85,40 @@ std::string nodes(std::size_t n) {
     return list(n, [](std::size_t i) { return "{\"type\":" + quoted(type(i)) + "}"; });
 }
 
+// A pack folder `id` with an app part, its requires and provides.platforms as given.
+std::filesystem::path pack(const TempDir& tmp, const std::string& id, const std::string& needs,
+                           const std::string& platforms) {
+    const auto dir = tmp.path() / id;
+    std::filesystem::create_directories(dir / "js");
+    std::ofstream(dir / "js" / "app.js") << "export default {};\n";
+    std::ofstream(dir / "pack.json")
+        << "{\"id\":\"" << id << "\",\"name\":\"n\",\"version\":\"1.0.0\",\"apiLevel\":" << RP_API_LEVEL
+        << ",\"license\":\"MIT\",\"source\":\"s\",\"parts\":{\"app\":\"js/app.js\"},\"requires\":{" << needs
+        << "},\"provides\":{\"platforms\":[" << platforms << "]}}";
+    return dir;
+}
+
+// Loading what `make` writes for `n` items loads `loads` packs, and four times the items cost under ten times as much.
+void checkLaunchGrowth(std::size_t n, std::size_t loads,
+                       const std::function<std::vector<std::filesystem::path>(const TempDir&, std::size_t)>& make) {
+    const auto time = [&](std::size_t count) {
+        TempDir tmp;
+        std::vector<PackCandidate> candidates;
+        for (const auto& dir : make(tmp, count)) candidates.push_back(PackCandidate{dir});
+        std::size_t loaded = 0;
+        const double ms = quickest([&] {
+            PackTable table;
+            loaded = table.loadAll(candidates).loaded.size();
+        });
+        REQUIRE(loaded == loads);
+        return ms;
+    };
+    const double small = time(n);
+    const double large = time(4 * n);
+    INFO(n << " items: " << small << " ms, " << 4 * n << " items: " << large << " ms");
+    CHECK(large < 10 * small + 20);
+}
+
 }  // namespace
 
 TEST_CASE("a long list of names costs time in proportion to its length", "[packs-scale]") {
@@ -128,5 +168,18 @@ TEST_CASE("an object of many members costs time in proportion to their number", 
     checkGrowth(20000, [](std::size_t n) {
         const std::string data = list(n, [](std::size_t i) { return quoted(name(i)) + ":1"; });
         return manifest(kKinds, "\"kinds\":{\"k\":[{\"id\":\"a\"," + data + "}]}");
+    });
+}
+
+// PackTable::loadAll searches what is left for a requires cycle, and holds a pack back while another provides a
+// platform it requires.
+TEST_CASE("a launch orders packs in time proportional to their lists", "[packs-scale]") {
+    checkLaunchGrowth(10000, 0, [](const TempDir& tmp, std::size_t n) {
+        return std::vector{pack(tmp, "demo", "\"packs\":[" + names(n) + "]", "")};
+    });
+    checkLaunchGrowth(10000, 2, [](const TempDir& tmp, std::size_t n) {
+        const std::string other = list(n, [](std::size_t i) { return quoted("z" + name(i)); });
+        return std::vector{pack(tmp, "needs", "\"platforms\":[" + names(n) + "]", ""),
+                           pack(tmp, "gives", "", other)};
     });
 }

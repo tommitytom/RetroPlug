@@ -4,6 +4,7 @@
 #include <map>
 #include <set>
 #include <system_error>
+#include <unordered_set>
 
 #include <rfl.hpp>
 #include <rfl/from_generic.hpp>
@@ -180,7 +181,7 @@ LoadReport PackTable::loadAll(const std::vector<PackCandidate>& candidates) {
         std::string              id;
         std::vector<std::string> needs;      // requires.packs
         std::vector<std::string> platforms;  // requires.platforms
-        std::vector<std::string> provides;   // provides.platforms
+        std::unordered_set<std::string> provides;  // provides.platforms, asked once per platform required of it
     };
     std::vector<Pending> pending;
     for (const auto& c : candidates) {
@@ -191,7 +192,7 @@ LoadReport PackTable::loadAll(const std::vector<PackCandidate>& candidates) {
             continue;
         }
         pending.push_back({c, manifest->id, manifest->requiresPacks, manifest->requiresPlatforms,
-                           manifest->providesPlatforms});
+                           {manifest->providesPlatforms.begin(), manifest->providesPlatforms.end()}});
     }
     const auto loaded = [&](const std::string& dep) {
         for (const auto& p : packs_)
@@ -205,7 +206,7 @@ LoadReport PackTable::loadAll(const std::vector<PackCandidate>& candidates) {
         for (const auto& q : pending) {
             if (&q == &p) continue;
             for (const auto& platform : p.platforms)
-                if (std::find(q.provides.begin(), q.provides.end(), platform) != q.provides.end()) return true;
+                if (q.provides.count(platform) > 0) return true;
         }
         return false;
     };
@@ -230,14 +231,13 @@ LoadReport PackTable::loadAll(const std::vector<PackCandidate>& candidates) {
     // A leftover that can reach itself through the other leftovers' requirements is in a cycle, and says so; any other
     // waits on a pack that is absent or refused, which its own load names.
     const auto inCycle = [&](const Pending& start) {
-        std::vector<std::string> seen;
+        std::unordered_set<std::string> seen;
         std::vector<std::string> todo = start.needs;
         while (!todo.empty()) {
             const std::string at = todo.back();
             todo.pop_back();
             if (at == start.id) return true;
-            if (std::find(seen.begin(), seen.end(), at) != seen.end()) continue;
-            seen.push_back(at);
+            if (!seen.insert(at).second) continue;
             for (const auto& q : pending)
                 if (q.id == at) todo.insert(todo.end(), q.needs.begin(), q.needs.end());
         }
