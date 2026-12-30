@@ -116,3 +116,21 @@ test("a reload's change is announced only once what was cached of the ROM is dro
 
   expect(announced).toEqual(["LSDj v9.5.0"]);
 });
+
+test("a watched ROM change re-renders with Reload on ROM Change off, and leaves the project clean", () => {
+  const romPath = "/roms/redraw.gb";
+  const be = new MockBackend("/cfg");
+  const channels: string[] = [];
+  const stores = composeAppStores({ backend: be, notify: (channel) => channels.push(channel) });
+  be.seed(romPath, lsdjRom("9.4.2", "A"));
+  stores.project.systems.addSystem(romPath);
+  expect(stores.project.save("/proj/a.rplg")).toBeTruthy();
+  const watcher = new FileWatcher(be, stores.userConfig, stores.project.systems);
+  channels.length = 0;
+
+  be.emitFileChange(romPath);
+  watcher.pump();
+
+  expect(channels).toEqual(["systems"]);
+  expect(stores.project.isDirty()).toBe(false);
+});

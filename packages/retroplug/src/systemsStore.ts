@@ -258,7 +258,13 @@ export class SystemsStore {
     return () => void this.romFileObservers.delete(fn);
   }
 
+  /** The file watcher's report: tells the observers, then re-renders as a focus change does, the project unchanged. */
   romFilesChanged(romPaths: string[]): void {
+    this.tellRomFileObservers(romPaths);
+    this.onFocusChange();
+  }
+
+  private tellRomFileObservers(romPaths: string[]): void {
     for (const fn of this.romFileObservers) fn(romPaths);
   }
 
@@ -736,8 +742,8 @@ export class SystemsStore {
     return this.dirty;
   }
 
-  /** Install the observer fired on a focus change (setFocus). A NON-dirtying UI signal — focus is
-   *  transient (not persisted), so it re-renders the tiles without marking the project dirty or
+  /** Install the observer fired on a focus change (setFocus) and on a ROM file change (romFilesChanged). A
+   *  NON-dirtying UI signal: neither is persisted, so it re-renders without marking the project dirty or
    *  publishing the graph (distinct from the structural onChange). */
   setOnFocusChange(fn: () => void): void {
     this.onFocusChange = fn;
@@ -2210,7 +2216,7 @@ export class SystemsStore {
   // resources the same way, takes the same handles and reports a put's refusal the same way. `rest` is the entry's
   // identity and settings, everything but the ROM's name and the resources, which the boot answers.
   private boot(spec: ConstructSpec, rest: Omit<SystemEntry, "romName" | "resources">): Prepared | null {
-    this.romFilesChanged([rest.romPath]); // every boot reads its ROM again, so nothing read before it stands
+    this.tellRomFileObservers([rest.romPath]); // every boot reads its ROM again, so nothing read before it stands
     const booted = bootSystem(this.pool, spec);
     if ("error" in booted) {
       console.warn(`[systems] ${rest.romPath || `the embedded ${rest.embeddedRom}`}: ${booted.error}`);

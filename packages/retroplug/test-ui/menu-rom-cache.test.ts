@@ -54,7 +54,6 @@ test("an open asset list follows a rewritten ROM, through one subscription that 
 
   expect(be.writeFile(rom, lsdjRom("B"))).toBeTruthy();
   stores.project.systems.romFilesChanged([stores.project.systems.view()[0].romPath]);
-  stores.project.setName("renamed"); // any project change re-renders the App
   ui.pump(8);
   expect(ui.findByTextContaining("BBBB") != null).toBeTruthy();
   expect(ui.findByTextContaining("AAAA")).toBe(null);
