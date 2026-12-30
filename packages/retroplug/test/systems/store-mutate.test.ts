@@ -9,6 +9,7 @@ import { buildAppRegistry } from "../../src/appHost";
 import "../_trackfix";
 import { gbRom, gbRomBattery, toneRom, lsdjRom, garbage } from "./fixtures";
 import { resolveSavPath } from "../../src/savPaths";
+import { flushDirtySram, swapBackupPath } from "../../src/sramAutoSave";
 
 function newStore() {
   const be = new MockBackend("/cfg");
@@ -135,6 +136,49 @@ test("swapRom: changes the ROM in place carrying the live battery, reclassifying
   expect(store.swapRom(9999, "/roms/b.rpfix")).toBe(null); // absent id -> no-op
   expect(store.swapRom(newId as number, "/roms/none.gb")).toBe(null); // unclassifiable ROM -> no-op, untouched
   expect(store.view()[0].romPath).toBe("/roms/b.rpfix"); // the failed swap left the instance in place
+});
+
+test("swapRom: the new ROM's own save is backed up before the carried battery can be written over it", () => {
+  const { be, store } = newStore();
+  be.seed("/roms/a.gb", gbRomBattery());
+  be.seed("/roms/b.gb", gbRomBattery());
+  const own = new Uint8Array(sramBytesFor(1).length).fill(0x5a);
+  be.seed("/roms/b.sav", own);
+  const a = store.addSystem("/roms/a.gb") as number;
+  expect(store.swapRom(a, "/roms/b.gb")).toBeTruthy();
+  expect(be.readFile("/roms/b.sav")).toEqual(own); // the swap itself writes no save
+  flushDirtySram(be, store.systems());
+  expect(be.readFile("/roms/b.sav")![0] === 0x5a).toBeFalsy(); // the next save wrote the carried battery over it
+  expect(be.readFile(swapBackupPath("/roms/b.sav"))).toEqual(own);
+});
+
+test("swapRom: no backup where no save would be lost", () => {
+  const { be, store } = newStore();
+  be.seed("/roms/a.gb", gbRomBattery());
+  be.seed("/roms/none.gb", gbRomBattery());
+  be.seed("/roms/nobattery.gb", gbRom());
+  be.seed("/roms/nobattery.sav", new Uint8Array([1, 2, 3]));
+  let id = store.addSystem("/roms/a.gb") as number;
+  id = store.swapRom(id, "/roms/none.gb") as number; // no save beside it
+  expect(be.readFile(swapBackupPath("/roms/none.sav"))).toBe(null);
+  id = store.swapRom(id, "/roms/none.gb") as number; // the same ROM: its save was just flushed from this battery
+  expect(be.readFile(swapBackupPath("/roms/none.sav"))).toBe(null);
+  expect(store.swapRom(id, "/roms/nobattery.gb")).toBeTruthy(); // never writes a save
+  expect(be.readFile(swapBackupPath("/roms/nobattery.sav"))).toBe(null);
+});
+
+test("swapRom: a backup that cannot be written does not stop the swap", () => {
+  const { be, store } = newStore();
+  be.seed("/roms/a.gb", gbRomBattery());
+  be.seed("/roms/b.gb", gbRomBattery());
+  be.seed("/roms/b.sav", new Uint8Array([1, 2, 3]));
+  const a = store.addSystem("/roms/a.gb") as number;
+  const write = be.writeFile.bind(be);
+  be.writeFile = (path, bytes) => {
+    if (path === swapBackupPath("/roms/b.sav")) throw new Error("read-only");
+    return write(path, bytes);
+  };
+  expect(store.swapRom(a, "/roms/b.gb")).toBeTruthy();
 });
 
 test("swapRom: swapping a background (non-focused) instance leaves focus put", () => {

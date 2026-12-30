@@ -140,6 +140,30 @@ export function flushBatteryForTeardown(
   return flushDirtySram(backend, [sys]) === 1;
 }
 
+/** The backup a ROM swap leaves of the new ROM's own `.sav`: one per save, overwritten by the next swap that would
+ *  lose one. Not the `.bak` of a battery edit (tracker/liveSav.ts), which the first edit after the swap would write
+ *  the carried battery over. */
+export function swapBackupPath(savPath: string): string {
+  return savPath + ".swap.bak";
+}
+
+/** Copy the `.sav` that `sys`, about to boot from `carried`, will write that battery over. Nothing is copied when no
+ *  save would be lost: no file, no battery, or the same content. Best-effort: a backup that cannot be written (a ROM
+ *  on read-only media) is warned about and does not stop the swap. */
+export function backupSavForSwap(backend: ControlPlaneBackend, sys: SramTarget, carried: Uint8Array | undefined): void {
+  if (!sys.romPath || !sys.battery || !carried?.length) return;
+  const savPath = resolveSavPath(sys.romPath, sys.savSuffix, sys.savPath);
+  const disk = savPath ? backend.readFile(savPath) : null;
+  if (!disk?.length || sramSignature(disk) === sramSignature(carried)) return;
+  let written = false;
+  try {
+    written = backend.writeFile(swapBackupPath(savPath), disk);
+  } catch {
+    // written stays false
+  }
+  if (!written) console.warn(`[systems] ${savPath}: could not be backed up before the swapped-in battery replaces it`);
+}
+
 export class SramAutoSaver {
   // Persistent per-system hash of the last-written SRAM, used by pump() so the Continuous
   // idle-tick only writes on change. A non-persistent flush uses a fresh (null) hash instead.

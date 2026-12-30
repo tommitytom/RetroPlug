@@ -41,7 +41,7 @@ import { embeddedRomOf } from "./embeds";
 import { RoleRepair } from "./roleRepair";
 
 import { resolveSavPath, siblingSavPath, siblingRplgPath, nextFreeSavSuffix, siblingSavCandidates } from "./savPaths";
-import { flushBatteryForTeardown, type SramTarget } from "./sramAutoSave";
+import { backupSavForSwap, flushBatteryForTeardown, type SramTarget } from "./sramAutoSave";
 import { filesPngHost } from "./hostGroups";
 import {
   type SystemEntry,
@@ -766,7 +766,8 @@ export class SystemsStore {
    *  are preserved. The auto-save target follows the new ROM (its sibling `<rom>.sav`, at a suffix
    *  disambiguated against the live list, see replacementSuffix; it is NOT unconditionally 0, which would
    *  collide two instances of one ROM onto a single file), so, like
-   *  New SRAM / Load SRAM, the carried battery is what's saved there on the next battery write. Null when
+   *  New SRAM / Load SRAM, the carried battery is what's saved there on the next battery write; a different save
+   *  already there is backed up first (backupSavForSwap). Null when
    *  `id` is absent or the ROM won't classify/build. */
   swapRom(id: number, romPath: string): number | null {
     const prev = findById(this.entries, id);
@@ -780,6 +781,7 @@ export class SystemsStore {
     if (rom === null) return null;
     const prepared = this.construct(romPath, "", this.replacementSuffix(id, romPath), undefined, sramBytes);
     if (!prepared) return null;
+    backupSavForSwap(this.backend, prepared.entry, sramBytes);
     return this.replaceWith(id, prev, prepared, { song, rom });
   }
 

@@ -77,7 +77,8 @@ Per-instance emulator controls, under `System`:
   follows through to a connected Everdrive N8 Pro, so a cart sits at the same level
   emulated and on the console.
 - **Battery and state** - `Swap ROM (Preserve SRAM)...`, `New SRAM...`, `Load SRAM...`,
-  `Save SRAM`, `Load State...`, `Save State`, `Save State As...`.
+  `Save SRAM`, `Load State...`, `Save State`, `Save State As...`. Swapping the ROM keeps your
+  current save; one the new ROM already had is copied to `<rom>.sav.swap.bak`.
 - **Render** - bounce this instance to a WAV in the background; see
   [Rendering](#rendering).
 

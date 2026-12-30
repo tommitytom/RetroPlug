@@ -433,6 +433,10 @@ import) leaves the live battery holding the pre-edit bytes, so flushing there
 would write the old song back over the new one. `loadSram`'s `path` argument names
 that file and suppresses the flush for it.
 
+A ROM swap boots the new ROM from the old one's live battery, so the next of those writes replaces the save the new ROM
+already had. `swapRom` first copies a differing one to `<rom>.sav.swap.bak` (`backupSavForSwap`), kept apart from the
+`<rom>.sav.bak` a battery edit leaves so that an edit after the swap cannot replace it.
+
 `SramAutoSaver` reads live SRAM via `backend.readSram(id)`, resolves the target
 with `resolveSavPath` (embedded-ROM systems have no sibling and are skipped), and
 **seeds rather than rewrites** an identical file just loaded — the first
