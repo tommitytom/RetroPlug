@@ -1,7 +1,7 @@
 // FileSelection: turn a user's file pick into the right systems op. Opens the OS
 // browser, classifies what comes back (ROM by content / .sav by extension / other),
 // resolves the .sav→ROM pairing (its 2nd, ROM-only browser), then routes:
-//   - resolveLoad: RESOLVE-ONLY (no mutation) for the project-level "Load…" — decide
+//   - resolveLoad: RESOLVE-ONLY (no mutation) for the project-level "Load…": decide
 //     between a sibling <rom>.rplg project and a fresh ROM, letting the caller apply
 //     the guarded reset+load.
 //   - browseAdd: append a new instance.
@@ -11,7 +11,7 @@
 // The dialog is the one intrinsically-async op (it waits on human input over DPF's
 // non-blocking browser), so the whole flow is plain async: each method resolves to its
 // FINAL outcome after every dialog settles. The 2nd browser is just another `await`
-// inside the same Promise — no pending-mode latch, no out-of-band event correlation.
+// inside the same Promise: no pending-mode latch, no out-of-band event correlation.
 
 import type { HostBackend } from "./backend";
 import { siblingRplgPath, isSavPath, SAV_PATTERNS } from "./savPaths";
@@ -59,14 +59,14 @@ export type SelectionOutcome =
   | { kind: "error"; path: string; explicitSav?: string } // unreadable / not a ROM / bad pair (and its save)
   | { kind: "cancelled" }; // a dialog closed with no pick
 
-/** What a "Load…" pick resolves to (RESOLVE-ONLY — the caller applies it, guarded). */
+/** What a "Load…" pick resolves to (RESOLVE-ONLY: the caller applies it, guarded). */
 export type ResolvedLoad =
   | { kind: "project"; path: string } // a sibling <rom>.rplg → load that project
   | { kind: "rom"; romPath: string; explicitSav?: string } // a fresh ROM → new project from it
   | { kind: "error"; path: string; explicitSav?: string } // unreadable / not a ROM / bad pair target (and its save)
   | { kind: "cancelled" }; // a dialog closed with no pick
 
-// A picked path resolved to a concrete ROM (+ paired sav), or a terminal state — the
+// A picked path resolved to a concrete ROM (+ paired sav), or a terminal state: the
 // shared classify-and-pair step, done WITHOUT mutating the store.
 type Pick =
   | { kind: "rom"; rom: string; explicitSav?: string }
@@ -80,7 +80,7 @@ export class FileSelection {
   constructor(private readonly backend: HostBackend, private readonly systems: SystemsStore) {}
 
   /** Project-level "Load…": browse a ROM/sav (pairing an unpaired `.sav` via the 2nd browser), then decide
-   *  between the sibling `<rom>.rplg` project and a fresh ROM. Pure of store mutation — the caller applies
+   *  between the sibling `<rom>.rplg` project and a fresh ROM. Pure of store mutation: the caller applies
    *  the outcome behind the unsaved-changes guard. */
   async resolveLoad(): Promise<ResolvedLoad> {
     const pick = await this.pickRom();
@@ -105,7 +105,7 @@ export class FileSelection {
   }
 
   /** "Add Instance": browse a ROM/sav and append a new instance (with `.sav` pairing). When `parentId` is
-   *  given (the instance the Add was launched from), the new instance inherits its link group — promoting the
+   *  given (the instance the Add was launched from), the new instance inherits its link group, promoting the
    *  parent to group 1 if it was ungrouped, so the pair is linked. */
   async browseAdd(parentId?: number): Promise<SelectionOutcome> {
     const pick = await this.pickRom();
@@ -124,7 +124,7 @@ export class FileSelection {
   }
 
   /** "Replace Instance": browse a ROM/sav and swap system `id` in place (with `.sav` pairing). Stays in the
-   *  current project — no sibling-project defer, no project adoption. */
+   *  current project: no sibling-project defer, no project adoption. */
   async browseReplace(id: number): Promise<SelectionOutcome> {
     const pick = await this.pickRom();
     if (pick.kind !== "rom") return pick;
@@ -139,7 +139,7 @@ export class FileSelection {
     return newId === null ? { kind: "error", path, ...withSav(explicitSav) } : { kind: "replaced", system: newId };
   }
 
-  /** "Swap ROM (Preserve SRAM)": browse a ROM (ROM-only — a `.sav` pick would contradict "keep the current
+  /** "Swap ROM (Preserve SRAM)": browse a ROM (ROM-only: a `.sav` pick would contradict "keep the current
    *  save") and swap system `id`'s ROM in place, carrying its live battery SRAM into the new cart. Stays in
    *  the current project. Distinct from browseReplace, which cold-boots the picked ROM with its own on-disk sav. */
   async browseSwap(id: number): Promise<SelectionOutcome> {
@@ -151,13 +151,13 @@ export class FileSelection {
   }
 
   // Open the ROM-or-sav browser and resolve the pick to a concrete ROM (+ paired sav), running the 2nd
-  // ROM-only browser for an unpaired `.sav`. No store mutation — the shared front half of every op.
+  // ROM-only browser for an unpaired `.sav`. No store mutation: the shared front half of every op.
   private async pickRom(): Promise<Pick> {
     const path = await this.backend.openFileBrowser({ title: "Open ROM or Save", patterns: romOrSavPatterns() });
     if (path === null) return { kind: "cancelled" };
     if (classifyKind(this.backend, path) === "sav") return this.pairSav(path);
     if (classifyKind(this.backend, path) === "rom") return { kind: "rom", rom: path };
-    return { kind: "error", path }; // "other" — fails cleanly
+    return { kind: "error", path }; // "other": fails cleanly
   }
 
   /** Resolve the ROM for an already-known `.sav` (a DROPPED save, so there's no first browser): its

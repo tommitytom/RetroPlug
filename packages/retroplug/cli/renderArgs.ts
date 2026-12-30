@@ -1,4 +1,4 @@
-// Flag parser for the `retroplug-cli render` subcommand — kept pure (no Backend, no globals) so it is
+// Flag parser for the `retroplug-cli render` subcommand: kept pure (no Backend, no globals) so it is
 // unit-testable in the mock suite. render.ts imports parseRenderArgs and drives the render off the result.
 //
 //   render <rom> [--sav f] [--state f] [--out f] [--duration t] [--split mix|channels|pins]
@@ -6,8 +6,8 @@
 //                [--song name | --song-index n] [--list-songs]
 
 // The render request contract (RenderOpts) + SplitMode live in the shared render library; parseRenderArgs
-// is the CLI-only front that produces a RenderOpts from argv. Re-exported so existing importers/tests keep
-// resolving them from here.
+// is the CLI-only front that produces a RenderOpts from argv. Both are re-exported
+// from here.
 import type { RoleInstance } from "@retroplug/core/systemRoles";
 import { type RenderOpts, type SplitMode } from "../src/render/types";
 export type { RenderOpts, SplitMode };

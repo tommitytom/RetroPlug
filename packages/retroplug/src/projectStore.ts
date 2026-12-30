@@ -1,13 +1,13 @@
 // ProjectStore: the top-level project state and source of truth. It owns the systems
 // store (wiring its onChange to mark the project dirty) + the project settings +
 // currentPath + dirty, and drives new / save / export / load with the missing-files
-// scan + relink. TS produces AND consumes the config JSON — a fresh project round-trips
-// faithfully (native restores omitted rich fields via DefaultIfMissing).
+// scan + relink. TS produces AND consumes the config JSON: a fresh project round-trips
+// faithfully (a field left out at its default is filled with it at the parse).
 //
-// Two on-disk shapes, one config model — distinguished by EXTENSION, not by content:
+// Two on-disk shapes, one config model, distinguished by EXTENSION, not by content:
 //   - THIN `.rplg` (save) = raw JSON, paths only. save = build config → writeFileAtomic;
 //     load = readFile → parse → toAbsolute → scan/relink → adopt each system from disk. A `.rplg` is
-//     ALWAYS pure JSON — never a zip; load errors if the bytes aren't valid JSON.
+//     ALWAYS pure JSON, never a zip; load errors if the bytes aren't valid JSON.
 //   - EXPORT `.rplg.zip` (PKZIP) = the same thin project.json PLUS the emulator's live blobs
 //     (per-system SRAM/savestate). export gathers the blobs via the pump (backend.read*)
 //     and frames the archive; native only compresses (backend.zip). A `.rplg.zip`
@@ -90,7 +90,7 @@ function warnServiceOnce(pkg: string, key: string, doing: string, error: unknown
 }
 
 // Parse JSON to a plain object, or null (invalid JSON / not an object). Used both to guard a thin `.rplg`
-// load (it must be pure JSON — never a zip) and to edit a single field of a project file in place.
+// load (it must be pure JSON, never a zip) and to edit a single field of a project file in place.
 function parseJsonObject(text: string): Record<string, unknown> | null {
   try {
     const doc = JSON.parse(text);
@@ -101,12 +101,12 @@ function parseJsonObject(text: string): Record<string, unknown> | null {
 }
 
 // A project is a zip (PKZIP, blobs) iff its name ends `.rplg.zip`; a plain `.rplg` is always thin raw JSON.
-// Load/rename dispatch on this extension — NOT on the file's bytes — so a `.rplg` is never treated as a zip.
+// Load/rename dispatch on this extension, NOT on the file's bytes, so a `.rplg` is never treated as a zip.
 function isZipProjectPath(path: string): boolean {
   return /\.rplg\.zip$/i.test(path);
 }
 
-// Inclusive upper bound for `zoom` (the one numeric setting; native validates + rejects above).
+// Inclusive upper bound for `zoom` (the one numeric setting; setZoom rejects above).
 const ZOOM_MAX = 6;
 
 // A Songs-menu row names the instance whose menu it is in `systemId`; a Recent row leaves it unset. Without it, a
@@ -152,7 +152,7 @@ export type SongSettle =
 // of the same tile. Dropped with a warning, never applied late.
 const SONG_REQUEST_BUDGET = 900;
 
-// Allowed value tuples for the string-enum settings — an unknown value is rejected (native re-validates).
+// Allowed value tuples for the string-enum settings: an unknown value is rejected.
 const SETTING_VALUES = {
   layout: LAYOUT_VALUES,
   midiRouting: MIDI_ROUTING_VALUES,
@@ -161,7 +161,7 @@ const SETTING_VALUES = {
 
 /** The store a pack's arrival re-resolves: the one its host registered with followPacks (the plugin's control
  *  plane, the UI's own stores where no control plane shares its, a CLI session). One per module set; a store nobody
- *  registered adopts what arrived lazily, on its own reads, as every store always has. */
+ *  registered adopts what arrived lazily, on its own reads, as any store does. */
 let liveStore: ProjectStore | null = null;
 let following = false;
 let scheduled = false;
@@ -292,7 +292,7 @@ export class ProjectStore {
   }
 
   /** Adopt what was committed since this store last looked, then publish the graph and tell the observers: a new
-   *  service's model is placed and a new section is seen at once. What a pack's loader calls after its commit (M2b); a
+   *  service's model is placed and a new section is seen at once. What a pack's loader calls after its commit; a
    *  read adopts too, without the publish. True when anything was adopted. */
   adoptContributions(): boolean {
     if (!this.adoptPending()) return false;
@@ -523,9 +523,9 @@ export class ProjectStore {
   setSection(key: string, patch: Readonly<Record<string, unknown>>): void {
     this.adoptPending();
     assertSectionKey(key);
-    // Writing a block no package of this product contributes would create a key E5 then keeps in every save forever,
-    // and a misspelt key would look like it worked: reading one is still allowed (a newer build's block), writing one
-    // is not.
+    // Writing a block no package of this product contributes would create a key every later save keeps verbatim
+    // forever, and a misspelt key would look like it worked: reading one is still allowed (a newer build's block),
+    // writing one is not.
     const contributor = projectSectionOf(key, this.sections);
     if (!contributor) {
       throw new Error(`${key} is not a project section this product's packages contribute, so it cannot be written`);
@@ -582,7 +582,7 @@ export class ProjectStore {
     }
   }
 
-  /** Install a hook fired on ANY project-state change — settings edits (setLayout / setZoom / …) and
+  /** Install a hook fired on ANY project-state change: settings edits (setLayout / setZoom / …) and
    *  dirty transitions (mutation, save, export, new, load). Distinct from addOnSystemsChange, which fires on
    *  a systems-structure change or a change to a setting the graph's script nodes read (MIDI routing, the
    *  controller). A UI multiplexer wires this to re-render the settings / dirty views, which would otherwise
@@ -690,8 +690,8 @@ export class ProjectStore {
   // Record the project's own Recent row at the moment it becomes the open project (save / load / adopt) -
   // unless its primary cart is a tracker that cannot yet say what it holds. smsggdj's working song is work
   // RAM, and for the cart's first seconds that RAM is the boot sequence's, not the cart's: recording then
-  // wrote a SONGLESS row for a project that was about to have a song, and the song watcher added the real
-  // row a few seconds later, so Recent showed both. The row is owed instead, and syncRecent pays it on the
+  // would write a SONGLESS row for a project that was about to have a song, and the song watcher would add the real
+  // row a few seconds later, so Recent would show both. The row is owed instead, and syncRecent pays it on the
   // first tick the cart is ready - once, and correct on first appearance.
   private recordProjectRow(path: string): void {
     const sys = this.primarySystem();
@@ -724,10 +724,9 @@ export class ProjectStore {
   /** Ask for a song to be loaded into the primary cart, and settle it when the cart can take it.
    *
    *  ONE mechanism for both places a song load starts - a Recent row (by name) and a Songs-menu row (by
-   *  index) - because both were doing the load themselves, immediately, and on a console whose working
-   *  song is work RAM "immediately" can be before the cart has booted: the write landed, `song_new` ran,
-   *  and the song was gone. A Recent load used to work only because the discard prompt in front of it
-   *  cost the user a couple of seconds. The request is parked here and `settleSong` applies it on the
+   *  index) - because neither may do the load itself, immediately: on a console whose working
+   *  song is work RAM "immediately" can be before the cart has booted, and then the write lands, `song_new` runs,
+   *  and the song is gone. The request is parked here and `settleSong` applies it on the
    *  first tick the cart is ready; the UI settles once per frame while one is parked. A new request
    *  replaces the old (the user changed their mind); a new project clears it. */
   requestSong(req: SongRequest): void {
@@ -795,7 +794,7 @@ export class ProjectStore {
       if (req.asked) return "waiting"; // the prompt is up
       // By index (a Songs-menu row) the question is plain "would this load lose work"; the by-NAME form
       // treats the working song sharing the target's name as "already loaded, nothing to lose", which for a
-      // DIFFERENT song of the same name let a re-asked request load over unsaved work without asking.
+      // DIFFERENT song of the same name would let a re-asked request load over unsaved work without asking.
       const discards = req.index !== undefined
         ? songLoadWouldDiscard(this.systems, sys)
         : songLoadByNameWouldDiscard(this.systems, sys, target.name);
@@ -891,11 +890,11 @@ export class ProjectStore {
   }
 
   /** Adopt a freshly-loaded ROM as its sibling project so it lands in recents. On the first open of a
-   *  ROM (no `<rom>.rplg` yet — `systems.loadRom` would have deferred to it otherwise), write the thin
+   *  ROM (no `<rom>.rplg` yet: `systems.loadRom` would have deferred to it otherwise), write the thin
    *  sibling via `save`, which records it in recents + adopts it as the current project + marks clean.
    *  A pre-existing sibling (only reachable via a paired-`.sav` load, which bypasses the auto-defer) is
-   *  left untouched — just track it in recents + as the current path, keeping `dirty` so a pinned save
-   *  override survives to the next save. Mirrors legacy's writeSiblingProject-on-load. */
+   *  left untouched: just track it in recents + as the current path, keeping `dirty` so a pinned save
+   *  override survives to the next save. */
   adoptRomProject(romPath: string): void {
     if (!romPath) return; // embedded ROMs (mgb) have no on-disk sibling to track
     const path = siblingRplgPath(romPath);
@@ -922,7 +921,7 @@ export class ProjectStore {
     return true;
   }
 
-  /** Export to in-memory PKZIP bytes (the plugin's DPF state chunk) — the same archive `export`
+  /** Export to in-memory PKZIP bytes (the plugin's DPF state chunk): the same archive `export`
    *  writes, but WITHOUT the recents/currentPath/dirty side-effects a host save has. Paths are left
    *  absolute (`baseDir=""`), so `loadBytes` round-trips them with no rebase. */
   exportBytes(): Uint8Array | null {
@@ -932,7 +931,7 @@ export class ProjectStore {
   /** The `.rplg` archive itself: the thin project.json plus each live system's savestate and SRAM, keyed
    *  `systems/{i}/{state,sram}`. `baseDir` is the ONE thing the two callers differ by - a file export
    *  rebases asset paths relative to the file's directory, the DPF state chunk leaves them absolute so
-   *  `loadBytes` round-trips with no rebase. Everything else was duplicated between them verbatim. */
+   *  `loadBytes` round-trips with no rebase. */
   private buildArchive(baseDir: string): Uint8Array | null {
     this.adoptPending();
     const held = this.systems.placeholders();
@@ -963,7 +962,7 @@ export class ProjectStore {
     return this.backend.zip(entries);
   }
 
-  /** Load a project from in-memory PKZIP bytes — the plugin's DPF state chunk (base64 of an `exportBytes`
+  /** Load a project from in-memory PKZIP bytes: the plugin's DPF state chunk (base64 of an `exportBytes`
    *  archive). Always a zip; on-disk files load via `load(path)` instead. `baseDir` rebases relative asset
    *  paths (`""` for the absolute-path DPF chunk). No recents/currentPath side-effects. */
   loadBytes(bytes: Uint8Array, baseDir = ""): LoadOutcome {
@@ -974,7 +973,7 @@ export class ProjectStore {
     return this.beginLoad(this.parse(dec.decode(config)), "", blobs, baseDir);
   }
 
-  /** Load a project — a thin `.rplg` (raw JSON) or an export `.rplg.zip` (PKZIP). Routing is by
+  /** Load a project: a thin `.rplg` (raw JSON) or an export `.rplg.zip` (PKZIP). Routing is by
    *  EXTENSION, not content: a `.rplg` is always parsed as JSON (a zip masquerading as `.rplg` errors,
    *  never loads). Refuses a newer schema, and holds a project with missing files for relink. */
   load(path: string): LoadOutcome {
@@ -1002,7 +1001,7 @@ export class ProjectStore {
 
   // --- internals ----------------------------------------------------------
 
-  // Thin `.rplg`: raw JSON, no embedded blobs — adopt each system from disk. It MUST be pure JSON: a zip
+  // Thin `.rplg`: raw JSON, no embedded blobs: adopt each system from disk. It MUST be pure JSON: a zip
   // (or any non-JSON) is rejected with an error, never silently coerced to an empty project (parseConfig
   // never throws, so the explicit parseJsonObject guard is what enforces "pure JSON or error").
   private loadThin(path: string): LoadOutcome {
@@ -1145,7 +1144,7 @@ export class ProjectStore {
   }
 
   /** Publish the whole graph: the systems as they stand, wired by the current audio-routing mode, with their
-   *  script nodes. Called on set / load / reset, every one re-arming the NES tap, as a routing change always has, even
+   *  script nodes. Called on set / load / reset, every one re-arming the NES tap, as a routing change does, even
    *  to the mode already set. */
   private publishRouting(): void {
     this.publishGraph(true);

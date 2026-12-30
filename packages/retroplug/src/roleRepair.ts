@@ -51,7 +51,7 @@ export class RoleRepair {
 
   // The default roles for a freshly-built system: the core's config role, any feature roles the registry's providers
   // suggest for this ROM's header, and the config fields those roles derive from the file (src/rolesForRom.ts does the
-  // whole read, and a render asks through the same function). Empty when no registry is wired (back-compat).
+  // whole read, and a render asks through the same function). Empty when no registry is wired.
   defaults(rom: RomIdentity): RoleInstance[] {
     const { core, platform, romPath, embeddedRom } = rom;
     if (!this.registry) return [];
@@ -267,11 +267,10 @@ export class RoleRepair {
 
   /** `stored`, plus any FEATURE role today's providers suggest for this ROM whose kind is missing.
    *
-   *  Without this a project can never acquire a role that shipped after it was saved: the stored list
-   *  won wholesale, so providers only ran for a project storing none. That is not a hypothetical - an
-   *  smsggdj `.rplg` written before `sms-sync` existed loaded, booted, armed, showed WAIT and ignored
-   *  the DAW transport forever, with nothing in the UI or logs naming the cause. Every future feature
-   *  role would have inherited the same trap, and `risa-sync` already had.
+   *  Without this a project can never acquire a role that ships after it is saved: with the stored list
+   *  winning wholesale, providers run only for a project storing none. An smsggdj `.rplg` holding no
+   *  `sms-sync` would load, boot, arm, show WAIT and ignore the DAW transport forever, with nothing in
+   *  the UI or logs naming the cause, and every feature role is open to the same trap.
    *
    *  Safe because a stored list is NOT a curated selection. `setRoleConfig` only edits a role's config;
    *  there is no removeRole anywhere in the codebase, so a stored list is simply what the providers

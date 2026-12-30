@@ -1,12 +1,12 @@
 // The skip ratchet. Once a skipped case reports itself honestly (see packages/testing/ts/harness.ts), the next
-// question is whether the set of skipping files is allowed to GROW — because the way this codebase lost
-// coverage was never a deleted test, it was a fixture path quietly going stale while the suite stayed
+// question is whether the set of skipping files is allowed to GROW, because coverage is
+// lost without any test being deleted: a fixture path quietly goes stale while the suite stays
 // green. A tracked baseline is what turns that from invisible into a failed build.
 //
 // The asymmetry is the whole design: a file may skip only if it is listed, and only up to its listed
 // count, but skipping FEWER is never an error. That is what lets one baseline serve two very different
 // environments. Skips here are driven entirely by fixture availability, and CI checks out none of the
-// sibling trees (/workspaces/resources, /workspaces/bliptoaster, the risa source) that a dev box has —
+// sibling trees (/workspaces/resources, /workspaces/bliptoaster, the risa source) that a dev box has,
 // so CI is the worst case, the baseline records it, and a machine that owns the fixtures simply runs
 // more of the suite and passes.
 //

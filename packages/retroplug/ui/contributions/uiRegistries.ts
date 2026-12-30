@@ -1,7 +1,7 @@
 // The UI's live registries: each package's `retroplug.ui` contribution (its
 // defineUi: system-settings rows, menu builders, tracker UIs, services, app actions) and each view of its
 // `retroplug.views` module. ui/generated/menus.ts and ui/generated/views.ts seed them with the product's packages, a pack
-// appends, and the checks below (the ones the generator used to emit into those two modules, word for word) run at every
+// appends, and the checks below run at every
 // commit. This module imports neither seed and no React: ui/contributions/menus.ts and views.ts are the facades the
 // shell reads through, kept apart so a menu module never reaches a component view.
 import { PLACEMENTS, type RoleRow, type UiAction, type UiContribution, type ViewDef } from "@retroplug/ui/contribution";

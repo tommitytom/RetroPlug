@@ -4,8 +4,8 @@
 // sdl/main.cpp for the SDL standalone, and RenderCore.cpp for the UI test harness); the UI installs a few of its own the
 // other way (mount, close request, the in-app file browser, automation's own actions). Every hook is OPTIONAL: which ones
 // exist depends on the host, and a missing one means "this host has no such thing", so callers optional-chain and fall
-// back. Each module used to re-declare its slice of this as a structural cast at every call site; this is the one
-// declaration.
+// back. This is the one declaration: a module reads a hook through it rather than re-declaring its slice as a
+// structural cast.
 //
 // `native` is globalThis itself, not a snapshot - a hook bound (or a test fake installed) after import is seen.
 
@@ -24,7 +24,7 @@ export interface RpHooks {
    *  registry name (ui, views, roles, ...): what a test reaches them through.
    *  Throws a check's refusal. */
   __rp_commitUiContributions?: (additions: readonly NamedAddition[]) => void;
-  /** What the packs' parts loaded and refused (src/packs/loadPacks.ts): a test reads it, as Settings > Packs (M4) will. */
+  /** What the packs' parts loaded and refused (src/packs/loadPacks.ts): a test reads it. */
   __rp_packStatus?: () => {
     loaded: Record<string, string[]>;
     refused: Record<string, string>;

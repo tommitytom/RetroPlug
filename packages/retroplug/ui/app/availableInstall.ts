@@ -3,8 +3,8 @@ import type { PackIndex } from "../../src/packs/index/indexFormat";
 import { installSet, type ResolveContext } from "../../src/packs/resolve/resolve";
 import { romChoices, type PackOffer } from "./offerState";
 
-/** `direct`: exactly the asked pack is to install, so today's install path runs. `offer`: anything else (a longer set,
- *  the asked pack installed already, a choice of providers, a refusal) is confirmed in the offer modal first. */
+/** `direct`: exactly the asked pack is to install, so the plain install path runs. `offer`: anything else (a longer
+ *  set, the asked pack installed already, a choice of providers, a refusal) is confirmed in the offer modal first. */
 export type AvailableDecision = { readonly kind: "direct" } | { readonly kind: "offer"; readonly offer: PackOffer };
 
 export function decideAvailable(index: PackIndex, ctx: ResolveContext, id: string): AvailableDecision {

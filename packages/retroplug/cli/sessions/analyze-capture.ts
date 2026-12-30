@@ -76,8 +76,8 @@ export function envelopeLinear(
 }
 
 /** The pitch line for an analysed window, GATED ON LEVEL. The detector always finds something: a capture
- *  channel sitting at its noise floor (-75 dBFS, nothing on it) came back as "750.00 Hz, confidence 1.00"
- *  and made a triangle look like it was on the wrong input. Confidence says nothing about level, so when
+ *  channel sitting at its noise floor (-75 dBFS, nothing on it) can read as "750.00 Hz, confidence 1.00",
+ *  which makes a triangle look like it is on the wrong input. Confidence says nothing about level, so when
  *  the window's rms is under the --floor the detector is not even run and the answer is "silent". */
 export function pitchLine(levelDb: number, floorDb: number, detect: () => PitchResult, expectHz?: number): string {
   if (levelDb < floorDb)

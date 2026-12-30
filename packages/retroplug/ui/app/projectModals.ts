@@ -131,7 +131,7 @@ export function buildProjectModal(pending: PendingModal, stores: AppStores, h: P
   if (pending.kind === "confirm") {
     const { proceed, saving } = pending;
     // While its Save runs, Save and Don't Save are inert rather than disabled (a disabled Save would hand the cursor
-    // to Don't Save): Don't Save pressed mid-save used to start the new project, and the save then resumed and wrote
+    // to Don't Save): Don't Save pressed mid-save would start the new project, and the save would then resume and write
     // the NEW, empty project over the user's .rplg.
     const live = (onSelect: () => void) => (saving ? () => {} : onSelect);
     // Leads with WHAT is unsaved (the project file + each dirty battery's target .sav), greyed and skipped

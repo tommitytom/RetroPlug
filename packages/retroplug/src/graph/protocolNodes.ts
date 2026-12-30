@@ -34,7 +34,7 @@ export type { SystemInput, ProtocolNodeSpec } from "./protocolSpec";
 // loaded project's can: one stored with mgb whose ROM path holds LSDj today gains lsdj-sync as a missing feature role
 // (RoleRepair.withMissingFeatureRoles), and both write serialIn. So of two roles of one system whose nodes would
 // write the same input, the first in role order is placed and the later one left out of the pipeline whole
-// (protocolPipeline), where the kernel merged what both sent; the store orders a loaded system's roles so that, of two
+// (protocolPipeline); the store orders a loaded system's roles so that, of two
 // that collide, the one its ROM calls for comes first (RoleRepair.suggestedFirst). A kind named twice (a hand-edited
 // file) is left out the same way, as its node id, sys-<id>/<kind>, is taken, which the planner refuses too.
 //

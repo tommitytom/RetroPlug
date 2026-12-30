@@ -1,4 +1,4 @@
-// Shared render library — the request/context contracts. Kept free of any host wiring so both the CLI
+// Shared render library: the request/context contracts. Kept free of any host wiring so both the CLI
 // `render` command and the background/UI render worker construct the same shapes. The CLI's `Session`
 // structurally satisfies `RenderContext`; the worker builds an equivalent context over its own control plane.
 
@@ -13,7 +13,7 @@ export type SplitMode = "mix" | "channels" | "pins";
 export type OnExists = "overwrite" | "rename";
 
 /** A fully-resolved render request. The CLI's parseRenderArgs produces one; the worker builds one from a
- *  job spec. Paths (`rom`/`sav`/`state`/`out`) are whatever the host can open — real files for the CLI,
+ *  job spec. Paths (`rom`/`sav`/`state`/`out`) are whatever the host can open: real files for the CLI,
  *  host-provided paths for the worker. */
 export interface RenderOpts {
   rom: string;
@@ -32,10 +32,10 @@ export interface RenderOpts {
   // these promote a chosen project to the working song before boot. song / songIndex are exclusive.
   song?: string; // by name (case-insensitive, ≤8 chars)
   songIndex?: number; // by slot 0–31
-  listSongs: boolean; // (CLI) print the sav's song names and exit — not a render; handled by the CLI wrapper
+  listSongs: boolean; // (CLI) print the sav's song names and exit, not a render; handled by the CLI wrapper
   // How the instance is CONFIGURED, carried verbatim from the live system by the UI's System > Render. A
   // render boots a fresh core from the ROM on disk, so without these it would use each role's schema
-  // DEFAULTS — rendering a PAL project at NTSC, a cart with a replaced DMC kit from its original samples, an
+  // DEFAULTS: rendering a PAL project at NTSC, a cart with a replaced DMC kit from its original samples, an
   // expansion chip at unity however the instance is set. Absent from a CLI render unless it passes `--role`: it
   // has no project to take them from and otherwise boots the ROM as it ships.
   roles?: RoleInstance[]; // the live system's roles (system + feature), configs included

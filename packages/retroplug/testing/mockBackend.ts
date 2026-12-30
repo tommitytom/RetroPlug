@@ -1,6 +1,6 @@
 // In-memory Backend double for tests. No disk, no native: a Map of
 // canonical-path -> bytes, a fixed config dir, and a lexical canonicalizer.
-// Deterministic and inspectable — seed files, read them back, list what's on
+// Deterministic and inspectable: seed files, read them back, list what's on
 // "disk". This is what lets the whole application layer be tested with `tjs run`
 // and nothing else.
 
@@ -205,7 +205,7 @@ export class MockBackend implements Backend {
   private fileAges = new Map<string, number>();
   private dir: string;
 
-  /** Names of Backend methods called, in order — lets tests assert side-effects
+  /** Names of Backend methods called, in order: lets tests assert side-effects
    *  (e.g. that a write went through writeFileAtomic, not writeFile). */
   readonly log: string[] = [];
 
@@ -229,7 +229,7 @@ export class MockBackend implements Backend {
   readonly bootedIds: number[] = [];
 
   // --- file-dialog bookkeeping (mock-only) --------------------------------
-  /** Opts passed to each openFileBrowser call, in order — lets tests assert which
+  /** Opts passed to each openFileBrowser call, in order: lets tests assert which
    *  dialog (ROM-or-sav vs ROM-only) was opened. */
   readonly fileBrowserCalls: FileBrowserOpts[] = [];
   /** One response per dialog the flow will open, consumed FIFO. `null` = cancel. */
@@ -246,17 +246,17 @@ export class MockBackend implements Backend {
   readonly readStateCalls: number[] = [];
   readonly readSramCalls: number[] = [];
   /** Test-driven SRAM content per system (setSram), overriding the deterministic
-   *  default — lets a test model SRAM changing over time (dedup vs write). */
+   *  default: lets a test model SRAM changing over time (dedup vs write). */
   private sramOverrides = new Map<number, Uint8Array>();
-  /** Test-driven WRAM content per system (setRam) — lets a mock-tier test feed the LSDj runtime reader
+  /** Test-driven WRAM content per system (setRam): lets a mock-tier test feed the LSDj runtime reader
    *  a synthetic WRAM snapshot. Absent → readRam returns null (the mock has no real core). */
   private ramOverrides = new Map<number, Uint8Array>();
   private noBattery = new Set<number>();
 
-  /** Paths queued by emitFileChange, drained by drainChangedPaths — simulates the
+  /** Paths queued by emitFileChange, drained by drainChangedPaths: simulates the
    *  native watcher (efsw) firing. */
   private changedPaths: string[] = [];
-  /** The last ROM set passed to setWatchedRoms — for tests asserting the policy wiring. */
+  /** The last ROM set passed to setWatchedRoms: for tests asserting the policy wiring. */
   watchedRoms: string[] = [];
   /** Entry lists passed to zip / archives passed to unzip, in order. */
   readonly zipCalls: ZipEntry[][] = [];
@@ -290,7 +290,7 @@ export class MockBackend implements Backend {
   }
 
   /** Drive a system's live SRAM content (what readSram returns), overriding the
-   *  deterministic default — lets a test model SRAM changing between flushes. */
+   *  deterministic default: lets a test model SRAM changing between flushes. */
   setRam(id: number, bytes: Uint8Array): void {
     this.ramOverrides.set(id, new Uint8Array(bytes));
   }
@@ -305,7 +305,7 @@ export class MockBackend implements Backend {
   }
 
   /** Simulate the native watcher firing for `path` (config.json / a bindings profile /
-   *  a ROM) — the next drainChangedPaths returns it. */
+   *  a ROM): the next drainChangedPaths returns it. */
   emitFileChange(path: string): void {
     this.changedPaths.push(path);
   }
@@ -435,7 +435,7 @@ export class MockBackend implements Backend {
   canonicalize(path: string): string {
     // Lexical normalize: absolutize against the config dir, collapse `.`/`..`
     // and duplicate separators. No symlink resolution (there's no real FS here),
-    // which is faithful enough for tests — real symlink collapsing is the native
+    // which is faithful enough for tests: real symlink collapsing is the native
     // canonicalize's job.
     const abs = path.startsWith("/") ? path : `${this.dir}/${path}`;
     const out: string[] = [];
@@ -1092,7 +1092,7 @@ export class MockBackend implements Backend {
 
   drainCoreBytes(_id: number): Uint8Array {
     this.log.push("drainCoreBytes");
-    // No real core, so no cartridge to talk back — always an empty drain, which is also what a live
+    // No real core, so no cartridge to talk back: always an empty drain, which is also what a live
     // system whose ROM never sends returns.
     return new Uint8Array(0);
   }
@@ -1223,7 +1223,7 @@ export class MockBackend implements Backend {
     return out;
   }
 
-  // A trivial lossless RGBA container (magic "RPNG" + w + h + raw rgba) — NOT real PNG. Like the mock
+  // A trivial lossless RGBA container (magic "RPNG" + w + h + raw rgba), NOT real PNG. Like the mock
   // zip/unzip, it just needs round-trip fidelity so pure tests can exercise the font tile↔rgba mapping;
   // decoding a real .png file is covered by the test-native suite (real lodepng host).
   pngEncode(width: number, height: number, rgba: Uint8Array): Uint8Array | null {

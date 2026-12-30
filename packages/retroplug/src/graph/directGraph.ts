@@ -1,6 +1,6 @@
 // Structure for the callers that build systems without stores (docs/modular-graph-phase-b2-design.md section
-// 2.4): the native tests, the CLI's analysis sessions and the offset tools. It keeps the systems list the B1
-// translator kept (add appends, replace keeps the slot, remove shifts later slots down), each system's roles with a
+// 2.4): the native tests, the CLI's analysis sessions and the offset tools. It keeps a systems list
+// (add appends, replace keeps the slot, remove shifts later slots down), each system's roles with a
 // protocol node (docs/modular-graph-phase-b3b-design.md section 4), none until set, its core config and gain, its
 // node's knobs (docs/modular-graph-phase-c2-design.md section 5), none until set (so its core keeps the settings it was
 // built with, while the params it does not name start at their defaults at its first block),
@@ -66,7 +66,7 @@ export class DirectGraph {
 
   /** Boot a system from `spec` under `id` in `oldId`'s slot, with no roles (a new system: the protocol nodes of
    *  `oldId` go with it, and so does its ROM resource once the new document plans). False when `oldId` is absent (the
-   *  tap is re-armed all the same, as a replace of a gone system always did), or when its resources would not put. */
+   *  tap is re-armed all the same, as a replace of a gone system does), or when its resources would not put. */
   replace(oldId: number, spec: ConstructSpec, id: number): boolean {
     const at = this.systems.findIndex((s) => s.id === oldId);
     if (at < 0) {

@@ -1,4 +1,4 @@
-// Render a ROM to a WAV — the CLI's parameterized example. Reads the ROM + output paths (and
+// Render a ROM to a WAV: the CLI's parameterized example. Reads the ROM + output paths (and
 // an optional duration) from the command line, loads the ROM, renders that many ms of audio, and writes
 // a 16-bit WAV. Demonstrates both argv forwarding (hostArgs) and audio output (encodeWav) on the
 // standalone binary, headless, with no Node.

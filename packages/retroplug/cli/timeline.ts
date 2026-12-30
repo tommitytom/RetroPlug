@@ -1,8 +1,7 @@
 // The CLI's timed-event Timeline: MIDI/event "scripting" authored in TypeScript, not JSON. A
-// session builds a Timeline fluently, then renderTimeline() advances the audio render in chunks —
-// rendering up to each event's scheduled ms, firing it against the AudioDriver, and continuing — and
-// returns the concatenated PCM (encode it with cli/wav.ts). Mirrors the legacy JSON CLI's advance loop
-// (packages/cli/src/main.ts), but every event is a typed TS value.
+// session builds a Timeline fluently, then renderTimeline() advances the audio render in chunks,
+// rendering up to each event's scheduled ms, firing it against the AudioDriver, and continuing, and
+// returns the concatenated PCM (encode it with cli/wav.ts). Every event is a typed TS value.
 
 import { BUTTON_VALUE } from "../src/keyCodes";
 import type { Session } from "./session";
@@ -19,7 +18,7 @@ export interface NoteOpts {
   velocity?: number; // 0..127 (default 100)
 }
 
-// A flat, absolute-ms event the player fires. Internal — authors use the Timeline builder methods.
+// A flat, absolute-ms event the player fires. Internal. Authors use the Timeline builder methods.
 export type TimelineEvent =
   | { ms: number; kind: "midi"; bytes: number[] }
   | { ms: number; kind: "press"; system: number; button: number; down: boolean }
@@ -94,14 +93,14 @@ export class Timeline {
   screenshot(ms: number, system: number, path: string): this {
     return this.push({ ms, kind: "screenshot", system, path });
   }
-  /** Run `fn` against the live Session at `ms` — the render advances to `ms` first, so `fn` observes
+  /** Run `fn` against the live Session at `ms`. The render advances to `ms` first, so `fn` observes
    *  the core at exactly that time. This is the observe/assert hook: read APU/CPU/memory and `expect`
    *  on it (`s.backend.getApuState(id)`, `readCpu`, `getCpuRegisters`). */
   at(ms: number, fn: (s: Session) => void): this {
     return this.push({ ms, kind: "at", fn });
   }
 
-  /** The events flattened to a stable ms-sorted list — insertion order breaks ties, so a same-ms noteOn
+  /** The events flattened to a stable ms-sorted list: insertion order breaks ties, so a same-ms noteOn
    *  precedes its noteOff and a tap's down precedes its up. Pure; touches no engine. */
   build(): TimelineEvent[] {
     return this.events
@@ -153,7 +152,7 @@ function invariantName(inv: TimelineInvariant): string {
  *  render the tail out to `durationMs`. Returns the concatenated interleaved-stereo PCM (feed to
  *  encodeWav). The engine is persistent, so an event fired between renders lands in the next chunk.
  *
- *  `warmupMs` renders (and DISCARDS) that many ms first, to boot the core before the timeline — many
+ *  `warmupMs` renders (and DISCARDS) that many ms first, to boot the core before the timeline: many
  *  ROMs ignore input until initialized (n8-midi needs ~1s), so a note at t=0 would otherwise be lost.
  *  The returned PCM starts at the timeline's t=0, not the warm-up.
  *
@@ -214,7 +213,7 @@ export function renderTimeline(
     advance(ev.ms);
     switch (ev.kind) {
       case "midi":
-        // The driver's false is the ONLY way a message can fail to reach the engine now; make it loud.
+        // The driver's false is the ONLY way a message can fail to reach the engine; make it loud.
         if (!audio.stageMidiIn(ev.bytes))
           throw new Error(`Timeline: the host refused a ${ev.bytes.length}-byte MIDI message at ${ev.ms} ms`);
         break;

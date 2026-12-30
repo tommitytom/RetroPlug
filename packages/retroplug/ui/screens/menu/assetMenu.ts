@@ -43,8 +43,8 @@ function removeOverride(scope: AssetScope, kind: string, slot: number): void {
   writeOverrides(scope, overridesFor(sys, spec.catalog.assetRole).filter((o) => !(o.type === kind && o.slot === slot)));
 }
 
-// Non-destructively remove a kit from a slot: drop any existing kit override there, and — when the BASE ROM
-// has a kit in that slot — record an `erase` override so construct empties it. (A slot present only via a
+// Non-destructively remove a kit from a slot: drop any existing kit override there, and (when the BASE ROM
+// has a kit in that slot) record an `erase` override so construct empties it. (A slot present only via a
 // replace override just reverts to base-empty once that override is dropped.)
 function deleteAsset(scope: AssetScope, type: AssetTypeInfo, slot: number): void {
   const { spec, ctx, sys } = scope;
@@ -69,8 +69,8 @@ function addAsset({ spec, ctx, sys }: AssetScope, type: AssetTypeInfo): void {
 // One asset item: Export / Replace, plus Select (where the console has a live slot), Delete (kits only) and
 // Remove Override (when overridden).
 //
-// Every asset type renders those verbs INLINE — `[0] TR-606   <  Export...  >`, Left/Right picking and Enter
-// running — rather than as a submenu per slot, which would make patching any one of them a four-level descent.
+// Every asset type renders those verbs INLINE (`[0] TR-606   <  Export...  >`), Left/Right picking and Enter
+// running, rather than as a submenu per slot, which would make patching any one of them a four-level descent.
 //
 // Two markers, and they mean different things: `*` is the LIVE slot (what the cart is set to), `~` is an
 // overridden one (its contents replaced from disk). A slot can be both.

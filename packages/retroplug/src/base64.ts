@@ -1,4 +1,4 @@
-// base64 (Uint8Array <-> ASCII) — runtime-independent, no btoa/atob dependency (txiki has neither).
+// base64 (Uint8Array <-> ASCII): runtime-independent, no btoa/atob dependency (txiki has neither).
 // Used for the DPF getState/setState string boundary (pluginControlPlane) and for embedding binary asset
 // blobs in JSON config (LSDj asset overrides in a project's role config).
 

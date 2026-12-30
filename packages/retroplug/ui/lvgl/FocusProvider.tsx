@@ -1,10 +1,10 @@
-// FocusProvider — owns the app-wide "sink" keyboard group and hands it down via context.
+// FocusProvider: owns the app-wide "sink" keyboard group and hands it down via context.
 //
 // lv_binding_js's setKeyboardGroup(null) falls back to lv_group_get_default(), which holds every
 // clickable widget (all our tiles), so LVGL would route arrows/Enter/Tab into them. The fix is an empty
 // "sink" group that the keypad points at whenever nothing else claims it, leaving keys for our JS
 // handlers with no LVGL side-effects. A focus surface (the Menu, via useFocusGroup) claims the keypad on
-// mount and restores THIS sink on unmount — never null.
+// mount and restores THIS sink on unmount, never null.
 //
 // This provider only owns the sink's LIFECYCLE (create / provide / destroy). It deliberately does NOT
 // claim the keypad itself: a parent effect runs AFTER its children's, so claiming here would clobber a

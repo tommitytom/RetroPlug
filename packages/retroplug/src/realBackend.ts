@@ -1,13 +1,13 @@
 // The real native Backend: forwards to the native host's RPC surface over
-// globalThis[Symbol.for("plugin")].__rpcSend — the same namespace the future plugin host
-// binds, so this one adapter serves both. A self-contained synchronous JSON-RPC client
+// globalThis[Symbol.for("plugin")].__rpcSend, the same namespace every native host
+// binds, so this one adapter serves them all. A self-contained synchronous JSON-RPC client
 // (the native side marshals request/response as live JS objects through the QuickJS codec,
 // so binary rides Uint8Arrays and nothing is serialized), keeping the TS side dependency-
 // free.
 //
-// The client is split by CAPABILITY into three factories — host (fs/config/codec/sav + the
+// The client is split by CAPABILITY into three factories: host (fs/config/codec/sav + the
 // file dialog), emulator (lifecycle / live params / input / reads), and debug (live-core
-// inspection) — mirroring the native RPC facets a host binds. All three resolve the SAME
+// inspection), mirroring the native RPC facets a host binds. All three resolve the SAME
 // __rpcSend channel; the split is about which subset a consumer depends on, so a store that
 // only needs the filesystem can't reach emulator or debug methods. `createRealBackend`
 // recomposes them into the full `Backend`. openFileBrowser is the one async method and rides

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // UI test runner. For each test-ui/**/*.test.ts: bundle it with esbuild (aliasing
-// "ui-harness" → the root test/harness/ui.ts, the same front door the legacy UI tests use), then run
-// the bundle on the retroplug-ui-test binary — which boots the React UI on a
+// "ui-harness" → test-ui/uiHarness.ts), then run
+// the bundle on the retroplug-ui-test binary, which boots the React UI on a
 // headless software LVGL display (RenderCore) driven by the BackendFacade RPC (UiHarness).
 // The runner installs the `retroplug` (TAP) + `retroplug-ui` (ui.*) globals and reports the exit code.
 // One binary process per file, run in a bounded parallel pool (each process has its own in-process
@@ -70,7 +70,7 @@ if (PACKS && !existsSync(join(REPO, "build/packs/consolefix/1.0.0/pack.json"))) 
 }
 
 // The UI front door (test/expect over the harness + the `ui` facade over
-// Symbol.for("retroplug-ui")). Self-contained — no legacy emu-harness graph. Aliased so a test can
+// Symbol.for("retroplug-ui")). Self-contained. Aliased so a test can
 // `import ... from "ui-harness"`.
 const UI_HARNESS = join(PKG, "test-ui/uiHarness.ts");
 
@@ -216,8 +216,8 @@ async function runOne({ file, slug }) {
     // Only a file whose bundle reaches the shell's own src/ (its stores, and so a copy of the registries of its own)
     // needs the prelude: the UI bundle loads the packs into the UI's registries itself (ui/main.tsx's loadUiPacks). For
     // any other file the prelude would bring a second copy of the shell and its packages' modules into the UI's context,
-    // whose global hooks then stand in for the fakes a device test installs (audio-driver, midi-settings and game-input
-    // failed so). A metafile pass without it says which.
+    // whose global hooks then stand in for the fakes a device test installs (audio-driver,
+    // midi-settings and game-input). A metafile pass without it says which.
     const needsPrelude = await reachesShellSrc(file);
     // esbuild refuses entryPoints beside stdin, so every bundle goes through the stdin form.
     const entry = {

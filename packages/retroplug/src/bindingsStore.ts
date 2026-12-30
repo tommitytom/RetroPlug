@@ -1,7 +1,7 @@
 // BindingsStore: the bindings/<name>.json profiles as the app manages them. Ties the
 // model + serialization to the Backend (read/write/rename/delete/list under
-// <configDir>/bindings) and to UserConfigStore (which names the active profiles). Ports
-// native UserConfig's profile CRUD: load / save / rename / delete, name validation,
+// <configDir>/bindings) and to UserConfigStore (which names the active profiles). The
+// profile CRUD: load / save / rename / delete, name validation,
 // enumeration, the first-run default, and the synthesized "resolved" bindings.
 //
 // The config.json side (active names, zoom, sram) lives in UserConfigStore; renaming or
@@ -20,14 +20,13 @@ const enc = new TextEncoder();
 const dec = new TextDecoder();
 
 /** A valid profile name: non-empty, only [A-Za-z0-9_-], and not the reserved `config`
- *  stem. Pure — exposed so a UI can validate without attempting a write (native
- *  UserConfig::isValidProfileName). */
+ *  stem. Pure, exposed so a UI can validate without attempting a write. */
 export function isValidProfileName(name: string): boolean {
   if (!name || name === RESERVED_PROFILE_STEM) return false;
   return /^[A-Za-z0-9_-]+$/.test(name);
 }
 
-/** A single character allowed in a profile name — the per-keystroke filter for the rename/new prompts. */
+/** A single character allowed in a profile name: the per-keystroke filter for the rename/new prompts. */
 export function isValidProfileChar(ch: string): boolean {
   return /^[A-Za-z0-9_-]$/.test(ch);
 }
@@ -83,7 +82,7 @@ export class BindingsStore {
     if (!isValidProfileName(name)) return false;
     // The editor does `loadProfile(name) ?? defaultBindingMap()` and saves the result, so without
     // this a profile written by a newer build is replaced by this build's defaults on the first
-    // rebind — the refusal to READ it is what supplies the defaults that overwrite it.
+    // rebind: the refusal to READ it is what supplies the defaults that overwrite it.
     if (this.readOnlyProfiles.has(name)) return false;
     const ok = this.backend.writeFileAtomic(this.profilePath(name), enc.encode(serializeBindingMap({ ...map, name })));
     if (ok) this.onChange();

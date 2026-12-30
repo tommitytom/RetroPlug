@@ -27,7 +27,7 @@ function useStoreContext(): StoreContextValue {
   return ctx;
 }
 
-/** The store graph, for imperative actions (mutators). Reading reactively goes through the hooks below —
+/** The store graph, for imperative actions (mutators). Reading reactively goes through the hooks below,
  *  but calling a mutator directly (e.g. project.setZoom(n)) is fine: the store observers now cover
  *  settings/dirty, so the change fans out and the relevant hooks re-render with no action wrapper. */
 export function useStores(): AppStores {

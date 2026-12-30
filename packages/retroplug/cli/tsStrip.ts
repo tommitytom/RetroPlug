@@ -59,7 +59,7 @@ function slugOf(dir: string): string {
  * build dir (buildDirFor) - unless that turns out not to be writable, in which case a directory under
  * `tmpDir` keyed on the source path. The sibling is probed by really writing a marker, so the answer is
  * the truth rather than a guess. A session straight under `/tmp` is the case that needs this: its sibling
- * is `/.rp-test-build`, and the run died there with `could not write` (BlipToaster's HARNESS-NOTES 4.2).
+ * is `/.rp-test-build`, which cannot be written.
  * The fallback keeps sibling imports working (the whole directory is still stripped into one place); only
  * a `../` import out of the source dir would miss, which `--out` next to the sources covers.
  */

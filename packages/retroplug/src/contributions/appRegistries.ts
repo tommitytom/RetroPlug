@@ -1,8 +1,8 @@
 // The app's live registries: each package's app contribution (its definePackage
 // default export) fills eight of them, and a package's manifest `retroplug.embed` fills a ninth (the embedded ROMs whose
 // bytes the binary carries). src/generated/packages.ts seeds them with the product's packages, in product order, and a
-// pack appends (appAdditions maps one contribution onto the eight). The checks below are the ones the generator used to
-// emit into that module, word for word, and they run at every commit over every registry seeded in the bundle, so a
+// pack appends (appAdditions maps one contribution onto the eight). The checks below
+// run at every commit over every registry seeded in the bundle, so a
 // pack is held to exactly what a built-in package is. src/contributions/app.ts is the module the shell reads them
 // through.
 import type {} from "@retroplug/tracker/packageContributions";

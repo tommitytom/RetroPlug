@@ -1,8 +1,8 @@
 // The single native-backend contract the TS application calls into.
 //
 // Everything the app cannot do in pure TS lives behind this one interface:
-// filesystem bytes, atomic writes, path canonicalization, the OS config dir —
-// and, as features land, file dialogs, emulator construction, the audio-thread
+// filesystem bytes, atomic writes, path canonicalization, the OS config dir,
+// file dialogs, emulator construction, the audio-thread
 // command sink, and live emulator reads. The application code depends only on
 // `Backend`; it never touches the real RPC bridge directly.
 //
@@ -10,8 +10,7 @@
 // over the txiki<->C++ bridge (createSyncClient on Symbol.for("plugin")), so
 // modelling them as synchronous keeps the application logic straight-line and
 // trivially testable. Tests inject an in-memory mock (testing/mockBackend.ts);
-// the real adapter that forwards to the RPC bridge is wired in last, once the
-// logic is proven.
+// realBackend.ts is the adapter that forwards to the RPC bridge.
 //
 // Grow this deliberately: add a method only when a feature genuinely needs the
 // OS/emulator to do something TS can't. If a thing can be done in pure TS, it
@@ -36,7 +35,7 @@ export interface Backend {
   writeFileAtomic(path: string, bytes: Uint8Array): boolean;
 
   /** Append bytes to the end of `path` (creating it if absent, never truncating). The streaming pair to
-   *  `writeFileAt` — the CLI WAV renderer uses them to write PCM as it renders instead of buffering the
+   *  `writeFileAt`: the CLI WAV renderer uses them to write PCM as it renders instead of buffering the
    *  whole song. Returns false on failure. */
   appendFile(path: string, bytes: Uint8Array): boolean;
 
@@ -57,8 +56,8 @@ export interface Backend {
   syncFile(path: string): boolean;
 
   /** The entry names directly under `dir` (not recursive), or an empty list when `dir` is absent.
-   *  Subdirectories carry a trailing `/` (so a caller — the file browser — can tell them from files
-   *  without a second stat); files do not. Generic readdir — filtering (e.g. `.json` profiles) is the
+   *  Subdirectories carry a trailing `/` (so a caller, the file browser, can tell them from files
+   *  without a second stat); files do not. Generic readdir: filtering (e.g. `.json` profiles) is the
    *  caller's job. */
   listDir(dir: string): string[];
 
@@ -71,8 +70,8 @@ export interface Backend {
   fileAgeMs(path: string): number | null;
 
   /** The watched-file paths that changed since the last drain (empty when nothing did).
-   *  Native owns the watching — efsw over the config dir + `bindings/` (recursive) and over
-   *  each watched ROM's parent directory — and collects the changed paths; TS pulls + reacts
+   *  Native owns the watching: efsw over the config dir + `bindings/` (recursive) and over
+   *  each watched ROM's parent directory, and collects the changed paths; TS pulls + reacts
    *  at idle (re-read config, refresh bindings, reload a system whose ROM changed). A
    *  pull-drain, so the sync Backend stays sync. */
   drainChangedPaths(): string[];
@@ -93,7 +92,7 @@ export interface Backend {
 
   /** Read the first `length` bytes of `path` (fewer if the file is shorter), or
    *  `null` when it is absent/unreadable. Lets TS classify a ROM from its header
-   *  (≤ 0x134 bytes) without marshalling whole multi-MB files across the bridge —
+   *  (≤ 0x134 bytes) without marshalling whole multi-MB files across the bridge,
    *  the seam that keeps all ROM knowledge (classification + pairing) in TS. */
   readFilePrefix(path: string, length: number): Uint8Array | null;
 
@@ -102,7 +101,7 @@ export interface Backend {
    *  RETROPLUG_USER_CONFIG_DIR override honoured. */
   configDir(): string;
 
-  /** The app version string (e.g. "0.7.1"), single-sourced from the native Version.hpp — shown in the
+  /** The app version string (e.g. "0.7.1"), single-sourced from the native Version.hpp, shown in the
    *  menu title chrome. */
   version(): string;
 
@@ -187,7 +186,7 @@ export interface Backend {
   // it to the core's audio-thread button sink, so it applies live while the instance plays.
 
   /** Press (`down`) or release a Game Boy button on system `id`. `button` is a GameboyButton value
-   *  (Right=0 … Start=7). Effectively fire-and-forget — the edge is queued to the audio thread, so the
+   *  (Right=0 … Start=7). Effectively fire-and-forget: the edge is queued to the audio thread, so the
    *  return only says the call was accepted, not that the id exists. */
   pressButton(id: number, button: number, down: boolean): boolean;
 
@@ -216,7 +215,7 @@ export interface Backend {
   /** The system's work RAM (WRAM) for `id`, or `null` when the id is gone / the core has no RAM region.
    *  Unlike `readState`/`readSram`, this is republished from the live core EVERY block, so it tracks
    *  per-frame runtime state (e.g. the LSDj playback position an overlay reads). Read from the race-free
-   *  snapshot triple-buffer, so it is safe to poll while the core plays — and it is on the control-plane
+   *  snapshot triple-buffer, so it is safe to poll while the core plays, and it is on the control-plane
    *  (emulator) facet, unlike the live-core `readMemory` below. */
   readRam(id: number): Uint8Array | null;
 
@@ -312,7 +311,7 @@ export interface Backend {
 
   // --- Live-core debug reads (spec/09-cli-debugging.md) -------------------
   // Unlike the snapshot-registry reads above, these read the LIVE core, so they are valid only on the
-  // control thread while the audio thread is not started — the CLI's single-threaded direct-render
+  // control thread while the audio thread is not started: the CLI's single-threaded direct-render
   // regime (a ROM-test harness never startAudio). NES-only today (empty on SameBoy/GBA).
 
   /** Decoded per-channel APU state for system `id`. Zeroed when the id is gone or the core has no
@@ -320,7 +319,7 @@ export interface Backend {
    *  not the `enabled` ($4015) bit. */
   getApuState(id: number): ApuState;
 
-  /** Decoded per-channel state of the cart's expansion audio chip (VRC6/VRC7/Sunsoft-5B/Namco-163) —
+  /** Decoded per-channel state of the cart's expansion audio chip (VRC6/VRC7/Sunsoft-5B/Namco-163):
    *  the analogue of getApuState for mapper sound. `chip` is "none" when the cart has no expansion
    *  audio (or the id is gone / core has no NES debug target). `volume` is normalized 0 (silent) .. 15
    *  (loudest) across chips, so gate "audible" on `volume > 0` (plus `constantOutput === false` for
@@ -332,7 +331,7 @@ export interface Backend {
    *  (SameBoy/GBA). The tilemap/sprite/palette viewers are not exposed. */
   getPpuState(id: number): PpuState;
 
-  /** One CPU-visible byte at `addr` (side-effect-free peek — sees mapped I/O like a MIDI FIFO), or
+  /** One CPU-visible byte at `addr` (side-effect-free peek: sees mapped I/O like a MIDI FIFO), or
    *  `null` when the id is gone or the peek is unsupported. */
   readCpu(id: number, addr: number): number | null;
 
@@ -356,7 +355,7 @@ export interface Backend {
    *  Empty when the id is gone or the core has no NES event viewer (SameBoy/GBA). */
   drainEvents(id: number): DebugEvent[];
 
-  /** Drain the raw bytes the CORE has sent host-ward since the last call, oldest first — the inverse of
+  /** Drain the raw bytes the CORE has sent host-ward since the last call, oldest first, the inverse of
    *  a system node's `bytes` input (what a sync node sends the core's byte
    *  device). On the NES that is the EverDrive FIFO's `CMD_USB_WR` payload: the
    *  cartridge's back-channel, which on real hardware the N8's MCU forwards out of its USB port (the
@@ -478,11 +477,11 @@ export interface Backend {
 // --- Capability slices --------------------------------------------------------
 // The `Backend` surface splits into three capability facets that mirror the native RPC facets a host
 // binds (host / emulator / debug). A consumer depends on the narrowest slice it uses, so a store that
-// only touches the filesystem can't reach emulator or debug methods — the TS-side counterpart of a host
+// only touches the filesystem can't reach emulator or debug methods: the TS-side counterpart of a host
 // that never registers those facets. `Backend` stays the union (and the source of truth for the member
-// signatures + docs above), so existing full-surface callers and the mock are unaffected.
+// signatures + docs above), which full-surface callers and the mock take.
 
-/** Filesystem / config / codec / sav authoring + the OS file dialog — the facet every host binds. */
+/** Filesystem / config / codec / sav authoring + the OS file dialog: the facet every host binds. */
 export type HostBackend = Pick<
   Backend,
   | "readFile" | "writeFile" | "writeFileAtomic" | "appendFile" | "writeFileAt" | "fileExists" | "rename" | "syncFile"
@@ -500,7 +499,7 @@ export type EmulatorBackend = Pick<
   | "getFrameIfChanged" | "capability" | "pumpJobs" | "rejectPendingJobs" | "offlineRun" | "engineRun"
 >;
 
-/** Live-core inspection / stepping / breakpoints / profiler — the CLI-only debug facet (spec/09). */
+/** Live-core inspection / stepping / breakpoints / profiler: the CLI-only debug facet (spec/09). */
 export type DebugBackend = Pick<
   Backend,
   | "getApuState" | "getExpansionAudioState" | "getPpuState" | "readCpu" | "writeCpu" | "readMemory" | "getCpuRegisters"
@@ -512,7 +511,7 @@ export type DebugBackend = Pick<
 >;
 
 /** The store-graph backend: fs + emulator, minus the CLI-only debug facet. composeAppStores runs on
- *  this, so the plugin/UI control-plane store graph is debug-free at the type level — matching the
+ *  this, so the plugin/UI control-plane store graph is debug-free at the type level, matching the
  *  plugin/UI native channels that never register the debug facet. */
 export type ControlPlaneBackend = HostBackend & EmulatorBackend;
 
@@ -543,7 +542,7 @@ export interface FrameData {
 }
 
 // --- Debug-read result types (mirror the native reflect-cpp structs in
-// packages/native/src/system/DebugTarget.hpp + CpuState.hpp field-for-field, verbatim names — the RPC
+// packages/native/src/system/DebugTarget.hpp + CpuState.hpp field-for-field, verbatim names: the RPC
 // returns each as a plain JS object, so a direct cast is a faithful shape). ---
 
 /** One 2A03 square (pulse) channel. `frequency` is decoded Hz; gate "is it sounding" on
@@ -815,7 +814,7 @@ export interface CallFrame {
   label: string;
 }
 
-/** Memory-region selector for `readMemory` — mirrors native `rp::MemoryType`. NES supports Ram/Rom/Sram/
+/** Memory-region selector for `readMemory`, mirrors native `rp::MemoryType`. NES supports Ram/Rom/Sram/
  *  Vram/OAM/NametableRam; the rest are unsupported on NES (return empty). */
 export const MemoryRegion = {
   Ram: 0,

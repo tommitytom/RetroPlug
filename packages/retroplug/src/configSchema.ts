@@ -7,8 +7,8 @@
 // config, the DSP system struct, a render spec) are NOT files and stay compact.
 
 /** A primitive-only array shorter than this (including its indent) stays on one line. Plain
- *  `JSON.stringify(v, null, 2)` puts every element on its own line, which turns a bindings profile —
- *  mostly one- and two-element key-name lists — into 80 lines of noise. */
+ *  `JSON.stringify(v, null, 2)` puts every element on its own line, which turns a bindings profile,
+ *  mostly one- and two-element key-name lists, into 80 lines of noise. */
 const INLINE_ARRAY_MAX = 100;
 
 const isPrimitive = (v: unknown): boolean => v === null || typeof v !== "object";
@@ -35,7 +35,7 @@ function formatJson(value: unknown, indent: string): string {
 }
 
 /** Serialize a config / project root for writing: pretty-printed with a trailing newline, so the files
- *  RetroPlug writes stay readable, hand-editable and diffable. EVERY on-disk JSON root goes through this —
+ *  RetroPlug writes stay readable, hand-editable and diffable. EVERY on-disk JSON root goes through this:
  *  config.json, bindings/<name>.json, recent.json, and the project config (the thin `.rplg` plus the
  *  `project.json` inside an exported zip / the plugin's DPF state chunk). */
 export function stringifyConfig(value: unknown): string {

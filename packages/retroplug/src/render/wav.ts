@@ -26,7 +26,7 @@ const WAV_FLUSH_BYTES = 1 << 20; // batch ~1 MiB of PCM per appendFile to bound 
 /** A streaming WAV writer: writes the header immediately (with a placeholder length), buffers PCM and
  *  flushes it to disk in ~1 MiB batches, then patches the header's length fields on finish(). Peak memory
  *  is O(one batch), independent of song length. `open` uses writeFile (truncating) so a re-render clobbers
- *  any stale file and creates parent dirs — append must never be a path's first touch. */
+ *  any stale file and creates parent dirs: append must never be a path's first touch. */
 export function createWavWriter(
   backend: WavBackend,
   path: string,

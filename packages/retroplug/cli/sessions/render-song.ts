@@ -1,4 +1,4 @@
-// Play a TS-authored sequence and render it to a WAV — the CLI's event-scripting example.
+// Play a TS-authored sequence and render it to a WAV: the CLI's event-scripting example.
 // Reads the ROM + output paths from argv, builds a short melody as a typed Timeline (no JSON), plays it
 // through the render, and writes the result. Demonstrates MIDI/event scripting on the standalone binary.
 //
@@ -14,7 +14,7 @@ runSession((s) => {
   const id = s.project.systems.addSystem(romPath);
   if (id == null) throw new Error(`could not load ROM: ${romPath}`);
 
-  // A little C-major arpeggio on channel 1 — each note held 350ms, stepping every 400ms.
+  // A little C-major arpeggio on channel 1, each note held 350ms, stepping every 400ms.
   const tl = new Timeline()
     .note(200, 60, { durationMs: 350 }) // C4
     .note(600, 64, { durationMs: 350 }) // E4

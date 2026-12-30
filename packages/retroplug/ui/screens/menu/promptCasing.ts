@@ -1,5 +1,5 @@
 // Case transform for a prompt keystroke. DPF's "key" bus carries the UNSHIFTED code point (the A key is
-// always 'a' regardless of Shift — @see Widget.hpp KeyboardEvent), plus the live modifier mask. This maps
+// always 'a' regardless of Shift; @see Widget.hpp KeyboardEvent), plus the live modifier mask. This maps
 // that (char, shift) pair to the character the field should receive, per the prompt's casing policy:
 //   - "mixed" (default): Shift uppercases a letter, as a normal text field does.
 //   - "upper": every letter is forced uppercase (LSDj / risa song names are uppercase-only).

@@ -64,7 +64,7 @@ export function derivedRoleConfigs(
   });
   if (!deriving.length) return [...roles];
 
-  // An unreadable file derives nothing: the roles keep the config they carry, as they always have. A role that
+  // An unreadable file derives nothing: the roles keep the config they carry. A role that
   // derives from zero bytes would otherwise be asked to write a "fact" about nothing.
   let bytes = header ?? readHeader(reader, rom.romPath, ROLE_HEADER_LEN);
   if (!bytes.length) return [...roles];

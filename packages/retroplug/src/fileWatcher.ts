@@ -1,5 +1,5 @@
-// FileWatcher: the TS reaction to the native file watchers. Native owns the watching —
-// efsw over the config dir + bindings/, plus the per-ROM mtime poll — and reports the
+// FileWatcher: the TS reaction to the native file watchers. Native owns the watching:
+// efsw over the config dir + bindings/ and each watched ROM's parent directory, and reports the
 // changed paths via backend.drainChangedPaths(); this drains them at idle and routes each:
 //   - config.json        → UserConfigStore.reload() (re-read the preferences)
 //   - bindings/<n>.json  → an onBindingsChanged refresh signal (the bindings store reads
@@ -13,7 +13,7 @@ import type { UserConfigStore } from "./userConfigStore";
 import type { SystemsStore } from "./systemsStore";
 import { joinPath, dirname, extensionLower } from "./pathUtil";
 
-/** What a pump() reacted to — for the caller (UI refresh) and for tests. */
+/** What a pump() reacted to, for the caller (UI refresh) and for tests. */
 export interface WatchReport {
   configReloaded: boolean;
   bindingsChanged: boolean;

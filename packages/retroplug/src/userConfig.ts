@@ -8,7 +8,7 @@
 // shell keeps one it has no contributor for verbatim, so a plugin (which lists none of those packages) writes a
 // standalone's blocks back instead of erasing them.
 //
-// The bindings PROFILE files (bindings/<name>.json) are a separate concern — this owns
+// The bindings PROFILE files (bindings/<name>.json) are a separate concern: this owns
 // only config.json, holding the active-profile names as plain strings.
 
 import { z } from "zod";
@@ -96,23 +96,19 @@ const packsSchema = z.preprocess(
 );
 
 /** When the loose sibling <rom>.sav is auto-saved. `OnProjectSave` (the default) writes it at the
- *  moments the user acts — saving the project, and closing a cart — and `Continuous` adds a throttled
+ *  moments the user acts (saving the project, and closing a cart), and `Continuous` adds a throttled
  *  idle mirror on top.
  *
- *  There used to be a third mode, `Off`. It never did what it said: the save path wrote regardless, and
- *  the one function that honoured the preference at save time had no callers, so `Off` and
- *  `OnProjectSave` were the same behaviour under two labels. Rather than make `Off` literal - which
- *  would mean a cart's battery could be discarded on teardown by preference - the mode was dropped
- *  (v2→v3 migrates it to `OnProjectSave`). The battery always reaches disk; the only choice is whether
- *  it also happens while you play.
+ *  There is no `Off` mode: it would let a preference discard a cart's battery on teardown. A v2 file may
+ *  carry `Off`, which v2→v3 migrates to `OnProjectSave`. The battery always reaches disk; the only choice
+ *  is whether it also happens while you play.
  *
- *  The field is named `sramAutoSave` rather than native's "mirror": that reading comes from the plugin's
- *  side, whereas "auto save" fits the plugin and the standalone equally. Native carries no counterpart
- *  today - the whole policy is TS. */
+ *  The field is named `sramAutoSave` rather than "mirror": "auto save" fits the plugin and the standalone
+ *  equally. Native has no counterpart: the whole policy is TS. */
 export const SRAM_AUTO_SAVES = ["OnProjectSave", "Continuous"] as const;
 export type SramAutoSave = (typeof SRAM_AUTO_SAVES)[number];
 
-/** config.json — the per-user preferences. */
+/** config.json: the per-user preferences. */
 export interface UserConfig {
   activeKeyboardBindings: string; // names a bindings/<name>.json profile
   activeGamepadBindings: string; // names a bindings/<name>.json profile
@@ -167,12 +163,12 @@ export function defaultConfig(): ConfigModel {
   return { core: { ...DEFAULT_USER_CONFIG }, sections: defaultConfigSections(), raw: {}, written: [] };
 }
 
-/** A config as config.json writes it: the shell's fields in the order the file has always had them, then each section
+/** A config as config.json writes it: the shell's fields in the file's fixed order, then each section
  *  under its key (a contributor's stamping, or the raw block). The core fields go first so a section can never shadow a
  *  shell key: the schema strips one, and `assertConfigSectionKey` refuses the write that would have made it.
  *
- *  The explicit order is byte-stability: `render` follows `useNativeFileDialogs` here because that is where the shell
- *  always wrote it, and a config.json this build reads and writes back must not move a key. */
+ *  The explicit order is byte-stability: `render` follows `useNativeFileDialogs` here because that is its place in the
+ *  file, and a config.json this build reads and writes back must not move a key. */
 export function configFileShape(
   model: ConfigModel,
   contributors: readonly ConfigSectionEntry[] = configSectionEntries(),

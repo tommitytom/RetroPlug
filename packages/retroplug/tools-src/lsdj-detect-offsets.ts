@@ -1,11 +1,11 @@
 // Host-run entry for the LSDj FULL drift-layout detector. Bundled by scripts/gen-lsdj-offsets.mjs and
 // executed on the retroplug-host binary (real SameBoy cores + readMemory). Loops the LSDj ROM corpus and,
-// for each identifiable build, detects the complete drifting layout — CURRENT_SCREEN, TEMPO, and all five
-// per-screen cursors — by driving the real core (see runtime/detect.ts detectDriftLayout). Prints the
+// for each identifiable build, detects the complete drifting layout (CURRENT_SCREEN, TEMPO, and all five
+// per-screen cursors) by driving the real core (see runtime/detect.ts detectDriftLayout). Prints the
 // results as a delimited JSON block on stdout; the Node runner writes driftLayouts.generated.ts.
 //
 // Per ROM it authors two 4-channel detection songs at the ROM's ERA format version (the companion sav's
-// format byte at 0x7FFF) carrying two distinct tempos — an authored song boots to SONG and navigates on
+// format byte at 0x7FFF) carrying two distinct tempos: an authored song boots to SONG and navigates on
 // every era (a companion sav does not on some builds), and the two tempos drive the TEMPO differential.
 //
 // NOT a test: it does no assertions; it produces data. Drive with `renderAudio` only (never startAudio)
@@ -27,7 +27,7 @@ declare const __LIMIT__: string; // max ROMs to process; "0" = no limit
 const MARKER_START = "###LSDJ_DETECT_JSON_START###";
 const MARKER_END = "###LSDJ_DETECT_JSON_END###";
 const TEMPO_A = 190; // 0xBE
-const TEMPO_B = 120; // 0x78 — two distinctive tempos for the differential
+const TEMPO_B = 120; // 0x78: two distinctive tempos for the differential
 
 // A 4-channel free-running detection song authored at `fmt`, carrying `tempo`. Every ARE_CHANNELS_PLAYING
 // flips on START; each screen has content so its cursor moves.

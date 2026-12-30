@@ -24,7 +24,7 @@ type BindingsChannel = "keyboard" | "gamepad";
 
 /** The bindings editor for one channel: a profile switcher, one capture row per GB button (Enter arms, the
  *  next key/button rebinds, Backspace clears), a channel reset, and named-profile management (New / Rename /
- *  Delete). Write-through / edit-active — every edit + profile switch re-resolves and the live joypad follows
+ *  Delete). Write-through / edit-active: every edit + profile switch re-resolves and the live joypad follows
  *  via useGameInput / useGamepadInput. Both channels share this; only the active profile, the channel key,
  *  and the capture source differ. */
 export function bindingsChildren(
@@ -39,7 +39,7 @@ export function bindingsChildren(
   const setActive = (n: string): boolean =>
     channel === "keyboard" ? userConfig.setActiveKeyboardBindings(n) : userConfig.setActiveGamepadBindings(n);
   const profiles = bindings.availableProfiles();
-  const chMap = ctx.bindings[channel]; // resolved active channel map — recomputed each render
+  const chMap = ctx.bindings[channel]; // resolved active channel map: recomputed each render
   // Distinct id prefix per channel; "bind" for keyboard keeps its existing row ids stable.
   const idp = channel === "keyboard" ? "bind" : "bind-gp";
   const label = channel === "keyboard" ? "Keyboard" : "Gamepad";
@@ -129,7 +129,7 @@ export function bindingsChildren(
     separator(`${idp}-sep-actions`),
     ...actionRows,
     separator(`${idp}-sep-reset`),
-    // This channel only — the GB buttons AND the app actions — preserving the profile's OTHER channel.
+    // This channel only (the GB buttons AND the app actions), preserving the profile's OTHER channel.
     action(`${idp}-reset`, `Reset ${label} to Defaults`, () =>
       write((m) => ({ ...withChannel(m, defaultBindingMap()[channel]), [actionsKey]: defaultBindingMap()[actionsKey] })),
     ),

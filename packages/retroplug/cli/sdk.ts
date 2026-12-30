@@ -2,7 +2,7 @@
 // ROM developer needs to drive a system and assert on its state. tools/build-cli-sdk.mjs esbuilds this
 // into a single self-contained ESM (retroplug-cli.js; the script nodes are the binary's own) plus a rolled-up
 // retroplug-cli.d.ts, shipped to consumer repos (e.g. bliptoaster) so they author tests with only esbuild
-// (bundle) + tsc (typecheck) — no copy of this package's src/ tree.
+// (bundle) + tsc (typecheck): no copy of this package's src/ tree.
 //
 // Keep this the SSOT for what's "public": adding a symbol here widens the SDK; nothing else does.
 
@@ -22,9 +22,8 @@ export type { Session } from "./session";
 export { Timeline, renderTimeline, Button } from "./timeline";
 export type { TimelineEvent, TimelineInvariant, NoteOpts } from "./timeline";
 
-// Types (and the `MemoryRegion` value) the shipped declaration describes and this barrel did not always export, so the
-// file that calls itself the SSOT was not one. All are reachable from a consumer's tests through the .d.ts; exporting
-// them here is what lets sdkSurfaceCheck compare the two sides at all.
+// Types (and the `MemoryRegion` value) the shipped declaration describes. All are reachable from a consumer's tests
+// through the .d.ts, so this barrel, the SSOT, exports them: sdkSurfaceCheck compares the two sides by them.
 export type { CoreTransportStats, BreakHit, BreakHitBatch, PngImageData, FrameData } from "../src/backend";
 export type { LoadResult, SystemsStore, SystemView } from "../src/systemsStore";
 export type { SystemResources } from "../src/graph/systemResources";
@@ -112,7 +111,7 @@ export type {
   MockBackendView, MockBootView, MockProject, MockProjects, MockProjectStore, MockSystemsStore,
 } from "../src/mockProjectTypes";
 
-// Audio analysis DSP for tuning/timbre verification (F2-F7). Pure TS over rendered PCM; prefer the decoded
+// Audio analysis DSP for tuning/timbre verification. Pure TS over rendered PCM; prefer the decoded
 // Hz readouts (getExpansionAudioState().frequency / getApuState) for pitch when available - these are the
 // black-box path plus the ergonomic assertions on top.
 export {

@@ -1,8 +1,8 @@
 // UserConfigStore: config.json as the app uses it. Ties the model + serialization to the
-// Backend — reads/writes <configDir>/config.json atomically, fills defaults on first run,
+// Backend: reads/writes <configDir>/config.json atomically, fills defaults on first run,
 // and fires onChange on a real change. Mirrors RecentStore. Every mutation is a no-op
 // (no write, no notify) when it doesn't change the value; setters validate and reject bad
-// input (matching native UserConfig::setDefaultZoom / setSramMirror).
+// input.
 
 import type { HostBackend } from "./backend";
 import {
@@ -58,14 +58,14 @@ export class UserConfigStore {
   private refusedSections = new Set<string>();
   // Latched when config.json turns out to be stamped ahead of this build. Refusing to READ such a
   // file is not enough: `current` is then the defaults, and the next setter would persist those over
-  // the newer file, so one Settings press on an older build destroys it. Only "newer" latches —
+  // the newer file, so one Settings press on an older build destroys it. Only "newer" latches:
   // a merely malformed file stays writable so it heals on the next change.
   private readOnly = false;
-  // Per-system render-filename OVERRIDES — session-only, deliberately NOT persisted (config.json). The
+  // Per-system render-filename OVERRIDES: session-only, deliberately NOT persisted (config.json). The
   // Render menu re-derives the default from the loaded song each time; this just remembers a name the user
   // typed for the current session. Keyed by system id; changing it fires onChange so the menu label repaints.
   private renderFilenames = new Map<number, string>();
-  // Per-system render OUTPUT-DIR overrides — session-only, deliberately NOT persisted. The Render menu's
+  // Per-system render OUTPUT-DIR overrides: session-only, deliberately NOT persisted. The Render menu's
   // "Output Dir" row writes here (never config.json), so it defaults to the Settings "Default Render Dir"
   // (else the .sav / ROM folder) but a per-session change never disturbs that saved default.
   private renderDirs = new Map<number, string>();
@@ -98,7 +98,7 @@ export class UserConfigStore {
   }
 
   /** Adopt what was committed since this store last looked, and tell the observer: what a pack's loader calls after its
-   *  commit (M2b); a read adopts too, silently. True when anything was adopted. */
+   *  commit; a read adopts too, silently. True when anything was adopted. */
   adoptContributions(): boolean {
     if (!this.adoptPending()) return false;
     this.onChange();
@@ -132,7 +132,7 @@ export class UserConfigStore {
     const parsed = parseUserConfigResult(dec.decode(bytes), this.configSections);
     if (!parsed.ok) {
       // An external edit can introduce a newer stamp mid-session (a second machine syncing the
-      // folder), so the latch is set here too — not only at load.
+      // folder), so the latch is set here too, not only at load.
       if (parsed.reason === "newer" && !this.readOnly) {
         this.readOnly = true;
         warnStampedNewer(CONFIG_FILE, parsed.stamped, USER_CONFIG_SCHEMA);
@@ -221,8 +221,8 @@ export class UserConfigStore {
   render(): RenderSettings {
     return { ...this.current.render };
   }
-  /** Set the active keyboard binding profile (a plain name; profile-name format
-   *  validation lands with the profiles increment). Returns whether it changed. */
+  /** Set the active keyboard binding profile (a plain name; its format is not
+   *  validated here). Returns whether it changed. */
   setActiveKeyboardBindings(name: string): boolean {
     return this.update((c) => ({ ...c, activeKeyboardBindings: name }));
   }
@@ -233,7 +233,7 @@ export class UserConfigStore {
   }
 
   /** Set the default zoom. Rejects a non-integer or out-of-range (1..6) value (returns
-   *  false, no change), matching native. */
+   *  false, no change). */
   setDefaultZoom(zoom: number): boolean {
     if (!Number.isInteger(zoom) || zoom < 1 || zoom > 6) return false;
     return this.update((c) => ({ ...c, defaultZoom: zoom }));
@@ -352,7 +352,7 @@ export class UserConfigStore {
     return this.renderDirs.get(systemId);
   }
 
-  /** Remember a chosen render Output Dir for `systemId` (session-only, NOT persisted — never touches the
+  /** Remember a chosen render Output Dir for `systemId` (session-only, NOT persisted: never touches the
    *  Settings "Default Render Dir"). Fires onChange so the menu label repaints. */
   setRenderDir(systemId: number, dir: string): void {
     this.renderDirs.set(systemId, dir);

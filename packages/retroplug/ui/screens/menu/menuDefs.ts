@@ -1,5 +1,5 @@
 // The menu trees: the instance menu, the start menu and the window title. Every leaf drives a store method; current
-// values are baked into labels and recomputed each render (there's no separate "checked" state — the
+// values are baked into labels and recomputed each render (there's no separate "checked" state: the
 // label IS the display). The submenus are built by the topic modules beside this one.
 
 import type { SystemView } from "../../../src/systemsStore";
@@ -31,7 +31,7 @@ export { validAudioRoutings } from "./projectMenu";
 // --- top-level builders -------------------------------------------------------------------------------
 
 /** The title subtitle for a tracker cart (LSDj / risa): the WORKING song name, then the ROM's OWN name (its
- *  internal title / version marker, NOT the on-disk filename) — e.g. "MYSONG - LSDj v9.4.2". Either piece is
+ *  internal title / version marker, NOT the on-disk filename), e.g. "MYSONG - LSDj v9.4.2". Either piece is
  *  dropped when absent (no song loaded / an unversioned ROM). null for a non-tracker system, so the caller
  *  keeps its default project/rom-stem title. */
 export function trackerCartLabel(backend: Pick<ControlPlaneBackend, "readFile" | "readSram" | "readRam">, sys: SystemView): string | null {
@@ -122,7 +122,7 @@ export function buildInstanceMenu(ctx: MenuContext): MenuTree {
   if (sys.placeholder) return placeholderMenu(ctx, sys);
   const systems = ctx.stores.project.systems;
   const multi = ctx.systems.length > 1; // Replace / Remove / Link Group are peer-only rows
-  // The tracker submenu (LSDj / risa / …) — one generic branch, gated on the marker role the ROM sniffed.
+  // The tracker submenu (LSDj / risa / …): one generic branch, gated on the marker role the ROM sniffed.
   const tracker = resolveTracker(sys.roles);
   // The tracker submenu, then the contributed device entries in product order (Launchpad, then N8 Pro): both drive
   // real hardware, so they belong beside the trackers rather than buried in Settings, and an entry whose device is
@@ -138,7 +138,7 @@ export function buildInstanceMenu(ctx: MenuContext): MenuTree {
     ...menuPlacement("instance.devices", hostOf(ctx), sys, buildContext(ctx)),
   ];
   const items: MenuItem[] = [
-      // "Load…" is a project-level op (load the sibling project / new project from the ROM) — it never
+      // "Load…" is a project-level op (load the sibling project / new project from the ROM): it never
       // swaps this instance. Swapping a single instance in place is "Replace Instance".
       action("inst-load", "Load...", () => runLoad(ctx)),
       ...fromPacksRows(ctx, "inst-load-packs", "Load From Installed Packs", (p) =>

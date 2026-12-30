@@ -1,4 +1,4 @@
-// useCloseGuard — the standalone "confirm on close" seam.
+// useCloseGuard: the standalone "confirm on close" seam.
 //
 // The editor's native onClose() (PluginUI) calls __rp_onCloseRequested when the user tries to
 // close the window. This hook installs that global: if there are unsaved changes it raises the in-app
@@ -61,7 +61,7 @@ export function useCloseGuard(stores: AppStores): CloseGuard {
       // Save-As cancelled, or a working song the cart could not store: keep the prompt open (it now lists
       // only what is still unsaved, and why).
       // A save can THROW (the RPC layer turns a backend error into an exception); without the catch the
-      // flag stayed set and every button of every later close prompt was dead - quitting meant a kill.
+      // flag stays set and every button of every later close prompt is dead - quitting means a kill.
       let saved = false;
       try {
         saved = await saveProjectInteractive(stores);

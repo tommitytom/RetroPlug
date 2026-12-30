@@ -30,7 +30,7 @@ export class RecentStore {
   private entries: RecentEntry[] = [];
   // Latched when recent.json is stamped ahead of this build. The most urgent of the three roots:
   // `add` runs on a ~500ms song-watch timer, so without this a newer list is replaced by a
-  // single-row one within about half a second of opening any project. Only "newer" latches —
+  // single-row one within about half a second of opening any project. Only "newer" latches:
   // a file with junk ENTRIES stays writable, which is what heals it on the next change.
   private readOnly = false;
 

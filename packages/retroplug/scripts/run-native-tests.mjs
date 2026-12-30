@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Native-backend test runner. For each test-native/**/*.test.ts: bundle it with esbuild
-// (same config as run-tests.mjs), then run the bundle on the retroplug-host binary
-// — which exposes a REAL Backend (fs/config/codec) over globalThis[Symbol.for("plugin")].
+// (same config as run-tests.mjs), then run the bundle on the retroplug-host binary,
+// which exposes a REAL Backend (fs/config/codec) over globalThis[Symbol.for("plugin")].
 // Each file gets a fresh temp dir as RETROPLUG_USER_CONFIG_DIR (isolated real disk), also
 // injected into the bundle as CONFIG_DIR (test-native/_defines.ts) so tests can assert against it. Pass/fail
 // from exit code; one host process per file, run in a bounded parallel pool (default half the
@@ -71,7 +71,7 @@ const OUT_DIR = join(PKG, PACKS ? ".native-build-packs" : ".native-build");
 // bundles src, which imports them, so they must exist before the first esbuild run. A fresh checkout has none.
 generate({ product: MODE.product });
 
-// The sibling resources dir (ROMs/manuals/…), overridable — mirrors the repo-wide convention.
+// The sibling resources dir (ROMs/manuals/…), overridable: mirrors the repo-wide convention.
 const RESOURCES_DIR = process.env.RETROPLUG_RESOURCES_DIR || resolve(REPO, "../resources");
 // The battery tools/make-sav.mjs writes for the CLI's render leg (PING:69 PONG:76, the render baseline's trackfix
 // songs), written once here for render-cli to hold to the baseline's own (TRACKFIX_RENDER_SAV). It is scratch, gone

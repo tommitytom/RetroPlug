@@ -44,7 +44,7 @@ export function menuPlacement(
 
 /** The open hook for the shell's container of one placement: `onOpen` on the container row runs every builder's, in
  *  product order, when the user expands it. Undefined when no builder at this placement declares one, so the container
- *  row is the same row it always was. */
+ *  row is then a plain submenu row. */
 export function menuPlacementOpen(
   placement: MenuBuilder["placement"],
   host: UiHost,

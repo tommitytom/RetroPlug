@@ -8,7 +8,7 @@
 //
 // filterSubstrings: comma-separated filename substrings (e.g. "9_4_2,6_9_0"); omitted = whole corpus.
 // The whole corpus is ~550 ROMs and each ROM takes ~30s (two boots + nav + per-screen cursor probes), so
-// the full run is long — filter/batch it, or run unfiltered in the background. Runs MERGE into the
+// the full run is long: filter/batch it, or run unfiltered in the background. Runs MERGE into the
 // existing table (a filtered run only updates the keys it covers), so coverage can be built up in passes.
 import { existsSync, writeFileSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -79,8 +79,8 @@ const results = JSON.parse(m[1]);
 
 // Merge PER FIELD, keeping the richer value. A fresh detection fills in the fields it found; a field it
 // FAILED to detect (null tempo / a missing cursor) is a detection failure, not a signal the field is gone,
-// so it keeps the previously-known value instead of clobbering it. Without this, a weaker re-detection — a
-// partial ROM sharing a version key, or a flaky second pass — would silently regress a fuller entry
+// so it keeps the previously-known value instead of clobbering it. Without this, a weaker re-detection (a
+// partial ROM sharing a version key, or a flaky second pass) would silently regress a fuller entry
 // (offsets.ts takes a driftLayouts row wholesale, with no per-field fallback to driftShifts). This also
 // makes a clean re-run idempotent even when a field detects flakily.
 const CURSOR_ORDER = ["song", "chain", "phrase", "instrument", "table"];

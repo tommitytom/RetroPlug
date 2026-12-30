@@ -21,12 +21,12 @@ export interface MenuContext {
   system?: SystemView; // the anchored system (instance menu)
   settings: ProjectSettings;
   userConfig: UserConfig;
-  bindings: BindingMap; // resolved active bindings — the keyboard editor reads/displays this
+  bindings: BindingMap; // resolved active bindings: the keyboard editor reads/displays this
   systems: SystemView[];
   recent: RecentView[];
   version: string;
   // Destructive project ops, guarded (unsaved-changes prompt) + outcome-aware (incompatible / relink /
-  // error) by useProjectModals — the menu drives these instead of project.newProject / project.load.
+  // error) by useProjectModals: the menu drives these instead of project.newProject / project.load.
   newProject: () => void;
   /** `song` (a recent row's) is loaded into the cart once the project lands - reopening that song, not just
    *  the project. Omitted (Load Project… / a file drop) leaves whatever song the project's sav carries. */

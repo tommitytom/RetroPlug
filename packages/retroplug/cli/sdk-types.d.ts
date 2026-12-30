@@ -1,4 +1,4 @@
-// The retroplug-cli SDK's public TypeScript interface — the curated contract shipped to consumer repos
+// The retroplug-cli SDK's public TypeScript interface: the curated contract shipped to consumer repos
 // (e.g. bliptoaster) as `retroplug-cli.d.ts`, sitting next to the pre-bundled `retroplug-cli.js`. A test
 // author imports named symbols from the `.js`; tsc (moduleResolution "bundler") resolves the types here.
 //
@@ -80,7 +80,7 @@ export interface Backend {
    *  previous one, so poll at least once per PPU frame (~16 ms) to see everything - a slower poll loses
    *  whole frames, never repeats. The first call returns both retained frames. */
   drainEvents(id: number): DebugEvent[];
-  /** The raw bytes the CORE has sent host-ward since the last call, oldest first — the read direction of
+  /** The raw bytes the CORE has sent host-ward since the last call, oldest first: the read direction of
    *  the same transport `stageMidiIn` writes into. On the NES that is the EverDrive FIFO's `CMD_USB_WR`
    *  payload: the cartridge's back-channel, which on real hardware the N8's MCU forwards out of its USB
    *  port (`retroplug-n8-hwtest fiford` reads the same stream). Lets a ROM that is being streamed to ack
@@ -121,7 +121,7 @@ export interface Backend {
    *
    *  `overflow` counts firings past the capture cap; non-zero still means the invariant was violated. */
   drainBreakHits(id: number): BreakHitBatch;
-  /** Run until PC reaches `target` (or `maxCycles`) — a one-shot execute breakpoint. */
+  /** Run until PC reaches `target` (or `maxCycles`): a one-shot execute breakpoint. */
   runUntilPc(id: number, target: number, maxCycles: number): boolean;
   /** Source-level stepping. */
   stepInto(id: number): BreakInfo;
@@ -169,7 +169,7 @@ export interface SystemView {
 
 export interface SystemsStore {
   /** Load exactly `romPath` as a fresh system and project it into DSP so audio renders; returns the
-   *  system id handle (or null on failure). The ROM-test loader — no sibling-`.rplg` deferral, no
+   *  system id handle (or null on failure). The ROM-test loader: no sibling-`.rplg` deferral, no
    *  stray disk writes. */
   addSystem(romPath: string, opts?: { explicitSav?: string }): number | null;
   /** The full loader (may defer to a sibling `<rom>.rplg`). */
@@ -187,9 +187,9 @@ export interface SystemsStore {
    *  next block. A construct-time field (`sdRoot`, the FIFO profile and its overrides, the N8 link and its
    *  round trip, `channelExportMode`, SMS `enableFm`) is read once, when the core is built, so an edit of one
    *  rebuilds the system itself: its battery is carried, it gets a NEW id (the store's live list has it, see
-   *  `systems()`), and no `reset(id)` follows. Code written against the old contract still works: it followed
-   *  such an edit with `reset(id)`, and a reset of the id it held resets what that id became (see `reset`). A second
-   *  edit of that old id answers false: only a reset follows a replaced id, since every other verb treats one as
+   *  `systems()`), and no `reset(id)` is needed. A caller that follows
+   *  such an edit with `reset(id)` anyway is served: a reset of the id it held resets what that id became (see `reset`).
+   *  A second edit of that old id answers false: only a reset follows a replaced id, since every other verb treats one as
    *  absent, so the id carrying further edits is the one `systems()` lists. A live model or region edit lands when
    *  the next block is rendered, so a `pressButton` or a `stageMidiIn` issued right after one in a quiescent session
    *  reaches the core the restart replaces: render a block first when the command must act on the restarted core.
@@ -211,11 +211,11 @@ export interface SystemsStore {
    *  null when `id` is absent. The ROM is read again from its source (its path, an embedded marker or an asset
    *  role's folded bytes), as every rebuild reads its own, so a ROM rebuilt on disk is what the reset boots.
    *
-   *  `id` may be one a rebuild replaced: a construct-time `setRoleConfig` rebuilds under a new id, and code
-   *  written against the old contract follows it with `reset(id)`. That still works - the reset applies to
+   *  `id` may be one a rebuild replaced: a construct-time `setRoleConfig` rebuilds under a new id, and a caller
+   *  may follow it with `reset(id)` on the id it held. The reset applies to
    *  what `id` became, following a chain of rebuilds, and answers the live system's new id. Only a rebuild
    *  records that move: loading a different ROM (`loadRom`, `replaceSystem`, `swapRom`) builds a system of its
-   *  own in the slot, so an id one of those replaced answers null, as it did before. */
+   *  own in the slot, so an id one of those replaced answers null. */
   reset(id: number): number | null;
   /** The live systems, in project order (their ids and ROM paths, and what each is): what a session that constructs its
    *  own graph reads the placed system it wanted from. */
@@ -261,7 +261,7 @@ export interface AudioDriver {
    *
    *  The rest of this interface is a deliberate subset, but this one is not optional: the shipped
    *  example sessions call it (packages/mgb/examples/export-*.ts), so a
-   *  consumer copying one got a type error against the very declaration they were handed. */
+   *  consumer copying one needs it in the declaration they are handed. */
   renderAudioPerChannel(id: number, ms: number): Float32Array[];
   /** Stage global host-MIDI bytes for the next render - any non-empty length: a channel message
    *  (fanned to systems by routing), a whole SysEx, or several messages as one run (broadcast unchanged,
@@ -387,7 +387,7 @@ export declare class DirectGraph {
  *  systems earlier sessions built. */
 export declare function bootSession(): Session;
 
-/** The session's argument vector — everything after the session `.js` on the CLI
+/** The session's argument vector: everything after the session `.js` on the CLI
  *  (`retroplug-cli <session.js> [args...]`). Empty when absent. */
 export declare function hostArgs(): string[];
 
@@ -653,7 +653,7 @@ export declare class Timeline {
   bpm(ms: number, bpm: number): this;
   transport(ms: number, running: boolean): this;
   screenshot(ms: number, system: number, path: string): this;
-  /** Run `fn` against the live Session at `ms` — the render advances to `ms` first, so `fn` observes the
+  /** Run `fn` against the live Session at `ms`. The render advances to `ms` first, so `fn` observes the
    *  core at exactly that time. The observe/assert hook (read APU/CPU/memory and `expect` on it). */
   at(ms: number, fn: (s: Session) => void): this;
   /** The events flattened to a stable ms-sorted list (insertion order breaks ties). */
@@ -687,7 +687,7 @@ export declare function deinterleaveStereo(pcm: Float32Array): [Float32Array, Fl
 // ─── TAP test harness. Register cases at top level; they run on a microtask, print TAP, set exit code. ──
 
 /** Register a test case. The harness auto-runs on a microtask after the module body finishes and owns
- *  TAP output + the process exit code — do NOT wrap the body in a runSession()-style exit. */
+ *  TAP output + the process exit code; do NOT wrap the body in a runSession()-style exit. */
 export declare function test(name: string, fn: () => void | Promise<void>): void;
 
 /** Abandon the current case as SKIPPED rather than passed, when a precondition it cannot control is
@@ -697,7 +697,7 @@ export declare function test(name: string, fn: () => void | Promise<void>): void
  *
  *  It throws, so it works from inside a helper or a loop, and `return skip(...)` type-checks anywhere.
  *  Call it only from a test body, and note that any `catch` between the call and the harness swallows
- *  it — `expect().toThrow()` re-throws it for that reason. */
+ *  it: `expect().toThrow()` re-throws it for that reason. */
 export declare function skip(reason: string): never;
 
 /** Fluent assertions. Any throw fails the case (reported as TAP `not ok`). Every failure names both
@@ -717,7 +717,7 @@ export declare function expect(actual: unknown, message?: string): {
   toThrow(match?: string | RegExp): void;
 };
 
-// ─── DSP core (F2): FFT, windows, magnitude spectrum over interleaved-stereo @44100 render output. ──────
+// ─── DSP core: FFT, windows, magnitude spectrum over interleaved-stereo @44100 render output. ──────
 
 export declare const DEFAULT_SAMPLE_RATE: number;
 /** Smallest power of two >= n. */
@@ -733,7 +733,7 @@ export declare function window(pcm: Float32Array, startMs: number, n: number, sa
 /** Windowed magnitude spectrum of a mono signal (Hann by default), bins 0..N/2. */
 export declare function magnitudeSpectrum(x: Float32Array, opts?: { window?: WindowType; sampleRate?: number }): Spectrum;
 
-// ─── Pitch detection (F3): FFT + Harmonic Product Spectrum. Prefer decoded Hz (F1) when available. ──────
+// ─── Pitch detection: FFT + Harmonic Product Spectrum. Prefer decoded Hz when available. ───────────────
 
 /** Signed cents of a measured vs expected frequency: 1200*log2(m/e). NOT octave-folded (catches octave errors). */
 export declare function centsError(measuredHz: number, expectedHz: number): number;
@@ -742,7 +742,7 @@ export declare function centsError(measuredHz: number, expectedHz: number): numb
  *  for expansion-audio tuning prefer the decoded Hz (getExpansionAudioState().frequency). */
 export declare function detectPitch(x: Float32Array, opts?: { sampleRate?: number; fmin?: number; fmax?: number; harmonics?: number }): PitchResult;
 
-// ─── Timbre / quality metrics (F5). ────────────────────────────────────────────────────────────────────
+// ─── Timbre / quality metrics. ─────────────────────────────────────────────────────────────────────────
 
 /** Magnitude-weighted mean frequency in Hz ("brightness"). */
 export declare function spectralCentroid(x: Float32Array, sampleRate?: number): number;
@@ -755,7 +755,7 @@ export declare function noiseFloorDb(x: Float32Array, sampleRate?: number): numb
 /** Absolute spectral power in the [loHz, hiHz] band, in dB. */
 export declare function bandEnergyDb(x: Float32Array, loHz: number, hiHz: number, sampleRate?: number): number;
 
-// ─── Spectrogram (F4): STFT + a magma-style PNG via the host's native pngEncode. Inputs are MONO. ───────
+// ─── Spectrogram: STFT + a magma-style PNG via the host's native pngEncode. Inputs are MONO. ───────
 
 /** STFT of a MONO signal; magDb normalized so the loudest bin is 0 dB. Bridge from a render with toMono. */
 export declare function stft(mono: Float32Array, opts?: StftOpts): Stft;
@@ -764,14 +764,14 @@ export declare function spectrogramImage(mono: Float32Array, opts?: SpectrogramO
 /** Render a MONO signal's spectrogram and write it as a PNG via the host's native pngEncode. */
 export declare function writeSpectrogramPng(backend: PngWriter, mono: Float32Array, path: string, opts?: SpectrogramOpts): boolean;
 
-// ─── Expansion-audio register decode (F6): the drainEvents write log -> programmed per-voice values. ────
+// ─── Expansion-audio register decode: the drainEvents write log -> programmed per-voice values. ────
 
-/** Reconstruct the final programmed expansion-audio registers from a drainEvents write log. Pairs with F1. */
+/** Reconstruct the final programmed expansion-audio registers from a drainEvents write log. Pairs with decoded Hz. */
 export declare function decodeExpansionWrites(events: DebugEvent[], chip: ExpansionChip): DecodedExpansionWrites;
 
-// ─── Tuning / timbre assertions (F7): built on F1 (decoded Hz) + F3 (detectPitch). Throw on failure. ────
+// ─── Tuning / timbre assertions: built on decoded Hz + detectPitch. Throw on failure. ───────────────────
 
-/** Assert a measured pitch is within `tolCents` of `expectedHz` (feed decoded Hz F1 or detectPitch F3). */
+/** Assert a measured pitch is within `tolCents` of `expectedHz` (feed a decoded Hz or a detectPitch result). */
 export declare function assertInTune(measuredHz: number, expectedHz: number, opts?: { tolCents?: number }): void;
 /** Detect a mono buffer's pitch and assert it is within `tolCents` of `expectedHz`. */
 export declare function assertPitchInTune(mono: Float32Array, expectedHz: number, opts?: { tolCents?: number; sampleRate?: number; fmin?: number; fmax?: number; minConfidence?: number }): void;
@@ -1622,7 +1622,7 @@ export type ExpansionChip = "vrc6" | "vrc7" | "s5b" | "n163";
 export interface Vrc6VoiceWrite {
   channel: number;         // 0 pulse1, 1 pulse2, 2 saw
   kind: "pulse" | "saw";
-  freqReg: number;         // 12-bit timer (the `period` F1 reports)
+  freqReg: number;         // 12-bit timer (the `period` getExpansionAudioState reports)
   enabled: boolean;        // channel enable bit
   volume: number;          // pulse: 0-15 volume; saw: 0-63 accumulator rate
   duty: number;            // pulse duty 0-7 (0 for saw)
@@ -1633,7 +1633,7 @@ export interface Vrc6VoiceWrite {
 
 export interface Vrc7VoiceWrite {
   channel: number;         // 0..5
-  fnum: number;            // 9-bit F-number (the `period` F1 reports)
+  fnum: number;            // 9-bit F-number (the `period` getExpansionAudioState reports)
   block: number;           // 3-bit octave
   key: boolean;            // key-on bit
   inst: number;            // patch 0=custom, 1-15 ROM
@@ -1642,7 +1642,7 @@ export interface Vrc7VoiceWrite {
 
 export interface S5bVoiceWrite {
   channel: number;         // 0..2
-  period: number;          // 12-bit tone period (the `period` F1 reports)
+  period: number;          // 12-bit tone period (the `period` getExpansionAudioState reports)
   volume: number;          // 4-bit
   toneEnabled: boolean;    // mixer tone-enable (active-low bit in reg 7)
 }
@@ -1650,7 +1650,7 @@ export interface S5bVoiceWrite {
 export interface N163VoiceWrite {
   channel: number;         // 0..7 (hardware slot)
   enabled: boolean;        // in the active set (top numChannels slots) and sound not disabled
-  freqReg: number;         // 18-bit frequency register (the `period` F1 reports)
+  freqReg: number;         // 18-bit frequency register (the `period` getExpansionAudioState reports)
   waveLen: number;         // active wave length in samples = 256 - (reg & 0xFC)
   waveAddr: number;        // wave start offset in the 4-bit-sample RAM
   volume: number;          // 4-bit

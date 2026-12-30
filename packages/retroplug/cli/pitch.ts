@@ -1,9 +1,8 @@
-// Robust fundamental-pitch detection for the CLI test SDK, replacing the octave-ambiguous inline
-// autocorrelation the consumer chip tests used (acPitch / verify-pitch). Uses an FFT magnitude spectrum
+// Robust fundamental-pitch detection for the CLI test SDK. Uses an FFT magnitude spectrum
 // (cli/dsp.ts) + Harmonic Product Spectrum with sub-bin parabolic interpolation. HPS survives strong
 // harmonics and inharmonic content (square/saw/FM), and - unlike a >=70 Hz autocorrelation floor - a low
-// default fmin lets an octave error be DETECTED, not silently filtered (the exact blind spot that let N163
-// ship an octave off). White-box decoded Hz (getExpansionAudioState().frequency / getApuState) is still the
+// default fmin lets an octave error be DETECTED, not silently filtered (a higher floor would pass a chip that
+// plays an octave off). White-box decoded Hz (getExpansionAudioState().frequency / getApuState) is still the
 // better tuning oracle when available; this is the black-box path for rendered audio.
 
 import { magnitudeSpectrum, DEFAULT_SAMPLE_RATE } from "./dsp";
@@ -16,7 +15,7 @@ export interface PitchResult {
 }
 
 /** Signed cents of a measured pitch vs an expected frequency: 1200*log2(measured/expected). NOT octave-
- *  folded - an octave error reads as +/-1200, so tuning tests actually catch it (the N163 lesson). */
+ *  folded - an octave error reads as +/-1200, so tuning tests actually catch it. */
 export function centsError(measuredHz: number, expectedHz: number): number {
   if (!(measuredHz > 0) || !(expectedHz > 0)) return NaN;
   return 1200 * Math.log2(measuredHz / expectedHz);
@@ -33,7 +32,7 @@ function centsFromNearestNote(hz: number): number {
  *  detected; `harmonics` is the HPS depth (default 5). Returns hz 0 with confidence 0 on silence. Reliable
  *  for 2A03 pulse/triangle and harmonic tones (within a few cents of the true pitch); a strongly inharmonic
  *  FM timbre (VRC7) can lock onto a partial, so for expansion-audio tuning read the decoded Hz
- *  (getExpansionAudioState().frequency, F1) instead - it is exact. */
+ *  (getExpansionAudioState().frequency) instead - it is exact. */
 export function detectPitch(
   x: Float32Array,
   opts: { sampleRate?: number; fmin?: number; fmax?: number; harmonics?: number } = {},
@@ -85,7 +84,7 @@ export function detectPitch(
   // snap up when the candidate is at the leakage floor (< 2% of the peak), then to the first strong multiple.
   // This unfolds a pure sine (HPS picks i0/k, mag[i0/k] ~ 0 -> snap to i0) and a fundamental above the hiBin
   // cap (HPS finds its subharmonic -> snap up), WITHOUT snapping a genuinely weak-but-present fundamental up
-  // to a louder partial (the FM case). Where a signal is strongly inharmonic (FM), prefer decoded Hz (F1).
+  // to a louder partial (the FM case). Where a signal is strongly inharmonic (FM), prefer decoded Hz.
   let fundBin = peakBin;
   if (mag[peakBin] < 0.02 * maxMag) {
     for (let m = 2; m <= harmonics + 1; m++) {

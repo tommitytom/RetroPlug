@@ -2,17 +2,16 @@
 // order (an empty slot, a placeholder's, numbered but not placed), the project's audio routing and the host's output shape, turned into the document setGraph plans. Ahead of
 // the systems, each document places the script nodes that feed them (docs/modular-graph-phase-b3b-design.md
 // section 4): the MIDI routing, and a protocol node for each role of each system that has one, wired between the host's
-// I/O and the systems as the DSP kernel's ports were - and, in the slots a package's placer fills, that package's own
+// I/O and the systems - and, in the slots a package's placer fills, that package's own
 // nodes (a control surface's session and its two device nodes are the launchpad pack's, docs/modular-graph-phase-f5a-
 // design.md section 6.3). After the systems, it places each role's second node where its type names one, which reads
-// what its system sent in the same block: LSDj's serial-out decoder, whose host MIDI goes where the kernel's did
+// what its system sent in the same block: LSDj's serial-out decoder, whose output is host MIDI
 // (docs/lsdj-serial-out-design.md). The project's hardware is nodes too (docs/modular-graph-phase-c5-design.md): a NES
 // whose config drives the real cart gets an rp.n8.nes, fanned out from the same sources its core is.
 // Each system node carries its core's knobs (docs/modular-graph-phase-c2-design.md section 5): its core config's
 // setting fields and, on a Game Boy, the serial-out capture its LSDj's decoder needs, as settings; its gain and a NES's
-// expansion volume as params. Pure, and held to test/graph/golden/build-graph.json, whose audio wiring is the B1
-// native translator's, so every audio node id, the document order (which is the plan order on ties) and every
-// per-lane sum is the translator's.
+// expansion volume as params. Pure, and held to test/graph/golden/build-graph.json: every audio node id, the
+// document order (which is the plan order on ties) and every per-lane sum.
 import { type AudioRouting } from "../settingsEnums";
 import { type MidiRouting } from "@retroplug/core/midiRouting";
 import { type Platform, type SystemNodeType } from "../platform";
@@ -102,7 +101,7 @@ export interface GraphSystem {
   /** The config of the system's core-config role, the one whose kind is its core (`sameboy` or a pack's, the role each
    *  package contributes): where its node's setting fields and a NES's expansionVolume come from (systemKnobs), and
    *  where a NES's "drive the real cart" setting decides whether the document places its rp.n8.nes at all. Absent for
-   *  a system with none (a DirectGraph's, a store's with no registry, the B1 goldens' models), whose node carries none
+   *  a system with none (a DirectGraph's, a store's with no registry, the goldens' models), whose node carries none
    *  of the live fields (its construct-time fields are still written, at the node's default), so its core keeps the
    *  settings it was built with; the params it does not name still start at their defaults at its first block. */
   coreConfig?: Readonly<Record<string, unknown>>;
@@ -126,7 +125,7 @@ export interface GraphModel {
   /** Every slot's system id in slot order, an empty slot's (a placeholder's, docs/downloadable-packs-m3-design.md
    *  section 1) included: what the MIDI routing's positions, the per-system buses, the multi-out lanes and the
    *  one-system tests count, so a system keeps its numbers while a slot before it is empty. An empty slot places
-   *  nothing. Absent, or missing a system's id: the systems' own ids, today's numbering. */
+   *  nothing. Absent, or missing a system's id: the systems' own ids, the live numbering. */
   slots?: readonly number[];
   /** The host's performance defaults (graph/speedKnobs.ts): true resolves every speed knob a system's core config
    *  leaves at `auto`, or names not at all, to its fast value. Absent or false: exact. The publisher's, not the
@@ -575,7 +574,7 @@ export function buildGraph(
       nodes.push({ id, type: role.node, settings });
       if (spec.midiIn !== null && midiRouting !== null) wire(`routing.${n}`, `${id}.${spec.midiIn}`);
       // A placement's wires for the node, after its routing wire and before its writes: the controller's launches
-      // follow the routed MIDI, as the kernel appended them to its target's inbox.
+      // follow the routed MIDI on its target's input.
       for (const { placement } of placements) {
         if (!placement.wires) continue;
         for (const w of placement.wires(s.id, role, spec, id)) wires.push(w);

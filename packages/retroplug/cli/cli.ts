@@ -1,7 +1,7 @@
-// The root `retroplug-cli` dispatcher — the single TS bundle compiled into the binary (tjsc bytecode, see
+// The root `retroplug-cli` dispatcher: the single TS bundle compiled into the binary (tjsc bytecode, see
 // packages/native/CMakeLists.txt). The C++ launcher evals this and hands us the whole arg vector
 // ([command, ...toolArgs]); we own command routing AND all help text. Adding a command means editing
-// cli/tools.ts only — never C++.
+// cli/tools.ts only, never C++.
 //
 // Routing:
 //   --version                     → print the version and exit (exit 0)

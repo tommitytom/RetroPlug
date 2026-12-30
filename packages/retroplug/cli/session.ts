@@ -1,14 +1,14 @@
 // The CLI session runtime: the small composition root a session script boots against, plus
-// the runSession() wrapper that reports the process exit code. This is the TS-authored ergonomics layer
-// — a session imports { runSession } from here, and gets the whole control-plane API
+// the runSession() wrapper that reports the process exit code. This is the TS-authored ergonomics layer.
+// A session imports { runSession } from here, and gets the whole control-plane API
 // (backend / project / audio) already wired the way the plugin and native tests wire it.
 //
 // Authored in TS, esbuild-bundled to JS (tools/build-session.js), then run on the standalone
 // retroplug-cli binary (no Node at runtime). The binary provides the Backend over
 // globalThis[Symbol.for("plugin")].__rpcSend and globalThis.tjs.exit(code), and embeds the script nodes.
 
-// bootSession + the Session type moved to src/bootSession.ts so the background render worker shares the
-// same boot path; re-exported here so every existing importer (test-native, sdk, sessions) is unchanged.
+// bootSession + the Session type live in src/bootSession.ts so the background render worker shares the
+// same boot path; re-exported here for test-native, the sdk and the sessions.
 export { bootSession } from "../src/bootSession";
 export type { Session } from "../src/bootSession";
 import { bootSession } from "../src/bootSession";
@@ -39,12 +39,12 @@ async function failSession(session: Session | undefined, e: unknown): Promise<vo
 }
 
 /** Set the process exit code (via the host's tjs.exit). For entry points that finish WITHOUT booting a
- *  session — e.g. the CLI dispatcher printing help — where runSession's boot+exit wrapper is overkill. */
+ *  session (e.g. the CLI dispatcher printing help), where runSession's boot+exit wrapper is overkill. */
 export function exitProcess(code: number): void {
   tjs.exit(code);
 }
 
-/** The session's argument vector — everything after the session `.js` on the command line
+/** The session's argument vector: everything after the session `.js` on the command line
  *  (`retroplug-cli <session.js> [args...]`). The CLI host hangs it off the
  *  Symbol.for("plugin") namespace (tjs.args is a read-only txiki accessor). Empty when absent. */
 export function hostArgs(): string[] {
@@ -96,7 +96,7 @@ export function onInterrupt(fn: () => void): void {
   (globalThis as { __rp_onInterrupt?: (fn: () => void) => void }).__rp_onInterrupt?.(fn);
 }
 
-/** Boot a session and run `main` WITHOUT auto-exiting on success — for a long-running tool that sets up an
+/** Boot a session and run `main` WITHOUT auto-exiting on success: for a long-running tool that sets up an
  *  event-driven poll loop (setInterval) + keepAlive() and returns, leaving the native pump to run it until
  *  tjs.exit / Ctrl-C. Any throw during setup is reported and exits 1 (mirrors runSession's catch). */
 export function runLongSession(main: (s: Session) => void | Promise<void>): void {

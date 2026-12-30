@@ -9,9 +9,7 @@
 // across a reboot and tracked against its saved slot, is WorkingSongs' (workingSongs.ts).
 //
 // Mirrors RecentStore's shape (constructor(backend, onChange), view(), mutators,
-// no-op-guarded change signal). Reproduces the legacy native service's constructSystem /
-// duplicateSystem / reload orchestration and the DSP list handlers
-// (PluginDSP.cpp:406-458), with every path derived by the pure kernels.
+// no-op-guarded change signal). Every path is derived by the pure kernels.
 
 import type { ConstructSpec, ControlPlaneBackend, HostBackend } from "./backend";
 import {
@@ -104,7 +102,7 @@ export function classifyRom(backend: HostBackend, romPath: string): Platform | "
 
 /** A system as the UI sees it: identity + live `focused`/`missing` flags + the
  *  universal settings + the generic roles (the UI iterates roles + registry
- *  descriptors — no backend/LSDj fields are hardcoded here). */
+ *  descriptors: no backend/LSDj fields are hardcoded here). */
 export interface SystemView {
   id: number;
   platform: Platform;
@@ -174,7 +172,7 @@ export class SystemsStore {
   };
   // Whether a core teardown writes the battery to disk first. Off only for an offline render.
   private batteryFlush = true;
-  /** The ids a rebuild replaced, A -> B, so `reset` written against the pre-C3 contract still reaches the system (see
+  /** The ids a rebuild replaced, A -> B, so `reset` called with a replaced id still reaches the system (see
    *  reset): a chain A -> B -> C follows to the live C. Only `reset` reads it. An entry goes when the live system its
    *  chain ends in does (remove, discard, clear), and the whole map is capped, because a session that resets one system
    *  a thousand times would otherwise keep a thousand dead ids. */
@@ -685,7 +683,7 @@ export class SystemsStore {
     this.onLiveParam = fn;
   }
 
-  /** Turn the before-teardown battery flush off for this store. For a throwaway headless session — an
+  /** Turn the before-teardown battery flush off for this store. For a throwaway headless session: an
    *  offline render builds systems, loads savestates into them and drops them, and an export must not
    *  write into the user's save folder as a side effect. The plugin and the standalone never call this. */
   setBatteryFlush(on: boolean): void {
@@ -761,20 +759,20 @@ export class SystemsStore {
     return this.replaceWith(id, prev, prepared);
   }
 
-  /** Swap system `id`'s ROM for `romPath` in place, carrying its LIVE battery SRAM forward — the ROM
+  /** Swap system `id`'s ROM for `romPath` in place, carrying its LIVE battery SRAM forward: the ROM
    *  change that keeps your save (e.g. bumping LSDj to a new version without losing the song). Unlike
    *  replaceSystem (fresh boot, sav from disk), this seeds the running SRAM as the new cart's cold-boot
    *  battery. The new ROM is classified afresh, so platform/core/roles/battery follow it; identity + focus
    *  are preserved. The auto-save target follows the new ROM (its sibling `<rom>.sav`, at a suffix
-   *  disambiguated against the live list — see replacementSuffix; it is NOT unconditionally 0, which used
-   *  to collide two instances of one ROM onto a single file), so — like
-   *  New SRAM / Load SRAM — the carried battery is what's saved there on the next battery write. Null when
+   *  disambiguated against the live list, see replacementSuffix; it is NOT unconditionally 0, which would
+   *  collide two instances of one ROM onto a single file), so, like
+   *  New SRAM / Load SRAM, the carried battery is what's saved there on the next battery write. Null when
    *  `id` is absent or the ROM won't classify/build. */
   swapRom(id: number, romPath: string): number | null {
     const prev = findById(this.entries, id);
     if (!prev) return null;
     const sramBytes = this.backend.readSram(id) ?? undefined;
-    this.flushBeforeDrop(prev); // the OLD cart's sav — the carried battery lands on the new ROM's
+    this.flushBeforeDrop(prev); // the OLD cart's sav: the carried battery lands on the new ROM's
     // The working song rides along too, for the same reason the battery does - a version bump that keeps
     // your save should keep your song. Dropped at settle if the new ROM is not a cart that can take it.
     const song = this.songs.lift(prev);
@@ -911,7 +909,7 @@ export class SystemsStore {
    *  shared body of reload / loadState / loadSram / newSramAs: the in-place twin of duplicateSystem
    *  (which appends), and every boot reads its ROM again from its source. This is also the one place that
    *  records `old -> new` for `reset`: it rebuilds a system rather than swapping in another one, so it is the
-   *  only in-place change the pre-C3 `reset(oldId)` contract follows. */
+   *  only in-place change `reset(oldId)` follows. */
   private rebuildInPlace(
     id: number,
     seed: { sramBytes?: Uint8Array; stateBytes?: Uint8Array },
@@ -932,7 +930,7 @@ export class SystemsStore {
     if (rom === null) return null;
     const newId = allocSystemId();
     // Route through the load-time role hooks too, so a reload re-applies e.g. LSDj asset overrides
-    // (the patched effective ROM) — not just the fresh-load path.
+    // (the patched effective ROM), not just the fresh-load path.
     const spec = this.applyConstructHooks({
       romPath: src.romPath,
       platform: src.platform,
@@ -972,7 +970,7 @@ export class SystemsStore {
   }
 
   /** Dump system `id`'s live savestate to `path`. The registry read is safe while the audio thread runs.
-   *  False when nothing has been published for the id, or the write fails. A disk dump — no project-state
+   *  False when nothing has been published for the id, or the write fails. A disk dump: no project-state
    *  change (like export). */
   saveState(id: number, path: string): boolean {
     const bytes = this.backend.readState(id);
@@ -1037,7 +1035,7 @@ export class SystemsStore {
     if (!bytes) return null;
     const src = findById(this.entries, id);
     if (!src) return null;
-    // `path` is named, so a caller that just WROTE it (a Songs-menu edit, a song import) is skipped —
+    // `path` is named, so a caller that just WROTE it (a Songs-menu edit, a song import) is skipped:
     // its live battery is the pre-edit copy and flushing would undo the save. See flushBatteryForTeardown.
     this.flushBeforeDrop(src, path);
     const override = src.embeddedRom
@@ -1046,14 +1044,14 @@ export class SystemsStore {
     return this.rebuildInPlace(id, { sramBytes: bytes }, { savPathOverride: override });
   }
 
-  /** Reboot system `id` in place, carrying its live battery SRAM forward — a hardware-style reset: the
+  /** Reboot system `id` in place, carrying its live battery SRAM forward, a hardware-style reset: the
    *  save persists, the running state is dropped. Reconstructs from the ROM (the same engine
    *  as reload) rather than a live GB_reset. Null when `id` is absent.
    *
    *  `id` may be one a rebuild replaced (the store's `replacedBy` map): a system's id does not survive a rebuild, and
-   *  the pre-C3 SDK told a caller to follow a construct-time `setRoleConfig` with `reset(id)` to learn the id of the
-   *  system that carried the new settings. `setRoleConfig` now rebuilds itself, but a reset of the old id keeps
-   *  working: it resets what that id became, following a chain of rebuilds to the live system, and answers the new
+   *  a caller may follow a construct-time `setRoleConfig` with `reset(id)` on the old id to learn the id of the
+   *  system that carries the new settings. `setRoleConfig` rebuilds by itself, and a reset of the old id still
+   *  works: it resets what that id became, following a chain of rebuilds to the live system, and answers the new
    *  id. Only reset follows the map - every other verb treats a replaced id as gone, so a stale handle cannot remove
    *  or edit a system it never named. */
   reset(id: number): number | null {
@@ -1128,7 +1126,7 @@ export class SystemsStore {
   }
 
   /** Wipe system `id`'s battery SRAM (a fresh cartridge) and cold-boot it in place. Seeds an all-zero
-   *  battery — native truncates/zero-pads it to the cart's real size — so the live core reads blank SRAM;
+   *  battery (native truncates/zero-pads it to the cart's real size), so the live core reads blank SRAM;
    *  the on-disk `.sav` follows on the next battery save. Null when `id` is absent. */
   newSram(id: number): number | null {
     if (!findById(this.entries, id)) return null;
@@ -1136,10 +1134,10 @@ export class SystemsStore {
   }
 
   /** "New SRAM…": cold-boot system `id` on a blank battery and repoint its auto-save target to the
-   *  user-picked `savPath`, then materialise that file — a fresh cartridge written to a NEW file the user
+   *  user-picked `savPath`, then materialise that file: a fresh cartridge written to a NEW file the user
    *  named. The old target is not left behind: the battery the cart was RUNNING is flushed to it first, so
    *  the promise is "your current save lands in the old file, never the blank one" rather than "the old
-   *  file is untouched" — leaving it untouched meant silently discarding unsaved play on the way to a
+   *  file is untouched": leaving it untouched would mean silently discarding unsaved play on the way to a
    *  fresh cartridge. The ROM is unchanged, so the system's settings/roles are preserved. Null for an
    *  absent id or the embedded synth (no on-disk save). */
   newSramAs(id: number, savPath: string): number | null {
@@ -1154,7 +1152,7 @@ export class SystemsStore {
       { savPathOverride: override },
     );
     if (newId === null) return null;
-    // Materialise the fresh save at the SAME path the core will auto-save to — resolveSavPath(…override),
+    // Materialise the fresh save at the SAME path the core will auto-save to: resolveSavPath(…override),
     // NOT the raw pick. They diverge when the pick normalises to "" (e.g. a duplicate instance, savSuffix≥2,
     // whose pick equals the plain <rom>.sav): the target is <rom>-N.sav, so writing the raw pick would blank
     // a sibling instance's real .sav. Keying both off the same resolve makes that impossible.
@@ -1164,7 +1162,7 @@ export class SystemsStore {
     return newId;
   }
 
-  /** The sibling ROM for a picked `.sav`, or null — the pairing helper. */
+  /** The sibling ROM for a picked `.sav`, or null: the pairing helper. */
   resolveSiblingRom(savPath: string): string | null {
     return pickSiblingRom(
       savPath,
@@ -1468,9 +1466,9 @@ export class SystemsStore {
     const identity = { core, platform, romPath, embeddedRom };
     const { roles, savedOrder, notes } = this.repair.repairLoaded(identity, config.roles);
     // The core-config "system" role (kind === core) carries the emulator config, and it rides the document as its
-    // system node's settings: a loaded non-default model/highpass is applied at the core's build (or live, for C2's
-    // knobs), never by a post-construct restart that would nuke the just-restored savestate. Parsed before the boot, so
-    // a throw here leaves nothing put, and once: the note below holds the stored config against it.
+    // system node's settings: a loaded non-default model/highpass is applied at the core's build (or live, for the
+    // live knobs), never by a post-construct restart that would nuke the just-restored savestate. Parsed before the
+    // boot, so a throw here leaves nothing put, and once: the note below holds the stored config against it.
     const coreConfig = this.repair.parseCoreConfig(config.roles, core);
     const spec = this.applyConstructHooks({
       romPath,
@@ -1588,13 +1586,13 @@ export class SystemsStore {
       this.backend.canonicalize(p),
     );
     // With no explicit pick, auto-adopt an existing `<rom>.srm` battery sibling when there's no `<rom>.sav`
-    // (some NES/risa saves use the .srm extension) — so we load from and auto-save back to it, rather than
+    // (some NES/risa saves use the .srm extension), so we load from and auto-save back to it, rather than
     // deriving a stray new `<rom>.sav` next to it.
     if (!override && !explicitSav && !embeddedRom) override = this.adoptExistingSavSibling(romPath, suffix);
     const savPath = embeddedRom ? null : resolveSavPath(romPath, suffix, override);
     const id = allocSystemId();
     // Roles are known before the boot (a pure function of core/platform/header), so a role's
-    // load-time hook can seed the spec — e.g. an empty LSDj sav — before the core is instantiated.
+    // load-time hook can seed the spec (e.g. an empty LSDj sav) before the core is instantiated.
     const roles = this.repair.defaults({ core, platform, romPath, embeddedRom });
     const spec = this.applyConstructHooks(
       { romPath, platform, core, embeddedRom, savPath, statePath: null, sramBytes },
@@ -1626,7 +1624,7 @@ export class SystemsStore {
   }
 
   // Whether this cart has battery-backed save memory, derived from the ROM header (embedded/missing → false).
-  // Not serialized — re-derived at every build so a loaded project reflects the on-disk ROM. Gates the UI's
+  // Not serialized: re-derived at every build so a loaded project reflects the on-disk ROM. Gates the UI's
   // "Save SRAM" affordances (a battery-less cart would only write a stray empty .sav).
   private detectBattery(romPath: string, embeddedRom: string, platform: Platform): boolean {
     if (!romPath || embeddedRom) return false;
@@ -1636,7 +1634,7 @@ export class SystemsStore {
 
   // Fold each attached role's load-time hook over the tentative spec, letting a role seed data that
   // is otherwise absent (e.g. a fresh LSDj ROM gets a valid empty sav so it skips its self-test).
-  // Additive by contract — a hook returns the spec unchanged when the data it would seed is present.
+  // Additive by contract: a hook returns the spec unchanged when the data it would seed is present.
   // A hook is handed the two host groups it may use (the backend's files and PNG codec), built once here.
   private applyConstructHooks(spec: ConstructSpec, roles: RoleInstance[]): ConstructSpec {
     let s = spec;
@@ -1650,7 +1648,7 @@ export class SystemsStore {
 
   // Write a system's live battery to its own `.sav` before its core is destroyed. Every teardown path
   // funnels through here so "closing a cart never loses its battery" is one rule rather than nine.
-  // `named` is the file the operation itself named (see flushBatteryForTeardown) — omit it when the
+  // `named` is the file the operation itself named (see flushBatteryForTeardown); omit it when the
   // operation names no file. A no-op for a store with the flush disabled (an offline render).
   private flushBeforeDrop(sys: SramTarget, named?: string): void {
     if (!this.batteryFlush) return;
@@ -1670,7 +1668,7 @@ export class SystemsStore {
   }
 
   // The sav suffix for a system replacing `replaceId`. Replacing in place is NOT the same question as
-  // adding: hard-coding 0 here dropped a duplicate onto the original's `<rom>.sav`, and both then wrote
+  // adding: hard-coding 0 here would drop a duplicate onto the original's `<rom>.sav`, and both would then write
   // the same file. But excluding the outgoing id is not enough on its own either - nextFreeSavSuffix also
   // skips a suffix whose file exists on disk, and for an UNCHANGED ROM that file is the outgoing
   // instance's own save, so it would migrate to a fresh suffix and strand the battery it has been
@@ -1683,7 +1681,7 @@ export class SystemsStore {
     return this.freeSuffix(romPath, replaceId);
   }
 
-  // The focused id, falling back to the front when focus is stale (DSP LoadRom rule).
+  // The focused id, falling back to the front when focus is stale.
   private effectiveFocus(): number {
     return findById(this.entries, this.focusedId) ? this.focusedId : this.entries[0].id;
   }

@@ -1,9 +1,8 @@
 // useSramAutoSave - drive the Continuous SRAM auto-save preference.
 //
-// Without this the "Continuous" setting is a promise the app never keeps: SramAutoSaver.pump() had no
-// caller anywhere, so a user who picked it (believing their battery was being mirrored to disk as they
-// worked) got exactly the same protection as "Off". The setting is offered in Settings and persisted in
-// the user config, so it has to actually run.
+// This is SramAutoSaver.pump()'s caller. Without one the "Continuous" setting, offered in Settings and persisted
+// in the user config, gives a user who picks it (believing their battery is mirrored to disk as they work)
+// exactly the same protection as "Off".
 //
 // Same shape as useSongWatch: a frame-tick counter, one long-lived saver in a ref. pump() self-gates on
 // the preference, so Off / OnProjectSave cost one enum read per poll and nothing else.

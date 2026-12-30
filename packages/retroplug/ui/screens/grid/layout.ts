@@ -1,6 +1,5 @@
-// Pure grid layout math for the emulator grid, ported from the legacy shell (packages/ui/src/layout.ts +
-// SystemGrid.shapeFor). GB is 160×144 native; integer zoom (1..6) scales the tile linearly and LVGL's
-// nearest-neighbour upscales the framebuffer into it. `layout` matches ProjectSettings.layout
+// Pure grid layout math for the emulator grid. GB is 160×144 native; integer zoom (1..6) scales the tile linearly and
+// LVGL's nearest-neighbour upscales the framebuffer into it. `layout` matches ProjectSettings.layout
 // ("auto" / "row" / "column" / "grid"; see settingsEnums).
 
 import { SystemLayout, LAYOUT_VALUES } from "../../../src/settingsEnums";
@@ -18,7 +17,7 @@ export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 6;
 
 /** The effective zoom for a project: its own zoom when a valid 1..6, else the user default; clamped to 1..6.
- *  The single source of truth for "what zoom is this project shown at" — used by the window-size fit (App)
+ *  The single source of truth for "what zoom is this project shown at", used by the window-size fit (App)
  *  and the pre-map initial-size helper (main), which must agree or the window would resize on first frame. */
 export function resolveZoom(projectZoom: number, defaultZoom: number): number {
   const z = projectZoom >= MIN_ZOOM && projectZoom <= MAX_ZOOM ? projectZoom : defaultZoom;
@@ -33,7 +32,7 @@ export function tileHeight(zoom: number): number {
   return GB_NATIVE_H * zoom;
 }
 
-// 1=center, 2=row, 3–4=2×2, 5–9=3×3, 10–16=4×4; beyond that, square it. (legacy autoShape.)
+// 1=center, 2=row, 3–4=2×2, 5–9=3×3, 10–16=4×4; beyond that, square it.
 export function autoShape(count: number): GridShape {
   if (count <= 1) return { cols: 1, rows: 1 };
   if (count === 2) return { cols: 2, rows: 1 };
@@ -66,7 +65,7 @@ export function gridContentSize(
 }
 
 /** The largest integer zoom in `[MIN_ZOOM, cap]` whose grid fits `area`, so the whole grid stays
- *  visible even when a tiling WM clamps the window below the size App asked for. The displayed zoom —
+ *  visible even when a tiling WM clamps the window below the size App asked for. The displayed zoom:
  *  SystemGrid renders at this, and `hitTestTile` maps drop coordinates through it. */
 export function fitZoom(count: number, layout: SystemLayout, cap: number, area: { width: number; height: number }): number {
   const shape = shapeFor(layout, Math.max(count, 1));
@@ -111,7 +110,7 @@ export function hitTestTile(
   const th = tileHeight(zoom);
   const gridW = shape.cols * tw;
   const gridH = shape.rows * th;
-  // The grid is centered in the window (SystemGrid's outer Box) — offset the hit point into grid space.
+  // The grid is centered in the window (SystemGrid's outer Box): offset the hit point into grid space.
   const gx = x - (windowSize.width - gridW) / 2;
   const gy = y - (windowSize.height - gridH) / 2;
   if (gx < 0 || gy < 0 || gx >= gridW || gy >= gridH) return null;

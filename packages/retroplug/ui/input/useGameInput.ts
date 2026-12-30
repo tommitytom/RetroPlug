@@ -1,4 +1,4 @@
-// useGameInput — route keyboard into the focused emulator's joypad.
+// useGameInput: route keyboard into the focused emulator's joypad.
 //
 // Keys already reach the UI on the "key" bus (the editor's onKeyboard emits [dpfCode, press]); this hook
 // resolves each code to a Game Boy button via the active bindings and fires backend.pressButton at the

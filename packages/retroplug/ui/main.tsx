@@ -3,8 +3,8 @@
 //
 // The tree is the store-backed app: <StoreProvider> composes the store graph over the
 // __rpcSend backend and multiplexes its change notifications to the hooks; <FocusProvider> owns the
-// keyboard "sink" group; <App> is the controller (start menu / grid + instance menu). More screens grow
-// under App as they're ported.
+// keyboard "sink" group; <App> is the controller (start menu / grid + instance menu). Screens sit
+// under App.
 
 import { Render } from "lvgljs-ui";
 
@@ -41,9 +41,9 @@ function unmountUI() {
 // The window size the editor should open at for the already-loaded control-plane project, computed the same
 // way App fits the window at runtime (resolveZoom + gridContentSize). The native editor calls this BEFORE the
 // window first maps and sizes to it, so a compositor that captures a floating window's size at map time
-// (Hyprland re-applies that remembered size on every drag — hyprwm/Hyprland#2105) remembers the real size
+// (Hyprland re-applies that remembered size on every drag, hyprwm/Hyprland#2105) remembers the real size
 // instead of the 480×432 default. Returns null for an empty project (the start menu keeps the default) or
-// when there's no control plane (the headless harness) — the native side leaves the default size then.
+// when there's no control plane (the headless harness): the native side leaves the default size then.
 function initialWindowSize(): { width: number; height: number } | null {
   const stores = pluginNamespace()?.stores;
   if (!stores) return null;

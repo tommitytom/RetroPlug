@@ -58,7 +58,7 @@ export interface PackHost {
   list(): readonly PackInfo[];
   /** The part's module namespace. */
   importPart(id: string, part: PartKind): Promise<unknown>;
-  /** Report a refusal where Settings > Packs (M4b) reads them. */
+  /** Report a refusal where Settings > Packs reads them. */
   refuse(id: string, reason: string, skipLater?: boolean): void;
 }
 

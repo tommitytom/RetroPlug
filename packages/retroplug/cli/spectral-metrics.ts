@@ -1,5 +1,5 @@
-// F5: scalar timbre / quality metrics over rendered audio, for regressions that are spectral but not pitch
-// (a patch loses its harmonics, DMC gains noise, a channel aliases). Built on the F2 magnitude spectrum.
+// Scalar timbre / quality metrics over rendered audio, for regressions that are spectral but not pitch
+// (a patch loses its harmonics, DMC gains noise, a channel aliases). Built on dsp.ts's magnitude spectrum.
 // Pure functions over a mono Float32Array; all frequencies in Hz, sampleRate defaults to 44100.
 
 import { magnitudeSpectrum, DEFAULT_SAMPLE_RATE } from "./dsp";

@@ -1,4 +1,4 @@
-// The `.rplg.zip` blob contract — a pure port of native's ProjectBinaries. An exported
+// The `.rplg.zip` blob contract. An exported
 // project is a PKZIP of one thin `project.json` plus a deterministic entry per
 // per-system binary: `systems/{i}/rom`, `.../sram`, `.../state`. TS assembles the
 // entries and hands them to the native zip codec; native only compresses. On import
@@ -20,7 +20,7 @@ export const stateKey = (i: number) => `systems/${i}/state`;
 /** A working song still being carried across a reboot when the archive was made - see workingSongBlob. */
 export const songKey = (i: number) => `systems/${i}/song`;
 
-/** The set of blob keys present in an archive — fed to scanMissingFiles so a system
+/** The set of blob keys present in an archive, fed to scanMissingFiles so a system
  *  whose save/state ships in the zip isn't flagged missing. Excludes `project.json`. */
 export function blobKeysFromEntries(entries: ZipEntry[]): Set<string> {
   const out = new Set<string>();

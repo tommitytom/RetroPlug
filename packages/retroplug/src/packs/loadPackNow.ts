@@ -1,7 +1,7 @@
 // The live load (docs/downloadable-packs-m3-design.md section 7): one development pack folder loaded now, a development
 // and test hook that Settings > Packs' Add Folder... calls (`pack install` reaches finishLiveLoad through its hook).
 // Native loads the folder into the process's table (__rp_packLoadNow: PackTable::load, every Engine registering it at
-// its next setGraph, a kinds part waiting for the next launch as M2f decided); on a load this module set's loader runs
+// its next setGraph, a kinds part waiting for the next launch); on a load this module set's loader runs
 // again with the builders it has loaded with, which loads only the new pack's parts, and the registry commit
 // re-resolves the open project (ProjectStore.reresolve). The status listeners hear of a refusal, or of a load that
 // committed nothing, too, so a placeholder waiting for the pack shows it refused. `{ loaded }` is the answer once TS

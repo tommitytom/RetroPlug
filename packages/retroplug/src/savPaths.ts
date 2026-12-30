@@ -1,12 +1,11 @@
 // Sibling-file derivation for a ROM: its battery `.sav`, its project `.rplg`, the
 // resolved save path (suffix sibling vs explicit override), the free-suffix scan
 // used when adding a duplicate instance, and the ordered ROM candidates probed
-// when pairing a picked `.sav`. Ported from the legacy native build (SramAutoSave,
-// assignSavSuffix, findSiblingRom's candidate enumeration); all of it is TS-side now.
+// when pairing a picked `.sav`.
 //
 // The two "kernels" here stay pure so they're unit-testable without a Backend:
 // `nextFreeSavSuffix` takes ownership/existence predicates, and
-// `siblingRomCandidates` returns the ordered path list — the systems domain wires
+// `siblingRomCandidates` returns the ordered path list; the systems domain wires
 // the live-systems ownership + Backend reads on top.
 
 import { dirname, stem, joinPath, replaceExtension, replaceFilename, SAV_EXTS } from "@retroplug/core/path";
@@ -46,7 +45,7 @@ export function resolveSavPath(romPath: string, suffix: number, override: string
 }
 
 /** Pick a free `.sav` suffix for a new instance of `romPath`. Slot 0 is reclaimed
- *  whenever no live system owns it (its on-disk file is deliberately NOT checked —
+ *  whenever no live system owns it (its on-disk file is deliberately NOT checked:
  *  reusing `<rom>.sav` is the normal single-instance case). Otherwise scan from 2
  *  (never 1) for the first slot that is neither owned by a live system nor already
  *  a file on disk, so an orphaned `<rom>-N.sav` from a removed instance is never
@@ -64,7 +63,7 @@ export function nextFreeSavSuffix(
   return n;
 }
 
-/** The ordered ROM paths to probe when pairing a picked `.sav`, mirroring findSiblingRom: the save's own stem first,
+/** The ordered ROM paths to probe when pairing a picked `.sav`: the save's own stem first,
  *  then - only when the stem ends in `-<digits>` (a duplicate slot) - the base stem; each crossed with the extensions the
  *  registered consoles read (stem-outer, ext-inner). The caller keeps the first candidate that exists AND
  *  content-validates as a real ROM. */

@@ -63,20 +63,20 @@ const DETECT_OFF_CHUNKS = 2; // the probe must read off this many consecutive ch
  *  reports the failure when it builds the system.
  *
  *  The roles are the registry's defaults for the console - the same list the store's build starts from - so a render
- *  asks the integration the built system would have, rather than sniffing a ROM marker itself (edge E2). */
+ *  asks the integration the built system would have, rather than sniffing a ROM marker itself. */
 export interface RenderRom {
   readonly platform: Platform | "unknown";
   readonly core: Core | undefined;
   readonly roles: RoleInstance[];
   readonly integration: TrackerIntegration | undefined;
-  /** False when the file could not be read at all: its platform is then the extension's (edge E1) and its roles are
+  /** False when the file could not be read at all: its platform is then the extension's and its roles are
    *  the console's defaults with nothing the header would derive, so a song flag's refusal names the read rather than
-   *  a console that runs no tracker (edge E8). */
+   *  a console that runs no tracker. */
   readonly readable: boolean;
 }
 
-/** Classify a render's ROM: its content first, and its extension only for a file there is no content to read from (edge
- *  E1 - the failure then comes from the load, as it always did, and names the file). */
+/** Classify a render's ROM: its content first, and its extension only for a file there is no content to read from
+ *  (the failure then comes from the load, and names the file). */
 function classifyForRender(
   reader: PrefixReader,
   romPath: string,
@@ -115,7 +115,7 @@ function platformLabel(platform: Platform | "unknown"): string {
 }
 
 /** Why a song flag found no cart for a render's ROM: the console names no tracker, or, when the file could not be read,
- *  that is the cause and the console word would mislead (edge E8). */
+ *  that is the cause and the console word would mislead. */
 function noTrackerReason(readable: boolean, platform: Platform | "unknown"): string {
   return readable
     ? `this ROM runs no tracker: its console is ${platformLabel(platform)}`
@@ -123,7 +123,7 @@ function noTrackerReason(readable: boolean, platform: Platform | "unknown"): str
 }
 
 /** The word a split refusal uses for a ROM's console: the platform id, and `other` for a file nothing classifies (the
- *  name the render's own union gave it before the registry, which the refusal text still prints). */
+ *  word the refusal text prints). */
 function refusalWord(platform: Platform | "unknown"): string {
   return platform === "unknown" ? "other" : platform;
 }
@@ -184,7 +184,7 @@ export function renderSongs(
 
 /** The slot a song flag names, resolved through the integration's own list: by index, else by name (case-insensitive; a
  *  name several slots share takes the first and says so). A cart whose names have a fixed length matches the requested
- *  name truncated to it, as LSDj's always did. Throws naming the songs a miss could have meant. */
+ *  name truncated to it (LSDj's case). Throws naming the songs a miss could have meant. */
 function chooseSong(
   o: RenderOpts,
   render: TrackerRender,
@@ -263,7 +263,7 @@ function buildSystem(
 
 /** The working song's name for a tracker cart, read straight from the battery - defaults the output filename when
  *  neither --out nor a --song selection is given. Null for a non-tracker ROM / no sav (the ROM name then). The catalog
- *  is the ROM's integration's, which is the same rule the end detection follows (edge E2): a non-LSDj Game Boy next to
+ *  is the ROM's integration's, which is the same rule the end detection follows: a non-LSDj Game Boy next to
  *  an LSDj battery is named after its ROM, not the battery's song. */
 function currentSongName(
   ctx: RenderContext,
@@ -457,7 +457,7 @@ function buildSink(
       summary = `rendered ${o.rom} → ${base} (@${sr}Hz)`;
     } else {
       writers = Array.from({ length: streamCount }, (_, i) => open(`${base}_${names[i] ?? `ch${i}`}.wav`, lanes));
-      // The console's short name is its platform id as the summaries always spelled it ("GB", "NES"); which form a
+      // The console's short name is its platform id as the summaries spell it ("GB", "NES"); which form a
       // split takes is its lanes', so a stereo split is the console's channel render and a mono one takes its mode's.
       const consoleName = platform.toUpperCase();
       summary = mono
@@ -616,7 +616,7 @@ export function validateRenderOpts(
     const carts = songCartLabels();
     // The reason is the ROM's ROLES, not its console: a Game Boy ROM whose title names no tracker (mGB, a homebrew
     // cart) runs none, though the console has carts that do, so the sentence says what this ROM lacks; a file that
-    // could not be read has no roles at all, and says so rather than blaming its console (edge E8).
+    // could not be read has no roles at all, and says so rather than blaming its console.
     throw new Error(
       `render: --song/--song-index is a feature of ${carts} (${noTrackerReason(readable, platform)})`,
     );

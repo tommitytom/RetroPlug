@@ -1,6 +1,6 @@
 // The control-plane driver for the native audio-render path: send MIDI into a real core and
 // capture its rendered audio. Distinct from `Backend` (in production the HOST drives audio per
-// block, not the store), so it stays off that interface — over the same
+// block, not the store), so it stays off that interface, over the same
 // globalThis[Symbol.for("plugin")].__rpcSend channel realBackend uses. A dev/test
 // facade for driving the emulator headlessly.
 
@@ -104,7 +104,7 @@ export interface AudioDriver {
    *  slot empty rather than failing the whole kit, and the slot's reason comes back
    *  beside the bank - the caller validates by reading the bank back, and can say why a slot did not land. */
   compileKitFormat<S>(id: string, spec: S): Promise<KitCompileResult>;
-  /** The engine's audio sample rate (Hz) — thread into encodeWav so WAV headers are labelled correctly. */
+  /** The engine's audio sample rate (Hz): thread into encodeWav so WAV headers are labelled correctly. */
   sampleRate(): number;
   /** Set the host sample rate (Hz). Baked into cores at construct, so it only takes effect BEFORE any
    *  system is built; returns false once a system exists (no resample-on-change) or for a non-positive rate. */
@@ -229,7 +229,7 @@ export function createAudioDriver(graph?: EngineGraph): AudioDriver {
   // packages/native/src/host/rpc/EngineRpcService.hpp, with nothing tying the two.
   const STAGE_FRAMES = 1024;
   // While this driver's audio thread runs, the render calls refuse natively, so they leave the graph alone. The
-  // flag is this driver's own (B1's native render calls checked the engine's audioThreadOwns instead): with a
+  // flag is this driver's own (not the engine's audioThreadOwns): with a
   // second driver on the same graph, or a raw startAudio RPC, it reads false while a thread runs, and a render
   // call swaps the live plan's shape, for the blocks between its document and the restore, before native refuses
   // the render itself.

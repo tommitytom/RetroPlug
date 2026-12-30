@@ -1,14 +1,12 @@
 // Rebase a single path field between relative (as stored in a saved project,
 // portable across machines) and absolute (as the emulator needs to slurp it).
-// Ports of packages/native/src/project/ProjectPaths.hpp, single-field: the
-// ProjectConfig walk that applies these across romPath / savPath / kit sample WAVs
-// belongs to the later project domain (visitPaths).
+// Single-field: projectConfig.ts walks a config's path fields (romPath / savPath)
+// and applies these.
 //
-// toAbsolute is a pure lexical join — the OS resolves the result at slurp time and
-// a later native save re-canonicalizes, so no realpath is needed on load (same
-// reasoning as packages/retroplug's missingFiles.ts). toRelative is realpath-hard:
+// toAbsolute is a pure lexical join: the OS resolves the result at slurp time,
+// so no realpath is needed on load. toRelative is realpath-hard:
 // it canonicalizes both operands first, hence the injected `canonicalize` fn
-// (Backend.canonicalize — real symlink resolution in prod, lexical in tests).
+// (Backend.canonicalize: real symlink resolution in prod, lexical in tests).
 // Stored relative form is forward-slash (generic); reconstructed absolute form
 // keeps whatever separators the join produced.
 
@@ -68,7 +66,7 @@ export function lexicallyRelative(path: string, base: string): string {
 }
 
 /** Rebase an absolute `field` to be relative to `baseDir`, but only when it sits
- *  at/under the base — an asset outside it (a `..` chain, or a different root) is
+ *  at/under the base: an asset outside it (a `..` chain, or a different root) is
  *  kept absolute rather than emitting fragile `../` paths. Empty and already-
  *  relative fields are returned unchanged. `canonicalize` normalizes both operands
  *  first (Backend.canonicalize). */

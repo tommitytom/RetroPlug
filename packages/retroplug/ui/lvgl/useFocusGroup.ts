@@ -1,16 +1,15 @@
-// useFocusGroup — claim the LVGL keyboard group for a focus surface (a menu, a modal).
+// useFocusGroup: claim the LVGL keyboard group for a focus surface (a menu, a modal).
 //
-// The reusable form of the createGroup / add-refs / setKeyboardGroup / restore-the-sink dance the legacy
-// UI copy-pastes across Menu / KitEditor / AboutPanel. On mount (and whenever `deps` change) it builds a
-// fresh group from the surface's ordered refs, focuses a target, and points the keypad at it; on cleanup
-// it restores the app sink group (from FocusProvider) and destroys the group.
+// The reusable form of the createGroup / add-refs / setKeyboardGroup / restore-the-sink dance. On mount (and whenever
+// `deps` change) it builds a fresh group from the surface's ordered refs, focuses a target, and points the keypad at it;
+// on cleanup it restores the app sink group (from FocusProvider) and destroys the group.
 //
 // useLayoutEffect (not useEffect) so the claim/restore runs in the commit's mutation phase: the lvgljs
-// reconciler schedules passive effects via queueMicrotask, and LVGL's paint timers can fire in between —
+// reconciler schedules passive effects via queueMicrotask, and LVGL's paint timers can fire in between:
 // a passive claim would blip a frame, and a passive restore could run AFTER a sibling that re-mounted in
 // the same commit already claimed the keypad, clobbering it.
 //
-// The legacy stray-focus guard (isRebuildingRef) is intentionally NOT here. The menu DOES keep its
+// There is intentionally NO stray-focus guard here. The menu DOES keep its
 // highlight in React state, but that state is updated only by explicit nav / click / rebuild and never
 // from an LVGL onFocus event (see useMenuInput.ts), so a stray FOCUSED event has nothing to corrupt. Re-add
 // the guard as an opt-in only if a real flicker appears.

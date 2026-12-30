@@ -1,9 +1,8 @@
 // Detect + repair project files that reference on-disk assets (a system's ROM, a
-// paired .sav) which no longer exist — a moved file makes a load incomplete, so the
-// UI locates them before applying. Port of the thin subset of missingFiles.ts (rom +
-// sram); kit samples arrive with the kits domain, so the blobKeys arg is already
-// here for that reuse. Addressed by config INDEX (systems don't exist yet at load); the blob keys are the file's
-// index (sourceIndexOf).
+// paired .sav) which no longer exist: a moved file makes a load incomplete, so the
+// UI locates them before applying. It covers a system's ROM and paired save, either of which
+// an archive's blobs (blobKeys) can stand in for. Addressed
+// by config INDEX (systems don't exist yet at load); the blob keys are the file's index (sourceIndexOf).
 
 import { sourceIndexOf, type ProjectConfig } from "./projectConfig";
 import { basename } from "./pathUtil";
@@ -56,7 +55,7 @@ export function relinkInConfig(cfg: ProjectConfig, item: MissingFile, newPath: s
 }
 
 /** After locating one file, look in its folder for the other still-missing files by
- *  basename and relink any matches — one pick fixes a whole moved folder. Returns the
+ *  basename and relink any matches: one pick fixes a whole moved folder. Returns the
  *  number of additional items resolved. */
 export function autoFindSiblings(
   cfg: ProjectConfig,

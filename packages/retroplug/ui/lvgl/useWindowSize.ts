@@ -1,4 +1,4 @@
-// useWindowSize — the live editor window size, reactive to resizes.
+// useWindowSize: the live editor window size, reactive to resizes.
 //
 // Dimensions.window is a live getter off the LVGL display resolution, but it only re-reads on a React
 // render, and nothing else triggers a render when the window resizes (a user drag, a WM tile, or our own
@@ -7,7 +7,7 @@
 //
 // requestWindowSize / isWindowSizeControlled are the TS side of the editor's native window seam
 // (__rp_setWindowSize / __rp_isWindowSizeControlled). They optional-chain the globals, so they are inert
-// in the headless harness (which never installs them) — exactly like the __rp_tagTestId testId hook.
+// in the headless harness (which never installs them), exactly like the __rp_tagTestId testId hook.
 
 import { useState } from "react";
 import { Dimensions } from "lvgljs-ui";
@@ -44,7 +44,7 @@ export function requestWindowSize(width: number, height: number): void {
 }
 
 /** True when a tiling WM has taken geometry (so the UI should stop asking to resize). False where the
- *  native seam isn't installed — there is no WM to fight there. */
+ *  native seam isn't installed; there is no WM to fight there. */
 export function isWindowSizeControlled(): boolean {
   return !!native.__rp_isWindowSizeControlled?.();
 }

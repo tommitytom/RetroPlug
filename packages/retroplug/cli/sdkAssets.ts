@@ -22,8 +22,7 @@ function assets(): AssetFn | null {
 }
 
 /** Where the declarations go: alongside the SOURCE tests, since that is what an editor and tsc read.
- *  (Unlike the old runtime copy, this is not resolved by any import at run time, so it keys off the
- *  source dir rather than the output dir.) */
+ *  (No import resolves this file at run time, so it keys off the source dir rather than the output dir.) */
 export function sdkDirFor(srcDir: string): string {
   const clean = srcDir.replace(/\/+$/, "");
   const slash = clean.lastIndexOf("/");

@@ -1,8 +1,8 @@
-// useProjectModals — the app-level overlays around New Project / Load Project.
+// useProjectModals: the app-level overlays around New Project / Load Project.
 //
-// Two gaps this closes: (1) New/Load used to discard unsaved work with no prompt; (2) project.load()'s
-// LoadOutcome (incompatible / missing / error) was voided at every call site, so a project saved by a
-// newer build, or one whose ROM/sav moved, failed silently. This owns a single modal at a time and the
+// New/Load must not discard unsaved work without a prompt, and project.load()'s LoadOutcome (incompatible /
+// missing / error) must reach the user, or a project saved by a newer build, or one whose ROM/sav moved, fails
+// silently. This owns a single modal at a time and the
 // guarded operations the menu drives (ctx.newProject / ctx.loadProject).
 //
 // Load outcomes arrive AFTER the file dialog closes (the menu is gone by then), so they surface as a
@@ -96,8 +96,8 @@ export function useProjectModals(stores: AppStores): ProjectModals {
   // re-rendering anything itself.
   const pendingSong = useRef<string>("");
   // Bumped whenever an overlay is dismissed. A save started from an overlay is async (it waits for the
-  // battery write to land), and what runs after it must not outlive the overlay: Cancel pressed while it
-  // was in flight used to be followed by the save landing and running the very op the user cancelled.
+  // battery write to land), and what runs after it must not outlive the overlay: after a Cancel pressed while it
+  // is in flight, the save landing must not run the very op the user cancelled.
   const modalEpoch = useRef(0);
   // The missing-packs notice waiting for the modal in front of it (a song-discard prompt) to clear, and the one on
   // screen now (a prompt raised over it sends it back to the queue).
@@ -294,8 +294,8 @@ export function useProjectModals(stores: AppStores): ProjectModals {
   };
 
   // The New / Load confirm's Save: the same rule - a dismissal while it saves cancels what follows it.
-  // While it runs, Don't Save is inert: pressed mid-save it used to proceed (start the new project) and
-  // the save then resumed and wrote the NEW, empty project over the user's .rplg.
+  // While it runs, Don't Save is inert: proceeding mid-save would start the new project, and
+  // the save would then resume and write the NEW, empty project over the user's .rplg.
   const saveThen = (proceed: () => void): void => {
     const epoch = modalEpoch.current;
     setPending({ kind: "confirm", proceed, saving: true });
@@ -484,7 +484,7 @@ export function useProjectModals(stores: AppStores): ProjectModals {
   };
 
   // The Missing Packs notice's Install from File...: the same install Settings > Packs runs. A Now install's load
-  // re-resolves the project, so its placeholders and missing roles come alive (M3).
+  // re-resolves the project, so its placeholders and missing roles come alive.
   const installFromFile = (): void => {
     staleNotice.current = true;
     void packActions({

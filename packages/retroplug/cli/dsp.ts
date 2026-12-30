@@ -1,9 +1,8 @@
 // Dependency-free DSP kernel for the CLI test SDK: a real radix-2 FFT, window functions, and a
 // windowed magnitude spectrum over interleaved-stereo @44100 PCM (renderTimeline / renderAudio output).
 // This is the shared spectral primitive the pitch detector (cli/pitch.ts), spectrogram (cli/spectrogram.ts)
-// and timbre metrics (cli/spectral-metrics.ts) build on, replacing the bespoke inline autocorrelation the
-// consumer chip tests used to reimplement. Pure functions over typed arrays: same input -> same output, no
-// wall-clock, no Node-only APIs (runs under both the txiki CLI host and a consumer's Node).
+// and timbre metrics (cli/spectral-metrics.ts) build on. Pure functions over typed arrays: same input -> same
+// output, no wall-clock, no Node-only APIs (runs under both the txiki CLI host and a consumer's Node).
 
 export const DEFAULT_SAMPLE_RATE = 44100;
 

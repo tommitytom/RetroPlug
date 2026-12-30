@@ -1,7 +1,7 @@
 // The shape every full-window overlay hook returns (the file browser, the close guard, the project modals,
 // the song import). App keeps them in one priority-ordered list and lets the first live one own the window
 // and the input - so "is an overlay up", "what does Esc cancel" and "what is drawn" are each answered once,
-// rather than by a hand-written chain per call site that can (and did) forget one of them.
+// rather than by a hand-written chain per call site that can forget one of them.
 
 import type { MenuTree } from "@retroplug/ui/menu";
 

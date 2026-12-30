@@ -53,7 +53,7 @@ export function planImport(sys: SystemView, source: Uint8Array, warning?: string
 }
 
 /** The outcome of an import: how many of the `requested` (checked) songs actually landed in the battery.
- *  `imported < requested` means the target filled up (a partial import) — the caller surfaces that. */
+ *  `imported < requested` means the target filled up (a partial import): the caller surfaces that. */
 export interface ImportResult {
   requested: number;
   imported: number;

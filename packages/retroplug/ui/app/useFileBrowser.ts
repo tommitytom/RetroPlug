@@ -1,4 +1,4 @@
-// useFileBrowser — the app-level in-app file browser overlay, same pattern as useProjectModals / the close
+// useFileBrowser: the app-level in-app file browser overlay, same pattern as useProjectModals / the close
 // guard. openFileBrowser() (realBackend) publishes a request; this renders it as a MenuTree the App shows
 // above everything, and settles the promise on pick / cancel. The current directory is the module-level
 // last-dir (so reopening resumes there); navigate() advances it and bumps a local counter to re-render.
@@ -28,7 +28,7 @@ export function useFileBrowser(stores: AppStores): FileBrowserOverlay {
   // Install the in-app browser as the __rp_openFileBrowser hook, overriding any native host browser. This is
   // the seam with the native hosts: realBackend (the control plane's backend) calls the global hook and awaits
   // __rp_onFileBrowserResult; here (the UI) we open the React overlay and hand the pick back. Saving the
-  // prior native hook lets the useNativeFileDialogs toggle delegate to the OS dialog later (step 2).
+  // prior native hook lets the useNativeFileDialogs toggle delegate to the OS dialog.
   useEffect(() => {
     const nativeHook = native.__rp_openFileBrowser;
     native.__rp_openFileBrowser = (title, patterns, saving, defaultName, startDir, directory) => {

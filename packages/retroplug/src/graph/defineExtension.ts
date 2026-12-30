@@ -24,8 +24,8 @@ export interface NodeInfo {
   };
 }
 
-/** What an extension adds for one node. Menu items and actions are deliberately absent until the package
- *  split extracts the menu item model (design section 7.7). */
+/** What an extension adds for one node. It carries no menu items or actions
+ *  (design section 7.7). */
 export interface Contribution {
   nodes?: NodeDoc[];
   wires?: WireDoc[];
@@ -33,7 +33,8 @@ export interface Contribution {
   assets?: AssetCatalog;
 }
 
-/** What an extension is handed. Capabilities and putResource (design section 7.1) arrive with Phase B. */
+/** What an extension is handed. It gets no capabilities or putResource
+ *  (design section 7.1). */
 export interface ExtensionContext<S> {
   node: NodeInfo;
   settings: S;

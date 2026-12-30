@@ -3,20 +3,17 @@
 // implementation it describes.
 //
 // That file is hand-written but for its generated region (tools/gen-sdk-types.mjs), and consumers reach it
-// through a tsconfig `paths` entry rather than by compiling our source, so only this file checks it. It has
-// shipped out of step twice: once with `deleteFile` / `listDir` / `rename` implemented but undeclared, and once with
-// `TimelineInvariant` declared but `renderTimeline`'s own signature still missing `invariants` -
-// which type-checks fine HERE, because the app compiles against the real modules, and only breaks in
-// a consumer's editor. This file compiles against the DECLARATION, via the same `retroplug-cli`
+// through a tsconfig `paths` entry rather than by compiling our source, so only this file checks it. A declaration
+// that drifts (an implemented export left undeclared, or a signature missing a parameter) type-checks fine against the
+// real modules, which is what the app compiles against, and only breaks in a consumer's editor. This file
+// compiles against the DECLARATION, via the same `retroplug-cli`
 // specifier they use.
 //
 // Two things are checked, and the hand-written usage below is only the second of them.
 //
-// The FIRST is a direct comparison of the two surfaces, which is what this file was missing: everything
-// here used to resolve through the `retroplug-cli` specifier, i.e. the declaration on both sides, so no
-// drift between the declaration and the implementation could be seen at all. Nine types were declared
-// and not exported from the barrel that calls itself the SSOT, and that is exactly the class of drift
-// this file exists to catch.
+// The FIRST is a direct comparison of the two surfaces, the barrel's (cli/sdk.ts) against the declaration's: a usage
+// written through the `retroplug-cli` specifier alone has the declaration on both sides, so it cannot see a drift
+// between the declaration and the implementation.
 //
 // Every generated type needs an `Exact<>` line here: the generator refuses one without it.
 //
@@ -84,9 +81,7 @@ type Exact<A, B, Msg extends string> =
 // deliberately not a comparison of the types behind those names, because the declaration is a curated
 // NARROWER view on purpose - its `Backend` omits methods a ROM author has no use for - so neither
 // direction of a type-level namespace comparison can hold, and demanding one would only pressure the
-// declaration into growing surface nobody wants. A missing or invented NAME is always a defect, and it
-// is the drift that has actually shipped: `deleteFile` / `listDir` / `rename` were implemented and
-// undeclared, and a consumer had to report it.
+// declaration into growing surface nobody wants. A missing or invented NAME is always a defect.
 export type _NoUndeclaredValues = Assert<
   Covers<keyof typeof Sdk, keyof typeof Dts, "cli/sdk.ts exports a value cli/sdk-types.d.ts does not declare">
 >;
@@ -256,7 +251,7 @@ export type _ConstructSpec = Assert<
   Covers<RealConstructSpec, Dts.ConstructSpec,
     "ConstructSpec: the declaration describes a field the real spec does not have">
 >;
-// The four optional fields above are the ones that drifted once (`ConstructSpec`'s additions), and a one-way check cannot
+// A one-way check cannot
 // see a field the declaration DROPS or makes `never` (an omitted optional field still satisfies the wider real type).
 // So the key set is exact both ways, and every value is compared both ways except the two the declaration widens on
 // purpose: `platform` and `core` are plain strings there, because a consumer must not import the registry's id types.
@@ -325,9 +320,9 @@ export type _Backend = Assert<
 export type _Session = Assert<
   Covers<Sdk.Session, Dts.Session, "Session: the declaration describes a member the implementation does not have">
 >;
-// The members this part declared are held exactly (identity, not one-way), so a widened return, a parameter made
-// optional or a routing parameter widened to string cannot pass. The pre-existing members stay under the one-way lines
-// above and below, which is where they were curated narrower on purpose.
+// These members are held exactly (identity, not one-way), so a widened return, a parameter made
+// optional or a routing parameter widened to string cannot pass. The others stay under the one-way lines
+// above and below, where they are curated narrower on purpose.
 type RealProject = Sdk.Session["project"];
 type DeclProject = Dts.Session["project"];
 type ProjectNew = "newProject" | "setAudioRouting" | "setMidiRouting" | "load";
@@ -336,7 +331,7 @@ export type _AudioDriverExact = Assert<
   Exact<Pick<Sdk.AudioDriver, keyof Dts.AudioDriver>, Dts.AudioDriver, "AudioDriver">
 >;
 // `view` is the curated SystemView row (held by its own Covers line); `systems` and `adopt` were declared narrower
-// than the real store before this part (a row without the fields a test never reads), so they stay one-way too.
+// than the real store (a row without the fields a test never reads), so they stay one-way too.
 type StoreCurated = "view" | "systems" | "adopt";
 export type _SystemsStoreExact = Assert<
   Exact<Omit<Pick<Sdk.SystemsStore, keyof Dts.SystemsStore>, StoreCurated>, Omit<Dts.SystemsStore, StoreCurated>,
@@ -383,7 +378,7 @@ export function sdkSurfaceCheck(): void {
   }
   void batch.overflow;
 
-  // Continuous invariants on a timeline run: the declaration that was missing.
+  // Continuous invariants on a timeline run.
   const invariants: TimelineInvariant[] = [
     { system: id, symbol: "live_ofs", max: 15 },
     { system: id, address: 0x2007, condition: "scanline >= 0 && scanline < 240", label: "ppu" },
@@ -419,7 +414,7 @@ export function sdkSurfaceCheck(): void {
   void interleaveStereoStreams([deinterleaveStereo(new Float32Array(4))[0]]);
   // `runSession` is not called here: it exits the process, which this compile-only check must not do.
 
-  // The calls a console pack's cases make, the ones that moved out of RetroPlug (the run-time twin is
+  // The calls a console pack's cases make, in the pack's own repo (the run-time twin is
   // tools/fixtures/ts-harness-sdk/tests/surface-3b.test.ts).
   const dir: string = s.backend.configDir();
   const frame: FrameData | null = s.backend.getFrame(id);

@@ -5,8 +5,7 @@
 import type { UiHost, UiService } from "@retroplug/ui/contribution";
 
 /** Report one service's failure and carry on: a device whose facet is gone must not stop the others from starting or
- *  from ticking, which is what the separate hooks this replaced gave (native's event emitter isolated one listener's
- *  throw from another's). */
+ *  from ticking. */
 function reportFault(service: UiService, where: string, e: unknown): void {
   console.warn(`[services] ${service.id}: its ${where} threw: ${e instanceof Error ? e.message : String(e)}`);
 }

@@ -3,7 +3,7 @@
 //
 // The capture card's first frames after the device is opened (and for a while after a power-cycle) come
 // back flat black - every pixel at luma 16 - with no error, which is indistinguishable from a console
-// showing nothing. Three "black screen" boots in one hardware session were this artefact. So this runs
+// showing nothing. So this runs
 // ffmpeg for a run of frames keeping only the last (`-frames:v N -update 1`), then DECODES the PNG it wrote
 // and measures it: a flat-black result is retried with a longer run, and reported as such rather than
 // handed back as if it were the screen. ffmpeg is spawned (it is on the lab image); this owns the

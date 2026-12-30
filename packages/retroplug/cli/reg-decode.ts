@@ -1,10 +1,10 @@
-// F6: decode the raw expansion-audio register writes drainEvents() logs into the final per-voice
-// programmed values - the white-box "what did the ROM actually write for this note" that pairs with F1's
+// Decode the raw expansion-audio register writes drainEvents() logs into the final per-voice
+// programmed values - the white-box "what did the ROM actually write for this note" that pairs with the
 // decoded-Hz live read (getExpansionAudioState().frequency). It replays each chip's write protocol in
 // order (VRC6 is direct-addressed; VRC7/S5B/N163 are latch+data, N163 with an auto-incrementing RAM
 // pointer), reconstructing the register file, then reads back the per-voice fields. Surfaces write-path
 // bugs the audio can hide, e.g. an N163 that loads a 128-sample wave-length byte where the freq register
-// was computed for 32 (the field pair that let N163 ship an octave off).
+// was computed for 32 (which plays an octave off).
 //
 // drainEvents is frame-scoped (current + previous PPU frame) and the debugger must be warm before the write
 // frame, so a caller typically warms up early and polls densely across the note, accumulating events. That
@@ -19,7 +19,7 @@ export type ExpansionChip = "vrc6" | "vrc7" | "s5b" | "n163";
 export interface Vrc6VoiceWrite {
   channel: number;         // 0 pulse1, 1 pulse2, 2 saw
   kind: "pulse" | "saw";
-  freqReg: number;         // 12-bit timer (the `period` F1 reports)
+  freqReg: number;         // 12-bit timer (the `period` getExpansionAudioState reports)
   enabled: boolean;        // channel enable bit
   volume: number;          // pulse: 0-15 volume; saw: 0-63 accumulator rate
   duty: number;            // pulse duty 0-7 (0 for saw)
@@ -30,7 +30,7 @@ export interface Vrc6VoiceWrite {
 
 export interface Vrc7VoiceWrite {
   channel: number;         // 0..5
-  fnum: number;            // 9-bit F-number (the `period` F1 reports)
+  fnum: number;            // 9-bit F-number (the `period` getExpansionAudioState reports)
   block: number;           // 3-bit octave
   key: boolean;            // key-on bit
   inst: number;            // patch 0=custom, 1-15 ROM
@@ -39,7 +39,7 @@ export interface Vrc7VoiceWrite {
 
 export interface S5bVoiceWrite {
   channel: number;         // 0..2
-  period: number;          // 12-bit tone period (the `period` F1 reports)
+  period: number;          // 12-bit tone period (the `period` getExpansionAudioState reports)
   volume: number;          // 4-bit
   toneEnabled: boolean;    // mixer tone-enable (active-low bit in reg 7)
 }
@@ -47,7 +47,7 @@ export interface S5bVoiceWrite {
 export interface N163VoiceWrite {
   channel: number;         // 0..7 (hardware slot)
   enabled: boolean;        // in the active set (top numChannels slots) and sound not disabled
-  freqReg: number;         // 18-bit frequency register (the `period` F1 reports)
+  freqReg: number;         // 18-bit frequency register (the `period` getExpansionAudioState reports)
   waveLen: number;         // active wave length in samples = 256 - (reg & 0xFC)
   waveAddr: number;        // wave start offset in the 4-bit-sample RAM
   volume: number;          // 4-bit
@@ -171,7 +171,7 @@ function decodeN163(w: DebugEvent[]): N163VoiceWrite[] {
   // note-on burst). Across an accumulation of overlapping polls the dedup key is PPU-frame-relative, so a
   // ROM that re-writes N163 every frame can drop a position-colliding pointer set and desync the pointer;
   // and a $4800 READ with auto-increment (not in this write-only log) also advances the real pointer. For a
-  // robust N163 pitch/length readout prefer F1: getExpansionAudioState() reads the live internal RAM directly
+  // robust N163 pitch/length readout prefer getExpansionAudioState(), which reads the live internal RAM directly
   // (its `frequency` / `waveLength` / `activeChannels` need no replay).
   const ram = new Uint8Array(0x80);
   let pos = 0;

@@ -1,13 +1,11 @@
 // The project config model + codec. TS owns the config as source of truth: it BUILDS
 // the config from the live systems + settings, SERIALIZES it (rebasing asset paths
 // relative to the .rplg's folder so it's portable) and PARSES it back (rebasing to
-// absolute). Ports schemaVersions.ts + the thin ProjectConfig shape.
+// absolute).
 //
-// "Thin" = the binary blobs (rom/sram/state/kit) are never in the config, and rich
-// per-system fields (model/roles/kits/…) are omitted — they restore to native
-// defaults via reflect-cpp DefaultIfMissing, so a fresh/uncustomized project
-// round-trips faithfully. Only user-customized fields are lost until the
-// system-settings/kits domains land.
+// "Thin" = the binary blobs (rom/sram/state) are never in the config, and a system's
+// field at its default is left out: the parse fills it, so a fresh/uncustomized
+// project round-trips faithfully.
 
 import { inSavedOrder, mergeSlots, type SystemEntry } from "./systemsList";
 import { needOf, type PackNeed } from "./packs/needs";
@@ -53,7 +51,7 @@ export interface ProjectSettings {
 
 /** A system as serialized: thin, with default per-system fields omitted. Its two structural
  *  axes are both stored: `platform` (what the ROM targets) and `core` (the emulator backend
- *  running it). `core` is persisted since the v2 schema — it's auto-derived from `platform`
+ *  running it). `core` is persisted since the v2 schema: it's auto-derived from `platform`
  *  today, but storing it lets an explicit core survive if a chooser is ever added. */
 export interface SystemThin {
   platform: Platform;
@@ -125,7 +123,7 @@ export interface ProjectFileConfig extends Omit<ProjectConfig, "settings" | "sou
 // kept, see parseSections). Forward-tolerance across config versions is field `.default()`s (core's configFields
 // builders) + refuse-newer detection, not passthrough.
 // A malformed/partial config is coerced (clamp/default), not rejected. The role
-// `config` stays an open record — its per-kind RoleType schema validates it elsewhere.
+// `config` stays an open record: its per-kind RoleType schema validates it elsewhere.
 
 /** Project-level settings: defaults filled, enum values snapped to the known set (unknown → default),
  *  zoom clamped to its magnitude range. The sections are the contributors' (see parseSections). */
@@ -244,7 +242,7 @@ const roleInstanceSchema = z.object({
   config: z.record(z.string(), z.unknown()).catch(() => ({})),
 });
 
-// Structural identity — the ROM's platform + the emulator backend. Both REQUIRED: a valid
+// Structural identity: the ROM's platform + the emulator backend. Both REQUIRED: a valid
 // system always has them, and a migration backfills any pre-v2 file (see projectV1toV2).
 // An entry missing/with an invalid value fails the strict parse and is dropped in parseConfig.
 //
@@ -265,7 +263,7 @@ export const coreSchema = z.string().superRefine((v: string, ctx) => {
 });
 
 // A serialized system: structural fields (platform/core) required; asset paths + overrides
-// optional (genuine either-ors — file-backed vs embedded, sav override); unknowns stripped.
+// optional (genuine either-ors: file-backed vs embedded, sav override); unknowns stripped.
 // `roles[].config` stays an open record (its per-kind RoleType schema validates it, and it
 // still crosses to native reflect-cpp).
 const systemThinSchema = z.object({
@@ -287,7 +285,7 @@ const systemThinSchema = z.object({
     })
     .optional()
     .catch(undefined),
-  // Additive, so no migration: absent for a file saved before M3.
+  // Additive, so no migration: absent from a file that records none.
   provenance: provenanceSchema.optional().catch(undefined),
 });
 
@@ -354,7 +352,7 @@ const projectConfigSchema = z.object({
 // core.
 const V1_CORES: Record<string, string> = { gb: "sameboy", nes: "mesen", gba: "mesen" };
 
-/** v1 → v2: persist each system's `core` (previously re-derived from `platform` on every load and never stored).
+/** v1 → v2: persist each system's `core` (a v1 file stores none: its writer derived it from `platform`).
  *  Backfills the v1 writer's core for the platform from V1_CORES, and `defaultCoreFor(platform)` for a platform that
  *  writer did not know; idempotent (only fills when absent, and leaves a garbage/unknown-platform entry's core unset so
  *  the strict parse drops it rather than inventing one). */
@@ -384,7 +382,7 @@ const V3_SETTINGS_ENUMS: Record<string, readonly string[]> = {
   audioRouting: AUDIO_ROUTING_VALUES,
 };
 // The v2 file's five cart-owned enum lists, FROZEN as the ordinals it wrote (the index was the integer value). A
-// package may rename a member or add one, and that is its business: this step rewrites a file written years ago, so it
+// package may rename a member or add one, and that is its business: this step rewrites an older build's file, so it
 // reads the values that file's writers had, never today's. test/project/migrate-v3-frozen.test.ts asserts every frozen
 // value of a package this tree holds is still one its schema accepts (a pack's own repo holds its lists to its schema),
 // so a rename fails there instead of migrating an old file to a default (an append or a reorder is the package's to
@@ -449,14 +447,14 @@ function projectV2toV3(raw: RawObject): RawObject {
 
 // The role kinds renamed in v4, old → new. The EverMIDI project became BlipToaster, and the two role kinds
 // it owns are persisted verbatim as `systems[].roles[].kind`, so old projects carry the old spelling.
-// NOTE the keys are the PRE-rename spellings and must stay that way — they are the whole point of the step.
+// NOTE the keys are the PRE-rename spellings and must stay that way: they are the whole point of the step.
 const V4_ROLE_RENAMES: Record<string, string> = {
   evermidi: "bliptoaster",
   "evermidi-assets": "bliptoaster-assets",
 };
 
 /** v3 → v4: the EverMIDI role kinds renamed to BlipToaster. Rewrites each system's `roles[].kind` in
- *  place. Only the kind string moves — both roles keep their config shape (the marker role has none, and
+ *  place. Only the kind string moves: both roles keep their config shape (the marker role has none, and
  *  the assets role keeps its `overrides` list), so no config rewriting is needed. Idempotent-safe: an
  *  already-renamed kind is not a key of the map and is left alone. */
 function projectV3toV4(raw: RawObject): RawObject {
@@ -487,7 +485,7 @@ function migrateProjectRaw(raw: RawObject, fromVersion: number): RawObject {
   return migrateRaw(raw, fromVersion, K_PROJECT, PROJECT_MIGRATIONS);
 }
 
-// --- schema version (port of schemaVersions.ts) ---------------------------
+// --- schema version ---------------------------
 
 /** The current project-format version. Bump ONLY on a breaking (non-additive) change, and add
  *  the matching `PROJECT_MIGRATIONS[N-1]` step. v2 persists each system's `core`; v3 makes the
@@ -505,7 +503,7 @@ export function checkVersion(fileVersion: number, current: number): VersionCheck
   return fileVersion < current ? VersionCheck.Older : VersionCheck.Newer;
 }
 
-/** schemaVersion is a legacy string ("1.0", "2", …); take the leading integer, or
+/** schemaVersion is a string ("1.0", "2", …); take the leading integer, or
  *  the baseline floor when there are no leading digits. */
 export function parseProjectVersion(s: string): number {
   const m = /^\s*(\d+)/.exec(s);
@@ -576,7 +574,7 @@ export function buildConfig(
 }
 
 // Apply `fn` to the asset paths a system carries (romPath + savPath), storing the result back: the one place the fields
-// are enumerated (mirrors native visitPaths). A raw system (a placeholder's, or a source kept beside a parsed one)
+// are enumerated. A raw system (a placeholder's, or a source kept beside a parsed one)
 // carries whatever its file had, so only a non-empty string is a path.
 function mapPaths(s: { romPath?: unknown; savPath?: unknown }, fn: (path: string) => string): void {
   if (typeof s.romPath === "string" && s.romPath) s.romPath = fn(s.romPath);
@@ -605,8 +603,8 @@ export function serializeConfig(cfg: ProjectFileConfig, baseDir: string, canonic
 
 /** Parse config JSON with the zod schemas: migrate an older raw shape up to current
  *  (three steps today - see PROJECT_MIGRATIONS), then validate + default + clamp
- *  (unknown fields are stripped, except a `settings` key no package contributes, which is kept: E5). Never
- *  throws — malformed JSON / a non-object root yield an empty-default config, a system that fails only on a name a
+ *  (unknown fields are stripped, except a `settings` key no package contributes, which is kept). Never
+ *  throws: malformed JSON / a non-object root yield an empty-default config, a system that fails only on a name a
  *  pack provides is kept as a placeholder, a malformed system entry is still dropped, out-of-range/wrong-type values
  *  are coerced. */
 export function parseConfig(json: string, sections: readonly SectionEntry[] = projectSectionEntries()): ProjectConfig {

@@ -1,5 +1,5 @@
 // The two pieces of held-input bookkeeping the keyboard router (useGameInput), the gamepad router
-// (useGamepadInput) and the menu's stick navigation (Menu) each kept by hand.
+// (useGamepadInput) and the menu's stick navigation (Menu) share.
 
 import { useCallback, useRef } from "react";
 

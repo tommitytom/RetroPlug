@@ -1,7 +1,7 @@
-// appStores.ts — the composition root for the store graph.
+// appStores.ts: the composition root for the store graph.
 //
 // One place that builds the full store graph over a Backend, so every host constructs it identically
-// instead of re-deriving pluginControlPlane.ts's sequence. Pure - no React. The script nodes need no wiring:
+// instead of composing its own. Pure - no React. The script nodes need no wiring:
 // the graph the project publishes places them.
 //
 // Change notification is injected as a single `notify(channel)` so a consumer can observe the whole
@@ -39,7 +39,7 @@ export interface AppStores {
   userConfig: UserConfigStore;
   bindings: BindingsStore;
   project: ProjectStore;
-  /** Turns a user's file pick (ROM / .sav) into the right systems op — the menu's Load / Add items. */
+  /** Turns a user's file pick (ROM / .sav) into the right systems op: the menu's Load / Add items. */
   fileSelection: FileSelection;
   /** The renders started from System > Render, which the tile badge lists. */
   renders: RenderJobs;
@@ -59,9 +59,8 @@ export interface ComposeOptions {
   live?: boolean;
 }
 
-/** Build the store graph over `backend` (the real native backend by default). Mirrors
- *  pluginControlPlane.ts's sequence and additionally composes the config/bindings stores (nothing in
- *  src/ constructs them yet), loading each store's on-disk state. */
+/** Build the store graph over `backend` (the real native backend by default): the recent, userConfig, bindings,
+ *  project and render stores, loading each one's on-disk state. */
 export function composeAppStores({
   backend = createRealBackend({ debug: false }),
   notify = () => {},

@@ -1,18 +1,18 @@
-// The plugin's control-plane bundle: the Phase-0 composition root (the stores), packaged for
+// The plugin's control-plane bundle: the composition root (the stores), packaged for
 // a host to eval once at construct. It runs in the plugin's txiki QuickJS context (the same
 // __rpcSend-bound namespace the test host uses), composing ProjectStore/SystemsStore over the real
 // Backend (the script nodes are in the bundle every Engine embeds, placed by the graph the project
 // publishes), then exposing a tiny C++→JS surface for project I/O:
 //
-//   __rp_loadProjectPath(path)  — autoload a `.rplg` from disk (reaper -renderproject seeds this)
-//   __rp_loadProjectB64(b64)    — DPF setState: load an in-memory chunk (base64 of the .rplg zip)
-//   __rp_saveProjectB64()       — DPF getState: export the project as a base64 .rplg chunk
-//   __rp_newProject()           — DPF setState(""): reset to an empty project
+//   __rp_loadProjectPath(path)  - autoload a `.rplg` from disk (reaper -renderproject seeds this)
+//   __rp_loadProjectB64(b64)    - DPF setState: load an in-memory chunk (base64 of the .rplg zip)
+//   __rp_saveProjectB64()       - DPF getState: export the project as a base64 .rplg chunk
+//   __rp_newProject()           - DPF setState(""): reset to an empty project
 //   __rp_setHostOutputs(n)      - the host's output channel count: the graph's multi(n) shape
 //   __rp_setPerfDefaults(on)    - the host's performance defaults: auto speed knobs run their fast value
 //   __rp_packStatus()           - what the packs' parts loaded and refused
 //   __rp_loadPackNow(dir)       - load a development pack folder now (a test's hook)
-//   __rp_packCatchUp(scope)     - catch up with a live load another instance made (M5d); fire and forget. scope
+//   __rp_packCatchUp(scope)     - catch up with a live load another instance made; fire and forget. scope
 //                                 "editor" (this instance's own editor is open and drives the pass) also loads the UI
 //                                 parts; anything else skips them
 //   __rp_packCatchUpSettled()   - "true" once the last catch-up and the re-resolve it scheduled have run
@@ -20,7 +20,7 @@
 //   __rp_ready                  - set true once composition succeeded and the packs' app parts were loaded or refused
 //
 // The C++ boundary stays string-only: base64 is done HERE (DPF state is NUL-terminated UTF-8; the
-// .rplg is binary PKZIP). Every op is synchronous over the synchronous Backend RPC — the host pumps
+// .rplg is binary PKZIP). Every op is synchronous over the synchronous Backend RPC: the host pumps
 // once after eval to run this top-level, then calls the globals directly with no further pumping.
 import { composeAppStores, type StoreChannel, type AppStores } from "./appStores";
 import { FileWatcher } from "./fileWatcher";
@@ -32,7 +32,7 @@ import { catchUpPacks, loadPackNow, withoutUiParts } from "./packs/loadPackNow";
 
 // --- compose the app layer over the real backend ---
 // One store graph, composed here at construct. The editor, when it attaches (same runtime, separate
-// bundle), REUSES this graph rather than composing a second one — so the systems the UI loads are the
+// bundle), REUSES this graph rather than composing a second one, so the systems the UI loads are the
 // same ones the DSP plays and getState serializes, and they survive a window close/reopen. The editor
 // registers its React re-render fan-out through `uiNotify`; it's a mutable slot because the control
 // plane composes long before any editor exists (and the editor comes and goes).
@@ -71,11 +71,11 @@ if (pluginNs) {
 const g = globalThis as Record<string, unknown>;
 
 // Autoload a project FILE from disk (reaper -renderproject seeds RETROPLUG_AUTOLOAD_PROJECT). Routes
-// through load(), which dispatches by extension — a thin `.rplg` (JSON) or an export `.rplg.zip` (PKZIP).
+// through load(), which dispatches by extension: a thin `.rplg` (JSON) or an export `.rplg.zip` (PKZIP).
 g.__rp_loadProjectPath = (path: string): boolean => project.load(path).kind === "loaded";
 
 g.__rp_loadProjectB64 = (b64: string): boolean => {
-  // Empty chunk = no-op (matches the legacy plugin): a host that saved an empty project, or the
+  // Empty chunk = no-op: a host that saved an empty project, or the
   // autoload path having already seeded one, must not be wiped. Explicit reset goes via __rp_newProject.
   if (!b64) return true;
   return project.loadBytes(b64decode(b64), "").kind === "loaded";
@@ -100,7 +100,7 @@ g.__rp_setPerfDefaults = (on: string | number | boolean): string =>
   String(project.graph.setPerfDefaults(on === true || on === 1 || on === "1" || on === "true"));
 
 // Drive the file watcher from the UI idle loop (PluginUI::uiIdle, throttled). Drains native's changed
-// paths and reacts; a no-op when nothing changed. Returns void — the host ignores the result.
+// paths and reacts; a no-op when nothing changed. Returns void: the host ignores the result.
 g.__rp_pumpWatcher = (): void => {
   fileWatcher.pump();
 };
@@ -123,7 +123,7 @@ g.__rp_syncLatencyMs = (): string => String(syncLatencyMs(project.systems.view()
 g.__rp_parameterMapJson = (): string =>
   JSON.stringify(projectParameterMap(project.systems.slotView(), project.settings().midiRouting, stores.registry));
 
-// What the packs' parts loaded and refused, for a test and Settings > Packs (M4b).
+// What the packs' parts loaded and refused, for a test and Settings > Packs.
 g.__rp_packStatus = packStatus;
 
 // The live load (docs/downloadable-packs-m3-design.md section 7): a development pack folder loaded now, its result in

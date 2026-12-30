@@ -19,9 +19,9 @@ const toSongName = (s: string): string => s.toUpperCase().replace(/[^A-Z0-9 ]/g,
 // --- the shared Songs submenu (SongCatalog-driven) -------------------------------------------------
 // LSDj + risa songs are both the BATTERY, not a ROM override: edits act on the live SRAM through the host's liveSongs
 // group (readSram → byte-level catalog op → writeFileAtomic → loadSram cold-boot). One generic songMenu renders
-// the structure over a SongCatalog — Load / Delete / reorder are its byte-ops; the console supplies the
+// the structure over a SongCatalog (Load / Delete / reorder are its byte-ops); the console supplies the
 // file-dialog actions (Export/Replace/Add, which own their formats). Reorder (Move Up/Down) rows show only
-// when the catalog implements reorder — risa's positional records, or LSDj by swapping saved slots.
+// when the catalog implements reorder: risa's positional records, or LSDj by swapping saved slots.
 
 // The shape of the "Load..." row when loading would discard uncommitted work: a submenu whose children are the two real
 // answers, with Esc/Back as cancel. The first child is an inert line naming the casualty, so the warning is
@@ -124,14 +124,14 @@ export function songMenu(spec: SongMenuSpec, ctx: MenuContext, sys: SystemView):
   // still overwrites working memory from the stored slot, so every row is guarded, including that one.
   const ram = cat.workingSongOutsideBattery ? (ctx.stores.project.systems.readRam(sys.id) ?? undefined) : undefined;
   // Asked of the working song as an IMAGE (songLoadWouldDiscard), not of live RAM: inside a reset's boot
-  // window the cart holds nothing yet but the song being carried back is real, and a RAM-only check turned
-  // every row into a plain action there - Move Up then cold-booted the cart and dropped the carry.
+  // window the cart holds nothing yet but the song being carried back is real, and a RAM-only check would turn
+  // every row into a plain action there - Move Up would then cold-boot the cart and drop the carry.
   const discards = bytes ? songLoadWouldDiscard(ctx.stores.project.systems, sys) : false;
   const workingLabel = (bytes ? cat.workingName(bytes, ram) : null) || "the working song";
   // Every row below rewrites the battery and cold-boots the cart. On a console whose working song lives
   // OUTSIDE the battery that boot destroys it, so Delete / Replace / Move are as destructive as Load -
-  // the assumption that only Load could lose work was LSDj's and risa's, not a universal one. When it
-  // holds, this is false and nothing below changes.
+  // only LSDj and risa can lose work by Load alone. Where only Load can,
+  // this is false and these rows are plain actions.
   const rebootDiscards = (cat.workingSongOutsideBattery ?? false) && discards;
   const rebootWarning = ` ${workingLabel} has unsaved changes and the cart will restart - they will be lost.`;
 
@@ -167,7 +167,7 @@ export function songMenu(spec: SongMenuSpec, ctx: MenuContext, sys: SystemView):
       ),
     ];
     if (cat.reorder) {
-      // reorder takes LIST POSITIONS (index into the rendered list), not the row's `index` — they coincide
+      // reorder takes LIST POSITIONS (index into the rendered list), not the row's `index`: they coincide
       // for a positional catalog (risa) but not for LSDj's sparse slot numbers.
       // Reordering normally gets no confirm, and shouldn't: it is cheap, reversible and repeated, so a
       // prompt on every nudge would be pure friction. When the reboot costs the working song it is

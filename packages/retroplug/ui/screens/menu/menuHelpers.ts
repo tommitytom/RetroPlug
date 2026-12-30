@@ -12,7 +12,7 @@ export const OFF_ON = ["Off", "On"]; // boolean toggles rendered as 2-value cycl
 
 /** True only in a standalone host (the SDL handheld build or the DPF JACK standalone), which installs
  *  __rp_isStandalone; a DAW-hosted editor and the headless harness leave it undefined. Gates the "Exit"
- *  row — a DAW owns the plugin window, so it must not offer to quit. */
+ *  row: a DAW owns the plugin window, so it must not offer to quit. */
 export function isStandalone(): boolean {
   return native.__rp_isStandalone === true;
 }
@@ -50,7 +50,7 @@ export function songGuardedAction(ctx: Pick<MenuContext, "stores">, sys: SystemV
 }
 
 // Compose a "<prefix><dir>" menu label that stays on ONE line: the path is middle-elided so the whole label
-// (plus the " >" LVGL appends to a submenu row) fits before it wraps. The budget is prefix-aware — a fixed
+// (plus the " >" LVGL appends to a submenu row) fits before it wraps. The budget is prefix-aware: a fixed
 // path budget overflowed for a long prefix like "Default Render Dir: ", wrapping the row.
 const DIR_LABEL_MAX = 38; // total label chars that fit on a row at the default window width (leaves room for " >")
 export function dirLabel(prefix: string, dir: string): string {

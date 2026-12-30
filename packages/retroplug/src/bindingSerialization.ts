@@ -1,7 +1,6 @@
-// bindings/<name>.json parse/serialize. The on-disk shape matches native's BindingMapJson
-// — { schemaVersion, name, keyboard, gamepad } — so a user's current profiles still load
-// when the real backend replaces the C++ one. Reads stay tolerant: a missing field takes
-// its default (additive), an unknown one is stripped, a bad channel becomes {}; malformed
+// bindings/<name>.json parse/serialize. The on-disk shape is
+// { schemaVersion, name, keyboard, gamepad, keyboardActions, gamepadActions }. Reads stay tolerant: a missing
+// field takes its default (additive), an unknown one is stripped, a bad channel becomes {}; malformed
 // / non-object / newer-than-us yield null (the caller keeps its current value).
 
 import { bindingMapSchema, type BindingMap } from "./bindingMap";
@@ -12,11 +11,11 @@ import { parseVersionedRoot, type MigrationMap, type RootRefusal } from "./migra
  *  newer than this is refused on load, one stamped older is migrated (below). */
 export const BINDINGS_SCHEMA = 1;
 
-/** Raw-JSON migrations keyed by from-version (see migrate.ts). Empty — bindings hasn't taken
+/** Raw-JSON migrations keyed by from-version (see migrate.ts). Empty: bindings hasn't taken
  *  a breaking bump; the seam is here so the first one is a one-line add. */
 const BINDINGS_MIGRATIONS: MigrationMap = {};
 
-/** Parse a profile file, saying WHY on failure — the store needs to tell a corrupt profile
+/** Parse a profile file, saying WHY on failure: the store needs to tell a corrupt profile
  *  (replaceable) from one written by a newer build (must not be). A valid but partial/older
  *  profile parses with its missing fields defaulted. */
 export function parseBindingMapResult(
@@ -34,7 +33,7 @@ export function parseBindingMap(json: string): BindingMap | null {
   return r.ok ? r.value : null;
 }
 
-/** Serialize a profile, stamping the current schema version (native field order, then the TS-only
+/** Serialize a profile, stamping the current schema version (the GB-button channels first, then the
  *  app-action sections). Emitting keyboardActions/gamepadActions is load-bearing: the editor re-serializes on
  *  every rebind, so omitting them would silently strip a user's customized Open Menu / Cycle bindings. */
 export function serializeBindingMap(map: BindingMap): string {

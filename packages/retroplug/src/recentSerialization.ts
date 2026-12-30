@@ -1,6 +1,5 @@
-// recent.json parse/serialize. The on-disk shape matches the existing native file —
-// { schemaVersion, entries: [{ path, name }] } — so a user's current recent.json
-// still loads when the real backend replaces the C++ one. Entries are validated with
+// recent.json parse/serialize. The on-disk shape is
+// { schemaVersion, entries: [{ path, name, song? }] }. Entries are validated with
 // a zod schema (each entry defaulted/coerced; malformed ones skipped). Reads stay
 // tolerant: absent / garbage / newer-than-us all yield an empty list.
 
@@ -13,12 +12,12 @@ import { MAX_ENTRIES, type RecentEntry } from "./recentList";
  *  stamped newer than this is refused on load, one stamped older is migrated (below). */
 export const RECENT_SCHEMA = 2;
 
-/** Raw-JSON migrations keyed by from-version (see migrate.ts). Empty — the 1→2 bump was
+/** Raw-JSON migrations keyed by from-version (see migrate.ts). Empty: the 1→2 bump was
  *  additive; the seam is here so the first breaking one is a one-line add. */
 const RECENT_MIGRATIONS: MigrationMap = {};
 
 // One recent entry: a non-empty path + a display name (defaulting to "") + an optional working-song label
-// (additive since the 1→2 schema, so old files without it still load — no migration step needed).
+// (additive since the 1→2 schema, so old files without it still load; no migration step needed).
 //
 // A song name is printable ASCII - every tracker this app knows writes names that way - so a row whose
 // song is anything else is not a song row but the residue of one recorded from a cart that had not
@@ -33,7 +32,7 @@ const recentEntrySchema = z.object({
 
 /** Parse recent.json text, saying WHY on failure. The store needs the reason: a corrupt list is
  *  rewritten clean on the next change, but one stamped newer must be left alone. Individual
- *  malformed ENTRIES are still skipped rather than refusing the file — that is the healing case,
+ *  malformed ENTRIES are still skipped rather than refusing the file: that is the healing case,
  *  not a refusal. */
 export function parseRecentResult(
   json: string,
@@ -47,7 +46,7 @@ export function parseRecentResult(
 }
 
 /** Parse recent.json text into entries, capped to `max`. Never throws; [] on any refusal, for
- *  callers that only need the list — `parseRecentResult` distinguishes the failures. */
+ *  callers that only need the list; `parseRecentResult` distinguishes the failures. */
 export function parseRecent(json: string, max = MAX_ENTRIES): RecentEntry[] {
   const r = parseRecentResult(json, max);
   return r.ok ? r.entries : [];

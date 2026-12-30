@@ -1,5 +1,5 @@
-// F7: ergonomic tuning/timbre assertions so tests don't each reinvent pitch detection, built on the decoded
-// Hz (F1: getExpansionAudioState().frequency / getApuState) and the black-box detector (F3: detectPitch).
+// Ergonomic tuning/timbre assertions so tests don't each reinvent pitch detection, built on the decoded
+// Hz (getExpansionAudioState().frequency / getApuState) and the black-box detector (detectPitch).
 // These throw a descriptive Error on failure, so they compose inside the harness test() blocks. The
 // render-a-note-for-a-ROM glue stays consumer-side (it owns the variant->ROM mapping); this layer operates
 // on a measured Hz or an already-rendered mono buffer.
@@ -7,8 +7,8 @@
 import { detectPitch, centsError } from "./pitch";
 import { magnitudeSpectrum, DEFAULT_SAMPLE_RATE } from "./dsp";
 
-/** Assert a measured pitch is within `tolCents` of `expectedHz`. Feed it a decoded-Hz readout (F1, the
- *  better oracle) or a detectPitch result (F3). Throws with the cents error on failure. */
+/** Assert a measured pitch is within `tolCents` of `expectedHz`. Feed it a decoded-Hz readout (the
+ *  better oracle) or a detectPitch result. Throws with the cents error on failure. */
 export function assertInTune(measuredHz: number, expectedHz: number, opts: { tolCents?: number } = {}): void {
   const { tolCents = 10 } = opts;
   const cents = centsError(measuredHz, expectedHz);

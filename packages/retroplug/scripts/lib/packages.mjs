@@ -1736,7 +1736,7 @@ export function generate({
   const ordered = order(root, names, product);
   const shell = ordered[ordered.length - 1];
   // Where this product's generated modules land: the shell's tree for the desktop list (so the typecheck, the pure
-  // tier, the shell's tests and every existing path are unchanged), and a parallel tree under the build directory for
+  // tier, the shell's tests), and a parallel tree under the build directory for
   // any other product, laid out as a shell's is so the same relative specifiers hold. Every product's tree carries its
   // CLI tools: a CLI is built per product (packages/native/cmake/cli.cmake).
   const productTree = product === UNION ? shell.dir : join(productsDir, product, "packages", shell.name);
@@ -1820,7 +1820,7 @@ export function generate({
       surfacesOf(hostList.find((entry) => entry.module === module) ?? {}).includes("ui"));
     const why = examples.length ? "it lists examples" : uiHost ? "it declares a UI host module" : null;
     if (why === null) continue;
-    // What the extend is for, in the two messages' own phrasing (they predate the React half and read as they did).
+    // What the extend is for, in each of the two messages' own phrasing.
     const must = examples.length ? "an example resolves its host module" : "a .tsx resolves React";
     const where = examples.length ? "an example resolves a host module" : "a .tsx resolves React";
     const tsconfigPath = join(pkg.dir, "tsconfig.json");

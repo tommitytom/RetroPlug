@@ -82,9 +82,9 @@ function ActionCyclerRow(props: MenuRowProps) {
   const { r, itemFont, itemPadVert, actionRegionW, actionArrowW, actionPadRight } = props.metrics;
   const verb = item.actions?.[actionIndex]?.label ?? "";
   // The row's vertical padding is carried by the CELLS, not the row, so each of them is as tall as
-  // the row is. A label is only as tall as its line, so with the padding on the Box the pointer met
-  // a 21px-tall child over the text and the 29px-tall Box in the strip above and below it, and a
-  // hover highlight that changed height as it moved. Padding a label expands its box without moving
+  // the row is. A label is only as tall as its line, so with the padding on the Box the pointer would
+  // meet a 21px-tall child over the text and the 29px-tall Box in the strip above and below it, and a
+  // hover highlight that changes height as it moves. Padding a label expands its box without moving
   // the text, so this keeps the rows aligned to the pixel with the Text rows around them.
   const cell = {
     "text-color": rowColor(props),
@@ -129,7 +129,7 @@ function ActionCyclerRow(props: MenuRowProps) {
     >
       {/* The name fills the row's slack so it, not the Box behind it, is the hover target wherever
           the pointer sits on the left of the row: a clickable child steals LV_STATE_HOVERED from
-          its ancestor, so a content-sized name made the row's bar blink out over the text itself.
+          its ancestor, so a content-sized name would make the row's bar blink out over the text itself.
           `display: flex` is not decoration: lv_binding_js's flex pipe reads `flex-grow` only off a
           style that also declares it (a label with no children lays nothing out either way). The
           bar is the unfocused row's affordance; a focused row already wears its cursor. */}

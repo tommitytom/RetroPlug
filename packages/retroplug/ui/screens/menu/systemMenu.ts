@@ -19,11 +19,11 @@ import { browseSwap } from "./romRows";
 
 // Glob filters for the file dialogs (realBackend space-joins them for DPF).
 const STATE_PATTERNS = ["*.ss?"]; // slot-numbered savestates (.ss0..ss9)
-const SRAM_PATTERNS = SAV_PATTERNS; // .sav / .srm — battery saves (some NES/risa carts use .srm)
+const SRAM_PATTERNS = SAV_PATTERNS; // .sav / .srm: battery saves (some NES/risa carts use .srm)
 
 export function systemChildren(ctx: MenuContext, sys: SystemView): MenuItem[] {
   const systems = ctx.stores.project.systems;
-  // Reset reboots carrying the battery — pathless, reconstructing in place (no live GB_reset). It leads the
+  // Reset reboots carrying the battery: pathless, reconstructing in place (no live GB_reset). It leads the
   // menu; the Render submenu (a WAV background job) sits right below it, then a separator. A working song
   // that lives outside the battery (smsggdj) is carried across too - see SystemsStore.reset.
   const items: MenuItem[] = [action("sys-reset", "Reset", () => void systems.reset(sys.id))];
@@ -58,16 +58,16 @@ export function systemChildren(ctx: MenuContext, sys: SystemView): MenuItem[] {
   // leaves the menu (keepOpen absent) closes it, and the cell then has the keyboard.
   if (hasStorage(sys.id)) items.push(action("sys-files", "Files...", () => openFiles(sys.id)));
   // Save/Load SRAM + State. The quick "Save SRAM"/"Save State" write to the ROM's sibling path with no
-  // dialog (a real ROM only — the embedded synth has no on-disk target); the "As…" variants browse. The
+  // dialog (a real ROM only: the embedded synth has no on-disk target); the "As…" variants browse. The
   // store reads/writes the resolved path (the registry read is safe while playing; load reconstructs the
   // core in place). "New SRAM…" cold-boots a blank battery and repoints the auto-save target to a file you
   // name, so it creates a fresh save rather than silently overwriting the ROM's own <rom>.sav; it's gated
-  // on a battery cart (a battery-less cart has no save to create — the dialog would produce nothing), like
+  // on a battery cart (a battery-less cart has no save to create, so the dialog would produce nothing), like
   // the Save-SRAM rows. Load SRAM reads a picked save into the live core (any cart). The two Save-SRAM rows
   // grey out for a battery-less cart (no save memory → only a stray empty .sav).
   const romStem = stem(sys.romPath);
   const noSave = !sys.battery;
-  // The instance's own sibling .sav name (suffix-aware) — the sensible default target for its fresh save.
+  // The instance's own sibling .sav name (suffix-aware), the sensible default target for its fresh save.
   const sramName = sys.savSuffix >= 2 ? `${romStem}-${sys.savSuffix}.sav` : `${romStem}.sav`;
   items.push(separator("sys-sep-state"));
   // Swap the ROM in place but keep the running battery SRAM (e.g. an LSDj version bump that keeps the song).

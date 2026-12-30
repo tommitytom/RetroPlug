@@ -4,7 +4,7 @@
 // preference: OnProjectSave writes at a save and when a cart closes, Continuous adds an idle mirror.
 //
 // This is pure decision logic over the live SRAM byte read: it reads SRAM via the
-// existing backend.readSram(id) pump and resolves the target with resolveSavPath — no new
+// existing backend.readSram(id) pump and resolves the target with resolveSavPath: no new
 // native primitive. The pairing (path/suffix/override resolution) already lives in
 // savPaths.ts; this is only the write policy.
 
@@ -23,7 +23,7 @@ function fnvInto(h: number, bytes: Uint8Array): number {
 }
 
 /** A stable FNV-1a (32-bit) hash of `bytes`. Used only for in-process dedup (never
- *  persisted), so it need not match native's SampleCache::hashBytes — it just has to
+ *  persisted), so it only has to
  *  hash live SRAM and on-disk `.sav` bytes with the same function. */
 export function hashBytes(bytes: Uint8Array): number {
   return fnvInto(0x811c9dc5, bytes) >>> 0;
@@ -42,7 +42,7 @@ export function sramSignature(bytes: Uint8Array): number {
   return hashBytes(bytes);
 }
 
-/** The per-system auto-save decision (port of autoSaveSramToSibling's core):
+/** The per-system auto-save decision:
  *   - `lastHash === h`                          → unchanged, no write
  *   - `lastHash === null` and the on-disk file already hashes to `h` → seed, no write
  *   - otherwise                                 → write
@@ -65,7 +65,7 @@ export interface SramTarget {
   romPath: string;
   savSuffix: number;
   savPath: string; // the paired-save override ("" = the suffix sibling)
-  battery: boolean; // the cart has battery-backed save memory — a cart without one has no .sav to write
+  battery: boolean; // the cart has battery-backed save memory: a cart without one has no .sav to write
 }
 
 /** One system whose live battery is unsaved: which system, the `.sav` a save would write, and whether
@@ -105,7 +105,7 @@ export function sramDirtyCount(backend: ControlPlaneBackend, systems: SramTarget
   return dirtySramTargets(backend, systems).length;
 }
 
-/** Write every dirty system's live battery to its sibling `.sav` (UNGATED — an explicit "save on close",
+/** Write every dirty system's live battery to its sibling `.sav` (UNGATED: an explicit "save on close",
  *  unlike the auto-save mirror, which only runs under Continuous). Returns the number written. */
 export function flushDirtySram(backend: ControlPlaneBackend, systems: SramTarget[]): number {
   let n = 0;
@@ -122,7 +122,7 @@ export function flushDirtySram(backend: ControlPlaneBackend, systems: SramTarget
  *  Delegates the whole decision to dirtySramTargets, so an embedded ROM, a battery-less cart, an empty
  *  battery and a battery that already matches disk are all no-ops.
  *
- *  `named` is the file THIS OPERATION explicitly named — the sav being loaded, the savestate being
+ *  `named` is the file THIS OPERATION explicitly named: the sav being loaded, the savestate being
  *  booted, the file being created. When the system's own target IS that file, the flush is SKIPPED, and
  *  that skip is the point rather than an optimisation: the callers that write a sav and then cold-boot
  *  from it (tracker/liveSav.ts, a cart's song import, the Songs menu) leave the LIVE battery
@@ -144,7 +144,7 @@ export class SramAutoSaver {
   // Persistent per-system hash of the last-written SRAM, used by pump() so the Continuous
   // idle-tick only writes on change. A non-persistent flush uses a fresh (null) hash instead.
   private hashes = new Map<number, number>();
-  // Raw whole-battery hash of what each system looked like last tick — the cheap gate in front of the
+  // Raw whole-battery hash of what each system looked like last tick: the cheap gate in front of the
   // semantic signature. sramSignature on an LSDj cart is a full encodeSong(decodeSong(...)) round-trip over
   // 32 KB, and the Continuous pump asks per system every couple of seconds; measured on a live cart the
   // battery does not move at all during playback, so this hash answers "nothing to do" nearly every time.
@@ -161,14 +161,14 @@ export class SramAutoSaver {
   ) {}
 
   /** The Continuous idle-tick: writes each system's changed SRAM using its persistent
-   *  hash (no write when unchanged). A no-op unless the preference is Continuous — under OnProjectSave
+   *  hash (no write when unchanged). A no-op unless the preference is Continuous: under OnProjectSave
    *  the loose `.sav` is written by flushDirtySram at a save, and by flushBatteryForTeardown when a cart
    *  closes. The caller throttles the cadence. Returns the number of systems written this tick. */
   /** `limit` caps how many systems are examined this tick, round-robin across calls. Even the SKIP path
    *  costs a ~10 ms whole-battery hash on the plugin's JIT-less runtime, so a 4-cart project would spend
    *  ~40 ms in one frame - a visible stall - if every tick examined everything. The UI passes 1 to keep
-   *  per-frame work bounded; each cart is then still mirrored within a few seconds, against a feature that
-   *  previously did nothing at all. Callers wanting a full sweep (tests, an explicit flush) omit it. */
+   *  per-frame work bounded; each cart is then still mirrored within a few seconds.
+   *  Callers wanting a full sweep (tests, an explicit flush) omit it. */
   pump(limit = Infinity): number {
     if (this.userConfig.sramAutoSave() !== "Continuous") return 0;
     this.pruneDeadHashes();

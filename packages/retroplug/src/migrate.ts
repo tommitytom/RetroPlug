@@ -3,16 +3,15 @@
 // change we bump the root's schema-version constant and add ONE raw `(obj) => obj` step
 // that upgrades the previous version to the new one. On load we apply the ordered chain
 // from the file's stamped version up to the current one, on the RAW object, BEFORE the
-// (single, latest) zod schema validates it. We keep only the latest schema — never a
-// copy per version — so migrations, not stale schemas, carry old files forward.
+// (single, latest) zod schema validates it. We keep only the latest schema, never a
+// copy per version, so migrations, not stale schemas, carry old files forward.
 //
 // The refuse-newer guard (a file stamped ahead of this build) lives here too, in
-// parseVersionedRoot below — it used to be copied into each root's parser, which is how the
-// three of them ended up unable to tell "from the future" from "corrupt".
+// parseVersionedRoot below, so that every root tells "from the future" apart from "corrupt".
 //
 // INVARIANT: migrations must be idempotent-safe (guard with `??=` / presence checks).
 // A file whose stamp is absent/garbage is treated as current (no migration), matching
-// the version-floor convention — so a step may run against an already-current object
+// the version-floor convention, so a step may run against an already-current object
 // and must no-op rather than corrupt it.
 
 export type RawObject = Record<string, unknown>;
@@ -42,7 +41,7 @@ export function migrateRaw(
 
 /** Read a numeric `schemaVersion` stamp from a raw root; when absent or non-numeric, floor
  *  to `current` (an unstamped file is assumed current-shaped, never spuriously "older").
- *  For the project root the stamp is a string — use `parseProjectVersion` there instead. */
+ *  For the project root the stamp is a string: use `parseProjectVersion` there instead. */
 export function readNumericVersion(raw: RawObject, current: number): number {
   const v = raw.schemaVersion;
   return typeof v === "number" && Number.isFinite(v) ? v : current;
@@ -51,7 +50,7 @@ export function readNumericVersion(raw: RawObject, current: number): number {
 /** Why a versioned root could not be read.
  *
  *  The distinction is not cosmetic: it decides whether the file may be WRITTEN. A malformed
- *  root is junk we are entitled to replace — and do, so a corrupted file heals on the next
+ *  root is junk we are entitled to replace, and do, so a corrupted file heals on the next
  *  change. A root stamped ahead of this build is the opposite: it is somebody's real data in a
  *  format we do not understand yet, and this build overwriting it with its own defaults is how
  *  a downgrade (or a second machine on an older version) silently destroys settings. */
@@ -59,14 +58,14 @@ export type RootRefusal = "malformed" | "newer";
 
 /** The outcome of reading a versioned JSON root, before its own schema validates the shape.
  *  `stamped` is the version the file declared, present only for a "newer" refusal (a malformed
- *  root may not have a readable stamp at all) — the stores put it in the warning they log. */
+ *  root may not have a readable stamp at all); the stores put it in the warning they log. */
 export type RootParse =
   | { ok: true; raw: RawObject }
   | { ok: false; reason: RootRefusal; stamped?: number };
 
 /** Parse + migrate one versioned JSON root: JSON.parse, require an object, refuse a stamp newer
  *  than `current`, then apply the migration chain. The caller runs its own (latest) zod schema on
- *  `raw` — the shared part ends here, since each root's tail differs (a whole-object parse for
+ *  `raw`: the shared part ends here, since each root's tail differs (a whole-object parse for
  *  config/bindings, a per-entry one for recent). */
 export function parseVersionedRoot(json: string, current: number, migrations: MigrationMap): RootParse {
   let doc: unknown;

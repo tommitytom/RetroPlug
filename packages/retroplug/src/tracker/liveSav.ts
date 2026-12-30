@@ -6,11 +6,11 @@
 // The Songs submenu (songsMenu) and the Recent list, whose per-song rows reopen a project with that song
 // loaded, drive it, as do the save, song-import and unsaved-changes paths.
 //
-// It is the shell's, not @retroplug/tracker's, and it is not a split waiting to happen: every entry point here is
+// It is the shell's, not @retroplug/tracker's: every entry point here is
 // orchestration over a RUNNING system - it reads the published SRAM through SystemsStore, resolves the `.sav` the edit
 // writes (savPaths), cold-boots or writes work RAM, and polls for a conditional battery write landing - and the byte
-// transforms it schedules are already the tracker contract's (SongCatalog.load, commitWorkingSong, slotImage), which
-// are what moved. What it takes as arguments (readSram/loadSram/writeSram/readRam/writeRam/workingSongImage/
+// transforms it schedules are the tracker contract's (SongCatalog.load, commitWorkingSong, slotImage).
+// What it takes as arguments (readSram/loadSram/writeSram/readRam/writeRam/workingSongImage/
 // expectSong, ControlPlaneBackend.writeFile/writeFileAtomic, resolveTracker/resolveSongCatalog over the generated
 // registry) are the shell's types and the shell's registry.
 
@@ -220,8 +220,8 @@ export function songLoadByNameWouldDiscard(systems: SavSystems, sys: LiveSavTarg
   if (!catalog) return false;
   const sram = systems.readSram(sys.id);
   // What the cart HOLDS, from live RAM where the console keeps it there - not the battery's own record:
-  // smsggdj's cur_slot names the last song SAVED, which every host save sets, so a request for that song
-  // read as a no-op over an unrelated unsaved song and loaded over it with no prompt.
+  // smsggdj's cur_slot names the last song SAVED, which every host save sets, so reading that would make a request
+  // for that song a no-op over an unrelated unsaved song and load over it with no prompt.
   const ram = catalog.workingSongOutsideBattery ? (systems.readRam?.(sys.id) ?? undefined) : undefined;
   if (!sram || catalog.workingName(sram, ram) === name) return false; // no-op load: nothing to lose
   if (!catalog.list(sram).some((s) => s.name === name)) return false; // nothing to load either

@@ -1,7 +1,7 @@
 // The in-app (React/LVGL) file browser's request channel + pattern matching. openFileBrowser() publishes a
 // request here; the App renders a browser overlay (a MenuTree) and calls resolveFileBrowser() with the pick
-// (or null on cancel), which settles the promise. One browse at a time — a second request while one is open
-// resolves null immediately (same contract as the old single native-dialog slot). Host-agnostic: the same
+// (or null on cancel), which settles the promise. One browse at a time: a second request while one is open
+// resolves null immediately. Host-agnostic: the same
 // browser renders in the SDL standalone AND the DPF plugin, backed by the cross-host listDir RPC.
 
 import type { FileBrowserOpts } from "./backend";

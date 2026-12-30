@@ -13,7 +13,7 @@ export interface PackNeed {
   /** The platform id, core id, embedded ROM id or role kind the file names; for "rom", the ROM file's name (a ROM this
    *  build's detectors do not read, which no pack resolves). */
   readonly key: string;
-  /** The package the file says provides it; absent for a file saved before M3. */
+  /** The package the file says provides it; absent for a file that records none. */
   readonly pack?: PackRef;
   readonly status: "missing" | "refused";
   /** Why the pack was refused. */

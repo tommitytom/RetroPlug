@@ -6,7 +6,7 @@
 // specifier, and only its `.d.ts` is written, into the `sdk/` directory beside the test directory and only
 // when a test imports the SDK, for an editor and tsc (../sdkAssets).
 //
-// Two things make it work, both pre-existing:
+// Two things make it work:
 //   * The CLI's txiki runtime resolves `import` off disk at runtime, so tests need no bundling; they
 //     just have to be JavaScript.
 //   * Consumer tests already use explicit `.js` specifiers ("./helper.js"),
@@ -22,7 +22,7 @@
 // work - each file boots a core and renders seconds of audio - so this is the difference between a
 // coffee break and a few seconds. Under concurrency each child's output is BUFFERED and flushed as one
 // labelled block on completion; several children writing a terminal at once would shred the TAP. At
-// --jobs 1 the children inherit stdio exactly as they always did, so a single file being debugged still
+// --jobs 1 the children inherit stdio, so a single file being debugged still
 // streams live.
 //
 // A test file's session has no bound of its own (its harness holds it open until it reports), so the bound is here:
@@ -268,8 +268,8 @@ function saveTimings(backend: Session["backend"], outDir: string, merged: Record
   }
 }
 
-/** Run one file. A fresh config dir per file so runs never cross-contaminate (mirrors what the Node
- *  runner did with mkdtemp). The child creates it on first write - writeFile makes parent dirs on
+/** Run one file. A fresh config dir per file so runs never cross-contaminate.
+ *  The child creates it on first write - writeFile makes parent dirs on
  *  demand. Serial runs inherit stdio so output streams live; parallel runs buffer and flush as a block. */
 async function runOne(
   s: Session,

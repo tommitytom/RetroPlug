@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // The device-pack toolchain (docs/modular-graph-phase-e4-design.md section 6): a script pack the manifest marks for the
-// device, TypeScript to MicroQuickJS bytecode, refused at build time for what the box could not run. The steps are
-// check:portable's (feature/launchpad's scripts/check-portable-core.mjs), generalised for packs:
+// device, TypeScript to MicroQuickJS bytecode, refused at build time for what the box could not run. The steps:
 //
 // - The bundle: esbuild bundles the pack's entry, and a module outside its allowlist fails the build: the pack's own
 //   directory and the portable node SDK (SDK below), so no zod, no backend, no native seam, no UI. The bundle is built
@@ -103,7 +102,7 @@ const REPL_CALLS = ["setTimeout", "setInterval", "clearTimeout", "clearInterval"
                     "load"];
 const REPL_GLOBALS = ["performance", "scriptArgs"];
 
-/** Library calls MicroQuickJS lacks, which the ES5 lowering leaves alone: check:portable's list. A name here fails
+/** Library calls MicroQuickJS lacks, which the ES5 lowering leaves alone. A name here fails
  *  the build. Matched against the code with comments and string literals blanked, and with a read behind its own
  *  `typeof` guard blanked too (blankForScan), so neither a word in a message nor a helper's guarded fallback trips it.
  *  A row is [pattern, what it names, and, for a row that names bare globals, those names]: one of those the code
@@ -621,7 +620,7 @@ if (packHits.length === 0) {
   });
 }
 if (packHits.length > 0) fail(`calls library functions MicroQuickJS does not have:\n  ${packHits.join("\n  ")}`);
-// The whole SDK with every export kept, as check:portable scans its whole core: bundling drops what the pack does not
+// The whole SDK with every export kept: bundling drops what the pack does not
 // import, and the scan is the only guard a path the pack never RUNS has. MicroQuickJS parses everything, so syntax is
 // caught either way, but a missing library call fails only when executed.
 const whole = await esbuild.build({

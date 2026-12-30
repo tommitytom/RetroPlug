@@ -1,6 +1,4 @@
-// The synchronous JSON-RPC channel every TS client reaches the native host through, which realBackend and
-// audioDriver (and a client of the native DSP runtime, since deleted) each carried their own copy of -
-// resolveSend character-for-character in all three, and the caller itself character-for-character in two.
+// The synchronous JSON-RPC channel every TS client (realBackend, audioDriver) reaches the native host through.
 //
 // Synchronous is the whole point, and it is why this is not a promise-based client: the stores and the
 // audio driver are driven from code that cannot await, and the native side answers inline

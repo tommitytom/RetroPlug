@@ -1,6 +1,6 @@
 // config.json parse/serialize. The on-disk shape is { schemaVersion, the shell's own fields, then each package's
-// section under its root key } (docs/modular-graph-phase-f5b-design.md section 6.1): the core fields keep the order
-// they always had, and a section this session did not set is written back as the file carried it, so a field a newer
+// section under its root key } (docs/modular-graph-phase-f5b-design.md section 6.1): the core fields keep a fixed
+// order, and a section this session did not set is written back as the file carried it, so a field a newer
 // build added survives and a plugin never erases a standalone's blocks. Reads stay tolerant: a missing core field
 // takes its default (additive), an unknown one is stripped from the core object; malformed / non-object /
 // newer-than-us yield a refusal (the store keeps its current value).
@@ -15,9 +15,9 @@ import { configSectionEntries } from "./contributions/app";
  *  newer than this is refused on load, one stamped older is migrated (below). */
 export const USER_CONFIG_SCHEMA = 3;
 
-/** v1→v2: `render.lastDir` was renamed to `render.outputDir`. Carry the value forward so a
- *  remembered folder survives the rename; zod then strips the leftover `lastDir` (unknown key).
- *  Idempotent — only fills `outputDir` when it's absent. */
+/** v1→v2: v1 names `render.outputDir` `render.lastDir`. Carry the value forward so a
+ *  remembered folder survives; zod then strips the leftover `lastDir` (unknown key).
+ *  Idempotent: only fills `outputDir` when it's absent. */
 function userConfigV1toV2(raw: RawObject): RawObject {
   const render = raw.render;
   if (render && typeof render === "object" && !Array.isArray(render)) {
@@ -27,11 +27,11 @@ function userConfigV1toV2(raw: RawObject): RawObject {
   return raw;
 }
 
-/** v2→v3: the `Off` sramAutoSave mode was retired (it never suppressed the save-path write, so it was
- *  `OnProjectSave` wearing a different label). Map it forward explicitly. Zod's `.catch` would coerce an
- *  unknown value to the same default anyway, but relying on that would leave no record in the code that
- *  `Off` ever existed - and a silent coercion is a landmine for whoever adds the next mode.
- *  Idempotent — only rewrites the retired value. */
+/** v2→v3: v2's `Off` sramAutoSave mode (which does not suppress the save-path write, so it behaves as
+ *  `OnProjectSave`) is mapped explicitly. Zod's `.catch` would coerce an
+ *  unknown value to the same default anyway, but relying on that would leave no record in the code of
+ *  what `Off` means - and a silent coercion is a landmine for whoever adds the next mode.
+ *  Idempotent: only rewrites `Off`. */
 function userConfigV2toV3(raw: RawObject): RawObject {
   if (raw.sramAutoSave === "Off") raw.sramAutoSave = "OnProjectSave";
   return raw;
@@ -41,7 +41,7 @@ function userConfigV2toV3(raw: RawObject): RawObject {
 const USER_CONFIG_MIGRATIONS: MigrationMap = { 1: userConfigV1toV2, 2: userConfigV2toV3 };
 
 /** Parse config.json text, saying WHY on failure. The store needs the reason: a malformed file
- *  may be replaced on the next change (so corruption heals), but one stamped newer must not be —
+ *  may be replaced on the next change (so corruption heals), but one stamped newer must not be:
  *  see RootRefusal. A valid but partial/older doc parses with its missing fields defaulted, and each non-core root
  *  key comes back as a section (its contributor's parse, or the raw block). */
 export function parseUserConfigResult(

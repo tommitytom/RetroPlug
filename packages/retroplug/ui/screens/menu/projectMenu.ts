@@ -14,17 +14,17 @@ import { hostOf, type MenuContext } from "./menuContext";
 // --- name tables (mirror the native enums) ----------------------------------------------------
 const MIDI_ROUTING_NAMES = ["Send to All", "4 Ch / Inst", "1 Ch / Inst", "Ch -> Inst"];
 // Indices 3..5 (channelSplit / pinSplit / stereoPinSplit) fan ONE system's channels across the 8 outputs,
-// so they're offered only for a single system — and the two pin rows only for a NES, the only console
-// with output pins to split (see validAudioRoutings). Native gates them the same way and is the
+// so they're offered only for a single system, and the two pin rows only for a console that declares
+// output pins to split (the NES; see validAudioRoutings). Native gates them the same way and is the
 // authority. "Channels" / "Pins" deliberately match the System > Render submenu's SPLIT_LABELS: same
 // concept, same words. "Stereo Pins" spends a whole output pair on each pin so a DAW that can only
 // bus/FX whole stereo pairs can treat each one separately.
 const AUDIO_ROUTING_NAMES = ["Stereo", "2 Ch / Inst", "1 Ch / Inst", "Channels", "Pins", "Stereo Pins"];
 
-/** The NES-only routing modes: both pin splits. A GB has no 2A03 output pins to fan out. */
+/** The pin routing modes: both pin splits, offered only where the console declares output pins (the NES's 2A03). */
 const NES_ONLY_ROUTINGS: readonly AudioRouting[] = ["pinSplit", "stereoPinSplit"];
 
-/** Which routing modes the Audio Routing cycler offers for a project. UX only — native re-checks.
+/** Which routing modes the Audio Routing cycler offers for a project. UX only: native re-checks.
  *  A split needs exactly one system (a lone system has no link peers), and the pin rows additionally
  *  need an output layout that HAS pins, which is the console descriptor's own declaration (`splits.pins`: the NES).
  *  Mirrors `validSplits` (ui/host/render.ts), which gates the Render submenu on the same declaration. */
@@ -38,8 +38,8 @@ export function validAudioRoutings(systems: readonly Pick<SystemView, "platform"
 const LAYOUT_NAMES = ["Auto", "Row", "Column", "Grid"];
 
 // Glob filters for the file dialogs (realBackend space-joins them for DPF).
-const PROJECT_PATTERNS = ["*.rplg"]; // thin project (raw JSON) — the Save target
-const ZIP_PATTERNS = ["*.rplg.zip"]; // exported project (PKZIP) — always `.rplg.zip`
+const PROJECT_PATTERNS = ["*.rplg"]; // thin project (raw JSON): the Save target
+const ZIP_PATTERNS = ["*.rplg.zip"]; // exported project (PKZIP): always `.rplg.zip`
 const LOAD_PATTERNS = ["*.rplg", "*.rplg.zip"]; // load/locate accept either on-disk shape
 
 /** "Save Project", with a trailing " *" when the project or any battery SRAM is unsaved (the same signal the
@@ -115,7 +115,7 @@ export function projectChildren(ctx: MenuContext): MenuItem[] {
     separator("proj-sep1"),
     cycler("proj-midi", "MIDI Routing", MIDI_ROUTING_NAMES, Math.max(0, MIDI_ROUTING_VALUES.indexOf(ctx.settings.midiRouting)), (n) => project.setMidiRouting(MIDI_ROUTING_VALUES[n])),
     // The split modes are single-system-only (and Pins NES-only), so the cycler offers a filtered list
-    // and steps through THAT — not a prefix of the full table, since dropping Pins while keeping
+    // and steps through THAT, not a prefix of the full table, since dropping Pins while keeping
     // Channels would otherwise shift the indices. The per-instance modes always stay; they're the
     // multi-system routes. Native is the authority and can't mis-route regardless; this is UX only.
     cycler(

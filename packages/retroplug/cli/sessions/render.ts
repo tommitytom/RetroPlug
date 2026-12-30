@@ -1,4 +1,4 @@
-// The `render` CLI tool — render a ROM (+ its battery .sav / a savestate) straight to WAV from the command
+// The `render` CLI tool: render a ROM (+ its battery .sav / a savestate) straight to WAV from the command
 // line, no script authoring, no Node. Exported as `renderTool` (a CliTool) and registered in cli/tools.ts;
 // the dispatcher (cli/cli.ts, the bundle compiled into retroplug-cli) runs it under a booted session, so an
 // end user with just the executable can:

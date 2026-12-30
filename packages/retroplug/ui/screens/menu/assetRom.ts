@@ -13,7 +13,7 @@ import type { MenuBuildContext } from "@retroplug/ui/contribution";
 import type { MenuContext } from "./menuContext";
 
 // Read + cache the base ROM bytes once per romPath (the menu rebuilds every render; the catalog re-parses on
-// demand — cheap vs the file read). Shared by both consoles (romPath is unique per ROM).
+// demand: cheap vs the file read). Shared by both consoles (romPath is unique per ROM).
 const assetRomCache = new Map<string, Uint8Array>();
 export function assetRomBytes(be: HostBackend, romPath: string): Uint8Array | null {
   const cached = assetRomCache.get(romPath);

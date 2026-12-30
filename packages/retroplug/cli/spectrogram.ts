@@ -1,4 +1,4 @@
-// F4: an STFT + a color-mapped spectrogram image, for timbre work (FM patch CCs, DMC playback, vibrato,
+// An STFT + a color-mapped spectrogram image, for timbre work (FM patch CCs, DMC playback, vibrato,
 // aliasing) where there is no register to read and no single scalar captures "does it sound right" - a
 // human or an agent can LOOK at the image. The STFT (stft) is also exposed for programmatic checks.
 //

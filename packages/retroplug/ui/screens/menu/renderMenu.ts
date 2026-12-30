@@ -19,7 +19,7 @@ function renderDefaultDir(sys: SystemView): string {
   return sys.battery ? dirname(resolveSavPath(sys.romPath, sys.savSuffix, sys.savPath)) : dirname(sys.romPath);
 }
 
-// Build the System > Render submenu (a WAV background job on a COPY of the live SRAM/savestate — never the
+// Build the System > Render submenu (a WAV background job on a COPY of the live SRAM/savestate, never the
 // running core, like `retroplug-cli render`). NO dialog at render time: the output folder, filename,
 // on-exists policy, and routing/rate/duration are explicit rows, and "Render" writes straight to
 // <Output Dir>/<Filename>.wav (a prefix + _<channel> for splits). Only built for on-disk ROMs.
@@ -46,7 +46,7 @@ export function renderSubmenu(ctx: MenuContext, sys: SystemView): MenuItem {
       kind: "action",
       keepOpen: true,
       onSelect: () =>
-        // A per-session override (setRenderDir) — deliberately NOT the persisted Settings default.
+        // A per-session override (setRenderDir), deliberately NOT the persisted Settings default.
         browseThen(hostOf(ctx), { title: "Output Dir", patterns: [], directory: true, startDir: effectiveDir }, (p) =>
           userConfig.setRenderDir(sys.id, p),
         ),

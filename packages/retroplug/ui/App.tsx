@@ -52,7 +52,7 @@ import { closeFiles, filesFocus, filesHeld, filesOpen, pruneFiles, storagesKnown
 import { viewAppliesTo } from "./views/viewSession";
 import { resolveTracker } from "../src/trackerRegistry";
 
-const MOUSE_BUTTON_RIGHT = 2; // DPF kMouseButtonRight (left=1, right=2, middle=3) — the "mouse" bus button field
+const MOUSE_BUTTON_RIGHT = 2; // DPF kMouseButtonRight (left=1, right=2, middle=3): the "mouse" bus button field
 
 export function App() {
   const stores = useStores();
@@ -132,7 +132,7 @@ export function App() {
   // The product's UI services: the devices whose state lives in the native host (the N8 Pro's card job, a control
   // surface's scan and its startup restore) started, subscribed and polled at their own cadences.
   useUiServices(uiHost);
-  // Everything that lives in the native host rather than a store is a package's UI service now (`useUiServices`):
+  // Everything that lives in the native host rather than a store is a package's UI service (`useUiServices`):
   // the audio device's settings, the MIDI stream's ports and the host transport, each subscribed or polled by the
   // package that owns it, so this file names none of them.
   // The cartridge sound chip sits at ONE level, whether you are hearing the emulator or a real console: a system's
@@ -183,8 +183,8 @@ export function App() {
   }, [empty]);
 
   // Keep the instance menu on its system: re-anchor it when an in-place rebuild gave the system a new id,
-  // and CLOSE it when the system is gone for good. Leaving a dead id in place used to strand the menu
-  // open-but-invisible, so the next Esc was spent closing a menu nobody could see.
+  // and CLOSE it when the system is gone for good. A dead id left in place would strand the menu
+  // open-but-invisible, spending the next Esc on a menu nobody can see.
   useEffect(() => {
     if (!menuOpen || menuSystemId == null) return;
     const cur = stores.project.systems.currentId(menuSystemId);
@@ -213,7 +213,7 @@ export function App() {
   }, [openView, systems]);
 
   // Idle: point the keypad at the sink when the grid shows without a menu. Not while a modal overlay owns
-  // the keypad (close prompt / project modal) — else closing the menu to raise one steals its focus.
+  // the keypad (close prompt / project modal), else closing the menu to raise one steals its focus.
   useEffect(() => {
     if (!empty && !menuOpen && !overlayActive && !held && sink) setKeyboardGroup(sink);
   }, [empty, menuOpen, sink, overlayActive, held]);
@@ -221,7 +221,7 @@ export function App() {
   // Fit the window to the grid when the instance count / zoom / layout changes. Deliberately NOT reactive to
   // windowSize: re-asserting the size on every observed resize fights a host/compositor that reverts our
   // size (Renoise on XWayland snaps its embed back to 480×432, and re-requesting just oscillated forever),
-  // and can't help where it matters anyway — after a drag Hyprland ignores client resizes entirely. So we set
+  // and can't help where it matters anyway: after a drag Hyprland ignores client resizes entirely. So we set
   // the size on a real change and otherwise leave the window to fitZoom. The initial size is also applied
   // pre-map by the editor (PluginUI::applyInitialWindowSize) so the window opens correct.
   useEffect(() => {
@@ -235,7 +235,7 @@ export function App() {
 
   // Open/close the instance menu. NOT the overlay-cancel path (that's hardwired to Esc below): the start menu
   // is always open, and a capture/prompt modal owns the press (Menu handles it) via the isMenuModalActive
-  // deferral — load-bearing so a gamepad rebind can bind the open-menu button instead of the toggle fighting it.
+  // deferral, load-bearing so a gamepad rebind can bind the open-menu button instead of the toggle fighting it.
   const toggleMenuCore = () => {
     if (empty) return;
     if (isMenuModalActive()) return;
@@ -253,8 +253,8 @@ export function App() {
   // the cycles only in play), then each contributed action, which gets the focused system or null on the start screen.
   // A contributed action does not fire while the menu is modal (a text prompt, or a capture row armed): the prompt
   // takes the printable codes off the same key bus, so a letter a user types there must not also run a package's action
-  // (design section 7, E10). OpenMenu defers the same way for its own reason; the shell's other two keep today's
-  // behaviour.
+  // (design section 7, E10). OpenMenu defers the same way for its own reason; the shell's other two are
+  // not deferred.
   const runResolved = (ids: readonly string[]): void => {
     runActions(
       ids,
@@ -275,7 +275,7 @@ export function App() {
 
   useNativeEvent("key", (key, press) => {
     if (!press) return;
-    // Esc always cancels an active overlay — a universal back, independent of the (rebindable) OpenMenu key.
+    // Esc always cancels an active overlay: a universal back, independent of the (rebindable) OpenMenu key.
     if (key === KEY_ESCAPE) {
       if (overlay) return void overlay.onClose();
       if (openView != null) return void setOpenView(null); // a window view → back to the grid
@@ -295,7 +295,7 @@ export function App() {
     runResolved(keyToAction.get(key) ?? []);
   });
   // Gamepad app actions. Overlays (close prompt / project modal) render a <Menu>, so they're cancelled by the
-  // Menu B button — the gamepad handler just defers under them.
+  // Menu B button: the gamepad handler just defers under them.
   useNativeEvent("gamepad-button", (_pad, name, press) => {
     if (!press) return;
     if (overlay || held) return;
@@ -395,13 +395,13 @@ export function App() {
   };
 
   // Game input: route keyboard/gamepad to the focused instance's joypad only while in play (a tile showing,
-  // no menu/overlay) — otherwise arrows/Enter belong to menu navigation.
+  // no menu/overlay): otherwise arrows/Enter belong to menu navigation.
   // A placeholder has no core to press a button on: the input goes to the focused system only when it is live.
   useGameInput({ active: playing && !focusedSys?.placeholder, focusedId: stores.project.systems.focused() });
   useGamepadInput({ active: playing && !focusedSys?.placeholder, focusedId: stores.project.systems.focused() });
 
   // Exit (standalone Exit menu row): route through the SAME native close path the window-close button
-  // uses — __rp_onCloseRequested raises the unsaved-changes prompt and vetoes when dirty; a clean project
+  // uses: __rp_onCloseRequested raises the unsaved-changes prompt and vetoes when dirty; a clean project
   // quits immediately via __rp_quitWindow. Inert in a DAW / the harness (neither global installed).
   const requestExit = (): void => {
     const veto = native.__rp_onCloseRequested?.() ?? false;

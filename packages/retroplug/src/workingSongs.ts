@@ -33,8 +33,8 @@ export interface WorkingSongHost {
 export class WorkingSongs {
   // Working songs being carried across a reboot, keyed by the NEW system id - see carry.
   // No time budget: a carry is keyed by a system id, which dies with its system, so one that waits can
-  // only ever land in the cart it was made for. (A budget used to drop it after ~15 s of UI frames, which
-  // a host that stops processing audio - the cart frozen mid-boot - spent without the cart moving at all.)
+  // only ever land in the cart it was made for. A budget in UI frames would be spent by a host that stops
+  // processing audio (the cart frozen mid-boot) without the cart moving at all.
   // Each holds the ROM of the cart it was parked for, which decides where the song goes: settling reads no file.
   // `saved` marks a duplicate's copy of a song its source had saved, which its own battery may not hold.
   private carries = new Map<number, { song: WorkingSongImage; rom: Uint8Array; saved: boolean }>();
@@ -47,8 +47,8 @@ export class WorkingSongs {
   // id -> the restored song, the change signal of the BLANK it is replacing, frames waited. Keyed on the
   // blank, not on the restored song: the window is exactly "RAM still shows the blank", so the moment
   // anything else is there - the restore, or an edit already made on top of it - the cart speaks for
-  // itself again. Keyed on the restored song instead, an edit landing with the restore kept the window
-  // open, and a Save in it stored the pre-edit song and marked the newer one saved.
+  // itself again. Keyed on the restored song instead, an edit landing with the restore would keep the window
+  // open, and a Save in it would store the pre-edit song and mark the newer one saved.
   private landing = new Map<number, { song: WorkingSongImage; blank: number; blankEdited: boolean; frames: number }>();
   // Each system's observed `edited` alongside its signal (see observe).
   private observedEdited = new Map<number, boolean>();
@@ -124,20 +124,20 @@ export class WorkingSongs {
       const sram = this.host.backend.readSram(e.id);
       if (!sram) continue;
       // The battery's directory is part of the question too: a song the cart SAVES to a new row without
-      // being edited changes the battery and not the working song, and keying on the song alone left the
-      // tracking on the old row - where the next host Save then wrote, over the original.
+      // being edited changes the battery and not the working song, and keying on the song alone would leave the
+      // tracking on the old row - where the next host Save would then write, over the original.
       const dir = catalog.directorySignal?.(sram) ?? 0;
       const seen = this.observed.get(e.id);
       // An unchanged song is settled once it matched a slot. One that matched NONE is re-checked for a
       // while: a cart that saves clears its unsaved flag in the same routine that writes its battery, and
-      // reading the two a block apart once took a just-saved song for a NEW one and dropped its slot for
-      // good, because the verdict was cached.
+      // reading the two a block apart can take a just-saved song for a NEW one, and a cached verdict would
+      // drop its slot for good.
       const same = seen && seen.signal === fp && seen.dir === dir && this.observedEdited.get(e.id) === song.edited;
       if (same && (seen.matched || seen.retries-- <= 0)) continue;
       // Only an UNEDITED song moves the tracking. An edited one says nothing about which slot it is - even
       // byte-identical to a saved song: that is also what one frame of an edit passing through an older
-      // copy's value looks like, and taking it as a load moved the tracking onto the old copy for good, so
-      // Save overwrote it. The cart's own loads clear its flag a few blocks after writing the song, and
+      // copy's value looks like, and taking it as a load would move the tracking onto the old copy for good, so
+      // Save would overwrite it. The cart's own loads clear its flag a few blocks after writing the song, and
       // THAT observation retargets.
       if (song.edited) {
         this.observed.set(e.id, { signal: fp, dir, matched: true, retries: 0 });
@@ -147,7 +147,7 @@ export class WorkingSongs {
       // Still the tracked song with only what PLAYBACK rewrites changed (a `T` command rewrites the active
       // groove inside the block, and never sets the flag): keep the tracking - and keep it even when that
       // drift happens to make the song byte-identical to ANOTHER saved slot (an older version that differed
-      // only in tempo), which a plain match took for an in-cart load, moving Save onto the older version.
+      // only in tempo), which a plain match would take for an in-cart load, moving Save onto the older version.
       // Unless the battery's directory moved too: then the cart SAVED (the drifted song, to a new row), and
       // the exact match is where it went.
       const dirMoved = !!seen && seen.dir !== dir;
@@ -179,11 +179,11 @@ export class WorkingSongs {
   /** Host writes that put `song` into system `id`'s work RAM have been QUEUED: until they show up, `song`
    *  is the working song as far as Save, the unsaved prompt, an export and a song request are concerned -
    *  not whatever the cart still holds. Used for a carry landing and for a host Load: a Save in the gap
-   *  after a Load (the audio thread stalled, the writes not applied) stored the very song the user had just
+   *  after a Load (the audio thread stalled, the writes not applied) would store the very song the user has just
    *  agreed to discard, over its own saved slot. The window is "RAM unchanged from when the writes were
    *  queued" (content AND unsaved flag), so any other change - the writes landing, or the cart moving on -
    *  ends it. None at all when RAM already equals `song`: there is nothing to wait out, and a window keyed
-   *  on the song's own content swallowed the cart's next same-content LOAD. */
+   *  on the song's own content would swallow the cart's next same-content LOAD. */
   expect(id: number, song: WorkingSongImage, ramNow?: Uint8Array): void {
     const e = this.host.entry(id);
     const catalog = e ? resolveSongCatalog(e.roles) : undefined;
@@ -194,9 +194,9 @@ export class WorkingSongs {
     const blank = catalog.fingerprintOf(before);
     // `song.slot` is where this song belongs - the carried slot, or the slot a Load is loading. It becomes
     // the tracking when the writes are seen to land (observe), or now if RAM already holds the
-    // song. Leaving it to the watcher's own matching instead let an exact twin elsewhere win: an explicit
-    // Load of row 0 onto a cart already holding row 0's content kept tracking another row, and a session
-    // reopened from a stale-transport savestate lost the drift relation and retargeted to a twin.
+    // song. Leaving it to the watcher's own matching instead would let an exact twin elsewhere win: an explicit
+    // Load of row 0 onto a cart already holding row 0's content would keep tracking another row, and a session
+    // reopened from a stale-transport savestate would lose the drift relation and retarget to a twin.
     if (blank === catalog.fingerprintOf(song) && before.edited === song.edited) {
       if (song.slot && this.slotStillFits(id, song.slot, song)) this.setWorkingSlot(id, song.slot);
       return;
@@ -230,8 +230,8 @@ export class WorkingSongs {
   /** The working song a project export must ship BESIDE the savestate, for a console that keeps it in work
    *  RAM: always, read live (or the carry still to land). The savestate is republished only every ~0.5 s,
    *  while the battery, the tracked slot and this song are all current - so a session saved in that lag
-   *  reopened as a mix of moments: a song saved since but reading clean over a battery that predated the
-   *  save (silent loss), or a stale song tracked to a slot it never came from (Save overwrote it). Shipped
+   *  would reopen as a mix of moments: a song saved since but reading clean over a battery that predated the
+   *  save (silent loss), or a stale song tracked to a slot it never came from (Save would overwrite it). Shipped
    *  live with the battery written over the savestate's on load, the reopened cart is one moment again. */
   exportable(id: number): WorkingSongImage | null {
     return this.pending(id) ?? this.image(id);
@@ -278,7 +278,7 @@ export class WorkingSongs {
     const catalog = resolveSongCatalog(e.roles);
     const sram = song?.edited ? this.host.backend.readSram(e.id) : null;
     // Content only: the OPTIONS differing (the dirty predicate counts those) does not make the SONG new,
-    // and counting it here carried a just-loaded song as edited with the slot it replaced.
+    // and counting it here would carry a just-loaded song as edited with the slot it replaced.
     if (song && sram && catalog?.slotOfCleanSong?.(sram, { ...song, edited: false })) {
       return { ...song, edited: false };
     }

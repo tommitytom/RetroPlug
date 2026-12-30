@@ -3,7 +3,7 @@
 //
 // In a real host (plugin / standalone) the control-plane bundle has ALREADY composed the one graph the
 // DSP plays and getState serializes, and published it on globalThis[Symbol.for("plugin")]. We REUSE that
-// graph — never compose a second, divergent one — and register our per-mount `notify` fan-out through the
+// graph (never composing a second, divergent one) and register our per-mount `notify` fan-out through the
 // control plane's `setUiNotify` so store changes re-render us; the editor closing (unmount) detaches it,
 // leaving the graph (and the loaded project) intact for the next open. Only a host with no control plane
 // (the ui-test harness) falls back to composing its own graph here.

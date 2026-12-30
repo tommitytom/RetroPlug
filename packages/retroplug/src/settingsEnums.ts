@@ -15,8 +15,8 @@
 
 // --- project-level settings ------------------------------------------------
 
-// Grid layout. `SystemLayout.Row`/`.Column` are switched on in the grid math (layout.ts); the value
-// pair keeps those member references working now that the value is a string, not an ordinal.
+// Grid layout. `SystemLayout.Row`/`.Column` are switched on in the grid math (layout.ts); the
+// const object beside the type names its string values for those references.
 export const LAYOUT_VALUES = ["auto", "row", "column", "grid"] as const;
 export type SystemLayout = (typeof LAYOUT_VALUES)[number];
 export const SystemLayout = {
@@ -29,7 +29,7 @@ export const SystemLayout = {
 // Audio output-pair placement. Never crosses to native as a value: graph/buildGraph.ts turns it into the
 // graph's output wiring. The three split modes are single-system-only (the menu gates them via
 // `validAudioRoutings`; buildGraph re-checks the system count and is the authority):
-//   channelSplit    one system's channels — a Game Boy's 4 STEREO channels across the 8 outs, or a NES's
+//   channelSplit    one system's channels: a Game Boy's 4 STEREO channels across the 8 outs, or a NES's
 //                   5 MONO core channels across outs 1..5.
 //   pinSplit        a NES's three 2A03 output pins (Pulse | TND | Expansion) across outs 1..3, mono.
 //   stereoPinSplit  the same three pins, one PAIR each (outs 1/2, 3/4, 5/6), mirrored L=R - so every pin

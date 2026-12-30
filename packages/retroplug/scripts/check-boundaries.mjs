@@ -101,8 +101,8 @@ import { SHELL_IMPORTS, UI_IMPORTS } from "./lib/contracts.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "../../..");
 const PACKAGES = "packages";
-// The shells, by package name: the app, whose own tree holds the generated registries and every module F1 has not moved
-// yet, and the engine's tree (packages/native), which holds the node types no package owns. Both may import anything;
+// The shells, by package name: the app, whose own tree holds the generated registries and the modules no package
+// owns, and the engine's tree (packages/native), which holds the node types no package owns. Both may import anything;
 // neither may be imported.
 const SHELLS = ["retroplug", "native"];
 /** The React kit, by package name: a workspace package, so rule 2 admits it wherever a manifest declares it, and one that

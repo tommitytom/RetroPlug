@@ -1,7 +1,7 @@
 // `retroplug-cli run <session.ts> [args...]` - strip and run a single TypeScript session.
 //
 // The one-off sibling of `test`: same stripping, same directory layout, but ONE file. This is what a
-// repro / probe script uses (it replaces BlipToaster's repro/run.mjs, the second place Node was needed).
+// repro / probe script uses.
 // `run <x.ts>` is exactly the `.ts` equivalent of `retroplug-cli <x.js>`, down to the exit code.
 //
 // The whole source directory is stripped, not just the named file, so a session that imports a sibling

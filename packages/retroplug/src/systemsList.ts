@@ -1,12 +1,8 @@
 // Pure systems-list logic: immutable ordering transforms over the live systems +
-// the decision kernels the store composes. No Backend, no IO — so every rule (list
+// the decision kernels the store composes. No Backend, no IO, so every rule (list
 // ordering, sav-suffix ownership, the paired-sav override test, sibling-ROM pairing,
 // focus fallback) is unit-testable in isolation. The store (systemsStore.ts) wires
 // these to the Backend + the pure paths kernels on top.
-//
-// Ports: list ordering from the DSP handlers (PluginDSP.cpp:406-458); the
-// assignSavSuffix ownership predicate; buildSystemFromPath's weakly_canonical
-// "is this pick my sibling?" override test; findSiblingRom's candidate loop.
 
 import { siblingSavPath, siblingRomCandidates } from "./savPaths";
 import type { TrackedSlot } from "@retroplug/tracker/songCatalog";
@@ -20,7 +16,7 @@ import type { SystemResources } from "./graph/systemResources";
  *  natural sibling is used) are the persistent identity. `platform` (what the ROM is) and
  *  `core` (the emulator running it) are the two orthogonal axes; `settings` are the universal
  *  per-system knobs; `roles` are the generic per-system roles (core-config "system" role +
- *  optional feature roles) — everything core/feature-specific lives here, not in fixed fields. */
+ *  optional feature roles): everything core/feature-specific lives here, not in fixed fields. */
 export interface SystemEntry {
   id: number;
   platform: Platform;
@@ -89,17 +85,16 @@ export function inSavedOrder<T>(roles: readonly T[], savedOrder: readonly number
     .map((r) => r.role);
 }
 
-/** True when a live system for `romPath` already holds `suffix` — the `isOwned`
- *  predicate for nextFreeSavSuffix. Exact string match on romPath (as native does). */
+/** True when a live system for `romPath` already holds `suffix`: the `isOwned`
+ *  predicate for nextFreeSavSuffix. Exact string match on romPath. */
 export function isSuffixOwned(list: SystemEntry[], romPath: string, suffix: number): boolean {
   return list.some((e) => e.romPath === romPath && e.savSuffix === suffix);
 }
 
 /** Decide whether a picked `.sav` becomes a persisted savPath override. It does NOT
- *  when it's just this instance's natural sibling — equal (after canonicalize) to the
+ *  when it's just this instance's natural sibling: equal (after canonicalize) to the
  *  suffix-N sibling OR the plain suffix-0 sibling; then the suffix mechanism owns the
- *  file and `""` is returned. A genuinely different file returns the raw pick. Mirrors
- *  buildSystemFromPath's weakly_canonical test. */
+ *  file and `""` is returned. A genuinely different file returns the raw pick. */
 export function resolveSavOverride(
   romPath: string,
   suffix: number,
@@ -115,7 +110,7 @@ export function resolveSavOverride(
 
 /** The sibling ROM for a picked `.sav`: the first `siblingRomCandidates` path that
  *  both `exists` and `classify`es as a real ROM (not "unknown"), else null. The pure
- *  core of findSiblingRom; the store injects `exists`/`classify` from the Backend. */
+ *  core of the sibling-ROM pairing; the store injects `exists`/`classify` from the Backend. */
 export function pickSiblingRom(
   savPath: string,
   exists: (path: string) => boolean,

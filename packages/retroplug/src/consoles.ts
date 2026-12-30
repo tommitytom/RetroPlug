@@ -195,7 +195,7 @@ export function romHasBattery(header: Uint8Array, platform: Platform): boolean {
 }
 
 /** The platform whose console lists `ext` (lowercase, dot included), or undefined when none does: classification by a
- *  file's CONTENT is the rule, so this only stands in where there is no content to read (render.ts's edge E1). */
+ *  file's CONTENT is the rule, so this only stands in where there is no content to read (render.ts). */
 export function platformForExtension(ext: string): Platform | undefined {
   for (const platform of index().platforms) if (platform.extensions.includes(ext)) return platform.id;
   return undefined;

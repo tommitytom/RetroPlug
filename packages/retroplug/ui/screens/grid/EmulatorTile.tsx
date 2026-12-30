@@ -3,7 +3,7 @@
 // On every "frame" render tick it asks for the system's framebuffer if it changed (backend.getFrameIfChanged:
 // synchronous, so no async drop-frame guard) and pushes a new one into the Canvas via setBuffer. Clicking the
 // tile focuses its system (LVGL bubbles the child click up to the root View's onClick). An unfocused
-// tile is dimmed by a translucent black overlay — the lvgl-js way, since opacity on a Canvas is dropped
+// tile is dimmed by a translucent black overlay: the lvgl-js way, since opacity on a Canvas is dropped
 // (only Image widgets route it) and opacity units are 0..1 floats (0.5 = LV_OPA_50).
 
 import { useCallback, useRef } from "react";
@@ -36,13 +36,13 @@ export function EmulatorTile({
   /** The UI host: what a package's view is handed when it opens its session. */
   host: UiHost;
   focused: boolean;
-  /** The only system in the project. A lone tile fills the window with no focus border and no dim — the
+  /** The only system in the project. A lone tile fills the window with no focus border and no dim: the
    *  focus cue only means something when there's another tile to distinguish it from. */
   single?: boolean;
   width: number;
   height: number;
   onFocus?: () => void;
-  /** Test tag for the dim overlay — present only while the tile is unfocused (a live focus signal). */
+  /** Test tag for the dim overlay: present only while the tile is unfocused (a live focus signal). */
   dimTestId?: string;
 }) {
   const { backend, renders } = useStores();
@@ -101,7 +101,7 @@ export function EmulatorTile({
           debug overlays are LSDj's and risa's, registered through their packages. */}
       <TileViews host={host} systemId={systemId} width={width} height={height} />
       {showBorder && (
-        // Accent border on the focused tile — the visible focus cue (the dim is imperceptible on a
+        // Accent border on the focused tile: the visible focus cue (the dim is imperceptible on a
         // near-black GB screen). Drawn as a transparent full-tile overlay layered OVER the Canvas, not
         // a border-width on the container: an LVGL border insets the content box, which would shift the
         // framebuffer child in by 2px. As an overlay the 2px stroke lands on the tile's outer ring,
@@ -113,7 +113,7 @@ export function EmulatorTile({
       )}
       {renderJob && (
         // Background-render badge along the tile's bottom: how much audio has been rendered so far. Tap while
-        // rendering to cancel; tap an error to dismiss. (The click also bubbles to focus the tile — harmless.)
+        // rendering to cancel; tap an error to dismiss. (The click also bubbles to focus the tile: harmless.)
         <Box
           onClick={() =>
             renderJob.state === "rendering" ? renders.cancel(renderJob.id) : renders.dismiss(renderJob.id)

@@ -1,7 +1,7 @@
 // Shared parallelism helper for the test runners (run-tests / run-native-tests /
 // run-ui-tests / run-plugin-tests). Each runner's unit of work is an isolated child
-// process, so the suites are embarrassingly parallel — this turns the old serial
-// `for … spawnSync` loop into a bounded worker pool without changing what the tests
+// process, so the suites are embarrassingly parallel: this is
+// the bounded worker pool they run in, which changes nothing the tests
 // assert. Output is buffered per child and flushed as a labelled block on completion
 // (live `stdio: "inherit"` would interleave illegibly under concurrency).
 //
@@ -9,9 +9,9 @@
 // on the runner argv or the `TEST_JOBS` env. `TEST_JOBS=1` restores serial behaviour.
 //
 // Work is dispatched LONGEST-FIRST, from durations recorded by the previous run (see
-// `timings` on runPool). These suites are extremely skewed — a handful of files that
+// `timings` on runPool). These suites are extremely skewed: a handful of files that
 // boot a real core and render tens of seconds of audio, against a tail of sub-second
-// ones — and a long file picked up late runs alone at the end while every worker but
+// ones, and a long file picked up late runs alone at the end while every worker but
 // one sits idle. Longest-first makes the wall clock bounded by the SLOWEST FILE rather
 // than by when the pool happened to reach it. Files with no recorded time (new, renamed,
 // or a first-ever run) sort first, since an unmeasured file may well be the expensive one.
@@ -105,18 +105,18 @@ function saveTimings(file, timings) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify(timings, null, 1) + "\n");
   } catch {
-    /* scheduling hint only — never worth failing a run over */
+    /* scheduling hint only: never worth failing a run over */
   }
 }
 
 // Bounded-concurrency async pool. Runs `worker(item, index)` for every item with at
 // most `jobs` in flight; returns results in input order. A worker that throws yields
-// its thrown value's absence as `undefined` in the results — runners treat a thrown
+// its thrown value's absence as `undefined` in the results; runners treat a thrown
 // worker as a failure explicitly, so we let it propagate via the returned value shape.
 //
 // `timings: { file, key }` opts into longest-first dispatch: durations are read from
 // `file`, used to order the work, then rewritten with this run's measurements. `key(item)`
-// names an item stably across runs (a slug, not an index — indices shift when a filter is
+// names an item stably across runs (a slug, not an index: indices shift when a filter is
 // applied or a file is added). DISPATCH order changes; the returned results stay in INPUT
 // order, because the runners pair them with their own `items` array by index.
 export async function runPool(items, worker, { jobs = 1, timings } = {}) {

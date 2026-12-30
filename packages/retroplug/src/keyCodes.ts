@@ -1,12 +1,12 @@
-// DPF keyboard codes → Game Boy joypad buttons — the game-input resolver.
+// DPF keyboard codes → Game Boy joypad buttons: the game-input resolver.
 //
 // The "key" event bus delivers raw DPF/DGL key codes (arrows in the 0xE03x band, ASCII as its
 // codepoint). The bindings model (bindingMap.ts / BindingsStore.resolvedBindings) speaks SYMBOLIC key
 // names ("Right"/"Z"/"ShiftL"), keyed by GB button name. This module bridges the two: a compact
-// name→code table (ported from the legacy shell's input.ts) plus buildKeyToButton, which inverts a
+// name→code table plus buildKeyToButton, which inverts a
 // resolved keyboard map into a DPF-code → button-value lookup the UI hook indexes per keystroke.
 //
-// The button values mirror native InputTypes.hpp (Right=0 … Start=7) — the raw uint8 pressButton
+// The button values mirror native InputTypes.hpp (Right=0 … Start=7): the raw uint8 pressButton
 // carries across the bridge, so they must not drift.
 
 /** GB button name → the native GameboyButton value ([InputTypes.hpp] Right=0 … Start=7). */
@@ -40,7 +40,7 @@ export const KEY_SHIFT_R = 0xe052;
 // Symbolic key name (as stored in bindings JSON) → DPF code. Single-char ASCII names are resolved by
 // charCodeAt in resolveKeyName, so only the named keys need an entry (Return is a synonym of Enter).
 // Space is the one printable key with no visible glyph, so it gets a word rather than the ASCII fallback
-// (which would store + show a literal " " — an apparently unbound row).
+// (which would store + show a literal " ", an apparently unbound row).
 const KEY_NAME_TO_DPF: Record<string, number> = {
   Backspace: KEY_BACKSPACE,
   Tab: KEY_TAB,
@@ -148,8 +148,8 @@ export const GAMEPAD_BUTTON_NAMES: readonly string[] = [
 ];
 
 /** Add one action id to a key's list: a key keeps at most ONE of the shell's own ids, a later shell binding
- *  replacing the earlier in place (what the old Map.set did, so a key two shell actions share fires what it fires
- *  today), while contributed ids accumulate, and an id the list already holds is skipped (a hand-edited
+ *  replacing the earlier in place (so a key two shell actions share fires only the later one),
+ *  while contributed ids accumulate, and an id the list already holds is skipped (a hand-edited
  *  `OpenMenu: ["Enter", "Return"]` is one code once). */
 function addActionId<K>(map: Map<K, string[]>, key: K, id: string): void {
   const ids = map.get(key);
@@ -220,7 +220,7 @@ export function axisToken(axisName: string, value: number, current: string): str
 }
 
 /** A menu-navigation action: cursor moves (up/down), value cycles (left/right), and the confirm/back
- *  buttons — the semantic vocabulary the Menu maps onto its keyboard nav primitives. */
+ *  buttons: the semantic vocabulary the Menu maps onto its keyboard nav primitives. */
 export type MenuNav = "up" | "down" | "left" | "right" | "select" | "back";
 
 /** A controller button's fixed menu role, or null when it doesn't drive the menu. These are FIXED SDL

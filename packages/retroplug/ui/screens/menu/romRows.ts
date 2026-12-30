@@ -11,7 +11,7 @@ import { action, infoRow, separator, submenu } from "@retroplug/ui/menu";
 import type { MenuContext } from "./menuContext";
 
 /** The shared "Load…" leaf (start + instance): browse a ROM/sav (resolve-only), then apply the pick behind
- *  the unsaved-changes guard — a sibling `<rom>.rplg` loads that project, a fresh ROM opens as a new project.
+ *  the unsaved-changes guard: a sibling `<rom>.rplg` loads that project, a fresh ROM opens as a new project.
  *  Never mutates an existing instance (that's "Replace Instance"). Fire-and-forget; the store's change
  *  notification re-renders when it lands. */
 export function runLoad(ctx: MenuContext): void {

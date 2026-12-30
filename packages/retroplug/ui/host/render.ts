@@ -14,7 +14,7 @@ import type { RenderJobs, RenderJobStatus } from "../../src/renderJobs";
 
 export type { RenderJobStatus };
 
-/** The backend methods startSystemRender needs — all on the plugin's control-plane channel (host +
+/** The backend methods startSystemRender needs, all on the plugin's control-plane channel (host +
  *  emulator facets), so it accepts either Backend or the narrower ControlPlaneBackend structurally. */
 interface RenderBackend {
   configDir(): string;
