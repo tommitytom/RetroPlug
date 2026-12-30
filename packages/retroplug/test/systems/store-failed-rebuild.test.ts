@@ -119,6 +119,27 @@ test("an arrived role's refused rebuild keeps the song", () => {
   refused(c, () => c.systems.rebuildForArrivedRoles(), false);
 });
 
+/** `verb` rebuilt the carrying cart: the song is carried on to its new id, and lands there. */
+function carriedOn(c: Carrying, verb: () => boolean): void {
+  expect(verb()).toBe(true);
+  const id = c.systems.systems()[0].id;
+  expect(id === c.id).toBe(false);
+  lands({ ...c, id });
+}
+
+test("a late role's rebuild carries the song on", () => {
+  const c = carrying([{ kind: "carry-late", config: {} }]);
+  c.registry.registerRole(hooked("carry-late"));
+  carriedOn(c, () => c.systems.rebuildLateRoles());
+});
+
+test("an arrived role's rebuild carries the song on", () => {
+  const c = carrying();
+  c.registry.registerRole(hooked("carry-arrived"));
+  c.registry.registerRomProvider(() => [{ kind: "carry-arrived", config: {} }]);
+  carriedOn(c, () => c.systems.rebuildForArrivedRoles());
+});
+
 test("a reset whose publish throws keeps the song", () => {
   const c = carrying();
   const setGraph = c.be.setGraph.bind(c.be);
@@ -219,12 +240,16 @@ function observed(onChange: (systems: SystemsStore) => void) {
 const rebuilds: [string, (systems: SystemsStore, id: number) => unknown][] = [
   ["reset", (systems, id) => systems.reset(id)],
   ["ROM swap", (systems, id) => systems.swapRom(id, "/roms/other.rpfix")],
+  ["duplicate", (systems, id) => systems.duplicateSystem(id)],
 ];
+
+/** The system a rebuild, swap or duplicate has just made: the last in the list. */
+const newest = (systems: SystemsStore): number => systems.systems()[systems.systems().length - 1].id;
 
 for (const [verb, run] of rebuilds) {
   test(`at a ${verb}'s change the song is already carried under the new id`, () => {
     const seen: (number | undefined)[] = [];
-    const { systems, id } = observed((s) => seen.push(s.pendingCarry(s.systems()[0].id)?.block[0]));
+    const { systems, id } = observed((s) => seen.push(s.pendingCarry(newest(s))?.block[0]));
     run(systems, id);
     expect(seen).toEqual([71]);
   });
@@ -234,6 +259,6 @@ for (const [verb, run] of rebuilds) {
       throw new Error("observer");
     });
     expect(() => run(systems, id)).toThrow();
-    expect(systems.pendingCarry(systems.systems()[0].id)?.block).toEqual(Uint8Array.of(71));
+    expect(systems.pendingCarry(newest(systems))?.block).toEqual(Uint8Array.of(71));
   });
 }
