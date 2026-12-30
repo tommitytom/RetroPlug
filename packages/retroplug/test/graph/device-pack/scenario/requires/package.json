@@ -1,0 +1,5 @@
+{
+  "name": "@retroplug/test-scenario-requires",
+  "private": true,
+  "retroplug": { "requires": ["@retroplug/launchpad"] }
+}

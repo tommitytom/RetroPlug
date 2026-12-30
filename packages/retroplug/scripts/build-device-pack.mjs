@@ -261,17 +261,17 @@ function nearestManifest(start) {
   }
 }
 
-/** Every @retroplug package a scenario's package.json declares as a dependency, by its real directory: a scenario may
- *  import what its package already depends on, and nothing else. Each dependency is found through that package's
- *  node_modules link (the workspace's), so a package moved or renamed is followed rather than guessed at from its
- *  specifier. A missing or unreadable manifest, and a dependency the workspace has not installed, are no dependency. */
+/** Every @retroplug package a scenario's package.json declares, in `dependencies` or in `retroplug.requires` (whose names
+ *  the workspace links as it does a dependency, .pnpmfile.cjs), by its real directory: a scenario may import what its
+ *  package already depends on, and nothing else. Each dependency is found through that package's node_modules link (the
+ *  workspace's), so a package moved or renamed is followed rather than guessed at from its specifier. A missing or unreadable manifest, and a dependency the workspace has not installed, are no dependency. */
 function declaredDependencyDirs() {
   const found = nearestManifest(PACK_DIR);
   if (!found) return [];
-  const manifest = found.path;
-  const json = found.json;
+  const { dependencies, retroplug } = found.json;
+  const requires = Array.isArray(retroplug?.requires) ? retroplug.requires.filter((n) => typeof n === "string") : [];
   const out = [];
-  for (const spec of Object.keys(json.dependencies ?? {})) {
+  for (const spec of [...Object.keys(dependencies ?? {}), ...requires]) {
     if (!spec.startsWith("@retroplug/")) continue;
     const link = join(dirname(manifest), "node_modules", spec);
     if (existsSync(link)) out.push(realpathSync(link));

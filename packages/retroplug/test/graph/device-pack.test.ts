@@ -207,6 +207,22 @@ test("a scenario's whole core is scanned, and a pack's declared dependency opens
            "node-pack-declared/node.ts)");
 });
 
+test("a scenario may import what its package's retroplug.requires names, as it may a dependency", async () => {
+  // pnpm links a `requires` name beside the manifest as it does a dependency, and the toolchain finds a declared package
+  // by that link, so the fixture is copied out and given one.
+  const at = `${OUT}/requires-package`;
+  const link = "const fs = require('fs'), path = require('path'); const [from, to, target] = process.argv.slice(1); " +
+    "fs.rmSync(to, { recursive: true, force: true }); fs.cpSync(from, to, { recursive: true }); " +
+    "const scope = path.join(to, 'node_modules/@retroplug'); fs.mkdirSync(scope, { recursive: true }); " +
+    "fs.symlinkSync(path.resolve(target), path.join(scope, 'launchpad'), 'junction');";
+  const child = tjs.spawn([tjs.env.RP_NODE || "node", "-e", link, `${FIXTURES}/scenario/requires`, at, "../launchpad"],
+    { stdout: "pipe", stderr: "pipe" });
+  const [err, status] = await Promise.all([readText(child.stderr), child.wait()]);
+  expect(status.exit_status, err).toBe(0);
+  const run = await scenarioOf(`${at}/scenario.ts`, "scenario-requires", 65536);
+  expect(run.ok, `the toolchain refused the scenario:\n${run.out}${run.err}`).toBe(true);
+});
+
 test("the whole-core scan skips the package's app module, and only it", async () => {
   // The control plane's half is the desktop's (zod's), so the one module the manifest names as `app` is not scanned: a
   // pack whose app calls what the engine lacks still proves its core. Every OTHER module is scanned, so a zod module
