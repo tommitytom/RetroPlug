@@ -129,7 +129,6 @@ than work.
 
 **Cleanup**
 - [ ] [The shell's larger files](#the-shells-larger-files)
-- [ ] [C++ tests: counts that vary, two FakePorts, long files](#c-tests-counts-that-vary-two-fakeports-long-files)
 - [ ] [Comments and docs that tell history or have drifted](#comments-and-docs-that-tell-history-or-have-drifted)
 
 ## Before merge
@@ -1049,11 +1048,6 @@ Files of the shell that do more than one job, each split wanting a short design 
 
 Two pieces of glue are written more than once: the host bootstrap across the hosts, and the N8 link probe on the
 desktop and the Pico.
-
-### C++ tests: counts that vary, two FakePorts, long files
-
-- [packs-cart-hint.test.ts](../packages/retroplug/test-ui/packs-cart-hint.test.ts) still pumps a fixed tick count
-  before its other asserts; only the one that failed under load waits on its condition.
 
 ### Comments and docs that tell history or have drifted
 

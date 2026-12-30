@@ -10,23 +10,26 @@ const g = globalThis as Record<string, unknown>;
 const ROW = "Suggested Pack: Console fixture cart";
 const hex = (b: ArrayBuffer): string => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
-function press(row: string): void {
+/** Select `row` on the menu or modal that is up, then pump until `shows` holds, which must not hold before. */
+async function press(row: string, shows: () => boolean): Promise<void> {
   expect(navTo(row)).toBeTruthy();
   ui.tapKey(Key.Enter);
-  ui.pump(8);
+  await pumpUntil(shows, `what ${row} leads to`);
 }
 
 /** Load... on the open menu with the file browser answering `path`. */
-function load(path: string): void {
+async function load(path: string, shows: () => boolean): Promise<void> {
   g.__rp_openFileBrowser = () => (g.__rp_onFileBrowserResult as (p: string) => void)(path);
-  press("Load...");
-  ui.pump(30);
+  await press("Load...", shows);
 }
 
-function openMenu(): void {
+async function openMenu(): Promise<void> {
   ui.tapKey(Key.Esc);
-  ui.pump(8);
+  await pumpUntil(() => ui.findByText("Load...") != null, "the menu");
 }
+
+const has = (text: string) => (): boolean => ui.findByText(text) != null;
+const lacks = (text: string) => (): boolean => ui.findByText(text) == null;
 
 function dismissedOnDisk(): string[] {
   const bytes = createRealBackend().readFile(createRealBackend().configDir() + "/config.json");
@@ -36,7 +39,7 @@ function dismissedOnDisk(): string[] {
 
 test("the row shows for a cart ROM, Don't Suggest hides and keeps it, and Install... installs the pack", async () => {
   expect(ui.boot()).toBeTruthy();
-  ui.pump(30);
+  await pumpUntil(has("Load..."), "the start menu");
   const served = await serveIndex([
     { id: "consolefix", version: "1.0.0" },
     { id: "consolefix-cart", version: "1.0.0" },
@@ -47,34 +50,27 @@ test("the row shows for a cart ROM, Don't Suggest hides and keeps it, and Instal
     const rom2 = ui.romDir() + "/cart2.rpfix";
     const sha2 = hex(await settle(crypto.subtle.digest("SHA-256", be.readFile(rom2)!)));
 
-    load(rom2);
-    expect(ui.findByTestId("tile-0") != null).toBeTruthy();
-    openMenu();
+    await load(rom2, () => ui.findByTestId("tile-0") != null);
+    await openMenu();
     await pumpUntil(() => ui.findByTextContaining(ROW) != null, "the suggested pack row");
-    press(ROW);
-    expect(ui.findByText("License: MIT") != null).toBeTruthy();
+    await press(ROW, has("License: MIT"));
     expect(ui.findByText("Install...") != null).toBeTruthy();
-    press("Don't Suggest for This ROM");
+    const dismiss = "Don't Suggest for This ROM";
+    await press(dismiss, () => ui.findByText(dismiss) == null && dismissedOnDisk().length > 0);
     expect(dismissedOnDisk()).toEqual([sha2]);
-    openMenu();
-    for (let i = 0; i < 3 && ui.findByText("Load...") == null; i++) openMenu();
-    expect(ui.findByText("Load...") != null).toBeTruthy();
+    await openMenu();
     expect(ui.findByTextContaining(ROW) == null).toBeTruthy();
 
     // Another ROM the same pack matches is not dismissed with it.
-    load(ui.romDir() + "/cart.rpfix");
-    openMenu();
+    await load(ui.romDir() + "/cart.rpfix", lacks("Load..."));
+    await openMenu();
     await pumpUntil(() => ui.findByTextContaining(ROW) != null, "the suggested pack row of the other ROM");
-    press(ROW);
-    press("Install...");
-    expect(ui.findByText("Suggested Pack") != null).toBeTruthy();
-    press("Console fixture cart 1.0.0");
-    press("Install");
-    await pumpUntil(() => ui.findByText("Pack Installed") != null, "the install");
-    press("OK");
-    ui.pump(30);
-    openMenu();
-    await pumpUntil(() => ui.findByText("Load...") != null, "the menu");
+    await press(ROW, has("Install..."));
+    await press("Install...", has("Suggested Pack"));
+    await press("Console fixture cart 1.0.0", has("Install"));
+    await press("Install", has("Pack Installed"));
+    await press("OK", lacks("Pack Installed"));
+    await openMenu();
     // The app recomputes the hint after an install from reads of the ROM file, which no pump count bounds.
     await pumpUntil(() => ui.findByTextContaining(ROW) == null, "the installed pack's row to go");
     expect(ui.findByTextContaining(ROW) == null).toBeTruthy(); // installed: the cart matches nothing to add
