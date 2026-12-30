@@ -282,12 +282,16 @@ TEST_CASE("an engine job renders the bytes a direct RenderHost run renders, repo
     // Progress: seen while it ran, never going back, and the completion ends at the length rendered.
     const auto& reports = seen.progress.count(s.id) ? seen.progress.at(s.id) : std::vector<EngineJobProgress>{};
     CHECK(reports.size() >= 2);
-    double last = 0.0;
+    // How many reports there are is timing, so the loop only counts what breaks a rule.
+    double      last      = 0.0;
+    std::size_t backwards = 0, dropping = 0;
     for (const auto& p : reports) {
-        CHECK(p.renderedMs >= last);
-        CHECK(p.droppedLines == 0);
+        if (p.renderedMs < last) ++backwards;
+        if (p.droppedLines != 0) ++dropping;
         last = p.renderedMs;
     }
+    CHECK(backwards == 0);
+    CHECK(dropping == 0);
     CHECK(last > 0.0);
     CHECK(c.renderedMs >= last);
     CHECK(c.renderedMs == 10000.0);
@@ -371,14 +375,15 @@ TEST_CASE("an auto-detected render lowers its count once, at its end, to the len
     // Rising while it runs, then down once to the length (the render reports the length before it ends, so the drop
     // can come in a progress report as well as in the completion), and never again.
     double most = 0.0, last = 0.0;
-    int    drops = 0;
+    int    drops = 0, stray = 0;  // stray: a drop to anything but the length
     for (const auto& p : seen.progress.at(s.id)) {
         if (p.renderedMs < last) ++drops;
-        CHECK((p.renderedMs >= last || p.renderedMs == c.renderedMs));
+        if (p.renderedMs < last && p.renderedMs != c.renderedMs) ++stray;
         last = p.renderedMs;
         most = std::max(most, last);
     }
     if (c.renderedMs < last) ++drops;
+    CHECK(stray == 0);
     CHECK(drops <= 1);
     // Whether a drain caught a count above the length depends on when the polls fell (the window is the few chunks
     // held past the stop), so only that it never fell below is held here; the mock tier pins the drop exactly.
@@ -1002,10 +1007,11 @@ TEST_CASE("the engine job RPCs carry a render's progress, lines and completion, 
     std::vector<RpcEngineJobLine>                   lines;
     double                                          last = 0.0;
     bool                                            monotonic = true;
+    std::size_t                                     graphCompletions = 0;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(300);
     while (done.size() < 2 && std::chrono::steady_clock::now() < deadline) {
         RpcOfflineDrain d = rpc.drainOfflineJobs(100);
-        CHECK(d.completions.empty());  // no graph job was submitted
+        graphCompletions += d.completions.size();
         for (auto& p : d.engineProgress) {
             if (p.id != *taken.id) continue;
             monotonic = monotonic && p.renderedMs >= last;
@@ -1014,6 +1020,7 @@ TEST_CASE("the engine job RPCs carry a render's progress, lines and completion, 
         }
         for (auto& c : d.engineCompletions) done[c.id] = std::move(c);
     }
+    CHECK(graphCompletions == 0);  // no graph job was submitted
     REQUIRE(done.size() == 2);
     CHECK(done.at(*bad.id).status == "error");
     CHECK(done.at(*bad.id).message == "render worker: job spec missing 'rom'");

@@ -515,20 +515,28 @@ TEST_CASE("a swap mid-drain leaves the audio thread a whole stream and no stale 
     CHECK(link.generation() == 0);
 
     // Output: a message queued for claim N is on claim N's port or nowhere. Every port the link wrote to is one claim's.
+    // How many messages the writer got out is timing, so the loop only collects and each rule is asserted once.
+    std::vector<std::string> misshapen;  // messages that are not three bytes
+    std::vector<std::string> misplaced;  // messages an older claim built, on a later claim's port
     for (int claim = 0; claim < kClaims; ++claim) {
         const std::string out = "out " + std::to_string(claim);
         for (const Bytes& m : rig.written[out]) {
             if (m == kCloseBytes) continue;  // the goodbye is this claim's too, and goes out on the same port
-            REQUIRE(m.size() == 3);
-            INFO("claim " << claim << " (generation " << claim + 1 << ") wrote tag " << static_cast<int>(m[1]));
+            const std::string where = "claim " + std::to_string(claim) + " (generation " + std::to_string(claim + 1) + ")";
+            if (m.size() != 3) {
+                misshapen.push_back(where + " wrote " + std::to_string(m.size()) + " bytes");
+                continue;
+            }
             // The audio thread reads the generation to build the message and the link reads it AGAIN to queue it, so a
             // paint made across a connect carries what the audio thread saw - nothing (0), the claim before this one, or
             // this one - and is still queued and written for this claim. What must never happen is an OLDER claim's bytes
             // on a later port: that is the stale slot this link exists to drop.
-            CHECK((m[1] == 0 || m[1] == static_cast<std::uint8_t>(claim) ||
-                   m[1] == static_cast<std::uint8_t>(claim + 1)));
+            if (m[1] != 0 && m[1] != static_cast<std::uint8_t>(claim) && m[1] != static_cast<std::uint8_t>(claim + 1))
+                misplaced.push_back(where + " wrote tag " + std::to_string(m[1]));
         }
     }
+    CHECK(misshapen == std::vector<std::string>{});
+    CHECK(misplaced == std::vector<std::string>{});
 }
 
 

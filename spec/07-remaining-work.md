@@ -1052,8 +1052,6 @@ desktop and the Pico.
 
 ### C++ tests: counts that vary, two FakePorts, long files
 
-- `retroplug-audio-host-test`, `retroplug-engine-graph-test` and `retroplug-launchpad-test` assert inside poll loops,
-  so their assertion totals differ by tens between identical runs and say nothing as a regression signal.
 - [N8Host.test.cpp](../packages/n8/native/test/N8Host.test.cpp) and
   [N8CartLink.test.cpp](../packages/n8/native/test/N8CartLink.test.cpp) each keep a `FakePort` that re-implements part
   of [FakeN8.hpp](../packages/n8/native/test/FakeN8.hpp). Replacing them rewrites the tests, so it needs a

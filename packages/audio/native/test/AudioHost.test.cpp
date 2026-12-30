@@ -629,14 +629,18 @@ TEST_CASE("the stats are one thread's accumulator, and say so: the renderer's bl
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
     rig.host->stop();
-    std::size_t stats = 0;
+    // How many stats lines there are is timing, so the loop only collects and each rule is asserted once.
+    std::size_t              stats = 0;
+    std::vector<std::string> otherBlock, noTotal;  // the lines that break a rule
     for (const std::string& line : lines.snapshot()) {
         if (line.find("audio stats:") == std::string::npos) continue;
         ++stats;
-        CHECK(line.find("blocks of 256") != std::string::npos);
-        CHECK(line.find("(total ") != std::string::npos);
+        if (line.find("blocks of 256") == std::string::npos) otherBlock.push_back(line);
+        if (line.find("(total ") == std::string::npos) noTotal.push_back(line);
     }
     CHECK(stats > 0);
+    CHECK(otherBlock == std::vector<std::string>{});
+    CHECK(noTotal == std::vector<std::string>{});
 }
 
 TEST_CASE("a backend that runs one driver at a time lists only the driver in force") {
