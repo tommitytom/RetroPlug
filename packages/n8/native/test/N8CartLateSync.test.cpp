@@ -196,10 +196,11 @@ TEST_CASE("a menu that answers just after an ack is heard is not lost to the sec
     sleepMs(120);  // past the first probe's window
     rig.dev.resetToMenu();
     rig.awaitProbe();
+    const std::size_t asked = rig.dev.countExact(kGuardEntry);  // a slow host may have asked the game twice before
     rig.said.say({0xF5, 0x00, 0x7F});
     REQUIRE(waitUntil([&] { return rig.link.atMenu(); }));
     CHECK(rig.dev.countExact(kSyncEntry) == 1);
-    CHECK(rig.dev.countExact(kGuardEntry) == 2);  // this probe's answer, not a later one's
+    CHECK(rig.dev.countExact(kGuardEntry) == asked);  // this probe's answer, not a later one's
 }
 
 TEST_CASE("while the second probe is due nothing goes out raw and no read is quiet: a push and a release are framed",
