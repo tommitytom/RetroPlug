@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -151,17 +152,20 @@ bool fromYyjson(yyjson_val* v, int depth, rfl::Generic& out) {
         }
         case YYJSON_TYPE_OBJ: {
             rfl::Generic::Object obj;
+            // Each name's place in obj. Searching obj itself would make a long object quadratic, and these come from
+            // files anyone can write. The names point into the document.
+            std::unordered_map<std::string_view, std::size_t> at;
             yyjson_val* key;
             yyjson_obj_iter it = yyjson_obj_iter_with(v);
             while ((key = yyjson_obj_iter_next(&it))) {
                 rfl::Generic value;
                 if (!fromYyjson(yyjson_obj_iter_get_val(key), depth + 1, value)) return false;
-                std::string name(yyjson_get_str(key), yyjson_get_len(key));
+                const std::string_view name(yyjson_get_str(key), yyjson_get_len(key));
                 // A repeated key keeps its last value, as JSON.parse does - so a struct read from this
                 // Generic sees the same value canonicalJson would write.
-                auto existing = std::find_if(obj.begin(), obj.end(), [&](const auto& p) { return p.first == name; });
-                if (existing != obj.end()) existing->second = std::move(value);
-                else obj.insert(std::make_pair(std::move(name), std::move(value)));
+                const auto [place, added] = at.try_emplace(name, obj.size());
+                if (added) obj.insert(std::make_pair(std::string(name), std::move(value)));
+                else (obj.begin() + static_cast<std::ptrdiff_t>(place->second))->second = std::move(value);
             }
             out = rfl::Generic(std::move(obj));
             return true;

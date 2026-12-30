@@ -289,6 +289,7 @@ retroplug_add_test_binary(
     SOURCES  test/packs/PackRoots.test.cpp        # the data and cache roots, the platform folder, the pack path
              test/packs/PackManifest.test.cpp      # pack.json, and each malformed member's refusal
              test/packs/PackManifestOrder.test.cpp # pack.json: each refusal's whole message, and which fault is reported
+             test/packs/PackScale.test.cpp         # pack.json's lists, and the launch's ordering, grow linearly
              test/packs/PackState.test.cpp         # state.json, its writers, the version locks, a launch's settle
              test/packs/PackArchive.test.cpp       # a .rppack's every refusal, before anything is written
              test/packs/PackInstall.test.cpp       # the installer: now or at the next launch, a refusal, a remove
