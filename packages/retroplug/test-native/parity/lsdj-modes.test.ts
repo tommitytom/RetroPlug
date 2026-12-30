@@ -38,7 +38,7 @@ const cases: ParityCase[] = [
     { blocks: blocks(at(1500)), midi: Array.from({ length: 72 }, (_, i) => ({ at: at(20 * i), bytes: [0xf8] })) },
   ]),
   // Play, stop, play again, with MI.OUT's MIDI captured: the transport's 0xFA and 0xFC and the NoteOns the song's N
-  // commands send (docs/known-bugs-batch-2-design.md section 3).
+  // commands send.
   lsdjCase("midiOut", ROMS.arduinoboy, (rig) => lsdj(rig, ROMS.arduinoboy, midiOutSav(), { mode: "midiOut" }), [
     ...tap(),
     play(2000),
