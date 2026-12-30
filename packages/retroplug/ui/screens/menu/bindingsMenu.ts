@@ -5,7 +5,7 @@ import { defaultBindingMap, withActionDefaults, type BindingMap } from "../../..
 import { keyDisplayName } from "../../../src/keyCodes";
 import { isValidProfileName, isValidProfileChar } from "../../../src/bindingsStore";
 import type { MenuItem } from "@retroplug/ui/menu";
-import { action, cycler, separator, submenu } from "@retroplug/ui/menu";
+import { action, cycler, infoRow, separator, submenu } from "@retroplug/ui/menu";
 import type { MenuContext } from "./menuContext";
 import { yesNoRow } from "./menuHelpers";
 
@@ -89,7 +89,7 @@ export function bindingsChildren(
           bindings.deleteProfile(p);
         }),
       )
-    : [action(`${idp}-del-none`, "(no other profiles)", () => {})];
+    : [infoRow(`${idp}-del-none`, "(no other profiles)")];
 
   const captureRows: MenuItem[] = GB_BUTTONS.map((btn) => ({
     id: `${idp}-${btn}`,

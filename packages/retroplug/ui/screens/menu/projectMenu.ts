@@ -8,7 +8,7 @@ import { saveProjectInteractive } from "../../app/saveProjectInteractive";
 import { hasUnsavedChanges, unsavedChanges } from "../../../src/unsavedChanges";
 import { SONG_BLOCKED } from "../../app/unsavedRows";
 import type { MenuItem } from "@retroplug/ui/menu";
-import { action, browseThen, cycleInt, cycler, separator } from "@retroplug/ui/menu";
+import { action, infoRow, browseThen, cycleInt, cycler, separator } from "@retroplug/ui/menu";
 import { hostOf, type MenuContext } from "./menuContext";
 
 // --- name tables (mirror the native enums) ----------------------------------------------------
@@ -130,7 +130,7 @@ export function projectChildren(ctx: MenuContext): MenuItem[] {
 }
 
 export function recentChildren(ctx: MenuContext): MenuItem[] {
-  if (ctx.recent.length === 0) return [action("recent-none", "(No Recent Files)", () => {})];
+  if (ctx.recent.length === 0) return [infoRow("recent-none", "(No Recent Files)")];
   return ctx.recent.map((entry, i) => {
     // A single action row (no nested submenu): Enter loads the project WITH this row's song - or Locates it
     // when its file is gone; Del (onDelete) drops just this row, a hotkey the Menu drives off that field. A
