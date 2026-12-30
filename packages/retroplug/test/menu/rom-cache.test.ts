@@ -84,3 +84,18 @@ for (const reload of [false, true]) {
     expect(cartLabel(be, stores)).toBe("LSDj v9.5.0");
   });
 }
+
+test("a ROM rebuilt while no system held it is read again when it is added back, with no watcher", () => {
+  const romPath = "/roms/re-added.gb";
+  const { be, stores } = setup(romPath);
+  watchRomFiles(stores.project.systems);
+  expect(palettes(stores)).toEqual(["[0] AAAA", "[1] AAAA"]);
+  expect(cartLabel(be, stores)).toBe("LSDj v9.4.2");
+
+  stores.project.systems.removeSystem(sysOf(stores).id);
+  be.seed(romPath, lsdjRom("9.5.0", "B"));
+  stores.project.systems.addSystem(romPath);
+
+  expect(palettes(stores)).toEqual(["[0] BBBB", "[1] BBBB"]);
+  expect(cartLabel(be, stores)).toBe("LSDj v9.5.0");
+});

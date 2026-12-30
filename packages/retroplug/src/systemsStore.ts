@@ -251,8 +251,8 @@ export class SystemsStore {
 
   private readonly romFileObservers = new Set<(romPaths: string[]) => void>();
 
-  /** Hear which systems' ROM files changed on disk, by their `romPath`, as the file watcher reports them (before it
-   *  reloads any). For a cache of what a ROM holds. Returns the unsubscribe. */
+  /** Hear which ROM files may no longer hold what was read from them, by `romPath`: those the file watcher reports
+   *  changed, and that of each system as it is booted. For a cache of what a ROM holds. Returns the unsubscribe. */
   addOnRomFilesChanged(fn: (romPaths: string[]) => void): () => void {
     this.romFileObservers.add(fn);
     return () => void this.romFileObservers.delete(fn);
@@ -2210,6 +2210,7 @@ export class SystemsStore {
   // resources the same way, takes the same handles and reports a put's refusal the same way. `rest` is the entry's
   // identity and settings, everything but the ROM's name and the resources, which the boot answers.
   private boot(spec: ConstructSpec, rest: Omit<SystemEntry, "romName" | "resources">): Prepared | null {
+    this.romFilesChanged([rest.romPath]); // every boot reads its ROM again, so nothing read before it stands
     const booted = bootSystem(this.pool, spec);
     if ("error" in booted) {
       console.warn(`[systems] ${rest.romPath || `the embedded ${rest.embeddedRom}`}: ${booted.error}`);

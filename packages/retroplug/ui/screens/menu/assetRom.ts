@@ -1,6 +1,9 @@
 // The shell's per-path caches of what a ROM holds (its bytes and its cart's own name), and what reads through them:
 // the version gate of a tracker's submenu and the context a contributed menu builder is handed. A read that failed is
-// not cached, and an entry is dropped when the file changes on disk (watchRomFiles, invalidateAssetRom).
+// not cached. A path's entries are dropped when a system is booted from it (add, load, reload, any in-place rebuild)
+// and when the file watcher reports it changed, in a host that watches; every entry is dropped when the App mounts
+// (watchRomFiles). Patch ROM in Place drops the bytes of the ROM it rewrites (invalidateAssetRom). A file rewritten by
+// anything else stays cached until one of these happens.
 
 import { romPatterns } from "../../../src/fileSelection";
 import type { TrackerIntegration } from "@retroplug/tracker/trackerIntegration";
@@ -37,8 +40,8 @@ export function cartRomName(backend: Pick<HostBackend, "readFile">, tracker: Tra
   return name;
 }
 
-/** Keep both caches true to the files: drop a ROM's entries when the file watcher reports it changed. Returns the
- *  unsubscribe. Everything cached before this call is dropped too, since a change may have gone unheard. */
+/** Keep both caches true to the files: drop a ROM's entries when the systems store says its file may have changed.
+ *  Returns the unsubscribe. Everything cached before this call is dropped too, since a change may have gone unheard. */
 export function watchRomFiles(systems: Pick<SystemsStore, "addOnRomFilesChanged">): () => void {
   assetRomCache.clear();
   cartRomNameCache.clear();
