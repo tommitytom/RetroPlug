@@ -495,7 +495,7 @@ export class SystemsStore {
       if (!late.some((kind) => this.registry!.roleType(kind)!.onConstruct)) continue;
       const rest = e.builtWithout!.filter((kind) => !late.includes(kind));
       this.flushBeforeDrop(e);
-      const song = this.songs.take(e);
+      const song = this.songs.lift(e);
       const sramBytes = this.backend.readSram(e.id) ?? undefined;
       const roles = this.repair.withLateParsed(e, late);
       const id = this.songs.carry(this.rebuildInPlace(e.id, { sramBytes }, { roles, builtWithout: rest }), song);
@@ -537,7 +537,7 @@ export class SystemsStore {
       const next = this.repair.arrived(e);
       if (!next) continue;
       this.flushBeforeDrop(e);
-      const song = this.songs.take(e);
+      const song = this.songs.lift(e);
       const sramBytes = this.backend.readSram(e.id) ?? undefined;
       const id = this.songs.carry(
         this.rebuildInPlace(e.id, { sramBytes }, { roles: next.roles, savedOrder: next.savedOrder }),
@@ -778,7 +778,7 @@ export class SystemsStore {
     this.flushBeforeDrop(prev); // the OLD cart's sav — the carried battery lands on the new ROM's
     // The working song rides along too, for the same reason the battery does - a version bump that keeps
     // your save should keep your song. Dropped at settle if the new ROM is not a cart that can take it.
-    const song = this.songs.take(prev);
+    const song = this.songs.lift(prev);
     const prepared = this.construct(romPath, "", this.replacementSuffix(id, romPath), undefined, sramBytes);
     if (!prepared) return null;
     return this.songs.carry(this.replaceWith(id, prev, prepared), song);
@@ -881,7 +881,7 @@ export class SystemsStore {
     const prev = findById(this.entries, id);
     if (!prev) return null;
     this.flushBeforeDrop(prev);
-    const song = this.songs.take(prev);
+    const song = this.songs.lift(prev);
     return this.songs.carry(this.rebuildInPlace(id, { sramBytes: this.backend.readSram(id) ?? undefined }), song);
   }
 
@@ -1037,7 +1037,7 @@ export class SystemsStore {
     const live = this.liveEntryFor(id);
     if (!live) return null;
     this.flushBeforeDrop(live);
-    const song = this.songs.take(live);
+    const song = this.songs.lift(live);
     return this.songs.carry(
       this.rebuildInPlace(live.id, { sramBytes: this.backend.readSram(live.id) ?? undefined }),
       song,
@@ -1226,7 +1226,7 @@ export class SystemsStore {
       // A construct-time edit IS a reset, and a reset carries the battery and a work-RAM working song (see reset):
       // the same rows the System menu's Reset runs. (SMS FM Audio is one: read only at construct.)
       this.flushBeforeDrop(e);
-      const song = this.songs.take(e);
+      const song = this.songs.lift(e);
       const rebuilt = this.rebuildInPlace(id, { sramBytes: this.backend.readSram(id) ?? undefined }, { roles });
       return this.songs.carry(rebuilt, song) !== null;
     }

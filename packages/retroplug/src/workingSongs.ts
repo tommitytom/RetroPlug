@@ -261,11 +261,12 @@ export class WorkingSongs {
     }
   }
 
-  /** Lift the working song out of `e` ahead of its teardown. A carry still pending for it wins: a second
-   *  reset inside the boot window would otherwise lift the blank song the cart is still booting into. */
-  take(e: SystemEntry): WorkingSongImage | null {
+  /** The working song to carry out of `e` ahead of its rebuild. A carry still pending for it wins: a second
+   *  reset inside the boot window would otherwise lift the blank song the cart is still booting into. That
+   *  carry stays parked: a rebuild that fails leaves `e` running and still owed its song, and one that
+   *  succeeds forgets `e`, the carry with it. */
+  lift(e: SystemEntry): WorkingSongImage | null {
     const song = this.image(e.id);
-    this.carries.delete(e.id);
     // Flagged edited but byte-identical to a saved song: a song the cart has just LOADED and not yet
     // marked clean (it clears the flag a few blocks after writing the song) - or an edit that happens to
     // match a saved copy. Either way nothing is lost by carrying it clean, and carried edited it would
