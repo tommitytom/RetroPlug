@@ -35,7 +35,8 @@ export class WorkingSongs {
   // No time budget: a carry is keyed by a system id, which dies with its system, so one that waits can
   // only ever land in the cart it was made for. (A budget used to drop it after ~15 s of UI frames, which
   // a host that stops processing audio - the cart frozen mid-boot - spent without the cart moving at all.)
-  private carries = new Map<number, { song: WorkingSongImage }>();
+  // Each holds the ROM of the cart it was parked for, which decides where the song goes: settling reads no file.
+  private carries = new Map<number, { song: WorkingSongImage; rom: Uint8Array }>();
   // Each system's last OBSERVED clean working song: its change signal, whether it matched a saved slot,
   // and how many more frames an unmatched one is re-checked - see observe.
   private observed = new Map<number, { signal: number; dir: number; matched: boolean; retries: number }>();
@@ -251,8 +252,7 @@ export class WorkingSongs {
       this.carries.delete(id);
       this.setWorkingSlot(id, c.song.slot);
       this.expect(id, { ...c.song, slot: c.song.slot ?? e.workingSlot }, ram);
-      const rom = e.romPath ? this.host.backend.readFile(e.romPath) : null;
-      const writes = rom ? tracker.restoreWorkingSong(rom, c.song, ram) : null;
+      const writes = tracker.restoreWorkingSong(c.rom, c.song, ram);
       if (!writes) {
         console.warn(`[systems] working song for system ${id} dropped: this build has no layout to restore it into`);
         continue;
@@ -283,7 +283,11 @@ export class WorkingSongs {
   }
 
   carry(newId: number | null, song: WorkingSongImage | null): number | null {
-    if (newId !== null && song) this.carries.set(newId, { song });
+    if (newId === null || !song) return newId;
+    const romPath = this.host.entry(newId)?.romPath;
+    const rom = romPath ? this.host.backend.readFile(romPath) : null;
+    if (rom) this.carries.set(newId, { song, rom });
+    else console.warn(`[systems] working song for system ${newId} dropped: its ROM cannot be read`);
     return newId;
   }
 

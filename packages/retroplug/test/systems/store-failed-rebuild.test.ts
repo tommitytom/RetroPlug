@@ -3,6 +3,7 @@
 // verb that lifts it is made to fail before the cart has booted.
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
+import { warned } from "../_warnings";
 import type { RoleType } from "@retroplug/core/systemRoles";
 import { MockBackend } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";
@@ -116,6 +117,29 @@ test("an arrived role's refused rebuild keeps the song", () => {
   c.registry.registerRole(hooked("carry-arrived"));
   c.registry.registerRomProvider(() => [{ kind: "carry-arrived", config: {} }]);
   refused(c, () => c.systems.rebuildForArrivedRoles(), false);
+});
+
+test("a reset whose publish throws keeps the song", () => {
+  const c = carrying();
+  const setGraph = c.be.setGraph.bind(c.be);
+  c.be.setGraph = (request) => {
+    if (request.slots.every((s) => s === c.id)) return setGraph(request);
+    throw new Error("the engine is gone");
+  };
+  expect(() => warned(() => c.systems.reset(c.id))).toThrow();
+  c.be.setGraph = setGraph;
+  lands(c);
+});
+
+test("a reset whose resource put throws keeps the song", () => {
+  const c = carrying();
+  const putResource = c.be.putResource.bind(c.be);
+  c.be.putResource = () => {
+    throw new Error("the engine is gone");
+  };
+  expect(() => c.systems.reset(c.id)).toThrow();
+  c.be.putResource = putResource;
+  lands(c);
 });
 
 test("the song a failed swap kept goes when the cart is then replaced on purpose", () => {
