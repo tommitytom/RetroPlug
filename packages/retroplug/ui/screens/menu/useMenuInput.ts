@@ -90,8 +90,8 @@ export function useMenuInput({ items, onClose, inputActive }: MenuInputOptions) 
   // id → the row's LVGL object, and the current flat (visible) list. Refs are keyed by stable id (not index) so
   // separators can sit in the list without breaking alignment.
   const refsByIdRef = useRef<Map<string, unknown>>(new Map());
-  // The authoritative focus cursor (a ref, not React state: the highlight is LVGL-native). Moved only by
-  // explicit nav / click / rebuild.
+  // The authoritative focus cursor, a ref so a handler reads the row the same event just moved to; `focusedId`
+  // paints it. Moved only by explicit nav / click / rebuild.
   const focusedIdRef = useRef<string>("");
   // Edge-detected stick nav (a held stick fires one move, not a stream). Its own direction state, separate
   // from useGamepadInput's - this one drives the menu.

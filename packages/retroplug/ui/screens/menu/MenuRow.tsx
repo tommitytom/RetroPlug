@@ -99,7 +99,7 @@ function ActionCyclerRow(props: MenuRowProps) {
     e?.stopPropagation?.();
     run();
   };
-  // No flex-grow anywhere: lv_binding_js's flex pipe
+  // No flex-grow on the action element: lv_binding_js's flex pipe
   // (deps/dpf.js/deps/lv_binding_js/src/render/react/core/style/pipe/flex.ts) silently drops
   // `flex-grow` unless the CHILD's own style also says `display: "flex"`, which would turn a label
   // into a flex container. The row leans on `space-between` instead (read off the container, so it

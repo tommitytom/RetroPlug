@@ -2,11 +2,11 @@
 // tracker asset lists took so that patching an asset costs no extra level of menu.
 //
 // test/menu/*.test.ts already proves the MODEL side (that an asset row carries its verbs rather than children).
-// What only this can prove is the renderer's half, which lives entirely in ui/screens/menu (useMenuInput.ts, MenuRow.tsx) and has no other cover:
-// that a focused row lays out as `[0] <name>  <  verb  >` and an unfocused one is just its name, that
-// Left/Right re-render it onto the next verb without moving focus, that the pick wraps, that the two arrows
-// hold the SAME pixels whatever verb sits between them, and that Enter runs the verb the row is showing at
-// that moment - the renderer owns which verb that is, so nothing downstream can be asked.
+// What only this can prove is the renderer's half (ui/screens/menu's useMenuInput.ts and MenuRow.tsx; the wrap
+// arithmetic alone is test/menu/menu-nav.test.ts's): that a focused row lays out as `[0] <name>  <  verb  >` and an
+// unfocused one is just its name, that Left/Right re-render it onto the next verb without moving focus, that the pick
+// wraps, that the two arrows hold the SAME pixels whatever verb sits between them, and that Enter runs the verb the
+// row is showing at that moment - the renderer owns which verb that is, so nothing downstream can be asked.
 //
 // Driven on trackfix (the fixture tracker cart; the runner puts it and the fixture console on the pack path), whose
 // Patches list is addable, so each row carries all three of Export / Replace / Delete. Delete is the one verb that

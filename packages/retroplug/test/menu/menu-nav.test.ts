@@ -39,6 +39,9 @@ test("only a fresh press wraps at an edge", () => {
   const none = flattenMenu([row("sep", { kind: "separator" }), row("off", { disabled: true })], new Set());
   expect(nextRow(none, 1, 1, true)).toBe(-1);
   expect(nextRow(none, 1, -1, true)).toBe(-1);
+  const one = flattenMenu([row("a")], new Set());
+  expect(nextRow(one, 0, 1, true)).toBe(0);
+  expect(nextRow(one, 0, 1, false)).toBe(-1);
 });
 
 test("an action index steps round its list and stays inside one that shrank", () => {
