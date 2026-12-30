@@ -335,3 +335,42 @@ RUN apt-get update \
  && rm -f /etc/ssh/ssh_host_*
 COPY start-sshd.sh /usr/local/bin/start-sshd
 RUN chmod +x /usr/local/bin/start-sshd
+
+# Orca, so `orca serve` can run in this container and a browser can drive its
+# worktrees (start-orca-serve.sh, started by postStartCommand). Always
+# installed: this container has a single user, so there is nothing to gate.
+#
+# Ubuntu 24.04 (noble) carries the 64-bit time_t renames, so six of these take
+# the `t64` suffix -- on a Debian bookworm base the same packages are unsuffixed
+# and a t64 name fails outright.
+#
+# The AppImage is extracted rather than run: FUSE needs libfuse2 and /dev/fuse,
+# neither of which a devcontainer has by default.
+#
+# The list is deliberately self-contained: xvfb and libgtk-3-0t64 appear in the
+# Reaper/headless block above too, and apt no-ops on the duplicate. Trimming them
+# would tie Orca's deps to that unrelated block staying as it is.
+#
+# dpkg --print-architecture, not TARGETARCH: the latter is only populated under
+# BuildKit, and is empty on a plain docker build.
+ARG ORCA_VERSION=1.4.265
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      xvfb libgtk-3-0t64 libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libgbm1 \
+      libasound2t64 libxtst6 libcups2t64 libdrm2 libxkbcommon0 libpango-1.0-0 \
+      libcairo2 libatspi2.0-0t64 libxcomposite1 libxdamage1 libxfixes3 \
+      libxrandr2 libxrender1 libx11-xcb1 libxcb-dri3-0 libxss1 \
+ && rm -rf /var/lib/apt/lists/* \
+ && arch="$(dpkg --print-architecture)" \
+ && case "$arch" in \
+      amd64) appimage=orca-linux.AppImage ;; \
+      arm64) appimage=orca-linux-arm64.AppImage ;; \
+      *) echo "Orca has no Linux build for architecture '$arch'" >&2; exit 1 ;; \
+    esac \
+ && mkdir -p /opt/orca && cd /opt/orca \
+ && curl -fsSL "https://github.com/stablyai/orca/releases/download/v${ORCA_VERSION}/${appimage}" -o orca.AppImage \
+ && chmod +x orca.AppImage \
+ && ./orca.AppImage --appimage-extract >/dev/null \
+ && rm -f orca.AppImage \
+ && chmod -R a+rX /opt/orca/squashfs-root \
+ && printf '%s\n' "$ORCA_VERSION" > /opt/orca/VERSION

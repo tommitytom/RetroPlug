@@ -1,6 +1,33 @@
 {
   "providers": {
-    "sglang": {
+    "sglang-fn": {
+      "baseUrl": "http://172.17.0.1:8011/v1",
+      "api": "openai-completions",
+      "apiKey": "dummy",
+      "compat": {
+        "supportsDeveloperRole": false,
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": true
+      },
+      "models": [
+        {
+          "id": "Qwen3.8-Flash-Next-NVFP4-SSD-Stream",
+          "reasoning": true,
+          "contextWindow": 262144,
+          "maxTokens": 16384,
+          "thinkingLevelMap": {
+            "off": "none",
+            "minimal": "none",
+            "low": "low",
+            "medium": "medium",
+            "high": "xhigh",
+            "xhigh": "xhigh",
+            "max": "xhigh"
+          }
+        }
+      ]
+    },
+    "sglang-27b": {
       "baseUrl": "http://172.17.0.1:8010/v1",
       "api": "openai-completions",
       "apiKey": "sglang",

@@ -3,7 +3,8 @@
   "build": {
     "dockerfile": "Dockerfile",
     "args": {
-      "CONTAINER_APT_PROXY": "${localEnv:CONTAINER_APT_PROXY}"
+      "CONTAINER_APT_PROXY": "${localEnv:CONTAINER_APT_PROXY}",
+      "ORCA_VERSION": "1.4.265"
     }
   },
   "workspaceMount": "source=${localWorkspaceFolder}/..,target=/workspaces,type=bind,consistency=cached",
@@ -19,7 +20,24 @@
   // bind mount one level above the repo), so it survives rebuilds without a
   // Docker volume. post-create.sh symlinks ~/.claude and ~/.claude.json to it.
   "containerEnv": {
-    "TZ": "${localEnv:TZ}"
+    "TZ": "${localEnv:TZ}",
+    // `orca serve` runs in this container and a browser drives it; see
+    // start-orca-serve.sh. The address is what serve advertises in its pairing
+    // URL, so it has to be reachable from the browser's machine -- a name that
+    // resolves there, not the container's own address. Override per machine
+    // with RETROPLUG_ORCA_SERVE_ADDRESS.
+    // Two things that are not obvious the first time:
+    //   - Pair a client with the URL in /workspaces/.orca-state/pairing-url,
+    //     rewritten on every start. start-orca-serve.sh runs serve under a pty
+    //     to get it at all: a supervised serve redacts its own pairing URL when
+    //     stdout is not a terminal. Paired devices persist in .orca-state, so a
+    //     restart keeps them and no re-pairing is needed.
+    //   - A browser client keeps its own workspace directory + nest-workspaces
+    //     settings in localStorage; the host cannot supply them. Set them once per
+    //     browser, to /workspaces with nesting off, so new worktrees land beside
+    //     RetroPlug-main rather than inside the container's home.
+    "ORCA_SERVE_PORT": "6771",
+    "ORCA_SERVE_ADDRESS": "${localEnv:RETROPLUG_ORCA_SERVE_ADDRESS:idiot-box.lan}"
   },
   "remoteEnv": {
     // Optional SSH access for tooling on another machine; see start-sshd.sh.
@@ -29,8 +47,11 @@
     // postStartCommand as a `docker exec -e` argument, newlines intact.
     "DEVCONTAINER_SSH_PUBLIC_KEY": "${localEnv:DEVCONTAINER_SSH_PUBLIC_KEY}"
   },
-  // Published on the Docker host's loopback only, on a port unique to this project.
-  "appPort": ["127.0.0.1:2204:22"],
+  // sshd is published on the Docker host's loopback only, on a port unique to
+  // this project. Orca's serve port is published on every interface instead:
+  // the browser that drives it runs on another machine, and pairing -- a device
+  // token the client has to present -- is what gates access, not the network.
+  "appPort": ["127.0.0.1:2204:22", "6771:6771"],
   // Pass through the physical hardware attached to the host so agents can drive + observe it:
   //   /dev/ttyACM0       the Everdrive N8 Pro's USB-serial port (VID:PID 38df:0017, cdc_acm on the
   //                      host) -> `retroplug-cli n8-bridge`.
@@ -73,7 +94,7 @@
   ],
   "mounts": ["source=retroplug-sshd-keys,target=/etc/ssh/keys,type=volume"],
   "postCreateCommand": "bash .devcontainer/post-create.sh",
-  "postStartCommand": "bash .devcontainer/hw-usb-perms.sh 2>/dev/null; true; sudo -E /usr/local/bin/start-sshd vscode",
+  "postStartCommand": "bash .devcontainer/hw-usb-perms.sh 2>/dev/null; true; sudo -E /usr/local/bin/start-sshd vscode; bash .devcontainer/start-orca-serve.sh",
   "customizations": {
     "vscode": {
       "extensions": [
