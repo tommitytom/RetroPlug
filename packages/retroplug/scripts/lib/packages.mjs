@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The TS package generator (docs/modular-graph-phase-f1-design.md section 3): from the product list and the packages'
-// manifests, writes the eight gitignored modules the shell builds against.
+// manifests, writes the nine gitignored modules the shell builds against.
 //
 //   packages/retroplug/src/generated/packages.ts     the app's registrations, in product order (the list's, then the
 //                                                    shell): the roles buildAppRegistry applies, the ROM
@@ -34,6 +34,8 @@
 //                                                    reads, one import per declaring package, in product
 //                                                    order. Types and constants alone, so the planner's
 //                                                    bundle carries no node module and no schema
+//   packages/retroplug/src/generated/apiLevel.ts     RetroPlug's pack API level, RP_API_LEVEL as rp_pack.h defines it,
+//                                                    for the TS parts' loader
 //   packages/retroplug/ui/generated/menus.ts          the packages' UI contributions, in product order, and the checks
 //                                                    their rows and builders are held to at load. Imported only by
 //                                                    ui/, so no other bundle carries a menu contribution
@@ -626,7 +628,7 @@ function nodeTable(packages, product = UNION) {
     // Any other product's list is the desktop list's with packages dropped, so its nodes keep their relative order and
     // gain the positions they hold in THIS product: the host numbers the nodes it is handed by the order it registers
     // them in (ScriptHost::spanLabelFor), so the labels are positional at run time and a hole at a dropped package
-    // would be nothing (design 7.1, E6). In the plugin rp.lsdj.serial-out is 22, not 23.
+    // would be nothing (design 7.1, E6). In the plugin rp.lsdj.serial-out is 20, not 21.
     labels.forEach((label, i) => {
       byType.get(byLabel.get(label).node.type).node.label = FIRST_LABEL + i;
     });

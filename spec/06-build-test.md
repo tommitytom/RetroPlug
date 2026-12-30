@@ -760,16 +760,15 @@ The kind tables are three more (`kindDataRegistry`, `kindItemsRegistry`, `contri
 **Every list but `desktop` gets its own tree**, and its own bundles (the control plane and the React UI as one
 shared module set, plus the script nodes and the render worker): `generate({ product })` (the
 CLI's `--product` with `--build-dir`, or `--products-dir` for the typecheck's tree) writes
-`build/products/<name>/packages/retroplug/{src,ui}/generated/` (`plugin`'s and `packs-host`'s), in the shell's shape,
-with a `tsconfig.json` over it that `pnpm typecheck` runs for every list but `desktop`
+`build/products/<name>/packages/retroplug/{src,ui,cli}/generated/` (`plugin`'s and `packs-host`'s), in the shell's
+shape, with a `tsconfig.json` over it that `pnpm typecheck` runs for every list but `desktop`
 (into `packages/retroplug/.products/`, so the typecheck creates no `build/` for a build to mistake for a configured
-tree); the shell's own tree (generated from the `desktop` list) is the one CLI tree there is. The shell's sources
-read their `../generated/*` modules through esbuild's `onResolve`
+tree). The shell's sources read their `../generated/*` modules through esbuild's `onResolve`
 ([tools/product-generated.js](../tools/product-generated.js)): a bundle built for a product answers those relative
 imports with the product's file. A product list is validated as the `desktop` list is, and it must be a SUBSEQUENCE of
-the `desktop` list, in its relative order; its script-node span labels are its own positions (the plugin and the
-desktop both number their six script nodes 16 to 21; the carts' sync nodes are their packs' and take their labels at
-load). **The `desktop` list** (`retroplug.products.desktop`) is the union and the reference every other list is held
+the `desktop` list, in its relative order; its script-node span labels are its own positions (the desktop's
+six script nodes are 16 to 21 and the plugin's five 16 to 20; the carts' sync nodes are their packs' and take their
+labels at load). **The `desktop` list** (`retroplug.products.desktop`) is the union and the reference every other list is held
 to, in both languages: the shell's own tree (`src/generated`, `ui/generated`, `cli/generated`) is generated from it,
 so the typecheck and the pure tier see every package, and `retroplug-node`, `retroplug-render-host-test` and the test
 binaries that take the whole list name it (`RP_DESKTOP_PACKAGES`). **`desktop` and `plugin`** are the shipped lists:

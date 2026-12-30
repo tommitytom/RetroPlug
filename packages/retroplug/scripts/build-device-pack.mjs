@@ -264,7 +264,8 @@ function nearestManifest(start) {
 /** Every @retroplug package a scenario's package.json declares, in `dependencies` or in `retroplug.requires` (whose names
  *  the workspace links as it does a dependency, .pnpmfile.cjs), by its real directory: a scenario may import what its
  *  package already depends on, and nothing else. Each dependency is found through that package's node_modules link (the
- *  workspace's), so a package moved or renamed is followed rather than guessed at from its specifier. A missing or unreadable manifest, and a dependency the workspace has not installed, are no dependency. */
+ *  workspace's), so a package moved or renamed is followed rather than guessed at from its specifier. A
+ *  missing or unreadable manifest, and a dependency the workspace has not installed, are no dependency. */
 function declaredDependencyDirs() {
   const found = nearestManifest(PACK_DIR);
   if (!found) return [];
@@ -640,9 +641,9 @@ console.log("  ok: no library calls outside MicroQuickJS's stdlib, in the pack o
 
 // ---- a scenario ---------------------------------------------------------------------------------------------------
 
-/** The package's control-plane modules: the ones its manifest names as `app`, `ui`, `views` and `cli` (zod, the
- *  stores, the desktop's menus, views and tools), as `{ member, path }`. They are what the whole-core scan must skip, and a core module may
- *  not import them. */
+/** The package's control-plane modules: the ones its manifest names as `app`, `ui`, `views` and `cli` (zod, the stores,
+ *  the desktop's menus, views and tools), as `{ member, path }`. They are what the whole-core scan must skip, and a core
+ *  module may not import them. */
 function controlPlaneEntries() {
   const found = nearestManifest(PACK_DIR);
   if (!found) return [];
@@ -657,9 +658,9 @@ function controlPlanePaths() {
 }
 
 /** The package's portable core: every module under its ts/ but its tests and its control-plane half (the modules its
- *  manifest names as `app`, `ui`, `views` and `cli`, and the directory of one that is its directory's index - a `ts/ui/index.ts`
- *  marks the whole ts/ui tree as the menu's). A scenario is how a package proves that core on the engine, and the
- *  scenario's own bundle keeps only what it reaches, so the scan has to see the rest. */
+ *  manifest names as `app`, `ui`, `views` and `cli`, and the directory of one that is its directory's index - a
+ *  `ts/ui/index.ts` marks the whole ts/ui tree as the menu's). A scenario is how a package proves that core on the
+ *  engine, and the scenario's own bundle keeps only what it reaches, so the scan has to see the rest. */
 function coreModules() {
   const controlPlane = controlPlanePaths();
   const excluded = new Set(controlPlane);
@@ -836,7 +837,7 @@ try {
 const reference = (lines.join("\n") + "\n").replace(/\r\n/g, "\n");
 // The ids the definitions register, in their order: what a binary that carries the pack registers its types under.
 const typeIds = lines.filter((l) => l.startsWith("{")).map((l) => JSON.parse(l).id);
-if (typeIds.length === 0) fail("registers no node type (graph/register.ts's registerScriptNodes)");
+if (typeIds.length === 0) fail("registers no node type (packages/core/ts/register.ts's registerScriptNodes)");
 // A package's script pack registers types under its package id (docs/downloadable-packs-part6-design.md section 1),
 // which the toolchain's caller names with --types-under; a test pack passes none.
 if (args.typesUnder) {
