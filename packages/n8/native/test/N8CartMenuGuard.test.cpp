@@ -39,6 +39,8 @@ using retroplug::test::FakeN8;
 using rp::n8::test::Rig;
 using rp::n8::test::LateCfgPort;
 using rp::n8::test::ByteAtATimePort;
+using rp::n8::test::Said;
+using rp::n8::test::SayingPort;
 using rp::n8::test::tempDir;
 using rp::n8::test::kGameBattery;
 using rp::n8::test::saveOf;
@@ -836,45 +838,6 @@ TEST_CASE("a config read that timed out on a raw link leaves a tail the guard do
     std::this_thread::sleep_for(std::chrono::milliseconds(100));  // a few turns of the guard's scan
     CHECK_FALSE(host.link().atMenu());
 }
-
-namespace {
-
-// Bytes the cart says when a case tells it to, whole or in part: they are in the port's input from then on, for
-// whichever read comes first.
-struct Said {
-    std::mutex mu;
-    Bytes      bytes;
-    void say(Bytes more) {
-        std::lock_guard<std::mutex> l(mu);
-        bytes = std::move(more);
-    }
-    bool heard() {
-        std::lock_guard<std::mutex> l(mu);
-        return bytes.empty();
-    }
-};
-
-class SayingPort : public retroplug::test::FakeN8Port {
-public:
-    SayingPort(FakeN8& dev, Said& said) : FakeN8Port(dev), said_(said) {}
-    std::size_t read(std::uint8_t* b, std::size_t n, std::uint32_t timeoutMs) override {
-        {
-            std::lock_guard<std::mutex> l(said_.mu);
-            const std::size_t take = std::min(n, said_.bytes.size());
-            if (take) {
-                std::copy_n(said_.bytes.begin(), take, b);
-                said_.bytes.erase(said_.bytes.begin(), said_.bytes.begin() + static_cast<std::ptrdiff_t>(take));
-                return take;
-            }
-        }
-        return FakeN8Port::read(b, n, timeoutMs);
-    }
-
-private:
-    Said& said_;
-};
-
-}  // namespace
 
 TEST_CASE("a scan left inside an ack is quiet for a read once the cart has said nothing for 250 ms",
           "[n8][link]") {

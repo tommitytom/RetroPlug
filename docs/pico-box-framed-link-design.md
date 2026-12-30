@@ -184,8 +184,7 @@ The six tasks landed as planned; follow-up passes took the reviews' findings. Wh
   sets off the re-send; the desktop link does the same.
 - **Section 3: a raw link that hears an ack probes the link again**, once per connect, and never with a split SysEx
   half written. A BlipToaster that reads the connect's `F4 00` after the 100 ms window is in its sticky link mode and
-  drops unframed messages; the late ack is how the box finds out. The desktop's `N8Link` has the same gap and does not
-  re-probe: spec/07 lists it.
+  drops unframed messages; the late ack is how the box finds out. The desktop's `N8Link` does the same.
 - **Section 3: no probe is written in the drain that hears the menu's `'k'`**: the box leaves the link at once, and a
   fresh probe's answer could land after the boot's 20 ms flush and shift its replies.
 - **Section 4: no boot runs with the link connected.** `health_check`'s menu return and the boot block both disconnect

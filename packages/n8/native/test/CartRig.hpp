@@ -74,6 +74,41 @@ public:
     }
 };
 
+// Bytes the cart says when a case tells it to, whole or in part: they are in the port's input from then on, for
+// whichever read comes first.
+struct Said {
+    std::mutex mu;
+    Bytes      bytes;
+    void say(Bytes more) {
+        std::lock_guard<std::mutex> l(mu);
+        bytes = std::move(more);
+    }
+    bool heard() {
+        std::lock_guard<std::mutex> l(mu);
+        return bytes.empty();
+    }
+};
+
+class SayingPort : public retroplug::test::FakeN8Port {
+public:
+    SayingPort(FakeN8& dev, Said& said) : FakeN8Port(dev), said_(said) {}
+    std::size_t read(std::uint8_t* b, std::size_t n, std::uint32_t timeoutMs) override {
+        {
+            std::lock_guard<std::mutex> l(said_.mu);
+            const std::size_t take = std::min(n, said_.bytes.size());
+            if (take) {
+                std::copy_n(said_.bytes.begin(), take, b);
+                said_.bytes.erase(said_.bytes.begin(), said_.bytes.begin() + static_cast<std::ptrdiff_t>(take));
+                return take;
+            }
+        }
+        return FakeN8Port::read(b, n, timeoutMs);
+    }
+
+private:
+    Said& said_;
+};
+
 inline std::string tempDir() {
     const auto dir = std::filesystem::temp_directory_path() / "rp-n8-cartjobs-test";
     std::filesystem::create_directories(dir);

@@ -11,14 +11,15 @@
 // by default: a note byte in a window about a third of a second in sends it to ERROR:40, and it can be silent for a
 // boot time), and a game started from the cart's own browser (startFromBrowser: the config block reads zero while the
 // OS loads it, and a FIFO byte arriving then is read as one of the OS's MCU status replies, ERROR:40, and the game
-// never starts), and plays BlipToaster's end of the reliable link while a game that speaks it runs (its acks late, never,
-// or reporting every frame damaged, when a case asks, and an ack for bytes that came unframed, as the ROM writes one).
+// never starts), and plays BlipToaster's end of the reliable link while a game that speaks it runs (its acks late, a connect's
+// sync's among them, never, or reporting every frame damaged, when a case asks, and an ack for bytes that came unframed, as the ROM writes one).
 // Every event (a FIFO write, a battery read, a file block) lands in one ordered log, and every byte a port took is kept
 // as it came (wire()), but a refused expansion-volume write's, which never reached the cart.
 //
 // Shared by retroplug-n8-test (Ops.test.cpp: the menu and the operations; N8MenuGuard.test.cpp and
 // N8Provider.test.cpp; N8Host.test.cpp and N8CartLink.test.cpp: the host and the cart's device link; through
-// CartRig.hpp N8CartJobs, N8CartStorage, N8CartRelease and N8CartMenuGuard: the jobs, the pause and the menu guard,
+// CartRig.hpp N8CartJobs, N8CartStorage, N8CartRelease, N8CartMenuGuard and N8CartLateSync: the jobs, the pause, the
+// menu guard and a link framed late,
 // against N8Host with no engine; FakeN8.test.cpp: the model itself),
 // retroplug-engine-graph-test (N8Adapters.test.cpp: the production adapters behind a real Engine) and the test host, retroplug-host (a
 // test:native session through the real facet, packages/native/src/main.cpp), so all of them drive one model of the
@@ -81,6 +82,8 @@ struct FakeN8 {
     bool                     linkRom = false;       // the running game answers the reliable link (BlipToaster)
     bool                     linkDeaf = false;      // ... until it stops answering (it read no frame and acks nothing)
     int                      linkAckDelayMs = 0;    // how long the game takes to write a frame's ack back
+    int                      lateSyncs = 0;         // the next N syncs find the game busy: it reads its FIFO, the sync
+    int                      lateSyncMs = 0;        // ... and what follows it, only this long after, and acks it then
     bool                     linkDamaged = false;   // every frame reaches the game damaged, and it says so each time
     int                      chatterMs = 0;          // writes a byte on the back-channel this often (0: never)
     bool                     chatterGarbles = false; // ... left for the host's next read, as one said between reads is
@@ -315,7 +318,12 @@ private:
         std::deque<std::uint8_t>              bytes;
         bool                                  whenDue = false;  // a menu's answer: only once due, whatever is written
     };
-    void replyAck(std::initializer_list<std::uint8_t> bytes) { replyAfter(dev_.linkAckDelayMs, bytes); }
+    void replyAck(std::initializer_list<std::uint8_t> bytes) {
+        if (std::chrono::steady_clock::now() < linkBusyUntil_)  // a late sync's game, which no write of the host's hurries
+            acks_.push_back({linkBusyUntil_, std::deque<std::uint8_t>(bytes), true});
+        else
+            replyAfter(dev_.linkAckDelayMs, bytes);
+    }
     // A reply the cart writes `delayMs` from now (0: at once), queued with what the game owes, as an ack is. `whenDue`
     // keeps a write of the host's from handing it over early (releaseAcks), as the menu's answer to '*t' is.
     void replyAfter(int delayMs, std::initializer_list<std::uint8_t> bytes, bool whenDue = false) {
@@ -665,6 +673,10 @@ private:
                 next_ = b;
                 linkOn_ = true;
                 ++dev_.syncs;
+                if (dev_.lateSyncs > 0) {
+                    --dev_.lateSyncs;
+                    linkBusyUntil_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(dev_.lateSyncMs);
+                }
                 replyAck({0xF5, next_,
                           static_cast<std::uint8_t>(dev_.syncAckLast >= 0 ? dev_.syncAckLast : (next_ - 1) & 0x7F)});
                 link_ = Idle;
@@ -728,6 +740,7 @@ private:
     int                      busyAnswers_ = 0;   // the '*t's that stretch has answered
     int                      resetsSeen_ = 0;    // the dev's consoleResets this port's parsers have caught up with
     bool                     linkOn_ = false;    // a sync has turned the game's link on
+    std::chrono::steady_clock::time_point linkBusyUntil_{};  // a late sync's game reads its FIFO again (lateSyncs)
     bool                     ackOwed_ = false;   // an unframed byte arrived with the link on: an ack is due
     enum { Idle, WantSync, WantSeq, InMsg, WantSum } link_ = Idle;
     std::uint8_t             next_ = 0, seq_ = 0;

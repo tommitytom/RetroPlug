@@ -174,9 +174,14 @@ Everdrive N8 Pro's cart FIFO, so the console itself plays. One-way, host to cart
   answer that probe is taken for a game, and the job is refused as at a game (a retry works). While it says menu, `push`
   answers false and counts, the ring, the reliable window and any pending note release are discarded, and nothing is
   written; leaving the menu re-runs the link probe, which flushes the input before its sync, as does the connect-time
-  one, so only the sync's own ack turns the framed link on. Jobs still run there (the SD card is reachable only at the
-  menu), and a cart node's `connected` reads 0: what it pushes there is refused, and a note-off it loses stays owed
-  until a game reads connected again (a note-off to a game that never sounded that note is harmless).
+  one, so only the sync's own ack turns the framed link on. An ack heard later on a raw link is a BlipToaster that read
+  the sync after the probe's 100 ms window, whose link mode drops unframed messages: the link is probed once more, once
+  a connect (or a game the menu was left for), between two messages and once no probe of the guard's awaits its answer
+  (the link probe flushes the input, which would lose a `k`). Until then no read is quiet, and what the ring holds waits
+  and goes out behind the probe, framed; it takes the serial thread's 100 ms at most, as the connect's does. Jobs still
+  run there (the SD card is reachable only at the menu), and a cart node's `connected` reads 0: what it pushes there is
+  refused, and a note-off it loses stays owed until a game reads connected again (a note-off to a game that never
+  sounded that note is harmless).
   Settings > N8's status row says "At the N8 menu (not streaming)".
   - **What is left exposed.** The guard knows the cart is at its menu only once the `k` is heard, so bytes written
     before it reach the menu: raw, up to about a second plus one probe cadence (250 ms) of MIDI after a RESET, since the

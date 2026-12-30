@@ -45,8 +45,8 @@ public:
     // like OnConnected, so it is never mutated while the thread reads it. `backChannelQuiet` is false while the cart
     // may be about to acknowledge an outstanding frame, or to answer the guard's probe: anything that reads a reply off
     // the port must wait for a quiet turn, since an ack (or the menu's 'k') landing inside that read is taken for the
-    // reply's first bytes and the reply's tail is then parsed as link traffic. A turn is quiet with nothing outstanding
-    // and no probe of the guard's awaiting its answer (100 ms at most), or once the cart has said nothing for the
+    // reply's first bytes and the reply's tail is then parsed as link traffic. A turn is quiet with nothing outstanding,
+    // no probe of the guard's awaiting its answer (100 ms at most) and no second link probe due (a late ack's), or once the cart has said nothing for the
     // pause's ack bound (250 ms) since the oldest outstanding frame first went out: a cart at its menu acknowledges
     // nothing, and would otherwise never give a read a turn. Nor is a turn quiet halfway through an ack, until the cart
     // has said nothing for that same bound. On a raw link a turn is quiet only between two messages: a read may come
@@ -196,7 +196,9 @@ public:
     // BlipToaster's reliable link (transport/N8ReliableLink.hpp). On connect the serial thread sends a sync (F4) and
     // listens ~100 ms for the ROM's ack on the cart's USB back-channel: a ROM that answers gets framed MIDI and
     // re-sends of whatever an NTSC DMC-DMA halt loses - the same sender, and so the same recovery, as the plugin's
-    // emulated N8; one that does not (any other MIDI ROM, an older BlipToaster) gets raw MIDI.
+    // emulated N8; one that does not (any other MIDI ROM, an older BlipToaster) gets raw MIDI. An ack heard later on a
+    // raw link is a ROM that read the sync after the window, whose link mode drops unframed messages: the link is
+    // probed once more, once for a connect or a game started from the menu (the same 100 ms, on the serial thread).
     bool          reliable() const { return reliable_.load(std::memory_order_acquire); }
     std::uint64_t linkResends() const { return linkResends_.load(std::memory_order_relaxed); }
     std::uint64_t linkOutstanding() const { return linkOutstanding_.load(std::memory_order_relaxed); }
@@ -260,6 +262,8 @@ private:
     void drainForJob(TimedChunk& chunk, bool& have);     // serial thread: what was pushed before the pause goes out
     void stopStreaming();                                // serial thread: stop and close the port (AfterJob::Stop)
     void probeLink();                                    // serial thread: sync + listen for an ack
+    // serial thread: a late ack's second probe, once it may go. True while the stream must wait for it.
+    bool lateProbeHold(std::int64_t now);
     void serviceLink(std::int64_t now);                  // serial thread: read acks, send re-sends
     void readBackChannel();                              // serial thread: the cart's back-channel: acks, the menu's 'k'
     // serial thread: whatever the reliable link is due to re-send at `now`, the turn's own timestamp: the same one the
@@ -354,6 +358,10 @@ private:
     // The reliable link: owned by the serial thread (null = raw); the atomics are its stats for other threads.
     std::unique_ptr<rp::N8ReliableSender> rel_;
     std::atomic<bool>          reliable_{false};
+    // Serial thread: an ack heard on a raw link has its probe due, and whether this connect (or the game a menu was
+    // left for) has had it.
+    bool                       lateProbeDue_ = false;
+    bool                       lateProbed_   = false;
     std::atomic<std::uint64_t> linkResends_{0};
     std::atomic<std::uint64_t> linkOutstanding_{0};
     std::atomic<std::int64_t>  linkRttMinNs_{-1};

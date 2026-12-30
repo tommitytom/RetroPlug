@@ -115,6 +115,8 @@ bool N8Link::connect(const std::string& port) {
     // (not the menu), which streams, and the stream's own probe asks again at its first turn.
     atMenu_.store(false, std::memory_order_relaxed);
     guard_.reset();
+    lateProbeDue_ = false;
+    lateProbed_   = false;
     if (menuCheck_) {
         try {
             // What the cart said after the handshake is not this check's answer: a flush leaves its reply on its own.
@@ -251,9 +253,12 @@ bool N8Link::runPaused(PausedJob job) {
 void N8Link::probeLink() {
     // Whatever the port already holds goes before the sync: a seed check that timed out at connect can leave the tail
     // of its reply in the input, and bytes that spell the ack's own F5 <next> would turn the framed link on for a ROM
-    // that reads no frames. Nothing is owed at either probe site (connect, before any frame; leaveMenu, after a guard
-    // probe nothing answered), so no real ack is dropped.
+    // that reads no frames. Nothing is owed at any probe site, so no reply is lost: at connect no frame has gone, at
+    // leaveMenu the menu is left on the config block and no probe is awaited, a stalled window's two probes heard
+    // nothing, and a late ack's probe waits until none of the guard's is awaited, on a raw link, which owes no acks of
+    // its own (every reply an Edio call is owed is read inside that call).
     flushPort();
+    lateProbeDue_ = false;
     // The link's sync, and its ack listened for here until the window closes (transport/N8LinkProbe.hpp).
     rel_.reset();
     reliable_.store(false, std::memory_order_release);
@@ -322,7 +327,35 @@ void N8Link::readBackChannel() {
         std::fprintf(stderr, "\n");
     }
     if (n && rel_) rel_->onBackChannel(buf, n, now);
-    if (menuCheck_) guard_.hear(buf, n);
+    if (!menuCheck_) return;
+    const std::uint64_t acks = guard_.acksHeard();
+    guard_.hear(buf, n);
+    // An ack on a link taken for raw: the ROM speaks the link and answered the sync after the probe's window
+    // (BlipToaster read it late), and is in its link mode, which drops unframed messages. The link is probed again,
+    // once (lateProbeHold). Heard through the guard's scan, so a link with no guard stays raw.
+    if (guard_.acksHeard() != acks && !rel_ && linkAllowed_ && !lateProbed_ && !guard_.atMenu()) {
+        lateProbed_   = true;
+        lateProbeDue_ = true;
+    }
+}
+
+// The late ack's probe, at the first turn it may go: between two messages of the raw stream (its sync inside one would
+// cut it short), and with none of the guard's probes awaiting its answer (probeLink flushes the input and reads it for
+// 100 ms, which would lose the menu's 'k'). True while it waits for the guard's answer with no message open: what goes
+// out raw then is dropped by the ROM, so the ring and a release wait, 100 ms at most, and go out behind the probe,
+// framed. A message left open streams on to its end.
+bool N8Link::lateProbeHold(std::int64_t now) {
+    if (!lateProbeDue_ || !betweenMessages()) return false;
+    if (menuProbeAwaited(now)) return true;
+    probeLink();
+    if (!rel_) return false;
+    // The stream may run on the status its last raw message set, and what the ring holds was pushed meaning that one:
+    // the sender starts from it (a status with no data yet is no message, so nothing is framed). The raw stream's books
+    // end here, as at the menu: no later raw stream runs on them.
+    if (streamStatus_ != 0) rel_->send(&streamStatus_, 1, [](const std::uint8_t*, std::size_t, int) {});
+    wireStatus_   = 0;
+    streamStatus_ = 0;
+    return false;
 }
 
 // Whatever the reliable link is due to re-send at `now`, out. Held while the menu guard looks (menuHold): a cart at its
@@ -434,6 +467,7 @@ void N8Link::enterMenu() {
     wireOpenSinceNs_ = 0;
     wireStatus_      = 0;
     streamStatus_    = 0;
+    lateProbeDue_    = false;  // nothing is written into a menu: leaving it probes the link
     if (rel_) {
         rel_->reset();
         reliable_.store(false, std::memory_order_release);
@@ -451,7 +485,8 @@ void N8Link::enterMenu() {
 void N8Link::leaveMenu() {
     if (traceOn()) std::fprintf(stderr, "[n8link] the cart runs a game: streaming, and probing the link\n");
     // A game started from the cart's own browser may speak the reliable link, and the connect-time probe could not have
-    // told: the frames it would carry start from a sync here.
+    // told: the frames it would carry start from a sync here. It may read that sync late too, as at a connect.
+    lateProbed_ = false;
     if (linkAllowed_) probeLink();
 }
 
@@ -470,6 +505,8 @@ bool N8Link::quietForRead(std::int64_t now) const {
     // A probe of the guard's whose answer may still be coming: a 'k' read inside a reply would be taken for its first
     // byte, and lost to the guard.
     if (menuProbeAwaited(now)) return false;
+    // Nor while a late ack's link probe is due: its sync's ack would be the reply's first bytes.
+    if (lateProbeDue_) return false;
     // Nor halfway through an ack, whose tail would be the reply's first bytes. A cart that has gone silent for the ack
     // bound is not sending that tail, and the scan then counts as between acks, so a lone F5 does not hold the reads
     // back for good. The scan keeps its place: a tail that comes late is still read as the ack's.
@@ -538,6 +575,7 @@ void N8Link::streamLoop() {
             if (rel_ || menuCheck_) readBackChannel();
             const std::int64_t turnNs   = nowNs();
             const bool         menuHeld = menuHold(turnNs);
+            const bool         lateHeld = lateProbeHold(turnNs);
             const bool         quiet    = quietForRead(turnNs);
             backChannelQuiet_.store(quiet, std::memory_order_relaxed);
             if (rel_ && !menuHeld) serviceLinkResends(turnNs);
@@ -560,9 +598,10 @@ void N8Link::streamLoop() {
             // A leaving cart node's held notes (releaseNotes), once what was pushed before them has gone: on a
             // streaming turn, never inside a job's pause, which only the job's own traffic may use, and never at a
             // menu, which reads them as commands.
-            if (!menuHeld) writeReleases(false);
+            if (!menuHeld && !lateHeld) writeReleases(false);
             // Jobs still run at the menu: the battery files and an upload are exactly what its file API is for. Not
-            // while the guard's probe awaits its answer, which the job's first read would take for its reply's.
+            // while the guard's probe awaits its answer, which the job's first read would take for its reply's (a late
+            // ack's link probe waits for that same answer, and goes before the job's drain).
             if (jobPending_.load(std::memory_order_acquire)) {
                 if (menuProbeAwaited(turnNs)) {
                     std::this_thread::sleep_for(std::chrono::microseconds(200));
@@ -584,9 +623,10 @@ void N8Link::streamLoop() {
                 std::this_thread::sleep_for(std::chrono::microseconds(200));
                 continue;
             }
-            if (menuHeld) {
-                // A re-send is due and the guard has not been able to look yet. The chunk in hand is NOT lost: the cart
-                // may be a game that has been quiet for an ack bound, and its note-off must still go.
+            if (menuHeld || lateHeld) {
+                // A re-send is due and the guard has not been able to look yet, or the link is about to be probed
+                // again. The chunk in hand is NOT lost: the cart may be a game that has been quiet for an ack bound,
+                // and its note-off must still go.
                 std::this_thread::sleep_for(std::chrono::microseconds(200));
                 continue;
             }

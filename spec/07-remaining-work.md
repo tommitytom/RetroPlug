@@ -106,7 +106,6 @@ than work.
 **Feature gaps and SDL**
 - [ ] [Raw LSDj Keyboard sync mode](#raw-lsdj-keyboard-sync-mode)
 - [ ] [The CLI's N8 tools stream unframed and unguarded](#the-clis-n8-tools-stream-unframed-and-unguarded)
-- [ ] [The desktop N8 link stays raw on a late sync](#the-desktop-n8-link-stays-raw-on-a-late-sync)
 - [ ] [The SDL standalone replaces the DPF one](#the-sdl-standalone-replaces-the-dpf-one)
 - [ ] [The standalone reopens the last project](#the-standalone-reopens-the-last-project)
 - [ ] [Live memory-region subscription](#live-memory-region-subscription)
@@ -141,7 +140,8 @@ whose section 1 has what the lab's cart showed: an idle menu silent and answerin
 probe during a browser start ERROR:40, the block's clear on every start). Still owed on the cart: the config watch's
 acceptance (its section 5: the block's clear timed at 10 ms on three ROM sizes, then five browser starts each of
 BlipToaster and Akumajou Densetsu under `retroplug-n8-hwtest menuguard ... follow`, framed and raw, no ERROR); and a
-job submitted right after a power-cycle or a RESET to the menu, accepted and promptly.
+job submitted right after a power-cycle or a RESET to the menu, accepted and promptly. And the desktop link's second
+probe: a BlipToaster busy past the connect's 100 ms window ends framed, not raw.
 
 ### The Launchpad real-device checklist
 
@@ -886,12 +886,6 @@ and MasterSync in [lsdjSerialOutNode.ts](../packages/lsdj/ts/lsdjSerialOutNode.t
 Game Boy. Raw Keyboard sends nothing because it needs a per-block **`keys` feed**: `rp.lsdj.sync` has no `keys` input
 and no host stages any. A `keys` input on the node and a host I/O node that feeds it unblock Raw LSDj Keyboard sync.
 ([04-roles-protocol-nodes.md](04-roles-protocol-nodes.md#not-yet-built--deferred).)
-
-### The desktop N8 link stays raw on a late sync
-
-The desktop's `N8Link` stays raw if BlipToaster reads the connect's sync after the 100 ms probe window: the box's link
-([BoxCartLink.hpp](../pico/n8-host/BoxCartLink.hpp)) probes once more when it hears an ack on a raw link, `N8Link` does
-not. The probe itself is written twice, about 15 lines on each side: share it first, then fix the one copy.
 
 ### The SDL standalone replaces the DPF one
 
