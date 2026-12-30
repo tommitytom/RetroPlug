@@ -5,12 +5,18 @@
 // the Songs menu's guards over unsaved work, an embedded ROM, an unsupported tracker version, and the settings,
 // bindings and project pages with non-default values. A closure is written "fn": what one does is its own test's.
 //
-// A deliberate menu change re-records: `RP_MENU_DUMP_UPDATE=1 pnpm test menu/menu-dump` rewrites the file (and fails on
-// the difference, since the record is read before the write), and the plain rerun is the check.
+// A failure is a real change to a menu. An intentional one re-records the cases it moves in the same commit, and the
+// file's diff is what to review:
+//
+//   RP_MENU_DUMP_UPDATE=1 pnpm test menu/menu-dump                  every case
+//   RP_MENU_DUMP_UPDATE=<case>[,<case>...] pnpm test menu/menu-dump  those alone
+//
+// It is refused in CI (../_rerecord.ts), and the plain rerun is the check.
 import { test } from "@retroplug/testing";
 import { tjs } from "@retroplug/testing/tjs";
 import recorded from "./menu-dump.json";
 import { add, CASES, mounted, type RecordedCase } from "./recorded-cases";
+import { mergeRecord, onRerecord } from "../_rerecord";
 import { MockBackend } from "../../testing/mockBackend";
 import { composeAppStores, type AppStores } from "../../src/appStores";
 import { defaultBindingMap } from "../../src/bindingMap";
@@ -277,11 +283,12 @@ function lines(tree: MenuTree, where: string, seen: Map<string, string>): string
   return [`title ${JSON.stringify(tree.title)}`, ...block(tree.items, where, 0)];
 }
 
+const DUMP_CASES: readonly DumpCase[] = [...CASES, ...EXTRA];
+
 function dump(): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   const seen = new Map<string, string>();
-  const cases: readonly DumpCase[] = [...CASES, ...EXTRA];
-  for (const c of cases) {
+  for (const c of DUMP_CASES) {
     out[c.name] = mounted(c, () => {
       const be = new MockBackend("/cfg");
       const stores = composeAppStores({ backend: be });
@@ -295,11 +302,13 @@ function dump(): Record<string, string[]> {
   return out;
 }
 
-const update = (tjs.env.RP_MENU_DUMP_UPDATE ?? "") !== "";
+onRerecord("RP_MENU_DUMP_UPDATE", DUMP_CASES.map((c) => c.name), async (names) => {
+  const merged = mergeRecord(recorded as Record<string, string[]>, dump(), names);
+  await tjs.writeFile("test/menu/menu-dump.json", JSON.stringify(merged, null, 1) + "\n");
+});
 
-test("every menu of the dumped contexts is the recorded one, field for field", async () => {
+test("every menu of the dumped contexts is the recorded one, field for field", () => {
   const fresh = dump();
-  if (update) await tjs.writeFile("test/menu/menu-dump.json", JSON.stringify(fresh, null, 1) + "\n");
   const want = recorded as Record<string, string[]>;
   const names = new Set([...Object.keys(want), ...Object.keys(fresh)]);
   const differences: string[] = [];

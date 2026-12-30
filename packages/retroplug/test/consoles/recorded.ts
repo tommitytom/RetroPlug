@@ -1,8 +1,7 @@
-// RECORDED, not computed: the answers for test/consoles/cases.ts (the Game Boy's; each other console's are in its own
-// pack's test/cli), which test/consoles/registry.test.ts holds the console descriptors to. Nothing here is a
-// hand-written expectation.
-//
-// Each record is data, so a diff says exactly which answer moved:
+// RECORDED by test/consoles/registry.test.ts, never edited by hand: what the console registry answers for
+// test/consoles/cases.ts (the Game Boy's; each other console's are in its own pack's test/cli). That test holds the
+// registry to it and its header has the command that re-records it. A diff here is a real change to what the shell
+// answers, and says exactly which answer moved:
 //
 //   CLASSIFY          one platform (or "unknown") per CLASSIFY_CASES entry, in order
 //   BATTERY           one boolean per BATTERY_CASES entry, in order
@@ -295,7 +294,6 @@ export const RECORDED_KNOBS: readonly RecordedKnob[] = [
   ["rp.sameboy.gb", "nope", "\"removeDcOffset\"", "-", "-", "-", false],
   ["rp.sameboy.gb", "nope", "\"gbl\"", "-", "-", "-", false],
   ["rp.sameboy.gb", "nope", "\"/sd\"", "-", "-", "-", false],
-  // idleSkip, the Game Boy's speed knob, is not in the recording: these rows are systemKnobs' answers.
   ["rp.sameboy.gb", "idleSkip", "undefined", "-", "-", "-", true],
   ["rp.sameboy.gb", "idleSkip", "null", "-", "-", "-", true],
   ["rp.sameboy.gb", "idleSkip", "0", "-", "-", "-", true],

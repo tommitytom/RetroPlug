@@ -1571,6 +1571,25 @@ section 10) and these files hold what it writes.
   record of what moved; treat a failure as a real change to the bytes. Hashing in QuickJS is the long pole (about 150
   ns a byte): the baseline takes about 60 s with fixtures.
 
+### The recorded menus, consoles and CLI help
+
+Goldens of the mock tier, held on every host: they record what the shell builds, so no compiler moves them. A failure is
+a real change to what a user or the engine is given; an intentional one re-records the cases it moves in the same
+commit, and the file's diff is what to review.
+
+| Golden (under `packages/retroplug/test/`) | What it holds | Re-record |
+|---|---|---|
+| `menu/recorded-matrix.json` | each case's menu tree, what every cycler step writes and stages, and the card dialogs | `RP_MENU_MATRIX_UPDATE=1 pnpm test menu/recorded-trees` |
+| `menu/menu-dump.json` | every field of every row, over those cases and more | `RP_MENU_DUMP_UPDATE=1 pnpm test menu/menu-dump` |
+| `consoles/recorded.ts` | the console registry's answers: tables `classify`, `battery`, `knobs`, `streams` | `RP_CONSOLE_RECORD_UPDATE=1 pnpm test consoles/registry` |
+| `cli/recorded-help.json`, `cli/recorded-index.json` | each CLI tool's help, and the command index | `RP_CLI_HELP_UPDATE=1 pnpm test cli/cli` |
+| `graph/golden/build-graph.json`, `build-graph-roles.json` | the documents `buildGraph` builds | `RP_GOLDEN_UPDATE=1 pnpm test graph/build-graph-goldens` (and `graph/build-graph-role-goldens`) |
+
+`1` re-records every case; `<case>[,<case>...]` in its place re-records those alone (the graph goldens, whose cases
+share documents, re-record whole). Every one is refused in CI, where `CI` is set
+([_rerecord.ts](../packages/retroplug/test/_rerecord.ts)). The run that re-records a menu, console or help golden
+still fails for each case that moved, showing how, and the plain rerun is the check.
+
 ### The test tiers
 
 | Tier | Backend under test | Command | Runner | Test dir |

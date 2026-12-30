@@ -19,7 +19,7 @@ test("a blank trackfix battery is the cart's own and lists no songs", () => {
   expect(batteryListing(blankSav())).toEqual(["trackfix battery - 0 song(s):"]);
 });
 
-test("an LSDj battery lists its projects as the old listing did", () => {
+test("an LSDj battery lists its projects, one row per slot", () => {
   expect(batteryListing(lsdjSav("lsdj888"))).toEqual(["LSDj battery - 1 project(s):", "  [ 0] SNDTESTx"]);
 });
 

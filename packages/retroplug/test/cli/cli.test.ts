@@ -4,8 +4,55 @@
 // pure formatting + that the real registry is wired.
 import { test, expect } from "@retroplug/testing";
 import { composeTools, topLevelHelp, tools, type CliTool } from "../../cli/tools";
+import { tjs } from "@retroplug/testing/tjs";
+import { mergeRecord, onRerecord } from "../_rerecord";
 import recordedHelp from "./recorded-help.json";
 import recordedIndex from "./recorded-index.json";
+
+// What the CLI prints, held byte for byte: recorded-help.json is each tool's name, summary and help text, and
+// recorded-index.json the command index (under the banner INDEX_VERSION). A failure is a real change to what a user
+// reads. An intentional one re-records the tools it moves in the same commit, and the files' diff is what to review:
+//
+//   RP_CLI_HELP_UPDATE=1 pnpm test cli/cli                  every tool, and the lines around the index's rows
+//   RP_CLI_HELP_UPDATE=<tool>[,<tool>...] pnpm test cli/cli  those tools' help and index rows alone
+//
+// Each record keeps its rows' order, a new tool's going last. It is refused in CI (../_rerecord.ts), and the plain
+// rerun is the check.
+const INDEX_VERSION = "RetroPlug v0.8.0";
+
+interface HelpRecord {
+  name: string;
+  summary: string;
+  help: string;
+}
+
+/** A printed index's rows by tool, and the text either side of them. */
+function indexParts(index: string): { head: string[]; rows: Record<string, string>; tail: string[] } {
+  const lines = index.split("\n");
+  const isRow = (line: string): boolean => /^ {2}\S/.test(line);
+  const first = lines.findIndex(isRow);
+  const last = lines.length - 1 - [...lines].reverse().findIndex(isRow);
+  const rows = Object.fromEntries(lines.filter(isRow).map((line) => [line.trim().split(/\s+/)[0], line]));
+  return { head: lines.slice(0, first), rows, tail: lines.slice(last + 1) };
+}
+
+onRerecord("RP_CLI_HELP_UPDATE", tools().map((t) => t.name), async (names) => {
+  const byName = (list: readonly HelpRecord[]) =>
+    Object.fromEntries(list.map(({ name, summary, help }) => [name, { name, summary, help }]));
+  const help = mergeRecord(byName(recordedHelp as HelpRecord[]), byName(tools()), names);
+  // The file is ASCII: a character past it is its \u escape.
+  const text = JSON.stringify(Object.values(help), null, 2).replace(
+    /[^\x00-\x7f]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+  await tjs.writeFile("test/cli/recorded-help.json", text + "\n");
+  const was = indexParts(recordedIndex);
+  const now = indexParts(topLevelHelp(tools(), INDEX_VERSION));
+  const around = names.length === tools().length ? now : was;
+  const rows = Object.values(mergeRecord(was.rows, now.rows, names));
+  const index = [...around.head, ...rows, ...around.tail].join("\n");
+  await tjs.writeFile("test/cli/recorded-index.json", JSON.stringify(index) + "\n");
+});
 
 const fakeTool = (name: string, summary: string): CliTool => ({ name, summary, help: "", run: () => {} });
 
@@ -39,9 +86,8 @@ test("cli: the real registry exposes render with a summary and non-empty help", 
 });
 
 test("cli: every tool's summary and help are the recorded ones", () => {
-  // `recorded-help.json` records each tool's help text, so any change to a byte a user reads fails here. The order of
-  // the index is not part of this record; the lines themselves are.
-  const recorded = recordedHelp as { name: string; summary: string; help: string }[];
+  // The order of the index is not part of this record; the lines themselves are.
+  const recorded = recordedHelp as HelpRecord[];
   expect(tools().length).toBe(recorded.length);
   for (const want of recorded) {
     const tool = tools().find((t) => t.name === want.name);
@@ -52,25 +98,16 @@ test("cli: every tool's summary and help are the recorded ones", () => {
 });
 
 test("cli: the whole command index is the recorded rows, in the registry's order", () => {
-  // `recorded-index.json` is a recording of the printed index, kept verbatim. Its order differs from the registry's,
-  // which the names test above pins; rebuilding the index from the record in the registry's order holds every row's
+  // The recording's order differs from the registry's, which the names test above pins; rebuilding the index from the record in the registry's order holds every row's
   // own text (the columns included) to the recording, and fails for a row the record lacks or one no tool answers to.
-  // The recording's version banner is v0.8.0.
-  const lines = recordedIndex.split("\n");
-  const isRow = (line: string): boolean => /^ {2}\S/.test(line);
-  const first = lines.findIndex(isRow);
-  const last = lines.length - 1 - [...lines].reverse().findIndex(isRow);
-  const rowOf = new Map(lines.filter(isRow).map((line) => [line.trim().split(/\s+/)[0], line]));
+  const recorded = indexParts(recordedIndex);
   const rows = tools().map((tool) => {
-    const row = rowOf.get(tool.name);
-    expect(row !== undefined, tool.name).toBe(true);
-    return row!;
+    expect(tool.name in recorded.rows, tool.name).toBe(true);
+    return recorded.rows[tool.name];
   });
   // Every recorded row is one a tool answers to, so no row can sit unused in the record.
-  expect(rowOf.size).toBe(tools().length);
-  expect([...lines.slice(0, first), ...rows, ...lines.slice(last + 1)].join("\n")).toEqual(
-    topLevelHelp(tools(), "RetroPlug v0.8.0"),
-  );
+  expect(Object.keys(recorded.rows).length).toBe(tools().length);
+  expect([...recorded.head, ...rows, ...recorded.tail].join("\n")).toEqual(topLevelHelp(tools(), INDEX_VERSION));
 });
 
 test("cli: a contributed tool whose name a shell tool has is refused", () => {

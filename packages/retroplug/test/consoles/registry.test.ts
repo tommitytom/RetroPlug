@@ -1,13 +1,23 @@
 // The console descriptor registry (src/consoles.ts) held to recorded answers: the classification, battery, system-node
-// field and stream tables of ./recorded.ts. Where a console's data lives must not move what the shell answers, so the
-// recorded tables are the oracle here and the registry's own code paths are what is measured against them: the knob
-// rows go through systemKnobs and droppedKnobs, the streams through the perChannel shape buildGraph wires, and the
-// classification table through classifyRom's tiered reader.
+// field and stream tables of ./recorded.ts, over the inputs of ./cases.ts. Where a console's data lives must not move
+// what the shell answers, so each table is asked through the shell's own code paths: the knob rows through systemKnobs
+// and droppedKnobs, the streams through the perChannel shape buildGraph wires, and the classification table through
+// classifyRom's tiered reader.
+//
+// A failure of a recorded table is a real change to what the shell answers. An intentional one re-records the tables it
+// moves (classify, battery, knobs, streams) in the same commit, and the diff of recorded.ts is what to review:
+//
+//   RP_CONSOLE_RECORD_UPDATE=1 pnpm test consoles/registry                    every table
+//   RP_CONSOLE_RECORD_UPDATE=<table>[,<table>...] pnpm test consoles/registry  those alone
+//
+// It is refused in CI (../_rerecord.ts), and the plain rerun is the check.
 //
 // The rest of the file is what the descriptor's own shape has to hold: the registered platform and core sets
 // projectConfig validates against, the splits' tap modes, a console that misdeclares itself, and the contributions the
 // generated list builds.
 import { test, expect } from "@retroplug/testing";
+import { tjs } from "@retroplug/testing/tjs";
+import { onRerecord } from "../_rerecord";
 import "../_trackfix";
 import { toneRom } from "../systems/fixtures";
 import { classifyRom } from "../../src/systemsStore";
@@ -35,34 +45,168 @@ import { defaultCoreFor, systemNodeTypeFor } from "../../src/platform";
 import type { ConsoleDescriptor } from "../../src/consoles";
 import type { HostBackend } from "../../src/backend";
 import { coreSchema, parseConfig, platformSchema } from "../../src/projectConfig";
-import { BATTERY_CASES, CLASSIFY_CASES, FOREIGN_FIELDS, KNOB_TYPES, KNOB_VALUES, OWN_FIELDS } from "./cases";
-import { RECORDED_BATTERY, RECORDED_CLASSIFY, RECORDED_KNOBS, RECORDED_STREAMS } from "./recorded";
+import { BATTERY_CASES, CLASSIFY_CASES, FOREIGN_FIELDS, KNOB_TYPES, KNOB_VALUES, OWN_FIELDS, STREAM_MODES } from "./cases";
+import {
+  RECORDED_BATTERY,
+  RECORDED_CLASSIFY,
+  RECORDED_KNOBS,
+  RECORDED_STREAMS,
+  type RecordedKnob,
+  type RecordedStreams,
+} from "./recorded";
 
 // The recorded answers are JSON text ("-" for absent), so a value round-trips by that spelling.
 const ABSENT = "-";
 const spell = (v: unknown): string => (v === undefined ? "undefined" : JSON.stringify(v));
-const decode = (s: string): unknown => (s === "undefined" ? undefined : JSON.parse(s));
 
-test("a ROM classifies through the tiered reader, with the answers and the reads the old classifyRom made", () => {
+/** What classifyRom answers for each case, and the lengths it read of it. A reader that records what it was asked for:
+ *  classifyRom is the one place ROM bytes enter TS, so its reads are the registry's. */
+function classifyAnswers(): { platform: string; reads: number[] }[] {
+  return CLASSIFY_CASES.map((c) => {
+    const reads: number[] = [];
+    const reader = {
+      readFilePrefix: (_path: string, length: number) => {
+        reads.push(length);
+        return c.bytes.subarray(0, length);
+      },
+    } as unknown as HostBackend;
+    return { platform: String(classifyRom(reader, `/x${c.ext ?? ""}`)), reads };
+  });
+}
+
+const batteryAnswers = (): boolean[] => BATTERY_CASES.map((c) => romHasBattery(c.header, c.platform));
+
+/** One row per (type, field, value) of the cases: systemKnobs for the node's settings, construct fields and params, and
+ *  droppedKnobs for what the document leaves out. */
+function knobAnswers(): RecordedKnob[] {
+  return KNOB_TYPES.flatMap((type) =>
+    [...OWN_FIELDS[type], ...FOREIGN_FIELDS[type]].flatMap((field) =>
+      KNOB_VALUES.map((value): RecordedKnob => {
+        const config = { [field]: value };
+        const answers = systemKnobs({ type, coreConfig: config });
+        const of = (o: Record<string, unknown>) =>
+          Object.prototype.hasOwnProperty.call(o, field) ? spell(o[field]) : ABSENT;
+        const dropped = droppedKnobs(type, config).length > 0;
+        return [type, field, spell(value), of(answers.settings), of(answers.construct), of(answers.params), dropped];
+      }),
+    ),
+  );
+}
+
+// The platform each recorded node type runs, as the store places it: the model only needs one a console registers.
+const PLATFORM_OF: Readonly<Record<string, string>> = {
+  "rp.sameboy.gb": "gb",
+};
+
+/** The streams each type reports in each mode, read off the one shape that prints them: a lone system in the perChannel
+ *  shape wires stream k to its own output bus, so the out node's `buses` and the ports the wires leave say which
+ *  streams a mode reports - and exportModeOf is measured on the way, since it is what the shape chooses the mode by. */
+function streamAnswers(): RecordedStreams[] {
+  const labels = ["mix", "stereoModPins", "pinsPlusRef", "individualMono"];
+  return KNOB_TYPES.flatMap((type) =>
+    STREAM_MODES.map((mode): RecordedStreams => {
+      // The recorded type (the Game Boy) declares no export modes, so every mode is reached under the one routing; a
+      // console's pins and channels splits are held by the build-graph goldens' fixture-console rows.
+      const routing = "onePerInstance";
+      const system = {
+        id: 1,
+        platform: PLATFORM_OF[type],
+        type,
+        linkGroup: 0,
+        exportMode: exportModeOf(type, { channelExportMode: labels[mode] }),
+        resources: { rom: 1 },
+        romName: "rom1",
+        pipeline: [],
+        coreConfig: { channelExportMode: labels[mode] },
+      } as unknown as GraphSystem;
+      const built = buildGraph({
+        systems: [system],
+        routing: routing as GraphModel["routing"],
+        shape: { kind: "perChannel" },
+      });
+      const out = built.document.nodes.find((node) => node.id === "out")!;
+      const ports = built.document.wires
+        .filter((wire) => wire.to.startsWith("out.out."))
+        .map((wire) => ({
+          at: Number(wire.to.slice("out.out.".length).split("-")[0]),
+          port: wire.from.slice("sys-1.".length),
+        }))
+        .sort((a, b) => a.at - b.at)
+        .map((wire) => wire.port);
+      return [type, mode, out.settings?.buses as number[], ports];
+    }),
+  );
+}
+
+/** What tells two rows of a table apart: a knob's type, field and value, a stream's type and mode. */
+const knobKey = (row: RecordedKnob): string => row.slice(0, 3).join(" ");
+const streamKey = (row: RecordedStreams): string => row.slice(0, 2).join(" ");
+
+/** The rows of `recorded` and `fresh` that differ, a row only one of them has among them. */
+function differing<T>(recorded: readonly T[], fresh: readonly T[], key: (row: T) => string): string[] {
+  const rows = (list: readonly T[]) => new Map(list.map((row) => [key(row), JSON.stringify(row)]));
+  const [was, now] = [rows(recorded), rows(fresh)];
+  return [...new Set([...was.keys(), ...now.keys()])]
+    .filter((k) => was.get(k) !== now.get(k))
+    .map((k) => `${k}: ${now.get(k) ?? "no such case"} (recorded ${was.get(k) ?? "nothing"})`);
+}
+
+/** `fresh` in the order `recorded` holds its rows, a new row last. */
+function inRecordedOrder<T>(recorded: readonly T[], fresh: readonly T[], key: (row: T) => string): T[] {
+  const at = new Map(recorded.map((row, i) => [key(row), i]));
+  const rank = (row: T): number => at.get(key(row)) ?? recorded.length;
+  return [...fresh].sort((a, b) => rank(a) - rank(b));
+}
+
+/** A literal as recorded.ts spells it: JSON with a space after each comma. */
+const literal = (v: unknown): string => (Array.isArray(v) ? `[${v.map(literal).join(", ")}]` : JSON.stringify(v));
+
+/** A table's lines, `perLine` entries to each. */
+function tableLines(entries: readonly unknown[], perLine: number): string {
+  const lines: string[] = [];
+  for (let i = 0; i < entries.length; i += perLine) {
+    lines.push(`  ${entries.slice(i, i + perLine).map(literal).join(", ")},`);
+  }
+  return lines.join("\n");
+}
+
+const TABLES: Readonly<Record<string, { readonly constant: string; lines(): string }>> = {
+  classify: {
+    constant: "RECORDED_CLASSIFY",
+    lines: () => tableLines(classifyAnswers().map((a) => a.platform), 8),
+  },
+  battery: { constant: "RECORDED_BATTERY", lines: () => tableLines(batteryAnswers(), 14) },
+  knobs: {
+    constant: "RECORDED_KNOBS",
+    lines: () => tableLines(inRecordedOrder(RECORDED_KNOBS, knobAnswers(), knobKey), 1),
+  },
+  streams: {
+    constant: "RECORDED_STREAMS",
+    lines: () => tableLines(inRecordedOrder(RECORDED_STREAMS, streamAnswers(), streamKey), 1),
+  },
+};
+
+onRerecord("RP_CONSOLE_RECORD_UPDATE", Object.keys(TABLES), async (names) => {
+  const path = "test/consoles/recorded.ts";
+  let source = new TextDecoder().decode(await tjs.readFile(path));
+  for (const name of names) {
+    const { constant, lines } = TABLES[name];
+    const open = source.indexOf(" = [\n", source.indexOf(`export const ${constant}:`)) + " = [\n".length;
+    const close = source.indexOf("\n];\n", open);
+    source = source.slice(0, open) + lines() + source.slice(close);
+  }
+  await tjs.writeFile(path, source);
+});
+
+test("a ROM classifies as recorded, reading one tier at a time until a detector claims it", () => {
   const wrong: string[] = [];
   const readWrong: string[] = [];
-  // A reader that records what it was asked for: classifyRom is the one place ROM bytes enter TS, so its reads are the
-  // registry's.
-  const reads: number[] = [];
-  const bytes = new Map<string, Uint8Array>();
-  const reader = {
-    readFilePrefix: (path: string, length: number) => {
-      reads.push(length);
-      return (bytes.get(path) ?? new Uint8Array()).subarray(0, length);
-    },
-  } as unknown as HostBackend;
+  const answers = classifyAnswers();
+  expect(RECORDED_CLASSIFY.length).toBe(CLASSIFY_CASES.length);
   CLASSIFY_CASES.forEach((c, i) => {
-    const path = `/x${c.ext ?? ""}`;
-    bytes.set(path, c.bytes);
-    reads.length = 0;
-    const got = classifyRom(reader, path);
+    const { platform: got, reads } = answers[i];
     const where = `${c.name}${c.ext === undefined ? "" : ` ${c.ext}`}`;
-    if (got !== RECORDED_CLASSIFY[i]) wrong.push(`${where}: ${String(got)} (recorded ${RECORDED_CLASSIFY[i]})`);
+    if (got !== RECORDED_CLASSIFY[i]) wrong.push(`${where}: ${got} (recorded ${RECORDED_CLASSIFY[i]})`);
     // The tiers are the registry's prefix lengths, shortest first: a file one tier's detectors claim costs the reads
     // up to that tier, and anything else reads every tier.
     const lengths = sniffLengths();
@@ -73,7 +217,7 @@ test("a ROM classifies through the tiered reader, with the answers and the reads
       readWrong.push(`${where}: the reads ${reads.join(",")} (want ${want.join(",")})`);
     }
     if (cheap !== "unknown" && got !== cheap) {
-      wrong.push(`${where}: answered ${String(got)} at the deep tier, the cheap one said ${cheap}`);
+      wrong.push(`${where}: answered ${got} at the deep tier, the cheap one said ${cheap}`);
     }
   });
   if (wrong.length) console.log(`# classification differs:\n#   ${wrong.join("\n#   ")}`);
@@ -82,11 +226,12 @@ test("a ROM classifies through the tiered reader, with the answers and the reads
   expect(readWrong).toEqual([]);
 });
 
-test("the battery rule gives the answers the pre-descriptor rule gave", () => {
+test("the battery rule gives the recorded answers", () => {
   const wrong: string[] = [];
+  const answers = batteryAnswers();
+  expect(RECORDED_BATTERY.length).toBe(BATTERY_CASES.length);
   BATTERY_CASES.forEach((c, i) => {
-    const got = romHasBattery(c.header, c.platform);
-    if (got !== RECORDED_BATTERY[i]) wrong.push(`${c.name}: ${got} (recorded ${RECORDED_BATTERY[i]})`);
+    if (answers[i] !== RECORDED_BATTERY[i]) wrong.push(`${c.name}: ${answers[i]} (recorded ${RECORDED_BATTERY[i]})`);
   });
   if (wrong.length) console.log(`# battery differs:\n#   ${wrong.join("\n#   ")}`);
   expect(wrong).toEqual([]);
@@ -123,82 +268,18 @@ test("a ROM is read in two tiers, the cheap one first, and the deep one only whe
   expect(sniffLengths()).toEqual([16, 0x134]);
 });
 
-test("each system node's setting, construct-time and param fields are the ones the old tables kept", () => {
-  const wrong: string[] = [];
-  for (const [type, field, spelledValue, settings, construct, params, dropped] of RECORDED_KNOBS) {
-    if (!consoleFor(type)) {
-      wrong.push(`${type}: no descriptor`);
-      continue;
-    }
-    const config = { [field]: decode(spelledValue) };
-    // The row is what the shell's own code answers: systemKnobs for the node's settings, construct fields and params,
-    // and droppedKnobs for what the document leaves out.
-    const answers = systemKnobs({ type, coreConfig: config });
-    const has = (o: Record<string, unknown>) => Object.prototype.hasOwnProperty.call(o, field);
-    const got = {
-      settings: has(answers.settings) ? spell(answers.settings[field]) : ABSENT,
-      construct: has(answers.construct) ? spell(answers.construct[field]) : ABSENT,
-      params: has(answers.params) ? spell(answers.params[field]) : ABSENT,
-      dropped: droppedKnobs(type, config).length > 0,
-    };
-    const want = [settings, construct, params, dropped] as const;
-    const have = [got.settings, got.construct, got.params, got.dropped] as const;
-    if (want.join("|") !== have.join("|")) {
-      wrong.push(`${type} ${field} ${spelledValue}: ${have.join(" ")} (recorded ${want.join(" ")})`);
-    }
-  }
+test("each system node's settings, construct fields and params answer every probed value as recorded", () => {
+  expect(KNOB_TYPES.filter((type) => !consoleFor(type))).toEqual([]);
+  const wrong = differing(RECORDED_KNOBS, knobAnswers(), knobKey);
   if (wrong.length) console.log(`# fields differ:\n#   ${wrong.slice(0, 40).join("\n#   ")}`);
   expect(wrong).toEqual([]);
 });
 
-test("every stream layout the old streamsOf reported is the one buildGraph wires", () => {
-  // The recorded streams are those of the one shape that prints them: a lone system in the perChannel shape wires
-  // stream k to its own output bus, so the out node's `buses` and the ports the wires leave say which streams a mode
-  // reports - and exportModeOf is measured on the way, since it is what the shape chooses the mode by.
-  const wrong: string[] = [];
-  const labels = ["mix", "stereoModPins", "pinsPlusRef", "individualMono"];
-  for (const [type, mode, buses, ports] of RECORDED_STREAMS) {
-    // The recorded type (the Game Boy) declares no export modes, so every mode is reached under the one routing; a
-    // console's pins and channels splits are held by the build-graph goldens' fixture-console rows.
-    const routing = "onePerInstance";
-    const system = {
-      id: 1,
-      platform: PLATFORM_OF[type],
-      type,
-      linkGroup: 0,
-      exportMode: exportModeOf(type, { channelExportMode: labels[mode] }),
-      resources: { rom: 1 },
-      romName: "rom1",
-      pipeline: [],
-      coreConfig: { channelExportMode: labels[mode] },
-    } as unknown as GraphSystem;
-    const built = buildGraph({
-      systems: [system],
-      routing: routing as GraphModel["routing"],
-      shape: { kind: "perChannel" },
-    });
-    const out = built.document.nodes.find((node) => node.id === "out")!;
-    const wired = built.document.wires
-      .filter((wire) => wire.to.startsWith("out.out."))
-      .map((wire) => ({
-        at: Number(wire.to.slice("out.out.".length).split("-")[0]),
-        port: wire.from.slice("sys-1.".length),
-      }))
-      .sort((a, b) => a.at - b.at)
-      .map((wire) => wire.port);
-    if (JSON.stringify([out.settings?.buses, wired]) !== JSON.stringify([buses, ports])) {
-      const got = JSON.stringify([out.settings?.buses, wired]);
-      wrong.push(`${type} mode ${mode}: ${got} (recorded ${JSON.stringify([buses, ports])})`);
-    }
-  }
+test("buildGraph wires the recorded streams in every export mode", () => {
+  const wrong = differing(RECORDED_STREAMS, streamAnswers(), streamKey);
   if (wrong.length) console.log(`# streams differ:\n#   ${wrong.join("\n#   ")}`);
   expect(wrong).toEqual([]);
 });
-
-// The platform each recorded node type runs, as the store places it: the model only needs one a console registers.
-const PLATFORM_OF: Readonly<Record<string, string>> = {
-  "rp.sameboy.gb": "gb",
-};
 
 test("the fields cases.ts probes are the ones the descriptors hold, and a field another node owns is on none", () => {
   const wrong: string[] = [];
@@ -222,9 +303,6 @@ test("the fields cases.ts probes are the ones the descriptors hold, and a field 
     for (const field of FOREIGN_FIELDS[type]) if (fields.includes(field)) wrong.push(`${type} carries ${field}`);
   }
   expect(wrong).toEqual([]);
-  // The value list covers each field's own accepted labels and numbers, which is what makes the record meaningful.
-  const values = KNOB_VALUES.map(spell);
-  expect(RECORDED_KNOBS.filter((record) => !values.includes(record[2])).map((record) => record[2])).toEqual([]);
 });
 
 test("the registry holds the consoles the product's packages contribute, each node type once", () => {

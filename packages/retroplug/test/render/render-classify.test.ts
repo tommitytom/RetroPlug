@@ -338,7 +338,7 @@ test("LSDj's song flags read the battery through the codec, so a malformed image
   ).toThrow("missing 'jk' SRAM init magic");
 });
 
-test("the --split refusals are rebuilt from the descriptors, so today's consoles print the old words", () => {
+test("the --split refusals name the consoles whose descriptors declare the split", () => {
   // The sentence names the consoles that DECLARE the split (the fixture console for pins; a Game Boy and the fixture
   // console for channels), so it is the platform switch's text with nothing shell-side spelling a console. The stub
   // NES is a registered console that declares no split at all, so both refusals name it, and its mix is accepted.

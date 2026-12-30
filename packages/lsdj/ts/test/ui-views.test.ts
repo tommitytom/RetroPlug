@@ -140,7 +140,7 @@ test("the HD session reads SRAM on its 15-frame countdown and decodes only when 
   expect(session.frame()).toBe(null);
 });
 
-test("the HD view refuses what the old hook gated on: no placed LSDj role, no ROM path, an unreadable header", () => {
+test("the HD view refuses what it cannot draw: no placed LSDj role, no ROM path, an unreadable header", () => {
   expect(hdView.body.kind).toBe("pixels");
   if (hdView.body.kind !== "pixels") return;
   expect(hdView.body.unsupported).toBe("HD view needs a supported LSDj cartridge");
@@ -158,7 +158,7 @@ test("the HD view refuses what the old hook gated on: no placed LSDj role, no RO
   expect(open({ header: header("LSDj-v9.4.2"), rom: new Uint8Array(4) }, system({ romPath: "" }))).toBe(null);
 });
 
-test("the LSDj overlay's lines are the old overlay's", () => {
+test("the LSDj overlay prints the song, the tempo and version, and each channel's notes, on LSDj alone", () => {
   const state = { header: header("LSDj-v9.4.2"), ram: lsdjWram() as Uint8Array | null };
   const host = hostWith(state);
   const sampler = overlayView.body.kind === "readout" ? overlayView.body.open(host, 1) : null;

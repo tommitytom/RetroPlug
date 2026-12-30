@@ -15,13 +15,20 @@
 // choice list is paired with the wrong values, whose step writes another value, or whose step aims a message at another
 // node fails here even though its labels read the same. Each case's card rows also carry the file dialogs they open
 // (the N8's Load ROM filter among them).
-// RE-RECORDING is for a deliberate behaviour change, never a refactor: re-taking a record to hide a diff is the one
-// thing this file cannot be used for. It is taken one named case at a time (see RP_MENU_MATRIX_UPDATE below).
+//
+// A failure is a real change to a menu. An intentional one re-records the cases it moves in the same commit, and the
+// file's diff is what to review:
+//
+//   RP_MENU_MATRIX_UPDATE=1 pnpm test menu/recorded-trees                  every case
+//   RP_MENU_MATRIX_UPDATE=<case>[,<case>...] pnpm test menu/recorded-trees  those alone
+//
+// It is refused in CI (../_rerecord.ts), and the plain rerun is the check.
 
 import { test, expect } from "@retroplug/testing";
 import { tjs } from "@retroplug/testing/tjs";
 import recorded from "./recorded-matrix.json";
 import { CASES, collect, type RecordedMatrix } from "./recorded-cases";
+import { mergeRecord, onRerecord } from "../_rerecord";
 import "../_stubNes";
 
 // One record for the whole file: rebuilding the matrix is the expensive part, and every case's own expectations are
@@ -31,24 +38,10 @@ function matrix(): RecordedMatrix {
   return (recordedNow ??= collect());
 }
 
-// A re-record is taken ONE NAMED CASE AT A TIME: `RP_MENU_MATRIX_UPDATE=<case>[,<case>...] pnpm test menu/recorded-trees`
-// rewrites exactly the cases the variable names (and refuses a name the file does not have), leaving every other
-// case's record as it is.
-// An update run fails the cases it rewrites (the matrix is a static import, read before the write), so the plain rerun
-// is the check.
-const updateCases = (tjs.env.RP_MENU_MATRIX_UPDATE ?? "").split(",").map((s) => s.trim()).filter((s) => s !== "");
-
-if (updateCases.length > 0) {
-  test("re-record the cases the run names", async () => {
-    const known = new Set(CASES.map((c) => c.name));
-    for (const name of updateCases)
-      if (!known.has(name)) throw new Error(`no recorded case is called ${name}`);
-    const fresh = matrix();
-    const merged = { ...(recorded as unknown as Record<string, unknown>) };
-    for (const name of updateCases) merged[name] = fresh[name];
-    await tjs.writeFile("test/menu/recorded-matrix.json", JSON.stringify(merged, null, 1) + "\n");
-  });
-}
+onRerecord("RP_MENU_MATRIX_UPDATE", CASES.map((c) => c.name), async (names) => {
+  const merged = mergeRecord(recorded as unknown as RecordedMatrix, matrix(), names);
+  await tjs.writeFile("test/menu/recorded-matrix.json", JSON.stringify(merged, null, 1) + "\n");
+});
 
 test("the matrix records exactly the cases this file builds", () => {
   // A case renamed or deleted leaves its record behind, which no comparison reads: the keys and the cases must match.

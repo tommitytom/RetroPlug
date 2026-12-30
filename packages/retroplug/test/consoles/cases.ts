@@ -1,9 +1,8 @@
-// The inputs the console registry's recorded tables were taken over (test/consoles/registry.test.ts): the ROM fixtures
+// The inputs the console registry's recorded tables are taken over (test/consoles/registry.test.ts): the ROM fixtures
 // every store test builds its headers from, the synthetic headers test/paths/rom-format.test.ts pins detection on, and
 // the battery of values each system-node field is probed with.
 //
-// The tables themselves are in recorded.ts, a recording of the answers and not a computation from the console
-// descriptors. Nothing here knows a platform: it is bytes, extensions and values.
+// The tables themselves are in recorded.ts, which registry.test.ts records. Nothing here knows a platform: it is bytes, extensions and values.
 import { gbRom, gbRomBattery, garbage, lsdjRom } from "../systems/fixtures";
 
 export interface ClassifyCase {

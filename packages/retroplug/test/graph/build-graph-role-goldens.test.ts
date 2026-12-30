@@ -23,6 +23,7 @@
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { tjs } from "@retroplug/testing/tjs";
+import { refuseInCi } from "../_rerecord";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
 import {
   buildGraph,
@@ -386,6 +387,7 @@ test("the cases are named once each", () => {
 test("the goldens are what buildGraph builds for every case, and nothing else", async () => {
   const recorded = record();
   if (tjs.env.RP_GOLDEN_UPDATE === "1") {
+    refuseInCi("RP_GOLDEN_UPDATE", tjs.env.CI);
     await tjs.writeFile(GOLDEN_PATH, recorded);
     console.log(`# recorded ${CASES.length} cases into ${GOLDEN_PATH}`);
     return;

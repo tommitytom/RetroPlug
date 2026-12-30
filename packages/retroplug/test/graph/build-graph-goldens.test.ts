@@ -15,6 +15,7 @@
 // packages/native/test/engine-graph/BuildGraphGoldens.test.cpp plans every other one on the engine.
 import { test, expect } from "@retroplug/testing";
 import { tjs } from "@retroplug/testing/tjs";
+import { refuseInCi } from "../_rerecord";
 import { canonicalJson } from "@retroplug/core/canonicalJson";
 import { buildGraph, type GraphModel, type TapArm } from "../../src/graph/buildGraph";
 import { commitContributions } from "../../src/contributions/registry";
@@ -57,8 +58,9 @@ test("the goldens cover the matrix", () => {
   expect(goldens.cases.length).toBe(756);
 });
 
-test("buildGraph builds the translator's document, slots and tap for every golden model", async () => {
+test("buildGraph builds the recorded document, slots and tap for every golden model", async () => {
   if (tjs.env.RP_GOLDEN_UPDATE === "1") {
+    refuseInCi("RP_GOLDEN_UPDATE", tjs.env.CI);
     await tjs.writeFile(GOLDEN_PATH, record(goldens.cases));
     console.log(`# recorded ${goldens.cases.length} cases into ${GOLDEN_PATH}`);
     return;

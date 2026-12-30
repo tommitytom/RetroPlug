@@ -227,7 +227,7 @@ test("the walk reads a table's keys, a pattern and a template tail, not a commen
   ]);
 });
 
-test("the third directory is walked: the pre-move ui/ hit is found there", async () => {
+test("the third directory is walked: a cart's id in a ui/ file is found there", async () => {
   // The fixture's ui/screens/grid/useRisaRuntime.ts spells a cart's id in a ui/ file. It scans the
   // list the real case scans, so a directory leaving SHELL_DIRS fails this case too, and a return of that shape fails
   // the real tree's.
