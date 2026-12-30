@@ -99,3 +99,20 @@ test("a ROM rebuilt while no system held it is read again when it is added back,
   expect(palettes(stores)).toEqual(["[0] BBBB", "[1] BBBB"]);
   expect(cartLabel(be, stores)).toBe("LSDj v9.5.0");
 });
+
+test("a reload's change is announced only once what was cached of the ROM is dropped", () => {
+  const romPath = "/roms/reload-order.gb";
+  const { be, stores } = setup(romPath);
+  watchRomFiles(stores.project.systems);
+  const watcher = new FileWatcher(be, stores.userConfig, stores.project.systems);
+  stores.project.systems.setReloadOnRomChange(sysOf(stores).id, true);
+  expect(cartLabel(be, stores)).toBe("LSDj v9.4.2");
+
+  const announced: (string | null)[] = [];
+  stores.project.addOnSystemsChange(() => announced.push(cartLabel(be, stores)));
+  be.seed(romPath, lsdjRom("9.5.0", "B"));
+  be.emitFileChange(romPath);
+  watcher.pump();
+
+  expect(announced).toEqual(["LSDj v9.5.0"]);
+});

@@ -48,7 +48,7 @@ export class FileWatcher {
       }
     }
 
-    // ROM: say which changed, whatever Reload on ROM Change says, and before a reload re-renders over a stale cache.
+    // ROM: say which changed, whatever Reload on ROM Change says.
     const changedRoms = this.systems
       .view()
       .map((sys) => sys.romPath)
