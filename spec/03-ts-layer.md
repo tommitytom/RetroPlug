@@ -803,10 +803,14 @@ this
 - [`Menu.tsx`](../packages/retroplug/ui/screens/menu/Menu.tsx) is the keyboard-driven tree renderer. The focus highlight
   is React state driven **only** by explicit nav / click / rebuild - never by LVGL `onFocus` events - so there's nothing
   for stray focus events to corrupt. It flattens depth-first into open submenus and **re-keys the inner scrollable View
-  on `visibleKey`** ([Menu.tsx:590](../packages/retroplug/ui/screens/menu/Menu.tsx#L590)) - the same append workaround,
-  forcing a full remount so every row mounts in JSX order. `useFocusGroup` claims the keypad; Enter → activate, Up/Down
-  move the cursor, Left/Right → `onCycle(±1)`. `inputActive` (default true) holds the keys and the focus claim off
-  for a `Menu` that is not the one with the keyboard (the Files cell).
+  on `visibleKey`** - the same append workaround, forcing a full remount so every row mounts in JSX order. A row is
+  drawn by [`MenuRow.tsx`](../packages/retroplug/ui/screens/menu/MenuRow.tsx) and a prompt by
+  [`PromptOverlay.tsx`](../packages/retroplug/ui/screens/menu/PromptOverlay.tsx), neither with hooks; the sizes and
+  colours are [`menuMetrics.ts`](../packages/retroplug/ui/screens/menu/menuMetrics.ts), and the cursor, scroll-follow
+  and hold-repeat rules are pure functions in [`menuNav.ts`](../packages/retroplug/ui/screens/menu/menuNav.ts).
+  `useFocusGroup` claims the keypad; Enter → activate, Up/Down move the cursor, Left/Right → `onCycle(±1)`.
+  `inputActive` (default true) holds the keys and the focus claim off for a `Menu` that is not the one with the
+  keyboard (the Files cell).
 - The in-app file picker ([`fileBrowserMenu.ts`](../packages/retroplug/ui/screens/menu/fileBrowserMenu.ts)) builds its
   listing with `buildBrowseTree` (`browseTree.ts`), the builder Files shares: folders first, then files, each by name
   ignoring case, `..` up from below the root, and the picker's own header and `[Choose this folder]` row on top.
