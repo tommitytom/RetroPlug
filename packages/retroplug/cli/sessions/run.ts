@@ -54,6 +54,8 @@ its arguments (read with hostArgs()).
 TypeScript is stripped, not compiled: only erasable syntax is supported. enum, namespace and
 constructor parameter properties are rejected with a file:line:col error.
 
+A test file run this way has no time limit: it runs until it finishes or Ctrl-C.
+
 example:
   retroplug-cli run repro/verify-pitch.ts rom/build/bliptoaster.nes`;
 

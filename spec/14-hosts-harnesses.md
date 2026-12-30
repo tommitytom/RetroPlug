@@ -283,7 +283,8 @@ deadlocks on a child noisy enough to fill the other pipe's buffer.
 neither the pump count nor the 10 s deadline that bound a plain session cuts it off, and its cases may await timers and
 child processes. The bound is the runner's: a file still running after `--timeout <seconds>` (600 by default) is killed
 and reported as failed, by name, and the run goes on. Only the file's own process is killed. A file run without `test`
-(by path, or `run`) has no timeout.
+(by path, or `run`) has no timeout, by decision: it runs
+until it finishes or Ctrl-C.
 
 **The stripper.** It is ts-blank-space plus the TypeScript parser, compiled in as global-code bytecode (+4 MB) and
 loaded on demand through `__rp_loadTsStripper`, so no other command pays for it. Types are stripped, not compiled: only

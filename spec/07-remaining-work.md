@@ -128,7 +128,6 @@ than work.
 - [ ] [Files: streamed copies, rename and move](#files-streamed-copies-rename-and-move)
 
 **Cleanup**
-- [ ] [A test file run by path has no bound](#a-test-file-run-by-path-has-no-bound)
 - [ ] [Menu.tsx is unsplit](#menutsx-is-unsplit)
 - [ ] [The shell's larger files](#the-shells-larger-files)
 - [ ] [C++ tests: counts that vary, two FakePorts, long files](#c-tests-counts-that-vary-two-fakeports-long-files)
@@ -1040,14 +1039,6 @@ synchronously on the control thread, so a copy of a file near the 256 MiB cap st
 ## Cleanup
 
 Suspected defects read from the code, and duplication the test and menu consolidations left. None block shipping.
-
-### A test file run by path has no bound
-
-A test file holds its CLI session open until the harness reports, and `retroplug-cli test` kills a file past
-`--timeout`. A file run by path, outside `retroplug-cli test`, has neither: one that never reports runs until it is
-killed. The same change leaves two things in retroplug-packs: smsggdj's own repo pins an SDK from before it, so its own
-CI can still report "session did not complete" on a passing file, and of the two scheduled `packs-ci` failures that
-preceded it only one was examined.
 
 ### Menu.tsx is unsplit
 

@@ -173,6 +173,7 @@ options:
                     a case whose fixture no public repo may carry, so it skips there by design.
   --timeout <seconds>
                     kill and fail a file still running after this long (default: 600)
+                    Applies to \`test\` only: a file run directly runs until it finishes or Ctrl-C.
   --jobs N, -j N    run N files at once (default: half the logical cores; also RP_TEST_JOBS).
                     -j1 runs them one at a time and streams each child's output live.
   -- <args...>      extra arguments appended to every test file's argv
