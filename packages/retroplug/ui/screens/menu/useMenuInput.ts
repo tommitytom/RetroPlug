@@ -400,21 +400,17 @@ export function useMenuInput({ items, onClose, inputActive }: MenuInputOptions) 
     }
   });
   useNativeEvent("gamepad-axis", (pad, axisName, value) => {
-    const stick = axisName === "leftx" || axisName === "lefty"; // the stick that navigates
-    // An inactive menu follows where the stick is and does nothing with it, so the next push after it is one.
-    if (!inputActiveRef.current) {
-      if (stick) axisEdge(pad, axisName, value);
-      return;
-    }
-
-    // 1. An armed gamepad-source row binds a deliberate stick flick as a half-axis token. The stick is followed while a
-    //    row is armed, so the rest of the binding flick is not a push; a change of direction ends the repeat it armed.
+    // The stick that navigates is followed whoever has the input, so only a change of direction is ever a push, and it
+    // ends the repeat the direction before it armed. The slot is `axis:`-prefixed so a stick can only cancel a
+    // stick-armed repeat (never a d-pad button's), and vice versa.
     const stickSlot = `axis:${pad}:${axisName}`;
+    const edge = axisName === "leftx" || axisName === "lefty" ? axisEdge(pad, axisName, value) : null;
+    if (edge && holdRepeatRef.current?.slot === stickSlot) holdRepeatRef.current = null;
+    if (!inputActiveRef.current) return;
+
+    // 1. An armed gamepad-source row binds a deliberate stick flick as a half-axis token.
     const armed = capturingIdRef.current;
     if (armed) {
-      if (stick && axisEdge(pad, axisName, value) && holdRepeatRef.current?.slot === stickSlot) {
-        holdRepeatRef.current = null;
-      }
       if (Math.abs(value) < GAMEPAD_CAPTURE_AXIS) return; // ignore drift; a deliberate flick binds
       const item = flatRef.current.find((f) => f.item.id === armed)?.item;
       if (item?.capture?.source !== "gamepad") return;
@@ -422,23 +418,16 @@ export function useMenuInput({ items, onClose, inputActive }: MenuInputOptions) 
       item.capture.onCapture(`${axisName}${value < 0 ? "-" : "+"}`); // half-axis token
       return;
     }
-    if (promptStateRef.current) return; // a prompt owns input; don't drift the axis-dir map
+    if (promptStateRef.current) return; // a prompt owns input
 
     // 2. Idle: the left stick navigates like the d-pad, edge-detected via the axisToken hysteresis. A
     //    deliberate push fires one move AND arms the hold-to-repeat (a held stick keeps moving, like a held
-    //    d-pad button); returning to centre disarms it. A flip through the other side re-arms in the new
-    //    direction. The slot is `axis:`-prefixed so a stick release can only cancel a stick-armed repeat
-    //    (never a d-pad button's), and vice versa.
-    if (!stick) return;
-    const edge = axisEdge(pad, axisName, value);
+    //    d-pad button).
     if (!edge) return;
     const nav = menuNavForAxisToken(edge.to); // null when centred
-    if (nav) {
-      applyMenuNav(nav, true); // a deliberate push is a fresh press (repeats come from the frame handler)
-      holdRepeatRef.current = { slot: stickSlot, nav, since: tickRef.current, last: tickRef.current };
-    } else if (holdRepeatRef.current?.slot === stickSlot) {
-      holdRepeatRef.current = null; // back to centre: stop the repeat
-    }
+    if (!nav) return;
+    applyMenuNav(nav, true); // a deliberate push is a fresh press (repeats come from the frame handler)
+    holdRepeatRef.current = { slot: stickSlot, nav, since: tickRef.current, last: tickRef.current };
   });
 
   return {
