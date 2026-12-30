@@ -844,7 +844,7 @@ export class SystemsStore {
       savPath,
       statePath: null,
       stateBytes: state,
-    }, src.roles);
+    }, src.roles, src.builtWithout);
     const prepared = this.boot(spec, {
       id: newId,
       platform: src.platform,
@@ -858,8 +858,7 @@ export class SystemsStore {
       roles: src.roles.map((r) => ({ kind: r.kind, config: { ...r.config } })),
       ...(src.savedOrder ? { savedOrder: [...src.savedOrder] } : {}),
       ...(src.provenance ? { provenance: src.provenance } : {}),
-      // The clone takes the source's mark, so both are repaired when the kind arrives. The mark does not keep a hook
-      // from running here: a kind registered since the source was built has its hook run on the clone.
+      // The clone takes the source's mark, so both are repaired by the next re-resolve once the kind is registered.
       ...(src.builtWithout ? { builtWithout: [...src.builtWithout] } : {}),
     });
     if (!prepared) {
@@ -928,6 +927,7 @@ export class SystemsStore {
     if (!src) return null;
     const override = opts.savPathOverride ?? src.savPath;
     const roles = opts.roles ?? src.roles;
+    const builtWithout = "builtWithout" in opts ? opts.builtWithout : src.builtWithout;
     const rom = this.songs.romFor(opts.song ?? null, src.romPath);
     if (rom === null) return null;
     const newId = allocSystemId();
@@ -942,7 +942,7 @@ export class SystemsStore {
       statePath: null,
       sramBytes: seed.sramBytes,
       stateBytes: seed.stateBytes,
-    }, roles);
+    }, roles, builtWithout);
     // Every rebuild reads the ROM again from its source (a fresh put by path, embedded marker or the asset roles'
     // folded bytes), so a file a user rebuilt on disk is what Reset, New SRAM, Load SRAM, Load State and a
     // construct-time edit boot. The old entry's handles go with the old entry once the new document has planned.
@@ -956,7 +956,7 @@ export class SystemsStore {
       savPath: override,
       roles,
       workingSlot: undefined,
-      ...("builtWithout" in opts ? { builtWithout: opts.builtWithout } : {}),
+      builtWithout,
     });
     if (!prepared) return null;
     if (!prepared.entry.builtWithout?.length) delete prepared.entry.builtWithout;
@@ -1638,10 +1638,17 @@ export class SystemsStore {
   // is otherwise absent (e.g. a fresh LSDj ROM gets a valid empty sav so it skips its self-test).
   // Additive by contract: a hook returns the spec unchanged when the data it would seed is present.
   // A hook is handed the two host groups it may use (the backend's files and PNG codec), built once here.
-  private applyConstructHooks(spec: ConstructSpec, roles: RoleInstance[]): ConstructSpec {
+  // A `builtWithout` kind's hook does not run, registered or not: its config is as stored, which only the late rebuild
+  // parses (rebuildLateRoles), and that rebuild runs the hook.
+  private applyConstructHooks(
+    spec: ConstructSpec,
+    roles: readonly RoleInstance[],
+    builtWithout: readonly string[] = [],
+  ): ConstructSpec {
     let s = spec;
     if (this.registry)
       for (const r of roles) {
+        if (builtWithout.includes(r.kind)) continue;
         const rt = this.registry.roleType(r.kind);
         if (rt?.onConstruct) s = rt.onConstruct(s, this.constructHost, r.config);
       }

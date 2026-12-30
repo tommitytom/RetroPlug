@@ -358,6 +358,53 @@ function withNode(kind: string, over: object = {}) {
   ];
 }
 
+/** A live system marked as built without `kind`, whose hook is registered since: the late rebuild the kind's commit
+ *  made was refused. `seen` is the config each run of the hook was handed. */
+async function refusedLateRebuild(kind: string) {
+  const { be, project } = liveWithRole(kind);
+  const [before] = project.systems.systems();
+  const seen: unknown[] = [];
+  const restore = refuseSystem(be, () => project.systems.systems().find((e) => e.id !== before.id)?.id, "refused");
+  commitContributions(withNode(kind, {
+    schema: { parse: (raw: unknown) => ({ ...(raw as object), parsed: 1 }) },
+    onConstruct: (spec: object, _host: unknown, config: unknown) => (seen.push(config), spec),
+  }));
+  await settled();
+  restore();
+  expect(project.systems.systems().map((e) => [e.id, e.builtWithout])).toEqual([[before.id, [kind]]]);
+  seen.length = 0;
+  return { be, project, id: before.id, seen };
+}
+
+test("a reset of a system still marked as built without a kind runs no hook of it, and the next commit's rebuild does, " +
+  "on the parsed config", async () => {
+  const { project, id, seen } = await refusedLateRebuild("rrlatereset");
+  const reset = project.systems.reset(id)!;
+  expect(seen).toEqual([]);
+  expect(project.systems.systems().map((e) => [e.id, e.builtWithout])).toEqual([[reset, ["rrlatereset"]]]);
+  arrive("rrlateresetnext", [0x52, 0x52, 0x61, 0x21]);
+  await settled();
+  expect(seen).toEqual([{ level: 1, parsed: 1 }]);
+  const [after] = project.systems.systems();
+  expect(after.id === reset).toBe(false);
+  expect(after.builtWithout).toBe(undefined);
+});
+
+test("a duplicate of a system still marked as built without a kind runs no hook of it, and the next commit rebuilds " +
+  "both on the parsed config", async () => {
+  const { project, id, seen } = await refusedLateRebuild("rrlatedup");
+  const clone = project.systems.duplicateSystem(id)!;
+  expect(seen).toEqual([]);
+  expect(project.systems.systems().map((e) => [e.id, e.builtWithout])).toEqual([
+    [id, ["rrlatedup"]],
+    [clone, ["rrlatedup"]],
+  ]);
+  arrive("rrlatedupnext", [0x52, 0x52, 0x62, 0x21]);
+  await settled();
+  expect(seen).toEqual([{ level: 1, parsed: 1 }, { level: 1, parsed: 1 }]);
+  expect(project.systems.systems().map((e) => e.builtWithout)).toEqual([undefined, undefined]);
+});
+
 test("a duplicate of a system built without a role is rebuilt with it when the kind arrives, as the original is",
   async () => {
   const { project } = liveWithRole("rrduphook");

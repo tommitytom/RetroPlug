@@ -129,7 +129,6 @@ than work.
 - [ ] [Files: streamed copies, rename and move](#files-streamed-copies-rename-and-move)
 
 **Cleanup**
-- [ ] [A rebuild runs a late role's hook on its unparsed config](#a-rebuild-runs-a-late-roles-hook-on-its-unparsed-config)
 - [ ] [A timed-out Reaper author reports success](#a-timed-out-reaper-author-reports-success)
 
 ## Before merge
@@ -1055,14 +1054,6 @@ synchronously on the control thread, so a copy of a file near the 256 MiB cap st
 ## Cleanup
 
 Suspected defects read from the code, and duplication the test and menu consolidations left. None block shipping.
-
-### A rebuild runs a late role's hook on its unparsed config
-
-The construct-hook fold (`applyConstructHooks`, [systemsStore.ts](../packages/retroplug/src/systemsStore.ts)) runs
-every role with a registered hook, a kind still in the system's `builtWithout` among them, and hands it the config as
-stored. That happens on a reset, another in-place rebuild or a duplicate made once the kind is registered and before the
-system has been rebuilt for it, which a refused late rebuild leaves it until the next commit. Skip the `builtWithout`
-kinds in the fold for reset and duplicate (the late rebuild itself names the kinds still missing, and parses the rest).
 
 ### A timed-out Reaper author reports success
 
