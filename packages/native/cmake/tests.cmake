@@ -162,6 +162,8 @@ retroplug_add_test_binary(
     NAME     retroplug-engine-graph-test
     SOURCES  test/engine-graph/SystemNode.test.cpp
              test/engine-graph/EngineGraph.test.cpp
+             test/engine-graph/EngineSettings.test.cpp  # a node's settings and params, and putResource
+             test/engine-graph/SystemCores.test.cpp    # a system node's core, built from its settings' resources
              test/engine-graph/SlurpFile.test.cpp     # the file reader putResource reads a `path` resource with
              test/engine-graph/HostIo.test.cpp
              test/engine-graph/Devices.test.cpp        # rp.host.devices/2: the links a hardware node binds by name

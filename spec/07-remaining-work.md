@@ -638,7 +638,7 @@ a split and a tappable core). ([C4 design](../docs/modular-graph-phase-c4-design
 ### Threaded engine cases are smoke runs
 
 The engine-level threaded cases are smoke runs, not race detectors. Against a snapshot registry whose claim freed a
-buffer the publish wrote, `EngineGraph.test.cpp`'s large claim beside a publishing Game Boy (a GBA then, the console
+buffer the publish wrote, `SystemCores.test.cpp`'s large claim beside a publishing Game Boy (a GBA then, the console
 fixture now, whose state ceiling is the larger) reported nothing in three runs under each sanitizer, though ad hoc
 runs at 256-frame blocks caught it and the registry-level case fails on it. The C3 case (a system joining and leaving
 beside an audio thread) was never run against it, and alternates one Game Boy with an empty plan, so no claim grows
