@@ -419,6 +419,17 @@ bool contains(const std::vector<std::string>& list, const std::string& value) {
     return std::find(list.begin(), list.end(), value) != list.end();
 }
 
+// The member at `path`, re-read with parseJson, which keeps an integer above INT64_MAX as JS would (reflect-cpp's
+// reader would wrap it negative); scanJson has already refused duplicate keys and deep nesting.
+rfl::Result<rfl::Generic> memberJson(std::string_view json, std::initializer_list<const char*> path) {
+    rfl::Result<rfl::Generic> value = rp::graph::parseJson(json);
+    for (const char* name : path) {
+        const auto object = value ? value->to_object() : rfl::Result<rfl::Generic::Object>(value.error());
+        value = object ? object->get(name) : rfl::Result<rfl::Generic>(object.error());
+    }
+    return value;
+}
+
 bool readIdentity(const RawManifest& raw, PackManifest& m, std::string* why) {
     const auto required = [&](const std::optional<std::string>& value, const char* member, std::string& out) {
         if (!value || value->empty()) return refuse(why, std::string(member) + " is required (a non-empty string)");
@@ -492,6 +503,200 @@ bool readParts(const RawManifest& raw, PackManifest& m, std::string* why) {
     return true;
 }
 
+// The largest heap a script part may declare: the box has 264 KiB of RAM in all, so no heap that fits it is larger
+// (BlipToaster's is 24 KiB), and the desktop's context (desktopContextBytes: four times it at 64 bits) stays small.
+constexpr std::int64_t kMaxScriptHeap = std::int64_t{256} << 10;
+
+bool readScript(const RawManifest& raw, PackManifest& m, std::string* why) {
+    const bool scriptPart = m.parts.count("script") > 0;
+    const auto& s = raw.script;
+    if (!s) {
+        if (scriptPart)
+            return refuse(why, "parts.script needs the script member (its runtime, heapBytes and nodeTypes)");
+        return true;
+    }
+    if (!scriptPart) return refuse(why, "script is set, and parts names no script part");
+    if (const auto& extra = s->extra; !extra.empty())
+        return refuse(why, "script holds \"" + echoed(extra.begin()->first) + "\", which is no member of it");
+    ScriptSpec spec;
+    if (!s->runtime || s->runtime->empty())
+        return refuse(why, "script.runtime is required (the device runtime's file)");
+    if (!isInsidePath(*s->runtime))
+        return refuse(why, "script.runtime is \"" + echoed(*s->runtime) + "\", which is not a path inside the pack");
+    spec.runtime = *s->runtime;
+    if (!s->heapBytes) return refuse(why, "script.heapBytes is required (the box's context, in bytes)");
+    if (*s->heapBytes < 1 || *s->heapBytes > kMaxScriptHeap)
+        return refuse(why, "script.heapBytes is " + std::to_string(*s->heapBytes) + ", outside 1.." +
+                               std::to_string(kMaxScriptHeap));
+    spec.heapBytes = static_cast<std::uint32_t>(*s->heapBytes);
+    if (!checkList(s->nodeTypes, "script.nodeTypes", false, spec.nodeTypes, why)) return false;
+    if (spec.nodeTypes.empty()) return refuse(why, "script.nodeTypes is empty: a script part registers node types");
+    for (const auto& t : spec.nodeTypes)
+        if (!contains(m.providesNodeTypes, t))
+            return refuse(why, "script.nodeTypes names " + echoed(t) + ", which provides.nodeTypes does not declare");
+    m.script = std::move(spec);
+    return true;
+}
+
+bool readProtocolNodes(const std::vector<rfl::Generic>& nodes, const PackManifest& m, ProtocolSpec& spec,
+                       std::string* why) {
+    for (std::size_t i = 0; i < nodes.size(); ++i) {
+        const auto node = rfl::from_generic<RawProtocolNode>(nodes[i]);
+        if (!node || !node->type || node->type->empty())
+            return refuse(why, "protocol.nodes[" + std::to_string(i) + "] has no \"type\"");
+        const std::string& type = *node->type;
+        if (node->extra.count("label") > 0)
+            return refuse(why, "protocol.nodes gives " + echoed(type) +
+                                   " a label: a pack's script nodes take their span labels at load");
+        if (contains(spec.nodeTypes, type)) return refuse(why, "protocol.nodes names " + echoed(type) + " twice");
+        if (!contains(m.providesNodeTypes, type))
+            return refuse(why, "protocol.nodes names " + echoed(type) + ", which provides.nodeTypes does not declare");
+        if (m.script && contains(m.script->nodeTypes, type))
+            return refuse(why, "protocol.nodes names " + echoed(type) + ", which script.nodeTypes names too");
+        spec.nodeTypes.push_back(type);
+    }
+    return true;
+}
+
+bool readProtocolRoles(const std::map<std::string, std::string>& roles, const PackManifest& m, ProtocolSpec& spec,
+                       std::string* why) {
+    for (const auto& [kind, type] : roles) {
+        if (!contains(m.providesRoles, kind))
+            return refuse(why, "protocol.roles names " + echoed(kind) + ", which provides.roles does not declare");
+        if (!contains(spec.nodeTypes, type))
+            return refuse(why, "protocol.roles places " + echoed(kind) + " as " + echoed(type) +
+                                   ", which protocol.nodes does not declare");
+        spec.roles.emplace(kind, type);
+    }
+    return true;
+}
+
+bool readProtocol(const RawManifest& raw, PackManifest& m, std::string_view json, std::string* why) {
+    const bool protocolPart = m.parts.count("protocol") > 0;
+    const auto& p = raw.protocol;
+    if (!p) {
+        if (protocolPart) return refuse(why, "parts.protocol needs the protocol member (its nodes and roles)");
+        return true;
+    }
+    if (!protocolPart) return refuse(why, "protocol is set, and parts names no protocol part");
+    if (const auto& extra = p->extra; !extra.empty()) {
+        const std::string& key = extra.begin()->first;
+        if (key == "kinds") return refuse(why, "protocol.kinds: a pack's kind items are its top-level kinds member");
+        return refuse(why, "protocol holds \"" + echoed(key) + "\", which is no member of it");
+    }
+    ProtocolSpec spec;
+    if (!p->nodes || p->nodes->empty())
+        return refuse(why, "protocol.nodes is empty: a protocol part registers node types");
+    if (!readProtocolNodes(*p->nodes, m, spec, why) ||
+        !readProtocolRoles(p->roles.value_or(std::map<std::string, std::string>{}), m, spec, why))
+        return false;
+    const auto nodes = memberJson(json, {"protocol", "nodes"});
+    if (!nodes || !nodes->to_array()) return refuse(why, "protocol.nodes is not a list of nodes");
+    spec.nodesJson = rp::graph::canonicalJson(*nodes);
+    m.protocol = std::move(spec);
+    return true;
+}
+
+// One kind's items, their ids into `ids`.
+bool readKindItems(const std::string& kind, const std::vector<rfl::Generic>& items, std::vector<std::string>& ids,
+                   std::string* why) {
+    std::unordered_set<std::string> seen;
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        const std::string at = "kinds." + echoed(kind) + "[" + std::to_string(i) + "]";
+        const auto item = rfl::from_generic<RawKindItem>(items[i]);
+        if (!item) return refuse(why, items[i].to_object() ? at + " has no \"id\"" : at + " is not an object");
+        if (!item->id || item->id->empty()) return refuse(why, at + " has no \"id\"");
+        if (!isPlainName(*item->id)) return refuse(why, at + " has an id that is not an id");
+        if (item->extra.count("module") > 0)
+            return refuse(why, at + " has \"module\": a pack's item runtimes are its kinds part");
+        if (!seen.insert(*item->id).second)
+            return refuse(why, "kinds." + echoed(kind) + " names " + echoed(*item->id) + " twice");
+        ids.push_back(*item->id);
+    }
+    return true;
+}
+
+bool readKinds(const RawManifest& raw, PackManifest& m, std::string_view json, std::string* why) {
+    const bool kindsPart = m.parts.count("kinds") > 0;
+    const auto& k = raw.kinds;
+    if (!k) {
+        if (kindsPart) return refuse(why, "parts.kinds needs the kinds member (each kind's items)");
+        return true;
+    }
+    if (!kindsPart) return refuse(why, "kinds is set, and parts names no kinds part");
+    if (k->empty()) return refuse(why, "kinds names no kind: a kinds part registers items");
+    KindsSpec spec;
+    for (const auto& [kind, items] : *k) {
+        const bool nameOk = !kind.empty() && std::isalpha(static_cast<unsigned char>(kind[0])) &&
+                            std::all_of(kind.begin(), kind.end(),
+                                        [](char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0; });
+        if (!nameOk) return refuse(why, "kinds holds \"" + echoed(kind) + "\", which is not a kind name");
+        if (items.empty()) return refuse(why, "kinds." + echoed(kind) + " is empty");
+        if (!readKindItems(kind, items, spec.ids[kind], why)) return false;
+    }
+    const auto member = memberJson(json, {"kinds"});
+    if (!member || !member->to_object()) return refuse(why, "kinds is not a map of kind to items");
+    spec.kindsJson = rp::graph::canonicalJson(*member);
+    m.kinds = std::move(spec);
+    return true;
+}
+
+// One insert, the native effect node a role kind places.
+bool readInsert(const std::string& kind, const rfl::Generic& generic, PackManifest& m, std::string* why) {
+    const std::string at = "inserts." + echoed(kind);
+    if (!contains(m.providesRoles, kind))
+        return refuse(why, "inserts names " + echoed(kind) + ", which provides.roles does not declare");
+    if (m.protocol && m.protocol->roles.count(kind) > 0)
+        return refuse(why,
+                      "inserts names " + echoed(kind) + ", which protocol.roles places too: a role kind is one node");
+    const auto item = rfl::from_generic<RawInsert>(generic);
+    if (!item)
+        return refuse(why, at + " is not an insert: node, input and output are strings, params a list of strings");
+    if (!item->extra.empty())
+        return refuse(why, at + " holds \"" + echoed(item->extra.begin()->first) + "\", which is no member of it");
+    const auto missing = [&](const std::optional<std::string>& value, const char* name) {
+        if (value && !value->empty()) return false;
+        refuse(why, at + " has no \"" + name + "\"");
+        return true;
+    };
+    if (missing(item->node, "node") || missing(item->input, "input") || missing(item->output, "output")) return false;
+    if (item->enable && item->enable->empty())
+        return refuse(why, at + ".enable is empty: name a role config field, or leave it out");
+    const std::string& node = *item->node;
+    if (!contains(m.providesNodeTypes, node))
+        return refuse(why, at + " names node " + echoed(node) + ", which provides.nodeTypes does not declare");
+    if ((m.script && contains(m.script->nodeTypes, node)) || (m.protocol && contains(m.protocol->nodeTypes, node)))
+        return refuse(why, at + " names node " + echoed(node) +
+                               ", which a script or protocol part defines: an insert is a native node");
+    InsertSpec spec{node, *item->input, *item->output, item->enable.value_or(""), {}};
+    for (const auto& p : item->params.value_or(std::vector<std::string>{})) {
+        if (p.empty()) return refuse(why, at + ".params holds an empty name");
+        spec.params.push_back(p);
+    }
+    m.inserts.emplace(kind, std::move(spec));
+    return true;
+}
+
+bool readInserts(const RawManifest& raw, PackManifest& m, std::string* why) {
+    const auto& ins = raw.inserts;
+    if (!ins) return true;
+    if (ins->empty()) return refuse(why, "inserts names no kind: leave the member out for a pack with none");
+    if (m.nativePart().empty())
+        return refuse(why,
+                      "inserts is set, and parts names no native part: an insert is a node the native part registers");
+    for (const auto& [kind, generic] : *ins)
+        if (!readInsert(kind, generic, m, why)) return false;
+    return true;
+}
+
+// What holds of the manifest as a whole, once every member is read.
+bool checkWhole(const PackManifest& m, std::string* why) {
+    if (m.parts.empty()) return refuse(why, "parts names no part: the pack would load nothing");
+    if (!m.nativePart().empty() && m.providesNodeTypes.empty())
+        return refuse(why, "parts.native is set but provides.nodeTypes is empty: a native part registers node types");
+    return true;
+}
+
 }  // namespace
 
 std::optional<PackManifest> parsePackManifest(std::string_view json, std::string* why,
@@ -506,269 +711,9 @@ std::optional<PackManifest> parsePackManifest(std::string_view json, std::string
     }
     PackManifest m;
     if (!readIdentity(*raw, m, why) || !readRequires(*raw, m, why) || !readProvides(*raw, m, why) ||
-        !readParts(*raw, m, why))
+        !readParts(*raw, m, why) || !readScript(*raw, m, why) || !readProtocol(*raw, m, json, why) ||
+        !readKinds(*raw, m, json, why) || !readInserts(*raw, m, why) || !checkWhole(m, why))
         return std::nullopt;
-    // The largest heap a script part may declare: the box has 264 KiB of RAM in all, so no heap that fits it is larger
-    // (BlipToaster's is 24 KiB), and the desktop's context (desktopContextBytes: four times it at 64 bits) stays small.
-    constexpr std::int64_t kMaxScriptHeap = std::int64_t{256} << 10;
-    const bool scriptPart = m.parts.count("script") > 0;
-    if (const auto& s = raw->script) {
-        if (!scriptPart) {
-            refuse(why, "script is set, and parts names no script part");
-            return std::nullopt;
-        }
-        if (const auto& extra = s->extra; !extra.empty()) {
-            refuse(why, "script holds \"" + echoed(extra.begin()->first) + "\", which is no member of it");
-            return std::nullopt;
-        }
-        ScriptSpec spec;
-        if (!s->runtime || s->runtime->empty()) {
-            refuse(why, "script.runtime is required (the device runtime's file)");
-            return std::nullopt;
-        }
-        if (!isInsidePath(*s->runtime)) {
-            refuse(why, "script.runtime is \"" + echoed(*s->runtime) + "\", which is not a path inside the pack");
-            return std::nullopt;
-        }
-        spec.runtime = *s->runtime;
-        if (!s->heapBytes) {
-            refuse(why, "script.heapBytes is required (the box's context, in bytes)");
-            return std::nullopt;
-        }
-        if (*s->heapBytes < 1 || *s->heapBytes > kMaxScriptHeap) {
-            refuse(why, "script.heapBytes is " + std::to_string(*s->heapBytes) + ", outside 1.." +
-                            std::to_string(kMaxScriptHeap));
-            return std::nullopt;
-        }
-        spec.heapBytes = static_cast<std::uint32_t>(*s->heapBytes);
-        if (!checkList(s->nodeTypes, "script.nodeTypes", false, spec.nodeTypes, why)) return std::nullopt;
-        if (spec.nodeTypes.empty()) {
-            refuse(why, "script.nodeTypes is empty: a script part registers node types");
-            return std::nullopt;
-        }
-        for (const auto& t : spec.nodeTypes) {
-            if (std::find(m.providesNodeTypes.begin(), m.providesNodeTypes.end(), t) == m.providesNodeTypes.end()) {
-                refuse(why, "script.nodeTypes names " + echoed(t) + ", which provides.nodeTypes does not declare");
-                return std::nullopt;
-            }
-        }
-        m.script = std::move(spec);
-    } else if (scriptPart) {
-        refuse(why, "parts.script needs the script member (its runtime, heapBytes and nodeTypes)");
-        return std::nullopt;
-    }
-    const bool protocolPart = m.parts.count("protocol") > 0;
-    if (const auto& p = raw->protocol) {
-        if (!protocolPart) {
-            refuse(why, "protocol is set, and parts names no protocol part");
-            return std::nullopt;
-        }
-        if (const auto& extra = p->extra; !extra.empty()) {
-            const std::string& key = extra.begin()->first;
-            refuse(why, key == "kinds" ? std::string("protocol.kinds: a pack's kind items are its top-level kinds member")
-                                       : "protocol holds \"" + echoed(key) + "\", which is no member of it");
-            return std::nullopt;
-        }
-        ProtocolSpec spec;
-        if (!p->nodes || p->nodes->empty()) {
-            refuse(why, "protocol.nodes is empty: a protocol part registers node types");
-            return std::nullopt;
-        }
-        const std::vector<rfl::Generic>& nodes = *p->nodes;
-        for (std::size_t i = 0; i < nodes.size(); ++i) {
-            const auto node = rfl::from_generic<RawProtocolNode>(nodes[i]);
-            if (!node || !node->type || node->type->empty()) {
-                refuse(why, "protocol.nodes[" + std::to_string(i) + "] has no \"type\"");
-                return std::nullopt;
-            }
-            const std::string& type = *node->type;
-            if (node->extra.count("label") > 0) {
-                refuse(why, "protocol.nodes gives " + echoed(type) +
-                                " a label: a pack's script nodes take their span labels at load");
-                return std::nullopt;
-            }
-            if (std::find(spec.nodeTypes.begin(), spec.nodeTypes.end(), type) != spec.nodeTypes.end()) {
-                refuse(why, "protocol.nodes names " + echoed(type) + " twice");
-                return std::nullopt;
-            }
-            if (std::find(m.providesNodeTypes.begin(), m.providesNodeTypes.end(), type) == m.providesNodeTypes.end()) {
-                refuse(why, "protocol.nodes names " + echoed(type) + ", which provides.nodeTypes does not declare");
-                return std::nullopt;
-            }
-            if (m.script && std::find(m.script->nodeTypes.begin(), m.script->nodeTypes.end(), type) !=
-                                m.script->nodeTypes.end()) {
-                refuse(why, "protocol.nodes names " + echoed(type) + ", which script.nodeTypes names too");
-                return std::nullopt;
-            }
-            spec.nodeTypes.push_back(type);
-        }
-        for (const auto& [kind, type] : p->roles.value_or(std::map<std::string, std::string>{})) {
-            if (std::find(m.providesRoles.begin(), m.providesRoles.end(), kind) == m.providesRoles.end()) {
-                refuse(why, "protocol.roles names " + echoed(kind) + ", which provides.roles does not declare");
-                return std::nullopt;
-            }
-            if (std::find(spec.nodeTypes.begin(), spec.nodeTypes.end(), type) == spec.nodeTypes.end()) {
-                refuse(why, "protocol.roles places " + echoed(kind) + " as " + echoed(type) +
-                                ", which protocol.nodes does not declare");
-                return std::nullopt;
-            }
-            spec.roles.emplace(kind, type);
-        }
-        // The nodes are re-read with parseJson, which keeps an integer above INT64_MAX as JS would (reflect-cpp's reader
-        // would wrap it negative); the scan above has already refused duplicate keys and deep nesting.
-        const auto whole = rp::graph::parseJson(json);
-        const auto top = whole ? whole->to_object() : rfl::Result<rfl::Generic::Object>(whole.error());
-        const auto proto = top ? top->get("protocol") : rfl::Result<rfl::Generic>(top.error());
-        const auto protoObj = proto ? proto->to_object() : rfl::Result<rfl::Generic::Object>(proto.error());
-        const auto arr = protoObj ? protoObj->get("nodes") : rfl::Result<rfl::Generic>(protoObj.error());
-        if (!arr || !arr->to_array()) {
-            refuse(why, "protocol.nodes is not a list of nodes");
-            return std::nullopt;
-        }
-        spec.nodesJson = rp::graph::canonicalJson(*arr);
-        m.protocol = std::move(spec);
-    } else if (protocolPart) {
-        refuse(why, "parts.protocol needs the protocol member (its nodes and roles)");
-        return std::nullopt;
-    }
-    const bool kindsPart = m.parts.count("kinds") > 0;
-    if (const auto& k = raw->kinds) {
-        if (!kindsPart) {
-            refuse(why, "kinds is set, and parts names no kinds part");
-            return std::nullopt;
-        }
-        if (k->empty()) {
-            refuse(why, "kinds names no kind: a kinds part registers items");
-            return std::nullopt;
-        }
-        KindsSpec spec;
-        for (const auto& [kind, items] : *k) {
-            const bool nameOk = !kind.empty() && std::isalpha(static_cast<unsigned char>(kind[0])) &&
-                                std::all_of(kind.begin(), kind.end(),
-                                            [](char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0; });
-            if (!nameOk) {
-                refuse(why, "kinds holds \"" + echoed(kind) + "\", which is not a kind name");
-                return std::nullopt;
-            }
-            if (items.empty()) {
-                refuse(why, "kinds." + echoed(kind) + " is empty");
-                return std::nullopt;
-            }
-            std::vector<std::string>& ids = spec.ids[kind];
-            std::unordered_set<std::string> seen;
-            for (std::size_t i = 0; i < items.size(); ++i) {
-                const std::string at = "kinds." + echoed(kind) + "[" + std::to_string(i) + "]";
-                const auto item = rfl::from_generic<RawKindItem>(items[i]);
-                if (!item) {
-                    refuse(why, items[i].to_object() ? at + " has no \"id\"" : at + " is not an object");
-                    return std::nullopt;
-                }
-                if (!item->id || item->id->empty()) {
-                    refuse(why, at + " has no \"id\"");
-                    return std::nullopt;
-                }
-                if (!isPlainName(*item->id)) {
-                    refuse(why, at + " has an id that is not an id");
-                    return std::nullopt;
-                }
-                if (item->extra.count("module") > 0) {
-                    refuse(why, at + " has \"module\": a pack's item runtimes are its kinds part");
-                    return std::nullopt;
-                }
-                if (!seen.insert(*item->id).second) {
-                    refuse(why, "kinds." + echoed(kind) + " names " + echoed(*item->id) + " twice");
-                    return std::nullopt;
-                }
-                ids.push_back(*item->id);
-            }
-        }
-        // Re-read with parseJson, as the protocol nodes are, so an integer above INT64_MAX stays a number.
-        const auto whole = rp::graph::parseJson(json);
-        const auto top = whole ? whole->to_object() : rfl::Result<rfl::Generic::Object>(whole.error());
-        const auto member = top ? top->get("kinds") : rfl::Result<rfl::Generic>(top.error());
-        if (!member || !member->to_object()) {
-            refuse(why, "kinds is not a map of kind to items");
-            return std::nullopt;
-        }
-        spec.kindsJson = rp::graph::canonicalJson(*member);
-        m.kinds = std::move(spec);
-    } else if (kindsPart) {
-        refuse(why, "parts.kinds needs the kinds member (each kind's items)");
-        return std::nullopt;
-    }
-    if (const auto& ins = raw->inserts) {
-        if (ins->empty()) {
-            refuse(why, "inserts names no kind: leave the member out for a pack with none");
-            return std::nullopt;
-        }
-        if (m.nativePart().empty()) {
-            refuse(why,
-                   "inserts is set, and parts names no native part: an insert is a node the native part registers");
-            return std::nullopt;
-        }
-        for (const auto& [kind, generic] : *ins) {
-            const std::string at = "inserts." + echoed(kind);
-            if (std::find(m.providesRoles.begin(), m.providesRoles.end(), kind) == m.providesRoles.end()) {
-                refuse(why, "inserts names " + echoed(kind) + ", which provides.roles does not declare");
-                return std::nullopt;
-            }
-            if (m.protocol && m.protocol->roles.count(kind) > 0) {
-                refuse(why, "inserts names " + echoed(kind) +
-                                ", which protocol.roles places too: a role kind is one node");
-                return std::nullopt;
-            }
-            const auto item = rfl::from_generic<RawInsert>(generic);
-            if (!item) {
-                refuse(why, at + " is not an insert: node, input and output are strings, params a list of strings");
-                return std::nullopt;
-            }
-            if (!item->extra.empty()) {
-                refuse(why, at + " holds \"" + echoed(item->extra.begin()->first) + "\", which is no member of it");
-                return std::nullopt;
-            }
-            const auto missing = [&](const std::optional<std::string>& value, const char* name) {
-                if (value && !value->empty()) return false;
-                refuse(why, at + " has no \"" + name + "\"");
-                return true;
-            };
-            if (missing(item->node, "node") || missing(item->input, "input") || missing(item->output, "output"))
-                return std::nullopt;
-            if (item->enable && item->enable->empty()) {
-                refuse(why, at + ".enable is empty: name a role config field, or leave it out");
-                return std::nullopt;
-            }
-            const std::string& node = *item->node;
-            if (std::find(m.providesNodeTypes.begin(), m.providesNodeTypes.end(), node) == m.providesNodeTypes.end()) {
-                refuse(why, at + " names node " + echoed(node) + ", which provides.nodeTypes does not declare");
-                return std::nullopt;
-            }
-            if ((m.script && std::find(m.script->nodeTypes.begin(), m.script->nodeTypes.end(), node) !=
-                                 m.script->nodeTypes.end()) ||
-                (m.protocol && std::find(m.protocol->nodeTypes.begin(), m.protocol->nodeTypes.end(), node) !=
-                                   m.protocol->nodeTypes.end())) {
-                refuse(why, at + " names node " + echoed(node) +
-                                ", which a script or protocol part defines: an insert is a native node");
-                return std::nullopt;
-            }
-            InsertSpec spec{node, *item->input, *item->output, item->enable.value_or(""), {}};
-            for (const auto& p : item->params.value_or(std::vector<std::string>{})) {
-                if (p.empty()) {
-                    refuse(why, at + ".params holds an empty name");
-                    return std::nullopt;
-                }
-                spec.params.push_back(p);
-            }
-            m.inserts.emplace(kind, std::move(spec));
-        }
-    }
-    if (m.parts.empty()) {
-        refuse(why, "parts names no part: the pack would load nothing");
-        return std::nullopt;
-    }
-    if (!m.nativePart().empty() && m.providesNodeTypes.empty()) {
-        refuse(why, "parts.native is set but provides.nodeTypes is empty: a native part registers node types");
-        return std::nullopt;
-    }
     return m;
 }
 
