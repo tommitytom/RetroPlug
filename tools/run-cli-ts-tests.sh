@@ -740,9 +740,12 @@ wait_ready() {
 #     which a signal to the parent never reaches): no hook is a clean exit 0; a hook that throws synchronously ends it
 #     with exit 1.
 # A 0 ms timer fires only once the loop is pumping, after the launcher has installed its SIGINT handler: the script
-# prints a marker from one, and the signal waits for it.
+# prints a marker from one, and the signal waits for it. The CLI must get that one signal once: `timeout` passes a
+# signal it receives to its child and then to its whole process group, child included, and a second SIGINT that lands
+# after the launcher has handed the first to a hook has its default action (rc 130). `--foreground` signals the child
+# alone.
 printf '%s\n' 'globalThis.__rp_keepAlive();' 'setTimeout(() => console.log("ready"), 0);' >"$UC/ka-idle.js"
-timeout 20 "$CLI" "$UC/ka-idle.js" >"$TMP/run-ka-idle.log" 2>&1 &
+timeout --foreground 20 "$CLI" "$UC/ka-idle.js" >"$TMP/run-ka-idle.log" 2>&1 &
 pid=$!
 wait_ready "$TMP/run-ka-idle.log"
 kill -INT "$pid" 2>/dev/null
@@ -752,7 +755,7 @@ printf '%s\n' 'globalThis.__rp_keepAlive();' \
 	'globalThis.__rp_onInterrupt(() => {' '  throw new Error("hook threw");' '});' \
 	'setTimeout(() => console.log("ready"), 0);' >"$UC/ka-hook.js"
 out="$TMP/run-ka-hook.log"
-timeout 20 "$CLI" "$UC/ka-hook.js" >"$out" 2>&1 &
+timeout --foreground 20 "$CLI" "$UC/ka-hook.js" >"$out" 2>&1 &
 pid=$!
 wait_ready "$out"
 kill -INT "$pid" 2>/dev/null
@@ -765,7 +768,7 @@ printf '%s\n' 'globalThis.__rp_keepAlive();' \
 	'globalThis.__rp_onInterrupt(() => {' '  tjs.exit(5);' '});' \
 	'setTimeout(() => console.log("ready"), 0);' >"$UC/ka-exit.js"
 out="$TMP/run-ka-exit.log"
-timeout 20 "$CLI" "$UC/ka-exit.js" >"$out" 2>&1 &
+timeout --foreground 20 "$CLI" "$UC/ka-exit.js" >"$out" 2>&1 &
 pid=$!
 wait_ready "$out"
 kill -INT "$pid" 2>/dev/null
