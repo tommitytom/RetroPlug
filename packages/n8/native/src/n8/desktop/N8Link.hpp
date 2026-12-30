@@ -46,9 +46,9 @@ public:
     // may be about to acknowledge an outstanding frame, or to answer the guard's probe: anything that reads a reply off
     // the port must wait for a quiet turn, since an ack (or the menu's 'k') landing inside that read is taken for the
     // reply's first bytes and the reply's tail is then parsed as link traffic. A turn is quiet with nothing outstanding,
-    // no probe of the guard's awaiting its answer (100 ms at most) and no second link probe due (a late ack's), or once the cart has said nothing for the
-    // pause's ack bound (250 ms) since the oldest outstanding frame first went out: a cart at its menu acknowledges
-    // nothing, and would otherwise never give a read a turn. Nor is a turn quiet halfway through an ack, until the cart
+    // no probe of the guard's awaiting its answer (100 ms at most) and no second link probe due (a late ack's), or once
+    // the cart has said nothing for the pause's ack bound (250 ms) since the oldest outstanding frame first went out: a
+    // cart at its menu acknowledges nothing, and would otherwise never give a read a turn. Nor is a turn quiet halfway through an ack, until the cart
     // has said nothing for that same bound. On a raw link a turn is quiet only between two messages: a read may come
     // with a probe of its own (N8Host's menu probe writes a SysEx), which inside a message would cut it short. What it
     // does not cover is an ack for no outstanding frame: on a lossy link the ROM acknowledges each copy of a frame the
