@@ -407,9 +407,14 @@ export function useMenuInput({ items, onClose, inputActive }: MenuInputOptions) 
       return;
     }
 
-    // 1. An armed gamepad-source row binds a deliberate stick flick as a half-axis token.
+    // 1. An armed gamepad-source row binds a deliberate stick flick as a half-axis token. The stick is followed while a
+    //    row is armed, so the rest of the binding flick is not a push; a change of direction ends the repeat it armed.
+    const stickSlot = `axis:${pad}:${axisName}`;
     const armed = capturingIdRef.current;
     if (armed) {
+      if (stick && axisEdge(pad, axisName, value) && holdRepeatRef.current?.slot === stickSlot) {
+        holdRepeatRef.current = null;
+      }
       if (Math.abs(value) < GAMEPAD_CAPTURE_AXIS) return; // ignore drift; a deliberate flick binds
       const item = flatRef.current.find((f) => f.item.id === armed)?.item;
       if (item?.capture?.source !== "gamepad") return;
@@ -425,7 +430,6 @@ export function useMenuInput({ items, onClose, inputActive }: MenuInputOptions) 
     //    direction. The slot is `axis:`-prefixed so a stick release can only cancel a stick-armed repeat
     //    (never a d-pad button's), and vice versa.
     if (!stick) return;
-    const stickSlot = `axis:${pad}:${axisName}`;
     const edge = axisEdge(pad, axisName, value);
     if (!edge) return;
     const nav = menuNavForAxisToken(edge.to); // null when centred
