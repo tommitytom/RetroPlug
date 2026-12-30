@@ -129,6 +129,7 @@ than work.
 
 **Cleanup**
 - [ ] [The shell's larger files](#the-shells-larger-files)
+- [ ] [A rebuild runs a late role's hook on its unparsed config](#a-rebuild-runs-a-late-roles-hook-on-its-unparsed-config)
 - [ ] [Comments and docs that tell history or have drifted](#comments-and-docs-that-tell-history-or-have-drifted)
 
 ## Before merge
@@ -1046,6 +1047,14 @@ Files of the shell that do more than one job, each split wanting a short design 
 
 Two pieces of glue are written more than once: the host bootstrap across the hosts, and the N8 link probe on the
 desktop and the Pico.
+
+### A rebuild runs a late role's hook on its unparsed config
+
+The construct-hook fold (`applyConstructHooks`, [systemsStore.ts](../packages/retroplug/src/systemsStore.ts)) runs
+every role with a registered hook, a kind still in the system's `builtWithout` among them, and hands it the config as
+stored. That happens on a reset, another in-place rebuild or a duplicate made once the kind is registered and before the
+system has been rebuilt for it, which a refused late rebuild leaves it until the next commit. Skip the `builtWithout`
+kinds in the fold for reset and duplicate (the late rebuild itself names the kinds still missing, and parses the rest).
 
 ### Comments and docs that tell history or have drifted
 

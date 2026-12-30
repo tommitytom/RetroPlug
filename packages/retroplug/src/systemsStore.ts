@@ -850,7 +850,8 @@ export class SystemsStore {
       roles: src.roles.map((r) => ({ kind: r.kind, config: { ...r.config } })),
       ...(src.savedOrder ? { savedOrder: [...src.savedOrder] } : {}),
       ...(src.provenance ? { provenance: src.provenance } : {}),
-      // What the source was built without, the clone was too: both are repaired when the kind arrives.
+      // The clone takes the source's mark, so both are repaired when the kind arrives. The mark does not keep a hook
+      // from running here: a kind registered since the source was built has its hook run on the clone.
       ...(src.builtWithout ? { builtWithout: [...src.builtWithout] } : {}),
     });
     if (!prepared) {
