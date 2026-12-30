@@ -1130,6 +1130,25 @@ TEST_CASE("an ack heard again on a link still raw after the second probe does no
     CHECK(syncs == 2);
 }
 
+TEST_CASE("a late ack and the menu's 'k' in one read: the menu wins, and no second sync is written into it",
+          "[device-mode][box][box-link]") {
+    ScriptedRig r;
+    r.link.setConnected(true);
+    r.drain();
+    r.drain(100);  // no answer in the window: raw
+    REQUIRE_FALSE(r.link.framed());
+    for (int i = 0; i < 40 && !r.link.quietForRead(); ++i) r.drain(10);  // the guard's own probe is not in play
+    REQUIRE(r.link.quietForRead());
+    REQUIRE(r.push(note(0x90, 60, 100)));
+    r.back = {0xF5, 0x00, 0x7F, 'k'};
+    const std::size_t before = r.writes.size();
+    r.drain();
+    CHECK(r.link.atMenu());
+    r.drain();
+    r.drain();
+    CHECK(r.writes.size() == before);  // neither a sync nor the ring's note
+}
+
 TEST_CASE("the box's link writes no probe in the drain that hears the menu answer", "[device-mode][box][box-link]") {
     ScriptedRig r;
     r.link.setConnected(true);

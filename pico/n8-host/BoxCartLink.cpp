@@ -118,12 +118,13 @@ void BoxCartLink::setConnected(bool connected) {
         // afresh.
         s_.guard.reset();
         probe_ = linkAllowed_ ? Probe::Pending : Probe::Done;
-        lateProbed_ = false;
+        lateProbeDue_ = lateProbed_ = false;
     }
     if (!connected && connected_) {
         discard();
         s_.guard.reset();
         probe_ = Probe::Off;
+        lateProbeDue_ = false;
     }
     connected_ = connected;
 }
@@ -149,10 +150,10 @@ bool BoxCartLink::quietForRead() const { return quietAt(nowNs()); }
 // first bytes), and a raw link between two messages, nothing outstanding, or a cart that has said nothing for the
 // pause's ack bound since the oldest outstanding frame first went out (one at its menu, or a game that has stopped
 // answering). And not while the connect's sync waits for its ack, which the desktop's probe waits out in a call of its
-// own and the box's across passes, nor while a probe is booked and not yet written (a late ack's second one).
+// own and the box's across passes, nor while a probe is due and not yet written (a late ack's second one).
 bool BoxCartLink::quietAt(std::int64_t now) const {
     if (!backChannel_) return true;  // nothing the link reads, so nothing a read can meet
-    if (probe_ == Probe::Pending || probe_ == Probe::Waiting) return false;
+    if (probe_ == Probe::Pending || probe_ == Probe::Waiting || lateProbeDue_) return false;
     if (s_.guard.probeAwaited(now)) return false;
     // A scan halfway through an ack is waiting for its tail, which a cart that has gone silent for the ack bound is not
     // sending: the scan then counts as between acks, so a lone F5 does not hold the reads back for good.
@@ -208,6 +209,15 @@ void BoxCartLink::drain(const Writer& writer, std::uint32_t nowMs) {
         // The menu: what the ring held and the window go, counted. Nothing more is written: the box leaves the link at
         // once, and a probe now would be answered into the boot's own handshake.
         discard();
+        lateProbeDue_ = false;
+        return;
+    }
+    if (lateProbeDue_) {
+        // A late ack's second probe, once the guard's turn has said the same read held no 'k': a sync is bytes a menu
+        // reads. It goes at the next drain, and the ring waits for it.
+        if (turn.writeProbe) writeProbe(writer);
+        lateProbeDue_ = false;
+        probe_ = Probe::Pending;
         return;
     }
     // The guard never turns here at the menu (the main loop disconnects the link the moment it enters, and boots the
@@ -273,10 +283,9 @@ void BoxCartLink::readBackChannel(const Writer& writer, std::int64_t now) {
                 // An ack on a link taken for raw: the ROM speaks the link and answered the connect's sync after the
                 // probe's window (BlipToaster read it late), and is in its link mode, which drops unframed messages.
                 // The link is probed again, once for a connect, so it goes framed; not inside a split SysEx, half of
-                // which is already off the ring: the next ack, after the message is finished, does it.
-                lateProbed_ = true;
-                probe_ = Probe::Pending;
-                return;
+                // which is already off the ring: the next ack, after the message is finished, does it. Due only: what
+                // the guard heard comes first (drain).
+                lateProbeDue_ = lateProbed_ = true;
             }
         }
         if (n < sizeof buf) return;

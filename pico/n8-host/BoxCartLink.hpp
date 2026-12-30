@@ -240,6 +240,7 @@ private:
     rp::N8LinkProbe       linkProbe_;
     bool                  linkAllowed_ = true;
     bool                  backChannel_ = false;
+    bool                  lateProbeDue_ = false;  // that probe is still to go: nothing new is written before it
     bool                  lateProbed_ = false;  // an ack heard on a raw link has had its one fresh probe this connect
     std::int64_t          lastBackNs_ = 0;  // when the back-channel last gave a byte
 
