@@ -3,7 +3,7 @@
 **Status: built.** Per-ROM DAW parameters: when mGB or BlipToaster is loaded, the host shows named
 automation lanes ("PU1 Pulse Width", "Noise Volume") mapped to that ROM's MIDI CCs, instead of one
 generic list. It spans two repos: the DPF fork (`deps/dpf.js/deps/dpf`,
-`git@github.com:tommitytom/DPF.git`) and RetroPlug's plugin + TS layer.
+`https://github.com/tommitytom/DPF.git`) and RetroPlug's plugin + TS layer.
 
 Scope is **CLAP and VST3**. LV2, VST2, AU, JACK and the standalone keep today's behaviour unchanged:
 they pass no callback, `Plugin::canUpdateParameterInfo()` is false there, and the pool keeps the names
