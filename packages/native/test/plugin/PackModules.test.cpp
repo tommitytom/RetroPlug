@@ -1,9 +1,11 @@
 // The pack module loader (host/js/PackModules): a pack's part is a module named
 // pack:<id>/<part>, compiled from its file the first time something imports it, and a pack module may import only a
 // contract module of its context's registered set.
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <string>
+#include <vector>
 
 #include "dpfjs/host/TjsHostRuntime.hpp"
 #include "host/js/PackModules.hpp"
@@ -79,7 +81,43 @@ std::string importResult(Runtime& rt, const std::string& name) {
     return out;
 }
 
+// `code` compiled as a module's bytecode, as a host embeds its control plane.
+std::vector<std::uint8_t> bytecode(const std::string& code) {
+    Runtime rt;
+    JSValue module = JS_Eval(rt.ctx(), code.c_str(), code.size(), "<boot-test>",
+                             JS_EVAL_TYPE_MODULE | JS_EVAL_FLAG_COMPILE_ONLY);
+    REQUIRE_FALSE(JS_IsException(module));
+    std::size_t size = 0;
+    std::uint8_t* data = JS_WriteObject(rt.ctx(), &size, module, JS_WRITE_OBJ_BYTECODE);
+    REQUIRE(data);
+    std::vector<std::uint8_t> out(data, data + size);
+    js_free(rt.ctx(), data);
+    JS_FreeValue(rt.ctx(), module);
+    return out;
+}
+
+// evalUntilReady's answer for `code`, and how long it took to give it.
+std::pair<bool, std::chrono::steady_clock::duration> boot(const std::string& code) {
+    const std::vector<std::uint8_t> bundle = bytecode(code);
+    Runtime rt;
+    const auto start = std::chrono::steady_clock::now();
+    const bool ready = rp::host::evalUntilReady(rt.host, bundle.data(), static_cast<std::uint32_t>(bundle.size()));
+    return {ready, std::chrono::steady_clock::now() - start};
+}
+
 }  // namespace
+
+TEST_CASE("a control plane is waited for until it is ready, and not after its eval failed", "[pack-modules]") {
+    CHECK(boot("globalThis.__rp_ready = true;").first);
+    // Set from a timer, later than the pumps that run with no sleep take.
+    const auto late = boot("setTimeout(() => { globalThis.__rp_ready = true; }, 200);");
+    CHECK(late.first);
+    CHECK(late.second >= std::chrono::milliseconds(150));
+    // A throw while composing: no deadline to wait out.
+    const auto threw = boot("throw new Error('composing');");
+    CHECK_FALSE(threw.first);
+    CHECK(threw.second < std::chrono::seconds(5));
+}
 
 TEST_CASE("a pack's part loads by name and links to the context's contract modules", "[pack-modules]") {
     PackTable table;

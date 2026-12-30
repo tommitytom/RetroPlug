@@ -5,6 +5,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <string>
 
 #include "dpfjs/host/TjsHostRuntime.hpp"
@@ -48,6 +49,11 @@ void installPackLoader(JSContext* ctx, packs::PackTable& table, const rp_js_modu
 /** A host's modules in `ctx`: registerSharedModules, then installPackLoader over the same modules. "" or why they did
  *  not register, and then the loader is not installed. */
 std::string installModules(JSContext* ctx, packs::PackTable& table, const rp_js_module* modules, std::size_t count);
+
+/** Evaluate a control plane's `bundle` on `host` and pump until it sets __rp_ready, which covers module eval and the
+ *  packs' app parts: no sleep for the first 1000 pumps, then 1 ms each up to kHostReadyDeadline. A failed eval (a throw
+ *  while composing) will never become ready, so it is not waited for. Whether the flag is set. */
+bool evalUntilReady(TjsHostRuntime& host, const std::uint8_t* bundle, std::uint32_t size);
 
 /** Make `host`'s runtime safe to free while a pack's part is still pending (a top-level await parked on a timer):
  *  destroys the runtime's timers and collects, so the pending module's callbacks are freed before QuickJS frees the

@@ -38,8 +38,6 @@ AppState* g_app = nullptr;  // single instance
 
 namespace {
 
-bool readReady(TjsHostRuntime& host) { return jsReadReady(host.context()); }
-
 }  // namespace
 
 bool bootControlPlane(AppState& a) {
@@ -78,18 +76,10 @@ bool bootControlPlane(AppState& a) {
         std::fprintf(stderr, "[retroplug-sdl] %s\n", why.c_str());
         return false;
     }
-    const auto readyDeadline = std::chrono::steady_clock::now() + rp::host::kHostReadyDeadline;
-    const bool evaluated = a.host.evalModuleBytecode(rp_cp_bundle, rp_cp_bundle_size) == 0;
-    // No sleep while ready arrives within the first pumps; a pack part that is slow to evaluate is waited for. A failed
-    // eval (a throw while composing) will never become ready, so it ends the wait at once.
-    for (int i = 0; evaluated && !readReady(a.host); ++i) {
-        if (i >= 1000) {
-            if (std::chrono::steady_clock::now() >= readyDeadline) break;
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        }
-        a.host.pump();
+    if (!rp::host::evalUntilReady(a.host, rp_cp_bundle, rp_cp_bundle_size)) {
+        std::fprintf(stderr, "[retroplug-sdl] control plane not ready\n");
+        return false;
     }
-    if (!readReady(a.host)) { std::fprintf(stderr, "[retroplug-sdl] control plane not ready\n"); return false; }
     return true;
 }
 

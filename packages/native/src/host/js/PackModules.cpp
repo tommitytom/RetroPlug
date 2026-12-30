@@ -1,7 +1,10 @@
 #include "host/js/PackModules.hpp"
 
+#include <thread>
+
 #include "tjs.h"
 
+#include "host/QuickJsGlobals.hpp"
 #include "host/js/SharedModules.hpp"
 #include "host/packs/PackTable.hpp"
 
@@ -34,6 +37,19 @@ std::string installModules(JSContext* ctx, packs::PackTable& table, const rp_js_
     std::string why = registerSharedModules(ctx, modules, count);
     if (why.empty()) installPackLoader(ctx, table, modules, count);
     return why;
+}
+
+bool evalUntilReady(TjsHostRuntime& host, const std::uint8_t* bundle, std::uint32_t size) {
+    const auto deadline = std::chrono::steady_clock::now() + kHostReadyDeadline;
+    const bool evaluated = host.evalModuleBytecode(bundle, size) == 0;
+    for (int i = 0; evaluated && !jsReadReady(host.context()); ++i) {
+        if (i >= 1000) {
+            if (std::chrono::steady_clock::now() >= deadline) break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        host.pump();
+    }
+    return jsReadReady(host.context());
 }
 
 void settleForFree(TjsHostRuntime& host) {

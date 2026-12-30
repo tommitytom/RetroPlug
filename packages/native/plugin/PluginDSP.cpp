@@ -125,7 +125,7 @@ class PluginDSP : public Plugin, private rp::plugin::HandoffHost {
     std::unique_ptr<PluginRpcServer>     server_;
     // Did the control plane come up AND signal __rp_ready? Gates callGlobal, so a runtime that failed
     // to init, or a bundle that threw during eval, degrades to "" everywhere instead of being called
-    // into half-built. NOT consulted by readReady, which is the pump loop that decides this value.
+    // into half-built.
     bool jsReady_ = false;
     // This instance's place among the process's pack followers (0 before the control plane is ready): a pack another
     // instance loads live reaches this context's loader through it (docs/downloadable-packs-m5d-design.md section 1).
@@ -523,19 +523,8 @@ private:
             d_stderr("[retroplug] %s", why.c_str());
             return;
         }
-        // Eval the control-plane bundle (composes the stores, defines the __rp_* globals), then pump until it signals
-        // ready: that covers module eval and the packs' app parts (a slow one is waited for, up to the deadline).
-        const auto readyDeadline = std::chrono::steady_clock::now() + rp::host::kHostReadyDeadline;
-        const bool evaluated = host_.evalModuleBytecode(rp_cp_bundle, rp_cp_bundle_size) == 0;
-        // A failed eval (a throw while composing) will never become ready: no deadline to wait out.
-        for (int i = 0; evaluated && !readReady(); ++i) {
-            if (i >= 1000) {
-                if (std::chrono::steady_clock::now() >= readyDeadline) break;
-                std::this_thread::sleep_for(std::chrono::milliseconds(1));
-            }
-            host_.pump();
-        }
-        jsReady_ = readReady();
+        // The control-plane bundle composes the stores and defines the __rp_* globals.
+        jsReady_ = rp::host::evalUntilReady(host_, rp_cp_bundle, rp_cp_bundle_size);
         if (!jsReady_) { d_stderr("[retroplug] control plane not ready"); return; }
         // The graph's output wiring is built for the plugin's fixed outputs (the control plane owns it).
         if (callGlobal("__rp_setHostOutputs", std::to_string(DISTRHO_PLUGIN_NUM_OUTPUTS).c_str()) != "true")
@@ -603,15 +592,13 @@ private:
         }
     }
 
-    bool readReady() { return host_.isInitialized() && jsReadReady(host_.context()); }
-
     // Call globalThis[name](arg?) on the control-plane context (main thread only). Returns the string
     // result, or "" for a non-string / missing fn / exception — or for a runtime that never came up.
     //
     // That last case is why the guard is HERE rather than at each caller: bootControlPlane returns
     // early when host_.init() fails, leaving a null context, and the constructor goes straight on to
     // updateParameterMap(). Every JS-touching method (getState/setState/activate/updateLatency/
-    // updateParameterMap) funnels through this function and readReady, so guarding the two of them
+    // updateParameterMap) funnels through this function, so guarding it
     // covers the whole surface — and a DAW scanning plugins gets a silent no-op instead of a crash
     // inside our constructor. "" is already the answer every caller handles.
     std::string callGlobal(const char* name, const char* arg) {
