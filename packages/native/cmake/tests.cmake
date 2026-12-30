@@ -819,9 +819,9 @@ retroplug_add_test_binary(
 # renders what GraphHost renders from the same document, allocating nothing, and each of the loader's and the
 # exporter's refusals says why (DevicePlan.test.cpp, which runs retroplug-export-plan too); rp.device.midi-in takes
 # what a device host stages, each build alike (DeviceIo.test.cpp), and the box's bridge plan feeds a fake cart link what
-# its filter keeps. The Pico box's portable pieces run here too, over its own plan.json (BoxHost.test.cpp: the block
-# driver, the staging, the cart link and a whole pass, and plan.json's blob golden), and its Edio link over a fake
-# TinyUSB host (UsbCdcTransport.test.cpp). Device script packs run on the MicroQuickJS host, both its builds
+# its filter keeps. The Pico box's portable pieces run here too, over its own plan.json (BoxHost.test.cpp:
+# the block driver, the staging, a whole pass and plan.json's blob golden; BoxCartLink.test.cpp: the cart link), and
+# its Edio link over a fake TinyUSB host (UsbCdcTransport.test.cpp). Device script packs run on the MicroQuickJS host, both its builds
 # (ScriptPack.test.cpp, docs/modular-graph-phase-e4-design.md section 7): the block API, settings and hooks, each fault
 # and a heap that runs out silencing its own pack alone, a warmed block allocating nothing (native or JS), and a plan
 # with a script node exported and loaded over the device-mode builds rendering what GraphHost renders, its pack's
@@ -1056,6 +1056,7 @@ retroplug_add_test_binary(
              test/device-mode/DevicePlan.test.cpp
              test/device-mode/DeviceIo.test.cpp
              test/device-mode/BoxHost.test.cpp
+             test/device-mode/BoxCartLink.test.cpp     # the box's cart link, framed and raw, and its volume write
              test/device-mode/UsbCdcTransport.test.cpp
              test/device-mode/ScriptPack.test.cpp
              test/device-mode/N8MidiPolicy.test.cpp
