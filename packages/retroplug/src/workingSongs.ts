@@ -282,13 +282,14 @@ export class WorkingSongs {
     return song;
   }
 
-  carry(newId: number | null, song: WorkingSongImage | null): number | null {
-    if (newId === null || !song) return newId;
-    const romPath = this.host.entry(newId)?.romPath;
+  /** Park `song` to be written into system `id` once its cart is up, with the ROM that says where it goes: that
+   *  cart's, read as it is parked. Nothing to do without a song; one whose ROM cannot be read is dropped here. */
+  carry(id: number, song: WorkingSongImage | null): void {
+    if (!song) return;
+    const romPath = this.host.entry(id)?.romPath;
     const rom = romPath ? this.host.backend.readFile(romPath) : null;
-    if (rom) this.carries.set(newId, { song, rom });
-    else console.warn(`[systems] working song for system ${newId} dropped: its ROM cannot be read`);
-    return newId;
+    if (rom) this.carries.set(id, { song, rom });
+    else console.warn(`[systems] working song for system ${id} dropped: its ROM cannot be read`);
   }
 
   /** Drop the bookkeeping of `id`, which has stopped being live (removed, discarded or replaced). */

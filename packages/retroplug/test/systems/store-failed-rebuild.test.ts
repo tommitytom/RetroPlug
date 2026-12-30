@@ -151,3 +151,40 @@ test("the song a failed swap kept goes when the cart is then replaced on purpose
   c.systems.settleCarries();
   expect(c.be.readRam(next)![NOTE]).toBe(trackfixRam({ booted: true })[NOTE]);
 });
+
+// --- what an observer of the change finds --------------------------------------------------------------
+
+/** A trackfix cart with a song in work RAM, in a store that runs `onChange` at each edit. */
+function observed(onChange: (systems: SystemsStore) => void) {
+  const be = new MockBackend("/cfg");
+  let watching = false;
+  const systems: SystemsStore = new SystemsStore(be, () => watching && onChange(systems), buildAppRegistry());
+  be.seed(ROM, trackfixRom("TRAKFIX1"));
+  be.seed("/roms/other.rpfix", trackfixRom("TRAKFIX2"));
+  const id = systems.addSystem(ROM)!;
+  be.setRam(id, trackfixRam({ booted: true, edited: true, name: "CARR", note: 71 }));
+  watching = true;
+  return { be, systems, id };
+}
+
+const rebuilds: [string, (systems: SystemsStore, id: number) => unknown][] = [
+  ["reset", (systems, id) => systems.reset(id)],
+  ["ROM swap", (systems, id) => systems.swapRom(id, "/roms/other.rpfix")],
+];
+
+for (const [verb, run] of rebuilds) {
+  test(`at a ${verb}'s change the song is already carried under the new id`, () => {
+    const seen: (number | undefined)[] = [];
+    const { systems, id } = observed((s) => seen.push(s.pendingCarry(s.systems()[0].id)?.block[0]));
+    run(systems, id);
+    expect(seen).toEqual([71]);
+  });
+
+  test(`a ${verb} whose change observer throws keeps the song`, () => {
+    const { systems, id } = observed(() => {
+      throw new Error("observer");
+    });
+    expect(() => run(systems, id)).toThrow();
+    expect(systems.pendingCarry(systems.systems()[0].id)?.block).toEqual(Uint8Array.of(71));
+  });
+}

@@ -500,7 +500,7 @@ export class SystemsStore {
       const song = this.songs.lift(e);
       const sramBytes = this.backend.readSram(e.id) ?? undefined;
       const roles = this.repair.withLateParsed(e, late);
-      const id = this.songs.carry(this.rebuildInPlace(e.id, { sramBytes }, { roles, builtWithout: rest }), song);
+      const id = this.rebuildInPlace(e.id, { sramBytes }, { roles, builtWithout: rest, song });
       if (id !== null && findById(this.entries, id)) rebuilt = true;
     }
     this.dirty = wasDirty;
@@ -541,10 +541,7 @@ export class SystemsStore {
       this.flushBeforeDrop(e);
       const song = this.songs.lift(e);
       const sramBytes = this.backend.readSram(e.id) ?? undefined;
-      const id = this.songs.carry(
-        this.rebuildInPlace(e.id, { sramBytes }, { roles: next.roles, savedOrder: next.savedOrder }),
-        song,
-      );
+      const id = this.rebuildInPlace(e.id, { sramBytes }, { roles: next.roles, savedOrder: next.savedOrder, song });
       if (id !== null && findById(this.entries, id)) rebuilt = true;
     }
     this.dirty = wasDirty;
@@ -783,7 +780,7 @@ export class SystemsStore {
     const song = this.songs.lift(prev);
     const prepared = this.construct(romPath, "", this.replacementSuffix(id, romPath), undefined, sramBytes);
     if (!prepared) return null;
-    return this.songs.carry(this.replaceWith(id, prev, prepared), song);
+    return this.replaceWith(id, prev, prepared, song);
   }
 
   /** Put `prepared` in system `id`'s slot, replacing `prev`: the slot and the focus are kept, its resources given
@@ -791,7 +788,12 @@ export class SystemsStore {
    *  `replacedBy` map `reset` follows is `rebuildInPlace`'s, since that is the in-place change that keeps the
    *  system's identity; a caller here may be swapping in a different game. The `successors` map `currentId` follows
    *  is recorded here, for every in-place change: what the user sees in that slot is the new system either way. */
-  private replaceWith(id: number, prev: SystemEntry, prepared: Prepared): number | null {
+  private replaceWith(
+    id: number,
+    prev: SystemEntry,
+    prepared: Prepared,
+    song: WorkingSongImage | null = null,
+  ): number | null {
     const focused = this.focusedId === id;
     if (!this.commitEdit("replace", {
       entries: replaceById(this.entries, id, prepared.entry),
@@ -801,6 +803,9 @@ export class SystemsStore {
     })) return null;
     this.rememberSuccessor(id, prepared.entry.id);
     this.forgetWorkingSongState(id);
+    // Parked before the change is announced: an observer finds the song under the new id, and one that throws
+    // cannot lose it.
+    this.songs.carry(prepared.entry.id, song);
     this.markDirty();
     return prepared.entry.id;
   }
@@ -886,7 +891,7 @@ export class SystemsStore {
     if (!prev) return null;
     this.flushBeforeDrop(prev);
     const song = this.songs.lift(prev);
-    return this.songs.carry(this.rebuildInPlace(id, { sramBytes: this.backend.readSram(id) ?? undefined }), song);
+    return this.rebuildInPlace(id, { sramBytes: this.backend.readSram(id) ?? undefined }, { song });
   }
 
   /** Reconstruct system `id` in place from seed bytes: capture the source's spec, build a fresh core
@@ -905,6 +910,8 @@ export class SystemsStore {
       roles?: RoleInstance[];
       builtWithout?: readonly string[];
       savedOrder?: readonly number[];
+      /** The working song to carry into the new system (WorkingSongs.lift). */
+      song?: WorkingSongImage | null;
     } = {},
   ): number | null {
     const src = findById(this.entries, id);
@@ -946,7 +953,7 @@ export class SystemsStore {
       if (opts.savedOrder) prepared.entry.savedOrder = opts.savedOrder;
       else delete prepared.entry.savedOrder;
     }
-    const rebuilt = this.replaceWith(id, src, prepared);
+    const rebuilt = this.replaceWith(id, src, prepared, opts.song);
     if (rebuilt === null) return null;
     this.rememberReplacement(id, rebuilt);
     return rebuilt;
@@ -1042,10 +1049,7 @@ export class SystemsStore {
     if (!live) return null;
     this.flushBeforeDrop(live);
     const song = this.songs.lift(live);
-    return this.songs.carry(
-      this.rebuildInPlace(live.id, { sramBytes: this.backend.readSram(live.id) ?? undefined }),
-      song,
-    );
+    return this.rebuildInPlace(live.id, { sramBytes: this.backend.readSram(live.id) ?? undefined }, { song });
   }
 
   // --- the working song across a reboot ------------------------------------
@@ -1231,8 +1235,7 @@ export class SystemsStore {
       // the same rows the System menu's Reset runs. (SMS FM Audio is one: read only at construct.)
       this.flushBeforeDrop(e);
       const song = this.songs.lift(e);
-      const rebuilt = this.rebuildInPlace(id, { sramBytes: this.backend.readSram(id) ?? undefined }, { roles });
-      return this.songs.carry(rebuilt, song) !== null;
+      return this.rebuildInPlace(id, { sramBytes: this.backend.readSram(id) ?? undefined }, { roles, song }) !== null;
     }
     const entries = replaceById(this.entries, id, { ...e, roles });
     const settingMoved = roleKind === e.core && canonicalJson(before.settings) !== canonicalJson(after.settings);
