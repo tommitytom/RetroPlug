@@ -1,11 +1,12 @@
-// A duplicate boots from its source's published savestate. While the source's work-RAM song is still being put back
-// into it (parked, or written and not yet showing), that state does not hold the song, so the duplicate is handed a
-// copy of its own.
+// A duplicate boots from its source's published savestate, which is republished far less often than work RAM, and
+// while a work-RAM song is still being put back into the source does not hold it at all. So the duplicate is handed a
+// copy of the source's working song of its own.
 import "../_trackfix";
 import { test, expect } from "@retroplug/testing";
 import { MockBackend } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";
 import { buildAppRegistry } from "../../src/appHost";
+import { saveWorkingSong } from "../../src/tracker/liveSav";
 import { packSongs, trackfixIntegration, trackfixRam, trackfixRom } from "../_trackfix";
 
 const NOTE = 15; // the fixture's RAM: the working song's note
@@ -74,4 +75,73 @@ test("a duplicate's parked song holds the same ROM as its source's, whatever has
   expect(roms.length).toBe(2);
   expect(roms[0] === roms[1]).toBe(true);
   expect(roms[0]).toEqual(trackfixRom("TRAKFIX1"));
+});
+
+/** A trackfix cart that is up, its song (note 71) composed since the savestate was last published: the duplicate's
+ *  state holds the blank it booted into. The song was loaded from the first slot and edited. */
+function composing() {
+  const be = new MockBackend("/cfg");
+  const systems = new SystemsStore(be, () => {}, buildAppRegistry());
+  be.seed("/roms/trackfix.rpfix", trackfixRom("TRAKFIX1"));
+  const source = systems.addSystem("/roms/trackfix.rpfix")!;
+  be.setSram(source, SAV);
+  be.setRam(source, trackfixRam({ booted: true, edited: true, name: "CARR", note: 72 }));
+  systems.noteSongSlot(source, 0);
+  systems.observeWorkingSongs();
+  return { be, systems, source };
+}
+
+const entry = (systems: SystemsStore, id: number) => systems.systems().find((e) => e.id === id)!;
+
+test("a duplicate gets a song composed since the savestate it boots from was published", () => {
+  const c = composing();
+  const clone = c.systems.duplicateSystem(c.source)!;
+  c.be.setSram(clone, SAV);
+  c.be.setRam(clone, blank());
+  c.systems.settleCarries();
+  expect(c.be.readRam(clone)![NOTE]).toBe(72);
+});
+
+test("a Save on a duplicate appends to the duplicate's own battery, never over the original's song", async () => {
+  const c = composing();
+  const clone = c.systems.duplicateSystem(c.source)!;
+  c.be.setSram(clone, SAV);
+  c.be.setRam(clone, blank());
+  c.systems.settleCarries();
+  c.systems.observeWorkingSongs();
+  expect(entry(c.systems, c.source).workingSlot?.index).toBe(0);
+  expect(entry(c.systems, clone).workingSlot).toBe(undefined);
+  expect(entry(c.systems, clone).savSuffix === entry(c.systems, c.source).savSuffix).toBe(false);
+  expect(await saveWorkingSong(c.be, c.systems, entry(c.systems, clone))).toEqual({
+    kind: "saved",
+    index: 1,
+    replaced: false,
+  });
+  expect(c.be.readSram(c.source)).toEqual(SAV);
+});
+
+/** A trackfix cart whose song (note 72) was composed and saved since the savestate was last published: its work RAM
+ *  reads clean and its battery holds the song, neither of which the state does. */
+function justSaved() {
+  const c = composing();
+  c.be.setSram(c.source, packSongs([{ name: "CARR", note: 71 }, { name: "CARR", note: 72 }]));
+  c.be.setRam(c.source, trackfixRam({ booted: true, name: "CARR", note: 72 }));
+  return c;
+}
+
+/** The duplicate comes up with `sav` for a battery: its working song. */
+function cloneUp(c: ReturnType<typeof composing>, sav: (source: Uint8Array) => Uint8Array) {
+  const clone = c.systems.duplicateSystem(c.source)!;
+  c.be.setSram(clone, sav(c.be.readSram(c.source)!));
+  c.be.setRam(clone, blank());
+  c.systems.settleCarries();
+  return c.systems.workingSongImage(clone)!;
+}
+
+test("a song saved just before a duplicate is unsaved in the duplicate whose battery lacks it", () => {
+  expect(cloneUp(justSaved(), () => SAV).edited).toBe(true);
+});
+
+test("a song the duplicate's battery holds too comes up saved", () => {
+  expect(cloneUp(justSaved(), (source) => source).edited).toBe(false);
 });

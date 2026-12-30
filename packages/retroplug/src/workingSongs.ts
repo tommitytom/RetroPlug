@@ -36,7 +36,8 @@ export class WorkingSongs {
   // only ever land in the cart it was made for. (A budget used to drop it after ~15 s of UI frames, which
   // a host that stops processing audio - the cart frozen mid-boot - spent without the cart moving at all.)
   // Each holds the ROM of the cart it was parked for, which decides where the song goes: settling reads no file.
-  private carries = new Map<number, { song: WorkingSongImage; rom: Uint8Array }>();
+  // `saved` marks a duplicate's copy of a song its source had saved, which its own battery may not hold.
+  private carries = new Map<number, { song: WorkingSongImage; rom: Uint8Array; saved: boolean }>();
   // Each system's last OBSERVED clean working song: its change signal, whether it matched a saved slot,
   // and how many more frames an unmatched one is re-checked - see observe.
   private observed = new Map<number, { signal: number; dir: number; matched: boolean; retries: number }>();
@@ -255,9 +256,11 @@ export class WorkingSongs {
       const ram = this.host.backend.readRam(id) ?? undefined;
       if (!catalog.workingSongReady?.(ram)) continue;
       this.carries.delete(id);
-      this.setWorkingSlot(id, c.song.slot);
-      this.expect(id, { ...c.song, slot: c.song.slot ?? e.workingSlot }, ram);
-      const writes = tracker.restoreWorkingSong(c.rom, c.song, ram);
+      // A duplicate boots a savestate that can predate its source's last save: there the song is unsaved.
+      const song = c.saved && !this.isSaved(id, c.song) ? { ...c.song, edited: true } : c.song;
+      this.setWorkingSlot(id, song.slot);
+      this.expect(id, { ...song, slot: song.slot ?? e.workingSlot }, ram);
+      const writes = tracker.restoreWorkingSong(c.rom, song, ram);
       if (!writes) {
         console.warn(`[systems] working song for system ${id} dropped: this build has no layout to restore it into`);
         continue;
@@ -287,14 +290,23 @@ export class WorkingSongs {
     return song;
   }
 
+  /** Whether `song` is a clean one that a saved slot of system `id`'s battery holds. */
+  isSaved(id: number, song: WorkingSongImage | null): boolean {
+    const e = this.host.entry(id);
+    const catalog = e ? resolveSongCatalog(e.roles) : undefined;
+    const sram = this.host.backend.readSram(id);
+    if (!song || song.edited || !sram) return false;
+    return !!catalog?.slotOfCleanSong?.(sram, { ...song, slot: undefined });
+  }
+
   /** Park `song` to be written into system `id` once its cart is up, with the ROM that says where it goes: that
    *  cart's, read as it is parked unless the caller holds it (`held`, a duplicate's source). Nothing to do without a
    *  song; one whose ROM cannot be read is dropped here. */
-  carry(id: number, song: WorkingSongImage | null, held?: Uint8Array): void {
+  carry(id: number, song: WorkingSongImage | null, held?: Uint8Array, saved = false): void {
     if (!song) return;
     const romPath = this.host.entry(id)?.romPath;
     const rom = held ?? (romPath ? this.host.backend.readFile(romPath) : null);
-    if (rom) this.carries.set(id, { song, rom });
+    if (rom) this.carries.set(id, { song, rom, saved });
     else console.warn(`[systems] working song for system ${id} dropped: its ROM cannot be read`);
   }
 
