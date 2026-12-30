@@ -214,7 +214,7 @@ A seventh defect was recorded as it was (§1), and has since been fixed: **MI.OU
 sample rate.** Measured: the decoded NoteOns were 0x52-0x6D plus program changes the song never sends at 48 kHz, and
 0x69-0x6D at 44.1 kHz; neither matches the song's N values (48-72), so the capture was partly an artefact. The
 `midiOut` case pinned what was captured (at 48 kHz). The cause, found with kb2
-([known-bugs-batch-2-design.md](known-bugs-batch-2-design.md) section 3), was not the bit rate this record guessed
+([lsdj.md](lsdj.md)), was not the bit rate this record guessed
 at: the capture fed the Game Boy 1s on its serial input, where an Arduinoboy holds it at 0, and LSDj's serial
 interrupt re-arms the port after every transfer, so the bits clocked between LSDj's writes were 1s, start bits to
 the decoder, which re-framed the stream by an amount the host rate set. Fed 0s, the decode is the song's at every

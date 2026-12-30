@@ -647,8 +647,7 @@ play that role:
   or not it has a byte to send, so the capture also clocks bits the CPU never wrote: as 0s they are idle bits to the
   decoder. Fed 1s, as the capture was until kb2, each of them read as a start bit and took the next 7 real bits as
   its payload, re-framing the stream across LSDj's bytes by an amount the host rate set, so MI.OUT decoded about half
-  a song's NoteOns, most of them as other notes, plus clocks and Program Changes it never sent
-  ([known-bugs-batch-2-design.md](known-bugs-batch-2-design.md) section 3).
+  a song's NoteOns, most of them as other notes, plus clocks and Program Changes it never sent.
 
   **Drive only, never master sync.** A stopped stock LSDj in SYNC=LSDj also waits on an external clock,
   for another master. Clocked, it takes the bytes clocked into it for a master's clock (`0xFF` while the capture

@@ -664,7 +664,6 @@ plugin parks, silent, until the next `getState`/`setState` or the editor reopens
 leaves it mute. The give cannot be made on the foreign thread: handing the engine to a thread that is already running
 would put two threads in the command and release rings, and the policy cannot tell a host with no tick from one between
 blocks. A fix would need a way to take the engine there that is safe for both rings, or a tick the format promises.
-([Known bugs batch 4 design](../docs/known-bugs-batch-4-design.md) section 3.)
 
 ### A rate change with the editor closed parks the plugin
 
@@ -737,8 +736,7 @@ when a ROM file changes, `fileWatcher` calls `reloadSystem` and `rebuildInPlace`
 path still resolves risa, with none of the roles the new ROM earns added, until a save and a load re-runs the
 suggestion. A fix would let a role's placement, and a reload's, read the cart the ROM earns, not only its kind and
 order ([`protocolPipeline`](../packages/retroplug/src/graph/protocolNodes.ts),
-[04-roles-protocol-nodes.md](04-roles-protocol-nodes.md#the-protocol-nodes)). ([Known bugs batch 4
-design](../docs/known-bugs-batch-4-design.md) section 1.)
+[04-roles-protocol-nodes.md](04-roles-protocol-nodes.md#the-protocol-nodes)).
 
 ## Renders and kits
 
@@ -923,10 +921,8 @@ design](../docs/modular-graph-phase-f3-design.md) section 11.)
 The SDL standalone sends host MIDI at block time: its RtMidi out takes no timestamp, so the audio callback sends each
 block's `Engine::midiOut` as the block renders, its frames dropped, where the plugin hands the DAW each message at its
 frame. Scheduling it is the standalone's own work. ([LSDj serial-out design](../docs/lsdj-serial-out-design.md) section
-11.) The record a `PortWriter`'s ring carries is its length only (`sizeof(std::uint32_t)`): section 6 of the batch's
-design said the header would also carry the frame and the block time for this scheduling, and the plan does not record
-the departure, so scheduling has to extend the header and `push()` (and `MidiStream::send`, which takes no timestamp
-today) or carry the time beside the ring.
+11.) The record a `PortWriter`'s ring carries is its length only (`sizeof(std::uint32_t)`), so scheduling has to extend the
+header and `push()` (and `MidiStream::send`, which takes no timestamp today) or carry the time beside the ring.
 
 ### SDL MIDI-in at frame 0
 
@@ -1005,8 +1001,7 @@ out would close it. ([LSDj serial-out design](../docs/lsdj-serial-out-design.md)
 ### A plain-ROM controller target
 
 No row says a plain-ROM target has nothing to drive: a controller aimed at a system whose graph places no cart sync node
-shows no `Cart: <app>` row at all; an info row would say why. ([Known bugs batch 2
-design](../docs/known-bugs-batch-2-design.md) section 5.)
+shows no `Cart: <app>` row at all; an info row would say why.
 
 ### DAW MIDI to a cart with no NES system
 

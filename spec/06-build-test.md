@@ -1443,8 +1443,8 @@ nowhere (the user's decision, 2026-12-05).
   ([lsdj-master-sync-fix-design.md](../docs/lsdj-master-sync-fix-design.md)), and MI.OUT's decoded notes depending
   on the host sample rate (the capture fed the Game Boy 1s where an Arduinoboy holds its serial input at 0, so the
   bits it clocked between LSDj's writes read as start bits; the four MI.OUT cases were re-recorded with the fix,
-  their MIDI out and work RAM alone, [known-bugs-batch-2-design.md](../docs/known-bugs-batch-2-design.md) section
-  3). The MI.OUT and master-sync cases (`lsdj-modes`' `midiOut` and two `masterSync`, all six of
+  their MIDI out and work RAM alone; [lsdj.md](../docs/lsdj.md) says why SIN is fed 0). The MI.OUT and
+  master-sync cases (`lsdj-modes`' `midiOut` and two `masterSync`, all six of
   `blocks-tiny-lsdj-master`, `blocks-tiny-lsdj`'s three `midiOut-*`) record the host MIDI out of
   `rp.lsdj.serial-out`, after the Game Boy ([lsdj-serial-out-design.md](../docs/lsdj-serial-out-design.md) sections
   7 and 12): each message at its byte's frame in the block the core captured it, which here lies off frame 0 but in

@@ -1,5 +1,5 @@
-// The readers that decide what a system is ask what its graph places, not what its stored role list holds
-// (docs/known-bugs-batch-2-design.md section 1). A stored list keeps a role the graph leaves out: an mGB cart can still
+// The readers that decide what a system is ask what its graph places, not what its stored role list
+// holds. A stored list keeps a role the graph leaves out: an mGB cart can still
 // carry lsdj-sync after a ROM swap, an LSDj cart mgb, and protocolPipeline places one writer per system input. So the
 // tracker a system resolves, the config rows its menu shows, the DAW lanes it exposes and the cart views a package
 // gates on `isPlaced` follow placement, while the stored role and its config stay, so a ROM swapped back brings them

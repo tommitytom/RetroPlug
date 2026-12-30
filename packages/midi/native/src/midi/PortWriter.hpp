@@ -1,6 +1,6 @@
 #pragma once
 
-// One hardware MIDI output and the thread that writes to it (docs/known-bugs-batch-3-design.md section 6). A port's
+// One hardware MIDI output and the thread that writes to it. A port's
 // send may BLOCK until the bytes are on the wire: WinMM's SysEx path allocates and sleeps while midiOutUnprepareHeader
 // reports MIDIERR_STILLPLAYING, so a 538-byte Launchpad repaint is about 170 ms at DIN rate; ALSA's grows its encode
 // buffer, and CoreMIDI makes an OS call. The SDL standalone sends from its audio callback (one `send` per queued

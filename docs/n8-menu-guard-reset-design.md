@@ -4,8 +4,7 @@ The at-menu probing described below (every 250 ms, a leave after three misses) w
 [the config watch](n8-menu-guard-config-watch-design.md), because a probe written to a busy OS was read as its MCU's
 status reply and stopped it at ERROR:40.
 
-Known-bugs batch 4's menu guard ([its design](known-bugs-batch-4-design.md) section 5) tells the N8 OS menu from a game
-by the FPGA config block's map_idx, 255 at the menu. On the real cart that holds only for a menu reached by power-on: a
+The menu guard first told the N8 OS menu from a game by the FPGA config block's map_idx, 255 at the menu. On the real cart that holds only for a menu reached by power-on: a
 console RESET drops a game to the menu and leaves the block holding the game's mapper. This design replaces the signal
 with the menu's own answer. spec/07's "The menu guard misses a console reset" is the entry it closes.
 
@@ -85,7 +84,7 @@ probe before every chunk. spec/07 keeps one hardware line for it.
 
 Tasks, test-first: 1 FakeN8's reset menu and the red cases; 2 the guard's probe (raw cadence, framed stall, connect
 seed, the back-channel scan), removing the config read; 3 the job check; 4 docs (spec/13's guard paragraph, spec/07's
-entry replaced by the residual line, batch 4's design pointing here). Process as batch 4: a validated plan, Flash-Next
+entry replaced by the residual line). Process: a validated plan, Flash-Next
 implementers, Opus reviews (all three code tasks touch the serial thread), an Opus final review. Acceptance: the serial
 kit, then the rig check above with a RESET press.
 

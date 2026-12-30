@@ -8,7 +8,7 @@
 // completes it.
 //
 // What LSDj writes to its serial port is the same at every rate (the 43 bytes this song plays: 2 starts, a stop and 20
-// NoteOns; docs/known-bugs-batch-2-design.md section 3), so the decoded MIDI is held to exactly that sequence: every
+// NoteOns), so the decoded MIDI is held to exactly that sequence: every
 // NoteOn the song plays, with the values it authors, and nothing it does not send (no clock, no Program Change).
 // (Not a *.test.ts, so the runner does not run it on its own; the three files import it.)
 import { expect, skip } from "@retroplug/testing";

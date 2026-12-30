@@ -1,5 +1,4 @@
-// The startup sweep for what a crash leaves of a render's snapshots (src/renderSnapshotSweep.ts,
-// docs/known-bugs-batch-1-design.md section 4.2). A live job's snapshot is its own and the engine's pool deletes it
+// The startup sweep for what a crash leaves of a render's snapshots (src/renderSnapshotSweep.ts). A live job's snapshot is its own and the engine's pool deletes it
 // (EngineRunOptions.discardFiles), so the sweep may only take what no job can own any more: a file of the snapshot
 // name a day old, past any render's wait behind the engine's worker budget. Everything else in the config directory
 // is left alone, and so is a snapshot it cannot age or cannot delete.

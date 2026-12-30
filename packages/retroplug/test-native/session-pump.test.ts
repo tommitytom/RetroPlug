@@ -1,4 +1,4 @@
-// The test host's session pump (docs/known-bugs-batch-3-design.md section 7): a throw that nothing caught - in the
+// The test host's session pump: a throw that nothing caught - in the
 // module body, in a microtask job, in a timer made before the first test(), or in a timer while the session is kept
 // alive - ends the run at once with the error on stderr and exit 1. Before the pump, the host drove txiki's loop
 // without looking for the pending exception or the stop request txiki raises with it, so a module body's throw ended as
@@ -20,7 +20,7 @@
 //
 // The last case is the exit's own: txiki's tjs.exit used to call C exit() from inside the JS call, so main's stack never
 // unwound and the launchpad provider's disconnect never wrote the close bytes - a pad a CLI session claimed stayed in
-// Programmer mode with its front panel locked (docs/known-bugs-batch-3-design.md section 8).
+// Programmer mode with its front panel locked.
 import { test, expect } from "@retroplug/testing";
 import { tjs, readText } from "@retroplug/testing/tjs";
 import { createLaunchpadClient } from "@retroplug/launchpad/client";

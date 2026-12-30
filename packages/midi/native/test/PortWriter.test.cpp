@@ -1,5 +1,5 @@
-// Unit-tests PortWriter, one hardware output and the thread that writes to it (docs/known-bugs-batch-3-design.md
-// section 6), over FakeMidiBackend: a send that blocks in the port does not block the caller, a slow port holds nothing
+// Unit-tests PortWriter, one hardware output and the thread that writes to it, over
+// FakeMidiBackend: a send that blocks in the port does not block the caller, a slow port holds nothing
 // else, a full ring drops whole messages and counts them, a stop flushes what is queued before the port goes and
 // abandons the rest at the deadline, a push allocates nothing, and the Inline mode is the old write on the caller's
 // thread. No MIDI system and no hardware: the backend is the fake in midi/FakeMidiBackend.hpp, and the ports are the

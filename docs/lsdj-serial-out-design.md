@@ -98,7 +98,7 @@ the frame of the captured byte whose bits complete it. A command whose bits stra
 later one, at its completing byte's frame there. Its known defect (what it decodes depends on the host's sample
 rate, pinned by `lsdj-modes`' `midiOut` case, B0's seventh defect) stays as it is: this change moves MI.OUT's
 frames, not its bytes. (Fixed since, with kb2: the capture fed the Game Boy 1s where an Arduinoboy holds its serial
-input at 0; [known-bugs-batch-2-design.md](known-bugs-batch-2-design.md) section 3.)
+input at 0; [lsdj.md](lsdj.md) has the mechanism.)
 
 **The emit.** Both decoders call `emit(frame, len, b0, b1, b2)` (a message is one to three bytes), and the node
 fills one of three reused arrays, one per length, and sends it: `send` takes an array-like and sends all of it, so a
@@ -340,4 +340,4 @@ The commits' reviews found more, fixed in the commits after them:
 - **dsp-bench's MI.OUT window decoded about half the NoteOns its song plays: fixed with kb2.** It sent 20 NoteOns
   in 400 blocks (9.3 s), where the phrase's eight notes at tempo 128 come to about 40; it now sends those 40. The
   cause was B0's seventh defect (section 4): the capture fed the Game Boy 1s where an Arduinoboy holds its serial
-  input at 0 ([known-bugs-batch-2-design.md](known-bugs-batch-2-design.md) section 3).
+  input at 0 ([lsdj.md](lsdj.md)).

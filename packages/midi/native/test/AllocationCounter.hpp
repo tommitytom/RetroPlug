@@ -1,8 +1,8 @@
 #pragma once
 
 // A test-only replacement of the global allocation functions, so a case can prove a Threaded push allocates nothing on
-// the caller's thread (docs/known-bugs-batch-3-design.md section 6): the audio callback may not allocate, and what it
-// calls is PortWriter::push, through MidiStream::send.
+// the caller's thread: the audio callback may not allocate, and what it calls is PortWriter::push, through
+// MidiStream::send.
 //
 // The count is per THREAD, and only for the thread that armed it: the writer thread's own allocations (the log string,
 // the fake's records) are its own business, and a case that counted them would measure the fake.

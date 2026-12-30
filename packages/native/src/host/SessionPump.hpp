@@ -1,7 +1,7 @@
 #pragma once
 
-// One session runtime's loop, shared by the two hosts that drive txiki themselves: retroplug-cli and retroplug-host
-// (docs/known-bugs-batch-3-design.md section 7). txiki turns a throw nothing caught - in a timer or another callback it
+// One session runtime's loop, shared by the two hosts that drive txiki themselves: retroplug-cli and
+// retroplug-host. txiki turns a throw nothing caught - in a timer or another callback it
 // invoked, in a microtask job, in an async module body - into a pending exception and a request to stop ITS loop. A host
 // that drives that loop by hand (TjsHostRuntime::pump) has to look for both, or the error is dropped: a batch session
 // would say only that it did not complete, and a kept-alive one would pump until its deadline with no reason printed.

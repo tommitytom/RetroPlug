@@ -1,4 +1,4 @@
-// The render snapshots a crash leaves (docs/known-bugs-batch-1-design.md section 4.2). A UI render writes the system's
+// The render snapshots a crash leaves. A UI render writes the system's
 // battery and, where the working song is not in it, a savestate into the config directory as
 // `.render-src-<key>.<ext>` (ui/host/render.ts), and the submission lists them as its own (EngineRunOptions
 // discardFiles), so the engine's pool deletes them however the job ends, and the UI deletes them again when the job
