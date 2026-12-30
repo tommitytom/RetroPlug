@@ -319,6 +319,19 @@ rp.register([rp.defineNode({
 })]);
 )JS";
 
+// A constant on an audio output, whose definition is marked idle: "skip" once defineNode, which refuses that of a
+// layout with an audio port, has made it.
+const char* const kMarkedIdle = R"JS(
+rp.register([{ ...rp.defineNode({
+  id: "rp.toy.marked-idle",
+  ports: { in: rp.events.in(), out: rp.audio.out(rp.channels.mono()) },
+  create: () => {
+    let calls = 0;
+    return { process(b) { b.audio("out")[0].fill(++calls); } };
+  },
+}), idle: "skip" }]);
+)JS";
+
 // Nothing to do: for tests that need instances and nothing else.
 const char* const kIdle = R"JS(
 rp.register([rp.defineNode({ id: "rp.toy.idle", ports: { out: rp.events.out() }, create: () => ({ process() {} }) })]);
@@ -484,6 +497,19 @@ TEST_CASE("a script node the host skips when idle runs its first block after a r
     rig.run();
     CHECK(count() == 0);
     CHECK(rig.scripts.throwCount() == 0);
+}
+
+TEST_CASE("a script node with an audio output is called on every block, whatever its definition says of an idle one",
+          "[script]") {
+    ScriptRig rig(kMarkedIdle);
+    const auto r = rig.set(doc(node("m", "rp.toy.marked-idle") + "," + node("sink", "rp.test.sink"), wire("m.out", "sink.in")));
+    INFO(ScriptRig::codes(r));
+    REQUIRE(r.ok);
+    // No message ever reaches it, and the executor writes nothing to an audio output for a node that answers RP_OK.
+    for (int call = 1; call <= 3; ++call) {
+        rig.run();
+        CHECK(rig.node<gt::Sink>("sink").first[0] == static_cast<float>(call));
+    }
 }
 
 TEST_CASE("a script node reads a param and a control stream, emits control, and writes audio through views of its own "
