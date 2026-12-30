@@ -694,6 +694,36 @@ test("system Save SRAM... writes the battery SRAM to the picked path", async () 
   expect(be.readFile("/out/a.sav")).toEqual(sramBytesFor(id));
 });
 
+// The name "Save SRAM As..." offers for the instance `id`; the dialog is cancelled, so nothing is written.
+async function savAsName(be: MockBackend, stores: AppStores, id: number): Promise<string | undefined> {
+  const anchored = stores.project.systems.view().find((s) => s.id === id)!;
+  const inst = buildInstanceMenu({ ...ctxOf(stores), system: anchored }).items;
+  findItem(submenuChildren(inst, "inst-system"), "sys-savesram")!.onSelect!();
+  await flush();
+  return be.fileBrowserCalls[be.fileBrowserCalls.length - 1].defaultName;
+}
+
+test("system Save SRAM As... offers the instance's own sav name on a second instance of one ROM", async () => {
+  const be = new MockBackend("/cfg");
+  const stores = composeAppStores({ backend: be });
+  be.seed("/roms/a.gb", gbRomBattery());
+  const first = stores.project.systems.addSystem("/roms/a.gb")!;
+  const second = stores.project.systems.addSystem("/roms/a.gb")!;
+
+  expect(await savAsName(be, stores, second)).toBe("a-2.sav");
+  expect(await savAsName(be, stores, first)).toBe("a.sav");
+});
+
+test("system Save SRAM As... offers the file name of a custom save path", async () => {
+  const be = new MockBackend("/cfg");
+  const stores = composeAppStores({ backend: be });
+  be.seed("/roms/a.gb", gbRomBattery());
+  be.seed("/saves/live set.srm", "x");
+  const id = stores.project.systems.addSystem("/roms/a.gb", { explicitSav: "/saves/live set.srm" })!;
+
+  expect(await savAsName(be, stores, id)).toBe("live set.srm");
+});
+
 test("system Save State (quick) writes the live savestate to the ROM's sibling .ss0, no dialog", () => {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });

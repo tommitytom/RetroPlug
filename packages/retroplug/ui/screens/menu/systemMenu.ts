@@ -6,7 +6,7 @@ import { roleRowItems } from "./configRows";
 import { speedAutoValues } from "../../../src/graph/buildGraph";
 import { menuPlacement, roleRows } from "../../host/menuContributions";
 import { resolveSavPath, siblingPath, SAV_PATTERNS } from "../../../src/savPaths";
-import { stem } from "../../../src/pathUtil";
+import { basename, stem } from "../../../src/pathUtil";
 import type { MenuItem } from "@retroplug/ui/menu";
 import { roleConfig } from "@retroplug/core/systemRoles";
 import { hasStorage, openFiles } from "../../views/files/filesState";
@@ -93,6 +93,9 @@ export function systemChildren(ctx: MenuContext, sys: SystemView): MenuItem[] {
     items.push(
       action("sys-quicksavesram", "Save SRAM", () => systems.saveSram(sys.id, resolveSavPath(sys.romPath, sys.savSuffix, sys.savPath)), noSave),
     );
+  // Offered under the file name of the save this instance uses, so a second instance of one ROM is not handed the
+  // first one's.
+  const saveAsName = sys.romPath ? basename(resolveSavPath(sys.romPath, sys.savSuffix, sys.savPath)) : "sram.sav";
   items.push(
     action(
       "sys-savesram",
@@ -100,7 +103,7 @@ export function systemChildren(ctx: MenuContext, sys: SystemView): MenuItem[] {
       () =>
         browseThen(
           hostOf(ctx),
-          { title: "Save SRAM", patterns: SRAM_PATTERNS, saving: true, defaultName: `${romStem || "sram"}.sav` },
+          { title: "Save SRAM", patterns: SRAM_PATTERNS, saving: true, defaultName: saveAsName },
           (p) => systems.saveSram(sys.id, p),
         ),
       noSave,

@@ -128,7 +128,6 @@ than work.
 - [ ] [Files: streamed copies, rename and move](#files-streamed-copies-rename-and-move)
 
 **Cleanup**
-- [ ] [Save SRAM As ignores the instance's sav suffix](#save-sram-as-ignores-the-instances-sav-suffix)
 - [ ] [The menu's ROM caches outlive the file](#the-menus-rom-caches-outlive-the-file)
 - [ ] [A song name is trimmed before it is cut](#a-song-name-is-trimmed-before-it-is-cut)
 - [ ] [A test file run by path has no bound](#a-test-file-run-by-path-has-no-bound)
@@ -1043,14 +1042,6 @@ synchronously on the control thread, so a copy of a file near the 256 MiB cap st
 ## Cleanup
 
 Suspected defects read from the code, and duplication the test and menu consolidations left. None block shipping.
-
-### Save SRAM As ignores the instance's sav suffix
-
-System > "Save SRAM As..." offers `<rom>.sav` as its default name whatever the instance's `savSuffix`
-([systemMenu.ts](../packages/retroplug/ui/screens/menu/systemMenu.ts)), while "New SRAM..." beside it offers
-`<rom>-N.sav`. On a second instance of one ROM, accepting the default targets the first instance's save. Read from the
-code and not reproduced: the test adds one ROM twice, runs `sys-savesram` on the second and holds the dialog's
-`defaultName` to `<rom>-2.sav`.
 
 ### The menu's ROM caches outlive the file
 
