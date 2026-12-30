@@ -142,6 +142,55 @@ test("a reset whose resource put throws keeps the song", () => {
   lands(c);
 });
 
+/** Make the store's own read of the ROM answer as `read` does, the boot still reading the file. */
+function ownRead({ be }: Carrying, read: () => Uint8Array | null): () => void {
+  const readFile = be.readFile.bind(be);
+  const putResource = be.putResource.bind(be);
+  let booting = false;
+  be.putResource = (spec) => {
+    booting = true;
+    try {
+      return putResource(spec);
+    } finally {
+      booting = false;
+    }
+  };
+  be.readFile = (path) => (path === ROM && !booting ? read() : readFile(path));
+  return () => {
+    be.readFile = readFile;
+    be.putResource = putResource;
+  };
+}
+
+const carriers: [string, (systems: SystemsStore, id: number) => unknown][] = [
+  ["reset", (systems, id) => systems.reset(id)],
+  ["reload", (systems, id) => systems.reloadSystem(id)],
+  ["ROM swap", (systems, id) => systems.swapRom(id, ROM)],
+  ["duplicate", (systems, id) => systems.duplicateSystem(id)],
+];
+
+for (const [verb, run] of carriers) {
+  test(`a ${verb} that cannot read the ROM to carry the song by fails, and keeps it`, () => {
+    const c = carrying();
+    const restore = ownRead(c, () => null);
+    const { result, warnings } = warned(() => run(c.systems, c.id));
+    restore();
+    expect(result).toBe(null);
+    expect(warnings).toEqual([`[systems] ${ROM}: cannot be read to carry the working song`]);
+    lands(c);
+  });
+
+  test(`a ${verb} whose read of the ROM to carry the song by throws keeps it`, () => {
+    const c = carrying();
+    const restore = ownRead(c, () => {
+      throw new Error("the disk is gone");
+    });
+    expect(() => run(c.systems, c.id)).toThrow();
+    restore();
+    lands(c);
+  });
+}
+
 test("the song a failed swap kept goes when the cart is then replaced on purpose", () => {
   const c = carrying();
   expect(c.systems.swapRom(c.id, JUNK)).toBe(null);

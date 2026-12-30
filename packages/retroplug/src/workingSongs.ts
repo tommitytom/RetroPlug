@@ -294,12 +294,20 @@ export class WorkingSongs {
     return !!catalog?.slotOfCleanSong?.(sram, { ...song, slot: undefined });
   }
 
-  /** Park `song` to be written into system `id` once its cart is up, with the ROM that says where it goes: that
-   *  cart's, read as it is parked. Nothing to do without a song; one whose ROM cannot be read is dropped here. */
-  carry(id: number, song: WorkingSongImage | null, saved = false): void {
+  /** The ROM a carry of `song` into a cart of `romPath` is laid out by, read before anything is committed. Null when
+   *  there is a file and it cannot be read, which fails the change that would carry the song; undefined when nothing
+   *  is read (no song, or a ROM with no file). */
+  romFor(song: WorkingSongImage | null, romPath: string): Uint8Array | null | undefined {
+    if (!song || !romPath) return undefined;
+    const rom = this.host.backend.readFile(romPath);
+    if (!rom) console.warn(`[systems] ${romPath}: cannot be read to carry the working song`);
+    return rom;
+  }
+
+  /** Park `song` to be written into system `id` once its cart is up, with the ROM that says where it goes (romFor, of
+   *  that cart). Nothing to do without a song; one with no ROM is dropped here. */
+  carry(id: number, song: WorkingSongImage | null, rom: Uint8Array | null | undefined, saved = false): void {
     if (!song) return;
-    const romPath = this.host.entry(id)?.romPath;
-    const rom = romPath ? this.host.backend.readFile(romPath) : null;
     if (rom) this.carries.set(id, { song, rom, saved });
     else console.warn(`[systems] working song for system ${id} dropped: its ROM cannot be read`);
   }

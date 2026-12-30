@@ -778,9 +778,11 @@ export class SystemsStore {
     // The working song rides along too, for the same reason the battery does - a version bump that keeps
     // your save should keep your song. Dropped at settle if the new ROM is not a cart that can take it.
     const song = this.songs.lift(prev);
+    const rom = this.songs.romFor(song, romPath);
+    if (rom === null) return null;
     const prepared = this.construct(romPath, "", this.replacementSuffix(id, romPath), undefined, sramBytes);
     if (!prepared) return null;
-    return this.replaceWith(id, prev, prepared, song);
+    return this.replaceWith(id, prev, prepared, { song, rom });
   }
 
   /** Put `prepared` in system `id`'s slot, replacing `prev`: the slot and the focus are kept, its resources given
@@ -792,7 +794,7 @@ export class SystemsStore {
     id: number,
     prev: SystemEntry,
     prepared: Prepared,
-    song: WorkingSongImage | null = null,
+    carried?: { song: WorkingSongImage | null; rom: Uint8Array | undefined },
   ): number | null {
     const focused = this.focusedId === id;
     if (!this.commitEdit("replace", {
@@ -805,7 +807,7 @@ export class SystemsStore {
     this.forgetWorkingSongState(id);
     // Parked before the change is announced: an observer finds the song under the new id, and one that throws
     // cannot lose it.
-    this.songs.carry(prepared.entry.id, song);
+    if (carried) this.songs.carry(prepared.entry.id, carried.song, carried.rom);
     this.markDirty();
     return prepared.entry.id;
   }
@@ -823,6 +825,12 @@ export class SystemsStore {
       console.warn(`[systems] duplicateSystem(${id}) failed (no published state) — no instance added`);
       return null;
     }
+    // The state can be older than work RAM, or not yet hold a song still on its way into the source: the clone is
+    // handed a copy of the working song. Without the tracked slot, which a duplicate does not take.
+    const image = this.songs.image(id);
+    const saved = this.songs.isSaved(id, image);
+    const rom = this.songs.romFor(image, src.romPath);
+    if (rom === null) return null;
     const suffix = this.freeSuffix(src.romPath);
     const savPath = src.embeddedRom ? null : resolveSavPath(src.romPath, suffix, "");
     const newId = allocSystemId();
@@ -858,13 +866,9 @@ export class SystemsStore {
       console.warn(`[systems] duplicateSystem(${id}) failed (a resource would not put) - no instance added`);
       return null;
     }
-    // The state read above can be older than work RAM, or not yet hold a song still on its way into the source: the
-    // clone is handed a copy of the working song. Without the tracked slot, which a duplicate does not take.
-    const image = this.songs.image(id);
-    const saved = this.songs.isSaved(id, image);
     const entries = appendEntry(this.entries, prepared.entry);
     if (!this.commitEdit("duplicate", { entries, put: prepared.handles })) return null;
-    this.songs.carry(newId, image && { ...image, slot: undefined }, saved);
+    this.songs.carry(newId, image && { ...image, slot: undefined }, rom, saved);
     this.markDirty();
     return newId;
   }
@@ -924,6 +928,8 @@ export class SystemsStore {
     if (!src) return null;
     const override = opts.savPathOverride ?? src.savPath;
     const roles = opts.roles ?? src.roles;
+    const rom = this.songs.romFor(opts.song ?? null, src.romPath);
+    if (rom === null) return null;
     const newId = allocSystemId();
     // Route through the load-time role hooks too, so a reload re-applies e.g. LSDj asset overrides
     // (the patched effective ROM) — not just the fresh-load path.
@@ -959,7 +965,7 @@ export class SystemsStore {
       if (opts.savedOrder) prepared.entry.savedOrder = opts.savedOrder;
       else delete prepared.entry.savedOrder;
     }
-    const rebuilt = this.replaceWith(id, src, prepared, opts.song);
+    const rebuilt = this.replaceWith(id, src, prepared, { song: opts.song ?? null, rom });
     if (rebuilt === null) return null;
     this.rememberReplacement(id, rebuilt);
     return rebuilt;
@@ -1517,7 +1523,10 @@ export class SystemsStore {
     // savestate's own is written over it, live, once the engine places the system: at once when this adopt's own
     // publish placed it, else (a project load holds the graph until every system is built) by writeHeldBatteries.
     if (blobs?.freshSram && !this.backend.writeSram(id, 0, blobs.freshSram)) this.heldSram.set(id, blobs.freshSram);
-    if (blobs?.song) this.songs.carry(id, { ...blobs.song, slot: blobs.song.slot ?? prepared.entry.workingSlot });
+    if (blobs?.song) {
+      const song = { ...blobs.song, slot: blobs.song.slot ?? prepared.entry.workingSlot };
+      this.songs.carry(id, song, this.songs.romFor(song, prepared.entry.romPath));
+    }
     return id;
   }
 

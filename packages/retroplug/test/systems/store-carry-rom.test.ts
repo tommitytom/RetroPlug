@@ -6,7 +6,6 @@ import { MockBackend } from "../../testing/mockBackend";
 import { SystemsStore } from "../../src/systemsStore";
 import { buildAppRegistry } from "../../src/appHost";
 import { trackfixIntegration, trackfixRam, trackfixRom } from "../_trackfix";
-import { warned } from "../_warnings";
 
 const NOTE = 15; // the fixture's RAM: the working song's note
 const ROM = "/roms/trackfix.rpfix";
@@ -67,23 +66,4 @@ test("what is composed in the cart after the carry has landed is not written ove
   c.be.setRam(next, trackfixRam({ booted: true, edited: true, name: "MINE", note: 72 }));
   c.systems.settleCarries();
   expect(c.be.readRam(next)![NOTE]).toBe(72);
-});
-
-test("a ROM that cannot be read as the song is parked drops it there, saying so, with nothing left waiting", () => {
-  const c = cart();
-  const readFile = c.be.readFile.bind(c.be);
-  const putResource = c.be.putResource.bind(c.be);
-  let booting = false;
-  c.be.putResource = (spec) => {
-    booting = true;
-    try {
-      return putResource(spec);
-    } finally {
-      booting = false;
-    }
-  };
-  c.be.readFile = (path) => (path === ROM && !booting ? null : readFile(path));
-  const { result: next, warnings } = warned(() => c.systems.reset(c.id)!);
-  expect(warnings).toEqual([`[systems] working song for system ${next} dropped: its ROM cannot be read`]);
-  expect(c.systems.hasCarries()).toBe(false);
 });
