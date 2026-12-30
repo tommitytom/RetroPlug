@@ -20,34 +20,43 @@ import { hostOf, type MenuContext } from "./menuContext";
 // addable type; the catalog supplies the base-ROM slot list (baseSlots) and effectiveAssets merges the overrides onto
 // it. The file actions (Export / Replace, which own the asset's file formats) are the AssetMenuSpec's callbacks.
 
+// The one tracker submenu being built: its spec, the menu's context and the system it is for.
+interface AssetScope {
+  spec: AssetMenuSpec;
+  ctx: MenuContext;
+  sys: SystemView;
+}
+
 // The override list out of a system's `*-assets` role config (console-agnostic: the generic rows only read
 // type/slot/name/erase; the file-actions read the typed list for their console-specific fields).
 const overridesFor = (sys: SystemView, role: string): AssetOverride[] => readAssetOverrides(roleConfig(sys.roles, role));
 
 // Persist an override list + rebuild so onConstruct re-patches the effective ROM. setRoleConfig merges at the
 // top level, so this leaves any sibling key (BlipToaster's baked `settings`) alone.
-function writeOverrides(ctx: MenuContext, sys: SystemView, role: string, overrides: AssetOverride[]): void {
-  ctx.stores.project.systems.setRoleConfig(sys.id, role, { overrides });
+function writeOverrides({ spec, ctx, sys }: AssetScope, overrides: AssetOverride[]): void {
+  ctx.stores.project.systems.setRoleConfig(sys.id, spec.catalog.assetRole, { overrides });
   ctx.stores.project.systems.reloadSystem(sys.id);
 }
 
-function removeOverride(spec: AssetMenuSpec, ctx: MenuContext, sys: SystemView, kind: string, slot: number): void {
-  writeOverrides(ctx, sys, spec.catalog.assetRole, overridesFor(sys, spec.catalog.assetRole).filter((o) => !(o.type === kind && o.slot === slot)));
+function removeOverride(scope: AssetScope, kind: string, slot: number): void {
+  const { spec, sys } = scope;
+  writeOverrides(scope, overridesFor(sys, spec.catalog.assetRole).filter((o) => !(o.type === kind && o.slot === slot)));
 }
 
 // Non-destructively remove a kit from a slot: drop any existing kit override there, and — when the BASE ROM
 // has a kit in that slot — record an `erase` override so construct empties it. (A slot present only via a
 // replace override just reverts to base-empty once that override is dropped.)
-function deleteAsset(spec: AssetMenuSpec, ctx: MenuContext, sys: SystemView, type: AssetTypeInfo, slot: number): void {
+function deleteAsset(scope: AssetScope, type: AssetTypeInfo, slot: number): void {
+  const { spec, ctx, sys } = scope;
   const bytes = assetRomBytes(ctx.stores.backend, sys.romPath);
   const baseHas = !!bytes && spec.catalog.baseSlots(bytes, type.kind).some((s) => s.slot === slot);
   const overrides = overridesFor(sys, spec.catalog.assetRole).filter((o) => !(o.type === type.kind && o.slot === slot));
   if (baseHas) overrides.push({ type: type.kind, slot, name: "", erase: true });
-  writeOverrides(ctx, sys, spec.catalog.assetRole, overrides);
+  writeOverrides(scope, overrides);
 }
 
 // Add an asset from disk into the first free effective slot (a replace override on an unused slot).
-function addAsset(spec: AssetMenuSpec, ctx: MenuContext, sys: SystemView, type: AssetTypeInfo): void {
+function addAsset({ spec, ctx, sys }: AssetScope, type: AssetTypeInfo): void {
   const bytes = assetRomBytes(ctx.stores.backend, sys.romPath);
   if (!bytes) return;
   const used = new Set(effectiveAssets(spec.catalog.baseSlots(bytes, type.kind), overridesFor(sys, spec.catalog.assetRole), type.kind, type.noun).map((r) => r.slot));
@@ -65,14 +74,8 @@ function addAsset(spec: AssetMenuSpec, ctx: MenuContext, sys: SystemView, type: 
 //
 // Two markers, and they mean different things: `*` is the LIVE slot (what the cart is set to), `~` is an
 // overridden one (its contents replaced from disk). A slot can be both.
-function assetRow(
-  spec: AssetMenuSpec,
-  ctx: MenuContext,
-  sys: SystemView,
-  type: AssetTypeInfo,
-  row: AssetSlotRow,
-  build: MenuBuildContext,
-): MenuItem {
+function assetRow(scope: AssetScope, type: AssetTypeInfo, row: AssetSlotRow, build: MenuBuildContext): MenuItem {
+  const { spec, ctx, sys } = scope;
   const id = `${spec.id}-${type.kind}-${row.slot}`;
   const selected = spec.selectedSlot?.(hostOf(ctx), sys, type.kind, build) ?? null;
   const verbs: MenuAction[] = [];
@@ -95,8 +98,8 @@ function assetRow(
     },
     { id: `${id}-replace`, label: "Replace...", onSelect: () => spec.replaceAsset(hostOf(ctx), sys, type, row.slot) },
   );
-  if (type.addable) verbs.push({ id: `${id}-delete`, label: "Delete", onSelect: () => deleteAsset(spec, ctx, sys, type, row.slot) });
-  if (row.overridden) verbs.push({ id: `${id}-remove`, label: "Remove Override", onSelect: () => removeOverride(spec, ctx, sys, type.kind, row.slot) });
+  if (type.addable) verbs.push({ id: `${id}-delete`, label: "Delete", onSelect: () => deleteAsset(scope, type, row.slot) });
+  if (row.overridden) verbs.push({ id: `${id}-remove`, label: "Remove Override", onSelect: () => removeOverride(scope, type.kind, row.slot) });
   const marks = `${selected === row.slot ? "*" : ""}${row.overridden ? "~" : ""}`;
   return actionCycler(id, `[${row.slot}] ${row.name}${marks ? ` ${marks}` : ""}`, verbs);
 }
@@ -111,14 +114,15 @@ export function assetMenu(spec: AssetMenuSpec, ctx: MenuContext, sys: SystemView
   // A catalog may refine its types per-ROM (BlipToaster: single-kit on NROM, addable/16 on a banking cart).
   const types = spec.catalog.resolveTypes ? spec.catalog.resolveTypes(bytes) : spec.catalog.types;
   const build = buildContext(ctx);
+  const scope: AssetScope = { spec, ctx, sys };
   return types.map((type) => {
     const rows = effectiveAssets(spec.catalog.baseSlots(bytes, type.kind), overrides, type.kind, type.noun);
     const children: MenuItem[] = [];
     if (type.addable) {
-      children.push(action(`${spec.id}-${type.kind}-add`, "Add...", () => addAsset(spec, ctx, sys, type)));
+      children.push(action(`${spec.id}-${type.kind}-add`, "Add...", () => addAsset(scope, type)));
       children.push(separator(`${spec.id}-${type.kind}-add-sep`));
     }
-    children.push(...rows.map((row) => assetRow(spec, ctx, sys, type, row, build)));
+    children.push(...rows.map((row) => assetRow(scope, type, row, build)));
     return submenu(`${spec.id}-${type.kind}s`, type.title, children);
   });
 }
@@ -139,11 +143,7 @@ export function assetMenu(spec: AssetMenuSpec, ctx: MenuContext, sys: SystemView
 // a recognised one always comes back as a fresh clone from rom.bytes(). That bail happens BEFORE the
 // per-override loop, so it reports no skips - it is silently "applied nothing", which the caller must not
 // mistake for success.
-function bakeRom(
-  spec: AssetMenuSpec,
-  ctx: MenuContext,
-  sys: SystemView,
-): { bytes: Uint8Array; skipped: string[]; recognised: boolean } | null {
+function bakeRom({ spec, ctx, sys }: AssetScope): { bytes: Uint8Array; skipped: string[]; recognised: boolean } | null {
   const base = sys.romPath ? ctx.stores.backend.readFile(sys.romPath) : null;
   if (!base) return null;
   const skipped: string[] = [];
@@ -166,8 +166,9 @@ function bakeRom(
 // success, else the message the confirm overlay shows in red. This is the one irreversible write here, and
 // clearing the list throws away links the user may still be able to repair, so it is STRICT: it aborts before
 // writing anything unless the whole list genuinely made it into the image.
-function patchRomInPlace(spec: AssetMenuSpec, ctx: MenuContext, sys: SystemView): string | null {
-  const baked = bakeRom(spec, ctx, sys);
+function patchRomInPlace(scope: AssetScope): string | null {
+  const { spec, ctx, sys } = scope;
+  const baked = bakeRom(scope);
   if (!baked) return "Could not read the ROM";
   // Nothing was applied: the ROM on disk isn't one this console's patcher can read. Baking would write the
   // base back over itself and then drop every override, so refuse instead.
@@ -190,11 +191,12 @@ function patchRomInPlace(spec: AssetMenuSpec, ctx: MenuContext, sys: SystemView)
 // core is playing right now - including the case where the patcher recognised nothing and that IS the base
 // ROM. Nothing on disk or in the project is at risk, so it stays silent on failure like every other
 // Export... row.
-function exportPatchedRom(spec: AssetMenuSpec, ctx: MenuContext, sys: SystemView): void {
+function exportPatchedRom(scope: AssetScope): void {
+  const { ctx, sys } = scope;
   const defaultName = `${stem(sys.romPath)}-patched${extension(sys.romPath)}`;
   const opts = { title: "Export Patched ROM", patterns: romPatterns(), saving: true, defaultName };
   browseThen(hostOf(ctx), opts, (path) => {
-    const baked = bakeRom(spec, ctx, sys);
+    const baked = bakeRom(scope);
     if (baked) ctx.stores.backend.writeFileAtomic(path, baked.bytes);
   });
 }
@@ -207,6 +209,7 @@ export function romPatchRows(spec: AssetMenuSpec, ctx: MenuContext, sys: SystemV
   // BlipToaster also pins the cart's baked settings, and a bake that ignored those would grey the rows out with
   // real changes waiting (and then write an image missing them).
   const none = !(spec.catalog.hasEdits ? spec.catalog.hasEdits(config) : readAssetOverrides(config).length > 0);
+  const scope: AssetScope = { spec, ctx, sys };
   return [
     separator(`${spec.id}-patch-sep`),
     {
@@ -219,9 +222,9 @@ export function romPatchRows(spec: AssetMenuSpec, ctx: MenuContext, sys: SystemV
         title: `Overwrite ${basename(sys.romPath)} with the patched ROM?`,
         hint: "Enter to patch  |  Esc to cancel",
         confirm: true,
-        onConfirm: () => patchRomInPlace(spec, ctx, sys),
+        onConfirm: () => patchRomInPlace(scope),
       },
     },
-    action(`${spec.id}-export-patched-rom`, "Export Patched ROM...", () => exportPatchedRom(spec, ctx, sys), none),
+    action(`${spec.id}-export-patched-rom`, "Export Patched ROM...", () => exportPatchedRom(scope), none),
   ];
 }
