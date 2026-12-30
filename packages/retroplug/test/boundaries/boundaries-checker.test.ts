@@ -39,7 +39,7 @@
 // and three positive trees: one where a package declares a package it imports by name, a declared third-party subpath, a
 // devDependency from a test file (a type package's globals included), its own interface by a relative path, a
 // specifier that spells a module's emitted name ("./types.js" for types.ts, "./types.mjs" for types.mts), the
-// compiler its typecheck script runs, and exports that stay inside ts/; and the real tree, which needs no exception.
+// compiler its typecheck script runs, and exports that stay inside ts/; and the real tree.
 //
 // The checker is Node's (it reads TypeScript's scanner), so the test spawns test/boundaries/run-checker.mjs, which runs
 // it over a fixture root and gives back its output as JSON, as test/packages/packages-generator.test.ts runs the
@@ -624,14 +624,9 @@ test("the React kit imported from a file outside the package's ts/ui/ is refused
   ]);
 });
 
-test("the real tree holds its boundaries with no exception left", async () => {
+test("the real tree holds its boundaries, and its contract lists name nothing unused", async () => {
   const report = await drive("--tree");
-  const allowed = report.allowed as string[];
-  console.log(`# ${allowed.length} allowed by EXCEPTIONS:`);
-  for (const line of allowed) console.log(`#   ${line}`);
   expect(report.status).toBe(0);
   expect(report.refused).toEqual([]);
   expect(report.stale).toEqual([]);
-  // Every reach in the real tree goes through a package's own interface, so the list is empty.
-  expect(allowed.length).toBe(0);
 });

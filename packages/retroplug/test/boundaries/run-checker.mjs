@@ -8,8 +8,8 @@
 //   node test/boundaries/run-checker.mjs <case>          one tree: fixtures/<case>/, a workspace root of its own
 //   node test/boundaries/run-checker.mjs --tree          the real tree
 //
-// Prints one JSON line: { status, refused: [<the checker's "refused:" lines>], allowed: [...], warnings: [...],
-// stale: [...] }, which is the checker's own output read back, so a test holds the message a user would see.
+// Prints one JSON line: { status, refused: [<the checker's "refused:" lines>], warnings: [...], stale: [...] }, which is
+// the checker's own output read back, so a test holds the message a user would see.
 import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,7 +24,7 @@ if (!caseName) {
 }
 const root = caseName === "--tree" ? REPO : join(HERE, "fixtures", caseName);
 
-const child = spawnSync(process.execPath, [CHECKER, "--root", root, "--verbose"], { encoding: "utf8" });
+const child = spawnSync(process.execPath, [CHECKER, "--root", root], { encoding: "utf8" });
 const lines = `${child.stdout ?? ""}${child.stderr ?? ""}`.split("\n");
 const pick = (prefix) =>
   lines
@@ -35,7 +35,6 @@ console.log(
   JSON.stringify({
     status: child.status,
     refused: pick("refused"),
-    allowed: pick("allowed"),
     warnings: pick("warning"),
     stale: pick("stale"),
   }),

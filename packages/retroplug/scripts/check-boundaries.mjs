@@ -86,12 +86,10 @@
 // packages/retroplug/src/generated is the shell's (the generator writes it from the manifests, packages.mjs), so a
 // generated module is not judged either, and the shell is where a generated read lives.
 //
-//   node packages/retroplug/scripts/check-boundaries.mjs [--root <dir>] [--quiet]
+//   node packages/retroplug/scripts/check-boundaries.mjs [--root <dir>]
 //
 // --root names a tree laid out as this one is (packages/<name>/package.json, packages/<name>/ts, packages/<name>/native),
 // which is how the check's own tests drive it over the fixture packages that break one rule each (test/boundaries).
-// The command line prints the exceptions' allowed lines, as the maintainer running it wants them; the test runner
-// passes verbose only when RP_BOUNDARIES_VERBOSE asks, so `pnpm test` says what it found, not what it forgave.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, posix, relative, resolve } from "node:path";
@@ -113,12 +111,6 @@ const UI_KIT = "@retroplug/ui-react";
 // 7, which exports no `preProcessFile`: the scanner this check reads imports with is 5.7's, kept beside the typechecker
 // as an alias rather than pinned into every package, and the alias is why "one TypeScript" stops at the typechecker.
 const ts = createRequire(import.meta.url)("typescript-5");
-
-/** Imports that break a rule and are allowed until the change that moves the code they reach. Each entry names the
- *  file, the specifier, the rule it breaks and what removes it; that change removes the entry beside the import, and an
- *  entry no refusal matches fails this check, so a fixed line cannot outlive its fix. Empty: nothing in the tree breaks
- *  a rule today. */
-const EXCEPTIONS = [];
 
 function readJson(path) {
   try {
@@ -487,16 +479,13 @@ function cycles(packages) {
 }
 
 /** The check, over one tree: the refusals (each with the rule it broke and its message, which names the file, the import
- *  and the owner), the warnings, the exceptions that matched a refusal, and the exception lines nothing matches. */
+ *  and the owner), the warnings, and the stale entries of rule 9's lists. */
 export function checkBoundaries({ root = REPO } = {}) {
   const packages = workspace(root);
   const hostModules = readHostModules(root);
   const refusals = [];
   const warnings = [];
   const used = new Map(); // a package's name -> the dependency names some file of it (or a native target) uses
-  // The exceptions are this tree's: a fixture tree has its own rules to break, and one of our stale entries would fail
-  // every fixture run for a reason that is not the fixture's.
-  const exceptions = root === REPO ? EXCEPTIONS : [];
   const refuse = (rule, file, specifier, message) => refusals.push({ rule, file, import: specifier, message });
   const markUsed = (pkg, name) => {
     if (!used.has(pkg.name)) used.set(pkg.name, new Set());
@@ -973,8 +962,8 @@ export function checkBoundaries({ root = REPO } = {}) {
       }
     }
   }
-  // An entry no import of its own root uses has outlived what it allowed, so it fails the check as an unused exception
-  // does. A fixture tree is not the real tree, so it judges no list.
+  // An entry no import of its own root uses has outlived what it allowed, so it fails the check. A fixture tree is not
+  // the real tree, so it judges no list.
   const staleList = (entries, used, name, where) =>
     root === REPO
       ? entries
@@ -984,13 +973,10 @@ export function checkBoundaries({ root = REPO } = {}) {
               `${name} names ${entry.specifier} (${entry.reason}), which no file of ${where} imports: delete the entry (scripts/lib/contracts.mjs)`,
           )
       : [];
-  const shellStale = staleList(
-    SHELL_IMPORTS,
-    shellUsed,
-    "SHELL_IMPORTS",
-    "packages/retroplug/src or packages/retroplug/cli",
-  );
-  const uiStale = staleList(UI_IMPORTS, uiUsed, "UI_IMPORTS", "packages/retroplug/ui");
+  const stale = [
+    ...staleList(SHELL_IMPORTS, shellUsed, "SHELL_IMPORTS", "packages/retroplug/src or packages/retroplug/cli"),
+    ...staleList(UI_IMPORTS, uiUsed, "UI_IMPORTS", "packages/retroplug/ui"),
+  ];
 
   // Rule 5: a cycle in the declared dependencies, over every package (the shell's declarations can close a loop too).
   for (const cycle of cycles(packages)) {
@@ -1019,72 +1005,33 @@ export function checkBoundaries({ root = REPO } = {}) {
     }
   }
 
-  // The exceptions: a refusal an entry names is allowed, and an entry nothing matches is itself a failure (what removed
-  // it has taken the import away, so its line must go). An entry names the rule it allows, so it cannot allow the same
-  // line for a different reason.
-  const allowed = [];
-  const spent = new Set();
-  const allowedRefusals = new Set();
-  for (const refusal of refusals) {
-    const at = exceptions.findIndex(
-      (exception, index) =>
-        !spent.has(index) &&
-        exception.file === refusal.file &&
-        exception.import === refusal.import &&
-        exception.rule === refusal.rule,
-    );
-    if (at === -1) continue;
-    spent.add(at);
-    allowedRefusals.add(refusal);
-    allowed.push({ ...refusal, removedBy: exceptions[at].removedBy });
-  }
-  const stale = [
-    ...exceptions
-      .filter((_, index) => !spent.has(index))
-      .map(
-        (exception) =>
-          `the exception for ${exception.file}'s "${exception.import}" matches nothing: ${exception.removedBy} ` +
-          "removed it, so delete the entry",
-      ),
-    ...shellStale,
-    ...uiStale,
-  ];
-
-  return { refusals: refusals.filter((refusal) => !allowedRefusals.has(refusal)), allowed, warnings, stale };
+  return { refusals, warnings, stale };
 }
 
-/** The check, printed as the command line shows it: what the exceptions allow (when `verbose`), the warnings, the stale
- *  exception lines and the refusals. Returns the failure count, so a caller (the test runner) fails on it without
- *  re-reading the report. */
-export function reportBoundaries({ root = REPO, verbose = false, log = console.log, error = console.error } = {}) {
+/** The check, printed as the command line shows it: the warnings, the stale list entries and the refusals. Returns the
+ *  failure count, so a caller (the test runner) fails on it without re-reading the report. */
+export function reportBoundaries({ root = REPO, log = console.log, error = console.error } = {}) {
   const report = checkBoundaries({ root });
-  if (verbose) {
-    for (const allowed of report.allowed) log(`allowed: ${allowed.message} [${allowed.removedBy}]`);
-  }
   for (const warning of report.warnings) log(`warning: ${warning}`);
   for (const stale of report.stale) error(`stale: check-boundaries: ${stale}`);
   for (const refusal of report.refusals) error(`refused: ${refusal.message}`);
   if (report.refusals.length || report.stale.length) {
     error(
-      `check-boundaries: ${report.refusals.length} refusal(s), ${report.stale.length} stale exception(s) under ` +
+      `check-boundaries: ${report.refusals.length} refusal(s), ${report.stale.length} stale list entries under ` +
         `${shown(REPO, root) || "."}`,
     );
     return report.refusals.length + report.stale.length;
   }
-  log(
-    `check-boundaries: the packages hold their boundaries (${report.allowed.length} allowed by EXCEPTIONS, ` +
-      `${report.warnings.length} warning(s))`,
-  );
+  log(`check-boundaries: the packages hold their boundaries (${report.warnings.length} warning(s))`);
   return 0;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const at = process.argv.indexOf("--root");
   const root = at === -1 ? REPO : resolve(process.argv[at + 1] ?? "");
-  const verbose = !process.argv.includes("--quiet");
   let failed;
   try {
-    failed = reportBoundaries({ root, verbose });
+    failed = reportBoundaries({ root });
   } catch (e) {
     console.error(`check-boundaries: ${e.message}`);
     process.exit(2);

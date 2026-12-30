@@ -867,7 +867,7 @@ and the configure refuses anything else. It reads the TARGET's own properties, n
 comment names is no reach; the TS check, which has no target to read, counts a declaration as used from the file's text
 with its comments stripped, and only to raise or silence a warning. The TS check's allowlists are rule 9's
 `SHELL_IMPORTS` and `UI_IMPORTS` (the shell's contract modules per root, each with the reason it is one); otherwise
-neither check excuses a reach (`EXCEPTIONS` is empty, and the native check has no exception at all). Each has its own
+neither check excuses a reach. Each has its own
 fixtures ([test/boundaries](../packages/retroplug/test/boundaries); `packages/native/test/packages`) that fail one rule
 each; the TS check's rule 9 (the shell's src, cli and ui may import only their own list's contract modules) has a
 shell tree per answer: one per root with a cart import, one per root with only contract imports beside a generated one,
