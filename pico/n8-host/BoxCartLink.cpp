@@ -14,17 +14,11 @@ static_assert(std::is_trivially_destructible_v<rp::N8ReliableSender>, "the sende
 
 namespace {
 
-// How long a connect's sync listens for its ack before the link is taken for raw: N8Link::probeLink's 100 ms, which
-// covers a busy ROM and the USB round trip with room to spare.
-constexpr std::int64_t kLinkProbeNs = 100'000'000;
 // How long a cart may say nothing while a frame is outstanding before it is taken for one acknowledging nothing, so a
 // read may go ahead of the frame: N8Link's kAckWaitNs.
 constexpr std::int64_t kAckWaitNs = 250'000'000;
 // The most back-channel reads one drain makes, 64 bytes each: a cart that keeps talking does not hold the pass.
 constexpr int kBackReads = 8;
-// The link's sync, F4 <seq 0>: a BlipToaster with the link answers it with an ack the moment its FIFO runs empty; any
-// other ROM ignores an undefined System Common status.
-constexpr std::uint8_t kSync[2] = {rp::N8ReliableSender::SYNC, 0};
 
 }  // namespace
 
@@ -206,7 +200,7 @@ void BoxCartLink::drain(const Writer& writer, std::uint32_t nowMs) {
     if (probe_ == Probe::Pending) startProbe(writer, now);
     // What the cart has said: the probe's ack, the sender's acks, the menu's 'k'.
     readBackChannel(writer, now);
-    if (probe_ == Probe::Waiting && now >= probeUntilNs_) probe_ = Probe::Done;  // nothing answered: raw
+    if (probe_ == Probe::Waiting && !linkProbe_.listening(now)) probe_ = Probe::Done;  // nothing answered: raw
     // The ring waits for the probe's verdict (a sync whose write failed goes out again at the next drain).
     if (probe_ != Probe::Done) return;
     const rp::N8MenuGuard::Turn turn = s_.guard.turn(now, sender_, frontSent_ == 0);
@@ -251,10 +245,10 @@ void BoxCartLink::startProbe(const Writer& writer, std::int64_t now) {
         if (writer.read(writer.ctx, stale, sizeof stale) < sizeof stale) break;
     s_.guard.scan() = {};
     sender_ = nullptr;
-    if (!write(writer, kSync, static_cast<std::uint32_t>(sizeof kSync), 0, nowUs())) return;
+    if (!write(writer, rp::N8LinkProbe::kSync, static_cast<std::uint32_t>(sizeof rp::N8LinkProbe::kSync), 0, nowUs()))
+        return;
     probe_ = Probe::Waiting;
-    probeSawFrame_ = false;
-    probeUntilNs_ = now + kLinkProbeNs;
+    linkProbe_.begin(now);
 }
 
 void BoxCartLink::readBackChannel(const Writer& writer, std::int64_t now) {
@@ -264,20 +258,11 @@ void BoxCartLink::readBackChannel(const Writer& writer, std::int64_t now) {
         if (n == 0) return;
         lastBackNs_ = now;
         if (probe_ == Probe::Waiting) {
-            // The probe's answer, F5 <next> (N8Link::probeLink's test): the link is framed from here, with a sender of
-            // its own. The rest of this read goes with the ack, as the desktop's probe leaves it unread: the ack's
-            // <last> was in it, or is still to come, and then the guard's scan must read it as the ack's (a 0x6B there
-            // is not the menu's answer).
-            for (std::size_t i = 0; i < n; ++i) {
-                if (probeSawFrame_ && buf[i] < 0x80) {
-                    rp::N8ReliableSender::Timing t;
-                    t.resendDelayNs = 0;  // the real round trip already applies
-                    sender_ = new (s_.sender) rp::N8ReliableSender(t);
-                    probe_ = Probe::Done;
-                    s_.guard.scan().state = i + 1 < n ? 0 : 2;
-                    return;
-                }
-                probeSawFrame_ = buf[i] == rp::N8ReliableSender::FRAME;
+            // The probe's answer: the link is framed from here, with a sender of its own.
+            if (linkProbe_.hear(buf, n, s_.guard.scan())) {
+                sender_ = new (s_.sender) rp::N8ReliableSender(rp::N8LinkProbe::senderTiming());
+                probe_ = Probe::Done;
+                return;
             }
         } else {
             if (sender_) sender_->onBackChannel(buf, n, now);

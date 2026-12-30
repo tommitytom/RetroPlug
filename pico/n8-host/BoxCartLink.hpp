@@ -13,8 +13,8 @@
 //   carries, so batching is what lets a burst through), and on a raw link splits only a message longer than that (a
 //   SysEx). A message is counted forwarded, or failed, in the write that carries its last byte.
 // - BlipToaster's reliable link and the N8 menu guard, the desktop's N8Link's, from the one implementation both run
-//   (the n8-wire package's N8ReliableSender and N8MenuGuard), when the Writer reads the cart's back-channel and the
-//   Clock has its 64-bit time; without either the link is raw and unguarded. A connect
+//   (the n8-wire package's N8LinkProbe, N8ReliableSender and N8MenuGuard), when the Writer reads the cart's
+//   back-channel and the Clock has its 64-bit time; without either the link is raw and unguarded. A connect
 //   writes the link's sync (F4 00) at its next drain and listens for the ack across the passes that follow, for 100 ms,
 //   while what is pushed waits in the ring: an ack makes the link framed (BlipToaster), silence leaves it raw
 //   (setLinkAllowed(false) skips the probe). An ack heard later on a raw link is a ROM that answered the sync after
@@ -60,6 +60,7 @@
 
 #include "graph/rp_device_midi_in.h"
 #include "n8/CartLink.hpp"
+#include "transport/N8LinkProbe.hpp"
 #include "transport/N8MenuGuard.hpp"
 #include "transport/N8ReliableLink.hpp"
 
@@ -231,13 +232,12 @@ private:
     std::uint32_t retryAtMs_ = 0;
     int           holders_ = 0;
 
-    // The framed link: the sender while framed (in s_.sender), the probe's state, whether its read has seen an ack's
-    // F5, and when it gives up listening; whether a connect may probe at all; and whether the last drain had a
-    // back-channel (quietForRead's: without one there is nothing a read can meet).
+    // The framed link: the sender while framed (in s_.sender), the probe's state and, while it waits, its window and
+    // what it has heard; whether a connect may probe at all; and whether the last drain had a back-channel
+    // (quietForRead's: without one there is nothing a read can meet).
     rp::N8ReliableSender* sender_ = nullptr;
     Probe                 probe_ = Probe::Off;
-    bool                  probeSawFrame_ = false;
-    std::int64_t          probeUntilNs_ = 0;
+    rp::N8LinkProbe       linkProbe_;
     bool                  linkAllowed_ = true;
     bool                  backChannel_ = false;
     bool                  lateProbed_ = false;  // an ack heard on a raw link has had its one fresh probe this connect

@@ -254,33 +254,22 @@ void N8Link::probeLink() {
     // that reads no frames. Nothing is owed at either probe site (connect, before any frame; leaveMenu, after a guard
     // probe nothing answered), so no real ack is dropped.
     flushPort();
-    // F4 00 is the link's sync: a BlipToaster with the link answers it with an ack (F5 00) on the back-channel the
-    // moment its FIFO runs empty; any other ROM ignores an undefined System Common status. ~100 ms covers a busy
-    // ROM and the USB round trip with room to spare - and costs nothing after connect.
+    // The link's sync, and its ack listened for here until the window closes (transport/N8LinkProbe.hpp).
     rel_.reset();
     reliable_.store(false, std::memory_order_release);
-    const std::uint8_t sync[2] = { rp::N8ReliableSender::SYNC, 0 };
+    constexpr auto& sync = rp::N8LinkProbe::kSync;
     if (writeLog_) writeLog_(sync, sizeof sync, nowNs(), false);
-    check(edio_->fifoWR(sync, 2));
-    const std::int64_t until = nowNs() + 100'000'000;
-    bool sawFrame = false;
-    while (running_.load(std::memory_order_acquire) && nowNs() < until) {
+    check(edio_->fifoWR(sync, sizeof sync));
+    rp::N8LinkProbe probe;
+    probe.begin(nowNs());
+    while (running_.load(std::memory_order_acquire) && probe.listening(nowNs())) {
         std::uint8_t buf[32];
         const std::size_t n = readPort(buf, sizeof buf, 2);
-        for (std::size_t i = 0; i < n; ++i) {
-            if (sawFrame && buf[i] < 0x80) {
-                rp::N8ReliableSender::Timing t;
-                t.resendDelayNs   = 0;           // the real round trip already applies
-                rel_ = std::make_unique<rp::N8ReliableSender>(t);
-                reliable_.store(true, std::memory_order_release);
-                // The ack's <last> was in this read, and goes with the rest of it, or is still to come, and then the
-                // scan must read it as the ack's: a 0x6B there is not the menu's answer.
-                guard_.scan().state = i + 1 < n ? 0 : 2;
-                lastBackNs_         = nowNs();
-                return;
-            }
-            sawFrame = (buf[i] == rp::N8ReliableSender::FRAME);
-        }
+        if (!probe.hear(buf, n, guard_.scan())) continue;
+        rel_ = std::make_unique<rp::N8ReliableSender>(rp::N8LinkProbe::senderTiming());
+        reliable_.store(true, std::memory_order_release);
+        lastBackNs_ = nowNs();
+        return;
     }
 }
 

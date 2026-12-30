@@ -13,6 +13,7 @@
 
 #include "n8/Edio.hpp"
 #include "n8/desktop/PortTransport.hpp"
+#include "transport/N8LinkProbe.hpp"
 #include "transport/N8MenuGuard.hpp"
 #include "transport/N8ReliableLink.hpp"
 #include "transport/SpscRing.hpp"

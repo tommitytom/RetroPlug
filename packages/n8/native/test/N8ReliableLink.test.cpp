@@ -1,6 +1,7 @@
 // Guards the sender half of BlipToaster's reliable link (transport/N8ReliableLink.hpp, the n8-wire package's): messages
 // framed behind one sync, the window and its acks, running status and SysEx, a re-send on the timeout, a ROM that lost
-// track, and a soak through a channel that eats 1-3 byte bursts, where every message must apply once, in order. The
+// track, and a soak through a channel that eats 1-3 byte bursts, where every message must apply once, in order; and the
+// probe that finds out whether a ROM speaks it (transport/N8LinkProbe.hpp): its window and its ack, however split. The
 // emulated cart FIFO that speaks the link from the other side is a NES pack's, and its own cases are that
 // pack's own.
 //
@@ -15,6 +16,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "LinkRomModel.hpp"
+#include "transport/N8LinkProbe.hpp"
 #include "transport/N8ReliableLink.hpp"
 
 namespace {
@@ -24,6 +26,8 @@ using rp::n8::test::cat;
 using rp::n8::test::frame;
 using rp::n8::test::noteOn;
 using rp::n8::test::RomModel;
+using rp::N8LinkProbe;
+using rp::N8MenuGuard;
 using rp::N8ReliableSender;
 
 }  // namespace
@@ -288,3 +292,47 @@ TEST_CASE("reliable link: an ack after a frame arrived settles it - no re-send",
     CHECK(s.outstanding() == 0);
 }
 
+TEST_CASE("link probe: an ack frames the link however its bytes are split, and its <last> is not the menu's 'k'",
+          "[n8][link]") {
+    using Heard = N8MenuGuard::Scan::Heard;
+    // The reads a case hands the probe; the last is the one that must find the ack.
+    const auto run = [](const std::vector<Bytes>& reads, N8MenuGuard::Scan& scan) {
+        N8LinkProbe probe;
+        probe.begin(1000);
+        for (std::size_t i = 0; i < reads.size(); ++i)
+            if (probe.hear(reads[i].data(), reads[i].size(), scan)) return i + 1 == reads.size();
+        return false;
+    };
+    N8MenuGuard::Scan scan;
+    SECTION("the whole ack in one read: the scan is between acks") {
+        CHECK(run({{0xF5, 0x00, 0x6B}}, scan));
+        CHECK(scan.feed(0x6B) == Heard::MenuAnswer);  // so a 'k' after it is the menu's
+    }
+    SECTION("<last> still to come: the scan reads it as the ack's") {
+        CHECK(run({{0xF5, 0x00}}, scan));
+        CHECK(scan.feed(0x6B) == Heard::Ack);
+        CHECK(scan.feed(0x6B) == Heard::MenuAnswer);
+    }
+    SECTION("a byte a read, behind other bytes") {
+        CHECK(run({{0x00, 0x6B}, {0xB0}, {0xF5}, {}, {0x00}}, scan));
+        CHECK(scan.feed(0x6B) == Heard::Ack);
+    }
+    SECTION("what spells no F5 <next> is no ack") {
+        CHECK_FALSE(run({{0x00, 0x6B, 0xF5, 0xB0, 0x00}, {0xF5}}, scan));
+        CHECK(scan.state == 0);  // left alone
+    }
+}
+
+TEST_CASE("link probe: it listens for 100 ms from its begin, and a fresh one has forgotten a half-heard ack",
+          "[n8][link]") {
+    N8LinkProbe       probe;
+    N8MenuGuard::Scan scan;
+    const std::uint8_t header = 0xF5, next = 0x00;
+    probe.begin(5'000);
+    CHECK(probe.listening(5'000));
+    CHECK(probe.listening(5'000 + N8LinkProbe::kWindowNs - 1));
+    CHECK_FALSE(probe.listening(5'000 + N8LinkProbe::kWindowNs));
+    CHECK_FALSE(probe.hear(&header, 1, scan));
+    probe.begin(6'000);
+    CHECK_FALSE(probe.hear(&next, 1, scan));
+}
