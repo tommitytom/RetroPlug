@@ -1052,8 +1052,6 @@ desktop and the Pico.
 
 ### C++ tests: counts that vary, two FakePorts, long files
 
-- Six test files run past 1,600 lines; [BoxHost.test.cpp](../packages/native/test/device-mode/BoxHost.test.cpp) and
-  [EngineGraph.test.cpp](../packages/native/test/engine-graph/EngineGraph.test.cpp) have the cleanest seams.
 - [packs-cart-hint.test.ts](../packages/retroplug/test-ui/packs-cart-hint.test.ts) still pumps a fixed tick count
   before its other asserts; only the one that failed under load waits on its condition.
 

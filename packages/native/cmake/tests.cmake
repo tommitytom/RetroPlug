@@ -118,8 +118,8 @@ retroplug_add_test_binary(
              RP_CONSOLEFIX_ROM_PATH="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms/tone.rpfix"
              RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms")
 
-# The TS sources the [settings] oracle reads (test/engine-graph/SystemNodeSettings.test.cpp's tsValues, tsRange, tsConstant),
-# gathered rather than spelled out: every package's own TS - its enums, and its role schema's clamped fields - plus the
+# The TS sources the [settings] oracle reads (tsValues, tsRange and tsConstant in
+# test/engine-graph/SystemNodeSettings.test.cpp), gathered rather than spelled out: every package's own TS - its enums, and its role schema's clamped fields - plus the
 # three files of the app's that still hold knobs of their own. A package that takes an enum or a range from the shell
 # therefore needs no change here; the oracle reads whichever source declares the name, and fails the case when two do.
 # A package's test files stay out: an enum declared in one is a fixture, not the label list a knob takes. Globbed with
@@ -821,11 +821,11 @@ retroplug_add_test_binary(
 # what a device host stages, each build alike (DeviceIo.test.cpp), and the box's bridge plan feeds a fake cart link what
 # its filter keeps. The Pico box's portable pieces run here too, over its own plan.json (BoxHost.test.cpp:
 # the block driver, the staging, a whole pass and plan.json's blob golden; BoxCartLink.test.cpp: the cart link), and
-# its Edio link over a fake TinyUSB host (UsbCdcTransport.test.cpp). Device script packs run on the MicroQuickJS host, both its builds
-# (ScriptPack.test.cpp, docs/modular-graph-phase-e4-design.md section 7): the block API, settings and hooks, each fault
-# and a heap that runs out silencing its own pack alone, a warmed block allocating nothing (native or JS), and a plan
-# with a script node exported and loaded over the device-mode builds rendering what GraphHost renders, its pack's
-# memory sized, placed and refused as the loader does.
+# its Edio link over a fake TinyUSB host (UsbCdcTransport.test.cpp). Device script packs run on the MicroQuickJS host,
+# both its builds (the ScriptPack*.test.cpp files, docs/modular-graph-phase-e4-design.md section 7): the block API,
+# settings, hooks, faults and a heap that runs out silencing its own pack alone, a warmed block allocating nothing
+# (native or JS), and a plan with a script node exported and loaded over the device-mode builds rendering what GraphHost
+# renders, its pack's memory sized, placed and refused as the loader does.
 #
 # Both builds of one source sit in this one binary: the device-mode objects (retroplug_device_mode_objects,
 # cmake/packages.cmake, which says how the rename lets them) are the device's build of every package with a `device`
@@ -855,7 +855,7 @@ set(_rp_box_dir "${CMAKE_SOURCE_DIR}/pico/n8-host")
 # compiled by the device-pack toolchain as a package's pack is: scripttest holds the MicroQuickJS host to its contract
 # (the block API, settings, the hooks, a fault of each kind), hog runs its pack's heap out and slowload's load runs
 # past a short deadline. Both builds of each registration are in the binary, as devtest's script pack's are
-# (ScriptPack.test.cpp).
+# (the ScriptPack*.test.cpp files).
 set(_rp_script_packs ${CMAKE_CURRENT_SOURCE_DIR}/test/device-mode/script-packs)
 retroplug_device_script_pack(scripttest ENTRY ${_rp_script_packs}/scripttest/index.ts HEAP_BYTES 262144
                              PACK_DIR ${_rp_script_packs}/scripttest
@@ -1059,6 +1059,8 @@ retroplug_add_test_binary(
              test/device-mode/BoxCartLink.test.cpp     # the box's cart link, framed and raw, and its volume write
              test/device-mode/UsbCdcTransport.test.cpp
              test/device-mode/ScriptPack.test.cpp
+             test/device-mode/ScriptPackFaults.test.cpp  # what faults a script node or silences its pack
+             test/device-mode/ScriptPackEngine.test.cpp  # the engine's own fixes, the DEBUG_GC build among them
              test/device-mode/N8MidiPolicy.test.cpp
              test/device-mode/FakeTinyUsb.cpp
              ${RP_BOX_HOST_PORTABLE_SOURCES}          # the box host, desktop-built
@@ -1099,6 +1101,6 @@ retroplug_add_test_binary(
              RP_MQJS_RUN="$<TARGET_FILE:retroplug-mqjs-run>"
              RP_MQJS_RUN_GC="$<TARGET_FILE:retroplug-mqjs-run-gc>")
 # The plan cases run the exporter's tool in a process of its own (DevicePlan.test.cpp), and the [debug-gc] case the
-# toolchain's runner and its DEBUG_GC build (ScriptPack.test.cpp).
+# toolchain's runner and its DEBUG_GC build (ScriptPackEngine.test.cpp).
 add_dependencies(retroplug-device-mode-test retroplug-export-plan retroplug-mqjs-run retroplug-mqjs-run-gc
                  retroplug-system-category-pack-refused)

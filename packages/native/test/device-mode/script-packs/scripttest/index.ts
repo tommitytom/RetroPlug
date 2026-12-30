@@ -1,5 +1,5 @@
 // The scripttest pack: device script nodes made to hold the MicroQuickJS host to its contract
-// (graph-runtime's script/MqjsHost.hpp), which ScriptPack.test.cpp runs on both builds of the host. Built by the
+// (graph-runtime's script/MqjsHost.hpp), which the ScriptPack*.test.cpp files run on both builds of the host. Built by the
 // device-pack toolchain as a test fixture (packages/native/cmake/tests.cmake), never by a product.
 //
 //   rp.scripttest.probe     every part of the block API: what it reads (frames, transport, a control input and a param,

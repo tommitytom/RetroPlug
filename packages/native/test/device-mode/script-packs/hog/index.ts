@@ -1,6 +1,6 @@
 // The hog pack: a node that keeps what it makes until its pack's heap runs out, beside one that makes little, for
-// ScriptPack.test.cpp's case that a heap running out silences its own pack's nodes and no other's; one that runs it out
-// in a single call and catches it, for the case that the pack is silenced whatever the call then did; and a node that
+// ScriptPackFaults.test.cpp's case that a heap running out silences its own pack's nodes and no other's; one that runs
+// it out in a single call and catches it, for the case that the pack is silenced whatever the call then did; and a node that
 // empties the array messages() hands it every block, which the host must then grow again on a rooted slot, run in a
 // heap that collects at every allocation. A test fixture of the device-pack toolchain
 // (packages/native/cmake/tests.cmake), never built by a product.
