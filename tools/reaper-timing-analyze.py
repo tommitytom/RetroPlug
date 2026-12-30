@@ -61,8 +61,8 @@ except ImportError:
     )
     if os.path.exists(venv_python) and sys.executable != venv_python:
         os.execv(venv_python, [venv_python, *sys.argv])
-    raise SystemExit("numpy not available (run tools/lsdj-manual-setup.sh "
-                     "or `pip install numpy` first)")
+    raise SystemExit("numpy not available (`apt install python3-numpy`, or run "
+                     "tools/lsdj-manual-setup.sh, first)")
 
 TOLERANCE_MS    = 50.0   # see module docstring
 MIN_SPACING_MS  = 100.0  # smaller than the smallest expected gap
