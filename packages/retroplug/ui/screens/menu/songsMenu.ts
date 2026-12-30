@@ -13,7 +13,7 @@ import { hostOf, type MenuContext } from "./menuContext";
 // sanitizeName (`@retroplug/core/path`), which builds a FILENAME (lowercase + dots are fine there, not here). The
 // prompt pairs this with casing:"upper", so the field already shows what will be stored.
 const isSongNameChar = (ch: string): boolean => /^[A-Z0-9 ]$/.test(ch);
-const toSongName = (s: string): string => s.toUpperCase().replace(/[^A-Z0-9 ]/g, "").trim().slice(0, 8);
+const toSongName = (s: string): string => s.toUpperCase().replace(/[^A-Z0-9 ]/g, "").trimStart().slice(0, 8).trimEnd();
 
 // --- the shared Songs submenu (SongCatalog-driven) -------------------------------------------------
 // LSDj + risa songs are both the BATTERY, not a ROM override: edits act on the live SRAM through the host's liveSongs

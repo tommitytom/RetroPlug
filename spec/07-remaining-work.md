@@ -128,7 +128,6 @@ than work.
 - [ ] [Files: streamed copies, rename and move](#files-streamed-copies-rename-and-move)
 
 **Cleanup**
-- [ ] [A song name is trimmed before it is cut](#a-song-name-is-trimmed-before-it-is-cut)
 - [ ] [A test file run by path has no bound](#a-test-file-run-by-path-has-no-bound)
 - [ ] [Menu helpers that wait on a test](#menu-helpers-that-wait-on-a-test)
 - [ ] [The shell's larger files](#the-shells-larger-files)
@@ -1041,11 +1040,6 @@ synchronously on the control thread, so a copy of a file near the 256 MiB cap st
 ## Cleanup
 
 Suspected defects read from the code, and duplication the test and menu consolidations left. None block shipping.
-
-### A song name is trimmed before it is cut
-
-`toSongName` in [songsMenu.ts](../packages/retroplug/ui/screens/menu/songsMenu.ts) trims and then cuts to 8
-characters, so "ABCDEFG H" is stored with a trailing space. Read from the code and not reproduced.
 
 ### A test file run by path has no bound
 

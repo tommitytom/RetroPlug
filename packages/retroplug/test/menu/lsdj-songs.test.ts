@@ -157,3 +157,22 @@ test("Export... on the LSDj working row writes the LIVE working song (edits incl
   expect(written.songBytes[0x100]).toBe(edited[0x100]);
   expect(written.songBytes[0x100] === decompressSlot(edited, 0)![0x100]).toBe(false);
 });
+
+test("a song name cut to 8 characters carries no space at its end", () => {
+  const be = new MockBackend("/cfg");
+  const stores = composeAppStores({ backend: be });
+  be.seed("/roms/song.gb", lsdjRom1M());
+  const id = stores.project.systems.addSystem("/roms/song.gb")!;
+  const unlinked = loadSongToWorking(twoSongSav(), 0)!;
+  unlinked[0x100] ^= 0xff;
+  unlinked[0x8140] = 0xff; // names no slot, so saving it asks for a name
+  be.setSram(id, unlinked);
+  const songs = submenuChildren(submenuChildren(buildInstanceMenu({
+    ...menuCtx(stores),
+    system: stores.project.systems.view()[0],
+  }).items, "inst-lsdj"), "lsdj-songs");
+  const load = submenuChildren(submenuChildren(songs, "lsdj-song-3"), "lsdj-song-3-load");
+
+  expect(findItem(load, "lsdj-song-3-load-save")!.prompt!.onConfirm(" ABCDEFG H ")).toBe(null);
+  expect(listProjects(be.lastBoot()!.sram!.bytes).map((p) => p.name).filter((n) => n.startsWith("ABC"))).toEqual(["ABCDEFG"]);
+});
