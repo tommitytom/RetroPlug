@@ -358,6 +358,38 @@ function withNode(kind: string, over: object = {}) {
   ];
 }
 
+test("a duplicate of a system built without a role is rebuilt with it when the kind arrives, as the original is",
+  async () => {
+  const { project } = liveWithRole("rrduphook");
+  const original = project.systems.systems()[0].id;
+  const clone = project.systems.duplicateSystem(original)!;
+  let constructed = 0;
+  commitContributions(withNode("rrduphook", {
+    schema: { parse: (raw: unknown) => ({ ...(raw as object), parsed: 1 }) },
+    onConstruct: (spec: object) => (constructed++, spec),
+  }));
+  await settled();
+  const [a, b] = project.systems.systems();
+  expect(constructed).toBe(2);
+  expect([a.id === original, b.id === clone]).toEqual([false, false]);
+  expect(b.roles).toEqual(a.roles);
+  expect(b.roles.find((r) => r.kind === "rrduphook")?.config).toEqual({ level: 1, parsed: 1 });
+  expect([a.builtWithout, b.builtWithout]).toEqual([undefined, undefined]);
+});
+
+test("a duplicate of a system built without a hookless role has its config parsed when the kind arrives", async () => {
+  const { project } = liveWithRole("rrdupplain");
+  project.systems.duplicateSystem(project.systems.systems()[0].id);
+  commitContributions(withNode("rrdupplain", {
+    schema: { parse: (raw: unknown) => ({ ...(raw as object), parsed: 1 }) },
+  }));
+  await settled();
+  const [a, b] = project.systems.systems();
+  expect(a.roles.find((r) => r.kind === "rrdupplain")?.config).toEqual({ level: 1, parsed: 1 });
+  expect(b.roles).toEqual(a.roles);
+  expect(b.builtWithout).toBe(undefined);
+});
+
 test("a late kind with a hook and a node the engine refuses leaves the running system alone", async () => {
   const { be, project } = liveWithRole("rrhooknode");
   const [before] = project.systems.systems();

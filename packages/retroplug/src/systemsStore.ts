@@ -843,6 +843,8 @@ export class SystemsStore {
       roles: src.roles.map((r) => ({ kind: r.kind, config: { ...r.config } })),
       ...(src.savedOrder ? { savedOrder: [...src.savedOrder] } : {}),
       ...(src.provenance ? { provenance: src.provenance } : {}),
+      // What the source was built without, the clone was too: both are repaired when the kind arrives.
+      ...(src.builtWithout ? { builtWithout: [...src.builtWithout] } : {}),
     });
     if (!prepared) {
       console.warn(`[systems] duplicateSystem(${id}) failed (a resource would not put) - no instance added`);
