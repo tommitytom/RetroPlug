@@ -181,3 +181,44 @@ test("a cancelled browse records nothing and writes nothing", async () => {
   await h.fire(0, "export");
   expect(h.be.readFile("/out/never.tfpatch")).toBe(null);
 });
+
+// ---- Add and Delete -------------------------------------------------------------------------------
+
+// The Patches list's "Add..." row (four slots, two of them the base ROM's).
+const addRow = (h: Harness) => {
+  const system = h.stores.project.systems.view()[0];
+  const inst = buildInstanceMenu({ ...menuCtx(h.stores), system }).items;
+  return kids(kids(inst, "inst-trackfix"), "trackfix-patchs").find((i) => i.id === "trackfix-patch-add")!;
+};
+const add = async (h: Harness, name: string): Promise<void> => {
+  h.be.seed(`/link/${name}.tfpatch`, encodePatch(name));
+  h.be.queueBrowse(`/link/${name}.tfpatch`);
+  (addRow(h) as { onSelect: () => void }).onSelect();
+  await flush();
+};
+const linked = (h: Harness) => h.overrides().map((o) => [o.slot, o.name, o.path]);
+
+test("Add... links the picked file into the first free slot, and opens no dialog when every slot is used", async () => {
+  const h = boot();
+  await add(h, "ADD1");
+  await add(h, "ADD2");
+  expect(linked(h)).toEqual([
+    [2, "ADD1", "/link/ADD1.tfpatch"],
+    [3, "ADD2", "/link/ADD2.tfpatch"],
+  ]);
+
+  const dialogs = h.be.fileBrowserCalls.length;
+  (addRow(h) as { onSelect: () => void }).onSelect();
+  await flush();
+  expect(h.be.fileBrowserCalls.length).toBe(dialogs);
+});
+
+test("Delete records an erase over a base slot, and only drops the override on a slot the base ROM lacks", async () => {
+  const h = boot();
+  await add(h, "ADD1");
+  await h.fire(2, "delete");
+  expect(h.overrides()).toEqual([]);
+
+  await h.fire(0, "delete");
+  expect(h.overrides() as unknown[]).toEqual([{ type: "patch", slot: 0, name: "", erase: true }]);
+});
