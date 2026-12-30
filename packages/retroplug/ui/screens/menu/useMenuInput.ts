@@ -247,20 +247,20 @@ export function useMenuInput({ items, onClose, inputActive }: MenuInputOptions) 
   // not through LVGL's focus-group nav, so arm / type / bind live here. Esc cancels the armed modal;
   // App's Esc handler defers while one is active (menuModal), so the menu stays open.
   useNativeEvent("key", (code, press, mod = 0) => {
-    if (!inputActiveRef.current) return;
     // Arrow hold-tracking for edge-wrap (the LVGL keypad nav it arms runs a beat later, off the indev):
-    // the first press of a hold arms a one-shot wrap for its direction; the release disarms it.
+    // the first press of a hold arms a one-shot wrap for its direction; the release disarms it. An inactive menu
+    // tracks the hold too, and arms nothing.
     if (code === KEY_UP || code === KEY_DOWN) {
       const d = code === KEY_UP ? "up" : "down";
       if (press) {
-        if (!arrowHeldRef.current[d]) arrowFreshRef.current[d] = true; // not held before → fresh press
+        if (!arrowHeldRef.current[d]) arrowFreshRef.current[d] = inputActiveRef.current; // not held before → fresh press
         arrowHeldRef.current[d] = true;
       } else {
         arrowHeldRef.current[d] = false;
         arrowFreshRef.current[d] = false;
       }
     }
-    if (!press) return;
+    if (!inputActiveRef.current || !press) return;
     const itemById = (id: string): MenuItem | undefined => flatRef.current.find((f) => f.item.id === id)?.item;
 
     // 1. An open prompt owns all input.
@@ -340,12 +340,17 @@ export function useMenuInput({ items, onClose, inputActive }: MenuInputOptions) 
 
   // Hold-to-repeat: while a directional nav button stays down, re-fire it on the ticks repeatDue names, the gamepad twin
   // of the OS key repeat the arrows already get. A prompt/capture modal freezes the repeat (input is owned) but does
-  // not drop the hold, so releasing first cancels cleanly.
+  // not drop the hold, so releasing first cancels cleanly. An inactive menu does drop it: it hears no release, and
+  // getting the input back is not a new press.
   useNativeEvent("frame", (tick) => {
     const t = tick ?? 0;
     tickRef.current = t;
     const rep = holdRepeatRef.current;
     if (!rep) return;
+    if (!inputActiveRef.current) {
+      holdRepeatRef.current = null;
+      return;
+    }
     if (!repeatDue(t, rep.since, rep.last)) return;
     rep.last = t;
     if (promptStateRef.current || capturingIdRef.current) return; // a modal owns input: freeze the repeat
@@ -395,7 +400,12 @@ export function useMenuInput({ items, onClose, inputActive }: MenuInputOptions) 
     }
   });
   useNativeEvent("gamepad-axis", (pad, axisName, value) => {
-    if (!inputActiveRef.current) return;
+    const stick = axisName === "leftx" || axisName === "lefty"; // the stick that navigates
+    // An inactive menu follows where the stick is and does nothing with it, so the next push after it is one.
+    if (!inputActiveRef.current) {
+      if (stick) axisEdge(pad, axisName, value);
+      return;
+    }
 
     // 1. An armed gamepad-source row binds a deliberate stick flick as a half-axis token.
     const armed = capturingIdRef.current;
@@ -414,7 +424,7 @@ export function useMenuInput({ items, onClose, inputActive }: MenuInputOptions) 
     //    d-pad button); returning to centre disarms it. A flip through the other side re-arms in the new
     //    direction. The slot is `axis:`-prefixed so a stick release can only cancel a stick-armed repeat
     //    (never a d-pad button's), and vice versa.
-    if (axisName !== "leftx" && axisName !== "lefty") return;
+    if (!stick) return;
     const stickSlot = `axis:${pad}:${axisName}`;
     const edge = axisEdge(pad, axisName, value);
     if (!edge) return;

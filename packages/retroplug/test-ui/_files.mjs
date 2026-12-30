@@ -19,6 +19,7 @@ export const FILES = {
   "packs-ts-fixture": { packs: ["tsfix", "tsfix-throws", "tsfix-guard", "tsfix-kind"], mustLoad: [] },
   "audio-routing-pins": { packs: ["consolefix"] },
   files: { packs: ["consolefix"] },
+  "menu-inactive-hold": { packs: ["consolefix"] },
   "packs-settings": { packs: ["consolefix"], archives: [["tsfix", "1.0.0"], ["tsfix", "1.0.1"]] },
   // The cart's ROMs are its build's (retroplug-consolefix-cart-pack stages them), so the test reads them from the
   // pack's own folder; the cart loads at launch behind consolefix (a pack whose platform another pending pack provides

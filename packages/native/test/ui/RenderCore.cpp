@@ -332,31 +332,43 @@ WidgetInfo RenderCore::widgetInfo(lv_obj_t* obj) const {
     return wi;
 }
 
+// The DPF key code (the value input.ts expects) for an LVGL one.
+static std::uint32_t dpfKey(std::uint32_t lvKey) {
+    switch (lvKey) {
+        case LV_KEY_UP:    return 0xE036;
+        case LV_KEY_DOWN:  return 0xE038;
+        case LV_KEY_RIGHT: return 0xE037;
+        case LV_KEY_LEFT:  return 0xE035;
+        case LV_KEY_ENTER: return 0x0D;
+        case LV_KEY_ESC:   return 0x1B;
+        default:           return lvKey;
+    }
+}
+
+void RenderCore::emitKey(std::uint32_t lvKey, bool press, std::uint32_t mod) {
+    JSContext* ctx = engine_.getContext();
+    if (!ctx) return;
+    JSValue args[3] = { JS_NewUint32(ctx, dpfKey(lvKey)), JS_NewBool(ctx, press), JS_NewUint32(ctx, mod) };
+    engine_.emit("key", 3, args);
+    for (JSValue& v : args) JS_FreeValue(ctx, v);
+}
+
 void RenderCore::tapKey(std::uint32_t lvKey, std::uint32_t mod) {
     input_.keyQueue.push_back(lvKey);
     // Mirror PluginUI: also fire the JS "key" channel (press then release) for handlers that live there
-    // (prompt/capture/Esc/game input). LVGL key code -> DPF key code (the value input.ts expects).
-    std::uint32_t dpf;
-    switch (lvKey) {
-        case LV_KEY_UP:    dpf = 0xE036; break;
-        case LV_KEY_DOWN:  dpf = 0xE038; break;
-        case LV_KEY_RIGHT: dpf = 0xE037; break;
-        case LV_KEY_LEFT:  dpf = 0xE035; break;
-        case LV_KEY_ENTER: dpf = 0x0D;   break;
-        case LV_KEY_ESC:   dpf = 0x1B;   break;
-        default:           dpf = lvKey;  break;
-    }
-    JSContext* ctx = engine_.getContext();
-    auto emitKey = [&](bool press) {
-        if (!ctx) return;
-        JSValue args[3] = { JS_NewUint32(ctx, dpf), JS_NewBool(ctx, press), JS_NewUint32(ctx, mod) };
-        engine_.emit("key", 3, args);
-        for (JSValue& v : args) JS_FreeValue(ctx, v);
-    };
-    emitKey(true);
+    // (prompt/capture/Esc/game input).
+    emitKey(lvKey, true, mod);
     pump(2);  // keypad indev: PRESSED then RELEASED through lv_timer_handler
-    emitKey(false);
+    emitKey(lvKey, false, mod);
     pump(1);
+}
+
+// A press reaches the keypad indev as tapKey's does (a second press without a release is the OS's key repeat); a
+// release reaches only the "key" channel, the indev's having gone with its press.
+void RenderCore::holdKey(std::uint32_t lvKey, bool press) {
+    if (press) input_.keyQueue.push_back(lvKey);
+    emitKey(lvKey, press, 0);
+    pump(2);
 }
 
 void RenderCore::clickAt(std::int32_t x, std::int32_t y) {

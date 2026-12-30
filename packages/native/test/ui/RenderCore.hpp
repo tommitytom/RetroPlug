@@ -109,6 +109,7 @@ public:
     void scrollAt(std::int32_t x, std::int32_t y, float notchesX, float notchesY);
     // Synthesize the native SDL-poll buses so a test can drive gamepad input (menu nav / game routing).
     // Arg shapes mirror PluginUI::pumpGamepad exactly: button [pad, name, press]; axis [pad, name, value].
+    void holdKey(std::uint32_t lvKey, bool press); // one half of tapKey, for a key held across other input
     void gamepadButton(int pad, const std::string& name, bool press);
     void gamepadAxis(int pad, const std::string& name, double value);
     // Synthesize the native file-drop bus (PluginUI::uiFileDropped): newline-joined paths + window-space
@@ -119,6 +120,7 @@ public:
     void recordTestId(const std::string& name, lv_obj_t* obj);
 
 private:
+    void emitKey(std::uint32_t lvKey, bool press, std::uint32_t mod); // the "key" channel alone
     void installTestIdHook();  // adds globalThis.__rp_tagTestId
     static void onTaggedDelete(lv_event_t* e);  // drops a deleted widget's testIds
 

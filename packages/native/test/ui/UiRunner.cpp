@@ -265,6 +265,15 @@ JSValue jsUiGamepadButton(JSContext* ctx, JSValueConst, int argc, JSValueConst* 
     catch (const std::exception& e) { JSValue err = JS_ThrowTypeError(ctx, "ui.gamepadButton: %s", e.what()); JS_FreeCString(ctx, name); return err; }
 }
 
+JSValue jsUiHoldKey(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+    std::uint32_t lvKey = 0;
+    if (argc < 2) return JS_ThrowTypeError(ctx, "ui.holdKey(lvKey, press)");
+    if (JS_ToUint32(ctx, &lvKey, argv[0]) < 0) return JS_EXCEPTION;
+    const bool press = JS_ToBool(ctx, argv[1]) != 0;
+    try { coreOrThrow().holdKey(lvKey, press); return JS_UNDEFINED; }
+    catch (const std::exception& e) { return JS_ThrowTypeError(ctx, "ui.holdKey: %s", e.what()); }
+}
+
 JSValue jsUiGamepadAxis(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
     if (argc < 2) return JS_ThrowTypeError(ctx, "ui.gamepadAxis(axis, value[, pad])");
     const char* name = JS_ToCString(ctx, argv[0]);
@@ -322,6 +331,7 @@ void installUiNamespace(JSContext* ctx) {
         { "findFirstByType",      { jsUiFindFirstByType,      1 } },
         { "focused",              { jsUiFocused,              0 } },
         { "tapKey",               { jsUiTapKey,               2 } },
+        { "holdKey",              { jsUiHoldKey,              2 } },
         { "clickAt",              { jsUiClickAt,              2 } },
         { "rightClick",           { jsUiRightClick,           2 } },
         { "moveMouse",            { jsUiMoveMouse,            2 } },

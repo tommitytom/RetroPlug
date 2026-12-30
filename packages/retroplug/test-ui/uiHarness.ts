@@ -43,6 +43,7 @@ interface NativeUi {
   findFirstByType(compType: number): WidgetInfo | null;
   focused(): WidgetInfo | null;
   tapKey(lvKey: number, mod?: number): void;
+  holdKey(lvKey: number, press: boolean): void;
   clickAt(x: number, y: number): void;
   rightClick(x: number, y: number): void;
   moveMouse(x: number, y: number): void;
@@ -122,6 +123,8 @@ export const ui = {
   /** Tap an LVGL key (see Key) — drives focus-group nav + activation. `mod` is the DPF modifier mask
    *  (see Mod) mirrored on the "key" bus, so a test can type a Shift-held (uppercase) character. */
   tapKey(lvKey: number, mod = 0): void { rp.tapKey(lvKey, mod); },
+  /** One half of tapKey: a key held across other input, or repeated by the OS (press again without a release). */
+  holdKey(lvKey: number, press: boolean): void { rp.holdKey(lvKey, press); },
   /** Click (press+release) at absolute (x,y) → the widget's onClick. */
   clickAt(x: number, y: number): void { rp.clickAt(x, y); },
   /** Emit a RIGHT-button "mouse" bus press+release at (x,y) — drives the App's right-click open-menu path. */
