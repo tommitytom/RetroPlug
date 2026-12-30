@@ -586,9 +586,11 @@ function tsconfigExtends(path) {
   // The `typescript-5` alias: the workspace's TypeScript 7 has no JS API to parse a config with. Loaded where it is
   // used, as it is the slowest thing here to load.
   const ts = createRequire(import.meta.url)("typescript-5");
-  const { config, error } = ts.parseConfigFileTextToJson(path, readFileSync(path, "utf8"));
+  // It asserts on a path spelled with backslashes once it has an error to report.
+  const name = path.replaceAll("\\", "/");
+  const { config, error } = ts.parseConfigFileTextToJson(name, readFileSync(path, "utf8"));
   if (error) {
-    throw new Error(`${path}: it does not parse as a tsconfig ` +
+    throw new Error(`${name}: it does not parse as a tsconfig ` +
       `(${ts.flattenDiagnosticMessageText(error.messageText, " ")}), so its extends cannot be read`);
   }
   const value = config?.extends;
