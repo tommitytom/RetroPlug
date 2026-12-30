@@ -22,6 +22,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "graph/CountingAllocator.hpp"
+#include "graph/WholeUtf8.hpp"
 #include "GraphDocs.hpp"
 #include "NodeRig.hpp"
 #include "ScriptRig.hpp"
@@ -42,19 +43,6 @@ std::vector<std::uint8_t> pattern(std::size_t n, int seed) {
     std::vector<std::uint8_t> v(n);
     for (std::size_t i = 0; i < n; ++i) v[i] = static_cast<std::uint8_t>((i * 7 + seed) & 0xff);
     return v;
-}
-
-// Every byte of `s` part of a whole UTF-8 sequence: none cut short.
-bool wholeUtf8(std::string_view s) {
-    for (std::size_t i = 0; i < s.size();) {
-        const auto lead = static_cast<unsigned char>(s[i]);
-        const std::size_t n = lead < 0x80 ? 1 : (lead >> 5) == 0x6 ? 2 : (lead >> 4) == 0xe ? 3 : (lead >> 3) == 0x1e ? 4 : 0;
-        if (n == 0 || i + n > s.size()) return false;
-        for (std::size_t k = 1; k < n; ++k)
-            if ((static_cast<unsigned char>(s[i + k]) & 0xc0) != 0x80) return false;
-        i += n;
-    }
-    return true;
 }
 
 // Events and bytes straight through, counting the sends its 4-message output refuses.
@@ -1066,12 +1054,12 @@ TEST_CASE("a long non-ASCII message is cut at a character, never inside one", "[
         const auto refused = rig.set(doc(node("w", "rp.toy.wordy", R"({"refuse":true,"pad":)" + std::to_string(pad) + "}"), ""));
         REQUIRE(ScriptRig::codes(refused) == "settings-invalid");
         CHECK(refused.errors[0].message.size() > 200);
-        CHECK(wholeUtf8(refused.errors[0].message));
+        CHECK(rp::test::wholeUtf8(refused.errors[0].message));
         REQUIRE(rig.set(doc(node("w", "rp.toy.wordy", R"({"pad":)" + std::to_string(pad) + "}"), "")).ok);
         rig.run();
         const std::string first = rig.scripts.firstThrow();
         CHECK(first.size() > 400);
-        CHECK(wholeUtf8(first));
+        CHECK(rp::test::wholeUtf8(first));
     }
 }
 

@@ -26,6 +26,7 @@
 #include "graph/ThreadClock.hpp"
 #include "graph/Queue.hpp"
 #include "graph/ResourceTable.hpp"
+#include "graph/WholeUtf8.hpp"
 #include "graph/node_desc.hpp"
 #include "graph/rp_device.h"
 #include "script/MqjsHost.hpp"
@@ -138,6 +139,33 @@ TEST_CASE("a script node faults on a throw (one the engine would drop among them
             CHECK(probe.run() == RP_OK);
         }
         CHECK(probe.fault().empty());
+    }
+}
+
+TEST_CASE("a script node's long non-ASCII words are cut at a character, never inside one", "[device-mode][script-pack]") {
+    // After 0, 1 or 2 ASCII letters, one cut by bytes would land inside a character whatever a buffer holds.
+    for (int pad = 0; pad <= 2; ++pad) {
+        INFO("pad " << pad);
+        const std::string at = std::to_string(pad);
+        for (const Build& b : builds()) {
+            INFO(b.name);
+            Host host;
+            Made n(typeOf(b.scripttest, "rp.scripttest.wordy"), host, msgpackOf((R"({"pad":)" + at + "}").c_str()),
+                   {{RP_PORT_EVENTS, true}});
+            REQUIRE(n.node);
+            CHECK(n.run() == RP_FAULT);
+            CHECK(n.fault().size() > 150);
+            CHECK(rp::test::wholeUtf8(n.fault()));
+        }
+        // A settings check's refusal, which the planner puts in its answer.
+        const rp_node_type* t = typeOf(rp_scripttest_script_package(), "rp.scripttest.wordy");
+        const std::string   text = R"({"refuse":true,"pad":)" + at + "}";
+        const rp_settings   refused{text.data(), text.size(), RP_SETTINGS_JSON};
+        rp_memory_req       req{};
+        rp_error            err{};
+        CHECK_FALSE(t->query_memory(t, &refused, &req, &err));
+        CHECK(std::strlen(err.message) > 190);
+        CHECK(rp::test::wholeUtf8(err.message));
     }
 }
 

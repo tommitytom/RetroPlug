@@ -24,6 +24,8 @@
 //                           limit, with room left), which must fault the node alone, its pack's heap untouched;
 //                           or (`spins`) an object whose toString spins, which the host's words for the throw call:
 //                           the deadline faults the node in its own words, not as a throw that cannot be printed
+//   rp.scripttest.wordy     throws words longer than any buffer they are kept in, of two- and three-byte characters after
+//                           `pad` ASCII letters: from its process, or from its ports when its settings say `refuse`
 //   rp.scripttest.forward-throws  hands forward an object whose frame or flags getter throws, or send an array-like
 //                           whose length getter throws, which the host reads and must fault the node with
 //   rp.scripttest.sort-spins  a sort comparator that never returns, where MicroQuickJS would drop the deadline's
@@ -459,6 +461,21 @@ export const throwsAsNode = defineNode({
   }),
 });
 
+const wordy = (pad: number): string => "x".repeat(pad) + "\u00e9\u20ac".repeat(200);
+export const wordyNode = defineNode({
+  id: "rp.scripttest.wordy",
+  settings: s.object({ pad: s.int({ min: 0, max: 2, default: 0 }), refuse: s.bool(false) }),
+  ports: (settings) => {
+    if (settings.refuse) throw new Error(wordy(settings.pad));
+    return quiet;
+  },
+  create: ({ settings }) => ({
+    process() {
+      throw new Error(wordy(settings.pad));
+    },
+  }),
+});
+
 export const forwardThrowsNode = defineNode({
   id: "rp.scripttest.forward-throws",
   settings: s.object({ field: s.enum(["frame", "flags", "length"], "frame") }),
@@ -687,4 +704,5 @@ registerScriptNodes([probeNode, settingsNode, hooksNode, steadyNode, keeperNode,
                      throwsLaterNode, sendsNode, replaceThrowsNode, hasOwnThrowsNode, spinsInNode, deepNode,
                      sortThrowsNode, sortSpinsNode, repeatThrowsNode, thenThrowsNode, thenSpinsNode,
                      processSpinsNode, sendSpinsNode, createOverrunsNode, layoutOverrunsNode, portsOverrunsNode,
-                     activateOverrunsNode, settingsOverrunsNode, throwsAsNode, forwardThrowsNode, sysexKeeperNode]);
+                     activateOverrunsNode, settingsOverrunsNode, throwsAsNode, forwardThrowsNode, sysexKeeperNode,
+                     wordyNode]);
