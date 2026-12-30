@@ -38,11 +38,10 @@ export RP_SCAN_FRESH RP_SCREEN_W RP_SCREEN_H
 source "$SCRIPT_DIR/reaper-env.sh"
 reaper_env_up
 
-onefolder() { # onefolder <pack id>: the version folder build/packs/<id>/ holds
-    local d
-    d=$(ls -d "$REPO_DIR/build/packs/$1"/*/ 2>/dev/null | head -1)
-    [ -n "$d" ] || { echo "run-reaper-two-instances-pack: no build/packs/$1/<version> (build the pack)" >&2; exit 2; }
-    echo "${d%/}"
+packfolder() { # packfolder <pack id> <version>: by version, as another test build of a pack may stage beside it
+    local d="$REPO_DIR/build/packs/$1/$2"
+    [ -f "$d/pack.json" ] || { echo "run-reaper-two-instances-pack: no build/packs/$1/$2 (build the pack)" >&2; exit 2; }
+    echo "$d"
 }
 
 SIGDIR="$RP_LOG_DIR"
@@ -50,7 +49,7 @@ LOG="$RP_LOG_DIR/reaper-two-pack.log"
 SIGNAL="$RP_LOG_DIR/live-load-signal"
 rm -f "$LOG" "$SIGNAL" "$SIGDIR"/e-shown "$SIGDIR"/played "$SIGDIR"/giveup "$SIGDIR"/hb "$SIGDIR"/two-pack-lua.log
 
-CF_DIR="$(onefolder consolefix)"; RENDER_DIR="$(onefolder tsfix-render)"
+CF_DIR="$(packfolder consolefix 1.0.0)"; RENDER_DIR="$(packfolder tsfix-render 1.0.0)"
 # The project: the fixture system, stored with its two roles and the render role, its ROM by absolute path. A pack not
 # yet loaded makes it a placeholder; the provenance names the packs it waits for, as a saved project's would.
 PROJECT="$RP_LOG_DIR/consolefix.rplg"
