@@ -2,7 +2,7 @@
 
 Brainstorm of what the Everdrive N8 Pro USB link opens up now that we can read + write cart
 SRAM and drive host sync. Grouped by how far off each is. Companion to
-[n8-bridge-design.md](n8-bridge-design.md) (the sync bridge roadmap).
+[n8-usb-capabilities.md](n8-usb-capabilities.md) (what the link can do).
 
 ## What we can already do (the primitives)
 

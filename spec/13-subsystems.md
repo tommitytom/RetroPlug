@@ -229,8 +229,7 @@ Everdrive N8 Pro's cart FIFO, so the console itself plays. One-way, host to cart
   `[box-link]`), `pnpm device:box`, then the rig's `loop.sh`, `stress.sh` and `faults.sh` by hand, each
   given BlipToaster with `--rom` (`bliptoaster.nes`): without `--rom` the firmware boots its default, `n8-midi.nes`,
   which no check uses. `retroplug-n8-hwtest` needs the physical console.
-- Deeper: [docs/n8-bridge-design.md](../docs/n8-bridge-design.md),
-  [docs/n8-usb-capabilities.md](../docs/n8-usb-capabilities.md), and the pack's design,
+- Deeper: [docs/n8-usb-capabilities.md](../docs/n8-usb-capabilities.md), and the pack's design,
   [docs/modular-graph-phase-e2-design.md](../docs/modular-graph-phase-e2-design.md).
 
 ### Launchpad

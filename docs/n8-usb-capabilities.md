@@ -27,6 +27,14 @@ address). `Edio` is written once, in C++ for the desktop and the Pico box
 Key implication: the audio/graphics/state paths we care about are documented in the open FPGA +
 `edio` sources; we do **not** need the closed OS to reach them.
 
+## The wire
+
+The N8 Pro is a CDC serial port with krikzz's own USB id, `38df:0017` (the older N8 is an FTDI `0403:6001`). A command
+is four bytes, `'+'`, `'+' ^ 0xFF`, `cmd`, `cmd ^ 0xFF`, and every argument after it is little-endian. `CMD_STATUS`
+answers 16 bits: the high byte is `0xA5`, the low byte a status (0 is ok). `CMD_MEM_WR` takes a 32-bit address, a
+32-bit length, a zero byte and the data, and answers nothing, so a FIFO push is that write to `ADDR_FIFO` and a 3-byte
+MIDI message is about 16 bytes on the wire. The cart polls the FIFO at `$40F0` (data) and `$40F1` (status, bit 7).
+
 ## What RetroPlug already drives (`packages/n8/native/src/n8/`)
 
 | Area | Ops | Where |
@@ -76,7 +84,7 @@ From `edn8-pro-pub/edio/everdrive.h`.
 | `ADDR_PRG` `0x0000000` | 8 MB (`SIZE_PRG`) | PRG ROM (loaded game code) — live-patchable |
 | `ADDR_CHR` `0x0800000` | 8 MB (`SIZE_CHR`) | CHR ROM (loaded game tiles) — live-patchable |
 | `ADDR_SRM` `0x1000000` | 256 KB (64 KB game) | battery RAM (our SRAM dump/restore) |
-| `ADDR_CFG` `0x1800000` | 16 cfg regs @ +32 | **system config** (mapper, master_vol, ctrl…) — write-only over USB |
+| `ADDR_CFG` `0x1800000` | 16 cfg regs @ +32 | **system config** (mapper, master_vol, ctrl…) — the registers at +32 read back |
 | `ADDR_SSR` `0x1802000` | ~16 KB | **save-state "sniffer"** — live console state (see below) |
 | `ADDR_FIFO` `0x1810000` | 2 KB (`SIZE_FIFO`) | cart FIFO (our MIDI/sync path) |
 | Flash `ADDR_FLA_MENU/FPGA/RECO/ICOR` | 0x00000/0x40000/0x80000/0xC0000 | menu / fpga / recovery / firmware |
@@ -84,9 +92,9 @@ From `edn8-pro-pub/edio/everdrive.h`.
 ## System config registers (`ADDR_CFG`, `MapConfig` = `scfg[0..9]`)
 
 Written as a block at `0x1800000` with the register section at **offset 32** (USB view;
-`edlink` `ConfigReset` uses `cfg_base=32`). So `scfg[i]` is at `0x1800020 + i`. **Write-only
-over USB** (reads return `0xFF`); the value is **live** but the OS reloads its stored copy on
-reboot/mapload.
+`edlink` `ConfigReset` uses `cfg_base=32`). So `scfg[i]` is at `0x1800020 + i`. It reads
+back from there (`memRD(0x1800020, 16)`; the block's base, `0x1800000`, reads `0xFF`), and the value is **live** but the
+OS reloads its stored copy on reboot/mapload.
 
 | idx | addr | field | notes |
 |---|---|---|---|
@@ -177,8 +185,8 @@ Grouped by payoff. "Effort" is the add to `Edio`/tooling.
 
 ## Caveats & gotchas
 
-- **Config registers are write-only over USB** — `memRD` of `0x1800000` returns `0xFF`; the audio
-  is the only readback. Values are **live-only**; a reboot/mapload reloads the OS's stored copy.
+- **Config registers read back at `0x1800020`, not at the block's base** (`0x1800000` returns `0xFF`).
+  Values are **live-only**; a reboot/mapload reloads the OS's stored copy.
   Persisting a config change means also editing `EDN8/sysdata/registry.bin` (needs `CMD_F_FRD` to
   read it first).
 - **USB address offset trap:** the NES-CPU-side `MapConfig` layout starts at offset 0, but over
