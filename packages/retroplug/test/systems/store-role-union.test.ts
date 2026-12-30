@@ -300,3 +300,41 @@ test("a key the role's schema does not read is dropped by the parse, and the log
   expect(warnings.length).toBe(1);
   expect(warnings[0].includes("futureKnob")).toBe(true);
 });
+
+test("a load's notes are logged in one order once its core has built, and not at all when it fails to", () => {
+  // Every kind of note one load can make: a repaired field, a config refused outright, a role its node's input is
+  // already written by, a second role of a kind, and core-config values the node does not take.
+  const roles = () => [
+    { kind: "consolefix", config: { transpose: 2.5, futureKnob: 1 } },
+    { kind: "trackfix-sync", config: { note: 500 } },
+    { kind: "refusefix-sync", config: { mode: "z" } },
+    { kind: "refusefix-sync", config: { mode: "a" } },
+  ];
+  const load = (be: MockBackend, store: SystemsStore) => {
+    be.seed("/roms/every.rpfix", trackfixRom(`${REFUSE_TITLE}B1`));
+    return warned(() => store.adopt({ romPath: "/roms/every.rpfix", core: "consolefix", roles: roles() }));
+  };
+
+  const ok = newAppStore();
+  const built = load(ok.be, ok.store);
+  expect(built.result !== null).toBe(true);
+  const what = "[systems] /roms/every.rpfix:";
+  expect(built.warnings).toEqual([
+    `${what} its stored trackfix-sync config holds what this build does not read: repaired note 500 to 127`,
+    `${what} its stored refusefix-sync config {"mode":"z"} is not one this build reads; ` +
+      `using what this ROM calls for, {"mode":"b"}`,
+    // What is left out is noted in the placed order, which has the role this ROM calls for ahead of the one that
+    // writes its input.
+    `${what} its second refusefix-sync role is not placed`,
+    `${what} its trackfix-sync role is not placed: its node would write bytes, which its refusefix-sync role's ` +
+      `already does`,
+    `${what} its stored consolefix config holds a value this build does not read as written: ` +
+      `dropped transpose 2.5, dropped futureKnob 1`,
+  ]);
+
+  const failing = newAppStore();
+  failing.be.putResource = () => ({ error: "refused for the test" });
+  const failed = load(failing.be, failing.store);
+  expect(failed.result).toBe(null);
+  expect(failed.warnings).toEqual(["[systems] /roms/every.rpfix: refused for the test"]);
+});
