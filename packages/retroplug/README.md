@@ -35,7 +35,7 @@ config / SRAM / kits) is testable with no emulator in the loop.
 | `test-native/` | Real-host tests over live cores - `pnpm test:native`. |
 | `test-ui/` | Real-UI tests on a headless software LVGL display - `pnpm test:ui`. |
 | `scripts/` | The three TS test runners, the shared pool, and the skip-baseline ratchet. |
-| `scripts/lib/packages.mjs` | The generator behind `src/generated/`: it reads the product list and every manifest and writes the app's registrations, the protocol table and the bundle's entry. |
+| `scripts/lib/packages.mjs` | The generator behind `src/generated/`: it reads the product list and every manifest (`packageManifests.mjs`) and writes the app's registrations, the protocol table and the bundle's entry (`packageModules.mjs`) and the typecheck configs (`packageTsconfigs.mjs`). |
 | `src/app.ts` | The shell's own `app` contribution. It is empty: every console and cart contributes its roles, providers, integrations and kit formats from its own package, and what is left here moves with the controller in F3. |
 
 ## Where the rest lives

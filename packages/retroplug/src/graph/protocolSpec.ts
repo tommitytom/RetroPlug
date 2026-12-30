@@ -1,8 +1,8 @@
 // The protocol node contract and its checks: how buildGraph wires a protocol node
 // (ProtocolNodeSpec), and the rules the live protocol tables (src/contributions/protocolRegistries.ts) hold every commit
 // to, so a pack's protocol part meets at its load what the product's own packages meet at the app's. The generator
-// keeps its build-time checks of the manifests (scripts/lib/packages.mjs); these judge the tables as they stand. Imports
-// nothing but types, so the planner's bundle carries it with no node code and no schema.
+// keeps its build-time checks of the manifests (scripts/lib/packageManifests.mjs); these judge the tables as they
+// stand. Imports nothing but types, so the planner's bundle carries it with no node code and no schema.
 import type { PortDesc } from "@retroplug/core/descriptor";
 import type { SerialOutCaptureMode } from "./serialCapture";
 

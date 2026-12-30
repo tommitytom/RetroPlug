@@ -14,6 +14,10 @@
 # product's; both are derived from the generator's path rather than from a name either side has to agree on.
 set(RP_TS_GENERATOR "${CMAKE_SOURCE_DIR}/packages/retroplug/scripts/lib/packages.mjs")
 get_filename_component(RP_TS_SHELL "${RP_TS_GENERATOR}/../../.." ABSOLUTE)
+# The modules the generator is made of, beside it.
+set(RP_TS_GENERATOR_MODULES "${RP_TS_SHELL}/scripts/lib/packageManifests.mjs"
+                            "${RP_TS_SHELL}/scripts/lib/packageModules.mjs"
+                            "${RP_TS_SHELL}/scripts/lib/packageTsconfigs.mjs")
 
 # --- the per-product generated modules and embedded bundles (docs/modular-graph-phase-f5a-design.md section 7.2).
 #
@@ -95,7 +99,7 @@ function(retroplug_bundles name)
         add_custom_target(${_generator_target}
             COMMAND ${NODE_EXECUTABLE} ${RP_TS_GENERATOR} ${_generator_args}
             BYPRODUCTS ${_generated_files} ${_tsconfigs}
-            SOURCES ${RP_TS_GENERATOR} ${_manifests} "${CMAKE_SOURCE_DIR}/package.json"
+            SOURCES ${RP_TS_GENERATOR} ${RP_TS_GENERATOR_MODULES} ${_manifests} "${CMAKE_SOURCE_DIR}/package.json"
                     "${RP_TS_SHELL}/host-modules.json" "${RP_TS_SHELL}/tsconfig.aliases.json"
                     "${CMAKE_SOURCE_DIR}/packages/node-sdk/native/src/graph/rp_pack.h"
             COMMENT "Generating the TS package registries${_suffix} and the typecheck paths"
