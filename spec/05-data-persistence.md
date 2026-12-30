@@ -461,7 +461,7 @@ plane; the file-watch side ("watcher = C++, policy = TS") is covered in
   `RETROPLUG_AUTOLOAD_PROJECT`.
 - [userConfig.ts](../packages/retroplug/src/userConfig.ts) / [userConfigSerialization.ts](../packages/retroplug/src/userConfigSerialization.ts), [recentSerialization.ts](../packages/retroplug/src/recentSerialization.ts), [bindingSerialization.ts](../packages/retroplug/src/bindingSerialization.ts) — the config models + on-disk codecs.
 - [configSchema.ts](../packages/retroplug/src/configSchema.ts) — the clamp/default zod builders (TS forward-tolerance).
-- [sections.ts](../packages/retroplug/src/sections.ts) — a package section's block rules and the scope the project and `config.json` each build over their contributors.
+- [sections.ts](../packages/retroplug/src/sections.ts): a package section's block rules and the scope the project and `config.json` each build over their contributors.
 - [migrate.ts](../packages/retroplug/src/migrate.ts) + [projectConfig.ts](../packages/retroplug/src/projectConfig.ts) — the raw-JSON migration framework + the version constants / `checkVersion` / `parseProjectVersion` (TS is the single source of truth; native does no version check).
 - [HostRpcService.cpp](../packages/native/src/host/rpc/HostRpcService.cpp) — native file I/O, `zip`/`unzip`, `configDir`.
 - [src/lsdj/](../packages/lsdj/ts/) — the pure-TS sav model (`model.ts`) + codec (`codec/`); [test/lsdj/](../packages/lsdj/ts/test/) holds the frozen goldens + branch-covering fixtures.

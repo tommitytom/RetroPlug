@@ -37,10 +37,6 @@ namespace retroplug::sdl {
 
 AppState* g_app = nullptr;  // single instance
 
-namespace {
-
-}  // namespace
-
 bool bootControlPlane(AppState& a) {
     rp::host::packs::ensureAppLaunchPacks();  // before any context: a pack's TS parts are read from what it loaded
     if (!a.host.init()) { std::fprintf(stderr, "[retroplug-sdl] TjsHostRuntime init failed\n"); return false; }

@@ -113,7 +113,8 @@ the SDK's `menuModel` host) and `rp:mock` ([testing/mockHost.ts](../packages/ret
 `mockProjects` host), are entries of the set's table, registered with the shared modules and imported by name, and no
 array. A host calls `rp::host::registerSharedModules`
 ([host/js/SharedModules](../packages/native/src/host/js/SharedModules.hpp), in `retroplug-backend`, since `RenderHost`
-uses it; it needs QuickJS alone) on its context before it evaluates: each module is deserialised unevaluated,
+uses it; it needs QuickJS alone) on its context before it evaluates, `RenderHost` directly and the txiki hosts through
+`installModules`: each module is deserialised unevaluated,
 dependencies first, into the loaded-module table and runs the first time something imports it, so the context holds one
 copy of every module (one set of registries, one React). Registering is idempotent per context. The script host runs
 global code on bare QuickJS and is not a set.

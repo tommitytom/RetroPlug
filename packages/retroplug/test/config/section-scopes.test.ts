@@ -26,6 +26,7 @@ import {
   sectionDefaults,
   serializeConfig,
 } from "../../src/projectConfig";
+import { mergeSection } from "../../src/sections";
 import { warned } from "../_warnings";
 
 const CONFIG = "/config/config.json";
@@ -179,4 +180,14 @@ test("a __proto__ key is kept as data through a parse and a write, in each scope
   if (!config.ok) return;
   expect(Object.keys(config.model.sections)).toEqual(["__proto__"]);
   expect(Object.keys(JSON.parse(serializeUserConfig(config.model, []))).includes("__proto__")).toBeTruthy();
+});
+
+test("a patch goes through the contributor's merge, or else its schema over a shallow merge", () => {
+  const clamped = section("clamped", {
+    schema: { parse: (raw: unknown) => ({ ...(raw as object), n: Math.min(9, Number((raw as { n?: unknown }).n)) }) },
+  });
+  expect(mergeSection(clamped, { n: 1, kept: true }, { n: 50 })).toEqual({ n: 9, kept: true });
+  expect(mergeSection(clamped, null, { n: 50 })).toEqual({ n: 9 }); // no block to patch
+  const merged = section("merged", { merge: (current, patch) => ({ current, patch }) });
+  expect(mergeSection(merged, { n: 1 }, { n: 50 })).toEqual({ current: { n: 1 }, patch: { n: 50 } });
 });

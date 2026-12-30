@@ -592,9 +592,9 @@ private:
     // That last case is why the guard is HERE rather than at each caller: bootControlPlane returns
     // early when host_.init() fails, leaving a null context, and the constructor goes straight on to
     // updateParameterMap(). Every JS-touching method (getState/setState/activate/updateLatency/
-    // updateParameterMap) funnels through this function, so guarding it
-    // covers the whole surface — and a DAW scanning plugins gets a silent no-op instead of a crash
-    // inside our constructor. "" is already the answer every caller handles.
+    // updateParameterMap) funnels through this function, so guarding it covers
+    // the whole surface, and a DAW scanning plugins gets a silent no-op instead of a crash inside our
+    // constructor. "" is already the answer every caller handles.
     std::string callGlobal(const char* name, const char* arg) {
         // `jsReady_` is the half SDL has no analogue for: a DAW scan must degrade rather than exit, so
         // the plugin refuses to call into a control plane that never signalled ready. See 48c8a895.

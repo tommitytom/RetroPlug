@@ -128,7 +128,6 @@ than work.
 - [ ] [Files: streamed copies, rename and move](#files-streamed-copies-rename-and-move)
 
 **Cleanup**
-- [ ] [The shell's larger files](#the-shells-larger-files)
 - [ ] [A rebuild runs a late role's hook on its unparsed config](#a-rebuild-runs-a-late-roles-hook-on-its-unparsed-config)
 - [ ] [Comments and docs that tell history or have drifted](#comments-and-docs-that-tell-history-or-have-drifted)
 
@@ -894,7 +893,7 @@ and no host stages any. A `keys` input on the node and a host I/O node that feed
 
 The desktop's `N8Link` stays raw if BlipToaster reads the connect's sync after the 100 ms probe window: the box's link
 ([BoxCartLink.hpp](../pico/n8-host/BoxCartLink.hpp)) probes once more when it hears an ack on a raw link, `N8Link` does
-not.
+not. The probe itself is written twice, about 15 lines on each side: share it first, then fix the one copy.
 
 ### The standalone reopens the last project
 
@@ -1037,13 +1036,6 @@ synchronously on the control thread, so a copy of a file near the 256 MiB cap st
 ## Cleanup
 
 Suspected defects read from the code, and duplication the test and menu consolidations left. None block shipping.
-
-### The shell's larger files
-
-Files of the shell that do more than one job, each split wanting a short design of its own:
-
-
-One piece of glue is written more than once: the N8 link probe on the desktop and the Pico.
 
 ### A rebuild runs a late role's hook on its unparsed config
 
