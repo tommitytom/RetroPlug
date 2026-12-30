@@ -6,12 +6,40 @@ scoping document that produced the work, kept because its measurements and negat
 record of why each piece is shaped the way it is.
 
 Read the tier tables in sections 5-7 as the ORIGINAL plan, not as a to-do list - section 12 supersedes
-them. (Two files they name are gone: `RELEASE_TESTING.md` was deleted as a legacy checklist, and
-`sameboy/RomSniffer.cpp` was replaced by TS-side detection in `romProviders.ts`.) Sections written after the fact are titled "..., as built" and are the ones that describe the tree.
+them, and [Where the names are](#where-the-names-are) says what each name they use is called now. Sections written
+after the fact are titled "..., as built" and are the ones that describe the code.
 
 Originally a scoping document, third pass. Two decisions from the repo owner are folded in as settled
 (two sibling platforms; sample-accurate stepping is mandatory), and every claim from an earlier pass that
 an empirical probe overturned is corrected in place rather than left standing.
+
+### Where the names are
+
+The Master System and Game Gear cores are the Mesen pack's, and smsggdj support is a pack of its own. Neither is in this
+repo. A path below that starts with one of these is in that repo:
+
+| path | repo |
+|---|---|
+| `RetroPlug-mesen/...`, `deps/mesen/...`, and a bare `Mesen*`, `Nes*` or `Sms*` C++ file | the Mesen pack; the core's own files are under its `deps/mesen/Core/` |
+| `RetroPlug-smsggdj/...` | the smsggdj pack |
+| `/workspaces/smsggdj/...`, `src/*.asm`, `engine.asm`, `main.asm`, `editor.asm`, `DESIGN.md`, `GGSYNC.md`, `SAVEFORMAT.md`, `tools/rle.js`, `tools/smdj4.js` | the tracker's own source |
+
+Line numbers are the ones at the time of writing. The plan (sections 1 to 8, and the questions and risks in 9 to 11)
+also uses names that no longer exist:
+
+| name in the plan | what does the job |
+|---|---|
+| `BlockRunner`, `kMaxLanes`, `PerChannelRouter`, `AudioRouting.hpp` | the graph: `SystemNode.hpp` steps a core and bounds its lanes, `buildGraph.ts` wires the routing |
+| `dspKernel.ts`, `DspRuntime`, `kernelProjection.ts`, `dspRoles.ts` | one protocol node per role (`RetroPlug-smsggdj/ts/smsSyncNode.ts`), placed by `buildGraph.ts`; `walkTicks` is in `packages/core/ts/ticks.ts` |
+| `coreRoles.ts` | `RetroPlug-mesen/ts/app.ts` and `ts/consoles.ts` |
+| `Engine::applyConfigField` | a node applies its own settings (`RetroPlug-mesen/native/src/system/mesen/MesenNode.cpp`) |
+| `SystemFactory.hpp`, `CoreBackends`, `registerCoreBackends`, `SystemKind`, `MesenBackend::build` | each system node carries its package's build function (`buildSmsCore` in `MesenBackend.cpp`) |
+| `DEFAULT_CORE`, `ROM_SNIFF_LEN`, the literal ROM-extension lists | the console descriptors a package contributes (`RetroPlug-mesen/ts/consoles.ts`), read through `packages/retroplug/src/consoles.ts` (`defaultCoreFor`, `sniffLengths`, `romExtensions`) |
+| `RomFormat::Sms`, `RomFormat::Gg`, `detectRomFormat` | the descriptors' `detect` in TS; the native gate is the `isNesRom` / `isGbaRom` / `carriesGameBoyLogo` predicates of `RomFormat.hpp` |
+| `TRACKER_INTEGRATIONS` | `packages/retroplug/src/trackerRegistry.ts`, over what the packages contribute |
+| `RenderJobRegistry` | engine jobs on the offline pool's workers |
+| `UserConfigSerialization.hpp`, `RELEASE_TESTING.md`, `sameboy/RomSniffer.cpp`, `pressButtonAt` | nothing: the first three are deleted, the last was never built |
+| the `reaper:sms-sync` and `reaper:gg-sync` legs, their author script and `.rpp` | the headless twin, `RetroPlug-smsggdj/test/cli/dsp-sms-sync-drift.test.ts` |
 
 ---
 
@@ -51,13 +79,13 @@ So a constant `"rom.sms"` makes every SMS title in the process share the battery
 
 **(c) The #1 risk ships with no guard unless the audio test comes first.** `SmsConfig::ChannelVolumes[4] = {}` (`SettingTypes.h:713`) times `SmsPsg.cpp:75,85`'s `volumes[i]/100` renders the PSG silent with a **correct sample count**, so a boot smoke test passes. The audio guard was in Tier 2 in the first draft; it is Tier 1 position 1 now.
 
-The unchanged headline non-sync risk is **ROM identification policy**. Extension-derived model selection collides with the contract stated twice in your own code (`packages/mesen/native/src/system/mesen/RomFormat.hpp:6-11`, `platform.ts:10-12`): classify by magic bytes, never by extension. Both staged test ROMs carry `TMR SEGA` at `$7FF0` with a model discriminator in the region nibble at `$7FFF` (`0x4c` = SMS-Export, `0x6c` = GG-Export), both 131,072 bytes, `size % 0x400 == 0` (no copier header). So detection **and** the SMS-versus-GG platform choice are byte-derivable, which is what makes D1 cheap. Residual exposure: headerless dumps and SG-1000.
+The unchanged headline non-sync risk is **ROM identification policy**. Extension-derived model selection collides with the contract stated twice in your own code (`RetroPlug-mesen/native/src/system/mesen/RomFormat.hpp:6-11`, `platform.ts:10-12`): classify by magic bytes, never by extension. Both staged test ROMs carry `TMR SEGA` at `$7FF0` with a model discriminator in the region nibble at `$7FFF` (`0x4c` = SMS-Export, `0x6c` = GG-Export), both 131,072 bytes, `size % 0x400 == 0` (no copier header). So detection **and** the SMS-versus-GG platform choice are byte-derivable, which is what makes D1 cheap. Residual exposure: headerless dumps and SG-1000.
 
 ---
 
 ## 2. Sample-accurate sync: the primary constraint
 
-This section exists because D2 makes it the design's centre of gravity rather than a Tier 3 nicety. Everything here was measured against the real vendored `build/deps/mesen/libmesen.a`, mostly with the real `smsggdj_v0_45.{sms,gg}` at `/workspaces/resources/roms/smsggdj/`.
+This section exists because D2 makes it the design's centre of gravity rather than a Tier 3 nicety. Everything here was measured against the real vendored `build/deps/mesen/libmesen.a`, mostly with the real `smsggdj_v0_45.{sms,gg}`.
 
 ### 2.1 The verdict, stated honestly
 
@@ -111,7 +139,7 @@ SMS as proposed lands third of the three on injection bound, within 1.5x of the 
 Three phases, not two. Unlike NES it separates **stepping cadence** (per instruction, buys event accuracy) from **flush cadence** (coarse, buys CPU and protects the FM resampler), and unlike both NES and GBA it derives the intra-block sample position from the CPU clock instead of the audio ring.
 
 ```cpp
-// packages/native/src/system/mesen/MesenSmsSystem.cpp
+// RetroPlug-mesen/native/src/system/mesen/MesenSmsSystem.cpp
 
 // Coarse flush budget in Z80 T-states. 256 output samples @48k NTSC ~= 19088 T.
 // Must stay well under blip capacity (MaxSamples 4000 @96 kHz = 41.7 ms = ~149k T)
@@ -267,11 +295,11 @@ With Edit 1 in place this is no longer strictly needed **for sync**, but it is n
 **Edit 3 (required only for `.gg`, ~5 lines) - the Game Gear EXT port is a bare loopback.** `SmsMemoryManager.cpp:396` stores `_state.GgExtData = value & 0x7F` and `:467` returns it verbatim, both flagged `//TODOSMS GG - input/output ext port`. `_state.GgExtConfig` (`$02` direction, 1 = input) is stored and never consulted on read. `$04`, the serial receive register, is a literal `return 0xFF` (`:470`). smsggdj's GG startup writes `$02=$FF` then `$01=$FF` (`engine.asm:420-421`), so `sync_read`'s `in a,($01)` (`engine.asm:564`) returns a constant `0x7F` forever: counter pinned at 3, `sync_in_delta` = 0. Measured on the real `.gg`: `write $01=0xAA -> read $01=0x2A`, pure loopback; ROM decodes counter=3 and nothing external can change it. **GG sync is dead in stock Mesen.** (BUILT - see "Game Gear sync, as built". The estimate below held: the shipped edit is the direction mask, and the idle read is bit-identical to stock.) Minimal honest fix, filling in an acknowledged stub:
 
 ```cpp
-// SmsMemoryManagerState: uint8_t GgExtInput = 0xFF;   // externally driven levels (pull-ups high)
+// SmsMemoryManager: uint8_t _ggExtInput = 0x7F;   // externally driven levels (pull-ups high)
 case 1: return (_state.GgExtData & ~_state.GgExtConfig) |
-               (_state.GgExtInput &  _state.GgExtConfig);   // $02 bit set = input
+               (_ggExtInput       &  _state.GgExtConfig);   // $02 bit set = input
 ```
-plus `void SetGgExtInput(uint8_t v)` on `SmsMemoryManager`. No regression: with no external driver `GgExtInput = 0xFF`, so input pins read high (the real pull-up), which is what the ROM's own high-latch initialisation already produces today. Note the scope is understated by calling it a direction-mask fix: the whole GG link, parallel and serial, is unimplemented. Mesen **does** implement the GG `$DC`/`$DD` controller mirror (`SmsMemoryManager.cpp:483-487`), which GGSYNC.md documents as working on real hardware, but the shipped GG ROM reads `$01`, so the mirror does not help without a ROM change.
+plus `void SetGgExternalInput(uint8_t v)` on `SmsMemoryManager`. No regression: with no external driver `_ggExtInput = 0x7F`, so input pins read high (the real pull-up), which is what the ROM's own high-latch initialisation already produces today. Note the scope is understated by calling it a direction-mask fix: the whole GG link, parallel and serial, is unimplemented. Mesen **does** implement the GG `$DC`/`$DD` controller mirror (`SmsMemoryManager.cpp:483-487`), which GGSYNC.md documents as working on real hardware, but the shipped GG ROM reads `$01`, so the mirror does not help without a ROM change.
 
 #### Vendored surface, measured against upstream
 
@@ -296,7 +324,7 @@ sms-sync role (TS)  --pushCoreBytes(frame, [levelByte], false)-->
   Engine.cpp:106-111 (frame preserved)  -->
     MesenSmsSystem::pushCoreBytes  -->  deque<{offset, levels}>  -->
       SmsSyncRole::pumpUntil(pos)  -->  SetExternalInput(1, levels)   [.sms]
-                                   -->  SetGgExtInput(levels)        [.gg]
+                                   -->  SetGgExternalInput(levels)        [.gg]
 ```
 
 Zero new `SystemBase` virtuals, zero `Engine.cpp` change, zero `dspKernel.ts` change. `SmsSyncRole` is a near-clone of `NesN8FifoRole` (63 lines) with `pushBytes` / `pumpUntil` / `rebase` intact and `flushAll` dropped (a held level has no barrier semantics; a DAW seek is simply a counter that keeps counting). This removes roughly half a day from the design pass's estimate.
@@ -372,7 +400,7 @@ Delta over the naive `MesenGbaSystem` clone. Both share the same ~400 lines of `
 | host-side teardown `Stop(false, true, false)` | +1 | 0.5 day (ASan-blind, needs a cycle loop to prove) |
 | `sms-sync` TS role + its TS tests | +40 plus tests | 1 day |
 | Catch2 sync/cadence/exactness guard (**not a clone**, section 2.8) | ~250 | 1 to 1.5 days |
-| test ROMs into `resources/roms/` | - | 0.25 day plus a licensing note |
+| test ROMs into `test/roms/` | - | 0.25 day plus a licensing note |
 | `reaper:sms-sync` render leg | 1 script + 1 lua + 1 `.rpp` | 0.5 to 1 day |
 | PDC entry (`sms-sync` and the missing `risa-sync`) | 0 | a measurement pass showed none is needed |
 
@@ -461,8 +489,8 @@ block-size dependent, and was pathological in a band nobody sampled.
 
 **The sharpest consistency gap in the whole plan: no existing Catch2 guard proves sample accuracy of any system today. Both "sync timing" tests deliberately bypass the emulator.**
 
-- `packages/native/test/audio/SameBoySerialTiming.test.cpp:65-80` sets `sys->audioFrameCount_` **by hand**. Its own header comment says so.
-- `packages/native/test/audio/NesN8FifoTiming.test.cpp` constructs a bare `NesN8FifoRole` with **no emulator at all**.
+- `packages/sameboy/native/test/SameBoySerialTiming.test.cpp:65-80` sets `sys->audioFrameCount_` **by hand**. Its own header comment says so.
+- `RetroPlug-mesen/native/test/NesN8FifoTiming.test.cpp` constructs a bare `NesN8FifoRole` with **no emulator at all**.
 
 Both prove the queue contract (gate at offset, release in sorted order, rebase past block end). Neither proves that the step loop advances the gate metric at the correct rate. **A straight clone into `SmsSyncTiming.test.cpp` would validate `SmsSyncRole::pumpUntil` and prove nothing whatsoever about section 2.3**, which is the entire thesis. Three assertions are needed and none of them exists in any shape today:
 
@@ -470,7 +498,7 @@ Both prove the queue contract (gate at offset, release in sorted order, rebase p
 2. **Gate-metric fidelity.** Assert `blockCarry_ + (elapsedCycles * sampleRate) / masterRate_` tracks `availableFrames()` to within the flush window across a block. This is what proves SMS is finer than NES rather than equal to it. **Requires a real console instance**, so it is a genuinely new test shape.
 3. **Cadence invariance.** Render the same ROM at per-instruction, /75 T and /19088 T cadences and assert byte-identical PCM. Cheap, high-value, and it converts the design pass's unreproducible probe numbers into a guard. Pin H5 first or it is flaky by construction. Per H8, assert PCM bytes and sample totals, never flush counts.
 
-**The ROM problem.** `RP_MGB_ROM_PATH` / `RP_BLIPTOASTER_ROM_PATH` (`packages/native/CMakeLists.txt:645-646`) point at `${CMAKE_SOURCE_DIR}/resources/roms/`, which contains only `mGB.gb`, `bliptoaster.nes`, `bliptoaster-vrc6.nes`, `bliptoaster.dbg`. **The smsggdj ROMs are not in the repo**: they are at `/workspaces/resources/roms/smsggdj/smsggdj_v0_45.{sms,gg}`, the sibling tree. The first scoping pass's `RP_SMS_ROM_PATH="${CMAKE_SOURCE_DIR}/resources/roms/smsggdj/..."` points at a path that does not exist. Two options with very different verification value: **vendor the ROMs** into `resources/roms/` as mGB and n8-midi are, so the guard runs in CI (`pnpm test:plugin` is a CI step, `build.yml:74,176`); or use the sibling-tree pattern, in which case it skips silently exactly as `tools/author-risa-rplg.js:24-27` does (`console.log("SKIP"); process.exit(0)`, so `pnpm reaper:all` reports `risa-sync` green on a resource-less checkout). **Vendor them.** They are MIT (`/workspaces/smsggdj/LICENSE`, (c) 2026 Seb Tomczak / little-scale), 131,072 bytes each, and `release.yml:92-112,164-177,236-253` packages only `build/bin` plus the license bundle, so `resources/` never ships and no `THIRD-PARTY-NOTICES.txt` row is needed.
+**The ROM problem.** A native guard reads its ROM by a compile definition: `RP_MGB_ROM_PATH` (`packages/sameboy/native/CMakeLists.txt`), and `RP_BLIPTOASTER_ROM_PATH`, `RP_SMS_ROM_PATH` and `RP_GG_ROM_PATH` (`RetroPlug-mesen/native/CMakeLists.txt`), the last three pointing into that repo's `test/roms/`. When this was written the smsggdj ROMs were only in the sibling tree, `/workspaces/resources/roms/smsggdj/smsggdj_v0_45.{sms,gg}`. Two options with very different verification value: **vendor the ROMs** as mGB is, so the guard runs in CI; or use the sibling-tree pattern, in which case it skips silently and proves nothing on a checkout without the tree. **Vendor them** (done: both packs carry them in `test/roms/`). They are MIT (`/workspaces/smsggdj/LICENSE`, (c) 2026 Seb Tomczak / little-scale), 131,072 bytes each, and `release.yml:92-112,164-177,236-253` packages only `build/bin` plus the license bundle, so a test ROM never ships and no `THIRD-PARTY-NOTICES.txt` row is needed.
 
 **The Reaper leg, and what it cannot do.** A `reaper:sms-sync` render leg clones `reaper:risa-sync` almost exactly: an author script + a `.lua` + an `examples/reaper/sms_sync.rpp` + `--drift` analysis, wired into `RENDER_SCENARIOS` at `tools/run-reaper-suite.sh:35`. But `tools/reaper-timing-analyze.py` works on audio-envelope onset detection, and the existing tolerances are `--tol-ms 25` (mgb), `--tol-ms 30` (n8), ~50 ms for drift. **At 48 kHz, 25 ms is 1200 samples.** A Reaper leg cannot resolve 0.4 samples and cannot even resolve NES's 67. Its real job is drift (does the error accumulate over 60 s) and gross regression (did sync die). It is necessary and it is not sufficient; only assertions 1-3 above prove the accuracy figure.
 
@@ -525,14 +553,14 @@ State this explicitly so the numbers above are judgeable.
 | **CI YAML needs zero change** | `build.yml` / `release.yml` run `./build.sh` and package a fixed artifact list; neither enumerates systems, cores, platforms or test names. (Coverage is a different matter, Tier 1 item 17.) |
 | **A battery-less system is an already-tested shape** | `detectBattery` (`systemsStore.ts:622`), `SystemView.battery` gating Save-SRAM rows (`menuDefs.ts:478`), the savestate fallback (`ui/host/render.ts:82`), the recents-label drop (`projectStore.ts:180`), `test/systems/battery.test.ts`. |
 | **UI is otherwise platform-free** | Grepping all of `packages/retroplug/ui/`: the only platform literals are `host/render.ts:125-126` and `menuDefs.ts:456-457`. |
-| **`run-native-tests.mjs` has no test manifest** | No registration row needed; `__REPO_RESOURCES_DIR__` is already injected at `run-native-tests.mjs:109`. |
+| **`run-native-tests.mjs` has no test manifest** | No registration row needed; the fixture paths a test may import are the defines in `test-native/_defines.ts`. |
 | **No extension collision** | No other console claims `.sms`/`.gg` in the `TryLoadRom` chain (`Emulator.cpp:566-572`); `Gameboy.h:74` is `.gb/.gbc/.gbx/.gbs`, `SnesConsole.h:75` has `.gb/.gbc` but not `.gg`. |
 | **`GameGearPanningReg` is not a second silence trap** | Defaults `0xFF` (`SmsTypes.h:165`), all channels both sides. |
-| **Test ROMs need no license bundle row** | `release.yml` packages only `build/bin` targets plus the license bundle; `resources/` never ships. |
+| **Test ROMs need no license bundle row** | `release.yml` packages only `build/bin` targets plus the license bundle; a test ROM never ships. |
 
 ### Free only because GBA is also missing it
 
-GBA today has zero role knobs, zero menu rows of its own, no `debugTarget()`, no `writeCpuByte`, no `channelLayout()` stems, no MIDI/serial path, and a `render --help` string that never got `.gba` (`cli/renderArgs.ts:24`). Its boot leg `app-cores.test.ts:19` points at `__RESOURCES_DIR__` rather than `__REPO_RESOURCES_DIR__`; locally that resolves to `/workspaces/resources` which does contain `nanoloop287d.gba`, but **on CI the sibling tree is absent and `be.fileExists()` returns early**, so GBA has effectively zero CI coverage. Copying the GBA shape reproduces that hole.
+GBA today has zero role knobs, zero menu rows of its own, no `debugTarget()`, no `writeCpuByte`, no `channelLayout()` stems, no MIDI/serial path, and a `render --help` string that never got `.gba` (`cli/renderArgs.ts:24`). Its boot leg `app-cores.test.ts:19` reads the sibling tree (`RESOURCES_DIR` in `test-native/_defines.ts`); locally that resolves to `/workspaces/resources` which does contain `nanoloop287d.gba`, but **on CI the sibling tree is absent and `be.fileExists()` returns early**, so GBA has effectively zero CI coverage. Copying the GBA shape reproduces that hole.
 
 ---
 
@@ -542,7 +570,7 @@ Ordered so each phase ends in an exit-zero. Items 3/4/5/6 are the diff from the 
 
 | # | Item | Files | Effort | Risk | Why |
 |---|---|---|---|---|---|
-| 1 | `MesenSmsConfig.hpp` | new `packages/native/src/system/mesen/MesenSmsConfig.hpp` | trivial | low | Copy of `MesenGbaConfig.hpp` (45 lines). **Must be named `MesenSmsConfig`** - Mesen has a global `struct SmsConfig` at `SettingTypes.h:695`, the exact collision documented at `MesenGbaConfig.hpp:12-17`. Drop `biosPath`. Carries the model discriminator only as a boot-time selector, not a user knob (D1). The `using Tag = rfl::Literal<"gba">` at `MesenGbaConfig.hpp:20` is vestigial: `rfl::TaggedUnion` appears once repo-wide. Copy for symmetry or drop; do not build on it. |
+| 1 | `MesenSmsConfig.hpp` | new `RetroPlug-mesen/native/src/system/mesen/MesenSmsConfig.hpp` | trivial | low | Copy of `MesenGbaConfig.hpp` (45 lines). **Must be named `MesenSmsConfig`** - Mesen has a global `struct SmsConfig` at `SettingTypes.h:695`, the exact collision documented at `MesenGbaConfig.hpp:12-17`. Drop `biosPath`. Carries the model discriminator only as a boot-time selector, not a user knob (D1). The `using Tag = rfl::Literal<"gba">` at `MesenGbaConfig.hpp:20` is vestigial: `rfl::TaggedUnion` appears once repo-wide. Copy for symmetry or drop; do not build on it. |
 | 2 | `MesenSmsSystem.{hpp,cpp}` | new, in `mesen/` | **medium-large** | **medium** | Boilerplate is a structural clone of `MesenGbaSystem` (115 + 470 lines): `saveStateBytes` / `loadStateBytes` / `clearSram` / `clone` / `setGainDb` / `finishBlock` / `stateSnapshotSize` / `captureStateSnapshot` are literal copies. **`stepIfBelowTarget` is NOT** - see section 2.3, and D2. `onDeactivate` is **not** a literal copy either: it needs `emu_->Stop(false, true, false)` before `emu_.reset()` (bottom line (a)). `emu_->SetEmulationThreadId` in `prepareForBlock` (GBA does it at `:229`) or the parallel render path breaks; `mesenGlobalInit()` before constructing the Emulator or concurrent construction on `RenderJobRegistry` (retired by D3; renders are now engine jobs on the offline pool's workers) worker threads races. Gain: `gainSmoother_.next()` **once per sample frame across all lanes** (`MesenNesSystem.cpp:398-403`). One class serves both platforms; the `.sms`/`.gg` difference is config plus the sync transport. |
 | 3 | `configureSms()` / `configureGg()` | `MesenSmsSystem.cpp` | trivial | **high** | Four zero-defaults, each a silent plausible-looking failure. **(a)** `ChannelVolumes[4] = {}` - see H4. **(b)** `Port1`/`Port2` default `ControllerType::None`, so no device is created, `pressButton` no-ops, **and** the `_controlDevices.size() > 0` guard in `SmsControlManager::UpdateControlDevices` (`SmsControlManager.cpp:50`) never fires, so every frame does `_deviceLock.AcquireSafe()` + `ClearDevices()` + two `shared_ptr` allocations on the audio thread. An RT-safety bug, not just dead input. **(c)** `RamPowerOnState = RamState::Random` (`SettingTypes.h:702`) noise-fills the always-allocated 32 KB cart RAM: measured `nonZeroBytes=32661` versus 0 with `AllZeros`, and the savestate goes **43686 -> 9202 bytes** (4.7x, the compressor cannot squeeze noise), feeding `stateSnapshotSize()` and every Duplicate. Also required for H5 determinism. **(d)** Overscan, item 5. **(e)** `EnableFmAudio` - see H3 and open question 3. Must run **before** `LoadRom` (region resolution depends on it, risk 10; and section 2.3's immutable-region limitation makes it the only chance). |
 | 4 | **ROM identity: stage a real file with a real stem** | `MesenSmsSystem.cpp` | small | **high** | Three consumers of the VirtualFile name conflict: model selection (`SmsConsole.cpp:46-59`), battery stem (`Emulator.cpp:591` -> `SmsMemoryManager.cpp:92-96` `LoadBattery`, unconditional for non-SG/non-CV), and `Reset()` (`SmsConsole.cpp:148-152` -> `Emulator.cpp:347`, re-reads from disk). Measured: a constant `"rom.sms"` makes Reset a **silent no-op** and collides every game's battery on one file. **Resolution: materialize the bytes to a per-system temp file named `<real-stem>.<sms\|gg>`** under the existing Mesen tmp dir (`MesenGlobalInit.cpp:13`, `MesenGbaSystem.cpp:43`) and hand `LoadRom` that path. Model correct, battery stem unique per title, Reset a real power cycle, `spec.romBytes` overrides survive Reset. D1 makes the extension choice trivial: it comes from `spec.platform`, not a sniff. |
@@ -550,18 +578,18 @@ Ordered so each phase ends in an exit-zero. Items 3/4/5/6 are the diff from the 
 | 6 | `SmsButton` + `toSmsButton` remap | `system/mesen/InputTypes.hpp`, `MesenSmsSystem.cpp` | trivial | low | Position-aligned Right=0..Start=7 like `GbaButton:52`. Mesen's native order is `{Up=0,Down,Left,Right,B,A,Pause}` (`Input/SmsController.h:58`) so an explicit switch is required as at `MesenGbaSystem.cpp:202-219`. Start -> `Pause`; **Select -> early return**, not `default: return A`, or Select spuriously fires button 2. Per H9, `Pause` on port 0 drives the Z80 NMI on SMS (`SmsVdp.cpp:600-602`) and reads as Start at `$00` bit 7 on GG (`SmsMemoryManager.cpp:456-464`), so the two platforms want different labels even though the wire byte is shared. |
 | **7** | **Vendored: `SmsControlManager::SetExternalInput`** | `deps/mesen/Core/SMS/SmsControlManager.{h,cpp}` | small | **high** | **New, and on the critical path.** Section 2.4. Without it the sync counter degenerates to mod-2 and presents as an intermittent double-tempo bug rather than a dead line. 3 functional lines at `InternalReadPort`, plus a `// RetroPlug:` marker (there is no configure-time patch guard for `deps/mesen`, so the marker is the only inventory). |
 | 8 | Vendored: `SmsControlManager::UpdateInputState` override | `deps/mesen/Core/SMS/SmsControlManager.{h,cpp}` | small | medium | **Confirmed empirically twice.** No override exists (full header read; GBA has one at `GbaControlManager.h:28`), so `SmsVdp.cpp:654` -> `SmsConsole.cpp:171` -> `BaseControlManager.cpp:158-176` runs `ClearState()` + `SetStateFromInput()` and wipes every bit set via `SetBitValue`, plus `KeyManager::RefreshKeyState()` on the audio thread. Probe: `post-frame Right still pressed = 0`, every run; device `shared_ptr` unchanged, so it is the clear not recreation. Same bug patched at `GbaControlManager.cpp:24-37`. No `ActiveKeys` cache to refresh, so the body is empty plus a comment. Item 7 makes sync immune to this; ordinary buttons are not. |
-| 9 | ~~**Vendored: GG EXT input model**~~ **DONE** (`.gg` only) | `deps/mesen/Core/SMS/SmsMemoryManager.{h,cpp}`, `SmsTypes.h` | small | medium | Section 2.4 Edit 3. `$01` is a bare loopback (`:396` write, `:467` read, both `//TODOSMS`), `$02` direction is stored and never consulted, `$04` serial rx is `return 0xFF` (`:470`). Measured: `write $01=0xAA -> read $01=0x2A`; GG sync is dead in stock Mesen. ~5 lines, fills an acknowledged stub, no regression (`GgExtInput = 0xFF` reproduces today's pull-up-high behaviour). |
+| 9 | ~~**Vendored: GG EXT input model**~~ **DONE** (`.gg` only) | `deps/mesen/Core/SMS/SmsMemoryManager.{h,cpp}`, `SmsTypes.h` | small | medium | Section 2.4 Edit 3. `$01` is a bare loopback (`:396` write, `:467` read, both `//TODOSMS`), `$02` direction is stored and never consulted, `$04` serial rx is `return 0xFF` (`:470`). Measured: `write $01=0xAA -> read $01=0x2A`; GG sync is dead in stock Mesen. ~5 lines, fills an acknowledged stub, no regression (`_ggExtInput = 0x7F` reproduces today's pull-up-high behaviour). |
 | 10 | **Host-side: teardown `Stop(false, true, false)`** | `MesenSmsSystem::onDeactivate` | small | **high** | Bottom line (a). `Emulator::Stop` is public at `Emulator.h:148`; `preventRecentGameSave=true` is load-bearing both for the disk write and for H10's serialize-path blip overrun. **ASan does not catch this** (both frames in the uninstrumented `libmesen.a`), so prove it with 40 construct/destruct cycles in Catch2, 5 runs. Measured 5/5 clean with `Stop`, 3/5 crashes without. |
-| 11 | `RomFormat::Sms` **and** `RomFormat::Gg` + `detectRomFormat` **and** `platform.ts detectPlatform` | `packages/mesen/native/src/system/mesen/RomFormat.hpp:13-18`, `packages/retroplug/src/platform.ts:15,21-25,35,62-70` | small | **high** | **One item in two languages, one commit.** `platform.ts:11-12` and `RomFormat.hpp:6-11` state they are deliberately mirrored; if they diverge, `classifyRom` says `"sms"`, TS calls `constructSystem`, and `MesenBackend`'s gate returns nullptr - a failed load with no diagnostic. Probe `$7FF0`/`$3FF0`/`$1FF0` for `TMR SEGA`, discriminate on `$7FFF` (`0x4c` SMS / `0x6c` GG), and handle the 512-byte copier header Mesen strips (`SmsConsole.cpp:38-42`, `size % 0x400 == 0x200`) which shifts every offset. D1 makes the `$7FFF` discriminator load-bearing rather than informational. Headerless SMS and all SG-1000 fail. `DEFAULT_CORE` is a `Record<Platform, Core>` (`platform.ts:21`) and is a hard compile error the instant `Platform` gains a member; two members, two rows. |
+| 11 | `RomFormat::Sms` **and** `RomFormat::Gg` + `detectRomFormat` **and** `platform.ts detectPlatform` | `RetroPlug-mesen/native/src/system/mesen/RomFormat.hpp:13-18`, `packages/retroplug/src/platform.ts:15,21-25,35,62-70` | small | **high** | **One item in two languages, one commit.** `platform.ts:11-12` and `RomFormat.hpp:6-11` state they are deliberately mirrored; if they diverge, `classifyRom` says `"sms"`, TS calls `constructSystem`, and `MesenBackend`'s gate returns nullptr - a failed load with no diagnostic. Probe `$7FF0`/`$3FF0`/`$1FF0` for `TMR SEGA`, discriminate on `$7FFF` (`0x4c` SMS / `0x6c` GG), and handle the 512-byte copier header Mesen strips (`SmsConsole.cpp:38-42`, `size % 0x400 == 0x200`) which shifts every offset. D1 makes the `$7FFF` discriminator load-bearing rather than informational. Headerless SMS and all SG-1000 fail. `DEFAULT_CORE` is a `Record<Platform, Core>` (`platform.ts:21`) and is a hard compile error the instant `Platform` gains a member; two members, two rows. |
 | 12 | Two sniff lengths, not one | `platform.ts:35`, `systemsStore.ts:32` | small | medium | `ROM_SNIFF_LEN = 0x134` is all `classifyRom` reads (`systemsStore.ts:50`, `backend.readFilePrefix`). **`ROLE_HEADER_LEN = 0x150` is a second, independent constant**, and it is the buffer fed to both `romHasBattery` (`:624`) and the ROM-provider registry (`:615`) - which is what an `sms-sync` marker role would have to match on. A `$7FF0` header is 32 KB past both. Either raise them (a ~100x read amplification on a path that also runs per `siblingRomCandidates` probe) or add a second offset-targeted read. Update the `platform.ts:1-12` header comment, which currently promises the opposite of what SMS will do. |
 | 13 | `MesenBackend` `"sms"` **and** `"gg"` branches | `MesenBackend.cpp:73`-ish | trivial | low | Two blocks mirroring the GBA one at `:73-84`; gated on item 11 (`MesenBackend.cpp:54,74` are 2 of the 5 `detectRomFormat` callers). Update the "two platforms" class comment at `MesenBackend.hpp:22-26` - it becomes four. `SystemKind::MesenSms` (`SystemTypes.hpp:8-12`) was inert cosmetic bookkeeping; F2 deleted it. |
-| 14 | One CMake line | `packages/native/CMakeLists.txt:48` | trivial | low | `MesenSmsSystem.cpp` into the shell's core library (now the `mesen` package). Plus `RP_SMS_ROM_PATH` / `RP_GG_ROM_PATH` compile definitions alongside `CMakeLists.txt:645-646`. |
+| 14 | One CMake line | `packages/native/CMakeLists.txt:48` | trivial | low | `MesenSmsSystem.cpp` into the shell's core library (now the `mesen` package). Plus the `RP_SMS_ROM_PATH` / `RP_GG_ROM_PATH` compile definitions, in `RetroPlug-mesen/native/CMakeLists.txt`. |
 | 15 | The three ROM-extension lists + `platformSchema` | `fileSelection.ts:20-21`, `savPaths.ts:77` (and its doc comment at `:81-83`), `useProjectModals.ts:26`, `projectConfig.ts:91` | trivial | low | Three separate literal arrays with identical `[.gb,.gbc,.gba,.nes]` contents; worth collapsing onto one export while in there. Until the first two are updated the file dialog will not show an SMS or GG ROM; missing `savPaths.ts:77` silently breaks pick-a-`.sav` -> find-its-ROM. `platformSchema` is a bare `z.enum` and `parseConfig` drops failing entries at `projectConfig.ts:283-287`, so until updated an SMS system saved into a `.rplg` **silently vanishes** on load. Two members, per D1. |
-| 16 | `MemoryType` support matrix + missing region tags | `packages/native/src/system/MemoryType.hpp:19-51` | small | medium | The 3-column per-core matrix comment (`:19-37`) needs an SMS column: Ram -> `SmsWorkRam`, Rom -> `SmsPrgRom`, Sram -> `SmsCartRam`, Vram -> `SmsVideoRam` (`SmsMemoryManager.cpp:42/52/91`, `SmsVdp.cpp:45`), no OAM (SMS sprites live in VRAM). There is **no tag for SMS colour RAM or the SMS BIOS ROM**; `:39-40` states the integer values are the RPC wire byte, `:53` fixes `kMemoryTypeCount = 9`, and `SystemBase::StateRegionTable` is a `kMemoryTypeCount`-sized array indexed at `SnapshotRegistry.cpp:73`. Adding a tag is a wire-format addition mirrored in `backend.ts:561-573` and `cli/sdk-types.d.ts:202`. |
+| 16 | `MemoryType` support matrix + missing region tags | `packages/system/native/src/system/MemoryType.hpp:19-51` | small | medium | The 3-column per-core matrix comment (`:19-37`) needs an SMS column: Ram -> `SmsWorkRam`, Rom -> `SmsPrgRom`, Sram -> `SmsCartRam`, Vram -> `SmsVideoRam` (`SmsMemoryManager.cpp:42/52/91`, `SmsVdp.cpp:45`), no OAM (SMS sprites live in VRAM). There is **no tag for SMS colour RAM or the SMS BIOS ROM**; `:39-40` states the integer values are the RPC wire byte, `:53` fixes `kMemoryTypeCount = 9`, and `SystemBase::StateRegionTable` is a `kMemoryTypeCount`-sized array indexed at `SnapshotRegistry.cpp:73`. Adding a tag is a wire-format addition mirrored in `backend.ts:561-573` and `cli/sdk-types.d.ts:202`. |
 | 17 | Battery, **both halves** | `platform.ts:80-84` **and** `MesenSmsSystem::saveSramBytes` | small | **high** | Not either/or. `romHasBattery` (currently `return true; // gba / anything else`) drives the **UI menu gating** at `menuDefs.ts:478` and the recents label; `saveSramBytes` drives the **actual `.sav` write** and `dirtySramTargets`. Fix only TS and Mesen's `BatteryManager` still writes `<saveFolder>/<stem>.sav`; fix only native and the Save-SRAM rows still show. Combined with the unconditional 32 KB `SmsCartRam` and `RamState::Random`, shipping neither means every SMS game writes a junk `.sav` under Continuous auto-save and trips the unsaved-changes prompt on every close. Note smsggdj **is** a battery cart (SMDJ4 save format lives in cart SRAM at `$8000-$BFFF`), so "always false" is not a free answer. |
-| **18** | **Native guards in `retroplug-audio-test`** | `packages/native/test/audio/Sms*.test.cpp`, `packages/native/CMakeLists.txt:618-651` | **medium** | low | **Highest value per line in the document, and it cannot be a clone.** Section 2.8. Six assertions nothing else covers: non-silent PSG output over a real ROM (catches item 3a, which a boot smoke test passes while silent); a held level still asserted after a `RunFrame` (catches items 7/8 - `app-cores.test.ts` cannot, it reads only `be.getFrame(id)?.published` at `:40`, and `app-input.test.ts:18-19` hardcodes `GameboyButton` and is mGB-only); 40 construct/destruct cycles without a segfault (catches item 10); **block exactness**; **gate-metric fidelity**; **cadence invariance**. The last three are a new test shape needing a live `SmsConsole` in a Catch2 binary, plus H5 determinism pinning. Extend the existing binary, do not add one - the binary list is duplicated in `package.json:20` **and** `packages/retroplug/scripts/run-plugin-tests.mjs:27`, both listing six. `NesStems.test.cpp` is the precedent for driving a real ROM. |
-| 19 | Vendor the test ROMs | `resources/roms/` | trivial | low | `smsggdj_v0_45.{sms,gg}`, 131,072 bytes each, currently only at `/workspaces/resources/roms/smsggdj/`. Without them item 18 skips silently like `tools/author-risa-rplg.js:24-27` and CI proves nothing. MIT, `/workspaces/smsggdj/LICENSE`. `resources/` never ships (`release.yml`), so no notices row. |
-| 20 | The boot-and-render legs | `packages/retroplug/test-native/app-cores.test.ts` | trivial | low | `bootsAndRenders(SMS, "sms", warmupMs)` and the `"gg"` twin, mirroring `:49-50`. **Source from `__REPO_RESOURCES_DIR__`, not `__RESOURCES_DIR__`**, or they silently skip on CI exactly as GBA does. |
+| **18** | **Native guards in `retroplug-audio-test`** | `RetroPlug-mesen/native/test/SmsAudio.test.cpp`, `packages/native/CMakeLists.txt:618-651` | **medium** | low | **Highest value per line in the document, and it cannot be a clone.** Section 2.8. Six assertions nothing else covers: non-silent PSG output over a real ROM (catches item 3a, which a boot smoke test passes while silent); a held level still asserted after a `RunFrame` (catches items 7/8 - `app-cores.test.ts` cannot, it reads only `be.getFrame(id)?.published` at `:40`, and `app-input.test.ts:18-19` hardcodes `GameboyButton` and is mGB-only); 40 construct/destruct cycles without a segfault (catches item 10); **block exactness**; **gate-metric fidelity**; **cadence invariance**. The last three are a new test shape needing a live `SmsConsole` in a Catch2 binary, plus H5 determinism pinning. Extend the existing binary, do not add one - the binary list is duplicated in `package.json:20` **and** `packages/retroplug/scripts/run-plugin-tests.mjs:27`, both listing six. `NesStems.test.cpp` is the precedent for driving a real ROM. |
+| 19 | Vendor the test ROMs | `test/roms/` in both packs | trivial | low | `smsggdj_v0_45.{sms,gg}`, 131,072 bytes each, also at `/workspaces/resources/roms/smsggdj/`. Without them item 18 skips and CI proves nothing. MIT, `/workspaces/smsggdj/LICENSE`. A test ROM never ships (`release.yml`), so no notices row. |
+| 20 | The boot-and-render legs | `packages/retroplug/test-native/app-cores.test.ts` | trivial | low | `bootsAndRenders(SMS, "sms", warmupMs)` and the `"gg"` twin, mirroring `:49-50`. **Source from a ROM in the repo (`RetroPlug-mesen/test/roms/`), not from `RESOURCES_DIR`**, or they skip on CI exactly as GBA does. |
 | 21 | `sms-sync` role + `SmsSyncRole` | `dspRoles.ts`, `romProviders.ts`, `mesen/roles/SmsSyncRole.{hpp,cpp}`, `pluginControlPlane.ts:99-107` | **medium** | **medium** | Section 2.4. `SmsSyncRole` is `NesN8FifoRole` minus `flushAll`; the TS role is `risaSync` with a level encoder instead of a byte protocol. No PDC entry after all - measured, see the Reaper section. Needs item 12 first, or the marker role has zero header bytes to match on. |
 | 22 | Verification legs the plan must actually run | - | small | low | `pnpm -r typecheck` (`package.json:14`) is in **no** workflow step (`build.yml:67-77,169-179,333-343` run only `test` / `test:native` / `test:plugin` / `test:ui`), and item 11's `DEFAULT_CORE` change is a hard compile error nothing else catches. Plus `tools/run-sanitizer.sh` (`thread` for `mesenGlobalInit()` under concurrent construction on `RenderJobRegistry` (retired by D3; renders are now engine jobs on the offline pool's workers) worker threads, and for item 3b's audio-thread allocations). **Note ASan will NOT catch item 10.** |
 
@@ -607,9 +635,9 @@ Ordered so each phase ends in an exit-zero. Items 3/4/5/6 are the diff from the 
 levels, the TS wiring, then the sync role. The sequencing note below held - the Catch2 route really was
 the only way to land and validate the native part first.)*
 
-**`MesenSmsConfig.hpp` + `MesenSmsSystem.{hpp,cpp}` + `CMakeLists.txt:48` + `resources/roms/smsggdj_v0_45.{sms,gg}` + `SmsAudio.test.cpp` in `retroplug-audio-test`.**
+**`MesenSmsConfig.hpp` + `MesenSmsSystem.{hpp,cpp}` + `CMakeLists.txt:48` + `test/roms/smsggdj_v0_45.{sms,gg}` + `SmsAudio.test.cpp` in `retroplug-audio-test`.**
 
-Tier 1 items 1, 2, 3, 4, 5, 10, 14, 19, and the first three assertions of 18. **No `MesenBackend`, no `RomFormat`, no TypeScript, no `platform.ts`, no vendored edits.** The target already links `retroplug-backend` (which then PUBLIC-brought the shell's core library) and already takes real ROMs as compile definitions (`CMakeLists.txt:644-646`); add `RP_SMS_ROM_PATH` / `RP_GG_ROM_PATH` and one source line.
+Tier 1 items 1, 2, 3, 4, 5, 10, 14, 19, and the first three assertions of 18. **No `MesenBackend`, no `RomFormat`, no TypeScript, no `platform.ts`, no vendored edits.** The target already links `retroplug-backend` (which then PUBLIC-brought the shell's core library) and already takes real ROMs as compile definitions; add `RP_SMS_ROM_PATH` / `RP_GG_ROM_PATH` and one source line.
 
 This is the right first commit because it isolates the #1 non-sync risk (`ChannelVolumes` silence) before any plumbing exists to hide it, lands the sample-accurate `stepIfBelowTarget` from the start rather than retrofitting it over a `RunFrame` clone, and proves the teardown fix - and it ends in an exit-zero from `pnpm test:plugin audio`. **Vendoring the ROMs is part of this commit, not a follow-up**, or the assertions skip silently.
 
@@ -734,7 +762,7 @@ Only the PSG half is gated - `MixAudio`'s own `_audioControl` check still decide
 
 `System > FM Audio` now means what it says: ON gives PSG **and** FM, OFF gives PSG only.
 
-**Guarded by `test-native/sms-fm.test.ts`**, and the shape of that guard is the point. An FM-only song
+**Guarded by `RetroPlug-mesen/test/cli/sms-fm.test.ts`**, and the shape of that guard is the point. An FM-only song
 is audible under BOTH models - the mux picks FM, the sum includes it - so it cannot tell them apart. It
 takes a song playing PSG on T1 and FM on T2 *at once*: under the mux that collapses to the FM-only
 level, under summing it has to carry both. Measured 0.0537 both / 0.0179 FM-only / 0.0512 PSG-only.
@@ -802,33 +830,34 @@ unfilled-nibble assertion, and everything else stays green in both. Without that
 have been dead code - both vendored ROMs carry a filled-in header, so the happy path proves nothing
 about either fallback.
 
-**`ROM_SNIFF_LEN` and `ROLE_HEADER_LEN` are both unchanged.** Raising them to `0x8000` would have
+**The cheap read and `ROLE_HEADER_LEN` are both unchanged.** Raising them to `0x8000` would have
 made every GB/NES/GBA classify pay 33 KB to find a logo in the first `0x134` bytes. Instead
-`classifyRom` reads twice: the cheap prefix first, and the deep read only for a file that tier
-already declined. `readFilePrefix` resizes to `gcount()` (`HostRpcService.cpp:52-59`), so
+`classifyRom` (`packages/retroplug/src/consoles.ts`) reads each distinct `prefixBytes` its detectors ask for once,
+shortest first, so the deep read (`SEGA_SNIFF_LEN`, `RetroPlug-mesen/ts/consoles.ts`) happens only for a file the cheap
+tier already declined. `readFilePrefix` truncates to the file (`HostRpcService.cpp`), so
 over-asking on a short file is safe, and `pickSiblingRom` tests `exists` before `classify`, so
-widening `ROM_EXTS` does not multiply deep reads.
+another ROM extension does not multiply deep reads.
 
 **Two divergences from the Tier 1 table worth recording:**
 
-- **Item 11 said `RomFormat::Sms` *and* `RomFormat::Gg`. Only `Sms` was added.** Native does not
-  re-decide the machine: that policy lives in `platform.ts` and arrives as `spec.platform`.
-  Mirroring it in C++ would create two sources of truth that could disagree, and the only question
-  native needs answered is "are these bytes Sega 8-bit rather than something else". The `MesenBackend`
-  gate is correspondingly **not** an exact match - it accepts `Sms` *or* `Unknown` and rejects only a
-  positive `Nes`/`Gb`/`Gba`, because the extension fallback admits headerless ROMs that an
-  exact-match gate would accept in the UI and then fail at construct with no diagnostic.
+- **Item 11 said `RomFormat::Sms` *and* `RomFormat::Gg`. Native has neither.** It does not
+  re-decide the machine: that policy is the console descriptor's (`RetroPlug-mesen/ts/consoles.ts`), and the answer
+  arrives as the node's `gameGear` setting. Mirroring it in C++ would create two sources of truth that could disagree.
+  The gate in `buildSmsSystem` (`MesenBackend.cpp`) is correspondingly **not** an exact match: it rejects only bytes
+  that are positively NES, GBA or Game Boy, because the extension fallback admits headerless ROMs that an
+  exact-match gate would accept in the UI and then fail at construct.
 - **Item 17 said battery needs "both halves". The TS part needed no change at all.**
   `romHasBattery` already ends in `return true` for any platform that is not nes/gb, which is the
   right answer: the Sega header carries no battery bit, and smsggdj is a battery cart. It got a
-  comment and a test pinning that, not a code change. The native part (`saveSramBytes`, the
+  comment and a test pinning that, not a code change. The native part (`saveSramInto`, the
   unconditional 32 KB `SmsCartRam`) is still open.
 
 1. ~~**Does smsggdj use the YM2413?**~~ **ANSWERED: yes, heavily** - and the answer is worse than either branch this question anticipated. See "FM resolved" below.
 
 ### The sms-sync role, as built - and what it cost to prove
 
-Shipped: `smsSync.ts` (the level encoding + the smsggdj marker), the `sms-sync` DSP role, and
+Shipped, in the smsggdj pack: `ts/smsSync.ts` (the level encoding + the smsggdj marker), the `sms-sync` role and its
+node `ts/smsSyncNode.ts`, and
 marker-gated attachment. The role is ~12 lines; almost everything below is about the GUARD, which is
 where the work actually was.
 
@@ -836,11 +865,12 @@ where the work actually was.
 not tidiness: the transport drives `$DD` bits 2/3/7, which are Player 2's TL, TR and TH lines, and
 every SMS game reads that port. `nes-n8-midi` gets away with attaching to every NES ROM because the
 N8 FIFO is a memory-mapped port non-N8 carts ignore; a controller port has no such luxury. Since the
-marker is past `ROLE_HEADER_LEN`, `defaultRoles` now reads `SEGA_SNIFF_LEN` for sms/gg - one deeper
+marker is past `ROLE_HEADER_LEN`, `rolesForRom.ts` reads the console's `providerHeaderBytes`
+(`SEGA_SNIFF_LEN`) for sms/gg - one deeper
 read at construct, not on the classify path.
 
 **Game Gear got no role at first, and now does.** `SmsMemoryManager::ReadGameGearPort` case 1 was a
-bare loopback (`return _state.GgExtData;`, marked `//TODOSMS`), and `GGSYNC.md` confirms the GG build
+bare loopback (`return _state.GgExtData;`), and `GGSYNC.md` confirms the GG build
 reads `$01` rather than `$DD` - so GG sync was dead in this tree whatever TS did, and a role that
 silently did nothing would have been worse than none. That is fixed; see "Game Gear sync, as built"
 below. The role now attaches on both machines, tagged with which one.
@@ -873,7 +903,9 @@ a negative control that should read silence reads the previous case's song.
 
 ### The Reaper leg exists, and the sync is on the grid
 
-`pnpm reaper:sms-sync` (+ `-author`) now render smsggdj through a real DAW transport and run the
+*(The Reaper legs are retired; the headless twin below is the guard that runs. The figures stand as measured.)*
+
+`pnpm reaper:sms-sync` (+ `-author`) rendered smsggdj through a real DAW transport and ran the
 `--drift` analyzer, the same shape as `reaper:risa-sync`. Getting there needed the fixture to become
 percussive: `instr_default` holds its note (HLD 1), so hits merged into a drone the analyzer read as
 2 onsets in 3 s instead of 6. The envelope byte layout came out of the manual rather than guesswork -
@@ -897,8 +929,7 @@ no input at all and the transport's first clock starts it on the grid.
 | drift stddev | 4.95 ms | 4.98 ms |
 | peak abs | 17.96 ms | 24.44 ms |
 
-Both PASS the 50 ms tolerance, and `sms-sync` is now in `RENDER_SCENARIOS`
-(`tools/run-reaper-suite.sh`), so `pnpm reaper:all` covers it.
+Both PASS the 50 ms tolerance.
 
 #### The 97 ms sawtooth was the measurement, not the sync
 
@@ -913,7 +944,7 @@ textbook defect: drift climbing about +1 ms per beat for 8 to 12 beats, then one
 +13.7  -4.2 -97.5  -2.2  -0.2  +1.0  +1.0  +1.0 -94.3  +1.2
 ```
 
-The headless twin (`test-native/dsp-sms-sync-drift.test.ts`) is what settled it, by measuring the same
+The headless twin (`RetroPlug-smsggdj/test/cli/dsp-sms-sync-drift.test.ts`) is what settled it, by measuring the same
 30 s two ways at once: the rendered audio through the analyzer's onset rule, and **the ROM's own phrase
 row counter**, polled every 256 frames straight out of WRAM with no detector anywhere near it. The
 audio reproduced the sawtooth at 91.5 ms. The row counter over that very same audio was flat to
@@ -939,12 +970,9 @@ claim) and that the audio yields exactly one rising edge per beat (what stops th
 into a shape its own measurement cannot read).
 
 **A `.rpp` gotcha that will cost you a run.** Reaper serializes the plugin's own state into the project
-file, so an `examples/reaper/*.rpp` carries the fixture it was authored with. Re-running
-`node tools/author-sms-rplg.js` and rendering does NOT pick up a changed fixture: the restored plugin
-state wins over `RETROPLUG_AUTOLOAD_PROJECT`, and the render comes back byte-identical - the same drift
-numbers to two decimal places, which reads as "the fix did nothing" rather than "the fix was not
-loaded". Re-run `pnpm reaper:sms-sync-author` after any fixture change. This is the same class as the
-stale-class-id failure already noted below, and it is quieter.
+file, so a `.rpp` carries the fixture it was authored with, and the restored plugin state wins over
+`RETROPLUG_AUTOLOAD_PROJECT`. A render after a fixture change comes back byte-identical, which reads as "the fix did
+nothing" rather than "the fix was not loaded": re-author the `.rpp` after any fixture change.
 
 #### What is left is the video frame, and it does not accumulate
 
@@ -1005,7 +1033,7 @@ loopback bit for bit after the standard GG init, which the guard asserts directl
 
 #### What guards it
 
-- **`retroplug-audio-test`** - a synthetic `.gg` ROM that sets `$02`, then polls `$01` into work RAM,
+- **`SmsAudio.test.cpp`** (the Mesen pack's own test binary) - a synthetic `.gg` ROM that sets `$02`, then polls `$01` into work RAM,
   so the assertion is about what an actual `IN` returns rather than about emulator state. Three
   sections: all-input (every counter level arrives and holds across frames), `$8F` (GGSYNC.md's sync-OUT
   mask - the host pulls everything low and the three output pins must still read the latched 1s, so
@@ -1013,13 +1041,13 @@ loopback bit for bit after the standard GG init, which the guard asserts directl
   behave identically). **Negative control run:** reverting the read to the stock loopback fails 8 of
   those assertions, including counters 0-2 - counter 3 correctly still passes, because `0x7F` *is* the
   idle value.
-- **`pnpm test dsp/sms-sync`** - the GG encoding, that it touches no pin outside PC4-PC6, and that both
+- **`RetroPlug-smsggdj/test/cli/sms-sync.test.ts`** - the GG encoding, that it touches no pin outside PC4-PC6, and that both
   machines carry the *same counter sequence* on their different pins (the property that justifies one
   role rather than two; if it ever fails, they should split).
-- **`pnpm test:native dsp-sms-sync` + `dsp-sms-sync-drift`** - every guard runs twice, once per
+- **`dsp-sms-sync.test.ts` + `dsp-sms-sync-drift.test.ts`** (beside it) - every guard runs twice, once per
   machine. Not redundancy: the two take different sinks through different vendored edits, so measuring
   only one would leave the other's timing asserted by analogy.
-- **`pnpm reaper:gg-sync`** - a real DAW render, in `RENDER_SCENARIOS` alongside `sms-sync`. Measured
+- **A real DAW render** (`reaper:gg-sync`, retired with its SMS sibling). Measured
   peak 18.21 ms, stddev 4.90, 60/60 beats matched, against SMS's 17.96 / 4.95. The headless twin reads
   20.46 ms peak with row spacing 116.10 / 133.51 about a mean of 124.97 - the same video-frame
   quantisation, so the same conclusion applies and GG gets no PDC entry either.
@@ -1027,11 +1055,11 @@ loopback bit for bit after the standard GG init, which the guard asserts directl
 One thing GG does NOT need: a tile-geometry change. `GameGearOverscan{48,48,48,48}` crops to 160x144,
 which is a pixel-perfect fit for the existing grid tile.
 
-2. ~~**IN or IN24?**~~ **ANSWERED: IN24, shipped.** The role clocks at 24 PPQN and the measured ceiling matched the derivation (449 BPM NTSC, asserted in `test/dsp/sms-sync.test.ts` rather than hardcoded). Original reasoning: IN24 (divisor 6, 24 PPQN) is the DAW-shaped answer and matches the existing ares-link-sync / RP2040 bridge contract, but caps at 450 BPM NTSC / 375 PAL (3 clocks per frame before the mod-4 counter aliases) and at one row per frame (`engine.asm:742-750` has no loop). IN (divisor 1) gives 1:1 row control but the host must choose the row rate itself. This decides the role's tick resolution. A product question, not a technical one.
+2. ~~**IN or IN24?**~~ **ANSWERED: IN24, shipped.** The role clocks at 24 PPQN and the measured ceiling matched the derivation (449 BPM NTSC, asserted in `RetroPlug-smsggdj/test/cli/sms-sync.test.ts` rather than hardcoded). Original reasoning: IN24 (divisor 6, 24 PPQN) is the DAW-shaped answer and matches the existing ares-link-sync / RP2040 bridge contract, but caps at 450 BPM NTSC / 375 PAL (3 clocks per frame before the mod-4 counter aliases) and at one row per frame (`engine.asm:742-750` has no loop). IN (divisor 1) gives 1:1 row control but the host must choose the row rate itself. This decides the role's tick resolution. A product question, not a technical one.
 
-3. ~~**Does `detectRomFormat` get an extension fallback?**~~ **ANSWERED: yes, as the last tier only.** See "The classification tiers, as built" below.
+3. ~~**Does `detectRomFormat` get an extension fallback?**~~ **ANSWERED: yes, as the last tier only.** See "The classification tiers, as built".
 
-4. ~~**How do the two sniff lengths grow?**~~ **ANSWERED: neither grows; `classifyRom` reads twice.** See below. `ROLE_HEADER_LEN` is untouched - but the conclusion drawn from that here was WRONG: `defaultRoles` reads the deeper `SEGA_SNIFF_LEN` prefix for sms/gg (`systemsStore.ts:633`), so the marker provider matches on `SMSGGDJ` after all and does NOT attach by platform. That mattered: attaching by platform would have driven Player 2's button lines in every SMS game.
+4. ~~**How do the two sniff lengths grow?**~~ **ANSWERED: neither grows; `classifyRom` reads twice.** See below. `ROLE_HEADER_LEN` is untouched - but the conclusion drawn from that here was WRONG: `rolesForRom.ts` reads the deeper `SEGA_SNIFF_LEN` prefix for sms/gg, so the marker provider matches on `SMSGGDJ` after all and does NOT attach by platform. That mattered: attaching by platform would have driven Player 2's button lines in every SMS game.
 
 5. **Stems: mono or stereo, and is FM in scope?** *(still open. No longer entangled with the FM mux question - the PSG is no longer muted when FM is on, so a PSG 4-stem tap keeps its value.)* Stereo matches the GB decision (`spec/10` section 2), is **required** for GG fidelity given `GameGearPanningReg`, and at exactly 4 stereo streams is the only layout that fits the 8-output plugin `ChannelSplit` path. Mono matches the NES precedent and halves the lane count. Separately: mix-only FM is free (it already lands in the stereo stream `MesenAudioDevice` receives); FM as one lumped stem; or 9 individual tone voices. In rhythm mode, do BD/HH/SD/TOM/CYM get their own streams or fold into one? 4 PSG + 9 FM = 13 streams fits under `kMaxLanes`; 4 + 14 does not. **Recommend stereo, PSG only initially.**
 
@@ -1088,7 +1116,7 @@ machines, Game Gear included, which this section assumed would not happen.)*
 RetroPlug's actual value is the tracker spine: `SongCatalog` / `AssetCatalog` / marker roles / the runtime WRAM overlay / the `retroplug-cli <x>-rom` verb family. After three to four weeks, SMS and GG would have:
 
 - **A working sample-accurate sync leg**, on BOTH machines (`sms-sync` was Tier 1 item 21, not a Tier 3 aspiration, and Game Gear came with it rather than being cut).
-- **No songs menu, no assets menu.** `TRACKER_INTEGRATIONS` (`trackerIntegration.ts:65`) is still `[lsdj, risa]`. No Load/Export/Replace/Delete/Add, no kits, no palettes, no fonts.
+- **No songs menu, no assets menu** (both since built, in the smsggdj pack). No Load/Export/Replace/Delete/Add, no kits, no palettes, no fonts.
 - **No MIDI.** `onMidi` / `pushSerialIn` stay default no-ops (`SystemBase.hpp:88-104`). `SYNC: MIDI` takeover is explicitly out of scope (section 2.4): the Z80 is the clock master of a bit-banged shift-in sampling DAT within ~3 microseconds of its own port write, which needs an in-core write-callback peripheral, not host scheduling.
 - **No `SYNC: OUT`.** Tier 3, cheap (one `ControlPort` read per instruction in the fine phase, no core edit), but not in this scope.
 - **No stems** unless Tier 3 lands, so no `System > Render` split; `validSplits` returns `["mix"]`.
@@ -1099,7 +1127,7 @@ RetroPlug's actual value is the tracker spine: `SongCatalog` / `AssetCatalog` / 
 
 Three caveats before treating that as a plan:
 
-1. **The directory has no "currently loaded slot" field**, and the SRAM window is superblock + directory + heap plus a separate 10-byte OPTIONS block at `$BF60`. `SongCatalog.workingName` is **required**, and `workingSongDirty` drives the recents-per-song rows and the destructive-load confirm. **This is now settled rather than conditional: the live song DOES live in console work RAM, and the layout is known.** smsggdj lays its working song out at `$C000` byte-for-byte as the SMDJ4 save block - phrases at +`$100`, chains and song at +`$E00`, sixteen `instr_default` records at +`$1500`, all located by signature and exercised every test run by `pokeMetronomeIntoWram` (`test-native/smsSyncSong.ts`). So a save-block offset IS a WRAM offset, and the runtime RAM overlay via `backend.readRam` (the LSDj reader pattern) is required, not optional. The structural consequence for the integration is concrete: `SongCatalog.load(sav, index)` returns new **sav** bytes, but loading a song here has to write **WRAM**. That interface mismatch is the design work, and it is not addressed by any existing integration.
+1. **The directory has no "currently loaded slot" field**, and the SRAM window is superblock + directory + heap plus a separate 10-byte OPTIONS block at `$BF60`. `SongCatalog.workingName` is **required**, and `workingSongDirty` drives the recents-per-song rows and the destructive-load confirm. **This is now settled rather than conditional: the live song DOES live in console work RAM, and the layout is known.** smsggdj lays its working song out at `$C000` byte-for-byte as the SMDJ4 save block - phrases at +`$100`, chains and song at +`$E00`, sixteen `instr_default` records at +`$1500`, all located by signature and exercised every test run by `pokeMetronomeIntoWram` (`RetroPlug-smsggdj/test/cli/smsSyncSong.ts`). So a save-block offset IS a WRAM offset, and the runtime RAM overlay via `backend.readRam` (the LSDj reader pattern) is required, not optional. The structural consequence for the integration is concrete: `SongCatalog.load(sav, index)` returns new **sav** bytes, but loading a song here has to write **WRAM**. That interface mismatch is the design work, and it is not addressed by any existing integration.
 2. **The format is still moving.** SMDJ4 is "v0.30+" with an existing SMDJ3 -> SMDJ4 migration tool. RetroPlug's tracker integrations are version-pinned by design (risa carries `isVersionSupported` gated on a bundled per-version RAM layout, `trackerIntegration.ts:59-61`). You would be signing up for that versioning burden against a moving target from day one.
 3. **It is a separate project.** The comparable risa integration was 69 commits, 445 file-touches, +17,577 / -1,435. Scope it after generic SMS/GG emulation lands and after the format settles.
 
@@ -1126,7 +1154,7 @@ behave wrongly.
    the FM path: stock Mesen zeroes the PSG buffer when a ROM enables FM, so an FM-on smsggdj lost three
    tone voices plus noise. RetroPlug now sums, behind `SmsConfig::FmMutesPsg` (default true, so stock
    Mesen behaviour is unchanged for anything that does not opt out). Guarded by
-   `test-native/sms-fm.test.ts`. See "FM resolved, and it opens a worse question" for the matrix and
+   `RetroPlug-mesen/test/cli/sms-fm.test.ts`. See "FM resolved, and it opens a worse question" for the matrix and
    the negative control.
 2. ~~**A project saved before a role existed can never gain it.**~~ **FIXED.** Stored roles won
    wholesale, so providers only ever ran for a project storing none: a `.rplg` authored before
@@ -1142,29 +1170,22 @@ behave wrongly.
    asserts the sequencer moves). **Forward hazard:** the union is only safe because no role can be
    removed - `setRoleConfig` edits config and there is no `removeRole` anywhere - so whoever adds a
    removal affordance must add a tombstone or this will resurrect removed roles.
-3. ~~**`defaultCoreFor` still reads `nes || gba`**~~ **FIXED** (`EngineRpcService.cpp`). It mirrors TS's
-   `DEFAULT_CORE` but with no compiler holding it to the platform list - `DEFAULT_CORE` is a
-   `Record<Platform, Core>`, so a new member is a hard TS error there, while a missing case in C++ just
-   falls through to SameBoy and the construct returns nullptr with no diagnostic. Which is exactly how
-   it rotted. `app-cores.test.ts` now drives every platform through the fallback with `core` omitted,
-   so the next platform cannot repeat it; the negative control (restoring `nes || gba`) fails that
-   case.
+3. ~~**`defaultCoreFor` still reads `nes || gba`**~~ **FIXED.** Native has no such
+   table now: `defaultCoreFor` (`packages/retroplug/src/consoles.ts`) reads the registered console descriptors, and a
+   system node carries its own build function, so a platform cannot be missing from one list and present in another.
 
 ### Tier 2 remainder
 
-- **Region / Revision knobs are unreachable.** `Engine::applyConfigField` dispatches through
-  `dynamic_cast<MesenNesSystem*>` (`Engine.cpp:287`), so an SMS system fails the cast. Harmless
-  **only because** the SMS menu exposes FM Audio alone (which is applied at construct, not through
-  this path) - the moment a second row is added it silently no-ops with a live-looking cycler. Region
-  is additionally special: `SmsConsole::UpdateRegion` is private and only reachable from `RunFrame`,
+- **There are no Region / Revision knobs.** The SMS node's settings (`MesenNode.cpp`) are `enableFm` and
+  `gameGear`, both construct-time, and the menu exposes FM Audio alone. Region is special: `SmsConsole::UpdateRegion` is private and only reachable from `RunFrame`,
   which the sample-accurate loop bypasses, so it must be construct-time or omitted.
 - **Button labels are Game Boy names.** H9 makes this more than cosmetic: SMS Start is Pause/NMI, GG
   Start is a real Start, and A/B are buttons 2/1.
-- **No SMS/GG rows in `app-mesen-persistence` / `app-mesen-settings`** - the construct-blob and
+- **No SMS/GG rows in `RetroPlug-mesen/test/cli/`'s `app-mesen-persistence` / `app-mesen-settings`** - the construct-blob and
   live-knob proofs where NES has them.
 - ~~**Documentation is silent.**~~ **FIXED.** `README.md` and `spec/` cover SMS/GG, and the render
   help text names `.gba`, `.sms` and `.gg`.
-- **`pressButtonAt`** (sample-offset button presses). Generic Tier 2 item; not needed for sync, which
+- **A sample-offset button press** (`pressButtonAt` in the plan). Generic Tier 2 item; not needed for sync, which
   rides `pushCoreBytes`.
 - **Nothing shows which roles a system has.** The union above stops a stale project from being
   *broken*, but the diagnosis that took reading the project file by hand is still not available from
@@ -1188,7 +1209,7 @@ behave wrongly.
 
 ### Tracker integration, as built (songs)
 
-`TRACKER_INTEGRATIONS` has its third console. What ships: the SMDJ4 codec (`packages/smsggdj/ts/codec/`), the
+The tracker registry has its third console. What ships, in the smsggdj pack: the SMDJ4 codec (`RetroPlug-smsggdj/ts/codec/`), the
 `SongCatalog`, the Songs submenu with `.smdj4` Export / Replace / Add, per-song recents, and
 `retroplug-cli render --song / --song-index / --list-songs`.
 
@@ -1298,10 +1319,10 @@ session of the same tile. The project's own row is owed while the cart boots and
 watcher (`syncRecent`) once it is up: once, songless only when the cart is genuinely blank; in the list
 a song row supersedes a project's songless row and a songless add changes nothing once song rows exist.
 
-Proven on the shipped ROMs by `test-native/sms-boot-timeline.test.ts` (the latch frame by frame, both
+Proven on the shipped ROMs by `RetroPlug-smsggdj/test/cli/sms-boot-timeline.test.ts` (the latch frame by frame, both
 machines; a write before it erased, after it held 5 s; the name field clean at every post-boot snapshot
-through the cart's own FILES save + load), `app-song-recents-sms.test.ts` (the stores over the real
-core), and `test-ui/recent-smsggdj.test.ts` (the reported flow in the real app). `render.ts` keeps its
+through the cart's own FILES save + load), and over RetroPlug's fixture tracker by `test-native/app-song-recents-trackfix.test.ts` (the stores over a real core) and
+`test-ui/recent-trackfix.test.ts` (the reported flow in the real app). `render.ts` keeps its
 own proven wait-and-retry for the CLI; folding it onto the latch is a follow-up.
 
 **One corrupt song may never cost the user the rest of the cart.** `detachAll` returns null rather than
@@ -1325,7 +1346,7 @@ across 1-4 songs, sparse and store-raw, the bank bump, both SRAM-FULL cases and 
 
 `writeRam(id, offset, bytes)` (`EmulatorBackend`) is the write counterpart of `readRam`, in the same
 coordinates: region offset 0 IS CPU `$C000`, so a 6,912-byte song block goes in with one call.
-Demonstrated end to end by `test-native/sms-live-song-load.test.ts` - a song decoded from a real SMDJ4
+Demonstrated end to end by `RetroPlug-smsggdj/test/cli/sms-live-song-load.test.ts` - a song decoded from a real SMDJ4
 battery, written into a cart that is PLAYING, which keeps sequencing across the swap with no reboot and
 no ROM change.
 
@@ -1350,8 +1371,8 @@ Every caveat above except the last is closed, by taking the write offsets from t
 rather than guessing at them - the same answer risa uses for cc65.
 
 `wlalink -S` emits every RAM label with `_sizeof_*`, so
-`scripts/gen-smsggdj-symbols.mjs` -> `packages/smsggdj/ts/runtime/symbols.generated.ts` mirrors
-`gen-risa-symbols.mjs` exactly, merge behaviour and all. Nothing in the smsggdj repo changes: the flag
+`RetroPlug-smsggdj/tools/gen-symbols.mjs` -> `RetroPlug-smsggdj/ts/runtime/symbols.generated.ts` mirrors
+the risa pack's generator exactly, merge behaviour and all. Nothing in the smsggdj repo changes: the flag
 is passed at generation time rather than baked into its Makefile.
 
 ```
@@ -1373,9 +1394,8 @@ writing it, and its legacy meaning is a 6-slot SMDJ3 index the PROJECT screen ma
 **The gate is re-keyed, not dropped**: `isVersionSupported` now asks
 `resolveSmsggdjLayout(version) !== null`, exactly as risa asks for a bundled snapshot. An unknown build
 still greys out, so the failure mode is unchanged - only the question is right. Keying it on
-`supportsCurSlot` had greyed out Export / Replace / Delete / Move / Add / Import too, none of which need
-the cart's help at all. `supportsCurSlot` survives because it still answers a real and different
-question: whether the CART restores a song at boot.
+whether the CART restores a song at boot had greyed out Export / Replace / Delete / Move / Add / Import too, none of
+which need the cart's help at all.
 
 **Load also stopped being destructive.** The cold-boot path wrote the `.sav` (plus a `.bak`) and
 rebuilt the core; the live path writes nothing to disk and does not reboot, so on the one console where
@@ -1387,7 +1407,7 @@ survives a load made from *inside* the cart), and it is what lights the working-
 recents and the window title up on v0.45, which carries no `cur_slot` at all. Omitting `ram` yields the
 old answer, so LSDj, risa and the offline `.sav` render paths are untouched.
 
-**Certification, because a snapshot is a claim about a build.** `test-native/sms-layout.test.ts` boots
+**Certification, because a snapshot is a claim about a build.** `RetroPlug-smsggdj/test/cli/sms-layout.test.ts` boots
 the SHIPPED `smsggdj_v0_45.sms` and proves `echo_mode` *behaviourally*: same song, `echo_mode` 0 vs 2,
 and the energy has to move because the echo pass replays delayed copies onto T2/T3. Measured +17.4%. A
 wrong address changes nothing and fails. It also checks `song_name` reads back and `song_edited`
@@ -1444,7 +1464,7 @@ any future SMS audio assertion: compare what the engine *did*, not how loud the 
 #### The battery itself, and Game Gear - both checked, both fine
 
 Two things the song work had been ASSUMING rather than proving, now proven by
-`test-native/sms-sram.test.ts`.
+`RetroPlug-smsggdj/test/cli/sms-sram.test.ts`.
 
 **The emulated cart's SRAM is real.** Mesen gives an SMS/GG cart RAM through a flat
 `_cartRamSize = CartRamMaxSize` (`SmsMemoryManager.cpp:86`) with no header flag behind it, and every
@@ -1485,7 +1505,7 @@ Worth recording is how it was measured, because the obvious approach does not wo
 parts of its screen unprompted (a blinking glyph in the header, a self-redrawing text row in the grid),
 so two idle frames 800 ms apart differ by hundreds of pixels: the first attempt reported 702 differing
 bytes for an idle interval and 36 for a load that had done nothing at all, i.e. the noise was 20x the
-signal and pointed the wrong way. `test-native/sms-repaint.test.ts` therefore builds an ANIMATION MASK
+signal and pointed the wrong way. `RetroPlug-smsggdj/test/cli/sms-repaint.test.ts` therefore builds an ANIMATION MASK
 from six idle samples with no input and compares only the pixels outside it, which is reproducible to
 the pixel: the load moved **0** of 48,903 non-animating pixels before the fix and **1072** after, while
 a forced repaint afterwards went from 271 to 2. Both halves are asserted, so a regression that quietly
@@ -1496,7 +1516,7 @@ CONT tempo-glide SENTINEL, which `groove_base` (`engine.asm:1021-1036`) resolves
 RAM rather than to a groove in the block. The host used to ask the block, where groove 16 begins exactly
 at the block's end, so it read as empty and EVERY mid-glide load reset `groove_sel` to 0, aborting the
 glide. `glide_scratch` is now a generated symbol and `liveLoad` asks it, as the cart does: a live
-scratch groove is kept, an empty one still falls back to 0. Guarded in `smsggdj-catalog.test.ts`; the
+scratch groove is kept, an empty one still falls back to 0. Guarded in `RetroPlug-smsggdj/test/cli/catalog.test.ts`; the
 negative control (asking the block again) fails it.
 
 #### Rendering: there is no song end to detect, and three things were missing
@@ -1519,7 +1539,7 @@ no diagnostic. Three independent gaps, all "SMS was never added to the render":
   the GG Start), gated on the ROM being smsggdj - on a generic Master System game that button pauses it.
   It is a TOGGLE, so it first reads `play_state` and presses only when stopped.
 - `validateRenderOpts` rejected `--song`/`--song-index` for anything but gb/nes, which had also left the
-  `resolveSmsggdjSongSeed` below it **unreachable**. That seed wrote the superblock's `cur_slot` byte, which
+  song seed below it **unreachable**. That seed wrote the superblock's `cur_slot` byte, which
   is the right durable record but only the unreleased cur-slot build reads at boot - so on the shipped v0.45 it selected
   nothing. Selection now resolves to an index and the song is written into the booted core through the same
   `liveLoad` the Songs menu uses.
@@ -1539,7 +1559,7 @@ instance from it - which for this console describes a blank song. For a cart who
 the battery it now carries a savestate too (which does capture work RAM), so the render starts from what
 you are hearing. That is also why the play press had to become conditional.
 
-Guarded by `test-native/sms-render.test.ts`: `--song-index` on `.sms`, `--song` by name on `.gg`, the
+Guarded by `RetroPlug-smsggdj/test/cli/sms-render.test.ts`: `--song-index` on `.sms`, `--song` by name on `.gg`, the
 savestate path, the empty-slot error, and the one case that legitimately renders silence (no song
 selected) asserting the warning names the songs. Its context is shared and cleared between tests on
 purpose - a per-test store cannot tear down systems the native backend still holds, and the leftovers made
@@ -1656,12 +1676,13 @@ not, and each lost an unsaved song without a word:
   real core); and a re-carried song the cart already held opened a landing window keyed on its own
   signal (no window now). Remaining reports were identical twin copies and the empty default song,
   where overwriting the "wrong" one loses nothing.
-- **A permanent fuzzer.** `test/tracker/working-song-fuzz.test.ts` models the cart (edits incl. echo, name
+- **A permanent fuzzer.** `RetroPlug-smsggdj/test/cli/working-song-fuzz.test.ts` models the cart (edits incl. echo, name
   and CONT; FILES SAVE with its free-before-write hole and a late flag clear; FILES LOAD writing name/echo,
   then block, then flag; NEW / CLEAR / rename; playback drift while the transport runs; a reboot mid-routine)
   across TWO instances, against every host path (Save, Songs-menu Load / Delete / Move / Add / Replace,
   Recent, Load SRAM / State, New SRAM, reset, reload, FM, Swap ROM, export/import over a lagging savestate,
-  the close prompt), checking six invariants after every step. 16 fixed seeds run in `pnpm test` (~8 s);
+  the close prompt), checking six invariants after every step. 16 fixed seeds run with the pack's CLI suite (~8 s;
+  RetroPlug runs the same walk over its fixture tracker, `test/tracker/working-song-fuzz-trackfix.test.ts`);
   env vars (`FUZZ_ITER`, `FUZZ_STALL`, `FUZZ_RACE`, `FUZZ_REPLAY`, ...) drive long campaigns. Its first
   1.4M steps found seven bugs (listed at the bottom of the file); the fixes: a work-RAM song always ships
   in an export and the live battery is written over the savestate's on reopen, so a reopened session is one
@@ -1706,7 +1727,7 @@ not, and each lost an unsaved song without a word:
 Two things found on the way:
 
 - **`System > FM Audio` never took effect on a running cart** on the engine this was found on:
-  `applyRoleConfig("mesen")` sent only NES fields, which an SMS core dropped at the `MesenNesSystem` cast,
+  the live path sent only NES fields, which an SMS core dropped,
   and `enableFm` is read only at construct. On the graph engine it is a construct-time setting of the
   system node, so `setRoleConfig` rebuilds the core for it as Reset does; that rebuild carries the working
   song as Reset does too, so the toggle costs nothing.
@@ -1735,9 +1756,10 @@ is sliced out of a savestate the core refreshes on its own cadence, the republis
 RAM and re-arms the core's capture, so the next coarse publish cannot slice the pre-write battery back. A live battery write while the cart sits on its FILES screen leaves that screen's list
 stale until it is redrawn; the cart re-reads the directory on every visit.
 
-Guarded by `test/tracker/working-song-save.test.ts` (codec, catalog, slot tracking, holes, OPTIONS, the
-compare-and-swap retry, prompt rows, carry, menu guards), `test-native/sms-working-song-save.test.ts` (both machines on the real core: `writeSram`, a save
-that survives the teardown flush, a carry through the boot) and `test-ui/working-song-smsggdj.test.ts`
+Guarded by `RetroPlug-smsggdj/test/cli/working-song.test.ts` and RetroPlug's
+`test/tracker/working-song-save-trackfix.test.ts` (codec, catalog, slot tracking, holes, OPTIONS, the
+compare-and-swap retry, prompt rows, carry, menu guards), `RetroPlug-smsggdj/test/cli/sms-working-song-save.test.ts` (both machines on the real core: `writeSram`, a save
+that survives the teardown flush, a carry through the boot) and `test-ui/working-song-trackfix.test.ts`
 (the real app: FM Audio, the close prompt's row, Save & Quit into the `.sav`). Each fix has a negative
 control that fails its test.
 

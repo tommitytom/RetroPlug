@@ -1074,7 +1074,6 @@ partial `.rpp` is on disk, so the legs that render it run on a broken fixture. I
 
 - Comments across the tree still tell history ("ported from legacy", "used to", commit hashes) or carry the em
   dash; the menu modules' history is cleaned.
-- [sms-support.md](../docs/sms-support.md) names defines that do not exist.
 
 ## Deferred
 
