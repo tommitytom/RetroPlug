@@ -229,8 +229,9 @@ export function songLoadByNameWouldDiscard(systems: SavSystems, sys: LiveSavTarg
 }
 
 /** What saving one system's working song into its battery did. "clean" - nothing to save (the console
- *  keeps its song in the battery, or the song is already saved); "saved" - it is in the live battery,
- *  which the caller's battery flush then writes to the `.sav`; otherwise why it could not be. */
+ *  keeps its song in the battery, or the song is already saved); "saved" - it is in the live battery (at `index`,
+ *  and whether it `replaced` a slot), which the caller's battery flush then writes to the `.sav`; otherwise why it
+ *  could not be. */
 export type WorkingSongSave =
   | { kind: "clean" }
   | { kind: "saved"; index: number; replaced: boolean }

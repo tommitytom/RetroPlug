@@ -57,7 +57,8 @@ export function statusOf(need: PackNeed, fallback?: string, engineOnly = false):
   return reason !== undefined ? { ...base, status: "refused", reason } : base;
 }
 
-/** One pack (or, with no provenance, one platform or kind) a project needs, and what it covers. */
+/** A pack a loaded project needs and the host does not have usable: one pack (or, with no provenance, one platform or
+ *  kind), and what it covers. */
 export interface MissingPack {
   /** The pack's id, or `<what>:<key>` for a need the file names no pack for. */
   readonly id: string;

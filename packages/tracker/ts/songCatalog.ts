@@ -27,10 +27,10 @@ export function workingSongTargets(cat: SongCatalog, sav: Uint8Array): SongInfo[
   return cat.list(sav).filter((s) => s.name.trim().toUpperCase() === name);
 }
 
-/** A working song that lives OUTSIDE the battery (smsggdj's work RAM), lifted out as data: the block plus
- *  the per-song metadata the cart keeps beside it, and the cart's own unsaved flag. Version-independent,
- *  so it outlives the core it was read from - a reset carries one across the reboot, and saving it
- *  into the battery needs nothing else. */
+// smsggdj is such a cart, and its `T` command is why playback alone can change the block (`playing`).
+/** A tracker cart's working song as a value: lifted out of work RAM (not the battery), with the per-song metadata the
+ *  cart keeps beside it and the cart's own unsaved flag. Version-independent, so it outlives the core it was read from:
+ *  a reset carries one across the reboot, and saving it into the battery needs nothing else. */
 export interface WorkingSongImage {
   block: Uint8Array;
   /** The cart's raw name bytes, verbatim (padding included). */
@@ -41,7 +41,7 @@ export interface WorkingSongImage {
   /** The cart's live OPTIONS (palette, sync, ...), which its own SAVE persists alongside the song. */
   settings?: Uint8Array;
   /** Whether the cart's transport was running when this was read - playback rewrites part of the song by
-   *  itself (smsggdj's `T` command), and only then can a change be that rather than an edit or a load. */
+   *  itself, and only then can a change be that rather than an edit or a load. */
   playing?: boolean;
   /** The saved slot this song was loaded from or last saved into, when the host knows it - what Save
    *  writes back over. Absent means a new song as far as the host can tell, and Save appends. */

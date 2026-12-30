@@ -12,7 +12,7 @@ export interface PitchResult {
   hz: number;          // fundamental in Hz; 0 when no confident pitch (e.g. silence)
   cents: number;       // signed cents from the nearest equal-tempered note (A440 grid); NaN when hz==0
   confidence: number;  // 0..1 - how dominant the HPS peak is over the spectrum
-  harmonics: number;   // how many harmonics (of `harmonics`) actually carried energy at the estimate
+  harmonics: number;   // how many harmonics reinforced the estimate (actually carried energy at it)
 }
 
 /** Signed cents of a measured pitch vs an expected frequency: 1200*log2(measured/expected). NOT octave-

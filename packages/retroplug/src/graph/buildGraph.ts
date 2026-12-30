@@ -244,9 +244,10 @@ const splitOf = (type: SystemNodeType, mode: "pins" | "channels"): ConsoleSplit 
  *  (docs/modular-graph-phase-c3-design.md section 3). */
 type ConstructField = { readonly takes: Knob; readonly fallback: unknown };
 
-/** A system node's knobs: what its settings carry beside its resources and its system id (and a Game Boy's capture,
- *  which buildGraph adds from its pipeline), and its param values. `construct` are the fields its core reads once, at
- *  the build; `settings` are the ones it applies live (C2). */
+// What the node's settings carry beside its resources and its system id (and a Game Boy's capture, which `buildGraph`
+// adds from its pipeline).
+/** A system node's knobs as the shell builds its document: its live settings, its construct-time fields (each in
+ *  full, the node's default where the config holds none it takes) and its params. */
 export interface SystemKnobs {
   settings: Record<string, unknown>;
   construct: Record<string, unknown>;

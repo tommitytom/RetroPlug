@@ -21,9 +21,10 @@ export type ResourceBackend = Pick<EmulatorBackend, "putResource" | "releaseReso
  *  id in the engine's table, never a path. */
 export const resourceRef = (id: number): string => `res:${id}`;
 
-/** A system's resources, as the store counts and DirectGraph places them: the ROM its core boots from, and the seeds
- *  it may start from - the battery, the savestate, or both when both were there, which the node holds and the core
- *  applies in that order (the savestate wins). */
+// `DirectGraph` places them as these, and the system node holds both seeds when both were there.
+/** A system's resources, as the store counts them: the engine's resource ids (not paths) of the ROM its core boots from
+ *  and the seeds it may start from, the battery, the savestate, or both (the core applies the battery first, and the
+ *  savestate wins). */
 export interface SystemResources {
   rom: number;
   sram?: number;

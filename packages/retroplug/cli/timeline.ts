@@ -13,6 +13,7 @@ import type { Session } from "./session";
 // erases its literal keys, so name access like `Button.A` needs the index signature.
 export const Button: Record<string, number> = { ...BUTTON_VALUE, L: 8, R: 9 };
 
+/** Note options: `channel` is 1-based (default 1); `velocity` 0..127 (default 100). */
 export interface NoteOpts {
   channel?: number; // 1-based (default 1)
   velocity?: number; // 0..127 (default 100)
@@ -116,7 +117,8 @@ export class Timeline {
  *
  *  It compiles to a conditional WRITE watchpoint, so it is checked on every write the ROM makes rather
  *  than at the moments a test happens to sample, which is the difference between catching a transient
- *  and hoping a `Timeline.at()` lands on it. */
+ *  and hoping a `Timeline.at()` lands on it. A violation fails the run and reports the frame, scanline and value it
+ *  fired at. */
 export interface TimelineInvariant {
   system: number;
   symbol?: string;

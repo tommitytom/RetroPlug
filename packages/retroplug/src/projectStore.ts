@@ -58,6 +58,7 @@ import { subscribePackStatus } from "./packs/refusals";
 import { PROJECT_JSON, sramKey, stateKey, songKey, partitionEntries } from "./projectBinaries";
 import { encodeWorkingSong, decodeWorkingSong } from "@retroplug/tracker/workingSongBlob";
 
+/** What a project load answered. */
 export type LoadOutcome =
   | { kind: "loaded"; systems: number; missingPacks?: MissingPack[] } // missingPacks: present when any is missing
   | { kind: "incompatible" } // schema stamped newer than this build
@@ -108,19 +109,20 @@ function isZipProjectPath(path: string): boolean {
 // Inclusive upper bound for `zoom` (the one numeric setting; native validates + rejects above).
 const ZOOM_MAX = 6;
 
+// A Songs-menu row names the instance whose menu it is in `systemId`; a Recent row leaves it unset. Without it, a
+// request parked while a cart booted settles into whichever instance is focused by then, and, arriving confirmed,
+// replaces that instance's unsaved song with no prompt. It is followed through in-place rebuilds
+// (`SystemsStore.currentId`). A Songs-menu Load is guarded before it gets here, so it arrives `confirmed`; a Recent
+// row's is not, so `settleSong` asks once.
 /** A song the user asked to have loaded into the primary cart, parked until the cart can take it.
  *  By NAME (what a Recent row carries) or by catalog INDEX (what a Songs-menu row carries - exact under
  *  duplicate names, where a name resolves to the first). */
 export interface SongRequest {
   name?: string;
   index?: number;
-  /** The system to load into. A Songs-menu row names the instance whose menu it is; a Recent row leaves
-   *  it unset and means the primary one. Without it, a request parked while a cart booted settled into
-   *  whichever instance was focused by then - and, arriving confirmed, replaced that instance's unsaved
-   *  song with no prompt. Followed through in-place rebuilds (SystemsStore.currentId). */
+  /** The system to load into; unset means the primary one. */
   systemId?: number;
-  /** Whether discarding unsaved working-song work has already been agreed to. A Songs-menu Load was
-   *  guarded before it got here; a Recent row's was not, so `settleSong` asks once. */
+  /** Whether discarding unsaved working-song work has already been agreed to. */
   confirmed: boolean;
 }
 

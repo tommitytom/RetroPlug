@@ -9,6 +9,7 @@ import { sourceIndexOf, type ProjectConfig } from "./projectConfig";
 import { basename } from "./pathUtil";
 import { romKey, sramKey, stateKey } from "./projectBinaries";
 
+/** A file a project names that is not there: which system (by its index in the file), what it was, and the path. */
 export interface MissingFile {
   systemIndex: number;
   itemKind: "rom" | "sram";

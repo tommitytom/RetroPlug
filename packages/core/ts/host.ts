@@ -18,8 +18,8 @@ import type {
   StorageRef,
 } from "./capability";
 
-/** A raw RGBA8888 image: `rgba` is `width*height*4` bytes, row-major, top-to-bottom (the output of a PNG decode and
- *  the shape a font override maps to and from tiles). */
+// Also the shape a font override maps to and from tiles.
+/** A decoded RGBA8888 image (`pngDecode`); `rgba` is `width*height*4` bytes, row-major, top-to-bottom. */
 export interface PngImageData {
   width: number;
   height: number;

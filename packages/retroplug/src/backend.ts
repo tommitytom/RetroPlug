@@ -527,17 +527,18 @@ export interface ZipEntry {
 // name them; re-exported here so this module's own members and every existing caller keep one import.
 export type { FileBrowserOpts, PngImageData } from "@retroplug/core/host";
 
-/** One system's video frame for display: raw XRGB8888 pixels (`width*height*4` bytes — the LVGL
- *  Canvas's native format). `published` is false, and `pixels` empty, until the core has rendered a
- *  frame. */
+// `pixels` is the LVGL Canvas's native format. `getFrameIfChanged` is what takes `version` back and answers
+// `unchanged`.
+/** One system's video frame for display: raw XRGB8888 pixels (`width*height*4` bytes). `published` is false, and
+ *  `pixels` empty, until the core has rendered a frame. */
 export interface FrameData {
   width: number;
   height: number;
   published: boolean;
   pixels: Uint8Array;
-  /** Changes whenever a new frame is published; pass it back to getFrameIfChanged. */
+  /** Changes whenever a new frame is published. */
   version?: number;
-  /** getFrameIfChanged only: the frame is still the one at the version asked about (`pixels` empty). */
+  /** The frame is still the one at the version a display poll asked about (`pixels` empty). */
   unchanged?: boolean;
 }
 
@@ -545,14 +546,16 @@ export interface FrameData {
 // packages/native/src/system/DebugTarget.hpp + CpuState.hpp field-for-field, verbatim names — the RPC
 // returns each as a plain JS object, so a direct cast is a faithful shape). ---
 
-/** One 2A03 square (pulse) channel. `frequency` is the decoded Hz; `envelopeOutput`/`period` are the
- *  reliable "is it sounding" signal (`enabled` is only the $4015 switch). The envelope three ways:
- *  `envelopeVolume` is the $4000 low nibble as written - the level in constant-volume mode, but the DECAY
- *  PERIOD in hardware-envelope mode (`constantVolume` false), where it reads 0 for the fastest decay while
- *  a note is plainly audible; `envelopeLevel` is the envelope unit's live decay counter (15 at trigger,
- *  counting down, wrapping to 15 when `envelopeLoop` is set); `envelopeOutput` is what the mixer actually
- *  uses - `envelopeVolume` in constant mode, `envelopeLevel` in envelope mode, 0 once the length counter
- *  has run out. "The note kept its level" reads from `envelopeOutput`. */
+/** One 2A03 square (pulse) channel. `frequency` is decoded Hz; gate "is it sounding" on
+ *  `period > 0 && envelopeOutput > 0`; `enabled` is only the $4015 switch.
+ *
+ *  The envelope, three ways. `envelopeVolume` is the $4000 low nibble as written: the level in
+ *  constant-volume mode, but the DECAY PERIOD in hardware-envelope mode (`constantVolume` false), where a
+ *  ROM wanting the fastest decay writes 0 and the field reads 0 while a note is plainly audible.
+ *  `envelopeLevel` is the envelope unit's live decay counter (15 at (re)trigger, counting down, wrapping
+ *  back to 15 while `envelopeLoop` is set). `envelopeOutput` is what the mixer actually multiplies by:
+ *  `envelopeVolume` in constant mode, `envelopeLevel` in envelope mode, 0 once the length counter has run
+ *  out - "the note kept its level" reads from this one. */
 export interface ApuSquareState {
   enabled: boolean;
   period: number;
@@ -572,6 +575,7 @@ export interface ApuSquareState {
   sweepShift: number;
 }
 
+/** The triangle channel: fixed amplitude (no envelope/velocity). Gate on `period > 0 && lengthCounter > 0`. */
 export interface ApuTriangleState {
   enabled: boolean;
   period: number;
@@ -591,6 +595,7 @@ export interface ApuNoiseState {
   lengthCounter: number;
   modeFlag: boolean;
   constantVolume: boolean;
+  /** The $400C low nibble as written; see ApuSquareState for the three envelope fields. */
   envelopeVolume: number;
   envelopeLevel: number;
   envelopeOutput: number;
@@ -620,12 +625,15 @@ export interface ApuState {
 
 /** One expansion-audio voice (`getExpansionAudioState`). Superset across chips: a field is populated
  *  when meaningful and 0/false otherwise. `volume` is normalized 0 (silent) .. 15 (loudest) across all
- *  chips; `period` is the chip-native pitch register. `frequency` is the decoded output pitch in Hz
- *  (the expansion analogue of `ApuSquareState.frequency`) - computed from the pitch register regardless
- *  of audibility, so gate "sounding" on `enabled`/`volume` and read `frequency` for "what pitch"; it is
- *  0 only when the pitch is undefined (a zero timer/fnum). `waveLength`/`activeChannels` are N163-only
- *  cross-check terms (0 for other chips). `constantOutput` (VRC6 "ignore duty" → DC/no tone),
- *  `instrument` (VRC7 patch), and `volume` are the diagnostic fields. */
+ *  chips; `period` is the chip-native pitch register. `frequency` is the decoded output pitch in Hz (the
+ *  expansion analogue of `ApuSquareState.frequency`) - computed from the pitch register regardless of
+ *  audibility, so gate "sounding" on `enabled`/`volume` and read `frequency` for "what pitch"; it is 0
+ *  only when the pitch is undefined (a zero timer/fnum). Every pitch/volume field is the PROGRAMMED
+ *  register - read straight from the chip's register file, so two reads of one held note agree; only
+ *  `outputLevel` is live. `waveLength`/`activeChannels`/`waveAddress` are the N163's other pitch terms
+ *  and its wave-RAM start (the same values `N163VoiceWrite` reconstructs from the write log; 0 for other
+ *  chips). `constantOutput` (VRC6 "ignore duty" → DC/no tone), `instrument` (VRC7 patch) and `volume`
+ *  are the diagnostic fields. */
 export interface ExpansionAudioChannel {
   enabled: boolean;
   volume: number;          // 0 = silent .. 15 = loudest (uniform across chips)
@@ -642,16 +650,18 @@ export interface ExpansionAudioChannel {
 }
 
 /** The decoded NES expansion-audio snapshot (`getExpansionAudioState`). `chip` is the active chip
- *  ("none" when the cart has no expansion sound); `channels` are its voices in chip order. The pitch /
- *  volume fields are the PROGRAMMED registers (two reads of one held note agree); only `outputLevel` is
- *  live. MMC5 reports [pulse1, pulse2, pcm]: the pulses like the 2A03's (`volume` = the envelope's
- *  effective output), the PCM channel's 8-bit DAC level in `outputLevel` (`volume` = it scaled to 0-15). */
+ *  ("none" when the cart has no expansion sound); `channels` are its voices in chip order. MMC5 reports
+ *  [pulse1, pulse2, pcm]: the pulses like the 2A03's (`period`/`frequency`/`duty`, `volume` = the
+ *  envelope's effective output 0-15, 0 once the length counter is out), and the PCM channel's 8-bit
+ *  $5011 DAC level in `outputLevel` (`volume` = that level scaled to 0-15; `enabled` while write mode is
+ *  selected). */
 export interface ExpansionAudioState {
   chip: "none" | "vrc6" | "vrc7" | "s5b" | "n163" | "mmc5" | string;
   channels: ExpansionAudioChannel[];
 }
 
-/** The NES PPU state snapshot (`getPpuState`) — verbatim mirror of the native `rp::PpuState`.
+// A verbatim mirror of the native `rp::PpuState`.
+/** The NES PPU state snapshot (`getPpuState`).
  *  `scanline` is -1..260 (-1 = pre-render), `cycle` 0..340, `frameCount` > 0 once the core has
  *  advanced. `control`/`mask`/`status` are the $2000/$2001/$2002 register bytes; `scrollX` the fine-X
  *  scroll; `videoRamAddr`/`tmpVideoRamAddr` the current/temp VRAM addresses (v/t); `writeToggle` the
@@ -708,6 +718,12 @@ export interface CoreTransportStats {
   linkResent: number;
 }
 
+/** One NES event-viewer event (`drainEvents`): a register access / NMI / IRQ / DMA read. `frame` is
+ *  the event manager's own frame counter (it increments where the log rotates, the pre-render line - NOT
+ *  `PpuState.frameCount`, which increments 21 scanlines earlier), so `frame:scanline:cycle` is a stable
+ *  identity for an event across polls. `type` is the DebugEventType ordinal (0=Register, 1=Nmi, 2=Irq,
+ *  3=Breakpoint, 4=BgColorChange, 5=SpriteZeroHit, 6=DmcDmaRead, 7=DmaRead); `operationType` the
+ *  MemoryOperationType ordinal (0=Read, 1=Write, ...); `value` is -1 for a read with no captured value. */
 export interface DebugEvent {
   type: number;
   operationType: number;
@@ -752,14 +768,15 @@ export interface BreakHit {
 }
 
 /** What one `drainBreakHits` returns. `overflow` is how many firings were seen beyond the capture cap:
- *  non-zero means the invariant was violated more often than could be recorded, which must stay
- *  distinguishable from "it held". */
+ *  non-zero means the invariant was violated more often than could be recorded, which is not the same answer
+ *  as an invariant that held. */
 export interface BreakHitBatch {
   hits: BreakHit[];
   overflow: number;
 }
 
-/** A breakpoint to install via `setBreakpoints` (input; mirrors native `rp::BreakpointSpec`). `type` is
+// The input mirror of the native `rp::BreakpointSpec`.
+/** A breakpoint to install via `setBreakpoints`. `type` is
  *  "execute" (break when PC enters `[start,end]`) / "read" / "write" (break on a CPU access to the
  *  range). `end` defaults to `start` (single address); `condition` is an optional condition expression
  *  (e.g. "Y == 0"), empty for unconditional. */

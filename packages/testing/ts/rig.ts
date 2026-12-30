@@ -30,6 +30,8 @@ export interface Sent {
   flags: number;
 }
 
+/** One block a test runs: its length, its transport (stopped at 0 ppq, 120 bpm and 44.1 kHz unless given), its inputs'
+ *  messages and its controls' streams, by port. */
 export interface BlockSpec {
   frames: number;
   playing?: boolean;

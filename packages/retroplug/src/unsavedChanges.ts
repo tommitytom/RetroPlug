@@ -14,8 +14,9 @@ import { resolveSavPath } from "./savPaths";
 import { resolveSongCatalog } from "./trackerRegistry";
 import { savEditWouldDiscard } from "./tracker/liveSav";
 
-/** One unsaved thing: the project file, or one system's battery. `path` is "" for a project that has
- *  never been saved (a save would ask where); `isNew` marks a battery whose `.sav` isn't on disk yet. */
+/** One unsaved thing: the project file, or one system's battery or working song. `path` is "" for a project that has
+ *  never been saved; `isNew` marks a battery whose `.sav` is not on disk yet; `newSlot` says Save will add a song as a
+ *  new slot; `blocked` is why Save cannot store it. */
 export type UnsavedItem =
   | { kind: "project"; path: string }
   | { kind: "sram"; id: number; savPath: string; isNew: boolean }

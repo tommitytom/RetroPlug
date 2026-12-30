@@ -46,22 +46,23 @@ export interface DspTraceSpan {
   t1: number;
 }
 
-/** One host block for renderBlocks: what a DAW hands the plugin per process call. */
+// `controller` entries are staged as `stageControllerIn` stages them. A message waits in the harness's surface link
+// until the document's control-surface input node (the node the controller's placer places) drains it at the start of
+// a block. So: a plan that places no surface node (the
+// project's controller setting is off) reads none of them; the node's first block after it binds the link DISCARDS
+// what the link already holds, so a message staged before the plan that places the surface activated (or with no
+// surface node in the plan before it), including one staged for block 0 of the run that follows the publish, is
+// dropped rather than delivered; a message staged while the surface is bound - the node past its first block - is
+// delivered at the next block. A run that stages controller messages in a plan which places no surface node leaves
+// them in the link, where the plan that later places one discards them.
+/** One host block for `renderBlocks`: what a DAW hands the plugin per process call. */
 export interface RenderBlock {
   /** 1..8192. */
   frames: number;
   /** Host MIDI at frames inside the block, staged in list order; frames may tie but never go backwards. */
   midi?: { frame: number; bytes: number[] }[];
-  /** Control-surface messages (a Launchpad pad press), staged as stageControllerIn stages them. A message waits in the
-   *  harness's surface link until the document's control-surface input node (the node the controller's placer places)
-   *  drains it at the start of a block. So: a plan that places no surface node (the project's controller setting is
-   *  off) reads none of them; the node's first block after it binds the link DISCARDS what the link already holds, so
-   *  a message staged before the plan that places the surface activated (or with no surface node in the plan before
-   *  it), including one staged for block 0 of the run that follows the publish, is dropped rather than delivered; a
-   *  message staged while the surface is bound - the node past its first block - is delivered at the next block. A run
-   *  that stages controller messages in a plan which places no surface node leaves them in the link, where the plan
-   *  that later places one discards them. A host with no harness surface (the CLI, the Node addon, the render host)
-   *  refuses controller traffic outright. */
+  /** Control-surface messages (a Launchpad pad press). The CLI has no harness surface and refuses controller traffic,
+   *  so under retroplug-cli `renderBlocks` throws on a block that carries any. */
   controller?: number[][];
   /** Transport, applied after the block's queued edits drain and before it renders. */
   playing?: boolean;
