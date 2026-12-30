@@ -140,6 +140,9 @@ reads the new id a rebuild allocated.
   [`WorkingSongs`](../packages/retroplug/src/workingSongs.ts)'s: the image lifted before a rebuild and written back once
   the new cart is up, and the watch that keeps each entry's `workingSlot` on the saved slot it came from. The store
   owns it, gives it the entries and `workingSlot` through `WorkingSongHost`, and answers its public verbs by it.
+- **Which roles a system gets** is [`RoleRepair`](../packages/retroplug/src/roleRepair.ts)'s: the defaults for its ROM,
+  what a load places for its stored ones (parsed, completed and ordered, with the lines to log) and what a running one
+  gains from a pack that arrived. It holds no state and edits nothing.
 - **`duplicateSystem`** is TS orchestration with **no native duplicate method**: it pulls `readState(id)` (state
   includes SRAM), then boots a `ConstructSpec` seeded with those `stateBytes` under a fresh `allocSystemId()` from the
   ROM put again from its source, and appends.
@@ -708,7 +711,7 @@ focus.
   (a kind with no construct hook) or rebuilds its system (one with a hook): a store nobody registered with
   `followPacks` never places it. A ROM provider that arrived (a cart's pack installed while its ROM runs) reaches the
   running systems the same way: each gains the registered feature roles today's providers suggest for its ROM that it
-  lacks, composed as a load composes them (`withMissingFeatureRoles`, `suggestedFirst`), kept running when none of
+  lacks, composed as a load composes them ([`RoleRepair`](../packages/retroplug/src/roleRepair.ts)'s `withMissingFeatureRoles`, `suggestedFirst`), kept running when none of
   them has a construct hook (`attachArrivedRoles`) and rebuilt in place, battery and working song carried, when one
   does (`rebuildForArrivedRoles`), so a cart installed live needs no restart. Refused role nodes on an already-live
   system are left out (`leaveOutRefusedRole`); a refusal of the system's own node keeps it with a warning. One notify

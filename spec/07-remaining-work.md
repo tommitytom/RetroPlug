@@ -1042,8 +1042,6 @@ Suspected defects read from the code, and duplication the test and menu consolid
 Files of the shell that do more than one job, each split wanting a short design of its own:
 
 - [configSections.ts](../packages/retroplug/src/configSections.ts) repeats machinery the project sections have.
-- [systemsStore.ts](../packages/retroplug/src/systemsStore.ts) (2,306 lines) holds working-song tracking and role
-  repair beside the store.
 - `parsePackManifest` is one long function.
 
 Two pieces of glue are written more than once: the host bootstrap across the hosts, and the N8 link probe on the

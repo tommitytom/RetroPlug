@@ -144,7 +144,7 @@ export function add(backend: MockBackend, stores: AppStores, path: string, rom: 
 }
 
 /** A project loaded from a document whose core-role config was written by hand: adopt keeps a core role's config as
- *  stored (SystemsStore.parsedForTheirNodes skips the core role), which is exactly the hand-edited case the menu's
+ *  stored (RoleRepair.parsedForTheirNodes skips the core role), which is exactly the hand-edited case the menu's
  *  fallbacks exist for. */
 function adoptHandEdited(
   backend: MockBackend,

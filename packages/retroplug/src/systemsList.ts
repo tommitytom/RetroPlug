@@ -43,7 +43,7 @@ export interface SystemEntry {
    *  SystemsStore.noteSongSlot. Persisted, so a reopened session saves back over the same slot. */
   workingSlot?: TrackedSlot;
   /** Where each of `roles` sits in the order a save writes, index for index: set when a load moved a role ahead
-   *  (SystemsStore.suggestedFirst), so the file keeps the order it had
+   *  (RoleRepair.suggestedFirst), so the file keeps the order it had
    *  (docs/downloadable-packs-m3-design.md section 3). Absent: `roles` is that order. Not serialized. */
   savedOrder?: readonly number[];
   /** The role kinds it stores that had no registered type when it was built (their construct hooks did not run): a

@@ -1132,7 +1132,7 @@ behave wrongly.
    wholesale, so providers only ever ran for a project storing none: a `.rplg` authored before
    `sms-sync` existed loaded, booted, armed, showed WAIT and ignored the DAW forever, with nothing
    saying why. `adopt` now appends any provider-suggested role whose kind the stored list is missing
-   (`SystemsStore.withMissingFeatureRoles`), so an older project behaves as though it were created
+   (`RoleRepair.withMissingFeatureRoles`), so an older project behaves as though it were created
    today - which also repairs the identical trap for anything predating `risa-sync` or `lsdj-assets`.
    NOT a migration step, despite first appearing to be one: `migrate.ts` steps are pure `(raw) => raw`
    JSON transforms with no backend, and providers need the ROM's header bytes. No schema change and no

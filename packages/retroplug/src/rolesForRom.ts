@@ -1,6 +1,6 @@
 // The roles a ROM gets, in ONE place: the header the shell reads for the ROM providers, the providers' own role
 // suggestions, and the config fields a role derives from the FILE rather than from the user's choices
-// (docs/modular-graph-phase-f4a-design.md section 4.5). A fresh system's build (SystemsStore.defaultRoles) and a render's
+// (docs/modular-graph-phase-f4a-design.md section 4.5). A fresh system's build (RoleRepair.defaults) and a render's
 // classification of the ROM it is about to build (render/render.ts resolveRenderRom) both come through here, so a render
 // asks the integration the built system will have instead of keeping a second copy of the read.
 //

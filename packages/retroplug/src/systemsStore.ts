@@ -16,7 +16,6 @@ import {
   cartNodeId,
   drivenCartSystem,
   drivesRealCartOf,
-  droppedKnobs,
   exportModeOf,
   linkGroupOf,
   systemKnobs,
@@ -37,9 +36,9 @@ import {
   type Platform,
   type Core,
 } from "./platform";
-import { platformCapabilities, platformEntry, registeredPlatforms } from "./consoles";
+import { platformCapabilities, registeredPlatforms } from "./consoles";
 import { embeddedRomOf } from "./embeds";
-import { derivedRoleConfigs, rolesForRom } from "./rolesForRom";
+import { RoleRepair } from "./roleRepair";
 
 import { resolveSavPath, siblingSavPath, siblingRplgPath, nextFreeSavSuffix, siblingSavCandidates } from "./savPaths";
 import { flushBatteryForTeardown, type SramTarget } from "./sramAutoSave";
@@ -66,37 +65,13 @@ import type { Provenance } from "./provenance";
 import { type CommonSettings, DEFAULT_COMMON_SETTINGS, clampGain, commonSettingsSchema } from "./systemSettings";
 import { ROLE_HEADER_LEN, type RoleRegistry, type RoleInstance } from "@retroplug/core/systemRoles";
 import type { Host } from "@retroplug/core/host";
-import { placedKinds, protocolNodeOf, protocolPipeline, protocolWrites, type SystemInput } from "./graph/protocolNodes";
-import { trackerMarkers } from "./trackerRegistry";
+import { placedKinds, protocolNodeOf, protocolPipeline } from "./graph/protocolNodes";
 import { WorkingSongs } from "./workingSongs";
 import type { TrackedSlot, WorkingSongImage } from "@retroplug/tracker/songCatalog";
 
 /** Whether an insert is placed for a role config: its enable field is truthy, or it names none. */
 const insertOn = (ins: InsertEntry, config: Readonly<Record<string, unknown>>): boolean =>
   ins.enable === undefined || Boolean(config[ins.enable]);
-
-/** The role schema's parse of a stored role config: its fields as this build reads them, each defaulted, clamped or
- *  rounded. A load holds the stored config against it to note a key no build reads (SystemsStore.adopt); the stored
- *  config itself stays as written, so a load in a build that knows a newer label keeps it. A role this registry does
- *  not register has no schema to parse by, and comes back as it is. */
-function parsedRoleConfig(registry: RoleRegistry | undefined, role: RoleInstance): Record<string, unknown> {
-  const rt = registry?.roleType(role.kind);
-  return rt ? (rt.schema.parse(role.config) as Record<string, unknown>) : role.config;
-}
-
-/** The collision key every tracker marker shares: a marker kind has no node and no system input of its own, so the one
- *  place two of them meet is this. Beside `occupied`, which appends it, so the union that array has and the value
- *  cannot drift. */
-const TRACKER_MARKER = "tracker-marker";
-
-/** What a role kind competes for in SystemsStore.suggestedFirst: the system inputs its node writes, and - for a cart's
- *  tracker marker - one place every marker kind shares. Two markers on one system are one ROM swapped for another's,
- *  and resolveTracker reads the first of them in role order, so they collide the way two nodes writing one input do:
- *  the marker today's ROM earns is moved ahead of the stale one, never deleted. */
-function occupied(kind: string): readonly (SystemInput | typeof TRACKER_MARKER)[] {
-  const writes: readonly (SystemInput | typeof TRACKER_MARKER)[] = protocolWrites(kind);
-  return trackerMarkers().has(kind) ? [...writes, TRACKER_MARKER] : writes;
-}
 
 // TS owns the system-id counter (native never allocates). Module-scoped so it's ONE id space per
 // JS context (the control plane and the UI share its one copy, and the UI only ever reads ids the control plane's
@@ -212,6 +187,7 @@ export class SystemsStore {
   // A battery a project load must write over its system's restored savestate once the engine places it (see adopt).
   private readonly heldSram = new Map<number, Uint8Array>();
   private readonly songs: WorkingSongs;
+  private readonly repair: RoleRepair;
 
   // The path of the last ROM whose bytes were read but no detector classified; the next build clears it.
   private lastUnopened: string | undefined;
@@ -232,6 +208,7 @@ export class SystemsStore {
       },
       backend,
     });
+    this.repair = new RoleRepair(registry, backend);
   }
 
   private readonly romFileObservers = new Set<(romPaths: string[]) => void>();
@@ -481,22 +458,6 @@ export class SystemsStore {
     if (held) held.needs = needs;
   }
 
-  /** The role kinds of `e` that have a registered type now, though its build found none. */
-  private lateKinds(e: SystemEntry): string[] {
-    return (e.builtWithout ?? []).filter((kind) => this.registry?.roleType(kind));
-  }
-
-  /** `e`'s roles with the late kinds' stored configs parsed for their nodes, as adopt parses them: a kind that
-   *  arrived after the build was sent to its node as written. */
-  private withLateParsed(e: SystemEntry, late: readonly string[]): RoleInstance[] {
-    const rom = e.romPath || `the embedded ${e.embeddedRom}`;
-    const notes: string[] = [];
-    const suggested = this.defaultRoles(e.core, e.platform, e.romPath, e.embeddedRom);
-    const parsed = this.parsedForTheirNodes(e.roles, e.core, suggested, rom, notes);
-    for (const note of notes) console.warn(note);
-    return e.roles.map((r, k) => (late.includes(r.kind) ? parsed[k] : r));
-  }
-
   /** After a commit (docs/downloadable-packs-m3-design.md section 6.2), the part that needs no rebuild: forget the
    *  role kinds the engine could not place, so the next publish tries them (a pack loaded since may register their node
    *  types; one still refused is left out again), and note on each live system built while a role of it had no
@@ -508,12 +469,12 @@ export class SystemsStore {
     let moved = this.unplaceable.size > 0;
     this.unplaceable.clear();
     for (const e of this.entries.slice()) {
-      const late = this.lateKinds(e);
+      const late = this.repair.lateKinds(e);
       if (!late.length) continue;
       moved = true;
       if (late.some((kind) => this.registry!.roleType(kind)!.onConstruct)) continue;
       const rest = e.builtWithout!.filter((kind) => !late.includes(kind));
-      const entry: SystemEntry = { ...e, roles: this.withLateParsed(e, late) };
+      const entry: SystemEntry = { ...e, roles: this.repair.withLateParsed(e, late) };
       if (rest.length) entry.builtWithout = rest;
       else delete entry.builtWithout;
       this.entries = replaceById(this.entries, e.id, entry);
@@ -530,13 +491,13 @@ export class SystemsStore {
     const wasDirty = this.dirty;
     let rebuilt = false;
     for (const e of this.entries.slice()) {
-      const late = this.lateKinds(e);
+      const late = this.repair.lateKinds(e);
       if (!late.some((kind) => this.registry!.roleType(kind)!.onConstruct)) continue;
       const rest = e.builtWithout!.filter((kind) => !late.includes(kind));
       this.flushBeforeDrop(e);
       const song = this.songs.take(e);
       const sramBytes = this.backend.readSram(e.id) ?? undefined;
-      const roles = this.withLateParsed(e, late);
+      const roles = this.repair.withLateParsed(e, late);
       const id = this.songs.carry(this.rebuildInPlace(e.id, { sramBytes }, { roles, builtWithout: rest }), song);
       if (id !== null && findById(this.entries, id)) rebuilt = true;
     }
@@ -546,14 +507,14 @@ export class SystemsStore {
 
   /** After a commit, the roles a ROM provider that arrived (a cart's pack, installed live) suggests for a running
    *  system that lacks them, the part that needs no rebuild: each live system none of whose arrived kinds has a
-   *  construct hook keeps running with them added, as a load adds them (arrivedRoles). Without it a cart installed
+   *  construct hook keeps running with them added, as a load adds them (RoleRepair.arrived). Without it a cart installed
    *  while its ROM was open reached that system only at the next launch. Leaves the store as dirty as it was. True
    *  when anything moved. */
   attachArrivedRoles(): boolean {
     const wasDirty = this.dirty;
     let moved = false;
     for (const e of this.entries.slice()) {
-      const next = this.arrivedRoles(e);
+      const next = this.repair.arrived(e);
       if (!next || next.added.some((kind) => this.registry!.roleType(kind)!.onConstruct)) continue;
       const entry: SystemEntry = { ...e, roles: next.roles };
       if (next.savedOrder) entry.savedOrder = next.savedOrder;
@@ -573,7 +534,7 @@ export class SystemsStore {
     const wasDirty = this.dirty;
     let rebuilt = false;
     for (const e of this.entries.slice()) {
-      const next = this.arrivedRoles(e);
+      const next = this.repair.arrived(e);
       if (!next) continue;
       this.flushBeforeDrop(e);
       const song = this.songs.take(e);
@@ -586,31 +547,6 @@ export class SystemsStore {
     }
     this.dirty = wasDirty;
     return rebuilt;
-  }
-
-  /** `e`'s roles with the feature roles today's providers suggest for its ROM that it lacks and whose kind is
-   *  registered, composed as adopt composes a load's (withMissingFeatureRoles appends them, suggestedFirst moves one
-   *  ahead of a stale role it collides with), and the save order that keeps the file's: so a running system gains what
-   *  a reload of the project would give it, and it is as safe for the reason withMissingFeatureRoles gives. A suggested
-   *  kind with no registered type waits for the commit that registers it. Null when nothing is to be added. */
-  private arrivedRoles(e: SystemEntry): { roles: RoleInstance[]; added: string[]; savedOrder?: number[] } | null {
-    const registry = this.registry;
-    if (!registry) return null;
-    const suggested = this.defaultRoles(e.core, e.platform, e.romPath, e.embeddedRom);
-    const have = new Set(e.roles.map((r) => r.kind));
-    const added = suggested.filter((r) => r.kind !== e.core && !have.has(r.kind) && registry.roleType(r.kind));
-    if (!added.length) return null;
-    const ordered = this.suggestedFirst(
-      [...e.roles, ...added].map((role, at) => ({ kind: role.kind, role, at })),
-      suggested,
-    );
-    // Each role's place in the file: a role it had keeps its own, an added one goes after them, as a load appends it.
-    const fileAt = ordered.map((o) => (o.at < e.roles.length ? (e.savedOrder?.[o.at] ?? o.at) : o.at));
-    return {
-      roles: ordered.map((o) => o.role),
-      added: added.map((r) => r.kind),
-      ...(fileAt.some((at, k) => at !== k) ? { savedOrder: fileAt } : {}),
-    };
   }
 
   private placeholderView(h: PlaceholderEntry): SystemView {
@@ -1507,48 +1443,16 @@ export class SystemsStore {
     const core = config.core ?? defaultCoreFor(platform);
     if (core === undefined) return null; // a platform no console registers, which its own classify could not name
     const savPath = embeddedRom ? null : resolveSavPath(romPath, savSuffix, override);
-    // Stored roles win, each config that reaches a protocol node parsed first (parsedForTheirNodes), but a
-    // role kind they PREDATE is added (see withMissingFeatureRoles), and of two that collide the one this ROM
-    // calls for is placed (suggestedFirst); a config that omits them entirely re-attaches defaults. Known
-    // before the build so a role's load-time hook can seed the spec (e.g. an empty LSDj sav) before
-    // instantiation. What the load repairs or leaves out is noted here and logged once the core has built,
-    // so a failed build says nothing about a system that was never added.
-    const rom = romPath || `the embedded ${embeddedRom}`;
-    const notes: string[] = [];
-    const suggested = this.defaultRoles(core, platform, romPath, embeddedRom);
-    const stored = config.roles?.length ? this.parsedForTheirNodes(config.roles, core, suggested, rom, notes) : null;
-    // The order a save writes is the file's (docs/downloadable-packs-m3-design.md section 3): suggestedFirst moves a
-    // role ahead for the pipeline and the tracker lookup, and savedOrder puts each role back where the file had it (a
-    // role the load appended goes after the stored ones, where it was appended).
-    const ordered = stored
-      ? this.suggestedFirst(
-          this.withMissingFeatureRoles(stored, core, suggested, romPath, embeddedRom).map((role, at) => ({
-            kind: role.kind,
-            role,
-            at,
-          })),
-          suggested,
-        )
-      : null;
-    const roles = ordered ? ordered.map((o) => o.role) : suggested;
-    const savedOrder = ordered?.some((o, k) => o.at !== k) ? ordered.map((o) => o.at) : undefined;
-    // A loaded system's roles can hold two whose nodes write one input, or a kind twice (graph/protocolNodes.ts,
-    // beside the protocol tables), and every publish leaves the later one out of its pipeline, quietly; this notes it
-    // for the log, which is written once the core has built, where the roles enter.
-    protocolPipeline(roles, (r) =>
-      notes.push(
-        r.input === null
-          ? `[systems] ${rom}: its second ${r.kind} role is not placed`
-          : `[systems] ${rom}: its ${r.kind} role is not placed: its node would write ${r.input}, ` +
-              `which its ${r.by} role's already does`,
-      ),
-    );
+    // The roles are known before the build so a role's load-time hook can seed the spec (e.g. an empty LSDj sav) before
+    // instantiation. What the load repairs or leaves out is noted here and logged once the core has built, so a failed
+    // build says nothing about a system that was never added.
+    const identity = { core, platform, romPath, embeddedRom };
+    const { roles, savedOrder, notes } = this.repair.repairLoaded(identity, config.roles);
     // The core-config "system" role (kind === core) carries the emulator config, and it rides the document as its
     // system node's settings: a loaded non-default model/highpass is applied at the core's build (or live, for C2's
     // knobs), never by a post-construct restart that would nuke the just-restored savestate. Parsed before the boot, so
     // a throw here leaves nothing put, and once: the note below holds the stored config against it.
-    const systemRole = config.roles?.find((r) => r.kind === core);
-    const parsed = systemRole ? parsedRoleConfig(this.registry, systemRole) : undefined;
+    const coreConfig = this.repair.parseCoreConfig(config.roles, core);
     const spec = this.applyConstructHooks({
       romPath,
       platform,
@@ -1582,31 +1486,8 @@ export class SystemsStore {
       ...(config.provenance ? { provenance: config.provenance } : {}),
     });
     if (!prepared) return null; // its LSDj capture, if any, comes with the document that places it
-    // The stored core config stays as written, so the system node leaves out a value its node would refuse (or a
-    // param's value that is not a finite number), and a key no build reads; its own default applies to each. Say which:
-    // the stored config and the document then disagree.
-    if (systemRole) {
-      const refused = droppedKnobs(systemNodeTypeFor(platform), systemRole.config);
-      const reported = new Set(refused.map(([field]) => field));
-      // The settings a console's platform gives its node for that platform alone (a Game Gear's `gameGear`) are
-      // written by buildGraph from the platform, not read from the stored config, so the document carries them whether
-      // or not the stored config does (and the role schema knows no such key).
-      const supplied = Object.keys(platformEntry(platform)?.nodeSettings ?? {});
-      const changes = [
-        ...refused.map(([field, value]) => `dropped ${field} ${JSON.stringify(value)}`),
-        ...Object.entries(systemRole.config)
-          .filter(
-            ([field]) =>
-              !supplied.includes(field) && !reported.has(field) && !Object.prototype.hasOwnProperty.call(parsed, field),
-          )
-          .map(([field, value]) => `dropped ${field} ${JSON.stringify(value)}`),
-      ];
-      if (changes.length)
-        notes.push(
-          `[systems] ${rom}: its stored ${core} config holds a value this build does not read as written: ` +
-            changes.join(", "),
-        );
-    }
+    const coreNote = coreConfig && this.repair.coreConfigNote(identity, coreConfig);
+    if (coreNote) notes.push(coreNote);
     for (const note of notes) console.warn(note);
     const wasEmpty = this.entries.length === 0;
     if (!this.commitEdit("adopt", {
@@ -1692,7 +1573,7 @@ export class SystemsStore {
     const id = allocSystemId();
     // Roles are known before the boot (a pure function of core/platform/header), so a role's
     // load-time hook can seed the spec — e.g. an empty LSDj sav — before the core is instantiated.
-    const roles = this.defaultRoles(core, platform, romPath, embeddedRom);
+    const roles = this.repair.defaults({ core, platform, romPath, embeddedRom });
     const spec = this.applyConstructHooks(
       { romPath, platform, core, embeddedRom, savPath, statePath: null, sramBytes },
       roles,
@@ -1720,166 +1601,6 @@ export class SystemsStore {
     if (this.backend.fileExists(savCand)) return ""; // <rom>.sav present → derive as usual
     for (const cand of alts) if (this.backend.fileExists(cand)) return cand; // e.g. <rom>.srm → adopt it
     return ""; // nothing on disk → default to <rom>.sav for new saves
-  }
-
-  // The default roles for a freshly-built system: the core's config role, any feature roles the registry's providers
-  // suggest for this ROM's header, and the config fields those roles derive from the file (src/rolesForRom.ts does the
-  // whole read, and a render asks through the same function). Empty when no registry is wired (back-compat).
-  private defaultRoles(core: Core, platform: Platform, romPath: string, embeddedRom: string): RoleInstance[] {
-    if (!this.registry) return [];
-    return rolesForRom(this.registry, this.backend, { core, platform, romPath, embeddedRom });
-  }
-
-  /** `stored` with each config that reaches a protocol node parsed by its role's schema, as an edit's and a fresh
-   *  system's already are. A node's settings are strict, and the planner refuses the whole document for one node's, so
-   *  a value the file holds that this build does not read (a newer build's added mode, which is additive and so no
-   *  version bump; a v2 file's out-of-range mode index, which the v3 step leaves for this schema; a hand edit) would
-   *  silence the project. A field the schema's helpers repair (@retroplug/core/configFields: an unknown enum defaults,
-   *  an integer
-   *  clamps) is repaired. A config the schema refuses outright becomes what this ROM's providers suggest for the role
-   *  (`suggested`: a Game Gear smsggdj's sms-sync is "gg", where the schema's default is "sms"), or the schema's
-   *  defaults when they suggest none. A config it accepts keeps the value of every field the schema reads and gains
-   *  only the defaults its node would fill anyway, but loses a key the schema does not read (a zod object strips it,
-   *  as the node's settings ignore it), so the next save no longer carries it. Each repair and dropped key is noted in
-   *  `notes`, which adopt logs once the core has built.
-   *
-   *  Only the roles with a protocol node: the core's config role must stay as written (withMissingFeatureRoles says
-   *  why), and a role with no node never reaches the graph. A kind this registry does not register has no schema to
-   *  parse by here, and stays as it is. */
-  private parsedForTheirNodes(
-    stored: RoleInstance[],
-    core: Core,
-    suggested: readonly RoleInstance[],
-    rom: string,
-    notes: string[],
-  ): RoleInstance[] {
-    const registry = this.registry;
-    if (!registry) return stored;
-    const has = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
-    return stored.map((r) => {
-      const rt = r.kind !== core && protocolNodeOf(r.kind) !== undefined ? registry.roleType(r.kind) : undefined;
-      if (!rt) return r;
-      let config: Record<string, unknown>;
-      try {
-        config = rt.schema.parse(r.config);
-      } catch {
-        const suggestion = suggested.find((d) => d.kind === r.kind)?.config;
-        config = suggestion ? { ...suggestion } : rt.schema.parse({});
-        notes.push(
-          `[systems] ${rom}: its stored ${r.kind} config ${JSON.stringify(r.config)} is not one this build reads; ` +
-            `using ${suggestion ? "what this ROM calls for" : "the defaults"}, ${JSON.stringify(config)}`,
-        );
-        return { kind: r.kind, config };
-      }
-      const given = r.config;
-      const changes = [
-        ...Object.keys(config)
-          .filter((k) => has(given, k) && JSON.stringify(given[k]) !== JSON.stringify(config[k]))
-          .map((k) => `repaired ${k} ${JSON.stringify(given[k])} to ${JSON.stringify(config[k])}`),
-        ...Object.keys(given).filter((k) => !has(config, k)).map((k) => `dropped ${k}`),
-      ];
-      const what = `[systems] ${rom}: its stored ${r.kind} config holds what this build does not read`;
-      if (changes.length) notes.push(`${what}: ${changes.join(", ")}`);
-      return { kind: r.kind, config };
-    });
-  }
-
-  /** `roles` with each role this ROM's providers suggest (`suggested`, defaultRoles) moved ahead of the earliest role
-   *  they do not suggest that competes for the same place (occupied: a system input its node writes, or the one place
-   *  every tracker marker shares), so of two that collide the one today's ROM calls for comes first: the pipeline
-   *  places the protocol (graph/protocolNodes.ts: of two writers of one input, the first is placed) and resolveTracker
-   *  reads the first placed marker.
-   *  Met when the file at a ROM path changes builds: a project stored with mgb whose path now holds LSDj gains
-   *  lsdj-sync as a missing feature role, and first-wins would keep running mGB's protocol on an LSDj cart, whose menu
-   *  then shows sync controls that do nothing (and the reverse on an mGB cart). Every other role keeps its place, so
-   *  with no collision, or none the ROM settles (no registry, or neither role suggested), the order is as stored and
-   *  the first wins. The move is in memory only: adopt records each role's stored place (SystemEntry.savedOrder) and
-   *  a save writes that order. */
-  private suggestedFirst<T extends { readonly kind: string }>(
-    roles: readonly T[],
-    suggested: readonly RoleInstance[],
-  ): T[] {
-    const wanted = new Set(suggested.map((r) => r.kind));
-    const out = roles.slice();
-    for (let i = 0; i < out.length; ++i) {
-      if (!wanted.has(out[i].kind)) continue;
-      const writes = occupied(out[i].kind);
-      const collides = (q: T) => occupied(q.kind).some((w) => writes.includes(w));
-      const j = out.findIndex((q, k) => k < i && !wanted.has(q.kind) && collides(q));
-      if (j >= 0) out.splice(j, 0, ...out.splice(i, 1));
-    }
-    return out;
-  }
-
-  /** `stored`, plus any FEATURE role today's providers suggest for this ROM whose kind is missing.
-   *
-   *  Without this a project can never acquire a role that shipped after it was saved: the stored list
-   *  won wholesale, so providers only ran for a project storing none. That is not a hypothetical - an
-   *  smsggdj `.rplg` written before `sms-sync` existed loaded, booted, armed, showed WAIT and ignored
-   *  the DAW transport forever, with nothing in the UI or logs naming the cause. Every future feature
-   *  role would have inherited the same trap, and `risa-sync` already had.
-   *
-   *  Safe because a stored list is NOT a curated selection. `setRoleConfig` only edits a role's config;
-   *  there is no removeRole anywhere in the codebase, so a stored list is simply what the providers
-   *  produced when the project was created. Adding what they suggest now cannot override a user's
-   *  decision, because no such decision is expressible. **If a "remove role" affordance is ever added
-   *  that stops being true** - this would resurrect a removed role - and it will need a tombstone in the
-   *  project schema. There is nothing to tombstone today. (A role insert or removal must also keep
-   *  SystemEntry.savedOrder aligned with `roles`.)
-   *
-   *  Three deliberate limits:
-   *
-   *  - **Feature roles only.** The core-config role (kind === core) is skipped: its config is the emulator's, which
-   *    a system node reads as its settings (graph/buildGraph.ts systemKnobs), and synthesising one here would
-   *    write schema defaults into a project that stores none, where the node's own defaults already apply.
-   *  - **A stored role is never touched** here, so a configured sync mode or a kit override survives
-   *    (adopt has parsed one with a protocol node by its schema first, which keeps the value of every field
-   *    the schema reads).
-   *  - **Appended, not merged in place.** `graphSystems` keeps this array's order for the DSP
-   *    pipeline, and `defaultRoles` itself emits core-role-then-providers, so appending
-   *    reproduces the order a freshly added system would have. (adopt then moves a suggested
-   *    role ahead of a stale one it collides with: suggestedFirst.)
-   *
-   *  A stored kind this registry does not register is left alone rather than pruned (and unparsed, as
-   *  there is no schema to parse it by): dropping it would silently discard state belonging to a build
-   *  the user might go back to. What the graph places is the protocol-node table's, not the registry's
-   *  (graph/protocolNodes.ts): a kind with no node, a retired one among them, places nothing, so it is
-   *  inert; a kind with a node is placed whether this registry registers it or not.
-   *
-   *  No schema change and no version bump: nothing migrates the file, and the augmented list only
-   *  reaches disk if the user saves - at which point the project self-heals. */
-  private withMissingFeatureRoles(
-    stored: RoleInstance[],
-    core: Core,
-    suggested: readonly RoleInstance[],
-    romPath: string,
-    embeddedRom: string,
-  ): RoleInstance[] {
-    if (!this.registry) return stored;
-    const have = new Set(stored.map((r) => r.kind));
-    // `kind !== core` IS the system-role test: defaultRoles emits it only via systemRoleFor(core), so
-    // this excludes exactly that one entry. Testing `category === "feature"` instead would look more
-    // explicit and be subtly worse - a provider suggesting a kind whose RoleType is not registered
-    // would be dropped here while a freshly added system still received it, so the two paths would
-    // disagree for a partially-wired registry.
-    const missing = suggested.filter((r) => r.kind !== core && !have.has(r.kind));
-    return this.withDerivedRoleFacts(missing.length ? [...stored, ...missing] : stored, romPath, embeddedRom);
-  }
-
-  /** Re-derive the role-config fields that are FACTS ABOUT THE ROM FILE rather than user choices, so a loaded project
-   *  reflects the ROM on disk today. The same reasoning as `battery` below, which is re-derived at every build instead
-   *  of being serialized - the difference is only that these live inside a role config, so they cannot simply be left
-   *  out of the file.
-   *
-   *  Which fields those are is each role's own (`deriveConfig`, core/systemRoles): today BlipToaster's `chip`, which
-   *  expansion build the ROM is. It decides which CC set the DAW parameter map exposes, and deriving it repairs the two
-   *  cases a stored value gets wrong: a project written before the field existed (which would read as the 2A03 core and
-   *  silently show none of the expansion lanes), and a ROM swapped for a different build at the same path. It is
-   *  deliberately NOT covered by "a stored role is never touched" above: that rule protects configuration, and this is
-   *  not configuration. (A fresh build derives the same fields in the same construct, through `defaultRoles`.) */
-  private withDerivedRoleFacts(roles: RoleInstance[], romPath: string, embeddedRom: string): RoleInstance[] {
-    if (!this.registry) return roles;
-    return derivedRoleConfigs(this.registry, this.backend, roles, { romPath, embeddedRom });
   }
 
   // Whether this cart has battery-backed save memory, derived from the ROM header (embedded/missing → false).

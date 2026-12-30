@@ -32,10 +32,10 @@ export type { SystemInput, ProtocolNodeSpec } from "./protocolSpec";
 // One writer per system input: the planner refuses a second producer wired into one input, and with it the whole
 // document, so the project would go silent for one system's roles. The roles a provider attaches never collide, but a
 // loaded project's can: one stored with mgb whose ROM path holds LSDj today gains lsdj-sync as a missing feature role
-// (SystemsStore.withMissingFeatureRoles), and both write serialIn. So of two roles of one system whose nodes would
+// (RoleRepair.withMissingFeatureRoles), and both write serialIn. So of two roles of one system whose nodes would
 // write the same input, the first in role order is placed and the later one left out of the pipeline whole
 // (protocolPipeline), where the kernel merged what both sent; the store orders a loaded system's roles so that, of two
-// that collide, the one its ROM calls for comes first (SystemsStore.suggestedFirst). A kind named twice (a hand-edited
+// that collide, the one its ROM calls for comes first (RoleRepair.suggestedFirst). A kind named twice (a hand-edited
 // file) is left out the same way, as its node id, sys-<id>/<kind>, is taken, which the planner refuses too.
 //
 // An lsdj-sync role is two nodes: rp.lsdj.sync, before its Game Boy, takes the host's side into the cart (the routed

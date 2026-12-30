@@ -13,7 +13,7 @@ import { placedKinds } from "./graph/protocolNodes";
 
 /** Every tracker integration, in registration order (the product's, then packs'). A system takes the first whose
  *  markerRole its graph places, in the order its OWN roles name them (resolveTracker): of two markers a stored list
- *  carries, the load moves the one today's ROM earns ahead of the stale one (SystemsStore.suggestedFirst), so this order
+ *  carries, the load moves the one today's ROM earns ahead of the stale one (RoleRepair.suggestedFirst), so this order
  *  decides only when the ROM earns neither. A marker has no protocol node, so it is placed whenever it is stored. */
 export function trackerIntegrations(): readonly TrackerIntegration[] {
   return trackerIntegrationsRegistry.items();

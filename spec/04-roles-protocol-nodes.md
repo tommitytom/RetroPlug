@@ -127,12 +127,12 @@ overrides into the ROM bytes the same way, and the resource helper puts the fold
 
 ### Where derivation happens in the store
 
-[SystemsStore](../packages/retroplug/src/systemsStore.ts) drives the registry:
-`defaultRoles(...)` reads a `ROLE_HEADER_LEN = 0x150` header prefix and calls
-`registry.defaultRoles(...)`
-([systemsStore.ts](../packages/retroplug/src/systemsStore.ts)); `applyConstructHooks`
-folds each attached role's `onConstruct` over the spec before the boot puts its resources
-([systemsStore.ts](../packages/retroplug/src/systemsStore.ts)). See
+[SystemsStore](../packages/retroplug/src/systemsStore.ts) asks
+[RoleRepair](../packages/retroplug/src/roleRepair.ts) which roles a system gets (a fresh one's defaults, what a load
+places for stored ones, what a running one gains): its `defaults` reads a `ROLE_HEADER_LEN = 0x150` header prefix and
+calls `registry.defaultRoles(...)` ([rolesForRom.ts](../packages/retroplug/src/rolesForRom.ts), which reads deeper where
+a console or a role asks). The store's `applyConstructHooks` folds each attached role's `onConstruct` over the spec
+before the boot puts its resources. See
 [03-ts-layer.md](03-ts-layer.md) for the surrounding store idioms.
 
 ## The built-in roles
