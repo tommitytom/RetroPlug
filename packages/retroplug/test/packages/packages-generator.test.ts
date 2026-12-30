@@ -670,6 +670,24 @@ test("a tsconfig that does not parse is refused, naming the file and the parser'
   );
 });
 
+test("the command line refuses a flag it does not know, or one with no value, and generates nothing", async () => {
+  // Each would otherwise generate the desktop list and exit 0.
+  for (const [args, why] of [
+    [["--prodct", "solo"], "unknown argument --prodct"],
+    [["--product"], "--product needs a value"],
+    [["--product", "--build-dir", "x"], "--product needs a value"],
+    [["solo"], "unknown argument solo"],
+  ] as const) {
+    const { status, error, generated } = await drive("command-line", [...args]);
+    console.log(`# ${args.join(" ")}: ${(error as string).split("\n")[0]}`);
+    expect(status, args.join(" ")).toBe(2);
+    expect((error as string).split("\n")[0]).toBe(`packages.mjs: ${why}`);
+    expect(generated).toBe(false);
+  }
+  const plain = await drive("command-line", []);
+  expect([plain.status, plain.error, plain.generated]).toEqual([0, "", true]);
+});
+
 test("a package declaring a UI host module without a tsconfig is refused", async () => {
   const { error } = await drive("react-tsconfig-missing");
   console.log(`# a UI host module without a tsconfig: ${error}`);

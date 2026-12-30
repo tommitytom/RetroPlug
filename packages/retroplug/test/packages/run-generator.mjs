@@ -18,6 +18,8 @@
 //                              "views.ts": <text> }, packages: [...] }
 //   consoles        { consoles: [{ id, core, nodeType, platforms }], realCarts: [{ platform, cartNode }] }
 //   api-level       { header: <RP_API_LEVEL read from rp_pack.h>, file: <the generated apiLevel.ts> }
+//   command-line <arguments...>
+//                   { status, error: <what it said>, generated: <whether it wrote the desktop list's modules> }
 //   twice           { mtimes: [<after one run>, <after a second>], changed: [<first run>, <second run>] }
 //   run             { registered: [<the ids the generated entry registers, in order>] }
 //   missing-node    { error: <the generated entry's own refusal> }
@@ -56,8 +58,9 @@
 //
 // The run, missing-node and extra-node modes bundle the generated entry with the same esbuild options the build uses
 // and load it, so the entry's own checks are what is exercised, not a copy of them.
+import { spawnSync } from "node:child_process";
 import {
-  cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync,
+  cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -1058,6 +1061,14 @@ try {
       });
       writeTree("packages/alpha/tsconfig.json", '{\n  "extends": ["../../tsconfig.base.json"\n');
       result = refusal();
+      break;
+    }
+    case "command-line": {
+      // The script run as a command over the fixture tree, with the arguments after the mode: its exit status, what it
+      // said, and whether it generated.
+      const ran = spawnSync(process.execPath,
+        [join(HERE, "../../scripts/lib/packages.mjs"), "--root", root, ...process.argv.slice(3)], { encoding: "utf8" });
+      result = { status: ran.status, error: ran.stderr, generated: existsSync(join(generated, "packages.ts")) };
       break;
     }
     case "examples-shell-name": {

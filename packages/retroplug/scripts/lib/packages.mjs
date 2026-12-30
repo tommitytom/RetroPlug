@@ -1931,22 +1931,32 @@ function wiresNode(type, byType) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const flag = (name) => {
-    const at = process.argv.indexOf(name);
-    return at === -1 ? undefined : resolve(process.argv[at + 1] ?? "");
+  // A flag it does not know, or one with no value, is refused: read past, it would generate the desktop list and say
+  // nothing.
+  const flags = { "--root": null, "--product": null, "--build-dir": null, "--products-dir": null };
+  const usage = (why) => {
+    console.error(`packages.mjs: ${why}\nusage: node packages.mjs [--root <dir>] [--product <name>] ` +
+      "[--build-dir <dir>] [--products-dir <dir>]");
+    process.exit(2);
   };
-  const productAt = process.argv.indexOf("--product");
-  const product = productAt === -1 ? UNION : process.argv[productAt + 1];
+  for (let i = 2; i < process.argv.length; i += 2) {
+    const name = process.argv[i];
+    const value = process.argv[i + 1];
+    if (!Object.hasOwn(flags, name)) usage(`unknown argument ${name}`);
+    if (!value || value.startsWith("--")) usage(`${name} needs a value`);
+    flags[name] = value;
+  }
+  const directory = (name, fallback) => (flags[name] === null ? fallback : resolve(flags[name]));
   try {
     // The root's build directory by default, as generate() itself defaults: a fixture run with --root and no
     // --build-dir must not write into the real repository's build/.
-    const root = flag("--root") ?? REPO;
-    const buildDir = flag("--build-dir") ?? join(root, "build");
+    const root = directory("--root", REPO);
+    const buildDir = directory("--build-dir", join(root, "build"));
     generate({
       root,
-      product,
+      product: flags["--product"] ?? UNION,
       buildDir,
-      productsDir: flag("--products-dir") ?? join(buildDir, "products"),
+      productsDir: directory("--products-dir", join(buildDir, "products")),
     });
   } catch (e) {
     console.error(`packages.mjs: ${e.message}`);
