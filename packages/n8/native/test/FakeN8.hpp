@@ -13,7 +13,8 @@
 // OS loads it, and a FIFO byte arriving then is read as one of the OS's MCU status replies, ERROR:40, and the game
 // never starts), and plays BlipToaster's end of the reliable link while a game that speaks it runs (its acks late, never,
 // or reporting every frame damaged, when a case asks, and an ack for bytes that came unframed, as the ROM writes one).
-// Every event (a FIFO write, a battery read, a file block) lands in one ordered log.
+// Every event (a FIFO write, a battery read, a file block) lands in one ordered log, and every byte a port took is kept
+// as it came (wire()), but a refused expansion-volume write's, which never reached the cart.
 //
 // Shared by retroplug-n8-test (Ops.test.cpp: the menu and the operations; N8MenuGuard.test.cpp and
 // N8Provider.test.cpp; and through CartRig.hpp N8CartJobs, N8CartStorage, N8CartRelease and N8CartMenuGuard: the jobs,
@@ -100,6 +101,7 @@ struct FakeN8 {
     std::string              booted;                // the path '*s' started
     // "fifo:90 3C 7F", "srm-rd", "srm-wr", "file-wr", "file-rd", ..., in order
     std::vector<std::string> log;
+    Bytes                    written;               // the wire: what wire() answers
     // Each DIR_GET's (start, amount), in order, beside the log so the cases that compare the log whole are untouched.
     std::vector<std::pair<std::size_t, std::size_t>> dirGets;
     std::vector<Bytes>       applied;               // messages the reliable link delivered to the game
@@ -151,6 +153,12 @@ struct FakeN8 {
         startMapIndex       = browserMapIndex;
     }
 
+    // Every byte that reached the cart, frames and all, in order.
+    Bytes wire() {
+        std::lock_guard<std::mutex> l(mu);
+        return written;
+    }
+
     std::size_t count(const std::string& prefix) {
         std::lock_guard<std::mutex> l(mu);
         return static_cast<std::size_t>(
@@ -199,6 +207,7 @@ struct FakeN8Port : PortTransport {
             std::lock_guard<std::mutex> l(dev_.mu);
             failure_.clear();
             ++dev_.writes;
+            dev_.written.insert(dev_.written.end(), data, data + n);
             in_.insert(in_.end(), data, data + n);
             delayMs = parse();
         }
@@ -482,6 +491,7 @@ private:
                     ++dev_.expVolAttempts;
                     if (dev_.refuseExpVolWrites > 0) {
                         --dev_.refuseExpVolWrites;
+                        dev_.written.resize(dev_.written.size() - c.size());  // never reached the cart
                         failure_ = "fake port: the config write was refused";
                         continue;
                     }

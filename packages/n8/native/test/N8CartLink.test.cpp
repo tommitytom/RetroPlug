@@ -3,15 +3,14 @@
 // with no cart loses its bytes and is counted; the expansion volume a node's param drives goes out through the link's
 // control path and again on every connect; and the connected state is the link's own.
 //
-// The fake serial port answers the Edio commands the link writes and records every byte, as N8Host.test.cpp's does: no
-// `serial` lib, no hardware. The link's reliable-link probe is off (setLinkAllowed), so the wire holds only what a push
+// FakeN8's port answers the Edio commands the link writes and the cart records every byte: no `serial` lib, no
+// hardware. The link's reliable-link probe is off (setLinkAllowed), so the wire holds only what a push
 // and a control write put there.
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
-#include <deque>
 #include <filesystem>
 #include <memory>
 #include <mutex>
@@ -23,120 +22,23 @@
 #include "FakeJobs.hpp"
 #include "N8TestUtil.hpp"
 #include "n8/Edio.hpp"
-#include "n8/desktop/PortTransport.hpp"
 #include "n8/desktop/N8CartLink.hpp"
 #include "n8/desktop/N8Host.hpp"
 #include "n8/CartLink.hpp"
 
 using rp::n8::Edio;
-using retroplug::PortTransport;
 using retroplug::N8CartLink;
 using retroplug::N8Host;
 using retroplug::N8Link;
 using retroplug::N8PortDto;
+using retroplug::test::factoryFor;
 using rp::n8::test::expVolWrites;
+using rp::n8::test::FakeN8;
 using rp::n8::test::memWrFrame;
+using rp::n8::test::runGame;
 using rp::n8::test::waitForExpVolWrites;
 
 namespace {
-
-// The cart's side of the wire: every byte that reached it, the FPGA config block the host reads (its map_idx: 255
-// while the menu shows, the running game's mapper otherwise), and the writes a port that has stopped answering
-// refuses. Mutex-guarded, because the link's serial thread writes and reads it while the test does.
-struct FakeDevice {
-    std::vector<std::uint8_t> wire() {
-        std::lock_guard<std::mutex> l(mu);
-        return written;
-    }
-
-    std::mutex                mu;
-    std::vector<std::uint8_t> written;
-    int                       mapper             = 0;  // the config block's map_idx
-    int                       expVolAttempts     = 0;  // every write to ADDR_EXP_VOL the host made
-    int                       refuseExpVolWrites = 0;  // the next N of those fail in the port instead of reaching it
-};
-
-// A fake serial port that answers the Edio commands the link writes - the status handshake, a memory read of the
-// config block, a one-byte memory write - the way the cart does. A refused expansion-volume write is taken back off
-// the wire: it never reached the device, and the port answers it as SerialTransport answers a write deps/serial threw
-// on (nothing taken, the text kept).
-struct FakePort : PortTransport {
-    explicit FakePort(FakeDevice& dev) : dev_(dev) {}
-
-    std::size_t write(const std::uint8_t* data, std::size_t n) override {
-        std::lock_guard<std::mutex> l(dev_.mu);
-        failure_.clear();
-        dev_.written.insert(dev_.written.end(), data, data + n);
-        in_.insert(in_.end(), data, data + n);
-        parse();
-        return failure_.empty() ? n : 0;  // a refused write took nothing, as a port that failed it answers
-    }
-    std::string failure() const override {
-        std::lock_guard<std::mutex> l(dev_.mu);
-        return failure_;
-    }
-    std::size_t read(std::uint8_t* b, std::size_t n, std::uint32_t) override {
-        std::lock_guard<std::mutex> l(dev_.mu);
-        failure_.clear();  // each call says afresh (PortTransport::failure): a refused write's words are its own
-        std::size_t i = 0;
-        while (i < n && !out_.empty()) { b[i++] = out_.front(); out_.pop_front(); }
-        return i;
-    }
-    void flushInput() override {
-        std::lock_guard<std::mutex> l(dev_.mu);
-        failure_.clear();
-        out_.clear();
-    }
-
-private:
-    static std::uint32_t le32(const std::vector<std::uint8_t>& b, std::size_t at) {
-        return b[at] | (b[at + 1] << 8) | (b[at + 2] << 16) | (static_cast<std::uint32_t>(b[at + 3]) << 24);
-    }
-    // The config block's byte at `at`, for a read of the whole block: map_idx low 8 at 0, its high nibble at 2.
-    std::uint8_t cfgByte(std::uint32_t at) const {
-        const std::int64_t off = static_cast<std::int64_t>(at) - Edio::ADDR_CFG;
-        if (off < 0 || off >= static_cast<std::int64_t>(Edio::SIZE_CFG)) return 0;
-        if (off == 0) return static_cast<std::uint8_t>(dev_.mapper & 0xFF);
-        if (off == 2) return static_cast<std::uint8_t>(((dev_.mapper >> 8) & 0x0F) << 4);
-        return 0;
-    }
-    void parse() {
-        for (;;) {
-            if (in_.size() < 4) return;
-            const std::uint8_t cmd  = in_[2];
-            std::size_t        need = 4;
-            if (cmd == Edio::CMD_MEM_RD) need = 13;
-            if (cmd == Edio::CMD_MEM_WR) need = in_.size() >= 13 ? 13 + le32(in_, 8) : 13;
-            if (in_.size() < need) return;
-            const std::vector<std::uint8_t> frame(in_.begin(), in_.begin() + static_cast<std::ptrdiff_t>(need));
-            in_.erase(in_.begin(), in_.begin() + static_cast<std::ptrdiff_t>(need));
-            if (cmd == Edio::CMD_STATUS) {
-                out_.push_back(0x00);
-                out_.push_back(0xA5);  // 0xA500: the handshake's OK
-            } else if (cmd == Edio::CMD_MEM_RD) {
-                const std::uint32_t addr = le32(frame, 4), size = le32(frame, 8);
-                for (std::uint32_t i = 0; i < size; ++i) out_.push_back(cfgByte(addr + i));
-            } else if (cmd == Edio::CMD_MEM_WR) {
-                if (le32(frame, 4) != static_cast<std::uint32_t>(Edio::ADDR_EXP_VOL)) continue;
-                ++dev_.expVolAttempts;
-                if (dev_.refuseExpVolWrites > 0) {
-                    --dev_.refuseExpVolWrites;
-                    dev_.written.resize(dev_.written.size() - frame.size());  // never reached the device
-                    failure_ = "the port is gone";
-                }
-            }
-        }
-    }
-
-    FakeDevice&              dev_;
-    std::vector<std::uint8_t> in_;
-    std::deque<std::uint8_t> out_;
-    std::string              failure_;
-};
-
-N8Link::PortFactory factoryFor(FakeDevice& dev) {
-    return [&dev](const std::string&) -> std::unique_ptr<PortTransport> { return std::make_unique<FakePort>(dev); };
-}
 
 N8Host::PortLister noPorts() {
     return [] { return std::vector<N8PortDto>{}; };
@@ -151,7 +53,7 @@ std::string tempCfgDir() {
 
 // Wait for the wire to hold `n` bytes: the serial thread writes each chunk at its scheduled moment, so a test reads
 // after the block it pushed in rather than during it.
-bool waitForBytes(FakeDevice& dev, std::size_t n) {
+bool waitForBytes(FakeN8& dev, std::size_t n) {
     for (int i = 0; i < 2000; ++i) {
         if (dev.wire().size() >= n) return true;
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -159,7 +61,7 @@ bool waitForBytes(FakeDevice& dev, std::size_t n) {
     return false;
 }
 
-bool waitForExpVolValue(FakeDevice& dev, int value) {
+bool waitForExpVolValue(FakeN8& dev, int value) {
     for (int i = 0; i < 2000; ++i) {
         const auto values = expVolWrites(dev.wire());
         if (!values.empty() && values.back() == value) return true;
@@ -171,7 +73,8 @@ bool waitForExpVolValue(FakeDevice& dev, int value) {
 }  // namespace
 
 TEST_CASE("N8CartLink: a push reaches the cart as FIFO writes, timed at the block's rate", "[n8]") {
-    FakeDevice dev;
+    FakeN8 dev;
+    runGame(dev);
     N8Host     host(factoryFor(dev), noPorts(), tempCfgDir());
     host.link().setLinkAllowed(false);  // no probe: the wire below is the pushes alone
     host.link().setMenuCheck({});       // nor a menu guard: its own probes would be among the wire this counts
@@ -202,7 +105,8 @@ TEST_CASE("N8CartLink: a push reaches the cart as FIFO writes, timed at the bloc
 }
 
 TEST_CASE("N8CartLink: a push with no cart loses its bytes and says so", "[n8]") {
-    FakeDevice dev;
+    FakeN8 dev;
+    runGame(dev);
     N8Host     host(factoryFor(dev), noPorts(), tempCfgDir());
     N8CartLink link(host);
     REQUIRE_FALSE(link.connected());
@@ -215,7 +119,8 @@ TEST_CASE("N8CartLink: a push with no cart loses its bytes and says so", "[n8]")
 }
 
 TEST_CASE("N8CartLink: the expansion volume goes out on a live link and again on every connect", "[n8]") {
-    FakeDevice dev;
+    FakeN8 dev;
+    runGame(dev);
     N8Host     host(factoryFor(dev), noPorts(), tempCfgDir());
     host.link().setLinkAllowed(false);
 
@@ -240,7 +145,8 @@ TEST_CASE("N8CartLink: the expansion volume goes out on a live link and again on
 }
 
 TEST_CASE("N8CartLink: the expansion volume may be set from another thread while the link streams", "[n8]") {
-    FakeDevice dev;
+    FakeN8 dev;
+    runGame(dev);
     N8Host     host(factoryFor(dev), noPorts(), tempCfgDir());
     host.link().setLinkAllowed(false);
     N8CartLink link(host);
@@ -263,7 +169,8 @@ TEST_CASE("N8CartLink: the expansion volume may be set from another thread while
 }
 
 TEST_CASE("N8CartLink: a control write the port refuses is retried, and never takes the link down", "[n8]") {
-    FakeDevice dev;
+    FakeN8 dev;
+    runGame(dev);
     dev.refuseExpVolWrites = 1;  // the standing value's connect-time write dies on the wire
     N8Host host(factoryFor(dev), noPorts(), tempCfgDir());
     host.link().setLinkAllowed(false);
@@ -282,7 +189,8 @@ TEST_CASE("N8CartLink: a control write the port refuses is retried, and never ta
 }
 
 TEST_CASE("N8CartLink: a control write that keeps failing is retried about once a second, not every turn", "[n8]") {
-    FakeDevice dev;
+    FakeN8 dev;
+    runGame(dev);
     dev.refuseExpVolWrites = 1'000'000;  // a port that is open but refuses every config write
     N8Host host(factoryFor(dev), noPorts(), tempCfgDir());
     host.link().setLinkAllowed(false);
@@ -313,7 +221,8 @@ TEST_CASE("N8CartLink: a control write that keeps failing is retried about once 
 }
 
 TEST_CASE("N8CartLink: a submission's menu probe takes a turn of its own, not the failed write's wait", "[n8]") {
-    FakeDevice dev;
+    FakeN8 dev;
+    runGame(dev);
     dev.refuseExpVolWrites = 1'000'000;  // a port that is open but refuses every config write
     N8Host host(factoryFor(dev), noPorts(), tempCfgDir());
     host.link().setLinkAllowed(false);
@@ -341,8 +250,8 @@ TEST_CASE("N8CartLink: a submission's menu probe takes a turn of its own, not th
 }
 
 TEST_CASE("N8CartLink: the last node to release the link puts the expansion volume back to the cart's own", "[n8]") {
-    FakeDevice dev;
-    dev.mapper = 69;  // Sunsoft 5B: a cart with its own sound chip, so Auto writes unity
+    FakeN8 dev;
+    runGame(dev, 69);  // Sunsoft 5B: a cart with its own sound chip, so Auto writes unity
     N8Host host(factoryFor(dev), noPorts(), tempCfgDir());
     host.link().setLinkAllowed(false);
     N8CartLink link(host);
@@ -371,7 +280,8 @@ TEST_CASE("N8CartLink: the last node to release the link puts the expansion volu
 }
 
 TEST_CASE("N8CartLink: a full ring loses and counts only the pushes it could not take", "[n8]") {
-    FakeDevice dev;
+    FakeN8 dev;
+    runGame(dev);
     N8Host     host(factoryFor(dev), noPorts(), tempCfgDir());
     host.link().setLinkAllowed(false);
     REQUIRE(host.link().connect("fake"));

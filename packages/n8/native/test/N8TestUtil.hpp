@@ -29,6 +29,14 @@ bool waitUntil(Pred pred, int ms = 3000) {
     return pred();
 }
 
+// The cart running a game on `mapper`, as the FPGA config block's map_idx says it (0: no expansion audio).
+inline void runGame(FakeN8& dev, int mapper = 0) {
+    std::lock_guard<std::mutex> l(dev.mu);
+    dev.menu   = false;
+    dev.cfg[0] = static_cast<std::uint8_t>(mapper & 0xFF);                // map_idx low 8
+    dev.cfg[2] = static_cast<std::uint8_t>(((mapper >> 8) & 0x0F) << 4);  // map_idx high nibble
+}
+
 // Where `entry` first appears in the cart's log, or the log's length when it never does.
 inline std::ptrdiff_t logIndex(FakeN8& dev, const std::string& entry) {
     std::lock_guard<std::mutex> l(dev.mu);

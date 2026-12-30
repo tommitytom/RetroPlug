@@ -1052,10 +1052,6 @@ desktop and the Pico.
 
 ### C++ tests: counts that vary, two FakePorts, long files
 
-- [N8Host.test.cpp](../packages/n8/native/test/N8Host.test.cpp) and
-  [N8CartLink.test.cpp](../packages/n8/native/test/N8CartLink.test.cpp) each keep a `FakePort` that re-implements part
-  of [FakeN8.hpp](../packages/n8/native/test/FakeN8.hpp). Replacing them rewrites the tests, so it needs a
-  per-assertion coverage review.
 - Six test files run past 1,600 lines; [BoxHost.test.cpp](../packages/native/test/device-mode/BoxHost.test.cpp) and
   [EngineGraph.test.cpp](../packages/native/test/engine-graph/EngineGraph.test.cpp) have the cleanest seams.
 - [packs-cart-hint.test.ts](../packages/retroplug/test-ui/packs-cart-hint.test.ts) still pumps a fixed tick count
