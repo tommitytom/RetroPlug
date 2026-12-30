@@ -86,7 +86,7 @@ function n8MenuChildren(host: UiHost, cfg: N8Config, ctx: MenuBuildContext): Men
   // only through it), and a job reads disconnected while it runs, so `connected` blips false mid-job; `busy` keeps the
   // block put. After a ROM load streaming stays stopped (a new game booted), so the block hides until you reconnect.
   // The project's driven cart, whichever instance's menu is showing: the cart is the PROJECT's (the document places
-  // one, for the first system that drives it), so a menu of another system still reaches it, as it always has.
+  // one, for the first system that drives it), so a menu of another system still reaches it.
   const cart = projectCart(host);
   if (cart && (cfg.connected || busy)) {
     // Load ROM needs the cart at its menu; the battery rows reach its SD card's save file for the driven ROM (see
@@ -94,7 +94,7 @@ function n8MenuChildren(host: UiHost, cfg: N8Config, ctx: MenuBuildContext): Men
     // game next boots - so restore first, then load.
     items.push(
       separator("n8-sep-sd"),
-      // The dialog offers every console's ROM globs, as it always has: the filter is the product's ROM list (what a
+      // The dialog offers every console's ROM globs: the filter is the product's ROM list (what a
       // project can load), which only the shell's console registry can name, and a package may not read it.
       action("n8-load-rom", "Load ROM to N8...", () =>
         browseThen(host, { title: "Load ROM to N8", patterns: [...ctx.romPatterns] },

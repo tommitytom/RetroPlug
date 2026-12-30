@@ -9,7 +9,7 @@
 //
 // A system whose integration has no playback reads "no sync mode, no signature, no timing table, no reader", and the
 // gate is the ROM's ROLES, not its battery: a ROM whose title names no tracker reads none of the four even beside a
-// battery a tracker could read, which is the widening section 6's E3 records (test/tracker/playback-absent.test.ts
+// battery a tracker could read (section 6's E3; test/tracker/playback-absent.test.ts
 // pins what LSDj's own functions answer for a battery that is not its own, which is the same answer but for a
 // different reason).
 

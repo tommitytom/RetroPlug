@@ -5,7 +5,7 @@
 // PROJECT state, not machine state (decision 5): a setup travels with the file, and the stored names are matched
 // against what the machine lists when the project loads (portMatch.ts), so opening somebody else's project opens the
 // ports it names where they exist. A fresh project has none - the virtual ports only - which is what a standalone that
-// was never told otherwise played, and deliberate: opening every input by default makes anything plugged in a source,
+// was never told otherwise plays, and deliberate: opening every input by default makes anything plugged in a source,
 // and a control surface's free-running clock then drives the host tempo.
 //
 // The entries are objects (`{ name }`) rather than bare strings so per-device routing can add a field later without a
@@ -42,7 +42,7 @@ export const DEFAULT_CLOCK_BPM = 120;
 const isObject = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === "object" && !Array.isArray(v);
 
-/** One entry as an object: a bare name a first draft of the shape used reads as its object, and an entry keeps every
+/** One entry as an object: a bare name reads as its object, and an entry keeps every
  *  field it carried beside `name`. */
 function portEntry(entry: unknown): MidiPortEntry | null {
   if (typeof entry === "string") return entry ? { name: entry } : null;

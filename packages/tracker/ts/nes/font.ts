@@ -1,7 +1,7 @@
 // risa font (CHR) helpers. A font slot is one 8 KB CHR bank of 512 NES 2bpp tiles. Replace is whole-bank
-// (the .chr interop file is exactly the raw 8192 bytes — no header), handled by RisaRom.setChrFontSlot.
-// The tile codec here is PLANAR (bytes 0-7 = bitplane 0 rows 0-7, bytes 8-15 = bitplane 1) — unlike GB's
-// interleaved row pairs — and exists for inspection/tests. Ported from risa's font_editor/model.js.
+// (the .chr interop file is exactly the raw 8192 bytes, no header), handled by RisaRom.setChrFontSlot.
+// The tile codec here is PLANAR (bytes 0-7 = bitplane 0 rows 0-7, bytes 8-15 = bitplane 1), unlike GB's
+// interleaved row pairs, and exists for inspection/tests. Ported from risa's font_editor/model.js.
 
 import { TILE_BYTES } from "./constants";
 

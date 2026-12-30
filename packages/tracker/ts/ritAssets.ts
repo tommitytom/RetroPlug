@@ -1,11 +1,9 @@
-// What the `risa-assets` and `bliptoaster-assets` roles have in common, which turned out to be nearly all
+// What the `risa-assets` and `bliptoaster-assets` roles have in common, which is nearly all
 // of it: the override shape, its zod schema, and the patcher that folds one override onto an open ROM. The roles
 // themselves are the carts' (they name their own ROM view); this is the shared "rit" asset contract.
 //
 // The two carts expose the same asset surface - a 7-role theme table, 8 KB CHR font banks, 8 KB DMC kit
-// banks - so the two roles had grown ~120 verbatim lines apart from the class name and one constant that
-// both spell 0x2000. BlipToaster's override interface was already declared with `theme?: RisaTheme`,
-// which is the clearest statement that these were one type wearing two names.
+// banks - so their two roles differ only in the class that opens the ROM, and one override type serves both.
 //
 // LSDj is not here. Its assets are kits, palettes and font IMAGES, its overrides carry colorSets rather
 // than a theme, and it validates by trial-applying to a parsed ROM rather than by length. Sharing a name
@@ -22,16 +20,16 @@ import { isBankPopulated } from "./nes/kitBank";
 export { CHR_BANK_SIZE };
 
 /** One asset override for `slot`. THEMES are palette indices, stored INLINE as a readable `theme` object
- *  (name + 7 "0xNN" role indices — no file, no base64). FONTS and KITS are binary, so they LINK their file
+ *  (name + 7 "0xNN" role indices: no file, no base64). FONTS and KITS are binary, so they LINK their file
  *  on disk by `path` (a `.chr` bank / a pre-built 8 KB `.rkit` DMC bank, read at construct). A kit override
  *  with `erase: true` empties the slot instead (a "delete this kit" override). `name` is a display label. */
 export interface RitAssetOverride {
   type: "theme" | "font" | "kit";
   slot: number;
   name?: string;
-  theme?: RisaTheme; // theme — stored inline (7 palette-index roles, no file)
-  path?: string; // font / kit — the .chr / .rkit bank file on disk
-  erase?: boolean; // kit — empty the slot instead of linking a bank
+  theme?: RisaTheme; // theme: stored inline (7 palette-index roles, no file)
+  path?: string; // font / kit: the .chr / .rkit bank file on disk
+  erase?: boolean; // kit: empty the slot instead of linking a bank
 }
 
 /** The override list a `*-assets` role config carries, typed for the `.rit` actions. One raw cast lives here, so the

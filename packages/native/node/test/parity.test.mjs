@@ -7,7 +7,7 @@
 //   cmake --build build --target retroplug-cli -j$(nproc)
 //   ./build.sh -DRETROPLUG_NODE_ADDON=ON   (then: cmake --build build --target retroplug-node)
 //
-// This is the real assertion of the spike. "It works on Node" is weak; "it produces byte-identical
+// This is the real assertion. "It works on Node" is weak; "it produces byte-identical
 // results to the shipping QuickJS host over binary, structs, vectors, optionals and error envelopes"
 // is the claim that matters, and it is checked here rather than eyeballed.
 

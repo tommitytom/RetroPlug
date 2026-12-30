@@ -1,8 +1,7 @@
-// The host's MIDI fanned out to the systems (what the DSP kernel's `midi-routing` stage ran until B3b, as a script node):
+// The host's MIDI fanned out to the systems, as a script node:
 // one output a system, named by its id, in slot order, since the modes but send-to-all route by a channel's position
 // among them. Each message goes to its systems at its own frame, in the order it came, by routeTarget's arithmetic
-// (midiRouting.ts), the decision the kernel's routeBlockInto made; MidiChannelToInstance's target takes a copy with
-// the channel rewritten to 0.
+// (midiRouting.ts); MidiChannelToInstance's target takes a copy with the channel rewritten to 0.
 //
 // Allocation-free: a message goes on as the view the block handed over, and a rewritten one from a 4-byte buffer
 // made once, through a view of each length made with it. Only a settings change makes the port ids again.
@@ -33,7 +32,7 @@ export const midiRouteNode = defineNode<MidiRouteSettings>({
   settings,
   reshapes: true,
   // Two systems with one id would be one output fed twice, so the layout refuses them (the settings schema has no
-  // way to say so, where the kernel's zod settings refined it).
+  // way to say so).
   ports: (given) => {
     const p: Record<string, PortSpec> = { midiIn: events.in() };
     for (const id of given.systems) {

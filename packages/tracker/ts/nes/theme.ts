@@ -1,7 +1,7 @@
-// risa theme codec — a faithful port of risa's tools/rom_patcher/src/theme/{codec.js,palette.js}. A theme
+// risa theme codec: a faithful port of risa's tools/rom_patcher/src/theme/{codec.js,palette.js}. A theme
 // is NOT RGB: it's 7 named roles, each a 6-bit index (0x00..0x3F) into the fixed 64-entry NES master
 // palette, plus a 4-char ASCII name. The on-ROM form is a 7-byte record + a 4-byte name; the interchange
-// / inline-override form is readable JSON with "0xNN" role strings (the .rit shape — no base64).
+// / inline-override form is readable JSON with "0xNN" role strings (the .rit shape, no base64).
 
 import { ROLES, THEME_NAME_SIZE, THEME_RECORD_SIZE, THEME_VERSION, NES_PALETTE } from "./constants";
 import type { RisaTheme } from "./types";

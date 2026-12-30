@@ -158,9 +158,9 @@ export type ConfigRow = { readonly key: string; readonly label: string } & (
 );
 
 /** A row over a system's role config: what the shell renders as a cycler and edits with systems.setRoleConfig. Its id
- *  is the row's menu id, byte-identical to the hand-built row it replaces. */
+ *  is the row's menu id. */
 export type RoleRow = ConfigRow & {
-  /** The row id, byte-identical to today's ("sys-model"). */
+  /** The row id, the menu id ("sys-model"). */
   readonly id: string;
   /** The role kind whose config holds `key` ("sameboy", "lsdj-sync"). */
   readonly role: string;
@@ -351,7 +351,7 @@ export function nearestIndex(steps: readonly number[], value: number): number {
   return best;
 }
 
-/** Whether a value of the wrong type reads as the schema's default: the shell's long-standing rule, so a project
+/** Whether a value of the wrong type reads as the schema's default: the shell's rule, so a project
  *  written with a string where a number belongs shows the default rather than a blank. */
 function typed(value: unknown, fallback: unknown): unknown {
   return typeof value === typeof fallback ? value : fallback;

@@ -5,7 +5,7 @@
 //
 // `Platform` and `Core` are the two axes a loaded system carries, and they are open string aliases: the registered
 // descriptors are the authority for which ids exist (the shell validates a stored project's platform against them),
-// and a closed union here would put the list of consoles in the contract, which is what the split removes. They stay
+// and a closed union here would put the list of consoles in the contract. They stay
 // declared in ./platform.ts, which the role contract and ConstructSpec import; this module re-exports them so a console
 // package names them from one place.
 import type { Core, Platform } from "./platform";

@@ -38,7 +38,7 @@ export class KitSpecError extends Error {
 }
 
 // The effect's enums as the nodes label them (the kebab-case of the kernel enumerator, rp.dsp.biquad's `type` and
-// rp.dsp.dither's `algorithm`), keyed by the spec's spelling (the rp::lsdj enum names reflect-cpp decodes).
+// rp.dsp.dither's `algorithm`), keyed by the spec's spelling (kitEffect.ts's).
 const FILTER_TYPES: Readonly<Record<string, string>> = {
   LowPass: "low-pass",
   HighPass: "high-pass",

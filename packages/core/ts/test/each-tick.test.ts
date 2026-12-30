@@ -23,7 +23,7 @@ test("walkTicks emits a drift-free 24-PPQN clock (24 / 24 / 0 across two blocks 
   expect(b1[23].t).toBe(23);
   expect(nextTick).toBe(24);
 
-  // Block 2 (beat 1): ticks 24..47 — the boundary tick 24 fires exactly once (drift-free).
+  // Block 2 (beat 1): ticks 24..47: the boundary tick 24 fires exactly once (drift-free).
   const b2: number[] = [];
   nextTick = walkTicks(block(1.0, true), 24, nextTick, (t) => b2.push(t));
   expect(b2.length).toBe(24);

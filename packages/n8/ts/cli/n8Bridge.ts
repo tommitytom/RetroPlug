@@ -1,5 +1,5 @@
-// `retroplug-cli n8-bridge` - stream live MIDI to a physical Everdrive N8 Pro over USB, entirely in TS (it replaced the
-// native subcommand). The bridge loop itself is the pack's `/bridge` entry, which risa's n8-sync drives too.
+// `retroplug-cli n8-bridge` - stream live MIDI to a physical Everdrive N8 Pro over USB, entirely in TS. The bridge loop
+// itself is the pack's `/bridge` entry, which risa's n8-sync drives too.
 import type { CliHost, CliTool } from "@retroplug/core/cliTool";
 import { COMMON_FLAGS, printInputs, runBridge } from "../bridge";
 

@@ -89,8 +89,8 @@ export function isAbsolute(p: string): boolean {
   return /^([a-zA-Z]:[\\/]|[\\/])/.test(p);
 }
 
-/** Shorten `s` (e.g. a long directory path) to at most `maxLen` characters by eliding the middle with a
- *  single `…`, keeping the start and end, for display in the narrow menu. A no-op when it already fits.
+/** Shorten `s` (e.g. a long directory path) to at most `maxLen` characters by eliding the middle with
+ *  `...`, keeping the start and end, for display in the narrow menu. A no-op when it already fits.
  *  The end (the target folder) keeps the extra character on an odd budget. */
 // ASCII "..." for the elision marker: the LVGL menu font has no "…" (U+2026) glyph (it renders as a tofu
 // box), and ".." would read as the parent-directory token inside a path.

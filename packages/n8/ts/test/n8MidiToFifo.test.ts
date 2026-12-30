@@ -1,5 +1,5 @@
 // rp.n8.midi-to-fifo (../n8MidiToFifoNode.ts): every routed MIDI message, whole, to a NES core's MIDI input
-// and its N8 FIFO, as the DSP kernel's nes-n8-midi role forwarded it until B3b.
+// and its N8 FIFO.
 import { test, expect } from "@retroplug/testing";
 import { NodeRig, on } from "@retroplug/testing/rig";
 import { N8_MIDI_TO_FIFO_NODE_TYPE, n8MidiToFifoNode } from "../n8MidiToFifoNode";

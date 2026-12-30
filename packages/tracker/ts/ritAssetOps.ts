@@ -1,7 +1,7 @@
 // The shared `.rit` asset menu actions (docs/modular-graph-phase-f4b-design.md section 4.4): risa and BlipToaster carry
 // the SAME asset surface - a theme table, 8 KB CHR font banks and 8 KB DMC kit banks - down to the file formats
-// (.rit / .chr / .rkit), the validation constants and the inline-vs-by-path split. Their two Export/Replace pairs were
-// four functions that differed only in which class parsed the ROM and which role kind the override was written to, so
+// (.rit / .chr / .rkit), the validation constants and the inline-vs-by-path split. Their Export/Replace differ only in
+// which class parses the ROM and which role kind the override is written to, so
 // those are the two things a cart supplies through `RitAssetOps`.
 //
 // It lives here rather than in risa because BlipToaster does not depend on risa (risa's own rom/index.ts says so), and
@@ -31,10 +31,10 @@ export interface RitAssetRomReader {
 }
 
 /** An override's linked bank, or null when the link is broken. A `.rkit` / `.chr` override records a PATH, and the user
- *  is free to move or delete that file afterwards - at which point Export used to produce nothing at all, silently,
- *  because a null read fell through the `if (bytes && bytes.length)` guard with no message. Returning null here lets
+ *  is free to move or delete that file afterwards - and a null read passed on would make Export produce nothing at all,
+ *  silently. Returning null here lets
  *  the caller fall back to the base ROM's own bank, which is both useful (that is the asset the cart will actually boot
- *  with once the dead override is removed) and what the LSDj copy of these actions has always done. */
+ *  with once the dead override is removed), and what LSDj's Export does too. */
 const readLinked = (host: Host<"files">, path: string | undefined): Uint8Array | null =>
   path ? host.files.readFile(path) : null;
 

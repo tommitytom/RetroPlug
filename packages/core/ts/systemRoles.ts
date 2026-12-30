@@ -3,9 +3,7 @@
 // system (a backend's own knobs, or an optional feature like LSDj) is a role, so the
 // core stays free of backend/LSDj knowledge. Extensions populate a kind-keyed
 // RoleRegistry; a console package contributes its own system roles through its app module, and the live registry
-// (packages/retroplug/src/generated/packages.ts) hands them over. Ports the shape of native RoleConfig
-// (RoleConfig.hpp), a
-// tagged union on "kind", into a runtime registry, minus the hardcoded if/else chains.
+// (packages/retroplug/src/generated/packages.ts) hands them over.
 //
 // Two categories: "system" roles carry a backend's emulator settings (attached by
 // backend kind); "feature" roles are behaviors attached by a ROM provider. What a role
@@ -63,11 +61,11 @@ export interface RoleConfigSchema {
 export interface RoleType {
   kind: string;
   category: RoleCategory;
-  /** The zod schema for this role's config — the single source of truth for its
+  /** The zod schema for this role's config: the single source of truth for its
    *  shape, defaults, and clamping. */
   schema: RoleConfigSchema;
   /** A load-time hook: transform the resolved `ConstructSpec` just before the core is instantiated
-   *  (after paths + any seed blobs are resolved). ADDITIVE by contract — seed data that is otherwise
+   *  (after paths + any seed blobs are resolved). ADDITIVE by contract: seed data that is otherwise
    *  absent (e.g. a fresh LSDj cart gets a valid empty sav), never clobber what's already there.
    *  Runs only for roles actually attached to the system, so it's inherently ROM-gated. `config` is this
    *  role's own config (e.g. an LSDj asset-override list), and `host` the two groups a hook may use: the
@@ -111,10 +109,10 @@ export interface RoleDerive {
 }
 
 /** What a ROM provider inspects to decide feature roles: the platform + core, the ROM
- *  header (cartridge title at 0x134), and the embedded-ROM marker — "" for a file-backed
- *  ROM, else the baked-in synth's id (e.g. "mgb"). The marker is the ONLY signal for an
+ *  header (cartridge title at 0x134), and the embedded-ROM marker ("" for a file-backed
+ *  ROM, else the baked-in synth's id, e.g. "mgb"). The marker is the ONLY signal for an
  *  embedded ROM, whose bytes never reach TS, so its header is empty. (Built-in providers
- *  match on ROM identity — header/marker — but `platform`/`core` are here for extensions.) */
+ *  match on ROM identity (header/marker), but `platform`/`core` are here for extensions.) */
 export interface RomContext {
   platform: Platform;
   core: Core;

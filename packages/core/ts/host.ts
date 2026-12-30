@@ -318,7 +318,7 @@ export interface AudioDescription {
 }
 
 /** The audio device the standalone owns. A host that has no audio device of its own (the plugin, the DPF standalone,
- *  the UI harness) does not offer the group at all, so the rows that read it disappear as they always did. */
+ *  the UI harness) does not offer the group at all, so the rows that read it disappear. */
 export interface AudioDeviceHost {
   describe(): AudioDescription | null;
   /** One backend's drivers and devices, on demand: the sibling of the backend in force, whose library this call is the

@@ -3,9 +3,8 @@
 // lvgljs-ui's registerComponent is declared as returning `ComponentType<Props> | string` (it returns the tag
 // name), which JSX can't render without a cast, and its prop types leave out what we actually pass (`ref`,
 // a Canvas's buffer handle) and misspell the event method (`stopPropogation`; native defines
-// `stopPropagation`). So every call site used to cast its component `as any`. The casts live here instead,
-// once, behind prop types that describe what native really accepts - so a misspelt prop on a row or a canvas
-// is a type error again.
+// `stopPropagation`). The casts live here, once, behind prop types that describe what native really accepts - so a
+// misspelt prop on a row or a canvas is a type error again.
 //
 // Alignment needs nothing here: lvgljs-ui exports EAlignType (EAlignType.ALIGN_CENTER, ...).
 
@@ -24,8 +23,8 @@ export interface LvKeyEvent extends LvEvent {
 }
 
 /** lv_image_inner_align (lv_image.h). Not exported by the binding, whose own Canvas docs number it one too
- *  high. CONTAIN fits the frame inside the widget keeping aspect (letterboxing); COVER (14) fills and crops,
- *  which is what cropped the sides / top and bottom when this was 14. */
+ *  high. CONTAIN fits the frame inside the widget keeping aspect (letterboxing); COVER (14) fills and crops
+ *  the sides or the top and bottom. */
 export const LV_IMAGE_ALIGN_CONTAIN = 13;
 
 /** Position a child against its parent (layering overlays on a tile), `type` an EAlignType value. Two

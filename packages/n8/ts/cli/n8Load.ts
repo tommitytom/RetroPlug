@@ -1,8 +1,7 @@
 // `retroplug-cli n8-load` - load + boot a ROM on a physical Everdrive N8 Pro over USB by driving its
-// on-device menu, plus the SD/SRAM helpers. The TS replacement for the native cli/N8Load.cpp (retired in
-// Phase 4): same flag interface, so every documented `n8-load ...` invocation keeps working. It opens the cart as a
+// on-device menu, plus the SD/SRAM helpers. It opens the cart as a
 // session of the N8 pack's facet (@retroplug/n8's createN8Client), whose protocol runs in the host (n8/Edio.hpp).
-// `--show-song` is new (decode the live cart battery via the pure-TS risa/LSDj codecs).
+// `--show-song` decodes the live cart battery via the pure-TS risa/LSDj codecs.
 import type { CliHost, CliTool } from "@retroplug/core/cliTool";
 import {
   createN8Client,
@@ -123,9 +122,9 @@ function printMapConfig(cfg: N8MapConfig): void {
   );
 }
 
-// Work out which 8 KB of the CHR chip the RUNNING game's PPU is fetching, for --dump-chr / --patch-chr. Both
-// used to assume "ADDR_CHR + 0" and call it bank 0, which is only ever right for an unbanked CHR-ROM cart: a
-// CHR-RAM cart's pixels live in the upper 4 MB of the same chip (see CHR_RAM_OFFSET), so that read returned
+// Work out which 8 KB of the CHR chip the RUNNING game's PPU is fetching, for --dump-chr / --patch-chr. Assuming
+// "ADDR_CHR + 0" is bank 0 is only right for an unbanked CHR-ROM cart: a
+// CHR-RAM cart's pixels live in the upper 4 MB of the same chip (see CHR_RAM_OFFSET), so that read returns
 // leftover N8 OS font - plausible bytes, wrong data, no error. The running cart's own FPGA config says which
 // it is, so this asks the device rather than guessing.
 function resolveChr(n8: N8, args: string[]): { window: ChrWindow; palette: Uint8Array } {
@@ -280,7 +279,7 @@ export const n8LoadTool: CliTool = {
     const getFileDest = getFile != null ? positional(args) : undefined;
     if (getFile != null && !getFileDest)
       throw new Error("--get-file requires a local destination: --get-file <sd-path> <local-dest>");
-    // --put-file <local-src> <sd-path>: the mirror image — source first, destination second, so the
+    // --put-file <local-src> <sd-path>: the mirror image: source first, destination second, so the
     // flag operand is the LOCAL file here and the positional is the SD path.
     const putFileDest = putFile != null ? positional(args) : undefined;
     if (putFile != null && !putFileDest)

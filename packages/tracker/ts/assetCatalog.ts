@@ -1,9 +1,9 @@
-// A console-agnostic "asset catalog" — the shared shape LSDj and risa both expose over their base ROM's
+// A console-agnostic "asset catalog": the shared shape LSDj and risa both expose over their base ROM's
 // replaceable assets (kits, palettes/themes, fonts), so the asset menu's uniform rows (Export / Replace /
 // Delete-for-kits / Remove-Override) can be built once and the effective-slot merge lives in one place. Assets
 // ride a per-system NON-DESTRUCTIVE override list (the `*-assets` role config); the catalog knows only the
 // base ROM's slots (baseSlots) + the asset types it exposes. The effective view (base overlaid with overrides)
-// is effectiveAssets. The per-console FILE actions (Export/Replace — which own file formats + the file dialog)
+// is effectiveAssets. The per-console FILE actions (Export/Replace, which own file formats + the file dialog)
 // stay in the UI menu layer, exactly like SongCatalog's Export/Replace/Add. Concrete catalogs: each cart's own
 // (packages/lsdj's and risa's ts/ trees), contributed through its package's app module; resolution rides the shell's
 // packages/retroplug/src/trackerRegistry (resolveAssetCatalog), over the product's generated list.
@@ -20,7 +20,7 @@ export interface AssetSlotRow extends AssetSlot {
   overridden: boolean;
 }
 
-/** The loose common shape of an asset override entry — the subset the generic menu reads (type/slot/name/erase).
+/** The loose common shape of an asset override entry: the subset the generic menu reads (type/slot/name/erase).
  *  The per-console file-actions build the concrete typed entries (LsdjAssetOverride / RisaAssetOverride), whose
  *  extra fields (path / colorSets / theme / lsdprjKit) ride through untouched (structurally assignable here). */
 export interface AssetOverride {
@@ -49,13 +49,13 @@ export interface AssetCatalog {
   readonly assetRole: string;
   /** The asset types this console exposes, in menu order. */
   readonly types: AssetTypeInfo[];
-  /** The base ROM's slots for one asset type (name-fallbacks applied) — [] when the ROM can't be parsed. */
+  /** The base ROM's slots for one asset type (name-fallbacks applied), [] when the ROM can't be parsed. */
   baseSlots(romBytes: Uint8Array, kind: string): AssetSlot[];
-  /** Optional per-ROM override of `types` — for a console whose `addable`/`maxSlots` depend on the cart
+  /** Optional per-ROM override of `types`, for a console whose `addable`/`maxSlots` depend on the cart
    *  (e.g. BlipToaster: single-kit on NROM, addable/16 on a banking build). Defaults to `types` when absent. */
   resolveTypes?(romBytes: Uint8Array): AssetTypeInfo[];
 
-  /** Does this role config ask for anything — i.e. is there an edit to BAKE? Defaults to "the override list is
+  /** Does this role config ask for anything, i.e. is there an edit to BAKE? Defaults to "the override list is
    *  non-empty", which is the answer for every console that persists nothing else. A console that does (
    *  BlipToaster's settings block) must override this, or its bake rows stay greyed out with a pending edit. */
   hasEdits?(config: Record<string, unknown> | undefined): boolean;
@@ -77,7 +77,7 @@ export interface AssetCatalog {
 }
 
 /** The effective slots of one asset type: base slots overlaid with the override list. A `kind` override with
- *  `erase` empties its slot; otherwise it marks the slot overridden (and may add a slot the base lacks — kits).
+ *  `erase` empties its slot; otherwise it marks the slot overridden (and may add a slot the base lacks: kits).
  *  Sorted by slot. Names: an override prefers its own name, else the base name, else "`${noun} ${slot}`". */
 export function effectiveAssets(base: AssetSlot[], overrides: AssetOverride[], kind: string, noun: string): AssetSlotRow[] {
   const rows = new Map<number, AssetSlotRow>();
@@ -94,7 +94,7 @@ export function effectiveAssets(base: AssetSlot[], overrides: AssetOverride[], k
   return [...rows.values()].sort((a, b) => a.slot - b.slot);
 }
 
-/** Read the override list off a `*-assets` role config (empty when absent/invalid) — console-agnostic. */
+/** Read the override list off a `*-assets` role config (empty when absent/invalid), console-agnostic. */
 export function readAssetOverrides(config: Record<string, unknown> | undefined): AssetOverride[] {
   const raw = config?.overrides;
   return Array.isArray(raw) ? (raw as AssetOverride[]) : [];

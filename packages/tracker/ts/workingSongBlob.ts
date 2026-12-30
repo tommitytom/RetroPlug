@@ -8,7 +8,7 @@
 // carries the parked image beside the savestate instead, and loading parks it again.
 //
 //   0   4  "RPWS"
-//   4   1  version (1)
+//   4   1  version (3)
 //   5   1  flags: 1 = edited, 2 = settings present, 4 = slot present
 //   6   2  block length (LE)
 //   8   n  block
@@ -19,7 +19,7 @@
 import type { WorkingSongImage } from "./songCatalog";
 
 const MAGIC = [0x52, 0x50, 0x57, 0x53]; // "RPWS"
-const VERSION = 3; // 2 added the song count, 3 the above-fingerprint; neither older form ever shipped
+const VERSION = 3; // the one version read
 const NAME_LEN = 8;
 const ECHO_LEN = 8;
 const SETTINGS_LEN = 7;

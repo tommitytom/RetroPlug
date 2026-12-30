@@ -1,4 +1,4 @@
-// A console-agnostic "song catalog" — the shared shape LSDj and risa both expose over their battery/sav
+// A console-agnostic "song catalog": the shared shape LSDj and risa both expose over their battery/sav
 // bytes, so the recent list can surface each project's song name and the Songs menu's uniform rows
 // (Load / Delete / reorder) can be built once. Every op is BYTE-LEVEL (both consoles deliberately avoid
 // the lossy decoded-song model for song management): it takes the live SRAM image and returns a NEW image
@@ -73,10 +73,10 @@ export type WorkingSongCommit =
 export interface SongCatalog {
   /** The role kind that identifies this console on a system (the menu-gate marker, e.g. "lsdj-sync"/"risa"). */
   readonly markerRole: string;
-  /** The saved songs in the catalog (index + name) — a cheap header-only walk; [] when there's no catalog.
+  /** The saved songs in the catalog (index + name): a cheap header-only walk; [] when there's no catalog.
    *  Works on ANY sav image (not just the loaded system's), so it also enumerates an import source. */
   list(sav: Uint8Array): SongInfo[];
-  /** True when `bytes` is a valid, readable save of THIS console — the gate for importing songs from it (a
+  /** True when `bytes` is a valid, readable save of THIS console: the gate for importing songs from it (a
    *  wrong-console / corrupt buffer is rejected). Format-version tolerant: any parseable save passes. */
   isValidSav(bytes: Uint8Array): boolean;
   /** Copy the songs at the given SOURCE `indices` (into `source`'s `list()`) into `target`, byte-exact.
@@ -100,7 +100,7 @@ export interface SongCatalog {
    *  the working song there rather than in the battery: smsggdj reads the cart's own `song_name`, which
    *  is the true source (it is what the cart displays), where the battery alone knows nothing. Absent
    *  when the caller has no live system - an import source, or an offline `.sav` render - and a catalog
-   *  must then fall back to whatever the image can tell it, exactly as before this parameter existed.
+   *  must then fall back to whatever the image can tell it.
    *  LSDj and risa ignore it entirely; their working song IS in the image. */
   workingName(sav: Uint8Array, ram?: Uint8Array): string | null;
   /** DESCRIBE the live working song, for the Songs menu's synthetic row: its display name, and whether it is
@@ -108,11 +108,10 @@ export interface SongCatalog {
    *  there is no readable working song.
    *
    *  It does NOT decide whether the row is shown - `workingSongDirty` below does, and the menu calls this
-   *  only once that has said yes. Splitting it that way is deliberate: the two questions were previously
-   *  answered from different facts, and the row asked the wrong one. Gating on the LINK byte alone put a
+   *  only once that has said yes. Splitting it that way is deliberate: gating on the LINK byte alone would put a
    *  "[working] MYSONG" row next to an identical "[0] MYSONG" after every host-side load (content the
-   *  same, link cleared), while the case that actually matters - linked, and edited for an hour - got no row
-   *  at all. Content decides both, so the row now appears exactly when there is work to lose.
+   *  same, link cleared), while the case that actually matters - linked, and edited for an hour - would get no row
+   *  at all. Content decides both, so the row appears exactly when there is work to lose.
    *
    *  Optional: only consoles with a separate, readable working-song region implement it (risa). */
   workingSong?(sav: Uint8Array): { name: string; linked: boolean } | null;
@@ -134,9 +133,9 @@ export interface SongCatalog {
    *
    *  Absent (the default) means the working song is part of the image: LSDj keeps it at offset 0, risa in
    *  its own region, so rewriting the `.sav` around a song edit carries it through the reboot untouched
-   *  and only an explicit `load` overwrites it. That is why the shared menu historically guarded Load
-   *  alone. smsggdj breaks the assumption - its working song is work RAM at $C000 and appears nowhere in
-   *  the file - so for it EVERY battery edit is destructive, and the menu has to say so. */
+   *  and only an explicit `load` overwrites it. That is why guarding Load
+   *  alone is enough for them. smsggdj breaks the assumption - its working song is work RAM at $C000 and
+   *  appears nowhere in the file - so for it EVERY battery edit is destructive, and the menu has to say so. */
   readonly workingSongOutsideBattery?: boolean;
   /** Lift the working song out of live work RAM, for a console where it lives there. Null when there is
    *  no RAM, the cart has not booted (see `workingSongReady`), or the build's layout is unknown. */
@@ -186,7 +185,7 @@ export interface SongCatalog {
    *  whose working song can be detached from the catalog; see `workingSongTargets` for who calls it. */
   saveWorkingToSlot?(sav: Uint8Array, index: number): Uint8Array | null;
   /** Reorder the saved songs: move the one at list position `from` to position `to` (positions index into
-   *  `list()`, NOT slot numbers). New bytes, or null on an out-of-range / no-op move. Optional — only consoles
+   *  `list()`, NOT slot numbers). New bytes, or null on an out-of-range / no-op move. Optional: only consoles
    *  whose saved songs can be reordered implement it (risa's positional records; LSDj by swapping slots). */
   reorder?(sav: Uint8Array, from: number, to: number): Uint8Array | null;
 }

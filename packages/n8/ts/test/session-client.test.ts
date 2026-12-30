@@ -1,7 +1,7 @@
 // The N8 pack's client, its session half (@retroplug/n8, packages/n8/ts/index.ts), over a fake RPC call: openN8 opens
 // the port by name and every call of the N8 it answers sends the facet's method on that session's handle
 // (packages/n8/native/src/n8/desktop/N8Rpc.hpp), a reply's failure throws its message (an N8TimeoutError when the N8
-// did not answer, as the TS client it replaced threw), load() is the host's bootRom with its options checked here, and
+// did not answer), load() is the host's bootRom with its options checked here, and
 // the load helpers' direct writes are a memWR and a read-back memRD. The protocol itself is held in C++
 // (retroplug-n8-test), and the facet end to end in test:native (n8-session); this is the TS part alone, in the mock
 // tier.
@@ -89,7 +89,7 @@ test("openN8 opens the port by name, and each call sends the facet's method on i
     "n8MenuStart", "n8MenuVramDump", "n8Close",
   ]);
   expect(sent[0]).toEqual(["n8Open", "/dev/ttyACM0"]);
-  expect(sent[1]).toEqual(["n8Handshake", 7, 300]); // today's handshake timeout, on the session's handle
+  expect(sent[1]).toEqual(["n8Handshake", 7, 300]); // the default handshake timeout, on the session's handle
   expect(sent[3]).toEqual(["n8MemRD", 7, ADDR_SRM, 3]);
   expect(sent[12]).toEqual(["n8ReadData", 7, 2, 0]);
   for (const s of sent.slice(1)) expect(s[1]).toBe(7);
@@ -118,7 +118,7 @@ test("a failed call throws the reply's message, and an N8TimeoutError when the N
     expect((thrown as Error).message).toBe(reply.message);
     expect(thrown instanceof N8TimeoutError).toBe(status === "timeout");
   }
-  // The port's own refusal, as the serial client it replaced threw it.
+  // The port's own refusal, thrown as it is.
   const refused: N8Call = (method, ...params) =>
     method === "n8Open" ? failing("linkDown", `cannot open serial port: ${params[0]}`) : okReply();
   expect(() => createN8Client(refused).openN8("/dev/ttyACM9")).toThrow("cannot open serial port: /dev/ttyACM9");

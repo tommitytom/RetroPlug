@@ -1,7 +1,6 @@
 // What the protocol script nodes' outputs hold in one block, at most, and the bytes-message flag one of them sends
-// (docs/modular-graph-phase-b3b-design.md section 5). The capacities are the DSP kernel node's, port for port, as B3a
-// sized them, since each protocol node's output carries what that kernel output carried for its system; a queue drops
-// what does not fit, and the drop is counted per port.
+// (docs/modular-graph-phase-b3b-design.md section 5). Each protocol node's output carries its own system's traffic;
+// a queue drops what does not fit, and the drop is counted per port.
 import type { QueueCapacity } from "./descriptor";
 
 /** RP_MESSAGE_FLUSH (graph/rp_node.h): a bytes message the device takes only after dropping what it still holds. */
@@ -14,11 +13,11 @@ export const FLUSH = 1;
 // rp.host.midi-in's messages, and its bytes with 8 KiB more for a role's own (a sync role's clock and row bytes, in a
 // block whose forwarded MIDI fills rp.host.midi-in), so a SysEx the host stages whole (a sample upload to a NES build)
 // reaches the system whole. (The most the suites sent through them in one block, measured over test:native with the
-// fixtures, parity included, 2.2 million kernel blocks up to 8192 frames: per system, 18 serial-in bytes and 8
+// fixtures, parity included, 2.2 million blocks up to 8192 frames: per system, 18 serial-in bytes and 8
 // core-MIDI messages holding 4096 bytes, the largest 512.)
 //
 // The rest are sized from the same measurement: per system, 11 core-byte messages holding 11 bytes, 1 button press;
-// 14 host MIDI-out messages holding 70 bytes with the kernel's 4-byte system prefixes; 5 control-surface messages
+// 14 host MIDI-out messages holding 70 bytes with a 4-byte system prefix on each; 5 control-surface messages
 // holding 206 bytes (in one). dsp-bench's densest profile, skipped there, sends 13 messages of 39 bytes a block. Each
 // of these has room for 16 times the messages or more, and the bytes as well, but for the MIDI out's (a decoded MI.OUT
 // stream at its densest, a captured byte every 8 frames: 1024 in 8192). A queue costs 16 bytes a message plus its

@@ -19,7 +19,7 @@ export * from "./audioDraft";
 
 /** Both families, up to what a modern interface actually offers: the 44.1 line (44100/88200/176400) and the 48 line
  *  (32000/48000/96000/192000). Nothing in the path caps at 48k - the cores take whatever rate they are handed - this
- *  is just the starter set the SDL host shipped with. Higher rates cost proportionally more emulation per second, so a
+ *  is just a starter set. Higher rates cost proportionally more emulation per second, so a
  *  low-power device should stay at 48k or below. */
 const AUDIO_RATES = [22050, 32000, 44100, 48000, 88200, 96000, 176400, 192000];
 const AUDIO_BLOCKS = [128, 256, 512, 1024, 2048, 4096];
@@ -150,7 +150,7 @@ function statusKey(host: UiHost): string {
 /** The mount's half (decision 23): hand the device request the `audio` section saved (or the defaults for a file that
  *  never set it) to native, which is the word the startup rendezvous waits for. It lands on the FIRST POLL, not in
  *  `start`: services start in product order and the Launchpad's restore (a claim) is a later package's, so a claimed
- *  port is reserved before anything of ours opens - the order the app always had (claim, then MIDI, then audio). The
+ *  port is reserved before anything of ours opens - the app's order (claim, then MIDI, then audio). The
  *  device itself OPENs at native's own point, after the MIDI stream and the providers' restore, so an apply here only
  *  records what it should open with.
  *

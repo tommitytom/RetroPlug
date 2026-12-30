@@ -27,8 +27,7 @@ export interface AudioSection {
 /** The section's root key in config.json. */
 export const AUDIO_SECTION_KEY = "audio";
 
-/** What an install that never set the section opens with: the compiled-in defaults, which are the ones the SDL app
- *  opened with before the choice was saved at all. */
+/** What an install that never set the section opens with: the compiled-in defaults. */
 export const DEFAULT_AUDIO_SECTION: AudioSection = Object.freeze({
   backend: "auto",
   driver: "",

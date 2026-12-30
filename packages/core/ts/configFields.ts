@@ -8,9 +8,8 @@
 // Config object schemas are STRICT (z.object - unknown keys stripped). Forward-tolerance across config versions comes
 // from field `.default()`s (an old config missing a newly-added field gets the default) plus the version-stamp /
 // refuse-newer detection, NOT from passthrough: an older reader never sees a newer writer's fields (they're refused),
-// and additive fields are filled by defaults. The only other writer is native C++ (a richer/different shape) - that's
-// a translation concern for the real adapter, not loose passthrough. Breaking format changes bump the version and get
-// an explicit raw migration at the load seam.
+// and additive fields are filled by defaults. Breaking format changes bump the version and get an explicit raw
+// migration at the load seam.
 //
 // These fields CLAMP rather than throw (a settings knob shouldn't reject an overflow value - it snaps to the nearest
 // bound), and default when missing or the wrong type, so `schema.parse({})` yields a full default config.

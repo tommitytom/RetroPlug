@@ -1,8 +1,7 @@
 // MenuItem builders - pure data, no LVGL/React, so every tree builder (menuDefs, the full-window prompts,
-// the song-import picker, the file browser) shares one spelling of each row kind. They used to live
-// privately in menuDefs while the overlay builders hand-rolled their own literals, and the copies drifted:
-// a read-only line was `disabled` in one prompt and a focusable no-op in the next, so the cursor landed on
-// it and Enter did nothing.
+// the song-import picker, the file browser) shares one spelling of each row kind. Hand-rolled literals
+// drift: a read-only line that is `disabled` in one prompt and a focusable no-op in the next lets the cursor
+// land on it, and Enter does nothing.
 
 import type { DialogsHost, FileBrowserOpts } from "@retroplug/core/host";
 import type { MenuAction, MenuItem, MenuTree } from "./menuTree";
@@ -30,7 +29,7 @@ export function infoRow(id: string, label: string): MenuItem {
 }
 
 /** A row that expands in place. `onOpen` (optional) runs when it OPENS: attached only when given, so every submenu
- *  without one stays byte-identical to the row it always was. */
+ *  without one carries no key for it. */
 export function submenu(id: string, label: string, children: MenuItem[], onOpen?: () => void): MenuItem {
   return onOpen ? { id, label, kind: "submenu", children, onOpen } : { id, label, kind: "submenu", children };
 }

@@ -43,12 +43,12 @@ export function routeEvent(
   systemCount: number,
 ): { targets: number[]; data: number[] } {
   const data = ev.data;
-  // Native returns early on empty systems and skips size-0 events.
+  // No systems, or a size-0 event: it lands nowhere.
   if (systemCount <= 0 || data.length === 0) return { targets: [], data };
 
   const status = data[0];
   const isSystemMsg = (status & 0xf0) === 0xf0;
-  // System/realtime messages and SysEx have no channel nibble — broadcast unchanged,
+  // System/realtime messages and SysEx have no channel nibble: broadcast unchanged,
   // regardless of routing mode.
   if (isSystemMsg || data.length > MIDI_DATA_SIZE) return { targets: allTargets(systemCount), data };
 
@@ -68,8 +68,8 @@ export function routeEvent(
   }
 }
 
-/** Fan a whole block into per-system inboxes — the shape native produces by calling
- *  `sys->onMidi` per target. Returns an array of length `systemCount`; element `i` is the
+/** Fan a whole block into per-system inboxes, one per system. Returns an array of length
+ *  `systemCount`; element `i` is the
  *  events system `i` receives (rewritten bytes for a MidiChannelToInstance target,
  *  unchanged otherwise). Size-0 events are skipped. */
 export function routeBlock(events: MidiEvent[], mode: MidiRouting, systemCount: number): MidiEvent[][] {
@@ -119,8 +119,8 @@ export function routeTarget(data: ArrayLike<number>, mode: MidiRouting, systemCo
 }
 
 /** The allocation-free hot-path twin of `routeBlock`: fan `events` into caller-owned, PRE-CLEARED
- *  positional `inboxes` (element `i` = system `i`), mutating them in place. The DSP kernel ran it per audio
- *  block until B3b (the routing node routes with `routeTarget` now, the same arithmetic per message), so it
+ *  positional `inboxes` (element `i` = system `i`), mutating them in place. The routing node routes with
+ *  `routeTarget`, the same arithmetic per message. It
  *  inlines the routing arithmetic: no per-event `routeEvent` result object, no `allTargets` array. For every
  *  mode EXCEPT MidiChannelToInstance the delivered event is the ORIGINAL `ev` reference (zero allocation),
  *  which a reader must treat as read-only (a transform rewriting an inbox event would need copy-on-write
@@ -135,7 +135,7 @@ export function routeBlockInto(events: MidiEvent[], mode: MidiRouting, inboxes: 
     if (data.length === 0) continue;
 
     const status = data[0];
-    // System/realtime messages and SysEx have no channel nibble — broadcast unchanged.
+    // System/realtime messages and SysEx have no channel nibble: broadcast unchanged.
     if ((status & 0xf0) === 0xf0 || data.length > MIDI_DATA_SIZE) {
       for (let i = 0; i < systemCount; i++) inboxes[i].push(ev);
       continue;

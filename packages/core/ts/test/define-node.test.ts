@@ -80,8 +80,8 @@ test("refused settings say which field and why, in one line a planner error can 
   expect(message.includes("\n")).toBe(false);
 });
 
-// defineNode still takes a zod schema, which has the same safeParse and toJSONSchema: no production node has used one
-// since B3b took zod out of the script-node bundle, but a node author outside it may. And a zod field can lack a
+// defineNode takes a zod schema too, which has the same safeParse and toJSONSchema: no production node uses one,
+// since the script-node bundle carries no zod, but a node author outside it may. And a zod field can lack a
 // default, which an `s` one cannot.
 test("a zod schema serves as settings too, and every field needs a default", () => {
   const n = defineNode({

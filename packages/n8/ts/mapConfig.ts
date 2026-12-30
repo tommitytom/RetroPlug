@@ -84,7 +84,7 @@ export const chrBankAddr = (cfg: N8MapConfig, bank: number): number =>
 
 /** Resolve the 8 KB CHR window the running game's PPU is fetching from, so a dump or a live patch lands on
  *  the pixels actually on screen. `mapperRegs` is SnifferSnapshot.mapperRegs; `explicitBank` is --chr-bank.
- *  Throws when the bank is genuinely unknown - never falls back to bank 0, which is what made a CHR-RAM dump
+ *  Throws when the bank is genuinely unknown - never falls back to bank 0, which would make a CHR-RAM dump
  *  silently return the N8 OS font. */
 export function resolveChrWindow(cfg: N8MapConfig, mapperRegs: Uint8Array, explicitBank?: number): ChrWindow {
   const bankCount = cfg.chrBanks;

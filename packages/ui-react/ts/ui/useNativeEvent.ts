@@ -1,12 +1,11 @@
-// useNativeEvent — subscribe to a native (lvgljs) event channel for a component's lifetime.
+// useNativeEvent: subscribe to a native (lvgljs) event channel for a component's lifetime.
 //
 // The lvgljs `on`/`off` bus is how native pushes events into the UI (`frame`, `key`, `mouse`,
-// `gamepad-*`, config/project change notifications, file-browser results). The legacy UI wires it with
-// ~7 near-identical inline on/off effects; this collapses them.
+// `gamepad-*`, config/project change notifications, file-browser results).
 //
 // The latest `handler` is kept in a ref and invoked through a stable listener, so passing an inline
-// closure does NOT re-subscribe every render — the on/off pair runs once per (channel) mount. This is
-// the stable-wrapper pattern the legacy Menu uses to avoid churning its bus subscription.
+// closure does NOT re-subscribe every render: the on/off pair runs once per (channel) mount. This is
+// the stable-wrapper pattern, which avoids churning the bus subscription.
 
 import { useEffect, useRef } from "react";
 import { on, off } from "lvgljs";
@@ -20,7 +19,7 @@ export interface NativeEvents {
   /** One render frame; `tickMs` is the LVGL tick (u32, wraps at ~49.7 days) - the UI's only monotonic clock. */
   frame: [tickMs: number];
   /** DPF key code (unshifted code point), press/release, modifier mask (kModifierShift = bit 0). Every
-   *  host sends all three; the standalone once sent two, which a `mod = 0` default hid as "Shift ignored". */
+   *  host sends all three: a `mod = 0` default would hide a host that sends two as "Shift ignored". */
   key: [code: number, press: boolean, mod: number];
   /** DPF button (left=1, right=2, middle=3; the test harness's clickAt sends 0), press/release,
    *  window-space position. Not emitted by SDL. */

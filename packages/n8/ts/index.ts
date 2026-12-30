@@ -179,8 +179,7 @@ export function pickN8Port(ports: N8Port[], explicit: string | undefined): strin
   return n8.port;
 }
 
-// The reply read tolerantly, field by field, as the UI read the hook object it replaces: a host one version apart must
-// not take the submenu down.
+// The reply read tolerantly, field by field: a host one version apart must not take the submenu down.
 function readConfig(raw: unknown): N8LinkConfig {
   const c = (raw ?? {}) as Partial<Record<keyof N8LinkConfig, unknown>>;
   const ports = Array.isArray(c.ports)
@@ -330,7 +329,7 @@ export function createN8Client(call: N8Call): N8Client {
         ports = call("n8ListPorts") as N8Port[] | undefined;
       } catch (e) {
         // A host that mounted no N8 facet answers method-not-found (JSON-RPC -32601): the CLI then says it found no
-        // N8, as the serial client's [] did. Any other failure is the call's own, and reaches the caller.
+        // N8. Any other failure is the call's own, and reaches the caller.
         if (/-32601|Method not found/.test(e instanceof Error ? e.message : String(e))) return [];
         throw e;
       }

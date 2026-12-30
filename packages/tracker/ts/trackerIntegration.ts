@@ -35,10 +35,10 @@ export interface TrackerIntegration {
   /** The role kind the ROM provider attaches that identifies this console (the menu gate). */
   readonly markerRole: string;
   /** The song catalog (the battery), if this console has one. Asset-only consoles (e.g. BlipToaster, a MIDI
-   *  synth with no song battery) omit it — the shared Songs menu is then simply not built. */
+   *  synth with no song battery) omit it: the shared Songs menu is then simply not built. */
   readonly songs?: SongCatalog;
   readonly assets: AssetCatalog;
-  /** The cart's OWN name — its internal ROM title / embedded version marker, NOT the on-disk filename
+  /** The cart's OWN name: its internal ROM title / embedded version marker, NOT the on-disk filename
    *  (e.g. "LSDj v9.4.2" from the GB cartridge title, "risa v2.2.1" from the PRG "RISA V" marker). null
    *  when the ROM bytes carry no recognisable version. */
   romName(rom: Uint8Array): string | null;

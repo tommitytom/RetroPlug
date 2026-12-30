@@ -2,8 +2,8 @@
 //
 // The CHR_RAM fixture is the literal 16 bytes read off the real N8 over USB while the nesvj ROM (iNES mapper
 // 30, 64 KB PRG, 32 KB CHR-RAM, vertical mirroring) was running, so the decode is pinned to a device that
-// really produced it. It is also the regression fixture for the bug this module exists to close: --dump-chr
-// read CHR bank 0 at ADDR_CHR for every cart, which on a CHR-RAM cart is not the game's pixels at all but
+// really produced it. It also guards against what this module exists to prevent: reading
+// CHR bank 0 at ADDR_CHR for every cart, which on a CHR-RAM cart is not the game's pixels at all but
 // leftover N8 OS file-browser font - 8192 plausible bytes, no error.
 import { test, expect } from "@retroplug/testing";
 import { decodeMapConfig, resolveChrWindow, chrBankAddr, describeChrWindow } from "../mapConfig";
@@ -56,7 +56,7 @@ test("a short config block throws rather than decoding garbage", () => {
 
 test("CHR-RAM banks are addressed in the upper 4 MB of the CHR chip, not at ADDR_CHR", () => {
   const cfg = decodeMapConfig(CHR_RAM_CFG);
-  // The whole bug in one assertion: bank 0 of a CHR-RAM cart is NOT ADDR_CHR.
+  // The point in one assertion: bank 0 of a CHR-RAM cart is NOT ADDR_CHR.
   expect(chrBankAddr(cfg, 0)).toBe(ADDR_CHR + CHR_RAM_OFFSET);
   expect(chrBankAddr(cfg, 0) === ADDR_CHR).toBe(false);
   expect(chrBankAddr(cfg, 3)).toBe(ADDR_CHR + CHR_RAM_OFFSET + 3 * 0x2000);

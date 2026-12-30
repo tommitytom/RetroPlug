@@ -1,4 +1,4 @@
-// Shared byte-array helpers for data-safety tests (both consoles previously inlined their own sameBytes).
+// Shared byte-array helpers for data-safety tests.
 // Not a *.test.ts, so the runner ignores it.
 
 /** True when two byte arrays are identical (length + every byte). */

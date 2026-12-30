@@ -1,8 +1,8 @@
 // Reading a config row the way the menu renders it (docs/modular-graph-phase-f4b-design.md section 4.2): the labels a
 // cycler shows, the index a stored value reads as, and the value a step applies. The three fallbacks are the shell's
-// long-standing behaviour, kept byte-identical by a declarative row so a project written by an older build (or by hand)
-// shows what it did: a value of the wrong type reads as the schema default, a choice the list does not hold reads as
-// index 0, and an off-grid number reads as the nearest step.
+// rule, so that a project written by an older build (or by hand) still shows something:
+// a value of the wrong type reads as the schema default, a choice the list does not hold reads as index 0,
+// and an off-grid number reads as the nearest step.
 import { test, expect } from "@retroplug/testing";
 import { nearestIndex, readConfigRow, rowShownFor, rowShownOn, type ConfigRow, type RoleRow } from "../contribution";
 

@@ -1,6 +1,6 @@
 // The N8 pack's client, its streaming-link half (@retroplug/n8, packages/n8/ts/index.ts), over a fake RPC call: each
 // method sends the facet's method with its arguments (packages/n8/native/src/n8/desktop/N8Rpc.hpp), the config reply
-// is read tolerantly as the UI read the hook object it replaces, and a host that did not mount the facet throws from
+// is read tolerantly, and a host that did not mount the facet throws from
 // the call, which is what the UI's hasN8 takes for "no N8 seam". The facet itself is held in C++ (retroplug-n8-test's
 // [n8-rpc] cases); this is the TS part alone, so it runs in the mock tier, with no native host.
 import { test, expect } from "@retroplug/testing";

@@ -30,8 +30,8 @@ export function peak(f32) {
  *
  * Coverage: bootSession (backend + registry + stores), the embedded Game Boy core,
  * an on-disk Game Boy ROM as a second SameBoy system, audio rendering and snapshot reads (binary out).
- * (The addon loads no pack, so a NES, which a console pack runs, cannot run here; the debug facet's NES-only
- * APU read went with it.)
+ * (The addon loads no pack, so a NES, which a console pack runs, cannot run here, and neither can the debug
+ * facet's NES-only APU read.)
  */
 export function runEmu(sdk, gbRom) {
     const s = sdk.bootSession();

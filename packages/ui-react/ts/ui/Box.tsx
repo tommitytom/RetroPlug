@@ -1,11 +1,10 @@
-// Box — a <View> with the LVGL default-theme chrome zeroed out.
+// Box: a <View> with the LVGL default-theme chrome zeroed out.
 //
 // lv_binding_js applies lv_theme_default (DARK) to every lv_obj it creates, which paints a rounded ~grey
 // border and interior padding on a plain <View>. Any full-bleed container that doesn't explicitly reset
 // those leaks a white rounded edge, and the padding pushes a fixed-size child past the viewport so the
-// (also-theme-default) scrollable flag draws a scrollbar. The legacy shell fought this by repeating the
-// same border/radius/padding=0 + overflow:hidden block at every call site (verbatim, ~4×). Box bakes that
-// reset in once and merges the caller's style on top — so `<Box style={{ "border-width": 1 }}>` re-opts
+// (also-theme-default) scrollable flag draws a scrollbar. Box bakes the
+// border/radius/padding=0 + overflow:hidden reset in once and merges the caller's style on top, so `<Box style={{ "border-width": 1 }}>` re-opts
 // into a border, `overflow: "auto"` re-enables scroll, and everything else stays square, padding-free, and
 // non-scrolling by default. Reach for Box instead of <View> for any container.
 
@@ -39,7 +38,7 @@ export function Box({
   onClick?: () => void;
   /** LVGL key events for a Box that is itself a focus-group member (a menu row laid out as columns). */
   onKey?: (event: LvKeyEvent) => void;
-  /** Style merged in while the pointer is over the Box — the container twin of a Text's hover bar. */
+  /** Style merged in while the pointer is over the Box: the container twin of a Text's hover bar. */
   onHoveredStyle?: LvStyle;
   align?: LvAlign;
   /** Forwarded to the View's native ref (findByTestId tagging, canvas handles, …). */
@@ -47,7 +46,7 @@ export function Box({
   children?: ReactNode;
 }) {
   // Only forward the optional props that are actually set. lv_binding_js's prop iterator runs a handler
-  // for every own-key of the props object, and its `align` handler throws on undefined — so an unset
+  // for every own-key of the props object, and its `align` handler throws on undefined, so an unset
   // `align={undefined}` would crash the reconcile. Building the object conditionally keeps unset keys off.
   const props: ViewExProps = { style: { ...CHROME_RESET, ...style } };
   if (innerRef !== undefined) props.ref = innerRef;

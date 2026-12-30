@@ -1,5 +1,5 @@
 // Minimal TAP test harness for the package. Runs under txiki.js
-// (`tjs run <bundle>`), completely independent of the C++/plugin build — the
+// (`tjs run <bundle>`), completely independent of the C++/plugin build: the
 // whole point is to develop the TS application logic against a MOCK backend.
 //
 // A test file imports { test, expect }, registers cases synchronously at module
@@ -9,8 +9,8 @@
 //
 // A case that cannot run - a missing fixture, an absent host capability - calls
 // `skip(reason)` and is reported as `ok N - name # SKIP reason`, NOT as a plain
-// pass. That distinction is the whole point: for a long time these suites logged
-// "# SKIP" to stdout and then returned, so the case printed `ok` and counted as
+// pass. That distinction is the whole point: a case that only logged
+// "# SKIP" to stdout and then returned would print `ok` and count as
 // coverage that never ran.
 
 type TestFn = () => void | Promise<void>;

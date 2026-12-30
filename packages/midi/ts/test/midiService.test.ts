@@ -220,7 +220,7 @@ test("a renumbered port reads checked, and one tap takes the saved name out", ()
 });
 
 test("under All devices a tap on a checked row turns All devices off and takes the port out", () => {
-  // The old rows did nothing visible here (the name was added while every input was already open).
+  // Adding the name alone would change nothing visible here (every input is already open).
   const r = rig();
   r.setSection({ allInputs: true });
   const rows = menu("settings.midi").build(r.host, null, { systems: [], assetRom: () => null, romPatterns: [] });
