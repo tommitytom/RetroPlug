@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# wt — create a git worktree
+# wt: create a git worktree
 #
 # Usage:
 #   wt <branch>            Create or attach worktree on <branch>
@@ -119,7 +119,7 @@ else
         local_exists "$BRANCH" && die "branch '$BRANCH' already exists locally (cannot use with a base argument)"
         remote_exists "$BRANCH" && die "origin/$BRANCH already exists (cannot use with a base argument)"
 
-        # Prefer origin for BASE — origin was just fetched, so it's freshest.
+        # Prefer origin for BASE: origin was just fetched, so it's freshest.
         if remote_exists "$BASE"; then
             BASE_REF="origin/$BASE"
         elif local_exists "$BASE"; then

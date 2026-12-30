@@ -144,7 +144,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # --- Node.js (NodeSource) -----------------------------------------------------
 # The UI + test toolchain (esbuild, gen-rpc-ts, the txiki bundler,
 # build-ui/build-test) runs under Node. Ubuntu 24.04's distro package is Node 18
-# (EOL); install a current major from NodeSource instead — it replaces
+# (EOL); install a current major from NodeSource instead, it replaces
 # /usr/bin/node in place, so CMake's cached NODE_EXECUTABLE stays valid. Node 26
 # unbundled corepack, so install it from npm and enable it; pnpm is then resolved
 # from the repo's "packageManager" field (see package.json), the single source of
@@ -172,7 +172,7 @@ RUN set -eux; \
 
 # --- cc65: 6502/NES toolchain (ca65/cc65/ld65) for building NES test ROMs such as BlipToaster's
 # (its repo's `make all-mappers`). The distro package (2.19-1, 2020) predates the `c_sp` C-stack-pointer
-# rename that modern NES crt0 code targets, so it builds a subtly-broken ROM — build a pinned source
+# rename that modern NES crt0 code targets, so it builds a subtly-broken ROM; build a pinned source
 # snapshot into /usr/local instead. cc65 ships no prebuilt Linux binaries, hence the from-source build.
 # See tools/sync-cli-to-bliptoaster.sh and tools/build-cli-sdk.mjs.
 ARG CC65_COMMIT=cc3c40c54e51b2d9a22b63c85c418a2b11763377
@@ -272,7 +272,7 @@ RUN set -eux; \
 
 # --- Reaper: DAW used as an audio-analysis surface via reaper-mcp-server,
 # and as a headless host for ReaScript-driven fixture generation. The Linux
-# build is a self-contained tarball — extract to /opt and symlink the binary.
+# build is a self-contained tarball; extract to /opt and symlink the binary.
 ARG REAPER_VERSION=7.73
 RUN set -eux; \
 	REAPER_DIGITS="$(echo "${REAPER_VERSION}" | tr -d '.')"; \

@@ -135,9 +135,9 @@ jobs:
       # script builds by name in the desktop build above (it is in no default target). The Pico SDK is pinned to the
       # tag the devcontainer's is, and the check needs none of its submodules; reflect-cpp comes from the desktop build
       # above, at the desktop's pin. x86 linux alone carries it: the image is the same from any host.
-      # A stalled package mirror once held this install for 55 minutes with no output, twice in a row (2026-11-24), when
-      # it normally takes about 16, and on 2026-11-26 the runner's EC2 mirror stalled on the 463 MB
-      # libstdc++-arm-none-eabi-newlib through both attempts, twice in a row. So the packages' .deb files are cached,
+      # This install takes about 16 minutes when the mirrors are healthy, but a stalled package mirror can hold it for
+      # most of an hour with no output, and the runner's EC2 mirror can stall on the 463 MB
+      # libstdc++-arm-none-eabi-newlib through both attempts. So the packages' .deb files are cached,
       # keyed on the candidate versions, and apt reads and writes them in that cache directory: a run with a warm cache
       # downloads nothing. A cold download still has apt drop a connection that sends nothing for a minute and retry it,
       # a held dpkg lock fails rather than waits, each attempt is bounded, the second attempt goes to the primary archive
@@ -254,7 +254,7 @@ jobs:
             build/bin/retroplug-vst2.so
             build/bin/retroplug-sdl
 
-  # Native arm64 Linux build — the Raspberry Pi target (Pi 3/4/5, Zero 2, on the
+  # Native arm64 Linux build: the Raspberry Pi target (Pi 3/4/5, Zero 2, on the
   # 64-bit Raspberry Pi OS). Mirrors the `linux` job on a free arm64 runner; the
   # whole tree already builds arm64 (the macOS job ships an arm64 slice), so this
   # is mostly the same recipe with three swaps: the arm64 runner, RGBDS built
@@ -435,7 +435,7 @@ jobs:
   # every PR gives x86_64 compile coverage without a native Intel runner (the
   # macos-13 Intel runners are effectively unavailable). Tests run against the
   # native arm64 slice. Matches release.yml's universal recipe: libffi comes
-  # from the (universal) macOS SDK — do NOT `brew install libffi` (single-arch,
+  # from the (universal) macOS SDK; do NOT `brew install libffi` (single-arch,
   # would shadow it); SDL2 comes from the official universal framework.
   macos:
     runs-on: macos-15
@@ -500,7 +500,7 @@ jobs:
         run: pnpm test:ui
 
       # SDL standalone: built by the `all` target above and shipped in the artifact
-      # (see the linux job). NOTE it is not usable off this runner — the SDL2.framework
+      # (see the linux job). NOTE it is not usable off this runner: the SDL2.framework
       # embed in packages/native/CMakeLists.txt covers the .app/.vst3/.clap/.component/.vst
       # BUNDLES only, and retroplug-sdl is a bare executable, so it resolves SDL2 through
       # the build machine's absolute rpath. Fine for a build artifact; it needs a framework

@@ -29,7 +29,7 @@ done
 
 cd "$APP_DIR" || exit 1
 
-# Audio is PortAudio now (native PipeWire host API, ALSA fallback), not SDL. PortAudio reaches the muOS
+# Audio is PortAudio (native PipeWire host API, ALSA fallback), not SDL. PortAudio reaches the muOS
 # PipeWire daemon via its socket at $XDG_RUNTIME_DIR/pipewire-0 (the device runs pipewire at /run/pipewire-0),
 # so point XDG_RUNTIME_DIR there when the session hasn't already set it. Without it PortAudio falls back to a
 # raw ALSA device (hw:...) instead of PipeWire. (Verified on-device: audio: PortAudio [PipeWire] 'Built-in

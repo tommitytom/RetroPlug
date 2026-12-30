@@ -49,7 +49,7 @@ fi
 
 # Install the self-updating native Claude CLI for this user (~/.local/bin, first
 # on PATH) so the terminal `claude` matches the VSCode extension's version and
-# shares the same ~/.claude state — instead of a root-owned npm global the user
+# shares the same ~/.claude state, instead of a root-owned npm global the user
 # can't update. Non-fatal: a failed install (e.g. offline) must not block setup.
 echo "==> Installing the native Claude CLI (per-user, self-updating)..."
 if curl -fsSL https://claude.ai/install.sh -o /tmp/claude-install.sh \
@@ -81,7 +81,7 @@ if not d.get('hasCompletedOnboarding'):
 PY
 
 # Seed pi's provider config for the host's local LLM server. Copy only when
-# absent: this file is the starting point, not the source of truth — pi rewrites
+# absent: this file is the starting point, not the source of truth: pi rewrites
 # ~/.pi/agent/models.json itself, and the apt-pi-state volume carries hand edits
 # across rebuilds. Overwriting here would silently revert them every rebuild.
 PI_MODELS="$HOME/.pi/agent/models.json"

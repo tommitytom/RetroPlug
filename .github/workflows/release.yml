@@ -4,7 +4,7 @@ name: release
 # proves each native arch builds + tests green on PRs), this packages release
 # archives and publishes a GitHub Release.
 #
-# macOS ships as a single UNIVERSAL (arm64 + x86_64) binary — the right thing to
+# macOS ships as a single UNIVERSAL (arm64 + x86_64) binary, the right thing to
 # hand users, since a plugin must match the HOST process arch (an Apple-Silicon
 # Mac running a DAW under Rosetta needs the x86_64 slice). Universal needs every
 # native dep fat: the emulator cores compile from source (fat automatically),
@@ -101,7 +101,7 @@ jobs:
           if-no-files-found: error
           path: dist/*.zip
 
-  # Native arm64 Linux release build — the Raspberry Pi target (Pi 3/4/5, Zero 2,
+  # Native arm64 Linux release build: the Raspberry Pi target (Pi 3/4/5, Zero 2,
   # on the 64-bit Raspberry Pi OS). Same recipe as the `linux` job on a free arm64
   # runner, with RGBDS built from source (no arm64 release binary is published).
   linux-arm64:
@@ -309,7 +309,7 @@ jobs:
 
           # Sign inside-out with the hardened runtime + secure timestamp. Apple
           # deprecates `--deep` for distribution signing (it re-signs nested code
-          # with the wrong flags/entitlements) — sign nested frameworks/dylibs
+          # with the wrong flags/entitlements); sign nested frameworks/dylibs
           # first, then the enclosing bundle.
           # An optional second argument is an entitlements plist. Only the hosts that
           # load packs other teams signed (RetroPlug.app, retroplug-cli) pass one;
@@ -338,7 +338,7 @@ jobs:
             fi
             sign "$bundle" "${2:-}"
           }
-          # The distributable set — the ONLY artifacts signed, notarized, stapled,
+          # The distributable set: the ONLY artifacts signed, notarized, stapled,
           # and shipped. build/bin ALSO contains unsigned test/host helper binaries
           # (retroplug-ui-test, retroplug-host, …); they must never enter the
           # notarization archive or Apple rejects the WHOLE upload as Invalid.
@@ -384,7 +384,7 @@ jobs:
             --team-id "$MACOS_NOTARY_TEAM_ID" \
             --wait --output-format json > "$RUNNER_TEMP/notary.json"
           cat "$RUNNER_TEMP/notary.json"
-          # notarytool submit exits 0 even when the result is Invalid — check the
+          # notarytool submit exits 0 even when the result is Invalid; check the
           # status ourselves and dump Apple's per-file rejection log on failure.
           SUBMIT_ID="$(plutil -extract id raw -o - "$RUNNER_TEMP/notary.json")"
           SUBMIT_STATUS="$(plutil -extract status raw -o - "$RUNNER_TEMP/notary.json")"
@@ -398,7 +398,7 @@ jobs:
           fi
 
           # Staple the ticket to each bundle (a bare Mach-O like retroplug-cli
-          # can't be stapled — it validates online via its notarization).
+          # can't be stapled: it validates online via its notarization).
           for b in $BUNDLES; do
             xcrun stapler staple "build/bin/$b"
           done
