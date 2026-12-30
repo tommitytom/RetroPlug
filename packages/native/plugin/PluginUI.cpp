@@ -340,8 +340,10 @@ public:
         // a foreign activate waiting for the give, a rate or a size a host changed while the plugin was suspended - and
         // an editor that is closing never ticks again, so the park would stand until a state save
         // (LifecycleHandoff.hpp). This is the plugin's own tick, not the JS frame loop: it is this thread's, the
-        // control thread's, and it runs before the hooks and the display are un-pointed.
+        // control thread's, and it runs before the hooks and the display are un-pointed. Then the policy is told no
+        // tick follows, so it does not keep an engine only a tick could give back.
         if (sharedDsp_ != nullptr && sharedDsp_->reclaimReleased) sharedDsp_->reclaimReleased();
+        if (sharedDsp_ != nullptr && sharedDsp_->editorClosed) sharedDsp_->editorClosed();
         if (sharedDsp_ != nullptr) sharedDsp_->editorOpen.store(false, std::memory_order_relaxed);
         // Unmount (→ __rp_unmountUI) + flush the async widget deletes while the context is still alive,
         // leaving the shared host clean for the next editor session.

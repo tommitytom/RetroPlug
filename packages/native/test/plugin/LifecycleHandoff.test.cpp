@@ -241,20 +241,22 @@ TEST_CASE("a foreign size above the plan parks, and the tick grows the plan for 
     REQUIRE(handoff.beginBlock());
 }
 
-TEST_CASE("a control-thread deactivate leaves the engine control-owned, and a foreign activate parks until the tick "
-          "gives it",
+TEST_CASE("with an editor open a control-thread deactivate leaves the engine control-owned, and a foreign activate "
+          "parks until the tick gives it",
           "[lifecycle]") {
     FakeHost host;
     LifecycleHandoff handoff(host, std::this_thread::get_id(), 8192);
     handoff.activate(1024);  // as DPF's first activate, on the thread it built the plugin on
     REQUIRE(host.names() == std::vector<std::string>{"maxFrames", "give", "control"});
     REQUIRE(handoff.beginBlock());
+    REQUIRE(handoff.idleTick() == 0);  // the editor is open
+    host.reset();
     handoff.deactivate();  // and a control-thread deactivate, as CLAP, VST3 and AU do
-    REQUIRE(host.names() == std::vector<std::string>{"maxFrames", "give", "control", "take", "reclaim"});
+    REQUIRE(host.names() == std::vector<std::string>{"take", "reclaim"});
     // The engine is the CONTROL thread's again: an idle tick must not hand it to a thread nothing is running on, and
     // the next block must not drive it either.
     REQUIRE(handoff.idleTick() == 0);
-    REQUIRE(host.names().size() == 5);
+    REQUIRE(host.names().size() == 2);
     REQUIRE_FALSE(handoff.beginBlock());
 
     // A host that activates on another thread (VST3's setProcessing on the processing thread, DPF's run() auto-activate
@@ -264,8 +266,7 @@ TEST_CASE("a control-thread deactivate leaves the engine control-owned, and a fo
     REQUIRE(handoff.parked());
     REQUIRE_FALSE(handoff.beginBlock());  // the block parks, so the tick knows no block is in the engine
     REQUIRE(handoff.idleTick() == 0);
-    const std::vector<std::string> want = {"maxFrames", "give", "control", "take", "reclaim", "give", "control"};
-    REQUIRE(host.names() == want);
+    REQUIRE(host.names() == std::vector<std::string>{"take", "reclaim", "give", "control"});
     REQUIRE_FALSE(host.ranOn(foreign));
     REQUIRE(handoff.beginBlock());
 }
@@ -423,26 +424,176 @@ TEST_CASE("a control-thread change while a foreign deactivate stands waits for t
     }
 }
 
-TEST_CASE("the state seams' tick applies a waiting park but never suspends the engine", "[lifecycle]") {
+TEST_CASE("an editor that closes leaves the engine where a foreign activate can resume it", "[lifecycle][no-editor]") {
     FakeHost host;
     LifecycleHandoff handoff(host, std::this_thread::get_id(), 8192);
     handoff.activate(1024);  // as DPF's first activate, on the thread it built the plugin on: the engine is given
+    REQUIRE(handoff.idleTick() == 0);  // the editor is open
+    SECTION("after a foreign deactivate its ticks suspended, as VST3's setProcessing(false) on the processing thread") {
+        onForeignThread([&] { handoff.deactivate(); });
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));  // past the grace period
+        REQUIRE(handoff.idleTick() == 0);
+        REQUIRE(handoff.state() == LifecycleHandoff::State::Suspended);
+    }
+    SECTION("after a control-thread deactivate") { handoff.deactivate(); }
+    SECTION("after a rate a foreign thread changed while the engine was suspended, which the close applies") {
+        handoff.deactivate();
+        onForeignThread([&] { handoff.sampleRateChanged(96000.0); });
+    }
     host.reset();
-    // A VST3 host stops processing on its processing thread (a FOREIGN deactivate) and then saves the project on its
-    // main thread, more than the grace later. The save is a control-thread entry, but not a tick that keeps coming: a
-    // suspend made here would be undone by nothing, because DPF reports a rate or a size only while inactive.
-    onForeignThread([&] { handoff.deactivate(); });
-    std::this_thread::sleep_for(std::chrono::milliseconds(300));
-    REQUIRE(handoff.stateTick() == 0);  // getState's own tick, which may apply a park and may not make one
-    REQUIRE(host.calls().empty());
+    handoff.editorClosed();
+    REQUIRE(host.names().back() == "give");
+    REQUIRE_FALSE(handoff.beginBlock());  // still deactivated: no block drives it before the activate
 
-    // So the engine never moved, and the host's setProcessing(true) - a foreign activate - costs nothing and resumes.
+    // No tick and no state call from here on: the activate alone resumes it, with no engine work on its thread.
+    host.reset();
     onForeignThread([&] { handoff.activate(1024); });
     REQUIRE(host.calls().empty());
     REQUIRE(handoff.beginBlock());
 }
 
-TEST_CASE("the state seams' tick applies a park a block has already seen", "[lifecycle]") {
+TEST_CASE("an editor that closes while the plugin plays, or inside a deactivate's grace, moves nothing",
+          "[lifecycle][no-editor]") {
+    FakeHost host;
+    LifecycleHandoff handoff(host, std::this_thread::get_id(), 8192);
+    handoff.activate(1024);
+    REQUIRE(handoff.idleTick() == 0);
+    host.reset();
+    SECTION("playing") {
+        handoff.editorClosed();
+        REQUIRE(host.calls().empty());
+    }
+    SECTION("inside the grace") {
+        onForeignThread([&] { handoff.deactivate(); });
+        handoff.editorClosed();
+        onForeignThread([&] { handoff.activate(1024); });
+        REQUIRE(host.calls().empty());
+    }
+    REQUIRE(handoff.beginBlock());
+}
+
+TEST_CASE("an editor that closes on an activate still waiting for the give makes it", "[lifecycle][no-editor]") {
+    // No block has seen the park, and none has to: the engine was never the audio thread's.
+    FakeHost host;
+    LifecycleHandoff handoff(host, std::this_thread::get_id(), 8192);
+    handoff.activate(1024);
+    REQUIRE(handoff.idleTick() == 0);
+    handoff.deactivate();
+    onForeignThread([&] { handoff.activate(1024); });
+    host.reset();
+    handoff.editorClosed();
+    REQUIRE(host.names() == std::vector<std::string>{"give", "control"});
+    REQUIRE(handoff.beginBlock());
+}
+
+TEST_CASE("with no editor open a control-thread deactivate and its changes keep a foreign activate able to resume",
+          "[lifecycle][no-editor]") {
+    FakeHost host;
+    LifecycleHandoff handoff(host, std::this_thread::get_id(), 8192);
+    handoff.activate(1024);
+    host.reset();
+    handoff.deactivate();
+    REQUIRE(host.names() == std::vector<std::string>{"take", "reclaim", "give"});
+    REQUIRE_FALSE(handoff.beginBlock());
+    host.reset();
+    handoff.sampleRateChanged(96000.0);  // applied where it stands: this thread still knows no block is in the engine
+    REQUIRE(host.names() == std::vector<std::string>{"take", "reclaim", "rate", "give"});
+    host.reset();
+    handoff.bufferSizeChanged(16384);
+    REQUIRE(host.names() == std::vector<std::string>{"take", "reclaim", "maxFrames", "give"});
+    host.reset();
+    onForeignThread([&] { handoff.activate(16384); });
+    REQUIRE(host.calls().empty());
+    REQUIRE(handoff.beginBlock());
+}
+
+TEST_CASE("a lent engine an activate resumed is the audio thread's: nothing here takes it from a running block",
+          "[lifecycle][no-editor]") {
+    FakeHost host;
+    LifecycleHandoff handoff(host, std::this_thread::get_id(), 8192);
+    handoff.activate(1024);
+    handoff.deactivate();  // no editor: the engine is lent
+    onForeignThread([&] { handoff.activate(1024); });
+    REQUIRE(handoff.beginBlock());
+    host.reset();
+    { LifecycleHandoff::StateCall call(handoff); }
+    handoff.bufferSizeChanged(2048);
+    REQUIRE(handoff.idleTick() == 0);
+    handoff.editorClosed();
+    REQUIRE(host.names() == std::vector<std::string>{"reclaim", "reclaim"});  // the two ticks' own, and no take
+    REQUIRE(handoff.beginBlock());
+}
+
+TEST_CASE("an editor opened over a lent engine takes it back and keeps it", "[lifecycle][no-editor]") {
+    FakeHost host;
+    LifecycleHandoff handoff(host, std::this_thread::get_id(), 8192);
+    handoff.activate(1024);
+    handoff.deactivate();
+    host.reset();
+    REQUIRE(handoff.idleTick() == 0);  // at once: there is no grace to wait out
+    REQUIRE(host.names() == std::vector<std::string>{"take", "reclaim"});
+    REQUIRE(handoff.state() == LifecycleHandoff::State::Suspended);
+}
+
+TEST_CASE("a state call holds the engine while it runs and leaves it able to resume", "[lifecycle][no-editor]") {
+    FakeHost host;
+    LifecycleHandoff handoff(host, std::this_thread::get_id(), 8192);
+    handoff.activate(1024);  // as DPF's first activate, on the thread it built the plugin on: the engine is given
+    host.reset();
+    // A VST3 host stops processing on its processing thread (a FOREIGN deactivate) and then saves the project on its
+    // main thread, more than the grace later.
+    onForeignThread([&] { handoff.deactivate(); });
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    SECTION("the activate comes after it") {
+        {
+            LifecycleHandoff::StateCall call(handoff);
+            REQUIRE(host.names() == std::vector<std::string>{"take", "reclaim"});  // a load's edits apply inline
+        }
+        REQUIRE(host.names() == std::vector<std::string>{"take", "reclaim", "give"});
+        onForeignThread([&] { handoff.activate(1024); });
+        REQUIRE(host.names().size() == 3);
+    }
+    SECTION("the activate comes while it runs, and blocks with it") {
+        {
+            LifecycleHandoff::StateCall call(handoff);
+            onForeignThread([&] {
+                handoff.activate(1024);
+                REQUIRE_FALSE(handoff.beginBlock());
+            });
+        }
+        REQUIRE(host.names() == std::vector<std::string>{"take", "reclaim", "give", "control"});
+    }
+    REQUIRE(handoff.beginBlock());
+}
+
+TEST_CASE("a state call inside a deactivate's grace, or off the control thread, moves nothing",
+          "[lifecycle][no-editor]") {
+    FakeHost host;
+    LifecycleHandoff handoff(host, std::this_thread::get_id(), 8192);
+    handoff.activate(1024);
+    host.reset();
+    onForeignThread([&] { handoff.deactivate(); });
+    SECTION("inside the grace") { LifecycleHandoff::StateCall call(handoff); }
+    SECTION("off the control thread, past it") {
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        onForeignThread([&] { LifecycleHandoff::StateCall call(handoff); });
+    }
+    REQUIRE(host.calls().empty());
+    onForeignThread([&] { handoff.activate(1024); });
+    REQUIRE(handoff.beginBlock());
+}
+
+TEST_CASE("a plugin destroyed while its engine is lent has it back for the teardown", "[lifecycle][no-editor]") {
+    FakeHost host;
+    LifecycleHandoff handoff(host, std::this_thread::get_id(), 8192);
+    handoff.activate(1024);
+    handoff.deactivate();
+    host.reset();
+    handoff.shutDown();
+    REQUIRE(host.names() == std::vector<std::string>{"take", "reclaim"});
+}
+
+TEST_CASE("a state call applies a park a block has already seen", "[lifecycle]") {
     FakeHost host;
     LifecycleHandoff handoff(host, std::this_thread::get_id(), 8192);
     handoff.activate(1024);  // as DPF's first activate, on the thread it built the plugin on: the engine is given
@@ -450,9 +601,34 @@ TEST_CASE("the state seams' tick applies a park a block has already seen", "[lif
     onForeignThread([&] { handoff.sampleRateChanged(96000.0); });
     REQUIRE_FALSE(handoff.beginBlock());
     // A host with no idle tick at all: the save is the only control-thread entry there is, and it applies the park.
-    REQUIRE(handoff.stateTick() == 0);
+    { LifecycleHandoff::StateCall call(handoff); }
     REQUIRE(host.names() == std::vector<std::string>{"take", "reclaim", "rate", "give", "control"});
     REQUIRE(handoff.beginBlock());
+}
+
+TEST_CASE("an activate the audio thread could not make is made by its next block when no tick comes",
+          "[lifecycle][no-editor]") {
+    FakeHost host;
+    LifecycleHandoff handoff(host, std::this_thread::get_id(), 8192);
+    handoff.activate(1024);
+    handoff.deactivate();  // no editor: the engine is lent
+    host.reset();
+    // The host changes the rate on its main thread, which holds the policy's mutex across the take, as the processing
+    // thread activates: that call may not wait, so it is only recorded, and nothing on this thread comes after.
+    host.shutGate();
+    std::thread releaser([&] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(400));
+        host.openGate();
+    });
+    AudioCall audio(host, [](LifecycleHandoff& policy) { policy.activate(1024); }, handoff);
+    handoff.sampleRateChanged(96000.0);
+    audio.join();
+    releaser.join();
+    REQUIRE(audio.inTake());
+    REQUIRE(audio.waitedUs() < 150000);
+    REQUIRE(host.names() == std::vector<std::string>{"take", "reclaim", "rate", "give"});
+    onForeignThread([&] { REQUIRE(handoff.beginBlock()); });
+    REQUIRE(host.names().size() == 4);  // no engine work on the audio thread
 }
 
 TEST_CASE("a park no tick applies is said once, a second later, from whatever control-thread entry comes next",

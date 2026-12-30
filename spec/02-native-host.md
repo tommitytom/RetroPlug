@@ -832,17 +832,20 @@ touched the engine, and the foreign callbacks are serialised against it by one m
 through DPF's own activates (`run()`'s auto-activate, VST3's `setProcessing` from the processing thread, an AU reset on
 the render thread) and never waits for, because an `activate` or `deactivate` that cannot have it records itself in an
 atomic word that the next entry to take the mutex applies first, the tick's or a later lifecycle call's, so a deferred
-call keeps its place in front of the call that follows it, and the mutex is let go before the latency report and the CC
-map, so a block waits for engine work and never for JS. `getState` and `setState` also apply a pending park, for a host
-with no idle tick, through the tick that never runs the grace-suspend (a suspend made from a state call would be undone
-by nothing, and DPF reports a rate or a size only while the plugin is inactive). The editor's close runs one idle tick,
-which applies a park a block has already seen, or settles a foreign deactivate whose grace has run out on it, and
-nothing else besides the overdue report: a park whose first block has not come (and is not a foreign deactivate's)
-stays pending, and an engine already suspended stays suspended. A plugin whose host closes the editor while the engine
-is suspended, and then sends a foreign `activate` (DPF's `run()` auto-activate on a host that processes without
-activating, or `setProcessing(true)` on the processing thread), therefore parks, silent, with no editor open after it
-and no state call either: nothing else on the control thread can give the engine back, so it waits for the next
-`getState` or `setState`, or the editor reopening. A park longer than a second is logged once.
+call keeps its place in front of the call that follows it (a block that may not run tries it too, so a recorded
+activate needs no tick), and the mutex is let go before the latency report and the CC map, so a block waits for
+engine work and never for JS. `getState` and `setState` also apply a pending park, for a host with no idle tick, and
+hold a stopped plugin's engine while they run, so a load's edits apply inline.
+
+With no editor open nothing on the control thread comes to give the engine back, so the control thread keeps it only
+while it is using it: the editor's close, the end of a state call, and a control-thread `deactivate`, rate or size
+change each LEND it instead of leaving it suspended. A lent engine is given and the plugin still deactivated, so no
+block drives it, a foreign `activate` (DPF's `run()` auto-activate on a host that processes without activating, or
+`setProcessing(true)` on the processing thread) resumes it by storing one word, and the control thread takes it back at
+once for its next piece of work. The plugin's destructor takes it back first, so the graph's teardown applies before the
+device providers stop. The one park that still waits is a rate, or a size above the plan, changed on a foreign thread
+with no editor open ([spec/07](07-remaining-work.md#a-rate-change-with-the-editor-closed-parks-the-plugin)). A park
+longer than a second is logged once.
 `retroplug-plugin-test`'s `LifecycleHandoff` cases drive the policy from a `std::thread`, as JACK's callback does.
 
 Who owns the engine is tracked separately from whether a block may drive it, because a format can move it between the
@@ -850,11 +853,11 @@ two on a thread of its own. A foreign `activate` when the engine is the control 
 `deactivate`, or the plugin's very first, which DPF's `run()` reaches by activating when `fIsActive` is false - only
 requests the give: the next block parks and the tick gives the engine from the control thread, because handing it to a
 thread that is already running would put two threads in the command and release rings. A foreign `deactivate` that no
-`activate` follows (a VST2 `SUSPEND(0)` off the host's main thread) is taken back once it has stood for 250 ms and
-KEPT - the state goes suspended, no give and no resume, so an edit applies inline while the plugin is suspended - and
-the activate that comes later asks for the give. The grace period is what lets a paired JACK or VST2 sequence cost
-nothing, since its two calls are not one. A control-thread `deactivate` takes and keeps the engine too, as every
-format's did before the policy.
+`activate` follows (a VST2 `SUSPEND(0)` off the host's main thread) is taken back once it has stood for 250 ms and,
+with an editor open, KEPT - the state goes suspended, no give and no resume, so an edit applies inline while the
+plugin is suspended - and the activate that comes later asks for the give. The grace period is what lets a paired
+JACK or VST2 sequence cost nothing, since its two calls are not one. A control-thread `deactivate` takes and keeps
+the engine too, as every format's did before the policy.
 
 ## `SnapshotRegistry`: the read door
 

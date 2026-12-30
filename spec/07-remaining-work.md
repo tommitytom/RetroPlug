@@ -76,7 +76,6 @@ than work.
 - [ ] [A narrow host still arms the tap](#a-narrow-host-still-arms-the-tap)
 - [ ] [Threaded engine cases are smoke runs](#threaded-engine-cases-are-smoke-runs)
 - [ ] [A plugin with its editor closed has no idle reclaim](#a-plugin-with-its-editor-closed-has-no-idle-reclaim)
-- [ ] [A silent plugin after an editor-close suspend](#a-silent-plugin-after-an-editor-close-suspend)
 - [ ] [A rate change with the editor closed parks the plugin](#a-rate-change-with-the-editor-closed-parks-the-plugin)
 - [ ] [The script node Block has no resource accessor](#the-script-node-block-has-no-resource-accessor)
 - [ ] [The command ring and the adoption wait](#the-command-ring-and-the-adoption-wait)
@@ -649,18 +648,6 @@ A plugin whose editor is closed has no idle reclaim (DPF gives a plugin no idle 
 replaced while the transport plays keeps its nodes, a cart node's held notes, a core and their pinned resources until
 the next publish, the editor opening or a deactivate. ([C5 design](../docs/modular-graph-phase-c5-design.md) section
 11.)
-
-### A silent plugin after an editor-close suspend
-
-A foreign deactivate (VST3's `setProcessing(false)` on the processing thread, which DPF turns into `deactivate()`) only
-requests the park; a control-thread tick that comes more than the 250 ms grace later settles it, taking the engine and
-keeping it suspended (the lifecycle thread rule in [spec/02](02-native-host.md#queuedinvoker)). If the editor closes
-before a foreign `activate` follows (DPF's `run()` auto-activate on a host that processes without activating, or
-`setProcessing(true)`), that activate only requests the give and there is no control-thread entry left to make it: the
-plugin parks, silent, until the next `getState`/`setState` or the editor reopens, and a host that does neither again
-leaves it mute. The give cannot be made on the foreign thread: handing the engine to a thread that is already running
-would put two threads in the command and release rings, and the policy cannot tell a host with no tick from one between
-blocks. A fix would need a way to take the engine there that is safe for both rings, or a tick the format promises.
 
 ### A rate change with the editor closed parks the plugin
 

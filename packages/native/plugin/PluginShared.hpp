@@ -36,6 +36,9 @@ struct SharedDSP {
     // it alone held (a cart node and the notes it still holds on the cart, a core, the resources they pin) with it.
     // Cheap when nothing came back: no allocation, and no lock the audio thread takes. Returns how many plans it freed.
     std::function<std::size_t()> reclaimReleased;
+    // The editor is closing and has made its last reclaimReleased call: an engine its ticks suspended goes where the
+    // host's next activate can resume it with no tick to come (LifecycleHandoff::editorClosed). Main thread only.
+    std::function<void()> editorClosed;
     // One pass over the process's pack followers (host/packs/PackFollowers): every plugin instance whose control plane
     // has not caught up with a live load another instance made loads the new pack's parts, its context pumped here
     // until the catch-up settles, then re-reads its parameter map and latency. Every editor calls it every idle, the

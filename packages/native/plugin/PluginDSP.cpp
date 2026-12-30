@@ -182,6 +182,7 @@ public:
         // Out of the followers first: no editor's pass may call into this context once its members start to go.
         if (follower_ != 0) rp::host::packs::processFollowers().remove(follower_);
         liveLoadProbe_.leave();
+        handoff_.shutDown();  // the engine is this thread's again, so the clear applies before the providers stop
         svc_.engine.clearGraph();
         rp_stop_providers(providers_);
     }
@@ -290,12 +291,11 @@ protected:
     String getState(const char* key) const override {
         if (std::strcmp(key, "project") != 0) return String();
         // A host that changed the rate off its main thread and never called the editor's idle left a park pending, and
-        // everything below reads the script context: apply it here, on this (the control) thread. This is the tick that
-        // never SUSPENDS (LifecycleHandoff::stateTick): a save must not leave the plugin parked, because the only thing
-        // that could hand the engine back afterwards is the next save. What it does apply calls updateControlPlane - a
-        // latency report, which DPF forwards to the host - from inside the host's own getState. A rate change moves
-        // the latency, so this is where it is reported; the map rarely moves with it and a no-op costs one compare.
-        handoff_.stateTick();
+        // everything below reads the script context: apply it here, on this (the control) thread. What it applies calls
+        // updateControlPlane - a latency report, which DPF forwards to the host - from inside the host's own getState.
+        // A rate change moves the latency, so this is where it is reported; the map rarely moves with it and a no-op
+        // costs one compare.
+        const rp::plugin::LifecycleHandoff::StateCall call(handoff_);
         const std::string& out =
             lastGoodProject_.offer(const_cast<PluginDSP*>(this)->callGlobal("__rp_saveProjectB64", nullptr));
         // Log the first substitution only: the host calls this on every save AND on editor connect, so
@@ -306,7 +306,9 @@ protected:
     }
     void setState(const char* key, const char* value) override {
         if (std::strcmp(key, "project") != 0) return;
-        handoff_.stateTick();    // the same seam getState is, before a load reaches the script context
+        // The same seam getState is, before a load reaches the script context; a stopped plugin's engine is this
+        // thread's until the load is done.
+        const rp::plugin::LifecycleHandoff::StateCall call(handoff_);
         // A pack another instance loaded live is this context's too before the project meets it, so a system on it
         // opens running rather than as a placeholder. Bounded as the boot's wait is. Not while this instance's editor
         // is open: pumping its context here would run its React jobs outside its LVGL instance, and its own idle
@@ -537,6 +539,7 @@ private:
             idleProbe_.tick(freed);
             return freed;
         };
+        shared_.editorClosed = [this] { handoff_.editorClosed(); };
         // Follow the process's live loads (docs/downloadable-packs-m5d-design.md section 1). Every callback runs on the
         // main thread, from an editor's idle or this instance's setState. With the editor open the catch-up may load UI
         // parts (its own editor drives the pass); closed, it skips them, and each editor mount loads whatever UI

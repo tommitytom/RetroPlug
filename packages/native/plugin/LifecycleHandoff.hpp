@@ -46,6 +46,12 @@
 //    allowed to finish. A paired activate cancels the request, so the routine JACK callback costs nothing.
 //  - **A control-thread deactivate** takes the engine and keeps it too: the state goes Suspended, and an idle tick must
 //    not hand it back to a thread that is not running. The activate that follows gives it again.
+//  - **With no editor open there is no tick to make a give**, so the control thread keeps the engine only while it is
+//    using it. Whatever would leave it Suspended LENDS it back instead (lendLocked): the engine is given, the state is
+//    Requested and the plugin still deactivated, which is where a foreign deactivate leaves it too, so the foreign
+//    activate that follows only has to store Running. The lend is this thread's own, made while no block may drive the
+//    engine, and this thread takes a lent engine back at once, with no grace: until an activate clears lent_ under the
+//    mutex, no block has driven it.
 //
 // The handshake is a release/acquire flag. run() reads the state with acquire and stores Parked (release) only on
 // ENTRY to a later block, so a block that stored Parked has already declined to touch the engine and the tick, which
@@ -56,25 +62,22 @@
 // activates DPF makes on it (run()'s auto-activate, VST3's setProcessing from the processing thread, an AU reset on the
 // render thread), and it never WAITS for it: an activate or a deactivate from a thread that is not the policy's control
 // thread tries the lock, and one that cannot have it records itself in an atomic word that the next entry owning the
-// lock applies - the tick, or the call that got the lock next, which applies it before its own, so a deferred call is
-// always ordered before the direct one that follows it. A block is therefore never held up by the engine work - or the
-// JS of updateControlPlane - that the control thread is doing. The tick itself is the control thread's alone: a host
-// that calls getState from another thread (VST2's effGetChunk can) applies nothing there, and the park waits for a call
-// that belongs to the thread that owns the engine. The thread that
+// lock applies - the tick, the next block (which only tries the lock too), or the call that got the lock next, which
+// applies it before its own, so a deferred call is always ordered before the direct one that follows it. A block is
+// therefore never held up by the engine work - or the JS of updateControlPlane - that the control thread is doing. The
+// tick itself is the control thread's alone: a host that calls getState from another thread (VST2's effGetChunk can)
+// applies nothing there, and the park waits for a call that belongs to the thread that owns the engine. The thread that
 // owns the engine is the one that constructed the policy, so a host that MOVES its main thread would read as foreign
 // everywhere and never apply a park: DPF's formats all construct and idle on the main thread, which is the premise this
 // rests on, and the one thing the policy can do for a host that does not is say the park is overdue.
 //
 // A host with no idle tick at all (a VST2 host that changes the rate off its main thread with the editor closed) is
-// covered by getState and setState, which ask the policy to apply a pending park; their tick is the one that never runs
-// the grace-suspend, because a suspend made from a state call is undone by nothing (see stateTick). The editor's close
-// runs one idle tick, so it applies a park a block has already seen, or settles a foreign deactivate whose grace has
-// run out on it (the tick that may suspend), and nothing else besides the overdue report: a park whose first block has
-// not come (and is not a foreign deactivate's) is Requested, and the tick may not take an engine a block may be in, and
-// a Suspended engine is left suspended, because a grace-suspend is undone by nothing but an activate. What remains
-// uncovered is a foreign activate with no editor open after it and no state call either: that plugin parks, silent,
-// until one comes, or the editor reopens. A park nobody applies is reported once after a second, from whichever
-// control-thread entry comes next (there is nothing else that could say it).
+// covered by getState and setState, which apply a pending park and hold a deactivated engine while they run, so a
+// load's edits apply inline (StateCall). The editor's close runs one last idle tick and then lends the engine if that
+// tick or an earlier one left it suspended (editorClosed). What remains uncovered is a rate, or a size above the plan, that a
+// host changes on a foreign thread with no editor open and no state call after it: that plugin parks, silent, until one
+// comes, or the editor reopens. A park nobody applies is reported once after a second, from whichever control-thread
+// entry comes next (there is nothing else that could say it).
 //
 // Nothing here touches DPF, so the policy is unit-tested without it (test/plugin/LifecycleHandoff.test.cpp) and
 // PluginDSP only implements HandoffHost over its engine and forwards its four lifecycle overrides.
@@ -169,7 +172,8 @@ public:
     // Requested: a park has been asked for and no block has seen it yet.
     // Parked: a block has stored that it declined to drive the engine, which is the moment the tick may take it.
     // Suspended: the engine is the control thread's and must stay so until an activate. A format's deactivate, either
-    // thread, leaves this state (see the header): a block parks, and an idle tick does nothing about it.
+    // thread, leaves this state while an editor is open (see the header): a block parks, and an idle tick does nothing
+    // about it.
     enum class State { Running, Requested, Parked, Suspended };
 
     LifecycleHandoff(HandoffHost& host, std::thread::id controlThread, std::uint32_t planMaxBlockFrames)
@@ -195,12 +199,8 @@ public:
         if (onControlThread()) {
             // Quiescent by the format's contract, and the engine stays this thread's until the activate that follows:
             // which is what makes an edit apply inline while the plugin is suspended.
-            if (engineGiven_) {
-                host_.takeEngine();
-                host_.reclaimReleases();
-                engineGiven_ = false;
-            }
-            state_.store(State::Suspended, std::memory_order_release);
+            suspendLocked();
+            if (!ticking_) lendLocked();
             return;
         }
         // Foreign: DPF promises no run() after this until an activate, so the engine can be taken back here - but not
@@ -233,6 +233,7 @@ public:
         applyPendingLocked();
         host_.giveEngine();
         engineGiven_ = true;
+        lent_        = false;
         // Running before the two calls below, so a block that starts while they run drives an engine that is already
         // handed over and applied (nothing but the state gates a block). Both are the control plane's - a latency
         // report that may call back into the host, a CC map that re-labels parameters - so the policy's mutex is let
@@ -250,6 +251,7 @@ public:
         // call during a FOREIGN deactivate nothing has followed yet: growing the plan there would be a change to an
         // engine a block may be in the middle of, and the graph refuses one while the audio thread owns it
         // (GraphHost::reactivate). Recorded instead, and the park this requests hands it to the take that applies it.
+        const bool lent = takeLentLocked();
         if (onControlThread() && !engineGiven_) {
             // Quiescent, so the plan can grow here; a size a deferred activate recorded before this call is the same
             // grow and is taken with it, rather than left for a take that need not come.
@@ -258,6 +260,7 @@ public:
             pendingFrames_  = 0;
             planFrames_     = std::max(planFrames_, wanted);
             host_.setMaxBlockFrames(wanted);
+            if (lent) lendLocked();
             return;
         }
         // Tier 1: the plan already holds a block this long, so nothing has to move. The next run() gets the block and
@@ -274,9 +277,11 @@ public:
         // As in bufferSizeChanged: a control-thread change with the engine given is a change during a foreign
         // deactivate's grace. Engine::setSampleRate re-rates the live cores, which needs the quiescent take, so the
         // rate waits for it - the activate that follows applies it, or a tick does.
+        const bool lent = takeLentLocked();
         if (onControlThread() && !engineGiven_) {
             hasPendingRate_ = false;
             host_.setSampleRate(rate);
+            if (lent) lendLocked();
             return;
         }
         hasPendingRate_ = true;
@@ -289,10 +294,18 @@ public:
     // True when run() may drive the engine for this block. False while a park is requested, applied or suspended: the
     // caller writes silence and holds its MIDI, and touches nothing. Stores Parked on entry, so a tick that sees Parked
     // knows this block and every block before it have finished with the engine; the exchange only ever moves
-    // Requested -> Parked, so it cannot overwrite a Running a control-thread activate has just stored.
+    // Requested -> Parked, so it cannot overwrite a Running a control-thread activate has just stored. A block that may
+    // not run first makes the lifecycle call this thread could only record, if the lock is free: with no editor open
+    // nothing else need come to make it.
     bool beginBlock() {
         State state = state_.load(std::memory_order_acquire);
         if (state == State::Running) return true;
+        if (deferred_.load(std::memory_order_relaxed) != 0) {
+            std::unique_lock<std::mutex> lock(lifecycle_, std::try_to_lock);
+            if (lock.owns_lock()) applyDeferredLocked();
+            state = state_.load(std::memory_order_acquire);
+            if (state == State::Running) return true;
+        }
         if (state == State::Requested) {
             State expected = State::Requested;
             state_.compare_exchange_strong(expected, State::Parked, std::memory_order_release,
@@ -326,13 +339,43 @@ public:
     // thread applies nothing and leaves the park pending for this one. It does say an overdue park, from any thread: a
     // host that moved its main thread has no other tick, and a park nobody applies is worth a log line wherever it is
     // noticed.
-    std::size_t idleTick() { return tick(true); }
+    std::size_t idleTick() {
+        if (onControlThread()) ticking_ = true;
+        return tick();
+    }
 
-    // The state seams' tick (getState and setState), for a host with no idle tick at all. It applies a park that is
-    // WAITING - a rate, a size, the give - and never runs the grace-suspend: a host that saves while it is paused would
-    // otherwise come back to a plugin that parks every block until its NEXT save, since DPF reports a rate or a size
-    // only while the plugin is inactive. Only a tick that keeps coming may make a park that only another tick can undo.
-    std::size_t stateTick() { return tick(false); }
+    // The editor closed, after its last idleTick: no tick comes from here on, so the engine may not stay the control
+    // thread's (see the header).
+    void editorClosed() {
+        if (!onControlThread()) return;
+        ticking_ = false;
+        settleUnticked();
+    }
+
+    // getState and setState, for as long as they run: a park that is WAITING - a rate, a size, the give - is applied
+    // first, and an engine whose deactivate has stood past its grace is this thread's throughout, so a load's edits
+    // apply inline instead of filling a ring nobody drains. Leaving, the engine goes back unless an editor's tick is
+    // there to do it: a host that saves while it is stopped would otherwise come back to a plugin that parks every
+    // block until its next save. Off the control thread it does nothing but say an overdue park.
+    class StateCall {
+    public:
+        explicit StateCall(LifecycleHandoff& handoff) : handoff_(handoff) { handoff_.tick(); }
+        ~StateCall() {
+            if (handoff_.onControlThread() && !handoff_.ticking_) handoff_.settleUnticked();
+        }
+        StateCall(const StateCall&)            = delete;
+        StateCall& operator=(const StateCall&) = delete;
+
+    private:
+        LifecycleHandoff& handoff_;
+    };
+
+    // The plugin is being destroyed, on the control thread with no block to come: take the engine back, so what the
+    // teardown does to it applies there and then and not to a ring nobody drains.
+    void shutDown() {
+        std::lock_guard<std::mutex> lock(lifecycle_);
+        suspendLocked();
+    }
 
     bool parked() const { return state_.load(std::memory_order_acquire) != State::Running; }
 
@@ -342,8 +385,9 @@ private:
     using Clock = std::chrono::steady_clock;
 
     // How long a foreign deactivate may stand before the tick takes the engine back and keeps it. Long enough for the
-    // activate half of a JACK or VST2 pair, which are two calls and not one, and short enough that a suspended plugin
-    // gets its inline edits back well inside a UI frame's worth of time.
+    // activate half of a JACK or VST2 pair, which are two calls and not one, and longer than any block: when both
+    // halves could only be recorded, a tick can apply the deactivate while a block that saw Running is still in the
+    // engine, and the grace, counted from that moment, is what keeps the take off it.
     static constexpr std::chrono::milliseconds kDeactivateGrace{250};
 
     bool onControlThread() const { return std::this_thread::get_id() == controlThread_; }
@@ -356,8 +400,8 @@ private:
         return std::unique_lock<std::mutex>(lifecycle_, std::try_to_lock);
     }
 
-    // The two ticks, which differ only in whether they may suspend (see idleTick and stateTick).
-    std::size_t tick(bool allowSuspend) {
+    // What an idle tick and the start of a state call do.
+    std::size_t tick() {
         if (!onControlThread()) {
             std::lock_guard<std::mutex> lock(lifecycle_);
             noteOverdueLocked();
@@ -375,8 +419,7 @@ private:
             return freed;
         }
         if (state == State::Suspended) return 0;  // the engine is this thread's already, and stays so until an activate
-        if (deactivated_) {
-            if (!allowSuspend) return 0;  // left as it is, for the activate that follows or a tick that keeps coming
+        if (deactivated_ || lent_) {
             // The format says no run() is coming, but its activate may still: give it kDeactivateGrace to arrive,
             // and then take the engine back and keep it (see the header).
             if (state == State::Requested && Clock::now() - deactivatedAt_ < kDeactivateGrace) return 0;
@@ -394,9 +437,10 @@ private:
 
     // An activate or deactivate a thread could not apply: it never waits for the mutex (the control thread's take, its
     // reclaim or its JS may hold it), so it records the call in one atomic word instead, and the next entry that owns
-    // the lock applies it - a tick, or the call that got the lock a moment later, which applies it BEFORE its own work
-    // so a format's pair keeps its order. One word, so recording is a single store and the LATEST request wins, which
-    // is what a pair means: a deactivate then an activate collapses to the activate, exactly as the pair nets out.
+    // the lock applies it - a tick, the next block, or the call that got the lock a moment later, which applies it
+    // BEFORE its own work so a format's pair keeps its order. One word, so recording is a single store and the LATEST
+    // request wins, which is what a pair means: a deactivate then an activate collapses to the activate, exactly as the
+    // pair nets out.
     enum : std::uint64_t { kDeferDeactivate = 1, kDeferActivate = 2 };
 
     void recordDeferred(std::uint64_t kind, std::uint32_t frames) {
@@ -421,6 +465,7 @@ private:
     // The activate of a thread that may not touch the engine: the control thread's take is what moves one, and this
     // asks for it. The caller has cleared deactivated_ already.
     void activateForeignLocked(std::uint32_t frames) {
+        lent_ = false;  // a lent engine is the audio thread's from here
         // A block longer than the plan has to grow it, and nothing may do that while the audio thread runs the engine.
         // DPF usually announces it through bufferSizeChanged first, but not always: setBufferSize returns early on an
         // unchanged size, so a host above the plan can reach only this call. Recorded before the engine check: DPF's
@@ -456,7 +501,7 @@ private:
     }
 
     // The quiescent handoff, on the control thread. Only ever reached from Parked (the audio thread has finished with
-    // the engine: it stored Parked with release, this read it with acquire).
+    // the engine: it stored Parked with release, this read it with acquire), or with the engine not given at all.
     std::size_t handoffLocked() {
         std::size_t freed = 0;
         if (engineGiven_) {
@@ -470,9 +515,9 @@ private:
         return freed;
     }
 
-    // The engine's the control thread's from here (a foreign deactivate nothing followed): take it if it is still the
-    // audio thread's, reclaim what that thread handed back, and KEEP it. No give, no resume: a hand-off to a thread
-    // that is not running would fill the ring with nobody draining, and the activate that comes later asks for it.
+    // The engine's the control thread's from here (a deactivate, or a lend taken back): take it if it is still the
+    // audio thread's, reclaim what that thread handed back, and KEEP it. No give, no resume: a hand-off to a thread that
+    // is not running would fill the ring with nobody draining, and the activate that comes later asks for it.
     std::size_t suspendLocked() {
         std::size_t freed = 0;
         if (engineGiven_) {
@@ -480,8 +525,43 @@ private:
             freed = host_.reclaimReleases();
             engineGiven_ = false;
         }
+        lent_ = false;
         state_.store(State::Suspended, std::memory_order_release);
         return freed;
+    }
+
+    // The engine back to the audio thread with the plugin still deactivated, for want of a tick to give it later (see
+    // the header). What a foreign thread asked for meanwhile is applied first: a lend with a rate or a size still
+    // pending would have the activate park again.
+    void lendLocked() {
+        applyPendingLocked();
+        host_.giveEngine();
+        engineGiven_ = true;
+        lent_        = true;
+        state_.store(State::Requested, std::memory_order_release);
+    }
+
+    // A lent engine back for a change this thread makes to it: true when there was one, for the caller to lend again.
+    bool takeLentLocked() {
+        if (!lent_ || !onControlThread()) return false;
+        suspendLocked();
+        return true;
+    }
+
+    // Leave nothing for a tick that is not coming: an engine this thread has goes to the activate that arrived while it
+    // had it, or is lent to the one that has not come yet.
+    void settleUnticked() {
+        std::unique_lock<std::mutex> lock(lifecycle_);
+        applyDeferredLocked();
+        if (engineGiven_) return;
+        if (deactivated_ || state_.load(std::memory_order_relaxed) == State::Suspended) {
+            lendLocked();
+            return;
+        }
+        handoffLocked();
+        lock.unlock();  // as in activate: the report and the JS are the control plane's, not the policy's
+        reportDroppedLocked();
+        host_.updateControlPlane();
     }
 
     void applyPendingLocked() {
@@ -507,8 +587,9 @@ private:
     // A park nobody applied within a second: a host with no idle tick and no state save. Said once, so a stuck plugin
     // cannot flood the log, and only from a later control-thread entry - nothing else could say it.
     void noteOverdueLocked() {
-        // Only a park that is WAITING is overdue: a suspended plugin is exactly where a deactivate left it, and its
-        // engine is the control thread's, so nothing is stuck.
+        // Only a park that is WAITING is overdue: a deactivated plugin, its engine suspended or lent, is exactly where
+        // its deactivate left it, so nothing is stuck.
+        if (deactivated_ || lent_) return;
         const State state = state_.load(std::memory_order_relaxed);
         if (overdueReported_ || (state != State::Requested && state != State::Parked)) return;
         const double seconds = std::chrono::duration<double>(Clock::now() - parkedAt_).count();
@@ -531,7 +612,9 @@ private:
     // Control thread under lifecycle_.
     std::uint32_t  planFrames_;
     bool           engineGiven_      = false;  // the audio thread may run the engine
+    bool           lent_             = false;  // given by lendLocked, and no activate has come: no block has driven it
     bool           deactivated_      = false;  // the format deactivated and no activate has come yet
+    bool           ticking_          = false;  // an editor is open: idle ticks keep coming (control thread only)
     bool           hasPendingSize_   = false;
     std::uint32_t  pendingFrames_    = 0;
     bool           hasPendingRate_   = false;
