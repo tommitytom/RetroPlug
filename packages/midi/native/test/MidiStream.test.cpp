@@ -450,6 +450,13 @@ constexpr int kPerProducer = 5000;
 // twenty thousand. Paced, most messages land and the slot writes actually contend.
 constexpr int kYieldEvery = 16;
 constexpr std::size_t kRing = MidiStream::kCapacity;
+// Each producer waits, after each of its first kPacedRounds rounds of kRoundSize messages, until the consumer has taken
+// everything sent so far. A round of all the producers fits the ring, so nothing drops while they wait, and more
+// messages than the ring holds have then landed however rarely the scheduler runs the consumer.
+constexpr int kRoundSize   = 60;
+constexpr int kPacedRounds = 2;
+static_assert(kProducers * kRoundSize < static_cast<int>(kRing));
+static_assert(kProducers * kRoundSize * kPacedRounds > static_cast<int>(kRing));
 
 // Message i from producer p: a status byte naming the producer, i split over two data bytes, then a tail whose length
 // (0-4 bytes) and contents both depend on i - so a slot assembled from two writers fails the decode rather than passing
@@ -486,10 +493,13 @@ TEST_CASE("the input ring: concurrent producers deliver every message intact, on
     // hardware ports directly, on more threads than there are ports, which is the shape the race was in.
     std::atomic<int> producersLeft{kProducers};
     std::atomic<int> ready{0};
+    std::atomic<int> taken{0};  // how many messages the consumer has
+    // Only for a stream that loses a message: the wait ends and the checks below say what went missing.
+    const auto giveUp = std::chrono::steady_clock::now() + std::chrono::seconds(30);
 
     std::vector<std::thread> producers;
     for (int p = 0; p < kProducers; ++p)
-        producers.emplace_back([&backend, &producersLeft, &ready, p] {
+        producers.emplace_back([&backend, &producersLeft, &ready, &taken, giveUp, p] {
             ready.fetch_add(1, std::memory_order_acq_rel);
             while (ready.load(std::memory_order_acquire) < kProducers) std::this_thread::yield();
             // Half the producers speak on each port: deliver() calls that port's receiver on THIS thread, which is the
@@ -498,6 +508,11 @@ TEST_CASE("the input ring: concurrent producers deliver every message intact, on
             for (int i = 0; i < kPerProducer; ++i) {
                 backend.deliver(port, encode(p, i));
                 if (i % kYieldEvery == 0) std::this_thread::yield();
+                const int sent = i + 1;
+                if (sent % kRoundSize == 0 && sent <= kRoundSize * kPacedRounds)
+                    while (taken.load(std::memory_order_acquire) < kProducers * sent &&
+                           std::chrono::steady_clock::now() < giveUp)
+                        std::this_thread::yield();
             }
             producersLeft.fetch_sub(1, std::memory_order_release);
         });
@@ -511,6 +526,7 @@ TEST_CASE("the input ring: concurrent producers deliver every message intact, on
             last = producersLeft.load(std::memory_order_acquire) == 0;
             stream.poll(batch);
             for (auto& m : batch) received.push_back(std::move(m));
+            taken.store(static_cast<int>(received.size()), std::memory_order_release);
         }
     });
 
