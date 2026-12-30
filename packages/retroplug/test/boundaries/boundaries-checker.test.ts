@@ -16,6 +16,8 @@
 //   reaches outside ts/, and one naming no file;
 // - a devDependency a source file imports, which only a test file may;
 // - source that imports one of its own package's test modules: the same devDependency leak, reached by a relative path;
+// - an import that names a directory: its index is what it reaches (a test module here), and one with no index names no
+//   file;
 // - a host module imported from a file its surface does not own (a `cli` module from plain source, not examples/ or
 //   ts/cli/, and React from a package's CLI tree);
 // - a .tsx outside the package's ts/ui/ tree, and a package whose .tsx has no react/jsx-runtime declaration (automatic
@@ -127,6 +129,20 @@ test("an import nothing resolves is reported by its file and specifier, and the 
     'packages/kappa/ts/index.ts:3:22: cannot be resolved: ./nope names no file',
     'packages/kappa/ts/other.ts: imports "zod", a third-party module, which kappa does not declare in its ' +
       "dependencies (its tests may also use devDependencies)",
+  ]);
+});
+
+test("an import that names a directory is judged by its index module, and a directory is no module itself", async () => {
+  const report = await drive("directory-import");
+  console.log(`# ${(report.refused as string[]).join("\n# ")}`);
+  expect(report.status).toBe(1);
+  expect(report.refused).toEqual([
+    'packages/alpha/ts/index.ts: imports "./test", which is a test module of its own package, from a file that is not ' +
+      "a test: a test file may use the package's devDependencies, so importing one from source hands them to every " +
+      "importer of the source",
+    'packages/beta/package.json: exports "./parts" at ./ts/parts, which names no file: the module moved or was never ' +
+      "there, and the entry is the one thing still saying the package publishes it",
+    "packages/beta/ts/index.ts:2:22: cannot be resolved: ./parts names no file",
   ]);
 });
 

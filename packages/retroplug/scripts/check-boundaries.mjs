@@ -92,7 +92,7 @@
 // which is how the check's own tests drive it over the fixture packages that break one rule each (test/boundaries).
 // The command line prints the exceptions' allowed lines, as the maintainer running it wants them; the test runner
 // passes verbose only when RP_BOUNDARIES_VERBOSE asks, so `pnpm test` says what it found, not what it forgave.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -127,6 +127,9 @@ function readJson(path) {
     throw new Error(`${path} cannot be read as JSON (${e.code ?? e.message})`);
   }
 }
+
+/** Whether a path is a file, which a directory of that name is not. */
+const isFile = (path) => statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
 
 /** Every file under `dir` whose name `test` accepts, as absolute paths, in a stable order. */
 function walk(dir, test, out = []) {
@@ -355,10 +358,10 @@ function aliasedPackage(pkg, key, spec) {
 }
 
 // A relative import's target, tried the way TypeScript and esbuild resolve one: the specifier itself, then each
-// extension, then each directory's index. A specifier that spells the module the compiler EMITS (a consumer kit's
-// explicit `.js` specifiers, tsc's `moduleResolution: bundler`) names the source beside it: "./x.js" is x.ts or x.tsx,
-// "./x.mjs" is x.mts, "./x.cjs" is x.cts, and "./x.jsx" is x.tsx. The counterpart is tried after the literal
-// candidates, so a real `.js` file a specifier names is still what it resolves to.
+// extension, then each directory's index (a directory itself is no module). A specifier that spells the module the
+// compiler EMITS (a consumer kit's explicit `.js` specifiers, tsc's `moduleResolution: bundler`) names the source
+// beside it: "./x.js" is x.ts or x.tsx, "./x.mjs" is x.mts, "./x.cjs" is x.cts, and "./x.jsx" is x.tsx. The counterpart
+// is tried after the literal candidates, so a real `.js` file a specifier names is still what it resolves to.
 const EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".d.ts", ".js", ".jsx", ".mjs", ".cjs", ".json"];
 const EMITTED_SOURCES = new Map([
   [".js", [".ts", ".tsx", ".d.ts"]],
@@ -376,7 +379,7 @@ function resolveRelative(dir, specifier) {
     const stem = base.slice(0, base.length - posix.extname(specifier).length);
     for (const ext of emitted) candidates.push(stem + ext);
   }
-  return candidates.find((candidate) => existsSync(candidate)) ?? null;
+  return candidates.find(isFile) ?? null;
 }
 
 /** The line and column of a scanner position, one-based, for the unresolvable report. */
@@ -604,7 +607,7 @@ export function checkBoundaries({ root = REPO } = {}) {
           }: a test file may use devDependencies, so publishing one lets another package's source reach them through ` +
             "it",
         );
-      } else if (!isPattern && !existsSync(join(pkg.dir, target))) {
+      } else if (!isPattern && !isFile(join(pkg.dir, target))) {
         refuse(
           "exports",
           shown(root, pkg.manifestPath),

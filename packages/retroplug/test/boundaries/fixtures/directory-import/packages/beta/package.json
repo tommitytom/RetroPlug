@@ -1,0 +1,7 @@
+{
+  "name": "@retroplug/beta",
+  "private": true,
+  "exports": {
+    "./parts": "./ts/parts"
+  }
+}
