@@ -387,119 +387,127 @@ bool isPackId(std::string_view id) {
     return true;
 }
 
-std::optional<PackManifest> parsePackManifest(std::string_view json, std::string* why,
-                                              std::optional<std::uint32_t> hostLevel) {
+namespace {
+
+// parsePackManifest's steps, in the order it runs them. The order is behaviour: the first fault is the one reported,
+// between steps and inside one. Each answers false when it refused, as refuse does.
+
+// The text itself, before anything parses it: nesting and repeated members.
+bool scanJson(std::string_view json, std::string* why) {
     const ScanResult scan = DuplicateKeyScan(json).find();
-    if (scan.kind == ScanResult::Kind::TooDeep) {
-        refuse(why, "nested deeper than " + std::to_string(kMaxNesting) + " levels");
-        return std::nullopt;
-    }
-    if (scan.kind == ScanResult::Kind::Duplicate) {
-        refuse(why, "the member \"" + echoed(scan.key) + "\" appears twice in one object");
-        return std::nullopt;
-    }
-    if (hostLevel) {
-        const auto peek = rfl::json::read<LevelPeek>(std::string(json));
-        if (peek && peek->id && isPackId(*peek->id) && peek->apiLevel && *peek->apiLevel >= 0 &&
-            *peek->apiLevel <= 0xffffffffll && *peek->apiLevel != static_cast<std::int64_t>(*hostLevel)) {
-            PackManifest m;
-            m.id = *peek->id;
-            m.apiLevel = static_cast<std::uint32_t>(*peek->apiLevel);
-            return m;
-        }
-    }
-    auto raw = rfl::json::read<RawManifest>(std::string(json));
-    if (!raw) {
-        refuse(why, std::string("not a manifest: ") + echoed(raw.error().what(), 256));
-        return std::nullopt;
-    }
+    if (scan.kind == ScanResult::Kind::TooDeep)
+        return refuse(why, "nested deeper than " + std::to_string(kMaxNesting) + " levels");
+    if (scan.kind == ScanResult::Kind::Duplicate)
+        return refuse(why, "the member \"" + echoed(scan.key) + "\" appears twice in one object");
+    return true;
+}
+
+// The id and level of a pack built for a level other than the host's, or nothing for one to read whole (its own level,
+// or an id or level this peek cannot read, which the full parse names).
+std::optional<PackManifest> otherLevel(std::string_view json, std::uint32_t hostLevel) {
+    const auto peek = rfl::json::read<LevelPeek>(std::string(json));
+    if (!peek || !peek->id || !isPackId(*peek->id) || !peek->apiLevel) return std::nullopt;
+    const std::int64_t level = *peek->apiLevel;
+    if (level < 0 || level > 0xffffffffll || level == static_cast<std::int64_t>(hostLevel)) return std::nullopt;
     PackManifest m;
+    m.id = *peek->id;
+    m.apiLevel = static_cast<std::uint32_t>(level);
+    return m;
+}
+
+bool contains(const std::vector<std::string>& list, const std::string& value) {
+    return std::find(list.begin(), list.end(), value) != list.end();
+}
+
+bool readIdentity(const RawManifest& raw, PackManifest& m, std::string* why) {
     const auto required = [&](const std::optional<std::string>& value, const char* member, std::string& out) {
         if (!value || value->empty()) return refuse(why, std::string(member) + " is required (a non-empty string)");
         out = *value;
         return true;
     };
-    if (!required(raw->id, "id", m.id) || !required(raw->name, "name", m.name) ||
-        !required(raw->version, "version", m.version) || !required(raw->license, "license", m.license) ||
-        !required(raw->source, "source", m.source))
-        return std::nullopt;
+    if (!required(raw.id, "id", m.id) || !required(raw.name, "name", m.name) ||
+        !required(raw.version, "version", m.version) || !required(raw.license, "license", m.license) ||
+        !required(raw.source, "source", m.source))
+        return false;
     if (!checkText(m.name, "name", why) || !checkText(m.license, "license", why) ||
         !checkText(m.source, "source", why))
-        return std::nullopt;
-    if (!isPackId(m.id)) {
-        refuse(why, "id \"" + echoed(m.id) +
-                        "\" is not a pack id (lowercase letters, digits and '-', starting with a letter)");
-        return std::nullopt;
-    }
-    if (!isPackVersion(m.version)) {
-        refuse(why, "version \"" + echoed(m.version) + "\" is not MAJOR.MINOR.PATCH");
-        return std::nullopt;
-    }
-    if (!raw->apiLevel) {
-        refuse(why, "apiLevel is required (a whole number)");
-        return std::nullopt;
-    }
-    if (*raw->apiLevel < 0 || *raw->apiLevel > 0xffffffffll) {
-        refuse(why, "apiLevel is " + std::to_string(*raw->apiLevel) + ", outside 0..4294967295");
-        return std::nullopt;
-    }
-    m.apiLevel = static_cast<std::uint32_t>(*raw->apiLevel);
-    if (const auto& r = raw->requirements.value()) {
-        if (const auto& extra = r->extra; !extra.empty()) {
-            refuse(why, "requires holds \"" + echoed(extra.begin()->first) + "\", which is no member of it");
-            return std::nullopt;
-        }
+        return false;
+    if (!isPackId(m.id))
+        return refuse(why, "id \"" + echoed(m.id) +
+                               "\" is not a pack id (lowercase letters, digits and '-', starting with a letter)");
+    if (!isPackVersion(m.version))
+        return refuse(why, "version \"" + echoed(m.version) + "\" is not MAJOR.MINOR.PATCH");
+    if (!raw.apiLevel) return refuse(why, "apiLevel is required (a whole number)");
+    if (*raw.apiLevel < 0 || *raw.apiLevel > 0xffffffffll)
+        return refuse(why, "apiLevel is " + std::to_string(*raw.apiLevel) + ", outside 0..4294967295");
+    m.apiLevel = static_cast<std::uint32_t>(*raw.apiLevel);
+    return true;
+}
+
+bool readRequires(const RawManifest& raw, PackManifest& m, std::string* why) {
+    if (const auto& r = raw.requirements.value()) {
+        if (const auto& extra = r->extra; !extra.empty())
+            return refuse(why, "requires holds \"" + echoed(extra.begin()->first) + "\", which is no member of it");
         if (!checkList(r->packs, "requires.packs", true, m.requiresPacks, why) ||
             !checkList(r->platforms, "requires.platforms", false, m.requiresPlatforms, why))
-            return std::nullopt;
+            return false;
     }
-    for (const auto& dep : m.requiresPacks)
-        if (dep == m.id) {
-            refuse(why, "requires.packs names the pack itself");
-            return std::nullopt;
-        }
-    if (const auto& p = raw->provides) {
-        if (const auto& extra = p->extra; !extra.empty()) {
-            refuse(why, "provides holds \"" + echoed(extra.begin()->first) + "\", which is no member of it");
-            return std::nullopt;
-        }
+    if (contains(m.requiresPacks, m.id)) return refuse(why, "requires.packs names the pack itself");
+    return true;
+}
+
+bool readProvides(const RawManifest& raw, PackManifest& m, std::string* why) {
+    if (const auto& p = raw.provides) {
+        if (const auto& extra = p->extra; !extra.empty())
+            return refuse(why, "provides holds \"" + echoed(extra.begin()->first) + "\", which is no member of it");
         if (!checkList(p->platforms, "provides.platforms", false, m.providesPlatforms, why) ||
             !checkList(p->nodeTypes, "provides.nodeTypes", false, m.providesNodeTypes, why) ||
             !checkList(p->roles, "provides.roles", false, m.providesRoles, why))
-            return std::nullopt;
+            return false;
     }
     // A pack's node types carry its id (docs/downloadable-packs-part6-design.md section 1). Every part's types are held
     // to provides.nodeTypes (script, protocol and inserts below, a native library's in PackTable), so this one check
     // holds them all, before a library opens or a script compiles; it also makes a clash between two packs impossible.
     const std::string own = "rp." + m.id + ".";
     for (const auto& type : m.providesNodeTypes)
-        if (type.size() <= own.size() || type.compare(0, own.size(), own) != 0) {
-            refuse(why, "provides.nodeTypes names " + echoed(type) + ", which does not begin " + own +
-                            " (a pack's node types carry its id)");
-            return std::nullopt;
-        }
-    if (raw->parts) {
-        for (const auto& [kind, value] : *raw->parts) {
-            bool known = false;
-            for (const auto& k : knownParts()) known = known || k == kind;
-            if (!known) {
-                refuse(why, "parts." + echoed(kind) + " is no part this RetroPlug loads");
-                return std::nullopt;
-            }
-            if (kind == "native" && value != "rp-" + m.id) {
-                refuse(why, "parts.native is \"" + echoed(value) +
-                                "\", and a pack's library is named after its id: rp-" +
-                                m.id);
-                return std::nullopt;
-            }
-            if (kind != "native" && !isInsidePath(value)) {
-                refuse(why, "parts." + echoed(kind) + " is \"" + echoed(value) +
-                                "\", which is not a path inside the pack");
-                return std::nullopt;
-            }
-        }
-        m.parts = *raw->parts;
+        if (type.size() <= own.size() || type.compare(0, own.size(), own) != 0)
+            return refuse(why, "provides.nodeTypes names " + echoed(type) + ", which does not begin " + own +
+                                   " (a pack's node types carry its id)");
+    return true;
+}
+
+bool readParts(const RawManifest& raw, PackManifest& m, std::string* why) {
+    if (!raw.parts) return true;
+    for (const auto& [kind, value] : *raw.parts) {
+        if (!contains(knownParts(), kind))
+            return refuse(why, "parts." + echoed(kind) + " is no part this RetroPlug loads");
+        if (kind == "native" && value != "rp-" + m.id)
+            return refuse(why, "parts.native is \"" + echoed(value) +
+                                   "\", and a pack's library is named after its id: rp-" + m.id);
+        if (kind != "native" && !isInsidePath(value))
+            return refuse(why, "parts." + echoed(kind) + " is \"" + echoed(value) +
+                                   "\", which is not a path inside the pack");
     }
+    m.parts = *raw.parts;
+    return true;
+}
+
+}  // namespace
+
+std::optional<PackManifest> parsePackManifest(std::string_view json, std::string* why,
+                                              std::optional<std::uint32_t> hostLevel) {
+    if (!scanJson(json, why)) return std::nullopt;
+    if (hostLevel)
+        if (auto other = otherLevel(json, *hostLevel)) return other;
+    const auto raw = rfl::json::read<RawManifest>(std::string(json));
+    if (!raw) {
+        refuse(why, std::string("not a manifest: ") + echoed(raw.error().what(), 256));
+        return std::nullopt;
+    }
+    PackManifest m;
+    if (!readIdentity(*raw, m, why) || !readRequires(*raw, m, why) || !readProvides(*raw, m, why) ||
+        !readParts(*raw, m, why))
+        return std::nullopt;
     // The largest heap a script part may declare: the box has 264 KiB of RAM in all, so no heap that fits it is larger
     // (BlipToaster's is 24 KiB), and the desktop's context (desktopContextBytes: four times it at 64 bits) stays small.
     constexpr std::int64_t kMaxScriptHeap = std::int64_t{256} << 10;
