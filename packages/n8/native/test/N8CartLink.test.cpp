@@ -1,11 +1,11 @@
 // Guards the cart device link rp.host.devices/2 hands rp.n8.nes (n8/desktop/N8CartLink.hpp), over a real N8Host and its
-// N8Link: a push reaches the cart as the FIFO bytes the timed scheduler writes, timed at the block's rate; a push
-// with no cart loses its bytes and is counted; the expansion volume a node's param drives goes out through the link's
+// N8Link: a push reaches the cart as the FIFO bytes the timed scheduler writes, timed at the block's rate; a push with
+// no cart loses its bytes and is counted; the expansion volume a node's param drives goes out through the link's
 // control path and again on every connect; and the connected state is the link's own.
 //
 // FakeN8's port answers the Edio commands the link writes and the cart records every byte: no `serial` lib, no
-// hardware. The link's reliable-link probe is off (setLinkAllowed), so the wire holds only what a push
-// and a control write put there.
+// hardware. The link's reliable-link probe is off (setLinkAllowed), so the wire holds only what a push and a control
+// write put there.
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>

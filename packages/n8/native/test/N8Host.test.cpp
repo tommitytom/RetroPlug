@@ -18,6 +18,7 @@ using retroplug::N8Host;
 using retroplug::N8Link;
 using retroplug::N8PortDto;
 using retroplug::test::factoryFor;
+using rp::n8::test::configReads;
 using rp::n8::test::expVolWrites;
 using rp::n8::test::FakeN8;
 using rp::n8::test::runGame;
@@ -84,6 +85,11 @@ TEST_CASE("N8Host.connect sets the expansion volume to unity on an expansion-aud
     host.connect(true);
     REQUIRE(host.getConfig().connected);
     REQUIRE(expVolWrites(dev.wire()) == std::vector<int>{N8Host::EXP_VOL_UNITY});
+    // One read of the config block a connect, which answers both what runs and what Auto writes.
+    CHECK(configReads(dev.wire()) == 1);
+    host.connect(false);
+    host.connect(true);
+    CHECK(configReads(dev.wire()) == 2);
 }
 
 TEST_CASE("N8Host.connect leaves the expansion volume alone on a cart without expansion audio", "[n8host]") {

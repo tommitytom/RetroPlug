@@ -17,8 +17,9 @@
 // as it came (wire()), but a refused expansion-volume write's, which never reached the cart.
 //
 // Shared by retroplug-n8-test (Ops.test.cpp: the menu and the operations; N8MenuGuard.test.cpp and
-// N8Provider.test.cpp; and through CartRig.hpp N8CartJobs, N8CartStorage, N8CartRelease and N8CartMenuGuard: the jobs,
-// the pause and the menu guard, against N8Host with no engine; FakeN8.test.cpp: the model itself),
+// N8Provider.test.cpp; N8Host.test.cpp and N8CartLink.test.cpp: the host and the cart's device link; through
+// CartRig.hpp N8CartJobs, N8CartStorage, N8CartRelease and N8CartMenuGuard: the jobs, the pause and the menu guard,
+// against N8Host with no engine; FakeN8.test.cpp: the model itself),
 // retroplug-engine-graph-test (N8Adapters.test.cpp: the production adapters behind a real Engine) and the test host, retroplug-host (a
 // test:native session through the real facet, packages/native/src/main.cpp), so all of them drive one model of the
 // cart rather than several that could drift. No `serial` lib, no hardware.

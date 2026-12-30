@@ -622,28 +622,28 @@ TEST_CASE("a job a device thread runs reports its progress once per change, then
         } finish{acknowledged, device};
         std::vector<std::uint32_t> seen;
         std::optional<rp::host::JobCompletion> final;
-        // How many drains see the last step on its own is timing, so the loop only counts what breaks a rule.
-        std::size_t otherIds = 0, otherTotals = 0, repeats = 0;
+        // How many drains see the last step on its own is timing, so the loop only keeps what breaks a rule.
+        std::vector<std::uint32_t> otherIds, otherTotals, repeats;  // the ids, totals and steps that broke one
         while (!final && std::chrono::steady_clock::now() < deadline) {
             for (auto& c : rig.e.drainJobs()) {
-                if (c.id != adopted.id) ++otherIds;
+                if (c.id != adopted.id) otherIds.push_back(c.id);
                 if (c.done) {
                     final = std::move(c);
                     continue;
                 }
-                if (c.total != 4) ++otherTotals;
+                if (c.total != 4) otherTotals.push_back(c.total);
                 seen.push_back(c.progress);
                 // A second drain before the device moves on reports nothing: once per change. (The final progress is
                 // stored just before the result, so a drain between the two reports it too; the device does not wait
                 // for that one.)
-                if (c.progress <= 3 && !rig.e.drainJobs().empty()) ++repeats;
+                if (c.progress <= 3 && !rig.e.drainJobs().empty()) repeats.push_back(c.progress);
                 acknowledged.store(c.progress, std::memory_order_release);
             }
             std::this_thread::yield();
         }
-        CHECK(otherIds == 0);
-        CHECK(otherTotals == 0);
-        CHECK(repeats == 0);
+        CHECK(otherIds == std::vector<std::uint32_t>{});
+        CHECK(otherTotals == std::vector<std::uint32_t>{});
+        CHECK(repeats == std::vector<std::uint32_t>{});
         REQUIRE(final);
         const std::vector<std::uint32_t> steps = {1, 2, 3}, stepsAndLast = {1, 2, 3, 4};
         CHECK((seen == steps || (succeed && seen == stepsAndLast)));

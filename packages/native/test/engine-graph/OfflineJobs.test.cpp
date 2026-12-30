@@ -915,13 +915,13 @@ TEST_CASE("the offline RPCs carry a job's samples as float32 bytes, and refuse a
     REQUIRE(s.id.has_value());
     CHECK_FALSE(s.error.has_value());
     std::vector<RpcOfflineCompletion> done;
-    int overCounted = 0;  // drains that answered more than the one job in flight
+    std::vector<std::uint32_t> overCounted;  // the in-flight counts above the one job there is
     for (int i = 0; i < 100 && done.empty(); ++i) {
         auto drained = rpc.drainOfflineJobs(100.0);
-        if (drained.inFlight > 1) ++overCounted;
+        if (drained.inFlight > 1) overCounted.push_back(drained.inFlight);
         done = std::move(drained.completions);
     }
-    CHECK(overCounted == 0);
+    CHECK(overCounted == std::vector<std::uint32_t>{});
     REQUIRE(done.size() == 1);
     CHECK(done[0].id == *s.id);
     INFO(done[0].error);

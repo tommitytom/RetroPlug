@@ -119,13 +119,14 @@ retroplug_add_test_binary(
              RP_CONSOLEFIX_ROMS_DIR="${CMAKE_SOURCE_DIR}/packages/native/test/packs/console-fixture/roms")
 
 # The TS sources the [settings] oracle reads (tsValues, tsRange and tsConstant in
-# test/engine-graph/SystemNodeSettings.test.cpp), gathered rather than spelled out: every package's own TS - its enums, and its role schema's clamped fields - plus the
-# three files of the app's that still hold knobs of their own. A package that takes an enum or a range from the shell
-# therefore needs no change here; the oracle reads whichever source declares the name, and fails the case when two do.
-# A package's test files stay out: an enum declared in one is a fixture, not the label list a knob takes. Globbed with
-# CONFIGURE_DEPENDS so the build re-reads it when a package's TS tree grows, and written to a file the oracle reads at
-# run time rather than compiled in: adding a package's TS file rewrites the list (only when its content changed) and
-# recompiles nothing, where a definition would rebuild every translation unit of the binary that carries it.
+# test/engine-graph/SystemNodeSettings.test.cpp), gathered rather than spelled out: every package's own TS - its enums,
+# and its role schema's clamped fields - plus the three files of the app's that still hold knobs of their own. A package
+# that takes an enum or a range from the shell therefore needs no change here; the oracle reads whichever source
+# declares the name, and fails the case when two do. A package's test files stay out: an enum declared in one is a
+# fixture, not the label list a knob takes. Globbed with CONFIGURE_DEPENDS so the build re-reads it when a package's TS
+# tree grows, and written to a file the oracle reads at run time rather than compiled in: adding a package's TS file
+# rewrites the list (only when its content changed) and recompiles nothing, where a definition would rebuild every
+# translation unit of the binary that carries it.
 file(GLOB_RECURSE _rp_settings_ts CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/packages/*/ts/*.ts")
 set(_rp_settings_ts_sources "")
 foreach(_rp_settings_ts_file IN LISTS _rp_settings_ts)

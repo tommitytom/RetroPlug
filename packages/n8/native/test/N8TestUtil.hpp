@@ -1,7 +1,7 @@
 #pragma once
 
 // Helpers the pack's tests share, in rp::n8::test: the polling wait, the cart's log searches, Status's text, and the
-// Edio frame builders and expansion-volume wire readers. A file takes the ones it uses with a using-declaration.
+// Edio frame builders and the wire readers. A file takes the ones it uses with a using-declaration.
 // Used by the retroplug-n8-test sources that have one of them and by retroplug-engine-graph-test's N8Adapters.test.cpp.
 
 #include <algorithm>
@@ -70,6 +70,19 @@ inline std::vector<std::uint8_t> memWrFrame(std::int32_t addr, std::uint8_t valu
     f.push_back(0);  // exec flag
     f.push_back(value);
     return f;
+}
+
+// How many times `wire` holds an Edio read of the whole FPGA config block: the memRD command frame, the address, the
+// block's size and the exec flag.
+inline std::size_t configReads(const std::vector<std::uint8_t>& wire) {
+    std::vector<std::uint8_t> frame{'+', static_cast<std::uint8_t>('+' ^ 0xFF), Edio::CMD_MEM_RD,
+                                    static_cast<std::uint8_t>(Edio::CMD_MEM_RD ^ 0xFF)};
+    for (const std::uint32_t v : {static_cast<std::uint32_t>(Edio::ADDR_CFG), static_cast<std::uint32_t>(Edio::SIZE_CFG)})
+        for (int i = 0; i < 4; i++) frame.push_back(static_cast<std::uint8_t>(v >> (8 * i)));
+    frame.push_back(0);
+    std::size_t n = 0;
+    for (auto it = wire.begin(); (it = std::search(it, wire.end(), frame.begin(), frame.end())) != wire.end(); ++it) ++n;
+    return n;
 }
 
 // Every value written to the expansion-volume register in `wire`, in wire order (empty = the host left the
