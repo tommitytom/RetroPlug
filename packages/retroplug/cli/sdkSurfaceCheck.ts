@@ -2,9 +2,9 @@
 // SDK declaration file (`cli/sdk-types.d.ts`) fail `pnpm typecheck` when it drifts from the
 // implementation it describes.
 //
-// That file is hand-maintained, and consumers reach it through a tsconfig `paths` entry rather than
-// by compiling our source, so nothing in this repo used to check it. It has shipped out of step
-// twice: once with `deleteFile` / `listDir` / `rename` implemented but undeclared, and once with
+// That file is hand-written but for its generated region (tools/gen-sdk-types.mjs), and consumers reach it
+// through a tsconfig `paths` entry rather than by compiling our source, so only this file checks it. It has
+// shipped out of step twice: once with `deleteFile` / `listDir` / `rename` implemented but undeclared, and once with
 // `TimelineInvariant` declared but `renderTimeline`'s own signature still missing `invariants` -
 // which type-checks fine HERE, because the app compiles against the real modules, and only breaks in
 // a consumer's editor. This file compiles against the DECLARATION, via the same `retroplug-cli`
@@ -17,6 +17,8 @@
 // drift between the declaration and the implementation could be seen at all. Nine types were declared
 // and not exported from the barrel that calls itself the SSOT, and that is exactly the class of drift
 // this file exists to catch.
+//
+// Every generated type needs an `Exact<>` line here: the generator refuses one without it.
 //
 // Add a line here whenever you add to the SDK surface. It costs one line and turns a defect a
 // consumer has to report into a build failure.

@@ -2,301 +2,15 @@
 // (e.g. bliptoaster) as `retroplug-cli.d.ts`, sitting next to the pre-bundled `retroplug-cli.js`. A test
 // author imports named symbols from the `.js`; tsc (moduleResolution "bundler") resolves the types here.
 //
-// This is a HAND-CURATED public surface, not a mechanical dump of the whole package — it types exactly
-// what a ROM developer touches (drive a system, render, read live core state, assert). It mirrors the
-// real signatures in cli/{session,timeline,wav}.ts, packages/testing/ts/harness.ts and src/{backend,audioDriver,
-// systemsStore}.ts; tools/build-cli-sdk.mjs copies it verbatim. Keep it in step with cli/sdk.ts (the
-// runtime barrel, which re-exports the real implementations and is typechecked by tsc).
-
-// ─── Live-core read types (NES; getApuState / getPpuState / …). Mirror the native reflect-cpp structs. ──
-
-/** One 2A03 square (pulse) channel. `frequency` is decoded Hz; gate "is it sounding" on
- *  `period > 0 && envelopeOutput > 0` — `enabled` is only the $4015 switch.
- *
- *  The envelope, three ways. `envelopeVolume` is the $4000 low nibble as written: the level in
- *  constant-volume mode, but the DECAY PERIOD in hardware-envelope mode (`constantVolume` false), where a
- *  ROM wanting the fastest decay writes 0 and the field reads 0 while a note is plainly audible.
- *  `envelopeLevel` is the envelope unit's live decay counter (15 at (re)trigger, counting down, wrapping
- *  back to 15 while `envelopeLoop` is set). `envelopeOutput` is what the mixer actually multiplies by:
- *  `envelopeVolume` in constant mode, `envelopeLevel` in envelope mode, 0 once the length counter has run
- *  out - "the note kept its level" reads from this one. */
-export interface ApuSquareState {
-  enabled: boolean;
-  period: number;
-  timer: number;
-  duty: number;
-  outputVolume: number;
-  frequency: number;
-  lengthCounter: number;
-  constantVolume: boolean;
-  envelopeVolume: number;
-  envelopeLevel: number;
-  envelopeOutput: number;
-  envelopeLoop: boolean;
-  sweepEnabled: boolean;
-  sweepNegate: boolean;
-  sweepPeriod: number;
-  sweepShift: number;
-}
-
-/** The triangle channel — fixed amplitude (no envelope/velocity). Gate on `period > 0 && lengthCounter > 0`. */
-export interface ApuTriangleState {
-  enabled: boolean;
-  period: number;
-  timer: number;
-  outputVolume: number;
-  frequency: number;
-  lengthCounter: number;
-  linearCounter: number;
-}
-
-export interface ApuNoiseState {
-  enabled: boolean;
-  period: number;
-  timer: number;
-  outputVolume: number;
-  frequency: number;
-  lengthCounter: number;
-  modeFlag: boolean;
-  constantVolume: boolean;
-  /** The $400C low nibble as written; see ApuSquareState for the three envelope fields. */
-  envelopeVolume: number;
-  envelopeLevel: number;
-  envelopeOutput: number;
-  envelopeLoop: boolean;
-}
-
-export interface ApuDmcState {
-  enabled: boolean;
-  sampleAddr: number;
-  sampleLength: number;
-  bytesRemaining: number;
-  period: number;
-  outputVolume: number;
-  loop: boolean;
-  irqEnabled: boolean;
-  sampleRate: number;
-}
-
-/** The decoded NES APU snapshot (`getApuState`). */
-export interface ApuState {
-  pulse1: ApuSquareState;
-  pulse2: ApuSquareState;
-  triangle: ApuTriangleState;
-  noise: ApuNoiseState;
-  dmc: ApuDmcState;
-}
-
-/** One expansion-audio voice (`getExpansionAudioState`). Superset across chips — a field is populated
- *  when meaningful and 0/false otherwise. `volume` is normalized 0 (silent) .. 15 (loudest) across all
- *  chips; `period` is the chip-native pitch register. `frequency` is the decoded output pitch in Hz (the
- *  expansion analogue of `ApuSquareState.frequency`) - computed from the pitch register regardless of
- *  audibility, so gate "sounding" on `enabled`/`volume` and read `frequency` for "what pitch"; it is 0
- *  only when the pitch is undefined (a zero timer/fnum). Every pitch/volume field is the PROGRAMMED
- *  register - read straight from the chip's register file, so two reads of one held note agree; only
- *  `outputLevel` is live. `waveLength`/`activeChannels`/`waveAddress` are the N163's other pitch terms
- *  and its wave-RAM start (the same values `N163VoiceWrite` reconstructs from the write log; 0 for other
- *  chips). `constantOutput` (VRC6 "ignore duty" → DC/no tone), `instrument` (VRC7 patch) and `volume`
- *  are the diagnostic fields. */
-export interface ExpansionAudioChannel {
-  enabled: boolean;
-  volume: number;
-  outputLevel: number;
-  period: number;
-  frequency: number;
-  block: number;
-  duty: number;
-  constantOutput: boolean;
-  instrument: number;
-  waveLength: number;
-  activeChannels: number;
-  waveAddress: number;
-}
-
-/** The decoded NES expansion-audio snapshot (`getExpansionAudioState`). `chip` is the active chip
- *  ("none" when the cart has no expansion sound); `channels` are its voices in chip order. MMC5 reports
- *  [pulse1, pulse2, pcm]: the pulses like the 2A03's (`period`/`frequency`/`duty`, `volume` = the
- *  envelope's effective output 0-15, 0 once the length counter is out), and the PCM channel's 8-bit
- *  $5011 DAC level in `outputLevel` (`volume` = that level scaled to 0-15; `enabled` while write mode is
- *  selected). */
-export interface ExpansionAudioState {
-  chip: "none" | "vrc6" | "vrc7" | "s5b" | "n163" | "mmc5" | string;
-  channels: ExpansionAudioChannel[];
-}
-
-/** The NES PPU state snapshot (`getPpuState`). */
-export interface PpuState {
-  scanline: number;
-  cycle: number;
-  frameCount: number;
-  control: number;
-  mask: number;
-  status: number;
-  scrollX: number;
-  videoRamAddr: number;
-  tmpVideoRamAddr: number;
-  writeToggle: boolean;
-  spriteRamAddr: number;
-  /** 32-byte palette RAM ($3F00-$3F1F): [0] = universal background color, [1..] the bg/sprite palettes. */
-  paletteRam: Uint8Array;
-  /** A fast video mode's frames since power-on: lite (nothing redrawn), full, partial, and lite frames a mid-frame
-   *  change turned partial. Zero on a core without one; while it runs exact, every frame is full. */
-  fastLite: number;
-  fastFull: number;
-  fastPartial: number;
-  fastConverted: number;
-}
-
-/** One named CPU register (`getCpuRegisters`). NES (6502) reports a/x/y/sp/ps (8-bit) + pc (16-bit). */
-export interface CpuRegister {
-  name: string;
-  value: number;
-  bits: number;
-}
-
-/** One NES event-viewer event (`drainEvents`): a register access / NMI / IRQ / DMA read. `frame` is
- *  the event manager's own frame counter (it increments where the log rotates, the pre-render line - NOT
- *  `PpuState.frameCount`, which increments 21 scanlines earlier), so `frame:scanline:cycle` is a stable
- *  identity for an event across polls. `type` is the DebugEventType ordinal (0=Register, 1=Nmi, 2=Irq,
- *  3=Breakpoint, 4=BgColorChange, 5=SpriteZeroHit, 6=DmcDmaRead, 7=DmaRead); `operationType` the
- *  MemoryOperationType ordinal (0=Read, 1=Write, ...); `value` is -1 for a read with no captured value. */
-/** Depths of the core's host<->cartridge transport plus what it has lost (`getCoreTransportStats`).
- *  `rxCapacity` 0 means unbounded, in which case `droppedBytes` can only ever be 0. */
-export interface CoreTransportStats {
-  rxDepth: number;
-  rxCapacity: number;
-  droppedBytes: number;
-  wirePending: number;
-  txDepth: number;
-  /** BlipToaster's reliable link (NES; 0 when off): frames sent, and frames re-sent because the ROM's ack showed them
-   *  lost - on NTSC, the bytes a DMC-DMA halt took that the link recovered. */
-  linkFrames: number;
-  linkResent: number;
-}
-
-export interface DebugEvent {
-  type: number;
-  operationType: number;
-  address: number;
-  value: number;
-  programCounter: number;
-  scanline: number;
-  cycle: number;
-  frame: number;
-}
-
-// ─── Debugger + profiler types (breakpoints / stepping / trace / profiling / disassembly). ──────────────
-
-/** A breakpoint to install via `setBreakpoints`. `type` is "execute" (break when PC enters `[start,end]`)
- *  / "read" / "write" (break on a CPU access to the range). `end` defaults to `start`; `condition` is an
- *  optional condition expression (e.g. "Y == 0"), empty for unconditional. */
-export interface Breakpoint {
-  type: "execute" | "read" | "write";
-  start: number;
-  end?: number;
-  condition?: string;
-}
-
-/** Result of a step (`stepInto`/`stepOver`/`stepOut`) or `runUntilBreak`. `broke` is false when nothing
- *  fired (no debug target / cycle cap); `pc` is the triggering / new PC; `breakpointId` is the hit
- *  breakpoint index, or -1 for a step / the cap. */
-export interface BreakInfo {
-  broke: boolean;
-  pc: number;
-  breakpointId: number;
-}
-
-/** One breakpoint firing recorded PASSIVELY during an ordinary render (`drainBreakHits`). `pc` and
- *  `cpuCycle` are sampled just after the triggering instruction; `address`/`value` are the access that
- *  tripped it (`value` -1 when it carried none); `scanline`/`cycle` say where in the frame. */
-export interface BreakHit {
-  breakpointId: number;
-  pc: number;
-  address: number;
-  value: number;
-  scanline: number;
-  cycle: number;
-  cpuCycle: number;
-  isWrite: boolean;
-}
-
-/** What one `drainBreakHits` returns. `overflow` > 0 means more firings than the capture cap. */
-export interface BreakHitBatch {
-  hits: BreakHit[];
-  overflow: number;
-}
-
-/** A continuous invariant for `renderTimeline({ invariants })`. Name the variable by `symbol` (resolved
- *  through `symbolAddress`, so `loadLabels` must have run) or give an `address` directly, then bound it
- *  with `max` / `min` / `equals`, or supply a raw debugger `condition` for anything else. A violation fails
- *  the run and reports the frame, scanline and value it fired at. */
-export interface TimelineInvariant {
-  system: number;
-  symbol?: string;
-  address?: number;
-  end?: number;
-  max?: number;
-  min?: number;
-  equals?: number;
-  condition?: string;
-  label?: string;
-}
-
-/** One row of the execution trace (`readTrace`, most-recent first). `pc` is the instruction address;
- *  `text` is the disassembly + register state the core logged for it. */
-export interface TraceLine {
-  pc: number;
-  text: string;
-}
-
-/** One function's profiler sample (`readProfile`). `address` is the ROM offset; `label` is the resolved
- *  symbol (empty until `loadLabels`). `exclusiveCycles` is time in the function itself (the bottleneck
- *  signal); `inclusiveCycles` counts callees too. */
-export interface ProfiledFunction {
-  address: number;
-  label: string;
-  exclusiveCycles: number;
-  inclusiveCycles: number;
-  callCount: number;
-  minCycles: number;
-  maxCycles: number;
-}
-
-/** One disassembled instruction (`disassemble`). `text` is the mnemonic + operands (symbol-resolved once
- *  labels load); `bytes` is the machine bytes as hex. */
-export interface DisasmLine {
-  address: number;
-  text: string;
-  bytes: string;
-}
-
-/** One call-stack frame (`getCallStack`, outermost first). `label` is empty until `loadLabels`. */
-export interface CallFrame {
-  address: number;
-  label: string;
-}
+// This is a CURATED public surface, not a mechanical dump of the whole package: it types what a ROM developer
+// touches (drive a system, render, read live core state, assert). The declarations down to the generated region at
+// the end are hand-written, each a view of the module cli/sdk.ts re-exports from (several narrower on purpose).
+// The region holds the types that are exactly their source's and is written by tools/gen-sdk-types.mjs: change one
+// in the source it names, then run `pnpm gen:sdk-types`. cli/sdkSurfaceCheck.ts holds both parts to the sources,
+// and tools/build-cli-sdk.mjs copies this file verbatim.
 
 // ─── The backend: live-core reads + file I/O a ROM test uses (the full Backend has more; this is the
 //     ROM-testing subset). All reads are valid on the control thread with the audio thread NOT started. ──
-
-/** A decoded RGBA8888 image (`pngDecode`); `rgba` is `width*height*4` bytes, row-major, top-to-bottom. */
-export interface PngImageData {
-  width: number;
-  height: number;
-  rgba: Uint8Array;
-}
-
-/** One system's video frame: raw XRGB8888 pixels (`width*height*4` bytes). */
-export interface FrameData {
-  width: number;
-  height: number;
-  published: boolean;
-  pixels: Uint8Array;
-  /** Changes whenever a new frame is published. */
-  version?: number;
-  /** The frame is still the one at the version a display poll asked about (`pixels` empty). */
-  unchanged?: boolean;
-}
 
 /** Memory regions for `readMemory`: the values the native `rp::MemoryType` takes. */
 export declare const MemoryRegion: {
@@ -434,87 +148,6 @@ export interface Backend {
   offlineRun(request: OfflineRunRequest): OfflineRunHandle;
 }
 
-/** How a file input's frame cap scales a frame count at a kit rate to the decoded rate: LSDj's window computes it in
- *  float with the ratio first ("float-ratio"), risa's in double with the product first ("double-scale"). */
-export type OfflineCapArithmetic = "float-ratio" | "double-scale";
-
-/** A file input's cap: at most `frames` frames at `rate`, scaled to the decoded rate as `arithmetic` says. */
-export interface OfflineCap {
-  frames: number;
-  rate: number;
-  arithmetic: OfflineCapArithmetic;
-}
-
-/** Audio the call carries: interleaved, `channels` wide, at `rate`. */
-export interface OfflineSamplesInput {
-  samples: Float32Array;
-  channels: number;
-  rate: number;
-}
-
-/** A file native decodes (the kit compiler's decode: mono, at the file's own rate) and windows: from `offset`
- *  (clamped to the end), `length` frames (absent or 0: to the end), at most the cap. */
-export interface OfflineFileInput {
-  path: string;
-  offset?: number;
-  length?: number;
-  cap?: OfflineCap;
-}
-
-export type OfflineInput = OfflineSamplesInput | OfflineFileInput;
-
-/** An empty buffer the document's recorder writes. */
-export interface OfflineOutput {
-  channels: number;
-  frames: number;
-  rate: number;
-}
-
-/** A job: `document` (a graph document's JSON, as setGraph takes it; absent for none, so the job returns its inputs)
- *  run for `frames` frames at `rate`, over its inputs then its outputs, which the document names res:1, res:2 and on
- *  (offlineInputRef, offlineOutputRef). `returns` names the handles whose buffers come back, every output by
- *  default. */
-export interface OfflineRunRequest {
-  document?: string;
-  inputs?: OfflineInput[];
-  outputs?: OfflineOutput[];
-  returns?: number[];
-  frames: number;
-  rate: number;
-}
-
-/** A returned buffer: interleaved, `channels` x `frames` at `rate`, and whether any sample is not finite (native reads
- *  it as it copies the samples out, which is far cheaper than a scan here). */
-export interface OfflineBuffer {
-  handle: number;
-  channels: number;
-  frames: number;
-  rate: number;
-  samples: Float32Array;
-  nonFinite: boolean;
-}
-
-/** What a file input decoded to and kept: the decoded rate and length, the window's length (0: an empty window, an
- *  input no resource names), and whether a sample the window kept is not finite. */
-export interface OfflineInputReport {
-  handle: number;
-  decodedRate: number;
-  decodedFrames: number;
-  frames: number;
-  nonFinite: boolean;
-}
-
-/** A finished job: the buffers `returns` named, in that order, and the file inputs' reports. */
-export interface OfflineRunResult {
-  buffers: OfflineBuffer[];
-  inputs: OfflineInputReport[];
-  /** How many times a node's guard replaced what its kernel would have computed during the run (a biquad reset, a
-   *  dither restart; native's rp.host.guards/1), and the first one's reason ("" for none). The job completed either
-   *  way: whether a guard's output is acceptable is the caller's call (a kit compile refuses it). */
-  guardsFired: number;
-  guardReason: string;
-}
-
 /** An offline job's promise, with a way to cancel it: true while there was a job to cancel (it then rejects with the
  *  reason "cancelled"), false once it finished. */
 export interface OfflineRunHandle extends Promise<OfflineRunResult> {
@@ -522,9 +155,6 @@ export interface OfflineRunHandle extends Promise<OfflineRunResult> {
 }
 
 // ─── Loading systems (Session.project.systems). ───────────────────────────────────────────────────────
-
-/** loadRom outcome: defer to a sibling `.rplg` project, a built system, or failure. */
-export type LoadResult = { deferredProject: string } | { system: number } | null;
 
 /** A live system, as `view()` lists it: the fields a test reads (the store's own type carries more). */
 export interface SystemView {
@@ -535,15 +165,6 @@ export interface SystemView {
   /** The cart has battery-backed save memory. */
   battery: boolean;
   roles: { kind: string; config: Record<string, unknown> }[];
-}
-
-/** A system's resources, as the store counts them: the engine's resource ids (not paths) of the ROM its core boots from
- *  and the seeds it may start from, the battery, the savestate, or both (the core applies the battery first, and the
- *  savestate wins). */
-export interface SystemResources {
-  rom: number;
-  sram?: number;
-  state?: number;
 }
 
 export interface SystemsStore {
@@ -685,62 +306,7 @@ export interface AudioDriver {
   compileKitFormat<S>(id: string, spec: S): Promise<KitCompileResult>;
 }
 
-/** A compiled kit bank: its bytes, and per sample null or the reason it is not in the bank. */
-export interface KitCompileResult {
-  bytes: Uint8Array;
-  errors: (string | null)[];
-}
-
-/** One host block for `renderBlocks`: what a DAW hands the plugin per process call. */
-export interface RenderBlock {
-  /** 1..8192. */
-  frames: number;
-  /** Host MIDI at frames inside the block, staged in list order; frames may tie but never go backwards. */
-  midi?: { frame: number; bytes: number[] }[];
-  /** Control-surface messages (a Launchpad pad press). The CLI has no harness surface and refuses controller traffic,
-   *  so under retroplug-cli `renderBlocks` throws on a block that carries any. */
-  controller?: number[][];
-  /** Transport, applied after the block's queued edits drain and before it renders. */
-  playing?: boolean;
-  bpm?: number;
-  /** A locate (quarter notes). */
-  ppq?: number;
-}
-
-export interface RenderBlocksResult {
-  /** Planar f32, one per output, each the whole run long. */
-  lanes: Float32Array[];
-  /** The host MIDI out, tagged with the index of the block that emitted it. */
-  midiOut: { block: number; system: number; frame: number; data: Uint8Array }[];
-}
-
-/** A file a project names that is not there: which system (by its index in the file), what it was, and the path. */
-export interface MissingFile {
-  systemIndex: number;
-  itemKind: "rom" | "sram";
-  path: string;
-}
-
-/** A pack a loaded project needs and the host does not have usable. */
-export interface MissingPack {
-  /** The pack's id, or `<what>:<key>` for a need the file names no pack for. */
-  readonly id: string;
-  readonly name: string;
-  readonly version?: string;
-  readonly status: "missing" | "refused";
-  readonly reason?: string;
-  readonly needsUpdate?: boolean;
-  /** The placeholder systems that need it, and the live systems' roles. */
-  readonly systems: number;
-  readonly roles: number;
-}
-
-/** What a project load answered. */
-export type LoadOutcome =
-  | { kind: "loaded"; systems: number; missingPacks?: MissingPack[] } // missingPacks: present when any is missing
-  | { kind: "incompatible" } // schema stamped newer than this build
-  | { kind: "missing"; missing: MissingFile[] } // needs relink before it can apply
-  | { kind: "error" }; // unreadable / corrupt archive / not a RetroPlug project
+ // unreadable / corrupt archive / not a RetroPlug project
 
 export type AudioRouting = "stereo" | "twoPerInstance" | "onePerInstance" | "channelSplit" | "pinSplit" | "stereoPinSplit";
 export type MidiRouting = "sendToAll" | "fourChannelsPerInstance" | "oneChannelPerInstance" | "midiChannelToInstance";
@@ -830,13 +396,7 @@ export declare function hostArgs(): string[];
  *  1 with a message) rather than exiting the harness with a pass. */
 export declare function runSession(main: (session: Session) => void | Promise<void>): void;
 
-/** Load the pack whose version folder is `dir` into this session now (docs/downloadable-packs-m3-design.md section 7):
- *  the next system booted sees what it provides, and an open project's placeholders it provides come alive. Resolves to
- *  `{ loaded: <pack id> }` once the host and this session's loader both took the pack, or `{ refused: <why> }` (the
- *  host's refusal, or this session's loader's for a part that throws, a manifest that does not hold or a load past its
- *  budget); never rejects. The Node addon's SDK loads no pack and answers a
- *  refusal. */
-export type LoadPackNowResult = { loaded: string } | { refused: string };
+/** Load the pack whose version folder is `dir` now: what LoadPackNowResult describes. */
 export declare function loadPackNow(dir: string): Promise<LoadPackNowResult>;
 
 // ─── Script-node tests (NodeRig over a pack's protocol part). ──────────────────────────────────────────
@@ -904,36 +464,6 @@ export interface DefinedNode<S> {
   create(ctx: { settings: S; sampleRate: number; maxFrames: number }): NodeInstance<S>;
 }
 
-/** An input message as a test writes it. */
-export interface In {
-  frame: number;
-  data: number[];
-  flags?: number;
-}
-
-/** One send, in the order the node made it. */
-export interface Sent {
-  port: string;
-  /** The frame the node sent. */
-  frame: number;
-  /** The frame the port's queue holds it at: raised to the last one sent on the port this block. */
-  queued: number;
-  data: number[];
-  flags: number;
-}
-
-/** One block a test runs: its length, its transport (stopped at 0 ppq, 120 bpm and 44.1 kHz unless given), its inputs'
- *  messages and its controls' streams, by port. */
-export interface BlockSpec {
-  frames: number;
-  playing?: boolean;
-  ppq?: number;
-  tempo?: number;
-  sampleRate?: number;
-  inputs?: Record<string, readonly In[]>;
-  controls?: Record<string, ControlStream>;
-}
-
 /** A script node driven as the script host drives one, over a stand-in for its Block (packages/testing/ts/rig.ts):
  *  settings parsed on the control side and crossed as JSON, a plan swap's onSettings only when they changed, a block
  *  that holds the node to its layout and throws once its process call has returned, and every send recorded. */
@@ -961,94 +491,6 @@ export declare class NodeRig<S> {
 
 // ─── The menu model (menuModel). ─────────────────────────────────────────────────────────────────────
 
-/** A verb of an actionCycler row, in the order Left/Right walks them. */
-export interface MenuVerb {
-  readonly id: string;
-  readonly label: string;
-  readonly keepOpen?: true;
-}
-
-/** A prompt row's overlay: what it asks, what it starts with, and how a keystroke is cased. */
-export interface MenuPrompt {
-  readonly title: string;
-  readonly initial?: string;
-  readonly hint?: string;
-  readonly confirm?: true;
-  readonly casing?: "mixed" | "upper";
-}
-
-/** One row of the composed menu, MenuItem's fields (packages/ui/ts/menu/menuTree.ts) without its callbacks. A flag is
- *  present only when true, as the item builders attach them. */
-export interface MenuNode {
-  readonly id: string;
-  readonly label: string;
-  readonly kind: "action" | "submenu" | "separator" | "cycler" | "actionCycler" | "capture" | "prompt";
-  readonly disabled?: true;
-  readonly keepOpen?: true;
-  readonly warn?: true;
-  readonly children?: readonly MenuNode[];
-  readonly actions?: readonly MenuVerb[];
-  readonly prompt?: MenuPrompt;
-}
-
-/** A system's instance menu: its title and rows. */
-export interface MenuSnapshot {
-  readonly title: string;
-  readonly items: readonly MenuNode[];
-}
-
-/** How a row is run: the answers to the file dialogs it opens, in order; a dialog with no answer left is cancelled. */
-export interface MenuRunOptions {
-  readonly browse?: string | null | readonly (string | null)[];
-}
-
-/** A file dialog a row opened, with the options it opened with. */
-export interface MenuDialog {
-  readonly title: string;
-  readonly patterns: readonly string[];
-  readonly saving?: boolean;
-  readonly defaultName?: string;
-  readonly startDir?: string;
-  readonly directory?: boolean;
-}
-
-/** MIDI a row staged at one node, by the node's raw id (`sys-<id>`, `cart-<id>`). */
-export interface MenuStaged {
-  readonly nodeId: string;
-  readonly bytes: readonly number[];
-}
-
-/** What running a row did. */
-export interface MenuRunResult {
-  /** The id the anchored system goes by now (a rebuild gives it a new one); null once it is gone. */
-  readonly system: number | null;
-  /** Whether the menu stays open after the row, by the menu's rule (a verb's own keepOpen, else its row's). */
-  readonly keepOpen: boolean;
-  readonly dialogs: readonly MenuDialog[];
-  readonly staged: readonly MenuStaged[];
-  /** A prompt's answer: null accepted, a string the error its overlay would show. Absent for any other row. */
-  readonly error?: string | null;
-}
-
-/** The instance menus of a session's systems, rebuilt from the stores on every call, as the UI rebuilds them per
- *  render. Rows are addressed by id (a composed menu's ids are unique); a verb of an actionCycler row by its own id. */
-export interface MenuModel {
-  /** System `systemId`'s instance menu. An id a rebuild replaced is followed; an absent one throws. */
-  instance(systemId: number): MenuSnapshot;
-  /** Enter on a row: an action's or a cycler's onSelect, a submenu's onOpen, an actionCycler's first verb, or the verb
-   *  `id` names. Refuses a disabled or absent row, a prompt and a capture. */
-  select(systemId: number, id: string, opts?: MenuRunOptions): Promise<MenuRunResult>;
-  /** Left (-1) or Right (1) on a cycler. */
-  cycle(systemId: number, id: string, dir: 1 | -1, opts?: MenuRunOptions): Promise<MenuRunResult>;
-  /** Type `value` into a prompt row, through its casing and its filter, and confirm it. `value` replaces the field
-   *  (as if it had been cleared first); a yes/no prompt takes no keys, so it confirms its `initial` (or "") whatever
-   *  `value` is. */
-  confirm(systemId: number, id: string, value: string, opts?: MenuRunOptions): Promise<MenuRunResult>;
-  /** The project's own settings (layout, routings, zoom, its sections), as a plain JSON copy: read-only, so a test can
-   *  hold that a row wrote none. */
-  projectSettings(): Record<string, unknown>;
-}
-
 /** The instance menus the UI composes for this session's systems, as data, with their rows run as the menu runs them
  *  (spec/09). Loads every pack's ui part into the session first, and rejects naming a pack whose ui part did not load,
  *  since its rows would be missing. The model is a host with no devices: no N8 or Launchpad row shows and no row
@@ -1058,32 +500,6 @@ export declare function menuModel(session: Session): Promise<MenuModel>;
 
 // ─── Mock projects (mockProjects). ───────────────────────────────────────────────────────────────────
 
-/** Which saved slot a working song belongs to: its index AND a fingerprint of the song that slot held when it was
- *  tracked (a cart's own FILES screen deletes and renumbers, so a slot only counts while it still holds that song). */
-export interface TrackedSlot {
-  index: number;
-  fingerprint: number;
-  /** How many songs the catalog held when this was tracked. Absent: never relocate. */
-  count?: number;
-  /** A fingerprint of the slots above `index` when tracked. Absent: never relocate. */
-  above?: number;}
-
-/** A tracker cart's working song as a value: lifted out of work RAM, it outlives the core it was read from. */
-export interface WorkingSongImage {
-  block: Uint8Array;
-  /** The cart's raw name bytes, verbatim (padding included). */
-  name: Uint8Array;
-  echo: Uint8Array;
-  /** The cart's "changed since the last save or load" flag. */
-  edited: boolean;
-  /** The cart's live options (palette, sync, ...), which its own SAVE persists alongside the song. */
-  settings?: Uint8Array;
-  /** Whether the cart's transport was running when this was read. */
-  playing?: boolean;
-  /** The saved slot this song was loaded from or last saved into, when the host knows it. */
-  slot?: TrackedSlot;
-}
-
 /** The per-system fields a live-sav edit needs. */
 export interface LiveSavTarget {
   id: number;
@@ -1092,34 +508,6 @@ export interface LiveSavTarget {
   savPath: string;
   savSuffix: number;
   roles: readonly { kind: string; config: Record<string, unknown> }[];
-}
-
-/** What saving one system's working song into its battery did: "clean" when there is nothing to save, "saved" when it
- *  is in the live battery (`index`, and whether it `replaced` a slot), otherwise why it could not be. */
-export type WorkingSongSave =
-  | { kind: "clean" }
-  | { kind: "saved"; index: number; replaced: boolean }
-  | { kind: "refused"; reason: "full" | "format" | "corrupt" | "unwritable" | "busy" };
-
-/** One unsaved thing: the project file, or one system's battery or working song. `path` is "" for a project that has
- *  never been saved; `isNew` marks a battery whose `.sav` is not on disk yet; `newSlot` says Save will add a song as a
- *  new slot; `blocked` is why Save cannot store it. */
-export type UnsavedItem =
-  | { kind: "project"; path: string }
-  | { kind: "sram"; id: number; savPath: string; isNew: boolean }
-  | {
-    kind: "song";
-    id: number;
-    name: string;
-    savPath: string;
-    newSlot: boolean;
-    blocked?: "full" | "format" | "corrupt";
-  };
-
-/** What the mock recorded of a system it built: the savestate and battery it was seeded with. */
-export interface MockBootView {
-  readonly stateBytes?: Uint8Array;
-  readonly sramBytes?: Uint8Array;
 }
 
 /** The mock backend: the control plane's file, memory and graph calls (a test may wrap any of them), and the mock's own
@@ -1191,24 +579,6 @@ export interface MockSystemsStore {
   workingSongImage(id: number): WorkingSongImage | null;
 }
 
-/** A song the user asked to have loaded into the primary cart, parked until the cart can take it. */
-export interface SongRequest {
-  name?: string;
-  index?: number;
-  /** The system to load into; unset means the primary one. */
-  systemId?: number;
-  /** Whether discarding unsaved working-song work has already been agreed to. */
-  confirmed: boolean;
-}
-
-/** What settling the parked song request did this time. */
-export type SongSettle =
-  | "idle"
-  | "waiting"
-  | "loaded"
-  | "dropped"
-  | { kind: "discard"; song: string; working: string };
-
 /** The project store's members a tracker-host model drives, with its systems store. */
 export interface MockProjectStore {
   readonly systems: MockSystemsStore;
@@ -1252,12 +622,6 @@ export interface MockProjects {
 export declare function mockProjects(session: Session): Promise<MockProjects>;
 
 // ─── Timed-event scripting (Timeline + renderTimeline). ──────────────────────────────────────────────
-
-/** Note options — `channel` is 1-based (default 1); `velocity` 0..127 (default 100). */
-export interface NoteOpts {
-  channel?: number;
-  velocity?: number;
-}
 
 /** A flat, absolute-ms event the player fires (authors use the builder methods, not this directly). */
 export type TimelineEvent =
@@ -1356,13 +720,6 @@ export declare function expect(actual: unknown, message?: string): {
 // ─── DSP core (F2): FFT, windows, magnitude spectrum over interleaved-stereo @44100 render output. ──────
 
 export declare const DEFAULT_SAMPLE_RATE: number;
-export type WindowType = "hann" | "hamming" | "blackman" | "rect";
-export interface Spectrum {
-  freqs: Float32Array;
-  mag: Float32Array;
-  sampleRate: number;
-  binHz: number;
-}
 /** Smallest power of two >= n. */
 export declare function nextPow2(n: number): number;
 /** In-place radix-2 FFT; `re`/`im` must be the same power-of-two length. */
@@ -1378,12 +735,6 @@ export declare function magnitudeSpectrum(x: Float32Array, opts?: { window?: Win
 
 // ─── Pitch detection (F3): FFT + Harmonic Product Spectrum. Prefer decoded Hz (F1) when available. ──────
 
-export interface PitchResult {
-  hz: number;          // fundamental Hz; 0 when no confident pitch
-  cents: number;       // signed cents from the nearest equal-tempered note; NaN when hz==0
-  confidence: number;  // 0..1
-  harmonics: number;   // how many harmonics reinforced the estimate
-}
 /** Signed cents of a measured vs expected frequency: 1200*log2(m/e). NOT octave-folded (catches octave errors). */
 export declare function centsError(measuredHz: number, expectedHz: number): number;
 /** Fundamental via FFT + HPS. Low default fmin so octave errors are detected, not filtered. Reliable for
@@ -1406,30 +757,6 @@ export declare function bandEnergyDb(x: Float32Array, loHz: number, hiHz: number
 
 // ─── Spectrogram (F4): STFT + a magma-style PNG via the host's native pngEncode. Inputs are MONO. ───────
 
-export interface StftOpts {
-  fftSize?: number;
-  hopMs?: number;
-  sampleRate?: number;
-  window?: WindowType;
-}
-export interface Stft {
-  times: Float32Array;
-  freqs: Float32Array;
-  magDb: Float32Array[];
-  binHz: number;
-}
-export interface SpectrogramOpts extends StftOpts {
-  fmax?: number;
-  logFreq?: boolean;
-  db?: [number, number];
-  width?: number;
-  height?: number;
-}
-export interface RgbaImage { width: number; height: number; rgba: Uint8Array; }
-export interface PngWriter {
-  pngEncode(width: number, height: number, rgba: Uint8Array): Uint8Array | null;
-  writeFile(path: string, bytes: Uint8Array): boolean;
-}
 /** STFT of a MONO signal; magDb normalized so the loudest bin is 0 dB. Bridge from a render with toMono. */
 export declare function stft(mono: Float32Array, opts?: StftOpts): Stft;
 /** Render a MONO signal's spectrogram to an RGBA image (time X, frequency Y, low at bottom). Pure. */
@@ -1439,22 +766,6 @@ export declare function writeSpectrogramPng(backend: PngWriter, mono: Float32Arr
 
 // ─── Expansion-audio register decode (F6): the drainEvents write log -> programmed per-voice values. ────
 
-export type ExpansionChip = "vrc6" | "vrc7" | "s5b" | "n163";
-export interface Vrc6VoiceWrite {
-  channel: number; kind: "pulse" | "saw"; freqReg: number; enabled: boolean;
-  volume: number; duty: number; ignoreDuty: boolean; freqShift: number; haltAudio: boolean;
-}
-export interface Vrc7VoiceWrite { channel: number; fnum: number; block: number; key: boolean; inst: number; volume: number; }
-export interface S5bVoiceWrite { channel: number; period: number; volume: number; toneEnabled: boolean; }
-export interface N163VoiceWrite {
-  channel: number; enabled: boolean; freqReg: number; waveLen: number; waveAddr: number; volume: number; numChannels: number;
-}
-export interface DecodedExpansionWrites {
-  vrc6?: Vrc6VoiceWrite[];
-  vrc7?: Vrc7VoiceWrite[];
-  s5b?: S5bVoiceWrite[];
-  n163?: N163VoiceWrite[];
-}
 /** Reconstruct the final programmed expansion-audio registers from a drainEvents write log. Pairs with F1. */
 export declare function decodeExpansionWrites(events: DebugEvent[], chip: ExpansionChip): DecodedExpansionWrites;
 
@@ -1471,12 +782,6 @@ export declare function assertFingerprint(mono: Float32Array, golden: number[], 
 
 // ─── The Everdrive N8 Pro over USB (connectN8), and keeping the event loop alive. ────────────────────────────────────
 
-export interface N8ConnectOptions {
-  /** Serial port to open. Omitted = the first port whose VID:PID is the N8 Pro's (38df:0017). */
-  serial?: string;
-  /** Handshake timeout, ms. */
-  timeoutMs?: number;
-}
 export interface N8LoadOptions {
   /** Local ROM bytes to upload to usb-games/<romName>. Omit to boot an existing SD path (sdPath). */
   romBytes?: Uint8Array;
@@ -1486,36 +791,6 @@ export interface N8LoadOptions {
   sdPath?: string;
   /** Battery save (.srm) to restore via the menu's per-game slot before the game boots. */
   srm?: Uint8Array;
-}
-export interface N8DirEntry {
-  name: string;
-  size: number;
-  isDir: boolean;
-}
-export interface N8Device {
-  /** The serial port in use. */
-  readonly port: string;
-  /** Upload and boot a ROM by driving the N8's menu. Only works AT the menu: with a game running it times out (2 s).
-   *  Power-cycle first (the cart cannot reset the console). NOT a way to ask "is a game running?": it first sends the
-   *  menu's probe bytes ("*t") through the cart FIFO, and a running game reads those as its own input. `romName` must
-   *  be a plain file name. */
-  load(opts: N8LoadOptions): { bootPath: string; mapIndex: number };
-  /** List a directory on the card ("/" or "" is the root). */
-  listDir(path: string): N8DirEntry[];
-  /** Read a whole file off the card. Slow: a USB round trip a 512-byte block. */
-  readFile(path: string): Uint8Array;
-  /** Write a whole file to the card, creating missing parent directories. No reboot needed. */
-  writeFile(path: string, bytes: Uint8Array): void;
-  makeDir(path: string): void;
-  /** Delete a file or an empty directory. Permanent. */
-  deleteFile(path: string): void;
-  /** The live sniffer region (512 bytes; the $4000-$401F write mirror is at +$080), what `n8-load --sniff-raw`
-   *  writes. Not a cart DMA, so it never disturbs a running game. */
-  sniffRaw(): Uint8Array;
-  /** Push raw bytes into the cart FIFO, where a running ROM reads them at $40F0. */
-  writeFifo(bytes: Uint8Array): void;
-  /** Release the port. Any later call on this device throws. */
-  close(): void;
 }
 /** Open the N8 and run the connect handshake. Throws if there is no N8, its port cannot be opened (a port another
  *  process holds fails the open with "the serial port <p> is busy"), or it does not answer. A call that fails on the
@@ -1530,18 +805,6 @@ export declare function keepAlive(): void;
 
 // ─── A pack's ROM rules (pack.json's romRules): the grammar and the matcher the offers run. ─────────────────────────
 
-export interface BytesTest { readonly at: number; readonly hex: string }
-export interface FindTest { readonly text?: string; readonly hex?: string; readonly within: readonly [number, number] }
-export interface RomRule {
-  readonly platform?: string;
-  readonly extensions: readonly string[];
-  readonly bytes?: readonly BytesTest[];
-  readonly find?: FindTest;
-}
-export interface RomReader {
-  /** Up to `length` bytes from `offset`; fewer at the end of the file. */
-  read(offset: number, length: number): Promise<Uint8Array>;
-}
 /** The good rules of a list, in order, at most 32, each a fresh object of the known keys; a non-array is `[]`.
  *  `platforms` is the pack's `provides.platforms`. */
 export declare function parseRomRules(list: unknown, platforms: readonly string[]): RomRule[];
@@ -1552,13 +815,6 @@ export declare function romRulesProblems(list: unknown, platforms: readonly stri
 export declare function matchRules(rules: readonly RomRule[], path: string, reader: RomReader): Promise<number[]>;
 /** A reader over bytes in memory. */
 export declare function memoryReader(bytes: Uint8Array): RomReader;
-/** A system node's knobs as the shell builds its document: its live settings, its construct-time fields (each in
- *  full, the node's default where the config holds none it takes) and its params. */
-export interface SystemKnobs {
-  settings: Record<string, unknown>;
-  construct: Record<string, unknown>;
-  params: Record<string, number>;
-}
 /** The knobs the shell hands a system node of `type` for a core config, read from the console descriptors this
  *  session holds (a loaded pack's included): a setting the node would refuse is left out, a construct-time field it
  *  would refuse takes the node's default, and `gainDb` is the `gain` param. */
@@ -1571,3 +827,885 @@ export declare function systemKnobs(system: {
  *  whose value fails its check, a construct-time field it would refuse, or a param that is not a finite number. A field
  *  the node does not declare is never named. */
 export declare function droppedKnobs(type: string, config: Readonly<Record<string, unknown>>): [string, unknown][];
+
+// #region generated by tools/gen-sdk-types.mjs: edit the source it names, then run pnpm gen:sdk-types
+
+// from packages/retroplug/src/backend.ts
+
+/** One 2A03 square (pulse) channel. `frequency` is decoded Hz; gate "is it sounding" on
+ *  `period > 0 && envelopeOutput > 0`; `enabled` is only the $4015 switch.
+ *
+ *  The envelope, three ways. `envelopeVolume` is the $4000 low nibble as written: the level in
+ *  constant-volume mode, but the DECAY PERIOD in hardware-envelope mode (`constantVolume` false), where a
+ *  ROM wanting the fastest decay writes 0 and the field reads 0 while a note is plainly audible.
+ *  `envelopeLevel` is the envelope unit's live decay counter (15 at (re)trigger, counting down, wrapping
+ *  back to 15 while `envelopeLoop` is set). `envelopeOutput` is what the mixer actually multiplies by:
+ *  `envelopeVolume` in constant mode, `envelopeLevel` in envelope mode, 0 once the length counter has run
+ *  out - "the note kept its level" reads from this one. */
+export interface ApuSquareState {
+  enabled: boolean;
+  period: number;
+  timer: number;
+  duty: number;
+  outputVolume: number;
+  frequency: number;
+  lengthCounter: number;
+  constantVolume: boolean;
+  envelopeVolume: number;
+  envelopeLevel: number;
+  envelopeOutput: number;
+  envelopeLoop: boolean;
+  sweepEnabled: boolean;
+  sweepNegate: boolean;
+  sweepPeriod: number;
+  sweepShift: number;
+}
+
+/** The triangle channel: fixed amplitude (no envelope/velocity). Gate on `period > 0 && lengthCounter > 0`. */
+export interface ApuTriangleState {
+  enabled: boolean;
+  period: number;
+  timer: number;
+  outputVolume: number;
+  frequency: number;
+  lengthCounter: number;
+  linearCounter: number;
+}
+
+export interface ApuNoiseState {
+  enabled: boolean;
+  period: number;
+  timer: number;
+  outputVolume: number;
+  frequency: number;
+  lengthCounter: number;
+  modeFlag: boolean;
+  constantVolume: boolean;
+  /** The $400C low nibble as written; see ApuSquareState for the three envelope fields. */
+  envelopeVolume: number;
+  envelopeLevel: number;
+  envelopeOutput: number;
+  envelopeLoop: boolean;
+}
+
+export interface ApuDmcState {
+  enabled: boolean;
+  sampleAddr: number;
+  sampleLength: number;
+  bytesRemaining: number;
+  period: number;
+  outputVolume: number;
+  loop: boolean;
+  irqEnabled: boolean;
+  sampleRate: number;
+}
+
+/** The decoded NES APU snapshot (`getApuState`). */
+export interface ApuState {
+  pulse1: ApuSquareState;
+  pulse2: ApuSquareState;
+  triangle: ApuTriangleState;
+  noise: ApuNoiseState;
+  dmc: ApuDmcState;
+}
+
+/** One expansion-audio voice (`getExpansionAudioState`). Superset across chips: a field is populated
+ *  when meaningful and 0/false otherwise. `volume` is normalized 0 (silent) .. 15 (loudest) across all
+ *  chips; `period` is the chip-native pitch register. `frequency` is the decoded output pitch in Hz (the
+ *  expansion analogue of `ApuSquareState.frequency`) - computed from the pitch register regardless of
+ *  audibility, so gate "sounding" on `enabled`/`volume` and read `frequency` for "what pitch"; it is 0
+ *  only when the pitch is undefined (a zero timer/fnum). Every pitch/volume field is the PROGRAMMED
+ *  register - read straight from the chip's register file, so two reads of one held note agree; only
+ *  `outputLevel` is live. `waveLength`/`activeChannels`/`waveAddress` are the N163's other pitch terms
+ *  and its wave-RAM start (the same values `N163VoiceWrite` reconstructs from the write log; 0 for other
+ *  chips). `constantOutput` (VRC6 "ignore duty" → DC/no tone), `instrument` (VRC7 patch) and `volume`
+ *  are the diagnostic fields. */
+export interface ExpansionAudioChannel {
+  enabled: boolean;
+  volume: number;          // 0 = silent .. 15 = loudest (uniform across chips)
+  outputLevel: number;     // live decoded output magnitude; 0 = silent right now
+  period: number;          // chip-native pitch (VRC6/5B timer, N163 18-bit, VRC7 fnum)
+  frequency: number;       // decoded output pitch in Hz (0 when undefined)
+  block: number;           // VRC7 octave 0-7 (0 for others)
+  duty: number;            // VRC6 pulse duty 0-7 (0 for others)
+  constantOutput: boolean; // VRC6 pulse "ignore duty" mode → DC, no tone
+  instrument: number;      // VRC7 patch 0=custom, 1-15 ROM (0 for others)
+  waveLength: number;      // N163: active wave length in samples (0 for others)
+  activeChannels: number;  // N163: enabled channel count 1-8 (0 for others)
+  waveAddress: number;     // N163: wave RAM start sample 0-255 (0 for others)
+}
+
+/** The decoded NES expansion-audio snapshot (`getExpansionAudioState`). `chip` is the active chip
+ *  ("none" when the cart has no expansion sound); `channels` are its voices in chip order. MMC5 reports
+ *  [pulse1, pulse2, pcm]: the pulses like the 2A03's (`period`/`frequency`/`duty`, `volume` = the
+ *  envelope's effective output 0-15, 0 once the length counter is out), and the PCM channel's 8-bit
+ *  $5011 DAC level in `outputLevel` (`volume` = that level scaled to 0-15; `enabled` while write mode is
+ *  selected). */
+export interface ExpansionAudioState {
+  chip: "none" | "vrc6" | "vrc7" | "s5b" | "n163" | "mmc5" | string;
+  channels: ExpansionAudioChannel[];
+}
+
+/** The NES PPU state snapshot (`getPpuState`).
+ *  `scanline` is -1..260 (-1 = pre-render), `cycle` 0..340, `frameCount` > 0 once the core has
+ *  advanced. `control`/`mask`/`status` are the $2000/$2001/$2002 register bytes; `scrollX` the fine-X
+ *  scroll; `videoRamAddr`/`tmpVideoRamAddr` the current/temp VRAM addresses (v/t); `writeToggle` the
+ *  $2005/$2006 write latch (w); `spriteRamAddr` the $2003 OAM address. */
+export interface PpuState {
+  scanline: number;
+  cycle: number;
+  frameCount: number;
+  control: number;
+  mask: number;
+  status: number;
+  scrollX: number;
+  videoRamAddr: number;
+  tmpVideoRamAddr: number;
+  writeToggle: boolean;
+  spriteRamAddr: number;
+  /** 32-byte palette RAM ($3F00-$3F1F): [0] = universal background color, [1..] the bg/sprite palettes. */
+  paletteRam: Uint8Array;
+  /** A fast video mode's frames since power-on: lite (nothing redrawn), full, partial, and lite frames a mid-frame
+   *  change turned partial. Zero on a core without one; while it runs exact, every frame is full. */
+  fastLite: number;
+  fastFull: number;
+  fastPartial: number;
+  fastConverted: number;
+}
+
+/** One named CPU register (`getCpuRegisters`). `value` is zero-extended to 32 bits; `bits` is the real
+ *  width. NES (6502) reports `a/x/y/sp/ps` (8-bit) + `pc` (16-bit). */
+export interface CpuRegister {
+  name: string;
+  value: number;
+  bits: number;
+}
+
+/** Depths of the core's host↔cartridge transport plus what it has lost (`getCoreTransportStats`). On
+ *  the NES: the EverDrive FIFO's wire stage and its fifo_a, whose capacity is `rxCapacity` (0 =
+ *  unbounded, so `droppedBytes` can only ever be 0). Byte counts, cumulative for `droppedBytes`. */
+export interface CoreTransportStats {
+  rxDepth: number;
+  rxCapacity: number;
+  droppedBytes: number;
+  wirePending: number;
+  txDepth: number;
+  /** BlipToaster's reliable link (NES; 0 when off): frames sent, and frames re-sent because the ROM's ack showed them
+   *  lost - on NTSC, the bytes a DMC-DMA halt took that the link recovered. */
+  linkFrames: number;
+  linkResent: number;
+}
+
+/** One NES event-viewer event (`drainEvents`): a register access / NMI / IRQ / DMA read. `frame` is
+ *  the event manager's own frame counter (it increments where the log rotates, the pre-render line - NOT
+ *  `PpuState.frameCount`, which increments 21 scanlines earlier), so `frame:scanline:cycle` is a stable
+ *  identity for an event across polls. `type` is the DebugEventType ordinal (0=Register, 1=Nmi, 2=Irq,
+ *  3=Breakpoint, 4=BgColorChange, 5=SpriteZeroHit, 6=DmcDmaRead, 7=DmaRead); `operationType` the
+ *  MemoryOperationType ordinal (0=Read, 1=Write, ...); `value` is -1 for a read with no captured value. */
+export interface DebugEvent {
+  type: number;
+  operationType: number;
+  address: number;
+  value: number;
+  programCounter: number;
+  scanline: number;
+  cycle: number;
+  frame: number;
+}
+
+/** A breakpoint to install via `setBreakpoints`. `type` is
+ *  "execute" (break when PC enters `[start,end]`) / "read" / "write" (break on a CPU access to the
+ *  range). `end` defaults to `start` (single address); `condition` is an optional condition expression
+ *  (e.g. "Y == 0"), empty for unconditional. */
+export interface Breakpoint {
+  type: "execute" | "read" | "write";
+  start: number;
+  end?: number;
+  condition?: string;
+}
+
+/** Result of a step (`stepInto`/`stepOver`/`stepOut`) or `runUntilBreak`. `broke` is false when nothing
+ *  fired (no debug target / cycle cap); `pc` is the triggering address (runUntilBreak) or the new PC
+ *  (step); `breakpointId` is the hit breakpoint index, or -1 for a step / the cap. */
+export interface BreakInfo {
+  broke: boolean;
+  pc: number;
+  breakpointId: number;
+}
+
+/** One breakpoint firing recorded PASSIVELY during an ordinary render (`drainBreakHits`). `pc` and
+ *  `cpuCycle` are sampled just AFTER the triggering instruction (the convention `runUntilBreak`
+ *  documents), `address`/`value` are the access that tripped it (`value` -1 when it carried none), and
+ *  `scanline`/`cycle` say where in the frame it happened, which is how "did this ROM touch the PPU
+ *  outside vblank" gets asked. Two hits' `cpuCycle` subtract to a duration. */
+export interface BreakHit {
+  breakpointId: number;
+  pc: number;
+  address: number;
+  value: number;
+  scanline: number;
+  cycle: number;
+  cpuCycle: number;
+  isWrite: boolean;
+}
+
+/** What one `drainBreakHits` returns. `overflow` is how many firings were seen beyond the capture cap:
+ *  non-zero means the invariant was violated more often than could be recorded, which is not the same answer
+ *  as an invariant that held. */
+export interface BreakHitBatch {
+  hits: BreakHit[];
+  overflow: number;
+}
+
+/** One row of the execution trace (`readTrace`, most-recent first). `pc` is the instruction address;
+ *  `text` is the formatted disassembly + register state the core logged for it. */
+export interface TraceLine {
+  pc: number;
+  text: string;
+}
+
+/** One function's profiler sample (`readProfile`). `address` is the absolute ROM offset the profiler
+ *  keys on; `label` is the resolved symbol name (empty until labels load). `exclusiveCycles` is time in
+ *  the function itself (the bottleneck signal); `inclusiveCycles` counts callees too. */
+export interface ProfiledFunction {
+  address: number;
+  label: string;
+  exclusiveCycles: number;
+  inclusiveCycles: number;
+  callCount: number;
+  minCycles: number;
+  maxCycles: number;
+}
+
+/** One disassembled instruction (`disassemble`). `address` is the CPU address; `text` is the mnemonic +
+ *  operands (symbol-resolved once labels load); `bytes` is the machine bytes as hex. */
+export interface DisasmLine {
+  address: number;
+  text: string;
+  bytes: string;
+}
+
+/** One call-stack frame (`getCallStack`, outermost first). `address` is the entered function's address;
+ *  `label` is its resolved symbol (empty until labels load). */
+export interface CallFrame {
+  address: number;
+  label: string;
+}
+
+/** One system's video frame for display: raw XRGB8888 pixels (`width*height*4` bytes). `published` is false, and
+ *  `pixels` empty, until the core has rendered a frame. */
+export interface FrameData {
+  width: number;
+  height: number;
+  published: boolean;
+  pixels: Uint8Array;
+  /** Changes whenever a new frame is published. */
+  version?: number;
+  /** The frame is still the one at the version a display poll asked about (`pixels` empty). */
+  unchanged?: boolean;
+}
+
+// from packages/retroplug/src/audioDriver.ts
+
+/** One host block for `renderBlocks`: what a DAW hands the plugin per process call. */
+export interface RenderBlock {
+  /** 1..8192. */
+  frames: number;
+  /** Host MIDI at frames inside the block, staged in list order; frames may tie but never go backwards. */
+  midi?: { frame: number; bytes: number[] }[];
+  /** Control-surface messages (a Launchpad pad press). The CLI has no harness surface and refuses controller traffic,
+   *  so under retroplug-cli `renderBlocks` throws on a block that carries any. */
+  controller?: number[][];
+  /** Transport, applied after the block's queued edits drain and before it renders. */
+  playing?: boolean;
+  bpm?: number;
+  /** A locate (quarter notes). */
+  ppq?: number;
+}
+
+export interface RenderBlocksResult {
+  /** Planar f32, one per output, each the whole run long. */
+  lanes: Float32Array[];
+  /** The host MIDI out, tagged with the index of the block that emitted it. */
+  midiOut: { block: number; system: number; frame: number; data: Uint8Array }[];
+}
+
+// from packages/core/ts/host.ts
+
+/** A decoded RGBA8888 image (`pngDecode`); `rgba` is `width*height*4` bytes, row-major, top-to-bottom. */
+export interface PngImageData {
+  width: number;
+  height: number;
+  rgba: Uint8Array;
+}
+
+// from packages/core/ts/offlineJob.ts
+
+/** How a file input's frame cap scales a frame count at a kit rate to the decoded rate: LSDj's window computes it in
+ *  float with the ratio first ("float-ratio"), risa's in double with the product first ("double-scale"). */
+export type OfflineCapArithmetic = "float-ratio" | "double-scale";
+
+/** A file input's cap: at most `frames` frames at `rate`, scaled to the decoded rate as `arithmetic` says. */
+export interface OfflineCap {
+  frames: number;
+  rate: number;
+  arithmetic: OfflineCapArithmetic;
+}
+
+/** Audio the call carries: interleaved, `channels` wide, at `rate`. */
+export interface OfflineSamplesInput {
+  samples: Float32Array;
+  channels: number;
+  rate: number;
+}
+
+/** A file native decodes (the kit compiler's decode: mono, at the file's own rate) and windows: from `offset`
+ *  (clamped to the end), `length` frames (absent or 0: to the end), at most the cap. */
+export interface OfflineFileInput {
+  path: string;
+  offset?: number;
+  length?: number;
+  cap?: OfflineCap;
+}
+
+export type OfflineInput = OfflineSamplesInput | OfflineFileInput;
+
+/** An empty buffer the document's recorder writes. */
+export interface OfflineOutput {
+  channels: number;
+  frames: number;
+  rate: number;
+}
+
+/** A job: `document` (a graph document's JSON, as setGraph takes it; absent for none, so the job returns its inputs)
+ *  run for `frames` frames at `rate`, over its inputs then its outputs, which the document names res:1, res:2 and on
+ *  (offlineInputRef, offlineOutputRef). `returns` names the handles whose buffers come back, every output by
+ *  default. */
+export interface OfflineRunRequest {
+  document?: string;
+  inputs?: OfflineInput[];
+  outputs?: OfflineOutput[];
+  returns?: number[];
+  frames: number;
+  rate: number;
+}
+
+/** A returned buffer: interleaved, `channels` x `frames` at `rate`, and whether any sample is not finite (native reads
+ *  it as it copies the samples out, which is far cheaper than a scan here). */
+export interface OfflineBuffer {
+  handle: number;
+  channels: number;
+  frames: number;
+  rate: number;
+  samples: Float32Array;
+  nonFinite: boolean;
+}
+
+/** What a file input decoded to and kept: the decoded rate and length, the window's length (0: an empty window, an
+ *  input no resource names), and whether a sample the window kept is not finite. */
+export interface OfflineInputReport {
+  handle: number;
+  decodedRate: number;
+  decodedFrames: number;
+  frames: number;
+  nonFinite: boolean;
+}
+
+/** A finished job: the buffers `returns` named, in that order, and the file inputs' reports. */
+export interface OfflineRunResult {
+  buffers: OfflineBuffer[];
+  inputs: OfflineInputReport[];
+  /** How many times a node's guard replaced what its kernel would have computed during the run (a biquad reset, a
+   *  dither restart; native's rp.host.guards/1), and the first one's reason ("" for none). The job completed either
+   *  way: whether a guard's output is acceptable is the caller's call (a kit compile refuses it). */
+  guardsFired: number;
+  guardReason: string;
+}
+
+// from packages/dsp/ts/kitContract.ts
+
+/** A compiled kit: the bank, and each spec sample's reason in spec order, null exactly when the bank holds that
+ *  sample whole. A reason is a failure (the slot is empty), or why a slot that compiled is still empty or short (an
+ *  LSDj window with nothing to pack, a bank that ran out of room); a sample past the bank's slot count is not
+ *  compiled, and its reason says so. */
+export interface KitCompileResult {
+  bytes: Uint8Array;
+  errors: (string | null)[];
+}
+
+// from packages/retroplug/src/systemsStore.ts
+
+/** loadRom outcome: defer to a sibling project, a built system, or a failure. */
+export type LoadResult = { deferredProject: string } | { system: number } | null;
+
+// from packages/retroplug/src/graph/systemResources.ts
+
+/** A system's resources, as the store counts them: the engine's resource ids (not paths) of the ROM its core boots from
+ *  and the seeds it may start from, the battery, the savestate, or both (the core applies the battery first, and the
+ *  savestate wins). */
+export interface SystemResources {
+  rom: number;
+  sram?: number;
+  state?: number;
+}
+
+// from packages/retroplug/src/graph/buildGraph.ts
+
+/** A system node's knobs as the shell builds its document: its live settings, its construct-time fields (each in
+ *  full, the node's default where the config holds none it takes) and its params. */
+export interface SystemKnobs {
+  settings: Record<string, unknown>;
+  construct: Record<string, unknown>;
+  params: Record<string, number>;
+}
+
+// from packages/retroplug/src/projectStore.ts
+
+/** What a project load answered. */
+export type LoadOutcome =
+  | { kind: "loaded"; systems: number; missingPacks?: MissingPack[] } // missingPacks: present when any is missing
+  | { kind: "incompatible" } // schema stamped newer than this build
+  | { kind: "missing"; missing: MissingFile[] } // needs relink before it can apply
+  | { kind: "error" }; // unreadable / corrupt archive / not a RetroPlug project
+
+/** A song the user asked to have loaded into the primary cart, parked until the cart can take it.
+ *  By NAME (what a Recent row carries) or by catalog INDEX (what a Songs-menu row carries - exact under
+ *  duplicate names, where a name resolves to the first). */
+export interface SongRequest {
+  name?: string;
+  index?: number;
+  /** The system to load into; unset means the primary one. */
+  systemId?: number;
+  /** Whether discarding unsaved working-song work has already been agreed to. */
+  confirmed: boolean;
+}
+
+/** What `settleSong` did with the parked request this time. */
+export type SongSettle =
+  | "idle" // nothing requested
+  | "waiting" // the cart cannot take it yet, or a discard confirm is pending - ask again next frame
+  | "loaded" // the song is in the cart and its Recent row is recorded
+  | "dropped" // nothing to do, or it could not be done (no cart, no catalog, song gone, budget spent)
+  | { kind: "discard"; song: string; working: string }; // loading would destroy unsaved work - confirmSong() or cancelSong()
+
+// from packages/retroplug/src/projectMissing.ts
+
+/** A file a project names that is not there: which system (by its index in the file), what it was, and the path. */
+export interface MissingFile {
+  systemIndex: number;
+  itemKind: "rom" | "sram";
+  path: string;
+}
+
+// from packages/retroplug/src/packs/needs.ts
+
+/** A pack a loaded project needs and the host does not have usable: one pack (or, with no provenance, one platform or
+ *  kind), and what it covers. */
+export interface MissingPack {
+  /** The pack's id, or `<what>:<key>` for a need the file names no pack for. */
+  readonly id: string;
+  readonly name: string;
+  readonly version?: string;
+  readonly status: "missing" | "refused";
+  readonly reason?: string;
+  readonly needsUpdate?: boolean;
+  /** The placeholder systems that need it, and the live systems' roles. */
+  readonly systems: number;
+  readonly roles: number;
+}
+
+// from packages/retroplug/src/packs/loadPackNow.ts
+
+/** Load the pack whose version folder is `dir` into this session now (docs/downloadable-packs-m3-design.md section 7):
+ *  the next system booted sees what it provides, and an open project's placeholders it provides come alive. Resolves to
+ *  `{ loaded: <pack id> }` once the host and this session's loader both took the pack, or `{ refused: <why> }` (the
+ *  host's refusal, or this session's loader's for a part that throws, a manifest that does not hold or a load past its
+ *  budget); never rejects. The Node addon's SDK loads no pack and answers a
+ *  refusal. */
+export type LoadPackNowResult = { loaded: string } | { refused: string };
+
+// from packages/retroplug/src/packs/resolve/romRules.ts
+
+export interface BytesTest { readonly at: number; readonly hex: string }
+
+export interface FindTest { readonly text?: string; readonly hex?: string; readonly within: readonly [number, number] }
+
+export interface RomRule {
+  readonly platform?: string;
+  readonly extensions: readonly string[];
+  readonly bytes?: readonly BytesTest[];
+  readonly find?: FindTest;
+}
+
+// from packages/retroplug/src/packs/resolve/matchRom.ts
+
+export interface RomReader {
+  /** Up to `length` bytes from `offset`; fewer at the end of the file. */
+  read(offset: number, length: number): Promise<Uint8Array>;
+}
+
+// from packages/retroplug/src/menuModelTypes.ts
+
+/** A verb of an actionCycler row, in the order Left/Right walks them. */
+export interface MenuVerb {
+  readonly id: string;
+  readonly label: string;
+  readonly keepOpen?: true;
+}
+
+/** A prompt row's overlay: what it asks, what it starts with, and how a keystroke is cased. */
+export interface MenuPrompt {
+  readonly title: string;
+  readonly initial?: string;
+  readonly hint?: string;
+  readonly confirm?: true;
+  readonly casing?: "mixed" | "upper";
+}
+
+/** One row of the composed menu, MenuItem's fields (packages/ui/ts/menu/menuTree.ts) without its callbacks. A flag is
+ *  present only when true, as the item builders attach them. */
+export interface MenuNode {
+  readonly id: string;
+  readonly label: string;
+  readonly kind: "action" | "submenu" | "separator" | "cycler" | "actionCycler" | "capture" | "prompt";
+  readonly disabled?: true;
+  readonly keepOpen?: true;
+  readonly warn?: true;
+  readonly children?: readonly MenuNode[];
+  readonly actions?: readonly MenuVerb[];
+  readonly prompt?: MenuPrompt;
+}
+
+/** A system's instance menu: its title and rows. */
+export interface MenuSnapshot {
+  readonly title: string;
+  readonly items: readonly MenuNode[];
+}
+
+/** How a row is run: the answers to the file dialogs it opens, in order; a dialog with no answer left is cancelled. */
+export interface MenuRunOptions {
+  readonly browse?: string | null | readonly (string | null)[];
+}
+
+/** A file dialog a row opened, with the options it opened with. */
+export interface MenuDialog {
+  readonly title: string;
+  readonly patterns: readonly string[];
+  readonly saving?: boolean;
+  readonly defaultName?: string;
+  readonly startDir?: string;
+  readonly directory?: boolean;
+}
+
+/** MIDI a row staged at one node, by the node's raw id (`sys-<id>`, `cart-<id>`). */
+export interface MenuStaged {
+  readonly nodeId: string;
+  readonly bytes: readonly number[];
+}
+
+/** What running a row did. */
+export interface MenuRunResult {
+  /** The id the anchored system goes by now (a rebuild gives it a new one); null once it is gone. */
+  readonly system: number | null;
+  /** Whether the menu stays open after the row, by the menu's rule (a verb's own keepOpen, else its row's). */
+  readonly keepOpen: boolean;
+  readonly dialogs: readonly MenuDialog[];
+  readonly staged: readonly MenuStaged[];
+  /** A prompt's answer: null accepted, a string the error its overlay would show. Absent for any other row. */
+  readonly error?: string | null;
+}
+
+/** The instance menus of a session's systems, rebuilt from the stores on every call, as the UI rebuilds them per
+ *  render. Rows are addressed by id (a composed menu's ids are unique); a verb of an actionCycler row by its own id. */
+export interface MenuModel {
+  /** System `systemId`'s instance menu. An id a rebuild replaced is followed; an absent one throws. */
+  instance(systemId: number): MenuSnapshot;
+  /** Enter on a row: an action's or a cycler's onSelect, a submenu's onOpen, an actionCycler's first verb, or the verb
+   *  `id` names. Refuses a disabled or absent row, a prompt and a capture. */
+  select(systemId: number, id: string, opts?: MenuRunOptions): Promise<MenuRunResult>;
+  /** Left (-1) or Right (1) on a cycler. */
+  cycle(systemId: number, id: string, dir: 1 | -1, opts?: MenuRunOptions): Promise<MenuRunResult>;
+  /** Type `value` into a prompt row, through its casing and its filter, and confirm it. `value` replaces the field
+   *  (as if it had been cleared first); a yes/no prompt takes no keys, so it confirms its `initial` (or "") whatever
+   *  `value` is. */
+  confirm(systemId: number, id: string, value: string, opts?: MenuRunOptions): Promise<MenuRunResult>;
+  /** The project's own settings (layout, routings, zoom, its sections), as a plain JSON copy: read-only, so a test can
+   *  hold that a row wrote none. */
+  projectSettings(): Record<string, unknown>;
+}
+
+// from packages/retroplug/src/mockProjectTypes.ts
+
+/** What the mock recorded of a system it built: the savestate and battery it was seeded with. */
+export interface MockBootView {
+  readonly stateBytes?: Uint8Array;
+  readonly sramBytes?: Uint8Array;
+}
+
+// from packages/retroplug/src/unsavedChanges.ts
+
+/** One unsaved thing: the project file, or one system's battery or working song. `path` is "" for a project that has
+ *  never been saved; `isNew` marks a battery whose `.sav` is not on disk yet; `newSlot` says Save will add a song as a
+ *  new slot; `blocked` is why Save cannot store it. */
+export type UnsavedItem =
+  | { kind: "project"; path: string }
+  | { kind: "sram"; id: number; savPath: string; isNew: boolean }
+  // A working song outside the battery. Save writes it INTO the battery (then the `.sav`), so `savPath`
+  // is where it ends up; `blocked` is why Save cannot store it, when it cannot.
+  // `newSlot` says Save will ADD it as a new song rather than write back over the slot it came from.
+  | { kind: "song"; id: number; name: string; savPath: string; newSlot: boolean; blocked?: "full" | "format" | "corrupt" };
+
+// from packages/retroplug/src/tracker/liveSav.ts
+
+/** What saving one system's working song into its battery did. "clean" - nothing to save (the console
+ *  keeps its song in the battery, or the song is already saved); "saved" - it is in the live battery (at `index`,
+ *  and whether it `replaced` a slot), which the caller's battery flush then writes to the `.sav`; otherwise why it
+ *  could not be. */
+export type WorkingSongSave =
+  | { kind: "clean" }
+  | { kind: "saved"; index: number; replaced: boolean }
+  | { kind: "refused"; reason: "full" | "format" | "corrupt" | "unwritable" | "busy" };
+
+// from packages/tracker/ts/songCatalog.ts
+
+/** Which saved slot a working song belongs to: its index AND a fingerprint of the song that slot held
+ *  when it was tracked. The index alone is not enough - the cart's own FILES screen deletes and
+ *  renumbers - so a slot only counts while it still holds that exact song. */
+export interface TrackedSlot {
+  index: number;
+  fingerprint: number;
+  /** How many songs the catalog held when this was tracked - which bounds where an in-cart delete above
+   *  the slot can have shifted it to (see the catalog's save target). Absent: never relocate. */
+  count?: number;
+  /** A fingerprint of the slots ABOVE `index` when tracked. Unchanged means nothing above was deleted, so
+   *  the song cannot have shifted at all - even if its own slot was cleared. Absent: never relocate. */
+  above?: number;
+}
+
+/** A tracker cart's working song as a value: lifted out of work RAM (not the battery), with the per-song metadata the
+ *  cart keeps beside it and the cart's own unsaved flag. Version-independent, so it outlives the core it was read from:
+ *  a reset carries one across the reboot, and saving it into the battery needs nothing else. */
+export interface WorkingSongImage {
+  block: Uint8Array;
+  /** The cart's raw name bytes, verbatim (padding included). */
+  name: Uint8Array;
+  echo: Uint8Array;
+  /** The cart's "changed since the last save or load" flag. */
+  edited: boolean;
+  /** The cart's live OPTIONS (palette, sync, ...), which its own SAVE persists alongside the song. */
+  settings?: Uint8Array;
+  /** Whether the cart's transport was running when this was read - playback rewrites part of the song by
+   *  itself, and only then can a change be that rather than an edit or a load. */
+  playing?: boolean;
+  /** The saved slot this song was loaded from or last saved into, when the host knows it - what Save
+   *  writes back over. Absent means a new song as far as the host can tell, and Save appends. */
+  slot?: TrackedSlot;
+}
+
+// from packages/testing/ts/rig.ts
+
+/** An input message as a test writes it. */
+export interface In {
+  frame: number;
+  data: number[];
+  flags?: number;
+}
+
+/** One send, in the order the node made it. */
+export interface Sent {
+  port: string;
+  /** The frame the node sent. */
+  frame: number;
+  /** The frame the port's queue holds it at: raised to the last one sent on the port this block. */
+  queued: number;
+  data: number[];
+  flags: number;
+}
+
+/** One block a test runs: its length, its transport (stopped at 0 ppq, 120 bpm and 44.1 kHz unless given), its inputs'
+ *  messages and its controls' streams, by port. */
+export interface BlockSpec {
+  frames: number;
+  playing?: boolean;
+  ppq?: number;
+  tempo?: number;
+  sampleRate?: number;
+  inputs?: Record<string, readonly In[]>;
+  controls?: Record<string, ControlStream>;
+}
+
+// from packages/retroplug/cli/timeline.ts
+
+/** Note options: `channel` is 1-based (default 1); `velocity` 0..127 (default 100). */
+export interface NoteOpts {
+  channel?: number; // 1-based (default 1)
+  velocity?: number; // 0..127 (default 100)
+}
+
+/** A continuous invariant to hold for the whole run. Name the variable with `symbol` (resolved through
+ *  `symbolAddress`, so the test must have called `loadLabels` first) or give an `address`; bound it with
+ *  `max` / `min` / `equals`, or pass a raw debugger `condition` for anything those don't cover.
+ *
+ *  It compiles to a conditional WRITE watchpoint, so it is checked on every write the ROM makes rather
+ *  than at the moments a test happens to sample, which is the difference between catching a transient
+ *  and hoping a `Timeline.at()` lands on it. A violation fails the run and reports the frame, scanline and value it
+ *  fired at. */
+export interface TimelineInvariant {
+  system: number;
+  symbol?: string;
+  address?: number;
+  end?: number;
+  max?: number;
+  min?: number;
+  equals?: number;
+  condition?: string;
+  /** Shown in the failure message instead of the symbol/address, when a raw condition needs a name. */
+  label?: string;
+}
+
+// from packages/retroplug/cli/dsp.ts
+
+export type WindowType = "hann" | "hamming" | "blackman" | "rect";
+
+export interface Spectrum {
+  freqs: Float32Array;    // bin center frequencies in Hz, bins 0..N/2
+  mag: Float32Array;      // magnitude per bin (|X|), bins 0..N/2
+  sampleRate: number;
+  binHz: number;          // sampleRate / fftSize
+}
+
+// from packages/retroplug/cli/pitch.ts
+
+export interface PitchResult {
+  hz: number;          // fundamental in Hz; 0 when no confident pitch (e.g. silence)
+  cents: number;       // signed cents from the nearest equal-tempered note (A440 grid); NaN when hz==0
+  confidence: number;  // 0..1 - how dominant the HPS peak is over the spectrum
+  harmonics: number;   // how many harmonics reinforced the estimate (actually carried energy at it)
+}
+
+// from packages/retroplug/cli/spectrogram.ts
+
+export interface StftOpts {
+  fftSize?: number;    // default 2048
+  hopMs?: number;      // default ~10 ms
+  sampleRate?: number; // default 44100
+  window?: WindowType; // default "hann"
+}
+
+export interface Stft {
+  times: Float32Array;    // frame center times in seconds
+  freqs: Float32Array;    // bin center frequencies in Hz (0..fftSize/2)
+  magDb: Float32Array[];  // per-frame magnitude in dB relative to the global peak (<= 0)
+  binHz: number;
+}
+
+export interface SpectrogramOpts extends StftOpts {
+  fmax?: number;         // top of the frequency axis, default 8000
+  logFreq?: boolean;     // log frequency axis (default true - musically meaningful)
+  db?: [number, number]; // dB range mapped to the colormap, default [-90, 0]
+  width?: number;        // default = number of STFT frames
+  height?: number;       // default 256
+}
+
+export interface RgbaImage { width: number; height: number; rgba: Uint8Array; }
+
+/** Minimal host seam: the native PNG encoder + file writer (a structural subset of Backend). */
+export interface PngWriter {
+  pngEncode(width: number, height: number, rgba: Uint8Array): Uint8Array | null;
+  writeFile(path: string, bytes: Uint8Array): boolean;
+}
+
+// from packages/retroplug/cli/reg-decode.ts
+
+export type ExpansionChip = "vrc6" | "vrc7" | "s5b" | "n163";
+
+export interface Vrc6VoiceWrite {
+  channel: number;         // 0 pulse1, 1 pulse2, 2 saw
+  kind: "pulse" | "saw";
+  freqReg: number;         // 12-bit timer (the `period` F1 reports)
+  enabled: boolean;        // channel enable bit
+  volume: number;          // pulse: 0-15 volume; saw: 0-63 accumulator rate
+  duty: number;            // pulse duty 0-7 (0 for saw)
+  ignoreDuty: boolean;     // pulse "ignore duty" -> DC, no tone (false for saw)
+  freqShift: number;       // shared $9003 shift 0/4/8 (right-shifts the timer)
+  haltAudio: boolean;      // shared $9003 halt bit
+}
+
+export interface Vrc7VoiceWrite {
+  channel: number;         // 0..5
+  fnum: number;            // 9-bit F-number (the `period` F1 reports)
+  block: number;           // 3-bit octave
+  key: boolean;            // key-on bit
+  inst: number;            // patch 0=custom, 1-15 ROM
+  volume: number;          // 0-15 (register is attenuation; this is loud-scale, 15 loudest)
+}
+
+export interface S5bVoiceWrite {
+  channel: number;         // 0..2
+  period: number;          // 12-bit tone period (the `period` F1 reports)
+  volume: number;          // 4-bit
+  toneEnabled: boolean;    // mixer tone-enable (active-low bit in reg 7)
+}
+
+export interface N163VoiceWrite {
+  channel: number;         // 0..7 (hardware slot)
+  enabled: boolean;        // in the active set (top numChannels slots) and sound not disabled
+  freqReg: number;         // 18-bit frequency register (the `period` F1 reports)
+  waveLen: number;         // active wave length in samples = 256 - (reg & 0xFC)
+  waveAddr: number;        // wave start offset in the 4-bit-sample RAM
+  volume: number;          // 4-bit
+  numChannels: number;     // enabled voice count 1-8 (chip-global)
+}
+
+export interface DecodedExpansionWrites {
+  vrc6?: Vrc6VoiceWrite[];
+  vrc7?: Vrc7VoiceWrite[];
+  s5b?: S5bVoiceWrite[];
+  n163?: N163VoiceWrite[];
+}
+
+// from packages/n8/ts/device.ts
+
+export interface N8ConnectOptions {
+  /** Serial port to open. Omitted = the first port whose VID:PID is the N8 Pro's (38df:0017). */
+  serial?: string;
+  /** Handshake timeout, ms. */
+  timeoutMs?: number;
+}
+
+export interface N8Device {
+  /** The serial port in use. */
+  readonly port: string;
+  /** Upload and boot a ROM by driving the N8's menu. Only works AT the menu: with a game running the menu is not there
+   *  to answer, and the call times out (2 s). Power-cycle first (the cart cannot reset the console). NOT a way to ask
+   *  "is a game running?": its first act is to send the menu's probe bytes ("*t") through the cart FIFO, and a running
+   *  game reads those as its own input. `romName` must be a plain file name. */
+  load(opts: N8LoadOptions): { bootPath: string; mapIndex: number };
+  /** List a directory on the card ("/" or "" is the root). */
+  listDir(path: string): N8DirEntry[];
+  /** Read a whole file off the card. Slow: a USB round trip a 512-byte block. */
+  readFile(path: string): Uint8Array;
+  /** Write a whole file to the card, creating missing parent directories. No reboot needed. */
+  writeFile(path: string, bytes: Uint8Array): void;
+  makeDir(path: string): void;
+  /** Delete a file or an empty directory. Permanent. */
+  deleteFile(path: string): void;
+  /** The live sniffer region (512 bytes: mapper registers, the $4000-$401F mirror at +$080, OAM...), the same bytes
+   *  `n8-load --sniff-raw` writes. A system-region read, NOT a cart DMA, so it never disturbs a running game. */
+  sniffRaw(): Uint8Array;
+  /** Push raw bytes into the cart FIFO, where a running ROM reads them at $40F0. */
+  writeFifo(bytes: Uint8Array): void;
+  /** Release the port. Any later call on this device throws. */
+  close(): void;
+}
+
+// from packages/n8/ts/index.ts
+
+/** One SD-card directory entry (from listDir). */
+export interface N8DirEntry {
+  name: string;
+  size: number;
+  isDir: boolean;
+}
+
+// #endregion

@@ -38,9 +38,8 @@ jobs:
       - uses: ./.github/actions/setup-pnpm-workspace
 
       # Platform-independent, so the x86 linux job alone carries it, and it runs BEFORE the build for
-      # fast feedback. cli/sdkSurfaceCheck.ts is compile-only and exists to fail exactly this command
-      # when the hand-maintained cli/sdk-types.d.ts drifts from the SDK it describes - until this step
-      # existed it had never run in CI, so the check was only as good as a human remembering it.
+      # fast feedback. It refuses a stale generated region of cli/sdk-types.d.ts, and cli/sdkSurfaceCheck.ts
+      # (compile-only) fails it when the declarations drift from the SDK they describe.
       - name: Typecheck
         run: pnpm typecheck
 
