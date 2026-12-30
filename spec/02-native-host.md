@@ -283,8 +283,8 @@ staging and a staged node message handed to the node the running plan places und
    here; so does one longer than the plan's buffers, which renders silence, drops what was staged for
    it and is counted, for `reclaim` to report (a host avoids it by calling `setMaxBlockFrames` with its
    buffer size, as the plugin's `activate()` does).
-2. `syncTrace_.beginBlock(...)` (inert unless `RETROPLUG_SYNC_TRACE` is set), and `midiOut_` cleared
-   for the plan's host output node to fill.
+2. `syncTrace_.beginBlock(...)` (inert unless `RETROPLUG_SYNC_TRACE` is set, [14](14-hosts-harnesses.md#a-host-sync-trace)),
+   and `midiOut_` cleared for the plan's host output node to fill.
 3. `GraphHost::run(frames, transport, outputs, n)`: silence every host output, then run the plan, in
    the planner's order (topological, ties broken by document order):
    1. **The host inputs and the script nodes that feed the systems.** `rp.host.midi-in` takes what the

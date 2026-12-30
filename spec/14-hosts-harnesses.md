@@ -114,6 +114,31 @@ the host sees; it renders nothing, so it works in the demo.
 Renoise finds the plugin through its own configured VST path: point it at `build\bin` once in Preferences > Plug-ins.
 The harness deliberately does not rewrite `Config.xml`, which Renoise owns and rewrites wholesale on exit.
 
+## A host-sync trace
+
+The headless sync checks drive a clean transport. A DAW may keep the transport flag up after a stop, report a playhead
+that jitters or jumps, or idle the plugin between blocks, so a tracker that syncs in the harness and not in a host is
+diagnosed from what the host reported. `RETROPLUG_SYNC_TRACE=/tmp/sync.log <your DAW>` makes each Engine record it
+([HostSyncTrace.hpp](../packages/native/src/host/engine/HostSyncTrace.hpp)), one line a block: the frames, sample rate,
+tempo, ppqStart and transport flag, then every byte a protocol node sent a core's byte device, with its frame (a cart
+synced over the N8 FIFO, risa for one; LSDj's serial clock is not in it). A second instance writes `<path>.2`. The file
+is written every 200 ms, so it survives a host that is killed. No `[sync-trace] recording to` line on stderr means the
+process never saw the variable: a desktop launcher does not inherit a shell's export.
+
+Lines carry `<<START` and `<<STOP` on a transport edge and `<<PPQ-JUMP` when the playhead is not where the last block
+left it. In risa's stream `F9 52 ss cc tt` is an arm and locate, `FA` a start, `F8` a clock and `FC` a stop, so a healthy
+replay is an arm, a start, then clocks:
+
+```
+   156  1024  44100.0 120.000     1.999819 0 <<STOP  | 0:FC
+   187  1024  44100.0 120.000     0.000000 1 <<START | 0:F952000000FA 918:F8
+```
+
+- No `<<STOP` after a stop: the host never dropped the transport flag, so no `FC` went out.
+- `<<START` with no arm on its line: the sync node did not take it for a fresh start, so the cart was not located.
+- Arms repeating while it plays: the playhead jitters past the seek tolerance, and each block locates again.
+- A `<<START` whose ppqStart is not where the playhead stood: the host reports another position than it shows.
+
 ## The SDL harnesses
 
 Three scripts run the real `retroplug-sdl` binary: `sdl:smoke`, `sdl:controller` and `sdl:pipewire` (their legs are

@@ -58,8 +58,8 @@ the emulated EverDrive N8 FIFO. Layout support covers risa 2.3.0.
   goldens exact on `linux-x64-gnu13`), then retroplug-packs' `packs-ci`, which runs the public set against a RetroPlug
   commit's SDK and the Mesen pack. The tier's rules are in
   [spec/06](06-build-test.md#the-test-tiers).
-- Deeper: [docs/risa-integration-design.md](../docs/risa-integration-design.md) (design rationale; the
-  work shipped).
+- Host sync that fails only in a DAW: `RETROPLUG_SYNC_TRACE`
+  ([spec/14](14-hosts-harnesses.md#a-host-sync-trace)).
 
 ### smsggdj (Master System / Game Gear)
 
