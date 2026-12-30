@@ -215,7 +215,8 @@ names, its own node `sys-<id>` or a protocol node `sys-<id>/<kind>` (`ProjectSto
 unreadable ROM costs only its own system; a refusal that names no node (an unparsable document, a tap arm outside the
 slots, two system nodes naming one system, planning out of memory) cannot be charged to one, so nothing is dropped and
 the load warns that the listed systems do not run. Default roles are derived before the boot from a `ROLE_HEADER_LEN`
-(0x150) header prefix via `defaultRoles`, and each role's `onConstruct` hook folds over the spec
+(0x150) header prefix by `RoleRepair` ([roleRepair.ts](../packages/retroplug/src/roleRepair.ts)), which also repairs
+and completes the roles a project stored, and each role's `onConstruct` hook folds over the spec
 (`applyConstructHooks`), e.g. the LSDj empty-sav seed, before its resources are put.
 
 ### ProjectStore - [`src/projectStore.ts`](../packages/retroplug/src/projectStore.ts)

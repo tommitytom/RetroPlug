@@ -1,10 +1,12 @@
 // SystemsStore: the live systems list as the app owns it. TS is the source of truth
 // for order, ids-as-handles, focus, and dirty; the Backend is a narrow service that puts the byte
 // resources a system boots from and places the graph a document builds (docs/modular-graph-phase-c3-design.md
-// section 6), and every path it is handed is CONCRETE - TS resolved it. All the orchestration lives here:
+// section 6), and every path it is handed is CONCRETE - TS resolved it. The orchestration lives here:
 // classify a ROM (TS-side, from its header), disambiguate a sav suffix against the live list, resolve a
 // paired-sav override, pick a sibling ROM, boot a system from its resources, and apply the
-// load/add/replace + focus rules.
+// load/add/replace + focus rules. Two parts of it are classes of their own that the store owns: which roles a
+// system gets is RoleRepair's (roleRepair.ts), and the working song a console keeps outside its battery, carried
+// across a reboot and tracked against its saved slot, is WorkingSongs' (workingSongs.ts).
 //
 // Mirrors RecentStore's shape (constructor(backend, onChange), view(), mutators,
 // no-op-guarded change signal). Reproduces the legacy native service's constructSystem /

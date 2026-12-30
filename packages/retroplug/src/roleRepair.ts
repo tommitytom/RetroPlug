@@ -69,8 +69,7 @@ export class RoleRepair {
     // role kind they PREDATE is added (see withMissingFeatureRoles), and of two that collide the one this ROM
     // calls for is placed (suggestedFirst); a config that omits them entirely re-attaches defaults. Known
     // before the build so a role's load-time hook can seed the spec (e.g. an empty LSDj sav) before
-    // instantiation. What the load repairs or leaves out is noted here and logged once the core has built,
-    // so a failed build says nothing about a system that was never added.
+    // instantiation. What the load repairs or leaves out is noted here, for the caller to log.
     const rom = romPath || `the embedded ${embeddedRom}`;
     const notes: string[] = [];
     const suggested = this.defaults(identity);
@@ -92,7 +91,7 @@ export class RoleRepair {
     const savedOrder = ordered?.some((o, k) => o.at !== k) ? ordered.map((o) => o.at) : undefined;
     // A loaded system's roles can hold two whose nodes write one input, or a kind twice (graph/protocolNodes.ts,
     // beside the protocol tables), and every publish leaves the later one out of its pipeline, quietly; this notes it
-    // for the log, which is written once the core has built, where the roles enter.
+    // for the log, where the roles enter.
     protocolPipeline(roles, (r) =>
       notes.push(
         r.input === null
