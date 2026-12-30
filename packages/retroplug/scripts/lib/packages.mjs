@@ -663,11 +663,9 @@ function validateKinds(packages) {
       }
       const at = declared.get(kind);
       if (at) {
-        throw new Error(at.name === pkg.name
-          ? `the package ${pkg.name} declares the contribution kind ${kind} twice`
-          : `two packages declare the contribution kind ${kind}: ${at.name} and ${pkg.name}`);
+        throw new Error(`two packages declare the contribution kind ${kind}: ${at.pkg.name} and ${pkg.name}`);
       }
-      declared.set(kind, { pkg, name: pkg.name, decl });
+      declared.set(kind, { pkg, decl });
     }
   }
   const entryOwners = new Map();
@@ -1863,7 +1861,7 @@ export function generate({
     },
     {
       path: join(outDir, "protocol.ts"),
-      content: renderProtocol({ byType, roles, kindDecls, packages: contributionsOf, outDir, shellDir: shell.dir, product }),
+      content: renderProtocol({ byType, roles, packages: contributionsOf, outDir, shellDir: shell.dir, product }),
     },
     {
       path: join(outDir, "scriptNodes.ts"),
