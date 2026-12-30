@@ -221,6 +221,11 @@ export class WorkingSongs {
     return this.carries.has(id) || this.landing.has(id);
   }
 
+  /** The ROM the carry for `id` holds, when one is parked. */
+  heldRom(id: number): Uint8Array | undefined {
+    return this.carries.get(id)?.rom;
+  }
+
   /** The working song system `id` is still waiting to have put back. */
   pending(id: number): WorkingSongImage | null {
     return this.carries.get(id)?.song ?? null;
@@ -283,11 +288,12 @@ export class WorkingSongs {
   }
 
   /** Park `song` to be written into system `id` once its cart is up, with the ROM that says where it goes: that
-   *  cart's, read as it is parked. Nothing to do without a song; one whose ROM cannot be read is dropped here. */
-  carry(id: number, song: WorkingSongImage | null): void {
+   *  cart's, read as it is parked unless the caller holds it (`held`, a duplicate's source). Nothing to do without a
+   *  song; one whose ROM cannot be read is dropped here. */
+  carry(id: number, song: WorkingSongImage | null, held?: Uint8Array): void {
     if (!song) return;
     const romPath = this.host.entry(id)?.romPath;
-    const rom = romPath ? this.host.backend.readFile(romPath) : null;
+    const rom = held ?? (romPath ? this.host.backend.readFile(romPath) : null);
     if (rom) this.carries.set(id, { song, rom });
     else console.warn(`[systems] working song for system ${id} dropped: its ROM cannot be read`);
   }

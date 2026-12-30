@@ -857,8 +857,13 @@ export class SystemsStore {
       console.warn(`[systems] duplicateSystem(${id}) failed (a resource would not put) - no instance added`);
       return null;
     }
+    // While the source's song is still on its way into it, the state read above does not hold it: the clone is
+    // handed a copy. Without the tracked slot, which a duplicate does not take.
+    const image = this.songs.isRestoring(id) ? this.songs.image(id) : null;
+    const rom = this.songs.heldRom(id);
     const entries = appendEntry(this.entries, prepared.entry);
     if (!this.commitEdit("duplicate", { entries, put: prepared.handles })) return null;
+    this.songs.carry(newId, image && { ...image, slot: undefined }, rom);
     this.markDirty();
     return newId;
   }
