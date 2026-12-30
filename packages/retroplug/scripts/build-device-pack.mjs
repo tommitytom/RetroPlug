@@ -318,16 +318,23 @@ const inPack = (p) => p === PACK_DIR || p.startsWith(PACK_DIR + sep);
 const DEP_DIRS = SCENARIO ? declaredDependencyDirs() : [];
 const allowed = (abs) => inPack(abs) || SDK.includes(repoPath(abs))
   || DEP_DIRS.some((dir) => abs === dir || abs.startsWith(dir + sep));
-const offenders = [];
-for (const input of Object.keys(built.metafile.inputs)) {
-  const abs = resolve(REPO, input);
-  if (allowed(abs)) continue;
-  // Who brought it in, so the fix is plain.
-  const by = Object.entries(built.metafile.inputs)
-    .filter(([, other]) => other.imports.some((imp) => resolve(REPO, imp.path) === abs))
-    .map(([from]) => repoPath(resolve(REPO, from)));
-  offenders.push(`${repoPath(abs)}${by.length ? ` (imported by ${by.join(", ")})` : ""}`);
+
+/** A bundle's modules outside the allowlist, by its metafile's inputs, each with who brought it in, so the fix is
+ *  plain. */
+function offendersIn(inputs) {
+  const out = [];
+  for (const input of Object.keys(inputs)) {
+    if (input === "<stdin>") continue; // this toolchain's own entry, which names the modules and nothing else
+    const abs = resolve(REPO, input);
+    if (allowed(abs)) continue;
+    const by = Object.entries(inputs)
+      .filter(([, other]) => other.imports.some((imp) => resolve(REPO, imp.path) === abs))
+      .map(([from]) => repoPath(resolve(REPO, from)));
+    out.push(`${repoPath(abs)}${by.length ? ` (imported by ${by.join(", ")})` : ""}`);
+  }
+  return out;
 }
+const offenders = offendersIn(built.metafile.inputs);
 if (offenders.length > 0) {
   const what = SCENARIO ? "the scenario imports modules outside its allowlist (its own directory, " +
     `${repoPath(PACK_DIR)}, its package.json's declared @retroplug dependencies, and the portable node SDK in ` +
@@ -703,6 +710,28 @@ const LEAST_CONTEXT = 4096;
 // What a failed run said, for a message: its error printing colours the text for a terminal.
 const said = (run) => `${run.stderr}${printed(run)}`.replace(/\x1b\[[0-9;]*m/g, "").trim();
 
+/** A script's bytecode, in the work directory, run on the engine in a context of `contextBytes`: what it printed.
+ *  `failed` heads the message when it does not run to its end. */
+function runScript(bin, contextBytes, failed = "its bytecode failed") {
+  const run = runTool(RUNNER, ["script", bin, "--context-bytes", String(contextBytes)],
+                      { cwd: WORK, encoding: "utf8", env: TOOL_ENV });
+  if (run.status !== 0) {
+    const how = crash(run) ? `the engine crashed (${crash(run)})` : `exit ${run.status}`;
+    fail(`${failed} on ${ENGINE} (${how})${said(run) ? `: ${said(run)}` : ""}`);
+  }
+  return printed(run);
+}
+
+/** Refuses the pack where the engine's transcript parts from Node's. */
+function matchReference(transcript, reference, of) {
+  if (transcript === reference) return;
+  const a = reference.split("\n");
+  const b = transcript.split("\n");
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) ++i;
+  fail(`${ENGINE} disagrees with Node at line ${i + 1} of ${of}:\n  node: ${a[i]}\n  mqjs: ${b[i]}`);
+}
+
 // A scenario is not a node: it is a script that reaches into the package's portable core and prints what it does, so
 // a path a node never runs is checked too. It is bundled, lowered and scanned as a pack is (above), then run under
 // Node and on the engine: the transcripts must be byte for byte the same, in the heap `--heap-bytes` names. It writes
@@ -761,16 +790,7 @@ if (SCENARIO) {
   // The core bundle is EVERY module of the package's `ts/`, so it gets the scenario bundle's allowlist too: a module the
   // scenario never reaches must not import another package either. check:boundaries covers the real packages; a fixture
   // pack is nobody's, and an unreached module is exactly what the scenario's own bundle cannot see.
-  const coreOffenders = [];
-  for (const [input] of coreInputs) {
-    if (input === "<stdin>") continue; // this toolchain's own entry, which names the modules and nothing else
-    const abs = resolve(REPO, input);
-    if (allowed(abs)) continue;
-    const by = coreInputs
-      .filter(([, other]) => other.imports.some((imp) => resolve(REPO, imp.path) === abs))
-      .map(([from]) => repoPath(resolve(REPO, from)));
-    coreOffenders.push(`${repoPath(abs)}${by.length ? ` (imported by ${by.join(", ")})` : ""}`);
-  }
+  const coreOffenders = offendersIn(coreBuilt.metafile.inputs);
   if (coreOffenders.length > 0) {
     fail(`the package's core imports modules outside its allowlist (its own directory, ${repoPath(PACK_DIR)}, its ` +
          `package.json's declared @retroplug dependencies, and the portable node SDK in scripts/build-device-pack.mjs):` +
@@ -798,21 +818,7 @@ if (SCENARIO) {
   const scenarioName = `${NAME}.scenario.js`;
   writeFileSync(join(WORK, scenarioName), es5);
   compile(scenarioName, `${NAME}.scenario.bin`, true);
-  const run = runTool(RUNNER, ["script", `${NAME}.scenario.bin`, "--context-bytes", String(HEAP_BYTES)],
-                        { cwd: WORK, encoding: "utf8", env: TOOL_ENV });
-  if (run.status !== 0) {
-    const how = crash(run) ? `the engine crashed (${crash(run)})` : `exit ${run.status}`;
-    fail(`its bytecode failed on ${ENGINE} (${how})${said(run) ? `: ${said(run)}` : ""}`);
-  }
-  const engineTranscript = printed(run);
-  if (engineTranscript !== reference) {
-    const a = reference.split("\n");
-    const b = engineTranscript.split("\n");
-    let i = 0;
-    while (i < a.length && a[i] === b[i]) ++i;
-    fail(`${ENGINE} disagrees with Node at line ${i + 1} of the scenario's transcript:\n  node: ${a[i]}\n` +
-         `  mqjs: ${b[i]}`);
-  }
+  matchReference(runScript(`${NAME}.scenario.bin`, HEAP_BYTES), reference, "the scenario's transcript");
   rmSync(WORK, { recursive: true, force: true });
   // Kept beside the outputs, as the pack path's transcript is, so what the two engines agreed on can be read rather than
   // taken on trust. No bytecode and no C: a scenario is no pack.
@@ -905,20 +911,7 @@ console.log(`  ok: the device's runtime, ${(runtimeEs5.length / 1024).toFixed(1)
 // Read as lines, as Node's transcript is, so the comparison is of what was printed.
 writeFileSync(join(WORK, `${NAME}.transcript.js`), es5 + EPILOGUE);
 compile(`${NAME}.transcript.js`, `${NAME}.transcript.bin`, true);
-const run = runTool(RUNNER, ["script", `${NAME}.transcript.bin`, "--context-bytes", String(TRANSCRIPT_HEAP)],
-                      { cwd: WORK, encoding: "utf8", env: TOOL_ENV });
-if (run.status !== 0) {
-  const how = crash(run) ? `the engine crashed (${crash(run)})` : `exit ${run.status}`;
-  fail(`its bytecode failed on ${ENGINE} (${how})${said(run) ? `: ${said(run)}` : ""}`);
-}
-const engineTranscript = printed(run);
-if (engineTranscript !== reference) {
-  const a = reference.split("\n");
-  const b = engineTranscript.split("\n");
-  let i = 0;
-  while (i < a.length && a[i] === b[i]) ++i;
-  fail(`${ENGINE} disagrees with Node at line ${i + 1} of the transcript:\n  node: ${a[i]}\n  mqjs: ${b[i]}`);
-}
+matchReference(runScript(`${NAME}.transcript.bin`, TRANSCRIPT_HEAP), reference, "the transcript");
 console.log(`  ok: ${ENGINE} runs the bytecode and matches Node byte for byte (${lines.length} lines)`);
 
 // Each type's layout for its default settings, from both bundles, each run on the engine (the runner's script): the
@@ -943,13 +936,8 @@ function layoutsOf(source, file, settings) {
   writeFileSync(join(WORK, file), source + LAYOUTS(settings));
   const bin = file.replace(/\.js$/, ".bin");
   compile(file, bin, true);
-  const ran = runTool(RUNNER, ["script", bin, "--context-bytes", String(TRANSCRIPT_HEAP)],
-                        { cwd: WORK, encoding: "utf8", env: TOOL_ENV });
-  if (ran.status !== 0) {
-    const how = crash(ran) ? `the engine crashed (${crash(ran)})` : `exit ${ran.status}`;
-    fail(`laying out its node types from ${file} failed on ${ENGINE} (${how})${said(ran) ? `: ${said(ran)}` : ""}`);
-  }
-  return printed(ran).split("\n").filter((l) => l.startsWith("@@"));
+  return runScript(bin, TRANSCRIPT_HEAP, `laying out its node types from ${file} failed`)
+    .split("\n").filter((l) => l.startsWith("@@"));
 }
 const fullLayouts = layoutsOf(es5, `${NAME}.layouts.js`, null);
 const defaults = fullLayouts.filter((l) => l.startsWith("@@settings "))
