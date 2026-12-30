@@ -1076,8 +1076,6 @@ desktop and the Pico.
 - The Reaper scenarios are listed in [run-reaper-suite.sh](../tools/run-reaper-suite.sh), in
   [run-reaper-suite.ps1](../tools/run-reaper-suite.ps1) and in `package.json`.
 - `build.yml` and `release.yml` repeat their setup steps per platform.
-- [author-rplg.js](../tools/author-rplg.js) and [author-lsdj-rplg.js](../tools/author-lsdj-rplg.js) write their
-  esbuild options by hand, apart from the shared test-bundle options.
 
 ### Comments and docs that tell history or have drifted
 

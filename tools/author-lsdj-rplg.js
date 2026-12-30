@@ -11,6 +11,7 @@
 const { buildSync } = require("esbuild");
 const { execFileSync } = require("child_process");
 const { resolve, dirname } = require("path");
+const { pathToFileURL } = require("url");
 const { mkdirSync, existsSync } = require("fs");
 
 const REPO = resolve(__dirname, "..");
@@ -51,21 +52,22 @@ mkdirSync(dirname(bundle), { recursive: true });
 // The generated package registries first (docs/modular-graph-phase-f1-design.md section 3): the author script
 // reaches them through src/appHost, so a standalone run in a tree nothing has built yet has none to bundle.
 execFileSync(process.execPath, [resolve(PKG, "scripts/lib/packages.mjs")], { stdio: "inherit" });
-buildSync({
-  entryPoints: [resolve(PKG, "test-native/author-lsdj-rplg.ts")],
-  bundle: true,
-  format: "esm",
-  platform: "neutral",
-  mainFields: ["module", "main"],
-  target: "es2020",
-  outfile: bundle,
-  define: {
-    "process.env.NODE_ENV": '"production"',
-    __SCENARIO__: JSON.stringify(scenario),
-    __LSDJ_ROM__: JSON.stringify(ROM),
-    __RPLG_OUT__: JSON.stringify(OUT),
-  },
-});
+// The options every test bundle is built with; the script adds what it injects.
+(async () => {
+  const { baseBuildOptions } = await import(pathToFileURL(resolve(PKG, "scripts/lib/testBundle.mjs")).href);
+  buildSync({
+    ...baseBuildOptions({
+      target: "es2020",
+      define: {
+        __SCENARIO__: JSON.stringify(scenario),
+        __LSDJ_ROM__: JSON.stringify(ROM),
+        __RPLG_OUT__: JSON.stringify(OUT),
+      },
+    }),
+    entryPoints: [resolve(PKG, "test-native/author-lsdj-rplg.ts")],
+    outfile: bundle,
+  });
 
-execFileSync(HOST, [bundle], { stdio: "inherit" });
-console.log(`authored ${OUT}`);
+  execFileSync(HOST, [bundle], { stdio: "inherit" });
+  console.log(`authored ${OUT}`);
+})();

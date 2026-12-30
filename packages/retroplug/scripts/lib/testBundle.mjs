@@ -1,5 +1,6 @@
 // What the three TypeScript test runners (run-tests.mjs, run-native-tests.mjs through lib/nativeBundle.mjs, and
-// run-ui-tests.mjs) bundle with: the esbuild options they share, and the plugin the two that run on a host use.
+// run-ui-tests.mjs) bundle with: the esbuild options they share, and the plugin the two that run on a host use. The two
+// fixture author scripts (tools/author-rplg.js, tools/author-lsdj-rplg.js) build with the same options.
 //
 // The options come from `baseBuildOptions`. The plugin:
 //
