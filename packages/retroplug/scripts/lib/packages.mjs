@@ -90,6 +90,7 @@
 // that products directory directly, which is how the typecheck keeps its tree out of build/ (a build directory is
 // build.sh's sentinel for a configured tree). The desktop list writes into the shell's own tree and takes neither.
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -1209,19 +1210,18 @@ function renderCliTools({ packages, outDir, shellDir, product }) {
   return lines.join("\n");
 }
 
-/** The files a tsconfig extends, as it writes them: `extends` takes one specifier or a list, and a tsconfig may carry
- *  comments, so the text is read as JSON with its comments removed rather than searched for a name. */
+/** The files a tsconfig extends, as it writes them: `extends` takes one specifier or a list. TypeScript's own parser reads
+ *  the file, since a tsconfig may carry comments and a glob in it may spell one. */
 function tsconfigExtends(path) {
-  const text = readFileSync(path, "utf8")
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|[^:])\/\/.*$/gm, "$1");
-  let parsed;
-  try {
-    parsed = JSON.parse(text);
-  } catch (error) {
-    throw new Error(`${path}: it does not parse as a tsconfig (${error.message}), so its extends cannot be read`);
+  // The `typescript-5` alias: the workspace's TypeScript 7 has no JS API to parse a config with. Loaded where it is
+  // used, as it is the slowest thing here to load.
+  const ts = createRequire(import.meta.url)("typescript-5");
+  const { config, error } = ts.parseConfigFileTextToJson(path, readFileSync(path, "utf8"));
+  if (error) {
+    throw new Error(`${path}: it does not parse as a tsconfig ` +
+      `(${ts.flattenDiagnosticMessageText(error.messageText, " ")}), so its extends cannot be read`);
   }
-  const value = parsed?.extends;
+  const value = config?.extends;
   if (typeof value === "string") return [value];
   return Array.isArray(value) ? value.filter((entry) => typeof entry === "string") : [];
 }

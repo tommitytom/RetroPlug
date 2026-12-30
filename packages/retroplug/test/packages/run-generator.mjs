@@ -44,7 +44,8 @@
 //   views-no-component | views-window-visible | views-side-no-openfor | views-side-bad-openfor |
 //   views-outside-ui | ui-outside-ui
 //   cli | cli-duplicate-tool | cli-missing-module | examples-outside | examples-tsconfig-missing |
-//   examples-tsconfig-unextended | examples-tsconfig-extended | examples-duplicate-name | examples-shell-name |
+//   examples-tsconfig-unextended | examples-tsconfig-extended | examples-tsconfig-globs | tsconfig-unparsable |
+//   examples-duplicate-name | examples-shell-name |
 //   examples-unsafe-name | host-unknown | host-known | react-tsconfig-missing | react-tsconfig-unextended |
 //   react-tsconfig-extended | actions | actions-duplicate-id | actions-duplicate-across | actions-bad-prefix |
 //   actions-unknown-key | actions-uppercase-key | actions-unknown-pad | actions-shell-key | actions-gb-key |
@@ -1035,6 +1036,28 @@ try {
         writeTree("packages/alpha/tsconfig.json", `{\n  ${extendsLine},\n  "include": ["ts", "examples"]\n}\n`);
       }
       result = MODE === "examples-tsconfig-extended" ? { error: refusal().error } : refusal();
+      break;
+    }
+    case "examples-tsconfig-globs": {
+      // An `include` and an `exclude` whose globs spell the start and the end of a block comment, around the `extends`,
+      // and a comment, which a tsconfig may hold.
+      editManifest("alpha", (m) => {
+        m.retroplug.examples = [{ name: "alpha-session", entry: "examples/alpha-session.ts" }];
+      });
+      writeTree("packages/alpha/examples/alpha-session.ts", "export {};\n");
+      writeTree("packages/alpha/tsconfig.json",
+        '{\n  "include": ["ts/*.ts", "examples"], // the package\'s own\n' +
+        '  "extends": ["../../tsconfig.base.json", "../retroplug/tsconfig.host-modules.json"],\n' +
+        '  "exclude": ["ts/**/test"]\n}\n');
+      result = refusal();
+      break;
+    }
+    case "tsconfig-unparsable": {
+      editManifest("alpha", (m) => {
+        m.retroplug.host = ["fixture-react"];
+      });
+      writeTree("packages/alpha/tsconfig.json", '{\n  "extends": ["../../tsconfig.base.json"\n');
+      result = refusal();
       break;
     }
     case "examples-shell-name": {

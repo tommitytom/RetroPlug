@@ -657,6 +657,19 @@ test("a package with examples whose tsconfig extends the generated host modules 
   expect(error).toBe(null);
 });
 
+test("a tsconfig is read as TypeScript reads one: a glob is no comment", async () => {
+  const { error } = await drive("examples-tsconfig-globs");
+  expect(error).toBe(null);
+});
+
+test("a tsconfig that does not parse is refused, naming the file and the parser's reason", async () => {
+  const { error } = await drive("tsconfig-unparsable");
+  console.log(`# unparsable tsconfig: ${error}`);
+  expect((error as string).replace(/^.*packages/, "packages")).toBe(
+    "packages/alpha/tsconfig.json: it does not parse as a tsconfig (']' expected.), so its extends cannot be read",
+  );
+});
+
 test("a package declaring a UI host module without a tsconfig is refused", async () => {
   const { error } = await drive("react-tsconfig-missing");
   console.log(`# a UI host module without a tsconfig: ${error}`);
