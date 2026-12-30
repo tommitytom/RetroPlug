@@ -356,12 +356,13 @@ bool checkText(const std::string& text, const char* member, std::string* why) {
 bool checkList(const std::optional<std::vector<std::string>>& list, const char* member, bool packIds,
                std::vector<std::string>& out, std::string* why) {
     if (!list) return true;
+    std::unordered_set<std::string_view> seen;
     for (const auto& item : *list) {
         if (packIds ? !isPackId(item) : !isPlainName(item))
             return refuse(why, std::string(member) + " holds \"" + echoed(item) + "\", which is not " +
                                    (packIds ? "a pack id" : "an id"));
-        for (const auto& seen : out)
-            if (seen == item) return refuse(why, std::string(member) + " names \"" + echoed(item) + "\" twice");
+        if (!seen.insert(item).second)
+            return refuse(why, std::string(member) + " names \"" + echoed(item) + "\" twice");
         out.push_back(item);
     }
     return true;
@@ -418,6 +419,10 @@ std::optional<PackManifest> otherLevel(std::string_view json, std::uint32_t host
 bool contains(const std::vector<std::string>& list, const std::string& value) {
     return std::find(list.begin(), list.end(), value) != list.end();
 }
+
+// A list's names, for a list asked about once per item of another: searching the list itself would be quadratic.
+using NameSet = std::unordered_set<std::string_view>;
+NameSet nameSet(const std::vector<std::string>& list) { return NameSet(list.begin(), list.end()); }
 
 // The member at `path`, re-read with parseJson, which keeps an integer above INT64_MAX as JS would (reflect-cpp's
 // reader would wrap it negative); scanJson has already refused duplicate keys and deep nesting.
@@ -531,8 +536,9 @@ bool readScript(const RawManifest& raw, PackManifest& m, std::string* why) {
     spec.heapBytes = static_cast<std::uint32_t>(*s->heapBytes);
     if (!checkList(s->nodeTypes, "script.nodeTypes", false, spec.nodeTypes, why)) return false;
     if (spec.nodeTypes.empty()) return refuse(why, "script.nodeTypes is empty: a script part registers node types");
+    const NameSet provided = nameSet(m.providesNodeTypes);
     for (const auto& t : spec.nodeTypes)
-        if (!contains(m.providesNodeTypes, t))
+        if (provided.count(t) == 0)
             return refuse(why, "script.nodeTypes names " + echoed(t) + ", which provides.nodeTypes does not declare");
     m.script = std::move(spec);
     return true;
@@ -540,6 +546,9 @@ bool readScript(const RawManifest& raw, PackManifest& m, std::string* why) {
 
 bool readProtocolNodes(const std::vector<rfl::Generic>& nodes, const PackManifest& m, ProtocolSpec& spec,
                        std::string* why) {
+    const NameSet provided = nameSet(m.providesNodeTypes);
+    const NameSet scripted = m.script ? nameSet(m.script->nodeTypes) : NameSet{};
+    std::unordered_set<std::string> seen;
     for (std::size_t i = 0; i < nodes.size(); ++i) {
         const auto node = rfl::from_generic<RawProtocolNode>(nodes[i]);
         if (!node || !node->type || node->type->empty())
@@ -548,10 +557,10 @@ bool readProtocolNodes(const std::vector<rfl::Generic>& nodes, const PackManifes
         if (node->extra.count("label") > 0)
             return refuse(why, "protocol.nodes gives " + echoed(type) +
                                    " a label: a pack's script nodes take their span labels at load");
-        if (contains(spec.nodeTypes, type)) return refuse(why, "protocol.nodes names " + echoed(type) + " twice");
-        if (!contains(m.providesNodeTypes, type))
+        if (!seen.insert(type).second) return refuse(why, "protocol.nodes names " + echoed(type) + " twice");
+        if (provided.count(type) == 0)
             return refuse(why, "protocol.nodes names " + echoed(type) + ", which provides.nodeTypes does not declare");
-        if (m.script && contains(m.script->nodeTypes, type))
+        if (scripted.count(type) > 0)
             return refuse(why, "protocol.nodes names " + echoed(type) + ", which script.nodeTypes names too");
         spec.nodeTypes.push_back(type);
     }
@@ -560,10 +569,12 @@ bool readProtocolNodes(const std::vector<rfl::Generic>& nodes, const PackManifes
 
 bool readProtocolRoles(const std::map<std::string, std::string>& roles, const PackManifest& m, ProtocolSpec& spec,
                        std::string* why) {
+    const NameSet provided = nameSet(m.providesRoles);
+    const NameSet declared = nameSet(spec.nodeTypes);
     for (const auto& [kind, type] : roles) {
-        if (!contains(m.providesRoles, kind))
+        if (provided.count(kind) == 0)
             return refuse(why, "protocol.roles names " + echoed(kind) + ", which provides.roles does not declare");
-        if (!contains(spec.nodeTypes, type))
+        if (declared.count(type) == 0)
             return refuse(why, "protocol.roles places " + echoed(kind) + " as " + echoed(type) +
                                    ", which protocol.nodes does not declare");
         spec.roles.emplace(kind, type);
@@ -641,10 +652,16 @@ bool readKinds(const RawManifest& raw, PackManifest& m, std::string_view json, s
     return true;
 }
 
+// What every insert is held to: provides' roles and node types, and the types the script and protocol parts define.
+struct InsertNames {
+    NameSet roles, nodeTypes, scripted, protocol;
+};
+
 // One insert, the native effect node a role kind places.
-bool readInsert(const std::string& kind, const rfl::Generic& generic, PackManifest& m, std::string* why) {
+bool readInsert(const std::string& kind, const rfl::Generic& generic, const InsertNames& names, PackManifest& m,
+                std::string* why) {
     const std::string at = "inserts." + echoed(kind);
-    if (!contains(m.providesRoles, kind))
+    if (names.roles.count(kind) == 0)
         return refuse(why, "inserts names " + echoed(kind) + ", which provides.roles does not declare");
     if (m.protocol && m.protocol->roles.count(kind) > 0)
         return refuse(why,
@@ -663,9 +680,9 @@ bool readInsert(const std::string& kind, const rfl::Generic& generic, PackManife
     if (item->enable && item->enable->empty())
         return refuse(why, at + ".enable is empty: name a role config field, or leave it out");
     const std::string& node = *item->node;
-    if (!contains(m.providesNodeTypes, node))
+    if (names.nodeTypes.count(node) == 0)
         return refuse(why, at + " names node " + echoed(node) + ", which provides.nodeTypes does not declare");
-    if ((m.script && contains(m.script->nodeTypes, node)) || (m.protocol && contains(m.protocol->nodeTypes, node)))
+    if (names.scripted.count(node) > 0 || names.protocol.count(node) > 0)
         return refuse(why, at + " names node " + echoed(node) +
                                ", which a script or protocol part defines: an insert is a native node");
     InsertSpec spec{node, *item->input, *item->output, item->enable.value_or(""), {}};
@@ -684,8 +701,11 @@ bool readInserts(const RawManifest& raw, PackManifest& m, std::string* why) {
     if (m.nativePart().empty())
         return refuse(why,
                       "inserts is set, and parts names no native part: an insert is a node the native part registers");
+    const InsertNames names{nameSet(m.providesRoles), nameSet(m.providesNodeTypes),
+                            m.script ? nameSet(m.script->nodeTypes) : NameSet{},
+                            m.protocol ? nameSet(m.protocol->nodeTypes) : NameSet{}};
     for (const auto& [kind, generic] : *ins)
-        if (!readInsert(kind, generic, m, why)) return false;
+        if (!readInsert(kind, generic, names, m, why)) return false;
     return true;
 }
 

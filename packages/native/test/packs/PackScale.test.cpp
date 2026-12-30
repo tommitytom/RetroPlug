@@ -67,9 +67,61 @@ std::string manifest(const std::string& parts, const std::string& members) {
            ",\"license\":\"MIT\",\"source\":\"s\",\"parts\":{" + parts + "}," + members + "}";
 }
 
+const std::string kApp = R"("app":"a.js")";
+const std::string kNative = R"("native":"rp-demo")";
+const std::string kScript = R"("script":"s.js")";
+const std::string kProtocol = R"("protocol":"p.js")";
 const std::string kKinds = R"("kinds":"k.js")";
 
+std::string types(std::size_t n) { return list(n, [](std::size_t i) { return quoted(type(i)); }); }
+std::string names(std::size_t n) { return list(n, [](std::size_t i) { return quoted(name(i)); }); }
+std::string nodes(std::size_t n) {
+    return list(n, [](std::size_t i) { return "{\"type\":" + quoted(type(i)) + "}"; });
+}
+
 }  // namespace
+
+TEST_CASE("a long list of names costs time in proportion to its length", "[packs-scale]") {
+    checkGrowth(8000, [](std::size_t n) {
+        return manifest(kApp, "\"requires\":{\"packs\":[" + names(n) + "]}");
+    });
+    checkGrowth(8000, [](std::size_t n) {
+        return manifest(kApp, "\"requires\":{\"platforms\":[" + names(n) + "]}");
+    });
+}
+
+TEST_CASE("script.nodeTypes costs time in proportion to its length", "[packs-scale]") {
+    checkGrowth(5000, [](std::size_t n) {
+        // Listed last to first, so each is far down provides.nodeTypes.
+        const std::string reversed = list(n, [n](std::size_t i) { return quoted(type(n - 1 - i)); });
+        return manifest(kScript, "\"provides\":{\"nodeTypes\":[" + types(n) +
+                                     "]},\"script\":{\"runtime\":\"r\",\"heapBytes\":1,\"nodeTypes\":[" + reversed +
+                                     "]}");
+    });
+}
+
+TEST_CASE("protocol.nodes and protocol.roles cost time in proportion to their length", "[packs-scale]") {
+    checkGrowth(5000, [](std::size_t n) {
+        return manifest(kProtocol, "\"provides\":{\"nodeTypes\":[" + types(n) + "]},\"protocol\":{\"nodes\":[" +
+                                       nodes(n) + "]}");
+    });
+    checkGrowth(3000, [](std::size_t n) {
+        const std::string roles =
+            list(n, [n](std::size_t i) { return quoted(name(i)) + ":" + quoted(type(n - 1)); });
+        return manifest(kProtocol, "\"provides\":{\"nodeTypes\":[" + types(n) + "],\"roles\":[" + names(n) +
+                                       "]},\"protocol\":{\"nodes\":[" + nodes(n) + "],\"roles\":{" + roles + "}}");
+    });
+}
+
+TEST_CASE("inserts cost time in proportion to their number", "[packs-scale]") {
+    checkGrowth(3000, [](std::size_t n) {
+        const std::string inserts = list(n, [n](std::size_t i) {
+            return quoted(name(i)) + ":{\"node\":" + quoted(type(n - 1)) + R"(,"input":"i","output":"o"})";
+        });
+        return manifest(kNative, "\"provides\":{\"nodeTypes\":[" + types(n) + "],\"roles\":[" + names(n) +
+                                     "]},\"inserts\":{" + inserts + "}");
+    });
+}
 
 // The protocol and kinds members are read a second time, by the graph's parseJson, which holds the whole manifest.
 TEST_CASE("an object of many members costs time in proportion to their number", "[packs-scale]") {
