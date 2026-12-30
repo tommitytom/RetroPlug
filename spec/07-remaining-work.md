@@ -131,7 +131,6 @@ than work.
 **Cleanup**
 - [ ] [A rebuild runs a late role's hook on its unparsed config](#a-rebuild-runs-a-late-roles-hook-on-its-unparsed-config)
 - [ ] [A timed-out Reaper author reports success](#a-timed-out-reaper-author-reports-success)
-- [ ] [Comments and docs that tell history or have drifted](#comments-and-docs-that-tell-history-or-have-drifted)
 
 ## Before merge
 
@@ -1069,11 +1068,6 @@ kinds in the fold for reset and duplicate (the late rebuild itself names the kin
 
 [run-reaper-author.sh](../tools/run-reaper-author.sh) prints its timeout error, then `authored:` and exits 0 when a
 partial `.rpp` is on disk, so the legs that render it run on a broken fixture. It should delete the file and fail.
-
-### Comments and docs that tell history or have drifted
-
-- Comments across the tree still tell history ("ported from legacy", "used to", commit hashes) or carry the em
-  dash; the menu modules' history is cleaned.
 
 ## Deferred
 

@@ -465,7 +465,7 @@ returns a fault instead of throwing; §9 says what the executor does with it.
 | `rp.system.memory/1`, `.sram/1`, `.state/1`, `.rom/1`, `.video/1`, `.buttons/1`, `.debug/1` | system capabilities (§6.4) |
 
 A missing interface returns null. Interface ids carry their own version, so an interface can evolve
-without bumping `RP_ABI_VERSION`.
+without bumping `RP_API_LEVEL`.
 
 ### 4.5 Capability flags
 
