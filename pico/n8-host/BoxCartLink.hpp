@@ -14,7 +14,7 @@
 //   SysEx). A message is counted forwarded, or failed, in the write that carries its last byte.
 // - BlipToaster's reliable link and the N8 menu guard, the desktop's N8Link's, from the one implementation both run
 //   (the n8-wire package's N8ReliableSender and N8MenuGuard), when the Writer reads the cart's back-channel and the
-//   Clock has its 64-bit time; without either the link is raw and unguarded, as the box was before them. A connect
+//   Clock has its 64-bit time; without either the link is raw and unguarded. A connect
 //   writes the link's sync (F4 00) at its next drain and listens for the ack across the passes that follow, for 100 ms,
 //   while what is pushed waits in the ring: an ack makes the link framed (BlipToaster), silence leaves it raw
 //   (setLinkAllowed(false) skips the probe). An ack heard later on a raw link is a ROM that answered the sync after

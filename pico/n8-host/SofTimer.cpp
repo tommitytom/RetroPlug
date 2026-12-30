@@ -14,7 +14,7 @@
 //   - the alarm and its IRQ: hardware alarm 2 of the default timer (alarm_pool_get_default_timer()), TIMER0_IRQ_2 on
 //     the RP2350, claimed, its IRQ an exclusive handler, its bit set in INTE (ta_enable_irq_handler). The same here.
 //   - the priority: the pool sets none, so its IRQ keeps the PICO_DEFAULT_IRQ_PRIORITY (0x80) the runtime gives every
-//     IRQ at boot. Set here explicitly to that value, above the MIDI UART's PICO_LOWEST_IRQ_PRIORITY, as before.
+//     IRQ at boot. Set here explicitly to that value, above the MIDI UART's PICO_LOWEST_IRQ_PRIORITY.
 //   - the cadence: a negative delay repeats "from the last fire time", so each frame's target is the last target plus
 //     1000 us, on an absolute schedule that never drifts by the handler's own time; a handler that finds the next
 //     target already passed (it ran late) fires again at once, in the same IRQ, until it is ahead (the pool's do-while,

@@ -347,7 +347,7 @@ static int n8_probe(void) {
     // console, and this runs the moment the N8 enumerates - while its menu is still booting. A
     // 16-byte SRM read at this point left the menu's FIFO command channel dead until the next
     // power-cycle: '*t' never got its 'k' in 9 of 10 trials, against 8 of 8 without the read.
-    // That was the whole "Pico can't write the cart FIFO" blocker (../pico-n8-fifo-write-bug.md).
+    // It presents as "the Pico can't write the cart FIFO" (../pico-n8-fifo-write-bug.md).
     printf("[n8-host] --- probe done ---\n");
     return st;
 }

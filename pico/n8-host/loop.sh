@@ -184,7 +184,7 @@ fi
 # so a longer table from an earlier run cannot show through after the last entry (box.cpp reads
 # until a slot lacks the magic). The firmware boots the one picked over MIDI, else the one saved
 # on the SD as last booted, else the first. Flashing without --rom erases the first header, so a
-# plain run boots N8_ROM_PATH as before.
+# plain run boots N8_ROM_PATH.
 if [ ${#roms[@]} -gt 0 ]; then
 	blob=/tmp/n8-host-roms.bin; : >"$blob"
 	ff() { head -c "$1" /dev/zero | tr '\0' '\377'; }

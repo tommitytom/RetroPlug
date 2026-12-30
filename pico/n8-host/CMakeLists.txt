@@ -216,7 +216,7 @@ n8_host_setup(n8_host)
 # 8-byte line comes back from the QSPI flash (quad EBh at clk_sys/3), about 90 cycles a line. On the rig an isolated
 # message's way from its UART poll to its FIFO write took about 11,200 cycles with about 90 refills from flash and
 # 3,200 with none from SRAM, its fifoWR call 91 us and 38, and stress.sh's isolated latency (average/worst, us) went
-# from 689-742/1192-1248 (four runs; a fifth held a message 12.6 ms behind a console line, as E2 can too) to
+# from 689-742/1192-1248 (four runs; a fifth held a message 12.6 ms behind a console line, which E2's image can also do) to
 # 588-720/1080-1128 (five), where E2's image, half the size, gave 558-653/1083-1097 from flash. It costs SRAM: the
 # code and constants sit beside the data, about 347 KiB of the 512 KiB in all where running from flash took about 200
 # (the plan's 64 KiB arena among them), which leaves about 164 KiB for a later plan's audio.

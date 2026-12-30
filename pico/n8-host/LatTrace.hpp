@@ -48,8 +48,8 @@
 // meanwhile waits for them (`rx in report`).
 //
 // The counter arithmetic as it stands (separate access and hit totals, every difference through since()) has run in an
-// emulator only: the rig figures above came from an earlier build of this trace, whose miss and write fields could
-// wrap (a hit read after its access, an acknowledgement that came inside fifoWR).
+// emulator only: the rig figures above are not from it, and their miss and write fields may have
+// wrapped (a hit read after its access, an acknowledgement that came inside fifoWR).
 
 #include <stdint.h>
 #include <stdio.h>

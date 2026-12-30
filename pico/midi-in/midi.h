@@ -41,7 +41,7 @@ typedef void (*midi_sink)(const midi_message *msg, void *user);
 // Optional SysEx pass-through: when set, every byte of a SysEx - the F0, the payload and the F7 -
 // goes here in order (realtime bytes inside it still go to the message sink). A SysEx cut short
 // by another status byte gets a synthesised F7 first, so a consumer never sees one left open.
-// Unset (the default), the payload is skipped as before.
+// Unset (the default), the payload is skipped.
 typedef void (*midi_sysex_sink)(uint8_t byte, void *user);
 
 typedef struct {
