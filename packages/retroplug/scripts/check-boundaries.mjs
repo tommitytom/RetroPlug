@@ -437,19 +437,19 @@ function importsOf(root, pkg, files, problems) {
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** A manifest's `exports` as its entries: the key ("." for the string form) and every target string it maps to, so a
- *  conditional export's members are judged too. A pattern target ("./ts/*.ts") keeps its `*`: Node lets it stand for
- *  any characters, `/` included, so the entry publishes a subtree, and rule 8 judges that subtree. */
+ *  conditional export's members are judged too, however deep the conditions nest. A pattern target ("./ts/*.ts") keeps
+ *  its `*`: Node lets it stand for any characters, `/` included, so the entry publishes a subtree, and rule 8 judges
+ *  that subtree. */
 function exportTargets(manifest) {
   const exports = manifest.exports;
   if (typeof exports === "string") return [{ key: ".", target: exports }];
   if (exports === null || typeof exports !== "object") return [];
   const out = [];
-  for (const [key, value] of Object.entries(exports)) {
-    if (typeof value === "string") out.push({ key, target: value });
-    else if (value !== null && typeof value === "object") {
-      for (const [condition, target] of Object.entries(value)) {
-        if (typeof target === "string") out.push({ key: `${key} (${condition})`, target });
-      }
+  const visit = (key, conditions, value) => {
+    if (typeof value === "string") {
+      out.push({ key: conditions.length ? `${key} (${conditions.join(", ")})` : key, target: value });
+    } else if (value !== null && typeof value === "object") {
+      for (const [condition, inner] of Object.entries(value)) visit(key, [...conditions, condition], inner);
     }
   }
   return out;

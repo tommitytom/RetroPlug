@@ -1,0 +1,8 @@
+{
+  "name": "@retroplug/alpha",
+  "private": true,
+  "exports": {
+    "./app": { "node": { "import": "./ts/app.ts" }, "default": "./ts/app.ts" },
+    "./rig": { "node": { "import": "./ts/test/rig.ts" } }
+  }
+}

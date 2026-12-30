@@ -13,7 +13,7 @@
 // - a type-only reach into the shell (`import type`, `export type ... from`, `import("x").T`);
 // - a triple-slash reference path into the shell, and an undeclared `reference types`;
 // - an `exports` entry that publishes a test module (a literal target, or a pattern whose `*` can reach one), one that
-//   reaches outside ts/, and one naming no file;
+//   reaches outside ts/, one naming no file, and a test module published under nested conditions;
 // - a devDependency a source file imports, which only a test file may;
 // - source that imports one of its own package's test modules: the same devDependency leak, reached by a relative path;
 // - an import that names a directory: its index is what it reaches (a test module here), and one with no index names no
@@ -209,6 +209,16 @@ test(
     ]);
   },
 );
+
+test("an exports target under nested conditions is judged, naming the conditions", async () => {
+  const report = await drive("exports-conditions");
+  console.log(`# ${(report.refused as string[]).join("\n# ")}`);
+  expect(report.status).toBe(1);
+  expect(report.refused).toEqual([
+    'packages/alpha/package.json: exports "./rig (node, import)" at ./ts/test/rig.ts, which is a test module: a test ' +
+      "file may use devDependencies, so publishing one lets another package's source reach them through it",
+  ]);
+});
 
 test("a devDependency is a test file's: a source file that imports one is refused", async () => {
   const report = await drive("dev-dependency-source");
