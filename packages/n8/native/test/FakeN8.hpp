@@ -492,7 +492,7 @@ private:
                     ++dev_.expVolAttempts;
                     if (dev_.refuseExpVolWrites > 0) {
                         --dev_.refuseExpVolWrites;
-                        dev_.written.resize(dev_.written.size() - c.size());  // never reached the cart
+                        dev_.written.erase(dev_.written.end() - static_cast<std::ptrdiff_t>(c.size()), dev_.written.end());
                         failure_ = "fake port: the config write was refused";
                         continue;
                     }
