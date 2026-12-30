@@ -10,7 +10,7 @@ namespace rp {
 // ARM7 r0..r15/cpsr), so the set is name-keyed rather than a fixed struct.
 //
 // Contract: every backend that supports CPU state includes a register named
-// "pc" (the architectural program counter — r15 on ARM also surfaces as "pc").
+// "pc" (the architectural program counter; r15 on ARM also surfaces as "pc").
 // `value` is zero-extended to 32 bits; `bits` is the real register width so a
 // caller can format / mask it.
 struct CpuRegister {

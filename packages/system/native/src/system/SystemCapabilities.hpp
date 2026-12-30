@@ -50,7 +50,7 @@ public:
 // section 5, SystemsStore.loadSram), never a live write, so the engine refuses that operation for a system node at
 // submission. A core presents this to say it has a battery the registry publishes.
 //
-// The one live write is the old system-id one (Engine::writeSram, the writeSram RPC): a tracker's host saving a song
+// The one live write is the system-id one (Engine::writeSram, the writeSram RPC): a tracker's host saving a song
 // INTO the running cart's battery, where a rebuild would reboot the cart and drop the song still in its work RAM. It
 // is a compare-and-swap, since the caller built its bytes from a published copy the cart may have written since.
 class SramCapability {

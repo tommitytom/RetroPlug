@@ -155,7 +155,7 @@ void sayAt(double ms, const char* fmt, ...) {
     std::fflush(stdout);
 }
 
-// A whole local file into a byte vector. Empty on a missing/unreadable/empty file — every caller here
+// A whole local file into a byte vector. Empty on a missing/unreadable/empty file: every caller here
 // treats "nothing to send" as an error, so the two cases don't need telling apart.
 std::vector<std::uint8_t> slurpLocal(const std::string& path) {
     std::FILE* f = std::fopen(path.c_str(), "rb");
@@ -225,7 +225,7 @@ int main(int argc, char** argv) {
     }
 
     // Bare-Edio SD file write (CMD_F_FWR): push a local file onto the card, creating parent dirs. The
-    // supported way to put a DATA file on the SD over USB — the alternative was smuggling it through the
+    // supported way to put a DATA file on the SD over USB: the alternative was smuggling it through the
     // per-game save slot (--srm), which is a fixed path capped at 64 KB.
     if (op == "write") {
         if (argc < 4) {
@@ -1086,8 +1086,8 @@ int main(int argc, char** argv) {
                          op == "peek" ? "len" : "byte");
             return 2;
         }
-        // Base 16, as the usage says: with strtol's base 0 a bare "1800020" silently read as DECIMAL
-        // (0x1B7754) and returned bus noise, which is how the config block was once written off as
+        // Base 16, as the usage says: with strtol's base 0 a bare "1800020" silently reads as DECIMAL
+        // (0x1B7754) and returns bus noise, which makes the config block look
         // write-only. An explicit "0x" prefix still parses.
         const std::int32_t addr = static_cast<std::int32_t>(std::strtol(argv[2], nullptr, 16));
         const std::string  pport = argc > 4 ? argv[4] : findN8Port();

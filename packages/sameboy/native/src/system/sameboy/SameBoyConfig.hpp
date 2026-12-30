@@ -51,14 +51,14 @@ enum class SameBoyIdleSkip : std::uint32_t {
 enum class SameBoyColorCorrection : std::uint32_t {
     Disabled            = 0,
     CorrectCurves       = 1,
-    ModernBalanced      = 2,  // SameBoy's own default (was EMULATE_HARDWARE)
-    ModernBoostContrast = 3,  // (was PRESERVE_BRIGHTNESS)
+    ModernBalanced      = 2,  // SameBoy's own default
+    ModernBoostContrast = 3,
     ReduceContrast      = 4,
     LowContrast         = 5,
     ModernAccurate      = 6,
 };
 
-// DMG palette. NOT a SameBoy enum — the core takes a GB_palette_t pointer, so this indexes the four
+// DMG palette. NOT a SameBoy enum: the core takes a GB_palette_t pointer, so this indexes the four
 // built-ins it exports (GB_PALETTE_GREY / _DMG / _MGB / _GBL). Only affects DMG rendering. `Grey` is
 // what the core falls back to when no palette is set, i.e. RetroPlug's historical appearance.
 enum class SameBoyDmgPalette : std::uint32_t {
@@ -80,13 +80,13 @@ struct SameBoyConfig {
     SameBoyIdleSkip           idleSkip = SameBoyIdleSkip::Off;
     // --- display knobs (the TS "sameboy" role; packages/sameboy/ts/app.ts) --
     // Every default below reproduces what SameBoySystem hardcoded before these were configurable, so
-    // an old project renders identically. All are live — none needs a core restart.
+    // an old project renders identically. All are live: none needs a core restart.
     SameBoyColorCorrection    colorCorrection = SameBoyColorCorrection::Disabled;
     SameBoyDmgPalette         dmgPalette      = SameBoyDmgPalette::Grey;
     double                    lightTemperature = 0.0;  // -1 cool .. +1 warm, CGB only
     // Per-system trim, dB. Smoothed at audio rate inside SameBoySystem::mixInto.
     float                     gainDb   = 0.0f;
-    // Cartridge battery RAM (.sav contents), a build seed now: a node and a direct construction both hand the core
+    // Cartridge battery RAM (.sav contents), a build seed: a node and a direct construction both hand the core
     // bytes, and the emulator owns the battery once it is booted. Loaded into the emulator BEFORE `savestate`, so a
     // savestate's embedded SRAM still wins when both are set.
     std::vector<std::uint8_t> sram;

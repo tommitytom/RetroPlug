@@ -3,7 +3,7 @@
 // The dither / quantise kernel: audio in [-1, 1] to integer codes 0 .. 2^bits - 1.
 //
 // Six algorithms. `None` is plain rounding, which is what the kit path does when no dither is set; the other five are
-// the kit effect's, ported from the legacy build's AudioDithering helpers. Their arithmetic is the kit path's to the
+// the kit effect's (AudioDithering). Their arithmetic is the kit path's to the
 // bit: a code is `round(clamp(value, 0, 2^bits - 1))` of the input scaled by `(v + 1) * (2^bits - 1) / 2` plus that
 // algorithm's error or noise term. The two TPDF algorithms draw their noise from an mt19937 (Mt19937.hpp, the engine
 // std::mt19937 is) seeded once, at `init`, so the codes are a function of the input, the algorithm, the bit depth and

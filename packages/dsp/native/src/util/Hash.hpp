@@ -7,7 +7,7 @@ namespace rp::hash {
 
 inline constexpr std::uint64_t kFnv1a64Basis = 0xcbf29ce484222325ULL;
 
-// FNV-1a 64-bit. Not cryptographic — used for cheap dedup / dirty tracking
+// FNV-1a 64-bit. Not cryptographic, used for cheap dedup / dirty tracking
 // where collisions are tolerable. ~1 cycle/byte on modern CPUs. Passing the
 // hash of what came before as `h` continues it: hashing a stream in pieces
 // gives the hash of the whole.

@@ -6,13 +6,12 @@
 
 // Power-of-two bounded SPSC ring. Single producer, single consumer; lock-free on
 // both sides; `tryPush` returns false when full so the producer can drop or
-// coalesce as it sees fit. No allocation on either thread once constructed — the
+// coalesce as it sees fit. No allocation on either thread once constructed; the
 // slots are inline. `T` must be trivially copyable (the slot assignment is a
 // plain byte copy); heap ownership crosses as raw owning pointers inside `T`.
 //
-// This is the shared ring extracted from CommandQueue/EventQueue; those are now
-// `using` aliases over it (UI→DSP commands, DSP→UI events), and other subsystems
-// instantiate it with their own POD payload rather than inventing a new scheme.
+// The one ring the subsystems share: each instantiates it with its own POD payload
+// rather than inventing a scheme of its own.
 template <class T, std::size_t Capacity>
 class SpscRing {
 public:

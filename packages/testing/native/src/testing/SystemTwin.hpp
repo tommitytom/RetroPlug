@@ -38,7 +38,7 @@ struct Lanes {
     }
 };
 
-// Drive `direct` the way the engine before B1 drove one unit (prepare every member, step them round-robin
+// Drive `direct` as one unit, outside any graph (prepare every member, step them round-robin
 // until none is below, finish each), into `laneMap` (host channel per lane; a mono stream's
 // two lanes share one), and compare with what the graph wrote to the host's channels.
 struct Direct {

@@ -75,8 +75,8 @@ public:
     virtual void stop() = 0;
     /** `stop`, bounded: true when the callback is joined and no pull can run, false when it was still inside one after
      *  `bound`. The host calls this form on its UI thread when it must take a device away - a device that has stopped
-     *  pulling must not freeze the window behind a callback that may never return (before F5b the emulator froze with
-     *  it). A stream that answers false has NOT stopped: its thread is still running, so the host keeps it alive and
+     *  pulling must not freeze the window behind a callback that may never return.
+     *  A stream that answers false has NOT stopped: its thread is still running, so the host keeps it alive and
      *  renders nothing beside it. The default cannot bound a join, so it stops unbounded and says so, which is right for
      *  a backend whose stop never waits on the engine's own work. */
     virtual bool stopWithin(std::chrono::milliseconds /*bound*/) {

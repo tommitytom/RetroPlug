@@ -1,6 +1,6 @@
 // Guards the SameBoy per-channel tap (deps/sameboy/Core/apu.{c,h}, shipped as a tracked patch +
 // SameBoySystem's capture/fan-out). The four per-channel stems the patched core emits must sum back
-// to the mixed stereo output the plugin ships, in the same highpass mode the user selected — the
+// to the mixed stereo output the plugin ships, in the same highpass mode the user selected, the
 // Phase-2 fidelity claim of spec/10. Drives a real mGB ROM (the DMG boot chime supplies real
 // multi-channel signal, so a dead tap can't pass) and checks the raw captured accumulators directly,
 // then exercises the real 8-lane finishBlock split, the lanes the engine's Game Boy node hands it.
@@ -86,7 +86,7 @@ void checkSumsToMix(SameBoySystem& sys, float tol, float& peak) {
 
 TEST_CASE("SameBoy per-channel stems sum back to the mixed output", "[audio][sameboy]") {
     // Off and Accurate are linear filters, so the per-stem outputs sum to the mix (Remove-DC-Offset is
-    // documented not to — each stem removes its own DC — so it is not asserted here). Tolerance absorbs
+    // documented not to (each stem removes its own DC), so it is not asserted here). Tolerance absorbs
     // the int16 highpass rounding + the asymmetric s16->f32 normalisation; a routing bug (missing /
     // swapped / silent stem) misses by orders of magnitude more.
     for (SameBoyHighpass hp : {SameBoyHighpass::Off, SameBoyHighpass::Accurate}) {
@@ -95,7 +95,7 @@ TEST_CASE("SameBoy per-channel stems sum back to the mixed output", "[audio][sam
         for (int blk = 0; blk < kBlocks; ++blk) {
             checkSumsToMix(*sys, /*tol=*/3.0e-3f, peak);
         }
-        // The boot chime must have produced audible per-channel signal — else the tap is dead and the
+        // The boot chime must have produced audible per-channel signal, else the tap is dead and the
         // sum-check above passed only because everything was zero.
         CHECK(peak > 0.02f);
     }

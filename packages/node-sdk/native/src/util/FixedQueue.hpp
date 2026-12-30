@@ -192,8 +192,8 @@ private:
 // block thread allocates nothing: std::stable_sort takes a temporary buffer, which the block thread may not have. The
 // scratch is a second copy of the queue's entries (598016 bytes for the Master System's 74752 levels, 52224 for the
 // NES role's 4352 runs), held for the core's life. A bottom-up merge sort moves each entry once a pass, so a full
-// queue costs about n * (ceil(log2 n) + 1) moves; the in-place insertion sort this replaced cost n * n / 2 on a
-// reversed queue, which the Master System's 74752 levels made about 2.8 G swaps on the audio thread (a realistic
+// queue costs about n * (ceil(log2 n) + 1) moves; an in-place insertion sort costs n * n / 2 on a
+// reversed queue, which the Master System's 74752 levels make about 2.8 G swaps on the audio thread (a realistic
 // two-feed block, the midi door's levels at one offset after the bytes door's at an earlier one, about 75 M).
 // Stability is the merge's: on a tie the left run's entry goes first, so entries sharing an offset keep their enqueue
 // order.

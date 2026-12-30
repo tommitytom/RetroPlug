@@ -49,8 +49,7 @@ public:
 
     // Queue a button transition. Called from DSP-thread command-drain at the
     // top of each block. The byte is reinterpreted as GameboyButton; pending
-    // transitions are spread across the block in applyPending() (port of old
-    // SameBoyUtil.cpp:149-163).
+    // transitions are spread across the block in applyPending().
     void pressButton(std::uint8_t button, bool down) override;
 
     // The transition the queue will leave on button `button` when it applies, false when it leaves none (a queue with
@@ -174,7 +173,7 @@ public:
     void applyHighpassMode();
 
     // Push the whole `config_` display group (colour correction, DMG palette, light temperature,
-    // background/object rendering) into the core. Safe to call at runtime — every one lands on the
+    // background/object rendering) into the core. Safe to call at runtime: every one lands on the
     // next rendered frame, so no restart. Called from `onActivate` and from the display setters below.
     void applyDisplayConfig();
 
@@ -189,7 +188,7 @@ public:
     void setDmgPalette(SameBoyDmgPalette palette);
     void setLightTemperature(double temperature);
 
-    // SystemBase virtuals — see base class for contracts.
+    // SystemBase virtuals; see base class for contracts.
     void                      setFastBoot(bool on) override     { config_.fastBoot = on; }
     void saveSramInto(rp::ByteSink out) const override;
     void saveStateInto(rp::ByteSink out) const override;
@@ -341,7 +340,7 @@ public:
     std::uint64_t                 pressesRefused_  = 0;
 
     // Default per-press duration (samples) used to space queued transitions.
-    // Mirrors the old code's "10 ms at sampleRate" default.
+    // 10 ms at sampleRate.
     std::uint32_t buttonSpacingSamples_ = 0;
 
     // Serial-link state. Empty => standalone (no linking). The plan's `link` wires name the peers, and the system

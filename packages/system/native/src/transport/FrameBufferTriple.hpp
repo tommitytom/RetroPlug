@@ -18,7 +18,7 @@
 //      progress". The reader takes a snapshot of seq before and after its memcpy; if a publish() interleaved,
 //      the values differ and the reader retries.
 //
-//   2. `readingHint` — the slot the reader most recently committed to.
+//   2. `readingHint`: the slot the reader most recently committed to.
 //      The writer skips this slot when picking the next write slot. With
 //      three slots there is always at least one slot that is neither the
 //      just-published one nor the reader's; the writer picks that.
@@ -89,7 +89,7 @@ public:
                             static_cast<std::size_t>(w) * h * sizeof(std::uint32_t));
 
             // Order the memcpy's loads BEFORE the re-read of `seq`. An acquire
-            // *load* only stops later ops hoisting above it — it does NOT stop
+            // *load* only stops later ops hoisting above it; it does NOT stop
             // the preceding memcpy from sinking below it. Without this fence a
             // weakly-ordered CPU (arm64/Apple Silicon) can read `after`, observe
             // before == after, then finish the memcpy while the writer mutates

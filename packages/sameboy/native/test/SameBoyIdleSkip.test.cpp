@@ -280,8 +280,8 @@ void expectSameStreams(const Run& exact, const Run& skip) {
 // the timer interrupt two instructions before hardware. Case 10's loop is `di; ld a,[hl]; ei; and a; jr z,head` with
 // the timer ISR writing NR12 / NR13 / NR14 and an exit path writing NR22, so an early dispatch is audible as well as
 // visible in the counters. Measured with the boundary rule removed: 5 accepted variants, 451015 instructions replayed,
-// and the stream differs from write 23 on (1 sample early: 23926 against 23927) - inside the 12-sample tolerance the
-// replay cases used to allow, which is why they now compare exact samples.
+// and the stream differs from write 23 on (1 sample early: 23926 against 23927) - inside a 12-sample tolerance,
+// which is why the replay cases compare exact samples.
 TEST_CASE("a loop that turns interrupts off inside it is never accepted", "[sameboy][idle]") {
     const auto rom = idleRom();
     Options options;
@@ -300,13 +300,13 @@ TEST_CASE("a loop that turns interrupts off inside it is never accepted", "[same
     expectSameStreams(exact, skip);
 }
 
-// A fresh verdict used to be inserted with stamp 0, so it was the eviction rule's first victim until its first match,
-// and every rejection tied at 0, which made the lowest-index rejected entry the one replaced every time. A verdict is
-// now stamped with the step counter it is inserted at, so the cache's oldest stamp is a real age as soon as anything is
+// A fresh verdict inserted with stamp 0 would be the eviction rule's first victim until its first match, and with
+// every rejection tied at 0 the lowest-index rejected entry would be the one replaced every time. So a verdict is
+// stamped with the step counter it is inserted at, so the cache's oldest stamp is a real age as soon as anything is
 // in it. Case 8 (the LY exit path) is the read that tells the two apart: each exit iteration's state is one
-// the head never sees again, so its rejected verdict is never matched and never re-stamps. Before the fix those stamps
-// stayed at 0 for the whole run and the eviction kept replacing them with more 0s; now the oldest surviving entry is
-// always one inserted at some step counter the run had passed.
+// the head never sees again, so its rejected verdict is never matched and never re-stamps. Stamped 0, those would
+// stay at 0 for the whole run and the eviction would keep replacing them with more 0s; the oldest surviving entry is
+// instead always one inserted at some step counter the run had passed.
 TEST_CASE("a fresh verdict is stamped with the step counter it was inserted at", "[sameboy][idle]") {
     const auto rom = idleRom();
     Options options;
@@ -359,9 +359,7 @@ TEST_CASE("a flag-set exit path that writes an APU register is never skipped", "
     CHECK(skip.rejected >= 1);
     // The exit path spins writing NR22 for the ~16 ms F2 window, and the skip stops at the exact instruction boundary
     // an interrupt would be taken at, so its spin count is the exact mode's too: this case compares index by index
-    // like the pure-loop one. (Under 32-cycle chunks the spin count followed the cycle alignment instead, which is why
-    // it used to compare the collapsed per-register sequence: NR22 always $5A, and the ISR's NR12 / NR13 / NR14
-    // cycling with the timer.)
+    // like the pure-loop one. (Under 32-cycle chunks the spin count would follow the cycle alignment instead.)
     expectSameStreams(exact, skip);
     CHECK(skip.replayed > 0);
     CHECK(skip.accepted >= 1);
@@ -385,7 +383,7 @@ TEST_CASE("the IO, RAM-write and interrupts-off loops skip nothing", "[sameboy][
 // exit path re-enters both heads with the LY value it just read in `a`, so every exit iteration is a state neither
 // head has seen and verifies as a rejection (the LY read is IO). One accepted variant plus three rejected ones fill
 // the four-variant budget of 0x02D0 `or [hl]` and 0x02D1 `jr z`, and a new state every 16 timer ticks keeps arriving.
-// Under the old fixed table the next such state marked the pc exhausted for good; now a rejected variant makes way for
+// A fixed table would mark the pc exhausted for good at the next such state; here a rejected variant makes way for
 // it, so the budget spends and refills instead of freezing, and the pure state's accepted variant keeps its slot
 // (replacement prefers a rejected one). Driving the blocks here rather than through runRom makes the two windows below
 // both post-saturation, so no replay counted before it can stand in for one counted after.
@@ -455,7 +453,7 @@ bool shareKept(const std::pair<std::uint64_t, std::uint64_t>& first,
 // idle-wait.asm's case 9: the pure wait's exit advances a context counter in DE, so every context is a head state the
 // cache has not seen and the per-pc cap (4) is passed after four of them. Replacement is what keeps the skip: at the
 // cap the new context replaces the least recently matched accepted variant of that pc, is accepted in its turn, and
-// the skip re-engages. Under the old rule the pc was exhausted at the cap and every later context ran exact forever,
+// the skip re-engages. Were the pc exhausted at the cap, every later context would run exact forever,
 // so a late window replayed nothing. This is the unit-level counterpart of the real-song case.
 TEST_CASE("a head taking more contexts than the per-pc cap keeps skipping after replacement", "[sameboy][idle]") {
     const auto rom = idleRom();
@@ -546,7 +544,7 @@ TEST_CASE("a button press the skip could run past still lands at its offset", "[
     Options options;
     options.testCase     = 7; // .button_loop: a pure wait whose only interrupt is the pad's
     options.seconds      = 0.4;
-    options.pressStart   = true; // offset 0 of the first measured block, the case the clamp used to skip past
+    options.pressStart   = true; // offset 0 of the first measured block, the case a clamp on the offset would skip past
     options.releaseBlock = 20;   // ... and its release 20 blocks on, so the ROM observes both edges
 
     options.idleSkip = SameBoyIdleSkip::Off;
@@ -581,8 +579,8 @@ TEST_CASE("a button press the skip could run past still lands at its offset", "[
 // idle-wait.asm's case 11 is a serial-armed wait whose exit advances a wake counter in DE, so every host byte is a head
 // state the cache has not seen and every wake costs a fresh verification. Its wait iteration carries twelve nops, so
 // one verification spans most of an audio sample, and bytes arrive one a sample: a byte therefore comes due inside a
-// verification on purpose. The verifier used to stop only at the block's end (up to 64 instructions ahead), so the pump
-// applied such a byte a sample or more late - and a MIDI slave's byte timing is what sync is made of. Verification now
+// verification on purpose. A verifier that stopped only at the block's end (up to 64 instructions ahead) would have the pump
+// apply such a byte a sample or more late - and a MIDI slave's byte timing is what sync is made of. So verification
 // stops at the same target the skip does. Measured with that stop removed: bytes 123, 125 and 126 of 128 land one
 // sample late (the comparison below reports them).
 TEST_CASE("a serial byte due during a verification is still delivered at its own offset", "[sameboy][idle]") {
@@ -887,8 +885,8 @@ TEST_CASE("a real LSDj song keeps its APU register stream under idleSkip", "[sam
     const auto sav = readFile(savPath);
 
     // Sixty seconds of song, not eight. The wait loop's head carries a copy of the ROM's row counter in DE, so each
-    // new row is a head state the cache has not seen; with a fixed table the per-pc variant budget (4) was spent
-    // within about five seconds and the skip then never engaged again, which is why this case used to stop at 8 s.
+    // new row is a head state the cache has not seen; with a fixed table the per-pc variant budget (4) would be spent
+    // within about five seconds and the skip would never engage again.
     // With replacement the head re-verifies per row and keeps skipping, so the length is now bounded by this case's
     // wall time rather than by the cache.
     Options options;
@@ -910,7 +908,7 @@ TEST_CASE("a real LSDj song keeps its APU register stream under idleSkip", "[sam
     CHECK(skip.steps > 0);
     CHECK(skip.replayed * 2 >= skip.steps);
     // And it must still be doing that at the end of the song, not just in the first seconds: the last 10 s window's
-    // skipped share holds at least half of the first's. With the fixed table the skip was gone by 4.7 s, so the last
+    // skipped share holds at least half of the first's. With a fixed table the skip is gone by 4.7 s, so the last
     // window replayed nothing at all.
     REQUIRE(skip.windows.size() >= 6);
     CHECK(shareKept(skip.windows.front(), skip.windows.back()));

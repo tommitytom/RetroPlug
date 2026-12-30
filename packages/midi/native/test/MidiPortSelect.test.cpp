@@ -131,8 +131,8 @@ TEST_CASE("no reservation is the default and changes nothing") {
 
 // --- System Real-Time extraction -------------------------------------------------------------------
 // Clock/start/stop are a stream within the stream: the spec allows them at ANY byte boundary, and a transport may hand
-// several events over in one buffer. The drain used to recognise them only as a one-byte message, so a batched pair
-// counted as no clock at all - which reads downstream as a tempo a whole ratio slow, and puts a stray 0xF8 into
+// several events over in one buffer. A drain that recognises them only as a one-byte message counts a batched pair
+// as no clock at all - which reads downstream as a tempo a whole ratio slow, and puts a stray 0xF8 into
 // whatever message it was riding along with.
 
 static std::vector<std::uint8_t> realtimeOf(std::vector<std::uint8_t>& bytes) {
@@ -148,7 +148,7 @@ TEST_CASE("a lone clock byte is extracted and leaves nothing behind") {
 }
 
 TEST_CASE("clocks batched into one message are ALL counted") {
-    // The halving case: two pulses delivered together used to count as zero.
+    // The halving case: two pulses delivered together must not count as zero.
     std::vector<std::uint8_t> msg{0xF8, 0xF8};
     REQUIRE(realtimeOf(msg) == std::vector<std::uint8_t>{0xF8, 0xF8});
     REQUIRE(msg.empty());

@@ -31,7 +31,7 @@ namespace {
 
 #if defined(__linux__)
 /** libasound prints every failure it meets, and a standalone run opens MIDI BEFORE its audio device (the startup order):
- *  a null-pinned run used to show the sequencer's complaints, addressed to a backend that had not run yet. So this
+ *  a null-pinned run would show the sequencer's complaints, addressed to a backend that has not run yet. So this
  *  package quiets ALSA itself, once, before it builds its first client - silent unless RETROPLUG_DEBUG_AUDIO asks for
  *  the text. PortAudioBackend installs the same kind of handler for its own enumeration; whichever runs first wins and
  *  both are quiet, so the order does not matter. */

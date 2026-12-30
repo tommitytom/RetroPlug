@@ -25,8 +25,8 @@
 namespace rp::dsp {
 
 // Writes `frames` bytes, one per sample, into caller-owned `bits`: 1 where the delta stepped the counter up, 0 where
-// it stepped it down. `in` and `bits` must not overlap. The arithmetic is risa's retired whole-buffer encoder
-// function's, expression for expression, and `[dsp][dpcm]` holds it to a verbatim copy of that function, so the bits
+// it stepped it down. `in` and `bits` must not overlap. The arithmetic is that of risa's whole-buffer encoder
+// function, expression for expression, and `[dsp][dpcm]` holds it to a verbatim copy of that function, so the bits
 // are the same on every host. The two-pass shape is Dpcm.cpp's note.
 //
 // `normalize` is risa's per-sample flag: on, the DC-blocked buffer's peak (never below 1) divides the 7-bit map's

@@ -7,7 +7,7 @@ namespace rp::n8 {
 
 namespace {
 
-// A larger payload than the frame holds goes out in writes of this many bytes, as the clients this replaced chunked it.
+// A larger payload than the frame holds goes out in writes of this many bytes.
 constexpr std::size_t kTxBlock = 8192;
 
 constexpr Status fail(Code code, Where where) {
@@ -17,7 +17,7 @@ constexpr Status fail(Code code, Where where) {
     return s;
 }
 
-// A value as `digits` lowercase hex digits, as the TS client printed them (toString(16), padStart).
+// A value as `digits` lowercase hex digits (as JS's toString(16) and padStart spell them).
 struct Hex {
     unsigned value;
     int      digits;

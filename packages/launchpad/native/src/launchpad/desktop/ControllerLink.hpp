@@ -33,7 +33,7 @@ namespace rp::launchpad {
 //      the producer IS the audio thread.
 //   2. **Every inbound slot carries the claim it belongs to** (its generation), and the audio thread is the ONLY
 //      consumer of the ring. A disconnect never rewinds it from the control thread - that would make the UI thread a
-//      second consumer, and the race a UI-thread drain of a vector-slot ring was (the branch's c60a3cf86). Instead
+//      second consumer, which is a race on a ring of vector slots. Instead
 //      whoever consumes a slot drops it when it belongs to an earlier claim.
 //   3. **Output leaves on a writer thread, not the audio thread or the UI's frame.** A frame of latency is invisible on
 //      a light, and the write can block: WinMM waits for a SysEx to leave the wire, which is ~170 ms for a 538-byte

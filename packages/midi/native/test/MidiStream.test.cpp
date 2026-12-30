@@ -796,8 +796,8 @@ TEST_CASE("send() has ONE caller, and what two would break") {
 // ---- the backend's own answers, and the filter ---------------------------------------------------------------
 
 TEST_CASE("a backend with no virtual ports opens none, and announces none") {
-    // WinMM's openVirtualPort prints a warning and returns, so the old stream announced two ports that did not exist
-    // and left the user without the "RetroPlug In/Out" a DAW connects to, silently. supportsVirtual() says so instead.
+    // WinMM's openVirtualPort prints a warning and returns, so a stream that trusts it announces two ports that do not
+    // exist and leaves the user without the "RetroPlug In/Out" a DAW connects to, silently. supportsVirtual() says so.
     Machine          machine;
     FakeMidiBackend& backend = machine.backend;
     backend.virtualPorts     = false;

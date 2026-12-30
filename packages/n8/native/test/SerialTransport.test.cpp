@@ -1,8 +1,8 @@
 // Guards SerialTransport's timeouts: a read sets the READ timeout only. serial::Timeout::simpleTimeout(t) sets the
-// write timeout to t as well, and the port keeps one Timeout for both, so every write inherited the last read's -
-// after N8Link's 0 ms back-channel poll, a CMD_MEM_WR to a real N8 timed out part-written, the short write went
-// unchecked, and the N8's command parser was left mid-command: frames that never landed, then a device that
-// answered nothing (found on hardware 2026-10-22; `retroplug-n8-hwtest linkdbg` is the on-device check).
+// write timeout to t as well, and the port keeps one Timeout for both, so unless each write sets its own it inherits
+// the last read's - after N8Link's 0 ms back-channel poll, a CMD_MEM_WR to a real N8 times out part-written, a short
+// write that goes unchecked leaves the N8's command parser mid-command: frames never land, then the device
+// answers nothing (`retroplug-n8-hwtest linkdbg` is the on-device check).
 //
 // Here a pseudo-terminal stands in for the N8: a 0 ms read, then a write bigger than the pty's buffer while a reader
 // drains it only after a pause. The write must wait for room, not give up at the read's 0 ms. Linux only (ptys).

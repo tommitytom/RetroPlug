@@ -41,8 +41,7 @@
 extern "C" {
 #endif
 
-/* Still 1 though rp_node_type has changed shape (its type-level calls take the type, and it gained ctx) and
- * rp_package has gained memory and ctx: ABI v1 has never shipped, so no pack was built against the old one. */
+/* Stays 1: a pack built against another shape of these structs is refused by RP_API_LEVEL (rp_pack.h). */
 #define RP_ABI_VERSION 1u
 
 /* The visibility a pack's one exported symbol needs (graph/rp_pack.h's rp_pack_entry). */

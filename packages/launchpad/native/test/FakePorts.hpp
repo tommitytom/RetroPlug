@@ -1,6 +1,6 @@
 #pragma once
 
-// A rig of named MIDI ports for the transport's tests (ported from feature/launchpad's Controller.test.cpp): the midi
+// A rig of named MIDI ports for the transport's tests: the midi
 // package's fake backend (midi/FakeMidiBackend.hpp) plus what is particular to a CONTROL SURFACE - a device that answers
 // the Universal Device Inquiry and its layout query. It records everything written and hands back each input's delivery
 // path, so the whole lifecycle - claim, both rings, the close bytes, the loose ports a scan uses - runs with no rtmidi,

@@ -40,7 +40,7 @@ struct N8ConfigDto {
 // <configDir>/n8.cfg. The audio thread pushes bytes via link().push(...); the UI thread drives
 // connect/setPort/setLookahead (through the N8 facet, N8Rpc.hpp) and reads getConfig().
 // The serial-port factory + enumeration are injected, so this is testable hardware-free (a fake port, no serial
-// lib). Factors what used to be inline SDL-only logic (sdl/main.cpp connectN8/setN8Port/save/load).
+// lib).
 class N8Host {
 public:
     using PortLister = std::function<std::vector<N8PortDto>()>;

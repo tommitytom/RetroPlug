@@ -83,8 +83,8 @@ struct Status {
 const char* codeName(Code code);
 const char* stepName(Step step);
 
-// The text of a failure, as the TS client this replaced threw it (the CLI prints it, and BlipToaster and the hardware
-// lab read it): into `out` (NUL-terminated, cut to `capacity`), the length written (less than the text's own when it
+// The text of a failure, which the CLI prints and BlipToaster and the hardware lab read, so its wording is fixed:
+// into `out` (NUL-terminated, cut to `capacity`), the length written (less than the text's own when it
 // was cut). `path` is the call's path, which a few texts name (a mkdir's, an install's, a file not found). "" for Ok.
 std::size_t describe(const Status& status, char* out, std::size_t capacity, std::string_view path = {});
 

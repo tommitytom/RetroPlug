@@ -279,9 +279,9 @@ TEST_CASE("the watchdog: a started device that pulls nothing falls back, and a s
 }
 
 TEST_CASE("a pull in progress is not a stall: the watchdog trips on the GAP between pulls, never inside one") {
-    // The probe: the bound was compared against the END of the PREVIOUS pull, so a pull that had been inside the engine
-    // longer than the bound (a ~170 ms WinMM SysEx in the block, a slow core) was read as a dead device and a healthy
-    // run was muted until Apply. A pull that is running is the device working, so the bound is the gap between pulls.
+    // The probe: a bound compared against the END of the PREVIOUS pull would read a pull that has been inside the engine
+    // longer than the bound (a ~170 ms WinMM SysEx in the block, a slow core) as a dead device and mute a healthy
+    // run until Apply. A pull that is running is the device working, so the bound is the gap between pulls.
     Rig rig;
     REQUIRE(rig.host->apply(rig.config()));
     rig.host->setWatchdogBound(kBound);
@@ -317,9 +317,9 @@ TEST_CASE("a resume after a long pause is not a trip: an absence the UI caused i
 }
 
 TEST_CASE("a device whose callback will not stop mutes the run in bounded time, and starts nothing beside it") {
-    // The probe: falling back called the backend's stop(), which waits for the callback, so a wedged render froze the UI
-    // thread itself - worse than before F5b, when only the emulator froze. The host gives up after a bound, reports the
-    // mute, and leaves the stream alone: the null pump would render the engine beside a pull that still owns it.
+    // The probe: a fallback that calls the backend's stop(), which waits for the callback, would let a wedged render
+    // freeze the UI thread itself. The host gives up after a bound, reports the mute, and leaves the stream alone: the
+    // null pump would render the engine beside a pull that still owns it.
     Rig rig;
     REQUIRE(rig.host->apply(rig.config()));
     rig.host->setWatchdogBound(kBound);
@@ -444,7 +444,7 @@ TEST_CASE("the stats line reports load, the real frame rate and underruns") {
 
 TEST_CASE("a device that starts and never pulls is caught by the watchdog, and the bound scales with the block") {
     // The probe: a stream that opens and starts but never calls back (a PipeWire stream that never links, a stuck host)
-    // was invisible while the watchdog waited for a FIRST pull it never saw. The clock starts at start() instead, so
+    // would be invisible to a watchdog that waits for a FIRST pull. So the clock starts at start(), and
     // the stall is the stall - and the bound is the block's (a 8192-frame quantum at 44.1 kHz is 186 ms between pulls,
     // so a fixed 250 ms would trip on one block's own duration).
     Rig rig;
@@ -462,8 +462,9 @@ TEST_CASE("a device that starts and never pulls is caught by the watchdog, and t
 
 TEST_CASE("the device's own quantum is read from its pulls: the status row and the watchdog's bound follow it") {
     // Render-ahead asks the backend for ITS quantum (blockFrames 0), so neither the status nor the bound knows it until
-    // the device pulls: the row showed "0 frames" and the bound was the render block's, so a 16384-frame callback (341 ms
-    // at 48 kHz) tripped a healthy device. Both read what the pull reports, from the second pull on.
+    // the device pulls. Without that the row would show "0 frames" and the bound would be the render block's, so a
+    // 16384-frame callback (341 ms at 48 kHz) would trip a healthy device. Both read what the pull reports, from the
+    // second pull on.
     Rig rig;
     REQUIRE(rig.host->apply(rig.config(48000, 512, 2, /*renderAhead=*/2048)));
     auto& stream = *rig.fwd().lastStream;
@@ -504,7 +505,7 @@ TEST_CASE("a stream that opens and will not start is an open failure: null, with
 
 TEST_CASE("a switch of BACKEND with the same driver, device and rate is a real change") {
     // The probe: PortAudio and SDL both name a driver "pipewire", so comparing everything but the backend made
-    // "PortAudio: PipeWire" -> "SDL: pipewire" a silent no-op that left the old backend on the device.
+    // "PortAudio: PipeWire" -> "SDL: pipewire" a silent no-op that leaves the old backend on the device.
     FakeAudioBackend a, b;
     TestClient       client;
     auto             fa = std::make_unique<Forward>();
@@ -549,8 +550,8 @@ TEST_CASE("a render-ahead run that falls to null shapes the engine for what the 
 }
 
 TEST_CASE("render-ahead wraps its ring many times over and counts no underrun once primed") {
-    // The shipped identity case pulled less than one ring, so the ring never wrapped and the renderer never refilled a
-    // slot the pull was about to read - the two things a broken ring gets wrong. This pulls several rings' worth while
+    // A run shorter than one ring never wraps it, and the renderer never refills a
+    // slot the pull is about to read - the two things a broken ring gets wrong. This pulls several rings' worth while
     // the renderer runs, then holds the underrun count at zero.
     Rig plain;
     REQUIRE(plain.host->apply(plain.config(48000, 256, 2)));
@@ -645,7 +646,7 @@ TEST_CASE("the stats are one thread's accumulator, and say so: the renderer's bl
 
 TEST_CASE("a backend that runs one driver at a time lists only the driver in force") {
     // SDL's rule, held without SDL (devicesListableFor): enumerating another driver would mean quitting the one in
-    // force, and SDL's quit closes every open device - the listing used to mute a running stream. A test never
+    // force, and SDL's quit closes every open device - such a listing would mute a running stream. A test never
     // initialises SDL audio, so the rule lives in the contract header and is held here.
     CHECK(devicesListableFor("pipewire", "pipewire"));
     CHECK(devicesListableFor("pipewire", ""));       // "whatever is in force"
@@ -655,8 +656,8 @@ TEST_CASE("a backend that runs one driver at a time lists only the driver in for
 }
 
 TEST_CASE("a re-apply under a pull that runs as soon as the device starts is safe") {
-    // The probe: the ring and its counters were rebuilt AFTER start(), so a real device's first pulls (the fake's own
-    // thread here) read the previous run's indices while the control thread reallocated the ring - under
+    // The probe: with the ring and its counters rebuilt AFTER start(), a real device's first pulls (the fake's own
+    // thread here) read the previous run's indices while the control thread reallocates the ring - under
     // ThreadSanitizer a data race, and on a real device permanent silence (written - read wrapped, no room).
     // Run in build-tsan/ too.
     Rig rig;

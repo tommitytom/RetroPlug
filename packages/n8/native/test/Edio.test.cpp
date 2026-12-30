@@ -1,8 +1,7 @@
 // Guards the Everdrive N8 Pro protocol (n8/Edio.hpp, Menu.hpp, Ops.hpp) without hardware. The golden (edio-golden.json,
-// beside this file) is the protocol's oracle: every case's exact byte stream, recorded from the TS and C++ clients the
-// pack's one Edio replaced (the primitives, and the listings, files, menu commands and boots their TS client sent), so
-// it holds the wire they spoke. The rest covers what the golden does not: what connect answers, every
-// failure each primitive can meet (and how describe() words it, as the TS client threw it), one write per frame, the
+// beside this file) is the protocol's oracle: every case's exact byte stream, as recorded from independent TS and C++
+// clients (the primitives, and the listings, files, menu commands and boots). The rest covers what the golden does not:
+// what connect answers, every failure each primitive can meet (and how describe() words it), one write per frame, the
 // listing's visitor, a link that goes down inside a wait, and the timeout each wait asks for; then the N8Link forward
 // path (the standalone's and the plugin's realtime serial thread).
 #include <catch2/catch_test_macros.hpp>
@@ -166,8 +165,8 @@ TEST_CASE("Edio framing matches the golden byte for byte", "[n8]") {
     const auto parsed = rfl::json::read<EdioGolden>(text);
     REQUIRE(parsed);
     const EdioGolden g = parsed.value();
-    // The 15 primitives' cases, then the 13 recorded from the TS client at ad3a1d4ae, the commit before the one Edio
-    // (listings, files read whole, the menu's commands, boots).
+    // The 15 primitives' cases, then the 13 recorded from a TS client (listings, files read whole, the menu's
+    // commands, boots).
     REQUIRE(g.cases.size() == 28);
 
     for (const EdioCase& c : g.cases) {
@@ -213,7 +212,7 @@ TEST_CASE("Edio framing matches the golden byte for byte", "[n8]") {
         } else if (c.op == "fileDelete") {
             s = edio.fileDelete(a.path.value_or(""));
         } else if (c.op == "listDir") {
-            std::vector<std::string> entries;  // "<name> <size> <file|dir>", as the old client parsed each record
+            std::vector<std::string> entries;  // "<name> <size> <file|dir>", each record as the golden spells it
             s = edio.listDir(a.path.value_or(""), [&](const rp::n8::DirEntry& e) {
                 entries.push_back(std::string(e.name) + " " + std::to_string(e.size) + (e.isDir ? " dir" : " file"));
             });
@@ -228,7 +227,7 @@ TEST_CASE("Edio framing matches the golden byte for byte", "[n8]") {
         } else if (c.op == "menu.install") {
             std::uint16_t index = 0;
             s = rp::n8::Menu(edio).install(a.path.value_or(""), &index);
-            CHECK(index == 7);  // the map index the old client parsed from the case's reply
+            CHECK(index == 7);  // the map index in the case's reply
         } else if (c.op == "menu.start") {
             s = rp::n8::Menu(edio).start();
         } else if (c.op == "menu.reset") {
@@ -237,7 +236,7 @@ TEST_CASE("Edio framing matches the golden byte for byte", "[n8]") {
             std::uint8_t vram[rp::n8::Menu::kVramBytes], palette[rp::n8::Menu::kPaletteBytes];
             s = rp::n8::Menu(edio).vramDump(vram, palette);
         } else if (c.op == "loadRom") {
-            // As the old TS client's loadRom (n8Load.ts at ad3a1d4ae, which recorded these cases): an sdPath boots what
+            // As the cases were recorded: an sdPath boots what
             // the card holds, else the ROM goes to usb-games/<romName>.
             const auto        srm    = fromHex(a.srm.value_or(""));
             const bool        upload = !a.path;
@@ -530,7 +529,7 @@ TEST_CASE("one write per frame: a command, its arguments and its payload's first
     REQUIRE(edio.memWR(static_cast<std::uint32_t>(Edio::ADDR_PRG), big.data(), big.size()).ok());
     CHECK(port.writeSizes == std::vector<std::size_t>{256, 1013 - 256});
 
-    // And past 8 KB, in 8 KB writes after the frame, as the clients this replaced chunked it.
+    // And past 8 KB, in 8 KB writes after the frame.
     port.writeSizes.clear();
     std::vector<std::uint8_t> huge(20000, 0x66);
     REQUIRE(edio.memWR(static_cast<std::uint32_t>(Edio::ADDR_PRG), huge.data(), huge.size()).ok());

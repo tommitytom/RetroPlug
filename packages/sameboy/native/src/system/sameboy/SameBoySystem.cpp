@@ -41,7 +41,7 @@ GB_model_t toSameBoyModel(SameBoyModel model) {
         // Use the HLE (Super Famicom emulated) SGB models, NOT the *_NO_SFC
         // variants. The NO_SFC models assume an external SNES emulator reads the
         // GB screen buffer directly, so SameBoy never composites a frame into
-        // gb->screen (our pixel output) — the screen stays blank. The HLE models
+        // gb->screen (our pixel output): the screen stays blank. The HLE models
         // run SameBoy's own SGB command handling and render into gb->screen. We
         // force GB_BORDER_NEVER in onActivate so the output stays 160x144.
         case SameBoyModel::Sgb:    return GB_MODEL_SGB_NTSC;
@@ -87,7 +87,7 @@ inline SameBoySystem& self(GB_gameboy_t* gb) {
 }
 
 // Pack RGB into LVGL-native XRGB8888 (memory order B,G,R,X with LV_COLOR_DEPTH=32).
-// Old codebase produced RGBA; LVGL wants BGRA in memory.
+// LVGL wants BGRA in memory.
 uint32_t rgbEncode(GB_gameboy_t*, uint8_t r, uint8_t g, uint8_t b) {
     return (uint32_t(0xFFu) << 24)
          | (uint32_t(r)     << 16)
@@ -133,8 +133,8 @@ void serialStart(GB_gameboy_t* gb, bool bit_received) {
     SameBoySystem& s = self(gb);
     s.serialBitReceived(bit_received);
     // The SameBoy `bit_received` parameter is the bit this GB is SENDING
-    // (the peer receives it). For standalone master-mode capture — where
-    // no link peer exists to consume the bit — this is the outgoing bit
+    // (the peer receives it). For standalone master-mode capture: where
+    // no link peer exists to consume the bit: this is the outgoing bit
     // LSDJ is putting on the wire. Reading it in `serialEnd` instead would
     // be one-bit-off because by then SB has already shifted, so MSB(SB)
     // is the NEXT bit to send.
@@ -182,13 +182,13 @@ namespace {
 // shadow slot from our capacity at claim.
 //
 // For a fixed cart, GB_get_save_state_size varies in exactly two terms (deps/sameboy/Core/save_state.c):
-//   ram_size + vram_size  — 0x2000+0x2000 on DMG, 0x8000+0x4000 on CGB/AGB/GBP  (gb.c, GB_init)
-//   the HLE-SGB section   — sizeof(GB_sgb_t) + a length word, on SGB models only
+//   ram_size + vram_size:  0x2000+0x2000 on DMG, 0x8000+0x4000 on CGB/AGB/GBP  (gb.c, GB_init)
+//   the HLE-SGB section:   sizeof(GB_sgb_t) + a length word, on SGB models only
 // Adding BOTH (rather than their max) is deliberate: it stays sufficient from ANY model to ANY other,
 // and survives SameBoy ever shipping an SGB model with CGB-sized RAM. The 1 KB covers BESS's 'SGB '
 // block, whose type is file-static in save_state.c and so cannot be sizeof'd from here.
 //
-// Cost: ~108 KB, carried by this triple and the registry's shadow (3 buffers each) — about 635 KB per
+// Cost: ~108 KB, carried by this triple and the registry's shadow (3 buffers each), about 635 KB per
 // SameBoy system. Paid to keep a model switch allocation-free on the audio thread.
 constexpr std::size_t kModelSwitchHeadroom =
     (0x8000u + 0x4000u) - (0x2000u + 0x2000u)  // widest ram+vram delta (CGB over DMG)
@@ -203,7 +203,7 @@ SameBoySystem::SameBoySystem(SystemId id,
       config_(std::move(config)),
       rom_(std::move(romBytes)) {
     linkPeers_.reserve(8);
-    gainSmoother_.setTimeConstant(0.020f); // 20 ms — matches master gain
+    gainSmoother_.setTimeConstant(0.020f); // 20 ms, matches master gain
     gainSmoother_.setTargetValue(dbToLin(config_.gainDb));
 }
 
@@ -229,15 +229,15 @@ void SameBoySystem::onActivate(double sampleRate) {
 
     // Allocate via the lib's GB_alloc, NOT `new GB_gameboy_t()`. The SameBoy
     // Core compiles gb.h as C (/std:c11) while this TU compiles it as C++
-    // (/std:c++20); under the MSVC ABI (clang-cl) the GB_gameboy_t layout — and
-    // therefore its sizeof — diverges between the two (measured 54216 C++ vs
+    // (/std:c++20); under the MSVC ABI (clang-cl) the GB_gameboy_t layout, and
+    // therefore its sizeof, diverges between the two (measured 54216 C++ vs
     // 54208 C; same GB_SECTION padding noted in stateSnapshotRegions). `new`
     // sizes the struct to the C++ layout, but GB_init's `memset(gb, 0,
     // sizeof_C(*gb))` and every later lib write use the C sizeof. It is safe
     // today only because the C++ size is the LARGER of the two; if a future
     // GB_DISABLE_* flag or struct change flips that, `new` becomes an instant
     // heap overflow on Windows. GB_alloc sizes it with the lib's C sizeof
-    // unconditionally — SameBoy's documented "provided allocators" contract
+    // unconditionally: SameBoy's documented "provided allocators" contract
     // (gb.h). No-op on Linux, where the C and C++ layouts are identical.
     gb_ = GB_alloc();
     // Before GB_init, whose reset is what fills RAM from the generator. Process-global, like the switch, so it
@@ -252,7 +252,7 @@ void SameBoySystem::onActivate(double sampleRate) {
 
     // The SGB models render through SameBoy's SGB compositor, which by default
     // draws the 256x224 Super Game Boy border. Force GB_BORDER_NEVER so the
-    // output is the plain 160x144 GB screen — matching frames_ (a wider buffer
+    // output is the plain 160x144 GB screen, matching frames_ (a wider buffer
     // would overflow it). Scoped to the SGB models: only they composite a border,
     // and touching border_mode on the others is needless (their default already
     // yields 160x144) and perturbs the core's frame bookkeeping.
@@ -277,8 +277,7 @@ void SameBoySystem::onActivate(double sampleRate) {
     GB_load_rom_from_buffer(gb_, rom_.data(), rom_.size());
 
     // Cartridge battery RAM. Apply BEFORE savestate so that, when both are
-    // present, the savestate's embedded SRAM wins (same convention the
-    // legacy build's SameBoyHooks used).
+    // present, the savestate's embedded SRAM wins.
     if (!config_.sram.empty()) {
         const int expected = GB_save_battery_size(gb_);
         if (expected > 0) {
@@ -824,7 +823,7 @@ void SameBoySystem::restartEmulator() {
     }
     const double sr = sampleRate_;
     onDeactivate();
-    // Discard the savestate onDeactivate just captured — a new GB
+    // Discard the savestate onDeactivate just captured: a new GB
     // model can't restore a savestate from the old one.
     config_.savestate.clear();
     onActivate(sr);
@@ -869,7 +868,7 @@ void SameBoySystem::saveStateInto(rp::ByteSink out) const {
 // -- Whole-savestate snapshot ------------------------------------------------
 
 std::size_t SameBoySystem::stateSnapshotSize() const {
-    // A CEILING, not the live size — see kModelSwitchHeadroom. The triple is allocated once from this
+    // A CEILING, not the live size; see kModelSwitchHeadroom. The triple is allocated once from this
     // and never resized, so it must cover every model this system can be switched to at runtime.
     return gb_ ? GB_get_save_state_size(const_cast<GB_gameboy_t*>(gb_)) + kModelSwitchHeadroom : 0;
 }
@@ -878,7 +877,7 @@ bool SameBoySystem::captureStateSnapshot(std::vector<std::uint8_t>& dst) {
     if (!gb_) return false;
     const std::size_t size = GB_get_save_state_size(gb_);
     if (size == 0) return false;
-    dst.resize(size);                            // reused scratch — no alloc once warm
+    dst.resize(size);                            // reused scratch, no alloc once warm
     GB_save_state_to_buffer(gb_, dst.data());
     return true;
 }
@@ -889,10 +888,9 @@ bool SameBoySystem::captureStateSnapshot(std::vector<std::uint8_t>& dst) {
 //
 // MODEL-DEPENDENT, and re-read on every publish rather than cached: WRAM/VRAM sizes differ between DMG
 // and CGB, and an HLE-SGB state inserts a ~74 KB section ahead of all three. Note the SRAM offset alone
-// survives a DMG<->CGB switch unchanged — it is computed by subtracting vram+ram+mbc from a total that
-// contains them, so those terms cancel — but it does move across an SGB boundary. Must stay cheap and
+// survives a DMG<->CGB switch unchanged: it is computed by subtracting vram+ram+mbc from a total that
+// contains them, so those terms cancel, but it does move across an SGB boundary. Must stay cheap and
 // allocation-free; it runs at the publish cadence on the block thread.
-// Ported from the legacy build's SectionOffsetCollector.
 SystemBase::StateRegionTable SameBoySystem::stateSnapshotRegions() const {
     StateRegionTable t{};
     if (!gb_) return t;
@@ -945,7 +943,7 @@ bool SameBoySystem::nextSerialInBit() {
     if (serialBitsRemaining_ == 0) {
         // At a byte boundary: only begin shifting the front byte once its
         // scheduled offset is reached. Idle-high until then (and when empty).
-        // Once a byte has started, finish it — never abandon mid-shift.
+        // Once a byte has started, finish it, never abandon mid-shift.
         if (serialIn_.empty() || serialIn_.front().offset > audioFrameCount_) {
             return true; // idle high
         }
@@ -1002,8 +1000,6 @@ void SameBoySystem::setLightTemperature(double temperature) {
     applyDisplayConfig();
 }
 
-// TODO: Remove references to old code in comments
-
 void SameBoySystem::applyHighpassMode() {
     if (!gb_) return;
     GB_highpass_mode_t mode = GB_HIGHPASS_ACCURATE;
@@ -1016,7 +1012,7 @@ void SameBoySystem::applyHighpassMode() {
 }
 
 // The whole display group in one pass. Called at boot (onActivate, after GB_init) and again whenever
-// any one of the knobs moves — they're cheap setters, and re-applying an unchanged one is a no-op in
+// any one of the knobs moves: they're cheap setters, and re-applying an unchanged one is a no-op in
 // the core, so there's no value in a per-field entry point. All take effect on the NEXT rendered
 // frame; none needs a restart.
 //
@@ -1035,7 +1031,7 @@ void SameBoySystem::applyDisplayConfig() {
     GB_set_color_correction_mode(gb_, static_cast<GB_color_correction_mode_t>(cc));
 
     // The core keeps the POINTER, not a copy (display.c: gb->dmg_palette = palette), so these must be
-    // the core's own statics — never a local or a member that could outlive/move.
+    // the core's own statics, never a local or a member that could outlive/move.
     const GB_palette_t* palette = &GB_PALETTE_GREY;
     switch (config_.dmgPalette) {
         case SameBoyDmgPalette::Grey: palette = &GB_PALETTE_GREY; break;
@@ -1070,8 +1066,7 @@ void SameBoySystem::pressButton(std::uint8_t button, bool down) {
     // Append to the back of the queue, advancing the offset by buttonSpacing
     // from the previous entry. This stops a press+release pair sent in the
     // same UI tick from collapsing onto a single sample (which the joypad
-    // debouncer would simply miss). Mirrors the old SameBoyUtil::processButtons
-    // logic in the legacy build's SameBoyUtil.
+    // debouncer would simply miss).
     //
     // An edge is either the release of a button still held, which needs one free slot so a held button always comes
     // back up, or anything else (a press, or a release of one already up), which needs more than the console's eight:
@@ -1139,8 +1134,8 @@ void SameBoySystem::writeAudioSample(int16_t left, int16_t right) {
         stereoAccum_[writeIdx + 0] = s16ToF32(left);
         stereoAccum_[writeIdx + 1] = s16ToF32(right);
     }
-    // Overproduction beyond the block size is silently discarded (matches the
-    // behaviour in the legacy build's SameBoyUtil; ≤1 sample/block click).
+    // Overproduction beyond the block size is silently discarded
+    // (≤1 sample/block click).
     ++audioFrameCount_;
 
     // MI.OUT serial-OUT capture - and yes, this belongs in the per-sample APU callback. LSDJ in
@@ -1296,7 +1291,7 @@ bool SameBoySystem::stepIfBelowTarget(std::uint32_t framesNeeded) {
     // Slave-mode serial pump. mGB and other "MIDI-listener" ROMs hold SC at
     // 0x80 (transfer enabled, external clock) waiting for a master to clock
     // bytes in. SameBoy's GB_serial_set_data_bit shifts one bit into SB and,
-    // after the 8th call, clears SC bit 7 + raises the serial interrupt — so
+    // after the 8th call, clears SC bit 7 + raises the serial interrupt, so
     // 8 calls = one delivered byte. Only push when SC bit 7 is set (the GB is
     // ready) AND bit 0 is clear (external clock = slave). Linked GBs route
     // bits via serialBitFromPeer/Broadcast instead, so skip when peers exist.
@@ -1341,7 +1336,7 @@ void SameBoySystem::finishBlock(const AudioBlockInfo& info, float* const* outs, 
         sv.offset = (sv.offset > frames) ? sv.offset - frames : 0;
     }
 
-    // Sum into the planar outputs with ONE smoothed gain per frame — the same g
+    // Sum into the planar outputs with ONE smoothed gain per frame: the same g
     // across every lane, so the per-channel stems remain a faithful decomposition
     // of the mix (a per-lane next() would advance the ramp N times too fast).
     if (laneCount >= 2 * kAudioChannelCount) {

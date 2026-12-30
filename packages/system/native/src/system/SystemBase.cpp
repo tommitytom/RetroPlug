@@ -51,7 +51,7 @@ void SystemBase::rearmStateSnapshot() {
     if (!stateSnapshotEnabled_ || !stateSnapshot_) return;
     // Same trick as enable: push the accumulator past the interval so the next block republishes
     // instead of leaving the old core's blob + regions up for as much as half a second. Note this
-    // deliberately does NOT touch stateRegions_ — the table is refreshed by the publish itself, so it
+    // deliberately does NOT touch stateRegions_: the table is refreshed by the publish itself, so it
     // can never get ahead of the blob it describes.
     stateSnapSamples_    = UINT64_MAX / 2;
     stateOverflowLogged_ = false;
@@ -72,7 +72,7 @@ void SystemBase::publishStateSnapshot(std::uint32_t frames, double sampleRate) {
         // Grew beyond the slot. Never realloc mid-life: this can run on the audio thread, and the
         // registry sized its shadow slot off our capacity at claim. Backends size the triple to a
         // ceiling precisely so this cannot happen; if it does, freezing on the last good (blob,
-        // regions) pair is the safe degradation — stale but self-consistent, never a wrong slice.
+        // regions) pair is the safe degradation: stale but self-consistent, never a wrong slice.
         if (!stateOverflowLogged_) {
             stateOverflowLogged_ = true;
             std::fprintf(stderr,

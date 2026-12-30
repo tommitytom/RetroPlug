@@ -47,8 +47,8 @@ struct HostSystems {
 };
 
 // The engine's sync trace (HostSyncTrace): a system node records the bytes its `bytes` input feeds the core's byte
-// device, so across systems a block's bytes are in plan order, one system's after another's, where the kernel
-// stage's were in its emission order. The trace is a diagnostic, and nothing reads that order. Nothing while the
+// device, so across systems a block's bytes are in plan order, one system's after another's.
+// The trace is a diagnostic, and nothing reads that order. Nothing while the
 // trace is off. [audio]
 #define RP_ENGINE_SYNC_TRACE_INTERFACE "rp.engine.sync-trace/1"
 struct EngineSyncTrace {

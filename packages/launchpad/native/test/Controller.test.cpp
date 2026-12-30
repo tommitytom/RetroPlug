@@ -1,5 +1,5 @@
-// Guards the control-surface transport (src/launchpad/desktop/) without hardware, ported from feature/launchpad's
-// Controller.test.cpp onto this pack's fixed-slot link (docs/modular-graph-phase-f3-design.md sections 3 and 8). A fake
+// Guards the control-surface transport (src/launchpad/desktop/) without hardware, on this pack's fixed-slot link
+// (docs/modular-graph-phase-f3-design.md sections 3 and 8). A fake
 // MIDI backend records everything written and hands back each input's receiver, so the whole lifecycle - the claim,
 // both rings, the close bytes, the loose ports a scan uses, the provider and its facet - runs with no rtmidi, no MIDI
 // system and nothing plugged in.

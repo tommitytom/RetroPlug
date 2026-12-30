@@ -322,7 +322,7 @@ int runTiming(int argc, char** argv, const std::string& defaultPort) {
         }
         for (double t = T0; t < end; t += 10)
             at(t, {0xB1, 1, static_cast<std::uint8_t>(std::lround(64 + 63 * std::sin(t / 300)))});
-        // Its vibrato, the way a DAW's LFO plays it since BlipToaster dropped its own (2026-10-22): a 5 Hz wobble sent as
+        // Its vibrato, the way a DAW's LFO plays it (BlipToaster has none of its own): a 5 Hz wobble sent as
         // pitch bend at 50 messages/s - the same load as the emulator's tests/timing.test.ts busy song.
         for (double t = T0 + 5; t < end; t += 20) {
             const int b = static_cast<int>(std::lround(8192 + 1500 * std::sin(6.283185307179586 * 5 * t / 1000)));

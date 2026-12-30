@@ -144,7 +144,7 @@ public:
     virtual void onMidi(const ::MidiEvent* /*events*/, std::uint32_t /*count*/) {}
 
     // Audio-thread: push `size` RAW bytes into the core's device byte-input, scheduled at intra-block
-    // sample offset `frame` — no MIDI framing / length cap. The cross-core analog of pushSerialIn for a
+    // sample offset `frame`: no MIDI framing / length cap. The cross-core analog of pushSerialIn for a
     // byte transport (the NES routes it to the N8 FIFO); default no-op for cores without one.
     // `flush` discards whatever the device still holds first, for a protocol message that is a barrier
     // (risa's host-sync arm) rather than a continuation of the stream.
@@ -159,7 +159,7 @@ public:
     virtual bool hasCoreBytesIn() const { return false; }
 
     // The inverse of pushCoreBytes: take the RAW bytes the core has sent host-ward since the last
-    // drain, oldest first. On the NES that is the N8 FIFO's `CMD_USB_WR` payload — the back-channel a
+    // drain, oldest first. On the NES that is the N8 FIFO's `CMD_USB_WR` payload, the back-channel a
     // cartridge uses to talk to the host (on hardware the MCU forwards it out of the USB port). Empty
     // for cores with no such transport. Control-thread read; the NES implementation is mutex-guarded.
     virtual void drainCoreBytesInto(rp::ByteSink /*out*/) {}
@@ -212,7 +212,7 @@ public:
     // skip keeps the no-op default, and the node does not offer it.
     virtual void setFastBoot(bool /*on*/) {}
 
-    // Live output gain in dB — a universal per-system setting every backend
+    // Live output gain in dB, a universal per-system setting every backend
     // honours (smoothed at the audio frame). `immediate` snaps to the value
     // rather than ramping to it: a core's first value, from the document at the
     // node's first block. Default no-op so trivial backends / test doubles need
@@ -276,7 +276,7 @@ public:
         return false;
     }
 
-    // The program counter — the one register meaningful across every CPU.
+    // The program counter, the one register meaningful across every CPU.
     // nullopt when unsupported. Used by runUntilPc().
     virtual std::optional<std::uint32_t> getProgramCounter() const {
         return std::nullopt;
@@ -296,14 +296,14 @@ public:
     }
 
     // Execute one CPU instruction; returns the cycles it consumed. Returns 0
-    // when the backend can't instruction-step (the "unsupported" signal — no
+    // when the backend can't instruction-step (the "unsupported" signal: no
     // real instruction costs zero cycles).
     virtual std::uint64_t stepInstruction() { return 0; }
 
     // Run until PC == target or `maxCycles` elapse. Returns true if the target
     // PC was reached. Implemented once here on top of stepInstruction() +
     // getProgramCounter(); returns false immediately if the backend can't step
-    // or has no program counter. Not virtual — identical for every backend.
+    // or has no program counter. Not virtual: identical for every backend.
     bool runUntilPc(std::uint32_t target, std::uint64_t maxCycles);
 
     // -- Per-channel audio tap ----------------------------------------------
@@ -389,7 +389,7 @@ public:
     //
     // It describes the snapshot CURRENTLY PUBLISHED, not the core as it stands: publishStateSnapshot
     // refreshes it in lockstep with the blob, and only when that blob is actually published. That pairing
-    // is the correctness argument — a core rebuilt under a different SameBoy model moves these offsets,
+    // is the correctness argument: a core rebuilt under a different SameBoy model moves these offsets,
     // so a table refreshed on the rebuild instead would describe a blob that the publish may have
     // skipped, and the SRAM slice would read the wrong bytes straight into the user's .sav.
     //

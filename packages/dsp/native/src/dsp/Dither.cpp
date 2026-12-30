@@ -96,7 +96,7 @@ void Dither::init(DitherAlgorithm algo, int bitDepth, std::uint32_t seed) noexce
 }
 
 // Each algorithm is the kit path's loop over the stream, with what it carries from one sample to the next kept in the
-// struct rather than in locals. Sierra Lite and JJN are forward diffusions, whose legacy form runs over a padded copy
+// struct rather than in locals. Sierra Lite and JJN are forward diffusions, whose textbook form runs over a padded copy
 // of the buffer and adds each sample's error into the samples ahead of it; a sample's value there is its scaled input
 // plus the errors of the samples behind it, added oldest first. Keeping those errors (`past`, newest first) and adding
 // them oldest first gives the same float sums in the same order with no copy, so no allocation and any block split

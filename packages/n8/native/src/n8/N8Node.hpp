@@ -20,7 +20,7 @@ namespace rp::n8 {
 const rp_package* n8Package();
 
 // rp.n8.nes's `expansionVolume` (whole percent of unity, as the emulated NES's) as the cart's master-volume register:
-// 128 is unity, clamped to the register's 0..255. The node is the only writer now: buildGraph gives it the system's own
+// 128 is unity, clamped to the register's 0..255. The node is the only writer: buildGraph gives it the system's own
 // knob as its param, so the emulated chip and the cartridge's are set from one value. The range it is a percent OF is
 // n8wire/ExpansionVolume.hpp's, the one a NES pack's system node declares its own param from.
 int expansionVolumeRegister(double percent);

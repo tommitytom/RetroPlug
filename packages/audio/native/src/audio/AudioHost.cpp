@@ -94,7 +94,7 @@ void tuneAudioThread(int priority) {
  *  to ask. */
 const char* debugHint() {
     static const bool debug = std::getenv("RETROPLUG_DEBUG_AUDIO") != nullptr;
-    // The em dash is the one today's line carried (U+2014), spelled as bytes so no execution character set decides it.
+    // The line carries an em dash (U+2014), spelled as bytes so no execution character set decides it.
     return debug ? "" : " \xE2\x80\x94 re-run with RETROPLUG_DEBUG_AUDIO=1 for the backend's diagnostics";
 }
 
@@ -302,7 +302,7 @@ bool AudioHost::apply(const AudioConfig& config) {
     std::string error;
     if (!openAndStart(config, resolved, info, error)) {
         // The null device, with the reason in the status: the emulator still advances, and Settings says why it is
-        // silent. Today's muted line, with a reason the UI can show as well as the log.
+        // silent. The reason reaches the UI as well as the log.
         const std::string reason = error.empty() ? "no audio device" : error;
         logLine("audio: " + reason + " (muted)" + debugHint());
         if (!fallbackToNull(reason)) {
@@ -317,8 +317,7 @@ bool AudioHost::apply(const AudioConfig& config) {
         error_.clear();
     }
 
-    // The line openAudio printed, backend neutral: the backend's label and the driver's LABEL, so PortAudio's is
-    // byte-identical to today's.
+    // Backend neutral: the backend's label and the driver's LABEL.
     std::string line = "audio: " + backend_->label() + " [" + backend_->driverLabel(info_.driver) + "] '" +
                        info_.device + "' " + std::to_string(info_.sampleRate) + " Hz, " +
                        std::to_string(blockFrames_) + " frames, " + std::to_string(info_.channels) + " ch";
@@ -529,7 +528,7 @@ void AudioHost::stopRenderer() {
 }
 
 void AudioHost::renderLoop(int blockFrames, int channels) {
-    // The render-ahead producer (ported from feature/handheld-perf's 4b9e39ea8): keep the ring topped up a block at a
+    // The render-ahead producer: keep the ring topped up a block at a
     // time, below the device callback's own priority on the same core, so a block that overruns the server's quantum
     // is survivable. This thread alone reports the stats while it runs.
     tuneAudioThread(kRendererPriority);

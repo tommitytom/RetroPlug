@@ -10,7 +10,7 @@ namespace rp {
 // Read/write view of one emulator memory region. Construction-time bindings:
 //   - `data` + `size`: backing storage (the live emulator's region pointer).
 //     `data` == nullptr / `size` == 0 means "this region is not supported by
-//     this system" — callers branch on `valid()`.
+//     this system": callers branch on `valid()`.
 //   - `type`: the region tag (for diagnostics / patch records).
 //   - `access`: caller's intent. `Read` callers MUST NOT call write(); the
 //     accessor returns false from write() in that case rather than touching

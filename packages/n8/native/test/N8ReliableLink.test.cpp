@@ -247,7 +247,7 @@ TEST_CASE("reliable link: a SysEx longer than the ROM's frame buffer is not fram
 
 TEST_CASE("reliable link: an ack that has not seen the frame waits; one that has re-sends it at once", "[n8][link]") {
     // <last> before <next>: the ROM has not read the frame - it is still on its way (on a cart, crossing USB; in the
-    // emulator, landing while the ack is written). Re-sending on a timer then duplicated frames that were fine. <last>
+    // emulator, landing while the ack is written). Re-sending on a timer alone duplicates frames that are fine. <last>
     // at or past <next>: the ROM read it (or bytes it had to discard, which it reports as that frame): lost - re-send.
     N8ReliableSender s;
     Bytes wire;

@@ -63,7 +63,7 @@ struct BreakpointSpec {
 
 // Result of runUntilBreak / step. `broke` is false when the cycle cap was hit
 // instead. `pc` is the triggering address (runUntilBreak) or the new PC (step).
-// Note: execution stops just AFTER the triggering instruction — registers
+// Note: execution stops just AFTER the triggering instruction; registers
 // reflect its effect. `breakpointId` is -1 for a step or the cap.
 struct BreakInfo {
     bool          broke        = false;
@@ -102,18 +102,18 @@ struct BreakHitBatch {
 
 // -- NES APU per-channel state ----------------------------------------------
 //
-// A snapshot of the five NES APU channels' DECODED musical state — period,
-// duty, volume, length, enable, live output — mirroring a curated subset of
+// A snapshot of the five NES APU channels' DECODED musical state: period,
+// duty, volume, length, enable, live output: mirroring a curated subset of
 // the ApuState a NES pack's core keeps. The raw $4000-$4013 APU
 // registers are WRITE-ONLY on the NES (they read back as open bus), so a
 // MIDI-driven ROM's effect on the sound chip can't be seen via readMemory; this
 // exposes what the emulator decodes internally instead. `frequency` is the
-// derived pitch in Hz. `outputVolume` is the instantaneous mixer output — for
+// derived pitch in Hz. `outputVolume` is the instantaneous mixer output; for
 // square/triangle it is gated by the duty/sequence position, so it oscillates.
 // A *sounding note* shows as `period` > 0 and (square/noise) `envelopeOutput`
 // > 0; `enabled` is only the channel's $4015 on/off switch, which a ROM often
 // sets once at init, so it is NOT "a note is sounding". (`period` == 0 makes
-// `frequency` meaninglessly high, not 0 — gate on `period`/`outputVolume`.)
+// `frequency` meaninglessly high, not 0; gate on `period`/`outputVolume`.)
 //
 // The envelope, three ways (square + noise). `envelopeVolume` is the $4000/$400C
 // low nibble as written: the level in constant-volume mode, but the DECAY PERIOD
@@ -194,14 +194,14 @@ struct ApuState {
 // -- NES expansion audio state ----------------------------------------------
 //
 // Decoded state of the cart's expansion audio chip (VRC6/VRC7/Sunsoft-5B/
-// Namco-163/MMC5) — the analogue of ApuState for the mapper sound hardware,
+// Namco-163/MMC5), the analogue of ApuState for the mapper sound hardware,
 // whose registers are also write-only. `chip` names the active chip ("none"
 // when the cart has no expansion audio); `channels` holds its voices in chip
 // order. The pitch/volume fields are the PROGRAMMED registers (read straight
 // from the chip's register file, so two reads of one held note agree); only
 // `outputLevel` is live.
 //
-// The per-channel struct is a superset — a field is populated when meaningful
+// The per-channel struct is a superset: a field is populated when meaningful
 // for the chip and left 0/false otherwise. `volume` is NORMALIZED to 0 (silent)
 // .. 15 (loudest) across all chips so "silent means low volume" reads the same
 // everywhere; `period` stays the chip-native pitch register. `frequency` is the
@@ -247,10 +247,10 @@ struct ExpansionAudioState {
 // $2000 come from the internal temp VRAM address). `scrollX` is the fine-X
 // scroll; `videoRamAddr`/`tmpVideoRamAddr` are the current/temp VRAM addresses
 // (v/t); `writeToggle` is the $2005/$2006 first/second-write latch (w);
-// `spriteRamAddr` is the OAM address ($2003). This is the flat state only — the
+// `spriteRamAddr` is the OAM address ($2003). This is the flat state only; the
 // tilemap / sprite VIEWERS (caller-allocated buffers) are not exposed. `paletteRam` is
 // the 32-byte palette RAM ($3F00-$3F1F): [0] = universal background color, then the bg /
-// sprite palettes (each a 6-bit NES index) — enough to read a ROM's applied bg/text colors.
+// sprite palettes (each a 6-bit NES index), enough to read a ROM's applied bg/text colors.
 struct PpuState {
     std::int32_t  scanline        = 0;
     std::uint32_t cycle           = 0;
@@ -370,7 +370,7 @@ public:
     // -- Breakpoints / stepping ---------------------------------------------
     //
     // Install breakpoints (replacing any existing; empty clears). Don't drive
-    // with runMs while breakpoints are active — use runUntilBreak, which steps
+    // with runMs while breakpoints are active; use runUntilBreak, which steps
     // the CPU one instruction at a time and stops when a breakpoint fires.
     virtual void setBreakpoints(std::span<const BreakpointSpec> bps) = 0;
     virtual BreakInfo runUntilBreak(std::uint64_t maxCycles) = 0;

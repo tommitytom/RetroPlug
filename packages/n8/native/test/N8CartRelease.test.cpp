@@ -112,7 +112,7 @@ TEST_CASE("the notes a leaving cart node held get their note-offs from the seria
         CHECK(job.state.load() == Job::Done);
         CHECK(rig.dev.count("file-rd") == 6);
         // Both note-offs go in the first streaming turn but are written one after the other, so the wait holds both:
-        // checking the second the moment the first appears raced it on a slow runner (macOS CI, run 48162351366).
+        // checking the second the moment the first appears races it on a slow runner.
         REQUIRE(waitUntil([&] {
             return rig.dev.count("fifo:80 3C 00") == 1 && rig.dev.count("fifo:81 43 00") == 1;
         }));
@@ -191,7 +191,7 @@ TEST_CASE("a handover releases only the notes the leaving node left, not a key t
         // here could outlast it on a stalled one, and the gate would let the release out first (that is what the bound
         // is for, so it is the case's own timing, not the link's, that this keeps out of the way).
         rig.push({0x09, 0x01, 0xF7});  // and its tail, which completes it
-        // Both note-offs go in one turn, written one after the other: the wait holds both (macOS CI, run 48233215917).
+        // Both note-offs go in one turn, written one after the other: the wait holds both.
         REQUIRE(waitUntil([&] { return rig.dev.count("fifo:80 3C 00") == 1 && rig.dev.count("fifo:81 43 00") == 1; }));
         CHECK(lastLogIndex(rig.dev, "fifo:09 01 F7") < lastLogIndex(rig.dev, "fifo:80 3C 00"));
     }
@@ -265,7 +265,7 @@ TEST_CASE("a handover releases only the notes the leaving node left, not a key t
         // The SysEx is over and nothing is open behind it, so the note-offs go at the next turn rather than when the
         // mid-message bound (250 ms) runs out: the short wait below is what tells those apart.
         // Both note-offs go in that turn but are written one after the other, so the wait holds both: checking the second
-        // the moment the first appears raced it on a slow runner (Windows CI, run 47557425919).
+        // the moment the first appears races it on a slow runner.
         CHECK(waitUntil([&] {
             return rig.dev.count("fifo:80 3C 00") == 1 && rig.dev.count("fifo:81 43 00") == 1;
         }, 150));
@@ -278,9 +278,9 @@ TEST_CASE("a handover releases only the notes the leaving node left, not a key t
         rig.connect();
         REQUIRE(waitUntil([&] { return rig.host.link().reliable(); }));
         // The sender holds the first half until its F7 and has written nothing yet, which is exactly the window in
-        // which the raw path's gate reads a boundary and a framed release used to be read INTO the held message: its
-        // status cut the SysEx short, its bytes came out as spurious note-offs, and the tail was parsed as running
-        // status. The release is framed whole instead, and the sender's own parser is left as it was.
+        // which the raw path's gate reads a boundary and a framed release written there would be read INTO the held message: its
+        // status would cut the SysEx short, its bytes would come out as spurious note-offs, and the tail would be parsed
+        // as running status. The release is framed whole instead, and the sender's own parser is left as it was.
         rig.push({0xF0, 0x7E, 0x7F});
         std::this_thread::sleep_for(std::chrono::milliseconds(30));  // the serial thread has fed the half to the sender
         rig.cart.releaseNotes(heldNotes());

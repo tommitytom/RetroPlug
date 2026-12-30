@@ -234,7 +234,7 @@ struct Gain {
 // filter's from the next block on.
 //
 // That guard differs from the kernel run directly in two regimes, and it is byte-visible in both: a kit filter whose
-// frequency is above its source rate's Nyquist produces constant codes today (the state goes NaN, and the quantiser
+// frequency is above its source rate's Nyquist produces constant codes run directly (the state goes NaN, and the quantiser
 // reads every NaN as code 0), where this node recovers; and any non-finite input sample, which a decoded 32-bit float
 // WAV can carry (nothing between the sample cache and the kit compiler checks), latches the kernel for good, where this
 // node resets. No case in the kit baseline is in either regime, so none of its bytes moved. A kit compile refuses both

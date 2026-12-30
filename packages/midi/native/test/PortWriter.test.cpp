@@ -1,7 +1,7 @@
 // Unit-tests PortWriter, one hardware output and the thread that writes to it, over
 // FakeMidiBackend: a send that blocks in the port does not block the caller, a slow port holds nothing
 // else, a full ring drops whole messages and counts them, a stop flushes what is queued before the port goes and
-// abandons the rest at the deadline, a push allocates nothing, and the Inline mode is the old write on the caller's
+// abandons the rest at the deadline, a push allocates nothing, and the Inline mode is a plain write on the caller's
 // thread. No MIDI system and no hardware: the backend is the fake in midi/FakeMidiBackend.hpp, and the ports are the
 // fake's own.
 //
@@ -142,9 +142,9 @@ TEST_CASE("a push that lands as the writer goes idle is not lost: 50k single mes
     // AFTER the check can miss. Nothing calls stop() in between: a stop's own notify would wake the writer and hide the
     // lost one, and a lost wake is exactly the Note Off a burst ends with, held until the next message arrives.
     //
-    // It is a probabilistic guard, which is what a soak is: against the pre-fix wait (a spinning producer, a woken
-    // writer that had not reached the kernel yet) it failed about one run in six on the development machine without
-    // TSan, about once in 300k rounds, and found the lost wake before the wait moved onto the flag word. So CI holds a
+    // It is a probabilistic guard, which is what a soak is: against a wait with a lost wake (a spinning producer, a
+    // woken writer that has not reached the kernel yet) it fails about one run in six on the development machine without
+    // TSan, about once in 300k rounds. So CI holds a
     // reintroduction only with that kind of chance per run (more on a small, oversubscribed runner, whose preemption
     // is the window). Under `tools/run-sanitizer.sh thread` the window is wider still, so that leg runs it too.
     constexpr int kRounds = 50000;
@@ -224,8 +224,8 @@ TEST_CASE("a full ring drops the newest WHOLE message, counts it, and never tear
 
 TEST_CASE("a threaded writer whose port never opened starts no thread, and stop is the no-op it promises") {
     // The stream opens a port OUTSIDE the writer, so a refused exclusive open never builds one with no port; a null
-    // one still has to be safe, and stop()'s doc says it is. It was not: the thread started whatever `port_` was, and
-    // stop() returned at its `!port_` check without joining it, so ~thread ended the process.
+    // one still has to be safe, and stop()'s doc says it is. A thread started whatever `port_` is, under a
+    // stop() that returns at a `!port_` check without joining it, would let ~thread end the process.
     PortWriter         writer(nullptr, "no port", PortWriter::Options{}, [](const std::string&) {});
     const std::uint8_t note[3] = {0x90, 0x3C, 0x7F};
     CHECK(!writer.push(note, sizeof(note)));

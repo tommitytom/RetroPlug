@@ -349,7 +349,7 @@ public:
 
         // A driver the RUN does not have is not a mute: a saved "pipewire" on a boot where the server is not up yet, a
         // saved "wasapi" on a machine without it, must fall back to the automatic choice with a warning, which is what
-        // the resolution did before this backend owned it. The status then names the driver that really opened (below),
+        // the automatic resolution gives. The status then names the driver that really opened (below),
         // so Settings shows where the sound is going rather than what the file asked for.
         PaHostApiIndex hostIdx = request.driver.empty() ? paHostApiNotFound : hostApiForDriver(request.driver);
         if (!request.driver.empty() && !hostApiHasOutput(hostIdx)) {
@@ -433,7 +433,7 @@ public:
         // hear the first pair" looks like a bug rather than a routing step.
         if (request.channels > deviceInfo->maxOutputChannels)
             std::fprintf(stderr,
-                         // The em dash is the bytes today's line carries (U+2014), spelled as bytes so no compiler's
+                         // The line carries an em dash (U+2014), spelled as bytes so no compiler's
                          // execution character set decides what the output says.
                          "[retroplug-sdl] audio: '%s' takes %d ch \xE2\x80\x94 pairs beyond the first %d channel(s) "
                          "are "

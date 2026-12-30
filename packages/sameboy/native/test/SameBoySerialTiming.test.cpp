@@ -70,7 +70,7 @@ TEST_CASE("SameBoy serial byte does not shift before its scheduled offset", "[au
     auto sys = buildMgb();
     sys->pushSerialIn(/*frame=*/500, /*byte=*/0xAB);
 
-    // Before the offset is reached, nextSerialInBit() is idle-high and consumes nothing — the byte
+    // Before the offset is reached, nextSerialInBit() is idle-high and consumes nothing: the byte
     // stays queued and no bit of it has started shifting.
     sys->audioFrameCount_ = 0;
     for (int i = 0; i < 16; ++i) {
@@ -91,7 +91,7 @@ TEST_CASE("SameBoy serial byte does not shift before its scheduled offset", "[au
 }
 
 TEST_CASE("SameBoy serial byte at offset 0 delivers immediately", "[audio][sameboy][serial]") {
-    // The default (frame-0) path — every existing MIDI-in test relies on it — must be unaffected:
+    // The default (frame-0) path (every existing MIDI-in test relies on it) must be unaffected:
     // a byte scheduled at the block start shifts on the very first bit request.
     auto sys = buildMgb();
     sys->pushSerialIn(/*frame=*/0, /*byte=*/0xCD);

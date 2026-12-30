@@ -190,7 +190,7 @@ void MidiStream::applyOutputs(Apply mode) {
 
     if (mode == Apply::Reopen) {
         // A port being asked for again has to be LET GO first: opening a name the stream still holds is refused where a
-        // port is exclusive (a WinMM output), which is how the second open used to lose the device the re-pick meant to
+        // port is exclusive (a WinMM output), and the second open would lose the device the re-pick means to
         // heal. Nothing is published while that happens, so a send in the gap reaches no hardware output - the price of
         // the re-pick, and the reason a project load diffs instead.
         publishOutputs({});  // waits out the send in flight, so no send is inside a port when it is closed
