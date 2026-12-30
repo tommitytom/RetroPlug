@@ -13,8 +13,8 @@
 //   and the source line it came from (read back through esbuild's source map, and TypeScript's), rather than as a
 //   TypeError deep in a run. It covers the pack as bundled, then as lowered (the helpers the lowering adds), the whole
 //   SDK with every export kept, and, for a scenario, the whole of the package's portable core the same way (every module
-//   under its ts/ but its tests and its control-plane half, the manifest's `app` module, which runs under the desktop
-//   with zod). A read behind its own `typeof` guard is accepted, as the lowering's helpers make them.
+//   under its ts/ but its tests and its control-plane half, the manifest's `app`, `ui`, `views` and `cli` modules, which
+//   run on the desktop). A read behind its own `typeof` guard is accepted, as the lowering's helpers make them.
 // - The reference run: the pack runs under Node with a short epilogue that prints every node type it registered (its
 //   descriptor JSON). A definition the device refuses (an audio port, packages/core/ts/defineNode.ts) throws here, at build time,
 //   with its own message. Node's run is the REFERENCE, nothing more: a vm context has every standard global whatever
@@ -640,14 +640,14 @@ console.log("  ok: no library calls outside MicroQuickJS's stdlib, in the pack o
 
 // ---- a scenario ---------------------------------------------------------------------------------------------------
 
-/** The package's control-plane modules: the ones its manifest names as `app`, `ui` and `cli` (zod, the stores, the
- *  desktop's menus and tools), as `{ member, path }`. They are what the whole-core scan must skip, and a core module may
+/** The package's control-plane modules: the ones its manifest names as `app`, `ui`, `views` and `cli` (zod, the
+ *  stores, the desktop's menus, views and tools), as `{ member, path }`. They are what the whole-core scan must skip, and a core module may
  *  not import them. */
 function controlPlaneEntries() {
   const found = nearestManifest(PACK_DIR);
   if (!found) return [];
   const members = found.json.retroplug ?? {};
-  return ["app", "ui", "cli"]
+  return ["app", "ui", "views", "cli"]
     .flatMap((member) => (typeof members[member] === "string"
       ? [{ member, path: resolve(found.dir, members[member]) }] : []));
 }
@@ -657,7 +657,7 @@ function controlPlanePaths() {
 }
 
 /** The package's portable core: every module under its ts/ but its tests and its control-plane half (the modules its
- *  manifest names as `app`, `ui` and `cli`, and the directory of one that is its directory's index - a `ts/ui/index.ts`
+ *  manifest names as `app`, `ui`, `views` and `cli`, and the directory of one that is its directory's index - a `ts/ui/index.ts`
  *  marks the whole ts/ui tree as the menu's). A scenario is how a package proves that core on the engine, and the
  *  scenario's own bundle keeps only what it reaches, so the scan has to see the rest. */
 function coreModules() {

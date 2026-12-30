@@ -239,6 +239,11 @@ test("the whole-core scan skips the package's app module, and only it", async ()
     `${FIXTURES}/scenario/ui-module-skip`);
   expect(ui.ok, `the whole-core scan refused the ui module's own call:\n${ui.out}${ui.err}`).toBe(true);
   contains(ui.out, "no library calls outside MicroQuickJS's stdlib, in the core's 1 module(s)");
+  // A `views` member names desktop code too, with no `ui` index beside it to mark the directory.
+  const views = await scenarioOf(`${FIXTURES}/scenario/views-module-skip/scenario.ts`, "scenario-views-module-skip",
+    65536, `${FIXTURES}/scenario/views-module-skip`);
+  expect(views.ok, `the whole-core scan refused the views module's own call:\n${views.out}${views.err}`).toBe(true);
+  contains(views.out, "no library calls outside MicroQuickJS's stdlib, in the core's 1 module(s)");
   // And a module the app IMPORTS is not skipped: the scan sees it, so the zod-using half must be the app module itself.
   const sibling = await scenarioOf(`${FIXTURES}/scenario/app-module-sibling/scenario.ts`, "scenario-app-module-sibling",
     65536, `${FIXTURES}/scenario/app-module-sibling`);

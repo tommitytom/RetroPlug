@@ -1136,9 +1136,9 @@ native node types alone ([spec/02](02-native-host.md#packs-a-packages-native-par
 9. A device pack's imports are limited to `build-device-pack.mjs`'s four-file core SDK (`defineNode`,
    `settingsSchema`, `descriptor`, `register`), and `pico/n8-host/exporter-stale.sh` watches `packages/core/ts` plus
    each pack's own `ts/`.
-10. A scenario's whole-core scan skips THREE modules of the package, the control plane's halves: the manifest's
-   `retroplug.app`, `retroplug.ui` and `retroplug.cli`, because those are the desktop's (zod's, React's, the CLI's) and
-   never run on the engine. It also skips the whole directory of one of them that is an `index` module
+10. A scenario's whole-core scan skips FOUR modules of the package, the control plane's halves: the manifest's
+   `retroplug.app`, `retroplug.ui`, `retroplug.views` and `retroplug.cli`, because those are the desktop's (zod's,
+   React's, the CLI's) and never run on the engine. It also skips the whole directory of one of them that is an `index` module
    ([build-device-pack.mjs](../packages/retroplug/scripts/build-device-pack.mjs) builds the skip list): an
    `app: ts/control/index.ts` leaves `ts/control/` out with it, which is why item 5's convention holds only for that
    entry shape. A helper the scan does not skip (an `app: ts/app.ts` with a `ts/control/` sibling, say) is scanned like
@@ -1232,8 +1232,8 @@ SDK's `system`) (F2,
 <file.ts>` bundles a scenario instead of a node entry: under the same allow list (which a scenario may widen to the
 package's declared dependencies, since a bridge's scenario is how it proves its half), lowered to ES5, scanned for the
 library calls MicroQuickJS lacks both as the scenario and over the package's whole portable core (every module under
-its `ts/` but its tests and the `app` module, item 10 above), then run under Node and on `retroplug-mqjs-run` with
-byte-identical transcripts required inside `--heap-bytes`; it writes no pack. A package's scenario test runs it from
+its `ts/` but its tests and the control plane's modules, item 10 above), then run under Node and on
+`retroplug-mqjs-run` with byte-identical transcripts required inside `--heap-bytes`; it writes no pack. A package's scenario test runs it from
 `pnpm test`, so a library call the engine lacks on the path the scenario takes fails there rather than on the box. The
 launchpad pack and its LSDj bridge are the two that have one (budgets 76800 and 184320 bytes, each measured by
 bisecting the heap, and neither a claim that the box's 64 KiB arena fits the core). The toolchain's other consequence

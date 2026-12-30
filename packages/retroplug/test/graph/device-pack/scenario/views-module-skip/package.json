@@ -1,0 +1,5 @@
+{
+  "name": "@retroplug/test-views-module-skip",
+  "private": true,
+  "retroplug": { "views": "ts/ui/views.ts" }
+}
