@@ -28,6 +28,7 @@ extern "C" {
 #include "graph/CanonicalJson.hpp"
 #include "graph/Descriptor.hpp"
 #include "graph/Queue.hpp"
+#include "graph/Text.hpp"
 #include "script/ScriptBlock.hpp"
 
 // The production script-node bundle: src/script/bundle.ts, esbuilt to a global-code IIFE and tjsc'd to bytecode as a
@@ -42,6 +43,7 @@ namespace rp::host {
 namespace {
 
 using graph::PortKind;
+using graph::Text;
 
 constexpr const char* kNodesGlobal = "__rp_scriptNodes";  // packages/core/ts/register.ts
 constexpr const char* kBuiltInPack = "rp.script";          // the built-in pack's id, and its package's
@@ -67,72 +69,37 @@ constexpr const char* kAtomNames[kAtomCount] = {"frames", "transport", "sampleRa
 // pass-through's), and about 4 ns more a message.
 constexpr int kDefine = JS_PROP_C_W_E | JS_PROP_THROW;
 
-// `text` into out[0..capacity), NUL-terminated, cut where it does not fit at the end of a character: a cut by bytes
-// alone can land inside a UTF-8 sequence, and leave text a reader refuses. The bytes written, the NUL not counted.
-std::size_t copyText(char* out, std::size_t capacity, std::string_view text) {
-    if (capacity == 0) return 0;
-    std::size_t n = std::min(text.size(), capacity - 1);
-    if (n < text.size())
-        while (n > 0 && (static_cast<unsigned char>(text[n]) & 0xc0) == 0x80) --n;  // text[n], the first byte left out
-    std::memcpy(out, text.data(), n);
-    out[n] = '\0';
-    return n;
-}
-
-// Text written into a fixed buffer piece by piece, each piece cut at a character where it does not fit (copyText).
-struct TextOut {
-    char*       out;
-    std::size_t capacity;
-    std::size_t n = 0;
-    void add(std::string_view text) { n += copyText(out + n, capacity - n, text); }
-    void number(long long value) {
-        char digits[24];
-        std::snprintf(digits, sizeof digits, "%lld", value);
-        add(digits);
-    }
-    void size(std::size_t value) {
-        char digits[24];
-        std::snprintf(digits, sizeof digits, "%zu", value);
-        add(digits);
-    }
-};
-
 // A pack's memory limit as every refusal at it says it: "64 MiB memory limit" when it is a whole number of
 // mebibytes, else "65536-byte memory limit". Into `t`, so the block thread says it allocating nothing.
-void addLimit(TextOut& t, std::size_t limit) {
+void addLimit(Text& t, std::size_t limit) {
     constexpr std::size_t kMiB = std::size_t{1} << 20;
-    if (limit % kMiB == 0) {
-        t.size(limit / kMiB);
-        t.add(" MiB");
-    } else {
-        t.size(limit);
-        t.add("-byte");
-    }
-    t.add(" memory limit");
+    if (limit % kMiB == 0) t << limit / kMiB << " MiB";
+    else t << limit << "-byte";
+    t << " memory limit";
 }
 
 // The same, as a string (control thread).
 std::string limitText(std::size_t limit) {
     char text[48];
-    TextOut t{text, sizeof text};
+    Text t(text, sizeof text);
     addLimit(t, limit);
-    return std::string(text, t.n);
+    return text;
 }
 
 void copyError(rp_error* err, std::string_view what) {
-    if (err) copyText(err->message, sizeof err->message, what);
+    if (err) Text(err->message, sizeof err->message) << what;
 }
 
 void clearException(JSContext* ctx) { JS_FreeValue(ctx, JS_GetException(ctx)); }
 
-// A thrown value as text, into a fixed buffer (the block thread allocates nothing native): an Error's message alone
+// A thrown value as text, into `out` (the block thread allocates nothing native): an Error's message alone
 // when `messageOnly` (a settings refusal is the definition's own words), else "Name: message".
-void describe(JSContext* ctx, JSValueConst thrown, bool messageOnly, char* out, std::size_t capacity) {
+void describe(JSContext* ctx, JSValueConst thrown, bool messageOnly, Text& out) {
     JSValue message = messageOnly && JS_IsError(thrown) ? JS_GetPropertyStr(ctx, thrown, "message") : JS_UNDEFINED;
     std::size_t length = 0;
     const char* text = JS_ToCStringLen(ctx, &length, JS_IsString(message) ? message : thrown);
     if (!text) clearException(ctx);
-    copyText(out, capacity, text ? std::string_view(text, length) : std::string_view("a value with no text"));
+    out << (text ? std::string_view(text, length) : std::string_view("a value with no text"));
     if (text) JS_FreeCString(ctx, text);
     JS_FreeValue(ctx, message);
 }
@@ -141,7 +108,8 @@ void describe(JSContext* ctx, JSValueConst thrown, bool messageOnly, char* out, 
 std::string exceptionText(JSContext* ctx, bool messageOnly) {
     JSValue thrown = JS_GetException(ctx);
     char text[sizeof(rp_error::message)];
-    describe(ctx, thrown, messageOnly, text, sizeof text);
+    Text out(text, sizeof text);
+    describe(ctx, thrown, messageOnly, out);
     JS_FreeValue(ctx, thrown);
     return text;
 }
@@ -1096,7 +1064,7 @@ struct ScriptHost::Glue {
         h.throws_.fetch_add(1, std::memory_order_relaxed);
         int unclaimed = 0;
         if (!h.firstThrowState_.compare_exchange_strong(unclaimed, 1, std::memory_order_acq_rel)) return;
-        TextOut text{h.firstThrow_, sizeof h.firstThrow_};
+        Text text(h.firstThrow_, sizeof h.firstThrow_);
         write(text);
         h.firstThrowState_.store(2, std::memory_order_release);
     }
@@ -1110,25 +1078,20 @@ struct ScriptHost::Glue {
     // gone).
     static void recordThrow(ScriptHost& h, JSContext* ctx, const char* type, const char* where) {
         JSValue thrown = JS_GetException(ctx);
-        countThrow(h, [&](TextOut& t) {
-            t.add(type ? type : where);
+        countThrow(h, [&](Text& t) {
+            t << (type ? type : where);
             if (h.interrupted_) {
-                t.add(" ran past the ");
-                t.number(static_cast<long long>(h.callDeadlineNs_.load(std::memory_order_relaxed) / 1000000));
-                t.add(" ms call deadline");
-                if (type) {
-                    t.add(" in ");
-                    t.add(where);
-                }
-                t.add(" (CPU time), and was stopped: ");
+                t << " ran past the "
+                  << static_cast<std::uint64_t>(h.callDeadlineNs_.load(std::memory_order_relaxed) / 1000000)
+                  << " ms call deadline";
+                if (type) t << " in " << where;
+                t << " (CPU time), and was stopped: ";
             } else if (type) {
-                t.add(" threw in ");
-                t.add(where);
-                t.add(": ");
+                t << " threw in " << where << ": ";
             } else {
-                t.add(" threw: ");
+                t << " threw: ";
             }
-            describe(ctx, thrown, false, t.out + t.n, t.capacity - t.n);
+            describe(ctx, thrown, false, t);
         });
         JS_FreeValue(ctx, thrown);
     }
@@ -1255,28 +1218,20 @@ struct ScriptHost::Glue {
 
     // An owner's jobs cut short (chargeJobs): its throw, with no exception behind it.
     static void recordCutShort(ScriptHost& h, const char* type) {
-        countThrow(h, [&](TextOut& t) {
-            t.add(type);
-            t.add("'s promise jobs did not settle in the ");
-            t.number(kJobsPerCheckpoint);
-            t.add(" a checkpoint runs");
+        countThrow(h, [&](Text& t) {
+            t << type << "'s promise jobs did not settle in the " << static_cast<std::uint64_t>(kJobsPerCheckpoint)
+              << " a checkpoint runs";
         });
     }
 
     // An allocation `pack` refused that JS caught, so no throw stands for it: counted as the node's throw (`type`;
     // null: no node's), which faults it.
     static void recordRefusal(ScriptHost& h, const Pack& pack, const char* type, const char* where) {
-        countThrow(h, [&](TextOut& t) {
-            t.add(type ? type : where);
-            t.add(" reached its pack's ");
+        countThrow(h, [&](Text& t) {
+            t << (type ? type : where) << " reached its pack's ";
             addLimit(t, pack.heap.limit);
-            if (type) {
-                t.add(" in ");
-                t.add(where);
-                t.add(" (an allocation was refused), and was faulted");
-            } else {
-                t.add(" (an allocation was refused)");
-            }
+            if (type) t << " in " << where << " (an allocation was refused), and was faulted";
+            else t << " (an allocation was refused)";
         });
     }
 
