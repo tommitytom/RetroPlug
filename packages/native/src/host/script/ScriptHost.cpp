@@ -15,12 +15,6 @@
 #include <malloc.h>
 #endif
 
-#if defined(_WIN32)
-#include <windows.h>
-#else
-#include <time.h>
-#endif
-
 extern "C" {
 #include "quickjs.h"
 }
@@ -29,6 +23,7 @@ extern "C" {
 #include "graph/Descriptor.hpp"
 #include "graph/Queue.hpp"
 #include "graph/Text.hpp"
+#include "graph/ThreadClock.hpp"
 #include "script/ScriptBlock.hpp"
 
 // The production script-node bundle: src/script/bundle.ts, esbuilt to a global-code IIFE and tjsc'd to bytecode as a
@@ -152,24 +147,6 @@ bool runJobs(JSRuntime* rt, int bound, OnThrow&& onThrow) {
         if (r < 0) onThrow(ctx);
     }
     return !JS_IsJobPending(rt);
-}
-
-// The calling thread's CPU time, in nanoseconds (0 where it cannot be read): what the call deadline measures, so a
-// stall that is not the node's own (the thread preempted, the process stopped, a debugger or a VM pausing it, the
-// machine asleep) costs it nothing. Windows counts it in clock ticks (about 16 ms), far finer than a deadline.
-std::int64_t threadCpuNs() {
-#if defined(_WIN32)
-    FILETIME created{}, exited{}, kernel{}, user{};
-    if (!::GetThreadTimes(::GetCurrentThread(), &created, &exited, &kernel, &user)) return 0;
-    const auto ns = [](const FILETIME& f) {
-        return static_cast<std::int64_t>((static_cast<std::uint64_t>(f.dwHighDateTime) << 32) | f.dwLowDateTime) * 100;
-    };
-    return ns(kernel) + ns(user);
-#else
-    timespec t{};
-    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t) != 0) return 0;
-    return static_cast<std::int64_t>(t.tv_sec) * 1000000000 + static_cast<std::int64_t>(t.tv_nsec);
-#endif
 }
 
 bool sameObject(JSValueConst a, JSValueConst b) {
@@ -451,15 +428,16 @@ struct ScriptHost::Glue {
         return expired(h, h.armed_, h.cpuStart_, h.interrupted_) ? 1 : 0;
     }
     // Whether the armed call one thread's clock times has used up the deadline: the baseline is taken at the call's
-    // first poll, and `interrupted` set once it has.
+    // first poll, and `interrupted` set once it has. In the thread's CPU time, so a stall that is not the node's own
+    // (the thread preempted, the process stopped, a debugger or a VM pausing it, the machine asleep) costs it nothing.
     static bool expired(const ScriptHost& h, bool armed, std::int64_t& cpuStart, bool& interrupted) {
         if (!armed) return false;
-        const std::int64_t now = threadCpuNs();
+        const auto now = static_cast<std::int64_t>(graph::threadCpuMicros());
         if (cpuStart < 0) {
             cpuStart = now;
             return false;
         }
-        if (now - cpuStart < h.callDeadlineNs_.load(std::memory_order_relaxed)) return false;
+        if (now - cpuStart < h.callDeadlineUs_.load(std::memory_order_relaxed)) return false;
         interrupted = true;
         return true;
     }
@@ -490,7 +468,7 @@ struct ScriptHost::Glue {
     }
     // What a call the control thread's deadline stopped says, `what` the call.
     static std::string stopped(const ScriptHost& h, const std::string& what) {
-        return what + " ran past the " + std::to_string(h.callDeadlineNs_.load(std::memory_order_relaxed) / 1000000) +
+        return what + " ran past the " + std::to_string(h.callDeadlineUs_.load(std::memory_order_relaxed) / 1000) +
                " ms call deadline (CPU time), and was stopped";
     }
 
@@ -1082,7 +1060,7 @@ struct ScriptHost::Glue {
             t << (type ? type : where);
             if (h.interrupted_) {
                 t << " ran past the "
-                  << static_cast<std::uint64_t>(h.callDeadlineNs_.load(std::memory_order_relaxed) / 1000000)
+                  << static_cast<std::uint64_t>(h.callDeadlineUs_.load(std::memory_order_relaxed) / 1000)
                   << " ms call deadline";
                 if (type) t << " in " << where;
                 t << " (CPU time), and was stopped: ";
@@ -2172,7 +2150,7 @@ void ScriptHost::setAudioThreadOwns(bool owns) {
 }
 
 void ScriptHost::setCallDeadline(std::chrono::milliseconds limit) {
-    callDeadlineNs_.store(std::chrono::nanoseconds(limit).count(), std::memory_order_relaxed);
+    callDeadlineUs_.store(std::chrono::microseconds(limit).count(), std::memory_order_relaxed);
 }
 
 // A destroyed shim's record: released there and then while no audio thread runs blocks (what it leaves in cycles

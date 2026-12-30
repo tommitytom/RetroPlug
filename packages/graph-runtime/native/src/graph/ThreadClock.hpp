@@ -1,11 +1,12 @@
 #pragma once
 
-// The calling thread's CPU time, in microseconds (0 where it cannot be read): what a desktop host times a script
-// node's deadline by when it offers no clock of its own (script/MqjsHost.hpp), and the clock the exporter's trial load
-// offers (graph/PlanExport.hpp). A preemption, or any stall that is not the thread's own work, costs it nothing.
-// Windows counts it in scheduler ticks of about 15.6 ms, so a thread not yet charged a tick reads 0 there; the reading
-// is offset by 1 so that it is still a reading (a deadline started at 0 would run untimed, and a node that spins would
-// spin for ever). Callers only take differences, which the offset leaves alone. Desktop only.
+// The calling thread's CPU time, in microseconds (0 where it cannot be read): what the desktop's script host times a
+// call's deadline by, and the MicroQuickJS host when its own host offers no clock (script/MqjsHost.hpp), and the clock
+// the exporter's trial load offers (graph/PlanExport.hpp). A preemption, or any stall that is not the thread's own
+// work, costs it nothing. Windows counts it in scheduler ticks of about 15.6 ms, so a thread not yet charged a tick
+// reads 0 there; the reading is offset by 1 so that it is still a reading (a deadline started at 0 would run untimed,
+// and a node that spins would spin for ever). Callers only take differences, which the offset leaves alone. Desktop
+// only.
 
 #include <cstdint>
 

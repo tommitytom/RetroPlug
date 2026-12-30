@@ -544,10 +544,10 @@ private:
     std::atomic<std::uint32_t> leakedRecords_{0};
     std::uint32_t              leaksReported_ = 0;
 
-    // The call deadline: its length in CPU nanoseconds (set on the control thread), and while a call runs (armed_), the
-    // thread's CPU time at the first poll in it (-1 until then) and whether the interrupt stopped it (the block
+    // The call deadline: its length in CPU microseconds (set on the control thread), and while a call runs (armed_),
+    // the thread's CPU time at the first poll in it (-1 until then) and whether the interrupt stopped it (the block
     // thread's).
-    std::atomic<std::int64_t>  callDeadlineNs_{std::chrono::nanoseconds(kDefaultCallDeadline).count()};
+    std::atomic<std::int64_t>  callDeadlineUs_{std::chrono::microseconds(kDefaultCallDeadline).count()};
     bool                       armed_ = false;
     std::int64_t               cpuStart_ = -1;
     bool                       interrupted_ = false;
