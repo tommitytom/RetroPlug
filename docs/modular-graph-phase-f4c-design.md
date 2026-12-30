@@ -8,7 +8,7 @@ decisions are the `### F4c` entries of `.superpowers/f-split/decisions.md` (take
 2026-11-10. Sections 1 to 11 are corrected in place to what the prototype built, section 10 says what the prototype
 answered and what stayed open, and section 12 records how.
 
-F4c is the last of the package split's fourth phase ([package-split.md](package-split.md)), after F4a
+F4c is the last of the package split's fourth phase, after F4a
 ([modular-graph-phase-f4a-design.md](modular-graph-phase-f4a-design.md)) and F4b
 ([modular-graph-phase-f4b-design.md](modular-graph-phase-f4b-design.md)). F4b moved every plain-TypeScript surface of
 the shell (the menus, the CLI tools, the example sessions) into the packages and left five files under `ui/` that
@@ -923,7 +923,7 @@ a fix pass that rebased a stage 3 hunk into stage 2 broke the stage 2 tree).
    RED for each check is a fixture tree of the pre-move shape (8.3, 8.4) rather than the live tree; the docs pass is `AGENTS.md`
    (the ratchet paragraph, the rule 3 and rule 9 text, the F4b "five files" sentences), `spec/06-build-test.md`'s "Adding
    a package" gaining "a view" and "an action" and the scanner's `ui/` sentence (`:220`), `spec/07-remaining-work.md`
-   (the F4b bullet and the F4c entry), `docs/package-split.md`, `spec/00-overview.md:94` (the `ui` row and a `ui-react`
+   (the F4b bullet and the F4c entry), the package-split roadmap, `spec/00-overview.md:94` (the `ui` row and a `ui-react`
    row), and this document's as-built section later. *Exit:* `check:boundaries` green with the lists as 8.3 gives them;
    every oracle of 8.7; BlipToaster, NESVJ, the Reaper suite and both SDL legs.
 
@@ -1195,7 +1195,7 @@ build found; this section is the record of how, and the plan is written against 
 - **The scanner as built** (8.4): `SHELL_DIRS`, the `literals-ui` fixture with both pre-move hits, `run-scan.mjs`
   skipping a missing directory, the RED an extracted pre-move tree.
 - **The docs pass touched more than the design's list** (stage 5): `AGENTS.md`, `spec/00`, `03`, `06`, `07`, `13`,
-  `docs/lsdj.md`, `docs/package-split.md`, `packages/ui/package.json`'s description and the two carts', two stale code
+  `docs/lsdj.md`, the package-split roadmap, `packages/ui/package.json`'s description and the two carts', two stale code
   comments, and the comments of the two byte-frozen `test-ui` headers (comments only). The F4b and F4c designs and the
   `docs/*-plan.md` records were not edited, and of the dated audit docs only the UI shared-utils audit, whose four
   links were repointed because the files they name moved (`check:docs` reads links by path).
@@ -1341,7 +1341,7 @@ per case), the moves line by line, the key maps and the hygiene.
   session body's `open` or a component body's `component` (RED: two new generator fixture modes, each reporting no error
   before the check).
 - `docs(f4c): record the acceptance run, the review and the follow-up` is this section, Important 1's record in 8.6 and
-  section 11, the status line, `spec/07`'s F4c entry and `docs/package-split.md`'s F4 note.
+  section 11, the status line, `spec/07`'s F4c entry and the package-split roadmap's F4 note.
 
 **Verification of the final tree** (the parallel kit at `/tmp/f4cexec/fuAv-*`, `sdl:controller` run alone, and
 `compare.sh` against the baseline at `663632d16`): every leg exited 0, and the comparison reports only the four lines the

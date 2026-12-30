@@ -3,7 +3,7 @@
 **Date:** 2026-11-07 · **Branch:** `feature/modularize` · **Status:** designed, prototyped on `proto/f1-packages`: sections 1 to 10 are corrected in place to what the
 prototype found, and section 11 (As built) records the build
 
-F1 is the first phase of the package split ([package-split.md](package-split.md)), the road
+F1 is the first phase of the package split, the road
 [modular-graph-design.md](modular-graph-design.md) section 11 left open after E4. The graph's C++ was carved into
 workspace packages in E1 and E2; its TypeScript was not. Today `packages/retroplug/src` holds the LSDj, risa, smsggdj and
 BlipToaster codecs, roles, catalogs and protocol nodes beside the stores and the app, and the only package with a TS
@@ -395,7 +395,7 @@ There is no hardware leg.
 - `AGENTS.md`: the package rule (TS parts, the manifest's `app` and `protocol` members, the product list, the two checks).
 - `spec/06-build-test.md` (the generator, `check:boundaries`, the moved tests' slugs) and `spec/07-remaining-work.md`
   (section 11's backlog items done or deferred to F2 to F4).
-- `docs/package-split.md`: the F1 row gets its as-built note; `docs/modular-graph-design.md` section 11 links it.
+- The package-split roadmap: the F1 row gets its as-built note; `docs/modular-graph-design.md` section 11 links it.
 - `packages/retroplug/README.md` and each new package's `package.json` `description`.
 
 ## 8. How it is built
@@ -521,7 +521,7 @@ Each question stays as asked; the answer is what the prototype found.
 
 ## 10. Left beyond F1
 
-- **F3** ([package-split.md](package-split.md)): the Launchpad pack, a port of `feature/launchpad` into
+- **F3**: the Launchpad pack, a port of `feature/launchpad` into
   `packages/launchpad`; the controller session node (label 22), `src/controller` and `src/launchpad` move there, with
   `CONTROLLER_TARGET_VALUES` and the controller's LSDj parts (`lsdjMidiMap`, `trackerTarget`); the LSDj app the controller
   carries is contributed by `lsdj`. (F3 built it otherwise: the app, its launch target and the predictor lsdj's playback

@@ -3,7 +3,7 @@
 **Date:** 2026-11-07 · **Branch:** `feature/modularize` · **Status:** built on `feature/modularize` (five commits; it was designed and prototyped on `proto/f3-launchpad`); sections 1 to 10 are corrected in place to what the build found,
 and section 12 ("As built") records it
 
-F3 is the second phase of the package split ([package-split.md](package-split.md)), after F1 ([modular-graph-phase-f1-design.md](modular-graph-phase-f1-design.md)).
+F3 is the second phase of the package split, after F1 ([modular-graph-phase-f1-design.md](modular-graph-phase-f1-design.md)).
 It is a **port, not a merge**, of `feature/launchpad`. That branch forked at `cfeb80e00` (2026-09-29), before the graph
 existed, and rebuilt the control surface on the old DSP kernel's controller channel; this tree has since replaced that
 channel with the graph (`rp.launchpad.surface-in` / `-out` over `rp.host.devices/2`, the `rp.controller.session` script

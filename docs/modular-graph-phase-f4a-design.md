@@ -4,7 +4,7 @@
 `proto/f4a-registrations` (five stages, each Opus-reviewed and fixed), section 11; built on `feature/modularize` as the
 plan's five task commits and a four-commit follow-up, whose acceptance run and final review section 12 records. (Sections 1 to 4 were approved by the user 2026-11-08 and 09 and the four questions the draft raised answered 2026-11-09; sections 3 to 10 are corrected in place to what the prototype built, and section 11 records every departure.)
 
-F4a is the first half of the fourth phase of the package split ([package-split.md](package-split.md)), after F1
+F4a is the first half of the fourth phase of the package split, after F1
 ([modular-graph-phase-f1-design.md](modular-graph-phase-f1-design.md)), F3
 ([modular-graph-phase-f3-design.md](modular-graph-phase-f3-design.md)) and F2
 ([modular-graph-phase-f2-design.md](modular-graph-phase-f2-design.md)). F1 gave every cart a TypeScript home and a contribution
@@ -868,7 +868,7 @@ re-record at any stage, so a stage that changes them is wrong).
    (the 33 `loadMgb` files, the Node addon, the SDK `.d.ts`). *Exit:* the parameter-map equality test, the three rewritten
    `savFromJson` tests, `reaper:params` and the kit baseline identical; no `loadMgb`, `compileKit` or `compileDmc` left in the repo.
 5. **Doors, tests, the rule, the docs.** The four doors deleted and their importers repointed; tests moved to their packages;
-   rule 9 and its fixtures; the literal scanner; the docs pass (`AGENTS.md`, `spec/00`, `02`, `06`, `07` and `docs/package-split.md`,
+   rule 9 and its fixtures; the literal scanner; the docs pass (`AGENTS.md`, `spec/00`, `02`, `06`, `07` and the package-split roadmap,
    which splits F4 into F4a and F4b and records per-product bundles as owed). *Exit:* `check:boundaries` green with the allowlist
    as section 7.1 lists it and RED on the stage 4 tree; every oracle of 7.3; the BlipToaster and NESVJ runs.
 
@@ -998,7 +998,7 @@ stage 5 100). Nothing was pushed.
    exit grep (reverted, the grep now matches import specifiers), wrapping, a duplicate import. Fix pass (folded into all five
    commits): the syntax-tree scanner over registry-derived sets, `systems/lsdj-song-import` restored, `V3_ROLE_ENUMS` exported
    and the test over the frozen lists, rule 9's relative half with its fixture, the docs fixed (`AGENTS.md`, `spec/02`, `04`,
-   `06`, `07`, `docs/lsdj.md`, `docs/package-split.md`, `dsp/ts/kitContract.ts`). The whole-prototype review's verdict: every
+   `06`, `07`, `docs/lsdj.md`, the package-split roadmap, `dsp/ts/kitContract.ts`). The whole-prototype review's verdict: every
    behaviour change sanctioned, every departure recorded, and the growth below attributed.
 
 **Departures from the design as committed (`96d748e5c`), and why.**
@@ -1052,7 +1052,7 @@ stage 5 100). Nothing was pushed.
   re-recorded); and `bundles.cmake`'s byproduct list names `consoles.ts`. No C++ source or build rule changed.
 - **`Object.hasOwn` is spelled `hasOwnProperty.call`** (the shell's lib target refuses `TS2550`).
 - **The exit grep for the old API excludes dated records** (the 2026-09-20 audit, the plan and design documents), and the
-  docs pass touched `spec/04`, `spec/07`'s D2 bullet, `docs/lsdj.md`, `docs/package-split.md` and `dsp/ts/kitContract.ts`
+  docs pass touched `spec/04`, `spec/07`'s D2 bullet, `docs/lsdj.md`, the package-split roadmap and `dsp/ts/kitContract.ts`
   beyond the design's list, because each stated something F4a made false.
 - **One shell test kept** (`systems/lsdj-song-import`) where the design moved all song-import cases to lsdj.
 

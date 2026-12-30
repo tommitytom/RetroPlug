@@ -17,7 +17,7 @@ F5a is the first of two phases that close the package split's open list. After F
 ([modular-graph-phase-f4c-design.md](modular-graph-phase-f4c-design.md)) every surface of the shell is a contribution a
 package makes, and six things were recorded as owed: a display bug in the controller-app rows, per-product bundles, the
 shell's hard dependency on the Launchpad, views that cannot be separated from menus, a `mesen` to `n8` edge for two
-headers, and a second `tsc` run for one directory ([package-split.md](package-split.md); the survey behind this phase is
+headers, and a second `tsc` run for one directory (the survey behind this phase is
 `.superpowers/f-split/f5-survey.md`, taken at `787313f39`, whose part B is this phase and whose part A is F5b). F5a
 closes those, and proves the result by making the DAW plugin the first product whose package list differs from the
 desktop's.
@@ -1114,7 +1114,7 @@ alone (F4b section 11), never symlinking the worktree's `build/` for a run that 
    assertions, the checks of 7.3, the registration golden's re-record. *Exit:* E2 and E3 recorded; the plugin's bundles
    carry no Launchpad module; every desktop oracle held; `reaper:all` and both two-instance legs run on the plugin's
    bundles; the docs pass (AGENTS.md, spec/00, spec/03, spec/06, spec/07's checklist and the F5a entry,
-   [package-split.md](package-split.md)).
+   the package-split roadmap).
 
 After the prototype: a plan generator, Flash-Next implementers, the serial acceptance kit (adding `reaper:all`, the
 editor legs and both two-instance legs, a fresh-clone typecheck before any build, BlipToaster and NESVJ on scratch

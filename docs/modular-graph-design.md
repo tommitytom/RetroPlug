@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-23 · **Branch:** `feature/modularize` · **Status:** Phases A to D built (the graph libraries are in
 `packages/graph-runtime/` and `packages/node-sdk/`, the TS part in `packages/retroplug/src/graph/`), Phases E1 to E4,
-and the package split's F1, F3 and F2 ([package-split.md](package-split.md)).
+and the package split's F1, F3 and F2.
 
 RetroPlug's long-term direction is a modular system in the spirit of Reaktor: emulated consoles (and
 the real hardware they can drive) appear as nodes in a graph alongside DSP effects and routing nodes.
@@ -1368,7 +1368,7 @@ here so it is not lost.
 
 ### Package split
 
-The split is now its own roadmap, [package-split.md](package-split.md): F1 (the TS package mechanism and the leaf TS
+The split has its own phases, each with a design: F1 (the TS package mechanism and the leaf TS
 moves), F3 (the Launchpad pack) and F2 (the native carve) are built, and F4 (the UI onto extensions) is still to come.
 
 - E1 began it: `node-sdk`, `graph-runtime`, `core` and `dsp` are workspace packages (`packages/<name>/{native,ts}`

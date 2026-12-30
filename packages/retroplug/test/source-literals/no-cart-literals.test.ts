@@ -38,7 +38,7 @@ const CART_KNOWLEDGE = Object.values(DEPARTED_CARTS).flat();
 /** The consoles whose pack left this tree, with the ids their descriptors register (platform ids, ROM extensions and
  *  node types; the key is the core, its role kind and its package's id), frozen as they stood when they left: the
  *  shell still spells none of them. Mesen's NES, GBA, Master System and Game Gear are a pack of its own repo
- *  (RetroPlug-mesen) since docs/mesen-out-design.md. While a product still links one, the case below holds its
+ *  (RetroPlug-mesen). While a product still links one, the case below holds its
  *  registered ids to these. */
 const DEPARTED_CONSOLES: Record<
   string,

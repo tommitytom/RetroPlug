@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-08 · **Branch:** `feature/modularize` · **Status:** built on `feature/modularize` (designed and prototyped on `proto/f2-native`; section 12 records the execution)
 
-F2 is the third phase of the package split ([package-split.md](package-split.md)), after F1
+F2 is the third phase of the package split, after F1
 ([modular-graph-phase-f1-design.md](modular-graph-phase-f1-design.md)) and F3
 ([modular-graph-phase-f3-design.md](modular-graph-phase-f3-design.md)). F1 gave every cart a TS home and F3 gave the
 Launchpad a whole pack; the consoles are the part that is still `packages/native`'s. `rp_sameboy_package`,
@@ -400,14 +400,14 @@ each touching the docs it changes:
    `host-io` carved out of the shell, `retroplug-core` dissolved, the product list reordered, the `[packages]` golden and
    `product-registrations.json` re-recorded in their own commit, the audio tests split into `retroplug-sameboy-test` and
    `retroplug-mesen-test`, `N8ReliableLink`'s sender cases to the N8 pack, the clang-cl step moved, the boundary fixtures.
-   Docs: `AGENTS.md`'s package list, `spec/00`, `spec/06`, `docs/package-split.md`.
+   Docs: `AGENTS.md`'s package list, `spec/00`, `spec/06`, the package-split roadmap.
 3. **Embeds.** The manifest member, `retroplug_package`'s object library, the generated `rp_embedded_resources()`,
    `putResource` on it, `EmbeddedRoms.hpp` and `mgb-rom` deleted, `mGB.gb` moved into `packages/mgb`, the configure fixtures.
    Docs: `spec/06`'s "Adding a package", `spec/02`.
 4. **txiki and efsw.** The two libraries, `FileWatcher` and `enableWatching(unique_ptr)`, the backend on `qjs`,
    `RenderHost`'s include, `retroplug_check_runtime_libraries`, the `EXEMPT` re-examination. Docs: `AGENTS.md`, `spec/06`.
 5. **Mesen's compile-out.** The options, the filter, the guards, the two-way build, the measurements, the stale comments.
-   Docs: `AGENTS.md`'s Mesen and parity paragraphs, `spec/06`, `spec/07`, and `docs/package-split.md`'s F2 entry.
+   Docs: `AGENTS.md`'s Mesen and parity paragraphs, `spec/06`, `spec/07`, and the package-split roadmap's F2 entry.
 
 Routing is as F1 and F3: the plan's implementers, the acceptance run and the follow-ups on the models the user set for it,
 Opus for the stage reviews and the final review, and the controller coordinating and reviewing the risky code (the Mesen

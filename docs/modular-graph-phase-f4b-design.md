@@ -6,7 +6,7 @@
 Windows and BSD-sed merge; sections 1-4 approved 2026-11-09, the draft's questions answered). Section 9 keeps only what
 is still open.
 
-F4b is the second of three pieces of the package split's fourth phase ([package-split.md](package-split.md)), after F4a
+F4b is the second of three pieces of the package split's fourth phase, after F4a
 ([modular-graph-phase-f4a-design.md](modular-graph-phase-f4a-design.md)), which took the non-UI registrations out of
 `packages/retroplug/src`. What F4a left in the app shell that names a cart or a console is the part of the shell that is
 plain TypeScript and still hard-codes them: `ui/screens/menu/menuDefs.ts` (2,574 lines, 25 cart import lines), the N8
@@ -927,7 +927,7 @@ Each stage leaves the tree green on every oracle of 7.5 it can reach; stage runs
    target. *Exit:* every tool's help byte-identical; the four tool tests unchanged but for imports; each example builds
    and runs (`mgb-smoke` by path first, E4); `pnpm test:cli-ts`; the three root scripts work; the SDK drift check green.
 6. **The checks and the docs.** Rule 9 and the scanner over `cli/`, the bundle check, each RED first on the tree before
-   the change that satisfies it; the docs pass (`AGENTS.md`, `spec/00`, `02`, `06`, `07`, `09`, `docs/package-split.md`
+   the change that satisfies it; the docs pass (`AGENTS.md`, `spec/00`, `02`, `06`, `07`, `09`, the package-split roadmap
    gaining F4c, `docs/lsdj.md:264, 414`, `docs/n8-usb-capabilities.md:41`, `README.md:276`). *Exit:* `check:boundaries`
    green with the list as 7.1 gives it; every oracle of 7.5; BlipToaster, NESVJ, the Reaper suite and both SDL legs.
 
@@ -1184,7 +1184,7 @@ was pushed.
   `cli/main.cpp`); the CMake edits are the example target, `retroplug_examples()` and the byproduct list.
 - **The docs pass touched more than the design's list**: `spec/03`, `spec/04`, `spec/13`, `docs/launchpad-design.md` and
   the UI shared-utils audit (the last two path-only) as well as `AGENTS.md`, `spec/00`, `02`, `06`, `07`, `09`,
-  `docs/lsdj.md`, `docs/n8-usb-capabilities.md`, `docs/package-split.md` and `README.md`.
+  `docs/lsdj.md`, `docs/n8-usb-capabilities.md`, the package-split roadmap and `README.md`.
 - **The design's own typo**: the tool's flag is `--show-song`, not `--ls`.
 
 Existing tests whose shape changed, each judged by a stage review: `test/render/ui-seam.test.ts` (`validSplits` drops the
