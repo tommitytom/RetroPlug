@@ -161,6 +161,44 @@ export type _MenuDialog = Assert<Exact<Sdk.MenuDialog, Dts.MenuDialog, "MenuDial
 export type _MenuStaged = Assert<Exact<Sdk.MenuStaged, Dts.MenuStaged, "MenuStaged">>;
 export type _MenuRunResult = Assert<Exact<Sdk.MenuRunResult, Dts.MenuRunResult, "MenuRunResult">>;
 export type _MenuModel = Assert<Exact<Sdk.MenuModel, Dts.MenuModel, "MenuModel">>;
+// Every other type the declaration mirrors.
+export type _ApuSquareState = Assert<Exact<Sdk.ApuSquareState, Dts.ApuSquareState, "ApuSquareState">>;
+export type _ApuTriangleState = Assert<Exact<Sdk.ApuTriangleState, Dts.ApuTriangleState, "ApuTriangleState">>;
+export type _ApuNoiseState = Assert<Exact<Sdk.ApuNoiseState, Dts.ApuNoiseState, "ApuNoiseState">>;
+export type _ApuDmcState = Assert<Exact<Sdk.ApuDmcState, Dts.ApuDmcState, "ApuDmcState">>;
+export type _ApuState = Assert<Exact<Sdk.ApuState, Dts.ApuState, "ApuState">>;
+export type _ExpansionAudioChannel = Assert<
+  Exact<Sdk.ExpansionAudioChannel, Dts.ExpansionAudioChannel, "ExpansionAudioChannel">
+>;
+export type _ExpansionAudioState = Assert<
+  Exact<Sdk.ExpansionAudioState, Dts.ExpansionAudioState, "ExpansionAudioState">
+>;
+export type _CpuRegister = Assert<Exact<Sdk.CpuRegister, Dts.CpuRegister, "CpuRegister">>;
+export type _DebugEvent = Assert<Exact<Sdk.DebugEvent, Dts.DebugEvent, "DebugEvent">>;
+export type _Breakpoint = Assert<Exact<Sdk.Breakpoint, Dts.Breakpoint, "Breakpoint">>;
+export type _BreakInfo = Assert<Exact<Sdk.BreakInfo, Dts.BreakInfo, "BreakInfo">>;
+export type _TraceLine = Assert<Exact<Sdk.TraceLine, Dts.TraceLine, "TraceLine">>;
+export type _ProfiledFunction = Assert<Exact<Sdk.ProfiledFunction, Dts.ProfiledFunction, "ProfiledFunction">>;
+export type _DisasmLine = Assert<Exact<Sdk.DisasmLine, Dts.DisasmLine, "DisasmLine">>;
+export type _CallFrame = Assert<Exact<Sdk.CallFrame, Dts.CallFrame, "CallFrame">>;
+export type _LoadPackNowResult = Assert<Exact<Sdk.LoadPackNowResult, Dts.LoadPackNowResult, "LoadPackNowResult">>;
+export type _MockBootView = Assert<Exact<Sdk.MockBootView, Dts.MockBootView, "MockBootView">>;
+export type _WindowType = Assert<Exact<Sdk.WindowType, Dts.WindowType, "WindowType">>;
+export type _Spectrum = Assert<Exact<Sdk.Spectrum, Dts.Spectrum, "Spectrum">>;
+export type _PitchResult = Assert<Exact<Sdk.PitchResult, Dts.PitchResult, "PitchResult">>;
+export type _StftOpts = Assert<Exact<Sdk.StftOpts, Dts.StftOpts, "StftOpts">>;
+export type _Stft = Assert<Exact<Sdk.Stft, Dts.Stft, "Stft">>;
+export type _SpectrogramOpts = Assert<Exact<Sdk.SpectrogramOpts, Dts.SpectrogramOpts, "SpectrogramOpts">>;
+export type _RgbaImage = Assert<Exact<Sdk.RgbaImage, Dts.RgbaImage, "RgbaImage">>;
+export type _PngWriter = Assert<Exact<Sdk.PngWriter, Dts.PngWriter, "PngWriter">>;
+export type _ExpansionChip = Assert<Exact<Sdk.ExpansionChip, Dts.ExpansionChip, "ExpansionChip">>;
+export type _Vrc6VoiceWrite = Assert<Exact<Sdk.Vrc6VoiceWrite, Dts.Vrc6VoiceWrite, "Vrc6VoiceWrite">>;
+export type _Vrc7VoiceWrite = Assert<Exact<Sdk.Vrc7VoiceWrite, Dts.Vrc7VoiceWrite, "Vrc7VoiceWrite">>;
+export type _S5bVoiceWrite = Assert<Exact<Sdk.S5bVoiceWrite, Dts.S5bVoiceWrite, "S5bVoiceWrite">>;
+export type _N163VoiceWrite = Assert<Exact<Sdk.N163VoiceWrite, Dts.N163VoiceWrite, "N163VoiceWrite">>;
+export type _DecodedExpansionWrites = Assert<
+  Exact<Sdk.DecodedExpansionWrites, Dts.DecodedExpansionWrites, "DecodedExpansionWrites">
+>;
 // Mock projects: the real shapes cover the declared ones (the declaration is a curated view: a store member's real
 // parameter types are wider than the views it declares), and the function by its use below.
 // The plain data shapes are held exactly, from their own source files (none of them is exported by cli/sdk.ts).
