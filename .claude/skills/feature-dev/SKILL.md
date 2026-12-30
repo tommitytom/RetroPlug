@@ -124,8 +124,9 @@ sanitizers) and add a regression test. If the feature adds a consumer-facing cap
 
 - `deps/sameboy`'s dirty tree is expected (patched at configure). The NES core is not in this tree: Mesen is the
   RetroPlug-mesen repo, a pack built against this repo's SDK; edit and test it there.
-- The CLI SDK surface (`cli/sdk-types.d.ts`) is hand-maintained and can lag `realBackend` — add missing
-  methods when a consumer needs them. `cli/sdkSurfaceCheck.ts` compiles a sample consumer against that
+- The CLI SDK surface (`cli/sdk-types.d.ts`) is hand-written except for the generated region at its end: edit those
+  types in the source each names, then run `pnpm gen:sdk-types`. The hand-written part can lag `realBackend`; add
+  missing methods when a consumer needs them. `cli/sdkSurfaceCheck.ts` compiles a sample consumer against that
   declaration file (through the same `retroplug-cli` `paths` entry a consumer uses), so drift is a
   `pnpm typecheck` failure rather than something a consumer has to report — **add a line there for
   anything you add to the surface**, or it stays unchecked.
