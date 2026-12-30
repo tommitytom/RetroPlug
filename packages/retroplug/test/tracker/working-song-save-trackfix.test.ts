@@ -291,6 +291,56 @@ test("a second reset inside the boot window carries the ORIGINAL song, not the b
   systems.removeSystem(c);
 });
 
+test("two carts carrying at once: the one that is up gets its song, the other waits for its own boot", () => {
+  const be = new MockBackend("/cfg");
+  const systems = new SystemsStore(be, () => {}, buildAppRegistry());
+  be.seed("/roms/trackfix.rpfix", trackfixRom("TRAKFIX1"));
+  const a = systems.addSystem("/roms/trackfix.rpfix")!;
+  const b = systems.addSystem("/roms/trackfix.rpfix")!;
+  be.setRam(a, ramWith({ name: "AAAA", note: 71 }));
+  be.setRam(b, ramWith({ name: "BBBB", note: 72 }));
+  const newA = systems.reset(a)!;
+  const newB = systems.reset(b)!;
+  be.setRam(newA, trackfixRam({ booted: false }));
+  be.setRam(newB, trackfixRam({ booted: true }));
+  // The later-parked one is up first: it lands, past the earlier one that is still booting.
+  systems.settleCarries();
+  expect(be.readRam(newB)![NOTE]).toBe(72);
+  expect(systems.pendingCarry(newB)).toBe(null);
+  expect(be.readRam(newA)![NOTE] === 71).toBe(false);
+  expect(systems.pendingCarry(newA)!.block).toEqual(Uint8Array.of(71));
+  expect(systems.hasCarries()).toBe(true);
+
+  be.setRam(newA, trackfixRam({ booted: true }));
+  systems.settleCarries();
+  expect(be.readRam(newA)![NOTE]).toBe(71);
+  expect(be.readRam(newB)![NOTE]).toBe(72);
+  expect(systems.hasCarries()).toBe(false);
+  systems.removeSystem(newA);
+  systems.removeSystem(newB);
+});
+
+test("a carried song's own slot wins over the slot its system was adopted with", () => {
+  const be = new MockBackend("/cfg");
+  const systems = new SystemsStore(be, () => {}, buildAppRegistry());
+  be.seed("/roms/trackfix.rpfix", trackfixRom("TRAKFIX1"));
+  const sav = packSongs([ALFA, BETA]);
+  const id = systems.adopt(
+    { romPath: "/roms/trackfix.rpfix", core: "consolefix", workingSlot: tf.trackSlot!(sav, 0)! },
+    { song: { ...image("BETA", 70), slot: tf.trackSlot!(sav, 1)! } },
+  )!;
+  be.setSram(id, sav);
+  be.setRam(id, trackfixRam({ booted: true }));
+  const flush = deferRamWrites(be);
+  systems.settleCarries();
+  expect(systems.workingSongImage(id)!.slot!.index).toBe(1); // while the writes are still queued
+  flush();
+  systems.observeWorkingSongs();
+  expect(systems.workingSongImage(id)!.slot!.index).toBe(1); // and once they have landed
+  expect(systems.systems()[0].workingSlot!.index).toBe(1);
+  systems.removeSystem(id);
+});
+
 // --- the rows that REPLACE what the cart holds confirm first ----------------------------------------------
 
 function menuCtx(stores: ReturnType<typeof composeAppStores>): MenuContext {
