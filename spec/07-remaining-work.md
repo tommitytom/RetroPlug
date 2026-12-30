@@ -107,6 +107,7 @@ than work.
 - [ ] [Raw LSDj Keyboard sync mode](#raw-lsdj-keyboard-sync-mode)
 - [ ] [The CLI's N8 tools stream unframed and unguarded](#the-clis-n8-tools-stream-unframed-and-unguarded)
 - [ ] [The desktop N8 link stays raw on a late sync](#the-desktop-n8-link-stays-raw-on-a-late-sync)
+- [ ] [The SDL standalone replaces the DPF one](#the-sdl-standalone-replaces-the-dpf-one)
 - [ ] [The standalone reopens the last project](#the-standalone-reopens-the-last-project)
 - [ ] [Live memory-region subscription](#live-memory-region-subscription)
 - [ ] [MIDI out past 4 bytes](#midi-out-past-4-bytes)
@@ -129,6 +130,7 @@ than work.
 
 **Cleanup**
 - [ ] [A rebuild runs a late role's hook on its unparsed config](#a-rebuild-runs-a-late-roles-hook-on-its-unparsed-config)
+- [ ] [A timed-out Reaper author reports success](#a-timed-out-reaper-author-reports-success)
 - [ ] [Comments and docs that tell history or have drifted](#comments-and-docs-that-tell-history-or-have-drifted)
 
 ## Before merge
@@ -785,6 +787,9 @@ The D3 design's residual list, extended after its final review:
 - A battery cart whose live SRAM reads null still boots the sibling `.sav` silently in `ui/host/render.ts` (it sets the
   spec's `sav` only when `readSram` answers); a running battery core should always answer `readSram`, so refusing, as
   the unwritable-snapshot case does, is open.
+- An LSDj render of a chosen song re-encodes it through the Song model
+  ([lsdjRender.ts](../packages/lsdj/ts/lsdjRender.ts)'s `seedSong`), over the bytes of the working song it replaces, so
+  what the model does not hold comes from the wrong song. The Songs menu's `loadSongToWorking` copies the stored bytes.
 - Wedged jobs: a script missing its cancel is interrupted after `RenderHost::kCancelGrace` (2 s), but a core wedged in
   one native call hangs the CLI (a second Ctrl-C kills it, possibly leaving its `.part` files) and an instance's
   teardown.
@@ -893,6 +898,26 @@ The desktop's `N8Link` stays raw if BlipToaster reads the connect's sync after t
 ([BoxCartLink.hpp](../pico/n8-host/BoxCartLink.hpp)) probes once more when it hears an ack on a raw link, `N8Link` does
 not. The probe itself is written twice, about 15 lines on each side: share it first, then fix the one copy.
 
+### The SDL standalone replaces the DPF one
+
+`retroplug-sdl` is built and tested everywhere and packaged in no release: `retroplug-jack` still ships as the
+standalone. The rest of this group's SDL entries aside, what stands between them:
+- No file watcher: nothing calls `enableWatching` or `__rp_pumpWatcher`, so an edited `config.json`, bindings profile or
+  rebuilt ROM is not picked up. The plugin does both (`PluginDSP.cpp`, `PluginUI.cpp`).
+- Every mouse button is a left click ([input.cpp](../packages/native/sdl/input.cpp)), and the `"mouse"` bus the App
+  opens an instance's menu from on a right click is never emitted.
+- No HiDPI: no `SDL_WINDOW_ALLOW_HIGHDPI`, where the DPF host asks `getScaleFactor()`.
+- The window opens at 640x480 whatever the project; the plugin asks `__rp_initialWindowSize`.
+- The command line: fullscreen is only `RETROPLUG_SDL_FULLSCREEN`, there is no positional file, `--help` or
+  `--version`, an unknown argument is ignored, and `--width 0` is accepted.
+- Windows links it as a console program, so a console opens with it (`retroplug-jack` sets `/SUBSYSTEM:WINDOWS`), and
+  macOS has a bare executable: no bundle, icon or signing, and no embedded SDL2
+  ([spec/13](13-subsystems.md#retroplug-sdl--the-sdl2-standalone)).
+- `main()` carries the harness's test hooks, a `MidiClockSync` check among them, which belong in a Catch2 case and
+  behind one self-test entry point; the window-geometry and native-hook code repeats `PluginUI`'s.
+
+Then `release.yml`'s four packaging allowlists take it, and whether `retroplug-jack` keeps shipping is decided.
+
 ### The standalone reopens the last project
 
 In a DAW the host chunk is authoritative. The standalone starts empty unless `RETROPLUG_AUTOLOAD_PROJECT` seeds it;
@@ -990,7 +1015,7 @@ established). ([F5b design](../docs/modular-graph-phase-f5b-design.md) section 1
 ### The PipeWire data loop's RT pin
 
 The PipeWire data loop is still RT-pinned through rtkit's overrides: `AudioHost` applies `SCHED_FIFO` and a core pin to
-any non-null device's callback thread; tune it only on ALSA, per the release list. ([F5b
+any non-null device's callback thread; tune it only on ALSA. ([F5b
 design](../docs/modular-graph-phase-f5b-design.md) section 12.)
 
 ### No DAW check records LSDj's MIDI out
@@ -1040,14 +1065,17 @@ stored. That happens on a reset, another in-place rebuild or a duplicate made on
 system has been rebuilt for it, which a refused late rebuild leaves it until the next commit. Skip the `builtWithout`
 kinds in the fold for reset and duplicate (the late rebuild itself names the kinds still missing, and parses the rest).
 
+### A timed-out Reaper author reports success
+
+[run-reaper-author.sh](../tools/run-reaper-author.sh) prints its timeout error, then `authored:` and exits 0 when a
+partial `.rpp` is on disk, so the legs that render it run on a broken fixture. It should delete the file and fail.
+
 ### Comments and docs that tell history or have drifted
 
 - Comments across the tree still tell history ("ported from legacy", "used to", commit hashes) or carry the em
   dash; the menu modules' history is cleaned.
 - [spec/03](03-ts-layer.md) lists a `savFromJson` method that does not exist, stale line anchors and dead hooks.
 - [sms-support.md](../docs/sms-support.md) names defines that do not exist.
-- About twenty design docs in `docs/` may be finished or superseded (the dated audit and `package-split.md` among
-  them) and were never read closely enough to delete.
 
 ## Deferred
 

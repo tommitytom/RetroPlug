@@ -7,15 +7,15 @@ needs X11/pugl, which rules out framebuffer-only targets (e.g. muOS handhelds �
 SDL2 drives those via its own video backend. **Goal: make `retroplug-sdl` the primary standalone; keep
 `retroplug-jack` around for debugging DPF/plugin behaviour.**
 
-> **Release readiness:** the open bugs and gaps that block swapping this in for the DPF standalone are
-> tracked as a checklist in [sdl-release-readiness.md](sdl-release-readiness.md). Tick items there as they land.
+> **Release readiness:** what blocks swapping this in for the DPF standalone is
+> [spec/07](../spec/07-remaining-work.md#the-sdl-standalone-replaces-the-dpf-one)'s.
 
 ## What the SDL host already does
 
 - Full control-plane + React/LVGL UI on one shared `TjsHostRuntime` (same graph as the plugin), embedded
   CP/UI bytecode bundles, the `__rp_mountUI` / `__rp_ready` boot.
-- SDL2 window; software blit of the LVGL buffer with dirty-region present; SDL drives GLES2 internally.
-- SDL audio callback → the multi-out `engine.processBlock` (2/4/6/8 device channels per the Out Channels
+- SDL2 window; software blit of the LVGL buffer with dirty-region present, through SDL's software renderer.
+- `AudioHost`'s pull → the multi-out `engine.processBlock` (2/4/6/8 device channels per the Out Channels
   knob); MIDI-clock-derived transport; live sample-rate/block-size/channels reconfigure (Settings → Audio,
   saved in `config.json`'s `audio` section).
 - Input: keyboard + mouse (incl. wheel → scroll the hit-tested container) → LVGL indevs + the `key` bus;
@@ -26,7 +26,7 @@ SDL2 drives those via its own video backend. **Goal: make `retroplug-sdl` the pr
 It is **not** strictly a subset of the DPF standalone — it *adds* the on-screen file browser, the RT audio
 thread, live audio reconfigure, and dirty-region present.
 
-## Gaps vs the DPF/JACK standalone (to reach parity)
+## Parity with the DPF/JACK standalone
 
 ### P1 — MIDI input — ✅ DONE
 Implemented via RtMidi ([MidiStream](../packages/midi/native/src/midi/MidiStream.hpp)) - virtual `RetroPlug In`

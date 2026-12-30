@@ -25,7 +25,7 @@ F5b is the second of the two phases that close the package split's open list. F5
 the plugin its own product list; its section 12 named this phase first: the SDL standalone's audio and MIDI as packages
 behind generic backend interfaces, after `feature/handheld-perf`'s render-ahead and `feature/sdl-standalone`'s `MidiIo`
 ring fix landed or were decided. The survey behind it is `.superpowers/f-split/f5-survey.md` part A, taken at
-`787313f39`; the release-readiness list it feeds is `docs/sdl-release-readiness.md` on `feature/sdl-standalone`.
+`787313f39`; the list it feeds is the SDL release-readiness list on `feature/sdl-standalone`.
 
 The phase is a boundary refactor with several visible behaviour changes for one population, the users of the SDL
 standalone (section 8): no audio change in the engine, no graph document change, no plugin change, and no baseline
@@ -57,7 +57,7 @@ section 7). It runs as one prototype in six stages (section 10).
   muOS device run as its proof here.
 - **MIDI-in frame offsets** (a message still stages at frame 0), **device hotplug** (a port or device list is read when
   asked, not watched), **MIDI clock phase lock**, **Windows GUI subsystem, macOS bundle, release packaging** and the
-  other items of `docs/sdl-release-readiness.md` that are not audio or MIDI plumbing.
+  other items of the SDL release-readiness list that are not audio or MIDI plumbing.
 - **The plugin and the DPF standalone**, which get audio and MIDI from DPF and are untouched; the plugin lists none of
   the new packages.
 - **Windows, macOS, arm64 and CI** for every new package, target and script: first run on push (section 11).
@@ -86,7 +86,7 @@ have no TS, and are not declared by the shell, as `n8-wire` is not.
   (`:959-969`, only when `reservationChanges`) and `onSuspendInputs` (`:971-984`, only where `scanSuspendsInputs`) each
   `stopAudio` / `startAudio` around a `MidiIo` reopen, because `send()` runs on the audio thread and a PortAudio stream
   stop is the only quiesce the file has. On PipeWire a stream stop is `pw_stream_disconnect`, so each one drops the
-  stream's links (`docs/sdl-release-readiness.md` section 1, still unticked on that branch).
+  stream's links (the SDL release-readiness list section 1, still unticked on that branch).
 - **`MidiIo`** is `host/input/MidiIo.{hpp,cpp}` (297 + 297 lines): pure helpers in the header (`midiSystemUsable` `:22`,
   `scanSuspendsInputs` `:31`, `midiPortAllowedBy` `:58`, `isHardwareMidiPort` `:89`, `hardwarePortIndices` `:97`,
   `matchPortIndex` `:110`, `kAllInputs` `:123`, `inputPortsToOpen` `:132`, `extractRealtime` `:153`), the class
@@ -188,7 +188,7 @@ public, `main.cpp` reserves `midiScratch` to it, the test and `run-plugin-tests.
   branch's context line is `app.n8Host.restore()`, which this branch replaced with `rp_restore_providers`
   (`main.cpp:1690`), so the hunk is placed by hand beside it. It is the one non-mechanical edit of the stage, and it
   moves into `AudioHost`'s setup in S2 (the scratch is `MidiStream`'s consumer buffer).
-- `docs/sdl-release-readiness.md` (new here) and `docs/sdl-standalone.md`: the checklist the phase ticks (section 7).
+- the SDL release-readiness list (new here) and `docs/sdl-standalone.md`: the checklist the phase ticks (section 7).
 
 **Proof.** `retroplug-midi-test` built and run (25 cases: the 24 and the ring), and built in `build-tsan/` and run under
 `TSAN_OPTIONS=halt_on_error=1` (the branch's own proof: the plain build aborted or segfaulted three runs of three
@@ -388,7 +388,7 @@ drained from the frame loop is the alternative that never blocks the UI (report 
 only if the Windows run shows a stall, section 12).
 
 `reconfigureMidi`, `onReserveMidi` and `onSuspendInputs` therefore stop calling `stopAudio` / `startAudio`; the
-PipeWire-link drop in `docs/sdl-release-readiness.md` section 1 loses two of its three callers here (the third is
+PipeWire-link drop in the SDL release-readiness list section 1 loses two of its three callers here (the third is
 `reconfigureAudio`, a real device change). A project switch re-applies the selection the same way, with no stop.
 
 ### 4.4 The users
@@ -802,7 +802,7 @@ own commit after the S2 review, so that the move reviews as one diff:
 | `audioLoop.cpp` | `MidiClockSync` (kept), `renderAudioBlock` as the `AudioClient`, `setHostOutputs`, the control-surface calls, `restoreControlSurface` | `:121-185, :388-392, :837-910, :949-1011` |
 | `main.cpp` | `main`, the arguments, the 25 `RETROPLUG_` test hooks, the frame loop | `:1626-1927` |
 
-`MidiClockSync` stays in the product, as approved ("keeps ... the clock-follow"): `docs/sdl-release-readiness.md`
+`MidiClockSync` stays in the product, as approved ("keeps ... the clock-follow"): the SDL release-readiness list
 section 5 also asks for it in `src/host` with a Catch2 test, which this phase does not do and section 12 leaves. The
 test scaffolding in `main()` stays (the same section's other item).
 
@@ -1352,7 +1352,7 @@ where a figure moved (`spec/05` for the `audio` root section and the `midi` proj
 F5b entry, the per-device-routing follow-up and the `feature/handheld-perf` rebase note, F5b removed from the open
 list); `docs/sdl-standalone.md` (the persistence, audio-backend and MIDI-selection paragraphs, `:64-76`, `:104-123`,
 `:195-246`, which still describe `audio.json`, `midi.json` and a PortAudio-only host); and the release-readiness ticks
-(`docs/sdl-release-readiness.md`, each naming the design's stage, not a commit hash: the fix passes rewrote the history,
+(the SDL release-readiness list, each naming the design's stage, not a commit hash: the fix passes rewrote the history,
 so a hash would have been wrong before it shipped): the `Pa_StopStream` lock, the dead device, the bad persisted config,
 the per-process RT tuning, the unversioned `audio.json` / `midi.json`, and the `main.cpp` split. The first S4 docs said
 things the tree no longer did (the providers sentence, `reserve_midi` keeping a pair out of a `MidiIo` that no longer
@@ -1366,7 +1366,7 @@ warning rather than editing the record.
 What a user, a script or a test sees change. Each is listed with what was found; E1 to E9 are the approved list.
 
 - **E1. `audio.json` and `midi.json` are ignored; settings reset once.** Nothing reads them after S3; they are not
-  deleted, not imported (the SDL app never shipped; `docs/sdl-release-readiness.md` section 4 called them unversioned
+  deleted, not imported (the SDL app never shipped; the SDL release-readiness list section 4 called them unversioned
   and non-atomic, and `midi.json` already changed meaning silently once, `""` from All Devices to None). The harnesses
   write them today: `tools/run-sdl-pipewire.sh:53, :108` (`audio.json`) and
   `tools/run-sdl-controller.sh:140, :194, :225` (`midi.json`); both are rewritten in this phase (sections 7 and 9).
@@ -1620,7 +1620,7 @@ For `spec/07-remaining-work.md`'s F5b entry, **the per-device MIDI routing follo
   when asked), **the PipeWire RT pin** (`SCHED_FIFO` 80 and a core pin applied to PipeWire's shared data-loop thread
   overrides rtkit: the release-readiness suggestion is to tune only on ALSA).
 - **`MidiClockSync` into `src/host` with a Catch2 test, and the test scaffolding out of `main()`**
-  (`docs/sdl-release-readiness.md` section 5).
+  (the SDL release-readiness list section 5).
 - **The manual checks owed**: the real Launchpad on both the claim and the scan; the muOS run of render-ahead; Windows
   (SDL and PortAudio streams, MME and WASAPI, WinMM names against `portMatch`, `/W4 /WX`) and macOS (CoreMIDI,
   CoreAudio, the framework build); a PipeWire-backed SDL stream on a real desktop.
@@ -1662,7 +1662,7 @@ For `spec/07-remaining-work.md`'s F5b entry, **the per-device MIDI routing follo
   typo is silent (F5a's pairing-check item, one more key).
 - **Spec bookkeeping** is done by stage 4: `spec/07`'s F5b entry, F5b out of the open list and the per-device routing
   and rebase notes in, `spec/05`'s two new sections, `spec/06`'s product wiring and tests, and the
-  `sdl-release-readiness.md` ticks.
+  SDL release-readiness list's ticks.
 
 ## 13. As built (the prototype)
 
