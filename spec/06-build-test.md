@@ -1708,7 +1708,7 @@ Root [package.json](../package.json). Each builds its CMake target(s) first, the
 | `validate` | `-clap` + `-vst3` | `clap-validator` + `pluginval` against the built binaries via the shared [validate-plugins.sh](../tools/validate-plugins.sh). Fails if a validator is missing rather than skipping it. |
 | `reaper:mgb-smoke-author` | `-vst3` | Authors + bakes the `.rplg` fixture for the Reaper render. |
 | `reaper:mgb-smoke` | `-vst3` | Renders `examples/reaper/mgb_smoke.rpp` through real Reaper — end-to-end DAW proof. The `.rpp` fixtures are gitignored and derived: every `reaper:*` run re-authors its own before rendering, so a fresh clone needs no `examples/`. |
-| `reaper:all` | `-vst3` | Builds + authors once, then runs the **whole** Reaper leg - **11 checks: 5 audio renders + 6 editor/host checks** - concurrently, with a PASS/FAIL summary ([run-reaper-suite.sh](../tools/run-reaper-suite.sh)). |
+| `reaper:all` | `-vst3` | Builds + authors once, then runs the **whole** Reaper leg - **11 checks: 5 audio renders + 6 editor/host checks** - concurrently, with a PASS/FAIL summary ([run-reaper-suite.sh](../tools/run-reaper-suite.sh)). The scenarios, which the single `reaper:*` scripts run too, are listed in [reaper-scenarios.sh](../tools/reaper-scenarios.sh); [run-reaper-suite.ps1](../tools/run-reaper-suite.ps1) carries its own copy. |
 
 `pnpm test` runs the mock-backend TS suite; the native, UI, plugin, and Reaper tiers are invoked
 explicitly by their own scripts.

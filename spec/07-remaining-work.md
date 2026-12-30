@@ -1073,8 +1073,6 @@ desktop and the Pico.
 
 ### Build and tooling written more than once
 
-- The Reaper scenarios are listed in [run-reaper-suite.sh](../tools/run-reaper-suite.sh), in
-  [run-reaper-suite.ps1](../tools/run-reaper-suite.ps1) and in `package.json`.
 - `build.yml` and `release.yml` repeat their setup steps per platform.
 
 ### Comments and docs that tell history or have drifted

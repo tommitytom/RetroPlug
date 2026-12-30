@@ -13,6 +13,9 @@
 #   tools/run-reaper-suite.sh                 # build + author + run all 11
 #   RP_SUITE_JOBS=4 tools/run-reaper-suite.sh # force concurrency 4 (default: what /dev/shm fits, max 8)
 #   RP_SUITE_NO_BUILD=1 tools/run-reaper-suite.sh   # skip the plugin build + fixture regen
+#   tools/run-reaper-suite.sh --list          # the scenario names, nothing run
+#
+# The scenarios are tools/reaper-scenarios.sh's.
 #
 # Wired as `pnpm reaper:all`.
 
@@ -21,6 +24,9 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_DIR"
+source "$SCRIPT_DIR/reaper-scenarios.sh"
+ALL_SCENARIOS=("${RENDER_SCENARIOS[@]}" "${EDITOR_SCENARIOS[@]}")
+if [ "${1:-}" = "--list" ]; then printf '%s\n' "${ALL_SCENARIOS[@]}"; exit 0; fi
 
 # ---- concurrency cap ------------------------------------------------------------------------
 # Every scenario stands up its own JACK server, and each jackd mmaps a ~107 MB segment in
@@ -60,10 +66,7 @@ RESULTS_DIR="$REPO_DIR/build/reaper-suite"
 rm -rf "$RESULTS_DIR"
 mkdir -p "$RESULTS_DIR"
 
-# ---- scenario table -------------------------------------------------------------------------
-# Render scenarios: name -> author-lua, autoload fixture, .rpp, output .wav, jack period, an
-# optional scenario env (the lsdj author lua keys off RP_SCENARIO), and the analyzer command.
-declare -A AUTHOR_LUA FIXTURE RPP WAV JACKP SCEN_ENV ANALYZE
+# ---- what the suite adds to the scenarios -----------------------------------------------------
 # Scenarios whose fixture the author could not make because its ROM is not in the resources tree: a resource-less
 # checkout SKIPS them rather than failing, since nothing about the code is under test when the fixture is absent.
 declare -A FIXTURE_SKIPPED
@@ -78,71 +81,7 @@ declare -A EDITOR_PACKS
 # RETROPLUG_PACK_PATH by the author and render wrappers. No leg fills it now; kept as the same seam.
 declare -A CART_PACKS
 
-RENDER_SCENARIOS=(mgb-smoke mgb-midi-timing lsdj-midi-metro lsdj-arduinoboy-metro lsdj-midi-drift)
-
-AUTHOR_LUA[mgb-smoke]="tools/reaper-mgb-author.lua"
-FIXTURE[mgb-smoke]="build/mgb.rplg.zip"
-RPP[mgb-smoke]="examples/reaper/mgb_smoke.rpp"
-WAV[mgb-smoke]="build/reaper-mgb-smoke.wav"
-JACKP[mgb-smoke]="1024"
-ANALYZE[mgb-smoke]='_assert_nonsilent build/reaper-mgb-smoke.wav'
-
-AUTHOR_LUA[mgb-midi-timing]="tools/reaper-mgb-timing-author.lua"
-FIXTURE[mgb-midi-timing]="build/mgb.rplg.zip"
-RPP[mgb-midi-timing]="examples/reaper/mgb_midi_timing.rpp"
-WAV[mgb-midi-timing]="build/reaper-mgb-midi-timing.wav"
-JACKP[mgb-midi-timing]="8192"
-ANALYZE[mgb-midi-timing]='tools/reaper-timing-analyze.py --midi-timing --from-ms 2000 --gap-ms 136.05 --tol-ms 25 build/reaper-mgb-midi-timing.wav'
-
-AUTHOR_LUA[lsdj-midi-metro]="tools/reaper-lsdj-author.lua"
-FIXTURE[lsdj-midi-metro]="build/lsdj_midi-metro.rplg.zip"
-RPP[lsdj-midi-metro]="examples/reaper/lsdj_midi_metro.rpp"
-WAV[lsdj-midi-metro]="build/reaper-lsdj-midi-metro.wav"
-JACKP[lsdj-midi-metro]="1024"
-SCEN_ENV[lsdj-midi-metro]="RP_SCENARIO=midi-metro"
-ANALYZE[lsdj-midi-metro]='tools/reaper-timing-analyze.py build/reaper-lsdj-midi-metro.wav'
-
-AUTHOR_LUA[lsdj-arduinoboy-metro]="tools/reaper-lsdj-author.lua"
-FIXTURE[lsdj-arduinoboy-metro]="build/lsdj_arduinoboy-metro.rplg.zip"
-RPP[lsdj-arduinoboy-metro]="examples/reaper/lsdj_arduinoboy_metro.rpp"
-WAV[lsdj-arduinoboy-metro]="build/reaper-lsdj-arduinoboy-metro.wav"
-JACKP[lsdj-arduinoboy-metro]="1024"
-SCEN_ENV[lsdj-arduinoboy-metro]="RP_SCENARIO=arduinoboy-metro"
-ANALYZE[lsdj-arduinoboy-metro]='tools/reaper-timing-analyze.py build/reaper-lsdj-arduinoboy-metro.wav'
-
-AUTHOR_LUA[lsdj-midi-drift]="tools/reaper-lsdj-author.lua"
-FIXTURE[lsdj-midi-drift]="build/lsdj_midi-drift.rplg.zip"
-RPP[lsdj-midi-drift]="examples/reaper/lsdj_midi_drift.rpp"
-WAV[lsdj-midi-drift]="build/reaper-lsdj-midi-drift.wav"
-JACKP[lsdj-midi-drift]="1024"
-SCEN_ENV[lsdj-midi-drift]="RP_SCENARIO=midi-drift"
-ANALYZE[lsdj-midi-drift]='tools/reaper-timing-analyze.py build/reaper-lsdj-midi-drift.wav --drift'
-
-# Editor / host scenarios: name -> the standalone script (each already self-judges), plus any env
-# it needs. params-* is the per-ROM parameter-name check, run once per plugin format because CLAP and
-# VST3 take entirely different notification paths in DPF.
-declare -A EDITOR_SCRIPT EDITOR_ENV
-EDITOR_SCENARIOS=(editor editor-reopen editor-autoload params-vst3 params-clap params-autoload)
-EDITOR_SCRIPT[editor]="tools/run-reaper-editor.sh"
-EDITOR_SCRIPT[editor-reopen]="tools/run-reaper-editor-reopen.sh"
-EDITOR_SCRIPT[editor-autoload]="tools/run-reaper-editor-autoload.sh"
-EDITOR_SCRIPT[params-vst3]="tools/run-reaper-params.sh"
-EDITOR_SCRIPT[params-clap]="tools/run-reaper-params.sh"
-EDITOR_SCRIPT[params-autoload]="tools/run-reaper-params.sh"
-EDITOR_ENV[params-vst3]="RP_PARAMS_FORMAT=vst3"
-EDITOR_ENV[params-clap]="RP_PARAMS_FORMAT=clap"
-EDITOR_ENV[params-autoload]="RP_PARAMS_ROM=packages/mgb/rom/mGB.gb"
-
-ALL_SCENARIOS=("${RENDER_SCENARIOS[@]}" "${EDITOR_SCENARIOS[@]}")
-
 # ---- helpers --------------------------------------------------------------------------------
-# mgb-smoke has no timing analyzer; assert its WAV carries real signal instead of silence. Lives in
-# tools/assert-nonsilent.py rather than here so `pnpm reaper:mgb-smoke` can make the same assertion -
-# run on its own, that leg used to judge purely by reaper's exit code.
-_assert_nonsilent() {
-    "$SCRIPT_DIR/assert-nonsilent.py" "$1"
-}
-
 # One render pipeline: author the .rpp, render it, analyze — sequential WITHIN the job (author
 # writes the .rpp the render reads), but the whole pipeline runs concurrently with the others.
 # Always re-authors: a stale embedded plugin identity renders silence (the .rpp is gitignored).
@@ -156,10 +95,10 @@ run_render() {
     fi
     echo "=== [$n] author ==="
     # shellcheck disable=SC2086
-    env RP_JOB_TAG="suite-$n-author" REAPER_JACK_PERIOD="${JACKP[$n]}" ${SCEN_ENV[$n]:-} \
+    env RP_JOB_TAG="suite-$n-author" REAPER_JACK_PERIOD="${JACKP[$n]:-1024}" ${SCEN_ENV[$n]:-} \
         RP_CART_PACKS="${CART_PACKS[$n]:-}" tools/run-reaper-author.sh "${RPP[$n]}" build "${AUTHOR_LUA[$n]}" "${FIXTURE[$n]}" || return 1
     echo "=== [$n] render ==="
-    env RP_JOB_TAG="suite-$n" REAPER_JACK_PERIOD="${JACKP[$n]}" RP_CART_PACKS="${CART_PACKS[$n]:-}" \
+    env RP_JOB_TAG="suite-$n" REAPER_JACK_PERIOD="${JACKP[$n]:-1024}" RP_CART_PACKS="${CART_PACKS[$n]:-}" \
         tools/run-reaper-render.sh "${RPP[$n]}" "${FIXTURE[$n]}" || return 1
     echo "=== [$n] analyze ==="
     eval "${ANALYZE[$n]}"
@@ -168,7 +107,7 @@ run_render() {
 run_editor() {
     local n="$1"
     # shellcheck disable=SC2086
-    env RP_JOB_TAG="suite-$n" ${EDITOR_ENV[$n]:-} RP_CART_PACKS="${EDITOR_PACKS[$n]:-}" "${EDITOR_SCRIPT[$n]}"
+    env RP_JOB_TAG="suite-$n" ${EDITOR_ENV[$n]:-} ${EDITOR_SUITE_ENV[$n]:-} RP_CART_PACKS="${EDITOR_PACKS[$n]:-}" "${EDITOR_SCRIPT[$n]}"
 }
 
 # Dispatch one scenario by name, recording rc + a one-line verdict for the summary.
@@ -200,10 +139,12 @@ if [ "${RP_SUITE_NO_BUILD:-0}" != "1" ]; then
     echo "[suite] building retroplug-vst3 + retroplug-clap …"
     node scripts/cmake-build.js retroplug-vst3 retroplug-clap || { echo "[suite] build failed" >&2; exit 1; }
     echo "[suite] regenerating autoload fixtures …"
-    node tools/author-rplg.js            >"$RESULTS_DIR/fixture-mgb.log" 2>&1 || { echo "[suite] mgb fixture failed" >&2; exit 1; }
-    for s in midi-metro arduinoboy-metro midi-drift; do
-        node tools/author-lsdj-rplg.js "$s" >"$RESULTS_DIR/fixture-lsdj-$s.log" 2>&1 || { echo "[suite] lsdj $s fixture failed" >&2; exit 1; }
-        grep -q "SKIP: lsdj ROM not found" "$RESULTS_DIR/fixture-lsdj-$s.log" && FIXTURE_SKIPPED[lsdj-$s]=1
+    declare -A made=()
+    for n in "${RENDER_SCENARIOS[@]}"; do
+        [ -n "${made[${FIXTURE[$n]}]:-}" ] && continue
+        made[${FIXTURE[$n]}]=1
+        ${FIXTURE_CMD[$n]} >"$RESULTS_DIR/fixture-$n.log" 2>&1 || { echo "[suite] $n fixture failed" >&2; exit 1; }
+        grep -q "SKIP: lsdj ROM not found" "$RESULTS_DIR/fixture-$n.log" && FIXTURE_SKIPPED[$n]=1
     done
 fi
 
