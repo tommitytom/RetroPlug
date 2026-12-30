@@ -116,11 +116,12 @@ export function systemChildren(ctx: MenuContext, sys: SystemView): MenuItem[] {
   );
   if (sys.romPath)
     items.push(action("sys-quicksavestate", "Save State", () => systems.saveState(sys.id, siblingPath(sys.romPath, sys.savSuffix, ".ss0"))));
+  const stateAsName = sys.romPath ? basename(siblingPath(sys.romPath, sys.savSuffix, ".ss0")) : "savestate.ss0";
   items.push(
     action("sys-savestate", "Save State As...", () =>
       browseThen(
         hostOf(ctx),
-        { title: "Save State", patterns: STATE_PATTERNS, saving: true, defaultName: `${romStem || "savestate"}.ss0` },
+        { title: "Save State", patterns: STATE_PATTERNS, saving: true, defaultName: stateAsName },
         (p) => systems.saveState(sys.id, p),
       ),
     ),

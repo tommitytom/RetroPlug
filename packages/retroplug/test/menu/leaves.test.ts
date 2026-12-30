@@ -724,6 +724,24 @@ test("system Save SRAM As... offers the file name of a custom save path", async 
   expect(await savAsName(be, stores, id)).toBe("live set.srm");
 });
 
+test("system Save State As... offers the name quick Save State writes on a second instance of one ROM", async () => {
+  const be = new MockBackend("/cfg");
+  const stores = composeAppStores({ backend: be });
+  be.seed("/roms/a.gb", gbRom());
+  const first = stores.project.systems.addSystem("/roms/a.gb")!;
+  const second = stores.project.systems.addSystem("/roms/a.gb")!;
+  const nameFor = async (id: number): Promise<string | undefined> => {
+    const anchored = stores.project.systems.view().find((s) => s.id === id)!;
+    const inst = buildInstanceMenu({ ...ctxOf(stores), system: anchored }).items;
+    findItem(submenuChildren(inst, "inst-system"), "sys-savestate")!.onSelect!();
+    await flush();
+    return be.fileBrowserCalls[be.fileBrowserCalls.length - 1].defaultName;
+  };
+
+  expect(await nameFor(second)).toBe("a-2.ss0");
+  expect(await nameFor(first)).toBe("a.ss0");
+});
+
 test("system Save State (quick) writes the live savestate to the ROM's sibling .ss0, no dialog", () => {
   const be = new MockBackend("/cfg");
   const stores = composeAppStores({ backend: be });
