@@ -1051,12 +1051,10 @@ preceded it only one was examined.
 
 ### Menu helpers that wait on a test
 
-Three duplications in the menu modules were left because no test invokes the actions they would touch, so the
+Two duplications in the menu modules were left because no test invokes the actions they would touch, so the
 menu dump ([menu-dump.test.ts](../packages/retroplug/test/menu/menu-dump.test.ts)), which cannot see inside a closure,
 would not hold them. Each wants its test first:
 
-- [romRows.ts](../packages/retroplug/ui/screens/menu/romRows.ts): Add, Replace and Swap each write out the
-  browse-then-offer-the-pack sequence; no test invokes the retry handed to `offerRom`.
 - [assetMenu.ts](../packages/retroplug/ui/screens/menu/assetMenu.ts): `spec, ctx, sys` is threaded through nine
   functions; no test invokes the "Add..." row.
 - [songsMenu.ts](../packages/retroplug/ui/screens/menu/songsMenu.ts): the Replace, Move, Delete and Add prompts are

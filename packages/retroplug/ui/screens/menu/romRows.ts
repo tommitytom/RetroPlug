@@ -38,23 +38,23 @@ export function applyLoad(ctx: MenuContext, r: ResolvedLoad): void {
 // The three instance picks. A pick that fails on a ROM nothing opens offers the pack that would, and repeats itself
 // once that pack is loaded, with the save it was paired with. The system a retry acts on is read at retry time: a live
 // pack load can rebuild systems under new ids, and a system that is gone then ends the retry.
+function offerPick(ctx: MenuContext, r: SelectionOutcome, retry: (path: string, opts?: { explicitSav: string }) => void): void {
+  if (r.kind !== "error") return;
+  const opts = r.explicitSav ? { explicitSav: r.explicitSav } : undefined;
+  void ctx.offerRom?.(r.path, () => retry(r.path, opts), "pick");
+}
+
 export async function browseAdd(ctx: MenuContext, parent: number): Promise<void> {
   offerAdd(ctx, parent, await ctx.stores.fileSelection.browseAdd(parent));
 }
 
 export function offerAdd(ctx: MenuContext, parent: number, r: SelectionOutcome): void {
-  if (r.kind !== "error") return;
   const systems = ctx.stores.project.systems;
-  const opts = r.explicitSav ? { explicitSav: r.explicitSav } : undefined;
-  void ctx.offerRom?.(
-    r.path,
-    () => {
-      const id = systems.addSystem(r.path, opts);
-      const from = systems.currentId(parent);
-      if (id !== null && from !== null) systems.inheritLinkGroup(id, from);
-    },
-    "pick",
-  );
+  offerPick(ctx, r, (path, opts) => {
+    const id = systems.addSystem(path, opts);
+    const from = systems.currentId(parent);
+    if (id !== null && from !== null) systems.inheritLinkGroup(id, from);
+  });
 }
 
 export async function browseReplace(ctx: MenuContext, target: number): Promise<void> {
@@ -62,20 +62,14 @@ export async function browseReplace(ctx: MenuContext, target: number): Promise<v
 }
 
 export function offerReplace(ctx: MenuContext, target: number, r: SelectionOutcome): void {
-  if (r.kind !== "error") return;
   const systems = ctx.stores.project.systems;
-  const opts = r.explicitSav ? { explicitSav: r.explicitSav } : undefined;
-  void ctx.offerRom?.(
-    r.path,
-    () => {
-      const id = systems.currentId(target);
-      if (id === null) return;
-      const run = (): void => void systems.replaceSystem(systems.currentId(id) ?? id, r.path, opts);
-      if (ctx.guardSongReplace) ctx.guardSongReplace(id, run);
-      else run();
-    },
-    "pick",
-  );
+  offerPick(ctx, r, (path, opts) => {
+    const id = systems.currentId(target);
+    if (id === null) return;
+    const run = (): void => void systems.replaceSystem(systems.currentId(id) ?? id, path, opts);
+    if (ctx.guardSongReplace) ctx.guardSongReplace(id, run);
+    else run();
+  });
 }
 
 // "<Verb> From Installed Packs": a header row per loaded pack carrying a ROM, then a row per ROM ("<name> -
@@ -116,14 +110,9 @@ export function fromPacksRows(
 
 export async function browseSwap(ctx: MenuContext, target: number): Promise<void> {
   const r = await ctx.stores.fileSelection.browseSwap(target);
-  if (r.kind !== "error") return;
   const systems = ctx.stores.project.systems;
-  void ctx.offerRom?.(
-    r.path,
-    () => {
-      const id = systems.currentId(target);
-      if (id !== null) systems.swapRom(id, r.path);
-    },
-    "pick",
-  );
+  offerPick(ctx, r, (path) => {
+    const id = systems.currentId(target);
+    if (id !== null) systems.swapRom(id, path);
+  });
 }
