@@ -22,7 +22,8 @@ author=0
 if [ "${1:-}" = "--author" ]; then author=1; shift; fi
 
 if [ -n "${EDITOR_SCRIPT[$n]:-}" ] && [ "$author" = 0 ]; then
-    node scripts/cmake-build.js "${EDITOR_TARGET[$n]:-retroplug-vst3}"
+    # shellcheck disable=SC2086
+    node scripts/cmake-build.js ${EDITOR_TARGET[$n]:-retroplug-vst3}
     ${EDITOR_FIXTURE_CMD[$n]:-}
     # shellcheck disable=SC2086
     env ${EDITOR_ENV[$n]:-} "${EDITOR_SCRIPT[$n]}" "$@"

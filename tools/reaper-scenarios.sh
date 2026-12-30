@@ -3,8 +3,6 @@
 #
 # run-reaper-suite.ps1 (Windows) carries its own copy of the render scenarios, which nothing checks against this one:
 # a change to a render scenario here is made there too.
-#
-# The multi-instance checks (reaper:two-instances*) are no scenario of this list: package.json runs their scripts.
 
 # Render scenarios: name -> author-lua, the command that makes the autoload fixture and the file it makes, .rpp,
 # output .wav, a jack period where the default will not do, an optional env for the author lua (the lsdj one keys off
@@ -57,10 +55,11 @@ SCEN_ENV[lsdj-midi-drift]="RP_SCENARIO=midi-drift"
 ANALYZE[lsdj-midi-drift]='tools/reaper-timing-analyze.py build/reaper-lsdj-midi-drift.wav --drift'
 
 # Editor / host scenarios: name -> the standalone script (each judges itself), the env it needs, the env the suite
-# pins on top (a single run leaves those to the caller), the plugin target it loads where that is not the VST3, and
-# the command that makes the fixture a single run of it needs.
+# pins on top (a single run leaves those to the caller), the build targets it needs where that is not the VST3 alone
+# (space-separated; the suite builds every one), and the command that makes the fixture a single run of it needs.
 declare -A EDITOR_SCRIPT EDITOR_ENV EDITOR_SUITE_ENV EDITOR_TARGET EDITOR_FIXTURE_CMD
-EDITOR_SCENARIOS=(editor editor-reopen editor-autoload params-vst3 params-clap params-autoload)
+EDITOR_SCENARIOS=(editor editor-reopen editor-autoload params-vst3 params-clap params-autoload
+    two-instances two-instances-load two-instances-pack)
 EDITOR_SCRIPT[editor]="tools/run-reaper-editor.sh"
 EDITOR_SCRIPT[editor-reopen]="tools/run-reaper-editor-reopen.sh"
 EDITOR_SCRIPT[editor-autoload]="tools/run-reaper-editor-autoload.sh"
@@ -73,3 +72,9 @@ EDITOR_SUITE_ENV[params-vst3]="RP_PARAMS_FORMAT=vst3"
 EDITOR_ENV[params-clap]="RP_PARAMS_FORMAT=clap"
 EDITOR_TARGET[params-clap]="retroplug-clap"
 EDITOR_ENV[params-autoload]="RP_PARAMS_ROM=packages/mgb/rom/mGB.gb"
+EDITOR_SCRIPT[two-instances]="tools/run-reaper-two-instances.sh"
+EDITOR_SUITE_ENV[two-instances]="RP_TWO_FORMAT=vst3"
+EDITOR_SCRIPT[two-instances-load]="tools/run-reaper-two-instances-load.sh"
+EDITOR_SUITE_ENV[two-instances-load]="RP_TWO_FORMAT=vst3 RP_LOAD_MODE=direct"
+EDITOR_SCRIPT[two-instances-pack]="tools/run-reaper-two-instances-pack.sh"
+EDITOR_TARGET[two-instances-pack]="retroplug-plugin-packs-vst3 retroplug-consolefix-pack retroplug-ts-fixture-packs"

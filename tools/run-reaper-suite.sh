@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Run the whole headless-Reaper leg CONCURRENTLY: build + author once, then fan out all eleven
-# checks (5 audio renders + 6 editor/host checks) in parallel and print a PASS/FAIL summary.
+# Run the whole headless-Reaper leg CONCURRENTLY: build + author once, then fan out every
+# scenario (audio renders and editor/host checks) in parallel and print a PASS/FAIL summary.
 #
 # Each check runs through the isolated harness (tools/reaper-env.sh) with a distinct RP_JOB_TAG, so
 # they don't share a JACK server, a Reaper config dir, an Xvfb display, or log files, which is what
@@ -10,7 +10,7 @@
 # the audio.
 #
 # Usage:
-#   tools/run-reaper-suite.sh                 # build + author + run all 11
+#   tools/run-reaper-suite.sh                 # build + author + run every scenario
 #   RP_SUITE_JOBS=4 tools/run-reaper-suite.sh # force concurrency 4 (default: what /dev/shm fits, max 8)
 #   RP_SUITE_NO_BUILD=1 tools/run-reaper-suite.sh   # skip the plugin build + fixture regen
 #   tools/run-reaper-suite.sh --list          # the scenario names, nothing run
@@ -136,8 +136,10 @@ run_one() {
 
 # ---- build + author once --------------------------------------------------------------------
 if [ "${RP_SUITE_NO_BUILD:-0}" != "1" ]; then
-    echo "[suite] building retroplug-vst3 + retroplug-clap …"
-    node scripts/cmake-build.js retroplug-vst3 retroplug-clap || { echo "[suite] build failed" >&2; exit 1; }
+    # shellcheck disable=SC2206
+    targets=(retroplug-vst3 ${EDITOR_TARGET[*]})
+    echo "[suite] building ${targets[*]} …"
+    node scripts/cmake-build.js "${targets[@]}" || { echo "[suite] build failed" >&2; exit 1; }
     echo "[suite] regenerating autoload fixtures …"
     declare -A made=()
     for n in "${RENDER_SCENARIOS[@]}"; do

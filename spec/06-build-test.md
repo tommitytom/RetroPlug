@@ -1732,7 +1732,7 @@ Root [package.json](../package.json). Each builds its CMake target(s) first, the
 | `validate` | `-clap` + `-vst3` | `clap-validator` + `pluginval` against the built binaries via the shared [validate-plugins.sh](../tools/validate-plugins.sh). Fails if a validator is missing rather than skipping it. |
 | `reaper:mgb-smoke-author` | `-vst3` | Authors + bakes the `.rplg` fixture for the Reaper render. |
 | `reaper:mgb-smoke` | `-vst3` | Renders `examples/reaper/mgb_smoke.rpp` through real Reaper — end-to-end DAW proof. The `.rpp` fixtures are gitignored and derived: every `reaper:*` run re-authors its own before rendering, so a fresh clone needs no `examples/`. |
-| `reaper:all` | `-vst3` | Builds + authors once, then runs the **whole** Reaper leg - **11 checks: 5 audio renders + 6 editor/host checks** - concurrently, with a PASS/FAIL summary ([run-reaper-suite.sh](../tools/run-reaper-suite.sh)). The scenarios, which the single `reaper:*` scripts run too, are listed in [reaper-scenarios.sh](../tools/reaper-scenarios.sh); [run-reaper-suite.ps1](../tools/run-reaper-suite.ps1) carries its own copy. |
+| `reaper:all` | `-vst3`, `-clap`, `retroplug-plugin-packs-vst3` and the two-instance pack leg's fixture packs | Builds + authors once, then runs the **whole** Reaper leg - **14 checks: 5 audio renders + 9 editor/host checks** - concurrently, with a PASS/FAIL summary ([run-reaper-suite.sh](../tools/run-reaper-suite.sh)). The scenarios, which the single `reaper:*` scripts run too, are listed in [reaper-scenarios.sh](../tools/reaper-scenarios.sh); [run-reaper-suite.ps1](../tools/run-reaper-suite.ps1) carries its own copy. |
 
 `pnpm test` runs the mock-backend TS suite; the native, UI, plugin, and Reaper tiers are invoked
 explicitly by their own scripts.
@@ -1741,12 +1741,12 @@ explicitly by their own scripts.
 
 Each Reaper check boots its own headless stack (Xvfb + openbox + dummy JACK + isolated Reaper
 config + the built VST3). Individually those are the `reaper:*` scripts; to run the entire leg at
-once, `pnpm reaper:all` fans all eleven out concurrently: the 5 render scenarios
+once, `pnpm reaper:all` fans all fourteen out concurrently: the 5 render scenarios
 (`mgb-smoke`, `mgb-midi-timing`, `lsdj-midi-metro`, `lsdj-arduinoboy-metro`,
-`lsdj-midi-drift`) and the 6 editor/host ones (`editor`,
-`editor-reopen`, `editor-autoload`, `params-vst3`, `params-clap`, `params-autoload`). The two
-multi-instance checks (`reaper:two-instances`, `-load`) are deliberately outside the suite: they
-stand up several plugin instances in one host and are run on their own. `params-autoload` loads mGB's ROM file and
+`lsdj-midi-drift`) and the 9 editor/host ones (`editor`,
+`editor-reopen`, `editor-autoload`, `params-vst3`, `params-clap`, `params-autoload`, and the
+three that put several plugin instances in one host, `two-instances`, `two-instances-load` and
+`two-instances-pack`). `params-autoload` loads mGB's ROM file and
 needs no pack. The shared bring-up/tear-down lives in one
 sourced helper, [tools/reaper-env.sh](../tools/reaper-env.sh), which keys every otherwise-shared
 resource off `RP_JOB_TAG` — a **uniquely named JACK server** (`jackd -n` + `JACK_DEFAULT_SERVER`,

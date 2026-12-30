@@ -56,8 +56,7 @@ setState-restored project, that shows the start menu means the UI composed a sto
 not in CI: they need the whole DAW and X stack.
 
 **More than one instance.** `reaper:two-instances`, `reaper:two-instances-load` and `reaper:two-instances-pack` are the
-only checks that run MORE
-THAN ONE instance in a host, which is its own state: a control-plane runtime each, and an LVGL display each on one UI
+only checks that run MORE THAN ONE instance in a host, which is its own state: a control-plane runtime each, and an LVGL display each on one UI
 thread. The first ([tools/run-reaper-two-instances.sh](../tools/run-reaper-two-instances.sh)) loads N instances + N
 editors and watches the host survive; `RP_TWO_FORMAT=vst3|clap` picks the format, `RP_TWO_COUNT` the count (default 2)
 and `RP_TWO_AUTOLOAD` a `.rplg` autoloaded into every instance. The second
@@ -67,8 +66,8 @@ HEARTBEAT rather than by the process, because the bug froze the host rather than
 nothing: Reaper runs defer on the same main thread both editors idle on, so a blocked UI thread stops the counter dead.
 `RP_LOAD_MODE=dialog` (the "Load..." row) is the leg that reproduced the freeze; the default, `direct`, clicks the
 built-in Load mGB row. The harness falls back to SIGKILL when SIGTERM goes unanswered, since a host spinning in LVGL
-never answers it and the script would otherwise hang on the bug it just found. Neither is in CI, and neither is in
-`reaper:all`: they stand up several instances and are run on their own.
+never answers it and the script would otherwise hang on the bug it just found. All three
+are scenarios of `reaper:all`, and none is in CI.
 
 `reaper:two-instances-pack` ([tools/run-reaper-two-instances-pack.sh](../tools/run-reaper-two-instances-pack.sh)) loads
 two or more instances of `retroplug-plugin-packs` (`retroplug-plugin-packs` is built by name, [06](06-build-test.md)),
@@ -80,7 +79,7 @@ probe armed only by `RETROPLUG_LIVE_LOAD_TEST=<dirs>` (`LiveLoadProbe.hpp`, iner
 instance's editor idle, once. The leg judges every instance whose editor never opened (the probe reports `editor=`, and
 the numbering is monotonic): each must report the pack loaded, no placeholders and a non-silent output peak during a
 realtime play. Reaper's cold scan leaves an instance alive that also autoloads and must catch up, so the instances
-judged are those reporting `editor=0`. It is by hand and not in CI.
+judged are those reporting `editor=0`.
 
 ### Reaper on Windows
 
