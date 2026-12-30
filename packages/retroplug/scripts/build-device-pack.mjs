@@ -60,8 +60,8 @@
 //        node build-device-pack.mjs --scenario <file.ts> --name <scenario> --heap-bytes <n> --out-dir <dir>
 //                                   [--pack-dir <dir>] [--mqjs <path>] [--runner <path>]
 //   --pack-dir  the pack's own directory, every module under which the bundle may hold (default: the entry's)
-//   --mqjs      the engine's host tool (default: MQJS, else build/bin/mqjs, the desktop build's `mqjs` target)
-//   --runner    the runner (default: RUNNER, else build/bin/retroplug-mqjs-run, the desktop build's target)
+//   --mqjs      the engine's host tool (default: build/bin/mqjs, the desktop build's `mqjs` target)
+//   --runner    the runner (default: build/bin/retroplug-mqjs-run, the desktop build's target)
 //   --emulator  a cross-build's runner for those two target-compiled tools, "|"-joined (qemu-aarch64-static|-L|<root>)
 //
 // A scenario (--scenario, see the scenario section below) is a package's portable core proved end to end: it is
@@ -204,10 +204,10 @@ const fail = (msg) => {
 if (!/^[1-9][0-9]*$/.test(args.heapBytes)) usage(`--heap-bytes ${args.heapBytes} is not a whole number of bytes`);
 const HEAP_BYTES = Number(args.heapBytes);
 if (!existsSync(ENTRY)) fail(`no entry ${ENTRY}`);
-const MQJS = resolve(args.mqjs ?? process.env.MQJS ??
+const MQJS = resolve(args.mqjs ??
   join(REPO, "build/bin", process.platform === "win32" ? "mqjs.exe" : "mqjs"));
 if (!existsSync(MQJS)) fail(`no mqjs at ${MQJS} (build the desktop build's \`mqjs\` target, or pass --mqjs)`);
-const RUNNER = resolve(args.runner ?? process.env.RUNNER ??
+const RUNNER = resolve(args.runner ??
   join(REPO, "build/bin", process.platform === "win32" ? "retroplug-mqjs-run.exe" : "retroplug-mqjs-run"));
 if (!existsSync(RUNNER)) {
   fail(`no runner at ${RUNNER} (build the desktop build's \`retroplug-mqjs-run\` target, or pass --runner)`);
