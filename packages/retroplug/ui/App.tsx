@@ -36,6 +36,7 @@ import { SystemGrid } from "./screens/grid/SystemGrid";
 import { Menu } from "./screens/menu/Menu";
 import { gridContentSize, hitTestTile, resolveZoom, SystemLayout } from "./screens/grid/layout";
 import { buildInstanceMenu, buildStartMenu, composeWindowTitle, trackerCartLabel, type MenuContext } from "./screens/menu/menuDefs";
+import { watchRomFiles } from "./screens/menu/assetRom";
 import type { MenuTree } from "@retroplug/ui/menu";
 import { isMenuModalActive } from "./screens/menu/menuModal";
 import { buildKeyToAction, buildGamepadToAction, KEY_ESCAPE } from "../src/keyCodes";
@@ -69,6 +70,7 @@ export function App() {
   const held = filesHeld((id) => stores.project.systems.currentId(id));
   // A project dropped on the window or a removed system must not leave a stale focus that swallows every key.
   useEffect(() => pruneFiles((id) => stores.project.systems.currentId(id)), [stores, systems]);
+  useEffect(() => watchRomFiles(stores.project.systems), [stores]); // the menu's ROM caches follow the files
   usePackHints(systems); // a ROM a cart pack matches gets a Suggested Pack row; the row's data re-renders the app
   const settings = useProjectSettings();
   const userConfig = useUserConfig();

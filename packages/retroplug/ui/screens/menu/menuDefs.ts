@@ -10,14 +10,13 @@ import { plain } from "../../../src/packs/index/text";
 import { stem, basename } from "../../../src/pathUtil";
 import { needText, roleNeedText } from "../../../src/packs/needs";
 import { embeddedRomOf, embeddedRoms } from "../../../src/embeds";
-import type { TrackerIntegration } from "@retroplug/tracker/trackerIntegration";
 import { resolveTracker } from "../../../src/trackerRegistry";
-import type { HostBackend, ControlPlaneBackend } from "../../../src/backend";
+import type { ControlPlaneBackend } from "../../../src/backend";
 import { saveProjectInteractive } from "../../app/saveProjectInteractive";
 import type { MenuItem, MenuTree } from "@retroplug/ui/menu";
 import { noteStorages } from "../../views/files/filesState";
 import { action, infoRow, separator, submenu } from "@retroplug/ui/menu";
-import { trackerVersionSupported, buildContext } from "./assetRom";
+import { trackerVersionSupported, buildContext, cartRomName } from "./assetRom";
 import { hostOf, type MenuContext } from "./menuContext";
 import { isStandalone, songGuardedAction } from "./menuHelpers";
 import { saveProjectLabel, projectChildren, recentChildren } from "./projectMenu";
@@ -30,19 +29,6 @@ export type { MenuContext } from "./menuContext";
 export { validAudioRoutings } from "./projectMenu";
 
 // --- top-level builders -------------------------------------------------------------------------------
-
-/** The ROM's own internal name is a full-file scan (LSDj title / risa "RISA V" marker); cache it per
- *  romPath so the per-render title composition doesn't re-scan a 512 KB ROM. A given path's ROM is stable
- *  (the asset caches make the same assumption). */
-const cartRomNameCache = new Map<string, string | null>();
-function cartRomName(backend: Pick<HostBackend, "readFile">, tracker: TrackerIntegration, romPath: string): string | null {
-  const key = `${tracker.id}:${romPath}`;
-  if (cartRomNameCache.has(key)) return cartRomNameCache.get(key) ?? null;
-  const rom = romPath ? backend.readFile(romPath) : null;
-  const name = rom ? tracker.romName(rom) : null;
-  cartRomNameCache.set(key, name);
-  return name;
-}
 
 /** The title subtitle for a tracker cart (LSDj / risa): the WORKING song name, then the ROM's OWN name (its
  *  internal title / version marker, NOT the on-disk filename) — e.g. "MYSONG - LSDj v9.4.2". Either piece is

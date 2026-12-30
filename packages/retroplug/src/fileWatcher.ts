@@ -4,7 +4,8 @@
 //   - config.json        → UserConfigStore.reload() (re-read the preferences)
 //   - bindings/<n>.json  → an onBindingsChanged refresh signal (the bindings store reads
 //                          on demand, so it just needs the UI to re-query)
-//   - a system's ROM     → SystemsStore.reloadSystem(id) when reloadOnRomChange is on
+//   - a system's ROM     → SystemsStore.romFilesChanged (the menu's ROM caches), then
+//                          SystemsStore.reloadSystem(id) when reloadOnRomChange is on
 // (doc-03: "watcher = C++, policy = TS"). Unrecognized paths (e.g. recent.json) are ignored.
 
 import type { HostBackend } from "./backend";
@@ -46,6 +47,13 @@ export class FileWatcher {
         report.bindingsChanged = true;
       }
     }
+
+    // ROM: say which changed, whatever Reload on ROM Change says, and before a reload re-renders over a stale cache.
+    const changedRoms = this.systems
+      .view()
+      .map((sys) => sys.romPath)
+      .filter((path) => !!path && changedSet.has(canon(path)));
+    if (changedRoms.length) this.systems.romFilesChanged(changedRoms);
 
     // ROM: reload every live system whose romPath changed and has reloadOnRomChange on.
     // Iterate a systems() snapshot; each reloadSystem swaps a distinct id in place, so

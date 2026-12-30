@@ -249,6 +249,19 @@ export class SystemsStore {
     this.constructHost = filesPngHost(backend);
   }
 
+  private readonly romFileObservers = new Set<(romPaths: string[]) => void>();
+
+  /** Hear which systems' ROM files changed on disk, by their `romPath`, as the file watcher reports them (before it
+   *  reloads any). For a cache of what a ROM holds. Returns the unsubscribe. */
+  addOnRomFilesChanged(fn: (romPaths: string[]) => void): () => void {
+    this.romFileObservers.add(fn);
+    return () => void this.romFileObservers.delete(fn);
+  }
+
+  romFilesChanged(romPaths: string[]): void {
+    for (const fn of this.romFileObservers) fn(romPaths);
+  }
+
   /** The id system `id` goes by NOW. Every in-place rebuild - reset, reload, Load SRAM / State, a ROM
    *  swap or replace - builds the replacement under a NEW id in the same slot, so anything holding the old
    *  one (the instance menu anchored to it) follows it here instead of holding a dead id. `id` itself when

@@ -128,7 +128,6 @@ than work.
 - [ ] [Files: streamed copies, rename and move](#files-streamed-copies-rename-and-move)
 
 **Cleanup**
-- [ ] [The menu's ROM caches outlive the file](#the-menus-rom-caches-outlive-the-file)
 - [ ] [A song name is trimmed before it is cut](#a-song-name-is-trimmed-before-it-is-cut)
 - [ ] [A test file run by path has no bound](#a-test-file-run-by-path-has-no-bound)
 - [ ] [Menu helpers that wait on a test](#menu-helpers-that-wait-on-a-test)
@@ -1042,15 +1041,6 @@ synchronously on the control thread, so a copy of a file near the 256 MiB cap st
 ## Cleanup
 
 Suspected defects read from the code, and duplication the test and menu consolidations left. None block shipping.
-
-### The menu's ROM caches outlive the file
-
-[assetRom.ts](../packages/retroplug/ui/screens/menu/assetRom.ts) caches a ROM's bytes per path, a failed read
-included, and `cartRomNameCache` in [menuDefs.ts](../packages/retroplug/ui/screens/menu/menuDefs.ts) caches its title;
-only Patch ROM in Place drops either. Read from the code and not reproduced:
-
-- A ROM whose read failed once keeps empty asset lists after the file reappears (unseed, build, reseed, build again).
-- A ROM rebuilt on disk under Reload on ROM Change keeps the old slot lists and window title.
 
 ### A song name is trimmed before it is cut
 
